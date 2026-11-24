@@ -8,11 +8,8 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #include "preferencesBuiltin.hpp"
-#include "Error.hpp"
-#include "ErrorID.hpp"
 #include "InputOutputArgumentsCheckers.hpp"
-#include "i18n.hpp"
-#include "PreferencesGuiDialogs.hpp"
+#include "GuiDialogProvider.hpp"
 //=============================================================================
 namespace Nelson::PreferencesGateway {
 //=============================================================================
@@ -25,15 +22,15 @@ preferencesBuiltin(int nLhs, const ArrayOfVector& argIn)
     if (!argIn.empty()) {
         page = argIn[0].asWideString();
     }
-#ifdef WITH_NELSON_GUI_PREFS
-    if (!showPreferencesPage(page)) {
-        Error(L"Nelson:preferences:dialogNotAvailable",
-            L"Preferences dialog is not available in this build.");
+    // Ask the desktop front end to open its preferences panel (non-blocking).
+    // Without a front end (headless), there is nothing to open.
+    if (hasGuiDialogProvider()) {
+        GuiDialogRequest request;
+        request.kind = L"showpreferences";
+        request.defaultPath = page;
+        GuiDialogResponse response;
+        runGuiDialog(request, response);
     }
-#else
-    Error(L"Nelson:preferences:dialogNotAvailable",
-        L"Preferences dialog is not available in this build.");
-#endif
     return {};
 }
 //=============================================================================

@@ -11,6 +11,7 @@
 #include "GuiDialogsHelpers.hpp"
 #include "BuiltInFunctionDefManager.hpp"
 #include "PathFunctionIndexerManager.hpp"
+#include "Error.hpp"
 #include "ErrorID.hpp"
 #include "FileSystemWrapper.hpp"
 #include "StringHelpers.hpp"
