@@ -130,7 +130,7 @@ export function serializeDiagram(
   const connections = (s.connections as Array<Record<string, unknown>>).map(serializeConnection);
 
   const createdAt = s.created || options.savedAt || new Date().toISOString();
-  const lastSavedBy = options.savedAt ? (options.savedBy ?? s.author) : s.lastSavedBy;
+  const lastSavedBy = options.savedAt ? options.savedBy ?? s.author : s.lastSavedBy;
   const lastSavedAt = options.savedAt ?? s.lastSavedAt;
 
   const out: Record<string, unknown> = {

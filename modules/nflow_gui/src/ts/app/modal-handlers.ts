@@ -169,7 +169,8 @@ export function saveSubsystemFromBlock(block: unknown): void {
   void (async () => {
     try {
       let spec = (blk.params as Record<string, unknown> | undefined)?.subsystem as
-        Record<string, unknown> | undefined;
+        | Record<string, unknown>
+        | undefined;
 
       // A missing or malformed spec is saved as an empty subsystem so the dialog still opens.
       if (!spec || !Array.isArray(spec.blocks) || !Array.isArray(spec.connections)) {

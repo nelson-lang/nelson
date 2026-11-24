@@ -45,8 +45,8 @@ export function ImportFmuModal(): JSX.Element | null {
   const iface = request.coSimulation
     ? 'Co-Simulation'
     : request.modelExchange
-      ? 'Model Exchange'
-      : 'unknown interface';
+    ? 'Model Exchange'
+    : 'unknown interface';
   const portList = (names: string[]): string => (names.length ? names.join(', ') : 'none');
 
   return (
