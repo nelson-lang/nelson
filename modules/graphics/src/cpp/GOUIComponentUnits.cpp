@@ -38,7 +38,13 @@ uiComponentParentObject(GraphicsObject* component)
     if (parentHandle < HANDLE_OFFSET_OBJECT) {
         return nullptr;
     }
-    return findGraphicsObject(parentHandle, false);
+    GraphicsObject* parent = findGraphicsObject(parentHandle, false);
+    // A tiled layout places its children in the frame of its own parent.
+    if (parent != nullptr && parent != component
+        && parent->isType(GO_PROPERTY_VALUE_TILED_LAYOUT_STR)) {
+        return uiComponentParentObject(parent);
+    }
+    return parent;
 }
 //=============================================================================
 static bool

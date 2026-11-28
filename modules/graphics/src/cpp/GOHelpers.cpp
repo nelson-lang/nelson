@@ -812,6 +812,13 @@ axesDecorationHolder(GraphicsObject* peer, int64& holderHandle)
     int64 parentHandle = peer ? peer->findGoProperty(GO_PARENT_PROPERTY_NAME_STR) : -1;
     GraphicsObject* parent
         = parentHandle >= HANDLE_OFFSET_OBJECT ? findGraphicsObject(parentHandle, false) : nullptr;
+    // tiled layouts are skipped: the holder is what holds the outermost layout
+    int guard = 0;
+    while (parent && parent->isType(GO_PROPERTY_VALUE_TILED_LAYOUT_STR) && guard++ < 16) {
+        parentHandle = parent->findGoProperty(GO_PARENT_PROPERTY_NAME_STR);
+        parent = parentHandle >= HANDLE_OFFSET_OBJECT ? findGraphicsObject(parentHandle, false)
+                                                      : nullptr;
+    }
     if (dynamic_cast<GOUIContainer*>(parent)) {
         holderHandle = parentHandle;
         return parent;

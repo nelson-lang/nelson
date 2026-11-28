@@ -362,15 +362,9 @@ tryResolveLayoutHandle(const ArrayOf& arg, int64& layoutHandle, int64& figHandle
         return false;
     }
 
-    GOGObjectsProperty* parentProp
-        = dynamic_cast<GOGObjectsProperty*>(go->findProperty(GO_PARENT_PROPERTY_NAME_STR, false));
-    if (!parentProp || parentProp->data().empty()) {
-        return false;
-    }
-
-    int64 parentHandle = parentProp->data()[0];
-    if (parentHandle >= HANDLE_OFFSET_OBJECT || parentHandle < 0
-        || isDeletedGraphicsObject(parentHandle)) {
+    // the layout can be held by a panel, a tab or another layout
+    int64 parentHandle = findParentFigureHandleFromLayout(go);
+    if (parentHandle < 0 || isDeletedGraphicsObject(parentHandle)) {
         return false;
     }
 

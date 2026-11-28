@@ -208,12 +208,15 @@ findLayoutForPeerAxes(GOColorBar* colorBar)
         || isDeletedGraphicsObject(colorBar->getPeerAxesHandle())) {
         return nullptr;
     }
-    GOFigure* fig = colorBar->getParentFigure();
-    if (!fig) {
+    // the layout is held by the figure, or by the panel or tab of the peer axes
+    int64 holderHandle = HANDLE_UNASSIGNED_OBJECT;
+    GraphicsObject* holder = axesDecorationHolder(
+        findGraphicsObject(colorBar->getPeerAxesHandle(), false), holderHandle);
+    if (!holder) {
         return nullptr;
     }
     GOGObjectsProperty* children = dynamic_cast<GOGObjectsProperty*>(
-        fig->findProperty(GO_CHILDREN_PROPERTY_NAME_STR, false));
+        holder->findProperty(GO_CHILDREN_PROPERTY_NAME_STR, false));
     if (!children) {
         return nullptr;
     }

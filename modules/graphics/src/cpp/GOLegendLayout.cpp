@@ -140,10 +140,15 @@ namespace {
         if (!object || peerHandle < HANDLE_OFFSET_OBJECT || isDeletedGraphicsObject(peerHandle)) {
             return nullptr;
         }
-        GOFigure* fig = object->getParentFigure();
-        auto* children = fig ? dynamic_cast<GOGObjectsProperty*>(
-                                   fig->findProperty(GO_CHILDREN_PROPERTY_NAME_STR, false))
-                             : nullptr;
+        // the layout is held by the figure, or by the panel or tab of the peer axes
+        int64 holderHandle = HANDLE_UNASSIGNED_OBJECT;
+        GraphicsObject* holder
+            = axesDecorationHolder(findGraphicsObject(peerHandle, false), holderHandle);
+        if (!holder) {
+            return nullptr;
+        }
+        auto* children = dynamic_cast<GOGObjectsProperty*>(
+            holder->findProperty(GO_CHILDREN_PROPERTY_NAME_STR, false));
         if (!children) {
             return nullptr;
         }

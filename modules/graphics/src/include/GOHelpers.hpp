@@ -155,6 +155,7 @@ NLSGRAPHICS_IMPEXP bool
 isUiFigure(GOFigure* fig);
 //=============================================================================
 // Holder of the colorbars and legends of an axes: its uipanel or uitab, else its figure.
+// An axes of a tiled layout has the holder of that layout.
 NLSGRAPHICS_IMPEXP GraphicsObject*
 axesDecorationHolder(GraphicsObject* peer, int64& holderHandle);
 //=============================================================================

@@ -38,9 +38,15 @@ positiveGridVector(const ArrayOf& arg, const std::wstring& name);
 static GOFigure*
 findParentFigureFromHandle(int64 handle);
 static int64
-resolveParent(const ArrayOfVector& argIn, size_t& pos, int64& figHandle, GOFigure*& fig);
+resolveParent(const ArrayOfVector& argIn, size_t& pos, GOFigure*& fig);
+static int64
+resolveParentObject(const ArrayOf& arg, GOFigure*& fig);
+static bool
+isParentName(const ArrayOf& arg);
+static bool
+isLayoutContainer(GraphicsObject* go);
 static void
-clearFigureAxesAndLayouts(GOFigure* fig);
+clearAxesAndLayouts(GraphicsObject* parent);
 static std::wstring
 canonicalPropertyName(GraphicsObject* go, const std::wstring& requested);
 static ArrayOf
@@ -49,8 +55,6 @@ static void
 addHandleToChildren(GraphicsObject* parent, int64 childHandle);
 static void
 createNestedLayoutOptions(GOTiledChartLayout* layout, int64 layoutHandle);
-void
-clearFigureAxesAndLayouts(GOFigure* fig);
 //=============================================================================
 ArrayOfVector
 tiledlayoutBuiltin(int nLhs, const ArrayOfVector& argIn)
@@ -60,16 +64,25 @@ tiledlayoutBuiltin(int nLhs, const ArrayOfVector& argIn)
     ArrayOfVector retval;
 
     size_t pos = 0;
-    int64 figHandle = -1;
     GOFigure* fig = nullptr;
-    int64 parentHandle = resolveParent(argIn, pos, figHandle, fig);
+    int64 parentHandle = resolveParent(argIn, pos, fig);
 
     if (!fig || parentHandle == -1) {
         Error(L"Nelson:tiledlayout:invalidParentHandle", L"Invalid parent handle.");
     }
 
-    if (parentHandle < HANDLE_OFFSET_OBJECT) {
-        clearFigureAxesAndLayouts(fig);
+    // A layout replaces the axes and the layouts of the figure, panel or tab that holds it.
+    GraphicsObject* parentObject
+        = parentHandle < HANDLE_OFFSET_OBJECT ? fig : findGraphicsObject(parentHandle, false);
+    const bool nested
+        = parentObject != nullptr && parentObject->isType(GO_PROPERTY_VALUE_TILED_LAYOUT_STR);
+    if (parentObject == nullptr
+        || (!nested && parentObject != fig && !isLayoutContainer(parentObject))) {
+        Error(L"Nelson:tiledlayout:invalidParent",
+            L"Parent must be a figure, a panel, a tab or a TiledChartLayout.");
+    }
+    if (!nested) {
+        clearAxesAndLayouts(parentObject);
         fig->setCurrentTiledLayout(-1);
     }
 
@@ -111,6 +124,11 @@ tiledlayoutBuiltin(int nLhs, const ArrayOfVector& argIn)
                 L"Property name must be a string scalar or character row vector.");
         }
 
+        if (isParentName(argIn[pos])) {
+            // resolved before the layout was created
+            pos += 2;
+            continue;
+        }
         std::wstring propName = canonicalPropertyName(layout, argIn[pos].asWideString());
         if (propName == GO_TILE_ARRANGEMENT_PROPERTY_NAME_STR) {
             Error(L"Nelson:tiledlayout:readOnlyProperty", L"Property is read-only: %s", propName);
@@ -132,15 +150,8 @@ tiledlayoutBuiltin(int nLhs, const ArrayOfVector& argIn)
 
     layout->setGoProperty(GO_PARENT_PROPERTY_NAME_STR, parentHandle);
 
-    if (parentHandle < HANDLE_OFFSET_OBJECT) {
-        addHandleToChildren(fig, layoutHandle);
-    } else {
-        GraphicsObject* parentLayoutGO = findGraphicsObject(parentHandle, false);
-        if (!parentLayoutGO || parentLayoutGO->getType() != GO_PROPERTY_VALUE_TILED_LAYOUT_STR) {
-            Error(L"Nelson:tiledlayout:invalidParent",
-                L"Parent must be a figure or TiledChartLayout.");
-        }
-        addHandleToChildren(parentLayoutGO, layoutHandle);
+    addHandleToChildren(parentObject, layoutHandle);
+    if (nested) {
         createNestedLayoutOptions(layout, layoutHandle);
     }
 
@@ -217,53 +228,30 @@ findParentFigureFromHandle(int64 handle)
 }
 //=============================================================================
 int64
-resolveParent(const ArrayOfVector& argIn, size_t& pos, int64& figHandle, GOFigure*& fig)
+resolveParent(const ArrayOfVector& argIn, size_t& pos, GOFigure*& fig)
 {
     pos = 0;
-    figHandle = -1;
     fig = nullptr;
-    int64 parentHandle = -1;
 
     if (!argIn.empty() && argIn[0].isGraphicsObject()) {
-        int64 h = argIn[0].asGraphicsObjectScalar();
-        if (h != HANDLE_ROOT_OBJECT && h < HANDLE_OFFSET_OBJECT) {
-            GOFigure* candidate = findGOFigure(h);
-            if (candidate) {
-                pos = 1;
-                parentHandle = h;
-                figHandle = h;
-                fig = candidate;
-                return parentHandle;
+        int64 parentHandle = resolveParentObject(argIn[0], fig);
+        if (parentHandle == -1) {
+            Error(L"Nelson:tiledlayout:invalidParent",
+                L"Parent must be a figure, a panel, a tab or a TiledChartLayout.");
+        }
+        pos = 1;
+        return parentHandle;
+    }
+    // tiledlayout(..., 'Parent', parent)
+    for (size_t k = 0; k + 1 < argIn.size(); ++k) {
+        if (isParentName(argIn[k])) {
+            int64 parentHandle
+                = argIn[k + 1].isGraphicsObject() ? resolveParentObject(argIn[k + 1], fig) : -1;
+            if (parentHandle == -1) {
+                Error(L"Nelson:tiledlayout:invalidParent",
+                    L"Parent must be a figure, a panel, a tab or a TiledChartLayout.");
             }
-        } else if (h >= HANDLE_OFFSET_OBJECT) {
-            GraphicsObject* candidate = findGraphicsObject(h, false);
-            if (candidate && candidate->getType() == GO_PROPERTY_VALUE_TILED_LAYOUT_STR) {
-                GOFigure* parentFigure = findParentFigureFromHandle(h);
-                if (parentFigure) {
-                    pos = 1;
-                    parentHandle = h;
-                    fig = parentFigure;
-                    GOGObjectsProperty* layoutParent = dynamic_cast<GOGObjectsProperty*>(
-                        candidate->findProperty(GO_PARENT_PROPERTY_NAME_STR, false));
-                    int64 resolved = layoutParent && !layoutParent->data().empty()
-                        ? layoutParent->data()[0]
-                        : -1;
-                    while (resolved >= HANDLE_OFFSET_OBJECT) {
-                        GraphicsObject* parentGO = findGraphicsObject(resolved, false);
-                        if (!parentGO) {
-                            break;
-                        }
-                        GOGObjectsProperty* pp = dynamic_cast<GOGObjectsProperty*>(
-                            parentGO->findProperty(GO_PARENT_PROPERTY_NAME_STR, false));
-                        if (!pp || pp->data().empty()) {
-                            break;
-                        }
-                        resolved = pp->data()[0];
-                    }
-                    figHandle = resolved < HANDLE_OFFSET_OBJECT ? resolved : getCurrentFigure();
-                    return parentHandle;
-                }
-            }
+            return parentHandle;
         }
     }
 
@@ -275,20 +263,61 @@ resolveParent(const ArrayOfVector& argIn, size_t& pos, int64& figHandle, GOFigur
         // axes and tiled layouts (and their tiles) are deleted first.
         GOFigure* existingFig = findGOFigure(id);
         if (existingFig) {
-            clearFigureAxesAndLayouts(existingFig);
+            clearAxesAndLayouts(existingFig);
         }
     }
-    parentHandle = id;
-    figHandle = id;
     fig = findGOFigure(id);
-    return parentHandle;
+    return id;
+}
+//=============================================================================
+// Handle of a figure, of a panel, of a tab or of a tiled layout that can hold the new
+// layout, with the figure it belongs to; -1 for any other object.
+int64
+resolveParentObject(const ArrayOf& arg, GOFigure*& fig)
+{
+    if (!arg.isScalar()) {
+        return -1;
+    }
+    int64 h = arg.asGraphicsObjectScalar();
+    if (h == HANDLE_ROOT_OBJECT) {
+        return -1;
+    }
+    if (h >= HANDLE_OFFSET_OBJECT) {
+        GraphicsObject* candidate
+            = isDeletedGraphicsObject(h) ? nullptr : findGraphicsObject(h, false);
+        if (!candidate
+            || (!candidate->isType(GO_PROPERTY_VALUE_TILED_LAYOUT_STR)
+                && !isLayoutContainer(candidate))) {
+            return -1;
+        }
+    }
+    fig = findParentFigureFromHandle(h);
+    return fig ? h : -1;
+}
+//=============================================================================
+bool
+isParentName(const ArrayOf& arg)
+{
+    if (!arg.isScalarStringArray() && !arg.isRowVectorCharacterArray()) {
+        return false;
+    }
+    std::wstring name = arg.asWideString();
+    StringHelpers::to_lower(name);
+    return name == L"parent";
+}
+//=============================================================================
+bool
+isLayoutContainer(GraphicsObject* go)
+{
+    return go != nullptr
+        && (go->isType(GO_PROPERTY_VALUE_UIPANEL_STR) || go->isType(GO_PROPERTY_VALUE_UITAB_STR));
 }
 //=============================================================================
 void
-clearFigureAxesAndLayouts(GOFigure* fig)
+clearAxesAndLayouts(GraphicsObject* parent)
 {
-    GOGObjectsProperty* chProp
-        = dynamic_cast<GOGObjectsProperty*>(fig->findProperty(GO_CHILDREN_PROPERTY_NAME_STR));
+    GOGObjectsProperty* chProp = dynamic_cast<GOGObjectsProperty*>(
+        parent->findProperty(GO_CHILDREN_PROPERTY_NAME_STR, false));
     if (!chProp) {
         return;
     }

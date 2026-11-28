@@ -5174,7 +5174,7 @@
   "Nelson:theme:invalidFirstArgument": "Le premier argument doit être un handle d'objet graphique.",
   "Nelson:tiledlayout:gridSizeLocked": "GridSize ne peut être défini que lorsque toutes les tuiles de la disposition sont vides.",
   "Nelson:tiledlayout:invalidGridSize": "%s doit être un vecteur de deux entiers positifs.",
-  "Nelson:tiledlayout:invalidParent": "Le parent doit être une figure ou un TiledChartLayout.",
+  "Nelson:tiledlayout:invalidParent": "Le parent doit être une figure, un panneau, un onglet ou un TiledChartLayout.",
   "Nelson:tiledlayout:invalidParentHandle": "Handle parent invalide.",
   "Nelson:tiledlayout:missingGridDimensions": "tiledlayout(m,n) nécessite les deux dimensions de grille m et n.",
   "Nelson:tiledlayout:readOnlyProperty": "La propriété est en lecture seule : %s",
