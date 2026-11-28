@@ -754,6 +754,16 @@ rerange(double& amin, double& amax, double arange)
 // is satisfied: gap(theta) = min(gapX/|cos|, gapY/|sin|).
 static constexpr double REF_TICK_GAP_HORIZONTAL_PER_PT = 4.35;
 static constexpr double REF_TICK_GAP_STACKED_PER_PT = 2.58;
+// Projected edge of a 3-D box: gaps along and across the text, and the room the
+// labels of both ends add to the edge, measured on the reference.
+static constexpr double REF_TICK_PROJECTED_GAP_HORIZONTAL_PER_PT = 5.0;
+static constexpr double REF_TICK_PROJECTED_GAP_STACKED_PER_PT = 2.8;
+static constexpr double REF_TICK_PROJECTED_PAD_PER_PT = 0.5;
+// Room left past the end ticks, in steps, for a grid that is not aligned on the limits.
+static constexpr double REF_TICK_END_MARGIN = 0.7;
+static constexpr double REF_TICK_PROJECTED_END_MARGIN = 1.0;
+// A projected edge keeps at least three ticks, however short it is.
+static constexpr int REF_TICK_PROJECTED_MIN_COUNT = 3;
 static constexpr int REF_TICK_HARD_MAX = 11;
 // Screen angle, in degrees, above which the projected ruler of a 3D view is upright, and
 // share of the upward room its labels need under that angle.
@@ -770,11 +780,17 @@ static constexpr double REF_LIMIT_ROUNDING_ULPS = 1.5;
 static constexpr double REF_TICK_ALIGN_TOL = 1e-9;
 //=============================================================================
 static double
-refTickGap(double labelAngleDeg, double fontSizePoints)
+refTickGap(double labelAngleDeg, double fontSizePoints, bool projectedEdge = false)
 {
     double theta = labelAngleDeg * M_PI / 180.0;
     double c = std::fabs(std::cos(theta));
     double s = std::fabs(std::sin(theta));
+    if (projectedEdge) {
+        // the gap turns with the edge, from the horizontal one to the stacked one
+        double gapAlong = REF_TICK_PROJECTED_GAP_HORIZONTAL_PER_PT * fontSizePoints;
+        double gapAcross = REF_TICK_PROJECTED_GAP_STACKED_PER_PT * fontSizePoints;
+        return 1.0 / std::hypot(c / gapAlong, s / gapAcross);
+    }
     double gapX = REF_TICK_GAP_HORIZONTAL_PER_PT * fontSizePoints;
     double gapY = REF_TICK_GAP_STACKED_PER_PT * fontSizePoints;
     double byWidth = c > 1e-9 ? gapX / c : std::numeric_limits<double>::infinity();
@@ -1501,12 +1517,121 @@ computeLogAxisAlignedLimits(double dataMin, double dataMax, double axisLengthPx,
     return true;
 }
 //=============================================================================
+// Ticks of an oblique edge of a 3-D box with a locked aspect ratio: the gap turns with the
+// edge, the edge keeps three ticks at least and grids not aligned on a limit keep a full step.
+static std::vector<double>
+refProjectedEdgeAutoTicks(double lo, double hi, double axisLengthPx, double labelAngleDeg,
+    int forcedMax, double fontSizePoints)
+{
+    const bool projectedEdge = true;
+    double span = hi - lo;
+    if (!std::isfinite(span) || span <= 0) {
+        return {};
+    }
+    if (!(fontSizePoints > 0)) {
+        fontSizePoints = 10.0;
+    }
+    int maxCount;
+    // the edge is too short for its minimum count: no extra tick on top of it
+    bool atMinimum = false;
+    if (forcedMax > 0) {
+        maxCount = forcedMax;
+    } else {
+        double gap = refTickGap(labelAngleDeg, fontSizePoints, projectedEdge);
+        double length
+            = axisLengthPx + (projectedEdge ? REF_TICK_PROJECTED_PAD_PER_PT * fontSizePoints : 0.0);
+        const int byLength = static_cast<int>(std::floor(length / gap)) + 1;
+        const int minCount = projectedEdge ? REF_TICK_PROJECTED_MIN_COUNT : 2;
+        atMinimum = projectedEdge && byLength < minCount;
+        maxCount = std::max(minCount, std::min(REF_TICK_HARD_MAX, byLength));
+    }
+    RefTickCandidate bothFit, bothOver, bothTwo, loFit, anyFit, anyLoose, coarsestThree;
+    int kStart = static_cast<int>(std::floor(std::log10(span))) - 3;
+    static const double mantissas[3] = { 1.0, 2.0, 5.0 };
+    for (int kk = kStart; kk < kStart + 8; ++kk) {
+        for (double m : mantissas) {
+            double s = m * std::pow(10.0, kk);
+            double q0 = lo / s;
+            double q1 = hi / s;
+            if (std::fabs(q0) > 4e15 || std::fabs(q1) > 4e15) {
+                continue;
+            }
+            long long k0 = static_cast<long long>(std::ceil(q0 - refIndexTolerance(q0)));
+            long long k1 = static_cast<long long>(std::floor(q1 + refIndexTolerance(q1)));
+            long long n = k1 - k0 + 1;
+            if (n < 2) {
+                continue;
+            }
+            bool loAl = refAligned(static_cast<double>(k0) * s, lo, s);
+            bool hiAl = refAligned(static_cast<double>(k1) * s, hi, s);
+            double marginLo = static_cast<double>(k0) * s - lo;
+            double marginHi = hi - static_cast<double>(k1) * s;
+            const double endMargin
+                = projectedEdge ? REF_TICK_PROJECTED_END_MARGIN : REF_TICK_END_MARGIN;
+            bool marginOk = n > 5 || std::max(marginLo, marginHi) <= endMargin * s + 1e-12 * s;
+            RefTickCandidate cand;
+            cand.step = s;
+            cand.k0 = k0;
+            cand.k1 = k1;
+            cand.valid = true;
+            if (loAl && hiAl && n >= 3 && n <= maxCount && !bothFit.valid) {
+                bothFit = cand;
+            }
+            if (loAl && hiAl && n == 2 && !bothTwo.valid) {
+                bothTwo = cand;
+            }
+            if (!atMinimum && loAl && hiAl && n == maxCount + 1 && !bothOver.valid) {
+                double first = loAl ? lo : static_cast<double>(k0) * s;
+                double delta = 0.0;
+                for (long long i = 1; i < n; ++i) {
+                    delta += s;
+                }
+                cand.dropLast = ((first + delta) != hi);
+                bothOver = cand;
+                cand.dropLast = false;
+            }
+            if (loAl && n <= maxCount && !loFit.valid) {
+                loFit = cand;
+            }
+            // a projected edge shows two ticks only when the grid starts on its lower limit
+            const bool enoughTicks = !projectedEdge || n >= 3;
+            if (n <= maxCount && marginOk && enoughTicks && !anyFit.valid) {
+                anyFit = cand;
+            }
+            if (n <= maxCount && enoughTicks && !anyLoose.valid) {
+                anyLoose = cand;
+            }
+            if (projectedEdge && n >= 3) {
+                // steps grow: the last one is the coarsest grid of three ticks or more
+                coarsestThree = cand;
+            }
+        }
+    }
+    // A two-tick both-aligned candidate beats a saturated lower-aligned one
+    // (n == maxCount): only clearly fitting lower-aligned candidates win.
+    if (bothTwo.valid && loFit.valid && (loFit.k1 - loFit.k0 + 1) == maxCount) {
+        loFit.valid = false;
+    }
+    for (const RefTickCandidate* c :
+        { &bothFit, &bothOver, &loFit, &bothTwo, &anyFit, &anyLoose, &coarsestThree }) {
+        if (c->valid) {
+            return refGenerateTicks(lo, hi, *c);
+        }
+    }
+    return {};
+}
+//=============================================================================
 std::vector<double>
 computeReferenceAutoTicks(double lo, double hi, double axisLengthPx, double labelAngleDeg,
-    bool isLog, int forcedMaxCount, double fontSizePoints, const TickSpacing& spacing)
+    bool isLog, int forcedMaxCount, double fontSizePoints, const TickSpacing& spacing,
+    bool projectedEdge)
 {
     if (isLog) {
         return refLogAutoTicks(lo, hi, axisLengthPx, labelAngleDeg, fontSizePoints, spacing);
+    }
+    if (projectedEdge) {
+        return refProjectedEdgeAutoTicks(
+            lo, hi, axisLengthPx, labelAngleDeg, forcedMaxCount, fontSizePoints);
     }
     return refLinearAutoTicks(
         lo, hi, axisLengthPx, labelAngleDeg, forcedMaxCount, fontSizePoints, spacing);

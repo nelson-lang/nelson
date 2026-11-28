@@ -73,10 +73,12 @@ struct TickSpacing
 // labelAngleDeg is the screen angle of the axis direction (0 = horizontal,
 // 90 = vertical); label clearance follows min(gapX/|cos|, gapY/|sin|).
 // forcedMaxCount > 0 overrides the pixel-based tick budget (degenerate axes).
+// projectedEdge: the axis is an oblique edge of a 3-D box with a locked aspect ratio;
+// its label clearance blends the two gaps instead of taking the smaller one.
 std::vector<double>
 computeReferenceAutoTicks(double lo, double hi, double axisLengthPx, double labelAngleDeg,
     bool isLog, int forcedMaxCount, double fontSizePoints = 10.0,
-    const TickSpacing& spacing = TickSpacing());
+    const TickSpacing& spacing = TickSpacing(), bool projectedEdge = false);
 //=============================================================================
 // Automatic limits of a 2D log ruler: each end goes to its next decade tick when that pads
 // by a quarter of the span at most, in decades; false when no limits were chosen.
