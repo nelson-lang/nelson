@@ -1300,6 +1300,12 @@ GOText::updateState()
     // vertical offset (it shifts up for a subtitle), so recompute the title layout
     // on text changes too.
     markParentTitleLayoutChanged(this, wasStateInitialized && (fontChanged || textChanged));
+    // A label of a uiaxes changes its insets, so its plot box.
+    if (fontChanged || textChanged) {
+        if (auto* axis = dynamic_cast<GOAxis*>(getParentAxis())) {
+            axis->syncUiAxesInnerPosition();
+        }
+    }
 }
 //=============================================================================
 static void

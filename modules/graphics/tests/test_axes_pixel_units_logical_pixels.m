@@ -39,11 +39,11 @@ drawnow();
 frame = getframe(fig).cdata;
 ratio = size(frame, 2) / fig.Position(3);
 [left, ~, width, ~] = red_box(frame);
-% The uiaxes plot box is inset inside Position; the patch covers its left half.
-viewportLeft = 10.9333329518636;
-viewportWidth = 400 - viewportLeft - 3.60000006357827;
-assert_close_pixels(left, viewportLeft * ratio);
-assert_close_pixels(width, viewportWidth / 2 * ratio);
+% The uiaxes plot box is its InnerPosition, inset inside Position; the patch covers its
+% left half.
+plotBox = ax.InnerPosition;
+assert_close_pixels(left, (plotBox(1) - 1) * ratio);
+assert_close_pixels(width, plotBox(3) / 2 * ratio);
 close(fig);
 %=============================================================================
 function [left, bottom, width, height] = red_box(frame)

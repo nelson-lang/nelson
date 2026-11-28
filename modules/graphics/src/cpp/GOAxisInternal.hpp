@@ -22,14 +22,8 @@ inline constexpr double DEFAULT_3D_PLOT_BOX_ASPECT_MIN = 0.78023598820059;
 inline constexpr double DEFAULT_3D_PLOT_BOX_ASPECT_Z_MAX = 0.879058613749489;
 inline constexpr double DEFAULT_3D_PLOT_BOX_ASPECT_XY_POWER = 1.7056592968232565;
 inline constexpr double DEFAULT_3D_PLOT_BOX_ASPECT_Z_POWER = 1.9;
-inline constexpr double UI_AXES_LEFT_INSET = 10.9333329518636;
-inline constexpr double UI_AXES_BOTTOM_INSET = 17.3333327412605;
-inline constexpr double UI_AXES_RIGHT_INSET = 3.60000006357827;
-inline constexpr double UI_AXES_TOP_INSET = 17.7000002543131;
-inline constexpr double UI_AXES_PROPERTY_LEFT_INSET = 20.1333338419596;
-inline constexpr double UI_AXES_PROPERTY_BOTTOM_INSET = 16.9333327611287;
-inline constexpr double UI_AXES_PROPERTY_RIGHT_INSET = 5.0;
-inline constexpr double UI_AXES_PROPERTY_TOP_INSET = 6.8;
+// Smallest margin, in pixels, between the outer box of a uiaxes and its plot box.
+inline constexpr double UI_AXES_MIN_INSET = 5.0;
 inline constexpr double AUTO_FONT_FULL_WIDTH = 299.96;
 inline constexpr double AUTO_FONT_MIN_WIDTH = 106.08;
 inline constexpr double AUTO_FONT_HEIGHT_TO_WIDTH = 1.2495;

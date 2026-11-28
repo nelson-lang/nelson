@@ -87,21 +87,31 @@
 //=============================================================================
 namespace Nelson {
 //=============================================================================
+// Margins [left bottom right top], in pixels, between the outer box of a uiaxes and its
+// plot box: the room its tick labels, labels and title take, and at least a few pixels.
 static std::vector<double>
-uiAxesViewportPosition(const std::vector<double>& position, double scaleX, double scaleY);
+uiAxesInsets(GOAxis* axis)
+{
+    std::vector<double> insets = axis->tightInsetPixels();
+    insets.resize(4, 0.0);
+    for (double& inset : insets) {
+        inset = std::max(inset, UI_AXES_MIN_INSET);
+    }
+    return insets;
+}
 //=============================================================================
-// Auto FontSize shrinks linearly to 80% between these plot box widths (pixels, fitted).
-//=============================================================================
+// Plot box of a uiaxes from its outer box; the insets are scaled to the pixels of the box.
 static std::vector<double>
-uiAxesInnerPositionFromOuter(const std::vector<double>& outerPosition)
+uiAxesInnerPositionFromOuter(const std::vector<double>& outerPosition,
+    const std::vector<double>& insets, double scaleX = 1.0, double scaleY = 1.0)
 {
     if (outerPosition.size() != 4) {
         return outerPosition;
     }
-    double x = outerPosition[0] + UI_AXES_PROPERTY_LEFT_INSET;
-    double y = outerPosition[1] + UI_AXES_PROPERTY_BOTTOM_INSET;
-    double width = outerPosition[2] - UI_AXES_PROPERTY_LEFT_INSET - UI_AXES_PROPERTY_RIGHT_INSET;
-    double height = outerPosition[3] - UI_AXES_PROPERTY_BOTTOM_INSET - UI_AXES_PROPERTY_TOP_INSET;
+    double x = outerPosition[0] + insets[0] * scaleX;
+    double y = outerPosition[1] + insets[1] * scaleY;
+    double width = outerPosition[2] - (insets[0] + insets[2]) * scaleX;
+    double height = outerPosition[3] - (insets[1] + insets[3]) * scaleY;
     if (width <= 1.0 || height <= 1.0) {
         return outerPosition;
     }
@@ -109,15 +119,14 @@ uiAxesInnerPositionFromOuter(const std::vector<double>& outerPosition)
 }
 //=============================================================================
 static std::vector<double>
-uiAxesOuterPositionFromInner(const std::vector<double>& innerPosition)
+uiAxesOuterPositionFromInner(
+    const std::vector<double>& innerPosition, const std::vector<double>& insets)
 {
     if (innerPosition.size() != 4) {
         return innerPosition;
     }
-    return { innerPosition[0] - UI_AXES_PROPERTY_LEFT_INSET,
-        innerPosition[1] - UI_AXES_PROPERTY_BOTTOM_INSET,
-        innerPosition[2] + UI_AXES_PROPERTY_LEFT_INSET + UI_AXES_PROPERTY_RIGHT_INSET,
-        innerPosition[3] + UI_AXES_PROPERTY_BOTTOM_INSET + UI_AXES_PROPERTY_TOP_INSET };
+    return { innerPosition[0] - insets[0], innerPosition[1] - insets[1],
+        innerPosition[2] + insets[0] + insets[2], innerPosition[3] + insets[1] + insets[3] };
 }
 //=============================================================================
 static std::vector<double>
@@ -164,10 +173,11 @@ syncUiAxesPositionProperties(GOAxis* axis)
     if (!positionChanged && !innerPositionChanged && !outerPositionChanged) {
         return false;
     }
+    const std::vector<double> insets = uiAxesInsets(axis);
     if (innerPositionChanged && !outerPositionChanged) {
         std::vector<double> innerPosition
             = axisPropertyVectorAsPixels(axis, GO_INNER_POSITION_PROPERTY_NAME_STR);
-        std::vector<double> outerPosition = uiAxesOuterPositionFromInner(innerPosition);
+        std::vector<double> outerPosition = uiAxesOuterPositionFromInner(innerPosition, insets);
         setAxisPropertyVectorFromPixels(axis, GO_POSITION_PROPERTY_NAME_STR, outerPosition);
         setAxisPropertyVectorFromPixels(axis, GO_OUTER_POSITION_PROPERTY_NAME_STR, outerPosition);
         setAxisPropertyVectorFromPixels(axis, GO_INNER_POSITION_PROPERTY_NAME_STR, innerPosition);
@@ -176,7 +186,7 @@ syncUiAxesPositionProperties(GOAxis* axis)
     }
     std::vector<double> outerPosition = axisPropertyVectorAsPixels(axis,
         outerPositionChanged ? GO_OUTER_POSITION_PROPERTY_NAME_STR : GO_POSITION_PROPERTY_NAME_STR);
-    std::vector<double> innerPosition = uiAxesInnerPositionFromOuter(outerPosition);
+    std::vector<double> innerPosition = uiAxesInnerPositionFromOuter(outerPosition, insets);
     setAxisPropertyVectorFromPixels(axis, GO_POSITION_PROPERTY_NAME_STR, outerPosition);
     setAxisPropertyVectorFromPixels(axis, GO_OUTER_POSITION_PROPERTY_NAME_STR, outerPosition);
     setAxisPropertyVectorFromPixels(axis, GO_INNER_POSITION_PROPERTY_NAME_STR, innerPosition);
@@ -6322,6 +6332,7 @@ GOAxis::updateState()
 
     auto finishAxisUpdate = [this]() {
         m_settledPosition = findVectorDoubleProperty(GO_POSITION_PROPERTY_NAME_STR);
+        syncUiAxesInnerPosition();
         clearAllChanged();
         GOFigure* fig = getParentFigure();
         if (fig) {
@@ -6439,6 +6450,20 @@ void
 GOAxis::markStateDirty()
 {
     m_stateDirty = true;
+}
+//=============================================================================
+void
+GOAxis::syncUiAxesInnerPosition()
+{
+    if (!usesUiAxesLayout()
+        || !stringCheck(
+            GO_POSITION_CONSTRAINT_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OUTERPOSITION_STR)) {
+        return;
+    }
+    std::vector<double> outerPosition
+        = axisPropertyVectorAsPixels(this, GO_POSITION_PROPERTY_NAME_STR);
+    setAxisPropertyVectorFromPixels(this, GO_INNER_POSITION_PROPERTY_NAME_STR,
+        uiAxesInnerPositionFromOuter(outerPosition, uiAxesInsets(this)));
 }
 //=============================================================================
 void
@@ -6644,6 +6669,7 @@ GOAxis::paintMe(RenderInterface& gc)
     }
 
     m_box = getPropertyVectorAsPixels(gc, GO_POSITION_PROPERTY_NAME_STR);
+    syncUiAxesInnerPosition();
     markViewStateReady();
     profiler.section("finish");
 }
@@ -6654,9 +6680,10 @@ GOAxis::getPropertyVectorAsPixels(RenderInterface& gc, const std::wstring& name)
     GOFourVectorProperty* hp = (GOFourVectorProperty*)findProperty(name);
     std::vector<double> position = reInterpUnits(gc, hp->data());
     if (name == GO_POSITION_PROPERTY_NAME_STR && usesUiAxesLayout()) {
+        // Position is the outer box of a uiaxes: the viewport is its plot box
         double scaleX, scaleY;
         logicalToSurfaceScale(this, gc.width(), gc.height(), scaleX, scaleY);
-        return uiAxesViewportPosition(position, scaleX, scaleY);
+        return uiAxesInnerPositionFromOuter(position, uiAxesInsets(this), scaleX, scaleY);
     }
     return position;
 }
@@ -7448,22 +7475,6 @@ followAutoFontSize(GOAxis* axis, double previousFontSize, double fontSize)
             text, GO_FONT_SIZE_PROPERTY_NAME_STR, GO_FONT_SIZE_MODE_PROPERTY_NAME_STR);
         text->updateState();
     }
-}
-//=============================================================================
-static std::vector<double>
-uiAxesViewportPosition(const std::vector<double>& position, double scaleX, double scaleY)
-{
-    if (position.size() != 4) {
-        return position;
-    }
-    double x = position[0] + UI_AXES_LEFT_INSET * scaleX;
-    double y = position[1] + UI_AXES_BOTTOM_INSET * scaleY;
-    double width = position[2] - (UI_AXES_LEFT_INSET + UI_AXES_RIGHT_INSET) * scaleX;
-    double height = position[3] - (UI_AXES_BOTTOM_INSET + UI_AXES_TOP_INSET) * scaleY;
-    if (width <= 1.0 || height <= 1.0) {
-        return position;
-    }
-    return { x, y, width, height };
 }
 //=============================================================================
 bool

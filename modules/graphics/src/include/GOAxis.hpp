@@ -97,6 +97,11 @@ public:
     void
     requestLayoutUpdate();
     //=============================================================================
+    // Brings the InnerPosition of an outer-driven uiaxes to its plot box, which follows
+    // the tick labels, the labels and the title. Does nothing for another axes.
+    void
+    syncUiAxesInnerPosition();
+    //=============================================================================
     // OuterPosition written by a layout manager: unlike a user value it keeps
     // later Position edits moving the outer box.
     void

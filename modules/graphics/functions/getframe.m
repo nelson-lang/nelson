@@ -36,7 +36,7 @@ function cdata = getframeAxes(ax)
   gof = ancestor(ax, 'figure');
   cdata = __getframe__(gof);
   % position in the figure, also for an axes in a panel, a tab or a tiled layout
-  pos = getpixelposition(ax, true);
+  pos = plotBoxInFigure(ax);
   frameWidth = size(cdata, 2);
   frameHeight = size(cdata, 1);
   % The frame of a figure is at the display resolution: the edges of the axes, in figure
@@ -51,6 +51,22 @@ function cdata = getframeAxes(ax)
   bottom = min(max(bottom, 0), frameHeight - 1);
   top = min(max(top, bottom + 1), frameHeight);
   cdata = cdata(frameHeight - top + 1:frameHeight - bottom, left + 1:right, :);
+end
+%=============================================================================
+% The frame of an axes is its plot box (InnerPosition). Position is that box for an axes
+% and the outer box for a uiaxes: the inner one is located in it, in the units of the axes.
+function pos = plotBoxInFigure(ax)
+  pos = getpixelposition(ax, true);
+  if ~isprop(ax, 'InnerPosition')
+    return
+  end
+  outer = ax.Position;
+  inner = ax.InnerPosition;
+  if isequal(outer, inner) || any(outer(3:4) <= 0)
+    return
+  end
+  pixelsPerUnit = pos(3:4) ./ outer(3:4);
+  pos = [pos(1:2) + (inner(1:2) - outer(1:2)) .* pixelsPerUnit, inner(3:4) .* pixelsPerUnit];
 end
 %=============================================================================
 % pixels of the frame per pixel of the figure, along x and y
