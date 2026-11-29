@@ -134,6 +134,45 @@ export function isRasterTextureFrameCandidate(primitives: DrawPrimitive[]): bool
   return hasRasterImage;
 }
 //=============================================================================
+// Adds the dashes of a polyline to the current path, the pattern running along it.
+// The native dashing of WebKit drops gaps on a polyline of many short segments.
+export function traceDashedPolyline(
+  ctx: Pick<CanvasRenderingContext2D, 'moveTo' | 'lineTo'>,
+  points: [number, number][],
+  dash: number[]
+): void {
+  const pattern = dash.length % 2 === 1 ? [...dash, ...dash] : dash;
+  const period = pattern.reduce((sum, length) => sum + Math.max(0, length), 0);
+  if (points.length < 2) return;
+  ctx.moveTo(points[0][0], points[0][1]);
+  if (!(period > 0)) {
+    for (let i = 1; i < points.length; i++) ctx.lineTo(points[i][0], points[i][1]);
+    return;
+  }
+  let index = 0;
+  let left = Math.max(0, pattern[0]);
+  let on = true;
+  for (let i = 1; i < points.length; i++) {
+    const [ax, ay] = points[i - 1];
+    const [bx, by] = points[i];
+    const length = Math.hypot(bx - ax, by - ay);
+    let done = 0;
+    while (length - done > left) {
+      done += left;
+      const x = ax + ((bx - ax) * done) / length;
+      const y = ay + ((by - ay) * done) / length;
+      if (on) ctx.lineTo(x, y);
+      else ctx.moveTo(x, y);
+      on = !on;
+      index = (index + 1) % pattern.length;
+      left = Math.max(0, pattern[index]);
+    }
+    left -= length - done;
+    if (on) ctx.lineTo(bx, by);
+    else ctx.moveTo(bx, by);
+  }
+}
+//=============================================================================
 export function paintFigure2D(
   ctx: FigureCanvas2DContext,
   primitives: DrawPrimitive[],
@@ -221,38 +260,38 @@ export function paintFigure2D(
       }
       case 'line':
         ctx.beginPath();
-        ctx.moveTo(p.x1, p.y1);
-        ctx.lineTo(p.x2, p.y2);
+        traceDashedPolyline(
+          ctx,
+          [
+            [p.x1, p.y1],
+            [p.x2, p.y2],
+          ],
+          p.dash ?? []
+        );
         ctx.strokeStyle = p.stroke;
         ctx.lineWidth = p.width || 1;
-        ctx.setLineDash(p.dash ?? []);
         ctx.stroke();
-        ctx.setLineDash([]);
         break;
       case 'segments': {
         const pts = decodePointPairs(p.pointsB64, p.count);
         if (pts.length < 2) break;
         ctx.beginPath();
         for (let i = 0; i + 1 < pts.length; i += 2) {
-          ctx.moveTo(pts[i][0], pts[i][1]);
-          ctx.lineTo(pts[i + 1][0], pts[i + 1][1]);
+          traceDashedPolyline(ctx, [pts[i], pts[i + 1]], p.dash ?? []);
         }
         ctx.strokeStyle = p.stroke;
         ctx.lineWidth = p.width || 1;
-        ctx.setLineDash(p.dash ?? []);
         ctx.stroke();
-        ctx.setLineDash([]);
         break;
       }
       case 'polyline': {
         const pts = decodePointPairs(p.pointsB64, p.count);
         if (pts.length < 2) break;
-        trace(pts);
+        ctx.beginPath();
+        traceDashedPolyline(ctx, pts, p.dash ?? []);
         ctx.strokeStyle = p.stroke;
         ctx.lineWidth = p.width || 1;
-        ctx.setLineDash(p.dash ?? []);
         ctx.stroke();
-        ctx.setLineDash([]);
         break;
       }
       case 'text':

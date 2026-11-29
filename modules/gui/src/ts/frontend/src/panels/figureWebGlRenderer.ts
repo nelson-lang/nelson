@@ -129,8 +129,9 @@ export function lineSegmentStartDistances(
   for (let segment = 0; segment * 2 + 1 < indices.length; segment++) {
     const start = indices[segment * 2];
     const end = indices[segment * 2 + 1];
-    // A segment that does not continue the previous one starts a new polyline.
-    if (start !== previousEnd) distance = 0;
+    // A segment that does not continue the previous one starts a new polyline. The meshes
+    // repeat the shared vertex, so the ends are compared by position, not by index.
+    if (!sameVertex(positions, start, previousEnd)) distance = 0;
     out[segment] = distance;
     const a = pixel(start);
     const b = pixel(end);
@@ -138,6 +139,16 @@ export function lineSegmentStartDistances(
     previousEnd = end;
   }
   return out;
+}
+//=============================================================================
+function sameVertex(positions: ArrayLike<number>, a: number, b: number): boolean {
+  if (a === b) return true;
+  if (a < 0 || b < 0) return false;
+  return (
+    positions[a * 3] === positions[b * 3] &&
+    positions[a * 3 + 1] === positions[b * 3 + 1] &&
+    positions[a * 3 + 2] === positions[b * 3 + 2]
+  );
 }
 //=============================================================================
 export function needsDepthPrepass(meshes: Pick<FigureWebGlMesh, 'drawFaces'>[]): boolean {

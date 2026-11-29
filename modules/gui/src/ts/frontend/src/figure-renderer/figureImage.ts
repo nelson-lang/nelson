@@ -24,6 +24,7 @@ import {
   type CachedImageSource,
 } from '../panels/figureCanvasPainter';
 import { planFigureScene } from '../panels/figureGpuScene';
+import { buttonIconUrl } from '../panels/buttonIcon';
 import { controlToSvg } from '../panels/figureSvg';
 import { retainFigureSurfaceGrids } from '../panels/figureSurfaceGrids';
 import { retainFigureWebGlGeometry } from '../panels/figureWebGlGeometry';
@@ -98,16 +99,53 @@ async function drawControls(
   // A panel is already in the display list (background, border, title): its control
   // entry only makes it interactive on the live page.
   const faces = controls.filter((c) => c.style !== 'panel');
-  if (faces.length === 0) return;
-  const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${width * pixelRatio}" ` +
-    `height="${height * pixelRatio}" viewBox="0 0 ${width} ${height}">` +
-    faces.map(controlToSvg).join('') +
-    '</svg>';
+  const drawSvg = async (body: string[]): Promise<void> => {
+    if (body.length === 0) return;
+    const svg =
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${width * pixelRatio}" ` +
+      `height="${height * pixelRatio}" viewBox="0 0 ${width} ${height}">` +
+      body.join('') +
+      '</svg>';
+    const image = new Image();
+    image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    await image.decode();
+    target.drawImage(image, 0, 0);
+  };
+  // WebKit draws an SVG picture before the images inside it are loaded: a button icon is
+  // drawn by the canvas, between the face and the label of its button.
+  let body: string[] = [];
+  for (const c of faces) {
+    const iconUrl = buttonIconUrl(c.icon);
+    if (!iconUrl || !c.icon) {
+      body.push(controlToSvg(c));
+      continue;
+    }
+    body.push(controlToSvg({ ...c, icon: undefined, text: '' }));
+    await drawSvg(body);
+    body = [];
+    await drawButtonIcon(target, iconUrl, c, c.icon, pixelRatio);
+    body.push(controlToSvg({ ...c, style: 'pushbutton', icon: undefined, background: 'none' }));
+  }
+  await drawSvg(body);
+}
+//=============================================================================
+// The icon over the whole button, centred with its aspect ratio kept.
+async function drawButtonIcon(
+  target: CanvasRenderingContext2D,
+  url: string,
+  c: UIControl,
+  icon: NonNullable<UIControl['icon']>,
+  pixelRatio: number
+): Promise<void> {
   const image = new Image();
-  image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  image.src = url;
   await image.decode();
-  target.drawImage(image, 0, 0);
+  const scale = Math.min(c.w / icon.width, c.h / icon.height);
+  const w = icon.width * scale;
+  const h = icon.height * scale;
+  const x = c.x + (c.w - w) / 2;
+  const y = c.y + (c.h - h) / 2;
+  target.drawImage(image, x * pixelRatio, y * pixelRatio, w * pixelRatio, h * pixelRatio);
 }
 //=============================================================================
 // Renders figure frames to canvases. One instance keeps its WebGL context between frames.
