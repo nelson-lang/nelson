@@ -744,6 +744,7 @@ applyDecorationStack(GOAxis* axis, double width, double height, bool& written)
         stack.appliedInset[k] = used[k] ? sideInsetPixels(axis, sides[k]) : 0.0;
         take[k] += stack.appliedInset[k];
     }
+    std::wstring units = axis->findStringProperty(GO_UNITS_PROPERTY_NAME_STR);
     std::vector<double> box;
     if (stack.base.outerDriven) {
         std::vector<double> outer = axis->layoutUnitsToPixels(stack.base.outerPosition);
