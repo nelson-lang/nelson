@@ -1268,6 +1268,7 @@
   "Theme:": "Thème :",
   "Thinking…": "Réflexion…",
   "This cell is out of date — click to re-run it": "Cette cellule est périmée — cliquez pour la réexécuter",
+  "This figure needs WebGL 2, which is not available here.": "Cette figure nécessite WebGL 2, qui n'est pas disponible ici.",
   "This is the default help.": "Ceci est l'aide par défaut.",
   "Three columns layout": "Disposition à trois colonnes",
   "Thu": "Jeu",

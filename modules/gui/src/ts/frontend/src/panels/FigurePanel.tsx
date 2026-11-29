@@ -50,8 +50,10 @@ import {
   queueFigureWebGlAnimationFrameForHandle,
   retainFigureDisplayListWebGlGeometry,
 } from './figureWebGlGeometry';
+import { hasCompleteFigureSurfaceGrids } from './figureSurfaceGrids';
+import { viewFigureLocally, type FigureLocalView } from './figureLocalView';
+import type { FigureLocalHost } from './figureNavigationSession';
 import type { FigureWebGlGeometry } from './figureWebGlGeometry';
-import type { FigureWebGlBackend } from './figureWebGlRenderer';
 import { useFigureMouse } from './useFigureMouse';
 import { createLatestAnimationFrameQueue } from './figureAnimationFrameQueue';
 import { reuseStableDisplayListParts } from './figureDisplayListReuse';
@@ -126,6 +128,9 @@ export function FigurePanel({
 }): JSX.Element {
   const [dl, setDl] = useState<FigureDisplayListResult | null>(null);
   const displayListRef = useRef<FigureDisplayListResult | null>(null);
+  // Last frame the engine painted; displayListRef may show it under a view held by the page.
+  const paintedDisplayListRef = useRef<FigureDisplayListResult | null>(null);
+  const localViewRef = useRef<FigureLocalView | null>(null);
   const acceptDisplayListRef = useRef<((next: FigureDisplayListResult) => void) | null>(null);
   const ordered = useRef(createResponseOrder()).current;
   // Counts pushed frames: a fetched display list older than the latest pushed
@@ -139,8 +144,6 @@ export function FigurePanel({
   const retainedWebGlGeometryRef = useRef(new Map<number, FigureWebGlGeometry>());
   const initialDisplayListLoadedRef = useRef(false);
   const liveAnimationFrameSeenRef = useRef(false);
-  const handleRef = useRef(handle);
-  const webGlBackendRef = useRef<FigureWebGlBackend | 'software' | 'pending'>('pending');
   // Title honors NumberTitle / Name; the backend pushes updates via figure.title.
   const [liveTitle, setLiveTitle] = useState(title);
   useEffect(() => setLiveTitle(title), [title]);
@@ -177,34 +180,39 @@ export function FigurePanel({
   const reportWindowGeometry = useRef<(() => void) | null>(null);
   const interactiveRefreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const acceptDisplayList = (next: FigureDisplayListResult) => {
-    const hydrated = retainFigureDisplayListWebGlGeometry(next, retainedWebGlGeometryRef.current);
-    const displayList = reuseStableDisplayListParts(displayListRef.current, hydrated);
+  // Shows the last engine frame, seen from the view the page holds during a gesture.
+  const showDisplayList = () => {
+    const painted = paintedDisplayListRef.current;
+    if (!painted) return;
+    const view = localViewRef.current;
+    const displayList = (view && viewFigureLocally(painted, view)) || painted;
     displayListRef.current = displayList;
     setDl(displayList);
   };
+  const acceptDisplayList = (next: FigureDisplayListResult) => {
+    const hydrated = retainFigureDisplayListWebGlGeometry(next, retainedWebGlGeometryRef.current);
+    paintedDisplayListRef.current = reuseStableDisplayListParts(displayListRef.current, hydrated);
+    showDisplayList();
+  };
+  const viewLocally = (view: FigureLocalView | null) => {
+    localViewRef.current = view;
+    showDisplayList();
+  };
+  const viewLocallyRef = useRef(viewLocally);
+  viewLocallyRef.current = viewLocally;
+  // Pan and zoom gestures draw each step from the last painted frame through this host.
+  const localHost = useRef<FigureLocalHost>({
+    painted: () => paintedDisplayListRef.current,
+    view: () => localViewRef.current,
+    show: (view) => viewLocallyRef.current(view),
+  }).current;
   acceptDisplayListRef.current = acceptDisplayList;
-  const needsSoftwareFallback = () => webGlBackendRef.current === 'software';
-  const displayListParams = () => ({
-    handle,
-    softwareFallback: needsSoftwareFallback(),
-  });
-  const handleWebGlBackendChange = useCallback((backend: FigureWebGlBackend | 'software') => {
-    webGlBackendRef.current = backend;
-    if (
-      backend === 'software' &&
-      displayListRef.current?.webglMeshes?.length &&
-      !displayListRef.current.softwareFallbackImage
-    ) {
-      fetchDisplayList({ handle: handleRef.current, softwareFallback: true })
-        .then(ordered((next: FigureDisplayListResult) => acceptDisplayListRef.current?.(next)))
-        .catch(() => undefined);
-    }
-  }, []);
+  const displayListParams = () => ({ handle });
   useEffect(() => {
-    handleRef.current = handle;
-    webGlBackendRef.current = 'pending';
     retainedWebGlGeometryRef.current.clear();
+    paintedDisplayListRef.current = null;
+    localViewRef.current = null;
+    localHost.session = null;
     initialDisplayListLoadedRef.current = false;
     liveAnimationFrameSeenRef.current = false;
     targetDrawSize.current = null;
@@ -449,8 +457,11 @@ export function FigurePanel({
     });
   }, [inline, handle]);
 
-  const applyViewDisplayList = (next: FigureDisplayListResult) => {
+  const applyViewDisplayList = (next: FigureDisplayListResult, settled: boolean) => {
+    if (settled) localViewRef.current = null;
     if (isMatrixOnlyWebGlFrame(displayListRef.current, next)) {
+      // The page already shows a newer view than this matrix-only frame.
+      if (localViewRef.current) return;
       queueFigureWebGlAnimationFrameForHandle(handle, next.webglMeshes ?? []);
     } else acceptDisplayList(next);
   };
@@ -476,18 +487,17 @@ export function FigurePanel({
     dl,
     inspector.setAxesHandle,
     afterRotation,
-    () => refreshRef.current()
+    () => refreshRef.current(),
+    localHost
   );
   const figureAction = (request: Record<string, unknown>) => {
     flushWheel();
-    // Tell the engine whether this client still needs the software raster, so a
-    // WebGL frame is not rasterised twice on every property edit or navigation.
     const compactView = request.compactView === true;
     if (interactiveRefreshTimer.current !== null) {
       clearTimeout(interactiveRefreshTimer.current);
       interactiveRefreshTimer.current = null;
     }
-    const promise = afterRotation({ softwareFallback: needsSoftwareFallback(), ...request });
+    const promise = afterRotation(request);
     if (compactView) {
       // Compact pan/zoom frames update only the retained WebGL matrices. Once
       // the pointer settles, fetch one complete frame so axes, ticks and labels
@@ -509,16 +519,18 @@ export function FigurePanel({
       await figureAction({ action: 'fit', axesHandle: axis.handle });
     }
   };
-  useFigurePinch(handle, uihtmlAnchorRef, dl, inspector.setAxesHandle, figureAction);
+  useFigurePinch(handle, uihtmlAnchorRef, dl, inspector.setAxesHandle, figureAction, localHost);
   const navigation = useFigureNavigation({
     handle,
     dl,
     displayListParams,
     apply: applyViewDisplayList,
+    viewLocally,
     axes: inspector.axes,
     selectAxes: inspector.setAxesHandle,
     action: figureAction,
     refreshProperties: inspector.refresh,
+    localHost,
   });
   const { tool, setTool, startDrag, startPan, beginModeless, cancelDrag } = navigation;
   useEffect(() => {
@@ -632,6 +644,11 @@ export function FigurePanel({
           return;
         }
         initialDisplayListLoadedRef.current = true;
+      }
+      // A grid array this page never received (missed frame): reload the whole figure.
+      if (!hasCompleteFigureSurfaceGrids(frame.surfaceGrids)) {
+        refresh();
+        return;
       }
       const matrixOnlyFrame = isMatrixOnlyWebGlFrame(displayListRef.current, frame);
       if (frame.matrixOnly && !matrixOnlyFrame) {
@@ -1071,10 +1088,10 @@ export function FigurePanel({
                 handle={handle}
                 primitives={dl.primitives}
                 webglMeshes={dl.webglMeshes}
-                softwareFallbackImage={dl.softwareFallbackImage}
+                surfaceGrids={dl.surfaceGrids}
+                axesCameras={dl.axesCameras}
                 width={dl.width}
                 height={dl.height}
-                onWebGlBackendChange={handleWebGlBackendChange}
               />
               {quick.axis && quick.axis.highlight !== false && (
                 <FigureAxesIndicator

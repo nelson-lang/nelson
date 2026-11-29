@@ -11,6 +11,7 @@
 #include "RasterCodec.hpp"
 #include "RasterAtomicFile.hpp"
 #include "RenderWeb.hpp"
+#include "WebFigureCapture.hpp"
 #include "GOFigure.hpp"
 #include "GOHelpers.hpp"
 #include "GOFiguresManager.hpp"
@@ -23,7 +24,6 @@
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
-#include <fstream>
 #include <iomanip>
 #include <sstream>
 #include <unordered_map>
@@ -59,26 +59,114 @@ namespace {
         return formats;
     }
     //=============================================================================
+    // The flat primitives of a frame around the picture of its GPU scene, stacked as the
+    // page stacks them: what is painted before the data of an axes the GPU draws, the
+    // scene, the texts, then what is painted after (ticks, labels, legends).
+    std::vector<WebDrawPrimitive>
+    primitivesAroundScene(
+        const RenderWeb& recorder, double exportScale, const WebDrawPrimitive& scene)
+    {
+        const std::vector<WebAxesCamera>& cameras = recorder.axesCameras();
+        const size_t meshCount = recorder.webglMeshes().size();
+        const size_t gridCount = recorder.surfaceGrids().size();
+        // Axes whose data the GPU draws; those with depth have their lines in the scene,
+        // the flat ones follow the order of drawing.
+        std::unordered_map<int64_t, bool> gpuAxesFlat;
+        std::unordered_map<int64_t, int> flatStart;
+        std::unordered_map<int64_t, bool> linesInScene;
+        for (size_t k = 0; k < cameras.size(); ++k) {
+            const WebAxesCamera& camera = cameras[k];
+            const size_t meshEnd = k + 1 < cameras.size() ? cameras[k + 1].meshMark : meshCount;
+            const size_t gridEnd = k + 1 < cameras.size() ? cameras[k + 1].gridMark : gridCount;
+            if (meshEnd <= camera.meshMark && gridEnd <= camera.gridMark) {
+                continue;
+            }
+            const int64_t handle = camera.state.handle;
+            gpuAxesFlat[handle] = camera.state.flat;
+            if (camera.state.flat) {
+                flatStart[handle] = static_cast<int>(camera.meshMark + camera.gridMark);
+            } else if (camera.hasDecorations) {
+                linesInScene[handle] = true;
+            }
+        }
+        std::vector<WebDrawPrimitive> under;
+        std::vector<WebDrawPrimitive> texts;
+        std::vector<WebDrawPrimitive> over;
+        std::unordered_map<int64_t, bool> dataPainted;
+        bool covered = false;
+        for (const WebDrawPrimitive& primitive : recorder.primitives()) {
+            const bool clip = primitive.kind.rfind("clip", 0) == 0;
+            if (clip) {
+                under.push_back(primitive);
+                texts.push_back(primitive);
+                over.push_back(primitive);
+                continue;
+            }
+            const int64_t axes = primitive.tag.axes;
+            const int part = primitive.tag.part;
+            bool above = covered;
+            if (gpuAxesFlat.count(axes) != 0) {
+                if (part == AxesPartChildren) {
+                    covered = true;
+                    dataPainted[axes] = true;
+                    const auto start = flatStart.find(axes);
+                    above = start != flatStart.end() && primitive.tag.scene > start->second;
+                } else if (part == AxesPartBackground) {
+                    above = false;
+                } else if (linesInScene.count(axes) != 0
+                    && (part == AxesPartGrid || part == AxesPartLines)
+                    && primitive.kind == "segments") {
+                    continue;
+                } else if (part >= AxesPartLines || dataPainted.count(axes) != 0) {
+                    covered = true;
+                    above = true;
+                } else {
+                    above = false;
+                }
+            }
+            if (above) {
+                over.push_back(primitive);
+            } else if (primitive.kind == "text") {
+                texts.push_back(primitive);
+            } else {
+                under.push_back(primitive);
+            }
+        }
+        std::vector<WebDrawPrimitive> stacked = scalePrimitivesToSurface(under, exportScale);
+        stacked.push_back(scene);
+        for (const std::vector<WebDrawPrimitive>* layer : { &texts, &over }) {
+            const std::vector<WebDrawPrimitive> scaled
+                = scalePrimitivesToSurface(*layer, exportScale);
+            stacked.insert(stacked.end(), scaled.begin(), scaled.end());
+        }
+        return stacked;
+    }
+    //=============================================================================
+    // Writes row-major RGBA pixels, alpha dropped, in a raster format.
     bool
-    rasterExport(const std::vector<WebDrawPrimitive>& primitives,
-        const std::vector<WebUIControl>& controls, int width, int height,
+    rasterFileFromRgba(const std::vector<unsigned char>& rgba, int width, int height,
         const std::wstring& filename, const std::wstring& format)
     {
-        std::vector<unsigned char> rgb;
-        if (!rasterizeWebPrimitivesAndControls(primitives, controls, width, height, rgb)) {
+        const size_t count = static_cast<size_t>(width) * static_cast<size_t>(height);
+        if (rgba.size() < count * 4) {
             return false;
         }
         RasterImage image;
         image.width = width;
         image.height = height;
         image.format = RasterPixelFormat::RGB8;
-        image.pixels = std::move(rgb);
+        image.pixels.resize(count * 3);
+        for (size_t k = 0; k < count; ++k) {
+            image.pixels[3 * k] = rgba[4 * k];
+            image.pixels[3 * k + 1] = rgba[4 * k + 1];
+            image.pixels[3 * k + 2] = rgba[4 * k + 2];
+        }
         std::string error;
         return writeRasterImageAtomic(filename, wstring_to_utf8(format), image, 75, error);
     }
     //=============================================================================
-    // Counts filled faces. A z-buffered surface, an image or a colorbar ramp is not
-    // counted: those export as one inline <image> or a few rects.
+    // Counts filled faces. An image or a colorbar ramp is not counted: those export as
+    // one inline <image> or a few rects.
     size_t
     filledPolygonCount(const std::vector<WebDrawPrimitive>& primitives)
     {
@@ -94,57 +182,9 @@ namespace {
         return count;
     }
     //=============================================================================
-    // Above this many filled faces (dense contour, translucent surface) a vector
-    // <polygon> per face bloats the SVG, so the figure is exported as one raster.
+    // Above this many filled faces (dense contour) a vector <polygon> per face bloats
+    // the SVG, so the figure is exported as one picture when a page can draw it.
     constexpr size_t maxVectorFilledPolygons = 2000;
-    //=============================================================================
-    bool
-    embeddedRasterSvg(const std::vector<WebDrawPrimitive>& primitives,
-        const std::vector<WebUIControl>& controls, int width, int height, double displayScale,
-        const std::wstring& filename)
-    {
-        std::string png;
-        if (!rasterizeWebPrimitivesAndControlsToPngBase64(
-                primitives, controls, width, height, png)) {
-            return false;
-        }
-        std::ofstream output(std::filesystem::path(filename), std::ios::binary | std::ios::trunc);
-        if (!output) {
-            return false;
-        }
-        // The viewBox keeps the export resolution, so the raster is displayed
-        // downscaled to the logical size, never upscaled.
-        const double declaredWidth = width * displayScale;
-        const double declaredHeight = height * displayScale;
-        output << "<svg width=\"" << declaredWidth << "\" height=\"" << declaredHeight
-               << "\" viewBox=\"0 0 " << width << " " << height
-               << "\" xmlns=\"http://www.w3.org/2000/svg\">\n"
-               << "<image x=\"0\" y=\"0\" width=\"" << width << "\" height=\"" << height
-               << "\" href=\"data:image/png;base64," << png << "\"/>\n</svg>\n";
-        return output.good();
-    }
-    //=============================================================================
-    // uicontrols have no vector representation, so the whole page is rasterized
-    // and embedded as a single image.
-    bool
-    embeddedRasterPdf(const std::vector<WebDrawPrimitive>& primitives,
-        const std::vector<WebUIControl>& controls, int width, int height,
-        const std::wstring& filename)
-    {
-        std::string png;
-        if (!rasterizeWebPrimitivesAndControlsToPngBase64(
-                primitives, controls, width, height, png)) {
-            return false;
-        }
-        WebDrawPrimitive image;
-        image.kind = "image";
-        image.x = 0;
-        image.y = 0;
-        image.w = width;
-        image.h = height;
-        image.image = "data:image/png;base64," + png;
-        return webPrimitivesToPdfFile({ image }, width, height, filename);
-    }
     //=============================================================================
     template <class Writer>
     bool
@@ -253,12 +293,15 @@ ExportGraphicsAtScale(
     }
     const int layoutWidth = figure->getLayoutWidth();
     const int layoutHeight = figure->getLayoutHeight();
-    const int width = static_cast<int>(std::ceil(layoutWidth * exportScale));
-    const int height = static_cast<int>(std::ceil(layoutHeight * exportScale));
+    // A size a whole number of pixels stays that number despite float noise in the product.
+    const int width = static_cast<int>(std::ceil(layoutWidth * exportScale - 1e-9));
+    const int height = static_cast<int>(std::ceil(layoutHeight * exportScale - 1e-9));
     if (width <= 0 || height <= 0
         || static_cast<double>(width) * static_cast<double>(height) > maxExportPixels) {
         return false;
     }
+    const int width = static_cast<int>(exportWidth);
+    const int height = static_cast<int>(exportHeight);
     const int previousWidth = figure->getWidth();
     const int previousHeight = figure->getHeight();
     const double previousScale = figure->getRenderScale();
@@ -279,39 +322,78 @@ ExportGraphicsAtScale(
         previousColor = figureColor->data();
         figureColor->data({ 1.0, 1.0, 1.0 });
     }
-    RenderWeb renderer(0, 0, layoutWidth, layoutHeight);
-    figure->paintMe(renderer);
-    renderer.flush3d();
-    if (overrideBackground) {
-        figureColor->data(previousColor);
+    // Restores what the paint pass changed.
+    auto restoreFigure = [&]() {
+        if (overrideBackground) {
+            figureColor->data(previousColor);
+        }
+        figure->setRenderingSize(previousWidth, previousHeight, previousScale);
+    };
+    if (format != SVG_EXPORT && format != PDF_EXPORT) {
+        // A raster format is the picture the export page draws.
+        const std::wstring rasterFormat = getExportImageFormatAsString(format);
+        if (rasterFormat.empty()) {
+            restoreFigure();
+            return false;
+        }
+        std::vector<unsigned char> pagePixels;
+        const bool pageDrawn = captureWebFigure(
+            host, layoutWidth, layoutHeight, exportScale, width, height, pagePixels);
+        restoreFigure();
+        if (!pageDrawn) {
+            figurePictureUnavailable();
+        }
+        return rasterFileFromRgba(pagePixels, width, height, filename, rasterFormat);
     }
-    figure->setRenderingSize(previousWidth, previousHeight, previousScale);
+    // A vector format records the figure. What the GPU draws and the controls have no
+    // vector form: the export page draws their picture.
+    RenderWeb recorder(0, 0, layoutWidth, layoutHeight);
+    recorder.setFlatPatchesAsPolygons(true);
+    figure->paintMe(recorder);
+    recorder.flush3d();
+    const bool gpuScene = !recorder.webglMeshes().empty() || !recorder.surfaceGrids().empty();
+    // A figure that shows controls is one picture, and so is a PDF page with a scene.
+    // A flat figure without controls stays vector.
+    const bool controlsShown = isUiFigure(figure) || !recorder.controls().empty();
+    const bool pictureRequired = gpuScene || controlsShown;
+    // A flat figure with too many filled faces is one picture when a page can draw it.
+    const bool denseFigure = !pictureRequired && format == SVG_EXPORT
+        && filledPolygonCount(recorder.primitives()) > maxVectorFilledPolygons;
+    const bool onePicture = controlsShown || denseFigure || format == PDF_EXPORT;
+    std::string picture;
+    const bool pictureDrawn = (pictureRequired || denseFigure)
+        && captureWebFigurePng(
+            host, layoutWidth, layoutHeight, exportScale, width, height, picture, !onePicture);
+    restoreFigure();
+    if (pictureDrawn) {
+        WebDrawPrimitive image;
+        image.kind = "image";
+        image.x = 0;
+        image.y = 0;
+        image.w = width;
+        image.h = height;
+        image.image = "data:image/png;base64," + picture;
+        return atomicVectorExport(filename, [&](const std::wstring& temporary) {
+            if (format == PDF_EXPORT) {
+                return webPrimitivesToPdfFile({ image }, width, height, temporary);
+            }
+            return webPrimitivesToSvgFile(onePicture
+                    ? std::vector<WebDrawPrimitive> { image }
+                    : primitivesAroundScene(recorder, exportScale, image),
+                width, height, temporary, 1.0 / exportScale);
+        });
+    }
+    if (pictureRequired) {
+        figurePictureUnavailable();
+    }
     const std::vector<WebDrawPrimitive> primitives
-        = scalePrimitivesToSurface(renderer.primitives(), exportScale);
-    const std::vector<WebUIControl> controls
-        = scaleControlsToSurface(renderer.controls(), exportScale);
-    if (format == SVG_EXPORT) {
-        // uicontrols and uifigures, or too many filled faces, use the raster path.
-        const bool rasterFallback = isUiFigure(figure) || !controls.empty()
-            || filledPolygonCount(primitives) > maxVectorFilledPolygons;
+        = scalePrimitivesToSurface(recorder.primitives(), exportScale);
+    return atomicVectorExport(filename, [&](const std::wstring& temporary) {
         // Inverse of exportScale: internal pixels back to the logical size.
-        const double displayScale = 1.0 / exportScale;
-        return atomicVectorExport(filename, [&](const std::wstring& temporary) {
-            return rasterFallback
-                ? embeddedRasterSvg(primitives, controls, width, height, displayScale, temporary)
-                : webPrimitivesToSvgFile(primitives, width, height, temporary, displayScale);
-        });
-    }
-    if (format == PDF_EXPORT) {
-        return atomicVectorExport(filename, [&](const std::wstring& temporary) {
-            return controls.empty()
-                ? webPrimitivesToPdfFile(primitives, width, height, temporary)
-                : embeddedRasterPdf(primitives, controls, width, height, temporary);
-        });
-    }
-    const std::wstring rasterFormat = getExportImageFormatAsString(format);
-    return !rasterFormat.empty()
-        && rasterExport(primitives, controls, width, height, filename, rasterFormat);
+        return format == PDF_EXPORT
+            ? webPrimitivesToPdfFile(primitives, width, height, temporary)
+            : webPrimitivesToSvgFile(primitives, width, height, temporary, 1.0 / exportScale);
+    });
 }
 //=============================================================================
 bool

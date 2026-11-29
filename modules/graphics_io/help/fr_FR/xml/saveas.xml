@@ -29,8 +29,16 @@
     <p>
       <b>saveas</b> enregistre la figure dans un format de fichier spécifique.</p>
     <p>Le <b>formattype</b> explicite est prioritaire sur l&apos;extension du fichier. Sans extension,
-    PNG est sélectionné et <b>.png</b> est ajouté. Les modes bureau, web et headless utilisent le
-    même moteur de rendu et le même registre de formats.</p>
+    PNG est sélectionné et <b>.png</b> est ajouté.</p>
+    <p><b>Images :</b> un format image est dessiné par la page qui affiche les figures à l'écran :
+    le fichier contient ce que l'écran montre. La session a besoin d'un affichage pour cela : sans
+    affichage, <b>saveas</b> signale une erreur pour un format image.</p>
+    <p><b>Formats vectoriels et profondeur :</b> le contenu plat (courbes, barres, texte, patchs
+    plats) est écrit en formes vectorielles. Un axe dessiné en profondeur (surfaces, patchs 3D)
+    est dessiné par la page et incrusté comme une image : dans un fichier SVG, les graduations,
+    étiquettes, titres et légendes qui l'entourent restent vectoriels ; une page PDF qui contient
+    un tel axe est une seule image. Une figure qui affiche des contrôles est une seule image dans
+    les deux formats. Une figure plate sans contrôle n'a pas besoin d'affichage.</p>
     <p><b>Fond :</b> tant que la propriété <b>InvertHardcopy</b> de la figure vaut <b>'on'</b>
     (valeur par défaut), le fond exporté est blanc quelle que soit la couleur <b>Color</b> affichée
     (gris clair par défaut). Passer <b>InvertHardcopy</b> à <b>'off'</b> pour exporter la couleur
@@ -103,7 +111,7 @@ close(gcf());
     </history_item>
     <history_item>
       <history_version>2.0.0</history_version>
-      <history_description>ajout des formats d&apos;export communs aux modes bureau, web et headless</history_description>
+      <history_description>ajout des formats d'export communs aux modes bureau et web</history_description>
     </history_item>
   </history>
   <authors>

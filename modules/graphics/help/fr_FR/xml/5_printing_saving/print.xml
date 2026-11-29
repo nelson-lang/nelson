@@ -26,12 +26,12 @@
     </param_input_item>
     <param_input_item>
       <param_name>resolution</param_name>
-      <param_description>Vecteur de caractères ou chaîne scalaire : une option de résolution <b>-r</b> (par exemple <b>'-r300'</b>) : points par pouce de la sortie. 96 donne un pixel par pixel de figure, <b>'-r0'</b> la résolution de l'écran ; la valeur par défaut est 150.</param_description>
+      <param_description>Vecteur de caractères ou chaîne scalaire : une option de résolution <b>-r</b> en pixels par pouce (par exemple <b>'-r300'</b>) : 96 donne un pixel par pixel de figure, <b>'-r0'</b> la résolution de l'écran.</param_description>
     </param_input_item>
   </param_input>
   <description>
     <p><b>print</b> exporte une figure vers un fichier image ou document. C'est une enveloppe légère autour de <b>saveas</b> : l'option de périphérique <b>-d</b> sélectionne le format de sortie et la figure est exportée via le moteur de rendu partage bureau, web et sans affichage.</p>
-    <p>Si aucune option <b>-d</b> n'est fournie, le format est déduit de l'extension du fichier, et PNG est utilisé lorsque le nom de fichier n'a pas d'extension. Une option de résolution <b>-r</b> fixe les points par pouce de la sortie : la figure est dessinée à cette résolution, sans rééchantillonnage.</p>
+    <p>Si aucune option <b>-d</b> n'est fournie, le format est déduit de l'extension du fichier, et PNG est utilisé lorsque le nom de fichier n'a pas d'extension. Sans <b>-r</b>, la sortie a 150 pixels par pouce, comme <b>saveas</b>. Avec <b>-r</b>, une image est dessinée à cette résolution : une figure de 560 pixels de large imprimée avec <b>-r300</b> fait 1750 pixels de large. Dans un format vectoriel, <b>-r</b> fixe la résolution de l'image d'une scène dessinée en profondeur.</p>
     <p>L'option de périphérique correspond au même registre de formats que <b>saveas</b> :</p>
     <table style="width:100%">
       <tr><th>Option de périphérique</th><th>Format</th><th>Extension</th></tr>

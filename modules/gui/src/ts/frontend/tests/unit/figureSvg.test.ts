@@ -7,9 +7,14 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { displayListToSvg } from '../../src/panels/figureSvg';
 import type { DrawPrimitive, UIControl } from '../../src/rpc/types';
+//=============================================================================
+// The icon pixels go through a canvas, which this environment does not draw.
+vi.mock('../../src/panels/buttonIcon', () => ({
+  buttonIconUrl: (icon?: unknown) => (icon ? 'data:image/png;base64,ICON' : null),
+}));
 //=============================================================================
 // polyline/polygon/segments carry vertices as a base64 LE float32 blob; encode
 // test points the same way the backend does.
@@ -352,6 +357,218 @@ describe('displayListToSvg: uicontrols', () => {
       control({ style: 'popupmenu', text: '', items: ['alpha', 'beta'] }),
     ]);
     expect(svg).toContain('>alpha<');
+  });
+
+  it('popupmenu: the selected entry, a separator and a drop-down arrow', () => {
+    const svg = displayListToSvg([], 200, 200, [
+      control({ style: 'popupmenu', items: ['alpha', 'beta'], value: 2 }),
+    ]);
+    expect(svg).toContain('>beta<');
+    expect(svg).not.toContain('>alpha<');
+    // h=30: the arrow is 7 wide, centred 12.5 from the right edge (x+w = 110)
+    expect(svg).toContain('<polygon points="94,32.76 101,32.76 97.5,37.24"');
+    expect(svg).toContain('<line x1="88" y1="23" x2="88" y2="47"');
+  });
+
+  it('pushbutton: filled with its BackgroundColor, unless pressed', () => {
+    const red = displayListToSvg([], 200, 200, [control({ background: 'rgb(255,0,0)' })]);
+    expect(red).toContain('<rect x="10" y="20" width="100" height="30" rx="3" fill="rgb(255,0,0)"');
+    const plain = displayListToSvg([], 200, 200, [control({})]);
+    expect(plain).toContain('fill="#e8e8e8"');
+    const pressed = displayListToSvg([], 200, 200, [
+      control({ style: 'togglebutton', value: 1, background: 'rgb(255,0,0)' }),
+    ]);
+    expect(pressed).toContain('fill="#cfcfcf"');
+  });
+
+  it('pushbutton: its icon fills the box with its aspect ratio kept, under the label', () => {
+    const svg = displayListToSvg([], 200, 200, [
+      control({ text: 'Go', icon: { width: 2, height: 1, rgba: 'AP8A/wD/AP8=' } }),
+    ]);
+    const image =
+      '<image x="10" y="20" width="100" height="30" preserveAspectRatio="xMidYMid meet" ' +
+      'href="data:image/png;base64,ICON"/>';
+    expect(svg).toContain(image);
+    expect(svg.indexOf('<rect x="10"')).toBeLessThan(svg.indexOf(image));
+    expect(svg.indexOf(image)).toBeLessThan(svg.indexOf('>Go<'));
+    expect(displayListToSvg([], 200, 200, [control({ text: 'Go' })])).not.toContain('<image');
+  });
+
+  it('text: BackgroundColor fill, string at the top placed by its alignment', () => {
+    const mk = (over: Partial<UIControl>) =>
+      displayListToSvg([], 200, 200, [control({ style: 'text', text: 'Hi', ...over })]);
+    const filled = mk({ background: 'rgb(0,255,0)', hAlign: 'center' });
+    expect(filled).toContain('<rect x="10" y="20" width="100" height="30" fill="rgb(0,255,0)"/>');
+    // centred on x + w/2, baseline 0.95 font size under the top
+    expect(filled).toMatch(/<text x="60" y="31\.4" [^>]*text-anchor="middle"/);
+    expect(mk({ hAlign: 'left' })).toMatch(/<text x="12" [^>]*text-anchor="start"/);
+    expect(mk({ hAlign: 'right' })).toMatch(/<text x="108" [^>]*text-anchor="end"/);
+    expect(mk({})).not.toContain('<rect x="10"');
+    // an empty label still paints its background
+    expect(mk({ text: '', background: 'rgb(0,255,0)' })).toContain('fill="rgb(0,255,0)"');
+  });
+
+  it('labels carry the font name, weight and angle of the control', () => {
+    const svg = displayListToSvg([], 200, 200, [
+      control({ style: 'text', text: 'Hi', fontFamily: '"Courier New", monospace', bold: true }),
+    ]);
+    expect(svg).toContain('font-family="&quot;Courier New&quot;, monospace" font-weight="bold"');
+    expect(svg).not.toContain('font-style');
+  });
+
+  it('listbox: every visible entry, the selected one on a gray band', () => {
+    const svg = displayListToSvg([], 200, 200, [
+      control({ style: 'listbox', items: ['A', 'B', 'C'], value: 2, h: 70 }),
+    ]);
+    expect(svg).toContain('>A<');
+    expect(svg).toContain('>B<');
+    expect(svg).toContain('>C<');
+    // rows are 18 high (font 12): the band covers the second row, inside the border
+    expect(svg).toContain('<rect x="11" y="38" width="98" height="18" fill="rgb(200,200,200)"/>');
+    expect(svg.match(/rgb\(200,200,200\)/g)).toHaveLength(1);
+    // everything fits: no scrollbar
+    expect(svg).not.toContain('rgb(240,240,240)');
+  });
+
+  it('listbox: scrolls to the selection and shows a scrollbar when entries overflow', () => {
+    const items = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+    const svg = displayListToSvg([], 200, 200, [
+      control({ style: 'listbox', items, value: 6, h: 60 }),
+    ]);
+    // three rows fit: D, E and the selected F on the last one
+    expect(svg).not.toContain('>C<');
+    expect(svg).toContain('>D<');
+    expect(svg).toContain('>F<');
+    expect(svg).not.toContain('>G<');
+    expect(svg).toContain('<rect x="11" y="56" width="86" height="18" fill="rgb(200,200,200)"/>');
+    expect(svg).toContain('<rect x="98" y="20" width="12" height="60" fill="rgb(240,240,240)"/>');
+    expect(svg).toContain('fill="rgb(190,190,190)"');
+  });
+
+  it('listbox: a multiple selection highlights each selected entry', () => {
+    const svg = displayListToSvg([], 200, 200, [
+      control({
+        style: 'listbox',
+        items: ['A', 'B', 'C'],
+        value: 1,
+        h: 70,
+        data: { multiselect: true, selected: [1, 3] },
+      }),
+    ]);
+    expect(svg.match(/rgb\(200,200,200\)/g)).toHaveLength(2);
+  });
+
+  it('table: header, numbered rows and cell text on a grid', () => {
+    const svg = displayListToSvg([], 400, 300, [
+      control({
+        style: 'table',
+        x: 0,
+        y: 0,
+        w: 234,
+        h: 100,
+        fontSize: 8,
+        foreground: 'rgb(33,33,33)',
+        data: {
+          columns: ['A', 'B'],
+          rows: [
+            ['16', '2'],
+            ['5', '11'],
+            ['9', '7'],
+            ['4', '14'],
+          ],
+        },
+      }),
+    ]);
+    // 34 wide gutter, two 100 wide columns: header text 5 from the left of its cell
+    expect(svg).toMatch(/<text x="39" y="13\.8" [^>]*fill="rgb\(143,143,143\)">A</);
+    expect(svg).toMatch(/<text x="139" [^>]*>B</);
+    // 22 high header, 20 high rows: three rows fit in the 78 left, the fourth is cut
+    expect(svg).toMatch(/<text x="17" y="34\.8" [^>]*text-anchor="middle"[^>]*>1</);
+    expect(svg).toMatch(/<text x="139" y="54\.8" [^>]*fill="rgb\(33,33,33\)">11</);
+    expect(svg).toContain('>7<');
+    expect(svg).not.toContain('>14<');
+    // the second row is shaded
+    expect(svg).toContain(
+      '<rect x="34.5" y="42" width="199" height="20" fill="rgb(248,248,248)"/>'
+    );
+  });
+
+  it('table: fixed column widths are kept, the others share what is left', () => {
+    const svg = displayListToSvg([], 400, 300, [
+      control({
+        style: 'table',
+        x: 0,
+        y: 0,
+        w: 234,
+        h: 100,
+        data: { columns: ['A', 'B', 'C'], columnWidths: [40, null, null], rows: [] },
+      }),
+    ]);
+    // 34 + 40 = 74, then two columns of 80
+    expect(svg).toMatch(/<text x="79" [^>]*>B</);
+    expect(svg).toMatch(/<text x="159" [^>]*>C</);
+  });
+
+  it('table: cell text starts on a whole pixel whatever the column width', () => {
+    const svg = displayListToSvg([], 400, 300, [
+      control({
+        style: 'table',
+        x: 0,
+        y: 0,
+        w: 177,
+        h: 100,
+        data: { columns: ['A', 'B'], rows: [] },
+      }),
+    ]);
+    // 34 wide gutter, two 71.5 wide columns: 34 + 71.5 + 5 = 110.5
+    expect(svg).toMatch(/<text x="111" [^>]*>B</);
+  });
+
+  it('tabgroup: only the tab bar, the selected tab standing out', () => {
+    const svg = displayListToSvg([], 400, 300, [
+      control({
+        style: 'tabgroup',
+        w: 300,
+        h: 200,
+        items: ['One', 'Two'],
+        value: 2,
+        data: { tabLocation: 'top', tabBarSize: 23 },
+      }),
+    ]);
+    expect(svg).toContain('<rect x="10" y="20" width="300" height="23" fill="rgb(224,224,224)"/>');
+    expect(svg).toMatch(/fill="rgb\(224,224,224\)" stroke="rgb\(176,176,176\)"\/><text[^>]*>One</);
+    expect(svg).toMatch(/fill="#ffffff" stroke="rgb\(176,176,176\)"\/><text[^>]*>Two</);
+    // nothing covers the page under the bar
+    expect(svg).not.toContain('height="200"');
+  });
+
+  it('tabgroup: the selected tab takes the colour of its page', () => {
+    const svg = displayListToSvg([], 400, 300, [
+      control({
+        style: 'tabgroup',
+        w: 300,
+        h: 200,
+        items: ['One', 'Two'],
+        value: 1,
+        data: { tabLocation: 'top', tabBarSize: 23, pageColor: 'rgb(255,0,0)' },
+      }),
+    ]);
+    expect(svg).toMatch(/fill="rgb\(255,0,0\)" stroke="rgb\(176,176,176\)"\/><text[^>]*>One</);
+    expect(svg).toMatch(/fill="rgb\(224,224,224\)" stroke="rgb\(176,176,176\)"\/><text[^>]*>Two</);
+  });
+
+  it('tabgroup: a bottom bar sits on the lower edge', () => {
+    const svg = displayListToSvg([], 400, 300, [
+      control({
+        style: 'tabgroup',
+        w: 300,
+        h: 200,
+        items: ['One'],
+        value: 1,
+        data: { tabLocation: 'bottom', tabBarSize: 23 },
+      }),
+    ]);
+    expect(svg).toContain('<rect x="10" y="197" width="300" height="23" fill="rgb(224,224,224)"/>');
   });
 
   it('unknown/rich styles degrade to a bordered box (no crash)', () => {

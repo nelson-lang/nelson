@@ -21,7 +21,9 @@
 #include "WebDesktopBridge.hpp"
 #include "DynamicLibrary.hpp"
 #include <filesystem>
+#include <algorithm>
 #include <cstdio>
+#include <cstring>
 #include <cmath>
 #include <string>
 #include <thread>
@@ -43,6 +45,18 @@ namespace Nelson {
 //=============================================================================
 // The bound C callback reaches the server through this pointer.
 static std::atomic<GuiServer*> s_activeServer { nullptr };
+// The WebUI event of the RPC served on this thread, so a handler can answer with a binary frame.
+static thread_local webui_event_t* t_rpcEvent = nullptr;
+// Page function that receives binary frames; 11 characters keep the payload 4-byte aligned.
+static const char* const BINARY_FRAME_FUNCTION = "__nelsonBin";
+// Pushed frames a page may hold unacknowledged, and how long without an ack before the
+// page is assumed to have lost them.
+static constexpr uint32_t FRAME_WINDOW = 2;
+static constexpr auto FRAME_CREDIT_RESET = std::chrono::seconds(2);
+//=============================================================================
+static std::string
+binaryFrameEnvelope(
+    uint32_t rpcFrameId, long long handle, uint32_t sequence, const char* frame, size_t length);
 //=============================================================================
 static void
 rpcCallback(webui_event_t* e)
@@ -55,9 +69,12 @@ rpcCallback(webui_event_t* e)
         }
         const char* arg = webui_get_string(e);
         const std::string envelope = (arg != nullptr) ? std::string(arg) : std::string("{}");
+        t_rpcEvent = e;
         const std::string response = server->handleRpc(envelope, e->window);
+        t_rpcEvent = nullptr;
         webui_return_string(e, response.c_str());
     } catch (...) {
+        t_rpcEvent = nullptr;
         webui_return_string(e, "{\"error\":{\"message\":\"RPC dispatch failed\"}}");
     }
 }
@@ -140,6 +157,9 @@ GuiServer::clearBridgeHooks()
     }
     WebDesktopBridge::getInstance()->setWebEventPumpHook(nullptr, nullptr);
     WebDesktopBridge::getInstance()->setWebFigureFrameHook(nullptr, nullptr);
+    WebDesktopBridge::getInstance()->setWebFigureFrameBinary(false);
+    WebDesktopBridge::getInstance()->setWebFigureFrameReadyHook(nullptr, nullptr);
+    WebDesktopBridge::getInstance()->setWebFigureCaptureHook(nullptr, nullptr);
     WebDesktopBridge::getInstance()->setWebFigureFrameAttachmentHook(nullptr, nullptr);
     WebDesktopBridge::getInstance()->setWebFigureLifecycleHook(nullptr, nullptr);
     WebDesktopBridge::getInstance()->setWebFigureNativeGeometryHook(nullptr, nullptr);
@@ -240,6 +260,21 @@ GuiServer::start(const std::wstring& rootFolder, const WebUiLaunchOptions& optio
             static_cast<GuiServer*>(ctx)->pushJson("editor.show", payload);
         },
         this);
+    // The desktop pages read binary frames; the engine then skips base64 and JSON for blobs.
+    WebDesktopBridge::getInstance()->setWebFigureFrameBinary(true);
+    WebDesktopBridge::getInstance()->setWebFigureFrameReadyHook(
+        [](void* ctx, long long handle) {
+            return static_cast<GuiServer*>(ctx)->figureFrameReady(handle);
+        },
+        this);
+    // A host that only speaks RPC has no page to draw pictures.
+    if (!m_launchOptions.headlessRpc) {
+        WebDesktopBridge::getInstance()->setWebFigureCaptureHook(
+            [](void* ctx, const WebFigureCaptureRequest& request, std::string& image) {
+                return static_cast<GuiServer*>(ctx)->captureFigure(request, image);
+            },
+            this);
+    }
     WebDesktopBridge::getInstance()->setWebFigureFrameHook(
         [](void* ctx, long long handle, const char* json, int len) {
             auto* server = static_cast<GuiServer*>(ctx);
@@ -248,7 +283,11 @@ GuiServer::start(const std::wstring& rootFolder, const WebUiLaunchOptions& optio
             if (server->inlineFigureCaptureActive() || server->isNotebookFigure(handle)) {
                 return;
             }
-            server->pushFigureFrameJson(handle, json, len);
+            if (len >= 4 && std::memcmp(json, "NFB1", 4) == 0) {
+                server->pushFigureFrameBinary(handle, json, len);
+            } else {
+                server->pushFigureFrameJson(handle, json, len);
+            }
         },
         this);
     // Figures-only desktop (nelson-adv-cli web figures): the engine has no desktop
@@ -563,6 +602,10 @@ GuiServer::processMainThreadEvents()
         startListening();
     }
     if (m_launchAttempted.load() && m_listening.load()) {
+        if (m_launchOptions.figuresOnly) {
+            std::lock_guard<std::mutex> lock(m_captureMutex);
+            m_pumpThread = std::this_thread::get_id();
+        }
         // Deferred WebUI work (figure windows) runs on the main thread, before
         // the WebView event loop is pumped.
         drainMainThreadTasks();
@@ -581,6 +624,10 @@ GuiServer::processMainThreadEvents()
             {
                 std::lock_guard<std::mutex> lock(m_figureWindowsMutex);
                 hasWindow = !m_figureWindows.empty();
+            }
+            if (!hasWindow) {
+                std::lock_guard<std::mutex> lock(m_captureMutex);
+                hasWindow = m_exportWindow != 0;
             }
             if (!hasWindow) {
                 return true;
@@ -630,6 +677,19 @@ GuiServer::shutdown()
         m_mainTasks.clear();
     }
     closeAllFigureWindows();
+    size_t exportWindow = 0;
+    {
+        std::lock_guard<std::mutex> lock(m_captureMutex);
+        exportWindow = m_exportWindow;
+        m_exportWindow = 0;
+        m_exportPageReady = false;
+    }
+    m_captureCv.notify_all();
+    if (exportWindow != 0) {
+        webui_set_close_handler_wv(exportWindow, nullptr);
+        webui_close(exportWindow);
+        webui_destroy(exportWindow);
+    }
     const size_t window = m_window;
     m_window = 0;
     if (window != 0) {
@@ -753,6 +813,93 @@ GuiServer::pushFigureFrameJson(long long handle, const char* displayListJson, in
 }
 //=============================================================================
 void
+GuiServer::pushFigureFrameBinary(long long handle, const char* frame, int len)
+{
+    if (frame == nullptr || len <= 0 || m_window == 0 || !m_listening.load()) {
+        return;
+    }
+    uint32_t sequence = 0;
+    {
+        std::lock_guard<std::mutex> lock(m_frameCreditMutex);
+        sequence = ++m_frameCredits[handle].sent;
+    }
+    enqueueRawFrame(binaryFrameEnvelope(0, handle, sequence, frame, static_cast<size_t>(len)),
+        windowForFigure(handle));
+}
+//=============================================================================
+bool
+GuiServer::figureFrameReady(long long handle)
+{
+    std::lock_guard<std::mutex> lock(m_frameCreditMutex);
+    FrameCredit& credit = m_frameCredits[handle];
+    auto hasSlot = [&credit] { return credit.sent - credit.acked < FRAME_WINDOW; };
+    if (hasSlot()) {
+        return true;
+    }
+    // A page that is behind is not waited for: the script keeps its pace, the frame is
+    // dropped and the page fetches the latest state once it has caught up.
+    const auto now = std::chrono::steady_clock::now();
+    if (!credit.saturated) {
+        credit.saturated = true;
+        credit.saturatedSince = now;
+    } else if (now - credit.saturatedSince > FRAME_CREDIT_RESET) {
+        // No ack for a while: the page reloaded or lost its frames, so start over.
+        credit.acked = credit.sent;
+        credit.saturated = false;
+        return true;
+    }
+    credit.skipped = true;
+    return false;
+}
+//=============================================================================
+void
+GuiServer::noteFigureFrameAck(long long handle, uint32_t sequence)
+{
+    bool refresh = false;
+    {
+        std::lock_guard<std::mutex> lock(m_frameCreditMutex);
+        FrameCredit& credit = m_frameCredits[handle];
+        if (sequence > credit.acked && sequence <= credit.sent) {
+            credit.acked = sequence;
+        }
+        credit.saturated = false;
+        refresh = credit.skipped && credit.sent == credit.acked;
+        if (refresh) {
+            credit.skipped = false;
+        }
+    }
+    // Frames were skipped while the page was behind: have it fetch the current state.
+    if (refresh) {
+        pushJson("figure.updated", nlohmann::json { { "handle", handle } });
+    }
+}
+//=============================================================================
+void
+GuiServer::resetFigureFrameCredit(long long handle)
+{
+    {
+        std::lock_guard<std::mutex> lock(m_frameCreditMutex);
+        m_frameCredits.erase(handle);
+    }
+}
+//=============================================================================
+uint32_t
+GuiServer::sendBinaryRpcFrame(long long handle, const std::string& frame)
+{
+    if (t_rpcEvent == nullptr || frame.empty()) {
+        return 0;
+    }
+    uint32_t id = ++m_binaryRpcFrameId;
+    if (id == 0) {
+        id = ++m_binaryRpcFrameId;
+    }
+    const std::string bytes = binaryFrameEnvelope(id, handle, 0, frame.data(), frame.size());
+    // Sent on the RPC thread, before the reply, so the page already holds the frame.
+    webui_send_raw_client(t_rpcEvent, BINARY_FRAME_FUNCTION, bytes.data(), bytes.size());
+    return id;
+}
+//=============================================================================
+void
 GuiServer::installFigureRpcHooks()
 {
     // The desktop figure frame/lifecycle/title hooks, but every push is routed to
@@ -836,7 +983,11 @@ GuiServer::startPushWorker()
             }
             const size_t target = task.window != 0 ? task.window : m_window;
             if (target != 0) {
-                webui_run(target, task.js.c_str());
+                if (task.raw) {
+                    webui_send_raw(target, BINARY_FRAME_FUNCTION, task.js.data(), task.js.size());
+                } else {
+                    webui_run(target, task.js.c_str());
+                }
             }
         }
     });
@@ -854,6 +1005,21 @@ GuiServer::stopPushWorker()
     if (m_pushThread.joinable()) {
         m_pushThread.join();
     }
+}
+//=============================================================================
+void
+GuiServer::enqueueRawFrame(std::string&& bytes, size_t window)
+{
+    {
+        std::lock_guard<std::mutex> lock(m_pushMutex);
+        if (m_stopPushWorker) {
+            return;
+        }
+        PushTask task { window, std::move(bytes) };
+        task.raw = true;
+        m_pushQueue.push_back(std::move(task));
+    }
+    m_pushCv.notify_one();
 }
 //=============================================================================
 void
@@ -1039,6 +1205,12 @@ GuiServer::handleRpc(const std::string& envelope, size_t window)
     };
     // client.role: which figure this window hosts, or the desktop. Answered
     // without the interpreter, so it works during startup.
+    if (!request.is_discarded()) {
+        nlohmann::json exportReply;
+        if (handleExportRpc(method, request, window, exportReply)) {
+            return withId(std::move(exportReply));
+        }
+    }
     if (method == "client.role") {
         const long long handle = figureForWindow(window);
         // The launch mode is carried here because client.role is answered
@@ -1710,6 +1882,203 @@ GuiServer::ensureUiHtmlFileHandler()
     // other path, so the frontend keeps being served from the root folder.
     webui_set_file_handler_window(m_window, UiHtmlFileHandler);
     installed = true;
+}
+//=============================================================================
+// Prefix of every binary message: magic, RPC frame id (0 for a pushed frame), figure
+// handle, push sequence number to acknowledge, and four reserved bytes.
+static std::string
+binaryFrameEnvelope(
+    uint32_t rpcFrameId, long long handle, uint32_t sequence, const char* frame, size_t length)
+{
+    const int64_t figure = static_cast<int64_t>(handle);
+    const uint32_t reserved = 0;
+    std::string bytes;
+    bytes.reserve(24 + length);
+    bytes.append("NLB1", 4);
+    bytes.append(reinterpret_cast<const char*>(&rpcFrameId), sizeof(rpcFrameId));
+    bytes.append(reinterpret_cast<const char*>(&figure), sizeof(figure));
+    bytes.append(reinterpret_cast<const char*>(&sequence), sizeof(sequence));
+    bytes.append(reinterpret_cast<const char*>(&reserved), sizeof(reserved));
+    bytes.append(frame, length);
+    return bytes;
+}
+//=============================================================================
+bool
+GuiServer::figureEngineHidden(long long handle) const
+{
+    std::lock_guard<std::mutex> lock(m_figureWindowsMutex);
+    return m_figureEngineHidden.count(handle) != 0;
+}
+//=============================================================================
+// How long the export page may take to load, then to draw one picture.
+static constexpr std::chrono::milliseconds EXPORT_PAGE_READY_TIMEOUT(20000);
+static constexpr std::chrono::milliseconds EXPORT_CAPTURE_TIMEOUT(20000);
+//=============================================================================
+bool
+GuiServer::captureFigure(const WebFigureCaptureRequest& request, std::string& image)
+{
+    // A host without pages has nothing to draw with.
+    if (m_launchOptions.headlessRpc || m_shuttingDown.load() || request.frame == nullptr
+        || request.frameLength <= 0) {
+        return false;
+    }
+    if (m_engineReady.load() && !m_launchAttempted.load()) {
+        startListening();
+    }
+    if (!m_listening.load()) {
+        return false;
+    }
+    std::unique_lock<std::mutex> lock(m_captureMutex);
+    // Served from a browser there is no native window to open: the desktop page draws.
+    const bool desktopDraws = m_launchOptions.serverMode;
+    if (!desktopDraws && !m_exportWindowRequested) {
+        m_exportWindowRequested = true;
+        postWindowLifetimeTask([this]() { openExportWindowOnMainThread(); });
+    }
+    if (!waitForExportPage(lock, EXPORT_PAGE_READY_TIMEOUT, [this, desktopDraws]() {
+            return desktopDraws ? m_desktopExportReady : m_exportPageReady;
+        })) {
+        // The window never came up: the next capture tries again.
+        if (!desktopDraws && m_exportWindow == 0) {
+            m_exportWindowRequested = false;
+        }
+        return false;
+    }
+    const size_t window = desktopDraws ? m_window : m_exportWindow;
+    const uint32_t id = ++m_captureId;
+    m_captures[id] = FigureCapture();
+    lock.unlock();
+    // The frame travels first, under an id the page then reads in the request.
+    uint32_t frameId = ++m_binaryRpcFrameId;
+    if (frameId == 0) {
+        frameId = ++m_binaryRpcFrameId;
+    }
+    enqueueRawFrame(
+        binaryFrameEnvelope(frameId, 0, 0, request.frame, static_cast<size_t>(request.frameLength)),
+        window);
+    pushJsonToWindow(window, "export.capture",
+        nlohmann::json { { "id", id }, { "frame", frameId }, { "width", request.width },
+            { "height", request.height }, { "outputWidth", request.outputWidth },
+            { "outputHeight", request.outputHeight }, { "pixelRatio", request.pixelRatio },
+            { "sceneOnly", request.sceneOnly } });
+    lock.lock();
+    waitForExportPage(lock, EXPORT_CAPTURE_TIMEOUT, [this, id]() { return m_captures[id].done; });
+    const bool ok = m_captures[id].done && m_captures[id].ok;
+    if (ok) {
+        image = std::move(m_captures[id].image);
+    }
+    m_captures.erase(id);
+    return ok;
+}
+//=============================================================================
+bool
+GuiServer::waitForExportPage(std::unique_lock<std::mutex>& lock, std::chrono::milliseconds timeout,
+    const std::function<bool()>& done)
+{
+    const auto deadline = std::chrono::steady_clock::now() + timeout;
+    while (!done()) {
+        if (m_shuttingDown.load() || std::chrono::steady_clock::now() >= deadline) {
+            return false;
+        }
+        // Before the first pump the caller is the interpreter thread, which is the one.
+        if (m_launchOptions.figuresOnly
+            && (m_pumpThread == std::thread::id() || std::this_thread::get_id() == m_pumpThread)) {
+            // No event loop here: this thread serves the windows while it waits.
+            lock.unlock();
+            processMainThreadEvents();
+            lock.lock();
+            m_captureCv.wait_for(lock, std::chrono::milliseconds(1), done);
+        } else {
+            m_captureCv.wait_for(lock, std::chrono::milliseconds(20), done);
+        }
+    }
+    return true;
+}
+//=============================================================================
+void
+GuiServer::openExportWindowOnMainThread()
+{
+    const size_t win = webui_new_window();
+    if (win != 0) {
+        webui_set_root_folder(win, m_rootUtf8.c_str());
+        webui_bind(win, "rpc", rpcCallback);
+        webui_set_close_handler_wv(win, exportWindowCloseHandler);
+        webui_set_size(win, 320, 240);
+        // Never shown where the window system allows a hidden open.
+        webui_set_hide(win, true);
+    }
+    {
+        std::lock_guard<std::mutex> lock(m_captureMutex);
+        m_exportWindow = win;
+    }
+    if (win == 0) {
+        return;
+    }
+    WebUiConfigScope waitForConnection(show_wait_connection, false);
+    if (!webui_show_wv(win, "figure.html")) {
+        {
+            std::lock_guard<std::mutex> lock(m_captureMutex);
+            m_exportWindow = 0;
+            m_exportWindowRequested = false;
+        }
+        webui_destroy(win);
+    }
+}
+//=============================================================================
+bool
+GuiServer::exportWindowCloseHandler(size_t window)
+{
+    GuiServer* server = s_activeServer.load();
+    if (server != nullptr) {
+        std::lock_guard<std::mutex> lock(server->m_captureMutex);
+        if (server->m_exportWindow == window) {
+            // Closed by hand: the next capture opens a new one.
+            server->m_exportWindow = 0;
+            server->m_exportWindowRequested = false;
+            server->m_exportPageReady = false;
+        }
+    }
+    return true;
+}
+//=============================================================================
+bool
+GuiServer::handleExportRpc(
+    const std::string& method, const nlohmann::json& request, size_t window, nlohmann::json& reply)
+{
+    const bool roleRequest = method == "client.role";
+    if (!roleRequest && method != "export.ready" && method != "export.result") {
+        return false;
+    }
+    std::unique_lock<std::mutex> lock(m_captureMutex);
+    const bool desktopPage = m_launchOptions.serverMode && window == m_window && window != 0;
+    if (roleRequest && desktopPage) {
+        return false;
+    }
+    if (!desktopPage && (window != m_exportWindow || window == 0)) {
+        return false;
+    }
+    if (roleRequest) {
+        reply = { { "result", { { "role", "export" } } } };
+        return true;
+    }
+    reply = { { "result", { { "ok", true } } } };
+    if (method == "export.ready") {
+        (desktopPage ? m_desktopExportReady : m_exportPageReady) = true;
+    } else {
+        const nlohmann::json params = request.value("params", nlohmann::json::object());
+        const auto found = m_captures.find(params.value("id", 0u));
+        if (found != m_captures.end()) {
+            found->second.done = true;
+            found->second.ok = params.value("ok", false);
+            if (found->second.ok) {
+                found->second.image = params.value("image", std::string());
+                found->second.ok = !found->second.image.empty();
+            }
+        }
+    }
+    lock.unlock();
+    m_captureCv.notify_all();
+    return true;
 }
 //=============================================================================
 } // namespace Nelson

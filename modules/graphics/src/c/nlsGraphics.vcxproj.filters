@@ -83,6 +83,9 @@
     <ClInclude Include="..\include\WebFigureBinary.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\WebFigureCapture.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\WebFigureBridgeExports.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -663,6 +666,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\cpp\WebFigureBinary.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\cpp\WebFigureCapture.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\cpp\WebFigureBridge.cpp">

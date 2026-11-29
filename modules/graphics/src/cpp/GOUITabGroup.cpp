@@ -8,6 +8,8 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #include <algorithm>
+#include <cmath>
+#include <string>
 #include "GOUITabGroup.h"
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
@@ -335,6 +337,19 @@ tabsOf(GOUITabGroup* group)
         }
     }
     return tabs;
+}
+//=============================================================================
+std::string
+GOUITabGroup::selectedPageCssColor()
+{
+    GOUITab* selected = selectedTab();
+    const std::vector<double> color
+        = selected != nullptr ? tabPageColor(selected) : std::vector<double> { 1, 1, 1 };
+    auto channel = [&](size_t index) {
+        const double value = index < color.size() ? color[index] : 1.0;
+        return std::to_string(static_cast<int>(std::lround(std::clamp(value, 0.0, 1.0) * 255.0)));
+    };
+    return "rgb(" + channel(0) + "," + channel(1) + "," + channel(2) + ")";
 }
 //=============================================================================
 std::vector<double>

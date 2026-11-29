@@ -27,6 +27,33 @@ splitEoLText(const std::wstring& text);
 //=============================================================================
 static void
 translatePrimitive(WebDrawPrimitive& primitive, double dx, double dy);
+static std::vector<double>
+dashPattern(const std::wstring& style, double width);
+//=============================================================================
+// Shorter curves are sent whole.
+static constexpr size_t LINE_DECIMATION_MIN_POINTS = 4096;
+// Columns per pixel: two keeps the stroke exact up to a display scale of 200 %.
+static constexpr double LINE_DECIMATION_COLUMNS_PER_PIXEL = 2.0;
+//=============================================================================
+// Consecutive points falling in one pixel column, reduced to the first, the lowest,
+// the highest and the last: a stroke through these covers the same pixels.
+struct LineColumnRun
+{
+    using Point = std::pair<double, double>;
+    bool open = false;
+    long long column = 0;
+    size_t count = 0;
+    size_t lowIndex = 0;
+    size_t highIndex = 0;
+    Point first;
+    Point low;
+    Point high;
+    Point last;
+    void
+    add(double px, double py, std::vector<Point>& out);
+    void
+    flush(std::vector<Point>& out);
+};
 //=============================================================================
 // Text metrics and glyph rasterization come from the shared Qt-free font
 // engine (module font_metrics: stb_truetype over platform TTFs, AFM tables
@@ -51,13 +78,6 @@ RenderWeb::clear(std::vector<double> col)
     if (m_regions.empty()) {
         m_prims.clear();
         m_pending3d.clear();
-        // A new frame: forget the opaque depths the previous one recorded so stale
-        // occlusion never hides this frame's markers.
-        m_sceneDepth.clear();
-        m_depthW = 0;
-        m_depthH = 0;
-        m_deferredTranslucentPolygons.clear();
-        m_deferredTranslucentEdges.clear();
         // A begin/endSurfaceGroup pair always balances within a frame; reset the
         // nesting depth anyway so an interrupted frame cannot leak into the next.
         m_surfaceGroupDepth = 0;
@@ -86,6 +106,8 @@ RenderWeb::pushRegion(double x, double y, double width, double height)
     SavedRegion region;
     region.primitiveMark = m_prims.size();
     region.meshMark = m_webglMeshes.size();
+    region.gridMark = m_surfaceGrids.size();
+    region.cameraMark = m_axesCameras.size();
     region.x1 = m_x1;
     region.y1 = m_y1;
     region.width = m_width;
@@ -126,6 +148,17 @@ RenderWeb::popRegion()
     for (size_t index = region.meshMark; index < m_webglMeshes.size(); ++index) {
         m_webglMeshes[index].viewport[0] += (int)region.offsetX;
         m_webglMeshes[index].viewport[1] += (int)region.offsetBottom;
+    }
+    for (size_t index = region.gridMark; index < m_surfaceGrids.size(); ++index) {
+        m_surfaceGrids[index].viewport[0] += (int)region.offsetX;
+        m_surfaceGrids[index].viewport[1] += (int)region.offsetBottom;
+    }
+    for (size_t index = region.cameraMark; index < m_axesCameras.size(); ++index) {
+        m_axesCameras[index].viewport[0] += (int)region.offsetX;
+        m_axesCameras[index].viewport[1] += (int)region.offsetBottom;
+        m_axesCameras[index].offsetX += (int)region.offsetX;
+        m_axesCameras[index].offsetBottom += (int)region.offsetBottom;
+        m_axesCameras[index].offsetTop += region.offsetTop;
     }
     m_x1 = region.x1;
     m_y1 = region.y1;
@@ -212,6 +245,12 @@ RenderWeb::toPixels(double x, double y, double z, double& a, double& b, double& 
     a = viewp[0] + (1 + xclip) / 2.0 * viewp[2];
     b = viewp[1] + (1 + yclip) / 2.0 * viewp[3];
     c = zclip;
+    if (m_recordDepths && !m_inDirect) {
+        m_lastPixelSet = true;
+        m_lastPixelX = a;
+        m_lastPixelY = b;
+        m_lastPixelDepth = c;
+    }
 }
 //=============================================================================
 void
@@ -235,9 +274,10 @@ RenderWeb::mapXY(double x, double y, double z, double& px, double& py)
 {
     double a, b;
     toPixels(x, y, z, a, b);
-    // Screen space is y-down; the projection is y-up (as in RenderQt::map).
+    // Screen space is y-down, the projection y-up: a continuous coordinate b
+    // (not a pixel index) flips to height - b.
     px = a;
-    py = m_height - 1 - b;
+    py = m_height - b;
 }
 //=============================================================================
 double
@@ -249,7 +289,10 @@ RenderWeb::mapXYZ(double x, double y, double z, double& px, double& py)
     if (wclip <= 0.0) {
         // At or behind the perspective near plane (orthographic keeps wclip == 1).
         px = viewp[0] - viewp[2];
-        py = m_height - 1 - (viewp[1] - viewp[3]);
+        py = m_height - (viewp[1] - viewp[3]);
+        if (m_recordDepths) {
+            m_depthTrace.push_back(2.0f);
+        }
         return 2.0;
     }
     double xclip = (proj[0] * xprime + proj[4] * yprime + proj[8] * zprime + proj[12]) / wclip;
@@ -258,7 +301,10 @@ RenderWeb::mapXYZ(double x, double y, double z, double& px, double& py)
     px = viewp[0] + (1 + xclip) / 2.0 * viewp[2];
     px = px; // screen x
     double b = viewp[1] + (1 + yclip) / 2.0 * viewp[3];
-    py = m_height - 1 - b;
+    py = m_height - b;
+    if (m_recordDepths) {
+        m_depthTrace.push_back(static_cast<float>(zclip));
+    }
     return zclip;
 }
 //=============================================================================
@@ -427,6 +473,7 @@ RenderWeb::viewport(double x0, double y0, double width, double height)
     viewp[1] = (int)y0;
     viewp[2] = (int)width;
     viewp[3] = (int)height;
+    m_frameOverflow = false;
     // Axes children (the plotted data) are clipped to the axes box: emit a
     // replace-clip primitive in top-origin pixels. setupDirectDraw widens it back
     // to the whole figure before ticks and labels, so those are never clipped.
@@ -453,6 +500,123 @@ RenderWeb::clipToEntireFrame()
     p.w = m_width;
     p.h = m_height;
     m_prims.push_back(p);
+    m_frameOverflow = true;
+}
+//=============================================================================
+void
+RenderWeb::axesCamera(const RenderAxesCamera& camera)
+{
+    WebAxesCamera entry;
+    entry.state = camera;
+    for (int i = 0; i < 16; ++i) {
+        entry.model[i] = model[i];
+        entry.projection[i] = proj[i];
+    }
+    for (int i = 0; i < 4; ++i) {
+        entry.viewport[i] = viewp[i];
+    }
+    entry.frameWidth = m_width;
+    entry.frameHeight = m_height;
+    entry.meshMark = m_webglMeshes.size();
+    entry.gridMark = m_surfaceGrids.size();
+    m_axesCameras.push_back(entry);
+}
+//=============================================================================
+void
+RenderWeb::axesDecorations(const RenderAxesDecorations& decorations)
+{
+    if (m_axesCameras.empty() || m_axesCameras.back().state.handle != decorations.handle) {
+        return;
+    }
+    WebAxesCamera& camera = m_axesCameras.back();
+    WebAxesDecorations& web = camera.decorations;
+    camera.hasDecorations = true;
+    const FontSpec& font = decorations.font;
+    const double pixelSize = webFontPixelSize(font);
+    if (decorations.hasBackground) {
+        web.background = colorString(decorations.background);
+    }
+    for (int k = 0; k < 3; ++k) {
+        const RenderAxesRuler& from = decorations.rulers[k];
+        WebAxesRuler& to = web.rulers[k];
+        to.ticks = from.ticks;
+        to.minorTicks = from.minorTicks;
+        for (const std::wstring& label : from.labels) {
+            to.labels.push_back(wstring_to_utf8(label));
+            to.labelWidths.push_back(FontMetrics::textWidthPixels(
+                label, font.family, pixelSize, font.bold, font.italic));
+            to.labelHeights.push_back(FontMetrics::textHeightPixels(
+                label, font.family, pixelSize, font.bold, font.italic));
+        }
+        to.color = colorString(from.color);
+        to.grid = from.grid;
+        to.minorGrid = from.minorGrid;
+        to.minorTick = from.minorTick;
+        to.hasLabel = from.hasLabel;
+        to.labelRotation = from.labelRotation;
+        to.labelPlain = from.labelPlain;
+        if (from.labelPlain) {
+            const FontSpec& labelFont = from.labelFont;
+            const double labelSize = webFontPixelSize(labelFont);
+            to.labelHeight = FontMetrics::textHeightPixels(
+                from.labelText, labelFont.family, labelSize, labelFont.bold, labelFont.italic);
+            to.labelDescent = FontMetrics::descentPixels(
+                labelFont.family, labelSize, labelFont.bold, labelFont.italic);
+        }
+        to.labelHorizontalAlignment = from.labelHorizontalAlignment;
+        to.labelHorizontalAuto = from.labelHorizontalAuto;
+    }
+    web.xAxisAtBottom = decorations.xAxisAtBottom;
+    web.yAxisAtLeft = decorations.yAxisAtLeft;
+    web.box = decorations.box;
+    web.boxFull = decorations.boxFull;
+    web.lineWidth = pointsToPixels(decorations.lineWidth);
+    web.gridColor = colorString(decorations.gridColor);
+    web.minorGridColor = colorString(decorations.minorGridColor);
+    web.gridLineWidth = pointsToPixels(decorations.gridLineWidth);
+    web.minorGridLineWidth = pointsToPixels(decorations.minorGridLineWidth);
+    web.gridDash = dashPattern(decorations.gridLineStyle, web.gridLineWidth);
+    web.minorGridDash = dashPattern(decorations.minorGridLineStyle, web.minorGridLineWidth);
+    web.tickLength = { decorations.tickLength[0], decorations.tickLength[1] };
+    web.tickDirection = decorations.tickDirection;
+    web.fontFamily = FontMetrics::genericFamily(font.family);
+    web.fontSize = pixelSize;
+    web.fontBold = font.bold;
+    web.fontItalic = font.italic;
+    web.fontDescent = FontMetrics::descentPixels(font.family, pixelSize, font.bold, font.italic);
+    for (int k = 0; k < 4; ++k) {
+        web.outerPosition[k] = decorations.outerPosition[k];
+    }
+}
+//=============================================================================
+void
+RenderWeb::axesPart(int64_t handle, RenderAxesPart part)
+{
+    WebPrimitiveTag& tag = currentWebPrimitiveTag();
+    tag.axes = part == AxesPartNone ? 0 : handle;
+    tag.part = part;
+    // A standalone scene carries its 3-D geometry itself: its primitives need no depth.
+    m_recordDepths = part == AxesPartChildren && !m_axes3dCapture && !m_axesCameras.empty()
+        && m_axesCameras.back().state.handle == handle && !m_axesCameras.back().state.flat;
+    m_depthTrace.clear();
+    m_lastPixelSet = false;
+}
+//=============================================================================
+// Hands the depths traced since the last primitive to this one when they match its points.
+void
+RenderWeb::takeDepths(WebDrawPrimitive& primitive, size_t count)
+{
+    if (m_recordDepths && count > 0 && m_depthTrace.size() == count) {
+        primitive.pointDepths = m_depthTrace;
+    }
+    m_depthTrace.clear();
+}
+//=============================================================================
+WebPrimitiveTag&
+currentWebPrimitiveTag()
+{
+    thread_local WebPrimitiveTag tag;
+    return tag;
 }
 //=============================================================================
 void
@@ -474,9 +638,7 @@ RenderWeb::axes3dBeginAxes(long long handle, const double boxCentre[3])
     // The same projection the surface meshes carry (depth row shrunk), so the box
     // and the surface stay locked together.
     copyWebGlProjection(entry.projection);
-    for (int i = 0; i < 4; ++i) {
-        entry.viewport[i] = viewp[i];
-    }
+    copyWebGlViewport(entry.viewport);
     for (int i = 0; i < 3; ++i) {
         entry.boxCentre[i] = boxCentre[i];
     }
@@ -533,9 +695,7 @@ RenderWeb::axes3dAddMarkers(const std::vector<double>& xyz, const std::vector<do
         mesh.model[i] = model[i];
     }
     copyWebGlProjection(mesh.projection);
-    for (int i = 0; i < 4; ++i) {
-        mesh.viewport[i] = viewp[i];
-    }
+    copyWebGlViewport(mesh.viewport);
     // Each marker is a small octahedron: visible from every angle and cheap.
     static const int dirs[6][3]
         = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
@@ -571,7 +731,7 @@ RenderWeb::axes3dAddMarkers(const std::vector<double>& xyz, const std::vector<do
     mesh.vertexColorsLength = mesh.vertexColors.size();
     mesh.triangleIndicesLength = mesh.triangleIndices.size();
     if (!mesh.triangleIndices.empty()) {
-        m_webglMeshes.push_back(std::move(mesh));
+        addWebGlMesh(std::move(mesh));
         m_has3d = true;
     }
     return true;
@@ -595,6 +755,10 @@ RenderWeb::colorString(const std::vector<double>& col) const
     if (col.size() < 3) {
         return "rgba(0,0,0,1)";
     }
+    // A 'none' colour (negative components) draws nothing.
+    if (col[0] < 0 || col[1] < 0 || col[2] < 0) {
+        return "rgba(0,0,0,0.000000)";
+    }
     int r = (int)(col[0] * 255), g = (int)(col[1] * 255), b = (int)(col[2] * 255);
     double a = col.size() >= 4 ? col[3] : 1.0;
     return "rgba(" + std::to_string(r) + "," + std::to_string(g) + "," + std::to_string(b) + ","
@@ -604,6 +768,10 @@ RenderWeb::colorString(const std::vector<double>& col) const
 void
 RenderWeb::color(std::vector<double> col)
 {
+    // A 'none' colour (negative components) draws nothing: it becomes fully transparent.
+    if (col.size() >= 3 && (col[0] < 0 || col[1] < 0 || col[2] < 0)) {
+        col = { 0, 0, 0, 0 };
+    }
     m_color = colorString(col);
     m_colorVec = col;
 }
@@ -617,20 +785,7 @@ RenderWeb::setLineStyle(const std::wstring& style)
 std::vector<double>
 RenderWeb::dashArray() const
 {
-    // Same patterns as RenderQt::setLineStyle, scaled by the line width like Qt does.
-    // Dashed and dash-dot both have a period of about 8 (dashed 4 + 4, dash-dot
-    // 4 + 1 + 2 + 1). The dotted style keeps the short dot.
-    const double w = m_lineWidth > 0 ? m_lineWidth : 1.0;
-    if (m_lineStyle == L"--") {
-        return { 4 * w, 4 * w };
-    }
-    if (m_lineStyle == L":") {
-        return { 1 * w, 2 * w };
-    }
-    if (m_lineStyle == L"-.") {
-        return { 4 * w, 1 * w, 2 * w, 1 * w };
-    }
-    return {};
+    return dashPattern(m_lineStyle, m_lineWidth);
 }
 //=============================================================================
 void
@@ -685,6 +840,7 @@ RenderWeb::line(double x1, double y1, double z1, double x2, double y2, double z2
     p.dash = dashArray();
     p.depth = (d1 + d2) / 2.0;
     p.solidEdge = m_surfaceGroupDepth > 0;
+    takeDepths(p, 2);
     (m_inDirect ? m_prims : m_pending3d).push_back(p);
 }
 //=============================================================================
@@ -819,9 +975,7 @@ RenderWeb::lineSeries(std::vector<double> xs, std::vector<double> ys, std::vecto
             mesh.model[i] = model[i];
         }
         copyWebGlProjection(mesh.projection);
-        for (int i = 0; i < 4; ++i) {
-            mesh.viewport[i] = viewp[i];
-        }
+        copyWebGlViewport(mesh.viewport);
         auto comp = [&](size_t idx, float fallback) {
             return idx < m_colorVec.size() ? static_cast<float>(m_colorVec[idx]) : fallback;
         };
@@ -847,7 +1001,7 @@ RenderWeb::lineSeries(std::vector<double> xs, std::vector<double> ys, std::vecto
         mesh.positionsLength = mesh.positions.size();
         mesh.lineIndicesLength = mesh.lineIndices.size();
         if (!mesh.lineIndices.empty()) {
-            m_webglMeshes.push_back(std::move(mesh));
+            addWebGlMesh(std::move(mesh));
         }
         return;
     }
@@ -865,12 +1019,49 @@ RenderWeb::lineSeries(std::vector<double> xs, std::vector<double> ys, std::vecto
     // all at one depth): fill first, lines on top.
     double depthSum = 0.0;
     size_t depthCount = 0;
-    auto flushPolyline = [&]() {
-        if (p.points.size() >= 2) {
-            p.depth = depthCount ? depthSum / static_cast<double>(depthCount) : 0.0;
-            (m_inDirect ? m_prims : m_pending3d).push_back(p);
+    // A curve of a 3-D axes is drawn by the GPU, in the depth buffer of the surfaces:
+    // its runs go to one line mesh and no polyline is recorded.
+    const bool gpuLine = m_recordDepths && !m_inDirect;
+    std::vector<std::vector<double>> gpuRuns;
+    std::vector<double> gpuRun;
+    // Dashes follow the length of the path, so only solid strokes are thinned.
+    const bool decimate
+        = m_decimateLines && !m_recordDepths && p.dash.empty() && n >= LINE_DECIMATION_MIN_POINTS;
+    LineColumnRun columnRun;
+    size_t runPoints = 0;
+    auto appendPoint = [&](double x, double y, double z) {
+        ++runPoints;
+        if (gpuLine) {
+            gpuRun.insert(gpuRun.end(), { x, y, z });
+            return;
         }
-        p.points.clear();
+        double px, py;
+        depthSum += mapXYZ(x, y, z, px, py);
+        depthCount++;
+        if (decimate) {
+            columnRun.add(px, py, p.points);
+        } else {
+            p.points.emplace_back(px, py);
+        }
+    };
+    auto flushPolyline = [&]() {
+        if (gpuLine) {
+            if (runPoints >= 2) {
+                gpuRuns.push_back(gpuRun);
+            }
+            gpuRun.clear();
+        } else {
+            columnRun.flush(p.points);
+            if (p.points.size() >= 2) {
+                p.depth = depthCount ? depthSum / static_cast<double>(depthCount) : 0.0;
+                takeDepths(p, p.points.size());
+                (m_inDirect ? m_prims : m_pending3d).push_back(p);
+            }
+            p.points.clear();
+            p.pointDepths.clear();
+        }
+        m_depthTrace.clear();
+        runPoints = 0;
         depthSum = 0.0;
         depthCount = 0;
     };
@@ -879,12 +1070,6 @@ RenderWeb::lineSeries(std::vector<double> xs, std::vector<double> ys, std::vecto
         // re-enters the box is emitted as several sub-polylines, so nothing is
         // drawn outside the data box. Skipped entirely (fast path below) when
         // every point is already inside the box.
-        auto emitClippedPoint = [&](double x, double y, double z) {
-            double px, py;
-            depthSum += mapXYZ(x, y, z, px, py);
-            depthCount++;
-            p.points.emplace_back(px, py);
-        };
         bool prevFinite = false;
         double prevX = 0, prevY = 0, prevZ = 0;
         for (size_t i = 0; i < n; i++) {
@@ -899,10 +1084,10 @@ RenderWeb::lineSeries(std::vector<double> xs, std::vector<double> ys, std::vecto
                 double cx0, cy0, cz0, cx1, cy1, cz1;
                 if (renderClipSegment(m_dataClip, prevX, prevY, prevZ, xs[i], ys[i], z, cx0, cy0,
                         cz0, cx1, cy1, cz1)) {
-                    if (p.points.empty()) {
-                        emitClippedPoint(cx0, cy0, cz0);
+                    if (runPoints == 0) {
+                        appendPoint(cx0, cy0, cz0);
                     }
-                    emitClippedPoint(cx1, cy1, cz1);
+                    appendPoint(cx1, cy1, cz1);
                     // If the far endpoint lies outside the box the segment was
                     // cut there, so the current sub-polyline ends.
                     if (!renderClipPointInside(
@@ -919,6 +1104,7 @@ RenderWeb::lineSeries(std::vector<double> xs, std::vector<double> ys, std::vecto
             prevZ = z;
         }
         flushPolyline();
+        pushLineMesh(gpuRuns, p.dash);
         return;
     }
     for (size_t i = 0; i < n; i++) {
@@ -928,12 +1114,83 @@ RenderWeb::lineSeries(std::vector<double> xs, std::vector<double> ys, std::vecto
             flushPolyline();
             continue;
         }
-        double px, py;
-        depthSum += mapXYZ(xs[i], ys[i], z, px, py);
-        depthCount++;
-        p.points.emplace_back(px, py);
+        appendPoint(xs[i], ys[i], z);
     }
     flushPolyline();
+    pushLineMesh(gpuRuns, p.dash);
+}
+//=============================================================================
+std::vector<double>
+RenderWeb::dashFor(const std::wstring& style, double width) const
+{
+    return dashPattern(style, width);
+}
+//=============================================================================
+void
+RenderWeb::setMeshClip(WebGlMesh& mesh) const
+{
+    if (!m_dataClip.enabled) {
+        return;
+    }
+    // The same slack as the CPU clipping: a vertex on a limit stays in.
+    const double slack = renderClipEpsilon(m_dataClip);
+    mesh.clipEnabled = true;
+    mesh.clip = { m_dataClip.xmin - slack, m_dataClip.xmax + slack, m_dataClip.ymin - slack,
+        m_dataClip.ymax + slack, m_dataClip.zmin - slack, m_dataClip.zmax + slack };
+}
+//=============================================================================
+void
+RenderWeb::pushLineMesh(
+    const std::vector<std::vector<double>>& runs, const std::vector<double>& dash)
+{
+    size_t pointCount = 0;
+    for (const std::vector<double>& run : runs) {
+        pointCount += run.size() / 3;
+    }
+    if (pointCount < 2) {
+        return;
+    }
+    WebGlMesh mesh;
+    mesh.drawFaces = false;
+    currentWebGlTransform(mesh);
+    // Positions are kept relative to the first point: float32 then holds far-off data.
+    mesh.origin = { runs.front()[0], runs.front()[1], runs.front()[2] };
+    translateWebGlModel(mesh.model, mesh.origin);
+    auto component = [&](size_t index, float fallback) {
+        return index < m_colorVec.size() ? static_cast<float>(m_colorVec[index]) : fallback;
+    };
+    mesh.lineColor
+        = { component(0, 0.0f), component(1, 0.0f), component(2, 0.0f), component(3, 1.0f) };
+    mesh.lineWidth = m_lineWidth;
+    mesh.lineDash = dash;
+    setMeshClip(mesh);
+    mesh.positions.reserve(pointCount * 3);
+    mesh.lineIndices.reserve(pointCount * 2);
+    uint64_t hash = 1469598103934665603ull;
+    for (const std::vector<double>& run : runs) {
+        const uint32_t first = static_cast<uint32_t>(mesh.positions.size() / 3);
+        const size_t count = run.size() / 3;
+        for (size_t k = 0; k < count; ++k) {
+            for (int axis = 0; axis < 3; ++axis) {
+                const float value = static_cast<float>(run[3 * k + axis] - mesh.origin[axis]);
+                uint32_t bits;
+                std::memcpy(&bits, &value, sizeof(bits));
+                hash = (hash ^ bits) * 1099511628211ull;
+                mesh.positions.push_back(value);
+            }
+            if (k > 0) {
+                mesh.lineIndices.push_back(first + static_cast<uint32_t>(k) - 1);
+                mesh.lineIndices.push_back(first + static_cast<uint32_t>(k));
+            }
+        }
+        // A run boundary is part of the geometry.
+        hash = (hash ^ count) * 1099511628211ull;
+    }
+    mesh.positionsLength = mesh.positions.size();
+    mesh.lineIndicesLength = mesh.lineIndices.size();
+    mesh.revision = hash == 0 ? 1 : hash;
+    addWebGlMesh(std::move(mesh));
+    m_has3d = true;
 }
 //=============================================================================
 void
@@ -962,6 +1219,10 @@ RenderWeb::quadline(double x1, double y1, double z1, double x2, double y2, doubl
     p.points.emplace_back(px, py);
     p.depth = d / 4.0;
     p.solidEdge = m_surfaceGroupDepth > 0;
+    if (m_depthTrace.size() == 4) {
+        m_depthTrace.push_back(m_depthTrace.front());
+    }
+    takeDepths(p, 5);
     (m_inDirect ? m_prims : m_pending3d).push_back(p);
 }
 //=============================================================================
@@ -983,6 +1244,7 @@ RenderWeb::quad(double x1, double y1, double z1, double x2, double y2, double z2
     d += mapXYZ(x4, y4, z4, px, py);
     p.points.emplace_back(px, py);
     p.depth = d / 4.0;
+    takeDepths(p, 4);
     (m_inDirect ? m_prims : m_pending3d).push_back(p);
 }
 //=============================================================================
@@ -1003,6 +1265,7 @@ RenderWeb::tri(double x1, double y1, double z1, double x2, double y2, double z2,
     d += mapXYZ(x3, y3, z3, px, py);
     p.points.emplace_back(px, py);
     p.depth = d / 3.0;
+    takeDepths(p, 3);
     (m_inDirect ? m_prims : m_pending3d).push_back(p);
 }
 //=============================================================================
@@ -1030,6 +1293,7 @@ RenderWeb::polygonFill(
         p.points.emplace_back(px, py);
     }
     p.depth = depthSum / static_cast<double>(points.size());
+    takeDepths(p, p.points.size());
     (m_inDirect ? m_prims : m_pending3d).push_back(p);
     return true;
 }
@@ -1106,6 +1370,7 @@ RenderWeb::circleFill(double x1, double y1, double radius)
     // order. With the default depth 0 it sorts above strokes at a positive z and
     // hides the polar grid and data.
     p.depth = seg ? depthSum / static_cast<double>(seg) : 0.0;
+    takeDepths(p, p.points.size());
     (m_inDirect ? m_prims : m_pending3d).push_back(p);
 }
 //=============================================================================
@@ -1127,49 +1392,15 @@ RenderWeb::pointMarkers(const std::vector<double>& xs, const std::vector<double>
     return markerBatch(RenderInterface::Dot, xs, ys, markerSizes, rgbaColors, {}, 1.0);
 }
 //=============================================================================
-void
-RenderWeb::writeSceneDepth(int px, int py, double z)
-{
-    if (m_depthW <= 0 || m_depthH <= 0 || px < 0 || py < 0 || px >= m_depthW || py >= m_depthH) {
-        return;
-    }
-    double& slot = m_sceneDepth[static_cast<size_t>(py) * m_depthW + px];
-    if (z < slot) {
-        slot = z;
-    }
-}
-//=============================================================================
-bool
-RenderWeb::markerOccluded(double px, double py, double z) const
-{
-    if (m_sceneDepth.empty() || m_depthW <= 0 || m_depthH <= 0) {
-        return false;
-    }
-    const int ix = static_cast<int>(std::lround(px));
-    const int iy = static_cast<int>(std::lround(py));
-    if (ix < 0 || iy < 0 || ix >= m_depthW || iy >= m_depthH) {
-        return false;
-    }
-    const double surfaceZ = m_sceneDepth[static_cast<size_t>(iy) * m_depthW + ix];
-    if (!std::isfinite(surfaceZ)) {
-        return false;
-    }
-    // Clip-space z is in [-1, 1]; a bias well under any real layer gap keeps a
-    // marker sitting on the surface visible while dropping one genuinely behind it.
-    constexpr double depthBias = 2.0e-4;
-    return z > surfaceZ + depthBias;
-}
-//=============================================================================
 bool
 RenderWeb::markerBatch(int shape, const std::vector<double>& xs, const std::vector<double>& ys,
     const std::vector<double>& markerSizes, const std::vector<double>& faceRgba,
     const std::vector<double>& edgeRgba, double edgeWidth, const std::vector<double>& depths)
 {
     // A whole marker set as a single "points" primitive: the frontend replays it as
-    // N canvas shapes and the software rasterizer draws N shapes. One polygon/stroke
-    // set per marker would, past WEB_DISPLAY_LIST_RASTER_THRESHOLD, force a
-    // full-figure PNG on every animation frame. Centres and radii are mapped like
-    // DrawSymbol maps its vertices, so the batch stays pixel-aligned.
+    // N canvas shapes, far lighter than one polygon and stroke set per marker. Centres
+    // and radii are mapped like DrawSymbol maps its vertices, so the batch stays
+    // pixel-aligned.
     const size_t n = xs.size();
     if (n == 0 || ys.size() != n || markerSizes.size() != n) {
         return false;
@@ -1196,22 +1427,20 @@ RenderWeb::markerBatch(int shape, const std::vector<double>& xs, const std::vect
     if (hasEdge) {
         p.pointEdgeColors.reserve(n * 4);
     }
-    // There is no per-pixel depth buffer for the painter-sorted display list, so a
-    // marker carrying a clip-space z is tested against the opaque surfaces already
-    // rasterized into the scene depth buffer and dropped when it sits behind one.
+    // A marker carrying a clip-space z hands it to the page, which hides it behind surfaces.
     const bool depthAware = depths.size() == n;
     for (size_t i = 0; i < n; i++) {
         double cx, cy, ex, ey;
         mapXYZ(xs[i], ys[i], 0, cx, cy);
-        if (depthAware && markerOccluded(cx, cy, depths[i])) {
-            continue;
-        }
         const double halfSize = sizeScale * pointsToPixels(markerSizes[i]) / 2.0;
         mapXYZ(xs[i] + halfSize, ys[i], 0, ex, ey);
         const double radius = std::hypot(ex - cx, ey - cy);
         p.pointCenters.push_back(static_cast<float>(cx));
         p.pointCenters.push_back(static_cast<float>(cy));
         p.pointRadii.push_back(static_cast<float>(radius));
+        if (m_recordDepths && depthAware) {
+            p.pointDepths.push_back(static_cast<float>(depths[i]));
+        }
         if (hasFace) {
             packBatchColors(p.pointColors, faceRgba, i);
         }
@@ -1219,6 +1448,8 @@ RenderWeb::markerBatch(int shape, const std::vector<double>& xs, const std::vect
             packBatchColors(p.pointEdgeColors, edgeRgba, i);
         }
     }
+    // The marker extents were mapped too: they are not points of a primitive.
+    m_depthTrace.clear();
     if (p.pointRadii.empty()) {
         return true;
     }
@@ -1374,11 +1605,6 @@ RenderWeb::endSurfaceGroup()
     if (m_surfaceGroupDepth > 0) {
         m_surfaceGroupDepth--;
     }
-    if (m_surfaceGroupDepth == 0) {
-        // The axes' children are all drawn, so the opaque scene depth is complete:
-        // rasterize the translucent patch faces against it now.
-        flushDeferredTranslucent();
-    }
 }
 //=============================================================================
 void
@@ -1447,6 +1673,12 @@ RenderWeb::putText(double x, double y, std::wstring txt, std::vector<double> col
         // otherwise the alignment is already baked into the anchor
         p.align = clientAligned ? (xflag == Mean ? "center" : "right") : "left";
         p.rotation = rotation;
+        if (m_recordDepths && m_lastPixelSet && std::fabs(x - m_lastPixelX) <= 1.5
+            && std::fabs(y - m_lastPixelY) <= 1.5) {
+            p.hasAnchor = true;
+            mapXY(m_lastPixelX, m_lastPixelY, 0, p.anchorX, p.anchorY);
+            p.anchorDepth = m_lastPixelDepth;
+        }
         m_prims.push_back(p);
     }
 }
@@ -1478,35 +1710,6 @@ RenderWeb::measureText(std::wstring txt, const FontSpec& fnt, AlignmentFlag xfla
 }
 //=============================================================================
 void
-RenderWeb::setSurfaceTexture(const RGBAImageView& texture)
-{
-    if (texture.pixels == nullptr || texture.width <= 0 || texture.height <= 0) {
-        clearSurfaceTexture();
-        return;
-    }
-    m_surfaceTextureW = texture.width;
-    m_surfaceTextureH = texture.height;
-    const int stride = texture.bytesPerLine > 0 ? texture.bytesPerLine : texture.width * 4;
-    m_surfaceTextureRgba.resize(static_cast<size_t>(texture.width) * texture.height * 4);
-    for (int row = 0; row < texture.height; ++row) {
-        const unsigned char* src = texture.pixels + static_cast<size_t>(row) * stride;
-        unsigned char* dst
-            = m_surfaceTextureRgba.data() + static_cast<size_t>(row) * texture.width * 4;
-        std::memcpy(dst, src, static_cast<size_t>(texture.width) * 4);
-    }
-    m_surfaceTextureActive = true;
-}
-//=============================================================================
-void
-RenderWeb::clearSurfaceTexture()
-{
-    m_surfaceTextureActive = false;
-    m_surfaceTextureW = 0;
-    m_surfaceTextureH = 0;
-    m_surfaceTextureRgba.clear();
-}
-//=============================================================================
-void
 RenderWeb::quadStrips(const std::vector<std::vector<coloredPoint>>& faces, bool flatfaces,
     const std::vector<std::vector<coloredPoint>>& edges, bool, meshStyle meshstyle,
     double lineWidth, const std::wstring& lineStyle, enum LightingMode::LightingMode faceLighting,
@@ -1524,8 +1727,7 @@ RenderWeb::quadStrips(const std::vector<std::vector<coloredPoint>>& faces, bool 
     // Bake per-vertex Gouraud lighting once, as RenderOpenGL::quadStrips does, and
     // feed the lit strips to every consumer. The browser WebGL shader is a color
     // pass-through, which stays correct because the webview re-renders server-side
-    // on every view change. The software z-buffer and painter fallback used by
-    // getframe / saveas consume the same lit strips.
+    // on every view change.
     const bool hasLights = m_lightingScene.enabled && !m_lightingScene.lights.empty();
     const bool lightFaces = hasLights && faceLighting != LightingMode::None;
     const bool lightEdges = hasLights && edgeLighting != LightingMode::None;
@@ -1564,62 +1766,13 @@ RenderWeb::quadStrips(const std::vector<std::vector<coloredPoint>>& faces, bool 
     // the current view and light transforms. Reusing the object's raw geometry
     // token would also reuse stale colours after a camera or light change.
     const uint64_t webGeometryToken = (lightFaces || lightEdges) ? 0 : geometryToken;
-    // A textured surface is not pushed as WebGL mesh geometry: the color-only shader
-    // cannot sample the texture and the browser would draw the white base mesh. The
-    // software z-buffer image below keeps the texture crisp in the interactive figure
-    // and in the capture.
-    const bool webglSurface = m_surfaceTextureActive
-        ? false
-        : tryPushWebGlSurface(*faceStrips, flatfaces, *edgeStrips, meshstyle, lineWidth, lineStyle,
-              webGeometryToken);
-    if (webglSurface && !m_softwareFallbackEnabled) {
+    if (tryPushWebGlSurface(*faceStrips, flatfaces, *edgeStrips, meshstyle, lineWidth, lineStyle,
+            webGeometryToken)) {
         return;
     }
-    // Gouraud lighting must interpolate the per-vertex lit colors even when the
-    // face color mode is flat; flat lighting keeps the provoking-vertex color.
-    const bool flatShade = flatfaces && !(lightFaces && faceLighting == LightingMode::Gouraud);
-    // The z-buffered software raster interpolates vertex colours per pixel, so it is
-    // the correct capture for smoothly-shaded surfaces (`shading interp`, Gouraud-lit
-    // faces) under getframe / saveas: the flat-polygon fallback below collapses each
-    // quad to its provoking-vertex colour. tryPushWebGlSurface always succeeds (it
-    // only records geometry), so this path cannot be gated on !webglSurface. Restrict
-    // it to interpolated shading: a flat surface bakes to one full-frame image, which
-    // drops the per-quad depths the painter fallback needs to interleave intersecting
-    // flat surfaces. The image is tagged as a WebGL fallback so the browser keeps
-    // using the mesh and never double-draws.
-    // A per-pixel z-buffer is the only correct capture for an opaque surface: the
-    // mean-z painter fallback below cannot order large adjacent quads (a meshz skirt,
-    // a coarse mesh). Every opaque surface, faces and wireframe edges, goes through
-    // it. Semi-transparent surfaces stay on the painter path, which blends their
-    // quads back-to-front.
-    auto surfaceIsOpaque = [](const std::vector<std::vector<coloredPoint>>& strips) {
-        for (const auto& strip : strips) {
-            for (const coloredPoint& p : strip) {
-                if (p.a < 0.999) {
-                    return false;
-                }
-            }
-        }
-        return true;
-    };
-    const bool surfaceOpaque = !faces.empty() && surfaceIsOpaque(*faceStrips);
-    // A transparent surface takes the z-buffer image path only once an opaque surface
-    // has recorded its depth this frame, so its faces can be culled behind that
-    // geometry and blended over it in front. A lone transparent surface keeps the
-    // painter path, which blends its quads back-to-front and interleaves them with
-    // other primitives.
-    const bool transparentOverOpaque = !faces.empty() && !surfaceOpaque && !m_sceneDepth.empty();
-    if (surfaceOpaque || transparentOverOpaque) {
-        // Oversample only when there are thin edge lines to keep crisp.
-        const int oversample = strokeEdges ? 2 : 1;
-        if (tryPushZBufferedSurface(*faceStrips, flatfaces, flatShade, *edgeStrips, strokeEdges,
-                meshstyle, lineWidth, webglSurface, oversample, !surfaceOpaque)) {
-            return;
-        }
-    }
-    // The painter-sorted 2D fallback (lit surfaces with stroked edges) reads its
-    // flat quad color from the provoking vertex, so consume the lit copies too;
-    // this yields flat-lit quads, the best a per-quad canvas polygon can do.
+    // A surface the GPU cannot take is drawn as painter-sorted polygons. Each reads its
+    // flat quad color from the provoking vertex of the lit copies: flat-lit quads, the
+    // best a per-quad canvas polygon can do.
     const std::vector<std::vector<coloredPoint>>& facesLit = *faceStrips;
     const std::vector<std::vector<coloredPoint>>& edgesLit = *edgeStrips;
     if (flatfaces && edgesLit.empty() && facesLit.size() == 1 && facesLit[0].size() > 4
@@ -1632,7 +1785,6 @@ RenderWeb::quadStrips(const std::vector<std::vector<coloredPoint>>& faces, bool 
                 depth += mapXYZ(cp.x, cp.y, cp.z, px[k], py[k]);
             }
             WebDrawPrimitive p;
-            p.webglFallback = webglSurface;
             p.kind = "polygon";
             const int ring[4] = { 0, 1, 3, 2 };
             for (int k : ring) {
@@ -1662,7 +1814,6 @@ RenderWeb::quadStrips(const std::vector<std::vector<coloredPoint>>& faces, bool 
             if (faceStrip != nullptr) {
                 const coloredPoint& fc = (*faceStrip)[j - 2];
                 WebDrawPrimitive p;
-                p.webglFallback = webglSurface;
                 p.kind = "polygon";
                 for (int k = 0; k < 4; ++k) {
                     p.points.emplace_back(px[k], py[k]);
@@ -1688,7 +1839,6 @@ RenderWeb::quadStrips(const std::vector<std::vector<coloredPoint>>& faces, bool 
                     const std::string col = colorString({ ec.r, ec.g, ec.b, ec.a });
                     auto segment = [&](int a, int b) {
                         WebDrawPrimitive e;
-                        e.webglFallback = webglSurface;
                         e.kind = "line";
                         e.x1 = px[a];
                         e.y1 = py[a];
@@ -1742,6 +1892,8 @@ translatePrimitive(WebDrawPrimitive& primitive, double dx, double dy)
 {
     primitive.x += dx;
     primitive.y += dy;
+    primitive.anchorX += dx;
+    primitive.anchorY += dy;
     primitive.x1 += dx;
     primitive.y1 += dy;
     primitive.x2 += dx;
@@ -1762,6 +1914,82 @@ translatePrimitive(WebDrawPrimitive& primitive, double dx, double dy)
         primitive.rectXYWH[i] += static_cast<float>(dx);
         primitive.rectXYWH[i + 1] += static_cast<float>(dy);
     }
+}
+//=============================================================================
+// Dash patterns in pixels for a line of this width in pixels. Lengths are set in points
+// and measured on the reference: each has a floor, so a hairline keeps a readable
+// pattern, and grows with the width beyond it.
+static std::vector<double>
+dashPattern(const std::wstring& style, double width)
+{
+    constexpr double pixelsPerPoint = 96.0 / 72.0;
+    const double w = (width > 0 ? width : 1.0) / pixelsPerPoint;
+    std::vector<double> points;
+    if (style == L"--") {
+        points = { std::max(4 * w, 8.0), std::max(4 * w, 4.5) };
+    } else if (style == L":") {
+        points = { std::max(w, 1.0), std::max(w, 2.0) };
+    } else if (style == L"-.") {
+        points = { std::max(4 * w, 6.0), std::max(w, 2.0), std::max(2 * w, 2.0), std::max(w, 2.0) };
+    }
+    for (double& length : points) {
+        length *= pixelsPerPoint;
+    }
+    return points;
+}
+//=============================================================================
+void
+LineColumnRun::add(double px, double py, std::vector<Point>& out)
+{
+    const long long current
+        = static_cast<long long>(std::floor(px * LINE_DECIMATION_COLUMNS_PER_PIXEL));
+    if (open && current != column) {
+        flush(out);
+    }
+    const Point point(px, py);
+    if (!open) {
+        open = true;
+        column = current;
+        count = 0;
+        lowIndex = 0;
+        highIndex = 0;
+        first = point;
+        low = point;
+        high = point;
+    } else if (py < low.second) {
+        low = point;
+        lowIndex = count;
+    } else if (py > high.second) {
+        high = point;
+        highIndex = count;
+    }
+    last = point;
+    count++;
+}
+//=============================================================================
+void
+LineColumnRun::flush(std::vector<Point>& out)
+{
+    if (!open) {
+        return;
+    }
+    open = false;
+    out.push_back(first);
+    if (count < 2) {
+        return;
+    }
+    // An extreme that is the first or the last point is already there.
+    const bool lowInside = lowIndex > 0 && lowIndex + 1 < count;
+    const bool highInside = highIndex > 0 && highIndex + 1 < count;
+    if (lowInside && highInside) {
+        out.push_back(lowIndex < highIndex ? low : high);
+        out.push_back(lowIndex < highIndex ? high : low);
+    } else if (lowInside) {
+        out.push_back(low);
+    } else if (highInside) {
+        out.push_back(high);
+    }
+    out.push_back(last);
 }
 //=============================================================================
 } // namespace Nelson

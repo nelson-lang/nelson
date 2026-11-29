@@ -88,7 +88,7 @@ pickPoint(
     if (zs.size() != xs.size()) {
         zs.assign(xs.size(), 0.0);
     }
-    Nelson::RenderWeb renderer(0, 0, figure->getWidth(), figure->getHeight(), false);
+    Nelson::RenderWeb renderer(0, 0, figure->getWidth(), figure->getHeight());
     axis->setupProjectionOnly(renderer, false);
     std::vector<double> mx, my, mz;
     axis->reMap(xs, ys, zs, mx, my, mz);

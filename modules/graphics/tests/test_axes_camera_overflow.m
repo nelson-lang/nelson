@@ -7,6 +7,8 @@
 % SPDX-License-Identifier: LGPL-3.0-or-later
 % LICENCE_BLOCK_END
 %=============================================================================
+% <--ADV-CLI MODE-->
+%=============================================================================
 % A manual camera angle that zooms in makes the data box overflow the axes
 % rectangle: the overflow is drawn (clip and mesh viewport grow), limits stay the clip.
 %=============================================================================
@@ -31,7 +33,7 @@ assert_istrue(clips(1, 4) > box(4) + 50);
 assert_istrue(clips(1, 1) >= 0 && clips(1, 2) >= 0);
 assert_istrue(clips(1, 1) + clips(1, 3) <= W + 1 && clips(1, 2) + clips(1, 4) <= H + 1);
 dl = jsondecode(__web_display_list__(f, false));
-m = dl.webglMeshes;
+m = dl.surfaceGrids;
 if iscell(m)
   m = m{1};
 else

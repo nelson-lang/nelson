@@ -259,6 +259,12 @@ GuiRpc::handle(const std::string& method, const nlohmann::json& params)
     if (method == "figure.getDisplayList") {
         return figureGetDisplayList(params);
     }
+    if (method == "figure.frameAck") {
+        // The page processed a pushed frame: free one slot of its window.
+        m_server->noteFigureFrameAck(
+            params.value("handle", 0LL), params.value("sequence", static_cast<uint32_t>(0)));
+        return { { "ok", true } };
+    }
     if (method == "figure.setView") {
         return figureSetView(params);
     }
@@ -626,12 +632,12 @@ GuiRpc::ensureGraphicsBridge()
         = reinterpret_cast<RenderPngFn>(get_function(handle, "nlsWebGuiRenderFigurePngBase64"));
     m_displayListFn = reinterpret_cast<RenderDisplayListFn>(
         get_function(handle, "nlsWebGuiRenderFigureDisplayList"));
-    m_displayListNoFallbackFn = reinterpret_cast<RenderDisplayListFn>(
-        get_function(handle, "nlsWebGuiRenderFigureDisplayListNoFallback"));
     m_displayListAnimationFrameFn = reinterpret_cast<RenderDisplayListFn>(
         get_function(handle, "nlsWebGuiRenderFigureAnimationFrame"));
     m_displayListInteractiveFrameFn = reinterpret_cast<RenderDisplayListFn>(
         get_function(handle, "nlsWebGuiRenderFigureInteractiveFrame"));
+    m_renderFrameFn
+        = reinterpret_cast<RenderFrameFn>(get_function(handle, "nlsWebGuiRenderFigureFrame"));
     m_markViewOnlyFrameFn = reinterpret_cast<MarkFigureFrameFn>(
         get_function(handle, "nlsWebGuiMarkFigureViewOnlyFrame"));
     m_setAxesViewFn = reinterpret_cast<SetAxesViewFn>(get_function(handle, "nlsWebGuiSetAxesView"));

@@ -15,6 +15,12 @@ import type {
 import { emitLocalPush, emitLocalPushValue, type LocalRpcBackend } from '../rpc/client';
 import { isMatrixOnlyFrame, mergeMatrixOnlyFrame } from './figureFrameCache';
 import { setWasmFigureView } from './figureView';
+import {
+  figureFileRoute,
+  figurePictureBytes,
+  figurePictureUrl,
+  fileExtension,
+} from './figurePicture';
 import type {
   DrawPrimitive,
   EditorFileStamp,
@@ -949,13 +955,12 @@ export class WasmDesktopBackend implements LocalRpcBackend {
       this.notebookBaseline.clear();
       for (const frame of frames) {
         try {
-          const image = await this.client.getFigureImage(frame.handle);
-          const cached = this.figures.get(frame.handle);
+          const cached = await this.wholeFigure(frame.handle);
           figures.push({
             handle: frame.handle,
-            image: image.image,
-            width: cached?.width || 0,
-            height: cached?.height || 0,
+            image: await figurePictureUrl(cached),
+            width: cached.width || 0,
+            height: cached.height || 0,
             interactive,
           });
         } catch {
@@ -2131,9 +2136,21 @@ export class WasmDesktopBackend implements LocalRpcBackend {
     handleValue: number
   ): Promise<{ handle: number; image: string; width: number; height: number }> {
     const handle = this.figureHandle(handleValue);
-    const figure = this.getFigure(handle);
-    const result = await this.client.getFigureImage(handle);
-    return { ...result, width: figure.width, height: figure.height };
+    const figure = await this.wholeFigure(handle);
+    const image = await figurePictureUrl(figure);
+    return { handle, image, width: figure.width, height: figure.height };
+  }
+  //=============================================================================
+  // The whole frame of a figure, every buffer included. Frames streamed to the panels
+  // leave out what the page already holds, so a picture asks the engine for a full
+  // one; while a command runs, the frame in hand has to do.
+  private async wholeFigure(handle: number): Promise<FigureDisplayListResult> {
+    const held = this.getFigure(handle);
+    if (this.isInterpreterBusy()) return held;
+    const result = (await this.client.figureAction(handle, { action: 'frame' })) as {
+      displayList?: FigureDisplayListResult;
+    };
+    return result.displayList ? this.hydrateFigureImages(result.displayList) : held;
   }
   //=============================================================================
   private async saveFigure(
@@ -2142,10 +2159,32 @@ export class WasmDesktopBackend implements LocalRpcBackend {
   ): Promise<{ ok: true; path: string }> {
     const handle = this.figureHandle(handleValue);
     this.getFigure(handle);
-    const path = this.workspacePath(pathValue);
-    const result = await this.client.saveFigure(handle, path);
+    const requested = this.workspacePath(pathValue);
+    const route = figureFileRoute(requested);
+    const path = fileExtension(requested) === '' ? `${requested}.png` : requested;
+    if (route.by === 'engine') {
+      const result = await this.client.saveFigure(handle, path);
+      emitLocalPush('fs.changed', { path });
+      return result;
+    }
+    // A picture is drawn by this page. A format the browser does not write goes
+    // through a PNG file that the engine converts.
+    const bytes = await figurePictureBytes(await this.wholeFigure(handle), route.type);
+    if (!route.convert) {
+      await this.client.writeFile(path, bytes);
+    } else {
+      const source = `${path}.figure.png`;
+      await this.client.writeFile(source, bytes);
+      const converted = await this.client.evaluate(
+        `imwrite(imread(${this.nelsonText(source)}), ${this.nelsonText(path)}); ` +
+          `rmfile(${this.nelsonText(source)});`
+      );
+      if (converted.exitCode !== 0) {
+        throw new Error(converted.stderr || `Cannot write ${path}`);
+      }
+    }
     emitLocalPush('fs.changed', { path });
-    return result;
+    return { ok: true, path };
   }
   //=============================================================================
   private async closeFigure(handle: number): Promise<{ ok: true; handle: number }> {

@@ -84,6 +84,9 @@
     <ClCompile Include="..\cpp\__web_display_list__Builtin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\cpp\__web_figure_frame__Builtin.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="..\cpp\__web_graphics_handle__Builtin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -914,6 +917,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\include\__web_display_list__Builtin.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\__web_figure_frame__Builtin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\include\__web_graphics_handle__Builtin.hpp">

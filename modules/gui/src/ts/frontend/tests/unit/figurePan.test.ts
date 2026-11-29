@@ -11,12 +11,14 @@ import type { MouseEvent as ReactMouseEvent } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { isEngineBusy } from '../../src/desktop/engineSession';
 import { startFigurePan } from '../../src/panels/figurePan';
+import { FOLLOW_INTERVAL_MS } from '../../src/panels/figureNavigationSession';
 import type { FigureDisplayListResult } from '../../src/rpc/types';
 //=============================================================================
 vi.mock('../../src/desktop/engineSession', () => ({ isEngineBusy: vi.fn(() => false) }));
 let frames: Map<number, FrameRequestCallback>;
 let cancelDrag: { current: (() => void) | null };
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
   frames = new Map();
   cancelDrag = { current: null };
   let id = 0;
@@ -31,14 +33,15 @@ beforeEach(() => {
 afterEach(() => {
   cancelDrag.current?.();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 //=============================================================================
-function start() {
+function start(settled = false) {
   const target = document.createElement('div');
   target.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 600 } as DOMRect);
   const completions: (() => void)[] = [];
-  const action = vi.fn(
-    (_request: Record<string, unknown>) => new Promise<void>((resolve) => completions.push(resolve))
+  const action = vi.fn((_request: Record<string, unknown>) =>
+    settled ? Promise.resolve() : new Promise<void>((resolve) => completions.push(resolve))
   );
   const selectAxes = vi.fn();
   const dl = {
@@ -80,7 +83,7 @@ async function complete(resolve: () => void) {
   await Promise.resolve();
 }
 //=============================================================================
-it('updates the picked subplot while held and coalesces movements behind the running action', async () => {
+it('updates the picked subplot while held and merges movements behind the running action', async () => {
   const { action, completions, selectAxes } = start();
   expect(selectAxes).toHaveBeenCalledWith(22);
   for (let x = 701; x <= 750; x++) move(x, 180);
@@ -102,7 +105,9 @@ it('updates the picked subplot while held and coalesces movements behind the run
   }
   expect(action).toHaveBeenCalledTimes(1);
   await complete(completions[0]);
-  paint();
+  // The engine is asked again once the interval since the last request has passed.
+  expect(action).toHaveBeenCalledTimes(1);
+  vi.advanceTimersByTime(FOLLOW_INTERVAL_MS);
   expect(action.mock.calls[1][0]).toEqual({
     action: 'pan',
     axesHandle: 22,
@@ -113,8 +118,25 @@ it('updates the picked subplot while held and coalesces movements behind the run
   });
   up(800, 210);
   await complete(completions[1]);
-  paint();
+  vi.advanceTimersByTime(FOLLOW_INTERVAL_MS);
   expect(action).toHaveBeenCalledTimes(2);
+});
+//=============================================================================
+it('sends far fewer requests than pointer steps when the engine answers at once', async () => {
+  const { action } = start(true);
+  for (let step = 1; step <= 30; step++) {
+    move(700 + 2 * step);
+    paint();
+    await Promise.resolve();
+    vi.advanceTimersByTime(16);
+  }
+  up(760);
+  const during = action.mock.calls.length;
+  expect(during).toBeGreaterThan(1);
+  expect(during).toBeLessThanOrEqual(7);
+  // Every pixel of the drag reaches the engine.
+  const total = action.mock.calls.reduce((sum, [request]) => sum + (request.dxFrac as number), 0);
+  expect(total).toBeCloseTo(0.12, 12);
 });
 //=============================================================================
 it('queues the final delta before Fit without counting the already sent movement twice', async () => {
@@ -145,6 +167,7 @@ it('queues the final delta before Fit without counting the already sent movement
   ]);
   await complete(completions[0]);
   paint();
+  vi.advanceTimersByTime(FOLLOW_INTERVAL_MS);
   expect(action).toHaveBeenCalledTimes(3);
 });
 //=============================================================================
@@ -166,6 +189,7 @@ it('cancels queued pointer work when the figure is closed or another drag starts
   move(850);
   up(850);
   paint();
+  vi.advanceTimersByTime(FOLLOW_INTERVAL_MS);
   expect(action).toHaveBeenCalledTimes(1);
   expect(frames.size).toBe(0);
 });
@@ -176,9 +200,11 @@ it('queues only the final displacement when the interpreter is busy', () => {
   for (let x = 701; x <= 800; x++) {
     move(x);
     paint();
+    vi.advanceTimersByTime(16);
   }
   expect(action).not.toHaveBeenCalled();
   up(800);
+  expect(action).toHaveBeenCalledTimes(1);
   expect(action.mock.calls[0][0].dxFrac).toBe(0.2);
 });
 //=============================================================================

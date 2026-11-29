@@ -18,6 +18,18 @@ import { onPush } from '../../src/rpc/client';
 import type { RuntimeCapabilityManifest } from '../../src/wasm/runtimeManifest';
 import { getWasmFigureProfile, resetWasmFigureProfile } from '../../src/wasm/wasmFigureProfile';
 //=============================================================================
+// The page draws the pictures: here a stand-in says what it was asked to draw.
+vi.mock('../../src/wasm/figurePicture', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../src/wasm/figurePicture')>();
+  return {
+    ...actual,
+    figurePictureUrl: vi.fn(async () => 'data:image/png;base64,iVBORw0KGgo='),
+    figurePictureBytes: vi.fn(async (_figure: unknown, type: string) =>
+      new TextEncoder().encode(type)
+    ),
+  };
+});
+//=============================================================================
 function runtimeCapabilities(maxVirtualFileBytes = 32 * 1024 * 1024): RuntimeCapabilityManifest {
   return {
     formatVersion: 1,
@@ -869,11 +881,41 @@ describe('WebAssembly desktop backend', () => {
       width: 640,
       height: 480,
     });
-    expect(fixture.client.getFigureImage).toHaveBeenCalledWith(0);
+    // The picture is drawn by the page from a whole frame, not by the engine.
+    expect(fixture.client.getFigureImage).not.toHaveBeenCalled();
+    expect(fixture.client.figureAction).toHaveBeenCalledWith(0, { action: 'frame' });
     await expect(
       backend.handle('figure.saveAs', { handle: 0, path: 'saved.svg' }, signal)
     ).resolves.toEqual({ ok: true, path: '/workspace/saved.svg' });
     expect(fixture.client.saveFigure).toHaveBeenCalledWith(0, '/workspace/saved.svg');
+    backend.dispose();
+  });
+
+  it('writes figure pictures drawn by the page, converted by the engine when needed', async () => {
+    const fixture = clientFixture();
+    const backend = new WasmDesktopBackend(fixture.client);
+    fixture.sendFigure({ handle: 0, displayList: { width: 640, height: 480, primitives: [] } });
+
+    await expect(
+      backend.handle('figure.saveAs', { handle: 0, path: 'shot.jpg' }, signal)
+    ).resolves.toEqual({ ok: true, path: '/workspace/shot.jpg' });
+    expect(fixture.client.saveFigure).not.toHaveBeenCalled();
+    const written = vi.mocked(fixture.client.writeFile).mock.calls.at(-1);
+    expect(written?.[0]).toBe('/workspace/shot.jpg');
+    expect(new TextDecoder().decode(written?.[1])).toBe('image/jpeg');
+
+    // A format the browser does not write: a PNG file, then the engine converts it.
+    await expect(
+      backend.handle('figure.saveAs', { handle: 0, path: 'shot.bmp' }, signal)
+    ).resolves.toEqual({ ok: true, path: '/workspace/shot.bmp' });
+    const source = vi.mocked(fixture.client.writeFile).mock.calls.at(-1);
+    expect(source?.[0]).toBe('/workspace/shot.bmp.figure.png');
+    expect(new TextDecoder().decode(source?.[1])).toBe('image/png');
+    const converted = vi.mocked(fixture.client.evaluate).mock.calls.at(-1)?.[0] ?? '';
+    expect(converted).toContain(
+      "imwrite(imread('/workspace/shot.bmp.figure.png'), '/workspace/shot.bmp')"
+    );
+    expect(converted).toContain("rmfile('/workspace/shot.bmp.figure.png')");
     backend.dispose();
   });
 
@@ -2348,7 +2390,7 @@ describe('WebAssembly desktop backend', () => {
     // a busy interpreter gets the view change as a deferred figure action
     expect(fixture.client.queueCommand).toHaveBeenNthCalledWith(
       1,
-      `__web_figure_deferred_action__(0, '{"action":"view","axesHandle":42,"azimuth":12,"elevation":34,"compactView":true,"softwareFallback":true}');`
+      `__web_figure_deferred_action__(0, '{"action":"view","axesHandle":42,"azimuth":12,"elevation":34,"compactView":true}');`
     );
     expect(fixture.client.queueCommand).toHaveBeenNthCalledWith(
       2,

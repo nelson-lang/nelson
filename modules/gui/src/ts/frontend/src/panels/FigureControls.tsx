@@ -10,6 +10,7 @@
 import { memo, useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { MenuNode, TreeNode, UIControl } from '../rpc/types';
 import { ContextMenuPopup } from './FigureMenuBar';
+import { buttonIconUrl } from './buttonIcon';
 import { buttonLabelPlacement } from './buttonLabelPlacement';
 import { controlToSvg } from './figureSvg';
 import { FigureSliderControl } from './FigureSliderControl';
@@ -101,6 +102,14 @@ function TreeControl({
       />
     </div>
   );
+}
+//=============================================================================
+// The true-color icon of a button: it fills the button, centred with its aspect
+// ratio kept, over the BackgroundColor and under the label, like the static SVG face.
+function buttonIconBackground(c: UIControl): CSSProperties {
+  const url = buttonIconUrl(c.icon);
+  if (!url) return {};
+  return { background: `url("${url}") center / contain no-repeat ${c.background ?? ''}`.trim() };
 }
 //=============================================================================
 type ActionHandler = (control: UIControl, value: number, text: string) => void;
@@ -818,6 +827,7 @@ function FigureControlsImpl({
                 style={{
                   ...box,
                   ...buttonLabelPlacement(c),
+                  ...buttonIconBackground(c),
                   cursor: togglePending ? 'progress' : undefined,
                 }}
                 aria-pressed={c.value >= c.max}
@@ -846,6 +856,7 @@ function FigureControlsImpl({
                 style={{
                   ...box,
                   ...buttonLabelPlacement(c),
+                  ...buttonIconBackground(c),
                   cursor: pushPending ? 'progress' : undefined,
                 }}
                 onPointerDown={(e) => {

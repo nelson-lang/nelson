@@ -28,8 +28,15 @@
     <p>
       <b>saveas</b> save figure to specific file format.</p>
     <p>The explicit <b>formattype</b> takes precedence over the filename extension. Without an
-    extension, PNG is selected and <b>.png</b> is appended. Desktop, web and headless modes use
-    the same renderer and format registry.</p>
+    extension, PNG is selected and <b>.png</b> is appended.</p>
+    <p><b>Images:</b> a raster format is drawn by the page that shows figures on screen, so the
+    file holds what the screen shows. The session needs a display for that: without
+    one, <b>saveas</b> raises an error for a raster format.</p>
+    <p><b>Vector formats and depth:</b> flat content (curves, bars, text, flat patches) is written
+    as vector shapes. An axes drawn in depth (surfaces, 3-D patches) is drawn by the page and
+    embedded as an image: in an SVG file the ticks, labels, titles and legends around it stay
+    vector, and a PDF page that holds such an axes is one image. A figure that shows controls
+    is one image in both formats. A flat figure without controls needs no display.</p>
     <p><b>Background:</b> while the figure <b>InvertHardcopy</b> property is <b>'on'</b> (the
     default), the exported background is white whatever the on-screen figure <b>Color</b>
     (light gray by default). Set <b>InvertHardcopy</b> to <b>'off'</b> to export the on-screen
@@ -101,7 +108,7 @@ close(gcf());
     </history_item>
     <history_item>
       <history_version>2.0.0</history_version>
-      <history_description>shared desktop, web and headless export formats added</history_description>
+      <history_description>shared desktop and web export formats added</history_description>
     </history_item>
   </history>
   <authors>

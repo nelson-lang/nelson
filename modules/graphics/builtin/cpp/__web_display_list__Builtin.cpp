@@ -67,21 +67,10 @@ __web_display_list__Builtin(int nLhs, const ArrayOfVector& argIn)
 
     const int64_t handle = static_cast<int64_t>(graphicsHandle);
     bool compactView = false;
-    bool softwareFallback = true;
-    // The trailing logical controls the software fallback raster: the two-argument
-    // form controls it for a full render, the six-argument form for a view change.
-    // A WebGL-capable client passes false so the figure is not rasterised twice.
-    if (argIn.size() == 2) {
-        if (!argIn[1].isLogical()) {
-            Error(L"Nelson:graphics:webDisplayListExpectedLogical", L"Logical scalar expected.");
-        }
-        softwareFallback = argIn[1].asLogicalScalar();
-    }
-    if (argIn.size() == 6) {
-        if (!argIn[5].isLogical()) {
-            Error(L"Nelson:graphics:webDisplayListExpectedLogical", L"Logical scalar expected.");
-        }
-        softwareFallback = argIn[5].asLogicalScalar();
+    // The trailing logical of the two and six argument forms is accepted and has no effect.
+    if ((argIn.size() == 2 && !argIn[1].isLogical())
+        || (argIn.size() == 6 && !argIn[5].isLogical())) {
+        Error(L"Nelson:graphics:webDisplayListExpectedLogical", L"Logical scalar expected.");
     }
     if (argIn.size() >= 4) {
         const int viewArgOffset = argIn.size() >= 5 ? 1 : 0;
@@ -106,9 +95,7 @@ __web_display_list__Builtin(int nLhs, const ArrayOfVector& argIn)
     std::string json;
     const bool rendered = compactView
         ? nlsWebGuiRenderFigureAnimationFrame(handle, appendDisplayListChunk, &json)
-        : softwareFallback
-        ? nlsWebGuiRenderFigureDisplayList(handle, appendDisplayListChunk, &json)
-        : nlsWebGuiRenderFigureDisplayListNoFallback(handle, appendDisplayListChunk, &json);
+        : nlsWebGuiRenderFigureDisplayList(handle, appendDisplayListChunk, &json);
     if (!rendered) {
         Error(L"Nelson:graphics:webDisplayListRenderFailed", L"Cannot render web display list.");
     }

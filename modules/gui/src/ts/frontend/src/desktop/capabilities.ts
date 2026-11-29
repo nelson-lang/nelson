@@ -21,7 +21,8 @@ let capabilities = unavailable;
 const listeners = new Set<() => void>();
 //=============================================================================
 // What this page is from client.role: the desktop, one figure window or the Notebook window.
-export type ClientRole = 'desktop' | 'figure' | 'notebook';
+// 'export' is the window that only draws pictures: it loads the figure page.
+export type ClientRole = 'desktop' | 'figure' | 'notebook' | 'export';
 let clientRole: ClientRole = 'desktop';
 export function setClientRole(role: ClientRole | undefined): void {
   if (role === 'desktop' || role === 'figure' || role === 'notebook') clientRole = role;

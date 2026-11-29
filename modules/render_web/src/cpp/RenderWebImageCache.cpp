@@ -12,8 +12,15 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+#define STBI_WRITE_NO_STDIO
+#define STB_IMAGE_WRITE_STATIC
+#define STB_IMAGE_WRITE_IMPLEMENTATION
+#include "stb_image_write.h"
 //=============================================================================
 namespace Nelson {
+//=============================================================================
+static std::string
+base64Encode(const unsigned char* data, size_t length);
 //=============================================================================
 namespace {
     //=============================================================================
@@ -126,6 +133,50 @@ renderWebCachedRgbaToPngBase64(const unsigned char* rgba, int width, int height,
     }
     return true;
 #endif
+}
+//=============================================================================
+bool
+renderWebRgbaToPngBase64(
+    const unsigned char* rgba, int width, int height, int stride, std::string& base64)
+{
+    if (!rgba || width <= 0 || height <= 0 || stride < width * 4) {
+        return false;
+    }
+    // Frames are encoded again at every change: a fast zlib level and no row filter
+    // keep the encoding short, and PNG stays lossless.
+    stbi_write_png_compression_level = 2;
+    stbi_write_force_png_filter = 0;
+    std::vector<unsigned char> png;
+    auto sink = [](void* context, void* data, int size) {
+        auto* output = static_cast<std::vector<unsigned char>*>(context);
+        const auto* bytes = static_cast<const unsigned char*>(data);
+        output->insert(output->end(), bytes, bytes + size);
+    };
+    if (!stbi_write_png_to_func(sink, &png, width, height, 4, rgba, stride)) {
+        return false;
+    }
+    base64 = base64Encode(png.data(), png.size());
+    return true;
+}
+//=============================================================================
+static std::string
+base64Encode(const unsigned char* data, size_t length)
+{
+    static const char alphabet[]
+        = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    std::string out;
+    out.reserve(((length + 2) / 3) * 4);
+    for (size_t i = 0; i < length; i += 3) {
+        const unsigned int b0 = data[i];
+        const unsigned int b1 = i + 1 < length ? data[i + 1] : 0;
+        const unsigned int b2 = i + 2 < length ? data[i + 2] : 0;
+        const unsigned int triple = (b0 << 16) | (b1 << 8) | b2;
+        out.push_back(alphabet[(triple >> 18) & 0x3F]);
+        out.push_back(alphabet[(triple >> 12) & 0x3F]);
+        out.push_back(i + 1 < length ? alphabet[(triple >> 6) & 0x3F] : '=');
+        out.push_back(i + 2 < length ? alphabet[triple & 0x3F] : '=');
+    }
+    return out;
 }
 //=============================================================================
 } // namespace Nelson

@@ -92,8 +92,7 @@ export default defineConfig({
       fileName: () => 'nelson-figure-replayer.js',
     },
     rollupOptions: {
-      // One file: a notebook renderer asset is loaded as a single module, and the
-      // WebGPU path (an optional dynamic import) is folded in rather than split.
+      // One file: a notebook renderer asset is loaded as a single module.
       output: { inlineDynamicImports: true },
     },
   },

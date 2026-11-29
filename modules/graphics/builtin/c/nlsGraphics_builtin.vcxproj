@@ -210,6 +210,7 @@
     <ClCompile Include="..\cpp\__wordcloudchart__Builtin.cpp" />
     <ClCompile Include="..\cpp\__web_display_list__Builtin.cpp" />
     <ClCompile Include="..\cpp\__web_figure_scene__Builtin.cpp" />
+    <ClCompile Include="..\cpp\__web_figure_frame__Builtin.cpp" />
     <ClCompile Include="..\cpp\__web_graphics_handle__Builtin.cpp" />
     <ClCompile Include="..\cpp\__web_uicontrol_action__Builtin.cpp" />
     <ClCompile Include="..\cpp\__web_figure_close__Builtin.cpp" />
@@ -530,6 +531,7 @@
     <ClInclude Include="..\include\__violinplot__Builtin.hpp" />
     <ClInclude Include="..\include\__wordcloudchart__Builtin.hpp" />
     <ClInclude Include="..\include\__web_display_list__Builtin.hpp" />
+    <ClInclude Include="..\include\__web_figure_frame__Builtin.hpp" />
     <ClInclude Include="..\include\__web_graphics_handle__Builtin.hpp" />
     <ClInclude Include="..\include\__web_uicontrol_action__Builtin.hpp" />
     <ClInclude Include="..\include\__web_figure_pick__Builtin.hpp" />

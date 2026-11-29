@@ -19,6 +19,7 @@ import { initializePersistentStorage } from '../desktop/persistentStorage';
 import { installBrowserZoomLock } from '../desktop/browserZoom';
 import { loadTranslations } from '../i18n';
 import { whenBridgeReady, rpc } from '../rpc/client';
+import { startFigureExportService } from '../figure-renderer/exportService';
 import type { ClientRoleResult } from '../rpc/types';
 import '../styles.css';
 import '../panels.css';
@@ -29,13 +30,21 @@ import '../dialogs.css';
 // carries it in the URL ('?figure=N'). Fall back to figure 0 if neither answers,
 // so the window never renders blank. engineIdle tells the panel that it can
 // fetch its first frame at once.
-async function resolveFigure(): Promise<{ handle: number; engineIdle: boolean }> {
+// `exporter` is set for the window that only draws pictures for the engine.
+async function resolveFigure(): Promise<{
+  handle: number;
+  engineIdle: boolean;
+  exporter?: boolean;
+}> {
   const p = new URLSearchParams(window.location.search).get('figure');
   if (p !== null && p !== '') {
     return { handle: Number(p), engineIdle: false };
   }
   try {
     const r = await rpc<ClientRoleResult>('client.role');
+    if (r.role === 'export') {
+      return { handle: -1, engineIdle: false, exporter: true };
+    }
     if (r.role === 'figure' && r.handle != null) {
       return { handle: r.handle, engineIdle: r.engineIdle === true };
     }
@@ -47,9 +56,18 @@ async function resolveFigure(): Promise<{ handle: number; engineIdle: boolean }>
 //=============================================================================
 installBrowserZoomLock();
 void whenBridgeReady()
-  .then(() => Promise.all([initializePersistentStorage(), loadTranslations()]))
   .then(() => resolveFigure())
-  .then(({ handle, engineIdle }) => {
+  .then((role) => {
+    if (role.exporter) {
+      // Nothing to show: this page only answers capture requests.
+      startFigureExportService();
+      return null;
+    }
+    return Promise.all([initializePersistentStorage(), loadTranslations()]).then(() => role);
+  })
+  .then((role) => {
+    if (!role) return;
+    const { handle, engineIdle } = role;
     ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
       <React.StrictMode>
         <StandaloneFigureApp handle={handle} engineIdle={engineIdle} />

@@ -7,6 +7,8 @@
 % SPDX-License-Identifier: LGPL-3.0-or-later
 % LICENCE_BLOCK_END
 %=============================================================================
+% <--ADV-CLI MODE-->
+%=============================================================================
 % A captured flat surface shows no seam along its face edges: every pixel inside
 % the silhouette keeps the face colour, with antialiasing on and off.
 %=============================================================================

@@ -46,6 +46,7 @@ function workspace() {
     primitives: [],
   } as FigureDisplayListResult;
   const apply = vi.fn(),
+    viewLocally = vi.fn(),
     action = vi.fn(async () => undefined),
     refresh = vi.fn(async () => undefined);
   function Workspace({ handle }: { handle: number }) {
@@ -54,6 +55,7 @@ function workspace() {
       dl: frame,
       displayListParams: () => ({ handle }),
       apply,
+      viewLocally,
       axes: null,
       selectAxes: vi.fn(),
       action,
@@ -98,6 +100,7 @@ function workspace() {
     complete,
     command,
     apply,
+    viewLocally,
     action,
     refresh,
     replace: () => act(() => root.render(<Workspace handle={1} />)),
@@ -129,6 +132,9 @@ it('waits for the final coalesced rotation before restoring or zooming the view'
   await restored;
   expect(w.action).toHaveBeenCalledOnce();
   expect(w.apply).toHaveBeenCalledTimes(2);
+  // The page shows each step at once; only the frame that ends the drag is settled.
+  expect(w.viewLocally).toHaveBeenLastCalledWith({ axesHandle: 0, azimuth: -57.5, elevation: 40 });
+  expect(w.apply.mock.calls.map((call) => call[1])).toEqual([false, true]);
 });
 //=============================================================================
 it.each(['Fit', 'Restore'])(

@@ -13,6 +13,11 @@ import { createRoot, type Root } from 'react-dom/client';
 import { FigureControls } from '../../src/panels/FigureControls';
 import type { UIControl } from '../../src/rpc/types';
 //=============================================================================
+// The icon pixels go through a canvas, which this environment does not draw.
+vi.mock('../../src/panels/buttonIcon', () => ({
+  buttonIconUrl: (icon?: unknown) => (icon ? 'data:image/png;base64,ICON' : null),
+}));
+//=============================================================================
 const mounted: Array<{ root: Root; host: HTMLDivElement }> = [];
 function control(overrides: Partial<UIControl> = {}): UIControl {
   return {
@@ -53,6 +58,23 @@ afterEach(() => {
     host.remove();
   }
   vi.unstubAllGlobals();
+});
+//=============================================================================
+describe('FigureControls button icon', () => {
+  it('shows the icon of a button over its background color, fitted in the button', () => {
+    const { host } = renderControls([
+      control({ background: 'rgb(245, 245, 245)', icon: { width: 2, height: 1, rgba: 'AA==' } }),
+      control({ handle: 2, style: 'togglebutton', icon: { width: 2, height: 1, rgba: 'AA==' } }),
+      control({ handle: 3 }),
+    ]);
+    const buttons = host.querySelectorAll('button');
+    const withColor = buttons[0].getAttribute('style') ?? '';
+    expect(withColor).toContain('url("data:image/png;base64,ICON")');
+    expect(withColor).toContain('contain');
+    expect(withColor).toContain('rgb(245, 245, 245)');
+    expect(buttons[1].getAttribute('style')).toContain('url("data:image/png;base64,ICON")');
+    expect(buttons[2].getAttribute('style')).not.toContain('url(');
+  });
 });
 //=============================================================================
 describe('FigureControls modern dials', () => {

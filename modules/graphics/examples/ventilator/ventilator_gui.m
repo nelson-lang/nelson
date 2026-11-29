@@ -178,8 +178,10 @@ function vt_layout()
   topH = max(220, H - topY - m);
 
   rightW = min(480, max(330, round(W * 0.34)));
-  leftW = max(320, W - rightW - 3 * m);
-  xL = m; xR = m + leftW + m;
+  % The waveforms keep 30 px on their left for their tick labels.
+  tickW = 30;
+  leftW = max(320, W - rightW - 3 * m - tickW);
+  xL = m + tickW; xR = xL + leftW + m;
   rightW = W - xR - m;
 
   waveH = floor((topH - 2 * gv) / 3);
@@ -190,23 +192,36 @@ function vt_layout()
   place(VENT.legI, [xL + leftW - 210, yP + waveH - 16, 100, 14]);
   place(VENT.legE, [xL + leftW - 105, yP + waveH - 16, 100, 14]);
 
+  % The monitor rows fit between the loop and the control cluster (154 px above topY):
+  % the loop gives up height first, then the rows and their values shrink. 34 px under
+  % the loop hold its tick labels and x label.
+  clusterTop = topY + 154;
+  loopAxisH = 34;
+  rowsNeeded = loopAxisH + 22 + 52 + 3 * 44;
   loopH = min(round(topH * 0.26), rightW);
+  spare = topY + topH - loopH - clusterTop - rowsNeeded;
+  if spare < 0
+    loopH = max(90, loopH + spare);
+  end
   yLoop = topY + topH - loopH;
-  place(VENT.axL, [xR yLoop rightW loopH]);
+  % The loop keeps 46 px on its left for its tick labels and y label.
+  place(VENT.axL, [xR + 46 yLoop rightW - 46 loopH]);
+  k = min(1, max(0.6, (yLoop - clusterTop) / rowsNeeded));
 
   half = floor((rightW - 10) / 2);
   xR2 = xR + half + 10;
-  yy = yLoop - 22;
+  yy = yLoop - loopAxisH - round(22 * k);
   place(VENT.monTitle, [xR yy rightW 20]);
-  rA = yy - 46; rB = rA - 36; rC = rB - 36; rD = rC - 36;
-  moncell(VENT.mVtiN, VENT.mVti, [xR rA half 40]);
-  moncell(VENT.mVteN, VENT.mVte, [xR2 rA half 40]);
-  moncell(VENT.mMVN, VENT.mMV, [xR rB half 30]);
-  moncell(VENT.mPpkN, VENT.mPpk, [xR2 rB half 30]);
-  moncell(VENT.mPmnN, VENT.mPmn, [xR rC half 30]);
-  moncell(VENT.mIEN, VENT.mIE, [xR2 rC half 30]);
-  moncell(VENT.mPltN, VENT.mPlt, [xR rD half 30]);
-  moncell(VENT.mPEtN, VENT.mPEt, [xR2 rD half 30]);
+  hA = round(52 * k); hB = round(44 * k);
+  rA = yy - hA; rB = rA - hB; rC = rB - hB; rD = rC - hB;
+  moncell(VENT.mVtiN, VENT.mVti, [xR rA half hA], 28 * k);
+  moncell(VENT.mVteN, VENT.mVte, [xR2 rA half hA], 28 * k);
+  moncell(VENT.mMVN, VENT.mMV, [xR rB half hB], 22 * k);
+  moncell(VENT.mPpkN, VENT.mPpk, [xR2 rB half hB], 22 * k);
+  moncell(VENT.mPmnN, VENT.mPmn, [xR rC half hB], 22 * k);
+  moncell(VENT.mIEN, VENT.mIE, [xR2 rC half hB], 22 * k);
+  moncell(VENT.mPltN, VENT.mPlt, [xR rD half hB], 22 * k);
+  moncell(VENT.mPEtN, VENT.mPEt, [xR2 rD half hB], 22 * k);
 
   % control cluster, anchored to the bottom of the right column
   bY = topY + 2; % four action buttons on one row
@@ -240,9 +255,10 @@ function tf = is_uislider(h)
   try, tf = any(strcmp(h.Type, {'uislider', 'uirangeslider'})); catch, end
 end
 %=============================================================================
-function moncell(nameLbl, valLbl, rect)
+function moncell(nameLbl, valLbl, rect, fontSize)
   place(nameLbl, [rect(1) rect(2) + rect(4) - 15 rect(3) 14]);
   place(valLbl, [rect(1) rect(2) - 2 rect(3) rect(4) - 14]);
+  valLbl.FontSize = round(fontSize);
 end
 %=============================================================================
 function [xs, ys] = vt_vsegs(times, ymax)
@@ -550,15 +566,24 @@ end
 function vt_loop()
   global VENT VENT_MAXTICKS
   ticks = 0;
+  pending = 0;
+  last = tic();
   while ishandle(VENT.fig) && VENT.alive
+    % The model advances by the time that really passed (at most 0.2 s per tick).
+    pending = min(pending + toc(last), 0.2);
+    last = tic();
     if VENT.running
-      for k = 1:round(0.04 / VENT.h), vt_step(); end
+      n = floor(pending / VENT.h);
+      pending = pending - n * VENT.h;
+      for k = 1:n, vt_step(); end
       vt_trim(); vt_refresh();
+    else
+      pending = 0;
     end
     drawnow();
     ticks = ticks + 1;
     if ~isempty(VENT_MAXTICKS) && ticks >= VENT_MAXTICKS, break; end
-    sleep(0.04);
+    sleep(max(0, 0.04 - toc(last)));
   end
 end
 %=============================================================================

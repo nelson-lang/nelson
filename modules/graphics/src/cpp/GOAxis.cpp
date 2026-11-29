@@ -1516,9 +1516,10 @@ draw2DTickSet(RenderInterface& gc, bool xAxis, const std::vector<double>& ticks,
     gc.lineSegments2D(segments);
 }
 //=============================================================================
+// The box of a 2-D axes in pixels: on pixel centres for its lines, or its exact edges.
 static void
 projected2DPlotBox(RenderInterface& gc, const std::vector<double>& limits, double& left,
-    double& bottom, double& right, double& top)
+    double& bottom, double& right, double& top, bool pixelCenters = true)
 {
     std::array<double, 4> xs;
     std::array<double, 4> ys;
@@ -1528,6 +1529,13 @@ projected2DPlotBox(RenderInterface& gc, const std::vector<double>& limits, doubl
     gc.toPixels(limits[0], limits[3], limits[4], xs[3], ys[3]);
     auto xMinMax = std::minmax_element(xs.begin(), xs.end());
     auto yMinMax = std::minmax_element(ys.begin(), ys.end());
+    if (!pixelCenters) {
+        left = *xMinMax.first;
+        right = *xMinMax.second;
+        bottom = *yMinMax.first;
+        top = *yMinMax.second;
+        return;
+    }
     left = pixelCenter(*xMinMax.first);
     right = pixelCenter(*xMinMax.second);
     bottom = pixelCenter(*yMinMax.first);
@@ -3778,7 +3786,7 @@ GOAxis::drawBox(RenderInterface& gc)
         double bottom;
         double right;
         double top;
-        projected2DPlotBox(gc, limits, left, bottom, right, top);
+        projected2DPlotBox(gc, limits, left, bottom, right, top, false);
         gc.setupDirectDraw();
         gc.rectFill(left, bottom, right, top);
         gc.releaseDirectDraw();
@@ -6583,10 +6591,12 @@ GOAxis::drawAxisLabels(RenderInterface& gc)
     // after a rotation in the shared WebView/WebAssembly renderer.
     gc.clipToEntireFrame();
     GOGObjectsProperty* lbl;
+    const int64_t partHandle = findGraphicsObjectHandle(this);
     std::wstring xdir(findStringProperty(GO_X_DIR_PROPERTY_NAME_STR));
     std::wstring ydir(findStringProperty(GO_Y_DIR_PROPERTY_NAME_STR));
     setStringDefault(GO_X_DIR_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_NORMAL_STR);
     setStringDefault(GO_Y_DIR_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_NORMAL_STR);
+    gc.axesPart(partHandle, AxesPartLabelX);
     if (hasXLabel) {
         lbl = static_cast<GOGObjectsProperty*>(findProperty(GO_X_LABEL_PROPERTY_NAME_STR));
         if (!lbl->data().empty()) {
@@ -6600,6 +6610,7 @@ GOAxis::drawAxisLabels(RenderInterface& gc)
             }
         }
     }
+    gc.axesPart(partHandle, AxesPartLabelY);
     if (hasYLabel) {
         lbl = static_cast<GOGObjectsProperty*>(findProperty(GO_Y_LABEL_PROPERTY_NAME_STR));
         if (!lbl->data().empty()) {
@@ -6613,6 +6624,7 @@ GOAxis::drawAxisLabels(RenderInterface& gc)
             }
         }
     }
+    gc.axesPart(partHandle, AxesPartLabelZ);
     if (hasZLabel) {
         lbl = static_cast<GOGObjectsProperty*>(findProperty(GO_Z_LABEL_PROPERTY_NAME_STR));
         if (!lbl->data().empty()) {
@@ -6626,6 +6638,7 @@ GOAxis::drawAxisLabels(RenderInterface& gc)
             }
         }
     }
+    gc.axesPart(partHandle, AxesPartTitle);
     setupProjection(gc);
     lbl = static_cast<GOGObjectsProperty*>(findProperty(GO_TITLE_PROPERTY_NAME_STR));
     if (hasTitle && !lbl->data().empty()) {
@@ -6656,6 +6669,7 @@ GOAxis::drawAxisLabels(RenderInterface& gc)
         }
     }
     setupProjection(gc);
+    gc.axesPart(partHandle, AxesPartNone);
     setStringDefault(GO_X_DIR_PROPERTY_NAME_STR, xdir);
     setStringDefault(GO_Y_DIR_PROPERTY_NAME_STR, ydir);
 }
@@ -6664,6 +6678,7 @@ void
 GOAxis::drawTickMarks(RenderInterface& gc)
 {
     AxisPaintProfiler profiler;
+    const int64_t partHandle = findGraphicsObjectHandle(this);
     GOVectorProperty* hp = nullptr;
     hp = static_cast<GOVectorProperty*>(findProperty(GO_X_TICK_PROPERTY_NAME_STR));
     std::vector<double> xticks(hp->data());
@@ -6780,6 +6795,7 @@ GOAxis::drawTickMarks(RenderInterface& gc)
                 minorticks.push_back(mapX(tick));
             }
         }
+        gc.axesPart(partHandle, AxesPartTicksX);
         drawTickLabels(gc, xc->data(), 0, x1pos[1], x1pos[2], 0, x2pos[1], x2pos[2], limits[0],
             limits[1], 1, 0, 0, mapticks, minorticks, xlabeltxt, GO_X_LABEL_PROPERTY_NAME_STR,
             ticlen, ticdir);
@@ -6805,6 +6821,7 @@ GOAxis::drawTickMarks(RenderInterface& gc)
                 minorticks.push_back(mapY(tick));
             }
         }
+        gc.axesPart(partHandle, AxesPartTicksY);
         drawTickLabels(gc, yc->data(), y1pos[0], 0, y1pos[2], y2pos[0], 0, y2pos[2], limits[2],
             limits[3], 0, 1, 0, mapticks, minorticks, ylabeltxt, GO_Y_LABEL_PROPERTY_NAME_STR,
             ticlen, ticdir);
@@ -6829,10 +6846,136 @@ GOAxis::drawTickMarks(RenderInterface& gc)
                 minorticks.push_back(mapZ(tick));
             }
         }
+        gc.axesPart(partHandle, AxesPartTicksZ);
         drawTickLabels(gc, zc->data(), z1pos[0], z1pos[1], 0, z2pos[0], z2pos[1], 0, limits[4],
             limits[5], 0, 0, 1, mapticks, minorticks, zlabeltxt, GO_Z_LABEL_PROPERTY_NAME_STR,
             ticlen, ticdir);
     }
+    gc.axesPart(partHandle, AxesPartNone);
+}
+//=============================================================================
+// Hands the backend what the background, grids, axis lines and ticks are drawn from.
+void
+GOAxis::reportDecorations(RenderInterface& gc)
+{
+    RenderAxesDecorations decorations;
+    decorations.handle = findGraphicsObjectHandle(this);
+    GOColorProperty* background
+        = static_cast<GOColorProperty*>(findProperty(GO_COLOR_PROPERTY_NAME_STR));
+    decorations.hasBackground = !background->isNone();
+    if (decorations.hasBackground) {
+        decorations.background = background->data();
+    }
+    static const wchar_t* const tickNames[3]
+        = { GO_X_TICK_PROPERTY_NAME_STR, GO_Y_TICK_PROPERTY_NAME_STR, GO_Z_TICK_PROPERTY_NAME_STR };
+    static const wchar_t* const scaleNames[3] = { GO_X_SCALE_PROPERTY_NAME_STR,
+        GO_Y_SCALE_PROPERTY_NAME_STR, GO_Z_SCALE_PROPERTY_NAME_STR };
+    static const wchar_t* const colorNames[3] = { GO_X_COLOR_PROPERTY_NAME_STR,
+        GO_Y_COLOR_PROPERTY_NAME_STR, GO_Z_COLOR_PROPERTY_NAME_STR };
+    static const wchar_t* const gridNames[3]
+        = { GO_X_GRID_PROPERTY_NAME_STR, GO_Y_GRID_PROPERTY_NAME_STR, GO_Z_GRID_PROPERTY_NAME_STR };
+    static const wchar_t* const minorGridNames[3] = { GO_X_MINOR_GRID_PROPERTY_NAME_STR,
+        GO_Y_MINOR_GRID_PROPERTY_NAME_STR, GO_Z_MINOR_GRID_PROPERTY_NAME_STR };
+    static const wchar_t* const minorTickNames[3] = { GO_X_MINOR_TICK_PROPERTY_NAME_STR,
+        GO_Y_MINOR_TICK_PROPERTY_NAME_STR, GO_Z_MINOR_TICK_PROPERTY_NAME_STR };
+    static const wchar_t* const tickLabelNames[3] = { GO_X_TICK_LABEL_PROPERTY_NAME_STR,
+        GO_Y_TICK_LABEL_PROPERTY_NAME_STR, GO_Z_TICK_LABEL_PROPERTY_NAME_STR };
+    static const wchar_t* const labelNames[3] = { GO_X_LABEL_PROPERTY_NAME_STR,
+        GO_Y_LABEL_PROPERTY_NAME_STR, GO_Z_LABEL_PROPERTY_NAME_STR };
+    static const wchar_t* const rotationNames[3] = { GO_X_TICK_LABEL_ROTATION_PROPERTY_NAME_STR,
+        GO_Y_TICK_LABEL_ROTATION_PROPERTY_NAME_STR, GO_Z_TICK_LABEL_ROTATION_PROPERTY_NAME_STR };
+    const bool texLabels = static_cast<GOTextInterpreterProperty*>(
+                               findProperty(GO_TICK_LABEL_INTERPRETER_PROPERTY_NAME_STR))
+                               ->getAsEnum()
+        == TEXT_INTERPRETER_FORMAT::TEX_MARKUP;
+    std::vector<double> limits(getAxisLimits());
+    for (int k = 0; k < 3; ++k) {
+        RenderAxesRuler& ruler = decorations.rulers[k];
+        const bool logScale = static_cast<GOLinearLogProperty*>(findProperty(scaleNames[k]))
+                                  ->isEqual(GO_PROPERTY_VALUE_LOG_STR);
+        auto mapTick = [&](double value) {
+            return k == 0 ? mapX(value) : (k == 1 ? mapY(value) : mapZ(value));
+        };
+        const std::vector<double> ticks
+            = getVisibleTicks(static_cast<GOVectorProperty*>(findProperty(tickNames[k]))->data(),
+                limits[2 * k], limits[2 * k + 1], logScale);
+        ruler.ticks.reserve(ticks.size());
+        for (double tick : ticks) {
+            ruler.ticks.push_back(mapTick(tick));
+        }
+        ruler.grid = static_cast<GOOnOffProperty*>(findProperty(gridNames[k]))->asBool();
+        ruler.minorGrid = ticks.size() > 1
+            && static_cast<GOOnOffProperty*>(findProperty(minorGridNames[k]))->asBool();
+        ruler.minorTick = static_cast<GOOnOffProperty*>(findProperty(minorTickNames[k]))->asBool();
+        if (ruler.minorGrid || ruler.minorTick) {
+            const double low = logScale ? std::pow(10.0, limits[2 * k]) : limits[2 * k];
+            const double high = logScale ? std::pow(10.0, limits[2 * k + 1]) : limits[2 * k + 1];
+            for (double tick : getMinorTicks(ticks, low, high, logScale)) {
+                ruler.minorTicks.push_back(mapTick(tick));
+            }
+        }
+        const std::vector<std::wstring> labels
+            = static_cast<GOStringVectorProperty*>(findProperty(tickLabelNames[k]))->data();
+        ruler.labels = texLabels ? texToUnicode(labels) : labels;
+        ruler.color = static_cast<GOColorProperty*>(findProperty(colorNames[k]))->data();
+        ruler.hasLabel = axisTextHasString(this, labelNames[k]);
+        ruler.labelRotation = findScalarDoubleProperty(rotationNames[k]);
+        GOText* label = ruler.hasLabel ? axisTextObject(this, labelNames[k]) : nullptr;
+        if (label) {
+            ruler.labelPlain = label->plainPaint(ruler.labelFont, ruler.labelText);
+            ruler.labelHorizontalAuto
+                = label->isAuto(GO_HORIZONTAL_ALIGNMENT_MODE_PROPERTY_NAME_STR);
+            const std::wstring alignment
+                = label->findStringProperty(GO_HORIZONTAL_ALIGNMENT_PROPERTY_NAME_STR);
+            ruler.labelHorizontalAlignment = alignment == GO_PROPERTY_VALUE_LEFT_STR
+                ? 0
+                : (alignment == GO_PROPERTY_VALUE_CENTER_STR ? 1 : 2);
+        }
+    }
+    decorations.xAxisAtBottom
+        = static_cast<GOTopBottomProperty*>(findProperty(GO_X_AXIS_LOCATION_PROPERTY_NAME_STR))
+              ->isEqual(GO_PROPERTY_VALUE_BOTTOM_STR);
+    decorations.yAxisAtLeft
+        = static_cast<GOLeftRightProperty*>(findProperty(GO_Y_AXIS_LOCATION_PROPERTY_NAME_STR))
+              ->isEqual(GO_PROPERTY_VALUE_LEFT_STR);
+    decorations.box
+        = static_cast<GOOnOffProperty*>(findProperty(GO_BOX_PROPERTY_NAME_STR))->asBool();
+    decorations.boxFull = stringCheck(GO_BOX_STYLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_FULL_STR);
+    decorations.lineWidth = findScalarDoubleProperty(GO_LINE_WIDTH_PROPERTY_NAME_STR);
+    const std::vector<double> backgroundColor
+        = findVectorDoubleProperty(GO_COLOR_PROPERTY_NAME_STR);
+    decorations.gridColor = withAlpha(findVectorDoubleProperty(GO_GRID_COLOR_PROPERTY_NAME_STR),
+        findScalarDoubleProperty(GO_GRID_ALPHA_PROPERTY_NAME_STR), backgroundColor);
+    decorations.minorGridColor
+        = withAlpha(findVectorDoubleProperty(GO_MINOR_GRID_COLOR_PROPERTY_NAME_STR),
+            findScalarDoubleProperty(GO_MINOR_GRID_ALPHA_PROPERTY_NAME_STR), backgroundColor);
+    decorations.gridLineWidth = findScalarDoubleProperty(GO_GRID_LINE_WIDTH_PROPERTY_NAME_STR);
+    decorations.minorGridLineWidth
+        = findScalarDoubleProperty(GO_MINOR_GRID_LINE_WIDTH_PROPERTY_NAME_STR);
+    decorations.gridLineStyle
+        = static_cast<GOLineStyleProperty*>(findProperty(GO_GRID_LINE_STYLE_PROPERTY_NAME_STR))
+              ->data();
+    decorations.minorGridLineStyle = static_cast<GOLineStyleProperty*>(
+        findProperty(GO_MINOR_GRID_LINE_STYLE_PROPERTY_NAME_STR))
+                                         ->data();
+    const std::vector<double> tickLength
+        = static_cast<GOTwoVectorProperty*>(findProperty(GO_TICK_LENGTH_PROPERTY_NAME_STR))->data();
+    decorations.tickLength[0] = tickLength[0];
+    decorations.tickLength[1] = tickLength[1];
+    if (!isAuto(GO_TICK_DIR_MODE_PROPERTY_NAME_STR)) {
+        decorations.tickDirection
+            = static_cast<GOInOutProperty*>(findProperty(GO_TICK_DIR_PROPERTY_NAME_STR))
+                  ->isEqual(GO_PROPERTY_VALUE_IN_STR)
+            ? 1
+            : -1;
+    }
+    decorations.font = m_font;
+    const std::vector<double> outerPosition
+        = getPropertyVectorAsPixels(gc, GO_OUTER_POSITION_PROPERTY_NAME_STR);
+    for (size_t k = 0; k < 4 && k < outerPosition.size(); ++k) {
+        decorations.outerPosition[k] = outerPosition[k];
+    }
+    gc.axesDecorations(decorations);
 }
 //=============================================================================
 RenderClipBox
@@ -7010,6 +7153,16 @@ GOAxis::drawChildren(RenderInterface& gc)
     lightingScene.enabled = !lightingScene.lights.empty();
     gc.setLightingScene(lightingScene);
     RenderClipBox dataClip = computeChildrenClipBox();
+    // A flat cartesian axes sent to a live page keeps data past its limits for a local pan.
+    const double clipMargin = gc.flatDataClipMargin();
+    if (dataClip.enabled && clipMargin > 0 && renderedAs2D() && !isPolarAxes()) {
+        const double padX = clipMargin * (dataClip.xmax - dataClip.xmin);
+        const double padY = clipMargin * (dataClip.ymax - dataClip.ymin);
+        dataClip.xmin -= padX;
+        dataClip.xmax += padX;
+        dataClip.ymin -= padY;
+        dataClip.ymax += padY;
+    }
     if (dataClip.enabled) {
         gc.setDataClipBox(dataClip);
     }
@@ -7668,6 +7821,7 @@ GOAxis::paintMe(RenderInterface& gc)
     updateStateIfDirty();
     AxisPaintProfiler profiler;
     setupProjection(gc);
+    reportCamera(gc);
     gc.clearDepthBuffer();
     profiler.section("projection");
     // Scene v2: a standalone export records this 3D axes' base transform and
@@ -7684,6 +7838,10 @@ GOAxis::paintMe(RenderInterface& gc)
     bool isVisible = stringCheck(GO_VISIBLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR);
     if (isPolarAxes || isVisible) {
         setupAxis(gc);
+    }
+    const int64_t partHandle = findGraphicsObjectHandle(this);
+    if (isVisible && !isPolarAxes) {
+        reportDecorations(gc);
     }
     profiler.section("setup_axis");
     if (isPolarAxes) {
@@ -7707,18 +7865,21 @@ GOAxis::paintMe(RenderInterface& gc)
         // The 2D box silhouette does not rotate, so it is dropped while capturing;
         // the box edges are emitted as axes3d by drawAxisLines below.
         if (!captureAxes3d) {
+            gc.axesPart(partHandle, AxesPartBackground);
             drawBox(gc);
         }
         if (!gridOnTop) {
             if (captureAxes3d) {
                 gc.axes3dSetCategory(2);
             }
+            gc.axesPart(partHandle, AxesPartGrid);
             drawGridLines(gc);
             drawMinorGridLines(gc);
             if (captureAxes3d) {
                 gc.axes3dSetCategory(0);
             }
         }
+        gc.axesPart(partHandle, AxesPartNone);
     }
     profiler.section("box_grid");
 
@@ -7731,7 +7892,9 @@ GOAxis::paintMe(RenderInterface& gc)
     if (captureAxes3d) {
         gc.axes3dSetCategory(3);
     }
+    gc.axesPart(partHandle, AxesPartChildren);
     drawChildren(gc);
+    gc.axesPart(partHandle, AxesPartNone);
     if (captureAxes3d) {
         gc.axes3dSetCategory(0);
     }
@@ -7740,8 +7903,10 @@ GOAxis::paintMe(RenderInterface& gc)
     if (isVisible && gridOnTop) {
         // Push the data into the frame first so the grid, drawn next, lands on top.
         gc.flushDeferred();
+        gc.axesPart(partHandle, AxesPartGrid);
         drawGridLines(gc);
         drawMinorGridLines(gc);
+        gc.axesPart(partHandle, AxesPartNone);
     }
 
     if (!isVisible) {
@@ -7756,7 +7921,9 @@ GOAxis::paintMe(RenderInterface& gc)
     if (captureAxes3d) {
         gc.axes3dSetCategory(1);
     }
+    gc.axesPart(partHandle, AxesPartLines);
     drawAxisLines(gc);
+    gc.axesPart(partHandle, AxesPartNone);
     if (captureAxes3d) {
         gc.axes3dSetCategory(0);
     }

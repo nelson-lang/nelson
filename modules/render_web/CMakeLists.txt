@@ -10,11 +10,10 @@
 set(module_name render_web)
 set(module_library_name nlsRenderWeb)
 # ==============================================================================
-# Qt-free web render backend: RenderWeb (display-list recorder), the software
-# rasterizer and the PNG/SVG/PDF writers. Links NO Qt module. It only needs
-# graphics headers (RenderInterface, GOPropertyValues — header-only) and the
-# font_metrics service. Vendored stb headers provide embedded-image decoding and
-# clipboard PNG encoding.
+# Qt-free web render backend: RenderWeb (display-list recorder) and the SVG/PDF
+# writers. Links NO Qt module. It only needs graphics headers (RenderInterface,
+# GOPropertyValues — header-only) and the font_metrics service. Vendored stb
+# headers provide embedded-image decoding and PNG encoding.
 # ==============================================================================
 nelson_module_sources_from_glob(
   RENDER_WEB_SRC

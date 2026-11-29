@@ -8,6 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 import type { DrawPrimitive, TreeNode, UIControl } from '../rpc/types';
+import { buttonIconUrl } from './buttonIcon';
 import { buttonLabelAnchor } from './buttonLabelPlacement';
 import {
   autoTicks,
@@ -151,6 +152,124 @@ function primitiveToSvg(p: DrawPrimitive): string {
   }
 }
 //=============================================================================
+// Font of a control label: FontSize, FontName, FontWeight and FontAngle.
+function controlFont(c: UIControl, size: number): string {
+  return (
+    `font-size="${size}" font-family="${c.fontFamily ? escapeXml(c.fontFamily) : 'sans-serif'}"` +
+    `${c.bold ? ' font-weight="bold"' : ''}${c.italic ? ' font-style="italic"' : ''}`
+  );
+}
+//=============================================================================
+// Value is a 1-based index into the items of a menu or a list: 0 when out of range.
+function selectedItemIndex(c: UIControl): number {
+  const count = c.items?.length ?? 0;
+  return c.value >= 1 && c.value <= count ? Math.floor(c.value) - 1 : 0;
+}
+//=============================================================================
+// A filled triangle pointing up or down, centred on (cx, cy).
+function arrowToSvg(
+  cx: number,
+  cy: number,
+  halfW: number,
+  halfH: number,
+  direction: 'up' | 'down',
+  fill: string
+): string {
+  const base = direction === 'down' ? cy - halfH : cy + halfH;
+  const tip = direction === 'down' ? cy + halfH : cy - halfH;
+  return (
+    `<polygon points="${cx - halfW},${base} ${cx + halfW},${base} ${cx},${tip}" ` +
+    `fill="${fill}"/>`
+  );
+}
+//=============================================================================
+// Width of each data column of a table: the fixed ones as given, the others share the rest.
+function tableColumnWidths(
+  widths: Array<number | null>,
+  columnCount: number,
+  dataWidth: number
+): number[] {
+  const fixed = Array.from({ length: columnCount }, (_, i) => {
+    const width = widths[i];
+    return typeof width === 'number' && Number.isFinite(width) && width > 0 ? width : 0;
+  });
+  const autoCount = fixed.filter((width) => width === 0).length;
+  if (autoCount === columnCount) {
+    return fixed.map(() => dataWidth / columnCount);
+  }
+  const remaining = Math.max(0, dataWidth - fixed.reduce((sum, width) => sum + width, 0));
+  const autoWidth = remaining > 0 ? remaining / autoCount : 76;
+  return fixed.map((width) => (width > 0 ? width : autoWidth));
+}
+//=============================================================================
+// A table: header row, numbered gutter, grid and the text of the rows that fit.
+function tableToSvg(c: UIControl, columnCount: number, font: string): string {
+  const { x, y, w, h } = c;
+  const columns = c.data?.columns ?? [];
+  const rows = c.data?.rows ?? [];
+  const fs = c.fontSize || 12;
+  const border = 'rgb(143,143,143)';
+  const grid = 'rgb(210,210,210)';
+  const headerFill = 'rgb(242,242,242)';
+  const headerHeight = Math.min(h, Math.max(fs + 8, 22));
+  const rowHeight = Math.max(fs + 8, 20);
+  const gutterWidth = Math.min(w * 0.5, 34);
+  const dataX = x + gutterWidth;
+  const widths = tableColumnWidths(
+    c.data?.columnWidths ?? [],
+    columnCount,
+    Math.max(0, w - gutterWidth)
+  );
+  const visibleRows = Math.min(
+    rows.length,
+    Math.max(0, Math.floor((h - headerHeight) / rowHeight))
+  );
+  const fill = (rx: number, ry: number, rw: number, rh: number, color: string): string =>
+    rw > 0 && rh > 0
+      ? `<rect x="${rx}" y="${ry}" width="${rw}" height="${rh}" fill="${color}"/>`
+      : '';
+  const line = (x1: number, y1: number, x2: number, y2: number): string =>
+    `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${grid}"/>`;
+  const text = (tx: number, ty: number, anchor: string, txt: string, color: string): string =>
+    txt
+      ? `<text x="${tx}" y="${ty + fs * 0.35}" ${font} text-anchor="${anchor}" ` +
+        `fill="${color}">${escapeXml(txt)}</text>`
+      : '';
+  // A cell too small to hold text stays empty. The text starts on a whole pixel, so
+  // the small glyphs of every column get the same sharp strokes.
+  const cell = (left: number, top: number, cw: number, ch: number, txt: string, color: string) =>
+    cw > 7 && ch > 7 ? text(Math.round(left + 5), top + ch / 2, 'start', txt, color) : '';
+  const out: string[] = [
+    `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#ffffff" stroke="${border}"/>`,
+    fill(x + 0.5, y + 0.5, w - 1, headerHeight - 0.5, headerFill),
+    fill(x + 0.5, y + headerHeight, gutterWidth - 0.5, h - headerHeight - 0.5, headerFill),
+  ];
+  // Every other row is shaded, under the grid.
+  for (let r = 1; r < visibleRows; r += 2) {
+    const top = y + headerHeight + r * rowHeight;
+    out.push(fill(dataX + 0.5, top, x + w - dataX - 1, rowHeight, 'rgb(248,248,248)'));
+  }
+  out.push(line(dataX, y, dataX, y + h));
+  let left = dataX;
+  for (let k = 0; k < columnCount; k++) {
+    out.push(cell(left, y, widths[k], headerHeight, columns[k] ?? '', border));
+    left += widths[k];
+    out.push(line(left, y, left, y + h));
+  }
+  out.push(line(x, y + headerHeight, x + w, y + headerHeight));
+  for (let r = 0; r < visibleRows; r++) {
+    const top = y + headerHeight + r * rowHeight;
+    out.push(line(x, top + rowHeight, x + w, top + rowHeight));
+    out.push(text(x + gutterWidth / 2, top + rowHeight / 2, 'middle', String(r + 1), border));
+    let cellLeft = dataX;
+    for (let k = 0; k < rows[r].length && k < columnCount; k++) {
+      out.push(cell(cellLeft, top, widths[k], rowHeight, rows[r][k], c.foreground || '#000000'));
+      cellLeft += widths[k];
+    }
+  }
+  return out.join('');
+}
+//=============================================================================
 // A static SVG rendering of a uicontrol, mirroring how FigureControls draws it.
 // Exported so the live widgets (FigureControls) can reuse the exact same face as
 // the SVG export; callers pass a control with x=0/y=0 to draw in local coords.
@@ -160,10 +279,18 @@ export function controlToSvg(c: UIControl): string {
   const cy = y + h / 2;
   const fs = c.fontSize || 12;
   const fg = c.foreground || '#000000';
+  const font = controlFont(c, fs);
   const label = (tx: number, anchor: string, txt: string, color = fg): string =>
     txt
-      ? `<text x="${tx}" y="${cy}" font-size="${fs}" font-family="sans-serif" ` +
+      ? `<text x="${tx}" y="${cy}" ${font} ` +
         `text-anchor="${anchor}" dominant-baseline="central" fill="${color}">${escapeXml(
+          txt
+        )}</text>`
+      : '';
+  // A label on the baseline `ty`, for the faces that stack rows of text.
+  const textAt = (tx: number, ty: number, anchor: string, txt: string): string =>
+    txt
+      ? `<text x="${tx}" y="${ty}" ${font} text-anchor="${anchor}" fill="${fg}">${escapeXml(
           txt
         )}</text>`
       : '';
@@ -175,22 +302,38 @@ export function controlToSvg(c: UIControl): string {
       const lines = c.text ? c.text.split('\n') : [];
       const lineHeight = fs * 1.2;
       const at = buttonLabelAnchor(c, lines.length, lineHeight);
+      // The icon fills the button, centred with its aspect ratio kept, under the label.
+      const iconUrl = buttonIconUrl(c.icon);
+      const icon = iconUrl
+        ? `<image x="${x}" y="${y}" width="${w}" height="${h}" ` +
+          `preserveAspectRatio="xMidYMid meet" href="${iconUrl}"/>`
+        : '';
       const text = lines
         .map(
           (line, k) =>
-            `<text x="${at.x}" y="${at.y + k * lineHeight}" font-size="${fs}" ` +
-            `font-family="sans-serif" text-anchor="${at.anchor}" dominant-baseline="central" ` +
+            `<text x="${at.x}" y="${at.y + k * lineHeight}" ${font} ` +
+            `text-anchor="${at.anchor}" dominant-baseline="central" ` +
             `fill="${fg}">${escapeXml(line)}</text>`
         )
         .join('');
       return (
         `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" ` +
-        `fill="${pressed ? '#cfcfcf' : '#e8e8e8'}" stroke="#8f8f8f"/>` +
+        `fill="${pressed ? '#cfcfcf' : c.background || '#e8e8e8'}" stroke="#8f8f8f"/>` +
+        icon +
         text
       );
     }
-    case 'text':
-      return label(x + 2, 'start', c.text);
+    case 'text': {
+      // The string sits at the top, placed by HorizontalAlignment, over the BackgroundColor.
+      const tx = c.hAlign === 'left' ? x + 2 : c.hAlign === 'right' ? x + w - 2 : cx;
+      const anchor = c.hAlign === 'left' ? 'start' : c.hAlign === 'right' ? 'end' : 'middle';
+      const lines = (c.text || c.items?.[0] || '').split('\n');
+      return (
+        (c.background
+          ? `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c.background}"/>`
+          : '') + lines.map((ln, k) => textAt(tx, y + fs * (0.95 + k * 1.2), anchor, ln)).join('')
+      );
+    }
     case 'spinner': {
       // A numeric field with its value and an up/down stepper column, like the
       // Qt widget: value right-aligned against the steppers.
@@ -200,9 +343,7 @@ export function controlToSvg(c: UIControl): string {
       const acx = sx + stepperW / 2;
       return (
         `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#ffffff" stroke="#8f8f8f"/>` +
-        `<text x="${
-          sx - 6
-        }" y="${cy}" font-size="${fs}" font-family="sans-serif" text-anchor="end" ` +
+        `<text x="${sx - 6}" y="${cy}" ${font} text-anchor="end" ` +
         `dominant-baseline="central" fill="${fg}">${escapeXml(c.text)}</text>` +
         `<line x1="${sx}" y1="${y + 2}" x2="${sx}" y2="${y + h - 2}" stroke="rgb(200,200,200)"/>` +
         `<line x1="${sx}" y1="${midY}" x2="${x + w}" y2="${midY}" stroke="rgb(200,200,200)"/>` +
@@ -216,29 +357,28 @@ export function controlToSvg(c: UIControl): string {
     }
     case 'edit':
     case 'date': {
-      const box = `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#ffffff" stroke="#8f8f8f"/>`;
+      const box =
+        `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="#ffffff" ` +
+        `stroke="rgb(170,170,170)"/>`;
       // A multi-line uitextarea Value lays out top-down; a single line is centred.
       if (c.text && c.text.includes('\n')) {
         const lineHeight = fs * 1.35;
         const lines = c.text
           .split('\n')
-          .map(
-            (ln, k) =>
-              `<text x="${x + 4}" y="${y + 4 + fs + k * lineHeight}" font-size="${fs}" ` +
-              `font-family="sans-serif" fill="${fg}">${escapeXml(ln)}</text>`
-          )
+          .filter((_, k) => k === 0 || y + 4 + fs + k * lineHeight <= y + h)
+          .map((ln, k) => textAt(x + 6, y + 4 + fs + k * lineHeight, 'start', ln))
           .join('');
         return box + lines;
       }
-      return box + label(x + 4, 'start', c.text);
+      return box + label(x + 6, 'start', c.text);
     }
     case 'checkbox': {
-      const bs = Math.min(h - 2, 14);
+      const bs = Math.max(4, Math.min(h - 2, 14));
       const bx = x + 1;
       const by = cy - bs / 2;
       const check =
         c.value >= c.max
-          ? `<path d="M${bx + 2},${by + bs * 0.5} L${bx + bs * 0.4},${by + bs * 0.82} ` +
+          ? `<path d="M${bx + 2},${by + bs * 0.55} L${bx + bs * 0.4},${by + bs * 0.82} ` +
             `L${bx + bs - 2},${by + bs * 0.18}" fill="none" stroke="#333333" stroke-width="2"/>`
           : '';
       return (
@@ -347,15 +487,78 @@ export function controlToSvg(c: UIControl): string {
       }
       return out.join('');
     }
-    case 'popupmenu':
-    case 'listbox':
+    case 'popupmenu': {
+      // The selected entry, then a separator and the drop-down arrow, sized on the height.
+      const entry = c.items?.length ? c.items[selectedItemIndex(c)] : c.text;
+      const arrowW = Math.max(7, Math.min(h * 0.22, 10));
+      const acx = x + w - arrowW * 0.5 - 9;
+      const sepX = acx - arrowW * 0.5 - 6;
       return (
-        `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#ffffff" stroke="#8f8f8f"/>` +
-        (c.text || c.items?.[0]
-          ? `<text x="${x + 4}" y="${y + Math.min(h / 2, fs + 2)}" font-size="${fs}" ` +
-            `font-family="sans-serif" fill="${fg}">${escapeXml(c.text || c.items![0])}</text>`
-          : '')
+        `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${Math.min(6, h * 0.28)}" ` +
+        `fill="#ffffff" stroke="rgb(170,170,170)"/>` +
+        textAt(x + 8, cy + fs * 0.35, 'start', entry) +
+        `<line x1="${sepX}" y1="${y + 3}" x2="${sepX}" y2="${y + h - 3}" ` +
+        `stroke="rgb(200,200,200)"/>` +
+        arrowToSvg(acx, cy, arrowW * 0.5, arrowW * 0.32, 'down', 'rgb(110,110,110)')
       );
+    }
+    case 'listbox': {
+      const out: string[] = [
+        `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="#ffffff" ` +
+          `stroke="rgb(170,170,170)"/>`,
+      ];
+      const items = c.items ?? [];
+      if (items.length === 0) return out[0];
+      const rowH = Math.max(fs + 6, 16);
+      const maxVisible = Math.max(1, Math.floor(h / rowH));
+      const overflow = items.length > maxVisible;
+      const scrollbarW = overflow ? 12 : 0;
+      const sel = selectedItemIndex(c);
+      // Every entry of a multiple selection is highlighted; the first one is kept in view.
+      const picked = c.data?.selected?.length ? c.data.selected.map((i) => i - 1) : [sel];
+      const first = overflow && sel >= maxVisible ? sel - maxVisible + 1 : 0;
+      for (let row = 0; row < maxVisible && first + row < items.length; row++) {
+        const ry = y + row * rowH;
+        if (picked.includes(first + row)) {
+          out.push(
+            `<rect x="${x + 1}" y="${ry}" width="${Math.max(0, w - 2 - scrollbarW)}" ` +
+              `height="${rowH}" fill="rgb(200,200,200)"/>`
+          );
+        }
+        out.push(textAt(x + 6, ry + rowH / 2 + fs * 0.35, 'start', items[first + row]));
+      }
+      if (!overflow) return out.join('');
+      // A scrollbar tells that entries are out of view: its thumb follows the first row.
+      const sbx = x + w - scrollbarW;
+      const scx = sbx + scrollbarW / 2;
+      const buttonH = Math.min(scrollbarW, h * 0.2);
+      const trackH = h - 2 * buttonH;
+      const thumbH = Math.max(rowH, (trackH * maxVisible) / items.length);
+      const thumbY =
+        y + buttonH + (Math.max(0, trackH - thumbH) * first) / (items.length - maxVisible);
+      const arrowW = scrollbarW * 0.28;
+      const arrowH = scrollbarW * 0.22;
+      out.push(
+        `<rect x="${sbx}" y="${y}" width="${scrollbarW}" height="${h}" fill="rgb(240,240,240)"/>` +
+          arrowToSvg(scx, y + buttonH * 0.55, arrowW, arrowH, 'up', 'rgb(120,120,120)') +
+          arrowToSvg(scx, y + h - buttonH * 0.55, arrowW, arrowH, 'down', 'rgb(120,120,120)') +
+          `<rect x="${sbx + 2}" y="${thumbY + 1}" width="${scrollbarW - 4}" ` +
+          `height="${Math.max(0, thumbH - 2)}" fill="rgb(190,190,190)"/>`
+      );
+      return out.join('');
+    }
+    case 'table': {
+      const columnCount = Math.max(
+        c.data?.columns?.length ?? 0,
+        ...(c.data?.rows ?? []).map((row) => row.length)
+      );
+      // A table without any column keeps the plain box below.
+      if (columnCount > 0) return tableToSvg(c, columnCount, font);
+      return (
+        `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#ffffff" stroke="#b0b0b0"/>` +
+        label(x + 4, 'start', c.text)
+      );
+    }
     case 'knob': {
       const major = c.data?.major ?? [];
       const minor = c.data?.minor ?? [];
@@ -637,6 +840,45 @@ export function controlToSvg(c: UIControl): string {
             `dominant-baseline="central" fill="${fg}">${escapeXml(c.text)}</text>`
           : '')
       );
+    case 'tabgroup': {
+      // Only the tab bar: the page and its border are in the display list. A label is
+      // as wide as its text, estimated here since nothing measures it.
+      const tabs = c.items ?? [];
+      const bar = c.data?.tabBarSize ?? 23;
+      if (tabs.length === 0 || bar <= 0) return '';
+      const location = (c.data?.tabLocation ?? 'top').toLowerCase();
+      const vertical = location === 'left' || location === 'right';
+      const bx = location === 'right' ? x + w - bar : x;
+      const by = location === 'bottom' ? y + h - bar : y;
+      const barColor = 'rgb(224,224,224)';
+      // The selected label takes the colour of the page it opens.
+      const selected = Math.round(c.value);
+      const pageColor = c.data?.pageColor || '#ffffff';
+      const out: string[] = [
+        vertical
+          ? `<rect x="${bx}" y="${y}" width="${bar}" height="${h}" fill="${barColor}"/>`
+          : `<rect x="${x}" y="${by}" width="${w}" height="${bar}" fill="${barColor}"/>`,
+      ];
+      let cursor = 0;
+      tabs.forEach((title, k) => {
+        const extent = title.length * fs * 0.55 + 12;
+        const tx = vertical ? bx : x + cursor;
+        const ty = vertical ? y + cursor : by;
+        const mx = tx + (vertical ? bar : extent) / 2;
+        const my = ty + (vertical ? extent : bar) / 2;
+        out.push(
+          `<rect x="${tx}" y="${ty}" width="${vertical ? bar : extent}" ` +
+            `height="${vertical ? extent : bar}" ` +
+            `fill="${k + 1 === selected ? pageColor : barColor}" ` +
+            `stroke="rgb(176,176,176)"/>` +
+            `<text x="${mx}" y="${my}" ${font} text-anchor="middle" dominant-baseline="central" ` +
+            `fill="rgb(33,33,33)"${vertical ? ` transform="rotate(-90 ${mx} ${my})"` : ''}>` +
+            `${escapeXml(title)}</text>`
+        );
+        cursor += extent;
+      });
+      return out.join('');
+    }
     case 'tree': {
       const out: string[] = [
         `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#ffffff" stroke="#8f8f8f"/>`,
@@ -657,10 +899,7 @@ export function controlToSvg(c: UIControl): string {
               : `${nx + 1},${ncy - 4} ${nx + 1},${ncy + 4} ${nx + 7},${ncy}`;
             out.push(`<polygon points="${arrow}" fill="rgb(90,90,90)"/>`);
           }
-          out.push(
-            `<text x="${nx + 14}" y="${ncy + fs * 0.35}" font-size="${fs}" ` +
-              `font-family="sans-serif" fill="${fg}">${escapeXml(node.text)}</text>`
-          );
+          out.push(textAt(nx + 14, ncy + fs * 0.35, 'start', node.text));
           row++;
           if (node.expanded) walk(node.children, depth + 1);
         }

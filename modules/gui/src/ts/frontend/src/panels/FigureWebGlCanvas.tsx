@@ -8,7 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { FigureWebGlMesh } from '../rpc/types';
+import type { FigureSurfaceGrid, FigureWebGlMesh } from '../rpc/types';
 import {
   createFigureWebGlRenderer,
   resolveRequestedBackend,
@@ -23,6 +23,12 @@ import {
   type FigureWebGlGeometry,
 } from './figureWebGlGeometry';
 import { recordFigureCanvasMeasurement } from './figureCanvasProfile';
+import { retainFigureSurfaceGrids, type FigureSurfaceResources } from './figureSurfaceGrids';
+import type { MarkerSpriteBatch } from './figureMarkerSprites';
+import { t } from '../i18n';
+//=============================================================================
+// What draws the scene: WebGL 2, not known yet, or nothing when it cannot be created.
+export type FigureSceneBackend = FigureWebGlBackend | 'pending' | 'unavailable';
 //=============================================================================
 export function shouldRetryWebGlPresentation(
   userAgent = window.navigator.userAgent,
@@ -40,17 +46,20 @@ export function shouldRetryWebGlPresentation(
 export function FigureWebGlCanvas({
   handle,
   meshes,
+  grids = [],
+  markers = [],
   width,
   height,
-  softwareFallbackImage,
   onBackendChange,
 }: {
   handle: number;
   meshes: FigureWebGlMesh[];
+  grids?: FigureSurfaceGrid[];
+  // Markers of 3-D axes, drawn in the depth buffer of the meshes and grids.
+  markers?: MarkerSpriteBatch[];
   width: number;
   height: number;
-  softwareFallbackImage?: string;
-  onBackendChange?: (backend: FigureWebGlBackend | 'software') => void;
+  onBackendChange?: (backend: FigureWebGlBackend | 'unavailable') => void;
 }): JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<FigureWebGlRenderer | null>(null);
@@ -61,18 +70,22 @@ export function FigureWebGlCanvas({
   const renderSerialRef = useRef(0);
   const webGlFailedRef = useRef(false);
   const hasRenderedFrameRef = useRef(false);
-  const [backend, setBackend] = useState<FigureWebGlBackend | 'pending'>('pending');
-  const [hasRenderedFrame, setHasRenderedFrame] = useState(false);
-  // The effective backend can be downgraded at runtime (WebGPU device loss or
-  // a failed WebGPU frame falls back to WebGL2). Bumping the generation remounts
-  // a fresh <canvas> so the create effect re-runs with the downgraded backend;
-  // a canvas element cannot swap its context type once acquired.
-  const [canvasGeneration, setCanvasGeneration] = useState(0);
-  const effectiveBackendRef = useRef<FigureWebGlBackend | 'auto'>(resolveRequestedBackend());
+  const [backend, setBackend] = useState<FigureSceneBackend>('pending');
+  const requestedBackend = resolveRequestedBackend();
   // Keep the callback in a ref so the renderer effect never re-runs (and never
   // tears down the WebGL context) because a parent passed a fresh closure.
   const onBackendChangeRef = useRef(onBackendChange);
   onBackendChangeRef.current = onBackendChange;
+  // Grid arrays are decoded once and kept; a matrix-only mesh frame reuses the last grids.
+  const gridResourcesRef = useRef<FigureSurfaceResources>(new Map());
+  const retainedGrids = useMemo(
+    () => retainFigureSurfaceGrids(grids, gridResourcesRef.current),
+    [grids]
+  );
+  const gridsRef = useRef(retainedGrids);
+  gridsRef.current = retainedGrids;
+  const markersRef = useRef(markers);
+  markersRef.current = markers;
   const retainedMeshes = useMemo(
     () => retainFigureWebGlGeometry(meshes, geometryRef.current),
     [meshes]
@@ -82,7 +95,7 @@ export function FigureWebGlCanvas({
     const canvas = canvasRef.current;
     if (!canvas) return;
     let cancelled = false;
-    createFigureWebGlRenderer(canvas, effectiveBackendRef.current)
+    createFigureWebGlRenderer(canvas, requestedBackend)
       .then((renderer) => {
         if (cancelled) {
           renderer?.destroy();
@@ -91,8 +104,7 @@ export function FigureWebGlCanvas({
         rendererRef.current = renderer;
         webGlFailedRef.current = renderer === null;
         hasRenderedFrameRef.current = false;
-        setHasRenderedFrame(false);
-        const nextBackend = renderer?.backend ?? 'software';
+        const nextBackend = renderer?.backend ?? 'unavailable';
         setBackend(nextBackend);
         onBackendChangeRef.current?.(nextBackend);
       })
@@ -100,9 +112,8 @@ export function FigureWebGlCanvas({
         if (!cancelled) {
           webGlFailedRef.current = true;
           hasRenderedFrameRef.current = false;
-          setHasRenderedFrame(false);
-          setBackend('software');
-          onBackendChangeRef.current?.('software');
+          setBackend('unavailable');
+          onBackendChangeRef.current?.('unavailable');
         }
       });
     return () => {
@@ -115,34 +126,17 @@ export function FigureWebGlCanvas({
         presentationFrameRef.current = null;
       }
     };
-  }, [canvasGeneration]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  const failToSoftware = (): void => {
+  // A renderer that throws is dropped: the message below takes its place.
+  const failWebGl = (): void => {
     webGlFailedRef.current = true;
     rendererRef.current?.destroy();
     rendererRef.current = null;
     hasRenderedFrameRef.current = false;
-    setHasRenderedFrame(false);
-    setBackend('software');
-    onBackendChangeRef.current?.('software');
-  };
-
-  // WebGPU is opt-in and experimental: a lost device or a failed WebGPU frame
-  // steps down to WebGL2 (via a canvas remount) rather than straight to the CPU
-  // fallback. Any other backend failure goes to software.
-  const failToNextBackend = (): void => {
-    if (rendererRef.current?.backend === 'webgpu') {
-      rendererRef.current.destroy();
-      rendererRef.current = null;
-      hasRenderedFrameRef.current = false;
-      setHasRenderedFrame(false);
-      webGlFailedRef.current = false;
-      effectiveBackendRef.current = 'webgl2';
-      setBackend('pending');
-      setCanvasGeneration((generation) => generation + 1);
-      return;
-    }
-    failToSoftware();
+    setBackend('unavailable');
+    onBackendChangeRef.current?.('unavailable');
   };
 
   const schedulePresentationRetry = (
@@ -161,14 +155,22 @@ export function FigureWebGlCanvas({
       if (!renderer || webGlFailedRef.current) return;
       try {
         const started = performance.now();
-        renderer.render(frame, frameWidth, frameHeight, window.devicePixelRatio || 1, true);
+        renderer.render(
+          frame,
+          frameWidth,
+          frameHeight,
+          window.devicePixelRatio || 1,
+          true,
+          gridsRef.current,
+          markersRef.current
+        );
         recordFigureCanvasMeasurement(
           'webGlRenderCalls',
           'webGlRenderMs',
           performance.now() - started
         );
       } catch {
-        failToNextBackend();
+        failWebGl();
       }
     });
   };
@@ -185,7 +187,15 @@ export function FigureWebGlCanvas({
       const started = performance.now();
       const firstFrame = !hasRenderedFrameRef.current;
       const serial = ++renderSerialRef.current;
-      renderer.render(frame, frameWidth, frameHeight, window.devicePixelRatio || 1, firstFrame);
+      renderer.render(
+        frame,
+        frameWidth,
+        frameHeight,
+        window.devicePixelRatio || 1,
+        firstFrame,
+        gridsRef.current,
+        markersRef.current
+      );
       recordFigureCanvasMeasurement(
         'webGlRenderCalls',
         'webGlRenderMs',
@@ -193,14 +203,13 @@ export function FigureWebGlCanvas({
       );
       if (!hasRenderedFrameRef.current) {
         hasRenderedFrameRef.current = true;
-        setHasRenderedFrame(true);
         if (shouldRetryWebGlPresentation()) {
           schedulePresentationRetry(frame, frameWidth, frameHeight, serial);
         }
       }
       return 'rendered';
     } catch {
-      failToNextBackend();
+      failWebGl();
       return 'failed';
     }
   };
@@ -253,7 +262,7 @@ export function FigureWebGlCanvas({
   }, [handle, height, width]);
 
   useEffect(() => {
-    if (backend === 'pending' || backend === 'software') return;
+    if (backend === 'pending' || backend === 'unavailable') return;
     const frame = window.requestAnimationFrame(() => {
       // A frame parked while the renderer was still resolving supersedes the
       // props: it is the most recent animation state for this figure.
@@ -261,7 +270,7 @@ export function FigureWebGlCanvas({
       renderWebGlFrame(parked ?? retainedMeshes, width, height);
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [backend, height, retainedMeshes, width]);
+  }, [backend, retainedGrids, markers, height, retainedMeshes, width]);
 
   const layerStyle = {
     position: 'absolute' as const,
@@ -274,18 +283,35 @@ export function FigureWebGlCanvas({
   return (
     <>
       <canvas
-        key={canvasGeneration}
         ref={canvasRef}
         data-figure-renderer={backend}
-        style={{ ...layerStyle, display: backend === 'software' ? 'none' : 'block' }}
+        style={{ ...layerStyle, display: backend === 'unavailable' ? 'none' : 'block' }}
       />
-      {(backend === 'software' || !hasRenderedFrame) && softwareFallbackImage && (
-        <img
-          src={softwareFallbackImage}
-          alt=""
-          data-figure-renderer="software"
-          style={layerStyle}
-        />
+      {backend === 'unavailable' && (
+        <div
+          role="status"
+          data-figure-message="webgl-unavailable"
+          style={{
+            ...layerStyle,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <span
+            style={{
+              maxWidth: '80%',
+              padding: '6px 10px',
+              borderRadius: 4,
+              background: 'rgba(255, 255, 255, 0.9)',
+              color: '#333',
+              font: '13px sans-serif',
+              textAlign: 'center',
+            }}
+          >
+            {t('This figure needs WebGL 2, which is not available here.')}
+          </span>
+        </div>
       )}
     </>
   );

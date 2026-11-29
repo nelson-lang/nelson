@@ -9,12 +9,19 @@
 //=============================================================================
 import type { RotatableAxes } from '../rpc/types';
 import { hitFigureAxes } from './figureAxes';
+import {
+  createFigureNavigationSession,
+  type FigureLocalHost,
+  type FigureNavigationSession,
+} from './figureNavigationSession';
 //=============================================================================
 interface Options {
   stage: HTMLElement;
   axes: () => RotatableAxes[] | undefined;
   selectAxes: (handle: number) => void;
   action: (request: Record<string, unknown>) => Promise<void>;
+  // Draws each step at once; without it the page waits for the engine frames.
+  host?: FigureLocalHost;
 }
 //=============================================================================
 interface Point {
@@ -31,15 +38,14 @@ export function createFigurePinch(options: Options) {
   const pointers = new Map<number, Point>();
   let active = false,
     lastDist = 0,
-    axesHandle = 0,
     axRect: [number, number, number, number] = [0, 0, 1, 1],
     rect: DOMRect | null = null,
     pendingFactor = 1,
     focusXFrac = 0.5,
     focusYFrac = 0.5,
     frame: number | null = null,
-    inFlight = false,
     disposed = false;
+  let session: FigureNavigationSession | null = null;
 
   const begin = () => {
     const pts = [...pointers.values()];
@@ -47,31 +53,30 @@ export function createFigurePinch(options: Options) {
     lastDist = distance(pts[0], pts[1]);
     const mid = midpoint(pts[0], pts[1]);
     const axis = hitFigureAxes(options.axes(), rect, mid.x, mid.y);
-    axesHandle = axis?.handle ?? 0;
+    const axesHandle = axis?.handle ?? 0;
     axRect = axis?.rect ?? [0, 0, 1, 1];
     if (axesHandle) options.selectAxes(axesHandle);
     active = true;
     pendingFactor = 1;
+    session?.flush();
+    session = createFigureNavigationSession({
+      host: options.host,
+      axesHandle,
+      action: options.action,
+    });
   };
-  const send = () => {
+  // The pinch steps between two painted frames are drawn and sent as one.
+  const apply = () => {
+    if (frame !== null) cancelAnimationFrame(frame);
+    frame = null;
     const factor = pendingFactor;
     pendingFactor = 1;
-    if (Math.abs(factor - 1) < 1e-4) return;
-    inFlight = true;
-    void options
-      .action({ action: 'zoom', axesHandle, factor, focusXFrac, focusYFrac, compactView: true })
-      .catch(() => undefined)
-      .finally(() => {
-        inFlight = false;
-        if (!disposed && Math.abs(pendingFactor - 1) > 1e-4) schedule();
-      });
+    if (disposed || Math.abs(factor - 1) < 1e-4) return;
+    session?.zoom(factor, focusXFrac, focusYFrac);
   };
   const schedule = () => {
-    if (disposed || inFlight || frame !== null) return;
-    frame = requestAnimationFrame(() => {
-      frame = null;
-      send();
-    });
+    if (disposed || frame !== null) return;
+    frame = requestAnimationFrame(apply);
   };
   const down = (event: PointerEvent) => {
     if (disposed || event.pointerType === 'mouse') return;
@@ -96,9 +101,12 @@ export function createFigurePinch(options: Options) {
   };
   const up = (event: PointerEvent) => {
     pointers.delete(event.pointerId);
-    if (pointers.size < 2) {
+    if (pointers.size < 2 && active) {
       active = false;
       lastDist = 0;
+      // Lifting a finger ends the pinch: its last state reaches the engine now.
+      apply();
+      session?.flush();
     }
   };
   return {
@@ -108,6 +116,8 @@ export function createFigurePinch(options: Options) {
     dispose: () => {
       disposed = true;
       pointers.clear();
+      session?.cancel();
+      session = null;
       if (frame !== null) cancelAnimationFrame(frame);
     },
   };
