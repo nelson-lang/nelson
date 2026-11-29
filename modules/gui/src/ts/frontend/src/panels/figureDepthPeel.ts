@@ -27,6 +27,9 @@ export const PEEL_NEXT = 2;
 //=============================================================================
 // Fragment code shared by the fill programs: drops a fragment hidden by the opaque scene
 // or not behind the layer peeled before. Both depths have the samples of the layers.
+// A depth read back can differ from gl_FragCoord.z by a few units of the last place (Metal):
+// within PEEL_DEPTH_TOLERANCE a fragment is the layer peeled before, not the next one.
+export const PEEL_DEPTH_TOLERANCE = 1e-6;
 export const PEEL_FRAGMENT_GLSL = `
   uniform int peelMode;
   uniform highp sampler2D peelDepth;
@@ -34,8 +37,11 @@ export const PEEL_FRAGMENT_GLSL = `
   void peelTest() {
     if (peelMode == 0) return;
     ivec2 sampleAt = ivec2(gl_FragCoord.xy);
-    if (gl_FragCoord.z > texelFetch(peelOpaque, sampleAt, 0).r) discard;
-    if (peelMode == 2 && gl_FragCoord.z <= texelFetch(peelDepth, sampleAt, 0).r) discard;
+    if (gl_FragCoord.z > texelFetch(peelOpaque, sampleAt, 0).r + ${PEEL_DEPTH_TOLERANCE.toExponential()})
+      discard;
+    if (peelMode == 2
+        && gl_FragCoord.z <= texelFetch(peelDepth, sampleAt, 0).r + ${PEEL_DEPTH_TOLERANCE.toExponential()})
+      discard;
   }
 `;
 //=============================================================================
