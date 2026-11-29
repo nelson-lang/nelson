@@ -314,7 +314,6 @@ const UNIFORM_NAMES = [
   'lineWidth',
   'dash',
   'peelMode',
-  'peelScale',
   'peelDepth',
   'peelOpaque',
 ] as const;
@@ -438,7 +437,7 @@ export class SurfaceGridPainter {
   private readonly placeholder: WebGLTexture;
   private readonly resources = new Map<number, GridResource>();
   // Depth peeling of the faces drawn next: the peelMode value, and the samples per pixel
-  // side of the target, which scales the viewports.
+  // side of the target, which scales the viewports and the edge widths.
   peelMode = 0;
   peelScale = 1;
   constructor(
@@ -674,20 +673,21 @@ export class SurfaceGridPainter {
     );
     if (!isLine) {
       set1i('peelMode', this.peelMode);
-      set1i('peelScale', scale);
       set1i('peelDepth', PEEL_DEPTH_UNIT);
       set1i('peelOpaque', PEEL_OPAQUE_UNIT);
     }
     if (isLine) {
-      if (u.viewportSize) gl.uniform2f(u.viewportSize, w * dpr, h * dpr);
-      set1f('lineWidth', Math.max(1, grid.lineWidth) * dpr);
+      // Edges keep their width in pixels when drawn into a target with more samples.
+      const pixel = dpr * scale;
+      if (u.viewportSize) gl.uniform2f(u.viewportSize, w * pixel, h * pixel);
+      set1f('lineWidth', Math.max(1, grid.lineWidth) * pixel);
       if (u.dash) {
         const dash = grid.edgeDash ?? [];
         gl.uniform4fv(u.dash, [
-          (dash[0] ?? 0) * dpr,
-          (dash[1] ?? 0) * dpr,
-          (dash[2] ?? 0) * dpr,
-          (dash[3] ?? 0) * dpr,
+          (dash[0] ?? 0) * pixel,
+          (dash[1] ?? 0) * pixel,
+          (dash[2] ?? 0) * pixel,
+          (dash[3] ?? 0) * pixel,
         ]);
       }
     }

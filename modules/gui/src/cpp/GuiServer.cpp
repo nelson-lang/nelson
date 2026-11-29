@@ -1910,9 +1910,11 @@ GuiServer::figureEngineHidden(long long handle) const
     return m_figureEngineHidden.count(handle) != 0;
 }
 //=============================================================================
-// How long the export page may take to load, then to draw one picture.
-static constexpr std::chrono::milliseconds EXPORT_PAGE_READY_TIMEOUT(20000);
-static constexpr std::chrono::milliseconds EXPORT_CAPTURE_TIMEOUT(20000);
+// How long the export page may take to load, then to draw one picture, and how many times
+// a picture is asked for. A machine without GPU and under load can be slow at both.
+static constexpr std::chrono::milliseconds EXPORT_PAGE_READY_TIMEOUT(60000);
+static constexpr std::chrono::milliseconds EXPORT_CAPTURE_TIMEOUT(30000);
+static constexpr int EXPORT_CAPTURE_ATTEMPTS = 2;
 //=============================================================================
 bool
 GuiServer::captureFigure(const WebFigureCaptureRequest& request, std::string& image)
@@ -1945,30 +1947,40 @@ GuiServer::captureFigure(const WebFigureCaptureRequest& request, std::string& im
         return false;
     }
     const size_t window = desktopDraws ? m_window : m_exportWindow;
-    const uint32_t id = ++m_captureId;
-    m_captures[id] = FigureCapture();
-    lock.unlock();
-    // The frame travels first, under an id the page then reads in the request.
-    uint32_t frameId = ++m_binaryRpcFrameId;
-    if (frameId == 0) {
-        frameId = ++m_binaryRpcFrameId;
+    // A picture the page did not answer in time is asked for again; a late answer to the
+    // first request finds no capture under its id and is dropped.
+    for (int attempt = 0; attempt < EXPORT_CAPTURE_ATTEMPTS && !m_shuttingDown.load(); ++attempt) {
+        const uint32_t id = ++m_captureId;
+        m_captures[id] = FigureCapture();
+        lock.unlock();
+        // The frame travels first, under an id the page then reads in the request.
+        uint32_t frameId = ++m_binaryRpcFrameId;
+        if (frameId == 0) {
+            frameId = ++m_binaryRpcFrameId;
+        }
+        enqueueRawFrame(binaryFrameEnvelope(
+                            frameId, 0, 0, request.frame, static_cast<size_t>(request.frameLength)),
+            window);
+        pushJsonToWindow(window, "export.capture",
+            nlohmann::json { { "id", id }, { "frame", frameId }, { "width", request.width },
+                { "height", request.height }, { "outputWidth", request.outputWidth },
+                { "outputHeight", request.outputHeight }, { "pixelRatio", request.pixelRatio },
+                { "sceneOnly", request.sceneOnly } });
+        lock.lock();
+        waitForExportPage(
+            lock, EXPORT_CAPTURE_TIMEOUT, [this, id]() { return m_captures[id].done; });
+        const bool answered = m_captures[id].done;
+        const bool ok = answered && m_captures[id].ok;
+        if (ok) {
+            image = std::move(m_captures[id].image);
+        }
+        m_captures.erase(id);
+        // An answer, even a failed one, is final: only silence is worth a second request.
+        if (answered) {
+            return ok;
+        }
     }
-    enqueueRawFrame(
-        binaryFrameEnvelope(frameId, 0, 0, request.frame, static_cast<size_t>(request.frameLength)),
-        window);
-    pushJsonToWindow(window, "export.capture",
-        nlohmann::json { { "id", id }, { "frame", frameId }, { "width", request.width },
-            { "height", request.height }, { "outputWidth", request.outputWidth },
-            { "outputHeight", request.outputHeight }, { "pixelRatio", request.pixelRatio },
-            { "sceneOnly", request.sceneOnly } });
-    lock.lock();
-    waitForExportPage(lock, EXPORT_CAPTURE_TIMEOUT, [this, id]() { return m_captures[id].done; });
-    const bool ok = m_captures[id].done && m_captures[id].ok;
-    if (ok) {
-        image = std::move(m_captures[id].image);
-    }
-    m_captures.erase(id);
-    return ok;
+    return false;
 }
 //=============================================================================
 bool
