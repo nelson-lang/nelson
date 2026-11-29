@@ -300,8 +300,6 @@ ExportGraphicsAtScale(
         || static_cast<double>(width) * static_cast<double>(height) > maxExportPixels) {
         return false;
     }
-    const int width = static_cast<int>(exportWidth);
-    const int height = static_cast<int>(exportHeight);
     const int previousWidth = figure->getWidth();
     const int previousHeight = figure->getHeight();
     const double previousScale = figure->getRenderScale();
