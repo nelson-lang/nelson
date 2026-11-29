@@ -115,7 +115,8 @@ function n = visibleRows(fig)
   exportapp(fig, pngFile);
   img = imread(pngFile);
   rmfile(pngFile);
-  dark = (img(:, :, 1) < 100) & (img(:, :, 2) < 100) & (img(:, :, 3) < 100);
+  % 150: the smoothed text of the page leaves a lighter row in the tail of a 'g'.
+  dark = (img(:, :, 1) < 150) & (img(:, :, 2) < 150) & (img(:, :, 3) < 150);
   rows = any(dark, 2);
   n = sum(diff([false; rows(:)]) == 1);
 end

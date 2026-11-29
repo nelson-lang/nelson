@@ -136,6 +136,9 @@ private:
     figureSaveAs(const nlohmann::json& params);
     nlohmann::json
     figureGetDisplayList(const nlohmann::json& params);
+    // Renders a frame; the result is a binary frame id when the client asked for one.
+    nlohmann::json
+    figureFrameReply(long long handle, bool compact, bool binary);
     nlohmann::json
     figureAction(const nlohmann::json& params);
     nlohmann::json
@@ -265,6 +268,7 @@ private:
     using ClearCurrentFigureFn = void (*)();
     using RenderPngFn = bool (*)(long long, void (*)(void*, const char*, int), void*);
     using RenderDisplayListFn = bool (*)(long long, void (*)(void*, const char*, int), void*);
+    using RenderFrameFn = bool (*)(long long, int, void (*)(void*, const char*, int), void*);
     using MarkFigureFrameFn = void (*)(long long);
     using SetAxesViewFn = bool (*)(long long, long long, double, double);
     using PanAxesFn = bool (*)(long long, double, double);
@@ -294,9 +298,9 @@ private:
     ClearCurrentFigureFn m_clearCurrentFigureFn { nullptr };
     RenderPngFn m_renderPngFn { nullptr };
     RenderDisplayListFn m_displayListFn { nullptr };
-    RenderDisplayListFn m_displayListNoFallbackFn { nullptr };
     RenderDisplayListFn m_displayListAnimationFrameFn { nullptr };
     RenderDisplayListFn m_displayListInteractiveFrameFn { nullptr };
+    RenderFrameFn m_renderFrameFn { nullptr };
     MarkFigureFrameFn m_markViewOnlyFrameFn { nullptr };
     SetAxesViewFn m_setAxesViewFn { nullptr };
     PanAxesFn m_panAxesFn { nullptr };

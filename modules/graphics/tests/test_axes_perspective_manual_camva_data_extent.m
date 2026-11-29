@@ -48,13 +48,14 @@ function P = manual_camera_projection()
   drawnow();
   displayList = jsondecode(__web_display_list__(f));
   close(f);
-  meshes = displayList.webglMeshes;
-  if iscell(meshes)
-    firstMesh = meshes{1};
+  % The sphere travels as a grid, which carries the projection of its axes.
+  grids = displayList.surfaceGrids;
+  if iscell(grids)
+    firstGrid = grids{1};
   else
-    firstMesh = meshes(1);
+    firstGrid = grids(1);
   end
-  P = reshape(firstMesh.projection, 4, 4);
+  P = reshape(firstGrid.projection, 4, 4);
 end
 %=============================================================================
 function ax = build_perspective_subject(f, addFar)

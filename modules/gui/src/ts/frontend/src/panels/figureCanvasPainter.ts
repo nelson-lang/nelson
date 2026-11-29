@@ -432,3 +432,20 @@ export function figureTextOverlayPrimitives(primitives: DrawPrimitive[]): DrawPr
   return overlay;
 }
 //=============================================================================
+// The two flat layers of a list: what goes under the GPU scene and what is repainted
+// over it. A frame that is a picture under annotations keeps only the picture below.
+export function figureFlatLayers(
+  primitives: DrawPrimitive[],
+  rasterLayers = true
+): { base: DrawPrimitive[]; overlay: DrawPrimitive[]; raster: boolean } {
+  const raster = rasterLayers && isRasterTextureFrameCandidate(primitives);
+  const overlay = raster
+    ? figureRasterOverlayPrimitives(primitives)
+    : figureTextOverlayPrimitives(primitives);
+  if (overlay.length === 0) return { base: primitives, overlay, raster };
+  const base = raster
+    ? figureRasterBaseLayerPrimitives(primitives)
+    : figureBaseLayerPrimitives(primitives);
+  return { base, overlay, raster };
+}
+//=============================================================================

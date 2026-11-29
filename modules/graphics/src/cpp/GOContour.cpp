@@ -8,6 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #define _USE_MATH_DEFINES
+#include <cstring>
 #include "GOContour.hpp"
 #include "ContourGenerator.hpp"
 #include "GOStringOnOffProperty.hpp"
@@ -24,6 +25,7 @@
 #include "GOPropertyValues.hpp"
 #include "GOZLocationProperty.hpp"
 #include "GOAxisHelpers.hpp"
+#include "GOHelpers.hpp"
 #include "GOList.hpp"
 #include "GOAxis.hpp"
 #include "GOFigure.hpp"
@@ -40,6 +42,9 @@
 #include <limits>
 //=============================================================================
 namespace Nelson {
+//=============================================================================
+static bool
+sameStorage(const ArrayOf& a, const ArrayOf& b);
 //=============================================================================
 namespace {
     // EdgeColor/LineColor and FaceColor/Fill are two names for one attribute. Each
@@ -254,9 +259,11 @@ GOContour::updateState()
     if (!zData.isNumeric() || zData.isEmpty()) {
         contourLines.clear();
         zValues.clear();
+        contourInputsHashValid = false;
         rebuildContourMatrix();
         return;
     }
+    const ArrayOf zStored(zData);
     zData.promoteType(NLS_DOUBLE);
 
     ArrayOf xInput = stringCheck(GO_X_DATA_MODE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_MANUAL_STR)
@@ -265,8 +272,6 @@ GOContour::updateState()
     ArrayOf yInput = stringCheck(GO_Y_DATA_MODE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_MANUAL_STR)
         ? findArrayOfProperty(GO_Y_DATA_PROPERTY_NAME_STR)
         : ArrayOf::empty();
-    ArrayOf xData(contourCoordinateData(zData, xInput, true));
-    ArrayOf yData(contourCoordinateData(zData, yInput, false));
 
     // Reflect the grid on XData/YData so they can be queried. Auto mode uses the
     // row vectors 1:columns and 1:rows. data() does not flag the property as
@@ -402,9 +407,20 @@ GOContour::updateState()
         tp->clearModified();
     }
 
-    // Tracing the level lines is costly and getLimits() calls updateState() on every
-    // layout pass. Skip it when data, coordinates and levels are those the current
-    // lines were built from.
+    // getLimits() calls updateState() on every layout pass. While the arrays are the
+    // very ones the lines were traced from, with the same levels, nothing is left to do.
+    const bool sameArrays = sameStorage(zStored, m_tracedZ) && sameStorage(xInput, m_tracedX)
+        && sameStorage(yInput, m_tracedY);
+    if (contourInputsHashValid && sameArrays && levels == m_tracedLevels) {
+        return;
+    }
+    ArrayOf xData(contourCoordinateData(zData, xInput, true));
+    ArrayOf yData(contourCoordinateData(zData, yInput, false));
+    m_tracedZ = zStored;
+    m_tracedX = xInput;
+    m_tracedY = yInput;
+    m_tracedLevels = levels;
+    // Other arrays holding the same values keep the lines too.
     std::size_t inputsHash = contourInputsSignature(zData, xData, yData, levels);
     if (contourInputsHashValid && inputsHash == contourInputsHash && !contourLines.empty()) {
         return;
@@ -573,43 +589,114 @@ namespace {
         return zp->scalar();
     }
     //=============================================================================
-    void
-    appendFillFace(FaceList& faces, const std::vector<FillPoint>& polygon,
-        const std::vector<double>& color, GOAxis* axis)
+    // One filled band: values in [low, high] take this colour. Infinite bounds are open.
+    struct FillBand
     {
-        if (polygon.size() < 3) {
-            return;
+        double low;
+        double high;
+        RGBAColorData color;
+    };
+    //=============================================================================
+    uint64_t
+    hashBytes(uint64_t hash, const void* data, size_t byteCount)
+    {
+        const auto* bytes = static_cast<const unsigned char*>(data);
+        size_t i = 0;
+        for (; i + 8 <= byteCount; i += 8) {
+            uint64_t word;
+            std::memcpy(&word, bytes + i, 8);
+            hash = (hash ^ word) * 1099511628211ull;
+            hash ^= hash >> 29;
         }
-        std::vector<double> xs;
-        std::vector<double> ys;
-        std::vector<double> zs;
-        xs.reserve(polygon.size());
-        ys.reserve(polygon.size());
-        zs.reserve(polygon.size());
-        for (const FillPoint& p : polygon) {
-            xs.push_back(p.x);
-            ys.push_back(p.y);
-            zs.push_back(p.z);
+        for (; i < byteCount; i++) {
+            hash = (hash ^ bytes[i]) * 1099511628211ull;
         }
-        std::vector<double> mxs;
-        std::vector<double> mys;
-        std::vector<double> mzs;
-        axis->reMap(xs, ys, zs, mxs, mys, mzs);
-
-        Face face;
-        face.FaceColorMode = ColorMode::ColorSpec;
-        face.EdgeColorMode = ColorMode::None;
-        face.FaceColor
-            = RGBAColorData(color[0], color[1], color[2], color.size() > 3 ? color[3] : 1.);
-        for (size_t k = 0; k < mxs.size(); k++) {
-            face.vertices.push_back(point(mxs[k], mys[k], mzs[k]));
+        return hash;
+    }
+    //=============================================================================
+    // Cuts every cell of the grid into the bands it crosses. A cell is two triangles;
+    // each is only cut against the bands its values reach.
+    void
+    buildFillFaces(GOAxis* axis, const double* xp, const double* yp, const double* zp,
+        indexType rows, indexType cols, double renderZ, const std::vector<FillBand>& bands,
+        FaceList& faces)
+    {
+        faces.clear();
+        auto idx = [&](indexType row, indexType col) { return row + col * rows; };
+        std::vector<FillPoint> triangle(3);
+        auto addTriangle = [&](const FillPoint& a, const FillPoint& b, const FillPoint& c) {
+            const double lowest = std::min({ a.value, b.value, c.value });
+            const double highest = std::max({ a.value, b.value, c.value });
+            triangle[0] = a;
+            triangle[1] = b;
+            triangle[2] = c;
+            for (const FillBand& band : bands) {
+                if (band.low > highest || band.high < lowest) {
+                    continue;
+                }
+                std::vector<FillPoint> clipped = triangle;
+                if (std::isfinite(band.low) && band.low > lowest) {
+                    clipped = clipFillPolygon(clipped, band.low, true);
+                }
+                if (std::isfinite(band.high) && band.high < highest) {
+                    clipped = clipFillPolygon(clipped, band.high, false);
+                }
+                if (clipped.size() < 3) {
+                    continue;
+                }
+                Face face;
+                face.FaceColorMode = ColorMode::ColorSpec;
+                face.EdgeColorMode = ColorMode::None;
+                face.FaceColor = band.color;
+                face.vertices.reserve(clipped.size());
+                for (const FillPoint& p : clipped) {
+                    face.vertices.push_back(point(p.x, p.y, renderZ));
+                }
+                faces.push_back(std::move(face));
+            }
+        };
+        for (indexType col = 0; col + 1 < cols; col++) {
+            for (indexType row = 0; row + 1 < rows; row++) {
+                const double z00 = zp[idx(row, col)];
+                const double z10 = zp[idx(row, col + 1)];
+                const double z11 = zp[idx(row + 1, col + 1)];
+                const double z01 = zp[idx(row + 1, col)];
+                if (!std::isfinite(z00) || !std::isfinite(z10) || !std::isfinite(z11)
+                    || !std::isfinite(z01)) {
+                    continue;
+                }
+                const FillPoint p00 { xp[idx(row, col)], yp[idx(row, col)], renderZ, z00 };
+                const FillPoint p10 { xp[idx(row, col + 1)], yp[idx(row, col + 1)], renderZ, z10 };
+                const FillPoint p11 { xp[idx(row + 1, col + 1)], yp[idx(row + 1, col + 1)], renderZ,
+                    z11 };
+                const FillPoint p01 { xp[idx(row + 1, col)], yp[idx(row + 1, col)], renderZ, z01 };
+                addTriangle(p00, p10, p11);
+                addTriangle(p00, p11, p01);
+            }
         }
-        faces.push_back(face);
+        // One pass through the axes scales for every vertex.
+        std::vector<double> xs, ys, zs, mappedX, mappedY, mappedZ;
+        for (const Face& face : faces) {
+            for (const point& vertex : face.vertices) {
+                xs.push_back(vertex.x);
+                ys.push_back(vertex.y);
+                zs.push_back(vertex.z);
+            }
+        }
+        axis->reMap(xs, ys, zs, mappedX, mappedY, mappedZ);
+        size_t next = 0;
+        for (Face& face : faces) {
+            for (point& vertex : face.vertices) {
+                vertex = point(mappedX[next], mappedY[next], mappedZ[next]);
+                next++;
+            }
+        }
     }
     //=============================================================================
     void
     paintFilledContours(GraphicsObject* fp, RenderInterface& gc, GOAxis* axis, const ArrayOf& zData,
-        const ArrayOf& xData, const ArrayOf& yData, const std::vector<double>& levels)
+        const ArrayOf& xData, const ArrayOf& yData, const std::vector<double>& levels,
+        FaceList& faces, uint64_t& signature, uint64_t& token)
     {
         if (levels.empty()) {
             return;
@@ -638,64 +725,56 @@ namespace {
         indexType rows = z.rows();
         indexType cols = z.columns();
         double renderZ = contourPlaneZ(fp, axis);
-        FaceList faces;
 
-        auto idx = [&](indexType row, indexType col) { return row + col * rows; };
-        auto addBand = [&](const std::vector<FillPoint>& polygon, double low, double high,
-                           double colorLevel) {
-            std::vector<FillPoint> clipped = polygon;
-            if (std::isfinite(low)) {
-                clipped = clipFillPolygon(clipped, low, true);
-            }
-            if (std::isfinite(high)) {
-                clipped = clipFillPolygon(clipped, high, false);
-            }
-            if (clipped.size() >= 3) {
-                std::vector<double> color;
-                if (contourColor(fp, GO_FACE_COLOR_PROPERTY_NAME_STR, colorLevel, alpha, color)) {
-                    appendFillFace(faces, clipped, color, axis);
-                }
+        // A band takes the colour of its lower bounding level, not the midpoint.
+        const double infinity = std::numeric_limits<double>::infinity();
+        std::vector<FillBand> bands;
+        auto addBand = [&](double low, double high, double colorLevel) {
+            std::vector<double> color;
+            if (contourColor(fp, GO_FACE_COLOR_PROPERTY_NAME_STR, colorLevel, alpha, color)) {
+                bands.push_back({ low, high,
+                    RGBAColorData(
+                        color[0], color[1], color[2], color.size() > 3 ? color[3] : 1.) });
             }
         };
-
-        auto addTriangle = [&](const FillPoint& a, const FillPoint& b, const FillPoint& c) {
-            std::vector<FillPoint> triangle { a, b, c };
-            if (fp->stringCheck(GO_FILL_BELOW_LEVEL_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR)) {
-                addBand(triangle, -std::numeric_limits<double>::infinity(), levels.front(),
-                    levels.front());
-            }
-            for (size_t levelIndex = 0; levelIndex + 1 < levels.size(); levelIndex++) {
-                // A band takes the colour of its lower bounding level, not the midpoint.
-                addBand(triangle, levels[levelIndex], levels[levelIndex + 1], levels[levelIndex]);
-            }
-            addBand(
-                triangle, levels.back(), std::numeric_limits<double>::infinity(), levels.back());
-        };
-
-        for (indexType col = 0; col + 1 < cols; col++) {
-            for (indexType row = 0; row + 1 < rows; row++) {
-                double z00 = zp[idx(row, col)];
-                double z10 = zp[idx(row, col + 1)];
-                double z11 = zp[idx(row + 1, col + 1)];
-                double z01 = zp[idx(row + 1, col)];
-                if (!std::isfinite(z00) || !std::isfinite(z10) || !std::isfinite(z11)
-                    || !std::isfinite(z01)) {
-                    continue;
-                }
-                FillPoint p00 { xp[idx(row, col)], yp[idx(row, col)], renderZ, z00 };
-                FillPoint p10 { xp[idx(row, col + 1)], yp[idx(row, col + 1)], renderZ, z10 };
-                FillPoint p11 { xp[idx(row + 1, col + 1)], yp[idx(row + 1, col + 1)], renderZ,
-                    z11 };
-                FillPoint p01 { xp[idx(row + 1, col)], yp[idx(row + 1, col)], renderZ, z01 };
-                addTriangle(p00, p10, p11);
-                addTriangle(p00, p11, p01);
-            }
+        if (fp->stringCheck(GO_FILL_BELOW_LEVEL_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR)) {
+            addBand(-infinity, levels.front(), levels.front());
         }
+        for (size_t levelIndex = 0; levelIndex + 1 < levels.size(); levelIndex++) {
+            addBand(levels[levelIndex], levels[levelIndex + 1], levels[levelIndex]);
+        }
+        addBand(levels.back(), infinity, levels.back());
 
+        // Everything the faces depend on: data, bands and how the axes map coordinates.
+        uint64_t current = 1469598103934665603ull;
+        const size_t count = static_cast<size_t>(rows) * static_cast<size_t>(cols);
+        current = hashBytes(current, zp, count * sizeof(double));
+        current = hashBytes(current, xp, count * sizeof(double));
+        current = hashBytes(current, yp, count * sizeof(double));
+        current = hashBytes(current, &rows, sizeof(rows));
+        current = hashBytes(current, &renderZ, sizeof(renderZ));
+        for (const FillBand& band : bands) {
+            const double values[6]
+                = { band.low, band.high, band.color.r, band.color.g, band.color.b, band.color.a };
+            current = hashBytes(current, values, sizeof(values));
+        }
+        // The mapping of two reference points stands for the scale and direction of each axis.
+        const std::vector<double> probe = { 1., 10. };
+        std::vector<double> mappedX, mappedY, mappedZ;
+        axis->reMap(probe, probe, probe, mappedX, mappedY, mappedZ);
+        current = hashBytes(current, mappedX.data(), 2 * sizeof(double));
+        current = hashBytes(current, mappedY.data(), 2 * sizeof(double));
+        current = hashBytes(current, mappedZ.data(), 2 * sizeof(double));
+        if (current != signature || token == 0) {
+            buildFillFaces(axis, xp, yp, zp, rows, cols, renderZ, bands, faces);
+            signature = current;
+            token = nextGeometryToken();
+        }
         if (!faces.empty()) {
             PatchRenderOptions options;
             options.lineWidth = 0.;
             options.lineStyle = GO_PROPERTY_VALUE_NONE_STR;
+            options.geometryToken = token;
             gc.drawPatch(faces, options);
         }
     }
@@ -998,7 +1077,8 @@ GOContour::paintMe(RenderInterface& gc)
             : ArrayOf::empty();
         ArrayOf xData(contourCoordinateData(zData, xInput, true));
         ArrayOf yData(contourCoordinateData(zData, yInput, false));
-        paintFilledContours(this, gc, parent, zData, xData, yData, zValues);
+        paintFilledContours(this, gc, parent, zData, xData, yData, zValues, m_fillFaces,
+            m_fillSignature, m_fillToken);
     }
     double width(findScalarDoubleProperty(GO_LINE_WIDTH_PROPERTY_NAME_STR));
     GORestrictedStringColorProperty* lc
@@ -1300,6 +1380,14 @@ GOContour::selectColorForRendering(RenderInterface& gc, double zValue, double ed
         = { colorMap[3 * idx], colorMap[3 * idx + 1], colorMap[3 * idx + 2], edgeAlpha };
 
     gc.color(color);
+}
+//=============================================================================
+// True when both arrays share one storage: they then hold the same values.
+static bool
+sameStorage(const ArrayOf& a, const ArrayOf& b)
+{
+    return a.dataClass() == b.dataClass() && a.dimensions().equals(b.dimensions())
+        && a.dataPointer() == b.dataPointer();
 }
 //=============================================================================
 } // namespace Nelson

@@ -214,7 +214,8 @@ export interface FigureListResult {
 // standalone figure window (and, if so, which figure it hosts).
 export interface ClientRoleResult {
   // 'notebook': the Notebook window of the Qt desktop, Notebook tabs only.
-  role: 'desktop' | 'figure' | 'notebook';
+  // 'export': the window that only draws pictures of figures for the engine.
+  role: 'desktop' | 'figure' | 'notebook' | 'export';
   handle?: number;
   // Launch mode of the backend. client.role resolves reliably at startup, unlike the
   // polled app.capabilities. Drives whether a new figure opens in its own native window.
@@ -246,7 +247,9 @@ export interface FigureEventParams {
 //=============================================================================
 // Native rendering: the backend serializes the figure as draw primitives (RenderWeb)
 // instead of a raster image; the frontend replays them on a canvas.
-export type DrawPrimitive =
+// A primitive blob: base64 text in a JSON frame, raw bytes in a binary frame.
+export type FigureBlob = string | Uint8Array;
+type DrawPrimitiveShape =
   | { kind: 'rect'; x: number; y: number; w: number; h: number; fill: string }
   | {
       kind: 'line';
@@ -265,7 +268,7 @@ export type DrawPrimitive =
   | {
       kind: 'segments';
       count: number;
-      pointsB64: string;
+      pointsB64: FigureBlob;
       stroke: string;
       width: number;
       dash?: number[];
@@ -273,7 +276,7 @@ export type DrawPrimitive =
   | {
       kind: 'polyline';
       count: number;
-      pointsB64: string;
+      pointsB64: FigureBlob;
       stroke: string;
       width: number;
       dash?: number[];
@@ -281,7 +284,7 @@ export type DrawPrimitive =
   | {
       kind: 'polygon';
       count: number;
-      pointsB64: string;
+      pointsB64: FigureBlob;
       fill: string;
       stroke?: string;
       width?: number;
@@ -316,12 +319,19 @@ export type DrawPrimitive =
       hasEdge: boolean;
       edgeWidth: number;
       count: number;
-      data: string;
+      data: FigureBlob;
     }
   // Rectangle batch (bar/histogram): N axis-aligned rects as a base64 binary blob
   // (16 bytes per rect: x, y, w, h little-endian float32) sharing one fill and one
   // outline, instead of a polygon + polyline per bar.
-  | { kind: 'rects'; count: number; data: string; fill?: string; stroke?: string; width?: number }
+  | {
+      kind: 'rects';
+      count: number;
+      data: FigureBlob;
+      fill?: string;
+      stroke?: string;
+      width?: number;
+    }
   | {
       kind: 'text';
       x: number;
@@ -335,15 +345,34 @@ export type DrawPrimitive =
       bold?: boolean;
       italic?: boolean;
     };
+// `axes` and `part` name the axes a primitive belongs to and its role there. A child of a
+// 3-D axes also carries what projects it again under another view: the clip-space depth
+// of each of its points (a float32 blob, or two numbers for a line), or for a text the
+// page pixel and depth of the point it is attached to.
+export type DrawPrimitive = DrawPrimitiveShape & {
+  // Data of an axes: how many GPU meshes and grids were drawn before it.
+  after?: number;
+  axes?: number;
+  part?: number;
+  depthsB64?: FigureBlob;
+  depths?: number[];
+  anchor?: number[];
+};
 //=============================================================================
 export type FigureWebGlFloatArray = number[] | Float32Array;
+// Colours are float RGBA in [0, 1], or uint8 RGBA when they come from a binary frame.
+export type FigureWebGlColorArray = FigureWebGlFloatArray | Uint8Array;
 export type FigureWebGlIndexArray = number[] | Uint16Array | Uint32Array;
 export type FigureWebGlIndexType = 'uint16' | 'uint32';
 export interface FigureWebGlMesh {
   id: number;
   revision: string;
+  // Content revision of each buffer; a frame carries only the buffers that changed.
+  positionsRevision?: string;
+  colorsRevision?: string;
+  indicesRevision?: string;
   positions?: FigureWebGlFloatArray;
-  vertexColors?: FigureWebGlFloatArray;
+  vertexColors?: FigureWebGlColorArray;
   triangleIndices?: FigureWebGlIndexArray;
   lineIndices?: FigureWebGlIndexArray;
   positionsBase64?: string;
@@ -372,6 +401,15 @@ export interface FigureWebGlMesh {
   // vertexColors (interpolated start->end) instead of the uniform lineColor, so a
   // colormap-coloured wireframe keeps its edge colours. Ignored without vertexColors.
   lineVertexColors?: boolean;
+  // Dash pattern of the lines in pixels (on, off, ...); absent or empty for a solid line.
+  lineDash?: number[];
+  // Clip-space depth the lines are brought nearer by (negative: pushed back).
+  lineDepthBias?: number;
+  // Set by the page for a mesh of a flat axes: how many later meshes cover it.
+  depthLayer?: number;
+  // Box the mesh is cut to, in the coordinates of its positions: xmin, xmax, ymin, ymax,
+  // zmin, zmax. Absent when the mesh is drawn whole.
+  clip?: number[];
 }
 //=============================================================================
 // A uicontrol described by the engine. The desktop builds a real HTML control from
@@ -427,6 +465,8 @@ export interface UIControl {
   // Label placement of pushbutton / togglebutton (absent means centered).
   hAlign?: 'left' | 'center' | 'right' | string;
   vAlign?: 'top' | 'center' | 'bottom' | string;
+  // True-color icon of a pushbutton / togglebutton: base64 of packed RGBA8 rows.
+  icon?: { width: number; height: number; rgba: string };
   // Right-click context menu (uicontextmenu) attached to this control.
   contextMenu?: MenuNode[];
   // Rich payload for widgets that don't fit the flat descriptor (uitable,
@@ -477,6 +517,8 @@ export interface UIControl {
     borderColor?: string;
     tabColors?: string[];
     tabBackgrounds?: string[];
+    // CSS color of the page of the selected tab: its label stands out on it
+    pageColor?: string;
   };
 }
 //=============================================================================
@@ -488,6 +530,165 @@ export interface TreeNode {
   children?: TreeNode[];
 }
 //=============================================================================
+// One array of a surface grid: float32, row-major, values relative to `offset`.
+export interface FigureSurfaceChannel {
+  revision: string;
+  width: number;
+  height: number;
+  offset: number;
+  // Present only when the frame carries the array: raw bytes or base64 text.
+  bin?: [number, number];
+  base64?: string;
+  values?: Float32Array;
+}
+export interface FigureSurfaceColormap {
+  revision: string;
+  count: number;
+  bin?: [number, number];
+  base64?: string;
+  // RGBA bytes, one texel per colormap row.
+  values?: Uint8Array;
+}
+// Image stretched over the faces of a surface grid, as RGBA bytes row by row.
+export interface FigureSurfaceTexture {
+  revision: string;
+  width: number;
+  height: number;
+  bin?: [number, number];
+  base64?: string;
+  values?: Uint8Array;
+}
+export interface FigureSurfaceLighting {
+  lights: { position: number[]; color: number[]; local: boolean }[];
+  ambientColor: number[];
+  ambient: number;
+  diffuse: number;
+  specular: number;
+  exponent: number;
+  reflectance: number;
+}
+export type FigureSurfaceColorMode = 'color' | 'none' | 'flat' | 'interp';
+export type FigureSurfaceLightingMode = 'none' | 'flat' | 'gouraud';
+// Ticks of one axis direction, in axes coordinates, with the metrics of their labels.
+export interface FigureAxesRuler {
+  ticks: number[];
+  minorTicks: number[];
+  labels: string[];
+  labelWidths: number[];
+  labelHeights: number[];
+  color: string;
+  grid: boolean;
+  minorGrid: boolean;
+  minorTick: boolean;
+  hasLabel: boolean;
+  labelRotation: number;
+  // Axis label drawn as one plain line: height and descent of its text, then its
+  // horizontal anchoring (0 left, 1 center, 2 right), automatic when it follows the view.
+  labelPlain: boolean;
+  labelHeight: number;
+  labelDescent: number;
+  labelHorizontalAlignment: number;
+  labelHorizontalAuto: boolean;
+}
+// What an axes draws around its data, in page units (pixels, CSS colours).
+export interface FigureAxesDecorations {
+  // Empty when the axes has no background.
+  background: string;
+  rulers: FigureAxesRuler[];
+  xAxisAtBottom: boolean;
+  yAxisAtLeft: boolean;
+  box: boolean;
+  boxFull: boolean;
+  lineWidth: number;
+  gridColor: string;
+  minorGridColor: string;
+  gridLineWidth: number;
+  minorGridLineWidth: number;
+  gridDash: number[];
+  minorGridDash: number[];
+  // Share of the longest side of the axes box, for 2-D then for 3-D views.
+  tickLength: number[];
+  // 0 follows the view, 1 points in, -1 points out.
+  tickDirection: number;
+  fontFamily: string;
+  fontSize: number;
+  fontBold: boolean;
+  fontItalic: boolean;
+  fontDescent: number;
+  outerPosition: number[];
+}
+// The camera of one axes as the engine painted it: what the page needs to project
+// the axes again under another view.
+export interface FigureAxesCamera {
+  handle: number;
+  limits: number[];
+  dataAspectRatio: number[];
+  plotBoxAspectRatio: number[];
+  // Axes box in pixels of its frame (bottom-left origin), then in layout pixels.
+  position: number[];
+  layoutPosition: number[];
+  view: number[];
+  cameraPosition: number[];
+  cameraTarget: number[];
+  cameraUpVector: number[];
+  cameraViewAngle: number;
+  cameraPositionAuto: boolean;
+  cameraTargetAuto: boolean;
+  cameraUpVectorAuto: boolean;
+  cameraViewAngleAuto: boolean;
+  dataAspectRatioAuto: boolean;
+  plotBoxAspectRatioAuto: boolean;
+  perspective: boolean;
+  reverse: boolean[];
+  clipping: boolean;
+  // Seen straight from above: drawn as a 2-D plot.
+  flat?: boolean;
+  // Transform the engine reached, column-major.
+  model: number[];
+  projection: number[];
+  viewport: number[];
+  // Size of the frame the axes is drawn in, then its offset on the surface: from the
+  // left, from the bottom and from the top.
+  frame: number[];
+  offset: number[];
+  decorations?: FigureAxesDecorations;
+  // First mesh and first surface grid drawn under this camera.
+  meshMark: number;
+  gridMark: number;
+}
+// A surface drawn from its vertex grid: the page builds faces, edges and normals.
+export interface FigureSurfaceGrid {
+  id: number;
+  rows: number;
+  cols: number;
+  model: number[];
+  projection: number[];
+  viewport: [number, number, number, number];
+  origin: [number, number, number];
+  faceMode: FigureSurfaceColorMode;
+  edgeMode: FigureSurfaceColorMode;
+  faceColor: [number, number, number, number];
+  edgeColor: [number, number, number, number];
+  meshStyle: 'row' | 'column' | 'both';
+  lineWidth: number;
+  // Dash pattern of the edges in pixels (on, off, ...); absent for solid edges.
+  edgeDash?: number[];
+  faceLighting: FigureSurfaceLightingMode;
+  edgeLighting: FigureSurfaceLightingMode;
+  x: FigureSurfaceChannel;
+  y: FigureSurfaceChannel;
+  z: FigureSurfaceChannel;
+  // Colormap-indexed colour data; 'z' when it is the Z array itself.
+  color?: FigureSurfaceChannel | 'z';
+  colormap?: FigureSurfaceColormap;
+  texture?: FigureSurfaceTexture;
+  clim?: [number, number];
+  directMapping?: boolean;
+  colorIsFloat?: boolean;
+  lighting?: FigureSurfaceLighting;
+  // Axes data limits: xmin, xmax, ymin, ymax, zmin, zmax.
+  clip?: number[];
+}
 export interface FigureDisplayListResult {
   handle: number;
   width: number;
@@ -503,7 +704,8 @@ export interface FigureDisplayListResult {
   layoutSignature?: string;
   primitives: DrawPrimitive[];
   webglMeshes?: FigureWebGlMesh[];
-  softwareFallbackImage?: string;
+  surfaceGrids?: FigureSurfaceGrid[];
+  axesCameras?: FigureAxesCamera[];
   controls?: UIControl[];
   matrixOnly?: boolean;
   // Figure menu bar: the figure's uimenu subtrees.

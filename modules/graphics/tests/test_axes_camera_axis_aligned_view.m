@@ -49,7 +49,7 @@ close(f);
 asserts.istrue(coverage > 0.02);
 %=============================================================================
 % Web backend: getframe exercises only the Qt backend, so verify the web
-% renderer's camera basis directly. A degenerate lookAt would leave the mesh
+% renderer's camera basis directly. A degenerate lookAt would leave the surface
 % model matrix with null rows (zero determinant) and nothing would draw.
 f = figure('Visible', 'off', 'Position', [100 100 500 400], 'Color', [1 1 1]);
 ax = axes('Parent', f);
@@ -60,13 +60,14 @@ axis(ax, 'off');
 drawnow();
 displayList = jsondecode(__web_display_list__(f));
 close(f);
-meshes = displayList.webglMeshes;
-if iscell(meshes)
-  firstMesh = meshes{1};
+% The surface travels as a grid, which carries the model matrix of its axes.
+grids = displayList.surfaceGrids;
+if iscell(grids)
+  firstGrid = grids{1};
 else
-  firstMesh = meshes(1);
+  firstGrid = grids(1);
 end
-cameraBasis = reshape(firstMesh.model, 4, 4);
+cameraBasis = reshape(firstGrid.model, 4, 4);
 asserts.istrue(abs(det(cameraBasis(1:3, 1:3))) > 1e-6);
 %=============================================================================
 % The stored auto CameraUpVector must never be collinear with the real viewing

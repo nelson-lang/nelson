@@ -22,7 +22,8 @@ reset(groot());
 close all;
 %=============================================================================
 PERIOD_LOW = 4.5;    % pen widths; the reference period is ~8
-PERIOD_HIGH = 11.5;  % the old dashed period was ~17, dash-dot ~24
+% A thin line keeps a minimum dash length: at one point the period is ~12.5 pen widths.
+PERIOD_HIGH = 14;    % the old dashed period was ~17, dash-dot ~24
 %=============================================================================
 % The RenderWeb raster (saveas to PNG) draws the pattern at a wide pen, where
 % every dash and gap is several pixels: the cleanest place to measure a period.

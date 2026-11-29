@@ -11,13 +11,15 @@ import { useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 import type { FigureDisplayListResult } from '../rpc/types';
 import { createFigurePinch } from './figurePinch';
+import type { FigureLocalHost } from './figureNavigationSession';
 //=============================================================================
 export function useFigurePinch(
   handle: number,
   stageRef: RefObject<HTMLElement | null>,
   dl: FigureDisplayListResult | null,
   selectAxes: (handle: number) => void,
-  action: (request: Record<string, unknown>) => Promise<void>
+  action: (request: Record<string, unknown>) => Promise<void>,
+  host?: FigureLocalHost
 ) {
   const options = useRef({ dl, selectAxes, action });
   options.current = { dl, selectAxes, action };
@@ -30,6 +32,7 @@ export function useFigurePinch(
       axes: () => options.current.dl?.rotatableAxes,
       selectAxes: (h) => options.current.selectAxes(h),
       action: (request) => options.current.action(request),
+      host,
     });
     stage.addEventListener('pointerdown', pinch.down);
     stage.addEventListener('pointermove', pinch.move, { passive: false });
@@ -42,6 +45,6 @@ export function useFigurePinch(
       stage.removeEventListener('pointerup', pinch.up);
       stage.removeEventListener('pointercancel', pinch.up);
     };
-  }, [handle, stageRef, ready]);
+  }, [handle, stageRef, ready, host]);
 }
 //=============================================================================

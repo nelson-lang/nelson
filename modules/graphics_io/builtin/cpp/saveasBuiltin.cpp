@@ -134,16 +134,17 @@ GraphicsIoGateway::saveasBuiltin(Evaluator* eval, int nLhs, const ArrayOfVector&
 ArrayOfVector
 GraphicsIoGateway::webExportGraphicsBuiltin(int nLhs, const ArrayOfVector& argIn)
 {
-    nargincheck(argIn, 3, 3);
+    nargincheck(argIn, 3, 4);
     nargoutcheck(nLhs, 0, 0);
     const auto handle = argIn[0].asGraphicsObjectScalar();
     auto* figure = findGOWindows(handle);
     const auto filename = argIn[1].asWideString();
     const FileSystemWrapper::Path path(filename);
-    const auto format = getExportImageFormatFromString(path.extension().wstring());
+    // The format is the fourth argument when given, else the extension of the path.
+    const auto format = getExportImageFormatFromString(
+        argIn.size() == 4 ? argIn[3].asWideString() : path.extension().wstring());
     if (!figure || !path.parent_path().is_directory() || format == ERROR_EXPORT) {
-        Error(L"Nelson:graphics:invalidExport",
-            L"Valid figure and path of a supported image format expected.");
+        Error(L"Nelson:graphics:invalidExport", L"Valid figure and export format expected.");
     }
     if (!ExportGraphicsAtScale(figure, filename, format, argIn[2].asDoubleScalar())) {
         Error(L"Nelson:graphics:exportFailed", L"Cannot export figure.");

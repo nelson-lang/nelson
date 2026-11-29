@@ -957,6 +957,7 @@ GOUIComponent::describeForWeb(RenderWeb& renderer, const std::vector<double>& po
             // the HTML tab bar takes the height the page layout reserves for it
             RenderWeb barFrame(0, 0, logicalPosition[2], logicalPosition[3]);
             extra["tabBarSize"] = tabGroup->tabBarThickness(barFrame);
+            extra["pageColor"] = tabGroup->selectedPageCssColor();
         }
         control.value = selectedIndex;
         control.extraJson = extra.dump();

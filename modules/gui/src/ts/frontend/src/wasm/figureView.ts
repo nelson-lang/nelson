@@ -40,7 +40,6 @@ export async function setWasmFigureView(
       elevation,
       compactView,
       historyGroup: params.historyGroup,
-      softwareFallback: params.softwareFallback !== false,
     };
     if (host.busy) {
       client.queueCommand(
@@ -60,7 +59,6 @@ export async function setWasmFigureView(
       azimuth,
       elevation,
       compactView,
-      softwareFallback: params.softwareFallback !== false,
     };
     client.queueCommand(
       `__web_figure_deferred_action__(${handle}, ${host.text(JSON.stringify(request))});`

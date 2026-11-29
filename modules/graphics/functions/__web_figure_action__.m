@@ -21,11 +21,13 @@ function response = __web_figure_action__(handle, encoded, renderDisplayList)
   if isfield(request, 'inspectHandle')
     inspectHandle = request.inspectHandle;
   end
-  % A WebGL-capable client sets softwareFallback=false so the figure renders
-  % without the costly software raster it would otherwise discard.
-  softwareFallback = ~isfield(request, 'softwareFallback') || request.softwareFallback;
   if strcmp(action, 'export')
     response = jsonencode(web_figure_export(f, request));
+    return;
+  end
+  % The whole frame, every buffer included: what a page needs to draw a picture.
+  if strcmp(action, 'frame')
+    response = ['{"displayList":', __web_display_list__(f), '}'];
     return;
   end
   ax = get(f, 'CurrentAxes');
@@ -103,7 +105,7 @@ function response = __web_figure_action__(handle, encoded, renderDisplayList)
           % position; routing through the shared setter keeps both in sync (and
           % is equivalent to view() for an automatic camera). The full figure
           % frame is rebuilt below; the compact frame here is discarded.
-          __web_display_list__(f, ax, request.azimuth, request.elevation, true, softwareFallback);
+          __web_display_list__(f, ax, request.azimuth, request.elevation, true);
         else
           % The caller only needs the updated camera state here. Avoid
           % rendering a frame that will be discarded by the compact path.
@@ -181,9 +183,9 @@ function response = __web_figure_action__(handle, encoded, renderDisplayList)
     if isfield(request, 'compactView') && ~isempty(ax)
       if compactView
         currentView = view(ax);
-        displayList = __web_display_list__(f, ax, currentView(1), currentView(2), true, softwareFallback);
+        displayList = __web_display_list__(f, ax, currentView(1), currentView(2), true);
       else
-        displayList = __web_display_list__(f, softwareFallback);
+        displayList = __web_display_list__(f);
       end
       response = [metadata(1:end - 1), ',"displayList":', displayList, '}'];
     end
@@ -192,12 +194,12 @@ function response = __web_figure_action__(handle, encoded, renderDisplayList)
   % Preserve the renderer's JSON arrays, including single-element draw lists.
   if strcmp(action, 'view') && isfield(request, 'compactView')
     if compactView
-      displayList = __web_display_list__(f, ax, request.azimuth, request.elevation, true, softwareFallback);
+      displayList = __web_display_list__(f, ax, request.azimuth, request.elevation, true);
     else
-      displayList = __web_display_list__(f, softwareFallback);
+      displayList = __web_display_list__(f);
     end
   else
-    displayList = __web_display_list__(f, softwareFallback);
+    displayList = __web_display_list__(f);
   end
   response = [metadata(1:end - 1), ',"displayList":', displayList, '}'];
 end

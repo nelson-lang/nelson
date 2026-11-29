@@ -599,11 +599,9 @@ StartNelsonInternal(wstringVector args, NELSON_ENGINE_MODE _mode)
     } else {
         NelsonConfiguration::getInstance()->enableFileWatcher();
     }
-    // The advanced terminal renders figures through the Qt-free RenderWeb host by
-    // default (real web windows); `--headless` opts out to offscreen-only rendering.
-    // notebook-kernel and dap always drive the headless-web host over their channel.
-    const bool advTerminalRenders
-        = (_mode == NELSON_ENGINE_MODE::ADVANCED_TERMINAL) && !po.haveHeadless();
+    // The advanced terminal shows figures as real web windows; notebook-kernel and dap
+    // serve them over their own channel.
+    const bool advTerminalRenders = (_mode == NELSON_ENGINE_MODE::ADVANCED_TERMINAL);
     if (advTerminalRenders || po.haveNotebookKernel() || po.haveDap()) {
         NelsonConfiguration::getInstance()->setWebGraphicsMode(true);
     }

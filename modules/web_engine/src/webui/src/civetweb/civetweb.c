@@ -6448,6 +6448,29 @@ mg_write(struct mg_connection* conn, const void* buf, size_t len)
     return total;
 }
 
+/* NELSON PATCH: writes all the bytes of a websocket frame. A slow reader is waited for,
+ * because a frame cut by the write timeout corrupts the stream for good. */
+static int
+ws_write_whole(struct mg_connection* conn, const char* buf, size_t len)
+{
+    size_t sent = 0;
+    if ((conn == NULL) || (len > INT_MAX)) {
+        return -1;
+    }
+    conn->request_state = 10;
+    while (sent < len) {
+        int n = push_inner(
+            conn->phys_ctx, NULL, conn->client.sock, conn->ssl, buf + sent, (int)(len - sent), 30.0);
+        if (n > 0) {
+            sent += (size_t)n;
+        } else if ((n != -1) || !STOP_FLAG_IS_ZERO(&conn->phys_ctx->stop_flag)) {
+            return -1;
+        }
+    }
+    conn->num_bytes_sent += (int64_t)sent;
+    return (int)sent;
+}
+
 /* Send a chunk, if "Transfer-Encoding: chunked" is used */
 CIVETWEB_API int
 mg_send_chunk(struct mg_connection* conn, const char* chunk, unsigned int chunk_len)
@@ -12491,7 +12514,7 @@ mg_websocket_write_exec(
         headerLen += 4;
     }
 
-    retval = mg_write(conn, header, headerLen);
+    retval = ws_write_whole(conn, (const char*)header, headerLen);
     if (retval != (int)headerLen) {
         /* Did not send complete header */
         retval = -1;
@@ -12503,7 +12526,7 @@ mg_websocket_write_exec(
                 mg_free(deflated);
             } else
 #endif
-                retval = mg_write(conn, data, dataLen);
+                retval = ws_write_whole(conn, data, dataLen);
         }
         /* if dataLen == 0, the header length (2) is returned */
     }

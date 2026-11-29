@@ -8,18 +8,22 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { DrawPrimitive, FigureWebGlMesh } from '../rpc/types';
+import type {
+  DrawPrimitive,
+  FigureAxesCamera,
+  FigureSurfaceGrid,
+  FigureWebGlMesh,
+} from '../rpc/types';
 import { FigureRasterWebGlCanvas } from './FigureRasterWebGlCanvas';
+import type { MarkerSpriteBatch } from './figureMarkerSprites';
+import { figureDepthParts, figureGpuLayers, figureSceneMeshes } from './figureGpuScene';
 import { FigureWebGlCanvas } from './FigureWebGlCanvas';
 import type { FigureWebGlBackend } from './figureWebGlRenderer';
 import {
   canCreateRgbaImageBitmap,
   closeCachedImageSource,
-  figureBaseLayerPrimitives,
+  figureFlatLayers,
   figureImageCacheKeys,
-  figureRasterBaseLayerPrimitives,
-  figureRasterOverlayPrimitives,
-  figureTextOverlayPrimitives,
   imageCacheKey,
   isRasterTextureFrameCandidate,
   paintFigure2D,
@@ -253,24 +257,29 @@ function rgbaCanvas(
   });
 }
 //=============================================================================
+const NO_MARKERS: MarkerSpriteBatch[] = [];
+const NO_PRIMITIVES: DrawPrimitive[] = [];
+const NO_MESHES: FigureWebGlMesh[] = [];
+//=============================================================================
 export function FigureCanvas({
   handle,
-  primitives,
+  primitives: allPrimitives,
   webglMeshes = [],
-  softwareFallbackImage,
+  surfaceGrids = [],
+  axesCameras,
   width,
   height,
   panOffset = null,
-  onWebGlBackendChange,
 }: {
   handle: number;
   primitives: DrawPrimitive[];
   webglMeshes?: FigureWebGlMesh[];
-  softwareFallbackImage?: string;
+  surfaceGrids?: FigureSurfaceGrid[];
+  // Cameras of the axes as shown: they say which axes the GPU draws.
+  axesCameras?: FigureAxesCamera[];
   width: number;
   height: number;
   panOffset?: { dx: number; dy: number } | null;
-  onWebGlBackendChange?: (backend: FigureWebGlBackend | 'software') => void;
 }): JSX.Element {
   const ref = useRef<HTMLCanvasElement>(null);
   const textOverlayRef = useRef<HTMLCanvasElement>(null);
@@ -282,28 +291,51 @@ export function FigureCanvas({
   const rasterRenderer = useMemo(() => requestedRasterRenderer(), []);
   const textOverlayRenderer = useMemo(() => requestedTextOverlayRenderer(), []);
   const canvasTransferMode = useMemo(() => requestedCanvasTransferMode(), []);
-  const rasterCandidate = useMemo(() => isRasterTextureFrameCandidate(primitives), [primitives]);
-  const rasterLayerCandidate = rasterRenderer === 'webgl' && rasterCandidate;
-  const geometryLayerCandidate = webglMeshes.length > 0;
-  const overlayPrimitives = useMemo(
-    () =>
-      rasterLayerCandidate
-        ? figureRasterOverlayPrimitives(primitives)
-        : figureTextOverlayPrimitives(primitives),
-    [primitives, rasterLayerCandidate]
+  const geometryLayerCandidate = webglMeshes.length > 0 || surfaceGrids.length > 0;
+  // Once the GPU draws the scene, the markers of its 3-D axes join it: they are then
+  // tested in depth against the surfaces instead of always sitting over or under them.
+  const [geometryBackend, setGeometryBackend] = useState<FigureWebGlBackend | 'unavailable' | null>(
+    null
   );
+  const gpuScene = geometryLayerCandidate && geometryBackend === 'webgl2';
+  // What the 2-D canvas draws under the scene, over it, and the lines the GPU takes over.
+  const layers = useMemo(
+    () =>
+      gpuScene
+        ? figureGpuLayers(allPrimitives, axesCameras, webglMeshes.length, surfaceGrids.length)
+        : null,
+    [allPrimitives, axesCameras, gpuScene, surfaceGrids.length, webglMeshes.length]
+  );
+  // Markers and strokes of the 3-D axes that carry their depth join the GPU scene.
+  const {
+    flat: primitives,
+    markers: markerBatches,
+    meshes: depthLineMeshes,
+  } = useMemo(
+    () =>
+      gpuScene
+        ? figureDepthParts(layers?.under ?? allPrimitives, width, height)
+        : { flat: allPrimitives, markers: NO_MARKERS, meshes: NO_MESHES },
+    [allPrimitives, gpuScene, height, layers, width]
+  );
+  const sceneMeshes = useMemo(
+    () => figureSceneMeshes(layers, webglMeshes, depthLineMeshes),
+    [depthLineMeshes, layers, webglMeshes]
+  );
+  const overPrimitives = layers?.over ?? NO_PRIMITIVES;
+  const hasOverLayer = overPrimitives.some((primitive) => !primitive.kind.startsWith('clip'));
+  const rasterCandidate = useMemo(() => isRasterTextureFrameCandidate(primitives), [primitives]);
   // Keep labels on the same layer when a filled surface becomes wireframe.
   // Dense raster frames also carry browser-rendered text above their image.
-  const needsTextOverlay = overlayPrimitives.length > 0;
-  const basePrimitives = useMemo(
-    () =>
-      needsTextOverlay
-        ? rasterLayerCandidate
-          ? figureRasterBaseLayerPrimitives(primitives)
-          : figureBaseLayerPrimitives(primitives)
-        : primitives,
-    [needsTextOverlay, primitives, rasterLayerCandidate]
+  const {
+    base: basePrimitives,
+    overlay: overlayPrimitives,
+    raster: rasterLayerCandidate,
+  } = useMemo(
+    () => figureFlatLayers(primitives, rasterRenderer === 'webgl'),
+    [primitives, rasterRenderer]
   );
+  const needsTextOverlay = overlayPrimitives.length > 0;
   const [rasterWebGlAvailable, setRasterWebGlAvailable] = useState(false);
   const rasterWebGlActive = rasterLayerCandidate && rasterWebGlAvailable;
 
@@ -604,11 +636,12 @@ export function FigureCanvas({
       {geometryLayerCandidate && (
         <FigureWebGlCanvas
           handle={handle}
-          meshes={webglMeshes}
+          meshes={sceneMeshes}
+          grids={surfaceGrids}
+          markers={markerBatches}
           width={width}
           height={height}
-          softwareFallbackImage={rasterLayerCandidate ? undefined : softwareFallbackImage}
-          onBackendChange={onWebGlBackendChange}
+          onBackendChange={setGeometryBackend}
         />
       )}
       {needsTextOverlay && (
@@ -625,6 +658,15 @@ export function FigureCanvas({
             pointerEvents: 'none',
           }}
         />
+      )}
+      {hasOverLayer && (
+        // Painted after the data of the 3-D axes: ticks, labels, legends, colorbars.
+        <div
+          data-figure-layer="over-scene"
+          style={{ position: 'absolute', left: 0, top: 0, width, height, pointerEvents: 'none' }}
+        >
+          <FigureCanvas handle={handle} primitives={overPrimitives} width={width} height={height} />
+        </div>
       )}
     </div>
   );

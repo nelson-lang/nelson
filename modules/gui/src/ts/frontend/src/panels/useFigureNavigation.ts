@@ -16,16 +16,23 @@ import type { FigureDisplayListResult } from '../rpc/types';
 import { hitFigureAxes, pickRotatableAxes } from './figureAxes';
 import { startFigurePanAt } from './figurePan';
 import { figureHistoryGroup } from './figureHistory';
+import type { FigureLocalView } from './figureLocalView';
+import type { FigureLocalHost } from './figureNavigationSession';
 //=============================================================================
 interface Options {
   handle: number;
   dl: FigureDisplayListResult | null;
   displayListParams: () => Record<string, unknown>;
-  apply: (frame: FigureDisplayListResult) => void;
+  // `settled` marks the frame that ends a gesture: the page then drops its own view.
+  apply: (frame: FigureDisplayListResult, settled: boolean) => void;
+  // Draws the figure under this view at once, ahead of the engine; null drops it.
+  viewLocally: (view: FigureLocalView | null) => void;
   axes: FigureAxesState | null;
   selectAxes: (handle: number) => void;
   action: (request: Record<string, unknown>) => Promise<void>;
   refreshProperties: () => Promise<void>;
+  // Lets a pan draw each step at once from the last painted frame.
+  localHost?: FigureLocalHost;
 }
 //=============================================================================
 // Drag distance (px) that turns a modeless press into a pan/rotate instead of a
@@ -79,12 +86,14 @@ export function useFigureNavigation(options: Options) {
       .then(
         ordered((frame) => {
           if (frame && ticket === generation.current && alive.current) {
-            options.apply(frame);
+            options.apply(frame, !request.compactView);
             if (!request.compactView) void options.refreshProperties();
           }
         })
       )
-      .catch(() => undefined)
+      .catch(() => {
+        if (!request.compactView && alive.current) options.viewLocally(null);
+      })
       .finally(() => {
         if (ticket !== generation.current) return;
         rotating.current = false;
@@ -111,6 +120,8 @@ export function useFigureNavigation(options: Options) {
   const startRotateAt = (rect: Rect, originX: number, originY: number) => {
     if (!dl || !dl.is3d) return;
     cancelDrag.current?.();
+    // A pan or zoom still held reaches the engine before the rotation.
+    options.localHost?.session?.flush();
     const picked = pickRotatableAxes(dl.rotatableAxes, rect, originX, originY);
     const view = picked?.view ?? dl.view;
     if (!view) return;
@@ -140,6 +151,8 @@ export function useFigureNavigation(options: Options) {
       if (frame === null)
         frame = requestAnimationFrame(() => {
           frame = null;
+          // The page turns the scene itself; the engine follows for ticks and labels.
+          options.viewLocally({ axesHandle, azimuth, elevation });
           send(true);
         });
     };
@@ -153,7 +166,10 @@ export function useFigureNavigation(options: Options) {
     };
     const up = () => {
       cleanup();
-      if (moved && alive.current) send(false);
+      if (moved && alive.current) {
+        options.viewLocally({ axesHandle, azimuth, elevation });
+        send(false);
+      }
     };
     cancelDrag.current = up;
     rotationEnd.current = up;
@@ -170,6 +186,7 @@ export function useFigureNavigation(options: Options) {
       selectAxes,
       action,
       cancelDrag,
+      host: options.localHost,
     });
   };
 

@@ -177,22 +177,48 @@ GuiRpc::figureGetDisplayList(const nlohmann::json& params)
     if (!ensureGraphicsBridge() || m_displayListFn == nullptr) {
         throw std::runtime_error("native figure rendering not available");
     }
+    // A "softwareFallback" parameter is accepted and has no effect.
     const long long handle = params.value("handle", 0LL);
-    const bool softwareFallback = params.value("softwareFallback", true);
+    const bool compact = false;
+    return figureFrameReply(handle, compact, params.value("binary", false));
+}
+//=============================================================================
+nlohmann::json
+GuiRpc::figureFrameReply(long long handle, bool compact, bool binary)
+{
+    // Same bits as NLS_WEB_FRAME_* in the graphics module.
+    constexpr int FRAME_COMPACT = 2;
+    constexpr int FRAME_BINARY = 4;
+    constexpr int FRAME_LIVE = 32;
+    auto assignSink = [](void* ctx, const char* data, int len) {
+        static_cast<std::string*>(ctx)->assign(data, static_cast<size_t>(len));
+    };
+    const int baseFlags = (compact ? FRAME_COMPACT : 0) | FRAME_LIVE;
+    if (binary && m_renderFrameFn != nullptr) {
+        std::string frame;
+        bool rendered = false;
+        runOnInterpreterThread([&] {
+            rendered = m_renderFrameFn(handle, baseFlags | FRAME_BINARY, assignSink, &frame);
+        });
+        if (!rendered) {
+            throw std::runtime_error("figure " + std::to_string(handle) + " not available");
+        }
+        const uint32_t frameId = m_server->sendBinaryRpcFrame(handle, frame);
+        if (frameId != 0) {
+            // A full frame just reached the page: its push window starts fresh.
+            if (!compact) {
+                m_server->resetFigureFrameCredit(handle);
+            }
+            return { { "handle", handle }, { "binaryFrame", frameId } };
+        }
+    }
     RenderDisplayListFn renderFn = m_displayListFn;
-    if (!softwareFallback && m_displayListNoFallbackFn != nullptr) {
-        renderFn = m_displayListNoFallbackFn;
+    if (compact && m_displayListInteractiveFrameFn != nullptr) {
+        renderFn = m_displayListInteractiveFrameFn;
     }
     std::string json;
     bool ok = false;
-    runOnInterpreterThread([&] {
-        ok = renderFn(
-            handle,
-            [](void* ctx, const char* data, int len) {
-                static_cast<std::string*>(ctx)->assign(data, static_cast<size_t>(len));
-            },
-            &json);
-    });
+    runOnInterpreterThread([&] { ok = renderFn(handle, assignSink, &json); });
     if (!ok) {
         throw std::runtime_error("figure " + std::to_string(handle) + " not available");
     }
@@ -221,32 +247,21 @@ GuiRpc::figureSetView(const nlohmann::json& params)
     const long long axesHandle = params.value("axesHandle", 0LL);
     const double azimuth = params.value("azimuth", 0.0);
     const double elevation = params.value("elevation", 0.0);
-    const bool softwareFallback = params.value("softwareFallback", true);
+    // A "softwareFallback" parameter is accepted and has no effect.
     const bool compactView = params.value("compactView", false);
     bool ok = false;
     runOnInterpreterThread([&] { ok = m_setAxesViewFn(handle, axesHandle, azimuth, elevation); });
     if (!ok) {
         throw std::runtime_error("figure " + std::to_string(handle) + " has no axes to rotate");
     }
-    if (compactView && !softwareFallback && m_displayListInteractiveFrameFn != nullptr
+    if (compactView && m_displayListInteractiveFrameFn != nullptr
         && m_markViewOnlyFrameFn != nullptr) {
-        std::string json;
-        bool rendered = false;
-        runOnInterpreterThread([&] {
-            m_markViewOnlyFrameFn(handle);
-            rendered = m_displayListInteractiveFrameFn(
-                handle,
-                [](void* ctx, const char* data, int len) {
-                    static_cast<std::string*>(ctx)->assign(data, static_cast<size_t>(len));
-                },
-                &json);
-        });
-        if (rendered) {
-            nlohmann::json dl = nlohmann::json::parse(json, nullptr, false);
-            if (!dl.is_discarded()) {
-                dl["handle"] = handle;
-                return dl;
-            }
+        runOnInterpreterThread([&] { m_markViewOnlyFrameFn(handle); });
+        try {
+            const bool compact = true;
+            return figureFrameReply(handle, compact, params.value("binary", false));
+        } catch (const std::runtime_error&) {
+            // Fall back to the full display list below.
         }
     }
     // Re-rendered display list in the same round-trip keeps rotation responsive.
@@ -267,11 +282,14 @@ GuiRpc::figureSetSize(const nlohmann::json& params)
     // the script and raise SizeChangedFcn twice. The page converges on the frame returned.
     const int baseWidth = params.value("baseWidth", 0);
     const int baseHeight = params.value("baseHeight", 0);
+    // A hidden figure has no window on screen: what its page measures there says nothing
+    // about the figure, which keeps the size its script gave it.
+    const bool hidden = m_server != nullptr && m_server->figureEngineHidden(handle);
     bool ok = false;
     runOnInterpreterThread([&] {
         const bool stale = baseWidth > 0 && baseHeight > 0 && m_isFigureSizeFn != nullptr
             && !m_isFigureSizeFn(handle, baseWidth, baseHeight);
-        ok = stale || m_setFigureSizeFn(handle, width, height);
+        ok = hidden || stale || m_setFigureSizeFn(handle, width, height);
     });
     if (!ok) {
         throw std::runtime_error("figure " + std::to_string(handle) + " could not be resized");

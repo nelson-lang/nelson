@@ -32,6 +32,20 @@ enum class FigureWindowStyle : int
     AlwaysOnTop = 3
 };
 //=============================================================================
+// One picture asked from a page: a binary figure frame laid out at `width` x `height`
+// logical pixels, drawn `pixelRatio` times larger on `outputWidth` x `outputHeight` pixels.
+struct WebFigureCaptureRequest
+{
+    const char* frame { nullptr };
+    int frameLength { 0 };
+    int width { 0 };
+    int height { 0 };
+    int outputWidth { 0 };
+    int outputHeight { 0 };
+    double pixelRatio { 1.0 };
+    // Only what the GPU draws, on a transparent background.
+    bool sceneOnly { false };
+};
 struct WebFigureFrameAttachment
 {
     const char* id { nullptr };
@@ -89,6 +103,16 @@ public:
     hasWebFigureFrameHook() const;
     bool
     hasWebFigureFrameAttachmentHook() const;
+    // A host that reads binary figure frames turns this on with its frame hook.
+    void
+    setWebFigureFrameBinary(bool binary);
+    bool
+    webFigureFrameBinary() const;
+    // Flow control: the host says whether its page can take one more frame of this figure.
+    void
+    setWebFigureFrameReadyHook(bool (*fn)(void*, long long), void* ctx);
+    bool
+    webFigureFrameReady(long long handle);
     void
     pushWebFigureFrame(long long handle, const char* json, int len);
     void
@@ -173,6 +197,16 @@ public:
     queryWebFigureNativeGeometry(
         long long handle, double* x, double* y, double* width, double* height);
     //=============================================================================
+    // A host with pages draws a figure frame to a picture, returned as PNG in base64:
+    // getframe and the image exports. False when no page answered in time.
+    void
+    setWebFigureCaptureHook(
+        bool (*fn)(void*, const WebFigureCaptureRequest&, std::string&), void* ctx);
+    bool
+    hasWebFigureCaptureHook() const;
+    bool
+    captureWebFigure(const WebFigureCaptureRequest& request, std::string& image);
+    //=============================================================================
     void
     setWebLaunchMode(const std::string& mode);
     std::string
@@ -233,6 +267,11 @@ private:
     std::string m_webLaunchUrl;
     uint64_t m_webLaunchPort { 0 };
     bool m_webViewUnavailableAtLaunch { false };
+    bool m_webFigureFrameBinary { false };
+    bool (*m_webFigureFrameReadyFn)(void*, long long) = nullptr;
+    void* m_webFigureFrameReadyCtx = nullptr;
+    bool (*m_webFigureCaptureFn)(void*, const WebFigureCaptureRequest&, std::string&) = nullptr;
+    void* m_webFigureCaptureCtx = nullptr;
     //=============================================================================
 };
 //=============================================================================

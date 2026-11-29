@@ -506,6 +506,10 @@ private:
     void
     setupProjection(RenderInterface& gc, bool updateLimits = true);
     void
+    reportCamera(RenderInterface& gc);
+    void
+    reportDecorations(RenderInterface& gc);
+    void
     setupOrthographicProjection(RenderInterface& gc, const std::vector<double>& scale,
         const std::vector<double>& position, std::vector<double> bounds, double defaultViewAngle,
         bool angleSpansWidth);

@@ -9,14 +9,23 @@
 %=============================================================================
 % <--ADV-CLI MODE-->
 % <--RELEASE ONLY-->
+% The curve of a 3-D axes travels as a line mesh: its pixels come from the mesh matrices.
 function points = tracePoints(f)
-  frame = jsondecode(__web_display_list__(f));
-  points = '';
-  for k = 1:numel(frame.primitives)
-    p = frame.primitives{k};
-    if isfield(p, 'stroke') && strcmp(p.stroke, 'rgba(255,0,255,1.000000)') && isfield(p, 'pointsB64')
-      points = [points p.pointsB64];
+  bytes = __web_figure_frame__(f);
+  headerLength = double(typecast(bytes(5:8), 'uint32'));
+  frame = jsondecode(char(bytes(9:8 + headerLength)));
+  points = [];
+  for k = 1:numel(frame.webglMeshes)
+    mesh = frame.webglMeshes(k);
+    if iscell(mesh), mesh = mesh{1}; end
+    if mesh.drawFaces || max(abs(mesh.lineColor(:)' - [1 0 1 1])) > 1e-6
+      continue;
     end
+    first = 8 + headerLength + mesh.positionsBin(1) + 1;
+    xyz = reshape(double(typecast(bytes(first:first + mesh.positionsBin(2) - 1), 'single')), 3, []);
+    clip = reshape(mesh.projection, 4, 4) * reshape(mesh.model, 4, 4) * [xyz; ones(1, size(xyz, 2))];
+    viewport = mesh.viewport(:)';
+    points = [points, viewport(1:2)' + (clip(1:2, :) ./ clip(4, :) + 1) / 2 .* viewport(3:4)'];
   end
   asserts.istrue(~isempty(points));
 end
@@ -64,7 +73,8 @@ for scales = 0:7
               'CameraUpVector', [0 0 1], 'CameraViewAngle', 18);
           end
         end
-        asserts.isequal(tracePoints(f), tracePoints(g));
+        % Pixels computed from the mesh matrices agree to the last bits, not exactly.
+        asserts.isapprox(tracePoints(f), tracePoints(g), 1e-9);
         for pair = [fh gh; ah bh]
           __web_figure_action__(pair(1), jsonencode(struct('action', 'reference', 'axesHandle', pair(2))));
         end
@@ -92,19 +102,19 @@ for scales = 0:7
             asserts.isapprox(limits, original(k, :) + delta(k), 1e-8);
           end
         end
-        asserts.isequal(tracePoints(f), tracePoints(g));
+        asserts.isapprox(tracePoints(f), tracePoints(g), 1e-9);
         for pair = [fh gh; ah bh]
           __web_figure_action__(pair(1), jsonencode(struct('action', 'zoom', 'axesHandle', pair(2), 'factor', 1.25)));
           __web_figure_action__(pair(1), jsonencode(struct('action', 'view', 'axesHandle', pair(2), 'azimuth', -52, ...
             'elevation', 22)));
         end
-        asserts.isequal(tracePoints(f), tracePoints(g));
+        asserts.isapprox(tracePoints(f), tracePoints(g), 1e-9);
         for pair = [fh gh; ah bh]
           __web_figure_action__(pair(1), jsonencode(struct('action', 'restore', 'axesHandle', pair(2))));
         end
         asserts.isapprox([a.XLim; a.YLim; a.ZLim], original, 1e-8);
         asserts.isapprox(a.CameraPosition, camera, 1e-8);
-        asserts.isequal(tracePoints(f), tracePoints(g));
+        asserts.isapprox(tracePoints(f), tracePoints(g), 1e-9);
         orientation = a.View;
         for pair = [fh gh; ah bh]
           __web_figure_action__(pair(1), jsonencode(struct('action', 'fit', 'axesHandle', pair(2))));

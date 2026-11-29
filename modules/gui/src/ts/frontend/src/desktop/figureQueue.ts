@@ -45,10 +45,7 @@ export async function withFigureSlot<T>(run: () => Promise<T>): Promise<T> {
   }
 }
 //=============================================================================
-export function fetchDisplayList(params: {
-  handle: number;
-  softwareFallback?: boolean;
-}): Promise<FigureDisplayListResult> {
+export function fetchDisplayList(params: { handle: number }): Promise<FigureDisplayListResult> {
   return withFigureSlot(() => rpc<FigureDisplayListResult>('figure.getDisplayList', params));
 }
 //=============================================================================

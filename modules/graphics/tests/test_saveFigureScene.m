@@ -32,6 +32,9 @@ s3 = jsondecode(fileread(scene_3d));
 asserts.istrue(s3.is3d);
 asserts.istrue(isfield(s3, 'webglMeshes'));
 asserts.istrue(~isempty(s3.webglMeshes));
+% The picture a reader without WebGL shows is the one the page draws of the figure.
+asserts.istrue(startsWith(s3.softwareFallbackImage, 'data:image/png;base64,iVBORw0KGgo'));
+asserts.istrue(length(s3.softwareFallbackImage) > 5000);
 close(g);
 %=============================================================================
 h = figure('Visible', 'off');

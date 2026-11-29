@@ -10,7 +10,7 @@
 #include <cstdint>
 #include <string>
 #include <chrono>
-#include <thread>
+#include <unordered_map>
 #include "DrawNow.hpp"
 #include "WebDesktopBridge.hpp"
 #include "WebFigureFramePush.hpp"
@@ -25,18 +25,20 @@
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
 #include "WebFigureAnimation.hpp"
+#include "RenderWeb.hpp"
 //=============================================================================
 namespace Nelson {
 //=============================================================================
 static constexpr long long DRAWNOW_LIMIT_RATE_INTERVAL_MS = 16;
-// Streamed web animation frames are throttled to ~60 fps. The client re-fetches the final
-// state at the next prompt, so a dropped last frame is fine. A few milliseconds are budgeted
-// for display-list encoding and websocket delivery.
+// Frames of one figure leave at least this far apart; a drawnow that comes sooner drops its
+// frame without waiting, and the page fetches the final state when the script yields.
 static constexpr long long DRAWNOW_WEB_PUSH_INTERVAL_US = 10000;
-// Busy-wait window before the frame deadline. Keep it short: the yield() loop burns a full
-// core for its whole duration.
-static constexpr long long DRAWNOW_WEB_SPIN_MARGIN_US = 500;
+// A figure painted this recently is not painted again only to settle its layout.
+static constexpr long long DRAWNOW_SETTLE_INTERVAL_US = 100000;
 static constexpr int DRAWNOW_RENDER_SYNC_TIMEOUT_MS = 250;
+//=============================================================================
+static void
+settleFigureLayout(int64 figureHandle);
 //=============================================================================
 static void
 updateSubplotTextAutoFontSize(GOFigure* goFigure)
@@ -107,6 +109,7 @@ drawNow(DrawNowMode mode)
         return;
     }
 
+    const auto drawStart = std::chrono::steady_clock::now();
     std::vector<int64> figures = getFigureGraphicsObjects();
     // Figures whose rendering state was invalid this drawnow. The web frame hook below
     // streams a frame only for these: a settled figure has nothing new to show, so an
@@ -163,34 +166,70 @@ drawNow(DrawNowMode mode)
     // script yields at the prompt.
     WebDesktopBridge* bridge = WebDesktopBridge::getInstance();
     if (bridge->hasWebFigureFrameHook() && !dirtyFigures.empty()) {
-        // Pace the loop to ~60 fps by sleeping the rest of the frame interval. The browser has
-        // no Qt repaint to pace it, so an un-delayed loop would finish instantly.
-        using clock = std::chrono::steady_clock;
-        static clock::time_point lastPush;
-        if (mode != DrawNowMode::LimitRate && lastPush != clock::time_point {}) {
-            const auto deadline
-                = lastPush + std::chrono::microseconds(DRAWNOW_WEB_PUSH_INTERVAL_US);
-            const auto remaining
-                = std::chrono::duration_cast<std::chrono::microseconds>(deadline - clock::now());
-            if (remaining.count() > DRAWNOW_WEB_SPIN_MARGIN_US) {
-                std::this_thread::sleep_for(
-                    remaining - std::chrono::microseconds(DRAWNOW_WEB_SPIN_MARGIN_US));
-            }
-            while (clock::now() < deadline) {
-                std::this_thread::yield();
-            }
-        }
-        lastPush = clock::now();
         for (auto f : dirtyFigures) {
-            if (webFigureFramePushedWithin(static_cast<int64_t>(f), DRAWNOW_WEB_PUSH_INTERVAL_US)) {
+            const auto handle = static_cast<int64_t>(f);
+            // The repaint above may have streamed this state already.
+            const long long sinceStart = std::chrono::duration_cast<std::chrono::microseconds>(
+                std::chrono::steady_clock::now() - drawStart)
+                                             .count();
+            if (webFigureFramePushedWithin(handle, sinceStart + 1)) {
                 continue;
             }
-            if (pushWebFigureAnimationFrame(bridge, static_cast<int64_t>(f))) {
+            if (webFigureFramePushedWithin(handle, DRAWNOW_WEB_PUSH_INTERVAL_US)) {
+                continue;
+            }
+            if (pushWebFigureAnimationFrame(bridge, handle)) {
                 // Feeds the shared throttle so the property-set repaint path does not re-render.
-                noteWebFigureFramePushed(static_cast<int64_t>(f));
+                noteWebFigureFramePushed(handle);
+            } else {
+                settleFigureLayout(f);
             }
         }
+    } else {
+        for (auto f : dirtyFigures) {
+            settleFigureLayout(f);
+        }
     }
+}
+//=============================================================================
+// Paints the figure to a recorder that is dropped. Painting places what depends on the
+// drawing itself (titles, labels, automatic insets): after drawnow a script then reads
+// the same values whether or not a page took a frame. In a loop a figure painted less than
+// DRAWNOW_SETTLE_INTERVAL_US ago is left as is.
+static void
+settleFigureLayout(int64 figureHandle)
+{
+    GOFigureHost* window = getFigure(figureHandle);
+    GOFigure* figure = window != nullptr ? window->hostFigure() : nullptr;
+    if (figure == nullptr) {
+        return;
+    }
+    using clock = std::chrono::steady_clock;
+    static std::unordered_map<int64, std::pair<GOFigure*, clock::time_point>> settled;
+    const auto now = clock::now();
+    const auto found = settled.find(figureHandle);
+    const bool settledRecently = found != settled.end() && found->second.first == figure
+        && now - found->second.second < std::chrono::microseconds(DRAWNOW_SETTLE_INTERVAL_US);
+    if (settledRecently
+        || webFigureFramePushedWithin(
+            static_cast<int64_t>(figureHandle), DRAWNOW_SETTLE_INTERVAL_US)) {
+        return;
+    }
+    settled[figureHandle] = { figure, now };
+    int width = figure->getWidth();
+    int height = figure->getHeight();
+    if (width <= 0 || height <= 0) {
+        const std::vector<double> position = defaultFigurePosition();
+        if (position.size() >= 4) {
+            width = static_cast<int>(position[2]);
+            height = static_cast<int>(position[3]);
+        }
+    }
+    if (width <= 0 || height <= 0) {
+        return;
+    }
+    RenderWeb recorder(0, 0, width, height, false);
+    figure->paintMe(recorder);
 }
 //=============================================================================
 } // namespace Nelson

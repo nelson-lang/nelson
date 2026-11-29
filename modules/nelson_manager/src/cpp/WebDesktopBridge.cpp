@@ -115,6 +115,58 @@ WebDesktopBridge::hasWebFigureFrameAttachmentHook() const
 }
 //=============================================================================
 void
+WebDesktopBridge::setWebFigureFrameBinary(bool binary)
+{
+    this->m_webFigureFrameBinary = binary;
+}
+//=============================================================================
+bool
+WebDesktopBridge::webFigureFrameBinary() const
+{
+    return this->m_webFigureFrameBinary;
+}
+//=============================================================================
+void
+WebDesktopBridge::setWebFigureFrameReadyHook(bool (*fn)(void*, long long), void* ctx)
+{
+    this->m_webFigureFrameReadyFn = fn;
+    this->m_webFigureFrameReadyCtx = ctx;
+}
+//=============================================================================
+bool
+WebDesktopBridge::webFigureFrameReady(long long handle)
+{
+    if (this->m_webFigureFrameReadyFn == nullptr) {
+        return true;
+    }
+    return this->m_webFigureFrameReadyFn(this->m_webFigureFrameReadyCtx, handle);
+}
+//=============================================================================
+void
+WebDesktopBridge::setWebFigureCaptureHook(
+    bool (*fn)(void*, const WebFigureCaptureRequest&, std::string&), void* ctx)
+{
+    this->m_webFigureCaptureFn = fn;
+    this->m_webFigureCaptureCtx = ctx;
+}
+//=============================================================================
+bool
+WebDesktopBridge::hasWebFigureCaptureHook() const
+{
+    return this->m_webFigureCaptureFn != nullptr;
+}
+//=============================================================================
+bool
+WebDesktopBridge::captureWebFigure(const WebFigureCaptureRequest& request, std::string& image)
+{
+    if (this->m_webFigureCaptureFn == nullptr || request.frame == nullptr
+        || request.frameLength <= 0) {
+        return false;
+    }
+    return this->m_webFigureCaptureFn(this->m_webFigureCaptureCtx, request, image);
+}
+//=============================================================================
+void
 WebDesktopBridge::pushWebFigureFrame(long long handle, const char* json, int len)
 {
     if (this->m_webFigureFrameFn != nullptr) {
