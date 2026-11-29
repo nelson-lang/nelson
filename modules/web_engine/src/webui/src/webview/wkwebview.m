@@ -19,6 +19,36 @@
 
 #import <Cocoa/Cocoa.h>
 #import <WebKit/WebKit.h>
+// TEMP DEBUG BEGIN
+#import <objc/objc-exception.h>
+#include <execinfo.h>
+#include <unistd.h>
+static objc_exception_preprocessor nlsPreviousPreprocessor = NULL;
+static id nlsLogException(id exception) {
+    const char* dir = getenv("NLS_DBG_EXC");
+    if (dir != NULL && [exception isKindOfClass:[NSException class]]) {
+        char path[1024];
+        snprintf(path, sizeof(path), "%s/%d.log", dir, (int)getpid());
+        FILE* f = fopen(path, "a");
+        if (f != NULL) {
+            NSException* e = (NSException*)exception;
+            fprintf(f, "%s: %s\nmain=%d\n", [[e name] UTF8String], [[e reason] UTF8String], (int)[NSThread isMainThread]);
+            void* frames[64];
+            int n = backtrace(frames, 64);
+            char** symbols = backtrace_symbols(frames, n);
+            for (int i = 0; i < n; i++) fprintf(f, "  %s\n", symbols[i]);
+            free(symbols);
+            fclose(f);
+        }
+    }
+    return nlsPreviousPreprocessor ? nlsPreviousPreprocessor(exception) : exception;
+}
+__attribute__((constructor)) static void nlsInstallExceptionLog(void) {
+    if (getenv("NLS_DBG_EXC") != NULL) {
+        nlsPreviousPreprocessor = objc_setExceptionPreprocessor(nlsLogException);
+    }
+}
+// TEMP DEBUG END
 extern void nelson_configure_figure_printing(WKUserContentController* controller);
 
 #define WEBUI_MAX_IDS (256) // Max windows, servers and threads
@@ -450,8 +480,8 @@ void _webui_macos_wv_set_hosted(bool status) {
         if (webViews[i] == webView) {
             NSWindow *window = windows[i];
             [window setTitle:title];
-            [NSApp activateIgnoringOtherApps:YES];
-            [window makeKeyAndOrderFront:nil];
+            // NELSON PATCH: a page load neither shows nor activates: a hidden window stays
+            // hidden, and windows of several processes stop taking the focus from each other.
             [window makeFirstResponder:webView];
             #ifdef WEBUI_LOG
             printf("[ObjC]\t\t\tdidFinishNavigation([%d])\n", i);
@@ -610,6 +640,14 @@ bool _webui_macos_wv_new(int index, bool frameless, bool resizable,
     } @catch (NSException *exception) {
         (void)exception;
     }
+    // NELSON PATCH: hidden figure and export pages answer the engine, which waits for them.
+    // WebKit must not suspend or throttle a page it sees as hidden (display asleep, window hidden).
+    @try {
+        [[configuration preferences] setValue:@NO forKey:@"pageVisibilityBasedProcessSuppressionEnabled"];
+        [[configuration preferences] setValue:@NO forKey:@"hiddenPageDOMTimerThrottlingEnabled"];
+    } @catch (NSException *exception) {
+        (void)exception;
+    }
     WKWebView* webView = [[WebUIWebView alloc] initWithFrame:[[window contentView] bounds]
                                                configuration:configuration];
     [configuration release];
@@ -619,6 +657,12 @@ bool _webui_macos_wv_new(int index, bool frameless, bool resizable,
         printf("[ObjC]\t\t\t_webui_macos_wv_new([%d]) -> Failed to create WKWebView\n", index);
         #endif
         return false;
+    }
+    // NELSON PATCH: a window covered by others or off screen still counts as visible.
+    @try {
+        [webView setValue:@NO forKey:@"windowOcclusionDetectionEnabled"];
+    } @catch (NSException *exception) {
+        (void)exception;
     }
     [webView setNavigationDelegate:delegate];
     [webView setAutoresizingMask:(NSViewWidthSizable | NSViewHeightSizable)];

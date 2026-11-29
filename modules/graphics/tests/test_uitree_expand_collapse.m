@@ -115,6 +115,11 @@ function n = visibleRows(fig)
   exportapp(fig, pngFile);
   img = imread(pngFile);
   rmfile(pngFile);
+  scale = size(img, 1) / 220;
+  % Only the inside of the tree (Position [20 10 260 200]): its frame is not a row.
+  inset = ceil(3 * scale);
+  img = img(round(10 * scale) + inset:round(210 * scale) - inset, ...
+    round(20 * scale) + inset:round(280 * scale) - inset, :);
   % 150: the smoothed text of the page leaves a lighter row in the tail of a 'g'.
   dark = (img(:, :, 1) < 150) & (img(:, :, 2) < 150) & (img(:, :, 3) < 150);
   rows = any(dark, 2);
@@ -122,7 +127,6 @@ function n = visibleRows(fig)
   ends = find(diff([rows(:); false]) == -1);
   % Runs of dark rows closer than 4 pixels (at the export scale) belong to one line of
   % text: smoothing can leave a light row inside a glyph.
-  scale = size(img, 1) / 220;
   if isempty(starts)
     n = 0;
   else
