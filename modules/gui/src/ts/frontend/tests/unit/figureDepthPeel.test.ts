@@ -89,6 +89,76 @@ describe('peeled pixels', () => {
   });
 });
 //=============================================================================
+// A WebGL 2 context that records the calls made on it: each constant is its own name, and
+// every target it is asked for is complete unless told otherwise.
+function recordingContext(complete = true): {
+  gl: WebGL2RenderingContext;
+  calls: { name: string; args: unknown[] }[];
+} {
+  const calls: { name: string; args: unknown[] }[] = [];
+  const results: Record<string, (...args: unknown[]) => unknown> = {
+    getContextAttributes: () => ({ stencil: true }),
+    getExtension: () => null,
+    checkFramebufferStatus: () => (complete ? 'FRAMEBUFFER_COMPLETE' : 'FRAMEBUFFER_INCOMPLETE'),
+    getQueryParameter: () => false,
+  };
+  const gl = new Proxy(
+    {},
+    {
+      get: (_target, name: string) => {
+        if (/^[A-Z0-9_]+$/.test(name)) return name;
+        return (...args: unknown[]) => {
+          calls.push({ name, args });
+          return results[name] ? results[name](...args) : {};
+        };
+      },
+    }
+  ) as unknown as WebGL2RenderingContext;
+  return { gl, calls };
+}
+//=============================================================================
+describe('opaque depth of the peeled layers', () => {
+  const link = () => ({} as WebGLProgram);
+
+  it('is a depth target of its own at the samples of the layers, never a copy', () => {
+    const { gl, calls } = recordingContext();
+    const peeler = DepthPeeler.create(gl, link);
+    expect(peeler).not.toBeNull();
+    expect(peeler!.begin(100, 80, 'group', [10, 10, 60, 50])).toBe(true);
+    expect(peeler!.beginOpaque()).toBe(true);
+    expect(calls.some((call) => call.name === 'blitFramebuffer')).toBe(false);
+    expect(calls.some((call) => call.name === 'readPixels')).toBe(false);
+    const depths = calls.filter(
+      (call) => call.name === 'texStorage2D' && call.args[2] === 'DEPTH_COMPONENT32F'
+    );
+    // Two layer depths and the opaque one, all with two samples per pixel side.
+    expect(depths.length).toBe(3);
+    for (const call of depths) expect(call.args.slice(3)).toEqual([200, 160]);
+    const cleared = calls.filter((call) => call.name === 'clear').pop();
+    expect(cleared?.args[0]).toBe('DEPTH_BUFFER_BIT');
+  });
+
+  it('is drawn once per frame for the pixels it already covers', () => {
+    const { gl } = recordingContext();
+    const peeler = DepthPeeler.create(gl, link)!;
+    peeler.begin(100, 80, 'a', [10, 10, 60, 50]);
+    expect(peeler.beginOpaque()).toBe(true);
+    peeler.begin(100, 80, 'b', [20, 20, 40, 40]);
+    expect(peeler.beginOpaque()).toBe(false);
+    peeler.begin(100, 80, 'c', [0, 0, 70, 50]);
+    expect(peeler.beginOpaque()).toBe(true);
+    peeler.sweep(new Set(['a', 'b', 'c']));
+    peeler.begin(100, 80, 'a', [10, 10, 60, 50]);
+    expect(peeler.beginOpaque()).toBe(true);
+  });
+
+  it('leaves the peeling only when its targets cannot be created', () => {
+    const { gl } = recordingContext(false);
+    const peeler = DepthPeeler.create(gl, link)!;
+    expect(peeler.begin(100, 80, 'group', [0, 0, 100, 80])).toBe(false);
+  });
+});
+//=============================================================================
 describe('layer count', () => {
   it('keeps the count while a result is missing', () => {
     expect(nextLayerCount(PEEL_LAYERS_MAX, [true, null, false])).toBe(PEEL_LAYERS_MAX);

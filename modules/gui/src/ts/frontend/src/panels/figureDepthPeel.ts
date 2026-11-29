@@ -8,7 +8,8 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 // Depth peeling of see-through objects that cross: off-screen layers, nearest first, added
-// front to back, then blended over the canvas samples the objects cover.
+// front to back, then blended over the canvas samples the objects cover. The opaque scene
+// is drawn again into a depth target of its own, so the canvas depth is never read.
 //=============================================================================
 export const PEEL_LAYERS_MIN = 2;
 export const PEEL_LAYERS_MAX = 8;
@@ -25,16 +26,15 @@ export const PEEL_FIRST = 1;
 export const PEEL_NEXT = 2;
 //=============================================================================
 // Fragment code shared by the fill programs: drops a fragment hidden by the opaque scene
-// or not behind the layer peeled before.
+// or not behind the layer peeled before. Both depths have the samples of the layers.
 export const PEEL_FRAGMENT_GLSL = `
   uniform int peelMode;
-  uniform int peelScale;
   uniform highp sampler2D peelDepth;
   uniform highp sampler2D peelOpaque;
   void peelTest() {
     if (peelMode == 0) return;
     ivec2 sampleAt = ivec2(gl_FragCoord.xy);
-    if (gl_FragCoord.z > texelFetch(peelOpaque, sampleAt / peelScale, 0).r) discard;
+    if (gl_FragCoord.z > texelFetch(peelOpaque, sampleAt, 0).r) discard;
     if (peelMode == 2 && gl_FragCoord.z <= texelFetch(peelDepth, sampleAt, 0).r) discard;
   }
 `;
@@ -218,6 +218,8 @@ export class DepthPeeler {
   private group: PeelGroup | null = null;
   // Canvas pixels the group begun last can cover: every pass is cut to them.
   private rect: PixelRect = [0, 0, 0, 0];
+  // Pixels and scale of the opaque depth drawn in this frame, which later groups reuse.
+  private opaqueDrawn: { scale: number; rect: PixelRect } | null = null;
   private constructor(
     private readonly gl: WebGL2RenderingContext,
     link: (vertex: string, fragment: string) => WebGLProgram
@@ -250,11 +252,10 @@ export class DepthPeeler {
     }
   }
   //=============================================================================
-  // Sizes the layers, copies the opaque depth and empties the sum of the layers, within the
-  // pixels the group can cover. False when the targets or the depth copy fail.
+  // Sizes the layers and empties their sum within the pixels the group can cover. False
+  // when the targets cannot be created.
   begin(width: number, height: number, key: string, rect: PixelRect): boolean {
     const gl = this.gl;
-    let checked = true;
     const maxScale = peelMaxScale(width, height);
     if (
       !this.targets ||
@@ -269,8 +270,7 @@ export class DepthPeeler {
         (halfFloat ? this.allocate(width, height, maxScale, gl.RGBA16F) : null) ??
         this.allocate(width, height, maxScale, gl.RGBA8);
       if (!this.targets) return false;
-      checked = false;
-      gl.getError();
+      this.opaqueDrawn = null;
     }
     const targets = this.targets;
     const x0 = Math.max(0, rect[0]);
@@ -282,20 +282,43 @@ export class DepthPeeler {
     const scale = peelFrameScale(targets.scale, (x1 - x0) * (y1 - y0), this.group.layers);
     this.frameScale = scale;
     gl.enable(gl.SCISSOR_TEST);
-    this.cut(1);
-    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
-    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, targets.opaqueFramebuffer);
-    gl.blitFramebuffer(x0, y0, x1, y1, x0, y0, x1, y1, gl.DEPTH_BUFFER_BIT, gl.NEAREST);
-    if (!checked && gl.getError() !== gl.NO_ERROR) {
-      gl.disable(gl.SCISSOR_TEST);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      this.releaseTargets();
-      return false;
-    }
     gl.bindFramebuffer(gl.FRAMEBUFFER, targets.accumFramebuffer);
     this.cut(scale);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
+    return true;
+  }
+  //=============================================================================
+  // Binds the opaque depth target, cleared within the pixels of the group, with the depth
+  // state of the canvas passes. False when an earlier group of this frame drew it already.
+  beginOpaque(): boolean {
+    const gl = this.gl;
+    const targets = this.targets;
+    if (!targets) return false;
+    const [x0, y0, x1, y1] = this.rect;
+    const drawn = this.opaqueDrawn;
+    if (
+      drawn &&
+      drawn.scale === this.frameScale &&
+      drawn.rect[0] <= x0 &&
+      drawn.rect[1] <= y0 &&
+      drawn.rect[2] >= x1 &&
+      drawn.rect[3] >= y1
+    ) {
+      return false;
+    }
+    this.opaqueDrawn = { scale: this.frameScale, rect: this.rect };
+    // A target still bound for sampling would make WebGL refuse the draws into it.
+    gl.activeTexture(gl.TEXTURE0 + PEEL_OPAQUE_UNIT);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, targets.opaqueFramebuffer);
+    this.cut(this.frameScale);
+    gl.depthMask(true);
+    gl.clearDepth(1);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LEQUAL);
     return true;
   }
   //=============================================================================
@@ -423,6 +446,7 @@ export class DepthPeeler {
   //=============================================================================
   // Forgets the groups not drawn in the last frame, and frees the layers when none was.
   sweep(used: Set<string>): void {
+    this.opaqueDrawn = null;
     for (const [key, group] of this.groups) {
       if (used.has(key)) continue;
       for (const query of group.queries) if (query) this.gl.deleteQuery(query);
@@ -512,8 +536,8 @@ export class DepthPeeler {
         texture(w, h, gl.DEPTH_COMPONENT32F),
       ];
       const accum = texture(w, h, accumFormat);
-      // The format of the canvas depth, so the copy is allowed.
-      const opaque = texture(width, height, gl.DEPTH24_STENCIL8);
+      // The opaque scene, drawn again at the samples of the layers.
+      const opaque = texture(w, h, gl.DEPTH_COMPONENT32F);
       const targets: Targets = {
         width,
         height,
@@ -529,7 +553,7 @@ export class DepthPeeler {
           framebuffer(layer, depths[1], gl.DEPTH_ATTACHMENT),
         ],
         accumFramebuffer: framebuffer(accum, null, 0),
-        opaqueFramebuffer: framebuffer(null, opaque, gl.DEPTH_STENCIL_ATTACHMENT),
+        opaqueFramebuffer: framebuffer(null, opaque, gl.DEPTH_ATTACHMENT),
       };
       gl.bindTexture(gl.TEXTURE_2D, null);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);

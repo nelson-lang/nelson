@@ -218,6 +218,9 @@ type SeeThroughFaces = {
   // Box of the vertices, [xmin, xmax, ymin, ymax, zmin, zmax], when known.
   box?: ArrayLike<number>;
 };
+// What hides see-through faces: the meshes of the frame, whose opaque faces, depth-only
+// faces and lines count, and the surface grids drawn opaque.
+type OpaqueScene = { meshes: FigureWebGlMesh[]; grids: FigureSurfaceGrid[] };
 // Names a group of see-through objects by their data, so its state outlives one frame.
 function seeThroughKey(items: SeeThroughFaces[]): string {
   return items
@@ -604,7 +607,7 @@ class WebGl2Renderer implements FigureWebGlRenderer {
     this.depthProjectionLocation = uniformLocation(gl, this.depthProgram, 'projection');
     this.fillModelLocation = uniformLocation(gl, this.fillProgram, 'model');
     this.fillProjectionLocation = uniformLocation(gl, this.fillProgram, 'projection');
-    this.fillPeelLocations = ['peelMode', 'peelScale', 'peelDepth', 'peelOpaque'].map((name) =>
+    this.fillPeelLocations = ['peelMode', 'peelDepth', 'peelOpaque'].map((name) =>
       uniformLocation(gl, this.fillProgram, name)
     );
     this.lineModelLocation = uniformLocation(gl, this.lineProgram, 'model');
@@ -868,14 +871,7 @@ class WebGl2Renderer implements FigureWebGlRenderer {
     run?: OrderedRun
   ): void {
     const gl = this.gl;
-    const [x, y, w, h] = mesh.viewport;
-    const scale = this.viewportScale;
-    gl.viewport(
-      Math.round(x * dpr) * scale,
-      Math.round(y * dpr) * scale,
-      Math.round(w * dpr) * scale,
-      Math.round(h * dpr) * scale
-    );
+    this.setMeshViewport(mesh, dpr);
     gl.uniformMatrix4fv(this.fillModelLocation, false, mesh.model);
     gl.uniformMatrix4fv(this.fillProjectionLocation, false, layeredProjection(mesh));
     this.setClip(CLIP_FILL, mesh);
@@ -886,6 +882,125 @@ class WebGl2Renderer implements FigureWebGlRenderer {
     }
     gl.bindVertexArray(resource.fillVao ?? null);
     gl.drawElements(gl.TRIANGLES, resource.triangleCount, resource.triangleIndexType, 0);
+  }
+  //=============================================================================
+  // Viewport of a mesh in the target drawn into, scaled by its samples per pixel side.
+  private setMeshViewport(mesh: FigureWebGlMesh, dpr: number): void {
+    const [x, y, w, h] = mesh.viewport;
+    const scale = this.viewportScale;
+    this.gl.viewport(
+      Math.round(x * dpr) * scale,
+      Math.round(y * dpr) * scale,
+      Math.round(w * dpr) * scale,
+      Math.round(h * dpr) * scale
+    );
+  }
+  //=============================================================================
+  // Depth of the meshes drawn without faces, so they hide what lies behind them; the
+  // caller has set the depth test and polygon offset.
+  private drawDepthPrepass(meshes: FigureWebGlMesh[], dpr: number): void {
+    const gl = this.gl;
+    gl.useProgram(this.depthProgram);
+    for (let i = 0; i < meshes.length; i++) {
+      const mesh = meshes[i];
+      const resource = this.renderResources[i];
+      if (mesh.drawFaces || resource.triangleCount === 0) continue;
+      this.setMeshViewport(mesh, dpr);
+      gl.uniformMatrix4fv(this.depthModelLocation, false, mesh.model);
+      gl.uniformMatrix4fv(this.depthProjectionLocation, false, layeredProjection(mesh));
+      this.setClip(CLIP_DEPTH, mesh);
+      gl.bindVertexArray(resource.depthVao);
+      gl.drawElements(gl.TRIANGLES, resource.triangleCount, resource.triangleIndexType, 0);
+    }
+  }
+  //=============================================================================
+  // Lines of every mesh. Most use the uniform-colour program, a colormap wireframe the
+  // per-vertex-colour sibling; widths are CSS pixels with a floor of one, like the 2-D canvas.
+  private drawMeshLines(meshes: FigureWebGlMesh[], dpr: number): void {
+    const gl = this.gl;
+    // Device pixels of the target drawn into, which may hold more samples than the canvas.
+    const pixel = dpr * this.viewportScale;
+    gl.useProgram(this.lineProgram);
+    let lineProgramKind: 'uniform' | 'vc' = 'uniform';
+    for (let i = 0; i < meshes.length; i++) {
+      const mesh = meshes[i];
+      const resource = this.renderResources[i];
+      if (resource.lineSegmentCount === 0) continue;
+      const [, , w, h] = mesh.viewport;
+      this.setMeshViewport(mesh, dpr);
+      if (resource.lineVertexColors && resource.lineVcVao) {
+        if (lineProgramKind !== 'vc') {
+          gl.useProgram(this.lineVcProgram);
+          lineProgramKind = 'vc';
+        }
+        gl.uniformMatrix4fv(this.lineVcModelLocation, false, mesh.model);
+        gl.uniformMatrix4fv(this.lineVcProjectionLocation, false, layeredProjection(mesh));
+        gl.uniform2f(this.lineVcViewportLocation, w * pixel, h * pixel);
+        gl.uniform1f(this.lineVcWidthLocation, Math.max(1, mesh.lineWidth) * pixel);
+        this.setClip(CLIP_LINE_VC, mesh);
+        gl.bindVertexArray(resource.lineVcVao);
+      } else {
+        if (lineProgramKind !== 'uniform') {
+          gl.useProgram(this.lineProgram);
+          lineProgramKind = 'uniform';
+        }
+        gl.uniformMatrix4fv(this.lineModelLocation, false, mesh.model);
+        gl.uniformMatrix4fv(this.lineProjectionLocation, false, layeredProjection(mesh));
+        gl.uniform4fv(this.lineColorLocation, mesh.lineColor);
+        gl.uniform2f(this.lineViewportLocation, w * pixel, h * pixel);
+        gl.uniform1f(this.lineWidthLocation, Math.max(1, mesh.lineWidth) * pixel);
+        gl.uniform1f(this.lineDepthBiasLocation, mesh.lineDepthBias ?? LINE_DEPTH_BIAS);
+        this.setClip(CLIP_LINE, mesh);
+        const dash = mesh.lineDash ?? [];
+        if (dash.length && resource.lineDashVao && resource.positions && resource.lineIndices) {
+          gl.uniform4fv(this.lineDashLocation, [
+            (dash[0] ?? 0) * pixel,
+            (dash[1] ?? 0) * pixel,
+            (dash[2] ?? 0) * pixel,
+            (dash[3] ?? 0) * pixel,
+          ]);
+          gl.bindBuffer(gl.ARRAY_BUFFER, resource.lineDistances ?? null);
+          gl.bufferData(
+            gl.ARRAY_BUFFER,
+            lineSegmentStartDistances(
+              resource.positions,
+              resource.lineIndices,
+              mesh.model,
+              mesh.projection,
+              w * pixel,
+              h * pixel
+            ),
+            gl.DYNAMIC_DRAW
+          );
+          gl.bindVertexArray(resource.lineDashVao);
+        } else {
+          gl.uniform4fv(this.lineDashLocation, SOLID_LINE);
+          gl.bindVertexArray(resource.lineVao);
+        }
+      }
+      gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, resource.lineSegmentCount);
+    }
+  }
+  //=============================================================================
+  // The opaque scene again, into the depth target the peeler has bound, with the passes,
+  // polygon offset and depth writes of the canvas. Markers are left out.
+  private drawOpaqueDepth(scene: OpaqueScene, dpr: number, scale: number): void {
+    const gl = this.gl;
+    this.setPeel(PEEL_OFF, scale);
+    gl.enable(gl.POLYGON_OFFSET_FILL);
+    gl.polygonOffset(1, 1);
+    this.drawDepthPrepass(scene.meshes, dpr);
+    gl.useProgram(this.fillProgram);
+    for (let i = 0; i < scene.meshes.length; i++) {
+      const mesh = scene.meshes[i];
+      const resource = this.renderResources[i];
+      if (!mesh.drawFaces || resource.triangleCount === 0 || !resource.fillVao) continue;
+      if (!resource.translucent) this.drawMeshFaces(mesh, resource, dpr);
+    }
+    this.gridPainter?.drawFaces(scene.grids, dpr);
+    gl.disable(gl.POLYGON_OFFSET_FILL);
+    this.drawMeshLines(scene.meshes, dpr);
+    this.gridPainter?.drawEdges(scene.grids, dpr);
   }
   //=============================================================================
   // Gives a mesh the element order its faces are drawn in next, beside its own triangles.
@@ -989,27 +1104,10 @@ class WebGl2Renderer implements FigureWebGlRenderer {
     // makes translucent faces too pale when the browser composites the canvas.
     gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     if (needsDepthPrepass(meshes)) {
-      gl.useProgram(this.depthProgram);
       gl.colorMask(false, false, false, false);
       gl.enable(gl.POLYGON_OFFSET_FILL);
       gl.polygonOffset(1, 1);
-      for (let i = 0; i < meshes.length; i++) {
-        const mesh = meshes[i];
-        const resource = this.renderResources[i];
-        if (mesh.drawFaces || resource.triangleCount === 0) continue;
-        const [x, y, w, h] = mesh.viewport;
-        gl.viewport(
-          Math.round(x * dpr),
-          Math.round(y * dpr),
-          Math.round(w * dpr),
-          Math.round(h * dpr)
-        );
-        gl.uniformMatrix4fv(this.depthModelLocation, false, mesh.model);
-        gl.uniformMatrix4fv(this.depthProjectionLocation, false, layeredProjection(mesh));
-        this.setClip(CLIP_DEPTH, mesh);
-        gl.bindVertexArray(resource.depthVao);
-        gl.drawElements(gl.TRIANGLES, resource.triangleCount, resource.triangleIndexType, 0);
-      }
+      this.drawDepthPrepass(meshes, dpr);
       gl.colorMask(true, true, true, true);
       gl.disable(gl.POLYGON_OFFSET_FILL);
     }
@@ -1057,74 +1155,7 @@ class WebGl2Renderer implements FigureWebGlRenderer {
     // Lines usually leave the depth buffer alone; before see-through faces they write
     // it, so a face behind a line does not paint over it.
     gl.depthMask(seeThrough.length > 0);
-    // Lines pass: most meshes use the uniform-colour program; a colormap wireframe
-    // uses the per-vertex-colour sibling. Switch program only when the kind changes.
-    // Widths are in CSS pixels with a floor of one, as the 2-D canvas draws its lines.
-    gl.useProgram(this.lineProgram);
-    let lineProgramKind: 'uniform' | 'vc' = 'uniform';
-    for (let i = 0; i < meshes.length; i++) {
-      const mesh = meshes[i];
-      const resource = this.renderResources[i];
-      if (resource.lineSegmentCount === 0) continue;
-      const [x, y, w, h] = mesh.viewport;
-      gl.viewport(
-        Math.round(x * dpr),
-        Math.round(y * dpr),
-        Math.round(w * dpr),
-        Math.round(h * dpr)
-      );
-      if (resource.lineVertexColors && resource.lineVcVao) {
-        if (lineProgramKind !== 'vc') {
-          gl.useProgram(this.lineVcProgram);
-          lineProgramKind = 'vc';
-        }
-        gl.uniformMatrix4fv(this.lineVcModelLocation, false, mesh.model);
-        gl.uniformMatrix4fv(this.lineVcProjectionLocation, false, layeredProjection(mesh));
-        gl.uniform2f(this.lineVcViewportLocation, w * dpr, h * dpr);
-        gl.uniform1f(this.lineVcWidthLocation, Math.max(1, mesh.lineWidth) * dpr);
-        this.setClip(CLIP_LINE_VC, mesh);
-        gl.bindVertexArray(resource.lineVcVao);
-      } else {
-        if (lineProgramKind !== 'uniform') {
-          gl.useProgram(this.lineProgram);
-          lineProgramKind = 'uniform';
-        }
-        gl.uniformMatrix4fv(this.lineModelLocation, false, mesh.model);
-        gl.uniformMatrix4fv(this.lineProjectionLocation, false, layeredProjection(mesh));
-        gl.uniform4fv(this.lineColorLocation, mesh.lineColor);
-        gl.uniform2f(this.lineViewportLocation, w * dpr, h * dpr);
-        gl.uniform1f(this.lineWidthLocation, Math.max(1, mesh.lineWidth) * dpr);
-        gl.uniform1f(this.lineDepthBiasLocation, mesh.lineDepthBias ?? LINE_DEPTH_BIAS);
-        this.setClip(CLIP_LINE, mesh);
-        const dash = mesh.lineDash ?? [];
-        if (dash.length && resource.lineDashVao && resource.positions && resource.lineIndices) {
-          gl.uniform4fv(this.lineDashLocation, [
-            (dash[0] ?? 0) * dpr,
-            (dash[1] ?? 0) * dpr,
-            (dash[2] ?? 0) * dpr,
-            (dash[3] ?? 0) * dpr,
-          ]);
-          gl.bindBuffer(gl.ARRAY_BUFFER, resource.lineDistances ?? null);
-          gl.bufferData(
-            gl.ARRAY_BUFFER,
-            lineSegmentStartDistances(
-              resource.positions,
-              resource.lineIndices,
-              mesh.model,
-              mesh.projection,
-              w * dpr,
-              h * dpr
-            ),
-            gl.DYNAMIC_DRAW
-          );
-          gl.bindVertexArray(resource.lineDashVao);
-        } else {
-          gl.uniform4fv(this.lineDashLocation, SOLID_LINE);
-          gl.bindVertexArray(resource.lineVao);
-        }
-      }
-      gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, resource.lineSegmentCount);
-    }
+    this.drawMeshLines(meshes, dpr);
     // The edges of a see-through surface wait for its faces, which would dim them.
     this.gridPainter?.drawEdges(opaqueGrids, dpr);
     gl.depthMask(true);
@@ -1144,12 +1175,13 @@ class WebGl2Renderer implements FigureWebGlRenderer {
       gl.polygonOffset(1, 1);
       const used = new Set<string>();
       const peeled = new Set<string>();
+      const opaque: OpaqueScene = { meshes, grids: opaqueGrids };
       for (const group of depthGroups(seeThrough.map((item) => item.range))) {
         const items = group.map((index) => seeThrough[index]);
         const draw = seeThroughDraw(items.length, this.peeler !== null);
         if (draw === 'alone') {
           this.drawSeeThroughObject(items[0], dpr);
-        } else if (draw === 'sorted' || !this.drawSeeThroughPeeled(items, dpr, peeled)) {
+        } else if (draw === 'sorted' || !this.drawSeeThroughPeeled(items, opaque, dpr, peeled)) {
           this.drawSeeThroughTogether(items, dpr, used);
         }
       }
@@ -1240,9 +1272,11 @@ class WebGl2Renderer implements FigureWebGlRenderer {
   }
   //=============================================================================
   // See-through objects that overlap in depth, peeled so their faces blend in depth order
-  // at each sample. False when the context cannot peel: the caller then sorts the faces.
+  // at each sample, behind the opaque scene. False when the context cannot peel: the
+  // caller then sorts the faces.
   private drawSeeThroughPeeled(
     items: SeeThroughFaces[],
+    opaque: OpaqueScene,
     dpr: number,
     peeled: Set<string>
   ): boolean {
@@ -1251,8 +1285,8 @@ class WebGl2Renderer implements FigureWebGlRenderer {
       this.peeler = DepthPeeler.create(gl, (vertex, fragment) => linkProgram(gl, vertex, fragment));
       if (this.peeler) {
         gl.useProgram(this.fillProgram);
-        gl.uniform1i(this.fillPeelLocations[2], PEEL_DEPTH_UNIT);
-        gl.uniform1i(this.fillPeelLocations[3], PEEL_OPAQUE_UNIT);
+        gl.uniform1i(this.fillPeelLocations[1], PEEL_DEPTH_UNIT);
+        gl.uniform1i(this.fillPeelLocations[2], PEEL_OPAQUE_UNIT);
       }
     }
     const peeler = this.peeler;
@@ -1272,12 +1306,13 @@ class WebGl2Renderer implements FigureWebGlRenderer {
       rect = unionRect(rect, covered);
     }
     if (!peeler.begin(width, height, key, rect)) {
-      // No layer targets or no copy of the canvas depth: this context keeps sorted faces.
+      // No layer targets: this context keeps sorted faces.
       peeler.destroy();
       this.peeler = null;
       return false;
     }
     peeled.add(key);
+    if (peeler.beginOpaque()) this.drawOpaqueDepth(opaque, dpr, peeler.scale);
     const layers = peeler.layerCount();
     for (let k = 0; k < layers; k++) {
       peeler.beginLayer(k);
@@ -1311,7 +1346,6 @@ class WebGl2Renderer implements FigureWebGlRenderer {
     const gl = this.gl;
     gl.useProgram(this.fillProgram);
     gl.uniform1i(this.fillPeelLocations[0], mode);
-    gl.uniform1i(this.fillPeelLocations[1], scale);
     this.viewportScale = scale;
     if (this.gridPainter) {
       this.gridPainter.peelMode = mode;

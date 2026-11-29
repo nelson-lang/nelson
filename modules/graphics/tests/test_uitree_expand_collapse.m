@@ -118,7 +118,16 @@ function n = visibleRows(fig)
   % 150: the smoothed text of the page leaves a lighter row in the tail of a 'g'.
   dark = (img(:, :, 1) < 150) & (img(:, :, 2) < 150) & (img(:, :, 3) < 150);
   rows = any(dark, 2);
-  n = sum(diff([false; rows(:)]) == 1);
+  starts = find(diff([false; rows(:)]) == 1);
+  ends = find(diff([rows(:); false]) == -1);
+  % Runs of dark rows closer than 4 pixels (at the export scale) belong to one line of
+  % text: smoothing can leave a light row inside a glyph.
+  scale = size(img, 1) / 220;
+  if isempty(starts)
+    n = 0;
+  else
+    n = 1 + sum(starts(2:end) - ends(1:end - 1) - 1 > 4 * scale);
+  end
 end
 %=============================================================================
 function [id, expanded] = webNode(fig, text)
