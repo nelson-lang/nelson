@@ -369,6 +369,47 @@ GOAxis::setupProjection(RenderInterface& gc, bool updateLimits)
         DEFAULT_CAMERA_VIEW_ANGLE, angleSpansWidth);
 }
 
+// Hands the backend the inputs setupProjection just used.
+void
+GOAxis::reportCamera(RenderInterface& gc)
+{
+    RenderAxesCamera camera;
+    camera.handle = findGraphicsObjectHandle(this);
+    auto copy = [](const std::vector<double>& from, double* to, size_t count) {
+        for (size_t k = 0; k < count && k < from.size(); ++k) {
+            to[k] = from[k];
+        }
+    };
+    copy(getAxisLimits(), camera.limits, 6);
+    copy(findVectorDoubleProperty(GO_DATA_ASPECT_RATIO_PROPERTY_NAME_STR), camera.dataAspectRatio,
+        3);
+    copy(findVectorDoubleProperty(GO_PLOT_BOX_ASPECT_RATIO_PROPERTY_NAME_STR),
+        camera.plotBoxAspectRatio, 3);
+    copy(getPropertyVectorAsPixels(gc, GO_POSITION_PROPERTY_NAME_STR), camera.position, 4);
+    copy(getPropertyVectorAsPixels(GO_POSITION_PROPERTY_NAME_STR), camera.layoutPosition, 4);
+    getView(camera.view[0], camera.view[1]);
+    copy(findVectorDoubleProperty(GO_CAMERA_POSITION_PROPERTY_NAME_STR), camera.cameraPosition, 3);
+    copy(findVectorDoubleProperty(GO_CAMERA_TARGET_PROPERTY_NAME_STR), camera.cameraTarget, 3);
+    copy(findVectorDoubleProperty(GO_CAMERA_UP_VECTOR_PROPERTY_NAME_STR), camera.cameraUpVector, 3);
+    camera.cameraViewAngle = findScalarDoubleProperty(GO_CAMERA_VIEW_ANGLE_PROPERTY_NAME_STR);
+    camera.cameraPositionAuto = isAuto(GO_CAMERA_POSITION_MODE_PROPERTY_NAME_STR);
+    camera.cameraTargetAuto = isAuto(GO_CAMERA_TARGET_MODE_PROPERTY_NAME_STR);
+    camera.cameraUpVectorAuto = isAuto(GO_CAMERA_UP_VECTOR_MODE_PROPERTY_NAME_STR);
+    camera.cameraViewAngleAuto = isAuto(GO_CAMERA_VIEW_ANGLE_MODE_PROPERTY_NAME_STR);
+    camera.dataAspectRatioAuto
+        = !stringCheck(GO_DATA_ASPECT_RATIO_MODE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_MANUAL_STR);
+    camera.plotBoxAspectRatioAuto = !stringCheck(
+        GO_PLOT_BOX_ASPECT_RATIO_MODE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_MANUAL_STR);
+    camera.perspective
+        = stringCheck(GO_PROJECTION_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_PERSPECTIVE_STR);
+    camera.reverse[0] = stringCheck(GO_X_DIR_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_REVERSE_STR);
+    camera.reverse[1] = stringCheck(GO_Y_DIR_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_REVERSE_STR);
+    camera.reverse[2] = stringCheck(GO_Z_DIR_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_REVERSE_STR);
+    camera.clipping = !stringCheck(GO_CLIPPING_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR);
+    camera.flat = renderedAs2D();
+    gc.axesCamera(camera);
+}
+
 void
 GOAxis::updateCamera()
 {

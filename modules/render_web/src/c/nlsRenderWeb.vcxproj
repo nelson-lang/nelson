@@ -200,17 +200,12 @@
     <ClCompile Include="..\cpp\RenderWebImageCache.cpp" />
     <ClCompile Include="..\cpp\RenderWebRawImageCache.cpp" />
     <ClCompile Include="..\cpp\RenderWebMarkerGeometry.cpp" />
-    <ClCompile Include="..\cpp\RenderWebRaster.cpp" />
+    <ClCompile Include="..\cpp\RenderWebSurfaceGrid.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\include\RenderWeb.hpp" />
     <ClInclude Include="..\cpp\RenderWebInternal.hpp" />
     <ClInclude Include="..\cpp\RenderWebMarkerGeometry.hpp" />
-    <ClInclude Include="..\cpp\RenderWebListboxRaster.hpp" />
-    <ClInclude Include="..\cpp\RenderWebTableRaster.hpp" />
-    <ClInclude Include="..\cpp\RenderWebDialRaster.hpp" />
-    <ClInclude Include="..\cpp\RenderWebSteppedControlsRaster.hpp" />
-    <ClInclude Include="..\cpp\RenderWebTreeTextRaster.hpp" />
     <ClInclude Include="..\include\nlsRenderWeb_exports.h" />
     <ClInclude Include="..\include\stb_image.h" />
     <ClInclude Include="..\include\stb_image_write.h" />

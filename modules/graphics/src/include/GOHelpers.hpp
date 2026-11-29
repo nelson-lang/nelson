@@ -9,6 +9,7 @@
 //=============================================================================
 #pragma once
 //=============================================================================
+#include <cstdint>
 #include <string>
 #include <vector>
 #include <map>
@@ -63,6 +64,10 @@ forgetGraphicsAppData(int64 handle);
 //=============================================================================
 NLSGRAPHICS_IMPEXP bool
 isDeletedGraphicsObject(int64 handle);
+//=============================================================================
+// Token naming one state of the geometry of an object; never zero, never given twice.
+NLSGRAPHICS_IMPEXP uint64_t
+nextGeometryToken();
 //=============================================================================
 // False when the object has SelectionHighlight set to 'off'.
 NLSGRAPHICS_IMPEXP bool

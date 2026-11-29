@@ -10,7 +10,11 @@
 import type { RotatableAxes } from '../rpc/types';
 import { hitFigureAxes } from './figureAxes';
 import { isFigureDrawingTarget } from './figureShortcuts';
-import { isEngineBusy } from '../desktop/engineSession';
+import {
+  createFigureNavigationSession,
+  type FigureLocalHost,
+  type FigureNavigationSession,
+} from './figureNavigationSession';
 //=============================================================================
 interface Options {
   stage: HTMLElement;
@@ -18,69 +22,63 @@ interface Options {
   selectAxes: (handle: number) => void;
   action: (request: Record<string, unknown>) => Promise<void>;
   refresh?: () => void;
+  // Draws each step at once; without it the page waits for the engine frames.
+  host?: FigureLocalHost;
 }
 //=============================================================================
 interface PendingZoom {
+  handle: number;
   exponent: number;
   focusXFrac: number;
   focusYFrac: number;
 }
 //=============================================================================
+// Quiet time after the last wheel step that ends a wheel gesture.
+const WHEEL_SETTLE_MS = 180;
+//=============================================================================
 export function createFigureWheelZoom(options: Options) {
-  const pending = new Map<number, PendingZoom>();
+  let step: PendingZoom | null = null;
+  let session: FigureNavigationSession | null = null;
   let frame: number | null = null,
-    running = 0,
     disposed = false;
-  let timer: ReturnType<typeof setTimeout> | undefined;
   let settleTimer: ReturnType<typeof setTimeout> | undefined;
-  const scheduleRefresh = () => {
+  // The wheel has no release: a quiet moment ends the gesture, so its last state reaches
+  // the engine even while a command runs.
+  const scheduleSettle = () => {
     if (settleTimer !== undefined) clearTimeout(settleTimer);
     settleTimer = setTimeout(() => {
       settleTimer = undefined;
+      flush();
       options.refresh?.();
-    }, 180);
+    }, WHEEL_SETTLE_MS);
   };
-  const send = (axesHandle: number, zoom: PendingZoom) => {
-    if (Math.abs(zoom.exponent) < 1e-10) return;
-    running++;
-    void options
-      .action({
-        action: 'zoom',
-        axesHandle,
-        factor: Math.exp(zoom.exponent),
-        focusXFrac: zoom.focusXFrac,
-        focusYFrac: zoom.focusYFrac,
-        compactView: true,
-      })
-      .catch(() => undefined)
-      .finally(() => {
-        running--;
-        schedule();
-      });
-  };
-  const schedule = () => {
-    if (disposed || running || frame !== null || !pending.size) return;
-    if (isEngineBusy()) {
-      if (timer !== undefined) clearTimeout(timer);
-      timer = setTimeout(flush, 120);
-      return;
+  const sessionFor = (handle: number): FigureNavigationSession => {
+    // The same axes keeps its session, and so the pace of its requests, unless another
+    // gesture has taken the view over since.
+    const host = options.host;
+    if (
+      session?.alive() &&
+      session.axesHandle === handle &&
+      (!host?.session || host.session === session)
+    ) {
+      return session;
     }
-    frame = requestAnimationFrame(() => {
-      frame = null;
-      const [handle, zoom] = pending.entries().next().value!;
-      pending.delete(handle);
-      send(handle, zoom);
-      schedule();
-    });
+    session?.flush();
+    session = createFigureNavigationSession({ host, axesHandle: handle, action: options.action });
+    return session;
   };
-  const flush = () => {
-    if (timer !== undefined) clearTimeout(timer);
-    timer = undefined;
+  // Wheel steps between two painted frames are drawn and sent as one.
+  const apply = () => {
     if (frame !== null) cancelAnimationFrame(frame);
     frame = null;
-    const entries = [...pending];
-    pending.clear();
-    for (const [handle, zoom] of entries) send(handle, zoom);
+    const zoom = step;
+    step = null;
+    if (!zoom || disposed || Math.abs(zoom.exponent) < 1e-10) return;
+    sessionFor(zoom.handle).zoom(Math.exp(zoom.exponent), zoom.focusXFrac, zoom.focusYFrac);
+  };
+  const flush = () => {
+    apply();
+    session?.flush();
   };
   const wheel = (event: WheelEvent) => {
     if (
@@ -110,22 +108,25 @@ export function createFigureWheelZoom(options: Options) {
     const fy = rect.height > 0 ? (event.clientY - rect.top) / rect.height : 0.5;
     const focusXFrac = width > 0 ? (fx - left) / width : 0.5;
     const focusYFrac = height > 0 ? (fy - top) / height : 0.5;
-    const exponent = (pending.get(axis.handle)?.exponent ?? 0) - event.deltaY * unit * 0.002;
-    pending.set(axis.handle, {
+    if (step && step.handle !== axis.handle) apply();
+    const exponent = (step?.exponent ?? 0) - event.deltaY * unit * 0.002;
+    step = {
+      handle: axis.handle,
       exponent: Math.max(-2, Math.min(2, exponent)),
       focusXFrac,
       focusYFrac,
-    });
-    scheduleRefresh();
-    schedule();
+    };
+    if (frame === null) frame = requestAnimationFrame(apply);
+    scheduleSettle();
   };
   return {
     wheel,
     flush,
     dispose: () => {
       disposed = true;
-      pending.clear();
-      if (timer !== undefined) clearTimeout(timer);
+      step = null;
+      session?.cancel();
+      session = null;
       if (settleTimer !== undefined) clearTimeout(settleTimer);
       if (frame !== null) cancelAnimationFrame(frame);
     },

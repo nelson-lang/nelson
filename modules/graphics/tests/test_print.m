@@ -53,6 +53,29 @@ assert_checkerror('print(gcf(), ''-dpng'')', getString(message('Nelson:print:fil
   'Nelson:print:filenameExpected');
 %=============================================================================
 % Error: invalid resolution.
+% '-r' sets the pixels per inch: size x dpi / 96, rounded up.
+g = figure('Visible', 'off', 'Position', [100 100 560 420]);
+plot(1:10);
+for dpi = [72, 100, 300]
+  file_dpi = [tempname(), '.png'];
+  print(g, file_dpi, '-dpng', sprintf('-r%d', dpi));
+  im = imread(file_dpi);
+  asserts.isequal([size(im, 2), size(im, 1)], ceil([560, 420] * dpi / 96));
+  rmfile(file_dpi);
+end
+file_jpeg = tempname();
+print(g, file_jpeg, '-djpeg', '-r100');
+im = imread([file_jpeg, '.jpg']);
+asserts.isequal([size(im, 2), size(im, 1)], [584, 438]);
+rmfile([file_jpeg, '.jpg']);
+file_screen = [tempname(), '.png'];
+print(g, file_screen, '-r0');
+im = imread(file_screen);
+asserts.isequal([size(im, 2), size(im, 1)], ceil([560, 420] * get(g, 'DevicePixelRatio')));
+rmfile(file_screen);
+close(g);
+assert_checkerror('print(gcf(), tempname(), ''-dpng'', ''-r-5'')', getString(message('Nelson:print:invalidResolution', '-r-5')), ...
+  'Nelson:print:invalidResolution');
 assert_checkerror('print(gcf(), tempname(), ''-dpng'', ''-rabc'')', getString(message('Nelson:print:invalidResolution', '-rabc')), ...
   'Nelson:print:invalidResolution');
 %=============================================================================

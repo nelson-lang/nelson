@@ -7,44 +7,16 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-#include "WebFigureRaster.hpp"
 #include "WebFigureBridgeExports.hpp"
+#include "WebFigureCapture.hpp"
 #include "WebFigureRenderMutex.hpp"
 #include "GOFiguresManager.hpp"
 #include "GOFigure.hpp"
-#include "RenderWeb.hpp"
-//=============================================================================
-namespace Nelson {
-bool
-isWebFigureAnnotation(const WebDrawPrimitive& p)
-{
-    return p.kind == "text" || p.kind == "clip" || p.kind == "clipSave" || p.kind == "clipRestore";
-}
-//=============================================================================
-bool
-rasterizeWebFigureBase(
-    const std::vector<WebDrawPrimitive>& primitives, int width, int height, std::string& base64)
-{
-    // The browser has fonts even when the portable rasterizer has none.
-    // Draw annotations separately, also avoiding duplicate glyphs on native hosts.
-    std::vector<WebDrawPrimitive> base;
-    base.reserve(primitives.size());
-    for (const auto& primitive : primitives) {
-        if (primitive.kind != "text") {
-            base.push_back(primitive);
-        }
-    }
-    return rasterizeWebPrimitivesToPngBase64(base, width, height, base64);
-}
-//=============================================================================
-} // namespace Nelson
 //=============================================================================
 extern "C"
 {
-    // Render figure `handle` offscreen to a PNG and hand the base64 of it to sink.
-    // Qt-free: the display list is rasterized in software (stb) and PNG-encoded,
-    // no QImage grab. Returns false if the figure does not exist or rendering
-    // failed.
+    // Hands the picture of figure `handle`, a PNG in base64, to sink. The export page
+    // draws it: false when the figure does not exist or when no page gave the picture.
     NLSGRAPHICS_IMPEXP bool
     nlsWebGuiRenderFigurePngBase64(int64_t handle, void (*sink)(void*, const char*, int), void* ctx)
     {
@@ -62,16 +34,12 @@ extern "C"
         if (width <= 0 || height <= 0) {
             return false;
         }
-        Nelson::RenderWeb renderer(0, 0, width, height);
-        fig->paintMe(renderer);
-        renderer.flush3d();
-        std::string base64;
-        if (!Nelson::rasterizeWebPrimitivesAndControlsToPngBase64(
-                renderer.primitives(), renderer.controls(), width, height, base64)) {
+        std::string drawn;
+        if (!Nelson::captureWebFigurePng(win, width, height, 1.0, width, height, drawn)) {
             return false;
         }
         if (sink != nullptr) {
-            sink(ctx, base64.data(), static_cast<int>(base64.size()));
+            sink(ctx, drawn.data(), static_cast<int>(drawn.size()));
         }
         return true;
     }

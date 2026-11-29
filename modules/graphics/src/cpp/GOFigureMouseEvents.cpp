@@ -801,7 +801,7 @@ pickInAxes(GOAxis* axis, int64 axisHandle, double x, double y, double width, dou
     if (children == nullptr || width <= 0 || height <= 0) {
         return;
     }
-    RenderWeb gc(0, 0, width, height, false);
+    RenderWeb gc(0, 0, width, height);
     axis->setupProjectionOnly(gc, false);
     // The axes itself is the fallback target when no child is hit and the
     // pointer is inside its box (last pickable axes under the pointer wins).
@@ -928,7 +928,7 @@ updateAxesCurrentPoint(GOAxis* axis, double x, double y, double width, double he
     if (currentPoint == nullptr) {
         return;
     }
-    RenderWeb gc(0, 0, width, height, false);
+    RenderWeb gc(0, 0, width, height);
     axis->setupProjectionOnly(gc, false);
     GOAxisPixelMapping mapping;
     if (!mapping.initialize(axis, gc)) {
@@ -958,7 +958,7 @@ containerContentPoint(
     if (isHiddenUIContainer(container)) {
         return false;
     }
-    RenderWeb parentFrame(0, 0, width, height, false);
+    RenderWeb parentFrame(0, 0, width, height);
     std::vector<double> frame = container->frameRect(parentFrame);
     if (frame.size() != 4 || frame[2] <= 0 || frame[3] <= 0) {
         return false;

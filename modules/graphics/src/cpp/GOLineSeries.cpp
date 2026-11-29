@@ -7,6 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+#include <utility>
 #include <algorithm>
 #include "nlsBuildConfig.h"
 #include "omp_for_loop.hpp"
@@ -358,9 +359,16 @@ GOLineSeries::paintMe(RenderInterface& gc)
         parent->reMap(xs, ys, zs, mxs, mys, mzs);
     }
     std::wstring lineStyle = findStringProperty(GO_LINE_STYLE_PROPERTY_NAME_STR);
+    RenderInterface::SymbolType typ
+        = StringToSymbol(findStringProperty(GO_MARKER_PROPERTY_NAME_STR));
     if (!lc->isNone() && lineStyle != GO_PROPERTY_VALUE_NONE_STR) {
         gc.color(lc->data());
         gc.setLineStyle(lineStyle);
+        if (typ == RenderInterface::None) {
+            // Nothing else reads the mapped points: hand them over without a copy.
+            gc.lineSeries(std::move(mxs), std::move(mys), std::move(mzs));
+            return;
+        }
         gc.lineSeries(mxs, mys, mzs);
     }
     std::vector<double> edgeColor = resolvedRestrictedColor(
@@ -369,8 +377,6 @@ GOLineSeries::paintMe(RenderInterface& gc)
     std::vector<double> faceColor = resolvedRestrictedColor(
         static_cast<GOAutoFlatColorProperty*>(findProperty(GO_MARKER_FACE_COLOR_PROPERTY_NAME_STR)),
         { -1, -1, -1 });
-    RenderInterface::SymbolType typ
-        = StringToSymbol(findStringProperty(GO_MARKER_PROPERTY_NAME_STR));
     double sze = findScalarDoubleProperty(GO_MARKER_SIZE_PROPERTY_NAME_STR);
     if (typ != RenderInterface::None) {
         std::vector<double> uc;
@@ -396,9 +402,6 @@ GOLineSeries::paintMe(RenderInterface& gc)
         // that cannot batch (Qt/OpenGL) returns false and the per-point loop runs.
         if (!DrawSymbolBatchUniform(gc, typ, uc, vc, sze, edgeColor, faceColor, width, dc)) {
             for (int i = 0; i < uc.size(); i++) {
-                if (gc.markerOccluded(uc[i], vc[i], dc[i])) {
-                    continue;
-                }
                 DrawSymbol(gc, typ, uc[i], vc[i], 0, sze, edgeColor, faceColor, width);
             }
         }

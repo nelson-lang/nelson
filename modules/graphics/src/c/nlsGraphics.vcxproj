@@ -88,6 +88,7 @@
     <ClInclude Include="..\include\GetFrame.hpp" />
     <ClInclude Include="..\include\WebFigureAnimation.hpp" />
     <ClInclude Include="..\include\WebFigureBinary.hpp" />
+    <ClInclude Include="..\include\WebFigureCapture.hpp" />
     <ClInclude Include="..\include\WebFigureBridgeExports.hpp" />
     <ClInclude Include="..\include\WebFigureAxesMetadata.hpp" />
     <ClInclude Include="..\include\WebFigureRenderMutex.hpp" />
@@ -289,6 +290,7 @@
     <ClCompile Include="..\cpp\WebFigureAnimation.cpp" />
     <ClCompile Include="..\cpp\WebFigureFramePush.cpp" />
     <ClCompile Include="..\cpp\WebFigureBinary.cpp" />
+    <ClCompile Include="..\cpp\WebFigureCapture.cpp" />
     <ClCompile Include="..\cpp\WebFigureBridge.cpp" />
     <ClCompile Include="..\cpp\WebFigureAxesMetadata.cpp" />
     <ClCompile Include="..\cpp\WebFigureView.cpp" />

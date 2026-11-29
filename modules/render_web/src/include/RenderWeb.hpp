@@ -15,6 +15,7 @@
 //=============================================================================
 #include <array>
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <vector>
 #include "RenderInterface.hpp"
@@ -27,9 +28,27 @@ namespace Nelson {
 // RenderQt/RenderOpenGL. The list is Qt-free and JSON-serializable; text metrics
 // come from the font_metrics module.
 //=============================================================================
+// Axes part being drawn on this thread; every new primitive takes it.
+struct WebPrimitiveTag
+{
+    int64_t axes = 0;
+    int part = 0;
+    // GPU meshes and grids recorded before the primitive: its place in the drawing order.
+    int scene = 0;
+};
+NLSRENDERWEB_IMPEXP WebPrimitiveTag&
+currentWebPrimitiveTag();
+//=============================================================================
 struct WebDrawPrimitive
 {
     std::string kind; // "rect" | "line" | "segments" | "polyline" | "polygon" | "text"
+    WebPrimitiveTag tag = currentWebPrimitiveTag();
+    // Clip-space depth of each point of a 3-D axes child, so a reader can project the
+    // primitive again under another view. Empty when it is not known.
+    std::vector<float> pointDepths;
+    // A text of a 3-D axes: the pixel and depth of the point it is attached to.
+    bool hasAnchor = false;
+    double anchorX = 0, anchorY = 0, anchorDepth = 0;
     double x = 0, y = 0, w = 0, h = 0;
     double x1 = 0, y1 = 0, x2 = 0, y2 = 0;
     std::vector<std::pair<double, double>> points;
@@ -50,7 +69,7 @@ struct WebDrawPrimitive
     double rotation = 0.0; // degrees, counter-clockwise (e.g. ylabel)
     double size = 12.0;
     // Text font: CSS generic family + style, so every consumer (browser canvas,
-    // SVG, PDF, software rasterizer) renders with the font the figure asked for.
+    // SVG, PDF) renders with the font the figure asked for.
     std::string fontFamily = "sans-serif"; // "sans-serif" | "serif" | "monospace"
     bool fontBold = false;
     bool fontItalic = false;
@@ -59,8 +78,6 @@ struct WebDrawPrimitive
     // while drawing inside a surface group. flush3d sorts it by its true depth
     // with no camera-ward bias, so it is hidden by any nearer opaque face.
     bool solidEdge = false;
-    bool webglFallback = false; // retained for software capture, skipped by WebGL display
-    bool smoothImage = false; // oversampled z-buffer raster: scale it filtered, never pixelated
     // kind == "points": a batch of markers of one shape, in screen pixels.
     // pointColors is the per-point fill and pointEdgeColors the per-point outline
     // (empty = none); a marker may have one, the other, or both. pointShape is a
@@ -97,9 +114,133 @@ struct WebGlMesh
     // vertexColors are filled and the replayer strokes a per-segment gradient
     // instead of the uniform lineColor.
     bool lineVertexColors = false;
+    // Dash pattern of the lines in pixels; empty when solid.
+    std::vector<double> lineDash;
+    // Axes box the mesh is cut to by the GPU, in mapped coordinates.
+    bool clipEnabled = false;
+    std::array<double, 6> clip {};
     uint64_t revision = 0;
     // positions are relative to this data point, kept in double for float32 precision
     std::array<double, 3> origin {};
+};
+//=============================================================================
+// One array of a surface grid: float32, row-major, relative to `offset`.
+struct WebSurfaceChannel
+{
+    uint64_t revision = 0;
+    int width = 0;
+    int height = 0;
+    double offset = 0.0;
+    std::shared_ptr<const std::vector<float>> values;
+};
+//=============================================================================
+// Ticks of one axis direction, with the metrics the labels are placed from.
+struct WebAxesRuler
+{
+    std::vector<double> ticks;
+    std::vector<double> minorTicks;
+    std::vector<std::string> labels;
+    std::vector<double> labelWidths;
+    std::vector<double> labelHeights;
+    std::string color;
+    bool grid = false;
+    bool minorGrid = false;
+    bool minorTick = false;
+    bool hasLabel = false;
+    double labelRotation = 0.0;
+    // Axis label drawn as one plain line: its height and descent, and its anchoring.
+    bool labelPlain = false;
+    double labelHeight = 0.0;
+    double labelDescent = 0.0;
+    int labelHorizontalAlignment = 1;
+    bool labelHorizontalAuto = true;
+};
+//=============================================================================
+// What an axes draws around its data, in the units the page draws with.
+struct WebAxesDecorations
+{
+    std::string background; // empty = none
+    WebAxesRuler rulers[3];
+    bool xAxisAtBottom = true;
+    bool yAxisAtLeft = true;
+    bool box = false;
+    bool boxFull = false;
+    double lineWidth = 1.0;
+    std::string gridColor;
+    std::string minorGridColor;
+    double gridLineWidth = 1.0;
+    double minorGridLineWidth = 1.0;
+    std::vector<double> gridDash;
+    std::vector<double> minorGridDash;
+    std::array<double, 2> tickLength { 0.01, 0.025 };
+    int tickDirection = 0;
+    std::string fontFamily;
+    double fontSize = 12.0;
+    bool fontBold = false;
+    bool fontItalic = false;
+    double fontDescent = 0.0;
+    std::array<double, 4> outerPosition { 0.0, 0.0, 1.0, 1.0 };
+};
+//=============================================================================
+// The camera of one axes as painted, with the transform it led to.
+struct WebAxesCamera
+{
+    RenderAxesCamera state;
+    bool hasDecorations = false;
+    WebAxesDecorations decorations;
+    double offsetTop = 0.0;
+    std::array<double, 16> model {};
+    std::array<double, 16> projection {};
+    std::array<int, 4> viewport {};
+    // Size of the frame the axes was drawn in, and where that frame sits on the surface.
+    double frameWidth = 0.0;
+    double frameHeight = 0.0;
+    double offsetX = 0.0;
+    double offsetBottom = 0.0;
+    // First mesh and first grid drawn under this camera.
+    size_t meshMark = 0;
+    size_t gridMark = 0;
+};
+//=============================================================================
+// A surface the page draws from its vertex grid instead of a prebuilt mesh.
+struct WebSurfaceGrid
+{
+    int64_t handle = 0;
+    int rows = 0;
+    int cols = 0;
+    std::array<double, 16> model {};
+    std::array<double, 16> projection {};
+    std::array<int, 4> viewport {};
+    std::array<double, 3> origin {};
+    WebSurfaceChannel x;
+    WebSurfaceChannel y;
+    WebSurfaceChannel z;
+    WebSurfaceChannel color;
+    bool colorIsZ = false;
+    bool directMapping = false;
+    bool colorIsFloat = true;
+    std::array<double, 2> clim { 0.0, 1.0 };
+    uint64_t colormapRevision = 0;
+    std::shared_ptr<const std::vector<uint8_t>> colormap;
+    // ColorMode and LightingMode values of the faces and of the edges.
+    int faceMode = 0;
+    int edgeMode = 0;
+    std::array<float, 4> faceColor { 1, 1, 1, 1 };
+    std::array<float, 4> edgeColor { 0, 0, 0, 1 };
+    int meshStyle = 0;
+    double lineWidth = 1.0;
+    // Dash pattern of the edges in pixels; empty when solid.
+    std::vector<double> edgeDash;
+    // Image stretched over the faces, as tightly packed RGBA8 rows; null when there is none.
+    uint64_t textureRevision = 0;
+    int textureWidth = 0;
+    int textureHeight = 0;
+    std::shared_ptr<const std::vector<uint8_t>> texture;
+    int faceLighting = 0;
+    int edgeLighting = 0;
+    RenderLightingScene lighting;
+    RenderLightingMaterial material;
+    RenderClipBox clip;
 };
 //=============================================================================
 // Model matrix of a mesh whose positions are relative to origin.
@@ -177,49 +318,12 @@ struct WebUIControl
     int iconHeight = 0;
 };
 //=============================================================================
-// A vertex of the software z-buffer raster: screen pixel position (top-left
-// origin, possibly oversampled), clip-space depth (nearer = smaller), straight
-// alpha colour, and the texture coordinate of a 'texturemap' surface.
-struct WebSceneVertex
-{
-    double x = 0;
-    double y = 0;
-    double z = 0;
-    double r = 0;
-    double g = 0;
-    double b = 0;
-    double a = 1;
-    double u = 0;
-    double v = 0;
-};
-//=============================================================================
-// A translucent patch face (one finite run of its outline), captured in figure
-// pixels and already triangulated when the patch was drawn. It is rasterized at
-// the end of the 3D scene (RenderWeb::flushDeferredTranslucent) so it is
-// depth-tested against every opaque surface and patch of the axes whatever the
-// draw order, and blended back-to-front with the other translucent faces. Each
-// pixel of a face is blended once, however many triangles cover it.
-struct WebDeferredTranslucentPolygon
-{
-    std::vector<WebSceneVertex> vertices;
-    std::vector<std::array<std::size_t, 3>> triangles; // indices into vertices
-    double depth = 0.0; // mean clip-space z
-    bool webglFallback = false;
-};
-//=============================================================================
-struct WebDeferredTranslucentEdge
-{
-    WebSceneVertex a;
-    WebSceneVertex b;
-    double halfWidth = 0.5; // figure pixels
-    bool webglFallback = false;
-};
-//=============================================================================
 class NLSRENDERWEB_IMPEXP RenderWeb : public RenderInterface
 {
 public:
-    RenderWeb(double x1, double y1, double width, double height,
-        bool softwareFallbackEnabled = true, bool encodeImagePngPayloads = true);
+    // With `encodeImagePngPayloads` off, images stay raw pixels for a page that reads them so.
+    RenderWeb(
+        double x1, double y1, double width, double height, bool encodeImagePngPayloads = true);
     ~RenderWeb() override = default;
 
     // Emits any buffered 3D primitives (depth-sorted). Called automatically
@@ -254,6 +358,16 @@ public:
     webglMeshes() const
     {
         return m_webglMeshes;
+    }
+    const std::vector<WebSurfaceGrid>&
+    surfaceGrids() const
+    {
+        return m_surfaceGrids;
+    }
+    const std::vector<WebAxesCamera>&
+    axesCameras() const
+    {
+        return m_axesCameras;
     }
     // Scene v2 axes3d capture: turned on for a standalone export so each 3D axes
     // records its base transform and decoration geometry (box/grid/labels) in
@@ -310,6 +424,20 @@ public:
     {
         return m_liveControls;
     }
+    // A vector export keeps the patches of flat axes as polygons: only the geometry of
+    // axes with depth is left to the GPU scene.
+    void
+    setFlatPatchesAsPolygons(bool enabled)
+    {
+        m_flatPatchPolygons = enabled;
+    }
+    // A screen frame thins dense solid curves to what a pixel column can show.
+    // A vector export leaves this off and keeps every point.
+    void
+    setScreenLineDecimation(bool enabled)
+    {
+        m_decimateLines = enabled;
+    }
     uint64_t
     displaySignature(bool includeImagePayload = true) const;
     uint64_t
@@ -319,6 +447,14 @@ public:
     // GPU projection: near/far pushed out a hair so geometry on a Z limit is kept
     void
     copyWebGlProjection(std::array<double, 16>& projection) const;
+    // The viewport GPU geometry draws in: the axes box, or the frame when it may overflow.
+    void
+    copyWebGlViewport(std::array<int, 4>& viewport) const;
+    // Records one mesh; the primitives that follow then know it was drawn before them.
+    void
+    addWebGlMesh(WebGlMesh&& mesh);
+    void
+    noteSceneGeometry();
     const double*
     bounds() const
     {
@@ -492,6 +628,14 @@ public:
         double lineWidth, const std::wstring& lineStyle,
         enum LightingMode::LightingMode faceLighting, enum LightingMode::LightingMode edgeLighting,
         uint64_t geometryToken = 0) override;
+    bool
+    surfaceGrid(const RenderSurfaceGrid& grid) override;
+    void
+    axesCamera(const RenderAxesCamera& camera) override;
+    void
+    axesDecorations(const RenderAxesDecorations& decorations) override;
+    void
+    axesPart(int64_t handle, RenderAxesPart part) override;
     void
     drawPatch(const FaceList& faces, const PatchRenderOptions& options) override;
     void
@@ -502,6 +646,17 @@ public:
     setDataClipBox(const RenderClipBox& box) override;
     void
     clearDataClipBox() override;
+    double
+    flatDataClipMargin() const override
+    {
+        return m_flatDataClipMargin;
+    }
+    // A frame for a live page keeps flat data this part of a span past the axes limits.
+    void
+    setFlatDataClipMargin(double margin)
+    {
+        m_flatDataClipMargin = margin;
+    }
     void
     setClipBox(double x0, double y0, double width, double height) override;
     void
@@ -510,15 +665,6 @@ public:
     pushModelMatrix(const double* matrix16ColumnMajor) override;
     void
     popModelMatrix() override;
-    void
-    setSurfaceTexture(const RGBAImageView& texture) override;
-    void
-    clearSurfaceTexture() override;
-    bool
-    supportsSurfaceTexture() override
-    {
-        return true;
-    }
 
 private:
     double model[16];
@@ -533,18 +679,11 @@ private:
     // sub-rectangle. Innermost region last.
     struct SavedRegion
     {
-        size_t primitiveMark, meshMark;
+        size_t primitiveMark, meshMark, gridMark, cameraMark;
         double x1, y1, width, height;
         double offsetX, offsetTop, offsetBottom;
     };
     std::vector<SavedRegion> m_regions;
-    // Surface texture bound by setSurfaceTexture, sampled per fragment by the
-    // z-buffered surface raster while FaceColor is 'texturemap'. Pixels are copied
-    // (RGBA8, row-major) so the view's storage need not outlive the draw.
-    std::vector<unsigned char> m_surfaceTextureRgba;
-    int m_surfaceTextureW = 0;
-    int m_surfaceTextureH = 0;
-    bool m_surfaceTextureActive = false;
     // Modelview matrices saved by pushModelMatrix for the hgtransform stack;
     // popModelMatrix restores the top.
     std::vector<std::array<double, 16>> m_modelStack;
@@ -575,6 +714,26 @@ private:
     std::vector<WebDrawPrimitive> m_prims;
     std::vector<WebUIControl> m_controls;
     std::vector<WebGlMesh> m_webglMeshes;
+    std::vector<WebSurfaceGrid> m_surfaceGrids;
+    std::vector<WebAxesCamera> m_axesCameras;
+    // While the children of a 3-D axes are drawn, the depth of every mapped point is
+    // traced and handed to the primitive built from them.
+    bool m_recordDepths = false;
+    std::vector<float> m_depthTrace;
+    void
+    takeDepths(WebDrawPrimitive& primitive, size_t count);
+    // Sends the runs of a 3-D curve (x, y, z triples, mapped) to the GPU as one line mesh.
+    void
+    pushLineMesh(const std::vector<std::vector<double>>& runs, const std::vector<double>& dash);
+    // Gives a mesh the axes box its drawing is cut to.
+    void
+    setMeshClip(WebGlMesh& mesh) const;
+    // Dash pattern in pixels of a line style drawn with this width.
+    std::vector<double>
+    dashFor(const std::wstring& style, double width) const;
+    // Last point projected by toPixels: a text drawn next is attached to it.
+    bool m_lastPixelSet = false;
+    double m_lastPixelX = 0, m_lastPixelY = 0, m_lastPixelDepth = 0;
     // Scene v2 axes3d capture. While active, lineSegments3D for the current axes
     // category (1=box, 2=grid) is recorded into the current entry instead of being
     // projected to a 2D primitive. 0 = no capture (normal drawing).
@@ -595,38 +754,15 @@ private:
     // Axes data-limit clip cuboid (mapped coordinates); applied to 3D lines and
     // polygons so plotted geometry does not spill outside the axes box.
     RenderClipBox m_dataClip;
+    double m_flatDataClipMargin = 0.0;
     bool m_has3d = false;
-    bool m_softwareFallbackEnabled = true;
     bool m_encodeImagePngPayloads = true;
     bool m_alwaysIncludeRawImagePayload = false;
     double m_bounds[6] = { -1, 1, -1, 1, -1, 1 };
-    // Lighting state captured from the axes traversal (GOAxis::drawChildren); used
-    // to bake lit vertex colors in the software raster and forwarded to the WebGL
-    // meshes.
+    // Lighting state captured from the axes traversal (GOAxis::drawChildren): baked into
+    // the vertex colors of meshes and polygons, and handed to the surface grids.
     RenderLightingScene m_lightingScene;
     RenderLightingMaterial m_lightingMaterial;
-    // Figure-resolution nearest-depth buffer (clip-space z, nearer = smaller)
-    // written by opaque z-buffered surfaces. The 2D canvas has no depth buffer, so
-    // markers painted later test their centres against it and are dropped when a
-    // surface hides them. Empty until a surface fills it; sized m_depthW x m_depthH.
-    std::vector<double> m_sceneDepth;
-    int m_depthW = 0;
-    int m_depthH = 0;
-    void
-    writeSceneDepth(int px, int py, double z);
-    bool
-    markerOccluded(double px, double py, double z) const override;
-    // Translucent patch faces and edges waiting for the end of the 3D scene (the
-    // outermost endSurfaceGroup), when the opaque scene depth is complete.
-    std::vector<WebDeferredTranslucentPolygon> m_deferredTranslucentPolygons;
-    std::vector<WebDeferredTranslucentEdge> m_deferredTranslucentEdges;
-    void
-    flushDeferredTranslucent();
-    bool
-    tryPushScenePatch(const FaceList& faces, const PatchRenderOptions& options, bool webglFallback);
-    bool
-    pushSceneDepthImage(const std::vector<unsigned char>& rgba, const std::vector<double>& zbuffer,
-        int width, int height, int oversample, bool writeDepth, bool webglFallback);
 
     void
     mapXY(double x, double y, double z, double& px, double& py);
@@ -636,16 +772,6 @@ private:
     colorString(const std::vector<double>& col) const;
     void
     pushImage(const RGBAImageView& pic, double left, double top, double right, double bottom);
-    bool
-    tryPushZBufferedSurface(const std::vector<std::vector<coloredPoint>>& faces, bool flatLayout,
-        bool flatShade, const std::vector<std::vector<coloredPoint>>& edges, bool drawEdges,
-        meshStyle meshstyle, double lineWidth, bool webglFallback, int oversample,
-        bool transparent = false);
-    bool
-    patchHasDepthRange(const FaceList& faces);
-    bool
-    tryPushZBufferedPatch(const FaceList& faces, const PatchRenderOptions& options,
-        bool webglFallback, bool& edgesRasterized);
     bool
     tryPushWebGlPatch(const FaceList& faces, const PatchRenderOptions& options);
     bool
@@ -657,27 +783,11 @@ private:
     bool
     pushColoredWireframeMesh(const std::vector<std::vector<coloredPoint>>& edges, double lineWidth);
     bool m_liveControls = false;
+    bool m_decimateLines = false;
+    // Axes with Clipping off: GPU geometry is given the whole frame to draw in.
+    bool m_frameOverflow = false;
+    bool m_flatPatchPolygons = false;
 };
-//=============================================================================
-// Qt-free software rasterizer for a web display list (the primitives RenderWeb
-// records). Text is drawn with stb_truetype, embedded rasters are decoded with
-// stb_image, 2x supersampled for anti-aliasing. rgbOut is row-major RGB8
-// (width*height*3). Used by getframe and the web PNG export in the desktop (GUI) mode.
-NLSRENDERWEB_IMPEXP bool
-rasterizeWebPrimitives(const std::vector<WebDrawPrimitive>& primitives, int width, int height,
-    std::vector<unsigned char>& rgbOut);
-NLSRENDERWEB_IMPEXP bool
-rasterizeWebPrimitivesAndControls(const std::vector<WebDrawPrimitive>& primitives,
-    const std::vector<WebUIControl>& controls, int width, int height,
-    std::vector<unsigned char>& rgbOut);
-//=============================================================================
-// Same, then encoded as PNG (stb_image_write) and base64'd for a data URI.
-NLSRENDERWEB_IMPEXP bool
-rasterizeWebPrimitivesToPngBase64(
-    const std::vector<WebDrawPrimitive>& primitives, int width, int height, std::string& base64Out);
-NLSRENDERWEB_IMPEXP bool
-rasterizeWebPrimitivesAndControlsToPngBase64(const std::vector<WebDrawPrimitive>& primitives,
-    const std::vector<WebUIControl>& controls, int width, int height, std::string& base64Out);
 //=============================================================================
 // A display list recorded at the figure's logical size, lifted to a larger
 // surface (export DPI, device pixel ratio) by one factor, so the layout is
@@ -687,8 +797,12 @@ scalePrimitivesToSurface(const std::vector<WebDrawPrimitive>& primitives, double
 NLSRENDERWEB_IMPEXP std::vector<WebUIControl>
 scaleControlsToSurface(const std::vector<WebUIControl>& controls, double scale);
 //=============================================================================
-// Qt-free vector exports from a web display list. Raster file exports consume
-// rasterizeWebPrimitives through the graphics_io codec registry.
+// Decodes a picture (PNG, JPEG, BMP) given as base64 text to row-major RGBA8.
+NLSRENDERWEB_IMPEXP bool
+decodeWebImageBase64(
+    const std::string& base64, std::vector<unsigned char>& rgba, int& width, int& height);
+//=============================================================================
+// Qt-free vector exports from a web display list.
 // width/height are the internal (export DPI) resolution used for the viewBox and
 // all primitive coordinates; displayScale multiplies them into the logical size
 // the SVG declares, so a viewer paints the vector content at its intended

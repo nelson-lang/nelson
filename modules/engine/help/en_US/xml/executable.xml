@@ -10,7 +10,6 @@
     <syntax_item>nelson-adv-cli arg1 ... argn</syntax_item>
     <syntax_item>nelson-gui arg1 ... argn</syntax_item>
     <syntax_item>nelson --web [--url host] [--port port]</syntax_item>
-    <syntax_item>nelson-adv-cli [--headless] arg1 ... argn</syntax_item>
     <syntax_item>nelson-cli options -- user_arg1 ... user_argn</syntax_item>
   </syntax>
   <param_input>
@@ -37,10 +36,6 @@
     <param_input_item>
       <param_name>--port port</param_name>
       <param_description>sets the web port from 1 to 65535. This option is valid only with <b>--web</b> or the <b>nelson-gui</b> graphical desktop.</param_description>
-    </param_input_item>
-    <param_input_item>
-      <param_name>--headless</param_name>
-      <param_description>on <b>nelson-adv-cli</b>, renders figures offscreen only (no window). By default the advanced terminal renders figures as real web windows.</param_description>
     </param_input_item>
     <param_input_item>
       <param_name>--</param_name>
@@ -132,7 +127,7 @@
       <b>nelson-gui</b>: graphical console, history and completion available.</p>
     <p><b>nelson-gui</b> opens the graphical desktop by default with a private localhost port that is not printed. Supplying <b>--url</b> or <b>--port</b> keeps the desktop open and publishes the same session at the selected HTTP address. If the web runtime is unavailable, Nelson stops with an error.</p>
     <p><b>nelson --web</b> and <b>nelson-gui --web</b> start an HTTP server without opening a desktop window and print the served URL.</p>
-    <p>Mode selector options <b>--cli</b>, <b>--adv-cli</b>, <b>--gui</b> and launcher-level <b>--web</b> are only valid for the generic <b>nelson</b> launcher. Direct executables such as <b>nelson-cli</b>, <b>nelson-adv-cli</b> and <b>nelson-gui</b> reject them before <b>--</b>. On <b>nelson-adv-cli</b>, figures render as real web windows by default; pass <b>--headless</b> to render them offscreen only.</p>
+    <p>Mode selector options <b>--cli</b>, <b>--adv-cli</b>, <b>--gui</b> and launcher-level <b>--web</b> are only valid for the generic <b>nelson</b> launcher. Direct executables such as <b>nelson-cli</b>, <b>nelson-adv-cli</b> and <b>nelson-gui</b> reject them before <b>--</b>. On <b>nelson-adv-cli</b>, figures are shown as real web windows.</p>
     <p>After <b>--</b>, mode selector tokens are normal user arguments and can be read with <b>argv('user')</b>.</p>
     <p>Module startup arguments such as <b>--no-audio</b> and <b>--without-python</b> remain visible in <b>argv()</b> for compatibility. New command builders should place user arguments after <b>--</b> and read them with <b>argv('user')</b>.</p>
     <p>Quotes used to group arguments are interpreted by the operating system or shell before Nelson starts. Use a portable form such as <b>nelson-cli -e &quot;disp('hello world'); quit&quot;</b>.</p>

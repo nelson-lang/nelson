@@ -81,7 +81,6 @@ export function detectBrowserRuntimeDiagnostics(
   const webAudio = hasFunction(env.AudioContext) || hasFunction(env.webkitAudioContext);
   const microphone = hasFunction(env.navigator?.mediaDevices?.getUserMedia);
   const fileReader = hasFunction(env.FileReader);
-  const webGpu = !!env.navigator?.gpu;
   const features: Record<string, boolean> = {
     cacheStorage,
     crossOriginIsolated,
@@ -100,7 +99,6 @@ export function detectBrowserRuntimeDiagnostics(
     webAudio,
     webGl: hasWebGlContext(env, 'webgl'),
     webGl2: hasWebGlContext(env, 'webgl2'),
-    webGpu,
   };
   const unsupported = Object.entries(features)
     .filter(([, value]) => !value)

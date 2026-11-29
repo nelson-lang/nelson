@@ -41,7 +41,6 @@ enum class ProgramOptionId
     WebUrl,
     WebPort,
     WebServer,
-    Headless,
     NotebookKernel,
     Dap,
     DapPort,
@@ -101,7 +100,6 @@ struct ParsedProgramOptions
     int noipcCount = 0;
     int withoutFileWatcherCount = 0;
     int webServerCount = 0;
-    int headlessCount = 0;
     int notebookKernelCount = 0;
     int dapCount = 0;
     std::string dapPortValue;
@@ -161,8 +159,6 @@ programOptionDefinitions()
                 ProgramOptionId::WebPort, L"port", L"", ProgramOptionMode::Web, true, false },
             ProgramOptionDefinition {
                 ProgramOptionId::WebServer, L"web", L"", ProgramOptionMode::Web, false, false },
-            ProgramOptionDefinition { ProgramOptionId::Headless, L"headless", L"",
-                ProgramOptionMode::AdvTerminal, false, false },
             ProgramOptionDefinition { ProgramOptionId::NotebookKernel, L"notebook-kernel", L"",
                 ProgramOptionMode::AdvTerminal, false, false },
             ProgramOptionDefinition {
@@ -338,7 +334,6 @@ ProgramOptions::resetParsedState()
     _withoutFileWatcher = false;
     _minimize = false;
     _webServerMode = false;
-    _headless = false;
     _notebookKernel = false;
     _dap = false;
     _dapPort = 0;
@@ -427,7 +422,6 @@ ProgramOptions::parse()
     _ipc = parsed.noipcCount > 0;
     _withoutFileWatcher = parsed.withoutFileWatcherCount > 0;
     _webServerMode = parsed.webServerCount > 0;
-    _headless = parsed.headlessCount > 0;
     _notebookKernel = parsed.notebookKernelCount > 0;
     _dap = parsed.dapCount > 0;
     _quietmode = parsed.quietCount > 0;
@@ -688,12 +682,6 @@ ProgramOptions::haveWebServerMode()
 }
 //=============================================================================
 bool
-ProgramOptions::haveHeadless()
-{
-    return _isvalid && _headless;
-}
-//=============================================================================
-bool
 ProgramOptions::haveNotebookKernel()
 {
     return _isvalid && _notebookKernel;
@@ -846,9 +834,6 @@ addOptionToParser(
         break;
     case ProgramOptionId::WebServer:
         app.add_flag(optionNames, parsed.webServerCount, description);
-        break;
-    case ProgramOptionId::Headless:
-        app.add_flag(optionNames, parsed.headlessCount, description);
         break;
     case ProgramOptionId::NotebookKernel:
         app.add_flag(optionNames, parsed.notebookKernelCount, description);
@@ -1005,8 +990,6 @@ optionDescription(ProgramOptionId id)
         return _W("web server port (1..65535)");
     case ProgramOptionId::WebServer:
         return _W("start in web server mode");
-    case ProgramOptionId::Headless:
-        return _W("render figures offscreen only, without opening a window");
     case ProgramOptionId::DapPort:
         return _W("debug adapter TCP port for the notebook kernel (1..65535)");
     case ProgramOptionId::WithoutFileWatcher:

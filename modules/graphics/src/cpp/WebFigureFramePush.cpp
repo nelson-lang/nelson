@@ -44,10 +44,19 @@ pushWebFigureAnimationFrame(WebDesktopBridge* bridge, int64_t handle)
     if (bridge == nullptr || !bridge->hasWebFigureFrameHook()) {
         return false;
     }
+    // A page that still holds unprocessed frames gets no new one: nothing is rendered or lost.
+    if (!bridge->webFigureFrameReady(handle)) {
+        return false;
+    }
     std::string json;
     bool ok = false;
     WebFigureAttachmentStore store;
-    if (bridge->hasWebFigureFrameAttachmentHook()) {
+    if (bridge->webFigureFrameBinary()) {
+        ok = nlsWebGuiRenderFigureFrame(handle,
+            NLS_WEB_FRAME_COMPACT | NLS_WEB_FRAME_BINARY | NLS_WEB_FRAME_STREAM
+                | NLS_WEB_FRAME_LIVE,
+            appendJsonChunk, &json);
+    } else if (bridge->hasWebFigureFrameAttachmentHook()) {
         ok = nlsWebGuiRenderFigureAnimationFrameWithAttachments(
             handle, appendJsonChunk, &json, appendAttachment, &store);
     } else {

@@ -70,6 +70,9 @@ public:
     paintMe(RenderInterface& gc) override;
     int
     getTextHeightInPixels();
+    // Font and string of a text painted as one plain line; false for any richer layout.
+    bool
+    plainPaint(FontSpec& font, std::wstring& string);
     // Extent [left bottom width height] of the text box in the text Units.
     std::vector<double>
     computeExtent();

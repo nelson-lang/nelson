@@ -33,9 +33,9 @@
 #include "WebFigureAnimation.hpp"
 #include "WebFigureBinary.hpp"
 #include "WebFigureBridgeExports.hpp"
+#include "WebFigureCapture.hpp"
 #include "WebFigureRenderMutex.hpp"
 #include "WebFigureAxesMetadata.hpp"
-#include "WebFigureRaster.hpp"
 #include "Types.hpp"
 #include "characters_encoding.hpp"
 #include "nlsGraphics_exports.h"
@@ -52,7 +52,10 @@
 #include <string>
 #include <vector>
 //=============================================================================
-static constexpr size_t WEB_DISPLAY_LIST_RASTER_THRESHOLD = 2000;
+// A run of this many strokes of one look travels as a single primitive.
+static constexpr size_t WEB_LINE_BATCH_MIN_RUN = 64;
+// A streamed flat blob of at least this many bytes is named by revision when the page holds it.
+static constexpr size_t WEB_REUSED_BLOB_MIN_BYTES = 4096;
 //=============================================================================
 namespace Nelson {
 std::recursive_mutex&
@@ -66,6 +69,15 @@ webFigureRenderMutex()
 //=============================================================================
 static nlohmann::json
 buildMenuChildren(Nelson::GraphicsObject* parent);
+static const std::vector<Nelson::WebDrawPrimitive>&
+batchLineRuns(const std::vector<Nelson::WebDrawPrimitive>& primitives,
+    std::vector<Nelson::WebDrawPrimitive>& batched);
+static bool
+singleStroke(const Nelson::WebDrawPrimitive& primitive);
+static bool
+sameStroke(const Nelson::WebDrawPrimitive& a, const Nelson::WebDrawPrimitive& b);
+static bool
+opaqueColor(const std::string& color);
 //=============================================================================
 using WebProfileClock = std::chrono::steady_clock;
 //=============================================================================
@@ -93,27 +105,6 @@ webProfilePath()
 #endif
 }
 //=============================================================================
-static bool
-figureHasVisibleAxes(Nelson::GOFigure* fig)
-{
-    if (fig == nullptr) {
-        return false;
-    }
-    auto* childProperty = dynamic_cast<Nelson::GOGObjectsProperty*>(
-        fig->findProperty(GO_CHILDREN_PROPERTY_NAME_STR, false));
-    if (childProperty == nullptr) {
-        return false;
-    }
-    for (int64_t handle : childProperty->data()) {
-        auto* axis = dynamic_cast<Nelson::GOAxis*>(Nelson::findGraphicsObject(handle, false));
-        if (axis != nullptr
-            && axis->stringCheck(GO_VISIBLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR)) {
-            return true;
-        }
-    }
-    return false;
-}
-//=============================================================================
 static void
 appendWebProfileLine(const std::string& path, const std::string& line)
 {
@@ -126,8 +117,9 @@ appendWebProfileLine(const std::string& path, const std::string& line)
     }
 }
 //=============================================================================
-static void
-encodeIndexPayload(std::string& payload, std::string& type, const std::vector<uint32_t>& indices)
+// Packs indices as uint16 when they all fit, as uint32 otherwise.
+static std::string
+packIndexBytes(std::string& type, const std::vector<uint32_t>& indices)
 {
     bool fitsUint16 = true;
     for (uint32_t index : indices) {
@@ -142,12 +134,20 @@ encodeIndexPayload(std::string& payload, std::string& type, const std::vector<ui
         for (uint32_t index : indices) {
             compact.push_back(static_cast<uint16_t>(index));
         }
-        payload = Nelson::webFigureBase64Encode(compact.data(), compact.size() * sizeof(uint16_t));
         type = "uint16";
-        return;
+        return std::string(
+            reinterpret_cast<const char*>(compact.data()), compact.size() * sizeof(uint16_t));
     }
-    payload = Nelson::webFigureBase64Encode(indices.data(), indices.size() * sizeof(uint32_t));
     type = "uint32";
+    return std::string(
+        reinterpret_cast<const char*>(indices.data()), indices.size() * sizeof(uint32_t));
+}
+//=============================================================================
+static void
+encodeIndexPayload(std::string& payload, std::string& type, const std::vector<uint32_t>& indices)
+{
+    const std::string bytes = packIndexBytes(type, indices);
+    payload = Nelson::webFigureBase64Encode(bytes.data(), bytes.size());
 }
 //=============================================================================
 // Recursively describe a uimenu subtree {handle,text,separator,checked,
@@ -226,7 +226,7 @@ namespace {
 // (x0,y0,x1,y1,...). The binary form is 2-3x smaller than a JSON [[x,y],...] array and cheaper to
 // produce and parse.
 std::string
-encodePointPairsBase64(const std::vector<std::pair<double, double>>& points)
+pointPairsBytes(const std::vector<std::pair<double, double>>& points)
 {
     std::string buffer(points.size() * 8, '\0');
     for (size_t i = 0; i < points.size(); i++) {
@@ -235,88 +235,30 @@ encodePointPairsBase64(const std::vector<std::pair<double, double>>& points)
         std::memcpy(buffer.data() + i * 8, &x, 4);
         std::memcpy(buffer.data() + i * 8 + 4, &y, 4);
     }
-    return Nelson::webFigureBase64Encode(buffer.data(), buffer.size());
+    return buffer;
 }
 //=============================================================================
-// IEEE 754 float32 -> float16 (half), round-to-nearest, with inf/nan/subnormal
-// handling. Used to halve the WebGL mesh vertex-position payload; positions are
-// normalized into [0,1] first so half's ~2^-11 relative precision applies to
-// the box extent and no value can overflow half's ~65504 range.
-uint16_t
-floatToHalf(float value)
+// Bounding box of mesh positions (xyz triplets): minx, miny, minz, maxx, maxy, maxz.
+std::array<double, 6>
+meshPositionBox(const std::vector<float>& positions)
 {
-    uint32_t x;
-    std::memcpy(&x, &value, 4);
-    const uint32_t sign = (x >> 16) & 0x8000u;
-    const uint32_t expBits = (x >> 23) & 0xFFu;
-    const uint32_t mant = x & 0x7FFFFFu;
-    if (expBits == 0xFFu) { // inf / nan
-        return static_cast<uint16_t>(sign | 0x7C00u | (mant ? 0x200u : 0u));
-    }
-    const int32_t exp = static_cast<int32_t>(expBits) - 127 + 15;
-    if (exp >= 0x1F) { // overflow -> inf
-        return static_cast<uint16_t>(sign | 0x7C00u);
-    }
-    if (exp <= 0) { // subnormal / underflow to zero
-        if (exp < -10) {
-            return static_cast<uint16_t>(sign);
-        }
-        uint32_t m = (mant | 0x800000u) >> (1 - exp);
-        if (m & 0x1000u) {
-            m += 0x2000u; // round to nearest
-        }
-        return static_cast<uint16_t>(sign | (m >> 13));
-    }
-    uint16_t half = static_cast<uint16_t>(sign | (static_cast<uint32_t>(exp) << 10) | (mant >> 13));
-    if (mant & 0x1000u) {
-        half = static_cast<uint16_t>(half + 1); // round to nearest
-    }
-    return half;
-}
-//=============================================================================
-// Encode WebGL mesh positions (xyz triplets) as base64 float16, normalized
-// per-axis into [0,1] using the bounding box returned in `box` (minx,miny,minz,
-// maxx,maxy,maxz). The client restores full-range float32 coordinates from the
-// box, so the GPU pipeline is unchanged; only the wire payload halves.
-std::string
-encodeMeshPositionsHalf(const std::vector<float>& positions, std::array<double, 6>& box)
-{
-    double mn[3] = { 1e300, 1e300, 1e300 };
-    double mx[3] = { -1e300, -1e300, -1e300 };
+    std::array<double, 6> box { 0, 0, 0, 0, 0, 0 };
     const size_t n = positions.size() / 3;
     for (size_t i = 0; i < n; i++) {
         for (int a = 0; a < 3; a++) {
             const double v = positions[i * 3 + a];
-            mn[a] = std::min(mn[a], v);
-            mx[a] = std::max(mx[a], v);
+            box[a] = i == 0 ? v : std::min(box[a], v);
+            box[3 + a] = i == 0 ? v : std::max(box[3 + a], v);
         }
     }
-    for (int a = 0; a < 3; a++) {
-        if (n == 0) {
-            mn[a] = 0.0;
-            mx[a] = 0.0;
-        }
-        box[a] = mn[a];
-        box[3 + a] = mx[a];
-    }
-    std::string buffer(positions.size() * 2, '\0');
-    for (size_t i = 0; i < n; i++) {
-        for (int a = 0; a < 3; a++) {
-            const double ext = mx[a] - mn[a];
-            const float norm
-                = ext > 0.0 ? static_cast<float>((positions[i * 3 + a] - mn[a]) / ext) : 0.0f;
-            const uint16_t h = floatToHalf(norm);
-            std::memcpy(buffer.data() + (i * 3 + a) * 2, &h, 2);
-        }
-    }
-    return Nelson::webFigureBase64Encode(buffer.data(), buffer.size());
+    return box;
 }
 //=============================================================================
 // Encode WebGL mesh vertex colours (RGBA in [0,1]) as base64 uint8. Colours are
 // 8-bit on screen, so this is lossless for display and a quarter of the float32
 // payload.
 std::string
-encodeMeshColorsUint8(const std::vector<float>& colors)
+meshColorsUint8Bytes(const std::vector<float>& colors)
 {
     std::string buffer(colors.size(), '\0');
     for (size_t i = 0; i < colors.size(); i++) {
@@ -324,6 +266,13 @@ encodeMeshColorsUint8(const std::vector<float>& colors)
         v = v < 0.0 ? 0.0 : (v > 1.0 ? 1.0 : v);
         buffer[i] = static_cast<char>(static_cast<unsigned char>(std::lround(v * 255.0)));
     }
+    return buffer;
+}
+//=============================================================================
+std::string
+encodeMeshColorsUint8(const std::vector<float>& colors)
+{
+    const std::string buffer = meshColorsUint8Bytes(colors);
     return Nelson::webFigureBase64Encode(buffer.data(), buffer.size());
 }
 //=============================================================================
@@ -333,7 +282,7 @@ encodeMeshColorsUint8(const std::vector<float>& colors)
 // webFigureRenderMutex().
 struct CachedEncodedMesh
 {
-    std::string positionsF16;
+    std::string positionsBase64;
     std::array<double, 6> positionBox {};
     bool drawFaces = false;
     std::string vertexColorsU8;
@@ -343,6 +292,173 @@ struct CachedEncodedMesh
     std::string lineIndexType;
     uint64_t lastUse = 0;
 };
+//=============================================================================
+// Describes one surface grid; putResource adds the bytes of an array the page still needs.
+template <typename PutResource>
+static nlohmann::json
+surfaceGridJson(const Nelson::WebSurfaceGrid& grid, PutResource putResource)
+{
+    static const char* const colorModes[] = { "color", "none", "flat", "interp" };
+    static const char* const meshStyles[] = { "row", "column", "both" };
+    static const char* const lightingModes[] = { "none", "flat", "gouraud", "gouraud" };
+    auto modeName = [](const char* const* names, int count, int value) {
+        return (value >= 0 && value < count) ? names[value] : names[0];
+    };
+    const std::string prefix = "g" + std::to_string(grid.handle) + ":";
+    auto channelJson = [&](const char* name, const Nelson::WebSurfaceChannel& channel) {
+        nlohmann::json json = { { "width", channel.width }, { "height", channel.height },
+            { "offset", channel.offset } };
+        const size_t byteCount = channel.values ? channel.values->size() * sizeof(float) : 0;
+        putResource(json, prefix + name, channel.revision,
+            channel.values ? channel.values->data() : nullptr, byteCount);
+        return json;
+    };
+    nlohmann::json json = { { "id", grid.handle }, { "rows", grid.rows }, { "cols", grid.cols },
+        { "model", grid.model }, { "projection", grid.projection }, { "viewport", grid.viewport },
+        { "origin", grid.origin }, { "faceMode", modeName(colorModes, 4, grid.faceMode) },
+        { "edgeMode", modeName(colorModes, 4, grid.edgeMode) }, { "faceColor", grid.faceColor },
+        { "edgeColor", grid.edgeColor }, { "meshStyle", modeName(meshStyles, 3, grid.meshStyle) },
+        { "lineWidth", grid.lineWidth },
+        { "faceLighting", modeName(lightingModes, 4, grid.faceLighting) },
+        { "edgeLighting", modeName(lightingModes, 4, grid.edgeLighting) } };
+    if (!grid.edgeDash.empty()) {
+        json["edgeDash"] = grid.edgeDash;
+    }
+    json["x"] = channelJson("x", grid.x);
+    json["y"] = channelJson("y", grid.y);
+    json["z"] = channelJson("z", grid.z);
+    if (grid.colormap) {
+        if (grid.colorIsZ) {
+            json["color"] = "z";
+        } else {
+            json["color"] = channelJson("color", grid.color);
+        }
+        nlohmann::json colormap = { { "count", grid.colormap->size() / 4 } };
+        putResource(colormap, prefix + "colormap", grid.colormapRevision, grid.colormap->data(),
+            grid.colormap->size());
+        json["colormap"] = std::move(colormap);
+        json["clim"] = grid.clim;
+        json["directMapping"] = grid.directMapping;
+        json["colorIsFloat"] = grid.colorIsFloat;
+    }
+    if (grid.texture) {
+        nlohmann::json texture
+            = { { "width", grid.textureWidth }, { "height", grid.textureHeight } };
+        putResource(texture, prefix + "texture", grid.textureRevision, grid.texture->data(),
+            grid.texture->size());
+        json["texture"] = std::move(texture);
+    }
+    if (grid.lighting.enabled && !grid.lighting.lights.empty()) {
+        nlohmann::json lights = nlohmann::json::array();
+        for (const RenderLight& light : grid.lighting.lights) {
+            lights.push_back({ { "position", light.position }, { "color", light.color },
+                { "local", light.isLocal } });
+        }
+        json["lighting"] = { { "lights", std::move(lights) },
+            { "ambientColor", grid.lighting.ambientLightColor },
+            { "ambient", grid.material.ambientStrength },
+            { "diffuse", grid.material.diffuseStrength },
+            { "specular", grid.material.specularStrength },
+            { "exponent", grid.material.specularExponent },
+            { "reflectance", grid.material.specularColorReflectance } };
+    }
+    if (grid.clip.enabled) {
+        json["clip"] = { grid.clip.xmin, grid.clip.xmax, grid.clip.ymin, grid.clip.ymax,
+            grid.clip.zmin, grid.clip.zmax };
+    }
+    return json;
+}
+//=============================================================================
+// Marks the primitives serialized during its lifetime with the axes part they belong to.
+class AxesPartStamp
+{
+public:
+    AxesPartStamp(nlohmann::json& primitives, const Nelson::WebPrimitiveTag& tag)
+        : m_primitives(primitives), m_tag(tag), m_first(primitives.size())
+    {
+    }
+    ~AxesPartStamp()
+    {
+        for (size_t k = m_first; m_tag.part != 0 && k < m_primitives.size(); ++k) {
+            m_primitives[k]["axes"] = m_tag.axes;
+            m_primitives[k]["part"] = m_tag.part;
+            // Data drawn after GPU geometry says so: the page then paints it over.
+            if (m_tag.part == AxesPartChildren && m_tag.scene > 0) {
+                m_primitives[k]["after"] = m_tag.scene;
+            }
+        }
+    }
+
+private:
+    nlohmann::json& m_primitives;
+    const Nelson::WebPrimitiveTag& m_tag;
+    size_t m_first;
+};
+//=============================================================================
+static nlohmann::json
+axesDecorationsJson(const Nelson::WebAxesDecorations& decorations)
+{
+    nlohmann::json rulers = nlohmann::json::array();
+    for (const Nelson::WebAxesRuler& ruler : decorations.rulers) {
+        rulers.push_back({ { "ticks", ruler.ticks }, { "minorTicks", ruler.minorTicks },
+            { "labels", ruler.labels }, { "labelWidths", ruler.labelWidths },
+            { "labelHeights", ruler.labelHeights }, { "color", ruler.color },
+            { "grid", ruler.grid }, { "minorGrid", ruler.minorGrid },
+            { "minorTick", ruler.minorTick }, { "hasLabel", ruler.hasLabel },
+            { "labelRotation", ruler.labelRotation }, { "labelPlain", ruler.labelPlain },
+            { "labelHeight", ruler.labelHeight }, { "labelDescent", ruler.labelDescent },
+            { "labelHorizontalAlignment", ruler.labelHorizontalAlignment },
+            { "labelHorizontalAuto", ruler.labelHorizontalAuto } });
+    }
+    return { { "background", decorations.background }, { "rulers", std::move(rulers) },
+        { "xAxisAtBottom", decorations.xAxisAtBottom }, { "yAxisAtLeft", decorations.yAxisAtLeft },
+        { "box", decorations.box }, { "boxFull", decorations.boxFull },
+        { "lineWidth", decorations.lineWidth }, { "gridColor", decorations.gridColor },
+        { "minorGridColor", decorations.minorGridColor },
+        { "gridLineWidth", decorations.gridLineWidth },
+        { "minorGridLineWidth", decorations.minorGridLineWidth },
+        { "gridDash", decorations.gridDash }, { "minorGridDash", decorations.minorGridDash },
+        { "tickLength", decorations.tickLength }, { "tickDirection", decorations.tickDirection },
+        { "fontFamily", decorations.fontFamily }, { "fontSize", decorations.fontSize },
+        { "fontBold", decorations.fontBold }, { "fontItalic", decorations.fontItalic },
+        { "fontDescent", decorations.fontDescent },
+        { "outerPosition", decorations.outerPosition } };
+}
+//=============================================================================
+// Everything the page needs to project this axes again under another view.
+static nlohmann::json
+axesCameraJson(const Nelson::WebAxesCamera& camera)
+{
+    const RenderAxesCamera& state = camera.state;
+    auto values
+        = [](const double* data, size_t count) { return std::vector<double>(data, data + count); };
+    nlohmann::json json = { { "handle", state.handle }, { "limits", values(state.limits, 6) },
+        { "dataAspectRatio", values(state.dataAspectRatio, 3) },
+        { "plotBoxAspectRatio", values(state.plotBoxAspectRatio, 3) },
+        { "position", values(state.position, 4) },
+        { "layoutPosition", values(state.layoutPosition, 4) }, { "view", values(state.view, 2) },
+        { "cameraPosition", values(state.cameraPosition, 3) },
+        { "cameraTarget", values(state.cameraTarget, 3) },
+        { "cameraUpVector", values(state.cameraUpVector, 3) },
+        { "cameraViewAngle", state.cameraViewAngle },
+        { "cameraPositionAuto", state.cameraPositionAuto },
+        { "cameraTargetAuto", state.cameraTargetAuto },
+        { "cameraUpVectorAuto", state.cameraUpVectorAuto },
+        { "cameraViewAngleAuto", state.cameraViewAngleAuto },
+        { "dataAspectRatioAuto", state.dataAspectRatioAuto },
+        { "plotBoxAspectRatioAuto", state.plotBoxAspectRatioAuto },
+        { "perspective", state.perspective },
+        { "reverse", { state.reverse[0], state.reverse[1], state.reverse[2] } },
+        { "clipping", state.clipping }, { "flat", state.flat }, { "model", camera.model },
+        { "projection", camera.projection }, { "viewport", camera.viewport },
+        { "frame", { camera.frameWidth, camera.frameHeight } },
+        { "offset", { camera.offsetX, camera.offsetBottom, camera.offsetTop } },
+        { "meshMark", camera.meshMark }, { "gridMark", camera.gridMark } };
+    if (camera.hasDecorations) {
+        json["decorations"] = axesDecorationsJson(camera.decorations);
+    }
+    return json;
+}
 //=============================================================================
 static uint64_t
 fnv1aBytes(const void* data, size_t byteCount, uint64_t hash)
@@ -392,7 +508,10 @@ encodeMeshCached(const Nelson::WebGlMesh& mesh)
         cache.erase(oldest);
     }
     CachedEncodedMesh encoded;
-    encoded.positionsF16 = encodeMeshPositionsHalf(mesh.positions, encoded.positionBox);
+    // Float32 as they are: a JSON frame must draw the very pixels of a binary one.
+    encoded.positionsBase64 = Nelson::webFigureBase64Encode(
+        mesh.positions.data(), mesh.positions.size() * sizeof(float));
+    encoded.positionBox = meshPositionBox(mesh.positions);
     encoded.drawFaces = mesh.drawFaces;
     if (mesh.drawFaces || mesh.lineVertexColors) {
         encoded.vertexColorsU8 = encodeMeshColorsUint8(mesh.vertexColors);
@@ -575,11 +694,53 @@ extern "C"
     // primitives) and hand the JSON {width,height,primitives} to sink.
     static bool
     renderFigureDisplayList(int64_t handle, void (*sink)(void*, const char*, int), void* ctx,
-        bool softwareFallbackEnabled, bool compactAnimationEnabled, bool interactiveViewOnly,
+        bool compactAnimationEnabled, bool interactiveViewOnly,
         void (*attachmentSink)(void*, const char*, const unsigned char*, int) = nullptr,
-        void* attachmentCtx = nullptr, bool standaloneScene = false)
+        void* attachmentCtx = nullptr, bool standaloneScene = false, bool binaryFrame = false,
+        bool privateState = false, bool streamedFrame = false, bool liveFrame = false)
     {
+        // A private state keeps a diagnostic render from changing what the live page is
+        // believed to hold.
+        const int64_t stateKey = privateState ? (handle | (static_cast<int64_t>(1) << 40)) : handle;
         const std::lock_guard<std::recursive_mutex> lock(Nelson::webFigureRenderMutex());
+        Nelson::WebFigureFramePayload framePayload;
+        // A binary frame stores each blob raw in the payload; a JSON frame stores it as base64.
+        auto putBlob = [&](nlohmann::json& target, const char* jsonKey, const char* binaryKey,
+                           const void* data, size_t byteCount) {
+            if (binaryFrame) {
+                target[binaryKey] = framePayload.add(data, byteCount);
+            } else {
+                target[jsonKey] = Nelson::webFigureBase64Encode(data, byteCount);
+            }
+        };
+        // A streamed frame names a large flat blob by its content revision and omits the bytes
+        // when the previous streamed frame carried them: the page keeps that frame's blobs.
+        const bool reusesFlatBlobs
+            = streamedFrame && binaryFrame && compactAnimationEnabled && !standaloneScene;
+        std::vector<uint64_t> flatBlobRevisions;
+        auto putFlatBlob = [&](nlohmann::json& target, const char* jsonKey, const char* binaryKey,
+                               const char* revisionKey, const void* data, size_t byteCount) {
+            if (reusesFlatBlobs && byteCount >= WEB_REUSED_BLOB_MIN_BYTES) {
+                const uint64_t revision = Nelson::webFigureBlobRevision(data, byteCount);
+                target[revisionKey] = std::to_string(revision);
+                flatBlobRevisions.push_back(revision);
+                if (Nelson::webFigureFlatBlobKnown(stateKey, revision)) {
+                    return;
+                }
+            }
+            putBlob(target, jsonKey, binaryKey, data, byteCount);
+        };
+        auto emitFrame = [&](const std::string& headerJson) {
+            if (sink == nullptr) {
+                return;
+            }
+            if (binaryFrame) {
+                const std::string frame = framePayload.assemble(headerJson);
+                sink(ctx, frame.data(), static_cast<int>(frame.size()));
+            } else {
+                sink(ctx, headerJson.data(), static_cast<int>(headerJson.size()));
+            }
+        };
         Nelson::GOFigureHost* win = Nelson::getFigure(static_cast<Nelson::int64>(handle));
         if (win == nullptr) {
             return false;
@@ -604,24 +765,27 @@ extern "C"
         if (rw <= 0 || rh <= 0) {
             return false;
         }
-        // Matrix-only animation frames are safe only when no visible axes need
-        // their view-dependent labels, ticks and grid repainted.  In particular,
-        // drawnow after camzoom/view can leave a visible axes in a transient
-        // handle-array state while the compact renderer is assembling a frame.
-        // Keep the compact path for hidden-axis WebGL animations, and use the
-        // regular display list for visible axes.
-        if (compactAnimationEnabled && figureHasVisibleAxes(fig)) {
-            compactAnimationEnabled = false;
-        }
+        // A compact frame of a visible axes still carries its ticks and labels: a frame
+        // is matrix-only just when the 2D primitives are unchanged (display signature).
         const std::string profilePath = webProfilePath();
         const auto profileStart = WebProfileClock::now();
-        if (compactAnimationEnabled && !softwareFallbackEnabled
-            && Nelson::tryRenderWebFigureViewOnlyFrame(
-                handle, fig, rw, rh, sink, ctx, interactiveViewOnly)) {
-            return true;
+        if (compactAnimationEnabled && !privateState) {
+            std::string viewOnlyJson;
+            if (Nelson::tryRenderWebFigureViewOnlyFrame(
+                    handle, fig, rw, rh,
+                    [](void* target, const char* data, int length) {
+                        static_cast<std::string*>(target)->append(
+                            data, static_cast<size_t>(length));
+                    },
+                    &viewOnlyJson, interactiveViewOnly)) {
+                emitFrame(viewOnlyJson);
+                return true;
+            }
         }
 
-        Nelson::RenderWeb renderer(0, 0, rw, rh, softwareFallbackEnabled, false);
+        // Images travel as raw pixels: the page reads them without decoding a PNG.
+        const bool encodeImagePngPayloads = false;
+        Nelson::RenderWeb renderer(0, 0, rw, rh, encodeImagePngPayloads);
         // A full (non-animation) display list is fetched statelessly by
         // figure.getDisplayList: the client that receives it may never have seen
         // the earlier frame that first defined a raw image token (fresh page load,
@@ -630,6 +794,10 @@ extern "C"
         renderer.setAlwaysIncludeRawImagePayload(!compactAnimationEnabled);
         // The page draws the controls itself, tab bars included.
         renderer.setLiveControls(true);
+        // A live page clips flat data to the axes box itself and can pan it locally.
+        renderer.setFlatDataClipMargin(liveFrame && !standaloneScene ? 1.0 : 0.0);
+        // A standalone scene can be zoomed without the engine: it keeps every point.
+        renderer.setScreenLineDecimation(!standaloneScene);
         // A standalone export captures each 3D axes as rotatable axes3d geometry.
         if (standaloneScene) {
             renderer.beginAxes3dCapture();
@@ -639,17 +807,22 @@ extern "C"
         const auto profilePaintDone = WebProfileClock::now();
 
         nlohmann::json prims = nlohmann::json::array();
-        const std::vector<Nelson::WebDrawPrimitive>& primitiveList = renderer.primitives();
+        std::vector<Nelson::WebDrawPrimitive> batchedPrimitives;
+        const std::vector<Nelson::WebDrawPrimitive>& primitiveList
+            = batchLineRuns(renderer.primitives(), batchedPrimitives);
         const bool hasWebGlMeshes = !renderer.webglMeshes().empty();
-        const bool needsDisplaySignature = !compactAnimationEnabled || hasWebGlMeshes;
+        const bool hasSurfaceGrids = !renderer.surfaceGrids().empty();
+        const bool hasGpuGeometry = hasWebGlMeshes || hasSurfaceGrids;
+        const bool needsDisplaySignature = !compactAnimationEnabled || hasGpuGeometry;
         const uint64_t displaySignature
             = needsDisplaySignature ? renderer.displaySignature(!compactAnimationEnabled) : 0;
         const uint64_t layoutSignature = renderer.layoutSignature();
-        const bool tracksAnimationState = compactAnimationEnabled || hasWebGlMeshes;
+        const bool tracksAnimationState = compactAnimationEnabled || hasGpuGeometry;
+        // A standalone scene is a whole frame of its own: it follows no earlier one.
         Nelson::WebFigureAnimationFrameState animationFrame;
-        if (tracksAnimationState) {
-            animationFrame = Nelson::beginWebFigureAnimationFrame(handle, fig, rw, rh,
-                displaySignature, layoutSignature, renderer.webglMeshes(), softwareFallbackEnabled);
+        if (tracksAnimationState && !standaloneScene) {
+            animationFrame = Nelson::beginWebFigureAnimationFrame(
+                stateKey, fig, rw, rh, displaySignature, layoutSignature, renderer.webglMeshes());
         }
         const bool matrixOnly = compactAnimationEnabled && animationFrame.matrixOnly;
         // Keep interactive controls in streamed frames. A script waiting on a button needs the
@@ -658,24 +831,10 @@ extern "C"
         const bool hasInteractiveControls = !renderer.controls().empty();
         const bool reuseStableLayout
             = compactAnimationEnabled && !animationFrame.refreshLayout && !hasInteractiveControls;
-        const bool rasterFrame
-            = !hasWebGlMeshes && primitiveList.size() > WEB_DISPLAY_LIST_RASTER_THRESHOLD;
-        if (!matrixOnly && rasterFrame) {
-            std::string base64;
-            if (!Nelson::rasterizeWebFigureBase(primitiveList, rw, rh, base64)) {
-                return false;
-            }
-            prims.push_back({ { "kind", "image" }, { "x", 0 }, { "y", 0 }, { "w", rw }, { "h", rh },
-                { "image", "data:image/png;base64," + base64 } });
-        }
         if (!matrixOnly) {
             for (const Nelson::WebDrawPrimitive& p : primitiveList) {
-                if (rasterFrame && !Nelson::isWebFigureAnnotation(p)) {
-                    continue;
-                }
-                if (hasWebGlMeshes && p.webglFallback) {
-                    continue;
-                }
+                const AxesPartStamp stamp(prims, p.tag);
+                const size_t firstOfPrimitive = prims.size();
                 if (p.kind == "rect") {
                     prims.push_back({ { "kind", "rect" }, { "x", p.x }, { "y", p.y }, { "w", p.w },
                         { "h", p.h }, { "fill", p.color } });
@@ -689,26 +848,32 @@ extern "C"
                     prims.push_back(seg);
                 } else if (p.kind == "segments") {
                     nlohmann::json segs = { { "kind", "segments" },
-                        { "count", static_cast<uint64_t>(p.points.size()) },
-                        { "pointsB64", encodePointPairsBase64(p.points) }, { "stroke", p.color },
+                        { "count", static_cast<uint64_t>(p.points.size()) }, { "stroke", p.color },
                         { "width", std::max(1.0, p.width) } };
+                    const std::string pointBytes = pointPairsBytes(p.points);
+                    putFlatBlob(segs, "pointsB64", "pointsBin", "pointsRev", pointBytes.data(),
+                        pointBytes.size());
                     if (!p.dash.empty()) {
                         segs["dash"] = p.dash;
                     }
                     prims.push_back(std::move(segs));
                 } else if (p.kind == "polyline") {
                     nlohmann::json poly = { { "kind", "polyline" },
-                        { "count", static_cast<uint64_t>(p.points.size()) },
-                        { "pointsB64", encodePointPairsBase64(p.points) }, { "stroke", p.color },
+                        { "count", static_cast<uint64_t>(p.points.size()) }, { "stroke", p.color },
                         { "width", std::max(1.0, p.width) } };
+                    const std::string pointBytes = pointPairsBytes(p.points);
+                    putFlatBlob(poly, "pointsB64", "pointsBin", "pointsRev", pointBytes.data(),
+                        pointBytes.size());
                     if (!p.dash.empty()) {
                         poly["dash"] = p.dash;
                     }
                     prims.push_back(std::move(poly));
                 } else if (p.kind == "polygon") {
                     nlohmann::json poly = { { "kind", "polygon" },
-                        { "count", static_cast<uint64_t>(p.points.size()) },
-                        { "pointsB64", encodePointPairsBase64(p.points) }, { "fill", p.color } };
+                        { "count", static_cast<uint64_t>(p.points.size()) }, { "fill", p.color } };
+                    const std::string pointBytes = pointPairsBytes(p.points);
+                    putFlatBlob(poly, "pointsB64", "pointsBin", "pointsRev", pointBytes.data(),
+                        pointBytes.size());
                     if (!p.stroke.empty()) {
                         poly["stroke"] = p.stroke;
                         poly["width"] = std::max(1.0, p.width);
@@ -735,8 +900,8 @@ extern "C"
                             attachmentSink(attachmentCtx, attachmentId.c_str(), p.imageRgba.data(),
                                 static_cast<int>(p.imageRgba.size()));
                         } else {
-                            imagePrim["rgba"] = Nelson::webFigureBase64Encode(
-                                p.imageRgba.data(), p.imageRgba.size());
+                            putFlatBlob(imagePrim, "rgba", "rgbaBin", "rgbaRev", p.imageRgba.data(),
+                                p.imageRgba.size());
                         }
                         imagePrim["imageWidth"] = p.imageWidth;
                         imagePrim["imageHeight"] = p.imageHeight;
@@ -781,11 +946,13 @@ extern "C"
                                 = hasEdge ? static_cast<char>(p.pointEdgeColors[i * 4 + k]) : 0;
                         }
                     }
-                    prims.push_back({ { "kind", "points" }, { "shape", p.pointShape },
+                    nlohmann::json pointsPrim = { { "kind", "points" }, { "shape", p.pointShape },
                         { "hasFace", hasFace }, { "hasEdge", hasEdge },
                         { "edgeWidth", std::max(1.0, p.pointEdgeWidth) },
-                        { "count", static_cast<uint64_t>(pointCount) },
-                        { "data", Nelson::webFigureBase64Encode(buffer.data(), buffer.size()) } });
+                        { "count", static_cast<uint64_t>(pointCount) } };
+                    putFlatBlob(
+                        pointsPrim, "data", "dataBin", "dataRev", buffer.data(), buffer.size());
+                    prims.push_back(std::move(pointsPrim));
                 } else if (p.kind == "rects") {
                     // Rectangle batch (bar/histogram): N axis-aligned rects packed
                     // as a little-endian binary blob (x,y,w,h as float32 = 16 bytes
@@ -795,9 +962,10 @@ extern "C"
                     for (size_t i = 0; i < rectCount; i++) {
                         std::memcpy(buffer.data() + i * 16, &p.rectXYWH[i * 4], 16);
                     }
-                    nlohmann::json rectPrim = { { "kind", "rects" },
-                        { "count", static_cast<uint64_t>(rectCount) },
-                        { "data", Nelson::webFigureBase64Encode(buffer.data(), buffer.size()) } };
+                    nlohmann::json rectPrim
+                        = { { "kind", "rects" }, { "count", static_cast<uint64_t>(rectCount) } };
+                    putFlatBlob(
+                        rectPrim, "data", "dataBin", "dataRev", buffer.data(), buffer.size());
                     if (!p.color.empty()) {
                         rectPrim["fill"] = p.color;
                     }
@@ -807,7 +975,26 @@ extern "C"
                     }
                     prims.push_back(std::move(rectPrim));
                 }
+                // What a reader needs to project a child of a 3-D axes again.
+                if (prims.size() == firstOfPrimitive + 1 && !p.pointDepths.empty()) {
+                    if (p.kind == "line") {
+                        prims.back()["depths"] = p.pointDepths;
+                    } else {
+                        putFlatBlob(prims.back(), "depthsB64", "depthsBin", "depthsRev",
+                            p.pointDepths.data(), p.pointDepths.size() * sizeof(float));
+                    }
+                }
+                if (prims.size() == firstOfPrimitive + 1 && p.hasAnchor) {
+                    prims.back()["anchor"] = { p.anchorX, p.anchorY, p.anchorDepth };
+                }
             }
+        }
+        // A matrix-only frame keeps the primitives, and so the blobs, the page already has.
+        // A full list may go to a page that holds no blob: the next streamed frame sends all.
+        if (reusesFlatBlobs && !matrixOnly) {
+            Nelson::noteWebFigureFlatBlobs(stateKey, flatBlobRevisions);
+        } else if (!compactAnimationEnabled && !standaloneScene) {
+            Nelson::forgetWebFigureFlatBlobs(stateKey);
         }
         nlohmann::json controls = nlohmann::json::array();
         if (!matrixOnly && !reuseStableLayout) {
@@ -828,6 +1015,13 @@ extern "C"
                 }
                 if (!c.fontFamily.empty()) {
                     item["fontFamily"] = c.fontFamily;
+                }
+                // A true-color icon travels as its RGBA pixels, row by row.
+                if (c.iconWidth > 0 && c.iconHeight > 0
+                    && c.iconRgba.size() == static_cast<size_t>(c.iconWidth) * c.iconHeight * 4) {
+                    item["icon"] = { { "width", c.iconWidth }, { "height", c.iconHeight },
+                        { "rgba",
+                            Nelson::webFigureBase64Encode(c.iconRgba.data(), c.iconRgba.size()) } };
                 }
                 if (!c.units.empty()) {
                     item["units"] = c.units;
@@ -859,7 +1053,8 @@ extern "C"
             }
         }
         nlohmann::json webglMeshes = nlohmann::json::array();
-        std::string softwareFallbackImage;
+        // Revision of every buffer the page holds once it has read this frame.
+        std::vector<std::pair<std::string, uint64_t>> resources;
         if (hasWebGlMeshes) {
             for (size_t meshIndex = 0; meshIndex < renderer.webglMeshes().size(); ++meshIndex) {
                 const Nelson::WebGlMesh& mesh = renderer.webglMeshes()[meshIndex];
@@ -872,20 +1067,94 @@ extern "C"
                     { "vertexColorsLength", mesh.vertexColorsLength },
                     { "triangleIndicesLength", mesh.triangleIndicesLength },
                     { "lineIndicesLength", mesh.lineIndicesLength } };
+                if (!mesh.lineDash.empty()) {
+                    webglMesh["lineDash"] = mesh.lineDash;
+                }
+                if (mesh.clipEnabled) {
+                    // In the coordinates of the positions: relative to the origin.
+                    webglMesh["clip"]
+                        = { mesh.clip[0] - mesh.origin[0], mesh.clip[1] - mesh.origin[0],
+                              mesh.clip[2] - mesh.origin[1], mesh.clip[3] - mesh.origin[1],
+                              mesh.clip[4] - mesh.origin[2], mesh.clip[5] - mesh.origin[2] };
+                }
                 const bool changed
-                    = Nelson::webFigureAnimationMeshChanged(handle, meshIndex, mesh.revision);
+                    = Nelson::webFigureAnimationMeshChanged(stateKey, meshIndex, mesh.revision);
                 const bool geometryPayloadAvailable = mesh.positions.size() == mesh.positionsLength
                     && mesh.vertexColors.size() == mesh.vertexColorsLength
                     && mesh.triangleIndices.size() == mesh.triangleIndicesLength
                     && mesh.lineIndices.size() == mesh.lineIndicesLength;
+                Nelson::WebMeshChannelRevisions channels;
+                if (binaryFrame && tracksAnimationState
+                    && Nelson::webFigureMeshChannelRevisions(
+                        stateKey, meshIndex, mesh, geometryPayloadAvailable, channels)) {
+                    // Raw buffers, each one sent only when the page lacks its content.
+                    const bool wholeMesh = !compactAnimationEnabled;
+                    const std::string prefix = "mesh:" + std::to_string(meshIndex) + ":";
+                    auto wanted = [&](const char* channel, const char* field, uint64_t revision) {
+                        webglMesh[field] = std::to_string(revision);
+                        resources.emplace_back(prefix + channel, revision);
+                        return geometryPayloadAvailable
+                            && (wholeMesh
+                                || !Nelson::webFigureResourceKnown(
+                                    stateKey, prefix + channel, revision));
+                    };
+                    if (wanted("p", "positionsRevision", channels.positions)) {
+                        webglMesh["positionsBin"] = framePayload.add(
+                            mesh.positions.data(), mesh.positions.size() * sizeof(float));
+                    }
+                    const bool hasColors = mesh.drawFaces || mesh.lineVertexColors;
+                    if (hasColors && wanted("c", "colorsRevision", channels.colors)) {
+                        const std::string colorBytes = meshColorsUint8Bytes(mesh.vertexColors);
+                        webglMesh["vertexColorsBin"]
+                            = framePayload.add(colorBytes.data(), colorBytes.size());
+                    }
+                    if (wanted("i", "indicesRevision", channels.indices)) {
+                        std::string triangleType;
+                        const std::string triangleBytes
+                            = packIndexBytes(triangleType, mesh.triangleIndices);
+                        webglMesh["triangleIndicesBin"]
+                            = framePayload.add(triangleBytes.data(), triangleBytes.size());
+                        webglMesh["triangleIndexType"] = triangleType;
+                        std::string lineType;
+                        const std::string lineBytes = packIndexBytes(lineType, mesh.lineIndices);
+                        webglMesh["lineIndicesBin"]
+                            = framePayload.add(lineBytes.data(), lineBytes.size());
+                        webglMesh["lineIndexType"] = lineType;
+                    }
+                    webglMeshes.push_back(std::move(webglMesh));
+                    continue;
+                }
                 if (geometryPayloadAvailable
                     && (!compactAnimationEnabled || animationFrame.refreshGeometry || changed)) {
                     // Positions as normalized float16 (half the float32 payload) with the box to
                     // restore them, and vertex colours as uint8 (lossless for the 8-bit display).
                     // The client decodes both back to float32 for the GPU pipeline. The payloads
                     // are cached by geometry content, so a cosmetic edit reuses them.
+                    if (binaryFrame) {
+                        // Raw buffers: float32 positions, uint8 colours, packed indices.
+                        webglMesh["positionsBin"] = framePayload.add(
+                            mesh.positions.data(), mesh.positions.size() * sizeof(float));
+                        if (mesh.drawFaces || mesh.lineVertexColors) {
+                            const std::string colorBytes = meshColorsUint8Bytes(mesh.vertexColors);
+                            webglMesh["vertexColorsBin"]
+                                = framePayload.add(colorBytes.data(), colorBytes.size());
+                        }
+                        std::string triangleType;
+                        const std::string triangleBytes
+                            = packIndexBytes(triangleType, mesh.triangleIndices);
+                        webglMesh["triangleIndicesBin"]
+                            = framePayload.add(triangleBytes.data(), triangleBytes.size());
+                        webglMesh["triangleIndexType"] = triangleType;
+                        std::string lineType;
+                        const std::string lineBytes = packIndexBytes(lineType, mesh.lineIndices);
+                        webglMesh["lineIndicesBin"]
+                            = framePayload.add(lineBytes.data(), lineBytes.size());
+                        webglMesh["lineIndexType"] = lineType;
+                        webglMeshes.push_back(std::move(webglMesh));
+                        continue;
+                    }
                     const CachedEncodedMesh& encoded = encodeMeshCached(mesh);
-                    webglMesh["positionsF16"] = encoded.positionsF16;
+                    webglMesh["positionsBase64"] = encoded.positionsBase64;
                     webglMesh["positionBBox"] = encoded.positionBox;
                     if (encoded.drawFaces || mesh.lineVertexColors) {
                         webglMesh["vertexColorsU8"] = encoded.vertexColorsU8;
@@ -901,17 +1170,28 @@ extern "C"
                 webglMeshes.push_back(std::move(webglMesh));
             }
             Nelson::endWebFigureAnimationFrame(
-                handle, rw, rh, displaySignature, layoutSignature, renderer.webglMeshes());
-            if (softwareFallbackEnabled) {
-                std::string base64;
-                if (Nelson::rasterizeWebPrimitivesToPngBase64(primitiveList, rw, rh, base64)) {
-                    softwareFallbackImage = "data:image/png;base64," + base64;
-                }
-            }
+                stateKey, rw, rh, displaySignature, layoutSignature, renderer.webglMeshes());
         }
-        if (compactAnimationEnabled && !hasWebGlMeshes) {
+        if (tracksAnimationState && !hasWebGlMeshes) {
             Nelson::endWebFigureAnimationFrame(
-                handle, rw, rh, displaySignature, layoutSignature, renderer.webglMeshes());
+                stateKey, rw, rh, displaySignature, layoutSignature, renderer.webglMeshes());
+        }
+        nlohmann::json surfaceGrids = nlohmann::json::array();
+        if (tracksAnimationState && !standaloneScene) {
+            // Grid arrays and colormaps travel only when the page lacks their revision.
+            auto putResource = [&](nlohmann::json& target, const std::string& key,
+                                   uint64_t revision, const void* data, size_t byteCount) {
+                target["revision"] = std::to_string(revision);
+                if (!compactAnimationEnabled
+                    || !Nelson::webFigureResourceKnown(stateKey, key, revision)) {
+                    putBlob(target, "base64", "bin", data, byteCount);
+                }
+                resources.emplace_back(key, revision);
+            };
+            for (const Nelson::WebSurfaceGrid& grid : renderer.surfaceGrids()) {
+                surfaceGrids.push_back(surfaceGridJson(grid, putResource));
+            }
+            Nelson::noteWebFigureResources(stateKey, resources);
         }
         nlohmann::json result = { { "figureHandle", handle }, { "width", rw }, { "height", rh },
             { "primitives", prims } };
@@ -926,17 +1206,22 @@ extern "C"
         } else {
             result["layoutSignature"] = std::to_string(layoutSignature);
         }
+        if (!surfaceGrids.empty()) {
+            result["surfaceGrids"] = std::move(surfaceGrids);
+        }
+        // The reader of a standalone scene lays out no axes: it gets no camera.
+        if (!standaloneScene && !renderer.axesCameras().empty()) {
+            nlohmann::json cameras = nlohmann::json::array();
+            for (const Nelson::WebAxesCamera& camera : renderer.axesCameras()) {
+                cameras.push_back(axesCameraJson(camera));
+            }
+            result["axesCameras"] = std::move(cameras);
+        }
         if (!webglMeshes.empty()) {
             result["webglMeshes"] = std::move(webglMeshes);
-            if (softwareFallbackEnabled) {
-                result["softwareFallbackImage"] = std::move(softwareFallbackImage);
-            }
         }
         if (matrixOnly) {
-            const std::string dump = result.dump();
-            if (sink != nullptr) {
-                sink(ctx, dump.data(), static_cast<int>(dump.size()));
-            }
+            emitFrame(result.dump());
             return true;
         }
         if (!reuseStableLayout) {
@@ -1021,6 +1306,13 @@ extern "C"
                 result["axes3d"] = std::move(axes3dJson);
                 result["version"] = 2;
             }
+            // The picture a reader without WebGL shows in place of the meshes: the page
+            // draws it, so a host without a page leaves it out.
+            std::string picture;
+            if (result.contains("webglMeshes")
+                && Nelson::captureWebFigurePng(win, rw, rh, 1.0, rw, rh, picture)) {
+                result["softwareFallbackImage"] = "data:image/png;base64," + picture;
+            }
         }
         const auto profileJsonBuilt = WebProfileClock::now();
 
@@ -1051,9 +1343,7 @@ extern "C"
             free(dumpPath);
 #endif
         }
-        if (sink != nullptr) {
-            sink(ctx, dump.data(), static_cast<int>(dump.size()));
-        }
+        emitFrame(dump);
         const auto profileSinkDone = WebProfileClock::now();
         if (!profilePath.empty()) {
             appendWebProfileLine(profilePath,
@@ -1082,23 +1372,23 @@ extern "C"
     nlsWebGuiRenderFigureDisplayList(
         int64_t handle, void (*sink)(void*, const char*, int), void* ctx)
     {
-        return renderFigureDisplayList(handle, sink, ctx, true, false, false);
+        return renderFigureDisplayList(handle, sink, ctx, false, false);
     }
     //=============================================================================
+    // Same frame as nlsWebGuiRenderFigureDisplayList, kept for the modules that load it by name.
     NLSGRAPHICS_IMPEXP bool
     nlsWebGuiRenderFigureDisplayListNoFallback(
         int64_t handle, void (*sink)(void*, const char*, int), void* ctx)
     {
-        return renderFigureDisplayList(handle, sink, ctx, false, false, false);
+        return renderFigureDisplayList(handle, sink, ctx, false, false);
     }
     //=============================================================================
     NLSGRAPHICS_IMPEXP bool
     nlsWebGuiRenderFigureScene(int64_t handle, void (*sink)(void*, const char*, int), void* ctx)
     {
-        // Self-contained one-shot: full raster fallback, no animation dedup, and
-        // the standalone envelope. No session or handshake is needed afterward.
-        return renderFigureDisplayList(
-            handle, sink, ctx, true, false, false, nullptr, nullptr, true);
+        // Self-contained one-shot: no animation dedup, and the standalone envelope.
+        // No session or handshake is needed afterward.
+        return renderFigureDisplayList(handle, sink, ctx, false, false, nullptr, nullptr, true);
     }
     //=============================================================================
     NLSGRAPHICS_IMPEXP bool
@@ -1109,14 +1399,24 @@ extern "C"
         // Visible axes still need the regular display-list renderer: its labels,
         // ticks and grid are view-dependent and the projection-only path can
         // expose handle-array conversions while a figure is being refreshed.
-        return renderFigureDisplayList(handle, sink, ctx, false, true, false);
+        return renderFigureDisplayList(handle, sink, ctx, true, false);
     }
     //=============================================================================
     NLSGRAPHICS_IMPEXP bool
     nlsWebGuiRenderFigureInteractiveFrame(
         int64_t handle, void (*sink)(void*, const char*, int), void* ctx)
     {
-        return renderFigureDisplayList(handle, sink, ctx, false, true, false);
+        return renderFigureDisplayList(handle, sink, ctx, true, false);
+    }
+    //=============================================================================
+    NLSGRAPHICS_IMPEXP bool
+    nlsWebGuiRenderFigureFrame(
+        int64_t handle, int flags, void (*sink)(void*, const char*, int), void* ctx)
+    {
+        return renderFigureDisplayList(handle, sink, ctx, (flags & NLS_WEB_FRAME_COMPACT) != 0,
+            false, nullptr, nullptr, false, (flags & NLS_WEB_FRAME_BINARY) != 0,
+            (flags & NLS_WEB_FRAME_PRIVATE_STATE) != 0, (flags & NLS_WEB_FRAME_STREAM) != 0,
+            (flags & NLS_WEB_FRAME_LIVE) != 0);
     }
     //=============================================================================
     NLSGRAPHICS_IMPEXP bool
@@ -1125,7 +1425,7 @@ extern "C"
         void (*attachmentSink)(void*, const char*, const unsigned char*, int), void* attachmentCtx)
     {
         return renderFigureDisplayList(
-            handle, sink, ctx, false, true, false, attachmentSink, attachmentCtx);
+            handle, sink, ctx, true, false, attachmentSink, attachmentCtx);
     }
     //=============================================================================
     NLSGRAPHICS_IMPEXP void
@@ -1270,5 +1570,82 @@ extern "C"
         return false;
     }
     //=============================================================================
+}
+//=============================================================================
+// Replaces each long run of consecutive strokes of one look by a single "segments"
+// primitive. Returns the list to send: the source itself when nothing was merged.
+static const std::vector<Nelson::WebDrawPrimitive>&
+batchLineRuns(const std::vector<Nelson::WebDrawPrimitive>& primitives,
+    std::vector<Nelson::WebDrawPrimitive>& batched)
+{
+    if (primitives.size() < WEB_LINE_BATCH_MIN_RUN) {
+        return primitives;
+    }
+    bool merged = false;
+    size_t index = 0;
+    while (index < primitives.size()) {
+        const Nelson::WebDrawPrimitive& head = primitives[index];
+        size_t end = index + 1;
+        // Strokes that are not opaque darken where they cross: those stay apart.
+        if (singleStroke(head) && opaqueColor(head.color)) {
+            while (end < primitives.size() && sameStroke(head, primitives[end])) {
+                ++end;
+            }
+        }
+        if (end - index < WEB_LINE_BATCH_MIN_RUN) {
+            if (merged) {
+                batched.insert(batched.end(), primitives.begin() + index, primitives.begin() + end);
+            }
+            index = end;
+            continue;
+        }
+        if (!merged) {
+            merged = true;
+            batched.reserve(primitives.size());
+            batched.assign(primitives.begin(), primitives.begin() + index);
+        }
+        Nelson::WebDrawPrimitive run = head;
+        run.kind = "segments";
+        run.points.clear();
+        run.points.reserve(2 * (end - index));
+        run.pointDepths.clear();
+        for (size_t k = index; k < end; ++k) {
+            const Nelson::WebDrawPrimitive& line = primitives[k];
+            if (line.kind == "line") {
+                run.points.emplace_back(line.x1, line.y1);
+                run.points.emplace_back(line.x2, line.y2);
+            } else {
+                run.points.insert(run.points.end(), line.points.begin(), line.points.end());
+            }
+            run.pointDepths.insert(
+                run.pointDepths.end(), line.pointDepths.begin(), line.pointDepths.end());
+        }
+        batched.push_back(std::move(run));
+        index = end;
+    }
+    return merged ? batched : primitives;
+}
+//=============================================================================
+// One straight stroke: a line, or a polyline of two points.
+static bool
+singleStroke(const Nelson::WebDrawPrimitive& primitive)
+{
+    return primitive.kind == "line"
+        || (primitive.kind == "polyline" && primitive.points.size() == 2);
+}
+//=============================================================================
+static bool
+sameStroke(const Nelson::WebDrawPrimitive& a, const Nelson::WebDrawPrimitive& b)
+{
+    return singleStroke(b) && a.color == b.color && a.width == b.width && a.dash == b.dash
+        && a.tag.axes == b.tag.axes && a.tag.part == b.tag.part && a.tag.scene == b.tag.scene
+        && a.pointDepths.size() == b.pointDepths.size();
+}
+//=============================================================================
+static bool
+opaqueColor(const std::string& color)
+{
+    const size_t comma = color.rfind(',');
+    return comma != std::string::npos && std::atof(color.c_str() + comma + 1) >= 1.0;
 }
 //=============================================================================

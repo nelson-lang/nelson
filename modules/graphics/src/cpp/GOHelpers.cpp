@@ -7,6 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+#include <atomic>
 #include <cmath>
 #include <limits>
 #include <algorithm>
@@ -989,6 +990,13 @@ bool
 isUiFigure(GOFigure* fig)
 {
     return fig != nullptr && uiFigures.count(fig) != 0;
+}
+//=============================================================================
+uint64_t
+nextGeometryToken()
+{
+    static std::atomic<uint64_t> next { 1 };
+    return next.fetch_add(1, std::memory_order_relaxed);
 }
 //=============================================================================
 } // namespace Nelson

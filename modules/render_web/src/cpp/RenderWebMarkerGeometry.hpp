@@ -16,9 +16,8 @@
 namespace Nelson {
 //=============================================================================
 // Marker geometry in screen pixels (y-down, apex up), kept in step with the
-// frontend's figureMarkers.ts so the software raster and the SVG/PDF writers draw
-// what the canvas draws. A shape is either a disc, a polygon to fill/outline, or a
-// set of strokes (segments x1,y1,x2,y2).
+// frontend's figureMarkers.ts so the SVG/PDF writers draw what the canvas draws. A shape is either
+// a disc, a polygon to fill/outline, or a set of strokes (segments x1,y1,x2,y2).
 enum class MarkerGeom
 {
     Disc,

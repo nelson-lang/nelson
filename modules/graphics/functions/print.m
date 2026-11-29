@@ -52,8 +52,13 @@ function print(varargin)
   dpi = [];
   if length(resolution) > 2
     dpi = str2double(resolution(3:end));
-    if isnan(dpi) || dpi < 0
+    if ~isscalar(dpi) || ~isfinite(dpi) || dpi < 0
       error('Nelson:print:invalidResolution', 'Invalid resolution: %s', resolution);
+    end
+    if dpi == 0
+      scale = localScreenScale(fig);
+    else
+      scale = dpi / get(groot(), 'ScreenPixelsPerInch');
     end
   end
 
@@ -66,7 +71,7 @@ function print(varargin)
     if ~isempty(target)
       scale = dpi / 96;
       if dpi == 0
-        scale = 1;
+        scale = localScreenScale(fig);
       end
       __web_export_graphics__(fig, target, scale);
       return
@@ -76,6 +81,14 @@ function print(varargin)
     saveas(fig, filename);
   else
     saveas(fig, filename, format);
+  end
+end
+%=============================================================================
+% Pixels of the screen per figure pixel: what '-r0' draws at.
+function scale = localScreenScale(fig)
+  scale = get(fig, 'DevicePixelRatio');
+  if ~isscalar(scale) || ~isfinite(scale) || scale <= 0
+    scale = 1;
   end
 end
 %=============================================================================

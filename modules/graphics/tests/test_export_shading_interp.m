@@ -38,9 +38,9 @@ c1 = round(size(C, 2) * 0.15);
 c2 = round(size(C, 2) * 0.85);
 band = double(squeeze(C(row, c1:c2, :)));
 distinctColors = size(unique(band, 'rows'), 1);
-% Interpolated: hundreds of shades. Flat regression: only a few dozen. The gap
-% is wide, so a conservative threshold cleanly rejects the flat failure mode.
-asserts.istrue(distinctColors > 150);
+% Interpolated values go through the colormap: about a hundred of its shades show on
+% this band. Flat regression: one shade per cell, under fifty.
+asserts.istrue(distinctColors > 80);
 %=============================================================================
 % Adjacent pixels must vary gradually (interpolation), never in flat plateaus:
 % the mean absolute step between neighbours is small but non-zero.

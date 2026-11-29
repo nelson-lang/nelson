@@ -19,8 +19,8 @@ import {
 } from '../../src/panels/figureWebGlGeometry';
 import {
   expandLineSegmentEndpoints,
+  lineSegmentStartDistances,
   createFigureWebGlRenderer,
-  createFigureWebGlRendererForCanvas,
   needsDepthPrepass,
   requestedBackendForClient,
 } from '../../src/panels/figureWebGlRenderer';
@@ -99,17 +99,24 @@ describe('expandLineSegmentEndpoints', () => {
   });
 });
 //=============================================================================
+describe('lineSegmentStartDistances', () => {
+  it('accumulates pixel lengths along each polyline and restarts at a break', () => {
+    const identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+    // Two polylines: 0-1-2, then 3-4. Clip units span half the viewport each.
+    const positions = [0, 0, 0, 0.5, 0, 0, 0.5, 0.5, 0, -1, -1, 0, -1, 0, 0];
+    const indices = [0, 1, 1, 2, 3, 4];
+    const distances = lineSegmentStartDistances(positions, indices, identity, identity, 200, 100);
+    expect(Array.from(distances)).toEqual([0, 50, 0]);
+  });
+});
+//=============================================================================
 describe('WebGL backend selection', () => {
   it('ignores unknown stored renderers', () => {
     expect(requestedBackendForClient(null, 'unknown')).toBe('auto');
     expect(requestedBackendForClient('unknown', 'webgl2')).toBe('webgl2');
     expect(requestedBackendForClient(null, 'webgl2')).toBe('webgl2');
-    expect(requestedBackendForClient('software', null)).toBe('software');
-  });
-
-  it('can select the software fallback without reading browser globals', async () => {
-    const canvas = document.createElement('canvas');
-    await expect(createFigureWebGlRendererForCanvas(canvas, 'software')).resolves.toBeNull();
+    // WebGL 2 is the only backend: a request for another one is ignored.
+    expect(requestedBackendForClient('software', null)).toBe('auto');
   });
 });
 //=============================================================================
@@ -536,6 +543,64 @@ describe('retainFigureWebGlGeometry', () => {
     expect(first[0].lineIndices).toBeInstanceOf(Uint16Array);
     expect(Array.from(first[0].triangleIndices ?? [])).toEqual([0, 1, 1]);
     expect(Array.from(first[0].lineIndices ?? [])).toEqual([1, 0]);
+  });
+
+  it('completes a frame with the kept buffers whose revision it names', () => {
+    const retained = new Map();
+    const positions = new Float32Array([0, 0, 0, 2, 2, 2]);
+    retainFigureWebGlGeometry(
+      [
+        mesh({
+          positions,
+          vertexColors: new Uint8Array([255, 0, 0, 255, 0, 255, 0, 255]),
+          triangleIndices: new Uint16Array([0, 1, 1]),
+          lineIndices: new Uint16Array([0, 1]),
+          positionsRevision: 'p1',
+          colorsRevision: 'c1',
+          indicesRevision: 'i1',
+        }),
+      ],
+      retained
+    );
+    // Only the colours changed: the frame carries them alone.
+    const recolored = retainFigureWebGlGeometry(
+      [
+        mesh({
+          revision: '2',
+          positions: undefined,
+          vertexColors: new Uint8Array([0, 0, 255, 255, 0, 255, 0, 255]),
+          triangleIndices: undefined,
+          lineIndices: undefined,
+          positionsRevision: 'p1',
+          colorsRevision: 'c2',
+          indicesRevision: 'i1',
+        }),
+      ],
+      retained
+    );
+    expect(recolored[0].positions).toBe(positions);
+    expect(Array.from(recolored[0].vertexColors as Uint8Array).slice(0, 4)).toEqual([
+      0, 0, 255, 255,
+    ]);
+    expect(recolored[0].triangleIndices).toBeInstanceOf(Uint16Array);
+    expect(hasCompleteFigureWebGlGeometry(recolored)).toBe(true);
+    // A buffer the page never received leaves the mesh incomplete.
+    const missing = retainFigureWebGlGeometry(
+      [
+        mesh({
+          revision: '3',
+          positions: undefined,
+          vertexColors: undefined,
+          triangleIndices: undefined,
+          lineIndices: undefined,
+          positionsRevision: 'p9',
+          colorsRevision: 'c2',
+          indicesRevision: 'i1',
+        }),
+      ],
+      retained
+    );
+    expect(hasCompleteFigureWebGlGeometry(missing)).toBe(false);
   });
 
   it('retains wireframe geometry without vertex colors', () => {

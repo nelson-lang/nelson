@@ -159,8 +159,7 @@ renderClipLerp(const coloredPoint& a, const coloredPoint& b, double t)
 {
     return coloredPoint(a.x + t * (b.x - a.x), a.y + t * (b.y - a.y), a.z + t * (b.z - a.z),
         a.r + t * (b.r - a.r), a.g + t * (b.g - a.g), a.b + t * (b.b - a.b), a.a + t * (b.a - a.a),
-        a.nx + t * (b.nx - a.nx), a.ny + t * (b.ny - a.ny), a.nz + t * (b.nz - a.nz),
-        a.u + t * (b.u - a.u), a.v + t * (b.v - a.v));
+        a.nx + t * (b.nx - a.nx), a.ny + t * (b.ny - a.ny), a.nz + t * (b.nz - a.nz));
 }
 //=============================================================================
 // Sutherland-Hodgman clip of a convex polygon against a single half-space,

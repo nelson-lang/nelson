@@ -12,11 +12,11 @@
 #include "GOFigureHost.hpp"
 #include "GOFigure.hpp"
 #include "GOHelpers.hpp"
-#include "RenderWeb.hpp"
 #include "NelsonConfiguration.hpp"
 #include "WebDesktopBridge.hpp"
 #include "NelSon_engine_mode.h"
 #include "Error.hpp"
+#include "WebFigureCapture.hpp"
 #include "ErrorID.hpp"
 #include "i18n.hpp"
 #include "InputOutputArgumentsCheckers.hpp"
@@ -38,11 +38,12 @@ copygraphicsBuiltin(int nLhs, const ArrayOfVector& argIn)
     if (mode == GUI || mode == WASM_TERMINAL) {
         const int width = figure->getWidth();
         const int height = figure->getHeight();
-        RenderWeb renderer(0, 0, width, height);
-        figure->paintMe(renderer);
-        renderer.flush3d();
         std::string pngBase64;
-        if (!rasterizeWebPrimitivesToPngBase64(renderer.primitives(), width, height, pngBase64)
+        // The picture the export page draws.
+        if (!captureWebFigurePng(host, width, height, 1.0, width, height, pngBase64)) {
+            figurePictureUnavailable();
+        }
+        if (pngBase64.empty()
             || !WebDesktopBridge::getInstance()->pushWebClipboardImage(pngBase64)) {
             Error(L"Nelson:copygraphics:copyFailed", L"Cannot copy the figure to the clipboard.");
         }

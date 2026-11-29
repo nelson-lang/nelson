@@ -212,6 +212,136 @@ public:
     double specularColorReflectance = 1;
 };
 //=============================================================================
+// A surface described by its vertex grid, for a backend that builds the faces itself.
+// Arrays are column-major and must stay valid during the surfaceGrid call only.
+struct RenderSurfaceGrid
+{
+    int64_t handle = 0;
+    size_t rows = 0;
+    size_t cols = 0;
+    // Mapped vertex coordinates (rows * cols values) and a revision per array.
+    const double* x = nullptr;
+    const double* y = nullptr;
+    const double* z = nullptr;
+    uint64_t xRevision = 0;
+    uint64_t yRevision = 0;
+    uint64_t zRevision = 0;
+    // Colormap-indexed colour data (colorRows * colorCols values); unused for plain colours.
+    const double* color = nullptr;
+    size_t colorRows = 0;
+    size_t colorCols = 0;
+    uint64_t colorRevision = 0;
+    bool colorIsZ = false;
+    bool directMapping = false;
+    bool colorIsFloat = true;
+    double clim[2] = { 0., 1. };
+    // Colormap rows as r, g, b triples in [0, 1].
+    const std::vector<double>* colormap = nullptr;
+    enum ColorMode::ColorMode faceMode = ColorMode::ColorSpec;
+    enum ColorMode::ColorMode edgeMode = ColorMode::ColorSpec;
+    double faceColor[4] = { 1., 1., 1., 1. };
+    double edgeColor[4] = { 0., 0., 0., 1. };
+    meshStyle meshstyle = meshStyle::Both;
+    double lineWidth = 1.;
+    // Line style of the edges, as the LineStyle property names it.
+    std::wstring lineStyle = L"-";
+    // Image stretched over the faces (FaceColor 'texturemap'); no pixels when there is none.
+    RGBAImageView texture;
+    enum LightingMode::LightingMode faceLighting = LightingMode::None;
+    enum LightingMode::LightingMode edgeLighting = LightingMode::None;
+};
+//=============================================================================
+// The camera state an axes was projected with, for a backend that replays the projection.
+struct RenderAxesCamera
+{
+    int64_t handle = 0;
+    double limits[6] = { 0., 1., 0., 1., 0., 1. };
+    double dataAspectRatio[3] = { 1., 1., 1. };
+    double plotBoxAspectRatio[3] = { 1., 1., 1. };
+    // Axes box in pixels of the drawing surface, then in layout pixels.
+    double position[4] = { 0., 0., 1., 1. };
+    double layoutPosition[4] = { 0., 0., 1., 1. };
+    double view[2] = { 0., 90. };
+    double cameraPosition[3] = { 0., 0., 1. };
+    double cameraTarget[3] = { 0., 0., 0. };
+    double cameraUpVector[3] = { 0., 1., 0. };
+    double cameraViewAngle = 0.;
+    bool cameraPositionAuto = true;
+    bool cameraTargetAuto = true;
+    bool cameraUpVectorAuto = true;
+    bool cameraViewAngleAuto = true;
+    bool dataAspectRatioAuto = true;
+    bool plotBoxAspectRatioAuto = true;
+    bool perspective = false;
+    bool reverse[3] = { false, false, false };
+    bool clipping = true;
+    // Seen straight from above: drawn as a 2-D plot.
+    bool flat = true;
+};
+//=============================================================================
+// What the primitives an axes emits are part of.
+enum RenderAxesPart
+{
+    AxesPartNone = 0,
+    AxesPartBackground = 1,
+    AxesPartGrid = 2,
+    AxesPartLines = 3,
+    AxesPartTicksX = 4,
+    AxesPartTicksY = 5,
+    AxesPartTicksZ = 6,
+    AxesPartLabelX = 7,
+    AxesPartLabelY = 8,
+    AxesPartLabelZ = 9,
+    AxesPartTitle = 10,
+    AxesPartChildren = 11
+};
+//=============================================================================
+// Ticks of one axis direction, in mapped coordinates.
+struct RenderAxesRuler
+{
+    std::vector<double> ticks;
+    std::vector<double> minorTicks;
+    std::vector<std::wstring> labels;
+    std::vector<double> color;
+    bool grid = false;
+    bool minorGrid = false;
+    bool minorTick = false;
+    bool hasLabel = false;
+    double labelRotation = 0.;
+    // Axis label: a plain one is a single line drawn as is, with this font.
+    bool labelPlain = false;
+    FontSpec labelFont;
+    std::wstring labelText;
+    // 0 left, 1 center, 2 right; automatic when it follows the view.
+    int labelHorizontalAlignment = 1;
+    bool labelHorizontalAuto = true;
+};
+//=============================================================================
+// What an axes draws around its data, for a backend that lays it out under another view.
+struct RenderAxesDecorations
+{
+    int64_t handle = 0;
+    bool hasBackground = false;
+    std::vector<double> background;
+    RenderAxesRuler rulers[3];
+    bool xAxisAtBottom = true;
+    bool yAxisAtLeft = true;
+    bool box = false;
+    bool boxFull = false;
+    double lineWidth = 0.5;
+    std::vector<double> gridColor;
+    std::vector<double> minorGridColor;
+    double gridLineWidth = 0.5;
+    double minorGridLineWidth = 0.5;
+    std::wstring gridLineStyle;
+    std::wstring minorGridLineStyle;
+    double tickLength[2] = { 0.01, 0.025 };
+    // 0 follows the view, 1 points in, -1 points out.
+    int tickDirection = 0;
+    FontSpec font;
+    double outerPosition[4] = { 0., 0., 1., 1. };
+};
+//=============================================================================
 class RenderInterface
 {
 public:
@@ -621,46 +751,41 @@ public:
     {
     }
     //=============================================================================
-    // Bind an RGBA texture that the next quadStrips() call samples per fragment at
-    // each vertex's (u, v), modulated by the vertex colour so baked lighting still
-    // applies. Used by a surface with FaceColor 'texturemap'. The pixel storage must
-    // outlive the draw; a backend that keeps it copies it. clearSurfaceTexture()
-    // unbinds it. Default is a no-op: the vertices' own (white) colour is rendered.
-    // Kept last to preserve vtable slots.
-    virtual void
-    setSurfaceTexture(const RGBAImageView& /*texture*/)
-    {
-    }
-    virtual void
-    clearSurfaceTexture()
-    {
-    }
-    // Whether this backend samples a bound surface texture per fragment. When it
-    // does, a 'texturemap' surface feeds it white, UV-tagged vertices and the
-    // texture. Otherwise the caller bakes a grid-sampled approximation of the image
-    // into the vertex colours. Kept last to preserve vtable slots.
-    virtual bool
-    supportsSurfaceTexture()
-    {
-        return false;
-    }
-    // Whether an opaque surface or patch face already drawn in this axes hides the
-    // marker whose centre is the direct-draw pixel (px, py) at clip-space depth z (the
-    // value the 7-argument toPixels returns). The per-marker DrawSymbol fallback asks
-    // this when markerBatch declined, so a backend without a hardware depth buffer can
-    // still drop the markers behind a surface. Default: nothing occludes. Kept last to
-    // preserve vtable slots.
-    virtual bool
-    markerOccluded(double /*px*/, double /*py*/, double /*z*/) const
-    {
-        return false;
-    }
     // Pushes any deferred (depth-sorted) geometry into the frame now, so primitives
     // drawn next land on top of it. A no-op on immediate-mode backends. Kept last to
     // preserve vtable slots.
     virtual void
     flushDeferred()
     {
+    }
+    // Draws a surface from its vertex grid; false when the backend wants quad strips.
+    // Kept last to preserve vtable slots.
+    virtual bool
+    surfaceGrid(const RenderSurfaceGrid& /*grid*/)
+    {
+        return false;
+    }
+    // Tells the backend how the axes about to be drawn was projected.
+    virtual void
+    axesCamera(const RenderAxesCamera& /*camera*/)
+    {
+    }
+    // Tells the backend what the axes about to be drawn puts around its data.
+    virtual void
+    axesDecorations(const RenderAxesDecorations& /*decorations*/)
+    {
+    }
+    // Names the axes part the next primitives belong to; AxesPartNone ends it.
+    virtual void
+    axesPart(int64_t /*handle*/, RenderAxesPart /*part*/)
+    {
+    }
+    // Part of the limits span a flat axes keeps past each side of its data clip: a page that
+    // pans locally then has the data to show, and clips to the axes box itself.
+    virtual double
+    flatDataClipMargin() const
+    {
+        return 0.0;
     }
     //=============================================================================
 };

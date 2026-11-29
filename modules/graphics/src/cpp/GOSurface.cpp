@@ -12,6 +12,7 @@
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
 #include "GOSurface.hpp"
+#include "GOHelpers.hpp"
 #include "GOAxis.hpp"
 #include "GOLightingHelpers.hpp"
 #include "GOBackFaceLightingProperty.hpp"
@@ -37,12 +38,11 @@
 #include "GOBusyActionProperty.hpp"
 #include "GOCommonProperties.hpp"
 #include <algorithm>
-#include <atomic>
 #include <cmath>
+#include <cstring>
 //=============================================================================
 namespace Nelson {
 //=============================================================================
-static std::atomic<uint64_t> nextSurfaceGeometryToken { 1 };
 //=============================================================================
 static void
 appendSurfaceExtent(
@@ -170,6 +170,9 @@ surfaceLightingMode(GraphicsObject* object, const std::wstring& propertyName)
     }
     return LightingMode::None;
 }
+//=============================================================================
+static uint64_t
+surfaceCoordinateMapSignature(GOAxis* axis);
 //=============================================================================
 static bool
 surfaceAxisNeedsCoordinateMap(GOAxis* axis)
@@ -794,15 +797,10 @@ GOSurface::sampleTexel(double u, double v, double& r, double& g, double& b) cons
 }
 //=============================================================================
 std::vector<std::vector<coloredPoint>>
-GOSurface::buildTexturedQuads(bool bakeColor)
+GOSurface::buildTexturedQuads()
 {
-    // 'texturemap' FaceColor: the full-resolution CData image (imgRgba) is bound on
-    // the renderer and sampled per fragment, so the texture stays crisp whatever the
-    // Z grid. Only the geometry is emitted here: one quad strip per grid row, each
-    // vertex with its normalized texture coordinate (u, v) and a white base colour.
-    // The renderer multiplies the texel by that colour, so baked Gouraud lighting
-    // modulates the texture. When bakeColor is true (the backend cannot sample the
-    // bound texture) the vertex colour is the texel sampled at (u, v) instead.
+    // 'texturemap' FaceColor on the quad path: one quad strip per grid row, each vertex
+    // colored with the texel of the CData image (imgRgba) at its place in the grid.
     std::vector<std::vector<coloredPoint>> retval;
     ArrayOf xdata(getCoordinateMatrix(GO_X_DATA_PROPERTY_NAME_STR, true));
     ArrayOf ydata(getCoordinateMatrix(GO_Y_DATA_PROPERTY_NAME_STR, false));
@@ -866,14 +864,12 @@ GOSurface::buildTexturedQuads(bool bakeColor)
                 continue;
             }
             double r1 = 1.0, g1 = 1.0, b1 = 1.0, r2 = 1.0, g2 = 1.0, b2 = 1.0;
-            if (bakeColor) {
-                sampleTexel(u, v1, r1, g1, b1);
-                sampleTexel(u, v2, r2, g2, b2);
-            }
+            sampleTexel(u, v1, r1, g1, b1);
+            sampleTexel(u, v2, r2, g2, b2);
             strip.push_back(coloredPoint(xdp[idx1], ydp[idx1], zdp[idx1], r1, g1, b1, faceAlpha,
-                normals[idx1].x, normals[idx1].y, normals[idx1].z, u, v1));
+                normals[idx1].x, normals[idx1].y, normals[idx1].z));
             strip.push_back(coloredPoint(xdp[idx2], ydp[idx2], zdp[idx2], r2, g2, b2, faceAlpha,
-                normals[idx2].x, normals[idx2].y, normals[idx2].z, u, v2));
+                normals[idx2].x, normals[idx2].y, normals[idx2].z));
         }
         if (strip.size() >= 4) {
             retval.push_back(std::move(strip));
@@ -901,6 +897,30 @@ GOSurface::updateState()
 {
     GOAxis* ax = getParentAxis();
     GOFigure* fig = getParentFigure();
+    // Grid revisions follow the data properties, read before their changed flags are cleared.
+    const bool mappingChanged = ax
+        && (ax->hasChanged(GO_X_SCALE_PROPERTY_NAME_STR)
+            || ax->hasChanged(GO_Y_SCALE_PROPERTY_NAME_STR)
+            || ax->hasChanged(GO_Z_SCALE_PROPERTY_NAME_STR)
+            || ax->hasChanged(GO_X_DIR_PROPERTY_NAME_STR)
+            || ax->hasChanged(GO_Y_DIR_PROPERTY_NAME_STR)
+            || ax->hasChanged(GO_Z_DIR_PROPERTY_NAME_STR));
+    if (mappingChanged || hasChanged(GO_X_DATA_PROPERTY_NAME_STR)
+        || hasChanged(GO_X_DATA_MODE_PROPERTY_NAME_STR)) {
+        m_xRevision = 0;
+    }
+    if (mappingChanged || hasChanged(GO_Y_DATA_PROPERTY_NAME_STR)
+        || hasChanged(GO_Y_DATA_MODE_PROPERTY_NAME_STR)) {
+        m_yRevision = 0;
+    }
+    if (mappingChanged || hasChanged(GO_Z_DATA_PROPERTY_NAME_STR)) {
+        m_zRevision = 0;
+    }
+    if (hasChanged(GO_C_DATA_PROPERTY_NAME_STR) || hasChanged(GO_C_DATA_MAPPING_PROPERTY_NAME_STR)
+        || hasChanged(GO_C_DATA_MODE_PROPERTY_NAME_STR)
+        || (hasChanged(GO_Z_DATA_PROPERTY_NAME_STR) && isAuto(GO_C_DATA_MODE_PROPERTY_NAME_STR))) {
+        m_colorRevision = 0;
+    }
     bool geometryChanged = m_quadsDirty;
     geometryChanged = geometryChanged || hasChanged(GO_X_DATA_PROPERTY_NAME_STR)
         || hasChanged(GO_Y_DATA_PROPERTY_NAME_STR) || hasChanged(GO_Z_DATA_PROPERTY_NAME_STR)
@@ -1023,7 +1043,7 @@ GOSurface::updateState()
     }
     if (geometryChanged) {
         m_quadsDirty = true;
-        m_geometryToken = nextSurfaceGeometryToken.fetch_add(1, std::memory_order_relaxed);
+        m_geometryToken = nextGeometryToken();
     }
     clearAllChanged();
 }
@@ -1034,6 +1054,16 @@ GOSurface::paintMe(RenderInterface& gc)
     updateState();
     if (stringCheck(GO_VISIBLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR)) {
         return;
+    }
+    // On a reversed or log axis the cached coordinates depend on the axis limits too.
+    const uint64_t mapSignature = surfaceCoordinateMapSignature(getParentAxis());
+    if (mapSignature != m_coordinateMapSignature) {
+        m_coordinateMapSignature = mapSignature;
+        m_xRevision = 0;
+        m_yRevision = 0;
+        m_zRevision = 0;
+        m_quadsDirty = true;
+        m_geometryToken = nextGeometryToken();
     }
     ArrayOf xdata(findArrayOfProperty(GO_X_DATA_PROPERTY_NAME_STR));
     xdata.promoteType(NLS_DOUBLE);
@@ -1059,27 +1089,27 @@ GOSurface::paintMe(RenderInterface& gc)
     if (stringCheck(GO_EDGE_COLOR_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_NONE_STR)) {
         lineStyle = GO_PROPERTY_VALUE_NONE_STR;
     }
-    // 'texturemap' FaceColor binds the full-resolution CData as a texture sampled
-    // per fragment; the face quads only carry geometry and texture coordinates.
+    // 'texturemap' FaceColor stretches the CData image over the faces: a grid carries
+    // the image itself, the quad path the texel of each vertex.
     const bool textured
         = stringCheck(GO_FACE_COLOR_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_TEXTUREMAP_STR)
         && !imgRgba.empty();
-    // Only a backend that samples the bound texture gets the white+UV quads. Other
-    // backends get the texel colour baked per vertex (grid-sampled).
-    const bool crispTexture = textured && gc.supportsSurfaceTexture();
-    // Several renderers paint the same surface in one pass (the window and the
-    // getframe / saveas capture) and share the quad cache. A texture-sampling
-    // backend needs white + UV quads, a non-sampling one needs the texel baked per
-    // vertex, so rebuild whenever the cached build does not match the texture mode
-    // this backend requires.
-    const int textureMode = !textured ? 0 : (crispTexture ? 1 : 2);
-    if (textured && textureMode != m_quadsTextureMode) {
-        m_quadsDirty = true;
+    double lineWidth = findScalarDoubleProperty(GO_LINE_WIDTH_PROPERTY_NAME_STR);
+    RenderLightingMaterial material;
+    material.ambientStrength = findScalarDoubleProperty(GO_AMBIENT_STRENGTH_PROPERTY_NAME_STR);
+    material.diffuseStrength = findScalarDoubleProperty(GO_DIFFUSE_STRENGTH_PROPERTY_NAME_STR);
+    material.specularStrength = findScalarDoubleProperty(GO_SPECULAR_STRENGTH_PROPERTY_NAME_STR);
+    material.specularExponent = findScalarDoubleProperty(GO_SPECULAR_EXPONENT_PROPERTY_NAME_STR);
+    material.specularColorReflectance
+        = findScalarDoubleProperty(GO_SPECULAR_COLOR_REFLECTANCE_PROPERTY_NAME_STR);
+    gc.setLightingMaterial(material);
+    // A backend that draws the grid itself needs no quads: they stay dirty until needed.
+    if (paintAsGrid(gc, meshstyle, lineStyle, textured)) {
+        return;
     }
-    m_quadsTextureMode = textureMode;
     if (m_quadsDirty) {
         if (textured) {
-            m_surfaceQuads = buildTexturedQuads(!crispTexture);
+            m_surfaceQuads = buildTexturedQuads();
         } else {
             m_surfaceQuads = buildQuadsNoTexMap(
                 (GORestrictedStringColorProperty*)findProperty(GO_FACE_COLOR_PROPERTY_NAME_STR),
@@ -1094,15 +1124,6 @@ GOSurface::paintMe(RenderInterface& gc)
         m_quadsDirty = false;
     }
 
-    double lineWidth = findScalarDoubleProperty(GO_LINE_WIDTH_PROPERTY_NAME_STR);
-    RenderLightingMaterial material;
-    material.ambientStrength = findScalarDoubleProperty(GO_AMBIENT_STRENGTH_PROPERTY_NAME_STR);
-    material.diffuseStrength = findScalarDoubleProperty(GO_DIFFUSE_STRENGTH_PROPERTY_NAME_STR);
-    material.specularStrength = findScalarDoubleProperty(GO_SPECULAR_STRENGTH_PROPERTY_NAME_STR);
-    material.specularExponent = findScalarDoubleProperty(GO_SPECULAR_EXPONENT_PROPERTY_NAME_STR);
-    material.specularColorReflectance
-        = findScalarDoubleProperty(GO_SPECULAR_COLOR_REFLECTANCE_PROPERTY_NAME_STR);
-    gc.setLightingMaterial(material);
     // The quads are emitted as a packed per-face quad list (one strip, 4 points per
     // face) whenever the colour OR the alpha is flat. The renderers key the layout
     // off this flag, so it must match that condition, not just a flat FaceColor (a
@@ -1111,19 +1132,162 @@ GOSurface::paintMe(RenderInterface& gc)
     bool packedQuadLayout = !textured
         && (stringCheck(GO_FACE_COLOR_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_FLAT_STR)
             || stringCheck(GO_FACE_ALPHA_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_FLAT_STR));
-    // Bind the texture around the surface draw so a capable renderer samples it
-    // per fragment, then clear it so later objects are untextured. A renderer
-    // without texture binding ignores these calls and draws the white base colour.
-    if (crispTexture) {
-        gc.setSurfaceTexture(textureView());
-    }
     gc.quadStrips(m_surfaceQuads, packedQuadLayout, m_edgeQuads,
         stringCheck(GO_EDGE_COLOR_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_FLAT_STR), meshstyle,
         lineWidth, lineStyle, surfaceLightingMode(this, GO_FACE_LIGHTING_PROPERTY_NAME_STR),
         surfaceLightingMode(this, GO_EDGE_LIGHTING_PROPERTY_NAME_STR), m_geometryToken);
-    if (crispTexture) {
-        gc.clearSurfaceTexture();
+}
+//=============================================================================
+bool
+GOSurface::paintAsGrid(
+    RenderInterface& gc, meshStyle meshstyle, const std::wstring& lineStyle, bool textured)
+{
+    auto* faceColor = static_cast<GORestrictedStringColorProperty*>(
+        findProperty(GO_FACE_COLOR_PROPERTY_NAME_STR));
+    auto* edgeColor = static_cast<GORestrictedStringColorProperty*>(
+        findProperty(GO_EDGE_COLOR_PROPERTY_NAME_STR));
+    auto* faceAlpha = static_cast<GORestrictedStringScalarProperty*>(
+        findProperty(GO_FACE_ALPHA_PROPERTY_NAME_STR));
+    auto* edgeAlpha = static_cast<GORestrictedStringScalarProperty*>(
+        findProperty(GO_EDGE_ALPHA_PROPERTY_NAME_STR));
+    // Per-vertex alpha and user normals still go through the quad path.
+    if (!faceAlpha->isEqual(GO_PROPERTY_VALUE_SCALAR_STR)
+        || !edgeAlpha->isEqual(GO_PROPERTY_VALUE_SCALAR_STR)) {
+        return false;
     }
+    const bool drawEdges = lineStyle != GO_PROPERTY_VALUE_NONE_STR;
+    GOAxis* axis = getParentAxis();
+    if (axisHasVisibleLights(axis)
+        && stringCheck(GO_VERTEX_NORMALS_MODE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_MANUAL_STR)) {
+        return false;
+    }
+    ArrayOf xdata(getCoordinateMatrix(GO_X_DATA_PROPERTY_NAME_STR, true));
+    xdata.promoteType(NLS_DOUBLE);
+    ArrayOf ydata(getCoordinateMatrix(GO_Y_DATA_PROPERTY_NAME_STR, false));
+    ydata.promoteType(NLS_DOUBLE);
+    ArrayOf zdata(findArrayOfProperty(GO_Z_DATA_PROPERTY_NAME_STR));
+    zdata.promoteType(NLS_DOUBLE);
+    const indexType rows = zdata.rows();
+    const indexType cols = zdata.columns();
+    const indexType elementCount = zdata.elementCount();
+    if (!zdata.is2D() || rows < 2 || cols < 2 || xdata.elementCount() != elementCount
+        || ydata.elementCount() != elementCount) {
+        return false;
+    }
+    RenderSurfaceGrid grid;
+    auto colorMode = [](GORestrictedStringColorProperty* property, double* rgb) {
+        if (property->isEqual(GO_PROPERTY_VALUE_NONE_STR)) {
+            return ColorMode::None;
+        }
+        if (property->isEqual(GO_PROPERTY_VALUE_FLAT_STR)) {
+            return ColorMode::Flat;
+        }
+        if (property->isEqual(GO_PROPERTY_VALUE_INTERP_STR)) {
+            return ColorMode::Interp;
+        }
+        std::vector<double> spec(property->colorSpec());
+        if (spec.size() < 3 || spec[0] == -1) {
+            return ColorMode::None;
+        }
+        rgb[0] = spec[0];
+        rgb[1] = spec[1];
+        rgb[2] = spec[2];
+        return ColorMode::ColorSpec;
+    };
+    grid.faceMode = colorMode(faceColor, grid.faceColor);
+    if (textured) {
+        // The image is drawn over white faces: lighting then shades the texels.
+        grid.faceMode = ColorMode::ColorSpec;
+        grid.faceColor[0] = grid.faceColor[1] = grid.faceColor[2] = 1.0;
+        grid.texture = textureView();
+    }
+    grid.edgeMode = drawEdges ? colorMode(edgeColor, grid.edgeColor) : ColorMode::None;
+    grid.lineStyle = lineStyle;
+    grid.faceColor[3] = faceAlpha->scalar();
+    grid.edgeColor[3] = edgeAlpha->scalar();
+    if (grid.faceMode == ColorMode::None && grid.edgeMode == ColorMode::None) {
+        return false;
+    }
+    const double* xdp = static_cast<const double*>(xdata.dataPointer());
+    const double* ydp = static_cast<const double*>(ydata.dataPointer());
+    const double* zdp = static_cast<const double*>(zdata.dataPointer());
+    std::vector<double> mappedX;
+    std::vector<double> mappedY;
+    std::vector<double> mappedZ;
+    const bool remapped = surfaceAxisNeedsCoordinateMap(axis);
+    if (remapped) {
+        std::vector<double> xs(xdp, xdp + elementCount);
+        std::vector<double> ys(ydp, ydp + elementCount);
+        std::vector<double> zs(zdp, zdp + elementCount);
+        axis->reMap(xs, ys, zs, mappedX, mappedY, mappedZ);
+        xdp = mappedX.data();
+        ydp = mappedY.data();
+        zdp = mappedZ.data();
+    }
+    const bool indexedFace = grid.faceMode == ColorMode::Flat || grid.faceMode == ColorMode::Interp;
+    const bool indexedEdge = grid.edgeMode == ColorMode::Flat || grid.edgeMode == ColorMode::Interp;
+    const bool interpolated
+        = grid.faceMode == ColorMode::Interp || grid.edgeMode == ColorMode::Interp;
+    ArrayOf cdata;
+    std::vector<double> colormap;
+    if (indexedFace || indexedEdge) {
+        cdata = findArrayOfProperty(GO_C_DATA_PROPERTY_NAME_STR);
+        // True colour data and colour arrays smaller than the grid keep the quad path.
+        if (!cdata.is2D() || !(cdata.isNumeric() || cdata.isLogical()) || axis == nullptr) {
+            return false;
+        }
+        const indexType needRows = interpolated ? rows : rows - 1;
+        const indexType needCols = interpolated ? cols : cols - 1;
+        if (cdata.rows() < needRows || cdata.columns() < needCols) {
+            return false;
+        }
+        grid.colorIsFloat = !(cdata.isIntegerType() || cdata.isLogical());
+        cdata.promoteType(NLS_DOUBLE);
+        grid.color = static_cast<const double*>(cdata.dataPointer());
+        grid.colorRows = cdata.rows();
+        grid.colorCols = cdata.columns();
+        grid.colorIsZ = !remapped && isAuto(GO_C_DATA_MODE_PROPERTY_NAME_STR)
+            && cdata.rows() == rows && cdata.columns() == cols;
+        grid.directMapping
+            = stringCheck(GO_C_DATA_MAPPING_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_DIRECT_STR);
+        colormap = axis->findVectorDoubleProperty(GO_COLOR_MAP_PROPERTY_NAME_STR);
+        std::vector<double> clim(axis->findVectorDoubleProperty(GO_C_LIM_PROPERTY_NAME_STR));
+        if (colormap.size() < 3 || clim.size() < 2) {
+            return false;
+        }
+        grid.clim[0] = std::min(clim[0], clim[1]);
+        grid.clim[1] = std::max(clim[0], clim[1]);
+        grid.colormap = &colormap;
+    }
+    // A new grid size changes every array, including the generated X and Y ones.
+    if (static_cast<size_t>(rows) != m_gridRows || static_cast<size_t>(cols) != m_gridCols) {
+        m_gridRows = static_cast<size_t>(rows);
+        m_gridCols = static_cast<size_t>(cols);
+        m_xRevision = 0;
+        m_yRevision = 0;
+        m_zRevision = 0;
+        m_colorRevision = 0;
+    }
+    for (uint64_t* revision : { &m_xRevision, &m_yRevision, &m_zRevision, &m_colorRevision }) {
+        if (*revision == 0) {
+            *revision = nextGeometryToken();
+        }
+    }
+    grid.handle = static_cast<int64_t>(findGraphicsObjectHandle(this));
+    grid.rows = static_cast<size_t>(rows);
+    grid.cols = static_cast<size_t>(cols);
+    grid.x = xdp;
+    grid.y = ydp;
+    grid.z = zdp;
+    grid.xRevision = m_xRevision;
+    grid.yRevision = m_yRevision;
+    grid.zRevision = m_zRevision;
+    grid.colorRevision = grid.colorIsZ ? m_zRevision : m_colorRevision;
+    grid.meshstyle = meshstyle;
+    grid.lineWidth = findScalarDoubleProperty(GO_LINE_WIDTH_PROPERTY_NAME_STR);
+    grid.faceLighting = surfaceLightingMode(this, GO_FACE_LIGHTING_PROPERTY_NAME_STR);
+    grid.edgeLighting = surfaceLightingMode(this, GO_EDGE_LIGHTING_PROPERTY_NAME_STR);
+    return gc.surfaceGrid(grid);
 }
 //=============================================================================
 std::vector<double>
@@ -1238,6 +1402,29 @@ appendSurfaceExtent(
         }
     }
     extent.appendTo(limits);
+}
+//=============================================================================
+//=============================================================================
+// 0 for an axis that keeps data coordinates, else a hash of where two reference points
+// land: it changes with the direction, the scale and the limits of each axis.
+static uint64_t
+surfaceCoordinateMapSignature(GOAxis* axis)
+{
+    if (!surfaceAxisNeedsCoordinateMap(axis)) {
+        return 0;
+    }
+    const std::vector<double> probe = { 1., 10. };
+    std::vector<double> mappedX, mappedY, mappedZ;
+    axis->reMap(probe, probe, probe, mappedX, mappedY, mappedZ);
+    uint64_t hash = 1469598103934665603ULL;
+    for (const std::vector<double>* mapped : { &mappedX, &mappedY, &mappedZ }) {
+        for (double value : *mapped) {
+            uint64_t bits = 0;
+            std::memcpy(&bits, &value, sizeof(bits));
+            hash = (hash ^ bits) * 1099511628211ULL;
+        }
+    }
+    return hash == 0 ? 1 : hash;
 }
 //=============================================================================
 } // namespace Nelson

@@ -638,7 +638,7 @@ GOText::convertPositionOnUnitsChange()
     if (!figure || figure->getLayoutWidth() <= 0 || figure->getLayoutHeight() <= 0) {
         return;
     }
-    RenderWeb gc(0, 0, figure->getLayoutWidth(), figure->getLayoutHeight(), false);
+    RenderWeb gc(0, 0, figure->getLayoutWidth(), figure->getLayoutHeight());
     GOAxis* axis = getParentAxis();
     GOAxisPixelMapping mapping;
     bool haveMapping = false;
@@ -698,7 +698,7 @@ GOText::computeExtent()
     if (width <= 0 || height <= 0) {
         return none;
     }
-    RenderWeb gc(0, 0, width, height, false);
+    RenderWeb gc(0, 0, width, height);
     GOAxis* axis = getParentAxis();
     GOAxisPixelMapping mapping;
     bool haveMapping = false;
@@ -1386,6 +1386,19 @@ GOText::paintMe(RenderInterface& gc)
         gc.putText(x, y, text, tc->data(), xalign, yalign, paintFont, rotation);
     }
     gc.releaseDirectDraw();
+}
+//=============================================================================
+bool
+GOText::plainPaint(FontSpec& font, std::wstring& string)
+{
+    updateState();
+    if (texScript || text.find(L'\n') != std::wstring::npos
+        || stringCheck(GO_VISIBLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR)) {
+        return false;
+    }
+    font = textPaintFont(fnt, axisTitleText(this));
+    string = text;
+    return true;
 }
 //=============================================================================
 void

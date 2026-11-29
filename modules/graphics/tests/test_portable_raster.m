@@ -7,6 +7,9 @@
 % SPDX-License-Identifier: LGPL-3.0-or-later
 % LICENCE_BLOCK_END
 %=============================================================================
+% <--ADV-CLI MODE-->
+%=============================================================================
+% Pictures are drawn by a page: the session needs a display.
 testDirectory = fileparts(mfilename('fullpath'));
 baselineFile = [testDirectory, '/fixtures/portable_raster_baselines.json'];
 baseline = jsondecode(fileread(baselineFile));

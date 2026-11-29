@@ -30,7 +30,7 @@ response = __web_figure_action__(handle, jsonencode(request));
 asserts.istrue(numel(response) < numel(full));
 request.compactView = false; request.softwareFallback = false;
 reply = jsondecode(__web_figure_action__(handle, jsonencode(request)));
-asserts.istrue(isfield(reply.displayList, 'webglMeshes'));
+asserts.istrue(isfield(reply.displayList, 'surfaceGrids'));
 __web_figure_action__(handle, '{"action":"undo"}');
 asserts.isapprox(ax.View, before, 1e-10);
 __web_figure_action__(handle, '{"action":"redo"}');

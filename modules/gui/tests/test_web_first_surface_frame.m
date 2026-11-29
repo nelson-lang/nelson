@@ -13,9 +13,10 @@
 surf(peaks);
 f = gcf();
 dl = jsondecode(__web_display_list__(f));
-assert_istrue(isfield(dl, 'webglMeshes'));
-assert_istrue(length(dl.webglMeshes) >= 1);
-assert_istrue(dl.webglMeshes(1).positionsLength > 1000);
+% The first frame carries the surface as its vertex grid.
+assert_istrue(isfield(dl, 'surfaceGrids'));
+assert_istrue(length(dl.surfaceGrids) >= 1);
+assert_istrue(dl.surfaceGrids(1).rows * dl.surfaceGrids(1).cols > 1000);
 %=============================================================================
 F = getframe(f);
 assert_isequal(class(F.cdata), 'uint8');

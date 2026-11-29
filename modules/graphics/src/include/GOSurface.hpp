@@ -28,13 +28,17 @@ class NLSGRAPHICS_IMPEXP GOSurface : public GOImage
     std::vector<std::vector<coloredPoint>>
     buildQuadsNoTexMap(GORestrictedStringColorProperty* cp, GORestrictedStringScalarProperty* ap);
     std::vector<std::vector<coloredPoint>>
-    buildTexturedQuads(bool bakeColor);
+    buildTexturedQuads();
     void
     sampleTexel(double u, double v, double& r, double& g, double& b) const;
     RGBAImageView
     textureView() const;
     ArrayOf
     getCoordinateMatrix(const std::wstring& propertyName, bool isXCoord);
+    // Hands the vertex grid to a backend that builds the faces itself; false to use quads.
+    bool
+    paintAsGrid(
+        RenderInterface& gc, meshStyle meshstyle, const std::wstring& lineStyle, bool textured);
     void
     constructProperties() override;
     void
@@ -51,12 +55,6 @@ private:
     // visible light: a flip in light presence forces a rebuild, the mere
     // existence of a light does not.
     bool m_quadsBuiltWithLights = false;
-    // Texture mode the cached quads were built for: 0 = not textured, 1 = crisp
-    // (white + UV, for a texture-sampling backend), 2 = baked (texel per vertex,
-    // for a backend that cannot sample a bound texture). The same surface is
-    // painted by several renderers that need different builds, so a mismatch
-    // forces a rebuild (see paintMe).
-    int m_quadsTextureMode = 0;
     // CLim actually used to rasterize the color texture. The axis auto-CLim is
     // pushed with setTwoVectorDefault, which does not raise the property changed
     // flag, so a surface that shares an axis with a later child (meshc/surfc add
@@ -65,6 +63,15 @@ private:
     double m_lastClimLo { 0.0 };
     double m_lastClimHi { 0.0 };
     bool m_lastClimValid { false };
+    // Revisions of the grid arrays, bumped when the matching data changes (0 = not set yet).
+    uint64_t m_xRevision { 0 };
+    uint64_t m_yRevision { 0 };
+    uint64_t m_zRevision { 0 };
+    uint64_t m_colorRevision { 0 };
+    // Signature of the axis coordinate map (reversed or log axes) the cached geometry used.
+    uint64_t m_coordinateMapSignature { 0 };
+    size_t m_gridRows { 0 };
+    size_t m_gridCols { 0 };
 
 public:
     GOSurface();

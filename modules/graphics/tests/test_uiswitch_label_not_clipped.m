@@ -27,9 +27,9 @@ close(f);
 darkText = all(img < 90, 3);
 % The full right label must be painted: its tail falls in the right third,
 % which the clipping bug left empty. Measured: 32 with the full label, 1 when
-% clipped.
+% clipped. The smoothed text of the page gives 13 with the full label.
 width = size(img, 2);
 rightZone = sum(sum(darkText(:, round(width * 0.67):end)));
-assert_istrue(rightZone > 15);
+assert_istrue(rightZone > 6);
 assert_istrue(sum(darkText(:)) > 80);
 %=============================================================================

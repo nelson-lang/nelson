@@ -11,6 +11,7 @@ import { useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 import type { FigureDisplayListResult } from '../rpc/types';
 import { createFigureWheelZoom } from './figureWheelZoom';
+import type { FigureLocalHost } from './figureNavigationSession';
 //=============================================================================
 export function useFigureWheelZoom(
   handle: number,
@@ -18,7 +19,8 @@ export function useFigureWheelZoom(
   dl: FigureDisplayListResult | null,
   selectAxes: (handle: number) => void,
   action: (request: Record<string, unknown>) => Promise<void>,
-  refresh?: () => void
+  refresh?: () => void,
+  host?: FigureLocalHost
 ) {
   const options = useRef({ dl, selectAxes, action, refresh });
   options.current = { dl, selectAxes, action, refresh };
@@ -37,6 +39,7 @@ export function useFigureWheelZoom(
       selectAxes: (handle) => options.current.selectAxes(handle),
       action: (request) => options.current.action(request),
       refresh: () => options.current.refresh?.(),
+      host,
     });
     controller.current = zoom;
     stage.addEventListener('wheel', zoom.wheel, { passive: false });
@@ -45,7 +48,7 @@ export function useFigureWheelZoom(
       stage.removeEventListener('wheel', zoom.wheel);
       if (controller.current === zoom) controller.current = null;
     };
-  }, [handle, stageRef, ready]);
+  }, [handle, stageRef, ready, host]);
   return () => controller.current?.flush();
 }
 //=============================================================================

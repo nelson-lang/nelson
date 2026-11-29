@@ -8,13 +8,17 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 import type { FigureDisplayListResult, FigureWebGlIndexType, FigureWebGlMesh } from '../rpc/types';
+import { retainFigureSurfaceGrids, type FigureSurfaceResources } from './figureSurfaceGrids';
 //=============================================================================
 type FigureWebGlIndexTypedArray = Uint16Array | Uint32Array;
 type FigureWebGlLineColor = [number, number, number, number];
 export type FigureWebGlGeometry = {
   revision: string;
+  positionsRevision?: string;
+  colorsRevision?: string;
+  indicesRevision?: string;
   positions: Float32Array;
-  vertexColors?: Float32Array;
+  vertexColors?: Float32Array | Uint8Array;
   triangleIndices: FigureWebGlIndexTypedArray;
   lineIndices: FigureWebGlIndexTypedArray;
   lineColor: FigureWebGlLineColor;
@@ -141,32 +145,48 @@ function toIndexArray(
   return null;
 }
 //=============================================================================
-function normalizedGeometry(mesh: FigureWebGlMesh): FigureWebGlGeometry | null {
+// Builds the geometry of a mesh from the buffers of the frame, completed by the kept
+// buffers whose content revision the frame still names.
+function normalizedGeometry(
+  mesh: FigureWebGlMesh,
+  kept?: FigureWebGlGeometry
+): FigureWebGlGeometry | null {
+  const sameMesh = kept !== undefined && kept.revision === mesh.revision;
+  const keeps = (mine: string | undefined, named: string | undefined): boolean =>
+    sameMesh || (mine !== undefined && mine === named);
   const positions =
-    mesh.positionsF16 !== undefined && mesh.positionBBox
+    (mesh.positionsF16 !== undefined && mesh.positionBBox
       ? decodePositionsHalf(mesh.positionsF16, mesh.positionBBox)
-      : toFloat32Array(mesh.positions, mesh.positionsBase64);
+      : toFloat32Array(mesh.positions, mesh.positionsBase64)) ??
+    (kept && keeps(kept.positionsRevision, mesh.positionsRevision) ? kept.positions : null);
   const vertexColors =
-    mesh.vertexColorsU8 !== undefined
+    (mesh.vertexColors instanceof Uint8Array
+      ? mesh.vertexColors
+      : mesh.vertexColorsU8 !== undefined
       ? decodeColorsUint8(mesh.vertexColorsU8)
-      : toFloat32Array(mesh.vertexColors, mesh.vertexColorsBase64);
-  const triangleIndices = toIndexArray(
-    mesh.triangleIndices,
-    mesh.triangleIndicesBase64,
-    mesh.triangleIndexType
-  );
-  const lineIndices = toIndexArray(mesh.lineIndices, mesh.lineIndicesBase64, mesh.lineIndexType);
+      : toFloat32Array(mesh.vertexColors, mesh.vertexColorsBase64)) ??
+    (kept && keeps(kept.colorsRevision, mesh.colorsRevision) ? kept.vertexColors : null);
+  const keepsIndices = kept !== undefined && keeps(kept.indicesRevision, mesh.indicesRevision);
+  const triangleIndices =
+    toIndexArray(mesh.triangleIndices, mesh.triangleIndicesBase64, mesh.triangleIndexType) ??
+    (keepsIndices ? kept.triangleIndices : null);
+  const lineIndices =
+    toIndexArray(mesh.lineIndices, mesh.lineIndicesBase64, mesh.lineIndexType) ??
+    (keepsIndices ? kept.lineIndices : null);
   if (!positions || !triangleIndices || !lineIndices) return null;
   if (mesh.drawFaces && !vertexColors) return null;
   return {
     revision: mesh.revision,
+    positionsRevision: mesh.positionsRevision,
+    colorsRevision: mesh.colorsRevision,
+    indicesRevision: mesh.indicesRevision,
     positions,
     vertexColors: vertexColors ?? undefined,
     triangleIndices,
     lineIndices,
-    lineColor: mesh.lineColor,
-    lineWidth: mesh.lineWidth,
-    drawFaces: mesh.drawFaces,
+    lineColor: mesh.lineColor ?? kept?.lineColor,
+    lineWidth: mesh.lineWidth ?? kept?.lineWidth,
+    drawFaces: mesh.drawFaces ?? kept?.drawFaces,
   };
 }
 //=============================================================================
@@ -196,49 +216,54 @@ export function retainFigureWebGlGeometry(
     }
   }
   return meshes.map((mesh) => {
-    const freshGeometry = normalizedGeometry(mesh);
-    if (freshGeometry) {
-      retained.set(mesh.id, freshGeometry);
-      return {
-        ...mesh,
-        positions: freshGeometry.positions,
-        vertexColors: freshGeometry.vertexColors,
-        triangleIndices: freshGeometry.triangleIndices,
-        lineIndices: freshGeometry.lineIndices,
-        lineColor: freshGeometry.lineColor,
-        lineWidth: freshGeometry.lineWidth,
-        drawFaces: freshGeometry.drawFaces,
-        positionsBase64: undefined,
-        vertexColorsBase64: undefined,
-        positionsF16: undefined,
-        positionBBox: undefined,
-        vertexColorsU8: undefined,
-        triangleIndicesBase64: undefined,
-        lineIndicesBase64: undefined,
-      };
-    }
-    const geometry = retained.get(mesh.id);
-    if (!geometry || geometry.revision !== mesh.revision) return mesh;
+    const geometry = normalizedGeometry(mesh, retained.get(mesh.id));
+    if (!geometry) return mesh;
+    retained.set(mesh.id, geometry);
     return {
       ...mesh,
       positions: geometry.positions,
       vertexColors: geometry.vertexColors,
       triangleIndices: geometry.triangleIndices,
       lineIndices: geometry.lineIndices,
-      lineColor: mesh.lineColor ?? geometry.lineColor,
-      lineWidth: mesh.lineWidth ?? geometry.lineWidth,
-      drawFaces: mesh.drawFaces ?? geometry.drawFaces,
+      lineColor: geometry.lineColor,
+      lineWidth: geometry.lineWidth,
+      drawFaces: geometry.drawFaces,
+      positionsBase64: undefined,
+      vertexColorsBase64: undefined,
+      positionsF16: undefined,
+      positionBBox: undefined,
+      vertexColorsU8: undefined,
+      triangleIndicesBase64: undefined,
+      lineIndicesBase64: undefined,
     };
   });
 }
+//=============================================================================
+// Surface grid arrays kept next to each mesh store, so both follow the same figure.
+const surfaceResourceStores = new WeakMap<
+  Map<number, FigureWebGlGeometry>,
+  FigureSurfaceResources
+>();
 //=============================================================================
 export function retainFigureDisplayListWebGlGeometry(
   displayList: FigureDisplayListResult,
   retained: Map<number, FigureWebGlGeometry>
 ): FigureDisplayListResult {
-  if (!displayList.webglMeshes?.length) return displayList;
+  let next = displayList;
+  if (displayList.surfaceGrids?.length) {
+    let resources = surfaceResourceStores.get(retained);
+    if (!resources) {
+      resources = new Map();
+      surfaceResourceStores.set(retained, resources);
+    }
+    next = {
+      ...next,
+      surfaceGrids: retainFigureSurfaceGrids(displayList.surfaceGrids, resources),
+    };
+  }
+  if (!displayList.webglMeshes?.length) return next;
   return {
-    ...displayList,
+    ...next,
     webglMeshes: retainFigureWebGlGeometry(displayList.webglMeshes, retained),
   };
 }

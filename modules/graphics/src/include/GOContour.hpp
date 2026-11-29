@@ -58,6 +58,16 @@ private:
     // calls updateState() repeatedly during axis layout.
     std::size_t contourInputsHash = 0;
     bool contourInputsHashValid = false;
+    // The arrays and levels the lines were traced from. Holding the arrays keeps
+    // their storage alive, so the same storage means the same values.
+    ArrayOf m_tracedZ;
+    ArrayOf m_tracedX;
+    ArrayOf m_tracedY;
+    std::vector<double> m_tracedLevels;
+    // Faces of the filled bands, kept while what shapes or colours them is unchanged.
+    FaceList m_fillFaces;
+    uint64_t m_fillSignature = 0;
+    uint64_t m_fillToken = 0;
     //=============================================================================
     virtual void
     constructProperties();

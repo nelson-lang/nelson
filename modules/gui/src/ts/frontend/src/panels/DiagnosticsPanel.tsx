@@ -153,7 +153,6 @@ export function DiagnosticsPanel(): JSX.Element {
                 <Row label="Microphone" value={yesNo(feature(info, 'microphone'))} />
                 <Row label="WebGL" value={yesNo(feature(info, 'webGl'))} />
                 <Row label="WebGL2" value={yesNo(feature(info, 'webGl2'))} />
-                <Row label="WebGPU" value={yesNo(feature(info, 'webGpu'))} />
               </tbody>
             </table>
           </section>

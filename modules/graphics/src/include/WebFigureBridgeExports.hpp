@@ -16,6 +16,17 @@
 // translation units (DrawNow, HeadlessFigureHost, __view__Builtin, and the
 // gui bridge via GetProcAddress). Keep the declarations here so a signature
 // change is caught at compile time instead of at link (or run) time.
+// Flags of nlsWebGuiRenderFigureFrame. Bit 1 is not used.
+constexpr int NLS_WEB_FRAME_COMPACT = 2;
+constexpr int NLS_WEB_FRAME_BINARY = 4;
+// The frame is rendered against its own record of what the reader already holds.
+constexpr int NLS_WEB_FRAME_PRIVATE_STATE = 8;
+// A pushed frame of the stream: a large flat blob the previous pushed frame carried is named
+// by its revision instead of being sent again.
+constexpr int NLS_WEB_FRAME_STREAM = 16;
+// A frame for a live page: flat axes keep data past their limits, for a pan the page draws.
+constexpr int NLS_WEB_FRAME_LIVE = 32;
+//=============================================================================
 extern "C"
 {
     NLSGRAPHICS_IMPEXP bool
@@ -48,6 +59,10 @@ extern "C"
     NLSGRAPHICS_IMPEXP bool
     nlsWebGuiRenderFigureInteractiveFrame(
         int64_t handle, void (*sink)(void*, const char*, int), void* ctx);
+    // One entry for every frame kind; flags are the NLS_WEB_FRAME_* bits.
+    NLSGRAPHICS_IMPEXP bool
+    nlsWebGuiRenderFigureFrame(
+        int64_t handle, int flags, void (*sink)(void*, const char*, int), void* ctx);
     //=============================================================================
     NLSGRAPHICS_IMPEXP bool
     nlsWebGuiRenderFigureAnimationFrameWithAttachments(int64_t handle,

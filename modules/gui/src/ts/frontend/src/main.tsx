@@ -15,6 +15,7 @@ import { installBrowserZoomLock } from './desktop/browserZoom';
 import { scheduleStartupUrlActions } from './desktop/startupUrlActions';
 import { loadTranslations } from './i18n';
 import { whenBridgeReady } from './rpc/client';
+import { startFigureExportService } from './figure-renderer/exportService';
 import './styles.css';
 import './console.css';
 import './panels.css';
@@ -44,6 +45,8 @@ window.__nelsonBoot?.set(55);
 void whenBridgeReady()
   .then(() => {
     window.__nelsonBoot?.set(72);
+    // Served to a browser, this page draws the pictures getframe and saveas ask for.
+    startFigureExportService();
   })
   .finally(() => {
     void initializePersistentStorage();

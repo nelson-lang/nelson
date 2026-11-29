@@ -18,7 +18,8 @@ filled = __web_display_list__(f);
 h.FaceColor = 'none';
 drawnow();
 wireframe = __web_display_list__(f);
-asserts.istrue(contains(wireframe, 'data:image/png;base64,'));
+% However many strokes it holds, a frame is never flattened to a picture.
+asserts.isfalse(contains(wireframe, 'data:image/png;base64,'));
 asserts.isequal(numel(strfind(wireframe, '"kind":"text"')), ...
   numel(strfind(filled, '"kind":"text"')));
 asserts.istrue(numel(strfind(wireframe, '"kind":"text"')) > 20);

@@ -4837,12 +4837,8 @@ webui_send_raw_client(webui_event_t* e, const char* function, const void* raw, s
     buf[p] = 0x00;
     p++;
 
-    // Add Data
-    char* ptr = (char*)raw;
-    for (size_t i = 0; i < size; i++) {
-        buf[p++] = *ptr;
-        ptr++;
-    }
+    // NELSON PATCH: one bulk copy, raw payloads reach tens of megabytes.
+    memcpy(buf + p, raw, size);
 
     // Packet Protocol Format:
     // [...]
@@ -4891,12 +4887,8 @@ webui_send_raw(size_t window, const char* function, const void* raw, size_t size
     buf[p] = 0x00;
     p++;
 
-    // Add Data
-    char* ptr = (char*)raw;
-    for (size_t i = 0; i < size; i++) {
-        buf[p++] = *ptr;
-        ptr++;
-    }
+    // NELSON PATCH: one bulk copy, raw payloads reach tens of megabytes.
+    memcpy(buf + p, raw, size);
 
     // Packet Protocol Format:
     // [...]
@@ -8645,12 +8637,9 @@ _webui_send_client_unlocked(_webui_window_t* win, struct mg_connection* client, 
     // Command (1 Byte)
     packet[WEBUI_PROTOCOL_CMD] = cmd;
 
-    // Data (n Bytes)
+    // Data (n Bytes). NELSON PATCH: one bulk copy.
     if (len > 0) {
-        size_t j = WEBUI_PROTOCOL_DATA;
-        for (size_t i = 0; i < len; i++) {
-            packet[j++] = data[i];
-        }
+        memcpy(packet + WEBUI_PROTOCOL_DATA, data, len);
     }
 
     // Send packet

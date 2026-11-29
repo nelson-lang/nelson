@@ -27,8 +27,10 @@ assert_isequal(char(ax.SortMethod), 'childorder');
 ax.SortMethod = 'depth';
 assert_isequal(char(ax.SortMethod), 'depth');
 drawnow();
-dl = char(__web_display_list__(f));
-assert_istrue(~isempty(strfind(dl, 'polyline')));
+% The curves of a 3-D axes travel as line meshes.
+dl = jsondecode(__web_display_list__(f));
+assert_istrue(isfield(dl, 'webglMeshes'));
+assert_isequal(numel(dl.webglMeshes), 2);
 %=============================================================================
 ax.SortMethod = 'childorder';
 assert_isequal(char(ax.SortMethod), 'childorder');

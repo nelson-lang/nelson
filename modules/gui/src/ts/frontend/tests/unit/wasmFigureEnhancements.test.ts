@@ -35,7 +35,6 @@ it('routes enhanced figure actions and grouped rotation through the shared Worke
       elevation: 34,
       compactView: true,
       historyGroup: 'rotation',
-      softwareFallback: false,
     };
     await expect(
       backend.handle('figure.setView', { handle: 0, ...request }, signal)
@@ -66,7 +65,6 @@ it('queues busy grouped rotation with stale-target validation', async () => {
     elevation: 34,
     compactView: true,
     historyGroup: 'rotation',
-    softwareFallback: false,
   };
   const result = await setWasmFigureView(request, {
     client: client as unknown as NelsonWorkerClientApi,
@@ -109,7 +107,6 @@ it('queues busy view updates through the shared deferred action path', async () 
     `__web_figure_deferred_action__(0, '${JSON.stringify({
       action: 'view',
       ...request,
-      softwareFallback: true,
     })}');`
   );
   expect(client.figureAction).not.toHaveBeenCalled();

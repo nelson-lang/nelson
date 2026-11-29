@@ -9,6 +9,7 @@
 //=============================================================================
 #pragma once
 //=============================================================================
+#include <string>
 #include "GOUIContainer.h"
 //=============================================================================
 namespace Nelson {
@@ -55,6 +56,9 @@ public:
     // The tab currently on top, the first one when SelectedTab says nothing.
     GOUITab*
     selectedTab();
+    // Colour of the page on top, as a CSS colour: its label in the tab bar takes it.
+    std::string
+    selectedPageCssColor();
     //=============================================================================
 private:
     //=============================================================================

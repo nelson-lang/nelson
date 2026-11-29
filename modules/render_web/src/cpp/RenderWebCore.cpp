@@ -99,17 +99,17 @@ setIdentity(double matrix[16])
     matrix[0] = matrix[5] = matrix[10] = matrix[15] = 1;
 }
 //=============================================================================
-RenderWeb::RenderWeb(double x1, double y1, double width, double height,
-    bool softwareFallbackEnabled, bool encodeImagePngPayloads)
+RenderWeb::RenderWeb(double x1, double y1, double width, double height, bool encodeImagePngPayloads)
     : m_x1(x1)
     , m_y1(y1)
     , m_width(width)
     , m_height(height)
-    , m_softwareFallbackEnabled(softwareFallbackEnabled)
     , m_encodeImagePngPayloads(encodeImagePngPayloads)
 {
     setIdentity(model);
     setIdentity(proj);
+    // A paint that ended early must not leave its tag on this one's primitives.
+    currentWebPrimitiveTag() = WebPrimitiveTag {};
     viewp[0] = static_cast<int>(x1);
     viewp[1] = static_cast<int>(y1);
     viewp[2] = static_cast<int>(width);
@@ -160,7 +160,6 @@ RenderWeb::displaySignature(bool includeImagePayload) const
         hashString(hash, primitive.fontFamily);
         hashValue(hash, primitive.fontBold);
         hashValue(hash, primitive.fontItalic);
-        hashValue(hash, primitive.webglFallback);
         // "points" marker batch carries its geometry here, not in the fields above,
         // so the animation signature must fold it in or a moving scatter would hash
         // identically frame to frame and be skipped as unchanged.
@@ -201,9 +200,7 @@ RenderWeb::currentWebGlTransform(WebGlMesh& mesh) const
         mesh.model[i] = model[i];
     }
     copyWebGlProjection(mesh.projection);
-    for (int i = 0; i < 4; ++i) {
-        mesh.viewport[i] = viewp[i];
-    }
+    copyWebGlViewport(mesh.viewport);
 }
 //=============================================================================
 void
@@ -218,6 +215,45 @@ RenderWeb::copyWebGlProjection(std::array<double, 16>& projection) const
     for (int column = 0; column < 4; ++column) {
         projection[column * 4 + 2] *= depthShrink;
     }
+    // A standalone scene keeps the axes box: its reader lays the axes out again.
+    if (!m_frameOverflow || m_axes3dCapture || m_width <= 0 || m_height <= 0) {
+        return;
+    }
+    // The viewport becomes the frame: the clip coordinates of the axes box are brought
+    // to the part of the frame the box covers, so nothing moves and overflow shows.
+    const double sx = static_cast<double>(viewp[2]) / m_width;
+    const double sy = static_cast<double>(viewp[3]) / m_height;
+    const double tx = (2.0 * (viewp[0] - m_x1) + viewp[2]) / m_width - 1.0;
+    const double ty = (2.0 * (viewp[1] - m_y1) + viewp[3]) / m_height - 1.0;
+    for (int column = 0; column < 4; ++column) {
+        const double w = projection[column * 4 + 3];
+        projection[column * 4] = sx * projection[column * 4] + tx * w;
+        projection[column * 4 + 1] = sy * projection[column * 4 + 1] + ty * w;
+    }
+}
+//=============================================================================
+void
+RenderWeb::copyWebGlViewport(std::array<int, 4>& viewport) const
+{
+    if (m_frameOverflow && !m_axes3dCapture && m_width > 0 && m_height > 0) {
+        viewport = { static_cast<int>(m_x1), static_cast<int>(m_y1), static_cast<int>(m_width),
+            static_cast<int>(m_height) };
+        return;
+    }
+    std::copy(viewp, viewp + 4, viewport.begin());
+}
+//=============================================================================
+void
+RenderWeb::addWebGlMesh(WebGlMesh&& mesh)
+{
+    m_webglMeshes.push_back(std::move(mesh));
+    noteSceneGeometry();
+}
+//=============================================================================
+void
+RenderWeb::noteSceneGeometry()
+{
+    currentWebPrimitiveTag().scene = static_cast<int>(m_webglMeshes.size() + m_surfaceGrids.size());
 }
 //=============================================================================
 } // namespace Nelson

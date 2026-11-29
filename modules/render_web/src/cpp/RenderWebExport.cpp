@@ -136,8 +136,8 @@ namespace {
         return color;
     }
     //=============================================================================
-    // One SVG element per marker of a "points" batch, with the geometry of the
-    // software raster (markerShapeGeometry). A face-less shape (plus, cross,
+    // One SVG element per marker of a "points" batch, with the geometry the page
+    // draws (markerShapeGeometry). A face-less shape (plus, cross,
     // asterisk) is stroked in the outline colour, or in the face colour when only
     // that one was given.
     void
@@ -253,12 +253,10 @@ webPrimitivesToSvgFile(const std::vector<WebDrawPrimitive>& primitives, int widt
             }
             svg << "/>\n";
         } else if (p.kind == "image") {
-            // pixelated keeps a small CData raster (imagesc, heatmap cells) as crisp
-            // blocks; an oversampled z-buffer raster is filtered instead.
+            // pixelated keeps a small CData raster (imagesc, heatmap cells) as crisp blocks.
             svg << "<image x=\"" << p.x << "\" y=\"" << p.y << "\" width=\"" << p.w
                 << "\" height=\"" << p.h << "\" preserveAspectRatio=\"none\""
-                << (p.smoothImage ? "" : " image-rendering=\"pixelated\"") << " href=\"" << p.image
-                << "\"/>\n";
+                << " image-rendering=\"pixelated\" href=\"" << p.image << "\"/>\n";
         } else if (p.kind == "text") {
             const char* anchor
                 = p.align == "center" ? "middle" : (p.align == "right" ? "end" : "start");
@@ -761,6 +759,25 @@ scalePrimitivesToSurface(const std::vector<WebDrawPrimitive>& primitives, double
         }
     }
     return out;
+}
+//=============================================================================
+bool
+decodeWebImageBase64(
+    const std::string& base64, std::vector<unsigned char>& rgba, int& width, int& height)
+{
+    const std::vector<unsigned char> bytes = base64Decode(base64);
+    if (bytes.empty()) {
+        return false;
+    }
+    int channels = 0;
+    unsigned char* pixels = stbi_load_from_memory(
+        bytes.data(), static_cast<int>(bytes.size()), &width, &height, &channels, 4);
+    if (pixels == nullptr) {
+        return false;
+    }
+    rgba.assign(pixels, pixels + static_cast<size_t>(width) * static_cast<size_t>(height) * 4);
+    stbi_image_free(pixels);
+    return true;
 }
 //=============================================================================
 } // namespace Nelson

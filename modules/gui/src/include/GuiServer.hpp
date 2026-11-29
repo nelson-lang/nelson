@@ -22,6 +22,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <unordered_map>
 #include <mutex>
 #include <set>
 #include <string>
@@ -30,6 +31,7 @@
 #include <nlohmann/json.hpp>
 #include "nlsGui_exports.h"
 #include "WebUiHelpers.hpp"
+#include "WebDesktopBridge.hpp"
 //=============================================================================
 namespace Nelson {
 //=============================================================================
@@ -112,6 +114,23 @@ public:
     pushJsonToWindow(size_t window, const std::string& channel, const nlohmann::json& payload);
     void
     pushFigureFrameJson(long long handle, const char* displayListJson, int len);
+    // Sends a binary figure frame to the window hosting the figure.
+    void
+    pushFigureFrameBinary(long long handle, const char* frame, int len);
+    // Sends a binary frame to the client whose RPC is being served; returns its id, 0 on failure.
+    uint32_t
+    sendBinaryRpcFrame(long long handle, const std::string& frame);
+    // Has the export page draw a binary figure frame; `image` receives a PNG in base64.
+    // Called on the interpreter thread; false when no page answered in time.
+    bool
+    captureFigure(const WebFigureCaptureRequest& request, std::string& image);
+    // Flow control of pushed frames: at most FRAME_WINDOW frames wait for the page's ack.
+    bool
+    figureFrameReady(long long handle);
+    void
+    noteFigureFrameAck(long long handle, uint32_t sequence);
+    void
+    resetFigureFrameCredit(long long handle);
 
     void
     setDispatcher(GuiRpc* dispatcher);
@@ -181,6 +200,9 @@ public:
     // The figure a WebUI window hosts, or -1 for the main desktop window.
     long long
     figureForWindow(size_t window) const;
+    // True for a figure the engine keeps hidden (Visible off): its window is off screen.
+    bool
+    figureEngineHidden(long long handle) const;
     void
     closeAllFigureWindows();
     // Post a task to run on the process main thread (drained by
@@ -300,6 +322,19 @@ private:
     drainMainThreadTasks();
     void
     openFigureWindowOnMainThread(long long handle, int x, int y, int width, int height);
+    // The export page lives in a window of its own, never shown, opened at the first capture.
+    void
+    openExportWindowOnMainThread();
+    static bool
+    exportWindowCloseHandler(size_t window);
+    // Answers the requests of the export page; false for any other request.
+    bool
+    handleExportRpc(const std::string& method, const nlohmann::json& request, size_t window,
+        nlohmann::json& reply);
+    // Waits on the capture condition, keeping the windows served on a host without event loop.
+    bool
+    waitForExportPage(std::unique_lock<std::mutex>& lock, std::chrono::milliseconds timeout,
+        const std::function<bool()>& done);
     // Show a figure window opened hidden, now that it is sized and placed.
     // No-op when already shown; a figure with Visible off stays hidden.
     void
@@ -381,9 +416,25 @@ private:
     {
         size_t window;
         std::string js;
+        // A raw task holds binary frame bytes in js and goes out on the raw channel.
+        bool raw { false };
     };
+    void
+    enqueueRawFrame(std::string&& bytes, size_t window);
     std::mutex m_pushMutex;
     std::condition_variable m_pushCv;
+    std::atomic<uint32_t> m_binaryRpcFrameId { 0 };
+    // Frames pushed and acknowledged per figure; saturated once the page stops keeping up.
+    struct FrameCredit
+    {
+        uint32_t sent { 0 };
+        uint32_t acked { 0 };
+        bool saturated { false };
+        bool skipped { false };
+        std::chrono::steady_clock::time_point saturatedSince {};
+    };
+    std::mutex m_frameCreditMutex;
+    std::unordered_map<long long, FrameCredit> m_frameCredits;
     std::deque<PushTask> m_pushQueue;
     std::thread m_pushThread;
     bool m_stopPushWorker { false };
@@ -426,6 +477,25 @@ private:
     std::deque<std::function<void()>> m_mainTasks;
     // Window creations and destructions (guarded by m_mainTaskMutex).
     std::deque<std::function<void()>> m_windowLifetimeTasks;
+    // One picture asked from the export page.
+    struct FigureCapture
+    {
+        bool done = false;
+        bool ok = false;
+        std::string image;
+    };
+    // Export window and captures in flight (guarded by m_captureMutex).
+    std::mutex m_captureMutex;
+    std::condition_variable m_captureCv;
+    size_t m_exportWindow = 0;
+    // Thread that serves the windows of a host without event loop.
+    std::thread::id m_pumpThread;
+    bool m_exportWindowRequested = false;
+    bool m_exportPageReady = false;
+    // Served from a browser, the desktop page draws the pictures itself.
+    bool m_desktopExportReady = false;
+    uint32_t m_captureId = 0;
+    std::map<uint32_t, FigureCapture> m_captures;
 };
 //=============================================================================
 } // namespace Nelson

@@ -9,6 +9,7 @@
 //=============================================================================
 #include "WebFigureBinary.hpp"
 #include <cstdint>
+#include <cstring>
 //=============================================================================
 namespace Nelson {
 //=============================================================================
@@ -43,6 +44,32 @@ webFigureBase64Encode(const void* data, size_t byteCount)
         encoded.push_back('=');
     }
     return encoded;
+}
+//=============================================================================
+std::array<uint64_t, 2>
+WebFigureFramePayload::add(const void* data, size_t byteCount)
+{
+    m_bytes.resize((m_bytes.size() + 3) & ~static_cast<size_t>(3), '\0');
+    const uint64_t offset = m_bytes.size();
+    if (data != nullptr && byteCount > 0) {
+        m_bytes.append(static_cast<const char*>(data), byteCount);
+    }
+    return { offset, static_cast<uint64_t>(byteCount) };
+}
+//=============================================================================
+std::string
+WebFigureFramePayload::assemble(const std::string& headerJson) const
+{
+    const size_t headerLength = (headerJson.size() + 3) & ~static_cast<size_t>(3);
+    const uint32_t storedLength = static_cast<uint32_t>(headerLength);
+    std::string frame;
+    frame.reserve(8 + headerLength + m_bytes.size());
+    frame.append("NFB1", 4);
+    frame.append(reinterpret_cast<const char*>(&storedLength), sizeof(storedLength));
+    frame.append(headerJson);
+    frame.append(headerLength - headerJson.size(), ' ');
+    frame.append(m_bytes);
+    return frame;
 }
 //=============================================================================
 } // namespace Nelson

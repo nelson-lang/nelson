@@ -9,6 +9,7 @@
 //=============================================================================
 #include <utility>
 #include "GOPatch.hpp"
+#include "GOHelpers.hpp"
 #include "GOLimitsInRange.hpp"
 #include "GOAxis.hpp"
 #include "Error.hpp"
@@ -45,12 +46,14 @@
 #include "GOCommonProperties.hpp"
 #include "GOFigure.hpp"
 #include <algorithm>
-#include <atomic>
 #include <cmath>
 //=============================================================================
 namespace Nelson {
 //=============================================================================
-static std::atomic<uint64_t> nextPatchGeometryToken { 1 };
+static std::vector<point>
+patchAutoVertexNormals(const double* pVertOrder, indexType nFaces, indexType maxVertsPerFace,
+    const double* pVertData, indexType nVertices, indexType nbColumnsVerticesData, bool hasZ,
+    const GOAxisDataMap& dataMap);
 //=============================================================================
 static point
 patchSubtract(const point& a, const point& b)
@@ -182,7 +185,7 @@ GOPatch::rebuildFaces(const GOAxisDataMap& dataMap)
     m_dataMap = dataMap;
     m_faces.clear();
     buildPolygons(m_faces);
-    m_geometryToken = nextPatchGeometryToken.fetch_add(1, std::memory_order_relaxed);
+    m_geometryToken = nextGeometryToken();
 }
 //=============================================================================
 void
@@ -672,6 +675,18 @@ GOPatch::buildPolygons(FaceList& faces)
             && patchLightingMode(this, GO_FACE_LIGHTING_PROPERTY_NAME_STR) != LightingMode::None)
         || (hasRenderedEdges
             && patchLightingMode(this, GO_EDGE_LIGHTING_PROPERTY_NAME_STR) != LightingMode::None);
+    // Smooth lighting without given normals uses vertex normals averaged over adjacent faces.
+    const bool smoothLighting = needNormals && !useFaceNormals && !useVertexNormals
+        && ((hasRenderedFaces
+                && patchLightingMode(this, GO_FACE_LIGHTING_PROPERTY_NAME_STR)
+                    == LightingMode::Gouraud)
+            || (hasRenderedEdges
+                && patchLightingMode(this, GO_EDGE_LIGHTING_PROPERTY_NAME_STR)
+                    == LightingMode::Gouraud));
+    const std::vector<point> autoVertexNormals = smoothLighting
+        ? patchAutoVertexNormals(pVertOrder, nFaces, maxVertsPerFace, pVertData, nVertices,
+              nbColumnsVerticesData, hasZ, m_dataMap)
+        : std::vector<point>();
     faces.reserve(nFaces);
     for (indexType j = 0; j < nFaces; j++) {
         Face face;
@@ -682,7 +697,7 @@ GOPatch::buildPolygons(FaceList& faces)
             face.normals.reserve(maxVertsPerFace);
         }
         std::vector<int> faceVertexIndices;
-        if (pVertexNormals) {
+        if (pVertexNormals || smoothLighting) {
             faceVertexIndices.reserve(maxVertsPerFace);
         }
         if (FaceColorMode == ColorMode::ColorSpec) {
@@ -718,7 +733,7 @@ GOPatch::buildPolygons(FaceList& faces)
                 }
 
                 face.vertices.push_back(vert);
-                if (pVertexNormals) {
+                if (pVertexNormals || smoothLighting) {
                     faceVertexIndices.push_back(vertIndex);
                 }
 
@@ -768,6 +783,10 @@ GOPatch::buildPolygons(FaceList& faces)
                         *getVerticesData(pVertexNormals, vertexIndex, 0, nVertices, 3),
                         *getVerticesData(pVertexNormals, vertexIndex, 1, nVertices, 3),
                         *getVerticesData(pVertexNormals, vertexIndex, 2, nVertices, 3))));
+                } else if (smoothLighting) {
+                    const point& sum = autoVertexNormals[faceVertexIndices[normalIndex]];
+                    const bool degenerate = sum.x == 0 && sum.y == 0 && sum.z == 0;
+                    face.normals.push_back(degenerate ? normal : patchNormalize(sum));
                 } else {
                     face.normals.push_back(normal);
                 }
@@ -828,6 +847,60 @@ GOPatch::paintMarkers(RenderInterface& gc, double lineWidth)
         }
     }
     gc.releaseDirectDraw();
+}
+//=============================================================================
+//=============================================================================
+// Sum of the normals of the faces around each vertex. Each face adds its cross product
+// (Newell's method), so a larger face weighs more; the caller normalizes.
+static std::vector<point>
+patchAutoVertexNormals(const double* pVertOrder, indexType nFaces, indexType maxVertsPerFace,
+    const double* pVertData, indexType nVertices, indexType nbColumnsVerticesData, bool hasZ,
+    const GOAxisDataMap& dataMap)
+{
+    std::vector<point> sums(static_cast<size_t>(nVertices), point(0, 0, 0));
+    std::vector<int> corners;
+    corners.reserve(static_cast<size_t>(maxVertsPerFace));
+    auto vertexAt = [&](int index) {
+        point vert(*(pVertData + index), *(pVertData + index + nVertices),
+            (hasZ && nbColumnsVerticesData > 2) ? *(pVertData + index + 2 * nVertices) : 0.);
+        if (!dataMap.isIdentity()) {
+            vert = point(dataMap.x(vert.x), dataMap.y(vert.y), dataMap.z(vert.z));
+        }
+        return vert;
+    };
+    for (indexType j = 0; j < nFaces; j++) {
+        corners.clear();
+        for (indexType k = 0; k < maxVertsPerFace; k++) {
+            const double value = *(pVertOrder + j + k * nFaces);
+            if (std::isnan(value)) {
+                continue;
+            }
+            const int index = static_cast<int>(value) - 1;
+            if (index >= 0 && index < nVertices) {
+                corners.push_back(index);
+            }
+        }
+        if (corners.size() < 3) {
+            continue;
+        }
+        point normal(0, 0, 0);
+        for (size_t k = 0; k < corners.size(); k++) {
+            const point a = vertexAt(corners[k]);
+            const point b = vertexAt(corners[(k + 1) % corners.size()]);
+            normal.x += (a.y - b.y) * (a.z + b.z);
+            normal.y += (a.z - b.z) * (a.x + b.x);
+            normal.z += (a.x - b.x) * (a.y + b.y);
+        }
+        if (!std::isfinite(normal.x) || !std::isfinite(normal.y) || !std::isfinite(normal.z)) {
+            continue;
+        }
+        for (int index : corners) {
+            sums[index].x += normal.x;
+            sums[index].y += normal.y;
+            sums[index].z += normal.z;
+        }
+    }
+    return sums;
 }
 //=============================================================================
 } // namespace Nelson

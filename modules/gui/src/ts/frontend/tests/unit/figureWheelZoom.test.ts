@@ -9,12 +9,14 @@
 //=============================================================================
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createFigureWheelZoom } from '../../src/panels/figureWheelZoom';
+import { FOLLOW_INTERVAL_MS } from '../../src/panels/figureNavigationSession';
 import { isEngineBusy } from '../../src/desktop/engineSession';
 import type { RotatableAxes } from '../../src/rpc/types';
 //=============================================================================
 vi.mock('../../src/desktop/engineSession', () => ({ isEngineBusy: vi.fn(() => false) }));
 let frames: Map<number, FrameRequestCallback>, dispose: () => void;
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
   frames = new Map();
   let id = 0;
   vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
@@ -82,11 +84,8 @@ it('zooms the pointed subplot and merges wheel movement behind one running actio
   const { wheel, action, completions } = setup();
   expect(wheel(-100).defaultPrevented).toBe(true);
   paint();
-  expect(action.mock.calls[0][0]).toMatchObject({
-    action: 'zoom',
-    axesHandle: 22,
-    factor: Math.exp(0.2),
-  });
+  expect(action.mock.calls[0][0]).toMatchObject({ action: 'zoom', axesHandle: 22 });
+  expect(action.mock.calls[0][0].factor).toBeCloseTo(Math.exp(0.2), 12);
   expect(action.mock.calls[0][0].focusXFrac).toBeCloseTo(0.4, 12);
   expect(action.mock.calls[0][0].focusYFrac).toBeCloseTo(0.4, 12);
   for (let i = 0; i < 30; i++) {
@@ -95,7 +94,8 @@ it('zooms the pointed subplot and merges wheel movement behind one running actio
   }
   expect(action).toHaveBeenCalledTimes(1);
   await complete(completions[0]);
-  paint();
+  vi.advanceTimersByTime(FOLLOW_INTERVAL_MS);
+  expect(action).toHaveBeenCalledTimes(2);
   expect(action.mock.calls[1][0].factor).toBeCloseTo(Math.exp(-0.06), 12);
 });
 //=============================================================================
@@ -125,15 +125,16 @@ it('keeps form scrolling, modified wheel events and plot margins untouched', () 
 });
 //=============================================================================
 it('normalizes line deltas and queues one zoom after a busy-engine wheel burst', () => {
-  vi.useFakeTimers();
   vi.mocked(isEngineBusy).mockReturnValue(true);
   const { wheel, action } = setup();
   for (let i = 0; i < 3; i++) {
     wheel(-1, { deltaMode: 1 });
+    paint();
     vi.advanceTimersByTime(30);
   }
   expect(action).not.toHaveBeenCalled();
-  vi.advanceTimersByTime(120);
+  // A quiet moment ends the wheel gesture: its state is queued even while busy.
+  vi.advanceTimersByTime(180);
   expect(action).toHaveBeenCalledTimes(1);
   expect(action.mock.calls[0][0].factor).toBeCloseTo(Math.exp(48 * 0.002), 12);
 });

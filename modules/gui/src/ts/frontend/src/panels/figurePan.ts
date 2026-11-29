@@ -8,10 +8,10 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 import type { MouseEvent as ReactMouseEvent } from 'react';
-import { isEngineBusy } from '../desktop/engineSession';
 import type { FigureDisplayListResult } from '../rpc/types';
 import { pickRotatableAxes } from './figureAxes';
 import { figureHistoryGroup } from './figureHistory';
+import { createFigureNavigationSession, type FigureLocalHost } from './figureNavigationSession';
 //=============================================================================
 interface PanOptions {
   dl: FigureDisplayListResult;
@@ -19,6 +19,8 @@ interface PanOptions {
   selectAxes: (handle: number) => void;
   action: (request: Record<string, unknown>) => Promise<void>;
   cancelDrag: { current: (() => void) | null };
+  // Draws each step at once; without it the page waits for the engine frames.
+  host?: FigureLocalHost;
 }
 //=============================================================================
 export function startFigurePan(event: ReactMouseEvent, options: PanOptions) {
@@ -49,47 +51,33 @@ export function startFigurePanAt(
   if (axesHandle) options.selectAxes(axesHandle);
   let x = originX,
     y = originY,
-    sentX = x,
-    sentY = y;
+    shownX = x,
+    shownY = y;
   let frame: number | null = null;
-  const historyGroup = figureHistoryGroup();
-  let inFlight = false,
-    ended = false,
-    cancelled = false;
-
-  const schedule = () => {
-    if (frame !== null || inFlight || ended || cancelled || (x === sentX && y === sentY)) return;
-    frame = requestAnimationFrame(() => {
-      frame = null;
-      if (!isEngineBusy()) send();
-    });
-  };
-  const send = () => {
-    const dx = x - sentX,
-      dy = y - sentY;
-    if (cancelled || (!dx && !dy)) return;
-    sentX = x;
-    sentY = y;
-    inFlight = true;
-    void options
-      .action({
-        action: 'pan',
-        axesHandle,
-        dxFrac: dx / width,
-        dyFrac: dy / height,
-        historyGroup,
-        compactView: true,
-      })
-      .catch(() => cancel())
-      .finally(() => {
-        inFlight = false;
-        schedule();
-      });
+  // The whole drag is one undo step.
+  const session = createFigureNavigationSession({
+    host: options.host,
+    axesHandle,
+    action: options.action,
+    common: { historyGroup: figureHistoryGroup() },
+    onFailure: () => cancel(),
+  });
+  // The page moves the picture at once; the engine follows with merged requests.
+  const show = () => {
+    const dx = x - shownX,
+      dy = y - shownY;
+    shownX = x;
+    shownY = y;
+    session.pan(dx, dy, width, height);
   };
   const move = (next: MouseEvent) => {
     x = next.clientX;
     y = next.clientY;
-    schedule();
+    if (frame === null)
+      frame = requestAnimationFrame(() => {
+        frame = null;
+        show();
+      });
   };
   const detach = () => {
     window.removeEventListener('mousemove', move);
@@ -100,15 +88,14 @@ export function startFigurePanAt(
     if (options.cancelDrag.current === cancel) options.cancelDrag.current = null;
   };
   const cancel = () => {
-    cancelled = true;
     detach();
+    session.cancel();
   };
   const finish = () => {
-    ended = true;
     detach();
+    show();
     // Queue the remaining delta now, before a subsequent Fit or view edit.
-    // While held, only one action runs and newer pointer positions replace one another.
-    send();
+    session.flush();
   };
   const up = (next: MouseEvent) => {
     x = next.clientX;

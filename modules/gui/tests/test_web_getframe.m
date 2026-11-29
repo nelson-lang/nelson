@@ -10,9 +10,8 @@
 % <--INTERACTIVE TEST-->
 % <--WEB GUI REQUIRED--> run with: nelson-webview --file runtests_web.m
 %=============================================================================
-% getframe in the desktop (GUI) mode goes through the Qt-free software rasterizer
-% (display list -> RGB). The frame must be a plausible rendering, not a
-% uniform buffer.
+% getframe in the desktop (GUI) mode returns the picture the export page draws.
+% The frame must be a plausible rendering, not a uniform buffer.
 f = figure();
 plot(1:10, sin(1:10), 'b-o');
 title('web getframe');
@@ -28,7 +27,7 @@ assert_istrue(double(min(F.cdata(:))) < 128);
 assert_istrue(double(max(F.cdata(:))) == 255);
 close(f);
 %=============================================================================
-% 3D: surf must rasterize with real content (colored polygons)
+% 3D: surf must be drawn with real content (colored faces)
 g = figure();
 surf(peaks);
 F2 = getframe(gcf);
