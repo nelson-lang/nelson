@@ -500,6 +500,8 @@ deleteFigure(go_handle fignum, bool forceClose)
             win->prepareHostClose(forceClose);
         }
         forgetUiFigure(win->hostFigure());
+        // a new figure taking this number starts without the data of this one
+        forgetGraphicsAppData(static_cast<int64>(fignum));
         hFigures[fignum] = nullptr;
         if (forceClose) {
             win->destroyHost();

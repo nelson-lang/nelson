@@ -141,9 +141,9 @@ GraphicsIoGateway::webExportGraphicsBuiltin(int nLhs, const ArrayOfVector& argIn
     const auto filename = argIn[1].asWideString();
     const FileSystemWrapper::Path path(filename);
     const auto format = getExportImageFormatFromString(path.extension().wstring());
-    if (!figure || !path.parent_path().is_directory()
-        || (format != PNG_EXPORT && format != SVG_EXPORT && format != PDF_EXPORT)) {
-        Error(L"Nelson:graphics:invalidExport", L"Valid figure and PNG, SVG or PDF path expected.");
+    if (!figure || !path.parent_path().is_directory() || format == ERROR_EXPORT) {
+        Error(L"Nelson:graphics:invalidExport",
+            L"Valid figure and path of a supported image format expected.");
     }
     if (!ExportGraphicsAtScale(figure, filename, format, argIn[2].asDoubleScalar())) {
         Error(L"Nelson:graphics:exportFailed", L"Cannot export figure.");

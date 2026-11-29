@@ -26,12 +26,12 @@
     </param_input_item>
     <param_input_item>
       <param_name>resolution</param_name>
-      <param_description>Character vector or string scalar: a <b>-r</b> resolution option (for example <b>'-r150'</b>). Accepted for compatibility; the export follows the figure size.</param_description>
+      <param_description>Character vector or string scalar: a <b>-r</b> resolution option (for example <b>'-r300'</b>): dots per inch of the output. 96 gives one pixel per figure pixel, <b>'-r0'</b> the screen resolution; the default is 150.</param_description>
     </param_input_item>
   </param_input>
   <description>
     <p><b>print</b> exports a figure to an image or document file. It is a thin wrapper over <b>saveas</b>: the <b>-d</b> device option selects the output format and the figure is exported through the shared desktop, web and headless renderer.</p>
-    <p>When no <b>-d</b> device is given, the format is inferred from the filename extension, and PNG is used when the filename has no extension. A <b>-r</b> resolution option is accepted for compatibility but does not resample the output.</p>
+    <p>When no <b>-d</b> device is given, the format is inferred from the filename extension, and PNG is used when the filename has no extension. A <b>-r</b> resolution option sets the dots per inch of the output: the figure is drawn at that resolution, not resampled.</p>
     <p>The device option maps to the same format registry as <b>saveas</b>:</p>
     <table style="width:100%">
       <tr><th>Device option</th><th>Format</th><th>Extension</th></tr>

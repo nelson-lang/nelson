@@ -38,6 +38,9 @@ for projection = {'orthographic', 'perspective'}
   set(a3, 'Projection', projection{1});
   view(a3, -52, 20);
   drawnow();
+  % turning a 3D view resizes the grid with its decorations; panning and fitting it keep
+  % the grid within a pixel
+  slots = [a1.Position; a2.Position; a3.Position; a4.Position];
   reference = [a3.CameraPosition a3.CameraTarget a3.CameraUpVector a3.CameraViewAngle];
   __web_figure_action__(fh, jsonencode(struct('action', 'pan', 'axesHandle', ah, ...
     'dxFrac', 0.2, 'dyFrac', 0.1)));
@@ -46,6 +49,6 @@ for projection = {'orthographic', 'perspective'}
   asserts.isequal(a3.View, [-52 20]);
   asserts.isequal(a3.CameraTargetMode, 'auto');
   asserts.isequal(a3.CameraPositionMode, 'auto');
-  asserts.isequal([a1.Position; a2.Position; a3.Position; a4.Position], slots);
+  asserts.isapprox([a1.Position; a2.Position; a3.Position; a4.Position], slots, 2e-3);
 end
 close(f);

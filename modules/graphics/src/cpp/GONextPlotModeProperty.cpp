@@ -12,8 +12,9 @@
 //=============================================================================
 namespace Nelson {
 //=============================================================================
-static const wchar_t* NEXT_PLOT_DICT[4] = { GO_PROPERTY_VALUE_ADD_STR,
-    GO_PROPERTY_VALUE_REPLACE_STR, GO_PROPERTY_VALUE_REPLACECHILDREN_STR, 0 };
+static const wchar_t* NEXT_PLOT_DICT[5]
+    = { GO_PROPERTY_VALUE_ADD_STR, GO_PROPERTY_VALUE_REPLACE_STR,
+          GO_PROPERTY_VALUE_REPLACECHILDREN_STR, GO_PROPERTY_VALUE_REPLACEALL_STR, 0 };
 //=============================================================================
 GONextPlotModeProperty::GONextPlotModeProperty() : GORestrictedStringProperty(NEXT_PLOT_DICT) { }
 //=============================================================================

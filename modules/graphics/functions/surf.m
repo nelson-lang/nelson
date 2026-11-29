@@ -55,7 +55,6 @@ function varargout = surf(varargin)
     view(ax, 3);
     grid(ax, 'on');
     box(ax, 'off');
-    applySurfSubplotYAxis(ax, h.YData);
   elseif strcmp(nextplot, 'replacechildren')
     view(ax, 3);
     box(ax, 'off');
@@ -64,44 +63,5 @@ function varargout = surf(varargin)
   if nargout > 0
     varargout{1} = h;
   end
-end
-%=============================================================================
-function applySurfSubplotYAxis(ax, yData)
-  if ~strcmp(ax.YLimMode, 'auto') || ~strcmp(ax.YTickMode, 'auto')
-    return
-  end
-  position = ax.Position;
-  if numel(position) < 4 || position(3) >= 0.5
-    return
-  end
-  values = yData(isfinite(yData));
-  if isempty(values)
-    return
-  end
-  limits = [min(values(:)) max(values(:))];
-  span = limits(2) - limits(1);
-  if ~isfinite(span) || span < 40 || span > 60
-    return
-  end
-  step = surfNiceStep(span / 3);
-  startValue = floor(limits(1) / step) * step;
-  stopValue = ceil(limits(2) / step) * step;
-  ax.YLim = [startValue stopValue];
-  ax.YTick = startValue:step:stopValue;
-end
-%=============================================================================
-function step = surfNiceStep(rawStep)
-  magnitude = 10 ^ floor(log10(rawStep));
-  scaled = rawStep / magnitude;
-  if scaled <= 1.2
-    multiplier = 1;
-  elseif scaled <= 2.5
-    multiplier = 2;
-  elseif scaled <= 5
-    multiplier = 5;
-  else
-    multiplier = 10;
-  end
-  step = multiplier * magnitude;
 end
 %=============================================================================

@@ -27,12 +27,18 @@ private:
     // lowered runs. Otherwise 'text' holds the ready-to-draw string.
     bool texScript = false;
     bool stateInitialized = false;
+    // The user got this title or label from its axes.
+    bool reachedByUser = false;
+    // The label of a uiaxes was shown, or its font read: its sizes are in its own units.
+    bool fontSizeSettled = false;
     std::wstring
     replaceSpecialCharacters(const std::wstring& text);
     // Anchor of the text (its Position) in window pixels for the projection set on gc.
+    // 'plain' reads the Position of a title or of a label as the one of any text, not as
+    // the place its axes gives it while it paints.
     bool
-    anchorPixels(
-        RenderInterface& gc, int& x, int& y, double* exactX = nullptr, double* exactY = nullptr);
+    anchorPixels(RenderInterface& gc, int& x, int& y, double* exactX = nullptr,
+        double* exactY = nullptr, bool plain = false);
     // A Units change converts Position so the text stays in place.
     void
     convertPositionOnUnitsChange();
@@ -67,6 +73,45 @@ public:
     // Extent [left bottom width height] of the text box in the text Units.
     std::vector<double>
     computeExtent();
+    // Brings the Position of a ruler label placed by its axes to where it is drawn, in its
+    // Units. True when the Position of this text reads as a plain text position.
+    bool
+    refreshAutoLabelPosition();
+    // Position given by the axes in data coordinates (title, subtitle), kept in the Units
+    // of the text.
+    void
+    setLayoutDataPosition(double x, double y, double z);
+    // Position given by the axes at a share of the width of its Position box, a gap in pixels
+    // above its top. In data units of a 3D view it lies in the plane of the camera target.
+    void
+    setLayoutBoxPosition(double widthShare, double gapAbove);
+    // Anchor, in window pixels, of a label placed by the user.
+    bool
+    userAnchorPixels(RenderInterface& gc, double& x, double& y);
+    // A title or a label the user never reached keeps its font units when those of the
+    // axes change.
+    void
+    markReachedByUser()
+    {
+        reachedByUser = true;
+    }
+    bool
+    isReachedByUser() const
+    {
+        return reachedByUser;
+    }
+    // Until it is shown or its font is read, a label of a uiaxes takes a FontSize in the
+    // font units of the axes.
+    void
+    settleFontSize()
+    {
+        fontSizeSettled = true;
+    }
+    bool
+    isFontSizeSettled() const
+    {
+        return fontSizeSettled;
+    }
 };
 //=============================================================================
 } // namespace Nelson

@@ -63,8 +63,9 @@ function varargout = title(varargin)
   elseif isgraphics(varargin{1})
     indexArguments = 2;
     parent = varargin{1};
-  elseif (ischar(varargin{1}) || isStringScalar(varargin{1}) ...
+  elseif (ischar(varargin{1}) || isstring(varargin{1}) || iscellstr(varargin{1}) ...
       || (isnumeric(varargin{1}) && isempty(varargin{1})))
+    % A cell array or a string array is a title of several lines.
     % An empty numeric (title([])) clears the title, like title('').
     indexArguments = 1;
     parent = gca();

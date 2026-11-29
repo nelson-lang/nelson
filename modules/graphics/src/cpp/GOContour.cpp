@@ -414,7 +414,7 @@ GOContour::updateState()
     zValues.clear();
 
     for (int i = 0; i < levels.size(); i++) {
-        contourLines.push_back(generateContourLines(zData, levels[i], xData, yData));
+        contourLines.push_back(generateContourLines(zData, levels[i], xData, yData, true));
         zValues.push_back(levels[i]);
     }
 
@@ -432,6 +432,10 @@ namespace {
         double z;
         double value;
     };
+    //=============================================================================
+    // Placement of contour labels along a line, from the reference.
+    constexpr double CONTOUR_LABEL_COUNT_ROUNDING = 0.75;
+    constexpr double CONTOUR_LABEL_FIRST_SHARE = 0.7;
     //=============================================================================
     struct LabelPlacement
     {
@@ -798,6 +802,8 @@ namespace {
         if (labelSpacing <= 0.) {
             labelSpacing = 144.;
         }
+        // LabelSpacing is in points
+        labelSpacing *= 96. / 72.;
         FontSpec font;
         font.family = L"helvetica";
         font.pointSizeF = 11;
@@ -823,10 +829,35 @@ namespace {
                   axis->reMap(xs, ys, zs, mxs, mys, mzs);
                   gc.toPixels(mxs[0], mys[0], mzs[0], px, py);
               };
+        // Floating lines take their label places from the plot box seen from above, so a view
+        // keeps the labels of the plane layout.
+        std::vector<double> planeLow;
+        std::vector<double> planeHigh;
+        std::vector<double> planeBox;
+        bool planeLayout = floating;
+        if (planeLayout) {
+            planeLow = axis->reMap({ xLim[0], yLim[0], 0. }, false);
+            planeHigh = axis->reMap({ xLim[1], yLim[1], 0. }, false);
+            planeBox = axis->getPropertyVectorAsPixels(gc, GO_POSITION_PROPERTY_NAME_STR);
+            if (planeBox.size() < 4 || planeLow[0] == planeHigh[0] || planeLow[1] == planeHigh[1]) {
+                planeLayout = false;
+            }
+        }
+        auto layoutPixels = [&](const contourPoint& point, double z, double& px, double& py) {
+            if (!planeLayout) {
+                contourPointToPixels(point, z, px, py);
+                return;
+            }
+            const std::vector<double> mapped = axis->reMap({ point.x, point.y, 0. }, false);
+            px = planeBox[0]
+                + (mapped[0] - planeLow[0]) / (planeHigh[0] - planeLow[0]) * planeBox[2];
+            py = planeBox[1]
+                + (mapped[1] - planeLow[1]) / (planeHigh[1] - planeLow[1]) * planeBox[3];
+        };
         auto updateFramePoint = [&](double x, double y) {
             double px = 0.;
             double py = 0.;
-            contourPointToPixels(contourPoint(x, y), planeZ, px, py);
+            layoutPixels(contourPoint(x, y), planeZ, px, py);
             if (!frameInitialized) {
                 frameMinX = frameMaxX = px;
                 frameMinY = frameMaxY = py;
@@ -886,19 +917,24 @@ namespace {
                 std::vector<double> cumulative(line.size(), 0.);
                 for (size_t k = 1; k < line.size(); k++) {
                     if (k == 1) {
-                        contourPointToPixels(line[0], renderZ, pxs[0], pys[0]);
+                        layoutPixels(line[0], renderZ, pxs[0], pys[0]);
                     }
-                    contourPointToPixels(line[k], renderZ, pxs[k], pys[k]);
+                    layoutPixels(line[k], renderZ, pxs[k], pys[k]);
                     double dx = pxs[k] - pxs[k - 1];
                     double dy = pys[k] - pys[k - 1];
                     double segmentLength = std::sqrt(dx * dx + dy * dy);
                     cumulative[k] = cumulative[k - 1] + segmentLength;
                 }
+                // A line takes a label per spacing, rounding up past a quarter of one; the
+                // labels sit at the spacing, the first at 0.7 of the length they leave.
                 double totalLength = cumulative.back();
-                if (totalLength < labelSpacing) {
+                const double labelCount
+                    = std::floor(totalLength / labelSpacing + CONTOUR_LABEL_COUNT_ROUNDING);
+                if (labelCount < 1.) {
                     continue;
                 }
-                double nextTarget = std::min(labelSpacing, totalLength / 2.);
+                double nextTarget
+                    = CONTOUR_LABEL_FIRST_SHARE * (totalLength - (labelCount - 1.) * labelSpacing);
                 for (size_t k = 1; k < line.size(); k++) {
                     if (cumulative[k] < nextTarget) {
                         continue;
@@ -911,9 +947,17 @@ namespace {
                     t = std::min(1., std::max(0., t));
                     double px = pxs[k - 1] + t * (pxs[k] - pxs[k - 1]);
                     double py = pys[k - 1] + t * (pys[k] - pys[k - 1]);
-                    double rotation = uprightLabelRotation(
-                        std::atan2(pys[k] - pys[k - 1], pxs[k] - pxs[k - 1]) * 180. / M_PI);
+                    // the labels of lines floating at their levels read level
+                    double rotation = floating
+                        ? 0.
+                        : uprightLabelRotation(
+                              std::atan2(pys[k] - pys[k - 1], pxs[k] - pxs[k - 1]) * 180. / M_PI);
                     if (labelFitsFrame(px, py, rotation, label)) {
+                        if (planeLayout) {
+                            const contourPoint at(line[k - 1].x + t * (line[k].x - line[k - 1].x),
+                                line[k - 1].y + t * (line[k].y - line[k - 1].y));
+                            contourPointToPixels(at, renderZ, px, py);
+                        }
                         placements.push_back(
                             LabelPlacement { px, py, rotation, label, labelColor });
                     }
@@ -1017,7 +1061,7 @@ GOContour::paintMe(RenderInterface& gc)
 }
 //=============================================================================
 std::vector<double>
-GOContour::getLimits()
+GOContour::linesLimits()
 {
     updateState();
 
@@ -1095,6 +1139,75 @@ GOContour::getLimits()
     }
 
     if (stringCheck(GO_FLOATING_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR)) {
+        zMin = 0.;
+        zMax = 0.;
+    }
+
+    return { xMin, xMax, yMin, yMax, zMin, zMax, cMin, cMax, 0, 0 };
+}
+//=============================================================================
+std::vector<double>
+GOContour::getLimits()
+{
+    updateState();
+
+    double xMin = 0.;
+    double xMax = 0.;
+    double yMin = 0.;
+    double yMax = 0.;
+    double zMin = 0.;
+    double zMax = 0.;
+    double cMin = 0.;
+    double cMax = 0.;
+
+    // The axes holds the grid and the data of a contour, not only its traced lines: X and
+    // Y span XData and YData, Z spans ZData when the lines float at their levels.
+    auto finiteRange = [](ArrayOf values, double& low, double& high) {
+        if (!values.isNumeric() || values.isEmpty() || values.isComplex()) {
+            return false;
+        }
+        values.promoteType(NLS_DOUBLE);
+        const double* data = static_cast<const double*>(values.dataPointer());
+        bool found = false;
+        for (indexType k = 0; k < values.elementCount(); ++k) {
+            if (!std::isfinite(data[k])) {
+                continue;
+            }
+            low = found ? std::min(low, data[k]) : data[k];
+            high = found ? std::max(high, data[k]) : data[k];
+            found = true;
+        }
+        return found;
+    };
+    if (!finiteRange(findArrayOfProperty(GO_X_DATA_PROPERTY_NAME_STR), xMin, xMax)) {
+        xMin = -1;
+        xMax = 1;
+    }
+    if (!finiteRange(findArrayOfProperty(GO_Y_DATA_PROPERTY_NAME_STR), yMin, yMax)) {
+        yMin = -1;
+        yMax = 1;
+    }
+    // the colors span the levels that are drawn
+    bool levelFound = false;
+    for (size_t k = 0; k < zValues.size() && k < contourLines.size(); ++k) {
+        if (contourLines[k].empty()) {
+            continue;
+        }
+        zMin = levelFound ? std::min(zMin, zValues[k]) : zValues[k];
+        zMax = levelFound ? std::max(zMax, zValues[k]) : zValues[k];
+        levelFound = true;
+    }
+    cMin = zMin;
+    cMax = zMax;
+    // A single level spans [level - 1, level + 1]: a degenerate color range would push its
+    // line to the colormap extreme.
+    if (cMin == cMax) {
+        cMin -= 1.;
+        cMax += 1.;
+    }
+
+    if (stringCheck(GO_FLOATING_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR)
+        || !finiteRange(findArrayOfProperty(GO_Z_DATA_PROPERTY_NAME_STR), zMin, zMax)) {
         zMin = 0.;
         zMax = 0.;
     }

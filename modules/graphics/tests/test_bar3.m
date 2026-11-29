@@ -11,7 +11,7 @@
 %=============================================================================
 close all
 %=============================================================================
-f = figure('Visible', 'off');
+f = figure('Visible', 'off', 'Position', [100 100 560 420]);
 h = bar3([1 2; 3 4]);
 assert_surface_vector(h, 2);
 ax = ancestor(h(1), 'axes');
@@ -22,7 +22,13 @@ asserts.isequal(ax.SortMethod, 'depth');
 assert_plot_box_aspect(ax.PlotBoxAspectRatio, [1.8 3 1.8541019662496847], 1e-12);
 asserts.isequal(ax.DataAspectRatioMode, 'auto');
 asserts.isapprox(ax.XLim, [0.6 2.4], 1e-12);
-asserts.isapprox(ax.YLim, [0.6 2.4], 1e-12);
+% the row and value rulers keep automatic limits and ticks
+asserts.isequal(ax.XLimMode, 'manual');
+asserts.isequal(ax.YLimMode, 'auto');
+asserts.isequal(ax.ZLimMode, 'auto');
+asserts.isequal(ax.ZTickMode, 'auto');
+asserts.isequal(ax.CameraViewAngleMode, 'auto');
+asserts.isapprox(ax.YLim, [0.5 2.5], 1e-12);
 asserts.isapprox(ax.ZLim, [0 4], 1e-12);
 asserts.isapprox(ax.ZTick, 0:4, 1e-12);
 assert_nan_matrix_isapprox(h(1).XData, detached_x1(), 1e-12);
@@ -34,13 +40,14 @@ asserts.isequal(h(1).BackFaceLighting, 'reverselit');
 asserts.isequal(h(2).CData, 2 * ones(12, 4));
 close(f);
 %=============================================================================
-f = figure('Visible', 'off');
+f = figure('Visible', 'off', 'Position', [100 100 560 420]);
 Y = [1 2 3; 4 5 6];
 h = bar3(Y);
 ax = ancestor(h(1), 'axes');
 asserts.isapprox(ax.XLim, [0.6 3.4], 1e-12);
-asserts.isapprox(ax.YLim, [0.6 2.4], 1e-12);
+asserts.isapprox(ax.YLim, [0.5 2.5], 1e-12);
 asserts.isapprox(ax.ZLim, [0 6], 1e-12);
+asserts.isapprox(ax.ZTick, 0:2:6, 1e-12);
 % Auto CameraViewAngle is a step function of the axes box aspect: a landscape
 % canvas is width-bound (9.26), a square or taller one height-bound (10.27).
 % Headless runners differ in canvas aspect, so accept either regime.
@@ -48,7 +55,7 @@ cva = ax.CameraViewAngle;
 asserts.istrue(abs(cva - 9.26296994456129) < 1e-6 || abs(cva - 10.272668158183986) < 1e-6);
 close(f);
 %=============================================================================
-f = figure('Visible', 'off');
+f = figure('Visible', 'off', 'Position', [100 100 560 420]);
 z = [50 40 30 20 10];
 h = bar3(z);
 assert_surface_vector(h, 1);
@@ -61,7 +68,7 @@ asserts.isequal(ax.DataAspectRatioMode, 'auto');
 asserts.isequal(ax.CameraPositionMode, 'auto');
 asserts.isapprox(ax.CLim, [1 2], 1e-12);
 asserts.isequal(ax.CLimMode, 'manual');
-asserts.isapprox(ax.YLim, [0.5 5.5], 1e-12);
+asserts.isapprox(ax.YLim, [0 6], 1e-12);
 asserts.isapprox(ax.ZLim, [0 50], 1e-12);
 asserts.isapprox(ax.ZTick, 0:10:50, 1e-12);
 asserts.isequal(size(h.XData), [30 4]);
@@ -69,17 +76,17 @@ asserts.isapprox(h.EdgeColor, repmat(33 / 255, 1, 3), 1e-12);
 asserts.isequal(h.ZData(2:6:26, 2).', z);
 close(f);
 %=============================================================================
-f = figure('Visible', 'off');
+f = figure('Visible', 'off', 'Position', [100 100 560 420]);
 z = [1950 1960 1970 1980 1990];
 y = [16 8 4 2 1];
 h = bar3(z, y);
 assert_surface_vector(h, 1);
 ax = ancestor(h(1), 'axes');
 asserts.isapprox(ax.XLim, [0.6 1.4], 1e-12);
-asserts.isapprox(ax.YLim, [1945 1995], 1e-12);
-asserts.isapprox(ax.ZLim, [0 16], 1e-12);
+asserts.isapprox(ax.YLim, [1940 2000], 1e-12);
+asserts.isapprox(ax.ZLim, [0 20], 1e-12);
 asserts.isapprox(ax.YTick, z, 1e-12);
-asserts.isapprox(ax.ZTick, 0:2:16, 1e-12);
+asserts.isapprox(ax.ZTick, 0:5:20, 1e-12);
 assert_plot_box_aspect(ax.PlotBoxAspectRatio, [0.8 6 3.7082039324993694], 1e-12);
 asserts.isequal(size(h.XData), [30 4]);
 asserts.isapprox(h.YData(2:6:26, 2).', z - 4, 1e-12);
@@ -88,19 +95,19 @@ asserts.isequal(h.ZData(2:6:26, 2).', y);
 asserts.isequal(h.CData, ones(30, 4));
 close(f);
 %=============================================================================
-f = figure('Visible', 'off');
+f = figure('Visible', 'off', 'Position', [100 100 560 420]);
 h = bar3([1 2; 3 4], 'grouped');
 assert_surface_vector(h, 2);
 ax = ancestor(h(1), 'axes');
 asserts.isapprox(ax.XLim, [0.8 1.2], 1e-12);
-asserts.isapprox(ax.YLim, [0.6 2.4], 1e-12);
+asserts.isapprox(ax.YLim, [0.5 2.5], 1e-12);
 asserts.isapprox(ax.ZLim, [0 4], 1e-12);
 assert_nan_matrix_isapprox(h(1).XData(1:4, :), grouped_x_rows(), 1e-6);
 assert_nan_matrix_isapprox(h(1).YData(1:4, :), grouped_y_col1_row1(), 1e-6);
 assert_nan_matrix_isapprox(h(2).YData(7:10, :), grouped_y_col2_row2(), 1e-6);
 close(f);
 %=============================================================================
-f = figure('Visible', 'off');
+f = figure('Visible', 'off', 'Position', [100 100 560 420]);
 y = [1 2; 3 4; 5 6];
 h = bar3(y, 'grouped');
 assert_surface_vector(h, 2);
@@ -110,17 +117,18 @@ asserts.isapprox(ax.YLim, [0.5 3.5], 1e-12);
 asserts.isapprox(ax.ZLim, [0 6], 1e-12);
 close(f);
 %=============================================================================
-f = figure('Visible', 'off');
+f = figure('Visible', 'off', 'Position', [100 100 560 420]);
 h = bar3([1 -2; -3 4], 'stacked');
 assert_surface_vector(h, 2);
 ax = ancestor(h(1), 'axes');
 asserts.isapprox(ax.XLim, [0.6 1.4], 1e-12);
-asserts.isapprox(ax.YLim, [0.6 2.4], 1e-12);
+asserts.isapprox(ax.YLim, [0.5 2.5], 1e-12);
 asserts.isapprox(ax.ZLim, [-3 1], 1e-12);
+asserts.isapprox(ax.ZTick, -3:1, 1e-12);
 assert_nan_matrix_isapprox(h(2).ZData, stacked_z2(), 1e-12);
 close(f);
 %=============================================================================
-f = figure('Visible', 'off');
+f = figure('Visible', 'off', 'Position', [100 100 560 420]);
 ax = axes();
 h = bar3(ax, [1 0; -2 3], 0.5, 'FaceColor', [0.2 0.4 0.6], 'FaceAlpha', 0.75);
 assert_surface_vector(h, 2);

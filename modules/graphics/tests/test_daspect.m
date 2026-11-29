@@ -51,7 +51,7 @@ d = daspect();
 REF = [4 4 1];
 assert_vector_isclose(d, REF, 1e-4);
 ax = gca();
-assert_vector_isclose(ax.XTick, -2:0.5:2, 1e-12);
+assert_vector_isclose(ax.XTick, -2:2, 1e-12);
 assert_vector_isclose(ax.YTick, [-2 -1 0 1 2], 1e-12);
 assert_vector_isclose(ax.ZTick, [-0.5 0 0.5], 1e-12);
 %=============================================================================
@@ -62,7 +62,7 @@ d = daspect();
 assert_vector_isclose(d, [2 1 0.5], 0);
 ax = gca();
 assert_vector_isclose(ax.XTick, [-1 0 1], 1e-12);
-assert_vector_isclose(ax.YTick, [-1 0 1], 1e-12);
+assert_vector_isclose(ax.YTick, -1:0.5:1, 1e-12);
 assert_vector_isclose(ax.ZTick, [-1 -0.8 -0.6 -0.4 -0.2 0 0.2 0.4 0.6 0.8 1], 1e-12);
 %=============================================================================
 close all

@@ -35,6 +35,11 @@ formatAxisTickLabels(TEXT_INTERPRETER_FORMAT textFormat, const std::vector<doubl
 int
 tickLabelCommonExponent(const std::vector<double>& tickLocations, bool isLogarithmic);
 //=============================================================================
+// Tick labels of a linear ruler written with a given power of ten (0: in full).
+void
+formatAxisTickLabelsWithExponent(TEXT_INTERPRETER_FORMAT textFormat,
+    const std::vector<double>& tickLocations, int exponent, wstringVector& tickLabels);
+//=============================================================================
 std::list<double>
 getTicksOuter(double amin, double amax, bool isLog, int requestedCounts);
 //=============================================================================
@@ -52,6 +57,17 @@ std::vector<double>
 getMinorTicks(
     const std::vector<double>& tickLocations, double limMin, double limMax, bool isLogarithmic);
 //=============================================================================
+// Smallest interval, in pixels, between the ticks of a flat ruler (6 digit widths) and of an
+// upright one (1.8 line heights); the defaults are those of a 10 point font.
+struct TickSpacing
+{
+    double flat = 48.0;
+    double upright = 27.0;
+    // Rulers of a 3D view keep the older rule, from their projected length and the size of
+    // their font.
+    bool byProjectedLength = false;
+};
+//=============================================================================
 // Expected automatic ticks for one axis, computed from the final
 // axis limits (raw values, not log10) and the axis length in pixels.
 // labelAngleDeg is the screen angle of the axis direction (0 = horizontal,
@@ -59,7 +75,28 @@ getMinorTicks(
 // forcedMaxCount > 0 overrides the pixel-based tick budget (degenerate axes).
 std::vector<double>
 computeReferenceAutoTicks(double lo, double hi, double axisLengthPx, double labelAngleDeg,
-    bool isLog, int forcedMaxCount, double fontSizePoints = 10.0);
+    bool isLog, int forcedMaxCount, double fontSizePoints = 10.0,
+    const TickSpacing& spacing = TickSpacing());
+//=============================================================================
+// Automatic limits of a 2D log ruler: each end goes to its next decade tick when that pads
+// by a quarter of the span at most, in decades; false when no limits were chosen.
+bool
+computeReferenceLogLimits(double dataMin, double dataMax, double axisLengthPx, double labelAngleDeg,
+    const TickSpacing& spacing, double& lo, double& hi);
+//=============================================================================
+// Pixel length and screen angle of the x, y and z rulers of a 3D view whose camera is
+// automatic: the unit cube seen from this view, stretched to fill the plot box, or the box of
+// a given aspect ratio fitted in it.
+void
+projectedReferenceRulers(double azimuthDeg, double elevationDeg, double widthPx, double heightPx,
+    double lengthPx[3], double angleDeg[3], const double* plotBoxAspect = nullptr);
+//=============================================================================
+// Automatic tick-aligned limits of a linear ruler: each end goes to the next tick of the
+// least padding step that fits, when that pads by a quarter of the span at most.
+bool
+computeReferenceAlignedLimits(double dataMin, double dataMax, double axisLengthPx,
+    double shownLengthPx, double labelAngleDeg, const TickSpacing& spacing, double& lo, double& hi,
+    std::vector<double>& ticks);
 //=============================================================================
 // Outward tick-aligned exponent limits for an automatic log axis whose data
 // spans [dataMin, dataMax] (linear, > 0). Shares the decade-stride density

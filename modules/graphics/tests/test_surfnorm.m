@@ -70,9 +70,9 @@ asserts.isapprox([xdata(2), ydata(2)], [-2.999973400212302, -3.000046687396305],
 asserts.istrue(zdata(2) > 0.8 && zdata(2) < 4);
 asserts.isequal(ax.XLim, [-3, 4]);
 asserts.isequal(ax.XTick, -3:4);
-asserts.isequal(ax.ZLim, [-10, 10]);
-asserts.isequal(ax.ZTick, -10:2:10);
-asserts.isapprox(ax.PlotBoxAspectRatio, [1 0.941263597824664 0.850125502234069], 1e-12);
+asserts.isequal(ax.ZLim, [-8, 10]);
+asserts.isequal(ax.ZTick, -8:2:10);
+asserts.isapprox(ax.PlotBoxAspectRatio, [1 0.9414090656449497 0.8505171230487442], 1e-12);
 close(f);
 %=============================================================================
 assertSurfnormError('surfnorm(ones(2, 3));', 'Nelson:surfnorm:zTooSmall');

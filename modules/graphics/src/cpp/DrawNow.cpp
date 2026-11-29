@@ -16,6 +16,7 @@
 #include "WebFigureFramePush.hpp"
 #include "GOFiguresManager.hpp"
 #include "GOFigure.hpp"
+#include "GOAxis.hpp"
 #include "GOSubplotText.hpp"
 #include "GOGObjectsProperty.hpp"
 #include "GOHelpers.hpp"
@@ -56,6 +57,28 @@ updateSubplotTextAutoFontSize(GOFigure* goFigure)
             continue;
         }
         child->setScalarDoubleDefault(GO_FONT_SIZE_PROPERTY_NAME_STR, fontSize);
+    }
+}
+//=============================================================================
+// A drawnow shows the figure, hidden or not: the labels of its uiaxes are settled.
+static void
+settleLabelFonts(GraphicsObject* parent)
+{
+    GOGObjectsProperty* children = static_cast<GOGObjectsProperty*>(
+        parent->findProperty(GO_CHILDREN_PROPERTY_NAME_STR, false));
+    if (!children) {
+        return;
+    }
+    for (auto handle : children->data()) {
+        GraphicsObject* child = findGraphicsObject(handle, false);
+        if (!child) {
+            continue;
+        }
+        if (GOAxis* axis = dynamic_cast<GOAxis*>(child)) {
+            axis->settleShownLabelFonts();
+        } else {
+            settleLabelFonts(child);
+        }
     }
 }
 //=============================================================================
@@ -101,6 +124,7 @@ drawNow(DrawNowMode mode)
         GOOnOffProperty* drawLaterProperty = static_cast<GOOnOffProperty*>(
             goFigure->findProperty(GO_DRAW_LATER_PROPERTY_NAME_STR));
         updateSubplotTextAutoFontSize(goFigure);
+        settleLabelFonts(goFigure);
         std::wstring value = drawLaterProperty->data();
         bool restoreOffAfter = false;
         if (value == GO_PROPERTY_VALUE_ON_STR) {

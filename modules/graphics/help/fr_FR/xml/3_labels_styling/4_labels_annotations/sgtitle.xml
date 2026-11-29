@@ -36,6 +36,7 @@
   </param_output>
   <description>
     <p><b>sgtitle</b> ajoute un titre commun au tiled layout courant s'il existe. Sinon, il ajoute un titre commun au-dessus des axes subplot de la figure courante.</p>
+    <p>Sa <b>FontSize</b> automatique augmente par demi-points de 11 à 15 avec la taille de la figure. La grille des subplots se resserre vers le bas de la figure jusqu'à ce que les titres et étiquettes de graduation de sa rangée du haut tiennent sous le titre commun.</p>
   </description>
   <used_function />
   <bibliography />

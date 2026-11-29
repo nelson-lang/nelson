@@ -23,6 +23,8 @@
 //=============================================================================
 namespace Nelson {
 //=============================================================================
+class GOText;
+//=============================================================================
 class NLSGRAPHICS_IMPEXP GOAxis : public GraphicsObject
 {
 public:
@@ -85,22 +87,104 @@ public:
     //=============================================================================
     void
     rePackTitleArea();
+    // Leaves on each side of an auto-placed plot box the larger of the default margin and its
+    // decorations; true when Position changed.
+    bool
+    fitPlotBoxToDecorations();
+    // Shrinks the plot box of a subplot cell whose decorations pass its margins: -1 for no
+    // such cell, 1 when Position changed, 0 when it stays.
+    int
+    fitSubplotCell();
+    // True for an axes whose plot box that rule places.
+    bool
+    plotBoxFollowsDecorations();
+    // Plot box of such an axes with the default margins only, as it is before its
+    // decorations shrink it.
+    bool
+    defaultPlotBoxInPixels(std::vector<double>& box);
+    // Plot box, in pixels, inside the outer box 'outer': inset on each side by the larger of
+    // the default margin and of the room of the tick labels, labels and title.
+    std::vector<double>
+    plotBoxInsideOuterPixels(const std::vector<double>& outer);
+    // Default margins [left bottom right top], in pixels, of the plot box inside this outer
+    // box.
+    bool
+    defaultPlotBoxMargins(const std::vector<double>& outer, std::vector<double>& margins);
+    // Same from a label of the axes: the axes is marked for its next update when its plot
+    // box moved.
+    void
+    refitPlotBox();
     //=============================================================================
     std::vector<double>
     tightInsetPixels();
+    // TightInset of a 3D view, from the boxes of its tick labels, labels and title. With
+    // atLayoutBox, a plot box that follows its decorations is measured where it starts, at
+    // the default margins: the room is taken in one pass.
+    std::vector<double>
+    tightInsetPixels3D(bool atLayoutBox = false);
+    // Data position of an automatic ruler label of a 3D view: the point under its anchor at
+    // the depth of the middle of its ruler. False when the label has none.
+    bool
+    autoLabelPosition3D(GraphicsObject* label, std::vector<double>& position);
+    // Automatic tick labels of a ruler (0 x, 1 y, 2 z), with the power of ten its
+    // Exponent gives or, in auto mode, the one the ticks call for, which is recorded.
+    void
+    formatRulerTickLabels(int axisKind, const std::vector<double>& ticks, bool logScale,
+        std::vector<std::wstring>& labels);
+    // Power of ten written beside the tick labels of a ruler; 0 for none.
+    int
+    rulerTickExponent(int axisKind);
+    // Tick labels of a 2D ruler, in pixels: their depth across the ruler, gap included, and
+    // how far they pass each end of the plot box along it.
+    void
+    rulerTickExtent2D(bool xRuler, double& depth, double& lowOverhang, double& highOverhang);
+    // Anchor of the label of a 2D ruler lying on a box edge: past the tick labels, on the
+    // outward side (outX, outY) of the ruler middle. False for another ruler.
+    bool
+    rulerLabelAnchor2D(const std::wstring& labelName, GOText* label, double midX, double midY,
+        double outX, double outY, double& x, double& y);
+    // Same anchor from the plot box in pixels (left, bottom, width, height), for the label
+    // of the x or of the y ruler.
+    bool
+    rulerLabelBoxAnchor(GOText* label, const std::vector<double>& box, double& x, double& y);
+    // The user turned or aligned a label: its automatic alignment and the plot box follow.
+    void
+    labelOrientationChanged();
     //=============================================================================
     void
     updateOuterPositionFromPosition();
+    // The same, whatever the last settled Position, for an axes whose Position drives the
+    // layout (not a subplot cell, a uiaxes or a polar axes).
+    void
+    refreshOuterPositionFromPosition();
+    // Loose margins of a subplot cell, as shares of its outer box; false for no such cell.
+    bool
+    subplotCellLooseShares(double shares[4]);
     //=============================================================================
     // Updates now, or only marks the axes dirty when called from inside its own
     // update (a decoration laying out during the repaint), so it never re-enters.
     void
     requestLayoutUpdate();
     //=============================================================================
+    // Pixels between the top of the plot box and the bottom of its title (isTitle) or
+    // subtitle: a quarter of the font size in points, a title resting on its subtitle.
+    double
+    titleGapAbovePlotBox(bool isTitle);
+    // Share of the plot box width where TitleHorizontalAlignment puts the titles.
+    double
+    titleWidthShare();
+    //=============================================================================
     // Brings the InnerPosition of an outer-driven uiaxes to its plot box, which follows
     // the tick labels, the labels and the title. Does nothing for another axes.
     void
     syncUiAxesInnerPosition();
+    // The user gets the title, the subtitle or a label (name of the axes property): from
+    // then on this text follows the font units of the axes.
+    void
+    markTextReachedByUser(const std::wstring& propertyName);
+    // A drawn uiaxes: the labels the user reached take their sizes in their own font units.
+    void
+    settleShownLabelFonts();
     //=============================================================================
     // OuterPosition written by a layout manager: unlike a user value it keeps
     // later Position edits moving the outer box.
@@ -145,6 +229,11 @@ public:
     //=============================================================================
     bool
     renderedAs2D();
+    //=============================================================================
+    // Box the pixel and normalized units of its texts count from: the Position box, between
+    // whole pixels in a 3D view, as its viewport is, or always (wholePixels).
+    std::vector<double>
+    textFramePixels(RenderInterface& gc, bool wholePixels = false);
     //=============================================================================
     std::vector<double>
     getClientAreaAsPixels()
@@ -305,6 +394,22 @@ private:
     // Height taken from the axes by rePackTitleArea, as a fraction of the parent
     // height, so the next call can give it back before measuring the title again.
     double m_titleRepackShrink = 0.0;
+    // Default margins [left bottom right top] of the plot box, in pixels, of an axes whose
+    // units are not normalized; empty when they are shares of the outer box.
+    std::vector<double> m_plotBoxMarginPixels;
+    // Position the last fit of its grid cell gave an axes placed by subplot, and what its
+    // own decorations take past the margins [left bottom right top] of that cell, in pixels.
+    std::vector<double> m_subplotFittedPosition;
+    double m_subplotCellNeed[4] = { 0., 0., 0., 0. };
+    // Data position of the automatic ruler labels of a 3D view, from their last placement.
+    std::map<const GraphicsObject*, std::vector<double>> m_autoLabelPositions3D;
+    void
+    flatLabelAnchor3D(RenderInterface& gc, GOText* label, double px1, double py1, double pz1,
+        double limmin, double limmax, double unitx, double unity, double unitz, double ticlen,
+        double tickLabelWidth, double& anchorX, double& anchorY);
+    void
+    recordAutoLabelPosition3D(RenderInterface& gc, GraphicsObject* label, double px1, double py1,
+        double pz1, double unitx, double unity, double unitz, double anchorX, double anchorY);
     // Nesting depth of updateState: a layout request made while it runs is deferred.
     int m_updateDepth = 0;
     // The pending OuterPosition change came from a layout manager, not the user.
@@ -317,6 +422,10 @@ private:
     // FontSizeMode auto: shrinks FontSize on a small plot box; true when it changed.
     bool
     applyAutoFontSize();
+    // Font size the plot box gives, in automatic mode, an axes of this base size; 0 when
+    // the box is not known.
+    double
+    plotBoxAutoFontSize(double baseFontSize);
     //=============================================================================
     void
     handlePlotBoxFlags();
@@ -434,7 +543,7 @@ private:
         double pz1, double px2, double py2, double pz2, double limmin, double limmax, double unitx,
         double unity, double unitz, const std::vector<double>& maptics,
         const std::vector<double>& minortics, const std::vector<std::wstring>& labels,
-        const std::wstring& labelname, int ticlen, double ticdir);
+        const std::wstring& labelname, double ticlen, double ticdir);
     //=============================================================================
     void
     drawAxisLabels(RenderInterface& gc);

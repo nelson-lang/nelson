@@ -11,9 +11,10 @@
 %=============================================================================
 f = figure('Visible', 'off');
 ax = axes('Parent', f);
+plot3(ax, [0 1], [0 1], [0 1]);
+% a plot resets the axes it replaces the content of: the box is asked for afterwards
 view(ax, 3);
 box(ax, 'on');
-plot3(ax, [0 1], [0 1], [0 1]);
 %=============================================================================
 % default BoxStyle is 'back'
 assert_isequal(char(ax.BoxStyle), 'back');

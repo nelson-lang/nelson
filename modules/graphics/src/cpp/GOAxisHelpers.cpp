@@ -142,24 +142,37 @@ tickLabelCommonExponent(const std::vector<double>& tickLocations, bool isLogarit
         return 0;
     }
     double maxAbs = 0.0;
+    double sum = 0.0;
+    double low = std::numeric_limits<double>::infinity();
+    double high = -std::numeric_limits<double>::infinity();
     for (double tickLocation : tickLocations) {
         if (!std::isfinite(tickLocation)) {
             return 0;
         }
         maxAbs = std::max(maxAbs, std::fabs(tickLocation));
+        sum += tickLocation;
+        low = std::min(low, tickLocation);
+        high = std::max(high, tickLocation);
     }
     if (maxAbs == 0.0) {
         return 0;
     }
-    int exponent = static_cast<int>(std::floor(std::log10(maxAbs)));
-    // When the largest tick is an exact power of ten, one power less is factored
-    // out: a 1e6..1e7 axis labels 1e6 as "1" (factor 1e6), not "0.1" (factor 1e7).
-    // This holds on the large and small side, with or without a zero tick.
-    bool exactPower = std::fabs(maxAbs - std::pow(10.0, exponent)) <= 1e-9 * maxAbs;
-    if (exactPower) {
-        exponent -= 1;
+    // An exact power of ten must not fall one decade short on a rounding error.
+    auto decade
+        = [](double value) { return static_cast<int>(std::floor(std::log10(value) + 1e-9)); };
+    // Large values: the decade of the middle of the ticks, from 10^4 on (0:2000:20000 reads
+    // 0..2 x10^4); ticks on both sides of zero take the decade of their shorter side.
+    const double middle = (low < 0.0 && high > 0.0)
+        ? std::min(-low, high)
+        : std::fabs(sum / static_cast<double>(tickLocations.size()));
+    if (middle > 0.0 && decade(middle) >= 4) {
+        return decade(middle);
     }
-    return (exponent >= 4 || exponent <= -3) ? exponent : 0;
+    // Small values: that decade too, under 0.01 (0.002:0.001:0.01 reads 2..10 x10^-3); ticks
+    // that start or end at zero take the decade of their other end.
+    const double small = (low == 0.0 || high == 0.0) ? maxAbs : middle;
+    const int exponent = small > 0.0 ? decade(small) : 0;
+    return exponent <= -3 ? exponent : 0;
 }
 //=============================================================================
 double
@@ -318,6 +331,11 @@ buildTicks(double amin, double amax, double astep, bool includeOuter)
         }
         retvec.push_back(value);
     }
+    // A last tick that differs from the upper bound by rounding only is that bound.
+    if (!retvec.empty()
+        && std::fabs(retvec.back() - amax) <= stepIndexTolerance(amax / astep, 0.0) * astep) {
+        retvec.back() = amax;
+    }
     return retvec;
 }
 //=============================================================================
@@ -384,6 +402,36 @@ formatAxisManual(TEXT_INTERPRETER_FORMAT textFormat, double t1, double t2, int t
 }
 //=============================================================================
 void
+formatAxisTickLabelsWithExponent(TEXT_INTERPRETER_FORMAT textFormat,
+    const std::vector<double>& tickLocations, int exponent, wstringVector& tickLabels)
+{
+    tickLabels.clear();
+    const double scale = std::pow(10.0, exponent);
+    double largest = 0.0;
+    for (double tickLocation : tickLocations) {
+        largest = std::max(largest, std::fabs(tickLocation / scale));
+    }
+    // Values are written in full up to six digits; from a million on, each label takes
+    // its own power of ten.
+    const bool ownPowers = largest >= 1e6 && textFormat == TEXT_INTERPRETER_FORMAT::TEX_MARKUP;
+    for (double tickLocation : tickLocations) {
+        const double value = tickLocation / scale;
+        if (!ownPowers) {
+            tickLabels.push_back(formatTick(textFormat, value, largest >= 1e6));
+            continue;
+        }
+        int power = 0;
+        double mantissa = 0.0;
+        if (value != 0.0) {
+            power = static_cast<int>(std::floor(std::log10(std::fabs(value)) + 1e-9));
+            mantissa = value / std::pow(10.0, power);
+        }
+        std::wstring digits = stripTrailingZeros(fmt::format(L"{:.4f}", mantissa));
+        tickLabels.push_back(digits + L"\\times10^{" + std::to_wstring(power) + L"}");
+    }
+}
+//=============================================================================
+void
 formatAxisTickLabels(TEXT_INTERPRETER_FORMAT textFormat, const std::vector<double>& tickLocations,
     bool isLogarithmic, wstringVector& tickLabels)
 {
@@ -422,9 +470,11 @@ formatAxisTickLabels(TEXT_INTERPRETER_FORMAT textFormat, const std::vector<doubl
         double nearZeroTol = (std::isfinite(tickMax - tickMin) && (tickMax - tickMin) > 0.0)
             ? 1e-9 * (tickMax - tickMin)
             : 0.0;
+        // Large values without a common exponent are written in full (18000); only a
+        // tick far under one, out of step with the others, takes the exponential form.
         for (double tickLocation : tickLocations) {
             if (tickLocation != 0.0 && fabs(tickLocation) > nearZeroTol) {
-                exponentialForm |= (fabs(log10(fabs(tickLocation))) >= 4.0);
+                exponentialForm |= (log10(fabs(tickLocation)) <= -4.0);
             }
         }
     }
@@ -705,6 +755,18 @@ rerange(double& amin, double& amax, double arange)
 static constexpr double REF_TICK_GAP_HORIZONTAL_PER_PT = 4.35;
 static constexpr double REF_TICK_GAP_STACKED_PER_PT = 2.58;
 static constexpr int REF_TICK_HARD_MAX = 11;
+// Screen angle, in degrees, above which the projected ruler of a 3D view is upright, and
+// share of the upward room its labels need under that angle.
+static constexpr double REF_PROJECTED_UPRIGHT_ANGLE = 42.0;
+static constexpr double REF_PROJECTED_UPRIGHT_SHARE = 2.0 / 3.0;
+// An automatic limit is pushed to the next tick when that pads the data by this share of
+// its span at most (25 % is accepted, 25.1 % is not).
+static constexpr double REF_LIMIT_MAX_PADDING = 0.25;
+// Relative distance, in steps, under which a data end is on a tick.
+static constexpr double REF_DATA_ON_TICK_TOL = 1e-14;
+// Rounding errors of the data, in units of its last bit, under which an upper limit summed
+// from the lower one is the data (one is accepted, two are not).
+static constexpr double REF_LIMIT_ROUNDING_ULPS = 1.5;
 static constexpr double REF_TICK_ALIGN_TOL = 1e-9;
 //=============================================================================
 static double
@@ -766,26 +828,72 @@ refGenerateTicks(double lo, double hi, const RefTickCandidate& c)
     return ticks;
 }
 //=============================================================================
+// True when n ticks fit a ruler of this length and screen angle: its labels clear each other
+// sideways or upwards (a 3D ruler: upwards only, or by two thirds of it under 42 degrees).
+static bool
+refTicksFit(double axisLengthPx, double labelAngleDeg, long long n, const TickSpacing& spacing)
+{
+    if (n <= 3) {
+        return true;
+    }
+    if (n > REF_TICK_HARD_MAX) {
+        return false;
+    }
+    const double theta = labelAngleDeg * M_PI / 180.0;
+    const double flat = axisLengthPx * std::fabs(std::cos(theta));
+    const double upright = axisLengthPx * std::fabs(std::sin(theta));
+    const double intervals = static_cast<double>(n - 1);
+    if (spacing.byProjectedLength) {
+        if (std::atan2(upright, flat) * 180.0 / M_PI > REF_PROJECTED_UPRIGHT_ANGLE) {
+            return intervals * spacing.upright <= upright + 1e-9;
+        }
+        return intervals * spacing.flat <= flat + 1e-9
+            || intervals * spacing.upright * REF_PROJECTED_UPRIGHT_SHARE <= upright + 1e-9;
+    }
+    return intervals * spacing.flat <= flat + 1e-9 || intervals * spacing.upright <= upright + 1e-9;
+}
+//=============================================================================
+// lo + count * step - hi, without the rounding of the product and of the sums.
+static double
+refTickPastLimit(double lo, double count, double step, double hi)
+{
+    auto twoSum = [](double a, double b, double& error) {
+        const double sum = a + b;
+        const double bPart = sum - a;
+        error = (a - (sum - bPart)) + (b - bPart);
+        return sum;
+    };
+    const double product = count * step;
+    const double productError = std::fma(count, step, -product);
+    double firstError = 0.0;
+    double secondError = 0.0;
+    const double offset = twoSum(lo, -hi, firstError);
+    const double total = twoSum(offset, product, secondError);
+    return total + (firstError + secondError + productError);
+}
+//=============================================================================
 static std::vector<double>
 refLinearAutoTicks(double lo, double hi, double axisLengthPx, double labelAngleDeg, int forcedMax,
-    double fontSizePoints)
+    double fontSizePoints, const TickSpacing& spacing, bool oneTooMany = true)
 {
     double span = hi - lo;
     if (!std::isfinite(span) || span <= 0) {
         return {};
     }
-    if (!(fontSizePoints > 0)) {
-        fontSizePoints = 10.0;
-    }
-    int maxCount;
-    if (forcedMax > 0) {
-        maxCount = forcedMax;
-    } else {
-        double gap = refTickGap(labelAngleDeg, fontSizePoints);
-        maxCount = std::max(
-            2, std::min(REF_TICK_HARD_MAX, static_cast<int>(std::floor(axisLengthPx / gap)) + 1));
-    }
-    RefTickCandidate bothFit, bothOver, bothTwo, loFit, anyFit, anyLoose;
+    // n ticks fit, or they are one more than what fits.
+    auto fits = [&](long long n) {
+        return forcedMax > 0 ? n <= forcedMax
+                             : refTicksFit(axisLengthPx, labelAngleDeg, n, spacing);
+    };
+    auto justOver = [&](long long n) { return !fits(n) && fits(n - 1); };
+    // Under the length that shows four ticks, a step of 2 only gives two ticks.
+    const bool shortRuler = forcedMax <= 0 && !fits(4);
+    // best: the step whose fitting ticks span the most of the ruler; over / anyOver: the
+    // finest step with one tick too many, with / without a tick on the upper limit.
+    RefTickCandidate best, over, anyOver, bothTwo, loTwo, anyTwo, lastResort;
+    bool overSeen = false;
+    auto tickSpan
+        = [](const RefTickCandidate& c) { return static_cast<double>(c.k1 - c.k0) * c.step; };
     int kStart = static_cast<int>(std::floor(std::log10(span))) - 3;
     static const double mantissas[3] = { 1.0, 2.0, 5.0 };
     for (int kk = kStart; kk < kStart + 8; ++kk) {
@@ -804,48 +912,70 @@ refLinearAutoTicks(double lo, double hi, double axisLengthPx, double labelAngleD
             }
             bool loAl = refAligned(static_cast<double>(k0) * s, lo, s);
             bool hiAl = refAligned(static_cast<double>(k1) * s, hi, s);
-            double marginLo = static_cast<double>(k0) * s - lo;
-            double marginHi = hi - static_cast<double>(k1) * s;
-            bool marginOk = n > 5 || std::max(marginLo, marginHi) <= 0.7 * s + 1e-12 * s;
             RefTickCandidate cand;
             cand.step = s;
             cand.k0 = k0;
             cand.k1 = k1;
             cand.valid = true;
-            if (loAl && hiAl && n >= 3 && n <= maxCount && !bothFit.valid) {
-                bothFit = cand;
+            if (shortRuler && m == 2.0 && n >= 3) {
+                // kept for a ruler no other step gives two ticks to
+                if (!lastResort.valid && n <= 4) {
+                    lastResort = cand;
+                }
+                continue;
             }
-            if (loAl && hiAl && n == 2 && !bothTwo.valid) {
+            bool shortOfLimit = false;
+            if (hiAl && n >= 3 && justOver(n) && !overSeen) {
+                overSeen = true;
+                // The last tick, counted exactly from the lower limit (from zero when it is off a
+                // tick), is on the upper limit or past it and dropped; short of it, the step is not
+                // kept.
+                const double past = loAl ? refTickPastLimit(lo, static_cast<double>(n - 1), s, hi)
+                                         : refTickPastLimit(0.0, static_cast<double>(k1), s, hi);
+                if (past == 0.0 || past > std::numeric_limits<double>::epsilon() * s) {
+                    cand.dropLast = past != 0.0;
+                    over = cand;
+                    cand.dropLast = false;
+                } else {
+                    shortOfLimit = true;
+                }
+            }
+            if (n >= 3 && justOver(n) && !shortRuler && !shortOfLimit && !anyOver.valid) {
+                anyOver = cand;
+            }
+            if (!fits(n)) {
+                continue;
+            }
+            if (n >= 3) {
+                if (!best.valid || tickSpan(cand) > tickSpan(best) + REF_TICK_ALIGN_TOL * s) {
+                    best = cand;
+                }
+                continue;
+            }
+            if (loAl && hiAl && !bothTwo.valid) {
                 bothTwo = cand;
             }
-            if (loAl && hiAl && n == maxCount + 1 && !bothOver.valid) {
-                double first = loAl ? lo : static_cast<double>(k0) * s;
-                double delta = 0.0;
-                for (long long i = 1; i < n; ++i) {
-                    delta += s;
-                }
-                cand.dropLast = ((first + delta) != hi);
-                bothOver = cand;
-                cand.dropLast = false;
+            if (loAl && !loTwo.valid) {
+                loTwo = cand;
             }
-            if (loAl && n <= maxCount && !loFit.valid) {
-                loFit = cand;
-            }
-            if (n <= maxCount && marginOk && !anyFit.valid) {
-                anyFit = cand;
-            }
-            if (n <= maxCount && !anyLoose.valid) {
-                anyLoose = cand;
+            if (!anyTwo.valid) {
+                anyTwo = cand;
             }
         }
     }
-    // A two-tick both-aligned candidate beats a saturated lower-aligned one
-    // (n == maxCount): only clearly fitting lower-aligned candidates win.
-    if (bothTwo.valid && loFit.valid && (loFit.k1 - loFit.k0 + 1) == maxCount) {
-        loFit.valid = false;
+    // One tick more than what fits is shown when its ticks span one step more, at least,
+    // than the ticks of the step that fits.
+    if (over.valid && best.valid
+        && tickSpan(over) < tickSpan(best) + over.step * (1.0 - REF_TICK_ALIGN_TOL)) {
+        over.valid = false;
+    }
+    // Without a tick on the upper limit, one tick too many is shown when the steps that fit
+    // have two ticks only, and none of them puts its two ticks on both ends.
+    if (!oneTooMany || best.valid || bothTwo.valid) {
+        anyOver.valid = false;
     }
     for (const RefTickCandidate* c :
-        { &bothFit, &bothOver, &loFit, &bothTwo, &anyFit, &anyLoose }) {
+        { &over, &best, &anyOver, &loTwo, &bothTwo, &anyTwo, &lastResort }) {
         if (c->valid) {
             return refGenerateTicks(lo, hi, *c);
         }
@@ -853,22 +983,413 @@ refLinearAutoTicks(double lo, double hi, double axisLengthPx, double labelAngleD
     return {};
 }
 //=============================================================================
+void
+projectedReferenceRulers(double azimuthDeg, double elevationDeg, double widthPx, double heightPx,
+    double lengthPx[3], double angleDeg[3], const double* plotBoxAspect)
+{
+    const double az = azimuthDeg * M_PI / 180.0;
+    const double el = elevationDeg * M_PI / 180.0;
+    const double side[3] = { plotBoxAspect ? plotBoxAspect[0] : 1.0,
+        plotBoxAspect ? plotBoxAspect[1] : 1.0, plotBoxAspect ? plotBoxAspect[2] : 1.0 };
+    // screen directions of the x, y and z edges of the box seen from this view
+    const double sideways[3]
+        = { std::fabs(std::cos(az)) * side[0], std::fabs(std::sin(az)) * side[1], 0.0 };
+    const double upwards[3] = { std::fabs(std::sin(el) * std::sin(az)) * side[0],
+        std::fabs(std::sin(el) * std::cos(az)) * side[1], std::fabs(std::cos(el)) * side[2] };
+    const double boxWidth = sideways[0] + sideways[1];
+    const double boxHeight = upwards[0] + upwards[1] + upwards[2];
+    // a unit cube stretches to fill the plot box; a given aspect keeps its shape and fits in it
+    double scaleX = boxWidth > 0 ? widthPx / boxWidth : 0.0;
+    double scaleY = boxHeight > 0 ? heightPx / boxHeight : 0.0;
+    if (plotBoxAspect) {
+        const double fit
+            = boxWidth > 0 && boxHeight > 0 ? std::min(scaleX, scaleY) : std::max(scaleX, scaleY);
+        scaleX = fit;
+        scaleY = fit;
+    }
+    for (int k = 0; k < 3; ++k) {
+        const double dx = scaleX * sideways[k];
+        const double dy = scaleY * upwards[k];
+        lengthPx[k] = std::hypot(dx, dy);
+        angleDeg[k] = lengthPx[k] > 0 ? std::atan2(dy, dx) * 180.0 / M_PI : 0.0;
+    }
+}
+//=============================================================================
+bool
+computeReferenceAlignedLimits(double dataMin, double dataMax, double axisLengthPx,
+    double shownLengthPx, double labelAngleDeg, const TickSpacing& spacing, double& lo, double& hi,
+    std::vector<double>& ticks)
+{
+    ticks.clear();
+    double span = dataMax - dataMin;
+    if (!std::isfinite(dataMin) || !std::isfinite(dataMax) || !(span > 0) || !(axisLengthPx > 0)) {
+        return false;
+    }
+    auto fits = [&](long long n) { return refTicksFit(axisLengthPx, labelAngleDeg, n, spacing); };
+    // Under the length that shows four ticks, a step of 2 gives two ticks, or three with
+    // both ends of the data on a tick.
+    const bool shortRuler = !fits(4);
+    struct Limits
+    {
+        double lo = 0;
+        double hi = 0;
+        bool valid = false;
+        double padding = 0;
+        // ticks first * step ... last * step
+        double step = 0;
+        long long first = 0;
+        long long last = 0;
+    };
+    // In order of preference: both ends on a tick, one end on a tick, none.
+    Limits bothEnds, oneEnd, tight, twoTicks;
+    const double mostPadding = REF_LIMIT_MAX_PADDING * span * (1.0 + 1e-9);
+    int kStart = static_cast<int>(std::floor(std::log10(span))) - 3;
+    static const double mantissas[3] = { 1.0, 2.0, 5.0 };
+    for (int kk = kStart; kk < kStart + 8; ++kk) {
+        for (double m : mantissas) {
+            double s = m * std::pow(10.0, kk);
+            double q0 = dataMin / s;
+            double q1 = dataMax / s;
+            if (std::fabs(q0) > 4e15 || std::fabs(q1) > 4e15) {
+                continue;
+            }
+            // Ticks inside the data, and the ticks that enclose it. An end is on a tick
+            // to a rounding error only; nearer than that, it goes to the tick.
+            const double onTick0 = REF_DATA_ON_TICK_TOL * std::fabs(q0);
+            long long i0 = static_cast<long long>(std::ceil(q0 - onTick0));
+            long long k0 = static_cast<long long>(std::floor(q0 + onTick0));
+            const bool loOnTick = i0 == k0;
+            // The upper end counts its steps from the lower tick and between the enclosing ticks,
+            // the lower count kept: data a rounding error above a tick go on (0.1 * 3 gives [0
+            // 0.35]).
+            const double lowerTick = loOnTick ? dataMin : static_cast<double>(k0) * s;
+            const double stepsUp
+                = std::min(std::ceil((dataMax - lowerTick) / s), std::ceil(q1) - std::floor(q0));
+            const double upperTick = lowerTick + stepsUp * s;
+            // The upper tick is the data when one rounding error apart.
+            const bool hiOnTick = upperTick - dataMax <= REF_LIMIT_ROUNDING_ULPS
+                    * std::numeric_limits<double>::epsilon()
+                    * std::max(std::fabs(dataMin), std::fabs(dataMax));
+            long long k1 = k0 + static_cast<long long>(stepsUp);
+            long long i1 = hiOnTick ? k1 : k1 - 1;
+            const double padLo = loOnTick ? 0.0 : dataMin - lowerTick;
+            const double padHi = hiOnTick ? 0.0 : upperTick - dataMax;
+            // With the lower end on the data, an upper limit summed from the lower tick that misses
+            // the last multiple of the step by a rounding error is not kept.
+            const bool upperTickLost
+                = !loOnTick && !hiOnTick && static_cast<double>(k1) * s > upperTick;
+            // An end goes to the next tick when that pads the data by a quarter of its span
+            // at most; else it stays on the data.
+            const bool pushLo = padLo <= mostPadding;
+            const bool pushHi = padHi <= mostPadding;
+            // limits with the lower and the upper end on a tick or not: kept when they
+            // pad the data less than the ones kept so far (the finest step among equals)
+            auto consider = [&](bool lowerOnTick, bool upperOnTick, Limits& kept) {
+                const long long first = lowerOnTick ? k0 : i0;
+                const long long last = upperOnTick ? k1 : i1;
+                const long long n = last - first + 1;
+                const bool onData = loOnTick && hiOnTick;
+                // An end left on the data, off the ticks, counts for the tick that encloses it
+                // on a 2D ruler, not on the projected ruler of a 3D view.
+                const bool offTicks = !spacing.byProjectedLength
+                    && ((!lowerOnTick && !loOnTick) || (!upperOnTick && !hiOnTick));
+                // four ticks on the data are always shown, but with a step of 2; on a projected
+                // ruler, one end of the data on a tick is enough
+                const bool dataOnTick
+                    = onData || (spacing.byProjectedLength && (loOnTick || hiOnTick));
+                bool shown = fits(offTicks ? n + 1 : n) || (n == 4 && dataOnTick && m != 2.0);
+                if (shortRuler && m == 2.0 && (n >= 4 || !onData)) {
+                    shown = false;
+                }
+                const double padding = (lowerOnTick ? padLo : 0.0) + (upperOnTick ? padHi : 0.0);
+                if (n < 3 || n > REF_TICK_HARD_MAX || !shown
+                    || (!lowerOnTick && upperOnTick && upperTickLost)
+                    || (kept.valid && padding >= kept.padding - 1e-12 * span)) {
+                    return false;
+                }
+                kept.lo = lowerOnTick && !loOnTick ? lowerTick : dataMin;
+                kept.hi = upperOnTick && !hiOnTick ? upperTick : dataMax;
+                kept.valid = true;
+                kept.padding = padding;
+                kept.step = s;
+                kept.first = first;
+                kept.last = last;
+                return true;
+            };
+            // An end already on a tick is not pushed: alone, it leaves the limits on the data.
+            // A short projected ruler whose ticks do not show with both ends pushed pushes its
+            // lower end, else its upper one.
+            const bool bothShown = pushLo && pushHi && consider(true, true, bothEnds);
+            if (pushLo && pushHi && !bothShown && spacing.byProjectedLength && shortRuler) {
+                if (loOnTick || !consider(true, false, oneEnd)) {
+                    if (!hiOnTick) {
+                        consider(false, true, oneEnd);
+                    }
+                }
+            } else if (!(pushLo && pushHi) && pushLo && !loOnTick) {
+                consider(true, false, oneEnd);
+            } else if (!(pushLo && pushHi) && pushHi && !hiOnTick) {
+                consider(false, true, oneEnd);
+            }
+            const long long inner = i1 - i0 + 1;
+            // four ticks on the data of a projected ruler always show, but with a step of 2
+            const bool innerShown
+                = fits(inner) || (spacing.byProjectedLength && inner == 4 && m != 2.0);
+            if (inner >= 2 && innerShown && !(shortRuler && m == 2.0 && inner >= 3)
+                && !tight.valid) {
+                tight.lo = dataMin;
+                tight.hi = dataMax;
+                tight.valid = true;
+                tight.step = s;
+                tight.first = i0;
+                tight.last = i1;
+            }
+            if (k1 - k0 + 1 == 2 && !twoTicks.valid) {
+                twoTicks.lo = lowerTick;
+                twoTicks.hi = hiOnTick ? dataMax : upperTick;
+                twoTicks.step = s;
+                twoTicks.first = k0;
+                twoTicks.last = k1;
+                twoTicks.valid = true;
+            }
+        }
+    }
+    for (const Limits* c : { &bothEnds, &oneEnd, &tight, &twoTicks }) {
+        if (c->valid) {
+            lo = c->lo;
+            hi = c->hi;
+            // A shorter ruler than the one the limits were chosen for takes its own ticks.
+            if (shownLengthPx < axisLengthPx - 0.05) {
+                return true;
+            }
+            double step = c->step;
+            long long first = c->first;
+            long long last = c->last;
+            // The ticks are those of the step kept, or of its half while that is a round
+            // step whose ticks fit: 2 gives 1, 1 gives 0.5.
+            for (int halving = 0; halving < 2; ++halving) {
+                const double mantissa = step / std::pow(10.0, std::floor(std::log10(step) + 1e-9));
+                if (std::fabs(mantissa - 5.0) < 1e-6) {
+                    break;
+                }
+                const double half = step / 2.0;
+                const double h0 = lo / half;
+                const double h1 = hi / half;
+                const long long halfFirst
+                    = static_cast<long long>(std::ceil(h0 - refIndexTolerance(h0)));
+                const long long halfLast
+                    = static_cast<long long>(std::floor(h1 + refIndexTolerance(h1)));
+                const long long n = halfLast - halfFirst + 1;
+                if (n > REF_TICK_HARD_MAX || !fits(n)) {
+                    break;
+                }
+                step = half;
+                first = halfFirst;
+                last = halfLast;
+            }
+            for (long long k = first; k <= last; ++k) {
+                double tick = static_cast<double>(k) * step;
+                // a tick on a limit is that limit, without the rounding of the product
+                if (refAligned(tick, lo, step)) {
+                    tick = lo;
+                } else if (refAligned(tick, hi, step)) {
+                    tick = hi;
+                }
+                ticks.push_back(k == 0 ? 0.0 : tick);
+            }
+            return true;
+        }
+    }
+    return false;
+}
+//=============================================================================
+// Decade labels need one and a half times the room of the labels of a linear ruler.
+static constexpr double REF_DECADE_SPACING = 1.5;
+// Tolerance, in decades, on an end that is on a decade and on a span of one decade.
+static constexpr double REF_DECADE_TOL = 1e-9;
+//=============================================================================
+// Decade ticks of a log ruler for one stride: limits, in decades, with each end pushed to
+// the next tick when the rule allows it, and the ticks first * stride ... last * stride.
+struct RefDecadeLayout
+{
+    double lo = 0;
+    double hi = 0;
+    bool loPushed = false;
+    bool hiPushed = false;
+    long long first = 0;
+    long long last = -1;
+};
+//=============================================================================
+static RefDecadeLayout
+refDecadeLayout(double e0, double e1, long long stride, bool pushEnds)
+{
+    const double span = e1 - e0;
+    const double step = static_cast<double>(stride);
+    const double q0 = e0 / step;
+    const double q1 = e1 / step;
+    const long long i0 = static_cast<long long>(std::ceil(q0 - REF_DECADE_TOL));
+    const long long i1 = static_cast<long long>(std::floor(q1 + REF_DECADE_TOL));
+    const long long k0 = static_cast<long long>(std::floor(q0 + REF_DECADE_TOL));
+    const long long k1 = static_cast<long long>(std::ceil(q1 - REF_DECADE_TOL));
+    RefDecadeLayout layout;
+    layout.lo = e0;
+    layout.hi = e1;
+    layout.first = i0;
+    layout.last = i1;
+    if (!pushEnds) {
+        return layout;
+    }
+    // An end goes to the next tick when that pads the data by a quarter of its span at
+    // most, counted in decades.
+    const double mostPadding = REF_LIMIT_MAX_PADDING * span * (1.0 + 1e-9);
+    bool pushLo = i0 != k0 && e0 - static_cast<double>(k0) * step <= mostPadding;
+    bool pushHi = i1 != k1 && static_cast<double>(k1) * step - e1 <= mostPadding;
+    if (span < 1.0 - REF_DECADE_TOL) {
+        // Under one decade an end only goes toward 10^0: [0.1 0.9] opens to [0.1 1],
+        // [1 9] keeps its limits.
+        pushLo = pushLo && k0 >= 0;
+        pushHi = pushHi && k1 <= 0;
+    } else if (i0 == i1 && i0 == 0) {
+        // 10^0 alone inside the data: the limits stay on the data.
+        pushLo = false;
+        pushHi = false;
+    }
+    if (pushLo) {
+        layout.lo = static_cast<double>(k0) * step;
+        layout.first = k0;
+        layout.loPushed = true;
+    }
+    if (pushHi) {
+        layout.hi = static_cast<double>(k1) * step;
+        layout.last = k1;
+        layout.hiPushed = true;
+    }
+    return layout;
+}
+//=============================================================================
+// Finest stride, in decades, whose ticks fit the ruler; false when the ruler takes the
+// ticks of a linear ruler instead (less than one decade, and less than two decade ticks).
+static bool
+refDecadeStride(double e0, double e1, double axisLengthPx, double labelAngleDeg,
+    const TickSpacing& spacing, bool pushEnds, long long& stride, RefDecadeLayout& layout)
+{
+    TickSpacing decadeSpacing = spacing;
+    decadeSpacing.flat *= REF_DECADE_SPACING;
+    decadeSpacing.upright *= REF_DECADE_SPACING;
+    // Ticks of a stride inside the limits of a candidate.
+    auto ticksInside = [](long long step, const RefDecadeLayout& candidate) {
+        const double width = static_cast<double>(step);
+        const long long first
+            = static_cast<long long>(std::ceil(candidate.lo / width - REF_DECADE_TOL));
+        const long long last
+            = static_cast<long long>(std::floor(candidate.hi / width + REF_DECADE_TOL));
+        return last - first + 1;
+    };
+    // One more tick counts for each end off a tick, except with both ends off when the stride
+    // five times coarser has no tick on the ruler and the one twice coarser has two.
+    auto fits = [&](long long step, bool finest, const RefDecadeLayout& candidate) {
+        long long count = candidate.last - candidate.first + 1;
+        const bool loOff
+            = static_cast<double>(candidate.first * step) > candidate.lo + REF_DECADE_TOL;
+        const bool hiOff
+            = static_cast<double>(candidate.last * step) < candidate.hi - REF_DECADE_TOL;
+        const bool ticksOnly = finest && loOff && hiOff && ticksInside(5 * step, candidate) < 1
+            && ticksInside(2 * step, candidate) >= 2;
+        if (!ticksOnly) {
+            count += (loOff ? 1 : 0) + (hiOff ? 1 : 0);
+        }
+        return refTicksFit(axisLengthPx, labelAngleDeg, count, decadeSpacing);
+    };
+    stride = 1;
+    layout = refDecadeLayout(e0, e1, 1, pushEnds);
+    if (e1 - e0 < 1.0 - REF_DECADE_TOL && layout.last - layout.first + 1 < 2) {
+        return false;
+    }
+    static const long long mantissas[3] = { 1, 2, 5 };
+    for (long long scale = 1; scale <= 100000000; scale *= 10) {
+        for (long long m : mantissas) {
+            const RefDecadeLayout candidate = refDecadeLayout(e0, e1, m * scale, pushEnds);
+            const long long n = candidate.last - candidate.first + 1;
+            if (n < 1) {
+                // no tick of this stride inside: the previous one is kept
+                return true;
+            }
+            stride = m * scale;
+            layout = candidate;
+            if (n == 1 || fits(m * scale, m == 1, candidate)) {
+                return true;
+            }
+        }
+    }
+    return true;
+}
+//=============================================================================
+// Ticks of the log ruler of a 2D axes, for its limits.
 static std::vector<double>
-refLogAutoTicks(
-    double lo, double hi, double axisLengthPx, double labelAngleDeg, double fontSizePoints)
+refLogRulerTicks(double lo, double hi, double axisLengthPx, double labelAngleDeg,
+    double fontSizePoints, const TickSpacing& spacing)
+{
+    const double e0 = std::log10(lo);
+    const double e1 = std::log10(hi);
+    long long stride = 1;
+    RefDecadeLayout layout;
+    if (!refDecadeStride(e0, e1, axisLengthPx, labelAngleDeg, spacing, false, stride, layout)) {
+        // the ticks of a linear ruler; one tick too many is only shown here with a tick
+        // on the upper limit
+        return refLinearAutoTicks(
+            lo, hi, axisLengthPx, labelAngleDeg, 0, fontSizePoints, spacing, false);
+    }
+    std::vector<double> ticks;
+    for (long long k = layout.first; k <= layout.last; ++k) {
+        ticks.push_back(std::pow(10.0, static_cast<double>(k * stride)));
+    }
+    return ticks;
+}
+//=============================================================================
+bool
+computeReferenceLogLimits(double dataMin, double dataMax, double axisLengthPx, double labelAngleDeg,
+    const TickSpacing& spacing, double& lo, double& hi)
+{
+    if (!(dataMin > 0) || !(dataMax > dataMin) || !std::isfinite(dataMin) || !std::isfinite(dataMax)
+        || !(axisLengthPx > 0)) {
+        return false;
+    }
+    lo = dataMin;
+    hi = dataMax;
+    long long stride = 1;
+    RefDecadeLayout layout;
+    if (!refDecadeStride(std::log10(dataMin), std::log10(dataMax), axisLengthPx, labelAngleDeg,
+            spacing, true, stride, layout)) {
+        return true;
+    }
+    if (layout.loPushed) {
+        lo = std::pow(10.0, layout.lo);
+    }
+    if (layout.hiPushed) {
+        hi = std::pow(10.0, layout.hi);
+    }
+    return true;
+}
+//=============================================================================
+static std::vector<double>
+refLogAutoTicks(double lo, double hi, double axisLengthPx, double labelAngleDeg,
+    double fontSizePoints, const TickSpacing& spacing)
 {
     if (!(lo > 0) || !(hi > lo) || !std::isfinite(lo) || !std::isfinite(hi)) {
         return {};
     }
+    if (!spacing.byProjectedLength) {
+        return refLogRulerTicks(lo, hi, axisLengthPx, labelAngleDeg, fontSizePoints, spacing);
+    }
     if (hi / lo < 10.0 * (1.0 - 1e-12)) {
-        return refLinearAutoTicks(lo, hi, axisLengthPx, labelAngleDeg, 0, fontSizePoints);
+        return refLinearAutoTicks(lo, hi, axisLengthPx, labelAngleDeg, 0, fontSizePoints, spacing);
     }
     double llo = std::log10(lo);
     double lhi = std::log10(hi);
     long long dlo = static_cast<long long>(std::ceil(llo - 1e-9));
     long long dhi = static_cast<long long>(std::floor(lhi + 1e-9));
     if (dhi < dlo) {
-        return refLinearAutoTicks(lo, hi, axisLengthPx, labelAngleDeg, 0, fontSizePoints);
+        return refLinearAutoTicks(lo, hi, axisLengthPx, labelAngleDeg, 0, fontSizePoints, spacing);
     }
     if (dhi == dlo) {
         return { std::pow(10.0, static_cast<double>(dlo)) };
@@ -982,12 +1503,13 @@ computeLogAxisAlignedLimits(double dataMin, double dataMax, double axisLengthPx,
 //=============================================================================
 std::vector<double>
 computeReferenceAutoTicks(double lo, double hi, double axisLengthPx, double labelAngleDeg,
-    bool isLog, int forcedMaxCount, double fontSizePoints)
+    bool isLog, int forcedMaxCount, double fontSizePoints, const TickSpacing& spacing)
 {
     if (isLog) {
-        return refLogAutoTicks(lo, hi, axisLengthPx, labelAngleDeg, fontSizePoints);
+        return refLogAutoTicks(lo, hi, axisLengthPx, labelAngleDeg, fontSizePoints, spacing);
     }
-    return refLinearAutoTicks(lo, hi, axisLengthPx, labelAngleDeg, forcedMaxCount, fontSizePoints);
+    return refLinearAutoTicks(
+        lo, hi, axisLengthPx, labelAngleDeg, forcedMaxCount, fontSizePoints, spacing);
 }
 //=============================================================================
 } // namespace Nelson

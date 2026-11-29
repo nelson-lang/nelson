@@ -181,6 +181,24 @@ emptyReturn(int nLhs)
     return retval;
 }
 //=============================================================================
+// Location a colorbar call asks for: its location argument, else its Location property,
+// else the default one.
+static std::wstring
+requestedLocation(const std::wstring& location, const ArrayOfVector& props)
+{
+    if (!location.empty()) {
+        return location;
+    }
+    std::wstring found = GO_PROPERTY_VALUE_EASTOUTSIDE_STR;
+    for (size_t k = 0; k + 1 < props.size(); k += 2) {
+        if (isStringScalar(props[k]) && isStringScalar(props[k + 1])
+            && lowerString(props[k].asWideString()) == L"location") {
+            found = props[k + 1].asWideString();
+        }
+    }
+    return found;
+}
+//=============================================================================
 static int64
 createColorBar(int64 peerHandle, const std::wstring& location, const ArrayOfVector& props)
 {
@@ -194,29 +212,24 @@ createColorBar(int64 peerHandle, const std::wstring& location, const ArrayOfVect
     GOFigure* fig = figureForPeer(peer, figureHandle);
     int64 holderHandle = figureHandle;
     GraphicsObject* holder = axesDecorationHolder(peer, holderHandle);
-    std::vector<int64> oldColorBars = colorBarsForPeer(holder, peerHandle);
-
-    GOColorBar* colorBar = nullptr;
-    int64 colorBarHandle = 0;
-    for (auto it = oldColorBars.begin(); it != oldColorBars.end(); ++it) {
-        GraphicsObject* oldObject = findGraphicsObject(*it, false);
-        colorBar = dynamic_cast<GOColorBar*>(oldObject);
-        if (colorBar) {
-            colorBarHandle = *it;
-            oldColorBars.erase(it);
-            break;
+    // A new colorbar takes the place of the colorbar of its axes at the same location; the
+    // colorbars at other locations stay.
+    const std::wstring placedAt = lowerString(requestedLocation(location, props));
+    std::vector<int64> replacedColorBars;
+    for (int64 oldHandle : colorBarsForPeer(holder, peerHandle)) {
+        GOColorBar* oldColorBar = dynamic_cast<GOColorBar*>(findGraphicsObject(oldHandle, false));
+        if (oldColorBar
+            && lowerString(oldColorBar->findStringProperty(GO_LOCATION_PROPERTY_NAME_STR))
+                == placedAt) {
+            replacedColorBars.push_back(oldHandle);
         }
     }
-
-    const bool reusedColorBar = colorBar != nullptr;
-    if (!reusedColorBar) {
-        colorBar = new GOColorBar;
-        colorBarHandle = assignGraphicsObject(colorBar);
-        colorBar->setGoProperty(GO_PARENT_PROPERTY_NAME_STR, holderHandle);
-        createLabelForColorBar(colorBarHandle, colorBar);
-        appendChildHandle(holder, colorBarHandle);
-        colorBar->createLayoutOptions(colorBarHandle, L"");
-    }
+    GOColorBar* colorBar = new GOColorBar;
+    int64 colorBarHandle = assignGraphicsObject(colorBar);
+    colorBar->setGoProperty(GO_PARENT_PROPERTY_NAME_STR, holderHandle);
+    createLabelForColorBar(colorBarHandle, colorBar);
+    appendChildHandle(holder, colorBarHandle);
+    colorBar->createLayoutOptions(colorBarHandle, L"");
     colorBar->setPeerAxesHandle(peerHandle);
 
     if (!location.empty()) {
@@ -228,14 +241,14 @@ createColorBar(int64 peerHandle, const std::wstring& location, const ArrayOfVect
         && !colorBar->hasChanged(GO_POSITION_PROPERTY_NAME_STR)) {
         colorBar->setFourVectorDefault(GO_POSITION_PROPERTY_NAME_STR, 0, 0, 1, 1);
     }
-    deleteColorBars(oldColorBars);
+    deleteColorBars(replacedColorBars);
     colorBar->applyLocationToPeerAxes();
     colorBar->clearChanged(GO_LOCATION_PROPERTY_NAME_STR);
     colorBar->updateState();
 
     GOCallbackProperty* createCallback
         = static_cast<GOCallbackProperty*>(colorBar->findProperty(GO_CREATE_FCN_PROPERTY_NAME_STR));
-    if (createCallback && !reusedColorBar) {
+    if (createCallback) {
         createCallback->executeNow(colorBar);
     }
     fig->setRenderingStateInvalid(true);

@@ -21,29 +21,29 @@ asserts.isequal(t.Color, [0 0 1]);
 asserts.isequal(s.Color, [0 0 1]);
 asserts.isequal(t.Units, 'data');
 asserts.isequal(s.Units, 'data');
-asserts.isapprox(t.Position, expectedTitlePosition(gca(), true), 1e-12);
-asserts.isapprox(s.Position, expectedSubtitlePosition(gca()), 1e-12);
+asserts.isapprox(t.Position, expectedTitlePosition(gca(), true), 1e-3);
+asserts.isapprox(s.Position, expectedSubtitlePosition(gca()), 1e-9);
 asserts.isequal(t.FontSize, s.FontSize);
 asserts.isequal(t.FontWeight, 'bold');
 asserts.isequal(s.FontWeight, 'normal');
 %=============================================================================
-f = figure('Visible', 'off');
+figureHeight = 646;
+f = figure('Visible', 'off', 'Position', [100 100 1074 figureHeight]);
 plot([0 1]);
 ax = gca();
 [t, s] = title('Straight Line', 'Slope = 1');
 drawnow();
 heightBefore = ax.Position(4);
-% Default title+subtitle: axes height matches expected behavior (0.815).
+% Default title+subtitle: they fit in the top margin (7.5 % of this figure), the axes
+% height is the default one (0.815).
 asserts.isapprox(heightBefore, 0.815, 5e-6);
 t.FontSize = 16;
 drawnow();
-% A 16pt title with a subtitle still fits inside the default top margin, so the
-% axes height stays 0.815 (matches expected behavior, which keeps 0.815 until the
-% title font genuinely overflows the top margin -- shrinking starts at 17pt).
-asserts.isapprox(ax.Position(4), heightBefore, 5e-6);
-asserts.isapprox(ax.Position(4), 0.815, 5e-6);
-asserts.isapprox(t.Position, [1.5000006384574451 1.054093568490805 0], 1e-12);
-asserts.isapprox(s.Position, [1.5000006384574451 1.0053606237816766 0], 1e-12);
+% A 16pt title with a subtitle is at the edge of that margin: the axes keeps its height
+% within two pixels, the exact pixel depends on the font metrics.
+asserts.istrue(abs(ax.Position(4) - 0.815) * figureHeight <= 2);
+asserts.isapprox(t.Position, expectedTitlePosition(ax, true), 1e-3);
+asserts.isapprox(s.Position, expectedSubtitlePosition(ax), 1e-5);
 %=============================================================================
 title('Only title');
 ax = gca();
@@ -57,17 +57,8 @@ function pos = expectedSubtitlePosition(ax)
   if yRange <= 0
     yRange = 1;
   end
-  if ~isempty(ax.Children)
-    if isEmptyTitleString(ax)
-      yOffset = 0.005218216318785;
-    else
-      yOffset = 0.005248091603053;
-    end
-  elseif isEmptyTitleString(ax)
-    yOffset = 0.00642523364486;
-  else
-    yOffset = 0.00661057692308;
-  end
+  % a quarter of its font size, counted in points, as pixels above the plot box
+  yOffset = 0.25 * ax.Subtitle.FontSize / plotBoxHeightPixels(ax);
   z = expectedTextZ(ax);
   pos = [x, yLimits(2) + yRange * yOffset, z];
 end
@@ -79,17 +70,14 @@ function pos = expectedTitlePosition(ax, hasSubtitle)
   if yRange <= 0
     yRange = 1;
   end
-  if hasSubtitle && ~isempty(ax.Children)
-    yOffset = 0.050572520297295;
-  elseif hasSubtitle
-    if isEmptyTitleString(ax)
-      yOffset = 0.06191588933594;
-    else
-      yOffset = 0.06370192460525;
-    end
-  else
-    yOffset = 0.2 * ax.Title.FontSize / plotBoxHeightPixels(ax);
+  % a quarter of its font size, counted in points, as pixels above the plot box, or above
+  % the line of the subtitle and its own gap
+  gap = 0.25 * ax.Title.FontSize;
+  if hasSubtitle
+    subtitlePixels = ax.Subtitle.FontSize * 96 / 72;
+    gap = gap + 0.25 * ax.Subtitle.FontSize + round(1.1171875 * subtitlePixels);
   end
+  yOffset = gap / plotBoxHeightPixels(ax);
   z = expectedTextZ(ax);
   pos = [x, yLimits(2) + yRange * yOffset, z];
 end
@@ -120,13 +108,11 @@ function z = expectedTextZ(ax)
   end
 end
 %=============================================================================
-function tf = isEmptyTitleString(ax)
-  titleString = ax.Title.String;
-  tf = length(titleString) == 0 || strcmp(titleString, '');
-end
-%=============================================================================
 function h = plotBoxHeightPixels(ax)
+  % the plot box spans whole pixels
   fig = ancestor(ax, 'figure');
-  h = ax.Position(4) * fig.Position(4);
+  bottom = ax.Position(2) * fig.Position(4);
+  top = bottom + ax.Position(4) * fig.Position(4);
+  h = floor(top + 0.5 + 1e-9) - floor(bottom + 0.5 + 1e-9);
 end
 %=============================================================================

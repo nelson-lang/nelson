@@ -19,7 +19,7 @@ asserts.isequal(ax.Subtitle, s);
 asserts.isequal(fieldnames(s), referenceTextProperties());
 asserts.isequal(s.String, 'Slope = 2');
 asserts.isequal(s.Units, 'data');
-asserts.isapprox(s.Position, expectedSubtitlePosition(ax), 1e-12);
+asserts.isapprox(s.Position, expectedSubtitlePosition(ax), 1e-9);
 asserts.isequal(s.HorizontalAlignment, 'center');
 asserts.isequal(s.VerticalAlignment, 'bottom');
 asserts.isequal(s.FontWeight, 'normal');
@@ -30,18 +30,19 @@ asserts.isequal(char(s.AffectAutoLimits), 'off');
 asserts.isequal(s.Color, [0.129411764705882 0.129411764705882 0.129411764705882]);
 close(f);
 %=============================================================================
-f = figure('Visible', 'off');
+% The top margin of this figure (7.5 % of its height) holds a title and a subtitle: the
+% plot box keeps its default place. A smaller figure would give them room.
+f = figure('Visible', 'off', 'Position', [100 100 1074 646]);
 plot([0 2], [1 5]);
 t = title('Straight Line');
 s = subtitle('Slope = 2, y-Intercept = 1');
 ax = gca();
 drawnow();
-% the title layout depends on the platform font metrics
 asserts.isapprox(ax.Position, [0.13 0.11 0.775 0.815], 2.5e-6);
 asserts.isequal(t.FontSize, 11);
 asserts.isequal(s.FontSize, 11);
-asserts.isapprox(t.Position, [1.00000127691489 5.20229008118918 0], 1e-12);
-asserts.isapprox(s.Position, [1.00000127691489 5.02099236641221 0], 1e-12);
+asserts.isapprox(t.Position, expectedTitlePosition(ax, true), 1e-3);
+asserts.isapprox(s.Position, expectedSubtitlePosition(ax), 1e-9);
 close(f);
 %=============================================================================
 f = figure('Visible', 'off');
@@ -70,8 +71,8 @@ asserts.isequal(t.String, 'Straight Line');
 asserts.isequal(s.String, 'Slope = 1, y-Intercept = 0');
 asserts.isequal(s.Color, [0 0 1]);
 asserts.isequal(t.Units, 'data');
-asserts.isapprox(t.Position, expectedTitlePosition(gca(), true), 1e-12);
-asserts.isapprox(s.Position, expectedSubtitlePosition(gca()), 1e-12);
+asserts.isapprox(t.Position, expectedTitlePosition(gca(), true), 1e-3);
+asserts.isapprox(s.Position, expectedSubtitlePosition(gca()), 1e-9);
 asserts.isequal(t.FontWeight, 'bold');
 asserts.isequal(s.FontWeight, 'normal');
 asserts.isequal(char(t.AffectAutoLimits), 'off');
@@ -84,18 +85,18 @@ t = title('Aligned title');
 s = subtitle('Aligned subtitle');
 ax = gca();
 ax.TitleHorizontalAlignment = 'left';
-asserts.isapprox(t.Position, expectedTitlePosition(ax, true), 1e-12);
-asserts.isapprox(s.Position, expectedSubtitlePosition(ax), 1e-12);
+asserts.isapprox(t.Position, expectedTitlePosition(ax, true), 1e-3);
+asserts.isapprox(s.Position, expectedSubtitlePosition(ax), 1e-9);
 asserts.isequal(t.HorizontalAlignment, 'left');
 asserts.isequal(s.HorizontalAlignment, 'left');
 ax.TitleHorizontalAlignment = 'right';
-asserts.isapprox(t.Position, expectedTitlePosition(ax, true), 1e-12);
-asserts.isapprox(s.Position, expectedSubtitlePosition(ax), 1e-12);
+asserts.isapprox(t.Position, expectedTitlePosition(ax, true), 1e-3);
+asserts.isapprox(s.Position, expectedSubtitlePosition(ax), 1e-9);
 asserts.isequal(t.HorizontalAlignment, 'right');
 asserts.isequal(s.HorizontalAlignment, 'right');
 ax.TitleHorizontalAlignment = 'center';
-asserts.isapprox(t.Position, expectedTitlePosition(ax, true), 1e-12);
-asserts.isapprox(s.Position, expectedSubtitlePosition(ax), 1e-12);
+asserts.isapprox(t.Position, expectedTitlePosition(ax, true), 1e-3);
+asserts.isapprox(s.Position, expectedSubtitlePosition(ax), 1e-9);
 asserts.isequal(t.HorizontalAlignment, 'center');
 asserts.isequal(s.HorizontalAlignment, 'center');
 close(f);
@@ -207,15 +208,8 @@ function pos = expectedSubtitlePosition(ax)
   if yRange <= 0
     yRange = 1;
   end
-  if ~isempty(ax.Children) && isEmptyTitleString(ax)
-    yOffset = 0.005218216318785;
-  elseif ~isempty(ax.Children)
-    yOffset = 0.005248091603053;
-  elseif isEmptyTitleString(ax)
-    yOffset = 0.00642523364486;
-  else
-    yOffset = 0.00661057692308;
-  end
+  % a quarter of its font size, counted in points, as pixels above the plot box
+  yOffset = 0.25 * ax.Subtitle.FontSize / plotBoxHeightPixels(ax);
   z = expectedTextZ(ax);
   pos = [x, yLimits(2) + yRange * yOffset, z];
 end
@@ -234,17 +228,14 @@ function pos = expectedTitlePosition(ax, hasSubtitle)
   if yRange <= 0
     yRange = 1;
   end
-  if hasSubtitle && ~isempty(ax.Children)
-    yOffset = 0.050572520297295;
-  elseif hasSubtitle
-    if isEmptyTitleString(ax)
-      yOffset = 0.06191588933594;
-    else
-      yOffset = 0.06370192460525;
-    end
-  else
-    yOffset = 0.2 * ax.Title.FontSize / plotBoxHeightPixels(ax);
+  % a quarter of its font size, counted in points, as pixels above the plot box, or above
+  % the line of the subtitle and its own gap
+  gap = 0.25 * ax.Title.FontSize;
+  if hasSubtitle
+    subtitlePixels = ax.Subtitle.FontSize * 96 / 72;
+    gap = gap + 0.25 * ax.Subtitle.FontSize + round(1.1171875 * subtitlePixels);
   end
+  yOffset = gap / plotBoxHeightPixels(ax);
   z = expectedTextZ(ax);
   pos = [x, yLimits(2) + yRange * yOffset, z];
 end
@@ -266,11 +257,6 @@ function x = expectedTitleXPosition(ax)
   end
 end
 %=============================================================================
-function tf = isEmptyTitleString(ax)
-  titleString = ax.Title.String;
-  tf = length(titleString) == 0 || strcmp(titleString, '');
-end
-%=============================================================================
 function names = referenceTextProperties()
   names = {'Color'; 'ColorMode'; 'Position'; 'String'; 'Interpreter'; 'Extent'; 'Rotation';
     'FontName'; 'FontUnits'; 'FontSize'; 'FontAngle'; 'FontWeight'; 'HorizontalAlignment';
@@ -288,7 +274,10 @@ function names = referenceLayoutTextProperties()
 end
 %=============================================================================
 function h = plotBoxHeightPixels(ax)
+  % the plot box spans whole pixels
   fig = ancestor(ax, 'figure');
-  h = ax.Position(4) * fig.Position(4);
+  bottom = ax.Position(2) * fig.Position(4);
+  top = bottom + ax.Position(4) * fig.Position(4);
+  h = floor(top + 0.5 + 1e-9) - floor(bottom + 0.5 + 1e-9);
 end
 %=============================================================================

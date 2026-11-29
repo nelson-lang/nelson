@@ -47,21 +47,64 @@ function print(varargin)
     error('Nelson:print:filenameExpected', 'A filename is required to print to a file.');
   end
 
-  % '-r<dpi>' is accepted for compatibility; the export resolution follows the
-  % figure size and is not resampled.
-  if ~isempty(resolution)
-    dpi = resolution(3:end);
-    if ~isempty(dpi) && isnan(str2double(dpi))
+  % '-r<dpi>': dots per inch of the output, 96 for one pixel per figure pixel; '-r0' is
+  % the screen resolution. Without it the output has 150 dots per inch.
+  dpi = [];
+  if length(resolution) > 2
+    dpi = str2double(resolution(3:end));
+    if isnan(dpi) || dpi < 0
       error('Nelson:print:invalidResolution', 'Invalid resolution: %s', resolution);
     end
   end
 
-  if isempty(device)
+  format = '';
+  if ~isempty(device)
+    format = localDeviceToFormat(device);
+  end
+  if ~isempty(dpi)
+    target = localTargetFile(filename, format);
+    if ~isempty(target)
+      scale = dpi / 96;
+      if dpi == 0
+        scale = 1;
+      end
+      __web_export_graphics__(fig, target, scale);
+      return
+    end
+  end
+  if isempty(format)
     saveas(fig, filename);
   else
-    format = localDeviceToFormat(device);
     saveas(fig, filename, format);
   end
+end
+%=============================================================================
+% Full path of the file a print with a resolution writes: the extension of the format is
+% added to a name without one. Empty when the name carries another extension than the
+% format: saveas then decides.
+function target = localTargetFile(filename, format)
+  target = '';
+  [folder, name, extension] = fileparts(filename);
+  if isempty(extension)
+    if isempty(format)
+      format = 'png';
+    end
+    extension = ['.', format];
+  elseif ~isempty(format) && ~strcmpi(extension(2:end), format) ...
+      && ~(strcmpi(format, 'jpg') && strcmpi(extension, '.jpeg')) ...
+      && ~(strcmpi(format, 'tif') && strcmpi(extension, '.tiff'))
+    return
+  end
+  if isempty(folder)
+    folder = pwd();
+  elseif ~localIsAbsolute(folder)
+    folder = fullfile(pwd(), folder);
+  end
+  target = fullfile(folder, [name, extension]);
+end
+%=============================================================================
+function tf = localIsAbsolute(folder)
+  tf = folder(1) == '/' || folder(1) == '\' || (length(folder) > 1 && folder(2) == ':');
 end
 %=============================================================================
 function txt = localScalarText(value)

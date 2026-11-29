@@ -25,6 +25,7 @@
 #include "GOUIGridLayout.h"
 #include "GOUITabGroup.h"
 #include "Error.hpp"
+#include "NelsonException.hpp"
 #include "ErrorID.hpp"
 #include "i18n.hpp"
 #include "GOGObjectsProperty.hpp"
@@ -276,6 +277,15 @@ createNewAxes(const ResolvedAxesParent& parent, const ArrayOfVector& properties,
         StringHelpers::to_lower(canonicalName);
         if (canonicalName != L"parent") {
             fp->findProperty(propname)->set(t[1]);
+            // A value given at creation is the choice of the user: its mode is manual, as
+            // when it is set afterwards.
+            GOGenericProperty* mode = fp->findProperty(propname + L"Mode", false);
+            if (mode) {
+                try {
+                    mode->set(ArrayOf::stringArray(GO_PROPERTY_VALUE_MANUAL_STR));
+                } catch (const NelsonException&) {
+                }
+            }
         }
         t.pop_front();
         t.pop_front();

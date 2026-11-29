@@ -100,10 +100,19 @@ namespace Nelson {
 // target), so a top view reports [0 1 0] like view(2) and a bottom view [0 -1 0] like view(0, -90).
 static void
 resolveDegenerateAutoUpVector(std::vector<double>& cameraUp,
-    const std::vector<double>& cameraCenter, const std::vector<double>& cameraPosition)
+    const std::vector<double>& cameraCenter, const std::vector<double>& cameraPosition,
+    const std::vector<double>& dataAspect)
 {
-    double forward[3] = { cameraCenter[0] - cameraPosition[0], cameraCenter[1] - cameraPosition[1],
-        cameraCenter[2] - cameraPosition[2] };
+    // the angle is the one shown: the data box scaled by its aspect ratio
+    double aspect[3] = { 1., 1., 1. };
+    for (int k = 0; k < 3 && dataAspect.size() >= 3; ++k) {
+        if (std::isfinite(dataAspect[k]) && dataAspect[k] > 0) {
+            aspect[k] = dataAspect[k];
+        }
+    }
+    double forward[3] = { (cameraCenter[0] - cameraPosition[0]) / aspect[0],
+        (cameraCenter[1] - cameraPosition[1]) / aspect[1],
+        (cameraCenter[2] - cameraPosition[2]) / aspect[2] };
     double forwardNorm
         = std::sqrt(forward[0] * forward[0] + forward[1] * forward[1] + forward[2] * forward[2]);
     if (forwardNorm <= 0) {
@@ -167,16 +176,6 @@ normalize3(std::vector<double>& value)
     value[1] /= n;
     value[2] /= n;
     return true;
-}
-
-static void
-expandProjectionRange(double& amin, double& amax)
-{
-    double range = amax - amin;
-    if (!std::isfinite(range) || range <= 0) {
-        return;
-    }
-    rerange(amin, amax, range * (1.0 + PROJECTION_CLIP_MARGIN));
 }
 
 static void
@@ -361,10 +360,6 @@ GOAxis::setupProjection(RenderInterface& gc, bool updateLimits)
             gc, zMappedMinRaw, zMappedMaxRaw, angleSpansWidth, position)) {
         return;
     }
-    if (!renderedAs2D()) {
-        expandProjectionRange(xmin, xmax);
-        expandProjectionRange(ymin, ymax);
-    }
     // The depth range must still hold the whole data box: the aspect rerange above may
     // shrink it, cutting a 2D patch drawn at ZLim(2) out of the view.
     zmin = std::min(zmin, zMappedMinRaw);
@@ -482,7 +477,8 @@ GOAxis::updateCamera()
 
         GOThreeVectorProperty* cameraPositionProperty = static_cast<GOThreeVectorProperty*>(
             findProperty(GO_CAMERA_POSITION_PROPERTY_NAME_STR));
-        resolveDegenerateAutoUpVector(cameraUp, cameraCenter, cameraPositionProperty->data());
+        resolveDegenerateAutoUpVector(cameraUp, cameraCenter, cameraPositionProperty->data(),
+            findVectorDoubleProperty(GO_DATA_ASPECT_RATIO_PROPERTY_NAME_STR));
 
         cameraUpProperty->value(cameraUp[0], cameraUp[1], cameraUp[2]);
     }

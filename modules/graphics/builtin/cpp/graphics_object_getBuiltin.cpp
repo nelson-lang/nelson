@@ -13,6 +13,7 @@
 #include "i18n.hpp"
 #include "GraphicsObject.hpp"
 #include "GOAxis.hpp"
+#include "GOText.hpp"
 #include "GOHelpers.hpp"
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
@@ -214,6 +215,34 @@ isAxesStateIndependentProperty(const std::wstring& name)
         || name == GO_USER_DATA_PROPERTY_NAME_STR || name == GO_TAG_PROPERTY_NAME_STR;
 }
 //=============================================================================
+// A title or a label read from its axes exists for the user from then on, a font read
+// from a text fixes the units of its size, and a label reads its Position where it is.
+static void
+noteUserRead(GraphicsObject* fp, const std::wstring& name)
+{
+    if (GOAxis* axis = dynamic_cast<GOAxis*>(fp)) {
+        if (name == GO_TITLE_PROPERTY_NAME_STR || name == GO_SUBTITLE_PROPERTY_NAME_STR
+            || name == GO_X_LABEL_PROPERTY_NAME_STR || name == GO_Y_LABEL_PROPERTY_NAME_STR
+            || name == GO_Z_LABEL_PROPERTY_NAME_STR) {
+            axis->markTextReachedByUser(name);
+        } else if (name == GO_OUTER_POSITION_PROPERTY_NAME_STR) {
+            // the outer box of a plot box placed by its Position follows its decorations
+            axis->refreshOuterPositionFromPosition();
+        }
+        return;
+    }
+    GOText* text = dynamic_cast<GOText*>(fp);
+    if (!text) {
+        return;
+    }
+    if (name == GO_POSITION_PROPERTY_NAME_STR) {
+        // a ruler label reports where its axes draws it
+        text->refreshAutoLabelPosition();
+    } else if (name == GO_FONT_SIZE_PROPERTY_NAME_STR || name == GO_FONT_UNITS_PROPERTY_NAME_STR) {
+        text->settleFontSize();
+    }
+}
+//=============================================================================
 ArrayOfVector
 Nelson::GraphicsGateway::graphics_object_getBuiltin(
     Evaluator* eval, int nLhs, const ArrayOfVector& argIn)
@@ -242,6 +271,7 @@ Nelson::GraphicsGateway::graphics_object_getBuiltin(
         ArrayOfVector values;
         values.reserve(fieldnames.size());
         for (const auto& name : fieldnames) {
+            noteUserRead(fp, name);
             values << propertyValueForUser(eval, fp, fp->findProperty(name), name);
         }
         retval << ArrayOf::structScalar(fieldnames, values);
@@ -268,6 +298,7 @@ Nelson::GraphicsGateway::graphics_object_getBuiltin(
         // own property set, so this runs per handle.
         std::wstring propname = fp->resolvePartialPropertyName(requestedPropname);
         checkPropertyAppliesToObject(fp, propname);
+        noteUserRead(fp, propname);
         retval << propertyValueForUser(eval, fp, fp->findProperty(propname), propname);
     }
     return retval;

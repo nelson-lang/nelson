@@ -236,6 +236,10 @@ ExportGraphics(GOFigureHost* host, const std::wstring& filename, IMAGE_FORMAT fo
     return ExportGraphicsAtScale(host, filename, format, 150.0 / 96.0);
 }
 //=============================================================================
+// A print at 1200 dpi is 12.5 times the layout; the image stays under a hundred megapixels.
+static const double maxExportScale = 16.0;
+static const double maxExportPixels = 1e8;
+//=============================================================================
 bool
 ExportGraphicsAtScale(
     GOFigureHost* host, const std::wstring& filename, IMAGE_FORMAT format, double exportScale)
@@ -244,14 +248,15 @@ ExportGraphicsAtScale(
     if (!figure) {
         return false;
     }
-    if (!std::isfinite(exportScale) || exportScale <= 0 || exportScale > 4) {
+    if (!std::isfinite(exportScale) || exportScale <= 0 || exportScale > maxExportScale) {
         return false;
     }
     const int layoutWidth = figure->getLayoutWidth();
     const int layoutHeight = figure->getLayoutHeight();
     const int width = static_cast<int>(std::ceil(layoutWidth * exportScale));
     const int height = static_cast<int>(std::ceil(layoutHeight * exportScale));
-    if (width <= 0 || height <= 0) {
+    if (width <= 0 || height <= 0
+        || static_cast<double>(width) * static_cast<double>(height) > maxExportPixels) {
         return false;
     }
     const int previousWidth = figure->getWidth();

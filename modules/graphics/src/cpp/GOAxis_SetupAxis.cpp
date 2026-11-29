@@ -111,6 +111,22 @@ GOAxis::computeAxisEdges(RenderInterface& gc, const std::vector<double>& limits)
 {
     std::vector<double> model;
     gc.getModelviewMatrix(model);
+    // A view along a data axis or a level view leaves a zero sign: it resolves as for a slightly
+    // larger azimuth or elevation.
+    double m2 = model[2];
+    double m6 = model[6];
+    double m10 = model[10];
+    const double tie = 1e-9 * std::max({ std::fabs(m2), std::fabs(m6), std::fabs(m10) });
+    if (!is2D() && (std::fabs(m2) > tie || std::fabs(m6) > tie)) {
+        if (std::fabs(m10) <= tie) {
+            m10 = 1.;
+        }
+        if (m10 > 0. && std::fabs(m2) <= tie) {
+            m2 = -m6;
+        } else if (m10 > 0. && std::fabs(m6) <= tie) {
+            m6 = m2;
+        }
+    }
     auto flipXValue = [&limits](double t) { return t == limits[0] ? limits[1] : limits[0]; };
     auto flipYValue = [&limits](double t) { return t == limits[2] ? limits[3] : limits[2]; };
     auto flipZValue = [&limits](double t) { return t == limits[4] ? limits[5] : limits[4]; };
@@ -126,25 +142,25 @@ GOAxis::computeAxisEdges(RenderInterface& gc, const std::vector<double>& limits)
     } else {
         y1pos[2] = limits[5];
     }
-    if ((model[10] > 0) && (model[6] > 0)) {
+    if ((m10 > 0) && (m6 > 0)) {
         if (x1pos[2] == limits[4]) {
             x1pos[1] = limits[3];
         } else {
             x1pos[1] = limits[2];
         }
-    } else if ((model[10] > 0) && (model[6] <= 0)) {
+    } else if ((m10 > 0) && (m6 <= 0)) {
         if (x1pos[2] == limits[4]) {
             x1pos[1] = limits[2];
         } else {
             x1pos[1] = limits[3];
         }
-    } else if ((model[10] <= 0) && (model[6] > 0)) {
+    } else if ((m10 <= 0) && (m6 > 0)) {
         if (x1pos[2] == limits[4]) {
             x1pos[1] = limits[2];
         } else {
             x1pos[1] = limits[3];
         }
-    } else if ((model[10] <= 0) && (model[6] <= 0)) {
+    } else if ((m10 <= 0) && (m6 <= 0)) {
         if (x1pos[2] == limits[4]) {
             x1pos[1] = limits[3];
         } else {
@@ -153,25 +169,25 @@ GOAxis::computeAxisEdges(RenderInterface& gc, const std::vector<double>& limits)
     }
     x2pos[1] = flipYValue(x1pos[1]);
     x2pos[2] = x1pos[2];
-    if ((model[10] > 0) && (model[2] > 0)) {
+    if ((m10 > 0) && (m2 > 0)) {
         if (y1pos[2] == limits[4]) {
             y1pos[0] = limits[1];
         } else {
             y1pos[0] = limits[0];
         }
-    } else if ((model[10] <= 0) && (model[2] > 0)) {
+    } else if ((m10 <= 0) && (m2 > 0)) {
         if (y1pos[2] == limits[4]) {
             y1pos[0] = limits[0];
         } else {
             y1pos[0] = limits[1];
         }
-    } else if ((model[10] > 0) && (model[2] <= 0)) {
+    } else if ((m10 > 0) && (m2 <= 0)) {
         if (y1pos[2] == limits[4]) {
             y1pos[0] = limits[0];
         } else {
             y1pos[0] = limits[1];
         }
-    } else if ((model[10] <= 0) && (model[2] <= 0)) {
+    } else if ((m10 <= 0) && (m2 <= 0)) {
         if (y1pos[2] == limits[4]) {
             y1pos[0] = limits[1];
         } else {
@@ -180,38 +196,38 @@ GOAxis::computeAxisEdges(RenderInterface& gc, const std::vector<double>& limits)
     }
     y2pos[0] = flipXValue(y1pos[0]);
     y2pos[2] = y1pos[2];
-    if (model[6] > 0) {
+    if (m6 > 0) {
         z1pos[0] = limits[1];
     } else {
         z1pos[0] = limits[0];
     }
-    if (model[2] > 0) {
+    if (m2 > 0) {
         z1pos[1] = limits[2];
     } else {
         z1pos[1] = limits[3];
     }
-    if ((model[10] >= 0) && (model[6] >= 0) && (model[2] >= 0)) {
+    if ((m10 >= 0) && (m6 >= 0) && (m2 >= 0)) {
         z2pos[0] = limits[1];
         z2pos[1] = limits[3];
-    } else if ((model[10] >= 0) && (model[6] >= 0) && (model[2] < 0)) {
+    } else if ((m10 >= 0) && (m6 >= 0) && (m2 < 0)) {
         z2pos[0] = limits[0];
         z2pos[1] = limits[3];
-    } else if ((model[10] >= 0) && (model[6] < 0) && (model[2] >= 0)) {
+    } else if ((m10 >= 0) && (m6 < 0) && (m2 >= 0)) {
         z2pos[0] = limits[1];
         z2pos[1] = limits[2];
-    } else if ((model[10] >= 0) && (model[6] < 0) && (model[2] < 0)) {
+    } else if ((m10 >= 0) && (m6 < 0) && (m2 < 0)) {
         z2pos[0] = limits[0];
         z2pos[1] = limits[2];
-    } else if ((model[10] < 0) && (model[6] >= 0) && (model[2] >= 0)) {
+    } else if ((m10 < 0) && (m6 >= 0) && (m2 >= 0)) {
         z2pos[0] = limits[0];
         z2pos[1] = limits[2];
-    } else if ((model[10] < 0) && (model[6] >= 0) && (model[2] < 0)) {
+    } else if ((m10 < 0) && (m6 >= 0) && (m2 < 0)) {
         z2pos[0] = limits[1];
         z2pos[1] = limits[2];
-    } else if ((model[10] < 0) && (model[6] < 0) && (model[2] >= 0)) {
+    } else if ((m10 < 0) && (m6 < 0) && (m2 >= 0)) {
         z2pos[0] = limits[0];
         z2pos[1] = limits[3];
-    } else if ((model[10] < 0) && (model[6] < 0) && (model[2] < 0)) {
+    } else if ((m10 < 0) && (m6 < 0) && (m2 < 0)) {
         z2pos[0] = limits[1];
         z2pos[1] = limits[3];
     }

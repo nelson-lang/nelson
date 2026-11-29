@@ -887,11 +887,20 @@ RenderQt::quadStrips(const std::vector<std::vector<coloredPoint>>& faces, bool f
             }
         }
         bspPrimitives.reserve(bspPrimitives.size() + primitiveCount);
+        // Edges walk the faces only when both come in the same strips: row strips of faces
+        // and cell quads of edges are walked apart.
+        bool alignedEdges = faceStrips->empty() || faceStrips->size() == edgeStrips->size();
+        for (size_t i = 0; alignedEdges && i < faceStrips->size(); ++i) {
+            alignedEdges = (*faceStrips)[i].size() == (*edgeStrips)[i].size();
+        }
         for (size_t i = 0; i < stripCount; ++i) {
             const std::vector<coloredPoint>* faceStrip
                 = i < faceStrips->size() ? &(*faceStrips)[i] : nullptr;
             const std::vector<coloredPoint>* edgeStrip
-                = i < edgeStrips->size() ? &(*edgeStrips)[i] : nullptr;
+                = alignedEdges && i < edgeStrips->size() ? &(*edgeStrips)[i] : nullptr;
+            if (!faceStrip && !edgeStrip) {
+                continue;
+            }
             const std::vector<coloredPoint>& source = faceStrip ? *faceStrip : *edgeStrip;
             for (size_t j = 2; j + 1 < source.size(); j += 2) {
                 std::vector<point> pts = { point(source[j - 2].x, source[j - 2].y, source[j - 2].z),
@@ -955,6 +964,17 @@ RenderQt::quadStrips(const std::vector<std::vector<coloredPoint>>& faces, bool f
                 }
                 if (edgeStrip) {
                     appendQuadEdges(pts, colorFromPoint((*edgeStrip)[j - 2]));
+                }
+            }
+        }
+        if (!alignedEdges) {
+            for (const auto& edges : *edgeStrips) {
+                for (size_t j = 2; j + 1 < edges.size(); j += 2) {
+                    appendQuadEdges({ point(edges[j - 2].x, edges[j - 2].y, edges[j - 2].z),
+                                        point(edges[j - 1].x, edges[j - 1].y, edges[j - 1].z),
+                                        point(edges[j + 1].x, edges[j + 1].y, edges[j + 1].z),
+                                        point(edges[j].x, edges[j].y, edges[j].z) },
+                        colorFromPoint(edges[j - 2]));
                 }
             }
         }
@@ -1740,7 +1760,7 @@ RenderQt::measureText(std::wstring txt, const FontSpec& fntSpec, AlignmentFlag x
     QFont fnt = Nelson::qFontFromSpec(fntSpec);
     size_t nbLines;
     QRect sze = boundingRectMultiLine(txt, fnt, nbLines);
-    width = sze.width();
+    width = Nelson::textAdvanceWidth(txt, fnt);
     height = sze.height();
     yoffset = -height;
     xoffset = 0;
@@ -1764,7 +1784,8 @@ RenderQt::putText(double x, double y, std::wstring txt, std::vector<double> colo
     size_t nbLines;
     QRect sze = boundingRectMultiLine(txt, fnt, nbLines);
     QFontMetrics fm(fnt);
-    int width = sze.width();
+    // the text is aligned by the width it advances, as the reference does
+    int width = Nelson::textAdvanceWidth(txt, fnt);
     int height = sze.height();
     double xdelta = 0.;
     double ydelta = 0.;
@@ -1795,16 +1816,16 @@ RenderQt::putText(double x, double y, std::wstring txt, std::vector<double> colo
     pnt->save();
     pnt->translate(pos);
     pnt->rotate(-rotation);
-    auto drawLine = [&](const std::wstring& line, int baseline) {
+    auto drawLine = [&](const std::wstring& line, int shift, int baseline) {
         QString qText = Nelson::wstringToQString(line);
         if (renderName == L"SVG") {
             QPainterPath path;
-            path.addText(QPointF(0, baseline), fnt, qText);
+            path.addText(QPointF(shift, baseline), fnt, qText);
             pnt->setPen(Qt::NoPen);
             pnt->setBrush(QBrush(textColor));
             pnt->drawPath(path);
         } else {
-            pnt->drawText(0, baseline, qText);
+            pnt->drawText(shift, baseline, qText);
         }
     };
     if (nbLines > 1) {
@@ -1813,11 +1834,14 @@ RenderQt::putText(double x, double y, std::wstring txt, std::vector<double> colo
         // offsets computed from the block height expect them.
         const std::vector<std::wstring> lines = splitEoLText(txt);
         const int lineSpacing = fm.lineSpacing();
+        // each line is centred or right aligned on its own
+        const double fraction = xflag == Mean ? 0.5 : (xflag == Max ? 1.0 : 0.0);
         for (size_t k = 0; k < lines.size(); ++k) {
-            drawLine(lines[k], -static_cast<int>(lines.size() - 1 - k) * lineSpacing);
+            drawLine(lines[k], Nelson::textLineShift(lines[k], fnt, width, fraction),
+                -static_cast<int>(lines.size() - 1 - k) * lineSpacing);
         }
     } else {
-        drawLine(txt, 0);
+        drawLine(txt, 0, 0);
     }
     pnt->restore();
     pnt->setPen(pen);

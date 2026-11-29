@@ -529,7 +529,7 @@
       </tr>
       <tr>
         <td><b>XAxis</b></td>
-        <td>expose l&apos;état de règle utilisé pour graduations, limites, échelle et libellés.</td>
+        <td>expose l&apos;état de règle utilisé pour graduations, limites, échelle et libellés. Sa propriété Exponent est la puissance de dix commune aux libellés des graduations, choisie par les axes (ExponentMode 'auto') ou donnée (ExponentMode 'manual') ; 0 écrit les valeurs en entier.</td>
         <td>Type: objet règle d&apos;axe. Valeurs prises en charge: objet règle d&apos;axe associé à la direction x.</td>
       </tr>
       <tr>
@@ -629,7 +629,7 @@
       </tr>
       <tr>
         <td><b>YAxis</b></td>
-        <td>expose l&apos;état de règle utilisé pour graduations, limites, échelle et libellés.</td>
+        <td>expose l&apos;état de règle utilisé pour graduations, limites, échelle et libellés. Sa propriété Exponent est la puissance de dix commune aux libellés des graduations, choisie par les axes (ExponentMode 'auto') ou donnée (ExponentMode 'manual') ; 0 écrit les valeurs en entier.</td>
         <td>Type: objet règle d&apos;axe. Valeurs prises en charge: objet règle d&apos;axe associé à la direction y.</td>
       </tr>
       <tr>
@@ -729,7 +729,7 @@
       </tr>
       <tr>
         <td><b>ZAxis</b></td>
-        <td>expose l&apos;état de règle utilisé pour graduations, limites, échelle et libellés.</td>
+        <td>expose l&apos;état de règle utilisé pour graduations, limites, échelle et libellés. Sa propriété Exponent est la puissance de dix commune aux libellés des graduations, choisie par les axes (ExponentMode 'auto') ou donnée (ExponentMode 'manual') ; 0 écrit les valeurs en entier.</td>
         <td>Type: objet règle d&apos;axe. Valeurs prises en charge: objet règle d&apos;axe associé à la direction z.</td>
       </tr>
       <tr>

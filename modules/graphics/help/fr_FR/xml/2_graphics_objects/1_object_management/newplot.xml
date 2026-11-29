@@ -25,6 +25,12 @@
   <description>
     <p>
       <b>newplot</b> prépare une figure et des axes pour les commandes graphiques.          </p>
+    <p>La propriété <b>NextPlot</b> des axes choisit ce qui est préparé :</p>
+    <p>'add' garde les axes et leurs enfants tels quels.</p>
+    <p>'replacechildren' supprime les enfants des axes et garde leurs propriétés.</p>
+    <p>'replace' supprime les enfants des axes et remet toutes leurs propriétés, sauf Position et Units, à leur valeur par défaut. Sur des axes à deux règles y, seul le côté actif est vidé.</p>
+    <p>'replaceall' supprime les enfants des axes et remet toutes leurs propriétés, sauf Position et Units, à leur valeur par défaut, des deux côtés pour des axes à deux règles y.</p>
+    <p>Les fonctions de tracé comme plot, bar ou surf appellent <b>newplot</b> : une propriété fixée sur les axes avant le tracé (taille de police, grille, étiquette Tag) est remise à sa valeur par défaut par le tracé, sauf si NextPlot vaut 'add' ou 'replacechildren'. Fixez-la après le tracé.</p>
   </description>
   <used_function />
   <bibliography />

@@ -26,8 +26,8 @@ pbaspect([2 1 1])
 a = pbaspect();
 asserts.isequal(a, [2 1 1]);
 ax = gca();
-asserts.isapprox(ax.XTick, -2:0.5:2, 1e-12);
-asserts.isapprox(ax.YTick, [-2 0 2], 1e-12);
+asserts.isapprox(ax.XTick, -2:2, 1e-12);
+asserts.isapprox(ax.YTick, -2:2, 1e-12);
 asserts.isapprox(ax.ZTick, [-0.5 0 0.5], 1e-12);
 %=============================================================================
 m = pbaspect('mode');
@@ -35,9 +35,9 @@ asserts.isequal(m, 'manual');
 %=============================================================================
 pbaspect('auto');
 a = pbaspect();
-asserts.isapprox(a, [1 0.89488791017342773 0.7180768895784686], 1e-12);
+asserts.isapprox(a, [1 0.8947878288182486 0.7177735316102327], 1e-12);
 ax = gca();
-asserts.isapprox(ax.XTick, -2:0.5:2, 1e-12);
+asserts.isapprox(ax.XTick, -2:2, 1e-12);
 asserts.isapprox(ax.YTick, -2:1:2, 1e-12);
 asserts.isapprox(ax.ZTick, [-0.5 0 0.5], 1e-12);
 m = pbaspect('mode');

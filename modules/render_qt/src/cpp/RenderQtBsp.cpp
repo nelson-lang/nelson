@@ -69,6 +69,26 @@ normalizePoint(point value)
     return value;
 }
 //=============================================================================
+// A quad whose fourth corner leaves the plane of the first three: a mesh cell on a curved
+// surface. One plane for it would order its neighbours wrongly.
+bool
+nonPlanarQuad(const std::vector<RenderQtBspVertex>& vertices)
+{
+    if (vertices.size() != 4) {
+        return false;
+    }
+    const point normal = normalizePoint(crossPoint(subtractPoint(vertices[1].eye, vertices[0].eye),
+        subtractPoint(vertices[2].eye, vertices[0].eye)));
+    double size = 0.;
+    for (size_t i = 0; i < 4; ++i) {
+        const point side = subtractPoint(vertices[(i + 1) % 4].eye, vertices[i].eye);
+        size = std::max(size, std::sqrt(dotPoint(side, side)));
+    }
+    const double offset
+        = std::fabs(dotPoint(normal, subtractPoint(vertices[3].eye, vertices[0].eye)));
+    return offset > 1e-6 * size;
+}
+//=============================================================================
 BspPlane
 planeForPrimitive(const RenderQtBspPrimitive& primitive)
 {
@@ -582,11 +602,25 @@ RenderQt::appendBspPolygon(const std::vector<point>& vertices, const QColor& fil
         mapped.edgeToNext = ownOutline ? (*edgeVisible)[i] : true;
         primitive.vertices.push_back(mapped);
     }
-    primitive.vertices = clipPolygonToViewVolume(std::move(primitive.vertices));
-    if (primitive.vertices.size() < 3 || projectedArea(primitive) <= BSP_EPSILON) {
-        return;
+    // a curved quad goes in as two triangles, its diagonal left unstroked
+    std::vector<std::vector<RenderQtBspVertex>> parts;
+    if (nonPlanarQuad(primitive.vertices)) {
+        const auto& v = primitive.vertices;
+        parts.push_back({ v[1], v[2], v[3] });
+        parts.push_back({ v[3], v[0], v[1] });
+        parts[0][2].edgeToNext = false;
+        parts[1][2].edgeToNext = false;
+    } else {
+        parts.push_back(std::move(primitive.vertices));
     }
-    appendBspPrimitive(std::move(primitive));
+    for (auto& part : parts) {
+        RenderQtBspPrimitive piece = primitive;
+        piece.vertices = clipPolygonToViewVolume(std::move(part));
+        if (piece.vertices.size() < 3 || projectedArea(piece) <= BSP_EPSILON) {
+            continue;
+        }
+        appendBspPrimitive(std::move(piece));
+    }
     if (!drawOutline || ownOutline) {
         return;
     }
@@ -625,11 +659,23 @@ RenderQt::appendBspInterpolatedPolygon(const std::vector<point>& vertices,
         mapped.hasColor = true;
         primitive.vertices.push_back(mapped);
     }
-    primitive.vertices = clipPolygonToViewVolume(std::move(primitive.vertices));
-    if (primitive.vertices.size() < 3 || projectedArea(primitive) <= BSP_EPSILON) {
-        return;
+    // a curved quad goes in as two triangles
+    std::vector<std::vector<RenderQtBspVertex>> parts;
+    if (nonPlanarQuad(primitive.vertices)) {
+        const auto& v = primitive.vertices;
+        parts.push_back({ v[1], v[2], v[3] });
+        parts.push_back({ v[3], v[0], v[1] });
+    } else {
+        parts.push_back(std::move(primitive.vertices));
     }
-    appendBspPrimitive(std::move(primitive));
+    for (auto& part : parts) {
+        RenderQtBspPrimitive piece = primitive;
+        piece.vertices = clipPolygonToViewVolume(std::move(part));
+        if (piece.vertices.size() < 3 || projectedArea(piece) <= BSP_EPSILON) {
+            continue;
+        }
+        appendBspPrimitive(std::move(piece));
+    }
     if (!drawOutline) {
         return;
     }
@@ -712,16 +758,25 @@ RenderQt::drawBspPrimitive(const RenderQtBspPrimitive& primitive)
             }
         } else {
             pnt->setBrush(QBrush(primitive.fillColor));
+            pnt->setPen(Qt::NoPen);
+            pnt->drawPolygon(polygon);
             // Antialiased neighbours leave a half-covered seam along a shared or cut edge:
-            // a one pixel stroke in the fill colour closes it on an opaque face.
+            // a one pixel stroke in the fill colour closes it on an opaque face. An edge
+            // stroked as an outline is left alone, else the seam eats half of its line.
             if (opaqueFill && pnt->testRenderHint(QPainter::Antialiasing)) {
+                const bool outlined = primitive.lineStyle != GO_PROPERTY_VALUE_NONE_STR
+                    && primitive.lineWidth > 0. && primitive.lineColor.alpha() != 0;
                 QPen seamPen(primitive.fillColor);
                 seamPen.setWidthF(1.0);
+                pnt->setBrush(Qt::NoBrush);
                 pnt->setPen(seamPen);
-            } else {
-                pnt->setPen(Qt::NoPen);
+                const int n = polygon.size();
+                for (int i = 0; i < n; ++i) {
+                    if (!outlined || !primitive.vertices[static_cast<size_t>(i)].edgeToNext) {
+                        pnt->drawLine(polygon[i], polygon[(i + 1) % n]);
+                    }
+                }
             }
-            pnt->drawPolygon(polygon);
         }
         if (primitive.lineStyle != GO_PROPERTY_VALUE_NONE_STR && primitive.lineWidth > 0.
             && primitive.lineColor.alpha() != 0) {

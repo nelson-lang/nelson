@@ -19,15 +19,28 @@ function varargout = subplot(varargin)
   [m, n, p, ax, reuseAx, extraArgs] = parseSubplotArguments(varargin);
   position = subplotCellPosition(m, n, p);
   [fig, reuseAx] = placeReusedAxes(reuseAx, position);
-  [children, found] = clearOverlappingCells(fig, position, reuseAx);
+  [children, found, cellAx] = clearOverlappingCells(fig, position, reuseAx, [m, n]);
+  created = false;
   if (~isempty(reuseAx))
     axes(reuseAx);
     ax = reuseAx;
+  elseif (found && isempty(ax))
+    % the axes that already fills this cell becomes the current one
+    ax = cellAx;
   elseif (~found || isempty(ax))
     ax = axes('Position', position, 'LineStyleOrder', '-', 'Box', 'off');
+    created = true;
   end
   if (~isempty(extraArgs))
     set(ax, extraArgs{:});
+  end
+  if (isscalar(ax) && isgraphics(ax, 'axes'))
+    % the plot box shrinks when its decorations pass the margins of this cell
+    ax.SubplotCell_Hidden = [m, n, position];
+    if created
+      % under a figure title the new cell takes the place its grid took
+      ax.Position = placeUnderFigureTitle(fig, ax, [m, n, position]);
+    end
   end
   if (isscalar(p) && isgraphics(ax, 'axes') && isSameGrid(children, ax, [m, n]))
     % auto FontSize of a grid cell follows the grid size
@@ -121,9 +134,10 @@ function [fig, reuseAx] = placeReusedAxes(reuseAx, position)
   end
 end
 %=============================================================================
-function [children, found] = clearOverlappingCells(fig, position, reuseAx)
+function [children, found, cellAx] = clearOverlappingCells(fig, position, reuseAx, grid)
   children = allchild(fig);
   found = false;
+  cellAx = [];
   childrenToDelete = [];
   for (i = 1:length(children))
     if (~isempty(reuseAx) && isequal(children(i), reuseAx))
@@ -135,9 +149,15 @@ function [children, found] = clearOverlappingCells(fig, position, reuseAx)
       continue;
     end
     currentPosition = children(i).Position;
+    % a cell of the same grid moved by a figure title is still that cell
+    cell = gridCellOf(fig, children(i));
+    if (numel(cell) == 6 && isequal(cell(1:2), grid))
+      currentPosition = cell(3:6);
+    end
     if (isempty(reuseAx) && all(abs(currentPosition - position) < 1e-12))
       axes(children(i));
       found = true;
+      cellAx = children(i);
     elseif (intersectionBetweenRectangles(currentPosition, position))
       childrenToDelete = [childrenToDelete, i];
     end
@@ -195,5 +215,56 @@ function tf = intersectionBetweenRectangles(rectangle1, rectangle2)
   if ~inside
     tf = (right - left) * (top - bottom) > .01;
   end
+end
+%=============================================================================
+function cell = gridCellOf(fig, child)
+  % the grid cell of a subplot axes, also once a figure title moved it
+  cell = [];
+  if ~isgraphics(child, 'axes')
+    return
+  end
+  try
+    cell = child.SubplotCell_Hidden;
+  catch
+    cell = [];
+  end
+  if numel(cell) == 6 && cell(1) >= 1
+    return
+  end
+  cell = [];
+  layout = subplotTitleLayout(fig);
+  for k = 1:size(layout.cells, 1)
+    if isequal(layout.cells{k, 1}, child)
+      cell = layout.cells{k, 2};
+      return
+    end
+  end
+end
+%=============================================================================
+function layout = subplotTitleLayout(fig)
+  layout = struct('scale', 1, 'cells', {cell(0, 2)});
+  if isappdata(fig, '__SubplotTitleLayout__')
+    layout = getappdata(fig, '__SubplotTitleLayout__');
+  end
+end
+%=============================================================================
+function position = placeUnderFigureTitle(fig, ax, gridCell)
+  % under a figure title a new cell shrinks toward the bottom like the rest of its grid
+  position = gridCell(3:6);
+  if ~isappdata(fig, '__SubplotTitleLayout__')
+    return
+  end
+  layout = getappdata(fig, '__SubplotTitleLayout__');
+  position([2 4]) = position([2 4]) * layout.scale;
+  % a grid narrowed for the decorations of one of its cells narrows them all
+  for k = 1:size(layout.cells, 1)
+    sibling = layout.cells{k, 1};
+    siblingCell = layout.cells{k, 2};
+    if isgraphics(sibling) && isequal(siblingCell(1:2), gridCell(1:2)) && siblingCell(5) > 0
+      position(3) = min(position(3), gridCell(5) * sibling.Position(3) / siblingCell(5));
+    end
+  end
+  layout.cells(end + 1, :) = {ax, gridCell};
+  setappdata(fig, '__SubplotTitleLayout__', layout);
 end
 %=============================================================================

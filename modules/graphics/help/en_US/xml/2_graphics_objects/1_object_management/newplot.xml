@@ -24,6 +24,12 @@
   <description>
     <p>
       <b>newplot</b> prepares a figure and axes for graphics commands.</p>
+    <p>The <b>NextPlot</b> property of the axes selects what is prepared:</p>
+    <p>'add' keeps the axes and its children as they are.</p>
+    <p>'replacechildren' deletes the children of the axes and keeps its properties.</p>
+    <p>'replace' deletes the children of the axes and resets all its properties, except Position and Units, to their default values. On an axes with two y rulers, only the active side is cleared.</p>
+    <p>'replaceall' deletes the children of the axes and resets all its properties, except Position and Units, on both sides of an axes with two y rulers.</p>
+    <p>Plotting functions such as plot, bar or surf call <b>newplot</b>: a property set on the axes before the plot (a font size, a grid, a tag) is reset by the plot unless NextPlot is 'add' or 'replacechildren'. Set it after the plot.</p>
   </description>
   <used_function />
   <bibliography />

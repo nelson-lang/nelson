@@ -37,8 +37,8 @@ asserts.isequal(ax.XTick, 0:10:50);
 asserts.isequal(ax.ZLim, [-10 10]);
 asserts.isequal(ax.ZTick, -10:5:10);
 asserts.isequal(t.Units, 'data');
-asserts.isapprox(t.Position(1), 37.0484, 1e-3);
-asserts.isapprox(t.Position(3), 13.7130, 1e-3);
+asserts.isapprox(t.Position(1), 37.0805664529206, 1e-5);
+asserts.isapprox(t.Position(3), 13.7486327724319, 1e-5);
 % The curtain reads as coloured ribbon lines above light curtains: the fill is
 % white, the edges interpolate the per-vertex colours, and the two baseline
 % vertices of every row are white so the vertical drops and the baseline fade

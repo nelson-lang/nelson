@@ -22,6 +22,8 @@ for ax = [a2 a3]
   for projection = {'orthographic', 'perspective'}
     set(ax, 'Projection', projection{1});
     __web_figure_action__(fh, jsonencode(struct('action', 'fit', 'axesHandle', ah)));
+    % the projection of a 3D view decides the room its decorations take in the grid
+    slots = [a1.Position; a2.Position; a3.Position; a4.Position];
     for movement = [0.1 -0.6; -0.05 0.45]
       limits = [ax.XLim; ax.YLim; ax.ZLim];
       camera = ax.CameraPosition; target = ax.CameraTarget;

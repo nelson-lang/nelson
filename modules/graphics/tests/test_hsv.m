@@ -26,7 +26,7 @@ asserts.isequal(ax.ZLim, [-10 10]);
 asserts.isequal(ax.XTick, 0:10:50);
 asserts.isequal(ax.YTick, 0:10:50);
 asserts.isequal(ax.ZTick, -10:5:10);
-asserts.isapprox(ax.PlotBoxAspectRatio, [1 0.894887910173428 0.718076889578469], 1e-12);
+asserts.isapprox(ax.PlotBoxAspectRatio, [1 0.8947878288182486 0.7177735316102327], 1e-12);
 r = hsv(64);
 ref = [
   1.0000, 0, 0;

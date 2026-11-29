@@ -50,9 +50,24 @@ axesPositionNormalized(GraphicsObject* peer);
 NLSGRAPHICS_IMPEXP std::vector<double>
 axesDrawnBox(GraphicsObject* peer, const std::vector<double>& box, double width, double height);
 //=============================================================================
+// True when a decoration (outside legend, colorbar) took room around the peer.
+NLSGRAPHICS_IMPEXP bool
+axesHasLayoutDecorations(GraphicsObject* peer);
+//=============================================================================
 // Outer box of the peer before its decorations took room; false when none does.
 NLSGRAPHICS_IMPEXP bool
 axesLayoutBaseOuterPosition(GraphicsObject* peer, std::vector<double>& outerPosition);
+//=============================================================================
+// The room the tick labels, labels and title of the peer take changed since its outside
+// decorations were placed: they are laid out again.
+NLSGRAPHICS_IMPEXP void
+refreshAxesLayoutDecorations(GraphicsObject* peer);
+//=============================================================================
+// The units of the peer changed: the boxes kept for it follow, so that they still read as
+// the same places.
+NLSGRAPHICS_IMPEXP void
+axesLayoutUnitsChanged(GraphicsObject* peer, const std::wstring& previousUnits,
+    const std::wstring& currentUnits, double width, double height);
 //=============================================================================
 // Gives the slot of a decoration back to the peer; no-op when it holds none.
 NLSGRAPHICS_IMPEXP void

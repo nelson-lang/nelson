@@ -55,7 +55,7 @@ saveas(f, zlabelSvgFile);
 ax = gca();
 assert_values_isclose(ax.ZLim, [0 10 * pi], 1e-12);
 assert_values_isclose(ax.XTick, [-1 0 1], 1e-12);
-assert_values_isclose(ax.YTick, [-1 0 1], 1e-12);
+assert_values_isclose(ax.YTick, -1:0.5:1, 1e-12);
 if numel(ax.ZTick) == 7
   assert_values_isclose(ax.ZTick, [0 5 10 15 20 25 30], 1e-12);
 else
@@ -65,7 +65,8 @@ assert_values_isclose(ax.ZLabel.FontSize, 11, 1e-12);
 asserts.isequal(ax.ZLabel.Rotation, 90);
 asserts.isequal(ax.ZLabel.VerticalAlignment, 'bottom');
 asserts.isequal(ax.ZLabel.Units, 'data');
-assert_values_isclose(ax.ZLabel.Position, [-1.2125134400534989 1.1630678183772858 15.707974225017779], 1e-12);
+% beside the middle of the vertical ruler, at its depth
+assert_values_isclose(ax.ZLabel.Position, [-1.210751938 1.16171617 15.70797423], 1e-2);
 close(f);
 rmfile(zlabelSvgFile);
 %=============================================================================

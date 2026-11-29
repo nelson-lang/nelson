@@ -62,8 +62,8 @@ asserts.isapprox(ax.XLim, [-4 4], geometryTolerance);
 asserts.isapprox(ax.XTick, -4:2:4, geometryTolerance);
 asserts.isapprox(ax.YLim, [-4 4], geometryTolerance);
 asserts.isapprox(ax.YTick, -4:2:4, geometryTolerance);
-asserts.isapprox(ax.ZLim, [-8 8], geometryTolerance);
-asserts.isapprox(ax.ZTick, -8:2:8, geometryTolerance);
+asserts.isapprox(ax.ZLim, [min(z(:)) 10], geometryTolerance);
+asserts.isapprox(ax.ZTick, -5:5:10, geometryTolerance);
 close(f);
 %=============================================================================
 f = figure('Visible', 'off');
@@ -83,7 +83,7 @@ asserts.isapprox(ax.XLim, [-2 2], geometryTolerance);
 asserts.isapprox(ax.YLim, [-2 2], geometryTolerance);
 asserts.isapprox(ax.ZLim, [-1 1], geometryTolerance);
 asserts.isequal(t.Units, 'data');
-asserts.isapprox(t.Position, [1.44111722097306 2.59984428757944 0.187535122352313], titleTolerance);
+asserts.isapprox(t.Position, [1.4448649271925 2.60659815881876 0.209424573229143], titleTolerance);
 close(f);
 %=============================================================================
 f = createVisualFigure(figureInnerPosition);

@@ -11,10 +11,9 @@
 % <--ADV-CLI MODE-->
 %=============================================================================
 % A contour line crossing N cells is N + 1 vertices long, not 2N: the vertex
-% two neighbouring cells meet on belongs to both and is written once. The
-% vertices come out in the order that keeps the part of the surface above the
-% level on the left of the walk. Every expected value below was measured, none
-% was derived.
+% two neighbouring cells meet on belongs to both and is written once. An open
+% line is walked keeping the part of the surface above the level on its left.
+% Every expected value below was measured, none was derived.
 %=============================================================================
 % The whole reported case: a surface rising with x, cut at one level, gives a
 % straight line down the middle of the grid. Four cells across, five vertices.
@@ -78,21 +77,25 @@ asserts.isequal(sort(left(2, 1:4)), [1.4 2 2 2.6]);
 asserts.isequal(sort(right(1, 1:4)), [3.4 4 4 4.6]);
 asserts.isequal(sort(right(2, 1:4)), [1.4 2 2 2.6]);
 %=============================================================================
-% Round a peak the walk turns one way, round a pit the other: the side above
-% the level is on the left either way. The signed area says which.
+% A closed line starts at its top crossing of the first grid column a scan
+% reaches, the columns taken from both sides inward (first, last, second, ...),
+% and heads inward from there: the way round follows that column, not the
+% values. The signed area says which.
 M = contourc(peaks(20), [4 4]);
 pts = M(:, 2:end);
 asserts.isequal(size(pts, 2), 21);
 asserts.isequal(pts(:, 1), pts(:, end));
+asserts.isequal(pts(1, 1), 8);
 peakArea = sum(pts(1, 1:end - 1) .* pts(2, 2:end) - pts(1, 2:end) .* pts(2, 1:end - 1)) / 2;
-asserts.istrue(peakArea > 0);
+asserts.istrue(peakArea < 0);
 %=============================================================================
 M = contourc(peaks(20), [-4 -4]);
 pts = M(:, 2:end);
 asserts.isequal(size(pts, 2), 15);
 asserts.isequal(pts(:, 1), pts(:, end));
+asserts.isequal(pts(1, 1), 13);
 pitArea = sum(pts(1, 1:end - 1) .* pts(2, 2:end) - pts(1, 2:end) .* pts(2, 1:end - 1)) / 2;
-asserts.istrue(pitArea < 0);
+asserts.istrue(pitArea > 0);
 %=============================================================================
 % A saddle cell is cut on all four of its edges, and the two arcs can pair
 % those crossings either way: round the bottom-left and top-right corners, or

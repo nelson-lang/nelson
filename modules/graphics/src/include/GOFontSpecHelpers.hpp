@@ -80,6 +80,29 @@ goFontLineHeight(const FontSpec& font)
             + FontMetrics::descentPixels(font.family, px, font.bold, font.italic)));
 }
 //=============================================================================
+// Height of a line as the reference lays its texts out: the ascent and the descent of the
+// font, each rounded to a whole pixel.
+inline double
+goLayoutLineHeight(const FontSpec& font)
+{
+    const double px = fontSpecPixelSize(font);
+    const double descent = FontMetrics::descentPixels(font.family, px, font.bold, font.italic);
+    const double ascent
+        = FontMetrics::lineHeightPixels(font.family, px, font.bold, font.italic) - descent;
+    return std::round(ascent) + std::round(descent);
+}
+//=============================================================================
+// Width of a line as the reference lays its texts out: its advance, rounded up to a whole
+// pixel.
+inline double
+goLayoutTextWidth(const std::wstring& text, const FontSpec& font)
+{
+    const double px = fontSpecPixelSize(font);
+    return std::ceil(FontMetrics::textWidthPixels(text, font.family, px, font.bold, font.italic)
+            * (font.stretch > 0 ? font.stretch : 1.0)
+        - 1e-6);
+}
+//=============================================================================
 inline int
 goFontAscent(const FontSpec& font)
 {

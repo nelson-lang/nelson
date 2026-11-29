@@ -46,6 +46,11 @@ public:
     {
         return m_farDepth;
     }
+    GOAxis*
+    axis() const
+    {
+        return m_axis;
+    }
 
 private:
     Vec3

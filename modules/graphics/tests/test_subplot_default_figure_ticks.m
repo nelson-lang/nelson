@@ -27,17 +27,18 @@ plot(X, Y3, 'g');
 ax4 = subplot(4, 1, 4);
 plot(X, Y4, 'k');
 drawnow();
-for ax = [ax1 ax2]
+% The common exponent over each y ruler takes more than the top margin of a row of four:
+% every plot box gives up the same height, and keeps its bottom.
+bottoms = [0.767258064516129 0.548172043010753 0.329086021505376 0.11];
+axs = [ax1 ax2 ax3 ax4];
+for k = 1:4
+  ax = axs(k);
   asserts.isequal(ax.FontSize, 8.5);
-  asserts.isapprox(ax.Position(4), 0.157741935483871, 1e-12);
-  asserts.isequal(ax.YTick, [0 100000 200000 300000]);
-  asserts.isequal(ax.YTickLabel, {'0'; '1'; '2'; '3'});
-end
-for ax = [ax3 ax4]
-  asserts.isequal(ax.FontSize, 8.5);
-  asserts.isapprox(ax.Position(4), 0.157741935483871, 1e-12);
-  asserts.isequal(ax.YTick, [-100000 0 100000 200000 300000]);
-  asserts.isequal(ax.YTickLabel, {'-1'; '0'; '1'; '2'; '3'});
+  asserts.isapprox(ax.Position(2), bottoms(k), 1e-9);
+  asserts.isapprox(ax.Position(4), 0.1502743287, 2e-4);
+  asserts.isequal(ax.YTick, [0 100000 200000]);
+  asserts.isequal(ax.YTickLabel, {'0'; '1'; '2'});
+  asserts.isequal(ax.XTick, -8:2:8);
 end
 close(f);
 %=============================================================================

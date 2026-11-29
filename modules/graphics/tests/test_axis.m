@@ -56,16 +56,17 @@ plot(t, x);
 title('normal plot again');
 axis('normal');
 asserts.isequal(f.Position(3:4), groot().DefaultFigurePosition(3:4));
-asserts.isapprox(ax1.XLim, [0 6.28], 1e-12);
+% the upper limit goes to the next tick: 7 pads the data by an eighth of its span
+asserts.isapprox(ax1.XLim, [0 7], 1e-12);
 asserts.isapprox(ax1.YLim, [-1 1], 1e-12);
-asserts.isapprox(ax1.Title.Position, [3.1400054516965978 1.0236425339366511 0], 2.5e-3);
+asserts.isapprox(ax1.Title.Position, [3.5 1.0248869 0], 2.5e-3);
 asserts.isapprox(ax2.XLim, [0 6.28], 1e-12);
 asserts.isapprox(ax2.YLim, [-1 1], 1e-5);
 asserts.isequal(ax2.PlotBoxAspectRatio, [1 1 1]);
 asserts.isequal(ax2.PlotBoxAspectRatioMode, 'manual');
 asserts.isapprox(ax2.DataAspectRatio, [3.14 1 1], 1e-5);
 asserts.isequal(ax2.DataAspectRatioMode, 'auto');
-asserts.isapprox(ax2.Title.Position, [3.1400216086634636 1.0236425339366511 0], 2.5e-3);
+asserts.isapprox(ax2.Title.Position, [3.14 1.0248869 0], 2.5e-3);
 asserts.isapprox(ax3.XLim, [0 6.28], 1e-12);
 asserts.istrue(ax3.YLim(1) < -1.9 && ax3.YLim(1) > -2);
 asserts.istrue(ax3.YLim(2) > 1.9 && ax3.YLim(2) < 2);
@@ -75,16 +76,17 @@ asserts.isequal(ax3.ZTick, [-1 0 1]);
 asserts.isequal(ax3.DataAspectRatio, [1 1 1]);
 asserts.isequal(ax3.DataAspectRatioMode, 'manual');
 asserts.isequal(ax3.PlotBoxAspectRatioMode, 'manual');
-asserts.isapprox(ax3.Title.Position, [3.14000545820319 1.9723324275642153 0], 2.5e-3);
-asserts.isapprox(ax4.XLim, [0 6.28], 1e-12);
+asserts.isapprox(ax3.Title.Position, [3.14 1.9735172 0], 2.5e-3);
+asserts.isapprox(ax4.XLim, [0 7], 1e-12);
 asserts.isapprox(ax4.YLim, [-1 1], 1e-12);
-asserts.isequal(ax1.XTick, [0 1 2 3 4 5 6]);
-asserts.isequal(ax2.XTick, [0 1 2 3 4 5 6]);
+asserts.isequal(ax1.XTick, 0:7);
+% the square plot box is narrower than its Position: fewer ticks fit
+asserts.isequal(ax2.XTick, [0 2 4 6]);
 asserts.isequal(ax3.XTick, [0 1 2 3 4 5 6]);
-asserts.isequal(ax4.XTick, [0 1 2 3 4 5 6]);
+asserts.isequal(ax4.XTick, 0:7);
 asserts.isequal(ax4.PlotBoxAspectRatioMode, 'auto');
 asserts.isequal(ax4.DataAspectRatioMode, 'auto');
-asserts.isapprox(ax4.Title.Position, [3.1400133425944716 1.0237500000000004 0], 2.5e-3);
+asserts.isapprox(ax4.Title.Position, [3.5 1.025 0], 2.5e-3);
 close(f);
 %=============================================================================
 % multiple options in a single call must all be applied (command form)

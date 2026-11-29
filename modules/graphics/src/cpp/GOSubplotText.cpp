@@ -21,8 +21,8 @@ double
 subplotTextAutoFontSize(GOFigure* figure)
 {
     // Figure widths and heights (pixels) where the reference adds half a point, from 11 to 15.
-    static const double widthSteps[] = { 177.5, 227.5, 282.5, 332.5, 402.5, 492.5, 582.5, 672.5 };
-    static const double heightSteps[] = { 142.5, 177.5, 212.5, 252.5, 302.5, 367.5, 437.5, 502.5 };
+    static const double widthSteps[] = { 279.5, 359.5, 439.5, 519.5, 629.5, 769.5, 909.5, 1049.5 };
+    static const double heightSteps[] = { 220.5, 277.5, 334.5, 391.5, 472.5, 577.5, 682.5, 787.5 };
     if (!figure) {
         return 15.0;
     }

@@ -218,14 +218,20 @@ GOAxis::updateSecondaryYLimits()
         = findVectorDoubleProperty(GO_DATA_LIMITS_PROPERTY_NAME_STR);
     bool yAuto = isAuto(GO_Y_LIM_MODE_PROPERTY_NAME_STR);
     updateLimits(false, yAuto, false, false, false);
-    // Only the Y ruler differs between the two sides; restore the shared extents.
-    if (savedDataLimits.size() >= 6) {
-        GOSixVectorProperty* dl
-            = static_cast<GOSixVectorProperty*>(findProperty(GO_DATA_LIMITS_PROPERTY_NAME_STR));
-        dl->value(savedDataLimits[0], savedDataLimits[1], savedDataLimits[2], savedDataLimits[3],
+    // Only the Y ruler differs between the two sides: the shared extents are restored, and
+    // the Y extent of this side is kept while its limits and ticks are chosen.
+    GOSixVectorProperty* dl
+        = static_cast<GOSixVectorProperty*>(findProperty(GO_DATA_LIMITS_PROPERTY_NAME_STR));
+    std::vector<double> sideDataLimits = dl->data();
+    if (savedDataLimits.size() >= 6 && sideDataLimits.size() >= 6) {
+        dl->value(savedDataLimits[0], savedDataLimits[1], sideDataLimits[2], sideDataLimits[3],
             savedDataLimits[4], savedDataLimits[5]);
     }
     recalculateTicks();
+    if (savedDataLimits.size() >= 6) {
+        dl->value(savedDataLimits[0], savedDataLimits[1], savedDataLimits[2], savedDataLimits[3],
+            savedDataLimits[4], savedDataLimits[5]);
+    }
     swapSecondaryYState();
 }
 //=============================================================================
@@ -322,6 +328,10 @@ GOAxis::axesPropertyForRulerProperty(int axisKind, int side, const std::wstring&
             // X*/Z* TickLabelFormat.
             { GO_TICK_LABEL_FORMAT_PROPERTY_NAME_STR, GO_X_TICK_LABEL_FORMAT_PROPERTY_NAME_STR,
                 GO_Z_TICK_LABEL_FORMAT_PROPERTY_NAME_STR },
+            { GO_EXPONENT_PROPERTY_NAME_STR, GO_X_EXPONENT_INTERNAL_PROPERTY_NAME_STR,
+                GO_Z_EXPONENT_INTERNAL_PROPERTY_NAME_STR },
+            { GO_EXPONENT_MODE_PROPERTY_NAME_STR, GO_X_EXPONENT_MODE_INTERNAL_PROPERTY_NAME_STR,
+                GO_Z_EXPONENT_MODE_INTERNAL_PROPERTY_NAME_STR },
         };
         for (const SingleAxisPair& p : singlePairs) {
             if (rulerProperty == p.ruler) {
@@ -395,6 +405,11 @@ GOAxis::axesPropertyForRulerProperty(int axisKind, int side, const std::wstring&
         // mirror the axes YTickLabelFormat.
         { GO_TICK_LABEL_FORMAT_PROPERTY_NAME_STR, GO_Y_TICK_LABEL_FORMAT_PROPERTY_NAME_STR,
             GO_Y_TICK_LABEL_FORMAT_PROPERTY_NAME_STR },
+        // The exponent belongs to the Y ruler drawn on the canonical side.
+        { GO_EXPONENT_PROPERTY_NAME_STR, GO_Y_EXPONENT_INTERNAL_PROPERTY_NAME_STR,
+            GO_Y_EXPONENT_INTERNAL_PROPERTY_NAME_STR },
+        { GO_EXPONENT_MODE_PROPERTY_NAME_STR, GO_Y_EXPONENT_MODE_INTERNAL_PROPERTY_NAME_STR,
+            GO_Y_EXPONENT_MODE_INTERNAL_PROPERTY_NAME_STR },
     };
     for (const RulerAxisPair& p : pairs) {
         if (rulerProperty == p.ruler) {
@@ -433,6 +448,8 @@ GOAxis::applyRulerSideProperty(
     } else if (rulerProperty == GO_TICK_LABELS_PROPERTY_NAME_STR) {
         pinMode(
             axesPropertyForRulerProperty(axisKind, side, GO_TICK_LABELS_MODE_PROPERTY_NAME_STR));
+    } else if (rulerProperty == GO_EXPONENT_PROPERTY_NAME_STR) {
+        pinMode(axesPropertyForRulerProperty(axisKind, side, GO_EXPONENT_MODE_PROPERTY_NAME_STR));
     }
 }
 //=============================================================================

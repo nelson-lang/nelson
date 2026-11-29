@@ -10,26 +10,24 @@
 function h = bar3Base(horizontal, varargin)
   args = convertStringToCharArgs(varargin);
   [parent, args] = graphicsParseParent(args);
-  [data, rowPositions, args, explicitPositions] = parseBar3Data(args);
+  [data, rowPositions, args] = parseBar3Data(args);
   opts = parseBar3Options(args);
   ax = graphicsTargetAxes(parent);
   if isempty(parent)
     parent = ax;
   end
   h = drawBars(parent, ax, data, rowPositions, horizontal, opts);
-  applyBar3Axes(ax, data, rowPositions, explicitPositions, horizontal, opts);
+  applyBar3Axes(ax, data, rowPositions, horizontal, opts);
 end
 %=============================================================================
-function [data, rowPositions, args, explicitPositions] = parseBar3Data(args)
+function [data, rowPositions, args] = parseBar3Data(args)
   if isempty(args) || ~isnumeric(args{1}) || ~isreal(args{1})
     error('Nelson:validators:mustBeNumeric', '%s must be numeric.', 'Value');
   end
-  explicitPositions = false;
   if numel(args) >= 2 && isExplicitPositionSyntax(args{1}, args{2})
     rowPositions = double(args{1}(:));
     data = double(args{2});
     args = args(3:end);
-    explicitPositions = true;
   else
     data = double(args{1});
     args = args(2:end);
@@ -206,89 +204,20 @@ function [xBlock, yBlock, zBlock] = cuboidBlock(xlim, positionLimits, base, top,
   end
 end
 %=============================================================================
-function applyBar3Axes(ax, data, rowPositions, explicitPositions, horizontal, opts)
+function applyBar3Axes(ax, data, rowPositions, horizontal, opts)
   if isempty(ax)
     return
   end
+  % the value and row rulers keep automatic limits; the column ruler fits the bars
   [rows, cols] = size(data);
-  valueFootprint = bar3ValueFootprintLimits(data, opts);
-  if horizontal
-    positionLimits = mapRowLimits(horizontalRowLimits(rows, opts, explicitPositions), rowPositions, explicitPositions);
-    valueLimits = horizontalValueAxisLimits(data, opts);
-  else
-    positionLimits = mapRowLimits(rowLimits(rows, opts, explicitPositions, valueFootprint), rowPositions, ...
-      explicitPositions);
-    valueLimits = valueAxisLimits(data, opts);
-  end
   xLimits = xAxisLimits(cols, opts);
-  [~, positionFootprint] = bar3FootprintLimits(data, rowPositions, opts);
-  if needsBar3LimitsPadding()
-    if horizontal
-      valueLimits = includeValueLimitsWithPadding(valueLimits, valueFootprint, ...
-        bar3ValuePadding(valueFootprint));
-    else
-      positionLimits = includeLimitsWithPadding(positionLimits, positionFootprint, ...
-        bar3PositionPadding(rowPositions, valueFootprint, opts));
-    end
-  end
-  if horizontal
-    ax.XLim = xLimits;
-    ax.YLim = valueLimits;
-    ax.ZLim = positionLimits;
-  else
-    ax.XLim = xLimits;
-    ax.YLim = positionLimits;
-    ax.ZLim = valueLimits;
-  end
+  ax.XLim = xLimits;
   applyBar3Aspect(ax, xLimits, rows, horizontal);
   applyBar3Ticks(ax, rowPositions, cols, horizontal, opts);
   applyBar3ColorLimits(ax, cols);
   ax.SortMethod = 'depth';
   view(ax, 3);
-  applyBar3Camera(ax, horizontal, opts);
   grid(ax, 'on');
-end
-%=============================================================================
-function limits = mapRowLimits(indexLimits, rowPositions, explicitPositions)
-  if numel(rowPositions) < 2
-    step = 1;
-  else
-    step = rowPositionUnit(rowPositions);
-  end
-  mapped = rowPositions(1) + (indexLimits - 1) * step;
-  limits = [min(mapped), max(mapped)];
-  if explicitPositions && needsAutomaticPositionLimits(rowPositions)
-    limits = niceAxisLimits(limits);
-  end
-end
-%=============================================================================
-function tf = needsAutomaticPositionLimits(rowPositions)
-  defaultPositions = (1:numel(rowPositions)).';
-  tf = numel(rowPositions) > 15 && any(rowPositions(:) ~= defaultPositions);
-end
-%=============================================================================
-function limits = niceAxisLimits(limits)
-  span = diff(limits);
-  if ~isfinite(span) || span <= 0
-    return
-  end
-  step = niceAxisStep(span / 7);
-  limits = [floor(limits(1) / step) * step, ceil(limits(2) / step) * step];
-end
-%=============================================================================
-function step = niceAxisStep(value)
-  scale = 10 ^ floor(log10(value));
-  normalized = value / scale;
-  if normalized <= 1
-    nice = 1;
-  elseif normalized <= 2
-    nice = 2;
-  elseif normalized <= 5
-    nice = 5;
-  else
-    nice = 10;
-  end
-  step = nice * scale;
 end
 %=============================================================================
 function applyBar3ColorLimits(ax, cols)
@@ -315,110 +244,16 @@ function applyBar3Aspect(ax, xLimits, rows, horizontal)
   ax.YDir = 'reverse';
 end
 %=============================================================================
-function applyBar3Camera(ax, horizontal, opts)
-  if needsBar3StackedUnzoom(horizontal, opts)
-    ax.CameraViewAngle = ax.CameraViewAngle * bar3StackedUnzoomFactor();
-  end
-end
-%=============================================================================
-function tf = needsBar3StackedUnzoom(horizontal, opts)
-  tf = ~horizontal && strcmp(opts.Style, 'stacked');
-end
-%=============================================================================
-function factor = bar3StackedUnzoomFactor()
-  factor = 1 / (0.95 ^ 3);
-end
-%=============================================================================
-function tf = needsBar3LimitsPadding()
-  tf = false;
-end
-%=============================================================================
-function [xLimits, positionLimits] = bar3FootprintLimits(data, rowPositions, opts)
-  [rows, cols] = size(data);
-  xMin = Inf;
-  xMax = -Inf;
-  positionMin = Inf;
-  positionMax = -Inf;
-  for col = 1:cols
-    for row = 1:rows
-      [xFootprint, positionFootprint] = barFootprint(row, col, cols, rowPositions, opts);
-      xMin = min(xMin, xFootprint(1));
-      xMax = max(xMax, xFootprint(2));
-      positionMin = min(positionMin, positionFootprint(1));
-      positionMax = max(positionMax, positionFootprint(2));
-    end
-  end
-  xLimits = [xMin, xMax];
-  positionLimits = [positionMin, positionMax];
-end
-%=============================================================================
-function limits = bar3ValueFootprintLimits(data, opts)
-  if strcmp(opts.Style, 'stacked')
-    values = [zeros(size(data, 1), 1), cumsum(data, 2)];
-  else
-    values = [0; data(:)];
-  end
-  values = values(isfinite(values));
-  if isempty(values)
-    limits = [0 1];
-  else
-    limits = [min(values(:)), max(values(:))];
-  end
-end
-%=============================================================================
-function padding = bar3ValuePadding(valueFootprint)
-  padding = 0.1 * diff(valueFootprint);
-end
-%=============================================================================
-function padding = bar3PositionPadding(rowPositions, valueFootprint, opts)
-  if crossesZero(valueFootprint)
-    ratio = 0.4;
-  elseif strcmp(opts.Style, 'grouped')
-    ratio = 0.635;
-  else
-    ratio = 0.26;
-  end
-  padding = ratio * rowPositionUnit(rowPositions);
-end
-%=============================================================================
-function tf = crossesZero(limits)
-  tf = limits(1) < 0 && limits(2) > 0;
-end
-%=============================================================================
-function limits = includeLimitsWithPadding(limits, footprint, padding)
-  limits = [min(limits(1), footprint(1) - padding), max(limits(2), footprint(2) + padding)];
-end
-%=============================================================================
-function limits = includeValueLimitsWithPadding(limits, footprint, padding)
-  if footprint(1) < 0
-    limits(1) = min(limits(1), footprint(1) - padding);
-  end
-  if footprint(2) > 0
-    limits(2) = max(limits(2), footprint(2) + padding);
-  end
-end
-%=============================================================================
 function applyBar3Ticks(ax, rowPositions, cols, horizontal, opts)
-  columnTicks = columnTickValues(cols, opts);
+  ax.XTick = columnTickValues(cols, opts);
   rowTicks = rowTickValues(rowPositions);
+  if isempty(rowTicks)
+    return
+  end
   if horizontal
-    ax.XTick = columnTicks;
-    valueTicks = horizontalValueTicks(ax.YLim);
-    if ~isempty(valueTicks)
-      ax.YTick = valueTicks;
-    end
-    if ~isempty(rowTicks)
-      ax.ZTick = rowTicks;
-    end
+    ax.ZTick = rowTicks;
   else
-    ax.XTick = columnTicks;
-    valueTicks = verticalValueTicks(ax.ZLim);
-    if ~isempty(valueTicks)
-      ax.ZTick = valueTicks;
-    end
-    if ~isempty(rowTicks)
-      ax.YTick = rowTicks;
-    end
+    ax.YTick = rowTicks;
   end
 end
 %=============================================================================
@@ -448,142 +283,6 @@ function limits = xAxisLimits(cols, opts)
       limits = [1 - width / 2, 1 + width / 2];
     otherwise
       limits = [1 - width / 2, cols + width / 2];
-  end
-end
-%=============================================================================
-function limits = horizontalRowLimits(rows, opts, explicitPositions)
-  if (explicitPositions && rows >= 3) || rows >= 3 || (strcmp(opts.Style, 'grouped') && rows >= 3)
-    limits = [0.5, rows + 0.5];
-  else
-    width = opts.BarWidth;
-    limits = [1 - width / 2, rows + width / 2];
-  end
-end
-%=============================================================================
-function limits = horizontalValueAxisLimits(data, opts)
-  limits = valueAxisLimits(data, opts);
-  if limits(1) == 0 && limits(2) > 0
-    limits(2) = nicePositiveUpper(limits(2));
-  end
-end
-%=============================================================================
-function upper = nicePositiveUpper(value)
-  scale = 10 ^ floor(log10(value));
-  normalized = value / scale;
-  if normalized <= 1
-    nice = 1;
-  elseif normalized <= 1.5
-    nice = 1.5;
-  elseif normalized <= 2
-    nice = 2;
-  elseif normalized < 4
-    nice = 4;
-  elseif normalized <= 5
-    nice = 5;
-  elseif normalized <= 6
-    nice = 6;
-  elseif normalized <= 8
-    nice = 8;
-  else
-    nice = 10;
-  end
-  upper = nice * scale;
-end
-%=============================================================================
-function ticks = verticalValueTicks(limits)
-  if numel(limits) ~= 2
-    ticks = [];
-    return
-  end
-  if crossesZero(limits) && diff(limits) > 10
-    step = niceAxisStep(diff(limits) / 7);
-    ticks = limits(1):step:limits(2);
-    return
-  end
-  if limits(1) ~= 0 || limits(2) <= 0
-    ticks = [];
-    return
-  end
-  upper = limits(2);
-  scale = 10 ^ floor(log10(upper));
-  normalized = upper / scale;
-  if normalized <= 2
-    step = scale / 5;
-  elseif normalized <= 6
-    step = scale;
-  else
-    step = 2 * scale;
-  end
-  ticks = 0:step:upper;
-end
-%=============================================================================
-function ticks = horizontalValueTicks(limits)
-  if numel(limits) ~= 2 || limits(1) ~= 0 || limits(2) <= 0
-    ticks = [];
-    return
-  end
-  upper = limits(2);
-  scale = 10 ^ floor(log10(upper));
-  normalized = upper / scale;
-  if normalized <= 1
-    step = scale / 5;
-  elseif normalized <= 2
-    step = 0.5 * scale;
-  elseif normalized < 6
-    step = scale;
-  else
-    step = 2 * scale;
-  end
-  ticks = 0:step:upper;
-end
-%=============================================================================
-function limits = rowLimits(rows, opts, explicitPositions, valueFootprint)
-  if rows >= 15 || (rows >= 5 && crossesZero(valueFootprint) && ~strcmp(opts.Style, 'stacked'))
-    limits = [0, rowLimitUpper(rows)];
-    return
-  end
-  if rows >= 3 && (strcmp(opts.Style, 'detached') || strcmp(opts.Style, 'grouped'))
-    limits = [0.5, rows + 0.5];
-  elseif strcmp(opts.Style, 'stacked') && opts.BarWidth < 0.8
-    limits = [0.5, rows + 0.5];
-  else
-    width = opts.BarWidth;
-    limits = [1 - width / 2, rows + width / 2];
-  end
-end
-%=============================================================================
-function upper = rowLimitUpper(rows)
-  if rows < 10
-    upper = rows + 1;
-  elseif rows < 14
-    upper = 2 * ceil((rows + 0.5) / 2);
-  elseif rows < 16
-    upper = rows + 1;
-  elseif rows < 20
-    upper = 2 * ceil((rows + 0.5) / 2);
-  else
-    upper = 5 * ceil((rows + 0.5) / 5);
-  end
-end
-%=============================================================================
-function limits = valueAxisLimits(data, opts)
-  if strcmp(opts.Style, 'stacked')
-    values = [zeros(size(data, 1), 1), cumsum(data, 2)];
-    values = values(:);
-  else
-    values = [0; data(:)];
-  end
-  values = values(isfinite(values));
-  if isempty(values)
-    limits = [0 1];
-    return
-  end
-  limits = [min(values), max(values)];
-  if limits(1) == limits(2)
-    limits = [limits(1) - 0.5, limits(2) + 0.5];
-  end
-  if ~strcmp(opts.Style, 'stacked') && crossesZero(limits)
-    limits = niceAxisLimits(limits);
   end
 end
 %=============================================================================

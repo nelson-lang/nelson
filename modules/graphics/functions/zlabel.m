@@ -39,43 +39,9 @@ function varargout = zlabel(varargin)
   if isgraphics(ax, 'axes') && ~is2D(ax)
     resetAxisLabelFont(ax, h);
   end
-  hasPosition = hasPropertyArgument(inputArguments(2:end), 'Position');
-  hasUnits = hasPropertyArgument(inputArguments(2:end), 'Units');
   set(h, 'String', inputArguments{1}, inputArguments{2:end});
-  if ~hasPosition && ~hasUnits && ~is2D(ax)
-    set(h, 'Units', 'data', 'Position', defaultZLabelPosition(ax));
-  end
   if nargout == 1
     varargout{1} = h;
-  end
-end
-%=============================================================================
-function position = defaultZLabelPosition(ax)
-  xLimits = ax.XLim;
-  yLimits = ax.YLim;
-  zLimits = ax.ZLim;
-  xSpan = axisSpan(xLimits);
-  ySpan = axisSpan(yLimits);
-  zSpan = axisSpan(zLimits);
-  position = [xLimits(1) - 0.10625672002674945 * xSpan, ...
-    yLimits(2) + 0.0815339091886429 * ySpan, ...
-    mean(zLimits) + 3.48774332682349e-7 * zSpan];
-end
-%=============================================================================
-function span = axisSpan(limits)
-  span = limits(2) - limits(1);
-  if ~(isfinite(span) && span > 0)
-    span = 1;
-  end
-end
-%=============================================================================
-function tf = hasPropertyArgument(propertyArguments, name)
-  tf = false;
-  for k = 1:2:numel(propertyArguments) - 1
-    if ischar(propertyArguments{k}) && strcmpi(propertyArguments{k}, name)
-      tf = true;
-      return
-    end
   end
 end
 %=============================================================================

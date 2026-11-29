@@ -8,6 +8,8 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #include <memory>
+#include <algorithm>
+#include <iterator>
 #include "resetBuiltin.hpp"
 #include "Error.hpp"
 #include "ErrorID.hpp"
@@ -30,6 +32,18 @@ isPolarAxis(GraphicsObject* object)
 {
     GOGenericProperty* polarProperty = object->findProperty(GO_POLAR_AXES_PROPERTY_NAME_STR, false);
     return polarProperty && polarProperty->get().asWideString() == GO_PROPERTY_VALUE_ON_STR;
+}
+//=============================================================================
+// An axes keeps its place when it is reset: its units, its boxes, and its cell in a grid.
+static bool
+isAxesPlacementProperty(const std::wstring& name)
+{
+    static const std::wstring names[] = { GO_UNITS_PROPERTY_NAME_STR, GO_POSITION_PROPERTY_NAME_STR,
+        GO_INNER_POSITION_PROPERTY_NAME_STR, GO_OUTER_POSITION_PROPERTY_NAME_STR,
+        GO_POSITION_MODE_PROPERTY_NAME_STR, GO_POSITION_CONSTRAINT_PROPERTY_NAME_STR,
+        GO_LAYOUT_PROPERTY_NAME_STR, GO_SUBPLOT_GRID_INTERNAL_PROPERTY_NAME_STR,
+        GO_SUBPLOT_CELL_INTERNAL_PROPERTY_NAME_STR };
+    return std::find(std::begin(names), std::end(names), name) != std::end(names);
 }
 //=============================================================================
 static void
@@ -65,14 +79,16 @@ resetObject(GraphicsObject* object)
         return;
     }
 
-    bool keepPolarAxis = object->isType(GO_PROPERTY_VALUE_AXES_STR) && isPolarAxis(object);
+    const bool isAxes = object->isType(GO_PROPERTY_VALUE_AXES_STR);
+    bool keepPolarAxis = isAxes && isPolarAxis(object);
     std::unique_ptr<GraphicsObject> defaults(
         newGraphicsObjectForType(object->getType(), nullptr, true));
     if (!defaults) {
         Error(L"Nelson:graphics:unsupportedType", L"Unsupported graphics object type.");
     }
     for (const auto& name : defaults->fieldnames()) {
-        if (!canCopyGraphicsProperty(defaults.get(), object, name)) {
+        if (!canCopyGraphicsProperty(defaults.get(), object, name)
+            || (isAxes && isAxesPlacementProperty(name))) {
             continue;
         }
         try {
@@ -82,13 +98,16 @@ resetObject(GraphicsObject* object)
     }
     // A value restored under a default 'auto' mode is not a user edit, so its mode stays auto.
     for (const auto& name : defaults->fieldnames()) {
-        const std::wstring suffix = L"Mode";
-        if (name.size() <= suffix.size()
-            || name.compare(name.size() - suffix.size(), suffix.size(), suffix) != 0) {
-            continue;
+        // XLimMode goes with XLim, and the hidden XExponentMode_Hidden with XExponent_Hidden
+        std::wstring valueName;
+        for (const std::wstring& suffix : { std::wstring(L"Mode"), std::wstring(L"Mode_Hidden") }) {
+            if (name.size() > suffix.size()
+                && name.compare(name.size() - suffix.size(), suffix.size(), suffix) == 0) {
+                valueName = name.substr(0, name.size() - suffix.size())
+                    + (suffix.size() > 4 ? L"_Hidden" : L"");
+            }
         }
-        std::wstring valueName = name.substr(0, name.size() - suffix.size());
-        if (!object->findProperty(valueName, false)) {
+        if (valueName.empty() || !object->findProperty(valueName, false)) {
             continue;
         }
         ArrayOf mode = defaults->findProperty(name)->get();
@@ -109,6 +128,35 @@ resetObject(GraphicsObject* object)
         // Non-writable yyaxis state is not copied by the loop above, so drop the
         // second y-ruler explicitly.
         static_cast<GOAxis*>(object)->disableDualYAxis();
+        // Title and labels go: the axes makes new, empty ones at its update. The colors of
+        // the rulers are those of the theme of the figure, as for a new axes.
+        for (const std::wstring& name :
+            { std::wstring(GO_TITLE_PROPERTY_NAME_STR), std::wstring(GO_SUBTITLE_PROPERTY_NAME_STR),
+                std::wstring(GO_X_LABEL_PROPERTY_NAME_STR),
+                std::wstring(GO_Y_LABEL_PROPERTY_NAME_STR),
+                std::wstring(GO_Z_LABEL_PROPERTY_NAME_STR) }) {
+            GOGenericProperty* textProperty = object->findProperty(name, false);
+            if (!textProperty) {
+                continue;
+            }
+            ArrayOf value = textProperty->get();
+            if (value.isGraphicsObject() && value.isScalar()) {
+                const nelson_handle* text = static_cast<const nelson_handle*>(value.dataPointer());
+                deleteGraphicsObject(static_cast<int64>(text[0]), false, true);
+            }
+        }
+        if (GOFigure* fig = static_cast<GOAxis*>(object)->getParentFigure()) {
+            fig->applyThemeToObject(object);
+            // as a new axes, it takes the colormap and the alphamap of its figure
+            for (const std::wstring& name : { std::wstring(GO_COLOR_MAP_PROPERTY_NAME_STR),
+                     std::wstring(GO_ALPHA_MAP_PROPERTY_NAME_STR) }) {
+                GOGenericProperty* fromFigure = fig->findProperty(name, false);
+                GOGenericProperty* onAxes = object->findProperty(name, false);
+                if (fromFigure && onAxes) {
+                    onAxes->set(fromFigure->get());
+                }
+            }
+        }
     } else if (object->isType(GO_PROPERTY_VALUE_ANIMATED_LINE_STR)) {
         static_cast<GOAnimatedLine*>(object)->clearPoints();
     }

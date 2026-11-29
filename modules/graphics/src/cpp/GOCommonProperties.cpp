@@ -34,6 +34,7 @@
 #include "GOUnitsProperty.hpp"
 #include "GOWindowStyleProperty.hpp"
 #include "GOVectorFourDoubleProperty.hpp"
+#include "GOVectorSixDoubleProperty.hpp"
 #include "GOVectorProperty.hpp"
 #include "GOFigure.hpp"
 #include "GORoot.hpp"
@@ -294,6 +295,9 @@ registerAxesProperties(GraphicsObject* go)
     // hidden subplot grid size set by subplot
     addProperty(
         go, new GOTwoVectorProperty, GO_SUBPLOT_GRID_INTERNAL_PROPERTY_NAME_STR, true, false);
+    // hidden [rows columns left bottom width height] of the grid cell subplot gave the axes
+    addProperty(
+        go, new GOSixVectorProperty, GO_SUBPLOT_CELL_INTERNAL_PROPERTY_NAME_STR, true, false);
     addScalar(go, GO_LABEL_FONT_SIZE_MULTIPLIER_PROPERTY_NAME_STR);
     addProperty(go, new GOGObjectsProperty, GO_LEGEND_PROPERTY_NAME_STR, false);
     addString(go, GO_LINE_STYLE_CYCLING_METHOD_PROPERTY_NAME_STR);

@@ -25,7 +25,10 @@ close(f);
 f = figure('Visible', 'off');
 h = compass([1 + 2i, 2 - 1i, -1 + 1i]);
 ax = ancestor(h(1), 'axes');
-asserts.isequal(ax.XTick, -3:3);
+% limits [-2.5 2.5]: the y ruler has room for a tick every 0.5, the x ruler shows the integers
+asserts.isequal(ax.XLim, [-2.5 2.5]);
+asserts.isequal(ax.XTick, -2:2);
+asserts.isequal(ax.YTick, -2.5:0.5:2.5);
 close(f);
 %=============================================================================
 % Each arrow is a shaft plus a two-segment arrowhead scaled by the vector.

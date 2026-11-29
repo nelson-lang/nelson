@@ -92,7 +92,7 @@ GOImplicitFunctionLine::getLimits()
     // Frames the solution set it drew, not the sampling range: x^2 + y^2 - 4 keeps
     // the limits on the circle of radius 2, not on [-5 5]. The range-based extent of
     // GOFunctionContour is skipped on purpose.
-    return GOContour::getLimits();
+    return linesLimits();
 }
 //=============================================================================
 } // namespace Nelson

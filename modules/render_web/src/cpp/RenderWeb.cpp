@@ -1393,15 +1393,20 @@ RenderWeb::putText(double x, double y, std::wstring txt, std::vector<double> col
     const bool italic = fnt.italic;
     const double pixelSize = webFontPixelSize(fnt);
     const double width = FontMetrics::textWidthPixels(txt, fnt.family, pixelSize, bold, italic);
-    const double height = FontMetrics::textHeightPixels(txt, fnt.family, pixelSize, bold, italic);
     const std::vector<std::wstring> lines = (txt.find(L'\n') == std::wstring::npos)
         ? std::vector<std::wstring> { txt }
         : splitEoLText(txt);
     const double lineHeight = (lines.size() > 1)
         ? FontMetrics::lineHeightPixels(fnt.family, pixelSize, bold, italic)
         : 0.0;
-    // A single line is aligned by the client, whose font may differ from the metric tables.
-    const bool clientAligned = lines.size() == 1 && xflag != Min;
+    // The text is aligned by its line box, ascent and descent, whatever its glyphs: a
+    // text without descender sits like one that has some, as RenderQt draws it.
+    const double height = (lines.size() - 1) * lineHeight
+        + FontMetrics::ascentPixels(fnt.family, pixelSize, bold, italic)
+        + FontMetrics::descentPixels(fnt.family, pixelSize, bold, italic);
+    // A line is aligned by the client, whose font may differ from the metric tables. Each
+    // line of a block is centred or right aligned on its own, on the anchor of the block.
+    const bool clientAligned = xflag != Min;
     double xdelta = 0.0;
     double ydelta = 0.0;
     if (!clientAligned && xflag == Mean) {

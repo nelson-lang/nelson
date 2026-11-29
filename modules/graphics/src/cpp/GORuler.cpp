@@ -46,7 +46,8 @@ static const wchar_t* RULER_MAPPED_PROPERTIES[] = { GO_LIMITS_PROPERTY_NAME_STR,
     GO_TICK_LENGTH_PROPERTY_NAME_STR, GO_FONT_UNITS_PROPERTY_NAME_STR,
     GO_LINE_WIDTH_PROPERTY_NAME_STR, GO_TICK_DIR_PROPERTY_NAME_STR, GO_GRID_COLOR_PROPERTY_NAME_STR,
     GO_GRID_ALPHA_PROPERTY_NAME_STR, GO_BOX_PROPERTY_NAME_STR, GO_UNITS_PROPERTY_NAME_STR,
-    GO_TICK_LABEL_FORMAT_PROPERTY_NAME_STR };
+    GO_TICK_LABEL_FORMAT_PROPERTY_NAME_STR, GO_EXPONENT_PROPERTY_NAME_STR,
+    GO_EXPONENT_MODE_PROPERTY_NAME_STR };
 //=============================================================================
 GORuler::GORuler()
 {
@@ -123,6 +124,9 @@ GORuler::constructProperties()
     // fills it when the side is in datetime mode, and a user edit maps back to the
     // axes *TickLabelFormat.
     registerProperty(new GOStringProperty, GO_TICK_LABEL_FORMAT_PROPERTY_NAME_STR);
+    // Power of ten shared by the tick labels: chosen by the axes, or given by the user.
+    registerProperty(new GOScalarProperty, GO_EXPONENT_PROPERTY_NAME_STR);
+    registerProperty(new GOAutoManualProperty, GO_EXPONENT_MODE_PROPERTY_NAME_STR);
     sortProperties();
 }
 //=============================================================================
@@ -153,6 +157,8 @@ GORuler::setupDefaults()
     setRestrictedStringDefault(GO_UNITS_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_NORMALIZED_STR);
     setStringDefault(GO_TYPE_PROPERTY_NAME_STR, getType());
     setStringDefault(GO_TICK_LABEL_FORMAT_PROPERTY_NAME_STR, L"");
+    setScalarDoubleDefault(GO_EXPONENT_PROPERTY_NAME_STR, 0);
+    setRestrictedStringDefault(GO_EXPONENT_MODE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_AUTO_STR);
 }
 //=============================================================================
 void

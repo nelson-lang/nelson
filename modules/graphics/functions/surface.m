@@ -57,10 +57,12 @@ function varargout = surface(varargin)
 end
 %=============================================================================
 function h = surfaceNoRhs(go, propertiesList)
-  Z = eye(3, 2);
-  h = __surf__('Parent', go, 'ZData', Z, propertiesList{:});
-  xlim(go, [1 3]);
-  ylim(go, [1 3]);
+  % without data, a default surface; the limits stay automatic
+  if hasSurfaceProperty(propertiesList, 'ZData')
+    h = __surf__('Parent', go, propertiesList{:});
+  else
+    h = __surf__('Parent', go, 'ZData', eye(3), propertiesList{:});
+  end
 end
 %=============================================================================
 function h = surfaceOneRhs(go, inputArguments, propertiesList)

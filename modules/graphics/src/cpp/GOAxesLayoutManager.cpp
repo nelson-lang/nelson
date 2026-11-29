@@ -34,6 +34,8 @@ namespace {
     {
         std::vector<double> position;
         std::vector<double> outerPosition;
+        // units the two boxes are written in
+        std::wstring units;
         bool outerDriven = false;
     };
     // Room one decoration takes on one side of the peer.
@@ -49,6 +51,9 @@ namespace {
     {
         AxesLayoutBase base;
         std::vector<DecorationSlot> slots;
+        // room [east west north south] of the tick labels and labels of the peer the
+        // slots were placed for
+        double appliedInset[4] = { 0.0, 0.0, 0.0, 0.0 };
     };
 } // namespace
 //=============================================================================
@@ -185,6 +190,14 @@ axesDrawnBox(GraphicsObject* peer, const std::vector<double>& box, double width,
 }
 //=============================================================================
 bool
+axesHasLayoutDecorations(GraphicsObject* peer)
+{
+    auto& stacks = decorationStacks();
+    auto it = stacks.find(peer);
+    return it != stacks.end() && !it->second.slots.empty();
+}
+//=============================================================================
+bool
 axesLayoutBaseOuterPosition(GraphicsObject* peer, std::vector<double>& outerPosition)
 {
     auto& stacks = decorationStacks();
@@ -195,6 +208,54 @@ axesLayoutBaseOuterPosition(GraphicsObject* peer, std::vector<double>& outerPosi
     }
     outerPosition = it->second.base.outerPosition;
     return true;
+}
+//=============================================================================
+void
+refreshAxesLayoutDecorations(GraphicsObject* peer)
+{
+    static bool refreshRunning = false;
+    auto& stacks = decorationStacks();
+    auto it = stacks.find(peer);
+    if (refreshRunning || it == stacks.end() || it->second.slots.empty()) {
+        return;
+    }
+    const AxesLayoutSide sides[4] = { AxesLayoutSide::East, AxesLayoutSide::West,
+        AxesLayoutSide::North, AxesLayoutSide::South };
+    bool changed = false;
+    for (size_t k = 0; k < 4 && !changed; ++k) {
+        const bool used = std::any_of(it->second.slots.begin(), it->second.slots.end(),
+            [&](const DecorationSlot& slot) { return slot.side == sides[k]; });
+        changed
+            = used && std::abs(sideInsetPixels(peer, sides[k]) - it->second.appliedInset[k]) > 0.5;
+    }
+    if (!changed) {
+        return;
+    }
+    refreshRunning = true;
+    relayoutOtherDecorations(peer, nullptr);
+    refreshRunning = false;
+}
+//=============================================================================
+void
+axesLayoutUnitsChanged(GraphicsObject* peer, const std::wstring& previousUnits,
+    const std::wstring& currentUnits, double width, double height)
+{
+    auto& stacks = decorationStacks();
+    auto it = stacks.find(peer);
+    if (it == stacks.end() || previousUnits == currentUnits || !(width > 0) || !(height > 0)) {
+        return;
+    }
+    AxesLayoutBase& base = it->second.base;
+    const std::wstring from = base.units.empty() ? previousUnits : base.units;
+    if (from == currentUnits) {
+        return;
+    }
+    for (std::vector<double>* box : { &base.position, &base.outerPosition }) {
+        if (box->size() == 4) {
+            convertPositionPixelOrigin(from, currentUnits, *box, width, height);
+        }
+    }
+    base.units = currentUnits;
 }
 //=============================================================================
 void
@@ -378,8 +439,17 @@ layoutColorBarAroundAxes(GraphicsObject* peer, GraphicsObject* decoration,
     const double thickness = colorBarThicknessPixels(extent);
     const double distance
         = sideInsetPixels(peer, side) + gap + slotOffsetPixels(peer, decoration, side, extent);
-    // The bar spans the box the peer really draws.
+    // The bar spans the box the peer really draws: the plot box of a uiaxes, inside its
+    // Position.
     std::vector<double> drawn = axesDrawnBox(peer, box, figW, figH);
+    GOAxis* axis = layoutAxis(peer);
+    if (axis && axis->usesUiAxesLayout()) {
+        const std::vector<double> inner
+            = axis->getPropertyVectorAsPixels(GO_INNER_POSITION_PROPERTY_NAME_STR);
+        if (inner.size() >= 4 && inner[2] > 0 && inner[3] > 0) {
+            drawn = { inner[0] / figW, inner[1] / figH, inner[2] / figW, inner[3] / figH };
+        }
+    }
     switch (side) {
     case AxesLayoutSide::East:
         return { drawn[0] + drawn[2] + distance / figW, drawn[1], thickness / figW, drawn[3] };
@@ -540,6 +610,7 @@ captureLayoutBase(GOAxis* axis, AxesLayoutBase& base)
 {
     base.position = axis->findVectorDoubleProperty(GO_POSITION_PROPERTY_NAME_STR);
     base.outerPosition = axis->findVectorDoubleProperty(GO_OUTER_POSITION_PROPERTY_NAME_STR);
+    base.units = axis->findStringProperty(GO_UNITS_PROPERTY_NAME_STR);
     if (base.position.size() < 4) {
         return false;
     }
@@ -552,8 +623,8 @@ captureLayoutBase(GOAxis* axis, AxesLayoutBase& base)
     // A Position that no longer follows its outer box (subplot, a title that
     // took room) is the box to keep: the outer one would widen the axes.
     if (base.outerDriven) {
-        std::vector<double> fromOuter
-            = axis->positionFromOuterPixels(axis->layoutUnitsToPixels(base.outerPosition));
+        const std::vector<double> outerPixels = axis->layoutUnitsToPixels(base.outerPosition);
+        std::vector<double> fromOuter = axis->plotBoxInsideOuterPixels(outerPixels);
         std::vector<double> current = axis->layoutUnitsToPixels(base.position);
         for (size_t k = 0; k < 4 && base.outerDriven; ++k) {
             if (fromOuter.size() < 4 || std::abs(fromOuter[k] - current[k]) > 0.5) {
@@ -600,7 +671,17 @@ static std::vector<double>
 applyDecorationStack(GOAxis* axis, double width, double height, bool& written)
 {
     written = false;
-    const DecorationStack& stack = decorationStacks()[axis];
+    DecorationStack& stack = decorationStacks()[axis];
+    // The base boxes follow the units of the axes.
+    const std::wstring currentUnits = axis->findStringProperty(GO_UNITS_PROPERTY_NAME_STR);
+    if (!stack.base.units.empty() && stack.base.units != currentUnits) {
+        for (std::vector<double>* box : { &stack.base.position, &stack.base.outerPosition }) {
+            if (box->size() == 4) {
+                convertPositionPixelOrigin(stack.base.units, currentUnits, *box, width, height);
+            }
+        }
+        stack.base.units = currentUnits;
+    }
     const AxesLayoutSide sides[4] = { AxesLayoutSide::East, AxesLayoutSide::West,
         AxesLayoutSide::North, AxesLayoutSide::South };
     double take[4] = { 0.0, 0.0, 0.0, 0.0 };
@@ -614,9 +695,8 @@ applyDecorationStack(GOAxis* axis, double width, double height, bool& written)
         }
     }
     for (size_t k = 0; k < 4; ++k) {
-        if (used[k]) {
-            take[k] += sideInsetPixels(axis, sides[k]);
-        }
+        stack.appliedInset[k] = used[k] ? sideInsetPixels(axis, sides[k]) : 0.0;
+        take[k] += stack.appliedInset[k];
     }
     std::wstring units = axis->findStringProperty(GO_UNITS_PROPERTY_NAME_STR);
     std::vector<double> box;
@@ -633,7 +713,10 @@ applyDecorationStack(GOAxis* axis, double width, double height, bool& written)
             box = axis->layoutUnitsToPixels(
                 axis->findVectorDoubleProperty(GO_POSITION_PROPERTY_NAME_STR));
         } else {
-            box = axis->positionFromOuterPixels(outer);
+            box = axis->plotBoxInsideOuterPixels(outer);
+            if (box.size() < 4) {
+                box = axis->positionFromOuterPixels(outer);
+            }
             axis->setLayoutOuterPosition(outerUnits);
             axis->setLayoutPosition(pixelsToUnits(units, box, width, height));
             written = true;

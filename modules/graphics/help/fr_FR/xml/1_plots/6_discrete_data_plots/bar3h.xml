@@ -42,6 +42,7 @@
   <description>
     <p><b>bar3h</b> affiche des barres 3-D horizontales qui partent de x = 0.</p>
     <p>Utiliser <b>'grouped'</b> pour grouper les colonnes de matrice à chaque position de ligne et <b>'stacked'</b> pour les empiler.</p>
+    <p>Les limites et graduations x suivent les colonnes et les graduations z les lignes ; les limites y et z et les graduations y restent automatiques et suivent donc les données et la taille des axes.</p>
   </description>
   <examples>
     <example_item>

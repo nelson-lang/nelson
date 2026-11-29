@@ -105,7 +105,7 @@ asserts.isequal(ax.YLim, [0 2]);
 asserts.isequal(ax.ZLim, [0 2]);
 asserts.isequal(ax.XTick, [0 0.5 1 1.5 2]);
 asserts.isequal(ax.YTick, [0 0.5 1 1.5 2]);
-asserts.isapprox(ax.ZTick, 0:0.2:2, 1e-12);
+asserts.isapprox(ax.ZTick, 0:0.5:2, 1e-12);
 close(f);
 %=============================================================================
 f = figure('Visible', 'off');

@@ -48,17 +48,20 @@ function varargout = newplot(varargin)
   axNextPlot = lower(ax.NextPlot);
   if (strcmp(axNextPlot, 'replacechildren'))
     cla(ax);
-  elseif (strcmp(axNextPlot, 'replace'))
-    % 'replace' clears the children and restores the auto limit/tick modes to
-    % their defaults (Position and Units are preserved). Without this a manual
-    % mode left over from a previous 'axis manual' would freeze the limits and
-    % the next plot would overflow its box.
+  elseif (strcmp(axNextPlot, 'replace') && strcmp(get(ax, 'YYAxis'), 'on'))
+    % with two y rulers, 'replace' clears the active side and leaves the other one
     cla(ax);
     resetAxesAutoModes(ax);
     resetAxesTextObjects(ax);
-  elseif (strcmp(axNextPlot, 'replaceall'))
-    reset(ax);
+  elseif (strcmp(axNextPlot, 'replace'))
+    % 'replace' deletes the children and resets every property of the axes but its
+    % Position and its Units.
     cla(ax);
+    reset(ax);
+    resetAxesTextObjects(ax);
+  elseif (strcmp(axNextPlot, 'replaceall'))
+    cla(ax);
+    reset(ax);
     resetAxesTextObjects(ax);
   end
   if (nargin() == 1)

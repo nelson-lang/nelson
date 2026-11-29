@@ -30,6 +30,7 @@
 #include "GOStringOnOffProperty.hpp"
 #include "GOAxis.hpp"
 #include "GOUIContainer.h"
+#include "GOFontUnitsProperty.hpp"
 //=============================================================================
 namespace Nelson {
 //=============================================================================
@@ -223,7 +224,21 @@ isUnassignedGraphicsObject(int64 handle)
 void
 freeGraphicsObject(int64 handle)
 {
+    forgetGraphicsAppData(handle);
     objectset.deleteGO(handle - HANDLE_OFFSET_OBJECT);
+}
+//=============================================================================
+std::map<nelson_handle, std::map<std::wstring, ArrayOf>>&
+graphicsAppDataStore()
+{
+    static std::map<nelson_handle, std::map<std::wstring, ArrayOf>> store;
+    return store;
+}
+//=============================================================================
+void
+forgetGraphicsAppData(int64 handle)
+{
+    graphicsAppDataStore().erase(static_cast<nelson_handle>(handle));
 }
 //=============================================================================
 void
@@ -848,8 +863,8 @@ followPeerAxesFontSize(GraphicsObject* decoration, int64 peerHandle)
     if (!peer || !peer->haveProperty(GO_FONT_SIZE_PROPERTY_NAME_STR)) {
         return false;
     }
-    double fontSize = DECORATION_FONT_SIZE_RATIO
-        * peer->findScalarDoubleProperty(GO_FONT_SIZE_PROPERTY_NAME_STR);
+    // a decoration has no FontUnits: its size is in points whatever those of the axes
+    double fontSize = DECORATION_FONT_SIZE_RATIO * fontSizeInPoints(peer);
     if (!std::isfinite(fontSize) || fontSize <= 0
         || fontSize == decoration->findScalarDoubleProperty(GO_FONT_SIZE_PROPERTY_NAME_STR)) {
         return false;

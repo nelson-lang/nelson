@@ -42,6 +42,7 @@
   <description>
     <p><b>bar3</b> affiche les colonnes sous forme de cuboides 3-D. Les colonnes de la matrice sont placées selon x et les lignes selon y.</p>
     <p>Utiliser <b>'grouped'</b> pour grouper les colonnes de matrice à chaque position de ligne et <b>'stacked'</b> pour les empiler.</p>
+    <p>Les limites et graduations x suivent les colonnes et les graduations y les lignes ; les limites y et z et les graduations z restent automatiques et suivent donc les données et la taille des axes.</p>
   </description>
   <examples>
     <example_item>

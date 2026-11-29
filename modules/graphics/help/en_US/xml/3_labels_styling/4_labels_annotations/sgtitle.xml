@@ -36,6 +36,7 @@
   </param_output>
   <description>
     <p><b>sgtitle</b> adds a shared title to the current tiled layout when one exists. Otherwise, it adds a shared title above the subplot axes in the current figure.</p>
+    <p>Its automatic <b>FontSize</b> grows by half points from 11 to 15 with the size of the figure. The subplot grid shrinks toward the bottom of the figure until the titles and tick labels of its top row fit under the shared title.</p>
   </description>
   <used_function />
   <bibliography />

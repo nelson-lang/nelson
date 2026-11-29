@@ -42,6 +42,8 @@
     <p>
       <b>subplot(n, m, p)</b> divise la figure courante en une grille à deux dimensions.</p>
     <p>Chacune des cases peut contenir un graphique quelconque.</p>
+    <p>Quand la case p contient déjà des axes, <b>subplot(n, m, p)</b> en fait les axes courants et les renvoie.</p>
+    <p>Quand les libellés des graduations, les labels ou le titre d'un des axes prennent plus de place que les marges de sa case, les zones de tracé de la grille rétrécissent toutes de la même quantité, pour rester alignées.</p>
   </description>
   <used_function />
   <bibliography />

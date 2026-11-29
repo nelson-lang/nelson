@@ -28,8 +28,11 @@ defaultContourLevels(ArrayOf zData);
 NLSGRAPHICS_IMPEXP double
 defaultContourLevelStep(ArrayOf zData);
 //=============================================================================
+// The lines of one level. A contour object (objectOrder) starts its closed lines and orders
+// them as the reference contour object does; contourc keeps the order they are walked in.
 NLSGRAPHICS_IMPEXP contourLineSet
-generateContourLines(ArrayOf zData, double level, const ArrayOf& xData, const ArrayOf& yData);
+generateContourLines(ArrayOf zData, double level, const ArrayOf& xData, const ArrayOf& yData,
+    bool objectOrder = false);
 //=============================================================================
 // Fingerprint of the inputs the contour lines come from: grid size, every z/x/y
 // value and the level list. GOContour keeps the last one and skips re-tracing

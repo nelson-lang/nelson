@@ -23,9 +23,7 @@ function varargout = contour(varargin)
   nextPlot = ax.NextPlot;
 
   h = __contour__('Parent', ax, contourProperties{:});
-  if (strcmp(ax.XLimMode, 'auto') && strcmp(ax.YLimMode, 'auto'))
-    applyContourAxesState(ax, h);
-  end
+  applyContourAxesState(ax);
   if any(strcmp(nextPlot, {'replace', 'replaceall'}))
     ax.Box = 'on';
   end

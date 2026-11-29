@@ -15,7 +15,11 @@
 // Qt-linked TU without build wiring.
 //=============================================================================
 #include "nlsQtWarnings.h"
+#include <algorithm>
+#include <cmath>
+#include <string>
 #include <QtGui/QFont>
+#include <QtGui/QFontMetrics>
 #include <QtGui/QGuiApplication>
 #include <QtGui/QImage>
 #include <QtGui/QScreen>
@@ -79,6 +83,37 @@ qFontFromSpec(const FontSpec& spec)
         font.setStretch(static_cast<int>(spec.stretch * 100.0));
     }
     return font;
+}
+//=============================================================================
+// Width a text moves the pen by (its widest line): what an alignment refers to. The
+// bounding rectangle of the text only covers its ink, without the side bearings.
+inline int
+textAdvanceWidth(const std::wstring& text, const QFont& font)
+{
+    QFontMetrics metrics(font);
+    int widest = 0;
+    size_t start = 0;
+    while (start <= text.size()) {
+        size_t end = text.find(L'\n', start);
+        if (end == std::wstring::npos) {
+            end = text.size();
+        }
+        widest = std::max(
+            widest, metrics.horizontalAdvance(wstringToQString(text.substr(start, end - start))));
+        start = end + 1;
+    }
+    return widest;
+}
+//=============================================================================
+// Each line of a block of text is aligned like the block on its anchor: its shift from
+// the block origin is none, half or all of the width the block has to spare
+// (fraction 0, 0.5 or 1).
+inline int
+textLineShift(const std::wstring& line, const QFont& font, int blockWidth, double fraction)
+{
+    QFontMetrics metrics(font);
+    const int spare = blockWidth - metrics.horizontalAdvance(wstringToQString(line));
+    return static_cast<int>(std::lround(spare * fraction));
 }
 //=============================================================================
 // Owning RGBA conversion of a QImage: keeps the converted pixels alive while

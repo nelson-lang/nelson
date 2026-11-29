@@ -529,7 +529,7 @@
       </tr>
       <tr>
         <td><b>XAxis</b></td>
-        <td>exposes ruler state used for ticks, limits, scale, and labels.</td>
+        <td>exposes ruler state used for ticks, limits, scale, and labels. Its Exponent property is the power of ten shared by the tick labels, chosen by the axes (ExponentMode 'auto') or given (ExponentMode 'manual'); 0 writes the values in full.</td>
         <td>Type: axis ruler object. Supported values: an axis ruler object associated with the x direction.</td>
       </tr>
       <tr>
@@ -629,7 +629,7 @@
       </tr>
       <tr>
         <td><b>YAxis</b></td>
-        <td>exposes ruler state used for ticks, limits, scale, and labels.</td>
+        <td>exposes ruler state used for ticks, limits, scale, and labels. Its Exponent property is the power of ten shared by the tick labels, chosen by the axes (ExponentMode 'auto') or given (ExponentMode 'manual'); 0 writes the values in full.</td>
         <td>Type: axis ruler object. Supported values: an axis ruler object associated with the y direction.</td>
       </tr>
       <tr>
@@ -729,7 +729,7 @@
       </tr>
       <tr>
         <td><b>ZAxis</b></td>
-        <td>exposes ruler state used for ticks, limits, scale, and labels.</td>
+        <td>exposes ruler state used for ticks, limits, scale, and labels. Its Exponent property is the power of ten shared by the tick labels, chosen by the axes (ExponentMode 'auto') or given (ExponentMode 'manual'); 0 writes the values in full.</td>
         <td>Type: axis ruler object. Supported values: an axis ruler object associated with the z direction.</td>
       </tr>
       <tr>

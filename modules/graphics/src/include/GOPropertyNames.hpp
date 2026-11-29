@@ -556,6 +556,7 @@
 #define GO_DEFAULT_INTERACTIVITY_INTERNAL_PROPERTY_NAME_STR L"DefaultInteractivity_Hidden"
 // internal [rows cols] of the subplot grid holding the axes; sizes its auto FontSize
 #define GO_SUBPLOT_GRID_INTERNAL_PROPERTY_NAME_STR L"SubplotGrid_Hidden"
+#define GO_SUBPLOT_CELL_INTERNAL_PROPERTY_NAME_STR L"SubplotCell_Hidden"
 #define GO_INTERPOLATION_PROPERTY_NAME_STR L"Interpolation"
 #define GO_INVERT_HARDCOPY_PROPERTY_NAME_STR L"InvertHardcopy"
 #define GO_LABEL_FONT_SIZE_MULTIPLIER_PROPERTY_NAME_STR L"LabelFontSizeMultiplier"
@@ -653,6 +654,15 @@
 #define GO_Z_TICK_LABEL_FORMAT_PROPERTY_NAME_STR L"ZTickLabelFormat"
 // Ruler-side date/datetime display format (maps back to the axes *TickLabelFormat).
 #define GO_TICK_LABEL_FORMAT_PROPERTY_NAME_STR L"TickLabelFormat"
+// Power of ten shared by the tick labels of a ruler; kept on the axes for each ruler.
+#define GO_EXPONENT_PROPERTY_NAME_STR L"Exponent"
+#define GO_EXPONENT_MODE_PROPERTY_NAME_STR L"ExponentMode"
+#define GO_X_EXPONENT_INTERNAL_PROPERTY_NAME_STR L"XExponent_Hidden"
+#define GO_Y_EXPONENT_INTERNAL_PROPERTY_NAME_STR L"YExponent_Hidden"
+#define GO_Z_EXPONENT_INTERNAL_PROPERTY_NAME_STR L"ZExponent_Hidden"
+#define GO_X_EXPONENT_MODE_INTERNAL_PROPERTY_NAME_STR L"XExponentMode_Hidden"
+#define GO_Y_EXPONENT_MODE_INTERNAL_PROPERTY_NAME_STR L"YExponentMode_Hidden"
+#define GO_Z_EXPONENT_MODE_INTERNAL_PROPERTY_NAME_STR L"ZExponentMode_Hidden"
 // Persistent per-axis value kind marker ('numeric' | 'datetime'). Hidden axes
 // state that drives the DatetimeRuler exposure through XAxis / YAxis / ZAxis.
 #define GO_X_AXIS_SCALE_KIND_PROPERTY_NAME_STR L"XAxisScaleKind"

@@ -74,7 +74,7 @@ namespace {
     }
     //=============================================================================
     contourSegmentSet
-    generateAllLines(ArrayOf m, double val)
+    generateAllLines(ArrayOf m, double val, bool meanSaddles = false)
     {
         contourSegmentSet allLines;
 
@@ -146,11 +146,81 @@ namespace {
                 double topRight = fnew(col);
                 // Only a NaN corner takes a cell out of use: an infinite one
                 // still says which side of the level it is on.
+                const int nanCorners = int(std::isnan(bottomLeft)) + int(std::isnan(bottomRight))
+                    + int(std::isnan(topLeft)) + int(std::isnan(topRight));
+                if (meanSaddles && nanCorners == 1) {
+                    // A contour object keeps the triangle of the three other corners: the line
+                    // crosses it and ends on its diagonal.
+                    const double values[4] = { bottomLeft, bottomRight, topRight, topLeft };
+                    const contourPoint corners[4]
+                        = { contourPoint(col - 1., row - 1.), contourPoint(col, row - 1.),
+                              contourPoint(col, row), contourPoint(col - 1., row) };
+                    int missing = 0;
+                    while (!std::isnan(values[missing])) {
+                        ++missing;
+                    }
+                    const int diagonalEdge = 2 * numx * numy + (row - 1) * numx + col;
+                    std::vector<std::pair<contourPoint, int>> crossings;
+                    for (int side = 0; side < 4; ++side) {
+                        const int a = side;
+                        const int b = (side + 1) % 4;
+                        if (a == missing || b == missing || !isCut(values[a], values[b])) {
+                            continue;
+                        }
+                        switch (side) {
+                        case 0:
+                            crossings.push_back({ bottomPoint(col), horizontalEdge(row - 1, col) });
+                            break;
+                        case 1:
+                            crossings.push_back({ rightPoint(col), verticalEdge(col, row) });
+                            break;
+                        case 2:
+                            crossings.push_back({ topPoint(col), horizontalEdge(row, col) });
+                            break;
+                        default:
+                            crossings.push_back({ leftPoint(col), verticalEdge(col - 1, row) });
+                            break;
+                        }
+                    }
+                    const int before = (missing + 3) % 4;
+                    const int after = (missing + 1) % 4;
+                    if (isCut(values[after], values[before])) {
+                        const double t = ainter(values[after], values[before], true);
+                        const contourPoint& from = corners[after];
+                        const contourPoint& to = corners[before];
+                        crossings.push_back({ contourPoint(from.x + t * (to.x - from.x),
+                                                  from.y + t * (to.y - from.y)),
+                            diagonalEdge });
+                    }
+                    if (crossings.size() == 2) {
+                        // the side above the level on the left of the walk
+                        const contourPoint& p1 = crossings[0].first;
+                        const contourPoint& p2 = crossings[1].first;
+                        bool swap = false;
+                        for (int c = 0; c < 4; ++c) {
+                            if (c == missing) {
+                                continue;
+                            }
+                            const double cross = (p2.x - p1.x) * (corners[c].y - p1.y)
+                                - (p2.y - p1.y) * (corners[c].x - p1.x);
+                            if (cross != 0.) {
+                                swap = (cross > 0.) != isAbove(values[c]);
+                                break;
+                            }
+                        }
+                        drawContourLine(allLines, crossings[0].first, crossings[0].second,
+                            crossings[1].first, crossings[1].second, swap);
+                    }
+                    continue;
+                }
                 if (std::isnan(bottomLeft) || std::isnan(bottomRight) || std::isnan(topLeft)
                     || std::isnan(topRight)) {
                     // Such a cell has no inside for the level line to cross, but an edge with
                     // comparable ends still carries a crossing. It joins no segment, so it is
-                    // written on its own.
+                    // written on its own; a contour object leaves it out.
+                    if (meanSaddles) {
+                        continue;
+                    }
                     if (isCut(bottomLeft, bottomRight)) {
                         drawContourVertex(allLines, bottomPoint(col), horizontalEdge(row - 1, col));
                     }
@@ -233,6 +303,11 @@ namespace {
                     double mean = (fold(col - 1) + fold(col) + fnew(col - 1) + fnew(col)) / 4.;
                     bool cutsBottomLeftAndTopRight = !((mean <= std::min(topLeftCorner, val))
                         || (mean > std::max(topLeftCorner, val)));
+                    // A contour object reads the mean alone: past the level, the corners on the
+                    // other side are cut off.
+                    if (meanSaddles && std::isfinite(mean)) {
+                        cutsBottomLeftAndTopRight = topLeftAbove ? (mean > val) : !(mean > val);
+                    }
                     if (cutsBottomLeftAndTopRight) {
                         // bottom-left and top-right corners cut off
                         drawContourLine(allLines, bottomPoint(col), bottomEdge, leftPoint(col),
@@ -456,6 +531,309 @@ namespace {
         return bundledLines;
     }
     //=============================================================================
+    // Value of the grid between its points (grid indices), for the side test below.
+    double
+    gridValueAt(const double* z, int numx, int numy, double x, double y)
+    {
+        x = std::clamp(x, 0., static_cast<double>(numx - 1));
+        y = std::clamp(y, 0., static_cast<double>(numy - 1));
+        const int col = std::min(static_cast<int>(std::floor(x)), std::max(numx - 2, 0));
+        const int row = std::min(static_cast<int>(std::floor(y)), std::max(numy - 2, 0));
+        const double fx = x - col;
+        const double fy = y - row;
+        auto at = [&](int r, int c) {
+            return z[std::min(r, numy - 1) + static_cast<size_t>(std::min(c, numx - 1)) * numy];
+        };
+        // a NaN corner drops out, the others share its weight
+        const double values[4]
+            = { at(row, col), at(row, col + 1), at(row + 1, col), at(row + 1, col + 1) };
+        const double weights[4] = { (1 - fx) * (1 - fy), fx * (1 - fy), (1 - fx) * fy, fx * fy };
+        double sum = 0.;
+        double total = 0.;
+        for (int k = 0; k < 4; ++k) {
+            if (!std::isnan(values[k])) {
+                sum += values[k] * weights[k];
+                total += weights[k];
+            }
+        }
+        return total > 0. ? sum / total : std::nan("");
+    }
+    //=============================================================================
+    // A contour object walks an open line with the higher values on its left; a closed line
+    // starts where it leaves the lowest grid row it crosses, going down. Lines come in the
+    // order of their starts, rows then columns, the open ones first.
+    void
+    startLinesLikeReference(contourLineSet& lines, const double* z, int numx, int numy)
+    {
+        const double onRow = 1e-12;
+        for (contourLine& line : lines) {
+            if (line.size() >= 2 && !samePoint(line.front(), line.back()) && z) {
+                for (size_t k = 0; k + 1 < line.size(); ++k) {
+                    const double dx = line[k + 1].x - line[k].x;
+                    const double dy = line[k + 1].y - line[k].y;
+                    const double length = std::hypot(dx, dy);
+                    if (length <= 0.) {
+                        continue;
+                    }
+                    const double mx = (line[k].x + line[k + 1].x) / 2.;
+                    const double my = (line[k].y + line[k + 1].y) / 2.;
+                    const double nx = -dy / length * 0.05;
+                    const double ny = dx / length * 0.05;
+                    const double left = gridValueAt(z, numx, numy, mx + nx, my + ny);
+                    const double right = gridValueAt(z, numx, numy, mx - nx, my - ny);
+                    if (std::isfinite(left) && std::isfinite(right) && left != right) {
+                        if (left < right) {
+                            std::reverse(line.begin(), line.end());
+                        }
+                        break;
+                    }
+                }
+                continue;
+            }
+            if (line.size() < 3 || !samePoint(line.front(), line.back())) {
+                continue;
+            }
+            size_t start = 0;
+            bool found = false;
+            for (size_t k = 0; k + 1 < line.size(); ++k) {
+                const contourPoint& point = line[k];
+                const bool onGridRow = std::fabs(point.y - std::round(point.y)) <= onRow;
+                if (!onGridRow || !(line[k + 1].y < point.y)) {
+                    continue;
+                }
+                if (!found || point.y < line[start].y
+                    || (point.y == line[start].y && point.x < line[start].x)) {
+                    start = k;
+                    found = true;
+                }
+            }
+            if (!found || start == 0) {
+                continue;
+            }
+            contourLine rotated(line.begin() + static_cast<std::ptrdiff_t>(start), line.end() - 1);
+            rotated.insert(
+                rotated.end(), line.begin(), line.begin() + static_cast<std::ptrdiff_t>(start) + 1);
+            line = std::move(rotated);
+        }
+        auto closed = [](const contourLine& line) {
+            return line.size() >= 3 && samePoint(line.front(), line.back());
+        };
+        // the row of cells a start lies in, the cell below for a start on a grid row
+        auto startRow = [numy](const contourLine& line) {
+            const double y = line.front().y;
+            const double row
+                = std::fabs(y - std::round(y)) <= 1e-12 ? std::round(y) - 1. : std::floor(y);
+            return std::clamp(row, 0., static_cast<double>(std::max(numy - 2, 0)));
+        };
+        auto byStart = [&startRow](const contourLine& a, const contourLine& b) {
+            if (a.empty() || b.empty()) {
+                return !a.empty() && b.empty();
+            }
+            if (startRow(a) != startRow(b)) {
+                return startRow(a) < startRow(b);
+            }
+            return a.front().x < b.front().x;
+        };
+        auto firstClosed = std::stable_partition(lines.begin(), lines.end(),
+            [&closed](const contourLine& line) { return !closed(line); });
+        std::stable_sort(lines.begin(), firstClosed, byStart);
+        std::stable_sort(firstClosed, lines.end(), byStart);
+    }
+    //=============================================================================
+    bool
+    onGridLine(double value)
+    {
+        return std::fabs(value - std::round(value)) <= 1e-12;
+    }
+    //=============================================================================
+    // An end on a horizontal edge; a grid vertex counts on the side of the grid it lies on.
+    bool
+    onHorizontalEdge(const contourPoint& end, int numx, int numy)
+    {
+        if (!onGridLine(end.y)) {
+            return false;
+        }
+        if (!onGridLine(end.x)) {
+            return true;
+        }
+        const double row = std::round(end.y);
+        const double column = std::round(end.x);
+        const bool topOrBottom = row == 0. || row == numy - 1;
+        const bool leftOrRight = column == 0. || column == numx - 1;
+        return topOrBottom || !leftOrRight;
+    }
+    //=============================================================================
+    // Rank at which contourc finds a crossing on the edge of a hole: the NaN points column by
+    // column, each from the top, and around each the outer edges of its four cells clockwise
+    // from the top left. A crossing no NaN point reaches ranks last.
+    std::pair<int, int>
+    holeDiscoveryRank(const contourPoint& p, const double* z, int numx, int numy)
+    {
+        auto onEdge = [&p](bool horizontal, double at, double from, double to) {
+            if (horizontal) {
+                return std::fabs(p.y - at) <= 1e-9 && p.x >= from - 1e-9 && p.x <= to + 1e-9;
+            }
+            return std::fabs(p.x - at) <= 1e-9 && p.y >= from - 1e-9 && p.y <= to + 1e-9;
+        };
+        int rank = 0;
+        for (int x = 0; x < numx; ++x) {
+            for (int y = numy - 1; y >= 0; --y) {
+                if (!std::isnan(z[x * numy + y])) {
+                    continue;
+                }
+                const double px = x;
+                const double py = y;
+                const struct
+                {
+                    bool horizontal;
+                    double at, from, to;
+                } ring[8] = { { true, py + 1, px - 1, px }, { true, py + 1, px, px + 1 },
+                    { false, px + 1, py, py + 1 }, { false, px + 1, py - 1, py },
+                    { true, py - 1, px, px + 1 }, { true, py - 1, px - 1, px },
+                    { false, px - 1, py - 1, py }, { false, px - 1, py, py + 1 } };
+                for (int k = 0; k < 8; ++k) {
+                    if (onEdge(ring[k].horizontal, ring[k].at, ring[k].from, ring[k].to)) {
+                        return { rank, k };
+                    }
+                }
+                ++rank;
+            }
+        }
+        return { rank, 0 };
+    }
+    //=============================================================================
+    // contourc walks the columns from both sides inward (first, last, second, ...). A closed
+    // line starts at its top crossing of the first column reached and heads inward; the
+    // open lines come first: those starting on a hole in the order the holes are found, then
+    // those on the border in the order their ends meet a scan of the horizontal edges, then
+    // of the vertical ones (columns left to right, each from the top).
+    void
+    orderLinesLikeContourc(contourLineSet& lines, const double* z, int numx, int numy)
+    {
+        struct Keyed
+        {
+            contourLine line;
+            bool closed;
+            double key[3];
+        };
+        std::vector<Keyed> keyed;
+        keyed.reserve(lines.size());
+        for (contourLine& line : lines) {
+            Keyed entry { std::move(line), false, { 0., 0., 0. } };
+            contourLine& points = entry.line;
+            entry.closed = points.size() >= 3 && samePoint(points.front(), points.back());
+            if (!entry.closed) {
+                bool first = true;
+                for (const contourPoint* end : { &points.front(), &points.back() }) {
+                    if (points.empty()) {
+                        break;
+                    }
+                    const bool horizontal = onHorizontalEdge(*end, numx, numy);
+                    const double key[3] = { horizontal ? 0. : 1.,
+                        horizontal ? std::floor(end->x) : end->x, -end->y };
+                    if (first
+                        || std::lexicographical_compare(key, key + 3, entry.key, entry.key + 3)) {
+                        std::copy(key, key + 3, entry.key);
+                    }
+                    first = false;
+                }
+                // A line between two edges of grid holes starts on the end found first;
+                // another keeps the way it was walked.
+                if (points.size() >= 2) {
+                    auto onBorder = [numx, numy](const contourPoint& end) {
+                        return (onGridLine(end.x)
+                                   && (std::round(end.x) == 0. || std::round(end.x) == numx - 1))
+                            || (onGridLine(end.y)
+                                && (std::round(end.y) == 0. || std::round(end.y) == numy - 1));
+                    };
+                    const contourPoint& head = points.front();
+                    const contourPoint& tail = points.back();
+                    if (!onBorder(head) && !onBorder(tail)
+                        && holeDiscoveryRank(tail, z, numx, numy)
+                            < holeDiscoveryRank(head, z, numx, numy)) {
+                        std::reverse(points.begin(), points.end());
+                    }
+                }
+                keyed.push_back(std::move(entry));
+                continue;
+            }
+            double leftColumn = HUGE_VAL;
+            double rightColumn = -HUGE_VAL;
+            for (size_t k = 0; k + 1 < points.size(); ++k) {
+                if (onGridLine(points[k].x)) {
+                    leftColumn = std::min(leftColumn, std::round(points[k].x));
+                    rightColumn = std::max(rightColumn, std::round(points[k].x));
+                }
+            }
+            if (!std::isfinite(leftColumn)) {
+                keyed.push_back(std::move(entry));
+                continue;
+            }
+            const double leftReach = leftColumn;
+            const double rightReach = (numx - 1) - rightColumn;
+            const bool fromLeft = leftReach <= rightReach;
+            const double column = fromLeft ? leftColumn : rightColumn;
+            size_t start = 0;
+            bool found = false;
+            for (size_t k = 0; k + 1 < points.size(); ++k) {
+                if (onGridLine(points[k].x) && std::round(points[k].x) == column
+                    && (!found || points[k].y > points[start].y)) {
+                    start = k;
+                    found = true;
+                }
+            }
+            contourLine rotated(
+                points.begin() + static_cast<std::ptrdiff_t>(start), points.end() - 1);
+            rotated.insert(rotated.end(), points.begin(),
+                points.begin() + static_cast<std::ptrdiff_t>(start) + 1);
+            // the walk heads inward from the column it starts on
+            if (rotated.size() >= 2 && ((rotated[1].x - rotated[0].x) > 0.) != fromLeft) {
+                std::reverse(rotated.begin(), rotated.end());
+            }
+            points = std::move(rotated);
+            entry.key[0] = fromLeft ? leftReach : rightReach;
+            entry.key[1] = fromLeft ? 0. : 1.;
+            entry.key[2] = -points.front().y;
+            keyed.push_back(std::move(entry));
+        }
+        // the lines and lone crossings on the holes of the grid come first, then those on its
+        // border, and the closed lines last
+        auto group = [numx, numy](const Keyed& entry) {
+            if (entry.line.empty()) {
+                return 3;
+            }
+            if (entry.closed) {
+                return 2;
+            }
+            const contourPoint& start = entry.line.front();
+            const bool onBorder
+                = (onGridLine(start.x)
+                      && (std::round(start.x) == 0. || std::round(start.x) == numx - 1))
+                || (onGridLine(start.y)
+                    && (std::round(start.y) == 0. || std::round(start.y) == numy - 1));
+            return onBorder ? 1 : 0;
+        };
+        for (Keyed& entry : keyed) {
+            if (group(entry) == 0) {
+                const std::pair<int, int> rank
+                    = holeDiscoveryRank(entry.line.front(), z, numx, numy);
+                entry.key[0] = rank.first;
+                entry.key[1] = rank.second;
+                entry.key[2] = 0.;
+            }
+        }
+        std::stable_sort(keyed.begin(), keyed.end(), [&group](const Keyed& a, const Keyed& b) {
+            if (group(a) != group(b)) {
+                return group(a) < group(b);
+            }
+            return std::lexicographical_compare(a.key, a.key + 3, b.key, b.key + 3);
+        });
+        lines.clear();
+        for (Keyed& entry : keyed) {
+            lines.push_back(std::move(entry.line));
+        }
+    }
+    //=============================================================================
     contourLineSet
     adjustLines(
         contourLineSet& bundledLines, const ArrayOf& x, const ArrayOf& y, int numx, int numy)
@@ -660,12 +1038,24 @@ defaultContourLevels(ArrayOf zData)
 }
 //=============================================================================
 contourLineSet
-generateContourLines(ArrayOf zData, double level, const ArrayOf& xData, const ArrayOf& yData)
+generateContourLines(
+    ArrayOf zData, double level, const ArrayOf& xData, const ArrayOf& yData, bool objectOrder)
 {
     int numy = int(zData.rows());
     int numx = int(zData.columns());
-    contourSegmentSet allLines = generateAllLines(zData, level);
+    contourSegmentSet allLines = generateAllLines(zData, level, objectOrder);
     contourLineSet bundledLines = bundleLines(allLines, numy, numx);
+    if (objectOrder) {
+        ArrayOf values(zData);
+        values.promoteType(NLS_DOUBLE);
+        startLinesLikeReference(
+            bundledLines, static_cast<const double*>(values.dataPointer()), numx, numy);
+    } else {
+        ArrayOf values(zData);
+        values.promoteType(NLS_DOUBLE);
+        orderLinesLikeContourc(
+            bundledLines, static_cast<const double*>(values.dataPointer()), numx, numy);
+    }
     return adjustLines(bundledLines, xData, yData, numx, numy);
 }
 //=============================================================================

@@ -15,8 +15,10 @@ asserts.istrue(isempty(findall(0, 'Tag', 'ti92App')));
 asserts.istrue(isempty(findall(groot(), 'Tag', 'ti92App')));
 %=============================================================================
 f = figure('Visible', 'off', 'Tag', 'ti92App');
-ax = axes('Parent', f, 'Tag', 'axesTag');
+ax = axes('Parent', f);
 ln = plot(ax, 1:3, 'Tag', 'lineTag');
+% a plot resets the axes it draws in: its tag is set afterwards
+ax.Tag = 'axesTag';
 %=============================================================================
 asserts.isequal(findall(0, 'Tag', 'ti92App'), f);
 asserts.isequal(findall(groot(), 'Tag', 'ti92App'), f);

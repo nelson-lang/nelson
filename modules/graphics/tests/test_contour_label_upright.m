@@ -25,9 +25,10 @@
 % it as the rotate() of the text element (and leaves the transform out when the
 % label is level).
 %
-% Which way each line is walked is read from the contour matrix rather than
-% spelled out here: that walk is the subject of test_contour_matrix_vertices,
-% and what is asserted here is only the angle the label takes from it.
+% Which way each line is walked is read from the ContourMatrix of the contour
+% object rather than spelled out here (a contour object may walk a line the other
+% way round than contourc), and what is asserted here is only the angle the label
+% takes from it.
 %=============================================================================
 % A surface varying with y alone is cut into one horizontal line, walked right
 % to left when the surface is higher below it and left to right when it is
@@ -35,7 +36,9 @@
 grids = {repmat(linspace(10, 0, 5)', 1, 5), repmat(linspace(0, 10, 5)', 1, 5), ...
     repmat(linspace(0, 10, 5), 5, 1), repmat(linspace(10, 0, 5), 5, 1)};
 for k = 1:numel(grids)
-  contourMatrix = contourc(grids{k}, [4.5 4.5]);
+  f = figure('Visible', 'off');
+  [contourMatrix, ~] = contour(grids{k}, [4.5 4.5]);
+  close(f);
   % one level, one line: a single header followed by its vertices
   asserts.isequal(size(contourMatrix, 2), contourMatrix(2, 1) + 1);
   vertices = contourMatrix(:, 2:end);
@@ -74,15 +77,19 @@ for k = 1:numel(grids)
       rotations(end + 1) = -str2double(rest(1:stop(1) - 1));
     end
   end
-  asserts.isequal(numel(rotations), 2);
-  asserts.isequal(rotations, [expectedRotation, expectedRotation]);
+  % one label per 144 points of line, rounded up past a quarter: three along the width of
+  % the plot box, two along its height
+  expectedCount = 2 + (expectedRotation == 0);
+  asserts.isequal(numel(rotations), expectedCount);
+  asserts.isequal(rotations, repmat(expectedRotation, 1, expectedCount));
 end
 %=============================================================================
-% The whole reported case, and the two other members of the family that label
-% their lines the same way: no label is turned past a quarter turn either way.
+% The whole reported case, and the two other members of the family: no label is
+% turned past a quarter turn either way, and the labels of contour3, whose lines float
+% at their levels, are not turned at all.
 %=============================================================================
 drawers = {@contour, @contourf, @contour3};
-expectedLabels = [17, 17, 4];
+expectedLabels = [19, 19, 0];
 for k = 1:numel(drawers)
   svgPath = [tempname(), '.svg'];
   f = figure('Visible', 'off', 'Position', [100 100 560 470]);

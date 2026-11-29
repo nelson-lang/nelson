@@ -46,8 +46,8 @@ f = figure('Visible', 'off');
 ax = subplot(1, 2, 1);
 surf(ax, peaks);
 drawnow();
-asserts.isequal(ax.YLim, [0 60]);
-asserts.isequal(ax.YTick, 0:20:60);
+asserts.isequal(ax.YLim, [0 50]);
+asserts.isequal(ax.YTick, 0:10:50);
 close(f);
 %=============================================================================
 f = figure('Visible', 'off', 'Position', [100 100 1074 647]);

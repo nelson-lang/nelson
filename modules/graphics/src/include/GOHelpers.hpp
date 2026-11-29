@@ -11,6 +11,7 @@
 //=============================================================================
 #include <string>
 #include <vector>
+#include <map>
 #include "nlsGraphics_exports.h"
 #include "Types.hpp"
 #include "GraphicsObject.hpp"
@@ -54,6 +55,11 @@ Tokenize(
 //=============================================================================
 NLSGRAPHICS_IMPEXP void
 freeGraphicsObject(int64 handle);
+// Application data of each graphics object (setappdata), dropped with the object.
+NLSGRAPHICS_IMPEXP std::map<nelson_handle, std::map<std::wstring, ArrayOf>>&
+graphicsAppDataStore();
+NLSGRAPHICS_IMPEXP void
+forgetGraphicsAppData(int64 handle);
 //=============================================================================
 NLSGRAPHICS_IMPEXP bool
 isDeletedGraphicsObject(int64 handle);

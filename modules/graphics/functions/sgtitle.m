@@ -110,7 +110,7 @@ function h = figureTitle(target, textValue, varargin)
     'Color', [0.129411764705882 0.129411764705882 0.129411764705882], ...
     varargin{:});
   if isempty(oldTitle)
-    reserveFigureTitleSpace(fig);
+    reserveFigureTitleSpace(fig, h);
   else
     delete(oldTitle);
   end
@@ -127,7 +127,7 @@ function h = findFigureTitleText(fig)
   end
 end
 %=============================================================================
-function reserveFigureTitleSpace(fig)
+function reserveFigureTitleSpace(fig, titleText)
   axesList = directFigureAxes(fig);
   if isempty(axesList)
     return
@@ -149,8 +149,23 @@ function reserveFigureTitleSpace(fig)
     return
   end
 
+  % the grid cells, kept for the subplot calls that come after the title
+  cells = cell(0, 2);
+  for k = 1:numel(axesList)
+    try
+      gridCell = axesList(k).SubplotCell_Hidden;
+    catch
+      gridCell = [];
+    end
+    if numel(gridCell) == 6 && gridCell(1) >= 1
+      cells(end + 1, :) = {axesList(k), gridCell};
+    end
+  end
   [innerLeft, innerBottom, innerWidth, innerHeight] = subplotInnerGrid(m, n, fig);
   [outerLeft, outerBottom, outerWidth, outerHeight] = subplotOuterGrid(m, n, fig);
+  if isempty(innerLeft)
+    scale = gridScaleBelowFigureTitle(axesList, gridPositions, fig, titleText);
+  end
   for k = 1:numel(axesList)
     col = nearestIndex(leftEdges, gridPositions(k, 1));
     rowFromBottom = nearestIndex(bottomEdges, gridPositions(k, 2));
@@ -162,12 +177,15 @@ function reserveFigureTitleSpace(fig)
         outerWidth(col), outerHeight(rowFromBottom)];
     end
     if isempty(innerLeft)
-      axesList(k).Position = scaledBelowFigureTitle(gridPositions(k, :), fig);
+      axesList(k).Position = gridPositions(k, :) .* [1 scale 1 scale];
     else
       axesList(k).Position = [innerLeft(col), innerBottom(rowFromBottom), innerWidth, innerHeight];
     end
     % the reference never pins ticks here: the resized axes keep XTick*Mode 'auto'
   end
+  layout.scale = axesList(1).Position(4) / gridPositions(1, 4);
+  layout.cells = cells;
+  setappdata(fig, '__SubplotTitleLayout__', layout);
 end
 %=============================================================================
 function [leftEdges, bottomEdges] = subplotGridEdges(outerPositions)
@@ -236,14 +254,40 @@ function [left, bottom, width, height] = subplotInnerGrid(rows, columns, fig)
   height = [];
 end
 %=============================================================================
-function position = scaledBelowFigureTitle(position, fig)
-  % The figure title takes a band of about 21 pixels at the top; the grid shrinks below it.
-  figureHeight = fig.Position(4);
-  if figureHeight <= 0
+function scale = gridScaleBelowFigureTitle(axesList, gridPositions, fig, titleText)
+  % The grid shrinks toward the bottom of the figure until the decorations of its top row
+  % fit under the band of the figure title: the top margin of the default axes, or the
+  % title text and its gap when that is taller.
+  scale = 1;
+  figurePosition = fig.Position;
+  if ~strcmp(fig.Units, 'pixels') || numel(figurePosition) < 4 || figurePosition(4) <= 0
     return
   end
-  scale = 1 - 21 / figureHeight;
-  position([2 4]) = position([2 4]) * scale;
+  figureHeight = figurePosition(4);
+  fontPixels = titleText.FontSize * 4 / 3;
+  band = max(0.075 * figureHeight, 1.25 * fontPixels + 6.7);
+  tops = (gridPositions(:, 2) + gridPositions(:, 4)) * figureHeight;
+  gridTop = max(tops);
+  if gridTop <= 0
+    return
+  end
+  topRow = axesList(abs(tops - gridTop) <= 0.5);
+  scale = min(1, max(0, (figureHeight - band - topRowInset(topRow, figureHeight)) / gridTop));
+end
+%=============================================================================
+function inset = topRowInset(topRow, figureHeight)
+  % Height in pixels the decorations of the top row stick out above their boxes.
+  inset = 0;
+  for k = 1:numel(topRow)
+    if ~strcmp(topRow(k).Units, 'normalized')
+      continue
+    end
+    inset = max(inset, topRow(k).TightInset(4) * figureHeight);
+    % a 3D box counts the half tick label a 2D one sticks out at its top
+    if ~isequal(topRow(k).View, [0 90])
+      inset = max(inset, 0.585 * topRow(k).FontSize * 4 / 3);
+    end
+  end
 end
 %=============================================================================
 function [left, bottom, width, height] = subplotOuterGrid(rows, columns, fig)

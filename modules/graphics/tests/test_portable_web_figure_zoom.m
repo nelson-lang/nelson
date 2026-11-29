@@ -47,8 +47,10 @@ close(f);
 %=============================================================================
 % Reversed axis: the region still maps to the pointed data range.
 f = figure('Visible', 'off', 'Position', [20 30 400 300]);
-ax = axes('Parent', f, 'XLim', [0 10], 'YLim', [0 20], 'XDir', 'reverse');
+ax = axes('Parent', f);
 plot(ax, [0 10], [0 20]);
+% a plot resets the axes it draws in: its direction is set afterwards
+set(ax, 'XLim', [0 10], 'YLim', [0 20], 'XDir', 'reverse');
 drawnow();
 request = struct('action', 'zoom');
 request.regionXFrac = [0.2 0.6];

@@ -276,16 +276,6 @@ namespace {
     axisTitleYOffsetPixels(GOText* text)
     {
         GOFigure* fig = text->getParentFigure();
-        GOAxis* axis = text->getParentAxis();
-        // Inline Notebook figures have a compact canvas after the toolbar
-        // has consumed part of the panel height.  A 3-D title is projected
-        // just above the box; without a small shared renderer offset its
-        // glyphs can straddle the canvas edge and be clipped.  Keep this in
-        // the common graphics path so WebView, WebAssembly and desktop use
-        // the same layout rule.
-        if (axis && !axis->is2D() && subplotTextCompactFigure(text)) {
-            return -10;
-        }
         if (!defaultSubplotFigureSize(fig)) {
             return 0;
         }
@@ -321,6 +311,17 @@ namespace {
         return s;
     }
     //=============================================================================
+    // A label, the title or the subtitle of the axes.
+    static bool
+    isAxisDecorationText(GOAxis* axis, GOText* text)
+    {
+        return axisReferencesText(axis, GO_X_LABEL_PROPERTY_NAME_STR, text)
+            || axisReferencesText(axis, GO_Y_LABEL_PROPERTY_NAME_STR, text)
+            || axisReferencesText(axis, GO_Z_LABEL_PROPERTY_NAME_STR, text)
+            || axisReferencesText(axis, GO_TITLE_PROPERTY_NAME_STR, text)
+            || axisReferencesText(axis, GO_SUBTITLE_PROPERTY_NAME_STR, text);
+    }
+    //=============================================================================
     static void
     markParentTitleLayoutChanged(GOText* text, bool updateTitlePosition)
     {
@@ -347,6 +348,12 @@ namespace {
 //=============================================================================
 static void
 convertFontSizeOnUserUnitsChange(GOText* text);
+//=============================================================================
+static void
+convertLabelFontSizeFromAxesUnits(GOText* text, bool stateInitialized);
+//=============================================================================
+static double
+baselineAnchorDrop(GraphicsObject* text, const FontSpec& font);
 //=============================================================================
 std::wstring
 GOText::getType()
@@ -470,6 +477,36 @@ public:
     }
 };
 //=============================================================================
+// Window extent [left right bottom top] of the limits of a 2D view. They fill the plot box,
+// which positions in other units read against rather than the whole pixels of the rulers.
+static bool
+planeWindowExtent(
+    const GOAxisPixelMapping* mapping, const std::vector<double>& box, double extent[4])
+{
+    GOAxis* axis = mapping ? mapping->axis() : nullptr;
+    if (!axis || !axis->is2D() || axis->isPolarAxes() || box.size() < 4) {
+        return false;
+    }
+    const std::vector<double> xLim = axis->findVectorDoubleProperty(GO_X_LIM_PROPERTY_NAME_STR);
+    const std::vector<double> yLim = axis->findVectorDoubleProperty(GO_Y_LIM_PROPERTY_NAME_STR);
+    const std::vector<double> zLim = axis->findVectorDoubleProperty(GO_Z_LIM_PROPERTY_NAME_STR);
+    if (xLim.size() < 2 || yLim.size() < 2 || zLim.size() < 2) {
+        return false;
+    }
+    const GOAxisPixelMapping::Vec3 low = mapping->dataToWindow({ xLim[0], yLim[0], zLim[0] });
+    const GOAxisPixelMapping::Vec3 high = mapping->dataToWindow({ xLim[1], yLim[1], zLim[0] });
+    extent[0] = std::min(low[0], high[0]);
+    extent[1] = std::max(low[0], high[0]);
+    extent[2] = std::min(low[1], high[1]);
+    extent[3] = std::max(low[1], high[1]);
+    // the pixel snapping of the box ends only, not an aspect that leaves part of the box empty
+    const double snap = 1.5;
+    return extent[1] - extent[0] > 0. && extent[3] - extent[2] > 0.
+        && std::fabs(extent[0] - box[0]) <= snap && std::fabs(extent[1] - (box[0] + box[2])) <= snap
+        && std::fabs(extent[2] - box[1]) <= snap
+        && std::fabs(extent[3] - (box[1] + box[3])) <= snap;
+}
+//=============================================================================
 // Offset of a text position from the origin of its frame (axes box, or figure), in pixels.
 static bool
 textPositionToOffset(const std::wstring& units, const std::vector<double>& pos,
@@ -480,6 +517,12 @@ textPositionToOffset(const std::wstring& units, const std::vector<double>& pos,
             return false;
         }
         GOAxisPixelMapping::Vec3 window = mapping->dataToWindow(pos);
+        double extent[4];
+        if (planeWindowExtent(mapping, box, extent)) {
+            ox = (window[0] - extent[0]) / (extent[1] - extent[0]) * box[2];
+            oy = (window[1] - extent[2]) / (extent[3] - extent[2]) * box[3];
+            return true;
+        }
         ox = window[0] - box[0];
         oy = window[1] - box[1];
         return true;
@@ -506,7 +549,14 @@ textOffsetToPosition(const std::wstring& units, double ox, double oy, double dep
 {
     if (units == GO_PROPERTY_VALUE_DATA_STR) {
         GOAxisPixelMapping::Vec3 data { 0, 0, 0 };
-        if (!mapping || !mapping->windowToData(box[0] + ox, box[1] + oy, depth, data)) {
+        double x = box[0] + ox;
+        double y = box[1] + oy;
+        double extent[4];
+        if (box[2] > 0 && box[3] > 0 && planeWindowExtent(mapping, box, extent)) {
+            x = extent[0] + ox / box[2] * (extent[1] - extent[0]);
+            y = extent[2] + oy / box[3] * (extent[3] - extent[2]);
+        }
+        if (!mapping || !mapping->windowToData(x, y, depth, data)) {
             return false;
         }
         pos[0] = data[0];
@@ -552,15 +602,25 @@ GOText::convertPositionOnUnitsChange()
     }
     std::wstring from = unitsProperty->getPreviousUnits();
     std::wstring to = unitsProperty->data();
-    if (from.empty() || from == to || axisTitleText(this) || axisLabelText(this)
-        || isType(GO_PROPERTY_VALUE_SUBPLOT_TEXT_STR)) {
+    // A ruler label placed by its axes reads its Position where it is drawn.
+    const bool autoLabel = axisLabelText(this) && isAuto(GO_POSITION_MODE_PROPERTY_NAME_STR);
+    if (from.empty() || from == to || autoLabel || isType(GO_PROPERTY_VALUE_SUBPLOT_TEXT_STR)) {
         return;
     }
-    // Axes decorations (title, subtitle, labels) keep their own layout; only a text
-    // held by axes or by a figure is converted.
     GOAxis* holder = getParentAxis();
-    if (holder && axisReferencesText(holder, GO_SUBTITLE_PROPERTY_NAME_STR, this)) {
-        return;
+    const bool isTitle = holder && axisReferencesText(holder, GO_TITLE_PROPERTY_NAME_STR, this);
+    if (holder && (isTitle || axisReferencesText(holder, GO_SUBTITLE_PROPERTY_NAME_STR, this))) {
+        // the title of a polar axes is kept in data units by its axes
+        if (holder->isPolarAxes()) {
+            return;
+        }
+        // a title placed by its axes is placed again in the new units
+        if ((!holder->is2D() || to != GO_PROPERTY_VALUE_DATA_STR)
+            && isAuto(GO_POSITION_MODE_PROPERTY_NAME_STR)) {
+            setLayoutBoxPosition(holder->titleWidthShare(), holder->titleGapAbovePlotBox(isTitle));
+            clearChanged(GO_POSITION_PROPERTY_NAME_STR);
+            return;
+        }
     }
     {
         GOGObjectsProperty* parent
@@ -585,9 +645,11 @@ GOText::convertPositionOnUnitsChange()
     std::vector<double> box = { 0., 0., static_cast<double>(figure->getLayoutWidth()),
         static_cast<double>(figure->getLayoutHeight()) };
     if (axis) {
+        // the automatic limits the conversion maps through are those the axes shows
+        axis->updateStateIfDirty();
         axis->setupProjectionOnly(gc, false);
         haveMapping = mapping.initialize(axis, gc);
-        box = axis->getPropertyVectorAsPixels(gc, GO_POSITION_PROPERTY_NAME_STR);
+        box = axis->textFramePixels(gc);
         if (box.size() < 4) {
             return;
         }
@@ -641,6 +703,8 @@ GOText::computeExtent()
     GOAxisPixelMapping mapping;
     bool haveMapping = false;
     if (axis) {
+        // the automatic limits the conversion maps through are those the axes shows
+        axis->updateStateIfDirty();
         axis->setupProjectionOnly(gc, false);
         haveMapping = mapping.initialize(axis, gc);
     }
@@ -648,17 +712,49 @@ GOText::computeExtent()
     int iy = 0;
     double x = 0;
     double y = 0;
-    if (!anchorPixels(gc, ix, iy, &x, &y)) {
+    const bool plainPosition = refreshAutoLabelPosition();
+    if (!anchorPixels(gc, ix, iy, &x, &y, plainPosition)) {
         return none;
     }
     RenderInterface::AlignmentFlag xalign, yalign;
     textAlignmentFlags(this, xalign, yalign);
-    int boxWidth = 0;
-    int boxHeight = 0;
-    int xoffset = 0;
-    int yoffset = 0;
-    measureBox(gc, textPaintFont(fnt, axisTitleText(this)), xalign, yalign, boxWidth, boxHeight,
-        xoffset, yoffset, nullptr);
+    {
+        const double drop = baselineAnchorDrop(this, textPaintFont(fnt, axisTitleText(this)));
+        const double angle = findScalarDoubleProperty(GO_ROTATION_PROPERTY_NAME_STR) * M_PI / 180.0;
+        x += drop * std::sin(angle);
+        y -= drop * std::cos(angle);
+    }
+    int measuredWidth = 0;
+    int measuredHeight = 0;
+    int measuredX = 0;
+    int measuredY = 0;
+    const FontSpec paintFont = textPaintFont(fnt, axisTitleText(this));
+    measureBox(gc, paintFont, xalign, yalign, measuredWidth, measuredHeight, measuredX, measuredY,
+        nullptr);
+    double boxWidth = measuredWidth;
+    double boxHeight = measuredHeight;
+    double xoffset = measuredX;
+    double yoffset = measuredY;
+    if (!texScript) {
+        // the box of a plain text spans its laid out advance and whole line heights
+        boxWidth = 0.;
+        size_t lineCount = 0;
+        size_t from = 0;
+        while (from <= text.size()) {
+            const size_t end = std::min(text.find(L'\n', from), text.size());
+            boxWidth
+                = std::max(boxWidth, goLayoutTextWidth(text.substr(from, end - from), paintFont));
+            ++lineCount;
+            from = end + 1;
+        }
+        boxHeight = static_cast<double>(lineCount) * goLayoutLineHeight(paintFont);
+        xoffset = xalign == RenderInterface::Mean ? -boxWidth / 2.
+            : xalign == RenderInterface::Max      ? -boxWidth
+                                                  : 0.;
+        yoffset = yalign == RenderInterface::Mean ? -boxHeight / 2.
+            : yalign == RenderInterface::Max      ? -boxHeight
+                                                  : 0.;
+    }
     // Corners of the (rotated) text box, then their bounding box.
     double rotation = findScalarDoubleProperty(GO_ROTATION_PROPERTY_NAME_STR);
     double c = cos(-rotation * M_PI / 180.0);
@@ -710,8 +806,7 @@ GOText::computeExtent()
     double canvasWidth = width;
     double canvasHeight = height;
     if (axis) {
-        std::vector<double> box
-            = axis->getPropertyVectorAsPixels(gc, GO_POSITION_PROPERTY_NAME_STR);
+        std::vector<double> box = axis->textFramePixels(gc);
         if (box.size() < 4) {
             return none;
         }
@@ -747,24 +842,25 @@ public:
 };
 //=============================================================================
 bool
-GOText::anchorPixels(RenderInterface& gc, int& x, int& y, double* exactX, double* exactY)
+GOText::anchorPixels(
+    RenderInterface& gc, int& x, int& y, double* exactX, double* exactY, bool plain)
 {
     std::vector<double> pos(findVectorDoubleProperty(GO_POSITION_PROPERTY_NAME_STR));
-    // Pixel positions start at 1 (axes decorations keep their own box coordinates).
-    const bool decoration = axisTitleText(this) || axisLabelText(this);
+    // While its axes paints, a ruler label holds box coordinates whatever its Units.
+    const bool paintedLabel = !plain && axisLabelText(this);
+    // Pixel positions start at 1.
     const double origin
-        = (!decoration && stringCheck(GO_UNITS_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_PIXELS_STR))
-        ? 1.0
-        : 0.0;
+        = stringCheck(GO_UNITS_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_PIXELS_STR) ? 1.0 : 0.0;
     std::vector<double> mapped;
     bool mappedInPixels = false;
     GOAxis* axis = getParentAxis();
     if (axis) {
         GOUnitsProperty* unitsProperty
             = static_cast<GOUnitsProperty*>(findProperty(GO_UNITS_PROPERTY_NAME_STR));
-        if (unitsProperty->isEqual(GO_PROPERTY_VALUE_NORMALIZED_STR)) {
-            std::vector<double> axisPosition
-                = axis->getPropertyVectorAsPixels(gc, GO_POSITION_PROPERTY_NAME_STR);
+        if (paintedLabel) {
+            mapped = axis->reMap(pos, true);
+        } else if (unitsProperty->isEqual(GO_PROPERTY_VALUE_NORMALIZED_STR)) {
+            std::vector<double> axisPosition = axis->textFramePixels(gc);
             if (axisPosition.size() < 4 || pos.size() < 2) {
                 return false;
             }
@@ -773,8 +869,7 @@ GOText::anchorPixels(RenderInterface& gc, int& x, int& y, double* exactX, double
                 axisPosition[1] + pos[1] * axisPosition[3], z };
             mappedInPixels = true;
         } else if (!unitsProperty->isEqual(GO_PROPERTY_VALUE_DATA_STR)) {
-            std::vector<double> axisPosition
-                = axis->getPropertyVectorAsPixels(gc, GO_POSITION_PROPERTY_NAME_STR);
+            std::vector<double> axisPosition = axis->textFramePixels(gc);
             if (axisPosition.size() < 4 || pos.size() < 2) {
                 return false;
             }
@@ -793,7 +888,7 @@ GOText::anchorPixels(RenderInterface& gc, int& x, int& y, double* exactX, double
             // Axis X/Y/Z labels are the exception: they carry normalized box coordinates
             // and are painted under a plain 0..1 ortho projection, so they map linearly on
             // log axes too.
-            mapped = axis->reMap(pos, axisLabelText(this));
+            mapped = axis->reMap(pos, false);
         }
     } else {
         GOGObjectsProperty* parent
@@ -869,6 +964,169 @@ GOText::anchorPixels(RenderInterface& gc, int& x, int& y, double* exactX, double
     return true;
 }
 //=============================================================================
+bool
+GOText::userAnchorPixels(RenderInterface& gc, double& x, double& y)
+{
+    int pixelX = 0;
+    int pixelY = 0;
+    return anchorPixels(gc, pixelX, pixelY, &x, &y, true);
+}
+//=============================================================================
+void
+GOText::setLayoutDataPosition(double x, double y, double z)
+{
+    std::vector<double> position = { x, y, z };
+    const std::wstring units = findStringProperty(GO_UNITS_PROPERTY_NAME_STR);
+    GOAxis* axis = getParentAxis();
+    GOFigure* figure = getParentFigure();
+    if (units != GO_PROPERTY_VALUE_DATA_STR) {
+        bool converted = false;
+        if (axis && figure && figure->getLayoutWidth() > 0 && figure->getLayoutHeight() > 0) {
+            axis->updateStateIfDirty();
+            RenderWeb gc(0, 0, figure->getLayoutWidth(), figure->getLayoutHeight(), false);
+            axis->setupProjectionOnly(gc, false);
+            GOAxisPixelMapping mapping;
+            std::vector<double> box = axis->textFramePixels(gc);
+            double ox = 0.;
+            double oy = 0.;
+            converted = mapping.initialize(axis, gc) && box.size() >= 4
+                && textPositionToOffset(GO_PROPERTY_VALUE_DATA_STR, position, box, &mapping, ox, oy)
+                && textOffsetToPosition(units, ox, oy, 0., box, &mapping, position);
+            position[2] = 0.;
+        }
+        if (!converted) {
+            // no frame to convert with: the text goes back to data units
+            setRestrictedStringDefault(GO_UNITS_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_DATA_STR);
+            position = { x, y, z };
+        }
+    }
+    setThreeVectorDefault(GO_POSITION_PROPERTY_NAME_STR, position[0], position[1], position[2]);
+}
+//=============================================================================
+void
+GOText::setLayoutBoxPosition(double widthShare, double gapAbove)
+{
+    GOAxis* axis = getParentAxis();
+    GOFigure* figure = getParentFigure();
+    if (!axis || !figure || figure->getLayoutWidth() <= 0 || figure->getLayoutHeight() <= 0) {
+        return;
+    }
+    axis->updateStateIfDirty();
+    RenderWeb gc(0, 0, figure->getLayoutWidth(), figure->getLayoutHeight(), false);
+    axis->setupProjectionOnly(gc, false);
+    GOAxisPixelMapping mapping;
+    std::vector<double> box = axis->textFramePixels(gc, true);
+    if (!mapping.initialize(axis, gc) || box.size() < 4) {
+        return;
+    }
+    const double ox = widthShare * box[2];
+    const double oy = box[3] + gapAbove;
+    std::vector<double> position(findVectorDoubleProperty(GO_POSITION_PROPERTY_NAME_STR));
+    position.resize(3, 0.);
+    const std::wstring units = findStringProperty(GO_UNITS_PROPERTY_NAME_STR);
+    if (units == GO_PROPERTY_VALUE_DATA_STR) {
+        std::vector<double> target(
+            axis->findVectorDoubleProperty(GO_CAMERA_TARGET_PROPERTY_NAME_STR));
+        target.resize(3, 0.);
+        GOAxisPixelMapping::Vec3 data { 0, 0, 0 };
+        if (!mapping.windowToData(box[0] + ox, box[1] + oy,
+                mapping.dataToWindow({ target[0], target[1], target[2] })[2], data)) {
+            return;
+        }
+        position = { data[0], data[1], data[2] };
+    } else {
+        if (!textOffsetToPosition(units, ox, oy, 0., box, &mapping, position)) {
+            return;
+        }
+        position[2] = 0.;
+    }
+    setThreeVectorDefault(GO_POSITION_PROPERTY_NAME_STR, position[0], position[1], position[2]);
+}
+//=============================================================================
+bool
+GOText::refreshAutoLabelPosition()
+{
+    GOAxis* axis = getParentAxis();
+    if (!axis || !axisLabelText(this)) {
+        return false;
+    }
+    if (!isAuto(GO_POSITION_MODE_PROPERTY_NAME_STR)) {
+        return true;
+    }
+    axis->updateStateIfDirty();
+    if (!axis->is2D()) {
+        // a label of a 3D view is at the depth of the middle of its ruler
+        std::vector<double> position;
+        if (!axis->autoLabelPosition3D(this, position) || position.size() < 3) {
+            return false;
+        }
+        if (!stringCheck(GO_UNITS_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_DATA_STR)) {
+            GOFigure* figure = getParentFigure();
+            if (!figure || figure->getLayoutWidth() <= 0 || figure->getLayoutHeight() <= 0) {
+                return false;
+            }
+            RenderWeb gc(0, 0, figure->getLayoutWidth(), figure->getLayoutHeight(), false);
+            axis->setupProjectionOnly(gc, false);
+            GOAxisPixelMapping mapping;
+            const std::vector<double> box = axis->textFramePixels(gc);
+            if (!mapping.initialize(axis, gc) || box.size() < 4) {
+                return false;
+            }
+            const GOAxisPixelMapping::Vec3 window = mapping.dataToWindow(position);
+            std::vector<double> converted = { 0., 0., 0. };
+            if (!textOffsetToPosition(findStringProperty(GO_UNITS_PROPERTY_NAME_STR),
+                    window[0] - box[0], window[1] - box[1], window[2], box, &mapping, converted)) {
+                return false;
+            }
+            position = converted;
+        }
+        static_cast<GOThreeVectorProperty*>(findProperty(GO_POSITION_PROPERTY_NAME_STR))
+            ->value(position[0], position[1], position[2]);
+        clearChanged(GO_POSITION_PROPERTY_NAME_STR);
+        return true;
+    }
+    GOFigure* figure = getParentFigure();
+    if (!figure || figure->getLayoutWidth() <= 0 || figure->getLayoutHeight() <= 0) {
+        return false;
+    }
+    RenderWeb gc(0, 0, figure->getLayoutWidth(), figure->getLayoutHeight(), false);
+    axis->setupProjectionOnly(gc, false);
+    GOAxisPixelMapping mapping;
+    if (!mapping.initialize(axis, gc)) {
+        return false;
+    }
+    std::vector<double> box = axis->textFramePixels(gc);
+    double x = 0.;
+    double y = 0.;
+    if (box.size() < 4 || !axis->rulerLabelBoxAnchor(this, box, x, y)) {
+        return false;
+    }
+    std::vector<double> position = { 0., 0., 0. };
+    const double depth = mapping.dataToWindow({ 0., 0., 0. })[2];
+    if (!textOffsetToPosition(findStringProperty(GO_UNITS_PROPERTY_NAME_STR), x - box[0],
+            y - box[1], depth, box, &mapping, position)) {
+        return false;
+    }
+    if (stringCheck(GO_UNITS_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_DATA_STR)) {
+        // along its ruler the label is at the middle of the limits, without pixel rounding
+        const bool xRuler = axisReferencesText(axis, GO_X_LABEL_PROPERTY_NAME_STR, this);
+        const std::vector<double> limits = axis->findVectorDoubleProperty(
+            xRuler ? GO_X_LIM_PROPERTY_NAME_STR : GO_Y_LIM_PROPERTY_NAME_STR);
+        const bool logScale = axis->stringCheck(
+            xRuler ? GO_X_SCALE_PROPERTY_NAME_STR : GO_Y_SCALE_PROPERTY_NAME_STR,
+            GO_PROPERTY_VALUE_LOG_STR);
+        if (limits.size() >= 2 && std::isfinite(limits[0]) && std::isfinite(limits[1])) {
+            const bool geometric = logScale && limits[0] > 0. && limits[1] > 0.;
+            position[xRuler ? 0 : 1]
+                = geometric ? std::sqrt(limits[0] * limits[1]) : (limits[0] + limits[1]) / 2.;
+        }
+    }
+    static_cast<GOThreeVectorProperty*>(findProperty(GO_POSITION_PROPERTY_NAME_STR))
+        ->value(position[0], position[1], 0.);
+    clearChanged(GO_POSITION_PROPERTY_NAME_STR);
+    return true;
+}
+//=============================================================================
 void
 GOText::measureBox(RenderInterface& gc, const FontSpec& paintFont,
     RenderInterface::AlignmentFlag xalign, RenderInterface::AlignmentFlag yalign, int& width,
@@ -914,12 +1172,9 @@ int
 GOText::getTextHeightInPixels()
 {
     updateState();
-    // Qt reported QFontMetrics::boundingRect("|").height(), which equals
-    // round(pixelSize * (hhea ascent + descent)) for the fonts and sizes the compat
-    // tests use. Reproduce the same integers without QFontMetrics, so the
-    // title/label spacing stays identical.
-    return static_cast<int>(std::lround(
-        FontMetrics::lineHeightPixels(fnt.family, fontSpecPixelSize(fnt), fnt.bold, fnt.italic)));
+    // the line height the reference lays its axes decorations out with: rounded ascent and
+    // rounded descent (20 pixels for a 13 point bold title, where their rounded sum is 19)
+    return static_cast<int>(goLayoutLineHeight(fnt));
 }
 //=============================================================================
 void
@@ -932,15 +1187,15 @@ GOText::constructProperties()
     registerProperty(new GOTextExtentProperty(this), GO_EXTENT_PROPERTY_NAME_STR, false);
     registerProperty(new GOAlignHorizProperty, GO_HORIZONTAL_ALIGNMENT_PROPERTY_NAME_STR);
     registerProperty(
-        new GOAutoManualProperty, GO_HORIZONTAL_ALIGNMENT_MODE_PROPERTY_NAME_STR, false, false);
+        new GOAutoManualProperty, GO_HORIZONTAL_ALIGNMENT_MODE_PROPERTY_NAME_STR, true, false);
     registerProperty(new GOTextPositionProperty, GO_POSITION_PROPERTY_NAME_STR);
-    registerProperty(new GOAutoManualProperty, GO_POSITION_MODE_PROPERTY_NAME_STR, false, false);
+    registerProperty(new GOAutoManualProperty, GO_POSITION_MODE_PROPERTY_NAME_STR, true, false);
     registerProperty(new GOScalarProperty, GO_ROTATION_PROPERTY_NAME_STR);
-    registerProperty(new GOAutoManualProperty, GO_ROTATION_MODE_PROPERTY_NAME_STR, false, false);
+    registerProperty(new GOAutoManualProperty, GO_ROTATION_MODE_PROPERTY_NAME_STR, true, false);
     registerProperty(new GOUnitsProperty, GO_UNITS_PROPERTY_NAME_STR);
     registerProperty(new GOAlignVertProperty, GO_VERTICAL_ALIGNMENT_PROPERTY_NAME_STR);
     registerProperty(
-        new GOAutoManualProperty, GO_VERTICAL_ALIGNMENT_MODE_PROPERTY_NAME_STR, false, false);
+        new GOAutoManualProperty, GO_VERTICAL_ALIGNMENT_MODE_PROPERTY_NAME_STR, true, false);
     registerProperty(new GOColorProperty, GO_BACKGROUND_COLOR_PROPERTY_NAME_STR);
     registerProperty(new GOColorProperty, GO_EDGE_COLOR_PROPERTY_NAME_STR);
     registerProperty(new GOScalarProperty, GO_LINE_WIDTH_PROPERTY_NAME_STR);
@@ -1019,17 +1274,30 @@ GOText::paintMe(RenderInterface& gc)
     if (stringCheck(GO_VISIBLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR)) {
         return;
     }
-    int x, y;
-    if (!anchorPixels(gc, x, y)) {
+    int pixelX = 0;
+    int pixelY = 0;
+    double exactX = 0.;
+    double exactY = 0.;
+    if (!anchorPixels(gc, pixelX, pixelY, &exactX, &exactY)) {
         return;
     }
     GOAxis* axis = getParentAxis();
+    // a ruler label of a 3D view is drawn at its exact anchor, as its axes measured it
+    const bool exactAnchor = axis && !axis->is2D() && axisLabelText(this);
+    double x = exactAnchor ? exactX : pixelX;
+    double y = exactAnchor ? exactY : pixelY;
     bool isAxisTitle = axisTitleText(this);
     gc.setupDirectDraw();
     FontSpec paintFont = textPaintFont(fnt, isAxisTitle);
     double margin = pointsToPixels(findScalarDoubleProperty(GO_MARGIN_PROPERTY_NAME_STR));
     RenderInterface::AlignmentFlag xalign, yalign;
     textAlignmentFlags(this, xalign, yalign);
+    {
+        const double drop = baselineAnchorDrop(this, paintFont);
+        const double angle = findScalarDoubleProperty(GO_ROTATION_PROPERTY_NAME_STR) * M_PI / 180.0;
+        x += static_cast<int>(std::lround(drop * std::sin(angle)));
+        y -= static_cast<int>(std::lround(drop * std::cos(angle)));
+    }
     int textwidth;
     int textheight;
     int textxoffset;
@@ -1037,7 +1305,10 @@ GOText::paintMe(RenderInterface& gc)
     TexBlockLayout blockLayout;
     measureBox(gc, paintFont, xalign, yalign, textwidth, textheight, textxoffset, textyoffset,
         &blockLayout);
-    if (isAxisTitle && axis && !axis->is2D()) {
+    const bool isAxisSubtitle
+        = axis && axisReferencesText(axis, GO_SUBTITLE_PROPERTY_NAME_STR, this);
+    if ((isAxisTitle || isAxisSubtitle) && axis && !axis->is2D()
+        && isAuto(GO_POSITION_MODE_PROPERTY_NAME_STR)) {
         // The projected 3-D title may leave the frame when the camera is
         // orbited to a side view.  This is independent of the CSS size of an
         // inline figure: the shared renderer still paints in the figure's
@@ -1047,7 +1318,8 @@ GOText::paintMe(RenderInterface& gc)
         const int margin = std::max(4, textheight / 3);
         const int minX = margin + textwidth / 2;
         const int maxX = std::max(minX, static_cast<int>(gc.width()) - margin - textwidth / 2);
-        const int maxY = std::max(margin, static_cast<int>(gc.height()) - textheight - margin);
+        // the axes makes room for its title: only keep it inside the frame
+        const int maxY = std::max(0, static_cast<int>(gc.height()) - textheight);
         if (xalign == RenderInterface::Mean) {
             if (x < minX || x > maxX) {
                 x = (minX + maxX) / 2;
@@ -1059,21 +1331,13 @@ GOText::paintMe(RenderInterface& gc)
         } else if (x < margin || x > static_cast<int>(gc.width()) - margin - textwidth) {
             x = margin;
         }
-        // A 3-D title is a figure decoration, not a projected data label.
-        // Keep it in the upper title band for every camera orientation. This
-        // avoids the title following the projected surface below the frame
-        // after an orbit and matches the desktop renderer's stable layout.
-        // The band sits above the Position box of the axes and the anchor follows that
-        // box, not the camera: a subplot title stays with its subplot and does not drift
-        // while the view pans; a full figure axes keeps the frame top as before.
-        y = maxY;
-        std::vector<double> axesBox
-            = axis->getPropertyVectorAsPixels(gc, GO_POSITION_PROPERTY_NAME_STR);
+        // A 3D title sits above the Position box of its axes whatever the camera, so it stays
+        // in place while the view pans or orbits.
+        std::vector<double> axesBox = axis->textFramePixels(gc);
         if (axesBox.size() >= 4 && std::isfinite(axesBox[0]) && std::isfinite(axesBox[1])
             && std::isfinite(axesBox[2]) && std::isfinite(axesBox[3])) {
             const int boxLeft = static_cast<int>(std::lround(axesBox[0]));
             const int boxWidth = static_cast<int>(std::lround(axesBox[2]));
-            const int boxTop = static_cast<int>(std::lround(axesBox[1] + axesBox[3]));
             if (xalign == RenderInterface::Mean) {
                 x = boxLeft + boxWidth / 2;
             } else if (xalign == RenderInterface::Max) {
@@ -1081,7 +1345,11 @@ GOText::paintMe(RenderInterface& gc)
             } else {
                 x = boxLeft;
             }
-            y = std::min(maxY, boxTop + textheight + margin);
+            const double textBottom
+                = axesBox[1] + axesBox[3] + axis->titleGapAbovePlotBox(isAxisTitle);
+            y = std::min(maxY, static_cast<int>(std::lround(textBottom)));
+        } else {
+            y = maxY;
         }
     }
     double rotation = findScalarDoubleProperty(GO_ROTATION_PROPERTY_NAME_STR);
@@ -1132,24 +1400,48 @@ GOText::updateState()
     // cleared at once so an auto value written by the owning axes (which also marks
     // the property modified) is not mistaken for a user set.
     if (stateInitialized) {
-        // A user-set Position pins an axes title against its automatic layout.
-        if (hasChanged(GO_POSITION_PROPERTY_NAME_STR)) {
-            toManual(GO_POSITION_MODE_PROPERTY_NAME_STR);
-            clearChanged(GO_POSITION_PROPERTY_NAME_STR);
+        // A value given by the user turns its mode to manual, unless the same set gave the
+        // mode; a user-set Position pins an axes title against its automatic layout.
+        const std::pair<const wchar_t*, const wchar_t*> placements[] = {
+            { GO_POSITION_PROPERTY_NAME_STR, GO_POSITION_MODE_PROPERTY_NAME_STR },
+            { GO_ROTATION_PROPERTY_NAME_STR, GO_ROTATION_MODE_PROPERTY_NAME_STR },
+            { GO_HORIZONTAL_ALIGNMENT_PROPERTY_NAME_STR,
+                GO_HORIZONTAL_ALIGNMENT_MODE_PROPERTY_NAME_STR },
+            { GO_VERTICAL_ALIGNMENT_PROPERTY_NAME_STR,
+                GO_VERTICAL_ALIGNMENT_MODE_PROPERTY_NAME_STR },
+        };
+        bool placementChanged = false;
+        bool positionBackToAuto = false;
+        for (const auto& placement : placements) {
+            const bool modeGiven = hasChanged(placement.second);
+            if (hasChanged(placement.first)) {
+                if (!modeGiven) {
+                    toManual(placement.second);
+                }
+                clearChanged(placement.first);
+                placementChanged = true;
+            }
+            if (modeGiven) {
+                placementChanged = true;
+                positionBackToAuto = positionBackToAuto
+                    || (placement.first == std::wstring(GO_POSITION_PROPERTY_NAME_STR)
+                        && isAuto(placement.second));
+            }
+            clearChanged(placement.second);
         }
-        if (hasChanged(GO_ROTATION_PROPERTY_NAME_STR)) {
-            toManual(GO_ROTATION_MODE_PROPERTY_NAME_STR);
-            clearChanged(GO_ROTATION_PROPERTY_NAME_STR);
-        }
-        if (hasChanged(GO_HORIZONTAL_ALIGNMENT_PROPERTY_NAME_STR)) {
-            toManual(GO_HORIZONTAL_ALIGNMENT_MODE_PROPERTY_NAME_STR);
-            clearChanged(GO_HORIZONTAL_ALIGNMENT_PROPERTY_NAME_STR);
-        }
-        if (hasChanged(GO_VERTICAL_ALIGNMENT_PROPERTY_NAME_STR)) {
-            toManual(GO_VERTICAL_ALIGNMENT_MODE_PROPERTY_NAME_STR);
-            clearChanged(GO_VERTICAL_ALIGNMENT_PROPERTY_NAME_STR);
+        // A label turned or moved by the user: its axes aligns it and makes room for it.
+        // A title given back to its axes takes its place again.
+        if (placementChanged) {
+            GOAxis* axis = getParentAxis();
+            if (axis && axisLabelText(this)) {
+                axis->labelOrientationChanged();
+            } else if (axis && positionBackToAuto && isAxisDecorationText(axis, this)) {
+                axis->syncTitleTextLayout();
+                axis->refitPlotBox();
+            }
         }
     }
+    convertLabelFontSizeFromAxesUnits(this, stateInitialized);
     convertFontSizeOnUserUnitsChange(this);
     const std::vector<std::wstring>& fontProperties = fontStatePropertyNames();
     const std::vector<std::wstring>& textProperties = textContentPropertyNames();
@@ -1300,12 +1592,65 @@ GOText::updateState()
     // vertical offset (it shifts up for a subtitle), so recompute the title layout
     // on text changes too.
     markParentTitleLayoutChanged(this, wasStateInitialized && (fontChanged || textChanged));
-    // A label of a uiaxes changes its insets, so its plot box.
+    // A label or a title changes the room the axes needs around its plot box.
     if (fontChanged || textChanged) {
-        if (auto* axis = dynamic_cast<GOAxis*>(getParentAxis())) {
+        GOAxis* axis = getParentAxis();
+        if (axis && isAxisDecorationText(axis, this)) {
             axis->syncUiAxesInnerPosition();
+            axis->refitPlotBox();
         }
     }
+}
+//=============================================================================
+// A FontSize the user gives to an x, y or z label of a uiaxes not shown yet is in the font
+// units of the axes (pixels); it is kept in those of the label.
+static void
+convertLabelFontSizeFromAxesUnits(GOText* text, bool stateInitialized)
+{
+    if (!stateInitialized || text->isFontSizeSettled()
+        || !text->hasChanged(GO_FONT_SIZE_PROPERTY_NAME_STR)
+        || text->hasChanged(GO_FONT_SIZE_MODE_PROPERTY_NAME_STR)
+        || !text->isAuto(GO_FONT_UNITS_MODE_PROPERTY_NAME_STR)) {
+        return;
+    }
+    GOAxis* axis = text->getParentAxis();
+    if (!axis || !axis->usesUiAxesLayout() || !axisLabelText(text)) {
+        return;
+    }
+    auto* units = static_cast<GOFontUnitsProperty*>(
+        text->findProperty(GO_FONT_UNITS_PROPERTY_NAME_STR, false));
+    auto* size = dynamic_cast<GOFontSizeProperty*>(
+        text->findProperty(GO_FONT_SIZE_PROPERTY_NAME_STR, false));
+    if (!units || !size) {
+        return;
+    }
+    if (text->hasChanged(GO_FONT_UNITS_PROPERTY_NAME_STR)) {
+        // A FontSize given after FontUnits in the same set is already in the new units.
+        if (size->getSetOrder() > units->getSetOrder()) {
+            return;
+        }
+        units->takePendingFrom();
+    }
+    const std::wstring axesUnits = axis->findStringProperty(GO_FONT_UNITS_PROPERTY_NAME_STR);
+    size->data(convertFontSizeUnits(
+        size->data(), axesUnits, units->data(), fontUnitsReferenceHeight(text)));
+}
+//=============================================================================
+// The text box is anchored by its bottom for the 'baseline' and 'cap' alignments: how far
+// down the anchor goes, in pixels, to put the baseline or the top of the capitals on it.
+static double
+baselineAnchorDrop(GraphicsObject* text, const FontSpec& font)
+{
+    // capital height of the sans-serif faces, in em
+    static const double CAP_HEIGHT_EM = 0.716;
+    const std::wstring vertical = text->findStringProperty(GO_VERTICAL_ALIGNMENT_PROPERTY_NAME_STR);
+    if (vertical == GO_PROPERTY_VALUE_BASELINE_STR) {
+        return goFontDescent(font);
+    }
+    if (vertical == GO_PROPERTY_VALUE_CAP_STR) {
+        return goFontDescent(font) + std::round(CAP_HEIGHT_EM * fontSpecPixelSize(font));
+    }
+    return 0.;
 }
 //=============================================================================
 static void

@@ -47,14 +47,15 @@ for k = 1:length(locationsSequence3d)
   colorbar(ax, locationsSequence3d{k});
   drawnow();
 end
-% colorbar(ax, loc) reuses the colorbar: only the last 'westoutside' slot remains
-asserts.isapprox(ax.Position, [0.2228 0.11 0.69233 0.815], 1e-4);
+% colorbar(ax, loc) adds a colorbar at each location, the eight of them take their room
+asserts.isequal(numel(findobj(f, 'Type', 'colorbar')), 8);
+asserts.isapprox(ax.Position, [0.20893333 0.22093333 0.60966667 0.58317778], 1e-6);
 asserts.isequal(ax.XLim, [0 50]);
 asserts.isequal(ax.XTick, 0:10:50);
-asserts.isequal(ax.YLim, [0 50]);
-asserts.isequal(ax.YTick, 0:10:50);
+asserts.isequal(ax.YLim, [0 60]);
+asserts.isequal(ax.YTick, 0:20:60);
 asserts.isequal(ax.ZLim, [-10 10]);
-asserts.isequal(ax.ZTick, -10:2:10);
+asserts.isequal(ax.ZTick, -10:5:10);
 close(f);
 %=============================================================================
 function [f, ax] = make_axes()

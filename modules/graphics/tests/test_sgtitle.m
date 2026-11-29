@@ -44,7 +44,7 @@ title('Fourth Subplot');
 h = sgtitle('Subplot Grid Title');
 drawnow();
 layoutTolerance = 1e-9;
-asserts.isequal(h.FontSize, 15);
+asserts.isequal(h.FontSize, 13.5);
 asserts.isequal(h.FontSizeMode, 'auto');
 titleTolerance = 1e-4;
 asserts.isequal(ax1.FontSize, 9.5);
@@ -57,8 +57,8 @@ asserts.isapprox(ax2.Position, [0.570340909090909 0.56097376913957209 0.33465909
 asserts.isapprox(ax3.Position, [0.13 0.1056923293379875 0.334659090909091 0.32780263665714104], layoutTolerance);
 asserts.isapprox(ax4.Position, [0.570340909090909 0.1056923293379875 0.334659090909091 0.32780263665714104], ...
   layoutTolerance);
-asserts.isapprox(ax1.Title.Position, [0.500000851400051 1.012323113207547 0.5], titleTolerance);
-asserts.isapprox(ax3.Title.Position, [0.500000851400051 1.012323113207547 0.5], titleTolerance);
+asserts.isapprox(ax1.Title.Position, [0.500000851400051 1.01540389150943 0.5], titleTolerance);
+asserts.isapprox(ax3.Title.Position, [0.500000851400051 1.01540389150943 0.5], titleTolerance);
 close(f);
 %=============================================================================
 f = figure('Visible', 'off', 'Position', [100 100 620 460]);
@@ -95,7 +95,7 @@ asserts.isequal(ax2.Title.String, 'Second Subplot');
 asserts.isequal(ax3.Title.String, 'Third Subplot');
 asserts.isequal(ax4.Title.String, 'Fourth Subplot');
 drawnow();
-asserts.isequal(h.FontSize, 14.5);
+asserts.isequal(h.FontSize, 13);
 asserts.isequal(h.FontSizeMode, 'auto');
 expectedWidth = 0.334659090909091;
 expectedHeight = 0.325892948018998;
@@ -117,13 +117,13 @@ asserts.isapprox(ax4.OuterPosition, [0.533351661636479 0.0625326453610331 0.4105
 % sgtitle must not pin ticks: the resized axes keep XTick*Mode 'auto' (reference parity)
 asserts.isequal(ax1.XTickMode, 'auto');
 asserts.isequal(ax1.XTickLabelMode, 'auto');
-% narrow-axis auto value here is 0:0.2:1; the reference computes [0 0.5 1] (separate tick-density gap)
-asserts.isapprox(ax1.XTick, 0:0.2:1, layoutTolerance);
+% three ticks fit a ruler this short
+asserts.isapprox(ax1.XTick, [0 0.5 1], layoutTolerance);
 asserts.isapprox(ax1.YTick, 0:0.2:1, layoutTolerance);
-asserts.isapprox(ax1.Title.Position, [0.50000085241546 1.01397058823529 0.5], titleTolerance);
-asserts.isapprox(ax2.Title.Position, [0.500002108025275 1.01397058823529 0.5], titleTolerance);
-asserts.isapprox(ax3.Title.Position, [0.50000085241546 1.01389627659574 0.5], titleTolerance);
-asserts.isapprox(ax4.Title.Position, [0.500002108025275 1.01389627659574 0.5], titleTolerance);
+asserts.isapprox(ax1.Title.Position, [0.50000085241546 1.01746323529411 0.5], titleTolerance);
+asserts.isapprox(ax2.Title.Position, [0.500002108025275 1.01746323529411 0.5], titleTolerance);
+asserts.isapprox(ax3.Title.Position, [0.50000085241546 1.01737034574467 0.5], titleTolerance);
+asserts.isapprox(ax4.Title.Position, [0.500002108025275 1.01737034574467 0.5], titleTolerance);
 asserts.istrue(ax1.Position(2) + ax1.Position(4) < 0.95);
 asserts.istrue(ax2.Position(2) + ax2.Position(4) < 0.95);
 asserts.istrue(ax3.Position(2) + ax3.Position(4) < ax1.Position(2));
@@ -179,8 +179,8 @@ asserts.isequal(ax1.XTickMode, 'auto');
 asserts.isequal(ax1.XTickLabelMode, 'auto');
 asserts.isapprox(ax1.XTick, 0:0.1:1, layoutTolerance);
 asserts.isapprox(ax1.YTick, 0:0.2:1, layoutTolerance);
-asserts.isapprox(ax1.Title.Position, [0.500000638961792 1.01419836956522 0.5], titleTolerance);
-asserts.isapprox(ax2.Title.Position, [0.500000638961792 1.01419836956522 0.5], titleTolerance);
+asserts.isapprox(ax1.Title.Position, [0.500000638961792 1.01774796195652 0.5], titleTolerance);
+asserts.isapprox(ax2.Title.Position, [0.500000638961792 1.01774796195652 0.5], titleTolerance);
 asserts.istrue(ax1.Position(2) + ax1.Position(4) < 0.95);
 close(f);
 %=============================================================================
@@ -194,20 +194,22 @@ ax4 = subplot(2, 2, 4);
 ax1.Title.Position = [0.3 1.1 0];
 h = sgtitle('Subplot Grid Title');
 drawnow();
-asserts.isequal(h.FontSize, 14);
+asserts.isequal(h.FontSize, 13);
 asserts.isequal(ax1.FontSize, 9);
 asserts.isequal(ax1.FontSizeMode, 'auto');
 asserts.isapprox(ax1.Title.FontSize, 9.9, 1e-12);
 asserts.isequal(ax1.Title.Position, [0.3 1.1 0]);
-asserts.isapprox(ax2.Title.Position, [0.50000210011259 1.01455882352941 0.5], 1e-4);
-asserts.isapprox(ax1.Position, [0.13 0.554611810417177 0.334659090909091 0.324085053129655], 1e-3);
-asserts.isapprox(ax3.Position, [0.13 0.104493681070434 0.334659090909091 0.324085053129655], 1e-3);
+asserts.isapprox(ax2.Title.Position, [0.50000210011259 1.01819852941176 0.5], 1e-4);
+% the grid shrinks until the titles of its top row fit under the band of the figure title
+asserts.isapprox(ax1.Position, [0.13 0.554942 0.334659 0.324278], 0, 2e-3);
+asserts.isapprox(ax3.Position, [0.13 0.104556 0.334659 0.324278], 0, 2e-3);
+position1 = ax1.Position;
 h2 = sgtitle('Updated Grid Title');
-asserts.isapprox(ax1.Position, [0.13 0.554611810417177 0.334659090909091 0.324085053129655], 1e-3);
+asserts.isapprox(ax1.Position, position1, 1e-12);
 close(f);
 %=============================================================================
 sizes = [300 250; 400 300; 480 360; 560 420; 620 460; 700 500; 800 600; 859 517; 400 800; 1000 300];
-expected = [12.5 13 13.5 14 14.5 14.5 15 15 13 13];
+expected = [11.5 12 12.5 13 13 13.5 14 13.5 12 12];
 for k = 1:size(sizes, 1)
   f = figure('Visible', 'off', 'Position', [100 100 sizes(k, :)]);
   h = sgtitle('Figure Title');
@@ -216,4 +218,37 @@ for k = 1:size(sizes, 1)
   asserts.isequal(h.FontSizeMode, 'auto');
   close(f);
 end
+%=============================================================================
+%=============================================================================
+% without axes titles, the grid shrinks only by the room its tick labels take over the top
+f = figure('Visible', 'off', 'Position', [100 100 800 600]);
+for k = 1:4
+  ax(k) = subplot(2, 2, k);
+  plot(1:10);
+end
+sgtitle('Main title');
+drawnow();
+asserts.isapprox(ax(1).Position, [0.13 0.57605 0.33466 0.33661], 0, 1e-3);
+asserts.isapprox(ax(4).Position, [0.57034 0.10853 0.33466 0.33661], 0, 1e-3);
+close(f);
+%=============================================================================
+% a subplot made after the figure title takes the place the grid took, and a subplot call on
+% a cell the title moved returns its axes
+f = figure('Visible', 'off', 'Position', [50 50 560 420]);
+a1 = subplot(2, 2, 1);
+plot(1:10);
+title('A');
+sgtitle('Two');
+a2 = subplot(2, 2, 2);
+plot(1:10);
+title('B');
+a4 = subplot(2, 2, 4);
+plot(1:10);
+drawnow();
+asserts.isapprox(a1.Position, [0.13 0.5549 0.3347 0.3243], 0, 2e-3);
+asserts.isapprox(a2.Position, [0.5703 0.5549 0.3347 0.3243], 0, 2e-3);
+asserts.isapprox(a4.Position, [0.5703 0.1046 0.3347 0.3243], 0, 2e-3);
+asserts.isequal(subplot(2, 2, 1), a1);
+asserts.isequal(numel(findobj(f, 'Type', 'axes')), 3);
+close(f);
 %=============================================================================

@@ -28,10 +28,12 @@ assert_istrue(cbPos(1) > axPos(1) + axPos(3));
 assert_istrue(cbPos(1) + cbPos(3) < 1);
 assert_isapprox(cbPos(2), axPos(2), 1e-2);
 assert_isapprox(cbPos(4), axPos(4), 1e-2);
-% colorbar(ax) again reuses the same object.
+% colorbar(ax) again makes a new colorbar in place of the one at the same location.
 cb2 = colorbar(ax);
-assert_istrue(isequal(cb2, cb));
+assert_isfalse(isequal(cb2, cb));
+assert_isfalse(isgraphics(cb));
 assert_isequal(numel(findall(tb, 'Type', 'colorbar')), 1);
+cb = cb2;
 % The frame shows the colorbar: its center pixel is a colormap color, not the gray tab background.
 img = getframe(f);
 [h, w, ~] = size(img.cdata);

@@ -12,6 +12,7 @@
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
 #include "RenderInterface.hpp"
+#include "GOAxisInternal.hpp"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -82,10 +83,19 @@ remapProjectionRange(double& lo, double& hi, double p0, double pw, double v0, do
 }
 //=============================================================================
 void
-GOAxis::finishProjectionViewport(RenderInterface& gc, const std::vector<double>& position,
+GOAxis::finishProjectionViewport(RenderInterface& gc, const std::vector<double>& axisPosition,
     double left, double right, double bottom, double top, double nearDist, double farDist,
     bool perspective)
 {
+    // A 3D view fills the axes rectangle between whole pixels, like the rulers of a 2D one:
+    // a height of 0.815 * 600 is 489 pixels, not the 488 its truncation would give.
+    std::vector<double> position = axisPosition;
+    if (!renderedAs2D() && position.size() >= 4) {
+        position[2] = wholePixelLength(axisPosition[0], axisPosition[2]);
+        position[3] = wholePixelLength(axisPosition[1], axisPosition[3]);
+        position[0] = wholePixel(axisPosition[0]);
+        position[1] = wholePixel(axisPosition[1]);
+    }
     auto install = [&]() {
         if (perspective) {
             gc.projectPerspective(left, right, bottom, top, nearDist, farDist);

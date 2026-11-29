@@ -45,6 +45,11 @@ public:
     std::vector<double>
     getLimits() override;
     //=============================================================================
+protected:
+    // Extent of the lines it traced, for an object framed by what it draws.
+    std::vector<double>
+    linesLimits();
+    //=============================================================================
 private:
     contourLineCollection contourLines;
     std::vector<double> zValues;

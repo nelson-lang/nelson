@@ -56,6 +56,8 @@ struct TextImageKey
     int blue = 0;
     int rotation = 0;
     int deviceScale = 0;
+    // alignment of the lines of a block of several lines (0 left, 1 centre, 2 right)
+    int lineAlignment = 0;
 
     bool
     operator==(const TextImageKey& other) const
@@ -64,7 +66,7 @@ struct TextImageKey
             && pointSize == other.pointSize && weight == other.weight && italic == other.italic
             && underline == other.underline && antialias == other.antialias && red == other.red
             && green == other.green && blue == other.blue && rotation == other.rotation
-            && deviceScale == other.deviceScale;
+            && deviceScale == other.deviceScale && lineAlignment == other.lineAlignment;
     }
 };
 //=============================================================================
@@ -89,6 +91,7 @@ struct TextImageKeyHash
         combine(std::hash<int> {}(key.blue));
         combine(std::hash<int> {}(key.rotation));
         combine(std::hash<int> {}(key.deviceScale));
+        combine(std::hash<int> {}(key.lineAlignment));
         return seed;
     }
 };
@@ -141,7 +144,7 @@ textTextureCacheKey(const TextImageKey& key)
            << key.pointSize << L'\x1f' << key.weight << L'\x1f' << key.italic << L'\x1f'
            << key.underline << L'\x1f' << key.antialias << L'\x1f' << key.red << L'\x1f'
            << key.green << L'\x1f' << key.blue << L'\x1f' << key.rotation << L'\x1f'
-           << key.deviceScale;
+           << key.deviceScale << L'\x1f' << key.lineAlignment;
     return stream.str();
 }
 //=============================================================================
@@ -455,7 +458,7 @@ RenderOpenGL::measureText(std::wstring txt, const FontSpec& fntSpec, AlignmentFl
     QFont fnt = Nelson::qFontFromSpec(fntSpec);
     size_t nbLines;
     QRect sze = boundingRectMultiLine(txt, fnt, nbLines);
-    width = sze.width();
+    width = Nelson::textAdvanceWidth(txt, fnt);
     height = sze.height();
     yoffset = -height;
     xoffset = 0;
@@ -479,6 +482,10 @@ RenderOpenGL::putText(double x, double y, std::wstring txt, std::vector<double> 
     // over its logical size: the text scales with the display like the rest of the frame.
     const double textScale = deviceScale();
     TextImageKey key = makeTextImageKey(txt, fntSpec, col, rotation, textScale);
+    if (txt.find(L'\n') != std::wstring::npos) {
+        key.lineAlignment = xflag == Mean ? 1 : (xflag == Max ? 2 : 0);
+    }
+    const double lineFraction = key.lineAlignment * 0.5;
     std::wstring textureKey = textTextureCacheKey(key);
     auto& cache = textImageCache();
     auto found = cache.find(key);
@@ -510,10 +517,13 @@ RenderOpenGL::putText(double x, double y, std::wstring txt, std::vector<double> 
         if (nbLines > 1) {
             // The last line sits on the baseline the single-line case draws
             // at; earlier lines stack above it by one line advance each.
+            // each line is centred or right aligned on its own
             const std::vector<std::wstring> lines = splitEoLText(txt);
+            const int blockWidth = Nelson::textAdvanceWidth(txt, fnt);
             for (size_t k = 0; k < lines.size(); ++k) {
                 const int baseline = -static_cast<int>(lines.size() - 1 - k) * fm.lineSpacing();
-                painter.drawText(0, baseline, Nelson::wstringToQString(lines[k]));
+                const int shift = Nelson::textLineShift(lines[k], fnt, blockWidth, lineFraction);
+                painter.drawText(shift, baseline, Nelson::wstringToQString(lines[k]));
             }
         } else {
             painter.drawText(0, 0, Nelson::wstringToQString(txt));
@@ -523,7 +533,8 @@ RenderOpenGL::putText(double x, double y, std::wstring txt, std::vector<double> 
         TextImageEntry entry;
         entry.image
             = Nelson::flipImage(image.convertToFormat(QImage::Format_RGBA8888), Qt::Vertical);
-        entry.textWidth = width;
+        // the text is aligned by the width it advances, as the reference does
+        entry.textWidth = Nelson::textAdvanceWidth(txt, fnt);
         entry.textHeight = height;
         entry.baselineX = baselineX;
         entry.baselineY = baselineY;

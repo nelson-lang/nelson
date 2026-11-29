@@ -9,6 +9,7 @@
 //=============================================================================
 #include <map>
 #include "appdataBuiltins.hpp"
+#include "GOHelpers.hpp"
 #include "Error.hpp"
 #include "ErrorID.hpp"
 #include "i18n.hpp"
@@ -18,14 +19,12 @@ using namespace Nelson;
 //=============================================================================
 namespace Nelson::GraphicsGateway {
 //=============================================================================
-// Application data lives in a session-wide side table keyed by the object's
-// handle, so no storage is added to the graphics object itself. Entries persist
-// until explicitly removed; they are not tied to object deletion.
+// Application data lives in a side table keyed by the object's handle; the graphics
+// module drops the entries of an object when it is deleted.
 static std::map<nelson_handle, std::map<std::wstring, ArrayOf>>&
 appDataStore()
 {
-    static std::map<nelson_handle, std::map<std::wstring, ArrayOf>> store;
-    return store;
+    return graphicsAppDataStore();
 }
 //=============================================================================
 static nelson_handle

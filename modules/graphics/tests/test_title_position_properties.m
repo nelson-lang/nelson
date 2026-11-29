@@ -14,7 +14,7 @@ ax = gca();
 ax.FontSize = 13;
 t = title('Line Plot of Sine and Cosine Between -2\pi and 2\pi');
 asserts.isequal(t.Units, 'data');
-asserts.isapprox(t.Position, expectedTitlePosition(ax, false), 1e-12);
+asserts.isapprox(t.Position, expectedTitlePosition(ax, false), 1e-9);
 asserts.isequal(t.HorizontalAlignment, 'center');
 asserts.isequal(t.VerticalAlignment, 'bottom');
 asserts.isapprox(t.FontSize, 14.3, 1e-12);
@@ -26,10 +26,10 @@ asserts.isequal(char(t.AffectAutoLimits), 'off');
 t = title('Sized title', 'FontSize', 12);
 asserts.isequal(t.FontSize, 12);
 ax.TitleHorizontalAlignment = 'left';
-asserts.isapprox(t.Position, expectedTitlePosition(ax, false), 1e-12);
+asserts.isapprox(t.Position, expectedTitlePosition(ax, false), 1e-9);
 asserts.isequal(t.HorizontalAlignment, 'left');
 ax.TitleHorizontalAlignment = 'center';
-asserts.isapprox(t.Position, expectedTitlePosition(ax, false), 1e-12);
+asserts.isapprox(t.Position, expectedTitlePosition(ax, false), 1e-9);
 asserts.isequal(t.HorizontalAlignment, 'center');
 %=============================================================================
 f = figure();
@@ -50,17 +50,14 @@ function pos = expectedTitlePosition(ax, hasSubtitle)
   if yRange <= 0
     yRange = 1;
   end
-  if hasSubtitle && ~isempty(ax.Children)
-    yOffset = 0.050572520297295;
-  elseif hasSubtitle
-    if isEmptyTitleString(ax)
-      yOffset = 0.06191588933594;
-    else
-      yOffset = 0.06370192460525;
-    end
-  else
-    yOffset = 0.2 * ax.Title.FontSize / plotBoxHeightPixels(ax);
+  % a quarter of its font size, counted in points, as pixels above the plot box, or above
+  % the line of the subtitle and its own gap
+  gap = 0.25 * ax.Title.FontSize;
+  if hasSubtitle
+    subtitlePixels = ax.Subtitle.FontSize * 96 / 72;
+    gap = gap + 0.25 * ax.Subtitle.FontSize + round(1.1171875 * subtitlePixels);
   end
+  yOffset = gap / plotBoxHeightPixels(ax);
   z = expectedTextZ(ax);
   pos = [x, yLimits(2) + yRange * yOffset, z];
 end
@@ -91,13 +88,11 @@ function z = expectedTextZ(ax)
   end
 end
 %=============================================================================
-function tf = isEmptyTitleString(ax)
-  titleString = ax.Title.String;
-  tf = length(titleString) == 0 || strcmp(titleString, '');
-end
-%=============================================================================
 function h = plotBoxHeightPixels(ax)
+  % the plot box spans whole pixels
   fig = ancestor(ax, 'figure');
-  h = ax.Position(4) * fig.Position(4);
+  bottom = ax.Position(2) * fig.Position(4);
+  top = bottom + ax.Position(4) * fig.Position(4);
+  h = floor(top + 0.5 + 1e-9) - floor(bottom + 0.5 + 1e-9);
 end
 %=============================================================================
