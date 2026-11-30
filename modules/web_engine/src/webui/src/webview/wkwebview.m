@@ -592,6 +592,9 @@ bool _webui_macos_wv_new(int index, bool frameless, bool resizable,
         [window setMovableByWindowBackground:YES]; // Allow moving frameless windows
     }
     [window setDelegate:delegate];
+    // NELSON PATCH: no native full screen. AppKit adds its button to the title bar while it
+    // walks that bar to draw, which throws and ends the process; the zoom button still maximizes.
+    [window setCollectionBehavior:NSWindowCollectionBehaviorFullScreenNone];
 
     WKUserContentController *contentController = [[WKUserContentController alloc] init];
     nelson_configure_figure_printing(contentController);
