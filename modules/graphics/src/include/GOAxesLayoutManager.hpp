@@ -58,6 +58,11 @@ axesHasLayoutDecorations(GraphicsObject* peer);
 NLSGRAPHICS_IMPEXP bool
 axesLayoutBaseOuterPosition(GraphicsObject* peer, std::vector<double>& outerPosition);
 //=============================================================================
+// Outer box given to the chart (heatmap) the peer draws, before its colorbar took room;
+// false for any other axes.
+NLSGRAPHICS_IMPEXP bool
+axesLayoutChartOuterPosition(GraphicsObject* peer, std::vector<double>& outerPosition);
+//=============================================================================
 // The room the tick labels, labels and title of the peer take changed since its outside
 // decorations were placed: they are laid out again.
 NLSGRAPHICS_IMPEXP void

@@ -10,7 +10,12 @@
 import { expect, type Page } from '@playwright/test';
 import { selectInspectorObject } from './figureObjects';
 import { figureCommands } from './figureCommands';
-import { showFigureBars, waitForFigureLayout } from './figureBars';
+import {
+  figureDrawingSize,
+  sameLayoutAsFresh,
+  showFigureBars,
+  waitForFigureLayout,
+} from './figureBars';
 //=============================================================================
 export async function figureConcurrencyScenario(page: Page) {
   const run = figureCommands(page, 'held-rotation');
@@ -25,20 +30,30 @@ export async function figureConcurrencyScenario(page: Page) {
   await expect(page.locator('.console-host').first()).toContainText('connected:', {
     timeout: 120000,
   });
+  const build = ([s1, s2]: string[]) =>
+    `${s1}=subplot(1,2,1); surf(peaks(25)); title('Surface'); ${s2}=subplot(1,2,2); plot(1:5); ${s1}.XLim=[2 20]`;
+  const cells = "[get(a,'SubplotCell_Hidden');get(b,'SubplotCell_Hidden')]";
   await run(
-    "close('all'); f=figure('Name','Concurrent navigation','WindowStyle','docked'); a=subplot(1,2,1); surf(peaks(25)); title('Surface'); b=subplot(1,2,2); plot(1:5); a.XLim=[2 20]; drawnow()"
+    `close('all'); f=figure('Name','Concurrent navigation','WindowStyle','docked'); ${build([
+      'a',
+      'b',
+    ])}; drawnow(); cells=${cells}`
   );
   await show();
   await showFigureBars(page);
   await page.getByRole('button', { name: 'Properties', exact: true }).click();
   await selectInspectorObject(page, 'axes (Surface)');
-  // A subplot grid makes room for its decorations in pixels, and automatic limits (hence the
-  // automatic camera) follow the tick density of the cell: both are read once the docked figure
-  // is drawn at its final size, with its bars and inspector shown.
-  await run(
-    'saved=[a.View a.CameraPosition a.CameraTarget a.XLim a.YLim a.ZLim]; slots=[a.Position;b.Position]'
-  );
+  const size = await figureDrawingSize(page);
+  // The automatic limits and camera depend on the layout. Read them after the docked
+  // figure settles with its bars and inspector shown, as Restore will.
+  await run('saved=[a.View a.CameraPosition a.CameraTarget a.XLim a.YLim a.ZLim]');
   await show();
+  // The layout of each state below is the one a fresh figure gives for it: Fit and the
+  // rotation change the view and the limits, which lay the grid out again.
+  const sameLayout = async () => {
+    expect(await figureDrawingSize(page)).toEqual(size);
+    return `${sameLayoutAsFresh(size, ['a', 'b'], build)}; asserts.isequal(${cells},cells)`;
+  };
   await page.getByRole('button', { name: 'Rotate', exact: true }).click();
   const azimuth = page.getByRole('slider', { name: 'Azimuth', exact: true });
   const initial = await azimuth.inputValue();
@@ -61,11 +76,7 @@ export async function figureConcurrencyScenario(page: Page) {
   await page.mouse.move(point.x + 70, point.y + 40);
   await page.mouse.up();
   await expect(azimuth).toHaveValue(fitted);
-  // The held rotation turned the 3D view, and the grid makes room again for the decorations
-  // of the new view: its two cells stay aligned. Restore below brings the first layout back.
-  await run(
-    "asserts.isequal(a.XLimMode,'auto'); asserts.isapprox(a.Position(2:4),b.Position(2:4),1e-12)"
-  );
+  await run(`asserts.isequal(a.XLimMode,'auto'); ${await sameLayout()}`);
   await show();
   // Restore via keyboard activation of the button, without releasing the drag.
   point = await hold();
@@ -76,10 +87,8 @@ export async function figureConcurrencyScenario(page: Page) {
   await page.mouse.move(point.x + 70, point.y + 40);
   await page.mouse.up();
   await expect(azimuth).toHaveValue(initial);
-  // The room of a 3D cell only follows its decorations past a pixel, so the grid comes back
-  // within a pixel of its first layout (the same bound as test_web_figure_fit.m).
   await run(
-    'asserts.isapprox([a.View a.CameraPosition a.CameraTarget a.XLim a.YLim a.ZLim],saved,1e-8); asserts.isapprox([a.Position;b.Position],slots,2e-3)'
+    `asserts.isapprox([a.View a.CameraPosition a.CameraTarget a.XLim a.YLim a.ZLim],saved,1e-8); ${await sameLayout()}`
   );
   await show();
   point = await hold();

@@ -40,16 +40,23 @@ async function resolveFigure(): Promise<{
   if (p !== null && p !== '') {
     return { handle: Number(p), engineIdle: false };
   }
-  try {
-    const r = await rpc<ClientRoleResult>('client.role');
-    if (r.role === 'export') {
-      return { handle: -1, engineIdle: false, exporter: true };
+  // A loaded machine can take long to open the socket: the role is asked again until it
+  // comes, so the export window does not turn into a figure page.
+  const deadline = Date.now() + 60_000;
+  for (;;) {
+    try {
+      const r = await rpc<ClientRoleResult>('client.role');
+      if (r.role === 'export') {
+        return { handle: -1, engineIdle: false, exporter: true };
+      }
+      if (r.role === 'figure' && r.handle != null) {
+        return { handle: r.handle, engineIdle: r.engineIdle === true };
+      }
+      break;
+    } catch {
+      if (Date.now() > deadline) break;
+      await new Promise((resolve) => setTimeout(resolve, 250));
     }
-    if (r.role === 'figure' && r.handle != null) {
-      return { handle: r.handle, engineIdle: r.engineIdle === true };
-    }
-  } catch {
-    // ignore: fall through to the default handle
   }
   return { handle: 0, engineIdle: false };
 }

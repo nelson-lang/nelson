@@ -28,8 +28,8 @@ export async function figureQuickActionsScenario(page: Page, saveLabel = 'Save a
     "close('all'); f=figure('Name','Quick actions','WindowStyle','docked'); a1=subplot(2,2,1); plot(1:5); title('Signal'); a2=subplot(2,2,2); plot3([0 1 2],[0 1 0],[0 1 2]); title('Helix'); a3=subplot(2,2,3); surf(peaks(25)); title('Surface'); view(-52,20); a4=subplot(2,2,4); plot(5:-1:1); title('Other'); a1.XLim=[10 20]; drawnow()"
   );
   await show();
-  // A subplot grid makes room for its decorations in pixels: its Positions are read once the
-  // docked figure is drawn at its panel size.
+  // The 3D subplots set the room of the grid at their first layout in the docked drawing:
+  // read the subplot boxes once it has settled.
   await run('slots=[a1.Position;a2.Position;a3.Position;a4.Position]');
   await show();
   // the navigation tools are always shown, the shortcuts below work without touching them
@@ -58,7 +58,7 @@ export async function figureQuickActionsScenario(page: Page, saveLabel = 'Save a
   }
   await page.mouse.dblclick(x, y);
   await run(
-    "asserts.isequal(a3.XLimMode,'auto'); asserts.isequal(a3.CameraTargetMode,'auto'); asserts.isequal(a3.View,[-52 20]); asserts.isequal(a1.XLim,[10 20]); asserts.isapprox([a1.Position;a2.Position;a3.Position;a4.Position],slots,2e-3)"
+    "asserts.isequal(a3.XLimMode,'auto'); asserts.isequal(a3.CameraTargetMode,'auto'); asserts.isequal(a3.View,[-52 20]); asserts.isequal(a1.XLim,[10 20]); asserts.isapprox([a1.Position;a2.Position;a3.Position;a4.Position],slots,1e-12)"
   );
   await show();
   // SelectionHighlight 'off' hides the hover frame of that axes, or of every
