@@ -73,8 +73,8 @@ struct TickSpacing
 // labelAngleDeg is the screen angle of the axis direction (0 = horizontal,
 // 90 = vertical); label clearance follows min(gapX/|cos|, gapY/|sin|).
 // forcedMaxCount > 0 overrides the pixel-based tick budget (degenerate axes).
-// projectedEdge: the axis is an oblique edge of a 3-D box with a locked aspect ratio;
-// its label clearance blends the two gaps instead of taking the smaller one.
+// projectedEdge: the axis is an edge of a 3-D box with a locked aspect ratio; when the
+// general rule leaves it fewer than three ticks, the projected-edge rule chooses them.
 std::vector<double>
 computeReferenceAutoTicks(double lo, double hi, double axisLengthPx, double labelAngleDeg,
     bool isLog, int forcedMaxCount, double fontSizePoints = 10.0,

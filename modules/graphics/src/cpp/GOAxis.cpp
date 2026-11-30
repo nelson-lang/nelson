@@ -482,10 +482,6 @@ axisHasLimitChildren(GOAxis* axis);
 static void
 updatePeerColorBars(GOAxis* axis);
 //=============================================================================
-static void
-outerInsetsAroundBox(bool shared, double boxSize, double parentSize, double lowShare,
-    double highShare, double tightLow, double tightHigh, double& low, double& high);
-//=============================================================================
 static bool
 hasNoFinitePoint(const std::vector<double>& childLimits);
 //=============================================================================
@@ -3265,7 +3261,7 @@ GOAxis::recalculateTicks()
                 lenY = std::min(lenY, top - bottom);
             }
         }
-        // 3-D box with a locked aspect ratio: its edges keep their projected length
+        // 3-D box with a locked aspect ratio: an edge keeps three ticks at least
         const bool lockedAspectEdges
             = !axes2D && !isAuto(GO_DATA_ASPECT_RATIO_MODE_PROPERTY_NAME_STR);
         if (!axes2D) {
@@ -4134,8 +4130,15 @@ GOAxis::defaultPlotBoxMargins(const std::vector<double>& outer, std::vector<doub
         margins = m_plotBoxMarginPixels;
         return true;
     }
-    margins = { PLOT_BOX_LEFT_MARGIN * outer[2], PLOT_BOX_BOTTOM_MARGIN * outer[3],
-        PLOT_BOX_RIGHT_MARGIN * outer[2], PLOT_BOX_TOP_MARGIN * outer[3] };
+    // a chart keeps the margins of the box it was given: its colorbar takes room from the plot box
+    std::vector<double> given;
+    const std::vector<double> shareOf
+        = axesLayoutChartOuterPosition(this, given) ? layoutUnitsToPixels(given) : outer;
+    if (shareOf.size() < 4) {
+        return false;
+    }
+    margins = { PLOT_BOX_LEFT_MARGIN * shareOf[2], PLOT_BOX_BOTTOM_MARGIN * shareOf[3],
+        PLOT_BOX_RIGHT_MARGIN * shareOf[2], PLOT_BOX_TOP_MARGIN * shareOf[3] };
     return true;
 }
 //=============================================================================
@@ -4339,6 +4342,8 @@ GOAxis::fitPlotBoxToDecorations()
     hp->value(
         convertedPosition[0], convertedPosition[1], convertedPosition[2], convertedPosition[3]);
     hp->clearModified();
+    // the axes placed this box itself: a later update does not take it for a user Position
+    m_settledPosition = hp->data();
     return true;
 }
 //=============================================================================
@@ -4427,6 +4432,7 @@ GOAxis::rePackTitleArea()
     hp->value(
         convertedPosition[0], convertedPosition[1], convertedPosition[2], convertedPosition[3]);
     hp->clearModified();
+    m_settledPosition = hp->data();
 }
 //=============================================================================
 void
@@ -4658,17 +4664,16 @@ GOAxis::updateOuterPositionFromPosition()
         PLOT_BOX_TOP_MARGIN };
     subplotCellLooseShares(shares);
     // On each side, the larger of the loose margin and the room the decorations take. In
-    // normalized units the loose margins are shares of the outer box itself.
+    // normalized units the loose margins are shares of the outer box without decorations,
+    // even on the sides where the decorations take more.
     const bool normalized
         = stringCheck(GO_UNITS_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_NORMALIZED_STR);
-    double left = 0;
-    double right = 0;
-    double bottom = 0;
-    double top = 0;
-    outerInsetsAroundBox(
-        normalized, box[2], width, shares[0], shares[2], inset[0], inset[2], left, right);
-    outerInsetsAroundBox(
-        normalized, box[3], height, shares[1], shares[3], inset[1], inset[3], bottom, top);
+    const double looseWidth = normalized ? box[2] / (1. - shares[0] - shares[2]) : width;
+    const double looseHeight = normalized ? box[3] / (1. - shares[1] - shares[3]) : height;
+    const double left = std::max(shares[0] * looseWidth, inset[0]);
+    const double bottom = std::max(shares[1] * looseHeight, inset[1]);
+    const double right = std::max(shares[2] * looseWidth, inset[2]);
+    const double top = std::max(shares[3] * looseHeight, inset[3]);
     std::wstring units = findStringProperty(GO_UNITS_PROPERTY_NAME_STR);
     std::vector<double> outer = convertFromPixelsPixelOrigin(units, box[0] - left, box[1] - bottom,
         box[2] + left + right, box[3] + bottom + top, width, height);
@@ -8874,33 +8879,6 @@ GOAxis::getPropertyVectorAsPixels(const std::wstring& name)
 {
     GOFourVectorProperty* hp = static_cast<GOFourVectorProperty*>(findProperty(name));
     return (unitsReinterpret(hp->data()));
-}
-//=============================================================================
-// Insets of the outer box on both sides of a plot box, along one direction: the loose
-// inset or the tight one when it is larger. A shared loose inset is a share of the outer
-// box itself, so the outer size is solved from the box size.
-static void
-outerInsetsAroundBox(bool shared, double boxSize, double parentSize, double lowShare,
-    double highShare, double tightLow, double tightHigh, double& low, double& high)
-{
-    if (!shared) {
-        low = std::max(lowShare * parentSize, tightLow);
-        high = std::max(highShare * parentSize, tightHigh);
-        return;
-    }
-    double outerSize = boxSize / (1.0 - lowShare - highShare);
-    low = lowShare * outerSize;
-    high = highShare * outerSize;
-    if (tightLow > low) {
-        // the tight inset wins on the low side: the loose share applies to the other one
-        outerSize = (boxSize + tightLow) / (1.0 - highShare);
-        low = tightLow;
-        high = std::max(highShare * outerSize, tightHigh);
-    } else if (tightHigh > high) {
-        outerSize = (boxSize + tightHigh) / (1.0 - lowShare);
-        high = tightHigh;
-        low = std::max(lowShare * outerSize, tightLow);
-    }
 }
 //=============================================================================
 // The room an outside colorbar takes depends on a 2-D or 3-D view, and a hidden

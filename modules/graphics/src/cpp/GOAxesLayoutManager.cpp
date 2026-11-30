@@ -216,6 +216,12 @@ axesLayoutBaseOuterPosition(GraphicsObject* peer, std::vector<double>& outerPosi
     return true;
 }
 //=============================================================================
+bool
+axesLayoutChartOuterPosition(GraphicsObject* peer, std::vector<double>& outerPosition)
+{
+    return hostsHeatmap(peer) && axesLayoutBaseOuterPosition(peer, outerPosition);
+}
+//=============================================================================
 void
 refreshAxesLayoutDecorations(GraphicsObject* peer)
 {

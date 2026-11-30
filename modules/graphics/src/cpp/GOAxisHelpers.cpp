@@ -1629,12 +1629,14 @@ computeReferenceAutoTicks(double lo, double hi, double axisLengthPx, double labe
     if (isLog) {
         return refLogAutoTicks(lo, hi, axisLengthPx, labelAngleDeg, fontSizePoints, spacing);
     }
-    if (projectedEdge) {
+    std::vector<double> ticks = refLinearAutoTicks(
+        lo, hi, axisLengthPx, labelAngleDeg, forcedMaxCount, fontSizePoints, spacing);
+    if (projectedEdge && ticks.size() < static_cast<size_t>(REF_TICK_PROJECTED_MIN_COUNT)) {
+        // an edge of a locked 3-D box keeps three ticks at least, as its projection allows
         return refProjectedEdgeAutoTicks(
             lo, hi, axisLengthPx, labelAngleDeg, forcedMaxCount, fontSizePoints);
     }
-    return refLinearAutoTicks(
-        lo, hi, axisLengthPx, labelAngleDeg, forcedMaxCount, fontSizePoints, spacing);
+    return ticks;
 }
 //=============================================================================
 } // namespace Nelson

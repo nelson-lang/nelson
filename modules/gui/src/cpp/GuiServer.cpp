@@ -1911,8 +1911,10 @@ GuiServer::figureEngineHidden(long long handle) const
 }
 //=============================================================================
 // How long the export page may take to load, then to draw one picture, and how many times
-// a picture is asked for. A machine without GPU and under load can be slow at both.
-static constexpr std::chrono::milliseconds EXPORT_PAGE_READY_TIMEOUT(60000);
+// a picture is asked for. A machine without GPU and under load can be slow at both. A page
+// that is not ready after the first wait is replaced by a new window, given the second wait.
+static constexpr std::chrono::milliseconds EXPORT_PAGE_READY_TIMEOUT(25000);
+static constexpr std::chrono::milliseconds EXPORT_PAGE_SECOND_TIMEOUT(35000);
 static constexpr std::chrono::milliseconds EXPORT_CAPTURE_TIMEOUT(30000);
 static constexpr int EXPORT_CAPTURE_ATTEMPTS = 2;
 //=============================================================================
@@ -1937,9 +1939,40 @@ GuiServer::captureFigure(const WebFigureCaptureRequest& request, std::string& im
         m_exportWindowRequested = true;
         postWindowLifetimeTask([this]() { openExportWindowOnMainThread(); });
     }
-    if (!waitForExportPage(lock, EXPORT_PAGE_READY_TIMEOUT, [this, desktopDraws]() {
-            return desktopDraws ? m_desktopExportReady : m_exportPageReady;
-        })) {
+    auto pageReady = [this, desktopDraws]() {
+        return desktopDraws ? m_desktopExportReady : m_exportPageReady;
+    };
+    bool ready = waitForExportPage(lock, EXPORT_PAGE_READY_TIMEOUT, pageReady);
+    if (!ready && !desktopDraws && !m_shuttingDown.load()) {
+        // The window or its page did not come up: say how far it went and start a new one.
+        const size_t stale = m_exportWindow;
+        std::fprintf(stderr,
+            "Nelson figure export: page not ready after %lld ms (window %zu, role asked: %s), "
+            "opening a new window.\n",
+            static_cast<long long>(EXPORT_PAGE_READY_TIMEOUT.count()), stale,
+            m_exportRoleAsked ? "yes" : "no");
+        std::fflush(stderr);
+        m_exportWindow = 0;
+        m_exportPageReady = false;
+        m_exportRoleAsked = false;
+        m_exportWindowRequested = true;
+        postWindowLifetimeTask([this, stale]() {
+            if (stale != 0) {
+                webui_set_close_handler_wv(stale, nullptr);
+                webui_close(stale);
+                webui_destroy(stale);
+            }
+            openExportWindowOnMainThread();
+        });
+        ready = waitForExportPage(lock, EXPORT_PAGE_SECOND_TIMEOUT, pageReady);
+    }
+    if (!ready) {
+        if (!desktopDraws) {
+            std::fprintf(stderr,
+                "Nelson figure export: page still not ready (window %zu, role asked: %s).\n",
+                m_exportWindow, m_exportRoleAsked ? "yes" : "no");
+            std::fflush(stderr);
+        }
         // The window never came up: the next capture tries again.
         if (!desktopDraws && m_exportWindow == 0) {
             m_exportWindowRequested = false;
@@ -1979,6 +2012,9 @@ GuiServer::captureFigure(const WebFigureCaptureRequest& request, std::string& im
         if (answered) {
             return ok;
         }
+        std::fprintf(stderr, "Nelson figure export: picture %u not answered after %lld ms.\n", id,
+            static_cast<long long>(EXPORT_CAPTURE_TIMEOUT.count()));
+        std::fflush(stderr);
     }
     return false;
 }
@@ -2048,6 +2084,7 @@ GuiServer::exportWindowCloseHandler(size_t window)
             server->m_exportWindow = 0;
             server->m_exportWindowRequested = false;
             server->m_exportPageReady = false;
+            server->m_exportRoleAsked = false;
         }
     }
     return true;
@@ -2070,6 +2107,7 @@ GuiServer::handleExportRpc(
         return false;
     }
     if (roleRequest) {
+        m_exportRoleAsked = true;
         reply = { { "result", { { "role", "export" } } } };
         return true;
     }

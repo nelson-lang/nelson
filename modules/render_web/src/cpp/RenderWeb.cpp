@@ -469,10 +469,11 @@ RenderWeb::projectPerspective(
 void
 RenderWeb::viewport(double x0, double y0, double width, double height)
 {
-    viewp[0] = (int)x0;
-    viewp[1] = (int)y0;
-    viewp[2] = (int)width;
-    viewp[3] = (int)height;
+    // the edges go to the nearest whole pixel, as the reference draws a plot box
+    viewp[0] = static_cast<int>(std::lround(x0));
+    viewp[1] = static_cast<int>(std::lround(y0));
+    viewp[2] = static_cast<int>(std::lround(x0 + width)) - viewp[0];
+    viewp[3] = static_cast<int>(std::lround(y0 + height)) - viewp[1];
     m_frameOverflow = false;
     // Axes children (the plotted data) are clipped to the axes box: emit a
     // replace-clip primitive in top-origin pixels. setupDirectDraw widens it back

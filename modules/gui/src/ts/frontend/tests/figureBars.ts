@@ -45,3 +45,51 @@ export async function waitForFigureLayout(figure: Page | Locator) {
     .toBeLessThan(1);
 }
 //=============================================================================
+// The size the engine draws the shown figure at, once its drawing area has settled.
+export async function figureDrawingSize(figure: Page | Locator): Promise<[number, number]> {
+  await waitForFigureLayout(figure);
+  return figure
+    .locator('.figure-panel__canvas > div')
+    .first()
+    .evaluate((element) => {
+      const style = (element as HTMLElement).style;
+      return [Math.round(parseFloat(style.width)), Math.round(parseFloat(style.height))];
+    });
+}
+//=============================================================================
+// Nelson code that builds the same subplots on a hidden figure of `size`, gives them the
+// final state of the `live` axes by command, and checks that the live ones lay out the same,
+// to the pixel the engine allows a 3D fit to settle in.
+export function sameLayoutAsFresh(
+  size: [number, number],
+  live: string[],
+  build: (names: string[]) => string
+): string {
+  const fresh = live.map((_, k) => `freshAxes${k + 1}`);
+  const [width, height] = size;
+  const positions = (names: string[]) => `[${names.map((name) => `${name}.Position`).join(';')}]`;
+  const manual = [
+    'CameraPosition',
+    'CameraTarget',
+    'CameraUpVector',
+    'CameraViewAngle',
+    'XLim',
+    'YLim',
+    'ZLim',
+  ]
+    .map(
+      (name) =>
+        `if strcmp(L(k).${name}Mode,'manual'), G(k).${name}=L(k).${name}; else, G(k).${name}Mode='auto'; end;`
+    )
+    .join(' ');
+  return (
+    `freshFigure=figure('Visible','off'); __web_figure_size__(freshFigure,${width},${height}); ` +
+    `${build(fresh)}; drawnow(); L=[${live.join(' ')}]; G=[${fresh.join(' ')}]; ` +
+    `for k=1:numel(L), G(k).Projection=L(k).Projection; ` +
+    `if ~isequal(L(k).View,[0 90]), view(G(k),L(k).View); end; ${manual} end; drawnow(); ` +
+    `expected=${positions(fresh)}; close(freshFigure); ` +
+    `asserts.isapprox(${positions(live)}.*[${width} ${height} ${width} ${height}],` +
+    `expected.*[${width} ${height} ${width} ${height}],0,1)`
+  );
+}
+//=============================================================================
