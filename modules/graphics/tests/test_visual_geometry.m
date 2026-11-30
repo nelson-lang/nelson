@@ -66,7 +66,8 @@ asserts.isapprox(ax.ZLim, [min(z(:)) 10], geometryTolerance);
 asserts.isapprox(ax.ZTick, -5:5:10, geometryTolerance);
 close(f);
 %=============================================================================
-f = figure('Visible', 'off');
+% The title position in data units depends on the figure size: it is fixed.
+f = figure('Visible', 'off', 'Position', [100 100 560 420]);
 axis manual
 [X, Y] = meshgrid(linspace(-2, 2, 50));
 Z = sin(2 * pi * (X .^ 2 + Y .^ 2));
@@ -83,7 +84,7 @@ asserts.isapprox(ax.XLim, [-2 2], geometryTolerance);
 asserts.isapprox(ax.YLim, [-2 2], geometryTolerance);
 asserts.isapprox(ax.ZLim, [-1 1], geometryTolerance);
 asserts.isequal(t.Units, 'data');
-asserts.isapprox(t.Position, [1.4448649271925 2.60659815881876 0.209424573229143], titleTolerance);
+asserts.isapprox(t.Position, [1.449102 2.6142421 0.21003872], titleTolerance);
 close(f);
 %=============================================================================
 f = createVisualFigure(figureInnerPosition);

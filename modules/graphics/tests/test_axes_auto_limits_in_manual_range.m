@@ -10,7 +10,8 @@
 % <--ADV-CLI MODE-->
 %=============================================================================
 % With one manual X or Y range, the other auto limits fit the data visible in it.
-f = figure('Visible', 'off');
+% Tick-aligned limits depend on the axes size: the figure size is fixed.
+f = figure('Visible', 'off', 'Position', [100 100 560 420]);
 ax = axes(f);
 %=============================================================================
 % Lines are clipped at the range edges.
