@@ -19,7 +19,7 @@
 <line x1="162.5" y1="451.562" x2="1131.25" y2="451.562" stroke="rgba(221,221,221,1.000000)" stroke-width="1.04167"/>
 <line x1="162.5" y1="375.312" x2="1131.25" y2="375.312" stroke="rgba(221,221,221,1.000000)" stroke-width="1.04167"/>
 <line x1="162.5" y1="299.063" x2="1131.25" y2="299.063" stroke="rgba(221,221,221,1.000000)" stroke-width="1.04167"/>
-<line x1="162.5" y1="222.813" x2="1131.25" y2="222.813" stroke="rgba(221,221,221,1.000000)" stroke-width="1.04167"/>
+<line x1="162.5" y1="222.812" x2="1131.25" y2="222.812" stroke="rgba(221,221,221,1.000000)" stroke-width="1.04167"/>
 <line x1="162.5" y1="146.563" x2="1131.25" y2="146.563" stroke="rgba(221,221,221,1.000000)" stroke-width="1.04167"/>
 <line x1="162.5" y1="70.3125" x2="1131.25" y2="70.3125" stroke="rgba(221,221,221,1.000000)" stroke-width="1.04167"/>
 <polyline points="266.448,832.812 285.469,828.119 304.49,814.153 323.512,791.259 342.533,760 361.555,721.147 380.576,675.656 399.597,624.646 418.619,569.375 437.64,511.203 456.661,451.562 475.683,391.922 494.704,333.75 513.725,278.479 532.747,227.469 551.768,181.978 570.79,143.125 589.811,111.866 608.832,88.9722 627.854,75.0063 646.875,70.3125 665.896,75.0063 684.918,88.9722 703.939,111.866 722.96,143.125 741.982,181.978 761.003,227.469 780.025,278.479 799.046,333.75 818.067,391.922 837.089,451.562 856.11,511.203 875.131,569.375 894.153,624.646 913.174,675.656 932.195,721.147 951.217,760 970.238,791.259 989.26,814.153 1008.28,828.119 1027.3,832.812 " fill="none" stroke="rgba(16,112,189,1.000000)" stroke-width="1.04167"/>
@@ -45,15 +45,15 @@
 <line x1="1011.72" y1="69.5312" x2="1011.72" y2="78.9062" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
 <line x1="1132.03" y1="832.031" x2="1132.03" y2="822.656" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
 <line x1="1132.03" y1="69.5312" x2="1132.03" y2="78.9062" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
-<text x="163.281" y="857.804" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="middle">-4</text>
-<text x="283.594" y="857.804" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="middle">-3</text>
-<text x="405.469" y="857.804" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="middle">-2</text>
-<text x="525.781" y="857.804" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="middle">-1</text>
-<text x="647.656" y="857.804" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="middle">0</text>
-<text x="767.969" y="857.804" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="middle">1</text>
-<text x="889.844" y="857.804" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="middle">2</text>
-<text x="1010.16" y="857.804" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="middle">3</text>
-<text x="1132.03" y="857.804" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="middle">4</text>
+<text x="163.281" y="859.115" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="middle">-4</text>
+<text x="283.594" y="859.115" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="middle">-3</text>
+<text x="405.469" y="859.115" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="middle">-2</text>
+<text x="525.781" y="859.115" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="middle">-1</text>
+<text x="647.656" y="859.115" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="middle">0</text>
+<text x="767.969" y="859.115" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="middle">1</text>
+<text x="889.844" y="859.115" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="middle">2</text>
+<text x="1010.16" y="859.115" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="middle">3</text>
+<text x="1132.03" y="859.115" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="middle">4</text>
 <line x1="163.281" y1="832.031" x2="172.656" y2="832.031" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
 <line x1="1132.03" y1="832.031" x2="1122.66" y2="832.031" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
 <line x1="163.281" y1="755.469" x2="172.656" y2="755.469" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
@@ -76,16 +76,16 @@
 <line x1="1132.03" y1="146.094" x2="1122.66" y2="146.094" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
 <line x1="163.281" y1="69.5312" x2="172.656" y2="69.5312" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
 <line x1="1132.03" y1="69.5312" x2="1122.66" y2="69.5312" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
-<text x="148.75" y="836.991" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">-1</text>
-<text x="148.75" y="761.991" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">-0.8</text>
-<text x="148.75" y="685.429" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">-0.6</text>
-<text x="148.75" y="608.866" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">-0.4</text>
-<text x="148.75" y="532.304" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">-0.2</text>
-<text x="148.75" y="455.741" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">0</text>
-<text x="148.75" y="380.741" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">0.2</text>
-<text x="148.75" y="304.179" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">0.4</text>
-<text x="148.75" y="227.616" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">0.6</text>
-<text x="148.75" y="151.054" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">0.8</text>
-<text x="148.75" y="74.4914" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">1</text>
+<text x="154.948" y="839.199" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">-1</text>
+<text x="154.948" y="764.199" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">-0.8</text>
+<text x="154.948" y="687.636" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">-0.6</text>
+<text x="154.948" y="611.074" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">-0.4</text>
+<text x="154.948" y="534.511" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">-0.2</text>
+<text x="154.948" y="457.949" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">0</text>
+<text x="154.948" y="382.949" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">0.2</text>
+<text x="154.948" y="306.386" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">0.4</text>
+<text x="154.948" y="229.824" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">0.6</text>
+<text x="154.948" y="153.261" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">0.8</text>
+<text x="154.948" y="76.6988" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">1</text>
 <text x="646.875" y="62.3311" fill="rgba(32,32,32,1.000000)" font-size="22.9167" font-family="sans-serif" font-weight="bold" text-anchor="middle">Title Here ...</text>
 </svg>

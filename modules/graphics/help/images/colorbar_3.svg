@@ -25,15 +25,15 @@
 <line x1="874.219" y1="67.9688" x2="874.219" y2="77.3438" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
 <line x1="964.844" y1="832.031" x2="964.844" y2="822.656" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
 <line x1="964.844" y1="67.9688" x2="964.844" y2="77.3438" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
-<text x="232.031" y="857.827" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="middle">5</text>
-<text x="324.219" y="857.827" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="middle">10</text>
-<text x="414.844" y="857.827" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="middle">15</text>
-<text x="507.031" y="857.827" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="middle">20</text>
-<text x="599.219" y="857.827" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="middle">25</text>
-<text x="689.844" y="857.827" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="middle">30</text>
-<text x="782.031" y="857.827" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="middle">35</text>
-<text x="872.656" y="857.827" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="middle">40</text>
-<text x="964.844" y="857.827" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="middle">45</text>
+<text x="232.031" y="859.115" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="middle">5</text>
+<text x="324.219" y="859.115" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="middle">10</text>
+<text x="414.844" y="859.115" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="middle">15</text>
+<text x="507.031" y="859.115" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="middle">20</text>
+<text x="599.219" y="859.115" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="middle">25</text>
+<text x="689.844" y="859.115" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="middle">30</text>
+<text x="782.031" y="859.115" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="middle">35</text>
+<text x="872.656" y="859.115" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="middle">40</text>
+<text x="964.844" y="859.115" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="middle">45</text>
 <line x1="150.781" y1="138.281" x2="160.156" y2="138.281" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
 <line x1="1047.66" y1="138.281" x2="1038.28" y2="138.281" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
 <line x1="150.781" y1="216.406" x2="160.156" y2="216.406" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
@@ -52,15 +52,15 @@
 <line x1="1047.66" y1="683.594" x2="1038.28" y2="683.594" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
 <line x1="150.781" y1="761.719" x2="160.156" y2="761.719" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
 <line x1="1047.66" y1="761.719" x2="1038.28" y2="761.719" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
-<text x="137.328" y="143.241" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">5</text>
-<text x="137.328" y="221.366" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">10</text>
-<text x="137.328" y="299.491" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">15</text>
-<text x="137.328" y="377.616" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">20</text>
-<text x="137.328" y="455.741" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">25</text>
-<text x="137.328" y="533.866" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">30</text>
-<text x="137.328" y="611.991" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">35</text>
-<text x="137.328" y="690.116" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">40</text>
-<text x="137.328" y="768.241" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">45</text>
+<text x="142.448" y="145.449" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">5</text>
+<text x="142.448" y="223.574" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">10</text>
+<text x="142.448" y="301.699" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">15</text>
+<text x="142.448" y="379.824" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">20</text>
+<text x="142.448" y="457.949" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">25</text>
+<text x="142.448" y="536.074" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">30</text>
+<text x="142.448" y="614.199" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">35</text>
+<text x="142.448" y="692.324" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">40</text>
+<text x="142.448" y="770.449" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">45</text>
 <polygon points="1064.96,832.812 1098.29,832.812 1098.29,829.688 1064.96,829.688 " fill="rgba(249,250,20,1.000000)"/>
 <polygon points="1064.96,831.25 1098.29,831.25 1098.29,828.125 1064.96,828.125 " fill="rgba(248,250,21,1.000000)"/>
 <polygon points="1064.96,829.688 1098.29,829.688 1098.29,826.562 1064.96,826.562 " fill="rgba(248,249,22,1.000000)"/>
@@ -552,14 +552,14 @@
 <polygon points="1064.96,70.3125 1098.29,70.3125 1098.29,67.1875 1064.96,67.1875 " fill="rgba(61,38,168,1.000000)"/>
 <polyline points="1064.96,832.812 1098.29,832.812 1098.29,68.75 1064.96,68.75 1064.96,832.812 " fill="none" stroke="rgba(32,32,32,1.000000)" stroke-width="1.04167"/>
 <line x1="1098.29" y1="97.3149" x2="1090.65" y2="97.3149" stroke="rgba(32,32,32,1.000000)" stroke-width="1.04167"/>
-<text x="1106.1" y="101.779" fill="rgba(32,32,32,1.000000)" font-size="18.75" font-family="sans-serif" text-anchor="start">low</text>
+<text x="1106.1" y="103.766" fill="rgba(32,32,32,1.000000)" font-size="18.75" font-family="sans-serif" text-anchor="start">low</text>
 <line x1="1098.29" y1="254.08" x2="1090.65" y2="254.08" stroke="rgba(32,32,32,1.000000)" stroke-width="1.04167"/>
-<text x="1106.1" y="258.544" fill="rgba(32,32,32,1.000000)" font-size="18.75" font-family="sans-serif" text-anchor="start">-3</text>
+<text x="1106.1" y="260.531" fill="rgba(32,32,32,1.000000)" font-size="18.75" font-family="sans-serif" text-anchor="start">-3</text>
 <line x1="1098.29" y1="410.845" x2="1090.65" y2="410.845" stroke="rgba(32,32,32,1.000000)" stroke-width="1.04167"/>
-<text x="1106.1" y="415.309" fill="rgba(32,32,32,1.000000)" font-size="18.75" font-family="sans-serif" text-anchor="start">0</text>
+<text x="1106.1" y="417.295" fill="rgba(32,32,32,1.000000)" font-size="18.75" font-family="sans-serif" text-anchor="start">0</text>
 <line x1="1098.29" y1="567.61" x2="1090.65" y2="567.61" stroke="rgba(32,32,32,1.000000)" stroke-width="1.04167"/>
-<text x="1106.1" y="572.074" fill="rgba(32,32,32,1.000000)" font-size="18.75" font-family="sans-serif" text-anchor="start">3</text>
+<text x="1106.1" y="574.06" fill="rgba(32,32,32,1.000000)" font-size="18.75" font-family="sans-serif" text-anchor="start">3</text>
 <line x1="1098.29" y1="724.374" x2="1090.65" y2="724.374" stroke="rgba(32,32,32,1.000000)" stroke-width="1.04167"/>
 <text x="1106.1" y="730.825" fill="rgba(32,32,32,1.000000)" font-size="18.75" font-family="sans-serif" text-anchor="start">high</text>
-<text x="0" y="0" transform="translate(1145.57,450.781) rotate(-90)" fill="rgba(32,32,32,1.000000)" font-size="18.75" font-family="sans-serif" text-anchor="middle">Scale</text>
+<text x="0" y="0" transform="translate(1147.55,450.781) rotate(-90)" fill="rgba(32,32,32,1.000000)" font-size="18.75" font-family="sans-serif" text-anchor="middle">Scale</text>
 </svg>

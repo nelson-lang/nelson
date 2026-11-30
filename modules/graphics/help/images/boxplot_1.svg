@@ -15,34 +15,34 @@
 <line x1="162.5" y1="239.757" x2="1131.25" y2="239.757" stroke="rgba(221,221,221,1.000000)" stroke-width="1.04167"/>
 <line x1="162.5" y1="155.035" x2="1131.25" y2="155.035" stroke="rgba(221,221,221,1.000000)" stroke-width="1.04167"/>
 <line x1="162.5" y1="70.3125" x2="1131.25" y2="70.3125" stroke="rgba(221,221,221,1.000000)" stroke-width="1.04167"/>
+<polyline points="243.229,779.861 243.229,673.958 404.688,673.958 404.688,779.861 243.229,779.861 " fill="none" stroke="rgba(0,113,188,1.000000)" stroke-width="1"/>
 <polyline points="243.229,726.91 404.688,726.91 " fill="none" stroke="rgba(216,82,24,1.000000)" stroke-width="1.04167"/>
 <polyline points="323.958,673.958 323.958,663.368 " fill="none" stroke="rgba(0,113,188,1.000000)" stroke-width="1.04167" stroke-dasharray="4.166667,4.166667"/>
 <polyline points="323.958,779.861 323.958,832.812 " fill="none" stroke="rgba(0,113,188,1.000000)" stroke-width="1.04167" stroke-dasharray="4.166667,4.166667"/>
 <polyline points="283.594,663.368 364.323,663.368 " fill="none" stroke="rgba(0,113,188,1.000000)" stroke-width="1.04167"/>
 <polyline points="283.594,832.812 364.323,832.812 " fill="none" stroke="rgba(0,113,188,1.000000)" stroke-width="1.04167"/>
-<polyline points="243.229,779.861 243.229,673.958 404.688,673.958 404.688,779.861 243.229,779.861 " fill="none" stroke="rgba(0,113,188,1.000000)" stroke-width="1"/>
 <line x1="317.708" y1="70.3125" x2="330.208" y2="70.3125" stroke="rgba(255,0,0,1.000000)" stroke-width="1.04167"/>
 <line x1="323.958" y1="64.0625" x2="323.958" y2="76.5625" stroke="rgba(255,0,0,1.000000)" stroke-width="1.04167"/>
+<polyline points="566.146,737.5 566.146,663.368 727.604,663.368 727.604,737.5 566.146,737.5 " fill="none" stroke="rgba(0,113,188,1.000000)" stroke-width="1"/>
 <polyline points="566.146,684.549 727.604,684.549 " fill="none" stroke="rgba(216,82,24,1.000000)" stroke-width="1.04167"/>
 <polyline points="646.875,663.368 646.875,621.007 " fill="none" stroke="rgba(0,113,188,1.000000)" stroke-width="1.04167" stroke-dasharray="4.166667,4.166667"/>
 <polyline points="646.875,737.5 646.875,832.812 " fill="none" stroke="rgba(0,113,188,1.000000)" stroke-width="1.04167" stroke-dasharray="4.166667,4.166667"/>
 <polyline points="606.51,621.007 687.24,621.007 " fill="none" stroke="rgba(0,113,188,1.000000)" stroke-width="1.04167"/>
 <polyline points="606.51,832.812 687.24,832.812 " fill="none" stroke="rgba(0,113,188,1.000000)" stroke-width="1.04167"/>
+<polyline points="889.062,642.188 889.062,504.514 1050.52,504.514 1050.52,642.188 889.062,642.188 " fill="none" stroke="rgba(0,113,188,1.000000)" stroke-width="1"/>
 <polyline points="889.062,557.465 1050.52,557.465 " fill="none" stroke="rgba(216,82,24,1.000000)" stroke-width="1.04167"/>
 <polyline points="969.792,504.514 969.792,409.201 " fill="none" stroke="rgba(0,113,188,1.000000)" stroke-width="1.04167" stroke-dasharray="4.166667,4.166667"/>
 <polyline points="969.792,642.188 969.792,790.451 " fill="none" stroke="rgba(0,113,188,1.000000)" stroke-width="1.04167" stroke-dasharray="4.166667,4.166667"/>
 <polyline points="929.427,409.201 1010.16,409.201 " fill="none" stroke="rgba(0,113,188,1.000000)" stroke-width="1.04167"/>
 <polyline points="929.427,790.451 1010.16,790.451 " fill="none" stroke="rgba(0,113,188,1.000000)" stroke-width="1.04167"/>
-<polyline points="566.146,737.5 566.146,663.368 727.604,663.368 727.604,737.5 566.146,737.5 " fill="none" stroke="rgba(0,113,188,1.000000)" stroke-width="1"/>
-<polyline points="889.062,642.188 889.062,504.514 1050.52,504.514 1050.52,642.188 889.062,642.188 " fill="none" stroke="rgba(0,113,188,1.000000)" stroke-width="1"/>
 <line x1="163.281" y1="832.031" x2="1132.03" y2="832.031" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
 <line x1="163.281" y1="832.031" x2="163.281" y2="69.5312" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
 <line x1="324.219" y1="832.031" x2="324.219" y2="822.656" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
 <line x1="647.656" y1="832.031" x2="647.656" y2="822.656" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
 <line x1="971.094" y1="832.031" x2="971.094" y2="822.656" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
-<text x="324.219" y="857.804" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="middle">A</text>
-<text x="647.656" y="857.804" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="middle">B</text>
-<text x="969.531" y="857.804" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="middle">C</text>
+<text x="324.219" y="859.115" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="middle">A</text>
+<text x="647.656" y="859.115" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="middle">B</text>
+<text x="969.531" y="859.115" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="middle">C</text>
 <line x1="163.281" y1="832.031" x2="172.656" y2="832.031" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
 <line x1="163.281" y1="747.656" x2="172.656" y2="747.656" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
 <line x1="163.281" y1="663.281" x2="172.656" y2="663.281" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
@@ -53,14 +53,14 @@
 <line x1="163.281" y1="238.281" x2="172.656" y2="238.281" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
 <line x1="163.281" y1="153.906" x2="172.656" y2="153.906" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
 <line x1="163.281" y1="69.5312" x2="172.656" y2="69.5312" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
-<text x="148.75" y="836.991" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">2</text>
-<text x="148.75" y="752.616" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">4</text>
-<text x="148.75" y="668.241" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">6</text>
-<text x="148.75" y="583.866" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">8</text>
-<text x="148.75" y="499.491" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">10</text>
-<text x="148.75" y="413.554" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">12</text>
-<text x="148.75" y="329.179" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">14</text>
-<text x="148.75" y="244.804" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">16</text>
-<text x="148.75" y="160.429" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">18</text>
-<text x="148.75" y="74.4914" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">20</text>
+<text x="154.948" y="839.199" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">2</text>
+<text x="154.948" y="754.824" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">4</text>
+<text x="154.948" y="670.449" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">6</text>
+<text x="154.948" y="586.074" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">8</text>
+<text x="154.948" y="501.699" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">10</text>
+<text x="154.948" y="415.761" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">12</text>
+<text x="154.948" y="331.386" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">14</text>
+<text x="154.948" y="247.011" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">16</text>
+<text x="154.948" y="162.636" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">18</text>
+<text x="154.948" y="76.6988" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">20</text>
 </svg>
