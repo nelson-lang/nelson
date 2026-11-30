@@ -256,6 +256,21 @@ WebDesktopBridge::pushWebFigureVisible(long long handle, bool visible)
 }
 //=============================================================================
 void
+WebDesktopBridge::setWebFigureFullScreenHook(void (*fn)(void*, long long, bool), void* ctx)
+{
+    this->m_webFigureFullScreenFn = fn;
+    this->m_webFigureFullScreenCtx = ctx;
+}
+//=============================================================================
+void
+WebDesktopBridge::pushWebFigureFullScreen(long long handle, bool fullScreen)
+{
+    if (this->m_webFigureFullScreenFn != nullptr) {
+        this->m_webFigureFullScreenFn(this->m_webFigureFullScreenCtx, handle, fullScreen);
+    }
+}
+//=============================================================================
+void
 WebDesktopBridge::setWebFigureTitleHook(void (*fn)(void*, long long, const char*), void* ctx)
 {
     this->m_webFigureTitleFn = fn;

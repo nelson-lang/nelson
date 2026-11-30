@@ -165,6 +165,7 @@ GuiServer::clearBridgeHooks()
     WebDesktopBridge::getInstance()->setWebFigureNativeGeometryHook(nullptr, nullptr);
     WebDesktopBridge::getInstance()->setWebFigureWindowStyleHook(nullptr, nullptr);
     WebDesktopBridge::getInstance()->setWebFigureVisibleHook(nullptr, nullptr);
+    WebDesktopBridge::getInstance()->setWebFigureFullScreenHook(nullptr, nullptr);
     WebDesktopBridge::getInstance()->setWebFigureTitleHook(nullptr, nullptr);
     WebDesktopBridge::getInstance()->setWebFigurePositionHook(nullptr, nullptr);
     WebDesktopBridge::getInstance()->setWebClipboardImageHook(nullptr, nullptr);
@@ -313,6 +314,7 @@ GuiServer::start(const std::wstring& rootFolder, const WebUiLaunchOptions& optio
                 server->m_figureRequestedPosition.erase(handle);
                 server->m_figureHiddenAt.erase(handle);
                 server->m_figureEngineHidden.erase(handle);
+                server->m_figureFullScreen.erase(handle);
             }
             // A Notebook figure stays inline for its whole life.
             if (server->isNotebookFigure(handle)) {
@@ -386,6 +388,15 @@ GuiServer::start(const std::wstring& rootFolder, const WebUiLaunchOptions& optio
                 return;
             }
             server->setFigureWindowVisible(handle, visible);
+        },
+        this);
+    WebDesktopBridge::getInstance()->setWebFigureFullScreenHook(
+        [](void* ctx, long long handle, bool fullScreen) {
+            auto* server = static_cast<GuiServer*>(ctx);
+            if (server->inlineFigureCaptureActive() || server->isNotebookFigure(handle)) {
+                return;
+            }
+            server->setFigureWindowFullScreen(handle, fullScreen);
         },
         this);
     WebDesktopBridge::getInstance()->setWebFigureTitleHook(
@@ -1498,6 +1509,14 @@ GuiServer::openFigureWindowOnMainThread(long long handle, int x, int y, int widt
     if (!openHidden) {
         webui_focus(win);
     }
+    bool openFullScreen = false;
+    {
+        std::lock_guard<std::mutex> lock(m_figureWindowsMutex);
+        openFullScreen = m_figureFullScreen.count(handle) != 0;
+    }
+    if (openFullScreen) {
+        webui_set_fullscreen(win, true);
+    }
     if (width > 0 && height > 0) {
         matchFigureWindowClientSize(win, width, height);
     }
@@ -1789,6 +1808,29 @@ GuiServer::setFigureWindowVisible(long long handle, bool visible)
         // Cross-platform via the WebUI hide/show patch (Win32 ShowWindow, GTK
         // gtk_widget_hide/show, macOS orderOut/makeKeyAndOrderFront).
         webui_set_hidden(win, !visible);
+    });
+}
+//=============================================================================
+void
+GuiServer::setFigureWindowFullScreen(long long handle, bool fullScreen)
+{
+    postMainThreadTask([this, handle, fullScreen]() {
+        size_t win = 0;
+        {
+            std::lock_guard<std::mutex> lock(m_figureWindowsMutex);
+            // Remembered even before the window exists: it then opens in full screen.
+            if (fullScreen) {
+                m_figureFullScreen.insert(handle);
+            } else {
+                m_figureFullScreen.erase(handle);
+            }
+            auto it = m_figureWindows.find(handle);
+            if (it == m_figureWindows.end()) {
+                return;
+            }
+            win = it->second;
+        }
+        webui_set_fullscreen(win, fullScreen);
     });
 }
 //=============================================================================

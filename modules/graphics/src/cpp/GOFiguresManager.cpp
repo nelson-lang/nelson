@@ -576,6 +576,23 @@ notifyWebFigureVisibleChanged(GOFigure* fig)
     }
 }
 //=============================================================================
+void
+notifyWebFigureWindowStateChanged(GOFigure* fig)
+{
+    if (fig == nullptr || !useWebGraphics()) {
+        return;
+    }
+    const auto& hFigures = GOFiguresManagerSingleton::getInstance().getFigures();
+    for (const auto& it : hFigures) {
+        if (it.second != nullptr && it.second->hostFigure() == fig) {
+            const bool fullScreen = fig->stringCheck(
+                GO_WINDOW_STATE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_FULLSCREEN_STR);
+            WebDesktopBridge::getInstance()->pushWebFigureFullScreen(it.first, fullScreen);
+            return;
+        }
+    }
+}
+//=============================================================================
 std::wstring
 computeFigureTitle(int64 figNum)
 {

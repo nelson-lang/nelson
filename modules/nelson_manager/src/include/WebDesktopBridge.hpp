@@ -148,6 +148,12 @@ public:
     void
     pushWebFigureVisible(long long handle, bool visible);
     //=============================================================================
+    // WindowState full screen or not: the desktop sets its separate native window.
+    void
+    setWebFigureFullScreenHook(void (*fn)(void*, long long, bool), void* ctx);
+    void
+    pushWebFigureFullScreen(long long handle, bool fullScreen);
+    //=============================================================================
     // Name / NumberTitle changed: the desktop renames the panel and the window.
     void
     setWebFigureTitleHook(void (*fn)(void*, long long, const char*), void* ctx);
@@ -247,6 +253,8 @@ private:
     void* m_webFigureWindowStyleCtx = nullptr;
     void (*m_webFigureVisibleFn)(void*, long long, bool) = nullptr;
     void* m_webFigureVisibleCtx = nullptr;
+    void (*m_webFigureFullScreenFn)(void*, long long, bool) = nullptr;
+    void* m_webFigureFullScreenCtx = nullptr;
     void (*m_webFigureTitleFn)(void*, long long, const char*) = nullptr;
     void* m_webFigureTitleCtx = nullptr;
     void (*m_webFigurePositionFn)(void*, long long, int, int, int, int) = nullptr;
