@@ -19,36 +19,6 @@
 
 #import <Cocoa/Cocoa.h>
 #import <WebKit/WebKit.h>
-// TEMP DEBUG BEGIN
-#import <objc/objc-exception.h>
-#include <execinfo.h>
-#include <unistd.h>
-static objc_exception_preprocessor nlsPreviousPreprocessor = NULL;
-static id nlsLogException(id exception) {
-    const char* dir = getenv("NLS_DBG_EXC");
-    if (dir != NULL && [exception isKindOfClass:[NSException class]]) {
-        char path[1024];
-        snprintf(path, sizeof(path), "%s/%d.log", dir, (int)getpid());
-        FILE* f = fopen(path, "a");
-        if (f != NULL) {
-            NSException* e = (NSException*)exception;
-            fprintf(f, "%s: %s\nmain=%d\n", [[e name] UTF8String], [[e reason] UTF8String], (int)[NSThread isMainThread]);
-            void* frames[64];
-            int n = backtrace(frames, 64);
-            char** symbols = backtrace_symbols(frames, n);
-            for (int i = 0; i < n; i++) fprintf(f, "  %s\n", symbols[i]);
-            free(symbols);
-            fclose(f);
-        }
-    }
-    return nlsPreviousPreprocessor ? nlsPreviousPreprocessor(exception) : exception;
-}
-__attribute__((constructor)) static void nlsInstallExceptionLog(void) {
-    if (getenv("NLS_DBG_EXC") != NULL) {
-        nlsPreviousPreprocessor = objc_setExceptionPreprocessor(nlsLogException);
-    }
-}
-// TEMP DEBUG END
 extern void nelson_configure_figure_printing(WKUserContentController* controller);
 
 #define WEBUI_MAX_IDS (256) // Max windows, servers and threads
