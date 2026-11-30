@@ -860,6 +860,18 @@ extern "C"
     webui_set_hidden(size_t window, bool status);
 
     /**
+     * @brief NELSON PATCH: put an already-shown window in full screen or bring it back.
+     * Only the macOS WebView does it; elsewhere the window stays as it is.
+     *
+     * @param window The window number
+     * @param status True for full screen, False for the normal window
+     *
+     * @example webui_set_fullscreen(myWindow, true);
+     */
+    WEBUI_EXPORT void
+    webui_set_fullscreen(size_t window, bool status);
+
+    /**
      * @brief Set the window size.
      *
      * @param window The window number

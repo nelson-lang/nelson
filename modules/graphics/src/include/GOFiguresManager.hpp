@@ -79,6 +79,11 @@ notifyWebFigureWindowStyleChanged(GOFigure* fig);
 NLSGRAPHICS_IMPEXP void
 notifyWebFigureVisibleChanged(GOFigure* fig);
 //=============================================================================
+// Notify the desktop that a figure's WindowState changed: its native window goes to full
+// screen or comes back. No-op without a web figure full screen hook.
+NLSGRAPHICS_IMPEXP void
+notifyWebFigureWindowStateChanged(GOFigure* fig);
+//=============================================================================
 // The figure's display title, honoring NumberTitle and Name like the Qt
 // desktop: "Figure N" / "Figure N: Name" (NumberTitle on) or "Name"
 // (NumberTitle off). N is the 1-based figure number.
