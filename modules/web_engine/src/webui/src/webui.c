@@ -462,6 +462,9 @@ _webui_macos_wv_minimize(int index);
 // NELSON PATCH: hide/show an already-shown window (post-show).
 extern bool
 _webui_macos_wv_set_hidden(int index, bool hidden);
+// NELSON PATCH: full screen of a live window.
+extern bool
+_webui_macos_wv_set_fullscreen(int index, bool fullscreen);
 
 typedef struct _webui_wv_macos_t
 {
@@ -1031,6 +1034,8 @@ static bool
 _webui_wv_minimize(_webui_wv_win32_t* webView);
 static bool
 _webui_wv_set_hidden(_webui_wv_win32_t* webView, bool hidden); // NELSON PATCH
+static bool
+_webui_wv_set_fullscreen(_webui_wv_win32_t* webView, bool fullscreen); // NELSON PATCH
 #elif __linux__
 // Linux
 static void
@@ -1057,6 +1062,8 @@ static bool
 _webui_wv_minimize(_webui_wv_linux_t* webView);
 static bool
 _webui_wv_set_hidden(_webui_wv_linux_t* webView, bool hidden); // NELSON PATCH
+static bool
+_webui_wv_set_fullscreen(_webui_wv_linux_t* webView, bool fullscreen); // NELSON PATCH
 static int
 _webui_wv_hide_idle(void* arg); // NELSON PATCH
 static int
@@ -1105,6 +1112,8 @@ static bool
 _webui_wv_minimize(_webui_wv_macos_t* webView);
 static bool
 _webui_wv_set_hidden(_webui_wv_macos_t* webView, bool hidden); // NELSON PATCH
+static bool
+_webui_wv_set_fullscreen(_webui_wv_macos_t* webView, bool fullscreen); // NELSON PATCH
 #endif
 
 #ifdef WEBUI_TLS
@@ -4326,6 +4335,28 @@ webui_set_hidden(size_t window, bool status)
 
     if (win->webView) {
         _webui_wv_set_hidden(win->webView, status);
+    }
+}
+
+// NELSON PATCH: full screen of an already-shown window, for figure WindowState.
+void
+webui_set_fullscreen(size_t window, bool status)
+{
+
+#ifdef WEBUI_LOG
+    _webui_log_info("[User] webui_set_fullscreen(%zu, %d)\n", window, status);
+#endif
+
+    // Initialization
+    _webui_init();
+
+    // Dereference
+    if (_webui_mutex_app_is_exit_now(WEBUI_MUTEX_GET_STATUS) || _webui.wins[window] == NULL) {
+        return;
+    }
+    _webui_window_t* win = _webui.wins[window];
+    if (win->webView) {
+        _webui_wv_set_fullscreen(win->webView, status);
     }
 }
 
@@ -15444,6 +15475,15 @@ _webui_wv_set_hidden(_webui_wv_win32_t* webView, bool hidden)
     return false;
 }
 
+// NELSON PATCH: no full screen on this WebView.
+static bool
+_webui_wv_set_fullscreen(_webui_wv_win32_t* webView, bool fullscreen)
+{
+    (void)webView;
+    (void)fullscreen;
+    return false;
+}
+
 static bool
 _webui_wv_set_size(_webui_wv_win32_t* webView, int windowWidth, int windowHeight)
 {
@@ -16137,6 +16177,15 @@ _webui_wv_set_hidden(_webui_wv_linux_t* webView, bool hidden)
         g_idle_add(hidden ? _webui_wv_hide_idle : _webui_wv_show_idle, (void*)webView);
         return true;
     }
+    return false;
+}
+
+// NELSON PATCH: no full screen on this WebView.
+static bool
+_webui_wv_set_fullscreen(_webui_wv_linux_t* webView, bool fullscreen)
+{
+    (void)webView;
+    (void)fullscreen;
     return false;
 }
 
@@ -17227,6 +17276,13 @@ static bool
 _webui_wv_set_hidden(_webui_wv_macos_t* webView, bool hidden)
 {
     return _webui_macos_wv_set_hidden(webView->index, hidden);
+}
+
+// NELSON PATCH: full screen of a live window.
+static bool
+_webui_wv_set_fullscreen(_webui_wv_macos_t* webView, bool fullscreen)
+{
+    return _webui_macos_wv_set_fullscreen(webView->index, fullscreen);
 }
 
 static bool

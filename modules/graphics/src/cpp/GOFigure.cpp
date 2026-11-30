@@ -601,6 +601,7 @@ GOFigure::updateState(bool forceUpdate)
     // panel. Cleared here so a later repaint does not re-fire it.
     const bool windowStyleChanged = hasChanged(GO_WINDOW_STYLE_PROPERTY_NAME_STR);
     const bool visibleChanged = hasChanged(GO_VISIBLE_PROPERTY_NAME_STR);
+    const bool windowStateChanged = hasChanged(GO_WINDOW_STATE_PROPERTY_NAME_STR);
     const bool titleChanged
         = hasChanged(GO_NAME_PROPERTY_NAME_STR) || hasChanged(GO_NUMBER_TITLE_PROPERTY_NAME_STR);
     const bool positionChanged = hasChanged(GO_POSITION_PROPERTY_NAME_STR)
@@ -628,6 +629,11 @@ GOFigure::updateState(bool forceUpdate)
     }
     if (titleChanged) {
         notifyWebFigureTitleChanged(this);
+    }
+    if (windowStateChanged) {
+        // Desktop: the native window goes to full screen or comes back.
+        notifyWebFigureWindowStateChanged(this);
+        clearChanged(GO_WINDOW_STATE_PROPERTY_NAME_STR);
     }
     updateFigureLegends(this);
     GOGObjectsProperty* children

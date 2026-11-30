@@ -162,6 +162,9 @@ public:
     // Hide/show a figure's separate native window to match its Visible property.
     void
     setFigureWindowVisible(long long handle, bool visible);
+    // Full screen or normal for a figure's separate native window, from its WindowState.
+    void
+    setFigureWindowFullScreen(long long handle, bool fullScreen);
     // Resize a figure's separate native window so its client (drawable) area is
     // clientWidth x clientHeight physical pixels. Only the frontend knows the device
     // pixel ratio and its toolbar/menu chrome, so it computes the target size.
@@ -463,6 +466,9 @@ private:
     // Figures whose Visible is off: their window stays hidden when it is
     // revealed (guarded by m_figureWindowsMutex).
     std::set<long long> m_figureEngineHidden;
+    // Figures whose WindowState is fullscreen: their window goes to full screen once it is
+    // open (guarded by m_figureWindowsMutex).
+    std::set<long long> m_figureFullScreen;
     // Figure whose window was opened last: the one that takes the focus when
     // revealed (guarded by m_figureWindowsMutex).
     long long m_newestFigureWindow = -1;

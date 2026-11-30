@@ -127,6 +127,11 @@ void _webui_macos_wv_set_hosted(bool status) {
     return NSTerminateCancel;
 }
 
+// NELSON PATCH: full screen is allowed only while it is used (see _webui_macos_wv_new).
+- (void)windowDidExitFullScreen:(NSNotification *)notification {
+    [[notification object] setCollectionBehavior:NSWindowCollectionBehaviorFullScreenNone];
+}
+
 - (void)windowWillClose:(NSNotification *)notification {
     #ifdef WEBUI_LOG
     printf("[ObjC]\t\t\twindowWillClose()\n");
@@ -592,8 +597,8 @@ bool _webui_macos_wv_new(int index, bool frameless, bool resizable,
         [window setMovableByWindowBackground:YES]; // Allow moving frameless windows
     }
     [window setDelegate:delegate];
-    // NELSON PATCH: no native full screen. AppKit adds its button to the title bar while it
-    // walks that bar to draw, which throws and ends the process; the zoom button still maximizes.
+    // NELSON PATCH: no full screen button: AppKit adds it to the title bar while it walks that bar
+    // to draw, which throws. webui_set_fullscreen allows full screen for the time it is used.
     [window setCollectionBehavior:NSWindowCollectionBehaviorFullScreenNone];
 
     WKUserContentController *contentController = [[WKUserContentController alloc] init];
@@ -963,6 +968,28 @@ bool _webui_macos_wv_set_hidden(int index, bool hidden) {
         }
     });
     return success;
+}
+
+// NELSON PATCH: full screen of a live window. It is allowed for the time it is used.
+bool _webui_macos_wv_set_fullscreen(int index, bool fullscreen) {
+    if (index < 0 || index >= WEBUI_MAX_IDS) {
+        return false;
+    }
+    dispatch_async(dispatch_get_main_queue(), ^{
+        NSWindow *window = [delegate windowAtIndex:index];
+        if (!window) {
+            return;
+        }
+        const bool isFullScreen = ([window styleMask] & NSWindowStyleMaskFullScreen) != 0;
+        if (isFullScreen == fullscreen) {
+            return;
+        }
+        if (fullscreen) {
+            [window setCollectionBehavior:NSWindowCollectionBehaviorFullScreenPrimary];
+        }
+        [window toggleFullScreen:nil];
+    });
+    return true;
 }
 
 bool _webui_macos_wv_set_size(int index, int width, int height) {
