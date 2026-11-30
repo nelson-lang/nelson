@@ -324,7 +324,7 @@ public:
     // With `encodeImagePngPayloads` off, images stay raw pixels for a page that reads them so.
     RenderWeb(
         double x1, double y1, double width, double height, bool encodeImagePngPayloads = true);
-    ~RenderWeb() override = default;
+    ~RenderWeb() override;
 
     // Emits any buffered 3D primitives (depth-sorted). Called automatically
     // before direct draw; call once after painting to flush the tail.
@@ -673,6 +673,8 @@ private:
     double save_model[16];
     double save_proj[16];
     int save_viewp[4];
+    // Tag of the paint this renderer was made in, given back when it goes.
+    WebPrimitiveTag m_enclosingTag;
     double m_x1, m_y1, m_width, m_height;
     // A region paints into the display list as if it were the whole surface;
     // popRegion then shifts everything emitted since the mark onto the

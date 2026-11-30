@@ -108,13 +108,17 @@ RenderWeb::RenderWeb(double x1, double y1, double width, double height, bool enc
 {
     setIdentity(model);
     setIdentity(proj);
-    // A paint that ended early must not leave its tag on this one's primitives.
+    // A paint that ended early must not leave its tag on this one's primitives. A renderer
+    // made during a paint, to measure, gives the tag of that paint back when it goes.
+    m_enclosingTag = currentWebPrimitiveTag();
     currentWebPrimitiveTag() = WebPrimitiveTag {};
     viewp[0] = static_cast<int>(x1);
     viewp[1] = static_cast<int>(y1);
     viewp[2] = static_cast<int>(width);
     viewp[3] = static_cast<int>(height);
 }
+//=============================================================================
+RenderWeb::~RenderWeb() { currentWebPrimitiveTag() = m_enclosingTag; }
 //=============================================================================
 uint64_t
 RenderWeb::displaySignature(bool includeImagePayload) const
