@@ -18,9 +18,7 @@
 #include "PreferencesStore.hpp"
 #include "StringHelpers.hpp"
 #include "i18n.hpp"
-#ifdef WITH_NELSON_GUI_PREFS
-#include "GuiDialogs.hpp"
-#endif
+#include "PreferencesGuiDialogs.hpp"
 //=============================================================================
 namespace Nelson::PreferencesGateway {
 //=============================================================================
@@ -310,7 +308,10 @@ uigetprefBuiltin(Evaluator* eval, int nLhs, const ArrayOfVector& argIn)
     dialogOptions.helpString = options.helpString;
     UiPreferenceDialogResult result;
     while (true) {
-        result = UiPreferenceDialog(dialogOptions);
+        if (!runUiPreferenceDialog(dialogOptions, result)) {
+            Error(L"Nelson:preferences:dialogNotAvailable",
+                L"Preferences dialog is not available in this build.");
+        }
         if (!result.helpRequested) {
             break;
         }

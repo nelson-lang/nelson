@@ -138,3 +138,18 @@ ShowPreferencesDialog(const std::wstring& page)
 //=============================================================================
 } // namespace Nelson
 //=============================================================================
+void
+uiPreferenceDialogDynamic(
+    const Nelson::UiPreferenceDialogOptions* options, Nelson::UiPreferenceDialogResult* result)
+{
+    if (options != nullptr && result != nullptr) {
+        *result = Nelson::UiPreferenceDialog(*options);
+    }
+}
+//=============================================================================
+void
+showPreferencesDialogDynamic(const wchar_t* page)
+{
+    Nelson::ShowPreferencesDialog(page == nullptr ? std::wstring() : std::wstring(page));
+}
+//=============================================================================

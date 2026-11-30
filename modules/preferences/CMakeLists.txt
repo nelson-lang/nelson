@@ -91,14 +91,18 @@ target_link_libraries(${module_library_builtin_name}
     nlsTypes
 )
 
+# The GUI library is loaded on the first dialog only: a session without dialogs
+# never loads it.
 if(TARGET nlsGui)
   target_compile_definitions(${module_library_builtin_name}
     PRIVATE WITH_NELSON_GUI_PREFS
   )
   target_include_directories(${module_library_builtin_name}
-    PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../gui/src/include
+    PRIVATE
+      ${CMAKE_CURRENT_SOURCE_DIR}/../gui/src/include
+      ${CMAKE_CURRENT_SOURCE_DIR}/../nelson_manager/src/include
   )
-  target_link_libraries(${module_library_builtin_name} PRIVATE nlsGui)
+  target_link_libraries(${module_library_builtin_name} PRIVATE nlsNelson_manager)
 endif()
 # ==============================================================================
 nelson_install_library(${module_library_name})

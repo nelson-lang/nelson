@@ -12,9 +12,7 @@
 #include "ErrorID.hpp"
 #include "InputOutputArgumentsCheckers.hpp"
 #include "i18n.hpp"
-#ifdef WITH_NELSON_GUI_PREFS
-#include "GuiDialogs.hpp"
-#endif
+#include "PreferencesGuiDialogs.hpp"
 //=============================================================================
 namespace Nelson::PreferencesGateway {
 //=============================================================================
@@ -28,7 +26,10 @@ preferencesBuiltin(int nLhs, const ArrayOfVector& argIn)
         page = argIn[0].asWideString();
     }
 #ifdef WITH_NELSON_GUI_PREFS
-    ShowPreferencesDialog(page);
+    if (!showPreferencesPage(page)) {
+        Error(L"Nelson:preferences:dialogNotAvailable",
+            L"Preferences dialog is not available in this build.");
+    }
 #else
     Error(L"Nelson:preferences:dialogNotAvailable",
         L"Preferences dialog is not available in this build.");

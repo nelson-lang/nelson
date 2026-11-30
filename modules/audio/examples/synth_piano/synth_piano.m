@@ -297,11 +297,11 @@ function app = synthBuildKeyboard(fig, app)
   whiteWidth = 50;
   width = sum(~isBlack) * whiteWidth;
   x0 = (1180 - width) / 2;
-  % The panel paints the keys in the window's own pixels; the axes margins
-  % (left 11, right 4, bottom 17, top 18) keep the drawing on the key area.
+  % The plot box is the key area itself, one data unit per window pixel,
+  % whatever margins the axes keep around it.
   board = uipanel(fig, 'Position', [0 0 1180 246], 'BorderType', 'none', ...
     'BackgroundColor', th.background);
-  app.keyAxes = uiaxes(board, 'Position', [x0 - 11, -3, width + 15, 251]);
+  app.keyAxes = uiaxes(board, 'InnerPosition', [x0, 14, width, 216]);
   % Mouse drags play glissandi: no pan or zoom on the keys.
   disableDefaultInteractivity(app.keyAxes);
   set(app.keyAxes, 'XLim', [0 width], 'YLim', [0 216], 'Color', th.background);

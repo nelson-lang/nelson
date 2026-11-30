@@ -43,12 +43,14 @@ if ~isempty(nflowAcausalCatalog())
   assert_istrue(contains(cat, '['));
   assert_isequal(strfind(cat, 'thermal:'), []);
   % a pure signal request gets causal blocks (name-ranked, French term mapped) and
-  % NO physical components
-  sig = aiNflowBlockCatalog('un modele avec un gain une saturation et un integrateur', 'web');
-  assert_istrue(~isempty(sig));
-  assert_istrue(contains(sig, 'Signal (causal)'));
-  assert_istrue(contains(sig, 'gain') && contains(sig, 'integrator'));
-  assert_isequal(strfind(sig, 'Physical (acausal)'), []);
+  % NO physical components; causal blocks come from the generated help index
+  if hasHelpIndex()
+    sig = aiNflowBlockCatalog('un modele avec un gain une saturation et un integrateur', 'web');
+    assert_istrue(~isempty(sig));
+    assert_istrue(contains(sig, 'Signal (causal)'));
+    assert_istrue(contains(sig, 'gain') && contains(sig, 'integrator'));
+    assert_isequal(strfind(sig, 'Physical (acausal)'), []);
+  end
   % never on the NFlow pane (it injects its own live catalog)
   assert_istrue(isempty(aiNflowBlockCatalog('circuit rlc acausal', 'nflow')));
   % never for a request that is not about NFlow
@@ -78,5 +80,10 @@ function catalog = nflowAcausalCatalog()
     catalog = NFlow.internal.acausalCatalog();
   catch
   end
+end
+%=============================================================================
+function tf = hasHelpIndex()
+  base = [modulepath('help_tools'), '/help/nelson_help_'];
+  tf = isfile([base, getlanguage(), '.json']) || isfile([base, 'en_US.json']);
 end
 %=============================================================================

@@ -76,3 +76,16 @@ UiSave(Evaluator* eval, const ArrayOfVector& argIn);
 //=============================================================================
 } // namespace Nelson
 //=============================================================================
+// Entry points for modules that load this library only when they show a dialog.
+extern "C"
+{
+    //=============================================================================
+    NLSGUI_IMPEXP void
+    uiPreferenceDialogDynamic(
+        const Nelson::UiPreferenceDialogOptions* options, Nelson::UiPreferenceDialogResult* result);
+    //=============================================================================
+    NLSGUI_IMPEXP void
+    showPreferencesDialogDynamic(const wchar_t* page);
+    //=============================================================================
+}
+//=============================================================================
