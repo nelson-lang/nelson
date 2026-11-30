@@ -268,6 +268,11 @@ if(UNIX)
         set(CPACK_DEBIAN_PACKAGE_DEPENDS
           "${CPACK_DEBIAN_PACKAGE_DEPENDS}, libwebkit2gtk-4.1-0 | libwebkit2gtk-4.0-37"
         )
+        # Text is measured with the metrics of Arial, Times and Courier, which the Liberation
+        # fonts share.
+        set(CPACK_DEBIAN_PACKAGE_DEPENDS
+          "${CPACK_DEBIAN_PACKAGE_DEPENDS}, fonts-liberation2 | fonts-liberation"
+        )
         set(CPACK_DEBIAN_PACKAGE_DEPENDS
           "${CPACK_DEBIAN_PACKAGE_DEPENDS}, qt6-declarative-dev"
         )
@@ -448,6 +453,11 @@ if(UNIX)
         )
         set(CPACK_DEBIAN_PACKAGE_DEPENDS
           "libfftw3-bin, libfftw3-double3, libfftw3-single3"
+        )
+        # Text is measured with the metrics of Arial, Times and Courier, which the Liberation
+        # fonts share.
+        set(CPACK_DEBIAN_PACKAGE_DEPENDS
+          "${CPACK_DEBIAN_PACKAGE_DEPENDS}, fonts-liberation2 | fonts-liberation"
         )
         set(CPACK_DEBIAN_PACKAGE_DEPENDS
           "${CPACK_DEBIAN_PACKAGE_DEPENDS}, libopenblas0"

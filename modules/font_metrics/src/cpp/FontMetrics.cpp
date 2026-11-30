@@ -201,7 +201,20 @@ namespace FontMetrics {
             const std::string libSfx
                 = b ? (i ? "-BoldItalic" : "-Bold") : (i ? "-Italic" : "-Regular");
             const std::string deja = "/usr/share/fonts/truetype/dejavu/DejaVu";
-            const std::string lib = "/usr/share/fonts/truetype/liberation/Liberation";
+            // Liberation fonts share the advances of Arial, Times New Roman and Courier New, the
+            // metrics the layout follows: on Linux they come before DejaVu, whose glyphs are wider.
+            auto liberation = [&](const std::string& kind,
+                                  const std::string& folder) -> std::vector<std::string> {
+                const std::string file = "Liberation" + kind + libSfx + ".ttf";
+                return { "/usr/share/fonts/truetype/liberation2/" + file,
+                    "/usr/share/fonts/truetype/liberation/" + file,
+                    "/usr/share/fonts/liberation/" + file,
+                    "/usr/share/fonts/liberation-" + folder + "/" + file };
+            };
+            auto join = [](std::vector<std::string> first, const std::vector<std::string>& rest) {
+                first.insert(first.end(), rest.begin(), rest.end());
+                return first;
+            };
             const std::string macSup = "/System/Library/Fonts/Supplemental/";
             auto macName = [&](const std::string& base) {
                 return macSup + base + (b ? (i ? " Bold Italic" : " Bold") : (i ? " Italic" : ""))
@@ -209,21 +222,27 @@ namespace FontMetrics {
             };
             switch (f) {
             case GenericFamily::Mono:
-                return { win + "consola" + (b ? (i ? "z" : "b") : (i ? "i" : "")) + ".ttf",
-                    win + "cour" + winSfx + ".ttf", macName("Courier New"),
-                    "/System/Library/Fonts/Menlo.ttc", deja + "SansMono" + dejaSfx + ".ttf",
-                    lib + "Mono" + libSfx + ".ttf" };
+                return join(
+                    join({ win + "consola" + (b ? (i ? "z" : "b") : (i ? "i" : "")) + ".ttf",
+                             win + "cour" + winSfx + ".ttf", macName("Courier New"),
+                             "/System/Library/Fonts/Menlo.ttc" },
+                        liberation("Mono", "mono")),
+                    { deja + "SansMono" + dejaSfx + ".ttf" });
             case GenericFamily::Serif:
-                return { win + "times" + winSfx + ".ttf", macName("Times New Roman"),
-                    "/System/Library/Fonts/Times.ttc", deja + "Serif" + dejaSfx + ".ttf",
-                    lib + "Serif" + libSfx + ".ttf" };
+                return join(join({ win + "times" + winSfx + ".ttf", macName("Times New Roman"),
+                                     "/System/Library/Fonts/Times.ttc" },
+                                liberation("Serif", "serif")),
+                    { deja + "Serif" + dejaSfx + ".ttf" });
             case GenericFamily::Sans:
             default:
-                return { win + "arial" + winSfx + ".ttf",
-                    win + (b ? (i ? "segoeuiz" : "segoeuib") : (i ? "segoeuii" : "segoeui"))
-                        + ".ttf",
-                    macName("Arial"), "/System/Library/Fonts/Helvetica.ttc",
-                    deja + "Sans" + dejaSfx + ".ttf", lib + "Sans" + libSfx + ".ttf" };
+                return join(
+                    join(
+                        { win + "arial" + winSfx + ".ttf",
+                            win + (b ? (i ? "segoeuiz" : "segoeuib") : (i ? "segoeuii" : "segoeui"))
+                                + ".ttf",
+                            macName("Arial"), "/System/Library/Fonts/Helvetica.ttc" },
+                        liberation("Sans", "sans")),
+                    { deja + "Sans" + dejaSfx + ".ttf" });
             }
         };
         for (const std::string& path : candidatesFor(family, bold, italic)) {

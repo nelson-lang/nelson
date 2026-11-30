@@ -93,6 +93,13 @@ webview_libs=(
     webkit2gtk4.1
 )
 
+# Text is measured with the metrics of Arial, Times and Courier, which the Liberation fonts share.
+font_libs=(
+    liberation-sans-fonts
+    liberation-serif-fonts
+    liberation-mono-fonts
+)
+
 # --- ODE solvers (SUNDIALS >= 7, optional: module degrades if absent) ---
 optional_libs=(
     sundials-devel
@@ -154,6 +161,9 @@ sudo dnf install -y "${python_libs[@]}"
 sudo dnf install -y "${other_libs[@]}"
 sudo dnf install -y "${geometry_libs[@]}"
 sudo dnf install -y "${data_format_libs[@]}"
+
+print_status "Installing Liberation fonts"
+sudo dnf install -y "${font_libs[@]}" || echo "Liberation fonts not available: text metrics may differ."
 
 print_status "Installing WebView runtime (GTK3 + WebKit2GTK)"
 for pkg in "${webview_libs[@]}"; do

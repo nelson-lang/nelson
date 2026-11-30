@@ -95,6 +95,10 @@ install_packages python3 python-numpy python-pip
 # Markdown renderer. WebUI dlopen()s "libgtk-3.so.0" and "libwebkit2gtk-4.1.so.0"
 # at run time and never links them. Without them `web()` silently opens a web
 # browser instead of a native window.
+# Text is measured with the metrics of Arial, Times and Courier, which the Liberation fonts share.
+print_status "Installing Liberation fonts"
+pacman -S --needed --noconfirm ttf-liberation || echo "ttf-liberation not installed"
+
 print_status "Installing WebView runtime (GTK3 + WebKit2GTK)"
 for pkg in gtk3 webkit2gtk-4.1; do
     pacman -S --needed --noconfirm "$pkg" || \

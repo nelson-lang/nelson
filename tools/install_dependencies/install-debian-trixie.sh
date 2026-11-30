@@ -26,6 +26,10 @@ apt-get update --fix-missing -y
 print_status "Upgrading existing packages"
 apt-get upgrade -y
 
+# Text is measured with the metrics of Arial, Times and Courier, which the Liberation fonts share.
+print_status "Installing Liberation fonts"
+apt-get install -y fonts-liberation2 || apt-get install -y fonts-liberation
+
 print_status "Installing build tools"
 apt-get install -y build-essential cmake autotools-dev libtool automake \
                    pkg-config just curl ca-certificates

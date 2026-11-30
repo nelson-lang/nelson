@@ -43,6 +43,10 @@ fi
 print_status "Installing Just"
 curl --proto "=https" --tlsv1.2 -sSf https://just.systems/install.sh | bash -s -- --to /usr/local/bin
 
+# Text is measured with the metrics of Arial, Times and Courier, which the Liberation fonts share.
+print_status "Installing Liberation fonts"
+apt-get install -y fonts-liberation2 || apt-get install -y fonts-liberation
+
 print_status "Installing build tools"
 apt-get install -y build-essential ninja-build autotools-dev libtool automake \
                    pkg-config curl ca-certificates

@@ -43,6 +43,10 @@ fi
 print_status "Installing Just"
 apt-get install -y just
 
+# Text is measured with the metrics of Arial, Times and Courier, which the Liberation fonts share.
+print_status "Installing Liberation fonts"
+apt-get install -y fonts-liberation2 || apt-get install -y fonts-liberation
+
 print_status "Installing build tools"
 apt-get install -y build-essential cmake ninja-build autotools-dev libtool automake \
                    pkg-config curl ca-certificates
