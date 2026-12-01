@@ -6459,8 +6459,8 @@ ws_write_whole(struct mg_connection* conn, const char* buf, size_t len)
     }
     conn->request_state = 10;
     while (sent < len) {
-        int n = push_inner(
-            conn->phys_ctx, NULL, conn->client.sock, conn->ssl, buf + sent, (int)(len - sent), 30.0);
+        int n = push_inner(conn->phys_ctx, NULL, conn->client.sock, conn->ssl, buf + sent,
+            (int)(len - sent), 30.0);
         if (n > 0) {
             sent += (size_t)n;
         } else if ((n != -1) || !STOP_FLAG_IS_ZERO(&conn->phys_ctx->stop_flag)) {
