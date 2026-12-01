@@ -161,13 +161,14 @@ asserts.isequal(ax.Parent, f1);
 cf = gcf();
 asserts.isequal(cf, f2);
 %=============================================================================
-f = figure('Visible', 'off');
+% Tick spacing depends on the axes size: the figure size is fixed.
+f = figure('Visible', 'off', 'Position', [100 100 560 420]);
 ax = axes();
 ax.XLim = [0 1];
 ax.YLim = [0 1];
 drawnow();
 asserts.isequal(char(ax.Box), 'off');
-asserts.isapprox(ax.XTick, 0:0.1:1, 1e-12);
+asserts.isapprox(ax.XTick, 0:0.2:1, 1e-12);
 asserts.isapprox(ax.YTick, 0:0.1:1, 1e-12);
 ax.XLim = [0.5 2.5];
 ax.YLim = [-4 10];

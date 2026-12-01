@@ -33,7 +33,8 @@ asserts.isequal(ancestor(h, 'axes'), ax);
 asserts.isequal(h.Color, [0 0 0]);
 close(f);
 %=============================================================================
-f = figure('Visible', 'off');
+% Tick spacing depends on the axes size: the figure size is fixed.
+f = figure('Visible', 'off', 'Position', [100 100 560 420]);
 x = 1:5;
 y = [1 2 1 2 1];
 u = [1 0 -1 0 1];
@@ -48,7 +49,7 @@ asserts.isequal(char(ax.Box), 'on');
 asserts.isequal(ax.DataLimits(1:4), [1 6 0.5 3]);
 asserts.isequal(ax.XLim, [1 6]);
 asserts.isequal(ax.YLim, [0.5 3]);
-asserts.isequal(ax.XTick, 1:0.5:6);
+asserts.isequal(ax.XTick, 1:6);
 asserts.isequal(ax.YTick, 0.5:0.5:3);
 close(f);
 %=============================================================================

@@ -17,7 +17,8 @@ asserts.isequal(h.BaseValue, 0);
 asserts.isequal(char(h.ShowBaseLine), 'on');
 asserts.isequal(size(h.Vertices), [6 3]);
 %=============================================================================
-f = figure('Visible', 'off');
+% Tick spacing depends on the axes size: the figure size is fixed.
+f = figure('Visible', 'off', 'Position', [100 100 560 420]);
 y = [1 2; 3 1; 2 4];
 h = area(y);
 drawnow();
@@ -30,7 +31,7 @@ asserts.isequal(h(2).YData, y(:, 2));
 asserts.isequal(h(2).BaseValue, 0);
 asserts.isequal(ax.XLim, [1 3]);
 asserts.isequal(ax.YLim, [0 6]);
-asserts.isapprox(ax.XTick, 1:0.2:3, 1e-12);
+asserts.isapprox(ax.XTick, 1:0.5:3, 1e-12);
 %=============================================================================
 f = figure('Visible', 'off');
 x = [10; 20; 30];
