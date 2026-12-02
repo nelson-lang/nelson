@@ -63,9 +63,45 @@ else()
   )
 endif()
 
+add_executable(interpreter_runtime_dispatch_rendezvous_tests
+  runtime_dispatch_gui_rendezvous_tests.cpp
+  "${INTERPRETER_DIR}/src/cpp/RuntimeDispatch.cpp"
+)
+
+target_include_directories(interpreter_runtime_dispatch_rendezvous_tests
+  PRIVATE "${INTERPRETER_DIR}/src/include"
+)
+
+target_compile_definitions(interpreter_runtime_dispatch_rendezvous_tests
+  PRIVATE NLSINTERPRETER_EXPORTS
+)
+
+target_link_libraries(interpreter_runtime_dispatch_rendezvous_tests
+  PRIVATE Threads::Threads
+)
+
+if(MSVC)
+  target_compile_options(interpreter_runtime_dispatch_rendezvous_tests
+    PRIVATE
+      /W4
+      /permissive-
+  )
+else()
+  target_compile_options(interpreter_runtime_dispatch_rendezvous_tests
+    PRIVATE
+      -Wall
+      -Wextra
+      -Wpedantic
+  )
+endif()
+
 enable_testing()
 add_test(NAME interpreter_lexer_tests COMMAND interpreter_lexer_tests)
 add_test(
   NAME interpreter_runtime_dispatch_tests
   COMMAND interpreter_runtime_dispatch_tests
+)
+add_test(
+  NAME interpreter_runtime_dispatch_rendezvous_tests
+  COMMAND interpreter_runtime_dispatch_rendezvous_tests
 )

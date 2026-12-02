@@ -52,6 +52,21 @@ postToGui(RuntimeDispatchTask task);
 NLSINTERPRETER_IMPEXP void
 callGuiSync(RuntimeDispatchTask task);
 //=============================================================================
+// Marks the calling thread as the one running the main evaluator. While it waits
+// in callGuiSync, it runs the work the GUI thread hands back with callEvaluatorSync.
+NLSINTERPRETER_IMPEXP void
+registerEvaluatorThread();
+//=============================================================================
+NLSINTERPRETER_IMPEXP void
+unregisterEvaluatorThread();
+//=============================================================================
+// Runs interpreter code (a callback) on the evaluator thread when the GUI thread
+// reaches it inside a callGuiSync of that thread (drawnow called by a callback);
+// runs it in place otherwise. Run on the GUI thread, it would wait for the locks
+// the evaluator holds while the evaluator waits for the GUI thread.
+NLSINTERPRETER_IMPEXP void
+callEvaluatorSync(RuntimeDispatchTask task);
+//=============================================================================
 NLSINTERPRETER_IMPEXP void
 notifyInterrupt(size_t evaluatorId);
 //=============================================================================

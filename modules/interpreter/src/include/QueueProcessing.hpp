@@ -43,13 +43,17 @@ processPendingCallbacksAndTimers(Evaluator* eval = nullptr)
     if (eval == nullptr) {
         return;
     }
-    void (*timerPump)() = pendingTimerPumpHook().load(std::memory_order_relaxed);
-    if (timerPump != nullptr) {
-        timerPump();
-    }
-    MainThreadTaskQueue::getInstance()->processTasks(eval);
-    CallbackQueue::getInstance()->processCallback(eval);
-    EventQueue::getInstance()->processCallback(eval);
+    // drawnow, figure and waitfor drain on the GUI thread: the tasks and callbacks
+    // run on the evaluator thread when it waits for that drain.
+    callEvaluatorSync([eval]() {
+        void (*timerPump)() = pendingTimerPumpHook().load(std::memory_order_relaxed);
+        if (timerPump != nullptr) {
+            timerPump();
+        }
+        MainThreadTaskQueue::getInstance()->processTasks(eval);
+        CallbackQueue::getInstance()->processCallback(eval);
+        EventQueue::getInstance()->processCallback(eval);
+    });
 }
 //=============================================================================
 // Runs every queued graphics callback now and returns how many ran. Only the

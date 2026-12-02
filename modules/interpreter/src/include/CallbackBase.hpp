@@ -23,6 +23,10 @@ protected:
     bool
     executeCallbackImpl(Evaluator* eval);
 
+private:
+    bool
+    executeCallbackInPlace(Evaluator* eval);
+
 public:
     CallbackBase() { };
     CallbackBase(const ArrayOf& _callbackAsArrayOf) : callbackAsArrayOf(_callbackAsArrayOf) { };

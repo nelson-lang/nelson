@@ -9,12 +9,22 @@
 //=============================================================================
 #include "CallbackBase.hpp"
 #include "AnonymousMacroFunctionDef.hpp"
+#include "RuntimeDispatch.hpp"
 #include <memory>
 //=============================================================================
 namespace Nelson {
 //=============================================================================
 bool
 CallbackBase::executeCallbackImpl(Evaluator* eval)
+{
+    // A drain run on the GUI thread for a waiting evaluator hands the callback back to it.
+    bool result = false;
+    callEvaluatorSync([&]() { result = executeCallbackInPlace(eval); });
+    return result;
+}
+//=============================================================================
+bool
+CallbackBase::executeCallbackInPlace(Evaluator* eval)
 {
     running = true;
 
