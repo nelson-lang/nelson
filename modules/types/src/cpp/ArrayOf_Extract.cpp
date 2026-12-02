@@ -850,8 +850,8 @@ isPlainValueClass(NelsonType dataClass)
  * On a column vector, A(sel,:), A(sel,1), A(sel,:,1), ... select the same
  * elements as A(sel), so the linear path gathers the mask or index list in one
  * pass without building ordinal subscripts. The result is a column. Returns
- * false when the source is not a dense column or another subscript is not
- * ':' or 1.
+ * false when the source is not a dense column, another subscript is not
+ * ':' or 1, or the selection is invalid.
  */
 static bool
 columnVectorSubset(ArrayOf& source, ArrayOfVector& index, ArrayOf& result)
@@ -875,7 +875,12 @@ columnVectorSubset(ArrayOf& source, ArrayOfVector& index, ArrayOf& result)
             return false;
         }
     }
-    result = source.vectorSubset(index[0]);
+    // an invalid subscript falls back to the N-D path, which owns its error messages
+    try {
+        result = source.vectorSubset(index[0]);
+    } catch (const NelsonException&) {
+        return false;
+    }
     Dimensions column(result.elementCount(), 1);
     result.reshape(column);
     return true;
