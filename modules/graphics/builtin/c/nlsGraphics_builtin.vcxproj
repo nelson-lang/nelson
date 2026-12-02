@@ -223,6 +223,7 @@
     <ClCompile Include="..\cpp\__web_raster_png__Builtin.cpp" />
     <ClCompile Include="..\cpp\__figure_mouse_event__Builtin.cpp" />
     <ClCompile Include="..\cpp\__uicomponent_event__Builtin.cpp" />
+    <ClCompile Include="..\cpp\__uitable_style_configurations__Builtin.cpp" />
     <ClCompile Include="..\cpp\__figure_native_geometry__Builtin.cpp" />
     <ClCompile Include="..\cpp\__uicontrol_key_event__Builtin.cpp" />
     <ClCompile Include="..\cpp\allchildBuiltin.cpp" />
@@ -531,6 +532,7 @@
     <ClInclude Include="..\include\__web_figure_pick__Builtin.hpp" />
     <ClInclude Include="..\include\__figure_mouse_event__Builtin.hpp" />
     <ClInclude Include="..\include\__uicomponent_event__Builtin.hpp" />
+    <ClInclude Include="..\include\__uitable_style_configurations__Builtin.hpp" />
     <ClInclude Include="..\include\__figure_native_geometry__Builtin.hpp" />
     <ClInclude Include="..\include\__uicontrol_key_event__Builtin.hpp" />
     <ClInclude Include="..\include\__zoom__Builtin.hpp" />

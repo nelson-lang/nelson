@@ -9,6 +9,7 @@
 //=============================================================================
 #define _CRT_SECURE_NO_WARNINGS
 #include <limits>
+#include <map>
 #include <cmath>
 #include <cstdio>
 #include "GOUIComponent.h"
@@ -409,110 +410,83 @@ uiComponentDatetimeSerial(const ArrayOf& value)
     return ArrayOf(serial).asDoubleScalar();
 }
 //=============================================================================
-static std::wstring
-uiTableCellText(const ArrayOf& data, indexType row, indexType column)
-{
-    indexType rows = data.rows();
-    if (data.isCell()) {
-        const ArrayOf* elements = static_cast<const ArrayOf*>(data.dataPointer());
-        ArrayOf element = elements[row + column * rows];
-        if (element.isRowVectorCharacterArray() || element.isScalarStringArray()) {
-            return ArrayOf(element).asWideString();
-        }
-        if (element.isNumeric() && element.isScalar()) {
-            wchar_t buffer[64];
-            swprintf(buffer, 64, L"%g", ArrayOf(element).asDoubleScalar());
-            return buffer;
-        }
-        if (element.isLogical() && element.isScalar()) {
-            return ArrayOf(element).asDoubleScalar() != 0 ? L"true" : L"false";
-        }
-        return std::wstring();
-    }
-    if (data.isNumeric() || data.isLogical()) {
-        ArrayOf asDouble(data);
-        asDouble.promoteType(NLS_DOUBLE);
-        const double* values = static_cast<const double*>(asDouble.dataPointer());
-        wchar_t buffer[64];
-        swprintf(buffer, 64, L"%g", values[row + column * rows]);
-        return buffer;
-    }
-    return std::wstring();
-}
-//=============================================================================
-static nlohmann::json
-uiTableColumnWidthsJson(GraphicsObject* object, indexType columns)
-{
-    nlohmann::json widths = nlohmann::json::array();
-    ArrayOf columnWidth = object->findArrayOfProperty(GO_COLUMN_WIDTH_PROPERTY_NAME_STR);
-    if (columns == 0 || columnWidth.isEmpty()) {
-        return widths;
-    }
-    if (columnWidth.isNumeric()) {
-        ArrayOf numericWidths(columnWidth);
-        numericWidths.promoteType(NLS_DOUBLE);
-        const double* values = static_cast<const double*>(numericWidths.dataPointer());
-        for (indexType c = 0; c < columns; ++c) {
-            const indexType source = numericWidths.isScalar() ? 0 : c;
-            if (source < numericWidths.elementCount() && std::isfinite(values[source])
-                && values[source] > 0) {
-                widths.push_back(values[source]);
-            } else {
-                widths.push_back(nullptr);
-            }
-        }
-        return widths;
-    }
-    if (!columnWidth.isCell()) {
-        return widths;
-    }
-    const ArrayOf* elements = static_cast<const ArrayOf*>(columnWidth.dataPointer());
-    for (indexType c = 0; c < columns; ++c) {
-        if (c < columnWidth.elementCount() && elements[c].isNumeric() && elements[c].isScalar()) {
-            double value = ArrayOf(elements[c]).asDoubleScalar();
-            widths.push_back(std::isfinite(value) && value > 0 ? nlohmann::json(value)
-                                                               : nlohmann::json(nullptr));
-        } else {
-            widths.push_back(nullptr);
-        }
-    }
-    return widths;
-}
-//=============================================================================
+// The table is drawn from its layout: every renderer gets resolved pixel sizes,
+// labels and colors, so the browser, the raster and the export agree.
 static std::string
-uiTableJson(GraphicsObject* object)
+uiTableJson(GOUITable* table, const UITableLayout& layout, double width)
 {
-    ArrayOf data = object->findArrayOfProperty(GO_DATA_PROPERTY_NAME_STR);
+    ArrayOf data = table->findArrayOfProperty(GO_DATA_PROPERTY_NAME_STR);
     const indexType rows = data.isEmpty() ? 0 : data.rows();
     const indexType columns = data.isEmpty() ? 0 : data.columns();
     nlohmann::json columnsJson = nlohmann::json::array();
-    ArrayOf columnName = object->findArrayOfProperty(GO_COLUMN_NAME_PROPERTY_NAME_STR);
-    const bool numbered = columnName.isRowVectorCharacterArray()
-        && ArrayOf(columnName).asWideString() == L"numbered";
-    if (!numbered && columnName.isCell()) {
-        const ArrayOf* elements = static_cast<const ArrayOf*>(columnName.dataPointer());
-        for (indexType k = 0; k < columnName.elementCount(); ++k) {
-            ArrayOf element = elements[k];
-            columnsJson.push_back(wstring_to_utf8(
-                (element.isRowVectorCharacterArray() || element.isScalarStringArray())
-                    ? ArrayOf(element).asWideString()
-                    : std::wstring()));
-        }
-    } else {
-        for (indexType c = 0; c < columns; ++c) {
-            columnsJson.push_back(std::to_string(static_cast<long long>(c) + 1));
-        }
+    for (const std::wstring& label : layout.columnLabels) {
+        columnsJson.push_back(wstring_to_utf8(label));
     }
     nlohmann::json rowsJson = nlohmann::json::array();
     for (indexType r = 0; r < rows; ++r) {
         nlohmann::json rowJson = nlohmann::json::array();
         for (indexType c = 0; c < columns; ++c) {
-            rowJson.push_back(wstring_to_utf8(uiTableCellText(data, r, c)));
+            rowJson.push_back(wstring_to_utf8(GOUITable::cellText(data, r, c)));
         }
         rowsJson.push_back(rowJson);
     }
+    nlohmann::json rowLabelsJson = nlohmann::json::array();
+    for (const std::wstring& label : layout.rowLabels) {
+        rowLabelsJson.push_back(wstring_to_utf8(label));
+    }
+    nlohmann::json rowColorsJson = nlohmann::json::array();
+    for (const std::vector<double>& color : layout.rowColors) {
+        rowColorsJson.push_back(uiComponentCssColor(color));
+    }
+    // Each cell names an entry of a palette of resolved looks: stripes and addStyle
+    // rules are merged here once for every renderer.
+    nlohmann::json stylesJson = nlohmann::json::array();
+    nlohmann::json cellStylesJson = nlohmann::json::array();
+    std::map<std::wstring, size_t> paletteKeys;
+    auto paletteEntry = [&](const UITableCellStyle& style) {
+        std::wstring key;
+        for (const std::vector<double>* rgb : { &style.background, &style.foreground }) {
+            for (double value : *rgb) {
+                key += std::to_wstring(std::lround(value * 255.0)) + L",";
+            }
+            key += L";";
+        }
+        key += std::to_wstring(style.bold) + L";" + std::to_wstring(style.italic) + L";"
+            + style.alignment + L";" + style.fontName;
+        auto found = paletteKeys.find(key);
+        if (found == paletteKeys.end()) {
+            found = paletteKeys.emplace(key, stylesJson.size()).first;
+            stylesJson.push_back({ { "background", uiComponentCssColor(style.background) },
+                { "color", uiComponentCssColor(style.foreground) }, { "bold", style.bold == 1 },
+                { "italic", style.italic == 1 }, { "fontFamily", webFontFamily(style.fontName) },
+                { "align", wstring_to_utf8(style.alignment) } });
+        }
+        return found->second;
+    };
+    // Without rules a cell look only depends on its stripe and on holding a number.
+    std::map<std::pair<size_t, bool>, size_t> plainIndex;
+    const indexType styledColumns = static_cast<indexType>(layout.columnWidths.size());
+    for (indexType r = 0; r < rows; ++r) {
+        nlohmann::json rowJson = nlohmann::json::array();
+        for (indexType c = 0; c < styledColumns; ++c) {
+            if (!layout.styleRules.empty()) {
+                rowJson.push_back(paletteEntry(layout.cellStyle(r, c)));
+                continue;
+            }
+            const size_t cell = static_cast<size_t>(r + c * rows);
+            const auto plainKey = std::make_pair(
+                static_cast<size_t>(r) % std::max<size_t>(layout.rowColors.size(), 1),
+                cell < layout.numericCells.size() && layout.numericCells[cell]);
+            auto found = plainIndex.find(plainKey);
+            if (found == plainIndex.end()) {
+                found = plainIndex.emplace(plainKey, paletteEntry(layout.cellStyle(r, c))).first;
+            }
+            rowJson.push_back(found->second);
+        }
+        cellStylesJson.push_back(rowJson);
+    }
     // Per-column editability (ColumnEditable is logical: scalar = all columns).
-    ArrayOf columnEditable = object->findArrayOfProperty(GO_COLUMN_EDITABLE_PROPERTY_NAME_STR);
+    ArrayOf columnEditable = table->findArrayOfProperty(GO_COLUMN_EDITABLE_PROPERTY_NAME_STR);
     nlohmann::json editableJson = nlohmann::json::array();
     const bool haveEditable = !columnEditable.isEmpty() && columnEditable.isLogical();
     const logical* editableValues
@@ -526,9 +500,14 @@ uiTableJson(GraphicsObject* object)
         }
         editableJson.push_back(editable);
     }
+    // width lets a renderer that scales the control (export DPI) scale these sizes too
     return nlohmann::json {
-        { "columns", columnsJson }, { "columnWidths", uiTableColumnWidthsJson(object, columns) },
-        { "rows", rowsJson }, { "editable", editableJson }
+        { "width", width }, { "columns", columnsJson }, { "columnWidths", layout.columnWidths },
+        { "rows", rowsJson }, { "editable", editableJson },
+        { "headerHeight", layout.showColumnHeader ? UITableLayout::headerHeight : 0.0 },
+        { "rowHeight", layout.rowHeight }, { "rowHeaderWidth", layout.rowHeaderWidth },
+        { "rowLabels", rowLabelsJson }, { "numberedRows", layout.numberedRows },
+        { "rowColors", rowColorsJson }, { "styles", stylesJson }, { "cellStyles", cellStylesJson }
     }.dump();
 }
 //=============================================================================
@@ -803,7 +782,15 @@ GOUIComponent::describeForWeb(RenderWeb& renderer, const std::vector<double>& po
         control.extraJson = extra.dump();
     } else if (type == GO_PROPERTY_VALUE_UITABLE_STR) {
         control.style = "table";
-        control.extraJson = uiTableJson(this);
+        auto* table = static_cast<GOUITable*>(this);
+        UITableLayout layout = table->computeLayout(control.w, control.h);
+        control.fontSize = layout.fontPixels;
+        control.fontFamily = webFontFamily(this);
+        control.bold = layout.bold;
+        control.italic = layout.italic;
+        control.foreground = uiComponentCssColor(layout.textColor);
+        control.background = "rgb(255,255,255)";
+        control.extraJson = uiTableJson(table, layout, control.w);
     } else if (type == GO_PROPERTY_VALUE_UITREE_STR
         || type == GO_PROPERTY_VALUE_UICHECKBOXTREE_STR) {
         control.style = "tree";

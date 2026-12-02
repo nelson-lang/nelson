@@ -37,29 +37,21 @@ function varargout = plot(varargin)
   end
   [go, propertiesList] = extractParentProperty(go, propertiesList);
 
-  keepBox = false;
+  if ~isempty(go) && ~isgraphics(go, 'axes') && ~isgraphics(go, 'hggroup') && ~isgraphics(go, 'hgtransform')
+    error('Nelson:graphics:invalidParentType', 'Parent must be an axes, hggroup or hgtransform object.');
+  end
+  setBox = newplotResetsAxes(go);
   if isempty(go)
-    fig = groot().CurrentFigure;
-    if ~isempty(fig) && isscalar(fig.CurrentAxes) && isgraphics(fig.CurrentAxes, 'axes')
-      keepBox = strcmp(fig.CurrentAxes.NextPlot, 'add');
-    end
     go = newplot();
   elseif isgraphics(go, 'axes')
-    keepBox = strcmp(go.NextPlot, 'add');
     go = newplot(go);
-  else
-    if ~isgraphics(go, 'hggroup') && ~isgraphics(go, 'hgtransform')
-      error('Nelson:graphics:invalidParentType', 'Parent must be an axes, hggroup or hgtransform object.');
-    end
-    ax = ancestor(go, 'axes');
-    keepBox = strcmp(ax.NextPlot, 'add');
   end
   if isgraphics(go, 'hggroup') || isgraphics(go, 'hgtransform')
     ax = ancestor(go, 'axes');
   else
     ax = go;
   end
-  if ~keepBox && ~isUiFigureAxes(ax)
+  if setBox && ~isUiFigureAxes(ax)
     ax.Box = 'on';
   end
 

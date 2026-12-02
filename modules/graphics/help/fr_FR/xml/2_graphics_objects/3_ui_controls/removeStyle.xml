@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>removeStyle</keyword>
+  <short_description>Retire des styles d'une table.</short_description>
+  <syntax>
+    <syntax_item>removeStyle(t)</syntax_item>
+    <syntax_item>removeStyle(t, orderNumbers)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>t</param_name>
+      <param_description>une uitable.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>orderNumbers</param_name>
+      <param_description>un entier positif ou un vecteur d'entiers positifs : des lignes de <b>StyleConfigurations</b>.</param_description>
+    </param_input_item>
+  </param_input>
+  <description>
+    <p><b>removeStyle(t)</b> retire tous les styles ajoutés par <b>addStyle</b>.</p>
+    <p><b>removeStyle(t, orderNumbers)</b> retire les styles de ces lignes de <b>t.StyleConfigurations</b>. Les styles restants gardent leur ordre et sont renumérotés à partir de 1.</p>
+    <p>Un numéro d'ordre supérieur au nombre de styles provoque une erreur.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure('Position', [100 100 420 180]);
+t = uitable(f, 'Data', magic(4), 'Position', [10 10 400 160]);
+addStyle(t, uistyle('BackgroundColor', 'y'), 'row', 2);
+addStyle(t, uistyle('FontWeight', 'bold'), 'column', 1);
+removeStyle(t, 1);
+height(t.StyleConfigurations)
+removeStyle(t);
+height(t.StyleConfigurations)]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/3_ui_controls/addStyle">addStyle</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/3_ui_controls/uistyle">uistyle</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/3_ui_controls/uitable">uitable</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

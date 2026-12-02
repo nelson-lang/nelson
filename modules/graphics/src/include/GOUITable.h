@@ -9,9 +9,134 @@
 //=============================================================================
 #pragma once
 //=============================================================================
+#include <algorithm>
+#include <string>
+#include <utility>
+#include <vector>
 #include "GOUIComponent.h"
 //=============================================================================
 namespace Nelson {
+//=============================================================================
+// Look of one data cell. In a rule, empty or negative members leave the value unset.
+struct UITableCellStyle
+{
+    std::vector<double> background;
+    std::vector<double> foreground;
+    int bold = -1;
+    int italic = -1;
+    std::wstring fontName;
+    // L"left", L"center" or L"right"
+    std::wstring alignment;
+};
+//=============================================================================
+// One row of StyleConfigurations, with 0-based indices sorted for lookup.
+struct UITableStyleRule
+{
+    enum class Target
+    {
+        Cell,
+        Row,
+        Column,
+        Table
+    };
+    Target target = Target::Table;
+    std::vector<std::pair<indexType, indexType>> cells;
+    std::vector<indexType> indices;
+    UITableCellStyle style;
+
+    bool
+    covers(indexType row, indexType column) const
+    {
+        switch (target) {
+        case Target::Table:
+            return true;
+        case Target::Row:
+            return std::binary_search(indices.begin(), indices.end(), row);
+        case Target::Column:
+            return std::binary_search(indices.begin(), indices.end(), column);
+        case Target::Cell:
+            return std::binary_search(cells.begin(), cells.end(), std::make_pair(row, column));
+        }
+        return false;
+    }
+};
+//=============================================================================
+// Geometry and colors shared by every uitable renderer, in pixels. The column
+// header and the row header use a fixed font: the table font properties only
+// change the cells.
+struct UITableLayout
+{
+    static constexpr double headerFontPixels = 12.0;
+    static constexpr double headerHeight = 27.0;
+    static constexpr double numberedRowHeaderWidth = 40.0;
+    // the text starts this far from the left grid line of its cell
+    static constexpr double cellTextInset = 5.0;
+    // empty when the column header is hidden
+    std::vector<std::wstring> columnLabels;
+    bool showColumnHeader = false;
+    // one label per data row; the row header is hidden when rowHeaderWidth is 0
+    std::vector<std::wstring> rowLabels;
+    bool numberedRows = false;
+    double rowHeaderWidth = 0.0;
+    double rowHeight = 0.0;
+    std::vector<double> columnWidths;
+    // row k uses rowColors[k % rowColors.size()]
+    std::vector<std::vector<double>> rowColors;
+    std::vector<double> textColor;
+    double fontPixels = 0.0;
+    std::wstring fontName;
+    bool bold = false;
+    bool italic = false;
+    // data cells holding a number, column-major; they align right by default
+    std::vector<bool> numericCells;
+    indexType dataRows = 0;
+    // addStyle rules, oldest first
+    std::vector<UITableStyleRule> styleRules;
+
+    // The table look of the cell, then each rule covering it in the order the rules
+    // were added: a later rule wins for every property it sets.
+    UITableCellStyle
+    cellStyle(indexType row, indexType column) const
+    {
+        UITableCellStyle style;
+        if (!rowColors.empty()) {
+            style.background = rowColors[static_cast<size_t>(row) % rowColors.size()];
+        }
+        style.foreground = textColor;
+        style.bold = bold ? 1 : 0;
+        style.italic = italic ? 1 : 0;
+        style.fontName = fontName;
+        const size_t index = static_cast<size_t>(row + column * dataRows);
+        style.alignment = (row < dataRows && index < numericCells.size() && numericCells[index])
+            ? L"right"
+            : L"left";
+        for (const UITableStyleRule& rule : styleRules) {
+            if (!rule.covers(row, column)) {
+                continue;
+            }
+            const UITableCellStyle& set = rule.style;
+            if (!set.background.empty()) {
+                style.background = set.background;
+            }
+            if (!set.foreground.empty()) {
+                style.foreground = set.foreground;
+            }
+            if (set.bold >= 0) {
+                style.bold = set.bold;
+            }
+            if (set.italic >= 0) {
+                style.italic = set.italic;
+            }
+            if (!set.fontName.empty()) {
+                style.fontName = set.fontName;
+            }
+            if (!set.alignment.empty()) {
+                style.alignment = set.alignment;
+            }
+        }
+        return style;
+    }
+};
 //=============================================================================
 class NLSGRAPHICS_IMPEXP GOUITable : public GOUIComponent
 {
@@ -34,6 +159,14 @@ public:
     // text was rejected: the caller must then refresh its display from Data.
     bool
     onUserCellEdited(int row, int column, const std::wstring& newText);
+    //=============================================================================
+    // Layout of the table drawn in a box of this size in pixels (the height only
+    // matters for normalized FontUnits).
+    UITableLayout
+    computeLayout(double tableWidth, double tableHeight);
+    //=============================================================================
+    static std::wstring
+    cellText(const ArrayOf& data, indexType row, indexType column);
     //=============================================================================
 private:
     //=============================================================================

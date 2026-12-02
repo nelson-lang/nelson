@@ -10,6 +10,7 @@
 function h = barBase(orientation, varargin)
   args = varargin;
   [parent, args] = parseParent(args);
+  setBox = newplotResetsAxes(parent);
   target = prepareParent(parent);
   [x, y, labels, displayNames, width, mode, color, properties, isDate, isCategoricalAxis] = parseBarArguments(args);
   mode = effectiveStringProperty(properties, 'BarLayout', mode);
@@ -18,6 +19,9 @@ function h = barBase(orientation, varargin)
   isHeld = isBarParentHeld(target);
   h = createBars(target, orientation, x, y, displayNames, width, mode, color, baseValue, properties);
   applyBarAxesState(target, orientation, x, labels, isHeld, isCategoricalAxis);
+  if setBox
+    set(barAxes(target), 'Box', 'on');
+  end
   if isDate
     % The bar positions are serial date numbers; switch the position axis
     % ('x' for vertical bars, 'y' for horizontal ones) into date mode.
@@ -351,7 +355,6 @@ function applyBarAxesState(parent, orientation, x, labels, isHeld, isCategorical
   if isempty(ax)
     return
   end
-  ax.Box = 'on';
   useBarTicks = ~isempty(labels) || (~isHeld && shouldUseBarTicks(x));
   if strcmp(orientation, 'horizontal')
     if useBarTicks

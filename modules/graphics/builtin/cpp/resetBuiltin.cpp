@@ -22,6 +22,7 @@
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
 #include "GORoot.hpp"
+#include "GOHeldDefaultProperties.hpp"
 #include "GraphicsObjectFactory.hpp"
 #include "InputOutputArgumentsCheckers.hpp"
 //=============================================================================
@@ -116,6 +117,9 @@ resetObject(GraphicsObject* object)
             object->clearChanged(valueName);
         }
     }
+    // the defaults held by the figure and the containers of the object come back too
+    applyHeldDefaultProperties(object, graphicsObjectParent(object),
+        [isAxes](const std::wstring& name) { return isAxes && isAxesPlacementProperty(name); });
     if (object->isType(GO_PROPERTY_VALUE_AXES_STR)) {
         if (keepPolarAxis) {
             object->findProperty(GO_POLAR_AXES_PROPERTY_NAME_STR)

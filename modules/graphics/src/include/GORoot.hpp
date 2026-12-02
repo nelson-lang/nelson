@@ -100,5 +100,12 @@ getGraphicsRootObject();
 NLSGRAPHICS_IMPEXP std::wstring
 resolveRootFontName(const std::wstring& fontName);
 //=============================================================================
+// FontName of a graphics object as a CSS family list (family, then generic family).
+NLSGRAPHICS_IMPEXP std::string
+webFontFamily(GraphicsObject* object);
+// Same for a font name.
+NLSGRAPHICS_IMPEXP std::string
+webFontFamily(const std::wstring& fontName);
+//=============================================================================
 } // namespace Nelson
 //=============================================================================

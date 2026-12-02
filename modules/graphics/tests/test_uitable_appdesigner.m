@@ -26,7 +26,7 @@ t.Data = magic(4);
 assert_isequal(t.Data, magic(4));
 assert_isequal(t.DisplayData, magic(4));
 t.ColumnName = {'A', 'B', 'C', 'D'};
-assert_isequal(t.ColumnName, {'A', 'B', 'C', 'D'});
+assert_isequal(t.ColumnName, {'A'; 'B'; 'C'; 'D'});
 t.ColumnEditable = [true false true false];
 assert_isequal(t.ColumnEditable, [true false true false]);
 %=============================================================================

@@ -83,6 +83,7 @@
 #include "__web_uicontrol_action__Builtin.hpp"
 #include "__figure_mouse_event__Builtin.hpp"
 #include "__uicomponent_event__Builtin.hpp"
+#include "__uitable_style_configurations__Builtin.hpp"
 #include "__figure_native_geometry__Builtin.hpp"
 #include "__uicontrol_key_event__Builtin.hpp"
 #include "collapseBuiltin.hpp"
@@ -335,6 +336,9 @@ static const nlsGateway gateway[] = {
         1, 4, CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
     { "__uicomponent_event__", (ptrBuiltin)Nelson::GraphicsGateway::__uicomponent_event__Builtin, 1,
         4, CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
+    { "__uitable_style_configurations__",
+        (ptrBuiltin)Nelson::GraphicsGateway::__uitable_style_configurations__Builtin, 0, 2,
+        CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
     { "__figure_native_geometry__",
         (ptrBuiltin)Nelson::GraphicsGateway::__figure_native_geometry__Builtin, 1, 1, CPP_BUILTIN,
         NLS_OVERLOAD_AUTO_OFF },

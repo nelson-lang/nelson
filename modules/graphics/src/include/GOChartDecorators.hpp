@@ -131,7 +131,7 @@ public:
     get() override;
 };
 //=============================================================================
-// While unset, reports an empty 0x3 table with the Target / Style / TargetIndex variables.
+// While unset, reports an empty 0x3 table with the Target / TargetIndex / Style variables.
 // Used for StyleConfigurations on uitable, uidropdown and uitree until addStyle populates it.
 //=============================================================================
 class NLSGRAPHICS_IMPEXP GOStyleConfigurationsProperty : public GOArrayOfProperty

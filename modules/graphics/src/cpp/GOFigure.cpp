@@ -28,6 +28,7 @@
 #include "GOArrayOfProperty.hpp"
 #include "GOHelpers.hpp"
 #include "GORoot.hpp"
+#include "GOHeldDefaultProperties.hpp"
 #include "GOFiguresManager.hpp"
 #include "GOStringOnOffProperty.hpp"
 #include "GOToolBarProperty.hpp"
@@ -209,35 +210,27 @@ applyThemeToAxes(GOAxis* axis, bool darkTheme)
     const double axesColor = darkTheme ? AXES_DARK_COLOR : AXES_LIGHT_COLOR;
     const double foreground = darkTheme ? AXES_DARK_FOREGROUND : AXES_LIGHT_FOREGROUND;
     const double gridColor = darkTheme ? AXES_LIGHT_COLOR : AXES_LIGHT_FOREGROUND;
+    // A color set by the user, or given by a default of a container or of the root, stays.
+    auto followsTheme = [axis](const std::wstring& name, const std::wstring& modeName) {
+        return !axis->hasChanged(name) && axis->isAuto(modeName) && !hasUserDefaultFor(axis, name);
+    };
     if (!axis->hasChanged(GO_COLOR_PROPERTY_NAME_STR)
-        && isThemeManagedAxesColor(axis->findVectorDoubleProperty(GO_COLOR_PROPERTY_NAME_STR))) {
+        && isThemeManagedAxesColor(axis->findVectorDoubleProperty(GO_COLOR_PROPERTY_NAME_STR))
+        && !hasUserDefaultFor(axis, GO_COLOR_PROPERTY_NAME_STR)) {
         setColorWithoutManualMode(
             axis, GO_COLOR_PROPERTY_NAME_STR, axesColor, axesColor, axesColor);
     }
-    if (!axis->hasChanged(GO_X_COLOR_PROPERTY_NAME_STR)
-        && axis->isAuto(GO_X_COLOR_MODE_PROPERTY_NAME_STR)) {
-        setColorWithoutManualMode(
-            axis, GO_X_COLOR_PROPERTY_NAME_STR, foreground, foreground, foreground);
+    for (const wchar_t* name : { GO_X_COLOR_PROPERTY_NAME_STR, GO_Y_COLOR_PROPERTY_NAME_STR,
+             GO_Z_COLOR_PROPERTY_NAME_STR }) {
+        if (followsTheme(name, std::wstring(name) + L"Mode")) {
+            setColorWithoutManualMode(axis, name, foreground, foreground, foreground);
+        }
     }
-    if (!axis->hasChanged(GO_Y_COLOR_PROPERTY_NAME_STR)
-        && axis->isAuto(GO_Y_COLOR_MODE_PROPERTY_NAME_STR)) {
-        setColorWithoutManualMode(
-            axis, GO_Y_COLOR_PROPERTY_NAME_STR, foreground, foreground, foreground);
-    }
-    if (!axis->hasChanged(GO_Z_COLOR_PROPERTY_NAME_STR)
-        && axis->isAuto(GO_Z_COLOR_MODE_PROPERTY_NAME_STR)) {
-        setColorWithoutManualMode(
-            axis, GO_Z_COLOR_PROPERTY_NAME_STR, foreground, foreground, foreground);
-    }
-    if (!axis->hasChanged(GO_GRID_COLOR_PROPERTY_NAME_STR)
-        && axis->isAuto(GO_GRID_COLOR_MODE_PROPERTY_NAME_STR)) {
-        setColorWithoutManualMode(
-            axis, GO_GRID_COLOR_PROPERTY_NAME_STR, gridColor, gridColor, gridColor);
-    }
-    if (!axis->hasChanged(GO_MINOR_GRID_COLOR_PROPERTY_NAME_STR)
-        && axis->isAuto(GO_MINOR_GRID_COLOR_MODE_PROPERTY_NAME_STR)) {
-        setColorWithoutManualMode(
-            axis, GO_MINOR_GRID_COLOR_PROPERTY_NAME_STR, gridColor, gridColor, gridColor);
+    for (const wchar_t* name :
+        { GO_GRID_COLOR_PROPERTY_NAME_STR, GO_MINOR_GRID_COLOR_PROPERTY_NAME_STR }) {
+        if (followsTheme(name, std::wstring(name) + L"Mode")) {
+            setColorWithoutManualMode(axis, name, gridColor, gridColor, gridColor);
+        }
     }
 }
 //=============================================================================

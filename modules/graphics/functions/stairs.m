@@ -97,15 +97,19 @@ function h = stairsPlot(varargin)
   inputArguments = varargin;
   nbInputArguments = length(inputArguments);
   if (isscalar(inputArguments{1}) && (isgraphics(inputArguments{1}, 'axes') || isgraphics(inputArguments{1}, 'hggroup')))
+    setBox = newplotResetsAxes(inputArguments{1});
     parent = newplotTarget(inputArguments{1});
     inputArguments = inputArguments(2:end);
     nbInputArguments = nbInputArguments - 1;
   else
     [parent, inputArguments] = graphicsExtractParentProperty(inputArguments);
     nbInputArguments = length(inputArguments);
+    setBox = newplotResetsAxes(parent);
     parent = newplotTarget(parent);
   end
-  applyStairsAxesBox(parent);
+  if setBox
+    applyStairsAxesBox(parent);
+  end
   xIsDate = false;
   yIsDate = false;
   if ~isempty(inputArguments)
@@ -152,7 +156,7 @@ function applyStairsAxesBox(parent)
   else
     ax = parent;
   end
-  if ~isempty(ax) && ~strcmp(ax.NextPlot, 'add') && ~isStairsUiFigureAxes(ax)
+  if ~isempty(ax) && ~isStairsUiFigureAxes(ax)
     ax.Box = 'on';
   end
 end

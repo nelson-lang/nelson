@@ -238,13 +238,13 @@ GOStyleConfigurationsProperty::get()
 {
     ArrayOf stored = GOArrayOfProperty::get();
     if (stored.isEmpty()) {
-        // A 0x3 table: the Target / Style / TargetIndex columns an addStyle call would fill. Empty
+        // A 0x3 table: the Target / TargetIndex / Style columns an addStyle call would fill. Empty
         // columns keep the height at 0 while the three variable names give the width.
         ArrayOfVector columns;
         columns.push_back(ArrayOf::empty(0, 1));
         columns.push_back(ArrayOf::empty(0, 1));
         columns.push_back(ArrayOf::empty(0, 1));
-        stringVector variableNames = { "Target", "Style", "TargetIndex" };
+        stringVector variableNames = { "Target", "TargetIndex", "Style" };
         return ArrayOf::table(columns, variableNames, stringVector());
     }
     return stored;

@@ -12,6 +12,7 @@
 #include "ErrorID.hpp"
 #include "i18n.hpp"
 #include "GOFigure.hpp"
+#include "GOHeldDefaultProperties.hpp"
 #include "GOFiguresManager.hpp"
 #include "GOHelpers.hpp"
 #include "GraphicsObject.hpp"
@@ -77,8 +78,12 @@ figureBuiltin(int nLhs, const ArrayOfVector& argIn)
         for (size_t k = pos; k < argIn.size(); k = k + 2) {
             if ((argIn[k].isStringArray() && argIn[k].isScalar())
                 || argIn[k].isRowVectorCharacterArray()) {
-                const std::wstring propertyName
-                    = go->resolvePartialPropertyName(argIn[k].asWideString());
+                const std::wstring givenName = argIn[k].asWideString();
+                if (givenName.rfind(L"Default", 0) == 0 && !go->haveProperty(givenName)) {
+                    setHeldDefaultProperty(go, givenName, argIn[k + 1]);
+                    continue;
+                }
+                const std::wstring propertyName = go->resolvePartialPropertyName(givenName);
                 if (!go->isWritable(propertyName) && go->haveProperty(propertyName)) {
                     Error(L"Nelson:figure:readOnlyProperty", L"Property is read-only: %s",
                         propertyName);

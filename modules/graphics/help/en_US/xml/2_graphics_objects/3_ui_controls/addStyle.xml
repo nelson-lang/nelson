@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>addStyle</keyword>
+  <short_description>Apply a style to cells, rows or columns of a table.</short_description>
+  <syntax>
+    <syntax_item>addStyle(t, s)</syntax_item>
+    <syntax_item>addStyle(t, s, 'cell', indices)</syntax_item>
+    <syntax_item>addStyle(t, s, 'row', rows)</syntax_item>
+    <syntax_item>addStyle(t, s, 'column', columns)</syntax_item>
+    <syntax_item>addStyle(t, s, 'table', '')</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>t</param_name>
+      <param_description>a uitable, in a figure or in a uifigure.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>s</param_name>
+      <param_description>a scalar uistyle object.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>indices</param_name>
+      <param_description>an N-by-2 matrix of positive integers: one [row, column] pair per cell.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>rows</param_name>
+      <param_description>a positive integer or a vector of positive integers.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>columns</param_name>
+      <param_description>a positive integer, a vector of positive integers, or variable names (a text, a string array or a cell array of texts) when <b>Data</b> is a table.</param_description>
+    </param_input_item>
+  </param_input>
+  <description>
+    <p><b>addStyle(t, s)</b> applies the style <b>s</b> to the whole table, like <b>addStyle(t, s, 'table', '')</b>.</p>
+    <p><b>addStyle(t, s, target, index)</b> applies it to the cells, rows or columns given by <b>index</b>. The target name is case-insensitive.</p>
+    <p>Each call adds a row to the read-only <b>StyleConfigurations</b> property of the table. Styles are applied in the order they were added: when two styles set the same property of a cell, the style added last wins, whatever its target. A property left empty in a style keeps the value given by earlier styles, or by the table (<b>BackgroundColor</b>, <b>ForegroundColor</b>, font properties).</p>
+    <p>Indices are not checked against the size of <b>Data</b>: a style on a row or column that does not exist is kept and draws nothing. Changing <b>Data</b> keeps the styles.</p>
+    <p>Use <b>removeStyle</b> to remove styles.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Styles on a cell, a row and a column.</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure('Position', [100 100 420 180]);
+t = uitable(f, 'Data', magic(4), 'Position', [10 10 400 160]);
+addStyle(t, uistyle('BackgroundColor', [1 0.65 0]), 'cell', [2 3; 4 1]);
+addStyle(t, uistyle('FontColor', 'b', 'FontWeight', 'bold'), 'row', 1);
+addStyle(t, uistyle('HorizontalAlignment', 'center', 'FontAngle', 'italic'), 'column', 4);
+t.StyleConfigurations]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/3_ui_controls/uistyle">uistyle</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/3_ui_controls/removeStyle">removeStyle</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/3_ui_controls/uitable">uitable</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

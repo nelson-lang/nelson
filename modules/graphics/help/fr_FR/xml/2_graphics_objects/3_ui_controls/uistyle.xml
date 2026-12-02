@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>uistyle</keyword>
+  <short_description>Crée un style pour les cellules d'une table.</short_description>
+  <syntax>
+    <syntax_item>s = uistyle()</syntax_item>
+    <syntax_item>s = uistyle(propertyName, propertyValue, ...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>propertyName, propertyValue</param_name>
+      <param_description>paires nom-valeur qui fixent les propriétés du style (noms insensibles à la casse), ou une structure scalaire avec ces champs.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>s</param_name>
+      <param_description>un objet uistyle.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>s = uistyle(...)</b> crée un style que <b>addStyle</b> applique à des cellules, des lignes, des colonnes ou à toute une <b>uitable</b>. Une propriété vide laisse en place la valeur de la table.</p>
+    <p>Propriétés :</p>
+    <ul>
+      <li><b>BackgroundColor</b> : couleur de la cellule, en triplet RGB, en code hexadécimal comme '#FF8800', en nom de couleur comme 'red' ou 'r', ou <b>[]</b>. Elle est stockée en triplet RGB de doubles.</li>
+      <li><b>FontColor</b> : couleur du texte, sous les mêmes formes que <b>BackgroundColor</b>.</li>
+      <li><b>FontWeight</b> : 'normal', 'bold' ou ''.</li>
+      <li><b>FontAngle</b> : 'normal', 'italic' ou ''.</li>
+      <li><b>FontName</b> : un nom de police ou ''.</li>
+      <li><b>HorizontalAlignment</b> : 'left', 'center', 'right' ou ''.</li>
+      <li><b>HorizontalClipping</b> ('left', 'right' ou ''), <b>Icon</b>, <b>IconAlignment</b> ('left', 'center', 'right', 'leftmargin', 'rightmargin' ou '') et <b>Interpreter</b> ('none', 'html', 'latex', 'tex' ou '') : vérifiées et stockées, pas encore dessinées.</li>
+    </ul>
+    <p>Les valeurs texte sont stockées en vecteurs de caractères minuscules. Un uistyle est une valeur : le modifier après <b>addStyle</b> ne change pas la table.</p>
+    <p>L'affichage d'un style liste les propriétés renseignées, ou toutes les propriétés quand aucune ne l'est.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Les jours de moins de 4 heures d'utilisation en orange.</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure('Position', [100 100 360 180]);
+hours = [6.5; 3.2; 7.1; 2.8; 5.0];
+t = uitable(f, 'Data', [(1:5)', hours], 'ColumnName', {'Day', 'Hours'}, 'Position', [10 10 340 160]);
+s = uistyle('BackgroundColor', [1 0.65 0], 'FontWeight', 'bold')
+addStyle(t, s, 'row', find(hours < 4));]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/3_ui_controls/addStyle">addStyle</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/3_ui_controls/removeStyle">removeStyle</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/3_ui_controls/uitable">uitable</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

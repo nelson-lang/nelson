@@ -19,6 +19,7 @@
 #include "GOUIAxes.hpp"
 #include "GOHelpers.hpp"
 #include "GORoot.hpp"
+#include "GOHeldDefaultProperties.hpp"
 #include "GOLayoutOptions.hpp"
 #include "GOUIContainer.h"
 #include "GOUIControl.h"
@@ -269,6 +270,10 @@ createNewAxes(const ResolvedAxesParent& parent, const ArrayOfVector& properties,
 
     int64 handle = assignGraphicsObject(fp);
     static_cast<GOAxis*>(fp)->restoreToolbar(handle);
+    // the defaults of the figure and of the containers come before the values given here
+    applyHeldDefaultProperties(fp,
+        parent.parentId == parent.figureId ? static_cast<GraphicsObject*>(parent.fig)
+                                           : findGraphicsObject(parent.parentId, false));
 
     ArrayOfVector t(properties);
     while (t.size() >= 2) {

@@ -35,6 +35,7 @@
 #include "Error.hpp"
 #include "ErrorID.hpp"
 #include "i18n.hpp"
+#include "GOHeldDefaultProperties.hpp"
 //=============================================================================
 namespace Nelson {
 //=============================================================================
@@ -853,6 +854,26 @@ getGraphicsRootObject()
     }
     _graphicsRootObject->updateState();
     return _graphicsRootObject;
+}
+//=============================================================================
+bool
+splitGraphicsDefaultPropertyName(
+    const std::wstring& name, std::wstring& objectType, std::wstring& propertyName)
+{
+    return splitDefaultPropertyName(name, objectType, propertyName);
+}
+//=============================================================================
+std::wstring
+graphicsDefaultPropertyName(const std::wstring& objectType, const std::wstring& propertyName)
+{
+    return defaultNameFor(objectType, propertyName);
+}
+//=============================================================================
+bool
+findRootUserDefaultProperty(const std::wstring& name, ArrayOf& value)
+{
+    return _graphicsRootObject != nullptr
+        && _graphicsRootObject->getUserDefaultProperty(name, value);
 }
 //=============================================================================
 // Helvetica is rarely installed: on Windows it resolves to Arial, elsewhere the

@@ -74,7 +74,7 @@
 #include "GORuler.hpp"
 #include "GOHelpers.hpp"
 #include "GOUIAxes.hpp"
-#include "GORoot.hpp"
+#include "GOHeldDefaultProperties.hpp"
 #include "GOAxesLayoutManager.hpp"
 #include "GOLayoutOptions.hpp"
 #include "RenderHelpers.hpp"
@@ -8626,11 +8626,10 @@ GOAxis::applyAutoFontSize()
         || !stringCheck(GO_FONT_UNITS_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_POINTS_STR)) {
         return false;
     }
-    // The auto size starts from the user default (groot) or the factory size.
+    // The auto size starts from the user default (container or root) or the factory size.
     double baseFontSize = AXES_FACTORY_FONT_SIZE;
-    GORoot* root = getGraphicsRootObject();
     ArrayOf userDefault;
-    if (!isPolarAxes() && root && root->getUserDefaultProperty(L"DefaultAxesFontSize", userDefault)
+    if (!isPolarAxes() && findUserDefaultFor(this, GO_FONT_SIZE_PROPERTY_NAME_STR, userDefault)
         && userDefault.isNumeric() && userDefault.isScalar()) {
         double value = userDefault.asDoubleScalar();
         if (std::isfinite(value) && value > 0) {

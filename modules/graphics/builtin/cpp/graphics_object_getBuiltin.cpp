@@ -18,6 +18,7 @@
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
 #include "GORoot.hpp"
+#include "GOHeldDefaultProperties.hpp"
 #include "GOStringOnOffProperty.hpp"
 #include "FindObj.hpp"
 #include "StringHelpers.hpp"
@@ -290,6 +291,13 @@ Nelson::GraphicsGateway::graphics_object_getBuiltin(
             GORoot* root = static_cast<GORoot*>(fp);
             ArrayOf defaultValue;
             if (root->getDefaultProperty(requestedPropname, defaultValue)) {
+                retval << defaultValue;
+                continue;
+            }
+        } else if (requestedPropname.rfind(L"Default", 0) == 0 && canHoldDefaultProperties(fp)
+            && !fp->haveProperty(requestedPropname)) {
+            ArrayOf defaultValue;
+            if (getHeldDefaultProperty(fp, requestedPropname, defaultValue)) {
                 retval << defaultValue;
                 continue;
             }

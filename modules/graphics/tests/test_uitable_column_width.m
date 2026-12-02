@@ -25,8 +25,8 @@ assert_column_grid_positions(frame.cdata, 16, 40, widths);
 delete(fig);
 %=============================================================================
 function assert_column_grid_positions(img, x0, y0, widths)
-  % The data columns start after a fixed 34px row-number gutter.
-  gutter = 34;
+  % The data columns start after the 40 pixel row header.
+  gutter = 40;
   requested = cell2mat(widths);
   separators = x0 + gutter + cumsum(requested);
   separators = separators(1:end - 1);

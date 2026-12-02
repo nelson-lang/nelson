@@ -66,6 +66,17 @@ copyContiguousBlocks(ArrayOf& source, const Dimensions& sourceDims,
     const std::vector<constIndexPtr>& indexes, indexType indexCount, const Dimensions& outDims,
     void* destination);
 //=============================================================================
+static bool
+gatherLeadingIndex(ArrayOf& source, const Dimensions& sourceDims,
+    const std::vector<constIndexPtr>& indexes, indexType indexCount, const Dimensions& outDims,
+    void* destination);
+//=============================================================================
+static bool
+isPlainValueClass(NelsonType dataClass);
+//=============================================================================
+static bool
+columnVectorSubset(ArrayOf& source, ArrayOfVector& index, ArrayOf& result);
+//=============================================================================
 ArrayOf
 ArrayOf::valueAtIndex(uint64 index)
 {
@@ -419,6 +430,9 @@ ArrayOf::nDimSubset(ArrayOfVector& index)
     if (index.size() == 2 && rowColumnSubset(index[0], index[1], rowOrColumn)) {
         return rowOrColumn;
     }
+    if (columnVectorSubset(*this, index, rowOrColumn)) {
+        return rowOrColumn;
+    }
     std::vector<constIndexPtr> indx;
     void* qp = nullptr;
     indexType i;
@@ -700,9 +714,10 @@ allIndexesWithinBounds(const Dimensions& sourceDims, const std::vector<constInde
  * dimension, address a single contiguous source block for each combination of
  * the remaining subscripts: A(a:b,:), A(a:b,j), A(:,a:b,k), ...
  * A scalar leading subscript is a run of length one, so A(k,:) takes the block
- * loop too. Returns false (nothing copied) when the first subscript is neither
- * ':' nor an ascending run, or when a subscript is out of bounds; the caller
- * then runs the element-wise loop, which also owns the error reporting.
+ * loop too. Any other first subscript (mask, index list) is gathered along
+ * the first dimension. Returns false (nothing copied) when a subscript is out
+ * of bounds or the class is not stored as plain values; the caller then runs
+ * the element-wise loop, which also owns the error reporting.
  */
 static bool
 copyContiguousBlocks(ArrayOf& source, const Dimensions& sourceDims,
@@ -724,8 +739,10 @@ copyContiguousBlocks(ArrayOf& source, const Dimensions& sourceDims,
             blockDim++;
         }
     }
-    if (blockDim == 0
-        || !allIndexesWithinBounds(sourceDims, indexes, outDims, blockDim, indexCount)) {
+    if (blockDim == 0) {
+        return gatherLeadingIndex(source, sourceDims, indexes, indexCount, outDims, destination);
+    }
+    if (!allIndexesWithinBounds(sourceDims, indexes, outDims, blockDim, indexCount)) {
         return false;
     }
     if (blockDim >= indexCount) {
@@ -750,6 +767,117 @@ copyContiguousBlocks(ArrayOf& source, const Dimensions& sourceDims,
         dstIndex += blockSize;
         blockPointer.incrementModulo(blockDims, 0);
     }
+    return true;
+}
+//=============================================================================
+template <size_t Bytes>
+static void
+gatherElements(char* target, const char* source, constIndexPtr index, indexType count)
+{
+    for (indexType k = 0; k < count; ++k) {
+        memcpy(target + k * Bytes, source + (index[k] - 1) * Bytes, Bytes);
+    }
+}
+//=============================================================================
+/**
+ * Copies a selection whose first subscript is any index list (A(mask,:),
+ * A(p,j), A(p,:,k), ...) by gathering along the first dimension once per
+ * combination of the other subscripts. Only for classes stored as plain values
+ * (numeric, logical, char, complex). Returns false (nothing copied) otherwise
+ * or when a subscript is out of bounds.
+ */
+static bool
+gatherLeadingIndex(ArrayOf& source, const Dimensions& sourceDims,
+    const std::vector<constIndexPtr>& indexes, indexType indexCount, const Dimensions& outDims,
+    void* destination)
+{
+    // nDimSubset materializes scalar storage before calling here
+    if (!isPlainValueClass(source.dataClass()) || source.isSparse()
+        || !allIndexesWithinBounds(sourceDims, indexes, outDims, 0, indexCount)) {
+        return false;
+    }
+    const size_t bytes = static_cast<size_t>(source.elementSize());
+    const indexType rowCount = outDims.dimensionLength(0);
+    const indexType outerCount = indexCount - 1;
+    indexType strides[maxDims];
+    // a single subscript still runs one gather: its outer loop has one step
+    Dimensions blockDims(outerCount > 0 ? outerCount : 1);
+    blockDims[0] = 1;
+    for (indexType i = 0; i < outerCount; i++) {
+        strides[i] = dimensionStride(sourceDims, i + 1);
+        blockDims[i] = outDims.dimensionLength(i + 1);
+    }
+    const auto* data = static_cast<const char*>(source.dataPointer());
+    auto* target = static_cast<char*>(destination);
+    Dimensions blockPointer(blockDims.length());
+    while (blockPointer.inside(blockDims)) {
+        indexType srcIndex = 0;
+        for (indexType i = 0; i < outerCount; i++) {
+            srcIndex += (indexes[i + 1][blockPointer[i]] - 1) * strides[i];
+        }
+        const char* base = data + srcIndex * bytes;
+        switch (bytes) {
+        case 16:
+            gatherElements<16>(target, base, indexes[0], rowCount);
+            break;
+        case 8:
+            gatherElements<8>(target, base, indexes[0], rowCount);
+            break;
+        case 4:
+            gatherElements<4>(target, base, indexes[0], rowCount);
+            break;
+        case 2:
+            gatherElements<2>(target, base, indexes[0], rowCount);
+            break;
+        default:
+            gatherElements<1>(target, base, indexes[0], rowCount);
+            break;
+        }
+        target += rowCount * bytes;
+        blockPointer.incrementModulo(blockDims, 0);
+    }
+    return true;
+}
+//=============================================================================
+// classes stored as plain values, complex included
+static bool
+isPlainValueClass(NelsonType dataClass)
+{
+    return isRealPodClass(dataClass) || dataClass == NLS_DCOMPLEX || dataClass == NLS_SCOMPLEX;
+}
+//=============================================================================
+/**
+ * On a column vector, A(sel,:), A(sel,1), A(sel,:,1), ... select the same
+ * elements as A(sel), so the linear path gathers the mask or index list in one
+ * pass without building ordinal subscripts. The result is a column. Returns
+ * false when the source is not a dense column or another subscript is not
+ * ':' or 1.
+ */
+static bool
+columnVectorSubset(ArrayOf& source, ArrayOfVector& index, ArrayOf& result)
+{
+    if (index.size() < 2 || source.isSparse() || !isPlainValueClass(source.dataClass())) {
+        return false;
+    }
+    const Dimensions dims = source.dimensions();
+    const indexType rows = dims.dimensionLength(0);
+    if (rows < 2 || dims.elementCount() != rows) {
+        return false;
+    }
+    const ArrayOf& selection = index[0];
+    if (selection.isEmpty() || selection.isSparse() || selection.isComplex()
+        || !(selection.isLogical() || selection.isNumeric())) {
+        return false;
+    }
+    for (size_t i = 1; i < index.size(); i++) {
+        double pick = 0.;
+        if (!isColonCharIndex(index[i]) && !(index[i].realDoubleScalar(pick) && pick == 1.)) {
+            return false;
+        }
+    }
+    result = source.vectorSubset(index[0]);
+    Dimensions column(result.elementCount(), 1);
+    result.reshape(column);
     return true;
 }
 //=============================================================================

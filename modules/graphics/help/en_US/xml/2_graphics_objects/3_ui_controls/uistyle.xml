@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>uistyle</keyword>
+  <short_description>Create a style for the cells of a table.</short_description>
+  <syntax>
+    <syntax_item>s = uistyle()</syntax_item>
+    <syntax_item>s = uistyle(propertyName, propertyValue, ...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>propertyName, propertyValue</param_name>
+      <param_description>name-value pairs setting the style properties (names are case-insensitive), or a scalar structure with these fields.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>s</param_name>
+      <param_description>a uistyle object.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>s = uistyle(...)</b> creates a style that <b>addStyle</b> applies to cells, rows, columns or the whole of a <b>uitable</b>. An empty property leaves the value of the table in place.</p>
+    <p>Properties:</p>
+    <ul>
+      <li><b>BackgroundColor</b>: cell color, as an RGB triplet, a hexadecimal code such as '#FF8800', a color name such as 'red' or 'r', or <b>[]</b>. It is stored as an RGB triplet of doubles.</li>
+      <li><b>FontColor</b>: text color, with the same forms as <b>BackgroundColor</b>.</li>
+      <li><b>FontWeight</b>: 'normal', 'bold' or ''.</li>
+      <li><b>FontAngle</b>: 'normal', 'italic' or ''.</li>
+      <li><b>FontName</b>: a font name or ''.</li>
+      <li><b>HorizontalAlignment</b>: 'left', 'center', 'right' or ''.</li>
+      <li><b>HorizontalClipping</b> ('left', 'right' or ''), <b>Icon</b>, <b>IconAlignment</b> ('left', 'center', 'right', 'leftmargin', 'rightmargin' or '') and <b>Interpreter</b> ('none', 'html', 'latex', 'tex' or ''): checked and stored, not drawn yet.</li>
+    </ul>
+    <p>Text values are stored as lower case character vectors. A uistyle is a value: changing it after <b>addStyle</b> does not change the table.</p>
+    <p>Displaying a style lists the properties that are set, or every property when none is set.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Days under 4 hours of use in orange.</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure('Position', [100 100 360 180]);
+hours = [6.5; 3.2; 7.1; 2.8; 5.0];
+t = uitable(f, 'Data', [(1:5)', hours], 'ColumnName', {'Day', 'Hours'}, 'Position', [10 10 340 160]);
+s = uistyle('BackgroundColor', [1 0.65 0], 'FontWeight', 'bold')
+addStyle(t, s, 'row', find(hours < 4));]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/3_ui_controls/addStyle">addStyle</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/3_ui_controls/removeStyle">removeStyle</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/3_ui_controls/uitable">uitable</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

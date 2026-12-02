@@ -25,6 +25,7 @@
 #include "GOHelpers.hpp"
 #include "SizeChangedDispatcher.hpp"
 #include "GORoot.hpp"
+#include "GOHeldDefaultProperties.hpp"
 #include "InputOutputArgumentsCheckers.hpp"
 #include "GOFiguresManager.hpp"
 #include "GOTiledChartLayout.hpp"
@@ -239,6 +240,10 @@ graphics_object_setBuiltin(int nLhs, const ArrayOfVector& argIn)
                 && static_cast<GORoot*>(fp)->isDefaultPropertyName(propname)) {
                 static_cast<GORoot*>(fp)->setDefaultProperty(propname, pairs[ptr + 1]);
                 objectChanged = true;
+            } else if (propname.rfind(L"Default", 0) == 0 && canHoldDefaultProperties(fp)
+                && !fp->haveProperty(propname)) {
+                // a default for the objects created inside: the holder itself does not change
+                setHeldDefaultProperty(fp, propname, pairs[ptr + 1]);
             } else {
                 propname = canonicalObjectPropertyName(fp, propname);
                 if (fp->isType(GO_PROPERTY_VALUE_ROOT_STR)

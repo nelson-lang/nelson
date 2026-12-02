@@ -123,6 +123,9 @@
     <ClCompile Include="..\cpp\__uicomponent_event__Builtin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\cpp\__uitable_style_configurations__Builtin.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="..\cpp\__figure_native_geometry__Builtin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -917,6 +920,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\include\__uicomponent_event__Builtin.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\__uitable_style_configurations__Builtin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\include\__figure_native_geometry__Builtin.hpp">

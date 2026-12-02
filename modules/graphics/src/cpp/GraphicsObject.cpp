@@ -44,6 +44,7 @@
 #include "ParallelSort.hpp"
 #include "StringHelpers.hpp"
 #include "GOUIControl.h"
+#include "GOHeldDefaultProperties.hpp"
 //=============================================================================
 namespace Nelson {
 //=============================================================================
@@ -162,6 +163,7 @@ GraphicsObject::GraphicsObject() { ref_count = 1; }
 //=============================================================================
 GraphicsObject::~GraphicsObject()
 {
+    forgetHeldDefaultProperties(this);
     GOGObjectsProperty* hp = nullptr;
     auto childrenIt = m_properties.find(GO_CHILDREN_PROPERTY_NAME_STR);
     if (childrenIt != m_properties.end()) {

@@ -26,9 +26,6 @@
 namespace Nelson {
 //=============================================================================
 static std::string
-webFontFamily(GOUIControl* control);
-//=============================================================================
-static std::string
 cssColor(const std::vector<double>& color, const char* fallback)
 {
     if (color.size() < 3) {
@@ -191,10 +188,15 @@ GOUIControl::paintMe(RenderInterface& gc)
 }
 //=============================================================================
 // FontName as a CSS family list: the scalable family the native widget draws, then a generic one
-static std::string
-webFontFamily(GOUIControl* control)
+std::string
+webFontFamily(GraphicsObject* object)
 {
-    const std::wstring fontName = control->findStringProperty(GO_FONT_NAME_PROPERTY_NAME_STR);
+    return webFontFamily(object->findStringProperty(GO_FONT_NAME_PROPERTY_NAME_STR));
+}
+//=============================================================================
+std::string
+webFontFamily(const std::wstring& fontName)
+{
     std::wstring family = resolveRootFontName(fontName);
     family.erase(std::remove_if(family.begin(), family.end(),
                      [](wchar_t c) { return c == L'"' || c == L'\\' || c == L';'; }),

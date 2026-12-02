@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>addStyle</keyword>
+  <short_description>Applique un style à des cellules, des lignes ou des colonnes d'une table.</short_description>
+  <syntax>
+    <syntax_item>addStyle(t, s)</syntax_item>
+    <syntax_item>addStyle(t, s, 'cell', indices)</syntax_item>
+    <syntax_item>addStyle(t, s, 'row', rows)</syntax_item>
+    <syntax_item>addStyle(t, s, 'column', columns)</syntax_item>
+    <syntax_item>addStyle(t, s, 'table', '')</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>t</param_name>
+      <param_description>une uitable, dans une figure ou dans une uifigure.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>s</param_name>
+      <param_description>un objet uistyle scalaire.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>indices</param_name>
+      <param_description>une matrice N x 2 d'entiers positifs : une paire [ligne, colonne] par cellule.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>rows</param_name>
+      <param_description>un entier positif ou un vecteur d'entiers positifs.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>columns</param_name>
+      <param_description>un entier positif, un vecteur d'entiers positifs, ou des noms de variables (un texte, un tableau de string ou un cell de textes) quand <b>Data</b> est une table.</param_description>
+    </param_input_item>
+  </param_input>
+  <description>
+    <p><b>addStyle(t, s)</b> applique le style <b>s</b> à toute la table, comme <b>addStyle(t, s, 'table', '')</b>.</p>
+    <p><b>addStyle(t, s, target, index)</b> l'applique aux cellules, lignes ou colonnes données par <b>index</b>. Le nom de la cible est insensible à la casse.</p>
+    <p>Chaque appel ajoute une ligne à la propriété en lecture seule <b>StyleConfigurations</b> de la table. Les styles s'appliquent dans l'ordre d'ajout : quand deux styles fixent la même propriété d'une cellule, le dernier ajouté l'emporte, quelle que soit sa cible. Une propriété vide dans un style garde la valeur donnée par les styles précédents, ou par la table (<b>BackgroundColor</b>, <b>ForegroundColor</b>, propriétés de police).</p>
+    <p>Les indices ne sont pas comparés à la taille de <b>Data</b> : un style sur une ligne ou une colonne qui n'existe pas est conservé et ne dessine rien. Changer <b>Data</b> conserve les styles.</p>
+    <p><b>removeStyle</b> retire des styles.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Styles sur une cellule, une ligne et une colonne.</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure('Position', [100 100 420 180]);
+t = uitable(f, 'Data', magic(4), 'Position', [10 10 400 160]);
+addStyle(t, uistyle('BackgroundColor', [1 0.65 0]), 'cell', [2 3; 4 1]);
+addStyle(t, uistyle('FontColor', 'b', 'FontWeight', 'bold'), 'row', 1);
+addStyle(t, uistyle('HorizontalAlignment', 'center', 'FontAngle', 'italic'), 'column', 4);
+t.StyleConfigurations]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/3_ui_controls/uistyle">uistyle</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/3_ui_controls/removeStyle">removeStyle</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/3_ui_controls/uitable">uitable</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

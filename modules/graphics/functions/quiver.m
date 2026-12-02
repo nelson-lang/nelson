@@ -15,9 +15,9 @@ function varargout = quiver(varargin)
   [x, y, u, v, args, autoXY] = parseQuiverData(args);
   [args, filled] = extractQuiverFilledFlag(args);
   [scaleArgs, lineArgs, propertyPairs] = parseQuiverTail(args);
-  keepBox = quiverKeepBox(parent);
+  setBox = newplotResetsAxes(parent);
   ax = targetAxes(parent);
-  if ~keepBox
+  if setBox
     ax.Box = 'on';
   end
   constructorArgs = {'Parent', parentForObject(parent, ax), 'XData', x, 'YData', y, ...
@@ -45,20 +45,6 @@ function [parent, args] = parseQuiverParent(args)
   end
 end
 %=============================================================================
-function keepBox = quiverKeepBox(parent)
-  keepBox = false;
-  if isempty(parent)
-    fig = groot().CurrentFigure;
-    if ~isempty(fig) && isscalar(fig.CurrentAxes) && isgraphics(fig.CurrentAxes, 'axes')
-      keepBox = strcmp(fig.CurrentAxes.NextPlot, 'add');
-    end
-  elseif isgraphics(parent, 'axes')
-    keepBox = strcmp(parent.NextPlot, 'add');
-  elseif isgraphics(parent, 'hggroup')
-    ax = ancestor(parent, 'axes');
-    keepBox = strcmp(ax.NextPlot, 'add');
-  end
-end
 %=============================================================================
 function [x, y, u, v, args, autoXY] = parseQuiverData(args)
   firstTail = firstTailArgument(args);

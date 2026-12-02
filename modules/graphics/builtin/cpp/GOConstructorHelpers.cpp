@@ -23,6 +23,7 @@
 #include "GOUIControl.h"
 #include "GOGObjectsProperty.hpp"
 #include "GOCallbackProperty.hpp"
+#include "GOHeldDefaultProperties.hpp"
 //=============================================================================
 namespace Nelson::GraphicsGateway {
 //=============================================================================
@@ -39,6 +40,8 @@ static void
 finalizeConstruction(GraphicsObject* fp);
 static void
 runCreateFcn(GraphicsObject* fp);
+static GraphicsObject*
+prospectiveParent(GraphicsObject* fp, const ArrayOfVector& arg);
 static void
 discardFailedObject(GraphicsObject* fp, go_handle thisHandle);
 //=============================================================================
@@ -54,6 +57,10 @@ GOCommonConstructorHelper(GraphicsObject* fp, const ArrayOfVector& arg)
     // -1)) would otherwise stay in the axes as a half-built child and throw again from every
     // later paint; a paint driven by the Qt event loop then aborts the process.
     try {
+        if (hasHeldDefaultProperties()) {
+            // the defaults of the figure and of the containers come before the values given
+            applyHeldDefaultProperties(fp, prospectiveParent(fp, arg));
+        }
         processProperties(fp, t, isAutoParent, hasExplicitParent);
 
         if (isAutoParent) {
@@ -240,6 +247,39 @@ discardFailedObject(GraphicsObject* fp, go_handle thisHandle)
     }
     // Detaches it from the parent it may already have joined, then frees the handle.
     deleteGraphicsObject(thisHandle, false, true);
+}
+//=============================================================================
+GraphicsObject*
+prospectiveParent(GraphicsObject* fp, const ArrayOfVector& arg)
+{
+    // The parent the object will join: the one named, else the current axes (or the current
+    // figure, which makes an axes for it).
+    bool isAutoParent = true;
+    for (size_t k = 0; k + 1 < arg.size(); k += 2) {
+        if (!arg[k].isRowVectorCharacterArray() && !arg[k].isScalarStringArray()) {
+            continue;
+        }
+        std::wstring propname = fp->resolvePartialPropertyName(arg[k].asWideString());
+        if (propname == GO_AUTO_PARENT_PROPERTY_NAME_STR) {
+            isAutoParent = arg[k + 1].asWideString() == GO_PROPERTY_VALUE_ON_STR;
+        } else if (isParentPropertyName(propname) && arg[k + 1].isGraphicsObject()
+            && arg[k + 1].isScalar()) {
+            int64 handle = arg[k + 1].asGraphicsObjectScalar();
+            return handle < HANDLE_OFFSET_OBJECT
+                ? static_cast<GraphicsObject*>(findGOFigure(handle))
+                : findGraphicsObject(handle, false);
+        }
+    }
+    if (!isAutoParent) {
+        return nullptr;
+    }
+    GOFigure* fig = getCurrentGOFigure();
+    if (!fig) {
+        return nullptr;
+    }
+    int64 current = fig->findGoProperty(GO_CURRENT_AXES_PROPERTY_NAME_STR);
+    GraphicsObject* axis = current != 0 ? findGraphicsObject(current, false) : nullptr;
+    return axis ? axis : static_cast<GraphicsObject*>(fig);
 }
 //=============================================================================
 } // namespace Nelson::GraphicsGateway
