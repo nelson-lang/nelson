@@ -210,7 +210,8 @@ export function paintFigure2D(
         trace(pts);
         ctx.closePath();
         ctx.fillStyle = p.fill;
-        ctx.fill();
+        // Even-odd, as the software raster and the exports fill a self-intersecting face.
+        ctx.fill('evenodd');
         if (p.stroke) {
           ctx.strokeStyle = p.stroke;
           ctx.lineWidth = p.width || 1;

@@ -11,6 +11,7 @@
 #include <chrono>
 #include <QtWidgets/QApplication>
 #include <QtCore/QException>
+#include <QtCore/QThread>
 #include <mutex>
 #include <atomic>
 #include "ProcessEvents.hpp"
@@ -46,7 +47,17 @@ public:
     void
     processEvents(bool bWaitEvents)
     {
-        std::lock_guard<std::recursive_mutex> lock(mutex);
+        // Off the GUI thread, skip a pump busy elsewhere: the GUI thread can be pumping
+        // while it waits for a callback that runs pause() on the evaluator thread.
+        std::unique_lock<std::recursive_mutex> lock(mutex, std::defer_lock);
+        QCoreApplication* qtApp = QCoreApplication::instance();
+        if (qtApp != nullptr && QThread::currentThread() != qtApp->thread()) {
+            if (!lock.try_lock()) {
+                return;
+            }
+        } else {
+            lock.lock();
+        }
 
         auto now = getEpoch();
         uint64 delay = bWaitEvents ? waitTime.load() : uint64(1);

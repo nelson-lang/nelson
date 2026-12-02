@@ -169,92 +169,6 @@ namespace {
         return index;
     }
     //=============================================================================
-    bool
-    sameXY(const point& a, const point& b)
-    {
-        constexpr double eps = 1e-12;
-        return std::abs(a.x - b.x) <= eps && std::abs(a.y - b.y) <= eps;
-    }
-    //=============================================================================
-    bool
-    finitePoint(const point& value)
-    {
-        return std::isfinite(value.x) && std::isfinite(value.y) && std::isfinite(value.z);
-    }
-    //=============================================================================
-    bool
-    flatXYRun(const std::vector<const point*>& run)
-    {
-        if (run.empty()) {
-            return true;
-        }
-        const double z0 = run.front()->z;
-        for (const point* vertex : run) {
-            if (std::abs(vertex->z - z0) > 1e-12) {
-                return false;
-            }
-        }
-        return true;
-    }
-    //=============================================================================
-    bool
-    concaveXYRun(std::vector<const point*> run)
-    {
-        if (run.size() > 1 && sameXY(*run.front(), *run.back())) {
-            run.pop_back();
-        }
-        if (run.size() < 4 || !flatXYRun(run)) {
-            return false;
-        }
-        bool sawPositive = false;
-        bool sawNegative = false;
-        constexpr double eps = 1e-12;
-        for (size_t i = 0; i < run.size(); ++i) {
-            const point& a = *run[i];
-            const point& b = *run[(i + 1) % run.size()];
-            const point& c = *run[(i + 2) % run.size()];
-            const double abx = b.x - a.x;
-            const double aby = b.y - a.y;
-            const double bcx = c.x - b.x;
-            const double bcy = c.y - b.y;
-            const double cross = abx * bcy - aby * bcx;
-            if (cross > eps) {
-                sawPositive = true;
-            } else if (cross < -eps) {
-                sawNegative = true;
-            }
-            if (sawPositive && sawNegative) {
-                return true;
-            }
-        }
-        return false;
-    }
-    //=============================================================================
-    bool
-    hasConcaveFilledXYRun(const FaceList& faces)
-    {
-        for (const Face& face : faces) {
-            if (face.FaceColorMode == ColorMode::None) {
-                continue;
-            }
-            std::vector<const point*> run;
-            for (const point& vertex : face.vertices) {
-                if (!finitePoint(vertex)) {
-                    if (concaveXYRun(run)) {
-                        return true;
-                    }
-                    run.clear();
-                    continue;
-                }
-                run.push_back(&vertex);
-            }
-            if (concaveXYRun(run)) {
-                return true;
-            }
-        }
-        return false;
-    }
-    //=============================================================================
     std::vector<unsigned char>
     cropAndOrientRGBA(const RGBAImageView& src, int sx, int sy, int sw, int sh, bool mirrorX,
         bool mirrorY, int& outW, int& outH)
@@ -594,28 +508,6 @@ namespace {
                 drewPixel = true;
             }
         }
-    }
-    //=============================================================================
-    // Newell normal of a polygon outline: robust to collinear leading vertices,
-    // which the first-three-vertices cross product is not (a rectangle with a
-    // mid-edge vertex).
-    static point
-    scenePolygonNormal(const std::vector<point>& vertices)
-    {
-        point n(0, 0, 0);
-        const size_t count = vertices.size();
-        for (size_t i = 0; i < count; ++i) {
-            const point& a = vertices[i];
-            const point& b = vertices[(i + 1) % count];
-            n.x += (a.y - b.y) * (a.z + b.z);
-            n.y += (a.z - b.z) * (a.x + b.x);
-            n.z += (a.x - b.x) * (a.y + b.y);
-        }
-        const double norm = std::sqrt(n.x * n.x + n.y * n.y + n.z * n.z);
-        if (!std::isfinite(norm) || norm <= 0) {
-            return point(0, 0, 1);
-        }
-        return point(n.x / norm, n.y / norm, n.z / norm);
     }
     //=============================================================================
     //=============================================================================
@@ -992,9 +884,6 @@ RenderWeb::tryPushWebGlPatch(const FaceList& faces, const PatchRenderOptions& op
     if (!drawFaces && !drawEdges) {
         return false;
     }
-    if (drawFaces && hasConcaveFilledXYRun(faces)) {
-        return false;
-    }
     // The WebGL line program strokes every edge with one uniform color. Edge colors
     // that vary normally go to the software path; while capturing a 3D axes a
     // wireframe is instead emitted as a de-indexed line mesh with per-vertex colors,
@@ -1107,24 +996,67 @@ RenderWeb::tryPushWebGlPatch(const FaceList& faces, const PatchRenderOptions& op
     }
     WebGlVertexMap vertexMap;
     vertexMap.reserve(vertexCountEstimate);
-    auto flushRun = [&](const std::vector<uint32_t>& run) {
-        if (run.size() < 2) {
-            return;
-        }
-        if (drawEdges) {
-            for (size_t i = 1; i < run.size(); ++i) {
-                mesh.lineIndices.push_back(run[i - 1]);
-                mesh.lineIndices.push_back(run[i]);
-            }
-            mesh.lineIndices.push_back(run.back());
-            mesh.lineIndices.push_back(run.front());
-        }
-        for (size_t i = 2; i < run.size(); ++i) {
-            mesh.triangleIndices.push_back(run.front());
-            mesh.triangleIndices.push_back(run[i - 1]);
-            mesh.triangleIndices.push_back(run[i]);
-        }
-    };
+    // run: mesh indices of one finite run; runVertices: their face vertex
+    // indices (increasing); runColors: their RGBA, four floats each.
+    std::vector<std::array<size_t, 3>> runTriangles;
+    std::vector<PatchSplitVertex> runSplits;
+    auto flushRun
+        = [&](const Face& face, const std::vector<uint32_t>& run,
+              const std::vector<size_t>& runVertices, const std::vector<float>& runColors) {
+              if (run.size() < 2) {
+                  return;
+              }
+              if (drawEdges) {
+                  for (size_t i = 1; i < run.size(); ++i) {
+                      mesh.lineIndices.push_back(run[i - 1]);
+                      mesh.lineIndices.push_back(run[i]);
+                  }
+                  mesh.lineIndices.push_back(run.back());
+                  mesh.lineIndices.push_back(run.front());
+              }
+              if (!drawFaces) {
+                  // Never drawn; the mesh only needs a triangle list.
+                  for (size_t i = 2; i < run.size(); ++i) {
+                      mesh.triangleIndices.push_back(run.front());
+                      mesh.triangleIndices.push_back(run[i - 1]);
+                      mesh.triangleIndices.push_back(run[i]);
+                  }
+                  return;
+              }
+              runTriangles.clear();
+              runSplits.clear();
+              triangulatePatchSubPath(face.vertices, runVertices, runTriangles, runSplits);
+              auto position = [&](size_t vertexIndex) {
+                  return static_cast<size_t>(
+                      std::lower_bound(runVertices.begin(), runVertices.end(), vertexIndex)
+                      - runVertices.begin());
+              };
+              std::vector<uint32_t> splitIndices;
+              splitIndices.reserve(runSplits.size());
+              for (const PatchSplitVertex& split : runSplits) {
+                  const size_t from = position(split.from);
+                  const size_t to = position(split.to);
+                  const point vertex
+                      = lerpPatchPoint(face.vertices[split.from], face.vertices[split.to], split.t);
+                  float rgba[4];
+                  for (size_t k = 0; k < 4; ++k) {
+                      const float c0 = runColors[from * 4 + k];
+                      const float c1 = runColors[to * 4 + k];
+                      rgba[k] = c0 + static_cast<float>(split.t) * (c1 - c0);
+                  }
+                  splitIndices.push_back(appendWebGlVertex(mesh, vertexMap, true,
+                      static_cast<float>(vertex.x - ox), static_cast<float>(vertex.y - oy),
+                      static_cast<float>(vertex.z - oz), rgba[0], rgba[1], rgba[2], rgba[3]));
+              }
+              const size_t vertexCount = face.vertices.size();
+              for (const auto& triangle : runTriangles) {
+                  for (size_t corner : triangle) {
+                      mesh.triangleIndices.push_back(corner < vertexCount
+                              ? run[position(corner)]
+                              : splitIndices[corner - vertexCount]);
+                  }
+              }
+          };
 
     for (const Face& face : faces) {
         if ((face.FaceColorMode != ColorMode::None) != drawFaces
@@ -1137,11 +1069,15 @@ RenderWeb::tryPushWebGlPatch(const FaceList& faces, const PatchRenderOptions& op
             return false;
         }
         std::vector<uint32_t> run;
+        std::vector<size_t> runVertices;
+        std::vector<float> runColors;
         for (size_t vertexIndex = 0; vertexIndex < face.vertices.size(); ++vertexIndex) {
             const point& vertex = face.vertices[vertexIndex];
             if (!std::isfinite(vertex.x) || !std::isfinite(vertex.y) || !std::isfinite(vertex.z)) {
-                flushRun(run);
+                flushRun(face, run, runVertices, runColors);
                 run.clear();
+                runVertices.clear();
+                runColors.clear();
                 continue;
             }
             float r = 0.0;
@@ -1185,8 +1121,10 @@ RenderWeb::tryPushWebGlPatch(const FaceList& faces, const PatchRenderOptions& op
                 static_cast<float>(vertex.x - ox), static_cast<float>(vertex.y - oy),
                 static_cast<float>(vertex.z - oz), r, g, b, a);
             run.push_back(index);
+            runVertices.push_back(vertexIndex);
+            runColors.insert(runColors.end(), { r, g, b, a });
         }
-        flushRun(run);
+        flushRun(face, run, runVertices, runColors);
     }
     if (mesh.positions.empty() || mesh.triangleIndices.empty()
         || (drawEdges && mesh.lineIndices.empty())) {
@@ -1605,15 +1543,51 @@ RenderWeb::tryPushZBufferedPatch(const FaceList& faces, const PatchRenderOptions
         if (face.FaceColorMode == ColorMode::None || face.vertices.size() < 3) {
             continue;
         }
-        // NaN vertices split a face into runs; fan-triangulate each run on its own.
+        // NaN vertices split a face into runs; each run is triangulated on its own
+        // (a concave or self-intersecting run is filled inside its outline only).
         std::vector<SurfaceVertex> run;
+        std::vector<size_t> runVertices;
         run.reserve(face.vertices.size());
+        runVertices.reserve(face.vertices.size());
+        std::vector<std::array<size_t, 3>> triangles;
+        std::vector<PatchSplitVertex> splits;
         auto flushRun = [&]() {
-            for (size_t i = 2; i < run.size(); ++i) {
-                rasterizeTriangle(
-                    run[0], run[i - 1], run[i], false, zbuffer, rgba, width, height, drewPixel);
+            triangles.clear();
+            splits.clear();
+            triangulatePatchSubPath(face.vertices, runVertices, triangles, splits);
+            auto position = [&](size_t vertexIndex) {
+                return static_cast<size_t>(
+                    std::lower_bound(runVertices.begin(), runVertices.end(), vertexIndex)
+                    - runVertices.begin());
+            };
+            const size_t vertexCount = face.vertices.size();
+            const size_t runSize = run.size();
+            for (const PatchSplitVertex& split : splits) {
+                const SurfaceVertex from = run[position(split.from)];
+                const SurfaceVertex to = run[position(split.to)];
+                const double t = split.t;
+                const point vertex
+                    = lerpPatchPoint(face.vertices[split.from], face.vertices[split.to], t);
+                SurfaceVertex sv;
+                sv.z = mapXYZ(vertex.x, vertex.y, vertex.z, sv.x, sv.y);
+                sv.x *= scale;
+                sv.y *= scale;
+                sv.r = from.r + t * (to.r - from.r);
+                sv.g = from.g + t * (to.g - from.g);
+                sv.b = from.b + t * (to.b - from.b);
+                sv.a = from.a + t * (to.a - from.a);
+                run.push_back(sv);
+            }
+            auto corner = [&](size_t index) -> const SurfaceVertex& {
+                return index < vertexCount ? run[position(index)]
+                                           : run[runSize + (index - vertexCount)];
+            };
+            for (const auto& triangle : triangles) {
+                rasterizeTriangle(corner(triangle[0]), corner(triangle[1]), corner(triangle[2]),
+                    false, zbuffer, rgba, width, height, drewPixel);
             }
             run.clear();
+            runVertices.clear();
         };
         for (size_t vertexIndex = 0; vertexIndex < face.vertices.size(); ++vertexIndex) {
             SurfaceVertex sv;
@@ -1624,6 +1598,7 @@ RenderWeb::tryPushZBufferedPatch(const FaceList& faces, const PatchRenderOptions
             depthSum += sv.z;
             depthCount++;
             run.push_back(sv);
+            runVertices.push_back(vertexIndex);
         }
         flushRun();
     }
@@ -1836,20 +1811,28 @@ RenderWeb::tryPushScenePatch(
                     polygon = renderClipPolygon(m_dataClip, polygon);
                 }
                 if (polygon.size() >= 3) {
-                    // Ear-clip the (clipped) outline so a concave face is filled
-                    // inside its boundary only.
-                    Face outline;
-                    outline.vertices.reserve(polygon.size());
+                    // Triangulate the (clipped) outline so a concave or
+                    // self-intersecting face is filled inside its boundary only.
+                    std::vector<point> outline;
+                    outline.reserve(polygon.size());
                     for (const coloredPoint& p : polygon) {
-                        outline.vertices.emplace_back(p.x, p.y, p.z);
+                        outline.emplace_back(p.x, p.y, p.z);
                     }
                     std::vector<size_t> indices(polygon.size());
                     for (size_t k = 0; k < indices.size(); ++k) {
                         indices[k] = k;
                     }
                     std::vector<std::array<size_t, 3>> triangles;
-                    collectPatchSubPathTriangles(
-                        outline, indices, scenePolygonNormal(outline.vertices), triangles);
+                    std::vector<PatchSplitVertex> splits;
+                    triangulatePatchSubPath(outline, indices, triangles, splits);
+                    for (const PatchSplitVertex& split : splits) {
+                        const coloredPoint& a = polygon[split.from];
+                        const coloredPoint& b = polygon[split.to];
+                        const double t = split.t;
+                        polygon.emplace_back(a.x + t * (b.x - a.x), a.y + t * (b.y - a.y),
+                            a.z + t * (b.z - a.z), a.r + t * (b.r - a.r), a.g + t * (b.g - a.g),
+                            a.b + t * (b.b - a.b), a.a + t * (b.a - a.a));
+                    }
                     if (translucentFace) {
                         WebDeferredTranslucentPolygon deferred;
                         deferred.vertices.resize(polygon.size());

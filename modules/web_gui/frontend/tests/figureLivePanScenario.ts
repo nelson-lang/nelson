@@ -21,8 +21,12 @@ export async function figureLivePanScenario(page: Page) {
     timeout: 120000,
   });
   await run(
-    "close('all'); f=figure('Name','Live pan','WindowStyle','docked'); a1=subplot(2,2,1); plot(1:5); title('Signal'); a2=subplot(2,2,2); t=linspace(0,4*pi,200); plot3(cos(t),sin(t),t); title('Helix'); a3=subplot(2,2,3); surf(peaks(25)); title('Surface'); a4=subplot(2,2,4); plot(5:-1:1); title('Other'); drawnow(); slots=[a1.Position;a2.Position;a3.Position;a4.Position]"
+    "close('all'); f=figure('Name','Live pan','WindowStyle','docked'); a1=subplot(2,2,1); plot(1:5); title('Signal'); a2=subplot(2,2,2); t=linspace(0,4*pi,200); plot3(cos(t),sin(t),t); title('Helix'); a3=subplot(2,2,3); surf(peaks(25)); title('Surface'); a4=subplot(2,2,4); plot(5:-1:1); title('Other'); drawnow()"
   );
+  const show = async () => {
+    await page.getByRole('tab', { name: /Live pan/ }).click();
+    await waitForFigureLayout(page);
+  };
   await page.getByRole('tab', { name: /Live pan/ }).click();
   await showFigureBars(page);
   await page.getByRole('button', { name: 'Properties', exact: true }).click();
@@ -41,6 +45,10 @@ export async function figureLivePanScenario(page: Page) {
         .selectOption(projection);
       await page.getByRole('button', { name: 'Fit', exact: true }).click();
       await ready();
+      // The projection decides the room a 3D cell takes, so the grid layout is read for each
+      // projection; the command also waits until the inspector shows the fitted limits.
+      await run('slots=[a1.Position;a2.Position;a3.Position;a4.Position]');
+      await show();
       const initial = await page.getByRole('textbox', { name: 'XLim', exact: true }).inputValue();
       const drawing = page.locator('.figure-panel__canvas');
       const reference = await drawing.screenshot();
@@ -74,10 +82,10 @@ export async function figureLivePanScenario(page: Page) {
       await ready();
       await expect(page.getByRole('textbox', { name: 'XLim', exact: true })).toHaveValue(initial);
       await expect.poll(async () => (await drawing.screenshot()).equals(reference)).toBe(true);
+      await run('asserts.isapprox([a1.Position;a2.Position;a3.Position;a4.Position],slots,2e-3)');
+      await show();
     }
   }
-  await run(
-    'asserts.isapprox([a1.Position;a2.Position;a3.Position;a4.Position],slots,1e-12); close(f)'
-  );
+  await run('close(f)');
 }
 //=============================================================================

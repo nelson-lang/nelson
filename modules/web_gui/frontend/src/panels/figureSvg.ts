@@ -78,7 +78,7 @@ function primitiveToSvg(p: DrawPrimitive): string {
         .map(([x, y]) => `${x},${y}`)
         .join(' ');
       const stroke = p.stroke ? ` stroke="${p.stroke}" stroke-width="${p.width ?? 1}"` : '';
-      return `<polygon points="${pts}" fill="${p.fill}"${stroke}/>`;
+      return `<polygon points="${pts}" fill="${p.fill}" fill-rule="evenodd"${stroke}/>`;
     }
     case 'image':
       return (

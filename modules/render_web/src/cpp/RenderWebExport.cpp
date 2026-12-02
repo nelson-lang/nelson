@@ -244,7 +244,8 @@ webPrimitivesToSvgFile(const std::vector<WebDrawPrimitive>& primitives, int widt
                 svg << " fill=\"none\" stroke=\"" << p.color << "\" stroke-width=\""
                     << std::max(1.0, p.width) << "\"" << dashAttr(p.dash);
             } else {
-                svg << " fill=\"" << p.color << "\"";
+                // Even-odd, as the raster fills a self-intersecting face.
+                svg << " fill=\"" << p.color << "\" fill-rule=\"evenodd\"";
                 if (!p.stroke.empty()) {
                     svg << " stroke=\"" << p.stroke << "\" stroke-width=\""
                         << std::max(1.0, p.width) << "\"";

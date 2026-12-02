@@ -8,6 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #include "nlsQtWarnings.h"
+#include <QtWidgets/QApplication>
 #include <QtWidgets/QTableWidget>
 #include <QtWidgets/QHeaderView>
 #include <algorithm>
@@ -25,79 +26,33 @@ namespace Nelson {
 //=============================================================================
 namespace {
     //=============================================================================
+    static QColor
+    toQColor(const std::vector<double>& rgb)
+    {
+        if (rgb.size() < 3) {
+            return QColor(33, 33, 33);
+        }
+        return QColor::fromRgb((int)std::lround(rgb[0] * 255.0), (int)std::lround(rgb[1] * 255.0),
+            (int)std::lround(rgb[2] * 255.0));
+    }
+    //=============================================================================
+    // Both headers keep this font whatever the table font is.
+    static QFont
+    headerFont(bool bold)
+    {
+        QFont font = QApplication::font();
+        font.setPixelSize((int)UITableLayout::headerFontPixels);
+        font.setWeight(bold ? QFont::DemiBold : QFont::Normal);
+        font.setItalic(false);
+        return font;
+    }
+    //=============================================================================
+    // Pixel extent of item k of a run of sizes, rounded so that the sum keeps
+    // the fractional total.
     static int
-    pixelWidth(double value)
+    roundedExtent(double size, size_t k)
     {
-        if (!std::isfinite(value) || value <= 0) {
-            return 76;
-        }
-        return std::max(1, (int)std::lround(value));
-    }
-    //=============================================================================
-    static std::vector<int>
-    columnPixelWidths(const ArrayOf& columnWidth, indexType columns)
-    {
-        std::vector<int> widths((size_t)columns, 76);
-        if (columns == 0 || columnWidth.isEmpty()) {
-            return widths;
-        }
-        if (columnWidth.isNumeric()) {
-            ArrayOf numericWidths(columnWidth);
-            numericWidths.promoteType(NLS_DOUBLE);
-            const double* values = (const double*)numericWidths.dataPointer();
-            if (numericWidths.isScalar()) {
-                std::fill(widths.begin(), widths.end(), pixelWidth(values[0]));
-            } else {
-                const indexType count = std::min(columns, numericWidths.elementCount());
-                for (indexType k = 0; k < count; ++k) {
-                    widths[(size_t)k] = pixelWidth(values[k]);
-                }
-            }
-            return widths;
-        }
-        if (!columnWidth.isCell()) {
-            return widths;
-        }
-        const ArrayOf* elements = (const ArrayOf*)columnWidth.dataPointer();
-        const indexType count = std::min(columns, columnWidth.elementCount());
-        for (indexType k = 0; k < count; ++k) {
-            ArrayOf element = elements[k];
-            if (element.isNumeric() && element.isScalar()) {
-                widths[(size_t)k] = pixelWidth(ArrayOf(element).asDoubleScalar());
-            }
-        }
-        return widths;
-    }
-    //=============================================================================
-    static std::wstring
-    cellTextOf(const ArrayOf& data, indexType row, indexType column)
-    {
-        indexType rows = data.rows();
-        if (data.isCell()) {
-            const ArrayOf* elements = (const ArrayOf*)data.dataPointer();
-            ArrayOf element = elements[row + column * rows];
-            if (element.isRowVectorCharacterArray() || element.isScalarStringArray()) {
-                return ArrayOf(element).asWideString();
-            }
-            if (element.isNumeric() && element.isScalar()) {
-                wchar_t buffer[64];
-                swprintf(buffer, 64, L"%g", ArrayOf(element).asDoubleScalar());
-                return buffer;
-            }
-            if (element.isLogical() && element.isScalar()) {
-                return ArrayOf(element).asDoubleScalar() != 0 ? L"true" : L"false";
-            }
-            return L"";
-        }
-        if (data.isNumeric() || data.isLogical()) {
-            ArrayOf asDouble(data);
-            asDouble.promoteType(NLS_DOUBLE);
-            const double* values = (const double*)asDouble.dataPointer();
-            wchar_t buffer[64];
-            swprintf(buffer, 64, L"%g", values[row + column * rows]);
-            return buffer;
-        }
-        return L"";
+        return (int)(std::lround(size * (double)(k + 1)) - std::lround(size * (double)k));
     }
     //=============================================================================
     class UITableBinding : public QtUIComponentBinding
@@ -120,11 +75,14 @@ namespace {
             table->setShowGrid(true);
             table->setFrameShape(QFrame::Box);
             table->setLineWidth(1);
+            table->setAlternatingRowColors(false);
+            // the reference clips long texts
+            table->setTextElideMode(Qt::ElideNone);
             table->horizontalHeader()->setSectionResizeMode(QHeaderView::Fixed);
             table->verticalHeader()->setSectionResizeMode(QHeaderView::Fixed);
+            table->horizontalHeader()->setMinimumSectionSize(1);
+            table->verticalHeader()->setMinimumSectionSize(1);
             table->horizontalHeader()->setDefaultAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-            table->verticalHeader()->setDefaultAlignment(Qt::AlignHCenter | Qt::AlignVCenter);
-            table->verticalHeader()->setFixedWidth(40);
             QObject::connect(
                 table, &QTableWidget::cellChanged, table, [this, table](int row, int column) {
                     QTableWidgetItem* item = table->item(row, column);
@@ -144,23 +102,43 @@ namespace {
         QString
         additionalStyleSheet() override
         {
+            QString family = QApplication::font().family();
+            family.replace(QLatin1Char('"'), QStringLiteral("\\\""));
             return QStringLiteral("QTableWidget {"
-                                  " border: 1px solid #7f7f7f;"
-                                  " gridline-color: #8c8c8c;"
+                                  " border: 1px solid #7d7d7d;"
+                                  " gridline-color: #7d7d7d;"
                                   " background: #ffffff;"
-                                  " alternate-background-color: #f2f2f2;"
                                   " outline: 0;"
                                   "}"
-                                  "QHeaderView::section {"
-                                  " background: #f2f2f2;"
-                                  " border: 1px solid #8c8c8c;"
-                                  " padding-left: 4px;"
-                                  " padding-right: 4px;"
-                                  " min-height: 24px;"
+                                  "QHeaderView {"
+                                  " font-family: \"%1\";"
+                                  " font-size: %2px;"
+                                  " font-weight: 600;"
+                                  " font-style: normal;"
+                                  " color: #212121;"
+                                  " background: #ffffff;"
                                   "}"
-                                  "QTableWidget::item {"
+                                  "QHeaderView::section {"
+                                  " background: #f5f5f5;"
+                                  " border: none;"
+                                  " border-right: 1px solid #7d7d7d;"
+                                  " border-bottom: 1px solid #7d7d7d;"
                                   " padding-left: 4px;"
                                   " padding-right: 4px;"
+                                  "}"
+                                  "QTableCornerButton::section {"
+                                  " background: #f5f5f5;"
+                                  " border: none;"
+                                  " border-right: 1px solid #7d7d7d;"
+                                  " border-bottom: 1px solid #7d7d7d;"
+                                  "}"
+                                  "QHeaderView::section:vertical {"
+                                  " padding-top: 2px;"
+                                  "}"
+                                  // the item view adds its own text margin
+                                  "QTableWidget::item {"
+                                  " padding-left: 0px;"
+                                  " padding-right: 0px;"
                                   "}"
                                   "QScrollBar:horizontal {"
                                   " height: 16px;"
@@ -175,7 +153,27 @@ namespace {
                                   "QScrollBar::sub-line {"
                                   " background: #eeeeee;"
                                   " border: none;"
-                                  "}");
+                                  "}")
+                .arg(family)
+                .arg((int)UITableLayout::headerFontPixels);
+        }
+        //=============================================================================
+        // FontSize follows FontUnits (points by default), not pixels.
+        QFont
+        modelFont() override
+        {
+            QFont font = QtUIComponentBinding::modelFont();
+            UITableLayout layout = currentLayout();
+            font.setPixelSize(std::max(1, (int)std::lround(layout.fontPixels)));
+            return font;
+        }
+        //=============================================================================
+        void
+        applyPositionToWidget() override
+        {
+            QtUIComponentBinding::applyPositionToWidget();
+            // shared column widths depend on the table width
+            refreshTableFromData();
         }
         //=============================================================================
         void
@@ -185,10 +183,19 @@ namespace {
             if (!table) {
                 return;
             }
-            if (isNewWidget || model->hasChanged(GO_DATA_PROPERTY_NAME_STR)
-                || model->hasChanged(GO_COLUMN_NAME_PROPERTY_NAME_STR)
-                || model->hasChanged(GO_COLUMN_WIDTH_PROPERTY_NAME_STR)
-                || model->hasChanged(GO_COLUMN_EDITABLE_PROPERTY_NAME_STR)) {
+            static const std::vector<std::wstring> layoutProperties
+                = { GO_DATA_PROPERTY_NAME_STR, GO_COLUMN_NAME_PROPERTY_NAME_STR,
+                      GO_ROW_NAME_PROPERTY_NAME_STR, GO_COLUMN_WIDTH_PROPERTY_NAME_STR,
+                      GO_COLUMN_EDITABLE_PROPERTY_NAME_STR, GO_ROW_STRIPING_PROPERTY_NAME_STR,
+                      GO_BACKGROUND_COLOR_PROPERTY_NAME_STR, GO_FOREGROUND_COLOR_PROPERTY_NAME_STR,
+                      GO_FONT_SIZE_PROPERTY_NAME_STR, GO_FONT_UNITS_PROPERTY_NAME_STR,
+                      GO_FONT_NAME_PROPERTY_NAME_STR, GO_FONT_WEIGHT_PROPERTY_NAME_STR,
+                      GO_FONT_ANGLE_PROPERTY_NAME_STR, GO_STYLE_CONFIGURATIONS_PROPERTY_NAME_STR };
+            bool layoutChanged = isNewWidget;
+            for (const std::wstring& name : layoutProperties) {
+                layoutChanged = layoutChanged || model->hasChanged(name);
+            }
+            if (layoutChanged) {
                 refreshTableFromData();
             }
             if (isNewWidget || model->hasChanged(GO_SELECTION_TYPE_PROPERTY_NAME_STR)
@@ -207,13 +214,22 @@ namespace {
                         ? QAbstractItemView::ExtendedSelection
                         : QAbstractItemView::SingleSelection);
             }
-            if (isNewWidget || model->hasChanged(GO_ROW_STRIPING_PROPERTY_NAME_STR)) {
-                table->setAlternatingRowColors(model->stringCheck(
-                    GO_ROW_STRIPING_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR));
-            }
         }
         //=============================================================================
     private:
+        //=============================================================================
+        UITableLayout
+        currentLayout()
+        {
+            double width = 0;
+            double height = 0;
+            if (widget) {
+                // the frame draws the right edge of the last column
+                width = widget->width() - 1;
+                height = widget->height();
+            }
+            return static_cast<GOUITable*>(model)->computeLayout(width, height);
+        }
         //=============================================================================
         void
         refreshTableFromData()
@@ -222,37 +238,35 @@ namespace {
             if (!table) {
                 return;
             }
+            const QSignalBlocker blocker(table);
+            UITableLayout layout = currentLayout();
             ArrayOf data = model->findArrayOfProperty(GO_DATA_PROPERTY_NAME_STR);
-            indexType rows = data.isEmpty() ? 0 : data.rows();
-            indexType columns = data.isEmpty() ? 0 : data.columns();
+            const indexType rows = data.isEmpty() ? 0 : data.rows();
+            const indexType dataColumns = data.isEmpty() ? 0 : data.columns();
+            const size_t columns = layout.columnWidths.size();
             table->setRowCount((int)rows);
             table->setColumnCount((int)columns);
-            table->horizontalHeader()->setFixedHeight(27);
-            table->verticalHeader()->setFixedWidth(40);
-            table->verticalHeader()->setDefaultSectionSize(24);
-            std::vector<int> widths = columnPixelWidths(
-                model->findArrayOfProperty(GO_COLUMN_WIDTH_PROPERTY_NAME_STR), columns);
-            for (indexType column = 0; column < columns; ++column) {
-                table->setColumnWidth((int)column, widths[(size_t)column]);
+
+            QHeaderView* horizontal = table->horizontalHeader();
+            horizontal->setVisible(layout.showColumnHeader);
+            horizontal->setFixedHeight((int)UITableLayout::headerHeight);
+            for (size_t c = 0; c < columns; ++c) {
+                table->setColumnWidth(
+                    (int)c, std::max(1, (int)std::lround(layout.columnWidths[c])));
+                QTableWidgetItem* header = new QTableWidgetItem(
+                    layout.showColumnHeader ? wstringToQString(layout.columnLabels[c]) : QString());
+                header->setFont(headerFont(true));
+                header->setForeground(QColor(33, 33, 33));
+                header->setTextAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+                table->setHorizontalHeaderItem((int)c, header);
             }
-            for (indexType row = 0; row < rows; ++row) {
-                table->setRowHeight((int)row, 24);
+
+            QHeaderView* vertical = table->verticalHeader();
+            vertical->setVisible(layout.rowHeaderWidth > 0);
+            if (layout.rowHeaderWidth > 0) {
+                vertical->setFixedWidth((int)std::lround(layout.rowHeaderWidth));
             }
-            ArrayOf columnName = model->findArrayOfProperty(GO_COLUMN_NAME_PROPERTY_NAME_STR);
-            QStringList headers;
-            bool numberedColumns = columnName.isRowVectorCharacterArray()
-                && ArrayOf(columnName).asWideString() == L"numbered";
-            if (!numberedColumns && columnName.isCell()) {
-                const ArrayOf* elements = (const ArrayOf*)columnName.dataPointer();
-                for (indexType k = 0; k < columnName.elementCount(); ++k) {
-                    ArrayOf element = elements[k];
-                    headers << ((element.isRowVectorCharacterArray()
-                                    || element.isScalarStringArray())
-                            ? wstringToQString(ArrayOf(element).asWideString())
-                            : QString());
-                }
-                table->setHorizontalHeaderLabels(headers);
-            }
+            const QFont cellFont = modelFont();
             ArrayOf columnEditable
                 = model->findArrayOfProperty(GO_COLUMN_EDITABLE_PROPERTY_NAME_STR);
             auto isColumnEditable = [&columnEditable](indexType column) -> bool {
@@ -269,13 +283,41 @@ namespace {
                 return false;
             };
             for (indexType row = 0; row < rows; ++row) {
-                for (indexType column = 0; column < columns; ++column) {
-                    QTableWidgetItem* item
-                        = new QTableWidgetItem(wstringToQString(cellTextOf(data, row, column)));
-                    item->setTextAlignment((data.isNumeric() || data.isLogical())
-                            ? (Qt::AlignRight | Qt::AlignVCenter)
-                            : (Qt::AlignLeft | Qt::AlignVCenter));
-                    if (!isColumnEditable(column)) {
+                table->setRowHeight((int)row, roundedExtent(layout.rowHeight, (size_t)row));
+                QTableWidgetItem* rowHeader
+                    = new QTableWidgetItem((size_t)row < layout.rowLabels.size()
+                            ? wstringToQString(layout.rowLabels[(size_t)row])
+                            : QString());
+                rowHeader->setFont(headerFont(!layout.numberedRows));
+                rowHeader->setForeground(
+                    layout.numberedRows ? QColor(114, 114, 114) : QColor(33, 33, 33));
+                rowHeader->setTextAlignment(layout.numberedRows
+                        ? (Qt::AlignHCenter | Qt::AlignTop)
+                        : (Qt::AlignLeft | Qt::AlignVCenter));
+                table->setVerticalHeaderItem((int)row, rowHeader);
+                for (size_t column = 0; column < columns; ++column) {
+                    const bool inData = (indexType)column < dataColumns;
+                    QTableWidgetItem* item = new QTableWidgetItem(inData
+                            ? wstringToQString(GOUITable::cellText(data, row, (indexType)column))
+                            : QString());
+                    const UITableCellStyle style = layout.cellStyle(row, (indexType)column);
+                    Qt::Alignment alignment = Qt::AlignLeft;
+                    if (style.alignment == L"right") {
+                        alignment = Qt::AlignRight;
+                    } else if (style.alignment == L"center") {
+                        alignment = Qt::AlignHCenter;
+                    }
+                    item->setTextAlignment(alignment | Qt::AlignVCenter);
+                    QFont font = cellFont;
+                    if (style.fontName != layout.fontName) {
+                        font.setFamily(wstringToQString(style.fontName));
+                    }
+                    font.setBold(style.bold == 1);
+                    font.setItalic(style.italic == 1);
+                    item->setFont(font);
+                    item->setForeground(toQColor(style.foreground));
+                    item->setBackground(toQColor(style.background));
+                    if (!inData || !isColumnEditable((indexType)column)) {
                         item->setFlags(item->flags() & ~Qt::ItemIsEditable);
                     }
                     table->setItem((int)row, (int)column, item);

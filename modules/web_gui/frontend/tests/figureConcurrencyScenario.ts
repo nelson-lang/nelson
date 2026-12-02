@@ -26,12 +26,16 @@ export async function figureConcurrencyScenario(page: Page) {
     timeout: 120000,
   });
   await run(
-    "close('all'); f=figure('Name','Concurrent navigation','WindowStyle','docked'); a=subplot(1,2,1); surf(peaks(25)); title('Surface'); b=subplot(1,2,2); plot(1:5); a.XLim=[2 20]; saved=[a.View a.CameraPosition a.CameraTarget a.XLim a.YLim a.ZLim]; slots=[a.Position;b.Position]; drawnow()"
+    "close('all'); f=figure('Name','Concurrent navigation','WindowStyle','docked'); a=subplot(1,2,1); surf(peaks(25)); title('Surface'); b=subplot(1,2,2); plot(1:5); a.XLim=[2 20]; saved=[a.View a.CameraPosition a.CameraTarget a.XLim a.YLim a.ZLim]; drawnow()"
   );
   await show();
   await showFigureBars(page);
   await page.getByRole('button', { name: 'Properties', exact: true }).click();
   await selectInspectorObject(page, 'axes (Surface)');
+  // A subplot grid makes room for its decorations in pixels: its Positions are read once the
+  // docked figure is drawn at its final size, with its bars and inspector shown.
+  await run('slots=[a.Position;b.Position]');
+  await show();
   await page.getByRole('button', { name: 'Rotate', exact: true }).click();
   const azimuth = page.getByRole('slider', { name: 'Azimuth', exact: true });
   const initial = await azimuth.inputValue();
@@ -54,8 +58,10 @@ export async function figureConcurrencyScenario(page: Page) {
   await page.mouse.move(point.x + 70, point.y + 40);
   await page.mouse.up();
   await expect(azimuth).toHaveValue(fitted);
+  // The held rotation turned the 3D view, and the grid makes room again for the decorations
+  // of the new view: its two cells stay aligned. Restore below brings the first layout back.
   await run(
-    "asserts.isequal(a.XLimMode,'auto'); asserts.isapprox([a.Position;b.Position],slots,1e-12)"
+    "asserts.isequal(a.XLimMode,'auto'); asserts.isapprox(a.Position(2:4),b.Position(2:4),1e-12)"
   );
   await show();
   // Restore via keyboard activation of the button, without releasing the drag.
@@ -67,8 +73,10 @@ export async function figureConcurrencyScenario(page: Page) {
   await page.mouse.move(point.x + 70, point.y + 40);
   await page.mouse.up();
   await expect(azimuth).toHaveValue(initial);
+  // The room of a 3D cell only follows its decorations past a pixel, so the grid comes back
+  // within a pixel of its first layout (the same bound as test_web_figure_fit.m).
   await run(
-    'asserts.isapprox([a.View a.CameraPosition a.CameraTarget a.XLim a.YLim a.ZLim],saved,1e-8); asserts.isapprox([a.Position;b.Position],slots,1e-12)'
+    'asserts.isapprox([a.View a.CameraPosition a.CameraTarget a.XLim a.YLim a.ZLim],saved,1e-8); asserts.isapprox([a.Position;b.Position],slots,2e-3)'
   );
   await show();
   point = await hold();

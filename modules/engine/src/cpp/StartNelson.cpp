@@ -509,12 +509,14 @@ NelsonMainStatesWithMainThreadEvents(Evaluator* eval, NELSON_ENGINE_MODE mode, b
     std::atomic_bool evaluatorDone(false);
 
     std::function<void()> evaluatorTask = [&]() {
+        registerEvaluatorThread();
         try {
             exitCode = NelsonMainStates(eval, haveNoStartup, haveNoUserStartup, haveNoUserModules,
                 commandToExecute, fileToExecute, filesToOpen, filesToLoad, associatedFiles, false);
         } catch (...) {
             workerException = std::current_exception();
         }
+        unregisterEvaluatorThread();
         evaluatorDone.store(true, std::memory_order_release);
         if (mode == NELSON_ENGINE_MODE::GUI) {
             postToGui([]() { });

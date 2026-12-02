@@ -177,27 +177,59 @@ function TableControl({
   const columns = c.data?.columns ?? [];
   const rows = c.data?.rows ?? [];
   const editable = c.data?.editable ?? [];
-  const columnWidths = c.data?.columnWidths ?? [];
+  const rowLabels = c.data?.rowLabels ?? [];
+  const rowColors = c.data?.rowColors?.length ? c.data.rowColors : ['rgb(255,255,255)'];
+  const headerHeight = c.data?.headerHeight ?? 0;
+  const rowHeight = c.data?.rowHeight ?? 22;
+  const rowHeaderWidth = c.data?.rowHeaderWidth ?? 0;
+  const numberedRows = c.data?.numberedRows ?? false;
+  const styles = c.data?.styles ?? [];
+  const cellStyles = c.data?.cellStyles ?? [];
+  const justify: Record<string, CSSProperties['justifyContent']> = {
+    left: 'flex-start',
+    center: 'center',
+    right: 'flex-end',
+  };
   const columnCount = Math.max(columns.length, ...rows.map((row) => row.length), 0);
-  const fixedWidths = Array.from({ length: columnCount }, (_, i) => {
-    const width = columnWidths[i];
-    return typeof width === 'number' && Number.isFinite(width) && width > 0 ? width : null;
+  const widths = Array.from({ length: columnCount }, (_, i) => {
+    const width = c.data?.columnWidths?.[i];
+    return typeof width === 'number' && Number.isFinite(width) && width > 0 ? width : 76;
   });
-  const hasFixedWidths = fixedWidths.some((width) => width != null);
-  const fixedTotal = fixedWidths.reduce<number>((sum, width) => sum + (width ?? 0), 0);
-  const autoCount = fixedWidths.filter((width) => width == null).length;
-  const autoWidth = autoCount > 0 && fixedTotal < c.w ? (c.w - fixedTotal) / autoCount : 76;
-  const renderedWidths = hasFixedWidths
-    ? fixedWidths.map((width) => Math.max(1, Math.round(width ?? autoWidth)))
-    : [];
-  const renderedTableWidth =
-    renderedWidths.length > 0 ? renderedWidths.reduce((sum, width) => sum + width, 0) : undefined;
-  const cell: CSSProperties = {
-    border: '1px solid #d0d0d0',
-    padding: '2px 6px',
-    textAlign: 'left',
+  // The frame draws the left and right edges: a cell owns its right and bottom
+  // grid lines, the last column has none on the right when it reaches the frame.
+  const grid = '1px solid rgb(125,125,125)';
+  const fillsWidth = rowHeaderWidth + widths.reduce((sum, w) => sum + w, 0) >= c.w - 1;
+  const framed = (i: number) => fillsWidth && i === columnCount - 1;
+  const columnStyle = (i: number): CSSProperties => ({
+    flex: 'none',
+    boxSizing: 'border-box',
+    width: framed(i) ? widths[i] - 1 : widths[i],
+    borderRight: framed(i) ? undefined : grid,
+    borderBottom: grid,
+    overflow: 'hidden',
+    whiteSpace: 'nowrap',
+    padding: '0 4px',
+  });
+  // Both headers keep the same font whatever the table font.
+  const headerFont: CSSProperties = {
+    fontFamily: '"Segoe UI", Helvetica, Arial, sans-serif',
+    fontSize: 12,
+    fontWeight: 600,
+    fontStyle: 'normal',
+    color: 'rgb(33,33,33)',
+  };
+  const rowHeaderStyle: CSSProperties = {
+    ...headerFont,
+    flex: 'none',
+    boxSizing: 'border-box',
+    width: rowHeaderWidth,
+    borderRight: grid,
+    borderBottom: grid,
+    background: 'rgb(245,245,245)',
+    overflow: 'hidden',
     whiteSpace: 'nowrap',
   };
+  const rowStyle: CSSProperties = { display: 'flex', width: 'max-content' };
   // A cell edit carries its coordinates through the text channel as JSON.
   const sendEdit = (row: number, col: number, value: string) =>
     onAction(c, 0, JSON.stringify({ row, col, value }));
@@ -206,73 +238,98 @@ function TableControl({
       key={c.handle}
       title={c.tooltip || undefined}
       className="figure-uicontrol"
-      style={{ ...box, overflow: 'auto', background: c.background || '#fff' }}
+      role="grid"
+      style={{ ...box, overflow: 'auto', background: c.background || '#fff', border: grid }}
     >
-      <table
-        style={{
-          borderCollapse: 'collapse',
-          width: renderedTableWidth != null ? renderedTableWidth : '100%',
-          tableLayout: renderedTableWidth != null ? 'fixed' : 'auto',
-          fontSize: 'inherit',
-        }}
-      >
-        {renderedWidths.length > 0 && (
-          <colgroup>
-            <col style={{ width: 34 }} />
-            {renderedWidths.map((width, i) => (
-              <col key={i} style={{ width }} />
-            ))}
-          </colgroup>
-        )}
-        {columns.length > 0 && (
-          <thead>
-            <tr>
-              <th style={{ ...cell, background: '#f0f0f0', width: 34 }} />
-              {columns.map((h, i) => (
-                <th key={i} style={{ ...cell, background: '#f0f0f0', fontWeight: 600 }}>
-                  {h}
-                </th>
-              ))}
-            </tr>
-          </thead>
-        )}
-        <tbody>
-          {rows.map((row, ri) => (
-            <tr key={ri}>
-              <td style={{ ...cell, background: '#f2f2f2', textAlign: 'center', color: '#555' }}>
-                {ri + 1}
-              </td>
-              {row.map((v, ci) =>
-                editable[ci] ? (
-                  <td key={ci} style={{ ...cell, padding: 0 }}>
-                    <input
-                      defaultValue={v}
-                      style={{
-                        width: '100%',
-                        boxSizing: 'border-box',
-                        border: 'none',
-                        padding: '2px 6px',
-                        font: 'inherit',
-                        background: 'transparent',
-                      }}
-                      onBlur={(e) => {
-                        if (e.target.value !== v) sendEdit(ri, ci, e.target.value);
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') e.currentTarget.blur();
-                      }}
-                    />
-                  </td>
-                ) : (
-                  <td key={ci} style={cell}>
-                    {v}
-                  </td>
-                )
-              )}
-            </tr>
+      {headerHeight > 0 && columns.length > 0 && (
+        <div role="row" style={{ ...rowStyle, height: headerHeight }}>
+          {rowHeaderWidth > 0 && <div style={rowHeaderStyle} />}
+          {columns.map((h, i) => (
+            <div
+              key={i}
+              role="columnheader"
+              style={{
+                ...columnStyle(i),
+                ...headerFont,
+                display: 'flex',
+                alignItems: 'center',
+                background: 'rgb(245,245,245)',
+              }}
+            >
+              {h}
+            </div>
           ))}
-        </tbody>
-      </table>
+        </div>
+      )}
+      {rows.map((row, ri) => (
+        <div key={ri} role="row" style={{ ...rowStyle, height: rowHeight }}>
+          {rowHeaderWidth > 0 && (
+            <div
+              role="rowheader"
+              style={
+                numberedRows
+                  ? {
+                      ...rowHeaderStyle,
+                      fontWeight: 'normal',
+                      color: 'rgb(114,114,114)',
+                      textAlign: 'center',
+                      paddingTop: 4,
+                    }
+                  : { ...rowHeaderStyle, padding: '0 3px', display: 'flex', alignItems: 'center' }
+              }
+            >
+              {rowLabels[ri] ?? ''}
+            </div>
+          )}
+          {Array.from({ length: columnCount }, (_, ci) => {
+            const v = row[ci] ?? '';
+            const look =
+              cellStyles[ri]?.[ci] !== undefined ? styles[cellStyles[ri][ci]] : undefined;
+            const style: CSSProperties = {
+              ...columnStyle(ci),
+              display: 'flex',
+              alignItems: 'center',
+              background: look?.background || rowColors[ri % rowColors.length],
+              ...(look && {
+                color: look.color || undefined,
+                fontWeight: look.bold ? 'bold' : 'normal',
+                fontStyle: look.italic ? 'italic' : 'normal',
+                fontFamily: look.fontFamily || undefined,
+                justifyContent: justify[look.align] ?? 'flex-start',
+                textAlign: look.align === 'center' || look.align === 'right' ? look.align : 'left',
+              }),
+            };
+            return editable[ci] ? (
+              <div key={ci} role="gridcell" style={{ ...style, padding: 0 }}>
+                <input
+                  defaultValue={v}
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    boxSizing: 'border-box',
+                    border: 'none',
+                    padding: '0 4px',
+                    font: 'inherit',
+                    color: 'inherit',
+                    textAlign: 'inherit',
+                    background: 'transparent',
+                  }}
+                  onBlur={(e) => {
+                    if (e.target.value !== v) sendEdit(ri, ci, e.target.value);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') e.currentTarget.blur();
+                  }}
+                />
+              </div>
+            ) : (
+              <div key={ci} role="gridcell" style={style}>
+                {v}
+              </div>
+            );
+          })}
+        </div>
+      ))}
     </div>
   );
 }
@@ -691,8 +748,10 @@ function FigureControlsImpl({
                           : tabLocation === 'bottom'
                           ? { borderTop: 'none', marginRight: 2 }
                           : { borderBottom: 'none', marginRight: 2 }),
+                        // Only the background marks the selected tab: its label keeps the
+                        // same weight, so no tab changes width and the bar never moves.
                         background: i + 1 === sel ? '#fff' : '#ececec',
-                        fontWeight: i + 1 === sel ? 600 : 400,
+                        fontWeight: 400,
                         cursor: 'pointer',
                       }}
                     >

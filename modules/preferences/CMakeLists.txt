@@ -102,7 +102,9 @@ if(TARGET nlsGui)
       ${CMAKE_CURRENT_SOURCE_DIR}/../gui/src/include
       ${CMAKE_CURRENT_SOURCE_DIR}/../nelson_manager/src/include
   )
-  target_link_libraries(${module_library_builtin_name} PRIVATE nlsNelson_manager)
+  target_link_libraries(${module_library_builtin_name}
+    PRIVATE nlsNelson_manager
+  )
 endif()
 # ==============================================================================
 nelson_install_library(${module_library_name})

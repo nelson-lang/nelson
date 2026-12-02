@@ -244,6 +244,38 @@ describe('FigureControls tab groups', () => {
     );
   });
 
+  it.each(['top', 'bottom', 'left', 'right'])(
+    'keeps every %s tab the same size whichever tab is selected',
+    (tabLocation) => {
+      const tabGroup = (value: number) =>
+        control({
+          style: 'tabgroup',
+          items: ['One', 'Two', 'Three'],
+          value,
+          data: { tabLocation },
+        });
+      const { host, update } = renderControls([tabGroup(1)]);
+      // everything that sizes a tab: only its background tells the selection
+      const sizing = () =>
+        Array.from(host.querySelectorAll('button')).map((button) => {
+          const names = Array.from(button.style);
+          const rest = Object.fromEntries(
+            names
+              .filter((name) => !name.startsWith('background'))
+              .map((name) => [name, button.style.getPropertyValue(name)])
+          );
+          return { rest, background: button.style.backgroundColor };
+        });
+      const first = sizing();
+      expect(new Set(first.map((tab) => JSON.stringify(tab.rest))).size).toBe(1);
+      expect(first[0].background).not.toBe(first[1].background);
+      update([tabGroup(2)]);
+      const second = sizing();
+      expect(second.map((tab) => tab.rest)).toEqual(first.map((tab) => tab.rest));
+      expect(second[1].background).toBe(first[0].background);
+    }
+  );
+
   it('honours a vertical tab location', () => {
     const { host } = renderControls([
       control({ style: 'tabgroup', items: ['One', 'Two'], data: { tabLocation: 'left' } }),
@@ -286,6 +318,65 @@ describe('FigureControls uitree', () => {
     expect(onAction).toHaveBeenCalledTimes(1);
     toggle(details, false);
     expect(onAction.mock.calls[1].slice(1)).toEqual([-1, '5']);
+  });
+});
+//=============================================================================
+describe('FigureControls uitable cell styles', () => {
+  const plain = {
+    background: 'rgb(255,255,255)',
+    color: 'rgb(33,33,33)',
+    bold: false,
+    italic: false,
+    fontFamily: '',
+    align: 'left',
+  };
+  it('draws each cell with the look the engine resolved for it', () => {
+    const { host } = renderControls([
+      control({
+        handle: 9,
+        style: 'table',
+        text: '',
+        w: 300,
+        h: 100,
+        data: {
+          columns: ['A', 'B'],
+          columnWidths: [100, 100],
+          rows: [
+            ['x', '1'],
+            ['y', '22'],
+          ],
+          rowColors: ['rgb(255,255,255)'],
+          styles: [
+            plain,
+            { ...plain, align: 'right' },
+            {
+              background: 'rgb(255,153,0)',
+              color: 'rgb(255,0,0)',
+              bold: true,
+              italic: true,
+              fontFamily: '"Courier New", monospace',
+              align: 'center',
+            },
+          ],
+          cellStyles: [
+            [0, 1],
+            [2, 1],
+          ],
+        },
+      }),
+    ]);
+    const cells = Array.from(host.querySelectorAll<HTMLElement>('[role="gridcell"]'));
+    expect(cells).toHaveLength(4);
+    expect(cells[0].style.background).toBe('rgb(255, 255, 255)');
+    expect(cells[1].style.justifyContent).toBe('flex-end');
+    const styled = cells[2];
+    expect(styled.style.background).toBe('rgb(255, 153, 0)');
+    expect(styled.style.color).toBe('rgb(255, 0, 0)');
+    expect(styled.style.fontWeight).toBe('bold');
+    expect(styled.style.fontStyle).toBe('italic');
+    expect(styled.style.fontFamily).toContain('Courier New');
+    expect(styled.style.justifyContent).toBe('center');
+    expect(cells[0].style.fontWeight).toBe('normal');
   });
 });
 //=============================================================================

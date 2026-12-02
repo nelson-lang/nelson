@@ -107,7 +107,7 @@ describe('displayListToSvg: primitives', () => {
     };
     const withStroke: DrawPrimitive = { ...noStroke, stroke: 'rgba(0,0,0,1)', width: 2 };
     expect(displayListToSvg([noStroke], 10, 10)).toContain(
-      '<polygon points="0,0 4,0 2,3" fill="rgba(0,0,255,1)"/>'
+      '<polygon points="0,0 4,0 2,3" fill="rgba(0,0,255,1)" fill-rule="evenodd"/>'
     );
     const svg = displayListToSvg([withStroke], 10, 10);
     expect(svg).toContain('stroke="rgba(0,0,0,1)" stroke-width="2"');

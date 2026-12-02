@@ -14,6 +14,7 @@ test('modern UI retains Qt pixel layout, dials and callbacks after resize', asyn
   page,
 }, info) => {
   await page.goto('/');
+  await page.getByRole('tab', { name: 'Command Window', exact: true }).click();
   await expect(page.locator('.console-host').first()).toContainText('connected: engine', {
     timeout: 60_000,
   });

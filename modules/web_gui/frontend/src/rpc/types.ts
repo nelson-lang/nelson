@@ -374,6 +374,17 @@ export interface FigureWebGlMesh {
 //=============================================================================
 // A uicontrol described by the engine. The desktop builds a real HTML control from
 // it so it stays interactive.
+// Look of a uitable data cell.
+export interface TableCellStyle {
+  background: string;
+  color: string;
+  bold: boolean;
+  italic: boolean;
+  // CSS font-family list, empty for the table font
+  fontFamily: string;
+  align: 'left' | 'center' | 'right' | string;
+}
+
 export interface UIControl {
   handle: number;
   style:
@@ -419,10 +430,23 @@ export interface UIControl {
   // Rich payload for widgets that don't fit the flat descriptor (uitable,
   // uitree, uigauge/uiknob/uislider scale). Present only for those styles.
   data?: {
+    // uitable: labels and sizes in pixels, resolved by the engine. An empty
+    // columns list or a zero rowHeaderWidth hides that header.
     columns?: string[];
     columnWidths?: Array<number | null>;
     rows?: string[][];
     editable?: boolean[];
+    headerHeight?: number;
+    rowHeight?: number;
+    rowHeaderWidth?: number;
+    rowLabels?: string[];
+    numberedRows?: boolean;
+    // row k is painted with rowColors[k % rowColors.length]
+    rowColors?: string[];
+    // uitable: resolved cell looks (stripes merged with addStyle rules) and,
+    // for each row, the index of the look of each cell
+    styles?: TableCellStyle[];
+    cellStyles?: number[][];
     nodes?: TreeNode[];
     multiselect?: boolean;
     selected?: number[];

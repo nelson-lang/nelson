@@ -239,36 +239,24 @@ drawPatchFillTriangles(const Face& face, const std::vector<std::array<size_t, 3>
 }
 //=============================================================================
 static void
-drawPatchFillFan(const Face& face, const std::vector<size_t>& subPath, const point& fallbackNormal,
-    bool emitNormals)
-{
-    glBegin(GL_TRIANGLE_FAN);
-    for (size_t index : subPath) {
-        emitPatchFaceVertex(face, index, fallbackNormal, emitNormals);
-    }
-    glEnd();
-}
-//=============================================================================
-static void
 drawPatchFilledSubPath(const Face& face, const std::vector<size_t>& subPath,
     const point& fallbackNormal, bool emitNormals)
 {
     if (subPath.size() < 3) {
         return;
     }
-    if (subPath.size() == 3) {
-        std::vector<std::array<size_t, 3>> triangle
-            = { { { subPath[0], subPath[1], subPath[2] } } };
-        drawPatchFillTriangles(face, triangle, fallbackNormal, emitNormals);
+    std::vector<std::array<size_t, 3>> triangles;
+    std::vector<PatchSplitVertex> splits;
+    triangles.reserve(subPath.size() - 2);
+    triangulatePatchSubPath(face.vertices, subPath, triangles, splits);
+    if (splits.empty()) {
+        drawPatchFillTriangles(face, triangles, fallbackNormal, emitNormals);
         return;
     }
-    std::vector<std::array<size_t, 3>> triangles;
-    triangles.reserve(subPath.size() - 2);
-    if (triangulatePatchSubPath(face, subPath, fallbackNormal, triangles)) {
-        drawPatchFillTriangles(face, triangles, fallbackNormal, emitNormals);
-    } else {
-        drawPatchFillFan(face, subPath, fallbackNormal, emitNormals);
-    }
+    // A self-intersecting run adds vertices on its edges.
+    Face expanded = face;
+    appendPatchSplitVertices(expanded, face.vertices.size(), splits);
+    drawPatchFillTriangles(expanded, triangles, fallbackNormal, emitNormals);
 }
 //=============================================================================
 static void
@@ -359,21 +347,23 @@ drawPatchUniqueEdgesFace(
     drawPatchUniqueEdgeSubPath(face, subPath, fallbackNormal, emitNormals, edges);
 }
 //=============================================================================
+// Triangles of every finite run of the face. Indices past the face's vertices
+// name split vertices (self-intersecting runs).
 static void
-collectPatchFaceTriangles(
-    const Face& face, const point& fallbackNormal, std::vector<std::array<size_t, 3>>& out)
+collectPatchFaceTriangles(const Face& face, std::vector<std::array<size_t, 3>>& out,
+    std::vector<PatchSplitVertex>& splits)
 {
     std::vector<size_t> subPath;
     subPath.reserve(face.vertices.size());
     for (size_t i = 0; i < face.vertices.size(); ++i) {
         if (!isFinitePoint(face.vertices[i])) {
-            collectPatchSubPathTriangles(face, subPath, fallbackNormal, out);
+            triangulatePatchSubPath(face.vertices, subPath, out, splits);
             subPath.clear();
             continue;
         }
         subPath.push_back(i);
     }
-    collectPatchSubPathTriangles(face, subPath, fallbackNormal, out);
+    triangulatePatchSubPath(face.vertices, subPath, out, splits);
 }
 //=============================================================================
 static void
@@ -429,22 +419,29 @@ buildPatchVertexArrays(const FaceList& faces, bool wantEdges, PatchVertexArrays&
 {
     std::set<PatchEdgeKey> edges;
     std::vector<std::array<size_t, 3>> triangles;
+    std::vector<PatchSplitVertex> splits;
     for (const auto& face : faces) {
         if (face.vertices.size() < 3) {
             continue;
         }
-        const point fallbackNormal = patchNormal(face);
         if (face.FaceColorMode != ColorMode::None) {
             triangles.clear();
-            collectPatchFaceTriangles(face, fallbackNormal, triangles);
+            splits.clear();
+            collectPatchFaceTriangles(face, triangles, splits);
+            Face expanded;
+            if (!splits.empty()) {
+                expanded = face;
+                appendPatchSplitVertices(expanded, face.vertices.size(), splits);
+            }
+            const Face& filled = splits.empty() ? face : expanded;
             for (const auto& triangle : triangles) {
                 for (size_t k = 0; k < 3; ++k) {
                     RGBAColorData color;
-                    if (!resolvePatchFaceColor(face, triangle[k], color)) {
+                    if (!resolvePatchFaceColor(filled, triangle[k], color)) {
                         return false;
                     }
                     appendPatchArrayVertex(
-                        out.facePos, out.faceColor, face.vertices[triangle[k]], color);
+                        out.facePos, out.faceColor, filled.vertices[triangle[k]], color);
                 }
             }
         }

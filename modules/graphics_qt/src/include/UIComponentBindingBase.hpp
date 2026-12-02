@@ -107,7 +107,7 @@ protected:
     void
     applyFontToWidget();
     // font described by the FontName/FontSize/FontWeight/FontAngle properties
-    QFont
+    virtual QFont
     modelFont();
     virtual void
     applyColorsToWidget();
