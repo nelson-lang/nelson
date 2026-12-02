@@ -45,13 +45,17 @@ function ventilator_gui()
   fig = uifigure('Name', 'NelVent - Bi-level (PC-AC) ventilator monitor', ...
     'Position', [40 40 1180 660], 'AutoResizeChildren', 'off', 'Tag', 'ventGuiFigure', ...
     'Visible', 'off'); % stay hidden until the first layout is done (no flash of unplaced widgets)
+  if strcmp(computer('arch'), 'wasm32')
+    % Scale the complete layout to the browser panel, including the loop on the right.
+    fig.Resize = 'off';
+  end
   fig.Color = bg;
   VENT.fig = fig;
 
-  VENT.axP = mkaxes(fig, 'Pressure (cmH2O)', axbg, axln, ink);
-  VENT.axF = mkaxes(fig, 'Flow (L/min)', axbg, axln, ink);
-  VENT.axV = mkaxes(fig, 'Volume (mL)', axbg, axln, ink);
-  VENT.axL = mkaxes(fig, 'Pressure-Volume loop', axbg, axln, ink);
+  VENT.axP = mkaxes(fig, 'Pressure (cmH2O)', axbg, axln, ink, true);
+  VENT.axF = mkaxes(fig, 'Flow (L/min)', axbg, axln, ink, true);
+  VENT.axV = mkaxes(fig, 'Volume (mL)', axbg, axln, ink, true);
+  VENT.axL = mkaxes(fig, 'Pressure-Volume loop', axbg, axln, ink, false);
   xlabel(VENT.axL, 'P (cmH2O)'); ylabel(VENT.axL, 'V (mL)');
 
   VENT.linP = plot(VENT.axP, NaN, NaN, 'Color', cPress, 'LineWidth', 1.8);
@@ -178,17 +182,19 @@ function vt_layout()
   topH = max(220, H - topY - m);
 
   rightW = min(480, max(330, round(W * 0.34)));
-  % The waveforms keep 30 px on their left for their tick labels.
-  tickW = 30;
+  % Reserve the same space for every waveform's Y tick labels.
+  tickW = 58;
   leftW = max(320, W - rightW - 3 * m - tickW);
   xL = m + tickW; xR = xL + leftW + m;
   rightW = W - xR - m;
 
   waveH = floor((topH - 2 * gv) / 3);
   yV = topY; yF = yV + waveH + gv; yP = yF + waveH + gv;
-  place(VENT.axP, [xL yP leftW waveH]);
-  place(VENT.axF, [xL yF leftW waveH]);
-  place(VENT.axV, [xL yV leftW waveH]);
+  % Leave room above and below the plot boxes for titles and X tick labels.
+  waveBox = @(y) [xL y + 14 leftW - 5 waveH - 30];
+  place(VENT.axP, waveBox(yP));
+  place(VENT.axF, waveBox(yF));
+  place(VENT.axV, waveBox(yV));
   place(VENT.legI, [xL + leftW - 210, yP + waveH - 16, 100, 14]);
   place(VENT.legE, [xL + leftW - 105, yP + waveH - 16, 100, 14]);
 
@@ -270,8 +276,14 @@ function [xs, ys] = vt_vsegs(times, ymax)
   end
 end
 %=============================================================================
-function ax = mkaxes(parent, ttl, axbg, axln, ink)
-  ax = uiaxes(parent, 'Position', [10 10 200 120]);
+function ax = mkaxes(parent, ttl, axbg, axln, ink, fixedPlotBox)
+  if fixedPlotBox
+    % A standard axes uses Position for the plot box and keeps it when labels change.
+    ax = axes('Parent', parent, 'Units', 'pixels', 'Position', [10 10 200 120], ...
+      'FontUnits', 'pixels', 'FontSize', 12);
+  else
+    ax = uiaxes(parent, 'Position', [10 10 200 120]);
+  end
   % Prevent accidental pan or zoom from disturbing the live monitor traces.
   disableDefaultInteractivity(ax);
   set(ax, 'Color', axbg, 'XColor', axln, 'YColor', axln, 'GridColor', [0.20 0.30 0.40]);
