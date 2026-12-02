@@ -39,7 +39,25 @@ asserts.istrue(ishandle(VENT.sLeak));
 asserts.istrue(ishandle(VENT.bHold));
 asserts.istrue(ishandle(VENT.presetDrop));
 %=============================================================================
+% The time-coordinate mapping stays common when the Y tick labels grow wider.
+boxes = waveformHorizontalBoxes(VENT);
+asserts.isapprox(boxes, repmat(boxes(:, 1), 1, 3), 1e-9);
+ylim(VENT.axF, [-1500 1700]);
+VENT.axF.YTick = [-1500 0 1700];
+drawnow();
+asserts.isapprox(waveformHorizontalBoxes(VENT), boxes, 1e-9);
+%=============================================================================
 delete(VENT.fig);
 clear VENT_MAXTICKS
 clear VENT
+%=============================================================================
+function boxes = waveformHorizontalBoxes(vent)
+  frame = jsondecode(__web_display_list__(vent.fig, false));
+  handles = [__web_graphics_handle__(vent.axP, 'number'), ...
+    __web_graphics_handle__(vent.axF, 'number'), __web_graphics_handle__(vent.axV, 'number')];
+  [found, indices] = ismember(handles, [frame.axesCameras.handle]);
+  asserts.istrue(all(found));
+  positions = [frame.axesCameras(indices).position];
+  boxes = positions([1 3], :);
+end
 %=============================================================================

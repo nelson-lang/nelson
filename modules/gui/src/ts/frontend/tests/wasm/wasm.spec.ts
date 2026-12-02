@@ -1349,6 +1349,49 @@ test('opens a packaged example in the editor with its source content', async ({ 
   });
 });
 //=============================================================================
+test('keeps the ventilator pressure-volume loop visible in a narrow figure panel', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await openRuntime(page);
+  await run(page, 'global VENT_MAXTICKS; VENT_MAXTICKS = 5;');
+  const input = page.getByRole('textbox', { name: 'Command input' });
+  await input.fill('demo()');
+  await input.press('Enter');
+  const card = page.locator('.examples-panel .example-gallery-card', {
+    hasText: 'Bi-level ventilator monitor',
+  });
+  await card.getByRole('button', { name: 'Run', exact: true }).click();
+  const title = /NelVent.*ventilator monitor/;
+  await page.getByRole('tab', { name: title }).click({ timeout: 60_000 });
+  const figure = page.getByRole('tabpanel', { name: title });
+  const canvas = figure.locator('.figure-panel__canvas');
+  const hold = figure.getByRole('button', { name: 'Insp. hold', exact: true });
+  await expect(hold).toBeVisible({ timeout: 60_000 });
+
+  await page.setViewportSize({ width: 960, height: 650 });
+  await expect
+    .poll(
+      async () => {
+        const { rgba, width, height } = decodePng(await canvas.screenshot());
+        let loopPixels = 0;
+        for (let y = 0; y < Math.floor(height * 0.3); y++) {
+          for (let x = Math.floor(width * 0.65); x < width; x++) {
+            const offset = (y * width + x) * 4;
+            const red = rgba[offset];
+            const green = rgba[offset + 1];
+            const blue = rgba[offset + 2];
+            if (red > 180 && green < 110 && blue > 85 && blue < 180) loopPixels++;
+          }
+        }
+        return loopPixels;
+      },
+      { timeout: 20_000 }
+    )
+    .toBeGreaterThan(40);
+  await expect(hold).toBeInViewport({ ratio: 0.99 });
+});
+//=============================================================================
 test('renders the existing 2D fluid simulation image', async ({ page }) => {
   await openRuntime(page);
   const input = page.getByRole('textbox', { name: 'Command input' });

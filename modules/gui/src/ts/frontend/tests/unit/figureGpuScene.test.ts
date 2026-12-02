@@ -301,6 +301,19 @@ describe('flat axes', () => {
     expect(layers.over).toContain(last);
     expect(layers.under).not.toContain(last);
   });
+  it('keeps a later panel behind its own meshes when it is outside the earlier axes', () => {
+    const panel: DrawPrimitive = { kind: 'rect', x: 0, y: 380, w: 560, h: 40, fill: 'navy' };
+    const overlapping = { ...panel, y: 350 };
+    const next = { ...flatCamera, handle: handle + 1, meshMark: 1, viewport: [0, 0, 560, 40] };
+    const layers = composeFigureGpuLayers(
+      [curve(1), panel, { ...curve(2), axes: next.handle }, overlapping],
+      [flatCamera, next],
+      new Set([handle, next.handle]),
+      2
+    );
+    expect(layers.under).toContain(panel);
+    expect(layers.over).toContain(overlapping);
+  });
   it('layers its meshes in drawing order, the last one nearest', () => {
     const meshes = [{ id: 0 }, { id: 1 }, { id: 2 }] as never[];
     const plan = planFigureScene([background], meshes, [], [flatCamera], 560, 420, true);

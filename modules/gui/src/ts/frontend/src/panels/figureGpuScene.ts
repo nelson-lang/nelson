@@ -120,6 +120,15 @@ function lineSetMesh(
   } as FigureWebGlMesh;
 }
 //=============================================================================
+function overlapsAxesViewport(
+  rect: Extract<DrawPrimitive, { kind: 'rect' }>,
+  camera: FigureAxesCamera
+): boolean {
+  const [x, bottom, width, height] = camera.viewport;
+  const top = camera.offset[2] + camera.frame[1] + camera.offset[1] - bottom - height;
+  return x < rect.x + rect.w && x + width > rect.x && top < rect.y + rect.h && top + height > rect.y;
+}
+//=============================================================================
 // Splits the display list around the GPU scene. A 3-D axes whose data the GPU draws has
 // its grid, box and ruler lines drawn by the GPU too; everything painted after the data
 // of such an axes (ticks, labels, legends, colorbars) goes over the scene.
@@ -156,8 +165,8 @@ export function composeFigureGpuLayers(
       );
     });
   });
-  // True once the data of a GPU axes has been painted: what follows covers the scene.
-  let covered = false;
+  const cameraByHandle = new Map(cameras?.map((camera) => [camera.handle, camera]));
+  const coveredAxes = new Set<number>();
   const dataPainted = new Set<number>();
   for (const primitive of primitives) {
     if (primitive.kind.startsWith('clip')) {
@@ -168,11 +177,21 @@ export function composeFigureGpuLayers(
     const axes = primitive.axes ?? 0;
     const part = primitive.part ?? 0;
     if (!gpuAxes.has(axes)) {
-      (covered ? over : under).push(primitive);
+      // A panel background outside earlier GPU axes belongs below the GPU layer,
+      // so it does not cover the meshes of its own axes drawn later.
+      const coversScene =
+        coveredAxes.size > 0 &&
+        (primitive.kind !== 'rect' ||
+          !primitive.fill ||
+          [...coveredAxes].some((handle) => {
+            const camera = cameraByHandle.get(handle);
+            return !camera || overlapsAxesViewport(primitive, camera);
+          }));
+      (coversScene ? over : under).push(primitive);
       continue;
     }
     if (part === AXES_PART.children) {
-      covered = true;
+      coveredAxes.add(axes);
       dataPainted.add(axes);
       const start = flatStart.get(axes);
       (start !== undefined && (primitive.after ?? 0) > start ? over : under).push(primitive);
@@ -185,7 +204,7 @@ export function composeFigureGpuLayers(
     ) {
       // Drawn by the GPU, in depth.
     } else if (part >= AXES_PART.lines || dataPainted.has(axes)) {
-      covered = true;
+      coveredAxes.add(axes);
       over.push(primitive);
     } else {
       under.push(primitive);
