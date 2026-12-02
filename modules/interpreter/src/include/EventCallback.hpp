@@ -21,6 +21,7 @@ class NLSINTERPRETER_IMPEXP EventCallback : public CallbackBase
 private:
     std::function<void()> failureHandler;
     std::function<void(bool)> completionHandler;
+    std::function<bool()> startHandler;
 
 public:
     EventCallback() { };
@@ -28,15 +29,19 @@ public:
     EventCallback(const ArrayOf& _callbackAsArrayOf, std::function<void()> _failureHandler)
         : CallbackBase(_callbackAsArrayOf), failureHandler(std::move(_failureHandler)) { };
     EventCallback(const ArrayOf& _callbackAsArrayOf, std::function<void()> _failureHandler,
-        std::function<void(bool)> _completionHandler)
+        std::function<void(bool)> _completionHandler, std::function<bool()> _startHandler = { })
         : CallbackBase(_callbackAsArrayOf)
         , failureHandler(std::move(_failureHandler))
-        , completionHandler(std::move(_completionHandler)) { };
+        , completionHandler(std::move(_completionHandler))
+        , startHandler(std::move(_startHandler)) { };
     ~EventCallback() { };
 
     bool
     execute(Evaluator* eval)
     {
+        if (startHandler && !startHandler()) {
+            return false;
+        }
         bool result = executeCallbackImpl(eval);
         if (!result && failureHandler) {
             failureHandler();

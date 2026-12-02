@@ -1178,11 +1178,13 @@ extern "C"
         }
         nlohmann::json surfaceGrids = nlohmann::json::array();
         if (tracksAnimationState && !standaloneScene) {
-            // Grid arrays and colormaps travel only when the page lacks their revision.
+            // The binary stream tracks which payloads the page has received. A
+            // Wasm Worker can drop an earlier JSON frame while coalescing a burst,
+            // so each of its grid frames must carry the arrays it references.
             auto putResource = [&](nlohmann::json& target, const std::string& key,
                                    uint64_t revision, const void* data, size_t byteCount) {
                 target["revision"] = std::to_string(revision);
-                if (!compactAnimationEnabled
+                if (!reusesFlatBlobs
                     || !Nelson::webFigureResourceKnown(stateKey, key, revision)) {
                     putBlob(target, "base64", "bin", data, byteCount);
                 }

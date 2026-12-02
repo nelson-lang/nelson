@@ -28,6 +28,7 @@
   <description>
     <p><b>timer</b> crée un objet timer. Un objet timer peut exécuter un callback une seule fois, après un délai, a une date future, ou de manière répétée jusqu&apos;a atteindre le nombre de tâches demande ou jusqu&apos;a son arrêt.</p>
     <p>Le callback à exécuter est stocké dans la propriété <b>TimerFcn</b>. Le callback peut être un handle de fonction, un tableau de cellules dont le premier élément est un handle de fonction, un vecteur de caractères ou une chaîne scalaire. Les callbacks par handle de fonction reçoivent l&apos;objet timer et une structure d&apos;événement.</p>
+    <p>Dans le navigateur, les callbacks des timers s&apos;exécutent dans le worker de l&apos;interpréteur lorsqu&apos;il est inactif ou traite les callbacks, par exemple pendant <b>pause</b>, <b>drawnow</b> ou <b>waitfor</b>. Un calcul long entre deux traitements des callbacks ou le ralentissement des onglets en arrière-plan par le navigateur peut retarder un callback.</p>
     <p>Les objets timer restent enregistrés après la sortie de portée de la variable qui les contenait. Utilisez <b>delete</b> lorsqu&apos;un timer n&apos;est plus nécessaire.</p>
     <p>Les propriétés importantes d&apos;un timer sont listées ci-dessous.</p>
     <table border="1">

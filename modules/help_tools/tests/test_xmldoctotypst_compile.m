@@ -9,6 +9,7 @@
 %=============================================================================
 % <--WEIGHT 2-->
 % Generated sources must compile with the typst compiler when it is installed.
+skip_testsuite(iswasm(), 'The Typst compiler requires native process execution.');
 [st, out] = system('typst --version');
 skip_testsuite(st ~= 0, 'typst compiler not available')
 %=============================================================================

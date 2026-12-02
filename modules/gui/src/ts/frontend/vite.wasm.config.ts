@@ -86,14 +86,20 @@ export default defineConfig({
         // delivery adapter chooses progressive chunks.
         entryFileNames: 'app.js',
         chunkFileNames: (chunk) => {
-          if (chunk.name === 'EditorPanel') return 'packs/editor/[name]-[hash].js';
+          if (chunk.name === 'EditorPanel' || chunk.name === 'monacoSetup') {
+            return 'packs/editor/[name]-[hash].js';
+          }
+          if (chunk.name === 'NotebookPanel') return 'packs/notebook/[name]-[hash].js';
           if (chunk.name === 'ExamplesPanel') return 'packs/examples/[name]-[hash].js';
           if (chunk.name === 'PackageManagerPanel') return 'packs/nmm/[name]-[hash].js';
           if (chunk.name === 'mockEngine') return 'packs/mock/[name]-[hash].js';
           return 'chunks/[name]-[hash].js';
         },
         assetFileNames: (asset) => {
-          if (asset.name === 'EditorPanel.css') return 'packs/editor/[name]-[hash][extname]';
+          if (asset.name === 'EditorPanel.css' || asset.name === 'monacoSetup.css') {
+            return 'packs/editor/[name]-[hash][extname]';
+          }
+          if (asset.name === 'NotebookPanel.css') return 'packs/notebook/[name]-[hash][extname]';
           if (asset.name === 'ExamplesPanel.css') return 'packs/examples/[name]-[hash][extname]';
           if (asset.name === 'PackageManagerPanel.css') return 'packs/nmm/[name]-[hash][extname]';
           return 'app.[ext]';

@@ -9,7 +9,7 @@
 //=============================================================================
 // Pictures of figures in the browser: this page draws them itself, with the code
 // that draws the figure on screen. The engine of this host cannot wait for a page.
-import { FigureImageRenderer } from '../figure-renderer/figureImage';
+import { FigureImageRenderer, type FigureImageSize } from '../figure-renderer/figureImage';
 import type { FigureDisplayListResult } from '../rpc/types';
 //=============================================================================
 // Formats the browser encodes; any other one is converted by the engine.
@@ -44,11 +44,12 @@ export function figureFileRoute(
 }
 //=============================================================================
 let renderer: FigureImageRenderer | null = null;
-async function figureCanvas(figure: FigureDisplayListResult): Promise<HTMLCanvasElement> {
+async function figureCanvas(
+  figure: FigureDisplayListResult,
+  size: FigureImageSize = { pixelRatio: window.devicePixelRatio || 1 }
+): Promise<HTMLCanvasElement> {
   renderer ??= new FigureImageRenderer();
-  return renderer.render(figure, figure.width, figure.height, {
-    pixelRatio: window.devicePixelRatio || 1,
-  });
+  return renderer.render(figure, figure.width, figure.height, size);
 }
 //=============================================================================
 // The figure as a PNG data URL.
@@ -59,9 +60,10 @@ export async function figurePictureUrl(figure: FigureDisplayListResult): Promise
 // The figure encoded in one of the formats the browser writes.
 export async function figurePictureBytes(
   figure: FigureDisplayListResult,
-  type: FigurePictureType
+  type: FigurePictureType,
+  size?: FigureImageSize
 ): Promise<Uint8Array> {
-  const canvas = await figureCanvas(figure);
+  const canvas = await figureCanvas(figure, size);
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, 0.75));
   if (!blob) throw new Error('The figure picture could not be encoded.');
   return new Uint8Array(await blob.arrayBuffer());

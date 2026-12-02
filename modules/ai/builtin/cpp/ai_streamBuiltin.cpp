@@ -16,7 +16,7 @@
 #include "characters_encoding.hpp"
 #include <nlohmann/json.hpp>
 #include <stdexcept>
-#ifndef NLSAI_WITHOUT_WEBVIEW
+#ifndef NLSAI_WITHOUT_WEB_ENGINE
 #include "WebToolsHost.hpp"
 #endif
 //=============================================================================
@@ -68,7 +68,7 @@ Nelson::AiGateway::ai_streamBuiltin(Evaluator* eval, int nLhs, const ArrayOfVect
         payload["text"] = fragment;
         const std::string dumped = payload.dump();
         if (toWeb) {
-#ifndef NLSAI_WITHOUT_WEBVIEW
+#ifndef NLSAI_WITHOUT_WEB_ENGINE
             PushWebToolEvent("assistant", "token", dumped);
 #endif
         }

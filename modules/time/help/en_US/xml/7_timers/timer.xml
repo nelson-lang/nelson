@@ -28,6 +28,7 @@
   <description>
     <p><b>timer</b> creates a timer object. A timer object can execute a callback once, after a delay, at a future date, or repeatedly until it completes the requested number of tasks or is stopped.</p>
     <p>The callback to execute is stored in the <b>TimerFcn</b> property. The callback can be a function handle, a cell array whose first element is a function handle, a character vector, or a string scalar. Function handle callbacks receive the timer object and an event structure.</p>
+    <p>In the browser, timer callbacks run on the interpreter worker when it is idle or processing callbacks, for example during <b>pause</b>, <b>drawnow</b>, or <b>waitfor</b>. A long computation between callback processing points or browser throttling of background tabs can delay a callback.</p>
     <p>Timer objects remain registered after the variable that held them goes out of scope. Use <b>delete</b> when a timer is no longer needed.</p>
     <p>Important timer properties are listed below.</p>
     <table border="1">

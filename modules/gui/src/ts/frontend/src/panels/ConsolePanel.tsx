@@ -284,7 +284,13 @@ export function ConsolePanel({ panelApi }: { panelApi?: PanelApi }): JSX.Element
     const offScheme = subscribeScheme(() => forceScheme((n) => n + 1));
 
     const offOutput = onPush('term.output', (p) => {
-      const text = (p as { text?: string }).text ?? '';
+      const { text = '', atPrompt } = p as { text?: string; atPrompt?: boolean };
+      if (text && atPrompt && atFreshPrompt.current) {
+        hideFreshPrompt();
+        writeOutput(text);
+        handlePrompt({ prompt: lastPrompt.current });
+        return;
+      }
       if (text) atFreshPrompt.current = false;
       queueOutput(text);
     });

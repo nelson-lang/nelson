@@ -280,14 +280,23 @@ if(NELSON_PORTABLE_BUILD)
         REGEX "^[^#]"
       )
       set(_nelson_wasm_export_entries "\"_main\"" "\"___stack_pointer\"")
+      if(NELSON_WASM_NATIVE_EXCEPTIONS)
+        # Side modules must share the main module's C++ exception tag.
+        list(APPEND _nelson_wasm_export_entries "\"___cpp_exception\"")
+      endif()
       foreach(_nelson_wasm_export_name IN LISTS _nelson_wasm_export_names)
         list(APPEND _nelson_wasm_export_entries
           "\"_${_nelson_wasm_export_name}\""
         )
       endforeach()
       list(JOIN _nelson_wasm_export_entries "," _nelson_wasm_export_entries)
-      file(WRITE "${_nelson_wasm_exports_json}"
-        "[${_nelson_wasm_export_entries}]\n"
+      file(GENERATE OUTPUT "${_nelson_wasm_exports_json}"
+        CONTENT "[${_nelson_wasm_export_entries}]\n"
+      )
+      set_property(
+        TARGET nelson-cli-exec
+        APPEND
+        PROPERTY LINK_DEPENDS "${_nelson_wasm_exports_json}"
       )
       set_property(
         DIRECTORY
@@ -683,6 +692,7 @@ if(NELSON_PORTABLE_BUILD)
           ${_nelson_wasm_frontend_sources}
           "${CMAKE_SOURCE_DIR}/modules/gui/src/ts/frontend/package.json"
           "${CMAKE_SOURCE_DIR}/modules/gui/src/ts/frontend/package-lock.json"
+          "${CMAKE_SOURCE_DIR}/modules/gui/src/ts/frontend/vite.wasm.config.ts"
           "${CMAKE_SOURCE_DIR}/tools/wasm/nelson-runtime.mjs"
           "${CMAKE_SOURCE_DIR}/tools/wasm/nelson-coi-serviceworker.js"
           "${CMAKE_SOURCE_DIR}/tools/wasm/nelson-help-sw.js"
@@ -709,6 +719,9 @@ if(NELSON_PORTABLE_BUILD)
       add_custom_target(nelson-wasm-browser
         DEPENDS "${_nelson_wasm_browser_stamp}"
       )
+      if(TARGET nelson-wasm-side-module-fixture)
+        add_dependencies(nelson-wasm-browser nelson-wasm-side-module-fixture)
+      endif()
     else()
       message(WARNING
         "npm was not found; the nelson-wasm-browser target is unavailable"

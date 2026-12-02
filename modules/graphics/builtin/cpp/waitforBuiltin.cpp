@@ -21,6 +21,7 @@
 #include "i18n.hpp"
 #include "GraphicsEnvironment.hpp"
 #include "QueueProcessing.hpp"
+#include "WebDesktopBridge.hpp"
 //=============================================================================
 using namespace Nelson;
 //=============================================================================
@@ -38,25 +39,23 @@ getGraphicsObjectFromGraphicHandle(nelson_handle go)
     return fp;
 }
 //=============================================================================
+static void
+processWaitEvents(Evaluator* eval)
+{
+#ifdef __EMSCRIPTEN__
+    WebDesktopBridge::getInstance()->pumpWebEvents();
+#endif
+    GraphicsEnvironment::processGuiEvents();
+    processPendingCallbacksAndTimers(eval);
+    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+}
+//=============================================================================
 ArrayOfVector
 GraphicsGateway::waitforBuiltin(Evaluator* eval, int nLhs, const ArrayOfVector& argIn)
 {
     ArrayOfVector retval;
     nargincheck(argIn, 1, 3);
     nargoutcheck(nLhs, 0, 0);
-
-#if defined(__EMSCRIPTEN__)
-    // The single-threaded WebAssembly worker cannot busy-wait for a GUI event:
-    // spinning here blocks the worker, so the awaited close/property/press event
-    // could never be delivered. Fail fast instead of hanging the browser.
-    Error(L"Nelson:waitfor:unsupportedInBrowser",
-        _W("waitfor is not available in the WebAssembly runtime."));
-#endif
-
-    if (!argIn[0].isGraphicsObject()) {
-        Error(L"Nelson:graphics:expectedGraphicsObject:expectedGraphicsObjectS",
-            L"Expected graphics object(s).");
-    }
 
     if (!argIn[0].isGraphicsObject()) {
         Error(L"Nelson:graphics:expectedGraphicsObject:expectedGraphicsObjectS",
@@ -67,73 +66,41 @@ GraphicsGateway::waitforBuiltin(Evaluator* eval, int nLhs, const ArrayOfVector& 
     if (!fp) {
         Error(L"Nelson:graphics:invalidHandle", L"Invalid handle.");
     }
+    const auto interrupted = [eval]() {
+        return NelsonConfiguration::getInstance()->getInterruptPending(eval->getID());
+    };
 
-    switch (argIn.size()) {
-    case 1: {
-        // waitfor(h)
+    if (argIn.size() == 1) {
         do {
-            GraphicsEnvironment::processGuiEvents();
-            processPendingCallbacksAndTimers(eval);
-            std::this_thread::sleep_for(std::chrono::milliseconds(uint64(1)));
+            processWaitEvents(eval);
             fp = getGraphicsObjectFromGraphicHandle(go);
-        } while (fp != nullptr);
-    } break;
-    case 2: {
-        // waitfor(h, propertyName)
-        std::wstring propertyName = argIn[1].asWideString();
-        GOGenericProperty* property = fp->findProperty(propertyName, false);
-        if (property == nullptr) {
-            Error(L"Nelson:waitfor:BadProperty", L"Invalid property.");
-        }
-        do {
-            GraphicsEnvironment::processGuiEvents();
-            processPendingCallbacksAndTimers(eval);
-            std::this_thread::sleep_for(std::chrono::milliseconds(uint64(1)));
-            fp = getGraphicsObjectFromGraphicHandle(go);
-        } while (fp != nullptr && !property->isModified());
-    } break;
-    case 3: {
-        // waitfor(h, propertyName, value)
-        std::wstring propertyName = argIn[1].asWideString();
-        GOGenericProperty* goProperty = fp->findProperty(propertyName, false);
-        if (goProperty == nullptr) {
-            Error(L"Nelson:waitfor:BadProperty", L"Invalid property.");
-        }
-        ArrayOf expectedValue = argIn[2];
-        bool isEqual = false;
-        bool firstTime = true;
+        } while (fp != nullptr && !interrupted());
+        return retval;
+    }
 
-        Context* context = eval->getContext();
-        FunctionDef* funcDef = nullptr;
-        std::string IsApproxName = "isequaln";
-        if (!context->lookupFunction(IsApproxName, funcDef)) {
-            Error(L"Nelson:waitfor:isequalnNotFound", L"isequaln not found.");
+    GOGenericProperty* property = fp->findProperty(argIn[1].asWideString(), false);
+    if (property == nullptr) {
+        Error(L"Nelson:waitfor:BadProperty", L"Invalid property.");
+    }
+    const bool waitForValue = argIn.size() == 3;
+    const ArrayOf comparisonValue = waitForValue ? argIn[2] : property->get();
+    FunctionDef* isequaln = nullptr;
+    if (!eval->getContext()->lookupFunction("isequaln", isequaln)) {
+        Error(L"Nelson:waitfor:isequalnNotFound", L"isequaln not found.");
+    }
+    while (fp != nullptr && !interrupted()) {
+        // A repaint can clear the modification flag before the wait sees it.
+        ArrayOfVector inputs(2);
+        inputs << property->get() << comparisonValue;
+        const auto result = isequaln->evaluateFunction(eval, inputs, 1);
+        if (result.size() != 1) {
+            Error(L"Nelson:waitfor:isequalnLhsError", L"isequaln lhs error.");
         }
-        do {
-            GraphicsEnvironment::processGuiEvents();
-            processPendingCallbacksAndTimers(eval);
-            std::this_thread::sleep_for(std::chrono::milliseconds(uint64(1)));
-            fp = getGraphicsObjectFromGraphicHandle(go);
-            if (fp == nullptr) {
-                break;
-            }
-            if ((goProperty->isModified() || firstTime)) {
-                firstTime = false;
-                ArrayOf currentValue = goProperty->get();
-                ArrayOfVector inputs;
-                inputs << currentValue;
-                inputs << expectedValue;
-                ArrayOfVector IsEqualResult = funcDef->evaluateFunction(eval, inputs, 1);
-                if (IsEqualResult.size() != 1) {
-                    Error(L"Nelson:waitfor:isequalnLhsError", L"isequaln lhs error.");
-                }
-                isEqual = IsEqualResult[0].asLogicalScalar();
-            }
-        } while (fp != nullptr && !isEqual);
-
-    } break;
-    default: {
-    } break;
+        if (result[0].asLogicalScalar() == waitForValue) {
+            break;
+        }
+        processWaitEvents(eval);
+        fp = getGraphicsObjectFromGraphicHandle(go);
     }
     return retval;
 }
