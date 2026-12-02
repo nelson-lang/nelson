@@ -412,7 +412,8 @@ earClipOutline(const ProjectedOutline& outline, std::vector<std::array<std::size
         std::vector<std::size_t> fill(cellStart.begin(), cellStart.end() - 1);
         for (std::size_t i : reflexVertices) {
             cellItems[fill[cellOf(q[i].y, ymin, cellHeight) * side
-                + cellOf(q[i].x, xmin, cellWidth)]++] = i;
+                + cellOf(q[i].x, xmin, cellWidth)]++]
+                = i;
         }
     }
     auto isEar = [&](std::size_t b) {

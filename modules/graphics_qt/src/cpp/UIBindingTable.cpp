@@ -17,6 +17,7 @@
 #include "UIComponentBindings.hpp"
 #include "UIComponentBindingBase.hpp"
 #include "GOUITable.h"
+#include "GOThemeColors.hpp"
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
 #include "GOArrayOfProperty.hpp"
@@ -80,6 +81,8 @@ namespace {
             table->setTextElideMode(Qt::ElideNone);
             table->horizontalHeader()->setSectionResizeMode(QHeaderView::Fixed);
             table->verticalHeader()->setSectionResizeMode(QHeaderView::Fixed);
+            // named so the style sheet can fill its empty part like the cells area
+            table->verticalHeader()->setObjectName(QStringLiteral("rowHeader"));
             table->horizontalHeader()->setMinimumSectionSize(1);
             table->verticalHeader()->setMinimumSectionSize(1);
             table->horizontalHeader()->setDefaultAlignment(Qt::AlignLeft | Qt::AlignVCenter);
@@ -104,10 +107,24 @@ namespace {
         {
             QString family = QApplication::font().family();
             family.replace(QLatin1Char('"'), QStringLiteral("\\\""));
+            // Headers follow the figure theme; the area left empty below the rows and right
+            // of the last column takes the first row color.
+            const ThemeChromeColors chrome = themeChromeColorsOf(model);
+            UITableLayout layout = currentLayout();
+            const QString empty
+                = toQColor(layout.rowColors.empty() ? chrome.input : layout.rowColors[0]).name();
+            const QString header = toQColor(chrome.surface).name();
+            const QString headerText = toQColor(chrome.foreground).name();
+            const QString scrollTrack
+                = chrome.dark ? QStringLiteral("#2b2b2b") : QStringLiteral("#eeeeee");
+            const QString scrollEdge
+                = chrome.dark ? QStringLiteral("#3c3c3c") : QStringLiteral("#c6c6c6");
+            const QString scrollHandle
+                = chrome.dark ? QStringLiteral("#5a5a5a") : QStringLiteral("#c2c2c2");
             return QStringLiteral("QTableWidget {"
                                   " border: 1px solid #7d7d7d;"
                                   " gridline-color: #7d7d7d;"
-                                  " background: #ffffff;"
+                                  " background: %3;"
                                   " outline: 0;"
                                   "}"
                                   "QHeaderView {"
@@ -115,11 +132,15 @@ namespace {
                                   " font-size: %2px;"
                                   " font-weight: 600;"
                                   " font-style: normal;"
-                                  " color: #212121;"
-                                  " background: #ffffff;"
+                                  " color: %5;"
+                                  " background: %4;"
+                                  "}"
+                                  // below the last row the row header shows the empty area
+                                  "QHeaderView#rowHeader {"
+                                  " background: %3;"
                                   "}"
                                   "QHeaderView::section {"
-                                  " background: #f5f5f5;"
+                                  " background: %4;"
                                   " border: none;"
                                   " border-right: 1px solid #7d7d7d;"
                                   " border-bottom: 1px solid #7d7d7d;"
@@ -127,7 +148,7 @@ namespace {
                                   " padding-right: 4px;"
                                   "}"
                                   "QTableCornerButton::section {"
-                                  " background: #f5f5f5;"
+                                  " background: %4;"
                                   " border: none;"
                                   " border-right: 1px solid #7d7d7d;"
                                   " border-bottom: 1px solid #7d7d7d;"
@@ -142,20 +163,21 @@ namespace {
                                   "}"
                                   "QScrollBar:horizontal {"
                                   " height: 16px;"
-                                  " background: #eeeeee;"
-                                  " border-top: 1px solid #c6c6c6;"
+                                  " background: %6;"
+                                  " border-top: 1px solid %7;"
                                   "}"
                                   "QScrollBar::handle:horizontal {"
-                                  " background: #c2c2c2;"
+                                  " background: %8;"
                                   " margin: 2px;"
                                   "}"
                                   "QScrollBar::add-line,"
                                   "QScrollBar::sub-line {"
-                                  " background: #eeeeee;"
+                                  " background: %6;"
                                   " border: none;"
                                   "}")
                 .arg(family)
-                .arg((int)UITableLayout::headerFontPixels);
+                .arg((int)UITableLayout::headerFontPixels)
+                .arg(empty, header, headerText, scrollTrack, scrollEdge, scrollHandle);
         }
         //=============================================================================
         // FontSize follows FontUnits (points by default), not pixels.
@@ -195,6 +217,15 @@ namespace {
             for (const std::wstring& name : layoutProperties) {
                 layoutChanged = layoutChanged || model->hasChanged(name);
             }
+            // headers and empty area follow the figure theme and the first row color
+            const int theme = isDarkThemed(model) ? 1 : 0;
+            if (!isNewWidget
+                && (theme != appliedTheme
+                    || model->hasChanged(GO_BACKGROUND_COLOR_PROPERTY_NAME_STR))) {
+                applyColorsToWidget();
+                layoutChanged = true;
+            }
+            appliedTheme = theme;
             if (layoutChanged) {
                 refreshTableFromData();
             }
@@ -217,6 +248,8 @@ namespace {
         }
         //=============================================================================
     private:
+        // theme of the last header colors: 0 light, 1 dark
+        int appliedTheme = -1;
         //=============================================================================
         UITableLayout
         currentLayout()
@@ -240,6 +273,7 @@ namespace {
             }
             const QSignalBlocker blocker(table);
             UITableLayout layout = currentLayout();
+            const ThemeChromeColors chrome = themeChromeColorsOf(model);
             ArrayOf data = model->findArrayOfProperty(GO_DATA_PROPERTY_NAME_STR);
             const indexType rows = data.isEmpty() ? 0 : data.rows();
             const indexType dataColumns = data.isEmpty() ? 0 : data.columns();
@@ -256,7 +290,7 @@ namespace {
                 QTableWidgetItem* header = new QTableWidgetItem(
                     layout.showColumnHeader ? wstringToQString(layout.columnLabels[c]) : QString());
                 header->setFont(headerFont(true));
-                header->setForeground(QColor(33, 33, 33));
+                header->setForeground(toQColor(chrome.foreground));
                 header->setTextAlignment(Qt::AlignLeft | Qt::AlignVCenter);
                 table->setHorizontalHeaderItem((int)c, header);
             }
@@ -290,7 +324,7 @@ namespace {
                             : QString());
                 rowHeader->setFont(headerFont(!layout.numberedRows));
                 rowHeader->setForeground(
-                    layout.numberedRows ? QColor(114, 114, 114) : QColor(33, 33, 33));
+                    toQColor(layout.numberedRows ? chrome.rowNumber : chrome.foreground));
                 rowHeader->setTextAlignment(layout.numberedRows
                         ? (Qt::AlignHCenter | Qt::AlignTop)
                         : (Qt::AlignLeft | Qt::AlignVCenter));

@@ -9,6 +9,7 @@
 //=============================================================================
 #include <cmath>
 #include "GOUIControl.h"
+#include "GOThemeColors.hpp"
 #include "GOPropertyValues.hpp"
 #include "GOPropertyNames.hpp"
 #include "GOScalarDoubleProperty.hpp"
@@ -95,19 +96,11 @@ GOUIControl::updateState()
         && findScalarDoubleProperty(GO_VALUE_PROPERTY_NAME_STR) == 0) {
         setScalarDoubleDefault(GO_VALUE_PROPERTY_NAME_STR, 1);
     }
-    // Text-entry and list widgets default to a white background, unlike the light gray of
-    // buttons/text/slider. The base default is gray for every style (the Style is not known when
-    // defaults are set), so when the Style is established as one of these and the background is
-    // still the untouched gray, it is switched to white.
-    if ((style == GO_PROPERTY_VALUE_EDIT_STR || style == GO_PROPERTY_VALUE_LISTBOX_STR
-            || style == GO_PROPERTY_VALUE_POPUPMENU_STR)
-        && hasChanged(GO_STYLE_PROPERTY_NAME_STR)) {
-        std::vector<double> bg = findVectorDoubleProperty(GO_BACKGROUND_COLOR_PROPERTY_NAME_STR);
-        const double gray = 245.0 / 255.0;
-        if (bg.size() == 3 && std::abs(bg[0] - gray) < 1e-6 && std::abs(bg[1] - gray) < 1e-6
-            && std::abs(bg[2] - gray) < 1e-6) {
-            setThreeVectorDefault(GO_BACKGROUND_COLOR_PROPERTY_NAME_STR, 1.0, 1.0, 1.0);
-        }
+    // Text-entry and list widgets take the input background of the theme (white or near
+    // black), the other styles its surface gray. The Style is not known when defaults are
+    // set: a background the user did not choose follows each change of Style.
+    if (hasChanged(GO_STYLE_PROPERTY_NAME_STR)) {
+        applyThemeColors(this, isDarkThemed(this));
     }
     bool positionChanged = hasChanged(GO_POSITION_PROPERTY_NAME_STR)
         || hasChanged(GO_INNER_POSITION_PROPERTY_NAME_STR)

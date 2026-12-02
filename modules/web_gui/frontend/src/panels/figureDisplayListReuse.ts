@@ -21,6 +21,7 @@ export function reuseStableDisplayListParts(
       contextMenu: next.contextMenu ?? current.contextMenu,
       controlLayoutWidth: next.controlLayoutWidth ?? current.controlLayoutWidth,
       controlLayoutHeight: next.controlLayoutHeight ?? current.controlLayoutHeight,
+      theme: next.theme ?? current.theme,
     };
   }
   if (

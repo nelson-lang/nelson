@@ -12,8 +12,9 @@ rasterizeListboxControl(RasterCanvas& canvas, const WebUIControl& control, doubl
     const RasterColor& fg, int supersample)
 {
     const RasterColor softBorder = parseCssColor("rgb(170,170,170)");
-    rasterizeRoundedBox(canvas, control.x, control.y, control.w, control.h, 2.0,
-        parseCssColor("rgb(255,255,255)"), softBorder, supersample);
+    const RasterColor fill = inputFill(control);
+    rasterizeRoundedBox(
+        canvas, control.x, control.y, control.w, control.h, 2.0, fill, softBorder, supersample);
     const size_t itemCount = control.items.size();
     if (itemCount == 0) {
         return;
@@ -35,7 +36,7 @@ rasterizeListboxControl(RasterCanvas& canvas, const WebUIControl& control, doubl
             // and hurts the dark entry text.
             canvas.fillRect((control.x + 1.0) * supersample, ry * supersample,
                 (control.w - 2.0 - scrollbarW) * supersample, rowH * supersample,
-                parseCssColor("rgb(200,200,200)"));
+                parseCssColor(isDarkFill(fill) ? "rgb(70,70,70)" : "rgb(200,200,200)"));
         }
         rasterizeControlLabel(canvas, control, control.x + 6.0, ry + rowH / 2.0 + fontSize * 0.35,
             "left", control.items[idx], fg);

@@ -912,6 +912,9 @@ extern "C"
             // to fit rather than redrawing its controls at the panel size.
             result["resizable"]
                 = fig->stringCheck(GO_RESIZE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR);
+            // native control chrome (lists, scroll bars, check marks) follows the theme
+            result["theme"]
+                = Nelson::wstring_to_utf8(fig->findStringProperty(GO_THEME_PROPERTY_NAME_STR));
         }
 
         if (!reuseStableLayout) {

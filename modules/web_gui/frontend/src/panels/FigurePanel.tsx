@@ -1073,6 +1073,7 @@ export function FigurePanel({
                   controls={displayedControls}
                   onAction={controlAction}
                   onMenuSelect={menuSelect}
+                  theme={dl.theme}
                 />
               )}
               {dl.is3d && tool === 'rotate' && (

@@ -150,6 +150,8 @@ resetObject(GraphicsObject* object)
             }
         }
         if (GOFigure* fig = static_cast<GOAxis*>(object)->getParentFigure()) {
+            // the restored background has no mode: it is not a user edit
+            object->clearChanged(GO_COLOR_PROPERTY_NAME_STR);
             fig->applyThemeToObject(object);
             // as a new axes, it takes the colormap and the alphamap of its figure
             for (const std::wstring& name : { std::wstring(GO_COLOR_MAP_PROPERTY_NAME_STR),

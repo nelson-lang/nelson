@@ -433,5 +433,72 @@ describe('FigureControls uicontrol text and tabs', () => {
     expect(tabs.map((b) => b.textContent)).toEqual(['Day', 'Week']);
     expect(tabs.every((b) => b.style.height === '21px')).toBe(true);
   });
+
+  it('draws the tab bar with the theme colors and each title with its tab color', () => {
+    const { host } = renderControls([
+      control({
+        style: 'tabgroup',
+        text: '',
+        items: ['Day', 'Week'],
+        value: 1,
+        x: 0,
+        y: 0,
+        w: 400,
+        h: 300,
+        data: {
+          tabLocation: 'top',
+          barColor: 'rgb(51,51,51)',
+          borderColor: 'rgb(97,97,97)',
+          tabColors: ['rgb(217,217,217)', 'rgb(255,255,0)'],
+          tabBackgrounds: ['rgb(33,33,33)', 'rgb(51,0,0)'],
+        },
+      }),
+    ]);
+    const tabs = Array.from(host.querySelectorAll('button'));
+    expect(tabs[0].style.background).toBe('rgb(33, 33, 33)');
+    expect(tabs[1].style.background).toBe('rgb(51, 51, 51)');
+    expect(tabs[0].style.color).toBe('rgb(217, 217, 217)');
+    expect(tabs[1].style.color).toBe('rgb(255, 255, 0)');
+    expect((tabs[0].parentElement as HTMLElement).style.background).toBe('rgb(51, 51, 51)');
+  });
+});
+//=============================================================================
+describe('FigureControls table theme', () => {
+  it('paints headers, row numbers and the empty area with the colors it is given', () => {
+    const { host } = renderControls([
+      control({
+        handle: 9,
+        style: 'table',
+        text: '',
+        w: 300,
+        h: 150,
+        background: 'rgb(18,18,18)',
+        data: {
+          columns: ['A'],
+          columnWidths: [100],
+          rows: [['1']],
+          headerHeight: 27,
+          rowHeight: 22,
+          rowHeaderWidth: 40,
+          rowLabels: ['1'],
+          numberedRows: true,
+          rowColors: ['rgb(18,18,18)', 'rgb(33,33,33)'],
+          headerColor: 'rgb(33,33,33)',
+          headerTextColor: 'rgb(217,217,217)',
+          rowNumberColor: 'rgb(140,140,140)',
+          emptyColor: 'rgb(18,18,18)',
+          dark: true,
+        },
+      }),
+    ]);
+    const grid = host.querySelector<HTMLElement>('[role="grid"]')!;
+    expect(grid.style.background).toBe('rgb(18, 18, 18)');
+    const header = host.querySelector<HTMLElement>('[role="columnheader"]')!;
+    expect(header.style.background).toBe('rgb(33, 33, 33)');
+    expect(header.style.color).toBe('rgb(217, 217, 217)');
+    const rowHeader = host.querySelector<HTMLElement>('[role="rowheader"]')!;
+    expect(rowHeader.style.background).toBe('rgb(33, 33, 33)');
+    expect(rowHeader.style.color).toBe('rgb(140, 140, 140)');
+  });
 });
 //=============================================================================

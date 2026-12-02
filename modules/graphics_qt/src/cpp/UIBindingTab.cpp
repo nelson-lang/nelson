@@ -284,6 +284,10 @@ namespace {
                     }
                 }
             }
+            if (isNewWidget || model->hasChanged(GO_FOREGROUND_COLOR_PROPERTY_NAME_STR)
+                || model->hasChanged(GO_BACKGROUND_COLOR_PROPERTY_NAME_STR)) {
+                refreshTabGroupChrome(findParentTabGroup(model));
+            }
             // Position/InnerPosition/OuterPosition reflect the public tab area.
             if (widget) {
                 QRect geometry = widget->geometry();

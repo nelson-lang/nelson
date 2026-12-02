@@ -186,6 +186,7 @@
     <ClInclude Include="..\include\GOPropertyNames.hpp" />
     <ClInclude Include="..\include\GOPropertyValues.hpp" />
     <ClInclude Include="..\include\GOHeldDefaultProperties.hpp" />
+    <ClInclude Include="..\include\GOThemeColors.hpp" />
     <ClInclude Include="..\include\GORoot.hpp" />
     <ClInclude Include="..\include\GORowColumnProperty.hpp" />
     <ClInclude Include="..\include\GOScalarAlphaProperty.hpp" />
@@ -402,6 +403,7 @@
     <ClCompile Include="..\cpp\GOProjectionModeProperty..cpp" />
     <ClCompile Include="..\cpp\GOQuiver.cpp" />
     <ClCompile Include="..\cpp\GOHeldDefaultProperties.cpp" />
+    <ClCompile Include="..\cpp\GOThemeColors.cpp" />
     <ClCompile Include="..\cpp\GORoot.cpp" />
     <ClCompile Include="..\cpp\GraphicsEnvironment.cpp" />
     <ClCompile Include="..\cpp\RenderHelpers.cpp" />

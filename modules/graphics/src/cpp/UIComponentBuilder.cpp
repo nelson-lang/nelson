@@ -8,6 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #include "UIComponentBuilder.hpp"
+#include "GOThemeColors.hpp"
 #include "GOUIComponent.h"
 #include "GOUIContainer.h"
 #include "GOUIButton.h"
@@ -313,6 +314,7 @@ UIComponentBuilder(const ArrayOfVector& argIn, const UIComponentBuilderOptions& 
         args.pop_front();
     }
     syncContainerSelectionAfterCreate(go, thisHandle, parent);
+    applyThemeColorsAtCreation(go);
     go->updateState();
 
     // refresh the parent container (grid layout placement, Buttons list, ...)

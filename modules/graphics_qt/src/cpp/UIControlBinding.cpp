@@ -26,6 +26,7 @@
 #include "UIComponentBindingBase.hpp"
 #include "GOUIComponentUnits.hpp"
 #include "GOUIControl.h"
+#include "GOThemeColors.hpp"
 #include "GOPropertyValues.hpp"
 #include "GOPropertyNames.hpp"
 #include "GOColorProperty.hpp"
@@ -183,25 +184,43 @@ buildWidgetStyleSheet(GOUIControl* control, const QWidget* widget)
 
     // Any stylesheet makes Qt draw the check box / radio indicator through the style-sheet
     // engine. Without an explicit ::indicator rule the native box is dropped and only a bare
-    // check mark shows. Draw it explicitly: a white box/circle with a thin gray border, plus
-    // a check mark or filled dot when selected.
+    // check mark shows. Draw it explicitly: a box/circle with a thin gray border, plus a check
+    // mark or filled dot when selected. Under the dark figure theme the box is near black.
+    const bool dark = isDarkThemed(control);
+    const QString box = dark ? QStringLiteral("#121212") : QStringLiteral("white");
+    const QString edge = dark ? QStringLiteral("#7d7d7d") : QStringLiteral("#8f8f8f");
+    const QString dot = dark ? QStringLiteral("#d9d9d9") : QStringLiteral("#1a1a1a");
     if (control->stringCheck(GO_STYLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_CHECKBOX_STR)) {
         QString rules = QStringLiteral("QCheckBox { %1 }").arg(styleSheet);
         rules += QStringLiteral(
-            " QCheckBox::indicator { width: 13px; height: 13px; border: 1px solid #8f8f8f;"
-            " border-radius: 2px; background: white; }"
+            " QCheckBox::indicator { width: 13px; height: 13px; border: 1px solid %1;"
+            " border-radius: 2px; background: %2; }"
             " QCheckBox::indicator:checked { image:"
-            " url(:/qt-project.org/styles/commonstyle/images/standardbutton-apply-16.png); }");
+            " url(:/qt-project.org/styles/commonstyle/images/standardbutton-apply-16.png); }")
+                     .arg(edge, box);
         return rules;
     }
     if (control->stringCheck(GO_STYLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_RADIOBUTTON_STR)) {
         QString rules = QStringLiteral("QRadioButton { %1 }").arg(styleSheet);
         rules += QStringLiteral(
-            " QRadioButton::indicator { width: 13px; height: 13px; border: 1px solid #8f8f8f;"
-            " border-radius: 7px; background: white; }"
+            " QRadioButton::indicator { width: 13px; height: 13px; border: 1px solid %1;"
+            " border-radius: 7px; background: %2; }"
             " QRadioButton::indicator:checked { background: qradialgradient(cx:0.5, cy:0.5,"
-            " radius:0.5, fx:0.5, fy:0.5, stop:0 #1a1a1a, stop:0.42 #1a1a1a, stop:0.52 #ffffff,"
-            " stop:1 #ffffff); }");
+            " radius:0.5, fx:0.5, fy:0.5, stop:0 %3, stop:0.42 %3, stop:0.52 %2,"
+            " stop:1 %2); }")
+                     .arg(edge, box, dot);
+        return rules;
+    }
+    if (dark && control->stringCheck(GO_STYLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_SLIDER_STR)) {
+        // the native slider keeps light accents: draw a dark track and thumb
+        QString rules = QStringLiteral("QSlider { %1 }").arg(styleSheet);
+        rules += QStringLiteral(
+            " QSlider::groove:horizontal { height: 4px; background: #616161; border-radius: 2px; }"
+            " QSlider::handle:horizontal { width: 10px; margin: -5px 0px; background: #404040;"
+            " border: 1px solid #a0a0a0; border-radius: 2px; }"
+            " QSlider::groove:vertical { width: 4px; background: #616161; border-radius: 2px; }"
+            " QSlider::handle:vertical { height: 10px; margin: 0px -5px; background: #404040;"
+            " border: 1px solid #a0a0a0; border-radius: 2px; }");
         return rules;
     }
     return styleSheet;
@@ -215,6 +234,8 @@ namespace {
     {
         GOUIControl* model;
         QPointer<QWidget> widget;
+        // theme of the last style sheet: 0 light, 1 dark
+        int appliedTheme = -1;
 
     public:
         //=============================================================================
@@ -646,7 +667,12 @@ namespace {
         void
         onBackgroundPropertyChanged(bool newWidget)
         {
-            if (!model->hasChanged(GO_BACKGROUND_COLOR_PROPERTY_NAME_STR) && !newWidget) {
+            // indicators and slider parts follow the figure theme, whatever the colors
+            const int theme = isDarkThemed(model) ? 1 : 0;
+            const bool themeChanged = theme != appliedTheme;
+            appliedTheme = theme;
+            if (!model->hasChanged(GO_BACKGROUND_COLOR_PROPERTY_NAME_STR) && !newWidget
+                && !themeChanged) {
                 return;
             }
             widget->setStyleSheet(buildWidgetStyleSheet(model, widget));

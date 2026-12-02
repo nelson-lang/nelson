@@ -447,6 +447,13 @@ export interface UIControl {
     // for each row, the index of the look of each cell
     styles?: TableCellStyle[];
     cellStyles?: number[][];
+    // uitable: header and row number colors of the figure theme, and the color of
+    // the area left empty below the rows (the first row color)
+    headerColor?: string;
+    headerTextColor?: string;
+    rowNumberColor?: string;
+    emptyColor?: string;
+    dark?: boolean;
     nodes?: TreeNode[];
     multiselect?: boolean;
     selected?: number[];
@@ -462,6 +469,12 @@ export interface UIControl {
     tabLocation?: 'top' | 'bottom' | 'left' | 'right' | string;
     // thickness of the tab bar the engine keeps out of the page area
     tabBarSize?: number;
+    // uitabgroup: bar and border colors of the figure theme; per tab, the title
+    // color (its ForegroundColor) and the page color shown by the selected button
+    barColor?: string;
+    borderColor?: string;
+    tabColors?: string[];
+    tabBackgrounds?: string[];
   };
 }
 //=============================================================================
@@ -482,6 +495,8 @@ export interface FigureDisplayListResult {
   // false for a figure whose Resize property is 'off' (a fixed-layout app): the
   // panel scales it to fit instead of resizing the drawing area.
   resizable?: boolean;
+  // figure Theme ('light' or 'dark'): native control chrome follows it
+  theme?: string;
   displaySignature?: string;
   layoutSignature?: string;
   primitives: DrawPrimitive[];

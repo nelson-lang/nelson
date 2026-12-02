@@ -19,6 +19,13 @@ namespace Nelson {
 //=============================================================================
 class GOUIComponent;
 //=============================================================================
+class GOUITabGroup;
+//=============================================================================
+// Tab titles take the ForegroundColor of their tab; under the dark figure theme the tab
+// bar is drawn dark too.
+void
+refreshTabGroupChrome(GOUITabGroup* tabGroup);
+//=============================================================================
 UIComponentBinding*
 createUIButtonBinding(GOUIComponent* component);
 UIComponentBinding*

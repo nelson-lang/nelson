@@ -10,14 +10,19 @@
 #include "nlsQtWarnings.h"
 #include <QtCore/QCoreApplication>
 #include <QtCore/QEvent>
+#include <QtGui/QPainter>
 #include <QtGui/QResizeEvent>
 #include <QtWidgets/QProxyStyle>
+#include <QtWidgets/QStyleOption>
 #include <QtWidgets/QTabBar>
 #include <QtWidgets/QTabWidget>
 #include "UIComponentBindings.hpp"
 #include "UIComponentBindingBase.hpp"
 #include "GOUITabGroup.h"
 #include "GOUITab.h"
+#include "GOColorProperty.hpp"
+#include "GOThemeColors.hpp"
+#include "QStringConverter.hpp"
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
 #include "GOGObjectsProperty.hpp"
@@ -32,6 +37,8 @@ namespace {
     // a one pixel frame. The native look is kept, only the rectangles are imposed.
     static constexpr int TAB_BAR_HEIGHT = 23;
     static constexpr int TAB_PAGE_FRAME = 1;
+    // Color of the page frame under the dark theme, kept on the tab widget.
+    static const char* const PANE_BORDER_PROPERTY = "nelsonPaneBorder";
     //=============================================================================
     static bool
     isHorizontalTabBar(QTabBar::Shape shape)
@@ -106,6 +113,25 @@ namespace {
                 return native;
             }
         }
+        //=============================================================================
+        void
+        drawPrimitive(PrimitiveElement element, const QStyleOption* option, QPainter* painter,
+            const QWidget* widget) const override
+        {
+            // Dark theme: a plain frame in the theme color instead of the native one.
+            if (element == PE_FrameTabWidget && widget != nullptr) {
+                const QColor border = widget->property(PANE_BORDER_PROPERTY).value<QColor>();
+                if (border.isValid()) {
+                    painter->save();
+                    painter->setPen(border);
+                    painter->setBrush(Qt::NoBrush);
+                    painter->drawRect(option->rect.adjusted(0, 0, -1, -1));
+                    painter->restore();
+                    return;
+                }
+            }
+            QProxyStyle::drawPrimitive(element, option, painter, widget);
+        }
     };
     //=============================================================================
     class QUITabWidget : public QTabWidget
@@ -162,6 +188,7 @@ namespace {
                 tabWidget->setTabPosition(tabPosition);
                 flushPageLayout(tabWidget);
             }
+            refreshTabGroupChrome(static_cast<GOUITabGroup*>(model));
             if (model->hasChanged(GO_SELECTED_TAB_PROPERTY_NAME_STR)) {
                 GOGObjectsProperty* selectedTab = static_cast<GOGObjectsProperty*>(
                     model->findProperty(GO_SELECTED_TAB_PROPERTY_NAME_STR, false));
@@ -233,6 +260,8 @@ namespace {
             std::vector<int64> newSelection;
             newSelection.push_back(newTabHandle);
             selectedTab->data(newSelection);
+            // the selected button shows the color of its page
+            refreshTabGroupChrome(static_cast<GOUITabGroup*>(model));
 
             if (model->isProgrammaticChange()) {
                 return;
@@ -248,7 +277,90 @@ namespace {
         //=============================================================================
     };
     //=============================================================================
+    static QColor
+    toQColor(const std::vector<double>& rgb)
+    {
+        if (rgb.size() < 3) {
+            return QColor();
+        }
+        return QColor::fromRgb(
+            (int)(rgb[0] * 255.0 + 0.5), (int)(rgb[1] * 255.0 + 0.5), (int)(rgb[2] * 255.0 + 0.5));
+    }
+    //=============================================================================
+    static QColor
+    tabColor(GraphicsObject* tab, const std::wstring& name)
+    {
+        auto* color = dynamic_cast<GOColorProperty*>(tab->findProperty(name, false));
+        if (color == nullptr || color->isNone()) {
+            return QColor();
+        }
+        return toQColor(color->data());
+    }
+    //=============================================================================
 } // namespace
+//=============================================================================
+void
+refreshTabGroupChrome(GOUITabGroup* tabGroup)
+{
+    if (tabGroup == nullptr || tabGroup->getBinding() == nullptr
+        || !tabGroup->getBinding()->exists()) {
+        return;
+    }
+    auto* tabWidget
+        = qobject_cast<QTabWidget*>(static_cast<QWidget*>(tabGroup->getBinding()->nativeWidget()));
+    if (tabWidget == nullptr) {
+        return;
+    }
+    QColor selectedPage;
+    for (int64 childHandle : tabGroup->getChildrenHandles()) {
+        auto* tab = dynamic_cast<GOUITab*>(findGraphicsObject(childHandle, false));
+        if (tab == nullptr || tab->getBinding() == nullptr || !tab->getBinding()->exists()) {
+            continue;
+        }
+        QWidget* page = static_cast<QWidget*>(tab->getBinding()->nativeWidget());
+        const int index = tabWidget->indexOf(page);
+        if (index == -1) {
+            continue;
+        }
+        tabWidget->tabBar()->setTabTextColor(
+            index, tabColor(tab, GO_FOREGROUND_COLOR_PROPERTY_NAME_STR));
+        if (page == tabWidget->currentWidget()) {
+            selectedPage = tabColor(tab, GO_BACKGROUND_COLOR_PROPERTY_NAME_STR);
+        }
+    }
+    // The light theme keeps the native look; the dark one draws the bar, the buttons and
+    // the page frame with the theme colors. The style sheet goes on the bar only: on the tab
+    // widget it would reach the pages and drop their background color.
+    const ThemeChromeColors chrome = themeChromeColorsOf(tabGroup);
+    QString styleSheet;
+    if (chrome.dark) {
+        const QString bar = toQColor(chrome.tabBar).name();
+        const QString border = toQColor(chrome.tabBorder).name();
+        const QString selected
+            = (selectedPage.isValid() ? selectedPage : toQColor(chrome.surface)).name();
+        styleSheet = QStringLiteral("QTabBar::tab { background: %1; border: 1px solid %2;"
+                                    " padding: 0px 6px; margin-right: 0px; }"
+                                    "QTabBar::tab:selected { background: %3; }")
+                         .arg(bar, border, selected);
+    }
+    if (tabWidget->tabBar()->styleSheet() != styleSheet) {
+        tabWidget->tabBar()->setStyleSheet(styleSheet);
+    }
+    const QVariant paneBorder = chrome.dark ? QVariant(toQColor(chrome.tabBorder)) : QVariant();
+    if (tabWidget->property(PANE_BORDER_PROPERTY) != paneBorder) {
+        tabWidget->setProperty(PANE_BORDER_PROPERTY, paneBorder);
+        tabWidget->update();
+    }
+    // the free part of the bar is the tab widget background
+    QPalette palette = tabWidget->palette();
+    if (chrome.dark) {
+        palette.setColor(QPalette::Window, toQColor(chrome.tabBar));
+    }
+    tabWidget->setAutoFillBackground(chrome.dark);
+    if (chrome.dark) {
+        tabWidget->setPalette(palette);
+    }
+}
 //=============================================================================
 UIComponentBinding*
 createUITabGroupBinding(GOUIComponent* component)

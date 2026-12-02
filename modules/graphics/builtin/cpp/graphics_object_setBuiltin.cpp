@@ -37,6 +37,7 @@
 #include "GOVectorProperty.hpp"
 #include "StringHelpers.hpp"
 #include "UIParentRules.hpp"
+#include "GOThemeColors.hpp"
 #include "Evaluator.hpp"
 #include "FunctionDef.hpp"
 #include "NelsonConfiguration.hpp"
@@ -334,6 +335,7 @@ graphics_object_setBuiltin(int nLhs, const ArrayOfVector& argIn)
                                     gridModesForcedAuto.push_back(propname);
                                 }
                                 namesSetInCall.push_back(propname);
+                                markThemeColorSetByUser(fp, propname);
                                 if (isPolarStateSync(propname, pairs[ptr + 1])) {
                                     polarStateSync = true;
                                 }

@@ -50,6 +50,7 @@
 #include "GOUITable.h"
 #include "GOUITab.h"
 #include "GOUITabGroup.h"
+#include "GOThemeColors.hpp"
 #include "GOUITree.h"
 #include "GOUITreeNode.h"
 #include "characters_encoding.hpp"
@@ -500,6 +501,12 @@ uiTableJson(GOUITable* table, const UITableLayout& layout, double width)
         }
         editableJson.push_back(editable);
     }
+    // Headers follow the figure theme; the area below the last row and right of the last
+    // column takes the first row color.
+    const ThemeChromeColors chrome = themeChromeColorsOf(table);
+    const std::string emptyColor = layout.rowColors.empty()
+        ? uiComponentCssColor(chrome.input)
+        : uiComponentCssColor(layout.rowColors[0]);
     // width lets a renderer that scales the control (export DPI) scale these sizes too
     return nlohmann::json {
         { "width", width }, { "columns", columnsJson }, { "columnWidths", layout.columnWidths },
@@ -507,7 +514,11 @@ uiTableJson(GOUITable* table, const UITableLayout& layout, double width)
         { "headerHeight", layout.showColumnHeader ? UITableLayout::headerHeight : 0.0 },
         { "rowHeight", layout.rowHeight }, { "rowHeaderWidth", layout.rowHeaderWidth },
         { "rowLabels", rowLabelsJson }, { "numberedRows", layout.numberedRows },
-        { "rowColors", rowColorsJson }, { "styles", stylesJson }, { "cellStyles", cellStylesJson }
+        { "rowColors", rowColorsJson }, { "styles", stylesJson }, { "cellStyles", cellStylesJson },
+        { "headerColor", uiComponentCssColor(chrome.surface) },
+        { "headerTextColor", uiComponentCssColor(chrome.foreground) },
+        { "rowNumberColor", uiComponentCssColor(chrome.rowNumber) }, { "emptyColor", emptyColor },
+        { "dark", chrome.dark }
     }.dump();
 }
 //=============================================================================
@@ -860,6 +871,13 @@ GOUIComponent::describeForWeb(RenderWeb& renderer, const std::vector<double>& po
         int selectedIndex = 1;
         int index = 0;
         GraphicsObject* selectedTab = nullptr;
+        // Bar and borders follow the figure theme; a tab title takes the ForegroundColor
+        // of its tab and the selected tab button the color of its page.
+        const ThemeChromeColors chrome = themeChromeColorsOf(this);
+        extra["barColor"] = uiComponentCssColor(chrome.tabBar);
+        extra["borderColor"] = uiComponentCssColor(chrome.tabBorder);
+        nlohmann::json tabColors = nlohmann::json::array();
+        nlohmann::json tabBackgrounds = nlohmann::json::array();
         if (childProperty != nullptr) {
             for (int64 tabHandle : childProperty->data()) {
                 GraphicsObject* tab = findGraphicsObject(tabHandle, false);
@@ -869,6 +887,10 @@ GOUIComponent::describeForWeb(RenderWeb& renderer, const std::vector<double>& po
                 ++index;
                 control.items.push_back(
                     wstring_to_utf8(tab->findStringProperty(GO_TITLE_PROPERTY_NAME_STR)));
+                tabColors.push_back(
+                    uiComponentColorProp(tab, GO_FOREGROUND_COLOR_PROPERTY_NAME_STR));
+                tabBackgrounds.push_back(
+                    uiComponentColorProp(tab, GO_BACKGROUND_COLOR_PROPERTY_NAME_STR));
                 if (index == 1) {
                     selectedTab = tab;
                 }
@@ -878,6 +900,8 @@ GOUIComponent::describeForWeb(RenderWeb& renderer, const std::vector<double>& po
                 }
             }
         }
+        extra["tabColors"] = tabColors;
+        extra["tabBackgrounds"] = tabBackgrounds;
         auto* tabGroup = dynamic_cast<GOUITabGroup*>(this);
         if (tabGroup != nullptr && logicalPosition.size() == 4) {
             // the HTML tab bar takes the height the page layout reserves for it

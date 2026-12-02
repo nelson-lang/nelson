@@ -66,9 +66,15 @@ rasterizeSliderControl(RasterCanvas& canvas, const WebUIControl& control, int su
     double lo = control.value;
     double hi = 0.0;
     const bool isRange = parseSliderRange(control.extraJson, lo, hi);
-    const RasterColor track { 160, 160, 160, 1.0 };
-    const RasterColor thumbFill { 240, 240, 240, 1.0 };
-    const RasterColor thumbBorder { 100, 100, 100, 1.0 };
+    // a slider on a dark background (dark figure theme) gets a dark track and thumb
+    const bool dark = !control.background.empty()
+        && isDarkFill(controlColor(control.background, "rgb(255,255,255)"));
+    const RasterColor track
+        = dark ? RasterColor { 97, 97, 97, 1.0 } : RasterColor { 160, 160, 160, 1.0 };
+    const RasterColor thumbFill
+        = dark ? RasterColor { 64, 64, 64, 1.0 } : RasterColor { 240, 240, 240, 1.0 };
+    const RasterColor thumbBorder
+        = dark ? RasterColor { 160, 160, 160, 1.0 } : RasterColor { 100, 100, 100, 1.0 };
     const RasterColor fontColor = control.foreground.empty()
         ? RasterColor { 33, 33, 33, 1.0 }
         : controlColor(control.foreground, "rgb(33,33,33)");

@@ -34,6 +34,9 @@
     <p><b>theme</b> définit le thème de couleur d&apos;une figure a <b>'light'</b> ou <b>'dark'</b>.</p>
     <p>L&apos;application d&apos;un thème met à jour la propriété <b>Theme</b> de la figure ainsi que les couleurs de la figure et de ses enfants qui utilisent des couleurs gérées par le thème.</p>
     <p>Sans argument figure, le thème est appliqué à la figure courante renvoyée par <b>gcf</b>.</p>
+    <p>Les composants d&apos;interface suivent aussi le theme, y compris dans les panneaux, groupes de boutons et onglets : <b>BackgroundColor</b>, <b>ForegroundColor</b> et <b>FontColor</b> des uicontrol, uipanel, uibuttongroup, uitab et uitable. Avec le theme sombre, boutons, textes et conteneurs prennent un fond gris fonce, les champs de saisie, menus deroulants, listes et cellules de tableau un fond presque noir, et le texte un gris clair. Le fond d&apos;un uicontrol suit son <b>Style</b>.</p>
+    <p>Une couleur choisie par l&apos;utilisateur, a la creation ou plus tard, est conservee au changement de theme, meme si elle vaut la valeur par defaut. Les bordures des panneaux ne changent pas.</p>
+    <p>La barre d&apos;onglets d&apos;un uitabgroup et les en-tetes de colonnes et de lignes d&apos;un uitable sont dessines avec les couleurs du theme. Le titre d&apos;un onglet prend la <b>ForegroundColor</b> de son onglet ; la <b>BackgroundColor</b> d&apos;un onglet colore sa page et son bouton lorsqu&apos;il est selectionne. La zone d&apos;un uitable sous la derniere ligne prend la premiere couleur de <b>BackgroundColor</b>.</p>
   </description>
   <used_function />
   <bibliography />
@@ -51,6 +54,23 @@ theme(f, 'dark');
       <example_item_description>Interroger le thème applique à la figure courante.</example_item_description>
       <example_item_data runnable="adv-cli"><![CDATA[f = figure();
 t = theme('light')
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>Nelson</example_item_type>
+      <example_item_description>Les composants d&apos;interface suivent le theme sombre ; une couleur choisie par l&apos;utilisateur est conservee.</example_item_description>
+      <example_item_data runnable="adv-cli"><![CDATA[f = figure('Theme', 'dark');
+tg = uitabgroup(f, 'Position', [0 0.5 1 0.5]);
+t1 = uitab(tg, 'Title', 'Data');
+t2 = uitab(tg, 'Title', 'Notes', 'ForegroundColor', [1 1 0]);
+tb = uitable(t1, 'Data', magic(3));
+p = uipanel(f, 'Position', [0 0 1 0.5]);
+b = uicontrol(p, 'Style', 'pushbutton', 'String', 'Go', 'Position', [10 10 60 25]);
+m = uicontrol(p, 'Style', 'popupmenu', 'String', {'a', 'b'}, 'Position', [80 10 60 25]);
+b.BackgroundColor
+m.BackgroundColor
+tb.BackgroundColor
+t2.ForegroundColor
 ]]></example_item_data>
     </example_item>
   </examples>

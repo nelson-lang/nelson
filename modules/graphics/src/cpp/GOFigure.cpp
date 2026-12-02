@@ -29,6 +29,7 @@
 #include "GOHelpers.hpp"
 #include "GORoot.hpp"
 #include "GOHeldDefaultProperties.hpp"
+#include "GOThemeColors.hpp"
 #include "GOFiguresManager.hpp"
 #include "GOStringOnOffProperty.hpp"
 #include "GOToolBarProperty.hpp"
@@ -230,6 +231,27 @@ applyThemeToAxes(GOAxis* axis, bool darkTheme)
         { GO_GRID_COLOR_PROPERTY_NAME_STR, GO_MINOR_GRID_COLOR_PROPERTY_NAME_STR }) {
         if (followsTheme(name, std::wstring(name) + L"Mode")) {
             setColorWithoutManualMode(axis, name, gridColor, gridColor, gridColor);
+        }
+    }
+    // Title, subtitle and labels in a theme color follow the theme; a color the user chose stays.
+    for (const wchar_t* name :
+        { GO_TITLE_PROPERTY_NAME_STR, GO_SUBTITLE_PROPERTY_NAME_STR, GO_X_LABEL_PROPERTY_NAME_STR,
+            GO_Y_LABEL_PROPERTY_NAME_STR, GO_Z_LABEL_PROPERTY_NAME_STR }) {
+        auto* property = dynamic_cast<GOGObjectsProperty*>(axis->findProperty(name, false));
+        if (property == nullptr || property->data().empty()) {
+            continue;
+        }
+        GraphicsObject* text = findGraphicsObject(property->data()[0], false);
+        if (text == nullptr) {
+            continue;
+        }
+        const std::vector<double> color
+            = text->findVectorDoubleProperty(GO_COLOR_PROPERTY_NAME_STR);
+        if (isColorClose(color, AXES_LIGHT_FOREGROUND, AXES_LIGHT_FOREGROUND, AXES_LIGHT_FOREGROUND)
+            || isColorClose(
+                color, AXES_DARK_FOREGROUND, AXES_DARK_FOREGROUND, AXES_DARK_FOREGROUND)) {
+            setColorWithoutManualMode(
+                text, GO_COLOR_PROPERTY_NAME_STR, foreground, foreground, foreground);
         }
     }
 }
@@ -474,6 +496,26 @@ GOFigure::applyThemeToObject(GraphicsObject* object)
     GOColorBar* colorBar = dynamic_cast<GOColorBar*>(object);
     if (colorBar) {
         applyThemeToColorBar(colorBar, darkTheme);
+        return;
+    }
+    // A UI component refreshes its widget; a tab bar, a table header or a check box follows
+    // the theme even when every color of the object is the user's.
+    const bool colorsChanged = applyThemeColors(object, darkTheme);
+    const std::wstring type = object->getType();
+    if (colorsChanged || type == GO_PROPERTY_VALUE_UITABGROUP_STR
+        || type == GO_PROPERTY_VALUE_UITABLE_STR || type == GO_PROPERTY_VALUE_UICONTROL_STR) {
+        object->updateState();
+    }
+    if (!isThemeContainer(object)) {
+        return;
+    }
+    GOGObjectsProperty* children = static_cast<GOGObjectsProperty*>(
+        object->findProperty(GO_CHILDREN_PROPERTY_NAME_STR, false));
+    if (children == nullptr) {
+        return;
+    }
+    for (int64 handle : children->data()) {
+        applyThemeToObject(findGraphicsObject(handle, false));
     }
 }
 //=============================================================================

@@ -8,6 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #include "UIControlBuilder.hpp"
+#include "GOThemeColors.hpp"
 #include "NelsonConfiguration.hpp"
 #include "Evaluator.hpp"
 #include "GOUIControl.h"
@@ -169,6 +170,7 @@ UIControlBuilder(const ArrayOfVector& argIn)
                 == go->findScalarDoubleProperty(GO_MAX_PROPERTY_NAME_STR),
             go->hasChanged(GO_VALUE_PROPERTY_NAME_STR));
     }
+    applyThemeColorsAtCreation(fp);
     fp->updateState();
 
     GOCallbackProperty* goCallback

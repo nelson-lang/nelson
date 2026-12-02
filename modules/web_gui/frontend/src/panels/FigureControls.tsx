@@ -185,6 +185,11 @@ function TableControl({
   const numberedRows = c.data?.numberedRows ?? false;
   const styles = c.data?.styles ?? [];
   const cellStyles = c.data?.cellStyles ?? [];
+  // Headers follow the figure theme; the empty area takes the first row color.
+  const headerColor = c.data?.headerColor || 'rgb(245,245,245)';
+  const headerTextColor = c.data?.headerTextColor || 'rgb(33,33,33)';
+  const rowNumberColor = c.data?.rowNumberColor || 'rgb(114,114,114)';
+  const emptyColor = c.data?.emptyColor || c.background || '#fff';
   const justify: Record<string, CSSProperties['justifyContent']> = {
     left: 'flex-start',
     center: 'center',
@@ -216,7 +221,7 @@ function TableControl({
     fontSize: 12,
     fontWeight: 600,
     fontStyle: 'normal',
-    color: 'rgb(33,33,33)',
+    color: headerTextColor,
   };
   const rowHeaderStyle: CSSProperties = {
     ...headerFont,
@@ -225,7 +230,7 @@ function TableControl({
     width: rowHeaderWidth,
     borderRight: grid,
     borderBottom: grid,
-    background: 'rgb(245,245,245)',
+    background: headerColor,
     overflow: 'hidden',
     whiteSpace: 'nowrap',
   };
@@ -239,7 +244,13 @@ function TableControl({
       title={c.tooltip || undefined}
       className="figure-uicontrol"
       role="grid"
-      style={{ ...box, overflow: 'auto', background: c.background || '#fff', border: grid }}
+      style={{
+        ...box,
+        overflow: 'auto',
+        background: emptyColor,
+        border: grid,
+        colorScheme: c.data?.dark ? 'dark' : undefined,
+      }}
     >
       {headerHeight > 0 && columns.length > 0 && (
         <div role="row" style={{ ...rowStyle, height: headerHeight }}>
@@ -253,7 +264,7 @@ function TableControl({
                 ...headerFont,
                 display: 'flex',
                 alignItems: 'center',
-                background: 'rgb(245,245,245)',
+                background: headerColor,
               }}
             >
               {h}
@@ -271,7 +282,7 @@ function TableControl({
                   ? {
                       ...rowHeaderStyle,
                       fontWeight: 'normal',
-                      color: 'rgb(114,114,114)',
+                      color: rowNumberColor,
                       textAlign: 'center',
                       paddingTop: 4,
                     }
@@ -447,8 +458,11 @@ function FigureControlsImpl({
   controls,
   onAction,
   onMenuSelect,
+  theme,
 }: {
   controls: UIControl[];
+  // figure Theme: a dark figure gets dark native chrome (popup lists, scroll bars)
+  theme?: string;
   // value/text as the user left them; the engine stores them and runs Callback.
   onAction: (control: UIControl, value: number, text: string) => void;
   // a uicontextmenu item was chosen: run its MenuSelectedFcn by handle.
@@ -507,7 +521,12 @@ function FigureControlsImpl({
   };
   return (
     <div
-      style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}
+      style={{
+        position: 'absolute',
+        inset: 0,
+        pointerEvents: 'none',
+        colorScheme: theme === 'dark' ? 'dark' : undefined,
+      }}
       onContextMenu={onOverlayContextMenu}
     >
       {controls.map((c) => {
@@ -706,13 +725,19 @@ function FigureControlsImpl({
             const tabLocation = (c.data?.tabLocation ?? 'top').toLowerCase();
             const vertical = tabLocation === 'left' || tabLocation === 'right';
             const barSize = c.data?.tabBarSize;
+            // Bar and borders follow the figure theme; a title takes the ForegroundColor
+            // of its tab and the selected button the color of its page.
+            const barColor = c.data?.barColor || '#ececec';
+            const borderColor = c.data?.borderColor || '#b0b0b0';
+            const tabColors = c.data?.tabColors ?? [];
+            const tabBackgrounds = c.data?.tabBackgrounds ?? [];
             return (
               <div
                 key={c.handle}
                 className="figure-uicontrol"
                 style={{
                   ...box,
-                  border: '1px solid #b0b0b0',
+                  border: `1px solid ${borderColor}`,
                   overflow: 'visible',
                   pointerEvents: 'none',
                 }}
@@ -730,7 +755,7 @@ function FigureControlsImpl({
                       : { left: 0, top: 0 }),
                     display: 'flex',
                     flexDirection: vertical ? 'column' : 'row',
-                    background: '#ececec',
+                    background: barColor,
                     pointerEvents: 'auto',
                   }}
                 >
@@ -742,7 +767,7 @@ function FigureControlsImpl({
                         padding: barSize ? '0 12px' : '3px 12px',
                         boxSizing: 'border-box',
                         ...(barSize ? (vertical ? { width: barSize } : { height: barSize }) : {}),
-                        border: '1px solid #b0b0b0',
+                        border: `1px solid ${borderColor}`,
                         ...(vertical
                           ? { borderRight: 'none', marginBottom: 2 }
                           : tabLocation === 'bottom'
@@ -750,7 +775,8 @@ function FigureControlsImpl({
                           : { borderBottom: 'none', marginRight: 2 }),
                         // Only the background marks the selected tab: its label keeps the
                         // same weight, so no tab changes width and the bar never moves.
-                        background: i + 1 === sel ? '#fff' : '#ececec',
+                        background: i + 1 === sel ? tabBackgrounds[i] || '#fff' : barColor,
+                        color: tabColors[i] || undefined,
                         fontWeight: 400,
                         cursor: 'pointer',
                       }}

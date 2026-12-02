@@ -36,6 +36,7 @@
 #include "GOPositionHelpers.hpp"
 #include "GOUIComponentUnits.hpp"
 #include "GOAxisHelpers.hpp"
+#include "GOThemeColors.hpp"
 #include "GOSurfaceScale.hpp"
 #include "GOPositionProperty.hpp"
 #include "GOAlignVertProperty.hpp"
@@ -625,7 +626,8 @@ static void
 convertAxisFontUnits(GOAxis* axis);
 //=============================================================================
 static bool
-createAxisTextSubObject(GOAxis* axis, int64 axisHandle, const std::wstring& propertyName)
+createAxisTextSubObject(GOAxis* axis, int64 axisHandle, const std::wstring& propertyName,
+    const std::vector<double>& color)
 {
     auto* property = static_cast<GOGObjectsProperty*>(axis->findProperty(propertyName, false));
     if (!property || !property->data().empty()) {
@@ -635,6 +637,9 @@ createAxisTextSubObject(GOAxis* axis, int64 axisHandle, const std::wstring& prop
     int64 textHandle = assignGraphicsObject(text);
     text->setGoProperty(GO_PARENT_PROPERTY_NAME_STR, axisHandle);
     text->setStringDefault(GO_STRING_PROPERTY_NAME_STR, L"");
+    if (color.size() == 3) {
+        text->setThreeVectorDefault(GO_COLOR_PROPERTY_NAME_STR, color[0], color[1], color[2]);
+    }
     // Consume the setup flags, so the first font sync is not blocked by them.
     text->updateState();
     std::vector<int64> handles;
@@ -652,11 +657,16 @@ GOAxis::ensureTextSubObjects()
     if (axisHandle == -1) {
         return;
     }
-    bool created = createAxisTextSubObject(this, axisHandle, GO_TITLE_PROPERTY_NAME_STR);
-    created |= createAxisTextSubObject(this, axisHandle, GO_SUBTITLE_PROPERTY_NAME_STR);
-    created |= createAxisTextSubObject(this, axisHandle, GO_X_LABEL_PROPERTY_NAME_STR);
-    created |= createAxisTextSubObject(this, axisHandle, GO_Y_LABEL_PROPERTY_NAME_STR);
-    created |= createAxisTextSubObject(this, axisHandle, GO_Z_LABEL_PROPERTY_NAME_STR);
+    // A new title takes the text color of the figure theme, a new label the color of its axis.
+    const std::vector<double> ink = themeChromeColorsOf(this).foreground;
+    bool created = createAxisTextSubObject(this, axisHandle, GO_TITLE_PROPERTY_NAME_STR, ink);
+    created |= createAxisTextSubObject(this, axisHandle, GO_SUBTITLE_PROPERTY_NAME_STR, ink);
+    created |= createAxisTextSubObject(this, axisHandle, GO_X_LABEL_PROPERTY_NAME_STR,
+        findVectorDoubleProperty(GO_X_COLOR_PROPERTY_NAME_STR));
+    created |= createAxisTextSubObject(this, axisHandle, GO_Y_LABEL_PROPERTY_NAME_STR,
+        findVectorDoubleProperty(GO_Y_COLOR_PROPERTY_NAME_STR));
+    created |= createAxisTextSubObject(this, axisHandle, GO_Z_LABEL_PROPERTY_NAME_STR,
+        findVectorDoubleProperty(GO_Z_COLOR_PROPERTY_NAME_STR));
     if (created) {
         // Font units given with the axes: its size is converted before the texts take it.
         convertAxisFontUnits(this);

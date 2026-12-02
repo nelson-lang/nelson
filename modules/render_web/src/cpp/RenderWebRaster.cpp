@@ -467,6 +467,20 @@ controlColor(const std::string& css, const char* fallback)
     return parseCssColor(fallback);
 }
 //=============================================================================
+// An entry field, a list or a popup menu is filled with its BackgroundColor (white
+// under the light theme, near black under the dark one).
+static RasterColor
+inputFill(const WebUIControl& control)
+{
+    return controlColor(control.background, "rgb(255,255,255)");
+}
+//=============================================================================
+static bool
+isDarkFill(const RasterColor& color)
+{
+    return 0.299 * color.r + 0.587 * color.g + 0.114 * color.b < 128.0;
+}
+//=============================================================================
 static void
 rasterizeControlLabel(RasterCanvas& canvas, const WebUIControl& control, double x, double y,
     const std::string& align, const std::string& text, const RasterColor& color)
@@ -627,13 +641,15 @@ rasterizeControl(RasterCanvas& canvas, const WebUIControl& control, int supersam
     } else if (control.style == "edit") {
         const RasterColor softBorder = parseCssColor("rgb(170,170,170)");
         rasterizeRoundedBox(canvas, control.x, control.y, control.w, control.h, 3.0,
-            parseCssColor("rgb(255,255,255)"), softBorder, supersample);
+            inputFill(control), softBorder, supersample);
         rasterizeEditText(canvas, control, labelText, fg, fontSize, baseline, supersample);
     } else if (control.style == "popupmenu") {
         const RasterColor softBorder = parseCssColor("rgb(170,170,170)");
         const double radius = std::min(6.0, control.h * 0.28);
-        rasterizeRoundedBox(canvas, control.x, control.y, control.w, control.h, radius,
-            parseCssColor("rgb(255,255,255)"), softBorder, supersample);
+        const RasterColor fill = inputFill(control);
+        const bool darkFill = isDarkFill(fill);
+        rasterizeRoundedBox(canvas, control.x, control.y, control.w, control.h, radius, fill,
+            softBorder, supersample);
         std::string selectedText = labelText;
         if (!control.items.empty()) {
             selectedText = control.items[selectedItemIndex(control)];
@@ -646,9 +662,9 @@ rasterizeControl(RasterCanvas& canvas, const WebUIControl& control, int supersam
         canvas.strokePolyline(
             { { sepX * supersample, (control.y + 3.0) * supersample },
                 { sepX * supersample, (control.y + control.h - 3.0) * supersample } },
-            1.0 * supersample, parseCssColor("rgb(200,200,200)"), {});
+            1.0 * supersample, parseCssColor(darkFill ? "rgb(90,90,90)" : "rgb(200,200,200)"), {});
         rasterizeArrow(canvas, acx, acy, arrowW * 0.5, arrowW * 0.32, 'd',
-            parseCssColor("rgb(110,110,110)"), supersample);
+            parseCssColor(darkFill ? "rgb(178,178,178)" : "rgb(110,110,110)"), supersample);
     } else if (control.style == "listbox") {
         rasterizeListboxControl(canvas, control, fontSize, fg, supersample);
     } else if (control.style == "table") {
@@ -659,10 +675,13 @@ rasterizeControl(RasterCanvas& canvas, const WebUIControl& control, int supersam
         const double boxSize = std::max(4.0, std::min(control.h - 2.0, 14.0));
         const double bx = control.x + 1.0;
         const double by = control.y + (control.h - boxSize) / 2.0;
+        // on a dark background the box and its mark follow the dark theme
+        const bool darkBox = !control.background.empty() && isDarkFill(bg);
+        const RasterColor mark = parseCssColor(darkBox ? "rgb(217,217,217)" : "rgb(51,51,51)");
         if (control.style == "checkbox") {
             rasterizeControlBox(canvas, bx * supersample, by * supersample, boxSize * supersample,
-                boxSize * supersample, parseCssColor("rgb(255,255,255)"),
-                parseCssColor("rgb(102,102,102)"));
+                boxSize * supersample, parseCssColor(darkBox ? "rgb(18,18,18)" : "rgb(255,255,255)"),
+                parseCssColor(darkBox ? "rgb(125,125,125)" : "rgb(102,102,102)"));
             if (control.value >= control.maximum) {
                 const double x0 = bx + 2.0;
                 const double y0 = by + boxSize * 0.55;
@@ -673,7 +692,7 @@ rasterizeControl(RasterCanvas& canvas, const WebUIControl& control, int supersam
                 canvas.strokePolyline({ { x0 * supersample, y0 * supersample },
                                           { x1 * supersample, y1 * supersample },
                                           { x2 * supersample, y2 * supersample } },
-                    2.0 * supersample, parseCssColor("rgb(51,51,51)"), {});
+                    2.0 * supersample, mark, {});
             }
         } else {
             const double r = boxSize / 2.0;
@@ -690,7 +709,7 @@ rasterizeControl(RasterCanvas& canvas, const WebUIControl& control, int supersam
             canvas.strokePolyline(circle, 1.0 * supersample, parseCssColor("rgb(102,102,102)"), {});
             if (control.value >= control.maximum) {
                 canvas.fillRect((cx - r * 0.5) * supersample, (cy - r * 0.5) * supersample,
-                    r * supersample, r * supersample, parseCssColor("rgb(51,51,51)"));
+                    r * supersample, r * supersample, mark);
             }
         }
         rasterizeControlLabel(canvas, control, bx + boxSize + 4.0, baseline, "left", labelText, fg);

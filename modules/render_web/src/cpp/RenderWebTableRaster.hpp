@@ -380,9 +380,15 @@ rasterizeTableControl(RasterCanvas& canvas, const WebUIControl& control, int sup
 
     const double s = static_cast<double>(supersample);
     const RasterColor grid = parseCssColor("rgb(125,125,125)");
-    const RasterColor headerFill = parseCssColor("rgb(245,245,245)");
-    const RasterColor headerText = parseCssColor("rgb(33,33,33)");
-    const RasterColor numberText = parseCssColor("rgb(114,114,114)");
+    // headers follow the figure theme, the empty area takes the first row color
+    const RasterColor headerFill
+        = controlColor(parseJsonStringMember(json, "headerColor"), "rgb(245,245,245)");
+    const RasterColor headerText
+        = controlColor(parseJsonStringMember(json, "headerTextColor"), "rgb(33,33,33)");
+    const RasterColor numberText
+        = controlColor(parseJsonStringMember(json, "rowNumberColor"), "rgb(114,114,114)");
+    const RasterColor emptyFill
+        = controlColor(parseJsonStringMember(json, "emptyColor"), "rgb(255,255,255)");
     const RasterColor textColor = controlColor(control.foreground, "rgb(33,33,33)");
     WebUIControl headerFont = control;
     headerFont.fontSize = 12.0 * scale;
@@ -396,8 +402,7 @@ rasterizeTableControl(RasterCanvas& canvas, const WebUIControl& control, int sup
     const double y0 = control.y;
     const double right = control.x + control.w;
     const double bottom = control.y + control.h;
-    canvas.fillRect(
-        x0 * s, y0 * s, control.w * s, control.h * s, parseCssColor("rgb(255,255,255)"));
+    canvas.fillRect(x0 * s, y0 * s, control.w * s, control.h * s, emptyFill);
     auto clipRight = [&](double x) { return std::min(x, right); };
     // grid lines are whole pixels: a filled rectangle, not an antialiased stroke
     auto hline = [&](double y, double from, double to) {

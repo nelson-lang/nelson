@@ -16,6 +16,7 @@
 #include "GORestrictedStringProperty.hpp"
 #include "GOStringOnOffProperty.hpp"
 #include "GOColorProperty.hpp"
+#include "GOThemeColors.hpp"
 #include "GOHelpers.hpp"
 #include "GOUITab.h"
 #include "RenderInterface.hpp"
@@ -23,8 +24,8 @@
 //=============================================================================
 namespace Nelson {
 //=============================================================================
-// Tab bar metrics and colors: a label is its text plus this padding on every
-// side, drawn on a bar slightly darker than the page it opens.
+// Tab bar metrics: a label is its text plus this padding on every side, drawn on a bar
+// slightly darker than the page it opens (colors follow the figure theme).
 static constexpr double TAB_LABEL_PADDING = 6.0;
 // Reference page of a tab: a 1 pixel border on each side and a 23 pixel bar; a side bar is
 // as wide as its longest title plus 29 pixels, between 66 and 101 pixels.
@@ -35,15 +36,15 @@ static constexpr double REPORTED_BAR_HEIGHT = 23.0;
 static constexpr double REPORTED_SIDE_BAR_PADDING = 29.0;
 static constexpr double REPORTED_SIDE_BAR_MIN = 66.0;
 static constexpr double REPORTED_SIDE_BAR_MAX = 101.0;
-static const std::vector<double> TAB_BAR_COLOR { 0.878, 0.878, 0.878 };
-static const std::vector<double> TAB_BORDER_COLOR { 0.690, 0.690, 0.690 };
-static const std::vector<double> TAB_LABEL_COLOR { 0.129, 0.129, 0.129 };
 //=============================================================================
 static std::vector<GOUITab*>
 tabsOf(GOUITabGroup* group);
 //=============================================================================
 static std::vector<double>
 tabPageColor(GOUITab* tab);
+//=============================================================================
+static std::vector<double>
+tabLabelColor(GOUITab* tab, const std::vector<double>& fallback);
 //=============================================================================
 GOUITabGroup::GOUITabGroup()
 {
@@ -177,6 +178,7 @@ GOUITabGroup::paintChrome(RenderInterface& gc)
     const double thickness = tabBarThickness(gc);
     const FontSpec font = chromeFont();
     GOUITab* selected = selectedTab();
+    const ThemeChromeColors chrome = themeChromeColorsOf(this);
     gc.setupDirectDraw();
     gc.setLineStyle(L"-");
     gc.lineWidth(1.0);
@@ -184,7 +186,7 @@ GOUITabGroup::paintChrome(RenderInterface& gc)
     // each label gets the width of its own text, the selected one standing out
     // on the page color.
     const std::vector<double> bar = tabBarRect(gc, page, thickness);
-    gc.color(TAB_BAR_COLOR);
+    gc.color(chrome.tabBar);
     gc.rectFill(bar[0], bar[1], bar[0] + bar[2], bar[1] + bar[3]);
     const bool verticalBar = isVerticalTabBar();
     double cursor = 0;
@@ -200,12 +202,14 @@ GOUITabGroup::paintChrome(RenderInterface& gc)
             = (verticalBar ? (double)textHeight : (double)textWidth) + 2 * TAB_LABEL_PADDING;
         std::vector<double> box = tabLabelBox(page, thickness, cursor, extent);
         const bool isSelected = (tab == selected);
-        gc.color(isSelected ? tabPageColor(tab) : TAB_BAR_COLOR);
+        gc.color(isSelected ? tabPageColor(tab) : chrome.tabBar);
         gc.rectFill(box[0], box[1], box[0] + box[2], box[1] + box[3]);
-        gc.color(TAB_BORDER_COLOR);
+        gc.color(chrome.tabBorder);
         gc.rect(box[0], box[1], box[0] + box[2], box[1] + box[3]);
-        gc.putText(box[0] + box[2] / 2.0, box[1] + box[3] / 2.0, title, TAB_LABEL_COLOR,
-            RenderInterface::Mean, RenderInterface::Mean, font, verticalBar ? 90.0 : 0.0);
+        // the title takes the ForegroundColor of its tab
+        gc.putText(box[0] + box[2] / 2.0, box[1] + box[3] / 2.0, title,
+            tabLabelColor(tab, chrome.foreground), RenderInterface::Mean, RenderInterface::Mean,
+            font, verticalBar ? 90.0 : 0.0);
         cursor += extent;
     }
     gc.releaseDirectDraw();
@@ -228,7 +232,7 @@ GOUITabGroup::paintContent(RenderInterface& gc)
     gc.setupDirectDraw();
     gc.setLineStyle(L"-");
     gc.lineWidth(1.0);
-    gc.color(TAB_BORDER_COLOR);
+    gc.color(themeChromeColorsOf(this).tabBorder);
     gc.rect(0, 0, gc.width(), gc.height());
     gc.releaseDirectDraw();
 }
@@ -314,6 +318,17 @@ tabPageColor(GOUITab* tab)
         return { 1, 1, 1 };
     }
     return background->data();
+}
+//=============================================================================
+std::vector<double>
+tabLabelColor(GOUITab* tab, const std::vector<double>& fallback)
+{
+    auto* foreground = dynamic_cast<GOColorProperty*>(
+        tab->findProperty(GO_FOREGROUND_COLOR_PROPERTY_NAME_STR, false));
+    if (foreground == nullptr || foreground->isNone()) {
+        return fallback;
+    }
+    return foreground->data();
 }
 //=============================================================================
 } // namespace Nelson
