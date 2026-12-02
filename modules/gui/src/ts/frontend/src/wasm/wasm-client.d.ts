@@ -91,6 +91,7 @@ declare module '@nelson/wasm-client' {
   }
 
   export interface NelsonWorkerClientApi {
+    onIdleOutput?(handler: (output: NelsonOutputChunk) => void): () => void;
     figureAction(handle: number, request: Record<string, unknown>): Promise<unknown>;
     onFigureList?(handler: (figures: Array<{ handle: number; title: string }>) => void): () => void;
     evaluate(

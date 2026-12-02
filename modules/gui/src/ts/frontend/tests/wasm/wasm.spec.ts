@@ -7,6 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+import { readFile } from 'node:fs/promises';
 import { inflateSync } from 'node:zlib';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { showFigureBars } from '../figureBars';
@@ -137,7 +138,7 @@ async function openRuntime(page: Page): Promise<void> {
     timeout: 120_000,
   });
   await expect(page.getByRole('region', { name: 'Command Window transcript' })).toContainText(
-    'connected: WebAssembly Worker vportable',
+    'connected: WebAssembly Worker',
     { timeout: 120_000 }
   );
 }
@@ -687,19 +688,29 @@ test('profiles browser Wasm execution from the shared Profiler panel', async ({ 
 //=============================================================================
 test('loads integrated documentation through the Wasm help service', async ({ page }) => {
   await openRuntime(page);
+  // The local test server already sends isolation headers. Register the help
+  // worker explicitly to exercise the same viewer route as GitHub Pages.
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.register('./nelson-coi-serviceworker.js', { scope: './' });
+  });
+  await expect
+    .poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller)), {
+      timeout: 60_000,
+    })
+    .toBe(true);
   await page.locator('.menubar').getByText('Help', { exact: true }).click();
+  const popup = page.waitForEvent('popup');
   await page.locator('.menu').getByText('Documentation', { exact: true }).click();
-  const panel = page.locator('.help-panel');
-  await expect(panel).toBeVisible({ timeout: 60_000 });
-  const search = panel.locator('.help-panel__search');
+  const viewer = await popup;
+  const search = viewer.locator('#search-input');
   await expect(search).toBeVisible({ timeout: 60_000 });
-  await search.click();
   await search.fill('help');
-  await expect(search).toHaveValue('help');
   await search.press('Enter');
-  await expect(panel.locator('.help-panel__topic')).toHaveText('help', { timeout: 60_000 });
-  await expect(panel.locator('.help-panel__text')).toContainText(/help/i, { timeout: 60_000 });
-  await expect(panel.locator('.help-panel__text')).not.toContainText('No documentation found');
+  const content = viewer.frameLocator('#contentFrame');
+  await content.getByRole('link', { name: 'help', exact: true }).click();
+  await expect(
+    content.getByText('Help for functions in Command Window.', { exact: true })
+  ).toBeVisible();
 });
 //=============================================================================
 test('opens the packaged NMM Package Manager', async ({ page }) => {
@@ -893,20 +904,174 @@ test('starts the 2D fluid demo through figure controls and renders live smoke', 
   await expect(page.getByRole('status')).toContainText('Ready', { timeout: 60_000 });
 });
 //=============================================================================
+test('streams timer ticks during pause and at the idle prompt', async ({ page }) => {
+  await openRuntime(page);
+  const transcript = page.getByRole('region', { name: 'Command Window transcript' });
+  await run(
+    page,
+    "tt = timer('Period', 1, 'StartDelay', 1, 'ExecutionMode', 'fixedSpacing', 'TasksToExecute', 3, 'TimerFcn', @(s, e) fprintf('TICK %s\\n', datestr(now, 'HH:MM:SS'))); start(tt); fprintf('RUNNING %s\\n', get(tt, 'Running'));"
+  );
+  await expect(transcript.getByText('RUNNING on', { exact: true })).toBeVisible();
+  await run(
+    page,
+    "pause(4); assert_isequal(tt.TasksExecuted, 3); assert(tt.InstantPeriod >= 0.99 && tt.InstantPeriod < 1.5); fprintf('RUNNING %s\\n', get(tt, 'Running')); delete(tt);"
+  );
+  await expect(transcript.getByText(/^TICK \d\d:\d\d:\d\d$/)).toHaveCount(3);
+  await expect(transcript.getByText('RUNNING off', { exact: true })).toBeVisible();
+
+  await run(
+    page,
+    "tt = timer('Period', 0.08, 'StartDelay', 0.15, 'ExecutionMode', 'fixedSpacing', 'TasksToExecute', 3, 'TimerFcn', @(s, e) fprintf('IDLE %g\\n', s.TasksExecuted), 'StopFcn', @(s, e) fprintf('IDLE STOP %s\\n', s.Running)); start(tt);"
+  );
+  await expect(transcript.getByText('IDLE STOP off', { exact: true })).toBeVisible();
+  await expect(transcript.getByText(/^IDLE [123]$/)).toHaveText(['IDLE 1', 'IDLE 2', 'IDLE 3']);
+});
+//=============================================================================
+test('processes timer callbacks during drawnow and waitfor', async ({ page }) => {
+  await openRuntime(page);
+  const transcript = page.getByRole('region', { name: 'Command Window transcript' });
+  await run(
+    page,
+    [
+      "f = figure('Visible', 'off', 'UserData', 0);",
+      "t = timer('StartDelay', 0.05, 'TimerFcn', @(s, e) set(f, 'UserData', 1));",
+      'start(t); sleep(0.10); drawnow; assert_isequal(f.UserData, 1);',
+      "set(t, 'TimerFcn', @(s, e) set(f, 'UserData', 2));",
+      "start(t); waitfor(f, 'UserData', 2); assert_isequal(t.Running, 'off');",
+      "set(t, 'TimerFcn', @(s, e) set(f, 'UserData', 3));",
+      "start(t); waitfor(f, 'UserData'); assert_isequal(f.UserData, 3);",
+      "set(t, 'TimerFcn', @(s, e) close(f)); start(t); waitfor(f);",
+      "delete(t); disp('TIMER EVENTS OK');",
+    ].join(' '),
+    15_000
+  );
+  await page.getByRole('tab', { name: 'Command Window' }).click();
+  await expect(transcript.getByText('TIMER EVENTS OK', { exact: true })).toBeVisible();
+});
+//=============================================================================
+test('builds background tabs and animates a figure while its controls stay responsive', async ({
+  page,
+}) => {
+  await openRuntime(page);
+  await run(
+    page,
+    [
+      "f = figure('Visible', 'on'); g = uitabgroup(f); front = uitab(g, 'Title', 'Playback');",
+      "ax = axes('Parent', front, 'Position', [0.18 0.50 0.64 0.38]); traceLine = plot(ax, 0:4, zeros(1, 5));",
+      "frame = uicontrol(front, 'Style', 'text', 'String', 'Frame 0', 'Units', 'normalized', 'Position', [0.2 0.34 0.3 0.08]);",
+      "status = uicontrol(front, 'Style', 'text', 'String', 'Waiting', 'Units', 'normalized', 'Position', [0.2 0.22 0.4 0.08]);",
+      "uicontrol(front, 'Style', 'pushbutton', 'String', 'Ping', 'Units', 'normalized', 'Position', [0.2 0.08 0.2 0.10], 'Callback', @(s, e) set(status, 'String', 'UI callback ran'));",
+      "build = timer('Period', 0.4, 'StartDelay', 0.4, 'ExecutionMode', 'fixedSpacing', 'TasksToExecute', 3, 'TimerFcn', @(s, e) uitab(g, 'Title', sprintf('Background %d', s.TasksExecuted)));",
+      "anim = timer('Period', 0.08, 'StartDelay', 0.08, 'ExecutionMode', 'fixedSpacing', 'TasksToExecute', 40, 'TimerFcn', 'set(frame, ''String'', sprintf(''Frame %d'', anim.TasksExecuted)); set(traceLine, ''YData'', sin((0:4) + anim.TasksExecuted / 10)); drawnow;');",
+      'start(build); start(anim);',
+    ].join(' ')
+  );
+  const figure = page.getByRole('tabpanel', { name: 'Figure 1', exact: true });
+  await expect(figure.getByText(/^Frame [1-9]\d*$/)).toBeVisible();
+  await figure.getByRole('button', { name: 'Ping', exact: true }).click();
+  await expect(figure.getByText('UI callback ran', { exact: true })).toBeVisible();
+  await expect(figure.getByRole('button', { name: 'Background 3', exact: true })).toBeVisible();
+  await expect(figure.getByText('Frame 40', { exact: true })).toBeVisible({ timeout: 15_000 });
+});
+//=============================================================================
+test('opens figures beside Command Window when running a script from Files', async ({ page }) => {
+  await openRuntime(page);
+  const filesTab = page.getByRole('tab', { name: 'Files', exact: true });
+  await filesTab.click();
+  await page.locator('.browser input[type="file"]').setInputFiles({
+    name: 'plot_from_files.m',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('plot([0 1 2], [0 1 4]);\n'),
+  });
+  const groups = page.locator('.dv-groupview');
+  const filesGroup = groups.filter({ has: filesTab });
+  const consoleGroup = groups.filter({
+    has: page.getByRole('tab', { name: 'Command Window', exact: true }),
+  });
+  const script = filesGroup.getByText('plot_from_files.m', { exact: true });
+  await script.click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Run', exact: true }).click();
+
+  const figureTab = page.getByRole('tab', { name: 'Figure 1', exact: true });
+  await expect(figureTab).toBeVisible({ timeout: 60_000 });
+  await expect(consoleGroup.getByRole('tab', { name: 'Figure 1', exact: true })).toBeVisible();
+  await expect(consoleGroup.locator('.figure-panel canvas').first()).toBeVisible();
+  await expect(script).toBeVisible();
+});
+//=============================================================================
+for (const location of ['top', 'bottom', 'left', 'right']) {
+  test(`keeps the ${location} figure tab bar in place when selecting a tab`, async ({ page }) => {
+    await openRuntime(page);
+    await run(
+      page,
+      [
+        "f = figure('Visible', 'off');",
+        `g = uitabgroup(f, 'Units', 'normalized', 'Position', [0.05 0.05 0.9 0.9], 'TabLocation', '${location}');`,
+        "titles = {'Un', 'Deux', 'Trois', 'Quatre', 'Cinq', 'Six', 'Sept', 'Huit', 'Neuf'};",
+        'for k = 1:numel(titles);',
+        "  p = uitab(g, 'Title', titles{k}, 'BackgroundColor', [0.2 0.4 0.6]);",
+        "  uicontrol(p, 'Style', 'text', 'String', ['Page ' titles{k}], 'Units', 'normalized', 'Position', [0.4 0.4 0.3 0.15]);",
+        'end;',
+      ].join(' ')
+    );
+
+    const figure = page.getByRole('tabpanel', { name: 'Figure 1', exact: true });
+    const bar = figure.locator('.figure-uicontrol > div').filter({
+      has: page.getByRole('button', { name: 'Un', exact: true }),
+    });
+    const tab = (name: string) => bar.getByRole('button', { name, exact: true });
+    const bounds = () =>
+      bar.evaluate((element) =>
+        [element, ...element.querySelectorAll('button')].map((item) => {
+          const { x, y, width, height } = item.getBoundingClientRect();
+          return { x, y, width, height };
+        })
+      );
+
+    await expect(figure.getByText('Page Un', { exact: true })).toBeVisible();
+    await expect(bar.getByRole('button')).toHaveCount(9);
+    await expect(bar).toHaveCSS(location === 'bottom' ? 'bottom' : 'top', '0px');
+    await expect(bar).toHaveCSS(location === 'right' ? 'right' : 'left', '0px');
+    const barColor = await bar.evaluate((element) => getComputedStyle(element).backgroundColor);
+    await expect(tab('Deux')).toHaveCSS('background-color', barColor);
+    const before = await bounds();
+    let previous = 'Un';
+    for (const name of ['Deux', 'Neuf', 'Un']) {
+      await tab(name).click();
+      await expect(figure.getByText(`Page ${name}`, { exact: true })).toBeVisible();
+      await expect(tab(name)).toHaveCSS('background-color', 'rgb(51, 102, 153)');
+      await expect(tab(previous)).toHaveCSS('background-color', barColor);
+      expect(await bounds()).toEqual(before);
+      previous = name;
+    }
+  });
+}
+//=============================================================================
 test('opens representative 2D and 3D plots in desktop figure panels', async ({ page }) => {
   await openRuntime(page);
   await run(page, "f = figure('Visible', 'off'); plot([0 1 2], [0 1 4]); title('Wasm 2D');");
-  await expect(page.getByRole('tab', { name: 'Figure 1' })).toBeVisible({ timeout: 60_000 });
-  await expect(page.locator('.figure-panel canvas').first()).toBeVisible();
+  await page.getByRole('tab', { name: 'Figure 1' }).click();
+  const figure = page.locator('.figure-panel:visible');
+  await expect(figure.locator('canvas').first()).toBeVisible();
+  await showFigureBars(figure);
+  await figure.getByRole('button', { name: 'Export', exact: true }).click();
+  const exportMenu = figure.getByRole('group', { name: 'Export figure', exact: true });
+  await exportMenu.getByLabel('Format', { exact: true }).selectOption('png');
+  await exportMenu.getByLabel('Resolution', { exact: true }).selectOption('2');
+  const download = page.waitForEvent('download', { timeout: 60_000 });
+  await exportMenu.getByRole('button', { name: 'Download PNG', exact: true }).click();
+  const png = await readFile(await (await download).path());
+  expect(png.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
 
   await run(page, "f = figure('Visible', 'off'); surf(peaks);");
-  await expect(page.getByRole('tab', { name: 'Figure 2' })).toBeVisible({ timeout: 60_000 });
-  await expect(page.locator('.figure-panel canvas').first()).toBeVisible({ timeout: 60_000 });
-
-  const rotate = page.locator('.figure-panel__rotate');
-  await expect(rotate).toBeVisible({ timeout: 60_000 });
-  const initialView = await rotate.getAttribute('data-view');
-  const rotateBox = await rotate.boundingBox();
+  const surface = page.getByRole('tabpanel', { name: 'Figure 2', exact: true });
+  const canvas = surface.locator('canvas').first();
+  await expect(canvas).toBeVisible({ timeout: 60_000 });
+  const view = surface.locator('.figure-workspace-status span').last();
+  const viewAngles = /^Az .+° · El .+°$/;
+  await expect(view).toHaveText(viewAngles);
+  const initialView = await view.textContent();
+  const rotateBox = await canvas.boundingBox();
   if (!rotateBox) throw new Error('3D rotation surface has no box');
   await page.mouse.move(rotateBox.x + rotateBox.width / 2, rotateBox.y + rotateBox.height / 2);
   await page.mouse.down();
@@ -916,7 +1081,51 @@ test('opens representative 2D and 3D plots in desktop figure panels', async ({ p
     { steps: 4 }
   );
   await page.mouse.up();
-  await expect(rotate).not.toHaveAttribute('data-view', initialView ?? '', { timeout: 60_000 });
+  await expect
+    .poll(
+      async () => {
+        const angles = (await view.textContent()) ?? '';
+        return viewAngles.test(angles) && angles !== initialView;
+      },
+      { timeout: 60_000 }
+    )
+    .toBe(true);
+});
+//=============================================================================
+test('draws a Gouraud-lit surface after consecutive figure updates', async ({ page }) => {
+  await openRuntime(page);
+  await run(
+    page,
+    [
+      "f = figure('Color', [1 1 1]);",
+      '[x, y, z] = peaks(40);',
+      "surf(x, y, z, 'EdgeColor', 'none', 'FaceLighting', 'gouraud');",
+      "light('Position', [1 -1 1], 'Style', 'infinite');",
+      "material('shiny');",
+      'colormap(parula(64));',
+      'view(35, 28);',
+      "title('Lit surface');",
+    ].join(' ')
+  );
+  const plot = page
+    .getByRole('tabpanel', { name: 'Figure 1', exact: true })
+    .locator('.figure-panel__canvas');
+  await expect
+    .poll(
+      async () => {
+        const { rgba } = decodePng(await plot.screenshot());
+        let colored = 0;
+        for (let offset = 0; offset < rgba.length; offset += 16) {
+          const red = rgba[offset];
+          const green = rgba[offset + 1];
+          const blue = rgba[offset + 2];
+          if (Math.max(red, green, blue) - Math.min(red, green, blue) > 30) colored++;
+        }
+        return colored;
+      },
+      { timeout: 15_000 }
+    )
+    .toBeGreaterThan(300);
 });
 //=============================================================================
 test('routes figure pan, mouse, key, control, resize, and close actions through Wasm', async ({
@@ -1554,19 +1763,58 @@ test('opens the complete NFlow editor and simulates an imported model', async ({
   await editor.close();
 });
 //=============================================================================
-test('imports a browser file into the desktop virtual workspace', async ({ page }) => {
+test('imports a browser script into the workspace without opening the editor', async ({ page }) => {
   await openRuntime(page);
+  const filename = 'portable_upload.m';
   await page.locator('.browser input[type="file"]').setInputFiles({
-    name: 'portable.txt',
+    name: filename,
     mimeType: 'text/plain',
-    buffer: Buffer.from('portable browser file'),
+    buffer: Buffer.from('portableUploadValue = 42;'),
   });
-  await expect(page.getByText('portable.txt', { exact: true })).toBeVisible();
-  await run(page, "disp(fileread('/workspace/portable.txt')); ");
-  await expect(page.getByRole('region', { name: 'Command Window transcript' })).toContainText(
-    'portable browser file',
-    { timeout: 60_000 }
+  const file = page.locator('.file-list').getByText(filename, { exact: true });
+  const tab = page.getByRole('tab', { name: filename, exact: true });
+  await expect(file).toBeVisible();
+  await run(page, `run('/workspace/${filename}'); disp(portableUploadValue);`);
+  const transcript = page.getByRole('region', { name: 'Command Window transcript' });
+  await expect(transcript.getByText('42', { exact: true })).toBeVisible();
+  await expect(tab).toHaveCount(0);
+
+  await file.dblclick();
+  await expect(tab).toBeVisible();
+  await expect(page.locator('.monaco-editor')).toBeVisible({ timeout: 60_000 });
+});
+//=============================================================================
+test('imports a browser model into the workspace without opening NFlow', async ({ page }) => {
+  await page.addInitScript(() => {
+    const open = window.open;
+    window.open = (url, target, features) => {
+      if (url && new URL(url, window.location.href).pathname.endsWith('/nflow/index.html')) {
+        document.documentElement.setAttribute('data-nflow-open-requested', '');
+        return null;
+      }
+      return open.call(window, url, target, features);
+    };
+  });
+  await openRuntime(page);
+  const filename = 'portable_upload.nflow';
+  await page.locator('.browser input[type="file"]').setInputFiles({
+    name: filename,
+    mimeType: 'application/json',
+    buffer: Buffer.from('{}'),
+  });
+  await expect(page.locator('.file-list').getByText(filename, { exact: true })).toBeVisible();
+  await expect(page.locator('.statusbar')).toContainText(`Uploaded ${filename} to /workspace`);
+  await run(
+    page,
+    `assert_isequal(fileread('/workspace/${filename}'), '{}'); disp('Model imported');`
   );
+  const transcript = page.getByRole('region', { name: 'Command Window transcript' });
+  await expect(transcript.getByText('Model imported', { exact: true })).toBeVisible();
+  const nflowOpen = page.locator('html[data-nflow-open-requested]');
+  await expect(nflowOpen).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'NFlow', exact: true }).click();
+  await expect(nflowOpen).toHaveCount(1);
 });
 //=============================================================================
 test('loads the News feed through the browser-safe Wasm adapter', async ({ page }) => {

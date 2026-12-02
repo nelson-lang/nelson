@@ -643,6 +643,8 @@ PortableEngine::pump()
         return;
     }
     processPendingCallbacksAndTimers(impl->evaluator);
+    // Prompt output is delivered through the interface callbacks, outside an evaluation.
+    impl->interface->clear();
 }
 //=============================================================================
 void

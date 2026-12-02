@@ -7,7 +7,7 @@
 % SPDX-License-Identifier: LGPL-3.0-or-later
 % LICENCE_BLOCK_END
 %=============================================================================
-% <--NOT FIX FOR WASM-->
+skip_testsuite(iswasm(), 'Native child processes are unavailable in WebAssembly.');
 %=============================================================================
 % stdout capture and process lifecycle
 if ispc()

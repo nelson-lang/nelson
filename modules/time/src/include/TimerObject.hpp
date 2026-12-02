@@ -11,6 +11,7 @@
 //=============================================================================
 #include <chrono>
 #include <condition_variable>
+#include <cstdint>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -93,6 +94,8 @@ private:
     double averagePeriod;
     double instantPeriod;
     int tasksExecuted;
+    int tasksScheduled = 0;
+    std::uint64_t runGeneration = 0;
     double tasksLimitThisRun;
     int timerCallbacksInQueue;
     int fixedRatePendingCallbacks;
@@ -121,13 +124,15 @@ private:
     setTextProperty(std::wstring& destination, const ArrayOf& propertyValue);
     void
     enqueueCallback(const ArrayOf& callbackArrayOf, const std::wstring& eventType,
-        bool notifyFailure = true, bool notifyCompletion = false);
+        bool notifyFailure = true, bool isTick = false);
     bool
     enqueueTimerCallback();
+    bool
+    beginTimerCallback(std::uint64_t generation);
     void
-    handleTimerCallbackComplete();
+    handleTimerCallbackComplete(std::uint64_t generation);
     void
-    handleCallbackFailure(const std::wstring& eventType);
+    handleCallbackFailure(const std::wstring& eventType, std::uint64_t generation);
     void
     workerLoop(double delaySeconds);
     void

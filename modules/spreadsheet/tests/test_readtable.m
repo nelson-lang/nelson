@@ -7,9 +7,6 @@
 % SPDX-License-Identifier: LGPL-3.0-or-later
 % LICENCE_BLOCK_END
 %=============================================================================
-skip_testsuite((strcmp(getenv('NELSON_PORTABLE_TEST_RUN'), '1') || iswasm()), ...
-  'Delimited text table import is not stable in the portable runtime yet.');
-%=============================================================================
 LastName = {'Sanchez';'Johnson';'Li';'Diaz';'Brown'};
 Age = [38;43;38;40;49];
 Smoker = [1;0;1;0;1];

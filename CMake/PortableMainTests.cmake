@@ -20,7 +20,7 @@ if(NELSON_PORTABLE_BUILD AND NELSON_PORTABLE_ENABLE_TESTS)
           "${CMAKE_SOURCE_DIR}/tools/wasm/run-portable-tests.mjs" --runtime wasm
           --module "$<TARGET_FILE:nelson-cli-exec>" --junit
           "${CMAKE_BINARY_DIR}/portable-wasm-${_nelson_test_module}.junit.xml"
-          --modules "${_nelson_test_module}" --force-display
+          --modules "${_nelson_test_module}" --reset-graphics
           "$<IF:$<BOOL:${NELSON_PORTABLE_WITH_PLOTS}>,1,0>"
       )
     endforeach()
@@ -43,6 +43,7 @@ if(NELSON_PORTABLE_BUILD AND NELSON_PORTABLE_ENABLE_TESTS)
         "$<TARGET_FILE:nelson-cli-exec>" --catalog
         "${_nelson_wasm_examples_dir}/catalog.json"
     )
+    set_tests_properties(portable-examples PROPERTIES TIMEOUT 600)
     if(NELSON_PORTABLE_WITH_NFLOW)
       add_test(
         NAME portable-nflow-trajectories

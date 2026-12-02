@@ -10,7 +10,7 @@
 #include "ai_notifyBuiltin.hpp"
 #include "AssistantSink.hpp"
 #include "InputOutputArgumentsCheckers.hpp"
-#ifndef NLSAI_WITHOUT_WEBVIEW
+#ifndef NLSAI_WITHOUT_WEB_ENGINE
 #include "WebToolsHost.hpp"
 #endif
 #ifdef __EMSCRIPTEN__
@@ -62,7 +62,7 @@ Nelson::AiGateway::ai_notifyBuiltin(int nLhs, const ArrayOfVector& argIn)
     }
     const bool toWeb = surfaceId.empty() || surfaceId == "web" || surfaceId == "notebook";
     if (toWeb) {
-#ifndef NLSAI_WITHOUT_WEBVIEW
+#ifndef NLSAI_WITHOUT_WEB_ENGINE
         PushWebToolEvent("assistant", channel, payload);
 #elif defined(__EMSCRIPTEN__)
         pushWasmAssistantEvent(channel, payload);
