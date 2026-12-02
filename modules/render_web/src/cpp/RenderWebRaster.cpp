@@ -680,7 +680,8 @@ rasterizeControl(RasterCanvas& canvas, const WebUIControl& control, int supersam
         const RasterColor mark = parseCssColor(darkBox ? "rgb(217,217,217)" : "rgb(51,51,51)");
         if (control.style == "checkbox") {
             rasterizeControlBox(canvas, bx * supersample, by * supersample, boxSize * supersample,
-                boxSize * supersample, parseCssColor(darkBox ? "rgb(18,18,18)" : "rgb(255,255,255)"),
+                boxSize * supersample,
+                parseCssColor(darkBox ? "rgb(18,18,18)" : "rgb(255,255,255)"),
                 parseCssColor(darkBox ? "rgb(125,125,125)" : "rgb(102,102,102)"));
             if (control.value >= control.maximum) {
                 const double x0 = bx + 2.0;
