@@ -15,6 +15,7 @@ import { selectVariable } from './variableHost';
 import { getDesktopCapabilities } from './capabilities';
 import { isMobileViewport } from './layout';
 import { corePanelTitle } from './panelTitles';
+import { isWasmRuntime } from './platform';
 import {
   getHelpLangSync,
   refreshHelpLang,
@@ -172,7 +173,11 @@ export function openVariable(name: string): void {
 }
 //=============================================================================
 export function openFigure(handle: number, title: string, options: OpenPanelOptions = {}): void {
-  focusOrAdd(`fig:${handle}`, 'figure', title, { handle, title }, undefined, options);
+  const position =
+    isWasmRuntime() && api?.getPanel('console')
+      ? ({ referencePanel: 'console', direction: 'within' } as const)
+      : undefined;
+  focusOrAdd(`fig:${handle}`, 'figure', title, { handle, title }, position, options);
 }
 //=============================================================================
 export function popOutFigure(handle: number, title: string): void {

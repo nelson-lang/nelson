@@ -22,6 +22,7 @@
 #include "Now.hpp"
 #include "QueueProcessing.hpp"
 #include "StringHelpers.hpp"
+#include "WebDesktopBridge.hpp"
 #include "characters_encoding.hpp"
 #include "i18n.hpp"
 #include "ErrorID.hpp"
@@ -499,7 +500,7 @@ TimerObject::callbackToInvokeArray(const ArrayOf& callbackArrayOf, const std::ws
 }
 //=============================================================================
 void
-TimerObject::handleCallbackFailure(const std::wstring& eventType)
+TimerObject::handleCallbackFailure(const std::wstring& eventType, std::uint64_t generation)
 {
     if (eventType == L"ErrorFcn" || eventType == L"StopFcn") {
         return;
@@ -507,6 +508,9 @@ TimerObject::handleCallbackFailure(const std::wstring& eventType)
     bool shouldRunStop = false;
     {
         std::lock_guard<std::mutex> lock(mutex);
+        if (generation != runGeneration) {
+            return;
+        }
         shouldRunStop = running;
         running = false;
         stopRequested = true;
@@ -521,46 +525,49 @@ TimerObject::handleCallbackFailure(const std::wstring& eventType)
 }
 //=============================================================================
 void
-TimerObject::enqueueCallback(const ArrayOf& callbackArrayOf, const std::wstring& eventType,
-    bool notifyFailure, bool notifyCompletion)
+TimerObject::enqueueCallback(
+    const ArrayOf& callbackArrayOf, const std::wstring& eventType, bool notifyFailure, bool isTick)
 {
     if (isEmptyCallback(callbackArrayOf)) {
         return;
     }
     nelson_handle handleId = HandleManager::getInstance()->findByPointerValue(this);
+    std::uint64_t generation;
+    {
+        std::lock_guard<std::mutex> lock(mutex);
+        generation = runGeneration;
+    }
+    const auto timer = [handleId]() -> TimerObject* {
+        HandleRef ref = HandleManager::getInstance()->getHandleRef(handleId);
+        return ref && ref->isValid() ? dynamic_cast<TimerObject*>(ref->object()) : nullptr;
+    };
     std::function<void()> failureHandler;
     if (notifyFailure) {
-        failureHandler = [handleId, eventType]() {
-            HandleRef ref = HandleManager::getInstance()->getHandleRef(handleId);
-            if (!ref || !ref->isValid()) {
-                return;
-            }
-            auto* object = dynamic_cast<TimerObject*>(ref->object());
-            if (object != nullptr) {
-                object->handleCallbackFailure(eventType);
+        failureHandler = [timer, eventType, generation]() {
+            if (auto* object = timer()) {
+                object->handleCallbackFailure(eventType, generation);
             }
         };
     }
+    std::function<bool()> startHandler;
     std::function<void(bool)> completionHandler;
-    if (notifyCompletion) {
-        completionHandler = [handleId](bool) {
-            HandleRef ref = HandleManager::getInstance()->getHandleRef(handleId);
-            if (!ref || !ref->isValid()) {
-                return;
-            }
-            auto* object = dynamic_cast<TimerObject*>(ref->object());
-            if (object != nullptr) {
-                object->handleTimerCallbackComplete();
+    if (isTick) {
+        startHandler = [timer, generation]() {
+            auto* object = timer();
+            return object != nullptr && object->beginTimerCallback(generation);
+        };
+        completionHandler = [timer, generation](bool) {
+            if (auto* object = timer()) {
+                object->handleTimerCallbackComplete(generation);
             }
         };
     }
-    if (callbackArrayOf.isRowVectorCharacterArray() || callbackArrayOf.isScalarStringArray()) {
-        EventQueue::getInstance()->add(
-            EventCallback(callbackArrayOf, failureHandler, completionHandler));
-    } else {
-        EventQueue::getInstance()->add(EventCallback(
-            callbackToInvokeArray(callbackArrayOf, eventType), failureHandler, completionHandler));
-    }
+    ArrayOf invocation
+        = callbackArrayOf.isRowVectorCharacterArray() || callbackArrayOf.isScalarStringArray()
+        ? callbackArrayOf
+        : callbackToInvokeArray(callbackArrayOf, eventType);
+    EventQueue::getInstance()->add(EventCallback(invocation, std::move(failureHandler),
+        std::move(completionHandler), std::move(startHandler)));
 }
 //=============================================================================
 bool
@@ -569,35 +576,60 @@ TimerObject::enqueueTimerCallback()
     ArrayOf callbackArrayOf;
     {
         std::lock_guard<std::mutex> lock(mutex);
-        if (!running || stopRequested || tasksExecuted >= tasksLimitThisRun
+        if (!running || stopRequested || tasksScheduled >= tasksLimitThisRun
             || isEmptyCallback(timerFunc)) {
             return false;
         }
         callbackArrayOf = timerFunc;
         ++timerCallbacksInQueue;
-        auto current = std::chrono::steady_clock::now();
-        if (hasLastExecutionClock) {
-            std::chrono::duration<double> elapsed = current - lastExecutionClock;
-            instantPeriod = elapsed.count();
-            totalPeriod += instantPeriod;
-            averagePeriod = totalPeriod / tasksExecuted;
-        }
-        lastExecutionClock = current;
-        hasLastExecutionClock = true;
-        ++tasksExecuted;
+        ++tasksScheduled;
     }
     condition.notify_all();
     enqueueCallback(callbackArrayOf, L"TimerFcn", true, true);
     return true;
 }
 //=============================================================================
-void
-TimerObject::handleTimerCallbackComplete()
+bool
+TimerObject::beginTimerCallback(std::uint64_t generation)
 {
+    std::lock_guard<std::mutex> lock(mutex);
+    if (!running || generation != runGeneration) {
+        return false;
+    }
+    const auto now = std::chrono::steady_clock::now();
+    if (hasLastExecutionClock) {
+        instantPeriod = std::chrono::duration<double>(now - lastExecutionClock).count();
+        totalPeriod += instantPeriod;
+        averagePeriod = totalPeriod / tasksExecuted;
+    }
+    lastExecutionClock = now;
+    hasLastExecutionClock = true;
+    ++tasksExecuted;
+    return true;
+}
+//=============================================================================
+void
+TimerObject::handleTimerCallbackComplete(std::uint64_t generation)
+{
+#ifdef __EMSCRIPTEN__
+    {
+        std::lock_guard<std::mutex> lock(mutex);
+        if (generation != runGeneration) {
+            return;
+        }
+    }
+    // Account for an overrun even when the callback never drained events.
+    const auto now = std::chrono::steady_clock::now();
+    wasmServiceTick(now);
+    bool finished = false;
+#endif
     int callbacksToQueue = 0;
     bool queueError = false;
     {
         std::lock_guard<std::mutex> lock(mutex);
+        if (generation != runGeneration) {
+            return;
+        }
         if (timerCallbacksInQueue > 0) {
             --timerCallbacksInQueue;
         }
@@ -609,7 +641,7 @@ TimerObject::handleTimerCallbackComplete()
             queueError = true;
         } else if (running && !stopRequested && executionMode == L"fixedRate"
             && timerCallbacksInQueue == 0 && fixedRatePendingCallbacks > 0) {
-            double remaining = tasksLimitThisRun - tasksExecuted;
+            double remaining = tasksLimitThisRun - tasksScheduled;
             if (std::isinf(remaining)) {
                 callbacksToQueue = fixedRatePendingCallbacks;
             } else {
@@ -618,6 +650,17 @@ TimerObject::handleTimerCallbackComplete()
             }
             fixedRatePendingCallbacks -= callbacksToQueue;
         }
+#ifdef __EMSCRIPTEN__
+        if (running && !stopRequested && timerCallbacksInQueue == 0) {
+            finished = tasksExecuted >= tasksLimitThisRun;
+            if (!finished && executionMode != L"fixedRate") {
+                const auto base = executionMode == L"fixedDelay" ? lastExecutionClock : now;
+                wasmNextDue = base
+                    + std::chrono::duration_cast<std::chrono::steady_clock::duration>(
+                        std::chrono::duration<double>(period));
+            }
+        }
+#endif
     }
     condition.notify_all();
     if (queueError) {
@@ -625,6 +668,12 @@ TimerObject::handleTimerCallbackComplete()
         enqueueCallback(stopFunc, L"StopFcn", false);
         return;
     }
+#ifdef __EMSCRIPTEN__
+    if (finished) {
+        finishRun(true);
+        return;
+    }
+#endif
     for (int k = 0; k < callbacksToQueue; ++k) {
         if (!enqueueTimerCallback()) {
             break;
@@ -635,7 +684,6 @@ TimerObject::handleTimerCallbackComplete()
 bool
 TimerObject::start(double delaySeconds, std::wstring& errorMessage)
 {
-    joinWorker();
     {
         std::lock_guard<std::mutex> lock(mutex);
         if (running) {
@@ -648,7 +696,12 @@ TimerObject::start(double delaySeconds, std::wstring& errorMessage)
                 L"TimerFcn must be defined before starting a timer.");
             return false;
         }
-        tasksExecuted = 0;
+    }
+    joinWorker();
+    {
+        std::lock_guard<std::mutex> lock(mutex);
+        ++runGeneration;
+        tasksExecuted = tasksScheduled = 0;
         averagePeriod = std::nan("");
         instantPeriod = std::nan("");
         hasLastExecutionClock = false;
@@ -713,13 +766,19 @@ TimerObject::workerLoopSerial()
 {
     while (enqueueTimerCallback()) {
         waitForTimerCallbacksToComplete();
+        double delay = period;
         {
             std::lock_guard<std::mutex> lock(mutex);
-            if (stopRequested || tasksExecuted >= tasksLimitThisRun) {
+            if (stopRequested || tasksScheduled >= tasksLimitThisRun) {
                 break;
             }
+            if (executionMode == L"fixedDelay") {
+                delay -= std::chrono::duration<double>(
+                    std::chrono::steady_clock::now() - lastExecutionClock)
+                             .count();
+            }
         }
-        if (waitForStopOrTimeout(period)) {
+        if (waitForStopOrTimeout(delay)) {
             break;
         }
     }
@@ -733,7 +792,7 @@ TimerObject::workerLoopFixedRate()
     while (true) {
         {
             std::lock_guard<std::mutex> lock(mutex);
-            if (stopRequested || tasksExecuted >= tasksLimitThisRun) {
+            if (stopRequested || tasksScheduled >= tasksLimitThisRun) {
                 break;
             }
         }
@@ -761,10 +820,10 @@ TimerObject::handleFixedRateConflict()
     bool wakeWorker = false;
     {
         std::lock_guard<std::mutex> lock(mutex);
-        if (!running || stopRequested || tasksExecuted >= tasksLimitThisRun) {
+        if (!running || stopRequested || tasksScheduled >= tasksLimitThisRun) {
             return;
         }
-        double remaining = tasksLimitThisRun - tasksExecuted - fixedRatePendingCallbacks;
+        double remaining = tasksLimitThisRun - tasksScheduled - fixedRatePendingCallbacks;
         if (remaining <= 0) {
             return;
         }
@@ -838,61 +897,25 @@ TimerObject::pumpActiveTimers()
 void
 TimerObject::wasmServiceTick(const std::chrono::steady_clock::time_point& now)
 {
-    bool isRunning = false;
-    bool stopped = false;
-    bool fixedRate = false;
-    int inQueue = 0;
-    double execCount = 0.;
-    double limit = 0.;
-    double periodSeconds = 0.;
-    std::chrono::steady_clock::time_point due;
+    bool callbackOutstanding;
     {
         std::lock_guard<std::mutex> lock(mutex);
-        isRunning = running;
-        stopped = stopRequested;
-        fixedRate = (executionMode == L"fixedRate");
-        inQueue = timerCallbacksInQueue;
-        execCount = static_cast<double>(tasksExecuted);
-        limit = tasksLimitThisRun;
-        periodSeconds = period;
-        due = wasmNextDue;
-    }
-    if (!isRunning || stopped) {
-        return;
-    }
-    if (execCount >= limit && inQueue == 0) {
-        // Every scheduled task has run and drained: end the run (fires StopFcn).
-        finishRun(true);
-        return;
-    }
-    if (now < due) {
-        return;
-    }
-    const auto periodDuration = std::chrono::duration_cast<std::chrono::steady_clock::duration>(
-        std::chrono::duration<double>(periodSeconds));
-    if (fixedRate) {
-        if (inQueue > 0) {
-            handleFixedRateConflict();
-        } else {
-            enqueueTimerCallback();
-        }
-        std::lock_guard<std::mutex> lock(mutex);
-        wasmNextDue += periodDuration;
-        if (wasmNextDue < now) {
-            wasmNextDue = now + periodDuration;
-        }
-    } else {
-        // Serial / fixedSpacing / singleShot: only one callback in flight; the
-        // next tick is scheduled a full period after this one starts.
-        if (inQueue > 0) {
+        if (!running || stopRequested || tasksScheduled >= tasksLimitThisRun || now < wasmNextDue) {
             return;
         }
-        if (enqueueTimerCallback()) {
-            std::lock_guard<std::mutex> lock(mutex);
-            wasmNextDue = now + periodDuration;
-        } else {
-            finishRun(true);
+        callbackOutstanding = timerCallbacksInQueue > 0;
+        if (executionMode == L"fixedRate") {
+            wasmNextDue = now
+                + std::chrono::duration_cast<std::chrono::steady_clock::duration>(
+                    std::chrono::duration<double>(period));
+        } else if (callbackOutstanding) {
+            return;
         }
+    }
+    if (callbackOutstanding) {
+        handleFixedRateConflict();
+    } else if (!enqueueTimerCallback()) {
+        finishRun(true);
     }
 }
 #endif
@@ -906,6 +929,8 @@ TimerObject::stop(bool runStopCallback)
         shouldRunStop = running && runStopCallback;
         stopRequested = true;
         running = false;
+        fixedRateErrorPending = false;
+        fixedRatePendingCallbacks = 0;
     }
     condition.notify_all();
     joinWorker();
@@ -929,14 +954,29 @@ TimerObject::joinWorker()
 void
 TimerObject::wait(Evaluator* eval)
 {
-    bool keepWaiting = true;
-    while (keepWaiting) {
+    const auto handle = HandleManager::getInstance()->findByPointerValue(this);
+    const HandleRef ref = HandleManager::getInstance()->getHandleRef(handle);
+    while (!NelsonConfiguration::getInstance()->getInterruptPending(eval->getID())) {
+#ifdef __EMSCRIPTEN__
+        WebDesktopBridge::getInstance()->pumpWebEvents();
+#endif
         processPendingCallbacksAndTimers(eval);
-        std::unique_lock<std::mutex> lock(mutex);
-        keepWaiting = running;
-        if (keepWaiting) {
-            condition.wait_for(lock, std::chrono::milliseconds(1));
+        if (!ref || !ref->isValid()) {
+            return;
         }
+        std::unique_lock<std::mutex> lock(mutex);
+        if (!running) {
+            break;
+        }
+#ifdef __EMSCRIPTEN__
+        lock.unlock();
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+#else
+        condition.wait_for(lock, std::chrono::milliseconds(1));
+#endif
+    }
+    if (NelsonConfiguration::getInstance()->getInterruptPending(eval->getID())) {
+        return;
     }
     joinWorker();
     for (int k = 0; k < 8; ++k) {

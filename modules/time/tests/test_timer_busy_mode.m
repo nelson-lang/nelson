@@ -8,8 +8,6 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 % <--SEQUENTIAL TEST REQUIRED-->
-skip_testsuite(iswasm(), ...
-  'WebAssembly timer callbacks are cooperatively pumped and do not implement native BusyMode overrun timing.');
 %=============================================================================
 delete(timerfindall());
 clear global TIMER_BUSY_TICKS TIMER_BUSY_ERRORS TIMER_BUSY_STOPS

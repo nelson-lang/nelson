@@ -9,9 +9,6 @@
 //=============================================================================
 import { rpc } from '../rpc/client';
 import { getCurrentDirectory } from './currentDirectory';
-import { openEditor } from './desktop';
-import { getDesktopCapabilities } from './capabilities';
-import { runCommand } from './engineSession';
 import { showStatusMessage } from './statusMessage';
 import { tf } from '../i18n';
 //=============================================================================
@@ -19,16 +16,12 @@ export interface UploadedLocalFile {
   name: string;
   path: string;
   size: number;
-  action: 'editor' | 'nflow' | 'workspace';
 }
 //=============================================================================
 interface LocalFileDependencies {
   currentDirectory: () => { cwd: string; separator: string };
-  openEditor: (path: string) => void;
   rpc: typeof rpc;
-  runCommand: typeof runCommand;
   showStatusMessage: (message: string) => void;
-  nflowAvailable: () => boolean;
 }
 //=============================================================================
 function joinDirectory(directory: string, name: string, separator: string): string {
@@ -50,31 +43,13 @@ function readBrowserFile(file: File): Promise<string> {
   });
 }
 //=============================================================================
-function classifyUploadedFile(
-  path: string,
-  dependencies: LocalFileDependencies
-): UploadedLocalFile['action'] {
-  if (/\.m$/i.test(path)) {
-    dependencies.openEditor(path);
-    return 'editor';
-  }
-  if (/\.nflow$/i.test(path) && dependencies.nflowAvailable()) {
-    void dependencies.runCommand('nflow()');
-    return 'nflow';
-  }
-  return 'workspace';
-}
-//=============================================================================
 export async function uploadLocalFiles(
   files: FileList | File[],
   targetDirectory?: string,
   dependencies: LocalFileDependencies = {
     currentDirectory: getCurrentDirectory,
-    openEditor,
     rpc,
-    runCommand,
     showStatusMessage,
-    nflowAvailable: () => Boolean(getDesktopCapabilities().nflow),
   }
 ): Promise<UploadedLocalFile[]> {
   const list = Array.from(files);
@@ -94,7 +69,6 @@ export async function uploadLocalFiles(
       name,
       path: result.path || path,
       size: Number(result.size ?? file.size),
-      action: classifyUploadedFile(result.path || path, dependencies),
     });
   }
   dependencies.showStatusMessage(

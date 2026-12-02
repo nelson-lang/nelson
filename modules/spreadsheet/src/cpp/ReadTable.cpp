@@ -139,7 +139,7 @@ ReadTable(
 #if WITH_OPENMP
                 int threadId = omp_get_thread_num();
 #else
-                int threadId = 1;
+                int threadId = 0;
 #endif
                 std::unordered_map<NelsonType, int>& localMap = localCountMaps[threadId];
 #if WITH_OPENMP

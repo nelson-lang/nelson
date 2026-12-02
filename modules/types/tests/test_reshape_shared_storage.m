@@ -195,17 +195,19 @@ C = reshape(sparse([1i 0; 0 2]), 1, 4);
 assert_isequal(full(C), [1i 0 0 2]);
 %=============================================================================
 % values reshaped on background workers
-A = reshape(1:400, 20, 20);
-pool = backgroundPool();
-f = parfeval(pool, @(m) reshape(m, 1, []), 1, A);
-g = parfeval(pool, @(m) reshape(m, 40, 10) * 2, 1, A);
-R1 = fetchOutputs(f);
-R2 = fetchOutputs(g);
-R1(1) = -1;
-A(2) = -2;
-assert_isequal(R1, [-1, 2:400]);
-assert_isequal(R2, reshape(2:2:800, 40, 10));
-assert_isequal(A(1:3), [1 -2 3]);
+if ismodule('parallel')
+  A = reshape(1:400, 20, 20);
+  pool = backgroundPool();
+  f = parfeval(pool, @(m) reshape(m, 1, []), 1, A);
+  g = parfeval(pool, @(m) reshape(m, 40, 10) * 2, 1, A);
+  R1 = fetchOutputs(f);
+  R2 = fetchOutputs(g);
+  R1(1) = -1;
+  A(2) = -2;
+  assert_isequal(R1, [-1, 2:400]);
+  assert_isequal(R2, reshape(2:2:800, 40, 10));
+  assert_isequal(A(1:3), [1 -2 3]);
+end
 % shared data with another shape is not the same value when appending
 assert_isequal(reshape_shared_helper_append(), [true, true]);
 %=============================================================================

@@ -391,6 +391,13 @@ if(WITH_GUI_MODULE
   )
   set(WITH_GUI_MODULE OFF)
 endif()
+# Keep the native launcher and generated module registry aligned with the
+# GUI option, including portable builds and the legacy opt-out.
+if(WITHOUT_GUI_MODULE)
+  set(WITH_GUI_MODULE OFF)
+elseif(NOT WITH_GUI_MODULE)
+  set(WITHOUT_GUI_MODULE ON)
+endif()
 # ==============================================================================
 # Status messages for disabled features
 # ==============================================================================

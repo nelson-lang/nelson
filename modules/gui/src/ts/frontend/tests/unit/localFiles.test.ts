@@ -10,18 +10,15 @@
 import { describe, expect, it, vi } from 'vitest';
 import { uploadLocalFiles } from '../../src/desktop/localFiles';
 //=============================================================================
-function deps(options: { nflow?: boolean } = {}) {
+function deps() {
   const rpc = vi.fn(async (_method: string, params: { path?: string; data?: string }) => ({
     path: params.path,
     size: atob(params.data ?? '').length,
   }));
   return {
     currentDirectory: () => ({ cwd: '/workspace', separator: '/' }),
-    openEditor: vi.fn(),
     rpc,
-    runCommand: vi.fn(async () => undefined),
     showStatusMessage: vi.fn(),
-    nflowAvailable: () => options.nflow === true,
   };
 }
 //=============================================================================
@@ -34,25 +31,26 @@ describe('local browser files', () => {
       path: '/workspace/notes.txt',
       data: btoa('hello'),
     });
-    expect(result).toEqual([
-      { name: 'notes.txt', path: '/workspace/notes.txt', size: 5, action: 'workspace' },
-    ]);
+    expect(result).toEqual([{ name: 'notes.txt', path: '/workspace/notes.txt', size: 5 }]);
     expect(d.showStatusMessage).toHaveBeenCalledWith('Uploaded notes.txt to /workspace');
   });
 
-  it('opens uploaded Nelson scripts in the shared editor', async () => {
+  it('treats uploaded Nelson scripts as workspace files', async () => {
     const d = deps();
-    await uploadLocalFiles([new File(['x = 1'], 'demo.m')], '/workspace', d);
+    const result = await uploadLocalFiles([new File(['x = 1'], 'demo.m')], '/workspace', d);
 
-    expect(d.openEditor).toHaveBeenCalledWith('/workspace/demo.m');
+    expect(result).toEqual([{ name: 'demo.m', path: '/workspace/demo.m', size: 5 }]);
   });
 
-  it('opens NFlow after uploading a model when the capability is available', async () => {
-    const d = deps({ nflow: true });
+  it('treats uploaded NFlow models as workspace files', async () => {
+    const d = deps();
     const result = await uploadLocalFiles([new File(['{}'], 'logic.nflow')], '/workspace', d);
 
-    expect(d.runCommand).toHaveBeenCalledWith('nflow()');
-    expect(result[0].action).toBe('nflow');
+    expect(d.rpc).toHaveBeenCalledWith('fs.upload', {
+      path: '/workspace/logic.nflow',
+      data: btoa('{}'),
+    });
+    expect(result).toEqual([{ name: 'logic.nflow', path: '/workspace/logic.nflow', size: 2 }]);
   });
 
   it('sanitizes dropped filenames before writing to the virtual filesystem', async () => {
