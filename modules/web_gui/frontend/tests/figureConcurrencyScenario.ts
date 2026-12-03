@@ -26,15 +26,18 @@ export async function figureConcurrencyScenario(page: Page) {
     timeout: 120000,
   });
   await run(
-    "close('all'); f=figure('Name','Concurrent navigation','WindowStyle','docked'); a=subplot(1,2,1); surf(peaks(25)); title('Surface'); b=subplot(1,2,2); plot(1:5); a.XLim=[2 20]; saved=[a.View a.CameraPosition a.CameraTarget a.XLim a.YLim a.ZLim]; drawnow()"
+    "close('all'); f=figure('Name','Concurrent navigation','WindowStyle','docked'); a=subplot(1,2,1); surf(peaks(25)); title('Surface'); b=subplot(1,2,2); plot(1:5); a.XLim=[2 20]; drawnow()"
   );
   await show();
   await showFigureBars(page);
   await page.getByRole('button', { name: 'Properties', exact: true }).click();
   await selectInspectorObject(page, 'axes (Surface)');
-  // A subplot grid makes room for its decorations in pixels: its Positions are read once the
-  // docked figure is drawn at its final size, with its bars and inspector shown.
-  await run('slots=[a.Position;b.Position]');
+  // A subplot grid makes room for its decorations in pixels, and automatic limits (hence the
+  // automatic camera) follow the tick density of the cell: both are read once the docked figure
+  // is drawn at its final size, with its bars and inspector shown.
+  await run(
+    'saved=[a.View a.CameraPosition a.CameraTarget a.XLim a.YLim a.ZLim]; slots=[a.Position;b.Position]'
+  );
   await show();
   await page.getByRole('button', { name: 'Rotate', exact: true }).click();
   const azimuth = page.getByRole('slider', { name: 'Azimuth', exact: true });
