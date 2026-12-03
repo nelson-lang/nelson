@@ -470,6 +470,24 @@ describe('displayListToSvg: uicontrols', () => {
         foreground: 'rgb(33,33,33)',
         data: {
           columns: ['A', 'B'],
+          columnWidths: [96, 97],
+          headerHeight: 27,
+          rowHeight: 24,
+          rowHeaderWidth: 40,
+          numberedRows: true,
+          rowLabels: ['1', '2', '3', '4'],
+          rowColors: ['#fff', 'rgb(245,245,245)'],
+          styles: [
+            {
+              background: '#ff0',
+              color: '#f00',
+              bold: true,
+              italic: false,
+              fontFamily: '',
+              align: 'right',
+            },
+          ],
+          cellStyles: [[], [0, 0]],
           rows: [
             ['16', '2'],
             ['5', '11'],
@@ -479,18 +497,15 @@ describe('displayListToSvg: uicontrols', () => {
         },
       }),
     ]);
-    // 34 wide gutter, two 100 wide columns: header text 5 from the left of its cell
-    expect(svg).toMatch(/<text x="39" y="13\.8" [^>]*fill="rgb\(143,143,143\)">A</);
-    expect(svg).toMatch(/<text x="139" [^>]*>B</);
-    // 22 high header, 20 high rows: three rows fit in the 78 left, the fourth is cut
-    expect(svg).toMatch(/<text x="17" y="34\.8" [^>]*text-anchor="middle"[^>]*>1</);
-    expect(svg).toMatch(/<text x="139" y="54\.8" [^>]*fill="rgb\(33,33,33\)">11</);
+    expect(svg).toMatch(
+      /<svg x="40" y="0" width="95" height="26"[^>]*><text x="4" y="13\.5"[^>]*>A</
+    );
+    expect(svg).toMatch(/<svg x="136" y="0" width="96" height="26"[^>]*><text[^>]*>B</);
+    expect(svg).toMatch(/<text x="20" y="12" [^>]*text-anchor="middle"[^>]*>1</);
+    expect(svg).toMatch(/font-weight="bold" fill="#f00" text-anchor="end"[^>]*>11</);
     expect(svg).toContain('>7<');
     expect(svg).not.toContain('>14<');
-    // the second row is shaded
-    expect(svg).toContain(
-      '<rect x="34.5" y="42" width="199" height="20" fill="rgb(248,248,248)"/>'
-    );
+    expect(svg).toContain('<rect x="40" y="51" width="96" height="24" fill="#ff0"/>');
   });
 
   it('table: fixed column widths are kept, the others share what is left', () => {
@@ -504,9 +519,9 @@ describe('displayListToSvg: uicontrols', () => {
         data: { columns: ['A', 'B', 'C'], columnWidths: [40, null, null], rows: [] },
       }),
     ]);
-    // 34 + 40 = 74, then two columns of 80
-    expect(svg).toMatch(/<text x="79" [^>]*>B</);
-    expect(svg).toMatch(/<text x="159" [^>]*>C</);
+    // The automatic columns share the width after the fixed column, gutter and frame.
+    expect(svg).toMatch(/<svg x="74" y="0" width="78\.5"[^>]*><text[^>]*>B</);
+    expect(svg).toMatch(/<svg x="153\.5" y="0" width="78\.5"[^>]*><text[^>]*>C</);
   });
 
   it('table: cell text starts on a whole pixel whatever the column width', () => {
@@ -515,13 +530,13 @@ describe('displayListToSvg: uicontrols', () => {
         style: 'table',
         x: 0,
         y: 0,
-        w: 177,
+        w: 176,
         h: 100,
         data: { columns: ['A', 'B'], rows: [] },
       }),
     ]);
-    // 34 wide gutter, two 71.5 wide columns: 34 + 71.5 + 5 = 110.5
-    expect(svg).toMatch(/<text x="111" [^>]*>B</);
+    // The second cell starts at 105.5 inside the frame; its text is snapped to a pixel.
+    expect(svg).toMatch(/<svg x="104\.5" y="0"[^>]*><text x="4\.5" [^>]*>B</);
   });
 
   it('tabgroup: only the tab bar, the selected tab standing out', () => {

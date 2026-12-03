@@ -9,6 +9,7 @@
 %=============================================================================
 % <--ENGLISH IMPOSED-->
 % <--WEIGHT 64-->
+% <--TIMEOUT 600-->
 %=============================================================================
 % combinatorialLogic used to hit the unknownTypes error. The vector
 % expansion now keeps ONE block whose input elements become scalar ports

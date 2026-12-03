@@ -215,6 +215,11 @@ declare module '@nelson/wasm-client' {
       value: number,
       text: string
     ): Promise<{ ok: boolean; figures: NelsonFigureFrame[] }>;
+    pullUiHtml(handle: number): Promise<{
+      dataJson: string;
+      revision: number;
+      events: { name: string; data: string }[];
+    }>;
     reset(): Promise<{ reset: true }>;
     interrupt(): Promise<{ capabilities: string[] }>;
     respondInput(inputId: number, value: string): Promise<{ ok: true }>;

@@ -126,7 +126,9 @@ function overlapsAxesViewport(
 ): boolean {
   const [x, bottom, width, height] = camera.viewport;
   const top = camera.offset[2] + camera.frame[1] + camera.offset[1] - bottom - height;
-  return x < rect.x + rect.w && x + width > rect.x && top < rect.y + rect.h && top + height > rect.y;
+  return (
+    x < rect.x + rect.w && x + width > rect.x && top < rect.y + rect.h && top + height > rect.y
+  );
 }
 //=============================================================================
 // Splits the display list around the GPU scene. A 3-D axes whose data the GPU draws has

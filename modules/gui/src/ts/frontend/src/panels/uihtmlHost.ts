@@ -27,6 +27,7 @@
 // reloads a page only when HTMLSource changes to a different value. So a host is
 // hidden, never destroyed, while its component still exists.
 import type { UIControl } from '../rpc/types';
+import { resolveVersionedAssetUrl } from '../wasm/runtimeUrls';
 import type { UiHtmlHostMessage, UiHtmlPageMessage } from './uihtmlProtocol';
 //=============================================================================
 export interface UiHtmlPullResult {
@@ -43,7 +44,7 @@ export interface UiHtmlBridge {
   // messages be sent strictly in order.
   push: (handle: number, envelope: string) => Promise<void>;
   // URL serving a file HTMLSource, with its relative assets alongside.
-  fileUrl: (handle: number, source: string) => string;
+  fileUrl?: (handle: number, source: string) => string;
 }
 //=============================================================================
 interface HostEntry {
@@ -90,11 +91,8 @@ const pushChains = new Map<number, Promise<void>>();
 // message bridge can start the handshake without depending on the iframe load
 // event, whose ordering against the bootstrap is not something to bet on.
 const readyHandlers = new Map<number, () => void>();
-// The page contract lives in ONE place, served by the engine at this URL, so a
-// srcdoc page and a served file run identical code. An about:srcdoc document
-// inherits the parent's base URL, which is what makes this absolute path
-// resolve from inside srcdoc too.
-const BOOTSTRAP = '<script src="/uihtml-bootstrap.js"></script>';
+const isWasm = typeof __NELSON_WASM__ !== 'undefined' && __NELSON_WASM__;
+let wasmBootstrap: Promise<string> | undefined;
 // Above the docked panels, below the menus (150, 200), the disconnected banner
 // (1000) and the dialogs (1100).
 const HOST_Z_INDEX = 90;
@@ -315,9 +313,8 @@ export function retainUiHtmlHosts(figure: number): void {
   }
 }
 //=============================================================================
-function documentFor(source: string): string {
+function documentFor(source: string, injected: string): string {
   const trimmed = source.trimStart();
-  const injected = BOOTSTRAP;
   const head = trimmed.search(/<\/head>/i);
   if (head >= 0) {
     return trimmed.slice(0, head) + injected + trimmed.slice(head);
@@ -328,6 +325,45 @@ function documentFor(source: string): string {
     return trimmed.slice(0, close + 1) + injected + trimmed.slice(close + 1);
   }
   return injected + trimmed;
+}
+//=============================================================================
+function loadMarkup(
+  hosts: Map<number, HostEntry>,
+  handle: number,
+  entry: HostEntry,
+  source: string
+): void {
+  const html = source || '<html><body></body></html>';
+  if (!isWasm) {
+    entry.frame.srcdoc = documentFor(html, '<script src="/uihtml-bootstrap.js"></script>');
+    return;
+  }
+  // The sandboxed page has an opaque origin. Fetch the bridge from the host
+  // so its same-origin resource policy does not block the script.
+  wasmBootstrap ??= fetch(
+    resolveVersionedAssetUrl('./uihtml-bootstrap.js', window.location.href, import.meta.url)
+  )
+    .then((response) => {
+      if (!response.ok) throw new Error('The uihtml bootstrap could not be loaded.');
+      return response.text();
+    })
+    .catch((error: unknown) => {
+      wasmBootstrap = undefined;
+      throw error;
+    });
+  void wasmBootstrap
+    .then((script) => {
+      if (hosts.get(handle) === entry && entry.source === source) {
+        entry.frame.srcdoc = documentFor(
+          html,
+          `<script>${script.replace(/<\/script/gi, '<\\/script')}</script>`
+        );
+      }
+    })
+    .catch((error: unknown) => {
+      if (hosts.get(handle) === entry && entry.source === source)
+        showHostError(entry, String(error));
+    });
 }
 //=============================================================================
 function isMarkup(source: string): boolean {
@@ -391,6 +427,7 @@ function reportSilentPage(
     showHostError(current, NO_BOOTSTRAP);
     return;
   }
+  if (!bridge.fileUrl) return;
   void fetch(bridge.fileUrl(handle, source))
     .then((response) => {
       const host = stillSilent();
@@ -442,6 +479,9 @@ export function syncUiHtmlHosts(
 
     if (!host) {
       const frame = document.createElement('iframe');
+      if (isWasm) {
+        frame.setAttribute('sandbox', 'allow-scripts');
+      }
       frame.style.cssText = 'position:absolute;border:0;background:#fff;pointer-events:auto';
       frame.setAttribute('data-uihtml-handle', String(control.handle));
       entry.layer.appendChild(frame);
@@ -489,19 +529,28 @@ export function syncUiHtmlHosts(
       readyHandlers.set(handle, start);
       current.announced = false;
       // Silence is indistinguishable from success, so say what went wrong.
+      clearHostError(current);
       window.setTimeout(() => reportSilentPage(hosts, handle, source, bridge), 4000);
-      if (isMarkup(source)) {
-        current.frame.srcdoc = documentFor(source);
-      } else if (source.length > 0) {
+      if (!source || isMarkup(source)) {
+        loadMarkup(hosts, handle, current, source);
+      } else {
         // A file is served by the engine under /uihtml/<handle>, next to its
         // own assets. Pull first: that is what registers the route, and the
         // browser must not request the page before it exists.
-        void bridge.pull(handle).then(() => {
-          current.frame.removeAttribute('srcdoc');
-          current.frame.src = bridge.fileUrl(handle, source);
-        });
-      } else {
-        current.frame.srcdoc = documentFor('<html><body></body></html>');
+        const fileUrl = bridge.fileUrl;
+        if (fileUrl) {
+          void bridge
+            .pull(handle)
+            .then(() => {
+              if (hosts.get(handle) !== current || current.source !== source) return;
+              current.frame.removeAttribute('srcdoc');
+              current.frame.src = fileUrl(handle, source);
+            })
+            .catch((error: unknown) => showHostError(current, String(error)));
+        } else {
+          current.frame.srcdoc = '';
+          showHostError(current, 'Use inline markup for HTMLSource in the browser.');
+        }
       }
       continue;
     }

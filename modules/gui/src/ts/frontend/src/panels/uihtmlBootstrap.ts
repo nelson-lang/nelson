@@ -16,10 +16,8 @@
 // its own window is a different origin with a different port, so anything served
 // only by the desktop window would 404 there.
 //
-// Both forms of HTMLSource reach this same code. A page given as markup is
-// inlined into an iframe with srcdoc and references this absolute path, which
-// resolves because an about:srcdoc document inherits the parent's base URL. A
-// page given as a file is served by the engine, which injects the same tag.
+// The host injects the bridge into inline HTMLSource pages. For a file
+// HTMLSource in the native desktop, the engine injects the script tag.
 //
 // The page talks to the desktop through postMessage rather than the WebUI
 // bridge: it is an iframe of the desktop document, not a window of its own.
@@ -187,16 +185,21 @@ export function installUiHtmlBootstrap(options: UiHtmlBootstrapOptions = {}): ()
 
   view.addEventListener('message', onMessage);
 
-  post({ __uihtml: 'ready' });
-  // If the engine never answers, this line is what the user sees instead of an
-  // interface that silently does nothing.
-  timeoutId = view.setTimeout(() => {
-    if (!ready) {
-      status('bridge loaded, waiting for the engine');
-    }
-  }, 3000);
+  function announce(): void {
+    post({ __uihtml: 'ready' });
+    timeoutId = view.setTimeout(() => {
+      if (!ready) status('bridge loaded, waiting for the engine');
+    }, 3000);
+  }
+  // User pages can define setup() in a script after the injected bootstrap.
+  if (doc.readyState === 'loading') {
+    doc.addEventListener('DOMContentLoaded', announce, { once: true });
+  } else {
+    announce();
+  }
 
   return () => {
+    doc.removeEventListener('DOMContentLoaded', announce);
     view.removeEventListener('message', onMessage);
     if (badgeOnReady) {
       view.removeEventListener('DOMContentLoaded', badgeOnReady);

@@ -1325,6 +1325,58 @@ test('opens demo() and runs a packaged plotting example', async ({ page }) => {
   await expect(page.getByRole('tab', { name: 'Figure 2' })).toBeVisible({ timeout: 60_000 });
 });
 //=============================================================================
+test('exchanges data with the uihtml unit converter demo', async ({ page }) => {
+  await openRuntime(page);
+  const input = page.getByRole('textbox', { name: 'Command input' });
+  await input.fill('demo()');
+  await input.press('Enter');
+  await page
+    .locator('.examples-panel .example-gallery-card', {
+      hasText: 'uihtml: a page and Nelson exchanging values',
+    })
+    .getByRole('button', { name: 'Run', exact: true })
+    .click();
+  await page.getByRole('tab', { name: 'uihtml unit converter' }).click({ timeout: 60_000 });
+
+  const demo = page.frameLocator('iframe[data-uihtml-handle]');
+  await expect(demo.locator('#f')).toHaveText('68.0', { timeout: 60_000 });
+  await demo.locator('#slider').evaluate((slider: HTMLInputElement) => {
+    slider.value = '50';
+    slider.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await expect(demo.locator('#f')).toHaveText('122.0', { timeout: 60_000 });
+  await expect(demo.locator('#k')).toHaveText('323.15');
+});
+//=============================================================================
+test('changes the stationary state in the uihtml wave packet demo', async ({ page }) => {
+  await openRuntime(page);
+  const input = page.getByRole('textbox', { name: 'Command input' });
+  await input.fill('demo()');
+  await input.press('Enter');
+  await page
+    .locator('.examples-panel .example-gallery-card', {
+      hasText: 'uihtml: wave packet in a well you shape',
+    })
+    .getByRole('button', { name: 'Run', exact: true })
+    .click();
+  await page.getByRole('tab', { name: 'uihtml: wave packet' }).click({ timeout: 60_000 });
+
+  const demo = page.frameLocator('iframe[data-uihtml-handle]');
+  const energy = demo.locator('#me');
+  await expect(energy).toHaveText(/^\d+\.\d$/, { timeout: 60_000 });
+  const initialEnergy = await energy.innerText();
+  await demo.locator('#ladder .lvl').first().click();
+  await expect(energy).not.toHaveText(initialEnergy, { timeout: 60_000 });
+  await expect(demo.locator('#sp')).toHaveText('0.0');
+
+  await run(
+    page,
+    "sendEventToHTMLSource(findall(0, 'Type', 'uihtml'), 'notice', struct('text', 'State ready'));"
+  );
+  await page.getByRole('tab', { name: 'uihtml: wave packet' }).click();
+  await expect(demo.locator('#toast')).toHaveText('State ready');
+});
+//=============================================================================
 test('opens a packaged example in the editor with its source content', async ({ page }) => {
   await openRuntime(page);
   await page.getByRole('tab', { name: 'Command Window' }).click();
