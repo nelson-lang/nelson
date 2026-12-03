@@ -646,7 +646,7 @@ export class WasmDesktopBackend implements LocalRpcBackend {
       case 'figure.close':
         return this.closeFigure(Number(params.handle));
       case 'uihtml.pull':
-        return { handle: Number(params.handle), dataJson: '[]', revision: 0, events: [] };
+        return this.client.pullUiHtml(Number(params.handle));
       default:
         throw new Error(`RPC method "${method}" is unavailable in the WebAssembly desktop`);
     }

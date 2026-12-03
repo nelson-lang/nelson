@@ -1184,8 +1184,7 @@ extern "C"
             auto putResource = [&](nlohmann::json& target, const std::string& key,
                                    uint64_t revision, const void* data, size_t byteCount) {
                 target["revision"] = std::to_string(revision);
-                if (!reusesFlatBlobs
-                    || !Nelson::webFigureResourceKnown(stateKey, key, revision)) {
+                if (!reusesFlatBlobs || !Nelson::webFigureResourceKnown(stateKey, key, revision)) {
                     putBlob(target, "base64", "bin", data, byteCount);
                 }
                 resources.emplace_back(key, revision);

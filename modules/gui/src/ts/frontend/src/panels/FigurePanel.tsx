@@ -773,7 +773,8 @@ export function FigurePanel({
       withFigureSlot(() => rpc('uicontrol.action', { handle: h, value: 0, text: envelope }))
         .then(() => refresh())
         .catch(() => undefined),
-    fileUrl: (h) => `/uihtml/${h}`,
+    fileUrl:
+      typeof __NELSON_WASM__ !== 'undefined' && __NELSON_WASM__ ? undefined : (h) => `/uihtml/${h}`,
   });
 
   useEffect(() => installUiHtmlMessageBridge(), []);

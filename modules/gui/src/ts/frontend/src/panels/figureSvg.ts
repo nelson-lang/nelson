@@ -202,71 +202,113 @@ function tableColumnWidths(
   return fixed.map((width) => (width > 0 ? width : autoWidth));
 }
 //=============================================================================
-// A table: header row, numbered gutter, grid and the text of the rows that fit.
+// A table uses the same resolved geometry and cell styles as the interactive control.
 function tableToSvg(c: UIControl, columnCount: number, font: string): string {
-  const { x, y, w, h } = c;
-  const columns = c.data?.columns ?? [];
-  const rows = c.data?.rows ?? [];
-  const fs = c.fontSize || 12;
-  const border = 'rgb(143,143,143)';
-  const grid = 'rgb(210,210,210)';
-  const headerFill = 'rgb(242,242,242)';
-  const headerHeight = Math.min(h, Math.max(fs + 8, 22));
-  const rowHeight = Math.max(fs + 8, 20);
-  const gutterWidth = Math.min(w * 0.5, 34);
-  const dataX = x + gutterWidth;
-  const widths = tableColumnWidths(
-    c.data?.columnWidths ?? [],
-    columnCount,
-    Math.max(0, w - gutterWidth)
-  );
-  const visibleRows = Math.min(
-    rows.length,
-    Math.max(0, Math.floor((h - headerHeight) / rowHeight))
-  );
-  const fill = (rx: number, ry: number, rw: number, rh: number, color: string): string =>
-    rw > 0 && rh > 0
-      ? `<rect x="${rx}" y="${ry}" width="${rw}" height="${rh}" fill="${color}"/>`
-      : '';
-  const line = (x1: number, y1: number, x2: number, y2: number): string =>
-    `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${grid}"/>`;
-  const text = (tx: number, ty: number, anchor: string, txt: string, color: string): string =>
-    txt
-      ? `<text x="${tx}" y="${ty + fs * 0.35}" ${font} text-anchor="${anchor}" ` +
-        `fill="${color}">${escapeXml(txt)}</text>`
-      : '';
-  // A cell too small to hold text stays empty. The text starts on a whole pixel, so
-  // the small glyphs of every column get the same sharp strokes.
-  const cell = (left: number, top: number, cw: number, ch: number, txt: string, color: string) =>
-    cw > 7 && ch > 7 ? text(Math.round(left + 5), top + ch / 2, 'start', txt, color) : '';
-  const out: string[] = [
-    `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#ffffff" stroke="${border}"/>`,
-    fill(x + 0.5, y + 0.5, w - 1, headerHeight - 0.5, headerFill),
-    fill(x + 0.5, y + headerHeight, gutterWidth - 0.5, h - headerHeight - 0.5, headerFill),
-  ];
-  // Every other row is shaded, under the grid.
-  for (let r = 1; r < visibleRows; r += 2) {
-    const top = y + headerHeight + r * rowHeight;
-    out.push(fill(dataX + 0.5, top, x + w - dataX - 1, rowHeight, 'rgb(248,248,248)'));
-  }
-  out.push(line(dataX, y, dataX, y + h));
-  let left = dataX;
-  for (let k = 0; k < columnCount; k++) {
-    out.push(cell(left, y, widths[k], headerHeight, columns[k] ?? '', border));
-    left += widths[k];
-    out.push(line(left, y, left, y + h));
-  }
-  out.push(line(x, y + headerHeight, x + w, y + headerHeight));
-  for (let r = 0; r < visibleRows; r++) {
-    const top = y + headerHeight + r * rowHeight;
-    out.push(line(x, top + rowHeight, x + w, top + rowHeight));
-    out.push(text(x + gutterWidth / 2, top + rowHeight / 2, 'middle', String(r + 1), border));
-    let cellLeft = dataX;
-    for (let k = 0; k < rows[r].length && k < columnCount; k++) {
-      out.push(cell(cellLeft, top, widths[k], rowHeight, rows[r][k], c.foreground || '#000000'));
-      cellLeft += widths[k];
+  const { x, y, w, h, data } = c;
+  if (w <= 2 || h <= 2) return '';
+  const columns = data?.columns ?? [];
+  const rows = data?.rows ?? [];
+  const headerHeight = columns.length ? data?.headerHeight ?? 22 : 0;
+  const rowHeight = data?.rowHeight ?? 22;
+  const gutterWidth = data?.rowHeaderWidth ?? 34;
+  const rowColors = data?.rowColors?.length ? data.rowColors : ['#fff'];
+  const emptyColor = data?.emptyColor || c.background || rowColors[0];
+  const headerColor = data?.headerColor || 'rgb(245,245,245)';
+  const headerTextColor = data?.headerTextColor || 'rgb(33,33,33)';
+  const rowNumberColor = data?.rowNumberColor || 'rgb(114,114,114)';
+  const widths = tableColumnWidths(data?.columnWidths ?? [], columnCount, w - 1 - gutterWidth);
+  const fillsWidth = gutterWidth + widths.reduce((sum, width) => sum + width, 0) >= w - 1;
+  const grid = 'rgb(125,125,125)';
+  const headerFont = 'font-size="12" font-family="Segoe UI, Helvetica, Arial, sans-serif"';
+  const rect = (left: number, top: number, width: number, height: number, fill: string) =>
+    `<rect x="${left}" y="${top}" width="${width}" height="${height}" fill="${fill}"/>`;
+  const out = [rect(x, y, w, h, grid)];
+  out.push(`<svg x="${x + 1}" y="${y + 1}" width="${w - 2}" height="${h - 2}" overflow="hidden">`);
+  out.push(rect(0, 0, w - 2, h - 2, emptyColor));
+
+  const cell = (
+    left: number,
+    top: number,
+    width: number,
+    height: number,
+    rightBorder: boolean,
+    label: string,
+    style: { background: string; font: string; color: string; align: 'left' | 'center' | 'right' }
+  ) => {
+    if (width <= 0 || height <= 0 || left >= w - 2) return;
+    out.push(rect(left, top, width, height, style.background));
+    out.push(rect(left, top + height - 1, width, 1, grid));
+    if (rightBorder) out.push(rect(left + width - 1, top, 1, height, grid));
+    if (label && width > 8 && height > 7) {
+      const tx = style.align === 'left' ? 4 : style.align === 'right' ? width - 5 : width / 2;
+      const cellX = x + 1 + left;
+      const snappedX = Math.round(cellX + tx) - cellX;
+      out.push(
+        `<svg x="${left}" y="${top}" width="${width - Number(rightBorder)}" height="${
+          height - 1
+        }" overflow="hidden">` +
+          `<text x="${snappedX}" y="${height / 2}" ${style.font} fill="${style.color}" ` +
+          `text-anchor="${textAnchor(style.align)}" dominant-baseline="central">${escapeXml(
+            label
+          )}</text></svg>`
+      );
     }
+  };
+  const drawRow = (top: number, height: number, row: number) => {
+    const header = row < 0;
+    const numbered = !header && (data?.numberedRows ?? true);
+    const rowLabel = header ? '' : data?.rowLabels?.[row] ?? (numbered ? String(row + 1) : '');
+    cell(0, top, gutterWidth, height, true, rowLabel, {
+      background: headerColor,
+      font: numbered ? headerFont : `${headerFont} font-weight="600"`,
+      color: numbered ? rowNumberColor : headerTextColor,
+      align: numbered ? 'center' : 'left',
+    });
+    let left = gutterWidth;
+    for (let col = 0; col < widths.length; col++) {
+      const lastColumnAtFrame = fillsWidth && col === columnCount - 1;
+      const width = widths[col] - Number(lastColumnAtFrame);
+      if (header) {
+        cell(left, top, width, height, !lastColumnAtFrame, columns[col] ?? '', {
+          background: headerColor,
+          font: `${headerFont} font-weight="600"`,
+          color: headerTextColor,
+          align: 'left',
+        });
+      } else {
+        const index = data?.cellStyles?.[row]?.[col];
+        const look = index === undefined ? undefined : data?.styles?.[index];
+        const align = look?.align === 'right' || look?.align === 'center' ? look.align : 'left';
+        const cellFont = look
+          ? controlFont(
+              {
+                ...c,
+                fontFamily: look.fontFamily || c.fontFamily,
+                bold: look.bold,
+                italic: look.italic,
+              },
+              c.fontSize || 12
+            )
+          : font;
+        cell(left, top, width, height, !lastColumnAtFrame, rows[row][col] ?? '', {
+          background: look?.background || rowColors[row % rowColors.length],
+          font: cellFont,
+          color: look?.color || c.foreground || '#000',
+          align,
+        });
+      }
+      left += widths[col];
+    }
+  };
+  if (headerHeight > 0) drawRow(0, headerHeight, -1);
+  for (let row = 0; row < rows.length; row++) {
+    // Round the accumulated positions so every grid line lands on a pixel.
+    const top = Math.round(headerHeight + row * rowHeight);
+    const bottom = Math.round(headerHeight + (row + 1) * rowHeight);
+    if (top >= h - 2) break;
+    drawRow(top, bottom - top, row);
   }
+  out.push('</svg>');
   return out.join('');
 }
 //=============================================================================

@@ -296,7 +296,9 @@ if(NELSON_PORTABLE_BUILD)
       set_property(
         TARGET nelson-cli-exec
         APPEND
-        PROPERTY LINK_DEPENDS "${_nelson_wasm_exports_json}"
+        PROPERTY
+          LINK_DEPENDS
+          "${_nelson_wasm_exports_json}"
       )
       set_property(
         DIRECTORY

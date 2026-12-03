@@ -17,6 +17,9 @@ ArrayOfVector
 uihtmlBuiltin(int nLhs, const ArrayOfVector& argIn);
 //=============================================================================
 ArrayOfVector
+__web_uihtml_pull__Builtin(int nLhs, const ArrayOfVector& argIn);
+//=============================================================================
+ArrayOfVector
 sendeventtohtmlsourceBuiltin(int nLhs, const ArrayOfVector& argIn);
 //=============================================================================
 } // namespace Nelson::GraphicsGateway

@@ -29,7 +29,7 @@ public:
     EventCallback(const ArrayOf& _callbackAsArrayOf, std::function<void()> _failureHandler)
         : CallbackBase(_callbackAsArrayOf), failureHandler(std::move(_failureHandler)) { };
     EventCallback(const ArrayOf& _callbackAsArrayOf, std::function<void()> _failureHandler,
-        std::function<void(bool)> _completionHandler, std::function<bool()> _startHandler = { })
+        std::function<void(bool)> _completionHandler, std::function<bool()> _startHandler = {})
         : CallbackBase(_callbackAsArrayOf)
         , failureHandler(std::move(_failureHandler))
         , completionHandler(std::move(_completionHandler))

@@ -17,6 +17,8 @@
 #include "NelsonConfiguration.hpp"
 #include "UIComponentBuilder.hpp"
 #include "GOUIHTML.h"
+#include "WebFigureBridgeExports.hpp"
+#include <cmath>
 //=============================================================================
 namespace Nelson::GraphicsGateway {
 //=============================================================================
@@ -24,15 +26,39 @@ ArrayOfVector
 uihtmlBuiltin(int nLhs, const ArrayOfVector& argIn)
 {
     nargoutcheck(nLhs, 0, 1);
-    // Only a desktop able to run an HTML page can host this component. Nothing renders
-    // it in the Qt desktop, so raise an error instead of returning a handle that never displays.
-    if (NelsonConfiguration::getInstance()->getNelsonEngineMode() != NELSON_ENGINE_MODE::GUI) {
+    const auto mode = NelsonConfiguration::getInstance()->getNelsonEngineMode();
+    if (mode != NELSON_ENGINE_MODE::GUI && mode != NELSON_ENGINE_MODE::WASM_TERMINAL) {
         Error(L"Nelson:uihtml:webviewDesktopRequired",
-            L"uihtml is supported only in the desktop. See help uihtml.");
+            L"uihtml requires the graphical or WebAssembly desktop. See help uihtml.");
     }
     ArrayOfVector retval;
     retval << graphicsObjectHandle(UIHtmlBuilder(argIn));
     return retval;
+}
+//=============================================================================
+ArrayOfVector
+__web_uihtml_pull__Builtin(int nLhs, const ArrayOfVector& argIn)
+{
+    nargincheck(argIn, 1, 1);
+    nargoutcheck(nLhs, 0, 1);
+    if (!argIn[0].isScalar() || !argIn[0].isNumeric()) {
+        Error(L"Nelson:uihtml:invalidHandle", L"A valid uihtml object is expected.");
+    }
+    const double value = argIn[0].asDoubleScalar();
+    if (!std::isfinite(value) || value < 0 || value >= 0x1p53 || std::trunc(value) != value) {
+        Error(L"Nelson:uihtml:invalidHandle", L"A valid uihtml object is expected.");
+    }
+    const auto handle = static_cast<int64_t>(value);
+    std::string json;
+    if (!nlsWebGuiUiHtmlPull(
+            handle,
+            [](void* context, const char* data, int length) {
+                static_cast<std::string*>(context)->assign(data, static_cast<size_t>(length));
+            },
+            &json)) {
+        Error(L"Nelson:uihtml:invalidHandle", L"A valid uihtml object is expected.");
+    }
+    return { ArrayOf::characterArray(json) };
 }
 //=============================================================================
 ArrayOfVector

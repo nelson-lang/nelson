@@ -19,16 +19,17 @@ function uihtml_wave_packet()
   % It also runs straight into the one rule that bites everybody: complex
   % values cannot cross to the page. The expansion coefficients are split into
   % their real and imaginary parts and the phase is rebuilt in JavaScript.
-  if ~strcmp(getnelsonmode(), 'GUI')
+  if ~any(strcmp(getnelsonmode(), {'GUI', 'WASM_TERMINAL'}))
     error('Nelson:uihtml:webviewDesktopRequired', ...
-      _('uihtml is supported only in the desktop. See help uihtml.'));
+      _('uihtml requires the graphical or WebAssembly desktop. See help uihtml.'));
   end
-  f = uifigure('Name', 'uihtml: wave packet', 'Position', [120 120 940 560]);
+  f = uifigure('Name', 'uihtml: wave packet', 'Position', [120 120 940 560], 'Visible', 'off');
   h = uihtml(f, 'Units', 'normalized', 'Position', [0 0 1 1], 'HTMLSource', wavePacketPage());
   h.UserData = struct('ready', false);
   % The page asks for its state once it has loaded; answering an explicit
   % request avoids racing the page's own startup.
   h.HTMLEventReceivedFcn = @wavePacketEvent;
+  f.Visible = 'on';
 end
 %=============================================================================
 function wavePacketEvent(src, event)

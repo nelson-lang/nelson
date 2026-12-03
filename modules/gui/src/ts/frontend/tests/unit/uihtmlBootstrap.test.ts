@@ -52,6 +52,23 @@ describe('uihtml bootstrap', () => {
     expect(posts).toHaveBeenCalledWith({ __uihtml: 'ready' }, '*');
   });
 
+  it('lets the page finish parsing before announcing readiness', () => {
+    const readyState = vi.spyOn(document, 'readyState', 'get').mockReturnValue('loading');
+    try {
+      const { posts, send } = install();
+      expect(posts).not.toHaveBeenCalled();
+
+      const setup = vi.fn();
+      setSetup(setup);
+      document.dispatchEvent(new Event('DOMContentLoaded'));
+      expect(posts).toHaveBeenCalledWith({ __uihtml: 'ready' }, '*');
+      send({ __uihtml: 'init', revision: 1, value: null });
+      expect(setup).toHaveBeenCalledOnce();
+    } finally {
+      readyState.mockRestore();
+    }
+  });
+
   it('runs setup() on init and exposes the initial Data', () => {
     let seen: UiHtmlComponent | null = null;
     setSetup((component) => {
