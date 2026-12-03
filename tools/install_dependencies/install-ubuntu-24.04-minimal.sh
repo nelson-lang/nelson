@@ -39,9 +39,14 @@ if [ "$GITHUB_ACTIONS" != "true" ]; then
     apt-get upgrade -y
 fi
 
-# Just 1.33 or higher is required: Ubuntu 24.04 ships 1.21, the official installer avoids the snapd hangs seen on runners
+# Just 1.33 or higher is required: Ubuntu 24.04 ships 1.21 and snapd hangs on runners.
+# A pinned release asset is fetched directly: the official installer asks api.github.com
+# for the latest tag, which runners hit with HTTP 403 once the anonymous rate limit is spent.
 print_status "Installing Just"
-curl --proto "=https" --tlsv1.2 -sSf https://just.systems/install.sh | bash -s -- --to /usr/local/bin
+just_version=1.59.0
+curl --proto "=https" --tlsv1.2 -sSfL --retry 3 \
+  "https://github.com/casey/just/releases/download/${just_version}/just-${just_version}-$(uname -m)-unknown-linux-musl.tar.gz" \
+  | tar -xz -C /usr/local/bin just
 
 # Text is measured with the metrics of Arial, Times and Courier, which the Liberation fonts share.
 print_status "Installing Liberation fonts"
