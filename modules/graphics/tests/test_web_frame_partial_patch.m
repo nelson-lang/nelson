@@ -11,8 +11,10 @@
 %=============================================================================
 % A streamed frame carries a patch buffer only when its content changed.
 f = figure('Visible', 'off');
-[sx, sy, sz] = sphere(12);
-fv = surf2patch(sx, sy, sz);
+% Give the patch nondegenerate triangles so moving vertices cannot change
+% the triangulation of a polygon or a collapsed face at a pole.
+[sx, sy, sz] = peaks(5);
+fv = surf2patch(sx, sy, sz, 'triangles');
 colors = fv.vertices(:, 3);
 h = patch('Faces', fv.faces, 'Vertices', fv.vertices, 'FaceVertexCData', colors, ...
   'FaceColor', 'interp');

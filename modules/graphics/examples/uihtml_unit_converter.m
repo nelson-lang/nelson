@@ -13,9 +13,9 @@
 % sends an event to Nelson, Nelson converts and writes Data back, and the page
 % redraws from what it receives. Neither side polls the other.
 %=============================================================================
-if ~strcmp(getnelsonmode(), 'GUI')
+if ~any(strcmp(getnelsonmode(), {'GUI', 'WASM_TERMINAL'}))
   error('Nelson:uihtml:webviewDesktopRequired', ...
-    _('uihtml is supported only in the desktop. See help uihtml.'));
+    _('uihtml requires the graphical or WebAssembly desktop. See help uihtml.'));
 end
 %=============================================================================
 page = strjoin({...
@@ -54,7 +54,7 @@ page = strjoin({...
   '}', ...
   '</script></body></html>'}, '');
 %=============================================================================
-f = uifigure('Name', 'uihtml unit converter', 'Position', [200 200 520 320]);
+f = uifigure('Name', 'uihtml unit converter', 'Position', [200 200 520 320], 'Visible', 'off');
 h = uihtml(f, 'Units', 'normalized', 'Position', [0 0 1 1], 'HTMLSource', page);
 % The page asks, Nelson answers: the callback writes Data, which the page then
 % receives as a DataChanged event. A Nelson write never re-notifies Nelson.
@@ -62,4 +62,5 @@ h.HTMLEventReceivedFcn = @(src, event) set(src, 'Data', ...
   struct('celsius', event.HTMLEventData.value, ...
          'fahrenheit', event.HTMLEventData.value * 9 / 5 + 32, ...
          'kelvin', event.HTMLEventData.value + 273.15));
+f.Visible = 'on';
 %=============================================================================
