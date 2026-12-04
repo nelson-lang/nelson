@@ -8,6 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #include "GOBoxChart.hpp"
+#include "GOAxisDataMap.hpp"
 #include "GOChartDecorators.hpp"
 #include "GOArrayOfProperty.hpp"
 #include "GOAutoFlatColorProperty.hpp"
@@ -613,9 +614,10 @@ namespace {
     }
     //=============================================================================
     static void
-    drawVerticalBox(RenderInterface& gc, const BoxChartItem& item, double boxWidth, double capWidth,
-        bool notch, const std::vector<double>& faceColor, const std::vector<double>& edgeColor,
-        const std::vector<double>& medianColor, const std::vector<double>& whiskerColor)
+    drawVerticalBox(RenderInterface& gc, const GOAxisDataMap& dataMap, const BoxChartItem& item,
+        double boxWidth, double capWidth, bool notch, const std::vector<double>& faceColor,
+        const std::vector<double>& edgeColor, const std::vector<double>& medianColor,
+        const std::vector<double>& whiskerColor)
     {
         double half = boxWidth / 2.;
         double capHalf = capWidth / 2.;
@@ -626,66 +628,79 @@ namespace {
         double notchHigh = clampedNotchHigh(stats);
         double midLeft = item.position - half * 0.75;
         double midRight = item.position + half * 0.75;
+        // Box geometry is computed in data units, then drawn in mapped coordinates.
+        const bool whiskerAbove = stats.whiskerHigh > stats.q3;
+        const bool whiskerBelow = stats.whiskerLow < stats.q1;
+        const double position = dataMap.x(item.position);
+        const double capLow = dataMap.x(item.position - capHalf);
+        const double capHigh = dataMap.x(item.position + capHalf);
+        left = dataMap.x(left);
+        right = dataMap.x(right);
+        midLeft = dataMap.x(midLeft);
+        midRight = dataMap.x(midRight);
+        notchLow = dataMap.y(notchLow);
+        notchHigh = dataMap.y(notchHigh);
+        const double q1 = dataMap.y(stats.q1);
+        const double q3 = dataMap.y(stats.q3);
+        const double median = dataMap.y(stats.median);
+        const double whiskerHigh = dataMap.y(stats.whiskerHigh);
+        const double whiskerLow = dataMap.y(stats.whiskerLow);
         if (isDrawableColor(faceColor)) {
             gc.color(faceColor);
             if (notch) {
-                drawFilledPolygon(gc, { item.position, stats.median, 0. },
-                    { { left, stats.q1, 0. }, { left, notchLow, 0. }, { midLeft, stats.median, 0. },
-                        { left, notchHigh, 0. }, { left, stats.q3, 0. }, { right, stats.q3, 0. },
-                        { right, notchHigh, 0. }, { midRight, stats.median, 0. },
-                        { right, notchLow, 0. }, { right, stats.q1, 0. } },
+                drawFilledPolygon(gc, { position, median, 0. },
+                    { { left, q1, 0. }, { left, notchLow, 0. }, { midLeft, median, 0. },
+                        { left, notchHigh, 0. }, { left, q3, 0. }, { right, q3, 0. },
+                        { right, notchHigh, 0. }, { midRight, median, 0. }, { right, notchLow, 0. },
+                        { right, q1, 0. } },
                     faceColor);
             } else {
-                gc.quad(left, stats.q1, 0., right, stats.q1, 0., right, stats.q3, 0., left,
-                    stats.q3, 0.);
+                gc.quad(left, q1, 0., right, q1, 0., right, q3, 0., left, q3, 0.);
             }
         }
         if (isDrawableColor(edgeColor)) {
             gc.color(edgeColor);
             gc.setLineStyle(L"-");
             if (notch) {
-                gc.line(left, stats.q1, 0., left, notchLow, 0.);
-                gc.line(left, notchLow, 0., midLeft, stats.median, 0.);
-                gc.line(midLeft, stats.median, 0., left, notchHigh, 0.);
-                gc.line(left, notchHigh, 0., left, stats.q3, 0.);
-                gc.line(left, stats.q3, 0., right, stats.q3, 0.);
-                gc.line(right, stats.q3, 0., right, notchHigh, 0.);
-                gc.line(right, notchHigh, 0., midRight, stats.median, 0.);
-                gc.line(midRight, stats.median, 0., right, notchLow, 0.);
-                gc.line(right, notchLow, 0., right, stats.q1, 0.);
-                gc.line(right, stats.q1, 0., left, stats.q1, 0.);
+                gc.line(left, q1, 0., left, notchLow, 0.);
+                gc.line(left, notchLow, 0., midLeft, median, 0.);
+                gc.line(midLeft, median, 0., left, notchHigh, 0.);
+                gc.line(left, notchHigh, 0., left, q3, 0.);
+                gc.line(left, q3, 0., right, q3, 0.);
+                gc.line(right, q3, 0., right, notchHigh, 0.);
+                gc.line(right, notchHigh, 0., midRight, median, 0.);
+                gc.line(midRight, median, 0., right, notchLow, 0.);
+                gc.line(right, notchLow, 0., right, q1, 0.);
+                gc.line(right, q1, 0., left, q1, 0.);
             } else {
-                gc.quadline(left, stats.q1, 0., right, stats.q1, 0., right, stats.q3, 0., left,
-                    stats.q3, 0.);
+                gc.quadline(left, q1, 0., right, q1, 0., right, q3, 0., left, q3, 0.);
             }
         }
         if (isDrawableColor(medianColor)) {
             gc.color(medianColor);
             gc.setLineStyle(L"-");
             if (notch) {
-                gc.line(midLeft, stats.median, 0., midRight, stats.median, 0.);
+                gc.line(midLeft, median, 0., midRight, median, 0.);
             } else {
-                gc.line(left, stats.median, 0., right, stats.median, 0.);
+                gc.line(left, median, 0., right, median, 0.);
             }
         }
         if (isDrawableColor(whiskerColor)) {
             gc.color(whiskerColor);
-            if (stats.whiskerHigh > stats.q3) {
-                gc.line(item.position, stats.q3, 0., item.position, stats.whiskerHigh, 0.);
-                gc.line(item.position - capHalf, stats.whiskerHigh, 0., item.position + capHalf,
-                    stats.whiskerHigh, 0.);
+            if (whiskerAbove) {
+                gc.line(position, q3, 0., position, whiskerHigh, 0.);
+                gc.line(capLow, whiskerHigh, 0., capHigh, whiskerHigh, 0.);
             }
-            if (stats.whiskerLow < stats.q1) {
-                gc.line(item.position, stats.q1, 0., item.position, stats.whiskerLow, 0.);
-                gc.line(item.position - capHalf, stats.whiskerLow, 0., item.position + capHalf,
-                    stats.whiskerLow, 0.);
+            if (whiskerBelow) {
+                gc.line(position, q1, 0., position, whiskerLow, 0.);
+                gc.line(capLow, whiskerLow, 0., capHigh, whiskerLow, 0.);
             }
         }
     }
     //=============================================================================
     static void
-    drawHorizontalBox(RenderInterface& gc, const BoxChartItem& item, double boxWidth,
-        double capWidth, bool notch, const std::vector<double>& faceColor,
+    drawHorizontalBox(RenderInterface& gc, const GOAxisDataMap& dataMap, const BoxChartItem& item,
+        double boxWidth, double capWidth, bool notch, const std::vector<double>& faceColor,
         const std::vector<double>& edgeColor, const std::vector<double>& medianColor,
         const std::vector<double>& whiskerColor)
     {
@@ -698,60 +713,72 @@ namespace {
         double notchHigh = clampedNotchHigh(stats);
         double midBottom = item.position - half * 0.75;
         double midTop = item.position + half * 0.75;
+        // Box geometry is computed in data units, then drawn in mapped coordinates.
+        const bool whiskerAbove = stats.whiskerHigh > stats.q3;
+        const bool whiskerBelow = stats.whiskerLow < stats.q1;
+        const double position = dataMap.y(item.position);
+        const double capLow = dataMap.y(item.position - capHalf);
+        const double capHigh = dataMap.y(item.position + capHalf);
+        bottom = dataMap.y(bottom);
+        top = dataMap.y(top);
+        midBottom = dataMap.y(midBottom);
+        midTop = dataMap.y(midTop);
+        notchLow = dataMap.x(notchLow);
+        notchHigh = dataMap.x(notchHigh);
+        const double q1 = dataMap.x(stats.q1);
+        const double q3 = dataMap.x(stats.q3);
+        const double median = dataMap.x(stats.median);
+        const double whiskerHigh = dataMap.x(stats.whiskerHigh);
+        const double whiskerLow = dataMap.x(stats.whiskerLow);
         if (isDrawableColor(faceColor)) {
             gc.color(faceColor);
             if (notch) {
-                drawFilledPolygon(gc, { stats.median, item.position, 0. },
-                    { { stats.q1, bottom, 0. }, { notchLow, bottom, 0. },
-                        { stats.median, midBottom, 0. }, { notchHigh, bottom, 0. },
-                        { stats.q3, bottom, 0. }, { stats.q3, top, 0. }, { notchHigh, top, 0. },
-                        { stats.median, midTop, 0. }, { notchLow, top, 0. },
-                        { stats.q1, top, 0. } },
+                drawFilledPolygon(gc, { median, position, 0. },
+                    { { q1, bottom, 0. }, { notchLow, bottom, 0. }, { median, midBottom, 0. },
+                        { notchHigh, bottom, 0. }, { q3, bottom, 0. }, { q3, top, 0. },
+                        { notchHigh, top, 0. }, { median, midTop, 0. }, { notchLow, top, 0. },
+                        { q1, top, 0. } },
                     faceColor);
             } else {
-                gc.quad(stats.q1, bottom, 0., stats.q3, bottom, 0., stats.q3, top, 0., stats.q1,
-                    top, 0.);
+                gc.quad(q1, bottom, 0., q3, bottom, 0., q3, top, 0., q1, top, 0.);
             }
         }
         if (isDrawableColor(edgeColor)) {
             gc.color(edgeColor);
             gc.setLineStyle(L"-");
             if (notch) {
-                gc.line(stats.q1, bottom, 0., notchLow, bottom, 0.);
-                gc.line(notchLow, bottom, 0., stats.median, midBottom, 0.);
-                gc.line(stats.median, midBottom, 0., notchHigh, bottom, 0.);
-                gc.line(notchHigh, bottom, 0., stats.q3, bottom, 0.);
-                gc.line(stats.q3, bottom, 0., stats.q3, top, 0.);
-                gc.line(stats.q3, top, 0., notchHigh, top, 0.);
-                gc.line(notchHigh, top, 0., stats.median, midTop, 0.);
-                gc.line(stats.median, midTop, 0., notchLow, top, 0.);
-                gc.line(notchLow, top, 0., stats.q1, top, 0.);
-                gc.line(stats.q1, top, 0., stats.q1, bottom, 0.);
+                gc.line(q1, bottom, 0., notchLow, bottom, 0.);
+                gc.line(notchLow, bottom, 0., median, midBottom, 0.);
+                gc.line(median, midBottom, 0., notchHigh, bottom, 0.);
+                gc.line(notchHigh, bottom, 0., q3, bottom, 0.);
+                gc.line(q3, bottom, 0., q3, top, 0.);
+                gc.line(q3, top, 0., notchHigh, top, 0.);
+                gc.line(notchHigh, top, 0., median, midTop, 0.);
+                gc.line(median, midTop, 0., notchLow, top, 0.);
+                gc.line(notchLow, top, 0., q1, top, 0.);
+                gc.line(q1, top, 0., q1, bottom, 0.);
             } else {
-                gc.quadline(stats.q1, bottom, 0., stats.q3, bottom, 0., stats.q3, top, 0., stats.q1,
-                    top, 0.);
+                gc.quadline(q1, bottom, 0., q3, bottom, 0., q3, top, 0., q1, top, 0.);
             }
         }
         if (isDrawableColor(medianColor)) {
             gc.color(medianColor);
             gc.setLineStyle(L"-");
             if (notch) {
-                gc.line(stats.median, midBottom, 0., stats.median, midTop, 0.);
+                gc.line(median, midBottom, 0., median, midTop, 0.);
             } else {
-                gc.line(stats.median, bottom, 0., stats.median, top, 0.);
+                gc.line(median, bottom, 0., median, top, 0.);
             }
         }
         if (isDrawableColor(whiskerColor)) {
             gc.color(whiskerColor);
-            if (stats.whiskerHigh > stats.q3) {
-                gc.line(stats.q3, item.position, 0., stats.whiskerHigh, item.position, 0.);
-                gc.line(stats.whiskerHigh, item.position - capHalf, 0., stats.whiskerHigh,
-                    item.position + capHalf, 0.);
+            if (whiskerAbove) {
+                gc.line(q3, position, 0., whiskerHigh, position, 0.);
+                gc.line(whiskerHigh, capLow, 0., whiskerHigh, capHigh, 0.);
             }
-            if (stats.whiskerLow < stats.q1) {
-                gc.line(stats.q1, item.position, 0., stats.whiskerLow, item.position, 0.);
-                gc.line(stats.whiskerLow, item.position - capHalf, 0., stats.whiskerLow,
-                    item.position + capHalf, 0.);
+            if (whiskerBelow) {
+                gc.line(q1, position, 0., whiskerLow, position, 0.);
+                gc.line(whiskerLow, capLow, 0., whiskerLow, capHigh, 0.);
             }
         }
     }
@@ -1003,15 +1030,16 @@ GOBoxChart::paintMe(RenderInterface& gc)
         = findStringProperty(GO_ORIENTATION_PROPERTY_NAME_STR) == GO_PROPERTY_VALUE_HORIZONTAL_STR;
     bool notch = findStringProperty(GO_NOTCH_PROPERTY_NAME_STR) == GO_PROPERTY_VALUE_ON_STR;
     double positionOffset = colorGroupOffset(this, unitWidth);
+    const GOAxisDataMap dataMap(getParentAxis());
     gc.lineWidth(width);
     for (const BoxChartItem& item : items) {
         BoxChartItem drawItem = shiftedItem(item, positionOffset);
         gc.setLineStyle(L"-");
         if (horizontal) {
-            drawHorizontalBox(gc, drawItem, boxWidth, capWidth, notch, faceColor, edgeColor,
-                medianColor, whiskerColor);
+            drawHorizontalBox(gc, dataMap, drawItem, boxWidth, capWidth, notch, faceColor,
+                edgeColor, medianColor, whiskerColor);
         } else {
-            drawVerticalBox(gc, drawItem, boxWidth, capWidth, notch, faceColor, edgeColor,
+            drawVerticalBox(gc, dataMap, drawItem, boxWidth, capWidth, notch, faceColor, edgeColor,
                 medianColor, whiskerColor);
         }
     }

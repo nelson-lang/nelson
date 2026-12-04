@@ -8,6 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #include "GOHistogram2.hpp"
+#include "GOAxisDataMap.hpp"
 #include "GOHistogramBinning.hpp"
 #include "GOChartDecorators.hpp"
 #include "GOArrayOfProperty.hpp"
@@ -538,15 +539,15 @@ namespace {
     }
     //=============================================================================
     static void
-    drawCuboid(RenderInterface& gc, double x0, double x1, double y0, double y1, double z,
-        const std::vector<double>& faceColor, const std::vector<double>& edgeColor, bool lit,
-        const CuboidTopEdges& topEdges)
+    drawCuboid(RenderInterface& gc, const GOAxisDataMap& dataMap, double x0, double x1, double y0,
+        double y1, double z, const std::vector<double>& faceColor,
+        const std::vector<double>& edgeColor, bool lit, const CuboidTopEdges& topEdges)
     {
         if (z == 0.) {
             return;
         }
-        double z0 = std::min(0., z);
-        double z1 = std::max(0., z);
+        double z0 = dataMap.z(std::min(0., z));
+        double z1 = dataMap.z(std::max(0., z));
         if (isDrawableColor(faceColor)) {
             gc.color(faceColor);
             gc.quad(x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1);
@@ -582,14 +583,15 @@ namespace {
     }
     //=============================================================================
     static void
-    drawHistogramCuboid(RenderInterface& gc, double x0, double x1, double y0, double y1, double z,
-        const std::vector<double>& faceColor, const std::vector<double>& edgeColor, bool lit,
-        double paddingFraction, const CuboidTopEdges& topEdges)
+    drawHistogramCuboid(RenderInterface& gc, const GOAxisDataMap& dataMap, double x0, double x1,
+        double y0, double y1, double z, const std::vector<double>& faceColor,
+        const std::vector<double>& edgeColor, bool lit, double paddingFraction,
+        const CuboidTopEdges& topEdges)
     {
         double xPadding = (x1 - x0) * paddingFraction;
         double yPadding = (y1 - y0) * paddingFraction;
-        drawCuboid(gc, x0 + xPadding, x1 - xPadding, y0 + yPadding, y1 - yPadding, z, faceColor,
-            edgeColor, lit, topEdges);
+        drawCuboid(gc, dataMap, x0 + xPadding, x1 - xPadding, y0 + yPadding, y1 - yPadding, z,
+            faceColor, edgeColor, lit, topEdges);
     }
     //=============================================================================
     static void
@@ -871,6 +873,14 @@ GOHistogram2::paintMe(RenderInterface& gc)
     if (xBins == 0 || yBins == 0 || values.size() != xBins * yBins) {
         return;
     }
+    // Bin edges are drawn in mapped coordinates; bar heights are mapped in drawCuboid.
+    const GOAxisDataMap dataMap(getParentAxis());
+    for (double& edge : xEdges) {
+        edge = dataMap.x(edge);
+    }
+    for (double& edge : yEdges) {
+        edge = dataMap.y(edge);
+    }
 
     std::vector<double> faceColor
         = propertyColor(this, GO_FACE_COLOR_PROPERTY_NAME_STR, { 0.066, 0.443, 0.745 });
@@ -926,8 +936,8 @@ GOHistogram2::paintMe(RenderInterface& gc)
                     topEdges.yHigh
                         = !topEdgeCoveredByNeighbor(value, values[xi + xBins * (yi + 1)]);
                 }
-                drawHistogramCuboid(gc, xEdges[xi], xEdges[xi + 1], yEdges[yi], yEdges[yi + 1],
-                    value, faceColor, edgeColor, lit, barPaddingFraction, topEdges);
+                drawHistogramCuboid(gc, dataMap, xEdges[xi], xEdges[xi + 1], yEdges[yi],
+                    yEdges[yi + 1], value, faceColor, edgeColor, lit, barPaddingFraction, topEdges);
             }
         }
         gc.endSurfaceGroup();

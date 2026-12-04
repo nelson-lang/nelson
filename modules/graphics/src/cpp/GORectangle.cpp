@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <cmath>
 #include "GORectangle.hpp"
+#include "GOAxisDataMap.hpp"
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
 #include "GOArrayOfProperty.hpp"
@@ -158,7 +159,18 @@ GORectangle::paintMe(RenderInterface& gc)
     PatchRenderOptions options;
     options.lineWidth = findScalarDoubleProperty(GO_LINE_WIDTH_PROPERTY_NAME_STR);
     options.lineStyle = findStringProperty(GO_LINE_STYLE_PROPERTY_NAME_STR);
-    gc.drawPatch(m_faces, options);
+    GOAxisDataMap dataMap(getParentAxis());
+    if (dataMap.isIdentity()) {
+        gc.drawPatch(m_faces, options);
+        return;
+    }
+    FaceList mappedFaces = m_faces;
+    for (Face& face : mappedFaces) {
+        for (point& vertex : face.vertices) {
+            vertex = point(dataMap.x(vertex.x), dataMap.y(vertex.y), dataMap.z(vertex.z));
+        }
+    }
+    gc.drawPatch(mappedFaces, options);
 }
 //=============================================================================
 std::vector<double>

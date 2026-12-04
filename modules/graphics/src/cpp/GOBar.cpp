@@ -8,6 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #include "GOBar.hpp"
+#include "GOAxisDataMap.hpp"
 #include "GOLimitsInRange.hpp"
 #include "GOChartDecorators.hpp"
 #include "GOFontSpecHelpers.hpp"
@@ -281,10 +282,13 @@ namespace {
             return;
         }
         gc.color(color);
+        const GOAxisDataMap dataMap(axis);
         if (horizontal) {
-            gc.line(baseValue, ylim[0], 0., baseValue, ylim[1], 0.);
+            double x = dataMap.x(baseValue);
+            gc.line(x, dataMap.y(ylim[0]), 0., x, dataMap.y(ylim[1]), 0.);
         } else {
-            gc.line(xlim[0], baseValue, 0., xlim[1], baseValue, 0.);
+            double y = dataMap.y(baseValue);
+            gc.line(dataMap.x(xlim[0]), y, 0., dataMap.x(xlim[1]), y, 0.);
         }
     }
     //=============================================================================
@@ -329,6 +333,9 @@ namespace {
         std::wstring location = object->findStringProperty(GO_LABEL_LOCATION_PROPERTY_NAME_STR);
         gc.setupDirectDraw();
         bool stacked = object->findStringProperty(GO_BAR_LAYOUT_PROPERTY_NAME_STR) == L"stacked";
+        const GOAxisDataMap dataMap(object->getParentAxis());
+        const int positionDim = horizontal ? 1 : 0;
+        const int valueDim = horizontal ? 0 : 1;
         for (size_t k = 0; k < x.size() && k < y.size(); ++k) {
             if (!std::isfinite(x[k]) || !std::isfinite(y[k]) || !std::isfinite(base[k])) {
                 continue;
@@ -341,8 +348,10 @@ namespace {
             } else if (location == L"base") {
                 labelValue = base[k];
             }
-            double pxData = horizontal ? labelValue : center;
-            double pyData = horizontal ? center : labelValue;
+            double mappedLabel = dataMap.map(valueDim, labelValue);
+            double mappedCenter = dataMap.map(positionDim, center);
+            double pxData = horizontal ? mappedLabel : mappedCenter;
+            double pyData = horizontal ? mappedCenter : mappedLabel;
             int px = 0;
             int py = 0;
             gc.toPixels(pxData, pyData, 0., px, py);
@@ -353,10 +362,12 @@ namespace {
             RenderInterface::AlignmentFlag xAlign = RenderInterface::Mean;
             RenderInterface::AlignmentFlag yAlign = RenderInterface::Mean;
             if (location == L"end") {
+                // Alignment follows the on-screen direction of the bar.
+                bool growsUp = dataMap.map(valueDim, top) >= dataMap.map(valueDim, base[k]);
                 if (horizontal) {
-                    xAlign = top >= base[k] ? RenderInterface::Min : RenderInterface::Max;
+                    xAlign = growsUp ? RenderInterface::Min : RenderInterface::Max;
                 } else {
-                    yAlign = top >= base[k] ? RenderInterface::Min : RenderInterface::Max;
+                    yAlign = growsUp ? RenderInterface::Min : RenderInterface::Max;
                 }
             }
             gc.putText(px, py, text, labelColor, xAlign, yAlign, font, 0.);
@@ -633,6 +644,18 @@ GOBar::paintMe(RenderInterface& gc)
         rights.push_back(center + half);
         bases.push_back(base[k]);
         tops.push_back(barEndPoint(base[k], y[k], stacked));
+    }
+    // Position runs along y for horizontal bars, values along x.
+    const GOAxisDataMap dataMap(getParentAxis());
+    if (!dataMap.isIdentity()) {
+        const int positionDim = horizontal ? 1 : 0;
+        const int valueDim = horizontal ? 0 : 1;
+        for (size_t k = 0; k < lefts.size(); ++k) {
+            lefts[k] = dataMap.map(positionDim, lefts[k]);
+            rights[k] = dataMap.map(positionDim, rights[k]);
+            bases[k] = dataMap.map(valueDim, bases[k]);
+            tops[k] = dataMap.map(valueDim, tops[k]);
+        }
     }
     std::vector<double> corners;
     corners.reserve(lefts.size() * 4);

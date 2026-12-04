@@ -8,6 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #include "GOAxis.hpp"
+#include "GOAxisDataMap.hpp"
 #include "GOAxisHelpers.hpp"
 #include "GOLinearLogProperty.hpp"
 #include "GONormalReverseProperty.hpp"
@@ -60,38 +61,12 @@ GOAxis::reMap(const std::vector<double>& xs, const std::vector<double>& ys,
     ax.resize(xs.size());
     ay.resize(xs.size());
     az.resize(xs.size());
-    auto* xdir = static_cast<GONormalReverseProperty*>(findProperty(GO_X_DIR_PROPERTY_NAME_STR));
-    auto* ydir = static_cast<GONormalReverseProperty*>(findProperty(GO_Y_DIR_PROPERTY_NAME_STR));
-    auto* zdir = static_cast<GONormalReverseProperty*>(findProperty(GO_Z_DIR_PROPERTY_NAME_STR));
-    auto* xlim = static_cast<GOTwoVectorProperty*>(findProperty(GO_X_LIM_PROPERTY_NAME_STR));
-    auto* ylim = static_cast<GOTwoVectorProperty*>(findProperty(GO_Y_LIM_PROPERTY_NAME_STR));
-    auto* zlim = static_cast<GOTwoVectorProperty*>(findProperty(GO_Z_LIM_PROPERTY_NAME_STR));
-    auto* xscale = static_cast<GOLinearLogProperty*>(findProperty(GO_X_SCALE_PROPERTY_NAME_STR));
-    auto* yscale = static_cast<GOLinearLogProperty*>(findProperty(GO_Y_SCALE_PROPERTY_NAME_STR));
-    auto* zscale = static_cast<GOLinearLogProperty*>(findProperty(GO_Z_SCALE_PROPERTY_NAME_STR));
-    const std::vector<double> xlims = xlim->data();
-    const std::vector<double> ylims = ylim->data();
-    const std::vector<double> zlims = zlim->data();
-    const bool xReverse = xdir->isEqual(GO_PROPERTY_VALUE_REVERSE_STR);
-    const bool yReverse = ydir->isEqual(GO_PROPERTY_VALUE_REVERSE_STR);
-    const bool zReverse = zdir->isEqual(GO_PROPERTY_VALUE_REVERSE_STR);
-    const bool xLog = xscale->isEqual(GO_PROPERTY_VALUE_LOG_STR);
-    const bool yLog = yscale->isEqual(GO_PROPERTY_VALUE_LOG_STR);
-    const bool zLog = zscale->isEqual(GO_PROPERTY_VALUE_LOG_STR);
-    const double xReverseSum
-        = xReverse ? (xLog ? tickLog(xlims[0]) + tickLog(xlims[1]) : xlims[0] + xlims[1]) : 0.;
-    const double yReverseSum
-        = yReverse ? (yLog ? tickLog(ylims[0]) + tickLog(ylims[1]) : ylims[0] + ylims[1]) : 0.;
-    const double zReverseSum
-        = zReverse ? (zLog ? tickLog(zlims[0]) + tickLog(zlims[1]) : zlims[0] + zlims[1]) : 0.;
+    const GOAxisDataMap dataMap(this);
     OMP_PARALLEL_FOR_LOOP(xs.size())
     for (ompIndexType i = 0; i < (ompIndexType)xs.size(); i++) {
-        double x = xLog ? tickLog(xs[i]) : xs[i];
-        double y = yLog ? tickLog(ys[i]) : ys[i];
-        double z = zLog ? tickLog(zs[i]) : zs[i];
-        ax[i] = xReverse ? xReverseSum - x : x;
-        ay[i] = yReverse ? yReverseSum - y : y;
-        az[i] = zReverse ? zReverseSum - z : z;
+        ax[i] = dataMap.x(xs[i]);
+        ay[i] = dataMap.y(ys[i]);
+        az[i] = dataMap.z(zs[i]);
     }
 }
 //=============================================================================

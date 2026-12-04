@@ -8,6 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #include "GOHistogram.hpp"
+#include "GOAxisDataMap.hpp"
 #include "GOHistogramBinning.hpp"
 #include "GOChartDecorators.hpp"
 #include "GOArrayOfProperty.hpp"
@@ -302,27 +303,9 @@ namespace {
     }
     //=============================================================================
     static void
-    drawVerticalBar(RenderInterface& gc, double left, double right, double value,
+    drawRect(RenderInterface& gc, double left, double bottom, double right, double top,
         const std::vector<double>& faceColor, const std::vector<double>& edgeColor)
     {
-        double bottom = std::min(0., value);
-        double top = std::max(0., value);
-        if (isDrawableColor(faceColor)) {
-            gc.color(faceColor);
-            gc.quad(left, bottom, 0., right, bottom, 0., right, top, 0., left, top, 0.);
-        }
-        if (isDrawableColor(edgeColor)) {
-            gc.color(edgeColor);
-            gc.quadline(left, bottom, 0., right, bottom, 0., right, top, 0., left, top, 0.);
-        }
-    }
-    //=============================================================================
-    static void
-    drawHorizontalBar(RenderInterface& gc, double bottom, double top, double value,
-        const std::vector<double>& faceColor, const std::vector<double>& edgeColor)
-    {
-        double left = std::min(0., value);
-        double right = std::max(0., value);
         if (isDrawableColor(faceColor)) {
             gc.color(faceColor);
             gc.quad(left, bottom, 0., right, bottom, 0., right, top, 0., left, top, 0.);
@@ -604,30 +587,29 @@ GOHistogram::paintMe(RenderInterface& gc)
                 vals.push_back(values[k]);
             }
         }
+        // Two opposite corners per bar, in mapped coordinates.
+        const GOAxisDataMap dataMap(axis);
         std::vector<double> corners;
         corners.reserve(vals.size() * 4);
         for (size_t k = 0; k < vals.size(); ++k) {
             double lo = std::min(0., vals[k]);
             double hi = std::max(0., vals[k]);
             if (horizontal) {
-                corners.push_back(lo);
-                corners.push_back(e0s[k]);
-                corners.push_back(hi);
-                corners.push_back(e1s[k]);
+                corners.push_back(dataMap.x(lo));
+                corners.push_back(dataMap.y(e0s[k]));
+                corners.push_back(dataMap.x(hi));
+                corners.push_back(dataMap.y(e1s[k]));
             } else {
-                corners.push_back(e0s[k]);
-                corners.push_back(lo);
-                corners.push_back(e1s[k]);
-                corners.push_back(hi);
+                corners.push_back(dataMap.x(e0s[k]));
+                corners.push_back(dataMap.y(lo));
+                corners.push_back(dataMap.x(e1s[k]));
+                corners.push_back(dataMap.y(hi));
             }
         }
         if (!gc.rectBatch(corners, faceColor, edgeColor, lineWidth)) {
-            for (size_t k = 0; k < vals.size(); ++k) {
-                if (horizontal) {
-                    drawHorizontalBar(gc, e0s[k], e1s[k], vals[k], faceColor, edgeColor);
-                } else {
-                    drawVerticalBar(gc, e0s[k], e1s[k], vals[k], faceColor, edgeColor);
-                }
+            for (size_t k = 0; k + 3 < corners.size(); k += 4) {
+                drawRect(gc, corners[k], corners[k + 1], corners[k + 2], corners[k + 3], faceColor,
+                    edgeColor);
             }
         }
         return;
@@ -641,6 +623,14 @@ GOHistogram::paintMe(RenderInterface& gc)
     std::vector<double> stairY;
     std::vector<double> stairZ;
     buildStairsOutline(edges, values, horizontal, stairX, stairY, stairZ);
+    if (axis) {
+        std::vector<double> mappedX;
+        std::vector<double> mappedY;
+        std::vector<double> mappedZ;
+        axis->reMap(stairX, stairY, stairZ, mappedX, mappedY, mappedZ);
+        gc.lineSeries(mappedX, mappedY, mappedZ);
+        return;
+    }
     gc.lineSeries(stairX, stairY, stairZ);
 }
 //=============================================================================

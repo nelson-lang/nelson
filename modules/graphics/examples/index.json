@@ -729,6 +729,27 @@
       "requirements": [
         "gui"
       ]
+    },
+    {
+      "file": "rubiks_cube/rubiks_cube.m",
+      "title": {
+        "en_US": "Cube solver, layer by layer",
+        "fr_FR": "Résolution du cube couche par couche"
+      },
+      "description": {
+        "en_US": "Scramble a 3x3 cube or paint your own on the unfolded net, then watch it solved in seven narrated stages with animated layer turns, a guiding camera and an exploding finale.",
+        "fr_FR": "Mélanger un cube 3x3 ou peindre le sien sur le patron déplié, puis le voir résolu en sept étapes commentées, avec rotations de couches animées, caméra guidée et final explosif."
+      },
+      "tags": [
+        "animation",
+        "3d",
+        "algorithm",
+        "puzzle",
+        "sound"
+      ],
+      "requirements": [
+        "gui"
+      ]
     }
   ]
 }

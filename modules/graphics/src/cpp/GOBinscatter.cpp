@@ -8,6 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #include "GOBinscatter.hpp"
+#include "GOAxisDataMap.hpp"
 #include "GOChartDecorators.hpp"
 #include "GOArrayOfProperty.hpp"
 #include "GOAxis.hpp"
@@ -487,6 +488,13 @@ GOBinscatter::paintMe(RenderInterface& gc)
     size_t yBins = yEdges.size() > 1 ? yEdges.size() - 1 : 0;
     if (xBins == 0 || yBins == 0 || values.size() != xBins * yBins) {
         return;
+    }
+    const GOAxisDataMap dataMap(getParentAxis());
+    for (double& edge : xEdges) {
+        edge = dataMap.x(edge);
+    }
+    for (double& edge : yEdges) {
+        edge = dataMap.y(edge);
     }
 
     bool showEmptyBins

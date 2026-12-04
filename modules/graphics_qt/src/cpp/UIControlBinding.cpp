@@ -653,9 +653,9 @@ namespace {
         void
         onVisiblePropertyChanged(bool newWidget)
         {
-            if (model->hasChanged(GO_VISIBLE_PROPERTY_NAME_STR) && !newWidget) {
-                return;
-            }
+            // always follows the model: show/hide are no-ops when the widget is already in
+            // that state, and a control created with Visible 'off' must appear once it is set
+            // to 'on'
             if (model->stringCheck(GO_VISIBLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR)) {
                 hide();
             } else {

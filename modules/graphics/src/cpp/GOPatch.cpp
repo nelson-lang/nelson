@@ -13,6 +13,7 @@
 #include "GOAxis.hpp"
 #include "Error.hpp"
 #include "ErrorID.hpp"
+#include "NelsonException.hpp"
 #include "i18n.hpp"
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
@@ -74,6 +75,14 @@ patchNormalize(point value)
     value.y /= norm;
     value.z /= norm;
     return value;
+}
+//=============================================================================
+// A normal given in data space is mirrored along the reversed rulers.
+static point
+patchMirrorNormal(const GOAxisDataMap& dataMap, double nx, double ny, double nz)
+{
+    return point(dataMap.isReversed(0) ? -nx : nx, dataMap.isReversed(1) ? -ny : ny,
+        dataMap.isReversed(2) ? -nz : nz);
 }
 //=============================================================================
 static point
@@ -159,9 +168,7 @@ GOPatch::updateState()
 
     if (m_faces.empty() || dataChanged || hasChanged(rebuildProperties)) {
         limitsDirty = true;
-        m_faces.clear();
-        buildPolygons(m_faces);
-        m_geometryToken = nextPatchGeometryToken.fetch_add(1, std::memory_order_relaxed);
+        rebuildFaces(GOAxisDataMap(getParentAxis()));
         clearChanged(rebuildProperties);
         clearChanged(GO_X_DATA_PROPERTY_NAME_STR);
         clearChanged(GO_Y_DATA_PROPERTY_NAME_STR);
@@ -170,10 +177,30 @@ GOPatch::updateState()
 }
 //=============================================================================
 void
+GOPatch::rebuildFaces(const GOAxisDataMap& dataMap)
+{
+    m_dataMap = dataMap;
+    m_faces.clear();
+    buildPolygons(m_faces);
+    m_geometryToken = nextPatchGeometryToken.fetch_add(1, std::memory_order_relaxed);
+}
+//=============================================================================
+void
 GOPatch::paintMe(RenderInterface& gc)
 {
     if (stringCheck(GO_VISIBLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR)) {
         return;
+    }
+    // The faces hold mapped coordinates: rebuild them when the axes direction, scale or
+    // limits of a reversed ruler changed since they were built.
+    GOAxisDataMap dataMap(getParentAxis());
+    if (dataMap != m_dataMap) {
+        try {
+            rebuildFaces(dataMap);
+        } catch (const NelsonException&) {
+            // Invalid data was already reported by updateState; draw nothing.
+            m_faces.clear();
+        }
     }
     double lineWidth(findScalarDoubleProperty(GO_LINE_WIDTH_PROPERTY_NAME_STR));
     PatchRenderOptions options;
@@ -686,6 +713,9 @@ GOPatch::buildPolygons(FaceList& faces)
                 vert.z = hasZ
                     ? *(getVerticesData(pVertData, vertIndex, 2, nVertices, nbColumnsVerticesData))
                     : 0.;
+                if (!m_dataMap.isIdentity()) {
+                    vert = point(m_dataMap.x(vert.x), m_dataMap.y(vert.y), m_dataMap.z(vert.z));
+                }
 
                 face.vertices.push_back(vert);
                 if (pVertexNormals) {
@@ -726,17 +756,18 @@ GOPatch::buildPolygons(FaceList& faces)
         if (needNormals) {
             point normal = patchFaceNormal(face);
             if (pFaceNormals) {
-                normal = patchNormalize(point(*getVerticesData(pFaceNormals, j, 0, nFaces, 3),
-                    *getVerticesData(pFaceNormals, j, 1, nFaces, 3),
-                    *getVerticesData(pFaceNormals, j, 2, nFaces, 3)));
+                normal = patchNormalize(
+                    patchMirrorNormal(m_dataMap, *getVerticesData(pFaceNormals, j, 0, nFaces, 3),
+                        *getVerticesData(pFaceNormals, j, 1, nFaces, 3),
+                        *getVerticesData(pFaceNormals, j, 2, nFaces, 3)));
             }
             for (size_t normalIndex = 0; normalIndex < face.vertices.size(); ++normalIndex) {
                 if (pVertexNormals) {
                     int vertexIndex = faceVertexIndices[normalIndex];
-                    face.normals.push_back(patchNormalize(
-                        point(*getVerticesData(pVertexNormals, vertexIndex, 0, nVertices, 3),
-                            *getVerticesData(pVertexNormals, vertexIndex, 1, nVertices, 3),
-                            *getVerticesData(pVertexNormals, vertexIndex, 2, nVertices, 3))));
+                    face.normals.push_back(patchNormalize(patchMirrorNormal(m_dataMap,
+                        *getVerticesData(pVertexNormals, vertexIndex, 0, nVertices, 3),
+                        *getVerticesData(pVertexNormals, vertexIndex, 1, nVertices, 3),
+                        *getVerticesData(pVertexNormals, vertexIndex, 2, nVertices, 3))));
                 } else {
                     face.normals.push_back(normal);
                 }

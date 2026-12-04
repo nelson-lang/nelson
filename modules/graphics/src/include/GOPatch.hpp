@@ -15,6 +15,7 @@
 #include "nlsGraphics_exports.h"
 #include "GraphicsObject.hpp"
 #include "RenderInterface.hpp"
+#include "GOAxisDataMap.hpp"
 //=============================================================================
 namespace Nelson {
 //=============================================================================
@@ -24,6 +25,10 @@ class NLSGRAPHICS_IMPEXP GOPatch : public GraphicsObject
 private:
     FaceList m_faces;
     uint64_t m_geometryToken { 0 };
+    // Axes mapping the cached faces were built with.
+    GOAxisDataMap m_dataMap;
+    void
+    rebuildFaces(const GOAxisDataMap& dataMap);
     virtual void
     buildPolygons(FaceList& faces);
     void
