@@ -113,14 +113,14 @@ function location = stickerLocations(model, rawColors)
   % when it cannot be solved.
   colors = double(rawColors(:)');
   if numel(colors) ~= 54 || any(colors < 1 | colors > 6 | colors ~= fix(colors))
-    error('Nelson:rubiks_cube:invalidState', 'A cube state is 54 face numbers in 1..6.');
+    error('Nelson:rubiks_cube:invalidColors', 'A cube state is 54 face numbers in 1..6.');
   end
   isCenter = sum(abs(model.stickerPos), 2)' == 1;
   if ~isequal(colors(isCenter), model.stickerFace(isCenter))
-    error('Nelson:rubiks_cube:invalidState', 'Each centre must keep the colour of its own face.');
+    error('Nelson:rubiks_cube:movedCenter', 'Each centre must keep the colour of its own face.');
   end
   if any(accumarray(colors(:), 1, [6 1]) ~= 9)
-    error('Nelson:rubiks_cube:invalidState', 'Every colour must appear exactly 9 times.');
+    error('Nelson:rubiks_cube:colorCount', 'Every colour must appear exactly 9 times.');
   end
   home = zeros(1, 54);
   home(isCenter) = find(isCenter);
@@ -139,11 +139,11 @@ function location = stickerLocations(model, rawColors)
       end
     end
     if match == 0
-      error('Nelson:rubiks_cube:invalidState', ...
+      error('Nelson:rubiks_cube:impossiblePiece', ...
         'The %s piece shows colours that never meet on a real cube.', slotName(model, slot));
     end
     if owner(match) ~= 0
-      error('Nelson:rubiks_cube:invalidState', 'The %s and %s pieces show the same colours.', ...
+      error('Nelson:rubiks_cube:duplicatePiece', 'The %s and %s pieces show the same colours.', ...
         slotName(model, find(pieceId == owner(match))'), slotName(model, slot));
     end
     owner(match) = piece;
@@ -177,15 +177,15 @@ function checkSolvable(model, home, pieceId, owner)
     end
   end
   if mod(flips, 2) ~= 0
-    error('Nelson:rubiks_cube:unsolvable', 'This cube cannot be solved: one edge is flipped.');
+    error('Nelson:rubiks_cube:flippedEdge', 'This cube cannot be solved: one edge is flipped.');
   end
   if mod(twists, 3) ~= 0
-    error('Nelson:rubiks_cube:unsolvable', 'This cube cannot be solved: a corner is twisted.');
+    error('Nelson:rubiks_cube:twistedCorner', 'This cube cannot be solved: a corner is twisted.');
   end
   edgeParity = permutationParity(owner, pieceCount == 2);
   cornerParity = permutationParity(owner, pieceCount == 3);
   if edgeParity ~= cornerParity
-    error('Nelson:rubiks_cube:unsolvable', 'This cube cannot be solved: two pieces are swapped.');
+    error('Nelson:rubiks_cube:swappedPieces', 'This cube cannot be solved: two pieces are swapped.');
   end
 end
 %=============================================================================
