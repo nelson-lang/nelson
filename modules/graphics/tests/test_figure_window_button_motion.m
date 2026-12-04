@@ -31,18 +31,19 @@ ax.XLim = [0 10];
 ax.YLim = [0 100];
 drawnow();
 MOTION_SEEN = {};
-assert_istrue(move_and_flush(f, [280 190]));
+[delivered, areaSize] = move_and_flush(f, [280 190]);
+assert_istrue(delivered);
 assert_isapprox(f.CurrentPoint, [280 190], 1e-9);
-assert_ax_cp(ax.CurrentPoint, [7.5 75], f, [10 100]);
+assert_ax_cp(ax, [280 190], areaSize);
 assert_isequal(numel(MOTION_SEEN), 1);
 %=============================================================================
 % outside the axes box, then in normalized figure Units
 assert_istrue(move_and_flush(f, [10 290]));
-figurePixelSize = f.Position(3:4);
 f.Units = 'normalized';
-assert_istrue(move_and_flush(f, [200 150]));
-expectedNorm = [200 150] ./ figurePixelSize;
-normTol = 1e-9 + 2 ./ figurePixelSize;
+[delivered, areaSize] = move_and_flush(f, [200 150]);
+assert_istrue(delivered);
+expectedNorm = [200 150] ./ areaSize;
+normTol = 1e-9 + 2 ./ areaSize;
 assert_istrue(all(abs(f.CurrentPoint - expectedNorm) <= normTol));
 assert_isequal(numel(MOTION_SEEN), 3);
 assert_isapprox(MOTION_SEEN{2}, [10 290], 1e-9);
@@ -79,8 +80,13 @@ assert_isapprox(f.CurrentPoint, [20 30], 1e-9);
 close(f);
 clear global MOTION_SEEN
 %=============================================================================
-function delivered = move_and_flush(fig, xy)
+function [delivered, areaSize] = move_and_flush(fig, xy)
+  % areaSize is the drawing area the event was mapped against, read before the
+  % page can report another size: a shown window keeps the script's Position
+  % even when its canvas comes out a few pixels off (xvfb, scaled displays).
   delivered = __figure_mouse_event__(fig, 'motion', xy);
+  frame = jsondecode(__web_display_list__(fig));
+  areaSize = [frame.width, frame.height];
   drawnow();
   pause(0.2);
 end
@@ -90,16 +96,17 @@ function record_motion(src, evt)
   MOTION_SEEN{end + 1} = src.CurrentPoint;
 end
 %=============================================================================
-function assert_ax_cp(value, expected, f, ranges)
-  % Clicks are given in logical pixels. On a scaled display a shown drawing
-  % area is rounded through device pixels (e.g. a height of 300 comes back as
-  % 298 logical px at 125 %) and the axes box is rounded to whole pixels, so
-  % the pixel -> data mapping drifts by a few pixels. Budget four pixels of box
-  % error per axis, scaled by the figure's deviation from its request, so the
-  % budget vanishes at 100 % scale where the mapping is exact.
-  loss = abs(f.Position(3:4) - [400 300]);
-  tol = 1e-9 + ranges .* (4 .* loss ./ [400 300]);
-  v = value(1, 1:2);
+function assert_ax_cp(ax, xy, areaSize)
+  % The axes box is its normalized Position over the drawing area the event
+  % was mapped against. Off the requested 400x300 the box is rounded to whole
+  % pixels: budget two pixels per axis there; the mapping is exact otherwise.
+  boxOrigin = ax.Position(1:2) .* areaSize;
+  boxExtent = ax.Position(3:4) .* areaSize;
+  ranges = [diff(ax.XLim), diff(ax.YLim)];
+  expected = [ax.XLim(1), ax.YLim(1)] + (xy - boxOrigin) ./ boxExtent .* ranges;
+  budget = 2 * any(areaSize ~= [400 300]);
+  tol = 1e-9 + ranges .* budget ./ boxExtent;
+  v = ax.CurrentPoint(1, 1:2);
   assert_istrue(all(abs(v - expected) <= tol));
 end
 %=============================================================================
