@@ -10,6 +10,7 @@
 #pragma once
 //=============================================================================
 #include <algorithm>
+#include <type_traits>
 #include <vector>
 #include "Types.hpp"
 #include "SortHelpers.hpp"
@@ -157,8 +158,10 @@ template <class T>
 static inline uint64
 integerMagnitude(T value)
 {
-    if (value < (T)0) {
-        return static_cast<uint64>(-(value + (T)1)) + 1ULL;
+    if constexpr (std::is_signed<T>::value) {
+        if (value < (T)0) {
+            return static_cast<uint64>(-(value + (T)1)) + 1ULL;
+        }
     }
     return static_cast<uint64>(value);
 }

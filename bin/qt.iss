@@ -19,7 +19,6 @@ Source: {#RootPath}bin\{#BinPath}\qml\*; DestDir: {app}\bin\{#BinPath}\qml; Flag
 ; Platform-specific graphics libraries (not available on WoA64)
 ;==============================================================================
 #ifndef NELSON_WOA64
-Source: {#RootPath}bin\{#BinPath}\d3dcompiler_*.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_GUI};
 Source: {#RootPath}bin\{#BinPath}\opengl32sw.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_GUI};
 #endif
 ;==============================================================================

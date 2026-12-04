@@ -1153,11 +1153,13 @@ initializeQtConstantsMap()
     mapConstants[L"Qt.SmartZoomNativeGesture"] = Qt::SmartZoomNativeGesture;
     mapConstants[L"Qt.RotateNativeGesture"] = Qt::RotateNativeGesture;
     mapConstants[L"Qt.SwipeNativeGesture"] = Qt::SwipeNativeGesture;
+#if QT_VERSION < QT_VERSION_CHECK(6, 12, 0)
     mapConstants[L"Qt.NavigationModeNone"] = Qt::NavigationModeNone;
     mapConstants[L"Qt.NavigationModeKeypadTabOrder"] = Qt::NavigationModeKeypadTabOrder;
     mapConstants[L"Qt.NavigationModeKeypadDirectional"] = Qt::NavigationModeKeypadDirectional;
     mapConstants[L"Qt.NavigationModeCursorAuto"] = Qt::NavigationModeCursorAuto;
     mapConstants[L"Qt.NavigationModeCursorForceVisible"] = Qt::NavigationModeCursorForceVisible;
+#endif
     mapConstants[L"Qt.LogicalMoveStyle"] = Qt::LogicalMoveStyle;
     mapConstants[L"Qt.VisualMoveStyle"] = Qt::VisualMoveStyle;
     mapConstants[L"Qt.PreciseTimer"] = Qt::PreciseTimer;

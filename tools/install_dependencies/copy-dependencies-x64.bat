@@ -450,7 +450,6 @@ if exist "%QTDIR%\qml\QtCanvas3D\qtcanvas3d.dll" (
 )
 
 echo Copying Qt: graphics/runtime libraries...
-copy "%QTDIR%\bin\d3dcompiler_*.dll" "%BIN_DIR%\\" >nul 2>&1
 copy "%QTDIR%\bin\libEGL.dll" "%BIN_DIR%\\" >nul 2>&1
 copy "%QTDIR%\bin\libGLESv2.dll" "%BIN_DIR%\\" >nul 2>&1
 copy "%QTDIR%\bin\opengl32sw.dll" "%BIN_DIR%\\" >nul 2>&1

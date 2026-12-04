@@ -76,9 +76,9 @@ function Resolve-QtDir {
         return (Resolve-Path $env:QTDIR).Path
     }
     if ($Platform -eq "ARM64") {
-        $candidate = Join-Path $repoRoot "..\qt_woa64\6.11.0\msvc2022_arm64"
+        $candidate = Join-Path $repoRoot "..\qt_woa64\6.12.1\msvc2022_arm64"
     } else {
-        $candidate = Join-Path $repoRoot "..\qt_windows_x64\6.11.0\msvc2022_64"
+        $candidate = Join-Path $repoRoot "..\qt_windows_x64\6.12.1\msvc2022_64"
     }
     if (Test-Path $candidate) {
         return (Resolve-Path $candidate).Path
