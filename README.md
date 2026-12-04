@@ -136,10 +136,6 @@ See the [changelog](CHANGELOG.md) for the full list of changes.
 
 [Get it from the Windows Package Manager](https://winstall.app/apps/NelsonNumericalSoftware.Nelson)
 
-[Get it from the Chocolatey Package Manager](https://community.chocolatey.org/packages/nelson)
-
-[Get it from Scoop](https://scoop.sh/#/apps?q=nelson)
-
 ## **Resources**
 
 - **Homepage:** <https://nelson-lang.github.io/nelson-website/>

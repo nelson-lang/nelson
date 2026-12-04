@@ -91,6 +91,7 @@ Nelson 2.0 is a major release. Existing scripts run faster, larger projects can 
 - COM support on Windows (`com_engine` module). Excel files are read and written with the native `.xlsx` functions.
 - Nelson in the cloud (`sio_client` module), replaced by the web desktop and the WebAssembly build.
 - Gateway generator (`nig` module).
+- Chocolatey and Scoop packaging scripts have been moved to a separate repository.
 
 ## Previous changelog
 

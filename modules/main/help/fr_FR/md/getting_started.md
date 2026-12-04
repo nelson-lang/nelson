@@ -14,7 +14,7 @@ Ce guide vous accompagne de l'installation à votre premier script. Chaque exemp
 
 Choisissez la méthode adaptée à votre système :
 
-- **Windows** : téléchargez l'installateur depuis la [page des versions](https://github.com/nelson-lang/nelson/releases), ou lancez `winget install NelsonNumericalSoftware.Nelson`. Des paquets Chocolatey et Scoop existent aussi.
+- **Windows** : téléchargez l'installateur depuis la [page des versions](https://github.com/nelson-lang/nelson/releases), ou lancez `winget install NelsonNumericalSoftware.Nelson`.
 - **Linux** : installez depuis le [Snap Store](https://snapcraft.io/nelson) ou depuis [Flathub](https://flathub.org/apps/io.github.nelson_lang.Nelson).
 - **Docker** : `docker pull nelsonsoftware/nelson`.
 
