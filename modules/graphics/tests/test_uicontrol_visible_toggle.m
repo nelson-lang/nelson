@@ -25,9 +25,9 @@ for k = 2:4
 end
 drawnow();
 frame = getframe(f);
-assert_istrue(colorShown(frame.cdata, colors(1, :)));
+assert_istrue(colorShown(frame.cdata, colors(1, :), positions(1, :)));
 for k = 2:4
-  assert_isfalse(colorShown(frame.cdata, colors(k, :)));
+  assert_isfalse(colorShown(frame.cdata, colors(k, :), positions(k, :)));
 end
 %=============================================================================
 set(h(2), 'Visible', 'on');
@@ -35,23 +35,31 @@ set(h(3:4), 'Visible', 'on');
 drawnow();
 frame = getframe(f);
 for k = 1:4
-  assert_istrue(colorShown(frame.cdata, colors(k, :)));
+  assert_istrue(colorShown(frame.cdata, colors(k, :), positions(k, :)));
 end
 %=============================================================================
 set(h(2), 'Visible', 'off');
 drawnow();
 frame = getframe(f);
-assert_isfalse(colorShown(frame.cdata, colors(2, :)));
+assert_isfalse(colorShown(frame.cdata, colors(2, :), positions(2, :)));
 set(h(2), 'Visible', 'on');
 drawnow();
 frame = getframe(f);
-assert_istrue(colorShown(frame.cdata, colors(2, :)));
+assert_istrue(colorShown(frame.cdata, colors(2, :), positions(2, :)));
 close(f);
 %=============================================================================
-function shown = colorShown(cdata, color)
-  % a filled button covers thousands of pixels of its color
-  target = reshape(uint8(round(color * 255)), 1, 1, 3);
-  delta = abs(double(cdata) - double(target));
-  shown = nnz(all(delta <= 24, 3)) > 500;
+function shown = colorShown(cdata, color, position)
+  % The Qt style may shade the fill (Fusion, the Linux default, desaturates it into a
+  % gradient), so match the dominant channels of the color inside the button area:
+  % its strong channels stay well above its weak ones.
+  [height, width, ~] = size(cdata);
+  c1 = floor(position(1) * width) + 1;
+  c2 = floor((position(1) + position(3)) * width);
+  r1 = floor((1 - position(2) - position(4)) * height) + 1;
+  r2 = floor((1 - position(2)) * height);
+  pixels = reshape(double(cdata(r1:r2, c1:c2, :)), [], 3);
+  strong = color > 0.5;
+  margin = min(pixels(:, strong), [], 2) - max(pixels(:, ~strong), [], 2);
+  shown = nnz(margin > 40) > 0.15 * size(pixels, 1);
 end
 %=============================================================================

@@ -21,7 +21,11 @@ function worker_pool_cleanup_stale_scripts(maxAgeDays, rootDirInput)
   files = dir([rootDir, 'nelson_unittest_worker_*.m']);
   threshold = now() - ageDays;
   for k = 1:length(files)
-    if ~files(k).isdir && files(k).datenum < threshold
+    % a script removed by a concurrent runner after the listing has no date
+    if files(k).isdir || isempty(files(k).datenum)
+      continue
+    end
+    if files(k).datenum < threshold
       run_removeFile([rootDir, files(k).name]);
     end
   end
