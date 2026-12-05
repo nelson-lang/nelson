@@ -102,18 +102,43 @@ function download(filename: string, data: BlobPart, mime: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 //=============================================================================
-// Open the rendered document in a window and print it; where the webview blocks
-// window.open, download the HTML instead.
-function printHtml(html: string): void {
-  const w = window.open('', '_blank');
-  if (!w) {
-    download('notebook.html', html, 'text/html');
+// Print the rendered document from a hidden frame, which works inside the webview
+// too; the print dialog offers "Save as PDF". Without a frame, download the HTML.
+function printHtml(html: string, fallbackName: string): void {
+  const frame = document.createElement('iframe');
+  frame.setAttribute('aria-hidden', 'true');
+  frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+  document.body.appendChild(frame);
+  const doc = frame.contentDocument;
+  const win = frame.contentWindow;
+  if (!doc || !win) {
+    frame.remove();
+    download(fallbackName, html, 'text/html');
     return;
   }
-  w.document.write(html);
-  w.document.close();
-  w.focus();
-  setTimeout(() => w.print(), 300);
+  doc.open();
+  doc.write(html);
+  doc.close();
+  const remove = () => setTimeout(() => frame.remove(), 500);
+  win.addEventListener('afterprint', remove, { once: true });
+  const pending = Array.from(doc.images)
+    .filter((img) => !img.complete)
+    .map(
+      (img) =>
+        new Promise<void>((done) => {
+          img.addEventListener('load', () => done());
+          img.addEventListener('error', () => done());
+        })
+    );
+  void Promise.all(pending).then(() => {
+    try {
+      win.focus();
+      win.print();
+    } catch {
+      frame.remove();
+      download(fallbackName, html, 'text/html');
+    }
+  });
 }
 // Notify inline figures only after a complete run has released the interpreter.
 // Fitting individual cells while Run all is still iterating races the next cell.
@@ -633,6 +658,9 @@ export function NotebookPanel({
 
   // Shown in the assistant header so it is clear where generated code lands.
   const assistantTarget = docPath ? titleFromName(baseName(docPath)) : t('this notebook');
+  // Exports are named after the document and follow the Hide code view.
+  const exportName = docPath ? titleFromName(baseName(docPath)) : 'notebook';
+  const exportOptions = { title: exportName, includeCode: !hideCode, translate: t };
 
   // Track which notebook is the assistant's target: the newest one on mount,
   // then whichever the user last pointed at (see the root pointer handler).
@@ -905,7 +933,11 @@ export function NotebookPanel({
                 <button
                   onClick={() => {
                     closeMenu();
-                    download('notebook.html', blocksToHtml(editor.document as any[]), 'text/html');
+                    download(
+                      `${exportName}.html`,
+                      blocksToHtml(editor.document as any[], exportOptions),
+                      'text/html'
+                    );
                   }}
                 >
                   {t('HTML…')}
@@ -914,8 +946,8 @@ export function NotebookPanel({
                   onClick={() => {
                     closeMenu();
                     download(
-                      'notebook.md',
-                      blocksToMarkdown(editor.document as any[]),
+                      `${exportName}.md`,
+                      blocksToMarkdown(editor.document as any[], exportOptions),
                       'text/markdown'
                     );
                   }}
@@ -926,8 +958,8 @@ export function NotebookPanel({
                   onClick={() => {
                     closeMenu();
                     download(
-                      'notebook.docx',
-                      blocksToDocx(editor.document as any[]) as unknown as BlobPart,
+                      `${exportName}.docx`,
+                      blocksToDocx(editor.document as any[], exportOptions) as unknown as BlobPart,
                       'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
                     );
                   }}
@@ -937,7 +969,10 @@ export function NotebookPanel({
                 <button
                   onClick={() => {
                     closeMenu();
-                    printHtml(blocksToHtml(editor.document as any[]));
+                    printHtml(
+                      blocksToHtml(editor.document as any[], exportOptions),
+                      `${exportName}.html`
+                    );
                   }}
                 >
                   {t('PDF / Print…')}
@@ -946,7 +981,7 @@ export function NotebookPanel({
                   onClick={() => {
                     closeMenu();
                     download(
-                      'notebook.ipynb',
+                      `${exportName}.ipynb`,
                       blocksToIpynb(editor.document as any[]),
                       'application/json'
                     );

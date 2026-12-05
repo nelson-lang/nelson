@@ -21,6 +21,7 @@
 
     <p><b>Export and import</b></p>
     <p>From the <b>Export</b> menu a document is written as <b>HTML</b>, <b>Markdown</b>, <b>Word (.docx)</b> or a <b>Jupyter notebook (.ipynb)</b>, and <b>Save as Script</b> writes the plain-text <b>.m</b> form. <b>Open</b> reads a <b>.nlx</b> document, a plain <b>.m</b> script or a <b>.ipynb</b> notebook back into the editor.</p>
+    <p>The exports look like the editor: each control keeps its label, its variable and its current value (slider position, ticked box, chosen item, color swatch), equations are typeset, and formatted text, tables and check lists are kept. <b>PDF / Print</b> opens the print dialog, where <b>Save as PDF</b> writes the file. When <b>Hide code</b> is on, the HTML, PDF, Markdown and Word exports show only the results, which makes a report. Files are named after the document, errors are exported with the results, and a Jupyter notebook written by Nelson opens back with its controls.</p>
 
     <p><b>Check that a document runs top to bottom</b></p>
     <p>A document is reliable when it runs from an empty workspace, in order, with no error. Because the cells share the base workspace, a variable left over from an earlier session can hide a missing step. To check, run the document in a fresh session, for example with <code>nelson-cli</code> and <b>notebook(filename)</b>; if a cell fails, the run stops with the error. This same check fits a continuous-integration job.</p>

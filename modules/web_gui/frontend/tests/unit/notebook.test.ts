@@ -204,10 +204,10 @@ describe('Notebook HTML / Markdown / Word export', () => {
     expect(html.startsWith('<!doctype html>')).toBe(true);
     expect(html).toContain('<h1>Title</h1>');
     expect(html).toContain('Body &amp; &lt;tag&gt;.');
-    expect(html).toContain('<pre class="code">plot(x)</pre>');
+    expect(html).toContain('<pre class="x-code">plot(x)</pre>');
     expect(html).toContain('<img src="data:image/png;base64,QUJD"');
-    expect(html).toContain('Amp');
-    expect(html).toContain('= 2');
+    expect(html).toContain('<span class="nls-control-label">Amp</span>');
+    expect(html).toContain('<span class="nls-slider-value">2</span>');
   });
 
   it('produces Markdown with fenced code and an image reference', () => {
