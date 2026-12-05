@@ -11,7 +11,7 @@
     </p>
 
     <p><b>Exécuter sans l'éditeur</b></p>
-    <p><b>notebook(filename)</b> exécute un document sans l'ouvrir : il lit le code de chaque cellule de code, dans l'ordre, et l'évalue dans l'espace de travail de base, exactement comme le ferait l'éditeur. <b>run(filename)</b> sur un fichier <b>.nlx</b> fait de même. C'est ainsi qu'un document s'exécute depuis nelson-cli ou dans un traitement par lots, là où aucun éditeur n'est disponible. Les blocs de texte, les titres, les équations et les contrôles sont ignorés ; seules les cellules de code s'exécutent.</p>
+    <p><b>notebook(filename)</b> exécute un document sans l'ouvrir : il lit le code de chaque cellule de code, dans l'ordre, et l'évalue dans l'espace de travail de base, exactement comme le ferait l'éditeur. <b>run(filename)</b> sur un fichier <b>.nlx</b> fait de même. C'est ainsi qu'un document s'exécute depuis nelson-cli ou dans un traitement par lots, là où aucun éditeur n'est disponible. Chaque contrôle affecte d'abord sa variable avec sa valeur enregistrée, sauf un sélecteur de variable, appliqué juste avant la cellule de code suivante ; les blocs de texte, les titres et les équations sont ignorés.</p>
 
     <p><b>Le conteneur .nlx</b></p>
     <p>Le fichier natif <b>.nlx</b> est un conteneur zip. Il garde la source (<b>document.json</b>), la sortie enregistrée (<b>output.json</b>) et les figures (<b>media/</b>) à part, si bien que la source reste petite et lisible, tandis que les figures enregistrées voyagent avec elle. La page de référence <b>nlx</b> décrit chaque entrée.</p>

@@ -7,6 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+import { useSyncExternalStore } from 'react';
 import { rpc } from '../rpc/client';
 import type { AppCapabilitiesResult, ConfigUrls } from '../rpc/types';
 import { t, tf } from '../i18n';
@@ -38,6 +39,11 @@ export function getDesktopCapabilities(): AppCapabilitiesResult {
 // first app.capabilities poll resolves, so the assistant stays hidden on boot.
 export function isAssistantUiEnabled(): boolean {
   return capabilities.assistant === true;
+}
+//=============================================================================
+/** React view of the assistant gate, updated when the capabilities change. */
+export function useAssistantUiEnabled(): boolean {
+  return useSyncExternalStore(subscribeDesktopCapabilities, isAssistantUiEnabled);
 }
 //=============================================================================
 export function subscribeDesktopCapabilities(listener: () => void): () => void {

@@ -34,6 +34,7 @@ import type {
 import { DesktopIcon } from '../components/DesktopIcon';
 import { EditorAssistant } from './EditorAssistant';
 import { isWasmRuntime } from '../desktop/platform';
+import { useAssistantUiEnabled } from '../desktop/capabilities';
 import { BreakpointPopover } from '../components/BreakpointPopover';
 import { setupMonaco } from '../editor/monacoSetup';
 import {
@@ -364,6 +365,7 @@ export function EditorPanel({
   const [showProblems, setShowProblems] = useState(false);
   const [wrap, setWrap] = useState(false);
   const [showAssistant, setShowAssistant] = useState(false);
+  const assistantEnabled = useAssistantUiEnabled();
   const toggleWrap = () => {
     setWrap((w) => {
       const next = !w;
@@ -1400,8 +1402,8 @@ export function EditorPanel({
           title: t('Profiler'),
           onClick: () => ensureCorePanel('profiler'),
         },
-        // The AI assistant has no reachable provider in wasm; hide its button.
-        ...(isWasmRuntime()
+        // Hidden unless the assistant is enabled, and in wasm where no provider is reachable.
+        ...(isWasmRuntime() || !assistantEnabled
           ? []
           : [
               {
@@ -1682,7 +1684,7 @@ export function EditorPanel({
             }}
           />
         </div>
-        {showAssistant && (
+        {showAssistant && assistantEnabled && (
           <aside className="editor-assistant" aria-label={t('Assistant')}>
             <EditorAssistant targetLabel={baseName(path)} onInsert={insertAtCursor} />
           </aside>

@@ -138,7 +138,7 @@ export function blocksToMarkdown(blocks: any[]): string {
       case 'codecell':
       case 'livetask': {
         const code = b.type === 'codecell' ? b.props.code : liveTaskCode(b);
-        out.push('```matlab\n' + (code ?? '') + '\n```');
+        out.push('```nelson\n' + (code ?? '') + '\n```');
         if (b.props.output) out.push('```\n' + b.props.output + '\n```');
         for (const src of figuresOf(b)) out.push(`![figure](${src})`);
         break;

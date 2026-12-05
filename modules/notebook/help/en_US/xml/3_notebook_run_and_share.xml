@@ -11,7 +11,7 @@
     </p>
 
     <p><b>Run without the editor</b></p>
-    <p><b>notebook(filename)</b> runs a document without opening it: it reads the code of each code cell, in order, and evaluates it against the base workspace, exactly as the editor would. <b>run(filename)</b> on a <b>.nlx</b> file does the same. This is how a document runs from nelson-cli or in a batch job, where no editor is available. The text blocks, headings, equations and controls are skipped; only the code cells run.</p>
+    <p><b>notebook(filename)</b> runs a document without opening it: it reads the code of each code cell, in order, and evaluates it against the base workspace, exactly as the editor would. <b>run(filename)</b> on a <b>.nlx</b> file does the same. This is how a document runs from nelson-cli or in a batch job, where no editor is available. Each control first assigns its variable with its saved value, except a variable selector, which is applied just before the next code cell; the text blocks, headings and equations are skipped.</p>
 
     <p><b>The .nlx container</b></p>
     <p>The native <b>.nlx</b> file is a zip container. It keeps the source (<b>document.json</b>), the saved output (<b>output.json</b>) and the figures (<b>media/</b>) apart, so the source stays small and reads cleanly, while the saved figures travel with it. The <b>nlx</b> reference page describes every entry.</p>
