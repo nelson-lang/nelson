@@ -102,6 +102,13 @@ export function analyzeCell(code: string): CellDeps {
 }
 //=============================================================================
 type Block = { id?: string; type: string; props?: Record<string, unknown> };
+//=============================================================================
+/** A variable selector passes a dirty picked variable on to its own variable. */
+function propagateAlias(b: Block, dirty: Set<string>): void {
+  const name = String(b.props?.varName ?? '').trim();
+  const picked = String(b.props?.value ?? '').trim();
+  if (name && picked && dirty.has(picked)) dirty.add(name);
+}
 /**
  * Ids of the code cells that are out of date (stale) given the code each cell
  * had when it last ran (`lastRunCode`, keyed by block id). A cell is stale if
@@ -112,6 +119,7 @@ export function computeStale(blocks: Block[], lastRunCode: Record<string, string
   const stale = new Set<string>();
   const dirty = new Set<string>();
   for (const b of blocks) {
+    if (b.type === 'varselect') propagateAlias(b, dirty);
     if (b.type !== 'codecell' || !b.id) continue;
     const code = String(b.props?.code ?? '');
     const { assigns, reads } = analyzeCell(code);
@@ -140,6 +148,7 @@ export function reactiveTargets(blocks: Block[], changedVar: string): Set<string
   if (!changedVar) return targets;
   const dirty = new Set<string>([changedVar]);
   for (const b of blocks) {
+    if (b.type === 'varselect') propagateAlias(b, dirty);
     if (b.type !== 'codecell' || !b.id) continue;
     const { assigns, reads } = analyzeCell(String(b.props?.code ?? ''));
     let hit = false;

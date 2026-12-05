@@ -1,5 +1,6 @@
 name: "Windows ARM64 Build"
 
+# builds and tests Nelson for Windows ARM64
 on:
   workflow_call:
 
@@ -23,15 +24,28 @@ jobs:
           python-version: "3.14"
           architecture: "arm64"
 
+      # Tamper Protection keeps Defender on in the Windows 11 Arm64 image: try, do not fail
+      - name: Disable Windows Defender real-time scan
+        continue-on-error: true
+        run: Set-MpPreference -DisableRealtimeMonitoring $true
+        shell: powershell
+
+      # setup-node reads .nvmrc from the checkout
+      - name: Checkout
+        uses: actions/checkout@v7
+
       # The Windows 11 Arm64 image has no winget: Node.js comes from setup-node (the
-      # dependency script then skips nvm), Just from setup-just, Inno Setup is preinstalled.
+      # dependency script then skips nvm), Just from install-action (setup-just has no Windows
+      # ARM64 build), Inno Setup is preinstalled.
       - uses: actions/setup-node@v5
         with:
           node-version-file: ".nvmrc"
           architecture: "arm64"
 
       - name: Install Just
-        uses: extractions/setup-just@v3
+        uses: taiki-e/install-action@v2
+        with:
+          tool: just
 
       - name: Add Inno-setup to PATH
         run: |
@@ -40,15 +54,6 @@ jobs:
           if (-not $dir) { Write-Error "Inno Setup 6 not found"; exit 1 }
           Add-Content -Path $env:GITHUB_PATH -Value $dir
         shell: powershell
-
-      # Tamper Protection keeps Defender on in the Windows 11 Arm64 image: try, do not fail
-      - name: Disable Windows Defender real-time scan
-        continue-on-error: true
-        run: Set-MpPreference -DisableRealtimeMonitoring $true
-        shell: powershell
-
-      - name: Checkout
-        uses: actions/checkout@v7
 
       - name: Get package version
         uses: jaywcjlove/github-action-package@v2.1.0

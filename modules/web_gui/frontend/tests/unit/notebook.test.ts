@@ -12,7 +12,7 @@
 // Uint8Array in the .nlx zip round-trip, which the jsdom realm breaks.)
 import { describe, it, expect } from 'vitest';
 import { blocksToIpynb, blocksToHtml, blocksToMarkdown } from '../../src/notebook/exporters';
-import { controlAssignment } from '../../src/notebook/runMode';
+import { controlAssignment, pendingAliases } from '../../src/notebook/runMode';
 import { serializeNlx, parseNlx } from '../../src/notebook/nlxFormat';
 import {
   blocksToM,
@@ -107,7 +107,44 @@ describe('Notebook control assignments', () => {
 
   it('drop-down parses a numeric value, else quotes the string', () => {
     expect(asg('dropdown', { varName: 'k', value: '5' })).toBe('k = 5');
+    expect(asg('dropdown', { varName: 'k', value: ' 2.5e3 ' })).toBe('k = 2500');
+    expect(asg('dropdown', { varName: 'k', value: 'turbo' })).toBe('k = "turbo"');
+    expect(asg('dropdown', { varName: 'k', value: '' })).toBe('k = ""');
+    expect(asg('dropdown', { varName: 'k', value: 'Infinity' })).toBe('k = "Infinity"');
+  });
+
+  it('text field always assigns a string', () => {
     expect(asg('textfield', { varName: 't', value: 'hello' })).toBe('t = "hello"');
+    expect(asg('textfield', { varName: 't', value: '42' })).toBe('t = "42"');
+    expect(asg('textfield', { varName: 't', value: '' })).toBe('t = ""');
+  });
+
+  it('string values double their quotes and split line breaks', () => {
+    expect(asg('textfield', { varName: 't', value: 'say "hi"' })).toBe('t = "say ""hi"""');
+    expect(asg('dropdown', { varName: 'k', value: 'a\nb' })).toBe('k = "a" + newline + "b"');
+  });
+
+  it('file browser assigns the full path, empty when no file is picked', () => {
+    expect(asg('filebrowser', { varName: 'f', filename: 'b.csv', value: 'C:/data/b.csv' })).toBe(
+      'f = "C:/data/b.csv"'
+    );
+    expect(asg('filebrowser', { varName: 'f', filename: '', value: '' })).toBe('f = ""');
+  });
+
+  it('date picker assigns the date text', () => {
+    expect(asg('datepicker', { varName: 'day', value: '2026-06-15' })).toBe('day = "2026-06-15"');
+  });
+
+  it('non-finite numbers use the Inf and NaN literals', () => {
+    expect(asg('slider', { varName: 'A', value: Infinity })).toBe('A = Inf');
+    expect(asg('numberfield', { varName: 'n', value: 'abc' })).toBe('n = NaN');
+    expect(asg('rangeslider', { varName: 'r', low: -Infinity, high: 3 })).toBe('r = [-Inf 3]');
+  });
+
+  it('an invalid variable name or picked variable contributes nothing', () => {
+    expect(asg('slider', { varName: 'a b', value: 1 })).toBe('');
+    expect(asg('slider', { varName: '1a', value: 1 })).toBe('');
+    expect(asg('varselect', { varName: 'v', value: 'A; clear' })).toBe('');
   });
 
   it('color picker converts hex to a 0..1 RGB triplet', () => {
@@ -121,6 +158,29 @@ describe('Notebook control assignments', () => {
 
   it('a control without a variable contributes nothing', () => {
     expect(asg('runbutton', { caption: 'Run' })).toBe('');
+  });
+});
+//=============================================================================
+describe('Notebook variable selector order', () => {
+  const blocks = [
+    { id: 'c1', type: 'codecell', props: { code: 'A = 1;' } },
+    { id: 'v1', type: 'varselect', props: { varName: 'v', value: 'A' } },
+    { id: 's1', type: 'slider', props: { varName: 'a', value: 1 } },
+    { id: 'c2', type: 'codecell', props: { code: 'disp(v)' } },
+    { id: 'v2', type: 'varselect', props: { varName: 'w', value: 'v' } },
+    { id: 'c3', type: 'codecell', props: { code: 'disp(w)' } },
+  ];
+
+  it('applies a selector only before the cells below it, once per run', () => {
+    const applied = new Set<string>();
+    expect(pendingAliases(blocks, 0, applied)).toEqual([]);
+    expect(pendingAliases(blocks, 3, applied)).toEqual(['v = A']);
+    expect(pendingAliases(blocks, 5, applied)).toEqual(['w = v']);
+    expect(pendingAliases(blocks, 5, applied)).toEqual([]);
+  });
+
+  it('a cell run alone gets every selector above it', () => {
+    expect(pendingAliases(blocks, 5, new Set<string>())).toEqual(['v = A', 'w = v']);
   });
 });
 //=============================================================================
@@ -144,16 +204,16 @@ describe('Notebook HTML / Markdown / Word export', () => {
     expect(html.startsWith('<!doctype html>')).toBe(true);
     expect(html).toContain('<h1>Title</h1>');
     expect(html).toContain('Body &amp; &lt;tag&gt;.');
-    expect(html).toContain('<pre class="code">plot(x)</pre>');
+    expect(html).toContain('<pre class="x-code">plot(x)</pre>');
     expect(html).toContain('<img src="data:image/png;base64,QUJD"');
-    expect(html).toContain('Amp');
-    expect(html).toContain('= 2');
+    expect(html).toContain('<span class="nls-control-label">Amp</span>');
+    expect(html).toContain('<span class="nls-slider-value">2</span>');
   });
 
   it('produces Markdown with fenced code and an image reference', () => {
     const md = blocksToMarkdown(doc);
     expect(md).toContain('# Title');
-    expect(md).toContain('```matlab\nplot(x)\n```');
+    expect(md).toContain('```nelson\nplot(x)\n```');
     expect(md).toContain('![figure](data:image/png;base64,QUJD)');
   });
 });

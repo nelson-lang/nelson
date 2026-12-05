@@ -66,6 +66,29 @@ describe('Notebook reactive dependency analysis', () => {
   });
 });
 //=============================================================================
+describe('Notebook reactive runs through a variable selector', () => {
+  const blocks = [
+    { id: 's', type: 'slider', props: { varName: 'f' } },
+    { id: 'c1', type: 'codecell', props: { code: 'src = sin(f * (1:10));' } },
+    { id: 'v', type: 'varselect', props: { varName: 'data', value: 'src' } },
+    { id: 'c2', type: 'codecell', props: { code: 'unrelated = 1;' } },
+    { id: 'c3', type: 'codecell', props: { code: 'plot(data)' } },
+  ];
+
+  it('a cell that recreates the picked variable re-runs the cells reading the alias', () => {
+    expect([...reactiveTargets(blocks, 'f')]).toEqual(['c1', 'c3']);
+  });
+
+  it('changing the selector itself re-runs the cells reading the alias', () => {
+    expect([...reactiveTargets(blocks, 'data')]).toEqual(['c3']);
+  });
+
+  it('a stale source cell makes the alias readers stale', () => {
+    const ran = { c1: 'old source', c2: 'unrelated = 1;', c3: 'plot(data)' };
+    expect([...computeStale(blocks, ran)]).toEqual(['c1', 'c3']);
+  });
+});
+//=============================================================================
 describe('Notebook staleness (out-of-date cells)', () => {
   const blocks = [
     { id: 'c1', type: 'codecell', props: { code: 'a = 2;' } },

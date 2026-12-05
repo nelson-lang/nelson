@@ -24,7 +24,7 @@ import { initialContent } from './initialContent';
 import { NotebookContext, type NotebookCtx } from './context';
 import { runCell, applyWorkspace, resetWorkspace } from './kernel';
 import { emitLocalPushValue, rpc } from '../rpc/client';
-import { controlAssignment } from './runMode';
+import { controlAssignment, isAliasControl, pendingAliases } from './runMode';
 import { reactiveTargets, computeStale } from './reactive';
 import { markFiguresLive, closeLiveFigures, parseFigureHandles } from './liveFigures';
 import { errorCellIds } from './cellOutputs';
@@ -51,6 +51,7 @@ import { onNotebookCommand } from './commands';
 import { useMenuDismiss } from '../components/useMenuDismiss';
 import { requestSavePath } from '../components/DesktopFilePickerHost';
 import { isWasmRuntime } from '../desktop/platform';
+import { useAssistantUiEnabled } from '../desktop/capabilities';
 import { hasFormat, saveNotebookDocument, type NotebookSaveFormat } from './saveDocument';
 import { baseName } from '../desktop/paths';
 import { t, tf } from '../i18n';
@@ -101,18 +102,43 @@ function download(filename: string, data: BlobPart, mime: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 //=============================================================================
-// Open the rendered document in a window and print it; where the webview blocks
-// window.open, download the HTML instead.
-function printHtml(html: string): void {
-  const w = window.open('', '_blank');
-  if (!w) {
-    download('notebook.html', html, 'text/html');
+// Print the rendered document from a hidden frame, which works inside the webview
+// too; the print dialog offers "Save as PDF". Without a frame, download the HTML.
+function printHtml(html: string, fallbackName: string): void {
+  const frame = document.createElement('iframe');
+  frame.setAttribute('aria-hidden', 'true');
+  frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+  document.body.appendChild(frame);
+  const doc = frame.contentDocument;
+  const win = frame.contentWindow;
+  if (!doc || !win) {
+    frame.remove();
+    download(fallbackName, html, 'text/html');
     return;
   }
-  w.document.write(html);
-  w.document.close();
-  w.focus();
-  setTimeout(() => w.print(), 300);
+  doc.open();
+  doc.write(html);
+  doc.close();
+  const remove = () => setTimeout(() => frame.remove(), 500);
+  win.addEventListener('afterprint', remove, { once: true });
+  const pending = Array.from(doc.images)
+    .filter((img) => !img.complete)
+    .map(
+      (img) =>
+        new Promise<void>((done) => {
+          img.addEventListener('load', () => done());
+          img.addEventListener('error', () => done());
+        })
+    );
+  void Promise.all(pending).then(() => {
+    try {
+      win.focus();
+      win.print();
+    } catch {
+      frame.remove();
+      download(fallbackName, html, 'text/html');
+    }
+  });
 }
 // Notify inline figures only after a complete run has released the interpreter.
 // Fitting individual cells while Run all is still iterating races the next cell.
@@ -171,6 +197,7 @@ export function NotebookPanel({
   const [outputLayout, setOutputLayout] = useState<'inline' | 'right'>('inline');
   const [showOutline, setShowOutline] = useState(false);
   const [showAssistant, setShowAssistant] = useState(false);
+  const assistantEnabled = useAssistantUiEnabled();
   const [running, setRunning] = useState(false);
   const [runningBlockId, setRunningBlockId] = useState<string | null>(null);
   const [docVersion, setDocVersion] = useState(0);
@@ -249,10 +276,20 @@ export function NotebookPanel({
   const controlAssignments = useCallback(
     (blocks: any[]) =>
       blocks
-        .filter((b) => CONTROL_TYPES.includes(b.type))
+        .filter((b) => CONTROL_TYPES.includes(b.type) && !isAliasControl(b.type))
         .map((b) => controlAssignment(b))
         .filter(Boolean),
     []
+  );
+
+  // Alias controls read a variable a cell above may create, so they apply just before a cell.
+  const runCodeCell = useCallback(
+    async (blocks: any[], block: any, applied: Set<string>) => {
+      const index = blocks.findIndex((b) => b.id === block.id);
+      for (const a of pendingAliases(blocks, index, applied)) await applyWorkspace([a]);
+      await writeResult(block);
+    },
+    [writeResult]
   );
 
   const runAll = useCallback(async () => {
@@ -262,13 +299,14 @@ export function NotebookPanel({
       if (reset.ok) liveFiguresReset.current = true;
       const blocks = editor.document as any[];
       await applyWorkspace(controlAssignments(blocks));
-      for (const b of blocks) if (b.type === 'codecell') await writeResult(b);
+      const applied = new Set<string>();
+      for (const b of blocks) if (b.type === 'codecell') await runCodeCell(blocks, b, applied);
     } finally {
       setRunning(false);
       setRunningBlockId(null);
       notifyRunCompleted();
     }
-  }, [editor, writeResult, controlAssignments]);
+  }, [editor, runCodeCell, controlAssignments]);
 
   const runToHere = useCallback(
     async (id: string) => {
@@ -278,8 +316,9 @@ export function NotebookPanel({
         if (reset.ok) liveFiguresReset.current = true;
         const blocks = editor.document as any[];
         await applyWorkspace(controlAssignments(blocks));
+        const applied = new Set<string>();
         for (const b of blocks) {
-          if (b.type === 'codecell') await writeResult(b);
+          if (b.type === 'codecell') await runCodeCell(blocks, b, applied);
           if (b.id === id) break;
         }
       } finally {
@@ -288,28 +327,35 @@ export function NotebookPanel({
         notifyRunCompleted();
       }
     },
-    [editor, writeResult, controlAssignments]
+    [editor, runCodeCell, controlAssignments]
   );
 
   const runSection = useCallback(
     async (id: string) => {
-      const sec = sectionRange(editor.document as any[], id);
+      const blocks = editor.document as any[];
+      const sec = sectionRange(blocks, id);
       await applyWorkspace(controlAssignments(sec));
-      for (const b of sec) if (b.type === 'codecell') await writeResult(b);
+      const applied = new Set<string>();
+      for (const b of sec) if (b.type === 'codecell') await runCodeCell(blocks, b, applied);
       setRunningBlockId(null);
       notifyRunCompleted();
     },
-    [editor, writeResult, controlAssignments]
+    [editor, runCodeCell, controlAssignments]
   );
 
   const runBlock = useCallback(
     async (id: string) => {
       const block = editor.getBlock(id) as any;
-      if (block?.type === 'codecell') await writeResult(block);
+      if (block?.type === 'codecell') {
+        // Controls set their variables first, so a cell run alone sees the current values.
+        const blocks = editor.document as any[];
+        await applyWorkspace(controlAssignments(blocks));
+        await runCodeCell(blocks, block, new Set<string>());
+      }
       setRunningBlockId(null);
       notifyRunCompleted();
     },
-    [editor, writeResult]
+    [editor, runCodeCell, controlAssignments]
   );
 
   // Apply controls, then re-run only the cells downstream of the variable this
@@ -323,15 +369,16 @@ export function NotebookPanel({
         const ctrl = blocks.find((b) => b.id === controlBlockId) as any;
         const changedVar = String(ctrl?.props?.varName ?? '');
         const targets = reactiveTargets(blocks, changedVar);
+        const applied = new Set<string>();
         for (const b of blocks)
-          if (b.type === 'codecell' && targets.has(b.id)) await writeResult(b);
+          if (b.type === 'codecell' && targets.has(b.id)) await runCodeCell(blocks, b, applied);
       } finally {
         setRunning(false);
         setRunningBlockId(null);
         notifyRunCompleted();
       }
     },
-    [editor, writeResult, controlAssignments]
+    [editor, runCodeCell, controlAssignments]
   );
 
   const runStale = useCallback(async () => {
@@ -340,14 +387,16 @@ export function NotebookPanel({
       const blocks = editor.document as any[];
       await applyWorkspace(controlAssignments(blocks));
       const stale = computeStale(blocks, lastRunCode.current);
-      for (const b of blocks) if (b.type === 'codecell' && stale.has(b.id)) await writeResult(b);
+      const applied = new Set<string>();
+      for (const b of blocks)
+        if (b.type === 'codecell' && stale.has(b.id)) await runCodeCell(blocks, b, applied);
     } finally {
       setRunning(false);
       setRunningBlockId(null);
       notifyRunCompleted();
       refreshStale();
     }
-  }, [editor, writeResult, controlAssignments, refreshStale]);
+  }, [editor, runCodeCell, controlAssignments, refreshStale]);
 
   // Serialize runs. Dragging a control fires many change events; running them
   // concurrently lets one run close (reuse) a figure another run is still
@@ -609,6 +658,9 @@ export function NotebookPanel({
 
   // Shown in the assistant header so it is clear where generated code lands.
   const assistantTarget = docPath ? titleFromName(baseName(docPath)) : t('this notebook');
+  // Exports are named after the document and follow the Hide code view.
+  const exportName = docPath ? titleFromName(baseName(docPath)) : 'notebook';
+  const exportOptions = { title: exportName, includeCode: !hideCode, translate: t };
 
   // Track which notebook is the assistant's target: the newest one on mount,
   // then whichever the user last pointed at (see the root pointer handler).
@@ -881,7 +933,11 @@ export function NotebookPanel({
                 <button
                   onClick={() => {
                     closeMenu();
-                    download('notebook.html', blocksToHtml(editor.document as any[]), 'text/html');
+                    download(
+                      `${exportName}.html`,
+                      blocksToHtml(editor.document as any[], exportOptions),
+                      'text/html'
+                    );
                   }}
                 >
                   {t('HTML…')}
@@ -890,8 +946,8 @@ export function NotebookPanel({
                   onClick={() => {
                     closeMenu();
                     download(
-                      'notebook.md',
-                      blocksToMarkdown(editor.document as any[]),
+                      `${exportName}.md`,
+                      blocksToMarkdown(editor.document as any[], exportOptions),
                       'text/markdown'
                     );
                   }}
@@ -902,8 +958,8 @@ export function NotebookPanel({
                   onClick={() => {
                     closeMenu();
                     download(
-                      'notebook.docx',
-                      blocksToDocx(editor.document as any[]) as unknown as BlobPart,
+                      `${exportName}.docx`,
+                      blocksToDocx(editor.document as any[], exportOptions) as unknown as BlobPart,
                       'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
                     );
                   }}
@@ -913,7 +969,10 @@ export function NotebookPanel({
                 <button
                   onClick={() => {
                     closeMenu();
-                    printHtml(blocksToHtml(editor.document as any[]));
+                    printHtml(
+                      blocksToHtml(editor.document as any[], exportOptions),
+                      `${exportName}.html`
+                    );
                   }}
                 >
                   {t('PDF / Print…')}
@@ -922,7 +981,7 @@ export function NotebookPanel({
                   onClick={() => {
                     closeMenu();
                     download(
-                      'notebook.ipynb',
+                      `${exportName}.ipynb`,
                       blocksToIpynb(editor.document as any[]),
                       'application/json'
                     );
@@ -961,7 +1020,7 @@ export function NotebookPanel({
               <DesktopIcon name="files" />
               <span className="nls-btn__label">{t('Outline')}</span>
             </button>
-            {!isWasmRuntime() && (
+            {!isWasmRuntime() && assistantEnabled && (
               <button
                 type="button"
                 className={`nls-btn ${showAssistant ? 'is-on' : ''}`}
@@ -1004,7 +1063,7 @@ export function NotebookPanel({
               </BlockNoteView>
             </div>
           </div>
-          {showAssistant && (
+          {showAssistant && assistantEnabled && (
             <aside className="nls-assistant" aria-label={t('Assistant')}>
               <NotebookAssistant targetLabel={assistantTarget} onAddCell={addCodeCell} />
             </aside>

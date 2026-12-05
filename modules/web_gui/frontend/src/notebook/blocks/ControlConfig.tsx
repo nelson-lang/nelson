@@ -16,10 +16,12 @@ interface ControlConfigProps {
   slider?: boolean;
   /** show the drop-down-only "Items from variable" option */
   dropdown?: boolean;
+  /** run button: no variable, so only the "all" and "section" modes apply */
+  button?: boolean;
 }
 //=============================================================================
-/** The Live Editor "Configure Control" affordance: a per-control Run setting. */
-export function ControlConfig({ block, editor, slider, dropdown }: ControlConfigProps) {
+/** The gear menu of a control: what runs when it changes, and control-specific options. */
+export function ControlConfig({ block, editor, slider, dropdown, button }: ControlConfigProps) {
   const runMode = String(block.props.runMode ?? 'all');
   const runOn = String(block.props.runOn ?? 'change');
   const optionsVar = String(block.props.optionsVar ?? '');
@@ -37,8 +39,8 @@ export function ControlConfig({ block, editor, slider, dropdown }: ControlConfig
           >
             <option value="all">{t('All sections')}</option>
             <option value="section">{t('Current section')}</option>
-            <option value="reactive">{t('Dependent cells (reactive)')}</option>
-            <option value="nothing">{t('Nothing')}</option>
+            {!button && <option value="reactive">{t('Dependent cells (reactive)')}</option>}
+            {!button && <option value="nothing">{t('Nothing')}</option>}
           </select>
         </label>
         {slider && (

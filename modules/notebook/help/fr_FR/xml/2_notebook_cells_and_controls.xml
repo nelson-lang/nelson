@@ -30,12 +30,12 @@
       <li><b>Champ numérique</b> - un nombre unique saisi ou incrémenté.</li>
       <li><b>Liste déroulante</b> - une valeur choisie dans une liste.</li>
       <li><b>Case à cocher</b> et <b>bouton d'état</b> - un logique vrai ou faux.</li>
-      <li><b>Champ texte</b> - un court texte ou nombre.</li>
+      <li><b>Champ texte</b> - un court texte, toujours affecté comme une chaîne.</li>
       <li><b>Sélecteur de couleur</b> - une couleur, sous forme de triplet RVB.</li>
       <li><b>Sélecteur de date</b> - une date, sous forme de texte.</li>
       <li><b>Sélecteur de fichier</b> - un chemin de fichier.</li>
-      <li><b>Sélecteur de variable</b> - une variable existante du workspace, transmise sous un nouveau nom.</li>
-      <li><b>Bouton</b> - exécute les cellules à la demande, sans lier de variable.</li>
+      <li><b>Sélecteur de variable</b> - une variable existante du workspace, transmise sous un nouveau nom. Il est appliqué juste avant la cellule de code suivante, et peut donc choisir une variable créée par une cellule placée au-dessus.</li>
+      <li><b>Bouton</b> - exécute les cellules à la demande, sans lier de variable : tout le document ou seulement sa section.</li>
     </ul>
     <p>Par exemple, un curseur nommé <b>Frequency</b> lié à la variable <code>frequency</code> fixe cette variable à chaque déplacement, et une cellule qui trace <code>sin(frequency * x)</code> se redessine aussitôt.</p>
 

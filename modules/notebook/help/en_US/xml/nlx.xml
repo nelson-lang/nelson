@@ -24,7 +24,7 @@
     ><b>equation</b> - a LaTeX equation (<b>props.latex</b>).</p>
     <p
     >the interactive controls (slider, drop-down, check box, ...) and live tasks - stored with their bound variable and value in <b>props</b>.</p>
-    <p>Only the <b>codecell</b> blocks are executable. <b>notebook</b> and <b>run</b> evaluate their <b>props.code</b> in order against the base workspace; <b>edit</b> opens the document in the Notebook editor.</p>
+    <p>Only the <b>codecell</b> blocks are executable. <b>notebook</b> and <b>run</b> first assign the variable of each control (<b>props.varName</b>) from its saved value (a <b>varselect</b> block just before the next code cell), then evaluate the <b>props.code</b> of the code cells in order against the base workspace; <b>edit</b> opens the document in the Notebook editor.</p>
     <p>A Notebook can also be saved as a plain-text <b>.m</b> file, where each block is written under a <b>%% [kind]</b> marker, so it opens in any editor and runs as an ordinary script.</p>
   </description>
   <examples>

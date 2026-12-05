@@ -38,6 +38,25 @@
       "requirements": [
         "web_gui"
       ]
+    },
+    {
+      "command": "edit([modulepath('notebook'), '/examples/notebook_controls.nlx'])",
+      "title": {
+        "en_US": "Interactive controls",
+        "fr_FR": "Controles interactifs"
+      },
+      "description": {
+        "en_US": "A ready-made .nlx document with one section per kind of control - slider, number field, range slider, drop-down, check box, state button, text field, color picker, date picker, file browser, variable selector and run button. Opens in the Notebook editor.",
+        "fr_FR": "Un document .nlx pret a l'emploi avec une section par type de controle - slider, champ numerique, intervalle, liste deroulante, case a cocher, bouton d'etat, champ texte, couleur, date, fichier, selecteur de variable et bouton d'execution. S'ouvre dans l'editeur Notebook."
+      },
+      "tags": [
+        "notebook",
+        "nlx",
+        "visualization"
+      ],
+      "requirements": [
+        "web_gui"
+      ]
     }
   ]
 }

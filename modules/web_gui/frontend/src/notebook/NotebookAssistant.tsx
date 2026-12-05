@@ -7,14 +7,14 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-import { useMemo, useSyncExternalStore } from 'react';
+import { useMemo } from 'react';
 import { AssistantPane } from '@nelson/assistant';
 import type { AssistantBackend, AssistantCodeAction } from '@nelson/assistant';
 import { rpc } from '../rpc/client';
 import { subscribeToolEvents } from '../desktop/webTools';
 import { loadAssistantHistory } from '../desktop/assistantHistory';
 import { isWasmRuntime } from '../desktop/platform';
-import { getDesktopCapabilities, subscribeDesktopCapabilities } from '../desktop/capabilities';
+import { useAssistantUiEnabled } from '../desktop/capabilities';
 import { PermissionModeSelect } from '../components/PermissionModeSelect';
 import { t } from '../i18n';
 //=============================================================================
@@ -38,10 +38,7 @@ export function NotebookAssistant({
   targetLabel: string;
   onAddCell: (code: string, run: boolean) => void;
 }): JSX.Element | null {
-  const assistantEnabled = useSyncExternalStore(
-    subscribeDesktopCapabilities,
-    () => getDesktopCapabilities().assistant === true
-  );
+  const assistantEnabled = useAssistantUiEnabled();
   const backend = useMemo<AssistantBackend>(
     () => ({
       listModels: () =>

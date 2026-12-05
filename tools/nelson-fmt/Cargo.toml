@@ -20,7 +20,6 @@ publish = false
 clap = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
-rust-yaml = "0.0.5"
 walkdir = { workspace = true }
 anyhow = { workspace = true }
 toml_edit = "0.25"

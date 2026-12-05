@@ -121,14 +121,16 @@ export function CheckboxCell({ block, editor }: BlockProps) {
   );
 }
 //=============================================================================
-export function ButtonCell({ block }: BlockProps) {
+export function ButtonCell({ block, editor }: BlockProps) {
   const ctx = useNotebook();
-  const { caption } = block.props;
+  const { caption, runMode } = block.props;
+  const mode = runMode === 'section' ? 'section' : 'all';
   return (
     <div className="nls-control nls-control-button" contentEditable={false}>
-      <button className="nls-btn nls-btn-primary" onClick={() => void ctx.runAll()}>
+      <button className="nls-btn nls-btn-primary" onClick={() => runWithMode(ctx, mode, block.id)}>
         {caption || t('Run')}
       </button>
+      <ControlConfig block={block} editor={editor} button />
     </div>
   );
 }

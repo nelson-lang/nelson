@@ -11,7 +11,7 @@
     </p>
 
     <p><b>Exécuter sans l'éditeur</b></p>
-    <p><b>notebook(filename)</b> exécute un document sans l'ouvrir : il lit le code de chaque cellule de code, dans l'ordre, et l'évalue dans l'espace de travail de base, exactement comme le ferait l'éditeur. <b>run(filename)</b> sur un fichier <b>.nlx</b> fait de même. C'est ainsi qu'un document s'exécute depuis nelson-cli ou dans un traitement par lots, là où aucun éditeur n'est disponible. Les blocs de texte, les titres, les équations et les contrôles sont ignorés ; seules les cellules de code s'exécutent.</p>
+    <p><b>notebook(filename)</b> exécute un document sans l'ouvrir : il lit le code de chaque cellule de code, dans l'ordre, et l'évalue dans l'espace de travail de base, exactement comme le ferait l'éditeur. <b>run(filename)</b> sur un fichier <b>.nlx</b> fait de même. C'est ainsi qu'un document s'exécute depuis nelson-cli ou dans un traitement par lots, là où aucun éditeur n'est disponible. Chaque contrôle affecte d'abord sa variable avec sa valeur enregistrée, sauf un sélecteur de variable, appliqué juste avant la cellule de code suivante ; les blocs de texte, les titres et les équations sont ignorés.</p>
 
     <p><b>Le conteneur .nlx</b></p>
     <p>Le fichier natif <b>.nlx</b> est un conteneur zip. Il garde la source (<b>document.json</b>), la sortie enregistrée (<b>output.json</b>) et les figures (<b>media/</b>) à part, si bien que la source reste petite et lisible, tandis que les figures enregistrées voyagent avec elle. La page de référence <b>nlx</b> décrit chaque entrée.</p>
@@ -21,6 +21,7 @@
 
     <p><b>Export et import</b></p>
     <p>Depuis le menu <b>Exporter</b>, un document est écrit en <b>HTML</b>, <b>Markdown</b>, <b>Word (.docx)</b> ou en notebook <b>Jupyter (.ipynb)</b>, et <b>Enregistrer comme script</b> écrit la forme texte <b>.m</b>. <b>Ouvrir</b> relit un document <b>.nlx</b>, un script <b>.m</b> ordinaire ou un notebook <b>.ipynb</b> dans l'éditeur.</p>
+    <p>Les exports ont le même aspect que l'éditeur : chaque contrôle garde son libellé, sa variable et sa valeur courante (position du curseur, case cochée, choix sélectionné, pastille de couleur), les équations sont mises en forme, et le texte enrichi, les tableaux et les listes de cases à cocher sont conservés. <b>PDF / Imprimer</b> ouvre la boîte d'impression, où <b>Enregistrer au format PDF</b> écrit le fichier. Quand <b>Masquer le code</b> est actif, les exports HTML, PDF, Markdown et Word ne montrent que les résultats, ce qui donne un rapport. Les fichiers portent le nom du document, les erreurs sont exportées avec les résultats, et un notebook Jupyter écrit par Nelson se rouvre avec ses contrôles.</p>
 
     <p><b>Vérifier qu'un document s'exécute de bout en bout</b></p>
     <p>Un document est fiable quand il s'exécute depuis un espace de travail vide, dans l'ordre, sans erreur. Comme les cellules partagent l'espace de travail de base, une variable laissée par une session antérieure peut masquer une étape manquante. Pour vérifier, exécutez le document dans une session neuve, par exemple avec <code>nelson-cli</code> et <b>notebook(filename)</b> ; si une cellule échoue, l'exécution s'arrête sur l'erreur. Ce même contrôle convient à un travail d'intégration continue.</p>

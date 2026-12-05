@@ -127,7 +127,11 @@ const checkboxBlock = createReactBlockSpec(
 );
 //=============================================================================
 const buttonBlock = createReactBlockSpec(
-  { type: 'runbutton', propSchema: { caption: { default: 'Run' } }, content: 'none' },
+  {
+    type: 'runbutton',
+    propSchema: { caption: { default: 'Run' }, runMode: { default: 'all' } },
+    content: 'none',
+  },
   { render: (props) => createElement(ButtonCell, { block: props.block, editor: props.editor }) }
 );
 //=============================================================================

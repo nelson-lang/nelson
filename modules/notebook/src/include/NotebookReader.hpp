@@ -19,11 +19,8 @@ namespace Nelson {
 NLSNOTEBOOK_IMPEXP bool
 isNotebookFile(const std::wstring& filename);
 //=============================================================================
-// Read a Notebook document and return the code of each code cell, in
-// document order. Supports the native .nlx container (a zip holding
-// document.json) and the plain-text .m Notebook format (its `%% [code]`
-// sections, or the whole file when it is an ordinary script). Throws on a
-// read/parse failure.
+// Code cells in document order (.nlx or .m): control values first, variable selectors just
+// before the next code cell. Throws on a read/parse failure.
 NLSNOTEBOOK_IMPEXP wstringVector
 ReadNotebookCode(const std::wstring& filename);
 //=============================================================================

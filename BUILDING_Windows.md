@@ -1,6 +1,6 @@
 # 🚀 Windows Build Instructions
 
-🔗 **Dependencies:** Refer to the [`ccpp_windows.yml`](https://github.com/nelson-lang/nelson/blob/master/.github/workflows/ccpp_windows.yml) file for the most up-to-date build instructions and required dependencies.
+🔗 **Dependencies:** Refer to the [`ccpp_windows_amd64.yml`](https://github.com/nelson-lang/nelson/blob/master/.github/workflows/ccpp_windows_amd64.yml) file for the most up-to-date build instructions and required dependencies.
 
 ---
 
