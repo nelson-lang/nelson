@@ -45,6 +45,9 @@
 #include "GOPropertyValues.hpp"
 #include "RenderQtHelpers.hpp"
 //=============================================================================
+// GL 1.2 token, absent from the GL 1.1 header of Windows.
+#define NLS_GL_ALIASED_LINE_WIDTH_RANGE 0x846E
+//=============================================================================
 double
 RenderOpenGL::deviceScale() const
 {
@@ -150,6 +153,12 @@ RenderOpenGL::resetState(
         glDepthFunc(GL_LEQUAL);
         glEnable(GL_BLEND);
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+        GLfloat aliasedRange[2] = { 1.0f, 1.0f };
+        GLfloat smoothRange[2] = { 1.0f, 1.0f };
+        glGetFloatv(NLS_GL_ALIASED_LINE_WIDTH_RANGE, aliasedRange);
+        glGetFloatv(GL_LINE_WIDTH_RANGE, smoothRange);
+        m_maxAliasedLineWidth = std::max(1.0, static_cast<double>(aliasedRange[1]));
+        m_maxSmoothLineWidth = std::max(1.0, static_cast<double>(smoothRange[1]));
     }
 }
 //=============================================================================
@@ -485,7 +494,20 @@ RenderOpenGL::lineWidth(double n)
 {
     m_lineWidthPoints = n;
     // glLineWidth is in frame buffer pixels
-    glLineWidth(static_cast<GLfloat>(std::max(1.0, pointsToPixels(n) * deviceScale())));
+    glLineWidth(static_cast<GLfloat>(lineWidthDevicePixels()));
+}
+//=============================================================================
+double
+RenderOpenGL::lineWidthDevicePixels() const
+{
+    return std::max(1.0, Nelson::qtLogicalPointsToPixels(m_lineWidthPoints) * deviceScale());
+}
+//=============================================================================
+bool
+RenderOpenGL::lineWidthNeedsEmulation(double widthDevicePixels) const
+{
+    const double maxWidth = graphicsSmoothing ? m_maxSmoothLineWidth : m_maxAliasedLineWidth;
+    return widthDevicePixels >= 2.0 && widthDevicePixels > maxWidth + 0.5;
 }
 //=============================================================================
 static void
@@ -533,8 +555,35 @@ RenderOpenGL::drawStyledLines(unsigned int primitive, const double* xyz, size_t 
         return;
     }
     std::vector<double> pattern = dashPatternUnits(m_lineStyle);
+    const double widthDevicePixels = lineWidthDevicePixels();
+    const bool emulateWidth = widget && lineWidthNeedsEmulation(widthDevicePixels);
     if (pattern.empty()) {
-        drawVertexArrayRaw(primitive, xyz, static_cast<GLsizei>(vertexCount));
+        if (!emulateWidth) {
+            drawVertexArrayRaw(primitive, xyz, static_cast<GLsizei>(vertexCount));
+            return;
+        }
+        // The driver cannot draw this width: draw the segments as quads, with round
+        // joins at the shared vertices of a strip or a loop.
+        std::vector<double> segments;
+        std::vector<double> joins;
+        if (primitive == GL_LINES) {
+            segments.assign(xyz, xyz + 3 * (vertexCount - vertexCount % 2));
+        } else {
+            const bool loop = (primitive == GL_LINE_LOOP);
+            const size_t segmentCount = loop ? vertexCount : vertexCount - 1;
+            segments.reserve(segmentCount * 6);
+            for (size_t i = 0; i < segmentCount; ++i) {
+                const double* a = xyz + 3 * i;
+                const double* b = xyz + 3 * ((i + 1) % vertexCount);
+                segments.insert(segments.end(), { a[0], a[1], a[2], b[0], b[1], b[2] });
+            }
+            const size_t firstJoin = loop ? 0 : 1;
+            const size_t lastJoin = loop ? vertexCount : vertexCount - 1;
+            for (size_t i = firstJoin; i < lastJoin; ++i) {
+                joins.insert(joins.end(), { xyz[3 * i], xyz[3 * i + 1], xyz[3 * i + 2] });
+            }
+        }
+        drawWideLineSegments(segments, joins, widthDevicePixels);
         return;
     }
     const double widthPixels = std::max(1.0, Nelson::qtLogicalPointsToPixels(m_lineWidthPoints));
@@ -600,7 +649,170 @@ RenderOpenGL::drawStyledLines(unsigned int primitive, const double* xyz, size_t 
             }
         }
     }
+    if (emulateWidth) {
+        drawWideLineSegments(out, {}, widthDevicePixels);
+        return;
+    }
     drawVertexArrayRaw(GL_LINES, out.data(), static_cast<GLsizei>(out.size() / 3));
+}
+//=============================================================================
+// Eye coordinates of a model point.
+static void
+modelToEye(const GLdouble* mv, const double* p, double* eye)
+{
+    for (int r = 0; r < 4; ++r) {
+        eye[r] = mv[r] * p[0] + mv[4 + r] * p[1] + mv[8 + r] * p[2] + mv[12 + r];
+    }
+}
+//=============================================================================
+// Window coordinates and normalized device depth of an eye point.
+static bool
+eyeToWindow(
+    const GLdouble* pr, const GLint* vp, const double* eye, double& wx, double& wy, double& ndcZ)
+{
+    double clip[4];
+    for (int r = 0; r < 4; ++r) {
+        clip[r] = pr[r] * eye[0] + pr[4 + r] * eye[1] + pr[8 + r] * eye[2] + pr[12 + r] * eye[3];
+    }
+    if (!(clip[3] > 0) || !std::isfinite(clip[0]) || !std::isfinite(clip[1])
+        || !std::isfinite(clip[2])) {
+        return false;
+    }
+    wx = vp[0] + (clip[0] / clip[3] + 1.0) * 0.5 * vp[2];
+    wy = vp[1] + (clip[1] / clip[3] + 1.0) * 0.5 * vp[3];
+    ndcZ = clip[2] / clip[3];
+    return true;
+}
+//=============================================================================
+static double
+planeDistance(const std::array<GLdouble, 4>& plane, const double* eye)
+{
+    return plane[0] * eye[0] + plane[1] * eye[1] + plane[2] * eye[2] + plane[3] * eye[3];
+}
+//=============================================================================
+void
+RenderOpenGL::drawWideLineSegments(
+    const std::vector<double>& segments, const std::vector<double>& joins, double widthDevicePixels)
+{
+    if (segments.size() < 6 && joins.empty()) {
+        return;
+    }
+    GLdouble mv[16];
+    GLdouble pr[16];
+    GLint vp[4];
+    glGetDoublev(GL_MODELVIEW_MATRIX, mv);
+    glGetDoublev(GL_PROJECTION_MATRIX, pr);
+    glGetIntegerv(GL_VIEWPORT, vp);
+    // The quads are drawn in window coordinates, where the user clip planes (kept in eye
+    // coordinates) no longer apply: clip on the CPU, in eye coordinates, and turn the
+    // planes off while drawing.
+    std::vector<std::pair<GLenum, std::array<GLdouble, 4>>> clipPlanes;
+    for (int i = 0; i < 6; ++i) {
+        const GLenum planeId = static_cast<GLenum>(GL_CLIP_PLANE0 + i);
+        if (glIsEnabled(planeId)) {
+            std::array<GLdouble, 4> equation = { 0, 0, 0, 0 };
+            glGetClipPlane(planeId, equation.data());
+            clipPlanes.emplace_back(planeId, equation);
+        }
+    }
+    const double half = widthDevicePixels / 2.0;
+    // Triangles in window coordinates. The depth is kept: the window projection below
+    // maps z to -z, so a vertex at -ndcZ lands at the depth of the projected point.
+    std::vector<GLdouble> triangles;
+    triangles.reserve((segments.size() / 6) * 18 + (joins.size() / 3) * 9 * 12);
+    for (size_t i = 0; i + 5 < segments.size(); i += 6) {
+        double ea[4];
+        double eb[4];
+        modelToEye(mv, &segments[i], ea);
+        modelToEye(mv, &segments[i + 3], eb);
+        double t0 = 0.0;
+        double t1 = 1.0;
+        bool visible = true;
+        for (const auto& plane : clipPlanes) {
+            const double da = planeDistance(plane.second, ea);
+            const double db = planeDistance(plane.second, eb);
+            if (da < 0 && db < 0) {
+                visible = false;
+                break;
+            }
+            if (da < 0) {
+                t0 = std::max(t0, da / (da - db));
+            } else if (db < 0) {
+                t1 = std::min(t1, da / (da - db));
+            }
+        }
+        if (!visible || t0 >= t1) {
+            continue;
+        }
+        double ca[4];
+        double cb[4];
+        for (int k = 0; k < 4; ++k) {
+            ca[k] = ea[k] + (eb[k] - ea[k]) * t0;
+            cb[k] = ea[k] + (eb[k] - ea[k]) * t1;
+        }
+        double ax, ay, az, bx, by, bz;
+        if (!eyeToWindow(pr, vp, ca, ax, ay, az) || !eyeToWindow(pr, vp, cb, bx, by, bz)) {
+            continue;
+        }
+        const double length = std::hypot(bx - ax, by - ay);
+        if (!(length > 0)) {
+            continue;
+        }
+        const double nx = -(by - ay) / length * half;
+        const double ny = (bx - ax) / length * half;
+        triangles.insert(triangles.end(),
+            { ax + nx, ay + ny, -az, ax - nx, ay - ny, -az, bx - nx, by - ny, -bz, ax + nx, ay + ny,
+                -az, bx - nx, by - ny, -bz, bx + nx, by + ny, -bz });
+    }
+    if (half >= 1.5) {
+        constexpr int joinSides = 12;
+        const double pi = std::acos(-1.0);
+        for (size_t i = 0; i + 2 < joins.size(); i += 3) {
+            double eye[4];
+            modelToEye(mv, &joins[i], eye);
+            bool visible = true;
+            for (const auto& plane : clipPlanes) {
+                if (planeDistance(plane.second, eye) < 0) {
+                    visible = false;
+                    break;
+                }
+            }
+            double cx, cy, cz;
+            if (!visible || !eyeToWindow(pr, vp, eye, cx, cy, cz)) {
+                continue;
+            }
+            for (int k = 0; k < joinSides; ++k) {
+                const double a0 = 2.0 * pi * k / joinSides;
+                const double a1 = 2.0 * pi * (k + 1) / joinSides;
+                triangles.insert(triangles.end(),
+                    { cx, cy, -cz, cx + half * std::cos(a0), cy + half * std::sin(a0), -cz,
+                        cx + half * std::cos(a1), cy + half * std::sin(a1), -cz });
+            }
+        }
+    }
+    if (triangles.empty()) {
+        return;
+    }
+    for (const auto& plane : clipPlanes) {
+        glDisable(plane.first);
+    }
+    GLint matrixMode = GL_MODELVIEW;
+    glGetIntegerv(GL_MATRIX_MODE, &matrixMode);
+    glMatrixMode(GL_PROJECTION);
+    glPushMatrix();
+    glLoadIdentity();
+    glOrtho(vp[0], vp[0] + vp[2], vp[1], vp[1] + vp[3], -1.0, 1.0);
+    glMatrixMode(GL_MODELVIEW);
+    glPushMatrix();
+    glLoadIdentity();
+    drawVertexArrayRaw(GL_TRIANGLES, triangles.data(), static_cast<GLsizei>(triangles.size() / 3));
+    glPopMatrix();
+    glMatrixMode(GL_PROJECTION);
+    glPopMatrix();
+    glMatrixMode(static_cast<GLenum>(matrixMode));
+    for (const auto& plane : clipPlanes) {
+        glEnable(plane.first);
+    }
 }
 //=============================================================================
 static void

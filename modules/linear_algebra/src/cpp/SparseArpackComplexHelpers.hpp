@@ -41,8 +41,10 @@ static void
 appendIndependentComplexVectors(const SparseEigenResult& blockResult, indexType n, indexType k,
     SparseGeneralEigenResult& result)
 {
-    for (Eigen::Index col = 0; col < blockResult.vectors.cols() && result.values.size() < k;
-        ++col) {
+    // columns past blockResult.converged did not converge (NaN): never use them
+    const Eigen::Index usable
+        = std::min<Eigen::Index>(blockResult.vectors.cols(), (Eigen::Index)blockResult.converged);
+    for (Eigen::Index col = 0; col < usable && result.values.size() < k; ++col) {
         Eigen::VectorXcd candidate(n);
         for (indexType row = 0; row < n; ++row) {
             candidate((Eigen::Index)row)
@@ -71,25 +73,45 @@ appendIndependentComplexVectors(const SparseEigenResult& blockResult, indexType 
 }
 //=============================================================================
 static SparseGeneralEigenResult
-sparseHermitianComplexEigs(const SparseComplexMatrix& mat, indexType k, const std::string& which)
+sparseHermitianComplexEigs(
+    const SparseComplexMatrix& mat, indexType k, const SparseEigsRequest& request)
 {
     SparseDoubleMatrix block = complexHermitianToRealBlockMatrix(mat);
     const indexType blockLimit = static_cast<indexType>(block.rows());
     indexType blockK = std::min<indexType>(std::max<indexType>(2 * k, k + 2), blockLimit - 1);
-    SparseEigsRequest blockRequest { which, false, 0.0 };
+    SparseEigsRequest blockRequest { request.which, false, 0.0 };
+    blockRequest.maxIterations = request.maxIterations;
+    blockRequest.tolerance = request.tolerance;
+    // a complex vector x maps to [real(x); imag(x)] in the real block problem
+    std::vector<doublecomplex> blockStart;
+    if (request.startVector != nullptr) {
+        const size_t n = request.startVector->size();
+        blockStart.resize(2 * n);
+        for (size_t i = 0; i < n; ++i) {
+            blockStart[i] = (*request.startVector)[i].real();
+            blockStart[i + n] = (*request.startVector)[i].imag();
+        }
+        blockRequest.startVector = &blockStart;
+    }
     SparseGeneralEigenResult result;
     result.vectors.resize(mat.rows(), 0);
     for (;;) {
+        // the real block problem is twice as large: scale a requested SubspaceDimension
+        if (request.subspaceDimension != 0) {
+            blockRequest.subspaceDimension = (int)std::min<indexType>(blockLimit,
+                std::max<indexType>(2 * (indexType)request.subspaceDimension, blockK + 1));
+        }
         SparseEigenResult blockResult = sparseSymmetricEigs(block, blockK, blockRequest);
         appendIndependentComplexVectors(blockResult, mat.rows(), k, result);
-        if (result.values.size() >= k || blockK == blockLimit - 1) {
+        // a larger block only helps when this one converged but held dependent vectors
+        if (result.values.size() >= k || blockK == blockLimit - 1
+            || blockResult.converged < blockK) {
             break;
         }
         blockK = blockLimit - 1;
     }
-    if (result.values.size() < k) {
-        Error(L"Nelson:linear_algebra:arpackFailed", L"ARPACK eigensolver failed.");
-    }
+    result.converged = (indexType)result.values.size();
+    padSparseGeneralEigenResultWithNaN(result, mat.rows(), k);
     return result;
 }
 //=============================================================================

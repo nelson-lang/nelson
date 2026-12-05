@@ -526,7 +526,13 @@ gatewayFileMetadata(const std::wstring& key, uintmax_t& fileSize, std::time_t& l
         return false;
     }
     FileSystemWrapper::Path path(key);
-    fileSize = FileSystemWrapper::Path::file_size(path);
+    // A cached library can be locked or pending deletion (a relocated runtime being
+    // removed): file_size then fails with access denied. Drop the entry, do not throw.
+    std::string sizeError;
+    fileSize = FileSystemWrapper::Path::file_size(path, sizeError);
+    if (!sizeError.empty()) {
+        return false;
+    }
     std::string errorMessage;
     lastWriteTime = FileSystemWrapper::Path::last_write_time(path, errorMessage);
     return true;
@@ -577,8 +583,14 @@ loadGatewayCache()
     }
 
     const auto compactCacheSize = static_cast<uintmax_t>(gatewayCacheDocument.dump().size());
-    if (cacheFileExists && FileSystemWrapper::Path::file_size(cacheFilename) != compactCacheSize) {
-        cacheChanged = true;
+    if (cacheFileExists) {
+        // The cache file is shared by concurrent Nelson processes: it can be locked.
+        std::string sizeError;
+        const uintmax_t cacheFileSize
+            = FileSystemWrapper::Path::file_size(cacheFilename, sizeError);
+        if (!sizeError.empty() || cacheFileSize != compactCacheSize) {
+            cacheChanged = true;
+        }
     }
 
     if (cacheChanged || gatewayCacheDocument != data) {
@@ -653,7 +665,12 @@ resolveGatewayLibrary(const std::wstring& libraryFullName, ResolvedGatewayLibrar
     resolved.cacheKey = canonicalError.empty()
         ? canonical.generic_wstring()
         : FileSystemWrapper::Path::normalize(fullPath.generic_wstring());
-    resolved.fileSize = FileSystemWrapper::Path::file_size(fullPath);
+    std::string sizeError;
+    resolved.fileSize = FileSystemWrapper::Path::file_size(fullPath, sizeError);
+    if (!sizeError.empty()) {
+        errorMessage = utf8_to_wstring(sizeError) + L": " + resolved.fullPath;
+        return false;
+    }
     std::string lastWriteError;
     resolved.lastWriteTime = FileSystemWrapper::Path::last_write_time(fullPath, lastWriteError);
     return true;

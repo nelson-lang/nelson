@@ -15,10 +15,15 @@
 namespace Nelson {
 //=============================================================================
 NLSLINEAR_ALGEBRA_IMPEXP ArrayOfVector
-EigsSparseDouble(int nLhs, const ArrayOfVector& argIn);
+EigsSparseDouble(int nLhs, const ArrayOfVector& argIn, bool singlePrecision = false);
 //=============================================================================
 NLSLINEAR_ALGEBRA_IMPEXP ArrayOfVector
-SvdsSparseDouble(int nLhs, const ArrayOfVector& argIn);
+SvdsSparseDouble(int nLhs, const ArrayOfVector& argIn, bool singlePrecision = false);
+//=============================================================================
+// validates the 'MaxIterations', 'SubspaceDimension' and 'Tolerance' name-value options of
+// eigs/svds (functionName: L"eigs" or L"svds") and returns the positional arguments (A, k, sigma)
+NLSLINEAR_ALGEBRA_IMPEXP ArrayOfVector
+SparseArpackPositionalArguments(const ArrayOfVector& argIn, const std::wstring& functionName);
 //=============================================================================
 } // namespace Nelson
 //=============================================================================

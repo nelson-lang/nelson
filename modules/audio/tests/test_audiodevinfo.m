@@ -45,25 +45,32 @@ if ismac()
   return
 end
 %=============================================================================
+% Ask for a format the first device reports as its own default: a fixed
+% 44100 Hz stereo request fails on devices that only run at 48000 Hz or on a
+% mono microphone (WDM-KS headsets, for example).
 OUTPUT_DEVICE = 0;
-R1 = audiodevinfo(OUTPUT_DEVICE, 44100, 16, 2);
+outRate = info.output(1).DefaultSampleRate;
+outChannels = min(2, info.output(1).MaxChannels);
+R1 = audiodevinfo(OUTPUT_DEVICE, outRate, 16, outChannels);
 asserts.istrue(R1 ~= -1);
-R2 = audiodevinfo(OUTPUT_DEVICE, R1, 44100, 16, 2);
+R2 = audiodevinfo(OUTPUT_DEVICE, R1, outRate, 16, outChannels);
 asserts.istrue(R2);
 %=============================================================================
 INPUT_DEVICE = 1;
-R3 = audiodevinfo(INPUT_DEVICE, 44100, 16, 2);
+inRate = info.input(1).DefaultSampleRate;
+inChannels = min(2, info.input(1).MaxChannels);
+R3 = audiodevinfo(INPUT_DEVICE, inRate, 16, inChannels);
 asserts.istrue(R3 ~= -1);
-R4 = audiodevinfo(INPUT_DEVICE, R3, 44100, 16, 2);
+R4 = audiodevinfo(INPUT_DEVICE, R3, inRate, 16, inChannels);
 asserts.istrue(R4);
 %=============================================================================
-if audiodevinfo(OUTPUT_DEVICE) > 0
-  support = audiodevinfo(OUTPUT_DEVICE, audiodevinfo(OUTPUT_DEVICE), 44100, 16, 2);
-  asserts.istrue(support);
-end
+% audiodevinfo(IO) is the number of devices, not a device ID: query the first
+% output device by its own ID.
+asserts.istrue(audiodevinfo(OUTPUT_DEVICE) > 0);
+outputID = info.output(1).ID;
+support = audiodevinfo(OUTPUT_DEVICE, outputID, outRate, 16, outChannels);
+asserts.istrue(support);
 %=============================================================================
-if audiodevinfo(OUTPUT_DEVICE) > 0
-  support = audiodevinfo(OUTPUT_DEVICE, audiodevinfo(OUTPUT_DEVICE), 961000, 16, 2);
-  asserts.isfalse(support);
-end
+support = audiodevinfo(OUTPUT_DEVICE, outputID, 961000, 16, 2);
+asserts.isfalse(support);
 %=============================================================================

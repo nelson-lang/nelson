@@ -76,9 +76,15 @@ invoke(probe, titleText, struct('operation', 'dockWidth', 'value', 420));
 pause(0.5); drawnow(); close(f); drawnow();
 f = figure('Name', titleText, 'NumberTitle', 'off', 'WindowStyle', 'normal', 'Position', [100 100 1100 700]);
 plot(1:3); settle(probe, titleText);
-for name = {'figurePropertiesDock', 'figureNavigationToolbar', 'figureLegendToolbar'}
+% The toolbars are restored; the properties inspector of a new figure starts closed
+% and opens at the saved width.
+for name = {'figureNavigationToolbar', 'figureLegendToolbar'}
   asserts.isequal(invoke(probe, titleText, struct('operation', 'visible', 'name', name{1})), int32(1));
 end
+asserts.isequal(invoke(probe, titleText, struct('operation', 'visible', 'name', 'figurePropertiesDock')), int32(0));
+invoke(probe, titleText, struct('operation', 'action', 'name', 'figurePropertiesAction'));
+settle(probe, titleText);
+asserts.isequal(invoke(probe, titleText, struct('operation', 'visible', 'name', 'figurePropertiesDock')), int32(1));
 width = invoke(probe, titleText, struct('operation', 'dockWidth'));
 asserts.istrue(abs(double(width) - 420) < 12, sprintf('Restored width: %d', width));
 close(f); dlclose(library);

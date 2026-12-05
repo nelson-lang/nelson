@@ -881,17 +881,16 @@ GOWindow::performPendingRepaint(bool immediate)
     }
     updateGraphicsChildPages(repaintTarget, immediate);
     if (immediate) {
-        // A window composed through the GL path (it hosts a QOpenGLWidget) defers even
-        // QWidget::repaint() to an update request on a coarse timer, about 31 ms per animation
-        // frame. Flush the events posted by the dirty marking first (they end in
-        // QWindow::requestUpdate, which arms updateRequestPending), then hand the window its
-        // update request directly so the paint happens synchronously.
+        // A window composed through the GL path (it hosts a QOpenGLWidget) turns
+        // QWidget::repaint() into a posted update request when the last composition is
+        // younger than one refresh period. Deliver the posted requests now so the paint and
+        // its single composition happen synchronously. Do not send the native window an
+        // update request: QWidgetWindow answers it with a repaint of the whole top level,
+        // which is deferred the same way and composes the window a second time per frame.
         QCoreApplication::sendPostedEvents(repaintTarget, 0);
         QCoreApplication::sendPostedEvents(this, 0);
         if (QWindow* nativeWindow = windowHandle()) {
             QCoreApplication::sendPostedEvents(nativeWindow, 0);
-            QEvent updateRequest(QEvent::UpdateRequest);
-            QCoreApplication::sendEvent(nativeWindow, &updateRequest);
         }
     }
     if (firstContent) {

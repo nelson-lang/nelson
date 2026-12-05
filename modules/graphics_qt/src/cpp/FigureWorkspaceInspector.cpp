@@ -139,6 +139,9 @@ FigureWorkspaceQt::createTools(QToolBar* primary, QAction* rotate, QAction* pan)
     createEnhancements(primary);
     connect(inspector, &QDockWidget::visibilityChanged, this, [this](bool visible) {
         if (visible) {
+            // A new figure opens with its inspector closed: apply the saved width
+            // when the inspector is shown, not only when it is shown at restore.
+            QTimer::singleShot(0, this, &FigureWorkspaceQt::restoreInspectorWidth);
             renderProperties();
             refresh();
         }
@@ -248,6 +251,28 @@ FigureWorkspaceQt::createTools(QToolBar* primary, QAction* rotate, QAction* pan)
     auto* showDetails = new QAction(this);
     showDetails->setObjectName("figureShowDetailsAction");
     showDetails->setCheckable(true);
+    connect(showNavigation, &QAction::toggled, this, [this](bool checked) {
+        navigationRequested = checked;
+        navigationToggledEarly = navigationToggledEarly || !preferencesReady;
+        syncVisibility();
+        schedulePreferences();
+        if (checked) {
+            // The bar shows the figure state: fetch it now instead of waiting for
+            // the next idle refresh.
+            refresh();
+        }
+    });
+    connect(showDetails, &QAction::toggled, this, [this](bool checked) {
+        detailsRequested = checked;
+        detailsToggledEarly = detailsToggledEarly || !preferencesReady;
+        syncVisibility();
+        schedulePreferences();
+        if (checked) {
+            // The bar shows the figure state: fetch it now instead of waiting for
+            // the next idle refresh.
+            refresh();
+        }
+    });
     auto* more = new QToolButton(primary);
     more->setObjectName("figureMoreActions");
     more->setText(tr("More"));

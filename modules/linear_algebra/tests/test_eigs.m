@@ -8,8 +8,8 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 % <--REUSE PROCESS-->
-asserts.isequal(nargin('eigs'), 2);
-asserts.isequal(nargout('eigs'), 2);
+asserts.isequal(nargin('eigs'), -1);
+asserts.isequal(nargout('eigs'), 3);
 %=============================================================================
 A = sparse([4 1 0; 1 3 0; 0 0 2]);
 try

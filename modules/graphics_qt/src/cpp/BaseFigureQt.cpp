@@ -15,7 +15,9 @@
 #include <QtGui/QPixmap>
 #include <QtGui/QRegion>
 #include <QtGui/QSurfaceFormat>
+#include <QtGui/QOpenGLContext>
 #include <QtGui/QOpenGLExtraFunctions>
+#include <QtGui/QOpenGLFunctions>
 #include <QtOpenGL/QOpenGLFramebufferObject>
 #include <QtWidgets/QApplication>
 #include <QtCore/QCoreApplication>
@@ -641,6 +643,23 @@ BaseFigureQt::initializeGL()
     hfig->setRenderingStateInvalid(true);
 }
 //=============================================================================
+// RenderOpenGL draws from client-side vertex arrays (glVertexPointer on host memory).
+// The QPainter overlay of the previous frame goes through the Qt OpenGL paint engine,
+// which can leave its vertex buffer bound: client array pointers are then read as
+// offsets into that buffer, and the driver reads out of bounds (crash in glDrawArrays
+// with the Windows ARM64 OpenGL driver). Unbind the buffers before each render.
+static void
+unbindVertexBuffers()
+{
+    QOpenGLContext* context = QOpenGLContext::currentContext();
+    if (!context) {
+        return;
+    }
+    QOpenGLFunctions* functions = context->functions();
+    functions->glBindBuffer(GL_ARRAY_BUFFER, 0);
+    functions->glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+}
+//=============================================================================
 void
 BaseFigureQt::paintGL()
 {
@@ -684,6 +703,7 @@ BaseFigureQt::paintGL()
     } else {
         glRenderer->resetSurface(0, 0, renderWidth, renderHeight, L"GL");
     }
+    unbindVertexBuffers();
     hfig->paintMe(*glRenderer);
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing);

@@ -23,6 +23,7 @@ Nelson 2.0 is a major release. Existing scripts run faster, larger projects can 
 - Block diagram editor for continuous, discrete, and physical (electrical, mechanical, thermal) models.
 - Simulation from the editor or from scripts with `sim`, `linmod`, and `trim`, with fixed-step and adaptive solvers.
 - C and Rust code generation, FMI 2.0/3.0 and SSP import and export.
+- The bundled FMI 2.0 and FMI 3.0 example FMUs include a Windows ARM64 library; FMI 2.0 FMUs are loaded from `binaries/aarch64-windows` on Windows ARM64.
 
 #### Web (preview)
 
@@ -76,7 +77,7 @@ Nelson 2.0 is a major release. Existing scripts run faster, larger projects can 
 - Breaking: `end` is required to close blocks, and a file whose name differs from its function name raises an error.
 - Breaking: `isapprox` compares element by element and takes a tolerance level or `AbsoluteTolerance`/`RelativeTolerance`; the previous behavior is `isapproxnorm`.
 - Linear algebra (`\`, `/`, `lu`, `det`, `chol`) is faster, handles `NaN`/`Inf` and edge cases more consistently, and gives the same results on every platform for small matrices.
-- More options for existing functions: `'like'` for `eps`, `realmax`, `intmax`, ..., `save -struct`, full matrices in `svds`, unsorted points in `interp1` and `spline`, `hgtransform` parents for `plot`, `surf`, `patch`, and `text`.
+- More options for existing functions: `'like'` for `eps`, `realmax`, `intmax`, ..., `save -struct`, `'Tolerance'`, `'MaxIterations'`, `'SubspaceDimension'` and start vectors for `eigs` (`'StartVector'`) and `svds` (`'LeftStartVector'`, `'RightStartVector'`), full matrices in `svds`, unsorted points in `interp1` and `spline`, `hgtransform` parents for `plot`, `surf`, `patch`, and `text`.
 - A function file on the path always takes precedence over a built-in of the same name.
 - `filewrite` is about 6 times faster on large text.
 - `patch` no longer widens manual axes limits (`XLim`, `YLim`, `ZLim`) to include the new patch.
@@ -85,6 +86,7 @@ Nelson 2.0 is a major release. Existing scripts run faster, larger projects can 
 - `Position`, `InnerPosition` and `OuterPosition` of figures, axes, charts, layouts, legends, colorbars, `uicontrol` and UI components, and `Position` of `rectangle`, accept only four finite numeric values with a non-negative width and height.
 - `heatmap` takes a figure, a UI container or a tiled layout as parent (no longer an axes), as first argument or with `'Parent'`, replaces the current axes of that container and is reported as a child of the container (`Children`, `findobj`, `gca`, `Parent`); `title`, `xlabel`, `ylabel`, `grid`, `colormap`, `clim` and `colorbar` act on the chart, `delete` removes it with its colorbar; `line` and `hggroup` given a `'Parent'` no longer create an axes in the current figure.
 - `drawnow`, `pause`, `figure`, `waitfor` and the prompt run every pending graphics and timer callback instead of one per call.
+- `eigs` and `svds` no longer stop with an error when ARPACK reaches its iteration limit: they return the values that converged, `NaN` for the others, and a warning, or a `flag` output (`[V, D, flag] = eigs(...)`). ARPACK is now also used on Windows ARM64.
 
 ### Removed
 

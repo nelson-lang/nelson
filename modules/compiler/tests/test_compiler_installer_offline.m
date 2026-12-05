@@ -19,7 +19,7 @@ __nelsonc_inno_engine__();
 try
 directory = tempname();
 mkdir(directory);
-cleanup = onCleanup(@() rmdir(directory, 's'));
+cleanup = onCleanup(@() remove_test_directory(directory));
 entry = fullfile(directory, 'offline_app.m');
 filewrite(entry, 'function offline_app(); if ~isdeployed() || ismodule(''compiler''); error(''Invalid installed runtime.''); end; disp(''OFFLINE_INSTALL_OK''); end');
 result = compiler.build.standaloneWindowsApplication(entry, 'OutputDir', fullfile(directory, 'build'));

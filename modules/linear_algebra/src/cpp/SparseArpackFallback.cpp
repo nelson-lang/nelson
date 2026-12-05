@@ -354,6 +354,10 @@ EigsSparseDenseFallback(int nLhs, const ArrayOfVector& argIn)
         retval << makeComplexDenseMatrix(vectors);
         retval << makeComplexDiagonal(values);
     }
+    if (nLhs > 2) {
+        // the dense eigensolver always converges
+        retval << ArrayOf::doubleScalar(0.0);
+    }
     return retval;
 }
 //=============================================================================

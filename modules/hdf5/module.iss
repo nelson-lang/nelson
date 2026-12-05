@@ -13,7 +13,7 @@ Source: {#RootPath}bin\{#BinPath}\libnlsHdf5.dll; DestDir: {app}\bin\{#BinPath}\
 Source: {#RootPath}bin\{#BinPath}\libnlsHdf5_builtin.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_HDF5};
 Source: {#RootPath}bin\{#BinPath}\hdf5.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_HDF5};
 Source: {#RootPath}bin\{#BinPath}\aec.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_HDF5};
-Source: {#RootPath}bin\{#BinPath}\z.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_HDF5};
+Source: {#RootPath}bin\{#BinPath}\{#ZLIB_DLL}; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_HDF5};
 Source: {#RootPath}bin\{#BinPath}\szip.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_HDF5};
 #ifdef NELSON_WOA64
 Source: {#RootPath}bin\{#BinPath}\hdf5_hl.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_HDF5};

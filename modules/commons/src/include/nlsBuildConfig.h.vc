@@ -42,11 +42,7 @@
 #define WITH_TBB 1
 #define WITH_GIF 1
 #define WITH_TIFF 1
-#ifdef _M_ARM64
-#define WITH_ARPACK 0
-#else
 #define WITH_ARPACK 1
-#endif
 //=============================================================================
 #define WITH_MEX_MODULE 1
 #define WITH_FFTW_MODULE 1

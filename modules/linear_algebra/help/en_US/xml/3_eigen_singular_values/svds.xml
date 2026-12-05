@@ -9,6 +9,7 @@
     <syntax_item>s = svds(A, k)</syntax_item>
     <syntax_item>s = svds(A, k, which)</syntax_item>
     <syntax_item>s = svds(A, k, sigma)</syntax_item>
+    <syntax_item>s = svds(A, k, sigma, Name, Value)</syntax_item>
     <syntax_item>[U, S, V, flag] = svds(...)</syntax_item>
   </syntax>
   <param_input>
@@ -28,6 +29,11 @@
     <param_input_item>
       <param_name>sigma</param_name>
       <param_description>a real scalar: the singular values closest to <b>sigma</b> are returned.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Name, Value</param_name>
+      <param_description
+      >optional name-value pairs, case-insensitive: &apos;LeftStartVector&apos; (nonzero finite vector of length size(A, 1)) and &apos;RightStartVector&apos; (nonzero finite vector of length size(A, 2)), initial vectors of the iteration, random by default; they must be real when <b>A</b> is real, and a single precision vector selects the single precision default tolerance. &apos;Tolerance&apos; (convergence tolerance of ARPACK, nonnegative real scalar, default 1e-10, or 1e-5 for single precision inputs; 0 selects the machine precision), &apos;MaxIterations&apos; (positive integer, maximum number of ARPACK restart iterations, default 100), and &apos;SubspaceDimension&apos; (number of Lanczos basis vectors, default max(3*k, 15) limited to min(size(A)); it must be between k + 2 and min(size(A))).</param_description>
     </param_input_item>
   </param_input>
   <param_output>
@@ -49,7 +55,7 @@
     </param_output_item>
     <param_output_item>
       <param_name>flag</param_name>
-      <param_description>0 when the singular values converged.</param_description>
+      <param_description>0 when all requested singular values converged, 1 otherwise.</param_description>
     </param_output_item>
   </param_output>
   <description>
@@ -61,6 +67,10 @@
       Tall matrices use the smaller normal problem when possible, and wide matrices use the corresponding transposed normal problem.</p>
     <p>
       When the optional ARPACK backend is not available, <b>svds</b> uses a dense fallback for small sparse matrices. Larger sparse matrices still require ARPACK to avoid excessive memory use.</p>
+    <p>
+      When ARPACK reaches its iteration limit before all requested singular values converge, <b>svds</b> returns the converged ones and sets the others (and their singular vectors) to NaN. Without the <b>flag</b> output, a warning <b>Nelson:svds:notAllConverged</b> reports how many converged.</p>
+    <p>
+      Increasing <b>MaxIterations</b> or <b>SubspaceDimension</b> usually helps <b>svds</b> converge; a larger subspace needs more memory per iteration. A larger <b>Tolerance</b> converges in fewer iterations but returns less accurate values. For a matrix with at least as many rows as columns, <b>RightStartVector</b> is used, otherwise <b>LeftStartVector</b>; when only the other one is given, it is multiplied by <b>A</b> (or its conjugate transpose) to get a start vector. Fixed start vectors make the results reproducible. Name-value pairs can follow <b>A</b>, <b>k</b> or <b>sigma</b>. The options are always checked, but only the ARPACK backend uses them: full matrices and the dense decompositions ignore them.</p>
     <p>
       Sparse single and sparse single-complex inputs are accepted. The selected singular-value problem is computed through the double-precision sparse backend, and dense outputs are converted back to single or single-complex when applicable.</p>
     <p>Full matrices are decomposed directly. Sparse matrices use the iterative solver when <b>k</b> is smaller than the smaller dimension, and the dense decomposition otherwise.</p>
@@ -97,6 +107,20 @@ s = svds(A, 2)
 s = svds(A, 2)
 ]]></example_item_data>
     </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[A = sparse(diag(1:1000));
+[U, S, V, flag] = svds(A, 3, 'MaxIterations', 1);
+diag(S)
+flag
+[U, S, V, flag] = svds(A, 3, 'SubspaceDimension', 40, 'MaxIterations', 500);
+diag(S)
+flag
+]]></example_item_data>
+    </example_item>
   </examples>
   <see_also>
     <see_also_item>
@@ -118,6 +142,14 @@ s = svds(A, 2)
     <history_item>
       <history_version>2.0.0</history_version>
       <history_description>full matrices, numeric sigma, flag output and k up to min(size(A)) supported.</history_description>
+    </history_item>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>singular values that did not converge are returned as NaN with a warning instead of an error.</history_description>
+    </history_item>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>&apos;LeftStartVector&apos;, &apos;RightStartVector&apos;, &apos;Tolerance&apos;, &apos;MaxIterations&apos; and &apos;SubspaceDimension&apos; name-value options added.</history_description>
     </history_item>
   </history>
   <authors>

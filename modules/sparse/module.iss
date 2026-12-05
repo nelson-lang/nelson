@@ -17,6 +17,10 @@ Source: {#RootPath}bin\{#BinPath}\libgfortran-5.dll; DestDir: {app}\bin\{#BinPat
 Source: {#RootPath}bin\{#BinPath}\libgcc_s_seh-1.dll; DestDir: {app}\bin\{#BinPath}\;
 Source: {#RootPath}bin\{#BinPath}\libquadmath-0.dll; DestDir: {app}\bin\{#BinPath}\;
 Source: {#RootPath}bin\{#BinPath}\libwinpthread-1.dll; DestDir: {app}\bin\{#BinPath}\;
+#else
+; ARM64: libarpack.dll embeds LAPACK and links the OpenBLAS runtime.
+Source: {#RootPath}bin\{#BinPath}\libarpack.dll; DestDir: {app}\bin\{#BinPath}\;
+Source: {#RootPath}bin\{#BinPath}\openblas.dll; DestDir: {app}\bin\{#BinPath}\;
 #endif
 ;==============================================================================
 Source: {#RootPath}bin\{#BinPath}\libnlsSparse.dll; DestDir: {app}\bin\{#BinPath}\;

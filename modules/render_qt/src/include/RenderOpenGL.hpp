@@ -163,8 +163,19 @@ private:
     // on the CPU: GL_LINE_STIPPLE draws nothing under clip planes on macOS.
     std::wstring m_lineStyle { L"-" };
     double m_lineWidthPoints = 0.5;
+    // Widest line the driver draws (frame buffer pixels), aliased and smooth. Some
+    // drivers (OpenGL over Direct3D 12 on Windows ARM64) only draw 1 pixel wide lines.
+    double m_maxAliasedLineWidth = 1.0;
+    double m_maxSmoothLineWidth = 1.0;
     void
     drawStyledLines(unsigned int primitive, const double* xyz, size_t vertexCount);
+    double
+    lineWidthDevicePixels() const;
+    bool
+    lineWidthNeedsEmulation(double widthDevicePixels) const;
+    void
+    drawWideLineSegments(const std::vector<double>& segments, const std::vector<double>& joins,
+        double widthDevicePixels);
     void
     configureLighting(bool enabled);
     void

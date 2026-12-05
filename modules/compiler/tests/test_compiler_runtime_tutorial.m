@@ -31,7 +31,7 @@ end
 
 function run_examples(code)
   eval(code{1});
-  cleanup = onCleanup(@() rmdir(work, 's'));
+  cleanup = onCleanup(@() remove_test_directory(work));
   eval(code{2});
   delete(entryA);
   delete(entryB);

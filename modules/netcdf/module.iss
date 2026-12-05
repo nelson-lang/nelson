@@ -16,7 +16,7 @@ Source: {#RootPath}bin\{#BinPath}\hdf5.dll; DestDir: {app}\bin\{#BinPath}\;Compo
 Source: {#RootPath}bin\{#BinPath}\hdf5_hl.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_NETCDF};
 Source: {#RootPath}bin\{#BinPath}\aec.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_NETCDF};
 Source: {#RootPath}bin\{#BinPath}\szip.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_NETCDF};
-Source: {#RootPath}bin\{#BinPath}\z.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_NETCDF};
+Source: {#RootPath}bin\{#BinPath}\{#ZLIB_DLL}; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_NETCDF};
 Source: {#RootPath}bin\{#BinPath}\libcurl.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_NETCDF};
 Source: {#RootPath}bin\{#BinPath}\tinyxml2.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_NETCDF};
 ;==============================================================================

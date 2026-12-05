@@ -12,6 +12,12 @@
 Source: {#RootPath}bin\{#BinPath}\libnlsGpu_engine.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_GPU_ENGINE};
 Source: {#RootPath}bin\{#BinPath}\libnlsGpu_engine_builtin.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_GPU_ENGINE};
 Source: {#RootPath}bin\{#BinPath}\webgpu_dawn.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_GPU_ENGINE};
+#ifdef NELSON_WOA64
+; ARM64 (vcpkg) Dawn links abseil_dll.dll and loads the DXC shader compiler.
+Source: {#RootPath}bin\{#BinPath}\abseil_dll.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_GPU_ENGINE};
+Source: {#RootPath}bin\{#BinPath}\dxcompiler.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_GPU_ENGINE};
+Source: {#RootPath}bin\{#BinPath}\dxil.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_GPU_ENGINE};
+#endif
 ;==============================================================================
 Source: {#RootPath}modules\{#MODULE_NAME}\loader.m; DestDir: {app}\modules\{#MODULE_NAME}\;Components: {#COMPONENT_GPU_ENGINE};
 Source: {#RootPath}modules\{#MODULE_NAME}\etc\startup.m; DestDir: {app}\modules\{#MODULE_NAME}\etc\;Components: {#COMPONENT_GPU_ENGINE};

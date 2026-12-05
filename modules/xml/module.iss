@@ -15,7 +15,7 @@ Source: {#RootPath}bin\{#BinPath}\charset-1.dll; DestDir: {app}\bin\{#BinPath}\;
 Source: {#RootPath}bin\{#BinPath}\libxml2.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_XML};
 ; libxml2 links zlib (z.dll); ship it with XML so the module loads without
 ; relying on another data module that happens to also ship z.dll.
-Source: {#RootPath}bin\{#BinPath}\z.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_XML};
+Source: {#RootPath}bin\{#BinPath}\{#ZLIB_DLL}; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_XML};
 Source: {#RootPath}bin\{#BinPath}\liblzma.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_XML};
 Source: {#RootPath}bin\{#BinPath}\libxslt.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_XML};
 ;==============================================================================

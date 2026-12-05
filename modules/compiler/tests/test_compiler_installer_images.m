@@ -19,7 +19,7 @@ end
 function check_images()
   directory = [tempname(), ' images ', char([28450, 23383])];
   mkdir(directory);
-  cleanup = onCleanup(@() rmdir(directory, 's'));
+  cleanup = onCleanup(@() remove_test_directory(directory));
   source = fullfile(directory, 'source');
   mkdir(source);
   entry = fullfile(source, 'branded.m');

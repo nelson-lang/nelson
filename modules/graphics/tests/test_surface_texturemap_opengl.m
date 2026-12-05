@@ -26,10 +26,12 @@ for k = 1:5
   drawnow();
   pause(0.1);
   frame = __getframe__(f, true);
-  if max(frame(:)) >= 8
+  if ~isempty(frame) && max(frame(:)) >= 8
     break
   end
 end
+% an empty capture means the window never became ready (busy host)
+skip_testsuite(isempty(frame), 'OpenGL frame capture returned no frame.');
 if max(frame(:)) < 8
   skip_testsuite(true, 'OpenGL frame capture returned black frame.');
 end

@@ -17,9 +17,15 @@ if(WIN32)
 
   set(HIGHS_INCLUDE_DIR "${_NELSON_HIGHS_ROOT}/include")
   set(HIGHS_LIBRARY "${_NELSON_HIGHS_ROOT}/lib/highs.lib")
-  set(HIGHS_Z_LIBRARY "${_NELSON_HIGHS_ROOT}/lib/z.lib")
   set(HIGHS_RUNTIME_DLL "${_NELSON_HIGHS_ROOT}/bin/highs.dll")
-  set(HIGHS_Z_RUNTIME_DLL "${_NELSON_HIGHS_ROOT}/bin/z.dll")
+  # zlib is named z.dll in the x64 bundle and libz.dll in the vcpkg ARM64 one.
+  if(EXISTS "${_NELSON_HIGHS_ROOT}/bin/z.dll")
+    set(HIGHS_Z_LIBRARY "${_NELSON_HIGHS_ROOT}/lib/z.lib")
+    set(HIGHS_Z_RUNTIME_DLL "${_NELSON_HIGHS_ROOT}/bin/z.dll")
+  else()
+    set(HIGHS_Z_LIBRARY "${_NELSON_HIGHS_ROOT}/lib/libz.lib")
+    set(HIGHS_Z_RUNTIME_DLL "${_NELSON_HIGHS_ROOT}/bin/libz.dll")
+  endif()
 
   if(NOT EXISTS "${HIGHS_INCLUDE_DIR}/highs/interfaces/highs_c_api.h"
     OR NOT EXISTS "${HIGHS_LIBRARY}"

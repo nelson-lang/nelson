@@ -118,6 +118,9 @@ private:
     bool propertiesDirty = true;
     bool navigationRequested = false;
     bool detailsRequested = false;
+    // Toggled before the saved preferences were restored: the toggle wins.
+    bool navigationToggledEarly = false;
+    bool detailsToggledEarly = false;
     int64 selected = 0;
     int64 selectedObject = 0;
     int64 inspectObject = -1;

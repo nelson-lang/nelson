@@ -1,0 +1,204 @@
+name: "Windows ARM64 Build"
+
+on:
+  workflow_call:
+
+jobs:
+  Windows_arm64:
+    name: Windows ARM64
+    runs-on: windows-11-arm
+    defaults:
+      run:
+        shell: cmd
+    timeout-minutes: 180
+    outputs:
+      version: ${{ steps.json_version.outputs.version }}
+
+    steps:
+      - name: Add msbuild to PATH
+        uses: microsoft/setup-msbuild@v3
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          architecture: "arm64"
+
+      # The Windows 11 Arm64 image has no winget: Node.js comes from setup-node (the
+      # dependency script then skips nvm), Just from setup-just, Inno Setup is preinstalled.
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: ".nvmrc"
+          architecture: "arm64"
+
+      - name: Install Just
+        uses: extractions/setup-just@v3
+
+      - name: Add Inno-setup to PATH
+        run: |
+          $dirs = @("${env:ProgramFiles(x86)}\Inno Setup 6", "$env:ProgramFiles\Inno Setup 6")
+          $dir = $dirs | Where-Object { Test-Path (Join-Path $_ "ISCC.exe") } | Select-Object -First 1
+          if (-not $dir) { Write-Error "Inno Setup 6 not found"; exit 1 }
+          Add-Content -Path $env:GITHUB_PATH -Value $dir
+        shell: powershell
+
+      # Tamper Protection keeps Defender on in the Windows 11 Arm64 image: try, do not fail
+      - name: Disable Windows Defender real-time scan
+        continue-on-error: true
+        run: Set-MpPreference -DisableRealtimeMonitoring $true
+        shell: powershell
+
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Get package version
+        uses: jaywcjlove/github-action-package@v2.1.0
+        id: json_version
+
+      - name: Update version
+        run: just -f justfile.win update_version
+
+      - name: Install dependencies
+        run: just -f justfile.win install_dependencies::arm64 remove-debug
+
+      - name: Build Nelson
+        run: just -f justfile.win build::arm64
+
+      - name: Set Python Environment for Nelson
+        run: just -f justfile.win setup_python::arm64
+
+      # No Julia environment: the Julia setup script fails when no Julia executable is found,
+      # and the runner provides no Windows ARM64 Julia.
+
+      - name: Copy Python in Nelson distribution
+        run: |
+          xcopy %Python_ROOT_DIR% %GITHUB_WORKSPACE%\modules\python_engine\thirdparty\python /E /I /Y
+          if exist %GITHUB_WORKSPACE%\modules\python_engine\thirdparty\python\python-3*.exe del %GITHUB_WORKSPACE%\modules\python_engine\thirdparty\python\python-3*.exe
+
+      - name: Build help
+        run: just -f justfile.win build_help::arm64
+
+      - name: Minimal tests
+        run: |
+          set NELSON_TERM_IS_UNICODE_SUPPORTED=TRUE
+          just -f justfile.win minimal_tests::arm64
+
+      - name: Create artifacts directory
+        run: |
+          if not exist "%GITHUB_WORKSPACE%\artifacts" mkdir "%GITHUB_WORKSPACE%\artifacts"
+
+      - name: Package Nelson
+        run: just -f justfile.win package::arm64
+
+      - name: Copy installer in artifacts directory
+        run: move "%GITHUB_WORKSPACE%\Nelson-*.exe" "%GITHUB_WORKSPACE%\artifacts\"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: nelson-installer-windows-arm64-${{ steps.json_version.outputs.version }}.${{ github.run_number }}
+          path: artifacts/
+
+  Windows_arm64_tests:
+    name: Windows ARM64 - Tests (Shard ${{ matrix.shard }}/5)
+    needs: Windows_arm64
+    runs-on: windows-11-arm
+    defaults:
+      run:
+        shell: cmd
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
+
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v8
+        with:
+          name: nelson-installer-windows-arm64-${{ needs.Windows_arm64.outputs.version }}.${{ github.run_number }}
+
+      - name: Install Nelson with installer
+        run: |
+          Nelson-${{ needs.Windows_arm64.outputs.version }}.%GITHUB_RUN_NUMBER%-ARM64.exe /SP- /VERYSILENT /ALLUSERS /DIR="C:\Program Files\Nelson ${{ needs.Windows_arm64.outputs.version }}.%GITHUB_RUN_NUMBER%"
+
+      - name: Create artifacts directory
+        run: |
+          if not exist "%GITHUB_WORKSPACE%\artifacts" mkdir "%GITHUB_WORKSPACE%\artifacts"
+
+      - name: Tests
+        env:
+          NELSON_TEST_SHARD_INDEX: ${{ matrix.shard }}
+          NELSON_TEST_SHARD_COUNT: 5
+          NELSON_TERM_IS_UNICODE_SUPPORTED: "TRUE"
+          TESTS_RESULT_DIR: ${{ github.workspace }}/artifacts
+        run: |
+          "C:\Program Files\Nelson ${{ needs.Windows_arm64.outputs.version }}.%GITHUB_RUN_NUMBER%\bin\ARM64\nelson-adv-cli" --noipc --quiet -f "C:\Program Files\Nelson ${{ needs.Windows_arm64.outputs.version }}.%GITHUB_RUN_NUMBER%\tools\tests_all\runtests_all.m"
+
+      - name: Rename test results with shard index
+        if: always()
+        run: |
+          Get-ChildItem "$env:GITHUB_WORKSPACE/artifacts" -File | ForEach-Object {
+            $newName = $_.BaseName + "-shard-${{ matrix.shard }}" + $_.Extension
+            Rename-Item $_.FullName -NewName $newName
+          }
+        shell: powershell
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: nelson-test-results-windows-arm64-shard-${{ matrix.shard }}-${{ needs.Windows_arm64.outputs.version }}.${{ github.run_number }}
+          path: artifacts/
+
+  Windows_arm64_merge_results:
+    name: Windows ARM64 - Merge Results
+    if: always()
+    needs: [Windows_arm64, Windows_arm64_tests]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+
+    steps:
+      # the test-reporter needs the git context, the merge step needs .github/scripts
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github
+
+      - name: Download all test results
+        uses: actions/download-artifact@v8
+        with:
+          pattern: nelson-test-results-windows-arm64-shard-*
+          merge-multiple: true
+          path: results/
+
+      # one result file per platform in the final artifact: the shard files stay only when the merge failed
+      - name: Merge shard results
+        id: merge
+        continue-on-error: true
+        run: python3 .github/scripts/merge_test_shards.py results
+
+      - name: Test Report
+        uses: dorny/test-reporter@v3
+        if: always()
+        with:
+          name: "Windows ARM64 Tests"
+          path: "results/tests_all-*.xml"
+          reporter: java-junit
+          fail-on-error: false
+          list-suites: failed
+          list-tests: failed
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: nelson-github-action-artifacts-windows-arm64-${{ needs.Windows_arm64.outputs.version }}.${{ github.run_number }}
+          path: results/
+
+      # the shard artifacts are merged into the final one above: they are deleted once it is
+      # uploaded (the read-only token of a pull request from a fork cannot delete them)
+      - name: Delete shard artifacts
+        if: steps.merge.outcome == 'success'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts?per_page=100" \
+            --jq '.artifacts[] | select(.name | startswith("nelson-test-results-windows-arm64-shard-")) | .id' \
+            | xargs -r -I{} gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/{}"

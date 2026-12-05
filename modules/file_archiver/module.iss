@@ -9,7 +9,7 @@
 ;==============================================================================
 #define MODULE_NAME "file_archiver"
 ;==============================================================================
-Source: {#RootPath}bin\{#BinPath}\z.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_FILE_ARCHIVER};
+Source: {#RootPath}bin\{#BinPath}\{#ZLIB_DLL}; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_FILE_ARCHIVER};
 ; Zstandard ZIP entries; absent when the third-party zstd folder was not present at build time.
 Source: {#RootPath}bin\{#BinPath}\zstd.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_FILE_ARCHIVER}; Flags: skipifsourcedoesntexist;
 ; libarchive and its dependencies.

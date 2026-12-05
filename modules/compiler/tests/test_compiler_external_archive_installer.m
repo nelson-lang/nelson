@@ -13,7 +13,7 @@ __nelsonc_inno_engine__();
 try
 directory = tempname();
 mkdir(directory);
-cleanup = onCleanup(@() rmdir(directory, 's'));
+cleanup = onCleanup(@() remove_test_directory(directory));
 source = fullfile(directory, 'source');
 mkdir(source);
 A = [1, 2; 3, 4];

@@ -12,9 +12,13 @@ check_failures();
 
 function check_failures()
   ncc('--help');
+  platform = 'x64';
+  if strcmp(computer('arch'), 'woa64')
+    platform = 'ARM64';
+  end
   directory = tempname();
   mkdir(directory);
-  cleanup = onCleanup(@() rmdir(directory, 's'));
+  cleanup = onCleanup(@() remove_test_directory(directory));
   entry = fullfile(directory, 'log_failure.m');
   filewrite(entry, 'function log_failure(); disp(''ENTRY_REACHED''); end');
   for windowed = [false, true]
@@ -30,7 +34,7 @@ function check_failures()
     restore = onCleanup(@() movefile(hidden, runtime));
     check_failure(app, log, 'Missing application runtime.');
     clear restore;
-    engine = fullfile(runtime, 'bin', 'x64', 'libnlsEngine.dll');
+    engine = fullfile(runtime, 'bin', platform, 'libnlsEngine.dll');
     fid = fopen(engine, 'rb'); bytes = fread(fid, Inf, '*uint8'); fclose(fid);
     filewrite(engine, 'invalid library');
     check_failure(app, log, 'Windows error 193');

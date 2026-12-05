@@ -2230,6 +2230,37 @@ nflowMakeDllPathUnique(char* dllPath)
         dllPath[FILENAME_MAX - 1] = '\0';
     }
 }
+// NOTE(Nelson): FMI 2.0 names binary folders win32/win64, linux32/linux64 and
+// darwin32/darwin64, "64" meaning 64-bit x86. Since FMI 2.0.4 other platforms
+// use the FMI 3.0 platform tuples, e.g. binaries/aarch64-windows. On such a host
+// the tuple folder is used when it holds the library, the historical folder
+// otherwise (e.g. a universal darwin64 binary on Apple Silicon).
+static void
+nflowFmi2BinaryFolder(
+    const char* unzippedLocation, const char* modelIdentifier, char* folder, size_t folderSize)
+{
+    folder[0] = '\0';
+#if defined(__aarch64__) || defined(__arm64__) || defined(_M_ARM64)
+    snprintf(folder, folderSize,
+        "%s" dirsep_str "binaries" dirsep_str arch_str "-" fmi3_system_str dirsep_str,
+        unzippedLocation);
+    char candidate[FILENAME_MAX] = { 0 };
+    snprintf(candidate, sizeof(candidate), "%s%s" dllext_str, folder, modelIdentifier);
+#ifdef _WIN32
+    if (GetFileAttributesA(candidate) != INVALID_FILE_ATTRIBUTES) {
+        return;
+    }
+#else
+    struct stat candidateStat;
+    if (stat(candidate, &candidateStat) == 0) {
+        return;
+    }
+#endif
+#endif
+    snprintf(folder, folderSize,
+        "%s" dirsep_str "binaries" dirsep_str fmi12_system_str bits_str dirsep_str,
+        unzippedLocation);
+}
 //! @brief Loads all DLL functions for FMI 1
 //! @param fmu FMU handle
 //! @returns True if load was successful
@@ -2436,21 +2467,19 @@ loadFunctionsFmi2(fmuHandle* fmu, fmi2Type fmuType)
     getcwd(cwd, sizeof(char) * FILENAME_MAX);
 #endif
 
+    const char* modelIdentifier = (fmuType == fmi2CoSimulation) ? fmu->fmi2.cs.modelIdentifier
+                                                                : fmu->fmi2.me.modelIdentifier;
+    // Binary folder on the form: /binaries/win64/ (see nflowFmi2BinaryFolder)
+    char binaryFolder[FILENAME_MAX] = { 0 };
+    nflowFmi2BinaryFolder(
+        fmu->unzippedLocation, modelIdentifier, binaryFolder, sizeof(binaryFolder));
+
     char dllPath[FILENAME_MAX] = { 0 };
     size_t max_num_chars_to_append = sizeof(dllPath) - 1;
-    strncat(dllPath, fmu->unzippedLocation, max_num_chars_to_append);
-
-    // Append on the form: /binaries/win64/
-    max_num_chars_to_append = sizeof(dllPath) - strlen(dllPath) - 1;
-    strncat(dllPath, dirsep_str "binaries" dirsep_str fmi12_system_str bits_str dirsep_str,
-        max_num_chars_to_append);
+    strncat(dllPath, binaryFolder, max_num_chars_to_append);
 
     max_num_chars_to_append = sizeof(dllPath) - strlen(dllPath) - 1;
-    if (fmuType == fmi2CoSimulation) {
-        strncat(dllPath, fmu->fmi2.cs.modelIdentifier, max_num_chars_to_append);
-    } else {
-        strncat(dllPath, fmu->fmi2.me.modelIdentifier, max_num_chars_to_append);
-    }
+    strncat(dllPath, modelIdentifier, max_num_chars_to_append);
 
     max_num_chars_to_append = sizeof(dllPath) - strlen(dllPath) - 1;
     strncat(dllPath, dllext_str, max_num_chars_to_append);
@@ -2459,12 +2488,7 @@ loadFunctionsFmi2(fmuHandle* fmu, fmi2Type fmuType)
     nflowMakeDllPathUnique(dllPath);
 
 #ifdef _WIN32
-    char dllDirectory[FILENAME_MAX] = { 0 };
-    max_num_chars_to_append = sizeof(dllDirectory) - 1;
-    strncat(dllDirectory, fmu->unzippedLocation, max_num_chars_to_append);
-    max_num_chars_to_append = sizeof(dllDirectory) - strlen(dllDirectory) - 1;
-    strncat(dllDirectory, dirsep_str "binaries" dirsep_str fmi12_system_str bits_str dirsep_str,
-        max_num_chars_to_append);
+    const char* dllDirectory = binaryFolder;
     BOOL success = SetDllDirectoryA(dllDirectory);
     if (!success) {
         fprintf(stderr, "Loading DLL %s failed:\nFailed to set DLL directory %s", dllPath,

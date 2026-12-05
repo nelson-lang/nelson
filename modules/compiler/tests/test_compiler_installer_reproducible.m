@@ -21,7 +21,7 @@ end
 function check_reproducible()
   directory = [tempname(), ' repro ', char([28450, 23383])];
   mkdir(directory);
-  cleanup = onCleanup(@() rmdir(directory, 's'));
+  cleanup = onCleanup(@() remove_test_directory(directory));
   sources = {};
   applications = {};
   snapshots = {};

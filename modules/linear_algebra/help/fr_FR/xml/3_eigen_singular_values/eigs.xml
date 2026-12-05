@@ -9,7 +9,9 @@
     <syntax_item>d = eigs(A, k)</syntax_item>
     <syntax_item>d = eigs(A, k, which)</syntax_item>
     <syntax_item>d = eigs(A, k, sigma)</syntax_item>
+    <syntax_item>d = eigs(A, k, sigma, Name, Value)</syntax_item>
     <syntax_item>[V, D] = eigs(...)</syntax_item>
+    <syntax_item>[V, D, flag] = eigs(...)</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -30,6 +32,11 @@
       <param_description
       >un scalaire fini. Les valeurs propres les plus proches de sigma sont calculées en mode shift-invert. Les valeurs complexes de sigma sont prises en charge pour les matrices creuses complexes.</param_description>
     </param_input_item>
+    <param_input_item>
+      <param_name>Name, Value</param_name>
+      <param_description
+      >paires nom-valeur optionnelles, insensibles à la casse : &apos;StartVector&apos; (vecteur fini non nul de longueur size(A, 1), utilisé comme vecteur résiduel initial d'ARPACK, aléatoire par défaut ; il doit être réel lorsque <b>A</b> est réelle, et un vecteur en simple précision sélectionne la tolérance par défaut de la simple précision), &apos;Tolerance&apos; (tolérance de convergence d'ARPACK, scalaire réel strictement positif, 1e-14 par défaut, ou 1e-6 pour les entrées en simple précision), &apos;MaxIterations&apos; (entier positif, nombre maximal d'itérations de redémarrage d'ARPACK, 300 par défaut) et &apos;SubspaceDimension&apos; (nombre de vecteurs de la base de Lanczos/Arnoldi, max(2*k, 20) par défaut, limité à la dimension de la matrice ; il doit valoir au moins k + 1 pour les matrices réelles symétriques, k + 2 sinon, et au plus la dimension de la matrice).</param_description>
+    </param_input_item>
   </param_input>
   <param_output>
     <param_output_item>
@@ -44,6 +51,10 @@
       <param_name>D</param_name>
       <param_description>matrice diagonale dense contenant les valeurs propres sélectionnées.</param_description>
     </param_output_item>
+    <param_output_item>
+      <param_name>flag</param_name>
+      <param_description>0 quand toutes les valeurs propres demandées ont convergé, 1 sinon.</param_description>
+    </param_output_item>
   </param_output>
   <description>
     <p>
@@ -54,6 +65,10 @@
       <b>eigs(A, k, which)</b> sélectionne les valeurs propres par module, partie réelle ou partie imaginaire. Les valeurs &apos;la&apos; et &apos;sa&apos; sont acceptées comme alias des plus grandes et plus petites valeurs algébriques sur les matrices réelles symétriques.</p>
     <p>
       <b>eigs(A, k, sigma)</b> sélectionne les valeurs propres les plus proches du scalaire <b>sigma</b>.</p>
+    <p>
+      Lorsque ARPACK atteint sa limite d'itérations avant que toutes les valeurs propres demandées aient convergé, <b>eigs</b> renvoie celles qui ont convergé et met les autres (ainsi que leurs vecteurs propres) à NaN. Sans la sortie <b>flag</b>, un avertissement <b>Nelson:eigs:notAllConverged</b> indique combien ont convergé.</p>
+    <p>
+      Augmenter <b>MaxIterations</b> ou <b>SubspaceDimension</b> aide généralement <b>eigs</b> à converger ; un sous-espace plus grand demande plus de mémoire par itération. Une <b>Tolerance</b> plus grande converge en moins d'itérations mais renvoie des valeurs moins précises. Un <b>StartVector</b> fixé rend les résultats reproductibles, et un vecteur proche des vecteurs propres cherchés accélère la convergence. Les paires nom-valeur peuvent suivre <b>A</b>, <b>k</b> ou <b>sigma</b>, par exemple <b>eigs(A, 3, &apos;SubspaceDimension&apos;, 40)</b>. Ces options ne concernent que le backend ARPACK et sont ignorées par le fallback dense.</p>
     <p>
       Lorsque le backend optionnel ARPACK n'est pas disponible, <b>eigs</b> utilise un fallback dense pour les petites matrices creuses. Les matrices creuses plus grandes nécessitent toujours ARPACK afin d'éviter une utilisation mémoire excessive.</p>
     <p>
@@ -99,6 +114,20 @@ d = eigs(A, 2, 2 + 0.5i)
 d = eigs(A, 2)
 ]]></example_item_data>
     </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[A = sparse(diag(1:1000));
+[V, D, flag] = eigs(A, 3, 'MaxIterations', 1);
+diag(D)
+flag
+[V, D, flag] = eigs(A, 3, 'SubspaceDimension', 40, 'MaxIterations', 500);
+diag(D)
+flag
+]]></example_item_data>
+    </example_item>
   </examples>
   <see_also>
     <see_also_item>
@@ -116,6 +145,14 @@ d = eigs(A, 2)
     <history_item>
       <history_version>2.0.0</history_version>
       <history_description>entrées sparse single et sparse single complexes prises en charge via le backend sparse en double précision.</history_description>
+    </history_item>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>sortie flag ajoutée. Les valeurs propres qui n'ont pas convergé sont renvoyées à NaN avec un avertissement au lieu d'une erreur.</history_description>
+    </history_item>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>options nom-valeur &apos;StartVector&apos;, &apos;Tolerance&apos;, &apos;MaxIterations&apos; et &apos;SubspaceDimension&apos; ajoutées.</history_description>
     </history_item>
   </history>
   <authors>

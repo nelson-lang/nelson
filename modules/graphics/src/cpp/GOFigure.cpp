@@ -10,6 +10,7 @@
 #include <math.h>
 #include <algorithm>
 #include <cmath>
+#include <optional>
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
 #include "GOFigure.hpp"
@@ -65,6 +66,10 @@ static constexpr double AXES_DARK_FOREGROUND = 217.0 / 255.0;
 static constexpr double THEME_COLOR_TOLERANCE = 1e-12;
 static const wchar_t* FIGURE_HANDLE_VISIBILITY_DICT[4]
     = { GO_PROPERTY_VALUE_ON_STR, L"callback", GO_PROPERTY_VALUE_OFF_STR, 0 };
+//=============================================================================
+// Figure whose paintMe is folding pending object state in before drawing. A repaint that
+// state settling asks for is drawn by that same pass, so it must not queue another frame.
+static thread_local GOFigure* figureSettlingForPaint = nullptr;
 //=============================================================================
 std::vector<double>
 defaultFigurePosition()
@@ -437,7 +442,7 @@ GOFigure::repaintInternal(bool immediate)
     }
     if (immediate) {
         m_win->requestHostRepaintNow();
-    } else {
+    } else if (figureSettlingForPaint != this) {
         m_win->requestHostRepaint();
     }
 }
@@ -707,6 +712,16 @@ GOFigure::paintMe(RenderInterface& gc)
         // Fold in children attached since the last recompute before the
         // colorbars/legends read the axes limits: their updateState() runs ahead of
         // the axes' own paintMe, so a dirty axes would hand them stale values.
+        struct SettlingScope
+        {
+            GOFigure* previous;
+            explicit SettlingScope(GOFigure* figure) : previous(figureSettlingForPaint)
+            {
+                figureSettlingForPaint = figure;
+            }
+            ~SettlingScope() { figureSettlingForPaint = previous; }
+        };
+        std::optional<SettlingScope> settling(std::in_place, this);
         for (int64 childHandle : handlesChildren) {
             GOAxis* axis = dynamic_cast<GOAxis*>(findGraphicsObject(childHandle, false));
             if (axis) {
@@ -729,6 +744,7 @@ GOFigure::paintMe(RenderInterface& gc)
                 bubbleLegend->updateState();
             }
         }
+        settling.reset();
 
         for (ompIndexType i = 0; i < (ompIndexType)handlesChildren.size(); i++) {
             if (handlesCurrentAxes.empty()) {

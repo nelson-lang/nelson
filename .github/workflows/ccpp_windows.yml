@@ -96,6 +96,18 @@ jobs:
           name: nelson-installer-windows-amd64-${{ steps.json_version.outputs.version }}.${{ github.run_number }}
           path: artifacts/
 
+  # on master the ARM64 build starts at once, elsewhere it waits for a green win64 build
+  Windows_arm64:
+    name: Windows ARM64
+    if: github.ref == 'refs/heads/master'
+    uses: ./.github/workflows/ccpp_windows_arm64.yml
+
+  Windows_arm64_gated:
+    name: Windows ARM64
+    if: github.ref != 'refs/heads/master'
+    needs: Windows_win64
+    uses: ./.github/workflows/ccpp_windows_arm64.yml
+
   Windows_win64_benchs:
     name: Windows 64 bits - Benchmarks
     needs: Windows_win64

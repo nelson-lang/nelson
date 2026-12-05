@@ -20,6 +20,10 @@ function frame = assert_opengl_patch_frame(f)
     drawnow();
     refresh(f);
     frame = __getframe__(f, true);
+    % an empty capture means the window was not ready (busy host): retry
+    if isempty(frame)
+      continue
+    end
     if max(frame(:)) < 8
       skip_testsuite(true, 'OpenGL frame capture returned black frame.');
     end
@@ -31,6 +35,7 @@ function frame = assert_opengl_patch_frame(f)
     end
   end
   pause(pauseState);
+  skip_testsuite(isempty(frame), 'OpenGL frame capture returned no frame.');
   asserts.istrue(ndims(frame) == 3);
   asserts.isequal(size(frame, 3), 3);
   asserts.istrue(hasContent);

@@ -11,6 +11,11 @@
 probePath = getenv('NELSON_QT_WORKSPACE_PROBE');
 skip_testsuite(isempty(probePath) || ~isfile(probePath), ...
   'Build the Qt workspace probe and set NELSON_QT_WORKSPACE_PROBE.');
+% Start from the default workspace preferences: a toolbar toggle saved by
+% another test must not change the initial state.
+settingsPath = [tempname(), '.ini'];
+previousSettings = getenv('NELSON_QT_FIGURE_SETTINGS');
+setenv('NELSON_QT_FIGURE_SETTINGS', settingsPath);
 library = dlopen(probePath);
 probe = dlsym(library, 'figureWorkspaceProbe', 'int32', {'cstring', 'cstring'});
 titleText = 'Qt workspace controls';
@@ -115,6 +120,8 @@ asserts.isequal(invoke(probe, titleText, struct('operation', 'marker', 'handle',
 asserts.isequal(invoke(probe, titleText, struct('operation', 'selectedObject', 'handle', thirdHandle)), int32(1));
 close(figureObject);
 dlclose(library);
+setenv('NELSON_QT_FIGURE_SETTINGS', previousSettings);
+if isfile(settingsPath), delete(settingsPath); end
 
 function pickCenter(probe, titleText, figureObject)
   geometry = __figure_native_geometry__(figureObject);

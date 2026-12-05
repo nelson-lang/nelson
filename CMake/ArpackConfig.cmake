@@ -17,11 +17,6 @@ if(WITHOUT_ARPACK)
 endif()
 
 if(WIN32)
-  if(NELSON_WINDOWS_PLATFORM_NAME STREQUAL "ARM64")
-    message(STATUS "ARPACK not available on Windows ARM64.")
-    return()
-  endif()
-
   set(_nelson_arpack_root "${NELSON_WINDOWS_THIRDPARTY_ROOT}/arpack-ng")
   find_library(ARPACK_LIBRARY
     NAMES

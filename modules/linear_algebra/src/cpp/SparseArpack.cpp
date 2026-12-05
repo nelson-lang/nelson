@@ -35,19 +35,59 @@ struct SparseEigenResult
 {
     Eigen::MatrixXd vectors;
     std::vector<double> values;
+    // number of leading values that converged; the others are NaN
+    indexType converged = 0;
 };
 //=============================================================================
 struct SparseGeneralEigenResult
 {
     Eigen::MatrixXcd vectors;
     std::vector<std::complex<double>> values;
+    // number of leading values that converged; the others are NaN
+    indexType converged = 0;
 };
+//=============================================================================
+// Default options. eigs: 300 iterations, subspace dimension max(2k, 20), tolerance 1e-14
+// (1e-6 for single precision inputs). svds: 100 iterations, subspace dimension max(3k, 15),
+// tolerance 1e-10 (1e-5 for single precision inputs). A tolerance of 0 lets ARPACK use the
+// machine precision.
+static constexpr int ARPACK_DEFAULT_MAX_ITERATIONS = 300;
+static constexpr double EIGS_DEFAULT_TOLERANCE = 1e-14;
+static constexpr double EIGS_DEFAULT_SINGLE_TOLERANCE = 1e-6;
+static constexpr int SVDS_DEFAULT_MAX_ITERATIONS = 100;
+static constexpr double SVDS_DEFAULT_TOLERANCE = 1e-10;
+static constexpr double SVDS_DEFAULT_SINGLE_TOLERANCE = 1e-5;
 //=============================================================================
 struct SparseEigsRequest
 {
     std::string which;
     bool shiftInvert;
     doublecomplex sigma;
+    int maxIterations = ARPACK_DEFAULT_MAX_ITERATIONS;
+    int subspaceDimension = 0;
+    double tolerance = 0.0;
+    // initial residual vector of ARPACK (nullptr: random); its size is the problem dimension
+    const std::vector<doublecomplex>* startVector = nullptr;
+};
+//=============================================================================
+// StartVector, LeftStartVector or RightStartVector option
+struct ArpackStartVector
+{
+    bool given = false;
+    bool isComplex = false;
+    bool isSingle = false;
+    std::vector<doublecomplex> values;
+};
+//=============================================================================
+// name-value options as given: 0 (or a negative tolerance) means not specified
+struct SparseEigsOptions
+{
+    int maxIterations = 0;
+    int subspaceDimension = 0;
+    double tolerance = -1.0;
+    ArpackStartVector startVector; // eigs
+    ArpackStartVector leftStartVector; // svds
+    ArpackStartVector rightStartVector; // svds
 };
 //=============================================================================
 static bool
@@ -114,6 +154,163 @@ toLowerAscii(std::string value)
     std::transform(value.begin(), value.end(), value.begin(),
         [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     return value;
+}
+//=============================================================================
+static bool
+isEigsOptionName(const ArrayOf& arg, std::string& name, const std::wstring& functionName)
+{
+    if (!(arg.isRowVectorCharacterArray() || arg.isScalarStringArray())) {
+        return false;
+    }
+    std::string lowered = toLowerAscii(arg.asUtf8String());
+    bool known
+        = lowered == "maxiterations" || lowered == "subspacedimension" || lowered == "tolerance";
+    if (functionName == L"svds") {
+        known = known || lowered == "leftstartvector" || lowered == "rightstartvector";
+    } else {
+        known = known || lowered == "startvector";
+    }
+    if (known) {
+        name = lowered;
+    }
+    return known;
+}
+//=============================================================================
+// a nonzero finite numeric vector; its length is checked by the solver
+static ArpackStartVector
+getEigsStartVectorOption(
+    const ArrayOf& value, const wchar_t* name, const std::wstring& functionName)
+{
+    ArpackStartVector start;
+    bool valid = value.isNumeric() && !value.isSparse() && value.isVector() && !value.isEmpty();
+    if (valid) {
+        start.isComplex = value.isComplex();
+        start.isSingle = value.isSingleClass();
+        ArrayOf converted(value);
+        indexType count = converted.numel();
+        start.values.resize((size_t)count);
+        if (start.isComplex) {
+            converted.promoteType(NLS_DCOMPLEX);
+            const auto* data = (const doublecomplex*)converted.dataPointer();
+            std::copy(data, data + count, start.values.begin());
+        } else {
+            converted.promoteType(NLS_DOUBLE);
+            const auto* data = (const double*)converted.dataPointer();
+            for (indexType i = 0; i < count; ++i) {
+                start.values[(size_t)i] = doublecomplex(data[i], 0.0);
+            }
+        }
+        bool nonZero = false;
+        for (const doublecomplex& v : start.values) {
+            valid = valid && std::isfinite(v.real()) && std::isfinite(v.imag());
+            nonZero = nonZero || v != doublecomplex(0.0, 0.0);
+        }
+        valid = valid && nonZero;
+    }
+    if (!valid) {
+        Error(L"Nelson:" + functionName + L":invalidStartVector",
+            L"%s must be a nonzero finite numeric vector.", name);
+    }
+    start.given = true;
+    return start;
+}
+//=============================================================================
+static int
+getEigsPositiveIntegerOption(
+    const ArrayOf& value, const wchar_t* name, const std::wstring& functionName)
+{
+    bool valid = (value.isNumeric() || value.isLogical()) && !value.isComplex() && !value.isSparse()
+        && value.isScalar();
+    double v = valid ? value.asDoubleScalar() : 0.0;
+    if (!valid || !std::isfinite(v) || v < 1.0 || v != std::floor(v)
+        || v > (double)std::numeric_limits<int>::max()) {
+        Error(L"Nelson:" + functionName + L":invalidPositiveIntegerOption",
+            L"%s must be a positive integer scalar.", name);
+    }
+    return static_cast<int>(v);
+}
+//=============================================================================
+// Tolerance: a positive real scalar for eigs, a nonnegative one for svds
+static double
+getEigsToleranceOption(const ArrayOf& value, const std::wstring& functionName)
+{
+    const bool allowZero = functionName == L"svds";
+    bool valid = (value.isNumeric() || value.isLogical()) && !value.isComplex() && !value.isSparse()
+        && value.isScalar();
+    double v = valid ? value.asDoubleScalar() : -1.0;
+    if (!valid || !std::isfinite(v) || v < 0.0 || (v == 0.0 && !allowZero)) {
+        if (allowZero) {
+            Error(L"Nelson:svds:invalidTolerance", L"Tolerance must be a nonnegative real scalar.");
+        }
+        Error(L"Nelson:eigs:invalidTolerance", L"Tolerance must be a positive real scalar.");
+    }
+    return v;
+}
+//=============================================================================
+// eigs/svds(A, k, sigma, Name, Value, ...): returns the positional arguments (A, k, sigma) and
+// reads the name-value options. A text argument naming an option starts the name-value part.
+// Error identifiers use the calling function name (Nelson:eigs:... or Nelson:svds:...).
+static ArrayOfVector
+splitEigsOptions(
+    const ArrayOfVector& argIn, const std::wstring& functionName, SparseEigsOptions& options)
+{
+    size_t i = 1;
+    std::string name;
+    while (i < argIn.size() && i < 3 && !isEigsOptionName(argIn[i], name, functionName)) {
+        ++i;
+    }
+    // eigs(A, k, 'Foo', 1): the odd text argument is a misspelled option name, not WHICH
+    if ((argIn.size() - i) % 2 != 0 && i > 1
+        && (argIn[i - 1].isRowVectorCharacterArray() || argIn[i - 1].isScalarStringArray())
+        && !isEigsOptionName(argIn[i], name, functionName)) {
+        --i;
+    }
+    ArrayOfVector positional;
+    for (size_t j = 0; j < i; ++j) {
+        positional << argIn[j];
+    }
+    if ((argIn.size() - i) % 2 != 0) {
+        Error(L"Nelson:" + functionName + L":nameValueNotPaired",
+            L"Name-value arguments must be paired.");
+    }
+    for (; i < argIn.size(); i += 2) {
+        if (!isEigsOptionName(argIn[i], name, functionName)) {
+            if (functionName == L"svds") {
+                Error(L"Nelson:svds:unknownOption",
+                    L"Unknown option: valid options are 'LeftStartVector', 'MaxIterations', "
+                    L"'RightStartVector', 'SubspaceDimension' and 'Tolerance'.");
+            }
+            Error(L"Nelson:eigs:unknownOption",
+                L"Unknown option: valid options are 'MaxIterations', 'StartVector', "
+                L"'SubspaceDimension' and 'Tolerance'.");
+        }
+        if (name == "startvector") {
+            options.startVector
+                = getEigsStartVectorOption(argIn[i + 1], L"StartVector", functionName);
+        } else if (name == "leftstartvector") {
+            options.leftStartVector
+                = getEigsStartVectorOption(argIn[i + 1], L"LeftStartVector", functionName);
+        } else if (name == "rightstartvector") {
+            options.rightStartVector
+                = getEigsStartVectorOption(argIn[i + 1], L"RightStartVector", functionName);
+        } else if (name == "tolerance") {
+            options.tolerance = getEigsToleranceOption(argIn[i + 1], functionName);
+        } else if (name == "maxiterations") {
+            options.maxIterations
+                = getEigsPositiveIntegerOption(argIn[i + 1], L"MaxIterations", functionName);
+        } else {
+            options.subspaceDimension
+                = getEigsPositiveIntegerOption(argIn[i + 1], L"SubspaceDimension", functionName);
+        }
+    }
+    return positional;
+}
+//=============================================================================
+ArrayOfVector
+SparseArpackPositionalArguments(const ArrayOfVector& argIn, const std::wstring& functionName)
+{
+    SparseEigsOptions options;
+    return splitEigsOptions(argIn, functionName, options);
 }
 //=============================================================================
 static std::string
@@ -356,12 +553,66 @@ extern "C"
         int* info, size_t howmny_len, size_t bmat_len, size_t which_len);
 }
 //=============================================================================
+// ncv: the requested SubspaceDimension, checked against ARPACK bounds (nev + minExtra <= ncv
+// <= n, minExtra = 1 for real symmetric problems and 2 otherwise), or the default.
+static int
+getArpackSubspaceDimension(const SparseEigsRequest& request, int n, int nev, int minExtra)
+{
+    if (request.subspaceDimension == 0) {
+        return std::min(n, std::max(20, std::max(nev + 2, 2 * nev + 1)));
+    }
+    const int lowest = nev + minExtra;
+    if (request.subspaceDimension < lowest || request.subspaceDimension > n) {
+        Error(L"Nelson:eigs:invalidSubspaceDimension",
+            L"SubspaceDimension must be an integer between %d and %d.", lowest, n);
+    }
+    return request.subspaceDimension;
+}
+//=============================================================================
+// ?aupd info: 0 = converged, 1 = maximum number of iterations reached (iparam[4] then holds
+// the number of converged Ritz values), any other value is a real failure.
+static int
+getArpackConvergedCount(int info, const int* iparam, int nev)
+{
+    if (info == 0) {
+        return nev;
+    }
+    if (info != 1) {
+        Error(L"Nelson:eigs:solverFailed", L"%s failed.", L"ARPACK eigensolver");
+    }
+    return std::max(0, std::min(nev, iparam[4]));
+}
+//=============================================================================
+static void
+padSparseEigenResultWithNaN(SparseEigenResult& result, indexType n, indexType k)
+{
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    const Eigen::Index first = (Eigen::Index)result.values.size();
+    result.values.resize((size_t)k, nan);
+    result.vectors.conservativeResize((Eigen::Index)n, (Eigen::Index)k);
+    for (Eigen::Index col = first; col < (Eigen::Index)k; ++col) {
+        result.vectors.col(col).setConstant(nan);
+    }
+}
+//=============================================================================
+static void
+padSparseGeneralEigenResultWithNaN(SparseGeneralEigenResult& result, indexType n, indexType k)
+{
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    const Eigen::Index first = (Eigen::Index)result.values.size();
+    result.values.resize((size_t)k, std::complex<double>(nan, 0.0));
+    result.vectors.conservativeResize((Eigen::Index)n, (Eigen::Index)k);
+    for (Eigen::Index col = first; col < (Eigen::Index)k; ++col) {
+        result.vectors.col(col).setConstant(std::complex<double>(nan, 0.0));
+    }
+}
+//=============================================================================
 static SparseEigenResult
 sparseSymmetricEigs(const SparseDoubleMatrix& mat, indexType k, const SparseEigsRequest& request)
 {
     int n = static_cast<int>(mat.rows());
     int nev = static_cast<int>(k);
-    int ncv = std::min(n, std::max(20, std::max(nev + 2, 2 * nev + 1)));
+    int ncv = getArpackSubspaceDimension(request, n, nev, 1);
     int ido = 0;
     int info = 0;
     int ldv = n;
@@ -372,15 +623,21 @@ sparseSymmetricEigs(const SparseDoubleMatrix& mat, indexType k, const SparseEigs
     if (request.shiftInvert) {
         shiftSolver = factorizeShiftedSparseMatrix(mat, request.sigma.real());
     }
-    double tol = 0.0;
+    double tol = request.tolerance;
     std::vector<double> resid(n, 0.0);
+    if (request.startVector != nullptr) {
+        for (int i = 0; i < n; ++i) {
+            resid[(size_t)i] = (*request.startVector)[(size_t)i].real();
+        }
+        info = 1;
+    }
     std::vector<double> v(static_cast<size_t>(n) * ncv, 0.0);
     int iparam[11] = {};
     int ipntr[11] = {};
     std::vector<double> workd(static_cast<size_t>(3) * n, 0.0);
     std::vector<double> workl(lworkl, 0.0);
     iparam[0] = 1;
-    iparam[2] = 300;
+    iparam[2] = request.maxIterations;
     iparam[6] = request.shiftInvert ? 3 : 1;
     do {
         dsaupd_(&ido, &bmat, &n, arpackWhich.data(), &nev, &tol, resid.data(), &ncv, v.data(), &ldv,
@@ -399,8 +656,12 @@ sparseSymmetricEigs(const SparseDoubleMatrix& mat, indexType k, const SparseEigs
             }
         }
     } while (ido == 1 || ido == -1);
-    if (info != 0) {
-        Error(L"Nelson:eigs:solverFailed", L"%s failed.", L"ARPACK eigensolver");
+    int nconv = getArpackConvergedCount(info, iparam, nev);
+    if (nconv == 0) {
+        SparseEigenResult result;
+        result.vectors.resize(n, 0);
+        padSparseEigenResultWithNaN(result, n, nev);
+        return result;
     }
     int rvec = 1;
     char howmny = 'A';
@@ -415,7 +676,8 @@ sparseSymmetricEigs(const SparseDoubleMatrix& mat, indexType k, const SparseEigs
         Error(L"Nelson:eigs:eigenvectorExtractionFailed", L"%s failed.",
             L"ARPACK eigenvector extraction");
     }
-    std::vector<size_t> order(values.size());
+    // only the first nconv Ritz pairs are meaningful when ARPACK did not fully converge
+    std::vector<size_t> order(static_cast<size_t>(nconv));
     std::iota(order.begin(), order.end(), 0);
     std::sort(order.begin(), order.end(), [&values, &request](size_t a, size_t b) {
         if (request.shiftInvert) {
@@ -429,8 +691,9 @@ sparseSymmetricEigs(const SparseDoubleMatrix& mat, indexType k, const SparseEigs
         return orderDoubleEigenvalue(values[a], values[b], request.which);
     });
     SparseEigenResult result;
-    result.vectors.resize(n, nev);
-    result.values.resize(values.size());
+    result.converged = (indexType)nconv;
+    result.vectors.resize(n, nconv);
+    result.values.resize(order.size());
     for (size_t dst = 0; dst < order.size(); ++dst) {
         size_t src = order[dst];
         result.values[dst] = values[src];
@@ -438,6 +701,7 @@ sparseSymmetricEigs(const SparseDoubleMatrix& mat, indexType k, const SparseEigs
             result.vectors(r, static_cast<Eigen::Index>(dst)) = vectors[r + n * src];
         }
     }
+    padSparseEigenResultWithNaN(result, n, nev);
     return result;
 }
 //=============================================================================
@@ -446,7 +710,7 @@ sparseGeneralEigs(const SparseDoubleMatrix& mat, indexType k, const SparseEigsRe
 {
     int n = static_cast<int>(mat.rows());
     int nev = static_cast<int>(k);
-    int ncv = std::min(n, std::max(20, std::max(nev + 2, 2 * nev + 1)));
+    int ncv = getArpackSubspaceDimension(request, n, nev, 2);
     int ido = 0;
     int info = 0;
     int ldv = n;
@@ -457,15 +721,21 @@ sparseGeneralEigs(const SparseDoubleMatrix& mat, indexType k, const SparseEigsRe
     if (request.shiftInvert) {
         shiftSolver = factorizeShiftedSparseMatrix(mat, request.sigma.real());
     }
-    double tol = 0.0;
+    double tol = request.tolerance;
     std::vector<double> resid(n, 0.0);
+    if (request.startVector != nullptr) {
+        for (int i = 0; i < n; ++i) {
+            resid[(size_t)i] = (*request.startVector)[(size_t)i].real();
+        }
+        info = 1;
+    }
     std::vector<double> v(static_cast<size_t>(n) * ncv, 0.0);
     int iparam[11] = {};
     int ipntr[14] = {};
     std::vector<double> workd(static_cast<size_t>(3) * n, 0.0);
     std::vector<double> workl(lworkl, 0.0);
     iparam[0] = 1;
-    iparam[2] = 300;
+    iparam[2] = request.maxIterations;
     iparam[6] = request.shiftInvert ? 3 : 1;
     do {
         dnaupd_(&ido, &bmat, &n, arpackWhich.data(), &nev, &tol, resid.data(), &ncv, v.data(), &ldv,
@@ -484,8 +754,12 @@ sparseGeneralEigs(const SparseDoubleMatrix& mat, indexType k, const SparseEigsRe
             }
         }
     } while (ido == 1 || ido == -1);
-    if (info != 0) {
-        Error(L"Nelson:eigs:solverFailed", L"%s failed.", L"ARPACK eigensolver");
+    int nconv = getArpackConvergedCount(info, iparam, nev);
+    if (nconv == 0) {
+        SparseGeneralEigenResult result;
+        result.vectors.resize(n, 0);
+        padSparseGeneralEigenResultWithNaN(result, n, nev);
+        return result;
     }
     int rvec = 1;
     char howmny = 'A';
@@ -508,7 +782,9 @@ sparseGeneralEigs(const SparseDoubleMatrix& mat, indexType k, const SparseEigsRe
     raw.vectors.resize(n, nev);
     int dst = 0;
     int src = 0;
-    while (dst < nev && src < nev) {
+    // only the first nconv Ritz values are meaningful (a converged complex value brings its
+    // conjugate along, so the loop may take one more column than nconv)
+    while (dst < nev && src < nconv) {
         if (imagParts[src] > 0.0 && src + 1 < nev + 1 && dst + 1 < nev) {
             for (int r = 0; r < n; ++r) {
                 double re = vectors[r + n * src];
@@ -543,6 +819,7 @@ sparseGeneralEigs(const SparseDoubleMatrix& mat, indexType k, const SparseEigsRe
         return orderComplexEigenvalue(raw.values[a], raw.values[b], request.which);
     });
     SparseGeneralEigenResult result;
+    result.converged = (indexType)order.size();
     result.vectors.resize(n, (Eigen::Index)order.size());
     result.values.resize(order.size());
     for (size_t dstIndex = 0; dstIndex < order.size(); ++dstIndex) {
@@ -550,6 +827,7 @@ sparseGeneralEigs(const SparseDoubleMatrix& mat, indexType k, const SparseEigsRe
         result.values[dstIndex] = raw.values[srcIndex];
         result.vectors.col((Eigen::Index)dstIndex) = raw.vectors.col((Eigen::Index)srcIndex);
     }
+    padSparseGeneralEigenResultWithNaN(result, n, nev);
     return result;
 }
 //=============================================================================
@@ -558,7 +836,7 @@ sparseComplexEigs(const SparseComplexMatrix& mat, indexType k, const SparseEigsR
 {
     int n = static_cast<int>(mat.rows());
     int nev = static_cast<int>(k);
-    int ncv = std::min(n, std::max(20, std::max(nev + 2, 2 * nev + 1)));
+    int ncv = getArpackSubspaceDimension(request, n, nev, 2);
     int ido = 0;
     int info = 0;
     int ldv = n;
@@ -569,8 +847,12 @@ sparseComplexEigs(const SparseComplexMatrix& mat, indexType k, const SparseEigsR
     if (request.shiftInvert) {
         shiftSolver = factorizeShiftedSparseComplexMatrix(mat, request.sigma);
     }
-    double tol = 0.0;
+    double tol = request.tolerance;
     std::vector<doublecomplex> resid(n, 0.0);
+    if (request.startVector != nullptr) {
+        std::copy(request.startVector->begin(), request.startVector->end(), resid.begin());
+        info = 1;
+    }
     std::vector<doublecomplex> v(static_cast<size_t>(n) * ncv, 0.0);
     int iparam[11] = {};
     int ipntr[14] = {};
@@ -578,7 +860,7 @@ sparseComplexEigs(const SparseComplexMatrix& mat, indexType k, const SparseEigsR
     std::vector<doublecomplex> workl(lworkl, 0.0);
     std::vector<double> rwork(ncv, 0.0);
     iparam[0] = 1;
-    iparam[2] = 300;
+    iparam[2] = request.maxIterations;
     iparam[6] = request.shiftInvert ? 3 : 1;
     do {
         znaupd_(&ido, &bmat, &n, arpackWhich.data(), &nev, &tol, resid.data(), &ncv, v.data(), &ldv,
@@ -597,8 +879,12 @@ sparseComplexEigs(const SparseComplexMatrix& mat, indexType k, const SparseEigsR
             }
         }
     } while (ido == 1 || ido == -1);
-    if (info != 0) {
-        Error(L"Nelson:eigs:solverFailed", L"%s failed.", L"ARPACK eigensolver");
+    int nconv = getArpackConvergedCount(info, iparam, nev);
+    if (nconv == 0) {
+        SparseGeneralEigenResult result;
+        result.vectors.resize(n, 0);
+        padSparseGeneralEigenResultWithNaN(result, n, nev);
+        return result;
     }
     int rvec = 1;
     char howmny = 'A';
@@ -614,7 +900,7 @@ sparseComplexEigs(const SparseComplexMatrix& mat, indexType k, const SparseEigsR
         Error(L"Nelson:eigs:eigenvectorExtractionFailed", L"%s failed.",
             L"ARPACK eigenvector extraction");
     }
-    std::vector<size_t> order(values.size());
+    std::vector<size_t> order(static_cast<size_t>(nconv));
     std::iota(order.begin(), order.end(), 0);
     std::sort(order.begin(), order.end(), [&values, &request](size_t a, size_t b) {
         if (request.shiftInvert) {
@@ -628,8 +914,9 @@ sparseComplexEigs(const SparseComplexMatrix& mat, indexType k, const SparseEigsR
         return orderComplexEigenvalue(values[a], values[b], request.which);
     });
     SparseGeneralEigenResult result;
-    result.vectors.resize(n, nev);
-    result.values.resize(values.size());
+    result.converged = (indexType)nconv;
+    result.vectors.resize(n, nconv);
+    result.values.resize(order.size());
     for (size_t dst = 0; dst < order.size(); ++dst) {
         size_t src = order[dst];
         result.values[dst] = values[src];
@@ -637,6 +924,7 @@ sparseComplexEigs(const SparseComplexMatrix& mat, indexType k, const SparseEigsR
             result.vectors(r, static_cast<Eigen::Index>(dst)) = vectors[r + n * src];
         }
     }
+    padSparseGeneralEigenResultWithNaN(result, n, nev);
     return result;
 }
 //=============================================================================
@@ -726,9 +1014,91 @@ makeComplexDiagonal(const std::vector<std::complex<double>>& values)
     return ArrayOf(NLS_DCOMPLEX, Dimensions(n, n), ptr);
 }
 //=============================================================================
-ArrayOfVector
-EigsSparseDouble(int nLhs, const ArrayOfVector& argIn)
+// Convergence report: with a flag output, flag is 0 when every requested
+// value converged and 1 otherwise; without it, a warning is emitted instead.
+static void
+reportSparseConvergence(
+    ArrayOfVector& retval, int nLhs, int flagPosition, indexType converged, indexType k, bool eigs)
 {
+    const bool allConverged = converged >= k;
+    if (nLhs >= flagPosition) {
+        retval << ArrayOf::doubleScalar(allConverged ? 0.0 : 1.0);
+        return;
+    }
+    if (allConverged) {
+        return;
+    }
+    if (eigs) {
+        Warning(L"Nelson:eigs:notAllConverged",
+            L"Only %d of the %d requested eigenvalues converged. Eigenvalues that did not "
+            L"converge are NaN.",
+            (int)converged, (int)k);
+    } else {
+        Warning(L"Nelson:svds:notAllConverged",
+            L"Only %d of the %d requested singular values converged. Singular values that did "
+            L"not converge are NaN.",
+            (int)converged, (int)k);
+    }
+}
+//=============================================================================
+// singular values from eigenvalues of the normal matrix: NaN (not converged) stays NaN
+static double
+singularValueFromEigenvalue(double value)
+{
+    return std::isnan(value) ? value : std::sqrt(std::max(0.0, value));
+}
+//=============================================================================
+// descending order with NaN (not converged) values last
+static bool
+orderSingularValueDescending(double left, double right)
+{
+    if (std::isnan(left)) {
+        return false;
+    }
+    if (std::isnan(right)) {
+        return true;
+    }
+    return left > right;
+}
+//=============================================================================
+template <typename MatrixType>
+static void
+normalizeSingularVectors(MatrixType& vectors, const std::vector<double>& singularValues)
+{
+    for (size_t i = 0; i < singularValues.size(); ++i) {
+        if (std::isnan(singularValues[i])) {
+            vectors.col((Eigen::Index)i).setConstant(std::numeric_limits<double>::quiet_NaN());
+        } else if (singularValues[i] > std::numeric_limits<double>::epsilon()) {
+            vectors.col((Eigen::Index)i) /= singularValues[i];
+        } else {
+            vectors.col((Eigen::Index)i).setZero();
+        }
+    }
+}
+//=============================================================================
+// StartVector checks that need the matrix: its length, and real values for a real matrix
+static void
+checkArpackStartVector(const ArpackStartVector& start, const wchar_t* name, indexType length,
+    bool complexMatrix, const std::wstring& functionName)
+{
+    if (!start.given) {
+        return;
+    }
+    if (start.values.size() != (size_t)length) {
+        Error(L"Nelson:" + functionName + L":startVectorSize", L"%s must have %d elements.", name,
+            (int)length);
+    }
+    if (start.isComplex && !complexMatrix) {
+        Error(L"Nelson:" + functionName + L":complexStartVector",
+            L"%s must be real when the matrix is real.", name);
+    }
+}
+//=============================================================================
+ArrayOfVector
+EigsSparseDouble(int nLhs, const ArrayOfVector& argInWithOptions, bool singlePrecision)
+{
+    SparseEigsOptions options;
+    ArrayOfVector argIn = splitEigsOptions(argInWithOptions, L"eigs", options);
 #if WITH_ARPACK
     ArrayOf A(argIn[0]);
     if (A.dataClass() != NLS_DOUBLE && A.dataClass() != NLS_DCOMPLEX) {
@@ -740,6 +1110,18 @@ EigsSparseDouble(int nLhs, const ArrayOfVector& argIn)
     }
     indexType k = getSparseArpackK(argIn, A.rows());
     SparseEigsRequest request = getSparseEigsRequest(argIn);
+    checkArpackStartVector(
+        options.startVector, L"StartVector", A.rows(), A.dataClass() == NLS_DCOMPLEX, L"eigs");
+    if (options.startVector.given) {
+        request.startVector = &options.startVector.values;
+        singlePrecision = singlePrecision || options.startVector.isSingle;
+    }
+    request.maxIterations
+        = options.maxIterations != 0 ? options.maxIterations : ARPACK_DEFAULT_MAX_ITERATIONS;
+    request.subspaceDimension = options.subspaceDimension;
+    request.tolerance = options.tolerance >= 0.0
+        ? options.tolerance
+        : (singlePrecision ? EIGS_DEFAULT_SINGLE_TOLERANCE : EIGS_DEFAULT_TOLERANCE);
     if (A.dataClass() == NLS_DCOMPLEX) {
         auto* mat = (SparseComplexMatrix*)A.sparseDataPointer();
         if (!isFiniteSparseComplex(*mat)) {
@@ -754,6 +1136,7 @@ EigsSparseDouble(int nLhs, const ArrayOfVector& argIn)
             retval << makeComplexDenseMatrix(result.vectors);
             retval << makeComplexDiagonal(result.values);
         }
+        reportSparseConvergence(retval, nLhs, 3, result.converged, k, true);
         return retval;
     }
     if (request.sigma.imag() != 0.0) {
@@ -773,6 +1156,7 @@ EigsSparseDouble(int nLhs, const ArrayOfVector& argIn)
             retval << makeComplexDenseMatrix(result.vectors);
             retval << makeComplexDiagonal(result.values);
         }
+        reportSparseConvergence(retval, nLhs, 3, result.converged, k, true);
         return retval;
     }
     SparseEigenResult result = sparseSymmetricEigs(*mat, k, request);
@@ -783,6 +1167,7 @@ EigsSparseDouble(int nLhs, const ArrayOfVector& argIn)
         retval << makeDoubleDenseMatrix(result.vectors);
         retval << makeDoubleDiagonal(result.values);
     }
+    reportSparseConvergence(retval, nLhs, 3, result.converged, k, true);
     return retval;
 #else
     return EigsSparseDenseFallback(nLhs, argIn);
@@ -790,8 +1175,10 @@ EigsSparseDouble(int nLhs, const ArrayOfVector& argIn)
 }
 //=============================================================================
 ArrayOfVector
-SvdsSparseDouble(int nLhs, const ArrayOfVector& argIn)
+SvdsSparseDouble(int nLhs, const ArrayOfVector& argInWithOptions, bool singlePrecision)
 {
+    SparseEigsOptions options;
+    ArrayOfVector argIn = splitEigsOptions(argInWithOptions, L"svds", options);
 #if WITH_ARPACK
     ArrayOf A(argIn[0]);
     if (A.dataClass() != NLS_DOUBLE && A.dataClass() != NLS_DCOMPLEX) {
@@ -805,6 +1192,65 @@ SvdsSparseDouble(int nLhs, const ArrayOfVector& argIn)
     bool useRightNormalMatrix = A.rows() >= A.columns();
     std::string which = getSparseArpackSingularWhich(argIn);
     SparseEigsRequest normalRequest { which, false, 0.0 };
+    const bool complexMatrix = A.dataClass() == NLS_DCOMPLEX;
+    checkArpackStartVector(
+        options.leftStartVector, L"LeftStartVector", A.rows(), complexMatrix, L"svds");
+    checkArpackStartVector(
+        options.rightStartVector, L"RightStartVector", A.columns(), complexMatrix, L"svds");
+    singlePrecision
+        = singlePrecision || options.leftStartVector.isSingle || options.rightStartVector.isSingle;
+    // start vector of the normal problem: the one of its own side, else the other one mapped
+    // through A (A' * left for A' * A, A * right for A * A')
+    const ArpackStartVector& ownStart
+        = useRightNormalMatrix ? options.rightStartVector : options.leftStartVector;
+    const ArpackStartVector& otherStart
+        = useRightNormalMatrix ? options.leftStartVector : options.rightStartVector;
+    std::vector<doublecomplex> normalStart;
+    if (ownStart.given) {
+        normalStart = ownStart.values;
+    } else if (otherStart.given) {
+        Eigen::VectorXcd other(otherStart.values.size());
+        for (size_t i = 0; i < otherStart.values.size(); ++i) {
+            other((Eigen::Index)i) = otherStart.values[i];
+        }
+        Eigen::VectorXcd mapped;
+        if (complexMatrix) {
+            auto* cmat = (SparseComplexMatrix*)A.sparseDataPointer();
+            mapped = useRightNormalMatrix ? Eigen::VectorXcd(cmat->adjoint() * other)
+                                          : Eigen::VectorXcd((*cmat) * other);
+        } else {
+            auto* dmat = (SparseDoubleMatrix*)A.sparseDataPointer();
+            Eigen::VectorXd realOther = other.real();
+            Eigen::VectorXd realMapped = useRightNormalMatrix
+                ? Eigen::VectorXd(dmat->transpose() * realOther)
+                : Eigen::VectorXd((*dmat) * realOther);
+            mapped = realMapped.cast<doublecomplex>();
+        }
+        // a start vector in the null space of A gives no information: ARPACK picks one
+        if (mapped.size() > 0 && mapped.cwiseAbs().maxCoeff() > 0.0) {
+            normalStart.assign(mapped.data(), mapped.data() + mapped.size());
+        }
+    }
+    if (!normalStart.empty()) {
+        normalRequest.startVector = &normalStart;
+    }
+    normalRequest.maxIterations
+        = options.maxIterations != 0 ? options.maxIterations : SVDS_DEFAULT_MAX_ITERATIONS;
+    normalRequest.tolerance = options.tolerance >= 0.0
+        ? options.tolerance
+        : (singlePrecision ? SVDS_DEFAULT_SINGLE_TOLERANCE : SVDS_DEFAULT_TOLERANCE);
+    // SubspaceDimension refers to the min(m, n) normal problem solved below: between k + 2 and
+    // min(m, n), max(3k, 15) by default
+    const int normalSize = (int)std::min(A.rows(), A.columns());
+    const int lowestSubspace = std::min((int)k + 2, normalSize);
+    if (options.subspaceDimension != 0
+        && (options.subspaceDimension < lowestSubspace || options.subspaceDimension > normalSize)) {
+        Error(L"Nelson:svds:invalidSubspaceDimension",
+            L"SubspaceDimension must be an integer between %d and %d.", lowestSubspace, normalSize);
+    }
+    normalRequest.subspaceDimension = options.subspaceDimension != 0
+        ? options.subspaceDimension
+        : std::min(normalSize, std::max(3 * (int)k, 15));
     if (A.dataClass() == NLS_DCOMPLEX) {
         auto* mat = (SparseComplexMatrix*)A.sparseDataPointer();
         if (!isFiniteSparseComplex(*mat)) {
@@ -817,16 +1263,16 @@ SvdsSparseDouble(int nLhs, const ArrayOfVector& argIn)
         } else {
             normal = (*mat) * mat->adjoint();
         }
-        SparseGeneralEigenResult eigResult = sparseHermitianComplexEigs(normal, k, which);
+        SparseGeneralEigenResult eigResult = sparseHermitianComplexEigs(normal, k, normalRequest);
         std::vector<double> singularValues(eigResult.values.size());
         for (size_t i = 0; i < eigResult.values.size(); ++i) {
-            singularValues[i] = std::sqrt(std::max(0.0, eigResult.values[i].real()));
+            singularValues[i] = singularValueFromEigenvalue(eigResult.values[i].real());
         }
         std::vector<size_t> singularOrder(singularValues.size());
         std::iota(singularOrder.begin(), singularOrder.end(), 0);
         std::sort(singularOrder.begin(), singularOrder.end(),
             [&singularValues](size_t left, size_t right) {
-                return singularValues[left] > singularValues[right];
+                return orderSingularValueDescending(singularValues[left], singularValues[right]);
             });
         Eigen::MatrixXcd singularVectors(eigResult.vectors.rows(), eigResult.vectors.cols());
         std::vector<double> orderedSingularValues(singularValues.size());
@@ -843,30 +1289,19 @@ SvdsSparseDouble(int nLhs, const ArrayOfVector& argIn)
         } else {
             if (useRightNormalMatrix) {
                 Eigen::MatrixXcd U = (*mat) * eigResult.vectors;
-                for (size_t i = 0; i < singularValues.size(); ++i) {
-                    if (singularValues[i] > std::numeric_limits<double>::epsilon()) {
-                        U.col((Eigen::Index)i) /= singularValues[i];
-                    } else {
-                        U.col((Eigen::Index)i).setZero();
-                    }
-                }
+                normalizeSingularVectors(U, singularValues);
                 retval << makeComplexDenseMatrix(U);
                 retval << makeDoubleDiagonal(singularValues);
                 retval << makeComplexDenseMatrix(eigResult.vectors);
             } else {
                 Eigen::MatrixXcd V = mat->adjoint() * eigResult.vectors;
-                for (size_t i = 0; i < singularValues.size(); ++i) {
-                    if (singularValues[i] > std::numeric_limits<double>::epsilon()) {
-                        V.col((Eigen::Index)i) /= singularValues[i];
-                    } else {
-                        V.col((Eigen::Index)i).setZero();
-                    }
-                }
+                normalizeSingularVectors(V, singularValues);
                 retval << makeComplexDenseMatrix(eigResult.vectors);
                 retval << makeDoubleDiagonal(singularValues);
                 retval << makeComplexDenseMatrix(V);
             }
         }
+        reportSparseConvergence(retval, nLhs, 4, eigResult.converged, k, false);
         return retval;
     }
     auto* mat = (SparseDoubleMatrix*)A.sparseDataPointer();
@@ -883,13 +1318,13 @@ SvdsSparseDouble(int nLhs, const ArrayOfVector& argIn)
     SparseEigenResult eigResult = sparseSymmetricEigs(normal, k, normalRequest);
     std::vector<double> singularValues(eigResult.values.size());
     for (size_t i = 0; i < eigResult.values.size(); ++i) {
-        singularValues[i] = std::sqrt(std::max(0.0, eigResult.values[i]));
+        singularValues[i] = singularValueFromEigenvalue(eigResult.values[i]);
     }
     std::vector<size_t> singularOrder(singularValues.size());
     std::iota(singularOrder.begin(), singularOrder.end(), 0);
     std::sort(
         singularOrder.begin(), singularOrder.end(), [&singularValues](size_t left, size_t right) {
-            return singularValues[left] > singularValues[right];
+            return orderSingularValueDescending(singularValues[left], singularValues[right]);
         });
     Eigen::MatrixXd singularVectors(eigResult.vectors.rows(), eigResult.vectors.cols());
     std::vector<double> orderedSingularValues(singularValues.size());
@@ -906,30 +1341,19 @@ SvdsSparseDouble(int nLhs, const ArrayOfVector& argIn)
     } else {
         if (useRightNormalMatrix) {
             Eigen::MatrixXd U = (*mat) * eigResult.vectors;
-            for (size_t i = 0; i < singularValues.size(); ++i) {
-                if (singularValues[i] > std::numeric_limits<double>::epsilon()) {
-                    U.col((Eigen::Index)i) /= singularValues[i];
-                } else {
-                    U.col((Eigen::Index)i).setZero();
-                }
-            }
+            normalizeSingularVectors(U, singularValues);
             retval << makeDoubleDenseMatrix(U);
             retval << makeDoubleDiagonal(singularValues);
             retval << makeDoubleDenseMatrix(eigResult.vectors);
         } else {
             Eigen::MatrixXd V = mat->transpose() * eigResult.vectors;
-            for (size_t i = 0; i < singularValues.size(); ++i) {
-                if (singularValues[i] > std::numeric_limits<double>::epsilon()) {
-                    V.col((Eigen::Index)i) /= singularValues[i];
-                } else {
-                    V.col((Eigen::Index)i).setZero();
-                }
-            }
+            normalizeSingularVectors(V, singularValues);
             retval << makeDoubleDenseMatrix(eigResult.vectors);
             retval << makeDoubleDiagonal(singularValues);
             retval << makeDoubleDenseMatrix(V);
         }
     }
+    reportSparseConvergence(retval, nLhs, 4, eigResult.converged, k, false);
     return retval;
 #else
     return SvdsSparseDenseFallback(nLhs, argIn);

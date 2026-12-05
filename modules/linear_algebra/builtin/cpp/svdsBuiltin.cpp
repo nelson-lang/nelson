@@ -38,27 +38,32 @@ convertSparseArpackSingleOutput(ArrayOfVector retval)
 ArrayOfVector
 Nelson::LinearAlgebraGateway::svdsBuiltin(int nLhs, const ArrayOfVector& argIn)
 {
-    nargincheck(argIn, 1, 3);
+    nargincheck(argIn, 1);
     nargoutcheck(nLhs, 0, 4);
     const ArrayOf& A = argIn[0];
     if (!(A.isNumeric() || A.isLogical()) || A.isIntegerType()) {
         OverloadRequired("svds");
     }
     NelsonType inputClass = A.dataClass();
+    // the name-value options are checked for every input; only ARPACK uses them
+    ArrayOfVector positional = SparseArpackPositionalArguments(argIn, L"svds");
     ArrayOfVector promotedArgIn(argIn);
+    ArrayOfVector promotedPositional(positional);
     if (inputClass == NLS_SINGLE || inputClass == NLS_LOGICAL) {
         promotedArgIn[0].promoteType(NLS_DOUBLE);
+        promotedPositional[0].promoteType(NLS_DOUBLE);
     } else if (inputClass == NLS_SCOMPLEX) {
         promotedArgIn[0].promoteType(NLS_DCOMPLEX);
+        promotedPositional[0].promoteType(NLS_DCOMPLEX);
     }
     // the sparse solver needs k below the smallest dimension and a text option
     indexType limit = A.is2D() ? std::min(A.rows(), A.columns()) : 0;
-    bool textOption = argIn.size() < 3 || argIn[2].isRowVectorCharacterArray()
-        || argIn[2].isScalarStringArray();
-    bool useSparseSolver
-        = A.isSparse() && textOption && nLhs <= 3 && SvdsRequestedK(argIn, limit) < limit;
-    ArrayOfVector retval
-        = useSparseSolver ? SvdsSparseDouble(nLhs, promotedArgIn) : SvdsDense(nLhs, promotedArgIn);
+    bool textOption = positional.size() < 3 || positional[2].isRowVectorCharacterArray()
+        || positional[2].isScalarStringArray();
+    bool useSparseSolver = A.isSparse() && textOption && SvdsRequestedK(positional, limit) < limit;
+    ArrayOfVector retval = useSparseSolver
+        ? SvdsSparseDouble(nLhs, promotedArgIn, isSparseSingleArpackClass(inputClass))
+        : SvdsDense(nLhs, promotedPositional);
     return isSparseSingleArpackClass(inputClass) ? convertSparseArpackSingleOutput(retval) : retval;
 }
 //=============================================================================

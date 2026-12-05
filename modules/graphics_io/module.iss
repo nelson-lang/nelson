@@ -19,10 +19,14 @@ Source: {#RootPath}bin\{#BinPath}\tiff.dll; DestDir: {app}\bin\{#BinPath}\;Compo
 Source: {#RootPath}bin\{#BinPath}\turbojpeg.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_GRAPHICS};
 Source: {#RootPath}bin\{#BinPath}\libwebp.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_GRAPHICS};
 Source: {#RootPath}bin\{#BinPath}\libsharpyuv.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_GRAPHICS};
+#ifdef NELSON_WOA64
+; ARM64 (vcpkg) turbojpeg.dll links libspng.
+Source: {#RootPath}bin\{#BinPath}\spng.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_GRAPHICS};
+#endif
 ; libtiff/libpng pull in zlib (z.dll) and LZMA (liblzma.dll); those ship
 ; with several data modules and with XML, but a GRAPHICS-only install needs
 ; them for figure image export, so ship them with the graphics component too.
-Source: {#RootPath}bin\{#BinPath}\z.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_GRAPHICS};
+Source: {#RootPath}bin\{#BinPath}\{#ZLIB_DLL}; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_GRAPHICS};
 Source: {#RootPath}bin\{#BinPath}\liblzma.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_GRAPHICS};
 ;==============================================================================
 Source: {#RootPath}modules\{#MODULE_NAME}\loader.m; DestDir: {app}\modules\{#MODULE_NAME}\;Components: {#COMPONENT_GRAPHICS};

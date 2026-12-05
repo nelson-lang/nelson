@@ -184,5 +184,5 @@ function assert_local(directory)
 end
 
 function remove_work(work)
-  if isfolder(work); assert_local(work); rmdir(work, 's'); end
+  if isfolder(work); assert_local(work); remove_test_directory(work); end
 end

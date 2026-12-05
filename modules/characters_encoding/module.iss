@@ -9,9 +9,9 @@
 ;==============================================================================
 #define MODULE_NAME "characters_encoding"
 ;==============================================================================
-Source: {#RootPath}bin\{#BinPath}\icudt78.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_INTERNATIONALIZATION};
-Source: {#RootPath}bin\{#BinPath}\icuuc78.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_INTERNATIONALIZATION};
-Source: {#RootPath}bin\{#BinPath}\icuin78.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_INTERNATIONALIZATION};
+Source: {#RootPath}bin\{#BinPath}\icudt{#ICU_VERSION}.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_INTERNATIONALIZATION};
+Source: {#RootPath}bin\{#BinPath}\icuuc{#ICU_VERSION}.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_INTERNATIONALIZATION};
+Source: {#RootPath}bin\{#BinPath}\icuin{#ICU_VERSION}.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_INTERNATIONALIZATION};
 ;==============================================================================
 Source: {#RootPath}bin\{#BinPath}\libnlsCharacters_encoding.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_INTERNATIONALIZATION};
 Source: {#RootPath}bin\{#BinPath}\libnlsCharacters_encoding_builtin.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_INTERNATIONALIZATION};

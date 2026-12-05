@@ -33,14 +33,16 @@ for k = 1:10
   pause(0.02);
 end
 N = 10;
-tic();
+idleMs = zeros(1, N);
 for k = 1:N
+  t = tic();
   drawnow();
+  idleMs(k) = 1000 * toc(t);
 end
-idleMs = 1000 * toc() / N;
 close(fig);
-% re-painting the three axes costs hundreds of ms per drawnow
-assert_istrue(idleMs < 10);
+% re-painting the three axes costs hundreds of ms per drawnow; the median call
+% is checked so a few CPU stalls on a loaded runner cannot fail it
+assert_istrue(median(idleMs) < 10);
 %=============================================================================
 % a property change still reaches the screen: uipanel
 %=============================================================================

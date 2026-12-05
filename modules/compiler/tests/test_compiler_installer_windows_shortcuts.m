@@ -19,7 +19,7 @@ end
 
 function check_shortcuts()
   work = tempname(); mkdir(work);
-  cleanup = onCleanup(@() rmdir(work, 's'));
+  cleanup = onCleanup(@() remove_test_directory(work));
   payload = fullfile(work, 'payload'); mkdir(payload);
   filewrite(fullfile(payload, 'entry.txt'), 'Shortcut target');
   filewrite(fullfile(payload, 'nelson-installation.txt'), 'Isolated shortcut test.');

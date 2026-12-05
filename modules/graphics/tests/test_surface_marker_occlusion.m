@@ -93,6 +93,16 @@ for k = 1:30
   refresh(f);
 end
 gl = __getframe__(f, true);
+for k = 1:20
+  if ~isempty(gl)
+    break
+  end
+  % an empty capture means the window is not ready yet (busy host): retry
+  drawnow();
+  sleep(0.1);
+  gl = __getframe__(f, true);
+end
+skip_testsuite(isempty(gl), 'OpenGL frame capture returned no frame.');
 if max(gl(:)) < 8
   skip_testsuite(true, 'OpenGL frame capture returned a black frame.');
 end

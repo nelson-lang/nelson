@@ -17,7 +17,7 @@ end
 try
 directory = tempname();
 mkdir(directory);
-cleanup = onCleanup(@() rmdir(directory, 's'));
+cleanup = onCleanup(@() remove_test_directory(directory));
 first = build_fixture(directory, 'first', false);
 second = build_fixture(directory, 'second', true);
 destination = fullfile(directory, 'runtime');

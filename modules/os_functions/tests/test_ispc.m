@@ -13,5 +13,6 @@ asserts.istrue(islogical(r));
 asserts.istrue(isscalar(r));
 %=============================================================================
 arch = computer('arch');
-asserts.isequal(r, startsWith(arch, 'win'));
+% Windows on x64/x86 reports win64/win32, Windows on ARM64 reports woa64
+asserts.isequal(r, any(strcmp(arch, {'win64', 'win32', 'woa64'})));
 %=============================================================================

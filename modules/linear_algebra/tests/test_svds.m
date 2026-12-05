@@ -8,7 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 % <--REUSE PROCESS-->
-asserts.isequal(nargin('svds'), 2);
+asserts.isequal(nargin('svds'), -1);
 asserts.isequal(nargout('svds'), 3);
 %=============================================================================
 A = sparse([4 1 0; 1 3 0; 0 0 2]);

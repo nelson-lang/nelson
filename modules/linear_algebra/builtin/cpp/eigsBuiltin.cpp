@@ -37,8 +37,8 @@ convertSparseArpackSingleOutput(ArrayOfVector retval)
 ArrayOfVector
 Nelson::LinearAlgebraGateway::eigsBuiltin(int nLhs, const ArrayOfVector& argIn)
 {
-    nargincheck(argIn, 1, 3);
-    nargoutcheck(nLhs, 0, 2);
+    nargincheck(argIn, 1);
+    nargoutcheck(nLhs, 0, 3);
     if (!argIn[0].isSparse()) {
         OverloadRequired("eigs");
     }
@@ -48,6 +48,6 @@ Nelson::LinearAlgebraGateway::eigsBuiltin(int nLhs, const ArrayOfVector& argIn)
     }
     ArrayOfVector promotedArgIn(argIn);
     promotedArgIn[0].promoteType(inputClass == NLS_SINGLE ? NLS_DOUBLE : NLS_DCOMPLEX);
-    return convertSparseArpackSingleOutput(EigsSparseDouble(nLhs, promotedArgIn));
+    return convertSparseArpackSingleOutput(EigsSparseDouble(nLhs, promotedArgIn, true));
 }
 //=============================================================================

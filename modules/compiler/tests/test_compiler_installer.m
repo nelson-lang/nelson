@@ -15,7 +15,7 @@ __nelsonc_inno_engine__();
 try
 directory = tempname();
 mkdir(directory);
-cleanup = onCleanup(@() rmdir(directory, 's'));
+cleanup = onCleanup(@() remove_test_directory(directory));
 entry = fullfile(directory, 'installer_app.m');
 filewrite(entry, 'function installer_app(); disp(''INSTALLER_APP_OK''); disp(char([8364, 233])); end');
 result = compiler.build.standaloneApplication(entry, 'OutputDir', fullfile(directory, 'build'), ...

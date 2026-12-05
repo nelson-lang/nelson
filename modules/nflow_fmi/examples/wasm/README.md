@@ -39,6 +39,8 @@ files are preserved byte for byte. The FMI 2 archives remain native only.
 hashes and archive checksums. The Reference FMUs use BSD-2-Clause; see
 `LICENSE.Reference-FMUs.txt`. The generated Nelson adapter uses LGPL-3.0-or-later.
 
+The archives also contain Windows ARM64 libraries; see `../README.md`.
+
 ## Supported browser interface
 
 The browser adapter supports FMI-LS-WASM 3.0 Co-Simulation and Model Exchange,

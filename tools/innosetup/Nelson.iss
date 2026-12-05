@@ -33,11 +33,16 @@
   #define ARCH_SUFFIX "ARM64"
   #define BinPath "ARM64"
   #define ThirdpartyPath "nelson-thirdparty-arm64"
+  ; third-party runtime names differ between the x64 and ARM64 (vcpkg) bundles
+  #define ZLIB_DLL "libz.dll"
+  #define ICU_VERSION "79"
 #elif defined(NELSON_X64)
   #define ARCH_LABEL "64 bits"
   #define ARCH_SUFFIX "x86-64"
   #define BinPath "x64"
   #define ThirdpartyPath "nelson-thirdparty-x64"
+  #define ZLIB_DLL "z.dll"
+  #define ICU_VERSION "78"
 #else
   #error "Unsupported architecture: only x64 and ARM64 are supported (win32 is no longer supported)."
 #endif

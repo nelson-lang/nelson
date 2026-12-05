@@ -12,7 +12,7 @@
 Source: {#RootPath}bin\{#BinPath}\libnlsOptimization.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_OPTIMIZATION};
 Source: {#RootPath}bin\{#BinPath}\libnlsOptimization_builtin.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_OPTIMIZATION};
 Source: {#RootPath}bin\{#BinPath}\highs.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_OPTIMIZATION};
-Source: {#RootPath}bin\{#BinPath}\z.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_OPTIMIZATION};
+Source: {#RootPath}bin\{#BinPath}\{#ZLIB_DLL}; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_OPTIMIZATION};
 ;==============================================================================
 Source: {#RootPath}modules\{#MODULE_NAME}\loader.m; DestDir: {app}\modules\{#MODULE_NAME}\;Components: {#COMPONENT_OPTIMIZATION};
 Source: {#RootPath}modules\{#MODULE_NAME}\etc\startup.m; DestDir: {app}\modules\{#MODULE_NAME}\etc\;Components: {#COMPONENT_OPTIMIZATION};

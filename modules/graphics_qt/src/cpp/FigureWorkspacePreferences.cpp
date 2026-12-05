@@ -15,14 +15,43 @@
 #include <QtWidgets/QToolBar>
 #include <QtWidgets/QLayout>
 #include <algorithm>
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <Windows.h>
+#endif
 //=============================================================================
 namespace Nelson {
 //=============================================================================
 namespace {
+    // setenv updates the process environment block (SetEnvironmentVariableW on
+    // Windows), which the C runtime copy read by qEnvironmentVariable does not
+    // follow: read the process environment directly so a script can redirect the
+    // preferences.
+    QString
+    figureSettingsPath()
+    {
+#ifdef _WIN32
+        const wchar_t* name = L"NELSON_QT_FIGURE_SETTINGS";
+        const DWORD length = GetEnvironmentVariableW(name, nullptr, 0);
+        if (length <= 1) {
+            return {};
+        }
+        std::wstring value(length, L'\0');
+        const DWORD written = GetEnvironmentVariableW(name, value.data(), length);
+        if (written == 0 || written >= length) {
+            return {};
+        }
+        value.resize(written);
+        return QString::fromStdWString(value);
+#else
+        return qEnvironmentVariable("NELSON_QT_FIGURE_SETTINGS");
+#endif
+    }
+    //=============================================================================
     std::unique_ptr<QSettings>
     workspaceSettings()
     {
-        const auto path = qEnvironmentVariable("NELSON_QT_FIGURE_SETTINGS");
+        const auto path = figureSettingsPath();
         return path.isEmpty()
             ? std::make_unique<QSettings>(NELSON_SETTINGS_ORGANIZATION, NELSON_SETTINGS_APPLICATION)
             : std::make_unique<QSettings>(path, QSettings::IniFormat);
@@ -60,8 +89,13 @@ FigureWorkspaceQt::restorePreferences()
         return;
     }
     auto settings = workspaceSettings();
-    navigationRequested = settings->value("FigureWorkspace/navigation", true).toBool();
-    detailsRequested = settings->value("FigureWorkspace/details", false).toBool();
+    // The restore runs from the event loop: a toolbar toggled before it keeps its state.
+    if (!navigationToggledEarly) {
+        navigationRequested = settings->value("FigureWorkspace/navigation", true).toBool();
+    }
+    if (!detailsToggledEarly) {
+        detailsRequested = settings->value("FigureWorkspace/details", false).toBool();
+    }
     preferredInspectorWidth
         = std::clamp(settings->value("FigureWorkspace/width", 320).toInt(), 220, 1000);
     // Inspector visibility belongs to one figure window. Do not restore the

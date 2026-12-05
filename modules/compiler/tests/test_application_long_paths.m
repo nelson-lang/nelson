@@ -30,7 +30,11 @@ end
 output = fullfile(outputDirectory, 'long_path_app.exe');
 ncc(entry, '-o', output);
 runtimeDirectory = fullfile(outputDirectory, 'long_path_app.runtime');
-asserts.istrue(length(fullfile(runtimeDirectory, 'bin', 'x64', 'libnlsElementary_functions_builtin.dll')) > 260);
+platform = 'x64';
+if strcmp(computer('arch'), 'woa64')
+  platform = 'ARM64';
+end
+asserts.istrue(length(fullfile(runtimeDirectory, 'bin', platform, 'libnlsElementary_functions_builtin.dll')) > 260);
 inventory = jsondecode(fileread(fullfile(runtimeDirectory, 'runtime.json')));
 checkedLongFile = false;
 for k = 1:numel(inventory.files)

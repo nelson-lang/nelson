@@ -23,27 +23,29 @@ ax = axes('Parent', f);
 im = image('Parent', ax, 'CData', rand(64, 128, 3));
 drawnow();
 frames = 12;
-t = tic();
+frameTimes = zeros(1, frames);
 for k = 1:frames
+  t = tic();
   set(im, 'CData', rand(64, 128, 3));
   drawnow();
+  frameTimes(k) = toc(t);
 end
-elapsedPerFrame = toc(t) / frames;
 close(f);
-% 250 ms per frame before the fix, a few milliseconds after it.
-assert_istrue(elapsedPerFrame < 0.12);
+% 250 ms per frame before the fix, a few milliseconds after it. The median
+% frame is checked so a few CPU stalls on a loaded runner cannot fail it.
+assert_istrue(median(frameTimes) < 0.12);
 %=============================================================================
 % The same figure on screen keeps presenting its frames.
 f = figure('Name', 'drawnow on-screen', 'Position', [100 100 400 300]);
 ax = axes('Parent', f);
 im = image('Parent', ax, 'CData', rand(64, 128, 3));
 drawnow();
-t = tic();
 for k = 1:frames
+  t = tic();
   set(im, 'CData', rand(64, 128, 3));
   drawnow();
+  frameTimes(k) = toc(t);
 end
-elapsedPerFrame = toc(t) / frames;
 close(f);
-assert_istrue(elapsedPerFrame < 0.12);
+assert_istrue(median(frameTimes) < 0.12);
 %=============================================================================
