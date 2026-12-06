@@ -66,10 +66,11 @@ surf(cascade, peaks(10));
 view(cascade, -35, 35);
 g.SelectedTab = shownTab;
 drawnow();
+asserts.isequal(g.SelectedTab, shownTab);
 before = cascade.View;
-__figure_mouse_event__(f, 'press', [200 130]);
-__figure_mouse_event__(f, 'motion', [240 150]);
-__figure_mouse_event__(f, 'release', [260 160]);
+delivered = [__figure_mouse_event__(f, 'press', [200 130]), ...
+  __figure_mouse_event__(f, 'motion', [240 150]), ...
+  __figure_mouse_event__(f, 'release', [260 160])];
 % the rotation is applied by queued commands: wait for it, not for a fixed delay
 for index = 1:500
   drawnow();
@@ -78,7 +79,12 @@ for index = 1:500
     break;
   end
 end
-assert_isfalse(isequal(cascade.View, before));
+% checked stage by stage so that a failure tells where the gesture was lost
+asserts.isequal(delivered, [true true true]);
 asserts.isequal(g.SelectedTab, shownTab);
+% the press reached the figure window: the click picked the 3D axes
+assert_isfalse(isempty(f.CurrentObject));
+asserts.isequal(ancestor(f.CurrentObject, 'axes'), cascade);
+assert_isfalse(isequal(cascade.View, before));
 close(f);
 %=============================================================================
