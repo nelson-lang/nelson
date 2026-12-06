@@ -180,7 +180,6 @@ getSessionRendererInfo()
         // no windowing layer: figures are headless, drawn by a web page if one reported
         return getWebClientRendererInfo();
     }
-    loadQtFigureHostFactory();
     GraphicsRendererInfo info;
     if (GraphicsEnvironment::openGLRendererInfo(info)) {
         return info;

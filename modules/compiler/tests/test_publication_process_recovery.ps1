@@ -41,18 +41,31 @@ function Finish-Probe($Process) {
     if ($Process.ExitCode -ne 0) { throw ($stdout.Result + $stderr.Result) }
     return $stdout.Result
 }
-$inventory = @()
-foreach ($name in @('app.bin', 'readme.txt', 'buildresult.json')) {
-    $old = Join-Path $target $name
-    $new = Join-Path $source $name
-    [IO.File]::WriteAllText($old, "OLD $name")
-    [IO.File]::WriteAllText($new, "NEW $name")
-    if ($name -eq 'app.bin') {
-        # Hashing the moved backup gives the controller time to terminate mid-publication.
-        $stream = [IO.File]::OpenWrite($old)
-        try { $stream.SetLength(128MB) } finally { $stream.Dispose() }
+$names = @('app.bin', 'readme.txt', 'buildresult.json')
+function Write-OldOutput {
+    foreach ($name in $names) {
+        $old = Join-Path $target $name
+        [IO.File]::WriteAllText($old, "OLD $name")
+        if ($name -eq 'app.bin') {
+            # Hashing the moved backup gives the controller time to terminate mid-publication.
+            $stream = [IO.File]::OpenWrite($old)
+            try { $stream.SetLength(128MB) } finally { $stream.Dispose() }
+        }
     }
-    $inventory += @{ relative = $name; sha256 = (Get-FileHash -LiteralPath $old -Algorithm SHA256).Hash.ToLowerInvariant() }
+}
+Write-OldOutput
+$inventory = @()
+foreach ($name in $names) {
+    [IO.File]::WriteAllText((Join-Path $source $name), "NEW $name")
+    $inventory += @{ relative = $name; sha256 = (Get-FileHash -LiteralPath (Join-Path $target $name) -Algorithm SHA256).Hash.ToLowerInvariant() }
+}
+function Test-NewOutput {
+    foreach ($name in $names) {
+        $published = Join-Path $target $name
+        if (-not (Test-Path -LiteralPath $published)) { return $false }
+        if ((Get-FileHash -LiteralPath $published).Hash -cne (Get-FileHash -LiteralPath (Join-Path $source $name)).Hash) { return $false }
+    }
+    return $true
 }
 $encoded = ConvertTo-Json -InputObject $inventory -Compress
 $recover = "ncc('--help'); __nelsonc_executable__('recover-publication', $(Quote $target));"
@@ -64,31 +77,48 @@ try {
     finally { $process.Dispose() }
 } finally { $held.Dispose() }
 $publish = "ncc('--help'); __nelsonc_executable__('publish', $(Quote $source), $(Quote $target), $(Quote $encoded)); exit(0);"
-$process = Start-Probe $publish
-try {
-    $deadline = [DateTime]::UtcNow.AddSeconds(60)
-    $backup = Join-Path $target '.nelsonc-publish/previous/app.bin'
-    while (-not (Test-Path -LiteralPath $backup)) {
-        if ($process.HasExited) { throw ('Publication finished before interruption: ' + $process.StandardOutput.ReadToEnd()) }
-        if ([DateTime]::UtcNow -gt $deadline) { throw 'Publication did not reach its backup phase.' }
-        Start-Sleep -Milliseconds 2
+$restoredOld = $false
+for ($attempt = 1; $attempt -le 3 -and -not $restoredOld; $attempt++) {
+    $process = Start-Probe $publish
+    try {
+        $deadline = [DateTime]::UtcNow.AddSeconds(60)
+        $backup = Join-Path $target '.nelsonc-publish/previous/app.bin'
+        while (-not (Test-Path -LiteralPath $backup)) {
+            if ($process.HasExited) { throw ('Publication finished before interruption: ' + $process.StandardOutput.ReadToEnd()) }
+            if ([DateTime]::UtcNow -gt $deadline) { throw 'Publication did not reach its backup phase.' }
+            Start-Sleep -Milliseconds 2
+        }
+        # The probe publishes in its own process: terminate it at once, before it hashes
+        # the backup and commits; children are reaped afterwards.
+        try { $process.Kill() } catch [InvalidOperationException] { }
+        Stop-ProcessTree $process
+    } finally {
+        if (-not $process.HasExited) { Stop-ProcessTree $process }
+        $process.Dispose()
     }
-    Stop-ProcessTree $process
-} finally {
-    if (-not $process.HasExited) { Stop-ProcessTree $process }
-    $process.Dispose()
+    if (-not (Test-Path -LiteralPath (Join-Path $target '.nelsonc-publish/journal.json'))) { throw 'No interrupted publication was retained.' }
+    # Interrupted after its commit point (a loaded host), the publication is rolled
+    # forward by recovery, not restored: start over from the old output.
+    $committed = Test-NewOutput
+    $process = Start-Probe "try; $recover disp('RECOVERY_OK'); exit(0); catch ex; disp(ex.message); exit(1); end"
+    try { if ((Finish-Probe $process) -notmatch 'RECOVERY_OK') { throw 'Missing recovery completion.' } }
+    finally { $process.Dispose() }
+    if ($committed) {
+        if (-not (Test-NewOutput)) { throw 'Committed publication was not rolled forward.' }
+        if (Test-Path -LiteralPath (Join-Path $target '.nelsonc-publish')) { throw 'Recovery left an active transaction.' }
+        Write-OldOutput
+    } else {
+        $restoredOld = $true
+    }
 }
-if (-not (Test-Path -LiteralPath (Join-Path $target '.nelsonc-publish/journal.json'))) { throw 'No interrupted publication was retained.' }
-$process = Start-Probe "try; $recover disp('RECOVERY_OK'); exit(0); catch ex; disp(ex.message); exit(1); end"
-try { if ((Finish-Probe $process) -notmatch 'RECOVERY_OK') { throw 'Missing recovery completion.' } }
-finally { $process.Dispose() }
+if (-not $restoredOld) { throw 'Publication could not be interrupted before its commit point.' }
 foreach ($item in $inventory) {
     if ((Get-FileHash -LiteralPath (Join-Path $target $item.relative)).Hash.ToLowerInvariant() -cne $item.sha256) { throw 'Old output was not restored.' }
 }
 if (Test-Path -LiteralPath (Join-Path $target '.nelsonc-publish')) { throw 'Recovery left an active transaction.' }
 $process = Start-Probe "try; $publish catch ex; disp(ex.message); exit(1); end"
 try { $null = Finish-Probe $process } finally { $process.Dispose() }
-foreach ($name in @('app.bin', 'readme.txt', 'buildresult.json')) {
+foreach ($name in $names) {
     if ((Get-FileHash -LiteralPath (Join-Path $target $name)).Hash -cne (Get-FileHash -LiteralPath (Join-Path $source $name)).Hash) { throw 'Subsequent publication failed.' }
 }
 Write-Output 'PROCESS_RECOVERY_OK'

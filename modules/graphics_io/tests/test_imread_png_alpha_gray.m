@@ -18,11 +18,6 @@ asserts.isequal(min(alpha, [], 'all'), uint8(255));
 asserts.isequal(img(:, :, 1), img(:, :, 2));
 asserts.isequal(img(:, :, 1), img(:, :, 3));
 %=============================================================================
-% Displaying the image needs a renderer that draws the figures: a host without a GPU
-% driver and without a software OpenGL library has no usable OpenGL context.
-info = rendererinfo();
-skip_testsuite(strcmp(info.GraphicsRenderer, 'None'), ...
-  'No graphics renderer: no usable OpenGL context draws the figures.');
 f = figure();
 imshow(img, map);
 drawnow();
