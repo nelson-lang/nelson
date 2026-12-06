@@ -16,11 +16,9 @@ Source: {#RootPath}bin\{#BinPath}\qt.conf; DestDir: {app}\bin\{#BinPath}\;Compon
 Source: {#RootPath}bin\{#BinPath}\plugins\*; DestDir: {app}\bin\{#BinPath}\plugins; Flags: recursesubdirs;Components: {#COMPONENT_GUI};
 Source: {#RootPath}bin\{#BinPath}\qml\*; DestDir: {app}\bin\{#BinPath}\qml; Flags: recursesubdirs;Components: {#COMPONENT_GUI};
 ;==============================================================================
-; Platform-specific graphics libraries (not available on WoA64)
+; Software OpenGL fallback (Mesa llvmpipe), used when the desktop OpenGL is missing
 ;==============================================================================
-#ifndef NELSON_WOA64
 Source: {#RootPath}bin\{#BinPath}\opengl32sw.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_GUI};
-#endif
 ;==============================================================================
 ; All Qt DLLs (Qt6-prefixed libraries)
 ;==============================================================================

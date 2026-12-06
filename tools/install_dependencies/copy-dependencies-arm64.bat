@@ -225,7 +225,13 @@ if exist "%QTDIR%\qml\QtCanvas3D\qtcanvas3d.dll" (
 echo Copying Qt: graphics/runtime libraries...
 copy "%QTDIR%\bin\libEGL.dll" "%BIN_DIR%\\" >nul 2>&1
 copy "%QTDIR%\bin\libGLESv2.dll" "%BIN_DIR%\\" >nul 2>&1
-copy "%QTDIR%\bin\opengl32sw.dll" "%BIN_DIR%\\" >nul 2>&1
+rem Software OpenGL fallback, loaded by Qt only when the desktop OpenGL is missing or
+rem older than 2.0 (no GPU driver): Mesa llvmpipe from the third party, else the Qt one.
+if exist "%THIRD_PARTY__DIR%\mesa\bin\opengl32sw.dll" (
+    copy /Y "%THIRD_PARTY__DIR%\mesa\bin\opengl32sw.dll" "%BIN_DIR%\\" >nul 2>&1
+) else (
+    copy /Y "%QTDIR%\bin\opengl32sw.dll" "%BIN_DIR%\\" >nul 2>&1
+)
 
 echo Copying Qt: core and module libraries (this may take a moment)...
 call "%~dp0copy-qt-runtime.bat" "%QTDIR%" "%BIN_DIR%"

@@ -62,9 +62,7 @@ t = uitab(tg, 'Title', 'Stats');
 lbl = uilabel(t, 'Text', 'Top text fully visible', ...
   'Position', [10 118 210 22], 'BackgroundColor', [1 1 0], ...
   'FontColor', [0 0 0]);
-drawnow();
-pause(0.1);
-drawnow();
+wait_tab_position(t, [1 1 258 145]);
 % a tab reports its page: the group less a 1 pixel border and a 23 pixel bar
 assert_isequal(t.Position, [1 1 258 145]);
 assert_isequal(t.InnerPosition, [1 1 258 145]);
@@ -77,7 +75,7 @@ assert_istrue(nnz(yellow) > 2500);
 % Resizing and moving the header must not expose native page insets.
 tg.Position = [40 35 280 190];
 % a uifigure tab reports its new size once its deferred resize event has run
-pause(0.1);
+wait_tab_position(t, [1 1 278 165]);
 % a side bar of a short title is 66 pixels wide
 pages = {[1 1 278 165], [1 1 278 165], [1 1 212 188], [1 1 212 188]};
 locations = {'top', 'bottom', 'left', 'right'};
@@ -115,9 +113,7 @@ fig = uifigure('Visible', 'on', 'Position', [100 100 360 260], 'Color', [1 1 1])
 fig.AutoResizeChildren = 'off';
 tg = uitabgroup(fig, 'Units', 'normalized', 'Position', [0.1 0.1 0.8 0.6]);
 t = uitab(tg, 'Title', 'Norm');
-drawnow();
-pause(0.1);
-drawnow();
+wait_tab_position(t, [1 1 286 131]);
 assert_isequal(t.Position, [1 1 286 131]);
 assert_isequal(t.InnerPosition, [1 1 286 131]);
 assert_isequal(t.OuterPosition, [1 1 286 131]);
@@ -163,4 +159,16 @@ assert_checkerror('uitab(fig, ''Title'', ''Auto'')', msg, 'Nelson:uicomponent:pa
 delete(fig);
 %=============================================================================
 close all
+%=============================================================================
+function wait_tab_position(t, expected)
+  % The deferred resize event of a uifigure tab runs at a callback processing at least
+  % 20 ms after the native page resize, which can land after a fixed pause on a slow
+  % host: wait for it, bounded, the assertions that follow check the reported size.
+  drawnow();
+  timer = tic();
+  while ~isequal(t.Position, expected) && toc(timer) < 5
+    pause(0.05);
+    drawnow();
+  end
+end
 %=============================================================================

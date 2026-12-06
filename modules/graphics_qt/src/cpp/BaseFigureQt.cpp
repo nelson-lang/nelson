@@ -141,12 +141,6 @@ probeOpenGLRenderer()
 }
 //=============================================================================
 static bool
-openGLContextAvailable()
-{
-    return probeOpenGLRenderer().graphicsRenderer != L"None";
-}
-//=============================================================================
-static bool
 imageHasDynamicRange(const QImage& image)
 {
     if (image.isNull() || image.width() <= 0 || image.height() <= 0) {
@@ -646,12 +640,6 @@ BaseFigureQt::getOpenGLFrame()
 bool
 BaseFigureQt::waitForRenderedFrame(int timeoutMs)
 {
-    // Without a usable OpenGL context no frame is ever painted: waiting would burn the full
-    // timeout on each drawnow (1 s per frame, the first frame timeout, since none is ever
-    // rendered).
-    if (!initializedGL && !openGLContextAvailable()) {
-        return false;
-    }
     QElapsedTimer timer;
     timer.start();
 
