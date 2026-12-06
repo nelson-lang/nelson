@@ -9,12 +9,8 @@
 %=============================================================================
 % <--ADV-CLI MODE-->
 %=============================================================================
-% Web figures (web desktop, WebAssembly) are drawn by the browser page: rendererinfo
-% returns the renderer the page reported. Desktop figure windows are drawn with OpenGL.
-webFigures = strcmpi(getenv('NELSON_UNITTEST_LAUNCHER'), 'webview') || iswasm() ...
-  || strcmp(getenv('NELSON_PORTABLE_TEST_RUN'), '1');
-skip_testsuite(~webFigures, ...
-  'Web figures only: desktop figure windows are drawn with OpenGL.');
+% Figures are web figures, drawn by the page: rendererinfo returns the renderer the
+% page reported.
 %=============================================================================
 previous = rendererinfo();
 cleanup = onCleanup(@() __web_renderer_info__(previous)); %#ok<NLS0004>

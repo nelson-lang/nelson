@@ -10,7 +10,6 @@
 % <--GUI MODE-->
 % <--WITH DISPLAY-->
 %=============================================================================
-skip_if_no_graphics_renderer('OpenGL textured surface');
 % An on-screen (OpenGL) textured surface must be visible. The CData->RGBA bake
 % leaves the texel alpha at zero, so the GL texture must not carry it: the
 % surface opacity comes from FaceAlpha, as in the software renderers.

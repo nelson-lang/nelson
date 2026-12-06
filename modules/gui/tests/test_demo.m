@@ -14,17 +14,17 @@ skip_testsuite(~strcmp(getnelsonmode(), 'GUI'), _('examples gallery tests requir
 asserts.isequal(nargin('demo'), 0);
 asserts.isequal(nargout('demo'), 0);
 %=============================================================================
-% Repeated calls reuse the gallery and refresh newly loaded toolboxes.
+% In GUI mode the desktop hosts the gallery as a panel: demo opens no WebUI
+% window, and the panel builds its catalog from the loaded modules on each
+% request, so it follows toolboxes loaded or removed meanwhile.
 demo();
-[firstWindow, firstGeneration, initialCatalog] = __webview__('examplesState');
-asserts.istrue(firstWindow > 0);
-asserts.istrue(firstGeneration > 0);
-
 demo();
-[secondWindow, secondGeneration, refreshedCatalog] = __webview__('examplesState');
-asserts.isequal(secondWindow, firstWindow);
-asserts.isequal(secondGeneration, firstGeneration);
-asserts.istrue(strlength(refreshedCatalog) >= strlength(initialCatalog));
+[window, generation, windowCatalog] = __webview__('examplesState');
+asserts.isequal(window, 0);
+asserts.isequal(generation, 0);
+asserts.isequal(windowCatalog, '');
+initialCatalog = __webview__('examplesCatalog');
+asserts.istrue(strlength(initialCatalog) > 0);
 
 moduleRoot = tempname();
 moduleName = ['demo_test_', strrep(createGUID(), '-', '_')];
@@ -42,25 +42,17 @@ filewrite(fullfile(moduleRoot, 'examples', 'index.json'), manifest);
 filewrite(fullfile(moduleRoot, 'module.json'), ...
   ['{"title":"', moduleName, '","version":"1.0.0"}']);
 addmodule(moduleRoot, moduleName);
+asserts.isfalse(contains(initialCatalog, moduleName));
 
 demo();
-[toolboxWindow, toolboxGeneration, toolboxCatalog] = __webview__('examplesState');
-asserts.isequal(toolboxWindow, firstWindow);
-asserts.isequal(toolboxGeneration, firstGeneration);
-asserts.istrue(contains(toolboxCatalog, moduleName));
+asserts.istrue(contains(__webview__('examplesCatalog'), moduleName));
+[window, generation, windowCatalog] = __webview__('examplesState');
+asserts.isequal(window, 0);
+asserts.isequal(generation, 0);
+asserts.isequal(windowCatalog, '');
 
-__webview__('closeAll');
-[closedWindow, closedGeneration, closedCatalog] = __webview__('examplesState');
-asserts.isequal(closedWindow, 0);
-asserts.isequal(closedGeneration, firstGeneration);
-asserts.isequal(closedCatalog, '');
-demo();
-[thirdWindow, thirdGeneration, recreatedCatalog] = __webview__('examplesState');
-asserts.istrue(thirdWindow > 0);
-asserts.istrue(thirdGeneration > firstGeneration);
-asserts.istrue(contains(recreatedCatalog, moduleName));
-__webview__('closeAll');
 removemodule(moduleName);
+asserts.isfalse(contains(__webview__('examplesCatalog'), moduleName));
 clear cleanup;
 %=============================================================================
 function cleanupDemoToolbox(moduleName, moduleRoot)

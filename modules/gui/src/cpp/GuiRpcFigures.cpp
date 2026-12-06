@@ -321,7 +321,10 @@ GuiRpc::graphicsSetRendererInfo(const nlohmann::json& params)
         params.value("maxTextureSize", 0), params.value("maxFrameBufferSize", 0));
     return { { "ok", true } };
 }
-//======================================================================{
+//=============================================================================
+nlohmann::json
+GuiRpc::figureSetPosition(const nlohmann::json& params)
+{
     // A native figure window was moved/resized: write back the Position property.
     if (!ensureGraphicsBridge() || m_setFigurePositionFn == nullptr) {
         return { { "ok", false } };

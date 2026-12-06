@@ -55,7 +55,7 @@
         "visualization"
       ],
       "requirements": [
-        "web_gui"
+        "gui"
       ]
     }
   ]
