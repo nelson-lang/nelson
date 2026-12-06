@@ -8,6 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #include "GOWindow.hpp"
+#include "BaseFigureQt.hpp"
 #include "GOFiguresManager.hpp"
 #include "GraphicsQtModule.hpp"
 #include "GraphicsEnvironment.hpp"
@@ -34,6 +35,18 @@ processGraphicsGuiEvents(bool waitEvents)
     }
 }
 //=============================================================================
+// The OpenGL context is probed on the GUI thread, where Qt creates the figure widgets.
+static bool
+openGLRendererInfo(GraphicsRendererInfo& info)
+{
+    if (!hasQtRuntime() || isGuiThread()) {
+        info = probeOpenGLRenderer();
+    } else {
+        callGuiSync([&info]() { info = probeOpenGLRenderer(); });
+    }
+    return true;
+}
+//=============================================================================
 // Environment services backed by the gui module (screen, pointer, event
 // pump, focus, preferences). libnlsGraphics itself imports none of this: it
 // calls the hooks registered here, and falls back to headless defaults when
@@ -54,6 +67,7 @@ guiEnvironmentHooks()
     hooks.restoreGuiFocus = &restoreGuiFocus;
     hooks.platformReportsWindowPosition = &platformReportsWindowPosition;
     hooks.desktopPrefersDockedFigures = &DesktopPrefersDockedFigures;
+    hooks.openGLRendererInfo = &openGLRendererInfo;
     return hooks;
 }
 //=============================================================================

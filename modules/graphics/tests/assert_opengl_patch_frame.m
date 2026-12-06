@@ -8,6 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function frame = assert_opengl_patch_frame(f)
+  skip_if_no_graphics_renderer('OpenGL frame capture');
   hasContent = false;
   pauseState = pause('query');
   pause('on');

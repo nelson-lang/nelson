@@ -14,6 +14,7 @@
 #include "GOFigure.hpp"
 #include "HeadlessFigureHost.hpp"
 #include "GraphicsEnvironment.hpp"
+#include "GraphicsRendererInfo.hpp"
 #include "GOGObjectsProperty.hpp"
 #include "GOCallbackProperty.hpp"
 #include "GOPropertyNames.hpp"
@@ -198,6 +199,24 @@ loadQtFigureHostFactory()
     // Loading the adapter installs the host factory and the GUI environment hooks. Keep the
     // handle alive: figure hosts contain vtables and Qt objects from this DLL.
     graphicsQtLibrary = load_dynamic_libraryW(libraryPath);
+}
+//=============================================================================
+GraphicsRendererInfo
+getSessionRendererInfo()
+{
+    if (useWebGraphics()) {
+        return getWebClientRendererInfo();
+    }
+    if (!hasGuiServices()) {
+        // no windowing layer: figures are headless, drawn by a web page if one reported
+        return getWebClientRendererInfo();
+    }
+    loadQtFigureHostFactory();
+    GraphicsRendererInfo info;
+    if (GraphicsEnvironment::openGLRendererInfo(info)) {
+        return info;
+    }
+    return GraphicsRendererInfo();
 }
 //=============================================================================
 // Nesting depth of the headless figure scope.

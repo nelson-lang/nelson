@@ -12,6 +12,7 @@
 % <--RELEASE ONLY-->
 %=============================================================================
 skip_if_portable_graphics_backend('native figure windows are not available.');
+skip_if_no_graphics_renderer('getframe');
 % getframe on a figure window that can never be painted on screen (placed off
 % every screen, or created with Visible 'off') must force an offscreen render
 % and return a frame, instead of waiting for a paint event that never comes.

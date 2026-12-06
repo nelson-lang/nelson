@@ -280,6 +280,31 @@ WebGuiRpc::figureSetSize(const nlohmann::json& params)
 }
 //=============================================================================
 nlohmann::json
+WebGuiRpc::graphicsSetRendererInfo(const nlohmann::json& params)
+{
+    // The page reports the renderer that draws the figures (WebGL, or a 2D canvas), for
+    // rendererinfo. Stored under a lock: no interpreter round-trip needed.
+    if (!ensureGraphicsBridge() || m_setRendererInfoFn == nullptr) {
+        return { { "ok", false } };
+    }
+    auto text = [&params](const char* key) {
+        const auto it = params.find(key);
+        return it != params.end() && it->is_string() ? it->get<std::string>() : std::string();
+    };
+    const std::string renderer = text("graphicsRenderer");
+    const std::string vendor = text("vendor");
+    const std::string version = text("version");
+    const std::string device = text("rendererDevice");
+    const std::string level = text("hardwareSupportLevel");
+    const auto smoothing = params.find("supportsGraphicsSmoothing");
+    m_setRendererInfoFn(renderer.c_str(), vendor.c_str(), version.c_str(), device.c_str(),
+        level.c_str(),
+        smoothing != params.end() && smoothing->is_boolean() && smoothing->get<bool>(),
+        params.value("maxTextureSize", 0), params.value("maxFrameBufferSize", 0));
+    return { { "ok", true } };
+}
+//=============================================================================
+nlohmann::json
 WebGuiRpc::figureSetPosition(const nlohmann::json& params)
 {
     // A native figure window was moved/resized: write back the Position property.

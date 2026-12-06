@@ -9,6 +9,7 @@
 %=============================================================================
 % <--ADV-CLI MODE-->
 %=============================================================================
+skip_if_no_graphics_renderer('container repaint');
 % An axes held by a uipanel or a uitab is painted by the container. Painting
 % it must not mark the figure dirty again: otherwise every drawnow, even with
 % nothing changed, repaints the whole container content.

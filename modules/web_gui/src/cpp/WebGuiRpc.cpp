@@ -317,6 +317,9 @@ WebGuiRpc::handle(const std::string& method, const nlohmann::json& params)
     if (method == "figure.setSize") {
         return figureSetSize(params);
     }
+    if (method == "graphics.setRendererInfo") {
+        return graphicsSetRendererInfo(params);
+    }
     if (method == "figure.setPosition") {
         return figureSetPosition(params);
     }
@@ -688,6 +691,8 @@ WebGuiRpc::ensureGraphicsBridge()
         = reinterpret_cast<SetFigureSizeFn>(get_function(handle, "nlsWebGuiSetFigureSize"));
     m_isFigureSizeFn
         = reinterpret_cast<IsFigureSizeFn>(get_function(handle, "nlsWebGuiIsFigureSize"));
+    m_setRendererInfoFn
+        = reinterpret_cast<SetRendererInfoFn>(get_function(handle, "nlsWebGuiSetRendererInfo"));
     m_uiControlActionFn
         = reinterpret_cast<UIControlActionFn>(get_function(handle, "nlsWebGuiUIControlAction"));
     m_uiHtmlPullFn = reinterpret_cast<UiHtmlPullFn>(get_function(handle, "nlsWebGuiUiHtmlPull"));

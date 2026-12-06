@@ -96,5 +96,13 @@ extern "C"
     NLSGRAPHICS_IMPEXP bool
     nlsWebGuiUIControlAction(int64_t handle, double value, const char* text);
     //=============================================================================
+    // The renderer of the web page that draws the figures (UTF-8 strings, see
+    // GraphicsRendererInfo for the renderer names). The details are kept for a WebGL
+    // renderer only.
+    NLSGRAPHICS_IMPEXP void
+    nlsWebGuiSetRendererInfo(const char* graphicsRenderer, const char* vendor, const char* version,
+        const char* rendererDevice, const char* hardwareSupportLevel,
+        bool supportsGraphicsSmoothing, int maxTextureSize, int maxFrameBufferSize);
+    //=============================================================================
 }
 //=============================================================================

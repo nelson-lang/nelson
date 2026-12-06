@@ -596,6 +596,8 @@ export class WasmDesktopBackend implements LocalRpcBackend {
         return this.setFigureView(params);
       case 'figure.setSize':
         return this.setFigureSize(params);
+      case 'graphics.setRendererInfo':
+        return this.setRendererInfo(params);
       case 'figure.pan':
         return this.panFigure(params);
       case 'figure.keyEvent':
@@ -806,6 +808,28 @@ export class WasmDesktopBackend implements LocalRpcBackend {
     if (this.isInterpreterBusy()) return { mode: 'always_ask' };
     const mode = (await this.captureEngineText('disp(nelson.ai.acp.permissionMode());')).trim();
     return { mode: mode || 'always_ask' };
+  }
+  //=============================================================================
+  // The page reports the renderer that draws the figures, for rendererinfo.
+  private setRendererInfo(params: Record<string, unknown>): { ok: true } {
+    const text = (key: string): string => this.nelsonText(String(params[key] ?? ''));
+    const size = (key: string): number => {
+      const value = Number(params[key]);
+      return Number.isFinite(value) && value > 0 ? Math.round(value) : 0;
+    };
+    const renderer = String(params.graphicsRenderer ?? '');
+    const details = renderer.startsWith('WebGL')
+      ? `struct('HardwareSupportLevel', ${text('hardwareSupportLevel')}, ` +
+        `'SupportsGraphicsSmoothing', ${params.supportsGraphicsSmoothing === true}, ` +
+        `'MaxTextureSize', ${size('maxTextureSize')}, ` +
+        `'MaxFrameBufferSize', ${size('maxFrameBufferSize')})`
+      : '[]';
+    this.runAssistantMutation(
+      `__web_renderer_info__(struct('GraphicsRenderer', ${text('graphicsRenderer')}, ` +
+        `'Vendor', ${text('vendor')}, 'Version', ${text('version')}, ` +
+        `'RendererDevice', ${text('rendererDevice')}, 'Details', ${details}));`
+    );
+    return { ok: true };
   }
   //=============================================================================
   private runAssistantMutation(command: string): void {

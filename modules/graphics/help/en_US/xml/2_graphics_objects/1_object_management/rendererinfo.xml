@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>rendererinfo</keyword>
+  <short_description>Graphics renderer information.</short_description>
+  <syntax>
+    <syntax_item>info = rendererinfo()</syntax_item>
+    <syntax_item>info = rendererinfo(target)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>target</param_name>
+      <param_description>graphics objects: axes, charts or figures. An array of n objects returns a 1-by-n structure array.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>info</param_name>
+      <param_description>a structure: renderer information.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>info = rendererinfo()</b> returns the renderer that draws the figures of the current session.</p>
+    <p><b>info = rendererinfo(target)</b> returns the renderer that draws each target object.</p>
+    <p>Figure windows of the desktop are drawn with OpenGL. In the web desktop and in the WebAssembly version, figures are drawn by the browser page, with WebGL or with a 2D canvas when WebGL is not available.</p>
+    <p>The <b>info</b> structure has these fields:</p>
+    <table style="width:100%">
+      <tr>
+        <th>Field</th>
+        <th>Description</th>
+      </tr>
+      <tr>
+        <td>GraphicsRenderer</td>
+        <td><b>&apos;OpenGL&apos;</b> or <b>&apos;OpenGL Software&apos;</b> (figure windows, on the graphics card or on a software rasterizer), <b>&apos;WebGL&apos;</b> or <b>&apos;WebGL Software&apos;</b> (browser page), <b>&apos;Canvas&apos;</b> (browser page without WebGL), <b>&apos;None&apos;</b> (no renderer: no usable OpenGL 2.0 context, or no browser page reported its renderer yet).</td>
+      </tr>
+      <tr>
+        <td>Vendor</td>
+        <td>Manufacturer of the renderer implementation.</td>
+      </tr>
+      <tr>
+        <td>Version</td>
+        <td>Version of the renderer implementation.</td>
+      </tr>
+      <tr>
+        <td>RendererDevice</td>
+        <td>Device that supports the renderer: the graphics card model with hardware acceleration.</td>
+      </tr>
+      <tr>
+        <td>Details</td>
+        <td>Structure with additional details. Empty for the &apos;Canvas&apos; and &apos;None&apos; renderers.</td>
+      </tr>
+    </table>
+    <p>The <b>Details</b> structure has these fields:</p>
+    <table style="width:100%">
+      <tr>
+        <th>Field</th>
+        <th>Description</th>
+      </tr>
+      <tr>
+        <td>HardwareSupportLevel</td>
+        <td><b>&apos;Full&apos;</b> (graphics hardware, OpenGL 3.0 or WebGL 2 and later), <b>&apos;Basic&apos;</b> (graphics hardware, older version), <b>&apos;None&apos;</b> (software rasterizer).</td>
+      </tr>
+      <tr>
+        <td>SupportsDepthPeelTransparency</td>
+        <td>Depth peel transparency support (logical).</td>
+      </tr>
+      <tr>
+        <td>SupportsAlignVertexCenters</td>
+        <td>Align vertex centers support (logical).</td>
+      </tr>
+      <tr>
+        <td>SupportsGraphicsSmoothing</td>
+        <td>Graphics smoothing (multisampling) support (logical).</td>
+      </tr>
+      <tr>
+        <td>MaxTextureSize</td>
+        <td>Maximum texture size, in pixels.</td>
+      </tr>
+      <tr>
+        <td>MaxFrameBufferSize</td>
+        <td>Maximum frame buffer size, in pixels.</td>
+      </tr>
+    </table>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Renderer of the session</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[info = rendererinfo()
+info.Details]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Renderer of several axes</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+ax1 = subplot(1, 2, 1);
+ax2 = subplot(1, 2, 2);
+info = rendererinfo([ax1, ax2]);
+info(2).GraphicsRenderer]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/1_object_management/figure">figure</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/1_object_management/axes">axes</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}4_images/getframe">getframe</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

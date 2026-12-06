@@ -573,6 +573,8 @@ export class MockEngine {
           ok: this.figures.some((figure) => figure.handle === Number(params.handle)),
           motion: false,
         };
+      case 'graphics.setRendererInfo':
+        return { ok: true };
       case 'figure.setSize': {
         this.figureSizes.set(Number(params.handle), [Number(params.width), Number(params.height)]);
         return this.figureDisplayList(Number(params.handle));

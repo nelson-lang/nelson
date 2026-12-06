@@ -84,6 +84,7 @@ import { showStatusMessage } from './desktop/statusMessage';
 import { installNelsonDesktopMessageBridge } from './desktop/externalMessages';
 import { installEditorInsertRouter } from './desktop/editorInsertRouter';
 import { installShowPanelRouter } from './desktop/showPanelRouter';
+import { reportFigureRendererInfo } from './panels/figureRendererInfo';
 import { notifyStartupUrlDesktopReady } from './desktop/startupUrlActions';
 //=============================================================================
 const EditorPanel = lazy(() =>
@@ -229,6 +230,11 @@ export function App(): JSX.Element {
   }, []);
 
   useEffect(() => scheduleNotebookPrefetch(), []);
+
+  // rendererinfo describes the renderer of this page (WebGL, or a 2D canvas).
+  useEffect(() => {
+    void reportFigureRendererInfo(rpc);
+  }, []);
 
   // A browser popup carries the figure handle in the URL ('?figure=N'); a native
   // figure window learns it from client.role. 'pending' holds the first render only

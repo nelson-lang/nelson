@@ -8,6 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 % <--RELEASE ONLY-->
+% <--TIMEOUT 600-->
 if ~ispc(); skip_testsuite('Native icon resources require Windows.'); end
 check_icons();
 

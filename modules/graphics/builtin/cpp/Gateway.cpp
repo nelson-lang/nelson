@@ -85,6 +85,8 @@
 #include "__uicomponent_event__Builtin.hpp"
 #include "__uitable_style_configurations__Builtin.hpp"
 #include "__figure_native_geometry__Builtin.hpp"
+#include "__web_renderer_info__Builtin.hpp"
+#include "rendererinfoBuiltin.hpp"
 #include "__uicontrol_key_event__Builtin.hpp"
 #include "collapseBuiltin.hpp"
 #include "expandBuiltin.hpp"
@@ -342,6 +344,10 @@ static const nlsGateway gateway[] = {
     { "__figure_native_geometry__",
         (ptrBuiltin)Nelson::GraphicsGateway::__figure_native_geometry__Builtin, 1, 1, CPP_BUILTIN,
         NLS_OVERLOAD_AUTO_OFF },
+    { "rendererinfo", (ptrBuiltin)Nelson::GraphicsGateway::rendererinfoBuiltin, 1, 1, CPP_BUILTIN,
+        NLS_OVERLOAD_AUTO_OFF },
+    { "__web_renderer_info__", (ptrBuiltin)Nelson::GraphicsGateway::__web_renderer_info__Builtin, 0,
+        1, CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
     { "__uicontrol_key_event__",
         (ptrBuiltin)Nelson::GraphicsGateway::__uicontrol_key_event__Builtin, 1, 2, CPP_BUILTIN,
         NLS_OVERLOAD_AUTO_OFF },

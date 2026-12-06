@@ -11,6 +11,7 @@
 //=============================================================================
 #include <string>
 #include "nlsGraphics_exports.h"
+#include "GraphicsRendererInfo.hpp"
 //=============================================================================
 // Environment services the drawing model needs from the desktop (screen
 // geometry, mouse pointer, event pumping, focus, user preferences). The
@@ -34,6 +35,7 @@ struct GraphicsEnvironmentHooks
     void (*restoreGuiFocus)() = nullptr;
     bool (*platformReportsWindowPosition)() = nullptr;
     bool (*desktopPrefersDockedFigures)() = nullptr;
+    bool (*openGLRendererInfo)(GraphicsRendererInfo& info) = nullptr;
 };
 //=============================================================================
 NLSGRAPHICS_IMPEXP void
@@ -72,6 +74,8 @@ namespace GraphicsEnvironment {
     platformReportsWindowPosition(); // true headless
     NLSGRAPHICS_IMPEXP bool
     desktopPrefersDockedFigures(); // false headless
+    NLSGRAPHICS_IMPEXP bool
+    openGLRendererInfo(GraphicsRendererInfo& info); // false headless
     //=============================================================================
 } // namespace GraphicsEnvironment
 //=============================================================================

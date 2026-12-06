@@ -131,6 +131,8 @@ private:
     nlohmann::json
     figureSetSize(const nlohmann::json& params);
     nlohmann::json
+    graphicsSetRendererInfo(const nlohmann::json& params);
+    nlohmann::json
     figureSetPosition(const nlohmann::json& params);
     nlohmann::json
     figureSetWindowSize(const nlohmann::json& params);
@@ -253,6 +255,8 @@ private:
     using SetAxesViewFn = bool (*)(long long, long long, double, double);
     using PanAxesFn = bool (*)(long long, double, double);
     using SetFigureSizeFn = bool (*)(long long, int, int);
+    using SetRendererInfoFn
+        = void (*)(const char*, const char*, const char*, const char*, const char*, bool, int, int);
     using IsFigureSizeFn = bool (*)(long long, int, int);
     using UIControlActionFn = bool (*)(long long, double, const char*);
     using UiHtmlPullFn = bool (*)(long long, void (*)(void*, const char*, int), void*);
@@ -282,6 +286,7 @@ private:
     SetAxesViewFn m_setAxesViewFn { nullptr };
     PanAxesFn m_panAxesFn { nullptr };
     SetFigureSizeFn m_setFigureSizeFn { nullptr };
+    SetRendererInfoFn m_setRendererInfoFn { nullptr };
     IsFigureSizeFn m_isFigureSizeFn { nullptr };
     UIControlActionFn m_uiControlActionFn { nullptr };
     UiHtmlPullFn m_uiHtmlPullFn { nullptr };

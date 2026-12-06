@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>rendererinfo</keyword>
+  <short_description>Informations sur le moteur de rendu graphique.</short_description>
+  <syntax>
+    <syntax_item>info = rendererinfo()</syntax_item>
+    <syntax_item>info = rendererinfo(target)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>target</param_name>
+      <param_description>Objets graphiques : axes, graphiques ou figures. Un tableau de n objets retourne un tableau de structures 1 par n.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>info</param_name>
+      <param_description>Une structure : informations sur le moteur de rendu.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>info = rendererinfo()</b> retourne le moteur de rendu qui dessine les figures de la session courante.</p>
+    <p><b>info = rendererinfo(target)</b> retourne le moteur de rendu qui dessine chaque objet cible.</p>
+    <p>Les fenêtres de figures du bureau sont dessinées avec OpenGL. Dans le bureau web et dans la version WebAssembly, les figures sont dessinées par la page du navigateur, avec WebGL, ou avec un canvas 2D quand WebGL n&apos;est pas disponible.</p>
+    <p>La structure <b>info</b> contient ces champs :</p>
+    <table style="width:100%">
+      <tr>
+        <th>Champ</th>
+        <th>Description</th>
+      </tr>
+      <tr>
+        <td>GraphicsRenderer</td>
+        <td><b>&apos;OpenGL&apos;</b> ou <b>&apos;OpenGL Software&apos;</b> (fenêtres de figures, sur la carte graphique ou sur un rendu logiciel), <b>&apos;WebGL&apos;</b> ou <b>&apos;WebGL Software&apos;</b> (page du navigateur), <b>&apos;Canvas&apos;</b> (page du navigateur sans WebGL), <b>&apos;None&apos;</b> (aucun moteur de rendu : pas de contexte OpenGL 2.0 utilisable, ou aucune page de navigateur n&apos;a encore signalé son moteur).</td>
+      </tr>
+      <tr>
+        <td>Vendor</td>
+        <td>Fabricant de l&apos;implémentation du moteur de rendu.</td>
+      </tr>
+      <tr>
+        <td>Version</td>
+        <td>Version de l&apos;implémentation du moteur de rendu.</td>
+      </tr>
+      <tr>
+        <td>RendererDevice</td>
+        <td>Périphérique qui exécute le moteur de rendu : le modèle de carte graphique avec l&apos;accélération matérielle.</td>
+      </tr>
+      <tr>
+        <td>Details</td>
+        <td>Structure de détails supplémentaires. Vide pour les moteurs &apos;Canvas&apos; et &apos;None&apos;.</td>
+      </tr>
+    </table>
+    <p>La structure <b>Details</b> contient ces champs :</p>
+    <table style="width:100%">
+      <tr>
+        <th>Champ</th>
+        <th>Description</th>
+      </tr>
+      <tr>
+        <td>HardwareSupportLevel</td>
+        <td><b>&apos;Full&apos;</b> (matériel graphique, OpenGL 3.0 ou WebGL 2 et plus), <b>&apos;Basic&apos;</b> (matériel graphique, version plus ancienne), <b>&apos;None&apos;</b> (rendu logiciel).</td>
+      </tr>
+      <tr>
+        <td>SupportsDepthPeelTransparency</td>
+        <td>Prise en charge de la transparence par depth peeling (logique).</td>
+      </tr>
+      <tr>
+        <td>SupportsAlignVertexCenters</td>
+        <td>Prise en charge de l&apos;alignement des centres de sommets (logique).</td>
+      </tr>
+      <tr>
+        <td>SupportsGraphicsSmoothing</td>
+        <td>Prise en charge du lissage graphique (multi-échantillonnage) (logique).</td>
+      </tr>
+      <tr>
+        <td>MaxTextureSize</td>
+        <td>Taille maximale de texture, en pixels.</td>
+      </tr>
+      <tr>
+        <td>MaxFrameBufferSize</td>
+        <td>Taille maximale du frame buffer, en pixels.</td>
+      </tr>
+    </table>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Moteur de rendu de la session</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[info = rendererinfo()
+info.Details]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Moteur de rendu de plusieurs axes</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+ax1 = subplot(1, 2, 1);
+ax2 = subplot(1, 2, 2);
+info = rendererinfo([ax1, ax2]);
+info(2).GraphicsRenderer]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/1_object_management/figure">figure</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/1_object_management/axes">axes</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}4_images/getframe">getframe</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

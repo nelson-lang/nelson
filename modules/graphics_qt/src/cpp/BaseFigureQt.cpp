@@ -15,6 +15,7 @@
 #include <QtGui/QPixmap>
 #include <QtGui/QRegion>
 #include <QtGui/QSurfaceFormat>
+#include <QtGui/QOffscreenSurface>
 #include <QtGui/QOpenGLContext>
 #include <QtGui/QOpenGLExtraFunctions>
 #include <QtGui/QOpenGLFunctions>
@@ -47,6 +48,103 @@ namespace Nelson {
 //=============================================================================
 static bool
 windowCanPresentFrame(const QWidget* widget);
+//=============================================================================
+// GL_MAX_RENDERBUFFER_SIZE and GL_MAX_SAMPLES (OpenGL 3.0, or the framebuffer object
+// extension): the OpenGL 1.1 header of Windows does not define them.
+#ifndef GL_MAX_RENDERBUFFER_SIZE
+#define GL_MAX_RENDERBUFFER_SIZE 0x84E8
+#endif
+#ifndef GL_MAX_SAMPLES
+#define GL_MAX_SAMPLES 0x8D57
+#endif
+//=============================================================================
+static std::wstring
+openGLString(QOpenGLFunctions* functions, GLenum name)
+{
+    const GLubyte* value = functions->glGetString(name);
+    if (value == nullptr) {
+        return std::wstring();
+    }
+    return QString::fromUtf8(reinterpret_cast<const char*>(value)).toStdWString();
+}
+//=============================================================================
+static bool
+openGLRendererIsSoftwareRasterizer(const std::wstring& renderer)
+{
+    const QString name = QString::fromStdWString(renderer).toLower();
+    return name.contains(QStringLiteral("llvmpipe")) || name.contains(QStringLiteral("softpipe"))
+        || name.contains(QStringLiteral("software")) || name.contains(QStringLiteral("swiftshader"))
+        || name.contains(QStringLiteral("gdi generic"))
+        || name.contains(QStringLiteral("basic render"));
+}
+//=============================================================================
+// The OpenGL renderer of the process, probed once with a context of the default format (the
+// one the figure widgets use). A host without a GPU driver and without a software OpenGL
+// library (opengl32sw.dll) only has the OpenGL 1.1 of Windows: Qt then creates no context,
+// initializeGL and paintGL never run, no frame ever comes, and the renderer is L"None".
+// The OpenGL setup of a process does not change, so the answer is cached. GUI thread only.
+const GraphicsRendererInfo&
+probeOpenGLRenderer()
+{
+    static GraphicsRendererInfo info;
+    static bool probed = false;
+    if (probed) {
+        return info;
+    }
+    if (qGuiApp == nullptr) {
+        // no GUI application yet: no OpenGL context can be created, probe again later
+        return info;
+    }
+    probed = true;
+    QOpenGLContext context;
+    if (!context.create() || !context.isValid() || context.format().majorVersion() < 2) {
+        return info;
+    }
+    QOffscreenSurface surface;
+    surface.setFormat(context.format());
+    surface.create();
+    if (!surface.isValid() || !context.makeCurrent(&surface)) {
+        return info;
+    }
+    // the context functions, not the static gl* entry points: with the software
+    // opengl32sw.dll those belong to another library and see no current context
+    QOpenGLFunctions* functions = context.functions();
+    const int major = context.format().majorVersion();
+    const bool framebufferObjects = major >= 3
+        || context.hasExtension(QByteArrayLiteral("GL_ARB_framebuffer_object"))
+        || context.hasExtension(QByteArrayLiteral("GL_EXT_framebuffer_object"));
+    GLint maxTextureSize = 0;
+    GLint maxRenderbufferSize = 0;
+    GLint maxSamples = 0;
+    functions->glGetIntegerv(GL_MAX_TEXTURE_SIZE, &maxTextureSize);
+    if (framebufferObjects) {
+        functions->glGetIntegerv(GL_MAX_RENDERBUFFER_SIZE, &maxRenderbufferSize);
+        functions->glGetIntegerv(GL_MAX_SAMPLES, &maxSamples);
+    }
+    info.vendor = openGLString(functions, GL_VENDOR);
+    info.version = openGLString(functions, GL_VERSION);
+    info.rendererDevice = openGLString(functions, GL_RENDERER);
+    // drain the errors of a query the driver does not know, bounded so a dead context can not
+    // loop forever
+    for (int i = 0; i < 16 && functions->glGetError() != GL_NO_ERROR; ++i) { }
+    context.doneCurrent();
+    const bool software = openGLRendererIsSoftwareRasterizer(info.rendererDevice);
+    info.graphicsRenderer = software ? L"OpenGL Software" : L"OpenGL";
+    info.hasDetails = true;
+    info.hardwareSupportLevel = software ? L"None" : (major >= 3 ? L"Full" : L"Basic");
+    info.supportsDepthPeelTransparency = false;
+    info.supportsAlignVertexCenters = true;
+    info.supportsGraphicsSmoothing = maxSamples > 1;
+    info.maxTextureSize = maxTextureSize > 0 ? maxTextureSize : 0;
+    info.maxFrameBufferSize = maxRenderbufferSize > 0 ? maxRenderbufferSize : info.maxTextureSize;
+    return info;
+}
+//=============================================================================
+static bool
+openGLContextAvailable()
+{
+    return probeOpenGLRenderer().graphicsRenderer != L"None";
+}
 //=============================================================================
 static bool
 imageHasDynamicRange(const QImage& image)
@@ -548,6 +646,12 @@ BaseFigureQt::getOpenGLFrame()
 bool
 BaseFigureQt::waitForRenderedFrame(int timeoutMs)
 {
+    // Without a usable OpenGL context no frame is ever painted: waiting would burn the full
+    // timeout on each drawnow (1 s per frame, the first frame timeout, since none is ever
+    // rendered).
+    if (!initializedGL && !openGLContextAvailable()) {
+        return false;
+    }
     QElapsedTimer timer;
     timer.start();
 

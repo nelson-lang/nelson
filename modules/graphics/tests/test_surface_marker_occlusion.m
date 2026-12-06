@@ -10,6 +10,7 @@
 % <--ADV-CLI MODE-->
 % <--WITH DISPLAY-->
 %=============================================================================
+skip_if_no_graphics_renderer('OpenGL depth test');
 % A distant set of point markers behind an opaque surface must be occluded by
 % it, not pierce through to the foreground. A ring of white points far behind a
 % central orange sphere must leave the sphere's silhouette clean (no white

@@ -10,6 +10,7 @@
 % <--WEIGHT 2-->
 % <--ADV-CLI MODE-->
 %=============================================================================
+skip_if_no_graphics_renderer('frame comparison');
 % Legend and colorbar positions in pixel units are logical, 1-based pixels:
 % the same place given in normalized or in pixel units paints the same frame,
 % whatever the display scale of a shown figure.

@@ -10,6 +10,7 @@
 % <--ADV-CLI MODE-->
 %=============================================================================
 skip_if_portable_graphics_backend('native figure windows are not available.');
+skip_if_no_graphics_renderer('drawnow frame presentation');
 % A figure window that cannot be painted (placed off every screen, minimized)
 % must not make each drawnow wait for a frame that never comes: an animation
 % loop kept running at the render sync timeout (about 4 frames per second)

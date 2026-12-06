@@ -17,6 +17,7 @@
 #include <QtGui/QResizeEvent>
 #include <QtGui/QScreen>
 #include "GOFigure.hpp"
+#include "GraphicsRendererInfo.hpp"
 #include <QtCore/QBasicTimer>
 #include <QtCore/QTimerEvent>
 //=============================================================================
@@ -109,6 +110,11 @@ public:
         return glHeight;
     }
 };
+//=============================================================================
+// The OpenGL renderer of the figure widgets (L"None" when no OpenGL 2.0 context can be
+// created), probed once. GUI thread only.
+const GraphicsRendererInfo&
+probeOpenGLRenderer();
 //=============================================================================
 } // namespace Nelson
 //=============================================================================

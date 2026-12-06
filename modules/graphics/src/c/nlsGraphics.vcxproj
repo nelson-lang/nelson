@@ -75,6 +75,7 @@
     <ClInclude Include="..\include\UnitsConversionHelpers.hpp" />
     <ClInclude Include="..\include\GOUIWidgetBinding.hpp" />
     <ClInclude Include="..\include\GraphicsEnvironment.hpp" />
+    <ClInclude Include="..\include\GraphicsRendererInfo.hpp" />
     <ClInclude Include="..\include\RenderHelpers.hpp" />
     <ClInclude Include="..\include\CloseFigure.hpp" />
     <ClInclude Include="..\include\ColoredPoint.hpp" />
@@ -408,6 +409,7 @@
     <ClCompile Include="..\cpp\GOThemeColors.cpp" />
     <ClCompile Include="..\cpp\GORoot.cpp" />
     <ClCompile Include="..\cpp\GraphicsEnvironment.cpp" />
+    <ClCompile Include="..\cpp\GraphicsRendererInfo.cpp" />
     <ClCompile Include="..\cpp\RenderHelpers.cpp" />
     <ClCompile Include="..\cpp\GORowColumnProperty.cpp" />
     <ClCompile Include="..\cpp\GOScalarAlphaProperty.cpp" />

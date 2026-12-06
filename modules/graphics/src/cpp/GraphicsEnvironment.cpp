@@ -230,6 +230,15 @@ namespace GraphicsEnvironment {
         return false;
     }
     //=============================================================================
+    bool
+    openGLRendererInfo(GraphicsRendererInfo& info)
+    {
+        if (environmentHooks.openGLRendererInfo) {
+            return environmentHooks.openGLRendererInfo(info);
+        }
+        return false;
+    }
+    //=============================================================================
 } // namespace GraphicsEnvironment
 //=============================================================================
 } // namespace Nelson
