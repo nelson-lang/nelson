@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>NFlow.ssp.readSsv</keyword>
+  <short_description>Read the parameter values of a parameter set file (.ssv).</short_description>
+  <syntax>
+    <syntax_item>pv = NFlow.ssp.readSsv(ssvFile)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>ssvFile</param_name>
+      <param_description>character vector or string scalar: path to a parameter set file (<b>.ssv</b>, SSP 1.0 or 2.0).</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>pv</param_name>
+      <param_description>structure with one field per parameter.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>NFlow.ssp.readSsv</b> reads the parameters of an <b>ssv:ParameterSet</b> file: numeric values (Real, Float32, Float64, the integer types) become double, Boolean values logical, and the other values (String, Enumeration, Binary) are kept as written. A parameter name that is not a valid field name has its other characters replaced by <b>_</b>.</p>
+    <p>A file that is not a parameter set is an error.</p>
+  </description>
+  <used_function />
+  <bibliography>System Structure and Parameterization standard, Modelica Association Project SSP, versions 1.0 and 2.0.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Write parameter values, then read them back</example_item_description>
+      <example_item_data><![CDATA[d = tempname(); mkdir(d);
+f = fullfile(d, 'p.ssv');
+pv = struct('k', 2.5, 'enabled', true, 'n', int32(3));
+NFlow.ssp.writeSsv(f, pv);
+back = NFlow.ssp.readSsv(f)]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Read the parameter set shipped with the examples</example_item_description>
+      <example_item_data><![CDATA[values = NFlow.ssp.readSsv([modulepath('nflow_fmi', 'root'), '/examples/ReferenceFmus.ssv'])]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${nflow_ssp}NFlow.ssp.writeSsv">NFlow.ssp.writeSsv</link></see_also_item>
+    <see_also_item><link linkend="${nflow_ssp}NFlow.ssp.read">NFlow.ssp.read</link></see_also_item>
+    <see_also_item><link linkend="${nflow_ssp}NFlow.ssp.info">NFlow.ssp.info</link></see_also_item>
+  </see_also>
+  <history><history_item><history_version>1.0.0</history_version><history_description>initial version</history_description></history_item></history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

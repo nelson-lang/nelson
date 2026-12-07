@@ -95,6 +95,7 @@ modules_list = {
 {'nflow_blocks', @WITH_NFLOW_BLOCKS_MODULE@};
 {'nflow_engine', @WITH_NFLOW_ENGINE_MODULE@};
 {'nflow_fmi', @WITH_NFLOW_FMI_MODULE@};
+{'nflow_ssp', @WITH_NFLOW_SSP_MODULE@};
 {'nflow_gui', @WITH_NFLOW_GUI_MODULE@};
 {'nmm_gui', @WITH_NMM_GUI_MODULE@};
 {'compiler', @WITH_COMPILER_MODULE@};

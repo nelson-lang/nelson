@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>NFlow.ssp.compose</keyword>
+  <short_description>Compose NFlow models into an SSP package.</short_description>
+  <syntax>
+    <syntax_item>sspPath = NFlow.ssp.compose(sspFile, components)</syntax_item>
+    <syntax_item>sspPath = NFlow.ssp.compose(sspFile, components, connections)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>sspFile</param_name>
+      <param_description>character vector: path of the SSP package (<b>.ssp</b>) to write. Its name is the name of the system.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>components</param_name>
+      <param_description>struct array with fields <b>name</b> (component name) and <b>model</b> (path to the <b>.nflow</b> model of the component).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>connections</param_name>
+      <param_description>struct array with fields <b>startElement</b>, <b>startConnector</b>, <b>endElement</b> and <b>endConnector</b>. The connectors are the names of the external ports of the models; an empty <b>startElement</b> names an input of the composition, an empty <b>endElement</b> an output. Default: no connection.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>sspPath</param_name>
+      <param_description>character vector: path of the written package.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>NFlow.ssp.compose</b> exports each component model to an FMI 3.0 FMU with <b>NFlow.exportfmu</b>, wires the FMU blocks as the connections say (the connectors of the composition become Inport and Outport blocks) and writes the resulting diagram as an SSP 2.0 package with <b>NFlow.ssp.export</b>. The package holds the FMUs, so it runs without the models.</p>
+    <p>An unknown component or connector in a connection is an error.</p>
+  </description>
+  <used_function />
+  <bibliography>System Structure and Parameterization standard, Modelica Association Project SSP, versions 1.0 and 2.0.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Two copies of a gain model in series, imported back and simulated</example_item_description>
+      <example_item_data><![CDATA[d = tempname(); mkdir(d);
+m = struct('version', '1.0.0', 'format', 'nflow-3', 'name', 'g', ...
+  'blocks', {{struct('id', 'u', 'type', 'labelSource', 'inputs', 0, 'outputs', 1, ...
+    'params', struct('GotoTag', 'u', 'isExternalPort', true)), ...
+    struct('id', 'k', 'type', 'gain', 'inputs', 1, 'outputs', 1, 'params', struct('Gain', 2)), ...
+    struct('id', 'y', 'type', 'labelSink', 'inputs', 1, 'outputs', 1, ...
+    'params', struct('GotoTag', 'y', 'isExternalPort', true))}}, ...
+  'connections', {{struct('from', 'u', 'to', 'k', 'fromIndex', 0, 'toIndex', 0), ...
+    struct('from', 'k', 'to', 'y', 'fromIndex', 0, 'toIndex', 0)}}, ...
+  'sampleTime', 0.01, 'runtime', 1, 'solver', 'discrete');
+model = fullfile(d, 'g.nflow');
+fid = fopen(model, 'wt'); fwrite(fid, jsonencode(m)); fclose(fid);
+components = struct('name', {'A', 'B'}, 'model', {model, model});
+connections = struct('startElement', {'', 'A', 'B'}, 'startConnector', {'u', 'y', 'y'}, ...
+  'endElement', {'A', 'B', ''}, 'endConnector', {'u', 'u', 'y'});
+f = NFlow.ssp.compose(fullfile(d, 'Chain.ssp'), components, connections);
+s = NFlow.ssp.info(f);
+disp({s.components.name});]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${nflow_ssp}NFlow.ssp.export">NFlow.ssp.export</link></see_also_item>
+    <see_also_item><link linkend="${nflow_engine}NFlow.exportfmu">NFlow.exportfmu</link></see_also_item>
+    <see_also_item><link linkend="${nflow_ssp}NFlow.ssp.import">NFlow.ssp.import</link></see_also_item>
+  </see_also>
+  <history><history_item><history_version>1.0.0</history_version><history_description>initial version</history_description></history_item></history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

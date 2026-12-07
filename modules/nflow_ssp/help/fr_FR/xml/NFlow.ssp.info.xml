@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>NFlow.ssp.info</keyword>
+  <short_description>Résumé d'un paquet SSP ou d'une description de structure système.</short_description>
+  <syntax>
+    <syntax_item>s = NFlow.ssp.info(sspFile)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>sspFile</param_name>
+      <param_description>vecteur de caractères ou chaîne scalaire : chemin d'un paquet SSP (<b>.ssp</b>) ou d'une description de structure système (<b>.ssd</b>).</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>s</param_name>
+      <param_description>structure : <b>name</b>, <b>components</b>, <b>connections</b>, <b>systemConnectors</b>, <b>version</b>, <b>variant</b>, <b>variants</b>, <b>valid</b>, <b>validation</b>, <b>exportableTo10</b>, <b>exportIssues</b> et <b>diagnostics</b> (voir la description).</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>NFlow.ssp.info</b> lit le fichier avec <b>NFlow.ssp.read</b>, sans charger aucun modèle de composant, et le résume :</p>
+    <table style="width:100%">
+      <tr><th>Champ</th><th>Contenu</th></tr>
+      <tr><td><b>name</b></td><td>nom de la structure système.</td></tr>
+      <tr><td><b>components</b></td><td>tableau de structures {<b>name</b>, <b>source</b>, <b>type</b>, <b>implementation</b>, <b>parameterSources</b>, <b>inlineParameters</b>} : les composants du système racine et de ses systèmes imbriqués. <b>parameterSources</b> est la cellule des fichiers <b>.ssv</b> liés au composant ; <b>inlineParameters</b> contient les valeurs écrites dans la description (nombres en double, valeurs booléennes en logical, les autres valeurs telles qu'écrites).</td></tr>
+      <tr><td><b>connections</b></td><td>tableau de structures {<b>startElement</b>, <b>startConnector</b>, <b>endElement</b>, <b>endConnector</b>} du système racine et de ses systèmes imbriqués ; un élément vide désigne un connecteur du système lui-même.</td></tr>
+      <tr><td><b>systemConnectors</b></td><td>tableau de structures {<b>name</b>, <b>kind</b>} : connecteurs du système racine.</td></tr>
+      <tr><td><b>version</b>, <b>variant</b>, <b>variants</b></td><td>version SSP de la description ('1.0' ou '2.0'), description lue et toutes les descriptions d'un paquet.</td></tr>
+      <tr><td><b>valid</b>, <b>validation</b></td><td>résultat et rapport de <b>NFlow.ssp.validate</b>.</td></tr>
+      <tr><td><b>exportableTo10</b>, <b>exportIssues</b></td><td><b>true</b> lorsque le contenu peut être écrit en SSP 1.0 sans perte, sinon les raisons qui l'empêchent.</td></tr>
+      <tr><td><b>diagnostics</b></td><td>diagnostics de <b>NFlow.ssp.read</b>.</td></tr>
+    </table>
+  </description>
+  <used_function />
+  <bibliography>System Structure and Parameterization standard, Modelica Association Project SSP, versions 1.0 et 2.0.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Inspecter la composition de transmission régulée fournie</example_item_description>
+      <example_item_data><![CDATA[f = [modulepath('nflow_fmi', 'root'), '/examples/ControlledDrivetrain.ssp'];
+s = NFlow.ssp.info(f);
+disp(s.name);
+disp({s.components.name});
+disp(numel(s.connections));
+disp(s.valid);]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${nflow_ssp}NFlow.ssp.read">NFlow.ssp.read</link></see_also_item>
+    <see_also_item><link linkend="${nflow_ssp}NFlow.ssp.validate">NFlow.ssp.validate</link></see_also_item>
+    <see_also_item><link linkend="${nflow_ssp}NFlow.ssp.import">NFlow.ssp.import</link></see_also_item>
+  </see_also>
+  <history><history_item><history_version>1.0.0</history_version><history_description>version initiale</history_description></history_item></history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

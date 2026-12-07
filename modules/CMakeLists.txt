@@ -109,6 +109,7 @@ set(_optional_modules_upper
   NFLOW_BLOCKS
   NFLOW_ENGINE
   NFLOW_FMI
+  NFLOW_SSP
   NFLOW_GUI
   NMM_GUI
 )
@@ -189,7 +190,7 @@ if(NELSON_PORTABLE_BUILD)
       nflow_engine
     )
     if(NELSON_WASM_BUILD)
-      list(APPEND _all_modules nflow_fmi)
+      list(APPEND _all_modules nflow_fmi nflow_ssp)
     endif()
   endif()
 

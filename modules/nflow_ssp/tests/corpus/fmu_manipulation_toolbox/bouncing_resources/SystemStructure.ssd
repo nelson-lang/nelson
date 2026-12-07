@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<ssd:SystemStructureDescription version="1.0" name="Root-System" generationTool="orchideo | easySSP (eXXcellent solutions GmbH)" generationDateAndTime="2024-10-21T07:39:16Z" xmlns:ssc="http://ssp-standard.org/SSP1/SystemStructureCommon" xmlns:ssb="http://ssp-standard.org/SSP1/SystemStructureSignalDictionary" xmlns:ssd="http://ssp-standard.org/SSP1/SystemStructureDescription" xmlns:easySSP="http://xsd.easy-ssp.com/SSPModel" xmlns:ssv="http://ssp-standard.org/SSP1/SystemStructureParameterValues" xmlns:ssm="http://ssp-standard.org/SSP1/SystemStructureParameterMapping">
+    <ssd:System name="Root-System">
+        <ssd:ParameterBindings>
+            <ssd:ParameterBinding>
+                <ssd:ParameterValues>
+                    <ssv:ParameterSet version="1.0" name="Parameter-Set">
+                        <ssv:Parameters/>
+                    </ssv:ParameterSet>
+                </ssd:ParameterValues>
+            </ssd:ParameterBinding>
+        </ssd:ParameterBindings>
+        <ssd:Elements>
+            <ssd:Component type="application/x-fmu-sharedlibrary" source="resources/bb_velocity.fmu" implementation="CoSimulation" name="bb_velocity">
+                <ssd:Connectors>
+                    <ssd:Connector name="velocity" kind="output" description="velocity">
+                        <ssc:Real/>
+                        <ssd:ConnectorGeometry x="1.0" y="0.5"/>
+                    </ssd:Connector>
+                    <ssd:Connector name="reset" kind="input" description="reset">
+                        <ssc:Boolean/>
+                        <ssd:ConnectorGeometry x="0.0" y="0.5"/>
+                    </ssd:Connector>
+                </ssd:Connectors>
+                <ssd:ElementGeometry x1="-277.931818" y1="-97.613636" x2="-77.931818" y2="22.386364"/>
+                <ssd:ParameterBindings>
+                    <ssd:ParameterBinding>
+                        <ssd:ParameterValues>
+                            <ssv:ParameterSet version="1.0" name="Parameter-Set">
+                                <ssv:Parameters/>
+                            </ssv:ParameterSet>
+                        </ssd:ParameterValues>
+                    </ssd:ParameterBinding>
+                </ssd:ParameterBindings>
+            </ssd:Component>
+            <ssd:Component type="application/x-fmu-sharedlibrary" source="resources/bb_position.fmu" implementation="CoSimulation" name="bb_position">
+                <ssd:Connectors>
+                    <ssd:Connector name="is_ground" kind="output" description="is_ground">
+                        <ssc:Boolean/>
+                        <ssd:ConnectorGeometry x="1.0" y="0.666667"/>
+                    </ssd:Connector>
+                    <ssd:Connector name="position1" kind="output" description="position1">
+                        <ssc:Real/>
+                        <ssd:ConnectorGeometry x="1.0" y="0.333333"/>
+                    </ssd:Connector>
+                    <ssd:Connector name="velocity" kind="input" description="velocity">
+                        <ssc:Real/>
+                        <ssd:ConnectorGeometry x="0.0" y="0.5"/>
+                    </ssd:Connector>
+                </ssd:Connectors>
+                <ssd:ElementGeometry x1="64.113636" y1="-98.522727" x2="264.113636" y2="21.477273"/>
+                <ssd:ParameterBindings>
+                    <ssd:ParameterBinding>
+                        <ssd:ParameterValues>
+                            <ssv:ParameterSet version="1.0" name="Parameter-Set">
+                                <ssv:Parameters/>
+                            </ssv:ParameterSet>
+                        </ssd:ParameterValues>
+                    </ssd:ParameterBinding>
+                </ssd:ParameterBindings>
+            </ssd:Component>
+        </ssd:Elements>
+        <ssd:Connections>
+            <ssd:Connection startElement="bb_velocity" startConnector="velocity" endElement="bb_position" endConnector="velocity" suppressUnitConversion="false"/>
+            <ssd:Connection startElement="bb_position" startConnector="is_ground" endElement="bb_velocity" endConnector="reset" suppressUnitConversion="false">
+                <ssd:ConnectionGeometry pointsX="377.0 377.0 -340.0 -340.0" pointsY="-19.0 117.0 117.0 -38.0"/>
+            </ssd:Connection>
+        </ssd:Connections>
+        <ssd:SystemGeometry x1="-477.931818" y1="-298.522727" x2="464.113636" y2="222.386364"/>
+    </ssd:System>
+    <ssd:Annotations>
+        <ssc:Annotation type="com.easy-ssp.easy.ssp-model">
+            <easySSP:ParameterVariants>
+                <easySSP:ParameterVariant name="Parameter-Variant" isBase="true"/>
+            </easySSP:ParameterVariants>
+        </ssc:Annotation>
+    </ssd:Annotations>
+</ssd:SystemStructureDescription>

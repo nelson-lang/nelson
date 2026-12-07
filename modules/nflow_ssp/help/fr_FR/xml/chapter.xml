@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <module_name>nflow_ssp</module_name>
+  <chapter>NFlow SSP</chapter>
+  <chapter_description>
+    <p>Le module NFlow SSP lit, valide et écrit les fichiers du standard <b>System Structure and Parameterization</b> (SSP), versions <b>1.0</b> et <b>2.0</b>, et les convertit depuis et vers des modèles NFlow.</p>
+    <p>Un fichier SSP décrit un système fait de composants (en général des FMU), de leurs connecteurs et des connexions entre eux, avec des valeurs de paramètres, des correspondances de paramètres, des dictionnaires de signaux, des unités et une expérience par défaut. Un paquet (<b>.ssp</b>) est une archive ZIP qui contient les descriptions (<b>.ssd</b>) et les modèles des composants.</p>
+    <table style="width:100%">
+      <tr>
+        <th>Domaine</th>
+        <th>Fonctions principales</th>
+      </tr>
+      <tr>
+        <td>Niveau standard : lecture, écriture, validation</td>
+        <td>
+          <b>NFlow.ssp.read</b>, <b>NFlow.ssp.write</b>, <b>NFlow.ssp.validate</b></td>
+      </tr>
+      <tr>
+        <td>Conversion en modèle NFlow</td>
+        <td>
+          <b>NFlow.ssp.import</b></td>
+      </tr>
+      <tr>
+        <td>Conversion depuis un modèle NFlow</td>
+        <td>
+          <b>NFlow.ssp.export</b></td>
+      </tr>
+      <tr>
+        <td>Résumé d'un paquet</td>
+        <td>
+          <b>NFlow.ssp.info</b></td>
+      </tr>
+      <tr>
+        <td>Composition de modèles NFlow</td>
+        <td>
+          <b>NFlow.ssp.compose</b></td>
+      </tr>
+      <tr>
+        <td>Fichiers de jeux de paramètres (.ssv)</td>
+        <td>
+          <b>NFlow.ssp.readSsv</b>, <b>NFlow.ssp.writeSsv</b></td>
+      </tr>
+    </table>
+    <p><b>Versions.</b> Chaque fichier est lu et écrit dans sa propre version sans perte : annotations, métadonnées et extensions propriétaires sont conservées. Un contenu SSP 1.0 passe tel quel en SSP 2.0. Un contenu SSP 2.0 est écrit en SSP 1.0 lorsqu'il a un équivalent SSP 1.0 ; par défaut <b>NFlow.ssp.write</b> refuse un contenu que SSP 1.0 ne sait pas représenter, et son option <b>'Tolerant'</b> abandonne ce contenu en l'enregistrant dans le fichier pour qu'une écriture SSP 2.0 ultérieure le restaure.</p>
+    <p>Les schémas XML du standard sont fournis avec le module, sous <b>resources/schema</b>.</p>
+  </chapter_description>
+</xmldoc>

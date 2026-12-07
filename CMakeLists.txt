@@ -228,6 +228,7 @@ set(NELSON_OPTIONAL_MODULES
   NFLOW_BLOCKS
   NFLOW_ENGINE
   NFLOW_FMI
+  NFLOW_SSP
   NFLOW_GUI
   CATEGORICAL
   ODE_SOLVERS
@@ -365,6 +366,10 @@ endif()
 # nflow_fmi (FMI 3.0 import) is part of the NFlow feature set.
 if(WITHOUT_NFLOW_ENGINE_MODULE)
   set(WITHOUT_NFLOW_FMI_MODULE ON)
+endif()
+# nflow_ssp (SSP 1.0 and 2.0 read/write) is part of the NFlow feature set.
+if(WITHOUT_NFLOW_ENGINE_MODULE)
+  set(WITHOUT_NFLOW_SSP_MODULE ON)
 endif()
 if(WITHOUT_NFLOW_ENGINE_MODULE
   OR WITHOUT_NFLOW_BLOCKS_MODULE

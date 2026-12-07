@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>NFlow.ssp.writeSsv</keyword>
+  <short_description>Write parameter values as a parameter set file (.ssv).</short_description>
+  <syntax>
+    <syntax_item>NFlow.ssp.writeSsv(ssvFile, pv)</syntax_item>
+    <syntax_item>NFlow.ssp.writeSsv(ssvFile, pv, setName)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>ssvFile</param_name>
+      <param_description>character vector: path of the <b>.ssv</b> file to write.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>pv</param_name>
+      <param_description>scalar structure: one field per parameter.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>setName</param_name>
+      <param_description>character vector: name of the parameter set (default: <b>'parameters'</b>).</param_description>
+    </param_input_item>
+  </param_input>
+  <description>
+    <p><b>NFlow.ssp.writeSsv</b> writes an SSP 1.0 <b>ssv:ParameterSet</b> file with one parameter per field of <b>pv</b>: <b>logical</b> values become Boolean, integer values Integer, the other values Real (written with 15 significant digits). It is the inverse of <b>NFlow.ssp.readSsv</b>.</p>
+  </description>
+  <used_function />
+  <bibliography>System Structure and Parameterization standard, Modelica Association Project SSP, versions 1.0 and 2.0.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Write parameter values, then read them back</example_item_description>
+      <example_item_data><![CDATA[d = tempname(); mkdir(d);
+f = fullfile(d, 'p.ssv');
+pv = struct('k', 2.5, 'enabled', true, 'n', int32(3));
+NFlow.ssp.writeSsv(f, pv);
+back = NFlow.ssp.readSsv(f)]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${nflow_ssp}NFlow.ssp.readSsv">NFlow.ssp.readSsv</link></see_also_item>
+    <see_also_item><link linkend="${nflow_ssp}NFlow.ssp.write">NFlow.ssp.write</link></see_also_item>
+  </see_also>
+  <history><history_item><history_version>1.0.0</history_version><history_description>initial version</history_description></history_item></history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

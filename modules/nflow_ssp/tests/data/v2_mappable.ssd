@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ssd:SystemStructureDescription version="2.0" name="mappable"
+    xmlns:ssd="http://ssp-standard.org/SSP1/SystemStructureDescription"
+    xmlns:ssc="http://ssp-standard.org/SSP1/SystemStructureCommon"
+    xmlns:ssv="http://ssp-standard.org/SSP1/SystemStructureParameterValues">
+  <ssd:System name="top">
+    <ssd:Connectors>
+      <ssd:Connector name="u" kind="input">
+        <ssc:Float64/>
+        <ssd:ConnectorGeometry x="0" y="0.5" systemInnerX="0.1" systemInnerY="0.5"/>
+      </ssd:Connector>
+      <ssd:Connector name="y" kind="output">
+        <ssc:Float32/>
+      </ssd:Connector>
+      <ssd:Connector name="n" kind="structuralParameter">
+        <ssc:Int16/>
+      </ssd:Connector>
+      <ssd:Connector name="free" kind="unspecified">
+        <ssc:Real/>
+      </ssd:Connector>
+    </ssd:Connectors>
+    <ssd:ParameterBindings>
+      <ssd:ParameterBinding>
+        <ssd:ParameterValues>
+          <ssv:ParameterSet version="2.0" name="p">
+            <ssv:Parameters>
+              <ssv:Parameter name="gain">
+                <ssv:Float64>
+                  <ssv:Value value="2.5"/>
+                </ssv:Float64>
+              </ssv:Parameter>
+              <ssv:Parameter name="count">
+                <ssv:Int32 value="7"/>
+              </ssv:Parameter>
+            </ssv:Parameters>
+          </ssv:ParameterSet>
+        </ssd:ParameterValues>
+      </ssd:ParameterBinding>
+    </ssd:ParameterBindings>
+    <ssc:MetaData kind="general" type="text/plain" source="notes.txt"/>
+    <ssd:Elements>
+      <ssd:System name="inner">
+        <ssd:Connectors>
+          <ssd:Connector name="a" kind="input"><ssc:Float64/></ssd:Connector>
+          <ssd:Connector name="b" kind="output"><ssc:Float64/></ssd:Connector>
+        </ssd:Connectors>
+        <ssd:Connections>
+          <ssd:Connection startConnector="a" endConnector="b"/>
+        </ssd:Connections>
+      </ssd:System>
+    </ssd:Elements>
+    <ssd:Connections>
+      <ssd:Connection startConnector="u" endElement="inner" endConnector="a"/>
+      <ssd:Connection startElement="inner" startConnector="b" endConnector="y"/>
+    </ssd:Connections>
+  </ssd:System>
+  <ssd:DefaultExperiment startTime="0" stopTime="2"/>
+</ssd:SystemStructureDescription>

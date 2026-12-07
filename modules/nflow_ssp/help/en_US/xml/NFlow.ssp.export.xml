@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>NFlow.ssp.export</keyword>
+  <short_description>Export an NFlow model as an SSP 1.0 or 2.0 package or description.</short_description>
+  <syntax>
+    <syntax_item>NFlow.ssp.export(model, filename)</syntax_item>
+    <syntax_item>NFlow.ssp.export(model, filename, name, value, ...)</syntax_item>
+    <syntax_item>sspPath = NFlow.ssp.export(...)</syntax_item>
+    <syntax_item>[sspPath, report] = NFlow.ssp.export(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>model</param_name>
+      <param_description>a string scalar or character vector: a <b>.nflow</b> file or the name of a loaded model.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>filename</param_name>
+      <param_description>a string scalar or character vector: the SSP package (<b>.ssp</b>) or system structure description (<b>.ssd</b>) to write.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>'SSPVersion'</param_name>
+      <param_description><b>'1.0'</b> or <b>'2.0'</b>. Default: the version of the SSP file the model was imported from, else <b>'2.0'</b>.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>'Tolerant'</param_name>
+      <param_description><b>false</b> (default): content that SSP 1.0 cannot represent raises an error and nothing is written. <b>true</b>: that content is mapped to the nearest SSP 1.0 construct or removed, and reported.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>'Embed'</param_name>
+      <param_description><b>true</b> (default): a package also holds the model under <b>extra/org.nelson.nflow/</b>. <b>false</b>: it does not.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>'Validate'</param_name>
+      <param_description><b>true</b> (default): the written files are checked with <b>NFlow.ssp.validate</b>, and an invalid result raises an error.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>'Name'</param_name>
+      <param_description>the name of the root system. Default: the system name of the imported SSP file, else the model name, else the name of the model file.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>sspPath</param_name>
+      <param_description>a character vector: the full path of the written file.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>report</param_name>
+      <param_description>structure array {level, code, message, where}: what was converted (<b>'info'</b>) and what was approximated or not exported (<b>'warning'</b>). Without this output, warnings are printed.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>NFlow.ssp.export</b> writes the structure of an NFlow model as an SSP file. It is the inverse of <b>NFlow.ssp.import</b>: a model imported from an SSP file is written back with the same systems, components, connectors, connections, parameters and settings.</p>
+    <p><b>Systems and ports.</b> The model is the root system and each subsystem that holds FMU blocks or other subsystems is a nested system. Inport and Outport blocks are the input and output connectors of their system, with the data type (<b>double</b> is Float64, <b>single</b> Float32, <b>intN</b> and <b>uintN</b> IntN and UIntN, <b>boolean</b> Boolean, <b>string</b> String), the dimensions, the description and the unit of the port; a unit is written when the model defines it. At the root, a To Workspace block fed by a component is an output connector named after its variable.</p>
+    <p><b>Components.</b> An FMU block is a component that refers to its FMU, copied once to <b>resources/</b>; an FMU block of Model Exchange type has the <b>ModelExchange</b> implementation. The connectors of a component are the inputs, outputs and parameters of the FMU, with their exact types; when the block names its ports with FMU variables (an imported component declares only the connectors it uses), only those inputs and outputs are written, so that the block keeps its ports when the file is imported again. An FMU block with <b>interfaceType</b> <b>'scheduledExecution'</b> has the <b>ScheduledExecution</b> implementation. A clock variable is a Clock connector with its interval, and a clocked variable names its clocks (<b>Clock</b> elements of the connector). The parameter values of the block are written to <b>resources/&lt;component&gt;.ssv</b>. A <b>modelica</b> block is a component of type <b>text/x-modelica; path=&lt;model&gt;</b> whose source is its Modelica file (its inline text is written to a file), with its named ports and parameter values. A subsystem imported from a component without model is a component without source. Any other subsystem is compiled to an FMI 3.0 FMU component. A model made of NFlow blocks only is one FMI 3.0 component whose connectors are the Inports and Outports of the model. A Model Reference block (<b>modelReference</b>) is a component of type application/x-ssp-package: the referenced model is exported as its own package under resources, and its model arguments are the parameter binding of the component. A Variant Subsystem whose choices make the whole root of the model (with its ports) gives one variant .ssd per choice, the active one being SystemStructure.ssd; elsewhere only the active choice is exported (diagnostic <b>variantResolved</b>).</p>
+    <p><b>Connections.</b> Wires between components and ports are connections. The Gain and Bias blocks of a linear transformation, the lookup tables of a mapping and the unit conversions created by <b>NFlow.ssp.import</b> are written back as transformations, and so is a Unit Conversion block; a unit conversion is implied by the units of the two connectors when both are defined, and needs no transformation. Goto and From labels inside a system are followed, the labels of the signal dictionary entries and local connectors created by <b>NFlow.ssp.import</b> included: they become direct connections. The typed model parameters (with their data type, unit and description) and the model variables with a numeric value are the parameter connectors of the root system, with their values in its parameter binding. The calculated-parameter links of FMU blocks (<b>parameterSources</b>) are written as parameter connections, and the FMU connectors keep their kind (<b>calculatedParameter</b> included).</p>
+    <p><b>Settings.</b> The start time and stop time of the model are the default experiment. The solver, sample time, tolerances and iterative coupling settings are written in an annotation of type <b>org.nelson.nflow</b>, which <b>NFlow.ssp.import</b> reads back; so is the <b>SampleTime</b> of an FMU block, in the annotation of its component. The attributes, units, enumerations and annotations of another tool recorded at import are written back, as well as the <b>MetaData</b> and <b>Signature</b> elements of the description and of its root system, with the files they refer to.</p>
+    <p><b>Embedded model.</b> A package holds the model under <b>extra/org.nelson.nflow/</b> with a <b>manifest.json</b> file that records the signature of the written structure. <b>NFlow.ssp.import</b> with <b>'Embedded'</b> set to <b>true</b> gives back that model while the structure of the package is unchanged; the paths of the FMUs refer to the copy of the package.</p>
+    <p>The file is first written as SSP 2.0, then converted to the requested version by <b>NFlow.ssp.write</b>: SSP 1.0 has no component without source, no array connector, no clock and no 64-bit value out of the 32-bit range. The connections to the connectors of a system itself are kept.</p>
+    <p><b>Interoperability.</b> The packages written in SSP 1.0 and 2.0 are checked against two other SSP tools: they conform to their schemas, are read by them and give the same trajectories. A system of FMI 3.0 FMUs that neither tool simulates as a whole is checked by running its FMUs in one of them under a master that applies the connections of the package, unit conversions and linear transformations included (test test_ssp_crossvalidation of the nflow_ssp module, which runs when these tools are installed).</p>
+  </description>
+  <used_function />
+  <bibliography>System Structure and Parameterization standard, Modelica Association Project SSP, versions 1.0 and 2.0.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Import a description, then export it as SSP 2.0 and SSP 1.0</example_item_description>
+      <example_item_data><![CDATA[d = tempname(); mkdir(d);
+f = fullfile(d, 'demo.ssd');
+txt = ['<ssd:SystemStructureDescription version="1.0" name="demo"', ...
+  ' xmlns:ssd="http://ssp-standard.org/SSP1/SystemStructureDescription"', ...
+  ' xmlns:ssc="http://ssp-standard.org/SSP1/SystemStructureCommon">', ...
+  '<ssd:System name="demo"><ssd:Connectors>', ...
+  '<ssd:Connector name="u" kind="input"><ssc:Real unit="degC"/></ssd:Connector>', ...
+  '<ssd:Connector name="T" kind="output"><ssc:Real unit="K"/></ssd:Connector>', ...
+  '<ssd:Connector name="y" kind="output"><ssc:Real/></ssd:Connector>', ...
+  '</ssd:Connectors><ssd:Connections>', ...
+  '<ssd:Connection startConnector="u" endConnector="T"/>', ...
+  '<ssd:Connection startConnector="u" endConnector="y"><ssc:LinearTransformation factor="2" offset="1"/></ssd:Connection>', ...
+  '</ssd:Connections></ssd:System>', ...
+  '<ssd:Units><ssc:Unit name="K"><ssc:BaseUnit K="1"/></ssc:Unit>', ...
+  '<ssc:Unit name="degC"><ssc:BaseUnit K="1" offset="273.15"/></ssc:Unit></ssd:Units>', ...
+  '<ssd:DefaultExperiment startTime="0" stopTime="1"/>', ...
+  '</ssd:SystemStructureDescription>'];
+fid = fopen(f, 'wt'); fwrite(fid, txt); fclose(fid);
+[p, ~] = NFlow.ssp.import(f);
+s2 = NFlow.ssp.export(p, fullfile(d, 'demo2.ssp'), 'SSPVersion', '2.0');
+info = NFlow.ssp.read(s2);
+info.version
+info.resources
+s1 = NFlow.ssp.export(p, fullfile(d, 'demo1.ssp'), 'SSPVersion', '1.0', 'Embed', false);
+NFlow.ssp.validate(s1)
+rmdir(d, 's');]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Give back the embedded model of an exported package</example_item_description>
+      <example_item_data><![CDATA[d = tempname(); mkdir(d);
+f = fullfile(d, 'gain.ssd');
+txt = ['<ssd:SystemStructureDescription version="2.0" name="gain"', ...
+  ' xmlns:ssd="http://ssp-standard.org/SSP1/SystemStructureDescription"', ...
+  ' xmlns:ssc="http://ssp-standard.org/SSP1/SystemStructureCommon">', ...
+  '<ssd:System name="gain"><ssd:Connectors>', ...
+  '<ssd:Connector name="u" kind="input"><ssc:Float64/></ssd:Connector>', ...
+  '<ssd:Connector name="y" kind="output"><ssc:Float64/></ssd:Connector>', ...
+  '</ssd:Connectors><ssd:Connections>', ...
+  '<ssd:Connection startConnector="u" endConnector="y"><ssc:LinearTransformation factor="3"/></ssd:Connection>', ...
+  '</ssd:Connections></ssd:System></ssd:SystemStructureDescription>'];
+fid = fopen(f, 'wt'); fwrite(fid, txt); fclose(fid);
+[p, ~] = NFlow.ssp.import(f);
+e = NFlow.ssp.export(p, fullfile(d, 'gain.ssp'));
+[q, report] = NFlow.ssp.import(e, d, 'Name', 'gain_back', 'Embedded', true);
+report(end).code
+rmdir(d, 's');]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${nflow_ssp}NFlow.ssp.import">NFlow.ssp.import</link></see_also_item>
+    <see_also_item><link linkend="${nflow_ssp}NFlow.ssp.write">NFlow.ssp.write</link></see_also_item>
+    <see_also_item><link linkend="${nflow_ssp}NFlow.ssp.validate">NFlow.ssp.validate</link></see_also_item>
+    <see_also_item><link linkend="${nflow_ssp}NFlow.ssp.compose">NFlow.ssp.compose</link></see_also_item>
+  </see_also>
+  <history><history_item><history_version>1.0.0</history_version><history_description>initial version</history_description></history_item></history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

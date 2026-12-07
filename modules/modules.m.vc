@@ -95,6 +95,7 @@ modules_list = {
 {'nflow_blocks', true};
 {'nflow_engine', true};
 {'nflow_fmi', true};
+{'nflow_ssp', true};
 {'nflow_gui', true};
 {'nmm_gui', true};
 {'compiler', true};

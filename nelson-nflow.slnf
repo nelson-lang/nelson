@@ -79,6 +79,8 @@
       "modules\\nflow_engine\\src\\c\\nlsNflow_engine.vcxproj",
       "modules\\nflow_fmi\\builtin\\c\\nlsNflow_fmi_builtin.vcxproj",
       "modules\\nflow_fmi\\src\\c\\nlsNflow_fmi.vcxproj",
+      "modules\\nflow_ssp\\builtin\\c\\nlsNflow_ssp_builtin.vcxproj",
+      "modules\\nflow_ssp\\src\\c\\nlsNflow_ssp.vcxproj",
       "modules\\nflow_gui\\builtin\\c\\nlsNflow_gui_builtin.vcxproj",
       "modules\\nflow_gui\\src\\c\\nlsNflow_gui.vcxproj",
       "modules\\ode_solvers\\builtin\\c\\nlsOde_solvers_builtin.vcxproj",

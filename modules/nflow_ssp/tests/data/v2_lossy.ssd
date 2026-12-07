@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ssd:SystemStructureDescription version="2.0" name="lossy"
+    xmlns:ssd="http://ssp-standard.org/SSP1/SystemStructureDescription"
+    xmlns:ssc="http://ssp-standard.org/SSP1/SystemStructureCommon">
+  <ssd:System name="top">
+    <ssd:Connectors>
+      <ssd:Connector name="k" kind="constant">
+        <ssc:Real/>
+      </ssd:Connector>
+      <ssd:Connector name="v" kind="output">
+        <ssc:Float64/>
+        <ssc:Dimension size="3"/>
+      </ssd:Connector>
+      <ssd:Connector name="s" kind="input">
+        <ssc:Real/>
+      </ssd:Connector>
+    </ssd:Connectors>
+    <ssd:Elements>
+      <ssd:System name="inner">
+        <ssd:Connectors>
+          <ssd:Connector name="a" kind="input"><ssc:Real/></ssd:Connector>
+          <ssd:Connector name="b" kind="output">
+            <ssc:Float64/>
+            <ssc:Dimension size="3"/>
+          </ssd:Connector>
+        </ssd:Connectors>
+      </ssd:System>
+    </ssd:Elements>
+    <ssd:Connections>
+      <ssd:Connection startConnector="s" endElement="inner" endConnector="a"/>
+      <ssd:Connection startElement="inner" startConnector="b" endConnector="v"/>
+    </ssd:Connections>
+  </ssd:System>
+</ssd:SystemStructureDescription>

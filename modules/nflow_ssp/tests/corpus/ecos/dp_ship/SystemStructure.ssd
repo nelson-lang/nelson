@@ -1,0 +1,371 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ssd:SystemStructureDescription name="dp-ship" version="1.0"
+                                xmlns:ssd="http://ssp-standard.org/SSP1/SystemStructureDescription"
+                                xmlns:ssc="http://ssp-standard.org/SSP1/SystemStructureCommon"
+                                xmlns:ecos="http://github.com/Ecos-platform/libecos/resources/schema/ScenarioConfig">
+
+  <ssd:System name="dp-ship" description="A simplified DP-vessel demo">
+
+    <ssd:Elements>
+      <ssd:Component name="DP Controller" source="models/DPController.fmu">
+        <ssd:Connectors>
+          <ssd:Connector name="psi_ref" kind="input">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="psi" kind="input">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="x_ref" kind="input">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="x" kind="input">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="y_ref" kind="input">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="y" kind="input">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="dpsi_ref" kind="input">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="dpsi" kind="input">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="dx_ref" kind="input">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="dx" kind="input">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="dy_ref" kind="input">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="dy" kind="input">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="ControlMz" kind="output">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="Controlx" kind="output">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="Controly" kind="output">
+            <ssc:Real/>
+          </ssd:Connector>
+        </ssd:Connectors>
+      </ssd:Component>
+      <ssd:Component name="Observer" source="models/NLPobserver.fmu">
+        <ssd:Connectors>
+          <ssd:Connector name="tau[1]" kind="input">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="tau[2]" kind="input">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="tau[3]" kind="input">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="y[1]" kind="input">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="y[2]" kind="input">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="y[3]" kind="input">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="y_hat[1]" kind="output">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="y_hat[2]" kind="output">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="y_hat[3]" kind="output">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="v_hat[1]" kind="output">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="v_hat[2]" kind="output">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="v_hat[3]" kind="output">
+            <ssc:Real/>
+          </ssd:Connector>
+        </ssd:Connectors>
+      </ssd:Component>
+      <ssd:Component name="Reference Generator" source="models/ReferenceGenerator.fmu">
+        <ssd:Connectors>
+          <ssd:Connector name="psi_wp" kind="input">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="psi_tp" kind="input">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="x_wp" kind="input">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="x_tp" kind="input">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="y_wp" kind="input">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="y_tp" kind="input">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="psi_ref" kind="output">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="x_ref" kind="output">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="y_ref" kind="output">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="dpsi_ref" kind="output">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="dx_ref" kind="output">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="dy_ref" kind="output">
+            <ssc:Real/>
+          </ssd:Connector>
+        </ssd:Connectors>
+      </ssd:Component>
+      <ssd:Component name="Thrust Allocation" source="models/ThMPC.fmu">
+        <ssd:Connectors>
+          <ssd:Connector name="refMz" kind="input">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="refx" kind="input">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="refy" kind="input">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="F1c" kind="output">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="F2c" kind="output">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="F3c" kind="output">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="Fxg" kind="output">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="Fyg" kind="output">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="Mzg" kind="output">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="alpha1" kind="output">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="alpha2" kind="output">
+            <ssc:Real/>
+          </ssd:Connector>
+        </ssd:Connectors>
+      </ssd:Component>
+      <ssd:Component name="Ship" source="models/OSOM.fmu">
+        <ssd:Connectors>
+          <ssd:Connector name="Thrust_d[1]" kind="input">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="Thrust_d[2]" kind="input">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="Thrust_d[3]" kind="input">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="input[1]" kind="input">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="input[2]" kind="input">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="q[1]" kind="output">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="q[2]" kind="output">
+            <ssc:Real/>
+          </ssd:Connector>
+          <ssd:Connector name="q[3]" kind="output">
+            <ssc:Real/>
+          </ssd:Connector>
+        </ssd:Connectors>
+      </ssd:Component>
+    </ssd:Elements>
+
+    <ssd:Connections>
+      <ssd:Connection startElement="Thrust Allocation" startConnector="F1c" endElement="Ship" endConnector="Thrust_d[1]"/>
+      <ssd:Connection startElement="Thrust Allocation" startConnector="F2c" endElement="Ship" endConnector="Thrust_d[2]"/>
+      <ssd:Connection startElement="Thrust Allocation" startConnector="F3c" endElement="Ship" endConnector="Thrust_d[3]"/>
+
+      <ssd:Connection startElement="Observer" startConnector="y_hat[1]" endElement="DP Controller" endConnector="x"/>
+      <ssd:Connection startElement="Observer" startConnector="y_hat[2]" endElement="DP Controller" endConnector="y"/>
+      <ssd:Connection startElement="Observer" startConnector="y_hat[3]" endElement="DP Controller" endConnector="psi"/>
+      <ssd:Connection startElement="Observer" startConnector="v_hat[1]" endElement="DP Controller" endConnector="dx"/>
+      <ssd:Connection startElement="Observer" startConnector="v_hat[2]" endElement="DP Controller" endConnector="dy"/>
+      <ssd:Connection startElement="Observer" startConnector="v_hat[3]" endElement="DP Controller" endConnector="dpsi"/>
+
+      <ssd:Connection startElement="Ship" startConnector="q[1]" endElement="Observer" endConnector="y[1]"/>
+      <ssd:Connection startElement="Ship" startConnector="q[2]" endElement="Observer" endConnector="y[2]"/>
+      <ssd:Connection startElement="Ship" startConnector="q[3]" endElement="Observer" endConnector="y[3]"/>
+
+      <ssd:Connection startElement="DP Controller" startConnector="Controlx" endElement="Thrust Allocation" endConnector="refx"/>
+      <ssd:Connection startElement="DP Controller" startConnector="Controly" endElement="Thrust Allocation" endConnector="refy"/>
+      <ssd:Connection startElement="DP Controller" startConnector="ControlMz" endElement="Thrust Allocation" endConnector="refMz"/>
+
+      <ssd:Connection startElement="Thrust Allocation" startConnector="Fxg" endElement="Observer" endConnector="tau[1]"/>
+      <ssd:Connection startElement="Thrust Allocation" startConnector="Fyg" endElement="Observer" endConnector="tau[2]"/>
+      <ssd:Connection startElement="Thrust Allocation" startConnector="Mzg" endElement="Observer" endConnector="tau[3]"/>
+
+      <ssd:Connection startElement="Thrust Allocation" startConnector="alpha1" endElement="Ship" endConnector="input[1]"/>
+      <ssd:Connection startElement="Thrust Allocation" startConnector="alpha2" endElement="Ship" endConnector="input[2]"/>
+
+      <ssd:Connection startElement="Reference Generator" startConnector="x_ref" endElement="DP Controller" endConnector="x_ref"/>
+      <ssd:Connection startElement="Reference Generator" startConnector="y_ref" endElement="DP Controller" endConnector="y_ref"/>
+      <ssd:Connection startElement="Reference Generator" startConnector="psi_ref" endElement="DP Controller" endConnector="psi_ref"/>
+
+      <ssd:Connection startElement="Reference Generator" startConnector="dx_ref" endElement="DP Controller" endConnector="dx_ref"/>
+      <ssd:Connection startElement="Reference Generator" startConnector="dy_ref" endElement="DP Controller" endConnector="dy_ref"/>
+      <ssd:Connection startElement="Reference Generator" startConnector="dpsi_ref" endElement="DP Controller" endConnector="dpsi_ref"/>
+    </ssd:Connections>
+
+  </ssd:System>
+
+  <ssd:DefaultExperiment>
+    <ssd:Annotations>
+      <ssc:Annotation type="com.github.ecos-platform.scenario">
+        <ecos:Scenario name="waypoints" eps="0.01">
+
+          <ecos:action t="500">
+            <ecos:variable id="Reference Generator::x_wp">
+              <ecos:real value="20.0"/>
+            </ecos:variable>
+            <ecos:variable id="Reference Generator::x_tp">
+              <ecos:real value="700.0"/>
+            </ecos:variable>
+          </ecos:action>
+
+          <ecos:action t="800">
+            <ecos:variable id="Reference Generator::psi_wp">
+              <ecos:real value="1.507"/>
+            </ecos:variable>
+            <ecos:variable id="Reference Generator::psi_tp">
+              <ecos:real value="1200.0"/>
+            </ecos:variable>
+          </ecos:action>
+
+          <ecos:action t="1300">
+            <ecos:variable id="Reference Generator::y_wp">
+              <ecos:real value="20.0"/>
+            </ecos:variable>
+            <ecos:variable id="Reference Generator::y_tp">
+              <ecos:real value="1500.0"/>
+            </ecos:variable>
+          </ecos:action>
+
+          <ecos:action t="1600">
+            <ecos:variable id="Reference Generator::psi_wp">
+              <ecos:real value="0.0"/>
+            </ecos:variable>
+            <ecos:variable id="Reference Generator::psi_tp">
+              <ecos:real value="2000.0"/>
+            </ecos:variable>
+          </ecos:action>
+
+          <ecos:action t="2100">
+            <ecos:variable id="Reference Generator::x_wp">
+              <ecos:real value="40.0"/>
+            </ecos:variable>
+            <ecos:variable id="Reference Generator::x_tp">
+              <ecos:real value="2300.0"/>
+            </ecos:variable>
+          </ecos:action>
+
+          <ecos:action t="2400">
+            <ecos:variable id="Reference Generator::psi_wp">
+              <ecos:real value="-1.507"/>
+            </ecos:variable>
+            <ecos:variable id="Reference Generator::psi_tp">
+              <ecos:real value="2800.0"/>
+            </ecos:variable>
+          </ecos:action>
+
+          <ecos:action t="2900">
+            <ecos:variable id="Reference Generator::y_wp">
+              <ecos:real value="-20.0"/>
+            </ecos:variable>
+            <ecos:variable id="Reference Generator::y_tp">
+              <ecos:real value="3300.0"/>
+            </ecos:variable>
+          </ecos:action>
+
+          <ecos:action t="3400">
+            <ecos:variable id="Reference Generator::psi_wp">
+              <ecos:real value="0.0"/>
+            </ecos:variable>
+            <ecos:variable id="Reference Generator::psi_tp">
+              <ecos:real value="3800.0"/>
+            </ecos:variable>
+          </ecos:action>
+
+          <ecos:action t="3900">
+            <ecos:variable id="Reference Generator::x_wp">
+              <ecos:real value="60.0"/>
+            </ecos:variable>
+            <ecos:variable id="Reference Generator::x_tp">
+              <ecos:real value="4100.0"/>
+            </ecos:variable>
+          </ecos:action>
+
+          <ecos:action t="4200">
+            <ecos:variable id="Reference Generator::psi_wp">
+              <ecos:real value="1.507"/>
+            </ecos:variable>
+            <ecos:variable id="Reference Generator::psi_tp">
+              <ecos:real value="4600"/>
+            </ecos:variable>
+          </ecos:action>
+
+          <ecos:action t="4700">
+            <ecos:variable id="Reference Generator::y_wp">
+              <ecos:real value="0"/>
+            </ecos:variable>
+            <ecos:variable id="Reference Generator::y_tp">
+              <ecos:real value="4900.0"/>
+            </ecos:variable>
+          </ecos:action>
+
+          <ecos:action t="5000">
+            <ecos:variable id="Reference Generator::psi_wp">
+              <ecos:real value="0"/>
+            </ecos:variable>
+            <ecos:variable id="Reference Generator::psi_tp">
+              <ecos:real value="5400.0"/>
+            </ecos:variable>
+          </ecos:action>
+
+          <ecos:action t="5500">
+            <ecos:variable id="Reference Generator::x_wp">
+              <ecos:real value="80.0"/>
+            </ecos:variable>
+            <ecos:variable id="Reference Generator::x_tp">
+              <ecos:real value="5700.0"/>
+            </ecos:variable>
+          </ecos:action>
+
+        </ecos:Scenario>
+      </ssc:Annotation>
+    </ssd:Annotations>
+  </ssd:DefaultExperiment>
+
+</ssd:SystemStructureDescription>

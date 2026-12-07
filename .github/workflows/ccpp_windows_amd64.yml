@@ -210,6 +210,64 @@ jobs:
           name: nelson-test-results-windows-shard-${{ matrix.shard }}-${{ needs.Windows_win64.outputs.version }}.${{ github.run_number }}
           path: artifacts/
 
+  # The SSP packages written by NFlow are read, validated and simulated by
+  # FMPy and OMSimulator, and their trajectories compared with the NFlow ones
+  # (modules/nflow_ssp/tests/crossvalidation/README.md). Versions are pinned:
+  # the comparison accounts for what each version does differently.
+  Windows_win64_ssp_crossvalidation:
+    name: Windows 64 bits - SSP cross-validation
+    needs: Windows_win64
+    runs-on: windows-2025
+    defaults:
+      run:
+        shell: cmd
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/setup-python@v7
+        id: xval_python
+        with:
+          python-version: "3.12"
+          architecture: "x64"
+
+      - name: Install FMPy and OMSimulator
+        run: python -m pip install fmpy==0.3.32 OMSimulator==3.0.0.post241 numpy lxml requests
+
+      - name: Install MS-MPI
+        run: |
+          $null = mkdir c:/install
+          (new-object net.webclient).DownloadFile("https://download.microsoft.com/download/a/5/2/a5207ca5-1203-491a-8fb8-906fd68ae623/msmpisetup.exe", "C:\install\MSMpiSetup.exe")
+          C:/install/MSMpiSetup.exe -unattend -minimal
+        shell: powershell
+
+      - name: Download artifacts
+        uses: actions/download-artifact@v8
+        with:
+          name: nelson-installer-windows-amd64-${{ needs.Windows_win64.outputs.version }}.${{ github.run_number }}
+
+      - name: Install Nelson with installer
+        run: |
+          Nelson-${{ needs.Windows_win64.outputs.version }}.%GITHUB_RUN_NUMBER%-x86-64.exe /SP- /VERYSILENT /ALLUSERS /DIR="C:\Program Files\Nelson ${{ needs.Windows_win64.outputs.version }}.%GITHUB_RUN_NUMBER%"
+
+      - name: Write the cross-validation script
+        run: |
+          @'
+          configuremsvc();
+          if ~havecompiler() || ~__nflow_fmi_available__(), disp('No C compiler or no FMI support'); exit(1); end
+          f = [modulepath('nflow_ssp', 'tests'), '/test_ssp_crossvalidation.m'];
+          s = test_run(f, 'stdout');
+          exit(double(~s));
+          '@ | Set-Content -Encoding ascii "$env:RUNNER_TEMP\ssp_crossvalidation.m"
+        shell: powershell
+
+      - name: SSP cross-validation
+        env:
+          NFLOW_XVAL_PYTHON: ${{ steps.xval_python.outputs.python-path }}
+          NELSON_TERM_IS_UNICODE_SUPPORTED: "TRUE"
+        run: |
+          set PATH=C:\Program Files\Microsoft MPI\Bin;%PATH%
+          "C:\Program Files\Nelson ${{ needs.Windows_win64.outputs.version }}.%GITHUB_RUN_NUMBER%\bin\x64\nelson-adv-cli" --noipc --quiet -f "%RUNNER_TEMP%\ssp_crossvalidation.m"
+
   Windows_win64_merge_results:
     name: Windows 64 bits - Merge Results
     if: always()

@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>NFlow.ssp.validate</keyword>
+  <short_description>Valide un fichier SSP selon les schémas SSP 1.0 ou 2.0 et les règles de structure.</short_description>
+  <syntax>
+    <syntax_item>valid = NFlow.ssp.validate(filename)</syntax_item>
+    <syntax_item>[valid, report] = NFlow.ssp.validate(filename)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>filename</param_name>
+      <param_description>une chaîne scalaire ou un vecteur de caractères : un paquet <b>.ssp</b>, ou un fichier <b>.ssd</b>, <b>.ssv</b>, <b>.ssm</b> ou <b>.ssb</b>.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>valid</param_name>
+      <param_description>logique : <b>true</b> si aucune erreur n'a été trouvée.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>report</param_name>
+      <param_description>tableau de structures {file, level, line, column, message, check} des problèmes trouvés.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>NFlow.ssp.validate</b> vérifie un fichier SSP comme le ferait un outil qui l'importe. Pour un paquet, il vérifie l'organisation (un <b>SystemStructure.ssd</b> à la racine) et chaque document SSP qu'il contient, sauf le dossier propriétaire <b>extra/</b>.</p>
+    <p>Chaque document XML est vérifié tour à tour :</p>
+    <ul>
+      <li><b>xml</b> : le fichier est bien formé et son élément racine est un élément racine SSP dans le bon espace de noms ;</li>
+      <li><b>version</b> : l'attribut <b>version</b> désigne SSP 1.0 ou 2.0 ;</li>
+      <li><b>schema</b> : le document respecte le schéma XML de sa version (les schémas du standard sont fournis avec le module) ;</li>
+      <li><b>structure</b> : dans une structure de système, les noms d'éléments et de connecteurs sont uniques, les connexions désignent des éléments et connecteurs existants et, en SSP 1.0, chaque composant a une source.</li>
+    </ul>
+    <p>Le champ <b>check</b> de <b>report</b> donne la vérification en échec (<b>'package'</b>, <b>'xml'</b>, <b>'version'</b>, <b>'schema'</b> ou <b>'structure'</b>), <b>file</b> le document (relatif au paquet) et <b>line</b> la ligne dans ce document lorsqu'elle est connue.</p>
+  </description>
+  <used_function />
+  <bibliography>Standard System Structure and Parameterization, projet SSP de la Modelica Association, versions 1.0 et 2.0.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Une connexion vers un connecteur inexistant</example_item_description>
+      <example_item_data><![CDATA[f = [tempname(), '.ssd'];
+txt = ['<ssd:SystemStructureDescription version="1.0" name="demo"', ...
+  ' xmlns:ssd="http://ssp-standard.org/SSP1/SystemStructureDescription"', ...
+  ' xmlns:ssc="http://ssp-standard.org/SSP1/SystemStructureCommon">', ...
+  '<ssd:System name="top"><ssd:Connectors>', ...
+  '<ssd:Connector name="u" kind="input"/>', ...
+  '</ssd:Connectors><ssd:Connections>', ...
+  '<ssd:Connection startConnector="u" endConnector="y"/>', ...
+  '</ssd:Connections></ssd:System></ssd:SystemStructureDescription>'];
+fid = fopen(f, 'wt'); fwrite(fid, txt); fclose(fid);
+[valid, report] = NFlow.ssp.validate(f)
+report(1).message
+delete(f);]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${nflow_ssp}NFlow.ssp.read">NFlow.ssp.read</link></see_also_item>
+    <see_also_item><link linkend="${nflow_ssp}NFlow.ssp.write">NFlow.ssp.write</link></see_also_item>
+  </see_also>
+  <history><history_item><history_version>1.0.0</history_version><history_description>version initiale</history_description></history_item></history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

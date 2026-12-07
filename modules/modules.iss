@@ -111,6 +111,7 @@ Source: {#RootPath}modules\modules.m; DestDir: {app}\modules\; AfterInstall: Aft
 #include "nflow_blocks/module.iss"
 #include "nflow_engine/module.iss"
 #include "nflow_fmi/module.iss"
+#include "nflow_ssp/module.iss"
 #include "nflow_gui/module.iss"
 #include "compiler/module.iss"
 ;==============================================================================

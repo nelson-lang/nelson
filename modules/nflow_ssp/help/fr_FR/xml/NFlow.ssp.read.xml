@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>NFlow.ssp.read</keyword>
+  <short_description>Lit un paquet SSP 1.0 ou 2.0 (.ssp) ou une description de structure de système (.ssd).</short_description>
+  <syntax>
+    <syntax_item>ssp = NFlow.ssp.read(filename)</syntax_item>
+    <syntax_item>ssp = NFlow.ssp.read(filename, 'Variant', variantName)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>filename</param_name>
+      <param_description>une chaîne scalaire ou un vecteur de caractères : le chemin d'un paquet <b>.ssp</b> ou d'un fichier <b>.ssd</b>.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>variantName</param_name>
+      <param_description>pour un paquet, le nom du fichier <b>.ssd</b> racine à lire (par défaut : <b>SystemStructure.ssd</b>).</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>ssp</param_name>
+      <param_description>une structure scalaire décrivant la structure du système, avec les champs listés ci-dessous.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>NFlow.ssp.read</b> lit un fichier du standard <b>System Structure and Parameterization</b> (SSP), versions <b>1.0</b> et <b>2.0</b>. Un paquet SSP (<b>.ssp</b>) est une archive ZIP qui contient à sa racine une ou plusieurs descriptions de structure de système (<b>.ssd</b>, les variantes), les modèles des composants (en général des FMU sous <b>resources/</b>) et, en option, des valeurs de paramètres (<b>.ssv</b>), des correspondances de paramètres (<b>.ssm</b>) et des dictionnaires de signaux (<b>.ssb</b>).</p>
+    <p>Un paquet est extrait dans un dossier temporaire. Les valeurs de paramètres, correspondances et dictionnaires externes sont lus, et les structures de système imbriquées (composants dont la source est un autre <b>.ssd</b> ou <b>.ssp</b>) sont chargées récursivement. Un modèle de composant absent ou une référence illisible est signalé dans <b>diagnostics</b>, et non par une erreur.</p>
+    <p>La structure conserve les arbres XML lus, de sorte que <b>NFlow.ssp.write</b> réécrit le même contenu, annotations, métadonnées et extensions propriétaires comprises.</p>
+    <table style="width:100%">
+      <tr>
+        <th>Champ</th>
+        <th>Détails</th>
+      </tr>
+      <tr>
+        <td>filename</td>
+        <td>le fichier lu.</td>
+      </tr>
+      <tr>
+        <td>directory</td>
+        <td>le dossier de la description : le dossier d'extraction pour un paquet.</td>
+      </tr>
+      <tr>
+        <td>isPackage</td>
+        <td><b>true</b> pour un paquet <b>.ssp</b>.</td>
+      </tr>
+      <tr>
+        <td>version</td>
+        <td>version SSP de la description : <b>'1.0'</b> ou <b>'2.0'</b>.</td>
+      </tr>
+      <tr>
+        <td>variant, variants</td>
+        <td>la description lue et toutes les descriptions à la racine du paquet.</td>
+      </tr>
+      <tr>
+        <td>ssd</td>
+        <td>la description : <b>name</b>, <b>version</b>, <b>system</b> (connecteurs, éléments, connexions, liaisons de paramètres, dictionnaires de signaux, géométrie), <b>enumerations</b>, <b>units</b> et <b>defaultExperiment</b>.</td>
+      </tr>
+      <tr>
+        <td>resources</td>
+        <td>cellule des fichiers du paquet, relatifs à <b>directory</b>.</td>
+      </tr>
+      <tr>
+        <td>diagnostics</td>
+        <td>tableau de structures {level, code, message, where} des problèmes rencontrés pendant la lecture.</td>
+      </tr>
+    </table>
+    <p>Chaque élément de <b>ssd.system.elements</b> a un <b>kind</b> (<b>'Component'</b>, <b>'System'</b> ou <b>'SignalDictionaryReference'</b>), un <b>name</b>, ses <b>connectors</b> et <b>parameterBindings</b> ; un composant a aussi sa <b>source</b>, son <b>type</b> et son <b>implementation</b>, un système imbriqué son <b>system</b>.</p>
+  </description>
+  <used_function />
+  <bibliography>Standard System Structure and Parameterization, projet SSP de la Modelica Association, versions 1.0 et 2.0.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Lire une petite description SSP 2.0</example_item_description>
+      <example_item_data><![CDATA[f = [tempname(), '.ssd'];
+txt = ['<ssd:SystemStructureDescription version="2.0" name="demo"', ...
+  ' xmlns:ssd="http://ssp-standard.org/SSP1/SystemStructureDescription"', ...
+  ' xmlns:ssc="http://ssp-standard.org/SSP1/SystemStructureCommon">', ...
+  '<ssd:System name="top"><ssd:Connectors>', ...
+  '<ssd:Connector name="u" kind="input"><ssc:Float64/></ssd:Connector>', ...
+  '<ssd:Connector name="y" kind="output"><ssc:Float64/></ssd:Connector>', ...
+  '</ssd:Connectors><ssd:Connections>', ...
+  '<ssd:Connection startConnector="u" endConnector="y"/>', ...
+  '</ssd:Connections></ssd:System></ssd:SystemStructureDescription>'];
+fid = fopen(f, 'wt'); fwrite(fid, txt); fclose(fid);
+ssp = NFlow.ssp.read(f);
+ssp.version
+{ssp.ssd.system.connectors.name}
+delete(f);]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${nflow_ssp}NFlow.ssp.write">NFlow.ssp.write</link></see_also_item>
+    <see_also_item><link linkend="${nflow_ssp}NFlow.ssp.validate">NFlow.ssp.validate</link></see_also_item>
+  </see_also>
+  <history><history_item><history_version>1.0.0</history_version><history_description>version initiale</history_description></history_item></history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

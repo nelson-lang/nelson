@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <module_name>nflow_ssp</module_name>
+  <chapter>NFlow SSP</chapter>
+  <chapter_description>
+    <p>The NFlow SSP module reads, validates and writes files of the <b>System Structure and Parameterization</b> standard (SSP), versions <b>1.0</b> and <b>2.0</b>, and converts them to and from NFlow models.</p>
+    <p>An SSP file describes a system made of components (usually FMUs), their connectors and the connections between them, with parameter values, parameter mappings, signal dictionaries, units and a default experiment. A package (<b>.ssp</b>) is a ZIP archive that holds the descriptions (<b>.ssd</b>) and the component models.</p>
+    <table style="width:100%">
+      <tr>
+        <th>Area</th>
+        <th>Main entries</th>
+      </tr>
+      <tr>
+        <td>Standard level: read, write, validate</td>
+        <td>
+          <b>NFlow.ssp.read</b>, <b>NFlow.ssp.write</b>, <b>NFlow.ssp.validate</b></td>
+      </tr>
+      <tr>
+        <td>Conversion to an NFlow model</td>
+        <td>
+          <b>NFlow.ssp.import</b></td>
+      </tr>
+      <tr>
+        <td>Conversion from an NFlow model</td>
+        <td>
+          <b>NFlow.ssp.export</b></td>
+      </tr>
+      <tr>
+        <td>Summary of a package</td>
+        <td>
+          <b>NFlow.ssp.info</b></td>
+      </tr>
+      <tr>
+        <td>Composition of NFlow models</td>
+        <td>
+          <b>NFlow.ssp.compose</b></td>
+      </tr>
+      <tr>
+        <td>Parameter set files (.ssv)</td>
+        <td>
+          <b>NFlow.ssp.readSsv</b>, <b>NFlow.ssp.writeSsv</b></td>
+      </tr>
+    </table>
+    <p><b>Versions.</b> Each file is read and written in its own version without loss: annotations, metadata and vendor extensions are kept. SSP 1.0 content upgrades to SSP 2.0 as is. SSP 2.0 content is written as SSP 1.0 when it has an SSP 1.0 equivalent; by default <b>NFlow.ssp.write</b> refuses content that SSP 1.0 cannot represent, and its <b>'Tolerant'</b> option drops that content and records it in the file so that a later SSP 2.0 write restores it.</p>
+    <p>The XML schemas of the standard ship with the module, under <b>resources/schema</b>.</p>
+  </chapter_description>
+</xmldoc>

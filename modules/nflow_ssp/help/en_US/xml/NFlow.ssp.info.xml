@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>NFlow.ssp.info</keyword>
+  <short_description>Summary of an SSP package or system structure description.</short_description>
+  <syntax>
+    <syntax_item>s = NFlow.ssp.info(sspFile)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>sspFile</param_name>
+      <param_description>character vector or string scalar: path to an SSP package (<b>.ssp</b>) or system structure description (<b>.ssd</b>).</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>s</param_name>
+      <param_description>structure: <b>name</b>, <b>components</b>, <b>connections</b>, <b>systemConnectors</b>, <b>version</b>, <b>variant</b>, <b>variants</b>, <b>valid</b>, <b>validation</b>, <b>exportableTo10</b>, <b>exportIssues</b> and <b>diagnostics</b> (see the description).</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>NFlow.ssp.info</b> reads the file with <b>NFlow.ssp.read</b>, without loading any component model, and summarizes it:</p>
+    <table style="width:100%">
+      <tr><th>Field</th><th>Content</th></tr>
+      <tr><td><b>name</b></td><td>name of the system structure.</td></tr>
+      <tr><td><b>components</b></td><td>struct array {<b>name</b>, <b>source</b>, <b>type</b>, <b>implementation</b>, <b>parameterSources</b>, <b>inlineParameters</b>}: the components of the root system and of its nested systems. <b>parameterSources</b> is the cell of the <b>.ssv</b> files bound to the component; <b>inlineParameters</b> holds the values written in the description (numbers as double, Boolean values as logical, the other values as written).</td></tr>
+      <tr><td><b>connections</b></td><td>struct array {<b>startElement</b>, <b>startConnector</b>, <b>endElement</b>, <b>endConnector</b>} of the root system and of its nested systems; an empty element names a connector of the system itself.</td></tr>
+      <tr><td><b>systemConnectors</b></td><td>struct array {<b>name</b>, <b>kind</b>}: connectors of the root system.</td></tr>
+      <tr><td><b>version</b>, <b>variant</b>, <b>variants</b></td><td>SSP version of the description ('1.0' or '2.0'), the description read and every description of a package.</td></tr>
+      <tr><td><b>valid</b>, <b>validation</b></td><td>result and report of <b>NFlow.ssp.validate</b>.</td></tr>
+      <tr><td><b>exportableTo10</b>, <b>exportIssues</b></td><td><b>true</b> when the content can be written as SSP 1.0 without loss, else the reasons it cannot.</td></tr>
+      <tr><td><b>diagnostics</b></td><td>diagnostics of <b>NFlow.ssp.read</b>.</td></tr>
+    </table>
+  </description>
+  <used_function />
+  <bibliography>System Structure and Parameterization standard, Modelica Association Project SSP, versions 1.0 and 2.0.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Inspect the bundled controlled-drivetrain composition</example_item_description>
+      <example_item_data><![CDATA[f = [modulepath('nflow_fmi', 'root'), '/examples/ControlledDrivetrain.ssp'];
+s = NFlow.ssp.info(f);
+disp(s.name);
+disp({s.components.name});
+disp(numel(s.connections));
+disp(s.valid);]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${nflow_ssp}NFlow.ssp.read">NFlow.ssp.read</link></see_also_item>
+    <see_also_item><link linkend="${nflow_ssp}NFlow.ssp.validate">NFlow.ssp.validate</link></see_also_item>
+    <see_also_item><link linkend="${nflow_ssp}NFlow.ssp.import">NFlow.ssp.import</link></see_also_item>
+  </see_also>
+  <history><history_item><history_version>1.0.0</history_version><history_description>initial version</history_description></history_item></history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>
