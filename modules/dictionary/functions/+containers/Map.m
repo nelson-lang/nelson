@@ -98,8 +98,8 @@ classdef Map < handle
             error('Nelson:containersMap:keyTypeMismatch', ...
               'Specified key type does not match the type expected for this container.');
           end
-          key = containers.Map.normalizeCharScalar(keyCells{k});
-          if ~(ischar(key) && isrow(key))
+          key = containers.Map.normalizeCharKey(keyCells{k});
+          if ~containers.Map.isCharKey(key)
             error('Nelson:containersMap:keyTypeMismatch', ...
               'Specified key type does not match the type expected for this container.');
           end
@@ -213,8 +213,8 @@ classdef Map < handle
       tf = false(size(keyCells));
       for k = 1:numel(keyCells)
         if strcmp(obj.KeyTypeValue, 'char') && obj.hasNativeStorage()
-          currentKey = containers.Map.normalizeCharScalar(keyCells{k});
-          if ischar(currentKey) && isrow(currentKey)
+          currentKey = containers.Map.normalizeCharKey(keyCells{k});
+          if containers.Map.isCharKey(currentKey)
             tf(k) = __containers_map__(obj, '__iskey', currentKey, []);
           end
         elseif ~strcmp(obj.KeyTypeValue, 'char') && obj.hasNativeStorage()
@@ -271,8 +271,8 @@ classdef Map < handle
       keyCells = containers.Map.keyCellsFromInput(key);
       if strcmp(obj.KeyTypeValue, 'char') && obj.hasNativeStorage()
         for k = 1:numel(keyCells)
-          currentKey = containers.Map.normalizeCharScalar(keyCells{k});
-          if ischar(currentKey) && isrow(currentKey)
+          currentKey = containers.Map.normalizeCharKey(keyCells{k});
+          if containers.Map.isCharKey(currentKey)
             __containers_map__(obj, '__remove', currentKey, []);
           end
         end
@@ -434,8 +434,8 @@ classdef Map < handle
     end
 
     function value = lookupCharKey(obj, key)
-      key = containers.Map.normalizeCharScalar(key);
-      if ~(ischar(key) && isrow(key))
+      key = containers.Map.normalizeCharKey(key);
+      if ~containers.Map.isCharKey(key)
         error('Nelson:containersMap:keyTypeMismatch', ...
           'Specified key type does not match the type expected for this container.');
       end
@@ -457,8 +457,8 @@ classdef Map < handle
 
     function assignOne(obj, key, value)
       if strcmp(obj.KeyTypeValue, 'char')
-        key = containers.Map.normalizeCharScalar(key);
-        if ~(ischar(key) && isrow(key))
+        key = containers.Map.normalizeCharKey(key);
+        if ~containers.Map.isCharKey(key)
           error('Nelson:containersMap:keyTypeMismatch', ...
             'Specified key type does not match the type expected for this container.');
         end
@@ -757,10 +757,23 @@ classdef Map < handle
       end
     end
 
+    function key = normalizeCharKey(key)
+      % Every empty char ('', 1x0, char("")) is the same key: ''.
+      key = containers.Map.normalizeCharScalar(key);
+      if ischar(key) && isempty(key)
+        key = '';
+      end
+    end
+
+    function tf = isCharKey(key)
+      % '' is 0x0, not a row vector, but it is a valid char key.
+      tf = ischar(key) && (isrow(key) || isempty(key));
+    end
+
     function key = normalizeKeyForType(key, typeName)
       if strcmp(typeName, 'char')
-        key = containers.Map.normalizeCharScalar(key);
-        if ~(ischar(key) && isrow(key))
+        key = containers.Map.normalizeCharKey(key);
+        if ~containers.Map.isCharKey(key)
           error('Nelson:containersMap:keyTypeMismatch', ...
             'Specified key type does not match the type expected for this container.');
         end
