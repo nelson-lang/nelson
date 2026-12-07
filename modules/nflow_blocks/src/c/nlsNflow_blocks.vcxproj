@@ -213,6 +213,7 @@
     <ClCompile Include="..\cpp\math\divide.cpp" />
     <ClCompile Include="..\cpp\math\negate.cpp" />
     <ClCompile Include="..\cpp\math\bias.cpp" />
+    <ClCompile Include="..\cpp\math\unitConversion.cpp" />
     <ClCompile Include="..\cpp\math\wrapToZero.cpp" />
     <ClCompile Include="..\cpp\math\polynomial.cpp" />
     <ClCompile Include="..\cpp\math\min.cpp" />
@@ -335,6 +336,9 @@
     <ClCompile Include="..\cpp\SubsystemBuild.cpp" />
     <ClCompile Include="..\cpp\SubsystemHandlers.cpp" />
     <ClCompile Include="..\cpp\NelsonWorkspaceBridge.cpp" />
+    <ClCompile Include="..\cpp\SimEngineStrings.cpp" />
+    <ClCompile Include="..\cpp\StringHandlers.cpp" />
+    <ClCompile Include="..\cpp\string\stringBlocks.cpp" />
     <ClCompile Include="..\cpp\SimEngineHelpers.cpp" />
     <ClCompile Include="..\cpp\StateLayout.cpp" />
     <ClCompile Include="..\cpp\FixedStepBackend.cpp" />
@@ -362,6 +366,8 @@
     <ClInclude Include="..\include\NFlowCodegenPolynomial.hpp" />
     <ClInclude Include="..\include\NelsonWorkspaceBridge.hpp" />
     <ClInclude Include="..\include\ProgressPublishScheduler.hpp" />
+    <ClInclude Include="..\include\SimEngineStrings.hpp" />
+    <ClInclude Include="..\cpp\string\string_blocks.hpp" />
     <ClInclude Include="..\include\SimEngineTypes.hpp" />
     <ClInclude Include="..\include\StateLayout.hpp" />
     <ClInclude Include="..\include\SolverBackend.hpp" />

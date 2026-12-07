@@ -156,6 +156,17 @@ namespace NFlow {
     }
     //=============================================================================
     void
+    BlockRegistry::setStringSupport(const std::string& type, bool supportsString)
+    {
+        std::lock_guard<std::mutex> lk(impl_->mutex);
+        auto it = impl_->entries.find(type);
+        if (it == impl_->entries.end()) {
+            return;
+        }
+        it->second.meta.supportsString = supportsString;
+    }
+    //=============================================================================
+    void
     BlockRegistry::setAlgebraicOutputEveryStep(const std::string& type, bool everyStep)
     {
         std::lock_guard<std::mutex> lk(impl_->mutex);
@@ -1003,6 +1014,7 @@ namespace NFlow {
         registerUserDefinedHandlers(reg);
         // Last: patch the vector-signal capabilities onto the entries above.
         registerVectorCapabilities(reg);
+        registerStringHandlers(reg);
     }
     //=============================================================================
 } // namespace NFlow

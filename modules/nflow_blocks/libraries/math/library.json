@@ -2,7 +2,7 @@
   "id": "builtin.math",
   "title": "Math",
   "version": "1.0.0",
-  "format": "nflow-2",
+  "format": "nflow-3",
   "metadata": {
     "author": "Allan CORNET",
     "created": "2026-03-21",
@@ -653,6 +653,45 @@
       "render": {
         "type": "image",
         "src": "exports/bias.svg",
+        "svgMode": "element",
+        "preserveAspectRatio": "none",
+        "x": 0,
+        "y": 0,
+        "width": 80,
+        "height": 80
+      }
+    },
+    {
+      "type": "unitConversion",
+      "label": "Unit Conversion",
+      "icon": "unitConversion.svg",
+      "phases": [
+        "INIT",
+        "ALGEBRAIC"
+      ],
+      "width": 80,
+      "height": 80,
+      "inputs": [
+        {
+          "x": 0,
+          "y": 40,
+          "side": "left"
+        }
+      ],
+      "outputs": [
+        {
+          "x": 80,
+          "y": 40,
+          "side": "right"
+        }
+      ],
+      "defaultParams": {
+        "InputUnit": "m",
+        "OutputUnit": "mm"
+      },
+      "render": {
+        "type": "image",
+        "src": "exports/unitConversion.svg",
         "svgMode": "element",
         "preserveAspectRatio": "none",
         "x": 0,

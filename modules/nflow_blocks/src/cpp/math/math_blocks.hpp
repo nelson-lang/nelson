@@ -31,6 +31,8 @@ namespace NFlow {
     bool
     handleBias(SimCtx& ctx, const Block& b, Phase phase);
     bool
+    handleUnitConversion(SimCtx& ctx, const Block& b, Phase phase);
+    bool
     handleWrapToZero(SimCtx& ctx, const Block& b, Phase phase);
     bool
     handlePolynomial(SimCtx& ctx, const Block& b, Phase phase);

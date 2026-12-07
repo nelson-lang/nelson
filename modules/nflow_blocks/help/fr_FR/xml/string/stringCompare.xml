@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>stringCompare</keyword>
+  <keyword_alias>block:stringCompare</keyword_alias>
+  <short_description>Compare deux signaux chaîne.</short_description>
+  <syntax>
+    <syntax_item>Block type: stringCompare</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>input ports</param_name>
+      <param_description>2 port(s) d entrée déclare(s).</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>output ports</param_name>
+      <param_description>1 port(s) de sortie déclare(s).</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>Compare deux signaux chaîne.</p>
+    <table border="1">
+      <tbody>
+        <tr>
+          <td>Module</td>
+          <td><code>nflow_blocks</code></td>
+        </tr>
+        <tr>
+          <td>Bibliothèque</td>
+          <td>Blocs chaîne</td>
+        </tr>
+        <tr>
+          <td>Type</td>
+          <td><code>stringCompare</code></td>
+        </tr>
+        <tr>
+          <td>Libellé</td>
+          <td>String Compare</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <img src="../../../../libraries/string/exports/stringCompare.svg" align="middle"/>
+    </p>
+    <p><b>Description</b></p>
+    <p>Produit vrai (1) quand les deux chaînes d entrée sont égales, sinon faux (0). CaseSensitive à false ignore la casse ; NumCharacters supérieur à 0 ne compare que les NumCharacters premiers caractères.</p>
+    <p><b>Ports</b></p>
+    <p><b>Entrée(s)</b></p>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Port</th>
+          <th>Rôle</th>
+          <th>Cote</th>
+          <th>Position</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Port_1</td>
+          <td>Premier signal chaîne.</td>
+          <td>left</td>
+          <td>x=0, y=27</td>
+        </tr>
+        <tr>
+          <td>Port_2</td>
+          <td>Second signal chaîne.</td>
+          <td>left</td>
+          <td>x=0, y=53</td>
+        </tr>
+      </tbody>
+    </table>
+    <p><b>Sortie(s)</b></p>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Port</th>
+          <th>Rôle</th>
+          <th>Cote</th>
+          <th>Position</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Port_1</td>
+          <td>Résultat booléen de la comparaison.</td>
+          <td>right</td>
+          <td>x=100, y=40</td>
+        </tr>
+      </tbody>
+    </table>
+    <p><b>Paramètres</b></p>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Paramètre</th>
+          <th>Valeur par défaut</th>
+          <th>Signification</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>CaseSensitive</code></td>
+          <td>true</td>
+          <td>Quand vrai (défaut), la casse compte.</td>
+        </tr>
+        <tr>
+          <td><code>NumCharacters</code></td>
+          <td>0</td>
+          <td>0 compare les chaînes entières ; N supérieur à 0 compare les N premiers caractères.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p><b>Clés de l inspecteur</b></p>
+    <p>Ces clés sérialisées sont exposées par l inspecteur du bloc.</p>
+    <ul>
+      <li><code>CaseSensitive</code></li>
+      <li><code>NumCharacters</code></li>
+    </ul>
+    <p><b>Caractéristiques du bloc</b></p>
+    <table border="1">
+      <tbody>
+        <tr>
+          <td>Type de bloc</td>
+          <td>stringCompare</td>
+        </tr>
+        <tr>
+          <td>Famille</td>
+          <td>Blocs chaîne</td>
+        </tr>
+        <tr>
+          <td>Taille graphique</td>
+          <td>100 x 80</td>
+        </tr>
+        <tr>
+          <td>Phases</td>
+          <td>INIT, ALGEBRAIC</td>
+        </tr>
+        <tr>
+          <td>Traversée directe</td>
+          <td>oui</td>
+        </tr>
+        <tr>
+          <td>État ou historique interne</td>
+          <td>aucun</td>
+        </tr>
+        <tr>
+          <td>Type de données signaux</td>
+          <td>entrées chaîne, sortie booléenne</td>
+        </tr>
+      </tbody>
+    </table>
+    <p><b>Algorithmes</b></p>
+    <ul>
+      <li>Bloc algébrique à traversée directe.</li>
+      <li>Une entrée connectée qui n est pas un signal chaîne arrête la simulation avec un diagnostic.</li>
+    </ul>
+    <p><b>Équation ou règle</b></p>
+    <latex>y = (u_1 = u_2)</latex>
+    <p><b>Capacités et limites</b></p>
+    <p>Les signaux chaîne transportent du texte entre les blocs. Ils sont acceptés par les blocs chaîne, le bloc FMU (variables String et Binary), les ports d étiquettes et de sous-systèmes, display, toWorkspace (un tableau de chaînes) et terminator ; tout autre bloc les rejette à la compilation.</p>
+    <p><b>Sources d implémentation</b></p>
+    <source_code label="Manifest" path="modules/nflow_blocks/libraries/string/library.json" language="json"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/string/stringBlocks.cpp" language="cpp"/>
+  </description>
+  <used_function/>
+  <bibliography/>
+  <see_also>
+    <see_also_item>
+      <link linkend="${nflow_blocks}string/stringConstant">stringConstant</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}string/stringConcatenate">stringConcatenate</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}string/stringLength">stringLength</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>1.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

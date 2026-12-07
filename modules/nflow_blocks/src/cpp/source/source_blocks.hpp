@@ -11,6 +11,7 @@
 //=============================================================================
 #include "SimEngineTypes.hpp"
 #include "BlockRegistry.hpp"
+#include "NFlowBlockDescriptor.hpp"
 //=============================================================================
 namespace Nelson {
 //=============================================================================
@@ -62,6 +63,10 @@ namespace NFlow {
     handleRepeatingSequenceInterpolated(SimCtx& ctx, const Block& b, Phase phase);
     bool
     handleSignalGenerator(SimCtx& ctx, const Block& b, Phase phase);
+    // Signal Generator frequency in Hz, from Frequency and Units ("rad/sec",
+    // the default, or "Hertz").
+    double
+    signalGeneratorHertz(const nflow::BlockDescriptor& bd);
     BlockCodegenTemplate
     getCodeGenCPulse();
     BlockCodegenTemplate

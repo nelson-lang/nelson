@@ -11,5 +11,5 @@
     <p>Une installation OpenModelica fonctionnelle est nécessaire. Les erreurs de compilation et de modèle sont publiées dans Diagnostics.</p>
     <p><img src="../../../../libraries/fmi/exports/modelica.svg" align="middle"/></p>
   </description>
-  <see_also><see_also_item><link linkend="${nflow_fmi}modelicaToFmu">modelicaToFmu</link></see_also_item></see_also>
+  <see_also><see_also_item><link linkend="${nflow_fmi}NFlow.modelica.toFmu">NFlow.modelica.toFmu</link></see_also_item></see_also>
 </xmldoc>

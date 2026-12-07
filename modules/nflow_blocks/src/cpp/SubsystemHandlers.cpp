@@ -162,6 +162,9 @@ namespace NFlow {
             // a solver rhs / roots evaluation.
             innerCtx.sideEffectFree = outer->sideEffectFree;
             innerCtx.islandImplicitStep = outer->islandImplicitStep;
+            // Run window (StartTime / stop time) for blocks that need it (an FMU).
+            innerCtx.tStart = outer->tStart;
+            innerCtx.tEnd = outer->tEnd;
         }
         // Iterator subsystems expose the current iteration to the body (read by
         // iteratorNumber). 0 for a normal subsystem.
@@ -431,6 +434,8 @@ namespace NFlow {
             // A doubly-nested physicalIsland reads the integration mode from its own context.
             innerCtx.sideEffectFree = outer->sideEffectFree;
             innerCtx.islandImplicitStep = outer->islandImplicitStep;
+            innerCtx.tStart = outer->tStart;
+            innerCtx.tEnd = outer->tEnd;
         }
         innerCtx.iterationIndex = ss.iterIndex;
         innerCtx.iterationCount = ss.iterCount;
@@ -663,7 +668,7 @@ namespace NFlow {
                 = mergeMaskParameters(ctx.variables, asJson(b.params));
             std::string innerLayoutErr;
             st.subsystem = buildSubsystemInnerState(
-                *specPtr, innerVars, ctx.dt, outerInWidths, &outerInSigs, &innerLayoutErr);
+                *specPtr, innerVars, ctx.dt, outerInWidths, &outerInSigs, &innerLayoutErr, &ctx);
             if (!innerLayoutErr.empty() && ctx.diag) {
                 // Same refusal as the top level: an invalid inner layout must not be simulated.
                 SimDiagnostic d;
@@ -685,7 +690,7 @@ namespace NFlow {
                 if (forEachBodyIsSupported(*st.subsystem, feHasState, feSupportErr) && feHasState) {
                     for (int r = 1; r < feNumIter; ++r) {
                         st.subsystem->feReplicas.push_back(buildSubsystemInnerState(
-                            *specPtr, innerVars, ctx.dt, outerInWidths, &outerInSigs));
+                            *specPtr, innerVars, ctx.dt, outerInWidths, &outerInSigs, nullptr, &ctx));
                     }
                     // Continuous inner state needs the DERIVATIVE / ZERO_CROSSING pass per
                     // iteration. A discrete-only body advances in UPDATE.

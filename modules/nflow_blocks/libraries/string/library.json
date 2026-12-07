@@ -1,0 +1,237 @@
+{
+  "id": "builtin.string",
+  "title": "String",
+  "version": "0.1.0",
+  "format": "nflow-3",
+  "builtin": true,
+  "blocks": [
+    {
+      "type": "stringConstant",
+      "label": "String Constant",
+      "icon": "stringConstant.svg",
+      "phases": [
+        "OUTPUT"
+      ],
+      "width": 100,
+      "height": 60,
+      "inputs": [],
+      "outputs": [
+        {
+          "x": 100,
+          "y": 30,
+          "side": "right"
+        }
+      ],
+      "defaultParams": {
+        "String": "Hello"
+      },
+      "render": {
+        "type": "image",
+        "src": "exports/stringConstant.svg",
+        "svgMode": "element",
+        "preserveAspectRatio": "none",
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 60
+      }
+    },
+    {
+      "type": "stringCompare",
+      "label": "String Compare",
+      "icon": "stringCompare.svg",
+      "phases": [
+        "INIT",
+        "ALGEBRAIC"
+      ],
+      "width": 100,
+      "height": 80,
+      "inputs": [
+        {
+          "x": 0,
+          "y": 27,
+          "side": "left"
+        },
+        {
+          "x": 0,
+          "y": 53,
+          "side": "left"
+        }
+      ],
+      "outputs": [
+        {
+          "x": 100,
+          "y": 40,
+          "side": "right"
+        }
+      ],
+      "defaultParams": {
+        "CaseSensitive": true,
+        "NumCharacters": 0
+      },
+      "render": {
+        "type": "image",
+        "src": "exports/stringCompare.svg",
+        "svgMode": "element",
+        "preserveAspectRatio": "none",
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 80
+      }
+    },
+    {
+      "type": "stringConcatenate",
+      "label": "String Concatenate",
+      "icon": "stringConcatenate.svg",
+      "phases": [
+        "INIT",
+        "ALGEBRAIC"
+      ],
+      "width": 100,
+      "height": 80,
+      "inputs": [
+        {
+          "x": 0,
+          "y": 27,
+          "side": "left"
+        },
+        {
+          "x": 0,
+          "y": 53,
+          "side": "left"
+        }
+      ],
+      "outputs": [
+        {
+          "x": 100,
+          "y": 40,
+          "side": "right"
+        }
+      ],
+      "defaultParams": {
+        "Inputs": 2
+      },
+      "render": {
+        "type": "image",
+        "src": "exports/stringConcatenate.svg",
+        "svgMode": "element",
+        "preserveAspectRatio": "none",
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 80
+      }
+    },
+    {
+      "type": "stringLength",
+      "label": "String Length",
+      "icon": "stringLength.svg",
+      "phases": [
+        "INIT",
+        "ALGEBRAIC"
+      ],
+      "width": 100,
+      "height": 60,
+      "inputs": [
+        {
+          "x": 0,
+          "y": 30,
+          "side": "left"
+        }
+      ],
+      "outputs": [
+        {
+          "x": 100,
+          "y": 30,
+          "side": "right"
+        }
+      ],
+      "defaultParams": {},
+      "render": {
+        "type": "image",
+        "src": "exports/stringLength.svg",
+        "svgMode": "element",
+        "preserveAspectRatio": "none",
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 60
+      }
+    },
+    {
+      "type": "toString",
+      "label": "To String",
+      "icon": "toString.svg",
+      "phases": [
+        "INIT",
+        "ALGEBRAIC"
+      ],
+      "width": 100,
+      "height": 60,
+      "inputs": [
+        {
+          "x": 0,
+          "y": 30,
+          "side": "left"
+        }
+      ],
+      "outputs": [
+        {
+          "x": 100,
+          "y": 30,
+          "side": "right"
+        }
+      ],
+      "defaultParams": {
+        "Format": "%g"
+      },
+      "render": {
+        "type": "image",
+        "src": "exports/toString.svg",
+        "svgMode": "element",
+        "preserveAspectRatio": "none",
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 60
+      }
+    },
+    {
+      "type": "stringToDouble",
+      "label": "String to Double",
+      "icon": "stringToDouble.svg",
+      "phases": [
+        "INIT",
+        "ALGEBRAIC"
+      ],
+      "width": 100,
+      "height": 60,
+      "inputs": [
+        {
+          "x": 0,
+          "y": 30,
+          "side": "left"
+        }
+      ],
+      "outputs": [
+        {
+          "x": 100,
+          "y": 30,
+          "side": "right"
+        }
+      ],
+      "defaultParams": {},
+      "render": {
+        "type": "image",
+        "src": "exports/stringToDouble.svg",
+        "svgMode": "element",
+        "preserveAspectRatio": "none",
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 60
+      }
+    }
+  ]
+}

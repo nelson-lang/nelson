@@ -23,7 +23,7 @@ namespace NFlow {
     buildSubsystemInnerState(const json& spec,
         const std::unordered_map<std::string, double>& outerVars, double dt,
         const std::vector<int>& outerInWidths, const std::vector<PortSig>* outerInSigs,
-        std::string* layoutError)
+        std::string* layoutError, const SimCtx* outerCtx)
     {
         auto& reg = BlockRegistry::instance();
         auto ss = std::make_unique<BlockState::SubsystemState>();
@@ -320,6 +320,12 @@ namespace NFlow {
 
         SimCtx innerCtx { ss->blocks, ss->inputIds, ss->outputBase, ss->labelSinks, ss->nameToId,
             ss->blockStateVec, ss->outputsVec, outerVars, dt, 0.0 };
+        if (outerCtx != nullptr) {
+            // The inner INIT sees the run window (an FMU initializes at StartTime).
+            innerCtx.t = outerCtx->tStart;
+            innerCtx.tStart = outerCtx->tStart;
+            innerCtx.tEnd = outerCtx->tEnd;
+        }
         innerCtx.sigs = &ss->sigs;
         innerCtx.portBase = &ss->portBase;
         innerCtx.inputSigs = &ss->inputSigs;

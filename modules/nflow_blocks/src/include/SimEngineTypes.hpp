@@ -105,7 +105,10 @@ namespace NFlow {
         // double lane holds a lossy projection for display. UInt64 is stored as its
         // raw bit pattern in the signed lane.
         Int64 = 9,
-        UInt64 = 10
+        UInt64 = 10,
+        // Text: each element holds an interned string id (SimEngineStrings.hpp)
+        // in the double lane. Only blocks declaring supportsString accept it.
+        String = 11
     };
     //=============================================================================
     // Defined in SimEngineBusTypes.hpp.
@@ -495,7 +498,7 @@ namespace NFlow {
         double t;
         // Trailing members carry default initializers so existing aggregate
         // brace-initializations (which supply up to `t`) keep compiling.
-        double tEnd = 0.0; // last simulated time (samples * dt)
+        double tEnd = 0.0; // last simulated time (tStart + samples * dt)
         SimDiagnostics* diag = nullptr; // structured error/warn channel (optional)
         // Global continuous-state scatter/gather (assigned by buildStateLayout). When
         // x == nullptr the engine uses the per-block BlockState scalars (fixed-step path).
@@ -569,6 +572,13 @@ namespace NFlow {
         // start it may fail to reach (a mode switch such as an ideal diode flips under
         // a stale Jacobian).
         bool initialStateSeed = false;
+        // Model start time (StartTime): ctx.t starts here. Kept as the last member
+        // so the layout of the members above is unchanged.
+        double tStart = 0.0;
+        // True only during the initial event at the start time (see
+        // BlockMetadata::initialEvent): the signals at the start time are known and
+        // the first output point is not recorded yet.
+        bool initialEvent = false;
     };
     //=============================================================================
     // Simulation phases.
@@ -669,6 +679,12 @@ namespace NFlow {
     sigTypeIsExact64(SigType t)
     {
         return t == SigType::Int64 || t == SigType::UInt64;
+    }
+    //=============================================================================
+    inline bool
+    sigTypeIsString(SigType t)
+    {
+        return t == SigType::String;
     }
     //=============================================================================
     // Storage lanes a port uses beyond the real lane. Shared by every marshaller
@@ -1056,6 +1072,7 @@ namespace NFlow {
         }
         switch (t) {
         case SigType::Double:
+        case SigType::String: // interned id: never rounded
             return v;
         case SigType::Single:
             return static_cast<double>(static_cast<float>(v));
@@ -1154,6 +1171,8 @@ namespace NFlow {
             return "int64";
         case SigType::UInt64:
             return "uint64";
+        case SigType::String:
+            return "string";
         }
         return "double";
     }
@@ -1217,6 +1236,10 @@ namespace NFlow {
         // When false, an exact-64 signal wired to this block is a compile error instead
         // of a lossy double round-trip.
         bool supportsExact64 = false;
+        // Whether the handler understands string signals (interned ids in the
+        // double lane). When false, a string signal wired to this block is a
+        // compile error instead of a meaningless numeric value.
+        bool supportsString = false;
         // Whether the handler understands the imaginary lane. When false, a complex
         // signal wired to this block is a compile error (the real part alone would be
         // wrong).
@@ -1270,6 +1293,12 @@ namespace NFlow {
         // When true, evalAlgebraicBlockMultirate calls the handler directly, with no
         // sample-and-hold.
         bool algebraicOutputEveryStep = false;
+        // A block with an event due at the start time itself (an FMU clock whose first
+        // tick is the start time). On the solver path the engine computes the signals
+        // at the start time, then runs the EVENT phase of these blocks with
+        // SimCtx::initialEvent set, before the first output point is recorded and
+        // before the solver starts, so the event is seen at the start time.
+        bool initialEvent = false;
     };
     //=============================================================================
     // Block handler function signature (std::function to support capturing wrappers)

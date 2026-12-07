@@ -43,11 +43,38 @@ TEST_CASE("source handlers compute scalar outputs")
         checkClose(h.output(0), 20.0);
     }
     {
-        auto h = oneBlock(
-            "sine", { { nflow::kAmp, 2.0 }, { nflow::kFreq, 1.0 }, { nflow::kPhase, 0.0 } });
+        // sine: Frequency in rad/s. 2*pi rad/s at t = 0.25 gives sin(pi/2) = 1.
+        auto h = oneBlock("sine",
+            { { nflow::kAmp, 2.0 }, { nflow::kFreq, 2.0 * M_PI }, { nflow::kPhase, 0.0 } });
         h.t = 0.25;
         h.run(0, Phase::OUTPUT);
         checkClose(h.output(0), 2.0);
+    }
+    {
+        // Phase in rad: 3 rad/s at t = 0.5 with phase pi/2 - 1.5 gives sin(pi/2).
+        auto h = oneBlock("sine",
+            { { nflow::kAmp, 1.0 }, { nflow::kFreq, 3.0 }, { nflow::kPhase, M_PI / 2.0 - 1.5 } });
+        h.t = 0.5;
+        h.run(0, Phase::OUTPUT);
+        checkClose(h.output(0), 1.0);
+    }
+    {
+        // signalGenerator: Units "rad/sec" by default; 2*pi rad/s at t = 0.25
+        // gives sin(pi/2).
+        auto h = oneBlock("signalGenerator",
+            { { "Waveform", "sine" }, { nflow::kAmp, 3.0 }, { nflow::kFreq, 2.0 * M_PI } });
+        h.t = 0.25;
+        h.run(0, Phase::OUTPUT);
+        checkClose(h.output(0), 3.0);
+    }
+    {
+        // signalGenerator with Units "Hertz": 1 Hz at t = 0.25 gives sin(pi/2).
+        auto h = oneBlock("signalGenerator",
+            { { "Waveform", "sine" }, { nflow::kAmp, 3.0 }, { nflow::kFreq, 1.0 },
+                { "Units", "Hertz" } });
+        h.t = 0.25;
+        h.run(0, Phase::OUTPUT);
+        checkClose(h.output(0), 3.0);
     }
     {
         auto h = oneBlock("chirp",

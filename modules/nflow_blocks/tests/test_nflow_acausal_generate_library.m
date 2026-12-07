@@ -19,7 +19,7 @@ for dom = {'electrical', 'thermal', 'translational', 'rotational'}
   json = NFlow.internal.acausalGenerateLibrary(d);
   lib = jsondecode(json);
   assert_istrue(strcmp(lib.id, ['builtin.acausal_', d]));
-  assert_istrue(strcmp(lib.format, 'nflow-2'));
+  assert_istrue(strcmp(lib.format, 'nflow-3'));
   assert_istrue(lib.builtin == true);
   % Same number of blocks as catalog entries in this domain.
   n = 0;

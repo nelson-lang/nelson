@@ -46,7 +46,8 @@
     <p>
       <b>Description</b>
     </p>
-    <p>Génère un signal sinusoidal.</p>
+    <p>Source sinusoïdale définie par une amplitude, une fréquence et une phase. Frequency est une pulsation en rad/s et Phase est en rad : une onde de f Hz prend Frequency = 2*pi*f.</p>
+    <p>Les modèles enregistrés au format nflow-2 donnent Frequency en Hz : la valeur est convertie en rad/s (multipliée par 2*pi) à la lecture, et le modèle est enregistré au format nflow-3.</p>
     <p>
       <b>Ports</b>
     </p>
@@ -83,26 +84,30 @@
         <tr>
           <th>Paramètre</th>
           <th>Valeur par défaut</th>
+          <th>Description</th>
         </tr>
       </thead>
       <tbody>
         <tr>
           <td>
-            <code>amp</code>
+            <code>Amplitude</code>
           </td>
           <td>1</td>
+          <td>Amplitude crête de l'onde.</td>
         </tr>
         <tr>
           <td>
-            <code>freq</code>
+            <code>Frequency</code>
           </td>
           <td>1</td>
+          <td>Pulsation, en rad/s.</td>
         </tr>
         <tr>
           <td>
-            <code>phase</code>
+            <code>Phase</code>
           </td>
           <td>0</td>
+          <td>Phase à t = 0, en rad.</td>
         </tr>
       </tbody>
     </table>
@@ -112,13 +117,13 @@
     <p>Ces clés sérialisées sont exposées par l inspecteur du bloc.</p>
     <ul>
       <li>
-        <code>amp</code>
+        <code>Amplitude</code>
       </li>
       <li>
-        <code>freq</code>
+        <code>Frequency</code>
       </li>
       <li>
-        <code>phase</code>
+        <code>Phase</code>
       </li>
     </ul>
     <p>
@@ -161,12 +166,12 @@
     </p>
     <ul>
       <li>Bloc OUTPUT sans entrée.</li>
-      <li>Utilise amp, freq, phase et le temps de simulation.</li>
+      <li>Utilise Amplitude, Frequency (rad/s), Phase (rad) et le temps de simulation.</li>
     </ul>
     <p>
       <b>Équation ou règle</b>
     </p>
-    <latex>y = amp\,\sin(2\pi\,freq\,t + phase)</latex>
+    <latex>y = Amplitude\,\sin(Frequency\,t + Phase)</latex>
     <p>
       <b>Capacités et limites</b>
     </p>
@@ -195,6 +200,10 @@
     <history_item>
       <history_version>1.0.0</history_version>
       <history_description>initial version</history_description>
+    </history_item>
+    <history_item>
+      <history_version>1.1.0</history_version>
+      <history_description>Frequency en rad/s (nflow-3) ; un modèle nflow-2 est converti depuis les Hz à la lecture.</history_description>
     </history_item>
   </history>
   <authors>

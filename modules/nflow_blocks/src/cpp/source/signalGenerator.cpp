@@ -8,7 +8,8 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 // signalGenerator: a configurable periodic source (Signal Generator). Waveform
-// is "sine", "square" or "sawtooth"; Amplitude scales it and Frequency is in Hz.
+// is "sine", "square" or "sawtooth"; Amplitude scales it. Units says how
+// Frequency is given: "rad/sec" (default) or "Hertz"; f below is in Hz.
 // sine = A*sin(2*pi*f*t); square starts LOW, i.e. -A*sign(sin(2*pi*f*t));
 // sawtooth ramps linearly DOWN from +A to -A over each period. No input;
 // scalar output; stateless (a pure function of time). C / Rust code generation.
@@ -39,6 +40,16 @@ namespace NFlow {
         return 0;
     }
     //=============================================================================
+    double
+    signalGeneratorHertz(const nflow::BlockDescriptor& bd)
+    {
+        const double freq = bd.paramDouble("Frequency", 1.0);
+        if (bd.paramStr("Units", "rad/sec") == "Hertz") {
+            return freq;
+        }
+        return freq / (2.0 * M_PI);
+    }
+    //=============================================================================
     bool
     handleSignalGenerator(SimCtx& ctx, const Block& b, Phase phase)
     {
@@ -47,7 +58,7 @@ namespace NFlow {
         }
         nflow::BlockDescriptor bd(b, ctx.variables);
         const double amp = bd.paramDouble("Amplitude", 1.0);
-        const double freq = bd.paramDouble("Frequency", 1.0);
+        const double freq = signalGeneratorHertz(bd);
         const int wave = sigGenWave(bd);
         const double t = ctx.t;
         double v = 0.0;
@@ -74,7 +85,7 @@ namespace NFlow {
         t.emitStep = [](const BlockCodegenArgs& a) {
             nflow::BlockDescriptor bd(*a.block, *a.variables);
             const double amp = bd.paramDouble("Amplitude", 1.0);
-            const double freq = bd.paramDouble("Frequency", 1.0);
+            const double freq = signalGeneratorHertz(bd);
             const int wave = sigGenWave(bd);
             const std::string A = nflow::formatNumber(amp);
             const std::string omega = nflow::formatNumber(2.0 * M_PI * freq);
@@ -99,7 +110,7 @@ namespace NFlow {
         t.emitStep = [](const BlockCodegenArgs& a) {
             nflow::BlockDescriptor bd(*a.block, *a.variables);
             const double amp = bd.paramDouble("Amplitude", 1.0);
-            const double freq = bd.paramDouble("Frequency", 1.0);
+            const double freq = signalGeneratorHertz(bd);
             const int wave = sigGenWave(bd);
             const std::string A = a.fmt(amp);
             const std::string omega = a.fmt(2.0 * M_PI * freq);

@@ -33,7 +33,7 @@ function m = write_sub_model(inner, ctrlPort)
   end
   d = struct();
   d.version = '1.0.0';
-  d.format = 'nflow-2';
+  d.format = 'nflow-3';
   d.name = 'sub';
   d.runtime = 1;
   d.sampleTime = 0.05;
@@ -53,7 +53,7 @@ end
 function id = sim_error_id(blocks, wires, conns)
   d = struct();
   d.version = '1.0.0';
-  d.format = 'nflow-2';
+  d.format = 'nflow-3';
   d.name = 'validation';
   d.runtime = 0.2;
   d.sampleTime = 0.01;

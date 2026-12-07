@@ -107,6 +107,108 @@ namespace NFlow {
             (void)relTol;
         }
 
+        // Optional: coordinated initialization. When deferral is requested before
+        // initialize(), initialize() leaves the FMU in initialization mode: the
+        // host may then set inputs and read outputs to settle the initial values
+        // of connected components, and finishInitialization() leaves the mode
+        // (doStep / saveState finish it when the host did not). The defaults keep
+        // the one-call initialization.
+        virtual void
+        setDeferredInitialization(bool defer)
+        {
+            (void)defer;
+        }
+        // Requests the FMI 3.0 Scheduled Execution interface (model partitions
+        // activated by the host's clocks) instead of Co-Simulation. Called
+        // before initialize(); an FMU without Co-Simulation uses it anyway.
+        virtual void
+        setScheduledExecution(bool scheduled)
+        {
+            (void)scheduled;
+        }
+        virtual bool
+        inInitialization() const
+        {
+            return false;
+        }
+        virtual bool
+        finishInitialization(SimDiagnostic&)
+        {
+            return true;
+        }
+
+        // Optional: exact 64-bit integer and text ports. The kind of port p is 0
+        // for a double-backed port, 1 for Int64, 2 for UInt64 and 3 for a text
+        // port (String variable, or Binary variable as hexadecimal text). The
+        // I64 accessors move the `n` elements of an Int64/UInt64 port as long
+        // long (a UInt64 value as its raw bit pattern), without the double
+        // rounding beyond 2^53; the string accessors move a text port.
+        virtual int
+        inputPortExactKind(int) const
+        {
+            return 0;
+        }
+        virtual int
+        outputPortExactKind(int) const
+        {
+            return 0;
+        }
+        virtual bool
+        setInputI64(int port, const long long* values, int n, SimDiagnostic& diag)
+        {
+            (void)port;
+            (void)values;
+            (void)n;
+            (void)diag;
+            return false;
+        }
+        virtual bool
+        getOutputI64(int port, long long* out, int n, SimDiagnostic& diag)
+        {
+            (void)port;
+            (void)out;
+            (void)n;
+            (void)diag;
+            return false;
+        }
+        virtual bool
+        setInputString(int port, const std::vector<std::string>& values, SimDiagnostic& diag)
+        {
+            (void)port;
+            (void)values;
+            (void)diag;
+            return false;
+        }
+        virtual bool
+        getOutputString(int port, std::vector<std::string>& out, SimDiagnostic& diag)
+        {
+            (void)port;
+            (void)out;
+            (void)diag;
+            return false;
+        }
+
+        // Optional: read any scalar numeric variable by name (converted to
+        // double), and set a parameter by name. Used to propagate calculated
+        // parameters between components during coordinated initialization.
+        // The defaults report "unsupported".
+        virtual bool
+        getVariableByName(const std::string& name, double& value, SimDiagnostic& diag)
+        {
+            (void)name;
+            (void)value;
+            (void)diag;
+            return false;
+        }
+        virtual bool
+        setParameterByName(const std::string& name, double value, SimDiagnostic& diag)
+        {
+            (void)name;
+            (void)value;
+            (void)diag;
+            return false;
+        }
+
         // Optional: snapshot / rollback of the full FMU state, used by iterative
         // co-simulation coupling and step rejection. canSaveState() reports
         // canGetAndSetFMUState; restoreState() rolls back to the last saveState().
@@ -269,6 +371,45 @@ namespace NFlow {
         handleEvent(
             const double* xin, double* xout, int n, bool& statesChanged, SimDiagnostic& diag)
             = 0;
+
+        // FMI 3.0 clocks. The component appends one zero-crossing surface per
+        // input clock after its event indicators (getEventIndicators then fills
+        // numEventIndicators() + numClockSurfaces() values): a periodic clock
+        // crosses zero just before its next tick, a triggered clock when its
+        // input rises through 0.5. Surfaces are rising-only.
+        virtual int
+        numClockSurfaces() const
+        {
+            return 0;
+        }
+
+        // The major step being computed: an output clock reads 1 over the major
+        // step it ticked in. Set before the outputs are read.
+        virtual void
+        setStepIndex(long long stepIndex)
+        {
+            (void)stepIndex;
+        }
+
+        // A committed pass at `time`, in major step `stepIndex`: the clocks that
+        // are due (periodic tick reached, triggered input risen) tick in Event
+        // Mode, with their clocked inputs written and their clocked outputs read.
+        // `handled` reports that Event Mode was entered; when x is not null the
+        // (possibly reset) continuous states are written back to it and
+        // `statesChanged` reports a reset. Leaves the FMU in continuous-time mode.
+        virtual bool
+        processClocks(double time, long long stepIndex, double* x, int n, bool& handled,
+            bool& statesChanged, SimDiagnostic& diag)
+        {
+            (void)time;
+            (void)stepIndex;
+            (void)x;
+            (void)n;
+            (void)diag;
+            handled = false;
+            statesChanged = false;
+            return true;
+        }
     };
     //=============================================================================
     using FmuMeComponentFactory = std::function<std::unique_ptr<IFmuMeComponent>(

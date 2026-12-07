@@ -35,6 +35,7 @@ add_executable(nflow_block_handlers_tests
   workspace_bridge_tests.cpp
   fmu_me_block_tests.cpp
   fmu_cs_terminate_tests.cpp
+  string_tests.cpp
   "${NFLOW_BLOCKS_DIR}/src/cpp/BlockRegistry.cpp"
   "${NFLOW_BLOCKS_DIR}/src/cpp/SourceHandlers.cpp"
   "${NFLOW_BLOCKS_DIR}/src/cpp/MathHandlers.cpp"
@@ -56,6 +57,7 @@ add_executable(nflow_block_handlers_tests
   "${NFLOW_BLOCKS_DIR}/src/cpp/math/divide.cpp"
   "${NFLOW_BLOCKS_DIR}/src/cpp/math/negate.cpp"
   "${NFLOW_BLOCKS_DIR}/src/cpp/math/bias.cpp"
+  "${NFLOW_BLOCKS_DIR}/src/cpp/math/unitConversion.cpp"
   "${NFLOW_BLOCKS_DIR}/src/cpp/math/min.cpp"
   "${NFLOW_BLOCKS_DIR}/src/cpp/math/max.cpp"
   "${NFLOW_BLOCKS_DIR}/src/cpp/source/chirp.cpp"
@@ -162,6 +164,9 @@ add_executable(nflow_block_handlers_tests
   "${NFLOW_BLOCKS_DIR}/src/cpp/FmuComponent.cpp"
   "${NFLOW_BLOCKS_DIR}/src/cpp/NelsonWorkspaceBridge.cpp"
   "${NFLOW_BLOCKS_DIR}/src/cpp/SimEngineHelpers.cpp"
+  "${NFLOW_BLOCKS_DIR}/src/cpp/SimEngineStrings.cpp"
+  "${NFLOW_BLOCKS_DIR}/src/cpp/StringHandlers.cpp"
+  "${NFLOW_BLOCKS_DIR}/src/cpp/string/stringBlocks.cpp"
   "${NFLOW_BLOCKS_DIR}/src/cpp/StateLayout.cpp"
   "${NFLOW_BLOCKS_DIR}/src/cpp/FixedStepBackend.cpp"
   "${NFLOW_BLOCKS_DIR}/src/cpp/NFlowComplexLower.cpp"

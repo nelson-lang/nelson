@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>stringLength</keyword>
+  <keyword_alias>block:stringLength</keyword_alias>
+  <short_description>Outputs the length of a string signal.</short_description>
+  <syntax>
+    <syntax_item>Block type: stringLength</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>input ports</param_name>
+      <param_description>1 input port(s) declared.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>output ports</param_name>
+      <param_description>1 output port(s) declared.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>Outputs the length of a string signal.</p>
+    <table border="1">
+      <tbody>
+        <tr>
+          <td>Module</td>
+          <td><code>nflow_blocks</code></td>
+        </tr>
+        <tr>
+          <td>Library</td>
+          <td>String blocks</td>
+        </tr>
+        <tr>
+          <td>Type</td>
+          <td><code>stringLength</code></td>
+        </tr>
+        <tr>
+          <td>Label</td>
+          <td>String Length</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <img src="../../../../libraries/string/exports/stringLength.svg" align="middle"/>
+    </p>
+    <p><b>Description</b></p>
+    <p>Outputs the number of characters of the input string as an int32 signal. The length counts the bytes of the UTF-8 text.</p>
+    <p><b>Ports</b></p>
+    <p><b>Input(s)</b></p>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Port</th>
+          <th>Role</th>
+          <th>Side</th>
+          <th>Position</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Port_1</td>
+          <td>String signal.</td>
+          <td>left</td>
+          <td>x=0, y=30</td>
+        </tr>
+      </tbody>
+    </table>
+    <p><b>Output(s)</b></p>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Port</th>
+          <th>Role</th>
+          <th>Side</th>
+          <th>Position</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Port_1</td>
+          <td>int32 length.</td>
+          <td>right</td>
+          <td>x=100, y=30</td>
+        </tr>
+      </tbody>
+    </table>
+    <p><b>Block Characteristics</b></p>
+    <table border="1">
+      <tbody>
+        <tr>
+          <td>Block type</td>
+          <td>stringLength</td>
+        </tr>
+        <tr>
+          <td>Family</td>
+          <td>String blocks</td>
+        </tr>
+        <tr>
+          <td>Rendered size</td>
+          <td>100 x 60</td>
+        </tr>
+        <tr>
+          <td>Phases</td>
+          <td>INIT, ALGEBRAIC</td>
+        </tr>
+        <tr>
+          <td>Direct feedthrough</td>
+          <td>yes</td>
+        </tr>
+        <tr>
+          <td>Internal state or history</td>
+          <td>none</td>
+        </tr>
+        <tr>
+          <td>Signal data type</td>
+          <td>string input, int32 output</td>
+        </tr>
+      </tbody>
+    </table>
+    <p><b>Algorithms</b></p>
+    <ul>
+      <li>Algebraic block with direct feedthrough.</li>
+    </ul>
+    <p><b>Equation or Rule</b></p>
+    <latex>y = \operatorname{length}(u)</latex>
+    <p><b>Extended Capabilities</b></p>
+    <p>String signals carry text between blocks. They are accepted by the string blocks, the FMU block (String and Binary variables), label and subsystem ports, display, toWorkspace (a string array) and terminator; any other block rejects them at compile time.</p>
+    <p><b>Implementation Sources</b></p>
+    <source_code label="Manifest" path="modules/nflow_blocks/libraries/string/library.json" language="json"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/string/stringBlocks.cpp" language="cpp"/>
+  </description>
+  <used_function/>
+  <bibliography/>
+  <see_also>
+    <see_also_item>
+      <link linkend="${nflow_blocks}string/stringConstant">stringConstant</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}string/stringCompare">stringCompare</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}string/stringConcatenate">stringConcatenate</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>1.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

@@ -29,7 +29,7 @@ end
 function out = runmodel(blocks, wires, conns, runtime, dt)
   d = struct();
   d.version = '1.0.0';
-  d.format = 'nflow-2';
+  d.format = 'nflow-3';
   d.name = 'discrete_drive';
   d.runtime = runtime;
   d.sampleTime = dt;

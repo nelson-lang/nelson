@@ -2,7 +2,7 @@
   "id": "builtin.logic",
   "title": "Logic / Bit Operations",
   "version": "0.1.0",
-  "format": "nflow-2",
+  "format": "nflow-3",
   "builtin": true,
   "blocks": [
     {

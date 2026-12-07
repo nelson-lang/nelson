@@ -25,6 +25,7 @@
       <li><code>Structure</code>: same with an empty <code>time</code>;</li>
       <li><code>Array</code>: NxW matrix of samples (use the simulation time grid for timing).</li>
     </ul>
+    <p>A complex signal gives a complex matrix, an int64 / uint64 signal an exact integer matrix, and a string signal an NxW string array.</p>
     <p>In generated code the block is a no-op (workspace logging has no meaning there).</p>
     <p>
       <b>Parameters</b>

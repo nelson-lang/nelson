@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>stringCompare</keyword>
+  <keyword_alias>block:stringCompare</keyword_alias>
+  <short_description>Compares two string signals.</short_description>
+  <syntax>
+    <syntax_item>Block type: stringCompare</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>input ports</param_name>
+      <param_description>2 input port(s) declared.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>output ports</param_name>
+      <param_description>1 output port(s) declared.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>Compares two string signals.</p>
+    <table border="1">
+      <tbody>
+        <tr>
+          <td>Module</td>
+          <td><code>nflow_blocks</code></td>
+        </tr>
+        <tr>
+          <td>Library</td>
+          <td>String blocks</td>
+        </tr>
+        <tr>
+          <td>Type</td>
+          <td><code>stringCompare</code></td>
+        </tr>
+        <tr>
+          <td>Label</td>
+          <td>String Compare</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <img src="../../../../libraries/string/exports/stringCompare.svg" align="middle"/>
+    </p>
+    <p><b>Description</b></p>
+    <p>Outputs true (1) when the two input strings are equal, otherwise false (0). CaseSensitive set to false ignores the letter case; NumCharacters greater than 0 compares only the first NumCharacters characters.</p>
+    <p><b>Ports</b></p>
+    <p><b>Input(s)</b></p>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Port</th>
+          <th>Role</th>
+          <th>Side</th>
+          <th>Position</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Port_1</td>
+          <td>First string signal.</td>
+          <td>left</td>
+          <td>x=0, y=27</td>
+        </tr>
+        <tr>
+          <td>Port_2</td>
+          <td>Second string signal.</td>
+          <td>left</td>
+          <td>x=0, y=53</td>
+        </tr>
+      </tbody>
+    </table>
+    <p><b>Output(s)</b></p>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Port</th>
+          <th>Role</th>
+          <th>Side</th>
+          <th>Position</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Port_1</td>
+          <td>Boolean result of the comparison.</td>
+          <td>right</td>
+          <td>x=100, y=40</td>
+        </tr>
+      </tbody>
+    </table>
+    <p><b>Parameters</b></p>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Parameter</th>
+          <th>Default value</th>
+          <th>Meaning</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>CaseSensitive</code></td>
+          <td>true</td>
+          <td>When true (default), letter case matters.</td>
+        </tr>
+        <tr>
+          <td><code>NumCharacters</code></td>
+          <td>0</td>
+          <td>0 compares the whole strings; N greater than 0 compares the first N characters.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p><b>Inspector Keys</b></p>
+    <p>These serialized keys are exposed by the block inspector.</p>
+    <ul>
+      <li><code>CaseSensitive</code></li>
+      <li><code>NumCharacters</code></li>
+    </ul>
+    <p><b>Block Characteristics</b></p>
+    <table border="1">
+      <tbody>
+        <tr>
+          <td>Block type</td>
+          <td>stringCompare</td>
+        </tr>
+        <tr>
+          <td>Family</td>
+          <td>String blocks</td>
+        </tr>
+        <tr>
+          <td>Rendered size</td>
+          <td>100 x 80</td>
+        </tr>
+        <tr>
+          <td>Phases</td>
+          <td>INIT, ALGEBRAIC</td>
+        </tr>
+        <tr>
+          <td>Direct feedthrough</td>
+          <td>yes</td>
+        </tr>
+        <tr>
+          <td>Internal state or history</td>
+          <td>none</td>
+        </tr>
+        <tr>
+          <td>Signal data type</td>
+          <td>string inputs, boolean output</td>
+        </tr>
+      </tbody>
+    </table>
+    <p><b>Algorithms</b></p>
+    <ul>
+      <li>Algebraic block with direct feedthrough.</li>
+      <li>A connected input that is not a string signal stops the run with a diagnostic.</li>
+    </ul>
+    <p><b>Equation or Rule</b></p>
+    <latex>y = (u_1 = u_2)</latex>
+    <p><b>Extended Capabilities</b></p>
+    <p>String signals carry text between blocks. They are accepted by the string blocks, the FMU block (String and Binary variables), label and subsystem ports, display, toWorkspace (a string array) and terminator; any other block rejects them at compile time.</p>
+    <p><b>Implementation Sources</b></p>
+    <source_code label="Manifest" path="modules/nflow_blocks/libraries/string/library.json" language="json"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/string/stringBlocks.cpp" language="cpp"/>
+  </description>
+  <used_function/>
+  <bibliography/>
+  <see_also>
+    <see_also_item>
+      <link linkend="${nflow_blocks}string/stringConstant">stringConstant</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}string/stringConcatenate">stringConcatenate</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}string/stringLength">stringLength</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>1.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

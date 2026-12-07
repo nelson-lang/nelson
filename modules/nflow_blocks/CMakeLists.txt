@@ -24,6 +24,7 @@ nelson_module_sources_from_glob(
   ${CMAKE_CURRENT_SOURCE_DIR}/src/cpp/routing
   ${CMAKE_CURRENT_SOURCE_DIR}/src/cpp/matrix
   ${CMAKE_CURRENT_SOURCE_DIR}/src/cpp/sink
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/cpp/string
   ${CMAKE_CURRENT_SOURCE_DIR}/src/cpp/userdefined
 )
 

@@ -2,7 +2,7 @@
   "id": "builtin.acausal_planar",
   "title": "Planar (acausal)",
   "version": "1.0.0",
-  "format": "nflow-2",
+  "format": "nflow-3",
   "metadata": {
     "author": "Allan CORNET",
     "tool": "Nelson nflow"

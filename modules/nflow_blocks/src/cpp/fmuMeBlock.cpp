@@ -36,7 +36,39 @@ namespace NFlow {
     //   DERIVATIVE    : sync + read state derivatives into the block's xdot slice.
     //   ZERO_CROSSING : sync + read event indicators into the block's g slice.
     //   EVENT         : at a located crossing, run the FMU's discrete-state update
-    //                   and write the (possibly reset) state back into the x slice.
+    //                   and write the (possibly reset) state back into the x slice;
+    //                   at the initial event, tick the clocks due at the start time.
+    //   AFTER_STEP    : at each output point, tick the FMI 3.0 clocks still due
+    //                   (fixed-step loop, which locates no event) and refresh the
+    //                   outputs.
+    //
+    // FMI 3.0 clocks: each input clock adds a zero-crossing surface after the
+    // FMU's event indicators (parameter numClockSurfaces), so the solver stops
+    // at a periodic tick or at the rising edge of a triggered clock input; the
+    // clocks then tick in Event Mode from the EVENT phase. A clock due at the
+    // start time ticks at the initial event, before the first output point. An
+    // FMU without continuous states runs too: the solver then integrates a
+    // placeholder state and still stops at the surfaces.
+    //=============================================================================
+    static int
+    clockSurfacesParam(const Block& b)
+    {
+        if (asJson(b.params).contains("numClockSurfaces")
+            && asJson(b.params)["numClockSurfaces"].is_number()) {
+            return std::max(0, asJson(b.params)["numClockSurfaces"].get<int>());
+        }
+        return 0;
+    }
+    //=============================================================================
+    static int
+    eventIndicatorsParam(const Block& b)
+    {
+        if (asJson(b.params).contains("numEventIndicators")
+            && asJson(b.params)["numEventIndicators"].is_number()) {
+            return std::max(0, asJson(b.params)["numEventIndicators"].get<int>());
+        }
+        return 0;
+    }
     //=============================================================================
     static std::string
     fmuMePathParam(const Block& b)
@@ -152,7 +184,7 @@ namespace NFlow {
                 }
             }
             comp->setSolverTolerance(ctx.relTol); // diagram tolerance -> FMU init
-            if (!comp->initialize(0.0, ctx.tEnd, paramNames, paramValues, diag)) {
+            if (!comp->initialize(ctx.tStart, ctx.tEnd, paramNames, paramValues, diag)) {
                 diag.blockId = b.id;
                 diag.time = ctx.t;
                 if (ctx.diag) {
@@ -163,6 +195,19 @@ namespace NFlow {
             // Seed the block's state vector with the FMU's initial continuous states
             // so the engine's initial-state gather (the !st.vec.empty() branch) picks
             // them up into the global x0.
+            if (comp->numClockSurfaces() != clockSurfacesParam(b)) {
+                diag.code = "fmu_clock_surfaces";
+                diag.blockId = b.id;
+                diag.time = ctx.t;
+                diag.message = "The FMU has " + std::to_string(comp->numClockSurfaces())
+                    + " input clock(s): the block parameter numClockSurfaces must be "
+                    + std::to_string(comp->numClockSurfaces())
+                    + " (create the block again from the FMU).";
+                if (ctx.diag) {
+                    ctx.diag->fail(diag);
+                }
+                return false;
+            }
             const int nx = comp->numContinuousStates();
             if (nx > 0) {
                 st.vec.assign(static_cast<size_t>(nx), 0.0);
@@ -201,11 +246,15 @@ namespace NFlow {
                     failFmuMe(ctx, b, diag);
                     return false;
                 }
+            } else if (nx == 0 && !comp->setStateTime(ctx.t, nullptr, 0, diag)) {
+                failFmuMe(ctx, b, diag);
+                return false;
             }
             if (!pushInputs(ctx, b, comp, diag)) {
                 failFmuMe(ctx, b, diag);
                 return false;
             }
+            comp->setStepIndex(ctx.stepIndex);
             if (!pullOutputs(ctx, b, comp, diag)) {
                 failFmuMe(ctx, b, diag);
                 return false;
@@ -229,10 +278,11 @@ namespace NFlow {
         if (phase == Phase::ZERO_CROSSING) {
             double* xs = blockX(ctx, b.nid);
             double* g = blockG(ctx, b.nid);
-            if (xs && g) {
+            if (g && (xs || nx == 0)) {
                 SimDiagnostic diag;
                 if (!comp->setStateTime(ctx.t, xs, nx, diag) || !pushInputs(ctx, b, comp, diag)
-                    || !comp->getEventIndicators(g, comp->numEventIndicators(), diag)) {
+                    || !comp->getEventIndicators(
+                        g, comp->numEventIndicators() + comp->numClockSurfaces(), diag)) {
                     failFmuMe(ctx, b, diag);
                 }
             }
@@ -241,13 +291,39 @@ namespace NFlow {
 
         if (phase == Phase::EVENT) {
             double* xs = blockX(ctx, b.nid);
-            if (xs && nx > 0) {
+            if (xs || nx == 0) {
                 SimDiagnostic diag;
                 bool changed = false;
+                bool handled = false;
                 if (!comp->setStateTime(ctx.t, xs, nx, diag) || !pushInputs(ctx, b, comp, diag)
-                    || !comp->handleEvent(xs, xs, nx, changed, diag)) {
+                    || !comp->processClocks(ctx.t, ctx.stepIndex, xs, nx, handled, changed, diag)) {
+                    failFmuMe(ctx, b, diag);
+                    return false;
+                }
+                // The initial event only ticks the clocks due at the start time: the
+                // FMU left its initialization with its discrete states up to date.
+                if (!handled && !ctx.initialEvent
+                    && !comp->handleEvent(xs, xs, nx, changed, diag)) {
                     failFmuMe(ctx, b, diag);
                 }
+            }
+            return false;
+        }
+
+        if (phase == Phase::AFTER_STEP && comp->numClockSurfaces() > 0) {
+            // A clock due at an output point that no located event reached (the
+            // fixed-step loop locates none): it ticks here, after the outputs of
+            // the whole diagram are known, and the outputs are refreshed.
+            SimDiagnostic diag;
+            bool changed = false;
+            bool handled = false;
+            if (!pushInputs(ctx, b, comp, diag)
+                || !comp->processClocks(ctx.t, ctx.stepIndex, nullptr, 0, handled, changed, diag)) {
+                failFmuMe(ctx, b, diag);
+                return false;
+            }
+            if (handled && !pullOutputs(ctx, b, comp, diag)) {
+                failFmuMe(ctx, b, diag);
             }
             return false;
         }
@@ -273,11 +349,16 @@ namespace NFlow {
             return 0;
         };
         meta.zeroCrossingCount = [](const Block& b, const ValMap&) -> int {
-            if (asJson(b.params).contains("numEventIndicators")
-                && asJson(b.params)["numEventIndicators"].is_number()) {
-                return std::max(0, asJson(b.params)["numEventIndicators"].get<int>());
+            return eventIndicatorsParam(b) + clockSurfacesParam(b);
+        };
+        // A clock may tick at the start time: handled at the initial event.
+        meta.initialEvent = true;
+        // The clock surfaces (after the FMU's event indicators) only rise.
+        meta.zeroCrossingDirections = [](const Block& b, const ValMap&, std::vector<int>& dirs) {
+            const int nz = eventIndicatorsParam(b);
+            for (int k = nz; k < (int)dirs.size(); ++k) {
+                dirs[static_cast<size_t>(k)] = 1;
             }
-            return 0;
         };
         meta.resolveDims = [](const Block& b, const ValMap&, const std::vector<PortSig>&,
                                std::vector<PortSig>& outSigs, std::string&) {
@@ -301,7 +382,8 @@ namespace NFlow {
             return true;
         };
         reg.registerHandler(nflow::kFmuMe, handleFmuMe,
-            { Phase::INIT, Phase::OUTPUT, Phase::DERIVATIVE, Phase::ZERO_CROSSING, Phase::EVENT },
+            { Phase::INIT, Phase::OUTPUT, Phase::DERIVATIVE, Phase::ZERO_CROSSING, Phase::EVENT,
+                Phase::AFTER_STEP },
             "builtin.fmu", meta);
     }
     //=============================================================================

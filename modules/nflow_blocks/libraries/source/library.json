@@ -2,7 +2,7 @@
   "id": "builtin.source",
   "title": "Source",
   "version": "1.0.0",
-  "format": "nflow-2",
+  "format": "nflow-3",
   "metadata": {
     "author": "Allan CORNET",
     "created": "2026-03-21",
@@ -233,7 +233,8 @@
       "defaultParams": {
         "Waveform": "sine",
         "Amplitude": 1,
-        "Frequency": 1
+        "Frequency": 1,
+        "Units": "rad/sec"
       },
       "render": {
         "type": "image",

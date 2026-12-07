@@ -25,6 +25,7 @@
       <li><code>Structure</code> : idem avec un champ <code>time</code> vide ;</li>
       <li><code>Array</code> : matrice NxW des échantillons (le temps est celui de la grille de simulation).</li>
     </ul>
+    <p>Un signal complexe donne une matrice complexe, un signal int64 / uint64 une matrice entière exacte et un signal chaîne un tableau de chaînes NxW.</p>
     <p>Dans le code généré, le bloc est neutre (l'écriture workspace n'y a pas de sens).</p>
     <p>
       <b>Paramètres</b>

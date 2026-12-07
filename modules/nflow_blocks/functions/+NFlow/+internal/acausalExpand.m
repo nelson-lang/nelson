@@ -47,10 +47,13 @@ function documentJson = acausalExpand(documentJson)
   % trigger / reset / action / iterator / for-each) cannot host a DAE island - it
   % would be conditionally gated - and is rejected with a clear message. Physical
   % wires that CROSS a subsystem boundary remain a post-2.0 feature.
-  [doc, subChanged] = ax_expand_subsystems(doc, catalog, catNames);
+  % An nflow-2 model (or one without format) gives the sine sources in Hz and
+  % keeps them so: the engine converts every sine block of such a model.
+  legacy = ax_is_legacy_format(doc);
+  [doc, subChanged] = ax_expand_subsystems(doc, catalog, catNames, legacy);
   hasTop = isfield(doc, 'physicalWires') && ~isempty(doc.physicalWires);
   if hasTop
-    doc = ax_lower_diagram(doc, catalog, catNames);
+    doc = ax_lower_diagram(doc, catalog, catNames, legacy);
   end
   if hasTop || subChanged
     % jsondecode turned any 1-element list into a scalar struct; keep the doc's
@@ -60,7 +63,7 @@ function documentJson = acausalExpand(documentJson)
   end
 end
 %=============================================================================
-function doc = ax_lower_diagram(doc, catalog, catNames)
+function doc = ax_lower_diagram(doc, catalog, catNames, legacy)
   % Lower ONE diagram's physical wires into native island blocks. Operates on a
   % struct with .blocks (+ optional .connections, .physicalWires) and returns it
   % with each physical island rewritten to a single island block and the
@@ -68,7 +71,7 @@ function doc = ax_lower_diagram(doc, catalog, catNames)
   % Waveform-source pre-pass: split each SineVoltage / PulseVoltage / ... into a
   % causal generator feeding a SignalVoltage / SignalCurrent, then let the island
   % grouping below wire the generator into the source's input port.
-  doc = ax_expand_waveforms(doc);
+  doc = ax_expand_waveforms(doc, legacy);
   % Composite pre-pass: split each SpringDamper into a parallel Spring + Damper
   % (both on the same physical net), rewriting the physicalWires accordingly.
   doc = ax_expand_composites(doc);
@@ -288,7 +291,7 @@ function c = ax_cellrow(x)
   if iscell(x); c = x(:)'; else; c = num2cell(x(:)'); end
 end
 %=============================================================================
-function doc = ax_expand_waveforms(doc)
+function doc = ax_expand_waveforms(doc, legacy)
   % Split each waveform-source block into a causal generator + a signal-driven
   % SignalVoltage / SignalCurrent, adding the feeding connection. The type map is
   % { catalog block type, causal source type, acausal signal-source type }.
@@ -331,6 +334,12 @@ function doc = ax_expand_waveforms(doc)
     src = struct('id', srcId, 'type', map{row, 2}, 'inputs', 0, 'outputs', 1);
     if isfield(b, 'params')
       src.params = ax_runtime_source_params(b.params);
+      % The physical sine sources give Frequency in Hz; the sine block takes
+      % it in rad/s (an nflow-2 model keeps the value, see acausalExpand).
+      if strcmp(map{row, 2}, 'sine') && isfield(src.params, 'Frequency') ...
+          && ~legacy
+        src.params.Frequency = ax_hertz_to_rad(src.params.Frequency);
+      end
     end
     src.x = ax_field(b, 'x', 0) - 150; src.y = ax_field(b, 'y', 0); src.rotation = 0;
     out{end + 1} = src; %#ok<NLS0039>
@@ -377,6 +386,22 @@ function ax_validate_acausal_wire_pins(doc, catalog, blocks, isAc, catOf)
           'Physical wire #%d references unknown acausal pin ''%s''.', w, key);
       end
     end
+  end
+end
+%=============================================================================
+function tf = ax_is_legacy_format(doc)
+  % true for an nflow-2 model or one without format.
+  fmt = ax_field(doc, 'format', '');
+  tf = isempty(fmt) || strcmp(fmt, 'nflow-2');
+end
+%=============================================================================
+function f = ax_hertz_to_rad(f)
+  % Frequency in Hz to rad/s: a number is multiplied by 2*pi, an expression
+  % f becomes 2*pi*(f).
+  if isnumeric(f)
+    f = 2 * pi * f;
+  elseif (ischar(f) || isstring(f)) && ~isempty(strtrim(char(f)))
+    f = ['2*pi*(', char(f), ')'];
   end
 end
 %=============================================================================
@@ -606,7 +631,7 @@ function doc = ax_expand_emf(doc)
   doc.physicalWires = [pw, addWires];
 end
 %=============================================================================
-function [doc, changed] = ax_expand_subsystems(doc, catalog, catNames)
+function [doc, changed] = ax_expand_subsystems(doc, catalog, catNames, legacy)
   % Depth-first Tier-1 recursion: lower the inner acausal diagram of every PLAIN
   % subsystem in place. A controlled subsystem that (recursively) contains an
   % acausal component is rejected - a physical (DAE) island cannot be gated.
@@ -638,9 +663,9 @@ function [doc, changed] = ax_expand_subsystems(doc, catalog, catNames)
         ax_field(b, 'id', '?'));
     end
     % Lower nested plain subsystems first, then this level's own physical wires.
-    [inner, innerChanged] = ax_expand_subsystems(inner, catalog, catNames);
+    [inner, innerChanged] = ax_expand_subsystems(inner, catalog, catNames, legacy);
     if isfield(inner, 'physicalWires') && ~isempty(inner.physicalWires)
-      inner = ax_lower_diagram(inner, catalog, catNames);
+      inner = ax_lower_diagram(inner, catalog, catNames, legacy);
       innerChanged = true;
     end
     if innerChanged

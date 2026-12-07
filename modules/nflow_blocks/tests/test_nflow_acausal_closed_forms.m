@@ -23,7 +23,7 @@
 function y = ac_run(blocks, wires, probe, stop, dt)
   d = struct();
   d.version = '1.0.0';
-  d.format = 'nflow-2';
+  d.format = 'nflow-3';
   d.name = 'acausal_closed_form';
   d.runtime = stop;
   d.sampleTime = dt;

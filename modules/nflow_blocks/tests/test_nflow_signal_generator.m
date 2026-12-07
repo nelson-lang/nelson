@@ -10,17 +10,18 @@
 % <--ENGLISH IMPOSED-->
 %=============================================================================
 % signalGenerator: a configurable periodic source. Waveform is
-% sine, square or sawtooth; Amplitude scales it; Frequency is in Hz. Sampled at
-% 0.1 s over [0, 0.9] (10 samples).
+% sine, square or sawtooth; Amplitude scales it; Units says how Frequency is
+% given: 'rad/sec' (default) or 'Hertz'. Sampled at 0.1 s over [0, 1].
 %=============================================================================
 tvec = (0:10) * 0.1;
 
 % --- sine, A = 2, f = 1 Hz: 2*sin(2*pi*t) ---
 evalin('base', 'clear(''sg_out'')');
 d = struct();
+d.format = 'nflow-3';
 d.blocks = {...
   struct('id', 'g', 'type', 'signalGenerator', 'inputs', 0, 'outputs', 1, ...
-    'params', struct('Waveform', 'sine', 'Amplitude', 2, 'Frequency', 1)), ...
+    'params', struct('Waveform', 'sine', 'Amplitude', 2, 'Frequency', 1, 'Units', 'Hertz')), ...
   struct('id', 'w', 'type', 'toWorkspace', 'inputs', 1, 'outputs', 0, ...
     'params', struct('VariableName', 'sg_out', 'SaveFormat', 'Array', ...
     'Decimation', 1, 'MaxDataPoints', 'inf'))};
@@ -57,5 +58,31 @@ assert_isequal(r3.status, 'done');
 y3 = evalin('base', 'sg_out'); y3 = y3(:)';
 saw = 1 - 2 * (tvec - floor(tvec));
 assert_istrue(max(abs(y3 - saw)) < 1e-6);
+evalin('base', 'clear(''sg_out'')');
+
+% --- Units 'rad/sec' (the default): Frequency 2*pi is the 1 Hz sine ---
+d4 = d;
+d4.blocks{1}.params = rmfield(d4.blocks{1}.params, 'Units');
+d4.blocks{1}.params.Frequency = 2 * pi;
+r4 = jsondecode(__nflow_simulate__(jsonencode(d4)));
+assert_isequal(r4.status, 'done');
+y4 = evalin('base', 'sg_out'); y4 = y4(:)';
+assert_istrue(max(abs(y4 - 2 * sin(2 * pi * tvec))) < 1e-6);
+% Square in rad/sec: 2*pi rad/s turns at every half second, like 1 Hz.
+d4.blocks{1}.params.Waveform = 'square';
+d4.blocks{1}.params.Amplitude = 1;
+r4 = jsondecode(__nflow_simulate__(jsonencode(d4)));
+y4 = evalin('base', 'sg_out'); y4 = y4(:)';
+assert_istrue(max(abs(y4 - sq)) < 1e-6);
+evalin('base', 'clear(''sg_out'')');
+
+% --- nflow-2 (or no format): the Frequency is in Hz ---
+d5 = d;
+d5.format = 'nflow-2';
+d5.blocks{1}.params = rmfield(d5.blocks{1}.params, 'Units');
+r5 = jsondecode(__nflow_simulate__(jsonencode(d5)));
+assert_isequal(r5.status, 'done');
+y5 = evalin('base', 'sg_out'); y5 = y5(:)';
+assert_istrue(max(abs(y5 - 2 * sin(2 * pi * tvec))) < 1e-6);
 evalin('base', 'clear(''sg_out'')');
 %=============================================================================

@@ -30,7 +30,7 @@ namespace NFlow {
     buildSubsystemInnerState(const json& spec,
         const std::unordered_map<std::string, double>& outerVars, double dt,
         const std::vector<int>& outerInWidths, const std::vector<PortSig>* outerInSigs = nullptr,
-        std::string* layoutError = nullptr);
+        std::string* layoutError = nullptr, const SimCtx* outerCtx = nullptr);
     //=============================================================================
 } // namespace NFlow
 //=============================================================================

@@ -171,7 +171,7 @@ namespace NFlow {
                                                    double t1, std::vector<double>& out) {
                 nflow::BlockDescriptor bd(b, vars);
                 const std::string wave = bd.paramStr("Waveform", "sine");
-                const double freq = bd.paramDouble("Frequency", 1.0);
+                const double freq = signalGeneratorHertz(bd);
                 if (freq <= 0.0) {
                     return;
                 }

@@ -47,6 +47,7 @@
       <b>Description</b>
     </p>
     <p>The Display block shows a single scalar value during simulation. It's intended for quick inspection of signals (numeric outputs) in the diagram.</p>
+    <p>A string signal is shown as its text.</p>
     <p>
       <b>Ports</b>
     </p>

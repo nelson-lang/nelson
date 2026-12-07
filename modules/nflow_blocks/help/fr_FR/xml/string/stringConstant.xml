@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>stringConstant</keyword>
+  <keyword_alias>block:stringConstant</keyword_alias>
+  <short_description>Produit un signal chaîne constant.</short_description>
+  <syntax>
+    <syntax_item>Block type: stringConstant</syntax_item>
+  </syntax>
+  <param_output>
+    <param_output_item>
+      <param_name>output ports</param_name>
+      <param_description>1 port(s) de sortie déclare(s).</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>Produit un signal chaîne constant.</p>
+    <table border="1">
+      <tbody>
+        <tr>
+          <td>Module</td>
+          <td><code>nflow_blocks</code></td>
+        </tr>
+        <tr>
+          <td>Bibliothèque</td>
+          <td>Blocs chaîne</td>
+        </tr>
+        <tr>
+          <td>Type</td>
+          <td><code>stringConstant</code></td>
+        </tr>
+        <tr>
+          <td>Libellé</td>
+          <td>String Constant</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <img src="../../../../libraries/string/exports/stringConstant.svg" align="middle"/>
+    </p>
+    <p><b>Description</b></p>
+    <p>Produit le texte du paramètre String sous forme de signal chaîne. Une valeur écrite entre guillemets doubles ou simples désigne son contenu.</p>
+    <p><b>Ports</b></p>
+    <p><b>Sortie(s)</b></p>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Port</th>
+          <th>Rôle</th>
+          <th>Cote</th>
+          <th>Position</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Port_1</td>
+          <td>Signal chaîne contenant le paramètre String.</td>
+          <td>right</td>
+          <td>x=100, y=30</td>
+        </tr>
+      </tbody>
+    </table>
+    <p><b>Paramètres</b></p>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Paramètre</th>
+          <th>Valeur par défaut</th>
+          <th>Signification</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>String</code></td>
+          <td>Hello</td>
+          <td>Texte du signal de sortie.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p><b>Clés de l inspecteur</b></p>
+    <p>Ces clés sérialisées sont exposées par l inspecteur du bloc.</p>
+    <ul>
+      <li><code>String</code></li>
+    </ul>
+    <p><b>Caractéristiques du bloc</b></p>
+    <table border="1">
+      <tbody>
+        <tr>
+          <td>Type de bloc</td>
+          <td>stringConstant</td>
+        </tr>
+        <tr>
+          <td>Famille</td>
+          <td>Blocs chaîne</td>
+        </tr>
+        <tr>
+          <td>Taille graphique</td>
+          <td>100 x 60</td>
+        </tr>
+        <tr>
+          <td>Phases</td>
+          <td>OUTPUT</td>
+        </tr>
+        <tr>
+          <td>Traversée directe</td>
+          <td>non</td>
+        </tr>
+        <tr>
+          <td>État ou historique interne</td>
+          <td>aucun</td>
+        </tr>
+        <tr>
+          <td>Type de données signaux</td>
+          <td>chaîne</td>
+        </tr>
+      </tbody>
+    </table>
+    <p><b>Algorithmes</b></p>
+    <ul>
+      <li>Bloc source : la sortie est écrite pendant la phase OUTPUT.</li>
+      <li>La chaîne vide est une valeur valide.</li>
+    </ul>
+    <p><b>Équation ou règle</b></p>
+    <latex>y = \text{String}</latex>
+    <p><b>Capacités et limites</b></p>
+    <p>Les signaux chaîne transportent du texte entre les blocs. Ils sont acceptés par les blocs chaîne, le bloc FMU (variables String et Binary), les ports d étiquettes et de sous-systèmes, display, toWorkspace (un tableau de chaînes) et terminator ; tout autre bloc les rejette à la compilation.</p>
+    <p><b>Sources d implémentation</b></p>
+    <source_code label="Manifest" path="modules/nflow_blocks/libraries/string/library.json" language="json"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/string/stringBlocks.cpp" language="cpp"/>
+  </description>
+  <used_function/>
+  <bibliography/>
+  <see_also>
+    <see_also_item>
+      <link linkend="${nflow_blocks}string/stringCompare">stringCompare</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}string/stringConcatenate">stringConcatenate</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}string/stringLength">stringLength</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>1.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

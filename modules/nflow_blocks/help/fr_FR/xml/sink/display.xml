@@ -47,6 +47,7 @@
       <b>Description</b>
     </p>
     <p>Stocke la dernière valeur d entrée pour affichage.</p>
+    <p>Un signal chaîne est affiché sous forme de texte.</p>
     <p>
       <b>Ports</b>
     </p>

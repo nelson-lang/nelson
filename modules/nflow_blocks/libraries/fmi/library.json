@@ -2,7 +2,7 @@
   "id": "builtin.fmi",
   "title": "FMI",
   "version": "1.0.0",
-  "format": "nflow-2",
+  "format": "nflow-3",
   "metadata": {
     "author": "Allan CORNET",
     "created": "2026-08-01",
@@ -61,7 +61,8 @@
         }
       ],
       "defaultParams": {
-        "path": ""
+        "path": "",
+        "SampleTime": -1
       },
       "render": {
         "type": "image",

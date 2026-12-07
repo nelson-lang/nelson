@@ -67,6 +67,9 @@ namespace NFlow {
         // "int64" / "uint64".
         std::vector<long long> valuesI64;
         std::string exactType;
+        // String samples (parallel to values) written as a string array when
+        // exactType is "string".
+        std::vector<std::string> valuesString;
     };
     //=============================================================================
     // fcnSpec is the block's Fcn parameter: a function name ("sin"), an

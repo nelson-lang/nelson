@@ -1,0 +1,218 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>unitConversion</keyword>
+  <keyword_alias>block:unitConversion</keyword_alias>
+  <short_description>Converts a signal from one unit to another.</short_description>
+  <syntax>
+    <syntax_item>Block type: unitConversion</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>input ports</param_name>
+      <param_description>1 input port(s) declared.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>output ports</param_name>
+      <param_description>1 output port(s) declared.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>Converts a signal from one unit to another.</p>
+    <table border="1">
+      <tbody>
+        <tr>
+          <td>Module</td>
+          <td>
+            <code>nflow_blocks</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Library</td>
+          <td>Math blocks</td>
+        </tr>
+        <tr>
+          <td>Type</td>
+          <td>
+            <code>unitConversion</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Label</td>
+          <td>Unit Conversion</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <img src="../../../../libraries/math/exports/unitConversion.svg" align="middle"/>
+    </p>
+    <p>
+      <b>Description</b>
+    </p>
+    <p>Gives the input, expressed in <b>InputUnit</b>, in <b>OutputUnit</b>. Each unit is resolved to a factor and an offset with respect to the SI base units (kg, m, s, A, K, mol, cd) and the radian; the two units must have the same dimensions.</p>
+    <p>
+      <b>Ports</b>
+    </p>
+    <p>
+      <b>Input(s)</b>
+    </p>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Port</th>
+          <th>Role</th>
+          <th>Side</th>
+          <th>Position</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Port_1</td>
+          <td>Numeric signal read by the block.</td>
+          <td>left</td>
+          <td>x=0, y=40</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <b>Output(s)</b>
+    </p>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Port</th>
+          <th>Role</th>
+          <th>Side</th>
+          <th>Position</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Port_1</td>
+          <td>Numeric signal produced by the block.</td>
+          <td>right</td>
+          <td>x=80, y=40</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <b>Parameters</b>
+    </p>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Parameter</th>
+          <th>Default value</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <code>InputUnit</code>
+          </td>
+          <td>m</td>
+        </tr>
+        <tr>
+          <td>
+            <code>OutputUnit</code>
+          </td>
+          <td>mm</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <b>Inspector Keys</b>
+    </p>
+    <p>These serialized keys are exposed by the block inspector.</p>
+    <ul>
+      <li>
+        <code>InputUnit</code>
+      </li>
+      <li>
+        <code>OutputUnit</code>
+      </li>
+    </ul>
+    <p><b>Units</b></p>
+    <p>A unit is a product of factors separated by <b>.</b> or <b>*</b>; the factors after <b>/</b> are in the denominator, and an integer exponent follows a factor (<code>m/s2</code>, <code>kg.m2/s2</code>, <code>s^-1</code>, <code>km/h</code>). A factor is a symbol, optionally preceded by an SI prefix (Y Z E P T G M k h da d c m u n p f a z y).</p>
+    <p>Symbols: <code>1</code>, <code>%</code>, <code>g</code>, <code>t</code>, <code>lb</code>, <code>m</code>, <code>in</code>, <code>ft</code>, <code>mi</code>, <code>s</code>, <code>min</code>, <code>h</code>, <code>d</code>, <code>A</code>, <code>K</code>, <code>degC</code>, <code>degF</code>, <code>degR</code>, <code>mol</code>, <code>cd</code>, <code>rad</code>, <code>sr</code>, <code>deg</code>, <code>rev</code>, <code>rpm</code>, <code>Hz</code>, <code>N</code>, <code>lbf</code>, <code>Pa</code>, <code>bar</code>, <code>atm</code>, <code>psi</code>, <code>J</code>, <code>Wh</code>, <code>eV</code>, <code>W</code>, <code>C</code>, <code>V</code>, <code>F</code>, <code>Ohm</code>, <code>S</code>, <code>Wb</code>, <code>T</code>, <code>H</code>, <code>l</code>, <code>L</code>.</p>
+    <p>The offsets of <code>degC</code> and <code>degF</code> apply to an absolute temperature written alone; in a compound unit (<code>degC/s</code>) the unit is a difference and has no offset. Incompatible or unknown units stop the simulation at initialization.</p>
+    <p>
+      <b>Block Characteristics</b>
+    </p>
+    <table border="1">
+      <tbody>
+        <tr>
+          <td>Block type</td>
+          <td>unitConversion</td>
+        </tr>
+        <tr>
+          <td>Family</td>
+          <td>Math blocks</td>
+        </tr>
+        <tr>
+          <td>Rendered size</td>
+          <td>80 x 80</td>
+        </tr>
+        <tr>
+          <td>Phases</td>
+          <td>INIT, ALGEBRAIC</td>
+        </tr>
+        <tr>
+          <td>Direct feedthrough</td>
+          <td>yes</td>
+        </tr>
+        <tr>
+          <td>Internal state or history</td>
+          <td>not observed in the documented runtime</td>
+        </tr>
+        <tr>
+          <td>Signal data type</td>
+          <td>double numeric values</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <b>Algorithms</b>
+    </p>
+    <ul>
+      <li>INIT resolves both units and stops the simulation when a unit is unknown or the units are not compatible.</li>
+      <li>Algebraic block, element-wise. Requires the first input port.</li>
+      <li>NFlow.ssp.import inserts this block for the unit conversions of SSP connections; NFlow.ssp.export writes it back as a unit conversion of the connection.</li>
+    </ul>
+    <p>
+      <b>Equation or Rule</b>
+    </p>
+    <latex>y = \frac{f_{in}}{f_{out}} u + \frac{o_{in} - o_{out}}{f_{out}}</latex>
+    <p>
+      <b>Extended Capabilities</b>
+    </p>
+    <p>This page describes the native runtime behavior observed in the module C++ sources. Declared phases indicate when the simulation engine calls the block.</p>
+    <p>
+      <b>Implementation Sources</b>
+    </p>
+    <source_code label="Manifest" path="modules/nflow_blocks/libraries/math/library.json" language="json"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/math/unitConversion.cpp" language="cpp"/>
+  </description>
+  <used_function/>
+  <bibliography/>
+  <see_also>
+    <see_also_item>
+      <link linkend="${nflow_blocks}math/gain">gain</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}math/bias">bias</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

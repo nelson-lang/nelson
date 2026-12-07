@@ -32,7 +32,8 @@
     </table>
     <p><img src="../../../../libraries/source/exports/signalGenerator.svg" align="middle"/></p>
     <p><b>Description</b></p>
-    <p>A configurable periodic source with no input. <code>Waveform</code> is "sine", "square" or "sawtooth", scaled by <code>Amplitude</code>, with <code>Frequency</code> in Hz. sine = A*sin(2*pi*f*t); square = A*sign(sin(2*pi*f*t)); sawtooth ramps linearly from -A to +A over each period. Stateless (a pure function of time).</p>
+    <p>A configurable periodic source with no input. <code>Waveform</code> is "sine", "square" or "sawtooth", scaled by <code>Amplitude</code>, with <code>Frequency</code> given in the unit chosen by <code>Units</code>: "rad/sec" (the default) or "Hertz". With f the frequency in Hz (Frequency/(2*pi) in rad/sec), sine = A*sin(2*pi*f*t); square = A*sign(sin(2*pi*f*t)); sawtooth ramps linearly from -A to +A over each period. Stateless (a pure function of time).</p>
+    <p>Models saved in the nflow-2 format give the Frequency in Hz: a Signal Generator of such a model is read with <code>Units</code> "Hertz", and the model is saved in the nflow-3 format.</p>
     <p><b>Ports</b></p>
     <p>This block has no input ports.</p>
     <p><b>Output(s)</b></p>
@@ -49,6 +50,7 @@
         <tr><td><code>Waveform</code></td><td>sine</td></tr>
         <tr><td><code>Amplitude</code></td><td>1</td></tr>
         <tr><td><code>Frequency</code></td><td>1</td></tr>
+        <tr><td><code>Units</code></td><td>rad/sec</td></tr>
       </tbody>
     </table>
     <p><b>Block Characteristics</b></p>
@@ -80,7 +82,8 @@
     <example_item>
       <example_item_type>nelson</example_item_type>
       <example_item_description>Generate a 1 Hz sine of amplitude 2.</example_item_description>
-      <example_item_data><![CDATA[d.blocks={ struct('id','g','type','signalGenerator','inputs',0,'outputs',1,'params',struct('Waveform','sine','Amplitude',2,'Frequency',1)), struct('id','w','type','toWorkspace','inputs',1,'outputs',0,'params',struct('VariableName','y','SaveFormat','Array')) };
+      <example_item_data><![CDATA[d.format='nflow-3';
+d.blocks={ struct('id','g','type','signalGenerator','inputs',0,'outputs',1,'params',struct('Waveform','sine','Amplitude',2,'Frequency',1,'Units','Hertz')), struct('id','w','type','toWorkspace','inputs',1,'outputs',0,'params',struct('VariableName','y','SaveFormat','Array')) };
 d.connections={ struct('from','g','to','w','fromIndex',0,'toIndex',0) };
 d.sampleTime=0.1; d.duration=1.0; d.solver='discrete'; d.variables=struct();
 r=jsondecode(__nflow_simulate__(jsonencode(d)));]]></example_item_data>
@@ -94,6 +97,10 @@ r=jsondecode(__nflow_simulate__(jsonencode(d)));]]></example_item_data>
     <history_item>
       <history_version>1.0.0</history_version>
       <history_description>initial version</history_description>
+    </history_item>
+    <history_item>
+      <history_version>1.1.0</history_version>
+      <history_description>Units parameter ("rad/sec" by default, or "Hertz"); an nflow-2 model is read with Units "Hertz".</history_description>
     </history_item>
   </history>
   <authors>

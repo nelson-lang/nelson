@@ -13,6 +13,8 @@
 #include "NFlowCodegenHelpers.hpp"
 #include "BlockRegistry.hpp"
 #include "FieldNames.hpp"
+#include "SimEngineStrings.hpp"
+#include "JsonStringEscape.hpp"
 #include <cstdio>
 //=============================================================================
 namespace Nelson {
@@ -904,6 +906,26 @@ namespace NFlow {
                     }
                 }
             }
+            if (!meta[i].supportsString) {
+                // String signals carry interned ids: only text-aware blocks
+                // may read them.
+                for (size_t p = 0; p < row.size(); ++p) {
+                    if (row[p] < 0) {
+                        continue;
+                    }
+                    const PortSig& in = out.sigs[row[p]];
+                    if (sigTypeIsString(in.type)) {
+                        const std::string srcId = blocks[portOwner[row[p]]].id;
+                        out.ok = false;
+                        out.error = "block '" + blocks[i].id + "' (" + blocks[i].type
+                            + ") does not support string signals: input " + std::to_string(p + 1)
+                            + " receives a string from '" + srcId
+                            + "' (insert a stringToDouble block)";
+                        out.errorBlocks = { blocks[i].id, srcId };
+                        return out;
+                    }
+                }
+            }
             if (!meta[i].supportsExact64) {
                 // Exact-64 signals may only feed blocks with an integer-space
                 // path; a silent double round-trip would lose precision
@@ -1175,6 +1197,23 @@ namespace NFlow {
                     }
                     out += "]";
                 }
+                if (st.scopeExactType == (int)SigType::String) {
+                    // String samples: the texts of the logged ids.
+                    out += ",\"exactType\":\"string\",\"valuesString\":[";
+                    bool firstSv = true;
+                    for (int k = 0; k < (int)st.xSeries.size(); ++k) {
+                        for (int s = 0; s < (int)st.scopeSeries.size(); ++s) {
+                            if (!firstSv) {
+                                out += ",";
+                            }
+                            firstSv = false;
+                            const auto& ser = st.scopeSeries[s];
+                            out += "\"" + escapeJsonString(stringOf(k < (int)ser.size() ? ser[k] : 0.0))
+                                + "\"";
+                        }
+                    }
+                    out += "]";
+                }
                 out += "}";
             } else if (b.type == "xyScope") {
                 if (!firstScope) {
@@ -1265,7 +1304,9 @@ namespace NFlow {
                 out += b.id;
                 out += "\",\"type\":\"display\"";
                 out += ",\"value\":";
-                if (st.displayValues.size() > 1) {
+                if (st.scopeExactType == (int)SigType::String) {
+                    out += "\"" + escapeJsonString(stringOf(st.scalar)) + "\",\"valueType\":\"string\"";
+                } else if (st.displayValues.size() > 1) {
                     out += "[";
                     for (size_t k = 0; k < st.displayValues.size(); ++k) {
                         if (k > 0) {
@@ -1517,7 +1558,9 @@ namespace NFlow {
                 out += "{\"id\":\"";
                 out += b.id;
                 out += "\",\"type\":\"display\",\"value\":";
-                if (st.displayValues.size() > 1) {
+                if (st.scopeExactType == (int)SigType::String) {
+                    out += "\"" + escapeJsonString(stringOf(st.scalar)) + "\",\"valueType\":\"string\"";
+                } else if (st.displayValues.size() > 1) {
                     out += "[";
                     for (std::size_t k = 0; k < st.displayValues.size(); ++k) {
                         if (k > 0) {

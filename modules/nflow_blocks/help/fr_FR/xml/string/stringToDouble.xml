@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>stringToDouble</keyword>
+  <keyword_alias>block:stringToDouble</keyword_alias>
+  <short_description>Convertit un signal chaîne en double.</short_description>
+  <syntax>
+    <syntax_item>Block type: stringToDouble</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>input ports</param_name>
+      <param_description>1 port(s) d entrée déclare(s).</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>output ports</param_name>
+      <param_description>1 port(s) de sortie déclare(s).</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>Convertit un signal chaîne en double.</p>
+    <table border="1">
+      <tbody>
+        <tr>
+          <td>Module</td>
+          <td><code>nflow_blocks</code></td>
+        </tr>
+        <tr>
+          <td>Bibliothèque</td>
+          <td>Blocs chaîne</td>
+        </tr>
+        <tr>
+          <td>Type</td>
+          <td><code>stringToDouble</code></td>
+        </tr>
+        <tr>
+          <td>Libellé</td>
+          <td>String to Double</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <img src="../../../../libraries/string/exports/stringToDouble.svg" align="middle"/>
+    </p>
+    <p><b>Description</b></p>
+    <p>Interprète le texte d entrée comme un nombre décimal et le produit sous forme de double. Les espaces de début et de fin sont ignorés ; Inf, -Inf et NaN sont reconnus. Un texte qui n est pas un nombre donne NaN.</p>
+    <p><b>Ports</b></p>
+    <p><b>Entrée(s)</b></p>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Port</th>
+          <th>Rôle</th>
+          <th>Cote</th>
+          <th>Position</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Port_1</td>
+          <td>Signal chaîne.</td>
+          <td>left</td>
+          <td>x=0, y=30</td>
+        </tr>
+      </tbody>
+    </table>
+    <p><b>Sortie(s)</b></p>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Port</th>
+          <th>Rôle</th>
+          <th>Cote</th>
+          <th>Position</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Port_1</td>
+          <td>Valeur double.</td>
+          <td>right</td>
+          <td>x=100, y=30</td>
+        </tr>
+      </tbody>
+    </table>
+    <p><b>Caractéristiques du bloc</b></p>
+    <table border="1">
+      <tbody>
+        <tr>
+          <td>Type de bloc</td>
+          <td>stringToDouble</td>
+        </tr>
+        <tr>
+          <td>Famille</td>
+          <td>Blocs chaîne</td>
+        </tr>
+        <tr>
+          <td>Taille graphique</td>
+          <td>100 x 60</td>
+        </tr>
+        <tr>
+          <td>Phases</td>
+          <td>INIT, ALGEBRAIC</td>
+        </tr>
+        <tr>
+          <td>Traversée directe</td>
+          <td>oui</td>
+        </tr>
+        <tr>
+          <td>État ou historique interne</td>
+          <td>aucun</td>
+        </tr>
+        <tr>
+          <td>Type de données signaux</td>
+          <td>entrée chaîne, sortie double</td>
+        </tr>
+      </tbody>
+    </table>
+    <p><b>Algorithmes</b></p>
+    <ul>
+      <li>Bloc algébrique à traversée directe.</li>
+    </ul>
+    <p><b>Équation ou règle</b></p>
+    <latex>y = \operatorname{str2double}(u)</latex>
+    <p><b>Capacités et limites</b></p>
+    <p>Les signaux chaîne transportent du texte entre les blocs. Ils sont acceptés par les blocs chaîne, le bloc FMU (variables String et Binary), les ports d étiquettes et de sous-systèmes, display, toWorkspace (un tableau de chaînes) et terminator ; tout autre bloc les rejette à la compilation.</p>
+    <p><b>Sources d implémentation</b></p>
+    <source_code label="Manifest" path="modules/nflow_blocks/libraries/string/library.json" language="json"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/string/stringBlocks.cpp" language="cpp"/>
+  </description>
+  <used_function/>
+  <bibliography/>
+  <see_also>
+    <see_also_item>
+      <link linkend="${nflow_blocks}string/stringConstant">stringConstant</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}string/stringCompare">stringCompare</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}string/stringConcatenate">stringConcatenate</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>1.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

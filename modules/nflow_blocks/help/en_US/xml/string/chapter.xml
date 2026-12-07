@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <chapter>String blocks</chapter>
+  <chapter_description>
+    <p>Blocks producing, combining, comparing and converting string signals.</p>
+  </chapter_description>
+</xmldoc>

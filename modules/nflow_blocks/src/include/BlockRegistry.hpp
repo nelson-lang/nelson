@@ -254,6 +254,9 @@ namespace NFlow {
         // a compile error.
         void
         setExact64Support(const std::string& type, bool supportsExact64 = true);
+        // Declares that a block type accepts string signals (see BlockMetadata).
+        void
+        setStringSupport(const std::string& type, bool supportsString = true);
 
         // Declare that this direct-feedthrough block must recompute its output
         // from the current input on EVERY base step, even under a slower
@@ -383,6 +386,9 @@ namespace NFlow {
     registerComplexHandlers(BlockRegistry& reg);
     NLSNFLOW_BLOCKS_IMPEXP void
     registerUserDefinedHandlers(BlockRegistry& reg);
+    // String signal blocks; also marks the text-aware built-ins. Runs last.
+    NLSNFLOW_BLOCKS_IMPEXP void
+    registerStringHandlers(BlockRegistry& reg);
     // Patches the dimension-propagation capabilities (vector support, custom
     // dims rules) onto the already-registered built-ins.
     NLSNFLOW_BLOCKS_IMPEXP void

@@ -8,6 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #include "test_helpers.hpp"
+#include "NFlowUnits.hpp"
 #include <cmath>
 //=============================================================================
 using namespace nflow_tests;
@@ -223,6 +224,33 @@ TEST_CASE("math handlers compute direct algebraic outputs")
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), -2.0);
     }
+}
+//=============================================================================
+TEST_CASE("unitConversion converts between compatible units")
+{
+    {
+        auto h = blockWithInputs(
+            "unitConversion", { { "InputUnit", "km/h" }, { "OutputUnit", "m/s" } }, { 36.0 });
+        h.run(0, Phase::ALGEBRAIC);
+        checkClose(h.output(0), 10.0);
+    }
+    {
+        auto h = blockWithInputs(
+            "unitConversion", { { "InputUnit", "degC" }, { "OutputUnit", "degF" } }, { 100.0 });
+        h.run(0, Phase::ALGEBRAIC);
+        checkClose(h.output(0), 212.0);
+    }
+    double gain = 0.0;
+    double bias = 0.0;
+    std::string message;
+    CHECK(Nelson::NFlow::unitConversionFactors("kW.h", "J", gain, bias, message));
+    checkClose(gain, 3.6e6);
+    CHECK(Nelson::NFlow::unitConversionFactors("degC/s", "K/s", gain, bias, message));
+    checkClose(bias, 0.0);
+    CHECK_FALSE(Nelson::NFlow::unitConversionFactors("m", "s", gain, bias, message));
+    CHECK(message.find("not compatible") != std::string::npos);
+    CHECK_FALSE(Nelson::NFlow::unitConversionFactors("m", "furlong", gain, bias, message));
+    CHECK(message.find("unknown unit") != std::string::npos);
 }
 //=============================================================================
 TEST_CASE("multiportSwitch routes the control-selected data input")

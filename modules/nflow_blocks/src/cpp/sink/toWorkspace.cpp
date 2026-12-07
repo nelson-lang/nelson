@@ -45,6 +45,10 @@ Nelson::NFlow::handleToWorkspace(SimCtx& ctx, const Block& b, Phase phase)
             st.scopeSeriesI64.assign(std::max(1, v.width), std::vector<long long> {});
             st.scopeExactType = (int)v.type;
         }
+        if (sigTypeIsString(v.type)) {
+            // String samples keep their interned ids in scopeSeries.
+            st.scopeExactType = (int)v.type;
+        }
         st.xSeries.clear();
         st.scalar2 = 0.0;
         nflow::BlockDescriptor bd(b, ctx.variables);

@@ -22,6 +22,10 @@ Nelson::NFlow::handleDisplay(SimCtx& ctx, const Block& b, Phase phase)
     if (phase == Phase::INIT) {
         st.scalar = std::numeric_limits<double>::quiet_NaN();
         st.scalar2 = 0.0; // decimation step counter
+        // A string input is shown as text (scopeExactType latches the type).
+        st.scopeExactType = sigTypeIsString(getInputSig(ctx, b.nid, 0).type)
+            ? static_cast<int>(SigType::String)
+            : 0;
         return false;
     }
     if (phase == Phase::AFTER_STEP) {
