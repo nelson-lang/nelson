@@ -117,7 +117,7 @@
                         
                         The optional attribute iconSource defines an icon URI with the same semantics as
                         for the source attribute of the Component element.  If defined, this icon overrides
-                        any icon that may be defined e.g. in an .fmu file (as disccused in the FMI group).
+                        any icon that may be defined e.g. in an .fmu file (as discussed in the FMI group).
                         The optional attribute rotation defines the rotation (in degrees) of the icon.
                         The optional attribute FixedAspectRatio defines whether the icon shall be fit
                         into the extent defined by (x1,y1), (x2,y2) and iconRotation with fixed aspect

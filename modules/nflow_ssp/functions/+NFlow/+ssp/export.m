@@ -1095,11 +1095,11 @@ function [bindingXml, paramXml, ctx] = systemParameters(d, blocks, isRoot, ctx)
       units{end + 1} = char(fieldOr(prm, 'unit', '')); %#ok<AGROW>
       descriptions{end + 1} = char(fieldOr(prm, 'description', '')); %#ok<AGROW>
     end
-    [vnames, vvalues] = modelVariables(fieldOr(d, 'variables', ''));
+    [vnames, variableValues] = modelVariables(fieldOr(d, 'variables', ''));
     for k = 1:numel(vnames)
       if ~any(strcmp(names, vnames{k}))
         names{end + 1} = vnames{k}; %#ok<AGROW>
-        values{end + 1} = vvalues{k}; %#ok<AGROW>
+        values{end + 1} = variableValues{k}; %#ok<AGROW>
         types{end + 1} = 'Float64'; %#ok<AGROW>
         units{end + 1} = ''; %#ok<AGROW>
         descriptions{end + 1} = ''; %#ok<AGROW>
