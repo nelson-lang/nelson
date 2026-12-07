@@ -159,7 +159,7 @@ Nelson::NFlowFmiGateway::nflow_fmi_cosimBuiltin(int nLhs, const ArrayOfVector& a
             }
             if (step.earlyReturn) {
                 Error(L"Nelson:nflow_fmi:earlyReturn",
-                    L"fmiCoSimulate: FMU returned early at t=%s; variable communication steps are "
+                    L"NFlow.fmi.coSimulate: FMU returned early at t=%s; variable communication steps are "
                     L"not supported yet.",
                     utf8_to_wstring(std::to_string(step.lastSuccessfulTime)));
             }

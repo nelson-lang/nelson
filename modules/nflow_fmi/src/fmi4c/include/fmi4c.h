@@ -861,6 +861,27 @@ extern "C"
     FMI4C_DLLAPI bool
     fmi3se_getProvidesPerElementDependencies(fmuHandle* fmu);
 
+    // NOTE(Nelson): Scheduled Execution and clock attributes.
+    typedef void (*fmi4cClockUpdateCallback)(fmi3InstanceEnvironment instanceEnvironment);
+    typedef void (*fmi4cLockPreemptionCallback)(void);
+    typedef void (*fmi4cUnlockPreemptionCallback)(void);
+    FMI4C_DLLAPI fmi3InstanceHandle*
+    fmi3_instantiateScheduledExecution(fmuHandle* fmu, fmi3Boolean visible, fmi3Boolean loggingOn,
+        fmi3InstanceEnvironment instanceEnvironment, fmi3LogMessageCallback logMessage,
+        fmi4cClockUpdateCallback clockUpdate, fmi4cLockPreemptionCallback lockPreemption,
+        fmi4cUnlockPreemptionCallback unlockPreemption);
+    FMI4C_DLLAPI fmi3IntervalVariability
+    fmi3_getVariableIntervalVariability(fmi3VariableHandle* var);
+    FMI4C_DLLAPI double
+    fmi3_getVariableIntervalDecimal(fmi3VariableHandle* var);
+    FMI4C_DLLAPI double
+    fmi3_getVariableShiftDecimal(fmi3VariableHandle* var);
+    // Clocks a variable belongs to (value references, the "clocks" attribute).
+    FMI4C_DLLAPI int
+    fmi3_getVariableNumberOfClocks(fmi3VariableHandle* var);
+    FMI4C_DLLAPI int
+    fmi3_getVariableClock(fmi3VariableHandle* var, int index);
+
     FMI4C_DLLAPI fmi3InstanceHandle*
     fmi3_instantiateCoSimulation(fmuHandle* fmu, fmi3Boolean visible, fmi3Boolean loggingOn,
         fmi3Boolean eventModeUsed, fmi3Boolean earlyReturnAllowed,

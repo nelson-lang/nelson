@@ -47,13 +47,13 @@ cd(staging);
 zip(sspFile, {'SystemStructure.ssd', 'resources/Dahlquist2cs.fmu'});
 cd(cur);
 %=============================================================================
-% sspInfo reads the FMI 2.0 component without rejecting it.
-info = NFlow.sspInfo(sspFile);
+% NFlow.ssp.info reads the FMI 2.0 component without rejecting it.
+info = NFlow.ssp.info(sspFile);
 assert_isequal(numel(info.components), 1);
 %=============================================================================
 % Import must accept the FMI 2.0 component (no version rejection) and map it to
 % an fmu block.
-nflowPath = NFlow.sspImport(sspFile, work);
+nflowPath = NFlow.ssp.import(sspFile, work);
 d = jsondecode(fileread(nflowPath));
 bl = d.blocks;
 if ~iscell(bl)

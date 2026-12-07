@@ -90,6 +90,23 @@ public:
     bool
     getTyped(int dataType, const std::vector<uint32_t>& valueReferences,
         std::vector<double>& values, std::string& errorMessage, int nValues = -1);
+    // Exact 64-bit access (FMI 3.0 Int64 / UInt64 variables): values travel as
+    // long long, a UInt64 value as its raw bit pattern. nValues as getTyped.
+    bool
+    setInt64Exact(int dataType, const std::vector<uint32_t>& valueReferences,
+        const std::vector<long long>& values, std::string& errorMessage);
+    bool
+    getInt64Exact(int dataType, const std::vector<uint32_t>& valueReferences,
+        std::vector<long long>& values, std::string& errorMessage, int nValues = -1);
+    // Text access: FMI String variables (FMI 2.0 and 3.0) and FMI 3.0 Binary
+    // variables. A Binary value travels as lowercase hexadecimal text (two
+    // digits per byte). nValues as getTyped.
+    bool
+    setStringValues(int dataType, const std::vector<uint32_t>& valueReferences,
+        const std::vector<std::string>& values, std::string& errorMessage);
+    bool
+    getStringValues(int dataType, const std::vector<uint32_t>& valueReferences,
+        std::vector<std::string>& values, std::string& errorMessage, int nValues = -1);
 
     // Advances one communication step. On success, result reflects the FMU's
     // reported flags. Fixed-step callers must reject earlyReturn unless they
@@ -130,6 +147,26 @@ public:
 
     bool
     terminate(std::string& errorMessage);
+
+    // FMI 3.0 clocks (Co-Simulation with event mode, Scheduled Execution).
+    // enterStepMode leaves event mode; setClocks / getClocks activate input
+    // clocks and read output clocks in event mode; getIntervalDecimal reads
+    // the current interval of periodic clocks (changed is set per clock when
+    // the qualifier reports a new value); activateModelPartition runs one
+    // model partition of a Scheduled Execution FMU.
+    bool
+    enterStepMode(std::string& errorMessage);
+    bool
+    setClocks(const std::vector<uint32_t>& valueReferences, const std::vector<bool>& active,
+        std::string& errorMessage);
+    bool
+    getClocks(const std::vector<uint32_t>& valueReferences, std::vector<bool>& active,
+        std::string& errorMessage);
+    bool
+    getIntervalDecimal(const std::vector<uint32_t>& valueReferences, std::vector<double>& intervals,
+        std::vector<bool>& changed, std::string& errorMessage);
+    bool
+    activateModelPartition(uint32_t clockReference, double activationTime, std::string& errorMessage);
 
     // FMU state snapshot / rollback (needs canGetAndSetFMUState in the FMU).
     // saveState() captures the internal FMU state into one slot, restoreState()

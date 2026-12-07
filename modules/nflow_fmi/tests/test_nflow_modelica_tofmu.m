@@ -8,7 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 % <--WEIGHT 2-->
-% OpenModelica bridge: modelicaToFmu. Where a capable OpenModelica
+% OpenModelica bridge: NFlow.modelica.toFmu. Where a capable OpenModelica
 % is present it compiles a Modelica model to an FMU, caches it, and the FMU
 % imports through nflow's FMI path and simulates to the analytical response.
 % Where OpenModelica is absent/incapable it asserts the guard blocks the build.
@@ -16,13 +16,13 @@
 % Argument validation does not need OpenModelica.
 raised = false;
 try
-  modelicaToFmu();
+  NFlow.modelica.toFmu();
 catch
   raised = true;
 end
 assert_istrue(raised);
 %=============================================================================
-info = modelicaInfo();
+info = NFlow.modelica.info();
 %=============================================================================
 src = sprintf('model FO\n  output Real x(start = 1.0);\nequation\n  der(x) = -x;\nend FO;\n');
 %=============================================================================
@@ -31,7 +31,7 @@ if ~info.capable
   msg = '';
   id = '';
   try
-    modelicaToFmu(src);
+    NFlow.modelica.toFmu(src);
   catch e
     msg = e.message;
     id = e.identifier;
@@ -40,14 +40,14 @@ if ~info.capable
   assert_istrue(~isempty(msg));
 else
   % Happy path: compile, cache, import and simulate.
-  fmu = modelicaToFmu(src); % model name parsed as FO
+  fmu = NFlow.modelica.toFmu(src); % model name parsed as FO
   assert_istrue(isfile(fmu));
   assert_istrue(endsWith(fmu, 'FO.fmu'));
 
-  fmu2 = modelicaToFmu(src); % cached -> same path
+  fmu2 = NFlow.modelica.toFmu(src); % cached -> same path
   assert_isequal(fmu, fmu2);
 
-  fi = fmiInfo(fmu);
+  fi = NFlow.fmi.info(fmu);
   assert_isequal(fi.fmiVersion, '2.0');
   assert_istrue(fi.coSimulation);
   ix = find(strcmp(fi.names, 'x'), 1);
@@ -71,7 +71,7 @@ else
   bad = sprintf('model Bad\n  Real x\nequation\n  der(x) = -x;\nend Bad;\n'); % missing ';'
   badId = '';
   try
-    modelicaToFmu(bad, 'Bad');
+    NFlow.modelica.toFmu(bad, 'Bad');
   catch e2
     badId = e2.identifier;
   end

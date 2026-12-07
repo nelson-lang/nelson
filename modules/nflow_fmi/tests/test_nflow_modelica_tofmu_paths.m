@@ -8,7 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 % <--ENGLISH IMPOSED-->
-% modelicaToFmu path handling: a model given as a .mo file path must be
+% NFlow.modelica.toFmu path handling: a model given as a .mo file path must be
 % resolved as a file (and reported clearly when missing), never silently
 % mistaken for inline Modelica source. Covers install paths that contain
 % spaces and parentheses, e.g. the default Windows location
@@ -22,7 +22,7 @@ assert_isfalse(isfile(missing));
 id = '';
 msg = '';
 try
-  modelicaToFmu(missing, 'Whatever');
+  NFlow.modelica.toFmu(missing, 'Whatever');
 catch e
   id = e.identifier;
   msg = e.message;
@@ -31,7 +31,7 @@ assert_isequal(id, 'Nelson:nflow_fmi:modelicaToFmuFileNotFound');
 assert_istrue(~isempty(strfind(msg, 'does not exist')));
 %=============================================================================
 % Inline Modelica source is still accepted and must never be read as a path.
-info = modelicaInfo();
+info = NFlow.modelica.info();
 if ~info.capable
   return
 end
@@ -46,11 +46,11 @@ dst = [workDir, '/RLC.mo'];
 copyfile(src, dst);
 assert_istrue(isfile(dst));
 
-fmu = modelicaToFmu(dst, 'RLC');
+fmu = NFlow.modelica.toFmu(dst, 'RLC');
 assert_istrue(isfile(fmu));
 assert_istrue(endsWith(fmu, 'RLC.fmu'));
 
-fi = fmiInfo(fmu);
+fi = NFlow.fmi.info(fmu);
 assert_isequal(fi.fmiVersion, '2.0');
 assert_istrue(fi.coSimulation);
 %=============================================================================

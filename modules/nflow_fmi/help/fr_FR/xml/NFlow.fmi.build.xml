@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>NFlow.fmi.build</keyword>
+  <short_description>Compile les sources C d'une FMU pour cette plateforme.</short_description>
+  <syntax>
+    <syntax_item>fmuPath = NFlow.fmi.build(fmuFile)</syntax_item>
+    <syntax_item>fmuPath = NFlow.fmi.build(fmuFile, outFile)</syntax_item>
+    <syntax_item>[fmuPath, built] = NFlow.fmi.build(..., 'OnlyIfMissing', tf)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>fmuFile</param_name>
+      <param_description>une chaîne scalaire ou un vecteur ligne de caractères&#160;: le chemin d'une archive <b>.fmu</b> (FMI 2.0 ou 3.0).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>outFile</param_name>
+      <param_description>une chaîne scalaire ou un vecteur ligne de caractères&#160;: la FMU à écrire. Sans lui, <b>fmuFile</b> est mise à jour sur place.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>'OnlyIfMissing'</param_name>
+      <param_description>un logique&#160;: <b>true</b> laisse telle quelle une FMU qui contient déjà un binaire pour cette plateforme (elle est seulement copiée vers <b>outFile</b>). Par défaut&#160;: <b>false</b>.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>fmuPath</param_name>
+      <param_description>un vecteur ligne de caractères&#160;: le chemin de la FMU écrite.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>built</param_name>
+      <param_description>un logique&#160;: <b>true</b> lorsque les sources ont été compilées.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>NFlow.fmi.build</b> compile les sources C livrées dans une FMU en une bibliothèque partagée pour la plateforme courante, et l'ajoute à l'archive sous <b>binaries/&lt;plateforme&gt;/&lt;modelIdentifier&gt;</b>. Une FMU qui ne livre que ses sources peut alors être simulée par les blocs <b>fmu</b> et <b>fmuMe</b>, <b>NFlow.fmi.coSimulate</b> et <b>NFlow.fmi.modelExchange</b>.</p>
+    <p>Les fichiers sources, définitions du préprocesseur et répertoires d'inclusion sont lus dans <b>sources/buildDescription.xml</b> pour FMI 3.0, et dans les <b>SourceFiles</b> des interfaces Co-Simulation et Model Exchange de la description de modèle pour FMI 2.0. Les en-têtes FMI utilisés pour la compilation sont fournis avec Nelson.</p>
+    <p>Le dossier de plateforme suit le standard FMI&#160;: un tuple de plateforme comme <b>x86_64-windows</b>, <b>x86_64-linux</b> ou <b>aarch64-windows</b> pour FMI 3.0, et <b>win64</b>, <b>linux64</b> ou <b>darwin64</b> pour FMI 2.0 sur les plateformes x86.</p>
+    <p>Un compilateur C doit être configuré (<b>havecompiler</b>, <b>configuremsvc</b> ou <b>configuremingw</b>)&#160;; CMake pilote la compilation.</p>
+    <p><b>NFlow.ssp.import</b> appelle <b>NFlow.fmi.build</b> avec <b>'OnlyIfMissing'</b> sur les modèles de composants d'un paquet SSP qui n'ont pas de binaire pour cette plateforme&#160;: la copie du paquet placée à côté du modèle est compilée, le paquet reste inchangé, et le rapport d'import contient une entrée <b>fmuBuilt</b>.</p>
+    <p>Des erreurs sont levées lorsque la FMU est introuvable (<b>fmuNotFound</b>), ne déclare aucun fichier source (<b>noSources</b>), lorsqu'aucun compilateur n'est configuré (<b>noCompiler</b>) ou lorsque la compilation échoue (<b>buildFailed</b>).</p>
+  </description>
+
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Une FMU qui contient déjà un binaire pour cette plateforme est conservée telle quelle.</example_item_description>
+      <example_item_data
+        ><![CDATA[fmu = [modulepath('nflow_fmi', 'root'), '/examples/Dahlquist.fmu'];
+[p, built] = NFlow.fmi.build(fmu, [tempdir(), '/Dahlquist_copy.fmu'], 'OnlyIfMissing', true)]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Compiler une FMU qui ne livre que ses sources (nécessite un compilateur C).</example_item_description>
+      <example_item_data
+        ><![CDATA[tree = [tempname(), '_dahlquist'];
+unzip([modulepath('nflow_fmi', 'root'), '/examples/Dahlquist.fmu'], tree);
+rmdir([tree, '/binaries'], 's');
+src = [tempdir(), '/DahlquistSources.fmu'];
+zip(src, {[tree, '/modelDescription.xml'], [tree, '/sources']}, [tree, '/']);
+p = NFlow.fmi.build(src);
+r = NFlow.fmi.coSimulate(p, 1, 0.1);
+r.outputs(end)]]></example_item_data>
+    </example_item>
+  </examples>
+
+  <see_also>
+    <see_also_item>
+      <link linkend="${nflow_fmi}NFlow.fmi.info">NFlow.fmi.info</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_fmi}NFlow.fmi.coSimulate">NFlow.fmi.coSimulate</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_ssp}NFlow.ssp.import">NFlow.ssp.import</link>
+    </see_also_item>
+  </see_also>
+
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

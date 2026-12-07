@@ -20,7 +20,7 @@ skip_testsuite(nflow_fmi_skip_bundled_fmi2_runtime(), ...
 exdir = [modulepath('nflow_fmi', 'root'), '/examples'];
 %=============================================================================
 % Van der Pol (mu = 1) settles onto its limit cycle with amplitude ~2.0.
-r = fmiModelExchange([exdir, '/VanDerPol_fmi2.fmu'], 20, 0.01);
+r = NFlow.fmi.modelExchange([exdir, '/VanDerPol_fmi2.fmu'], 20, 0.01);
 x0 = r.outputs(:, 1);
 % Use the second half, once the transient has decayed.
 tail = x0(round(end / 2):end);
@@ -29,7 +29,7 @@ assert_istrue(min(tail) < -1.9 && min(tail) > -2.1);
 %=============================================================================
 % Bouncing ball: height starts at 1, and the event loop (state resets at each
 % bounce) must keep it from going meaningfully negative.
-rb = fmiModelExchange([exdir, '/BouncingBall_fmi2.fmu'], 3, 0.005);
+rb = NFlow.fmi.modelExchange([exdir, '/BouncingBall_fmi2.fmu'], 3, 0.005);
 h = rb.outputs(:, 1);
 assert_istrue(max(h) > 0.9 && max(h) <= 1.0 + 1e-6);
 assert_istrue(min(h) > -1e-3);

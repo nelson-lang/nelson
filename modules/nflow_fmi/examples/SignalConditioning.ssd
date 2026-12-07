@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ssd:SystemStructureDescription version="2.0" name="SignalConditioning"
+    xmlns:ssd="http://ssp-standard.org/SSP1/SystemStructureDescription"
+    xmlns:ssc="http://ssp-standard.org/SSP1/SystemStructureCommon"
+    xmlns:ssv="http://ssp-standard.org/SSP1/SystemStructureParameterValues">
+  <ssd:System name="SignalConditioning" description="Unit conversion and linear transformation on the connections between Reference FMUs">
+    <ssd:Connectors>
+      <ssd:Connector name="height_mm" kind="output"><ssc:Float64 unit="mm"/></ssd:Connector>
+      <ssd:Connector name="depth" kind="output"><ssc:Float64 unit="m"/></ssd:Connector>
+    </ssd:Connectors>
+    <ssd:Elements>
+      <ssd:Component name="Ball" type="application/x-fmu-sharedlibrary" source="BouncingBall.fmu" implementation="CoSimulation">
+        <ssd:Connectors>
+          <ssd:Connector name="h" kind="output"><ssc:Float64 unit="m"/></ssd:Connector>
+        </ssd:Connectors>
+      </ssd:Component>
+      <ssd:Component name="Gauge" type="application/x-fmu-sharedlibrary" source="Feedthrough.fmu" implementation="CoSimulation">
+        <ssd:Connectors>
+          <ssd:Connector name="Float64_continuous_input" kind="input"><ssc:Float64 unit="mm"/></ssd:Connector>
+          <ssd:Connector name="Float64_continuous_output" kind="output"><ssc:Float64 unit="mm"/></ssd:Connector>
+          <ssd:Connector name="Float64_discrete_input" kind="input"><ssc:Float64 unit="m"/></ssd:Connector>
+          <ssd:Connector name="Float64_discrete_output" kind="output"><ssc:Float64 unit="m"/></ssd:Connector>
+        </ssd:Connectors>
+      </ssd:Component>
+    </ssd:Elements>
+    <ssd:Connections>
+      <!-- m to mm: a unit conversion implied by the units of the two connectors -->
+      <ssd:Connection startElement="Ball" startConnector="h" endElement="Gauge" endConnector="Float64_continuous_input"/>
+      <!-- depth below the 1 m start height: y = -1 * h + 1 -->
+      <ssd:Connection startElement="Ball" startConnector="h" endElement="Gauge" endConnector="Float64_discrete_input">
+        <ssc:LinearTransformation factor="-1" offset="1"/>
+      </ssd:Connection>
+      <ssd:Connection startElement="Gauge" startConnector="Float64_continuous_output" endConnector="height_mm"/>
+      <ssd:Connection startElement="Gauge" startConnector="Float64_discrete_output" endConnector="depth"/>
+    </ssd:Connections>
+  </ssd:System>
+  <ssd:Units>
+    <ssc:Unit name="m"><ssc:BaseUnit m="1"/></ssc:Unit>
+    <ssc:Unit name="mm"><ssc:BaseUnit m="1" factor="0.001"/></ssc:Unit>
+  </ssd:Units>
+  <ssd:DefaultExperiment startTime="0" stopTime="3"/>
+</ssd:SystemStructureDescription>

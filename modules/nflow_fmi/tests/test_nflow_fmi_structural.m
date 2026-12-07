@@ -45,7 +45,7 @@ else
 end
 assert_isequal(du.start, 3);
 assert_istrue(isfield(du, 'vr'));
-blk = fmuToBlock(fmu, 'Name', 'StateSpaceFmu');
+blk = NFlow.fmi.toBlock(fmu, 'Name', 'StateSpaceFmu');
 assert_isequal(blk.defaultParams.inputWidths, 3);
 assert_isequal(blk.defaultParams.outputWidths, 3);
 %=============================================================================

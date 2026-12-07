@@ -60,11 +60,11 @@ components(2) = struct('name', 'B', 'model', fB);
 connections(1) = struct('startElement', 'A', 'startConnector', 'y', 'endElement', 'B', 'endConnector', 'u');
 connections(2) = struct('startElement', 'B', 'startConnector', 'z', 'endElement', '', 'endConnector', 'result');
 sspFile = [work, filesep, 'composed.ssp'];
-NFlow.sspExport(sspFile, components, connections);
+NFlow.ssp.compose(sspFile, components, connections);
 assert_istrue(isfile(sspFile));
 
 % The exported SSP describes the two components and the connections.
-info = NFlow.sspInfo(sspFile);
+info = NFlow.ssp.info(sspFile);
 assert_isequal(numel(info.components), 2);
 assert_isequal(numel(info.connections), 2);
 assert_isequal(info.connections(1).startElement, 'A');
@@ -75,7 +75,7 @@ assert_isequal(info.systemConnectors(1).name, 'result');
 assert_isequal(info.systemConnectors(1).kind, 'output');
 
 % Round-trip: import the exported SSP and simulate; z = gain(2) * 5 = 10.
-nflowPath = NFlow.sspImport(sspFile, work);
+nflowPath = NFlow.ssp.import(sspFile, work);
 di = jsondecode(fileread(nflowPath));
 if ~iscell(di.blocks)
   di.blocks = num2cell(di.blocks);

@@ -89,7 +89,7 @@ including bouncing-ball events and the acausal circuit.
 With NFlow enabled, the Wasm runtime includes `nflow_fmi` as a static module:
 `ismodule('nflow_fmi')` and `__nflow_fmi_available__()` return true. Its backend
 uses the Worker's component registry instead of loading native shared libraries.
-`fmiInfo`, `fmiCoSimulate` and `fmiModelExchange` operate on a component already
+`NFlow.fmi.info`, `NFlow.fmi.coSimulate` and `NFlow.fmi.modelExchange` operate on a component already
 registered in the current Worker, using the path returned by **Browse FMU**.
 Opening a bundled diagram registers its component when simulation starts.
 

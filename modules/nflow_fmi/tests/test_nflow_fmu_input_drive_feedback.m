@@ -35,7 +35,7 @@ dl.sampleTime = 0.01; dl.duration = 1.0; dl.variables = struct();
 mfl = [tempname(), '.nflow'];
 fid = fopen(mfl, 'wt'); fwrite(fid, jsonencode(dl)); fclose(fid);
 fmuL = NFlow.exportfmu(mfl, tempdir());
-rl = fmiCoSimulate(fmuL, 1.0, 0.1);
+rl = NFlow.fmi.coSimulate(fmuL, 1.0, 0.1);
 ya = 1 - exp(-rl.time);
 assert_istrue(max(abs(rl.outputs - ya)) < 1e-2);
 %=============================================================================

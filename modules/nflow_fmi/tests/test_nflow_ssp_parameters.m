@@ -57,17 +57,17 @@ cd(staging);
 zip(sspFile, {'SystemStructure.ssd', 'resources/Dahlquist.fmu', 'resources/D.ssv'});
 cd(cur);
 %=============================================================================
-% sspInfo exposes the component's parameter source.
-info = NFlow.sspInfo(sspFile);
+% NFlow.ssp.info exposes the component's parameter source.
+info = NFlow.ssp.info(sspFile);
 assert_isequal(numel(info.components), 1);
 assert_isequal(info.components(1).parameterSources, {'resources/D.ssv'});
 %=============================================================================
 % The .ssv reader returns the parameter value.
-pv = NFlow.readSsv([staging, filesep, 'resources', filesep, 'D.ssv']);
+pv = NFlow.ssp.readSsv([staging, filesep, 'resources', filesep, 'D.ssv']);
 assert_isequal(pv.k, 3);
 %=============================================================================
 % Import must carry the value onto the FMU block.
-nflowPath = NFlow.sspImport(sspFile, work);
+nflowPath = NFlow.ssp.import(sspFile, work);
 d = jsondecode(fileread(nflowPath));
 bl = d.blocks;
 if ~iscell(bl)
@@ -129,11 +129,11 @@ cur = pwd();
 cd(staging2);
 zip(sspInline, {'SystemStructure.ssd', 'resources/Dahlquist.fmu'});
 cd(cur);
-info2 = NFlow.sspInfo(sspInline);
+info2 = NFlow.ssp.info(sspInline);
 % No external .ssv, but the inline value is parsed.
 assert_istrue(isempty(info2.components(1).parameterSources));
 assert_isequal(info2.components(1).inlineParameters.k, 3);
-nflow2 = NFlow.sspImport(sspInline, work);
+nflow2 = NFlow.ssp.import(sspInline, work);
 d2 = jsondecode(fileread(nflow2));
 b2 = d2.blocks;
 if ~iscell(b2)

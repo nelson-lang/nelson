@@ -27,7 +27,7 @@ tw = struct('id', 'tw', 'type', 'toWorkspace', 'inputs', 1, 'outputs', 0, ...
 conn = struct('from', 'm', 'to', 'tw', 'fromIndex', 0, 'toIndex', 0);
 doc = struct('blocks', {{m, tw}}, 'connections', {{conn}}, 'runtime', 1.0, 'sampleTime', 0.05);
 %=============================================================================
-info = modelicaInfo();
+info = NFlow.modelica.info();
 if ~info.capable
   % Guard: the Modelica block blocks the simulation with a typed error.
   id = '';

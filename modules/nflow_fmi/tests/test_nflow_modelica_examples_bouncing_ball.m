@@ -7,7 +7,7 @@
 % SPDX-License-Identifier: LGPL-3.0-or-later
 % LICENCE_BLOCK_END
 %=============================================================================
-if ~modelicaInfo().capable
+if ~NFlow.modelica.info().capable
   return
 end
 exdir = [modulepath('nflow_fmi'), '/examples/modelica'];

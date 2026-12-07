@@ -7,20 +7,20 @@
 % SPDX-License-Identifier: LGPL-3.0-or-later
 % LICENCE_BLOCK_END
 %=============================================================================
-% This test mutates the shared, persisted modelicaConfigure override; running it
+% This test mutates the shared, persisted NFlow.modelica.configure override; running it
 % in parallel would let other workers observe the transient bad configuration.
 % <--SEQUENTIAL TEST REQUIRED-->
 %=============================================================================
-% OpenModelica bridge: modelicaInfo / modelicaConfigure. Validates
+% OpenModelica bridge: NFlow.modelica.info / NFlow.modelica.configure. Validates
 % the API contract and the configuration round-trip on every machine; where a
 % capable OpenModelica is present it also checks the resolved omc path.
 %=============================================================================
 % Preserve any pre-existing user configuration; start from auto-detect.
-prevOmc = modelicaConfigure();
-modelicaConfigure('');
+prevOmc = NFlow.modelica.configure();
+NFlow.modelica.configure('');
 %=============================================================================
-% modelicaInfo() returns the documented struct shape, always.
-info = modelicaInfo();
+% NFlow.modelica.info() returns the documented struct shape, always.
+info = NFlow.modelica.info();
 assert_istrue(isstruct(info));
 assert_istrue(isfield(info, 'available'));
 assert_istrue(isfield(info, 'capable'));
@@ -41,14 +41,14 @@ assert_istrue(~isempty(info.reason));
 % clearing it returns to auto-detect. The bad-path warning is expected -> off.
 fakeHome = tempname();
 warning('off', 'Nelson:nflow_fmi:modelicaConfigure');
-modelicaConfigure(fakeHome);
+NFlow.modelica.configure(fakeHome);
 warning('on', 'Nelson:nflow_fmi:modelicaConfigure');
-infoFake = modelicaInfo();
+infoFake = NFlow.modelica.info();
 assert_istrue(~infoFake.available); % the bogus override does not resolve
 assert_istrue(~isempty(infoFake.reason));
 
-modelicaConfigure(''); % clear -> auto-detect again
-infoAuto = modelicaInfo();
+NFlow.modelica.configure(''); % clear -> auto-detect again
+infoAuto = NFlow.modelica.info();
 assert_isequal(infoAuto.available, info.available);
 %=============================================================================
 % The auto-detect chain honours the Nelson-scoped environment variable. When it
@@ -57,12 +57,12 @@ assert_isequal(infoAuto.available, info.available);
 prevEnv = getenv('NELSON_OPENMODELICA_HOME');
 if info.capable
   setenv('NELSON_OPENMODELICA_HOME', info.home);
-  infoEnv = modelicaInfo();
+  infoEnv = NFlow.modelica.info();
   assert_istrue(infoEnv.capable);
   assert_isequal(infoEnv.omc, info.omc);
 end
 setenv('NELSON_OPENMODELICA_HOME', tempname());
-infoBogus = modelicaInfo();
+infoBogus = NFlow.modelica.info();
 assert_isequal(infoBogus.available, info.available); % fell through to auto-detect
 setenv('NELSON_OPENMODELICA_HOME', prevEnv);
 %=============================================================================
@@ -73,15 +73,15 @@ if info.capable
   assert_istrue(isfile(info.omc));
   assert_istrue(~isempty(info.version));
   assert_istrue(~isempty(info.home));
-  assert_isequal(modelicaConfigure(), info.omc);
+  assert_isequal(NFlow.modelica.configure(), info.omc);
 end
 %=============================================================================
 % Restore the caller's pre-existing configuration.
 if isempty(prevOmc)
-  modelicaConfigure('');
+  NFlow.modelica.configure('');
 else
   warning('off', 'Nelson:nflow_fmi:modelicaConfigure');
-  modelicaConfigure(prevOmc);
+  NFlow.modelica.configure(prevOmc);
   warning('on', 'Nelson:nflow_fmi:modelicaConfigure');
 end
 %=============================================================================

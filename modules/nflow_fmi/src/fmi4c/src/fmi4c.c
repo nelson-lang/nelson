@@ -2036,6 +2036,36 @@ parseModelDescriptionFmi3(fmuHandle* fmu)
             }
 
             if (var.datatype == fmi3DataTypeClock) {
+                // NOTE(Nelson): clock attributes default to the declared
+                // ClockType (TypeDefinitions); attributes on the variable
+                // override them. Without either, the clock is triggered.
+                var.canBeDeactivated = false;
+                var.priority = 0;
+                var.intervalVariability = fmi3IntervalVariabilityTriggered;
+                var.intervalDecimal = 0.0;
+                var.shiftDecimal = 0.0;
+                var.supportsFraction = false;
+                var.resolution = 0;
+                var.intervalCounter = 0;
+                var.shiftCounter = 0;
+                if (var.declaredType != NULL) {
+                    for (size_t iType = 0; iType < fmu->fmi3.numberOfClockTypes; ++iType) {
+                        const fmi3ClockType* ct = &fmu->fmi3.clockTypes[iType];
+                        if (ct->name != NULL && !strcmp(ct->name, var.declaredType)) {
+                            var.canBeDeactivated = ct->canBeDeactivated;
+                            var.priority = (int)ct->priority;
+                            var.intervalVariability = ct->intervalVariability;
+                            var.intervalDecimal
+                                = (ct->intervalDecimal == FLT_MAX) ? 0.0 : ct->intervalDecimal;
+                            var.shiftDecimal = ct->shiftDecimal;
+                            var.supportsFraction = ct->supportsFraction;
+                            var.resolution = (int64_t)ct->resolution;
+                            var.intervalCounter = (int64_t)ct->intervalCounter;
+                            var.shiftCounter = (int64_t)ct->shiftCounter;
+                            break;
+                        }
+                    }
+                }
                 parseBooleanAttributeEzXml(varElement, "canBeDeactivated", &var.canBeDeactivated);
                 parseInt32AttributeEzXml(varElement, "priority", &var.priority);
                 parseFloat64AttributeEzXml(varElement, "intervalDecimal", &var.intervalDecimal);
@@ -2806,6 +2836,11 @@ loadFunctionsFmi3(fmuHandle* fmu, fmi3Type fmuType)
         fmu->fmi3.getOutputDerivatives
             = (fmi3GetOutputDerivatives_t)loadDllFunction(dll, "fmi3GetOutputDerivatives", &ok);
         fmu->fmi3.doStep = (fmi3DoStep_t)loadDllFunction(dll, "fmi3DoStep", &ok);
+        // Event Mode (clocks) also needs the discrete-state update.
+        if (fmu->fmi3.cs.hasEventMode && !fmu->fmi3.supportsModelExchange) {
+            fmu->fmi3.updateDiscreteStates = (fmi3UpdateDiscreteStates_t)loadDllFunction(
+                dll, "fmi3UpdateDiscreteStates", &ok);
+        }
     }
 
     if (fmu->fmi3.supportsModelExchange) {
@@ -2879,6 +2914,69 @@ fmi3_instantiateCoSimulation(fmuHandle* fmu, fmi3Boolean visible, fmi3Boolean lo
     handle->fmu = (struct fmuHandle*)fmu;
 
     return handle;
+}
+
+// NOTE(Nelson): Scheduled Execution instantiation (fmi4c loads the function
+// pointer but upstream has no wrapper). The callbacks follow FMI 3.0.
+fmi3InstanceHandle*
+fmi3_instantiateScheduledExecution(fmuHandle* fmu, fmi3Boolean visible, fmi3Boolean loggingOn,
+    fmi3InstanceEnvironment instanceEnvironment, fmi3LogMessageCallback logMessage,
+    fmi4cClockUpdateCallback clockUpdate, fmi4cLockPreemptionCallback lockPreemption,
+    fmi4cUnlockPreemptionCallback unlockPreemption)
+{
+    typedef fmi3Component*(STDCALL * fmi3InstantiateSE_t)(fmi3String, fmi3String, fmi3String,
+        fmi3Boolean, fmi3Boolean, fmi3InstanceEnvironment, fmi3LogMessageCallback,
+        fmi4cClockUpdateCallback, fmi4cLockPreemptionCallback, fmi4cUnlockPreemptionCallback);
+    if (!fmu->fmi3.supportsScheduledExecution
+        || !loadFunctionsFmi3(fmu, fmi3ScheduledExecution)
+        || fmu->fmi3.instantiateScheduledExecution == NULL) {
+        printf("Failed to load functions for FMI 3 SE.");
+        return NULL;
+    }
+    fmi3InstantiateSE_t fn = (fmi3InstantiateSE_t)fmu->fmi3.instantiateScheduledExecution;
+    fmi3Component* comp = fn(fmu->instanceName, fmu->fmi3.instantiationToken,
+        fmu->resourcesLocation, visible, loggingOn, instanceEnvironment, logMessage, clockUpdate,
+        lockPreemption, unlockPreemption);
+    if (comp == NULL) {
+        return NULL;
+    }
+    fmi3InstanceHandle* handle = calloc(1, sizeof(fmi3InstanceHandle));
+    handle->component = comp;
+    handle->fmu = (struct fmuHandle*)fmu;
+    return handle;
+}
+
+fmi3IntervalVariability
+fmi3_getVariableIntervalVariability(fmi3VariableHandle* var)
+{
+    return var->intervalVariability;
+}
+
+double
+fmi3_getVariableIntervalDecimal(fmi3VariableHandle* var)
+{
+    return var->intervalDecimal;
+}
+
+double
+fmi3_getVariableShiftDecimal(fmi3VariableHandle* var)
+{
+    return var->shiftDecimal;
+}
+
+int
+fmi3_getVariableNumberOfClocks(fmi3VariableHandle* var)
+{
+    return var->numberOfClocks;
+}
+
+int
+fmi3_getVariableClock(fmi3VariableHandle* var, int index)
+{
+    if (index < 0 || index >= var->numberOfClocks || var->clocks == NULL) {
+        return -1;
+    }
+    return var->clocks[index];
 }
 
 fmi3InstanceHandle*

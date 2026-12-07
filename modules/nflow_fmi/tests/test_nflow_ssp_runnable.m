@@ -54,11 +54,11 @@ components = struct('name', {'Source', 'Gain'}, 'model', {sp, gp});
 connections = struct('startElement', {'Source', 'Gain'}, 'startConnector', {'a', 'b'}, ...
   'endElement', {'Gain', ''}, 'endConnector', {'a', 'b'});
 sspPath = [work, filesep, 'GainChain.ssp'];
-NFlow.sspExport(sspPath, components, connections);
+NFlow.ssp.compose(sspPath, components, connections);
 assert_istrue(isfile(sspPath));
 %=============================================================================
 % Import back to a runnable diagram: two FMU blocks + one To Workspace sink.
-nflowPath = NFlow.sspImport(sspPath, work);
+nflowPath = NFlow.ssp.import(sspPath, work);
 doc = jsondecode(fileread(nflowPath));
 types = cell(1, numel(doc.blocks));
 for i = 1:numel(doc.blocks)

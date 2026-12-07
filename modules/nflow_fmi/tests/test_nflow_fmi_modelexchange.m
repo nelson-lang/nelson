@@ -12,17 +12,17 @@
 %=============================================================================
 % Model Exchange import: Nelson integrates the FMU with its own RK4 solver.
 %=============================================================================
-assert_istrue(exist('fmiModelExchange') > 0);
+assert_istrue(exist('NFlow.fmi.modelExchange') > 0);
 %=============================================================================
 % Error path: missing path.
 missing_fmu = [tempname(), '.fmu'];
-assert_checkerror('fmiModelExchange(missing_fmu, 1.0)', ...
+assert_checkerror('NFlow.fmi.modelExchange(missing_fmu, 1.0)', ...
   _(['FMU path is neither a directory nor an existing file: ', missing_fmu]));
 %=============================================================================
 % Optional relative tolerance (arg 4, A3.2 site 4) is accepted by the wrapper: a
 % 4-arg call still fails at the path check, not with a "wrong number of
 % arguments" error -- proving the tolerance argument widened the signature.
-assert_checkerror('fmiModelExchange(missing_fmu, 1.0, 0.01, 1e-6)', ...
+assert_checkerror('NFlow.fmi.modelExchange(missing_fmu, 1.0, 0.01, 1e-6)', ...
   _(['FMU path is neither a directory nor an existing file: ', missing_fmu]));
 %=============================================================================
 exdir = [modulepath('nflow_fmi', 'root'), '/examples'];
@@ -33,7 +33,7 @@ skip_testsuite(nflow_fmi_skip_no_toolchain(), ...
   'no C toolchain (compiler/cmake): bundled reference FMU cannot be built for this platform');
 %=============================================================================
 % Van der Pol (2 continuous states, no events): limit-cycle amplitude ~= 2.
-r = fmiModelExchange(vdp, 20, 0.01);
+r = NFlow.fmi.modelExchange(vdp, 20, 0.01);
 assert_istrue(isstruct(r));
 assert_isequal(r.time(1), 0);
 col = find(strcmp(r.outputNames, 'x0'));
@@ -44,7 +44,7 @@ assert_istrue(max(abs(x0)) < 3);
 %=============================================================================
 % Bouncing ball (state events): the ball bounces and never goes far below 0.
 if isfile(bb)
-  rb = fmiModelExchange(bb, 3, 0.005);
+  rb = NFlow.fmi.modelExchange(bb, 3, 0.005);
   h = rb.outputs(:, find(strcmp(rb.outputNames, 'h')));
   v = rb.outputs(:, find(strcmp(rb.outputNames, 'v')));
   assert_istrue(all(h > -0.05));

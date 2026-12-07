@@ -15,10 +15,10 @@
 % output (drivetrain.w -> w). Its components are FMI 2.0, so import must report
 % the version cleanly rather than fail obscurely.
 %=============================================================================
-ssp = [modulepath('nflow_fmi', 'root'), '/examples/ControlledDrivetrain.ssp'];
-assert_istrue(isfile(ssp));
+drivetrainSsp = [modulepath('nflow_fmi', 'root'), '/examples/ControlledDrivetrain.ssp'];
+assert_istrue(isfile(drivetrainSsp));
 %=============================================================================
-info = NFlow.sspInfo(ssp);
+info = NFlow.ssp.info(drivetrainSsp);
 assert_isequal(info.name, 'ControlledDrivetrain');
 assert_isequal(numel(info.components), 2);
 names = {info.components.name};
@@ -43,19 +43,20 @@ scNames = {sc.name};
 assert_isequal(sc(strcmp(scNames, 'w_ref')).kind, 'input');
 assert_isequal(sc(strcmp(scNames, 'w')).kind, 'output');
 %=============================================================================
-% Version helper reads the declared FMI version straight from the FMU archive.
+% NFlow.fmi.info reads the declared FMI version of a component FMU.
 work = tempname();
 if isdir(work)
   rmdir(work, 's');
 end
 mkdir(work);
-unzip(ssp, work);
-assert_isequal(NFlow.fmuFmiVersion([work, '/resources/Controller.fmu']), '2.0');
+unzip(drivetrainSsp, work);
+controllerInfo = NFlow.fmi.info([work, '/resources/Controller.fmu']);
+assert_isequal(controllerInfo.fmiVersion, '2.0');
 %=============================================================================
 % FMI 2.0 components are supported, so import maps both to fmu blocks. (These
 % example FMUs ship without binaries, so the composition is not simulated here;
 % test_nflow_ssp_import_fmi2 covers the end-to-end 2.0 import + simulation.)
-nflowPath = NFlow.sspImport(ssp, work);
+nflowPath = NFlow.ssp.import(drivetrainSsp, work);
 d = jsondecode(fileread(nflowPath));
 bl = d.blocks;
 if ~iscell(bl)

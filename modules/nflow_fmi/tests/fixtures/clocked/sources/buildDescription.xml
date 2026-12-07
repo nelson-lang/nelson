@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<fmiBuildDescription fmiVersion="3.0">
+  <BuildConfiguration modelIdentifier="clocked">
+    <SourceFileSet language="C99">
+      <SourceFile name="clocked.c"/>
+    </SourceFileSet>
+  </BuildConfiguration>
+</fmiBuildDescription>

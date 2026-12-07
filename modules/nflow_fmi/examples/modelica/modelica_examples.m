@@ -14,16 +14,16 @@
 % (transparently, cached) and runs it through its FMI path -- no hand-written
 % equations, no directed signal wiring inside the physical model.
 %
-% Requires a working OpenModelica (omc). Check/point it with modelicaInfo /
-% modelicaConfigure. If OpenModelica is missing, sim() blocks with a clear error.
+% Requires a working OpenModelica (omc). Check/point it with NFlow.modelica.info /
+% NFlow.modelica.configure. If OpenModelica is missing, sim() blocks with a clear error.
 %=============================================================================
 if iswasm()
   error('Nelson:nflow_fmi:desktopRequired', 'These examples require desktop Nelson and an external OpenModelica installation.');
 end
-info = modelicaInfo();
+info = NFlow.modelica.info();
 if ~info.capable
   fprintf('OpenModelica is not usable: %s\n', info.reason);
-  fprintf('Configure it with modelicaConfigure(path), then re-run.\n');
+  fprintf('Configure it with NFlow.modelica.configure(path), then re-run.\n');
   return
 end
 fprintf('Using %s\n\n', info.version);

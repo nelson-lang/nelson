@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ssv:ParameterSet version="2.0" name="ReferenceFmusParameters"
+    xmlns:ssv="http://ssp-standard.org/SSP1/SystemStructureParameterValues">
+  <ssv:Parameters>
+    <ssv:Parameter name="VanDerPol.mu" description="damping of the Van der Pol oscillator">
+      <ssv:Float64 value="1.5"/>
+    </ssv:Parameter>
+    <ssv:Parameter name="BouncingBall.e" description="coefficient of restitution">
+      <ssv:Float64 value="0.8"/>
+    </ssv:Parameter>
+    <ssv:Parameter name="Dahlquist.k" description="decay rate of dx/dt = -k x">
+      <ssv:Float64 value="0.5"/>
+    </ssv:Parameter>
+  </ssv:Parameters>
+</ssv:ParameterSet>

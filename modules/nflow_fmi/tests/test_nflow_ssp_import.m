@@ -70,29 +70,23 @@ fid = fopen([stg, filesep, 'SystemStructure.ssd'], 'wt'); fwrite(fid, ssd); fclo
 sspFile = [work, filesep, 'rt.ssp'];
 zip(sspFile, {[stg, filesep, 'SystemStructure.ssd'], [stg, filesep, 'resources']}, [stg, filesep]);
 
-% Import: two FMU blocks and one connection.
-nflowPath = NFlow.sspImport(sspFile, work);
+% Import: two FMU blocks, one connection, and (the system has no output
+% connector) one To Workspace block logging each FMU output.
+nflowPath = NFlow.ssp.import(sspFile, work);
 assert_istrue(isfile(nflowPath));
 d = jsondecode(fileread(nflowPath));
-assert_isequal(numel(d.blocks), 2);
-assert_isequal(numel(d.connections), 1);
+types = cell(1, numel(d.blocks));
+for i = 1:numel(d.blocks)
+  types{i} = NFlow.cellOrArrayElement(d.blocks, i).type;
+end
+assert_isequal(sum(strcmp(types, 'fmu')), 2);
+assert_isequal(sum(strcmp(types, 'toWorkspace')), 2);
+assert_isequal(numel(d.connections), 3);
 
-% Simulate with a To Workspace probe on B's output: z = gain(2) * 5 = 10.
-di = jsondecode(fileread(nflowPath));
-if ~iscell(di.blocks)
-  di.blocks = num2cell(di.blocks);
-end
-if ~iscell(di.connections)
-  di.connections = num2cell(di.connections);
-end
-di.blocks{end + 1} = struct('id', 'tw', 'type', 'toWorkspace', 'inputs', 1, 'outputs', 0, ...
-  'params', struct('VariableName', 'ssp_z', 'SaveFormat', 'Array', 'Decimation', 1, 'MaxDataPoints', 'inf'));
-di.connections{end + 1} = struct('from', 'B', 'fromIndex', 0, 'to', 'tw', 'toIndex', 0);
-di.duration = 0.5;
-r = jsondecode(__nflow_simulate__(jsonencode(di)));
-assert_isequal(r.status, 'done');
-z = evalin('base', 'ssp_z'); z = z(:);
-% After the first step the composed value settles at 10.
+% Simulate: z = gain(2) * 5 = 10, logged as B_z.
+out = sim(nflowPath);
+idx = find(strcmp({out.logsout.name}, 'B_z'), 1);
+assert_istrue(~isempty(idx));
+z = out.logsout(idx).values;
 assert_istrue(abs(z(end) - 10.0) < 1e-9);
-evalin('base', 'clear(''ssp_z'')');
 %=============================================================================

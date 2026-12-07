@@ -10,13 +10,13 @@
 % Import an FMI 3.0 Co-Simulation FMU and run it from Nelson.
 %
 % Uses the Van der Pol oscillator from the bundled Reference FMUs. The same
-% workflow applies to any FMI 3.0 Co-Simulation FMU: inspect it with fmiInfo,
-% then run it with fmiCoSimulate.
+% workflow applies to any FMI 3.0 Co-Simulation FMU: inspect it with NFlow.fmi.info,
+% then run it with NFlow.fmi.coSimulate.
 %=============================================================================
 fmu = [fileparts(mfilename('fullpathext')), '/VanDerPol.fmu'];
 %=============================================================================
 % Inspect the model description.
-info = fmiInfo(fmu);
+info = NFlow.fmi.info(fmu);
 disp(['model identifier : ', info.modelIdentifier]);
 disp(['FMI version      : ', info.fmiVersion]);
 disp(['Co-Simulation    : ', mat2str(info.coSimulation)]);
@@ -24,7 +24,7 @@ outputs = info.names(strcmp(info.causalities, 'output'));
 disp(['outputs          : ', strjoin(outputs, ', ')]);
 %=============================================================================
 % Run a Co-Simulation over 20 seconds with a 0.01 s communication step.
-r = fmiCoSimulate(fmu, 20, 0.01);
+r = NFlow.fmi.coSimulate(fmu, 20, 0.01);
 %=============================================================================
 % Plot the recorded outputs.
 f = figure();

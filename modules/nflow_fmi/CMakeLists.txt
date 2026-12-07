@@ -121,4 +121,5 @@ nelson_install_module_data(
   examples
   EXTRA_DIR_PATTERNS
   "resources/fmi3:*.h,*.md"
+  "resources/fmi2:*.h,*.md"
 )

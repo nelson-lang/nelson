@@ -49,7 +49,7 @@ assert_istrue((max(y) - min(y)) > 0.1);
 assert_istrue(max(abs(y)) < 5);
 %=============================================================================
 % The block trajectory must match the direct Co-Simulation of the same FMU.
-r = fmiCoSimulate(fmu, 20, 0.05);
+r = NFlow.fmi.coSimulate(fmu, 20, 0.05);
 col = find(strcmp(r.outputNames, 'x0'));
 n = min(numel(y), size(r.outputs, 1));
 assert_istrue(max(abs(y(1:n) - r.outputs(1:n, col))) < 1e-9);

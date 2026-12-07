@@ -57,7 +57,7 @@ assert_istrue(max(abs(y)) < 3);
 %=============================================================================
 % The block trajectory must match the standalone Model Exchange integration of
 % the same FMU at the same fixed step (both are RK4).
-r = fmiModelExchange(fmu, 20, 0.01);
+r = NFlow.fmi.modelExchange(fmu, 20, 0.01);
 col = find(strcmp(r.outputNames, 'x0'));
 if ~isempty(col)
   n = min(numel(y), size(r.outputs, 1));

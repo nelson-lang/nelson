@@ -346,6 +346,327 @@ FmiInstance::setTyped(int dataType, const std::vector<uint32_t>& valueReferences
 }
 //=============================================================================
 bool
+FmiInstance::setInt64Exact(int dataType, const std::vector<uint32_t>& valueReferences,
+    const std::vector<long long>& values, std::string& errorMessage)
+{
+    if (valueReferences.empty()) {
+        return true;
+    }
+    const FmiDataType dt = static_cast<FmiDataType>(dataType);
+    if (pImpl->isV2 || (dt != FmiDataType::Int64 && dt != FmiDataType::UInt64)) {
+        errorMessage = "setInt64Exact: not an FMI 3.0 Int64/UInt64 variable";
+        return false;
+    }
+    std::vector<fmi3ValueReference> vr(valueReferences.begin(), valueReferences.end());
+    bool ok = false;
+    if (dt == FmiDataType::Int64) {
+        std::vector<fmi3Int64> tv(values.begin(), values.end());
+        ok = statusOk(fmi3_setInt64(pImpl->instance, vr.data(), vr.size(), tv.data(), tv.size()));
+    } else {
+        std::vector<fmi3UInt64> tv(values.size());
+        for (size_t i = 0; i < values.size(); ++i) {
+            tv[i] = static_cast<fmi3UInt64>(values[i]);
+        }
+        ok = statusOk(fmi3_setUInt64(pImpl->instance, vr.data(), vr.size(), tv.data(), tv.size()));
+    }
+    if (!ok) {
+        errorMessage = "fmi3SetInt64/UInt64 failed";
+    }
+    return ok;
+}
+//=============================================================================
+bool
+FmiInstance::getInt64Exact(int dataType, const std::vector<uint32_t>& valueReferences,
+    std::vector<long long>& values, std::string& errorMessage, int nValues)
+{
+    const size_t n = (nValues > 0) ? static_cast<size_t>(nValues) : valueReferences.size();
+    values.assign(n, 0);
+    if (valueReferences.empty()) {
+        return true;
+    }
+    const FmiDataType dt = static_cast<FmiDataType>(dataType);
+    if (pImpl->isV2 || (dt != FmiDataType::Int64 && dt != FmiDataType::UInt64)) {
+        errorMessage = "getInt64Exact: not an FMI 3.0 Int64/UInt64 variable";
+        return false;
+    }
+    std::vector<fmi3ValueReference> vr(valueReferences.begin(), valueReferences.end());
+    bool ok = false;
+    if (dt == FmiDataType::Int64) {
+        std::vector<fmi3Int64> tv(n, 0);
+        ok = statusOk(fmi3_getInt64(pImpl->instance, vr.data(), vr.size(), tv.data(), tv.size()));
+        for (size_t i = 0; ok && i < n; ++i) {
+            values[i] = static_cast<long long>(tv[i]);
+        }
+    } else {
+        std::vector<fmi3UInt64> tv(n, 0);
+        ok = statusOk(fmi3_getUInt64(pImpl->instance, vr.data(), vr.size(), tv.data(), tv.size()));
+        for (size_t i = 0; ok && i < n; ++i) {
+            values[i] = static_cast<long long>(tv[i]);
+        }
+    }
+    if (!ok) {
+        errorMessage = "fmi3GetInt64/UInt64 failed";
+    }
+    return ok;
+}
+//=============================================================================
+namespace {
+//=============================================================================
+std::string
+bytesToHex(const uint8_t* data, size_t n)
+{
+    static const char* digits = "0123456789abcdef";
+    std::string out;
+    out.reserve(2 * n);
+    for (size_t i = 0; i < n; ++i) {
+        out.push_back(digits[data[i] >> 4]);
+        out.push_back(digits[data[i] & 0x0F]);
+    }
+    return out;
+}
+//=============================================================================
+bool
+hexToBytes(const std::string& text, std::vector<uint8_t>& out)
+{
+    auto nibble = [](char c) -> int {
+        if (c >= '0' && c <= '9') {
+            return c - '0';
+        }
+        if (c >= 'a' && c <= 'f') {
+            return c - 'a' + 10;
+        }
+        if (c >= 'A' && c <= 'F') {
+            return c - 'A' + 10;
+        }
+        return -1;
+    };
+    out.clear();
+    if (text.size() % 2 != 0) {
+        return false;
+    }
+    for (size_t i = 0; i < text.size(); i += 2) {
+        const int hi = nibble(text[i]);
+        const int lo = nibble(text[i + 1]);
+        if (hi < 0 || lo < 0) {
+            return false;
+        }
+        out.push_back(static_cast<uint8_t>((hi << 4) | lo));
+    }
+    return true;
+}
+//=============================================================================
+}
+//=============================================================================
+bool
+FmiInstance::enterStepMode(std::string& errorMessage)
+{
+    if (pImpl->isV2) {
+        return true; // FMI 2.0 Co-Simulation has no event mode
+    }
+    if (!statusOk(fmi3_enterStepMode(pImpl->instance))) {
+        errorMessage = "fmi3EnterStepMode failed";
+        return false;
+    }
+    return true;
+}
+//=============================================================================
+bool
+FmiInstance::setClocks(const std::vector<uint32_t>& valueReferences,
+    const std::vector<bool>& active, std::string& errorMessage)
+{
+    if (valueReferences.empty()) {
+        return true;
+    }
+    if (pImpl->isV2) {
+        errorMessage = "FMI 2.0 has no clocks";
+        return false;
+    }
+    std::vector<fmi3ValueReference> vr(valueReferences.begin(), valueReferences.end());
+    std::unique_ptr<fmi3Clock[]> values(new fmi3Clock[vr.size()]());
+    for (size_t i = 0; i < vr.size() && i < active.size(); ++i) {
+        values[i] = active[i];
+    }
+    if (!statusOk(fmi3_setClock(pImpl->instance, vr.data(), vr.size(), values.get()))) {
+        errorMessage = "fmi3SetClock failed";
+        return false;
+    }
+    return true;
+}
+//=============================================================================
+bool
+FmiInstance::getClocks(const std::vector<uint32_t>& valueReferences, std::vector<bool>& active,
+    std::string& errorMessage)
+{
+    active.assign(valueReferences.size(), false);
+    if (valueReferences.empty()) {
+        return true;
+    }
+    if (pImpl->isV2) {
+        errorMessage = "FMI 2.0 has no clocks";
+        return false;
+    }
+    std::vector<fmi3ValueReference> vr(valueReferences.begin(), valueReferences.end());
+    std::unique_ptr<fmi3Clock[]> values(new fmi3Clock[vr.size()]());
+    if (!statusOk(fmi3_getClock(pImpl->instance, vr.data(), vr.size(), values.get()))) {
+        errorMessage = "fmi3GetClock failed";
+        return false;
+    }
+    for (size_t i = 0; i < vr.size(); ++i) {
+        active[i] = values[i] != false;
+    }
+    return true;
+}
+//=============================================================================
+bool
+FmiInstance::getIntervalDecimal(const std::vector<uint32_t>& valueReferences,
+    std::vector<double>& intervals, std::vector<bool>& changed, std::string& errorMessage)
+{
+    intervals.assign(valueReferences.size(), 0.0);
+    changed.assign(valueReferences.size(), false);
+    if (valueReferences.empty()) {
+        return true;
+    }
+    if (pImpl->isV2) {
+        errorMessage = "FMI 2.0 has no clocks";
+        return false;
+    }
+    std::vector<fmi3ValueReference> vr(valueReferences.begin(), valueReferences.end());
+    std::vector<fmi3Float64> values(vr.size(), 0.0);
+    std::vector<fmi3IntervalQualifier> qualifiers(vr.size(), fmi3IntervalNotYetKnown);
+    if (!statusOk(fmi3_getIntervalDecimal(
+            pImpl->instance, vr.data(), vr.size(), values.data(), qualifiers.data()))) {
+        errorMessage = "fmi3GetIntervalDecimal failed";
+        return false;
+    }
+    for (size_t i = 0; i < values.size(); ++i) {
+        intervals[i] = values[i];
+        changed[i] = qualifiers[i] == fmi3IntervalChanged;
+    }
+    return true;
+}
+//=============================================================================
+bool
+FmiInstance::activateModelPartition(
+    uint32_t clockReference, double activationTime, std::string& errorMessage)
+{
+    if (pImpl->isV2) {
+        errorMessage = "FMI 2.0 has no model partitions";
+        return false;
+    }
+    if (!statusOk(fmi3_activateModelPartition(pImpl->instance, clockReference, activationTime))) {
+        errorMessage = "fmi3ActivateModelPartition failed";
+        return false;
+    }
+    return true;
+}
+//=============================================================================
+bool
+FmiInstance::setStringValues(int dataType, const std::vector<uint32_t>& valueReferences,
+    const std::vector<std::string>& values, std::string& errorMessage)
+{
+    if (valueReferences.empty()) {
+        return true;
+    }
+    const FmiDataType dt = static_cast<FmiDataType>(dataType);
+    std::vector<const char*> ptrs;
+    ptrs.reserve(values.size());
+    for (const std::string& v : values) {
+        ptrs.push_back(v.c_str());
+    }
+    if (dt == FmiDataType::String) {
+        if (pImpl->isV2) {
+            std::vector<fmi2ValueReference> vr(valueReferences.begin(), valueReferences.end());
+            if (!statusOk2(fmi2_setString(pImpl->instance2, vr.data(), vr.size(), ptrs.data()))) {
+                errorMessage = "fmi2SetString failed";
+                return false;
+            }
+            return true;
+        }
+        std::vector<fmi3ValueReference> vr(valueReferences.begin(), valueReferences.end());
+        if (!statusOk(fmi3_setString(
+                pImpl->instance, vr.data(), vr.size(), ptrs.data(), ptrs.size()))) {
+            errorMessage = "fmi3SetString failed";
+            return false;
+        }
+        return true;
+    }
+    if (dt == FmiDataType::Binary && !pImpl->isV2) {
+        std::vector<std::vector<uint8_t>> bytes(values.size());
+        std::vector<size_t> sizes(values.size(), 0);
+        std::vector<fmi3Binary> bins(values.size(), nullptr);
+        for (size_t i = 0; i < values.size(); ++i) {
+            if (!hexToBytes(values[i], bytes[i])) {
+                errorMessage = "Binary value is not hexadecimal text: '" + values[i] + "'";
+                return false;
+            }
+            sizes[i] = bytes[i].size();
+            bins[i] = bytes[i].empty() ? nullptr : bytes[i].data();
+        }
+        std::vector<fmi3ValueReference> vr(valueReferences.begin(), valueReferences.end());
+        if (!statusOk(fmi3_setBinary(pImpl->instance, vr.data(), vr.size(), sizes.data(),
+                bins.data(), bins.size()))) {
+            errorMessage = "fmi3SetBinary failed";
+            return false;
+        }
+        return true;
+    }
+    errorMessage = "setStringValues: not a String or Binary variable";
+    return false;
+}
+//=============================================================================
+bool
+FmiInstance::getStringValues(int dataType, const std::vector<uint32_t>& valueReferences,
+    std::vector<std::string>& values, std::string& errorMessage, int nValues)
+{
+    const size_t n = (nValues > 0) ? static_cast<size_t>(nValues) : valueReferences.size();
+    values.assign(n, std::string());
+    if (valueReferences.empty()) {
+        return true;
+    }
+    const FmiDataType dt = static_cast<FmiDataType>(dataType);
+    if (dt == FmiDataType::String) {
+        if (pImpl->isV2) {
+            std::vector<fmi2ValueReference> vr(valueReferences.begin(), valueReferences.end());
+            std::vector<fmi2String> tv(vr.size(), nullptr);
+            if (!statusOk2(fmi2_getString(pImpl->instance2, vr.data(), vr.size(), tv.data()))) {
+                errorMessage = "fmi2GetString failed";
+                return false;
+            }
+            for (size_t i = 0; i < tv.size() && i < n; ++i) {
+                values[i] = tv[i] ? tv[i] : "";
+            }
+            return true;
+        }
+        std::vector<fmi3ValueReference> vr(valueReferences.begin(), valueReferences.end());
+        std::vector<fmi3String> tv(n, nullptr);
+        if (!statusOk(fmi3_getString(pImpl->instance, vr.data(), vr.size(), tv.data(), n))) {
+            errorMessage = "fmi3GetString failed";
+            return false;
+        }
+        for (size_t i = 0; i < n; ++i) {
+            values[i] = tv[i] ? tv[i] : "";
+        }
+        return true;
+    }
+    if (dt == FmiDataType::Binary && !pImpl->isV2) {
+        std::vector<fmi3ValueReference> vr(valueReferences.begin(), valueReferences.end());
+        std::vector<size_t> sizes(n, 0);
+        std::vector<fmi3Binary> bins(n, nullptr);
+        if (!statusOk(fmi3_getBinary(
+                pImpl->instance, vr.data(), vr.size(), sizes.data(), bins.data(), n))) {
+            errorMessage = "fmi3GetBinary failed";
+            return false;
+        }
+        for (size_t i = 0; i < n; ++i) {
+            values[i] = bins[i] ? bytesToHex(bins[i], sizes[i]) : std::string();
+        }
+        return true;
+    }
+    errorMessage = "getStringValues: not a String or Binary variable";
+    return false;
+}
+//=============================================================================
+bool
 FmiInstance::getTyped(int dataType, const std::vector<uint32_t>& valueReferences,
     std::vector<double>& values, std::string& errorMessage, int nValues)
 {

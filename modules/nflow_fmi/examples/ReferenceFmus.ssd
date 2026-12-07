@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ssd:SystemStructureDescription version="2.0" name="ReferenceFmus"
+    xmlns:ssd="http://ssp-standard.org/SSP1/SystemStructureDescription"
+    xmlns:ssc="http://ssp-standard.org/SSP1/SystemStructureCommon"
+    xmlns:ssv="http://ssp-standard.org/SSP1/SystemStructureParameterValues">
+  <ssd:System name="ReferenceFmus" description="Three Reference FMUs side by side, parameterized from ReferenceFmus.ssv">
+    <ssd:Connectors>
+      <ssd:Connector name="vdp_x0" kind="output"><ssc:Float64/></ssd:Connector>
+      <ssd:Connector name="ball_h" kind="output"><ssc:Float64 unit="m"/></ssd:Connector>
+      <ssd:Connector name="decay_x" kind="output"><ssc:Float64/></ssd:Connector>
+    </ssd:Connectors>
+    <ssd:ParameterBindings>
+      <ssd:ParameterBinding source="ReferenceFmus.ssv"/>
+    </ssd:ParameterBindings>
+    <ssd:Elements>
+      <ssd:Component name="VanDerPol" type="application/x-fmu-sharedlibrary" source="VanDerPol.fmu" implementation="CoSimulation">
+        <ssd:Connectors>
+          <ssd:Connector name="x0" kind="output"><ssc:Float64/></ssd:Connector>
+          <ssd:Connector name="mu" kind="parameter"><ssc:Float64/></ssd:Connector>
+        </ssd:Connectors>
+      </ssd:Component>
+      <ssd:Component name="BouncingBall" type="application/x-fmu-sharedlibrary" source="BouncingBall.fmu" implementation="CoSimulation">
+        <ssd:Connectors>
+          <ssd:Connector name="h" kind="output"><ssc:Float64 unit="m"/></ssd:Connector>
+          <ssd:Connector name="e" kind="parameter"><ssc:Float64/></ssd:Connector>
+        </ssd:Connectors>
+      </ssd:Component>
+      <ssd:Component name="Dahlquist" type="application/x-fmu-sharedlibrary" source="Dahlquist.fmu" implementation="CoSimulation">
+        <ssd:Connectors>
+          <ssd:Connector name="x" kind="output"><ssc:Float64/></ssd:Connector>
+          <ssd:Connector name="k" kind="parameter"><ssc:Float64/></ssd:Connector>
+        </ssd:Connectors>
+      </ssd:Component>
+    </ssd:Elements>
+    <ssd:Connections>
+      <ssd:Connection startElement="VanDerPol" startConnector="x0" endConnector="vdp_x0"/>
+      <ssd:Connection startElement="BouncingBall" startConnector="h" endConnector="ball_h"/>
+      <ssd:Connection startElement="Dahlquist" startConnector="x" endConnector="decay_x"/>
+    </ssd:Connections>
+  </ssd:System>
+  <ssd:Units>
+    <ssc:Unit name="m"><ssc:BaseUnit m="1"/></ssc:Unit>
+  </ssd:Units>
+  <ssd:DefaultExperiment startTime="0" stopTime="5"/>
+</ssd:SystemStructureDescription>

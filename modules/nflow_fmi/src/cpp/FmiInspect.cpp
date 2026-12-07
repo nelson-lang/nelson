@@ -301,6 +301,30 @@ namespace NFlow {
                     }
                     os << "]";
                 }
+                // Clock variables: how their interval is known (a periodic
+                // clock has a fixed or calculated interval and no port; a
+                // triggered one is driven by a signal). Clocked variables list
+                // the value references of their clocks.
+                if (v.dataType == FmiDataType::Clock) {
+                    static const char* kinds[] = { "constant", "fixed", "calculated", "tunable",
+                        "changing", "countdown", "triggered" };
+                    const int iv = static_cast<int>(v.intervalVariability);
+                    os << ",\"intervalVariability\":\""
+                       << ((iv >= 0 && iv <= 6) ? kinds[iv] : "triggered") << "\"";
+                    if (v.intervalDecimal > 0.0) {
+                        os << ",\"intervalDecimal\":" << v.intervalDecimal;
+                    }
+                    if (v.shiftDecimal != 0.0) {
+                        os << ",\"shiftDecimal\":" << v.shiftDecimal;
+                    }
+                }
+                if (!v.clocks.empty()) {
+                    os << ",\"clocks\":[";
+                    for (size_t c = 0; c < v.clocks.size(); ++c) {
+                        os << (c ? "," : "") << v.clocks[c];
+                    }
+                    os << "]";
+                }
                 if (v.hasStartValue) {
                     os << ",\"startValue\":" << v.startValue;
                 }
@@ -319,6 +343,18 @@ namespace NFlow {
                     && inst->exitInitializationMode(ierr) && inst->enterContinuousTimeMode(ierr)) {
                     os << ",\"numberOfContinuousStates\":" << inst->numberOfContinuousStates();
                     os << ",\"numberOfEventIndicators\":" << inst->numberOfEventIndicators();
+                    // FMI 3.0: each input clock adds a zero-crossing surface to the
+                    // fmuMe block (a periodic tick, a triggered rising edge).
+                    size_t inputClocks = 0;
+                    for (const FmiVariable& v : mi.variables) {
+                        if (v.dataType == FmiDataType::Clock
+                            && v.causality == FmiCausality::Input) {
+                            ++inputClocks;
+                        }
+                    }
+                    if (inputClocks > 0) {
+                        os << ",\"numberOfClockSurfaces\":" << inputClocks;
+                    }
                     std::string terr;
                     inst->terminate(terr);
                 }

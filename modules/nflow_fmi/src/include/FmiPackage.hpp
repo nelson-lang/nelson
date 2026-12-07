@@ -61,6 +61,19 @@ enum class FmiDataType : int
 //=============================================================================
 // One <Dimension> of an array variable: either a fixed size (hasStart) or
 // bound to a structural-parameter variable's value (valueReference).
+// Interval variability of an FMI 3.0 Clock variable (None for other types).
+enum class FmiIntervalVariability : int
+{
+    Constant = 0,
+    Fixed,
+    Calculated,
+    Tunable,
+    Changing,
+    Countdown,
+    Triggered,
+    None
+};
+//=============================================================================
 struct FmiDimension
 {
     bool hasStart = false;
@@ -86,6 +99,13 @@ struct FmiVariable
     // its default start size, so the effective size under a parameter
     // override can be recomputed (see effectiveArraySize).
     std::vector<FmiDimension> dimensions;
+    // FMI 3.0 Clock variables: interval variability, interval and shift in
+    // seconds (0 when not given). Every variable lists the value references
+    // of the clocks it belongs to (empty for an unclocked variable).
+    FmiIntervalVariability intervalVariability = FmiIntervalVariability::None;
+    double intervalDecimal = 0.0;
+    double shiftDecimal = 0.0;
+    std::vector<uint32_t> clocks;
 };
 //=============================================================================
 // Array size of `v` when the structural parameters listed in
@@ -105,6 +125,9 @@ struct FmiModelInfo
     // FMU declares canGetAndSetFMUState: its full state can be saved and restored
     // (needed for iterative co-simulation coupling and step rejection).
     bool canGetAndSetState = false;
+    // Co-Simulation FMU declares canHandleVariableCommunicationStepSize: its
+    // communication steps may differ in size (needed to stop at clock ticks).
+    bool canHandleVariableStepSize = false;
     std::vector<FmiVariable> variables;
 };
 //=============================================================================
@@ -134,9 +157,17 @@ public:
     // Instantiates a Co-Simulation instance of this FMU. Returns nullptr and
     // fills errorMessage on failure. The returned instance borrows this
     // package, which must outlive it.
+    // eventModeUsed (FMI 3.0) lets the instance enter Event Mode, needed to
+    // drive clocks.
     std::unique_ptr<FmiInstance>
-    instantiateCoSimulation(
-        const std::string& instanceName, bool loggingOn, std::string& errorMessage);
+    instantiateCoSimulation(const std::string& instanceName, bool loggingOn,
+        std::string& errorMessage, bool eventModeUsed = false);
+
+    // Instantiates a Scheduled Execution instance (FMI 3.0). clockUpdate is
+    // called by the FMU, with `environment`, when an output clock ticks.
+    std::unique_ptr<FmiInstance>
+    instantiateScheduledExecution(const std::string& instanceName, bool loggingOn,
+        void (*clockUpdate)(void*), void* environment, std::string& errorMessage);
 
     std::unique_ptr<FmiInstance>
     instantiateModelExchange(

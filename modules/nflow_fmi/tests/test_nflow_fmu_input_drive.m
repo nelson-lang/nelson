@@ -11,7 +11,7 @@
 % <--ENGLISH IMPOSED-->
 %=============================================================================
 % FMU export: external inputs drive stateful blocks.
-% input -> integrator -> output, driven by fmiCoSimulate with a nonzero
+% input -> integrator -> output, driven by NFlow.fmi.coSimulate with a nonzero
 % constant: the compiled FMU integrates the input (y = u*t exactly, the
 % forward-Euler update is exact for a constant input).
 %=============================================================================
@@ -37,7 +37,7 @@ if isdir(co); rmdir(co, 's'); end
 names = unzip(fmu, co);
 hasBinary = any(cellfun(@(s) endsWith(s, getdynlibext()), names));
 skip_testsuite(~hasBinary, 'no C toolchain: FMU exported source-only, cannot load');
-r = fmiCoSimulate(fmu, 1.0, 0.1, struct('u', 3.0));
+r = NFlow.fmi.coSimulate(fmu, 1.0, 0.1, struct('u', 3.0));
 assert_istrue(numel(r.time) >= 11);
 assert_istrue(max(abs(r.outputs - 3.0 * r.time)) < 1e-9);
 %=============================================================================

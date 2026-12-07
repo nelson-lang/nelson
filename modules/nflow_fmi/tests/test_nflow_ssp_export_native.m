@@ -39,9 +39,9 @@ model = struct('blocks', {{c, g, ysink}}, ...
 sspPath = [work, filesep, 'Arith.ssp'];
 NFlow.internal.sspExportContent(jsonencode(model), sspPath);
 assert_istrue(isfile(sspPath));
-info = NFlow.sspInfo(sspPath);
+info = NFlow.ssp.info(sspPath);
 assert_isequal(numel(info.components), 1);
-out = sim(NFlow.sspImport(sspPath, work));
+out = sim(NFlow.ssp.import(sspPath, work));
 idx = find(strcmp({out.logsout.name}, 'y'), 1);
 assert_istrue(~isempty(idx));
 yv = out.logsout(idx).values;
@@ -94,7 +94,7 @@ unzip([ex, filesep, 'resources', filesep, fmus(1).name], fex);
 md = fileread([fex, filesep, 'modelDescription.xml']);
 assert_istrue(~isempty(regexp(md, '<Float64[^>]*name="q"', 'once')));
 % Round-trip matches the direct simulation.
-outS = sim(NFlow.sspImport(logicSsp, work));
+outS = sim(NFlow.ssp.import(logicSsp, work));
 qs = outS.logsout(1).values;
 assert_istrue(abs(qs(end) - qd(end)) < 1e-9);
 %=============================================================================

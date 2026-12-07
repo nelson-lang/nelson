@@ -175,6 +175,7 @@ readModelInfoFmi2(fmuHandle* fmu, FmiModelInfo& mi)
         const char* id = fmi2cs_getModelIdentifier(fmu);
         mi.modelIdentifier = (id != nullptr) ? id : "";
         mi.canGetAndSetState = fmi2cs_getCanGetAndSetFMUState(fmu);
+        mi.canHandleVariableStepSize = fmi2cs_getCanHandleVariableCommunicationStepSize(fmu);
     } else if (mi.supportsModelExchange) {
         const char* id = fmi2me_getModelIdentifier(fmu);
         mi.modelIdentifier = (id != nullptr) ? id : "";
@@ -281,6 +282,7 @@ FmiPackage::loadUnzipped(
         const char* id = fmi3cs_getModelIdentifier(fmu);
         mi.modelIdentifier = (id != nullptr) ? id : "";
         mi.canGetAndSetState = fmi3cs_getCanGetAndSetFMUState(fmu);
+        mi.canHandleVariableStepSize = fmi3cs_getCanHandleVariableCommunicationStepSize(fmu);
     } else if (mi.supportsModelExchange) {
         const char* id = fmi3me_getModelIdentifier(fmu);
         mi.modelIdentifier = (id != nullptr) ? id : "";
@@ -352,18 +354,22 @@ FmiPackage::loadUnzipped(
                 v.dimensions.clear();
             }
         }
-        mi.variables.push_back(std::move(v));
-    }
-
-    // The simulation engine does not support Clock variables or Scheduled
-    // Execution. Reject such FMUs here: inspect and co-simulation cannot drive
-    // clock inputs.
-    for (const FmiVariable& v : mi.variables) {
+        // Clock attributes and the clocks the variable belongs to.
         if (v.dataType == FmiDataType::Clock) {
-            errorMessage = "unsupported FMU: FMI 3.0 synchronous clocks (Clock "
-                           "variables) are not supported";
-            return nullptr;
+            const int iv = static_cast<int>(fmi3_getVariableIntervalVariability(var));
+            v.intervalVariability = (iv >= 0 && iv <= static_cast<int>(FmiIntervalVariability::Triggered))
+                ? static_cast<FmiIntervalVariability>(iv)
+                : FmiIntervalVariability::Triggered;
+            v.intervalDecimal = fmi3_getVariableIntervalDecimal(var);
+            v.shiftDecimal = fmi3_getVariableShiftDecimal(var);
         }
+        for (int k = 0; k < fmi3_getVariableNumberOfClocks(var); ++k) {
+            const int clockVr = fmi3_getVariableClock(var, k);
+            if (clockVr >= 0) {
+                v.clocks.push_back(static_cast<uint32_t>(clockVr));
+            }
+        }
+        mi.variables.push_back(std::move(v));
     }
 
     return pkg;
@@ -376,8 +382,8 @@ FmiPackage::info() const
 }
 //=============================================================================
 std::unique_ptr<FmiInstance>
-FmiPackage::instantiateCoSimulation(
-    const std::string& instanceName, bool loggingOn, std::string& errorMessage)
+FmiPackage::instantiateCoSimulation(const std::string& instanceName, bool loggingOn,
+    std::string& errorMessage, bool eventModeUsed)
 {
     errorMessage.clear();
     if (!pImpl->info.supportsCoSimulation) {
@@ -396,9 +402,28 @@ FmiPackage::instantiateCoSimulation(
     }
     fmi3InstanceHandle* inst
         = fmi3_instantiateCoSimulation(pImpl->fmu, fmi3False, loggingOn ? fmi3True : fmi3False,
-            fmi3False, fmi3False, nullptr, 0, nullptr, nullptr, nullptr);
+            eventModeUsed ? fmi3True : fmi3False, fmi3False, nullptr, 0, nullptr, nullptr, nullptr);
     if (inst == nullptr) {
         errorMessage = "fmi3InstantiateCoSimulation failed for '" + instanceName + "'";
+        return nullptr;
+    }
+    return FmiInstance::adopt(inst);
+}
+//=============================================================================
+std::unique_ptr<FmiInstance>
+FmiPackage::instantiateScheduledExecution(const std::string& instanceName, bool loggingOn,
+    void (*clockUpdate)(void*), void* environment, std::string& errorMessage)
+{
+    errorMessage.clear();
+    if (pImpl->version != FmiVersion::Fmi3 || !pImpl->info.supportsScheduledExecution) {
+        errorMessage = "FMU does not support Scheduled Execution";
+        return nullptr;
+    }
+    fmi3InstanceHandle* inst = fmi3_instantiateScheduledExecution(pImpl->fmu, fmi3False,
+        loggingOn ? fmi3True : fmi3False, environment, nullptr,
+        reinterpret_cast<fmi4cClockUpdateCallback>(clockUpdate), nullptr, nullptr);
+    if (inst == nullptr) {
+        errorMessage = "fmi3InstantiateScheduledExecution failed for '" + instanceName + "'";
         return nullptr;
     }
     return FmiInstance::adopt(inst);

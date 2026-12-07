@@ -16,7 +16,7 @@
 % because it is being used by another process"), and only on a COLD entry --
 % hence the unique model name below, which no earlier run can have cached.
 %=============================================================================
-if ~modelicaInfo().capable
+if ~NFlow.modelica.info().capable
   return
 end
 %=============================================================================
@@ -30,7 +30,7 @@ filewrite(worker, {...
   ['modelName = ''', modelName, ''';'], ...
   ['src = ''', src, ''';'], ...
   'try', ...
-  '  disp([''RESULT:'', modelicaToFmu(src, modelName)]);', ...
+  '  disp([''RESULT:'', NFlow.modelica.toFmu(src, modelName)]);', ...
   'catch e', ...
   '  disp([''FAILED:'', e.identifier, '' '', e.message]);', ...
   'end'});
@@ -60,19 +60,19 @@ assert_isequal(paths{3}, paths{1});
 fmu = paths{1};
 assert_istrue(isfile(fmu));
 assert_istrue(endsWith(fmu, [modelName, '.fmu']));
-fi = fmiInfo(fmu);
+fi = NFlow.fmi.info(fmu);
 assert_isequal(fi.fmiVersion, '2.0');
 %=============================================================================
 % 'Rebuild' recompiles without disturbing an entry other processes may read.
 entry = dir(fmu);
-rebuilt = modelicaToFmu(src, modelName, 'Rebuild', true);
+rebuilt = NFlow.modelica.toFmu(src, modelName, 'Rebuild', true);
 assert_istrue(isfile(fmu)); % entry still there
 kept = dir(fmu);
 assert_isequal(kept(1).bytes, entry(1).bytes); % and untouched
 assert_isequal(kept(1).datenum, entry(1).datenum);
 assert_istrue(isfile(rebuilt));
 assert_istrue(~strcmp(rebuilt, fmu)); % kept private
-fir = fmiInfo(rebuilt);
+fir = NFlow.fmi.info(rebuilt);
 assert_isequal(fir.fmiVersion, '2.0');
 rmdir(fileparts(rebuilt), 's');
 %=============================================================================

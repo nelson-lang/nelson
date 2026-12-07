@@ -128,9 +128,17 @@ instantiate(const std::string& path, const char* kind, std::string& error)
 }
 //=============================================================================
 std::unique_ptr<FmiInstance>
-FmiPackage::instantiateCoSimulation(const std::string&, bool, std::string& error)
+FmiPackage::instantiateCoSimulation(const std::string&, bool, std::string& error, bool)
 {
     return instantiate(pImpl->path, "cs", error);
+}
+//=============================================================================
+std::unique_ptr<FmiInstance>
+FmiPackage::instantiateScheduledExecution(
+    const std::string&, bool, void (*)(void*), void*, std::string& error)
+{
+    error = "Scheduled Execution is unavailable in this Wasm adapter.";
+    return nullptr;
 }
 //=============================================================================
 std::unique_ptr<FmiInstance>

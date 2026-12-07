@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<fmiModelDescription fmiVersion="2.0" modelName="strfmu" guid="{9a3e6b1c-2f47-4d8e-b5a0-7c21e4f6d903}"
+  description="Test model with String variables (y = [u], n = length of u)"
+  generationTool="Nelson" variableNamingConvention="flat" numberOfEventIndicators="0">
+  <CoSimulation modelIdentifier="strfmu" canHandleVariableCommunicationStepSize="true">
+    <SourceFiles>
+      <File name="strfmu.c"/>
+    </SourceFiles>
+  </CoSimulation>
+  <DefaultExperiment startTime="0" stopTime="1" stepSize="0.1"/>
+  <ModelVariables>
+    <ScalarVariable name="u" valueReference="0" causality="input" variability="discrete">
+      <String start=""/>
+    </ScalarVariable>
+    <ScalarVariable name="y" valueReference="1" causality="output" variability="discrete" initial="calculated">
+      <String/>
+    </ScalarVariable>
+    <ScalarVariable name="n" valueReference="2" causality="output" variability="discrete" initial="calculated">
+      <Real/>
+    </ScalarVariable>
+  </ModelVariables>
+  <ModelStructure>
+    <Outputs>
+      <Unknown index="2" dependencies="1"/>
+      <Unknown index="3" dependencies="1"/>
+    </Outputs>
+    <InitialUnknowns>
+      <Unknown index="2" dependencies="1"/>
+      <Unknown index="3" dependencies="1"/>
+    </InitialUnknowns>
+  </ModelStructure>
+</fmiModelDescription>

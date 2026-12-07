@@ -48,7 +48,7 @@ hasBin = any(cellfun(@(s) endsWith(s, getdynlibext()), names));
 skip_testsuite(~hasBin, 'no C toolchain: FMU exported source-only');
 %=============================================================================
 % The exported FMU reports canGetAndSetFMUState and round-trips its state.
-info = fmiInfo(fmu);
+info = NFlow.fmi.info(fmu);
 assert_isequal(info.fmiVersion, '3.0');
 r = __nflow_fmi_state_roundtrip__(fmu, 0.05);
 assert_istrue(r.supported); % declares canGetAndSetFMUState

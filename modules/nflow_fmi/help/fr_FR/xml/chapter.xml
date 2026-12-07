@@ -18,31 +18,36 @@
       <tr>
         <td>Description de modèle</td>
         <td>
-          <b>fmiInfo</b></td>
+          <b>NFlow.fmi.info</b></td>
       </tr>
       <tr>
         <td>Co-simulation</td>
         <td>
-          <b>fmiCoSimulate</b></td>
+          <b>NFlow.fmi.coSimulate</b></td>
       </tr>
       <tr>
         <td>Model Exchange</td>
         <td>
-          <b>fmiModelExchange</b></td>
+          <b>NFlow.fmi.modelExchange</b></td>
       </tr>
       <tr>
         <td>Pont Modelica</td>
         <td>
-          <b>modelicaInfo</b>, <b>modelicaConfigure</b>, <b>modelicaToFmu</b></td>
+          <b>NFlow.modelica.info</b>, <b>NFlow.modelica.configure</b>, <b>NFlow.modelica.toFmu</b></td>
       </tr>
       <tr>
         <td>Assistant d'import FMU</td>
         <td>
-          <b>fmuToBlock</b></td>
+          <b>NFlow.fmi.toBlock</b></td>
+      </tr>
+      <tr>
+        <td>Compilation depuis les sources</td>
+        <td>
+          <b>NFlow.fmi.build</b></td>
       </tr>
     </table>
-    <p>L'<b>assistant d'import FMU</b> (<b>fmuToBlock</b>) transforme n'importe quelle FMU en bloc nflow d'aspect natif -- ports d'entrée et de sortie d'après la description de modèle, paramètres et icône de la FMU -- prêt à déposer dans une bibliothèque. Il se marie avec le pont Modelica&#160;: <b>modelicaToFmu</b> produit une FMU, <b>fmuToBlock</b> l'enveloppe en bloc.</p>
-    <p>Le <b>pont Modelica</b> permet à un modèle nflow d'inclure un bloc <b>modelica</b> qui référence un modèle Modelica. À la simulation, le modèle est compilé en FMU avec un <b>OpenModelica</b> installé par l'utilisateur puis importé via le chemin FMI ci-dessus, de sorte que des modèles Modelica physiques (acausaux) se simulent aux côtés des blocs ordinaires. <b>modelicaInfo</b> et <b>modelicaConfigure</b> indiquent et sélectionnent l'OpenModelica utilisé&#160;; <b>modelicaToFmu</b> réalise la compilation. Des exemples (RC, RLC, masse-ressort-amortisseur) sont fournis dans le répertoire <b>examples/modelica</b> du module.</p>
-    <p><b>Prérequis&#160;:</b> le pont Modelica est la seule partie de ce module qui nécessite un outil externe. OpenModelica n'est <b>pas fourni</b> avec Nelson&#160;; installez-le vous-même (depuis le projet OpenModelica), et assurez-vous que l'installation est suffisamment complète pour exporter des FMU -- elle doit fournir le runtime d'export FMI sous <b>share/omc/runtime/c/fmi</b>, qu'une installation minimale peut omettre. nflow détecte automatiquement OpenModelica dans l'ordre suivant&#160;: un chemin défini avec <b>modelicaConfigure</b>, les variables d'environnement <b>NELSON_OPENMODELICA_HOME</b> et <b>OPENMODELICAHOME</b>, les répertoires d'installation standard, puis <b>PATH</b>. Exécutez <b>modelicaInfo</b> pour vérifier qu'un OpenModelica utilisable est trouvé. Le reste du module (import de FMU, co-simulation, Model Exchange) ne requiert aucun outil externe.</p>
+    <p>L'<b>assistant d'import FMU</b> (<b>NFlow.fmi.toBlock</b>) transforme n'importe quelle FMU en bloc nflow d'aspect natif -- ports d'entrée et de sortie d'après la description de modèle, paramètres et icône de la FMU -- prêt à déposer dans une bibliothèque. Il se marie avec le pont Modelica&#160;: <b>NFlow.modelica.toFmu</b> produit une FMU, <b>NFlow.fmi.toBlock</b> l'enveloppe en bloc.</p>
+    <p>Le <b>pont Modelica</b> permet à un modèle nflow d'inclure un bloc <b>modelica</b> qui référence un modèle Modelica. À la simulation, le modèle est compilé en FMU avec un <b>OpenModelica</b> installé par l'utilisateur puis importé via le chemin FMI ci-dessus, de sorte que des modèles Modelica physiques (acausaux) se simulent aux côtés des blocs ordinaires. <b>NFlow.modelica.info</b> et <b>NFlow.modelica.configure</b> indiquent et sélectionnent l'OpenModelica utilisé&#160;; <b>NFlow.modelica.toFmu</b> réalise la compilation. Des exemples (RC, RLC, masse-ressort-amortisseur) sont fournis dans le répertoire <b>examples/modelica</b> du module.</p>
+    <p><b>Prérequis&#160;:</b> le pont Modelica est la seule partie de ce module qui nécessite un outil externe. OpenModelica n'est <b>pas fourni</b> avec Nelson&#160;; installez-le vous-même (depuis le projet OpenModelica), et assurez-vous que l'installation est suffisamment complète pour exporter des FMU -- elle doit fournir le runtime d'export FMI sous <b>share/omc/runtime/c/fmi</b>, qu'une installation minimale peut omettre. nflow détecte automatiquement OpenModelica dans l'ordre suivant&#160;: un chemin défini avec <b>NFlow.modelica.configure</b>, les variables d'environnement <b>NELSON_OPENMODELICA_HOME</b> et <b>OPENMODELICAHOME</b>, les répertoires d'installation standard, puis <b>PATH</b>. Exécutez <b>NFlow.modelica.info</b> pour vérifier qu'un OpenModelica utilisable est trouvé. Le reste du module (import de FMU, co-simulation, Model Exchange) ne requiert aucun outil externe.</p>
   </chapter_description>
 </xmldoc>

@@ -13,15 +13,15 @@
 % (a Controller FMU driving a Drivetrain FMU, with a speed feedback loop). Its
 % structure is taken from the FMPy project's ControlledDrivetrain example
 % (https://github.com/CATIA-Systems/FMPy, BSD-2-Clause). The component binaries
-% are stripped here: the two FMUs it references are FMI 2.0, which the FMI 3.0
-% runtime does not load, so only their modelDescription.xml (interface + version)
-% is kept. The archive still demonstrates the full SSP topology and the clean
-% version diagnostic on import.
+% are stripped here to keep the archive small: only the modelDescription.xml
+% (interface + version) of its two FMI 2.0 FMUs is kept, so the archive shows
+% the SSP topology but cannot be simulated. See ssp2_reference_fmus.m and
+% ssp2_signal_conditioning.m for SSP descriptions that import and simulate.
 %=============================================================================
-ssp = [fileparts(mfilename('fullpathext')), '/ControlledDrivetrain.ssp'];
+drivetrainSsp = [fileparts(mfilename('fullpathext')), '/ControlledDrivetrain.ssp'];
 %=============================================================================
 % Read the system structure: components and how their connectors are wired.
-info = NFlow.sspInfo(ssp);
+info = NFlow.ssp.info(drivetrainSsp);
 disp(['system     : ', info.name]);
 disp(['components : ', num2str(numel(info.components))]);
 for i = 1:numel(info.components)
@@ -37,11 +37,6 @@ for i = 1:numel(info.connections)
   disp(['  ', from, '.', cn.startConnector, ' -> ', to, '.', cn.endConnector]);
 end
 %=============================================================================
-% Import wires each FMI 3.0 Co-Simulation component into an nflow diagram. Here
-% the components are FMI 2.0, so import reports the version instead of guessing.
-try
-  NFlow.sspImport(ssp, tempdir());
-catch e
-  disp(['import: ', e.message]);
-end
+% The package is valid SSP: NFlow.ssp.validate checks it against the schemas.
+disp(['valid      : ', mat2str(info.valid)]);
 %=============================================================================

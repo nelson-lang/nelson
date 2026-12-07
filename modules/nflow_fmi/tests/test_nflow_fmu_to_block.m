@@ -7,7 +7,7 @@
 % SPDX-License-Identifier: LGPL-3.0-or-later
 % LICENCE_BLOCK_END
 %=============================================================================
-% FMU import assistant: fmuToBlock turns an FMU into a native nflow
+% FMU import assistant: NFlow.fmi.toBlock turns an FMU into a native nflow
 % block manifest -- ports from causalities, parameters, icon, preset path -- and
 % the generated block simulates through the FMI path. Uses a shipped reference
 % FMU, so it needs no OpenModelica.
@@ -16,7 +16,7 @@ vdp = [modulepath('nflow_fmi'), '/examples/VanDerPol.fmu'];
 %=============================================================================
 % Ports are derived from the FMU model description (VanDerPol: 2 outputs, no
 % inputs, one parameter mu). The block targets the engine's fmu handler.
-block = fmuToBlock(vdp, 'Name', 'VanDerPol');
+block = NFlow.fmi.toBlock(vdp, 'Name', 'VanDerPol');
 assert_isequal(block.type, 'fmu');
 assert_isequal(block.label, 'VanDerPol');
 assert_isequal(numel(block.inputs), 0);
@@ -30,8 +30,8 @@ assert_istrue(isfield(block.defaultParams, 'parameterValues'));
 assert_isequal(block.defaultParams.parameterValues, block.parameterDefaults);
 assert_istrue(isfield(block.defaultParams, 'outputWidths'));
 assert_isequal(numel(block.defaultParams.outputWidths), numel(block.outputs));
-% fmiInfo now surfaces per-variable start values (NaN when none) and descriptions.
-fi0 = fmiInfo(vdp);
+% NFlow.fmi.info now surfaces per-variable start values (NaN when none) and descriptions.
+fi0 = NFlow.fmi.info(vdp);
 assert_istrue(isfield(fi0, 'startValues'));
 assert_istrue(isfield(fi0, 'descriptions'));
 assert_isequal(numel(fi0.startValues), numel(fi0.names));
@@ -46,7 +46,7 @@ assert_istrue(isfield(block, 'render'));
 %=============================================================================
 % Writing a one-block library.json yields valid, reloadable JSON.
 libFile = [tempname(), '.json'];
-b2 = fmuToBlock(vdp, 'Name', 'VanDerPol', 'LibraryFile', libFile);
+b2 = NFlow.fmi.toBlock(vdp, 'Name', 'VanDerPol', 'LibraryFile', libFile);
 assert_istrue(isfile(libFile));
 lib = jsondecode(fileread(libFile));
 assert_istrue(isfield(lib, 'blocks'));

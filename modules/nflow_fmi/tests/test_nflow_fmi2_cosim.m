@@ -10,7 +10,7 @@
 % <--ENGLISH IMPOSED-->
 %=============================================================================
 % FMI 2.0 Co-Simulation (F2): an FMI 2.0 FMU runs through the same path as 3.0.
-% The fmu block and a direct fmiCoSimulate over the same FMU must agree to 1e-9
+% The fmu block and a direct NFlow.fmi.coSimulate over the same FMU must agree to 1e-9
 % (same FMU, same communication stepping). Dahlquist 2.0: dx/dt = -k*x, k = 1.
 %=============================================================================
 skip_testsuite(~__nflow_fmi_available__(), 'nflow_fmi runtime not available');
@@ -19,7 +19,7 @@ skip_testsuite(nflow_fmi_skip_bundled_fmi2_runtime(), ...
 fmu = [modulepath('nflow_fmi', 'root'), '/examples/Dahlquist_fmi2.fmu'];
 %=============================================================================
 % Direct co-simulation reference trajectory.
-ref = fmiCoSimulate(fmu, 1.0, 0.01);
+ref = NFlow.fmi.coSimulate(fmu, 1.0, 0.01);
 xref = ref.outputs(:, strcmp(ref.outputNames, 'x'));
 assert_istrue(xref(1) > xref(end)); % decays from x0 = 1
 assert_istrue(xref(end) > 0); % stays positive

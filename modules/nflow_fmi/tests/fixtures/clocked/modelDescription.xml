@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<fmiModelDescription fmiVersion="3.0" modelName="clocked"
+  instantiationToken="{5d0b8c2e-7a41-4f3e-9e16-c3a8d2b7f041}"
+  description="Test model with clocks: a periodic input clock, a triggered input clock, an output clock, clocked String variables and Binary variables"
+  generationTool="Nelson" variableNamingConvention="flat">
+  <CoSimulation modelIdentifier="clocked" canHandleVariableCommunicationStepSize="true"
+    hasEventMode="true"/>
+  <ModelExchange modelIdentifier="clocked"/>
+  <ScheduledExecution modelIdentifier="clocked"/>
+  <DefaultExperiment startTime="0" stopTime="1" stepSize="0.1"/>
+  <ModelVariables>
+    <Float64 name="time" valueReference="0" causality="independent" variability="continuous"/>
+    <Clock name="tick" valueReference="1" causality="input" intervalVariability="constant"
+      intervalDecimal="0.2"/>
+    <Clock name="trig" valueReference="2" causality="input" intervalVariability="triggered"/>
+    <Clock name="every2" valueReference="3" causality="output" intervalVariability="triggered"/>
+    <Float64 name="u" valueReference="4" causality="input" variability="discrete" clocks="1" start="0"/>
+    <Float64 name="acc" valueReference="5" causality="output" variability="discrete" clocks="1"/>
+    <Int32 name="count" valueReference="6" causality="output" variability="discrete" clocks="1"/>
+    <Int32 name="trigCount" valueReference="7" causality="output" variability="discrete" clocks="2"/>
+    <Float64 name="y" valueReference="8" causality="output" variability="continuous" initial="exact" start="0"/>
+    <Binary name="binIn" valueReference="9" causality="input" variability="discrete">
+      <Start value="00"/>
+    </Binary>
+    <Binary name="binOut" valueReference="10" causality="output" variability="discrete"/>
+    <String name="tag" valueReference="11" causality="input" variability="discrete" clocks="1">
+      <Start value=""/>
+    </String>
+    <String name="label" valueReference="12" causality="output" variability="discrete" clocks="1"/>
+    <Float64 name="der(y)" valueReference="13" causality="local" variability="continuous" derivative="8"/>
+  </ModelVariables>
+  <ModelStructure>
+    <Output valueReference="3"/>
+    <Output valueReference="5"/>
+    <Output valueReference="6"/>
+    <Output valueReference="7"/>
+    <Output valueReference="8"/>
+    <Output valueReference="10"/>
+    <Output valueReference="12"/>
+    <ContinuousStateDerivative valueReference="13"/>
+  </ModelStructure>
+</fmiModelDescription>

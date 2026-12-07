@@ -20,9 +20,11 @@
 % Import wires each component FMU to a block and exposes 'b' as a To Workspace
 % output; simulating yields b = 3 * 2 = 6.
 %
-% Note: the produced .fmu carries a platform-specific binary (e.g. win64), so the
-% GainChain.ssp shipped next to this script only simulates on the platform it was
-% built on; this script rebuilds native FMUs in tempdir() for the current platform.
+% Note: the produced .fmu carries a binary for the platform it is built on. The
+% GainChain.ssp shipped next to this script carries the binaries for Windows
+% x86_64 and ARM64 with the C sources, from which the FMUs build on another
+% platform (a C compiler is needed); this script rebuilds native FMUs in
+% tempdir() for the current platform.
 %=============================================================================
 work = tempdir();
 
@@ -57,11 +59,11 @@ connections = struct('startElement', {'Source', 'Gain'}, 'startConnector', {'a',
   'endElement', {'Gain', ''}, 'endConnector', {'a', 'b'});
 % Generate into the temporary directory: the module folder may be read-only.
 sspPath = fullfile(work, 'GainChain.ssp');
-NFlow.sspExport(sspPath, components, connections);
+NFlow.ssp.compose(sspPath, components, connections);
 disp(['generated : ', sspPath]);
 
 % --- Prove it: open (import) and simulate -------------------------------------
-nflowPath = NFlow.sspImport(sspPath, tempdir());
+nflowPath = NFlow.ssp.import(sspPath, tempdir());
 out = sim(nflowPath);
 b = out.logsout(1).values;
 fprintf('simulated : %s(end) = %g  (expected 6)\n', out.logsout(1).name, b(end));

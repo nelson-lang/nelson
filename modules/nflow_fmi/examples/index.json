@@ -84,6 +84,52 @@
       ]
     },
     {
+      "file": "ssp2_reference_fmus.m",
+      "title": {
+        "en_US": "Import an SSP 2.0 description with a parameter set",
+        "fr_FR": "Importer une description SSP 2.0 avec un jeu de paramètres"
+      },
+      "description": {
+        "en_US": "Read an SSP 2.0 system structure (.ssd) and its parameter values (.ssv), import the three FMI 3.0 components into NFlow, open the diagram in the editor and plot the outputs.",
+        "fr_FR": "Lire une structure de système SSP 2.0 (.ssd) et ses valeurs de paramètres (.ssv), importer les trois composants FMI 3.0 dans NFlow, ouvrir le diagramme dans l’éditeur et tracer les sorties."
+      },
+      "tags": [
+        "fmi",
+        "ssp",
+        "import",
+        "parameters"
+      ],
+      "requirements": [
+        "nflow",
+        "native-fmi",
+        "plots",
+        "gui"
+      ]
+    },
+    {
+      "file": "ssp2_signal_conditioning.m",
+      "title": {
+        "en_US": "SSP 2.0 unit conversion and linear transformation",
+        "fr_FR": "Conversion d’unités et transformation linéaire SSP 2.0"
+      },
+      "description": {
+        "en_US": "Import an SSP 2.0 description whose connections convert metres to millimetres and apply a linear transformation, open the diagram in the editor, then simulate and plot the conditioned signals.",
+        "fr_FR": "Importer une description SSP 2.0 dont les connexions convertissent des mètres en millimètres et appliquent une transformation linéaire, ouvrir le diagramme dans l’éditeur, puis simuler et tracer les signaux conditionnés."
+      },
+      "tags": [
+        "fmi",
+        "ssp",
+        "import",
+        "units"
+      ],
+      "requirements": [
+        "nflow",
+        "native-fmi",
+        "plots",
+        "gui"
+      ]
+    },
+    {
       "file": "modelica/modelica_examples.m",
       "title": {
         "en_US": "Modelica physical models",

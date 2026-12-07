@@ -10,22 +10,22 @@
 % <--ADV-CLI MODE-->
 % <--ENGLISH IMPOSED-->
 %=============================================================================
-% Public .m API (fmiInfo / fmiCoSimulate); resolution and error paths always
+% Public .m API (NFlow.fmi.info / NFlow.fmi.coSimulate); resolution and error paths always
 % run (no network / FMU needed); the real FMU run is skipped when absent.
 %=============================================================================
-assert_istrue(exist('fmiInfo') > 0);
-assert_istrue(exist('fmiCoSimulate') > 0);
+assert_istrue(exist('NFlow.fmi.info') > 0);
+assert_istrue(exist('NFlow.fmi.coSimulate') > 0);
 %=============================================================================
 % A path that is neither a directory nor a file is rejected by the wrapper.
 missing_fmu = [tempname(), '.fmu'];
-assert_checkerror('fmiInfo(missing_fmu)', ...
+assert_checkerror('NFlow.fmi.info(missing_fmu)', ...
   _(['FMU path is neither a directory nor an existing file: ', missing_fmu]));
 %=============================================================================
-% fmiCoSimulate forwards to the same guard.
-assert_checkerror('fmiCoSimulate(missing_fmu, 1.0)', ...
+% NFlow.fmi.coSimulate forwards to the same guard.
+assert_checkerror('NFlow.fmi.coSimulate(missing_fmu, 1.0)', ...
   _(['FMU path is neither a directory nor an existing file: ', missing_fmu]));
 %=============================================================================
-% Real FMU when available: fmiInfo reads metadata, fmiCoSimulate runs.
+% Real FMU when available: NFlow.fmi.info reads metadata, NFlow.fmi.coSimulate runs.
 %=============================================================================
 fmu = [modulepath('nflow_fmi', 'root'), '/examples/VanDerPol.fmu'];
 if ~isfile(fmu)
@@ -38,15 +38,15 @@ skip_testsuite(~isfile(fmu), ['VanDerPol.fmu not found: ', fmu]);
 skip_testsuite(nflow_fmi_skip_no_toolchain(), ...
   'no C toolchain (compiler/cmake): bundled reference FMU cannot be built for this platform');
 %=============================================================================
-% fmiInfo accepts the .fmu archive directly (extraction handled internally).
-info = fmiInfo(fmu);
+% NFlow.fmi.info accepts the .fmu archive directly (extraction handled internally).
+info = NFlow.fmi.info(fmu);
 assert_istrue(isstruct(info));
 assert_istrue(isfield(info, 'coSimulation'));
 assert_istrue(info.coSimulation);
 assert_istrue(numel(info.names) >= 1);
 %=============================================================================
-% fmiCoSimulate runs a Co-Simulation straight from the .fmu archive.
-r = fmiCoSimulate(fmu, 4.0, 0.01);
+% NFlow.fmi.coSimulate runs a Co-Simulation straight from the .fmu archive.
+r = NFlow.fmi.coSimulate(fmu, 4.0, 0.01);
 assert_istrue(isstruct(r));
 assert_isequal(r.time(1), 0);
 assert_istrue(all(isfinite(r.outputs(:))));
