@@ -116,8 +116,7 @@ runFixedStepLoop(FixedStepLoopCtx& c)
                     wallSimTime = std::max(wallSimTime, step * c.dt);
                     const double prog = (tEnd > 0.0) ? wallSimTime / tEnd : 1.0;
                     publishSimProgress(*c.progress, c.onProgress, prog, c.ctx.tStart + wallSimTime,
-                        c.time,
-                        c.blocks, c.blockState, c.inputIds, false);
+                        c.time, c.blocks, c.blockState, c.inputIds, false);
                 }
                 auto now = Clock::now();
                 if (now >= deadline) {

@@ -44,8 +44,8 @@ TEST_CASE("source handlers compute scalar outputs")
     }
     {
         // sine: Frequency in rad/s. 2*pi rad/s at t = 0.25 gives sin(pi/2) = 1.
-        auto h = oneBlock("sine",
-            { { nflow::kAmp, 2.0 }, { nflow::kFreq, 2.0 * M_PI }, { nflow::kPhase, 0.0 } });
+        auto h = oneBlock(
+            "sine", { { nflow::kAmp, 2.0 }, { nflow::kFreq, 2.0 * M_PI }, { nflow::kPhase, 0.0 } });
         h.t = 0.25;
         h.run(0, Phase::OUTPUT);
         checkClose(h.output(0), 2.0);

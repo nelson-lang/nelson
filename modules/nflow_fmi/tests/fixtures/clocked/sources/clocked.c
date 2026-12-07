@@ -176,11 +176,10 @@ fmi3InstantiateModelExchange(fmi3String instanceName, fmi3String instantiationTo
 /*=============================================================================*/
 fmi3Instance
 fmi3InstantiateCoSimulation(fmi3String instanceName, fmi3String instantiationToken,
-    fmi3String resourcePath, fmi3Boolean visible, fmi3Boolean loggingOn,
-    fmi3Boolean eventModeUsed, fmi3Boolean earlyReturnAllowed,
-    const fmi3ValueReference requiredIntermediateVariables[], size_t nRequiredIntermediateVariables,
-    fmi3InstanceEnvironment instanceEnvironment, fmi3LogMessageCallback logMessage,
-    fmi3IntermediateUpdateCallback intermediateUpdate)
+    fmi3String resourcePath, fmi3Boolean visible, fmi3Boolean loggingOn, fmi3Boolean eventModeUsed,
+    fmi3Boolean earlyReturnAllowed, const fmi3ValueReference requiredIntermediateVariables[],
+    size_t nRequiredIntermediateVariables, fmi3InstanceEnvironment instanceEnvironment,
+    fmi3LogMessageCallback logMessage, fmi3IntermediateUpdateCallback intermediateUpdate)
 {
     (void)instanceName;
     (void)instantiationToken;
@@ -707,8 +706,8 @@ fmi3SerializeFMUState(
     return fmi3Error;
 }
 fmi3Status
-fmi3DeserializeFMUState(fmi3Instance instance, const fmi3Byte serializedState[], size_t size,
-    fmi3FMUState* FMUState)
+fmi3DeserializeFMUState(
+    fmi3Instance instance, const fmi3Byte serializedState[], size_t size, fmi3FMUState* FMUState)
 {
     (void)instance;
     (void)serializedState;
@@ -877,7 +876,8 @@ fmi3GetContinuousStateDerivatives(
     return fmi3OK;
 }
 fmi3Status
-fmi3GetEventIndicators(fmi3Instance instance, fmi3Float64 eventIndicators[], size_t nEventIndicators)
+fmi3GetEventIndicators(
+    fmi3Instance instance, fmi3Float64 eventIndicators[], size_t nEventIndicators)
 {
     (void)eventIndicators;
     if (!instance || nEventIndicators != 0) {

@@ -236,8 +236,8 @@ namespace {
                 }
             }
             if (active < 0) {
-                pass.error = "variant subsystem '" + id + "': no variant choice named '" + label
-                    + "'";
+                pass.error
+                    = "variant subsystem '" + id + "': no variant choice named '" + label + "'";
                 return false;
             }
         } else {
@@ -287,8 +287,7 @@ namespace {
     {
         const std::string id = b.value("id", std::string());
         json& params = b["params"];
-        const std::string name
-            = (params.contains("ModelName") && params["ModelName"].is_string())
+        const std::string name = (params.contains("ModelName") && params["ModelName"].is_string())
             ? trim(params["ModelName"].get<std::string>())
             : std::string();
         if (name.empty()) {

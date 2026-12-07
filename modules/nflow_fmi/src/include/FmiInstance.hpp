@@ -166,7 +166,8 @@ public:
     getIntervalDecimal(const std::vector<uint32_t>& valueReferences, std::vector<double>& intervals,
         std::vector<bool>& changed, std::string& errorMessage);
     bool
-    activateModelPartition(uint32_t clockReference, double activationTime, std::string& errorMessage);
+    activateModelPartition(
+        uint32_t clockReference, double activationTime, std::string& errorMessage);
 
     // FMU state snapshot / rollback (needs canGetAndSetFMUState in the FMU).
     // saveState() captures the internal FMU state into one slot, restoreState()

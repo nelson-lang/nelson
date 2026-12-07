@@ -181,7 +181,8 @@ namespace {
             xmlNewNs(element, xc(decl.second), decl.first.empty() ? nullptr : xc(decl.first));
         }
         xmlNsPtr ns = xmlSearchNs(doc, element, prefix.empty() ? nullptr : xc(prefix));
-        const bool nsMismatch = (ns != nullptr && !node.ns.empty() && toStdString(ns->href) != node.ns);
+        const bool nsMismatch
+            = (ns != nullptr && !node.ns.empty() && toStdString(ns->href) != node.ns);
         if ((ns == nullptr && (!node.ns.empty() || !prefix.empty())) || nsMismatch) {
             if (node.ns.empty()) {
                 errorMessage = "The namespace prefix '" + prefix + "' of element '" + node.tag
@@ -310,8 +311,7 @@ writeXmlFile(const XmlNode& root, const std::wstring& filename, std::string& err
     }
     std::ofstream stream(std::filesystem::path(filename), std::ios::binary | std::ios::trunc);
     if (!stream) {
-        errorMessage
-            = "Cannot write the file '" + pathToUtf8(filename) + "'.";
+        errorMessage = "Cannot write the file '" + pathToUtf8(filename) + "'.";
         return false;
     }
     stream.write(content.data(), static_cast<std::streamsize>(content.size()));

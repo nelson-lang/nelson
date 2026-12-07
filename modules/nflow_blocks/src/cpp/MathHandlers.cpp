@@ -25,8 +25,8 @@ namespace NFlow {
         reg.registerHandler("divide", handleDivide, { Phase::ALGEBRAIC }, "builtin.math");
         reg.registerHandler("negate", handleNegate, { Phase::ALGEBRAIC }, "builtin.math");
         reg.registerHandler("bias", handleBias, { Phase::ALGEBRAIC }, "builtin.math");
-        reg.registerHandler(
-            "unitConversion", handleUnitConversion, { Phase::INIT, Phase::ALGEBRAIC }, "builtin.math");
+        reg.registerHandler("unitConversion", handleUnitConversion,
+            { Phase::INIT, Phase::ALGEBRAIC }, "builtin.math");
         reg.registerHandler("wrapToZero", handleWrapToZero, { Phase::ALGEBRAIC }, "builtin.math");
         reg.registerHandler("polynomial", handlePolynomial, { Phase::ALGEBRAIC }, "builtin.math");
         reg.registerHandler("min", handleMin, { Phase::ALGEBRAIC }, "builtin.math");

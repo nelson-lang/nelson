@@ -403,9 +403,9 @@ composeCodegenMessageEnglish(const CodegenDiagnostic& d)
         return "Code generation: " + d.message;
     }
     if (d.gate == "startTime") {
-        return "Code generation requires a model StartTime of 0 (the model StartTime is "
-            + d.detail + "): generated code starts at t = 0. Set StartTime to 0 or simulate "
-                         "this model instead.";
+        return "Code generation requires a model StartTime of 0 (the model StartTime is " + d.detail
+            + "): generated code starts at t = 0. Set StartTime to 0 or simulate "
+              "this model instead.";
     }
     if (d.gate == "solver") {
         return "Code generation is not supported for the variable-step solver '" + d.detail

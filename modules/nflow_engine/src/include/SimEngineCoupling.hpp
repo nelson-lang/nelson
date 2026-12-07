@@ -41,8 +41,8 @@ runIterativeCoupledUpdate(SimCtx& ctx, const std::vector<int>& updateIdx,
 // pass runs and the FMUs simply leave the mode.
 void
 runCoordinatedFmuInitialization(SimCtx& ctx, const std::vector<int>& outputIdx,
-    const BlockRegistry& reg, bool needsAlgebraicSolve,
-    const std::function<void()>& solveAlgebraic, int couplingMaxIter, double couplingTol);
+    const BlockRegistry& reg, bool needsAlgebraicSolve, const std::function<void()>& solveAlgebraic,
+    int couplingMaxIter, double couplingTol);
 //=============================================================================
 } // namespace Nelson::NFlow
 //=============================================================================

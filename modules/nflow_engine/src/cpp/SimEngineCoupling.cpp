@@ -268,8 +268,8 @@ runIterativeCoupledUpdate(SimCtx& ctx, const std::vector<int>& updateIdx,
 //=============================================================================
 void
 runCoordinatedFmuInitialization(SimCtx& ctx, const std::vector<int>& outputIdx,
-    const BlockRegistry& reg, bool needsAlgebraicSolve,
-    const std::function<void()>& solveAlgebraic, int couplingMaxIter, double couplingTol)
+    const BlockRegistry& reg, bool needsAlgebraicSolve, const std::function<void()>& solveAlgebraic,
+    int couplingMaxIter, double couplingTol)
 {
     const std::vector<Block>& blocks = ctx.blocks;
     auto fmuComp = [&](int i) -> IFmuComponent* {

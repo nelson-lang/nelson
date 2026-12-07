@@ -57,8 +57,7 @@ xmlNodeToArrayOf(const XmlNode& node)
         Dimensions dims(1, nChildren);
         childrenCell = ArrayOf(NLS_CELL_ARRAY, dims, elements);
     }
-    stringVector fieldnames
-        = { "tag", "ns", "attributes", "nsdecl", "children", "text", "line" };
+    stringVector fieldnames = { "tag", "ns", "attributes", "nsdecl", "children", "text", "line" };
     ArrayOfVector values;
     values << ArrayOf::characterArray(utf8_to_wstring(tag));
     values << ArrayOf::characterArray(utf8_to_wstring(node.ns));

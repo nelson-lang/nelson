@@ -580,8 +580,7 @@ runSolverLoop(SolverLoopCtx& c)
                     wallSimTime = std::max(wallSimTime, (step - 1) * dt);
                     const double prog = (tEndAll > 0.0) ? wallSimTime / tEndAll : 1.0;
                     publishSimProgress(*c.progress, c.onProgress, prog, ctx.tStart + wallSimTime,
-                        time, blocks,
-                        blockState, inputIds, false);
+                        time, blocks, blockState, inputIds, false);
                 }
                 std::this_thread::sleep_for(std::chrono::milliseconds(5));
             }
@@ -731,8 +730,7 @@ runSolverLoop(SolverLoopCtx& c)
         if (c.onProgress && c.progress) {
             const double progress = samples > 0 ? static_cast<double>(step) / samples : 1.0;
             publishSimProgress(*c.progress, c.onProgress, progress, ctx.tStart + tout, time, blocks,
-                blockState,
-                inputIds, false);
+                blockState, inputIds, false);
         }
         if (ctx.stopRequested) {
             break; // an FMU requested a clean early stop; keep results so far

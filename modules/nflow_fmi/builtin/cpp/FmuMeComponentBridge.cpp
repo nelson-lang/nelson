@@ -529,8 +529,9 @@ namespace NFlow {
                 int k = m_nz;
                 for (const PeriodicClock& c : m_periodic) {
                     if (k < n) {
-                        g[k] = std::isfinite(c.nextTick) ? m_time - (c.nextTick - tickLead(c.nextTick))
-                                                         : -1.0;
+                        g[k] = std::isfinite(c.nextTick)
+                            ? m_time - (c.nextTick - tickLead(c.nextTick))
+                            : -1.0;
                     }
                     ++k;
                 }

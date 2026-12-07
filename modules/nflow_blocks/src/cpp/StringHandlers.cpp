@@ -43,23 +43,20 @@ namespace NFlow {
         constMeta.directFeedthrough = false;
         reg.registerHandler(
             "stringConstant", handleStringConstant, { Phase::OUTPUT }, "builtin.string", constMeta);
-        reg.registerHandler("stringCompare", handleStringCompare,
-            { Phase::INIT, Phase::ALGEBRAIC }, "builtin.string",
-            scalarMeta(SigType::Boolean, true));
+        reg.registerHandler("stringCompare", handleStringCompare, { Phase::INIT, Phase::ALGEBRAIC },
+            "builtin.string", scalarMeta(SigType::Boolean, true));
         reg.registerHandler("stringConcatenate", handleStringConcatenate,
-            { Phase::INIT, Phase::ALGEBRAIC }, "builtin.string",
-            scalarMeta(SigType::String, true));
+            { Phase::INIT, Phase::ALGEBRAIC }, "builtin.string", scalarMeta(SigType::String, true));
         reg.registerHandler("stringLength", handleStringLength, { Phase::INIT, Phase::ALGEBRAIC },
             "builtin.string", scalarMeta(SigType::Int32, true));
         reg.registerHandler("toString", handleToString, { Phase::INIT, Phase::ALGEBRAIC },
             "builtin.string", scalarMeta(SigType::String, false));
         reg.registerHandler("stringToDouble", handleStringToDouble,
-            { Phase::INIT, Phase::ALGEBRAIC }, "builtin.string",
-            scalarMeta(SigType::Double, true));
+            { Phase::INIT, Phase::ALGEBRAIC }, "builtin.string", scalarMeta(SigType::Double, true));
         // Text-aware built-ins: lane-preserving routing (labels, subsystem
         // ports), the FMU block and the sinks that log or show text.
-        for (const char* t : { "labelSource", "labelSink", "subsystem", "display", "toWorkspace",
-                 "terminator" }) {
+        for (const char* t :
+            { "labelSource", "labelSink", "subsystem", "display", "toWorkspace", "terminator" }) {
             reg.setStringSupport(t);
         }
     }

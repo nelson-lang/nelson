@@ -145,8 +145,8 @@ namespace NFlow {
         };
         auto one = [&](const nlohmann::json& e) -> bool {
             if (!e.is_object() || !e.contains("parameter") || !e.contains("block")
-                || !e.contains("variable") || !e["parameter"].is_string()
-                || !e["block"].is_string() || !e["variable"].is_string()) {
+                || !e.contains("variable") || !e["parameter"].is_string() || !e["block"].is_string()
+                || !e["variable"].is_string()) {
                 return true;
             }
             const std::string srcId = e["block"].get<std::string>();

@@ -2838,8 +2838,8 @@ loadFunctionsFmi3(fmuHandle* fmu, fmi3Type fmuType)
         fmu->fmi3.doStep = (fmi3DoStep_t)loadDllFunction(dll, "fmi3DoStep", &ok);
         // Event Mode (clocks) also needs the discrete-state update.
         if (fmu->fmi3.cs.hasEventMode && !fmu->fmi3.supportsModelExchange) {
-            fmu->fmi3.updateDiscreteStates = (fmi3UpdateDiscreteStates_t)loadDllFunction(
-                dll, "fmi3UpdateDiscreteStates", &ok);
+            fmu->fmi3.updateDiscreteStates
+                = (fmi3UpdateDiscreteStates_t)loadDllFunction(dll, "fmi3UpdateDiscreteStates", &ok);
         }
     }
 
@@ -2927,8 +2927,7 @@ fmi3_instantiateScheduledExecution(fmuHandle* fmu, fmi3Boolean visible, fmi3Bool
     typedef fmi3Component*(STDCALL * fmi3InstantiateSE_t)(fmi3String, fmi3String, fmi3String,
         fmi3Boolean, fmi3Boolean, fmi3InstanceEnvironment, fmi3LogMessageCallback,
         fmi4cClockUpdateCallback, fmi4cLockPreemptionCallback, fmi4cUnlockPreemptionCallback);
-    if (!fmu->fmi3.supportsScheduledExecution
-        || !loadFunctionsFmi3(fmu, fmi3ScheduledExecution)
+    if (!fmu->fmi3.supportsScheduledExecution || !loadFunctionsFmi3(fmu, fmi3ScheduledExecution)
         || fmu->fmi3.instantiateScheduledExecution == NULL) {
         printf("Failed to load functions for FMI 3 SE.");
         return NULL;

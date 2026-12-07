@@ -322,9 +322,9 @@ namespace NFlow {
     registerVectorCapabilities(BlockRegistry& reg)
     {
         static const char* elementwise[] = { "gain", "sum", "mult", "abs", "divide", "negate",
-            "bias", "unitConversion", "wrapToZero", "polynomial", "min", "max", "atan2", "mathFunction",
-            "roundingFunction", "sign", "sqrt", "trigFunction", "and", "or", "xor", "not",
-            "logicalOperator", "compareToConstant", "compareToZero", "relationalOperator",
+            "bias", "unitConversion", "wrapToZero", "polynomial", "min", "max", "atan2",
+            "mathFunction", "roundingFunction", "sign", "sqrt", "trigFunction", "and", "or", "xor",
+            "not", "logicalOperator", "compareToConstant", "compareToZero", "relationalOperator",
             "saturation", "deadZone", "coulombViscousFriction", "quantizer", "switch", "integrator",
             "unitDelay", "difference", "zoh", "scope", "display", "terminator", "labelSink",
             "labelSource", "toWorkspace", "signalConversion" };

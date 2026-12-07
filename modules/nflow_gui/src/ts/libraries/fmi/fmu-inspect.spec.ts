@@ -271,7 +271,12 @@ describe('parseFmuInspection', () => {
     await applyFmuInspection(block as never, 'S.fmu', vi.fn().mockResolvedValue(raw));
     expect(block.params?.interfaceType).toBe('scheduledExecution');
     // Re-inspecting with an FMU without Scheduled Execution drops the request.
-    const cs = JSON.stringify({ success: true, fmiVersion: '3.0', coSimulation: true, variables: [] });
+    const cs = JSON.stringify({
+      success: true,
+      fmiVersion: '3.0',
+      coSimulation: true,
+      variables: [],
+    });
     await applyFmuInspection(block as never, 'T.fmu', vi.fn().mockResolvedValue(cs));
     expect(block.params?.interfaceType).toBeUndefined();
   });

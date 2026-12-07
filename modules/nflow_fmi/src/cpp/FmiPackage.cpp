@@ -357,7 +357,8 @@ FmiPackage::loadUnzipped(
         // Clock attributes and the clocks the variable belongs to.
         if (v.dataType == FmiDataType::Clock) {
             const int iv = static_cast<int>(fmi3_getVariableIntervalVariability(var));
-            v.intervalVariability = (iv >= 0 && iv <= static_cast<int>(FmiIntervalVariability::Triggered))
+            v.intervalVariability
+                = (iv >= 0 && iv <= static_cast<int>(FmiIntervalVariability::Triggered))
                 ? static_cast<FmiIntervalVariability>(iv)
                 : FmiIntervalVariability::Triggered;
             v.intervalDecimal = fmi3_getVariableIntervalDecimal(var);
@@ -382,8 +383,8 @@ FmiPackage::info() const
 }
 //=============================================================================
 std::unique_ptr<FmiInstance>
-FmiPackage::instantiateCoSimulation(const std::string& instanceName, bool loggingOn,
-    std::string& errorMessage, bool eventModeUsed)
+FmiPackage::instantiateCoSimulation(
+    const std::string& instanceName, bool loggingOn, std::string& errorMessage, bool eventModeUsed)
 {
     errorMessage.clear();
     if (!pImpl->info.supportsCoSimulation) {

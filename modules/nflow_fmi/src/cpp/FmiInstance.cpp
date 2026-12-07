@@ -411,50 +411,50 @@ FmiInstance::getInt64Exact(int dataType, const std::vector<uint32_t>& valueRefer
 }
 //=============================================================================
 namespace {
-//=============================================================================
-std::string
-bytesToHex(const uint8_t* data, size_t n)
-{
-    static const char* digits = "0123456789abcdef";
-    std::string out;
-    out.reserve(2 * n);
-    for (size_t i = 0; i < n; ++i) {
-        out.push_back(digits[data[i] >> 4]);
-        out.push_back(digits[data[i] & 0x0F]);
+    //=============================================================================
+    std::string
+    bytesToHex(const uint8_t* data, size_t n)
+    {
+        static const char* digits = "0123456789abcdef";
+        std::string out;
+        out.reserve(2 * n);
+        for (size_t i = 0; i < n; ++i) {
+            out.push_back(digits[data[i] >> 4]);
+            out.push_back(digits[data[i] & 0x0F]);
+        }
+        return out;
     }
-    return out;
-}
-//=============================================================================
-bool
-hexToBytes(const std::string& text, std::vector<uint8_t>& out)
-{
-    auto nibble = [](char c) -> int {
-        if (c >= '0' && c <= '9') {
-            return c - '0';
-        }
-        if (c >= 'a' && c <= 'f') {
-            return c - 'a' + 10;
-        }
-        if (c >= 'A' && c <= 'F') {
-            return c - 'A' + 10;
-        }
-        return -1;
-    };
-    out.clear();
-    if (text.size() % 2 != 0) {
-        return false;
-    }
-    for (size_t i = 0; i < text.size(); i += 2) {
-        const int hi = nibble(text[i]);
-        const int lo = nibble(text[i + 1]);
-        if (hi < 0 || lo < 0) {
+    //=============================================================================
+    bool
+    hexToBytes(const std::string& text, std::vector<uint8_t>& out)
+    {
+        auto nibble = [](char c) -> int {
+            if (c >= '0' && c <= '9') {
+                return c - '0';
+            }
+            if (c >= 'a' && c <= 'f') {
+                return c - 'a' + 10;
+            }
+            if (c >= 'A' && c <= 'F') {
+                return c - 'A' + 10;
+            }
+            return -1;
+        };
+        out.clear();
+        if (text.size() % 2 != 0) {
             return false;
         }
-        out.push_back(static_cast<uint8_t>((hi << 4) | lo));
+        for (size_t i = 0; i < text.size(); i += 2) {
+            const int hi = nibble(text[i]);
+            const int lo = nibble(text[i + 1]);
+            if (hi < 0 || lo < 0) {
+                return false;
+            }
+            out.push_back(static_cast<uint8_t>((hi << 4) | lo));
+        }
+        return true;
     }
-    return true;
-}
-//=============================================================================
+    //=============================================================================
 }
 //=============================================================================
 bool
@@ -583,8 +583,8 @@ FmiInstance::setStringValues(int dataType, const std::vector<uint32_t>& valueRef
             return true;
         }
         std::vector<fmi3ValueReference> vr(valueReferences.begin(), valueReferences.end());
-        if (!statusOk(fmi3_setString(
-                pImpl->instance, vr.data(), vr.size(), ptrs.data(), ptrs.size()))) {
+        if (!statusOk(
+                fmi3_setString(pImpl->instance, vr.data(), vr.size(), ptrs.data(), ptrs.size()))) {
             errorMessage = "fmi3SetString failed";
             return false;
         }
@@ -603,8 +603,8 @@ FmiInstance::setStringValues(int dataType, const std::vector<uint32_t>& valueRef
             bins[i] = bytes[i].empty() ? nullptr : bytes[i].data();
         }
         std::vector<fmi3ValueReference> vr(valueReferences.begin(), valueReferences.end());
-        if (!statusOk(fmi3_setBinary(pImpl->instance, vr.data(), vr.size(), sizes.data(),
-                bins.data(), bins.size()))) {
+        if (!statusOk(fmi3_setBinary(
+                pImpl->instance, vr.data(), vr.size(), sizes.data(), bins.data(), bins.size()))) {
             errorMessage = "fmi3SetBinary failed";
             return false;
         }

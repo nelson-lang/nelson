@@ -1208,7 +1208,8 @@ namespace NFlow {
                             }
                             firstSv = false;
                             const auto& ser = st.scopeSeries[s];
-                            out += "\"" + escapeJsonString(stringOf(k < (int)ser.size() ? ser[k] : 0.0))
+                            out += "\""
+                                + escapeJsonString(stringOf(k < (int)ser.size() ? ser[k] : 0.0))
                                 + "\"";
                         }
                     }
@@ -1305,7 +1306,8 @@ namespace NFlow {
                 out += "\",\"type\":\"display\"";
                 out += ",\"value\":";
                 if (st.scopeExactType == (int)SigType::String) {
-                    out += "\"" + escapeJsonString(stringOf(st.scalar)) + "\",\"valueType\":\"string\"";
+                    out += "\"" + escapeJsonString(stringOf(st.scalar))
+                        + "\",\"valueType\":\"string\"";
                 } else if (st.displayValues.size() > 1) {
                     out += "[";
                     for (size_t k = 0; k < st.displayValues.size(); ++k) {
@@ -1559,7 +1561,8 @@ namespace NFlow {
                 out += b.id;
                 out += "\",\"type\":\"display\",\"value\":";
                 if (st.scopeExactType == (int)SigType::String) {
-                    out += "\"" + escapeJsonString(stringOf(st.scalar)) + "\",\"valueType\":\"string\"";
+                    out += "\"" + escapeJsonString(stringOf(st.scalar))
+                        + "\",\"valueType\":\"string\"";
                 } else if (st.displayValues.size() > 1) {
                     out += "[";
                     for (std::size_t k = 0; k < st.displayValues.size(); ++k) {

@@ -67,8 +67,7 @@ set_paramBuiltin(int nLhs, const ArrayOfVector& argIn)
             }
         } else {
             if (key == "Dirty" || key == "FileName") {
-                Error("Nelson:nflow_engine:readOnlyParameter", "Parameter '%s' is read-only.",
-                    key);
+                Error("Nelson:nflow_engine:readOnlyParameter", "Parameter '%s' is read-only.", key);
             }
             std::string tmp, e2;
             if (key != "Name" && !target.doc->getModelParam(key, tmp, e2)) {

@@ -411,9 +411,8 @@ namespace NFlow {
             int
             outputPortExactKind(int p) const override
             {
-                return (p >= 0 && p < (int)m_outputVr.size())
-                    ? exactKindOf(m_outputVr[p].dataType)
-                    : 0;
+                return (p >= 0 && p < (int)m_outputVr.size()) ? exactKindOf(m_outputVr[p].dataType)
+                                                              : 0;
             }
 
             bool
@@ -455,8 +454,7 @@ namespace NFlow {
             }
 
             bool
-            getVariableByName(
-                const std::string& name, double& value, SimDiagnostic& diag) override
+            getVariableByName(const std::string& name, double& value, SimDiagnostic& diag) override
             {
                 if (!m_instance) {
                     return false;
@@ -497,7 +495,8 @@ namespace NFlow {
                     return false;
                 }
                 std::string err;
-                if (!m_instance->setTyped(it->second.second, { it->second.first }, { value }, err)) {
+                if (!m_instance->setTyped(
+                        it->second.second, { it->second.first }, { value }, err)) {
                     diag.code = "fmu_set_param";
                     diag.message = err;
                     return false;
@@ -645,8 +644,8 @@ namespace NFlow {
                         const double v = values[at];
                         auto it = m_trigLast.find(port.vr);
                         if (it != m_trigLast.end() && it->second <= 0.0 && v > 0.0
-                            && std::find(m_pendingTriggered.begin(), m_pendingTriggered.end(),
-                                   port.vr)
+                            && std::find(
+                                   m_pendingTriggered.begin(), m_pendingTriggered.end(), port.vr)
                                 == m_pendingTriggered.end()) {
                             m_pendingTriggered.push_back(port.vr);
                         }
@@ -987,8 +986,8 @@ namespace NFlow {
             // Output clocks that ticked join `ticking`; the outputs clocked by a
             // ticking clock are read and kept until their clock ticks again.
             bool
-            readClockedOutputs(std::vector<uint32_t>& ticking, bool queryClocks,
-                SimDiagnostic& diag)
+            readClockedOutputs(
+                std::vector<uint32_t>& ticking, bool queryClocks, SimDiagnostic& diag)
             {
                 std::string err;
                 if (queryClocks && !m_outputClockVrs.empty()) {
@@ -1010,7 +1009,8 @@ namespace NFlow {
                     }
                     if (isTextDataType(t)) {
                         std::vector<std::string> text;
-                        if (!m_instance->getStringValues(p.dataType, { p.vr }, text, err, p.width)) {
+                        if (!m_instance->getStringValues(
+                                p.dataType, { p.vr }, text, err, p.width)) {
                             return fail(diag, "fmu_get", err);
                         }
                         m_clockedOutText[p.vr] = text;

@@ -358,7 +358,8 @@ namespace NFlow {
         // Coordinated FMU initialization: connected FMUs settle their initial
         // values while still in initialization mode, before the first step.
         ctx.t = ctx.tStart;
-        runCoordinatedFmuInitialization(ctx, outputIdx, reg, needsAlgebraicSolve,
+        runCoordinatedFmuInitialization(
+            ctx, outputIdx, reg, needsAlgebraicSolve,
             [&solveAlgebraicSystem]() { solveAlgebraicSystem(); }, couplingMaxIter, couplingTol);
 
         if (useSolverLoop) {

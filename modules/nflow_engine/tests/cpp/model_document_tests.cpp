@@ -108,13 +108,12 @@ TEST_CASE("an nflow-2 model reads its frequencies given in Hz")
     // A Signal Generator keeps its value and states its unit.
     CHECK(d["blocks"][2]["params"]["Frequency"].get<double>() == doctest::Approx(2.0));
     CHECK(d["blocks"][2]["params"]["Units"] == "Hertz");
-    CHECK(d["blocks"][3]["params"]["subsystem"]["blocks"][0]["params"]["Frequency"]
-        == "2*pi*(f)");
+    CHECK(d["blocks"][3]["params"]["subsystem"]["blocks"][0]["params"]["Frequency"] == "2*pi*(f)");
     // A model without format is an nflow-2 model.
     NFlowModelDocument noFormat("m2");
     REQUIRE(NFlowModelDocument::fromJsonString(
-        R"({"blocks":[{"id":"s","type":"sine","params":{"Frequency":1}}],"connections":[]})",
-        "m2", noFormat, err));
+        R"({"blocks":[{"id":"s","type":"sine","params":{"Frequency":1}}],"connections":[]})", "m2",
+        noFormat, err));
     CHECK(noFormat.diagram()["blocks"][0]["params"]["Frequency"].get<double>()
         == doctest::Approx(twoPi));
     // An nflow-3 model is already in rad/s.
@@ -122,8 +121,8 @@ TEST_CASE("an nflow-2 model reads its frequencies given in Hz")
     REQUIRE(NFlowModelDocument::fromJsonString(
         R"({"format":"nflow-3","blocks":[{"id":"s","type":"sine","params":{"Frequency":3}}],"connections":[]})",
         "m3", v3doc, err));
-    CHECK(v3doc.diagram()["blocks"][0]["params"]["Frequency"].get<double>()
-        == doctest::Approx(3.0));
+    CHECK(
+        v3doc.diagram()["blocks"][0]["params"]["Frequency"].get<double>() == doctest::Approx(3.0));
 }
 //=============================================================================
 TEST_CASE("document validates connections and rename rewires")

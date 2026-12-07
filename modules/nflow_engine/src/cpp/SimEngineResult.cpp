@@ -75,7 +75,9 @@ buildSignalPayloadJson(const std::vector<Block>& blocks, const SignalLayout& sig
                 }
                 if (sigTypeIsString(ps.type)) {
                     // String ports carry interned ids: emit the text.
-                    signals += "\"" + escapeJsonString(stringOf(outputs[static_cast<size_t>(ps.offset + k)])) + "\"";
+                    signals += "\""
+                        + escapeJsonString(stringOf(outputs[static_cast<size_t>(ps.offset + k)]))
+                        + "\"";
                     return;
                 }
                 signals += doubleToStr(outputs[static_cast<size_t>(ps.offset + k)]);

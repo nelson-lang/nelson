@@ -19,8 +19,8 @@ namespace Nelson::NFlow {
 // a sine block in Hz: it becomes rad/s (a number is multiplied by 2*pi, an
 // expression f becomes "2*pi*(f)"); a signalGenerator block without Units gets
 // Units "Hertz" (nflow-3 defaults to "rad/sec"). This applies at every
-// subsystem level, and the format becomes "nflow-3". Any other diagram is left unchanged. Returns true when the
-// diagram was migrated.
+// subsystem level, and the format becomes "nflow-3". Any other diagram is left unchanged. Returns
+// true when the diagram was migrated.
 NLSNFLOW_ENGINE_IMPEXP bool
 migrateLegacyDiagram(nlohmann::json& diagram);
 //=============================================================================

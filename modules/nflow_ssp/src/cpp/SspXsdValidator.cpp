@@ -94,8 +94,8 @@ validateXmlFile(const std::wstring& xmlFilename, const std::wstring& xsdFilename
     IssueSink sink;
     sink.issues = &issues;
     xmlSetStructuredErrorFunc(&sink, collectIssue);
-    xmlDocPtr doc = xmlReadMemory(content.data(), static_cast<int>(content.size()),
-        xmlName.c_str(), nullptr, XML_PARSE_NONET | XML_PARSE_HUGE);
+    xmlDocPtr doc = xmlReadMemory(content.data(), static_cast<int>(content.size()), xmlName.c_str(),
+        nullptr, XML_PARSE_NONET | XML_PARSE_HUGE);
     bool valid = false;
     if (doc != nullptr) {
         xmlSchemaValidCtxtPtr validCtxt = xmlSchemaNewValidCtxt(schema);

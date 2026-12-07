@@ -33,7 +33,8 @@ nflow_variantConditionBuiltin(int nLhs, const ArrayOfVector& argIn)
     std::string message;
     bool tf = false;
     try {
-        const nlohmann::json j = text.empty() ? nlohmann::json::object() : nlohmann::json::parse(text);
+        const nlohmann::json j
+            = text.empty() ? nlohmann::json::object() : nlohmann::json::parse(text);
         if (j.is_object()) {
             for (const auto& [k, v] : j.items()) {
                 if (v.is_number()) {

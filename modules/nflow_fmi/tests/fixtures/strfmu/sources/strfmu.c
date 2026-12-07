@@ -186,7 +186,8 @@ fmi2SetReal(fmi2Component c, const fmi2ValueReference vr[], size_t nvr, const fm
 }
 /*=============================================================================*/
 fmi2Status
-fmi2SetInteger(fmi2Component c, const fmi2ValueReference vr[], size_t nvr, const fmi2Integer value[])
+fmi2SetInteger(
+    fmi2Component c, const fmi2ValueReference vr[], size_t nvr, const fmi2Integer value[])
 {
     (void)c;
     (void)vr;
@@ -195,7 +196,8 @@ fmi2SetInteger(fmi2Component c, const fmi2ValueReference vr[], size_t nvr, const
 }
 /*=============================================================================*/
 fmi2Status
-fmi2SetBoolean(fmi2Component c, const fmi2ValueReference vr[], size_t nvr, const fmi2Boolean value[])
+fmi2SetBoolean(
+    fmi2Component c, const fmi2ValueReference vr[], size_t nvr, const fmi2Boolean value[])
 {
     (void)c;
     (void)vr;
@@ -274,7 +276,8 @@ fmi2DeSerializeFMUstate(fmi2Component c, const fmi2Byte bytes[], size_t size, fm
 /*=============================================================================*/
 fmi2Status
 fmi2GetDirectionalDerivative(fmi2Component c, const fmi2ValueReference vUnknown[], size_t nUnknown,
-    const fmi2ValueReference vKnown[], size_t nKnown, const fmi2Real dvKnown[], fmi2Real dvUnknown[])
+    const fmi2ValueReference vKnown[], size_t nKnown, const fmi2Real dvKnown[],
+    fmi2Real dvUnknown[])
 {
     (void)c;
     (void)vUnknown;

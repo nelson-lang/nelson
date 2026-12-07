@@ -689,8 +689,8 @@ namespace NFlow {
                 std::string feSupportErr;
                 if (forEachBodyIsSupported(*st.subsystem, feHasState, feSupportErr) && feHasState) {
                     for (int r = 1; r < feNumIter; ++r) {
-                        st.subsystem->feReplicas.push_back(buildSubsystemInnerState(
-                            *specPtr, innerVars, ctx.dt, outerInWidths, &outerInSigs, nullptr, &ctx));
+                        st.subsystem->feReplicas.push_back(buildSubsystemInnerState(*specPtr,
+                            innerVars, ctx.dt, outerInWidths, &outerInSigs, nullptr, &ctx));
                     }
                     // Continuous inner state needs the DERIVATIVE / ZERO_CROSSING pass per
                     // iteration. A discrete-only body advances in UPDATE.
