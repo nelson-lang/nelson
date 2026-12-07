@@ -18,7 +18,7 @@
 %=============================================================================
 doc = struct();
 doc.version = '1.0.0';
-doc.format = 'nflow-2';
+doc.format = 'nflow-3';
 doc.name = 'pulse_duty_edge';
 doc.runtime = 1.0;
 doc.sampleTime = 0.01;

@@ -168,8 +168,10 @@ namespace NFlow {
         os << "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
         os << "<fmiBuildDescription fmiVersion=\"3.0\">\n";
         os << "  <BuildConfiguration modelIdentifier=\"" << xmlEscape(modelIdentifier) << "\">\n";
+        // fmi3Functions.c includes model.c: one translation unit. Listing model.c
+        // too would define the model functions twice when an importer builds the
+        // FMU from its sources.
         os << "    <SourceFileSet language=\"C99\">\n";
-        os << "      <SourceFile name=\"model.c\"/>\n";
         os << "      <SourceFile name=\"fmi3Functions.c\"/>\n";
         os << "    </SourceFileSet>\n";
         os << "  </BuildConfiguration>\n";

@@ -15,14 +15,14 @@
 % blocks advance once per step either way, so the fixed-step loop produces the
 % same trajectory, to the bit. It now runs.
 %
-% A variable-step solver keeps the refusal, and for a reason: what it would add
-% is event instants located between samples, and locating them needs something
-% to integrate.
+% A variable-step solver runs it too: it integrates a placeholder state of
+% derivative 0, which lets it still locate event instants between samples, and
+% the samples are those of the fixed-step loop.
 %=============================================================================
 function [ok, msg, y] = run_with(solver)
   d = struct();
   d.version = '1.0.0';
-  d.format = 'nflow-2';
+  d.format = 'nflow-3';
   d.name = 'solver_without_state';
   % The engine floors a duration at ten base steps, so ask for the ten.
   d.runtime = 1.0;
@@ -72,16 +72,19 @@ for s = {'ode1', 'ode4'}
   assert_istrue(max(abs(y - yd)) < 1e-12);
 end
 %=============================================================================
-% A variable-step solver still says no, and says what it is missing.
-[okv, msgv] = run_with('ode45');
-assert_isfalse(okv);
-assert_istrue(~isempty(strfind(msgv, 'continuous states')));
+% A variable-step solver gives the same answer.
+for s = {'ode45', 'variableStiff', 'dae'}
+  [okv, msgv, yv] = run_with(s{1});
+  assert_istrue(okv);
+  assert_isequal(numel(yv), numel(yd));
+  assert_istrue(max(abs(yv - yd)) < 1e-12);
+end
 %=============================================================================
 % And a diagram that does have something to integrate is untouched: ode4 runs
 % it through the solver loop as before.
 di = struct();
 di.version = '1.0.0';
-di.format = 'nflow-2';
+di.format = 'nflow-3';
 di.name = 'solver_with_state';
 di.runtime = 1.0;
 di.sampleTime = 0.01;

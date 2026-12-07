@@ -126,7 +126,7 @@ public:
     bool
     getBlockPosition(const std::string& blockName, double& x, double& y, double& x2, double& y2,
         std::string& err) const;
-    // Model-level params: Name, StopTime, SampleTime, AutoRoute, Locked,
+    // Model-level params: Name, StartTime, StopTime, SampleTime, AutoRoute, Locked,
     // ScreenColor, Variables (Dirty is read-only).
     bool
     setModelParam(const std::string& key, const std::string& value, std::string& err);
@@ -146,7 +146,7 @@ public:
     // Join two named physical pins into one acausal node. The pins are named
     // physical pins (e.g. "p", "flange", "port"), not numbered signal ports.
     // Stored in the top-level physicalWires array as { "pins": ["Block.pin", ...] },
-    // matching the .nflow-2 schema. Calls that share a pin merge into one node, so
+    // matching the .nflow schema. Calls that share a pin merge into one node, so
     // a node joining three or more pins is built from successive two-pin calls.
     bool
     addPhysicalWire(const std::string& blockA, const std::string& pinA, const std::string& blockB,

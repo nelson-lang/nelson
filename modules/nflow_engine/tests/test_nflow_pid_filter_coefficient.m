@@ -19,7 +19,7 @@
 function d = pid_doc(D, N, solver, dt)
   d = struct();
   d.version = '1.0.0';
-  d.format = 'nflow-2';
+  d.format = 'nflow-3';
   d.name = 'pid_filter';
   d.runtime = 1.5;
   d.sampleTime = dt;

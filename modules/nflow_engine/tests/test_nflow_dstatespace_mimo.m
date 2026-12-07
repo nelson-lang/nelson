@@ -19,7 +19,7 @@
 function y = dss_run(params, uValue, stop, dt)
   d = struct();
   d.version = '1.0.0';
-  d.format = 'nflow-2';
+  d.format = 'nflow-3';
   d.name = 'dstatespace_mimo';
   d.runtime = stop;
   d.sampleTime = dt;

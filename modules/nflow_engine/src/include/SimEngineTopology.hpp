@@ -35,6 +35,7 @@ struct ModelTopology
     std::unordered_map<std::string, double> variables;
     BusRegistry busRegistry;
     double dt = 0.01;
+    double tStart = 0.0; // model StartTime
     int samples = 0;
     std::unordered_map<std::string, std::string> labelSinks;
     SignalLayout sigLayout;

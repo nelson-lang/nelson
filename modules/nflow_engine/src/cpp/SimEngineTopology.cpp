@@ -104,9 +104,16 @@ buildModelTopology(const nlohmann::json& originalDiagram, ModelTopology& out)
     } else if (diagram.contains(nflow::kRuntime) && diagram[nflow::kRuntime].is_number()) {
         duration = diagram[nflow::kRuntime].get<double>();
     }
-    duration = std::max(duration, dt * 10.0);
+    // Start time (StartTime, nflow-3 "startTime"): the run covers
+    // [startTime, stop time]; the samples count the span, not the stop time.
+    double tStart = 0.0;
+    if (diagram.contains("startTime") && diagram["startTime"].is_number()) {
+        tStart = diagram["startTime"].get<double>();
+    }
+    double span = duration - tStart;
+    span = std::max(span, dt * 10.0);
 
-    int samples = (int)std::floor(duration / dt);
+    int samples = (int)std::floor(span / dt + 1e-9);
 
     std::vector<SignalConn> connList;
     if (diagram.contains(nflow::kConnections) && diagram[nflow::kConnections].is_array()) {
@@ -197,6 +204,7 @@ buildModelTopology(const nlohmann::json& originalDiagram, ModelTopology& out)
     out.busRegistry = std::move(busRegistry);
     out.dt = dt;
     out.samples = samples;
+    out.tStart = tStart;
     out.labelSinks = std::move(labelSinks);
     out.sigLayout = std::move(sigLayout);
     out.outputBase = std::move(outputBase);

@@ -21,7 +21,7 @@ runFixedStepLoop(FixedStepLoopCtx& c)
 {
     using Clock = std::chrono::steady_clock;
     for (int step = 0; step <= c.samples; ++step) {
-        double t = step * c.dt;
+        double t = c.ctx.tStart + step * c.dt;
         c.ctx.t = t;
         c.ctx.stepIndex = step; // major-step index (stable across this step)
         std::fill(c.outputs.begin(), c.outputs.end(), 0.0);
@@ -113,9 +113,10 @@ runFixedStepLoop(FixedStepLoopCtx& c)
                         Clock::now() - c.simWallStart - c.pauseOffset)
                                              .count();
                     wallSimTime = std::min(wallSimTime, (step + 1) * c.dt);
-                    wallSimTime = std::max(wallSimTime, t);
+                    wallSimTime = std::max(wallSimTime, step * c.dt);
                     const double prog = (tEnd > 0.0) ? wallSimTime / tEnd : 1.0;
-                    publishSimProgress(*c.progress, c.onProgress, prog, wallSimTime, c.time,
+                    publishSimProgress(*c.progress, c.onProgress, prog, c.ctx.tStart + wallSimTime,
+                        c.time,
                         c.blocks, c.blockState, c.inputIds, false);
                 }
                 auto now = Clock::now();
@@ -158,7 +159,8 @@ runFixedStepLoop(FixedStepLoopCtx& c)
             bool didIterate = c.iterativeCoupling
                 && runIterativeCoupledUpdate(
                     c.ctx, c.updateIdx, c.outputIdx, c.reg, c.needsAlgebraicSolve,
-                    [&c]() { c.solveAlgebraicSystem(); }, c.couplingMaxIter, c.couplingTol);
+                    [&c]() { c.solveAlgebraicSystem(); }, c.couplingMaxIter, c.couplingTol,
+                    c.couplingNewton);
             if (!didIterate) {
                 for (int i : c.updateIdx) {
                     // Multi-rate: a slower block updates only on its sample hit; OUTPUT

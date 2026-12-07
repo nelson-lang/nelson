@@ -18,7 +18,7 @@
 % x' = -x with x(0) = 2, y = x  ->  y(t) = 2 exp(-t).
 doc = struct();
 doc.version = '1.0.0';
-doc.format = 'nflow-2';
+doc.format = 'nflow-3';
 doc.name = 'statespace_initial_condition';
 doc.runtime = 1.0;
 doc.sampleTime = 0.001;

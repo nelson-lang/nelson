@@ -13,6 +13,8 @@
 #include "SimEngineTypes.hpp"
 #include "SimEngineBusTypes.hpp"
 #include "SimEngineCoupling.hpp" // iterative co-simulation coupling (opt-in)
+#include "SimEngineStrings.hpp" // string signal table
+#include "SimEngineStructural.hpp" // variant subsystems and model references
 #include "SimEngineResult.hpp" // result-JSON assembly helpers
 #include "SimEngineFixedStep.hpp" // legacy fixed-step macro loop
 #include "SimEngineSolverLoop.hpp" // RHS-based (CVODES / fixed-RK) solver loop
@@ -78,6 +80,9 @@ namespace NFlow {
         const SimProgressCallback& onProgress, const std::function<bool()>& isCancelled,
         const std::function<bool()>& isPaused)
     {
+        // String signals: interned texts live for the whole run (result
+        // assembly included).
+        StringTableScope stringScope;
         json diagram;
         try {
             diagram = json::parse(diagramJson);
@@ -88,6 +93,17 @@ namespace NFlow {
 
         // "on" blocks are removed from the run; "through" blocks are bypassed.
         applyCommentedBlocks(diagram);
+
+        // Variant subsystems take their active choice and model references the
+        // referenced model, both as plain subsystems.
+        {
+            const std::string structuralError = applyStructuralBlocks(diagram);
+            if (!structuralError.empty()) {
+                json err = { { "status", "error" }, { "reason", structuralError },
+                    { "scopes", json::array() } };
+                return err.dump();
+            }
+        }
 
         // Builtins must be registered before the signal layout: dimension rules live in
         // the block metadata.
@@ -141,7 +157,8 @@ namespace NFlow {
         SimCtx ctx { blocks, inputIds, outputBase, labelSinks, nameToId, blockState, outputs,
             variables, dt, 0.0 };
         // Final simulated time; handlers (e.g. an FMU block) must not advance past it.
-        ctx.tEnd = samples * dt;
+        ctx.tStart = topo.tStart;
+        ctx.tEnd = topo.tStart + samples * dt;
         ctx.sigs = &sigLayout.sigs;
         ctx.portBase = &sigLayout.portBase;
         ctx.inputSigs = &sigLayout.inputSigs;
@@ -252,6 +269,21 @@ namespace NFlow {
                         blockState, inputIds, "");
                 }
             }
+            if (diagram.contains("startTime") && diagram["startTime"].is_number()) {
+                const double tStart = diagram["startTime"].get<double>();
+                double tStop = 10.0;
+                if (diagram.contains(nflow::kDuration) && diagram[nflow::kDuration].is_number()) {
+                    tStop = diagram[nflow::kDuration].get<double>();
+                } else if (diagram.contains(nflow::kRuntime)
+                    && diagram[nflow::kRuntime].is_number()) {
+                    tStop = diagram[nflow::kRuntime].get<double>();
+                }
+                if (!(tStop > tStart)) {
+                    return buildOutputJson("error",
+                        "the stop time must be greater than the start time 'startTime'", noTime,
+                        blocks, blockState, inputIds, "");
+                }
+            }
             const std::string structureError = diagramStructureError(diagram);
             if (!structureError.empty()) {
                 return buildOutputJson(
@@ -263,6 +295,7 @@ namespace NFlow {
         const bool iterativeCoupling = runCfg.iterativeCoupling;
         const int couplingMaxIter = runCfg.couplingMaxIter;
         const double couplingTol = runCfg.couplingTol;
+        const bool couplingNewton = runCfg.couplingNewton;
 
         // Physical islands use the IDAS residual form only under 'dae'/'idas'. The other
         // loops run them in the embedded implicit-step mode: DERIVATIVE freezes the island
@@ -288,8 +321,8 @@ namespace NFlow {
         const bool solverIsFixedRk = runCfg.solverIsFixedRk;
         // A fixed-step RK stepper with nothing to integrate runs the fixed-step loop: with
         // an empty state vector every stage is a no-op, so the trajectory is the same.
-        // A variable-step solver keeps the refusal: it locates event instants between
-        // samples and needs something to integrate.
+        // A variable-step solver keeps the solver loop, which integrates a placeholder
+        // state so it still locates the event instants between samples.
         const bool noContinuousState
             = (buildStateLayout(blocks, blockState, reg, variables).totalContinuous == 0);
         const bool useSolverLoop = runCfg.useSolverLoop && !(solverIsFixedRk && noContinuousState);
@@ -322,6 +355,12 @@ namespace NFlow {
                 sigLayout, outputs, hasLabelBlocks, resolveLabelSources, algFailBlocks, updateRate);
         };
 
+        // Coordinated FMU initialization: connected FMUs settle their initial
+        // values while still in initialization mode, before the first step.
+        ctx.t = ctx.tStart;
+        runCoordinatedFmuInitialization(ctx, outputIdx, reg, needsAlgebraicSolve,
+            [&solveAlgebraicSystem]() { solveAlgebraicSystem(); }, couplingMaxIter, couplingTol);
+
         if (useSolverLoop) {
             // algLoopFailed and stopRequested are set through the shared references and handled
             // after this block.
@@ -339,8 +378,8 @@ namespace NFlow {
                 inputIds, algOrdered, outputIdx, afterStepIdx, updateIdx, time, dt, samples,
                 needsAlgebraicSolve, algLoopFailed, algLoopTime, progressPtr, effectiveOnProgress,
                 isCancelled, isPaused, useRealTime, simWallStart, pauseOffset, iterativeCoupling,
-                couplingMaxIter, couplingTol, solveAlgebraicSystem, applySimEvents, cancelledResult,
-                updateRate, sched.eventIdx };
+                couplingMaxIter, couplingTol, couplingNewton, solveAlgebraicSystem, applySimEvents,
+                cancelledResult, updateRate, sched.eventIdx };
             if (auto early = runFixedStepLoop(fsc)) {
                 return *early;
             }

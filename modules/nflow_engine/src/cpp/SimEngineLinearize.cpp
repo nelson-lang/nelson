@@ -20,6 +20,7 @@
 #include "nlohmann/json.hpp"
 #include "SimEngine.hpp"
 #include "SimEngineTopology.hpp"
+#include "SimEngineStructural.hpp"
 #include "SimEngineSchedule.hpp"
 #include "SimEngineInit.hpp"
 #include "SimEngineLabels.hpp"
@@ -52,6 +53,8 @@ linearizeModel(const std::string& diagramJson)
     } catch (const std::exception& ex) {
         return linErr(std::string("JSON parse error: ") + ex.what());
     }
+    // An nflow-2 model (sine Frequency in Hz) is read as nflow-3.
+    migrateLegacyDiagram(diagram);
 
     // linmod / trim use Label Sinks as the model outputs, but buildModelTopology
     // still requires a scope/display/toWorkspace sink. Inject an inert scope when

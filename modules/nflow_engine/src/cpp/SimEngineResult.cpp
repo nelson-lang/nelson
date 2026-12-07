@@ -9,6 +9,7 @@
 //=============================================================================
 #include "SimEngineResult.hpp"
 #include "JsonStringEscape.hpp"
+#include "SimEngineStrings.hpp"
 #include <algorithm>
 #include <cstdio>
 #include <functional>
@@ -70,6 +71,11 @@ buildSignalPayloadJson(const std::vector<Block>& blocks, const SignalLayout& sig
                     } else {
                         signals += std::to_string(v);
                     }
+                    return;
+                }
+                if (sigTypeIsString(ps.type)) {
+                    // String ports carry interned ids: emit the text.
+                    signals += "\"" + escapeJsonString(stringOf(outputs[static_cast<size_t>(ps.offset + k)])) + "\"";
                     return;
                 }
                 signals += doubleToStr(outputs[static_cast<size_t>(ps.offset + k)]);

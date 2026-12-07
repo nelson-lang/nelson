@@ -10,7 +10,7 @@
 % documentJson = NFlow.internal.expandModelica(documentJson)
 %
 % Expand every top-level `modelica` block in a model's JSON into an `fmu` block:
-% the Modelica source is compiled to an FMU with OpenModelica (modelicaToFmu) and
+% the Modelica source is compiled to an FMU with OpenModelica (NFlow.modelica.toFmu) and
 % the block is rewritten to type "fmu" pointing at the produced .fmu, so the
 % engine (which knows nothing about Modelica) simulates a plain FMU diagram.
 %
@@ -21,7 +21,7 @@
 % collapse subsystem inner diagrams. A modelica block has no inner diagram, so
 % decoding a single modelica element on its own is safe.
 %
-% If a modelica block is present but OpenModelica cannot build it, modelicaToFmu
+% If a modelica block is present but OpenModelica cannot build it, NFlow.modelica.toFmu
 % raises (Nelson:nflow_engine:modelicaUnavailable / :modelicaCompileFailed) and the
 % simulation is blocked, as specified.
 %=============================================================================
@@ -48,10 +48,19 @@ function documentJson = expandModelica(documentJson)
       continue % not a modelica block -> keep verbatim
     end
     b = jsondecode(e); % safe: a single block object, no array
+    if isfield(b, 'type') && strcmp(b.type, 'subsystem')
+      % The blocks of a subsystem are expanded in place.
+      sub = nflow_expand_subsystem(e);
+      if ~strcmp(sub, e)
+        elems{k} = sub;
+        changed = true;
+      end
+      continue
+    end
     if ~isfield(b, 'type') || ~strcmp(b.type, 'modelica')
       continue % 'modelica' appeared elsewhere (e.g. a name)
     end
-    elems{k} = nflow_modelica_block_to_fmu(b);
+    elems{k} = nflow_modelica_block_to_fmu(b, e);
     changed = true;
   end
   if ~changed
@@ -61,11 +70,31 @@ function documentJson = expandModelica(documentJson)
   documentJson = [documentJson(1:openIdx), newInner, documentJson(closeIdx:end)];
 end
 %=============================================================================
-function s = nflow_modelica_block_to_fmu(b)
+function e = nflow_expand_subsystem(e)
+  % Expand the Modelica blocks of params.subsystem, keeping the rest verbatim.
+  pspan = nflow_json_toplevel_array_span(e, 'params', '{');
+  if isempty(pspan)
+    return
+  end
+  ps = e(pspan(1):pspan(2));
+  sspan = nflow_json_toplevel_array_span(ps, 'subsystem', '{');
+  if isempty(sspan)
+    return
+  end
+  sub = ps(sspan(1):sspan(2));
+  newSub = NFlow.internal.expandModelica(sub);
+  if strcmp(newSub, sub)
+    return
+  end
+  ps = [ps(1:sspan(1) - 1), newSub, ps(sspan(2) + 1:end)];
+  e = [e(1:pspan(1) - 1), ps, e(pspan(2) + 1:end)];
+end
+%=============================================================================
+function s = nflow_modelica_block_to_fmu(b, e)
   % Compile the Modelica source and produce the replacement fmu-block JSON.
-  if ~nflow_have_function('modelicaToFmu')
+  if ~nflow_have_function('NFlow.modelica.toFmu')
     error('Nelson:nflow_engine:modelicaUnavailable', ...
-      ['The model contains a Modelica block but the nflow_fmi module (modelicaToFmu) ', ...
+      ['The model contains a Modelica block but the nflow_fmi module (NFlow.modelica.toFmu) ', ...
       'is not loaded. Load nflow_fmi to use Modelica blocks.']);
   end
   params = struct();
@@ -76,7 +105,7 @@ function s = nflow_modelica_block_to_fmu(b)
   % parameter, either of which may be present-but-empty (the manifest defaults
   % both to ""). Pick the first NON-EMPTY one in priority order, so an empty
   % inline source falls through to the file path (and vice versa) instead of
-  % shadowing it. modelicaToFmu accepts a path or inline text interchangeably.
+  % shadowing it. NFlow.modelica.toFmu accepts a path or inline text interchangeably.
   source = nflow_modelica_first_nonempty(params, ...
     {'source', 'ModelicaSource', 'file', 'ModelicaFile'});
   if isempty(source)
@@ -86,16 +115,26 @@ function s = nflow_modelica_block_to_fmu(b)
   end
   modelName = nflow_modelica_first_nonempty(params, {'modelName', 'ModelName'});
 
-  fmu = modelicaToFmu(source, modelName);
+  fmu = NFlow.modelica.toFmu(source, modelName);
 
-  % Build the replacement block: same id/inputs/outputs, type fmu, params.path.
-  nb = struct();
-  nb.id = nflow_block_id(b);
-  nb.type = 'fmu';
-  if isfield(b, 'inputs'); nb.inputs = b.inputs; end
-  if isfield(b, 'outputs'); nb.outputs = b.outputs; end
-  nb.params = struct('path', strrep(fmu, '\', '/'));
-  s = jsonencode(nb);
+  % The replacement block keeps the text of the Modelica block (id, ports,
+  % position and parameters such as inputNames, outputNames, parameterValues
+  % or SampleTime, whose keys are kept as written), with type fmu and
+  % params.path set to the compiled FMU.
+  pathJson = ['"path":', jsonencode(strrep(fmu, '\', '/'))];
+  pspan = nflow_json_toplevel_array_span(e, 'params', '{');
+  if isempty(pspan)
+    s = [e(1:end - 1), ',"params":{', pathJson, '}}'];
+  else
+    body = strtrim(e(pspan(1) + 1:pspan(2) - 1));
+    if isempty(body)
+      ps = ['{', pathJson, '}'];
+    else
+      ps = ['{', pathJson, ',', e(pspan(1) + 1:pspan(2))];
+    end
+    s = [e(1:pspan(1) - 1), ps, e(pspan(2) + 1:end)];
+  end
+  s = regexprep(s, '"type"\s*:\s*"modelica"', '"type":"fmu"', 'once');
 end
 %=============================================================================
 function id = nflow_block_id(b)
@@ -123,7 +162,11 @@ function tf = nflow_have_function(name)
   tf = (exist(name) == 2) || (exist(name) == 5) || (exist(name) == 6);
 end
 %=============================================================================
-function span = nflow_json_toplevel_array_span(s, key)
+function span = nflow_json_toplevel_array_span(s, key, opener)
+  % Span of the value of key (an array, or an object when opener is '{').
+  if nargin < 3
+    opener = '[';
+  end
   % Return [openBracketIndex, closeBracketIndex] of the value array of the
   % top-level (root-object depth 1) key `key`, or [] if not found.
   span = [];
@@ -155,7 +198,7 @@ function span = nflow_json_toplevel_array_span(s, key)
         if j <= n && s(j) == ':'
           j = j + 1;
           while j <= n && nflow_is_ws(s(j)); j = j + 1; end
-          if j <= n && s(j) == '['
+          if j <= n && s(j) == opener
             span = [j, nflow_json_match_bracket(s, j)];
             return
           end

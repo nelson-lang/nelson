@@ -31,7 +31,7 @@ end
 function d = local_doc()
   d = struct();
   d.version = '1.0.0';
-  d.format = 'nflow-2';
+  d.format = 'nflow-3';
   d.name = 'run_configuration';
   d.runtime = 0.3;
   d.sampleTime = 0.1;

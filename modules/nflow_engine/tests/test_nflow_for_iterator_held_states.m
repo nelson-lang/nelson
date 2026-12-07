@@ -41,7 +41,7 @@ function y = fi_run(n, policy)
   end
   d = struct();
   d.version = '1.0.0';
-  d.format = 'nflow-2';
+  d.format = 'nflow-3';
   d.name = 'for_iterator_states';
   d.runtime = 1.0;
   d.sampleTime = 0.1;

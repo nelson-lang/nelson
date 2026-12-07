@@ -40,7 +40,7 @@ inner.externalOutputs = {struct('id', 'out1', 'name', 'out1'), ...
 
 doc = struct();
 doc.version = '1.0.0';
-doc.format = 'nflow-2';
+doc.format = 'nflow-3';
 doc.name = 'ports_from_connections';
 doc.runtime = 0.05;
 doc.sampleTime = 0.01;
@@ -73,7 +73,7 @@ rmfile(model);
 % A demux whose port count lives only in its 'Outputs' parameter.
 doc2 = struct();
 doc2.version = '1.0.0';
-doc2.format = 'nflow-2';
+doc2.format = 'nflow-3';
 doc2.name = 'demux_outputs_param';
 doc2.runtime = 0.05;
 doc2.sampleTime = 0.01;

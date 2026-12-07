@@ -19,7 +19,7 @@
 %=============================================================================
 doc = struct();
 doc.version = '1.0.0';
-doc.format = 'nflow-2';
+doc.format = 'nflow-3';
 doc.name = 'pid_derivative_under_solver';
 doc.runtime = 1.0;
 doc.sampleTime = 0.01;
@@ -79,7 +79,7 @@ rmfile(model2);
 % is zero at the first sample (nothing behind it to difference against).
 doc3 = struct();
 doc3.version = '1.0.0';
-doc3.format = 'nflow-2';
+doc3.format = 'nflow-3';
 doc3.name = 'pid_fixed_step';
 doc3.runtime = 0.6;
 doc3.sampleTime = 0.1;

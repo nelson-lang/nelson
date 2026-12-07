@@ -107,6 +107,11 @@ namespace NFlow {
         if (diagram.contains("couplingTol") && diagram["couplingTol"].is_number()) {
             cfg.couplingTol = diagram["couplingTol"].get<double>();
         }
+        // "fixedPoint" (default) iterates the coupled step; "newton" solves the
+        // coupling equations with a finite-difference Jacobian.
+        if (diagram.contains("couplingMethod") && diagram["couplingMethod"].is_string()) {
+            cfg.couplingNewton = diagram["couplingMethod"].get<std::string>() == "newton";
+        }
 
         // An absent/"discrete" solver uses the fused fixed-step loop. The RHS-based
         // solver loop serves ode1/ode4 (FixedStepBackend over the shared graph RHS)

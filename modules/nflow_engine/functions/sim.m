@@ -13,9 +13,11 @@ function varargout = sim(model, varargin)
   %   out = sim(model)
   %   out = sim(model, 'StopTime', T)
   %   out = sim(model, 'StopTime', T, 'SampleTime', dt)
+  %   out = sim(model, 'StartTime', T0, 'StopTime', T)
   %
   %   model is a loaded system (name or handle) or the path to a .nflow file.
-  %   'StopTime' and 'SampleTime' override the values stored in the model.
+  %   'StartTime', 'StopTime' and 'SampleTime' override the values stored in
+  %   the model. The run covers [StartTime, StopTime].
   %
   %   out is a structure holding the simulation results: one field per
   %   To Workspace block (its VariableName), plus 'tout' (the time vector).
@@ -32,7 +34,7 @@ function varargout = sim(model, varargin)
   nargoutchk(0, 1);
 
   options = sim_parse_options(varargin);
-  documentJson = sim_model_json(model);
+  [documentJson, baseDir] = sim_model_json(model);
   documentJson = prepare_model_json(documentJson);
   % Decoded only to read scalar defaults and to map To Workspace outputs; the
   % blocks/connections are NOT re-encoded from here. jsondecode homogenizes a
@@ -51,9 +53,18 @@ function varargout = sim(model, varargin)
   if isfield(options, 'SampleTime')
     sampleTime = options.SampleTime;
   end
+  startTime = sim_field(document, 'startTime', 0);
+  if isfield(options, 'StartTime')
+    startTime = options.StartTime;
+  end
   overrides.sampleTime = sampleTime;
+  overrides.startTime = startTime;
   overrides.duration = duration;
   overrides.variables = sim_variables(document);
+  % Relative asset paths (FMU packages) resolve against the model's folder.
+  if ~isempty(baseDir) && ~(isfield(document, 'baseDir') && ~isempty(document.baseDir))
+    overrides.baseDir = baseDir;
+  end
 
   % Forward the solver configuration stored in the model (a variable-step /
   % ode1 / ode4 name plus optional tolerances), overridable per call. Without
@@ -114,7 +125,7 @@ function options = sim_parse_options(args)
     name = char(name);
     value = args{k + 1};
     switch name
-      case {'StopTime', 'SampleTime', 'RelTol', 'AbsTol', 'MaxStep'}
+      case {'StartTime', 'StopTime', 'SampleTime', 'RelTol', 'AbsTol', 'MaxStep'}
         if (ischar(value) || isstring(value))
           value = str2double(char(value));
         end
@@ -134,11 +145,14 @@ function options = sim_parse_options(args)
   end
 end
 %=============================================================================
-function documentJson = sim_model_json(model)
+function [documentJson, baseDir] = sim_model_json(model)
   % A loaded model (handle or name) is snapshotted to a temp file; otherwise
-  % the argument is treated as a .nflow file path.
+  % the argument is treated as a .nflow file path. baseDir is the folder of
+  % the model file ('' when unknown).
+  baseDir = '';
   if isnumeric(model) && isscalar(model)
     documentJson = sim_snapshot(model);
+    baseDir = sim_loaded_dir(model);
     return
   end
   if ~(ischar(model) || (isstring(model) && isscalar(model)))
@@ -147,6 +161,7 @@ function documentJson = sim_model_json(model)
   name = char(model);
   if bdIsLoaded(name)
     documentJson = sim_snapshot(name);
+    baseDir = sim_loaded_dir(name);
     return
   end
   filename = name;
@@ -160,32 +175,46 @@ function documentJson = sim_model_json(model)
       'Model ''%s'' is not a loaded system nor an existing .nflow file.', name);
   end
   documentJson = fileread(filename);
+  baseDir = fileparts(sim_absolute_path(filename));
+end
+%=============================================================================
+function p = sim_absolute_path(p)
+  if isempty(regexp(p, '^([A-Za-z]:)?[\\/]', 'once'))
+    p = fullfile(pwd(), p);
+  end
+end
+%=============================================================================
+function d = sim_loaded_dir(model)
+  d = '';
+  try
+    f = get_param(model, 'FileName');
+    if (ischar(f) || isstring(f)) && ~isempty(char(f))
+      d = fileparts(sim_absolute_path(char(f)));
+    end
+  catch
+    d = '';
+  end
 end
 %=============================================================================
 function documentJson = sim_snapshot(model)
-  target = [tempname(), '.nflow'];
-  cleanup = onCleanup(@() sim_delete_snapshot(target));
-  save_system(model, target);
-  documentJson = fileread(target);
-end
-%=============================================================================
-function sim_delete_snapshot(target)
-  if isfile(target)
-    delete(target);
-  end
+  % The loaded model as JSON; its file name and dirty flag are unchanged.
+  documentJson = __nflow_model_json__(model);
 end
 %=============================================================================
 function variables = sim_variables(document)
   % The on-disk 'variables' field is a text blob of 'name = value' lines; keep
   % only the numeric-scalar assignments. A sim-input object (struct) passes
   % through unchanged.
-  variables = struct();
+  variables = sim_parameters(document);
   if ~isfield(document, 'variables')
     return
   end
   raw = document.variables;
   if isstruct(raw)
-    variables = raw;
+    f = fieldnames(raw);
+    for k = 1:numel(f)
+      variables.(f{k}) = raw.(f{k});
+    end
     return
   end
   if ~(ischar(raw) || isstring(raw))
@@ -201,6 +230,72 @@ function variables = sim_variables(document)
         variables.(tokens{1}) = value;
       end
     end
+  end
+end
+%=============================================================================
+function variables = sim_parameters(document)
+  % Typed model parameters ('parameters': name, value and optional dataType,
+  % unit, min, max, description). The value is checked against min and max
+  % and stored with its data type; an assignment of the same name in the
+  % 'variables' text overrides it.
+  variables = struct();
+  if ~isfield(document, 'parameters') || isempty(document.parameters)
+    return
+  end
+  list = document.parameters;
+  if isstruct(list)
+    list = num2cell(list);
+  end
+  for k = 1:numel(list)
+    p = list{k};
+    if ~isstruct(p) || ~isfield(p, 'name') || ~isfield(p, 'value')
+      error('Nelson:nflow_engine:invalidParameter', 'Model parameter %d needs a name and a value.', k);
+    end
+    name = char(p.name);
+    value = p.value;
+    if iscell(value)
+      value = cell2mat(value);
+    end
+    if islogical(value)
+      value = double(value);
+    end
+    if ~isnumeric(value)
+      error('Nelson:nflow_engine:invalidParameter', 'Model parameter ''%s'' has no numeric value.', name);
+    end
+    value = double(value);
+    if isfield(p, 'min') && ~isempty(p.min) && any(value(:) < double(p.min))
+      error('Nelson:nflow_engine:parameterOutOfRange', ...
+        'Model parameter ''%s'' is below its minimum %g.', name, double(p.min));
+    end
+    if isfield(p, 'max') && ~isempty(p.max) && any(value(:) > double(p.max))
+      error('Nelson:nflow_engine:parameterOutOfRange', ...
+        'Model parameter ''%s'' is above its maximum %g.', name, double(p.max));
+    end
+    if isfield(p, 'dataType') && ~isempty(p.dataType)
+      value = sim_cast(value, char(p.dataType), name);
+    end
+    variables.(name) = value;
+  end
+end
+%=============================================================================
+function value = sim_cast(value, dataType, name)
+  % The value as the data type stores it, in double precision.
+  switch lower(dataType)
+    case {'double', 'auto'}
+    case 'single'
+      value = double(single(value));
+    case {'int8', 'int16', 'int32', 'int64', 'uint8', 'uint16', 'uint32', 'uint64'}
+      cast = double(feval(lower(dataType), value));
+      if any(cast(:) ~= value(:))
+        error('Nelson:nflow_engine:parameterType', ...
+          'Model parameter ''%s'' is not representable as %s.', name, dataType);
+      end
+      value = cast;
+    case {'boolean', 'logical'}
+      value = double(value ~= 0);
+    otherwise
+      error('Nelson:nflow_engine:parameterType', ...
+        'Model parameter ''%s'' has an unsupported data type ''%s''.', name, dataType);
   end
 end
 %=============================================================================

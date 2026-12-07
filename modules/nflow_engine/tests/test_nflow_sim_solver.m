@@ -20,19 +20,21 @@ out = sim(model);
 asserts.istrue(isstruct(out));
 asserts.istrue(isfield(out, 'tout'));
 
-% A continuous solver is now forwarded. This model has no continuous state, so
-% the engine rejects a VARIABLE-step solver with a clear message, which proves
-% the Solver option reached the engine instead of being silently dropped.
-% ode1 / ode4 no longer serve as that proof: with nothing to integrate they are
-% the fixed-step loop to the bit, so they run rather than refuse.
+% A continuous solver is forwarded. This model has no continuous state: a
+% variable-step solver still runs it (the solver integrates a placeholder
+% state) and gives the samples of the fixed-step loop.
+out3 = sim(model, 'Solver', 'ode45');
+asserts.isequal(out3.tout(:), out.tout(:));
+asserts.isequal(out3.simout.signals.values(:), out.simout.signals.values(:));
+% An unknown solver name reaches the engine, which names it: the Solver option
+% is not silently dropped.
 msg = '';
 try
-  sim(model, 'Solver', 'ode45');
+  sim(model, 'Solver', 'odeUnknown');
 catch e
-  msg = lower(e.message);
+  msg = e.message;
 end
-asserts.istrue(~isempty(msg));
-asserts.istrue(~isempty(strfind(msg, 'continuous')) || ~isempty(strfind(msg, 'solver')));
+asserts.istrue(~isempty(strfind(msg, 'odeUnknown')));
 
 % 'discrete' is treated as no solver (keeps the fixed-step path) and runs fine.
 out2 = sim(model, 'Solver', 'discrete');

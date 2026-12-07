@@ -18,7 +18,7 @@
 function d = local_doc(gainValue, variables)
   d = struct();
   d.version = '1.0.0';
-  d.format = 'nflow-2';
+  d.format = 'nflow-3';
   d.name = 'param_names_nothing';
   d.runtime = 0.3;
   d.sampleTime = 0.1;
@@ -96,7 +96,7 @@ inner.externalOutputs = {struct('id', 'out1', 'name', 'out1')};
 
 ds = struct();
 ds.version = '1.0.0';
-ds.format = 'nflow-2';
+ds.format = 'nflow-3';
 ds.name = 'param_names_nothing_inner';
 ds.runtime = 0.3;
 ds.sampleTime = 0.1;

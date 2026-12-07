@@ -145,6 +145,13 @@ namespace NFlow {
                 }
                 payload.exactType = entry.value("exactType", std::string {});
             }
+            if (entry.contains("valuesString") && entry["valuesString"].is_array()) {
+                for (const auto& v : entry["valuesString"]) {
+                    payload.valuesString.push_back(
+                        v.is_string() ? v.get<std::string>() : std::string());
+                }
+                payload.exactType = "string";
+            }
             std::string errorMessage;
             if (!writeWorkspaceVariable(payload, errorMessage)) {
                 errors.push_back("toWorkspace '" + payload.variableName + "': " + errorMessage);

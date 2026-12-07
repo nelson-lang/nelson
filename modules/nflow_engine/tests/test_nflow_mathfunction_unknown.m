@@ -17,7 +17,7 @@
 %=============================================================================
 doc = struct();
 doc.version = '1.0.0';
-doc.format = 'nflow-2';
+doc.format = 'nflow-3';
 doc.name = 'mathfunction_unknown';
 doc.runtime = 0.05;
 doc.sampleTime = 0.01;

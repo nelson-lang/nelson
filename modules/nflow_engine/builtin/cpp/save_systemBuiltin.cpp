@@ -12,6 +12,7 @@
 #include "Error.hpp"
 #include "ErrorID.hpp"
 #include "i18n.hpp"
+#include "characters_encoding.hpp"
 #include "InputOutputArgumentsCheckers.hpp"
 #include <filesystem>
 #include <fstream>
@@ -75,6 +76,20 @@ writeFileAtomic(const fs::path& target, const std::string& content)
                 target.string());
         }
     }
+}
+//=============================================================================
+// The model document as a .nflow JSON text. Unlike save_system to a temporary
+// file, the file name and the dirty flag of the model are left unchanged.
+ArrayOfVector
+nflow_modelJsonBuiltin(int nLhs, const ArrayOfVector& argIn)
+{
+    nargincheck(argIn, 1, 1);
+    nargoutcheck(nLhs, 0, 1);
+    std::string modelName;
+    NFlowModelDocument& doc = requireModel(argIn[0], modelName);
+    ArrayOfVector retval;
+    retval << ArrayOf::characterArray(utf8_to_wstring(doc.toJsonString()));
+    return retval;
 }
 //=============================================================================
 } // namespace Nelson::NFlowGateway

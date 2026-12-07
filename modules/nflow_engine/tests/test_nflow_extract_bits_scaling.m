@@ -22,7 +22,7 @@ function y = eb_run(startBit, nbits, scaling, value)
   end
   d = struct();
   d.version = '1.0.0';
-  d.format = 'nflow-2';
+  d.format = 'nflow-3';
   d.name = 'extract_bits_scaling';
   d.runtime = 0.2;
   d.sampleTime = 0.1;

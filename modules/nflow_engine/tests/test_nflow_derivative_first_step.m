@@ -18,7 +18,7 @@
 
 doc = struct();
 doc.version = '1.0.0';
-doc.format = 'nflow-2';
+doc.format = 'nflow-3';
 doc.name = 'derivative_first_step';
 doc.runtime = 0.05;
 doc.sampleTime = 0.01;

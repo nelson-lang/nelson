@@ -34,7 +34,7 @@ inner.externalOutputs = {struct('id', 'out1', 'name', 'out1')};
 
 doc = struct();
 doc.version = '1.0.0';
-doc.format = 'nflow-2';
+doc.format = 'nflow-3';
 doc.name = 'subsystem_solver_zc';
 doc.runtime = 5;
 doc.sampleTime = 0.01;

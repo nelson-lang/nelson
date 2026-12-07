@@ -21,7 +21,7 @@
 function d = int_doc(resetKind, solver, extraBlocks, extraConns, icParam)
   d = struct();
   d.version = '1.0.0';
-  d.format = 'nflow-2';
+  d.format = 'nflow-3';
   d.name = 'integrator_reset';
   d.runtime = 3.0;
   d.sampleTime = 0.01;

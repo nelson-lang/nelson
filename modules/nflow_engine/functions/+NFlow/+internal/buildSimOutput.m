@@ -50,8 +50,8 @@ function entry = sim_tw_entry(name, value, tout)
     if isfield(value, 'signals') && isfield(value.signals, 'values')
       entry.values = value.signals.values;
     end
-  elseif isnumeric(value)
-    entry.values = value;
+  elseif isnumeric(value) || islogical(value) || isstring(value)
+    entry.values = value; % string signals log a string array
   end
 end
 %=============================================================================

@@ -7,6 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+#include "SimEngineStructural.hpp"
 #include "NFlowCodegenPipeline.hpp"
 #include "NFlowBusSignalNames.hpp"
 #include "BlockRegistry.hpp"
@@ -120,6 +121,24 @@ runCodegenPipeline(const CodegenPipelineRequest& request, const CodegenPipelineH
     } catch (const nlohmann::json::exception&) {
         CodegenDiagnostic d = makeError("parse");
         d.message = "invalid .nflow model JSON";
+        return fail(std::move(d));
+    }
+
+    // Variant subsystems and model references become plain subsystems.
+    {
+        const std::string structuralError = Nelson::NFlow::applyStructuralBlocks(diagram);
+        if (!structuralError.empty()) {
+            CodegenDiagnostic d = makeError("structure");
+            d.message = structuralError;
+            return fail(std::move(d));
+        }
+    }
+
+    // Generated code (and an exported FMU) always starts at t = 0.
+    if (diagram.contains("startTime") && diagram["startTime"].is_number()
+        && diagram["startTime"].get<double>() != 0.0) {
+        CodegenDiagnostic d = makeError("startTime");
+        d.detail = diagram["startTime"].dump();
         return fail(std::move(d));
     }
 
@@ -382,6 +401,11 @@ composeCodegenMessageEnglish(const CodegenDiagnostic& d)
     }
     if (d.gate == "parse") {
         return "Code generation: " + d.message;
+    }
+    if (d.gate == "startTime") {
+        return "Code generation requires a model StartTime of 0 (the model StartTime is "
+            + d.detail + "): generated code starts at t = 0. Set StartTime to 0 or simulate "
+                         "this model instead.";
     }
     if (d.gate == "solver") {
         return "Code generation is not supported for the variable-step solver '" + d.detail

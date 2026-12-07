@@ -86,14 +86,13 @@ runSolverLoop(SolverLoopCtx& c)
         }
     }
     StateLayout layout = buildStateLayout(blocks, blockState, reg, variables);
-    const int nx = layout.totalContinuous;
+    // A diagram without continuous states still runs under a variable-step solver:
+    // the solver integrates one placeholder state of derivative 0 that no block owns,
+    // so it can still stop at the zero crossings and events between output points.
+    const bool placeholderState = (layout.totalContinuous == 0);
+    const int nx = placeholderState ? 1 : layout.totalContinuous;
     const int ng = layout.totalZeroCrossings;
     std::vector<double> gvec(static_cast<size_t>(ng > 0 ? ng : 1), 0.0);
-    if (nx == 0) {
-        return buildOutputJson("error",
-            "solver '" + solverName + "' requires continuous states; none found in diagram", time,
-            blocks, blockState, inputIds, "");
-    }
     // Algebraic states (physicalIsland, planarMechanicalIsland, `constraint`)
     // form a DAE the explicit backends cannot integrate: a constraint residual
     // taken as a derivative silently diverges. Only the native steppers accept
@@ -298,7 +297,7 @@ runSolverLoop(SolverLoopCtx& c)
         }
         problem.roots
             = [&, zcReadsSignals, timeOnlyG](double tt, const double* xin, double* gout) -> bool {
-            ctx.t = tt;
+            ctx.t = ctx.tStart + tt; // solver time is relative to StartTime
             ctx.x = const_cast<double*>(xin);
             ctx.g = gout;
             ctx.sideEffectFree = true; // pure evaluation: no callee firing
@@ -335,11 +334,14 @@ runSolverLoop(SolverLoopCtx& c)
         };
     }
     problem.rhs = [&](double tt, const double* xin, double* xdotout) -> bool {
-        ctx.t = tt;
+        ctx.t = ctx.tStart + tt; // solver time is relative to StartTime
         ctx.x = const_cast<double*>(xin);
         ctx.xdot = xdotout;
         ctx.nx = nx;
         ctx.sideEffectFree = true; // rhs is a pure evaluation: no callee firing
+        if (placeholderState) {
+            xdotout[0] = 0.0;
+        }
         std::fill(outputs.begin(), outputs.end(), 0.0);
         for (int i : outputIdx) {
             auto fn = reg.getHandler(blocks[i].type);
@@ -374,6 +376,36 @@ runSolverLoop(SolverLoopCtx& c)
         }
         return true;
     };
+
+    // Initial event: a block with an event due at the start time (an FMU clock
+    // ticking at its start) handles it once the signals at the start time are
+    // known, before the first output point and before the solver starts.
+    {
+        std::vector<int> initialEventIdx;
+        for (int i : eventIdx) {
+            if (reg.metadataOf(blocks[i].type).initialEvent) {
+                initialEventIdx.push_back(i);
+            }
+        }
+        if (!initialEventIdx.empty()) {
+            ctx.stepIndex = 0;
+            std::vector<double> settle(static_cast<size_t>(nx), 0.0);
+            problem.rhs(0.0, xvec.data(), settle.data());
+            ctx.t = ctx.tStart;
+            ctx.x = xvec.data();
+            ctx.nx = nx;
+            ctx.sideEffectFree = false;
+            ctx.initialEvent = true;
+            for (int i : initialEventIdx) {
+                auto fn = reg.getHandler(blocks[i].type);
+                if (fn) {
+                    fn(ctx, blocks[i], Phase::EVENT);
+                }
+            }
+            ctx.initialEvent = false;
+            problem.x0 = xvec;
+        }
+    }
 
     // IDAS residual: a differential state (id = 1) contributes x' - f, an
     // algebraic one (id = 0) contributes g(x), which the block wrote into its
@@ -415,7 +447,7 @@ runSolverLoop(SolverLoopCtx& c)
     backend->consistentInitialState(xvec.data());
 
     auto recordAt = [&](double tt) {
-        ctx.t = tt;
+        ctx.t = ctx.tStart + tt; // solver time is relative to StartTime
         ctx.x = xvec.data();
         ctx.xdot = xdotvec.data();
         ctx.nx = nx;
@@ -453,7 +485,7 @@ runSolverLoop(SolverLoopCtx& c)
     };
 
     auto runDiscreteUpdate = [&](double tt) {
-        ctx.t = tt;
+        ctx.t = ctx.tStart + tt; // solver time is relative to StartTime
         ctx.sideEffectFree = false;
         for (int i : discreteUpdateIdx) {
             // Multi-rate: a slower block updates only on its sample hit; OUTPUT
@@ -472,7 +504,7 @@ runSolverLoop(SolverLoopCtx& c)
     ctx.stepIndex = 0;
     recordAt(0.0);
     runDiscreteUpdate(0.0);
-    time.push_back(0.0);
+    time.push_back(ctx.tStart);
     double tReached = 0.0;
 
     // DAE only: an implicit multistep corrector cannot solve the residual across
@@ -485,7 +517,13 @@ runSolverLoop(SolverLoopCtx& c)
         for (const Block& blk : blocks) {
             const BlockMetadata meta = reg.metadataOf(blk.type);
             if (meta.discontinuityInstants) {
-                meta.discontinuityInstants(blk, variables, 0.0, tEndAll, discInstants);
+                // Instants are absolute; the solver time is relative to StartTime.
+                std::vector<double> absInstants;
+                meta.discontinuityInstants(
+                    blk, variables, ctx.tStart, ctx.tStart + tEndAll, absInstants);
+                for (double ti : absInstants) {
+                    discInstants.push_back(ti - ctx.tStart);
+                }
             }
         }
         std::sort(discInstants.begin(), discInstants.end());
@@ -541,7 +579,8 @@ runSolverLoop(SolverLoopCtx& c)
                     wallSimTime = std::min(wallSimTime, step * dt);
                     wallSimTime = std::max(wallSimTime, (step - 1) * dt);
                     const double prog = (tEndAll > 0.0) ? wallSimTime / tEndAll : 1.0;
-                    publishSimProgress(*c.progress, c.onProgress, prog, wallSimTime, time, blocks,
+                    publishSimProgress(*c.progress, c.onProgress, prog, ctx.tStart + wallSimTime,
+                        time, blocks,
                         blockState, inputIds, false);
                 }
                 std::this_thread::sleep_for(std::chrono::milliseconds(5));
@@ -595,7 +634,7 @@ runSolverLoop(SolverLoopCtx& c)
                 // from the post-edge inputs and hands the reinit a consistent
                 // state in the new topology.
                 if (!eventIdx.empty()) {
-                    ctx.t = tRestart;
+                    ctx.t = ctx.tStart + tRestart;
                     ctx.x = xvec.data();
                     ctx.xdot = xdotvec.data();
                     ctx.nx = nx;
@@ -641,7 +680,7 @@ runSolverLoop(SolverLoopCtx& c)
                 // post-crossing control, unambiguous where the surface sits
                 // exactly on the threshold), then EVENT writes back into xvec.
                 if (!eventIdx.empty()) {
-                    ctx.t = tRoot;
+                    ctx.t = ctx.tStart + tRoot;
                     ctx.x = xvec.data();
                     ctx.xdot = xdotvec.data();
                     ctx.nx = nx;
@@ -688,10 +727,11 @@ runSolverLoop(SolverLoopCtx& c)
                 backend->consistentInitialState(xvec.data());
             }
         }
-        time.push_back(tout);
+        time.push_back(ctx.tStart + tout);
         if (c.onProgress && c.progress) {
             const double progress = samples > 0 ? static_cast<double>(step) / samples : 1.0;
-            publishSimProgress(*c.progress, c.onProgress, progress, tout, time, blocks, blockState,
+            publishSimProgress(*c.progress, c.onProgress, progress, ctx.tStart + tout, time, blocks,
+                blockState,
                 inputIds, false);
         }
         if (ctx.stopRequested) {

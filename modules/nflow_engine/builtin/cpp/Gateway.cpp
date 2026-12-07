@@ -37,6 +37,8 @@
 #include "getfullnameBuiltin.hpp"
 #include "nflow_layoutBuiltin.hpp"
 #include "nflow_lineNameBuiltin.hpp"
+#include "nflow_unitConversionBuiltin.hpp"
+#include "nflow_variantConditionBuiltin.hpp"
 #include "nflow_rerouteBuiltin.hpp"
 #include "nflow_addlibrarypathBuiltin.hpp"
 #include "nflow_librarypathsBuiltin.hpp"
@@ -71,6 +73,12 @@ static const nlsGateway gateway[] = {
     { "new_system", (ptrBuiltin)Nelson::NFlowGateway::new_systemBuiltin, 1, 1, CPP_BUILTIN },
     { "load_system", (ptrBuiltin)Nelson::NFlowGateway::load_systemBuiltin, 1, 1, CPP_BUILTIN },
     { "save_system", (ptrBuiltin)Nelson::NFlowGateway::save_systemBuiltin, 1, 2, CPP_BUILTIN },
+    { "__nflow_model_json__", (ptrBuiltin)Nelson::NFlowGateway::nflow_modelJsonBuiltin, 1, 1,
+        CPP_BUILTIN },
+    { "__nflow_unit_conversion__", (ptrBuiltin)Nelson::NFlowGateway::nflow_unitConversionBuiltin, 4, 2,
+        CPP_BUILTIN },
+    { "__nflow_variant_condition__",
+        (ptrBuiltin)Nelson::NFlowGateway::nflow_variantConditionBuiltin, 2, 2, CPP_BUILTIN },
     { "close_system", (ptrBuiltin)Nelson::NFlowGateway::close_systemBuiltin, 0, 2, CPP_BUILTIN },
     { "bdclose", (ptrBuiltin)Nelson::NFlowGateway::bdcloseBuiltin, 0, 1, CPP_BUILTIN },
     { "bdIsLoaded", (ptrBuiltin)Nelson::NFlowGateway::bdIsLoadedBuiltin, 1, 1, CPP_BUILTIN },

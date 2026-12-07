@@ -64,7 +64,7 @@ namespace NFlow {
     buildModelDescriptionXml(const FmuModelInfo& info);
     //=============================================================================
     // Write the FMI 3.0 buildDescription.xml for a source-code FMU: one C99
-    // SourceFileSet listing the generated model.c and fmi3Functions.c.
+    // SourceFileSet listing fmi3Functions.c, which includes the generated model.c.
     NLSNFLOW_ENGINE_IMPEXP std::string
     buildBuildDescriptionXml(const std::string& modelIdentifier);
     //=============================================================================

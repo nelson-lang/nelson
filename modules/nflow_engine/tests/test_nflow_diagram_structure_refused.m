@@ -45,7 +45,7 @@ function d = local_doc(declarePorts)
   end
   d = struct();
   d.version = '1.0.0';
-  d.format = 'nflow-2';
+  d.format = 'nflow-3';
   d.name = 'diagram_structure';
   d.runtime = 0.3;
   d.sampleTime = 0.1;

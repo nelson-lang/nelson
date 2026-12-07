@@ -119,13 +119,13 @@ TEST_CASE("fmi3Functions.c wrapper maps value references to model fields")
     CHECK(c.find("fmi3GetFMUState(") != std::string::npos);
 }
 //=============================================================================
-TEST_CASE("buildDescription.xml lists the source files")
+TEST_CASE("buildDescription.xml lists the one translation unit")
 {
+    // fmi3Functions.c includes model.c, so model.c is not compiled on its own.
     const std::string expected = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
                                  "<fmiBuildDescription fmiVersion=\"3.0\">\n"
                                  "  <BuildConfiguration modelIdentifier=\"M\">\n"
                                  "    <SourceFileSet language=\"C99\">\n"
-                                 "      <SourceFile name=\"model.c\"/>\n"
                                  "      <SourceFile name=\"fmi3Functions.c\"/>\n"
                                  "    </SourceFileSet>\n"
                                  "  </BuildConfiguration>\n"

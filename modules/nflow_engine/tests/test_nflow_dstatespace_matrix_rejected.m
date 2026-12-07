@@ -21,7 +21,7 @@
 %=============================================================================
 doc = struct();
 doc.version = '1.0.0';
-doc.format = 'nflow-2';
+doc.format = 'nflow-3';
 doc.name = 'dss_matrix';
 doc.runtime = 0.5;
 doc.sampleTime = 0.1;

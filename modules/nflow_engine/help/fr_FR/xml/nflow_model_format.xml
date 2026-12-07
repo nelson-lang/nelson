@@ -23,6 +23,8 @@
       <li><b>x</b>, <b>y</b> : la position du bloc sur le canevas. <b>rotation</b> est son orientation en degrés.</li>
     </ul>
     <p>Les blocs dont le nombre de ports est explicite peuvent aussi porter des compteurs <b>inputs</b> et <b>outputs</b>. Un bloc sous-système contient son diagramme interne sous <code>params.subsystem</code>, lui-même un objet avec ses propres tableaux <b>blocks</b> et <b>connections</b>. Le format s'imbrique.</p>
+    <p><b>Sous-systèmes à variantes.</b> Un bloc de type <b>variantSubsystem</b> liste ses choix dans <code>params.Variants</code>, chacun un objet avec un <b>name</b>, une <b>condition</b> et un <b>subsystem</b> (un diagramme interne, comme ci-dessus, avec les mêmes ports dans chaque choix). Avant la simulation, le choix actif remplace le bloc : le choix nommé par <code>params.LabelModeActiveChoice</code> s'il est renseigné (mode étiquette), sinon le premier dont la condition est vraie, sinon le choix dont la condition est <code>(default)</code> ; si aucun ne s'applique, la simulation s'arrête sur une erreur qui nomme le bloc. Une condition combine les variables du modèle, ses paramètres typés et les paramètres de masque des sous-systèmes englobants avec l'arithmétique, <code>== ~= != &lt; &lt;= &gt; &gt;=</code>, <code>&amp;&amp; || !</code> et des parenthèses, par exemple <code>MODE == 2 &amp;&amp; GAIN &gt; 0</code>.</p>
+    <p><b>Références de modèle.</b> Un bloc de type <b>modelReference</b> exécute un autre fichier de modèle, nommé par <code>params.ModelName</code> (l'extension <code>.nflow</code> peut être omise ; un nom relatif part du dossier du modèle qui référence). Ses ports sont les ports externes du modèle référencé (Inports et Outports, dans l'ordre de leurs numéros). Les variables et paramètres typés du modèle référencé forment sa propre portée ; <code>params.ParameterArguments</code> (nom vers valeur) donne les valeurs de l'instance. Les références peuvent s'imbriquer ; un modèle qui se référence lui-même, directement ou non, est une erreur.</p>
 
     <p><b>Une connexion de signal, et l'indexation des ports</b></p>
     <p>Chaque entrée de <b>connections</b> est un fil de signal entre deux blocs d'un même (sous-)système :</p>
@@ -43,17 +45,20 @@
     <p><b>Les clés racine au complet</b></p>
     <ul>
       <li><b>version</b> : une chaîne, la version d'édition (par exemple <code>"1.0.0"</code>).</li>
-      <li><b>format</b> : l'identifiant de schéma. La génération courante est <code>"nflow-2"</code>. Un <b>format</b> absent est lu comme le format courant, et les générations héritées sont rejetées.</li>
+      <li><b>format</b> : l'identifiant de schéma. La génération courante est <code>"nflow-3"</code>. Les fichiers de la génération précédente, <code>"nflow-2"</code>, restent lisibles : les clés ajoutées par nflow-3 prennent leur valeur par défaut, la <b>Frequency</b> d'un bloc <code>sine</code>, donnée en Hz par nflow-2, est convertie en rad/s (multipliée par 2*pi ; une expression <code>f</code> devient <code>2*pi*(f)</code>), et l'enregistrement écrit <code>"nflow-3"</code>. Un <b>format</b> absent est lu comme <code>"nflow-2"</code>, et les générations plus anciennes (<code>"nflow-1"</code>) sont rejetées.</li>
       <li><b>metadata</b> : un objet contenant au moins <code>"tool"</code> (<code>"Nelson nflow"</code>), plus des champs de provenance facultatifs comme <code>"author"</code> et <code>"created"</code>.</li>
       <li><b>name</b> : le nom du modèle. L'identité du modèle chargé appartient au document et reste stable au fil des modifications.</li>
       <li><b>blocks</b>, <b>connections</b>, <b>physicalWires</b> : les tableaux décrits ci-dessus (le dernier présent uniquement dans les modèles physiques).</li>
+      <li><b>parameters</b>&#160;: un tableau facultatif de paramètres typés du modèle. Chacun est un objet avec <code>"name"</code> et <code>"value"</code>, et facultativement <code>"dataType"</code> (<code>"double"</code>, <code>"single"</code>, <code>"int8"</code> à <code>"uint64"</code>, <code>"boolean"</code>), <code>"unit"</code>, <code>"min"</code>, <code>"max"</code> et <code>"description"</code>. À la simulation, la valeur rejoint l'espace de travail du modèle comme une variable&#160;: elle est contrôlée par rapport à <b>min</b> et <b>max</b> et doit être représentable dans son type de données, sinon la simulation s'arrête (<b>parameterOutOfRange</b>, <b>parameterType</b>). Une affectation de même nom dans <b>variables</b> l'emporte. L'import et l'export SSP font correspondre les connecteurs de paramètres du système racine à ces paramètres.</li>
       <li><b>variables</b> : une chaîne de définitions de l'espace de travail du modèle, vide par défaut.</li>
-      <li><b>runtime</b> : un nombre, le temps d'arrêt en secondes (<b>set_param(model, 'StopTime', ...)</b>).</li>
+      <li><b>startTime</b> : un nombre, le temps de début en secondes (<b>set_param(model, 'StartTime', ...)</b>), 0 s'il est absent. L'exécution couvre [<b>startTime</b>, <b>runtime</b>] et les blocs voient le temps absolu. La génération de code exige un temps de début nul.</li>
+      <li><b>runtime</b> : un nombre, le temps d'arrêt en secondes (<b>set_param(model, 'StopTime', ...)</b>). Il doit être supérieur à <b>startTime</b>.</li>
       <li><b>sampleTime</b> : un nombre, le pas d'échantillonnage de base en secondes (<b>set_param(model, 'SampleTime', ...)</b>).</li>
       <li><b>solver</b> : une chaîne nommant la méthode d'intégration. Absente (ou <code>"discrete"</code>), le moteur à pas fixe par défaut est conservé ; les modèles physiques utilisent <code>"dae"</code>.</li>
       <li><b>autoRoute</b>, <b>locked</b> : des booléens, indiquant si les fils sont routés automatiquement et si le diagramme est en lecture seule dans l'éditeur.</li>
     </ul>
     <p>Les tolérances de solveur facultatives <b>relTol</b>, <b>absTol</b> et <b>maxStep</b> (définies avec <b>set_param</b> sous <b>RelTol</b>, <b>AbsTol</b>, <b>MaxStep</b>) sont enregistrées comme nombres lorsqu'elles sont présentes. Les champs de temps <b>runtime</b> et <b>sampleTime</b> sont enregistrés comme <b>nombres</b> JSON, et non comme chaînes, afin que le moteur les respecte.</p>
+    <p>Les clés facultatives de couplage itératif résolvent, à chaque pas du moteur à pas fixe, les boucles algébriques formées par des blocs FMU co-simulés&#160;: <b>iterativeCoupling</b> (un booléen, <code>false</code> par défaut) l'active, <b>couplingMethod</b> choisit <code>"fixedPoint"</code> (par défaut&#160;: substitutions successives) ou <code>"newton"</code> (itérations de Newton sur les signaux de la boucle avec un jacobien par différences finies, qui revient aux substitutions lorsque le jacobien est singulier), <b>couplingMaxIter</b> est le nombre maximal d'itérations par pas (10 par défaut) et <b>couplingTol</b> la tolérance de convergence sur les signaux de la boucle (1e-6 par défaut). Un bloc dont le paramètre <b>SampleTime</b> dépasse <b>sampleTime</b> est mis à jour à ce rythme (blocs de premier niveau seulement).</p>
 
     <p>Les extraits ci-dessous sont annotés ; les commentaires sont illustratifs et ne font pas partie du JSON. Les deux derniers exemples produisent de vrais fichiers que vous pouvez ouvrir et lire.</p>
   </description>
@@ -65,7 +70,7 @@
       <example_item_description>Modèle causal (signal) : champs d'identité, blocs, connexions indexées à partir de 0, réglages d'exécution numériques.</example_item_description>
       <example_item_data><![CDATA[{
   "version": "1.0.0",
-  "format": "nflow-2",
+  "format": "nflow-3",
   "metadata": { "tool": "Nelson nflow" },
   "name": "demo",
   "blocks": [
@@ -77,6 +82,7 @@
     { "from": "Sine", "to": "Gain",  "fromIndex": 0, "toIndex": 0 },
     { "from": "Gain", "to": "Scope", "fromIndex": 0, "toIndex": 0 }
   ],
+  "startTime": 0,
   "runtime": 10,
   "sampleTime": 0.01,
   "autoRoute": true,
@@ -88,7 +94,7 @@
       <example_item_description>RLC série acausal (physique) : physicalWires joint des broches nommées ; le nœud à 3 broches est une jonction fusionnée ; le solveur est "dae".</example_item_description>
       <example_item_data><![CDATA[{
   "version": "1.0.0",
-  "format": "nflow-2",
+  "format": "nflow-3",
   "metadata": { "tool": "Nelson nflow" },
   "name": "rlc",
   "blocks": [
@@ -165,6 +171,6 @@ bdclose('rlc_fmt');]]></example_item_data>
     <see_also_item><link linkend="${nflow_engine}save_system">save_system</link></see_also_item>
     <see_also_item><link linkend="${nflow_engine}load_system">load_system</link></see_also_item>
   </see_also>
-  <history><history_item><history_version>1.0.0</history_version><history_description>initial version</history_description></history_item></history>
+  <history><history_item><history_version>1.0.0</history_version><history_description>initial version</history_description></history_item><history_item><history_version>1.1.0</history_version><history_description>format nflow-3 : clé startTime ; les fichiers nflow-2 sont lus et enregistrés en nflow-3.</history_description></history_item><history_item><history_version>1.2.0</history_version><history_description>nflow-3 : la Frequency du bloc sine est en rad/s ; elle est convertie depuis les Hz à la lecture d'un fichier nflow-2.</history_description></history_item></history>
   <authors><author_item>Allan CORNET</author_item></authors>
 </xmldoc>

@@ -14,6 +14,7 @@ add_executable(nflow_model_document_tests
   model_document_tests.cpp
   "${NFLOW_ENGINE_DIR}/src/cpp/NFlowBlockCatalog.cpp"
   "${NFLOW_ENGINE_DIR}/src/cpp/NFlowModelDocument.cpp"
+  "${NFLOW_ENGINE_DIR}/src/cpp/NFlowFormatMigration.cpp"
   "${NFLOW_ENGINE_DIR}/src/cpp/NFlowModelRegistry.cpp"
   # NFlowModelDocument::rerouteSystem calls the wire router.
   "${NFLOW_ENGINE_DIR}/src/cpp/RouterGrid.cpp"

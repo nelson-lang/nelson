@@ -11,8 +11,8 @@
 % through the RHS-based solver loop to the IDAS backend (OdeCore::IdasSession).
 % The loop assembles the residual F(t,x,x') = x' - f(x,u) (every state
 % differential), so an ODE model runs through IDAS in residual form and matches
-% the explicit ode4 trajectory. A model with no continuous state has no residual
-% and reports a clear error.
+% the explicit ode4 trajectory. A model with no continuous state runs with a
+% placeholder state.
 %=============================================================================
 function p = dae_write(json, stem)
   p = [tempname(), '.nflow'];
@@ -42,7 +42,8 @@ outOde4 = sim(dae_write(dae_ramp_model('ode4'), 'test_nflow_dae_ode4'));
 vOde4 = outOde4.logsout(1).values;
 assert_istrue(max(abs(vDae(:) - vOde4(:))) < 1e-5); % dae matches ode4
 %=============================================================================
-% A model with no continuous state has no residual -> clear error.
+% A model with no continuous state runs too: the solver integrates a
+% placeholder state of derivative 0, and the output is 2 at every sample.
 noState = ['{"blocks":[', ...
   '{"id":"c","type":"constant","inputs":0,"outputs":1,"params":{"Value":1}},', ...
   '{"id":"g","type":"gain","inputs":1,"outputs":1,"params":{"Gain":2}},', ...
@@ -51,13 +52,13 @@ noState = ['{"blocks":[', ...
     '{"from":"c","to":"g","fromIndex":0,"toIndex":0},', ...
     '{"from":"g","to":"tw","fromIndex":0,"toIndex":0}],', ...
   '"solver":"dae","runtime":0.5,"sampleTime":0.1}'];
-msg = '';
-try
-  sim(dae_write(noState, 'test_nflow_dae_nostate'));
-catch e
-  msg = e.message;
+outNoState = sim(dae_write(noState, 'test_nflow_dae_nostate'));
+yNoState = outNoState.y;
+if isstruct(yNoState)
+  yNoState = yNoState.signals.values;
 end
-assert_istrue(~isempty(strfind(msg, 'residual')) || ~isempty(strfind(msg, 'continuous')));
+assert_istrue(numel(yNoState) > 1);
+assert_isequal(unique(yNoState(:)), 2);
 %=============================================================================
 % Genuine index-1 DAE: a differential state x' = -x (x0 = 1) plus an
 % algebraic constraint block cz whose input g = z - 3x is driven to zero, so the

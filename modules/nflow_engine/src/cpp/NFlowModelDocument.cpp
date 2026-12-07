@@ -11,6 +11,7 @@
 #include "NFlowBlockCatalog.hpp"
 #include "RouterEngine.hpp"
 #include "FieldNames.hpp"
+#include "NFlowFormatMigration.hpp"
 #include <algorithm>
 #include <cmath>
 #include <functional>
@@ -26,12 +27,16 @@ namespace Nelson::NFlow {
 // block-parameter constant nflow::kFormat ("Format", display block): the file
 // key is lowercase and identifies the schema generation a reader keys on.
 static constexpr const char* kFileFormatKey = "format";
-static constexpr const char* kCurrentFileFormat = "nflow-2";
+static constexpr const char* kCurrentFileFormat = "nflow-3";
+// Previous generation, still read: migrated in memory to the current one.
+static constexpr const char* kPreviousFileFormat = "nflow-2";
+// Root key of the model start time (StartTime), added by nflow-3.
+static constexpr const char* kStartTimeKey = "startTime";
 //=============================================================================
 static std::vector<std::string>
 splitPath(const std::string& path);
 static bool
-checkDiagramFormat(const json& diagram, std::string& err);
+checkDiagramFormat(json& diagram, std::string& err);
 static json*
 findBlockInDiagram(json& diagram, const std::string& id);
 static const json*
@@ -72,6 +77,7 @@ NFlowModelDocument::NFlowModelDocument(const std::string& name) : m_name(name)
     m_diagram[nflow::kBlocks] = json::array();
     m_diagram[nflow::kConnections] = json::array();
     m_diagram[nflow::kVariables] = "";
+    m_diagram[kStartTimeKey] = 0;
     m_diagram[nflow::kRuntime] = 10;
     m_diagram[nflow::kSampleTime] = 0.01;
     m_diagram[nflow::kAutoRoute] = true;
@@ -191,10 +197,10 @@ NFlowModelDocument::replaceDiagram(const json& next, ChangeOrigin origin, std::s
         err = "A .nflow diagram must be a JSON object.";
         return false;
     }
-    if (!checkDiagramFormat(next, err)) {
+    json updated = next;
+    if (!checkDiagramFormat(updated, err)) {
         return false;
     }
-    json updated = next;
     if (!updated.contains(nflow::kBlocks) || !updated[nflow::kBlocks].is_array()) {
         updated[nflow::kBlocks] = json::array();
     }
@@ -616,6 +622,9 @@ modelKeyToJson(const std::string& key)
     if (key == "StopTime") {
         return nflow::kRuntime;
     }
+    if (key == "StartTime") {
+        return kStartTimeKey;
+    }
     if (key == "SampleTime") {
         return nflow::kSampleTime;
     }
@@ -651,8 +660,8 @@ NFlowModelDocument::setModelParam(
     const std::string& key, const std::string& value, std::string& err)
 {
     std::lock_guard<std::recursive_mutex> lk(m_mutex);
-    if (key == "Dirty") {
-        err = "Model parameter 'Dirty' is read-only.";
+    if (key == "Dirty" || key == "FileName") {
+        err = "Model parameter '" + key + "' is read-only.";
         return false;
     }
     const char* jsonKey = modelKeyToJson(key);
@@ -681,7 +690,7 @@ NFlowModelDocument::setModelParam(
             err = "Model parameter '" + key + "' must be a number.";
             return false;
         }
-    } else if (key == "StopTime" || key == "SampleTime") {
+    } else if (key == "StopTime" || key == "SampleTime" || key == "StartTime") {
         // Numeric timing params: store as JSON numbers so the engine honors them.
         // A stringified sampleTime/runtime is ignored and the default step is used
         // instead. Integral values are stored as integers to match the hand-authored
@@ -720,6 +729,12 @@ NFlowModelDocument::getModelParam(
     }
     if (key == "Name") {
         outValue = m_name;
+        return true;
+    }
+    if (key == "FileName") {
+        // Full path of the file the model was loaded from or saved to ('' when
+        // the model was never saved).
+        outValue = m_filePath;
         return true;
     }
     const char* jsonKey = modelKeyToJson(key);
@@ -1146,21 +1161,30 @@ NFlowModelDocument::toJsonString() const
 }
 //=============================================================================
 // Format gate and migration dispatch point. A missing "format" means a file
-// predating the identifier and is read as the current format. Migration of older
-// supported generations is dispatched here, keyed on the "format" value, so models
-// published since the 1.0.0-beta.1 contract stay readable.
+// predating the identifier and is read as nflow-2. An nflow-2 model is migrated
+// in memory to nflow-3 (the keys nflow-3 adds default to the nflow-2 behavior:
+// startTime 0, no unit, no enumerated type; the sine Frequency goes from Hz to
+// rad/s), so saving it writes nflow-3.
 static bool
-checkDiagramFormat(const json& diagram, std::string& err)
+checkDiagramFormat(json& diagram, std::string& err)
 {
     std::string fmt;
     if (diagram.contains(kFileFormatKey) && diagram[kFileFormatKey].is_string()) {
         fmt = diagram[kFileFormatKey].get<std::string>();
     }
-    if (fmt.empty() || fmt == kCurrentFileFormat) {
+    if (fmt.empty() || fmt == kPreviousFileFormat) {
+        migrateLegacyDiagram(diagram);
+    }
+    if (fmt.empty() || fmt == kPreviousFileFormat || fmt == kCurrentFileFormat) {
+        diagram[kFileFormatKey] = kCurrentFileFormat;
+        // startTime is optional in a file: absent means 0.
+        if (!diagram.contains(kStartTimeKey)) {
+            diagram[kStartTimeKey] = 0;
+        }
         return true;
     }
     if (fmt == "nflow-1" || fmt == "nblock-1") {
-        err = "Unsupported legacy format '" + fmt + "'; only nflow-2 is supported.";
+        err = "Unsupported legacy format '" + fmt + "'; only nflow-2 and nflow-3 are supported.";
         return false;
     }
     if (fmt == "nblock-2") {
@@ -1170,7 +1194,7 @@ checkDiagramFormat(const json& diagram, std::string& err)
     }
     err = "Unsupported model format '" + fmt
         + "'. This file was probably written by a newer version of nflow; this version reads "
-          "formats up to 'nflow-2'.";
+          "formats up to 'nflow-3'.";
     return false;
 }
 //=============================================================================

@@ -21,7 +21,7 @@
 %   x(0.7) = 0.5*1 + 1     = 1.5 -> y(0.7) = 2*1.5 + 3 = 6
 doc = struct();
 doc.version = '1.0.0';
-doc.format = 'nflow-2';
+doc.format = 'nflow-3';
 doc.name = 'dstatespace_feedthrough';
 doc.runtime = 1.0;
 doc.sampleTime = 0.1;

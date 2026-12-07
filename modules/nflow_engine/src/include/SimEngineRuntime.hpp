@@ -77,6 +77,7 @@ namespace NFlow {
         bool iterativeCoupling = false;
         int couplingMaxIter = 10;
         double couplingTol = 1e-6;
+        bool couplingNewton = false;
         std::string solverName;
         bool solverIsFixedRk = false;
         bool useSolverLoop = false;

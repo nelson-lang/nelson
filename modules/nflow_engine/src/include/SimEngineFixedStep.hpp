@@ -63,6 +63,7 @@ struct FixedStepLoopCtx
     bool iterativeCoupling;
     int couplingMaxIter;
     double couplingTol;
+    bool couplingNewton;
     std::function<bool()> solveAlgebraicSystem;
     std::function<void()> applySimEvents;
     std::function<std::string()> cancelledResult;

@@ -8,6 +8,7 @@
     <syntax_item>out = sim(model)</syntax_item>
     <syntax_item>out = sim(model, 'StopTime', T)</syntax_item>
     <syntax_item>out = sim(model, 'StopTime', T, 'SampleTime', dt)</syntax_item>
+    <syntax_item>out = sim(model, 'StartTime', T0, 'StopTime', T)</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -15,8 +16,12 @@
       <param_description>un système chargé (nom ou handle) ou le chemin d'un fichier .nflow.</param_description>
     </param_input_item>
     <param_input_item>
+      <param_name>StartTime</param_name>
+      <param_description>scalaire numérique fini optionnel ; remplace le temps de début du modèle (0 par défaut). L'exécution couvre [StartTime, StopTime].</param_description>
+    </param_input_item>
+    <param_input_item>
       <param_name>StopTime</param_name>
-      <param_description>scalaire numérique fini optionnel ; remplace la durée totale simulée du modèle.</param_description>
+      <param_description>scalaire numérique fini optionnel ; remplace le temps d'arrêt du modèle. Il doit être supérieur au temps de début.</param_description>
     </param_input_item>
     <param_input_item>
       <param_name>SampleTime</param_name>
@@ -32,7 +37,9 @@
   <description>
     <p><b>sim</b> simule le modèle <b>model</b> et retourne ses résultats.</p>
     <p>Les blocs From Workspace lisent leur signal dans le workspace de base : définissez ces variables avant d'appeler <b>sim</b>. Les blocs To Workspace écrivent leur résultat dans le workspace de base (comme lors d'un run interactif) et sont aussi exposés comme champs de <b>out</b> (par exemple <b>out.simout</b>).</p>
-    <p>C'est un raccourci au-dessus du moteur headless <b>__nflow_simulate__</b> : il lit le document du modèle, applique les surchargés optionnelles <b>StopTime</b> / <b>SampleTime</b>, lance le moteur et collecte les résultats.</p>
+    <p>C'est un raccourci au-dessus du moteur headless <b>__nflow_simulate__</b> : il lit le document du modèle, applique les surcharges optionnelles <b>StartTime</b> / <b>StopTime</b> / <b>SampleTime</b>, lance le moteur et collecte les résultats.</p>
+    <p><b>Temps de début.</b> L'exécution couvre [<b>StartTime</b>, <b>StopTime</b>] : <b>tout</b> commence à <b>StartTime</b> et chaque bloc (horloge, sources, FMU, intégrateurs) voit le temps absolu. La valeur du modèle se règle avec <b>set_param(model, 'StartTime', T0)</b> et est enregistrée dans le fichier sous <b>startTime</b>.</p>
+    <p><b>Chemins relatifs.</b> Le chemin relatif d'une ressource du modèle (le paquet d'un bloc FMU) est résolu par rapport au dossier du fichier du modèle, y compris pour un modèle chargé, quel que soit le dossier courant. Simuler un modèle chargé ne change ni son nom de fichier ni son état de modifications non enregistrées.</p>
     <p><b>Callback StopFcn.</b> Si le modèle porte un champ de premier niveau <b>stopFcn</b> (un texte de commandes Nelson), il s'exécute dans le workspace de base une fois la simulation arrêtée, avec le résultat exposé comme <b>out</b>. Il ne se déclenche que lors d'un run de simulation (jamais au chargement du modèle) et s'exécute même sans sortie demandée : un modèle dont le <b>stopFcn</b> est <b>NFlow.plotScopes(out)</b> ouvre ainsi ses scopes automatiquement. Le bouton Run de l'éditeur nflow déclenche le même <b>stopFcn</b>. Un callback en échec émet un avertissement sans interrompre le run déjà terminé.</p>
   </description>
   <used_function />
@@ -61,6 +68,6 @@ out = sim([modulepath('nflow_blocks'), '/examples/workspace/From_Workspace_Demo.
     <see_also_item><link linkend="${nflow_blocks}sink/toWorkspace">toWorkspace</link></see_also_item>
     <see_also_item><link linkend="${nflow_engine}NFlow.plotScopes">NFlow.plotScopes</link></see_also_item>
   </see_also>
-  <history><history_item><history_version>1.0.0</history_version><history_description>initial version</history_description></history_item></history>
+  <history><history_item><history_version>1.0.0</history_version><history_description>initial version</history_description></history_item><history_item><history_version>1.1.0</history_version><history_description>Option StartTime; les chemins relatifs des ressources sont résolus par rapport au dossier du fichier du modèle.</history_description></history_item></history>
   <authors><author_item>Allan CORNET</author_item></authors>
 </xmldoc>

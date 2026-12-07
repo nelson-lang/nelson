@@ -8,6 +8,7 @@
     <syntax_item>out = sim(model)</syntax_item>
     <syntax_item>out = sim(model, 'StopTime', T)</syntax_item>
     <syntax_item>out = sim(model, 'StopTime', T, 'SampleTime', dt)</syntax_item>
+    <syntax_item>out = sim(model, 'StartTime', T0, 'StopTime', T)</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -15,8 +16,12 @@
       <param_description>a loaded system (name or handle) or the path to a .nflow file.</param_description>
     </param_input_item>
     <param_input_item>
+      <param_name>StartTime</param_name>
+      <param_description>optional finite numeric scalar; overrides the model's start time (0 by default). The run covers [StartTime, StopTime].</param_description>
+    </param_input_item>
+    <param_input_item>
       <param_name>StopTime</param_name>
-      <param_description>optional finite numeric scalar; overrides the model's total simulated time.</param_description>
+      <param_description>optional finite numeric scalar; overrides the model's stop time. It must be greater than the start time.</param_description>
     </param_input_item>
     <param_input_item>
       <param_name>SampleTime</param_name>
@@ -32,7 +37,9 @@
   <description>
     <p><b>sim</b> runs an nflow simulation of <b>model</b> and returns its results.</p>
     <p>From Workspace blocks read their signal from the base workspace, so define those variables before calling <b>sim</b>. To Workspace blocks write their result to the base workspace (as during an interactive run) and are also exposed as fields of <b>out</b> (for example <b>out.simout</b>).</p>
-    <p>This is a convenience wrapper over the headless runner <b>__nflow_simulate__</b>: it reads the model document, applies the optional <b>StopTime</b> / <b>SampleTime</b> overrides, runs the engine and collects the results.</p>
+    <p>This is a convenience wrapper over the headless runner <b>__nflow_simulate__</b>: it reads the model document, applies the optional <b>StartTime</b> / <b>StopTime</b> / <b>SampleTime</b> overrides, runs the engine and collects the results.</p>
+    <p><b>Start time.</b> The run covers [<b>StartTime</b>, <b>StopTime</b>]: <b>tout</b> starts at <b>StartTime</b> and every block (clock, sources, FMUs, integrators) sees absolute time. The model value is set with <b>set_param(model, 'StartTime', T0)</b> and stored in the file as <b>startTime</b>.</p>
+    <p><b>Relative paths.</b> A relative path of a model asset (the package of an FMU block) is resolved against the folder of the model file, also for a loaded model, whatever the current folder. Simulating a loaded model changes neither its file name nor its unsaved-changes state.</p>
     <p><b>StopFcn callback.</b> If the model carries a top-level <b>stopFcn</b> field (a text blob of Nelson commands), it runs in the base workspace once the simulation stops, with the result exposed as <b>out</b>. It fires only from a simulation run (never on model load) and runs even when no output is requested, so a model whose <b>stopFcn</b> is <b>NFlow.plotScopes(out)</b> pops its scopes up automatically. The nflow editor's Run button fires the same <b>stopFcn</b>. A failing callback warns instead of aborting the completed run.</p>
   </description>
   <used_function />
@@ -61,6 +68,6 @@ out = sim([modulepath('nflow_blocks'), '/examples/workspace/From_Workspace_Demo.
     <see_also_item><link linkend="${nflow_blocks}sink/toWorkspace">toWorkspace</link></see_also_item>
     <see_also_item><link linkend="${nflow_engine}NFlow.plotScopes">NFlow.plotScopes</link></see_also_item>
   </see_also>
-  <history><history_item><history_version>1.0.0</history_version><history_description>initial version</history_description></history_item></history>
+  <history><history_item><history_version>1.0.0</history_version><history_description>initial version</history_description></history_item><history_item><history_version>1.1.0</history_version><history_description>StartTime option; relative asset paths are resolved against the folder of the model file.</history_description></history_item></history>
   <authors><author_item>Allan CORNET</author_item></authors>
 </xmldoc>

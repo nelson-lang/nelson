@@ -28,7 +28,7 @@ namespace NFlowGateway {
     NLSNFLOW_ENGINE_BUILTIN_IMPEXP void
     clearNelsonWorkspaceBridge();
     //=============================================================================
-    // Import an SSP archive into a runnable .nflow by invoking `NFlow.sspImport` on the
+    // Import an SSP archive into a runnable .nflow by invoking `NFlow.ssp.import` on the
     // interpreter thread through the installed bridge. Called from the editor's RPC
     // layer on the WebUI thread, so the work is marshalled to the interpreter thread.
     // Returns the produced .nflow path, or an empty string with `errorMessage` set.
@@ -38,7 +38,7 @@ namespace NFlowGateway {
         const std::string& sspPath, const std::string& destinationDir, std::string& errorMessage);
     //=============================================================================
     // Export a diagram (given as its .nflow JSON content) to an SSP at the target
-    // path by invoking `NFlow.internal.sspExportContent` (which wraps NFlow.sspExportDiagram) on
+    // path by invoking `NFlow.internal.sspExportContent` (which wraps NFlow.ssp.export) on
     // the interpreter thread. The inverse of nflowSspImportViaInterpreter. Returns
     // the produced .ssp path, or an empty string with `errorMessage` set.
     NLSNFLOW_ENGINE_BUILTIN_IMPEXP std::string
@@ -53,7 +53,7 @@ namespace NFlowGateway {
     nflowExportFmuViaInterpreter(
         const std::string& nflowContent, const std::string& fmuPath, std::string& errorMessage);
     //=============================================================================
-    // Return modelicaInfo() as JSON on the interpreter thread for the GUI status.
+    // Return NFlow.modelica.info() as JSON on the interpreter thread for the GUI status.
     NLSNFLOW_ENGINE_BUILTIN_IMPEXP std::string
     nflowModelicaInfoViaInterpreter(std::string& errorMessage);
     //=============================================================================

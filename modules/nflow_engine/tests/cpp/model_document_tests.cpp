@@ -88,6 +88,44 @@ TEST_CASE("document builds the target diagram and round-trips")
     CHECK(v == "2");
 }
 //=============================================================================
+TEST_CASE("an nflow-2 model reads its frequencies given in Hz")
+{
+    const double twoPi = 2.0 * 3.14159265358979323846;
+    const std::string v2 = R"({"format":"nflow-2","blocks":[
+        {"id":"s","type":"sine","params":{"Amplitude":1,"Frequency":0.5,"Phase":0}},
+        {"id":"g","type":"gain","params":{"Gain":0.5}},
+        {"id":"sg","type":"signalGenerator","params":{"Waveform":"sine","Frequency":2}},
+        {"id":"sub","type":"subsystem","params":{"subsystem":{"blocks":[
+            {"id":"s2","type":"sine","params":{"Frequency":"f"}}],"connections":[]}}}],
+        "connections":[]})";
+    NFlowModelDocument doc("m");
+    std::string err;
+    REQUIRE(NFlowModelDocument::fromJsonString(v2, "m", doc, err));
+    const nlohmann::json& d = doc.diagram();
+    CHECK(d["format"] == "nflow-3");
+    CHECK(d["blocks"][0]["params"]["Frequency"].get<double>() == doctest::Approx(0.5 * twoPi));
+    CHECK(d["blocks"][1]["params"]["Gain"].get<double>() == doctest::Approx(0.5));
+    // A Signal Generator keeps its value and states its unit.
+    CHECK(d["blocks"][2]["params"]["Frequency"].get<double>() == doctest::Approx(2.0));
+    CHECK(d["blocks"][2]["params"]["Units"] == "Hertz");
+    CHECK(d["blocks"][3]["params"]["subsystem"]["blocks"][0]["params"]["Frequency"]
+        == "2*pi*(f)");
+    // A model without format is an nflow-2 model.
+    NFlowModelDocument noFormat("m2");
+    REQUIRE(NFlowModelDocument::fromJsonString(
+        R"({"blocks":[{"id":"s","type":"sine","params":{"Frequency":1}}],"connections":[]})",
+        "m2", noFormat, err));
+    CHECK(noFormat.diagram()["blocks"][0]["params"]["Frequency"].get<double>()
+        == doctest::Approx(twoPi));
+    // An nflow-3 model is already in rad/s.
+    NFlowModelDocument v3doc("m3");
+    REQUIRE(NFlowModelDocument::fromJsonString(
+        R"({"format":"nflow-3","blocks":[{"id":"s","type":"sine","params":{"Frequency":3}}],"connections":[]})",
+        "m3", v3doc, err));
+    CHECK(v3doc.diagram()["blocks"][0]["params"]["Frequency"].get<double>()
+        == doctest::Approx(3.0));
+}
+//=============================================================================
 TEST_CASE("document validates connections and rename rewires")
 {
     loadCatalog();

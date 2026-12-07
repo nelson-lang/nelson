@@ -16,5 +16,9 @@ namespace Nelson::NFlowGateway {
 ArrayOfVector
 save_systemBuiltin(int nLhs, const ArrayOfVector& argIn);
 //=============================================================================
+// __nflow_model_json__(model) -> JSON text of a loaded model, without saving it
+ArrayOfVector
+nflow_modelJsonBuiltin(int nLhs, const ArrayOfVector& argIn);
+//=============================================================================
 } // namespace Nelson::NFlowGateway
 //=============================================================================

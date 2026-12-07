@@ -376,6 +376,18 @@ namespace NFlowGateway {
                 }
                 return ArrayOf(NLS_DCOMPLEX, Dimensions(n, w), data);
             }
+            if (payload.exactType == "string") {
+                // String samples: an n-by-w string array.
+                stringVector texts(static_cast<size_t>(n * w));
+                for (indexType k = 0; k < n; ++k) {
+                    for (indexType i = 0; i < w; ++i) {
+                        const size_t s = (size_t)(k * w + i);
+                        texts[(size_t)(i * n + k)]
+                            = (s < payload.valuesString.size()) ? payload.valuesString[s] : "";
+                    }
+                }
+                return ArrayOf::stringArray(texts, Dimensions(n, w));
+            }
             if (payload.exactType == "int64" && !payload.valuesI64.empty()) {
                 auto* data = static_cast<int64*>(ArrayOf::allocateArrayOf(NLS_INT64, n * w));
                 for (indexType k = 0; k < n; ++k) {
@@ -525,7 +537,7 @@ namespace NFlowGateway {
                     args << ArrayOf::characterArray(destinationDir);
                 }
                 ArrayOfVector out
-                    = fevalCall(e, ArrayOf::characterArray("NFlow.internal.sspImport"), args, 1);
+                    = fevalCall(e, ArrayOf::characterArray("NFlow.ssp.import"), args, 1);
                 if (!out.empty() && out[0].isRowVectorCharacterArray()) {
                     nflowPath = out[0].asUtf8String();
                 } else if (!out.empty() && out[0].isScalarStringArray()) {
@@ -554,7 +566,7 @@ namespace NFlowGateway {
         errorMessage.clear();
         std::string produced;
         // Stages the diagram content to a temp .nflow and packages it (the inverse of
-        // NFlow.sspImport).
+        // NFlow.ssp.import).
         bool delivered = runViaInterpreter([&](Evaluator* e) {
             try {
                 ArrayOfVector args;
