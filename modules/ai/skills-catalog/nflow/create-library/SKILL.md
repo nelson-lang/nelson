@@ -18,7 +18,7 @@ Inspect the closest existing manifest and its loader and renderer tests before e
 
 ## Author the Manifest
 
-1. Give the library a stable, unique `id`, a human-readable `title`, a version, `format: "nflow-2"`, license metadata, and an ordered `blocks` array.
+1. Give the library a stable, unique `id`, a human-readable `title`, a version, `format: "nflow-3"`, license metadata, and an ordered `blocks` array.
 2. For each block, define a unique `type`, label, phases, size, ports, and every default parameter consumed by its handler.
 3. Prefer a declarative `render` descriptor. Add a TypeScript/JavaScript renderer only when the generic renderer cannot express the visual.
 4. Reference assets by filename and keep each built-in SVG in the library's `exports/` directory.
@@ -33,7 +33,7 @@ Use this minimal manifest contract:
   "id": "example.controls",
   "title": "Controls",
   "version": "1.0.0",
-  "format": "nflow-2",
+  "format": "nflow-3",
   "license": "BSD-3-Clause",
   "blocks": [
     {

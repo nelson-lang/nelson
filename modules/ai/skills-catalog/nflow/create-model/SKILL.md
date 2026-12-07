@@ -1,7 +1,7 @@
 ---
 name: nflow-create-model
 audience: contributor
-description: Create, save, validate, and test NFlow block-diagram models through the scripted API or the nflow-2 JSON format. Use when building a new .nflow example, generating a model programmatically, wiring blocks and subsystems, selecting a solver, adding physical connections, or preparing a model for simulation and C or Rust generation.
+description: Create, save, validate, and test NFlow block-diagram models through the scripted API or the nflow-3 JSON format. Use when building a new .nflow example, generating a model programmatically, wiring blocks and subsystems, selecting a solver, adding physical connections, or preparing a model for simulation and C or Rust generation.
 triggers: nflow, .nflow, nflow model, block diagram, block-diagram, diagramme de blocs, schema bloc, schema de blocs, modele nflow, new_system, add_block, add_line, set_param, save_system
 ---
 
@@ -14,7 +14,7 @@ Create a deterministic model from existing block contracts, then prove that it l
 Inspect a nearby runnable model under `modules/nflow_blocks/examples/` and the manifests that own its block types.
 
 - Prefer `new_system`, `add_block`, `add_line`, `set_param`, and `save_system` for causal models supported by the scripted API.
-- Edit `nflow-2` JSON directly only for schema features the API does not expose conveniently, such as physical nets or specialized nested metadata.
+- Edit `nflow-3` JSON directly only for schema features the API does not expose conveniently, such as physical nets or specialized nested metadata.
 - Represent physical connections with `physicalWires`; keep sensor outputs and signal-driven source inputs in normal `connections`.
 
 Keep changes unstaged, do not write Git history, do not edit generated locale files, and do not change the root build configuration.
@@ -24,7 +24,7 @@ Use this minimal persisted shape:
 ```json
 {
   "version": "1.0.0",
-  "format": "nflow-2",
+  "format": "nflow-3",
   "name": "example",
   "blocks": [
     {
