@@ -181,6 +181,18 @@ function SimulationPanel(): JSX.Element {
               />
             </div>
             <div className="control-group-inline">
+              <label htmlFor="startTimeInput" data-i18n="Start time (s)">
+                Start time (s)
+              </label>
+              <input
+                id="startTimeInput"
+                type="number"
+                defaultValue="0"
+                step="0.5"
+                className="input"
+              />
+            </div>
+            <div className="control-group-inline">
               <label htmlFor="runtimeInput" data-i18n="Runtime (s)">
                 Runtime (s)
               </label>

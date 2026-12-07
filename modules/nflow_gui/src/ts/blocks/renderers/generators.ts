@@ -182,7 +182,7 @@ const BLOCK_DEFS: Record<string, BlockDef> = {
       },
       {
         key: FieldNames.kFreq,
-        label: 'Frequency (Hz)',
+        label: 'Frequency (rad/s)',
         inputType: 'text',
         event: 'input',
         callUpdate: true,

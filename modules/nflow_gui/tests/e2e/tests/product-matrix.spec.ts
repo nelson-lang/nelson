@@ -15,7 +15,7 @@ test('matrix Product accepts one inverse input and keeps its mode after reload',
 }) => {
   await new AppPage(page).open();
   const model = {
-    format: 'nflow-2',
+    format: 'nflow-3',
     name: 'Matrix Product',
     autoRoute: false,
     blocks: [{ id: 'product', type: 'mult', x: 200, y: 150, params: { Inputs: 2 } }],

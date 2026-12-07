@@ -50,6 +50,12 @@ export interface AppState {
   comments: string;
   selectedLoopKey: string | null;
   sampleTime: number;
+  // Model start time (nflow-3 `startTime`): the run covers [startTime, runtime].
+  startTime: number;
+  // Root keys and metadata entries of the loaded model that the editor does not
+  // manage (for example enumTypes or metadata.ssp): written back unchanged on save.
+  extraRootFields: Record<string, unknown>;
+  extraMetadata: Record<string, unknown>;
   realTime?: boolean;
   solver?: string;
   relTol?: number;
@@ -108,6 +114,9 @@ export const state: AppState = {
   comments: '',
   selectedLoopKey: null,
   sampleTime: 0.01,
+  startTime: 0,
+  extraRootFields: {},
+  extraMetadata: {},
   realTime: undefined,
   solver: 'discrete',
   relTol: 1e-6,

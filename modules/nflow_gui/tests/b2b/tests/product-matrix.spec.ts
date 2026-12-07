@@ -11,7 +11,7 @@ import { test, expect } from '@playwright/test';
 
 test('matrix Product simulates through the real editor and engine', async ({ page }) => {
   const model = {
-    format: 'nflow-2',
+    format: 'nflow-3',
     name: 'Matrix Product',
     autoRoute: false,
     sampleTime: 0.01,

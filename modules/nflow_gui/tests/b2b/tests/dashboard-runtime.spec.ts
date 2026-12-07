@@ -95,7 +95,7 @@ function completeDashboardModel(): Record<string, unknown> {
   });
   return {
     version: '2.0.0',
-    format: 'nflow-2',
+    format: 'nflow-3',
     name: 'dashboard-complete-runtime',
     blocks: [
       { id: 'source', type: 'constant', x: 60, y: 100, params: { Value: 2 } },

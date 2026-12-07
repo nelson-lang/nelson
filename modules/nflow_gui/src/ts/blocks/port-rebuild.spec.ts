@@ -29,6 +29,16 @@ describe('desiredPortCounts', () => {
       outputs: 1,
     });
   });
+  test('stringConcatenate: inputs follow the Inputs param (default 2)', () => {
+    expect(desiredPortCounts({ type: 'stringConcatenate', params: { Inputs: 3 } })).toEqual({
+      inputs: 3,
+      outputs: 1,
+    });
+    expect(desiredPortCounts({ type: 'stringConcatenate', params: {} })).toEqual({
+      inputs: 2,
+      outputs: 1,
+    });
+  });
   test('demux: outputs follow the Outputs param, one input', () => {
     expect(desiredPortCounts({ type: 'demux', params: { Outputs: 3 } })).toEqual({
       inputs: 1,

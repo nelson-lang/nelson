@@ -85,6 +85,12 @@ describe('renderDisplay', () => {
     expect(() => renderDisplay(block)).not.toThrow();
   });
 
+  test('shows the text of a string signal', () => {
+    const block = makeDisplayBlock({ displayData: { value: 'Speed: 3.50' } });
+    renderDisplay(block);
+    expect(block.displayValueEl.textContent).toBe('Speed: 3.50');
+  });
+
   test('sets "--" when value is null', () => {
     const block = makeDisplayBlock({ displayData: { value: null } });
 

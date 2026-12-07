@@ -50,6 +50,39 @@ export function renderFmi(block: Block, deps: BlockPanelDeps): boolean {
   pathRow.appendChild(pathInput);
   body.appendChild(pathRow);
 
+  // The Co-Simulation block can also drive an FMI 3.0 FMU through Scheduled
+  // Execution: its model partitions run when its clocks tick.
+  if (!isMe) {
+    const itfRow = document.createElement('div');
+    itfRow.className = 'inspector-row';
+    const itfLabel = document.createElement('label');
+    itfLabel.textContent = 'Interface';
+    const itfSelect = document.createElement('select');
+    itfSelect.className = 'fmu-interface';
+    for (const [value, text] of [
+      ['coSimulation', 'Co-Simulation'],
+      ['scheduledExecution', 'Scheduled Execution'],
+    ]) {
+      const opt = document.createElement('option');
+      opt.value = value;
+      opt.textContent = text;
+      itfSelect.appendChild(opt);
+    }
+    itfSelect.value =
+      params.interfaceType === 'scheduledExecution' ? 'scheduledExecution' : 'coSimulation';
+    itfSelect.addEventListener('change', () => {
+      if (itfSelect.value === 'scheduledExecution') {
+        params.interfaceType = 'scheduledExecution';
+      } else {
+        delete params.interfaceType;
+      }
+      deps.signalDiagramChanged?.();
+    });
+    itfRow.appendChild(itfLabel);
+    itfRow.appendChild(itfSelect);
+    body.appendChild(itfRow);
+  }
+
   const status = document.createElement('div');
   status.className = 'inspector-status';
 
@@ -99,7 +132,9 @@ export function renderFmi(block: Block, deps: BlockPanelDeps): boolean {
         deps.signalDiagramChanged?.();
         pathInput.value = String(params.path ?? '');
         renderPorts();
-        const hasInterface = isMe ? result.info.modelExchange : result.info.coSimulation;
+        const hasInterface = isMe
+          ? result.info.modelExchange
+          : result.info.coSimulation || result.info.scheduledExecution;
         if (!hasInterface) {
           status.textContent = isMe
             ? 'Warning: this FMU does not provide the Model Exchange interface and cannot be simulated.'

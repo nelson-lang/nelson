@@ -166,6 +166,116 @@ describe('parseFmuInspection', () => {
     expect(info.outputs.map((o) => o.name)).toEqual(['y']);
   });
 
+  it('marks Int64 / UInt64 outputs as exact 64-bit ports', async () => {
+    const raw = JSON.stringify({
+      success: true,
+      fmiVersion: '3.0',
+      coSimulation: true,
+      variables: [
+        { name: 'a', valueReference: 1, causality: 'output', dataType: 'Int64' },
+        { name: 'b', valueReference: 2, causality: 'output', dataType: 'Float64' },
+        { name: 'c', valueReference: 3, causality: 'output', dataType: 'UInt64' },
+      ],
+    });
+    const block: { params?: Record<string, unknown> } = {};
+    await applyFmuInspection(block as never, 'X.fmu', vi.fn().mockResolvedValue(raw));
+    expect(block.params?.outputDataTypes).toEqual(['int64', 'double', 'uint64']);
+    const plain: { params?: Record<string, unknown> } = { params: { outputDataTypes: ['int64'] } };
+    await applyFmuInspection(plain as never, 'V.fmu', vi.fn().mockResolvedValue(VANDERPOL));
+    expect(plain.params?.outputDataTypes).toBeUndefined();
+  });
+
+  it('turns String / Binary inputs and outputs into string ports', async () => {
+    const raw = JSON.stringify({
+      success: true,
+      fmiVersion: '3.0',
+      coSimulation: true,
+      variables: [
+        { name: 'u', valueReference: 1, causality: 'input', dataType: 'String' },
+        { name: 'y', valueReference: 2, causality: 'output', dataType: 'String' },
+        { name: 'b', valueReference: 3, causality: 'output', dataType: 'Binary' },
+        { name: 'n', valueReference: 4, causality: 'output', dataType: 'Float64' },
+        { name: 'p', valueReference: 5, causality: 'parameter', dataType: 'String' },
+        {
+          name: 'k',
+          valueReference: 6,
+          causality: 'input',
+          dataType: 'Clock',
+          intervalVariability: 'constant',
+          intervalDecimal: 0.1,
+        },
+      ],
+    });
+    const info = parseFmuInspection(raw);
+    expect(info.inputs.map((i) => i.name)).toEqual(['u']);
+    expect(info.outputs.map((o) => o.name)).toEqual(['y', 'b', 'n']);
+    expect(info.parameters).toHaveLength(0);
+    const block: { params?: Record<string, unknown> } = {};
+    await applyFmuInspection(block as never, 'S.fmu', vi.fn().mockResolvedValue(raw));
+    expect(block.params?.outputDataTypes).toEqual(['string', 'string', 'double']);
+  });
+
+  it('maps triggered input clocks and output clocks to ports, not periodic ones', async () => {
+    const raw = JSON.stringify({
+      success: true,
+      fmiVersion: '3.0',
+      coSimulation: true,
+      scheduledExecution: true,
+      variables: [
+        {
+          name: 'tick',
+          valueReference: 1,
+          causality: 'input',
+          dataType: 'Clock',
+          intervalVariability: 'constant',
+          intervalDecimal: 0.2,
+        },
+        {
+          name: 'trig',
+          valueReference: 2,
+          causality: 'input',
+          dataType: 'Clock',
+          intervalVariability: 'triggered',
+        },
+        {
+          name: 'every2',
+          valueReference: 3,
+          causality: 'output',
+          dataType: 'Clock',
+          intervalVariability: 'triggered',
+        },
+        { name: 'u', valueReference: 4, causality: 'input', dataType: 'Float64', clocks: [1] },
+        { name: 'count', valueReference: 6, causality: 'output', dataType: 'Int32', clocks: [1] },
+      ],
+    });
+    const info = parseFmuInspection(raw);
+    expect(info.scheduledExecution).toBe(true);
+    expect(info.inputs.map((i) => i.name)).toEqual(['trig', 'u']);
+    expect(info.outputs.map((o) => o.name)).toEqual(['every2', 'count']);
+    // Co-Simulation is available: the block keeps its default interface.
+    const block: { params?: Record<string, unknown> } = {};
+    await applyFmuInspection(block as never, 'C.fmu', vi.fn().mockResolvedValue(raw));
+    expect(block.params?.inputNames).toEqual(['trig', 'u']);
+    expect(block.params?.interfaceType).toBeUndefined();
+  });
+
+  it('runs an FMU without Co-Simulation through Scheduled Execution', async () => {
+    const raw = JSON.stringify({
+      success: true,
+      fmiVersion: '3.0',
+      coSimulation: false,
+      scheduledExecution: true,
+      variables: [{ name: 'y', valueReference: 1, causality: 'output', dataType: 'Float64' }],
+    });
+    const block: { params?: Record<string, unknown> } = {};
+    await applyFmuInspection(block as never, 'S.fmu', vi.fn().mockResolvedValue(raw));
+    expect(block.params?.interfaceType).toBe('scheduledExecution');
+    // Re-inspecting with an FMU without Scheduled Execution drops the request.
+    const cs = JSON.stringify({ success: true, fmiVersion: '3.0', coSimulation: true, variables: [] });
+    await applyFmuInspection(block as never, 'T.fmu', vi.fn().mockResolvedValue(cs));
+    expect(block.params?.interfaceType).toBeUndefined();
+  });
+
   it('reports a failed inspection', () => {
     const info = parseFmuInspection('{"success":false,"error":"nope"}');
     expect(info.ok).toBe(false);

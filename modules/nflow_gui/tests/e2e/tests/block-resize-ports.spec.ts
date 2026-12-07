@@ -29,7 +29,7 @@ test('resized blocks keep their input and output ports on their edges', async ({
 }) => {
   await new AppPage(page).open();
   const model = {
-    format: 'nflow-2',
+    format: 'nflow-3',
     name: 'Resize ports',
     autoRoute: false,
     blocks: [
@@ -100,7 +100,7 @@ test('resizing a physical block moves its pins and preserves them on reload', as
 }) => {
   await new AppPage(page).open();
   const model = {
-    format: 'nflow-2',
+    format: 'nflow-3',
     name: 'Physical resize',
     autoRoute: false,
     blocks: [{ id: 'resistor', type: 'Resistor', x: 180, y: 160, params: {} }],

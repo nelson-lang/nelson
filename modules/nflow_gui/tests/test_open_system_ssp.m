@@ -10,7 +10,7 @@
 % <--ENGLISH IMPOSED-->
 %=============================================================================
 % open_system is an M wrapper that routes an SSP archive (.ssp) through
-% NFlow.sspImport before opening it in the editor; models, model files and
+% NFlow.ssp.import before opening it in the editor; models, model files and
 % handles pass straight through to the low-level __open_system__ builtin. This
 % test checks the routing is installed without opening the editor (which needs a
 % GUI): the wrapper is on the path, the builtin exists, and a missing .ssp is

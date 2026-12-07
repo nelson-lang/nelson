@@ -15,7 +15,7 @@ test('fit a constant to its expression and retain attached wires on reload', asy
 }) => {
   await new AppPage(page).open();
   const diagram = {
-    format: 'nflow-2',
+    format: 'nflow-3',
     name: 'Fit content',
     autoRoute: false,
     blocks: [
@@ -71,7 +71,7 @@ test('fit a constant to its expression and retain attached wires on reload', asy
 test('context menu labels do not become selected when dragged', async ({ mockPage: page }) => {
   await new AppPage(page).open();
   const diagram = {
-    format: 'nflow-2',
+    format: 'nflow-3',
     name: 'Menu',
     blocks: [{ id: 'sine', type: 'sine', x: 100, y: 100, params: {} }],
     connections: [],
@@ -98,7 +98,7 @@ test('fit gain and multiline annotation without clipping their contents', async 
 }) => {
   await new AppPage(page).open();
   const diagram = {
-    format: 'nflow-2',
+    format: 'nflow-3',
     name: 'Fit labels',
     blocks: [
       {

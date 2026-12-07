@@ -13,7 +13,7 @@ test('nested typed bus survives editor serialization and simulates on the native
   page,
 }) => {
   const model = {
-    format: 'nflow-2',
+    format: 'nflow-3',
     name: 'Nested typed bus',
     sampleTime: 0.01,
     duration: 0.1,

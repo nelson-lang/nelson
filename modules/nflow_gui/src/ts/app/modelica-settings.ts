@@ -8,7 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 // Settings-panel wiring for the OpenModelica path used by the Modelica bridge.
-// It reads and writes the preference file the Nelson `modelicaConfigure` function
+// It reads and writes the preference file the Nelson `NFlow.modelica.configure` function
 // uses (<preferences>/nflow_modelica.json, shape {"omcPath": path}), so the
 // editor field and the command line share one setting. No new RPC is needed: the
 // nflow preferences directory is prefdir(), reachable through getPreferencesPath()

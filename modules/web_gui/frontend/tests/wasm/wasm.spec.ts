@@ -1485,7 +1485,7 @@ test('opens the complete NFlow editor and simulates an imported model', async ({
 
   const model = {
     version: '1.0.0',
-    format: 'nflow-2',
+    format: 'nflow-3',
     name: 'wasm-editor-model',
     blocks: [
       {

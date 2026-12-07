@@ -17,6 +17,7 @@ import lookupManifest from '../../../../nflow_blocks/libraries/lookup/library.js
 import nonlinearManifest from '../../../../nflow_blocks/libraries/nonlinear/library.json';
 import sinkManifest from '../../../../nflow_blocks/libraries/sink/library.json';
 import utilityManifest from '../../../../nflow_blocks/libraries/utility/library.json';
+import stringManifest from '../../../../nflow_blocks/libraries/string/library.json';
 import fmiManifest from '../../../../nflow_blocks/libraries/fmi/library.json';
 import userdefinedManifest from '../../../../nflow_blocks/libraries/userdefined/library.json';
 import dashboardManifest from '../../../../nflow_blocks/libraries/dashboard/library.json';
@@ -41,6 +42,7 @@ const manifestRegistries = [
   buildRegistryFromManifest(nonlinearManifest as LibraryManifest),
   buildRegistryFromManifest(sinkManifest as LibraryManifest),
   buildRegistryFromManifest(utilityManifest as LibraryManifest),
+  buildRegistryFromManifest(stringManifest as LibraryManifest),
   buildRegistryFromManifest(fmiManifest as LibraryManifest),
   buildRegistryFromManifest(userdefinedManifest as LibraryManifest),
   buildRegistryFromManifest(dashboardManifest as LibraryManifest),

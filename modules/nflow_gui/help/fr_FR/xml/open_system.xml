@@ -20,13 +20,13 @@
     </param_input_item>
     <param_input_item>
       <param_name>file</param_name>
-      <param_description>un vecteur de caractères : le chemin d'un fichier modèle <b>.nflow</b>, ou d'une archive <b>.ssp</b> (System Structure and Parameterization).</param_description>
+      <param_description>un vecteur de caractères : le chemin d'un fichier modèle <b>.nflow</b>, ou d'une archive <b>.ssp</b> (System Structure and Parameterization) ou d'une description <b>.ssd</b>.</param_description>
     </param_input_item>
   </param_input>
   <description>
     <p><b>open_system</b> ouvre l'éditeur nflow sur un modèle. Un modèle déjà chargé en mémoire (par nom ou par handle) est capturé dans un fichier puis ouvert ; un fichier <b>.nflow</b> est ouvert directement.</p>
-    <p>Lorsque l'argument est une archive <b>.ssp</b>, ce n'est pas un diagramme : elle est d'abord importée avec <b
-      >NFlow.sspImport</b> (ses FMU de composants sont extraits, câblés par nom de connecteur et écrits dans un modèle <b>.nflow</b> exécutable) et le modèle obtenu est ouvert. Une composition SSP peut ainsi être ouverte dans l'éditeur en une seule étape.</p>
+    <p>Lorsque l'argument est une archive <b>.ssp</b> ou une description <b>.ssd</b>, ce n'est pas un diagramme : elle est d'abord importée avec <b
+      >NFlow.ssp.import</b> (voir <b>NFlow.ssp.import</b> : ses composants sont câblés par nom de connecteur et écrits dans un modèle <b>.nflow</b> exécutable) et le modèle obtenu est ouvert. Une composition SSP peut ainsi être ouverte dans l'éditeur en une seule étape.</p>
     <p>L'éditeur travaille sur la capture avec laquelle il a été ouvert ; les modifications faites côté script pendant que la fenêtre est ouverte ne lui sont pas transmises en direct.</p>
   </description>
   <used_function />
@@ -35,14 +35,15 @@
     <example_item>
       <example_item_type>nelson</example_item_type>
       <example_item_description>Ouvrir une composition SSP dans l'éditeur</example_item_description>
-      <example_item_data><![CDATA[ssp = [modulepath('nflow_fmi', 'root'), '/examples/ControlledDrivetrain.ssp'];
-open_system(ssp);]]></example_item_data>
+      <example_item_data><![CDATA[ssd = [modulepath('nflow_fmi', 'root'), '/examples/ReferenceFmus.ssd'];
+open_system(ssd);]]></example_item_data>
     </example_item>
   </examples>
   <see_also>
-    <see_also_item><link linkend="${nflow_engine}ssp">NFlow.sspInfo</link></see_also_item>
+    <see_also_item><link linkend="${nflow_ssp}NFlow.ssp.import">NFlow.ssp.import</link></see_also_item>
+    <see_also_item><link linkend="${nflow_ssp}NFlow.ssp.info">NFlow.ssp.info</link></see_also_item>
     <see_also_item><link linkend="${nflow_engine}sim">sim</link></see_also_item>
   </see_also>
-  <history><history_item><history_version>2.0.0</history_version><history_description>open_system accepte une archive .ssp (importée puis ouverte)</history_description></history_item></history>
+  <history><history_item><history_version>2.0.0</history_version><history_description>open_system accepte une archive .ssp (importée puis ouverte)</history_description></history_item><history_item><history_version>2.1.0</history_version><history_description>open_system accepte aussi une description .ssd (SSP 1.0 ou 2.0)</history_description></history_item></history>
   <authors><author_item>Allan CORNET</author_item></authors>
 </xmldoc>

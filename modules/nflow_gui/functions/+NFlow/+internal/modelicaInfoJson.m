@@ -8,6 +8,6 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function payload = modelicaInfoJson()
-  payload = jsonencode(modelicaInfo());
+  payload = jsonencode(NFlow.modelica.info());
 end
 %=============================================================================

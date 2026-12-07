@@ -42,7 +42,7 @@ test.describe('Performance smoke', () => {
       .map((from, i) => ({ from, to: ids[i + 1], fromIndex: 0, toIndex: 0 }));
     const diagram = {
       version: '1.0.0',
-      format: 'nflow-2',
+      format: 'nflow-3',
       name: 'large',
       blocks,
       connections,

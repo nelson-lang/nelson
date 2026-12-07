@@ -20,7 +20,7 @@ for (const width of [180, 240, 340]) {
       mimeType: 'application/json',
       buffer: Buffer.from(
         JSON.stringify({
-          format: 'nflow-2',
+          format: 'nflow-3',
           name: 'Checkbox layout',
           autoRoute: false,
           blocks: [

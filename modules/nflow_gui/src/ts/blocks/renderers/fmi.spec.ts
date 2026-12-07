@@ -65,6 +65,27 @@ describe('renderFmi', () => {
     expect(button?.disabled).toBe(false);
   });
 
+  it('lets the fmu block choose the Scheduled Execution interface', () => {
+    const { deps, inspectorBody } = makeDeps();
+    const block = { type: 'fmu', params: {} as Record<string, unknown> };
+    renderFmi(block as any, deps);
+    const select = inspectorBody.querySelector('select.fmu-interface') as HTMLSelectElement;
+    expect(select.value).toBe('coSimulation');
+    select.value = 'scheduledExecution';
+    select.dispatchEvent(new Event('change'));
+    expect(block.params.interfaceType).toBe('scheduledExecution');
+    select.value = 'coSimulation';
+    select.dispatchEvent(new Event('change'));
+    expect(block.params.interfaceType).toBeUndefined();
+    expect(deps.signalDiagramChanged).toHaveBeenCalledTimes(2);
+  });
+
+  it('has no interface choice for the Model Exchange block', () => {
+    const { deps, inspectorBody } = makeDeps();
+    renderFmi({ type: 'fmuMe', params: {} } as any, deps);
+    expect(inspectorBody.querySelector('select.fmu-interface')).toBeNull();
+  });
+
   it.each(['fmu', 'fmuMe'])('explains why %s cannot browse FMUs in Wasm', async (type) => {
     const rpc = await vi.importActual<typeof import('../../app/native-rpc.js')>(
       '../../app/native-rpc.js'

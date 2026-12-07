@@ -79,6 +79,7 @@ const BUILTIN_IDS = [
   'builtin.nonlinear',
   'builtin.sink',
   'builtin.utility',
+  'builtin.string',
   'builtin.fmi',
   'builtin.userdefined',
   'builtin.dashboard',
@@ -99,6 +100,7 @@ const BUILTIN_DIR_MAP: Record<string, string> = {
   'builtin.nonlinear': 'nonlinear',
   'builtin.sink': 'sink',
   'builtin.utility': 'utility',
+  'builtin.string': 'string',
   'builtin.fmi': 'fmi',
   'builtin.userdefined': 'userdefined',
   'builtin.dashboard': 'dashboard',
@@ -537,6 +539,7 @@ export function buildBlockLibrary() {
     'builtin.nonlinear',
     'builtin.userdefined',
     'builtin.utility',
+    'builtin.string',
     'builtin.sink',
   ];
 

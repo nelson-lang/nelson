@@ -119,7 +119,7 @@ async function run() {
       : fail('ssp.export failed: ' + JSON.stringify(sspExp));
   }
 
-  // PROOF 3 - ssp.import -> NFlow.internal.sspImport reads the .ssp back (round-trip).
+  // PROOF 3 - ssp.import -> NFlow.ssp.import reads the .ssp back (round-trip).
   if (sspExp && sspExp.success) {
     const sspImp = asObj(await send('nflow.ssp.import', { path: sspExp.path || sspPath }));
     if (sspImp && sspImp.success && sspImp.path) log('3 ssp.import OK ->', sspImp.path);

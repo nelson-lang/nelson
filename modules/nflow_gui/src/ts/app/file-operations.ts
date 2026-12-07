@@ -16,6 +16,7 @@ import {
   type PinInfoLookup,
 } from '../libraries/acausal/acausal-export.js';
 import { emitAppEvent } from './app-events.js';
+import * as FieldNames from '../FieldNames.js';
 //=============================================================================
 let runtimeInput: HTMLInputElement | null = null;
 export function setRuntimeInput(el: HTMLInputElement | null): void {
@@ -109,7 +110,7 @@ export function serializeDiagram(
 
   const out: Record<string, unknown> = {
     version: s.modelVersion || '1.0.0',
-    format: 'nflow-2',
+    format: NFLOW_FILE_FORMAT,
     metadata: {
       author: s.author || '',
       createdBy: s.createdBy || s.author || '',
@@ -125,6 +126,7 @@ export function serializeDiagram(
     connections,
     variables: s.variablesText || '',
     runtime: readRuntimeValue(),
+    startTime: Number.isFinite(Number(s.startTime)) ? Number(s.startTime) : 0,
     sampleTime: s.sampleTime || 0.01,
     autoRoute: s.autoRoute,
     locked: Boolean(s.locked),
@@ -171,6 +173,18 @@ export function serializeDiagram(
       out.physicalWires = lifted.physicalWires;
     }
   } catch (e) {}
+
+  // Keys the editor does not manage come back as they were loaded; the managed
+  // keys above always win.
+  const extraMetadata = s.extraMetadata || {};
+  const metadataOut = out.metadata as Record<string, unknown>;
+  for (const [key, value] of Object.entries(extraMetadata)) {
+    if (!(key in metadataOut)) metadataOut[key] = deepClone(value);
+  }
+  const extraRoot = s.extraRootFields || {};
+  for (const [key, value] of Object.entries(extraRoot)) {
+    if (!(key in out)) out[key] = deepClone(value);
+  }
 
   return out as Record<string, unknown>;
 }
@@ -268,9 +282,57 @@ export function parseJSON(text: string): unknown {
 }
 //=============================================================================
 // Format generations this build reads. A missing `format` field means a file
-// predating the identifier and is read as the current generation. Migration of
-// older generations dispatches here, keyed on the `format` value.
-const KNOWN_DIAGRAM_FORMATS = ['nflow-2', 'nblock-2'];
+// predating the identifier and is read as nflow-2. Migration of older
+// generations dispatches here, keyed on the `format` value.
+// nflow-2 files take the defaults of the keys nflow-3 adds, the Frequency of a
+// sine block goes from Hz to rad/s and a signalGenerator gets Units "Hertz";
+// they are saved as nflow-3.
+export const NFLOW_FILE_FORMAT = 'nflow-3';
+const KNOWN_DIAGRAM_FORMATS = ['nflow-2', 'nflow-3', 'nblock-2'];
+//=============================================================================
+// nflow-2 sine Frequency (Hz) to nflow-3 (rad/s), at every subsystem level: a
+// number is multiplied by 2*pi, an expression f becomes "2*pi*(f)".
+function migrateSineFrequency(diagram: unknown): void {
+  if (!diagram || typeof diagram !== 'object') return;
+  const blocks = (diagram as { blocks?: unknown }).blocks;
+  if (!Array.isArray(blocks)) return;
+  for (const block of blocks) {
+    if (!block || typeof block !== 'object') continue;
+    const b = block as { type?: unknown; params?: Record<string, unknown> };
+    const params = b.params;
+    if (!params || typeof params !== 'object') continue;
+    if (b.type === 'sine' && FieldNames.kFreq in params) {
+      const f = params[FieldNames.kFreq];
+      if (typeof f === 'number') {
+        params[FieldNames.kFreq] = 2 * Math.PI * f;
+      } else if (typeof f === 'string' && f.trim() !== '') {
+        params[FieldNames.kFreq] = `2*pi*(${f})`;
+      }
+    }
+    // A Signal Generator gives its Frequency in Hz in nflow-2: nflow-3 keeps the
+    // value and states the unit (Units, "rad/sec" by default).
+    if (b.type === 'signalGenerator' && !('Units' in params)) params.Units = 'Hertz';
+    migrateSineFrequency(params.subsystem);
+    const variants = params.Variants;
+    if (Array.isArray(variants)) {
+      for (const choice of variants) {
+        if (choice && typeof choice === 'object') {
+          migrateSineFrequency((choice as { subsystem?: unknown }).subsystem);
+        }
+      }
+    }
+  }
+}
+//=============================================================================
+// Migrates an nflow-2 diagram (or one without `format`) to nflow-3 in place;
+// an explicit "nflow-2" format becomes "nflow-3".
+export function migrateLegacyDiagram(data: unknown): void {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return;
+  const d = data as Record<string, unknown>;
+  if (d.format !== undefined && d.format !== '' && d.format !== 'nflow-2') return;
+  migrateSineFrequency(d);
+  if (d.format === 'nflow-2') d.format = NFLOW_FILE_FORMAT;
+}
 export function parseDiagram(text: string, _filename?: string): unknown {
   const data = parseJSON(text);
   const format =
@@ -279,15 +341,16 @@ export function parseDiagram(text: string, _filename?: string): unknown {
   if (format === 'nflow-1' || format === 'nblock-1') {
     throw new Error(
       `Unsupported file format "${String(format)}". This file uses the legacy nflow-1 ` +
-        `parameter layout; only nflow-2 files are supported.`
+        `parameter layout; only nflow-2 and nflow-3 files are supported.`
     );
   }
   if (typeof format === 'string' && format !== '' && !KNOWN_DIAGRAM_FORMATS.includes(format)) {
     throw new Error(
       `Unsupported file format "${format}". This file was probably created by a newer ` +
-        `version of nflow; this version reads formats up to "nflow-2".`
+        `version of nflow; this version reads formats up to "nflow-3".`
     );
   }
+  migrateLegacyDiagram(data);
   return data;
 }
 //=============================================================================

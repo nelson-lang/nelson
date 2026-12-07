@@ -22,7 +22,7 @@ test.describe('Open Recent', () => {
       (window as any).__e2eReadTextBackend = async () => {
         const diagram = {
           version: '1.0.0',
-          format: 'nflow-2',
+          format: 'nflow-3',
           name: 'test-diagram',
           blocks: [],
           connections: [],

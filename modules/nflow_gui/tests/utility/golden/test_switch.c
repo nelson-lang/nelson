@@ -43,7 +43,7 @@ void nflow_step(ModelState* s, const ModelInput* in, ModelOutput* out, double t)
   double out_b4;
 
   // sine b1
-  out_b1 = 1 * sin(2.0 * M_PI * 0.5 * t + 0);
+  out_b1 = 1 * sin(3.141592653589793 * t + 0);
   // constant b2
   out_b2 = 2;
   // constant b3

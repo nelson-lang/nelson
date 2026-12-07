@@ -69,6 +69,8 @@ export function desiredPortCounts(block: any): PortCounts | null {
       };
     case 'mux':
       return { inputs: toInt(params.Inputs), outputs: 1 };
+    case 'stringConcatenate':
+      return { inputs: toInt(params.Inputs ?? 2), outputs: 1 };
     case 'demux':
       return { inputs: 1, outputs: toInt(params.Outputs) };
     case 'multiportSwitch':

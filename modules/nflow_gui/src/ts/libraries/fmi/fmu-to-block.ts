@@ -10,7 +10,7 @@
 // FMU import assistant (editor side): turns an nflow.fmi3.inspect result into a
 // one-block library manifest that wraps the FMU as a palette block. It targets
 // the engine's `fmu` / `fmuMe` handler, so no new runtime is needed. Frontend
-// twin of the Nelson `fmuToBlock` function.
+// twin of the Nelson `NFlow.fmi.toBlock` function.
 //=============================================================================
 import type { FmuInspection } from './fmu-inspect.js';
 import { fmuOutputPortCount } from './fmu-inspect.js';
@@ -142,7 +142,7 @@ export function buildFmuBlockManifest(
     id: libId,
     title: name,
     version: '1.0.0',
-    format: 'nflow-2',
+    format: 'nflow-3',
     comment: `Imported FMU block: ${name}.`,
     builtin: false,
     blocks: [block],

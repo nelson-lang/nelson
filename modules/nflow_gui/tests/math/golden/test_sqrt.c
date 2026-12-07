@@ -41,7 +41,7 @@ void nflow_step(ModelState* s, const ModelInput* in, ModelOutput* out, double t)
   double out_b2;
 
   // sine b1
-  out_b1 = 1 * sin(2.0 * M_PI * 1 * t + 0);
+  out_b1 = 1 * sin(6.283185307179586 * t + 0);
   // sqrt b2
   out_b2 = sqrt(out_b1);
   // scope b3

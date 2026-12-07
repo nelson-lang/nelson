@@ -112,7 +112,7 @@ export function applyDashboardUpdates(updates?: DashboardUpdate[]): void {
   }
 }
 //=============================================================================
-export function drawDisplay(scopeBlock: ScopeBlock, value?: number | number[]) {
+export function drawDisplay(scopeBlock: ScopeBlock, value?: number | number[] | string) {
   (scopeBlock as ScopeBlock).displayData = { value };
   renderDisplay(scopeBlock);
 }

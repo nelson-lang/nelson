@@ -51,6 +51,21 @@ export function initSimulationSettingsInputs(refs: EventRefs) {
     simDtEl.addEventListener('change', updateSimDt);
   }
 
+  const startTimeEl =
+    typeof document !== 'undefined'
+      ? (document.getElementById('startTimeInput') as HTMLInputElement | null)
+      : null;
+  if (startTimeEl) {
+    startTimeEl.value = String(state.startTime ?? 0);
+    const updateStartTime = () => {
+      const value = Number(startTimeEl.value);
+      state.startTime = Number.isFinite(value) ? value : 0;
+      refreshSelectedScopeInspector();
+    };
+    startTimeEl.addEventListener('input', updateStartTime);
+    startTimeEl.addEventListener('change', updateStartTime);
+  }
+
   if (runtimeInput) {
     const updateRuntimeInspector = () => {
       refreshSelectedScopeInspector();

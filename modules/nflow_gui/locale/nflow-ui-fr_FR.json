@@ -99,6 +99,7 @@
   "No variables defined.": "Aucune variable définie.",
   "Diagram Name": "Nom du modèle",
   "Sample Time (s)": "Temps d'échantillonnage (s)",
+  "Start time (s)": "Temps de début (s)",
   "Runtime (s)": "Temps d'arrêt (s)",
   "Execution": "Exécution",
   "Auto": "Auto",

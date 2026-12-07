@@ -48,6 +48,7 @@ describe('math blocks registry', () => {
         'sum',
         'sumElements',
         'trigFunction',
+        'unitConversion',
         'wrapToZero',
       ].sort()
     );

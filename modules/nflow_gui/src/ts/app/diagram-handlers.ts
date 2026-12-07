@@ -166,6 +166,62 @@ function scheduleDeferredFit(): void {
   );
 }
 //=============================================================================
+// Root keys and metadata entries the editor reads and writes itself. Any other
+// key of a loaded model (enumTypes, metadata.ssp, ...) is kept and saved back.
+const MANAGED_ROOT_KEYS = new Set([
+  'version',
+  'format',
+  'metadata',
+  'license',
+  'comments',
+  'name',
+  'author',
+  'created',
+  'description',
+  'blocks',
+  'connections',
+  'physicalWires',
+  'routing',
+  'variables',
+  'runtime',
+  'duration',
+  'startTime',
+  'sampleTime',
+  'autoRoute',
+  'locked',
+  'busTypes',
+  'solver',
+  'relTol',
+  'absTol',
+  'maxStep',
+  'realTime',
+  'stopFcn',
+  'canvasBackground',
+  'baseDir',
+  'inputs',
+  'outputs',
+  'params',
+  'masked',
+  'maskParameters',
+]);
+const MANAGED_METADATA_KEYS = new Set([
+  'author',
+  'createdBy',
+  'created',
+  'lastSavedBy',
+  'lastSavedAt',
+  'tool',
+  'license',
+]);
+export function collectExtraFields(source: unknown, managed: Set<string>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  if (!source || typeof source !== 'object' || Array.isArray(source)) return out;
+  for (const [key, value] of Object.entries(source as Record<string, unknown>)) {
+    if (!managed.has(key)) out[key] = deepClone(value);
+  }
+  return out;
+}
+//=============================================================================
 export async function loadDiagram(
   data: unknown,
   options: Record<string, unknown> = {}
@@ -326,6 +382,17 @@ export async function loadDiagram(
       : null;
   if (licenseEl) licenseEl.value = state.license || '';
   state.comments = typeof D.comments === 'string' ? (D.comments as string) : '';
+  {
+    const st = Number((D as Record<string, unknown>).startTime);
+    state.startTime = Number.isFinite(st) ? st : 0;
+    const startTimeEl =
+      typeof document !== 'undefined'
+        ? (document.getElementById('startTimeInput') as HTMLInputElement | null)
+        : null;
+    if (startTimeEl) startTimeEl.value = String(state.startTime);
+  }
+  state.extraRootFields = collectExtraFields(D, MANAGED_ROOT_KEYS);
+  state.extraMetadata = collectExtraFields(metadata, MANAGED_METADATA_KEYS);
   const commentsEl =
     typeof document !== 'undefined'
       ? (document.getElementById('commentsInput') as HTMLInputElement | null)

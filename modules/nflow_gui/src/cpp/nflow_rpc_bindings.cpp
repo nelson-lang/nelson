@@ -944,7 +944,7 @@ namespace {
         if (method == "nflow.ssp.export") {
             // Package the diagram (its .nflow JSON content) into an SSP at the target
             // path, the inverse of nflow.ssp.import. The callback runs
-            // NFlow.sspExportDiagram on the interpreter thread. Returns {success, path, error}.
+            // NFlow.ssp.export on the interpreter thread. Returns {success, path, error}.
             if (!callbacks.exportSsp) {
                 return stringResult(
                     "{\"success\":false,\"error\":\"SSP export is not available.\"}",

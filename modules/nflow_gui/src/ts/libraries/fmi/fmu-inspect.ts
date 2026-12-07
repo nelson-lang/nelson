@@ -26,6 +26,8 @@ export interface FmuOutputVariable {
   startValue?: number;
   /** Array element count (FMI3 array variable); 1 for a scalar. */
   arraySize?: number;
+  /** FMI data type name (Float64, Int64, UInt64, ...). */
+  dataType?: string;
   /** Per-dimension descriptors (absent for scalars). */
   dimensions?: FmuDimension[];
   /** True for a structural parameter (settable in Configuration Mode;
@@ -40,9 +42,13 @@ export interface FmuInspection {
   fmiVersion?: string;
   coSimulation?: boolean;
   modelExchange?: boolean;
+  /** FMI 3.0 Scheduled Execution interface available. */
+  scheduledExecution?: boolean;
   /** Model Exchange sizing (present only for ME FMUs). */
   numContinuousStates?: number;
   numEventIndicators?: number;
+  /** FMI 3.0 input clocks of an ME FMU: one zero-crossing surface each. */
+  numClockSurfaces?: number;
   iconUri?: string;
   inputs: FmuOutputVariable[];
   outputs: FmuOutputVariable[];
@@ -56,7 +62,10 @@ interface FmuBlockLike {
 // Transport: resolves to the raw JSON string returned by nflow.fmi3.inspect.
 export type FmuInspectRpc = (method: string, params: Record<string, unknown>) => Promise<string>;
 // Numeric and boolean variables become ports (the engine bridge uses the typed FMI
-// getters); String/Binary/Clock variables cannot map onto a signal and are skipped.
+// getters); String/Binary inputs and outputs become string ports. A triggered
+// input clock is an input port (it ticks on a rising edge) and an output clock
+// an output port (1 over the step it ticked in); a periodic input clock is
+// ticked from its own interval and has no port.
 const PORTABLE_FMI_TYPES = new Set([
   'Float64',
   'Float32',
@@ -71,6 +80,7 @@ const PORTABLE_FMI_TYPES = new Set([
   'Boolean',
   'Enumeration',
 ]);
+const TEXT_FMI_TYPES = new Set(['String', 'Binary']);
 //=============================================================================
 export function parseFmuInspection(json: string): FmuInspection {
   let obj: Record<string, unknown>;
@@ -94,13 +104,24 @@ export function parseFmuInspection(json: string): FmuInspection {
   const outputs: FmuOutputVariable[] = [];
   const parameters: FmuOutputVariable[] = [];
   for (const v of variables as Array<Record<string, unknown>>) {
-    if (!v || !PORTABLE_FMI_TYPES.has(String(v.dataType))) {
+    if (!v) {
+      continue;
+    }
+    const text =
+      TEXT_FMI_TYPES.has(String(v.dataType)) &&
+      (v.causality === 'input' || v.causality === 'output');
+    const clock =
+      v.dataType === 'Clock' &&
+      (v.causality === 'output' ||
+        (v.causality === 'input' && (v.intervalVariability ?? 'triggered') === 'triggered'));
+    if (!PORTABLE_FMI_TYPES.has(String(v.dataType)) && !text && !clock) {
       continue;
     }
     const entry: FmuOutputVariable = {
       name: String(v.name ?? ''),
       valueReference: Number(v.valueReference ?? 0),
       description: typeof v.description === 'string' ? v.description : '',
+      dataType: String(v.dataType),
     };
     if (typeof v.startValue === 'number') {
       entry.startValue = v.startValue;
@@ -132,10 +153,13 @@ export function parseFmuInspection(json: string): FmuInspection {
     fmiVersion: typeof obj.fmiVersion === 'string' ? obj.fmiVersion : undefined,
     coSimulation: obj.coSimulation === true,
     modelExchange: obj.modelExchange === true,
+    scheduledExecution: obj.scheduledExecution === true,
     numContinuousStates:
       typeof obj.numberOfContinuousStates === 'number' ? obj.numberOfContinuousStates : undefined,
     numEventIndicators:
       typeof obj.numberOfEventIndicators === 'number' ? obj.numberOfEventIndicators : undefined,
+    numClockSurfaces:
+      typeof obj.numberOfClockSurfaces === 'number' ? obj.numberOfClockSurfaces : undefined,
     iconUri: typeof obj.icon === 'string' && obj.icon ? obj.icon : undefined,
     inputs,
     outputs,
@@ -172,6 +196,22 @@ export async function applyFmuInspection(
   params.outputNames = info.outputs.map((o) => o.name);
   params.outputDescriptions = info.outputs.map((o) => o.description ?? '');
   params.outputWidths = info.outputs.map((o) => o.arraySize ?? 1);
+  // Int64 / UInt64 outputs travel as exact 64-bit signals, String / Binary
+  // outputs as string signals.
+  const exactTypes = info.outputs.map((o) =>
+    o.dataType === 'Int64'
+      ? 'int64'
+      : o.dataType === 'UInt64'
+        ? 'uint64'
+        : o.dataType === 'String' || o.dataType === 'Binary'
+          ? 'string'
+          : 'double'
+  );
+  if (exactTypes.some((t) => t !== 'double')) {
+    params.outputDataTypes = exactTypes;
+  } else {
+    delete params.outputDataTypes;
+  }
   // Per-dimension descriptors: a dimension bound to a structural parameter
   // carries the parameter's VR, so an override can resize the port
   // (recomputeFmuPortWidths). Absent for all-scalar FMUs.
@@ -206,6 +246,18 @@ export async function applyFmuInspection(
     params.numEventIndicators = info.numEventIndicators;
   } else {
     delete params.numEventIndicators;
+  }
+  if (typeof info.numClockSurfaces === 'number' && info.numClockSurfaces > 0) {
+    params.numClockSurfaces = info.numClockSurfaces;
+  } else {
+    delete params.numClockSurfaces;
+  }
+  // An FMU with only the Scheduled Execution interface runs that way; a
+  // request for it is dropped when the FMU does not provide it.
+  if (!info.coSimulation && info.scheduledExecution) {
+    params.interfaceType = 'scheduledExecution';
+  } else if (!info.scheduledExecution) {
+    delete params.interfaceType;
   }
   if (info.iconUri) {
     params.iconUri = info.iconUri;

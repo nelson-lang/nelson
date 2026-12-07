@@ -79,7 +79,7 @@ for (const language of ['c', 'rust', 'wat']) {
     await expect(page.locator('#svgCanvas')).toBeVisible({ timeout: 120000 });
     const model = {
       version: '1.0.0',
-      format: 'nflow-2',
+      format: 'nflow-3',
       name: 'FMU import regression',
       solver: 'discrete',
       runtime: '0.5',

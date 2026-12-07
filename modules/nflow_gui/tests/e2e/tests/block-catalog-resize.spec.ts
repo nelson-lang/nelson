@@ -47,7 +47,7 @@ test('every library block can be resized and reloaded', async ({ mockPage: page 
       mimeType: 'application/json',
       buffer: Buffer.from(
         JSON.stringify({
-          format: 'nflow-2',
+          format: 'nflow-3',
           name: 'Resize audit',
           autoRoute: false,
           blocks,

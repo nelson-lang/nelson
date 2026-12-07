@@ -48,6 +48,11 @@ export function renderDisplay(displayBlock: any): void {
   if (!displayBlock.displayValueEl || displayBlock.displayData == null) return;
   const value = displayBlock.displayData.value;
   const format = (displayBlock.params?.Format as DisplayFormat) ?? 'short';
+  if (typeof value === 'string') {
+    // String signal: shown as its text.
+    displayBlock.displayValueEl.textContent = value;
+    return;
+  }
   if (Array.isArray(value)) {
     // Vector signal: "[v1 v2 …]", truncated past a few elements.
     const maxShown = 4;

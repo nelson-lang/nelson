@@ -33,13 +33,13 @@ struct NFlowRpcCallbacks
     std::function<std::string(const std::string&)> importSsp;
     // Export a diagram (given as .nflow JSON content) to an SSP at the target
     // path; returns {success, path, error}. Inverse of importSsp; marshals the
-    // Nelson export (NFlow.sspExportDiagram) to the interpreter thread.
+    // Nelson export (NFlow.ssp.export) to the interpreter thread.
     std::function<std::string(const std::string&, const std::string&)> exportSsp;
     // Export a diagram (given as .nflow JSON content) to an FMI 3.0 CS FMU at the
     // target path; returns {success, path, error}. Marshals NFlow.exportfmu to
     // the interpreter thread.
     std::function<std::string(const std::string&, const std::string&)> exportFmu;
-    // Report the resolved OpenModelica installation as modelicaInfo JSON.
+    // Report the resolved OpenModelica installation as NFlow.modelica.info JSON.
     std::function<std::string()> modelicaInfo;
     std::function<bool(const std::string&, const std::string&, std::string&)> evaluateCallback;
     std::function<bool(const std::string&, const std::string&, std::string&)> openHelp;

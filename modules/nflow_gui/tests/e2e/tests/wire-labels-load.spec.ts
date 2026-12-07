@@ -21,7 +21,7 @@ for (const autoRoute of [true, false]) {
         mimeType: 'application/json',
         buffer: Buffer.from(
           JSON.stringify({
-            format: 'nflow-2',
+            format: 'nflow-3',
             name: 'Saved labels',
             autoRoute,
             blocks: [

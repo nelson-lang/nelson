@@ -65,7 +65,7 @@ function diagramEnvelope(name: string): string {
   // Exactly the shape nflow.model.getDiagram returns: a JSON string whose
   // `content` field is the model document, itself serialized as a JSON string.
   const model = {
-    format: 'nflow-2',
+    format: 'nflow-3',
     name,
     blocks: [{ id: 'b1', type: 'nflow/source/constant', name: 'K', x: 0, y: 0 }],
     connections: [],
@@ -230,7 +230,7 @@ test('a build that runs but is structurally broken is handed back for a fix', as
     ],
   ]);
   const brokenModel = {
-    format: 'nflow-2',
+    format: 'nflow-3',
     name: 'demo',
     blocks: [{ id: 'K', type: 'gain' }],
     connections: [],

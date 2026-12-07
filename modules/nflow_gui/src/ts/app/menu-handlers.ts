@@ -485,7 +485,7 @@ export function initMenuHandlers(): void {
 }
 //=============================================================================
 // Open an SSP archive: import it to a runnable .nflow through the native host
-// (nflow.ssp.import -> NFlow.sspImport on the interpreter thread), then load the
+// (nflow.ssp.import -> NFlow.ssp.import on the interpreter thread), then load the
 // produced model. Requires the nflow editor host.
 export async function performOpenSsp(): Promise<void> {
   try {
@@ -493,7 +493,11 @@ export async function performOpenSsp(): Promise<void> {
       writeStatus(statusEl, t('Opening an SSP requires the nflow editor host.'));
       return;
     }
-    const sspPath = await openFilePicker({ mode: 'open', title: 'Open SSP', filters: ['ssp'] });
+    const sspPath = await openFilePicker({
+      mode: 'open',
+      title: 'Open SSP',
+      filters: ['ssp', 'ssd'],
+    });
     if (!sspPath) return;
     writeStatus(statusEl, t('Importing SSP...'));
     const raw = await nflowRpc<string>('nflow.ssp.import', { path: sspPath });
@@ -532,7 +536,7 @@ export async function performOpenSsp(): Promise<void> {
 }
 //=============================================================================
 // Export the diagram as an SSP through the native host (nflow.ssp.export ->
-// NFlow.sspExportDiagram on the interpreter thread), the inverse of Open SSP: each
+// NFlow.ssp.export on the interpreter thread), the inverse of Open SSP: each
 // FMU block becomes a Component, FMU-to-FMU wires become Connections, and To
 // Workspace sinks fed by an FMU become system outputs. Requires the editor host and
 // a non-empty diagram.
@@ -654,6 +658,11 @@ export function newDiagram(): void {
     document.title = buildTitleName(state.diagramName);
   } catch (_e) {}
   if (runtimeInput) runtimeInput.value = String(defaults.runtime);
+  state.startTime = 0;
+  state.extraRootFields = {};
+  state.extraMetadata = {};
+  const startTimeEl = document.getElementById('startTimeInput') as HTMLInputElement | null;
+  if (startTimeEl) startTimeEl.value = '0';
   if (simDt) {
     simDt.value = String(defaults.sampleTime);
     state.sampleTime = defaults.sampleTime;

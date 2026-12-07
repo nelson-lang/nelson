@@ -14,19 +14,19 @@ function open_system(modelOrFile)
   %   open_system(sspFile) import an SSP archive (.ssp) to a runnable model and
   %                        open it
   %
-  %   An SSP is not a diagram: it is imported with NFlow.sspImport (its component
-  %   FMUs are extracted, wired and written to a .nflow) and the resulting model
-  %   is opened. Handles and in-memory model names are passed straight through.
+  %   An SSP package (.ssp) or description (.ssd) is not a diagram: it is
+  %   imported with NFlow.ssp.import (its components are wired and written to a
+  %   .nflow) and the resulting model is opened. Handles and in-memory model names are passed straight through.
   narginchk(1, 1);
   if ischar(modelOrFile) || (isstring(modelOrFile) && isscalar(modelOrFile))
     p = char(modelOrFile);
     [~, stem, ext] = fileparts(p);
-    if strcmpi(ext, '.ssp') && isfile(p)
+    if any(strcmpi(ext, {'.ssp', '.ssd'})) && isfile(p)
       dest = [tempdir(), stem, '_ssp'];
       if ~isdir(dest)
         mkdir(dest);
       end
-      modelOrFile = NFlow.sspImport(p, dest);
+      modelOrFile = NFlow.ssp.import(p, dest);
     end
   end
   __open_system__(modelOrFile);

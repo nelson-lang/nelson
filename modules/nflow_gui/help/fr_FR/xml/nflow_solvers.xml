@@ -16,7 +16,7 @@
 
     <p><b>Comment choisir</b></p>
     <ul>
-      <li>Modèle échantillonné ou purement logique, sans état continu : gardez <b>discrete</b>.</li>
+      <li>Modèle échantillonné ou purement logique, sans état continu : gardez <b>discrete</b>. Un solveur à pas variable exécute aussi un tel modèle : il intègre un état fictif et s'arrête quand même aux passages par zéro et aux événements entre les échantillons (par exemple les horloges d'un FMU Model Exchange sans état continu).</li>
       <li>Dynamique continue, un pas fixe convient, et vous pourriez générer du code : utilisez <b>ode4</b>.</li>
       <li>Dynamique rapide ou mal connue, et vous voulez de la précision sans régler le pas : utilisez <b>ode45</b>.</li>
       <li>Système raide, avec des constantes de temps séparées de plusieurs ordres de grandeur, simulation seulement : utilisez un backend CVODES raide (<b>variableStiff</b> ou <b>cvodesBdf</b>).</li>

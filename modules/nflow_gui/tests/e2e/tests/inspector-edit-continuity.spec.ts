@@ -19,7 +19,7 @@ test('sum input accepts consecutive keystrokes across port rebuilds', async ({
     mimeType: 'application/json',
     buffer: Buffer.from(
       JSON.stringify({
-        format: 'nflow-2',
+        format: 'nflow-3',
         autoRoute: false,
         blocks: [{ id: 'sum', type: 'sum', x: 150, y: 150, params: { Inputs: '++' } }],
         connections: [],
@@ -44,7 +44,7 @@ test('duplicate shortcut preserves saved signal names and offsets', async ({ moc
     mimeType: 'application/json',
     buffer: Buffer.from(
       JSON.stringify({
-        format: 'nflow-2',
+        format: 'nflow-3',
         autoRoute: false,
         blocks: [
           { id: 'source', type: 'constant', x: 100, y: 100, params: { Value: 4 } },

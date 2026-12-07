@@ -16,7 +16,7 @@
 
     <p><b>How to choose</b></p>
     <ul>
-      <li>Sampled or logic-only model, no continuous states: keep <b>discrete</b>.</li>
+      <li>Sampled or logic-only model, no continuous states: keep <b>discrete</b>. A variable-step solver also runs such a model: it integrates a placeholder state and still stops at the zero crossings and events between samples (for example the clocks of a Model Exchange FMU without continuous states).</li>
       <li>Continuous dynamics, a fixed step is acceptable, and you may generate code: use <b>ode4</b>.</li>
       <li>Fast or poorly known dynamics, and you want accuracy without tuning the step: use <b>ode45</b>.</li>
       <li>Stiff system, with time constants several orders of magnitude apart, simulation only: use a stiff CVODES backend (<b>variableStiff</b> or <b>cvodesBdf</b>).</li>

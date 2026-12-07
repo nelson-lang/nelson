@@ -135,6 +135,7 @@ export function buildDiagramAndScopeMap(
     ...(state.busTypes?.length ? { busTypes: deepClone(state.busTypes) } : {}),
     sampleTime: state.sampleTime ?? (variables as any).dt ?? (variables as any).sampleTime ?? 0.01,
     duration,
+    startTime: Number.isFinite(Number(state.startTime)) ? Number(state.startTime) : 0,
     variables,
     ...(typeof state.realTime === 'boolean' ? { realTime: state.realTime } : {}),
     ...(resolvedBaseDir ? { baseDir: resolvedBaseDir } : {}),

@@ -63,9 +63,13 @@ describe('file-operations utilities', () => {
     expect(parseDiagram(jsonText, 'file.nblock')).toEqual({ a: 2 });
   });
 
-  test('parseDiagram accepts the current nflow-2 and nblock-2 formats', () => {
+  test('parseDiagram accepts the nflow-2, nflow-3 and nblock-2 formats', () => {
     expect(parseDiagram(JSON.stringify({ format: 'nflow-2', blocks: [] }), 'a.nflow')).toEqual({
-      format: 'nflow-2',
+      format: 'nflow-3',
+      blocks: [],
+    });
+    expect(parseDiagram(JSON.stringify({ format: 'nflow-3', blocks: [] }), 'a.nflow')).toEqual({
+      format: 'nflow-3',
       blocks: [],
     });
     expect(parseDiagram(JSON.stringify({ format: 'nblock-2', blocks: [] }), 'a.nblock')).toEqual({
@@ -74,16 +78,80 @@ describe('file-operations utilities', () => {
     });
   });
 
+  test('parseDiagram reads the nflow-2 frequencies given in Hz', () => {
+    const v2 = {
+      format: 'nflow-2',
+      blocks: [
+        { id: 's', type: 'sine', params: { Frequency: 0.5, Phase: 0 } },
+        { id: 'g', type: 'gain', params: { Gain: 0.5 } },
+        { id: 'sg', type: 'signalGenerator', params: { Frequency: 2 } as Record<string, unknown> },
+        {
+          id: 'sub',
+          type: 'subsystem',
+          params: {
+            subsystem: { blocks: [{ id: 's2', type: 'sine', params: { Frequency: 'f' } }] },
+          },
+        },
+      ],
+    };
+    const d = parseDiagram(JSON.stringify(v2), 'a.nflow') as typeof v2;
+    expect(d.format).toBe('nflow-3');
+    expect(d.blocks[0].params.Frequency).toBeCloseTo(Math.PI, 12);
+    expect(d.blocks[1].params.Gain).toBe(0.5);
+    expect(d.blocks[2].params).toEqual({ Frequency: 2, Units: 'Hertz' });
+    expect(
+      (d.blocks[3].params as { subsystem: { blocks: Array<{ params: { Frequency: unknown } }> } })
+        .subsystem.blocks[0].params.Frequency
+    ).toBe('2*pi*(f)');
+    // Without format: an nflow-2 file. nflow-3 is already in rad/s.
+    const none = parseDiagram(
+      JSON.stringify({ blocks: [{ id: 's', type: 'sine', params: { Frequency: 1 } }] }),
+      'a.nflow'
+    ) as { blocks: Array<{ params: { Frequency: number } }> };
+    expect(none.blocks[0].params.Frequency).toBeCloseTo(2 * Math.PI, 12);
+    const v3 = parseDiagram(
+      JSON.stringify({
+        format: 'nflow-3',
+        blocks: [{ id: 's', type: 'sine', params: { Frequency: 3 } }],
+      }),
+      'a.nflow'
+    ) as { blocks: Array<{ params: { Frequency: number } }> };
+    expect(v3.blocks[0].params.Frequency).toBe(3);
+  });
+
   test('parseDiagram rejects legacy nflow-1 files', () => {
     const jsonText = JSON.stringify({ format: 'nflow-1', blocks: [] });
     expect(() => parseDiagram(jsonText, 'old.nflow')).toThrow(/legacy nflow-1/);
   });
 
   test('parseDiagram rejects a newer/unknown format with a clear error', () => {
-    const jsonText = JSON.stringify({ format: 'nflow-3', blocks: [] });
+    const jsonText = JSON.stringify({ format: 'nflow-4', blocks: [] });
     expect(() => parseDiagram(jsonText, 'future.nflow')).toThrow(
-      /newer version of nflow.*up to "nflow-2"/
+      /newer version of nflow.*up to "nflow-3"/
     );
+  });
+
+  test('serializeDiagram writes nflow-3 with the start time and keeps unmanaged keys', () => {
+    const saved = {
+      startTime: state.startTime,
+      extraRootFields: state.extraRootFields,
+      extraMetadata: state.extraMetadata,
+    };
+    try {
+      state.startTime = 2.5;
+      state.extraRootFields = { enumTypes: [{ name: 'Mode', literals: ['a', 'b'] }], format: 'x' };
+      state.extraMetadata = { ssp: { source: 'model.ssp' }, author: 'ignored' };
+      const out = serializeDiagram(state) as any;
+      expect(out.format).toBe('nflow-3');
+      expect(out.startTime).toBe(2.5);
+      expect(out.enumTypes).toEqual([{ name: 'Mode', literals: ['a', 'b'] }]);
+      expect(out.metadata.ssp).toEqual({ source: 'model.ssp' });
+      expect(out.metadata.author).not.toBe('ignored');
+    } finally {
+      state.startTime = saved.startTime;
+      state.extraRootFields = saved.extraRootFields;
+      state.extraMetadata = saved.extraMetadata;
+    }
   });
 
   test('serializeNBlock produces expected fields', () => {
