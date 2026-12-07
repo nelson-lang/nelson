@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "format": "nflow-2",
+  "format": "nflow-3",
   "metadata": {
     "author": "Allan CORNET",
     "created": "2026-08-08",
@@ -654,7 +654,7 @@
       "rotation": 0,
       "params": {
         "Amplitude": 40,
-        "Frequency": 0.3,
+        "Frequency": "2*pi*0.3",
         "Phase": 0
       }
     },

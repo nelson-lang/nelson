@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "format": "nflow-2",
+  "format": "nflow-3",
   "metadata": { "author": "Allan CORNET", "created": "2026-09-28", "tool": "Nelson nflow" },
   "license": "LGPL-3.0",
   "comments": "Zero-ohm resistor (an ideal jumper) in the lower leg of a divider: a source through R1 = 10 into a R = 0 resistor to ground. The zero resistor must behave as a short, pinning the mid node to 0 V and carrying the full loop current V/R1 = 0.5 A, rather than dividing by zero. Regression guard for the resistor R -> 0 floor.",

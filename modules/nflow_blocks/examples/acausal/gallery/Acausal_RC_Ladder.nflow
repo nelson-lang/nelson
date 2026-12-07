@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "format": "nflow-2",
+  "format": "nflow-3",
   "metadata": { "author": "Allan CORNET", "created": "2026-09-28", "tool": "Nelson nflow" },
   "license": "LGPL-3.0",
   "comments": "Two-stage RC ladder low-pass: a step source feeds R1 into C1, then R2 into C2, both capacitors returned to ground. The output at C2 is a smoothed second-order response. Exercises the modified-nodal-analysis solver on a multi-node passive network. The Scope plots the C2 voltage; ToWorkspace exports it.",

@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "format": "nflow-2",
+  "format": "nflow-3",
   "metadata": { "author": "Allan CORNET", "tool": "Nelson nflow" },
   "license": "BSD-3-Clause",
   "comments": "Demo for the Integer Power (powint) example: constant 2 raised to n=3, captured to the workspace. Load this library with NFlow.addlibrarypath before opening the diagram.",

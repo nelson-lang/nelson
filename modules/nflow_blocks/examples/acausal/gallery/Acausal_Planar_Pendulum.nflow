@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "format": "nflow-2",
+  "format": "nflow-3",
   "metadata": { "author": "Allan CORNET", "created": "2026-09-28", "tool": "Nelson nflow" },
   "license": "LGPL-3.0",
   "comments": "Planar 2-D single rod pendulum: a uniform rod (length 1, mass 1) pivoted at one end to a fixed world frame, released horizontally, swings under gravity. The body angle follows the physical-pendulum equation I_pivot phi'' = -m g d cos(phi). The Scope plots the angle; ToWorkspace exports it.",

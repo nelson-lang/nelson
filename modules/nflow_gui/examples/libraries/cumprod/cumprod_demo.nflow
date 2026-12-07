@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "format": "nflow-2",
+  "format": "nflow-3",
   "metadata": { "author": "Allan CORNET", "tool": "Nelson nflow" },
   "license": "BSD-3-Clause",
   "comments": "Demo for the Cumulative Product (cumprod) example: the running product of a constant 2 (2, 4, 8, ...), captured to the workspace. Load this library with NFlow.addlibrarypath before opening the diagram.",

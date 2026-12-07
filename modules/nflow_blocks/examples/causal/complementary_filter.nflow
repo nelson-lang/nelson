@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "format": "nflow-2",
+  "format": "nflow-3",
   "metadata": {
     "author": "",
     "created": "2026-04-06",
@@ -56,7 +56,7 @@
       "rotation": 0,
       "params": {
         "Amplitude": 1,
-        "Frequency": 0.2,
+        "Frequency": "2*pi*0.2",
         "Phase": 0
       }
     },

@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "format": "nflow-2",
+  "format": "nflow-3",
   "metadata": { "author": "Allan CORNET", "created": "2026-09-28", "tool": "Nelson nflow" },
   "license": "LGPL-3.0",
   "comments": "Series RLC step response (R = L = C = 1): a constant voltage source drives a resistor, inductor and capacitor in series to ground. The capacitor voltage is the classic underdamped second-order step response (alpha = 1/2, omega_d = sqrt(3)/2). The Scope plots the capacitor voltage; ToWorkspace exports it.",
