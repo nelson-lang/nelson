@@ -29,6 +29,18 @@ RngGetState();
 NLSRANDOM_IMPEXP void
 RngSetDefault();
 //=============================================================================
+// Installs the default engine when the current thread has none.
+NLSRANDOM_IMPEXP void
+RngEnsureEngine();
+//=============================================================================
+// Worker threads draw from their own engine: 'threefry' of seed 0, on a stream
+// of their own among 2^32 streams; the other threads share one engine.
+NLSRANDOM_IMPEXP void
+RngRegisterThreadEngines();
+//=============================================================================
+NLSRANDOM_IMPEXP void
+RngUnregisterThreadEngines();
+//=============================================================================
 NLSRANDOM_IMPEXP void
 RngShuffle();
 //=============================================================================
@@ -45,8 +57,18 @@ RngSetState(const ArrayOf& st);
 NLSRANDOM_IMPEXP ArrayOf
 RngGetSettings();
 //=============================================================================
-// Replaces the current engine by one built from a settings struct.
-// An empty State keeps the state computed from the Seed.
+// Settings of the current engine for a RandStream: Type, Seed, State, then
+// NormalTransform ('' when the engine keeps its own method), NormalCache (the
+// kept second polar value, or []), NumStreams, StreamIndex, Substream and
+// TypeName (spelling of the generator name, '' for the standard one).
+NLSRANDOM_IMPEXP ArrayOf
+RngGetStreamSettings();
+//=============================================================================
+// Replaces the current engine by one built from a settings struct: Type,
+// Seed, State, then the optional NormalTransform, NormalCache, NumStreams,
+// StreamIndex, Substream and TypeName fields. An empty State keeps the state computed
+// from the Seed, moved to the start of StreamIndex and Substream when the
+// engine has streams.
 NLSRANDOM_IMPEXP void
 RngSetSettings(const ArrayOf& settings);
 //=============================================================================

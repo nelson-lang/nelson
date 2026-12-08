@@ -120,6 +120,13 @@
       </tr>
       <tr>
         <td>
+          &quot;threefry&quot;
+        </td>
+        <td>Threefry 4x64 generator with 20 rounds</td>
+        <td>threefry4x64_20</td>
+      </tr>
+      <tr>
+        <td>
           &quot;pcg&quot;
         </td>
         <td>64-bit permuted congruential generator with double xor-shift multiply</td>
@@ -134,6 +141,9 @@
       </tr>
     </table>
     <p>The &quot;pcg&quot; and &quot;xoshiro&quot; generators produce 64-bit outputs: each double uses 53 random bits and <b>randn</b> uses the inversion method (inverse normal cumulative distribution of a uniform value). Their state (<b>s.State</b>) is a uint64 column vector: the engine words (128-bit state and increment for &quot;pcg&quot;, 256-bit state for &quot;xoshiro&quot;), the precision mode (0: full precision, 1: reduced precision set by the <b>FullPrecision</b> property of <b>RandStream</b>) and a cached 32-bit half output used by the reduced precision mode. The seed is expanded into the engine state with the SplitMix64 generator.</p>
+    <p>The &quot;philox&quot; and &quot;threefry&quot; generators are counter-based: a seed s sets the 32-bit words of the counter to s, s+1, s+2, ... and the key to zero. Each block of output gives two doubles (&quot;philox&quot;) or four doubles (&quot;threefry&quot;), each with 53 random bits, and <b>randn</b> uses the inversion method. Their state is a uint32 column vector: the key, the counter and the number of values already taken from the current block (7 words for &quot;philox&quot;; 17 words for &quot;threefry&quot;, where each 64-bit word is stored as its high half then its low half).</p>
+    <p>The state of &quot;combRecursive&quot; is a uint32 column vector of 12 words: the 6 current words of the generator, then the 6 words at the start of the current substream (the words set by the seed, unless a <b>RandStream</b> moved to another stream or substream).</p>
+    <p>Each worker of <b>backgroundPool</b> has its own generator: from its first task, it starts at stream 2k of the &quot;threefry&quot; generator with seed 0 (k is the worker number, among 2^32 streams; <b>randn</b> uses the inversion method). These streams do not overlap. The generator of the session is not shared with the workers: <b>rng</b> in the session does not change the values drawn by the workers, and their draws do not move the generator of the session. <b>rng</b> called in a task changes the generator of that worker only, which keeps it for its next tasks; <b>rng('default')</b> in a task puts the worker back at the start of its own stream.</p>
     <p>Default generator is &quot;twister&quot;.</p>
   </description>
   <used_function />

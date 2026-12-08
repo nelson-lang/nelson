@@ -17,8 +17,11 @@
     <p><b>RandStream</b> creates a mutable random number stream. Supported stream properties include <b>Type</b>, <b>Seed</b>, <b>NumStreams</b>, <b>StreamIndex</b>, <b>State</b>, <b>Substream</b>, <b>NormalTransform</b>, <b>Antithetic</b>, and <b>FullPrecision</b>.</p>
     <p><b>Type</b>, <b>Seed</b>, <b>NumStreams</b>, and <b>StreamIndex</b> are read-only after construction. <b>State</b>, <b>Substream</b>, <b>NormalTransform</b>, <b>Antithetic</b>, and <b>FullPrecision</b> can be assigned.</p>
     <p>Supported generator types include <b>mt19937ar</b>, <b>twister64</b>, <b>dsfmt19937</b>, <b>mrg32k3a</b>, <b>mlfg6331_64</b>, <b>philox4x32_10</b>, <b>threefry4x64_20</b>, <b>pcg64dxsm</b> (alias <b>pcg</b>), and <b>xoshiro256pp</b> (alias <b>xoshiro</b>).</p>
-    <p><b>pcg64dxsm</b> is a 64-bit permuted congruential generator with double xor-shift multiply and <b>xoshiro256pp</b> a xor-shift-rotate generator with 256-bit state and double addition. Their default <b>NormalTransform</b> is <b>Inversion</b>. With <b>FullPrecision</b> set to false, they generate each double from 32 random bits instead of 53, which is faster; two streams that differ only by <b>FullPrecision</b> generate different sequences.</p>
+    <p><b>pcg64dxsm</b> is a 64-bit permuted congruential generator with double xor-shift multiply and <b>xoshiro256pp</b> a xor-shift-rotate generator with 256-bit state and double addition. Their default <b>NormalTransform</b> is <b>Inversion</b>, as for <b>philox4x32_10</b> and <b>threefry4x64_20</b>. With <b>FullPrecision</b> set to false, they generate each double from 32 random bits instead of 53, which is faster; two streams that differ only by <b>FullPrecision</b> generate different sequences.</p>
+    <p>For <b>mrg32k3a</b>, <b>philox4x32_10</b> and <b>threefry4x64_20</b>, each stream of <b>RandStream.create</b> has its own sequence: stream i of <b>philox4x32_10</b> and <b>threefry4x64_20</b> uses key word 0 = i - 1, and stream i of <b>mrg32k3a</b> starts 2^127 (i - 1) steps ahead. Setting <b>Substream</b> to k moves to the start of substream k: the counter word 2 grows by k - 1 (<b>philox4x32_10</b>, <b>threefry4x64_20</b>) or the state moves 2^76 (k - 1) steps ahead (<b>mrg32k3a</b>). Setting <b>Substream</b> always restarts that substream.</p>
+    <p>These three generators make normal values by the chosen <b>NormalTransform</b>: <b>Ziggurat</b> (default for <b>mrg32k3a</b>) takes two uniform values per try, <b>Polar</b> (Marsaglia polar method) makes values in pairs and keeps the second one for the next polar value, and <b>Inversion</b> (default for <b>philox4x32_10</b> and <b>threefry4x64_20</b>) applies the inverse normal cumulative distribution to one uniform value. The kept polar value is not part of <b>State</b>: assigning <b>State</b>, <b>Substream</b> or <b>NormalTransform</b> keeps it, <b>reset</b> drops it.</p>
     <p>Static methods include <b>create</b>, <b>list</b>, <b>getGlobalStream</b>, and <b>setGlobalStream</b>.</p>
+    <p>In a <b>backgroundPool</b> task, <b>RandStream.getGlobalStream</b> returns the stream of that worker: Type 'Threefry4x64_20', NumStreams 2^32 and StreamIndex 2k for worker k.</p>
   </description>
   <examples>
     <example_item>
@@ -35,6 +38,15 @@ y = rand(s, 1, 3)]]></example_item_data>
       <example_item_data runnable="cli"><![CDATA[s = RandStream('pcg64dxsm', 'Seed', 1, 'FullPrecision', false);
 s.NormalTransform
 x = rand(s, 1, 4)]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Independent streams and substreams, polar normal values</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[[s1, s2] = RandStream.create('mrg32k3a', 'NumStreams', 2, 'Seed', 1);
+s2.Substream = 3;
+x = rand(s2, 1, 3)
+s = RandStream('philox4x32_10', 'NormalTransform', 'Polar');
+y = randn(s, 1, 4)]]></example_item_data>
     </example_item>
   </examples>
   <see_also>

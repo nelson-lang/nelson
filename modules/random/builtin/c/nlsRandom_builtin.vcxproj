@@ -191,6 +191,7 @@
     <ClCompile Include="..\cpp\randBuiltin.cpp" />
     <ClCompile Include="..\cpp\randiBuiltin.cpp" />
     <ClCompile Include="..\cpp\randnBuiltin.cpp" />
+    <ClCompile Include="..\cpp\randpermBuiltin.cpp" />
     <ClCompile Include="..\cpp\rngBuiltin.cpp" />
     <ClCompile Include="..\cpp\__rng_eval__Builtin.cpp" />
     <ClCompile Include="..\cpp\dllMain.cpp" />
@@ -226,6 +227,7 @@
     <ClInclude Include="..\include\randBuiltin.hpp" />
     <ClInclude Include="..\include\randiBuiltin.hpp" />
     <ClInclude Include="..\include\randnBuiltin.hpp" />
+    <ClInclude Include="..\include\randpermBuiltin.hpp" />
     <ClInclude Include="..\include\rngBuiltin.hpp" />
     <ClInclude Include="..\include\__rng_eval__Builtin.hpp" />
   </ItemGroup>

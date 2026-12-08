@@ -28,6 +28,8 @@ classdef RandStream < handle
     StateStruct = struct('Type', 'twister', 'Seed', uint32(0), 'State', uint32([]))
     InternalSubstream = 1
     InternalNormalTransform = 'Ziggurat'
+    % second value of the last polar pair, kept by engines with streams
+    InternalNormalCache = []
     InternalAntithetic = false
     InternalFullPrecision = true
   end
@@ -44,7 +46,7 @@ classdef RandStream < handle
       obj.InternalFullPrecision = opts.FullPrecision;
       if isempty(opts.State)
         obj.StateStruct = RandStream.initialState(obj.InternalType, obj.Seed, ...
-          obj.InternalSubstream, obj.InternalFullPrecision);
+          obj.StreamIndex, obj.InternalSubstream, obj.InternalFullPrecision);
       else
         obj.StateStruct = struct('Type', obj.InternalType, 'Seed', obj.Seed, 'State', opts.State);
       end
@@ -61,7 +63,7 @@ classdef RandStream < handle
     function set.State(obj, value)
       obj.StateStruct.State = value;
       if RandStream.globalStream('iscurrent', obj)
-        rng(obj.StateStruct);
+        rng(RandStream.engineSettings(obj));
       end
     end
     %=========================================================================
@@ -72,9 +74,9 @@ classdef RandStream < handle
     function set.Substream(obj, value)
       obj.InternalSubstream = RandStream.positiveInteger(value, 'Substream');
       obj.StateStruct = RandStream.initialState(obj.InternalType, obj.Seed, ...
-        obj.InternalSubstream, obj.InternalFullPrecision);
+        obj.StreamIndex, obj.InternalSubstream, obj.InternalFullPrecision);
       if RandStream.globalStream('iscurrent', obj)
-        rng(obj.StateStruct);
+        rng(RandStream.engineSettings(obj));
       end
     end
     %=========================================================================
@@ -84,6 +86,10 @@ classdef RandStream < handle
     %=========================================================================
     function set.NormalTransform(obj, value)
       obj.InternalNormalTransform = RandStream.normalTransformValue(value);
+      if RandStream.hasEngineStreams(obj.InternalType) && RandStream.globalStream('iscurrent', obj)
+        obj.StateStruct = rng();
+        rng(RandStream.engineSettings(obj));
+      end
     end
     %=========================================================================
     function value = get.Antithetic(obj)
@@ -107,7 +113,7 @@ classdef RandStream < handle
         obj.StateStruct.State = RandStream.withPrecisionMode(obj.StateStruct.State, ...
           obj.InternalFullPrecision);
         if RandStream.globalStream('iscurrent', obj)
-          rng(obj.StateStruct);
+          rng(RandStream.engineSettings(obj));
         end
       end
     end
@@ -120,9 +126,15 @@ classdef RandStream < handle
         obj.Seed = RandStream.seedValue(varargin{1});
       end
       obj.StateStruct = RandStream.initialState(obj.InternalType, obj.Seed, ...
-        obj.InternalSubstream, obj.InternalFullPrecision);
+        obj.StreamIndex, obj.InternalSubstream, obj.InternalFullPrecision);
+      % a reset drops the kept polar value
+      obj.InternalNormalCache = [];
+      settings = RandStream.engineSettings(obj);
+      if isfield(settings, 'NormalCache')
+        settings.NormalCache = [];
+      end
       if RandStream.globalStream('iscurrent', obj)
-        rng(obj.StateStruct);
+        rng(settings);
       end
     end
     %=========================================================================
@@ -150,7 +162,7 @@ classdef RandStream < handle
       backup = rng();
       if ~RandStream.globalStream('iscurrent', obj)
         % the global stream state lives in the global generator
-        rng(obj.StateStruct);
+        rng(RandStream.engineSettings(obj));
       end
       if nargout > 0
         varargout{1} = backup;
@@ -187,6 +199,10 @@ classdef RandStream < handle
     function syncFromGlobalState(obj)
       obj.StateStruct = rng();
       obj.Seed = obj.StateStruct.Seed;
+      if RandStream.hasEngineStreams(obj.InternalType)
+        current = __rng_eval__();
+        obj.InternalNormalCache = current.NormalCache;
+      end
     end
   end
 
@@ -200,10 +216,11 @@ classdef RandStream < handle
       end
       streams = cell(1, length(indices));
       for k = 1:length(indices)
-        streams{k} = RandStream(type, 'Seed', opts.Seed, 'Substream', indices(k));
+        streams{k} = RandStream(type, 'Seed', opts.Seed);
         streams{k}.NumStreams = opts.NumStreams;
         streams{k}.StreamIndex = indices(k);
-        streams{k}.InternalSubstream = 1;
+        streams{k}.StateStruct = RandStream.initialState(streams{k}.InternalType, ...
+          streams{k}.Seed, indices(k), 1, streams{k}.InternalFullPrecision);
       end
       if opts.CellOutput
         if nargout > 1
@@ -241,9 +258,11 @@ classdef RandStream < handle
     end
     %=========================================================================
     function stream = getGlobalStream()
+      % rng replaces the global stream when it changes or reseeds the generator
       stream = RandStream.globalStream('get');
-      if isempty(stream)
-        stream = RandStream.fromState(rng());
+      current = __rng_eval__();
+      if isempty(stream) || ~RandStream.matchesEngine(stream, current)
+        stream = RandStream.fromEngine(current);
         RandStream.globalStream('set', stream);
       else
         stream.syncFromGlobalState();
@@ -255,7 +274,7 @@ classdef RandStream < handle
         error('Nelson:RandStream:scalarObjectExpected', '%s must be a scalar RandStream object.', 'Input');
       end
       previous = RandStream.getGlobalStream();
-      rng(stream.StateStruct);
+      rng(RandStream.engineSettings(stream));
       RandStream.globalStream('set', stream);
     end
   end
@@ -286,9 +305,9 @@ classdef RandStream < handle
         error('Nelson:RandStream:scalarObjectExpected', '%s must be a scalar RandStream object.', 'First input');
       end
       if strcmp(functionName, 'randn') && strcmp(obj.InternalNormalTransform, 'Inversion') ...
-          && ~RandStream.hasPrecisionMode(obj.InternalType)
+          && ~RandStream.engineAppliesTransform(obj.InternalType)
         % Inversion transform: apply the inverse normal CDF to uniform draws
-        % (pcg and xoshiro engines already generate normal values this way).
+        % (some engines already generate normal values this way).
         u = RandStream.draw(obj, 'rand', args, 1);
         u = u{1};
         if isreal(u)
@@ -317,8 +336,45 @@ classdef RandStream < handle
         else
           [out{1:n}] = builtin(functionName, args{:});
         end
+      elseif RandStream.hasEngineStreams(obj.InternalType)
+        [settings, out{1:n}] = __rng_eval__(RandStream.engineSettings(obj), functionName, args{:});
+        obj.StateStruct = struct('Type', settings.Type, 'Seed', settings.Seed, 'State', settings.State);
+        obj.InternalNormalCache = settings.NormalCache;
       else
         [obj.StateStruct, out{1:n}] = __rng_eval__(obj.StateStruct, functionName, args{:});
+      end
+    end
+    %=========================================================================
+    function stream = fromEngine(current)
+      % stream standing for the generator: its state, the spelling of its
+      % name and, for the engines with streams, its stream and normal method
+      stream = RandStream.fromState(struct('Type', current.Type, 'Seed', current.Seed, ...
+        'State', current.State));
+      if ~isempty(current.TypeName)
+        stream.Type = current.TypeName;
+      end
+      if RandStream.hasEngineStreams(stream.InternalType)
+        stream.NumStreams = current.NumStreams;
+        stream.StreamIndex = current.StreamIndex;
+        stream.InternalSubstream = current.Substream;
+        stream.InternalNormalTransform = current.NormalTransform;
+        stream.InternalNormalCache = current.NormalCache;
+      end
+    end
+    %=========================================================================
+    function tf = matchesEngine(stream, current)
+      % same generator, seed and spelling of its name (rng(seed, type) spells
+      % the name in lower case again)
+      typeName = current.TypeName;
+      if isempty(typeName)
+        typeName = RandStream.compatibleTypeFromInternal(current.Type);
+      end
+      tf = strcmp(stream.InternalType, current.Type) && isequal(stream.Seed, current.Seed) ...
+        && strcmp(stream.Type, typeName);
+      if tf && RandStream.hasEngineStreams(stream.InternalType)
+        tf = isequal([stream.NumStreams, stream.StreamIndex, stream.InternalSubstream], ...
+          [current.NumStreams, current.StreamIndex, current.Substream]) ...
+          && strcmp(stream.InternalNormalTransform, current.NormalTransform);
       end
     end
     %=========================================================================
@@ -331,22 +387,66 @@ classdef RandStream < handle
       end
     end
     %=========================================================================
-    function state = initialState(internalType, seed, substream, fullPrecision)
+    function state = initialState(internalType, seed, streamIndex, substream, fullPrecision)
+      if RandStream.hasEngineStreams(internalType)
+        % the engine moves to the start of the stream and substream
+        state = struct('Type', internalType, 'Seed', seed, 'State', [], ...
+          'StreamIndex', streamIndex, 'Substream', substream);
+        state = __rng_eval__(state);
+        return
+      end
       state = struct('Type', internalType, 'Seed', seed, 'State', []);
       if ~fullPrecision && RandStream.hasPrecisionMode(internalType)
         state = __rng_eval__(state);
         state.State = RandStream.withPrecisionMode(state.State, false);
       end
-      if substream > 1
-        state = __rng_eval__(state, 'rand', 1, substream - 1);
+      % other engines: streams and substreams start after as many values
+      offset = (streamIndex - 1) + (substream - 1);
+      if offset > 0
+        state = __rng_eval__(state, 'rand', 1, offset);
       else
         state = __rng_eval__(state);
+      end
+    end
+    %=========================================================================
+    function tf = engineAppliesTransform(internalType)
+      % engines that invert normal values themselves or apply the chosen transform
+      tf = RandStream.invertsNormals(internalType) || RandStream.hasEngineStreams(internalType);
+    end
+    %=========================================================================
+    function tf = hasEngineStreams(internalType)
+      % engines with streams, substreams and the three normal transforms
+      tf = any(strcmp(internalType, {'philox', 'threefry', 'combRecursive'}));
+    end
+    %=========================================================================
+    function settings = engineSettings(obj)
+      % settings given to the engine: the stream's normal transform travels
+      % with the state for the engines that apply it
+      settings = obj.StateStruct;
+      settings.TypeName = obj.Type;
+      if RandStream.hasEngineStreams(obj.InternalType)
+        settings.NumStreams = obj.NumStreams;
+        settings.StreamIndex = obj.StreamIndex;
+        settings.Substream = obj.InternalSubstream;
+        settings.NormalTransform = obj.InternalNormalTransform;
+        if RandStream.globalStream('iscurrent', obj)
+          % the global stream keeps its polar value in the global generator
+          current = __rng_eval__();
+          settings.NormalCache = current.NormalCache;
+        else
+          settings.NormalCache = obj.InternalNormalCache;
+        end
       end
     end
     %=========================================================================
     function tf = hasPrecisionMode(internalType)
       % pcg and xoshiro engines: uint64 state [engine words; precision mode; cached half].
       tf = any(strcmp(internalType, {'pcg', 'xoshiro'}));
+    end
+    %=========================================================================
+    function tf = invertsNormals(internalType)
+      % engines whose randn applies the inverse normal CDF to their uniform values
+      tf = any(strcmp(internalType, {'pcg', 'xoshiro', 'philox', 'threefry'}));
     end
     %=========================================================================
     function state = withPrecisionMode(state, fullPrecision)
@@ -371,7 +471,7 @@ classdef RandStream < handle
     %=========================================================================
     function opts = parseOptions(args, internalType)
       defaultTransform = 'Ziggurat';
-      if RandStream.hasPrecisionMode(internalType)
+      if RandStream.invertsNormals(internalType)
         defaultTransform = 'Inversion';
       end
       opts = struct('Seed', uint32(0), 'State', [], 'Substream', 1, ...
@@ -463,6 +563,15 @@ classdef RandStream < handle
           internalType = 'twister';
         otherwise
           error('Nelson:RandStream:invalidGeneratorType', 'A valid generator type expected.');
+      end
+      compatibleType = RandStream.keepSpelling(type, compatibleType);
+    end
+    %=========================================================================
+    function name = keepSpelling(type, compatibleType)
+      % a full generator name keeps the spelling given
+      name = compatibleType;
+      if strcmpi(char(type), compatibleType)
+        name = char(type);
       end
     end
     %=========================================================================

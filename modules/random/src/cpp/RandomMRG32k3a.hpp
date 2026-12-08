@@ -13,11 +13,11 @@
 #include <string>
 #include <stdint.h>
 #include <vector>
-#include "RandomInterface.hpp"
+#include "RandomTransforms.hpp"
 //=============================================================================
 namespace Nelson {
 //=============================================================================
-class RandomMRG32k3a : public RandomInterface
+class RandomMRG32k3a : public RandomTransformEngine
 {
 public:
     RandomMRG32k3a();
@@ -57,18 +57,24 @@ public:
     getState();
     void
     setState(const uint32* _state, size_t len) override;
+    bool
+    setStreamPosition(uint64 streamIndex, uint64 substream) override;
 
 private:
-    double
-    mrgStep();
+    template <typename T>
+    void
+    fillDistribution(T* ar, indexType n, RNG_DISTRIBUTION_TYPE type);
+    template <typename T, typename Transform>
+    void
+    fillUniform(T* ar, indexType n, Transform transform);
 
-    double s10, s11, s12; // First component state
-    double s20, s21, s22; // Second component state
+    // Current words: three for the first component, three for the second.
+    int64_t st[6] = { 0, 0, 0, 0, 0, 0 };
     uint32_t seed;
     int64 minInt = 1;
     int64 maxInt = 1000;
-    bool has_gauss = false;
-    double cached_gauss = 0.0;
+    // State words at the start of the substream, reported after the current words.
+    uint32_t initialState[6] = { 0, 0, 0, 0, 0, 0 };
 };
 //=============================================================================
 } // namespace Nelson

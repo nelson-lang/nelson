@@ -24,13 +24,21 @@ evaluateFunction(Evaluator* eval, const ArrayOf& name, const ArrayOfVector& args
 //=============================================================================
 // [settings, varargout] = __rng_eval__(settings, name, varargin)
 // Calls name(varargin{:}) with a private engine built from settings (the
-// Type, Seed, State struct returned by rng; an empty State means seeded
-// only) and returns the engine settings after the call. The current engine
-// is never read nor modified.
+// Type, Seed, State struct returned by rng, with the optional stream fields;
+// an empty State means seeded only) and returns the engine settings after
+// the call, with NormalTransform and NormalCache when settings has a
+// NormalTransform field. The current engine is never read nor modified.
+// settings = __rng_eval__() returns the settings of the current engine with
+// NormalTransform and NormalCache.
 ArrayOfVector
 Nelson::RandomGateway::__rng_eval__Builtin(Evaluator* eval, int nLhs, const ArrayOfVector& argIn)
 {
-    nargincheck(argIn, 1);
+    if (argIn.empty()) {
+        RngEnsureEngine();
+        ArrayOfVector retval;
+        retval << RngGetStreamSettings();
+        return retval;
+    }
     ArrayOfVector outputs;
     ArrayOf settings;
     {
@@ -45,7 +53,9 @@ Nelson::RandomGateway::__rng_eval__Builtin(Evaluator* eval, int nLhs, const Arra
             args.pop_front();
             outputs = evaluateFunction(eval, argIn[1], args, std::max(nLhs - 1, 0));
         }
-        settings = RngGetSettings();
+        settings = argIn[0].isStruct() && argIn[0].isField("NormalTransform")
+            ? RngGetStreamSettings()
+            : RngGetSettings();
     }
     ArrayOfVector retval;
     retval << settings;

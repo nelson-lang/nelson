@@ -23,6 +23,7 @@
 #include "RandomXoshiro256pp.hpp"
 #include "Rng_helpers.hpp"
 #include "NelsonConfiguration.hpp"
+#include <algorithm>
 //=============================================================================
 namespace Nelson {
 //=============================================================================
@@ -30,6 +31,15 @@ static RandomInterface*
 createEngine(RNG_TYPE rngType);
 static void
 installEngine(const ArrayOf& settings, bool seedOnlyWhenStateEmpty);
+// Engine of a worker thread: 'threefry' of seed 0 on stream streamIndex among
+// 2^32 streams.
+static RandomInterface*
+createWorkerEngine(uint64 streamIndex);
+static void*
+newWorkerEngine(uint64_t streamIndex);
+static void
+deleteEngine(void* randomEngine);
+static const wchar_t* normalTransformNames[] = { L"Ziggurat", L"Polar", L"Inversion" };
 //=============================================================================
 std::wstring
 RngGetType()
@@ -74,6 +84,7 @@ RngSetSeed(double seed)
         Error(L"Nelson:rng:engineNotManaged", L"random engine not supported.");
     } break;
     }
+    randEngine->setStreamLayout(1, 1, 1);
 }
 //=============================================================================
 ArrayOf
@@ -180,20 +191,41 @@ RngGetState()
 void
 RngSetDefault()
 {
-    if (NelsonConfiguration::getInstance()->getRandomEngine() != nullptr) {
-        RngDelete();
+    RngDelete();
+    // a worker thread restarts its own stream, the others the 'twister' engine
+    const uint64 streamIndex = NelsonConfiguration::getInstance()->getThreadRandomStreamIndex();
+    RandomInterface* engine = nullptr;
+    try {
+        engine = (streamIndex != 0) ? createWorkerEngine(streamIndex)
+                                    : static_cast<RandomInterface*>(new RandomMersenneTwister());
+    } catch (std::bad_alloc&) {
+        engine = nullptr;
     }
-    if (NelsonConfiguration::getInstance()->getRandomEngine() == nullptr) {
-        try {
-            RandomMersenneTwister* tmp = new RandomMersenneTwister();
-            NelsonConfiguration::getInstance()->setRandomEngine((void*)tmp);
-        } catch (std::bad_alloc&) {
-            NelsonConfiguration::getInstance()->setRandomEngine(nullptr);
-        }
-    }
-    if (NelsonConfiguration::getInstance()->getRandomEngine() == nullptr) {
+    NelsonConfiguration::getInstance()->setRandomEngine(engine);
+    if (engine == nullptr) {
         Error(L"Nelson:rng:engineNotInitialized", L"random engine not initialized.");
     }
+}
+//=============================================================================
+void
+RngEnsureEngine()
+{
+    if (NelsonConfiguration::getInstance()->getRandomEngine() == nullptr) {
+        RngSetDefault();
+    }
+}
+//=============================================================================
+void
+RngRegisterThreadEngines()
+{
+    NelsonConfiguration::getInstance()->setThreadRandomEngineHandlers(
+        newWorkerEngine, deleteEngine);
+}
+//=============================================================================
+void
+RngUnregisterThreadEngines()
+{
+    NelsonConfiguration::getInstance()->setThreadRandomEngineHandlers(nullptr, nullptr);
 }
 //=============================================================================
 void
@@ -261,6 +293,7 @@ RngShuffle()
     default:
         break;
     }
+    randEngine->setStreamLayout(1, 1, 1);
 }
 //=============================================================================
 bool
@@ -371,6 +404,43 @@ RngGetSettings()
     return ArrayOf::structArray(fieldnames, fieldvalues);
 }
 //=============================================================================
+ArrayOf
+RngGetStreamSettings()
+{
+    auto* randEngine
+        = static_cast<RandomInterface*>(NelsonConfiguration::getInstance()->getRandomEngine());
+    if (randEngine == nullptr) {
+        Error(L"Nelson:rng:engineNotInitialized", L"random engine not initialized.");
+    }
+    stringVector fieldnames = { "Type", "Seed", "State", "NormalTransform", "NormalCache",
+        "NumStreams", "StreamIndex", "Substream", "TypeName" };
+    ArrayOfVector fieldvalues;
+    fieldvalues.push_back(ArrayOf::characterArray(RngGetType()));
+    fieldvalues.push_back(RngGetSeed());
+    fieldvalues.push_back(RngGetState());
+    RNG_NORMAL_TRANSFORM transform = RNG_NORMAL_ZIGGURAT;
+    if (randEngine->getNormalTransform(transform)) {
+        fieldvalues.push_back(ArrayOf::characterArray(normalTransformNames[transform]));
+    } else {
+        fieldvalues.push_back(ArrayOf::characterArray(L""));
+    }
+    double cached = 0.0;
+    if (randEngine->getCachedNormal(cached)) {
+        fieldvalues.push_back(ArrayOf::doubleScalar(cached));
+    } else {
+        fieldvalues.push_back(ArrayOf::empty());
+    }
+    uint64 numStreams = 1;
+    uint64 streamIndex = 1;
+    uint64 substream = 1;
+    randEngine->getStreamLayout(numStreams, streamIndex, substream);
+    fieldvalues.push_back(ArrayOf::doubleScalar(static_cast<double>(numStreams)));
+    fieldvalues.push_back(ArrayOf::doubleScalar(static_cast<double>(streamIndex)));
+    fieldvalues.push_back(ArrayOf::doubleScalar(static_cast<double>(substream)));
+    fieldvalues.push_back(ArrayOf::characterArray(randEngine->getStreamTypeName()));
+    return ArrayOf::structArray(fieldnames, fieldvalues);
+}
+//=============================================================================
 void
 RngSetSettings(const ArrayOf& settings)
 {
@@ -426,12 +496,23 @@ createEngine(RNG_TYPE rngType)
 static void
 installEngine(const ArrayOf& settings, bool seedOnlyWhenStateEmpty)
 {
+    // Type, Seed, State, then optional stream fields.
+    static const stringVector optionalFields = { "NormalTransform", "NormalCache", "NumStreams",
+        "StreamIndex", "Substream", "TypeName" };
     stringVector fieldnames = settings.isStruct() ? settings.fieldNames() : stringVector();
-    if (!settings.isScalar() || fieldnames.size() != 3 || fieldnames[0] != "Type"
-        || fieldnames[1] != "Seed" || fieldnames[2] != "State") {
+    bool valid = settings.isScalar() && fieldnames.size() >= 3 && fieldnames[0] == "Type"
+        && fieldnames[1] == "Seed" && fieldnames[2] == "State";
+    for (size_t k = 3; valid && k < fieldnames.size(); ++k) {
+        valid = std::find(optionalFields.begin(), optionalFields.end(), fieldnames[k])
+            != optionalFields.end();
+    }
+    if (!valid) {
         Error(
             L"Nelson:rng:invalidSettings", L"Must contain generator settings captured previously.");
     }
+    auto hasField = [&fieldnames](const std::string& name) {
+        return std::find(fieldnames.begin(), fieldnames.end(), name) != fieldnames.end();
+    };
     std::wstring engineName = settings.field("Type").asWideString();
     double seed = settings.field("Seed").asDoubleScalar();
     if (!isRngType(engineName)) {
@@ -440,10 +521,66 @@ installEngine(const ArrayOf& settings, bool seedOnlyWhenStateEmpty)
     RngDelete();
     NelsonConfiguration::getInstance()->setRandomEngine(createEngine(getRngType(engineName)));
     RngSetSeed(seed);
+    auto* randEngine
+        = static_cast<RandomInterface*>(NelsonConfiguration::getInstance()->getRandomEngine());
     ArrayOf state = settings.field("State");
+    const double numStreams
+        = hasField("NumStreams") ? settings.field("NumStreams").asDoubleScalar() : 1;
+    const double streamIndex
+        = hasField("StreamIndex") ? settings.field("StreamIndex").asDoubleScalar() : 1;
+    const double substream
+        = hasField("Substream") ? settings.field("Substream").asDoubleScalar() : 1;
     if (!(seedOnlyWhenStateEmpty && state.isEmpty())) {
         RngSetState(state);
+    } else if (streamIndex > 1 || substream > 1) {
+        randEngine->setStreamPosition(
+            static_cast<uint64>(streamIndex), static_cast<uint64>(substream));
     }
+    randEngine->setStreamLayout(static_cast<uint64>(numStreams), static_cast<uint64>(streamIndex),
+        static_cast<uint64>(substream));
+    if (hasField("TypeName")) {
+        randEngine->setStreamTypeName(settings.field("TypeName").asWideString());
+    }
+    if (hasField("NormalTransform")) {
+        std::wstring name = settings.field("NormalTransform").asWideString();
+        for (int k = 0; k < 3; ++k) {
+            if (name == normalTransformNames[k]) {
+                randEngine->setNormalTransform(static_cast<RNG_NORMAL_TRANSFORM>(k));
+            }
+        }
+    }
+    if (hasField("NormalCache")) {
+        ArrayOf cached = settings.field("NormalCache");
+        if (!cached.isEmpty()) {
+            randEngine->setCachedNormal(true, cached.asDoubleScalar());
+        }
+    }
+}
+//=============================================================================
+RandomInterface*
+createWorkerEngine(uint64 streamIndex)
+{
+    auto* engine = new RandomThreefry(0);
+    engine->setStreamPosition(streamIndex, 1);
+    engine->setStreamLayout(4294967296ULL, streamIndex, 1);
+    engine->setStreamTypeName(L"Threefry4x64_20");
+    return engine;
+}
+//=============================================================================
+void*
+newWorkerEngine(uint64_t streamIndex)
+{
+    try {
+        return createWorkerEngine(static_cast<uint64>(streamIndex));
+    } catch (std::bad_alloc&) {
+        return nullptr;
+    }
+}
+//=============================================================================
+void
+deleteEngine(void* randomEngine)
+{
+    delete static_cast<RandomInterface*>(randomEngine);
 }
 //=============================================================================
 } // namespace Nelson

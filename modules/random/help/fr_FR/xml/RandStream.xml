@@ -17,8 +17,11 @@
     <p><b>RandStream</b> crée un flux aléatoire mutable. Les propriétés prises en charge incluent <b>Type</b>, <b>Seed</b>, <b>NumStreams</b>, <b>StreamIndex</b>, <b>State</b>, <b>Substream</b>, <b>NormalTransform</b>, <b>Antithetic</b> et <b>FullPrecision</b>.</p>
     <p><b>Type</b>, <b>Seed</b>, <b>NumStreams</b> et <b>StreamIndex</b> sont en lecture seule après construction. <b>State</b>, <b>Substream</b>, <b>NormalTransform</b>, <b>Antithetic</b> et <b>FullPrecision</b> peuvent être assignés.</p>
     <p>Les types de générateurs pris en charge incluent <b>mt19937ar</b>, <b>twister64</b>, <b>dsfmt19937</b>, <b>mrg32k3a</b>, <b>mlfg6331_64</b>, <b>philox4x32_10</b>, <b>threefry4x64_20</b>, <b>pcg64dxsm</b> (alias <b>pcg</b>) et <b>xoshiro256pp</b> (alias <b>xoshiro</b>).</p>
-    <p><b>pcg64dxsm</b> est un générateur congruentiel permuté 64 bits avec double xor-shift et multiplication, et <b>xoshiro256pp</b> un générateur xor-shift-rotate avec état de 256 bits et double addition. Leur <b>NormalTransform</b> par défaut est <b>Inversion</b>. Avec <b>FullPrecision</b> à false, ils génèrent chaque double à partir de 32 bits aléatoires au lieu de 53, ce qui est plus rapide ; deux flux qui ne diffèrent que par <b>FullPrecision</b> génèrent des séquences différentes.</p>
+    <p><b>pcg64dxsm</b> est un générateur congruentiel permuté 64 bits avec double xor-shift et multiplication, et <b>xoshiro256pp</b> un générateur xor-shift-rotate avec état de 256 bits et double addition. Leur <b>NormalTransform</b> par défaut est <b>Inversion</b>, comme pour <b>philox4x32_10</b> et <b>threefry4x64_20</b>. Avec <b>FullPrecision</b> à false, ils génèrent chaque double à partir de 32 bits aléatoires au lieu de 53, ce qui est plus rapide ; deux flux qui ne diffèrent que par <b>FullPrecision</b> génèrent des séquences différentes.</p>
+    <p>Pour <b>mrg32k3a</b>, <b>philox4x32_10</b> et <b>threefry4x64_20</b>, chaque flux de <b>RandStream.create</b> a sa propre sequence: le flux i de <b>philox4x32_10</b> et <b>threefry4x64_20</b> utilise le mot de cle 0 = i - 1, et le flux i de <b>mrg32k3a</b> commence 2^127 (i - 1) pas plus loin. Fixer <b>Substream</b> a k place le flux au debut du sous-flux k: le mot 2 du compteur augmente de k - 1 (<b>philox4x32_10</b>, <b>threefry4x64_20</b>) ou l'etat avance de 2^76 (k - 1) pas (<b>mrg32k3a</b>). Fixer <b>Substream</b> redemarre toujours ce sous-flux.</p>
+    <p>Ces trois generateurs produisent les valeurs normales selon la <b>NormalTransform</b> choisie: <b>Ziggurat</b> (par defaut pour <b>mrg32k3a</b>) prend deux valeurs uniformes par essai, <b>Polar</b> (methode polaire de Marsaglia) produit les valeurs par paires et garde la seconde pour la valeur polaire suivante, et <b>Inversion</b> (par defaut pour <b>philox4x32_10</b> et <b>threefry4x64_20</b>) applique l'inverse de la fonction de repartition normale a une valeur uniforme. La valeur polaire gardee ne fait pas partie de <b>State</b>: affecter <b>State</b>, <b>Substream</b> ou <b>NormalTransform</b> la conserve, <b>reset</b> l'efface.</p>
     <p>Les méthodes statiques incluent <b>create</b>, <b>list</b>, <b>getGlobalStream</b> et <b>setGlobalStream</b>.</p>
+    <p>Dans une tache <b>backgroundPool</b>, <b>RandStream.getGlobalStream</b> renvoie le flux de ce worker: Type 'Threefry4x64_20', NumStreams 2^32 et StreamIndex 2k pour le worker k.</p>
   </description>
   <examples>
     <example_item>
@@ -35,6 +38,15 @@ y = rand(s, 1, 3)]]></example_item_data>
       <example_item_data runnable="cli"><![CDATA[s = RandStream('pcg64dxsm', 'Seed', 1, 'FullPrecision', false);
 s.NormalTransform
 x = rand(s, 1, 4)]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Flux et sous-flux independants, valeurs normales polaires</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[[s1, s2] = RandStream.create('mrg32k3a', 'NumStreams', 2, 'Seed', 1);
+s2.Substream = 3;
+x = rand(s2, 1, 3)
+s = RandStream('philox4x32_10', 'NormalTransform', 'Polar');
+y = randn(s, 1, 4)]]></example_item_data>
     </example_item>
   </examples>
   <see_also>

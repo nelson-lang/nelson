@@ -16,12 +16,70 @@
 //=============================================================================
 #define MAGIC_SEED 5489
 //=============================================================================
+namespace {
+// Reads the stream word by word straight from the state array, with a local
+// position: the state reloads its array when it is used up. sync() stores the
+// position back. nextDouble() is rk_double: 53 bits from two words.
+class TwisterWords
+{
+public:
+    explicit TwisterWords(rk_state* engineState)
+        : state(engineState), key(engineState->key), pos(engineState->pos)
+    {
+    }
+
+    uint32_t
+    next()
+    {
+        if (pos >= RK_STATE_LEN) {
+            state->pos = pos;
+            const auto word = static_cast<uint32_t>(rk_random(state));
+            pos = state->pos;
+            return word;
+        }
+        auto y = static_cast<uint32_t>(key[pos++]);
+        y ^= (y >> 11);
+        y ^= (y << 7) & 0x9d2c5680U;
+        y ^= (y << 15) & 0xefc60000U;
+        y ^= (y >> 18);
+        return y;
+    }
+
+    double
+    nextDouble()
+    {
+        const uint64_t a = next() >> 5;
+        const uint64_t b = next() >> 6;
+        return static_cast<double>((a << 26) | b) * (1.0 / 9007199254740992.0);
+    }
+
+    void
+    sync()
+    {
+        state->pos = pos;
+    }
+
+private:
+    rk_state* state;
+    const unsigned long* key;
+    int pos;
+};
+//=============================================================================
+} // namespace
+//=============================================================================
 namespace Nelson {
 //=============================================================================
-// Standard normal deviate: the ziggurat consumes the Mersenne-Twister stream in a
-// fixed order and amount, so the 'twister' stream is reproduced bit-for-bit.
-static double
-rk_randn_ziggurat(rk_state* state);
+// count values of the distribution, in stream order.
+template <typename T>
+static void
+fillValues(rk_state* state, T* values, indexType count, RNG_DISTRIBUTION_TYPE type, int64 intMin,
+    int64 intMax);
+//=============================================================================
+// Standard normal deviates: the ziggurat consumes the Mersenne-Twister stream in
+// a fixed order and amount, so the 'twister' stream is reproduced bit-for-bit.
+template <typename T>
+static void
+fillNormal(TwisterWords& words, T* values, indexType count);
 //=============================================================================
 RandomMersenneTwister::RandomMersenneTwister() : pImpl(new Impl())
 {
@@ -57,82 +115,20 @@ void
 RandomMersenneTwister::getValuesAsDouble(
     double* ar, indexType nbElements, indexType lastDim, RNG_DISTRIBUTION_TYPE _type)
 {
-    int64 local_min, local_max;
-    rk_state local_state;
-
-    {
-        std::lock_guard<std::mutex> lock(mtx);
-        local_min = pImpl->int_min;
-        local_max = pImpl->int_max;
-        local_state = pImpl->state;
-    }
-
-    size_t p = (nbElements / lastDim);
-    for (size_t k = 0; k < p; k++) {
-        for (indexType l = 0; l < lastDim; l++) {
-            switch (_type) {
-            case RNG_DISTRIBUTION_UNIFORM_REAL:
-                ar[k * lastDim + l] = rk_double(&local_state);
-                break;
-            case RNG_DISTRIBUTION_UNIFORM_INT:
-                ar[k * lastDim + l] = static_cast<double>(local_min
-                    + static_cast<int64>(
-                        rk_double(&local_state) * static_cast<double>(local_max - local_min + 1)));
-                break;
-            case RNG_DISTRIBUTION_NORMAL:
-                ar[k * lastDim + l] = rk_randn_ziggurat(&local_state);
-                break;
-            default:
-                break;
-            }
-        }
-    }
-
-    {
-        std::lock_guard<std::mutex> lock(mtx);
-        pImpl->state = local_state;
-    }
+    // The draws advance the engine state in place, one call at a time.
+    std::lock_guard<std::mutex> lock(mtx);
+    fillValues(
+        &pImpl->state, ar, (nbElements / lastDim) * lastDim, _type, pImpl->int_min, pImpl->int_max);
 }
 //=============================================================================
 void
 RandomMersenneTwister::getValuesAsSingle(
     single* ar, indexType nbElements, indexType lastDim, RNG_DISTRIBUTION_TYPE _type)
 {
-    int64 local_min, local_max;
-    rk_state local_state;
-
-    {
-        std::lock_guard<std::mutex> lock(mtx);
-        local_min = pImpl->int_min;
-        local_max = pImpl->int_max;
-        local_state = pImpl->state;
-    }
-
-    size_t p = (nbElements / lastDim);
-    for (size_t k = 0; k < p; k++) {
-        for (indexType l = 0; l < lastDim; l++) {
-            switch (_type) {
-            case RNG_DISTRIBUTION_UNIFORM_REAL:
-                ar[k * lastDim + l] = static_cast<single>(rk_double(&local_state));
-                break;
-            case RNG_DISTRIBUTION_UNIFORM_INT:
-                ar[k * lastDim + l] = static_cast<single>(local_min
-                    + static_cast<int64>(
-                        rk_double(&local_state) * static_cast<double>(local_max - local_min + 1)));
-                break;
-            case RNG_DISTRIBUTION_NORMAL:
-                ar[k * lastDim + l] = static_cast<single>(rk_randn_ziggurat(&local_state));
-                break;
-            default:
-                break;
-            }
-        }
-    }
-
-    {
-        std::lock_guard<std::mutex> lock(mtx);
-        pImpl->state = local_state;
-    }
+    // The draws advance the engine state in place, one call at a time.
+    std::lock_guard<std::mutex> lock(mtx);
+    fillValues(
+        &pImpl->state, ar, (nbElements / lastDim) * lastDim, _type, pImpl->int_min, pImpl->int_max);
 }
 //=============================================================================
 std::vector<uint32>
@@ -177,15 +173,58 @@ RandomMersenneTwister::getMinMaxUniformIntDistribution(int64& _min, int64& _max)
     _max = pImpl->int_max;
 }
 //=============================================================================
-static double
-rk_randn_ziggurat(rk_state* state)
+template <typename T>
+void
+fillValues(rk_state* state, T* values, indexType count, RNG_DISTRIBUTION_TYPE type, int64 intMin,
+    int64 intMax)
 {
-    return zigguratNormal(
-        [state](uint32_t& w0, uint32_t& w1) {
-            w0 = static_cast<uint32_t>(rk_random(state));
-            w1 = static_cast<uint32_t>(rk_random(state));
-        },
-        [state]() { return rk_double(state); });
+    TwisterWords words(state);
+    switch (type) {
+    case RNG_DISTRIBUTION_UNIFORM_REAL:
+        for (indexType i = 0; i < count; ++i) {
+            values[i] = static_cast<T>(words.nextDouble());
+        }
+        break;
+    case RNG_DISTRIBUTION_UNIFORM_INT: {
+        const auto range = static_cast<double>(intMax - intMin + 1);
+        for (indexType i = 0; i < count; ++i) {
+            values[i] = static_cast<T>(intMin + static_cast<int64>(words.nextDouble() * range));
+        }
+    } break;
+    case RNG_DISTRIBUTION_NORMAL:
+        fillNormal(words, values, count);
+        break;
+    default:
+        break;
+    }
+    words.sync();
+}
+//=============================================================================
+template <typename T>
+void
+fillNormal(TwisterWords& words, T* values, indexType count)
+{
+    auto uniform = [&words]() { return words.nextDouble(); };
+    for (indexType i = 0; i < count; ++i) {
+        double value = 0.0;
+        for (;;) {
+            const uint32_t w0 = words.next();
+            const uint32_t w1 = words.next();
+            const uint32_t iz = w1 >> 24;
+            // 53-bit value from w0 and the low bits of w1, centered, times 2^-21
+            const auto m53 = static_cast<int64_t>(
+                (static_cast<uint64_t>(w0 >> 3) << 24) | static_cast<uint64_t>(w1 & 0xFFFFFF));
+            const double x = static_cast<double>(m53 - 4503599627370496LL) * (1.0 / 2097152.0);
+            if (std::fabs(x) < static_cast<double>(ZIG_NORM_KN[iz])) {
+                value = x * ZIG_NORM_WN[iz];
+                break;
+            }
+            if (zigguratEdge(iz, x, uniform, value)) {
+                break;
+            }
+        }
+        values[i] = static_cast<T>(value);
+    }
 }
 //=============================================================================
 } // namespace Nelson

@@ -41,7 +41,11 @@
   <description>
     <p>
       <b>randn</b> returns a matrix with normally distributed random elements having zero mean and variance one.</p>
-    <p>By default, <b>randn</b> uses the ziggurat algorithm.</p>
+    <p>By default, <b>randn</b> uses the ziggurat algorithm. With the 'simdTwister' generator, each value takes two uniform draws: bits 24 to 31 of the first one pick the layer of the ziggurat, the second one gives the abscissa.</p>
+    <p>With the 'combRecursive' generator, each try of the ziggurat also takes two uniform values: 256 times the first one, rounded down, picks the layer, and the second one gives the abscissa.</p>
+    <p>The 'philox', 'threefry', 'pcg' and 'xoshiro' generators use the inversion method instead: each value is the inverse normal cumulative distribution of one uniform value.</p>
+    <p>A 'philox', 'threefry' or 'combRecursive' stream created by <b>RandStream</b> can choose the ziggurat, polar or inversion method with its <b>NormalTransform</b> property.</p>
+    <p>A complex value ('like' a complex variable) has variance one: its real and imaginary parts are each divided by sqrt(2).</p>
     <p>seed can be modified using <b>rng</b>.</p>
   </description>
   <used_function />

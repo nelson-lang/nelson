@@ -5,18 +5,19 @@
   <keyword>randperm</keyword>
   <short_description>Random permutation of integers values.</short_description>
   <syntax>
+    <syntax_item>p = randperm(n)</syntax_item>
     <syntax_item>p = randperm(n, k)</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
       <param_name>n</param_name>
       <param_description
-      >Number of integers in sample interval (positive integer).</param_description>
+      >Number of integers in sample interval: real integer scalar below 2^53 (a negative value gives an empty result).</param_description>
     </param_input_item>
     <param_input_item>
       <param_name>k</param_name>
       <param_description
-      >Number of integers to select (positive integer).</param_description>
+      >Number of integers to select: integer scalar from 0 to n.</param_description>
     </param_input_item>
   </param_input>
   <param_output>
@@ -28,6 +29,14 @@
   <description>
     <p>
       <b>p = randperm(n)</b> returns a row vector containing a random permutation of <b>1:n</b>.</p>
+    <p><b>p = randperm(n, k)</b> returns a row vector of <b>k</b> unique integers selected at random from <b>1:n</b>, in random order.</p>
+    <p>The values come from the global random stream (see <b>rng</b>), which moves by a fixed number of uniform values:</p>
+    <ul>
+      <li><b>randperm(n)</b>: n uniform values; p is the order that sorts them.</li>
+      <li><b>randperm(n, n)</b>: n - 1 uniform values, by an inside-out shuffle.</li>
+      <li><b>randperm(n, k)</b> with 4k &lt; n: k uniform values; each value is taken at a random place among the values left.</li>
+      <li><b>randperm(n, k)</b> otherwise: 2k uniform values; the values are selected in increasing order by sequential sampling, then shuffled inside out.</li>
+    </ul>
   </description>
   <used_function />
   <bibliography />
@@ -38,6 +47,14 @@
       <example_item_data
         runnable="cli"
       ><![CDATA[randperm(7)]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Five values out of ten, reproducible</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[rng(3, 'philox');
+p = randperm(10, 5)]]></example_item_data>
     </example_item>
   </examples>
   <see_also>
