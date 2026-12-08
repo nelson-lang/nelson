@@ -7,7 +7,11 @@
 % SPDX-License-Identifier: LGPL-3.0-or-later
 % LICENCE_BLOCK_END
 %=============================================================================
-function polarRefresh(ax, state, manageDrawLater)
+function polarRefresh(ax, state, manageDrawLater, onlyOnNewLimits, restyleOnly)
+  % onlyOnNewLimits: the grid is drawn again only when the automatic radial
+  % limits move; otherwise only the data handles of the state are stored.
+  % restyleOnly: only the colors, alphas or line styles of the grid lines changed;
+  % the lines drawn take them in place.
   if ~polarIsAxes(ax)
     return
   end
@@ -16,6 +20,18 @@ function polarRefresh(ax, state, manageDrawLater)
   end
   if nargin < 3
     manageDrawLater = true;
+  end
+  if nargin > 4 && restyleOnly && restyleGrid(ax, state)
+    return
+  end
+  if nargin > 3 && onlyOnNewLimits && all(isgraphics(state.GridHandles))
+    state.DataHandles = validDataHandles(state.DataHandles, ax);
+    previousLimits = state.RLim;
+    state = updateAutoRadiusLimits(state);
+    if isequal(state.RLim, previousLimits)
+      ax.UserData = state;
+      return
+    end
   end
   fig = [];
   previousDrawLater = [];
@@ -26,6 +42,9 @@ function polarRefresh(ax, state, manageDrawLater)
     deleteValidHandles(state.GridHandles);
     state.GridHandles = gobjects(0, 1);
     state.DataHandles = validDataHandles(state.DataHandles, ax);
+    % a span wider than a full turn is drawn as one turn from its start
+    givenThetaLim = state.ThetaLim;
+    state.ThetaLim = drawnThetaLim(state.ThetaLim, state.ThetaAxisUnits);
     state = updateAutoRadiusLimits(state);
     if strcmp(state.RTickMode, 'auto')
       state.RTick = polarNiceTicks(state.RLim);
@@ -33,11 +52,14 @@ function polarRefresh(ax, state, manageDrawLater)
     if strcmp(state.ThetaTickMode, 'auto')
       state.ThetaTick = automaticThetaTicks(state.ThetaLim, state.ThetaAxisUnits);
     end
+    style = polarStyle(ax, state);
     if strcmp(state.RTickLabelMode, 'auto')
       state.RTickLabel = polarFormatTickLabels(state.RTick, false);
+      state.RTickLabel = formattedLabels(state.RTick, style.R.Format, state.RTickLabel);
     end
     if strcmp(state.ThetaTickLabelMode, 'auto')
       state.ThetaTickLabel = polarThetaTickLabels(state.ThetaTick, state.ThetaLim, state.ThetaAxisUnits);
+      state.ThetaTickLabel = formattedLabels(state.ThetaTick, style.Theta.Format, state.ThetaTickLabel);
     end
     maxRadius = max(abs(state.RLim));
     if maxRadius <= 0 || ~isfinite(maxRadius)
@@ -54,12 +76,16 @@ function polarRefresh(ax, state, manageDrawLater)
     else
       discColor = [1 1 1];
     end
+    % the disc color is internal: ColorMode stays as the user left it
+    colorMode = get(ax, 'ColorMode');
     set(ax, 'XLim', xLimits, 'YLim', yLimits, ...
-      'PolarAxes', 'on', 'Box', 'off', 'Color', discColor, ...
+      'PolarAxes', 'on', 'Box', 'off', 'Color', discColor, 'ColorMode', colorMode, ...
       'XTick', [], 'YTick', [], 'DataAspectRatio', [1 1 1], ...
       'PlotBoxAspectRatio', [1 1 1]);
-    [state.GridHandles, gridLines, gridLabels] = drawPolarGrid(ax, state, maxRadius, gridVisible);
+    [state.GridHandles, gridLines, gridLabels, state.GridParts] = ...
+      drawPolarGrid(ax, state, maxRadius, gridVisible, style);
     reorderPolarChildren(ax, state, gridLines, gridLabels);
+    state.ThetaLim = givenThetaLim;
     polarSetState(ax, state);
     if manageDrawLater
       polarEndDrawLater(fig, previousDrawLater);
@@ -112,6 +138,9 @@ function state = updateAutoRadiusLimits(state)
   maxRadius = 0;
   for k = 1:numel(state.DataHandles)
     h = state.DataHandles(k);
+    if isprop(h, 'AffectAutoLimits') && strcmp(h.AffectAutoLimits, 'off')
+      continue
+    end
     if isgraphics(h, 'line') || isgraphics(h, 'functionline') || isgraphics(h, 'compassplot') ...
         || isgraphics(h, 'bubblechart')
       r = h.RData;
@@ -133,51 +162,92 @@ function vis = polarGridVisibleValue(state)
   end
 end
 %=============================================================================
-function [handles, gridLines, gridLabels] = drawPolarGrid(ax, state, maxRadius, gridVisible)
+function [handles, gridLines, gridLabels, parts] = drawPolarGrid(ax, state, maxRadius, gridVisible, style)
   thetaLim = thetaValuesToRadians(state.ThetaLim, state.ThetaAxisUnits);
   theta = linspace(thetaLim(1), thetaLim(2), 361);
-  % Radial rings follow RColor, theta spokes follow ThetaColor; the line is the
-  % axis color blended toward white, labels keep the axis color itself.
+  % Rings follow RColor and spokes ThetaColor until GridColor is given; the
+  % lines blend their color with the disc by GridAlpha. Labels keep the axis color.
   rColor = polarGridColor(state, 'RColor');
   thetaColor = polarGridColor(state, 'ThetaColor');
-  rLineColor = polarGridLineColor(rColor);
-  thetaLineColor = polarGridLineColor(thetaColor);
+  rLineColor = blendedColor(style.GridColor(rColor), style.GridAlpha);
+  thetaLineColor = blendedColor(style.GridColor(thetaColor), style.GridAlpha);
+  major = struct('LineStyle', style.GridLineStyle, 'LineWidth', style.LineWidth);
   rLineVisible = polarComponentVisible(gridVisible, state, 'RGrid');
   thetaLineVisible = polarComponentVisible(gridVisible, state, 'ThetaGrid');
-  gridLines = [drawRadialGridLines(ax, state, theta, rLineColor, rLineVisible); ...
-    drawThetaGridLines(ax, state, maxRadius, thetaLineColor, thetaLineVisible)];
-  % Major tick strokes in the axis color, shown with the matching grid component.
-  gridLines = [gridLines; ...
-    drawRadialMajorTicks(ax, state, maxRadius, rColor, rLineVisible); ...
-    drawThetaMajorTicks(ax, state, maxRadius, thetaColor, thetaLineVisible)];
-  % Minor grid lines, lighter than the major ones, when the minor grid is on.
+  parts = struct();
+  parts.RGrid = drawRadialGridLines(ax, state, theta, rLineColor, rLineVisible, major);
+  parts.ThetaGrid = drawThetaGridLines(ax, state, maxRadius, thetaLineColor, thetaLineVisible, major);
+  % The outer circle is the theta axis line: solid, ThetaAxis.LineWidth wide.
+  rim = struct('LineStyle', '-', 'LineWidth', style.Theta.LineWidth);
+  parts.Rim = drawRim(ax, state, theta, maxRadius, thetaLineColor, gridVisible, rim);
+  % Theta ticks run inward from the rim, TickLength(1) of the diameter long, in the
+  % color of the theta grid lines; the radial axis carries none.
+  tickLength = polarTickLength(state, maxRadius);
+  solid = struct('LineStyle', '-', 'LineWidth', style.LineWidth);
+  parts.ThetaTicks = drawThetaTicks(ax, state, visibleThetaTicks(state), maxRadius, tickLength, ...
+    thetaLineColor, thetaLineVisible, solid);
+  % Minor grid lines: MinorGridColor once given, MinorGridAlpha and MinorGridLineStyle.
   rMinorVisible = polarComponentVisible(gridVisible, state, 'RMinorGrid');
   thetaMinorVisible = polarComponentVisible(gridVisible, state, 'ThetaMinorGrid');
-  rMinorColor = polarMinorLineColor(rLineColor);
-  thetaMinorColor = polarMinorLineColor(thetaLineColor);
+  rMinorColor = blendedColor(style.MinorGridColor(rColor), style.MinorGridAlpha);
+  thetaMinorColor = blendedColor(style.MinorGridColor(thetaColor), style.MinorGridAlpha);
+  minor = struct('LineStyle', style.MinorGridLineStyle, 'LineWidth', style.LineWidth);
+  parts.RMinorGrid = gobjects(0, 1);
+  parts.ThetaMinorGrid = gobjects(0, 1);
+  parts.ThetaMinorTicks = gobjects(0, 1);
   if strcmp(rMinorVisible, 'on')
-    gridLines = [gridLines; ...
-      drawRadialMinorGridLines(ax, state, theta, rMinorColor, rMinorVisible)];
+    parts.RMinorGrid = drawRadialMinorGridLines(ax, state, theta, rMinorColor, rMinorVisible, minor);
   end
   if strcmp(thetaMinorVisible, 'on')
-    gridLines = [gridLines; ...
-      drawThetaMinorGridLines(ax, state, maxRadius, thetaMinorColor, thetaMinorVisible)];
+    parts.ThetaMinorGrid = drawThetaMinorGridLines(ax, state, maxRadius, thetaMinorColor, thetaMinorVisible, minor);
   end
-  % Minor tick marks, short strokes in the axis color, toggled by RMinorTick /
+  % Minor theta ticks, half as long, in the color of the minor grid lines, with
   % ThetaMinorTick (distinct from the full-length minor grid lines above).
-  rTickVisible = polarComponentVisible(gridVisible, state, 'RMinorTick');
   thetaTickVisible = polarComponentVisible(gridVisible, state, 'ThetaMinorTick');
-  if strcmp(rTickVisible, 'on')
-    gridLines = [gridLines; ...
-      drawRadialMinorTicks(ax, state, maxRadius, rColor, rTickVisible)];
-  end
   if strcmp(thetaTickVisible, 'on')
-    gridLines = [gridLines; ...
-      drawThetaMinorTicks(ax, state, maxRadius, thetaColor, thetaTickVisible)];
+    parts.ThetaMinorTicks = drawThetaTicks(ax, state, polarMinorThetaTicks(state), maxRadius, ...
+      tickLength / 2, thetaMinorColor, thetaTickVisible, solid);
   end
-  gridLabels = [drawRLabels(ax, state, maxRadius, rColor, gridVisible); ...
-    drawThetaLabels(ax, state, maxRadius, thetaColor, gridVisible)];
+  gridLines = [parts.RGrid; parts.ThetaGrid; parts.Rim; parts.ThetaTicks; ...
+    parts.RMinorGrid; parts.ThetaMinorGrid; parts.ThetaMinorTicks];
+  gridLabels = [drawRLabels(ax, state, maxRadius, rColor, gridVisible, style.R, style.RTickLabelRotation); ...
+    drawThetaLabels(ax, state, maxRadius, thetaColor, gridVisible, style.Theta)];
   handles = [gridLines; gridLabels];
+end
+%=============================================================================
+function done = restyleGrid(ax, state)
+  % Gives the drawn grid lines their new colors and line styles. False when the
+  % lines are not all there: the grid is then drawn again.
+  done = false;
+  if ~isfield(state, 'GridParts') || ~isstruct(state.GridParts)
+    return
+  end
+  parts = state.GridParts;
+  names = {'RGrid', 'ThetaGrid', 'Rim', 'ThetaTicks', 'RMinorGrid', 'ThetaMinorGrid', 'ThetaMinorTicks'};
+  for k = 1:numel(names)
+    if ~isfield(parts, names{k}) || ~all(isgraphics(parts.(names{k})))
+      return
+    end
+  end
+  gridAlpha = guardedValue(ax, 'GridAlpha', 0.15);
+  minorAlpha = guardedValue(ax, 'MinorGridAlpha', 0.15);
+  gridColor = manualColor(ax, 'GridColor');
+  minorColor = manualColor(ax, 'MinorGridColor');
+  rColor = polarGridColor(state, 'RColor');
+  thetaColor = polarGridColor(state, 'ThetaColor');
+  rLine = blendedColor(gridColor(rColor), gridAlpha);
+  thetaLine = blendedColor(gridColor(thetaColor), gridAlpha);
+  rMinor = blendedColor(minorColor(rColor), minorAlpha);
+  thetaMinor = blendedColor(minorColor(thetaColor), minorAlpha);
+  gridStyle = guardedValue(ax, 'GridLineStyle', '-');
+  minorStyle = guardedValue(ax, 'MinorGridLineStyle', ':');
+  set(parts.RGrid, 'Color', rLine, 'LineStyle', gridStyle);
+  set(parts.ThetaGrid, 'Color', thetaLine, 'LineStyle', gridStyle);
+  set([parts.Rim; parts.ThetaTicks], 'Color', thetaLine);
+  set(parts.RMinorGrid, 'Color', rMinor, 'LineStyle', minorStyle);
+  set(parts.ThetaMinorGrid, 'Color', thetaMinor, 'LineStyle', minorStyle);
+  set(parts.ThetaMinorTicks, 'Color', thetaMinor);
+  done = true;
 end
 %=============================================================================
 function color = polarGridColor(state, name)
@@ -187,13 +257,10 @@ function color = polarGridColor(state, name)
   end
 end
 %=============================================================================
-function lineColor = polarGridLineColor(axisColor)
-  % Blend the axis color toward white so the default axis color keeps the
-  % historical light grey grid [0.75 0.75 0.75].
-  defaultGray = 33 / 255;
-  alpha = 0.25 / (1 - defaultGray);
-  lineColor = axisColor * alpha + (1 - alpha);
-  lineColor = min(max(lineColor, 0), 1);
+function color = blendedColor(color, alpha)
+  % A line of this color and opacity over the white disc.
+  color = color * alpha + (1 - alpha);
+  color = min(max(color, 0), 1);
 end
 %=============================================================================
 function visible = polarComponentVisible(gridVisible, state, name)
@@ -206,13 +273,15 @@ function visible = polarComponentVisible(gridVisible, state, name)
   end
 end
 %=============================================================================
-function handle = drawRadialGridLines(ax, state, theta, color, gridVisible)
+function handle = drawRadialGridLines(ax, state, theta, color, gridVisible, lineStyle)
   gridX = [];
   gridY = [];
   angle = polarApplyConvention(state, theta);
   for k = 1:numel(state.RTick)
     r = state.RTick(k);
-    if r < state.RLim(1) || r > state.RLim(2)
+    % the ring on the outer limit is the rim
+    if r < state.RLim(1) || r > state.RLim(2) || abs(polarRadialValue(state, r) - state.RLim(2)) ...
+        <= 1e-12 * max(1, abs(state.RLim(2)))
       continue
     end
     rho = polarRadialValue(state, r);
@@ -220,10 +289,15 @@ function handle = drawRadialGridLines(ax, state, theta, color, gridVisible)
     gridX = [gridX, x, NaN];
     gridY = [gridY, y, NaN];
   end
-  handle = drawGridLine(ax, gridX, gridY, color, gridVisible);
+  handle = drawGridLine(ax, gridX, gridY, color, gridVisible, lineStyle);
 end
 %=============================================================================
-function handle = drawThetaGridLines(ax, state, maxRadius, color, gridVisible)
+function handle = drawRim(ax, state, theta, maxRadius, color, gridVisible, lineStyle)
+  [x, y] = polarToCartesian(polarApplyConvention(state, theta), maxRadius * ones(size(theta)));
+  handle = drawGridLine(ax, x, y, color, gridVisible, lineStyle);
+end
+%=============================================================================
+function handle = drawThetaGridLines(ax, state, maxRadius, color, gridVisible, lineStyle)
   ticks = visibleThetaTicks(state);
   x = NaN(1, 3 * numel(ticks));
   y = x;
@@ -234,21 +308,27 @@ function handle = drawThetaGridLines(ax, state, maxRadius, color, gridVisible)
     x(offset + 1:offset + 3) = [0 maxRadius * cos(th) NaN];
     y(offset + 1:offset + 3) = [0 maxRadius * sin(th) NaN];
   end
-  handle = drawGridLine(ax, x, y, color, gridVisible);
+  lineStyle.AlignVertexCenters = 'on';
+  handle = drawGridLine(ax, x, y, color, gridVisible, lineStyle);
 end
 %=============================================================================
-function handle = drawGridLine(ax, x, y, color, gridVisible)
+function handle = drawGridLine(ax, x, y, color, gridVisible, lineStyle)
   if isempty(x)
     handle = gobjects(0, 1);
     return
   end
+  % straight spokes sit on pixel centers; curved rings keep their smooth outline
+  align = 'off';
+  if isfield(lineStyle, 'AlignVertexCenters')
+    align = lineStyle.AlignVertexCenters;
+  end
   handle = __line__('Parent', ax, 'XData', x, 'YData', y, ...
-    'Color', color, 'LineStyle', '-', 'LineWidth', 0.5, ...
-    'HandleVisibility', 'off', 'HitTest', 'off', ...
+    'Color', color, 'LineStyle', lineStyle.LineStyle, 'LineWidth', lineStyle.LineWidth, ...
+    'AlignVertexCenters', align, 'Clipping', 'off', 'HandleVisibility', 'off', 'HitTest', 'off', ...
     'Tag', '__nelson_polar_grid__', 'Visible', gridVisible);
 end
 %=============================================================================
-function handles = drawRLabels(ax, state, maxRadius, color, gridVisible)
+function handles = drawRLabels(ax, state, maxRadius, color, gridVisible, font, rotation)
   handles = gobjects(min(numel(state.RTick), numel(state.RTickLabel)), 1);
   count = 0;
   labelAngle = polarRAxisLocationAngle(state);
@@ -265,6 +345,7 @@ function handles = drawRLabels(ax, state, maxRadius, color, gridVisible)
     count = count + 1;
     handles(count, 1) = __text__('Parent', ax, 'Visible', gridVisible, ...
       'Position', [x y 0], 'String', labels{k}, 'Color', color, ...
+      'FontAngle', font.FontAngle, 'FontWeight', font.FontWeight, 'Rotation', rotation, ...
       'HorizontalAlignment', 'center', 'VerticalAlignment', 'middle', ...
       'HandleVisibility', 'off', 'HitTest', 'off', ...
       'Tag', '__nelson_polar_grid__');
@@ -276,7 +357,7 @@ function handles = drawRLabels(ax, state, maxRadius, color, gridVisible)
   end
 end
 %=============================================================================
-function handles = drawThetaLabels(ax, state, maxRadius, color, gridVisible)
+function handles = drawThetaLabels(ax, state, maxRadius, color, gridVisible, font)
   handles = gobjects(min(numel(state.ThetaTick), numel(state.ThetaTickLabel)), 1);
   count = 0;
   labels = state.ThetaTickLabel;
@@ -292,6 +373,7 @@ function handles = drawThetaLabels(ax, state, maxRadius, color, gridVisible)
     handles(count, 1) = __text__('Parent', ax, 'Visible', gridVisible, ...
       'Position', [radius * cos(th) radius * sin(th) 0], ...
       'String', labels{k}, 'Color', color, ...
+      'FontAngle', font.FontAngle, 'FontWeight', font.FontWeight, ...
       'HorizontalAlignment', 'center', 'VerticalAlignment', 'middle', ...
       'HandleVisibility', 'off', 'HitTest', 'off', ...
       'Tag', '__nelson_polar_grid__');
@@ -344,31 +426,35 @@ function radians = deg2radLocal(degrees)
 end
 %=============================================================================
 function ticks = automaticThetaTicks(thetaLim, thetaAxisUnits)
-  step = 30;
+  % multiples of the largest step, in degrees, giving at least four ticks
+  degreesPerUnit = 1;
   if strcmp(thetaAxisUnits, 'radians')
-    step = pi / 6;
+    degreesPerUnit = 180 / pi;
   end
-  ticks = thetaLim(1):step:thetaLim(2);
-  if isempty(ticks) || ticks(end) < thetaLim(2)
-    ticks = [ticks thetaLim(2)];
+  limits = thetaLim * degreesPerUnit;
+  for step = [30 15 10 5 2 1]
+    ticks = step * (ceil(limits(1) / step - 1e-9):floor(limits(2) / step + 1e-9));
+    if numel(ticks) >= 4
+      break
+    end
   end
+  ticks = ticks / degreesPerUnit;
 end
 %=============================================================================
 function ticks = visibleThetaTicks(state)
   ticks = state.ThetaTick;
   ticks = ticks(ticks >= state.ThetaLim(1) & ticks <= state.ThetaLim(2));
-  if isFullCircle(state.ThetaLim, state.ThetaAxisUnits) && numel(ticks) > 1 ...
-      && abs(ticks(end) - state.ThetaLim(2)) < 1e-12
-    ticks(end) = [];
-  end
+  ticks = ticks(polarKeptThetaTicks(ticks, state.ThetaLim, state.ThetaAxisUnits));
 end
 %=============================================================================
-function tf = isFullCircle(thetaLim, thetaAxisUnits)
+function thetaLim = drawnThetaLim(thetaLim, thetaAxisUnits)
   fullCircle = 360;
   if strcmp(thetaAxisUnits, 'radians')
     fullCircle = 2 * pi;
   end
-  tf = abs(abs(thetaLim(2) - thetaLim(1)) - fullCircle) < 1e-12;
+  if thetaLim(2) - thetaLim(1) > fullCircle
+    thetaLim(2) = thetaLim(1) + fullCircle;
+  end
 end
 %=============================================================================
 function radians = thetaValuesToRadians(values, thetaAxisUnits)
@@ -431,13 +517,7 @@ function angle = polarRAxisLocationAngle(state)
   end
 end
 %=============================================================================
-function color = polarMinorLineColor(majorLineColor)
-  % Minor grid lines sit halfway between the major line color and white.
-  color = (majorLineColor + 1) / 2;
-  color = min(max(color, 0), 1);
-end
-%=============================================================================
-function handle = drawRadialMinorGridLines(ax, state, theta, color, gridVisible)
+function handle = drawRadialMinorGridLines(ax, state, theta, color, gridVisible, lineStyle)
   gridX = [];
   gridY = [];
   angle = polarApplyConvention(state, theta);
@@ -448,10 +528,10 @@ function handle = drawRadialMinorGridLines(ax, state, theta, color, gridVisible)
     gridX = [gridX, x, NaN];
     gridY = [gridY, y, NaN];
   end
-  handle = drawGridLine(ax, gridX, gridY, color, gridVisible);
+  handle = drawGridLine(ax, gridX, gridY, color, gridVisible, lineStyle);
 end
 %=============================================================================
-function handle = drawThetaMinorGridLines(ax, state, maxRadius, color, gridVisible)
+function handle = drawThetaMinorGridLines(ax, state, maxRadius, color, gridVisible, lineStyle)
   ticks = polarMinorThetaTicks(state);
   x = NaN(1, 3 * numel(ticks));
   y = x;
@@ -461,13 +541,22 @@ function handle = drawThetaMinorGridLines(ax, state, maxRadius, color, gridVisib
     x(offset + 1:offset + 3) = [0 maxRadius * cos(th) NaN];
     y(offset + 1:offset + 3) = [0 maxRadius * sin(th) NaN];
   end
-  handle = drawGridLine(ax, x, y, color, gridVisible);
+  handle = drawGridLine(ax, x, y, color, gridVisible, lineStyle);
 end
 %=============================================================================
-function handle = drawThetaMajorTicks(ax, state, maxRadius, color, gridVisible)
-  % Short radial strokes at the outer rim, one per major theta tick.
-  ticks = visibleThetaTicks(state);
-  tickLength = maxRadius * 0.05;
+function len = polarTickLength(state, maxRadius)
+  len = 0;
+  if isfield(state, 'TickLength') && ~isempty(state.TickLength)
+    len = 2 * maxRadius * max(double(state.TickLength(1)), 0);
+  end
+end
+%=============================================================================
+function handle = drawThetaTicks(ax, state, ticks, maxRadius, tickLength, color, gridVisible, lineStyle)
+  % Radial strokes from the rim inward, one per theta value.
+  if ~(tickLength > 0)
+    handle = gobjects(0, 1);
+    return
+  end
   x = NaN(1, 3 * numel(ticks));
   y = x;
   for k = 1:numel(ticks)
@@ -476,84 +565,102 @@ function handle = drawThetaMajorTicks(ax, state, maxRadius, color, gridVisible)
     x(offset + 1:offset + 3) = [(maxRadius - tickLength) * cos(th) maxRadius * cos(th) NaN];
     y(offset + 1:offset + 3) = [(maxRadius - tickLength) * sin(th) maxRadius * sin(th) NaN];
   end
-  handle = drawGridLine(ax, x, y, color, gridVisible);
-end
-%=============================================================================
-function handle = drawRadialMajorTicks(ax, state, maxRadius, color, gridVisible)
-  % Short cross strokes along the radial axis, one per major radial tick.
-  angle = polarApplyConvention(state, polarRAxisLocationAngle(state));
-  halfLength = maxRadius * 0.03;
-  px = -sin(angle);
-  py = cos(angle);
-  ticks = state.RTick;
-  ticks = ticks(ticks >= state.RLim(1) & ticks <= state.RLim(2));
-  x = NaN(1, 3 * numel(ticks));
-  y = x;
-  for k = 1:numel(ticks)
-    rho = polarRadialValue(state, ticks(k));
-    cx = rho * cos(angle);
-    cy = rho * sin(angle);
-    offset = 3 * (k - 1);
-    x(offset + 1:offset + 3) = [cx - halfLength * px, cx + halfLength * px, NaN];
-    y(offset + 1:offset + 3) = [cy - halfLength * py, cy + halfLength * py, NaN];
-  end
-  handle = drawGridLine(ax, x, y, color, gridVisible);
-end
-%=============================================================================
-function handle = drawThetaMinorTicks(ax, state, maxRadius, color, gridVisible)
-  % Short radial strokes at the outer rim, one per minor theta angle.
-  ticks = polarMinorThetaTicks(state);
-  tickLength = maxRadius * 0.03;
-  x = NaN(1, 3 * numel(ticks));
-  y = x;
-  for k = 1:numel(ticks)
-    th = polarApplyConvention(state, thetaValueToRadians(ticks(k), state.ThetaAxisUnits));
-    offset = 3 * (k - 1);
-    x(offset + 1:offset + 3) = [(maxRadius - tickLength) * cos(th) maxRadius * cos(th) NaN];
-    y(offset + 1:offset + 3) = [(maxRadius - tickLength) * sin(th) maxRadius * sin(th) NaN];
-  end
-  handle = drawGridLine(ax, x, y, color, gridVisible);
-end
-%=============================================================================
-function handle = drawRadialMinorTicks(ax, state, maxRadius, color, gridVisible)
-  % Short cross strokes along the radial axis, one per minor radial tick.
-  ticks = polarMinorRadialTicks(state);
-  angle = polarApplyConvention(state, polarRAxisLocationAngle(state));
-  halfLength = maxRadius * 0.02;
-  px = -sin(angle);
-  py = cos(angle);
-  x = NaN(1, 3 * numel(ticks));
-  y = x;
-  for k = 1:numel(ticks)
-    rho = polarRadialValue(state, ticks(k));
-    cx = rho * cos(angle);
-    cy = rho * sin(angle);
-    offset = 3 * (k - 1);
-    x(offset + 1:offset + 3) = [cx - halfLength * px, cx + halfLength * px, NaN];
-    y(offset + 1:offset + 3) = [cy - halfLength * py, cy + halfLength * py, NaN];
-  end
-  handle = drawGridLine(ax, x, y, color, gridVisible);
+  handle = drawGridLine(ax, x, y, color, gridVisible, lineStyle);
 end
 %=============================================================================
 function ticks = polarMinorRadialTicks(state)
-  % Four minor ticks inside each major radial interval.
-  ticks = [];
   major = state.RTick;
-  major = major(major >= state.RLim(1) & major <= state.RLim(2));
+  ticks = polarMinorValues(major(major >= state.RLim(1) & major <= state.RLim(2)));
+end
+%=============================================================================
+function ticks = polarMinorThetaTicks(state)
+  major = state.ThetaTick;
+  ticks = polarMinorValues(major(major >= state.ThetaLim(1) & major <= state.ThetaLim(2)));
+end
+%=============================================================================
+function ticks = polarMinorValues(major)
+  % Minor values inside each major interval, cut as on a linear ruler.
+  ticks = [];
   for k = 1:numel(major) - 1
-    seg = linspace(major(k), major(k + 1), 6);
+    seg = linspace(major(k), major(k + 1), polarMinorParts(major(k + 1) - major(k)) + 1);
     ticks = [ticks, seg(2:end - 1)];
   end
 end
 %=============================================================================
-function ticks = polarMinorThetaTicks(state)
-  % Two minor spokes inside each major theta interval.
-  ticks = [];
-  major = state.ThetaTick;
-  major = major(major >= state.ThetaLim(1) & major <= state.ThetaLim(2));
-  for k = 1:numel(major) - 1
-    seg = linspace(major(k), major(k + 1), 4);
-    ticks = [ticks, seg(2:end - 1)];
+function parts = polarMinorParts(step)
+  % Leading digits forming a whole number from 2 to 4 give steps of half that unit,
+  % from 5 to 9 steps of the unit; any other step is cut in five.
+  parts = 5;
+  if ~(step > 0) || ~isfinite(step)
+    return
+  end
+  mantissa = step / 10 ^ floor(log10(step));
+  digit = round(mantissa);
+  if abs(mantissa - digit) <= 1e-6 && digit >= 2
+    if digit < 5
+      parts = 2 * digit;
+    else
+      parts = digit;
+    end
+  end
+end
+%=============================================================================
+function style = polarStyle(ax, state)
+  % Grid and label styling read from the polar axes and its two rulers.
+  style.GridAlpha = guardedValue(ax, 'GridAlpha', 0.15);
+  style.GridLineStyle = guardedValue(ax, 'GridLineStyle', '-');
+  style.MinorGridAlpha = guardedValue(ax, 'MinorGridAlpha', 0.15);
+  style.MinorGridLineStyle = guardedValue(ax, 'MinorGridLineStyle', ':');
+  style.LineWidth = guardedValue(ax, 'LineWidth', 0.5);
+  style.RTickLabelRotation = guardedValue(ax, 'RTickLabelRotation', 0);
+  style.GridColor = manualColor(ax, 'GridColor');
+  style.MinorGridColor = manualColor(ax, 'MinorGridColor');
+  style.R = rulerStyle(ax, 'RAxis', style.LineWidth);
+  style.Theta = rulerStyle(ax, 'ThetaAxis', style.LineWidth);
+end
+%=============================================================================
+function colorOf = manualColor(ax, name)
+  % A given color replaces the axis color passed in; otherwise the axis color stays.
+  colorOf = @(axisColor) axisColor;
+  if isprop(ax, [name 'Mode']) && strcmp(ax.([name 'Mode']), 'manual')
+    color = ax.(name);
+    colorOf = @(axisColor) color;
+  end
+end
+%=============================================================================
+function ruler = rulerStyle(ax, name, lineWidth)
+  ruler = struct('FontAngle', guardedValue(ax, 'FontAngle', 'normal'), ...
+    'FontWeight', guardedValue(ax, 'FontWeight', 'normal'), 'LineWidth', lineWidth, 'Format', '');
+  if ~isprop(ax, name)
+    return
+  end
+  axis = ax.(name);
+  if isempty(axis) || ~isgraphics(axis)
+    return
+  end
+  ruler.FontAngle = axis.FontAngle;
+  ruler.FontWeight = axis.FontWeight;
+  ruler.LineWidth = axis.LineWidth;
+  if isprop(axis, 'TickLabelFormatMode') && strcmp(axis.TickLabelFormatMode, 'manual')
+    ruler.Format = axis.TickLabelFormat;
+  end
+end
+%=============================================================================
+function value = guardedValue(ax, name, fallback)
+  value = fallback;
+  if isprop(ax, name)
+    value = ax.(name);
+  end
+end
+%=============================================================================
+function labels = formattedLabels(values, format, labels)
+  % A format given to the ruler writes each tick value with it.
+  if isempty(format)
+    return
+  end
+  labels = cell(numel(labels), 1);
+  for k = 1:numel(labels)
+    labels{k} = sprintf(format, values(k));
   end
 end
 %=============================================================================

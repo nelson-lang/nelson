@@ -22,7 +22,7 @@ function varargout = polarscatter(varargin)
     tableArgs = {};
     [theta, radius, args] = parseNumericScatterData(args);
   end
-  [opts, chartProps, rendererProps] = parsePolarScatterOptions(args);
+  [opts, chartProps] = parsePolarScatterOptions(args);
   [orientation, nSeries] = getSeriesOrientation(theta, radius);
   if nSeries > 1
     h = createPolarScatterSeries(ax, theta, radius, orientation, nSeries, opts, chartProps, tableArgs);
@@ -39,14 +39,10 @@ function varargout = polarscatter(varargin)
     ax = polarPrepareDataAxes(ax);
     if isempty(opts.Color)
       opts.Color = getColorAndUpdateIndex(ax);
+      opts.AutoColor = true;
     end
-    renderer = createPolarMarkerLine(ax, theta, radius, opts, rendererProps);
     h = createPolarScatterObject(ax, theta, radius, opts, chartProps);
-    state = h.UserData;
-    state.ChartType = 'polarscatter';
-    state.Renderer = renderer;
-    h.UserData = state;
-    polarAppendDataHandles(ax, renderer);
+    addPolarScatterRenderer(ax, h);
     polarEndDrawLater(fig, previousDrawLater);
   catch exception
     polarEndDrawLater(fig, previousDrawLater);
@@ -72,8 +68,8 @@ function [theta, radius, args] = parseNumericScatterData(args)
   args = args(3:end);
 end
 %=============================================================================
-function [opts, chartProps, rendererProps] = parsePolarScatterOptions(args)
-  opts = struct('SizeData', 36, 'Color', [], 'Marker', 'o', 'Filled', false);
+function [opts, chartProps] = parsePolarScatterOptions(args)
+  opts = struct('SizeData', 36, 'Color', [], 'Marker', 'o', 'Filled', false, 'AutoColor', false);
   if ~isempty(args) && isnumeric(args{1})
     opts.SizeData = args{1};
     args = args(2:end);
@@ -87,64 +83,38 @@ function [opts, chartProps, rendererProps] = parsePolarScatterOptions(args)
   if markerFound
     opts.Marker = marker;
   end
-  [chartProps, rendererProps] = parseNameValues(args);
+  chartProps = parseNameValues(args);
 end
 %=============================================================================
 function h = createPolarScatterSeries(ax, theta, radius, orientation, nSeries, opts, chartProps, tableArgs)
   handles = cell(1, nSeries);
+  ax = polarPrepareDataAxes(ax);
+  seriesOpts = opts;
   for k = 1:nSeries
     tk = graphicsSelectSeriesData(theta, orientation, k, 'column');
     rk = graphicsSelectSeriesData(radius, orientation, k, 'column');
     args = [chartProps, graphicsSelectTableSeriesArgs(tableArgs, k, nSeries)];
-    handles{k} = createPolarScatterObject(ax, tk, rk, opts, args);
+    if isempty(opts.Color)
+      seriesOpts.Color = getColorAndUpdateIndex(ax);
+      seriesOpts.AutoColor = true;
+    end
+    handles{k} = createPolarScatterObject(ax, tk, rk, seriesOpts, args);
+    addPolarScatterRenderer(ax, handles{k});
   end
   h = [handles{:}];
 end
 %=============================================================================
-function h = createPolarMarkerLine(ax, theta, radius, opts, lineProps)
-  color = opts.Color;
-  if ischar(color) || isStringScalar(color)
-    color = validatecolor(color);
-  end
-  % Per-point colour data (a vector of scalars, or an Nx3 matrix) maps through
-  % the colormap to one colour per marker, exactly like a numeric C in scatter.
-  color = resolvePolarPointColors(ax, color, numel(theta));
-  markerSizes = markerSizeFromSizeData(opts.SizeData, numel(theta));
-  perPointColor = isnumeric(color) && ismatrix(color) && size(color, 2) == 3 ...
-    && size(color, 1) == numel(theta) && numel(theta) > 1;
-  if isscalar(markerSizes) && ~perPointColor
-    properties = {'LineStyle', 'none', 'Marker', opts.Marker, ...
-      'MarkerSize', markerSizes, 'Color', color, 'MarkerEdgeColor', color};
-    if opts.Filled
-      properties = [properties, {'MarkerFaceColor', color, 'MarkerEdgeColor', 'none'}];
-    end
-    h = __line__('Parent', ax, 'XData', [], 'YData', [], ...
-      'ThetaData', theta, 'RData', radius, properties{:}, lineProps{:});
-  else
-    h = [];
-    theta = theta(:);
-    radius = radius(:);
-    if isscalar(markerSizes)
-      markerSizes = repmat(markerSizes, 1, numel(theta));
-    end
-    for k = 1:numel(theta)
-      pointColor = colorAtPoint(color, k);
-      properties = {'LineStyle', 'none', 'Marker', opts.Marker, ...
-        'MarkerSize', markerSizes(k), 'Color', pointColor, 'MarkerEdgeColor', pointColor};
-      if opts.Filled
-        properties = [properties, {'MarkerFaceColor', pointColor, 'MarkerEdgeColor', 'none'}];
-      end
-      h = [h, __line__('Parent', ax, 'XData', [], 'YData', [], ...
-        'ThetaData', theta(k), 'RData', radius(k), properties{:}, lineProps{:})];
-    end
-  end
-  state = struct('ChartType', 'polarscatter', 'SizeData', opts.SizeData);
-  for k = 1:numel(h)
-    h(k).UserData = state;
-  end
+function addPolarScatterRenderer(ax, h)
+  [renderer, state] = polarScatterRenderLines(ax, h, h.UserData);
+  state.Renderer = renderer;
+  h.UserData = state;
+  polarAppendDataHandles(ax, renderer);
 end
 %=============================================================================
 function h = createPolarScatterObject(ax, theta, radius, opts, chartProps)
+  if ~isempty(opts.SizeData) && (~isnumeric(opts.SizeData) || any(opts.SizeData(:) <= 0))
+    error('Nelson:validators:mustBePositive', '%s must be positive.', 'Size data');
+  end
   color = opts.Color;
   if ischar(color) || isStringScalar(color)
     color = validatecolor(color);
@@ -156,67 +126,12 @@ function h = createPolarScatterObject(ax, theta, radius, opts, chartProps)
     properties = [properties, {'MarkerFaceColor', 'flat', 'MarkerEdgeColor', 'none'}];
   end
   h = __scatter__(properties{:}, chartProps{:});
+  if opts.AutoColor && ~any(strcmpi('CData', chartProps(1:2:end)))
+    % a color taken from the color order keeps CDataMode 'auto'
+    h.CDataMode = 'auto';
+  end
   state = struct('ChartType', 'polarscatter', 'SizeData', opts.SizeData);
   h.UserData = state;
-end
-%=============================================================================
-function markerSize = markerSizeFromSizeData(sizeData, n)
-  if isempty(sizeData)
-    sizeData = 36;
-  end
-  if ~isnumeric(sizeData) || any(sizeData(:) <= 0)
-    error('Nelson:validators:mustBePositive', '%s must be positive.', 'Size data');
-  end
-  markerSize = sqrt(double(sizeData(:).'));
-  if isscalar(markerSize)
-    return
-  end
-  if numel(markerSize) ~= n
-    markerSize = markerSize(1);
-  end
-end
-%=============================================================================
-function rgb = resolvePolarPointColors(ax, color, n)
-  rgb = color;
-  if isempty(color) || ischar(color) || isStringScalar(color) || ~isnumeric(color)
-    return
-  end
-  if ismatrix(color) && size(color, 2) == 3 && size(color, 1) == n
-    return
-  end
-  if isvector(color) && numel(color) == n && n > 1
-    cd = double(color(:));
-    cmap = polarColormap(ax);
-    lo = min(cd);
-    hi = max(cd);
-    if ~(hi > lo)
-      hi = lo + 1;
-    end
-    m = size(cmap, 1);
-    idx = round((cd - lo) / (hi - lo) * (m - 1)) + 1;
-    idx = min(max(idx, 1), m);
-    rgb = cmap(idx, :);
-  end
-end
-function cmap = polarColormap(ax)
-  cmap = parula(256);
-  fig = ancestor(ax, 'figure');
-  if ~isempty(fig)
-    try
-      cmap = get(fig, 'Colormap');
-    catch
-    end
-  end
-  if isempty(cmap) || size(cmap, 2) ~= 3
-    cmap = parula(256);
-  end
-end
-function color = colorAtPoint(colorData, k)
-  color = colorData;
-  if isnumeric(colorData) && ismatrix(colorData) && size(colorData, 2) == 3 ...
-      && size(colorData, 1) >= k
-    color = colorData(k, :);
-  end
 end
 %=============================================================================
 function tf = isColorText(value)
@@ -251,32 +166,27 @@ function [args, found, marker] = extractMarker(args)
   end
 end
 %=============================================================================
-function [chartProps, rendererProps] = parseNameValues(args)
+function chartProps = parseNameValues(args)
   if rem(length(args), 2) ~= 0
     error('Nelson:graphics:nameValueArgumentsExpected', 'Name-value arguments expected.');
   end
   chartProps = {};
-  rendererProps = {};
   for k = 1:2:length(args)
     name = char(args{k});
     value = args{k + 1};
     switch lower(name)
       case 'marker'
         chartProps = [chartProps, {'Marker', char(value)}];
-        rendererProps = [rendererProps, {'Marker', char(value)}];
       case 'markeredgecolor'
         chartProps = [chartProps, {'MarkerEdgeColor', value}];
-        rendererProps = [rendererProps, {'MarkerEdgeColor', value}];
       case 'markerfacecolor'
         chartProps = [chartProps, {'MarkerFaceColor', value}];
-        rendererProps = [rendererProps, {'MarkerFaceColor', value}];
       case 'markeredgealpha'
         chartProps = [chartProps, {'MarkerEdgeAlpha', value}];
       case 'markerfacealpha'
         chartProps = [chartProps, {'MarkerFaceAlpha', value}];
       case 'linewidth'
         chartProps = [chartProps, {'LineWidth', value}];
-        rendererProps = [rendererProps, {'LineWidth', value}];
       case {'displayname', 'visible', 'tag', 'userdata', 'handlevisibility'}
         chartProps = [chartProps, {name, value}];
       case 'sourcetable'

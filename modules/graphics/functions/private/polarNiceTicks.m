@@ -7,6 +7,9 @@
 % SPDX-License-Identifier: LGPL-3.0-or-later
 % LICENCE_BLOCK_END
 %=============================================================================
+% Radial ticks of a polar axes for the given limits: the finest step of 1, 2
+% or 5 times a power of ten giving at most five intervals (four for a step of
+% mantissa 5), on the multiples of the step inside the limits.
 function ticks = polarNiceTicks(limits)
   rmin = limits(1);
   rmax = limits(2);
@@ -14,27 +17,20 @@ function ticks = polarNiceTicks(limits)
     ticks = 0:0.2:1;
     return
   end
+  tol = 1e-9;
   span = rmax - rmin;
-  rawStep = span / 5;
-  magnitude = 10 ^ floor(log10(rawStep));
-  normalized = rawStep / magnitude;
-  if normalized <= 1
-    step = magnitude;
-  elseif normalized <= 2
-    step = 2 * magnitude;
-  elseif normalized <= 5
-    step = 5 * magnitude;
-  else
-    step = 10 * magnitude;
+  step = 10 ^ (floor(log10(span)) - 2);
+  for k = 1:12
+    if span / step <= polarMaxRadialIntervals(step) + tol
+      break
+    end
+    step = polarNextNiceStep(step);
   end
-  firstTick = ceil(rmin / step) * step;
-  lastTick = floor(rmax / step) * step;
-  ticks = firstTick:step:lastTick;
-  if isempty(ticks) || abs(ticks(1) - rmin) > 1e-12
-    ticks = [rmin ticks];
-  end
-  if abs(ticks(end) - rmax) > 1e-12
-    ticks = [ticks rmax];
+  first = ceil(rmin / step - tol);
+  last = floor(rmax / step + tol);
+  ticks = (first:last) * step;
+  for k = 1:numel(ticks)
+    ticks(k) = str2double(sprintf('%.12g', ticks(k)));
   end
 end
 %=============================================================================

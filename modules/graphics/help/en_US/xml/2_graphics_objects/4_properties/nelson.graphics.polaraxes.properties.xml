@@ -154,7 +154,7 @@
       </tr>
       <tr>
         <td><b>ContextMenu</b></td>
-        <td>attaches the menu used for context-click actions.</td>
+        <td>attaches the menu used for context-click actions: a right-click in the axes opens it (its ContextMenuOpeningFcn runs first).</td>
         <td>Type: graphics object handle scalar. Supported values: [] or a uicontextmenu handle.</td>
       </tr>
       <tr>
@@ -189,7 +189,7 @@
       </tr>
       <tr>
         <td><b>FontAngle</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
+        <td>angle of the theta and r tick labels; a new value is also given to both rulers.</td>
         <td>Type: text scalar or character row vector. Supported values: 'normal', 'italic'.</td>
       </tr>
       <tr>
@@ -219,12 +219,12 @@
       </tr>
       <tr>
         <td><b>FontWeight</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
+        <td>weight of the theta and r tick labels; a new value is also given to both rulers.</td>
         <td>Type: text scalar or character row vector. Supported values: 'normal', 'bold'.</td>
       </tr>
       <tr>
         <td><b>GridAlpha</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
+        <td>transparency of the rings and spokes: their color is blended with the white disc by this weight (0.15 by default).</td>
         <td>Type: numeric scalar or numeric array. Supported values: values in [0,1]; data arrays must match the related rendered data.</td>
       </tr>
       <tr>
@@ -234,7 +234,7 @@
       </tr>
       <tr>
         <td><b>GridColor</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
+        <td>color of the rings and spokes. While GridColorMode is 'auto', the rings take RColor and the spokes ThetaColor.</td>
         <td>Type: color value. Supported values: 'red'/'r', 'green'/'g', 'blue'/'b', 'cyan'/'c', 'magenta'/'m', 'yellow'/'y', 'black'/'k', 'white'/'w', RGB triplet [r g b] with values in [0,1], or hexadecimal color '#RRGGBB'/'#RGB'.</td>
       </tr>
       <tr>
@@ -244,7 +244,7 @@
       </tr>
       <tr>
         <td><b>GridLineStyle</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
+        <td>line style of the rings and spokes. The outer circle stays solid.</td>
         <td>Type: text scalar or character row vector. Supported values: '-', '--', ':', '-.', 'none'.</td>
       </tr>
       <tr>
@@ -274,8 +274,8 @@
       </tr>
       <tr>
         <td><b>InteractionOptions</b></td>
-        <td>updates the stored object state.</td>
-        <td>Type: interaction object, structure, cell array, or empty array. Supported values: [] or interaction definitions for axes and charts.</td>
+        <td>options of the default interactions: read the value, change it, then assign it back (ax.InteractionOptions = io). DatatipsSupported 'off' turns the data-tip pick off. The data tip of a line shows its Theta (in the ThetaAxisUnits) and R. DatatipsPlacementMethod 'interpolate' places it on the nearest point of the drawn segments: R goes linearly along the segment, and Theta with the weight t*r2/((1-t)*r1 + t*r2), where t is the fraction along the segment and r1, r2 the radii of its ends; 'vertex' keeps the nearest vertex.</td>
+        <td>Type: PolarAxesInteractionOptions value (DatatipsSupported, DatatipsPlacementMethod).</td>
       </tr>
       <tr>
         <td><b>Interactions</b></td>
@@ -309,8 +309,8 @@
       </tr>
       <tr>
         <td><b>LineStyleCyclingMethod</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
-        <td>Type: text scalar or character row vector. Supported values: '-', '--', ':', '-.', 'none'.</td>
+        <td>order in which new plots go through ColorOrder and LineStyleOrder: 'aftercolor' uses every color before moving to the next line style, 'beforecolor' every line style before moving to the next color, 'withcolor' moves both together. Changing it restyles the series already drawn.</td>
+        <td>Type: text scalar or character row vector. Supported values: 'aftercolor' (default), 'beforecolor', 'withcolor'.</td>
       </tr>
       <tr>
         <td><b>LineStyleOrder</b></td>
@@ -324,12 +324,12 @@
       </tr>
       <tr>
         <td><b>LineWidth</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
+        <td>width of the rings, spokes and theta ticks; a new value is also given to the LineWidth of both rulers. The outer circle is ThetaAxis.LineWidth wide.</td>
         <td>Type: finite numeric scalar. Supported values: value greater than or equal to 0.</td>
       </tr>
       <tr>
         <td><b>MinorGridAlpha</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
+        <td>transparency of the minor rings and spokes (RMinorGrid, ThetaMinorGrid), blended with the white disc as GridAlpha.</td>
         <td>Type: numeric scalar or numeric array. Supported values: values in [0,1]; data arrays must match the related rendered data.</td>
       </tr>
       <tr>
@@ -339,7 +339,7 @@
       </tr>
       <tr>
         <td><b>MinorGridColor</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
+        <td>color of the minor rings and spokes (RMinorGrid, ThetaMinorGrid).</td>
         <td>Type: color value. Supported values: 'red'/'r', 'green'/'g', 'blue'/'b', 'cyan'/'c', 'magenta'/'m', 'yellow'/'y', 'black'/'k', 'white'/'w', RGB triplet [r g b] with values in [0,1], or hexadecimal color '#RRGGBB'/'#RGB'.</td>
       </tr>
       <tr>
@@ -349,7 +349,7 @@
       </tr>
       <tr>
         <td><b>MinorGridLineStyle</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
+        <td>line style of the minor rings and spokes, ':' by default.</td>
         <td>Type: text scalar or character row vector. Supported values: '-', '--', ':', '-.', 'none'.</td>
       </tr>
       <tr>
@@ -365,12 +365,12 @@
       <tr>
         <td><b>NextPlot</b></td>
         <td>selects how the next plotting command reuses or resets existing children.</td>
-        <td>Type: text scalar or character row vector. Supported values: 'add', 'replace', 'replacechildren', 'replaceall', 'new'.</td>
+        <td>Type: text scalar or character row vector. Supported values: 'add', 'replace' (default), 'replacechildren', 'replaceall'.</td>
       </tr>
       <tr>
         <td><b>NextSeriesIndex</b></td>
-        <td>updates the stored object state.</td>
-        <td>Type: integer scalar or numeric vector. Supported values: finite integer value, finite numeric value, or vector required by the property.</td>
+        <td>SeriesIndex the next series drawn in the axes takes (read-only). Each series counts one, deleting a series gives no index back, a new plot without hold and cla start again at 1; it reads 0 after ColorOrderIndex or LineStyleOrderIndex was set. A figure reopened by openfig keeps it.</td>
+        <td>Type: nonnegative integer scalar.</td>
       </tr>
       <tr>
         <td><b>OuterPosition</b></td>
@@ -419,7 +419,7 @@
       </tr>
       <tr>
         <td><b>RLim</b></td>
-        <td>updates radial axis limits and switches radial limit mode to manual when applicable.</td>
+        <td>updates radial axis limits and switches radial limit mode to manual when applicable. In 'auto' mode the upper limit follows the plotted data: the tick step is 1, 2 or 5 times a power of ten, with at most 5 intervals (4 for a step of 5), and the limit is the smaller of the next multiple of that step and of the previous step of that sequence. An object whose AffectAutoLimits is 'off' is left out.</td>
         <td>Type: two-element numeric vector. Supported values: finite increasing vector [rmin rmax].</td>
       </tr>
       <tr>
@@ -484,7 +484,7 @@
       </tr>
       <tr>
         <td><b>ThetaAxis</b></td>
-        <td>exposes the numeric ruler that renders the theta axis.</td>
+        <td>exposes the numeric ruler of the theta axis, linked to the polar axes: its Limits, LimitsMode, TickValues, TickValuesMode, TickLabels, TickLabelsMode, Color and MinorTick are ThetaLim, ThetaLimMode, ThetaTick, ThetaTickMode, ThetaTickLabel, ThetaTickLabelMode, ThetaColor and ThetaMinorTick, its font, TickLength and grid properties are those of the polar axes, and giving one through the ruler sets the matching mode to 'manual' and redraws the grid. Its TickLabelFormat is '%g&#176;' in degrees and '%g' in radians, and its TickLength is [0 0]. Its LineWidth, FontAngle and FontWeight start from those of the polar axes; a value given to the ruler changes only its own line or labels. A TickLabelFormat given to the ruler sets its TickLabelFormatMode to 'manual' and formats the labels with it. Its Scale stays 'linear': 'log' is refused.</td>
         <td>Type: NumericRuler object. Supported values: a scalar NumericRuler handle.</td>
       </tr>
       <tr>
@@ -494,7 +494,7 @@
       </tr>
       <tr>
         <td><b>ThetaLim</b></td>
-        <td>recomputes geometry, limits, or layout.</td>
+        <td>recomputes geometry, limits, or layout. A span wider than a full turn is kept but drawn as one turn from its start.</td>
         <td>Type: finite numeric vector. Supported values: two finite increasing values [min max].</td>
       </tr>
       <tr>
@@ -504,7 +504,7 @@
       </tr>
       <tr>
         <td><b>ThetaTick</b></td>
-        <td>recomputes geometry, limits, or layout.</td>
+        <td>recomputes geometry, limits, or layout. Automatic ticks are the multiples, inside ThetaLim, of the largest step among 30, 15, 10, 5, 2 and 1 degrees that gives at least four ticks. On a full turn whose limits are both ticks, one label is dropped: the first one when 0 lies strictly inside ThetaLim, the last one otherwise.</td>
         <td>Type: finite numeric vector. Supported values: [] or a finite numeric vector, normally increasing.</td>
       </tr>
       <tr>
@@ -539,7 +539,7 @@
       </tr>
       <tr>
         <td><b>TickLength</b></td>
-        <td>recomputes geometry, limits, or layout.</td>
+        <td>sets the length of the theta ticks drawn inward from the rim, TickLength(1) of the diameter for major ticks and half of it for minor ticks (ThetaMinorTick); the default [0 0] draws none.</td>
         <td>Type: finite numeric vector. Supported values: finite vector with the documented size, such as [left bottom width height], [x y z], [azimuth elevation], or [minor major].</td>
       </tr>
       <tr>
@@ -689,7 +689,7 @@
       </tr>
       <tr>
         <td><b>RAxis</b></td>
-        <td>exposes the numeric ruler that renders the r axis.</td>
+        <td>exposes the numeric ruler of the r axis, linked to the polar axes: its Limits, LimitsMode, TickValues, TickValuesMode, TickLabels, TickLabelsMode, Color, Direction, TickLabelRotation, TickLabelRotationMode and MinorTick are RLim, RLimMode, RTick, RTickMode, RTickLabel, RTickLabelMode, RColor, RDir, RTickLabelRotation, RTickLabelRotationMode and RMinorTick, its font, TickLength and grid properties are those of the polar axes, and giving one through the ruler sets the matching mode to 'manual' and redraws the grid. Its TickLength is [0 0]. Its LineWidth, FontAngle and FontWeight start from those of the polar axes; a value given to the ruler changes only its own line or labels. A TickLabelFormat given to the ruler sets its TickLabelFormatMode to 'manual' and formats the labels with it. Its Scale stays 'linear': 'log' is refused.</td>
         <td>Type: NumericRuler object. Supported values: a scalar NumericRuler handle.</td>
       </tr>
       <tr>
@@ -709,7 +709,7 @@
       </tr>
       <tr>
         <td><b>RColorMode</b></td>
-        <td>'auto' lets Nelson recompute the paired property; 'manual' preserves the assigned value.</td>
+        <td>kept for compatibility; it has no effect: RColor keeps its value.</td>
         <td>Type: text scalar or character row vector. Supported values: 'auto', 'manual'.</td>
       </tr>
       <tr>
@@ -729,12 +729,12 @@
       </tr>
       <tr>
         <td><b>RMinorTick</b></td>
-        <td>shows or hides the radial minor ticks.</td>
+        <td>turns the radial minor ticks on or off; the radial axis draws no tick strokes. Its minor values cut the major intervals as on a linear ruler.</td>
         <td>Type: on/off value. Supported values: 'on', 'off', true, or false.</td>
       </tr>
       <tr>
         <td><b>RTickLabelRotation</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
+        <td>rotation of the r tick labels, in degrees.</td>
         <td>Type: finite numeric scalar. Supported values: finite scalar value.</td>
       </tr>
       <tr>
@@ -749,7 +749,7 @@
       </tr>
       <tr>
         <td><b>ThetaColorMode</b></td>
-        <td>'auto' lets Nelson recompute the paired property; 'manual' preserves the assigned value.</td>
+        <td>kept for compatibility; it has no effect: ThetaColor keeps its value.</td>
         <td>Type: text scalar or character row vector. Supported values: 'auto', 'manual'.</td>
       </tr>
       <tr>
@@ -769,7 +769,7 @@
       </tr>
       <tr>
         <td><b>ThetaMinorTick</b></td>
-        <td>shows or hides the angular minor ticks.</td>
+        <td>shows or hides the angular minor ticks, drawn at the rim once TickLength is not zero. Its minor values cut the major intervals as on a linear ruler (30 degrees in steps of 5, 45 in steps of 9).</td>
         <td>Type: on/off value. Supported values: 'on', 'off', true, or false.</td>
       </tr>
       <tr>

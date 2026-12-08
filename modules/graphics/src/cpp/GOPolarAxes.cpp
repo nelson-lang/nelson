@@ -14,7 +14,9 @@
 #include "GOPropertyValues.hpp"
 #include "GOColorProperty.hpp"
 #include "GOGObjectsProperty.hpp"
+#include "GOAxisHelpers.hpp"
 #include "GOHelpers.hpp"
+#include "GOVectorProperty.hpp"
 #include "GORuler.hpp"
 #include "GOScalarDoubleProperty.hpp"
 #include "GOStringAutoManualProperty.hpp"
@@ -42,6 +44,12 @@ static double
 thetaZeroDegrees(GOPolarAxes* axis);
 static double
 wrapDegrees(double degrees);
+static const wchar_t*
+polarPropertyForRulerProperty(int axisKind, const std::wstring& rulerProperty);
+static const wchar_t*
+polarModeForProperty(const std::wstring& polarProperty);
+static bool
+isRulerOwnSharedProperty(const std::wstring& rulerProperty);
 //=============================================================================
 GOPolarAxes::GOPolarAxes()
 {
@@ -100,7 +108,7 @@ GOPolarAxes::constructPolarProperties()
 }
 //=============================================================================
 void
-GOPolarAxes::ensurePolarRuler(const wchar_t* propName)
+GOPolarAxes::ensurePolarRuler(const wchar_t* propName, int axisKind)
 {
     int64 axisHandle = findGraphicsObjectHandle(this);
     if (axisHandle == -1) {
@@ -111,7 +119,7 @@ GOPolarAxes::ensurePolarRuler(const wchar_t* propName)
     if (handles.empty()) {
         GORuler* ruler = new GORuler;
         int64 rulerHandle = assignGraphicsObject(ruler);
-        ruler->linkToAxis(axisHandle, 1);
+        ruler->linkToAxis(axisHandle, 1, axisKind);
         handles.push_back(rulerHandle);
         ap->data(handles);
     }
@@ -141,8 +149,85 @@ GOPolarAxes::updateState()
     double locationDegrees = wrapDegrees(dirSign * (m_rAxisScreenAngle - zeroDegrees));
     setScalarDoubleDefault(GO_R_AXIS_LOCATION_PROPERTY_NAME_STR, locationDegrees / toDegrees);
     GOAxis::updateState();
-    ensurePolarRuler(GO_R_AXIS_PROPERTY_NAME_STR);
-    ensurePolarRuler(GO_THETA_AXIS_PROPERTY_NAME_STR);
+    ensurePolarRuler(GO_R_AXIS_PROPERTY_NAME_STR, RULER_AXIS_R);
+    ensurePolarRuler(GO_THETA_AXIS_PROPERTY_NAME_STR, RULER_AXIS_THETA);
+    syncPolarRuler(GO_R_AXIS_PROPERTY_NAME_STR, RULER_AXIS_R);
+    syncPolarRuler(GO_THETA_AXIS_PROPERTY_NAME_STR, RULER_AXIS_THETA);
+}
+//=============================================================================
+void
+GOPolarAxes::syncPolarRuler(const wchar_t* propName, int axisKind)
+{
+    GOGObjectsProperty* ap = static_cast<GOGObjectsProperty*>(findProperty(propName));
+    std::vector<int64> handles = ap->data();
+    GORuler* ruler
+        = handles.empty() ? nullptr : dynamic_cast<GORuler*>(findGraphicsObject(handles[0], false));
+    if (!ruler) {
+        return;
+    }
+    for (const wchar_t* name : rulerMappedPropertyNames()) {
+        const wchar_t* source = polarPropertyForRulerProperty(axisKind, name);
+        GOGenericProperty* sp = source ? findProperty(source, false) : nullptr;
+        GOGenericProperty* dp = ruler->findProperty(name, false);
+        if (!sp || !dp) {
+            continue;
+        }
+        if (isRulerOwnSharedProperty(name)) {
+            // given to the ruler only when the polar axes value changes
+            const std::wstring key = std::to_wstring(axisKind) + L":" + name;
+            const std::wstring current = sp->toWideString();
+            auto previous = m_rulerSharedValues.find(key);
+            if (previous != m_rulerSharedValues.end() && previous->second == current) {
+                continue;
+            }
+            m_rulerSharedValues[key] = current;
+        }
+        dp->set(sp->get());
+        ruler->clearChanged(name);
+    }
+    // theta labels carry a degree sign, unless a format was given to the ruler
+    if (ruler->isAuto(GO_TICK_LABEL_FORMAT_MODE_PROPERTY_NAME_STR)) {
+        const bool degrees = axisKind == RULER_AXIS_THETA
+            && !stringCheck(GO_THETA_AXIS_UNITS_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_RADIANS_STR);
+        ruler->setStringDefault(
+            GO_TICK_LABEL_FORMAT_PROPERTY_NAME_STR, degrees ? L"%g\u00B0" : L"%g");
+        ruler->clearChanged(GO_TICK_LABEL_FORMAT_PROPERTY_NAME_STR);
+    }
+    // automatic minor values cut the major intervals as a linear ruler does
+    if (ruler->isAuto(GO_MINOR_TICK_VALUES_MODE_PROPERTY_NAME_STR)) {
+        GOVectorProperty* ticks = dynamic_cast<GOVectorProperty*>(
+            ruler->findProperty(GO_TICK_VALUES_PROPERTY_NAME_STR, false));
+        GOVectorProperty* limits = dynamic_cast<GOVectorProperty*>(
+            ruler->findProperty(GO_LIMITS_PROPERTY_NAME_STR, false));
+        GOVectorProperty* minor = dynamic_cast<GOVectorProperty*>(
+            ruler->findProperty(GO_MINOR_TICK_VALUES_PROPERTY_NAME_STR, false));
+        if (ticks && limits && minor && limits->data().size() == 2) {
+            const std::vector<double> lim = limits->data();
+            minor->data(getMinorTicks(ticks->data(), lim[0], lim[1], false));
+            ruler->clearChanged(GO_MINOR_TICK_VALUES_PROPERTY_NAME_STR);
+        }
+    }
+}
+//=============================================================================
+void
+GOPolarAxes::applyPolarRulerProperty(
+    int axisKind, const std::wstring& rulerProperty, const ArrayOf& value)
+{
+    // FontAngle, FontWeight and LineWidth given to one ruler stay on that ruler
+    if (isRulerOwnSharedProperty(rulerProperty)) {
+        return;
+    }
+    const wchar_t* target = polarPropertyForRulerProperty(axisKind, rulerProperty);
+    GOGenericProperty* property = target ? findProperty(target, false) : nullptr;
+    if (!property) {
+        return;
+    }
+    property->set(value);
+    // a value given through the ruler is no longer automatic
+    const wchar_t* mode = polarModeForProperty(target);
+    if (mode && findProperty(mode, false)) {
+        setRestrictedStringDefault(mode, GO_PROPERTY_VALUE_MANUAL_STR);
+    }
 }
 //=============================================================================
 void
@@ -222,6 +307,88 @@ wrapDegrees(double degrees)
 {
     double wrapped = std::fmod(degrees, 360.);
     return wrapped < 0 ? wrapped + 360. : wrapped;
+}
+//=============================================================================
+static const wchar_t*
+polarPropertyForRulerProperty(int axisKind, const std::wstring& rulerProperty)
+{
+    struct PolarPair
+    {
+        const wchar_t* ruler;
+        const wchar_t* theta;
+        const wchar_t* r;
+    };
+    static const PolarPair pairs[] = {
+        { GO_LIMITS_PROPERTY_NAME_STR, GO_THETA_LIM_PROPERTY_NAME_STR, GO_R_LIM_PROPERTY_NAME_STR },
+        { GO_LIMITS_MODE_PROPERTY_NAME_STR, GO_THETA_LIM_MODE_PROPERTY_NAME_STR,
+            GO_R_LIM_MODE_PROPERTY_NAME_STR },
+        { GO_COLOR_PROPERTY_NAME_STR, GO_THETA_COLOR_PROPERTY_NAME_STR,
+            GO_R_COLOR_PROPERTY_NAME_STR },
+        { GO_DIRECTION_PROPERTY_NAME_STR, nullptr, GO_R_DIR_PROPERTY_NAME_STR },
+        { GO_TICK_VALUES_PROPERTY_NAME_STR, GO_THETA_TICK_PROPERTY_NAME_STR,
+            GO_R_TICK_PROPERTY_NAME_STR },
+        { GO_TICK_VALUES_MODE_PROPERTY_NAME_STR, GO_THETA_TICK_MODE_PROPERTY_NAME_STR,
+            GO_R_TICK_MODE_PROPERTY_NAME_STR },
+        { GO_TICK_LABELS_PROPERTY_NAME_STR, GO_THETA_TICK_LABEL_PROPERTY_NAME_STR,
+            GO_R_TICK_LABEL_PROPERTY_NAME_STR },
+        { GO_TICK_LABELS_MODE_PROPERTY_NAME_STR, GO_THETA_TICK_LABEL_MODE_PROPERTY_NAME_STR,
+            GO_R_TICK_LABEL_MODE_PROPERTY_NAME_STR },
+        { GO_TICK_LABEL_ROTATION_PROPERTY_NAME_STR, nullptr,
+            GO_R_TICK_LABEL_ROTATION_PROPERTY_NAME_STR },
+        { GO_TICK_LABEL_ROTATION_MODE_PROPERTY_NAME_STR, nullptr,
+            GO_R_TICK_LABEL_ROTATION_MODE_PROPERTY_NAME_STR },
+        { GO_MINOR_TICK_PROPERTY_NAME_STR, GO_THETA_MINOR_TICK_PROPERTY_NAME_STR,
+            GO_R_MINOR_TICK_PROPERTY_NAME_STR },
+    };
+    for (const PolarPair& pair : pairs) {
+        if (rulerProperty == pair.ruler) {
+            return axisKind == RULER_AXIS_THETA ? pair.theta : pair.r;
+        }
+    }
+    // font, tick length and grid state are shared by both polar rulers
+    static const wchar_t* const shared[] = { GO_FONT_SIZE_PROPERTY_NAME_STR,
+        GO_FONT_NAME_PROPERTY_NAME_STR, GO_FONT_WEIGHT_PROPERTY_NAME_STR,
+        GO_FONT_ANGLE_PROPERTY_NAME_STR, GO_TICK_LENGTH_PROPERTY_NAME_STR,
+        GO_FONT_UNITS_PROPERTY_NAME_STR, GO_LINE_WIDTH_PROPERTY_NAME_STR,
+        GO_TICK_DIR_PROPERTY_NAME_STR, GO_GRID_COLOR_PROPERTY_NAME_STR,
+        GO_GRID_ALPHA_PROPERTY_NAME_STR, GO_BOX_PROPERTY_NAME_STR, GO_UNITS_PROPERTY_NAME_STR };
+    for (const wchar_t* name : shared) {
+        if (rulerProperty == name) {
+            return name;
+        }
+    }
+    return nullptr;
+}
+//=============================================================================
+static const wchar_t*
+polarModeForProperty(const std::wstring& polarProperty)
+{
+    static const wchar_t* const pairs[][2] = {
+        { GO_THETA_LIM_PROPERTY_NAME_STR, GO_THETA_LIM_MODE_PROPERTY_NAME_STR },
+        { GO_R_LIM_PROPERTY_NAME_STR, GO_R_LIM_MODE_PROPERTY_NAME_STR },
+        { GO_THETA_TICK_PROPERTY_NAME_STR, GO_THETA_TICK_MODE_PROPERTY_NAME_STR },
+        { GO_R_TICK_PROPERTY_NAME_STR, GO_R_TICK_MODE_PROPERTY_NAME_STR },
+        { GO_THETA_TICK_LABEL_PROPERTY_NAME_STR, GO_THETA_TICK_LABEL_MODE_PROPERTY_NAME_STR },
+        { GO_R_TICK_LABEL_PROPERTY_NAME_STR, GO_R_TICK_LABEL_MODE_PROPERTY_NAME_STR },
+        { GO_THETA_COLOR_PROPERTY_NAME_STR, GO_THETA_COLOR_MODE_PROPERTY_NAME_STR },
+        { GO_R_COLOR_PROPERTY_NAME_STR, GO_R_COLOR_MODE_PROPERTY_NAME_STR },
+        { GO_R_TICK_LABEL_ROTATION_PROPERTY_NAME_STR,
+            GO_R_TICK_LABEL_ROTATION_MODE_PROPERTY_NAME_STR },
+    };
+    for (const auto& pair : pairs) {
+        if (polarProperty == pair[0]) {
+            return pair[1];
+        }
+    }
+    return nullptr;
+}
+//=============================================================================
+static bool
+isRulerOwnSharedProperty(const std::wstring& rulerProperty)
+{
+    return rulerProperty == GO_FONT_ANGLE_PROPERTY_NAME_STR
+        || rulerProperty == GO_FONT_WEIGHT_PROPERTY_NAME_STR
+        || rulerProperty == GO_LINE_WIDTH_PROPERTY_NAME_STR;
 }
 //=============================================================================
 } // namespace Nelson

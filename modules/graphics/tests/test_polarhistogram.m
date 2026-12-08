@@ -48,5 +48,5 @@ close(f);
 asserts.checkerror('polarhistogram();', getString(message('Nelson:narginchk:notEnoughInputs')));
 asserts.checkerror('polarhistogram({1, 2});', getString(message('Nelson:validators:mustBeNumeric', 'Angle data')));
 asserts.checkerror('polarhistogram([1 2], ''NumBins'', 0);', getString(message('Nelson:graphics:mustBePositiveScalar', 'NumBins')));
-asserts.checkerror('polarhistogram([1 2], ''Normalization'', ''pdf'');', getString(message('Nelson:polarhistogram:invalidNormalization')));
+asserts.checkerror('polarhistogram([1 2], ''Normalization'', ''bogus'');', getString(message('Nelson:polarhistogram:invalidNormalization')));
 %=============================================================================

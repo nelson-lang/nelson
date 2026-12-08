@@ -15,6 +15,7 @@
   <description>
     <p><b>polarscatter</b> affiche des marqueurs à partir de valeurs d'angle et de rayon.</p>
     <p>L'entrée table sélectionne les données d'angle et de rayon depuis les variables de <b>tbl</b>. Plusieurs variables sélectionnées créent plusieurs objets <b>scatter</b>.</p>
+    <p>Changer une propriete du nuage (marqueurs, tailles, couleurs, dispersion) redessine les marqueurs. Sur des axes polaires, XJitter et YJitter sont ThetaJitter et RJitter sous un autre nom ; les decalages sont uniformes sur la largeur de dispersion et restent en place quand une autre propriete change.</p>
   </description>
   <examples>
     <example_item>

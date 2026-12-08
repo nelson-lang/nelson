@@ -37,6 +37,7 @@ function state = polarDefaultState()
   state.ThetaMinorGrid = 'off';
   state.RMinorTick = 'off';
   state.ThetaMinorTick = 'off';
+  state.TickLength = [0 0];
   state.GridHandles = gobjects(0, 1);
   state.DataHandles = gobjects(0, 1);
 end

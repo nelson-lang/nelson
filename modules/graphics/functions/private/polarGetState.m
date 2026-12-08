@@ -62,6 +62,7 @@ function state = polarStateFromProperties(ax, state)
   state.ThetaMinorGrid = guardedProperty(ax, 'ThetaMinorGrid', state.ThetaMinorGrid);
   state.RMinorTick = guardedProperty(ax, 'RMinorTick', state.RMinorTick);
   state.ThetaMinorTick = guardedProperty(ax, 'ThetaMinorTick', state.ThetaMinorTick);
+  state.TickLength = guardedProperty(ax, 'TickLength', state.TickLength);
 end
 %=============================================================================
 function value = guardedProperty(ax, name, fallback)

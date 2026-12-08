@@ -154,7 +154,7 @@
       </tr>
       <tr>
         <td><b>ContextMenu</b></td>
-        <td>attache le menu utilisé par les actions de clic contextuel.</td>
+        <td>attache le menu utilisé par les actions de clic contextuel: un clic droit dans l'axes l'ouvre (son ContextMenuOpeningFcn s'execute d'abord).</td>
         <td>Type: graphics object handle scalar. Valeurs prises en charge: [] ou handle uicontextmenu.</td>
       </tr>
       <tr>
@@ -189,7 +189,7 @@
       </tr>
       <tr>
         <td><b>FontAngle</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>angle des etiquettes theta et r ; une nouvelle valeur est aussi donnee aux deux regles.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'normal', 'italic'.</td>
       </tr>
       <tr>
@@ -219,12 +219,12 @@
       </tr>
       <tr>
         <td><b>FontWeight</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>graisse des etiquettes theta et r ; une nouvelle valeur est aussi donnee aux deux regles.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'normal', 'bold'.</td>
       </tr>
       <tr>
         <td><b>GridAlpha</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>transparence des cercles et des rayons : leur couleur est melangee au disque blanc avec ce poids (0.15 par defaut).</td>
         <td>Type: numeric scalar or numeric array. Valeurs prises en charge: valeurs dans [0,1]; les tableaux doivent correspondre aux données rendues associées.</td>
       </tr>
       <tr>
@@ -234,7 +234,7 @@
       </tr>
       <tr>
         <td><b>GridColor</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>couleur des cercles et des rayons. Tant que GridColorMode vaut 'auto', les cercles prennent RColor et les rayons ThetaColor.</td>
         <td>Type: color value. Valeurs prises en charge: 'red'/'r', 'green'/'g', 'blue'/'b', 'cyan'/'c', 'magenta'/'m', 'yellow'/'y', 'black'/'k', 'white'/'w', triplet RGB [r g b] avec valeurs dans [0,1], ou couleur hexadécimale '#RRGGBB'/'#RGB'.</td>
       </tr>
       <tr>
@@ -244,7 +244,7 @@
       </tr>
       <tr>
         <td><b>GridLineStyle</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>style de trait des cercles et des rayons. Le cercle exterieur reste plein.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: '-', '--', ':', '-.', 'none'.</td>
       </tr>
       <tr>
@@ -274,8 +274,8 @@
       </tr>
       <tr>
         <td><b>InteractionOptions</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
-        <td>Type: interaction object, structure, cell array, or empty array. Valeurs prises en charge: [] ou définitions d&apos;interaction pour axes et graphiques.</td>
+        <td>options des interactions par defaut: lire la valeur, la modifier puis la reaffecter (ax.InteractionOptions = io). DatatipsSupported 'off' desactive la selection de point. L'etiquette de donnees d'une ligne affiche son Theta (dans les ThetaAxisUnits) et son R. DatatipsPlacementMethod 'interpolate' la place sur le point le plus proche des segments dessines: R varie lineairement le long du segment, et Theta avec le poids t*r2/((1-t)*r1 + t*r2), ou t est la fraction le long du segment et r1, r2 les rayons de ses extremites; 'vertex' garde le sommet le plus proche.</td>
+        <td>Type: valeur PolarAxesInteractionOptions (DatatipsSupported, DatatipsPlacementMethod).</td>
       </tr>
       <tr>
         <td><b>Interactions</b></td>
@@ -309,8 +309,8 @@
       </tr>
       <tr>
         <td><b>LineStyleCyclingMethod</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
-        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: '-', '--', ':', '-.', 'none'.</td>
+        <td>ordre dans lequel les nouveaux traces parcourent ColorOrder et LineStyleOrder: 'aftercolor' utilise toutes les couleurs avant de passer au style de ligne suivant, 'beforecolor' tous les styles de ligne avant de passer a la couleur suivante, 'withcolor' avance les deux ensemble. Le modifier redessine les series deja tracees.</td>
+        <td>Type: scalaire texte ou vecteur ligne de caracteres. Valeurs prises en charge: 'aftercolor' (par defaut), 'beforecolor', 'withcolor'.</td>
       </tr>
       <tr>
         <td><b>LineStyleOrder</b></td>
@@ -324,12 +324,12 @@
       </tr>
       <tr>
         <td><b>LineWidth</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>epaisseur des cercles, des rayons et des graduations theta ; une nouvelle valeur est aussi donnee au LineWidth des deux regles. Le cercle exterieur a l&apos;epaisseur ThetaAxis.LineWidth.</td>
         <td>Type: scalaire numérique fini. Valeurs prises en charge: valeur supérieure ou égale à 0.</td>
       </tr>
       <tr>
         <td><b>MinorGridAlpha</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>transparence des cercles et rayons secondaires (RMinorGrid, ThetaMinorGrid), melangee au disque blanc comme GridAlpha.</td>
         <td>Type: numeric scalar or numeric array. Valeurs prises en charge: valeurs dans [0,1]; les tableaux doivent correspondre aux données rendues associées.</td>
       </tr>
       <tr>
@@ -339,7 +339,7 @@
       </tr>
       <tr>
         <td><b>MinorGridColor</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>couleur des cercles et rayons secondaires (RMinorGrid, ThetaMinorGrid).</td>
         <td>Type: color value. Valeurs prises en charge: 'red'/'r', 'green'/'g', 'blue'/'b', 'cyan'/'c', 'magenta'/'m', 'yellow'/'y', 'black'/'k', 'white'/'w', triplet RGB [r g b] avec valeurs dans [0,1], ou couleur hexadécimale '#RRGGBB'/'#RGB'.</td>
       </tr>
       <tr>
@@ -349,7 +349,7 @@
       </tr>
       <tr>
         <td><b>MinorGridLineStyle</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>style de trait des cercles et rayons secondaires, ':' par defaut.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: '-', '--', ':', '-.', 'none'.</td>
       </tr>
       <tr>
@@ -365,12 +365,12 @@
       <tr>
         <td><b>NextPlot</b></td>
         <td>choisit comment la prochaine commande graphique réutilise ou réinitialise les enfants.</td>
-        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'add', 'replace', 'replacechildren', 'replaceall', 'new'.</td>
+        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'add', 'replace' (defaut), 'replacechildren', 'replaceall'.</td>
       </tr>
       <tr>
         <td><b>NextSeriesIndex</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
-        <td>Type: integer scalar or numeric vector. Valeurs prises en charge: entier fini, valeur numérique finie ou vecteur requis par la propriété.</td>
+        <td>SeriesIndex que prendra la prochaine serie tracee dans l'axes (lecture seule). Chaque serie compte pour un, supprimer une serie ne rend pas son indice, un nouveau trace sans hold et cla repartent de 1; vaut 0 apres avoir fixe ColorOrderIndex ou LineStyleOrderIndex. Une figure rouverte par openfig le conserve.</td>
+        <td>Type: entier positif ou nul.</td>
       </tr>
       <tr>
         <td><b>OuterPosition</b></td>
@@ -419,7 +419,7 @@
       </tr>
       <tr>
         <td><b>RLim</b></td>
-        <td>met à jour les limites radiales et bascule le mode des limites radiales en manuel si applicable.</td>
+        <td>met à jour les limites radiales et bascule le mode des limites radiales en manuel si applicable. En mode 'auto' la limite superieure suit les donnees tracees : le pas des graduations vaut 1, 2 ou 5 fois une puissance de dix, avec au plus 5 intervalles (4 pour un pas de 5), et la limite est le plus petit multiple suivant de ce pas ou du pas precedent de cette suite. Un objet dont AffectAutoLimits vaut 'off' est ignore.</td>
         <td>Type: vecteur numérique à deux éléments. Valeurs prises en charge: vecteur fini croissant [rmin rmax].</td>
       </tr>
       <tr>
@@ -484,7 +484,7 @@
       </tr>
       <tr>
         <td><b>ThetaAxis</b></td>
-        <td>expose la règle numérique qui rend l'axe theta.</td>
+        <td>expose la regle numerique de l&apos;axe theta, liee aux axes polaires : ses Limits, LimitsMode, TickValues, TickValuesMode, TickLabels, TickLabelsMode, Color et MinorTick sont ThetaLim, ThetaLimMode, ThetaTick, ThetaTickMode, ThetaTickLabel, ThetaTickLabelMode, ThetaColor et ThetaMinorTick, ses proprietes de police, TickLength et de grille sont celles des axes polaires, et en donner une par la regle passe le mode correspondant a 'manual' et redessine la grille. Son TickLabelFormat est '%g&#176;' en degres et '%g' en radians, et son TickLength vaut [0 0]. Ses LineWidth, FontAngle et FontWeight partent de ceux des axes polaires ; une valeur donnee a la regle ne change que son trait ou ses etiquettes. Un TickLabelFormat donne a la regle passe son TickLabelFormatMode a 'manual' et formate les etiquettes. Sa propriete Scale reste 'linear': 'log' est refuse.</td>
         <td>Type: objet NumericRuler. Valeurs prises en charge: un handle NumericRuler scalaire.</td>
       </tr>
       <tr>
@@ -494,7 +494,7 @@
       </tr>
       <tr>
         <td><b>ThetaLim</b></td>
-        <td>recalcule la géométrie, les limites ou la disposition.</td>
+        <td>recalcule la géométrie, les limites ou la disposition. Une etendue de plus d'un tour est gardee mais dessinee comme un tour depuis son debut.</td>
         <td>Type: vecteur numérique fini. Valeurs prises en charge: deux valeurs finies croissantes [min max].</td>
       </tr>
       <tr>
@@ -504,7 +504,7 @@
       </tr>
       <tr>
         <td><b>ThetaTick</b></td>
-        <td>recalcule la géométrie, les limites ou la disposition.</td>
+        <td>recalcule la géométrie, les limites ou la disposition. Les graduations automatiques sont les multiples, dans ThetaLim, du plus grand pas parmi 30, 15, 10, 5, 2 et 1 degres qui donne au moins quatre graduations. Sur un tour complet dont les deux limites sont des graduations, un libelle est retire: le premier quand 0 est strictement dans ThetaLim, le dernier sinon.</td>
         <td>Type: vecteur numérique fini. Valeurs prises en charge: [] ou vecteur numérique fini, normalement croissant.</td>
       </tr>
       <tr>
@@ -539,7 +539,7 @@
       </tr>
       <tr>
         <td><b>TickLength</b></td>
-        <td>recalcule la géométrie, les limites ou la disposition.</td>
+        <td>fixe la longueur des graduations theta tracees depuis le bord vers l&apos;interieur, TickLength(1) du diametre pour les graduations principales et la moitie pour les secondaires (ThetaMinorTick) ; la valeur par defaut [0 0] n&apos;en trace aucune.</td>
         <td>Type: vecteur numérique fini. Valeurs prises en charge: vecteur fini de taille documentée, par exemple [left bottom width height], [x y z], [azimuth élévation] ou [minor major].</td>
       </tr>
       <tr>
@@ -689,7 +689,7 @@
       </tr>
       <tr>
         <td><b>RAxis</b></td>
-        <td>expose la règle numérique qui rend l'axe radial.</td>
+        <td>expose la regle numerique de l&apos;axe radial, liee aux axes polaires : ses Limits, LimitsMode, TickValues, TickValuesMode, TickLabels, TickLabelsMode, Color, Direction, TickLabelRotation, TickLabelRotationMode et MinorTick sont RLim, RLimMode, RTick, RTickMode, RTickLabel, RTickLabelMode, RColor, RDir, RTickLabelRotation, RTickLabelRotationMode et RMinorTick, ses proprietes de police, TickLength et de grille sont celles des axes polaires, et en donner une par la regle passe le mode correspondant a 'manual' et redessine la grille. Son TickLength vaut [0 0]. Ses LineWidth, FontAngle et FontWeight partent de ceux des axes polaires ; une valeur donnee a la regle ne change que son trait ou ses etiquettes. Un TickLabelFormat donne a la regle passe son TickLabelFormatMode a 'manual' et formate les etiquettes. Sa propriete Scale reste 'linear': 'log' est refuse.</td>
         <td>Type: objet NumericRuler. Valeurs prises en charge: un handle NumericRuler scalaire.</td>
       </tr>
       <tr>
@@ -709,7 +709,7 @@
       </tr>
       <tr>
         <td><b>RColorMode</b></td>
-        <td>'auto' laisse Nelson recalculer la propriété associée; 'manual' conserve la valeur affectée.</td>
+        <td>conservee pour compatibilite; elle est sans effet: RColor garde sa valeur.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'auto', 'manual'.</td>
       </tr>
       <tr>
@@ -729,12 +729,12 @@
       </tr>
       <tr>
         <td><b>RMinorTick</b></td>
-        <td>affiche ou masque les graduations radiales secondaires.</td>
+        <td>active ou desactive les graduations radiales secondaires ; l&apos;axe radial ne trace pas de graduations. Ses valeurs secondaires coupent les intervalles principaux comme sur une regle lineaire.</td>
         <td>Type: on/off value. Valeurs prises en charge: 'on', 'off', true ou false.</td>
       </tr>
       <tr>
         <td><b>RTickLabelRotation</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>rotation des etiquettes r, en degres.</td>
         <td>Type: scalaire numérique fini. Valeurs prises en charge: valeur scalaire finie.</td>
       </tr>
       <tr>
@@ -749,7 +749,7 @@
       </tr>
       <tr>
         <td><b>ThetaColorMode</b></td>
-        <td>'auto' laisse Nelson recalculer la propriété associée; 'manual' conserve la valeur affectée.</td>
+        <td>conservee pour compatibilite; elle est sans effet: ThetaColor garde sa valeur.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'auto', 'manual'.</td>
       </tr>
       <tr>
@@ -769,7 +769,7 @@
       </tr>
       <tr>
         <td><b>ThetaMinorTick</b></td>
-        <td>affiche ou masque les graduations angulaires secondaires.</td>
+        <td>affiche ou masque les graduations angulaires secondaires, tracees au bord des que TickLength n&apos;est pas nul. Ses valeurs secondaires coupent les intervalles principaux comme sur une regle lineaire (30 degres par pas de 5, 45 par pas de 9).</td>
         <td>Type: on/off value. Valeurs prises en charge: 'on', 'off', true ou false.</td>
       </tr>
       <tr>

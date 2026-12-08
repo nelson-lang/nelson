@@ -7,27 +7,31 @@
 % SPDX-License-Identifier: LGPL-3.0-or-later
 % LICENCE_BLOCK_END
 %=============================================================================
+% Automatic radial limits of a polar axes. The radial ticks take the finest
+% step of 1, 2 or 5 times a power of ten giving at most five intervals (four
+% for a step of mantissa 5); the upper limit is the data maximum rounded up to
+% the next smaller step of the same sequence, or to a tick when that is closer.
 function limits = polarNiceRLimit(maxRadius)
   if isempty(maxRadius) || ~isfinite(maxRadius) || maxRadius <= 0
     limits = [0 1];
     return
   end
-  if abs(maxRadius - round(maxRadius)) < 1e-12
-    limits = [0 maxRadius];
-    return
+  tol = 1e-9;
+  step = 10 ^ (floor(log10(maxRadius)) - 2);
+  for k = 1:12
+    quantum = polarPreviousNiceStep(step);
+    upper = min(cleanValue(ceil(maxRadius / quantum - tol) * quantum), ...
+      cleanValue(ceil(maxRadius / step - tol) * step));
+    if upper / step <= polarMaxRadialIntervals(step) + tol
+      limits = [0 upper];
+      return
+    end
+    step = polarNextNiceStep(step);
   end
-  rawStep = maxRadius / 5;
-  magnitude = 10 ^ floor(log10(rawStep));
-  normalized = rawStep / magnitude;
-  if normalized <= 1
-    step = magnitude;
-  elseif normalized <= 2
-    step = 2 * magnitude;
-  elseif normalized <= 5
-    step = 5 * magnitude;
-  else
-    step = 10 * magnitude;
-  end
-  limits = [0 ceil(maxRadius / step) * step];
+  limits = [0 maxRadius];
+end
+%=============================================================================
+function value = cleanValue(value)
+  value = str2double(sprintf('%.12g', value));
 end
 %=============================================================================

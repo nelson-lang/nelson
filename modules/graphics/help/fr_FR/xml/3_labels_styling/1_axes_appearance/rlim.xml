@@ -47,6 +47,7 @@
   <description>
     <p><b>rlim</b> retourne ou définit les limites radiales de l&apos;axes polaire courant.</p>
     <p>La définition de limites numériques passe le mode radial a <b>manual</b>. Le mode <b>auto</b> recalcule les limites lors du rafraîchissement de l&apos;axes polaire.</p>
+    <p>En mode <b>auto</b> la limite superieure suit les donnees tracees : le pas des graduations vaut 1, 2 ou 5 fois une puissance de dix avec au plus 5 intervalles (4 pour un pas de 5), et la limite est le plus petit multiple suivant de ce pas ou du pas precedent de cette suite. Un rayon maximal de 11 donne [0 12] avec les graduations 0, 5 et 10. Un objet dont <b>AffectAutoLimits</b> vaut &apos;off&apos; est ignore.</p>
   </description>
   <used_function />
   <bibliography />
