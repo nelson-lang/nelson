@@ -12,6 +12,8 @@
   </syntax>
   <description>
     <p><b>polarhistogram</b> bins angle data and displays the bin counts as polar sectors.</p>
+    <p>The <b>&apos;Normalization&apos;</b> name-value argument scales the bin values: &apos;count&apos; (default), &apos;probability&apos;, &apos;percentage&apos; (the probability times 100), &apos;countdensity&apos;, &apos;pdf&apos;, &apos;cumcount&apos; or &apos;cdf&apos;.</p>
+    <p>Without a bin count, the bins span the angle data rounded outward to multiples of pi/4, in as many equal bins as the Scott width fits. A bin count or width given later fixes the bins (BinMethod &apos;manual&apos;). Setting a property of the histogram (bins, colors, DisplayStyle, line style) draws the sectors again; &apos;stairs&apos; draws only their outline.</p>
   </description>
   <examples>
     <example_item>

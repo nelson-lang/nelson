@@ -11,11 +11,7 @@ function labels = polarThetaTickLabels(ticks, thetaLim, thetaAxisUnits)
   if nargin < 3
     thetaAxisUnits = 'degrees';
   end
-  labelTicks = ticks;
-  if isFullCircle(thetaLim, thetaAxisUnits) && numel(labelTicks) > 1 ...
-      && abs(labelTicks(end) - thetaLim(2)) < 1e-12
-    labelTicks(end) = [];
-  end
+  labelTicks = ticks(polarKeptThetaTicks(ticks, thetaLim, thetaAxisUnits));
   if strcmp(thetaAxisUnits, 'radians')
     labels = polarFormatPiLabels(labelTicks);
   else
@@ -78,13 +74,5 @@ function value = gcdLocal(a, b)
   else
     value = a;
   end
-end
-%=============================================================================
-function tf = isFullCircle(thetaLim, thetaAxisUnits)
-  fullCircle = 360;
-  if strcmp(thetaAxisUnits, 'radians')
-    fullCircle = 2 * pi;
-  end
-  tf = abs(abs(thetaLim(2) - thetaLim(1)) - fullCircle) < 1e-12;
 end
 %=============================================================================

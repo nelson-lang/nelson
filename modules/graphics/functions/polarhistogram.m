@@ -18,16 +18,13 @@ function varargout = polarhistogram(varargin)
   theta = double(args{1}(:));
   args = args(2:end);
   opts = parsePolarHistogramOptions(args);
-  if isempty(opts.BinEdges) && ~isempty(opts.NumBins)
-    opts.BinEdges = polarNumBinsEdges(theta, opts.NumBins);
-  end
   [fig, previousDrawLater] = polarBeginDrawLater(ax);
   try
     ax = polarPrepareDataAxes(ax);
     h = createPolarHistogramObject(ax, theta, opts);
     counts = h.Values;
     edges = h.BinEdges;
-    patches = drawPolarHistogramPatches(ax, counts, edges, opts);
+    patches = polarHistogramPatches(ax, h);
     limitHandle = __line__('Parent', ax, 'XData', [], 'YData', [], ...
       'ThetaData', edges(1:end - 1)', 'RData', counts(:), ...
       'Visible', 'off', 'HandleVisibility', 'off');
@@ -84,44 +81,6 @@ function opts = parsePolarHistogramOptions(args)
   end
 end
 %=============================================================================
-function edges = polarNumBinsEdges(theta, numBins)
-  theta = theta(isfinite(theta));
-  if isempty(theta)
-    edges = linspace(0, 2 * pi, numBins + 1);
-    return
-  end
-  quantum = pi / 4;
-  firstEdge = floor(min(theta) / quantum) * quantum;
-  lastEdge = ceil(max(theta) / quantum) * quantum;
-  if firstEdge == lastEdge
-    lastEdge = firstEdge + quantum;
-  end
-  edges = linspace(firstEdge, lastEdge, numBins + 1);
-end
-%=============================================================================
-function patches = drawPolarHistogramPatches(parent, counts, edges, opts)
-  patches = gobjects(1, numel(counts));
-  faceColor = polarHistogramPatchFaceColor(parent, opts.FaceColor);
-  for k = 1:numel(counts)
-    theta = linspace(edges(k), edges(k + 1), 12);
-    radius = counts(k) * ones(size(theta));
-    x = [0, radius .* cos(theta), 0];
-    y = [0, radius .* sin(theta), 0];
-    patches(k) = __patch__('Parent', parent, 'XData', x, 'YData', y, ...
-      'FaceColor', faceColor, 'EdgeColor', opts.EdgeColor, ...
-      'FaceAlpha', opts.FaceAlpha, 'FaceLighting', 'none', ...
-      'EdgeLighting', 'none');
-  end
-end
-%=============================================================================
-function color = polarHistogramPatchFaceColor(parent, value)
-  if ischar(value) && strcmpi(value, 'auto')
-    color = parent.ColorOrder(1, :);
-    return
-  end
-  color = value;
-end
-%=============================================================================
 function h = createPolarHistogramObject(parent, theta, opts)
   args = {'Parent', parent, 'Data', theta, 'Normalization', opts.Normalization, ...
     'FaceColor', opts.FaceColor, 'EdgeColor', opts.EdgeColor, 'FaceAlpha', opts.FaceAlpha};
@@ -160,8 +119,11 @@ end
 %=============================================================================
 function value = validateNormalization(value)
   value = lower(char(value));
-  if ~(strcmp(value, 'count') || strcmp(value, 'probability'))
-    error('Nelson:polarhistogram:invalidNormalization', 'Normalization must be ''count'' or ''probability''.');
+  allowed = {'count', 'probability', 'percentage', 'countdensity', 'pdf', 'cumcount', 'cdf'};
+  if ~any(strcmp(value, allowed))
+    error('Nelson:polarhistogram:invalidNormalization', ...
+      ['Normalization must be ''count'', ''probability'', ''percentage'', ', ...
+      '''countdensity'', ''pdf'', ''cumcount'' or ''cdf''.']);
   end
 end
 %=============================================================================

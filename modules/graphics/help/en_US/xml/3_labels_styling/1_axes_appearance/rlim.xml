@@ -47,6 +47,7 @@
   <description>
     <p><b>rlim</b> gets or sets the radial limits of the current polar axes.</p>
     <p>Setting numeric limits switches radial limit mode to <b>manual</b>. Setting mode to <b>auto</b> recomputes limits when the polar axes is refreshed.</p>
+    <p>In <b>auto</b> mode the upper limit follows the plotted data: the tick step is 1, 2 or 5 times a power of ten with at most 5 intervals (4 for a step of 5), and the limit is the smaller of the next multiple of that step and of the previous step of that sequence. A maximum radius of 11 gives [0 12] with ticks 0, 5 and 10. An object whose <b>AffectAutoLimits</b> is &apos;off&apos; is left out.</p>
   </description>
   <used_function />
   <bibliography />

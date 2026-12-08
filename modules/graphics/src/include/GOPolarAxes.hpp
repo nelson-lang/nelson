@@ -9,6 +9,7 @@
 //=============================================================================
 #pragma once
 //=============================================================================
+#include <map>
 #include <string>
 #include "nlsGraphics_exports.h"
 #include "GOAxis.hpp"
@@ -35,13 +36,25 @@ public:
     void
     updateState() override;
     //=============================================================================
+    // Pushes an edit of the ThetaAxis or RAxis ruler to the matching polar axes property.
+    void
+    applyPolarRulerProperty(int axisKind, const std::wstring& rulerProperty, const ArrayOf& value);
+    //=============================================================================
 private:
     //=============================================================================
     // Screen angle (degrees) of the r labels, kept when the theta orientation changes.
     double m_rAxisScreenAngle = 80.;
     //=============================================================================
+    // Values of the polar axes FontAngle, FontWeight and LineWidth last given to both
+    // rulers: a ruler keeps its own value until the polar axes one changes.
+    std::map<std::wstring, std::wstring> m_rulerSharedValues;
+    //=============================================================================
     void
-    ensurePolarRuler(const wchar_t* propName);
+    ensurePolarRuler(const wchar_t* propName, int axisKind);
+    //=============================================================================
+    // Copies the polar axes state the ruler of propName views.
+    void
+    syncPolarRuler(const wchar_t* propName, int axisKind);
     //=============================================================================
     void
     constructPolarProperties();

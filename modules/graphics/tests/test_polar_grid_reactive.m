@@ -52,11 +52,11 @@ ax.ThetaDir = 'clockwise';
 drawnow();
 assert_isapprox(polarDataTipAngle(f), -pi / 2, 1e-3);
 %=============================================================================
-% RColor drives the radial ring color (axis color blended toward white).
+% RColor drives the radial ring color, blended with the disc by GridAlpha.
 ax.ThetaDir = 'counterclockwise';
 ax.RColor = [1 0 0];
 drawnow();
-assert_istrue(polarHasLineColor(ax, [1 0.7128 0.7128], 1e-2));
+assert_istrue(polarHasLineColor(ax, [1 0.85 0.85], 1e-2));
 %=============================================================================
 % RGrid = 'off' hides the radial rings but keeps the tick labels.
 ax.RGrid = 'off';
@@ -114,21 +114,21 @@ drawnow();
 assert_istrue(polarVisibleLineCount(ax) > nAfterR);
 close(f);
 %=============================================================================
-% RMinorTick / ThetaMinorTick add short tick strokes in the axis color and are
-% reactive: turning them off removes the strokes again.
+% ThetaMinorTick adds short tick strokes at the rim once TickLength is not zero
+% and is reactive: turning it off removes the strokes again. The radial axis
+% carries no tick strokes.
 f = figure('Visible', 'off');
 ax = polaraxes('Parent', f);
 polarplot(ax, [0 pi / 2], [1 1]);
+ax.TickLength = [0.05 0.05];
 drawnow();
 nBase = polarVisibleLineCount(ax);
 ax.RMinorTick = 'on';
 drawnow();
-assert_istrue(polarVisibleLineCount(ax) > nBase);
-assert_istrue(polarHasDarkTickLine(ax));
-nAfterR = polarVisibleLineCount(ax);
+assert_isequal(polarVisibleLineCount(ax), nBase);
 ax.ThetaMinorTick = 'on';
 drawnow();
-assert_istrue(polarVisibleLineCount(ax) > nAfterR);
+assert_istrue(polarVisibleLineCount(ax) > nBase);
 ax.RMinorTick = 'off';
 ax.ThetaMinorTick = 'off';
 drawnow();
@@ -160,14 +160,17 @@ drawnow();
 assert_istrue(ax.YLim(2) <= 1e-6 && ax.XLim(1) >= -1e-6);
 close(f);
 %=============================================================================
-% Major tick strokes are drawn by default in the axis color: theta ticks reach
-% the rim, radial ticks sit on the radial axis. ThetaGrid 'off' hides its ticks.
+% The default TickLength [0 0] draws no tick strokes; a longer one draws theta
+% ticks inward from the rim, TickLength(1) of the diameter long. ThetaGrid 'off'
+% hides them.
 f = figure('Visible', 'off');
 ax = polaraxes('Parent', f);
 polarplot(ax, [0 pi / 2], [1 1]);
 drawnow();
-assert_istrue(polarHasDarkTickLine(ax));
-assert_istrue(polarHasRimTick(ax));
+assert_isfalse(polarHasRimTick(ax, 0.1));
+ax.TickLength = [0.05 0.05];
+drawnow();
+assert_istrue(polarHasRimTick(ax, 0.1));
 nAll = polarVisibleLineCount(ax);
 ax.ThetaGrid = 'off';
 drawnow();
@@ -302,28 +305,14 @@ function tf = polarHasLighterLine(ax)
   end
 end
 %=============================================================================
-function tf = polarHasDarkTickLine(ax)
-  % Tick marks use the axis color, darker than the blended grid lines.
+function tf = polarHasRimTick(ax, len)
+  % A grid line running from the outer radius (RLim(2)) inward by len.
   tf = false;
   gh = findall(ax, 'Tag', '__nelson_polar_grid__');
   for k = 1:numel(gh)
-    if isgraphics(gh(k), 'line') && strcmp(char(gh(k).Visible), 'on') ...
-        && max(gh(k).Color) < 0.3
-      tf = true;
-      return;
-    end
-  end
-end
-%=============================================================================
-function tf = polarHasRimTick(ax)
-  % A dark tick line with a vertex at the outer radius (RLim(2)).
-  tf = false;
-  gh = findall(ax, 'Tag', '__nelson_polar_grid__');
-  for k = 1:numel(gh)
-    if isgraphics(gh(k), 'line') && strcmp(char(gh(k).Visible), 'on') ...
-        && max(gh(k).Color) < 0.3
+    if isgraphics(gh(k), 'line') && strcmp(char(gh(k).Visible), 'on')
       rr = hypot(gh(k).XData, gh(k).YData);
-      if any(abs(rr - 1) < 1e-6)
+      if any(abs(rr - 1) < 1e-6) && any(abs(rr - (1 - len)) < 1e-6)
         tf = true;
         return;
       end

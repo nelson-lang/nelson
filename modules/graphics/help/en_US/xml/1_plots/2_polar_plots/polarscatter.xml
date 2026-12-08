@@ -15,6 +15,7 @@
   <description>
     <p><b>polarscatter</b> displays marker data using polar angle and radius values.</p>
     <p>Table input selects theta and radius data from variables in <b>tbl</b>. Multiple selected variables create multiple <b>scatter</b> objects.</p>
+    <p>Setting a property of the scatter (markers, sizes, colors, jitter) draws the markers again. On a polar axes, XJitter and YJitter are ThetaJitter and RJitter under another name; the jitter offsets are uniform over the jitter width and stay put when another property changes.</p>
   </description>
   <examples>
     <example_item>

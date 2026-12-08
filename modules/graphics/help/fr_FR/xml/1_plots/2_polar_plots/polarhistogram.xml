@@ -12,6 +12,8 @@
   </syntax>
   <description>
     <p><b>polarhistogram</b> regroupe des angles en classes et affiche les effectifs sous forme de secteurs polaires.</p>
+    <p>L&apos;argument nom-valeur <b>&apos;Normalization&apos;</b> met a l&apos;echelle les valeurs des classes : &apos;count&apos; (defaut), &apos;probability&apos;, &apos;percentage&apos; (la probabilite multipliee par 100), &apos;countdensity&apos;, &apos;pdf&apos;, &apos;cumcount&apos; ou &apos;cdf&apos;.</p>
+    <p>Sans nombre de classes, les classes couvrent les angles arrondis vers l&apos;exterieur aux multiples de pi/4, en autant de classes egales que la largeur de Scott le permet. Un nombre ou une largeur de classe donnes ensuite fixent les classes (BinMethod &apos;manual&apos;). Changer une propriete de l&apos;histogramme (classes, couleurs, DisplayStyle, style de trait) redessine les secteurs ; &apos;stairs&apos; ne dessine que leur contour.</p>
   </description>
   <examples>
     <example_item>
