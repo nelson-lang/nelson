@@ -83,7 +83,10 @@ OpenAssociatedFiles(
             filesToEdit.push_back(filename);
         } else if (extension == L".nh5" || extension == L".mat") {
             filesToLoad.push_back(filename);
-        } else if (extension == L".nflow") {
+        } else if (!extension.empty()) {
+            // .nflow models, and files of the formats that modules register
+            // with NFlow.registerImporter (known only at run time): open_system
+            // imports them, and reports a file that no importer handles.
             filesToOpenInNFlow.push_back(filename);
         } else {
             return false;

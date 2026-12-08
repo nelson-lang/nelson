@@ -9,6 +9,8 @@
 //=============================================================================
 #include "GuiDialogs.hpp"
 #include "GuiDialogsHelpers.hpp"
+#include "BuiltInFunctionDefManager.hpp"
+#include "PathFunctionIndexerManager.hpp"
 #include "ErrorID.hpp"
 #include "FileSystemWrapper.hpp"
 #include "StringHelpers.hpp"
@@ -24,6 +26,9 @@ isTextArgument(const ArrayOf& value);
 //=============================================================================
 static bool
 isTruthyScalar(const ArrayOf& value);
+//=============================================================================
+static bool
+hasModelImporter(Evaluator* eval, const std::wstring& extension);
 //=============================================================================
 void
 UiOpen(Evaluator* eval, const ArrayOfVector& argIn)
@@ -96,8 +101,16 @@ openResolvedFile(Evaluator* eval, const std::wstring& filename)
 {
     const std::wstring extension
         = StringHelpers::to_lower_copy(FileSystemWrapper::Path(filename).extension().wstring());
-    // Block-diagram / model file formats are not supported: fail with a clear message
-    // instead of passing the file to a loader that emits a cryptic error.
+    // NFlow models, and files of another format that have a registered model
+    // importer (NFlow.registerImporter), open in the NFlow editor.
+    if (extension == L".nflow" || hasModelImporter(eval, extension)) {
+        ArrayOfVector openArgs;
+        openArgs << ArrayOf::characterArray(filename);
+        GuiDialogHelpers::findFunction("open_system")->evaluateFunction(eval, openArgs, 0);
+        return;
+    }
+    // Other block-diagram / model file formats are not supported: fail with a clear
+    // message instead of passing the file to a loader that emits a cryptic error.
     if (extension == L".slx" || extension == L".mdl") {
         Error(L"Nelson:uiopen:unsupportedFileType", L"'%s' files are not supported.",
             extension.c_str());
@@ -111,6 +124,29 @@ openResolvedFile(Evaluator* eval, const std::wstring& filename)
     ArrayOfVector loadArgs;
     loadArgs << ArrayOf::characterArray(filename);
     GuiDialogHelpers::findFunction("load")->evaluateFunction(eval, loadArgs, 0);
+}
+//=============================================================================
+static bool
+hasModelImporter(Evaluator* eval, const std::wstring& extension)
+{
+    if (extension.empty()) {
+        return false;
+    }
+    // The registry belongs to the nflow_engine module: without it, no importer.
+    FunctionDef* lookup = nullptr;
+    if (!BuiltInFunctionDefManager::getInstance()->find("__nflow_importers__", lookup)
+        || lookup == nullptr) {
+        return false;
+    }
+    FunctionDef* opener = nullptr;
+    if (!PathFunctionIndexerManager::getInstance()->find("open_system", opener)
+        && !BuiltInFunctionDefManager::getInstance()->find("open_system", opener)) {
+        return false;
+    }
+    ArrayOfVector lookupArgs;
+    lookupArgs << ArrayOf::characterArray(extension);
+    ArrayOfVector found = lookup->evaluateFunction(eval, lookupArgs, 1);
+    return !found.empty() && !found[0].isEmpty();
 }
 //=============================================================================
 } // namespace Nelson

@@ -310,9 +310,10 @@ InitGuiObjects(void)
     }
     manager.setQtApp(qtApp);
     qtApp->setFileOpenHandler([](const std::wstring& filename) {
+        // Files with an extension go to OpenAssociatedFiles: .m, .nh5 and .mat
+        // files, .nflow models, and the formats of the NFlow model importers.
         const QString extension = QFileInfo(QString::fromStdWString(filename)).suffix().toLower();
-        if (extension != QStringLiteral("m") && extension != QStringLiteral("nh5")
-            && extension != QStringLiteral("mat") && extension != QStringLiteral("nflow")) {
+        if (extension.isEmpty()) {
             return true;
         }
         if (NelsonConfiguration::getInstance()->getMainEvaluator() == nullptr) {

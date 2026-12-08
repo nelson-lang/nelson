@@ -17,6 +17,7 @@
   </param_input>
   <description>
     <p>uiopen asks for a file and loads it into the caller workspace using the existing load behavior.</p>
+    <p>An <b>.m</b> file opens in the editor. An <b>.nflow</b> model, or a file whose extension has a model importer registered with <b>NFlow.registerImporter</b> (for example an <b>.ssp</b> archive), opens in the nflow editor through <b>open_system</b>. Other model file formats (<b>.slx</b>, <b>.mdl</b>) without an importer are refused with an error.</p>
   </description>
   <used_function />
   <bibliography />
@@ -53,6 +54,10 @@ uicontrol(f, 'Style', 'pushbutton', 'String', 'Cancel', 'Position', [304 28 70 2
     <history_item>
       <history_version>2.0.0</history_version>
       <history_description>Updated dialog API help.</history_description>
+    </history_item>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>.nflow models and the files of registered model importers open through open_system.</history_description>
     </history_item>
   </history>
   <authors>

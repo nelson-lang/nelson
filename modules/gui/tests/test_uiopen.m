@@ -15,7 +15,8 @@ asserts.isequal(nargout('uiopen'), 0);
 asserts.checkerror('r = uiopen()', _('Too many output arguments.'));
 asserts.checkerror('uiopen(1, 2, 3)', _('Too many input arguments.'));
 %=============================================================================
-% Unsupported model file formats fail fast (no file picker, no hang) when the
+% Model file formats without a registered importer (NFlow.registerImporter)
+% fail fast (no file picker, no hang) when the
 % caller asks to open the file directly with the second 'direct' argument.
 asserts.checkerror('uiopen(''bandwidth_model.slx'', 1)', sprintf(_('''%s'' files are not supported.'), '.slx'), ...
   'Nelson:uiopen:unsupportedFileType');
@@ -24,6 +25,31 @@ asserts.checkerror('uiopen(''model.mdl'', 1)', sprintf(_('''%s'' files are not s
 % The check is case insensitive on the extension.
 asserts.checkerror('uiopen(''BANDWIDTH_MODEL.SLX'', true)', sprintf(_('''%s'' files are not supported.'), '.slx'), ...
   'Nelson:uiopen:unsupportedFileType');
+%=============================================================================
+% A file whose extension has a registered NFlow model importer goes to
+% open_system, which calls the importer (here one that fails on purpose, so
+% that no editor is opened).
+if exist('__nflow_registerImporter__') == 5
+  importer_dir = [tempdir(), 'test_uiopen_importer'];
+  if ~isdir(importer_dir)
+    mkdir(importer_dir);
+  end
+  fid = fopen([importer_dir, '/uiopen_xyz_import.m'], 'wt');
+  fprintf(fid, 'function f = uiopen_xyz_import(src, options)\n');
+  fprintf(fid, '  error(''test:uiopen:importer'', ''importer called'');\n');
+  fprintf(fid, 'end\n');
+  fclose(fid);
+  addpath(importer_dir);
+  xyz_file = [tempdir(), 'test_uiopen_fixture.uiopenxyz'];
+  fid = fopen(xyz_file, 'wt');
+  fprintf(fid, '1\n');
+  fclose(fid);
+  NFlow.registerImporter('.uiopenxyz', 'uiopen_xyz_import');
+  asserts.checkerror('uiopen(xyz_file, 1)', 'importer called', 'test:uiopen:importer');
+  NFlow.unregisterImporter('.uiopenxyz');
+  rmpath(importer_dir);
+  rmfile(xyz_file);
+end
 %=============================================================================
 % Direct open of an existing data file loads it without any dialog.
 nh5_file = [tempdir(), 'test_uiopen_fixture.nh5'];
