@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>en_US</language>
-  <keyword>if</keyword>
-<keyword_alias>block:if</keyword_alias>
+  <keyword>If</keyword>
+<keyword_alias>block:If</keyword_alias>
   <short_description>Selects an action output from a boolean expression over the inputs.</short_description>
   <syntax>
-    <syntax_item>Block type: if</syntax_item>
+    <syntax_item>Block type: If</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -67,7 +67,7 @@
       <tbody>
         <tr>
           <td>Block type</td>
-          <td>if</td>
+          <td>If</td>
         </tr>
         <tr>
           <td>Family</td>
@@ -86,10 +86,10 @@
   <bibliography/>
   <see_also>
     <see_also_item>
-      <link linkend="${nflow_blocks}logic/switchCase">switchCase</link>
+      <link linkend="${nflow_blocks}logic/SwitchCase">SwitchCase</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}utility/merge">merge</link>
+      <link linkend="${nflow_blocks}utility/Merge">Merge</link>
     </see_also_item>
   </see_also>
   <history>

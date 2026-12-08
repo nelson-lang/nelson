@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>en_US</language>
-  <keyword>detectIncrease</keyword>
-  <keyword_alias>block:detectIncrease</keyword_alias>
+  <keyword>DetectIncrease</keyword>
+  <keyword_alias>block:DetectIncrease</keyword_alias>
   <short_description>Outputs 1 when the input strictly increases from the previous step.</short_description>
   <syntax>
-    <syntax_item>Block type: detectIncrease</syntax_item>
+    <syntax_item>Block type: DetectIncrease</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -26,11 +26,11 @@
       <tbody>
         <tr><td>Module</td><td><code>nflow_blocks</code></td></tr>
         <tr><td>Library</td><td>Discrete</td></tr>
-        <tr><td>Type</td><td><code>detectIncrease</code></td></tr>
+        <tr><td>Type</td><td><code>DetectIncrease</code></td></tr>
         <tr><td>Label</td><td>Detect Increase</td></tr>
       </tbody>
     </table>
-    <p><img src="../../../../libraries/discrete/exports/detectIncrease.svg" align="middle"/></p>
+    <p><img src="../../../../libraries/discrete/exports/DetectIncrease.svg" align="middle"/></p>
     <p><b>Description</b></p>
     <p>Outputs 1 on any step where the input is strictly greater than its value at the previous step, else 0. <code>InitialCondition</code> seeds the value before the first step. Stateful; element-wise over a vector input.</p>
     <p><b>Ports</b></p>
@@ -58,7 +58,7 @@
     <p><b>Block Characteristics</b></p>
     <table border="1">
       <tbody>
-        <tr><td>Block type</td><td>detectIncrease</td></tr>
+        <tr><td>Block type</td><td>DetectIncrease</td></tr>
         <tr><td>Family</td><td>Discrete</td></tr>
         <tr><td>Rendered size</td><td>80 x 80</td></tr>
         <tr><td>Phases</td><td>INIT, OUTPUT, UPDATE</td></tr>
@@ -76,7 +76,7 @@
     <p>Code generation: supported for C and Rust.</p>
     <p><b>Implementation Sources</b></p>
     <source_code label="Manifest" path="modules/nflow_blocks/libraries/discrete/library.json" language="json"/>
-    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/discrete/detectIncrease.cpp" language="cpp"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/discrete/DetectIncrease.cpp" language="cpp"/>
   </description>
   <used_function/>
   <bibliography/>
@@ -84,15 +84,15 @@
     <example_item>
       <example_item_type>nelson</example_item_type>
       <example_item_description>A rising ramp yields 1 at every step after the first.</example_item_description>
-      <example_item_data><![CDATA[d.blocks={ struct('id','r','type','ramp','inputs',0,'outputs',1,'params',struct('slope',1)), struct('id','di','type','detectIncrease','inputs',1,'outputs',1,'params',struct('InitialCondition',0)), struct('id','w','type','toWorkspace','inputs',1,'outputs',0,'params',struct('VariableName','y','SaveFormat','Array')) };
+      <example_item_data><![CDATA[d.blocks={ struct('id','r','type','Ramp','inputs',0,'outputs',1,'params',struct('slope',1)), struct('id','di','type','DetectIncrease','inputs',1,'outputs',1,'params',struct('InitialCondition',0)), struct('id','w','type','ToWorkspace','inputs',1,'outputs',0,'params',struct('VariableName','y','SaveFormat','Array')) };
 d.connections={ struct('from','r','to','di','fromIndex',0,'toIndex',0), struct('from','di','to','w','fromIndex',0,'toIndex',0) };
 d.sampleTime=0.1; d.duration=1.0; d.solver='discrete'; d.variables=struct();
 r=jsondecode(__nflow_simulate__(jsonencode(d)));]]></example_item_data>
     </example_item>
   </examples>
   <see_also>
-    <see_also_item><link linkend="${nflow_blocks}discrete/detectDecrease">detectDecrease</link></see_also_item>
-    <see_also_item><link linkend="${nflow_blocks}discrete/detectChange">detectChange</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}discrete/DetectDecrease">DetectDecrease</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}discrete/DetectChange">DetectChange</link></see_also_item>
   </see_also>
   <history>
     <history_item>

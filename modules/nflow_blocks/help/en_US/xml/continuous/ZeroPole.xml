@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>ZeroPole</keyword>
+  <keyword_alias>block:ZeroPole</keyword_alias>
+  <short_description>Continuous transfer function given by its zeros, poles and gain.</short_description>
+  <syntax>
+    <syntax_item>Block type: ZeroPole</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>input ports</param_name>
+      <param_description>1 input port (scalar or vector, element by element).</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>output ports</param_name>
+      <param_description>1 output port, of the width of the input.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>Continuous transfer function given by its zeros, poles and gain.</p>
+    <table border="1">
+      <tbody>
+        <tr>
+          <td>Module</td>
+          <td>
+            <code>nflow_blocks</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Library</td>
+          <td>Continuous blocks</td>
+        </tr>
+        <tr>
+          <td>Type</td>
+          <td>
+            <code>ZeroPole</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Label</td>
+          <td>Zero-Pole</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <img src="../../../../libraries/continuous/exports/ZeroPole.svg" align="middle"/>
+    </p>
+    <p>
+      <b>Description</b>
+    </p>
+    <p>The transfer function is Gain (s - z1)...(s - zm) / ((s - p1)...(s - pn)). Zeros and Poles are real or complex values: a number, a vector, or a text such as [-1+2i, -1-2i] (i or j, after a number or alone, also with variables: -a + w*1i). Complex values come in conjugate pairs, so that the polynomials are real. There are at most as many zeros as poles.</p>
+    <p>Before a simulation, a linearization or a code generation, the engine expands the block into the TransferFcn of these polynomials (same block id): it then behaves exactly as that TransferFcn, with its continuous states.</p>
+    <p>
+      <b>Parameters</b>
+    </p>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Parameter</th>
+          <th>Default value</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <code>Zeros</code>
+          </td>
+          <td>[1]</td>
+          <td>Zeros z1, ..., zm (real or complex in conjugate pairs).</td>
+        </tr>
+        <tr>
+          <td>
+            <code>Poles</code>
+          </td>
+          <td>[0, -1]</td>
+          <td>Poles p1, ..., pn (real or complex in conjugate pairs), n &gt;= m.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>Gain</code>
+          </td>
+          <td>1</td>
+          <td>Gain K, a real scalar.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <b>Algorithms</b>
+    </p>
+    <ul>
+      <li>The structural pass of the engine replaces the block by a TransferFcn with Numerator = Gain * poly(Zeros) and Denominator = poly(Poles); more zeros than poles, complex values without their conjugate or a non-scalar Gain stops the run with an error naming the block.</li>
+      <li>The TransferFcn then runs its usual phases (INIT, OUTPUT, ALGEBRAIC, UPDATE, DERIVATIVE).</li>
+    </ul>
+    <p>
+      <b>Equation or Rule</b>
+    </p>
+    <latex>H(s) = K \frac{(s - z_1) \cdots (s - z_m)}{(s - p_1) \cdots (s - p_n)}</latex>
+    <p>
+      <b>Extended Capabilities</b>
+    </p>
+    <p>Code generation: supported for C and Rust.</p>
+    <p>
+      <b>Implementation Sources</b>
+    </p>
+    <source_code label="Manifest" path="modules/nflow_blocks/libraries/continuous/library.json" language="json"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/continuous/ZeroPole.cpp" language="cpp"/>
+  </description>
+  <used_function/>
+  <bibliography/>
+  <see_also>
+    <see_also_item>
+      <link linkend="${nflow_blocks}continuous/TransferFcn">TransferFcn</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}discrete/DiscreteZeroPole">DiscreteZeroPole</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}continuous/StateSpace">StateSpace</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

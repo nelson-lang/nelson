@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>fr_FR</language>
-  <keyword>fromWorkspace</keyword>
-<keyword_alias>block:fromWorkspace</keyword_alias>
+  <keyword>FromWorkspace</keyword>
+<keyword_alias>block:FromWorkspace</keyword_alias>
   <short_description>Lit un signal depuis une variable du workspace Nelson.</short_description>
   <syntax>
-    <syntax_item>Type de bloc : fromWorkspace</syntax_item>
+    <syntax_item>Type de bloc : FromWorkspace</syntax_item>
   </syntax>
   <param_output>
     <param_output_item>
@@ -21,7 +21,7 @@
       <li>une structure avec les champs <code>time</code> (Nx1) et <code>signals.values</code> (NxW).</li>
     </ul>
     <p>
-      <img src="../../../../libraries/source/exports/fromWorkspace.svg" align="middle"/>
+      <img src="../../../../libraries/source/exports/FromWorkspace.svg" align="middle"/>
     </p>
     <p>Le temps doit être croissant au sens large, sans Inf ni NaN ; des instants dupliqués décrivent des discontinuités. Avec <code>Interpolate</code> à on, la sortie est interpolée linéairement (avant le premier point : extrapolation linéaire des deux premiers points ; à un instant dupliqué la valeur la plus récente gagne). À off, le bloc maintient le dernier échantillon (zéro avant le premier point).</p>
     <p>Après le dernier point, <code>OutputAfterFinalValue</code> choisit <code>Extrapolation</code> (linéaire, exige l'interpolation), <code>Setting to zero</code> ou <code>Holding final value</code>.</p>
@@ -70,7 +70,7 @@
       <tbody>
         <tr>
           <td>Type de bloc</td>
-          <td>fromWorkspace</td>
+          <td>FromWorkspace</td>
         </tr>
         <tr>
           <td>Famille</td>
@@ -92,7 +92,7 @@
     </table>
     <p>Génération de code : prise en charge pour C et Rust.</p>
     <source_code label="Manifeste" path="modules/nflow_blocks/libraries/source/library.json" language="json"/>
-    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/source/fromWorkspace.cpp" language="cpp"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/source/FromWorkspace.cpp" language="cpp"/>
   </description>
   <used_function/>
   <bibliography/>
@@ -105,10 +105,10 @@
   </examples>
   <see_also>
     <see_also_item>
-      <link linkend="${nflow_blocks}sink/toWorkspace">toWorkspace</link>
+      <link linkend="${nflow_blocks}sink/ToWorkspace">ToWorkspace</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}source/fileSource">fileSource</link>
+      <link linkend="${nflow_blocks}source/FromFile">FromFile</link>
     </see_also_item>
   </see_also>
   <history>

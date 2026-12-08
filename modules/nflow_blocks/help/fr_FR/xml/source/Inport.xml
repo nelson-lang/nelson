@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>Inport</keyword>
+  <keyword_alias>block:Inport</keyword_alias>
+  <short_description>Port d'entrée d'un modèle ou d'un sous-système.</short_description>
+  <syntax>
+    <syntax_item>Block type: Inport</syntax_item>
+  </syntax>
+  <description>
+    <p>Port d'entrée d'un modèle ou d'un sous-système.</p>
+    <table border="1">
+      <tbody>
+        <tr>
+          <td>Module</td>
+          <td><code>nflow_blocks</code></td>
+        </tr>
+        <tr>
+          <td>Bibliothèque</td>
+          <td>Blocs sources</td>
+        </tr>
+        <tr>
+          <td>Type</td>
+          <td><code>Inport</code></td>
+        </tr>
+        <tr>
+          <td>Libellé</td>
+          <td>In</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <img src="../../../../libraries/source/exports/Inport.svg" align="middle"/>
+    </p>
+    <p><b>Description</b></p>
+    <p>Les blocs Inport d'un niveau de diagramme sont ses entrées. Dans un sous-système, chaque Inport est un port d'entrée du bloc SubSystem, dans l'ordre du paramètre <code>Port</code> ; au niveau du modèle, ce sont les entrées du modèle : le vecteur d'entrée u de <link linkend="${nflow_engine}linmod">linmod</link>, les entrées du code généré et d'un FMU exporté.</p>
+    <p>Les numéros de port d'un niveau sont des entiers à partir de 1, chacun utilisé une fois : sinon la simulation s'arrête sur <code>duplicatePortNumber</code> ou <code>invalidPortNumber</code>, qui nomment les blocs.</p>
+    <p><b>Ports</b></p>
+    <p><b>Entrée(s)</b></p>
+    <p>Ce bloc ne déclare aucun port d'entrée.</p>
+    <p><b>Sortie(s)</b></p>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Port</th>
+          <th>Rôle</th>
+          <th>Côté</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Port_1</td>
+          <td>Valeur du port d'entrée du niveau.</td>
+          <td>right</td>
+        </tr>
+      </tbody>
+    </table>
+    <p><b>Paramètres</b></p>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Paramètre</th>
+          <th>Valeur par défaut</th>
+          <th>Signification</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>Port</code></td>
+          <td>1</td>
+          <td>Numéro du port (1..N) : fixe l'ordre des entrées du niveau. Un nouvel Inport prend le numéro suivant ; en supprimer un renumérote les autres.</td>
+        </tr>
+        <tr>
+          <td><code>name</code></td>
+          <td></td>
+          <td>Nom du port (code généré, linmod, ports d'un sous-système) ; l'identifiant du bloc s'il est vide.</td>
+        </tr>
+        <tr>
+          <td><code>PortDimensions</code></td>
+          <td>-1</td>
+          <td>Dimensions du signal ; -1 les hérite.</td>
+        </tr>
+        <tr>
+          <td><code>OutDataTypeStr</code></td>
+          <td>Inherit: auto</td>
+          <td>Type de données du signal (double, single, int8..uint64, boolean, ou Inherit: auto).</td>
+        </tr>
+        <tr>
+          <td><code>SampleTime</code></td>
+          <td>-1</td>
+          <td>Période d'échantillonnage ; -1 l'hérite.</td>
+        </tr>
+        <tr>
+          <td><code>Unit</code></td>
+          <td>inherit</td>
+          <td>Unité physique du signal.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p><b>Caractéristiques du bloc</b></p>
+    <table border="1">
+      <tbody>
+        <tr>
+          <td>Type de bloc</td>
+          <td>Inport</td>
+        </tr>
+        <tr>
+          <td>Famille</td>
+          <td>Blocs sources</td>
+        </tr>
+        <tr>
+          <td>Phases</td>
+          <td>OUTPUT</td>
+        </tr>
+      </tbody>
+    </table>
+    <p><b>Algorithmes</b></p>
+    <ul>
+      <li>Bloc OUTPUT : sa sortie porte le signal qui entre dans le port d'entrée correspondant du bloc SubSystem (0 au niveau du modèle, sauf si linmod ou l'appelant le fixe).</li>
+    </ul>
+    <p><b>Capacités étendues</b></p>
+    <p>Génération de code : prise en charge pour C et Rust.</p>
+    <p><b>Sources d'implémentation</b></p>
+    <source_code label="Manifest" path="modules/nflow_blocks/libraries/source/library.json" language="json"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/source/From.cpp" language="cpp"/>
+  </description>
+  <used_function/>
+  <bibliography/>
+  <see_also>
+    <see_also_item>
+      <link linkend="${nflow_blocks}sink/Outport">Outport</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}utility/SubSystem">SubSystem</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}source/From">From</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>nouveau bloc : le port d'entrée d'un niveau de diagramme</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

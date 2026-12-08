@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>Assertion</keyword>
+  <keyword_alias>block:Assertion</keyword_alias>
+  <short_description>Checks that its input is nonzero at every step.</short_description>
+  <syntax>
+    <syntax_item>Block type: Assertion</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>u</param_name>
+      <param_description>Signal to check (scalar or vector, numeric or boolean).</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>output ports</param_name>
+      <param_description>No output ports (this block has none).</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>Checks that its input is nonzero at every step.</p>
+    <table border="1">
+      <tbody>
+        <tr>
+          <td>Module</td>
+          <td>
+            <code>nflow_blocks</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Library</td>
+          <td>Sink blocks</td>
+        </tr>
+        <tr>
+          <td>Type</td>
+          <td>
+            <code>Assertion</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Label</td>
+          <td>Assertion</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <img src="../../../../libraries/sink/exports/Assertion.svg" align="middle"/>
+    </p>
+    <p>
+      <b>Description</b>
+    </p>
+    <p>After each major step the block checks every element of its input. A zero element is a failed assertion, reported with the block and the time of the step.</p>
+    <p>With StopWhenAssertionFail on (default), the run stops at that step and sim raises an error naming the block and the time. With it off, the run goes on and sim issues a warning (one per block, for the first failure).</p>
+    <p>The generated code sets the flag nflow_assertion_failed of the state, and with StopWhenAssertionFail on also nflow_stop_requested, which ends the generated main loop.</p>
+    <p>
+      <b>Parameters</b>
+    </p>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Parameter</th>
+          <th>Default value</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <code>Enabled</code>
+          </td>
+          <td>on</td>
+          <td>off: the block checks nothing.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>StopWhenAssertionFail</code>
+          </td>
+          <td>on</td>
+          <td>on: a failed assertion stops the run with an error; off: a warning.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>AssertionFailFcn</code>
+          </td>
+          <td>(empty)</td>
+          <td>Not supported: a nonempty callback is an error.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>SampleTime</code>
+          </td>
+          <td>-1</td>
+          <td>Only -1 (inherited) is supported.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <b>Algorithms</b>
+    </p>
+    <ul>
+      <li>AFTER_STEP: if Enabled and any(u == 0), the assertion fails at time t.</li>
+    </ul>
+    <p>
+      <b>Extended Capabilities</b>
+    </p>
+    <p>Code generation: supported for C and Rust.</p>
+    <p>
+      <b>Implementation Sources</b>
+    </p>
+    <source_code label="Manifest" path="modules/nflow_blocks/libraries/sink/library.json" language="json"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/sink/Assertion.cpp" language="cpp"/>
+  </description>
+  <used_function/>
+  <bibliography/>
+  <see_also>
+    <see_also_item>
+      <link linkend="${nflow_blocks}sink/Stop">Stop</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

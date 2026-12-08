@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>en_US</language>
-  <keyword>gain</keyword>
-  <keyword_alias>block:gain</keyword_alias>
-  <short_description>Multiplies the input by a scalar gain.</short_description>
+  <keyword>Gain</keyword>
+  <keyword_alias>block:Gain</keyword_alias>
+  <short_description>Multiplies the input by a scalar or vector gain, element by element.</short_description>
   <syntax>
-    <syntax_item>Block type: gain</syntax_item>
+    <syntax_item>Block type: Gain</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -21,7 +21,7 @@
     </param_output_item>
   </param_output>
   <description>
-    <p>Multiplies the input by a scalar gain.</p>
+    <p>Multiplies the input by a scalar or vector gain, element by element.</p>
     <table border="1">
       <tbody>
         <tr>
@@ -37,7 +37,7 @@
         <tr>
           <td>Type</td>
           <td>
-            <code>gain</code>
+            <code>Gain</code>
           </td>
         </tr>
         <tr>
@@ -47,12 +47,19 @@
       </tbody>
     </table>
     <p>
-      <img src="../../../../libraries/math/exports/gain.svg" align="middle"/>
+      <img src="../../../../libraries/math/exports/Gain.svg" align="middle"/>
     </p>
     <p>
       <b>Description</b>
     </p>
-    <p>Simple multiplicative gain block. Multiplies the input by a constant gain.</p>
+    <p>Multiplies the input by a constant gain, element by element: <code>y = K.*u</code>, the default element-wise multiplication of the de facto standard.</p>
+    <p>The gain is a scalar or a vector: a number, a list such as <code>[1 -1]</code>, an expression text such as <code>"[1 -1]"</code> or <code>"2*K"</code>, or a variable holding an array. Scalar expansion applies on either side:</p>
+    <ul>
+      <li>a scalar gain scales every element of the input; the output has the shape of the input;</li>
+      <li>a vector gain applied to a scalar input gives a vector output with one element per gain element (<code>u = 2</code>, <code>K = [1 -1]</code> gives <code>[2 -2]</code>);</li>
+      <li>a vector gain and a vector input of the same width are multiplied element by element (<code>u = [2 3]</code>, <code>K = [1 -1]</code> gives <code>[2 -3]</code>).</li>
+    </ul>
+    <p>Any other combination is an error reported before the simulation starts, naming the block and both sizes: a vector gain whose length differs from the input width (<code>u = [2 3]</code>, <code>K = [1 -1 4]</code>), a vector gain applied to a matrix input, or a matrix gain.</p>
     <p>
       <b>Ports</b>
     </p>
@@ -111,7 +118,7 @@
       <tbody>
         <tr>
           <td>
-            <code>gain</code>
+            <code>Gain</code>
           </td>
           <td>1</td>
         </tr>
@@ -123,7 +130,7 @@
     <p>These serialized keys are exposed by the block inspector.</p>
     <ul>
       <li>
-        <code>gain</code>
+        <code>Gain</code>
       </li>
     </ul>
     <p>
@@ -133,7 +140,7 @@
       <tbody>
         <tr>
           <td>Block type</td>
-          <td>gain</td>
+          <td>Gain</td>
         </tr>
         <tr>
           <td>Family</td>
@@ -166,40 +173,46 @@
     </p>
     <ul>
       <li>Algebraic block.</li>
-      <li>If input 1 is unconnected, the stored output is emitted; otherwise gain is resolved and multiplied by the input.</li>
+      <li>If input 1 is unconnected, the stored output is emitted; otherwise each element of the input is multiplied by the matching element of the gain, a scalar on either side being expanded.</li>
+      <li>The output width is the larger of the input width and the gain length; it is fixed before the run.</li>
     </ul>
     <p>
       <b>Equation or Rule</b>
     </p>
-    <latex>y = gain\,u</latex>
+    <latex>y_i = K_i\,u_i</latex>
     <p>
       <b>Extended Capabilities</b>
     </p>
     <p>This page describes the native runtime behavior observed in the module C++ sources. Declared phases indicate when the simulation engine calls the block.</p>
     <p>Code generation: supported for C and Rust.</p>
+    <p>In generated code a vector gain becomes one scalar multiplication per element. A gain text over an array variable (<code>"N"</code>, <code>"2*N"</code>) is read as in the simulation. A width mismatch is refused, as is a gain text that resolves to nothing, with the block and the parameter named.</p>
     <p>
       <b>Implementation Sources</b>
     </p>
     <source_code label="Manifest" path="modules/nflow_blocks/libraries/math/library.json" language="json"/>
-    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/math/gain.cpp" language="cpp"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/math/Gain.cpp" language="cpp"/>
   </description>
   <used_function/>
   <bibliography/>
   <see_also>
     <see_also_item>
-      <link linkend="${nflow_blocks}math/bias">bias</link>
+      <link linkend="${nflow_blocks}math/Bias">Bias</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}math/mult">mult</link>
+      <link linkend="${nflow_blocks}math/Product">Product</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}math/sum">sum</link>
+      <link linkend="${nflow_blocks}math/Sum">Sum</link>
     </see_also_item>
   </see_also>
   <history>
     <history_item>
       <history_version>1.0.0</history_version>
       <history_description>initial version</history_description>
+    </history_item>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>vector gain: element-wise K.*u with scalar expansion on either side; a width mismatch or a matrix gain is an error (only the first element was read before)</history_description>
     </history_item>
   </history>
   <authors>

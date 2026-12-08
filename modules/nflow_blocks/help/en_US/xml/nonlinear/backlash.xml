@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>en_US</language>
-  <keyword>backlash</keyword>
-  <keyword_alias>block:backlash</keyword_alias>
+  <keyword>Backlash</keyword>
+  <keyword_alias>block:Backlash</keyword_alias>
   <short_description>Models backlash with a dead band around the previous output.</short_description>
   <syntax>
-    <syntax_item>Block type: backlash</syntax_item>
+    <syntax_item>Block type: Backlash</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -37,7 +37,7 @@
         <tr>
           <td>Type</td>
           <td>
-            <code>backlash</code>
+            <code>Backlash</code>
           </td>
         </tr>
         <tr>
@@ -47,7 +47,7 @@
       </tbody>
     </table>
     <p>
-      <img src="../../../../libraries/nonlinear/exports/backlash.svg" align="middle"/>
+      <img src="../../../../libraries/nonlinear/exports/Backlash.svg" align="middle"/>
     </p>
     <p>
       <b>Description</b>
@@ -111,7 +111,7 @@
       <tbody>
         <tr>
           <td>
-            <code>width</code>
+            <code>BacklashWidth</code>
           </td>
           <td>1</td>
         </tr>
@@ -123,7 +123,7 @@
     <p>These serialized keys are exposed by the block inspector.</p>
     <ul>
       <li>
-        <code>width</code>
+        <code>BacklashWidth</code>
       </li>
     </ul>
     <p>
@@ -133,7 +133,7 @@
       <tbody>
         <tr>
           <td>Block type</td>
-          <td>backlash</td>
+          <td>Backlash</td>
         </tr>
         <tr>
           <td>Family</td>
@@ -166,13 +166,13 @@
     </p>
     <ul>
       <li>INIT clears the stored output.</li>
-      <li>OUTPUT emits the stored value. UPDATE moves only when the input leaves width / 2 around the stored value.</li>
-      <li>width is clamped to a nonnegative value.</li>
+      <li>OUTPUT emits the stored value. UPDATE moves only when the input leaves BacklashWidth / 2 around the stored value.</li>
+      <li>BacklashWidth is clamped to a nonnegative value.</li>
     </ul>
     <p>
       <b>Equation or Rule</b>
     </p>
-    <p>y follows u outside the +/- width/2 band</p>
+    <p>y follows u outside the +/- BacklashWidth/2 band</p>
     <p>
       <b>Extended Capabilities</b>
     </p>
@@ -182,16 +182,16 @@
       <b>Implementation Sources</b>
     </p>
     <source_code label="Manifest" path="modules/nflow_blocks/libraries/nonlinear/library.json" language="json"/>
-    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/nonlinear/backlash.cpp" language="cpp"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/nonlinear/Backlash.cpp" language="cpp"/>
   </description>
   <used_function/>
   <bibliography/>
   <see_also>
     <see_also_item>
-      <link linkend="${nflow_blocks}nonlinear/deadZone">deadZone</link>
+      <link linkend="${nflow_blocks}nonlinear/DeadZone">DeadZone</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}nonlinear/saturation">saturation</link>
+      <link linkend="${nflow_blocks}nonlinear/Saturate">Saturate</link>
     </see_also_item>
   </see_also>
   <history>

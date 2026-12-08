@@ -2,18 +2,18 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>fr_FR</language>
-  <keyword>selector</keyword>
-  <keyword_alias>block:selector</keyword_alias>
+  <keyword>Selector</keyword>
+  <keyword_alias>block:Selector</keyword_alias>
   <short_description>Sélectionne des éléments du signal d'entrée avec des indices commençant à un.</short_description>
-  <syntax><syntax_item>Type de bloc : selector</syntax_item></syntax>
+  <syntax><syntax_item>Type de bloc : Selector</syntax_item></syntax>
   <description>
     <p>Le bloc <b>Selector</b> copie dans sa sortie les éléments indiqués par <b>Indices</b>. Les indices commencent à un et la largeur de sortie correspond au nombre d'indices sélectionnés.</p>
     <p>Un indice hors de la plage d'entrée est ramené vers l'élément valide le plus proche.</p>
-    <p><img src="../../../../libraries/utility/exports/selector.svg" align="middle"/></p>
+    <p><img src="../../../../libraries/utility/exports/Selector.svg" align="middle"/></p>
     <p><b>Extended Capabilities</b></p>
     <p><b>Implémentation Sources</b></p>
     <p>Génération de code : prise en charge pour C et Rust.</p>
     <source_code label="Manifest" path="modules/nflow_blocks/libraries/utility/library.json" language="json"/>
-    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/routing/selector.cpp" language="cpp"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/routing/Selector.cpp" language="cpp"/>
   </description>
 </xmldoc>

@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>fr_FR</language>
-  <keyword>scope</keyword>
-  <keyword_alias>block:scope</keyword_alias>
+  <keyword>Scope</keyword>
+  <keyword_alias>block:Scope</keyword_alias>
   <short_description>Stocke des séries temporelles pour affichage.</short_description>
   <syntax>
-    <syntax_item>Block type: scope</syntax_item>
+    <syntax_item>Block type: Scope</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -31,7 +31,7 @@
         <tr>
           <td>Type</td>
           <td>
-            <code>scope</code>
+            <code>Scope</code>
           </td>
         </tr>
         <tr>
@@ -41,7 +41,7 @@
       </tbody>
     </table>
     <p>
-      <img src="../../../../libraries/sink/exports/scope.svg" align="middle"/>
+      <img src="../../../../libraries/sink/exports/Scope.svg" align="middle"/>
     </p>
     <p>
       <b>Description</b>
@@ -100,27 +100,27 @@
       <tbody>
         <tr>
           <td>
-            <code>tMin</code>
+            <code>TMin</code>
           </td>
-          <td/>
+          <td></td>
         </tr>
         <tr>
           <td>
-            <code>tMax</code>
+            <code>TMax</code>
           </td>
-          <td/>
+          <td></td>
         </tr>
         <tr>
           <td>
-            <code>yMin</code>
+            <code>YMin</code>
           </td>
-          <td/>
+          <td></td>
         </tr>
         <tr>
           <td>
-            <code>yMax</code>
+            <code>YMax</code>
           </td>
-          <td/>
+          <td></td>
         </tr>
         <tr>
           <td>
@@ -136,7 +136,7 @@
         </tr>
         <tr>
           <td>
-            <code>showTickLabels</code>
+            <code>ShowTickLabels</code>
           </td>
           <td>false</td>
         </tr>
@@ -148,16 +148,16 @@
     <p>Ces clés sérialisées sont exposées par l inspecteur du bloc.</p>
     <ul>
       <li>
-        <code>tMin</code>
+        <code>TMin</code>
       </li>
       <li>
-        <code>tMax</code>
+        <code>TMax</code>
       </li>
       <li>
-        <code>yMin</code>
+        <code>YMin</code>
       </li>
       <li>
-        <code>yMax</code>
+        <code>YMax</code>
       </li>
       <li>
         <code>width</code>
@@ -166,7 +166,7 @@
         <code>height</code>
       </li>
       <li>
-        <code>showTickLabels</code>
+        <code>ShowTickLabels</code>
       </li>
     </ul>
     <p>
@@ -176,7 +176,7 @@
       <tbody>
         <tr>
           <td>Type de bloc</td>
-          <td>scope</td>
+          <td>Scope</td>
         </tr>
         <tr>
           <td>Famille</td>
@@ -221,7 +221,7 @@
       <b>Sources d implémentation</b>
     </p>
     <source_code label="Manifest" path="modules/nflow_blocks/libraries/sink/library.json" language="json"/>
-    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/sink/scope.cpp" language="cpp"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/sink/Scope.cpp" language="cpp"/>
   </description>
   <used_function/>
   <bibliography/>
@@ -233,10 +233,10 @@
       <link linkend="${nflow_blocks}sink/xyzScope">xyzScope</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}sink/display">display</link>
+      <link linkend="${nflow_blocks}sink/Display">Display</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}sink/fileSink">fileSink</link>
+      <link linkend="${nflow_blocks}sink/ToFile">ToFile</link>
     </see_also_item>
   </see_also>
   <history>

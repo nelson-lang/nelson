@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>DiscreteZeroPole</keyword>
+  <keyword_alias>block:DiscreteZeroPole</keyword_alias>
+  <short_description>Discrete transfer function given by its zeros, poles and gain.</short_description>
+  <syntax>
+    <syntax_item>Block type: DiscreteZeroPole</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>input ports</param_name>
+      <param_description>1 input port: the signal to filter (scalar or vector, element by element).</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>output ports</param_name>
+      <param_description>1 output port, of the width of the input.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>Discrete transfer function given by its zeros, poles and gain.</p>
+    <table border="1">
+      <tbody>
+        <tr>
+          <td>Module</td>
+          <td>
+            <code>nflow_blocks</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Library</td>
+          <td>Discrete blocks</td>
+        </tr>
+        <tr>
+          <td>Type</td>
+          <td>
+            <code>DiscreteZeroPole</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Label</td>
+          <td>Discrete Zero-Pole</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <img src="../../../../libraries/discrete/exports/DiscreteZeroPole.svg" align="middle"/>
+    </p>
+    <p>
+      <b>Description</b>
+    </p>
+    <p>The transfer function is Gain (z - z1)...(z - zm) / ((z - p1)...(z - pn)). Zeros and Poles are real or complex values: a number, a vector, or a text such as [0.3+0.4i, 0.3-0.4i] (i or j, after a number or alone, also with variables: a + w*1i). Complex values come in conjugate pairs, so that the polynomials are real. There are at most as many zeros as poles.</p>
+    <p>At initialization the zeros and poles are expanded into the polynomials in z of a DiscreteTransferFcn. The block runs the kernel of DiscreteTransferFcn: its parameters become a transfer function in z (normalized by the leading denominator coefficient), evaluated by the direct form I recurrence at each sample hit and held between the hits. The output reads the current input (direct feedthrough when the leading numerator coefficient is nonzero). Self-scheduled: the block keeps its rate inside a subsystem.</p>
+    <p>
+      <b>Parameters</b>
+    </p>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Parameter</th>
+          <th>Default value</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <code>Zeros</code>
+          </td>
+          <td>[1]</td>
+          <td>Zeros z1, ..., zm (real or complex in conjugate pairs).</td>
+        </tr>
+        <tr>
+          <td>
+            <code>Poles</code>
+          </td>
+          <td>[0, 0.5]</td>
+          <td>Poles p1, ..., pn (real or complex in conjugate pairs), n &gt;= m.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>Gain</code>
+          </td>
+          <td>1</td>
+          <td>Gain K, a real scalar.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>SampleTime</code>
+          </td>
+          <td>-1</td>
+          <td>Sample time in seconds: -1 inherits the model step, inf is a constant sample time (sampled once), a text is evaluated on the model variables.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <b>Algorithms</b>
+    </p>
+    <ul>
+      <li>INIT expands the zeros and poles into polynomials in z; more zeros than poles, complex values without their conjugate or a non-scalar Gain is an error.</li>
+      <li>ALGEBRAIC and UPDATE run the DiscreteTransferFcn recurrence at the sample hits.</li>
+    </ul>
+    <p>
+      <b>Equation or Rule</b>
+    </p>
+    <latex>H(z) = K \frac{(z - z_1) \cdots (z - z_m)}{(z - p_1) \cdots (z - p_n)}</latex>
+    <p>
+      <b>Extended Capabilities</b>
+    </p>
+    <p>Code generation: supported for C and Rust.</p>
+    <p>
+      <b>Implementation Sources</b>
+    </p>
+    <source_code label="Manifest" path="modules/nflow_blocks/libraries/discrete/library.json" language="json"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/discrete/DiscreteTransferFcn.cpp" language="cpp"/>
+  </description>
+  <used_function/>
+  <bibliography/>
+  <see_also>
+    <see_also_item>
+      <link linkend="${nflow_blocks}continuous/ZeroPole">ZeroPole</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}discrete/DiscreteTransferFcn">DiscreteTransferFcn</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}discrete/DiscreteFilter">DiscreteFilter</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

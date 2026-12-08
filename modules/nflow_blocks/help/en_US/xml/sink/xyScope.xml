@@ -94,27 +94,27 @@
       <tbody>
         <tr>
           <td>
-            <code>xMin</code>
+            <code>XMin</code>
           </td>
-          <td/>
+          <td></td>
         </tr>
         <tr>
           <td>
-            <code>xMax</code>
+            <code>XMax</code>
           </td>
-          <td/>
+          <td></td>
         </tr>
         <tr>
           <td>
-            <code>yMin</code>
+            <code>YMin</code>
           </td>
-          <td/>
+          <td></td>
         </tr>
         <tr>
           <td>
-            <code>yMax</code>
+            <code>YMax</code>
           </td>
-          <td/>
+          <td></td>
         </tr>
         <tr>
           <td>
@@ -130,7 +130,7 @@
         </tr>
         <tr>
           <td>
-            <code>showTickLabels</code>
+            <code>ShowTickLabels</code>
           </td>
           <td>false</td>
         </tr>
@@ -142,16 +142,16 @@
     <p>These serialized keys are exposed by the block inspector.</p>
     <ul>
       <li>
-        <code>xMin</code>
+        <code>XMin</code>
       </li>
       <li>
-        <code>xMax</code>
+        <code>XMax</code>
       </li>
       <li>
-        <code>yMin</code>
+        <code>YMin</code>
       </li>
       <li>
-        <code>yMax</code>
+        <code>YMax</code>
       </li>
       <li>
         <code>width</code>
@@ -160,7 +160,7 @@
         <code>height</code>
       </li>
       <li>
-        <code>showTickLabels</code>
+        <code>ShowTickLabels</code>
       </li>
     </ul>
     <p>
@@ -221,7 +221,7 @@
   <bibliography/>
   <see_also>
     <see_also_item>
-      <link linkend="${nflow_blocks}sink/scope">scope</link>
+      <link linkend="${nflow_blocks}sink/Scope">Scope</link>
     </see_also_item>
     <see_also_item>
       <link linkend="${nflow_blocks}sink/xyzScope">xyzScope</link>

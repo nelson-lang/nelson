@@ -62,7 +62,7 @@
   <bibliography/>
   <see_also>
     <see_also_item>
-      <link linkend="${nflow_blocks}math/sum">sum</link>
+      <link linkend="${nflow_blocks}math/Sum">Sum</link>
     </see_also_item>
   </see_also>
   <history>

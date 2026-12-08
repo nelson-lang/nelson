@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>Interpolation_n-D</keyword>
+  <keyword_alias>block:Interpolation_n-D</keyword_alias>
+  <short_description>Interpole une Table statique à partir du couple [k, f] issu d'un PreLookup.</short_description>
+  <syntax>
+    <syntax_item>Type de bloc : Interpolation_n-D</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>ports d'entrée</param_name>
+      <param_description>1 port(s) d entrée déclare(s).</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>ports de sortie</param_name>
+      <param_description>1 port(s) de sortie déclare(s).</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>Interpole une Table statique à partir du couple [k, f] issu d'un PreLookup.</p>
+    <table border="1">
+      <tbody>
+        <tr><td>Module</td><td><code>nflow_blocks</code></td></tr>
+        <tr><td>Bibliothèque</td><td>Tables de correspondance</td></tr>
+        <tr><td>Type</td><td><code>Interpolation_n-D</code></td></tr>
+        <tr><td>Libellé</td><td>Interpolation Using Prelookup</td></tr>
+      </tbody>
+    </table>
+    <p><img src="../../../../libraries/lookup/exports/Interpolation_n-D.svg" align="middle"/></p>
+    <p><b>Description</b></p>
+    <p>Interpole la <code>Table</code> statique à l'aide du couple indice/fraction produit par un bloc <code>PreLookup</code>. Le port d'entrée 0 est le vecteur a 2 éléments <code>[k, f]</code> ; la sortie est <code>tbl[k] + f * (tbl[k+1] - tbl[k])</code>, soit une interpolation linéaire a l'intervalle partagé. k est borné a un indice de table valide. Partager un seul <code>PreLookup</code> entre plusieurs de ces blocs évite de refaire la recherche d'intervalle par table.</p>
+    <p>Exécution native (l'entrée a 2 éléments sera générée en code ultérieurement).</p>
+    <p><b>Ports</b></p>
+    <p><b>Entrée(s)</b></p>
+    <table border="1">
+      <thead><tr><th>Port</th><th>Rôle</th><th>Cote</th><th>Position</th></tr></thead>
+      <tbody>
+        <tr><td>Port_1</td><td>Signal numérique lu par le bloc.</td><td>gauche</td><td>x=0, y=40</td></tr>
+      </tbody>
+    </table>
+    <p><b>Sortie(s)</b></p>
+    <table border="1">
+      <thead><tr><th>Port</th><th>Rôle</th><th>Cote</th><th>Position</th></tr></thead>
+      <tbody>
+        <tr><td>Port_1</td><td>Signal numérique produit par le bloc.</td><td>droite</td><td>x=90, y=40</td></tr>
+      </tbody>
+    </table>
+    <p><b>Paramètres</b></p>
+    <table border="1">
+      <thead><tr><th>Paramètre</th><th>Valeur par défaut</th></tr></thead>
+      <tbody>
+        <tr><td><code>Table</code></td><td>[0 1 4 9 16]</td></tr>
+      </tbody>
+    </table>
+    <p><b>Caractéristiques du bloc</b></p>
+    <table border="1">
+      <tbody>
+        <tr><td>Type de bloc</td><td>Interpolation_n-D</td></tr>
+        <tr><td>Famille</td><td>Tables de correspondance</td></tr>
+        <tr><td>Taille rendue</td><td>90 x 80</td></tr>
+        <tr><td>Phases</td><td>ALGEBRAIC</td></tr>
+        <tr><td>État interne ou historique</td><td>non</td></tr>
+        <tr><td>Type de données du signal</td><td>valeurs numériques double</td></tr>
+      </tbody>
+    </table>
+    <p><b>Algorithmes</b></p>
+    <ul>
+      <li>ALGEBRAIC : out = tbl[k] + f * (tbl[k+1] - tbl[k]).</li>
+    </ul>
+    <p><b>Équation ou règle</b></p>
+    <latex>y = t_k + f\,(t_{k+1} - t_k)</latex>
+    <p><b>Capacités étendues</b></p>
+    <p><b>Sources d implémentation</b></p>
+    <p>Génération de code : prise en charge pour C et Rust.</p>
+    <source_code label="Manifest" path="modules/nflow_blocks/libraries/lookup/library.json" language="json"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/lookup/Interpolation_n-D.cpp" language="cpp"/>
+  </description>
+  <used_function/>
+  <bibliography/>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Voir l'exemple PreLookup, qui câble PreLookup vers ce bloc.</example_item_description>
+      <example_item_data><![CDATA[% See the PreLookup example for a complete PreLookup -> Interpolation_n-D wiring.]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${nflow_blocks}lookup/PreLookup">PreLookup</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}lookup/Lookup_n-D">Lookup_n-D</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>1.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

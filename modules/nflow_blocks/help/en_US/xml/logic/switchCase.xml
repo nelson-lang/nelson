@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>en_US</language>
-  <keyword>switchCase</keyword>
-<keyword_alias>block:switchCase</keyword_alias>
+  <keyword>SwitchCase</keyword>
+<keyword_alias>block:SwitchCase</keyword_alias>
   <short_description>Routes an integer control to one of several action outputs.</short_description>
   <syntax>
-    <syntax_item>Block type: switchCase</syntax_item>
+    <syntax_item>Block type: SwitchCase</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -59,7 +59,7 @@
       <tbody>
         <tr>
           <td>Block type</td>
-          <td>switchCase</td>
+          <td>SwitchCase</td>
         </tr>
         <tr>
           <td>Family</td>
@@ -78,10 +78,10 @@
   <bibliography/>
   <see_also>
     <see_also_item>
-      <link linkend="${nflow_blocks}logic/if">if</link>
+      <link linkend="${nflow_blocks}logic/If">If</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}utility/merge">merge</link>
+      <link linkend="${nflow_blocks}utility/Merge">Merge</link>
     </see_also_item>
   </see_also>
   <history>

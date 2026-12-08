@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>en_US</language>
-  <keyword>intervalTest</keyword>
-  <keyword_alias>block:intervalTest</keyword_alias>
+  <keyword>IntervalTest</keyword>
+  <keyword_alias>block:IntervalTest</keyword_alias>
   <short_description>Outputs 1 when the input lies within [LowerLimit, UpperLimit], else 0.</short_description>
   <syntax>
-    <syntax_item>Block type: intervalTest</syntax_item>
+    <syntax_item>Block type: IntervalTest</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -26,11 +26,11 @@
       <tbody>
         <tr><td>Module</td><td><code>nflow_blocks</code></td></tr>
         <tr><td>Library</td><td>Logic / Bit Operations</td></tr>
-        <tr><td>Type</td><td><code>intervalTest</code></td></tr>
+        <tr><td>Type</td><td><code>IntervalTest</code></td></tr>
         <tr><td>Label</td><td>Interval Test</td></tr>
       </tbody>
     </table>
-    <p><img src="../../../../libraries/logic/exports/intervalTest.svg" align="middle"/></p>
+    <p><img src="../../../../libraries/logic/exports/IntervalTest.svg" align="middle"/></p>
     <p><b>Description</b></p>
     <p>Tests whether the input <code>u</code> lies inside a static interval. The bounds <code>LowerLimit</code> and <code>UpperLimit</code> are parameters; <code>IntervalClosedLeft</code> and <code>IntervalClosedRight</code> select whether each end is inclusive (<code>&gt;=</code>/<code>&lt;=</code>) or exclusive (<code>&gt;</code>/<code>&lt;</code>). The test is applied element-wise over a vector input.</p>
     <p>Pure algebraic feedthrough (no state): the output at each step depends only on the current input.</p>
@@ -62,7 +62,7 @@
     <p><b>Block Characteristics</b></p>
     <table border="1">
       <tbody>
-        <tr><td>Block type</td><td>intervalTest</td></tr>
+        <tr><td>Block type</td><td>IntervalTest</td></tr>
         <tr><td>Family</td><td>Logic / Bit Operations</td></tr>
         <tr><td>Rendered size</td><td>100 x 80</td></tr>
         <tr><td>Phases</td><td>ALGEBRAIC</td></tr>
@@ -80,7 +80,7 @@
     <p>Code generation: supported for C and Rust.</p>
     <p><b>Implementation Sources</b></p>
     <source_code label="Manifest" path="modules/nflow_blocks/libraries/logic/library.json" language="json"/>
-    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/logic/intervalTest.cpp" language="cpp"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/logic/IntervalTest.cpp" language="cpp"/>
   </description>
   <used_function/>
   <bibliography/>
@@ -88,15 +88,15 @@
     <example_item>
       <example_item_type>nelson</example_item_type>
       <example_item_description>Test a constant against [0, 1] and display the result.</example_item_description>
-      <example_item_data><![CDATA[d.blocks={ struct('id','c','type','constant','inputs',0,'outputs',1,'params',struct('Value',0.5)), struct('id','it','type','intervalTest','inputs',1,'outputs',1,'params',struct('LowerLimit',0,'UpperLimit',1)), struct('id','w','type','toWorkspace','inputs',1,'outputs',0,'params',struct('VariableName','y','SaveFormat','Array')) };
+      <example_item_data><![CDATA[d.blocks={ struct('id','c','type','Constant','inputs',0,'outputs',1,'params',struct('Value',0.5)), struct('id','it','type','IntervalTest','inputs',1,'outputs',1,'params',struct('LowerLimit',0,'UpperLimit',1)), struct('id','w','type','ToWorkspace','inputs',1,'outputs',0,'params',struct('VariableName','y','SaveFormat','Array')) };
 d.connections={ struct('from','c','to','it','fromIndex',0,'toIndex',0), struct('from','it','to','w','fromIndex',0,'toIndex',0) };
 d.sampleTime=0.1; d.duration=0.2; d.solver='discrete'; d.variables=struct();
 r=jsondecode(__nflow_simulate__(jsonencode(d)));]]></example_item_data>
     </example_item>
   </examples>
   <see_also>
-    <see_also_item><link linkend="${nflow_blocks}logic/intervalTestDynamic">intervalTestDynamic</link></see_also_item>
-    <see_also_item><link linkend="${nflow_blocks}logic/compareToConstant">compareToConstant</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}logic/IntervalTestDynamic">IntervalTestDynamic</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}logic/CompareToConstant">CompareToConstant</link></see_also_item>
   </see_also>
   <history>
     <history_item>

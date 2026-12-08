@@ -1,0 +1,813 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>block_names</keyword>
+  <short_description>Correspondance entre les anciens et les nouveaux noms de types de blocs.</short_description>
+  <description>
+    <p>Les types de blocs suivent les noms du standard de fait : le <b>BlockType</b> d'un bloc intégré, ou le type de masque sans espaces d'un bloc de bibliothèque. Les blocs du tableau de bord prennent le nom de leur page d'aide. Les blocs propres à NFlow gardent leur nom.</p>
+    <p>Il n'y a pas d'alias : un ancien nom est un type de bloc inconnu. <b>add_block</b>, <b>sim</b> et <b>NFlow.validate</b> donnent le nouveau nom. Les modèles du dépôt ont été convertis par l'outil de mise à niveau NFlow.</p>
+    <p>Plusieurs anciens types partageant un même type de bloc ont été fusionnés : le paramètre donné dans le tableau sélectionne l'ancien comportement.</p>
+    <p>Les anciens blocs d'étiquette ont été remplacés par les blocs From et Goto ; les ports d'un niveau de diagramme sont des blocs Inport et Outport, numérotés par leur paramètre Port.</p>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Ancien nom</th>
+          <th>Nom actuel</th>
+          <th>Paramètres</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>abs</code></td>
+          <td><link linkend="${nflow_blocks}math/Abs">Abs</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>and</code></td>
+          <td><link linkend="${nflow_blocks}logic/Logic">Logic</link></td>
+          <td><code>Operator = 'AND'</code> (fusionné)</td>
+        </tr>
+        <tr>
+          <td><code>assignment</code></td>
+          <td><link linkend="${nflow_blocks}utility/Assignment">Assignment</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>atan2</code></td>
+          <td><link linkend="${nflow_blocks}math/Trigonometry">Trigonometry</link></td>
+          <td><code>Function = 'atan2'</code> (fusionné)</td>
+        </tr>
+        <tr>
+          <td><code>backlash</code></td>
+          <td><link linkend="${nflow_blocks}nonlinear/Backlash">Backlash</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>bias</code></td>
+          <td><link linkend="${nflow_blocks}math/Bias">Bias</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>bitClear</code></td>
+          <td><link linkend="${nflow_blocks}logic/BitClear">BitClear</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>bitSet</code></td>
+          <td><link linkend="${nflow_blocks}logic/BitSet">BitSet</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>bitwiseOperator</code></td>
+          <td><link linkend="${nflow_blocks}logic/BitwiseOperator">BitwiseOperator</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>busAssignment</code></td>
+          <td><link linkend="${nflow_blocks}utility/BusAssignment">BusAssignment</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>busCreator</code></td>
+          <td><link linkend="${nflow_blocks}utility/BusCreator">BusCreator</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>busSelector</code></td>
+          <td><link linkend="${nflow_blocks}utility/BusSelector">BusSelector</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>clock</code></td>
+          <td><link linkend="${nflow_blocks}source/Clock">Clock</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>combinatorialLogic</code></td>
+          <td><link linkend="${nflow_blocks}logic/CombinatorialLogic">CombinatorialLogic</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>compareToConstant</code></td>
+          <td><link linkend="${nflow_blocks}logic/CompareToConstant">CompareToConstant</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>compareToZero</code></td>
+          <td><link linkend="${nflow_blocks}logic/CompareToZero">CompareToZero</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>complexToMagnitudeAngle</code></td>
+          <td><link linkend="${nflow_blocks}math/ComplexToMagnitudeAngle">ComplexToMagnitudeAngle</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>complexToRealImag</code></td>
+          <td><link linkend="${nflow_blocks}math/ComplexToRealImag">ComplexToRealImag</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>concatenate</code></td>
+          <td><link linkend="${nflow_blocks}utility/Concatenate">Concatenate</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>conjugate</code></td>
+          <td><link linkend="${nflow_blocks}math/Math">Math</link></td>
+          <td><code>Function = 'conj'</code> (fusionné)</td>
+        </tr>
+        <tr>
+          <td><code>constant</code></td>
+          <td><link linkend="${nflow_blocks}source/Constant">Constant</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>convert</code></td>
+          <td><link linkend="${nflow_blocks}utility/DataTypeConversion">DataTypeConversion</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>coulombViscousFriction</code></td>
+          <td><link linkend="${nflow_blocks}nonlinear/CoulombicandViscousFriction">CoulombicandViscousFriction</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>counterFreeRunning</code></td>
+          <td><link linkend="${nflow_blocks}source/CounterFree-Running">CounterFree-Running</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>counterLimited</code></td>
+          <td><link linkend="${nflow_blocks}source/CounterLimited">CounterLimited</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>dashboardCallbackButton</code></td>
+          <td><link linkend="${nflow_blocks}dashboard/CallbackButton">CallbackButton</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>dashboardCheckBox</code></td>
+          <td><link linkend="${nflow_blocks}dashboard/CheckBox">CheckBox</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>dashboardComboBox</code></td>
+          <td><link linkend="${nflow_blocks}dashboard/ComboBox">ComboBox</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>dashboardDisplay</code></td>
+          <td><link linkend="${nflow_blocks}dashboard/DashboardDisplay">DashboardDisplay</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>dashboardEdit</code></td>
+          <td><link linkend="${nflow_blocks}dashboard/Edit">Edit</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>dashboardGauge</code></td>
+          <td><link linkend="${nflow_blocks}dashboard/Gauge">Gauge</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>dashboardHalfGauge</code></td>
+          <td><link linkend="${nflow_blocks}dashboard/HalfGauge">HalfGauge</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>dashboardKnob</code></td>
+          <td><link linkend="${nflow_blocks}dashboard/Knob">Knob</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>dashboardLamp</code></td>
+          <td><link linkend="${nflow_blocks}dashboard/Lamp">Lamp</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>dashboardLinearGauge</code></td>
+          <td><link linkend="${nflow_blocks}dashboard/LinearGauge">LinearGauge</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>dashboardMultiStateImage</code></td>
+          <td><link linkend="${nflow_blocks}dashboard/MultiStateImage">MultiStateImage</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>dashboardPushButton</code></td>
+          <td><link linkend="${nflow_blocks}dashboard/PushButton">PushButton</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>dashboardQuarterGauge</code></td>
+          <td><link linkend="${nflow_blocks}dashboard/QuarterGauge">QuarterGauge</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>dashboardRadioButton</code></td>
+          <td><link linkend="${nflow_blocks}dashboard/RadioButton">RadioButton</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>dashboardRockerSwitch</code></td>
+          <td><link linkend="${nflow_blocks}dashboard/RockerSwitch">RockerSwitch</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>dashboardRotarySwitch</code></td>
+          <td><link linkend="${nflow_blocks}dashboard/RotarySwitch">RotarySwitch</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>dashboardScope</code></td>
+          <td><link linkend="${nflow_blocks}dashboard/DashboardScope">DashboardScope</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>dashboardSlider</code></td>
+          <td><link linkend="${nflow_blocks}dashboard/Slider">Slider</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>dashboardSliderSwitch</code></td>
+          <td><link linkend="${nflow_blocks}dashboard/SliderSwitch">SliderSwitch</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>dashboardToggleSwitch</code></td>
+          <td><link linkend="${nflow_blocks}dashboard/ToggleSwitch">ToggleSwitch</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>dataStoreMemory</code></td>
+          <td><link linkend="${nflow_blocks}utility/DataStoreMemory">DataStoreMemory</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>dataStoreRead</code></td>
+          <td><link linkend="${nflow_blocks}utility/DataStoreRead">DataStoreRead</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>dataStoreWrite</code></td>
+          <td><link linkend="${nflow_blocks}utility/DataStoreWrite">DataStoreWrite</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>ddelay</code></td>
+          <td><link linkend="${nflow_blocks}discrete/Delay">Delay</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>deadZone</code></td>
+          <td><link linkend="${nflow_blocks}nonlinear/DeadZone">DeadZone</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>delay</code></td>
+          <td><link linkend="${nflow_blocks}continuous/TransportDelay">TransportDelay</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>demux</code></td>
+          <td><link linkend="${nflow_blocks}utility/Demux">Demux</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>derivative</code></td>
+          <td><link linkend="${nflow_blocks}continuous/Derivative">Derivative</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>detectChange</code></td>
+          <td><link linkend="${nflow_blocks}discrete/DetectChange">DetectChange</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>detectDecrease</code></td>
+          <td><link linkend="${nflow_blocks}discrete/DetectDecrease">DetectDecrease</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>detectIncrease</code></td>
+          <td><link linkend="${nflow_blocks}discrete/DetectIncrease">DetectIncrease</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>difference</code></td>
+          <td><link linkend="${nflow_blocks}discrete/Difference">Difference</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>directLookup</code></td>
+          <td><link linkend="${nflow_blocks}lookup/LookupNDDirect">LookupNDDirect</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>display</code></td>
+          <td><link linkend="${nflow_blocks}sink/Display">Display</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>divide</code></td>
+          <td><link linkend="${nflow_blocks}math/Product">Product</link></td>
+          <td><code>Inputs = '*/'</code> (fusionné)</td>
+        </tr>
+        <tr>
+          <td><code>dotProduct</code></td>
+          <td><link linkend="${nflow_blocks}math/DotProduct">DotProduct</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>dstateSpace</code></td>
+          <td><link linkend="${nflow_blocks}discrete/DiscreteStateSpace">DiscreteStateSpace</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>dtf</code></td>
+          <td><link linkend="${nflow_blocks}discrete/DiscreteTransferFcn">DiscreteTransferFcn</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>enumeratedConstant</code></td>
+          <td><link linkend="${nflow_blocks}source/EnumeratedConstant">EnumeratedConstant</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>expression</code></td>
+          <td><link linkend="${nflow_blocks}userdefined/Fcn">Fcn</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>extractBits</code></td>
+          <td><link linkend="${nflow_blocks}logic/ExtractBits">ExtractBits</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>fallingEdge</code></td>
+          <td><link linkend="${nflow_blocks}discrete/DetectFallNegative">DetectFallNegative</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>fileSink</code></td>
+          <td><link linkend="${nflow_blocks}sink/ToFile">ToFile</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>fileSource</code></td>
+          <td><link linkend="${nflow_blocks}source/FromFile">FromFile</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>fromWorkspace</code></td>
+          <td><link linkend="${nflow_blocks}source/FromWorkspace">FromWorkspace</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>functionCallGenerator</code></td>
+          <td><link linkend="${nflow_blocks}utility/Function-CallGenerator">Function-CallGenerator</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>gain</code></td>
+          <td><link linkend="${nflow_blocks}math/Gain">Gain</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>hitCrossing</code></td>
+          <td><link linkend="${nflow_blocks}nonlinear/HitCross">HitCross</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>hysteresis</code></td>
+          <td><link linkend="${nflow_blocks}nonlinear/Relay">Relay</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>if</code></td>
+          <td><link linkend="${nflow_blocks}logic/If">If</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>initialCondition</code></td>
+          <td><link linkend="${nflow_blocks}utility/InitialCondition">InitialCondition</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>integrator</code></td>
+          <td><link linkend="${nflow_blocks}continuous/Integrator">Integrator</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>interpolationPrelookup</code></td>
+          <td><link linkend="${nflow_blocks}lookup/Interpolation_n-D">Interpolation_n-D</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>intervalTest</code></td>
+          <td><link linkend="${nflow_blocks}logic/IntervalTest">IntervalTest</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>intervalTestDynamic</code></td>
+          <td><link linkend="${nflow_blocks}logic/IntervalTestDynamic">IntervalTestDynamic</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>labelSink</code></td>
+          <td><link linkend="${nflow_blocks}sink/Goto">Goto</link></td>
+          <td>remplacé ; un port de son niveau devient <link linkend="${nflow_blocks}sink/Outport">Outport</link></td>
+        </tr>
+        <tr>
+          <td><code>labelSource</code></td>
+          <td><link linkend="${nflow_blocks}source/From">From</link></td>
+          <td>remplacé ; un port de son niveau devient <link linkend="${nflow_blocks}source/Inport">Inport</link></td>
+        </tr>
+        <tr>
+          <td><code>logicalOperator</code></td>
+          <td><link linkend="${nflow_blocks}logic/Logic">Logic</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>lookup1D</code></td>
+          <td><link linkend="${nflow_blocks}lookup/Lookup_n-D">Lookup_n-D</link></td>
+          <td><code>NumberOfTableDimensions = '1'</code> (fusionné)</td>
+        </tr>
+        <tr>
+          <td><code>lookup2D</code></td>
+          <td><link linkend="${nflow_blocks}lookup/Lookup_n-D">Lookup_n-D</link></td>
+          <td><code>NumberOfTableDimensions = '2'</code> (fusionné)</td>
+        </tr>
+        <tr>
+          <td><code>lookupDynamic</code></td>
+          <td><link linkend="${nflow_blocks}lookup/LookupTableDynamic">LookupTableDynamic</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>lookupND</code></td>
+          <td><link linkend="${nflow_blocks}lookup/Lookup_n-D">Lookup_n-D</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>magnitudeAngleToComplex</code></td>
+          <td><link linkend="${nflow_blocks}math/MagnitudeAngleToComplex">MagnitudeAngleToComplex</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>mathFunction</code></td>
+          <td><link linkend="${nflow_blocks}math/Math">Math</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>matmul</code></td>
+          <td><link linkend="${nflow_blocks}math/Product">Product</link></td>
+          <td><code>Inputs = '**'</code>, <code>Multiplication = 'Matrix(*)'</code> (fusionné)</td>
+        </tr>
+        <tr>
+          <td><code>max</code></td>
+          <td><link linkend="${nflow_blocks}math/MinMax">MinMax</link></td>
+          <td><code>Function = 'max'</code>, <code>Inputs = '2'</code> (fusionné)</td>
+        </tr>
+        <tr>
+          <td><code>merge</code></td>
+          <td><link linkend="${nflow_blocks}utility/Merge">Merge</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>min</code></td>
+          <td><link linkend="${nflow_blocks}math/MinMax">MinMax</link></td>
+          <td><code>Function = 'min'</code>, <code>Inputs = '2'</code> (fusionné)</td>
+        </tr>
+        <tr>
+          <td><code>modelReference</code></td>
+          <td><code>ModelReference</code></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>mult</code></td>
+          <td><link linkend="${nflow_blocks}math/Product">Product</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>multiportSwitch</code></td>
+          <td><link linkend="${nflow_blocks}utility/MultiPortSwitch">MultiPortSwitch</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>mux</code></td>
+          <td><link linkend="${nflow_blocks}utility/Mux">Mux</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>negate</code></td>
+          <td><link linkend="${nflow_blocks}math/UnaryMinus">UnaryMinus</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>noise</code></td>
+          <td><link linkend="${nflow_blocks}source/UniformRandomNumber">UniformRandomNumber</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>not</code></td>
+          <td><link linkend="${nflow_blocks}logic/Logic">Logic</link></td>
+          <td><code>Operator = 'NOT'</code> (fusionné)</td>
+        </tr>
+        <tr>
+          <td><code>or</code></td>
+          <td><link linkend="${nflow_blocks}logic/Logic">Logic</link></td>
+          <td><code>Operator = 'OR'</code> (fusionné)</td>
+        </tr>
+        <tr>
+          <td><code>pid</code></td>
+          <td><link linkend="${nflow_blocks}continuous/PID1dof">PID1dof</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>polynomial</code></td>
+          <td><link linkend="${nflow_blocks}math/Polyval">Polyval</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>prelookup</code></td>
+          <td><link linkend="${nflow_blocks}lookup/PreLookup">PreLookup</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>productOfElements</code></td>
+          <td><link linkend="${nflow_blocks}math/Product">Product</link></td>
+          <td><code>Inputs = '*'</code> (fusionné)</td>
+        </tr>
+        <tr>
+          <td><code>pulse</code></td>
+          <td><link linkend="${nflow_blocks}source/DiscretePulseGenerator">DiscretePulseGenerator</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>quantizer</code></td>
+          <td><link linkend="${nflow_blocks}nonlinear/Quantizer">Quantizer</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>ramp</code></td>
+          <td><link linkend="${nflow_blocks}source/Ramp">Ramp</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>rate</code></td>
+          <td><link linkend="${nflow_blocks}nonlinear/RateLimiter">RateLimiter</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>rateTransition</code></td>
+          <td><link linkend="${nflow_blocks}discrete/RateTransition">RateTransition</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>realImagToComplex</code></td>
+          <td><link linkend="${nflow_blocks}math/RealImagToComplex">RealImagToComplex</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>relationalOperator</code></td>
+          <td><link linkend="${nflow_blocks}logic/RelationalOperator">RelationalOperator</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>repeatingSequenceInterpolated</code></td>
+          <td><link linkend="${nflow_blocks}source/RepeatingSequenceInterpolated">RepeatingSequenceInterpolated</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>repeatingSequenceStair</code></td>
+          <td><link linkend="${nflow_blocks}source/RepeatingSequenceStair">RepeatingSequenceStair</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>reshape</code></td>
+          <td><link linkend="${nflow_blocks}utility/Reshape">Reshape</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>risingEdge</code></td>
+          <td><link linkend="${nflow_blocks}discrete/DetectRisePositive">DetectRisePositive</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>roundingFunction</code></td>
+          <td><link linkend="${nflow_blocks}math/Rounding">Rounding</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>saturation</code></td>
+          <td><link linkend="${nflow_blocks}nonlinear/Saturate">Saturate</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>scope</code></td>
+          <td><link linkend="${nflow_blocks}sink/Scope">Scope</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>selector</code></td>
+          <td><link linkend="${nflow_blocks}utility/Selector">Selector</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>shiftArithmetic</code></td>
+          <td><link linkend="${nflow_blocks}logic/ArithShift">ArithShift</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>sign</code></td>
+          <td><link linkend="${nflow_blocks}math/Signum">Signum</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>signalConversion</code></td>
+          <td><link linkend="${nflow_blocks}utility/SignalConversion">SignalConversion</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>signalGenerator</code></td>
+          <td><link linkend="${nflow_blocks}source/SignalGenerator">SignalGenerator</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>sine</code></td>
+          <td><link linkend="${nflow_blocks}source/Sin">Sin</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>sqrt</code></td>
+          <td><link linkend="${nflow_blocks}math/Sqrt">Sqrt</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>stateSpace</code></td>
+          <td><link linkend="${nflow_blocks}continuous/StateSpace">StateSpace</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>step</code></td>
+          <td><link linkend="${nflow_blocks}source/Step">Step</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>stopSimulation</code></td>
+          <td><link linkend="${nflow_blocks}sink/Stop">Stop</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>subsystem</code></td>
+          <td><link linkend="${nflow_blocks}utility/SubSystem">SubSystem</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>sum</code></td>
+          <td><link linkend="${nflow_blocks}math/Sum">Sum</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>sumElements</code></td>
+          <td><link linkend="${nflow_blocks}math/Sum">Sum</link></td>
+          <td><code>Inputs = '+'</code> (fusionné)</td>
+        </tr>
+        <tr>
+          <td><code>switch</code></td>
+          <td><link linkend="${nflow_blocks}utility/Switch">Switch</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>switchCase</code></td>
+          <td><link linkend="${nflow_blocks}logic/SwitchCase">SwitchCase</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>terminator</code></td>
+          <td><link linkend="${nflow_blocks}sink/Terminator">Terminator</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>tf</code></td>
+          <td><link linkend="${nflow_blocks}continuous/TransferFcn">TransferFcn</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>toWorkspace</code></td>
+          <td><link linkend="${nflow_blocks}sink/ToWorkspace">ToWorkspace</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>toggleSwitch</code></td>
+          <td><link linkend="${nflow_blocks}utility/ManualSwitch">ManualSwitch</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>trigFunction</code></td>
+          <td><link linkend="${nflow_blocks}math/Trigonometry">Trigonometry</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>unitConversion</code></td>
+          <td><link linkend="${nflow_blocks}math/UnitConversion">UnitConversion</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>unitDelay</code></td>
+          <td><link linkend="${nflow_blocks}discrete/UnitDelay">UnitDelay</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>width</code></td>
+          <td><link linkend="${nflow_blocks}utility/Width">Width</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>wrapToZero</code></td>
+          <td><link linkend="${nflow_blocks}math/WrapToZero">WrapToZero</link></td>
+          <td>renommé</td>
+        </tr>
+        <tr>
+          <td><code>xor</code></td>
+          <td><link linkend="${nflow_blocks}logic/Logic">Logic</link></td>
+          <td><code>Operator = 'XOR'</code> (fusionné)</td>
+        </tr>
+        <tr>
+          <td><code>zoh</code></td>
+          <td><link linkend="${nflow_blocks}discrete/ZeroOrderHold">ZeroOrderHold</link></td>
+          <td>renommé</td>
+        </tr>
+      </tbody>
+    </table>
+    <p><b>Noms et valeurs de paramètres</b></p>
+    <p>Les noms et valeurs de paramètres suivent aussi le standard de fait, sans alias : un ancien nom ou une ancienne valeur est refusé avant une simulation, avant une génération de code et par <b>NFlow.validate</b>, avec une erreur qui nomme celui ou celle attendu. Le Function de Trigonometry et de Sqrt, l'Operator de Rounding, le Function de MinMax ainsi que l'InterpMethod et l'ExtrapMethod de Lookup_n-D n'acceptent que les valeurs listées sur leurs pages.</p>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Bloc et paramètre</th>
+          <th>Anciennes valeurs</th>
+          <th>Valeurs actuelles</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Switch <code>Criteria</code></td>
+          <td><code>'ge'</code>, <code>'gt'</code>, <code>'ne'</code></td>
+          <td><code>'u2 &gt;= Threshold'</code>, <code>'u2 &gt; Threshold'</code>, <code>'u2 ~= 0'</code> (pour remplacer un ancien critère d'inégalité avec un Threshold non nul, soustrayez Threshold de l'entrée de commande)</td>
+        </tr>
+        <tr>
+          <td>RelationalOperator <code>Operator</code>, CompareToConstant et CompareToZero <code>relop</code></td>
+          <td><code>'ge'</code>, <code>'gt'</code>, <code>'le'</code>, <code>'lt'</code>, <code>'eq'</code>, <code>'ne'</code>, <code>'!='</code></td>
+          <td><code>'&gt;='</code>, <code>'&gt;'</code>, <code>'&lt;='</code>, <code>'&lt;'</code>, <code>'=='</code>, <code>'~='</code>, <code>'~='</code></td>
+        </tr>
+        <tr>
+          <td>Logic <code>Operator</code></td>
+          <td><code>'XNOR'</code></td>
+          <td><code>'NXOR'</code></td>
+        </tr>
+        <tr>
+          <td>Math <code>Function</code></td>
+          <td><code>'sin'</code>, <code>'cos'</code>, <code>'tan'</code>, <code>'asin'</code>, <code>'acos'</code>, <code>'atan'</code>, <code>'sinh'</code>, <code>'cosh'</code>, <code>'tanh'</code></td>
+          <td>bloc Trigonometry, même <code>Function</code></td>
+        </tr>
+        <tr>
+          <td>Math <code>Function</code></td>
+          <td><code>'sqrt'</code></td>
+          <td>bloc Sqrt</td>
+        </tr>
+        <tr>
+          <td>Math <code>Function</code></td>
+          <td><code>'sign'</code></td>
+          <td>bloc Signum</td>
+        </tr>
+        <tr>
+          <td>Relay</td>
+          <td><code>uHigh</code>, <code>uLow</code>, <code>yHigh</code>, <code>yLow</code></td>
+          <td><code>OnSwitchValue</code>, <code>OffSwitchValue</code>, <code>OnOutputValue</code>, <code>OffOutputValue</code> (la conversion écrit OnSwitchValue 1 et OffSwitchValue -1 quand les anciens seuils n'étaient pas renseignés)</td>
+        </tr>
+      </tbody>
+    </table>
+  </description>
+  <used_function/>
+  <bibliography/>
+  <see_also>
+    <see_also_item>
+      <link linkend="${nflow_engine}add_block">add_block</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>fr_FR</language>
-  <keyword>extractBits</keyword>
-  <keyword_alias>block:extractBits</keyword_alias>
+  <keyword>ExtractBits</keyword>
+  <keyword_alias>block:ExtractBits</keyword_alias>
   <short_description>Extrait NumBitsToExtract bits à partir de StartBit, alignés à droite.</short_description>
   <syntax>
-    <syntax_item>Type de bloc : extractBits</syntax_item>
+    <syntax_item>Type de bloc : ExtractBits</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -26,11 +26,11 @@
       <tbody>
         <tr><td>Module</td><td><code>nflow_blocks</code></td></tr>
         <tr><td>Bibliothèque</td><td>Logique / Opérations sur les bits</td></tr>
-        <tr><td>Type</td><td><code>extractBits</code></td></tr>
+        <tr><td>Type</td><td><code>ExtractBits</code></td></tr>
         <tr><td>Libellé</td><td>Extract Bits</td></tr>
       </tbody>
     </table>
-    <p><img src="../../../../libraries/logic/exports/extractBits.svg" align="middle"/></p>
+    <p><img src="../../../../libraries/logic/exports/ExtractBits.svg" align="middle"/></p>
     <p><b>Description</b></p>
     <p>Extrait un champ contigu de <code>NumBitsToExtract</code> bits à partir du bit <code>StartBit</code> (base 0, LSB) de l'entrée entière et l'aligne à droite dans la sortie. Les valeurs sont réinterprétées comme entiers non signes sur <code>NumBits</code> bits. Élément par élément.</p>
     <p><b>Ports</b></p>
@@ -60,7 +60,7 @@
     <p><b>Caractéristiques du bloc</b></p>
     <table border="1">
       <tbody>
-        <tr><td>Type de bloc</td><td>extractBits</td></tr>
+        <tr><td>Type de bloc</td><td>ExtractBits</td></tr>
         <tr><td>Famille</td><td>Logique / Opérations sur les bits</td></tr>
         <tr><td>Taille rendue</td><td>90 x 80</td></tr>
         <tr><td>Phases</td><td>ALGEBRAIC</td></tr>
@@ -78,7 +78,7 @@
     <p><b>Sources d implémentation</b></p>
     <p>Génération de code : prise en charge pour C et Rust.</p>
     <source_code label="Manifest" path="modules/nflow_blocks/libraries/logic/library.json" language="json"/>
-    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/logic/extractBits.cpp" language="cpp"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/logic/ExtractBits.cpp" language="cpp"/>
   </description>
   <used_function/>
   <bibliography/>
@@ -86,15 +86,15 @@
     <example_item>
       <example_item_type>nelson</example_item_type>
       <example_item_description>Extraire le quartet haut de 180 (10110100) à partir du bit 4 : 1011 = 11.</example_item_description>
-      <example_item_data><![CDATA[d.blocks={ struct('id','c','type','constant','inputs',0,'outputs',1,'params',struct('Value',180)), struct('id','e','type','extractBits','inputs',1,'outputs',1,'params',struct('StartBit',4,'NumBitsToExtract',4,'NumBits',8)), struct('id','w','type','toWorkspace','inputs',1,'outputs',0,'params',struct('VariableName','y','SaveFormat','Array')) };
+      <example_item_data><![CDATA[d.blocks={ struct('id','c','type','Constant','inputs',0,'outputs',1,'params',struct('Value',180)), struct('id','e','type','ExtractBits','inputs',1,'outputs',1,'params',struct('StartBit',4,'NumBitsToExtract',4,'NumBits',8)), struct('id','w','type','ToWorkspace','inputs',1,'outputs',0,'params',struct('VariableName','y','SaveFormat','Array')) };
 d.connections={ struct('from','c','to','e','fromIndex',0,'toIndex',0), struct('from','e','to','w','fromIndex',0,'toIndex',0) };
 d.sampleTime=0.1; d.duration=0.2; d.solver='discrete'; d.variables=struct();
 r=jsondecode(__nflow_simulate__(jsonencode(d)));]]></example_item_data>
     </example_item>
   </examples>
   <see_also>
-    <see_also_item><link linkend="${nflow_blocks}logic/bitwiseOperator">bitwiseOperator</link></see_also_item>
-    <see_also_item><link linkend="${nflow_blocks}logic/shiftArithmetic">shiftArithmetic</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}logic/BitwiseOperator">BitwiseOperator</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}logic/ArithShift">ArithShift</link></see_also_item>
   </see_also>
   <history>
     <history_item>

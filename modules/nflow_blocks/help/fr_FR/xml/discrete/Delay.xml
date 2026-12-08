@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>Delay</keyword>
+  <keyword_alias>block:Delay</keyword_alias>
+  <short_description>Retarde un signal échantillonné d’un nombre entier d’échantillons.</short_description>
+  <syntax>
+    <syntax_item>Type de bloc: Delay</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>u</param_name>
+      <param_description>Signal numérique u (scalaire ou vecteur).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>d</param_name>
+      <param_description>Longueur du retard, lorsque DelayLengthSource vaut Input port (arrondie, au moins 1, bornée par DelayLengthUpperLimit).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>enable</param_name>
+      <param_description>Ligne d’activation, lorsque ShowEnablePort est activé : le bloc s’exécute tant qu’elle est positive.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>reset</param_name>
+      <param_description>Ligne de réinitialisation externe, lorsque ExternalReset ne vaut pas None.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>x0</param_name>
+      <param_description>Condition initiale, lorsque InitialConditionSource vaut Input port (lue au premier instant d’échantillonnage).</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>y</param_name>
+      <param_description>L’entrée retardée de la longueur du retard.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>Retarde un signal échantillonné d’un nombre entier d’échantillons.</p>
+    <table border="1">
+      <tbody>
+        <tr>
+          <td>Module</td>
+          <td>
+            <code>nflow_blocks</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Bibliothèque</td>
+          <td>Blocs discrets</td>
+        </tr>
+        <tr>
+          <td>Type</td>
+          <td>
+            <code>Delay</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Libellé</td>
+          <td>Discrete Delay</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <img src="../../../../libraries/discrete/exports/Delay.svg" align="middle"/>
+    </p>
+    <p>
+      <b>Description</b>
+    </p>
+    <p>Le bloc produit son entrée retardée de DelayLength échantillons de période SampleTime. Pendant les DelayLength premiers échantillons, la sortie vaut InitialCondition.</p>
+    <p>Les ports d’entrée suivent l’ordre u, d, enable, reset, x0 ; seuls les ports demandés par les paramètres sont affichés.</p>
+    <p>Sans autre port que u, le bloc répond depuis sa mémoire et rompt une boucle algébrique. Un port de longueur, d’activation, de réinitialisation ou de condition initiale fait lire au bloc ses entrées courantes (traversée directe sur ces ports).</p>
+    <p>
+      <b>Paramètres</b>
+    </p>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Paramètre</th>
+          <th>Valeur par défaut</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <code>DelayLength</code>
+          </td>
+          <td>1</td>
+          <td>Longueur du retard en échantillons (au moins 1).</td>
+        </tr>
+        <tr>
+          <td>
+            <code>DelayLengthSource</code>
+          </td>
+          <td>Dialog</td>
+          <td>Dialog : DelayLength ; Input port : l’entrée d.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>DelayLengthUpperLimit</code>
+          </td>
+          <td>100</td>
+          <td>Plus grand retard lu sur l’entrée d (la taille de la mémoire).</td>
+        </tr>
+        <tr>
+          <td>
+            <code>InitialCondition</code>
+          </td>
+          <td>0</td>
+          <td>Sortie des premiers échantillons et valeur restaurée par une réinitialisation : un scalaire, ou une valeur par élément.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>InitialConditionSource</code>
+          </td>
+          <td>Dialog</td>
+          <td>Dialog : InitialCondition ; Input port : l’entrée x0.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>ExternalReset</code>
+          </td>
+          <td>None</td>
+          <td>None, Rising, Falling, Either (fronts de la ligne reset), Level (tant qu’elle est non nulle et à son retour à zéro) ou Level hold (tant qu’elle est non nulle).</td>
+        </tr>
+        <tr>
+          <td>
+            <code>ShowEnablePort</code>
+          </td>
+          <td>off</td>
+          <td>on : ajoute l’entrée enable ; tant qu’elle n’est pas positive, le bloc maintient sa sortie et sa mémoire.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>SampleTime</code>
+          </td>
+          <td>0.1</td>
+          <td>Période d’échantillonnage en secondes ; -1 et 0 prennent le pas de base, inf échantillonne une seule fois.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <b>Algorithmes</b>
+    </p>
+    <ul>
+      <li>INIT remplit la mémoire avec InitialCondition ; un InitialCondition dont la longueur n’est ni 1 ni la largeur du signal est une erreur, de même qu’une valeur de paramètre inconnue.</li>
+      <li>À chaque instant d’échantillonnage : une réinitialisation remplit la mémoire avec la condition initiale et la produit en sortie ; sinon la sortie est la valeur mémorisée il y a d échantillons ; puis l’entrée entre dans la mémoire.</li>
+      <li>Une longueur lue sur l’entrée d est arrondie à l’entier le plus proche et bornée par DelayLengthUpperLimit ; une longueur inférieure à 1 arrête la simulation avec une erreur.</li>
+    </ul>
+    <p>
+      <b>Équation ou règle</b>
+    </p>
+    <latex>y_k = u_{k-D}, \quad y_k = InitialCondition \text{ for } k &lt; D</latex>
+    <p>
+      <b>Capacités étendues</b>
+    </p>
+    <p>Génération de code : prise en charge pour C et Rust.</p>
+    <p>
+      <b>Sources de l’implémentation</b>
+    </p>
+    <source_code label="Manifest" path="modules/nflow_blocks/libraries/discrete/library.json" language="json"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/discrete/Delay.cpp" language="cpp"/>
+  </description>
+  <used_function/>
+  <bibliography/>
+  <see_also>
+    <see_also_item>
+      <link linkend="${nflow_blocks}discrete/UnitDelay">UnitDelay</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}discrete/Memory">Memory</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}continuous/TransportDelay">TransportDelay</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>1.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>paramètres InitialCondition, DelayLengthSource, InitialConditionSource, ExternalReset et ShowEnablePort</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

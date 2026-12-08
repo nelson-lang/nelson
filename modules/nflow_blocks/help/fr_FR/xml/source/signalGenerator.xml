@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>fr_FR</language>
-  <keyword>signalGenerator</keyword>
-  <keyword_alias>block:signalGenerator</keyword_alias>
+  <keyword>SignalGenerator</keyword>
+  <keyword_alias>block:SignalGenerator</keyword_alias>
   <short_description>Source périodique configurable : sinus, carré ou dent de scie (Amplitude, Frequency).</short_description>
   <syntax>
-    <syntax_item>Type de bloc : signalGenerator</syntax_item>
+    <syntax_item>Type de bloc : SignalGenerator</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -26,14 +26,13 @@
       <tbody>
         <tr><td>Module</td><td><code>nflow_blocks</code></td></tr>
         <tr><td>Bibliothèque</td><td>Source</td></tr>
-        <tr><td>Type</td><td><code>signalGenerator</code></td></tr>
+        <tr><td>Type</td><td><code>SignalGenerator</code></td></tr>
         <tr><td>Libellé</td><td>Signal Generator</td></tr>
       </tbody>
     </table>
-    <p><img src="../../../../libraries/source/exports/signalGenerator.svg" align="middle"/></p>
+    <p><img src="../../../../libraries/source/exports/SignalGenerator.svg" align="middle"/></p>
     <p><b>Description</b></p>
     <p>Une source périodique configurable sans entrée. <code>Waveform</code> vaut "sine", "square" ou "sawtooth", mise à l'échelle par <code>Amplitude</code>, avec <code>Frequency</code> donnée dans l'unité choisie par <code>Units</code> : "rad/sec" (par défaut) ou "Hertz". Avec f la fréquence en Hz (Frequency/(2*pi) en rad/sec), sine = A*sin(2*pi*f*t) ; square = A*signe(sin(2*pi*f*t)) ; sawtooth monte linéairement de -A a +A sur chaque période. Sans état (fonction pure du temps).</p>
-    <p>Les modèles enregistrés au format nflow-2 donnent Frequency en Hz : un Signal Generator d'un tel modèle est lu avec <code>Units</code> "Hertz", et le modèle est enregistré au format nflow-3.</p>
     <p><b>Ports</b></p>
     <p>Ce bloc n'a aucun port d'entrée.</p>
     <p><b>Sortie(s)</b></p>
@@ -56,7 +55,7 @@
     <p><b>Caractéristiques du bloc</b></p>
     <table border="1">
       <tbody>
-        <tr><td>Type de bloc</td><td>signalGenerator</td></tr>
+        <tr><td>Type de bloc</td><td>SignalGenerator</td></tr>
         <tr><td>Famille</td><td>Source</td></tr>
         <tr><td>Taille rendue</td><td>80 x 80</td></tr>
         <tr><td>Phases</td><td>OUTPUT</td></tr>
@@ -74,7 +73,7 @@
     <p><b>Sources d implémentation</b></p>
     <p>Génération de code : prise en charge pour C et Rust.</p>
     <source_code label="Manifest" path="modules/nflow_blocks/libraries/source/library.json" language="json"/>
-    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/source/signalGenerator.cpp" language="cpp"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/source/SignalGenerator.cpp" language="cpp"/>
   </description>
   <used_function/>
   <bibliography/>
@@ -83,15 +82,15 @@
       <example_item_type>nelson</example_item_type>
       <example_item_description>Générer un sinus 1 Hz d'amplitude 2.</example_item_description>
       <example_item_data><![CDATA[d.format='nflow-3';
-d.blocks={ struct('id','g','type','signalGenerator','inputs',0,'outputs',1,'params',struct('Waveform','sine','Amplitude',2,'Frequency',1,'Units','Hertz')), struct('id','w','type','toWorkspace','inputs',1,'outputs',0,'params',struct('VariableName','y','SaveFormat','Array')) };
+d.blocks={ struct('id','g','type','SignalGenerator','inputs',0,'outputs',1,'params',struct('Waveform','sine','Amplitude',2,'Frequency',1,'Units','Hertz')), struct('id','w','type','ToWorkspace','inputs',1,'outputs',0,'params',struct('VariableName','y','SaveFormat','Array')) };
 d.connections={ struct('from','g','to','w','fromIndex',0,'toIndex',0) };
 d.sampleTime=0.1; d.duration=1.0; d.solver='discrete'; d.variables=struct();
 r=jsondecode(__nflow_simulate__(jsonencode(d)));]]></example_item_data>
     </example_item>
   </examples>
   <see_also>
-    <see_also_item><link linkend="${nflow_blocks}source/sine">sine</link></see_also_item>
-    <see_also_item><link linkend="${nflow_blocks}source/repeatingSequenceInterpolated">repeatingSequenceInterpolated</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}source/Sin">Sin</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}source/RepeatingSequenceInterpolated">RepeatingSequenceInterpolated</link></see_also_item>
   </see_also>
   <history>
     <history_item>
@@ -100,7 +99,7 @@ r=jsondecode(__nflow_simulate__(jsonencode(d)));]]></example_item_data>
     </history_item>
     <history_item>
       <history_version>1.1.0</history_version>
-      <history_description>Paramètre Units ("rad/sec" par défaut, ou "Hertz") ; un modèle nflow-2 est lu avec Units "Hertz".</history_description>
+      <history_description>Paramètre Units ("rad/sec" par défaut, ou "Hertz").</history_description>
     </history_item>
   </history>
   <authors>

@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>en_US</language>
-  <keyword>busCreator</keyword>
-<keyword_alias>block:busCreator</keyword_alias>
+  <keyword>BusCreator</keyword>
+<keyword_alias>block:BusCreator</keyword_alias>
   <short_description>Groups heterogeneous signals (or nested buses) into one bus.</short_description>
   <syntax>
-    <syntax_item>Block type: busCreator</syntax_item>
+    <syntax_item>Block type: BusCreator</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -37,7 +37,7 @@
         <tr>
           <td>Type</td>
           <td>
-            <code>busCreator</code>
+            <code>BusCreator</code>
           </td>
         </tr>
         <tr>
@@ -51,26 +51,26 @@
     </p>
     <p>Packs its input signals into one bus signal. Member names come from the <code>MemberNames</code> parameter (default <code>signalN</code>); an input that is itself a bus becomes a nested member.</p>
     <p>A named <code>BusType</code> (declared in the model-level <code>busTypes</code> array) validates the member layout; <code>NonVirtual</code> marks the bus for struct emission at the generated-code interface. Members keep their full descriptor: numeric type (including exact int64/uint64), complexity and N-D shape.</p>
-    <p>Bus members are extracted by path with the <code>busSelector</code> block; a bus wired to any other block is a compile-time error.</p>
+    <p>Bus members are extracted by path with the <code>BusSelector</code> block; a bus wired to any other block is a compile-time error.</p>
     <p>This page describes the native runtime behavior observed in the module C++ sources. Declared phases indicate when the simulation engine calls the block.</p>
     <p>Code generation: supported for C and Rust.</p>
     <p>
       <b>Implementation Sources</b>
     </p>
     <source_code label="Manifest" path="modules/nflow_blocks/libraries/utility/library.json" language="json"/>
-    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/routing/busCreator.cpp" language="cpp"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/routing/BusCreator.cpp" language="cpp"/>
   </description>
   <used_function/>
   <bibliography/>
   <see_also>
     <see_also_item>
-      <link linkend="${nflow_blocks}utility/busSelector">busSelector</link>
+      <link linkend="${nflow_blocks}utility/BusSelector">BusSelector</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}utility/mux">mux</link>
+      <link linkend="${nflow_blocks}utility/Mux">Mux</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}utility/subsystem">subsystem</link>
+      <link linkend="${nflow_blocks}utility/SubSystem">SubSystem</link>
     </see_also_item>
   </see_also>
   <history>

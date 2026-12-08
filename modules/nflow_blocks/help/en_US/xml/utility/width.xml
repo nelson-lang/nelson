@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>en_US</language>
-  <keyword>width</keyword>
-  <keyword_alias>block:width</keyword_alias>
+  <keyword>Width</keyword>
+  <keyword_alias>block:Width</keyword_alias>
   <short_description>Outputs the number of elements (width) of its input signal, as a scalar.</short_description>
   <syntax>
-    <syntax_item>Block type: width</syntax_item>
+    <syntax_item>Block type: Width</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -26,11 +26,11 @@
       <tbody>
         <tr><td>Module</td><td><code>nflow_blocks</code></td></tr>
         <tr><td>Library</td><td>Utility</td></tr>
-        <tr><td>Type</td><td><code>width</code></td></tr>
+        <tr><td>Type</td><td><code>Width</code></td></tr>
         <tr><td>Label</td><td>Width</td></tr>
       </tbody>
     </table>
-    <p><img src="../../../../libraries/utility/exports/width.svg" align="middle"/></p>
+    <p><img src="../../../../libraries/utility/exports/Width.svg" align="middle"/></p>
     <p><b>Description</b></p>
     <p>Outputs the number of elements of the input signal as a scalar constant (Width). A modeling / introspection aid, e.g. to drive a gain or a loop bound by a bus or vector width. The output is always scalar regardless of the input width. Interpreter-only: the code generator flattens vector signals to scalar wires before per-block emission, so a model containing a width block is reported as not code-generatable.</p>
     <p><b>Ports</b></p>
@@ -58,7 +58,7 @@
     <p><b>Block Characteristics</b></p>
     <table border="1">
       <tbody>
-        <tr><td>Block type</td><td>width</td></tr>
+        <tr><td>Block type</td><td>Width</td></tr>
         <tr><td>Family</td><td>Utility</td></tr>
         <tr><td>Rendered size</td><td>80 x 50</td></tr>
         <tr><td>Phases</td><td>ALGEBRAIC</td></tr>
@@ -75,7 +75,7 @@
     <p>Code generation: supported for C and Rust.</p>
     <p><b>Implementation Sources</b></p>
     <source_code label="Manifest" path="modules/nflow_blocks/libraries/utility/library.json" language="json"/>
-    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/routing/width.cpp" language="cpp"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/routing/Width.cpp" language="cpp"/>
   </description>
   <used_function/>
   <bibliography/>
@@ -83,15 +83,15 @@
     <example_item>
       <example_item_type>nelson</example_item_type>
       <example_item_description>A constant [10 20 30] (width 3) into a width block outputs 3.</example_item_description>
-      <example_item_data><![CDATA[d.blocks={ struct('id','c','type','constant','inputs',0,'outputs',1,'params',struct('Value',[10 20 30])), struct('id','wd','type','width','inputs',1,'outputs',1,'params',struct()), struct('id','w','type','toWorkspace','inputs',1,'outputs',0,'params',struct('VariableName','y','SaveFormat','Array')) };
+      <example_item_data><![CDATA[d.blocks={ struct('id','c','type','Constant','inputs',0,'outputs',1,'params',struct('Value',[10 20 30])), struct('id','wd','type','Width','inputs',1,'outputs',1,'params',struct()), struct('id','w','type','ToWorkspace','inputs',1,'outputs',0,'params',struct('VariableName','y','SaveFormat','Array')) };
 d.connections={ struct('from','c','to','wd','fromIndex',0,'toIndex',0), struct('from','wd','to','w','fromIndex',0,'toIndex',0) };
 d.sampleTime=0.1; d.duration=0.2; d.solver='discrete'; d.variables=struct();
 r=jsondecode(__nflow_simulate__(jsonencode(d)));]]></example_item_data>
     </example_item>
   </examples>
   <see_also>
-    <see_also_item><link linkend="${nflow_blocks}utility/mux">mux</link></see_also_item>
-    <see_also_item><link linkend="${nflow_blocks}utility/demux">demux</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}utility/Mux">Mux</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}utility/Demux">Demux</link></see_also_item>
   </see_also>
   <history>
     <history_item>

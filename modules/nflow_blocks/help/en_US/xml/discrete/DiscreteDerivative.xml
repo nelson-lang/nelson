@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>DiscreteDerivative</keyword>
+  <keyword_alias>block:DiscreteDerivative</keyword_alias>
+  <short_description>Discrete-time derivative: y(k) = K u(k)/Ts - K u(k-1)/Ts.</short_description>
+  <syntax>
+    <syntax_item>Block type: DiscreteDerivative</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>input ports</param_name>
+      <param_description>1 input port: the signal to filter (scalar or vector, element by element).</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>output ports</param_name>
+      <param_description>1 output port, of the width of the input.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>Discrete-time derivative: y(k) = K u(k)/Ts - K u(k-1)/Ts.</p>
+    <table border="1">
+      <tbody>
+        <tr>
+          <td>Module</td>
+          <td>
+            <code>nflow_blocks</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Library</td>
+          <td>Discrete blocks</td>
+        </tr>
+        <tr>
+          <td>Type</td>
+          <td>
+            <code>DiscreteDerivative</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Label</td>
+          <td>Discrete Derivative</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <img src="../../../../libraries/discrete/exports/DiscreteDerivative.svg" align="middle"/>
+    </p>
+    <p>
+      <b>Description</b>
+    </p>
+    <p>The block follows the equation of the de facto standard block: at each sample hit, y(k) = K u(k)/Ts - x(k) and x(k+1) = K u(k)/Ts, where x is the previous weighted input K u/Ts and ICPrevScaledInput its initial value. After the first sample, y(k) = K (u(k) - u(k-1)) / Ts.</p>
+    <p>The output reads the current input (direct feedthrough) and is held between the sample hits. Self-scheduled: the block keeps its rate inside a subsystem.</p>
+    <p>
+      <b>Parameters</b>
+    </p>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Parameter</th>
+          <th>Default value</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <code>gainval</code>
+          </td>
+          <td>1</td>
+          <td>Gain K.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>ICPrevScaledInput</code>
+          </td>
+          <td>0</td>
+          <td>Initial value of the previous weighted input K u/Ts: a scalar, or one value per element.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>SampleTime</code>
+          </td>
+          <td>-1</td>
+          <td>Sample time Ts in seconds: -1 inherits the model step; it must be a finite period.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <b>Algorithms</b>
+    </p>
+    <ul>
+      <li>INIT loads ICPrevScaledInput; a length other than 1 or the signal width, or an infinite SampleTime, is an error.</li>
+      <li>ALGEBRAIC computes y at a sample hit and holds it in between; UPDATE stores K u/Ts at the sample hit.</li>
+    </ul>
+    <p>
+      <b>Equation or Rule</b>
+    </p>
+    <latex>y(k) = \frac{K\,u(k)}{T_s} - x(k), \quad x(k+1) = \frac{K\,u(k)}{T_s}, \quad x(0) = ICPrevScaledInput</latex>
+    <p>
+      <b>Extended Capabilities</b>
+    </p>
+    <p>Code generation: supported for C and Rust.</p>
+    <p>
+      <b>Implementation Sources</b>
+    </p>
+    <source_code label="Manifest" path="modules/nflow_blocks/libraries/discrete/library.json" language="json"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/discrete/DiscreteDerivative.cpp" language="cpp"/>
+  </description>
+  <used_function/>
+  <bibliography/>
+  <see_also>
+    <see_also_item>
+      <link linkend="${nflow_blocks}continuous/Derivative">Derivative</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}discrete/Difference">Difference</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}discrete/DiscreteFilter">DiscreteFilter</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

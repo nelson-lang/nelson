@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>fr_FR</language>
-  <keyword>dashboardScope</keyword>
-  <keyword_alias>block:dashboardScope</keyword_alias>
+  <keyword>DashboardScope</keyword>
+  <keyword_alias>block:DashboardScope</keyword_alias>
   <short_description>Trace les signaux liés en fonction du temps de simulation.</short_description>
   <syntax>
-    <syntax_item>Block type: dashboardScope</syntax_item>
+    <syntax_item>Block type: DashboardScope</syntax_item>
   </syntax>
   <description>
     <p>Trace les signaux liés en fonction du temps de simulation.</p>
@@ -25,7 +25,7 @@
         <tr>
           <td>Type</td>
           <td>
-            <code>dashboardScope</code>
+            <code>DashboardScope</code>
           </td>
         </tr>
         <tr>
@@ -35,7 +35,7 @@
       </tbody>
     </table>
     <p>
-      <img src="../../../../libraries/dashboard/exports/dashboardScope.svg" align="middle"/>
+      <img src="../../../../libraries/dashboard/exports/DashboardScope.svg" align="middle"/>
     </p>
     <p>
       <b>Description</b>
@@ -222,7 +222,7 @@
       <tbody>
         <tr>
           <td>Type de bloc</td>
-          <td>dashboardScope</td>
+          <td>DashboardScope</td>
         </tr>
         <tr>
           <td>Famille</td>
@@ -273,16 +273,16 @@
   <bibliography/>
   <see_also>
     <see_also_item>
-      <link linkend="${nflow_blocks}dashboard/dashboardDisplay">dashboardDisplay</link>
+      <link linkend="${nflow_blocks}dashboard/DashboardDisplay">DashboardDisplay</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}dashboard/dashboardEdit">dashboardEdit</link>
+      <link linkend="${nflow_blocks}dashboard/Edit">Edit</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}dashboard/dashboardGauge">dashboardGauge</link>
+      <link linkend="${nflow_blocks}dashboard/Gauge">Gauge</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}dashboard/dashboardHalfGauge">dashboardHalfGauge</link>
+      <link linkend="${nflow_blocks}dashboard/HalfGauge">HalfGauge</link>
     </see_also_item>
   </see_also>
   <history>

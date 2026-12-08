@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>fr_FR</language>
-  <keyword>derivative</keyword>
-  <keyword_alias>block:derivative</keyword_alias>
+  <keyword>Derivative</keyword>
+  <keyword_alias>block:Derivative</keyword_alias>
   <short_description>Estime la dérivée temporelle d une entrée.</short_description>
   <syntax>
-    <syntax_item>Block type: derivative</syntax_item>
+    <syntax_item>Block type: Derivative</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -37,7 +37,7 @@
         <tr>
           <td>Type</td>
           <td>
-            <code>derivative</code>
+            <code>Derivative</code>
           </td>
         </tr>
         <tr>
@@ -47,7 +47,7 @@
       </tbody>
     </table>
     <p>
-      <img src="../../../../libraries/continuous/exports/derivative.svg" align="middle"/>
+      <img src="../../../../libraries/continuous/exports/Derivative.svg" align="middle"/>
     </p>
     <p>
       <b>Description</b>
@@ -109,7 +109,7 @@
       <tbody>
         <tr>
           <td>Type de bloc</td>
-          <td>derivative</td>
+          <td>Derivative</td>
         </tr>
         <tr>
           <td>Famille</td>
@@ -158,13 +158,13 @@
       <b>Sources d implémentation</b>
     </p>
     <source_code label="Manifest" path="modules/nflow_blocks/libraries/continuous/library.json" language="json"/>
-    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/continuous/derivative.cpp" language="cpp"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/continuous/Derivative.cpp" language="cpp"/>
   </description>
   <used_function/>
   <bibliography/>
   <see_also>
     <see_also_item>
-      <link linkend="${nflow_blocks}continuous/integrator">integrator</link>
+      <link linkend="${nflow_blocks}continuous/Integrator">Integrator</link>
     </see_also_item>
     <see_also_item>
       <link linkend="${nflow_blocks}continuous/hpf">hpf</link>

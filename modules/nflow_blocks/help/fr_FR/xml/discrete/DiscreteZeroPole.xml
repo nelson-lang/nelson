@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>DiscreteZeroPole</keyword>
+  <keyword_alias>block:DiscreteZeroPole</keyword_alias>
+  <short_description>Fonction de transfert discrète donnée par ses zéros, ses pôles et son gain.</short_description>
+  <syntax>
+    <syntax_item>Type de bloc: DiscreteZeroPole</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>ports d'entrée</param_name>
+      <param_description>1 port d'entrée : le signal à filtrer (scalaire ou vecteur, élément par élément).</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>ports de sortie</param_name>
+      <param_description>1 port de sortie, de la largeur de l'entrée.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>Fonction de transfert discrète donnée par ses zéros, ses pôles et son gain.</p>
+    <table border="1">
+      <tbody>
+        <tr>
+          <td>Module</td>
+          <td>
+            <code>nflow_blocks</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Bibliothèque</td>
+          <td>Blocs discrets</td>
+        </tr>
+        <tr>
+          <td>Type</td>
+          <td>
+            <code>DiscreteZeroPole</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Libellé</td>
+          <td>Discrete Zero-Pole</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <img src="../../../../libraries/discrete/exports/DiscreteZeroPole.svg" align="middle"/>
+    </p>
+    <p>
+      <b>Description</b>
+    </p>
+    <p>La fonction de transfert vaut Gain (z - z1)...(z - zm) / ((z - p1)...(z - pn)). Zeros et Poles sont des valeurs réelles ou complexes : un nombre, un vecteur, ou un texte comme [0.3+0.4i, 0.3-0.4i] (i ou j, après un nombre ou seul, aussi avec des variables : a + w*1i). Les valeurs complexes vont par paires conjuguées, pour que les polynômes soient réels. Il y a au plus autant de zéros que de pôles.</p>
+    <p>À l'initialisation, les zéros et les pôles sont développés en polynômes en z d'un DiscreteTransferFcn. Le bloc exécute le noyau de DiscreteTransferFcn : ses paramètres deviennent une fonction de transfert en z (normalisée par le premier coefficient du dénominateur), évaluée par la récurrence en forme directe I à chaque instant d'échantillonnage et maintenue entre deux instants. La sortie lit l'entrée courante (transmission directe quand le premier coefficient du numérateur est non nul). Auto-cadencé : le bloc garde sa période dans un sous-système.</p>
+    <p>
+      <b>Paramètres</b>
+    </p>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Paramètre</th>
+          <th>Valeur par défaut</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <code>Zeros</code>
+          </td>
+          <td>[1]</td>
+          <td>Zéros z1, ..., zm (réels, ou complexes par paires conjuguées).</td>
+        </tr>
+        <tr>
+          <td>
+            <code>Poles</code>
+          </td>
+          <td>[0, 0.5]</td>
+          <td>Pôles p1, ..., pn (réels, ou complexes par paires conjuguées), n &gt;= m.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>Gain</code>
+          </td>
+          <td>1</td>
+          <td>Gain K, un scalaire réel.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>SampleTime</code>
+          </td>
+          <td>-1</td>
+          <td>Période d'échantillonnage en secondes : -1 hérite du pas du modèle, inf est une période constante (un seul échantillon), un texte est évalué sur les variables du modèle.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <b>Algorithmes</b>
+    </p>
+    <ul>
+      <li>INIT développe les zéros et les pôles en polynômes en z ; plus de zéros que de pôles, des valeurs complexes sans leur conjuguée ou un Gain non scalaire est une erreur.</li>
+      <li>ALGEBRAIC et UPDATE exécutent la récurrence de DiscreteTransferFcn aux instants d'échantillonnage.</li>
+    </ul>
+    <p>
+      <b>Équation ou règle</b>
+    </p>
+    <latex>H(z) = K \frac{(z - z_1) \cdots (z - z_m)}{(z - p_1) \cdots (z - p_n)}</latex>
+    <p>
+      <b>Capacités étendues</b>
+    </p>
+    <p>Génération de code : prise en charge pour C et Rust.</p>
+    <p>
+      <b>Sources de l'implémentation</b>
+    </p>
+    <source_code label="Manifest" path="modules/nflow_blocks/libraries/discrete/library.json" language="json"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/discrete/DiscreteTransferFcn.cpp" language="cpp"/>
+  </description>
+  <used_function/>
+  <bibliography/>
+  <see_also>
+    <see_also_item>
+      <link linkend="${nflow_blocks}continuous/ZeroPole">ZeroPole</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}discrete/DiscreteTransferFcn">DiscreteTransferFcn</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}discrete/DiscreteFilter">DiscreteFilter</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>fr_FR</language>
-  <keyword>signalConversion</keyword>
-  <keyword_alias>block:signalConversion</keyword_alias>
+  <keyword>SignalConversion</keyword>
+  <keyword_alias>block:SignalConversion</keyword_alias>
   <short_description>Passe-plat qui recopie son entrée vers sa sortie inchangée (point de conversion).</short_description>
   <syntax>
-    <syntax_item>Type de bloc : signalConversion</syntax_item>
+    <syntax_item>Type de bloc : SignalConversion</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -26,11 +26,11 @@
       <tbody>
         <tr><td>Module</td><td><code>nflow_blocks</code></td></tr>
         <tr><td>Bibliothèque</td><td>Utilitaires</td></tr>
-        <tr><td>Type</td><td><code>signalConversion</code></td></tr>
+        <tr><td>Type</td><td><code>SignalConversion</code></td></tr>
         <tr><td>Libellé</td><td>Signal Conversion</td></tr>
       </tbody>
     </table>
-    <p><img src="../../../../libraries/utility/exports/signalConversion.svg" align="middle"/></p>
+    <p><img src="../../../../libraries/utility/exports/SignalConversion.svg" align="middle"/></p>
     <p><b>Description</b></p>
     <p>Un passe-plat qui recopie son entrée vers sa sortie sans la modifier. Il marque un point de conversion de signal explicite dans un diagramme (frontière de copie contigue / spécification de signal) ; la valeur est identique, c'est donc une identité élément par élément. Scalaire ou vecteur.</p>
     <p><b>Ports</b></p>
@@ -58,7 +58,7 @@
     <p><b>Caractéristiques du bloc</b></p>
     <table border="1">
       <tbody>
-        <tr><td>Type de bloc</td><td>signalConversion</td></tr>
+        <tr><td>Type de bloc</td><td>SignalConversion</td></tr>
         <tr><td>Famille</td><td>Utilitaires</td></tr>
         <tr><td>Taille rendue</td><td>90 x 50</td></tr>
         <tr><td>Phases</td><td>ALGEBRAIC</td></tr>
@@ -76,7 +76,7 @@
     <p><b>Sources d implémentation</b></p>
     <p>Génération de code : prise en charge pour C et Rust.</p>
     <source_code label="Manifest" path="modules/nflow_blocks/libraries/utility/library.json" language="json"/>
-    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/routing/signalConversion.cpp" language="cpp"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/routing/SignalConversion.cpp" language="cpp"/>
   </description>
   <used_function/>
   <bibliography/>
@@ -84,15 +84,15 @@
     <example_item>
       <example_item_type>nelson</example_item_type>
       <example_item_description>L'entrée 5 passe inchangée a 5.</example_item_description>
-      <example_item_data><![CDATA[d.blocks={ struct('id','c','type','constant','inputs',0,'outputs',1,'params',struct('Value',5)), struct('id','s','type','signalConversion','inputs',1,'outputs',1,'params',struct()), struct('id','w','type','toWorkspace','inputs',1,'outputs',0,'params',struct('VariableName','y','SaveFormat','Array')) };
+      <example_item_data><![CDATA[d.blocks={ struct('id','c','type','Constant','inputs',0,'outputs',1,'params',struct('Value',5)), struct('id','s','type','SignalConversion','inputs',1,'outputs',1,'params',struct()), struct('id','w','type','ToWorkspace','inputs',1,'outputs',0,'params',struct('VariableName','y','SaveFormat','Array')) };
 d.connections={ struct('from','c','to','s','fromIndex',0,'toIndex',0), struct('from','s','to','w','fromIndex',0,'toIndex',0) };
 d.sampleTime=0.1; d.duration=0.2; d.solver='discrete'; d.variables=struct();
 r=jsondecode(__nflow_simulate__(jsonencode(d)));]]></example_item_data>
     </example_item>
   </examples>
   <see_also>
-    <see_also_item><link linkend="${nflow_blocks}utility/convert">convert</link></see_also_item>
-    <see_also_item><link linkend="${nflow_blocks}utility/reshape">reshape</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}utility/DataTypeConversion">DataTypeConversion</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}utility/Reshape">Reshape</link></see_also_item>
   </see_also>
   <history>
     <history_item>

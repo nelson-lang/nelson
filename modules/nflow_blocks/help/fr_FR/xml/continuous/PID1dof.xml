@@ -1,0 +1,248 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>PID1dof</keyword>
+  <keyword_alias>block:PID1dof</keyword_alias>
+  <short_description>Le contrôleur PID du standard de fait, en temps continu ou discret, avec limites de sortie et anti-windup.</short_description>
+  <syntax>
+    <syntax_item>Type de bloc: PID1dof</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>e</param_name>
+      <param_description>Signal d’erreur (scalaire ou vecteur).</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>u</param_name>
+      <param_description>Signal de commande.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>Le contrôleur PID du standard de fait, en temps continu ou discret, avec limites de sortie et anti-windup.</p>
+    <table border="1">
+      <tbody>
+        <tr>
+          <td>Module</td>
+          <td>
+            <code>nflow_blocks</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Bibliothèque</td>
+          <td>Blocs continus</td>
+        </tr>
+        <tr>
+          <td>Type</td>
+          <td>
+            <code>PID1dof</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Libellé</td>
+          <td>PID</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <img src="../../../../libraries/continuous/exports/PID1dof.svg" align="middle"/>
+    </p>
+    <p>
+      <b>Description</b>
+    </p>
+    <p>Le contrôleur PID du standard de fait en un seul type de bloc : TimeDomain choisit le contrôleur en temps continu ou en temps discret. Controller garde les termes, Form les combine.</p>
+    <p>En temps continu, l’intégrateur et le filtre de la dérivée sont des états continus sous un solveur. Sans solveur (boucle à pas fixe), le bloc prend la forme discrète au pas de base : intégrateur Backward Euler, filtre Forward Euler.</p>
+    <p>Le bloc transmet directement son entrée avec un terme P ou dérivé et, en temps discret, avec un intégrateur Backward Euler ou trapézoïdal ; une intégrale discrète Forward Euler répond depuis son état et rompt une boucle algébrique.</p>
+    <p>Changement de sémantique (2.0.0) : le bloc antérieur bornait l’intégrale avec LowerSaturationLimit et UpperSaturationLimit ; elles bornent désormais la sortie, quand LimitOutput est à on, comme dans le standard de fait. Le bloc antérieur lisait aussi un P, I ou N absent comme 0.</p>
+    <p>
+      <b>Paramètres</b>
+    </p>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Paramètre</th>
+          <th>Valeur par défaut</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <code>Controller</code>
+          </td>
+          <td>PID</td>
+          <td>Termes du contrôleur : PID, PI, PD, P ou I.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>Form</code>
+          </td>
+          <td>Parallel</td>
+          <td>Parallel : P + I/s + D N/(1 + N/s). Ideal : P (1 + I/s + D N/(1 + N/s)) ; les voies intégrale et dérivée lisent alors P e.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>TimeDomain</code>
+          </td>
+          <td>Continuous-time</td>
+          <td>Continuous-time ou Discrete-time.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>SampleTime</code>
+          </td>
+          <td>-1</td>
+          <td>Temps discret seulement : la période d’échantillonnage en secondes (texte évalué), ou -1 pour hériter du pas de base du modèle. Le bloc s’exécute à ses propres instants d’échantillonnage, y compris dans un sous-système, et maintient sa sortie entre eux.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>IntegratorMethod</code>
+          </td>
+          <td>Forward Euler</td>
+          <td>Temps discret : Forward Euler Ts/(z-1), Backward Euler Ts z/(z-1) ou Trapezoidal Ts/2 (z+1)/(z-1) à la place de 1/s pour l’intégrateur.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>FilterMethod</code>
+          </td>
+          <td>Forward Euler</td>
+          <td>Temps discret : le même choix pour le filtre de la dérivée.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>P</code>
+          </td>
+          <td>1</td>
+          <td>Gain proportionnel.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>I</code>
+          </td>
+          <td>1</td>
+          <td>Gain intégral.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>D</code>
+          </td>
+          <td>0</td>
+          <td>Gain dérivé.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>N</code>
+          </td>
+          <td>100</td>
+          <td>Coefficient du filtre de la dérivée. 0 (ou inf) : pas de filtre, le terme dérivé vaut D (e(k) - e(k-1)) / Ts (extension conservée pour les modèles des versions antérieures). Négatif : erreur.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>InitialConditionForIntegrator</code>
+          </td>
+          <td>0</td>
+          <td>Valeur initiale de la sortie de l’intégrateur (unités de la sortie) : un scalaire ou une valeur par élément.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>InitialConditionForFilter</code>
+          </td>
+          <td>0</td>
+          <td>Valeur initiale de l’état du filtre ; sans filtre, la valeur initiale de D e(k-1)/Ts.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>LimitOutput</code>
+          </td>
+          <td>off</td>
+          <td>on : la sortie est limitée à [LowerSaturationLimit, UpperSaturationLimit].</td>
+        </tr>
+        <tr>
+          <td>
+            <code>UpperSaturationLimit</code>
+          </td>
+          <td>inf</td>
+          <td>Limite haute de la sortie.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>LowerSaturationLimit</code>
+          </td>
+          <td>-inf</td>
+          <td>Limite basse de la sortie (pas au-dessus de la limite haute).</td>
+        </tr>
+        <tr>
+          <td>
+            <code>AntiWindupMode</code>
+          </td>
+          <td>none</td>
+          <td>Avec LimitOutput à on : none, back-calculation (Kb (ysat - y) est ajouté à l’entrée de l’intégrateur) ou clamping (l’intégration s’arrête tant que la sortie sature et que l’entrée de l’intégrateur a le signe de la saturation). Sans LimitOutput il n’a pas d’effet.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>Kb</code>
+          </td>
+          <td>1</td>
+          <td>Gain du back-calculation.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <b>Algorithmes</b>
+    </p>
+    <ul>
+      <li>e_in = P e dans la forme idéale (avec un terme P), e sinon. Dérivée : d = N (D e_in - x_F), x_F' = d. Intégrale : x_I' = v, v = I e_in, plus Kb (ysat - y) en back-calculation, ou 0 tant que le clamping s’applique. y = P e + x_I + d, puis ysat = y limité quand LimitOutput est à on.</li>
+      <li>En temps discret, avec c = 0, Ts ou Ts/2 (Forward Euler, Backward Euler, Trapezoidal) : d = N (D e_in - x_F) / (1 + N c_F), x_F devient x_F + Ts d ; la sortie de l’intégrale vaut x_I + c_I v et x_I devient x_I + Ts v. La boucle du back-calculation à travers c_I v est résolue exactement.</li>
+      <li>Un Controller, une Form, un TimeDomain, une méthode ou un AntiWindupMode inconnus, un LimitOutput qui n’est pas un booléen, un N négatif, une limite basse au-dessus de la limite haute, une SampleTime discrète ni positive finie ni -1, ou une condition initiale dont la longueur n’est ni 1 ni la largeur du signal est une erreur.</li>
+    </ul>
+    <p>
+      <b>Équation ou règle</b>
+    </p>
+    <latex>C(s) = P + \frac{I}{s} + D\,\frac{N}{1 + N\frac{1}{s}} \quad \text{(Parallel)}</latex>
+    <latex>C(s) = P\left(1 + \frac{I}{s} + D\,\frac{N}{1 + N\frac{1}{s}}\right) \quad \text{(Ideal)}</latex>
+    <latex>\frac{1}{s} \rightarrow \frac{T_s}{z-1},\ \frac{T_s\,z}{z-1},\ \frac{T_s}{2}\,\frac{z+1}{z-1} \quad \text{(Forward Euler, Backward Euler, Trapezoidal)}</latex>
+    <p>
+      <b>Capacités étendues</b>
+    </p>
+    <p>Génération de code : prise en charge en C et en Rust (signal scalaire). Un PID en temps continu rejoint le second membre RK4 / Dormand-Prince ; avec une dérivée non filtrée (N = 0), ou en temps discret, son état change une fois par pas et le pas généré du modèle prend l’émission Euler.</p>
+    <p>
+      <b>Sources de l’implémentation</b>
+    </p>
+    <source_code label="Manifest" path="modules/nflow_blocks/libraries/continuous/library.json" language="json"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/continuous/PID1dof.cpp" language="cpp"/>
+  </description>
+  <used_function/>
+  <bibliography/>
+  <see_also>
+    <see_also_item>
+      <link linkend="${nflow_blocks}continuous/Integrator">Integrator</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}discrete/DiscreteIntegrator">DiscreteIntegrator</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}continuous/Derivative">Derivative</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}math/Gain">Gain</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}math/Sum">Sum</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>1.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>Le PID complet du standard de fait : Controller, Form, TimeDomain, SampleTime, IntegratorMethod, FilterMethod, conditions initiales, LimitOutput, AntiWindupMode, Kb. Les limites de saturation bornent la sortie (elles bornaient l’intégrale). Nouvelle valeur par défaut N = 100.</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

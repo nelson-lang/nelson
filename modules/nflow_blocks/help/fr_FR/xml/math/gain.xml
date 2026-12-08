@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>fr_FR</language>
-  <keyword>gain</keyword>
-  <keyword_alias>block:gain</keyword_alias>
-  <short_description>Multiplie l entrée par un gain scalaire.</short_description>
+  <keyword>Gain</keyword>
+  <keyword_alias>block:Gain</keyword_alias>
+  <short_description>Multiplie l entrée par un gain scalaire ou vectoriel, élément par élément.</short_description>
   <syntax>
-    <syntax_item>Block type: gain</syntax_item>
+    <syntax_item>Block type: Gain</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -21,7 +21,7 @@
     </param_output_item>
   </param_output>
   <description>
-    <p>Multiplie l entrée par un gain scalaire.</p>
+    <p>Multiplie l entrée par un gain scalaire ou vectoriel, élément par élément.</p>
     <table border="1">
       <tbody>
         <tr>
@@ -37,7 +37,7 @@
         <tr>
           <td>Type</td>
           <td>
-            <code>gain</code>
+            <code>Gain</code>
           </td>
         </tr>
         <tr>
@@ -47,12 +47,19 @@
       </tbody>
     </table>
     <p>
-      <img src="../../../../libraries/math/exports/gain.svg" align="middle"/>
+      <img src="../../../../libraries/math/exports/Gain.svg" align="middle"/>
     </p>
     <p>
       <b>Description</b>
     </p>
-    <p>Multiplie l entrée par un gain scalaire.</p>
+    <p>Multiplie l entrée par un gain constant, élément par élément : <code>y = K.*u</code>, la multiplication élément par élément par défaut du standard de fait.</p>
+    <p>Le gain est un scalaire ou un vecteur : un nombre, une liste comme <code>[1 -1]</code>, un texte d expression comme <code>"[1 -1]"</code> ou <code>"2*K"</code>, ou une variable contenant un tableau. L expansion scalaire s applique des deux côtés :</p>
+    <ul>
+      <li>un gain scalaire multiplie chaque élément de l entrée ; la sortie a la forme de l entrée ;</li>
+      <li>un gain vectoriel appliqué à une entrée scalaire donne une sortie vectorielle avec un élément par élément du gain (<code>u = 2</code>, <code>K = [1 -1]</code> donne <code>[2 -2]</code>) ;</li>
+      <li>un gain vectoriel et une entrée vectorielle de même largeur sont multipliés élément par élément (<code>u = [2 3]</code>, <code>K = [1 -1]</code> donne <code>[2 -3]</code>).</li>
+    </ul>
+    <p>Toute autre combinaison est une erreur signalée avant le début de la simulation, qui nomme le bloc et les deux tailles : un gain vectoriel dont la longueur diffère de la largeur de l entrée (<code>u = [2 3]</code>, <code>K = [1 -1 4]</code>), un gain vectoriel appliqué à une entrée matricielle, ou un gain matriciel.</p>
     <p>
       <b>Ports</b>
     </p>
@@ -111,7 +118,7 @@
       <tbody>
         <tr>
           <td>
-            <code>gain</code>
+            <code>Gain</code>
           </td>
           <td>1</td>
         </tr>
@@ -123,7 +130,7 @@
     <p>Ces clés sérialisées sont exposées par l inspecteur du bloc.</p>
     <ul>
       <li>
-        <code>gain</code>
+        <code>Gain</code>
       </li>
     </ul>
     <p>
@@ -133,7 +140,7 @@
       <tbody>
         <tr>
           <td>Type de bloc</td>
-          <td>gain</td>
+          <td>Gain</td>
         </tr>
         <tr>
           <td>Famille</td>
@@ -166,40 +173,46 @@
     </p>
     <ul>
       <li>Bloc algébrique.</li>
-      <li>Si l entrée 1 est déconnectée, la sortie mémorisée est émise; sinon gain est résolu et multiplié par l entrée.</li>
+      <li>Si l entrée 1 est déconnectée, la sortie mémorisée est émise ; sinon chaque élément de l entrée est multiplié par l élément correspondant du gain, un scalaire d un côté ou de l autre étant étendu.</li>
+      <li>La largeur de sortie est la plus grande entre la largeur de l entrée et la longueur du gain ; elle est fixée avant l exécution.</li>
     </ul>
     <p>
       <b>Équation ou règle</b>
     </p>
-    <latex>y = gain\,u</latex>
+    <latex>y_i = K_i\,u_i</latex>
     <p>
       <b>Capacités et limites</b>
     </p>
     <p>La page décrit le comportement runtime natif observé dans les sources C++ du module. Les phases déclarées indiquent quand le moteur de simulation appelle le bloc.</p>
     <p>Génération de code : prise en charge pour C et Rust.</p>
+    <p>Dans le code généré, un gain vectoriel devient une multiplication scalaire par élément. Un texte de gain portant sur une variable tableau (<code>"N"</code>, <code>"2*N"</code>) est lu comme dans la simulation. Une incohérence de largeur est refusée, de même qu un texte de gain qui ne se résout pas, en nommant le bloc et le paramètre.</p>
     <p>
       <b>Sources d implémentation</b>
     </p>
     <source_code label="Manifest" path="modules/nflow_blocks/libraries/math/library.json" language="json"/>
-    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/math/gain.cpp" language="cpp"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/math/Gain.cpp" language="cpp"/>
   </description>
   <used_function/>
   <bibliography/>
   <see_also>
     <see_also_item>
-      <link linkend="${nflow_blocks}math/bias">bias</link>
+      <link linkend="${nflow_blocks}math/Bias">Bias</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}math/mult">mult</link>
+      <link linkend="${nflow_blocks}math/Product">Product</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}math/sum">sum</link>
+      <link linkend="${nflow_blocks}math/Sum">Sum</link>
     </see_also_item>
   </see_also>
   <history>
     <history_item>
       <history_version>1.0.0</history_version>
       <history_description>initial version</history_description>
+    </history_item>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>gain vectoriel : K.*u élément par élément avec expansion scalaire des deux côtés ; une incohérence de largeur ou un gain matriciel est une erreur (seul le premier élément était lu auparavant)</history_description>
     </history_item>
   </history>
   <authors>

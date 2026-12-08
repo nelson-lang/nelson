@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>Outport</keyword>
+  <keyword_alias>block:Outport</keyword_alias>
+  <short_description>Output port of a model or of a subsystem.</short_description>
+  <syntax>
+    <syntax_item>Block type: Outport</syntax_item>
+  </syntax>
+  <description>
+    <p>Output port of a model or of a subsystem.</p>
+    <table border="1">
+      <tbody>
+        <tr>
+          <td>Module</td>
+          <td><code>nflow_blocks</code></td>
+        </tr>
+        <tr>
+          <td>Library</td>
+          <td>Sink blocks</td>
+        </tr>
+        <tr>
+          <td>Type</td>
+          <td><code>Outport</code></td>
+        </tr>
+        <tr>
+          <td>Label</td>
+          <td>Out</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <img src="../../../../libraries/sink/exports/Outport.svg" align="middle"/>
+    </p>
+    <p><b>Description</b></p>
+    <p>The Outport blocks of a diagram level are its outputs. Inside a subsystem, each Outport is one output port of the SubSystem block, in the order of the <code>Port</code> parameter; at the model level, they are the outputs of the model: the output vector y of <link linkend="${nflow_engine}linmod">linmod</link>, the outputs of generated code and of an exported FMU.</p>
+    <p>Port numbers of one level are integers from 1, each used once: otherwise the run stops with <code>duplicatePortNumber</code> or <code>invalidPortNumber</code>, which name the blocks.</p>
+    <p><b>Ports</b></p>
+    <p><b>Input(s)</b></p>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Port</th>
+          <th>Role</th>
+          <th>Side</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Port_1</td>
+          <td>Signal sent out of the level.</td>
+          <td>left</td>
+        </tr>
+      </tbody>
+    </table>
+    <p><b>Output(s)</b></p>
+    <p>This block declares no output ports.</p>
+    <p><b>Parameters</b></p>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Parameter</th>
+          <th>Default value</th>
+          <th>Meaning</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>Port</code></td>
+          <td>1</td>
+          <td>Number of the port (1..N): sets the order of the outputs of the level. A new Outport takes the next number; deleting one renumbers the others.</td>
+        </tr>
+        <tr>
+          <td><code>name</code></td>
+          <td></td>
+          <td>Name of the port; the block id when empty.</td>
+        </tr>
+        <tr>
+          <td><code>PortDimensions</code></td>
+          <td>-1</td>
+          <td>Dimensions of the signal; -1 inherits them.</td>
+        </tr>
+        <tr>
+          <td><code>OutDataTypeStr</code></td>
+          <td>Inherit: auto</td>
+          <td>Data type of the signal.</td>
+        </tr>
+        <tr>
+          <td><code>SampleTime</code></td>
+          <td>-1</td>
+          <td>Sample time; -1 inherits it.</td>
+        </tr>
+        <tr>
+          <td><code>Unit</code></td>
+          <td>inherit</td>
+          <td>Physical unit of the signal.</td>
+        </tr>
+        <tr>
+          <td><code>InitialOutput</code></td>
+          <td>[]</td>
+          <td>Output of a conditional subsystem before its first run, and after it is disabled when OutputWhenDisabled is reset ([] gives 0).</td>
+        </tr>
+        <tr>
+          <td><code>OutputWhenDisabled</code></td>
+          <td>held</td>
+          <td>held: a disabled enabled (or action) subsystem holds its last output; reset: the output goes back to InitialOutput.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p><b>Block Characteristics</b></p>
+    <table border="1">
+      <tbody>
+        <tr>
+          <td>Block type</td>
+          <td>Outport</td>
+        </tr>
+        <tr>
+          <td>Family</td>
+          <td>Sink blocks</td>
+        </tr>
+        <tr>
+          <td>Phases</td>
+          <td>-</td>
+        </tr>
+      </tbody>
+    </table>
+    <p><b>Algorithms</b></p>
+    <ul>
+      <li>No phase of its own: the SubSystem block reads the signal that feeds it.</li>
+      <li>A disabled enabled or action subsystem holds the output (held), or puts it back to InitialOutput (reset).</li>
+    </ul>
+    <p><b>Extended Capabilities</b></p>
+    <p>Code generation: supported for C and Rust.</p>
+    <p><b>Implementation Sources</b></p>
+    <source_code label="Manifest" path="modules/nflow_blocks/libraries/sink/library.json" language="json"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/sink/Goto.cpp" language="cpp"/>
+  </description>
+  <used_function/>
+  <bibliography/>
+  <see_also>
+    <see_also_item>
+      <link linkend="${nflow_blocks}source/Inport">Inport</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}utility/SubSystem">SubSystem</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}sink/Goto">Goto</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>new block: the output port of a diagram level</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

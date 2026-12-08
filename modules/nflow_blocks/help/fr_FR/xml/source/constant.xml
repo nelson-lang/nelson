@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>fr_FR</language>
-  <keyword>constant</keyword>
-  <keyword_alias>block:constant</keyword_alias>
+  <keyword>Constant</keyword>
+  <keyword_alias>block:Constant</keyword_alias>
   <short_description>Produit une valeur numérique constante.</short_description>
   <syntax>
-    <syntax_item>Block type: constant</syntax_item>
+    <syntax_item>Block type: Constant</syntax_item>
   </syntax>
   <param_output>
     <param_output_item>
@@ -31,7 +31,7 @@
         <tr>
           <td>Type</td>
           <td>
-            <code>constant</code>
+            <code>Constant</code>
           </td>
         </tr>
         <tr>
@@ -41,7 +41,7 @@
       </tbody>
     </table>
     <p>
-      <img src="../../../../libraries/source/exports/constant.svg" align="middle"/>
+      <img src="../../../../libraries/source/exports/Constant.svg" align="middle"/>
     </p>
     <p>
       <b>Description</b>
@@ -88,9 +88,15 @@
       <tbody>
         <tr>
           <td>
-            <code>value</code>
+            <code>Value</code>
           </td>
           <td>1</td>
+        </tr>
+        <tr>
+          <td>
+            <code>OutDataType</code>
+          </td>
+          <td>double</td>
         </tr>
       </tbody>
     </table>
@@ -100,7 +106,10 @@
     <p>Ces clés sérialisées sont exposées par l inspecteur du bloc.</p>
     <ul>
       <li>
-        <code>value</code>
+        <code>Value</code>
+      </li>
+      <li>
+        <code>OutDataType</code>
       </li>
     </ul>
     <p>
@@ -110,7 +119,7 @@
       <tbody>
         <tr>
           <td>Type de bloc</td>
-          <td>constant</td>
+          <td>Constant</td>
         </tr>
         <tr>
           <td>Famille</td>
@@ -143,12 +152,12 @@
     </p>
     <ul>
       <li>Bloc OUTPUT sans entrée.</li>
-      <li>value est résolu numériquement et écrit à chaque phase de sortie.</li>
+      <li>Value est résolu numériquement et écrit à chaque phase de sortie.</li>
     </ul>
     <p>
       <b>Équation ou règle</b>
     </p>
-    <latex>y = value</latex>
+    <latex>y = Value</latex>
     <p>
       <b>Capacités et limites</b>
     </p>
@@ -158,19 +167,19 @@
       <b>Sources d implémentation</b>
     </p>
     <source_code label="Manifest" path="modules/nflow_blocks/libraries/source/library.json" language="json"/>
-    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/source/constant.cpp" language="cpp"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/source/Constant.cpp" language="cpp"/>
   </description>
   <used_function/>
   <bibliography/>
   <see_also>
     <see_also_item>
-      <link linkend="${nflow_blocks}source/step">step</link>
+      <link linkend="${nflow_blocks}source/Step">Step</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}source/ramp">ramp</link>
+      <link linkend="${nflow_blocks}source/Ramp">Ramp</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}source/sine">sine</link>
+      <link linkend="${nflow_blocks}source/Sin">Sin</link>
     </see_also_item>
   </see_also>
   <history>

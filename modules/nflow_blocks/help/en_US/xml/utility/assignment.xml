@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>en_US</language>
-  <keyword>assignment</keyword>
-  <keyword_alias>block:assignment</keyword_alias>
+  <keyword>Assignment</keyword>
+  <keyword_alias>block:Assignment</keyword_alias>
   <short_description>Writes elements into a signal: out = base with out[Indices] = values.</short_description>
   <syntax>
-    <syntax_item>Block type: assignment</syntax_item>
+    <syntax_item>Block type: Assignment</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -26,11 +26,11 @@
       <tbody>
         <tr><td>Module</td><td><code>nflow_blocks</code></td></tr>
         <tr><td>Library</td><td>Utility</td></tr>
-        <tr><td>Type</td><td><code>assignment</code></td></tr>
+        <tr><td>Type</td><td><code>Assignment</code></td></tr>
         <tr><td>Label</td><td>Assignment</td></tr>
       </tbody>
     </table>
-    <p><img src="../../../../libraries/utility/exports/assignment.svg" align="middle"/></p>
+    <p><img src="../../../../libraries/utility/exports/Assignment.svg" align="middle"/></p>
     <p><b>Description</b></p>
     <p>Writes elements into a signal (Assignment). Port 0 is the base signal; its width sets the output width; port 1 carries the replacement values. <code>Indices</code> (1-based) selects which base elements are overwritten by the successive values: <code>out = base</code>, then <code>out[Indices[k]] = values[k]</code>. Elements not listed pass through unchanged. Simulation-only (vector-shape routing, like reshape / selector): no scalar code-generation path.</p>
     <p><b>Ports</b></p>
@@ -59,7 +59,7 @@
     <p><b>Block Characteristics</b></p>
     <table border="1">
       <tbody>
-        <tr><td>Block type</td><td>assignment</td></tr>
+        <tr><td>Block type</td><td>Assignment</td></tr>
         <tr><td>Family</td><td>Utility</td></tr>
         <tr><td>Rendered size</td><td>90 x 60</td></tr>
         <tr><td>Phases</td><td>ALGEBRAIC</td></tr>
@@ -76,7 +76,7 @@
     <p>Code generation: supported for C and Rust.</p>
     <p><b>Implementation Sources</b></p>
     <source_code label="Manifest" path="modules/nflow_blocks/libraries/utility/library.json" language="json"/>
-    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/routing/assignment.cpp" language="cpp"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/routing/Assignment.cpp" language="cpp"/>
   </description>
   <used_function/>
   <bibliography/>
@@ -84,15 +84,15 @@
     <example_item>
       <example_item_type>nelson</example_item_type>
       <example_item_description>base [1 2 3 4], values [90 70], Indices [2 4] -&gt; [1 90 3 70].</example_item_description>
-      <example_item_data><![CDATA[d.blocks={ struct('id','b','type','constant','inputs',0,'outputs',1,'params',struct('Value',[1 2 3 4])), struct('id','v','type','constant','inputs',0,'outputs',1,'params',struct('Value',[90 70])), struct('id','a','type','assignment','inputs',2,'outputs',1,'params',struct('Indices',[2 4])), struct('id','w','type','toWorkspace','inputs',1,'outputs',0,'params',struct('VariableName','y','SaveFormat','Array')) };
+      <example_item_data><![CDATA[d.blocks={ struct('id','b','type','Constant','inputs',0,'outputs',1,'params',struct('Value',[1 2 3 4])), struct('id','v','type','Constant','inputs',0,'outputs',1,'params',struct('Value',[90 70])), struct('id','a','type','Assignment','inputs',2,'outputs',1,'params',struct('Indices',[2 4])), struct('id','w','type','ToWorkspace','inputs',1,'outputs',0,'params',struct('VariableName','y','SaveFormat','Array')) };
 d.connections={ struct('from','b','to','a','fromIndex',0,'toIndex',0), struct('from','v','to','a','fromIndex',0,'toIndex',1), struct('from','a','to','w','fromIndex',0,'toIndex',0) };
 d.sampleTime=0.1; d.duration=0.1; d.solver='discrete'; d.variables=struct();
 r=jsondecode(__nflow_simulate__(jsonencode(d)));]]></example_item_data>
     </example_item>
   </examples>
   <see_also>
-    <see_also_item><link linkend="${nflow_blocks}utility/selector">selector</link></see_also_item>
-    <see_also_item><link linkend="${nflow_blocks}utility/reshape">reshape</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}utility/Selector">Selector</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}utility/Reshape">Reshape</link></see_also_item>
   </see_also>
   <history>
     <history_item>

@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>fr_FR</language>
-  <keyword>wrapToZero</keyword>
-  <keyword_alias>block:wrapToZero</keyword_alias>
+  <keyword>WrapToZero</keyword>
+  <keyword_alias>block:WrapToZero</keyword_alias>
   <short_description>Sort 0 quand l entrée atteint Threshold, sinon la transmet telle quelle.</short_description>
   <syntax>
-    <syntax_item>Type de bloc : wrapToZero</syntax_item>
+    <syntax_item>Type de bloc : WrapToZero</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -26,11 +26,11 @@
       <tbody>
         <tr><td>Module</td><td><code>nflow_blocks</code></td></tr>
         <tr><td>Bibliothèque</td><td>Opérations mathématiques</td></tr>
-        <tr><td>Type</td><td><code>wrapToZero</code></td></tr>
+        <tr><td>Type</td><td><code>WrapToZero</code></td></tr>
         <tr><td>Libellé</td><td>Wrap To Zero</td></tr>
       </tbody>
     </table>
-    <p><img src="../../../../libraries/math/exports/wrapToZero.svg" align="middle"/></p>
+    <p><img src="../../../../libraries/math/exports/WrapToZero.svg" align="middle"/></p>
     <p><b>Description</b></p>
     <p>Sort 0 quand l'entrée atteint ou dépasse <code>Threshold</code>, sinon transmet l'entrée inchangée (Wrap To Zéro). Retour algébrique pur, élément par élément.</p>
     <p><b>Ports</b></p>
@@ -58,7 +58,7 @@
     <p><b>Caractéristiques du bloc</b></p>
     <table border="1">
       <tbody>
-        <tr><td>Type de bloc</td><td>wrapToZero</td></tr>
+        <tr><td>Type de bloc</td><td>WrapToZero</td></tr>
         <tr><td>Famille</td><td>Opérations mathématiques</td></tr>
         <tr><td>Taille rendue</td><td>80 x 80</td></tr>
         <tr><td>Phases</td><td>ALGEBRAIC</td></tr>
@@ -76,7 +76,7 @@
     <p><b>Sources d implémentation</b></p>
     <p>Génération de code : prise en charge pour C et Rust.</p>
     <source_code label="Manifest" path="modules/nflow_blocks/libraries/math/library.json" language="json"/>
-    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/math/wrapToZero.cpp" language="cpp"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/math/WrapToZero.cpp" language="cpp"/>
   </description>
   <used_function/>
   <bibliography/>
@@ -84,15 +84,15 @@
     <example_item>
       <example_item_type>nelson</example_item_type>
       <example_item_description>Avec Threshold = 5 : l'entrée 7 est ramenée a 0, l'entrée 3 passe.</example_item_description>
-      <example_item_data><![CDATA[d.blocks={ struct('id','c','type','constant','inputs',0,'outputs',1,'params',struct('Value',7)), struct('id','g','type','wrapToZero','inputs',1,'outputs',1,'params',struct('Threshold',5)), struct('id','w','type','toWorkspace','inputs',1,'outputs',0,'params',struct('VariableName','y','SaveFormat','Array')) };
+      <example_item_data><![CDATA[d.blocks={ struct('id','c','type','Constant','inputs',0,'outputs',1,'params',struct('Value',7)), struct('id','g','type','WrapToZero','inputs',1,'outputs',1,'params',struct('Threshold',5)), struct('id','w','type','ToWorkspace','inputs',1,'outputs',0,'params',struct('VariableName','y','SaveFormat','Array')) };
 d.connections={ struct('from','c','to','g','fromIndex',0,'toIndex',0), struct('from','g','to','w','fromIndex',0,'toIndex',0) };
 d.sampleTime=0.1; d.duration=0.2; d.solver='discrete'; d.variables=struct();
 r=jsondecode(__nflow_simulate__(jsonencode(d)));]]></example_item_data>
     </example_item>
   </examples>
   <see_also>
-    <see_also_item><link linkend="${nflow_blocks}nonlinear/saturation">saturation</link></see_also_item>
-    <see_also_item><link linkend="${nflow_blocks}nonlinear/deadZone">deadZone</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}nonlinear/Saturate">Saturate</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}nonlinear/DeadZone">DeadZone</link></see_also_item>
   </see_also>
   <history>
     <history_item>

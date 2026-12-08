@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>en_US</language>
-  <keyword>toWorkspace</keyword>
-<keyword_alias>block:toWorkspace</keyword_alias>
+  <keyword>ToWorkspace</keyword>
+<keyword_alias>block:ToWorkspace</keyword_alias>
   <short_description>Writes the input signal to a Nelson workspace variable.</short_description>
   <syntax>
-    <syntax_item>Block type: toWorkspace</syntax_item>
+    <syntax_item>Block type: ToWorkspace</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -17,7 +17,7 @@
   <description>
     <p>Accumulates its input signal at major simulation steps and, when the simulation stops, writes it into the base-workspace variable <code>VariableName</code>.</p>
     <p>
-      <img src="../../../../libraries/sink/exports/toWorkspace.svg" align="middle"/>
+      <img src="../../../../libraries/sink/exports/ToWorkspace.svg" align="middle"/>
     </p>
     <p><code>Decimation</code> keeps one sample out of k (starting with the first). <code>MaxDataPoints</code> keeps only the last N decimated samples (<code>inf</code> keeps everything). <code>SaveFormat</code> selects the variable layout:</p>
     <ul>
@@ -77,7 +77,7 @@
       <tbody>
         <tr>
           <td>Block type</td>
-          <td>toWorkspace</td>
+          <td>ToWorkspace</td>
         </tr>
         <tr>
           <td>Family</td>
@@ -99,7 +99,7 @@
     </table>
     <p>Code generation: supported for C and Rust.</p>
     <source_code label="Manifest" path="modules/nflow_blocks/libraries/sink/library.json" language="json"/>
-    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/sink/toWorkspace.cpp" language="cpp"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/sink/ToWorkspace.cpp" language="cpp"/>
   </description>
   <used_function/>
   <bibliography/>
@@ -112,10 +112,10 @@
   </examples>
   <see_also>
     <see_also_item>
-      <link linkend="${nflow_blocks}source/fromWorkspace">fromWorkspace</link>
+      <link linkend="${nflow_blocks}source/FromWorkspace">FromWorkspace</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}sink/scope">scope</link>
+      <link linkend="${nflow_blocks}sink/Scope">Scope</link>
     </see_also_item>
   </see_also>
   <history>

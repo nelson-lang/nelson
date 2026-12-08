@@ -100,39 +100,39 @@
       <tbody>
         <tr>
           <td>
-            <code>xMin</code>
+            <code>XMin</code>
           </td>
-          <td/>
+          <td></td>
         </tr>
         <tr>
           <td>
-            <code>xMax</code>
+            <code>XMax</code>
           </td>
-          <td/>
+          <td></td>
         </tr>
         <tr>
           <td>
-            <code>yMin</code>
+            <code>YMin</code>
           </td>
-          <td/>
+          <td></td>
         </tr>
         <tr>
           <td>
-            <code>yMax</code>
+            <code>YMax</code>
           </td>
-          <td/>
+          <td></td>
         </tr>
         <tr>
           <td>
-            <code>zMin</code>
+            <code>ZMin</code>
           </td>
-          <td/>
+          <td></td>
         </tr>
         <tr>
           <td>
-            <code>zMax</code>
+            <code>ZMax</code>
           </td>
-          <td/>
+          <td></td>
         </tr>
         <tr>
           <td>
@@ -148,13 +148,13 @@
         </tr>
         <tr>
           <td>
-            <code>rotationX</code>
+            <code>RotationX</code>
           </td>
           <td>30</td>
         </tr>
         <tr>
           <td>
-            <code>rotationY</code>
+            <code>RotationY</code>
           </td>
           <td>45</td>
         </tr>
@@ -166,22 +166,22 @@
     <p>Ces clés sérialisées sont exposées par l inspecteur du bloc.</p>
     <ul>
       <li>
-        <code>xMin</code>
+        <code>XMin</code>
       </li>
       <li>
-        <code>xMax</code>
+        <code>XMax</code>
       </li>
       <li>
-        <code>yMin</code>
+        <code>YMin</code>
       </li>
       <li>
-        <code>yMax</code>
+        <code>YMax</code>
       </li>
       <li>
-        <code>zMin</code>
+        <code>ZMin</code>
       </li>
       <li>
-        <code>zMax</code>
+        <code>ZMax</code>
       </li>
       <li>
         <code>width</code>
@@ -190,10 +190,10 @@
         <code>height</code>
       </li>
       <li>
-        <code>rotationX</code>
+        <code>RotationX</code>
       </li>
       <li>
-        <code>rotationY</code>
+        <code>RotationY</code>
       </li>
     </ul>
     <p>
@@ -254,7 +254,7 @@
   <bibliography/>
   <see_also>
     <see_also_item>
-      <link linkend="${nflow_blocks}sink/scope">scope</link>
+      <link linkend="${nflow_blocks}sink/Scope">Scope</link>
     </see_also_item>
     <see_also_item>
       <link linkend="${nflow_blocks}sink/xyScope">xyScope</link>

@@ -164,10 +164,10 @@
   <bibliography/>
   <see_also>
     <see_also_item>
-      <link linkend="${nflow_blocks}continuous/integrator">integrator</link>
+      <link linkend="${nflow_blocks}continuous/Integrator">Integrator</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}continuous/stateSpace">stateSpace</link>
+      <link linkend="${nflow_blocks}continuous/StateSpace">StateSpace</link>
     </see_also_item>
   </see_also>
   <history>

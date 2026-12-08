@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>en_US</language>
-  <keyword>prelookup</keyword>
-  <keyword_alias>block:prelookup</keyword_alias>
+  <keyword>PreLookup</keyword>
+  <keyword_alias>block:PreLookup</keyword_alias>
   <short_description>Computes the interval index k and fraction f for a shared breakpoint search.</short_description>
   <syntax>
-    <syntax_item>Block type: prelookup</syntax_item>
+    <syntax_item>Block type: PreLookup</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -26,13 +26,13 @@
       <tbody>
         <tr><td>Module</td><td><code>nflow_blocks</code></td></tr>
         <tr><td>Library</td><td>Lookup Tables</td></tr>
-        <tr><td>Type</td><td><code>prelookup</code></td></tr>
+        <tr><td>Type</td><td><code>PreLookup</code></td></tr>
         <tr><td>Label</td><td>Prelookup</td></tr>
       </tbody>
     </table>
-    <p><img src="../../../../libraries/lookup/exports/prelookup.svg" align="middle"/></p>
+    <p><img src="../../../../libraries/lookup/exports/PreLookup.svg" align="middle"/></p>
     <p><b>Description</b></p>
-    <p>Given a scalar input <code>u</code> and the strictly increasing <code>BreakpointsForDimension1</code> vector, computes the interval index k with bp[k] &lt;= u &lt; bp[k+1] and the fraction f = (u - bp[k]) / (bp[k+1] - bp[k]). The output is the 2-element vector <code>[k, f]</code>, which one or more <code>interpolationPrelookup</code> blocks can reuse to interpolate several tables without repeating the interval search.</p>
+    <p>Given a scalar input <code>u</code> and the strictly increasing <code>BreakpointsForDimension1</code> vector, computes the interval index k with bp[k] &lt;= u &lt; bp[k+1] and the fraction f = (u - bp[k]) / (bp[k+1] - bp[k]). The output is the 2-element vector <code>[k, f]</code>, which one or more <code>Interpolation_n-D</code> blocks can reuse to interpolate several tables without repeating the interval search.</p>
     <p>Out-of-range inputs are clipped: below the first breakpoint gives [0, 0]; at or above the last gives [N-2, 1]. Code generation is supported for C and Rust (the vector-expansion pass lowers the block into scalar helpers).</p>
     <p><b>Ports</b></p>
     <p><b>Input(s)</b></p>
@@ -59,7 +59,7 @@
     <p><b>Block Characteristics</b></p>
     <table border="1">
       <tbody>
-        <tr><td>Block type</td><td>prelookup</td></tr>
+        <tr><td>Block type</td><td>PreLookup</td></tr>
         <tr><td>Family</td><td>Lookup Tables</td></tr>
         <tr><td>Rendered size</td><td>90 x 80</td></tr>
         <tr><td>Phases</td><td>ALGEBRAIC</td></tr>
@@ -77,7 +77,7 @@
     <p>Code generation: supported for C and Rust.</p>
     <p><b>Implementation Sources</b></p>
     <source_code label="Manifest" path="modules/nflow_blocks/libraries/lookup/library.json" language="json"/>
-    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/lookup/prelookup.cpp" language="cpp"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/lookup/PreLookup.cpp" language="cpp"/>
   </description>
   <used_function/>
   <bibliography/>
@@ -85,15 +85,15 @@
     <example_item>
       <example_item_type>nelson</example_item_type>
       <example_item_description>Prelookup u = 2.5 over [0 1 2 3 4], then interpolate table [0 1 4 9 16] -&gt; 6.5.</example_item_description>
-      <example_item_data><![CDATA[d.blocks={ struct('id','c','type','constant','inputs',0,'outputs',1,'params',struct('Value',2.5)), struct('id','pl','type','prelookup','inputs',1,'outputs',1,'params',struct('BreakpointsForDimension1',[0 1 2 3 4])), struct('id','ip','type','interpolationPrelookup','inputs',1,'outputs',1,'params',struct('Table',[0 1 4 9 16])), struct('id','w','type','toWorkspace','inputs',1,'outputs',0,'params',struct('VariableName','y','SaveFormat','Array')) };
+      <example_item_data><![CDATA[d.blocks={ struct('id','c','type','Constant','inputs',0,'outputs',1,'params',struct('Value',2.5)), struct('id','pl','type','PreLookup','inputs',1,'outputs',1,'params',struct('BreakpointsForDimension1',[0 1 2 3 4])), struct('id','ip','type','Interpolation_n-D','inputs',1,'outputs',1,'params',struct('Table',[0 1 4 9 16])), struct('id','w','type','ToWorkspace','inputs',1,'outputs',0,'params',struct('VariableName','y','SaveFormat','Array')) };
 d.connections={ struct('from','c','to','pl','fromIndex',0,'toIndex',0), struct('from','pl','to','ip','fromIndex',0,'toIndex',0), struct('from','ip','to','w','fromIndex',0,'toIndex',0) };
 d.sampleTime=0.1; d.duration=0.2; d.solver='discrete'; d.variables=struct();
 r=jsondecode(__nflow_simulate__(jsonencode(d)));]]></example_item_data>
     </example_item>
   </examples>
   <see_also>
-    <see_also_item><link linkend="${nflow_blocks}lookup/interpolationPrelookup">interpolationPrelookup</link></see_also_item>
-    <see_also_item><link linkend="${nflow_blocks}lookup/lookup1D">lookup1D</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}lookup/Interpolation_n-D">Interpolation_n-D</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}lookup/Lookup_n-D">Lookup_n-D</link></see_also_item>
   </see_also>
   <history>
     <history_item>

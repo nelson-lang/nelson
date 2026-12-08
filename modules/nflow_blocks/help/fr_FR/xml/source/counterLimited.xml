@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>fr_FR</language>
-  <keyword>counterLimited</keyword>
-  <keyword_alias>block:counterLimited</keyword_alias>
+  <keyword>CounterLimited</keyword>
+  <keyword_alias>block:CounterLimited</keyword_alias>
   <short_description>Compteur incremental qui revient à 0 dès qu il atteint UpperLimit.</short_description>
   <syntax>
-    <syntax_item>Type de bloc : counterLimited</syntax_item>
+    <syntax_item>Type de bloc : CounterLimited</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -26,11 +26,11 @@
       <tbody>
         <tr><td>Module</td><td><code>nflow_blocks</code></td></tr>
         <tr><td>Bibliothèque</td><td>Source</td></tr>
-        <tr><td>Type</td><td><code>counterLimited</code></td></tr>
+        <tr><td>Type</td><td><code>CounterLimited</code></td></tr>
         <tr><td>Libellé</td><td>Counter Limited</td></tr>
       </tbody>
     </table>
-    <p><img src="../../../../libraries/source/exports/counterLimited.svg" align="middle"/></p>
+    <p><img src="../../../../libraries/source/exports/CounterLimited.svg" align="middle"/></p>
     <p><b>Description</b></p>
     <p>Un compteur incremental sans entrée qui se replie a un plafond configurable. Démarre a 0 et s'incrémente de 1 à chaque pas ; une fois <code>UpperLimit</code> atteint, il revient à 0 au pas suivant, donc la sortie balaie 0, 1, ..., UpperLimit, 0, ...</p>
     <p><b>Ports</b></p>
@@ -52,7 +52,7 @@
     <p><b>Caractéristiques du bloc</b></p>
     <table border="1">
       <tbody>
-        <tr><td>Type de bloc</td><td>counterLimited</td></tr>
+        <tr><td>Type de bloc</td><td>CounterLimited</td></tr>
         <tr><td>Famille</td><td>Source</td></tr>
         <tr><td>Taille rendue</td><td>80 x 80</td></tr>
         <tr><td>Phases</td><td>INIT, OUTPUT, UPDATE</td></tr>
@@ -70,7 +70,7 @@
     <p><b>Sources d implémentation</b></p>
     <p>Génération de code : prise en charge pour C et Rust.</p>
     <source_code label="Manifest" path="modules/nflow_blocks/libraries/source/library.json" language="json"/>
-    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/source/counterLimited.cpp" language="cpp"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/source/CounterLimited.cpp" language="cpp"/>
   </description>
   <used_function/>
   <bibliography/>
@@ -78,14 +78,14 @@
     <example_item>
       <example_item_type>nelson</example_item_type>
       <example_item_description>Un compteur limite à 3 parcourt 0,1,2,3,0,1,...</example_item_description>
-      <example_item_data><![CDATA[d.blocks={ struct('id','c','type','counterLimited','inputs',0,'outputs',1,'params',struct('UpperLimit',3)), struct('id','w','type','toWorkspace','inputs',1,'outputs',0,'params',struct('VariableName','y','SaveFormat','Array')) };
+      <example_item_data><![CDATA[d.blocks={ struct('id','c','type','CounterLimited','inputs',0,'outputs',1,'params',struct('UpperLimit',3)), struct('id','w','type','ToWorkspace','inputs',1,'outputs',0,'params',struct('VariableName','y','SaveFormat','Array')) };
 d.connections={ struct('from','c','to','w','fromIndex',0,'toIndex',0) };
 d.sampleTime=0.1; d.duration=1.0; d.solver='discrete'; d.variables=struct();
 r=jsondecode(__nflow_simulate__(jsonencode(d)));]]></example_item_data>
     </example_item>
   </examples>
   <see_also>
-    <see_also_item><link linkend="${nflow_blocks}source/counterFreeRunning">counterFreeRunning</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}source/CounterFree-Running">CounterFree-Running</link></see_also_item>
   </see_also>
   <history>
     <history_item>

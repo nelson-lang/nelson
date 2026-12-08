@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>fr_FR</language>
-  <keyword>relationalOperator</keyword>
-  <keyword_alias>block:relationalOperator</keyword_alias>
+  <keyword>RelationalOperator</keyword>
+  <keyword_alias>block:RelationalOperator</keyword_alias>
   <short_description>Compare deux signaux d entrée.</short_description>
   <syntax>
-    <syntax_item>Block type: relationalOperator</syntax_item>
+    <syntax_item>Block type: RelationalOperator</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -37,7 +37,7 @@
         <tr>
           <td>Type</td>
           <td>
-            <code>relationalOperator</code>
+            <code>RelationalOperator</code>
           </td>
         </tr>
         <tr>
@@ -47,12 +47,12 @@
       </tbody>
     </table>
     <p>
-      <img src="../../../../libraries/logic/exports/relationalOperator.svg" align="middle"/>
+      <img src="../../../../libraries/logic/exports/RelationalOperator.svg" align="middle"/>
     </p>
     <p>
       <b>Description</b>
     </p>
-    <p>Compare deux signaux d entrée.</p>
+    <p>Compare deux signaux d'entrée et produit 1 quand <code>u1 Operator u2</code> est vrai, sinon 0.</p>
     <p>
       <b>Ports</b>
     </p>
@@ -117,9 +117,9 @@
       <tbody>
         <tr>
           <td>
-            <code>operator</code>
+            <code>Operator</code>
           </td>
-          <td>ge</td>
+          <td>&gt;=</td>
         </tr>
       </tbody>
     </table>
@@ -129,7 +129,7 @@
     <p>Ces clés sérialisées sont exposées par l inspecteur du bloc.</p>
     <ul>
       <li>
-        <code>operator</code>
+        <code>Operator</code>
       </li>
     </ul>
     <p>
@@ -139,7 +139,7 @@
       <tbody>
         <tr>
           <td>Type de bloc</td>
-          <td>relationalOperator</td>
+          <td>RelationalOperator</td>
         </tr>
         <tr>
           <td>Famille</td>
@@ -172,13 +172,14 @@
     </p>
     <ul>
       <li>Bloc algébrique. L entrée 1 est requise.</li>
-      <li>Les opérateurs pris en charge sont ge, gt et ne; les valeurs inconnues reviennent à ge.</li>
+      <li><code>Operator</code> vaut <code>==</code>, <code>~=</code>, <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;=</code> et <code>&gt;</code> ; <code>~=</code> est l'inégalité.</li>
+      <li>Toute autre valeur est refusée avant une simulation, avant une génération de code et par NFlow.validate, avec une erreur qui nomme la valeur attendue (voir block_names).</li>
       <li>L entrée 2 vaut 0 par défaut si elle est déconnectée.</li>
     </ul>
     <p>
       <b>Équation ou règle</b>
     </p>
-    <latex>y = \operatorname{compare}(u_1,\,u_2,\,operator)</latex>
+    <latex>y = \begin{cases} 1, &amp; u_1 \;\mathrm{Operator}\; u_2 \\ 0, &amp; \mathrm{sinon} \end{cases} \qquad \mathrm{Operator} \in \{=\!=,\; \neq,\; &lt;,\; \le,\; \ge,\; &gt;\}</latex>
     <p>
       <b>Capacités et limites</b>
     </p>
@@ -188,25 +189,29 @@
       <b>Sources d implémentation</b>
     </p>
     <source_code label="Manifest" path="modules/nflow_blocks/libraries/logic/library.json" language="json"/>
-    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/logic/relationalOperator.cpp" language="cpp"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/logic/RelationalOperator.cpp" language="cpp"/>
   </description>
   <used_function/>
   <bibliography/>
   <see_also>
     <see_also_item>
-      <link linkend="${nflow_blocks}logic/compareToConstant">compareToConstant</link>
+      <link linkend="${nflow_blocks}logic/CompareToConstant">CompareToConstant</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}logic/compareToZero">compareToZero</link>
+      <link linkend="${nflow_blocks}logic/CompareToZero">CompareToZero</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}utility/switch">switch</link>
+      <link linkend="${nflow_blocks}utility/Switch">Switch</link>
     </see_also_item>
   </see_also>
   <history>
     <history_item>
       <history_version>1.0.0</history_version>
       <history_description>initial version</history_description>
+    </history_item>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>valeurs de paramètres du standard de fait : ==, ~=, &lt;, &lt;=, &gt;=, &gt;</history_description>
     </history_item>
   </history>
   <authors>

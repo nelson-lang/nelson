@@ -4,7 +4,7 @@
   <language>en_US</language>
   <keyword>chirp</keyword>
   <keyword_alias>block:chirp</keyword_alias>
-  <short_description>Generates a sine chirp from f0 to f1.</short_description>
+  <short_description>Generates a sine chirp from f1 to f2.</short_description>
   <syntax>
     <syntax_item>Block type: chirp</syntax_item>
   </syntax>
@@ -15,7 +15,7 @@
     </param_output_item>
   </param_output>
   <description>
-    <p>Generates a sine chirp from f0 to f1.</p>
+    <p>Generates a sine chirp from f1 to f2.</p>
     <table border="1">
       <tbody>
         <tr>
@@ -46,7 +46,7 @@
     <p>
       <b>Description</b>
     </p>
-    <p>Frequency-swept sinusoidal signal (chirp) from f0 to f1 over a duration.</p>
+    <p>Frequency-swept sinusoidal signal (chirp) from f1 to f2 over a duration.</p>
     <p>
       <b>Ports</b>
     </p>
@@ -88,7 +88,7 @@
       <tbody>
         <tr>
           <td>
-            <code>f0</code>
+            <code>Amplitude</code>
           </td>
           <td>1</td>
         </tr>
@@ -96,19 +96,19 @@
           <td>
             <code>f1</code>
           </td>
-          <td>10</td>
-        </tr>
-        <tr>
-          <td>
-            <code>k</code>
-          </td>
           <td>1</td>
         </tr>
         <tr>
           <td>
-            <code>phase</code>
+            <code>f2</code>
           </td>
-          <td>0</td>
+          <td>10</td>
+        </tr>
+        <tr>
+          <td>
+            <code>T</code>
+          </td>
+          <td>10</td>
         </tr>
       </tbody>
     </table>
@@ -118,16 +118,16 @@
     <p>These serialized keys are exposed by the block inspector.</p>
     <ul>
       <li>
-        <code>f0</code>
+        <code>Amplitude</code>
       </li>
       <li>
         <code>f1</code>
       </li>
       <li>
-        <code>k</code>
+        <code>f2</code>
       </li>
       <li>
-        <code>phase</code>
+        <code>T</code>
       </li>
     </ul>
     <p>
@@ -170,13 +170,13 @@
     </p>
     <ul>
       <li>OUTPUT block with no inputs.</li>
-      <li>The native runtime derives k from f0, f1, and max(t1, 0.001).</li>
-      <li>The manifest k parameter is visual/configuration metadata; the native handler computes the sweep rate.</li>
+      <li>The native runtime derives k from f1, f2, and max(T, 0.001).</li>
+      <li>k is not a parameter: the native handler computes the sweep rate k = (f2 - f1) / T.</li>
     </ul>
     <p>
       <b>Equation or Rule</b>
     </p>
-    <latex>y = amp\,\sin\left(2\pi\left(f_0 t + \frac{1}{2} k t^2\right)\right)</latex>
+    <latex>y = Amplitude\,\sin\left(2\pi\left(f_1 t + \frac{1}{2} k t^2\right)\right)</latex>
     <p>
       <b>Extended Capabilities</b>
     </p>
@@ -192,10 +192,10 @@
   <bibliography/>
   <see_also>
     <see_also_item>
-      <link linkend="${nflow_blocks}source/sine">sine</link>
+      <link linkend="${nflow_blocks}source/Sin">Sin</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}source/noise">noise</link>
+      <link linkend="${nflow_blocks}source/UniformRandomNumber">UniformRandomNumber</link>
     </see_also_item>
   </see_also>
   <history>

@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>MinMax</keyword>
+  <keyword_alias>block:MinMax</keyword_alias>
+  <short_description>Minimum ou maximum des entrées, ou des éléments d'une entrée.</short_description>
+  <syntax>
+    <syntax_item>Type de bloc : MinMax</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>ports d'entrée</param_name>
+      <param_description>Inputs port(s) d entrée (1 par défaut).</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>ports de sortie</param_name>
+      <param_description>1 port(s) de sortie déclare(s).</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>Minimum ou maximum des entrées, ou des éléments d'une entrée.</p>
+    <table border="1">
+      <tbody>
+        <tr><td>Module</td><td><code>nflow_blocks</code></td></tr>
+        <tr><td>Bibliothèque</td><td>Blocs mathématiques</td></tr>
+        <tr><td>Type</td><td><code>MinMax</code></td></tr>
+        <tr><td>Libellé</td><td>MinMax</td></tr>
+      </tbody>
+    </table>
+    <p><img src="../../../../libraries/math/exports/MinMax.svg" align="middle"/></p>
+    <p><b>Description</b></p>
+    <p><code>Function</code> choisit <code>min</code> ou <code>max</code>. <code>Inputs</code> donne le nombre de ports d'entrée. Avec une seule entrée, le bloc donne le minimum ou le maximum des éléments de cette entrée (un scalaire). Avec deux entrées ou plus, il travaille élément par élément, avec expansion des scalaires : chaque élément de sortie est le minimum ou le maximum des éléments correspondants des entrées.</p>
+    <p>Les signaux entiers, int64 et uint64 compris, sont comparés exactement.</p>
+    <p><b>Ports</b></p>
+    <p><b>Entrée(s)</b></p>
+    <table border="1">
+      <thead><tr><th>Port</th><th>Rôle</th><th>Cote</th><th>Position</th></tr></thead>
+      <tbody>
+        <tr><td>Port_1 ... Port_N</td><td>Signaux numériques lus par le bloc (N = Inputs).</td><td>gauche</td><td>répartis régulièrement</td></tr>
+      </tbody>
+    </table>
+    <p><b>Sortie(s)</b></p>
+    <table border="1">
+      <thead><tr><th>Port</th><th>Rôle</th><th>Cote</th><th>Position</th></tr></thead>
+      <tbody>
+        <tr><td>Port_1</td><td>Minimum ou maximum.</td><td>droite</td><td>x=80, y=40</td></tr>
+      </tbody>
+    </table>
+    <p><b>Paramètres</b></p>
+    <table border="1">
+      <thead><tr><th>Paramètre</th><th>Valeur par défaut</th></tr></thead>
+      <tbody>
+        <tr><td><code>Function</code></td><td>min</td></tr>
+        <tr><td><code>Inputs</code></td><td>1</td></tr>
+      </tbody>
+    </table>
+    <p><b>Caractéristiques du bloc</b></p>
+    <table border="1">
+      <tbody>
+        <tr><td>Type de bloc</td><td>MinMax</td></tr>
+        <tr><td>Famille</td><td>Blocs mathématiques</td></tr>
+        <tr><td>Taille rendue</td><td>80 x 80</td></tr>
+        <tr><td>Phases</td><td>ALGEBRAIC</td></tr>
+        <tr><td>État interne ou historique</td><td>non</td></tr>
+        <tr><td>Type de données du signal</td><td>double, single et types entiers</td></tr>
+      </tbody>
+    </table>
+    <p><b>Algorithmes</b></p>
+    <ul>
+      <li>ALGEBRAIC : une entrée, réduit ses éléments par min ou max ; plusieurs entrées, les combine élément par élément.</li>
+    </ul>
+    <p><b>Capacités étendues</b></p>
+    <p>Génération de code : prise en charge pour C et Rust.</p>
+    <p><b>Sources d implémentation</b></p>
+    <source_code label="Manifest" path="modules/nflow_blocks/libraries/math/library.json" language="json"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/math/MinMax.cpp" language="cpp"/>
+  </description>
+  <used_function/>
+  <bibliography/>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Maximum de deux constantes, et minimum des éléments d'un vecteur.</example_item_description>
+      <example_item_data><![CDATA[d.blocks={ struct('id','a','type','Constant','inputs',0,'outputs',1,'params',struct('Value',2)), struct('id','b','type','Constant','inputs',0,'outputs',1,'params',struct('Value',-3)), struct('id','m','type','MinMax','inputs',2,'outputs',1,'params',struct('Function','max','Inputs','2')), struct('id','v','type','Constant','inputs',0,'outputs',1,'params',struct('Value',[4 -1 7])), struct('id','r','type','MinMax','inputs',1,'outputs',1,'params',struct('Function','min','Inputs','1')), struct('id','w1','type','ToWorkspace','inputs',1,'outputs',0,'params',struct('VariableName','y_max','SaveFormat','Array')), struct('id','w2','type','ToWorkspace','inputs',1,'outputs',0,'params',struct('VariableName','y_min','SaveFormat','Array')) };
+d.connections={ struct('from','a','to','m','fromIndex',0,'toIndex',0), struct('from','b','to','m','fromIndex',0,'toIndex',1), struct('from','v','to','r','fromIndex',0,'toIndex',0), struct('from','m','to','w1','fromIndex',0,'toIndex',0), struct('from','r','to','w2','fromIndex',0,'toIndex',0) };
+d.sampleTime=0.1; d.duration=0.2; d.solver='discrete'; d.variables=struct();
+r=jsondecode(__nflow_simulate__(jsonencode(d)));]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${nflow_blocks}math/Sum">Sum</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}math/Product">Product</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}nonlinear/Saturate">Saturate</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>1.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>remplace les anciens blocs minimum et maximum (voir block_names) ; paramètres Function et Inputs, réduction sur les éléments d'une entrée</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

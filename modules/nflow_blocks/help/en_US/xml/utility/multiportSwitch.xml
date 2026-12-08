@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>en_US</language>
-  <keyword>multiportSwitch</keyword>
-<keyword_alias>block:multiportSwitch</keyword_alias>
+  <keyword>MultiPortSwitch</keyword>
+<keyword_alias>block:MultiPortSwitch</keyword_alias>
   <short_description>Routes one of several data inputs to the output, selected by a control input.</short_description>
   <syntax>
-    <syntax_item>Block type: multiportSwitch</syntax_item>
+    <syntax_item>Block type: MultiPortSwitch</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -37,7 +37,7 @@
         <tr>
           <td>Type</td>
           <td>
-            <code>multiportSwitch</code>
+            <code>MultiPortSwitch</code>
           </td>
         </tr>
         <tr>
@@ -56,13 +56,13 @@
       <b>Implementation Sources</b>
     </p>
     <source_code label="Manifest" path="modules/nflow_blocks/libraries/utility/library.json" language="json"/>
-    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/routing/multiportSwitch.cpp" language="cpp"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/routing/MultiPortSwitch.cpp" language="cpp"/>
   </description>
   <used_function/>
   <bibliography/>
   <see_also>
     <see_also_item>
-      <link linkend="${nflow_blocks}utility/mux">mux</link>
+      <link linkend="${nflow_blocks}utility/Mux">Mux</link>
     </see_also_item>
   </see_also>
   <history>

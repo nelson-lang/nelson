@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>en_US</language>
-  <keyword>realImagToComplex</keyword>
-<keyword_alias>block:realImagToComplex</keyword_alias>
+  <keyword>RealImagToComplex</keyword>
+<keyword_alias>block:RealImagToComplex</keyword_alias>
   <short_description>Builds a complex signal from real and imaginary inputs.</short_description>
   <syntax>
-    <syntax_item>Block type: realImagToComplex</syntax_item>
+    <syntax_item>Block type: RealImagToComplex</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -37,7 +37,7 @@
         <tr>
           <td>Type</td>
           <td>
-            <code>realImagToComplex</code>
+            <code>RealImagToComplex</code>
           </td>
         </tr>
         <tr>
@@ -50,7 +50,7 @@
       <b>Description</b>
     </p>
     <p>Combines input port 1 (real part) and input port 2 (imaginary part) into one complex output signal.</p>
-    <p>Complexity is a per-port attribute orthogonal to the numeric type: the complex signal flows through the complex-aware math blocks (gain, sum, mult, divide, negate, conjugate) and the routing blocks, and back to real signals through <code>complexToRealImag</code>, <code>complexToMagnitudeAngle</code> or <code>abs</code> (magnitude).</p>
+    <p>Complexity is a per-port attribute orthogonal to the numeric type: the complex signal flows through the complex-aware math blocks (Gain, Sum, Product, UnaryMinus, Math with Function "conj") and the routing blocks, and back to real signals through <code>ComplexToRealImag</code>, <code>ComplexToMagnitudeAngle</code> or <code>Abs</code> (magnitude).</p>
     <p>This page describes the native runtime behavior observed in the module C++ sources. Declared phases indicate when the simulation engine calls the block.</p>
     <p>Code generation: supported for C and Rust.</p>
     <p>
@@ -63,13 +63,13 @@
   <bibliography/>
   <see_also>
     <see_also_item>
-      <link linkend="${nflow_blocks}math/complexToRealImag">complexToRealImag</link>
+      <link linkend="${nflow_blocks}math/ComplexToRealImag">ComplexToRealImag</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}math/magnitudeAngleToComplex">magnitudeAngleToComplex</link>
+      <link linkend="${nflow_blocks}math/MagnitudeAngleToComplex">MagnitudeAngleToComplex</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}math/conjugate">conjugate</link>
+      <link linkend="${nflow_blocks}math/Math">Math</link>
     </see_also_item>
   </see_also>
   <history>

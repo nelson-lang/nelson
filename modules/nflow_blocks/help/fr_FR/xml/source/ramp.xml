@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>fr_FR</language>
-  <keyword>ramp</keyword>
-  <keyword_alias>block:ramp</keyword_alias>
+  <keyword>Ramp</keyword>
+  <keyword_alias>block:Ramp</keyword_alias>
   <short_description>Génère une rampe commençant a start.</short_description>
   <syntax>
-    <syntax_item>Block type: ramp</syntax_item>
+    <syntax_item>Block type: Ramp</syntax_item>
   </syntax>
   <param_output>
     <param_output_item>
@@ -31,7 +31,7 @@
         <tr>
           <td>Type</td>
           <td>
-            <code>ramp</code>
+            <code>Ramp</code>
           </td>
         </tr>
         <tr>
@@ -41,7 +41,7 @@
       </tbody>
     </table>
     <p>
-      <img src="../../../../libraries/source/exports/ramp.svg" align="middle"/>
+      <img src="../../../../libraries/source/exports/Ramp.svg" align="middle"/>
     </p>
     <p>
       <b>Description</b>
@@ -119,7 +119,7 @@
       <tbody>
         <tr>
           <td>Type de bloc</td>
-          <td>ramp</td>
+          <td>Ramp</td>
         </tr>
         <tr>
           <td>Famille</td>
@@ -167,19 +167,19 @@
       <b>Sources d implémentation</b>
     </p>
     <source_code label="Manifest" path="modules/nflow_blocks/libraries/source/library.json" language="json"/>
-    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/source/ramp.cpp" language="cpp"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/source/Ramp.cpp" language="cpp"/>
   </description>
   <used_function/>
   <bibliography/>
   <see_also>
     <see_also_item>
-      <link linkend="${nflow_blocks}source/step">step</link>
+      <link linkend="${nflow_blocks}source/Step">Step</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}source/sine">sine</link>
+      <link linkend="${nflow_blocks}source/Sin">Sin</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}source/clock">clock</link>
+      <link linkend="${nflow_blocks}source/Clock">Clock</link>
     </see_also_item>
   </see_also>
   <history>

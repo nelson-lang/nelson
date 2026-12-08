@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>Lookup_n-D</keyword>
+  <keyword_alias>block:Lookup_n-D</keyword_alias>
+  <short_description>n-D lookup table: interpolation of a static table at one coordinate per dimension.</short_description>
+  <syntax>
+    <syntax_item>Block type: Lookup_n-D</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>input ports</param_name>
+      <param_description>NumberOfTableDimensions input port(s) (2 by default).</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>output ports</param_name>
+      <param_description>1 output port(s) declared.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>n-D lookup table: interpolation of a static table at one coordinate per dimension.</p>
+    <table border="1">
+      <tbody>
+        <tr><td>Module</td><td><code>nflow_blocks</code></td></tr>
+        <tr><td>Library</td><td>Lookup Tables</td></tr>
+        <tr><td>Type</td><td><code>Lookup_n-D</code></td></tr>
+        <tr><td>Label</td><td>n-D Lookup Table</td></tr>
+      </tbody>
+    </table>
+    <p><img src="../../../../libraries/lookup/exports/Lookup_n-D.svg" align="middle"/></p>
+    <p><b>Description</b></p>
+    <p><code>NumberOfTableDimensions</code> gives the number of table dimensions N and the number of input ports: input k is the coordinate along dimension k, looked up in <code>BreakpointsForDimension</code>k. <code>Table</code> holds the column-major table values.</p>
+    <p><code>InterpMethod</code> selects Flat, Nearest, Linear point-slope, Linear Lagrange, Cubic spline or Akima spline; with N greater than 1 the linear methods blend the 2^N corners of the cell (multilinear) and the splines are separable. <code>ExtrapMethod</code> selects Clip, Linear, Cubic spline or Akima spline. With one dimension, <code>DiagnosticForOutOfRangeInput</code> (None, Warning or Error) reports an input outside the breakpoints. The block works element-wise, with scalar expansion.</p>
+    <p><b>Ports</b></p>
+    <p><b>Input(s)</b></p>
+    <table border="1">
+      <thead><tr><th>Port</th><th>Role</th><th>Side</th><th>Position</th></tr></thead>
+      <tbody>
+        <tr><td>Port_1 ... Port_N</td><td>Coordinate along dimension k (N = NumberOfTableDimensions).</td><td>left</td><td>evenly spaced</td></tr>
+      </tbody>
+    </table>
+    <p><b>Output(s)</b></p>
+    <table border="1">
+      <thead><tr><th>Port</th><th>Role</th><th>Side</th><th>Position</th></tr></thead>
+      <tbody>
+        <tr><td>Port_1</td><td>Interpolated table value.</td><td>right</td><td>x=90, y=40</td></tr>
+      </tbody>
+    </table>
+    <p><b>Parameters</b></p>
+    <table border="1">
+      <thead><tr><th>Parameter</th><th>Default value</th></tr></thead>
+      <tbody>
+        <tr><td><code>NumberOfTableDimensions</code></td><td>2</td></tr>
+        <tr><td><code>BreakpointsForDimension1</code></td><td>[1 2 3]</td></tr>
+        <tr><td><code>BreakpointsForDimension2</code></td><td>[1 2 3]</td></tr>
+        <tr><td><code>Table</code></td><td>[4 5 6 5 7 8 6 8 10]</td></tr>
+        <tr><td><code>InterpMethod</code></td><td>Linear point-slope</td></tr>
+        <tr><td><code>ExtrapMethod</code></td><td>Linear</td></tr>
+        <tr><td><code>DiagnosticForOutOfRangeInput</code></td><td>None</td></tr>
+      </tbody>
+    </table>
+    <p><b>Block Characteristics</b></p>
+    <table border="1">
+      <tbody>
+        <tr><td>Block type</td><td>Lookup_n-D</td></tr>
+        <tr><td>Family</td><td>Lookup Tables</td></tr>
+        <tr><td>Rendered size</td><td>90 x 80</td></tr>
+        <tr><td>Phases</td><td>ALGEBRAIC</td></tr>
+        <tr><td>Internal state or history</td><td>no</td></tr>
+        <tr><td>Signal data type</td><td>double numeric values</td></tr>
+      </tbody>
+    </table>
+    <p><b>Algorithms</b></p>
+    <ul>
+      <li>ALGEBRAIC: find the breakpoint cell of each coordinate, then interpolate or extrapolate the table.</li>
+    </ul>
+    <p><b>Extended Capabilities</b></p>
+    <p>Code generation: supported for C and Rust.</p>
+    <p><b>Implementation Sources</b></p>
+    <source_code label="Manifest" path="modules/nflow_blocks/libraries/lookup/library.json" language="json"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/lookup/Lookup_n-D.cpp" language="cpp"/>
+    <source_code label="Runtime (1-D)" path="modules/nflow_blocks/src/cpp/lookup/LookupTable1D.cpp" language="cpp"/>
+    <source_code label="Runtime (2-D)" path="modules/nflow_blocks/src/cpp/lookup/LookupTable2D.cpp" language="cpp"/>
+    <source_code label="Runtime (n-D)" path="modules/nflow_blocks/src/cpp/lookup/LookupTableND.cpp" language="cpp"/>
+  </description>
+  <used_function/>
+  <bibliography/>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>One-dimensional table: the value at 1.5 between the breakpoints 1 and 2.</example_item_description>
+      <example_item_data><![CDATA[d.blocks={ struct('id','c','type','Constant','inputs',0,'outputs',1,'params',struct('Value',1.5)), struct('id','l','type','Lookup_n-D','inputs',1,'outputs',1,'params',struct('NumberOfTableDimensions',1,'BreakpointsForDimension1',[0 1 2 3 4],'Table',[0 1 4 9 16],'InterpMethod','Linear point-slope','ExtrapMethod','Linear')), struct('id','w','type','ToWorkspace','inputs',1,'outputs',0,'params',struct('VariableName','y','SaveFormat','Array')) };
+d.connections={ struct('from','c','to','l','fromIndex',0,'toIndex',0), struct('from','l','to','w','fromIndex',0,'toIndex',0) };
+d.sampleTime=0.1; d.duration=0.2; d.solver='discrete'; d.variables=struct();
+r=jsondecode(__nflow_simulate__(jsonencode(d)));]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${nflow_blocks}lookup/LookupNDDirect">LookupNDDirect</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}lookup/PreLookup">PreLookup</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}lookup/Interpolation_n-D">Interpolation_n-D</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}lookup/LookupTableDynamic">LookupTableDynamic</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>1.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>replaces the former 1-D, 2-D and n-D lookup table blocks (see block_names); NumberOfTableDimensions selects the dimension</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

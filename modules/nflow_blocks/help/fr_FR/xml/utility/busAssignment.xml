@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>fr_FR</language>
-  <keyword>busAssignment</keyword>
-  <keyword_alias>block:busAssignment</keyword_alias>
+  <keyword>BusAssignment</keyword>
+  <keyword_alias>block:BusAssignment</keyword_alias>
   <short_description>Remplace des membres choisis d un bus et laisse passer le reste inchangé.</short_description>
   <syntax>
-    <syntax_item>Type de bloc : busAssignment</syntax_item>
+    <syntax_item>Type de bloc : BusAssignment</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -26,13 +26,13 @@
       <tbody>
         <tr><td>Module</td><td><code>nflow_blocks</code></td></tr>
         <tr><td>Bibliothèque</td><td>Utilitaires</td></tr>
-        <tr><td>Type</td><td><code>busAssignment</code></td></tr>
+        <tr><td>Type</td><td><code>BusAssignment</code></td></tr>
         <tr><td>Libellé</td><td>Bus Assignment</td></tr>
       </tbody>
     </table>
-    <p><img src="../../../../libraries/utility/exports/busAssignment.svg" align="middle"/></p>
+    <p><img src="../../../../libraries/utility/exports/BusAssignment.svg" align="middle"/></p>
     <p><b>Description</b></p>
-    <p>Remplace des membres choisis d'un bus et laisse passer le reste (Bus Assignment). Le port 0 est le bus de base ; son type fixe le type du bus de sortie ; les ports 1..N portent les signaux de remplacement, un par chemin dans <code>AssignedSignals</code>. La sortie est un bus du même type : une copie complète de la base ou la région empaquetée de chaque membre assigne est écrasée par l'entrée de remplacement correspondante. Le miroir de busSelector ; toutes les voies de stockage (réel / imaginaire / int64) sont préservées. Simulation seule, comme les autres blocs de routage de bus.</p>
+    <p>Remplace des membres choisis d'un bus et laisse passer le reste (Bus Assignment). Le port 0 est le bus de base ; son type fixe le type du bus de sortie ; les ports 1..N portent les signaux de remplacement, un par chemin dans <code>AssignedSignals</code>. La sortie est un bus du même type : une copie complète de la base ou la région empaquetée de chaque membre assigne est écrasée par l'entrée de remplacement correspondante. Le miroir de BusSelector ; toutes les voies de stockage (réel / imaginaire / int64) sont préservées. Simulation seule, comme les autres blocs de routage de bus.</p>
     <p><b>Ports</b></p>
     <p><b>Entrée(s)</b></p>
     <table border="1">
@@ -59,7 +59,7 @@
     <p><b>Caractéristiques du bloc</b></p>
     <table border="1">
       <tbody>
-        <tr><td>Type de bloc</td><td>busAssignment</td></tr>
+        <tr><td>Type de bloc</td><td>BusAssignment</td></tr>
         <tr><td>Famille</td><td>Utilitaires</td></tr>
         <tr><td>Taille rendue</td><td>90 x 60</td></tr>
         <tr><td>Phases</td><td>ALGEBRAIC</td></tr>
@@ -75,7 +75,7 @@
     <p><b>Sources d implémentation</b></p>
     <p>Génération de code : prise en charge pour C et Rust.</p>
     <source_code label="Manifest" path="modules/nflow_blocks/libraries/utility/library.json" language="json"/>
-    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/routing/busAssignment.cpp" language="cpp"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/routing/BusAssignment.cpp" language="cpp"/>
   </description>
   <used_function/>
   <bibliography/>
@@ -83,15 +83,15 @@
     <example_item>
       <example_item_type>nelson</example_item_type>
       <example_item_description>Un bus {pos=[1 2], count=7} ; assigner 'count' a 99 donne {pos=[1 2], count=99}.</example_item_description>
-      <example_item_data><![CDATA[d.blocks={ struct('id','pos','type','constant','inputs',0,'outputs',1,'params',struct('Value',[1 2])), struct('id','cnt','type','constant','inputs',0,'outputs',1,'params',struct('Value',7)), struct('id','nc','type','constant','inputs',0,'outputs',1,'params',struct('Value',99)), struct('id','bc','type','busCreator','inputs',2,'outputs',1,'params',struct('MemberNames',{{'pos','count'}})), struct('id','ba','type','busAssignment','inputs',2,'outputs',1,'params',struct('AssignedSignals',{{'count'}})), struct('id','sel','type','busSelector','inputs',1,'outputs',1,'params',struct('SelectedSignals',{{'count'}})), struct('id','w','type','toWorkspace','inputs',1,'outputs',0,'params',struct('VariableName','y','SaveFormat','Array')) };
+      <example_item_data><![CDATA[d.blocks={ struct('id','pos','type','Constant','inputs',0,'outputs',1,'params',struct('Value',[1 2])), struct('id','cnt','type','Constant','inputs',0,'outputs',1,'params',struct('Value',7)), struct('id','nc','type','Constant','inputs',0,'outputs',1,'params',struct('Value',99)), struct('id','bc','type','BusCreator','inputs',2,'outputs',1,'params',struct('MemberNames',{{'pos','count'}})), struct('id','ba','type','BusAssignment','inputs',2,'outputs',1,'params',struct('AssignedSignals',{{'count'}})), struct('id','sel','type','BusSelector','inputs',1,'outputs',1,'params',struct('SelectedSignals',{{'count'}})), struct('id','w','type','ToWorkspace','inputs',1,'outputs',0,'params',struct('VariableName','y','SaveFormat','Array')) };
 d.connections={ struct('from','pos','to','bc','fromIndex',0,'toIndex',0), struct('from','cnt','to','bc','fromIndex',0,'toIndex',1), struct('from','bc','to','ba','fromIndex',0,'toIndex',0), struct('from','nc','to','ba','fromIndex',0,'toIndex',1), struct('from','ba','to','sel','fromIndex',0,'toIndex',0), struct('from','sel','to','w','fromIndex',0,'toIndex',0) };
 d.sampleTime=0.1; d.duration=0.1; d.solver='discrete'; d.variables=struct();
 r=jsondecode(__nflow_simulate__(jsonencode(d)));]]></example_item_data>
     </example_item>
   </examples>
   <see_also>
-    <see_also_item><link linkend="${nflow_blocks}utility/busCreator">busCreator</link></see_also_item>
-    <see_also_item><link linkend="${nflow_blocks}utility/busSelector">busSelector</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}utility/BusCreator">BusCreator</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}utility/BusSelector">BusSelector</link></see_also_item>
   </see_also>
   <history>
     <history_item>

@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>DiscreteFilter</keyword>
+  <keyword_alias>block:DiscreteFilter</keyword_alias>
+  <short_description>Filtre discret dont le numérateur et le dénominateur sont en puissances croissantes de z^-1.</short_description>
+  <syntax>
+    <syntax_item>Type de bloc: DiscreteFilter</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>ports d'entrée</param_name>
+      <param_description>1 port d'entrée : le signal à filtrer (scalaire ou vecteur, élément par élément).</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>ports de sortie</param_name>
+      <param_description>1 port de sortie, de la largeur de l'entrée.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>Filtre discret dont le numérateur et le dénominateur sont en puissances croissantes de z^-1.</p>
+    <table border="1">
+      <tbody>
+        <tr>
+          <td>Module</td>
+          <td>
+            <code>nflow_blocks</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Bibliothèque</td>
+          <td>Blocs discrets</td>
+        </tr>
+        <tr>
+          <td>Type</td>
+          <td>
+            <code>DiscreteFilter</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Libellé</td>
+          <td>Discrete Filter</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <img src="../../../../libraries/discrete/exports/DiscreteFilter.svg" align="middle"/>
+    </p>
+    <p>
+      <b>Description</b>
+    </p>
+    <p>Numerator et Denominator sont des coefficients en puissances croissantes de z^-1, comme le standard de fait : [1 0.4] sur [1 -0.5] vaut (1 + 0.4 z^-1) / (1 - 0.5 z^-1). La liste la plus courte est complétée par des zéros à droite. DiscreteTransferFcn lit les mêmes listes en puissances décroissantes de z.</p>
+    <p>Le bloc exécute le noyau de DiscreteTransferFcn : ses paramètres deviennent une fonction de transfert en z (normalisée par le premier coefficient du dénominateur), évaluée par la récurrence en forme directe I à chaque instant d'échantillonnage et maintenue entre deux instants. La sortie lit l'entrée courante (transmission directe quand le premier coefficient du numérateur est non nul). Auto-cadencé : le bloc garde sa période dans un sous-système.</p>
+    <p>InitialStates sont les états de la réalisation en forme directe II, w(k) = u(k) - a1 w(k-1) - ... - an w(k-n), y(k) = b0 w(k) + ... + bn w(k-n) : x(i) = w(-i) pour i = 1..n, le plus récent d'abord. Un scalaire fixe tous les états. Ils deviennent les historiques d'entrée et de sortie de la récurrence en forme directe I, qui donne la même sortie.</p>
+    <p>
+      <b>Paramètres</b>
+    </p>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Paramètre</th>
+          <th>Valeur par défaut</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <code>Numerator</code>
+          </td>
+          <td>[1]</td>
+          <td>Coefficients du numérateur b0, b1, ... en puissances croissantes de z^-1.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>Denominator</code>
+          </td>
+          <td>[1, 0.5]</td>
+          <td>Coefficients du dénominateur a0, a1, ... en puissances croissantes de z^-1 ; a0 doit être non nul.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>InitialStates</code>
+          </td>
+          <td>0</td>
+          <td>États initiaux de la réalisation en forme directe II : un scalaire ou une valeur par état (n = longueur de la plus longue liste - 1).</td>
+        </tr>
+        <tr>
+          <td>
+            <code>SampleTime</code>
+          </td>
+          <td>-1</td>
+          <td>Période d'échantillonnage en secondes : -1 hérite du pas du modèle, inf est une période constante (un seul échantillon), un texte est évalué sur les variables du modèle.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <b>Algorithmes</b>
+    </p>
+    <ul>
+      <li>INIT complète les deux listes à la même longueur, normalise par a0 et charge les historiques donnés par InitialStates. Un a0 nul, un Numerator vide ou un InitialStates d'une autre longueur est une erreur.</li>
+      <li>ALGEBRAIC calcule la sortie à un instant d'échantillonnage et la maintient entre deux ; UPDATE décale les historiques à l'instant d'échantillonnage.</li>
+    </ul>
+    <p>
+      <b>Équation ou règle</b>
+    </p>
+    <latex>H(z) = \frac{b_0 + b_1 z^{-1} + \dots + b_n z^{-n}}{a_0 + a_1 z^{-1} + \dots + a_n z^{-n}}</latex>
+    <p>
+      <b>Capacités étendues</b>
+    </p>
+    <p>Génération de code : prise en charge pour C et Rust.</p>
+    <p>
+      <b>Sources de l'implémentation</b>
+    </p>
+    <source_code label="Manifest" path="modules/nflow_blocks/libraries/discrete/library.json" language="json"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/discrete/DiscreteTransferFcn.cpp" language="cpp"/>
+  </description>
+  <used_function/>
+  <bibliography/>
+  <see_also>
+    <see_also_item>
+      <link linkend="${nflow_blocks}discrete/DiscreteTransferFcn">DiscreteTransferFcn</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}discrete/DiscreteFir">DiscreteFir</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}discrete/DiscreteZeroPole">DiscreteZeroPole</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

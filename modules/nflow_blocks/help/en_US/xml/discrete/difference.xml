@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>en_US</language>
-  <keyword>difference</keyword>
-  <keyword_alias>block:difference</keyword_alias>
+  <keyword>Difference</keyword>
+  <keyword_alias>block:Difference</keyword_alias>
   <short_description>Outputs the difference from the previous input.</short_description>
   <syntax>
-    <syntax_item>Block type: difference</syntax_item>
+    <syntax_item>Block type: Difference</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -37,7 +37,7 @@
         <tr>
           <td>Type</td>
           <td>
-            <code>difference</code>
+            <code>Difference</code>
           </td>
         </tr>
         <tr>
@@ -47,7 +47,7 @@
       </tbody>
     </table>
     <p>
-      <img src="../../../../libraries/discrete/exports/difference.svg" align="middle"/>
+      <img src="../../../../libraries/discrete/exports/Difference.svg" align="middle"/>
     </p>
     <p>
       <b>Description</b>
@@ -111,7 +111,7 @@
       <tbody>
         <tr>
           <td>
-            <code>initial</code>
+            <code>ICPrevInput</code>
           </td>
           <td>0</td>
         </tr>
@@ -123,7 +123,7 @@
     <p>These serialized keys are exposed by the block inspector.</p>
     <ul>
       <li>
-        <code>initial</code>
+        <code>ICPrevInput</code>
       </li>
     </ul>
     <p>
@@ -133,7 +133,7 @@
       <tbody>
         <tr>
           <td>Block type</td>
-          <td>difference</td>
+          <td>Difference</td>
         </tr>
         <tr>
           <td>Family</td>
@@ -165,7 +165,7 @@
       <b>Algorithms</b>
     </p>
     <ul>
-      <li>INIT stores initial as the previous input.</li>
+      <li>INIT stores ICPrevInput as the previous input.</li>
       <li>OUTPUT emits u - previous. UPDATE stores the current input.</li>
     </ul>
     <p>
@@ -181,19 +181,19 @@
       <b>Implementation Sources</b>
     </p>
     <source_code label="Manifest" path="modules/nflow_blocks/libraries/discrete/library.json" language="json"/>
-    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/discrete/difference.cpp" language="cpp"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/discrete/Difference.cpp" language="cpp"/>
   </description>
   <used_function/>
   <bibliography/>
   <see_also>
     <see_also_item>
-      <link linkend="${nflow_blocks}discrete/unitDelay">unitDelay</link>
+      <link linkend="${nflow_blocks}discrete/UnitDelay">UnitDelay</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}continuous/derivative">derivative</link>
+      <link linkend="${nflow_blocks}continuous/Derivative">Derivative</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}discrete/ddelay">ddelay</link>
+      <link linkend="${nflow_blocks}discrete/Delay">Delay</link>
     </see_also_item>
   </see_also>
   <history>

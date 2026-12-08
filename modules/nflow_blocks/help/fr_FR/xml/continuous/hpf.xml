@@ -111,7 +111,7 @@
       <tbody>
         <tr>
           <td>
-            <code>cutoff</code>
+            <code>Cutoff</code>
           </td>
           <td>1</td>
         </tr>
@@ -123,7 +123,7 @@
     <p>Ces clés sérialisées sont exposées par l inspecteur du bloc.</p>
     <ul>
       <li>
-        <code>cutoff</code>
+        <code>Cutoff</code>
       </li>
     </ul>
     <p>
@@ -167,7 +167,7 @@
     <ul>
       <li>INIT efface la sortie mémorisée et l entrée brute précédente.</li>
       <li>OUTPUT émet la sortie mémorisée. UPDATE applique la mise à jour passe-haut discrète.</li>
-      <li>Si cutoff n est pas positif, la sortie est forcée a 0.</li>
+      <li>Si Cutoff n est pas positif, la sortie est forcée a 0.</li>
     </ul>
     <p>
       <b>Équation ou règle</b>
@@ -191,7 +191,7 @@
       <link linkend="${nflow_blocks}continuous/lpf">lpf</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}continuous/derivative">derivative</link>
+      <link linkend="${nflow_blocks}continuous/Derivative">Derivative</link>
     </see_also_item>
   </see_also>
   <history>

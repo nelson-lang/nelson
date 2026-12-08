@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>fr_FR</language>
-  <keyword>complexToMagnitudeAngle</keyword>
-<keyword_alias>block:complexToMagnitudeAngle</keyword_alias>
+  <keyword>ComplexToMagnitudeAngle</keyword>
+<keyword_alias>block:ComplexToMagnitudeAngle</keyword_alias>
   <short_description>Émet le module et l’angle d’un signal complexe.</short_description>
   <syntax>
-    <syntax_item>Block type: complexToMagnitudeAngle</syntax_item>
+    <syntax_item>Block type: ComplexToMagnitudeAngle</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -37,7 +37,7 @@
         <tr>
           <td>Type</td>
           <td>
-            <code>complexToMagnitudeAngle</code>
+            <code>ComplexToMagnitudeAngle</code>
           </td>
         </tr>
         <tr>
@@ -62,10 +62,10 @@
   <bibliography/>
   <see_also>
     <see_also_item>
-      <link linkend="${nflow_blocks}math/magnitudeAngleToComplex">magnitudeAngleToComplex</link>
+      <link linkend="${nflow_blocks}math/MagnitudeAngleToComplex">MagnitudeAngleToComplex</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}math/atan2">atan2</link>
+      <link linkend="${nflow_blocks}math/Trigonometry">Trigonometry</link>
     </see_also_item>
   </see_also>
   <history>

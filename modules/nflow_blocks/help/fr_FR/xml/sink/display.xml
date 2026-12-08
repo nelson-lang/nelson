@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>fr_FR</language>
-  <keyword>display</keyword>
-  <keyword_alias>block:display</keyword_alias>
+  <keyword>Display</keyword>
+  <keyword_alias>block:Display</keyword_alias>
   <short_description>Stocke la dernière valeur d entrée pour affichage.</short_description>
   <syntax>
-    <syntax_item>Block type: display</syntax_item>
+    <syntax_item>Block type: Display</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -31,7 +31,7 @@
         <tr>
           <td>Type</td>
           <td>
-            <code>display</code>
+            <code>Display</code>
           </td>
         </tr>
         <tr>
@@ -41,7 +41,7 @@
       </tbody>
     </table>
     <p>
-      <img src="../../../../libraries/sink/exports/display.svg" align="middle"/>
+      <img src="../../../../libraries/sink/exports/Display.svg" align="middle"/>
     </p>
     <p>
       <b>Description</b>
@@ -89,25 +89,25 @@
       <tbody>
         <tr>
           <td>
-            <code>label</code>
+            <code>Label</code>
           </td>
           <td>Display</td>
         </tr>
         <tr>
           <td>
-            <code>format</code>
+            <code>Format</code>
           </td>
           <td>short</td>
         </tr>
         <tr>
           <td>
-            <code>decimation</code>
+            <code>Decimation</code>
           </td>
           <td>1</td>
         </tr>
         <tr>
           <td>
-            <code>floatingDisplay</code>
+            <code>Floating</code>
           </td>
           <td>false</td>
         </tr>
@@ -119,16 +119,16 @@
     <p>Ces clés sérialisées sont exposées par l inspecteur du bloc.</p>
     <ul>
       <li>
-        <code>label</code>
+        <code>Label</code>
       </li>
       <li>
-        <code>format</code>
+        <code>Format</code>
       </li>
       <li>
-        <code>decimation</code>
+        <code>Decimation</code>
       </li>
       <li>
-        <code>floatingDisplay</code>
+        <code>Floating</code>
       </li>
     </ul>
     <p>
@@ -138,7 +138,7 @@
       <tbody>
         <tr>
           <td>Type de bloc</td>
-          <td>display</td>
+          <td>Display</td>
         </tr>
         <tr>
           <td>Famille</td>
@@ -183,19 +183,19 @@
       <b>Sources d implémentation</b>
     </p>
     <source_code label="Manifest" path="modules/nflow_blocks/libraries/sink/library.json" language="json"/>
-    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/sink/display.cpp" language="cpp"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/sink/Display.cpp" language="cpp"/>
   </description>
   <used_function/>
   <bibliography/>
   <see_also>
     <see_also_item>
-      <link linkend="${nflow_blocks}sink/scope">scope</link>
+      <link linkend="${nflow_blocks}sink/Scope">Scope</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}sink/terminator">terminator</link>
+      <link linkend="${nflow_blocks}sink/Terminator">Terminator</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}sink/fileSink">fileSink</link>
+      <link linkend="${nflow_blocks}sink/ToFile">ToFile</link>
     </see_also_item>
   </see_also>
   <history>

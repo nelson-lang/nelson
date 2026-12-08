@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>fr_FR</language>
-  <keyword>switch</keyword>
-  <keyword_alias>block:switch</keyword_alias>
-  <short_description>Sélectionne l entrée haute ou basse avec une entrée de condition.</short_description>
+  <keyword>Switch</keyword>
+  <keyword_alias>block:Switch</keyword_alias>
+  <short_description>Transmet la première ou la troisième entrée selon l'entrée de commande (Criteria, Threshold).</short_description>
   <syntax>
-    <syntax_item>Block type: switch</syntax_item>
+    <syntax_item>Block type: Switch</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -21,7 +21,7 @@
     </param_output_item>
   </param_output>
   <description>
-    <p>Sélectionne l entrée haute ou basse avec une entrée de condition.</p>
+    <p>Transmet la première ou la troisième entrée selon l'entrée de commande (Criteria, Threshold).</p>
     <table border="1">
       <tbody>
         <tr>
@@ -37,7 +37,7 @@
         <tr>
           <td>Type</td>
           <td>
-            <code>switch</code>
+            <code>Switch</code>
           </td>
         </tr>
         <tr>
@@ -47,12 +47,12 @@
       </tbody>
     </table>
     <p>
-      <img src="../../../../libraries/utility/exports/switch.svg" align="middle"/>
+      <img src="../../../../libraries/utility/exports/Switch.svg" align="middle"/>
     </p>
     <p>
       <b>Description</b>
     </p>
-    <p>Sélectionne l entrée haute ou basse avec une entrée de condition.</p>
+    <p>Transmet l'entrée 1 vers la sortie quand l'entrée de commande u2 (entrée 2) satisfait <code>Criteria</code>, sinon transmet l'entrée 3. <code>Criteria</code> compare u2 à <code>Threshold</code>.</p>
     <p>
       <b>Ports</b>
     </p>
@@ -71,19 +71,19 @@
       <tbody>
         <tr>
           <td>Port_1</td>
-          <td>Signal numérique lu par le bloc.</td>
+          <td>Première entrée de données, transmise quand le critère est vérifié.</td>
           <td>left</td>
           <td>x=0, y=0</td>
         </tr>
         <tr>
           <td>Port_2</td>
-          <td>Signal numérique lu par le bloc.</td>
+          <td>Entrée de commande u2, testée par Criteria.</td>
           <td>left</td>
           <td>x=0, y=40</td>
         </tr>
         <tr>
           <td>Port_3</td>
-          <td>Signal numérique lu par le bloc.</td>
+          <td>Seconde entrée de données, transmise sinon.</td>
           <td>left</td>
           <td>x=0, y=80</td>
         </tr>
@@ -123,28 +123,29 @@
       <tbody>
         <tr>
           <td>
-            <code>condition</code>
+            <code>Criteria</code>
           </td>
-          <td>ge</td>
+          <td>u2 &gt;= Threshold</td>
         </tr>
         <tr>
           <td>
-            <code>threshold</code>
+            <code>Threshold</code>
           </td>
           <td>0</td>
         </tr>
       </tbody>
     </table>
+    <p><code>Criteria</code> accepte <code>u2 &gt;= Threshold</code> (par défaut), <code>u2 &gt; Threshold</code> et <code>u2 ~= 0</code> ; <code>Threshold</code> est ignoré par <code>u2 ~= 0</code>.</p>
     <p>
       <b>Clés de l inspecteur</b>
     </p>
     <p>Ces clés sérialisées sont exposées par l inspecteur du bloc.</p>
     <ul>
       <li>
-        <code>condition</code>
+        <code>Criteria</code>
       </li>
       <li>
-        <code>threshold</code>
+        <code>Threshold</code>
       </li>
     </ul>
     <p>
@@ -154,7 +155,7 @@
       <tbody>
         <tr>
           <td>Type de bloc</td>
-          <td>switch</td>
+          <td>Switch</td>
         </tr>
         <tr>
           <td>Famille</td>
@@ -187,14 +188,16 @@
     </p>
     <ul>
       <li>Bloc algébrique.</li>
-      <li>L entrée 1 est la donnée haute, l entrée 2 la condition, l entrée 3 la donnée basse.</li>
-      <li>condition prend en charge gt, ne et ge; les valeurs inconnues reviennent à ge.</li>
-      <li>La génération C suit condition; la génération Rust traite actuellement l entrée de condition comme non nulle ou nulle.</li>
+      <li>L'entrée 1 est la première entrée de données, l'entrée 2 l'entrée de commande u2, l'entrée 3 la seconde entrée de données.</li>
+      <li><code>u2 &gt;= Threshold</code> transmet l'entrée 1 quand u2 &gt;= Threshold ; <code>u2 &gt; Threshold</code> transmet l'entrée 1 quand u2 &gt; Threshold ; <code>u2 ~= 0</code> transmet l'entrée 1 quand u2 n'est pas nul. Sinon l'entrée 3 est transmise.</li>
+      <li>Toute autre valeur de <code>Criteria</code> est refusée avant une simulation, avant une génération de code et par NFlow.validate, avec une erreur qui nomme la valeur attendue (voir block_names). Pour remplacer un ancien critère d'inégalité avec un Threshold non nul, soustrayez d'abord Threshold de l'entrée de commande.</li>
+      <li>Passage par zéro : la surface u2 - Threshold (u2 pour <code>u2 ~= 0</code>) arrête les solveurs à pas variable à l'instant de commutation.</li>
+      <li>Les générations de code C et Rust suivent <code>Criteria</code> et <code>Threshold</code>.</li>
     </ul>
     <p>
       <b>Équation ou règle</b>
     </p>
-    <latex>y = \begin{cases} u_1, &amp; \operatorname{condition}(u_2, threshold) \\ u_3, &amp; \mathrm{otherwise} \end{cases}</latex>
+    <latex>y = \begin{cases} u_1, &amp; c(u_2) \\ u_3, &amp; \mathrm{sinon} \end{cases} \qquad c(u_2) \in \{\, u_2 \ge \mathrm{Threshold},\; u_2 &gt; \mathrm{Threshold},\; u_2 \neq 0 \,\}</latex>
     <p>
       <b>Capacités et limites</b>
     </p>
@@ -204,25 +207,29 @@
       <b>Sources d implémentation</b>
     </p>
     <source_code label="Manifest" path="modules/nflow_blocks/libraries/utility/library.json" language="json"/>
-    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/nonlinear/switch.cpp" language="cpp"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/nonlinear/Switch.cpp" language="cpp"/>
   </description>
   <used_function/>
   <bibliography/>
   <see_also>
     <see_also_item>
-      <link linkend="${nflow_blocks}logic/compareToConstant">compareToConstant</link>
+      <link linkend="${nflow_blocks}logic/CompareToConstant">CompareToConstant</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}logic/relationalOperator">relationalOperator</link>
+      <link linkend="${nflow_blocks}logic/RelationalOperator">RelationalOperator</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}utility/toggleSwitch">toggleSwitch</link>
+      <link linkend="${nflow_blocks}utility/ManualSwitch">ManualSwitch</link>
     </see_also_item>
   </see_also>
   <history>
     <history_item>
       <history_version>1.0.0</history_version>
       <history_description>initial version</history_description>
+    </history_item>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>valeurs de paramètres du standard de fait : Criteria &quot;u2 &gt;= Threshold&quot;, &quot;u2 &gt; Threshold&quot; ou &quot;u2 ~= 0&quot;</history_description>
     </history_item>
   </history>
   <authors>

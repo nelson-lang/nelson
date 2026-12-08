@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>fr_FR</language>
-  <keyword>dataStoreRead</keyword>
-  <keyword_alias>block:dataStoreRead</keyword_alias>
+  <keyword>DataStoreRead</keyword>
+  <keyword_alias>block:DataStoreRead</keyword_alias>
   <short_description>Sort la valeur de la mémoire de données nommée.</short_description>
   <syntax>
-    <syntax_item>Type de bloc : dataStoreRead</syntax_item>
+    <syntax_item>Type de bloc : DataStoreRead</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -26,13 +26,14 @@
       <tbody>
         <tr><td>Module</td><td><code>nflow_blocks</code></td></tr>
         <tr><td>Bibliothèque</td><td>Utilitaires</td></tr>
-        <tr><td>Type</td><td><code>dataStoreRead</code></td></tr>
+        <tr><td>Type</td><td><code>DataStoreRead</code></td></tr>
         <tr><td>Libellé</td><td>Data Store Read</td></tr>
       </tbody>
     </table>
-    <p><img src="../../../../libraries/utility/exports/dataStoreRead.svg" align="middle"/></p>
+    <p><img src="../../../../libraries/utility/exports/DataStoreRead.svg" align="middle"/></p>
     <p><b>Description</b></p>
-    <p>Sort la valeur courante de la mémoire nommée <code>DataStoreName</code> (0 si le magasin n'a jamais été déclaré ni écrit). La lecture a lieu en phase OUTPUT, donc elle renvoie la valeur écrite au pas précédent. Aucune entrée, une sortie. Natif seulement ; scalaire.</p>
+    <p>Sort la valeur courante de la mémoire <code>DataStoreName</code> : le <code>DataStoreMemory</code> de ce nom le plus proche, dans le niveau du bloc ou dans un niveau au-dessus. L'absence de mémoire est une erreur (<code>dataStoreNotFound</code>). La sortie a la largeur de la mémoire (scalaire ou vecteur).</p>
+    <p>Toutes les écritures de la mémoire s'exécutent avant toutes ses lectures dans le même pas : la lecture renvoie la valeur écrite dans ce pas. Aucune entrée, une sortie.</p>
     <p><b>Ports</b></p>
     <p>Ce bloc n'a aucun port d'entrée.</p>
     <p><b>Sortie(s)</b></p>
@@ -52,22 +53,21 @@
     <p><b>Caractéristiques du bloc</b></p>
     <table border="1">
       <tbody>
-        <tr><td>Type de bloc</td><td>dataStoreRead</td></tr>
+        <tr><td>Type de bloc</td><td>DataStoreRead</td></tr>
         <tr><td>Famille</td><td>Utilitaires</td></tr>
         <tr><td>Taille rendue</td><td>70 x 60</td></tr>
-        <tr><td>Phases</td><td>OUTPUT</td></tr>
+        <tr><td>Phases</td><td>ALGEBRAIC</td></tr>
         <tr><td>État interne ou historique</td><td>non</td></tr>
         <tr><td>Type de données du signal</td><td>valeurs numériques double</td></tr>
       </tbody>
     </table>
     <p><b>Algorithmes</b></p>
     <ul>
-      <li>OUTPUT : out = store[DataStoreName] (0 si absent).</li>
+      <li>ALGEBRAIC : out = store[mémoire], après toutes les écritures de cette mémoire.</li>
     </ul>
     <p><b>Capacités étendues</b></p>
-    <p>Exécution native seulement (ce bloc n'est pas généré en code).</p>
     <p><b>Sources d implémentation</b></p>
-    <p>Génération de code : prise en charge pour C et Rust.</p>
+    <p>Génération de code : prise en charge pour C et Rust (lit le champ d'état de sa mémoire).</p>
     <source_code label="Manifest" path="modules/nflow_blocks/libraries/utility/library.json" language="json"/>
     <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/routing/dataStore.cpp" language="cpp"/>
   </description>
@@ -76,18 +76,22 @@
   <examples>
     <example_item>
       <example_item_type>nelson</example_item_type>
-      <example_item_description>Voir l'exemple dataStoreMemory, qui relit 'M' vers un scope.</example_item_description>
-      <example_item_data><![CDATA[% See the dataStoreMemory example for a complete Memory/Write/Read wiring.]]></example_item_data>
+      <example_item_description>Voir l'exemple DataStoreMemory, qui relit 'M' vers un scope.</example_item_description>
+      <example_item_data><![CDATA[% See the DataStoreMemory example for a complete Memory/Write/Read wiring.]]></example_item_data>
     </example_item>
   </examples>
   <see_also>
-    <see_also_item><link linkend="${nflow_blocks}utility/dataStoreMemory">dataStoreMemory</link></see_also_item>
-    <see_also_item><link linkend="${nflow_blocks}utility/dataStoreWrite">dataStoreWrite</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}utility/DataStoreMemory">DataStoreMemory</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}utility/DataStoreWrite">DataStoreWrite</link></see_also_item>
   </see_also>
   <history>
     <history_item>
       <history_version>1.0.0</history_version>
       <history_description>initial version</history_description>
+    </history_item>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>mémoire la plus proche en remontant la hiérarchie, l'absence de mémoire est une erreur, mémoires vectorielles</history_description>
     </history_item>
   </history>
   <authors>

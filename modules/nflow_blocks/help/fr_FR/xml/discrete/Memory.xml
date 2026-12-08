@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>Memory</keyword>
+  <keyword_alias>block:Memory</keyword_alias>
+  <short_description>Produit son entrée du pas majeur précédent.</short_description>
+  <syntax>
+    <syntax_item>Type de bloc: Memory</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>u</param_name>
+      <param_description>Signal numérique u (scalaire ou vecteur).</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>y</param_name>
+      <param_description>L’entrée du pas majeur précédent.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>Produit son entrée du pas majeur précédent.</p>
+    <table border="1">
+      <tbody>
+        <tr>
+          <td>Module</td>
+          <td>
+            <code>nflow_blocks</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Bibliothèque</td>
+          <td>Blocs discrets</td>
+        </tr>
+        <tr>
+          <td>Type</td>
+          <td>
+            <code>Memory</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Libellé</td>
+          <td>Memory</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <img src="../../../../libraries/discrete/exports/Memory.svg" align="middle"/>
+    </p>
+    <p>
+      <b>Description</b>
+    </p>
+    <p>Le bloc retient son entrée pendant un pas majeur : sa sortie est l’entrée du pas majeur précédent, et InitialCondition au premier pas. Il n’a pas de traversée directe : il rompt donc une boucle algébrique.</p>
+    <p>Avec InheritSampleTime activé, le bloc prend la période d’échantillonnage du bloc qui pilote son entrée lorsque celui-ci déclare un SampleTime positif ; il retarde alors d’un échantillon à cette cadence. Seul le pilote direct est examiné : un pilote qui hérite lui-même de sa cadence, ou situé à un autre niveau de sous-système, laisse le bloc s’exécuter à chaque pas majeur.</p>
+    <p>
+      <b>Paramètres</b>
+    </p>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Paramètre</th>
+          <th>Valeur par défaut</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <code>InitialCondition</code>
+          </td>
+          <td>0</td>
+          <td>Sortie au premier pas : un scalaire, ou une valeur par élément du signal.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>InheritSampleTime</code>
+          </td>
+          <td>off</td>
+          <td>off : le bloc s’exécute à chaque pas majeur ; on : il prend la période positive de son pilote.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <b>Algorithmes</b>
+    </p>
+    <ul>
+      <li>INIT charge InitialCondition ; un InitialCondition dont la longueur n’est ni 1 ni la largeur du signal est une erreur.</li>
+      <li>OUTPUT écrit la valeur mémorisée ; UPDATE mémorise l’entrée courante (à chaque instant d’échantillonnage de la cadence héritée, s’il y en a une).</li>
+    </ul>
+    <p>
+      <b>Équation ou règle</b>
+    </p>
+    <latex>y_n = u_{n-1}, \quad y_0 = InitialCondition</latex>
+    <p>
+      <b>Capacités étendues</b>
+    </p>
+    <p>Génération de code : prise en charge pour C et Rust.</p>
+    <p>
+      <b>Sources de l’implémentation</b>
+    </p>
+    <source_code label="Manifest" path="modules/nflow_blocks/libraries/discrete/library.json" language="json"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/discrete/Memory.cpp" language="cpp"/>
+  </description>
+  <used_function/>
+  <bibliography/>
+  <see_also>
+    <see_also_item>
+      <link linkend="${nflow_blocks}discrete/UnitDelay">UnitDelay</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}discrete/Delay">Delay</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}discrete/ZeroOrderHold">ZeroOrderHold</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>en_US</language>
-  <keyword>subsystem</keyword>
-  <keyword_alias>block:subsystem</keyword_alias>
+  <keyword>SubSystem</keyword>
+  <keyword_alias>block:SubSystem</keyword_alias>
   <short_description>Runs a nested block diagram as a single block.</short_description>
   <syntax>
-    <syntax_item>Block type: subsystem</syntax_item>
+    <syntax_item>Block type: SubSystem</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -37,7 +37,7 @@
         <tr>
           <td>Type</td>
           <td>
-            <code>subsystem</code>
+            <code>SubSystem</code>
           </td>
         </tr>
         <tr>
@@ -47,7 +47,7 @@
       </tbody>
     </table>
     <p>
-      <img src="../../../../libraries/utility/exports/subsystem.svg" align="middle"/>
+      <img src="../../../../libraries/utility/exports/SubSystem.svg" align="middle"/>
     </p>
     <p>
       <b>Description</b>
@@ -56,6 +56,8 @@
     <p>
       <b>For-each</b>
     </p>
+    <p>The ports of the subsystem are the <link linkend="${nflow_blocks}source/Inport">Inport</link> and <link linkend="${nflow_blocks}sink/Outport">Outport</link> blocks of its content: an Inport for each input, an Outport for each output. Their <code>Port</code> parameter (1, 2, ...) sets the order of the ports, and their <code>name</code> parameter the name of each port; the content stores no port list. A port block without <code>Port</code> comes after the numbered ones. Two port blocks of one side cannot share a <code>Port</code>, which is an integer from 1: the simulation stops with <code>duplicatePortNumber</code> or <code>invalidPortNumber</code>. Adding an Inport or Outport gives it the next number, deleting one renumbers the others, and creating a subsystem in the editor numbers its ports from top to bottom. <link linkend="${nflow_blocks}source/From">From</link> and <link linkend="${nflow_blocks}sink/Goto">Goto</link> blocks only connect signals inside a level.</p>
+    <p><b>Mask.</b> A subsystem with <code>params.mask</code> is masked: its mask parameters (<code>params.mask.parameters</code>, each with a <code>name</code> and a <code>value</code>) are variables of its content, so two instances of the same subsystem can run with their own values (a gain <code>K</code> inside reads the <code>K</code> of its instance). This version runs the evaluated <code>edit</code> parameters with a numeric value; the other mask features stop the run with <code>maskFeatureUnsupported</code>. See <link linkend="${nflow_engine}nflow_model_format">nflow_model_format</link>.</p>
     <p>With a <code>forEach</code> parameter <code>{"numIterations": N, "partition": [ports]}</code> the subsystem runs its body <code>N</code> times per step: a partitioned input of width <code>N * w</code> feeds iteration <code>i</code> its <code>i</code>-th width-<code>w</code> slice, an unpartitioned input is broadcast to every iteration, and each inner output of width <code>w_out</code> is concatenated into an outer output of width <code>N * w_out</code>. This applies one reusable sub-diagram element-wise across a vector or channel bank. The body may carry per-iteration state, discrete (a unit delay or discrete filter) or continuous (an integrator or transfer function integrated by the solver): each iteration keeps independent history / integrates its own channel.</p>
     <p>
       <b>Ports</b>
@@ -121,18 +123,6 @@
         </tr>
         <tr>
           <td>
-            <code>externalInputs</code>
-          </td>
-          <td>[]</td>
-        </tr>
-        <tr>
-          <td>
-            <code>externalOutputs</code>
-          </td>
-          <td>[]</td>
-        </tr>
-        <tr>
-          <td>
             <code>subsystem</code>
           </td>
           <td/>
@@ -154,12 +144,6 @@
         <code>name</code>
       </li>
       <li>
-        <code>externalInputs</code>
-      </li>
-      <li>
-        <code>externalOutputs</code>
-      </li>
-      <li>
         <code>subsystem</code>
       </li>
     </ul>
@@ -170,7 +154,7 @@
       <tbody>
         <tr>
           <td>Block type</td>
-          <td>subsystem</td>
+          <td>SubSystem</td>
         </tr>
         <tr>
           <td>Family</td>
@@ -225,10 +209,10 @@
   <bibliography/>
   <see_also>
     <see_also_item>
-      <link linkend="${nflow_blocks}utility/mux">mux</link>
+      <link linkend="${nflow_blocks}utility/Mux">Mux</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}utility/demux">demux</link>
+      <link linkend="${nflow_blocks}utility/Demux">Demux</link>
     </see_also_item>
     <see_also_item>
       <link linkend="${nflow_blocks}utility/comment">comment</link>

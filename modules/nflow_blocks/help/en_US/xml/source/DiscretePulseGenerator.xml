@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>DiscretePulseGenerator</keyword>
+  <keyword_alias>block:DiscretePulseGenerator</keyword_alias>
+  <short_description>Pulse Generator: a periodic pulse train (Amplitude, Period, Width, StartTime, Offset).</short_description>
+  <syntax>
+    <syntax_item>Block type: DiscretePulseGenerator</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>input ports</param_name>
+      <param_description>No input ports (this block has none).</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>output ports</param_name>
+      <param_description>1 output port(s) declared.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>Pulse Generator: a periodic pulse train.</p>
+    <table border="1">
+      <tbody>
+        <tr><td>Module</td><td><code>nflow_blocks</code></td></tr>
+        <tr><td>Library</td><td>Source</td></tr>
+        <tr><td>Type</td><td><code>DiscretePulseGenerator</code></td></tr>
+        <tr><td>Label</td><td>Pulse Generator</td></tr>
+      </tbody>
+    </table>
+    <p><img src="../../../../libraries/source/exports/DiscretePulseGenerator.svg" align="middle"/></p>
+    <p><b>Description</b></p>
+    <p>A periodic pulse train with no input. Starting at <code>StartTime</code>, the output is <code>Offset + Amplitude</code> during the first <code>Width</code> percent of each <code>Period</code>, and <code>Offset</code> otherwise. Stateless (a pure function of time).</p>
+    <p>As the de facto standard block, <code>PulseType</code> selects the mode. <code>'Time based'</code> (the default): <code>Period</code> and <code>PhaseDelay</code> are in seconds and <code>Width</code> is a percentage of the period; the pulses start at <code>StartTime + PhaseDelay</code> (<code>StartTime</code> is the historical NFlow name of the delay). With a positive <code>SampleTime</code>, the train is evaluated at the last sample hit and held between the hits (0 or -1: continuous; inf: sampled once). <code>'Sample based'</code>: <code>Period</code>, <code>Width</code> and <code>PhaseDelay</code> count samples of the sample clock (one sample every <code>SampleTime</code>, or every model step when it is 0 or -1): the output is <code>Offset + Amplitude</code> for the sample indices k &gt;= PhaseDelay with mod(k - PhaseDelay, Period) &lt; Width. <code>StartTime</code> must stay 0 in this mode.</p>
+    <p><b>Ports</b></p>
+    <p>This block has no input ports.</p>
+    <p><b>Output(s)</b></p>
+    <table border="1">
+      <thead><tr><th>Port</th><th>Role</th><th>Side</th><th>Position</th></tr></thead>
+      <tbody>
+        <tr><td>Port_1</td><td>Numeric signal produced by the block.</td><td>right</td><td>x=80, y=40</td></tr>
+      </tbody>
+    </table>
+    <p><b>Parameters</b></p>
+    <table border="1">
+      <thead><tr><th>Parameter</th><th>Default value</th></tr></thead>
+      <tbody>
+        <tr><td><code>Amplitude</code></td><td>1</td></tr>
+        <tr><td><code>Period</code></td><td>1</td></tr>
+        <tr><td><code>Width</code></td><td>50</td></tr>
+        <tr><td><code>StartTime</code></td><td>0</td></tr>
+        <tr><td><code>Offset</code></td><td>0</td></tr>
+        <tr><td><code>PulseType</code></td><td>'Time based'</td></tr>
+        <tr><td><code>PhaseDelay</code></td><td>0</td></tr>
+        <tr><td><code>SampleTime</code></td><td>0</td></tr>
+      </tbody>
+    </table>
+    <p><b>Block Characteristics</b></p>
+    <table border="1">
+      <tbody>
+        <tr><td>Block type</td><td>DiscretePulseGenerator</td></tr>
+        <tr><td>Family</td><td>Source</td></tr>
+        <tr><td>Rendered size</td><td>80 x 80</td></tr>
+        <tr><td>Phases</td><td>OUTPUT</td></tr>
+        <tr><td>Internal state or history</td><td>no</td></tr>
+        <tr><td>Signal data type</td><td>double numeric values</td></tr>
+      </tbody>
+    </table>
+    <p><b>Algorithms</b></p>
+    <ul>
+      <li>OUTPUT: evaluates the pulse train at the current time (time based) or at the current sample index (sample based).</li>
+      <li>A PulseType other than 'Time based' or 'Sample based', or a nonzero StartTime with 'Sample based', stops the run with an error.</li>
+    </ul>
+    <p><b>Equation or Rule</b></p>
+    <latex>y(t) = \text{Offset} + \begin{cases} A &amp; \bmod(t-t_0, T) &lt; \frac{W}{100} T \\ 0 &amp; \text{otherwise} \end{cases}</latex>
+    <latex>y_k = \text{Offset} + \begin{cases} A &amp; k \ge D \text{ and } \bmod(k-D, T) &lt; W \\ 0 &amp; \text{otherwise} \end{cases}</latex>
+    <p><b>Extended Capabilities</b></p>
+    <p>Code generation: supported for C and Rust.</p>
+    <p><b>Implementation Sources</b></p>
+    <source_code label="Manifest" path="modules/nflow_blocks/libraries/source/library.json" language="json"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/source/periodic.cpp" language="cpp"/>
+  </description>
+  <used_function/>
+  <bibliography/>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Generate a pulse train (amplitude 1, period 1, 50% duty).</example_item_description>
+      <example_item_data><![CDATA[d.blocks={ struct('id','p','type','DiscretePulseGenerator','inputs',0,'outputs',1,'params',struct('Amplitude',1,'Period',1,'Width',50,'StartTime',0,'Offset',0)), struct('id','w','type','ToWorkspace','inputs',1,'outputs',0,'params',struct('VariableName','y','SaveFormat','Array')) };
+d.connections={ struct('from','p','to','w','fromIndex',0,'toIndex',0) };
+d.sampleTime=0.05; d.duration=2.0; d.solver='discrete'; d.variables=struct();
+r=jsondecode(__nflow_simulate__(jsonencode(d)));]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${nflow_blocks}source/SignalGenerator">SignalGenerator</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}source/Step">Step</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>1.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>PulseType ('Sample based'), PhaseDelay and SampleTime.</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

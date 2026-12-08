@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>Assertion</keyword>
+  <keyword_alias>block:Assertion</keyword_alias>
+  <short_description>Vérifie que son entrée est non nulle à chaque pas.</short_description>
+  <syntax>
+    <syntax_item>Block type: Assertion</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>u</param_name>
+      <param_description>Signal à vérifier (scalaire ou vecteur, numérique ou booléen).</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>output ports</param_name>
+      <param_description>Aucun port de sortie (ce bloc n’en a pas).</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>Vérifie que son entrée est non nulle à chaque pas.</p>
+    <table border="1">
+      <tbody>
+        <tr>
+          <td>Module</td>
+          <td>
+            <code>nflow_blocks</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Bibliothèque</td>
+          <td>Blocs récepteurs</td>
+        </tr>
+        <tr>
+          <td>Type</td>
+          <td>
+            <code>Assertion</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Libellé</td>
+          <td>Assertion</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <img src="../../../../libraries/sink/exports/Assertion.svg" align="middle"/>
+    </p>
+    <p>
+      <b>Description</b>
+    </p>
+    <p>Après chaque pas majeur, le bloc vérifie chaque élément de son entrée. Un élément nul est une assertion en échec, signalée avec le bloc et l’instant du pas.</p>
+    <p>Avec StopWhenAssertionFail activé (par défaut), la simulation s’arrête à ce pas et sim lève une erreur qui nomme le bloc et l’instant. Désactivé, la simulation continue et sim émet un avertissement (un par bloc, pour le premier échec).</p>
+    <p>Le code généré met à 1 l’indicateur nflow_assertion_failed de l’état, et avec StopWhenAssertionFail activé aussi nflow_stop_requested, qui termine la boucle du main généré.</p>
+    <p>
+      <b>Paramètres</b>
+    </p>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Paramètre</th>
+          <th>Valeur par défaut</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <code>Enabled</code>
+          </td>
+          <td>on</td>
+          <td>off : le bloc ne vérifie rien.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>StopWhenAssertionFail</code>
+          </td>
+          <td>on</td>
+          <td>on : une assertion en échec arrête la simulation avec une erreur ; off : un avertissement.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>AssertionFailFcn</code>
+          </td>
+          <td>(vide)</td>
+          <td>Non pris en charge : une fonction de rappel non vide est une erreur.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>SampleTime</code>
+          </td>
+          <td>-1</td>
+          <td>Seul -1 (hérité) est pris en charge.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <b>Algorithmes</b>
+    </p>
+    <ul>
+      <li>AFTER_STEP : si Enabled et any(u == 0), l’assertion échoue à l’instant t.</li>
+    </ul>
+    <p>
+      <b>Capacités étendues</b>
+    </p>
+    <p>Génération de code : prise en charge pour C et Rust.</p>
+    <p>
+      <b>Sources de l’implémentation</b>
+    </p>
+    <source_code label="Manifest" path="modules/nflow_blocks/libraries/sink/library.json" language="json"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/sink/Assertion.cpp" language="cpp"/>
+  </description>
+  <used_function/>
+  <bibliography/>
+  <see_also>
+    <see_also_item>
+      <link linkend="${nflow_blocks}sink/Stop">Stop</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

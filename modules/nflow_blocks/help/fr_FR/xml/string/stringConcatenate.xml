@@ -155,7 +155,7 @@
     <p><b>Équation ou règle</b></p>
     <latex>y = u_1 \Vert u_2 \Vert \dots \Vert u_n</latex>
     <p><b>Capacités et limites</b></p>
-    <p>Les signaux chaîne transportent du texte entre les blocs. Ils sont acceptés par les blocs chaîne, le bloc FMU (variables String et Binary), les ports d étiquettes et de sous-systèmes, display, toWorkspace (un tableau de chaînes) et terminator ; tout autre bloc les rejette à la compilation.</p>
+    <p>Les signaux chaîne transportent du texte entre les blocs. Ils sont acceptés par les blocs chaîne, le bloc FMU (variables String et Binary), les ports d étiquettes et de sous-systèmes, display, ToWorkspace (un tableau de chaînes) et terminator ; tout autre bloc les rejette à la compilation.</p>
     <p><b>Sources d implémentation</b></p>
     <source_code label="Manifest" path="modules/nflow_blocks/libraries/string/library.json" language="json"/>
     <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/string/stringBlocks.cpp" language="cpp"/>

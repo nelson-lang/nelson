@@ -88,13 +88,13 @@
       <tbody>
         <tr>
           <td>
-            <code>time</code>
+            <code>Time</code>
           </td>
           <td>0</td>
         </tr>
         <tr>
           <td>
-            <code>amp</code>
+            <code>Amplitude</code>
           </td>
           <td>1</td>
         </tr>
@@ -106,10 +106,10 @@
     <p>Ces clés sérialisées sont exposées par l inspecteur du bloc.</p>
     <ul>
       <li>
-        <code>time</code>
+        <code>Time</code>
       </li>
       <li>
-        <code>amp</code>
+        <code>Amplitude</code>
       </li>
     </ul>
     <p>
@@ -152,12 +152,12 @@
     </p>
     <ul>
       <li>Bloc OUTPUT sans entrée.</li>
-      <li>La sortie vaut amp lorsque abs(t - time) &lt;= dt / 2, sinon 0.</li>
+      <li>La sortie vaut Amplitude lorsque abs(t - Time) &lt;= dt / 2, sinon 0.</li>
     </ul>
     <p>
       <b>Équation ou règle</b>
     </p>
-    <latex>y = \begin{cases} amp, &amp; t \approx time \\ 0, &amp; \mathrm{otherwise} \end{cases}</latex>
+    <latex>y = \begin{cases} Amplitude, &amp; t \approx Time \\ 0, &amp; \mathrm{otherwise} \end{cases}</latex>
     <p>
       <b>Capacités et limites</b>
     </p>
@@ -173,10 +173,10 @@
   <bibliography/>
   <see_also>
     <see_also_item>
-      <link linkend="${nflow_blocks}source/step">step</link>
+      <link linkend="${nflow_blocks}source/Step">Step</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}source/constant">constant</link>
+      <link linkend="${nflow_blocks}source/Constant">Constant</link>
     </see_also_item>
   </see_also>
   <history>

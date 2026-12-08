@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>fr_FR</language>
-  <keyword>dataStoreMemory</keyword>
-  <keyword_alias>block:dataStoreMemory</keyword_alias>
-  <short_description>Déclare une mémoire scalaire nommée partagée dans tout le modèle (valeur initiale).</short_description>
+  <keyword>DataStoreMemory</keyword>
+  <keyword_alias>block:DataStoreMemory</keyword_alias>
+  <short_description>Déclare une mémoire nommée partagée sans fil dans son niveau et les niveaux inférieurs (valeur initiale).</short_description>
   <syntax>
-    <syntax_item>Type de bloc : dataStoreMemory</syntax_item>
+    <syntax_item>Type de bloc : DataStoreMemory</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -21,19 +21,21 @@
     </param_output_item>
   </param_output>
   <description>
-    <p>Déclare une mémoire scalaire nommée partagée dans tout le modèle (valeur initiale).</p>
+    <p>Déclare une mémoire nommée partagée sans fil dans son niveau et les niveaux inférieurs (valeur initiale).</p>
     <table border="1">
       <tbody>
         <tr><td>Module</td><td><code>nflow_blocks</code></td></tr>
         <tr><td>Bibliothèque</td><td>Utilitaires</td></tr>
-        <tr><td>Type</td><td><code>dataStoreMemory</code></td></tr>
+        <tr><td>Type</td><td><code>DataStoreMemory</code></td></tr>
         <tr><td>Libellé</td><td>Data Store Memory</td></tr>
       </tbody>
     </table>
-    <p><img src="../../../../libraries/utility/exports/dataStoreMemory.svg" align="middle"/></p>
+    <p><img src="../../../../libraries/utility/exports/DataStoreMemory.svg" align="middle"/></p>
     <p><b>Description</b></p>
-    <p>Déclare une mémoire scalaire nommée (<code>DataStoreName</code>) avec une <code>InitialValue</code>, sans aucun fil. La mémoire est écrite par des blocs <code>dataStoreWrite</code> et lue par des blocs <code>dataStoreRead</code> referencant le même nom, permettant une communication à l'échelle du modèle sans lignes de routage. Le magasin est une map par thread re-initialisée à chaque run par l'INIT de ce bloc.</p>
-    <p>Natif seulement ; scalaire. Les lectures voient l'écriture du pas précédent (latence d'un pas, comme un retard unitaire).</p>
+    <p>Déclare une mémoire nommée (<code>DataStoreName</code>) avec une <code>InitialValue</code>, sans aucun fil. La mémoire est écrite par des blocs <code>DataStoreWrite</code> et lue par des blocs <code>DataStoreRead</code> qui référencent le même nom.</p>
+    <p>Portée : une mémoire est visible dans le niveau (modèle ou sous-système) où elle est placée et dans tous les niveaux inférieurs. Un <code>DataStoreRead</code> ou un <code>DataStoreWrite</code> utilise la mémoire de ce nom la plus proche en remontant la hiérarchie : une mémoire déclarée dans un sous-système masque une mémoire du même nom déclarée au-dessus. Deux mémoires du même nom dans le même niveau sont une erreur (<code>dataStoreDuplicate</code>).</p>
+    <p><code>InitialValue</code> est un nombre ou un vecteur : son nombre d'éléments fixe la largeur de la mémoire et de chacune de ses lectures et écritures. Une valeur qui n'est ni un nombre ni une liste de nombres est une erreur.</p>
+    <p>Toutes les écritures d'une mémoire s'exécutent avant toutes ses lectures dans le même pas : une lecture renvoie la valeur écrite dans ce pas.</p>
     <p><b>Ports</b></p>
     <p>Ce bloc n'a aucun port d'entrée.</p>
     <p>Ce bloc n'a aucun port de sortie.</p>
@@ -48,7 +50,7 @@
     <p><b>Caractéristiques du bloc</b></p>
     <table border="1">
       <tbody>
-        <tr><td>Type de bloc</td><td>dataStoreMemory</td></tr>
+        <tr><td>Type de bloc</td><td>DataStoreMemory</td></tr>
         <tr><td>Famille</td><td>Utilitaires</td></tr>
         <tr><td>Taille rendue</td><td>70 x 60</td></tr>
         <tr><td>Phases</td><td>INIT</td></tr>
@@ -58,12 +60,11 @@
     </table>
     <p><b>Algorithmes</b></p>
     <ul>
-      <li>INIT : store[DataStoreName] = InitialValue. Le bloc n'a pas de ports.</li>
+      <li>INIT : store[mémoire] = InitialValue (scalaire ou vecteur). Le bloc n'a pas de ports.</li>
     </ul>
     <p><b>Capacités étendues</b></p>
-    <p>Exécution native seulement (ce bloc n'est pas généré en code).</p>
     <p><b>Sources d implémentation</b></p>
-    <p>Génération de code : prise en charge pour C et Rust.</p>
+    <p>Génération de code : prise en charge pour C et Rust. Chaque mémoire devient un champ d'état <code>ds_&lt;nom&gt;</code> ; une mémoire déclarée dans un sous-système porte le chemin de son sous-système dans le nom du champ (par exemple <code>ds_M_sub</code>), et une mémoire vectorielle donne un champ par élément (<code>ds_V__e0</code>, <code>ds_V__e1</code>, ...).</p>
     <source_code label="Manifest" path="modules/nflow_blocks/libraries/utility/library.json" language="json"/>
     <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/routing/dataStore.cpp" language="cpp"/>
   </description>
@@ -72,21 +73,25 @@
   <examples>
     <example_item>
       <example_item_type>nelson</example_item_type>
-      <example_item_description>Déclarer la mémoire 'M', y écrire une rampe et la relire avec une latence d'un pas.</example_item_description>
-      <example_item_data><![CDATA[d.blocks={ struct('id','mem','type','dataStoreMemory','inputs',0,'outputs',0,'params',struct('DataStoreName','M','InitialValue',0)), struct('id','r','type','ramp','inputs',0,'outputs',1,'params',struct('slope',1)), struct('id','wr','type','dataStoreWrite','inputs',1,'outputs',0,'params',struct('DataStoreName','M')), struct('id','rd','type','dataStoreRead','inputs',0,'outputs',1,'params',struct('DataStoreName','M')), struct('id','w','type','toWorkspace','inputs',1,'outputs',0,'params',struct('VariableName','y','SaveFormat','Array')) };
+      <example_item_description>Déclarer la mémoire 'M', y écrire une rampe et la relire dans le même pas.</example_item_description>
+      <example_item_data><![CDATA[d.blocks={ struct('id','mem','type','DataStoreMemory','inputs',0,'outputs',0,'params',struct('DataStoreName','M','InitialValue',0)), struct('id','r','type','Ramp','inputs',0,'outputs',1,'params',struct('slope',1)), struct('id','wr','type','DataStoreWrite','inputs',1,'outputs',0,'params',struct('DataStoreName','M')), struct('id','rd','type','DataStoreRead','inputs',0,'outputs',1,'params',struct('DataStoreName','M')), struct('id','w','type','ToWorkspace','inputs',1,'outputs',0,'params',struct('VariableName','y','SaveFormat','Array')) };
 d.connections={ struct('from','r','to','wr','fromIndex',0,'toIndex',0), struct('from','rd','to','w','fromIndex',0,'toIndex',0) };
 d.sampleTime=0.1; d.duration=1.0; d.solver='discrete'; d.variables=struct();
 r=jsondecode(__nflow_simulate__(jsonencode(d)));]]></example_item_data>
     </example_item>
   </examples>
   <see_also>
-    <see_also_item><link linkend="${nflow_blocks}utility/dataStoreWrite">dataStoreWrite</link></see_also_item>
-    <see_also_item><link linkend="${nflow_blocks}utility/dataStoreRead">dataStoreRead</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}utility/DataStoreWrite">DataStoreWrite</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}utility/DataStoreRead">DataStoreRead</link></see_also_item>
   </see_also>
   <history>
     <history_item>
       <history_version>1.0.0</history_version>
       <history_description>initial version</history_description>
+    </history_item>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>portée par niveau (mémoire la plus proche en remontant la hiérarchie), erreur de nom en double, mémoires vectorielles</history_description>
     </history_item>
   </history>
   <authors>

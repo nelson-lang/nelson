@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>Math</keyword>
+<keyword_alias>block:Math</keyword_alias>
+  <short_description>Fonction mathématique de l’entrée.</short_description>
+  <syntax>
+    <syntax_item>Block type: Math</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>input ports</param_name>
+      <param_description>1 input port(s) declared.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>output ports</param_name>
+      <param_description>1 output port(s) declared.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>Fonction mathématique de l’entrée.</p>
+    <table border="1">
+      <tbody>
+        <tr>
+          <td>Module</td>
+          <td>
+            <code>nflow_blocks</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Library</td>
+          <td>Blocs math</td>
+        </tr>
+        <tr>
+          <td>Type</td>
+          <td>
+            <code>Math</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Label</td>
+          <td>Math Function</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <b>Description</b>
+    </p>
+    <p>Applique la fonction mathématique sélectionnée par le paramètre <code>Function</code>, élément par élément, avec expansion scalaire pour les signaux vectoriels.</p>
+    <p>
+      <b>Function</b>
+    </p>
+    <p>Valeurs à une entrée : <code>exp</code> (par défaut), <code>log</code>, <code>10^u</code> (10 puissance l’entrée), <code>log10</code>, <code>magnitude^2</code> (|u|^2), <code>square</code> (u*u), <code>conj</code> (conjugué complexe), <code>reciprocal</code> (1/u).</p>
+    <p>Valeurs à deux entrées (u1 sur le port 1, u2 sur le port 2) : <code>pow</code> (u1^u2), <code>hypot</code> (sqrt(u1^2+u2^2)), <code>rem</code> (reste du signe de u1), <code>mod</code> (modulo du signe de u2, mod(u1,0)=u1).</p>
+    <p>Seules ces 12 valeurs sont acceptées. Les fonctions trigonométriques et hyperboliques (<code>sin</code>, <code>cos</code>, <code>tan</code>, <code>asin</code>, <code>acos</code>, <code>atan</code>, <code>sinh</code>, <code>cosh</code>, <code>tanh</code>) sont des valeurs du bloc <link linkend="${nflow_blocks}math/Trigonometry">Trigonometry</link> (même <code>Function</code>), la racine carrée est le bloc <link linkend="${nflow_blocks}math/Sqrt">Sqrt</link> et le signe est le bloc <link linkend="${nflow_blocks}math/Signum">Signum</link>. Un bloc Math avec l’une de ces fonctions, ou avec une autre valeur, est refusé avant une simulation, avant une génération de code et par NFlow.validate, avec une erreur qui nomme le bloc ou la valeur à utiliser.</p>
+    <p>La page décrit le comportement runtime natif observé dans les sources C++ du module. Les phases déclarées indiquent quand le moteur de simulation appelle le bloc.</p>
+    <p>
+      <b>Sources d’implémentation</b>
+    </p>
+    <p>Génération de code : prise en charge pour C et Rust.</p>
+    <source_code label="Manifest" path="modules/nflow_blocks/libraries/math/library.json" language="json"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/math/Math.cpp" language="cpp"/>
+  </description>
+  <used_function/>
+  <bibliography/>
+  <see_also>
+    <see_also_item>
+      <link linkend="${nflow_blocks}math/Trigonometry">Trigonometry</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}math/Sqrt">Sqrt</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}math/Signum">Signum</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>1.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>remplace l'ancien bloc de conjugué complexe (voir block_names) : Function "conj" ; valeurs de paramètres du standard de fait (fonctions trigonométriques dans Trigonometry, sqrt dans Sqrt, sign dans Signum)</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

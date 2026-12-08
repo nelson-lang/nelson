@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>fr_FR</language>
-  <keyword>backlash</keyword>
-  <keyword_alias>block:backlash</keyword_alias>
+  <keyword>Backlash</keyword>
+  <keyword_alias>block:Backlash</keyword_alias>
   <short_description>Modèle un jeu avec une bande morte autour de la sortie précédente.</short_description>
   <syntax>
-    <syntax_item>Block type: backlash</syntax_item>
+    <syntax_item>Block type: Backlash</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -37,7 +37,7 @@
         <tr>
           <td>Type</td>
           <td>
-            <code>backlash</code>
+            <code>Backlash</code>
           </td>
         </tr>
         <tr>
@@ -47,7 +47,7 @@
       </tbody>
     </table>
     <p>
-      <img src="../../../../libraries/nonlinear/exports/backlash.svg" align="middle"/>
+      <img src="../../../../libraries/nonlinear/exports/Backlash.svg" align="middle"/>
     </p>
     <p>
       <b>Description</b>
@@ -111,7 +111,7 @@
       <tbody>
         <tr>
           <td>
-            <code>width</code>
+            <code>BacklashWidth</code>
           </td>
           <td>1</td>
         </tr>
@@ -123,7 +123,7 @@
     <p>Ces clés sérialisées sont exposées par l inspecteur du bloc.</p>
     <ul>
       <li>
-        <code>width</code>
+        <code>BacklashWidth</code>
       </li>
     </ul>
     <p>
@@ -133,7 +133,7 @@
       <tbody>
         <tr>
           <td>Type de bloc</td>
-          <td>backlash</td>
+          <td>Backlash</td>
         </tr>
         <tr>
           <td>Famille</td>
@@ -166,13 +166,13 @@
     </p>
     <ul>
       <li>INIT efface la sortie mémorisée.</li>
-      <li>OUTPUT émet la valeur mémorisée. UPDATE ne bouge que lorsque l entrée sort de width / 2 autour de la valeur stockée.</li>
-      <li>width est contraint a une valeur positive ou nulle.</li>
+      <li>OUTPUT émet la valeur mémorisée. UPDATE ne bouge que lorsque l entrée sort de BacklashWidth / 2 autour de la valeur stockée.</li>
+      <li>BacklashWidth est contraint a une valeur positive ou nulle.</li>
     </ul>
     <p>
       <b>Équation ou règle</b>
     </p>
-    <p>y follows u outside the +/- width/2 band</p>
+    <p>y follows u outside the +/- BacklashWidth/2 band</p>
     <p>
       <b>Capacités et limites</b>
     </p>
@@ -182,16 +182,16 @@
       <b>Sources d implémentation</b>
     </p>
     <source_code label="Manifest" path="modules/nflow_blocks/libraries/nonlinear/library.json" language="json"/>
-    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/nonlinear/backlash.cpp" language="cpp"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/nonlinear/Backlash.cpp" language="cpp"/>
   </description>
   <used_function/>
   <bibliography/>
   <see_also>
     <see_also_item>
-      <link linkend="${nflow_blocks}nonlinear/deadZone">deadZone</link>
+      <link linkend="${nflow_blocks}nonlinear/DeadZone">DeadZone</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}nonlinear/saturation">saturation</link>
+      <link linkend="${nflow_blocks}nonlinear/Saturate">Saturate</link>
     </see_also_item>
   </see_also>
   <history>

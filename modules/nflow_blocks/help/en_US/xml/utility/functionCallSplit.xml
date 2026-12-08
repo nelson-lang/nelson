@@ -11,7 +11,7 @@
   <param_input>
     <param_input_item>
       <param_name>input ports</param_name>
-      <param_description>1 event input, driven by a functionCallGenerator (or another split).</param_description>
+      <param_description>1 event input, driven by a Function-CallGenerator (or another split).</param_description>
     </param_input_item>
   </param_input>
   <param_output>
@@ -25,7 +25,7 @@
     <p>A single incoming function-call is routed to every wired callee, in output-port order:
     output 0 runs first, then output 1, and so on. The block is a compile-time router; it holds
     no state and never executes on its own; the engine resolves it into the ordered callee list of
-    the driving <link linkend="${nflow_blocks}utility/functionCallGenerator">functionCallGenerator</link>.
+    the driving <link linkend="${nflow_blocks}utility/Function-CallGenerator">Function-CallGenerator</link>.
     Outputs may fan out to function-call subsystems or to further splits.</p>
     <p>This block has no parameters.</p>
     <p>
@@ -54,10 +54,10 @@
   <bibliography/>
   <see_also>
     <see_also_item>
-      <link linkend="${nflow_blocks}utility/functionCallGenerator">functionCallGenerator</link>
+      <link linkend="${nflow_blocks}utility/Function-CallGenerator">Function-CallGenerator</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}utility/subsystem">subsystem</link>
+      <link linkend="${nflow_blocks}utility/SubSystem">SubSystem</link>
     </see_also_item>
   </see_also>
   <history>

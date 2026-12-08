@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>RateLimiterDynamic</keyword>
+  <keyword_alias>block:RateLimiterDynamic</keyword_alias>
+  <short_description>Limite les vitesses de montée et de descente d’un signal à des pentes données par deux signaux d’entrée.</short_description>
+  <syntax>
+    <syntax_item>Block type: RateLimiterDynamic</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>up</param_name>
+      <param_description>Vitesse de montée maximale en unités par seconde (signal), étendue si scalaire.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>u</param_name>
+      <param_description>Signal numérique u (scalaire ou vecteur).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>lo</param_name>
+      <param_description>Vitesse de descente maximale en unités par seconde (signal, en général négatif), étendue si scalaire.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>y</param_name>
+      <param_description>Signal à vitesse limitée.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>Limite les vitesses de montée et de descente d’un signal à des pentes données par deux signaux d’entrée.</p>
+    <table border="1">
+      <tbody>
+        <tr>
+          <td>Module</td>
+          <td>
+            <code>nflow_blocks</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Bibliothèque</td>
+          <td>Blocs non linéaires</td>
+        </tr>
+        <tr>
+          <td>Type</td>
+          <td>
+            <code>RateLimiterDynamic</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Libellé</td>
+          <td>Rate Limiter Dynamic</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <img src="../../../../libraries/nonlinear/exports/RateLimiterDynamic.svg" align="middle"/>
+    </p>
+    <p>
+      <b>Description</b>
+    </p>
+    <p>Le bloc borne la variation de sa sortie sur un pas de la simulation : elle monte d’au plus up*dt et descend d’au plus -lo*dt, dt étant le pas de base. Les ports d’entrée suivent l’ordre up, u, lo du bloc du standard de fait.</p>
+    <p>La première sortie est la première entrée : y(0) = u(0) (pas de rampe depuis 0 au départ).</p>
+    <p>Le bloc travaille en temps discret sur le pas de base : une simulation à pas variable utilise le pas effectué.</p>
+    <p>
+      <b>Paramètres</b>
+    </p>
+    <p>Ce bloc n’a pas de paramètre.</p>
+    <p>
+      <b>Algorithmes</b>
+    </p>
+    <ul>
+      <li>y(k) = u(k) bornée dans [y(k-1) + lo*dt, y(k-1) + up*dt] ; la borne haute l’emporte si les deux bornes se croisent.</li>
+      <li>La sortie précédente est enregistrée une fois par pas majeur (UPDATE).</li>
+    </ul>
+    <p>
+      <b>Équation ou règle</b>
+    </p>
+    <latex>y(k) = \min\left(\max\left(u(k),\ y(k-1) + lo\,\Delta t\right),\ y(k-1) + up\,\Delta t\right), \quad y(0) = u(0)</latex>
+    <p>
+      <b>Capacités étendues</b>
+    </p>
+    <p>Génération de code : prise en charge pour C et Rust.</p>
+    <p>
+      <b>Sources de l’implémentation</b>
+    </p>
+    <source_code label="Manifest" path="modules/nflow_blocks/libraries/nonlinear/library.json" language="json"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/nonlinear/RateLimiterDynamic.cpp" language="cpp"/>
+  </description>
+  <used_function/>
+  <bibliography/>
+  <see_also>
+    <see_also_item>
+      <link linkend="${nflow_blocks}nonlinear/RateLimiter">RateLimiter</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}nonlinear/SaturationDynamic">SaturationDynamic</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

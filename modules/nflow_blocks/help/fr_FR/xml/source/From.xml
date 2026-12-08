@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>From</keyword>
+  <keyword_alias>block:From</keyword_alias>
+  <short_description>Lit le signal du bloc Goto de même étiquette.</short_description>
+  <syntax>
+    <syntax_item>Block type: From</syntax_item>
+  </syntax>
+  <description>
+    <p>Lit le signal du bloc Goto de même étiquette.</p>
+    <table border="1">
+      <tbody>
+        <tr>
+          <td>Module</td>
+          <td><code>nflow_blocks</code></td>
+        </tr>
+        <tr>
+          <td>Bibliothèque</td>
+          <td>Blocs sources</td>
+        </tr>
+        <tr>
+          <td>Type</td>
+          <td><code>From</code></td>
+        </tr>
+        <tr>
+          <td>Libellé</td>
+          <td>From</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <img src="../../../../libraries/source/exports/From.svg" align="middle"/>
+    </p>
+    <p><b>Description</b></p>
+    <p>Le bloc From délivre le signal qui entre dans le bloc Goto de même <code>GotoTag</code>, dans le même niveau de diagramme : une paire Goto/From remplace un fil.</p>
+    <p>Un bloc From doit trouver son bloc Goto : sinon la simulation s'arrête sur l'erreur <code>unmatchedFromTag</code>, qui nomme le bloc et l'étiquette. Une entrée de modèle est un bloc <link linkend="${nflow_blocks}source/Inport">Inport</link>, pas un bloc From sans Goto.</p>
+    <p><b>Ports</b></p>
+    <p><b>Entrée(s)</b></p>
+    <p>Ce bloc ne déclare aucun port d'entrée.</p>
+    <p><b>Sortie(s)</b></p>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Port</th>
+          <th>Rôle</th>
+          <th>Côté</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Port_1</td>
+          <td>Signal écrit par le bloc Goto de même étiquette.</td>
+          <td>right</td>
+        </tr>
+      </tbody>
+    </table>
+    <p><b>Paramètres</b></p>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Paramètre</th>
+          <th>Valeur par défaut</th>
+          <th>Signification</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>GotoTag</code></td>
+          <td>A</td>
+          <td>Étiquette du bloc Goto à lire, dans le même niveau de diagramme.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p><b>Caractéristiques du bloc</b></p>
+    <table border="1">
+      <tbody>
+        <tr>
+          <td>Type de bloc</td>
+          <td>From</td>
+        </tr>
+        <tr>
+          <td>Famille</td>
+          <td>Blocs sources</td>
+        </tr>
+        <tr>
+          <td>Phases</td>
+          <td>OUTPUT</td>
+        </tr>
+      </tbody>
+    </table>
+    <p><b>Algorithmes</b></p>
+    <ul>
+      <li>Bloc OUTPUT.</li>
+      <li>Recopie le signal qui alimente le bloc Goto de même GotoTag (forme, type et complexité compris).</li>
+    </ul>
+    <p><b>Capacités étendues</b></p>
+    <p>Génération de code : prise en charge pour C et Rust.</p>
+    <p><b>Sources d'implémentation</b></p>
+    <source_code label="Manifest" path="modules/nflow_blocks/libraries/source/library.json" language="json"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/source/From.cpp" language="cpp"/>
+  </description>
+  <used_function/>
+  <bibliography/>
+  <see_also>
+    <see_also_item>
+      <link linkend="${nflow_blocks}sink/Goto">Goto</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}source/Inport">Inport</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}utility/SubSystem">SubSystem</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>1.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>renommé depuis labelSource (un type du standard de fait) ; son étiquette est GotoTag seulement</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

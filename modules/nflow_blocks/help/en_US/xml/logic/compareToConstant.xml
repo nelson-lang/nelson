@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>en_US</language>
-  <keyword>compareToConstant</keyword>
-  <keyword_alias>block:compareToConstant</keyword_alias>
-  <short_description>Compares one input to a constant threshold.</short_description>
+  <keyword>CompareToConstant</keyword>
+  <keyword_alias>block:CompareToConstant</keyword_alias>
+  <short_description>Compares one input to a constant.</short_description>
   <syntax>
-    <syntax_item>Block type: compareToConstant</syntax_item>
+    <syntax_item>Block type: CompareToConstant</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -21,7 +21,7 @@
     </param_output_item>
   </param_output>
   <description>
-    <p>Compares one input to a constant threshold.</p>
+    <p>Compares one input to a constant.</p>
     <table border="1">
       <tbody>
         <tr>
@@ -37,7 +37,7 @@
         <tr>
           <td>Type</td>
           <td>
-            <code>compareToConstant</code>
+            <code>CompareToConstant</code>
           </td>
         </tr>
         <tr>
@@ -47,12 +47,12 @@
       </tbody>
     </table>
     <p>
-      <img src="../../../../libraries/logic/exports/compareToConstant.svg" align="middle"/>
+      <img src="../../../../libraries/logic/exports/CompareToConstant.svg" align="middle"/>
     </p>
     <p>
       <b>Description</b>
     </p>
-    <p>Compares the input signal with a configured constant threshold and outputs 1 when the comparison is true, otherwise 0.</p>
+    <p>Compares the input signal with the constant <code>const</code> and outputs 1 when <code>u relop const</code> is true, otherwise 0.</p>
     <p>
       <b>Ports</b>
     </p>
@@ -111,13 +111,13 @@
       <tbody>
         <tr>
           <td>
-            <code>operator</code>
+            <code>relop</code>
           </td>
-          <td>ge</td>
+          <td>&gt;=</td>
         </tr>
         <tr>
           <td>
-            <code>threshold</code>
+            <code>const</code>
           </td>
           <td>0</td>
         </tr>
@@ -129,10 +129,10 @@
     <p>These serialized keys are exposed by the block inspector.</p>
     <ul>
       <li>
-        <code>operator</code>
+        <code>relop</code>
       </li>
       <li>
-        <code>threshold</code>
+        <code>const</code>
       </li>
     </ul>
     <p>
@@ -142,7 +142,7 @@
       <tbody>
         <tr>
           <td>Block type</td>
-          <td>compareToConstant</td>
+          <td>CompareToConstant</td>
         </tr>
         <tr>
           <td>Family</td>
@@ -175,13 +175,14 @@
     </p>
     <ul>
       <li>Algebraic block. Requires the first input port.</li>
-      <li>Supported operators are ge, gt, and ne; unknown values fall back to ge.</li>
-      <li>threshold is resolved numerically.</li>
+      <li><code>relop</code> is one of <code>==</code>, <code>~=</code>, <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;=</code> and <code>&gt;</code>; <code>~=</code> is the inequality.</li>
+      <li>Any other value is refused before a simulation, before a code generation and by NFlow.validate, with an error that names the expected value (see block_names).</li>
+      <li><code>const</code> is resolved numerically.</li>
     </ul>
     <p>
       <b>Equation or Rule</b>
     </p>
-    <latex>y = \operatorname{compare}(u,\,threshold,\,operator)</latex>
+    <latex>y = \begin{cases} 1, &amp; u \;\mathrm{relop}\; \mathrm{const} \\ 0, &amp; \mathrm{otherwise} \end{cases} \qquad \mathrm{relop} \in \{=\!=,\; \neq,\; &lt;,\; \le,\; \ge,\; &gt;\}</latex>
     <p>
       <b>Extended Capabilities</b>
     </p>
@@ -191,22 +192,26 @@
       <b>Implementation Sources</b>
     </p>
     <source_code label="Manifest" path="modules/nflow_blocks/libraries/logic/library.json" language="json"/>
-    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/logic/compareToConstant.cpp" language="cpp"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/logic/CompareToConstant.cpp" language="cpp"/>
   </description>
   <used_function/>
   <bibliography/>
   <see_also>
     <see_also_item>
-      <link linkend="${nflow_blocks}logic/compareToZero">compareToZero</link>
+      <link linkend="${nflow_blocks}logic/CompareToZero">CompareToZero</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}logic/relationalOperator">relationalOperator</link>
+      <link linkend="${nflow_blocks}logic/RelationalOperator">RelationalOperator</link>
     </see_also_item>
   </see_also>
   <history>
     <history_item>
       <history_version>1.0.0</history_version>
       <history_description>initial version</history_description>
+    </history_item>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>parameter values of the de facto standard: ==, ~=, &lt;, &lt;=, &gt;=, &gt;</history_description>
     </history_item>
   </history>
   <authors>

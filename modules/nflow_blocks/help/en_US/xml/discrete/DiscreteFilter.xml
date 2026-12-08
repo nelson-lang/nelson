@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>DiscreteFilter</keyword>
+  <keyword_alias>block:DiscreteFilter</keyword_alias>
+  <short_description>Discrete filter with numerator and denominator in ascending powers of z^-1.</short_description>
+  <syntax>
+    <syntax_item>Block type: DiscreteFilter</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>input ports</param_name>
+      <param_description>1 input port: the signal to filter (scalar or vector, element by element).</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>output ports</param_name>
+      <param_description>1 output port, of the width of the input.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>Discrete filter with numerator and denominator in ascending powers of z^-1.</p>
+    <table border="1">
+      <tbody>
+        <tr>
+          <td>Module</td>
+          <td>
+            <code>nflow_blocks</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Library</td>
+          <td>Discrete blocks</td>
+        </tr>
+        <tr>
+          <td>Type</td>
+          <td>
+            <code>DiscreteFilter</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Label</td>
+          <td>Discrete Filter</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <img src="../../../../libraries/discrete/exports/DiscreteFilter.svg" align="middle"/>
+    </p>
+    <p>
+      <b>Description</b>
+    </p>
+    <p>Numerator and Denominator are coefficients in ascending powers of z^-1, as the de facto standard: [1 0.4] over [1 -0.5] is (1 + 0.4 z^-1) / (1 - 0.5 z^-1). The shorter list is padded with zeros on the right. DiscreteTransferFcn reads the same lists in descending powers of z.</p>
+    <p>The block runs the kernel of DiscreteTransferFcn: its parameters become a transfer function in z (normalized by the leading denominator coefficient), evaluated by the direct form I recurrence at each sample hit and held between the hits. The output reads the current input (direct feedthrough when the leading numerator coefficient is nonzero). Self-scheduled: the block keeps its rate inside a subsystem.</p>
+    <p>InitialStates are the states of the direct form II realization, w(k) = u(k) - a1 w(k-1) - ... - an w(k-n), y(k) = b0 w(k) + ... + bn w(k-n): x(i) = w(-i) for i = 1..n, the most recent first. A scalar sets every state. They are turned into the input and output histories of the direct form I recurrence, which gives the same output.</p>
+    <p>
+      <b>Parameters</b>
+    </p>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Parameter</th>
+          <th>Default value</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <code>Numerator</code>
+          </td>
+          <td>[1]</td>
+          <td>Numerator coefficients b0, b1, ... in ascending powers of z^-1.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>Denominator</code>
+          </td>
+          <td>[1, 0.5]</td>
+          <td>Denominator coefficients a0, a1, ... in ascending powers of z^-1; a0 must be nonzero.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>InitialStates</code>
+          </td>
+          <td>0</td>
+          <td>Initial states of the direct form II realization: a scalar or one value per state (n = the longer list length - 1).</td>
+        </tr>
+        <tr>
+          <td>
+            <code>SampleTime</code>
+          </td>
+          <td>-1</td>
+          <td>Sample time in seconds: -1 inherits the model step, inf is a constant sample time (sampled once), a text is evaluated on the model variables.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <b>Algorithms</b>
+    </p>
+    <ul>
+      <li>INIT pads both lists to the same length, normalizes by a0 and loads the histories given by InitialStates. A zero a0, an empty Numerator or an InitialStates of another length is an error.</li>
+      <li>ALGEBRAIC computes the output at a sample hit and holds it in between; UPDATE shifts the histories at the sample hit.</li>
+    </ul>
+    <p>
+      <b>Equation or Rule</b>
+    </p>
+    <latex>H(z) = \frac{b_0 + b_1 z^{-1} + \dots + b_n z^{-n}}{a_0 + a_1 z^{-1} + \dots + a_n z^{-n}}</latex>
+    <p>
+      <b>Extended Capabilities</b>
+    </p>
+    <p>Code generation: supported for C and Rust.</p>
+    <p>
+      <b>Implementation Sources</b>
+    </p>
+    <source_code label="Manifest" path="modules/nflow_blocks/libraries/discrete/library.json" language="json"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/discrete/DiscreteTransferFcn.cpp" language="cpp"/>
+  </description>
+  <used_function/>
+  <bibliography/>
+  <see_also>
+    <see_also_item>
+      <link linkend="${nflow_blocks}discrete/DiscreteTransferFcn">DiscreteTransferFcn</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}discrete/DiscreteFir">DiscreteFir</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}discrete/DiscreteZeroPole">DiscreteZeroPole</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

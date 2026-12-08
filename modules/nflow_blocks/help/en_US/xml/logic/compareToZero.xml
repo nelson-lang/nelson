@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>en_US</language>
-  <keyword>compareToZero</keyword>
-  <keyword_alias>block:compareToZero</keyword_alias>
+  <keyword>CompareToZero</keyword>
+  <keyword_alias>block:CompareToZero</keyword_alias>
   <short_description>Compares one input to zero.</short_description>
   <syntax>
-    <syntax_item>Block type: compareToZero</syntax_item>
+    <syntax_item>Block type: CompareToZero</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -37,7 +37,7 @@
         <tr>
           <td>Type</td>
           <td>
-            <code>compareToZero</code>
+            <code>CompareToZero</code>
           </td>
         </tr>
         <tr>
@@ -47,12 +47,12 @@
       </tbody>
     </table>
     <p>
-      <img src="../../../../libraries/logic/exports/compareToZero.svg" align="middle"/>
+      <img src="../../../../libraries/logic/exports/CompareToZero.svg" align="middle"/>
     </p>
     <p>
       <b>Description</b>
     </p>
-    <p>Compares the input signal with zero and outputs 1 when the comparison is true, otherwise 0.</p>
+    <p>Compares the input signal with zero and outputs 1 when <code>u relop 0</code> is true, otherwise 0.</p>
     <p>
       <b>Ports</b>
     </p>
@@ -111,9 +111,9 @@
       <tbody>
         <tr>
           <td>
-            <code>operator</code>
+            <code>relop</code>
           </td>
-          <td>ne</td>
+          <td>~=</td>
         </tr>
       </tbody>
     </table>
@@ -123,7 +123,7 @@
     <p>These serialized keys are exposed by the block inspector.</p>
     <ul>
       <li>
-        <code>operator</code>
+        <code>relop</code>
       </li>
     </ul>
     <p>
@@ -133,7 +133,7 @@
       <tbody>
         <tr>
           <td>Block type</td>
-          <td>compareToZero</td>
+          <td>CompareToZero</td>
         </tr>
         <tr>
           <td>Family</td>
@@ -166,12 +166,13 @@
     </p>
     <ul>
       <li>Algebraic block. Requires the first input port.</li>
-      <li>Supported operators are ge, gt, and ne; unknown values fall back to ge.</li>
+      <li><code>relop</code> is one of <code>==</code>, <code>~=</code>, <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;=</code> and <code>&gt;</code>; <code>~=</code> is the inequality.</li>
+      <li>Any other value is refused before a simulation, before a code generation and by NFlow.validate, with an error that names the expected value (see block_names).</li>
     </ul>
     <p>
       <b>Equation or Rule</b>
     </p>
-    <latex>y = \operatorname{compare}(u,\,0,\,operator)</latex>
+    <latex>y = \begin{cases} 1, &amp; u \;\mathrm{relop}\; 0 \\ 0, &amp; \mathrm{otherwise} \end{cases} \qquad \mathrm{relop} \in \{=\!=,\; \neq,\; &lt;,\; \le,\; \ge,\; &gt;\}</latex>
     <p>
       <b>Extended Capabilities</b>
     </p>
@@ -181,22 +182,26 @@
       <b>Implementation Sources</b>
     </p>
     <source_code label="Manifest" path="modules/nflow_blocks/libraries/logic/library.json" language="json"/>
-    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/logic/compareToZero.cpp" language="cpp"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/logic/CompareToZero.cpp" language="cpp"/>
   </description>
   <used_function/>
   <bibliography/>
   <see_also>
     <see_also_item>
-      <link linkend="${nflow_blocks}logic/compareToConstant">compareToConstant</link>
+      <link linkend="${nflow_blocks}logic/CompareToConstant">CompareToConstant</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}logic/relationalOperator">relationalOperator</link>
+      <link linkend="${nflow_blocks}logic/RelationalOperator">RelationalOperator</link>
     </see_also_item>
   </see_also>
   <history>
     <history_item>
       <history_version>1.0.0</history_version>
       <history_description>initial version</history_description>
+    </history_item>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>parameter values of the de facto standard: ==, ~=, &lt;, &lt;=, &gt;=, &gt;</history_description>
     </history_item>
   </history>
   <authors>

@@ -1,0 +1,217 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>Saturate</keyword>
+  <keyword_alias>block:Saturate</keyword_alias>
+  <short_description>Borne l entrée entre LowerLimit et UpperLimit.</short_description>
+  <syntax>
+    <syntax_item>Block type: Saturate</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>input ports</param_name>
+      <param_description>1 port(s) d entrée déclare(s).</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>output ports</param_name>
+      <param_description>1 port(s) de sortie déclare(s).</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>Borne l entrée entre LowerLimit et UpperLimit.</p>
+    <table border="1">
+      <tbody>
+        <tr>
+          <td>Module</td>
+          <td>
+            <code>nflow_blocks</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Bibliothèque</td>
+          <td>Blocs non linéaires</td>
+        </tr>
+        <tr>
+          <td>Type</td>
+          <td>
+            <code>Saturate</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Libellé</td>
+          <td>Saturation</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <img src="../../../../libraries/nonlinear/exports/Saturate.svg" align="middle"/>
+    </p>
+    <p>
+      <b>Description</b>
+    </p>
+    <p>Borne l entrée entre LowerLimit et UpperLimit.</p>
+    <p>
+      <b>Ports</b>
+    </p>
+    <p>
+      <b>Entrée(s)</b>
+    </p>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Port</th>
+          <th>Rôle</th>
+          <th>Cote</th>
+          <th>Position</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Port_1</td>
+          <td>Signal numérique lu par le bloc.</td>
+          <td>left</td>
+          <td>x=0, y=40</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <b>Sortie(s)</b>
+    </p>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Port</th>
+          <th>Rôle</th>
+          <th>Cote</th>
+          <th>Position</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Port_1</td>
+          <td>Signal numérique produit par le bloc.</td>
+          <td>right</td>
+          <td>x=80, y=40</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <b>Paramètres</b>
+    </p>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Paramètre</th>
+          <th>Valeur par défaut</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <code>LowerLimit</code>
+          </td>
+          <td>-1</td>
+        </tr>
+        <tr>
+          <td>
+            <code>UpperLimit</code>
+          </td>
+          <td>1</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <b>Clés de l inspecteur</b>
+    </p>
+    <p>Ces clés sérialisées sont exposées par l inspecteur du bloc.</p>
+    <ul>
+      <li>
+        <code>LowerLimit</code>
+      </li>
+      <li>
+        <code>UpperLimit</code>
+      </li>
+    </ul>
+    <p>
+      <b>Caractéristiques du bloc</b>
+    </p>
+    <table border="1">
+      <tbody>
+        <tr>
+          <td>Type de bloc</td>
+          <td>Saturate</td>
+        </tr>
+        <tr>
+          <td>Famille</td>
+          <td>Blocs non linéaires</td>
+        </tr>
+        <tr>
+          <td>Taille graphique</td>
+          <td>80 x 80</td>
+        </tr>
+        <tr>
+          <td>Phases</td>
+          <td>ALGEBRAIC</td>
+        </tr>
+        <tr>
+          <td>Traversée directe</td>
+          <td>oui</td>
+        </tr>
+        <tr>
+          <td>État ou historique interne</td>
+          <td>non observé dans le code documente</td>
+        </tr>
+        <tr>
+          <td>Type de données signaux</td>
+          <td>valeurs numériques double</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <b>Algorithmes</b>
+    </p>
+    <ul>
+      <li>Bloc algébrique. L entrée 1 est requise.</li>
+      <li>LowerLimit et UpperLimit sont résolus numériquement; les valeurs natives par défaut sont moins et plus l infini.</li>
+    </ul>
+    <p>
+      <b>Équation ou règle</b>
+    </p>
+    <latex>y = \operatorname{clamp}(u,\,LowerLimit,\,UpperLimit)</latex>
+    <p>
+      <b>Capacités et limites</b>
+    </p>
+    <p>La page décrit le comportement runtime natif observé dans les sources C++ du module. Les phases déclarées indiquent quand le moteur de simulation appelle le bloc.</p>
+    <p>Génération de code : prise en charge pour C et Rust.</p>
+    <p>
+      <b>Sources d implémentation</b>
+    </p>
+    <source_code label="Manifest" path="modules/nflow_blocks/libraries/nonlinear/library.json" language="json"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/nonlinear/Saturate.cpp" language="cpp"/>
+  </description>
+  <used_function/>
+  <bibliography/>
+  <see_also>
+    <see_also_item>
+      <link linkend="${nflow_blocks}nonlinear/DeadZone">DeadZone</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}nonlinear/RateLimiter">RateLimiter</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}math/MinMax">MinMax</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>1.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

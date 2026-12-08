@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>en_US</language>
-  <keyword>rateTransition</keyword>
-<keyword_alias>block:rateTransition</keyword_alias>
+  <keyword>RateTransition</keyword>
+<keyword_alias>block:RateTransition</keyword_alias>
   <short_description>Resamples a signal at its own sample time (zero-order hold).</short_description>
   <syntax>
-    <syntax_item>Block type: rateTransition</syntax_item>
+    <syntax_item>Block type: RateTransition</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -60,7 +60,7 @@
       <tbody>
         <tr>
           <td>Block type</td>
-          <td>rateTransition</td>
+          <td>RateTransition</td>
         </tr>
         <tr>
           <td>Family</td>
@@ -76,16 +76,16 @@
     <p>Code generation: supported for C and Rust.</p>
     <p><b>Implementation Sources</b></p>
     <source_code label="Manifest" path="modules/nflow_blocks/libraries/discrete/library.json" language="json"/>
-    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/discrete/rateTransition.cpp" language="cpp"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/discrete/RateTransition.cpp" language="cpp"/>
   </description>
   <used_function/>
   <bibliography/>
   <see_also>
     <see_also_item>
-      <link linkend="${nflow_blocks}discrete/unitDelay">unitDelay</link>
+      <link linkend="${nflow_blocks}discrete/UnitDelay">UnitDelay</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}discrete/zoh">zoh</link>
+      <link linkend="${nflow_blocks}discrete/ZeroOrderHold">ZeroOrderHold</link>
     </see_also_item>
   </see_also>
   <history>

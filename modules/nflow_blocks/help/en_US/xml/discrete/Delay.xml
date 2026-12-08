@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>Delay</keyword>
+  <keyword_alias>block:Delay</keyword_alias>
+  <short_description>Delays a sampled signal by an integer number of samples.</short_description>
+  <syntax>
+    <syntax_item>Block type: Delay</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>u</param_name>
+      <param_description>Numeric signal u (scalar or vector).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>d</param_name>
+      <param_description>Delay length, when DelayLengthSource is Input port (rounded, at least 1, clipped to DelayLengthUpperLimit).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>enable</param_name>
+      <param_description>Enable line, when ShowEnablePort is on: the block runs while it is positive.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>reset</param_name>
+      <param_description>External reset line, when ExternalReset is not None.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>x0</param_name>
+      <param_description>Initial condition, when InitialConditionSource is Input port (read at the first sample hit).</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>y</param_name>
+      <param_description>The input delayed by the delay length.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>Delays a sampled signal by an integer number of samples.</p>
+    <table border="1">
+      <tbody>
+        <tr>
+          <td>Module</td>
+          <td>
+            <code>nflow_blocks</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Library</td>
+          <td>Discrete blocks</td>
+        </tr>
+        <tr>
+          <td>Type</td>
+          <td>
+            <code>Delay</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Label</td>
+          <td>Discrete Delay</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <img src="../../../../libraries/discrete/exports/Delay.svg" align="middle"/>
+    </p>
+    <p>
+      <b>Description</b>
+    </p>
+    <p>The block outputs its input delayed by DelayLength samples of SampleTime. During the first DelayLength samples the output is InitialCondition.</p>
+    <p>The input ports follow the order u, d, enable, reset, x0; only the ports the parameters ask for are shown.</p>
+    <p>Without any port beyond u the block answers from its buffer and breaks an algebraic loop. A length, enable, reset or initial-condition port makes the block read its current inputs (direct feedthrough on those ports).</p>
+    <p>
+      <b>Parameters</b>
+    </p>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Parameter</th>
+          <th>Default value</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <code>DelayLength</code>
+          </td>
+          <td>1</td>
+          <td>Delay length in samples (at least 1).</td>
+        </tr>
+        <tr>
+          <td>
+            <code>DelayLengthSource</code>
+          </td>
+          <td>Dialog</td>
+          <td>Dialog: DelayLength; Input port: the d input.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>DelayLengthUpperLimit</code>
+          </td>
+          <td>100</td>
+          <td>Largest delay read from the d input (the buffer size).</td>
+        </tr>
+        <tr>
+          <td>
+            <code>InitialCondition</code>
+          </td>
+          <td>0</td>
+          <td>Output of the first samples and value restored by a reset: a scalar, or one value per element.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>InitialConditionSource</code>
+          </td>
+          <td>Dialog</td>
+          <td>Dialog: InitialCondition; Input port: the x0 input.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>ExternalReset</code>
+          </td>
+          <td>None</td>
+          <td>None, Rising, Falling, Either (edges of the reset line), Level (while nonzero and on the return to zero) or Level hold (while nonzero).</td>
+        </tr>
+        <tr>
+          <td>
+            <code>ShowEnablePort</code>
+          </td>
+          <td>off</td>
+          <td>on: adds the enable input; while it is not positive the block holds its output and its buffer.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>SampleTime</code>
+          </td>
+          <td>0.1</td>
+          <td>Sample period in seconds; -1 and 0 take the base step, inf samples once.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <b>Algorithms</b>
+    </p>
+    <ul>
+      <li>INIT fills the buffer with InitialCondition; an InitialCondition whose length is neither 1 nor the signal width is an error, and so is an unknown parameter value.</li>
+      <li>At each sample hit: a reset refills the buffer with the initial condition and outputs it; otherwise the output is the value stored d samples ago; then the input enters the buffer.</li>
+      <li>A length read from the d input is rounded to the nearest integer and clipped to DelayLengthUpperLimit; a length below 1 stops the simulation with an error.</li>
+    </ul>
+    <p>
+      <b>Equation or Rule</b>
+    </p>
+    <latex>y_k = u_{k-D}, \quad y_k = InitialCondition \text{ for } k &lt; D</latex>
+    <p>
+      <b>Extended Capabilities</b>
+    </p>
+    <p>Code generation: supported for C and Rust.</p>
+    <p>
+      <b>Implementation Sources</b>
+    </p>
+    <source_code label="Manifest" path="modules/nflow_blocks/libraries/discrete/library.json" language="json"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/discrete/Delay.cpp" language="cpp"/>
+  </description>
+  <used_function/>
+  <bibliography/>
+  <see_also>
+    <see_also_item>
+      <link linkend="${nflow_blocks}discrete/UnitDelay">UnitDelay</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}discrete/Memory">Memory</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}continuous/TransportDelay">TransportDelay</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>1.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>InitialCondition, DelayLengthSource, InitialConditionSource, ExternalReset and ShowEnablePort parameters</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

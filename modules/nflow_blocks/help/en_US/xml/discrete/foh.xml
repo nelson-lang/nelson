@@ -111,7 +111,7 @@
       <tbody>
         <tr>
           <td>
-            <code>ts</code>
+            <code>SampleTime</code>
           </td>
           <td>0.1</td>
         </tr>
@@ -123,7 +123,7 @@
     <p>These serialized keys are exposed by the block inspector.</p>
     <ul>
       <li>
-        <code>ts</code>
+        <code>SampleTime</code>
       </li>
     </ul>
     <p>
@@ -166,8 +166,8 @@
     </p>
     <ul>
       <li>INIT clears previous/current samples and schedules sampling.</li>
-      <li>OUTPUT emits the interpolated held output. UPDATE samples input at ts.</li>
-      <li>ts is clamped to at least 0.001.</li>
+      <li>OUTPUT emits the interpolated held output. UPDATE samples input at SampleTime.</li>
+      <li>SampleTime : -1 (inherited) and 0 (continuous) sample at the base step, inf (constant) samples once then holds; there is no lower bound.</li>
     </ul>
     <p>
       <b>Equation or Rule</b>
@@ -188,10 +188,10 @@
   <bibliography/>
   <see_also>
     <see_also_item>
-      <link linkend="${nflow_blocks}discrete/zoh">zoh</link>
+      <link linkend="${nflow_blocks}discrete/ZeroOrderHold">ZeroOrderHold</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}discrete/unitDelay">unitDelay</link>
+      <link linkend="${nflow_blocks}discrete/UnitDelay">UnitDelay</link>
     </see_also_item>
   </see_also>
   <history>

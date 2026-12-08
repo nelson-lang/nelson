@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>fr_FR</language>
-  <keyword>dataStoreWrite</keyword>
-  <keyword_alias>block:dataStoreWrite</keyword_alias>
+  <keyword>DataStoreWrite</keyword>
+  <keyword_alias>block:DataStoreWrite</keyword_alias>
   <short_description>Écrit son entrée dans la mémoire de données nommée.</short_description>
   <syntax>
-    <syntax_item>Type de bloc : dataStoreWrite</syntax_item>
+    <syntax_item>Type de bloc : DataStoreWrite</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -26,13 +26,14 @@
       <tbody>
         <tr><td>Module</td><td><code>nflow_blocks</code></td></tr>
         <tr><td>Bibliothèque</td><td>Utilitaires</td></tr>
-        <tr><td>Type</td><td><code>dataStoreWrite</code></td></tr>
+        <tr><td>Type</td><td><code>DataStoreWrite</code></td></tr>
         <tr><td>Libellé</td><td>Data Store Write</td></tr>
       </tbody>
     </table>
-    <p><img src="../../../../libraries/utility/exports/dataStoreWrite.svg" align="middle"/></p>
+    <p><img src="../../../../libraries/utility/exports/DataStoreWrite.svg" align="middle"/></p>
     <p><b>Description</b></p>
-    <p>Écrit la valeur d'entrée dans la mémoire nommée <code>DataStoreName</code> déclarée par un bloc <code>dataStoreMemory</code> (une entrée correspondante est créée s'il n'y en a pas). L'écriture a lieu en phase UPDATE, donc un <code>dataStoreRead</code> du même nom la voit au pas suivant. Une entrée, aucune sortie. Natif seulement ; scalaire.</p>
+    <p>Écrit la valeur d'entrée dans la mémoire <code>DataStoreName</code> : le <code>DataStoreMemory</code> de ce nom le plus proche, dans le niveau du bloc ou dans un niveau au-dessus. L'absence de mémoire est une erreur (<code>dataStoreNotFound</code>). L'entrée remplace toute la mémoire et doit avoir sa largeur ; une autre largeur est une erreur à l'initialisation (<code>dataStoreWidth</code>).</p>
+    <p>Toutes les écritures de la mémoire s'exécutent avant toutes ses lectures dans le même pas : un <code>DataStoreRead</code> renvoie la valeur écrite dans ce pas. Une entrée, aucune sortie.</p>
     <p><b>Ports</b></p>
     <p><b>Entrée(s)</b></p>
     <table border="1">
@@ -52,22 +53,22 @@
     <p><b>Caractéristiques du bloc</b></p>
     <table border="1">
       <tbody>
-        <tr><td>Type de bloc</td><td>dataStoreWrite</td></tr>
+        <tr><td>Type de bloc</td><td>DataStoreWrite</td></tr>
         <tr><td>Famille</td><td>Utilitaires</td></tr>
         <tr><td>Taille rendue</td><td>70 x 60</td></tr>
-        <tr><td>Phases</td><td>INIT, UPDATE</td></tr>
+        <tr><td>Phases</td><td>INIT, ALGEBRAIC</td></tr>
         <tr><td>État interne ou historique</td><td>oui</td></tr>
         <tr><td>Type de données du signal</td><td>valeurs numériques double</td></tr>
       </tbody>
     </table>
     <p><b>Algorithmes</b></p>
     <ul>
-      <li>UPDATE : store[DataStoreName] = u.</li>
+      <li>INIT : vérifie la largeur de l'entrée par rapport à la mémoire.</li>
+      <li>ALGEBRAIC : store[mémoire] = u, avant toutes les lectures de cette mémoire.</li>
     </ul>
     <p><b>Capacités étendues</b></p>
-    <p>Exécution native seulement (ce bloc n'est pas généré en code).</p>
     <p><b>Sources d implémentation</b></p>
-    <p>Génération de code : prise en charge pour C et Rust.</p>
+    <p>Génération de code : prise en charge pour C et Rust (écrit le champ d'état de sa mémoire).</p>
     <source_code label="Manifest" path="modules/nflow_blocks/libraries/utility/library.json" language="json"/>
     <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/routing/dataStore.cpp" language="cpp"/>
   </description>
@@ -76,18 +77,22 @@
   <examples>
     <example_item>
       <example_item_type>nelson</example_item_type>
-      <example_item_description>Voir l'exemple dataStoreMemory, qui cable une rampe à travers un Write.</example_item_description>
-      <example_item_data><![CDATA[% See the dataStoreMemory example for a complete Memory/Write/Read wiring.]]></example_item_data>
+      <example_item_description>Voir l'exemple DataStoreMemory, qui cable une rampe à travers un Write.</example_item_description>
+      <example_item_data><![CDATA[% See the DataStoreMemory example for a complete Memory/Write/Read wiring.]]></example_item_data>
     </example_item>
   </examples>
   <see_also>
-    <see_also_item><link linkend="${nflow_blocks}utility/dataStoreMemory">dataStoreMemory</link></see_also_item>
-    <see_also_item><link linkend="${nflow_blocks}utility/dataStoreRead">dataStoreRead</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}utility/DataStoreMemory">DataStoreMemory</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}utility/DataStoreRead">DataStoreRead</link></see_also_item>
   </see_also>
   <history>
     <history_item>
       <history_version>1.0.0</history_version>
       <history_description>initial version</history_description>
+    </history_item>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>mémoire la plus proche en remontant la hiérarchie, l'absence de mémoire et une largeur différente sont des erreurs, mémoires vectorielles</history_description>
     </history_item>
   </history>
   <authors>

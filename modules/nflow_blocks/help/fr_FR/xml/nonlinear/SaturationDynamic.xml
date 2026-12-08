@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>SaturationDynamic</keyword>
+  <keyword_alias>block:SaturationDynamic</keyword_alias>
+  <short_description>Borne un signal entre des limites données par deux signaux d’entrée.</short_description>
+  <syntax>
+    <syntax_item>Block type: SaturationDynamic</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>up</param_name>
+      <param_description>Limite haute (signal), étendue si scalaire.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>u</param_name>
+      <param_description>Signal numérique u (scalaire ou vecteur).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>lo</param_name>
+      <param_description>Limite basse (signal), étendue si scalaire.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>y</param_name>
+      <param_description>Signal borné, de la forme de l’entrée la plus large.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>Borne un signal entre des limites données par deux signaux d’entrée.</p>
+    <table border="1">
+      <tbody>
+        <tr>
+          <td>Module</td>
+          <td>
+            <code>nflow_blocks</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Bibliothèque</td>
+          <td>Blocs non linéaires</td>
+        </tr>
+        <tr>
+          <td>Type</td>
+          <td>
+            <code>SaturationDynamic</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Libellé</td>
+          <td>Saturation Dynamic</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <img src="../../../../libraries/nonlinear/exports/SaturationDynamic.svg" align="middle"/>
+    </p>
+    <p>
+      <b>Description</b>
+    </p>
+    <p>La sortie est l’entrée u bornée par les signaux up et lo. Les ports d’entrée suivent l’ordre up, u, lo du bloc du standard de fait.</p>
+    <p>Le bloc n’a ni paramètre ni état ; sa sortie dépend directement de ses trois entrées.</p>
+    <p>
+      <b>Paramètres</b>
+    </p>
+    <p>Ce bloc n’a pas de paramètre.</p>
+    <p>
+      <b>Algorithmes</b>
+    </p>
+    <ul>
+      <li>y = up si u &gt; up, y = lo si u &lt; lo, y = u sinon (up est testé en premier si lo &gt; up), élément par élément.</li>
+    </ul>
+    <p>
+      <b>Équation ou règle</b>
+    </p>
+    <latex>y = \begin{cases} up &amp; u &gt; up \\ lo &amp; u &lt; lo \\ u &amp; \text{otherwise} \end{cases}</latex>
+    <p>
+      <b>Capacités étendues</b>
+    </p>
+    <p>Génération de code : prise en charge pour C et Rust.</p>
+    <p>
+      <b>Sources de l’implémentation</b>
+    </p>
+    <source_code label="Manifest" path="modules/nflow_blocks/libraries/nonlinear/library.json" language="json"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/nonlinear/SaturationDynamic.cpp" language="cpp"/>
+  </description>
+  <used_function/>
+  <bibliography/>
+  <see_also>
+    <see_also_item>
+      <link linkend="${nflow_blocks}nonlinear/Saturate">Saturate</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}nonlinear/DeadZoneDynamic">DeadZoneDynamic</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}nonlinear/RateLimiterDynamic">RateLimiterDynamic</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

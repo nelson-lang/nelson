@@ -1,0 +1,248 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>PID1dof</keyword>
+  <keyword_alias>block:PID1dof</keyword_alias>
+  <short_description>The PID controller of the de facto standard, continuous-time or discrete-time, with output limits and anti-windup.</short_description>
+  <syntax>
+    <syntax_item>Block type: PID1dof</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>e</param_name>
+      <param_description>Error signal (scalar or vector).</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>u</param_name>
+      <param_description>Control signal.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>The PID controller of the de facto standard, continuous-time or discrete-time, with output limits and anti-windup.</p>
+    <table border="1">
+      <tbody>
+        <tr>
+          <td>Module</td>
+          <td>
+            <code>nflow_blocks</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Library</td>
+          <td>Continuous blocks</td>
+        </tr>
+        <tr>
+          <td>Type</td>
+          <td>
+            <code>PID1dof</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Label</td>
+          <td>PID</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <img src="../../../../libraries/continuous/exports/PID1dof.svg" align="middle"/>
+    </p>
+    <p>
+      <b>Description</b>
+    </p>
+    <p>The PID controller of the de facto standard in one block type: TimeDomain chooses the continuous-time or the discrete-time controller. Controller keeps the terms, Form combines them.</p>
+    <p>Continuous-time, the integrator and the derivative filter are continuous states under a solver. With no solver (fixed-step loop) the block takes the discrete form at the base step: Backward Euler integrator, Forward Euler filter.</p>
+    <p>The block feeds its input through with a P or a derivative term, and, discrete-time, with a Backward Euler or trapezoidal integrator; a discrete-time integral with Forward Euler answers from its state and breaks an algebraic loop.</p>
+    <p>Change of semantics (2.0.0): the earlier block bounded the integral with LowerSaturationLimit and UpperSaturationLimit; they now bound the output, when LimitOutput is on, as in the de facto standard. The earlier block also read a missing P, I or N as 0.</p>
+    <p>
+      <b>Parameters</b>
+    </p>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Parameter</th>
+          <th>Default value</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <code>Controller</code>
+          </td>
+          <td>PID</td>
+          <td>Terms of the controller: PID, PI, PD, P or I.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>Form</code>
+          </td>
+          <td>Parallel</td>
+          <td>Parallel: P + I/s + D N/(1 + N/s). Ideal: P (1 + I/s + D N/(1 + N/s)); the integral and derivative paths then read P e.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>TimeDomain</code>
+          </td>
+          <td>Continuous-time</td>
+          <td>Continuous-time or Discrete-time.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>SampleTime</code>
+          </td>
+          <td>-1</td>
+          <td>Discrete-time only: the sample period in seconds (text evaluated), or -1 to inherit the base step of the model. The block runs at its own sample hits, also inside a subsystem, and holds its output between them.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>IntegratorMethod</code>
+          </td>
+          <td>Forward Euler</td>
+          <td>Discrete-time: Forward Euler Ts/(z-1), Backward Euler Ts z/(z-1) or Trapezoidal Ts/2 (z+1)/(z-1) in place of 1/s for the integrator.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>FilterMethod</code>
+          </td>
+          <td>Forward Euler</td>
+          <td>Discrete-time: the same choice for the derivative filter.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>P</code>
+          </td>
+          <td>1</td>
+          <td>Proportional gain.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>I</code>
+          </td>
+          <td>1</td>
+          <td>Integral gain.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>D</code>
+          </td>
+          <td>0</td>
+          <td>Derivative gain.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>N</code>
+          </td>
+          <td>100</td>
+          <td>Filter coefficient of the derivative. 0 (or inf): no filter, the derivative term is D (e(k) - e(k-1)) / Ts (an extension kept for the models of the earlier versions). Negative: error.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>InitialConditionForIntegrator</code>
+          </td>
+          <td>0</td>
+          <td>Initial value of the integrator output (output units): a scalar or one value per element.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>InitialConditionForFilter</code>
+          </td>
+          <td>0</td>
+          <td>Initial value of the filter state; without filter, the initial value of D e(k-1)/Ts.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>LimitOutput</code>
+          </td>
+          <td>off</td>
+          <td>on: the output is limited to [LowerSaturationLimit, UpperSaturationLimit].</td>
+        </tr>
+        <tr>
+          <td>
+            <code>UpperSaturationLimit</code>
+          </td>
+          <td>inf</td>
+          <td>Upper limit of the output.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>LowerSaturationLimit</code>
+          </td>
+          <td>-inf</td>
+          <td>Lower limit of the output (not above the upper limit).</td>
+        </tr>
+        <tr>
+          <td>
+            <code>AntiWindupMode</code>
+          </td>
+          <td>none</td>
+          <td>With LimitOutput on: none, back-calculation (Kb (ysat - y) is added to the integrator input) or clamping (the integration stops while the output saturates and the integrator input has the sign of the saturation). Without LimitOutput it has no effect.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>Kb</code>
+          </td>
+          <td>1</td>
+          <td>Back-calculation gain.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <b>Algorithms</b>
+    </p>
+    <ul>
+      <li>e_in = P e in the ideal form (with a P term), e otherwise. Derivative: d = N (D e_in - x_F), x_F' = d. Integral: x_I' = v, v = I e_in, plus Kb (ysat - y) with back-calculation, or 0 while clamping holds. y = P e + x_I + d, then ysat = y limited when LimitOutput is on.</li>
+      <li>Discrete-time, with c = 0, Ts or Ts/2 (Forward Euler, Backward Euler, Trapezoidal): d = N (D e_in - x_F) / (1 + N c_F), x_F becomes x_F + Ts d; the integral output is x_I + c_I v and x_I becomes x_I + Ts v. The back-calculation loop through c_I v is solved exactly.</li>
+      <li>An unknown Controller, Form, TimeDomain, method or AntiWindupMode, a LimitOutput that is not a boolean, a negative N, a lower limit above the upper limit, a discrete-time SampleTime that is neither positive finite nor -1, or an initial condition whose length is neither 1 nor the signal width is an error.</li>
+    </ul>
+    <p>
+      <b>Equation or Rule</b>
+    </p>
+    <latex>C(s) = P + \frac{I}{s} + D\,\frac{N}{1 + N\frac{1}{s}} \quad \text{(Parallel)}</latex>
+    <latex>C(s) = P\left(1 + \frac{I}{s} + D\,\frac{N}{1 + N\frac{1}{s}}\right) \quad \text{(Ideal)}</latex>
+    <latex>\frac{1}{s} \rightarrow \frac{T_s}{z-1},\ \frac{T_s\,z}{z-1},\ \frac{T_s}{2}\,\frac{z+1}{z-1} \quad \text{(Forward Euler, Backward Euler, Trapezoidal)}</latex>
+    <p>
+      <b>Extended Capabilities</b>
+    </p>
+    <p>Code generation: supported for C and Rust (scalar signal). A continuous-time PID joins the RK4 / Dormand-Prince right-hand side; with an unfiltered derivative (N = 0), or in discrete time, its state changes once per step and the generated step of the model takes the Euler emission.</p>
+    <p>
+      <b>Implementation Sources</b>
+    </p>
+    <source_code label="Manifest" path="modules/nflow_blocks/libraries/continuous/library.json" language="json"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/continuous/PID1dof.cpp" language="cpp"/>
+  </description>
+  <used_function/>
+  <bibliography/>
+  <see_also>
+    <see_also_item>
+      <link linkend="${nflow_blocks}continuous/Integrator">Integrator</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}discrete/DiscreteIntegrator">DiscreteIntegrator</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}continuous/Derivative">Derivative</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}math/Gain">Gain</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}math/Sum">Sum</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>1.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>The full PID of the de facto standard: Controller, Form, TimeDomain, SampleTime, IntegratorMethod, FilterMethod, initial conditions, LimitOutput, AntiWindupMode, Kb. The saturation limits bound the output (they bounded the integral). New defaults N = 100.</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

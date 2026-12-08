@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>Polar2Cart</keyword>
+  <keyword_alias>block:Polar2Cart</keyword_alias>
+  <short_description>Convertit des coordonnées polaires en coordonnées cartésiennes.</short_description>
+  <syntax>
+    <syntax_item>Block type: Polar2Cart</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>r</param_name>
+      <param_description>Rayon.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>theta</param_name>
+      <param_description>Angle en radians.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>x</param_name>
+      <param_description>x = r cos(theta).</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>y</param_name>
+      <param_description>y = r sin(theta).</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>Convertit des coordonnées polaires en coordonnées cartésiennes.</p>
+    <table border="1">
+      <tbody>
+        <tr>
+          <td>Module</td>
+          <td>
+            <code>nflow_blocks</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Bibliothèque</td>
+          <td>Blocs mathématiques</td>
+        </tr>
+        <tr>
+          <td>Type</td>
+          <td>
+            <code>Polar2Cart</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Libellé</td>
+          <td>Polar to Cartesian</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <img src="../../../../libraries/math/exports/Polar2Cart.svg" align="middle"/>
+    </p>
+    <p>
+      <b>Description</b>
+    </p>
+    <p>Conversion élément par élément ; une entrée scalaire est étendue à la largeur de l’autre. Ni paramètre ni état.</p>
+    <p>
+      <b>Paramètres</b>
+    </p>
+    <p>Ce bloc n’a pas de paramètre.</p>
+    <p>
+      <b>Algorithmes</b>
+    </p>
+    <ul>
+      <li>x = r cos(theta), y = r sin(theta), élément par élément.</li>
+    </ul>
+    <p>
+      <b>Équation ou règle</b>
+    </p>
+    <latex>x = r\cos\theta, \quad y = r\sin\theta</latex>
+    <p>
+      <b>Capacités étendues</b>
+    </p>
+    <p>Génération de code : prise en charge pour C et Rust.</p>
+    <p>
+      <b>Sources de l’implémentation</b>
+    </p>
+    <source_code label="Manifest" path="modules/nflow_blocks/libraries/math/library.json" language="json"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/math/Polar2Cart.cpp" language="cpp"/>
+  </description>
+  <used_function/>
+  <bibliography/>
+  <see_also>
+    <see_also_item>
+      <link linkend="${nflow_blocks}math/Cart2Polar">Cart2Polar</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}math/Trigonometry">Trigonometry</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

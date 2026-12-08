@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>en_US</language>
-  <keyword>deadZone</keyword>
-  <keyword_alias>block:deadZone</keyword_alias>
+  <keyword>DeadZone</keyword>
+  <keyword_alias>block:DeadZone</keyword_alias>
   <short_description>Suppresses values inside a dead zone.</short_description>
   <syntax>
-    <syntax_item>Block type: deadZone</syntax_item>
+    <syntax_item>Block type: DeadZone</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -37,7 +37,7 @@
         <tr>
           <td>Type</td>
           <td>
-            <code>deadZone</code>
+            <code>DeadZone</code>
           </td>
         </tr>
         <tr>
@@ -47,7 +47,7 @@
       </tbody>
     </table>
     <p>
-      <img src="../../../../libraries/nonlinear/exports/deadZone.svg" align="middle"/>
+      <img src="../../../../libraries/nonlinear/exports/DeadZone.svg" align="middle"/>
     </p>
     <p>
       <b>Description</b>
@@ -111,13 +111,13 @@
       <tbody>
         <tr>
           <td>
-            <code>min</code>
+            <code>LowerValue</code>
           </td>
           <td>-1</td>
         </tr>
         <tr>
           <td>
-            <code>max</code>
+            <code>UpperValue</code>
           </td>
           <td>1</td>
         </tr>
@@ -129,10 +129,10 @@
     <p>These serialized keys are exposed by the block inspector.</p>
     <ul>
       <li>
-        <code>min</code>
+        <code>LowerValue</code>
       </li>
       <li>
-        <code>max</code>
+        <code>UpperValue</code>
       </li>
     </ul>
     <p>
@@ -142,7 +142,7 @@
       <tbody>
         <tr>
           <td>Block type</td>
-          <td>deadZone</td>
+          <td>DeadZone</td>
         </tr>
         <tr>
           <td>Family</td>
@@ -175,12 +175,12 @@
     </p>
     <ul>
       <li>Algebraic block. Requires the first input port.</li>
-      <li>Inputs below min output u - min, inputs above max output u - max, and values inside the band output 0.</li>
+      <li>Inputs below LowerValue output u - LowerValue, inputs above UpperValue output u - UpperValue, and values inside the band output 0.</li>
     </ul>
     <p>
       <b>Equation or Rule</b>
     </p>
-    <latex>y = 0\quad \mathrm{for}\quad min \le u \le max</latex>
+    <latex>y = 0\quad \mathrm{for}\quad LowerValue \le u \le UpperValue</latex>
     <p>
       <b>Extended Capabilities</b>
     </p>
@@ -190,16 +190,16 @@
       <b>Implementation Sources</b>
     </p>
     <source_code label="Manifest" path="modules/nflow_blocks/libraries/nonlinear/library.json" language="json"/>
-    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/nonlinear/deadZone.cpp" language="cpp"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/nonlinear/DeadZone.cpp" language="cpp"/>
   </description>
   <used_function/>
   <bibliography/>
   <see_also>
     <see_also_item>
-      <link linkend="${nflow_blocks}nonlinear/saturation">saturation</link>
+      <link linkend="${nflow_blocks}nonlinear/Saturate">Saturate</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}nonlinear/backlash">backlash</link>
+      <link linkend="${nflow_blocks}nonlinear/Backlash">Backlash</link>
     </see_also_item>
   </see_also>
   <history>

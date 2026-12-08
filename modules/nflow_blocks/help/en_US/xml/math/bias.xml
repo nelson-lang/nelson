@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>en_US</language>
-  <keyword>bias</keyword>
-  <keyword_alias>block:bias</keyword_alias>
+  <keyword>Bias</keyword>
+  <keyword_alias>block:Bias</keyword_alias>
   <short_description>Adds a constant bias to the input.</short_description>
   <syntax>
-    <syntax_item>Block type: bias</syntax_item>
+    <syntax_item>Block type: Bias</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -37,7 +37,7 @@
         <tr>
           <td>Type</td>
           <td>
-            <code>bias</code>
+            <code>Bias</code>
           </td>
         </tr>
         <tr>
@@ -47,7 +47,7 @@
       </tbody>
     </table>
     <p>
-      <img src="../../../../libraries/math/exports/bias.svg" align="middle"/>
+      <img src="../../../../libraries/math/exports/Bias.svg" align="middle"/>
     </p>
     <p>
       <b>Description</b>
@@ -111,7 +111,7 @@
       <tbody>
         <tr>
           <td>
-            <code>bias</code>
+            <code>Bias</code>
           </td>
           <td>1</td>
         </tr>
@@ -123,7 +123,7 @@
     <p>These serialized keys are exposed by the block inspector.</p>
     <ul>
       <li>
-        <code>bias</code>
+        <code>Bias</code>
       </li>
     </ul>
     <p>
@@ -133,7 +133,7 @@
       <tbody>
         <tr>
           <td>Block type</td>
-          <td>bias</td>
+          <td>Bias</td>
         </tr>
         <tr>
           <td>Family</td>
@@ -166,12 +166,12 @@
     </p>
     <ul>
       <li>Algebraic block. Requires the first input port.</li>
-      <li>The bias parameter is resolved through the NFlow numeric parameter resolver.</li>
+      <li>The Bias parameter is resolved through the NFlow numeric parameter resolver.</li>
     </ul>
     <p>
       <b>Equation or Rule</b>
     </p>
-    <latex>y = u + bias</latex>
+    <latex>y = u + Bias</latex>
     <p>
       <b>Extended Capabilities</b>
     </p>
@@ -181,16 +181,16 @@
       <b>Implementation Sources</b>
     </p>
     <source_code label="Manifest" path="modules/nflow_blocks/libraries/math/library.json" language="json"/>
-    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/math/bias.cpp" language="cpp"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/math/Bias.cpp" language="cpp"/>
   </description>
   <used_function/>
   <bibliography/>
   <see_also>
     <see_also_item>
-      <link linkend="${nflow_blocks}math/gain">gain</link>
+      <link linkend="${nflow_blocks}math/Gain">Gain</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}math/sum">sum</link>
+      <link linkend="${nflow_blocks}math/Sum">Sum</link>
     </see_also_item>
   </see_also>
   <history>

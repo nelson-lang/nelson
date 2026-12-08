@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>en_US</language>
-  <keyword>enumeratedConstant</keyword>
-  <keyword_alias>block:enumeratedConstant</keyword_alias>
+  <keyword>EnumeratedConstant</keyword>
+  <keyword_alias>block:EnumeratedConstant</keyword_alias>
   <short_description>Outputs a fixed enumeration value (EnumClass documents it, Value is the number).</short_description>
   <syntax>
-    <syntax_item>Block type: enumeratedConstant</syntax_item>
+    <syntax_item>Block type: EnumeratedConstant</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -26,11 +26,11 @@
       <tbody>
         <tr><td>Module</td><td><code>nflow_blocks</code></td></tr>
         <tr><td>Library</td><td>Source</td></tr>
-        <tr><td>Type</td><td><code>enumeratedConstant</code></td></tr>
+        <tr><td>Type</td><td><code>EnumeratedConstant</code></td></tr>
         <tr><td>Label</td><td>Enumerated Constant</td></tr>
       </tbody>
     </table>
-    <p><img src="../../../../libraries/source/exports/enumeratedConstant.svg" align="middle"/></p>
+    <p><img src="../../../../libraries/source/exports/EnumeratedConstant.svg" align="middle"/></p>
     <p><b>Description</b></p>
     <p>Outputs a fixed enumeration value. <code>EnumClass</code> names the enumeration (documentation only) and <code>Value</code> is the underlying numeric value of the selected member. Behaves like a constant carrying an enumerated meaning; scalar output.</p>
     <p><b>Ports</b></p>
@@ -53,7 +53,7 @@
     <p><b>Block Characteristics</b></p>
     <table border="1">
       <tbody>
-        <tr><td>Block type</td><td>enumeratedConstant</td></tr>
+        <tr><td>Block type</td><td>EnumeratedConstant</td></tr>
         <tr><td>Family</td><td>Source</td></tr>
         <tr><td>Rendered size</td><td>90 x 50</td></tr>
         <tr><td>Phases</td><td>OUTPUT</td></tr>
@@ -69,7 +69,7 @@
     <p>Code generation: supported for C and Rust.</p>
     <p><b>Implementation Sources</b></p>
     <source_code label="Manifest" path="modules/nflow_blocks/libraries/source/library.json" language="json"/>
-    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/source/enumeratedConstant.cpp" language="cpp"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/source/EnumeratedConstant.cpp" language="cpp"/>
   </description>
   <used_function/>
   <bibliography/>
@@ -77,14 +77,14 @@
     <example_item>
       <example_item_type>nelson</example_item_type>
       <example_item_description>EnumClass 'Color', Value 7 outputs 7 at every step.</example_item_description>
-      <example_item_data><![CDATA[d.blocks={ struct('id','e','type','enumeratedConstant','inputs',0,'outputs',1,'params',struct('EnumClass','Color','Value',7)), struct('id','w','type','toWorkspace','inputs',1,'outputs',0,'params',struct('VariableName','y','SaveFormat','Array')) };
+      <example_item_data><![CDATA[d.blocks={ struct('id','e','type','EnumeratedConstant','inputs',0,'outputs',1,'params',struct('EnumClass','Color','Value',7)), struct('id','w','type','ToWorkspace','inputs',1,'outputs',0,'params',struct('VariableName','y','SaveFormat','Array')) };
 d.connections={ struct('from','e','to','w','fromIndex',0,'toIndex',0) };
 d.sampleTime=0.1; d.duration=0.2; d.solver='discrete'; d.variables=struct();
 r=jsondecode(__nflow_simulate__(jsonencode(d)));]]></example_item_data>
     </example_item>
   </examples>
   <see_also>
-    <see_also_item><link linkend="${nflow_blocks}source/constant">constant</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}source/Constant">Constant</link></see_also_item>
   </see_also>
   <history>
     <history_item>

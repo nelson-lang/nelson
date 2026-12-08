@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>en_US</language>
-  <keyword>repeatingSequenceInterpolated</keyword>
-  <keyword_alias>block:repeatingSequenceInterpolated</keyword_alias>
+  <keyword>RepeatingSequenceInterpolated</keyword>
+  <keyword_alias>block:RepeatingSequenceInterpolated</keyword_alias>
   <short_description>Periodic piecewise-linear source interpolating a (TimeValues, OutValues) table.</short_description>
   <syntax>
-    <syntax_item>Block type: repeatingSequenceInterpolated</syntax_item>
+    <syntax_item>Block type: RepeatingSequenceInterpolated</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -26,11 +26,11 @@
       <tbody>
         <tr><td>Module</td><td><code>nflow_blocks</code></td></tr>
         <tr><td>Library</td><td>Source</td></tr>
-        <tr><td>Type</td><td><code>repeatingSequenceInterpolated</code></td></tr>
+        <tr><td>Type</td><td><code>RepeatingSequenceInterpolated</code></td></tr>
         <tr><td>Label</td><td>Repeating Sequence Interpolated</td></tr>
       </tbody>
     </table>
-    <p><img src="../../../../libraries/source/exports/repeatingSequenceInterpolated.svg" align="middle"/></p>
+    <p><img src="../../../../libraries/source/exports/RepeatingSequenceInterpolated.svg" align="middle"/></p>
     <p><b>Description</b></p>
     <p>A periodic, piecewise-linear source with no input. The <code>TimeValues</code>/<code>OutValues</code> table defines one period (period = last TimeValues entry); the output linearly interpolates the table at t wrapped into [0, period) and repeats. Stateless (a pure function of time).</p>
     <p><b>Ports</b></p>
@@ -53,7 +53,7 @@
     <p><b>Block Characteristics</b></p>
     <table border="1">
       <tbody>
-        <tr><td>Block type</td><td>repeatingSequenceInterpolated</td></tr>
+        <tr><td>Block type</td><td>RepeatingSequenceInterpolated</td></tr>
         <tr><td>Family</td><td>Source</td></tr>
         <tr><td>Rendered size</td><td>80 x 80</td></tr>
         <tr><td>Phases</td><td>OUTPUT</td></tr>
@@ -71,7 +71,7 @@
     <p>Code generation: supported for C and Rust.</p>
     <p><b>Implementation Sources</b></p>
     <source_code label="Manifest" path="modules/nflow_blocks/libraries/source/library.json" language="json"/>
-    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/source/repeatingSequenceInterpolated.cpp" language="cpp"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/source/RepeatingSequenceInterpolated.cpp" language="cpp"/>
   </description>
   <used_function/>
   <bibliography/>
@@ -79,15 +79,15 @@
     <example_item>
       <example_item_type>nelson</example_item_type>
       <example_item_description>A triangle wave of period 1 s from [0 0.5 1] -&gt; [0 1 0].</example_item_description>
-      <example_item_data><![CDATA[d.blocks={ struct('id','r','type','repeatingSequenceInterpolated','inputs',0,'outputs',1,'params',struct('TimeValues',[0 0.5 1],'OutValues',[0 1 0])), struct('id','w','type','toWorkspace','inputs',1,'outputs',0,'params',struct('VariableName','y','SaveFormat','Array')) };
+      <example_item_data><![CDATA[d.blocks={ struct('id','r','type','RepeatingSequenceInterpolated','inputs',0,'outputs',1,'params',struct('TimeValues',[0 0.5 1],'OutValues',[0 1 0])), struct('id','w','type','ToWorkspace','inputs',1,'outputs',0,'params',struct('VariableName','y','SaveFormat','Array')) };
 d.connections={ struct('from','r','to','w','fromIndex',0,'toIndex',0) };
 d.sampleTime=0.1; d.duration=1.0; d.solver='discrete'; d.variables=struct();
 r=jsondecode(__nflow_simulate__(jsonencode(d)));]]></example_item_data>
     </example_item>
   </examples>
   <see_also>
-    <see_also_item><link linkend="${nflow_blocks}source/repeatingSequenceStair">repeatingSequenceStair</link></see_also_item>
-    <see_also_item><link linkend="${nflow_blocks}source/signalGenerator">signalGenerator</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}source/RepeatingSequenceStair">RepeatingSequenceStair</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}source/SignalGenerator">SignalGenerator</link></see_also_item>
   </see_also>
   <history>
     <history_item>

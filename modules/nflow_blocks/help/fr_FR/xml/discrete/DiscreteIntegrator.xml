@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>DiscreteIntegrator</keyword>
+  <keyword_alias>block:DiscreteIntegrator</keyword_alias>
+  <short_description>Intègre ou accumule un signal en temps discret.</short_description>
+  <syntax>
+    <syntax_item>Type de bloc: DiscreteIntegrator</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>u</param_name>
+      <param_description>Signal numérique u (scalaire ou vecteur).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>reset</param_name>
+      <param_description>Ligne de réinitialisation externe, lorsque ExternalReset ne vaut pas none.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>x0</param_name>
+      <param_description>Condition initiale, lorsque InitialConditionSource vaut external.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>y</param_name>
+      <param_description>Signal numérique y.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>sat</param_name>
+      <param_description>Port de saturation, lorsque ShowSaturationPort est activé : 1 à la limite haute, -1 à la limite basse, 0 sinon.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>state</param_name>
+      <param_description>Port d’état, lorsque ShowStatePort est activé : l’état avant une réinitialisation.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>Intègre ou accumule un signal en temps discret.</p>
+    <table border="1">
+      <tbody>
+        <tr>
+          <td>Module</td>
+          <td>
+            <code>nflow_blocks</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Bibliothèque</td>
+          <td>Blocs discrets</td>
+        </tr>
+        <tr>
+          <td>Type</td>
+          <td>
+            <code>DiscreteIntegrator</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Libellé</td>
+          <td>Discrete-Time Integrator</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <img src="../../../../libraries/discrete/exports/DiscreteIntegrator.svg" align="middle"/>
+    </p>
+    <p>
+      <b>Description</b>
+    </p>
+    <p>Le bloc intègre (méthodes Integration, pas T = SampleTime) ou accumule (méthodes Accumulation, pas 1) son entrée, multipliée par gainval, à chaque instant d’échantillonnage. Entre deux échantillons, les sorties sont maintenues.</p>
+    <p>Les ports d’entrée suivent l’ordre u, reset, x0 et les ports de sortie y, sat, state ; seuls les ports demandés par les paramètres sont affichés.</p>
+    <p>Une méthode Forward Euler sans réinitialisation ni condition initiale externe répond depuis son état et rompt une boucle algébrique ; les autres configurations lisent leurs entrées courantes.</p>
+    <p>
+      <b>Paramètres</b>
+    </p>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Paramètre</th>
+          <th>Valeur par défaut</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <code>IntegratorMethod</code>
+          </td>
+          <td>Integration: Forward Euler</td>
+          <td>Integration: ou Accumulation: suivi de Forward Euler, Backward Euler ou Trapezoidal.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>gainval</code>
+          </td>
+          <td>1</td>
+          <td>Gain K appliqué à l’entrée.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>InitialCondition</code>
+          </td>
+          <td>0</td>
+          <td>État initial : un scalaire, ou une valeur par élément.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>InitialConditionSource</code>
+          </td>
+          <td>internal</td>
+          <td>internal : InitialCondition ; external : l’entrée x0, lue au premier échantillon et à chaque réinitialisation.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>ExternalReset</code>
+          </td>
+          <td>none</td>
+          <td>none, rising, falling, either (fronts de la ligne reset), level (tant qu’elle est non nulle, sortie maintenue à la condition initiale) ou sampled level (tant qu’elle est non nulle, l’état repart de la condition initiale).</td>
+        </tr>
+        <tr>
+          <td>
+            <code>LimitOutput</code>
+          </td>
+          <td>off</td>
+          <td>on : limite la sortie et l’état à [LowerSaturationLimit, UpperSaturationLimit].</td>
+        </tr>
+        <tr>
+          <td>
+            <code>UpperSaturationLimit</code>
+          </td>
+          <td>inf</td>
+          <td>Limite haute.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>LowerSaturationLimit</code>
+          </td>
+          <td>-inf</td>
+          <td>Limite basse (pas au-dessus de la limite haute).</td>
+        </tr>
+        <tr>
+          <td>
+            <code>ShowSaturationPort</code>
+          </td>
+          <td>off</td>
+          <td>on : ajoute la sortie sat.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>ShowStatePort</code>
+          </td>
+          <td>off</td>
+          <td>on : ajoute la sortie state.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>SampleTime</code>
+          </td>
+          <td>1</td>
+          <td>Période d’échantillonnage en secondes ; -1 et 0 prennent le pas de base ; inf seulement avec une méthode Accumulation.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <b>Algorithmes</b>
+    </p>
+    <ul>
+      <li>Avec h = K*T (Integration) ou h = K (Accumulation) : Forward Euler y(n) = x(n), x(n+1) = x(n) + h*u(n) ; Backward Euler y(n) = x(n) + h*u(n), x(n+1) = y(n) ; Trapezoidal y(n) = x(n) + h/2*u(n), x(n+1) = y(n) + h/2*u(n).</li>
+      <li>Une réinitialisation remplace x(n) par la condition initiale avant le calcul de la sortie.</li>
+      <li>Une méthode, un mode de réinitialisation ou une valeur booléenne inconnus, une limite basse au-dessus de la limite haute, ou un InitialCondition dont la longueur n’est ni 1 ni la largeur du signal sont des erreurs.</li>
+    </ul>
+    <p>
+      <b>Équation ou règle</b>
+    </p>
+    <latex>x(n+1) = x(n) + K\,T\,u(n), \quad y(n) = x(n) \quad \text{(Forward Euler)}</latex>
+    <p>
+      <b>Capacités étendues</b>
+    </p>
+    <p>Génération de code : prise en charge pour C et Rust.</p>
+    <p>
+      <b>Sources de l’implémentation</b>
+    </p>
+    <source_code label="Manifest" path="modules/nflow_blocks/libraries/discrete/library.json" language="json"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/discrete/DiscreteIntegrator.cpp" language="cpp"/>
+  </description>
+  <used_function/>
+  <bibliography/>
+  <see_also>
+    <see_also_item>
+      <link linkend="${nflow_blocks}continuous/Integrator">Integrator</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}discrete/UnitDelay">UnitDelay</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}discrete/DiscreteTransferFcn">DiscreteTransferFcn</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

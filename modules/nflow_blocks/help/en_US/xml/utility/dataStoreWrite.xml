@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>en_US</language>
-  <keyword>dataStoreWrite</keyword>
-  <keyword_alias>block:dataStoreWrite</keyword_alias>
+  <keyword>DataStoreWrite</keyword>
+  <keyword_alias>block:DataStoreWrite</keyword_alias>
   <short_description>Writes its input to the named data store.</short_description>
   <syntax>
-    <syntax_item>Block type: dataStoreWrite</syntax_item>
+    <syntax_item>Block type: DataStoreWrite</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -26,13 +26,14 @@
       <tbody>
         <tr><td>Module</td><td><code>nflow_blocks</code></td></tr>
         <tr><td>Library</td><td>Utility</td></tr>
-        <tr><td>Type</td><td><code>dataStoreWrite</code></td></tr>
+        <tr><td>Type</td><td><code>DataStoreWrite</code></td></tr>
         <tr><td>Label</td><td>Data Store Write</td></tr>
       </tbody>
     </table>
-    <p><img src="../../../../libraries/utility/exports/dataStoreWrite.svg" align="middle"/></p>
+    <p><img src="../../../../libraries/utility/exports/DataStoreWrite.svg" align="middle"/></p>
     <p><b>Description</b></p>
-    <p>Writes the input value to the named memory <code>DataStoreName</code> declared by a <code>dataStoreMemory</code> block (a matching entry is created if none exists). The write happens in the UPDATE phase, so a <code>dataStoreRead</code> of the same name observes it on the next step. One input, no output. Native only; scalar.</p>
+    <p>Writes the input value to the memory <code>DataStoreName</code>: the nearest <code>DataStoreMemory</code> of that name in the level of the block or in a level above it. No memory found is an error (<code>dataStoreNotFound</code>). The input replaces the whole store and must have its width; another width is an error at initialization (<code>dataStoreWidth</code>).</p>
+    <p>Every write of the store runs before every read of it in the same step, so a <code>DataStoreRead</code> returns the value written in that step. One input, no output.</p>
     <p><b>Ports</b></p>
     <p><b>Input(s)</b></p>
     <table border="1">
@@ -52,21 +53,21 @@
     <p><b>Block Characteristics</b></p>
     <table border="1">
       <tbody>
-        <tr><td>Block type</td><td>dataStoreWrite</td></tr>
+        <tr><td>Block type</td><td>DataStoreWrite</td></tr>
         <tr><td>Family</td><td>Utility</td></tr>
         <tr><td>Rendered size</td><td>70 x 60</td></tr>
-        <tr><td>Phases</td><td>INIT, UPDATE</td></tr>
+        <tr><td>Phases</td><td>INIT, ALGEBRAIC</td></tr>
         <tr><td>Internal state or history</td><td>yes</td></tr>
         <tr><td>Signal data type</td><td>double numeric values</td></tr>
       </tbody>
     </table>
     <p><b>Algorithms</b></p>
     <ul>
-      <li>UPDATE: store[DataStoreName] = u.</li>
+      <li>INIT: checks the input width against the store.</li>
+      <li>ALGEBRAIC: store[memory] = u, before every read of that store.</li>
     </ul>
     <p><b>Extended Capabilities</b></p>
-    <p>Native runtime only (this block is not code-generated).</p>
-    <p>Code generation: supported for C and Rust.</p>
+    <p>Code generation: supported for C and Rust (writes the state field of its memory).</p>
     <p><b>Implementation Sources</b></p>
     <source_code label="Manifest" path="modules/nflow_blocks/libraries/utility/library.json" language="json"/>
     <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/routing/dataStore.cpp" language="cpp"/>
@@ -76,18 +77,22 @@
   <examples>
     <example_item>
       <example_item_type>nelson</example_item_type>
-      <example_item_description>See the dataStoreMemory example, which wires a ramp through a Write.</example_item_description>
-      <example_item_data><![CDATA[% See the dataStoreMemory example for a complete Memory/Write/Read wiring.]]></example_item_data>
+      <example_item_description>See the DataStoreMemory example, which wires a ramp through a Write.</example_item_description>
+      <example_item_data><![CDATA[% See the DataStoreMemory example for a complete Memory/Write/Read wiring.]]></example_item_data>
     </example_item>
   </examples>
   <see_also>
-    <see_also_item><link linkend="${nflow_blocks}utility/dataStoreMemory">dataStoreMemory</link></see_also_item>
-    <see_also_item><link linkend="${nflow_blocks}utility/dataStoreRead">dataStoreRead</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}utility/DataStoreMemory">DataStoreMemory</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}utility/DataStoreRead">DataStoreRead</link></see_also_item>
   </see_also>
   <history>
     <history_item>
       <history_version>1.0.0</history_version>
       <history_description>initial version</history_description>
+    </history_item>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>nearest memory up the hierarchy, no memory found and width mismatch are errors, vector stores</history_description>
     </history_item>
   </history>
   <authors>

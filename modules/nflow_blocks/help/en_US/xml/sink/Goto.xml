@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>Goto</keyword>
+  <keyword_alias>block:Goto</keyword_alias>
+  <short_description>Sends its input signal to the From blocks with the same tag.</short_description>
+  <syntax>
+    <syntax_item>Block type: Goto</syntax_item>
+  </syntax>
+  <description>
+    <p>Sends its input signal to the From blocks with the same tag.</p>
+    <table border="1">
+      <tbody>
+        <tr>
+          <td>Module</td>
+          <td><code>nflow_blocks</code></td>
+        </tr>
+        <tr>
+          <td>Library</td>
+          <td>Sink blocks</td>
+        </tr>
+        <tr>
+          <td>Type</td>
+          <td><code>Goto</code></td>
+        </tr>
+        <tr>
+          <td>Label</td>
+          <td>Goto</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <img src="../../../../libraries/sink/exports/Goto.svg" align="middle"/>
+    </p>
+    <p><b>Description</b></p>
+    <p>The Goto block sends its input signal to every From block with the same <code>GotoTag</code> in the same diagram level.</p>
+    <p>Two Goto blocks of one diagram level cannot share a tag: the simulation (and code generation) stops with the error <code>duplicateGotoTag</code>, which names both blocks. A model output is an <link linkend="${nflow_blocks}sink/Outport">Outport</link> block.</p>
+    <p><b>Ports</b></p>
+    <p><b>Input(s)</b></p>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Port</th>
+          <th>Role</th>
+          <th>Side</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Port_1</td>
+          <td>Signal sent to the From blocks with the same tag.</td>
+          <td>left</td>
+        </tr>
+      </tbody>
+    </table>
+    <p><b>Output(s)</b></p>
+    <p>This block declares no output ports.</p>
+    <p><b>Parameters</b></p>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Parameter</th>
+          <th>Default value</th>
+          <th>Meaning</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>GotoTag</code></td>
+          <td>A</td>
+          <td>Tag read by the From blocks of the same diagram level.</td>
+        </tr>
+        <tr>
+          <td><code>ShowNode</code></td>
+          <td>true</td>
+          <td>Shows the tag on the block in the editor.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p><b>Block Characteristics</b></p>
+    <table border="1">
+      <tbody>
+        <tr>
+          <td>Block type</td>
+          <td>Goto</td>
+        </tr>
+        <tr>
+          <td>Family</td>
+          <td>Sink blocks</td>
+        </tr>
+        <tr>
+          <td>Phases</td>
+          <td>-</td>
+        </tr>
+      </tbody>
+    </table>
+    <p><b>Algorithms</b></p>
+    <ul>
+      <li>No phase of its own: the From blocks read the signal that feeds it.</li>
+    </ul>
+    <p><b>Extended Capabilities</b></p>
+    <p>Code generation: supported for C and Rust.</p>
+    <p><b>Implementation Sources</b></p>
+    <source_code label="Manifest" path="modules/nflow_blocks/libraries/sink/library.json" language="json"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/sink/Goto.cpp" language="cpp"/>
+  </description>
+  <used_function/>
+  <bibliography/>
+  <see_also>
+    <see_also_item>
+      <link linkend="${nflow_blocks}source/From">From</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}sink/Outport">Outport</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}utility/SubSystem">SubSystem</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>1.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>renamed from labelSink (one type of the de facto standard); its tag is GotoTag only</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

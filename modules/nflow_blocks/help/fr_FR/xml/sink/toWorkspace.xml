@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>fr_FR</language>
-  <keyword>toWorkspace</keyword>
-<keyword_alias>block:toWorkspace</keyword_alias>
+  <keyword>ToWorkspace</keyword>
+<keyword_alias>block:ToWorkspace</keyword_alias>
   <short_description>Écrit le signal d'entrée dans une variable du workspace Nelson.</short_description>
   <syntax>
-    <syntax_item>Type de bloc : toWorkspace</syntax_item>
+    <syntax_item>Type de bloc : ToWorkspace</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -17,7 +17,7 @@
   <description>
     <p>Accumule son signal d'entrée aux pas majeurs de la simulation et, à l'arrêt de celle-ci, l'écrit dans la variable <code>VariableName</code> du workspace de base.</p>
     <p>
-      <img src="../../../../libraries/sink/exports/toWorkspace.svg" align="middle"/>
+      <img src="../../../../libraries/sink/exports/ToWorkspace.svg" align="middle"/>
     </p>
     <p><code>Decimation</code> conserve un échantillon sur k (en commençant par le premier). <code>MaxDataPoints</code> ne garde que les N derniers échantillons décimés (<code>inf</code> = tout garder). <code>SaveFormat</code> choisit la forme de la variable :</p>
     <ul>
@@ -77,7 +77,7 @@
       <tbody>
         <tr>
           <td>Type de bloc</td>
-          <td>toWorkspace</td>
+          <td>ToWorkspace</td>
         </tr>
         <tr>
           <td>Famille</td>
@@ -99,7 +99,7 @@
     </table>
     <p>Génération de code : prise en charge pour C et Rust.</p>
     <source_code label="Manifeste" path="modules/nflow_blocks/libraries/sink/library.json" language="json"/>
-    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/sink/toWorkspace.cpp" language="cpp"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/sink/ToWorkspace.cpp" language="cpp"/>
   </description>
   <used_function/>
   <bibliography/>
@@ -112,10 +112,10 @@
   </examples>
   <see_also>
     <see_also_item>
-      <link linkend="${nflow_blocks}source/fromWorkspace">fromWorkspace</link>
+      <link linkend="${nflow_blocks}source/FromWorkspace">FromWorkspace</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}sink/scope">scope</link>
+      <link linkend="${nflow_blocks}sink/Scope">Scope</link>
     </see_also_item>
   </see_also>
   <history>

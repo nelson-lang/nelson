@@ -111,7 +111,7 @@
       <tbody>
         <tr>
           <td>
-            <code>ts</code>
+            <code>SampleTime</code>
           </td>
           <td>0.1</td>
         </tr>
@@ -123,7 +123,7 @@
     <p>Ces clés sérialisées sont exposées par l inspecteur du bloc.</p>
     <ul>
       <li>
-        <code>ts</code>
+        <code>SampleTime</code>
       </li>
     </ul>
     <p>
@@ -166,8 +166,8 @@
     </p>
     <ul>
       <li>INIT efface les échantillons précédent/courant et planifie l échantillonnage.</li>
-      <li>OUTPUT émet la sortie maintenue interpolée. UPDATE échantillonne l entrée a ts.</li>
-      <li>ts est contraint a au moins 0.001.</li>
+      <li>OUTPUT émet la sortie maintenue interpolée. UPDATE échantillonne l entrée a SampleTime.</li>
+      <li>SampleTime : -1 (hérité) et 0 (continu) échantillonnent au pas de base, inf (constant) échantillonne une fois puis maintient ; il n'y a pas de borne inférieure.</li>
     </ul>
     <p>
       <b>Équation ou règle</b>
@@ -188,10 +188,10 @@
   <bibliography/>
   <see_also>
     <see_also_item>
-      <link linkend="${nflow_blocks}discrete/zoh">zoh</link>
+      <link linkend="${nflow_blocks}discrete/ZeroOrderHold">ZeroOrderHold</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}discrete/unitDelay">unitDelay</link>
+      <link linkend="${nflow_blocks}discrete/UnitDelay">UnitDelay</link>
     </see_also_item>
   </see_also>
   <history>

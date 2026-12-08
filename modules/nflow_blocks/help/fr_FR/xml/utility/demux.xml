@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>fr_FR</language>
-  <keyword>demux</keyword>
-  <keyword_alias>block:demux</keyword_alias>
+  <keyword>Demux</keyword>
+  <keyword_alias>block:Demux</keyword_alias>
   <short_description>Route une entrée vers plusieurs ports de sortie.</short_description>
   <syntax>
-    <syntax_item>Block type: demux</syntax_item>
+    <syntax_item>Block type: Demux</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -37,7 +37,7 @@
         <tr>
           <td>Type</td>
           <td>
-            <code>demux</code>
+            <code>Demux</code>
           </td>
         </tr>
         <tr>
@@ -47,7 +47,7 @@
       </tbody>
     </table>
     <p>
-      <img src="../../../../libraries/utility/exports/demux.svg" align="middle"/>
+      <img src="../../../../libraries/utility/exports/Demux.svg" align="middle"/>
     </p>
     <p>
       <b>Description</b>
@@ -117,7 +117,7 @@
       <tbody>
         <tr>
           <td>
-            <code>outputs</code>
+            <code>Outputs</code>
           </td>
           <td>2</td>
         </tr>
@@ -129,7 +129,7 @@
     <p>Ces clés sérialisées sont exposées par l inspecteur du bloc.</p>
     <ul>
       <li>
-        <code>outputs</code>
+        <code>Outputs</code>
       </li>
     </ul>
     <p>
@@ -139,7 +139,7 @@
       <tbody>
         <tr>
           <td>Type de bloc</td>
-          <td>demux</td>
+          <td>Demux</td>
         </tr>
         <tr>
           <td>Famille</td>
@@ -193,10 +193,10 @@
   <bibliography/>
   <see_also>
     <see_also_item>
-      <link linkend="${nflow_blocks}utility/mux">mux</link>
+      <link linkend="${nflow_blocks}utility/Mux">Mux</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}utility/subsystem">subsystem</link>
+      <link linkend="${nflow_blocks}utility/SubSystem">SubSystem</link>
     </see_also_item>
   </see_also>
   <history>

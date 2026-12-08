@@ -26,7 +26,7 @@
       <img src="../../../../libraries/userdefined/exports/nelsonFunction.svg" align="middle"/>
     </p>
     <p><code>OutputDimensions</code> : -1 hérite de la largeur d'entrée (hypothèse élément par élément) ; donnez une valeur explicite quand la fonction change la largeur du signal. La fonction est sondée une fois à l'initialisation ; une largeur incohérente arrête la simulation avec un diagnostic clair, de même que toute erreur levée par la fonction.</p>
-    <p>L'interpréteur étant invoqué à chaque pas, ce bloc est plus lent que les blocs natifs. Pour une expression purement mathématique, préférez le bloc <code>expression</code>, qui génère aussi du code.</p>
+    <p>L'interpréteur étant invoqué à chaque pas, ce bloc est plus lent que les blocs natifs. Pour une expression purement mathématique, préférez le bloc <code>Fcn</code>, qui génère aussi du code.</p>
     <p>
       <b>Paramètres</b>
     </p>
@@ -85,7 +85,7 @@
         </tr>
         <tr>
           <td>Génération de code</td>
-          <td>non (rejet explicite ; remplacez par le bloc expression)</td>
+          <td>non (rejet explicite ; remplacez par le bloc Fcn)</td>
         </tr>
       </tbody>
     </table>
@@ -103,10 +103,10 @@
   </examples>
   <see_also>
     <see_also_item>
-      <link linkend="${nflow_blocks}userdefined/expression">expression</link>
+      <link linkend="${nflow_blocks}userdefined/Fcn">Fcn</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}source/fromWorkspace">fromWorkspace</link>
+      <link linkend="${nflow_blocks}source/FromWorkspace">FromWorkspace</link>
     </see_also_item>
   </see_also>
   <history>

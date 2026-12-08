@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>DetectRisePositive</keyword>
+  <keyword_alias>block:DetectRisePositive</keyword_alias>
+  <short_description>Sort 1 au pas ou l entrée passe de &lt;= 0 a &gt; 0.</short_description>
+  <syntax>
+    <syntax_item>Type de bloc : DetectRisePositive</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>ports d'entrée</param_name>
+      <param_description>1 port(s) d entrée déclare(s).</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>ports de sortie</param_name>
+      <param_description>1 port(s) de sortie déclare(s).</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>Sort 1 au pas ou l entrée passe de &lt;= 0 a &gt; 0.</p>
+    <table border="1">
+      <tbody>
+        <tr><td>Module</td><td><code>nflow_blocks</code></td></tr>
+        <tr><td>Bibliothèque</td><td>Discret</td></tr>
+        <tr><td>Type</td><td><code>DetectRisePositive</code></td></tr>
+        <tr><td>Libellé</td><td>Rising Edge</td></tr>
+      </tbody>
+    </table>
+    <p><img src="../../../../libraries/discrete/exports/DetectRisePositive.svg" align="middle"/></p>
+    <p><b>Description</b></p>
+    <p>Détecte un front montant : sort 1 au pas ou l'entrée passe de non positive a strictement positive (<code>prev &lt;= 0 &amp;&amp; u &gt; 0</code>), sinon 0. <code>InitialCondition</code> initialise la valeur précédente. Avec état ; élément par élément.</p>
+    <p><b>Ports</b></p>
+    <p><b>Entrée(s)</b></p>
+    <table border="1">
+      <thead><tr><th>Port</th><th>Rôle</th><th>Cote</th><th>Position</th></tr></thead>
+      <tbody>
+        <tr><td>Port_1</td><td>Signal numérique lu par le bloc.</td><td>gauche</td><td>x=0, y=40</td></tr>
+      </tbody>
+    </table>
+    <p><b>Sortie(s)</b></p>
+    <table border="1">
+      <thead><tr><th>Port</th><th>Rôle</th><th>Cote</th><th>Position</th></tr></thead>
+      <tbody>
+        <tr><td>Port_1</td><td>Signal numérique produit par le bloc.</td><td>droite</td><td>x=80, y=40</td></tr>
+      </tbody>
+    </table>
+    <p><b>Paramètres</b></p>
+    <table border="1">
+      <thead><tr><th>Paramètre</th><th>Valeur par défaut</th></tr></thead>
+      <tbody>
+        <tr><td><code>InitialCondition</code></td><td>0</td></tr>
+      </tbody>
+    </table>
+    <p><b>Caractéristiques du bloc</b></p>
+    <table border="1">
+      <tbody>
+        <tr><td>Type de bloc</td><td>DetectRisePositive</td></tr>
+        <tr><td>Famille</td><td>Discret</td></tr>
+        <tr><td>Taille rendue</td><td>80 x 80</td></tr>
+        <tr><td>Phases</td><td>INIT, OUTPUT, UPDATE</td></tr>
+        <tr><td>État interne ou historique</td><td>oui</td></tr>
+        <tr><td>Type de données du signal</td><td>valeurs numériques double</td></tr>
+      </tbody>
+    </table>
+    <p><b>Algorithmes</b></p>
+    <ul>
+      <li>OUTPUT : out = (prev &lt;= 0 &amp;&amp; u &gt; 0) ? 1 : 0. UPDATE : prev = u.</li>
+    </ul>
+    <p><b>Équation ou règle</b></p>
+    <latex>y_k = [\,u_{k-1} \le 0 \wedge u_k &gt; 0\,]</latex>
+    <p><b>Capacités étendues</b></p>
+    <p><b>Sources d implémentation</b></p>
+    <p>Génération de code : prise en charge pour C et Rust.</p>
+    <source_code label="Manifest" path="modules/nflow_blocks/libraries/discrete/library.json" language="json"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/discrete/DetectRisePositive.cpp" language="cpp"/>
+  </description>
+  <used_function/>
+  <bibliography/>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Piloter un échelon (0 puis 1) et capturer l'unique front montant.</example_item_description>
+      <example_item_data><![CDATA[d.blocks={ struct('id','s','type','Step','inputs',0,'outputs',1,'params',struct('Time',0.45)), struct('id','re','type','DetectRisePositive','inputs',1,'outputs',1,'params',struct('InitialCondition',0)), struct('id','w','type','ToWorkspace','inputs',1,'outputs',0,'params',struct('VariableName','y','SaveFormat','Array')) };
+d.connections={ struct('from','s','to','re','fromIndex',0,'toIndex',0), struct('from','re','to','w','fromIndex',0,'toIndex',0) };
+d.sampleTime=0.1; d.duration=1.0; d.solver='discrete'; d.variables=struct();
+r=jsondecode(__nflow_simulate__(jsonencode(d)));]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${nflow_blocks}discrete/DetectFallNegative">DetectFallNegative</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}discrete/DetectChange">DetectChange</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>1.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

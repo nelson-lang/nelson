@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>Memory</keyword>
+  <keyword_alias>block:Memory</keyword_alias>
+  <short_description>Outputs its input from the previous major step.</short_description>
+  <syntax>
+    <syntax_item>Block type: Memory</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>u</param_name>
+      <param_description>Numeric signal u (scalar or vector).</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>y</param_name>
+      <param_description>The input of the previous major step.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>Outputs its input from the previous major step.</p>
+    <table border="1">
+      <tbody>
+        <tr>
+          <td>Module</td>
+          <td>
+            <code>nflow_blocks</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Library</td>
+          <td>Discrete blocks</td>
+        </tr>
+        <tr>
+          <td>Type</td>
+          <td>
+            <code>Memory</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Label</td>
+          <td>Memory</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <img src="../../../../libraries/discrete/exports/Memory.svg" align="middle"/>
+    </p>
+    <p>
+      <b>Description</b>
+    </p>
+    <p>The block holds its input for one major step: its output is the input of the previous major step, and InitialCondition at the first step. It has no direct feedthrough, so it breaks an algebraic loop.</p>
+    <p>With InheritSampleTime on, the block takes the sample time of the block that drives its input when that block declares a positive SampleTime, and then delays by one sample of that rate. Only the direct driver is looked at: a driver that inherits its own rate, or a driver in another subsystem level, leaves the block running at every major step.</p>
+    <p>
+      <b>Parameters</b>
+    </p>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Parameter</th>
+          <th>Default value</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <code>InitialCondition</code>
+          </td>
+          <td>0</td>
+          <td>Output at the first step: a scalar, or one value per element of the signal.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>InheritSampleTime</code>
+          </td>
+          <td>off</td>
+          <td>off: the block runs at every major step; on: it takes the positive sample time of its driver.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <b>Algorithms</b>
+    </p>
+    <ul>
+      <li>INIT loads InitialCondition; an InitialCondition whose length is neither 1 nor the signal width is an error.</li>
+      <li>OUTPUT writes the stored value; UPDATE stores the current input (at each sample hit of the inherited rate when there is one).</li>
+    </ul>
+    <p>
+      <b>Equation or Rule</b>
+    </p>
+    <latex>y_n = u_{n-1}, \quad y_0 = InitialCondition</latex>
+    <p>
+      <b>Extended Capabilities</b>
+    </p>
+    <p>Code generation: supported for C and Rust.</p>
+    <p>
+      <b>Implementation Sources</b>
+    </p>
+    <source_code label="Manifest" path="modules/nflow_blocks/libraries/discrete/library.json" language="json"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/discrete/Memory.cpp" language="cpp"/>
+  </description>
+  <used_function/>
+  <bibliography/>
+  <see_also>
+    <see_also_item>
+      <link linkend="${nflow_blocks}discrete/UnitDelay">UnitDelay</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}discrete/Delay">Delay</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}discrete/ZeroOrderHold">ZeroOrderHold</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

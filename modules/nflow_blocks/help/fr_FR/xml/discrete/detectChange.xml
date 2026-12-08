@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>fr_FR</language>
-  <keyword>detectChange</keyword>
-  <keyword_alias>block:detectChange</keyword_alias>
+  <keyword>DetectChange</keyword>
+  <keyword_alias>block:DetectChange</keyword_alias>
   <short_description>Sort 1 à tout pas ou l entrée diffère du pas précédent.</short_description>
   <syntax>
-    <syntax_item>Type de bloc : detectChange</syntax_item>
+    <syntax_item>Type de bloc : DetectChange</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -26,11 +26,11 @@
       <tbody>
         <tr><td>Module</td><td><code>nflow_blocks</code></td></tr>
         <tr><td>Bibliothèque</td><td>Discret</td></tr>
-        <tr><td>Type</td><td><code>detectChange</code></td></tr>
+        <tr><td>Type</td><td><code>DetectChange</code></td></tr>
         <tr><td>Libellé</td><td>Detect Change</td></tr>
       </tbody>
     </table>
-    <p><img src="../../../../libraries/discrete/exports/detectChange.svg" align="middle"/></p>
+    <p><img src="../../../../libraries/discrete/exports/DetectChange.svg" align="middle"/></p>
     <p><b>Description</b></p>
     <p>Sort 1 à tout pas dont l'entrée diffère de sa valeur au pas précédent, sinon 0. <code>InitialCondition</code> initialise la valeur "avant" le premier pas. Avec état (l'entrée précédente est mémorisée) ; élément par élément sur une entrée vectorielle.</p>
     <p><b>Ports</b></p>
@@ -58,7 +58,7 @@
     <p><b>Caractéristiques du bloc</b></p>
     <table border="1">
       <tbody>
-        <tr><td>Type de bloc</td><td>detectChange</td></tr>
+        <tr><td>Type de bloc</td><td>DetectChange</td></tr>
         <tr><td>Famille</td><td>Discret</td></tr>
         <tr><td>Taille rendue</td><td>80 x 80</td></tr>
         <tr><td>Phases</td><td>INIT, OUTPUT, UPDATE</td></tr>
@@ -76,7 +76,7 @@
     <p><b>Sources d implémentation</b></p>
     <p>Génération de code : prise en charge pour C et Rust.</p>
     <source_code label="Manifest" path="modules/nflow_blocks/libraries/discrete/library.json" language="json"/>
-    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/discrete/detectChange.cpp" language="cpp"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/discrete/DetectChange.cpp" language="cpp"/>
   </description>
   <used_function/>
   <bibliography/>
@@ -84,16 +84,16 @@
     <example_item>
       <example_item_type>nelson</example_item_type>
       <example_item_description>Détecter qu'une rampe change à chaque pas (1 après le premier échantillon).</example_item_description>
-      <example_item_data><![CDATA[d.blocks={ struct('id','r','type','ramp','inputs',0,'outputs',1,'params',struct('slope',1)), struct('id','dc','type','detectChange','inputs',1,'outputs',1,'params',struct('InitialCondition',0)), struct('id','w','type','toWorkspace','inputs',1,'outputs',0,'params',struct('VariableName','y','SaveFormat','Array')) };
+      <example_item_data><![CDATA[d.blocks={ struct('id','r','type','Ramp','inputs',0,'outputs',1,'params',struct('slope',1)), struct('id','dc','type','DetectChange','inputs',1,'outputs',1,'params',struct('InitialCondition',0)), struct('id','w','type','ToWorkspace','inputs',1,'outputs',0,'params',struct('VariableName','y','SaveFormat','Array')) };
 d.connections={ struct('from','r','to','dc','fromIndex',0,'toIndex',0), struct('from','dc','to','w','fromIndex',0,'toIndex',0) };
 d.sampleTime=0.1; d.duration=1.0; d.solver='discrete'; d.variables=struct();
 r=jsondecode(__nflow_simulate__(jsonencode(d)));]]></example_item_data>
     </example_item>
   </examples>
   <see_also>
-    <see_also_item><link linkend="${nflow_blocks}discrete/detectIncrease">detectIncrease</link></see_also_item>
-    <see_also_item><link linkend="${nflow_blocks}discrete/detectDecrease">detectDecrease</link></see_also_item>
-    <see_also_item><link linkend="${nflow_blocks}discrete/risingEdge">risingEdge</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}discrete/DetectIncrease">DetectIncrease</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}discrete/DetectDecrease">DetectDecrease</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}discrete/DetectRisePositive">DetectRisePositive</link></see_also_item>
   </see_also>
   <history>
     <history_item>

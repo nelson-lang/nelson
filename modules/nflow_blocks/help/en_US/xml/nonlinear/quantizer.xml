@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>en_US</language>
-  <keyword>quantizer</keyword>
-  <keyword_alias>block:quantizer</keyword_alias>
+  <keyword>Quantizer</keyword>
+  <keyword_alias>block:Quantizer</keyword_alias>
   <short_description>Rounds the input to the nearest interval.</short_description>
   <syntax>
-    <syntax_item>Block type: quantizer</syntax_item>
+    <syntax_item>Block type: Quantizer</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -37,7 +37,7 @@
         <tr>
           <td>Type</td>
           <td>
-            <code>quantizer</code>
+            <code>Quantizer</code>
           </td>
         </tr>
         <tr>
@@ -47,7 +47,7 @@
       </tbody>
     </table>
     <p>
-      <img src="../../../../libraries/nonlinear/exports/quantizer.svg" align="middle"/>
+      <img src="../../../../libraries/nonlinear/exports/Quantizer.svg" align="middle"/>
     </p>
     <p>
       <b>Description</b>
@@ -111,7 +111,7 @@
       <tbody>
         <tr>
           <td>
-            <code>interval</code>
+            <code>QuantizationInterval</code>
           </td>
           <td>1</td>
         </tr>
@@ -123,7 +123,7 @@
     <p>These serialized keys are exposed by the block inspector.</p>
     <ul>
       <li>
-        <code>interval</code>
+        <code>QuantizationInterval</code>
       </li>
     </ul>
     <p>
@@ -133,7 +133,7 @@
       <tbody>
         <tr>
           <td>Block type</td>
-          <td>quantizer</td>
+          <td>Quantizer</td>
         </tr>
         <tr>
           <td>Family</td>
@@ -166,12 +166,12 @@
     </p>
     <ul>
       <li>Algebraic block. Requires input 1.</li>
-      <li>interval is converted to abs(interval); values below 1e-12 are replaced by 1.</li>
+      <li>QuantizationInterval is converted to abs(QuantizationInterval); values below 1e-12 are replaced by 1.</li>
     </ul>
     <p>
       <b>Equation or Rule</b>
     </p>
-    <latex>y = interval\,\operatorname{round}\left(\frac{u}{interval}\right)</latex>
+    <latex>y = QuantizationInterval\,\operatorname{round}\left(\frac{u}{QuantizationInterval}\right)</latex>
     <p>
       <b>Extended Capabilities</b>
     </p>
@@ -181,16 +181,16 @@
       <b>Implementation Sources</b>
     </p>
     <source_code label="Manifest" path="modules/nflow_blocks/libraries/nonlinear/library.json" language="json"/>
-    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/nonlinear/quantizer.cpp" language="cpp"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/nonlinear/Quantizer.cpp" language="cpp"/>
   </description>
   <used_function/>
   <bibliography/>
   <see_also>
     <see_also_item>
-      <link linkend="${nflow_blocks}nonlinear/rate">rate</link>
+      <link linkend="${nflow_blocks}nonlinear/RateLimiter">RateLimiter</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}nonlinear/saturation">saturation</link>
+      <link linkend="${nflow_blocks}nonlinear/Saturate">Saturate</link>
     </see_also_item>
   </see_also>
   <history>

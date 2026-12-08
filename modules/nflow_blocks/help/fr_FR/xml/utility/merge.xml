@@ -2,11 +2,11 @@
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>fr_FR</language>
-  <keyword>merge</keyword>
-<keyword_alias>block:merge</keyword_alias>
+  <keyword>Merge</keyword>
+<keyword_alias>block:Merge</keyword_alias>
   <short_description>Recombine les sorties de sous-systèmes conditionnels mutuellement exclusifs.</short_description>
   <syntax>
-    <syntax_item>Type de bloc : merge</syntax_item>
+    <syntax_item>Type de bloc : Merge</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -53,7 +53,7 @@
       <tbody>
         <tr>
           <td>Type de bloc</td>
-          <td>merge</td>
+          <td>Merge</td>
         </tr>
         <tr>
           <td>Famille</td>
@@ -72,10 +72,10 @@
   <bibliography/>
   <see_also>
     <see_also_item>
-      <link linkend="${nflow_blocks}logic/if">if</link>
+      <link linkend="${nflow_blocks}logic/If">If</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}logic/switchCase">switchCase</link>
+      <link linkend="${nflow_blocks}logic/SwitchCase">SwitchCase</link>
     </see_also_item>
   </see_also>
   <history>

@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>Cart2Polar</keyword>
+  <keyword_alias>block:Cart2Polar</keyword_alias>
+  <short_description>Converts Cartesian coordinates to polar coordinates.</short_description>
+  <syntax>
+    <syntax_item>Block type: Cart2Polar</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>x</param_name>
+      <param_description>x coordinate.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>y</param_name>
+      <param_description>y coordinate.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>r</param_name>
+      <param_description>Radius sqrt(x^2 + y^2).</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>theta</param_name>
+      <param_description>Angle atan2(y, x) in radians, in [-pi, pi].</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>Converts Cartesian coordinates to polar coordinates.</p>
+    <table border="1">
+      <tbody>
+        <tr>
+          <td>Module</td>
+          <td>
+            <code>nflow_blocks</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Library</td>
+          <td>Math blocks</td>
+        </tr>
+        <tr>
+          <td>Type</td>
+          <td>
+            <code>Cart2Polar</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Label</td>
+          <td>Cartesian to Polar</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <img src="../../../../libraries/math/exports/Cart2Polar.svg" align="middle"/>
+    </p>
+    <p>
+      <b>Description</b>
+    </p>
+    <p>Element-wise conversion; a scalar input is broadcast to the width of the other one. No parameter, no state.</p>
+    <p>
+      <b>Parameters</b>
+    </p>
+    <p>This block has no parameter.</p>
+    <p>
+      <b>Algorithms</b>
+    </p>
+    <ul>
+      <li>r = sqrt(x^2 + y^2), theta = atan2(y, x), element by element.</li>
+    </ul>
+    <p>
+      <b>Equation or Rule</b>
+    </p>
+    <latex>r = \sqrt{x^2 + y^2}, \quad \theta = \operatorname{atan2}(y, x)</latex>
+    <p>
+      <b>Extended Capabilities</b>
+    </p>
+    <p>Code generation: supported for C and Rust.</p>
+    <p>
+      <b>Implementation Sources</b>
+    </p>
+    <source_code label="Manifest" path="modules/nflow_blocks/libraries/math/library.json" language="json"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/math/Cart2Polar.cpp" language="cpp"/>
+  </description>
+  <used_function/>
+  <bibliography/>
+  <see_also>
+    <see_also_item>
+      <link linkend="${nflow_blocks}math/Polar2Cart">Polar2Cart</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}math/Trigonometry">Trigonometry</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

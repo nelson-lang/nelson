@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>TappedDelayLine</keyword>
+  <keyword_alias>block:TappedDelayLine</keyword_alias>
+  <short_description>Outputs the last N samples of a scalar signal as a vector.</short_description>
+  <syntax>
+    <syntax_item>Block type: TappedDelayLine</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>u</param_name>
+      <param_description>Scalar numeric signal.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>y</param_name>
+      <param_description>Vector of N delayed samples (N + 1 with includeCurrent).</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>Outputs the last N samples of a scalar signal as a vector.</p>
+    <table border="1">
+      <tbody>
+        <tr>
+          <td>Module</td>
+          <td>
+            <code>nflow_blocks</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Library</td>
+          <td>Discrete blocks</td>
+        </tr>
+        <tr>
+          <td>Type</td>
+          <td>
+            <code>TappedDelayLine</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Label</td>
+          <td>Tapped Delay</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <img src="../../../../libraries/discrete/exports/TappedDelayLine.svg" align="middle"/>
+    </p>
+    <p>
+      <b>Description</b>
+    </p>
+    <p>The block samples its scalar input at its own period and outputs the N previous samples as one vector. Between two sample hits the output is held.</p>
+    <p>With includeCurrent on, the current sample is added: last with Oldest, first with Newest. The block then reads its input directly; otherwise it breaks an algebraic loop.</p>
+    <p>The output ports of the generated code are out_&lt;id&gt;, out_&lt;id&gt;_p1, ... (one per element).</p>
+    <p>
+      <b>Parameters</b>
+    </p>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Parameter</th>
+          <th>Default value</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <code>NumDelays</code>
+          </td>
+          <td>4</td>
+          <td>Number of delays N: a positive integer (the -1 of the de facto standard, which infers N, is not supported).</td>
+        </tr>
+        <tr>
+          <td>
+            <code>vinit</code>
+          </td>
+          <td>0</td>
+          <td>Value of the samples before the first hit (a finite scalar).</td>
+        </tr>
+        <tr>
+          <td>
+            <code>DelayOrder</code>
+          </td>
+          <td>Oldest</td>
+          <td>Oldest: oldest sample first; Newest: newest sample first.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>includeCurrent</code>
+          </td>
+          <td>off</td>
+          <td>on: adds the current input to the output.</td>
+        </tr>
+        <tr>
+          <td>
+            <code>samptime</code>
+          </td>
+          <td>-1</td>
+          <td>Sample period in seconds; -1 takes the base step.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <b>Algorithms</b>
+    </p>
+    <ul>
+      <li>At each sample hit k, the history holds u(k-1), ..., u(k-N); the output is built from it (and from u(k) with includeCurrent), then u(k) enters the history.</li>
+      <li>A vector input, a NumDelays that is not a positive integer, an unknown DelayOrder or a period that is neither -1 nor positive is an error.</li>
+    </ul>
+    <p>
+      <b>Equation or Rule</b>
+    </p>
+    <latex>y = \left[u(k-N), \dots, u(k-1)\right] \ \text{(Oldest)}, \quad y = \left[u(k-1), \dots, u(k-N)\right] \ \text{(Newest)}</latex>
+    <p>
+      <b>Extended Capabilities</b>
+    </p>
+    <p>Code generation: supported for C and Rust.</p>
+    <p>
+      <b>Implementation Sources</b>
+    </p>
+    <source_code label="Manifest" path="modules/nflow_blocks/libraries/discrete/library.json" language="json"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/discrete/TappedDelayLine.cpp" language="cpp"/>
+  </description>
+  <used_function/>
+  <bibliography/>
+  <see_also>
+    <see_also_item>
+      <link linkend="${nflow_blocks}discrete/Delay">Delay</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${nflow_blocks}discrete/UnitDelay">UnitDelay</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

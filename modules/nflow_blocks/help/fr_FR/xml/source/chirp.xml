@@ -4,7 +4,7 @@
   <language>fr_FR</language>
   <keyword>chirp</keyword>
   <keyword_alias>block:chirp</keyword_alias>
-  <short_description>Génère un chirp sinusoidal de f0 a f1.</short_description>
+  <short_description>Génère un chirp sinusoidal de f1 a f2.</short_description>
   <syntax>
     <syntax_item>Block type: chirp</syntax_item>
   </syntax>
@@ -15,7 +15,7 @@
     </param_output_item>
   </param_output>
   <description>
-    <p>Génère un chirp sinusoidal de f0 a f1.</p>
+    <p>Génère un chirp sinusoidal de f1 a f2.</p>
     <table border="1">
       <tbody>
         <tr>
@@ -46,7 +46,7 @@
     <p>
       <b>Description</b>
     </p>
-    <p>Génère un chirp sinusoidal de f0 a f1.</p>
+    <p>Génère un chirp sinusoidal de f1 a f2.</p>
     <p>
       <b>Ports</b>
     </p>
@@ -88,7 +88,7 @@
       <tbody>
         <tr>
           <td>
-            <code>f0</code>
+            <code>Amplitude</code>
           </td>
           <td>1</td>
         </tr>
@@ -96,19 +96,19 @@
           <td>
             <code>f1</code>
           </td>
-          <td>10</td>
-        </tr>
-        <tr>
-          <td>
-            <code>k</code>
-          </td>
           <td>1</td>
         </tr>
         <tr>
           <td>
-            <code>phase</code>
+            <code>f2</code>
           </td>
-          <td>0</td>
+          <td>10</td>
+        </tr>
+        <tr>
+          <td>
+            <code>T</code>
+          </td>
+          <td>10</td>
         </tr>
       </tbody>
     </table>
@@ -118,16 +118,16 @@
     <p>Ces clés sérialisées sont exposées par l inspecteur du bloc.</p>
     <ul>
       <li>
-        <code>f0</code>
+        <code>Amplitude</code>
       </li>
       <li>
         <code>f1</code>
       </li>
       <li>
-        <code>k</code>
+        <code>f2</code>
       </li>
       <li>
-        <code>phase</code>
+        <code>T</code>
       </li>
     </ul>
     <p>
@@ -170,13 +170,13 @@
     </p>
     <ul>
       <li>Bloc OUTPUT sans entrée.</li>
-      <li>Le runtime natif dérive k depuis f0, f1 et max(t1, 0.001).</li>
-      <li>Le paramètre k du manifest est une métadonnée visuelle/configuration; le handler natif calcule la vitesse de balayage.</li>
+      <li>Le runtime natif dérive k depuis f1, f2 et max(T, 0.001).</li>
+      <li>k n'est pas un paramètre : le handler natif calcule la vitesse de balayage k = (f2 - f1) / T.</li>
     </ul>
     <p>
       <b>Équation ou règle</b>
     </p>
-    <latex>y = amp\,\sin\left(2\pi\left(f_0 t + \frac{1}{2} k t^2\right)\right)</latex>
+    <latex>y = Amplitude\,\sin\left(2\pi\left(f_1 t + \frac{1}{2} k t^2\right)\right)</latex>
     <p>
       <b>Capacités et limites</b>
     </p>
@@ -192,10 +192,10 @@
   <bibliography/>
   <see_also>
     <see_also_item>
-      <link linkend="${nflow_blocks}source/sine">sine</link>
+      <link linkend="${nflow_blocks}source/Sin">Sin</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${nflow_blocks}source/noise">noise</link>
+      <link linkend="${nflow_blocks}source/UniformRandomNumber">UniformRandomNumber</link>
     </see_also_item>
   </see_also>
   <history>

@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>CoulombicandViscousFriction</keyword>
+  <keyword_alias>block:CoulombicandViscousFriction</keyword_alias>
+  <short_description>Friction statique : terme visqueux Gain*u plus terme de Coulomb signe Offset*sign(u).</short_description>
+  <syntax>
+    <syntax_item>Type de bloc : CoulombicandViscousFriction</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>ports d'entrée</param_name>
+      <param_description>1 port(s) d entrée déclare(s).</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>ports de sortie</param_name>
+      <param_description>1 port(s) de sortie déclare(s).</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>Friction statique : terme visqueux Gain*u plus terme de Coulomb signe Offset*sign(u).</p>
+    <table border="1">
+      <tbody>
+        <tr><td>Module</td><td><code>nflow_blocks</code></td></tr>
+        <tr><td>Bibliothèque</td><td>Non linéaire</td></tr>
+        <tr><td>Type</td><td><code>CoulombicandViscousFriction</code></td></tr>
+        <tr><td>Libellé</td><td>Coulomb &amp; Viscous Friction</td></tr>
+      </tbody>
+    </table>
+    <p><img src="../../../../libraries/nonlinear/exports/CoulombicandViscousFriction.svg" align="middle"/></p>
+    <p><b>Description</b></p>
+    <p>Modélise une caractéristique de friction statique combinant un terme visqueux proportionnel à l'entrée (<code>Gain</code>) et un terme de Coulomb de magnitude fixe (<code>Offset</code>) opposant le sens du mouvement : <code>y = Gain*u + Offset*sign(u)</code>. Comme <code>sign(0) = 0</code>, la sortie vaut exactement 0 au repos. Deux segments parallèles avec un saut de 2*Offset à l'origine. Scalaire ou vecteur (élément par élément).</p>
+    <p><b>Ports</b></p>
+    <p><b>Entrée(s)</b></p>
+    <table border="1">
+      <thead><tr><th>Port</th><th>Rôle</th><th>Cote</th><th>Position</th></tr></thead>
+      <tbody>
+        <tr><td>Port_1</td><td>Signal numérique lu par le bloc.</td><td>gauche</td><td>x=0, y=40</td></tr>
+      </tbody>
+    </table>
+    <p><b>Sortie(s)</b></p>
+    <table border="1">
+      <thead><tr><th>Port</th><th>Rôle</th><th>Cote</th><th>Position</th></tr></thead>
+      <tbody>
+        <tr><td>Port_1</td><td>Signal numérique produit par le bloc.</td><td>droite</td><td>x=80, y=40</td></tr>
+      </tbody>
+    </table>
+    <p><b>Paramètres</b></p>
+    <table border="1">
+      <thead><tr><th>Paramètre</th><th>Valeur par défaut</th></tr></thead>
+      <tbody>
+        <tr><td><code>Gain</code></td><td>1</td></tr>
+        <tr><td><code>Offset</code></td><td>1</td></tr>
+      </tbody>
+    </table>
+    <p><b>Caractéristiques du bloc</b></p>
+    <table border="1">
+      <tbody>
+        <tr><td>Type de bloc</td><td>CoulombicandViscousFriction</td></tr>
+        <tr><td>Famille</td><td>Non linéaire</td></tr>
+        <tr><td>Taille rendue</td><td>80 x 80</td></tr>
+        <tr><td>Phases</td><td>ALGEBRAIC</td></tr>
+        <tr><td>État interne ou historique</td><td>non</td></tr>
+        <tr><td>Type de données du signal</td><td>valeurs numériques double</td></tr>
+      </tbody>
+    </table>
+    <p><b>Algorithmes</b></p>
+    <ul>
+      <li>ALGEBRAIC : y = Gain*u + Offset*sign(u), élément par élément sur la largeur d'entrée.</li>
+    </ul>
+    <p><b>Équation ou règle</b></p>
+    <latex>y = \text{Gain}\cdot u + \text{Offset}\cdot \operatorname{sign}(u)</latex>
+    <p><b>Capacités étendues</b></p>
+    <p><b>Sources d implémentation</b></p>
+    <p>Génération de code : prise en charge pour C et Rust.</p>
+    <source_code label="Manifest" path="modules/nflow_blocks/libraries/nonlinear/library.json" language="json"/>
+    <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/nonlinear/CoulombicandViscousFriction.cpp" language="cpp"/>
+  </description>
+  <used_function/>
+  <bibliography/>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Gain = 2, Offset = 3 : entrée 2 -&gt; 7, entrée -2 -&gt; -7, entrée 0 -&gt; 0.</example_item_description>
+      <example_item_data><![CDATA[d.blocks={ struct('id','c','type','Constant','inputs',0,'outputs',1,'params',struct('Value',2)), struct('id','f','type','CoulombicandViscousFriction','inputs',1,'outputs',1,'params',struct('Gain',2,'Offset',3)), struct('id','w','type','ToWorkspace','inputs',1,'outputs',0,'params',struct('VariableName','y','SaveFormat','Array')) };
+d.connections={ struct('from','c','to','f','fromIndex',0,'toIndex',0), struct('from','f','to','w','fromIndex',0,'toIndex',0) };
+d.sampleTime=0.1; d.duration=0.2; d.solver='discrete'; d.variables=struct();
+r=jsondecode(__nflow_simulate__(jsonencode(d)));]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${nflow_blocks}nonlinear/DeadZone">DeadZone</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}nonlinear/Saturate">Saturate</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>1.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

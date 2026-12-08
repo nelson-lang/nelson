@@ -124,7 +124,7 @@
     <p><b>Equation or Rule</b></p>
     <latex>y = \text{String}</latex>
     <p><b>Extended Capabilities</b></p>
-    <p>String signals carry text between blocks. They are accepted by the string blocks, the FMU block (String and Binary variables), label and subsystem ports, display, toWorkspace (a string array) and terminator; any other block rejects them at compile time.</p>
+    <p>String signals carry text between blocks. They are accepted by the string blocks, the FMU block (String and Binary variables), label and subsystem ports, display, ToWorkspace (a string array) and terminator; any other block rejects them at compile time.</p>
     <p><b>Implementation Sources</b></p>
     <source_code label="Manifest" path="modules/nflow_blocks/libraries/string/library.json" language="json"/>
     <source_code label="Runtime" path="modules/nflow_blocks/src/cpp/string/stringBlocks.cpp" language="cpp"/>
