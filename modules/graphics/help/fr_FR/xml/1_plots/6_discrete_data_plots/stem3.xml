@@ -43,6 +43,7 @@
   <description>
     <p><b>stem3</b> affiche des tiges verticales de z = 0 aux valeurs de <b>Z</b>, avec des marqueurs aux sommets.</p>
     <p>L'objet retourne est un objet graphique <b>stem</b>. Voir <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.stem.properties">nelson.graphics.stem.properties</link> pour les propriétés prises en charge.</p>
+    <p>Des coordonnees datetime, duration ou categorical mettent l'axe correspondant dans ce mode; les donnees de l'objet le long de cet axe se relisent alors en valeurs datetime, duration ou categorical.</p>
   </description>
   <examples>
     <example_item>

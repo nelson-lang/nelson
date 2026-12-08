@@ -56,6 +56,7 @@
     to annotate the line.</p>
     <p>When <b>xvalue</b> is a vector, one vertical line is created for each
     value.</p>
+    <p>The line is drawn with its <b>Alpha</b> transparency (0.7 by default).</p>
   </description>
   <used_function />
   <bibliography />

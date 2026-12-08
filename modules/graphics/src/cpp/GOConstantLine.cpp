@@ -9,6 +9,7 @@
 //=============================================================================
 #include <cmath>
 #include <limits>
+#include <algorithm>
 #include "GOConstantLine.hpp"
 #include "GOAxis.hpp"
 #include "GOPropertyNames.hpp"
@@ -211,7 +212,11 @@ GOConstantLine::paintMe(RenderInterface& gc)
         = static_cast<GOColorProperty*>(findProperty(GO_COLOR_PROPERTY_NAME_STR));
     if (!colorProperty->isNone() && lineStyle != GO_PROPERTY_VALUE_NONE_STR) {
         gc.lineWidth(findScalarDoubleProperty(GO_LINE_WIDTH_PROPERTY_NAME_STR));
-        gc.color(colorProperty->data());
+        // the line is drawn with its Alpha transparency
+        std::vector<double> color(colorProperty->data());
+        color.resize(3);
+        color.push_back(std::clamp(findScalarDoubleProperty(GO_ALPHA_PROPERTY_NAME_STR), 0., 1.));
+        gc.color(color);
         gc.setLineStyle(lineStyle);
         gc.lineSeries(mxs, mys, mzs);
     }

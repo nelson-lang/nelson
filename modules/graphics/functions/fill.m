@@ -78,6 +78,8 @@ function [groups, propertiesList] = parseFillGroups(inputArguments, groupWidth)
 end
 %=============================================================================
 function h = renderFillGroup(parent, XData, YData, CData, propertiesList)
+  [XY, typedAxes] = typedAxisInputs(parent, {XData, YData}, {'x', 'y'});
+  [XData, YData] = XY{:};
   [XData, YData] = normalizeFillMatrices(XData, YData);
   nbPolygons = size(XData, 2);
   h = gobjects(1, nbPolygons);
@@ -88,6 +90,7 @@ function h = renderFillGroup(parent, XData, YData, CData, propertiesList)
     C = selectColorData(CData, k, nbPolygons);
     h(k) = patch(parent, X, Y, Z, C, propertiesList{:});
   end
+  applyTypedAxes(parent, typedAxes);
 end
 %=============================================================================
 function [XData, YData] = normalizeFillMatrices(XData, YData)

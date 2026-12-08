@@ -37,6 +37,17 @@ public:
     updateState() override;
     void
     paintMe(RenderInterface& gc) override;
+    // Moves the drawn positions of a scatter-like object by its X/Y/ZJitter properties.
+    static void
+    applyJitterProperties(GraphicsObject* object, std::vector<double>& xs, std::vector<double>& ys,
+        std::vector<double>& zs);
+    // Room the X/Y/Z (dimension 0, 1, 2) jitter needs below and above the data: half of
+    // the jitter width on the side(s) its direction moves the points to.
+    static bool
+    jitterLimitMargins(GraphicsObject* object, int dimension, double& below, double& above);
+    // True when a jitter property changed since the last update.
+    static bool
+    jitterPropertiesChanged(GraphicsObject* object);
     std::vector<double>
     getLimits() override;
     std::vector<double>

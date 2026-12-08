@@ -36,8 +36,6 @@ public:
     updateState() override;
     std::vector<double>
     getLimits() override;
-    bool
-    preservesAutoDataLimits() override;
 };
 //=============================================================================
 } // namespace Nelson

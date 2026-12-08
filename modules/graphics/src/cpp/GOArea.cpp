@@ -22,10 +22,13 @@
 //=============================================================================
 namespace Nelson {
 //=============================================================================
+// Internal, non-visible property holding the stacked series of the area group.
+#define GO_RENDERER_STATE_PROPERTY_NAME_STR L"RendererState"
+//=============================================================================
 static void
 addPropertyIfMissing(GraphicsObject* go, GOGenericProperty* property, const std::wstring& name)
 {
-    if (go->haveProperty(name)) {
+    if (go->haveProperty(name) && !go->isReferenceHiddenExtra(name)) {
         delete property;
         return;
     }
@@ -43,6 +46,9 @@ GOArea::GOArea() : GOPatch()
     addPropertyIfMissing(this, new GOOnOffProperty, GO_SHOW_BASE_LINE_PROPERTY_NAME_STR);
     addPropertyIfMissing(this, new GOStringProperty, GO_X_DATA_SOURCE_PROPERTY_NAME_STR);
     addPropertyIfMissing(this, new GOStringProperty, GO_Y_DATA_SOURCE_PROPERTY_NAME_STR);
+    if (!haveProperty(GO_RENDERER_STATE_PROPERTY_NAME_STR)) {
+        registerProperty(new GOArrayOfProperty, GO_RENDERER_STATE_PROPERTY_NAME_STR, true, false);
+    }
     setStringDefault(GO_TYPE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_AREA_STR);
     setScalarDoubleDefault(GO_BASE_VALUE_PROPERTY_NAME_STR, 0);
     setRestrictedStringDefault(GO_FACE_COLOR_MODE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_AUTO_STR);
@@ -67,6 +73,12 @@ GOArea::updateState()
         double index = (seriesIndex && !seriesIndex->isNone()) ? seriesIndex->value() : 1.;
         static_cast<GOArrayOfProperty*>(findProperty(GO_FACE_VERTEX_C_DATA_PROPERTY_NAME_STR))
             ->data(ArrayOf::doubleScalar(index));
+        // The hidden CData reads back the same series index.
+        auto* cdata
+            = dynamic_cast<GOArrayOfProperty*>(findProperty(GO_C_DATA_PROPERTY_NAME_STR, false));
+        if (cdata) {
+            cdata->data(ArrayOf::doubleScalar(index));
+        }
     }
     GOPatch::updateState();
 }

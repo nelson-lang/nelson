@@ -149,12 +149,12 @@
       </tr>
       <tr>
         <td><b>JitterOutliers</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>ecarte les valeurs aberrantes horizontalement: la k-ieme valeur aberrante d'une boite, dans l'ordre des donnees, se deplace de (u(k) - 0.5) fois la demi-largeur de la boite, u etant tire d'un flux 'simdTwister' de graine 0 relance pour chaque boite. Les memes donnees donnent toujours la meme disposition.</td>
         <td>Type: on/off value. Valeurs prises en charge: 'on', 'off', true ou false.</td>
       </tr>
       <tr>
         <td><b>LineWidth</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>epaisseur du contour de la boite, de la mediane et des moustaches; les marqueurs des valeurs aberrantes gardent leur contour fin. Met à jour le rendu au prochain rafraîchissement graphique.</td>
         <td>Type: scalaire numérique fini. Valeurs prises en charge: valeur supérieure ou égale à 0.</td>
       </tr>
       <tr>
@@ -244,7 +244,7 @@
       </tr>
       <tr>
         <td><b>WhiskerLineStyle</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>definit le style des moustaches et de leurs extremites ; le contour de la boite et la mediane restent continus.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: '-', '--', ':', '-.', 'none'.</td>
       </tr>
       <tr>
@@ -259,7 +259,7 @@
       </tr>
       <tr>
         <td><b>XVariable</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>nomme la variable de SourceTable qui porte ces donnees; sans SourceTable elle est sans effet.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
@@ -274,7 +274,7 @@
       </tr>
       <tr>
         <td><b>YVariable</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>nomme la variable de SourceTable qui porte ces donnees; sans SourceTable elle est sans effet.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
     </table>

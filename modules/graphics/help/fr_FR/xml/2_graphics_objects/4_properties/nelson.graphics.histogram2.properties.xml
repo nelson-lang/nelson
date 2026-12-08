@@ -99,7 +99,7 @@
       </tr>
       <tr>
         <td><b>EdgeColor</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>couleur des aretes des barres ; 'auto' dessine les aretes avec la couleur des faces.</td>
         <td>Type: color value or color mode keyword. Valeurs prises en charge: 'red'/'r', 'green'/'g', 'blue'/'b', 'cyan'/'c', 'magenta'/'m', 'yellow'/'y', 'black'/'k', 'white'/'w', triplet RGB [r g b] avec valeurs dans [0,1], ou couleur hexadécimale '#RRGGBB'/'#RGB', 'none', 'flat', 'interp'.</td>
       </tr>
       <tr>
@@ -145,7 +145,7 @@
       <tr>
         <td><b>Normalization</b></td>
         <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
-        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'count', 'probability', 'pdf', 'cdf', 'countdensity'.</td>
+        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'count', 'probability', 'percentage' (la probabilite multipliee par 100), 'countdensity', 'pdf', 'cumcount', 'cdf'.</td>
       </tr>
       <tr>
         <td><b>NumBins</b></td>
@@ -179,7 +179,7 @@
       </tr>
       <tr>
         <td><b>ShowEmptyBins</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>'on' dessine les classes vides comme des carreaux plats a zero.</td>
         <td>Type: on/off value. Valeurs prises en charge: 'on', 'off', true ou false.</td>
       </tr>
       <tr>

@@ -21,8 +21,8 @@ function varargout = scatter(varargin)
   nargoutchk(0, 1);
 
   [parent, X, Y, scatterProperties] = parseArguments(convertStringToCharArgs(varargin));
-  [X, xIsDate] = datetimeToSerial(X);
-  [Y, yIsDate] = datetimeToSerial(Y);
+  [XY, typedAxes] = typedAxisInputs(parent, {X, Y}, {'x', 'y'});
+  [X, Y] = XY{:};
   if isvector(X)
     if ~isfield(scatterProperties, 'CData')
       scatterProperties.CData = getColorAndUpdateIndex(parent);
@@ -83,12 +83,7 @@ function varargout = scatter(varargin)
     end
   end
 
-  if xIsDate
-    applyDatetimeAxis(parent, 'x');
-  end
-  if yIsDate
-    applyDatetimeAxis(parent, 'y');
-  end
+  applyTypedAxes(parent, typedAxes);
 
   if nargout == 1
     varargout{1} = h;

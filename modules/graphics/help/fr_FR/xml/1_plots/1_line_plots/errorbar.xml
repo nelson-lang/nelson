@@ -75,6 +75,7 @@
     <p><b>errorbar</b> trace des données x et y avec des barres d'erreur verticales ou combinées x/y.</p>
     <p>Les entrées vectorielles créent un objet errorbar. Les entrées matricielles créent un objet errorbar par colonne.</p>
     <p>Voir <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.errorbar.properties">proprietes de errorbar</link> pour la liste complète des propriétés.</p>
+    <p>Des coordonnees datetime, duration ou categorical mettent l'axe correspondant dans ce mode; les donnees de l'objet le long de cet axe se relisent alors en valeurs datetime, duration ou categorical.</p>
   </description>
   <examples>
     <example_item>

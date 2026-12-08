@@ -14,7 +14,7 @@
       </tr>
       <tr>
         <td><b>AlignVertexCenters</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
+        <td>'on' moves the vertices to pixel centers in a 2-D view, so horizontal and vertical edges are drawn sharp. Default: 'off'.</td>
         <td>Type: on/off value. Supported values: 'on', 'off', true, or false.</td>
       </tr>
       <tr>
@@ -184,7 +184,7 @@
       </tr>
       <tr>
         <td><b>LineStyle</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
+        <td>sets the edge line style; dashed and dotted edges follow the line width, 'none' hides the edges.</td>
         <td>Type: text scalar or character row vector. Supported values: '-', '--', ':', '-.', 'none'.</td>
       </tr>
       <tr>

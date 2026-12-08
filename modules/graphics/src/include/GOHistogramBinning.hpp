@@ -86,5 +86,12 @@ autoEdges2D(const std::vector<double>& data, const std::wstring& binMethod);
 std::vector<double>
 niceNumBinsEdges(double xmin, double xmax, std::size_t nbins);
 //=============================================================================
+// Bins of dates (datenum values, datetime true) or durations (stored in units of
+// storageSeconds, shown with durationFormat): bins of whole time units, centred on
+// the data. nbins 0 lets Scott's rule give the count.
+std::vector<double>
+timeRuleEdges(const std::vector<double>& data, double xmin, double xmax, std::size_t nbins,
+    bool datetime, double storageSeconds, const std::wstring& durationFormat);
+//=============================================================================
 } // namespace Nelson::HistogramBinning
 //=============================================================================

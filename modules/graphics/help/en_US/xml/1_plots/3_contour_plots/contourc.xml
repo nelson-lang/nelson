@@ -37,6 +37,7 @@
     <p>
       <b>contourc</b> computes the contour matrix used by contour plotting functions without creating axes, figures, or graphics objects.</p>
     <p>Each contour segment starts with a header column. The first row contains the contour level and the second row contains the number of points in that segment. The following columns contain x and y point coordinates.</p>
+    <p>Where a line goes through a grid point (the level exactly, or within rounding), the point is listed once; the ContourMatrix of a contour object lists it twice.</p>
   </description>
   <examples>
     <example_item>

@@ -41,6 +41,9 @@ public:
     getLimits() override;
     std::vector<double>
     getLimitsInRange(const std::vector<double>& box, const std::array<bool, 3>& logScale) override;
+    // Room the limits leave past the outer bar edges along the bar positions.
+    double
+    positionMargin();
 };
 //=============================================================================
 } // namespace Nelson

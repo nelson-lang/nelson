@@ -108,15 +108,17 @@ function h = stairsPlot(varargin)
     parent = newplotTarget(parent);
   end
   if setBox
-    applyStairsAxesBox(parent);
+    applyNewplotAxesBox(parent);
   end
   xIsDate = false;
+  xDurationFormat = '';
   yIsDate = false;
+  yDurationFormat = '';
   if ~isempty(inputArguments)
-    [inputArguments{1}, xIsDate] = datetimeToSerial(inputArguments{1});
+    [inputArguments{1}, xIsDate, xDurationFormat] = datetimeToSerial(inputArguments{1});
   end
   if nbInputArguments > 1
-    [inputArguments{2}, yIsDate] = datetimeToSerial(inputArguments{2});
+    [inputArguments{2}, yIsDate, yDurationFormat] = datetimeToSerial(inputArguments{2});
   end
   % The stair object stores the RAW data points and builds the staircase at
   % paint time (matching expected behavior), so we pass X/Y through prepareXY only.
@@ -131,7 +133,9 @@ function h = stairsPlot(varargin)
     % Single data argument: the lone series is the Y axis, so a datetime
     % detected as the first argument actually maps to the Y axis.
     yIsDate = xIsDate;
+    yDurationFormat = xDurationFormat;
     xIsDate = false;
+    xDurationFormat = '';
     if isnumeric(inputArguments{1})
       Y = inputArguments{1};
       inputArguments = inputArguments(2:end);
@@ -143,41 +147,11 @@ function h = stairsPlot(varargin)
   end
   h = stairsLinePlot(parent, XB, YB, inputArguments, xAuto);
   if xIsDate
-    applyDatetimeAxis(parent, 'x');
+    applyDatetimeAxis(parent, 'x', xDurationFormat);
   end
   if yIsDate
-    applyDatetimeAxis(parent, 'y');
+    applyDatetimeAxis(parent, 'y', yDurationFormat);
   end
-end
-%=============================================================================
-function applyStairsAxesBox(parent)
-  if isgraphics(parent, 'hggroup')
-    ax = ancestor(parent, 'axes');
-  else
-    ax = parent;
-  end
-  if ~isempty(ax) && ~isStairsUiFigureAxes(ax)
-    ax.Box = 'on';
-  end
-end
-%=============================================================================
-function tf = isStairsUiFigureAxes(ax)
-  tf = false;
-  if ~isgraphics(ax, 'axes')
-    return
-  end
-  parent = ax.Parent;
-  if isempty(parent) || ~isgraphics(parent, 'figure')
-    return
-  end
-  requiredProperties = {'MenuBar', 'ToolBar', 'NumberTitle', 'IntegerHandle'};
-  for k = 1:numel(requiredProperties)
-    if ~isprop(parent, requiredProperties{k})
-      return
-    end
-  end
-  tf = strcmp(parent.MenuBar, 'none') && strcmp(parent.ToolBar, 'none') ...
-    && strcmp(parent.NumberTitle, 'off') && strcmp(parent.IntegerHandle, 'off');
 end
 %=============================================================================
 function h = stairsLinePlot(parent, X, Y, inputArguments, xAuto)

@@ -25,6 +25,9 @@ function varargout = stem(varargin)
   else
     ax = parent;
   end
+  [XY, typedAxes] = typedAxisInputs(ax, {X, Y}, {'x', 'y'});
+  X = XY{1};
+  Y = XY{2};
   colorOrder = ax.ColorOrder;
   colorIndex = ax.ColorOrderIndex;
   for k = 1:n
@@ -50,6 +53,7 @@ function varargout = stem(varargin)
     G = [G, g];
   end
   applyStemXMargin(ax, X);
+  applyTypedAxes(ax, typedAxes);
   if (nargout == 1)
     varargout{1} = G;
   end
@@ -100,18 +104,20 @@ function group = stemInternal(ax, X, Y, color, automaticX, filled, propertiesLin
   renderLineA = propertiesLineA;
   renderLineB = propertiesLineB;
   renderLineA.MarkerEdgeColor = stemResolvedMarkerColor(group.MarkerEdgeColor, group.Color);
-  renderLineA.MarkerFaceColor = stemResolvedMarkerColor(group.MarkerFaceColor, group.Color);
+  % An automatic face takes the resolved edge colour, 'none' included.
+  renderLineA.MarkerFaceColor = stemResolvedMarkerColor(group.MarkerFaceColor, renderLineA.MarkerEdgeColor);
   renderLineA = reshape([fieldnames(renderLineA)'; struct2cell(renderLineA)'], 1, []);
   renderLineB = reshape([fieldnames(renderLineB)'; struct2cell(renderLineB)'], 1, []);
-  renderer = hggroup('Parent', ax);
-  renderer.HandleVisibility = 'off';
-  H = plot(renderer, X, Y, renderLineA{:});
+  % hidden from its creation, so a legend with AutoUpdate never lists it
+  renderer = hggroup('Parent', ax, 'HandleVisibility', 'off');
+  % drawing lines of the stem: they take no place in the series cycle of the axes
+  H = __line__('Parent', renderer, 'XData', X, 'YData', Y, renderLineA{:});
   baseValue = group.BaseValue;
   n = length(X);
   Xrow = X(:).';
   stemX = reshape([Xrow; Xrow; NaN(1, n)], [], 1);
   stemY = reshape([baseValue * ones(1, n); Y(:).'; NaN(1, n)], [], 1);
-  plot(renderer, stemX, stemY, renderLineB{:});
+  __line__('Parent', renderer, 'XData', stemX, 'YData', stemY, renderLineB{:});
   group.RendererState = struct('ChartType', 'stem', 'Renderer', renderer, 'MarkerLine', H);
 end
 %=============================================================================
@@ -139,9 +145,9 @@ function applyStemXMargin(ax, X)
   else
     margin = 1;
   end
-  ax.XLim = [xmin - margin, xmax + margin];
+  setAxisNumbers(ax, 'XLim', [xmin - margin, xmax + margin]);
 end
-%====================================================d=========================
+%=============================================================================
 function value = stemStoredMarkerEdgeColor(propertiesLineA)
   value = 'auto';
   if isfield(propertiesLineA, 'MarkerEdgeColor') && ~isempty(propertiesLineA.MarkerEdgeColor) ...
@@ -167,19 +173,24 @@ function value = stemResolvedMarkerColor(value, color)
     value = color;
   end
 end
-%====================================================d=========================
+%=============================================================================
 function [parent, X, Y, automaticX, filled, propertiesLineA, propertiesLineB, ...
   callerProperties] = parseArguments(inputArguments)
   nbInputArguments = length(inputArguments);
   if (nbInputArguments >= 1) && isscalar(inputArguments{1}) ...
     && (isgraphics(inputArguments{1}, 'axes') || isgraphics(inputArguments{1}, 'hggroup'))
+    setBox = newplotResetsAxes(inputArguments{1}(1));
     parent = newplotTarget(inputArguments{1}(1));
     inputArguments = inputArguments(2:end);
     nbInputArguments = nbInputArguments - 1;
   else
     [parent, inputArguments] = graphicsExtractParentProperty(inputArguments);
     nbInputArguments = length(inputArguments);
+    setBox = newplotResetsAxes(parent);
     parent = newplotTarget(parent);
+  end
+  if setBox
+    applyNewplotAxesBox(parent);
   end
   isString = @(x) ischar(x) || isStringScalar(x);
   firstString = find(cellfun(isString, inputArguments), 1);
@@ -268,4 +279,4 @@ function [parent, X, Y, automaticX, filled, propertiesLineA, propertiesLineB, ..
     end
   end
 end
-%====================================================d=========================
+%=============================================================================

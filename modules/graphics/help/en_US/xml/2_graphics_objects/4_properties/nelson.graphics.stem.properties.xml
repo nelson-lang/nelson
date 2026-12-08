@@ -129,7 +129,7 @@
       </tr>
       <tr>
         <td><b>MarkerFaceColor</b></td>
-        <td>sets the marker fill color.</td>
+        <td>sets the marker fill color; 'auto' takes the resolved marker edge color, 'none' included.</td>
         <td>Type: color value or mode text. Supported values: 'auto', 'none', color short name, RGB triplet with values in [0,1], or hexadecimal color.</td>
       </tr>
       <tr>
@@ -209,12 +209,12 @@
       </tr>
       <tr>
         <td><b>XDataSource</b></td>
-        <td>stores the workspace expression used as x data source.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text scalar or character row vector. Supported values: any text value or ''.</td>
       </tr>
       <tr>
         <td><b>XVariable</b></td>
-        <td>stores the source variable used for x data.</td>
+        <td>stores the source variable used for x data. Without a SourceTable it has no effect.</td>
         <td>Type: text, numeric, or empty value. Supported values: variable name, index, or empty value.</td>
       </tr>
       <tr>
@@ -229,12 +229,12 @@
       </tr>
       <tr>
         <td><b>YDataSource</b></td>
-        <td>stores the workspace expression used as y data source.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text scalar or character row vector. Supported values: any text value or ''.</td>
       </tr>
       <tr>
         <td><b>YVariable</b></td>
-        <td>stores the source variable used for y data.</td>
+        <td>stores the source variable used for y data. Without a SourceTable it has no effect.</td>
         <td>Type: text, numeric, or empty value. Supported values: variable name, index, or empty value.</td>
       </tr>
       <tr>
@@ -249,12 +249,12 @@
       </tr>
       <tr>
         <td><b>ZDataSource</b></td>
-        <td>stores the workspace expression used as z data source.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text scalar or character row vector. Supported values: any text value or ''.</td>
       </tr>
       <tr>
         <td><b>ZVariable</b></td>
-        <td>stores the source variable used for z data.</td>
+        <td>stores the source variable used for z data. Without a SourceTable it has no effect.</td>
         <td>Type: text, numeric, or empty value. Supported values: variable name, index, or empty value.</td>
       </tr>
     </table>

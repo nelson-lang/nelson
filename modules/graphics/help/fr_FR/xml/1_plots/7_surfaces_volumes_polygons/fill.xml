@@ -93,6 +93,7 @@
       <b>
         &apos;Vertices&apos;
       </b> : matrice des coordonnées des sommets. La matrice doit avoir la taille N×2 ou N×3, où N est le nombre de sommets. Par défaut : les coordonnées des sommets sont spécifiées par les arguments<b>X</b>, <b>Y</b> et <b>Z</b> d&apos;entrée.</p>
+    <p>Des coordonnees datetime, duration ou categorical mettent l'axe correspondant dans ce mode; les donnees de l'objet le long de cet axe se relisent alors en valeurs datetime, duration ou categorical.</p>
   </description>
   <used_function />
   <bibliography />

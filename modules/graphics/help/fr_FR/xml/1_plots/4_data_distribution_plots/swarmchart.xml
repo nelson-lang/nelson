@@ -11,8 +11,9 @@
     <syntax_item>h = swarmchart(...)</syntax_item>
   </syntax>
   <description>
-    <p><b>swarmchart</b> affiche les points avec un objet scatter. L'objet retourne conserve les données <b>XData</b> et <b>YData</b> originales et utilise les propriétés de jitter de scatter pour les positions x affichées.</p>
+    <p><b>swarmchart</b> affiche les points avec un objet scatter. L'objet retourne conserve les données <b>XData</b> et <b>YData</b> originales et utilise les propriétés de jitter de scatter pour les positions x affichées : le jitter 'density' par defaut etale les points de chaque valeur x selon la densite a noyau de leurs valeurs y, relativement au groupe le plus dense, si bien qu'un groupe plus dense est dessine plus large.</p>
     <p>Les propriétés prises en charge sont <b>XJitter</b>, <b>XJitterWidth</b> et <b>ColorVariable</b>. Les autres arguments sont transmis à <b>scatter</b>.</p>
+    <p>Des coordonnees datetime, duration ou categorical mettent l'axe correspondant dans ce mode; les donnees de l'objet le long de cet axe se relisent alors en valeurs datetime, duration ou categorical.</p>
   </description>
   <examples>
     <example_item>

@@ -14,7 +14,7 @@
       </tr>
       <tr>
         <td><b>AlignVertexCenters</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>'on' place les sommets au centre des pixels dans une vue 2-D, pour des bords horizontaux et verticaux nets. Defaut : 'off'.</td>
         <td>Type: on/off value. Valeurs prises en charge: 'on', 'off', true ou false.</td>
       </tr>
       <tr>
@@ -59,7 +59,7 @@
       </tr>
       <tr>
         <td><b>Clipping</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>'on' coupe les fleches aux limites des axes ; 'off' les dessine entieres, au-dela des limites.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'on', 'off'.</td>
       </tr>
       <tr>
@@ -69,7 +69,7 @@
       </tr>
       <tr>
         <td><b>ColorMode</b></td>
-        <td>'auto' laisse Nelson recalculer la propriété associée; 'manual' conserve la valeur affectée.</td>
+        <td>'auto' : la couleur suit le ColorOrder des axes a SeriesIndex ; definir Color la rend 'manual'.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'auto', 'manual'.</td>
       </tr>
       <tr>
@@ -119,7 +119,7 @@
       </tr>
       <tr>
         <td><b>LineStyleMode</b></td>
-        <td>'auto' laisse Nelson recalculer la propriété associée; 'manual' conserve la valeur affectée.</td>
+        <td>'auto' : le style de ligne suit le LineStyleOrder des axes ; definir LineStyle le rend 'manual'.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'auto', 'manual'.</td>
       </tr>
       <tr>
@@ -154,7 +154,7 @@
       </tr>
       <tr>
         <td><b>MaxHeadSize</b></td>
-        <td>recalcule la géométrie, les limites ou la disposition.</td>
+        <td>recalcule la géométrie, les limites ou la disposition. Toutes les pointes ont la meme longueur, 0.33 * MaxHeadSize fois la plus grande etendue des fleches, mais au plus 1.65 * MaxHeadSize fois leur propre fleche. Les branches s'ouvrent d'un quart de la longueur de la pointe de chaque cote. Elles comptent dans les limites automatiques.</td>
         <td>Type: scalaire numérique fini. Valeurs prises en charge: valeur scalaire finie.</td>
       </tr>
       <tr>
@@ -184,12 +184,12 @@
       </tr>
       <tr>
         <td><b>SeriesIndex</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>Indice dans le ColorOrder des axes qui donne la Color automatique. Chaque nouveau quiver prend l'indice suivant, meme quand sa couleur est donnee explicitement.</td>
         <td>Type: integer scalar or numeric vector. Valeurs prises en charge: entier fini, valeur numérique finie ou vecteur requis par la propriété.</td>
       </tr>
       <tr>
         <td><b>ShowArrowHead</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>met à jour le rendu au prochain rafraîchissement graphique. Un marqueur dans la specification de ligne de quiver ou quiver3 la met a 'off'.</td>
         <td>Type: on/off value. Valeurs prises en charge: 'on', 'off', true ou false.</td>
       </tr>
       <tr>
@@ -209,7 +209,7 @@
       </tr>
       <tr>
         <td><b>UDataSource</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>stocke l'expression de l'espace de travail des donnees; conservee pour compatibilite, elle est sans effet (la liaison de donnees n'est pas prise en charge).</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
@@ -224,7 +224,7 @@
       </tr>
       <tr>
         <td><b>VDataSource</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>stocke l'expression de l'espace de travail des donnees; conservee pour compatibilite, elle est sans effet (la liaison de donnees n'est pas prise en charge).</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
@@ -239,7 +239,7 @@
       </tr>
       <tr>
         <td><b>WDataSource</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>stocke l'expression de l'espace de travail des donnees; conservee pour compatibilite, elle est sans effet (la liaison de donnees n'est pas prise en charge).</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
@@ -254,7 +254,7 @@
       </tr>
       <tr>
         <td><b>XDataSource</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>stocke l'expression de l'espace de travail des donnees; conservee pour compatibilite, elle est sans effet (la liaison de donnees n'est pas prise en charge).</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
@@ -269,7 +269,7 @@
       </tr>
       <tr>
         <td><b>YDataSource</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>stocke l'expression de l'espace de travail des donnees; conservee pour compatibilite, elle est sans effet (la liaison de donnees n'est pas prise en charge).</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
@@ -279,7 +279,7 @@
       </tr>
       <tr>
         <td><b>ZDataSource</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>stocke l'expression de l'espace de travail des donnees; conservee pour compatibilite, elle est sans effet (la liaison de donnees n'est pas prise en charge).</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
     </table>

@@ -14,8 +14,16 @@ namespace Nelson {
 //=============================================================================
 static const wchar_t* EDGE_ALPHA_DICT[4]
     = { GO_PROPERTY_VALUE_FLAT_STR, GO_PROPERTY_VALUE_INTERP_STR, GO_PROPERTY_VALUE_SCALAR_STR, 0 };
+// A surface edge alpha also takes 'texturemap'.
+static const wchar_t* EDGE_ALPHA_WITH_TEXTUREMAP_DICT[5]
+    = { GO_PROPERTY_VALUE_FLAT_STR, GO_PROPERTY_VALUE_INTERP_STR, GO_PROPERTY_VALUE_TEXTUREMAP_STR,
+          GO_PROPERTY_VALUE_SCALAR_STR, 0 };
 //=============================================================================
-GOEdgeAlphaProperty::GOEdgeAlphaProperty() : GORestrictedStringScalarProperty(EDGE_ALPHA_DICT) { }
+GOEdgeAlphaProperty::GOEdgeAlphaProperty(bool withTexturemap)
+    : GORestrictedStringScalarProperty(
+          withTexturemap ? EDGE_ALPHA_WITH_TEXTUREMAP_DICT : EDGE_ALPHA_DICT)
+{
+}
 //=============================================================================
 } // namespace Nelson
 //=============================================================================

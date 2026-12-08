@@ -49,17 +49,17 @@
       </tr>
       <tr>
         <td><b>BinLimitsMode</b></td>
-        <td>'auto' laisse Nelson recalculer la propriété associée; 'manual' conserve la valeur affectée.</td>
+        <td>'auto' laisse Nelson recalculer la propriété associée; 'manual' conserve la valeur affectée. Elle ne peut pas etre modifiee tant que BinCountsMode vaut 'manual'.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'auto', 'manual'.</td>
       </tr>
       <tr>
         <td><b>BinMethod</b></td>
-        <td>recalcule la géométrie, les limites ou la disposition.</td>
+        <td>recalcule les classes. Une demande NumBins, BinWidth ou BinEdges la passe a 'manual' : les changements ulterieurs de Data ou Normalization conservent les classes jusqu'au retour a une methode automatique.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'auto', 'scott', 'fd', 'sturges', 'integers'.</td>
       </tr>
       <tr>
         <td><b>BinWidth</b></td>
-        <td>recalcule la géométrie, les limites ou la disposition.</td>
+        <td>recalcule les classes avec cette largeur, meme a sa valeur courante, et passe BinMethod a 'manual'. Dans des axes polaires la derniere classe s'arrete a la limite haute.</td>
         <td>Type: scalaire numérique fini. Valeurs prises en charge: valeur scalaire finie.</td>
       </tr>
       <tr>
@@ -114,7 +114,7 @@
       </tr>
       <tr>
         <td><b>DisplayStyle</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>change le style de trace et ses couleurs : 'stairs' passe FaceColor a 'none' et EdgeColor a 'auto', 'bar' passe FaceColor a 'auto' et EdgeColor a la couleur de bord par defaut.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'bar', 'stairs', 'tile', 'line'.</td>
       </tr>
       <tr>
@@ -124,7 +124,7 @@
       </tr>
       <tr>
         <td><b>EdgeColor</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>definit la couleur des bords ou du contour en escalier ; 'auto' prend la couleur de face automatique de la serie.</td>
         <td>Type: color value or color mode keyword. Valeurs prises en charge: 'red'/'r', 'green'/'g', 'blue'/'b', 'cyan'/'c', 'magenta'/'m', 'yellow'/'y', 'black'/'k', 'white'/'w', triplet RGB [r g b] avec valeurs dans [0,1], ou couleur hexadécimale '#RRGGBB'/'#RGB', 'none', 'flat', 'interp'.</td>
       </tr>
       <tr>
@@ -154,7 +154,7 @@
       </tr>
       <tr>
         <td><b>LineStyle</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>definit le style du contour des barres, ou du contour en affichage 'stairs' ; 'none' masque les contours.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: '-', '--', ':', '-.', 'none'.</td>
       </tr>
       <tr>
@@ -165,16 +165,16 @@
       <tr>
         <td><b>Normalization</b></td>
         <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
-        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'count', 'probability', 'pdf', 'cdf', 'countdensity'.</td>
+        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'count', 'probability', 'percentage' (la probabilite multipliee par 100), 'countdensity', 'pdf', 'cumcount', 'cdf'.</td>
       </tr>
       <tr>
         <td><b>NumBins</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>recalcule les classes avec ce nombre, meme a sa valeur courante, et passe BinMethod a 'manual'.</td>
         <td>Type: integer scalar or numeric vector. Valeurs prises en charge: entier fini, valeur numérique finie ou vecteur requis par la propriété.</td>
       </tr>
       <tr>
         <td><b>Orientation</b></td>
-        <td>recalcule la géométrie, les limites ou la disposition.</td>
+        <td>recalcule la géométrie, les limites ou la disposition. 'horizontal' est refuse pour un histogramme dans des axes polaires.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'vertical', 'horizontal'.</td>
       </tr>
       <tr>

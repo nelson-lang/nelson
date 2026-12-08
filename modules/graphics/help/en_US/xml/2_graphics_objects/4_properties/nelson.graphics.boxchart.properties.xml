@@ -149,12 +149,12 @@
       </tr>
       <tr>
         <td><b>JitterOutliers</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
+        <td>spreads the outliers horizontally: the k-th outlier of a box, in the order of the data, moves by (u(k) - 0.5) times half the box width, where u is drawn from a 'simdTwister' stream of seed 0 restarted for each box. The same data always give the same layout.</td>
         <td>Type: on/off value. Supported values: 'on', 'off', true, or false.</td>
       </tr>
       <tr>
         <td><b>LineWidth</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
+        <td>width of the box outline, the median and the whiskers; the outlier markers keep their thin outline. Updates rendered output on the next graphics refresh.</td>
         <td>Type: finite numeric scalar. Supported values: value greater than or equal to 0.</td>
       </tr>
       <tr>
@@ -244,7 +244,7 @@
       </tr>
       <tr>
         <td><b>WhiskerLineStyle</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
+        <td>sets the line style of the whiskers and their caps; the box outline and the median line stay solid.</td>
         <td>Type: text scalar or character row vector. Supported values: '-', '--', ':', '-.', 'none'.</td>
       </tr>
       <tr>
@@ -259,7 +259,7 @@
       </tr>
       <tr>
         <td><b>XVariable</b></td>
-        <td>updates the stored object state.</td>
+        <td>names the variable of SourceTable that holds these data; without a SourceTable it has no effect.</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
@@ -274,7 +274,7 @@
       </tr>
       <tr>
         <td><b>YVariable</b></td>
-        <td>updates the stored object state.</td>
+        <td>names the variable of SourceTable that holds these data; without a SourceTable it has no effect.</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
     </table>

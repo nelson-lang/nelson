@@ -18,6 +18,51 @@ namespace Nelson::HistogramBinning {
 //=============================================================================
 namespace {
     //=============================================================================
+    double
+    timeUnitSeconds(wchar_t unit)
+    {
+        switch (unit) {
+        case L'y':
+            return 365.2425 * 86400.;
+        case L'd':
+            return 86400.;
+        case L'h':
+            return 3600.;
+        case L'm':
+            return 60.;
+        default:
+            return 1.;
+        }
+    }
+    //=============================================================================
+    // Serial date number of January 1 of a (proleptic Gregorian) year.
+    double
+    yearStartDatenum(double year)
+    {
+        const long long y = static_cast<long long>(year) - 1;
+        const long long era = (y >= 0 ? y : y - 399) / 400;
+        const long long yoe = y - era * 400;
+        const long long doe = yoe * 365 + yoe / 4 - yoe / 100 + 306;
+        // days since 1970-01-01 of March 1 of year - 1, then on to January 1 of year
+        const long long days = era * 146097 + doe - 719468;
+        return static_cast<double>(days) + 719529.;
+    }
+    //=============================================================================
+    // Year of a serial date number, with the fraction of that year elapsed.
+    double
+    fractionalYear(double datenum)
+    {
+        double year = std::floor(datenum / 365.2425);
+        while (yearStartDatenum(year + 1) <= datenum) {
+            year += 1.;
+        }
+        while (yearStartDatenum(year) > datenum) {
+            year -= 1.;
+        }
+        const double start = yearStartDatenum(year);
+        return year + (datenum - start) / (yearStartDatenum(year + 1) - start);
+    }
+    //=============================================================================
     // Spacing to the next representable double above |value| (matches eps(x)).
     double
     epsOfMagnitude(double value)
@@ -385,6 +430,75 @@ niceNumBinsEdges(double xmin, double xmax, std::size_t nbins)
         }
     }
     edges[nbins] = rightEdge;
+    return edges;
+}
+//=============================================================================
+std::vector<double>
+timeRuleEdges(const std::vector<double>& data, double xmin, double xmax, std::size_t nbins,
+    bool datetime, double storageSeconds, const std::wstring& durationFormat)
+{
+    const double low = xmin * storageSeconds;
+    const double high = xmax * storageSeconds;
+    const double range = high - low;
+    double scott = 0.;
+    if (data.size() > 1) {
+        double mean = 0.;
+        for (double value : data) {
+            mean += value;
+        }
+        mean /= static_cast<double>(data.size());
+        double variance = 0.;
+        for (double value : data) {
+            variance += (value - mean) * (value - mean);
+        }
+        const double deviation = std::sqrt(variance / static_cast<double>(data.size() - 1));
+        scott = 3.5 * deviation * storageSeconds
+            * std::pow(static_cast<double>(data.size()), -1. / 3.);
+    }
+    std::size_t count = nbins;
+    if (count == 0) {
+        count = scott > 0. ? static_cast<std::size_t>(std::max(1., std::ceil(range / scott - 1e-9)))
+                           : 1;
+    }
+    // a one-unit duration format bins in its unit; otherwise the largest unit the
+    // bin width reaches
+    const double guide = nbins == 0 ? scott : range / static_cast<double>(count);
+    wchar_t unit = L's';
+    if (!datetime && durationFormat.size() == 1
+        && std::wstring(L"ydhms").find(durationFormat[0]) != std::wstring::npos) {
+        unit = durationFormat[0];
+    } else {
+        for (wchar_t candidate : { L'y', L'd', L'h', L'm' }) {
+            if (guide >= timeUnitSeconds(candidate)) {
+                unit = candidate;
+                break;
+            }
+        }
+    }
+    const bool calendarYears = datetime && unit == L'y';
+    double startUnits = 0.;
+    double rangeUnits = 0.;
+    double centerUnits = 0.;
+    if (calendarYears) {
+        const double first = fractionalYear(xmin);
+        const double last = fractionalYear(xmax);
+        rangeUnits = last - first;
+        centerUnits = (first + last) / 2.;
+    } else {
+        rangeUnits = range / timeUnitSeconds(unit);
+        centerUnits = (low + high) / 2. / timeUnitSeconds(unit);
+    }
+    const double perBin = rangeUnits / static_cast<double>(count);
+    // dates step past an exact fit; durations take the whole units covering the data
+    const double width
+        = datetime ? std::floor(perBin) + 1. : std::max(1., std::ceil(perBin - 1e-9));
+    startUnits = std::floor(centerUnits - static_cast<double>(count) * width / 2. + 0.5);
+    std::vector<double> edges(count + 1);
+    for (std::size_t k = 0; k <= count; ++k) {
+        const double edgeUnits = startUnits + static_cast<double>(k) * width;
+        edges[k] = calendarYears ? yearStartDatenum(edgeUnits)
+                                 : edgeUnits * timeUnitSeconds(unit) / storageSeconds;
+    }
     return edges;
 }
 //=============================================================================

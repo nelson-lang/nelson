@@ -21,7 +21,7 @@ h = patch('Faces', fv.faces, 'Vertices', fv.vertices, 'FaceVertexCData', colors,
 view(3);
 bytes = __web_figure_frame__(f, true);
 headerLength = double(typecast(bytes(5:8), 'uint32'));
-mesh = jsondecode(char(bytes(9:8 + headerLength))).webglMeshes(1);
+mesh = firstMesh(jsondecode(char(bytes(9:8 + headerLength))).webglMeshes);
 assert_istrue(isfield(mesh, 'positionsBin'));
 assert_istrue(isfield(mesh, 'vertexColorsBin'));
 assert_istrue(isfield(mesh, 'triangleIndicesBin'));
@@ -32,7 +32,7 @@ indicesRevision = mesh.indicesRevision;
 % Nothing changed: the frame names the buffers without their bytes.
 bytes = __web_figure_frame__(f, true);
 headerLength = double(typecast(bytes(5:8), 'uint32'));
-mesh = jsondecode(char(bytes(9:8 + headerLength))).webglMeshes(1);
+mesh = firstMesh(jsondecode(char(bytes(9:8 + headerLength))).webglMeshes);
 assert_isfalse(isfield(mesh, 'positionsBin'));
 assert_isfalse(isfield(mesh, 'vertexColorsBin'));
 assert_isfalse(isfield(mesh, 'triangleIndicesBin'));
@@ -42,7 +42,7 @@ assert_isequal(mesh.positionsRevision, positionsRevision);
 set(h, 'FaceVertexCData', -colors);
 bytes = __web_figure_frame__(f, true);
 headerLength = double(typecast(bytes(5:8), 'uint32'));
-mesh = jsondecode(char(bytes(9:8 + headerLength))).webglMeshes(1);
+mesh = firstMesh(jsondecode(char(bytes(9:8 + headerLength))).webglMeshes);
 assert_isfalse(isfield(mesh, 'positionsBin'));
 assert_istrue(isfield(mesh, 'vertexColorsBin'));
 assert_isfalse(isfield(mesh, 'triangleIndicesBin'));
@@ -54,7 +54,7 @@ assert_isfalse(isequal(mesh.colorsRevision, colorsRevision));
 set(h, 'Vertices', fv.vertices * 1.5);
 bytes = __web_figure_frame__(f, true);
 headerLength = double(typecast(bytes(5:8), 'uint32'));
-mesh = jsondecode(char(bytes(9:8 + headerLength))).webglMeshes(1);
+mesh = firstMesh(jsondecode(char(bytes(9:8 + headerLength))).webglMeshes);
 assert_istrue(isfield(mesh, 'positionsBin'));
 assert_isfalse(isfield(mesh, 'triangleIndicesBin'));
 assert_isfalse(isequal(mesh.positionsRevision, positionsRevision));
@@ -62,9 +62,18 @@ assert_isfalse(isequal(mesh.positionsRevision, positionsRevision));
 % A full frame always carries every buffer.
 bytes = __web_figure_frame__(f);
 headerLength = double(typecast(bytes(5:8), 'uint32'));
-mesh = jsondecode(char(bytes(9:8 + headerLength))).webglMeshes(1);
+mesh = firstMesh(jsondecode(char(bytes(9:8 + headerLength))).webglMeshes);
 assert_istrue(isfield(mesh, 'positionsBin'));
 assert_istrue(isfield(mesh, 'vertexColorsBin'));
 assert_istrue(isfield(mesh, 'triangleIndicesBin'));
 close(f);
+%=============================================================================
+function mesh = firstMesh(meshes)
+  % the face outlines may add a line mesh of other fields: meshes is then a cell
+  if iscell(meshes)
+    mesh = meshes{1};
+  else
+    mesh = meshes(1);
+  end
+end
 %=============================================================================

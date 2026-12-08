@@ -22,15 +22,15 @@ function labels = contour_labels(f)
   svgLines = strsplit(svgText, char(10));
   for i = 1:numel(svgLines)
     svgLine = svgLines{i};
-    % a contour label is drawn in the LabelColor grey, a tick label in the ruler grey
-    if contains(svgLine, '</text>') && contains(svgLine, 'rgba(32,32,32')
+    % contour labels are drawn in the red LabelColor given below, tick labels in grey
+    if contains(svgLine, '</text>') && contains(svgLine, 'rgba(255,0,0')
       labels{end + 1} = svgLine;
     end
   end
 end
 %=============================================================================
 f = figure('Visible', 'off', 'Position', [100 100 560 470]);
-contour3(peaks(20), 'ShowText', 'on');
+contour3(peaks(20), 'ShowText', 'on', 'LabelColor', [1 0 0]);
 drawnow();
 inView = contour_labels(f);
 view(2);

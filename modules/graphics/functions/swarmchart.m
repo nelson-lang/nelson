@@ -15,10 +15,14 @@ function varargout = swarmchart(varargin)
   [x, y, args] = parseSwarmData(args);
   [opts, scatterArgs] = parseSwarmOptions(args);
   ax = graphicsTargetAxes(parent);
+  % categories are drawn at their codes; the ruler keeps them apart by itself
+  xCodes = categoricalAxisCodes(ax, x, 'x');
   h = scatter(ax, x(:), y(:), scatterArgs{:});
   h.XJitter = opts.XJitter;
-  h.XJitterWidth = swarmJitterWidth(x, opts.XJitterWidth);
-  expandSwarmJitterLimit(ax, x, opts.XJitter, h.XJitterWidth, 'X');
+  h.XJitterWidth = swarmJitterWidth(xCodes, opts.XJitterWidth);
+  if ~iscategorical(x)
+    expandSwarmJitterLimit(ax, x, opts.XJitter, h.XJitterWidth, 'X');
+  end
   h.UserData = struct('ChartType', 'swarmchart', 'XDataOriginal', x, ...
     'YDataOriginal', y, 'Options', opts);
   if nargout == 1
@@ -38,8 +42,8 @@ function [x, y, args] = parseSwarmData(args)
   else
     error('Nelson:swarmchart:xAndYExpected', 'X and Y data expected.');
   end
-  if ~isnumeric(x) || ~isnumeric(y) || numel(x) ~= numel(y)
-    error('Nelson:swarmchart:invalidXAndY', 'X and Y must be numeric arrays with the same number of elements.');
+  if ~(isnumeric(x) || iscategorical(x)) || ~isnumeric(y) || numel(x) ~= numel(y)
+    error('Nelson:swarmchart:invalidXAndY', 'X must be numeric or categorical and Y numeric, with the same number of elements.');
   end
 end
 %=============================================================================

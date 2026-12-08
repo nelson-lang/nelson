@@ -47,8 +47,15 @@ public:
 private:
     std::vector<double> limits;
     mutable bool limitsDirty = true;
+    // MarkerIndices lists every point until it is set.
+    bool markerIndicesManual = false;
     std::wstring _type;
 };
+//=============================================================================
+// Cartesian coordinates of a line of a polar axes from its ThetaData and RData, as
+// drawn; false (xs and ys unchanged) for a line without them.
+NLSGRAPHICS_IMPEXP bool
+buildPolarLineData(GraphicsObject* go, std::vector<double>& xs, std::vector<double>& ys);
 //=============================================================================
 } // namespace Nelson
 //=============================================================================

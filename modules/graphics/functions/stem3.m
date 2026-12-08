@@ -12,7 +12,7 @@ function varargout = stem3(varargin)
   nargoutchk(0, 1);
   args = convertStringToCharArgs(varargin);
   [parent, args] = parseStem3Parent(args);
-  [x, y, z, filled, lineSpec, propertyPairs, implicitColumnCount] = parseStem3Arguments(args);
+  [x, y, z, filled, lineSpec, propertyPairs, implicitColumnCount, typedAxes] = parseStem3Arguments(parent, args);
   if isempty(parent)
     parent = graphicsParentProperty(propertyPairs);
   end
@@ -24,6 +24,7 @@ function varargout = stem3(varargin)
   end
   group = drawStem3(ax, parent, x, y, z, filled, lineSpec, propertyPairs);
   applyStem3ImplicitAxesState(ax, implicitColumnCount);
+  applyTypedAxes(ax, typedAxes);
   if nargout == 1
     varargout{1} = group;
   end
@@ -37,7 +38,8 @@ function [parent, args] = parseStem3Parent(args)
   end
 end
 %=============================================================================
-function [x, y, z, filled, lineSpec, propertyPairs, implicitColumnCount] = parseStem3Arguments(args)
+function [x, y, z, filled, lineSpec, propertyPairs, implicitColumnCount, typedAxes] = parseStem3Arguments(parent, args)
+  typedAxes = [];
   firstStyle = firstStringArgument(args);
   implicitColumnCount = [];
   if firstStyle == 1
@@ -55,6 +57,8 @@ function [x, y, z, filled, lineSpec, propertyPairs, implicitColumnCount] = parse
     y = args{2};
     z = args{3};
     args = args(4:end);
+    [xyz, typedAxes] = typedAxisInputs(parent, {x, y, z}, {'x', 'y', 'z'});
+    [x, y, z] = xyz{:};
   else
     error('Nelson:notEnoughInputs', 'Not enough input arguments.');
   end
@@ -157,8 +161,8 @@ function group = drawStem3(ax, parent, x, y, z, filled, lineSpec, propertyPairs)
   markerEdgeColor = resolvedStemColor(group.MarkerEdgeColor, colorSpec);
   baseValue = group.BaseValue;
   rendererParent = ax;
-  renderer = hggroup(rendererParent);
-  renderer.HandleVisibility = 'off';
+  % hidden from its creation, so a legend with AutoUpdate never lists it
+  renderer = hggroup('Parent', rendererParent, 'HandleVisibility', 'off');
   n = numel(z);
   stemX = reshape([x.'; x.'; NaN(1, n)], [], 1);
   stemY = reshape([y.'; y.'; NaN(1, n)], [], 1);

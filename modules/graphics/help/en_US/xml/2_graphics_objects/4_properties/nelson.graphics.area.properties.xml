@@ -14,7 +14,7 @@
       </tr>
       <tr>
         <td><b>AlignVertexCenters</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
+        <td>'on' moves the vertices to pixel centers in a 2-D view, so horizontal and vertical edges are drawn sharp. Default: 'off'.</td>
         <td>Type: on/off value. Supported values: 'on', 'off', true, or false.</td>
       </tr>
       <tr>
@@ -44,7 +44,7 @@
       </tr>
       <tr>
         <td><b>BaseValue</b></td>
-        <td>recomputes geometry, limits, or layout.</td>
+        <td>baseline of the areas; the areas of one axes share it, so setting it on one area updates them all and a new area takes it. The first series spans from the base value to its data, the next series stack on it.</td>
         <td>Type: finite numeric scalar. Supported values: finite scalar value.</td>
       </tr>
       <tr>
@@ -204,7 +204,7 @@
       </tr>
       <tr>
         <td><b>LineStyle</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
+        <td>sets the outline line style of the filled area; dashed and dotted outlines follow the line width, 'none' hides the outline.</td>
         <td>Type: text scalar or character row vector. Supported values: '-', '--', ':', '-.', 'none'.</td>
       </tr>
       <tr>
@@ -324,7 +324,7 @@
       </tr>
       <tr>
         <td><b>XDataSource</b></td>
-        <td>updates the stored object state.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
@@ -339,7 +339,7 @@
       </tr>
       <tr>
         <td><b>YDataSource</b></td>
-        <td>updates the stored object state.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>

@@ -43,6 +43,7 @@
   <description>
     <p><b>stem3</b> displays vertical stems from z = 0 to the values in <b>Z</b>, with markers at the stem tips.</p>
     <p>The returned object is a <b>stem</b> graphics object. See <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.stem.properties">nelson.graphics.stem.properties</link> for supported properties.</p>
+    <p>Datetime, duration or categorical coordinates put the matching axis in datetime, duration or categorical mode; the data of the object along that axis then read back as datetime, duration or categorical values.</p>
   </description>
   <examples>
     <example_item>

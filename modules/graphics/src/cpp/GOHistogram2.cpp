@@ -46,7 +46,7 @@ namespace {
     static const std::vector<std::wstring> BIN_METHOD_VALUES
         = { L"auto", L"manual", L"scott", L"fd", L"integers" };
     static const std::vector<std::wstring> NORMALIZATION_VALUES
-        = { L"count", L"probability", L"countdensity", L"pdf", L"cumcount", L"cdf" };
+        = { L"count", L"probability", L"percentage", L"countdensity", L"pdf", L"cumcount", L"cdf" };
     static const std::vector<std::wstring> DISPLAY_STYLE_VALUES = { L"bar3", L"tile" };
     static const std::vector<std::wstring> FACE_LIGHTING_VALUES
         = { GO_PROPERTY_VALUE_NONE_STR, GO_PROPERTY_VALUE_FLAT_STR, GO_PROPERTY_VALUE_LIT_STR };
@@ -411,8 +411,10 @@ namespace {
         for (double count : counts) {
             total += count;
         }
-        if (normalization == L"probability" || normalization == L"pdf" || normalization == L"cdf") {
-            double denom = total > 0. ? total : 1.;
+        if (normalization == L"probability" || normalization == L"pdf" || normalization == L"cdf"
+            || normalization == L"percentage") {
+            // 'percentage' is the probability times 100
+            double denom = (total > 0. ? total : 1.) / (normalization == L"percentage" ? 100. : 1.);
             for (double& value : values) {
                 value /= denom;
             }
@@ -544,6 +546,16 @@ namespace {
         const std::vector<double>& edgeColor, bool lit, const CuboidTopEdges& topEdges)
     {
         if (z == 0.) {
+            // an empty bin shown by ShowEmptyBins is a flat tile at zero
+            double zero = dataMap.z(0.);
+            if (isDrawableColor(faceColor)) {
+                gc.color(faceColor);
+                gc.quad(x0, y0, zero, x1, y0, zero, x1, y1, zero, x0, y1, zero);
+            }
+            if (isDrawableColor(edgeColor)) {
+                gc.color(edgeColor);
+                gc.quadline(x0, y0, zero, x1, y0, zero, x1, y1, zero, x0, y1, zero);
+            }
             return;
         }
         double z0 = dataMap.z(std::min(0., z));
@@ -886,8 +898,15 @@ GOHistogram2::paintMe(RenderInterface& gc)
         = propertyColor(this, GO_FACE_COLOR_PROPERTY_NAME_STR, { 0.066, 0.443, 0.745 });
     std::vector<double> edgeColor = propertyColor(this, GO_EDGE_COLOR_PROPERTY_NAME_STR,
         { 0.129411764705882, 0.129411764705882, 0.129411764705882 });
+    // an automatic edge takes the face color
+    bool edgeFollowsFace
+        = findStringProperty(GO_EDGE_COLOR_PROPERTY_NAME_STR) == GO_PROPERTY_VALUE_AUTO_STR;
+    if (edgeFollowsFace && isDrawableColor(faceColor)) {
+        edgeColor = faceColor;
+    }
+    double edgeAlpha = numericScalarProperty(this, GO_EDGE_ALPHA_PROPERTY_NAME_STR, 1.);
     appendAlpha(faceColor, numericScalarProperty(this, GO_FACE_ALPHA_PROPERTY_NAME_STR, 1.));
-    appendAlpha(edgeColor, numericScalarProperty(this, GO_EDGE_ALPHA_PROPERTY_NAME_STR, 1.));
+    appendAlpha(edgeColor, edgeAlpha);
     gc.lineWidth(findScalarDoubleProperty(GO_LINE_WIDTH_PROPERTY_NAME_STR));
     gc.setLineStyle(findStringProperty(GO_LINE_STYLE_PROPERTY_NAME_STR));
 
@@ -910,8 +929,14 @@ GOHistogram2::paintMe(RenderInterface& gc)
                     tileFaceColor = colormapColor(this, value,
                         numericScalarProperty(this, GO_FACE_ALPHA_PROPERTY_NAME_STR, 1.));
                 }
+                std::vector<double> tileEdgeColor = edgeColor;
+                if (edgeFollowsFace && isDrawableColor(tileFaceColor)) {
+                    tileEdgeColor = tileFaceColor;
+                    tileEdgeColor.resize(3);
+                    appendAlpha(tileEdgeColor, edgeAlpha);
+                }
                 drawTile(gc, xEdges[xi], xEdges[xi + 1], yEdges[yi], yEdges[yi + 1], tileFaceColor,
-                    edgeColor);
+                    tileEdgeColor);
             }
         }
     } else {

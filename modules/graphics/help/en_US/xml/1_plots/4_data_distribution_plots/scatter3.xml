@@ -248,6 +248,7 @@
         <td>Selection mode for XData: &apos;manual&apos; or &apos;auto&apos;.</td>
       </tr>
     </table>
+    <p>Datetime, duration or categorical coordinates put the matching axis in datetime, duration or categorical mode; the data of the object along that axis then read back as datetime, duration or categorical values.</p>
   </description>
   <used_function />
   <bibliography />

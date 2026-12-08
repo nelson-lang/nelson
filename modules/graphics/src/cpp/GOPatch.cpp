@@ -47,8 +47,16 @@
 #include "GOFigure.hpp"
 #include <algorithm>
 #include <cmath>
+#include <limits>
 //=============================================================================
 namespace Nelson {
+//=============================================================================
+static FaceList
+subdivideIndexedInterpFaces(GraphicsObject* patch, const FaceList& faces);
+static void
+paintFaceOutlines(RenderInterface& gc, const FaceList& outlines, const PatchRenderOptions& options);
+static bool
+remapIndexedFaceColors(GraphicsObject* patch, FaceList& faces);
 //=============================================================================
 static std::vector<point>
 patchAutoVertexNormals(const double* pVertOrder, indexType nFaces, indexType maxVertsPerFace,
@@ -183,9 +191,55 @@ void
 GOPatch::rebuildFaces(const GOAxisDataMap& dataMap)
 {
     m_dataMap = dataMap;
+    m_colorMapping = currentColorMapping();
     m_faces.clear();
     buildPolygons(m_faces);
+    splitInterpFaces();
     m_geometryToken = nextGeometryToken();
+}
+//=============================================================================
+void
+GOPatch::splitInterpFaces()
+{
+    m_interpFaces.clear();
+    m_interpOutlines.clear();
+    if (getType() != GO_PROPERTY_VALUE_PATCH_STR) {
+        return;
+    }
+    m_interpFaces = subdivideIndexedInterpFaces(this, m_faces);
+    if (!m_interpFaces.empty() && !m_faces.empty()
+        && m_faces.front().EdgeColorMode != ColorMode::None) {
+        m_interpOutlines = m_faces;
+        for (Face& outline : m_interpOutlines) {
+            outline.FaceColorMode = ColorMode::None;
+            outline.vertexcolors.clear();
+        }
+    }
+}
+//=============================================================================
+std::vector<double>
+GOPatch::currentColorMapping()
+{
+    // Only indexed colors depend on the axes colormap, CLim and color scale.
+    ArrayOf faceVertexCData(findArrayOfProperty(GO_FACE_VERTEX_C_DATA_PROPERTY_NAME_STR));
+    if (faceVertexCData.isEmpty() || faceVertexCData.columns() != 1) {
+        return {};
+    }
+    GOAxis* axis = getParentAxis();
+    if (!axis) {
+        return {};
+    }
+    std::vector<double> mapping(axis->findVectorDoubleProperty(GO_C_LIM_PROPERTY_NAME_STR));
+    mapping.push_back(AxisColorScaleIsLog(axis) ? 1. : 0.);
+    std::vector<double> cmap(axis->findVectorDoubleProperty(GO_COLOR_MAP_PROPERTY_NAME_STR));
+    if (cmap.empty()) {
+        GOFigure* figure = getParentFigure();
+        if (figure) {
+            cmap = figure->findVectorDoubleProperty(GO_COLOR_MAP_PROPERTY_NAME_STR);
+        }
+    }
+    mapping.insert(mapping.end(), cmap.begin(), cmap.end());
+    return mapping;
 }
 //=============================================================================
 void
@@ -197,12 +251,22 @@ GOPatch::paintMe(RenderInterface& gc)
     // The faces hold mapped coordinates: rebuild them when the axes direction, scale or
     // limits of a reversed ruler changed since they were built.
     GOAxisDataMap dataMap(getParentAxis());
-    if (dataMap != m_dataMap) {
+    std::vector<double> colorMapping(currentColorMapping());
+    if (dataMap == m_dataMap && colorMapping != m_colorMapping
+        && getType() == GO_PROPERTY_VALUE_PATCH_STR && remapIndexedFaceColors(this, m_faces)) {
+        // only the indexed colors moved: the geometry is kept
+        m_colorMapping = colorMapping;
+        splitInterpFaces();
+        m_geometryToken = nextGeometryToken();
+    }
+    if (dataMap != m_dataMap || colorMapping != m_colorMapping) {
         try {
             rebuildFaces(dataMap);
         } catch (const NelsonException&) {
             // Invalid data was already reported by updateState; draw nothing.
             m_faces.clear();
+            m_interpFaces.clear();
+            m_interpOutlines.clear();
         }
     }
     double lineWidth(findScalarDoubleProperty(GO_LINE_WIDTH_PROPERTY_NAME_STR));
@@ -226,7 +290,27 @@ GOPatch::paintMe(RenderInterface& gc)
     material.specularColorReflectance
         = findScalarDoubleProperty(GO_SPECULAR_COLOR_REFLECTANCE_PROPERTY_NAME_STR);
     gc.setLightingMaterial(material);
-    gc.drawPatch(m_faces, options);
+    GOAxis* axis = getParentAxis();
+    if (findProperty(GO_ALIGN_VERTEX_CENTERS_PROPERTY_NAME_STR, false)
+        && stringCheck(GO_ALIGN_VERTEX_CENTERS_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR) && axis
+        && axis->is2D()) {
+        // the vertices move to pixel centers, so the cached geometry is not reused
+        options.geometryToken = 0;
+        FaceList aligned = m_interpFaces.empty() ? m_faces : m_interpFaces;
+        AlignFacesToPixelCenters(gc, aligned);
+        gc.drawPatch(aligned, options);
+        if (!m_interpOutlines.empty()) {
+            FaceList outlines = m_interpOutlines;
+            AlignFacesToPixelCenters(gc, outlines);
+            paintFaceOutlines(gc, outlines, options);
+        }
+    } else if (m_interpFaces.empty()) {
+        gc.drawPatch(m_faces, options);
+    } else {
+        // the split fills form one face list, the face outlines are stroked as lines
+        gc.drawPatch(m_interpFaces, options);
+        paintFaceOutlines(gc, m_interpOutlines, options);
+    }
     paintMarkers(gc, lineWidth);
 }
 //=============================================================================
@@ -256,11 +340,17 @@ GOPatch::getLimits()
         limits.insert(limits.end(), 6, 1.);
     }
 
+    // Only indexed, scaled color data reaches the axes CLim: RGB colors (the default
+    // foreground gray included) and direct indices report an empty [1 0] range.
     ArrayOf faceVertexCData(findArrayOfProperty(GO_FACE_VERTEX_C_DATA_PROPERTY_NAME_STR));
-    faceVertexCData.promoteType(NLS_DOUBLE);
-
-    double CLimMin = ArrayOfMin(faceVertexCData);
-    double CLimMax = ArrayOfMax(faceVertexCData);
+    double CLimMin = 1.;
+    double CLimMax = 0.;
+    if (faceVertexCData.isNumeric() && !faceVertexCData.isEmpty() && faceVertexCData.columns() == 1
+        && stringCheck(GO_C_DATA_MAPPING_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_SCALED_STR)) {
+        faceVertexCData.promoteType(NLS_DOUBLE);
+        CLimMin = ArrayOfMin(faceVertexCData);
+        CLimMax = ArrayOfMax(faceVertexCData);
+    }
 
     limits.push_back(CLimMin);
     limits.push_back(CLimMax);
@@ -421,55 +511,74 @@ getVerticesColor(const double* pVertColor, indexType i, indexType j,
             : (pVertColor));
 }
 //=============================================================================
-static RGBAColorData
-patchMappedColor(GraphicsObject* object, double value, double alpha)
+// Colormap, CLim and color scale read once, then used for every indexed value.
+class PatchColorMapper
 {
-    GOAxis* axis = object ? object->getParentAxis() : nullptr;
-    std::vector<double> cmap;
-    if (axis) {
-        cmap = axis->findVectorDoubleProperty(GO_COLOR_MAP_PROPERTY_NAME_STR);
-    }
-    if (cmap.empty()) {
-        GOFigure* figure = object ? object->getParentFigure() : nullptr;
-        if (figure) {
-            cmap = figure->findVectorDoubleProperty(GO_COLOR_MAP_PROPERTY_NAME_STR);
+public:
+    explicit PatchColorMapper(GraphicsObject* object)
+    {
+        GOAxis* axis = object ? object->getParentAxis() : nullptr;
+        if (axis) {
+            cmap = axis->findVectorDoubleProperty(GO_COLOR_MAP_PROPERTY_NAME_STR);
         }
-    }
-    size_t length = cmap.size() / 3;
-    if (length == 0) {
-        return RGBAColorData(0., 0., 0., alpha);
-    }
-
-    size_t index = 0;
-    if (object
-        && object->stringCheck(GO_C_DATA_MAPPING_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_DIRECT_STR)) {
-        double directIndex = std::floor(value);
-        if (std::isfinite(directIndex)) {
-            index = static_cast<size_t>(
-                std::clamp(directIndex - 1., 0., static_cast<double>(length - 1)));
+        if (cmap.empty()) {
+            GOFigure* figure = object ? object->getParentFigure() : nullptr;
+            if (figure) {
+                cmap = figure->findVectorDoubleProperty(GO_COLOR_MAP_PROPERTY_NAME_STR);
+            }
         }
-    } else {
+        direct = object
+            && object->stringCheck(
+                GO_C_DATA_MAPPING_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_DIRECT_STR);
         std::vector<double> clim = axis ? axis->findVectorDoubleProperty(GO_C_LIM_PROPERTY_NAME_STR)
                                         : std::vector<double> { 0., 1. };
-        double low = std::min(clim[0], clim[1]);
-        double high = std::max(clim[0], clim[1]);
-        if (high > low && std::isfinite(value)) {
-            double scaled = (value - low) / (high - low);
-            index = static_cast<size_t>(std::clamp(std::floor(scaled * static_cast<double>(length)),
-                0., static_cast<double>(length - 1)));
-        }
+        logScale = AxisColorScaleIsLog(axis);
+        low = ColorScaleValue(std::min(clim[0], clim[1]), logScale);
+        high = ColorScaleValue(std::max(clim[0], clim[1]), logScale);
     }
-    return RGBAColorData(cmap[index * 3], cmap[index * 3 + 1], cmap[index * 3 + 2], alpha);
-}
+    RGBAColorData
+    map(double value, double alpha) const
+    {
+        size_t length = cmap.size() / 3;
+        if (length == 0) {
+            return RGBAColorData(0., 0., 0., alpha);
+        }
+        size_t index = 0;
+        if (direct) {
+            double directIndex = std::floor(value);
+            if (std::isfinite(directIndex)) {
+                index = static_cast<size_t>(
+                    std::clamp(directIndex - 1., 0., static_cast<double>(length - 1)));
+            }
+        } else {
+            value = ColorScaleValue(value, logScale);
+            if (high > low && std::isfinite(low)
+                && (std::isfinite(value) || (logScale && value < 0))) {
+                double scaled = (value - low) / (high - low);
+                index = static_cast<size_t>(
+                    std::clamp(std::floor(scaled * static_cast<double>(length)), 0.,
+                        static_cast<double>(length - 1)));
+            }
+        }
+        return RGBAColorData(cmap[index * 3], cmap[index * 3 + 1], cmap[index * 3 + 2], alpha);
+    }
+
+private:
+    std::vector<double> cmap;
+    bool direct = false;
+    bool logScale = false;
+    double low = 0.;
+    double high = 1.;
+};
 //=============================================================================
 static RGBAColorData
-patchVertexColor(GraphicsObject* object, const double* pVertColor, indexType row, double alpha,
-    indexType nbRowsFaceVertexCdata, indexType nbColumnsFaceVertexCdata)
+patchVertexColor(const PatchColorMapper& mapper, const double* pVertColor, indexType row,
+    double alpha, indexType nbRowsFaceVertexCdata, indexType nbColumnsFaceVertexCdata)
 {
     if (nbColumnsFaceVertexCdata == 1) {
         double value = *(
             getVerticesColor(pVertColor, row, 0, nbRowsFaceVertexCdata, nbColumnsFaceVertexCdata));
-        return patchMappedColor(object, value, alpha);
+        return mapper.map(value, alpha);
     }
 
     double r
@@ -687,6 +796,7 @@ GOPatch::buildPolygons(FaceList& faces)
         ? patchAutoVertexNormals(pVertOrder, nFaces, maxVertsPerFace, pVertData, nVertices,
               nbColumnsVerticesData, hasZ, m_dataMap)
         : std::vector<point>();
+    const PatchColorMapper mapper(this);
     faces.reserve(nFaces);
     for (indexType j = 0; j < nFaces; j++) {
         Face face;
@@ -739,19 +849,14 @@ GOPatch::buildPolygons(FaceList& faces)
 
                 double A = faceAlphaLevel;
                 if (face.FaceColorMode == ColorMode::Flat) {
-                    if (nbRowsFaceVertexCdata == 3) {
-                        RGBAColorData vertColor(pVertColor[0], pVertColor[1], pVertColor[2], A);
-                        face.vertexcolors.push_back(vertColor);
-                    } else {
-                        indexType firstVertIndex = (nbRowsFaceVertexCdata != 1)
-                            ? (indexType)(*(pVertOrder + j + k * nFaces) - 1)
-                            : 0;
-                        firstVertIndex = (nbRowsFaceVertexCdata == nFaces) ? j : firstVertIndex;
-                        face.vertexcolors.push_back(patchVertexColor(this, pVertColor,
-                            firstVertIndex, A, nbRowsFaceVertexCdata, nbColumnsFaceVertexCdata));
-                    }
+                    indexType firstVertIndex = (nbRowsFaceVertexCdata != 1)
+                        ? (indexType)(*(pVertOrder + j + k * nFaces) - 1)
+                        : 0;
+                    firstVertIndex = (nbRowsFaceVertexCdata == nFaces) ? j : firstVertIndex;
+                    face.vertexcolors.push_back(patchVertexColor(mapper, pVertColor, firstVertIndex,
+                        A, nbRowsFaceVertexCdata, nbColumnsFaceVertexCdata));
                 } else if (face.FaceColorMode == ColorMode::Interp) {
-                    face.vertexcolors.push_back(patchVertexColor(this, pVertColor, vertIndex, A,
+                    face.vertexcolors.push_back(patchVertexColor(mapper, pVertColor, vertIndex, A,
                         nbRowsFaceVertexCdata, nbColumnsFaceVertexCdata));
                 }
                 A = edgeAlphaLevel;
@@ -760,10 +865,10 @@ GOPatch::buildPolygons(FaceList& faces)
                         ? (indexType)(*(pVertOrder + j + k * nFaces) - 1)
                         : 0;
                     firstVertIndex = (nbRowsFaceVertexCdata == nFaces) ? j : firstVertIndex;
-                    face.edgecolors.push_back(patchVertexColor(this, pVertColor, firstVertIndex, A,
-                        nbRowsFaceVertexCdata, nbColumnsFaceVertexCdata));
+                    face.edgecolors.push_back(patchVertexColor(mapper, pVertColor, firstVertIndex,
+                        A, nbRowsFaceVertexCdata, nbColumnsFaceVertexCdata));
                 } else if (face.EdgeColorMode == ColorMode::Interp) {
-                    face.edgecolors.push_back(patchVertexColor(this, pVertColor, vertIndex, A,
+                    face.edgecolors.push_back(patchVertexColor(mapper, pVertColor, vertIndex, A,
                         nbRowsFaceVertexCdata, nbColumnsFaceVertexCdata));
                 }
             }
@@ -903,5 +1008,302 @@ patchAutoVertexNormals(const double* pVertOrder, indexType nFaces, indexType max
     return sums;
 }
 //=============================================================================
+//=============================================================================
+static FaceList
+subdivideIndexedInterpFaces(GraphicsObject* patch, const FaceList& faces)
+{
+    // Indexed values interpolate across a face before going through the colormap: a face
+    // spanning a large part of the colormap is split into triangles that each span at most
+    // a twelfth of it, so the colors follow the colormap instead of a straight RGB blend of
+    // its corners.
+    // The returned faces only fill: the face outlines are drawn apart.
+    if (!patch->stringCheck(GO_FACE_COLOR_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_INTERP_STR)) {
+        return {};
+    }
+    ArrayOf faceVertexCData(patch->findArrayOfProperty(GO_FACE_VERTEX_C_DATA_PROPERTY_NAME_STR));
+    ArrayOf facesData(patch->findArrayOfProperty(GO_FACES_PROPERTY_NAME_STR));
+    if (faceVertexCData.columns() != 1 || !faceVertexCData.isNumeric() || facesData.isEmpty()
+        || !facesData.isNumeric()) {
+        return {};
+    }
+    faceVertexCData.promoteType(NLS_DOUBLE);
+    facesData.promoteType(NLS_DOUBLE);
+    indexType nFaces = facesData.rows();
+    indexType maxVertsPerFace = facesData.columns();
+    indexType nValues = faceVertexCData.rows();
+    if (static_cast<indexType>(faces.size()) != nFaces) {
+        return {};
+    }
+    GOAxis* axis = patch->getParentAxis();
+    std::vector<double> cmap;
+    std::vector<double> clim = { 0., 1. };
+    bool logScale = false;
+    if (axis) {
+        cmap = axis->findVectorDoubleProperty(GO_COLOR_MAP_PROPERTY_NAME_STR);
+        clim = axis->findVectorDoubleProperty(GO_C_LIM_PROPERTY_NAME_STR);
+        logScale = AxisColorScaleIsLog(axis);
+    }
+    if (cmap.empty()) {
+        GOFigure* figure = patch->getParentFigure();
+        if (figure) {
+            cmap = figure->findVectorDoubleProperty(GO_COLOR_MAP_PROPERTY_NAME_STR);
+        }
+    }
+    double nColors = static_cast<double>(cmap.size() / 3);
+    const bool direct
+        = patch->stringCheck(GO_C_DATA_MAPPING_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_DIRECT_STR);
+    double low = ColorScaleValue(std::min(clim[0], clim[1]), logScale);
+    double high = ColorScaleValue(std::max(clim[0], clim[1]), logScale);
+    if (nColors < 2 || (!direct && !(high > low && std::isfinite(low) && std::isfinite(high)))) {
+        return {};
+    }
+    auto colorIndex = [&](double value) {
+        return direct ? value : (ColorScaleValue(value, logScale) - low) / (high - low) * nColors;
+    };
+    const double* pValues = static_cast<const double*>(faceVertexCData.dataPointer());
+    const double* pOrder = static_cast<const double*>(facesData.dataPointer());
+    const PatchColorMapper mapper(patch);
+    const double stepsPerColormap = 12.;
+    const int maxSteps = 16;
+    const size_t maxTriangles = 120000;
+    // per face: the value at each drawn vertex and the number of steps per triangle side
+    std::vector<std::vector<double>> faceValues(faces.size());
+    std::vector<int> faceSteps(faces.size(), 1);
+    size_t triangleCount = 0;
+    bool anySplit = false;
+    for (indexType j = 0; j < nFaces; ++j) {
+        const Face& face = faces[j];
+        std::vector<double>& values = faceValues[j];
+        for (indexType k = 0; k < maxVertsPerFace; ++k) {
+            double index = pOrder[j + k * nFaces];
+            if (std::isnan(index)) {
+                continue;
+            }
+            indexType vertex = static_cast<indexType>(index) - 1;
+            values.push_back((vertex >= 0 && vertex < nValues) ? pValues[vertex] : std::nan(""));
+        }
+        if (values.size() != face.vertices.size() || values.size() < 3
+            || face.vertexcolors.size() != values.size()
+            || (!face.normals.empty() && face.normals.size() != values.size())) {
+            values.clear();
+            triangleCount += 1;
+            continue;
+        }
+        double minIndex = std::numeric_limits<double>::infinity();
+        double maxIndex = -std::numeric_limits<double>::infinity();
+        bool finiteValues = true;
+        for (double value : values) {
+            double c = colorIndex(value);
+            if (!std::isfinite(c)) {
+                finiteValues = false;
+                break;
+            }
+            minIndex = std::min(minIndex, c);
+            maxIndex = std::max(maxIndex, c);
+        }
+        if (!finiteValues) {
+            values.clear();
+            triangleCount += 1;
+            continue;
+        }
+        double span = std::min(maxIndex, nColors) - std::max(minIndex, 0.);
+        int steps = static_cast<int>(std::ceil(std::max(span, 0.) / nColors * stepsPerColormap));
+        steps = std::clamp(steps, 1, maxSteps);
+        faceSteps[j] = steps;
+        anySplit = anySplit || steps > 1;
+        triangleCount += (values.size() - 2) * static_cast<size_t>(steps * steps);
+    }
+    if (!anySplit) {
+        return {};
+    }
+    double reduce = triangleCount > maxTriangles
+        ? std::sqrt(static_cast<double>(maxTriangles) / static_cast<double>(triangleCount))
+        : 1.;
+    FaceList result;
+    result.reserve(std::min(triangleCount, maxTriangles) + faces.size());
+    for (size_t j = 0; j < faces.size(); ++j) {
+        const Face& face = faces[j];
+        const std::vector<double>& values = faceValues[j];
+        int steps = std::max(1, static_cast<int>(std::floor(faceSteps[j] * reduce)));
+        if (values.empty() || steps == 1) {
+            Face fill = face;
+            fill.EdgeColorMode = ColorMode::None;
+            fill.edgecolors.clear();
+            result.push_back(std::move(fill));
+            continue;
+        }
+        const bool withNormals = !face.normals.empty();
+        auto subVertex = [&](size_t a, size_t b, size_t c, int i, int k, point& position,
+                             point& normal, double& value, double& alpha) {
+            double u = static_cast<double>(i) / steps;
+            double v = static_cast<double>(k) / steps;
+            double w = 1. - u - v;
+            const point& pa = face.vertices[a];
+            const point& pb = face.vertices[b];
+            const point& pc = face.vertices[c];
+            position = point(w * pa.x + u * pb.x + v * pc.x, w * pa.y + u * pb.y + v * pc.y,
+                w * pa.z + u * pb.z + v * pc.z);
+            value = w * values[a] + u * values[b] + v * values[c];
+            if (withNormals) {
+                const point& na = face.normals[a];
+                const point& nb = face.normals[b];
+                const point& nc = face.normals[c];
+                normal = point(w * na.x + u * nb.x + v * nc.x, w * na.y + u * nb.y + v * nc.y,
+                    w * na.z + u * nb.z + v * nc.z);
+                double length
+                    = std::sqrt(normal.x * normal.x + normal.y * normal.y + normal.z * normal.z);
+                if (length > 0.) {
+                    normal = point(normal.x / length, normal.y / length, normal.z / length);
+                }
+            }
+            alpha = w * face.vertexcolors[a].a + u * face.vertexcolors[b].a
+                + v * face.vertexcolors[c].a;
+        };
+        for (size_t t = 1; t + 1 < values.size(); ++t) {
+            for (int i = 0; i < steps; ++i) {
+                for (int k = 0; k < steps - i; ++k) {
+                    for (int upper = 0; upper < 2; ++upper) {
+                        if (upper == 1 && k >= steps - i - 1) {
+                            continue;
+                        }
+                        const int corners[2][3][2] = { { { i, k }, { i + 1, k }, { i, k + 1 } },
+                            { { i + 1, k }, { i + 1, k + 1 }, { i, k + 1 } } };
+                        Face piece;
+                        piece.FaceColorMode = ColorMode::Interp;
+                        piece.EdgeColorMode = ColorMode::None;
+                        for (const auto& corner : corners[upper]) {
+                            point position;
+                            point normal;
+                            double value = 0.;
+                            double alpha = 1.;
+                            subVertex(
+                                0, t, t + 1, corner[0], corner[1], position, normal, value, alpha);
+                            piece.vertices.push_back(position);
+                            if (withNormals) {
+                                piece.normals.push_back(normal);
+                            }
+                            piece.vertexcolors.push_back(mapper.map(value, alpha));
+                        }
+                        result.push_back(std::move(piece));
+                    }
+                }
+            }
+        }
+    }
+    return result;
+}
+//=============================================================================
+//=============================================================================
+static void
+paintFaceOutlines(RenderInterface& gc, const FaceList& outlines, const PatchRenderOptions& options)
+{
+    if (outlines.empty() || options.lineStyle == GO_PROPERTY_VALUE_NONE_STR
+        || !(options.lineWidth > 0.)) {
+        return;
+    }
+    gc.lineWidth(options.lineWidth);
+    gc.setLineStyle(options.lineStyle);
+    for (const Face& face : outlines) {
+        size_t count = face.vertices.size();
+        if (count < 2) {
+            continue;
+        }
+        const bool perVertex
+            = (face.EdgeColorMode == ColorMode::Flat || face.EdgeColorMode == ColorMode::Interp)
+            && face.edgecolors.size() == count;
+        if (!perVertex) {
+            const RGBAColorData& c = face.EdgeColor;
+            gc.color(c.r, c.g, c.b);
+            std::vector<double> xs, ys, zs;
+            for (size_t k = 0; k <= count; ++k) {
+                const point& v = face.vertices[k % count];
+                xs.push_back(v.x);
+                ys.push_back(v.y);
+                zs.push_back(v.z);
+            }
+            gc.lineSeries(xs, ys, zs);
+            continue;
+        }
+        for (size_t k = 0; k < count; ++k) {
+            size_t next = (k + 1) % count;
+            const RGBAColorData& a = face.edgecolors[k];
+            const RGBAColorData& b = face.edgecolors[next];
+            if (face.EdgeColorMode == ColorMode::Flat) {
+                gc.color(a.r, a.g, a.b);
+            } else {
+                gc.color(0.5 * (a.r + b.r), 0.5 * (a.g + b.g), 0.5 * (a.b + b.b));
+            }
+            const point& p = face.vertices[k];
+            const point& q = face.vertices[next];
+            gc.lineSeries({ p.x, q.x }, { p.y, q.y }, { p.z, q.z });
+        }
+    }
+}
+//=============================================================================
+static bool
+remapIndexedFaceColors(GraphicsObject* patch, FaceList& faces)
+{
+    // Maps the indexed colors of the cached faces again, as buildPolygons picks them:
+    // 'flat' with one row per face takes the value of the face, otherwise each vertex
+    // keeps the value of its row. Returns false when a full rebuild is needed.
+    ArrayOf faceVertexCData(patch->findArrayOfProperty(GO_FACE_VERTEX_C_DATA_PROPERTY_NAME_STR));
+    ArrayOf facesData(patch->findArrayOfProperty(GO_FACES_PROPERTY_NAME_STR));
+    if (faceVertexCData.columns() != 1 || !faceVertexCData.isNumeric() || facesData.isEmpty()
+        || !facesData.isNumeric()) {
+        return false;
+    }
+    faceVertexCData.promoteType(NLS_DOUBLE);
+    facesData.promoteType(NLS_DOUBLE);
+    indexType nFaces = facesData.rows();
+    indexType maxVertsPerFace = facesData.columns();
+    indexType nValues = faceVertexCData.rows();
+    if (static_cast<indexType>(faces.size()) != nFaces || nValues == 0) {
+        return false;
+    }
+    const double* pValues = static_cast<const double*>(faceVertexCData.dataPointer());
+    const double* pOrder = static_cast<const double*>(facesData.dataPointer());
+    const PatchColorMapper mapper(patch);
+    std::vector<indexType> vertexIndices;
+    for (indexType j = 0; j < nFaces; ++j) {
+        Face& face = faces[j];
+        vertexIndices.clear();
+        for (indexType k = 0; k < maxVertsPerFace; ++k) {
+            double index = pOrder[j + k * nFaces];
+            if (!std::isnan(index)) {
+                vertexIndices.push_back(static_cast<indexType>(index) - 1);
+            }
+        }
+        auto valueRow = [&](ColorMode::ColorMode mode, size_t position) -> indexType {
+            if (nValues == nFaces && mode == ColorMode::Flat) {
+                return j;
+            }
+            if (nValues == 1) {
+                return 0;
+            }
+            return vertexIndices[position];
+        };
+        auto remap = [&](ColorMode::ColorMode mode, std::vector<RGBAColorData>& colors) {
+            if (mode != ColorMode::Flat && mode != ColorMode::Interp) {
+                return true;
+            }
+            if (colors.size() != vertexIndices.size()) {
+                return false;
+            }
+            for (size_t position = 0; position < colors.size(); ++position) {
+                indexType row = valueRow(mode, position);
+                if (row < 0 || row >= nValues) {
+                    return false;
+                }
+                colors[position] = mapper.map(pValues[row], colors[position].a);
+            }
+            return true;
+        };
+        if (!remap(face.FaceColorMode, face.vertexcolors)
+            || !remap(face.EdgeColorMode, face.edgecolors)) {
+            return false;
+        }
+    }
+    return true;
+}
 } // namespace Nelson
 //=============================================================================

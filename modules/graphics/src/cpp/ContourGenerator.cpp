@@ -27,6 +27,15 @@ namespace {
         return ((p1.x == p2.x) && (p1.y == p2.y));
     }
     //=============================================================================
+    // Points in grid units that only rounding tells apart: a grid corner a few ulps off the
+    // level is cut on two edges a hair away from it.
+    inline bool
+    nearlySamePoint(const contourPoint& p1, const contourPoint& p2)
+    {
+        constexpr double tolerance = 1e-12;
+        return std::fabs(p1.x - p2.x) <= tolerance && std::fabs(p1.y - p2.y) <= tolerance;
+    }
+    //=============================================================================
     constexpr int NO_EDGE = -1;
     constexpr int NO_SEGMENT = -1;
     //=============================================================================
@@ -361,7 +370,7 @@ namespace {
     // Lines with two ends go first, each opened at the end the scan order reaches first; what is
     // left closes on itself and is opened anywhere.
     contourLineSet
-    bundleLines(contourSegmentSet& allLines, int numy, int numx)
+    bundleLines(contourSegmentSet& allLines, int numy, int numx, bool keepRepeats)
     {
         contourLineSet bundledLines;
         if (allLines.empty() || (numy < 2) || (numx < 2)) {
@@ -491,17 +500,18 @@ namespace {
                     end = allLines[next].edge1;
                 }
             }
-            // A cell with a corner exactly on the level is cut twice at that
-            // corner and walked through without moving. The vertex belongs to the
-            // line once; a line that never moves at all is that one vertex.
+            // A cell with a corner on the level (or within rounding of it) is cut
+            // twice at that corner and walked through without moving. A contour
+            // object keeps the vertex twice; contourc keeps it once. A line that
+            // never moves at all is that one vertex.
             contourLine trimmed;
             trimmed.reserve(line.size());
             for (const contourPoint& point : line) {
-                if (trimmed.empty() || !samePoint(trimmed.back(), point)) {
+                if (trimmed.empty() || !nearlySamePoint(trimmed.back(), point)) {
                     trimmed.push_back(point);
                 }
             }
-            bundledLines.push_back(trimmed);
+            bundledLines.push_back(keepRepeats && trimmed.size() > 1 ? line : trimmed);
         };
         // An edge only one piece can carry a line through is an end of that
         // line; the lone vertex an unusable cell may have left there stops the
@@ -1044,7 +1054,7 @@ generateContourLines(
     int numy = int(zData.rows());
     int numx = int(zData.columns());
     contourSegmentSet allLines = generateAllLines(zData, level, objectOrder);
-    contourLineSet bundledLines = bundleLines(allLines, numy, numx);
+    contourLineSet bundledLines = bundleLines(allLines, numy, numx, objectOrder);
     if (objectOrder) {
         ArrayOf values(zData);
         values.promoteType(NLS_DOUBLE);

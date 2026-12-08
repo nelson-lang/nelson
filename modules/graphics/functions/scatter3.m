@@ -21,6 +21,8 @@ function varargout = scatter3(varargin)
   nargoutchk(0, 1);
 
   [parent, X, Y, Z, scatterProperties] = parseArguments(convertStringToCharArgs(varargin));
+  [XYZ, typedAxes] = typedAxisInputs(parent, {X, Y, Z}, {'x', 'y', 'z'});
+  [X, Y, Z] = XYZ{:};
   if isvector(X)
     if ~isfield(scatterProperties, 'CData')
       scatterProperties.CData = getColorAndUpdateIndex(parent);
@@ -81,6 +83,7 @@ function varargout = scatter3(varargin)
     end
   end
 
+  applyTypedAxes(parent, typedAxes);
   if isscalar(h)
     H = h;
   else

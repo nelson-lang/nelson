@@ -26,9 +26,10 @@ function varargout = quiver(varargin)
   if filled && ~hasProperty(propertyPairs, 'MarkerFaceColor')
     constructorArgs = [constructorArgs, {'MarkerFaceColor', 'auto'}];
   end
+  % every quiver takes the next series index, its color only when none is given
+  color = getColorAndUpdateIndex(ax);
   if isempty(lineColor(lineArgs)) && ~hasProperty(propertyPairs, 'Color')
-    color = getColorAndUpdateIndex(ax);
-    constructorArgs = [constructorArgs, {'Color', color}];
+    constructorArgs = [constructorArgs, {'Color', color, 'ColorMode', 'auto'}];
   end
   h = __quiver__(constructorArgs{:}, propertyPairs{:});
   if nargout == 1
@@ -143,7 +144,8 @@ function lineArgs = parseLineSpec(args)
     lineArgs = [lineArgs, {'Color', colorSpec}];
   end
   if ~isempty(markerSpec)
-    lineArgs = [lineArgs, {'Marker', markerSpec}];
+    % a marker in the line spec draws the bases without arrowheads
+    lineArgs = [lineArgs, {'Marker', markerSpec, 'ShowArrowHead', 'off'}];
   end
 end
 %=============================================================================

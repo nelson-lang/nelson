@@ -10,6 +10,8 @@
     <syntax_item>histogram(X, edges)</syntax_item>
     <syntax_item>histogram(C)</syntax_item>
     <syntax_item>histogram(C, categories)</syntax_item>
+    <syntax_item>histogram(D)</syntax_item>
+    <syntax_item>histogram(D, nbins)</syntax_item>
     <syntax_item>histogram(..., propertyName, propertyValue)</syntax_item>
     <syntax_item>histogram(ax, ...)</syntax_item>
     <syntax_item>h = histogram(...)</syntax_item>
@@ -30,6 +32,10 @@
     <param_input_item>
       <param_name>C</param_name>
       <param_description>données catégorielles.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>D</param_name>
+      <param_description>donnees datetime ou duration.</param_description>
     </param_input_item>
     <param_input_item>
       <param_name>categories</param_name>
@@ -57,6 +63,8 @@
   <description>
     <p><b>histogram</b> regroupe des données numériques en classes et affiche les valeurs sous forme de barres ou d'escaliers.</p>
     <p>Lorsque <b>C</b> est un tableau catégoriel, <b>histogram</b> trace une barre par catégorie, dont la hauteur est le nombre d'éléments de cette catégorie. Les barres sont affichées dans l'ordre des catégories (celui renvoyé par <b>categories</b>) et les noms des catégories servent d'étiquettes de graduation. Un second argument peut indiquer les catégories à afficher et leur ordre.</p>
+    <p>Lorsque <b>D</b> est un tableau datetime ou duration, les classes couvrent des unites de temps entieres le long d'une regle datetime ou duration: la regle de Scott donne le nombre de classes, l'unite est la plus grande parmi annees, jours, heures, minutes et secondes qu'atteint la largeur de Scott (l'unite d'un format duration a une unite comme 'h' ou 'm'), la largeur est le nombre entier d'unites juste au-dela de l'etendue des donnees divisee par le nombre de classes pour des dates et le nombre entier qui la couvre pour des durees, et les classes sont centrees sur les donnees. Un nombre de classes garde des unites entieres; <b>BinEdges</b> et <b>BinLimits</b> prennent des valeurs datetime ou duration, et <b>BinWidth</b> une duree. Les donnees, bords, limites et largeur se relisent en valeurs datetime ou duration. Avec un tableau categoriel, la regle est categorielle, ses limites sont les bords extremes des classes et les donnees se relisent en valeurs categorical.</p>
+    <p>Avec des limites d'axes automatiques, l'axe des classes couvre les bords des classes avec une marge de 5 % de leur etendue de chaque cote, et l'axe des valeurs commence a 0 et se termine sur une graduation (une barre la plus haute de 41 donne 0 a 45).</p>
     <p>Voir <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.histogram.properties">proprietes de histogram</link> pour la liste complète des propriétés.</p>
   </description>
   <examples>
@@ -93,6 +101,14 @@ h.LineWidth = 1.5;
 histogram(C);
 ]]></example_item_data>
       <example_item_img src="../../../../images/histogram_4.svg" align="middle" generate="true" />
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Histogramme de dates: classes de jours entiers, centrees sur les donnees.</example_item_description>
+      <example_item_data runnable="adv-cli"><![CDATA[d = datetime(2024, 1, 1) + days([0 0.5 1 3 3.2 7 9 9.5 12 15 15.5 20]);
+h = histogram(d);
+disp(h.BinEdges)
+]]></example_item_data>
+      <example_item_img src="../../../../images/histogram_5.svg" align="middle" generate="true" />
     </example_item>
   </examples>
   <see_also>

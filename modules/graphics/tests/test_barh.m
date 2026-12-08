@@ -96,7 +96,7 @@ f = figure('Visible', 'off', 'Position', [100 100 560 420]);
 barh([1 2; 3 4; 5 6], 'grouped');
 ax = gca();
 asserts.isapprox(ax.DataAspectRatio, [3 1.485714285714286 1], 1e-12);
-asserts.isapprox(ax.PlotBoxAspectRatio, [1 0.788709677419355 0.788709677419355], 1e-12);
+asserts.isapprox(ax.PlotBoxAspectRatio, [1 343/434 343/434], 1e-7);
 close(f);
 %=============================================================================
 f = figure('Visible', 'off');

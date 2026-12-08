@@ -17,13 +17,17 @@ function varargout = violinplot(varargin)
   ax = graphicsTargetAxes(parent);
   handles = [];
   drawOptions = drawingOptions(optionArgs);
+  [series, categoryLabels] = categoricalPositions(ax, series, drawOptions);
   for k = 1:numel(series)
-    violinArgs = [{'Parent', ax, 'XData', series(k).XData, 'YData', series(k).YData}, ...
+    % the data are stored as rows
+    violinArgs = [{'Parent', ax, 'XData', reshape(series(k).XData, 1, []), ...
+      'YData', reshape(series(k).YData, 1, [])}, ...
       optionArgs, series(k).Modes];
     h = __violinplot__(violinArgs{:});
     handles = [handles, h];
   end
-  applyViolinAxes(ax, series, drawOptions);
+  applyViolinAxes(ax, series, drawOptions, categoryLabels);
+  keepNumericPositions(ax, handles, series, drawOptions);
   if nargout == 1
     varargout{1} = handles;
   end
@@ -83,26 +87,29 @@ function series = densitySeries(optionArgs)
     count = size(points, 2);
   end
   series = struct('XData', zeros(1, 0), 'YData', zeros(1, 0), 'Labels', {{}}, ...
-    'Positions', 1:count, 'Modes', {{'XDataMode', 'auto', 'YDataMode', 'auto'}});
+    'Positions', 1:count, 'Modes', {{'XDataMode', 'auto', 'YDataMode', 'auto'}}, ...
+    'Categories', []);
 end
 %=============================================================================
 function series = dataOnlySeries(y)
   if ~isnumeric(y)
     error('Nelson:validators:mustBeNumeric', '%s must be numeric.', 'Value');
   end
+  % the columns are the categories '1', '2', ... of a categorical ruler; positions
+  % taken from the column order leave XDataMode 'auto'
   if isvector(y)
-    values = y(:);
-    series = struct('XData', ones(size(values)), 'YData', values, 'Labels', {{}}, ...
-      'Positions', 1, 'Modes', {{}});
-    return
+    y = y(:);
   end
+  count = size(y, 2);
+  names = arrayfun(@(k) sprintf('%d', k), 1:count, 'UniformOutput', false);
   series = repmat(struct('XData', [], 'YData', [], 'Labels', {{}}, 'Positions', [], ...
-    'Modes', {{}}), 1, size(y, 2));
-  for k = 1:size(y, 2)
+    'Modes', {{'XDataMode', 'auto'}}, 'Categories', []), 1, count);
+  for k = 1:count
     values = y(:, k);
     series(k).Positions = k;
     series(k).XData = k * ones(size(values));
     series(k).YData = values;
+    series(k).Categories = categorical(repmat(names(k), size(values)), names);
   end
 end
 %=============================================================================
@@ -112,8 +119,17 @@ function series = groupedSeries(xgroup, y)
   end
   values = y(:);
   [x, labels] = groupPositions(xgroup, numel(values));
+  groups = [];
+  if ~isnumeric(xgroup)
+    % text or categorical groups are the categories of a categorical ruler
+    groups = xgroup(:);
+    if ~iscategorical(groups)
+      groups = categorical(cellstr(groups));
+    end
+    labels = {};
+  end
   series = struct('XData', x(:), 'YData', values, 'Labels', {labels}, ...
-    'Positions', x(:), 'Modes', {{}});
+    'Positions', x(:), 'Modes', {{}}, 'Categories', groups);
 end
 %=============================================================================
 function [x, labels] = groupPositions(xgroup, n)
@@ -134,7 +150,34 @@ function [x, labels] = groupPositions(xgroup, n)
   end
 end
 %=============================================================================
-function applyViolinAxes(ax, series, opts)
+function [series, labels] = categoricalPositions(ax, series, opts)
+  % Categorical positions become their codes on the categorical ruler, after the
+  % categories the held axes already shows.
+  labels = {};
+  dimension = 'x';
+  if strcmp(opts.Orientation, 'horizontal')
+    dimension = 'y';
+  end
+  for k = 1:numel(series)
+    if isempty(series(k).Categories)
+      continue
+    end
+    [codes, labels] = categoricalAxisCodes(ax, series(k).Categories, dimension);
+    series(k).XData = codes(:);
+    series(k).Positions = unique(codes(isfinite(codes)));
+  end
+end
+%=============================================================================
+function applyViolinAxes(ax, series, opts, categoryLabels)
+  if ~isempty(categoryLabels)
+    if strcmp(opts.Orientation, 'horizontal')
+      __axis_categorical__(ax, 'y', categoryLabels);
+    else
+      __axis_categorical__(ax, 'x', categoryLabels);
+    end
+    finishViolinAxes(ax);
+    return
+  end
   labels = {};
   positions = [];
   for k = 1:numel(series)
@@ -144,6 +187,16 @@ function applyViolinAxes(ax, series, opts)
     end
   end
   positions = unique(positions(isfinite(positions)));
+  % numeric violins held on a categorical ruler keep its limits
+  if strcmp(opts.Orientation, 'horizontal')
+    categoricalRuler = iscategorical(ax.YLim);
+  else
+    categoricalRuler = iscategorical(ax.XLim);
+  end
+  if categoricalRuler
+    finishViolinAxes(ax);
+    return
+  end
   if ~isempty(positions)
     if strcmp(opts.Orientation, 'horizontal')
       ax.YLim = [min(positions) - 0.5, max(positions) + 0.5];
@@ -160,6 +213,28 @@ function applyViolinAxes(ax, series, opts)
       ax.XTickLabel = labels(:);
     end
   end
+  finishViolinAxes(ax);
+end
+%=============================================================================
+function keepNumericPositions(ax, handles, series, opts)
+  % Numeric violins held on a categorical ruler read their positions back as numbers:
+  % setting them again records them as given.
+  if strcmp(opts.Orientation, 'horizontal')
+    categoricalRuler = iscategorical(ax.YLim);
+  else
+    categoricalRuler = iscategorical(ax.XLim);
+  end
+  if ~categoricalRuler
+    return
+  end
+  for k = 1:numel(series)
+    if isempty(series(k).Categories) && ~isempty(series(k).XData)
+      set(handles(k), 'XData', reshape(series(k).XData, 1, []));
+    end
+  end
+end
+%=============================================================================
+function finishViolinAxes(ax)
   if strcmp(ax.ZLimMode, 'auto')
     ax.ZLim = [0, 1];
   end

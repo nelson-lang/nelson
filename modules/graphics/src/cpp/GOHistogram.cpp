@@ -46,7 +46,7 @@ namespace {
     static const std::vector<std::wstring> BIN_METHOD_VALUES
         = { L"auto", L"manual", L"scott", L"fd", L"integers", L"sturges", L"sqrt" };
     static const std::vector<std::wstring> NORMALIZATION_VALUES
-        = { L"count", L"probability", L"countdensity", L"pdf", L"cdf", L"cumcount" };
+        = { L"count", L"probability", L"percentage", L"countdensity", L"pdf", L"cdf", L"cumcount" };
     static const std::vector<std::wstring> ORIENTATION_VALUES = { L"vertical", L"horizontal" };
     static const std::vector<std::wstring> DISPLAY_STYLE_VALUES = { L"bar", L"stairs" };
     //=============================================================================
@@ -99,9 +99,127 @@ namespace {
         return finiteValues;
     }
     //=============================================================================
+    // A polar histogram bins the angles over their quarter-turn envelope: as many equal
+    // bins as Scott's width fits, or the requested count, width or edges.
+    static std::vector<double>
+    polarComputedEdges(
+        GraphicsObject* object, const std::vector<double>& data, bool& binEdgesExplicit)
+    {
+        const double twoPi = 6.283185307179586;
+        const double quantum = twoPi / 8.;
+        if (object->isAuto(GO_BIN_LIMITS_MODE_PROPERTY_NAME_STR)) {
+            double lo = 0.;
+            double hi = twoPi;
+            if (!data.empty()) {
+                auto [mnIt, mxIt] = std::minmax_element(data.begin(), data.end());
+                lo = std::floor(*mnIt / quantum) * quantum;
+                hi = std::ceil(*mxIt / quantum) * quantum;
+                if (hi <= lo) {
+                    hi = lo + quantum;
+                }
+            }
+            setArray(object, GO_BIN_LIMITS_PROPERTY_NAME_STR, rowVector({ lo, hi }));
+        }
+        std::vector<double> limits = HistogramBinning::validateBinLimits(
+            numericVector(object->findArrayOfProperty(GO_BIN_LIMITS_PROPERTY_NAME_STR)));
+        std::vector<double> currentEdges;
+        if (!object->findArrayOfProperty(GO_BIN_EDGES_PROPERTY_NAME_STR).isEmpty()) {
+            currentEdges = HistogramBinning::validateEdges(
+                numericVector(object->findArrayOfProperty(GO_BIN_EDGES_PROPERTY_NAME_STR)));
+        }
+        if (object->hasChanged(GO_BIN_EDGES_PROPERTY_NAME_STR) && !currentEdges.empty()) {
+            binEdgesExplicit = true;
+            return currentEdges;
+        }
+        const bool numBinsRequested = object->hasChanged(GO_NUM_BINS_PROPERTY_NAME_STR);
+        const bool binWidthRequested = object->hasChanged(GO_BIN_WIDTH_PROPERTY_NAME_STR);
+        if (binEdgesExplicit && !currentEdges.empty() && !numBinsRequested && !binWidthRequested
+            && !object->hasChanged(GO_BIN_LIMITS_PROPERTY_NAME_STR)) {
+            return currentEdges;
+        }
+        binEdgesExplicit = false;
+        const double lo = limits[0];
+        const double hi = limits[1];
+        if (binWidthRequested) {
+            const double width = object->findScalarDoubleProperty(GO_BIN_WIDTH_PROPERTY_NAME_STR);
+            std::vector<double> edges;
+            if (width > 0.) {
+                for (double edge = lo; edge < hi - 1e-12 * std::max(1., std::fabs(hi));
+                    edge += width) {
+                    edges.push_back(edge);
+                }
+            }
+            edges.push_back(hi);
+            if (edges.size() < 2) {
+                edges.insert(edges.begin(), lo);
+            }
+            return edges;
+        }
+        size_t nBins = 1;
+        if (numBinsRequested
+            || object->findStringProperty(GO_BIN_METHOD_PROPERTY_NAME_STR) == L"manual") {
+            auto* numBinsProperty = static_cast<GOScalarPositiveIntegerValueProperty*>(
+                object->findProperty(GO_NUM_BINS_PROPERTY_NAME_STR));
+            nBins = static_cast<size_t>(std::max(1., std::floor(numBinsProperty->data())));
+        } else if (data.size() > 1) {
+            double mean = 0.;
+            for (double value : data) {
+                mean += value;
+            }
+            mean /= static_cast<double>(data.size());
+            double variance = 0.;
+            for (double value : data) {
+                variance += (value - mean) * (value - mean);
+            }
+            const double deviation = std::sqrt(variance / static_cast<double>(data.size() - 1));
+            const double width
+                = 3.5 * deviation * std::pow(static_cast<double>(data.size()), -1. / 3.);
+            if (width > 0.) {
+                nBins = static_cast<size_t>(std::max(1., std::ceil((hi - lo) / width - 1e-9)));
+            }
+        }
+        return HistogramBinning::uniformEdges(lo, hi, nBins);
+    }
+    //=============================================================================
+    // Whether the histogram bins along a date or duration ruler, and how its values are kept.
+    static bool
+    timeAxisOf(GraphicsObject* object, bool& datetime, double& storageSeconds,
+        std::wstring& durationFormat)
+    {
+        GOAxis* axis = object->getParentAxis();
+        if (axis == nullptr) {
+            return false;
+        }
+        const std::wstring letter = object->stringCheck(GO_ORIENTATION_PROPERTY_NAME_STR,
+                                        GO_PROPERTY_VALUE_HORIZONTAL_STR)
+            ? L"Y"
+            : L"X";
+        const std::wstring kind = axis->findStringProperty(letter + L"AxisScaleKind");
+        if (kind == GO_PROPERTY_VALUE_DATETIME_STR) {
+            datetime = true;
+            storageSeconds = 86400.;
+            return true;
+        }
+        if (kind != GO_PROPERTY_VALUE_DURATION_STR) {
+            return false;
+        }
+        datetime = false;
+        durationFormat = axis->findStringProperty(letter + L"TickLabelFormat");
+        const std::wstring unit = axis->findStringProperty(letter + L"AxisDurationUnit");
+        const std::wstring units = L"ydhms";
+        const double seconds[] = { 365.2425 * 86400., 86400., 3600., 60., 1. };
+        const size_t index = unit.size() == 1 ? units.find(unit[0]) : std::wstring::npos;
+        storageSeconds = index == std::wstring::npos ? 1. : seconds[index];
+        return true;
+    }
+    //=============================================================================
     static std::vector<double>
     computedEdges(GraphicsObject* object, const std::vector<double>& data, bool& binEdgesExplicit)
     {
+        GOAxis* polarAxis = object->getParentAxis();
+        if (polarAxis && polarAxis->isPolarAxes()) {
+            return polarComputedEdges(object, data, binEdgesExplicit);
+        }
         if (object->isAuto(GO_BIN_LIMITS_MODE_PROPERTY_NAME_STR)) {
             std::vector<double> limits = HistogramBinning::defaultBinLimits(data);
             setArray(object, GO_BIN_LIMITS_PROPERTY_NAME_STR, rowVector(limits));
@@ -163,6 +281,22 @@ namespace {
         const double xrange = xmax - xmin;
         const bool numBinsRequested = object->hasChanged(GO_NUM_BINS_PROPERTY_NAME_STR);
         std::wstring binMethod = object->findStringProperty(GO_BIN_METHOD_PROPERTY_NAME_STR);
+        // Dates and durations bin on whole time units.
+        bool datetime = false;
+        double storageSeconds = 1.;
+        std::wstring durationFormat;
+        if (autoLimits && !data.empty() && !HistogramBinning::isNearlyConstant(xmin, xmax)
+            && (numBinsRequested || binMethod == L"auto" || binMethod == L"scott")
+            && timeAxisOf(object, datetime, storageSeconds, durationFormat)) {
+            size_t requested = 0;
+            if (numBinsRequested) {
+                auto* numBinsProperty = static_cast<GOScalarPositiveIntegerValueProperty*>(
+                    object->findProperty(GO_NUM_BINS_PROPERTY_NAME_STR));
+                requested = static_cast<size_t>(std::max(1., std::floor(numBinsProperty->data())));
+            }
+            return HistogramBinning::timeRuleEdges(
+                data, xmin, xmax, requested, datetime, storageSeconds, durationFormat);
+        }
         // Integer rule: always for 'integers'; for 'auto' only when the data are integers
         // spanning at most 50 values. Beyond that 'auto' uses Scott's rule, so
         // histogram(1:100) gives a few wide bins.
@@ -240,8 +374,10 @@ namespace {
             total += count;
         }
         std::vector<double> widths = binWidths(edges);
-        if (normalization == L"probability" || normalization == L"pdf" || normalization == L"cdf") {
-            double denom = total > 0. ? total : 1.;
+        if (normalization == L"probability" || normalization == L"pdf" || normalization == L"cdf"
+            || normalization == L"percentage") {
+            // 'percentage' is the probability times 100
+            double denom = (total > 0. ? total : 1.) / (normalization == L"percentage" ? 100. : 1.);
             for (double& value : values) {
                 value /= denom;
             }
@@ -468,6 +604,46 @@ GOHistogram::preservesAutoDataLimits()
 void
 GOHistogram::updateState()
 {
+    // Bars of a histogram in polar axes always grow along the radius.
+    if (hasChanged(GO_ORIENTATION_PROPERTY_NAME_STR)
+        && findStringProperty(GO_ORIENTATION_PROPERTY_NAME_STR) == L"horizontal") {
+        GOAxis* parentAxis = getParentAxis();
+        if (parentAxis && parentAxis->isPolarAxes()) {
+            setRestrictedStringDefault(GO_ORIENTATION_PROPERTY_NAME_STR, L"vertical");
+            clearChanged(GO_ORIENTATION_PROPERTY_NAME_STR);
+            Error(L"Nelson:graphics:polarHistogramOrientation",
+                L"Horizontal bars are not supported in polar axes.");
+        }
+    }
+    // Bin counts given by the user fix the bins: their limits cannot follow the data.
+    if (hasChanged(GO_BIN_LIMITS_MODE_PROPERTY_NAME_STR)
+        && !hasChanged(GO_BIN_COUNTS_PROPERTY_NAME_STR)
+        && !isAuto(GO_BIN_COUNTS_MODE_PROPERTY_NAME_STR)) {
+        clearChanged(GO_BIN_LIMITS_MODE_PROPERTY_NAME_STR);
+        Error(L"Nelson:graphics:binLimitsModeManualCounts",
+            L"BinLimitsMode cannot be set while BinCountsMode is 'manual'.");
+    }
+    // DisplayStyle switches the colours to the ones of the style: a stairs outline has
+    // no face and an automatic edge, bars an automatic face and the default edge.
+    if (hasChanged(GO_DISPLAY_STYLE_PROPERTY_NAME_STR)) {
+        const bool stairs = findStringProperty(GO_DISPLAY_STYLE_PROPERTY_NAME_STR) == L"stairs";
+        if (!hasChanged(GO_FACE_COLOR_PROPERTY_NAME_STR)) {
+            setRestrictedStringColorDefault(GO_FACE_COLOR_PROPERTY_NAME_STR,
+                stairs ? GO_PROPERTY_VALUE_NONE_STR : GO_PROPERTY_VALUE_AUTO_STR, 0., 0.447, 0.741);
+        }
+        if (!hasChanged(GO_EDGE_COLOR_PROPERTY_NAME_STR)) {
+            setRestrictedStringColorDefault(GO_EDGE_COLOR_PROPERTY_NAME_STR,
+                stairs ? GO_PROPERTY_VALUE_AUTO_STR : GO_PROPERTY_VALUE_COLORSPEC_STR,
+                0.129411764705882, 0.129411764705882, 0.129411764705882);
+        }
+    }
+    clearChanged({ GO_DISPLAY_STYLE_PROPERTY_NAME_STR, GO_FACE_COLOR_PROPERTY_NAME_STR,
+        GO_EDGE_COLOR_PROPERTY_NAME_STR });
+    // An automatic binning method drops the edges kept from an explicit request.
+    if (hasChanged(GO_BIN_METHOD_PROPERTY_NAME_STR)
+        && findStringProperty(GO_BIN_METHOD_PROPERTY_NAME_STR) != L"manual") {
+        binEdgesExplicit = false;
+    }
     if (hasChanged(GO_BIN_COUNTS_PROPERTY_NAME_STR)) {
         toManual(GO_BIN_COUNTS_MODE_PROPERTY_NAME_STR);
     }
@@ -487,6 +663,9 @@ GOHistogram::updateState()
         return;
     }
 
+    // A bin count or width given by the user fixes the bins: later changes keep them.
+    const bool binsRequested
+        = hasChanged(GO_NUM_BINS_PROPERTY_NAME_STR) || hasChanged(GO_BIN_WIDTH_PROPERTY_NAME_STR);
     std::vector<double> edges;
     std::vector<double> counts;
     if (!isAuto(GO_BIN_COUNTS_MODE_PROPERTY_NAME_STR)
@@ -521,6 +700,10 @@ GOHistogram::updateState()
             toManual(GO_BIN_LIMITS_MODE_PROPERTY_NAME_STR);
         }
     }
+    if (binsRequested && !edges.empty()) {
+        setRestrictedStringDefault(GO_BIN_METHOD_PROPERTY_NAME_STR, L"manual");
+        binEdgesExplicit = true;
+    }
     limitsDirty = true;
     clearChanged({ GO_DATA_PROPERTY_NAME_STR, GO_BIN_COUNTS_PROPERTY_NAME_STR,
         GO_NUM_BINS_PROPERTY_NAME_STR, GO_BIN_EDGES_PROPERTY_NAME_STR,
@@ -546,8 +729,9 @@ GOHistogram::paintMe(RenderInterface& gc)
     }
     std::vector<double> faceColor
         = propertyColor(this, GO_FACE_COLOR_PROPERTY_NAME_STR, { 0., 0.447, 0.741 });
+    // An automatic edge takes the automatic face colour of the series.
     std::vector<double> edgeColor
-        = propertyColor(this, GO_EDGE_COLOR_PROPERTY_NAME_STR, { 0., 0., 0. });
+        = propertyColor(this, GO_EDGE_COLOR_PROPERTY_NAME_STR, { 0., 0.447, 0.741 });
     appendAlpha(faceColor, numericScalarProperty(this, GO_FACE_ALPHA_PROPERTY_NAME_STR, 0.6));
     appendAlpha(edgeColor, numericScalarProperty(this, GO_EDGE_ALPHA_PROPERTY_NAME_STR, 1.));
     double lineWidth = findScalarDoubleProperty(GO_LINE_WIDTH_PROPERTY_NAME_STR);

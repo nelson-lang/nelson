@@ -164,7 +164,7 @@
       </tr>
       <tr>
         <td><b>LineStyle</b></td>
-        <td>sets the outline and median marker line style.</td>
+        <td>sets the outline line style; 'none' hides the outline.</td>
         <td>Type: text scalar or character row vector. Supported values: '-', '--', ':', '-.', or 'none'.</td>
       </tr>
       <tr>
@@ -234,12 +234,12 @@
       </tr>
       <tr>
         <td><b>XDataMode</b></td>
-        <td>'auto' lets Nelson recompute the paired property; 'manual' preserves the assigned value.</td>
+        <td>'auto' when violinplot receives only the data: the violins sit at the positions 1 to n. Setting XData makes it 'manual'.</td>
         <td>Type: text scalar or character row vector. Supported values: 'auto', 'manual'.</td>
       </tr>
       <tr>
         <td><b>XVariable</b></td>
-        <td>stores the table variable name used for x data.</td>
+        <td>stores the table variable name used for x data. Without a SourceTable it has no effect.</td>
         <td>Type: text value. Supported values: character row vector or string scalar.</td>
       </tr>
       <tr>
@@ -254,7 +254,7 @@
       </tr>
       <tr>
         <td><b>YVariable</b></td>
-        <td>stores the table variable name used for y data.</td>
+        <td>stores the table variable name used for y data. Without a SourceTable it has no effect.</td>
         <td>Type: text value. Supported values: character row vector or string scalar.</td>
       </tr>
     </table>

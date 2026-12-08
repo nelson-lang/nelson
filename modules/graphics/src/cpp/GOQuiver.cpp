@@ -27,6 +27,7 @@
 #include "GOStringOnOffProperty.hpp"
 #include "GOStringProperty.hpp"
 #include "GOSymbolProperty.hpp"
+#include "RenderClipping.hpp"
 #include "RenderHelpers.hpp"
 #include "Error.hpp"
 #include "ErrorID.hpp"
@@ -194,27 +195,6 @@ namespace {
     }
     //=============================================================================
     static double
-    minimumPositiveSpacing(std::vector<double> values)
-    {
-        values.erase(std::remove_if(values.begin(), values.end(),
-                         [](double value) { return !std::isfinite(value); }),
-            values.end());
-        if (values.size() < 2) {
-            return 1.;
-        }
-        std::sort(values.begin(), values.end());
-        values.erase(std::unique(values.begin(), values.end()), values.end());
-        double spacing = std::numeric_limits<double>::infinity();
-        for (size_t k = 1; k < values.size(); ++k) {
-            double delta = values[k] - values[k - 1];
-            if (delta > 0.) {
-                spacing = std::min(spacing, delta);
-            }
-        }
-        return std::isfinite(spacing) ? spacing : 1.;
-    }
-    //=============================================================================
-    static double
     finiteRange(const std::vector<double>& values)
     {
         double low = std::numeric_limits<double>::infinity();
@@ -336,9 +316,54 @@ namespace {
         zs.insert(zs.end(), { z0, z1, std::numeric_limits<double>::quiet_NaN() });
     }
     //=============================================================================
+    // Largest extent of the arrows (bases and tips) over x, y and z: it sizes the heads.
+    static double
+    arrowsExtent(GraphicsObject* quiver, const ArrowData& data, double scale)
+    {
+        double low[3] = { std::numeric_limits<double>::infinity(),
+            std::numeric_limits<double>::infinity(), std::numeric_limits<double>::infinity() };
+        double high[3] = { -std::numeric_limits<double>::infinity(),
+            -std::numeric_limits<double>::infinity(), -std::numeric_limits<double>::infinity() };
+        for (size_t k = 0; k < data.u.size(); ++k) {
+            double x = data.x[k];
+            double y = data.y[k];
+            double z = data.z[k];
+            double u = data.u[k] * scale;
+            double v = data.v[k] * scale;
+            double w = data.w[k] * scale;
+            applyAlignment(quiver, x, y, z, u, v, w);
+            double ends[2][3] = { { x, y, z }, { x + u, y + v, z + w } };
+            bool finite = true;
+            for (auto& end : ends) {
+                for (double value : end) {
+                    finite = finite && std::isfinite(value);
+                }
+            }
+            if (!finite) {
+                continue;
+            }
+            for (auto& end : ends) {
+                for (int d = 0; d < 3; ++d) {
+                    low[d] = std::min(low[d], end[d]);
+                    high[d] = std::max(high[d], end[d]);
+                }
+            }
+        }
+        double extent = 0.;
+        for (int d = 0; d < 3; ++d) {
+            if (high[d] >= low[d]) {
+                extent = std::max(extent, high[d] - low[d]);
+            }
+        }
+        return extent;
+    }
+    //=============================================================================
+    // A head is 0.33 * MaxHeadSize times the extent of the arrows, at most five times
+    // its own arrow; its barbs open to a quarter of the head length on each side.
     static void
     appendArrowHead(std::vector<double>& xs, std::vector<double>& ys, std::vector<double>& zs,
-        double x, double y, double z, double u, double v, double w, double maxHeadSize)
+        double x, double y, double z, double u, double v, double w, double maxHeadSize,
+        double extent)
     {
         double length = std::sqrt(u * u + v * v + w * w);
         if (!std::isfinite(length) || length <= 0.) {
@@ -360,8 +385,11 @@ namespace {
         sx /= sideLength;
         sy /= sideLength;
         sz /= sideLength;
-        double headLength = maxHeadSize * length;
-        double headWidth = 0.464836597455402 * headLength;
+        double headLength = 0.33 * maxHeadSize * std::min(extent, 5. * length);
+        if (!std::isfinite(headLength) || headLength <= 0.) {
+            return;
+        }
+        double headWidth = 0.25 * headLength;
         double tipX = x + u;
         double tipY = y + v;
         double tipZ = z + w;
@@ -410,30 +438,80 @@ namespace {
     //=============================================================================
     static void
     appendPixelSegment(std::vector<PixelSegment>& segments, GOAxis* axis, RenderInterface& gc,
-        double x1, double y1, double z1, double x2, double y2, double z2)
+        const RenderClipBox& clip, double x1, double y1, double z1, double x2, double y2, double z2)
     {
-        double px1 = 0.;
-        double py1 = 0.;
-        double px2 = 0.;
-        double py2 = 0.;
-        if (mapToPixel(axis, gc, x1, y1, z1, px1, py1)
-            && mapToPixel(axis, gc, x2, y2, z2, px2, py2)) {
-            segments.push_back({ px1, py1, px2, py2 });
+        if (!axis || !std::isfinite(x1) || !std::isfinite(y1) || !std::isfinite(z1)
+            || !std::isfinite(x2) || !std::isfinite(y2) || !std::isfinite(z2)) {
+            return;
         }
+        std::vector<double> xs { x1, x2 };
+        std::vector<double> ys { y1, y2 };
+        std::vector<double> zs { z1, z2 };
+        std::vector<double> mxs;
+        std::vector<double> mys;
+        std::vector<double> mzs;
+        axis->reMap(xs, ys, zs, mxs, mys, mzs);
+        if (mxs.size() < 2) {
+            return;
+        }
+        // with Clipping on, the part outside the axes limits is cut off
+        if (clip.enabled
+            && !renderClipSegment(clip, mxs[0], mys[0], mzs[0], mxs[1], mys[1], mzs[1], mxs[0],
+                mys[0], mzs[0], mxs[1], mys[1], mzs[1])) {
+            return;
+        }
+        PixelSegment segment;
+        bool clipped = false;
+        gc.toPixels(mxs[0], mys[0], mzs[0], segment.x1, segment.y1, clipped);
+        gc.toPixels(mxs[1], mys[1], mzs[1], segment.x2, segment.y2, clipped);
+        segments.push_back(segment);
     }
     //=============================================================================
     static void
     appendPixelArrowHead(std::vector<PixelSegment>& segments, GOAxis* axis, RenderInterface& gc,
-        double x, double y, double z, double u, double v, double w, double maxHeadSize)
+        const RenderClipBox& clip, double x, double y, double z, double u, double v, double w,
+        double maxHeadSize, double extent)
     {
         std::vector<double> xs;
         std::vector<double> ys;
         std::vector<double> zs;
-        appendArrowHead(xs, ys, zs, x, y, z, u, v, w, maxHeadSize);
+        appendArrowHead(xs, ys, zs, x, y, z, u, v, w, maxHeadSize, extent);
         for (size_t k = 0; k + 1 < xs.size(); k += 3) {
             appendPixelSegment(
-                segments, axis, gc, xs[k], ys[k], zs[k], xs[k + 1], ys[k + 1], zs[k + 1]);
+                segments, axis, gc, clip, xs[k], ys[k], zs[k], xs[k + 1], ys[k + 1], zs[k + 1]);
         }
+    }
+    //=============================================================================
+    // Axes limits in mapped coordinates, disabled when the quiver or its axes does not clip.
+    static RenderClipBox
+    quiverClipBox(GraphicsObject* quiver, GOAxis* axis)
+    {
+        RenderClipBox box;
+        if (quiver->stringCheck(GO_CLIPPING_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR)
+            || axis->stringCheck(GO_CLIPPING_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR)) {
+            return box;
+        }
+        std::vector<double> xLim = axis->findVectorDoubleProperty(GO_X_LIM_PROPERTY_NAME_STR);
+        std::vector<double> yLim = axis->findVectorDoubleProperty(GO_Y_LIM_PROPERTY_NAME_STR);
+        std::vector<double> zLim = axis->findVectorDoubleProperty(GO_Z_LIM_PROPERTY_NAME_STR);
+        if (xLim.size() < 2 || yLim.size() < 2 || zLim.size() < 2) {
+            return box;
+        }
+        std::vector<double> mxs;
+        std::vector<double> mys;
+        std::vector<double> mzs;
+        axis->reMap(xLim, yLim, zLim, mxs, mys, mzs);
+        if (mxs.size() < 2) {
+            return box;
+        }
+        box.enabled = true;
+        box.xmin = std::min(mxs[0], mxs[1]);
+        box.xmax = std::max(mxs[0], mxs[1]);
+        box.ymin = std::min(mys[0], mys[1]);
+        box.ymax = std::max(mys[0], mys[1]);
+        box.zmin = std::min(mzs[0], mzs[1]);
+        box.zmax = std::max(mzs[0], mzs[1]);
+        return box;
     }
     //=============================================================================
 } // namespace
@@ -555,19 +633,15 @@ GOQuiver::getType()
     return GO_PROPERTY_VALUE_QUIVER_STR;
 }
 //=============================================================================
-bool
-GOQuiver::preservesAutoDataLimits()
-{
-    return true;
-}
-//=============================================================================
 void
 GOQuiver::updateState()
 {
-    if (hasChanged(GO_COLOR_PROPERTY_NAME_STR)) {
+    // A color (line style) given with its mode 'auto' in the same call stays in the cycle.
+    if (hasChanged(GO_COLOR_PROPERTY_NAME_STR) && !hasChanged(GO_COLOR_MODE_PROPERTY_NAME_STR)) {
         toManual(GO_COLOR_MODE_PROPERTY_NAME_STR);
     }
-    if (hasChanged(GO_LINE_STYLE_PROPERTY_NAME_STR)) {
+    if (hasChanged(GO_LINE_STYLE_PROPERTY_NAME_STR)
+        && !hasChanged(GO_LINE_STYLE_MODE_PROPERTY_NAME_STR)) {
         toManual(GO_LINE_STYLE_MODE_PROPERTY_NAME_STR);
     }
     if (hasChanged(GO_MARKER_PROPERTY_NAME_STR)) {
@@ -582,7 +656,8 @@ GOQuiver::updateState()
         setScaleFactor(this, computedScale(this, data));
         limitsDirty = true;
     }
-    clearChanged({ GO_COLOR_PROPERTY_NAME_STR, GO_LINE_STYLE_PROPERTY_NAME_STR,
+    clearChanged({ GO_COLOR_PROPERTY_NAME_STR, GO_COLOR_MODE_PROPERTY_NAME_STR,
+        GO_LINE_STYLE_PROPERTY_NAME_STR, GO_LINE_STYLE_MODE_PROPERTY_NAME_STR,
         GO_MARKER_PROPERTY_NAME_STR, GO_X_DATA_PROPERTY_NAME_STR, GO_Y_DATA_PROPERTY_NAME_STR,
         GO_Z_DATA_PROPERTY_NAME_STR, GO_U_DATA_PROPERTY_NAME_STR, GO_V_DATA_PROPERTY_NAME_STR,
         GO_W_DATA_PROPERTY_NAME_STR, GO_AUTO_SCALE_PROPERTY_NAME_STR,
@@ -620,8 +695,10 @@ GOQuiver::paintMe(RenderInterface& gc)
     double width = findScalarDoubleProperty(GO_LINE_WIDTH_PROPERTY_NAME_STR);
     RenderInterface::SymbolType marker
         = StringToSymbol(findStringProperty(GO_MARKER_PROPERTY_NAME_STR));
+    double extent = arrowsExtent(this, data, scale);
     bool is2DQuiver = numericData(this, GO_W_DATA_PROPERTY_NAME_STR).values.empty();
     if (is2DQuiver) {
+        RenderClipBox clip = quiverClipBox(this, axis);
         std::vector<PixelSegment> segments;
         std::vector<PixelPoint> markerPoints;
         for (size_t k = 0; k < data.u.size(); ++k) {
@@ -632,9 +709,10 @@ GOQuiver::paintMe(RenderInterface& gc)
             double y = data.y[k];
             double z = data.z[k];
             applyAlignment(this, x, y, z, u, v, w);
-            appendPixelSegment(segments, axis, gc, x, y, z, x + u, y + v, z + w);
+            appendPixelSegment(segments, axis, gc, clip, x, y, z, x + u, y + v, z + w);
             if (showHead) {
-                appendPixelArrowHead(segments, axis, gc, x, y, z, u, v, w, maxHeadSize);
+                appendPixelArrowHead(
+                    segments, axis, gc, clip, x, y, z, u, v, w, maxHeadSize, extent);
             }
             double px = 0.;
             double py = 0.;
@@ -651,6 +729,15 @@ GOQuiver::paintMe(RenderInterface& gc)
                                           findProperty(GO_MARKER_FACE_COLOR_PROPERTY_NAME_STR)),
                 { -1., -1., -1. });
         double markerSize = findScalarDoubleProperty(GO_MARKER_SIZE_PROPERTY_NAME_STR);
+        if (stringCheck(GO_ALIGN_VERTEX_CENTERS_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR)) {
+            // AlignVertexCenters moves the arrows to pixel centers
+            for (auto& segment : segments) {
+                segment.x1 = PixelCenter(segment.x1);
+                segment.y1 = PixelCenter(segment.y1);
+                segment.x2 = PixelCenter(segment.x2);
+                segment.y2 = PixelCenter(segment.y2);
+            }
+        }
         gc.setupDirectDraw();
         gc.color(color);
         gc.lineWidth(width);
@@ -678,7 +765,7 @@ GOQuiver::paintMe(RenderInterface& gc)
         applyAlignment(this, x, y, z, u, v, w);
         appendSegment(xs, ys, zs, x, y, z, x + u, y + v, z + w);
         if (showHead) {
-            appendArrowHead(xs, ys, zs, x, y, z, u, v, w, maxHeadSize);
+            appendArrowHead(xs, ys, zs, x, y, z, u, v, w, maxHeadSize, extent);
         }
     }
     std::vector<double> mx;
@@ -755,14 +842,10 @@ GOQuiver::getLimits()
     finiteMinMax(data.x, xMin, xMax);
     finiteMinMax(data.y, yMin, yMax);
     finiteMinMax(data.z, zMin, zMax);
-    double yAnchorMin = std::numeric_limits<double>::infinity();
-    double yAnchorHigh = -std::numeric_limits<double>::infinity();
-    finiteMinMax(data.y, yAnchorMin, yAnchorHigh);
-    double yAnchorSpacing = minimumPositiveSpacing(data.y);
     bool showHead
-        = findStringProperty(GO_SHOW_ARROW_HEAD_PROPERTY_NAME_STR) == GO_PROPERTY_VALUE_ON_STR
-        && findStringProperty(GO_AUTO_SCALE_PROPERTY_NAME_STR) == GO_PROPERTY_VALUE_ON_STR;
+        = findStringProperty(GO_SHOW_ARROW_HEAD_PROPERTY_NAME_STR) == GO_PROPERTY_VALUE_ON_STR;
     double maxHeadSize = findScalarDoubleProperty(GO_MAX_HEAD_SIZE_PROPERTY_NAME_STR);
+    double extent = arrowsExtent(this, data, scale);
     for (size_t k = 0; k < data.u.size(); ++k) {
         double x = data.x[k];
         double y = data.y[k];
@@ -781,21 +864,10 @@ GOQuiver::getLimits()
             std::vector<double> headX;
             std::vector<double> headY;
             std::vector<double> headZ;
-            appendArrowHead(headX, headY, headZ, x, y, z, u, v, w, maxHeadSize);
+            appendArrowHead(headX, headY, headZ, x, y, z, u, v, w, maxHeadSize, extent);
             finiteMinMax(headX, xMin, xMax);
             finiteMinMax(headY, yMin, yMax);
             finiteMinMax(headZ, zMin, zMax);
-        }
-    }
-    if (numericData(this, GO_W_DATA_PROPERTY_NAME_STR).values.empty()
-        && std::isfinite(yAnchorSpacing) && yAnchorSpacing > 0. && std::isfinite(yMin)
-        && std::isfinite(yMax) && std::isfinite(yAnchorMin) && std::isfinite(yAnchorHigh)) {
-        double halfSpacing = 0.5 * yAnchorSpacing;
-        if (std::fabs(yMin - yAnchorMin) <= 1e-12) {
-            yMin -= halfSpacing;
-        }
-        if (std::fabs(yMax - yAnchorHigh) <= 1e-12) {
-            yMax += halfSpacing;
         }
     }
     if (!std::isfinite(xMin)) {

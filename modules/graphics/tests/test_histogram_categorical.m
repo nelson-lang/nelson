@@ -22,11 +22,16 @@ asserts.isequal(h.Categories, {'a', 'b', 'c'});
 asserts.isequal(h.BinCounts, [3 2 1]);
 asserts.isequal(h.Values, [3 2 1]);
 asserts.isequal(h.BarWidth, 0.9);
+% the data read back as given, along a categorical ruler
+asserts.isequal(class(h.Data), 'categorical');
+asserts.isequal(cellstr(h.Data), cellstr(X));
 ax = gca;
-asserts.isequal(ax.XTick, [1 2 3]);
+asserts.isequal(class(ax.XTick), 'categorical');
+asserts.isequal(cellstr(ax.XTick), {'a', 'b', 'c'});
 asserts.isequal(ax.XTickLabel, {'a'; 'b'; 'c'});
 drawnow();
-asserts.isequal(ax.XLim, [0.5 3.5]);
+% the bins fill the axes
+asserts.isequal(cellstr(ax.XLim), {'a', 'c'});
 asserts.isequal(ax.YLim, [0 3]);
 frame = getframe(f);
 render_assert_not_blank(frame.cdata);
@@ -58,7 +63,7 @@ X = categorical({'a', 'b', 'a'});
 h = histogram(X, 'Orientation', 'horizontal');
 asserts.isequal(h.Orientation, 'horizontal');
 ax = gca;
-asserts.isequal(ax.YTick, [1 2]);
+asserts.isequal(cellstr(ax.YTick), {'a', 'b'});
 asserts.isequal(ax.YTickLabel, {'a'; 'b'});
 close(f);
 %=============================================================================

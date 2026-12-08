@@ -64,6 +64,8 @@
     <p>Moreover, by using<b>stem(..., LineSpec)</b>, you can define the line style, marker symbol, and color for the stems and the top marker.</p>
     <p>Refer to <b>LineSpec</b> for more details on how to customize the appearance of the stem plot.</p>
     <p>See <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.stem.properties">nelson.graphics.stem.properties</link> for supported stem object properties.</p>
+    <p>Setting a property of the stem (color, line style, markers, BaseValue, data) draws its stems and markers again.</p>
+    <p>Datetime, duration or categorical coordinates put the matching axis in datetime, duration or categorical mode; the data of the object along that axis then read back as datetime, duration or categorical values.</p>
   </description>
   <used_function />
   <bibliography />

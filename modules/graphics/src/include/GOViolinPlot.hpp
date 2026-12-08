@@ -35,6 +35,8 @@ private:
     bool manualPoints { false };
     void
     refreshShapes();
+    void
+    refreshSeriesColors();
 
 public:
     GOViolinPlot();
