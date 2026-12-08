@@ -208,6 +208,12 @@ function fmu = modelica_publish_entry(cacheRoot, cacheDir, cachedFmu, buildDir, 
   % this input (the key hashes the source, the model name, the OpenModelica
   % version and the FMU options), so it is adopted instead of overwritten.
   fmu = buildFmu; % fallback: hand back our own private build
+  if isfolder(cacheDir) && ~isfile(cachedFmu)
+    % An entry left empty by an interrupted publish would never be repaired: every
+    % later call would rebuild and hand back a private path. It is removed only
+    % while empty, so an entry another process is filling stays.
+    modelica_remove_empty_dir(cacheDir);
+  end
   if isfolder(cacheDir)
     if rebuild
       % 'Rebuild' wanted a fresh artifact and must not disturb an entry other
@@ -244,6 +250,12 @@ function tf = modelica_make_dir(d)
   if ~tf
     tf = mkdir(d) || isfolder(d);
   end
+end
+%=============================================================================
+function modelica_remove_empty_dir(d)
+  % rmdir without 's' removes a directory only when it is empty; on a non-empty
+  % one it reports a status instead of raising.
+  [~, ~] = rmdir(d);
 end
 %=============================================================================
 function tf = modelica_remove_dir(d)

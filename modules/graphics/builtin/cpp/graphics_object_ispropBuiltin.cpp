@@ -63,8 +63,7 @@ hasProperty(int64 handle, const std::wstring& propname)
         }
     }
     // unless the reference keeps it hidden for this type
-    return isReferenceHiddenProperty(
-        fp->findStringProperty(GO_TYPE_PROPERTY_NAME_STR), propname);
+    return isReferenceHiddenProperty(fp->findStringProperty(GO_TYPE_PROPERTY_NAME_STR), propname);
 }
 //=============================================================================
 ArrayOfVector

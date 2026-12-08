@@ -904,8 +904,9 @@ GOTiledChartLayout::updateChildPositions()
             : std::wstring(GO_PROPERTY_VALUE_NORMALIZED_STR);
         if (measured && childUnits != GO_PROPERTY_VALUE_NORMALIZED_STR) {
             auto toChildUnits = [&](double& x, double& y, double& boxWidth, double& boxHeight) {
-                std::vector<double> box = convertPositionPixelOrigin(GO_PROPERTY_VALUE_NORMALIZED_STR,
-                    childUnits, x, y, boxWidth, boxHeight, scaleX, scaleY);
+                std::vector<double> box
+                    = convertPositionPixelOrigin(GO_PROPERTY_VALUE_NORMALIZED_STR, childUnits, x, y,
+                        boxWidth, boxHeight, scaleX, scaleY);
                 if (box.size() == 4) {
                     x = box[0];
                     y = box[1];

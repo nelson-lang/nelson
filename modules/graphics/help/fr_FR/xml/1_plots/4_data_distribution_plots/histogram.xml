@@ -101,6 +101,7 @@ h.LineWidth = 1.5;
 histogram(C);
 ]]></example_item_data>
       <example_item_img src="../../../../images/histogram_4.svg" align="middle" generate="true" />
+    </example_item>
     <example_item>
       <example_item_type>nelson</example_item_type>
       <example_item_description>Histogramme de dates: classes de jours entiers, centrees sur les donnees.</example_item_description>

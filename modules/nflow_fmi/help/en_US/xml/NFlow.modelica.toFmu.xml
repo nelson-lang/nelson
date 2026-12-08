@@ -31,7 +31,7 @@
   </param_output>
   <description>
     <p><b>NFlow.modelica.toFmu</b> compiles a Modelica model to a <b>Functional Mock-up Unit</b> (FMU) using an installed <b>OpenModelica</b> compiler and returns the path to the produced <b>.fmu</b>. It is the compilation half of the nflow Modelica bridge: a <b>modelica</b> block calls it so that the resulting FMU can be simulated through nflow's FMI path.</p>
-    <p>The result is cached under the temporary directory, keyed by a hash of the source, the model name, the OpenModelica version and the FMU options, so an unchanged model is compiled only once.</p>
+    <p>The result is cached under the temporary directory, keyed by a hash of the source, the model name, the OpenModelica version and the FMU options, so an unchanged model is compiled only once. An entry left empty by an interrupted build is rebuilt and published again.</p>
     <p>For a Modelica variable to become a usable output port after import, declare it <b>output</b> (for example <b>output Real vC;</b>); an ordinary variable is exported with causality <b>local</b>.</p>
     <p>Two typed errors can be raised. <b>Nelson:nflow_fmi:modelicaUnavailable</b> when OpenModelica is missing or cannot export an FMU (the build is blocked) -- a present <b>omc</b> is still unable to export when the FMI runtime <b>share/omc/runtime/c/fmi</b> is absent from the install; check the installation with <b>NFlow.modelica.info</b> and set it with <b>NFlow.modelica.configure</b>. <b>Nelson:nflow_fmi:modelicaCompileFailed</b> when <b>omc</b> ran but did not produce the FMU; the message carries the OpenModelica diagnostics.</p>
   </description>
