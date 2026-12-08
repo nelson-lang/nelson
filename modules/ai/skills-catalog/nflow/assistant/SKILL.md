@@ -26,9 +26,9 @@ blocks and wiring to the request:
 
 ```nelson
 new_system('my_model');
-add_block('nflow/source/constant', 'my_model/Src', 'Value', 1);
-add_block('nflow/math/gain', 'my_model/K', 'Gain', 2);
-add_block('nflow/sink/scope', 'my_model/Scope');
+add_block('nflow/source/Constant', 'my_model/Src', 'Value', 1);
+add_block('nflow/math/Gain', 'my_model/K', 'Gain', 2);
+add_block('nflow/sink/Scope', 'my_model/Scope');
 add_line('my_model', 'Src/1', 'K/1');
 add_line('my_model', 'K/1', 'Scope/1');
 set_param('my_model', 'StopTime', 10, 'SampleTime', 0.01, 'Solver', 'discrete');
@@ -54,10 +54,10 @@ silently mis-builds a model that fails any of these:
 5. Physical/acausal model → `set_param(model, ..., 'Solver', 'dae')`, a `Ground`
    on every electrical reference node, and each `...Sensor` signal output wired to
    a scope if the result must be observed.
-6. A logic/comparison block (`relationalOperator`, `logicalOperator`,
-   `compareToConstant`) outputs a BOOLEAN. Arithmetic blocks (`gain`, `sum`,
-   `product`) keep their input's type, so `gain 2000 x true` stays boolean and
-   SATURATES to 1, not 2000. Insert `nflow/utility/convert` (`'OutDataType',
+6. A logic/comparison block (`RelationalOperator`, `Logic`,
+   `CompareToConstant`) outputs a BOOLEAN. Arithmetic blocks (`Gain`, `Sum`,
+   `Product`) keep their input's type, so `gain 2000 x true` stays boolean and
+   SATURATES to 1, not 2000. Insert `nflow/utility/DataTypeConversion` (`'OutDataType',
    'double'`) between a logic block and the first arithmetic block that follows
    it. See "Signal data types and on/off control".
 7. On/off (bang-bang) control of a `dae` physical model: a hard switching signal
@@ -109,19 +109,19 @@ Two traps turn a correct-looking control model into a flat, "empty" scope or a
 failed run. Watch for both whenever a comparison or an on/off decision drives the
 rest of the model (thermostats, limiters, enable logic, bang-bang drives).
 
-**1. A boolean never carries a magnitude.** `relationalOperator`,
-`logicalOperator`, and `compareToConstant` output a BOOLEAN (0/1). Arithmetic
-blocks — `gain`, `sum`, `product` — inherit the data type of their input, so
-`2000 x true` is computed as a boolean and saturates back to 1. A `gain` of 2000
+**1. A boolean never carries a magnitude.** `RelationalOperator`,
+`Logic`, and `CompareToConstant` output a BOOLEAN (0/1). Arithmetic
+blocks — `Gain`, `Sum`, `Product` — inherit the data type of their input, so
+`2000 x true` is computed as a boolean and saturates back to 1. A `Gain` of 2000
 on a comparison output therefore delivers 1, not 2000, and the actuator barely
-moves. Insert an explicit cast with `nflow/utility/convert`
+moves. Insert an explicit cast with `nflow/utility/DataTypeConversion`
 (`'OutDataType', 'double'`) between the logic block and the first arithmetic
 block:
 
 ```nelson
-add_block('nflow/logic/relationalOperator', 'm/Cmp', 'Operator', '<');
-add_block('nflow/utility/convert', 'm/ToReal', 'OutDataType', 'double');
-add_block('nflow/math/gain', 'm/Power', 'Gain', 2000);
+add_block('nflow/logic/RelationalOperator', 'm/Cmp', 'Operator', '<');
+add_block('nflow/utility/DataTypeConversion', 'm/ToReal', 'OutDataType', 'double');
+add_block('nflow/math/Gain', 'm/Power', 'Gain', 2000);
 add_line('m', 'Cmp/1', 'ToReal/1');     % cast the boolean ...
 add_line('m', 'ToReal/1', 'Power/1');   % ... before the gain
 ```
@@ -134,10 +134,14 @@ mxstep steps taken`, flag -1). For on/off control of a physical model:
 - Run it with a fixed-step `'ode4'` (or `'ode45'`) solver, not `'dae'`. The
   initial conditions of the physical island are still honored.
 - Give the switch a dead band instead of a single threshold so it cannot
-  chatter: drive the actuator from `nflow/nonlinear/hysteresis`
-  (`uLow`, `uHigh`, `yLow`, `yHigh` — its output is already numeric, so it needs
-  no `convert` and no `gain`). For a 2000 W heater that turns off at 101 and back
-  on at 99: `'uLow', 99, 'uHigh', 101, 'yLow', 2000, 'yHigh', 0`.
+  chatter: drive the actuator from `nflow/nonlinear/Relay`
+  (`OnSwitchValue`, `OffSwitchValue`, `OnOutputValue`, `OffOutputValue` — its
+  output is already numeric, so it needs no `DataTypeConversion` and no `Gain`).
+  The output becomes `OnOutputValue` when the input is >= `OnSwitchValue`,
+  `OffOutputValue` when it is <= `OffSwitchValue`, holds in between, and starts
+  at `OffOutputValue`; `OnSwitchValue` must be >= `OffSwitchValue`. For a 2000 W
+  heater that turns off at 101 and back on at 99:
+  `'OnSwitchValue', 101, 'OffSwitchValue', 99, 'OnOutputValue', 0, 'OffOutputValue', 2000`.
 
 ## Available blocks — use the live catalog
 
@@ -196,7 +200,7 @@ add_block('nflow/acausal_electrical/Capacitor', 'rlc/C1', 'C', 1, 'v0', 0);
 add_block('nflow/acausal_electrical/VoltageSensor', 'rlc/VS');
 add_block('nflow/acausal_electrical/Ground', 'rlc/G1');
 add_block('nflow/acausal_electrical/Ground', 'rlc/G2');
-add_block('nflow/sink/scope', 'rlc/Scope');
+add_block('nflow/sink/Scope', 'rlc/Scope');
 add_line('rlc', 'V1/p', 'R1/p');
 add_line('rlc', 'R1/n', 'L1/p');
 add_line('rlc', 'L1/n', 'C1/p');     % node L1.n-C1.p ...
@@ -217,7 +221,7 @@ add_block('nflow/acausal_thermal/HeatCapacitor', 'thermal/Body', 'C', 2, 'T0', 1
 add_block('nflow/acausal_thermal/ThermalResistor', 'thermal/Rth', 'R', 1);
 add_block('nflow/acausal_thermal/FixedTemperature', 'thermal/Amb', 'T', 20);
 add_block('nflow/acausal_thermal/TemperatureSensor', 'thermal/TS');
-add_block('nflow/sink/scope', 'thermal/Scope');
+add_block('nflow/sink/Scope', 'thermal/Scope');
 add_line('thermal', 'Body/port', 'Rth/a');   % node Body.port-Rth.a ...
 add_line('thermal', 'Rth/a', 'TS/port');      % ... merges TS.port into it
 add_line('thermal', 'Rth/b', 'Amb/port');
@@ -235,7 +239,7 @@ add_block('nflow/acausal_translational/Spring', 'msd/K1', 'k', 4);
 add_block('nflow/acausal_translational/Damper', 'msd/D1', 'd', 1);
 add_block('nflow/acausal_translational/Fixed', 'msd/Wall', 's0', 0);
 add_block('nflow/acausal_translational/PositionSensor', 'msd/PS');
-add_block('nflow/sink/scope', 'msd/Scope');
+add_block('nflow/sink/Scope', 'msd/Scope');
 add_line('msd', 'M1/flange', 'K1/a');   % mass node ...
 add_line('msd', 'K1/a', 'D1/a');         % ... D1.a shares it ...
 add_line('msd', 'K1/a', 'PS/flange');    % ... PS.flange too
@@ -254,4 +258,4 @@ signal-driven source/actuator its signal input. Use those names, not memory.
 
 The script runs start to finish, every input port is wired, and `nflow_layout`
 leaves a coherent, readable diagram. If the user asked to simulate, add a scope
-or `toWorkspace` so the result is observable.
+or `ToWorkspace` so the result is observable.

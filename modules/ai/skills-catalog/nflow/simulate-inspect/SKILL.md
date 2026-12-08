@@ -24,7 +24,7 @@ Run a model through the scripted API and get its signals back for inspection.
 
 ## Idioms & workflow
 1. Set the run before simulating: `set_param(model, 'StopTime', t, 'SampleTime', dt, 'Solver', s)`.
-2. Make outputs observable: wire a `toWorkspace` sink (for data) or a `scope` (for a quick look) before running.
+2. Make outputs observable: wire a `ToWorkspace` sink (for data) or a `Scope` (for a quick look) before running.
 3. Simulate with `sim(model)` and keep its result to read the logged signals.
 4. Read or change a block value with `get_param(model, block, param)` / `set_param`.
 5. Re-running the same model is fine; `bdclose(model)` first only when you want a clean rebuild.
@@ -35,4 +35,4 @@ Run a model through the scripted API and get its signals back for inspection.
 - Reduce `SampleTime` if a fast transient looks under-sampled.
 
 ## Done when
-The model runs to `StopTime`, the requested signals are available from a `toWorkspace`/scope output, and the key values match what the user expected.
+The model runs to `StopTime`, the requested signals are available from a `ToWorkspace`/scope output, and the key values match what the user expected.

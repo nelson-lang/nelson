@@ -48,7 +48,7 @@ if ~isempty(nflowAcausalCatalog())
     sig = aiNflowBlockCatalog('un modele avec un gain une saturation et un integrateur', 'web');
     assert_istrue(~isempty(sig));
     assert_istrue(contains(sig, 'Signal (causal)'));
-    assert_istrue(contains(sig, 'gain') && contains(sig, 'integrator'));
+    assert_istrue(contains(lower(sig), 'gain') && contains(lower(sig), 'integrator'));
     assert_isequal(strfind(sig, 'Physical (acausal)'), []);
   end
   % never on the NFlow pane (it injects its own live catalog)
@@ -61,14 +61,14 @@ end
 % types; once closed, no NFlow line remains.
 if exist('new_system') == 5 && exist('gcs') == 5
   new_system('test_domain_ctx_model');
-  add_block('nflow/source/constant', 'test_domain_ctx_model/C', 'Value', 1);
-  add_block('nflow/sink/scope', 'test_domain_ctx_model/S');
+  add_block('nflow/source/Constant', 'test_domain_ctx_model/C', 'Value', 1);
+  add_block('nflow/sink/Scope', 'test_domain_ctx_model/S');
   add_line('test_domain_ctx_model', 'C/1', 'S/1');
   s = aiLiveSessionContext('nflow');
   assert_istrue(contains(s, 'NFlow model open'));
   assert_istrue(contains(s, 'test_domain_ctx_model'));
-  assert_istrue(contains(s, 'C (constant)'));
-  assert_istrue(contains(s, 'S (scope)'));
+  assert_istrue(contains(s, 'C (Constant)'));
+  assert_istrue(contains(s, 'S (Scope)'));
   bdclose('all');
   s2 = aiLiveSessionContext('web');
   assert_isequal(strfind(s2, 'NFlow model open'), []);

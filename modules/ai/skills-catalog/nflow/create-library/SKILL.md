@@ -37,7 +37,7 @@ Use this minimal manifest contract:
   "license": "BSD-3-Clause",
   "blocks": [
     {
-      "type": "gain",
+      "type": "Gain",
       "label": "Gain",
       "phases": ["ALGEBRAIC"],
       "width": 100,
@@ -45,13 +45,14 @@ Use this minimal manifest contract:
       "inputs": [{ "x": 0, "y": 40, "side": "left" }],
       "outputs": [{ "x": 100, "y": 40, "side": "right" }],
       "defaultParams": { "Gain": 2 },
+      "paramSpecs": { "Gain": { "kind": "expression" } },
       "render": { "type": "math", "formula": "{params.Gain}" }
     }
   ]
 }
 ```
 
-Require a unique library `id` and a unique `type` per block. Match each type to its simulation handler. Interpret port coordinates relative to the block's top-left corner; use `wireX` and `wireY` only when the wire attachment differs from the port hit area. Keep phase order canonical: `INIT`, `OUTPUT`, `ALGEBRAIC`, `DERIVATIVE`, `ZERO_CROSSING`, `AFTER_STEP`, `UPDATE`.
+Declare each parameter in `paramSpecs`: `{"kind": "expression"}` for a numeric value or an expression on the model variables, `{"kind": "enum", "values": [...]}` for a closed list of choices, `{"kind": "string"}` for free text (add `"allowNumber": true` when a number is also accepted), `{"kind": "boolean"}` for a checkbox (true or false). `NFlow.validate` checks block parameters against these kinds, and the inspector shows an enum as a list. Require a unique library `id` and a unique `type` per block. Match each type to its simulation handler. Interpret port coordinates relative to the block's top-left corner; use `wireX` and `wireY` only when the wire attachment differs from the port hit area. Keep phase order canonical: `INIT`, `OUTPUT`, `ALGEBRAIC`, `DERIVATIVE`, `ZERO_CROSSING`, `AFTER_STEP`, `UPDATE`.
 
 Use a `math` render for parameterized formulas, a `plot` render for SVG paths based on axis geometry, an `image` render for an asset relative to `library.json`, and a `toggle` render for interactive binary state. Parameter interpolation belongs only in `math` formulas. If no render descriptor or custom renderer exists, expect the generic labeled-rectangle fallback.
 
