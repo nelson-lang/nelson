@@ -48,7 +48,7 @@ function documentJson = expandModelica(documentJson)
       continue % not a modelica block -> keep verbatim
     end
     b = jsondecode(e); % safe: a single block object, no array
-    if isfield(b, 'type') && strcmp(b.type, 'subsystem')
+    if isfield(b, 'type') && strcmp(b.type, 'SubSystem')
       % The blocks of a subsystem are expanded in place.
       sub = nflow_expand_subsystem(e);
       if ~strcmp(sub, e)

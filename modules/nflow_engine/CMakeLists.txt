@@ -96,4 +96,7 @@ nelson_install_module_data(
   EXTRA_TEST_PATTERNS
   "*.nflow"
   "*.csv"
+  "*.json"
+  EXTRA_DIRS
+  resources
 )

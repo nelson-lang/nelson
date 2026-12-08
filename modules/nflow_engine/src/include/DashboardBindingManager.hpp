@@ -27,6 +27,11 @@ bool
 applyDashboardBindingValue(std::vector<Block>& blocks, std::vector<BlockState>& states,
     ValMap& variables, const json& event, DashboardBindingDiagnostic& diagnostic);
 //=============================================================================
+// Stores a diagram variable in the variable map: a number under its name, an
+// array element by element under "name(i)" (a row vector) or "name(i,j)" (a
+// matrix). This is the storage the ExprEngine reads back: in an expression,
+// the bare name gives the whole array with its shape, and name(i) / name(i,j)
+// index it. A dashboard binding writes one element through the same keys.
 void
 flattenDashboardVariable(
     const std::string& name, const json& value, ValMap& variables, std::vector<size_t> path = {});

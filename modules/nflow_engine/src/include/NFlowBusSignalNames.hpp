@@ -62,7 +62,7 @@ inferBusSignalNames(nlohmann::json& diagram)
         if (params.contains("subsystem") && params["subsystem"].is_object()) {
             inferBusSignalNames(params["subsystem"]);
         }
-        if (block.value("type", std::string()) != "busCreator") {
+        if (block.value("type", std::string()) != "BusCreator") {
             continue;
         }
         if (params.contains("MemberNames") && params["MemberNames"].is_array()

@@ -1,0 +1,615 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nelson-lang.github.io/schema/nflow-3.schema.json",
+  "title": "NFlow model file, format nflow-3",
+  "description": "A block diagram saved by NFlow (.nflow). The root holds the identity fields, the blocks, the wires and the run settings.",
+  "type": "object",
+  "required": [
+    "format",
+    "blocks",
+    "connections"
+  ],
+  "properties": {
+    "version": {
+      "type": "string",
+      "description": "Authoring version, for example \"1.0.0\"."
+    },
+    "format": {
+      "const": "nflow-3",
+      "description": "Format identifier."
+    },
+    "metadata": {
+      "$ref": "#/$defs/metadata"
+    },
+    "license": {
+      "type": "string"
+    },
+    "comments": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string",
+      "description": "Model name."
+    },
+    "blocks": {
+      "$ref": "#/$defs/blocks"
+    },
+    "connections": {
+      "$ref": "#/$defs/connections"
+    },
+    "physicalWires": {
+      "$ref": "#/$defs/physicalWires"
+    },
+    "variables": {
+      "type": "string",
+      "description": "Model workspace definitions: one 'name = expression' per line."
+    },
+    "parameters": {
+      "type": "array",
+      "description": "Typed model parameters.",
+      "items": {
+        "$ref": "#/$defs/modelParameter"
+      }
+    },
+    "busTypes": {
+      "type": "array",
+      "description": "Bus types used by the bus blocks.",
+      "items": {
+        "$ref": "#/$defs/busType"
+      }
+    },
+    "enumTypes": {
+      "type": "array",
+      "description": "Enumeration types (SSP import).",
+      "items": {
+        "$ref": "#/$defs/enumType"
+      }
+    },
+    "startTime": {
+      "type": "number",
+      "description": "Start time in seconds (StartTime)."
+    },
+    "runtime": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Stop time in seconds (StopTime)."
+    },
+    "sampleTime": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Base sample time in seconds (SampleTime)."
+    },
+    "solver": {
+      "description": "Solver (Solver). An NFlow name, or a de facto standard name: ode1 to ode5, ode23, ode45 and FixedStepDiscrete run as named; VariableStepDiscrete, ode8, ode14x, ode113, ode15s, ode23s, ode23t, ode23tb and daessc run the closest NFlow solver with a 'solverSubstituted' warning.",
+      "enum": [
+        "auto",
+        "discrete",
+        "ode1",
+        "ode2",
+        "ode3",
+        "ode4",
+        "ode5",
+        "ode23",
+        "ode45",
+        "variableStiff",
+        "variableNonstiff",
+        "cvodesBdf",
+        "cvodesAdams",
+        "dae",
+        "idas",
+        "FixedStepDiscrete",
+        "VariableStepDiscrete",
+        "ode8",
+        "ode14x",
+        "ode113",
+        "ode15s",
+        "ode23s",
+        "ode23tb",
+        "ode23t",
+        "daessc"
+      ]
+    },
+    "relTol": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Relative tolerance of a variable-step solver (RelTol)."
+    },
+    "absTol": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Absolute tolerance of a variable-step solver (AbsTol)."
+    },
+    "maxStep": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Largest step of a variable-step solver in seconds, 0 = unbounded (MaxStep)."
+    },
+    "minStep": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Smallest step of a variable-step solver in seconds, 0 = solver default (MinStep). The run stops with an error when the error control needs a smaller step."
+    },
+    "initialStep": {
+      "type": "number",
+      "minimum": 0,
+      "description": "First step tried by a variable-step solver in seconds, 0 = solver default (InitialStep)."
+    },
+    "zeroCrossControl": {
+      "enum": [
+        "UseLocalSettings",
+        "EnableAll",
+        "DisableAll"
+      ],
+      "description": "Zero-crossing detection (ZeroCrossControl). UseLocalSettings (default) and EnableAll locate each crossing between steps; DisableAll only detects it at the next major step, where the event fires."
+    },
+    "realTime": {
+      "type": "boolean",
+      "description": "Pace the run on the wall clock (EnablePacing)."
+    },
+    "iterativeCoupling": {
+      "type": "boolean"
+    },
+    "couplingMethod": {
+      "enum": [
+        "fixedPoint",
+        "newton"
+      ]
+    },
+    "couplingMaxIter": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "couplingTol": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "stopFcn": {
+      "type": "string",
+      "description": "Commands run when the simulation stops."
+    },
+    "autoRoute": {
+      "type": "boolean"
+    },
+    "locked": {
+      "type": "boolean"
+    },
+    "canvasBackground": {
+      "type": "string",
+      "description": "Canvas color (ScreenColor)."
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "tool": {
+          "type": "string"
+        },
+        "author": {
+          "type": "string"
+        },
+        "createdBy": {
+          "type": "string"
+        },
+        "created": {
+          "type": "string"
+        },
+        "lastSavedBy": {
+          "type": "string"
+        },
+        "lastSavedAt": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "blocks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/block"
+      }
+    },
+    "connections": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/connection"
+      }
+    },
+    "physicalWires": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "pins"
+        ],
+        "properties": {
+          "pins": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "string",
+              "pattern": "^[^.]+\\..+$"
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "block": {
+      "type": "object",
+      "required": [
+        "id",
+        "type"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Identifier, unique in its diagram level."
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Block type."
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "rotation": {
+          "type": "number"
+        },
+        "inputs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "outputs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "params": {
+          "$ref": "#/$defs/params"
+        }
+      },
+      "additionalProperties": false
+    },
+    "params": {
+      "type": "object",
+      "description": "Block parameters. The on-canvas label is 'name'.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "Commented": {
+          "enum": [
+            "off",
+            "on",
+            "through"
+          ]
+        },
+        "subsystem": {
+          "$ref": "#/$defs/level"
+        },
+        "Variants": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "subsystem"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "condition": {
+                "type": "string"
+              },
+              "subsystem": {
+                "$ref": "#/$defs/level"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "mask": {
+          "$ref": "#/$defs/mask"
+        },
+        "masked": false,
+        "maskParameters": false
+      },
+      "additionalProperties": true
+    },
+    "mask": {
+      "type": "object",
+      "description": "The mask of the block: a block is masked when it has one. Its parameters are variables of the block content, scoped over the parent's. This version runs the evaluated 'edit' parameters with a numeric value; the other parameter types, a parameter that is not evaluated, the initialization code and the icon drawing stop the run with maskFeatureUnsupported.",
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "parameters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/maskParameter"
+          }
+        },
+        "initialization": {
+          "type": "string"
+        },
+        "display": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "maskParameter": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "edit",
+            "checkbox",
+            "popup",
+            "combobox",
+            "listbox",
+            "radiobutton",
+            "slider",
+            "dial",
+            "spinbox",
+            "promote"
+          ]
+        },
+        "evaluate": {
+          "type": "boolean"
+        },
+        "tunable": {
+          "type": "boolean"
+        },
+        "value": true,
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "level": {
+      "type": "object",
+      "description": "The inner diagram of a subsystem. Its ports are its Inport and Outport blocks, in the order of their Port parameter.",
+      "required": [
+        "blocks"
+      ],
+      "properties": {
+        "blocks": {
+          "$ref": "#/$defs/blocks"
+        },
+        "connections": {
+          "$ref": "#/$defs/connections"
+        },
+        "physicalWires": {
+          "$ref": "#/$defs/physicalWires"
+        }
+      },
+      "additionalProperties": false
+    },
+    "connection": {
+      "type": "object",
+      "required": [
+        "from",
+        "to",
+        "fromIndex",
+        "toIndex"
+      ],
+      "properties": {
+        "from": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Source block id."
+        },
+        "to": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Target block id."
+        },
+        "fromIndex": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Output port, 0-based."
+        },
+        "toIndex": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Input port, 0-based."
+        },
+        "label": {
+          "type": "string",
+          "description": "Signal name."
+        },
+        "labelOffset": {
+          "type": "object",
+          "required": [
+            "x",
+            "y"
+          ],
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        },
+        "points": {
+          "type": "array",
+          "description": "Routing points [x, y], or [x, y, 1] for a point pinned by the user.",
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 3,
+            "items": {
+              "type": "number"
+            }
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "modelParameter": {
+      "type": "object",
+      "required": [
+        "name",
+        "value"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {},
+        "dataType": {
+          "enum": [
+            "double",
+            "single",
+            "int8",
+            "uint8",
+            "int16",
+            "uint16",
+            "int32",
+            "uint32",
+            "int64",
+            "uint64",
+            "boolean"
+          ]
+        },
+        "unit": {
+          "type": "string"
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "description": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "busType": {
+      "type": "object",
+      "required": [
+        "name",
+        "members"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "nonvirtual": {
+          "type": "boolean"
+        },
+        "description": {
+          "type": "string"
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "type": {
+                "type": "string"
+              },
+              "bus": {
+                "type": "string"
+              },
+              "complex": {
+                "type": "boolean"
+              },
+              "dims": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "unit": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "enumType": {
+      "type": "object",
+      "required": [
+        "name",
+        "literals"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        },
+        "literals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "value"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "value": {
+                "type": "integer"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

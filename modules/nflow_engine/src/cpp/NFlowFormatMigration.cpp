@@ -8,8 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #include "NFlowFormatMigration.hpp"
-#include "FieldNames.hpp"
-#include <string>
+#include <vector>
 //=============================================================================
 namespace Nelson::NFlow {
 //=============================================================================
@@ -17,71 +16,107 @@ using json = nlohmann::json;
 //=============================================================================
 namespace {
     //=========================================================================
-    // nflow-2 frequencies (Hz) to nflow-3, at every subsystem level.
-    void
-    migrateSineFrequency(json& diagram)
+    // One step of the version table: a document of format `from` becomes a
+    // document of format `to`.
+    struct MigrationStep
     {
-        if (!diagram.is_object() || !diagram.contains(nflow::kBlocks)
-            || !diagram[nflow::kBlocks].is_array()) {
-            return;
-        }
-        constexpr double twoPi = 2.0 * 3.14159265358979323846;
-        for (auto& b : diagram[nflow::kBlocks]) {
-            if (!b.is_object() || !b.contains("params") || !b["params"].is_object()) {
-                continue;
-            }
-            json& params = b["params"];
-            const bool isSine = b.contains("type") && b["type"].is_string()
-                && b["type"].get<std::string>() == "sine";
-            if (isSine && params.contains(nflow::kFreq)) {
-                json& f = params[nflow::kFreq];
-                if (f.is_number()) {
-                    f = twoPi * f.get<double>();
-                } else if (f.is_string()
-                    && f.get<std::string>().find_first_not_of(" \t") != std::string::npos) {
-                    f = "2*pi*(" + f.get<std::string>() + ")";
-                }
-            }
-            // A Signal Generator gives its Frequency in Hz in nflow-2: nflow-3
-            // keeps the value and states the unit (Units, "rad/sec" by default).
-            const bool isSignalGenerator = b.contains("type") && b["type"].is_string()
-                && b["type"].get<std::string>() == "signalGenerator";
-            if (isSignalGenerator && !params.contains("Units")) {
-                params["Units"] = "Hertz";
-            }
-            if (params.contains("subsystem")) {
-                migrateSineFrequency(params["subsystem"]);
-            }
-            if (params.contains("Variants") && params["Variants"].is_array()) {
-                for (auto& choice : params["Variants"]) {
-                    if (choice.is_object() && choice.contains("subsystem")) {
-                        migrateSineFrequency(choice["subsystem"]);
-                    }
-                }
+        const char* from;
+        const char* to;
+        void (*apply)(json& document);
+    };
+    //=========================================================================
+    // The version table, oldest step first. Empty: nflow-3 is the first
+    // format generation NFlow reads (the development formats nflow-1 and
+    // nflow-2 are refused). The next generation adds here its step
+    // { "nflow-3", "nflow-4", migrateNflow3ToNflow4 }, tested on the frozen
+    // nflow-3 golden files (nflow_engine/tests/golden_format).
+    const std::vector<MigrationStep>&
+    migrationSteps()
+    {
+        static const std::vector<MigrationStep> steps;
+        return steps;
+    }
+    //=========================================================================
+    const MigrationStep*
+    stepFrom(const std::string& format)
+    {
+        for (const MigrationStep& step : migrationSteps()) {
+            if (format == step.from) {
+                return &step;
             }
         }
+        return nullptr;
     }
     //=========================================================================
 } // namespace
 //=============================================================================
-bool
-migrateLegacyDiagram(json& diagram)
+DiagramFormatRefusal
+diagramFormatRefusal(const json& document, std::string& format)
 {
-    if (!diagram.is_object()) {
+    format.clear();
+    if (!document.is_object() || !document.contains("format")) {
+        return DiagramFormatRefusal::None;
+    }
+    const json& value = document["format"];
+    if (!value.is_string()) {
+        format = value.dump();
+        return DiagramFormatRefusal::Unknown;
+    }
+    format = value.get<std::string>();
+    if (format == kCurrentDiagramFormat || stepFrom(format) != nullptr) {
+        return DiagramFormatRefusal::None;
+    }
+    if (format == "nflow-1" || format == "nflow-2" || format == "nblock-1") {
+        return DiagramFormatRefusal::Retired;
+    }
+    if (format == "nblock-2") {
+        return DiagramFormatRefusal::ReusableBlock;
+    }
+    return DiagramFormatRefusal::Unknown;
+}
+//=============================================================================
+std::string
+diagramFormatRefusalMessage(DiagramFormatRefusal refusal, const std::string& format)
+{
+    switch (refusal) {
+    case DiagramFormatRefusal::Retired:
+        return "Format '" + format + "' is no longer read: NFlow reads " + kCurrentDiagramFormat
+            + " files.";
+    case DiagramFormatRefusal::ReusableBlock:
+        return "'" + format
+            + "' describes a reusable block (.nblock), not a model; use it from the block "
+              "library instead.";
+    case DiagramFormatRefusal::Unknown:
+        return "Format '" + format + "' is not read by this version of NFlow, which reads "
+            + kCurrentDiagramFormat + " files; the file was probably written by a newer version.";
+    case DiagramFormatRefusal::None:
+    default:
+        return {};
+    }
+}
+//=============================================================================
+bool
+migrateDiagram(json& document, std::string& error)
+{
+    std::string format;
+    const DiagramFormatRefusal refusal = diagramFormatRefusal(document, format);
+    if (refusal != DiagramFormatRefusal::None) {
+        error = diagramFormatRefusalMessage(refusal, format);
         return false;
     }
-    std::string fmt;
-    if (diagram.contains("format")) {
-        if (!diagram["format"].is_string()) {
+    if (format.empty()) {
+        return true;
+    }
+    while (format != kCurrentDiagramFormat) {
+        const MigrationStep* step = stepFrom(format);
+        if (step == nullptr) {
+            error = diagramFormatRefusalMessage(DiagramFormatRefusal::Unknown, format);
             return false;
         }
-        fmt = diagram["format"].get<std::string>();
+        step->apply(document);
+        format = step->to;
+        document["format"] = format;
     }
-    if (!fmt.empty() && fmt != "nflow-2") {
-        return false;
-    }
-    migrateSineFrequency(diagram);
-    diagram["format"] = "nflow-3";
     return true;
 }
 //=============================================================================

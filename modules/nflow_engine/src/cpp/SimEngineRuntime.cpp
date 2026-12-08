@@ -10,8 +10,10 @@
 #include "SimEngineRuntime.hpp"
 #include "BlockRegistry.hpp"
 #include "FieldNames.hpp"
+#include "NFlowSolverNames.hpp"
 #include <algorithm>
 #include <map>
+#include <set>
 #include <chrono>
 #include <cmath>
 //=============================================================================
@@ -114,19 +116,16 @@ namespace NFlow {
         }
 
         // An absent/"discrete" solver uses the fused fixed-step loop. The RHS-based
-        // solver loop serves ode1/ode4 (FixedStepBackend over the shared graph RHS)
-        // and the variable-step CVODES backends.
+        // solver loop serves the native fixed-step steppers ode1..ode5
+        // (FixedStepBackend over the shared graph RHS), the native variable-step
+        // ode23/ode45, the variable-step CVODES backends and the DAE (IDAS)
+        // backend, which consumes OdeProblem::residual instead of rhs. The name is
+        // normalized first: a de facto standard name runs its NFlow solver.
         if (diagram.contains("solver") && diagram["solver"].is_string()) {
-            cfg.solverName = diagram["solver"].get<std::string>();
+            cfg.solverName = normalizeSolverName(diagram["solver"].get<std::string>());
         }
-        cfg.solverIsFixedRk = (cfg.solverName == "ode1" || cfg.solverName == "ode4");
-        cfg.useSolverLoop = cfg.solverIsFixedRk || cfg.solverName == "ode45"
-            || cfg.solverName == "variableStiff" || cfg.solverName == "variableNonstiff"
-            || cfg.solverName == "cvodesBdf"
-            || cfg.solverName == "cvodesAdams"
-            // The DAE (IDAS) backend also uses the solver loop, consuming
-            // OdeProblem::residual instead of rhs.
-            || cfg.solverName == "dae" || cfg.solverName == "idas";
+        cfg.solverIsFixedRk = isNativeFixedStepSolver(cfg.solverName);
+        cfg.useSolverLoop = usesSolverLoop(cfg.solverName);
         return cfg;
     }
     //=============================================================================
@@ -137,17 +136,57 @@ namespace NFlow {
         if (!diagram.contains("solver") || !diagram["solver"].is_string()) {
             return std::string();
         }
-        const std::string name = diagram["solver"].get<std::string>();
         // "auto" and "" let the engine pick the default (the fixed-step loop):
-        // accept them.
-        static const char* known[] = { "", "auto", "discrete", "ode1", "ode4", "ode45",
-            "variableStiff", "variableNonstiff", "cvodesBdf", "cvodesAdams", "dae", "idas" };
-        for (const char* k : known) {
-            if (name == k) {
-                return std::string();
+        // the single solver-name table accepts them.
+        const std::string name = diagram["solver"].get<std::string>();
+        return isKnownSolverName(name) ? std::string() : name;
+    }
+    //=============================================================================
+    // Goto / From pairing of one diagram level: two Goto blocks with the same tag
+    // are ambiguous (duplicateGotoTag), and a From block must find its Goto
+    // (unmatchedFromTag); either used to run silently (last Goto wins, From reads
+    // 0). A model input is an Inport block, never an unmatched From.
+    static std::string
+    gotoTagError(const nlohmann::json& blocks, const std::string& at)
+    {
+        auto tagOf = [](const nlohmann::json& params) {
+            return (params.is_object() && params.contains(nflow::kGotoTag)
+                       && params[nflow::kGotoTag].is_string())
+                ? params[nflow::kGotoTag].get<std::string>()
+                : std::string();
+        };
+        std::map<std::string, std::string> gotoByTag;
+        for (const auto& b : blocks) {
+            if (!b.is_object() || b.value(nflow::kType, std::string()) != nflow::kLabelSink) {
+                continue;
+            }
+            const std::string tag = tagOf(b.value(nflow::kParams, nlohmann::json::object()));
+            if (tag.empty()) {
+                continue;
+            }
+            const std::string id = b.value(nflow::kId, std::string());
+            auto ins = gotoByTag.emplace(tag, id);
+            if (!ins.second) {
+                return "duplicateGotoTag: the Goto blocks '" + ins.first->second + "' and '" + id
+                    + "' share the tag '" + tag + "'" + at;
             }
         }
-        return name;
+        for (const auto& b : blocks) {
+            if (!b.is_object() || b.value(nflow::kType, std::string()) != nflow::kLabelSource) {
+                continue;
+            }
+            const nlohmann::json params = b.value(nflow::kParams, nlohmann::json::object());
+            const std::string id = b.value(nflow::kId, std::string());
+            const std::string tag = tagOf(params);
+            if (tag.empty()) {
+                continue;
+            }
+            if (gotoByTag.find(tag) == gotoByTag.end()) {
+                return "unmatchedFromTag: the From block '" + id + "' reads the tag '" + tag
+                    + "', which no Goto block of its level writes" + at;
+            }
+        }
+        return std::string();
     }
     //=============================================================================
     // Structural integrity of one diagram level: a wire must name existing blocks
@@ -170,6 +209,12 @@ namespace NFlow {
             const std::string id = b.value(nflow::kId, std::string());
             if (!byId.emplace(id, &b).second) {
                 return "two blocks share the id '" + id + "'" + at;
+            }
+        }
+        {
+            const std::string tagError = gotoTagError(blocks, at);
+            if (!tagError.empty()) {
+                return tagError;
             }
         }
         if (!connections.is_array()) {

@@ -209,6 +209,9 @@
     <ClCompile Include="..\cpp\nflow_lineNameBuiltin.cpp" />
     <ClCompile Include="..\cpp\nflow_unitConversionBuiltin.cpp" />
     <ClCompile Include="..\cpp\nflow_variantConditionBuiltin.cpp" />
+    <ClCompile Include="..\cpp\nflow_validateBuiltin.cpp" />
+    <ClCompile Include="..\cpp\nflow_migrateFormatBuiltin.cpp" />
+    <ClCompile Include="..\cpp\nflow_importersBuiltin.cpp" />
     <ClCompile Include="..\cpp\nflow_rerouteBuiltin.cpp" />
     <ClCompile Include="..\cpp\nflow_addlibrarypathBuiltin.cpp" />
     <ClCompile Include="..\cpp\nflow_librarypathsBuiltin.cpp" />
@@ -251,6 +254,10 @@
     <ClInclude Include="..\include\nflow_lineNameBuiltin.hpp" />
     <ClInclude Include="..\include\nflow_unitConversionBuiltin.hpp" />
     <ClInclude Include="..\include\nflow_variantConditionBuiltin.hpp" />
+    <ClInclude Include="..\include\nflow_validateBuiltin.hpp" />
+    <ClInclude Include="..\include\nflow_migrateFormatBuiltin.hpp" />
+    <ClInclude Include="..\include\NFlowFormatErrors.hpp" />
+    <ClInclude Include="..\include\nflow_importersBuiltin.hpp" />
     <ClInclude Include="..\include\nflow_rerouteBuiltin.hpp" />
     <ClInclude Include="..\include\nflow_addlibrarypathBuiltin.hpp" />
     <ClInclude Include="..\include\nflow_librarypathsBuiltin.hpp" />

@@ -103,15 +103,22 @@ appendCondExecutionEdges(const std::vector<json>& blocks, std::vector<json>& ext
         // A data store read must see what THIS step wrote, so every write goes before
         // every read. Neither has a wire to the other, so without this ordering the
         // read, having no input, lands in the first wave and returns the previous value.
-        if (jstr(block, nflow::kType) == "dataStoreRead") {
-            const json rn = jval(jval(block, nflow::kParams), "DataStoreName");
-            const std::string name = rn.is_string() ? rn.get<std::string>() : std::string("A");
+        if (jstr(block, nflow::kType) == "DataStoreRead") {
+            // __dsKey: the memory the structural pass resolved (scoped, per element).
+            auto storeKey = [](const json& b) {
+                const json& p = jval(b, nflow::kParams);
+                json k = jval(p, "__dsKey");
+                if (!k.is_string()) {
+                    k = jval(p, "DataStoreName");
+                }
+                return k.is_string() ? k.get<std::string>() : std::string("A");
+            };
+            const std::string name = storeKey(block);
             for (const auto& other : blocks) {
-                if (jstr(other, nflow::kType) != "dataStoreWrite") {
+                if (jstr(other, nflow::kType) != "DataStoreWrite") {
                     continue;
                 }
-                const json wn = jval(jval(other, nflow::kParams), "DataStoreName");
-                const std::string wname = wn.is_string() ? wn.get<std::string>() : std::string("A");
+                const std::string wname = storeKey(other);
                 if (wname == name) {
                     extraEdges.push_back({ { nflow::kFrom, jstr(other, nflow::kId) },
                         { nflow::kTo, jstr(block, nflow::kId) } });
@@ -185,7 +192,7 @@ namespace {
     }
     //=============================================================================
     // Positions of `name` as a whole identifier, field accesses (`.name`,
-    // `->name`) excluded.
+    // `->name`) excluded. A Rust range bound (`0..name`) is a use.
     std::vector<size_t>
     identUses(const std::string& code, const std::string& name)
     {
@@ -193,8 +200,9 @@ namespace {
         size_t pos = code.find(name);
         while (pos != std::string::npos) {
             const size_t after = pos + name.size();
+            const bool rangeBound = pos >= 2 && code[pos - 1] == '.' && code[pos - 2] == '.';
             const bool okLeft = pos == 0
-                || (!isIdentChar(code[pos - 1]) && code[pos - 1] != '.'
+                || (!isIdentChar(code[pos - 1]) && (code[pos - 1] != '.' || rangeBound)
                     && !(code[pos - 1] == '>' && pos >= 2 && code[pos - 2] == '-'));
             const bool okRight = after >= code.size() || !isIdentChar(code[after]);
             if (okLeft && okRight) {

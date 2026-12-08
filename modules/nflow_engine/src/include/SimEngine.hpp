@@ -39,7 +39,7 @@ namespace NFlow {
     //     "status": "done" | "error",
     //     "reason": string,          // present when status == "error"
     //     "scopes": [
-    //       { "id": str, "type": "scope",
+    //       { "id": str, "type": "Scope",
     //         "times": [double, ...],
     //         "series": [[double|null, ...], ...],
     //         "connected": [bool, ...] },

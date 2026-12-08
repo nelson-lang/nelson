@@ -18,7 +18,7 @@ class Evaluator;
 //=============================================================================
 namespace Nelson::NFlowGateway {
 //=============================================================================
-// Needs the Evaluator to install the workspace bridge and to bake fromWorkspace
+// Needs the Evaluator to install the workspace bridge and to bake FromWorkspace
 // 'VariableName' inputs from the base workspace before generating.
 ArrayOfVector
 nflow_exportFmuSourcesBuiltin(Evaluator* eval, int nLhs, const ArrayOfVector& argIn);

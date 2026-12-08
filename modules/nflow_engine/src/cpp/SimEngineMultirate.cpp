@@ -48,8 +48,8 @@ refineBaseStepForSampleTimes(const std::vector<Block>& blocks, double& dt, int& 
             continue;
         }
         const double ts = asJson(b.params)["SampleTime"].get<double>();
-        if (ts <= dtOld * (1.0 + 1e-9)) {
-            continue; // <= base, or inherited (-1): nothing to refine
+        if (ts <= dtOld * (1.0 + 1e-9) || !std::isfinite(ts)) {
+            continue; // <= base, inherited (-1), continuous (0) or constant (inf)
         }
         const double ratio = ts / dtOld;
         const double rounded = std::floor(ratio + 0.5);
@@ -78,24 +78,24 @@ computeUpdateRates(const std::vector<Block>& blocks, double dt, const std::vecto
         if (p.contains("SampleTime") && p["SampleTime"].is_number()) {
             const double ts = p["SampleTime"].get<double>();
             if (ts > dt * (1.0 + 1e-9)) {
-                const double ratio = ts / dt;
+                // inf: a constant sample time, sampled at the first step only.
+                const bool constant = !std::isfinite(ts);
+                const double ratio = constant ? 0.0 : ts / dt;
                 const double rounded = std::floor(ratio + 0.5);
                 // Require an integer sub-rate: a non-integer multiple would be
                 // snapped to the nearest integer, and near a half-integer the
                 // snap depends on floating point.
-                if (std::abs(ratio - rounded) > 1e-6 * rounded) {
+                if (!constant && std::abs(ratio - rounded) > 1e-6 * rounded) {
                     return buildOutputJson("error",
                         "block '" + blocks[i].id + "' SampleTime " + doubleToStr(ts)
                             + " is not an integer multiple of the base step " + doubleToStr(dt)
                             + " (multi-rate requires integer sub-rates)",
                         time, blocks, blockState, inputIds, "");
                 }
-                // zoh/ddelay/foh/dtf/dstateSpace gate their UPDATE on their own
-                // 'SampleTime' (BlockState::dNextTime); an updateRate on top would
-                // double-schedule them.
-                const std::string& bt = blocks[i].type;
-                if (bt == "zoh" || bt == "ddelay" || bt == "foh" || bt == "dtf"
-                    || bt == "dstateSpace") {
+                // The self-scheduled blocks (ZeroOrderHold, Delay, DiscreteIntegrator...)
+                // gate their UPDATE on their own 'SampleTime' (BlockState::dNextTime);
+                // an updateRate on top would double-schedule them.
+                if (nflow::blockSelfSchedulesRate(blocks[i].type)) {
                     continue;
                 }
                 // A sub-rate block must hold its output between hits: a state-holding
@@ -110,11 +110,15 @@ computeUpdateRates(const std::vector<Block>& blocks, double dt, const std::vecto
                         "block '" + blocks[i].id
                             + "' has a SampleTime but no state to hold between samples; "
                               "multi-rate is supported on state-holding discrete blocks "
-                              "(e.g. unitDelay), feedthrough math blocks, or via a "
-                              "rateTransition block",
+                              "(e.g. UnitDelay), feedthrough math blocks, or via a "
+                              "RateTransition block",
                         time, blocks, blockState, inputIds, "");
                 }
-                updateRate[i] = (std::max)(1, (int)rounded);
+                updateRate[i] = constant
+                    ? nflow::kConstantSampleRate
+                    : (rounded >= static_cast<double>(nflow::kConstantSampleRate)
+                              ? nflow::kConstantSampleRate
+                              : (std::max)(1, (int)rounded));
             }
         }
     }

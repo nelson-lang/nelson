@@ -90,7 +90,7 @@ applyQueuedSimEvents(std::vector<Block>& blocks, std::vector<BlockState>& blockS
                     recordDashboardEventError(blocks, blockState, error, diagnostics);
                 }
             } else if (type == "invokeCallback") {
-                // dashboardCallbackButton: runs a Nelson snippet via the registered
+                // CallbackButton: runs a Nelson snippet via the registered
                 // invoker (portable runtime only; see SimEventBridge).
                 std::string err;
                 if (!invokeSimCallback(payload.value("code", std::string()),

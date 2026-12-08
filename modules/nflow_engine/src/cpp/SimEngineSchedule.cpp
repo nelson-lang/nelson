@@ -9,6 +9,7 @@
 //=============================================================================
 #include "SimEngineSchedule.hpp"
 #include "SimEngineResult.hpp"
+#include "BlockTypeRenames.hpp"
 #include "FieldNames.hpp"
 #include <utility>
 //=============================================================================
@@ -44,7 +45,13 @@ buildPhaseSchedule(const std::vector<Block>& blocks, const BlockRegistry& reg,
                 errBlocks += "\"" + escapeJsonString(blocks[unknownIdx[k]].id) + "\"";
             }
             errBlocks += "]";
-            const std::string reason = "unsupported_block: " + blocks[unknownIdx[0]].type;
+            const std::string& badType = blocks[unknownIdx[0]].type;
+            std::string reason = "unsupported_block: " + badType;
+            // An old type name (renamed to the standard name) gives the new one.
+            const std::string renamed = renamedBlockTypeMessage(badType);
+            if (!renamed.empty()) {
+                reason += " (" + renamed + ")";
+            }
             const std::vector<double> noTime;
             const std::vector<BlockState> noState(blocks.size());
             return buildOutputJson("error", reason, noTime, blocks, noState, inputIds, errBlocks);
@@ -52,11 +59,11 @@ buildPhaseSchedule(const std::vector<Block>& blocks, const BlockRegistry& reg,
     }
 
     // A functionCall subsystem is never scheduled in topological order: it
-    // runs only when a functionCallGenerator drives it through
+    // runs only when a Function-CallGenerator drives it through
     // SimCtx::invokeSubsystem. It keeps its INIT (its inner state must be
     // built) but is excluded from OUTPUT/ALGEBRAIC/AFTER_STEP/UPDATE.
     auto isFunctionCallSub = [](const Block& blk) -> bool {
-        if (blk.type != "subsystem" || !asJson(blk.params).contains("controlPort")) {
+        if (blk.type != "SubSystem" || !asJson(blk.params).contains("controlPort")) {
             return false;
         }
         const auto& cp = asJson(blk.params)["controlPort"];
@@ -76,7 +83,7 @@ buildPhaseSchedule(const std::vector<Block>& blocks, const BlockRegistry& reg,
         if (reg.hasPhase(type, Phase::OUTPUT)) {
             outputIdx.push_back(i);
         }
-        if (reg.hasPhase(type, Phase::ALGEBRAIC)) {
+        if (joinsAlgebraicPhase(reg, blocks[i])) {
             algIdx.push_back(i);
         }
         if (reg.hasPhase(type, Phase::AFTER_STEP)) {
@@ -88,7 +95,7 @@ buildPhaseSchedule(const std::vector<Block>& blocks, const BlockRegistry& reg,
         if (reg.hasPhase(type, Phase::EVENT)) {
             eventIdx.push_back(i);
         }
-        if (type == nflow::kLabelSource || type == nflow::kLabelSink) {
+        if (nflow::isLabelSourceType(type) || nflow::isLabelSinkType(type)) {
             hasLabelBlocks = true;
         }
     }

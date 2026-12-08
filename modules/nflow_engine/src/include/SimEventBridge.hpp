@@ -26,7 +26,7 @@ namespace NFlow {
     // Returns an empty vector if no fetcher is registered.
     NLSNFLOW_ENGINE_IMPEXP std::vector<SimEvent>
     fetchSimEvents();
-    // Invoker for 'invokeCallback' events (dashboardCallbackButton): runs a Nelson
+    // Invoker for 'invokeCallback' events (CallbackButton): runs a Nelson
     // code snippet mid-run. Returns true on success, false with an error message
     // otherwise. Only the single-threaded portable runtime uses it, evaluating the
     // callback between steps. The native build dispatches it on its own RPC thread.

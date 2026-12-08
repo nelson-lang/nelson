@@ -27,16 +27,34 @@ namespace Nelson::NFlow {
 //                      choice with the condition "(default)" is taken when no
 //                      other holds. The block becomes a subsystem holding the
 //                      active choice (params.ActiveVariant names it).
-//   modelReference   : params.ModelName names an .nflow file (relative to the
+//   ModelReference   : params.ModelName names an .nflow file (relative to the
 //                      referencing model's folder, diagram "baseDir"). The block
 //                      becomes a subsystem holding the referenced model; the
 //                      numeric variables of that model, overridden by
 //                      params.ParameterArguments, are its own scope
-//                      (maskParameters). References may nest; a cycle is an error.
+//                      (params.mask). References may nest; a cycle is an error.
 //
 // Returns an empty string on success, else the error message.
 NLSNFLOW_ENGINE_IMPEXP std::string
 applyStructuralBlocks(nlohmann::json& diagram);
+//=============================================================================
+// Params.Commented of a block: "on" removes the block and every connection
+// touching it; "through" bypasses it (the source of its input port 0 feeds what
+// its output port 0 drove), then removes it. Recurses into subsystems.
+NLSNFLOW_ENGINE_IMPEXP void
+applyCommentedBlocks(nlohmann::json& diagram);
+//=============================================================================
+// The structure a run or a code generation works on: the document brought to
+// the current format (migrateDiagram; a refused format is an error), commented
+// blocks applied, then variants and model references resolved
+// (applyStructuralBlocks), then commented blocks applied again inside the
+// resolved content; the Port numbers and the masks checked; every SampleTime resolved to a number
+// (-1 inherited, 0 continuous, inf constant, a positive period; a text evaluated on the model
+// variables; sampleTimeUnresolved, sampleTimeOffsetUnsupported and
+// invalidSampleTime otherwise). Returns an empty string on success, else the
+// error message.
+NLSNFLOW_ENGINE_IMPEXP std::string
+resolveDiagramStructure(nlohmann::json& diagram);
 //=============================================================================
 // Evaluates a variant control condition: arithmetic operands (the engine
 // expression language) combined with == ~= != < <= > >= && || ! and

@@ -14,10 +14,16 @@ function varargout = sim(model, varargin)
   %   out = sim(model, 'StopTime', T)
   %   out = sim(model, 'StopTime', T, 'SampleTime', dt)
   %   out = sim(model, 'StartTime', T0, 'StopTime', T)
+  %   out = sim(model, 'Solver', name, 'RelTol', tol, ...)
   %
   %   model is a loaded system (name or handle) or the path to a .nflow file.
-  %   'StartTime', 'StopTime' and 'SampleTime' override the values stored in
-  %   the model. The run covers [StartTime, StopTime].
+  %   'StartTime', 'StopTime' and 'SampleTime' (or 'FixedStep') override the
+  %   values stored in the model. The run covers [StartTime, StopTime].
+  %   'Solver', 'RelTol', 'AbsTol', 'MaxStep', 'MinStep', 'InitialStep' and
+  %   'ZeroCrossControl' override the solver configuration. A de facto standard
+  %   solver name the engine substitutes (for example 'ode15s', run by the BDF
+  %   method of CVODES) raises a 'Nelson:nflow_engine:solverSubstituted'
+  %   warning.
   %
   %   out is a structure holding the simulation results: one field per
   %   To Workspace block (its VariableName), plus 'tout' (the time vector).
@@ -45,15 +51,18 @@ function varargout = sim(model, varargin)
   document = jsondecode(documentJson);
 
   overrides = struct();
-  sampleTime = sim_field(document, 'sampleTime', 0.01);
-  duration = sim_field(document, 'runtime', 10);
+  sampleTime = sim_time_field(document, 'sampleTime', 0.01);
+  duration = sim_time_field(document, 'runtime', 10);
   if isfield(options, 'StopTime')
     duration = options.StopTime;
   end
   if isfield(options, 'SampleTime')
     sampleTime = options.SampleTime;
   end
-  startTime = sim_field(document, 'startTime', 0);
+  if isfield(options, 'FixedStep')
+    sampleTime = options.FixedStep; % the base step of a fixed-step run
+  end
+  startTime = sim_time_field(document, 'startTime', 0);
   if isfield(options, 'StartTime')
     startTime = options.StartTime;
   end
@@ -61,25 +70,32 @@ function varargout = sim(model, varargin)
   overrides.startTime = startTime;
   overrides.duration = duration;
   overrides.variables = sim_variables(document);
+  if isfield(options, 'EnablePacing')
+    overrides.realTime = options.EnablePacing;
+  end
   % Relative asset paths (FMU packages) resolve against the model's folder.
   if ~isempty(baseDir) && ~(isfield(document, 'baseDir') && ~isempty(document.baseDir))
     overrides.baseDir = baseDir;
   end
 
-  % Forward the solver configuration stored in the model (a variable-step /
-  % ode1 / ode4 name plus optional tolerances), overridable per call. Without
-  % this sim() always ran the default fixed-step engine, ignoring the model's
-  % Solver setting. Absent or 'discrete' keeps the fixed-step path.
-  solver = sim_field(document, 'solver', '');
+  % The model's solver configuration travels with its JSON; a call option
+  % overrides it. The engine owns the solver-name table: it normalizes the name
+  % (a de facto standard name runs its NFlow solver), rejects an unknown one and
+  % reports a substituted method in the result's 'warnings'.
   if isfield(options, 'Solver')
-    solver = options.Solver;
+    overrides.solver = options.Solver;
   end
-  if (ischar(solver) || isstring(solver)) && ~isempty(char(solver)) ...
-      && ~strcmp(char(solver), 'discrete')
-    overrides.solver = char(solver);
-    overrides = sim_forward_tol(overrides, document, options, 'relTol', 'RelTol');
-    overrides = sim_forward_tol(overrides, document, options, 'absTol', 'AbsTol');
-    overrides = sim_forward_tol(overrides, document, options, 'maxStep', 'MaxStep');
+  overrides = sim_forward_tol(overrides, document, options, 'relTol', 'RelTol');
+  overrides = sim_forward_tol(overrides, document, options, 'absTol', 'AbsTol');
+  overrides = sim_forward_tol(overrides, document, options, 'maxStep', 'MaxStep');
+  if isfield(options, 'MinStep')
+    overrides.minStep = options.MinStep;
+  end
+  if isfield(options, 'InitialStep')
+    overrides.initialStep = options.InitialStep;
+  end
+  if isfield(options, 'ZeroCrossControl')
+    overrides.zeroCrossControl = options.ZeroCrossControl;
   end
 
   resultJson = __nflow_simulate__(documentJson, jsonencode(overrides));
@@ -92,6 +108,7 @@ function varargout = sim(model, varargin)
     error('Nelson:nflow_engine:simFailed', 'Simulation of ''%s'' failed: %s', ...
       sim_model_label(model, document), reason);
   end
+  sim_report_warnings(result, sim_model_label(model, document));
 
   % A StopFcn callback (a text blob of Nelson commands stored in the model,
   % executed in the base workspace) runs once the results are ready, even when
@@ -125,7 +142,8 @@ function options = sim_parse_options(args)
     name = char(name);
     value = args{k + 1};
     switch name
-      case {'StartTime', 'StopTime', 'SampleTime', 'RelTol', 'AbsTol', 'MaxStep'}
+      case {'StartTime', 'StopTime', 'SampleTime', 'FixedStep', 'RelTol', 'AbsTol', ...
+          'MaxStep', 'MinStep', 'InitialStep'}
         if (ischar(value) || isstring(value))
           value = str2double(char(value));
         end
@@ -133,11 +151,29 @@ function options = sim_parse_options(args)
           error('Nelson:nflow_engine:simArgs', '%s must be a finite numeric scalar.', name);
         end
         options.(name) = double(value);
+      case 'EnablePacing'
+        % 'on' paces the run on the wall clock, 'off' runs as fast as
+        % possible. Absent, a model with dashboard blocks is paced.
+        if islogical(value) && isscalar(value)
+          options.EnablePacing = value;
+        elseif (ischar(value) || (isstring(value) && isscalar(value))) ...
+            && any(strcmp(char(value), {'on', 'off'}))
+          options.EnablePacing = strcmp(char(value), 'on');
+        else
+          error('Nelson:nflow_engine:simArgs:enablePacing', '''EnablePacing'' must be ''on'' or ''off''.');
+        end
       case 'Solver'
         if ~(ischar(value) || (isstring(value) && isscalar(value)))
           error('Nelson:nflow_engine:simArgs:solverAString', '''Solver'' must be a string.');
         end
         options.Solver = char(value);
+      case 'ZeroCrossControl'
+        if ~((ischar(value) || (isstring(value) && isscalar(value))) ...
+            && any(strcmp(char(value), {'UseLocalSettings', 'EnableAll', 'DisableAll'})))
+          error('Nelson:nflow_engine:simArgs:zeroCrossControl', ...
+            '''ZeroCrossControl'' must be ''UseLocalSettings'', ''EnableAll'' or ''DisableAll''.');
+        end
+        options.ZeroCrossControl = char(value);
       otherwise
         warning('Nelson:nflow_engine:simIgnoredParameter', ...
           'sim: parameter ''%s'' is not supported and is ignored.', name);
@@ -202,9 +238,12 @@ function documentJson = sim_snapshot(model)
 end
 %=============================================================================
 function variables = sim_variables(document)
-  % The on-disk 'variables' field is a text blob of 'name = value' lines; keep
-  % only the numeric-scalar assignments. A sim-input object (struct) passes
-  % through unchanged.
+  % The on-disk 'variables' field is a text blob of 'name = expression' lines,
+  % evaluated in order as the editor does: each line sees the names defined
+  % above it (and pi, e), a blank line or a line starting with '#' is skipped,
+  % and only finite real scalar results are kept. A sim-input object (struct)
+  % passes through unchanged. Provisional: the compilation of the parameters
+  % replaces it.
   variables = sim_parameters(document);
   if ~isfield(document, 'variables')
     return
@@ -220,16 +259,44 @@ function variables = sim_variables(document)
   if ~(ischar(raw) || isstring(raw))
     return
   end
-  text = char(raw);
-  lines = strsplit(text, {sprintf('\n'), ';'});
+  lines = strsplit(strrep(char(raw), char(13), ''), char(10));
   for k = 1:numel(lines)
-    tokens = regexp(strtrim(lines{k}), '^([A-Za-z_]\w*)\s*=\s*(.+)$', 'tokens', 'once');
-    if numel(tokens) == 2
-      value = str2double(tokens{2});
-      if ~isnan(value)
-        variables.(tokens{1}) = value;
-      end
+    line = strtrim(lines{k});
+    if isempty(line) || line(1) == '#'
+      continue
     end
+    idx = strfind(line, '=');
+    if isempty(idx)
+      continue
+    end
+    name = strtrim(line(1:idx(1) - 1));
+    expr = strtrim(line(idx(1) + 1:end));
+    if ~isempty(name) && name(1) == char(92)
+      name = name(2:end);
+    end
+    if ~isvarname(name) || isempty(expr)
+      continue
+    end
+    value = sim_eval_variable(expr, variables);
+    if (isnumeric(value) || islogical(value)) && isscalar(value) && isreal(value) ...
+        && isfinite(double(value))
+      variables.(name) = double(value);
+    end
+  end
+end
+%=============================================================================
+function value__ = sim_eval_variable(expr__, scope__)
+  % Evaluates one variable expression with the names defined so far; a failing
+  % expression gives NaN (the line is skipped, as in the editor).
+  e = exp(1);
+  names__ = fieldnames(scope__);
+  for k__ = 1:numel(names__)
+    eval([names__{k__}, ' = scope__.(names__{k__});']);
+  end
+  try
+    value__ = eval(expr__);
+  catch
+    value__ = NaN;
   end
 end
 %=============================================================================
@@ -299,6 +366,15 @@ function value = sim_cast(value, dataType, name)
   end
 end
 %=============================================================================
+function value = sim_time_field(s, name, defaultValue)
+  % Timing fields are numbers in the format: a text value is an error, never
+  % a silent default.
+  value = sim_field(s, name, defaultValue);
+  if ~(isnumeric(value) && isscalar(value) && isreal(value))
+    error('Nelson:nflow_engine:timeNotNumber', '''%s'' must be a number.', name);
+  end
+end
+%=============================================================================
 function value = sim_field(s, name, defaultValue)
   if isfield(s, name)
     value = s.(name);
@@ -317,6 +393,28 @@ function request = sim_forward_tol(request, document, options, field, optName)
   end
   if ~isempty(v) && isnumeric(v) && isscalar(v) && isfinite(v) && v > 0
     request.(field) = double(v);
+  end
+end
+%=============================================================================
+function sim_report_warnings(result, label)
+  % Run warnings of the engine (a substituted solver) become Nelson warnings.
+  if ~isfield(result, 'warnings') || isempty(result.warnings)
+    return
+  end
+  list = result.warnings;
+  if isstruct(list)
+    list = num2cell(list);
+  end
+  for k = 1:numel(list)
+    w = list{k};
+    if ~isstruct(w) || ~isfield(w, 'message')
+      continue
+    end
+    code = 'simWarning';
+    if isfield(w, 'code') && ~isempty(w.code)
+      code = char(w.code);
+    end
+    warning(['Nelson:nflow_engine:', code], 'Simulation of ''%s'': %s.', label, char(w.message));
   end
 end
 %=============================================================================

@@ -15,7 +15,7 @@
 //=============================================================================
 namespace Nelson::NFlow {
 //=============================================================================
-// Function-call wiring of SimEngine::runSimulation. For each functionCallGenerator,
+// Function-call wiring of SimEngine::runSimulation. For each Function-CallGenerator,
 // resolves the ordered callee subsystems by following its event output through any
 // functionCallSplit routers (output-port order = execution order) and stores the
 // list on the generator's state. Then installs ctx.invokeSubsystem, the hook that

@@ -65,7 +65,7 @@ function nChanged = generateCodegenHelp(helpRoot)
         raw = char(bytes);
         % The syntax line is "Block type: <type>" (en) or, on some fr pages, the
         % translated "Type de bloc : <type>". The type value itself is identical.
-        tok = regexp(raw, '(?:Block type|Type de bloc)\s*:\s*([A-Za-z0-9_]+)', 'tokens', 'once');
+        tok = regexp(raw, '(?:Block type|Type de bloc)\s*:\s*([A-Za-z0-9_][A-Za-z0-9_-]*)', 'tokens', 'once');
         if isempty(tok)
           continue;
         end
@@ -105,7 +105,7 @@ function nChanged = generateCodegenHelp(helpRoot)
         end
         % Insert the current indicator. Preferred anchor: the "Implementation
         % Sources" header paragraph (in the Extended Capabilities section).
-        % Fallback for the simpler layout (no such header, e.g. toWorkspace):
+        % Fallback for the simpler layout (no such header, e.g. ToWorkspace):
         % the first <source_code> tag. anchorStart = 0 means no place found.
         if ~isempty(support)
           anchorStart = 0;

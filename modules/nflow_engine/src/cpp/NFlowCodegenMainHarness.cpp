@@ -57,6 +57,19 @@ emitCMainLines(const CMainSpec& s)
     main_lines.push_back("  return 1;");
     main_lines.push_back("}");
     main_lines.push_back("");
+    // CSV fields are split like strtok(",\n\r"), without strtok: MSVC flags it
+    // as unsafe (C4996) and it is not reentrant.
+    main_lines.push_back("static char* next_field(char** cursor) {");
+    main_lines.push_back("  char* p = *cursor;");
+    main_lines.push_back("  while (*p == ',' || *p == '\\n' || *p == '\\r') p++;");
+    main_lines.push_back("  if (*p == '\\0') { *cursor = p; return NULL; }");
+    main_lines.push_back("  char* start = p;");
+    main_lines.push_back("  while (*p && *p != ',' && *p != '\\n' && *p != '\\r') p++;");
+    main_lines.push_back("  if (*p) *p++ = '\\0';");
+    main_lines.push_back("  *cursor = p;");
+    main_lines.push_back("  return start;");
+    main_lines.push_back("}");
+    main_lines.push_back("");
     main_lines.push_back("static int read_csv(const char* path, InputSeries* series) {");
     main_lines.push_back("  if (!path) return 0;");
     main_lines.push_back("  FILE* f = fopen(path, \"r\");");
@@ -65,7 +78,8 @@ emitCMainLines(const CMainSpec& s)
     main_lines.push_back("  if (!fgets(line, sizeof(line), f)) { fclose(f); return 0; }");
     main_lines.push_back("  int colMap[128];");
     main_lines.push_back("  int colCount = 0;");
-    main_lines.push_back("  char* token = strtok(line, \",\\n\\r\");");
+    main_lines.push_back("  char* cursor = line;");
+    main_lines.push_back("  char* token = next_field(&cursor);");
     main_lines.push_back("  while (token && colCount < 128) {");
     main_lines.push_back("    if (strcmp(token, \"t\") == 0 || strcmp(token, \"time\") == 0) "
                          "colMap[colCount] = -1;");
@@ -77,7 +91,7 @@ emitCMainLines(const CMainSpec& s)
     main_lines.push_back("      colMap[colCount] = idx;");
     main_lines.push_back("    }");
     main_lines.push_back("    colCount++;");
-    main_lines.push_back("    token = strtok(NULL, \",\\n\\r\");");
+    main_lines.push_back("    token = next_field(&cursor);");
     main_lines.push_back("  }");
     main_lines.push_back("  while (fgets(line, sizeof(line), f)) {");
     main_lines.push_back("    if (!ensure_capacity(series, series->count + 1)) break;");
@@ -87,14 +101,15 @@ emitCMainLines(const CMainSpec& s)
         "      series->values[series->count * (INPUT_COUNT > 0 ? INPUT_COUNT : 1) + i] = 0.0;");
     main_lines.push_back("    }");
     main_lines.push_back("    int col = 0;");
-    main_lines.push_back("    token = strtok(line, \",\\n\\r\");");
+    main_lines.push_back("    cursor = line;");
+    main_lines.push_back("    token = next_field(&cursor);");
     main_lines.push_back("    while (token && col < colCount) {");
     main_lines.push_back("      double v = strtod(token, NULL);");
     main_lines.push_back("      if (colMap[col] == -1) t = v;");
     main_lines.push_back("      else if (colMap[col] >= 0) series->values[series->count * "
                          "(INPUT_COUNT > 0 ? INPUT_COUNT : 1) + colMap[col]] = v;");
     main_lines.push_back("      col++;");
-    main_lines.push_back("      token = strtok(NULL, \",\\n\\r\");");
+    main_lines.push_back("      token = next_field(&cursor);");
     main_lines.push_back("    }");
     main_lines.push_back("    series->time[series->count] = t;");
     main_lines.push_back("    series->count += 1;");
@@ -194,7 +209,7 @@ emitCMainLines(const CMainSpec& s)
     }
     main_lines.push_back("    fprintf(outFile, \"\\n\");");
     if (s.hasStopBlock) {
-        // stopSimulation: the stopping step's row is written, then the run ends.
+        // Stop: the stopping step's row is written, then the run ends.
         main_lines.push_back("    if (state.nflow_stop_requested != 0.0) break;");
     }
     main_lines.push_back("  }");
@@ -427,7 +442,7 @@ emitRustMainLines(const RustMainSpec& s)
     m.push_back("        nflow_step(&mut state, &inp, &mut out, t);");
     m.push_back("        write_row(&mut *w, t, &out);");
     if (s.hasStopBlock) {
-        // stopSimulation: the stopping step's row is written, then the run ends.
+        // Stop: the stopping step's row is written, then the run ends.
         m.push_back("        if state.nflow_stop_requested != 0.0 { break; }");
     }
     m.push_back("    }");

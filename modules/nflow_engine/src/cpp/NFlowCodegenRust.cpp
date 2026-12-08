@@ -44,6 +44,7 @@
 #include "NFlowCodegenPolynomial.hpp"
 #include "NFlowDashboardCodegen.hpp"
 #include "FieldNames.hpp"
+#include "NFlowPortBlocks.hpp"
 #include "BlockRegistry.hpp"
 #include "ExprEngine.hpp"
 #include "SimEngine.hpp"
@@ -172,17 +173,18 @@ generateRust(const json& sourceDiagram, const CodegenOptions& opts)
     double dtVal = (sampleTime > 0) ? sampleTime : 0.01;
 
     double mainDuration = 10.0;
+    bool runtimeNotNumber = false;
     if (diagram.contains(nflow::kRuntime)) {
         const auto& rt = diagram[nflow::kRuntime];
-        double r = 0;
+        // The format stores `runtime` as a number; a text value is an error
+        // (reported below), never parsed.
         if (rt.is_number()) {
-            r = rt.get<double>();
-        } else if (rt.is_string()) {
-            char* end = nullptr;
-            r = std::strtod(rt.get<std::string>().c_str(), &end);
-        }
-        if (std::isfinite(r) && r > 0) {
-            mainDuration = r;
+            const double r = rt.get<double>();
+            if (std::isfinite(r) && r > 0) {
+                mainDuration = r;
+            }
+        } else if (!rt.is_null()) {
+            runtimeNotNumber = true;
         }
     }
 
@@ -202,11 +204,12 @@ generateRust(const json& sourceDiagram, const CodegenOptions& opts)
         connections.push_back(c);
     }
 
-    // stopSimulation blocks raise a shared state flag; the generated main()
-    // breaks its loop on it (emitted only when the block exists).
+    // Stop blocks (and Assertion blocks, which declare the same flag) raise a
+    // shared state flag; the generated main() breaks its loop on it (emitted
+    // only when such a block exists).
     bool hasStopBlock = false;
     for (const auto& b : blocks) {
-        if (jstr(b, nflow::kType) == "stopSimulation") {
+        if (jstr(b, nflow::kType) == "Stop" || jstr(b, nflow::kType) == "Assertion") {
             hasStopBlock = true;
             break;
         }
@@ -242,6 +245,13 @@ generateRust(const json& sourceDiagram, const CodegenOptions& opts)
     // Exact-64 ports get typed Rust variables (i64/u64) and integer-space arithmetic.
     nflow::CodegenWidths codegenTypes = nflow::computeCodegenWidths(diagram);
     std::vector<CodegenDiagnostic> diagnostics;
+    if (runtimeNotNumber) {
+        CodegenDiagnostic d;
+        d.severity = CodegenDiagnostic::Severity::Error;
+        d.gate = "runtimeNotNumber";
+        d.message = "'runtime' must be a number";
+        diagnostics.push_back(std::move(d));
+    }
     // single and the small integer types get a generator-side quantization
     // after each producing block (mirroring the simulator's double-lane
     // computation + quantizeToType); the integer form needs a helper fn in
@@ -286,11 +296,38 @@ generateRust(const json& sourceDiagram, const CodegenOptions& opts)
     std::vector<json> labelSources, labelSinks;
     for (const auto& b : blocks) {
         std::string type = jstr(b, nflow::kType);
-        if (type == nflow::kLabelSource) {
+        if (nflow::isLabelSourceType(type)) {
             labelSources.push_back(b);
         }
-        if (type == nflow::kLabelSink) {
+        if (nflow::isLabelSinkType(type)) {
             labelSinks.push_back(b);
+        }
+    }
+    // The model inputs (Inport) and outputs (Outport) follow their Port order.
+    nflow::orderPortSlots(labelSources);
+    nflow::orderPortSlots(labelSinks);
+    {
+        // Two Goto blocks with the same tag are ambiguous: report it instead of
+        // keeping the last one.
+        std::unordered_map<std::string, std::string> gotoByTag;
+        for (const auto& b : labelSinks) {
+            const std::string tag = jstr(b, nflow::kType) == nflow::kLabelSink
+                ? jstr(jval(b, nflow::kParams), nflow::kGotoTag)
+                : std::string();
+            if (tag.empty()) {
+                continue;
+            }
+            auto ins = gotoByTag.emplace(tag, jstr(b, nflow::kId));
+            if (!ins.second) {
+                CodegenDiagnostic d;
+                d.severity = CodegenDiagnostic::Severity::Error;
+                d.gate = "duplicateGotoTag";
+                d.blockId = jstr(b, nflow::kId);
+                d.blockType = nflow::kLabelSink;
+                d.message = "the Goto blocks '" + ins.first->second + "' and '"
+                    + jstr(b, nflow::kId) + "' share the tag '" + tag + "'";
+                diagnostics.push_back(std::move(d));
+            }
         }
     }
     std::unordered_map<std::string, std::string> labelSinkByName;
@@ -298,8 +335,13 @@ generateRust(const json& sourceDiagram, const CodegenOptions& opts)
         labelSinkByName[getLabelName(b)] = jstr(b, nflow::kId);
     }
     std::vector<json> externalLabelSources;
+    // An Inport is a model input; a From without its Goto too.
+    auto readsGoto = [&](const json& b) {
+        return jstr(b, nflow::kType) == nflow::kLabelSource
+            && labelSinkByName.find(getLabelName(b)) != labelSinkByName.end();
+    };
     for (const auto& b : labelSources) {
-        if (labelSinkByName.find(getLabelName(b)) == labelSinkByName.end()) {
+        if (!readsGoto(b)) {
             externalLabelSources.push_back(b);
         }
     }
@@ -448,7 +490,7 @@ generateRust(const json& sourceDiagram, const CodegenOptions& opts)
         std::string blockId = jstr(block, nflow::kId);
         std::string name = getLabelName(block);
         std::string sinkId, sinkInput;
-        auto sit = labelSinkByName.find(name);
+        auto sit = readsGoto(block) ? labelSinkByName.find(name) : labelSinkByName.end();
         if (sit != labelSinkByName.end()) {
             sinkId = sit->second;
             const auto& sInputs = inputs[sinkId];
@@ -462,7 +504,7 @@ generateRust(const json& sourceDiagram, const CodegenOptions& opts)
     for (const auto& block : labelSources) {
         std::string blockId = jstr(block, nflow::kId);
         std::string name = getLabelName(block);
-        auto sit = labelSinkByName.find(name);
+        auto sit = readsGoto(block) ? labelSinkByName.find(name) : labelSinkByName.end();
         if (sit == labelSinkByName.end()) {
             continue;
         }
@@ -503,7 +545,7 @@ generateRust(const json& sourceDiagram, const CodegenOptions& opts)
         // coarse approximation for tf (marked feedthrough to cover the pure-gain
         // case, but a strictly proper plant reads purely from state), pid (marked
         // non-feedthrough for scheduling parity, but P/D terms feed through) and
-        // stateSpace (feeds through only when D is nonzero). Latching a
+        // StateSpace (feeds through only when D is nonzero). Latching a
         // feedthrough block would emit its output from a stale, zero input.
         if (nflow::blockHasCodegenFeedthrough(b, variables)) {
             continue;
@@ -608,7 +650,7 @@ generateRust(const json& sourceDiagram, const CodegenOptions& opts)
     // fields and initializers, collected during the state pass so the gate's
     // edge can re-seed them (emitted right after the condGate block).
     // resetRaw carries the RAW addInit lines of members whose state is
-    // declared via declState (ddelay, ...): the runtime re-runs the whole
+    // declared via declState (Delay, ...): the runtime re-runs the whole
     // INIT phase on a reset edge, so those lines are replayed verbatim too.
     std::map<std::string, std::vector<std::pair<std::string, std::string>>> resetFields;
     std::map<std::string, std::vector<std::string>> resetRaw;
@@ -761,13 +803,14 @@ generateRust(const json& sourceDiagram, const CodegenOptions& opts)
         bool any = false;
         for (auto it = varsJson.begin(); it != varsJson.end(); ++it) {
             std::string nm = sanitizeId(it.key());
-            double val = 0;
+            // A scalar only: an array variable has no scalar value (the
+            // parameters that use it carry its elements).
             auto vi = variables.find(it.key());
-            if (vi != variables.end()) {
-                val = vi->second;
+            if (vi == variables.end()) {
+                continue;
             }
             std::string cn = toUpperConst(nm);
-            lines.push_back("pub const " + cn + ": f64 = " + rf(val) + ";");
+            lines.push_back("pub const " + cn + ": f64 = " + rf(vi->second) + ";");
             any = true;
         }
         if (any) {
@@ -1260,7 +1303,7 @@ generateRust(const json& sourceDiagram, const CodegenOptions& opts)
             params = json::object();
         }
 
-        std::string dflt = (type == "mult") ? "1.0_f64" : "0.0_f64";
+        std::string dflt = (type == "Product") ? "1.0_f64" : "0.0_f64";
         // Input expressions for every wired port (no fixed cap), padded to at
         // least 3 entries so native emitters can index a.in[0..2] safely.
         int numInPorts = 0;
@@ -1332,6 +1375,17 @@ generateRust(const json& sourceDiagram, const CodegenOptions& opts)
                     a.wrap = [](const std::string& e) { return rWrap(e); };
                     a.sanitize = [](const std::string& s) { return sanitizeId(s); };
                     a.line = [&lines](const std::string& l) { lines.push_back("    " + l); };
+                    // Same resolution as a {param:name} template token.
+                    a.param = [&](const std::string& pname, double dflt) -> std::string {
+                        if (const auto* tunable
+                            = dashboardPlan.parameterFor(jstr(block, nflow::kId), pname)) {
+                            return "s." + tunable->field;
+                        }
+                        if (const auto* tunable = dashboardPlan.variableFor(params, pname)) {
+                            return "s." + tunable->field;
+                        }
+                        return rf(bd.paramDouble(pname, dflt));
+                    };
                     return a;
                 };
                 // RK4 rhs() body: a continuous block emits its output from the
@@ -1480,7 +1534,7 @@ generateRust(const json& sourceDiagram, const CodegenOptions& opts)
             }
         }
 
-        if (type == nflow::kLabelSource) {
+        if (nflow::isLabelSourceType(type)) {
             const LabelMapping* mapping = nullptr;
             for (const auto& m : labelSourceMappings) {
                 if (m.id == jstr(block, nflow::kId)) {
@@ -1503,7 +1557,7 @@ generateRust(const json& sourceDiagram, const CodegenOptions& opts)
                     lines.push_back("    out_" + bid + " = inp." + nm + ";");
                 }
             }
-        } else if (type == nflow::kLabelSink) {
+        } else if (nflow::isLabelSinkType(type)) {
             std::string nm = getLabelName(block);
             lines.push_back("    out_" + bid + " = " + in0 + ";");
             auto beIt = busElemOf.find(nm);
@@ -1522,13 +1576,13 @@ generateRust(const json& sourceDiagram, const CodegenOptions& opts)
                 lines.push_back("    " + tgt + " = out_" + bid + ";");
             }
 
-        } else if (type == "mux") {
+        } else if (type == "Mux") {
             lines.push_back("    out_" + bid + " = " + in0 + "; // Virtual Mux (flattened out)");
 
-        } else if (type == "demux") {
+        } else if (type == "Demux") {
             lines.push_back("    out_" + bid + " = " + in0 + "; // Virtual Demux (flattened out)");
 
-        } else if (type == "expression") {
+        } else if (type == "Fcn") {
             std::string raw = jstr(params, nflow::kExpr, "u");
             std::string san = sanitizeExpression(raw);
             std::string emitted;
@@ -1543,20 +1597,20 @@ generateRust(const json& sourceDiagram, const CodegenOptions& opts)
                 CodegenDiagnostic d;
                 d.gate = "expressionRejected";
                 d.blockId = bid;
-                d.blockType = "expression";
+                d.blockType = "Fcn";
                 d.message = "the expression on block '" + bid
                     + "' was rejected by the math-only security gate and would emit a constant "
                       "0.0. Rewrite it as a plain math expression of u/t (numbers, u, t, dt, "
                       "+ - * / ^ %, parentheses and math functions), or simulate this model.";
                 diagnostics.push_back(std::move(d));
-                unknownTypes.insert("expression");
+                unknownTypes.insert("Fcn");
             } else {
                 lines.push_back("    out_" + bid + " = " + emitted + ";");
             }
 
         } else {
             lines.push_back("    out_" + bid + " = 0.0_f64; // unknown: " + type);
-            if (type != "comment" && type != "terminator") {
+            if (type != "comment" && type != "Terminator") {
                 unknownTypes.insert(type);
             }
         }
@@ -1761,7 +1815,7 @@ generateRust(const json& sourceDiagram, const CodegenOptions& opts)
             lines.push_back("    if let Some(nf_g) = nf_g {");
             for (size_t ci = 0; ci < crossingList.size(); ++ci) {
                 const CodegenCrossScan::Entry& ce = crossingList[ci];
-                if (!isOde45 && ce.type == "step") {
+                if (!isOde45 && ce.type == "Step") {
                     // Time-only surface, fixed-step path (see the C generator).
                     lines.push_back("        nf_g[" + std::to_string(ce.offset) + "] = -1.0;");
                     continue;

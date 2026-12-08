@@ -40,6 +40,9 @@
 #include "nflow_unitConversionBuiltin.hpp"
 #include "nflow_variantConditionBuiltin.hpp"
 #include "nflow_rerouteBuiltin.hpp"
+#include "nflow_validateBuiltin.hpp"
+#include "nflow_migrateFormatBuiltin.hpp"
+#include "nflow_importersBuiltin.hpp"
 #include "nflow_addlibrarypathBuiltin.hpp"
 #include "nflow_librarypathsBuiltin.hpp"
 #include "nflow_rmlibrarypathBuiltin.hpp"
@@ -71,7 +74,13 @@ static const nlsGateway gateway[] = {
     { "__nflow_expand_vector__", (ptrBuiltin)Nelson::NFlowGateway::nflow_expandVectorBuiltin, 1, 1,
         CPP_BUILTIN },
     { "new_system", (ptrBuiltin)Nelson::NFlowGateway::new_systemBuiltin, 1, 1, CPP_BUILTIN },
-    { "load_system", (ptrBuiltin)Nelson::NFlowGateway::load_systemBuiltin, 1, 1, CPP_BUILTIN },
+    { "__load_system__", (ptrBuiltin)Nelson::NFlowGateway::load_systemBuiltin, 1, 1, CPP_BUILTIN },
+    { "__nflow_registerImporter__", (ptrBuiltin)Nelson::NFlowGateway::nflow_registerImporterBuiltin,
+        1, 4, CPP_BUILTIN },
+    { "__nflow_unregisterImporter__",
+        (ptrBuiltin)Nelson::NFlowGateway::nflow_unregisterImporterBuiltin, 1, 1, CPP_BUILTIN },
+    { "__nflow_importers__", (ptrBuiltin)Nelson::NFlowGateway::nflow_importersBuiltin, 1, 1,
+        CPP_BUILTIN },
     { "save_system", (ptrBuiltin)Nelson::NFlowGateway::save_systemBuiltin, 1, 2, CPP_BUILTIN },
     { "__nflow_model_json__", (ptrBuiltin)Nelson::NFlowGateway::nflow_modelJsonBuiltin, 1, 1,
         CPP_BUILTIN },
@@ -103,6 +112,10 @@ static const nlsGateway gateway[] = {
     { "nflow_lineName", (ptrBuiltin)Nelson::NFlowGateway::nflow_lineNameBuiltin, 1, 4,
         CPP_BUILTIN },
     { "nflow_reroute", (ptrBuiltin)Nelson::NFlowGateway::nflow_rerouteBuiltin, 0, 3, CPP_BUILTIN },
+    { "__nflow_migrate_format__", (ptrBuiltin)Nelson::NFlowGateway::nflow_migrateFormatBuiltin, 1,
+        1, CPP_BUILTIN },
+    { "__nflow_validate__", (ptrBuiltin)Nelson::NFlowGateway::nflow_validateBuiltin, 1, 2,
+        CPP_BUILTIN },
     { "__nflow_addlibrarypath__", (ptrBuiltin)Nelson::NFlowGateway::nflow_addlibrarypathBuiltin, 1,
         1, CPP_BUILTIN },
     { "__nflow_librarypaths__", (ptrBuiltin)Nelson::NFlowGateway::nflow_librarypathsBuiltin, 1, 0,

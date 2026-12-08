@@ -9,6 +9,7 @@
 //=============================================================================
 #include "load_systemBuiltin.hpp"
 #include "NFlowModelRegistry.hpp"
+#include "NFlowFormatErrors.hpp"
 #include "Error.hpp"
 #include "ErrorID.hpp"
 #include "i18n.hpp"
@@ -51,14 +52,17 @@ load_systemBuiltin(int nLhs, const ArrayOfVector& argIn)
     }
     std::string content = readFileUtf8(p.wstring());
     std::string name = p.stem().string();
-    // Prefer the model name stored in the document over the file stem.
+    // Prefer the model name stored in the document over the file stem. A
+    // format NFlow does not read is refused with its own identifier.
+    nlohmann::json peek;
     try {
-        auto peek = nlohmann::json::parse(content);
-        if (peek.contains("name") && peek["name"].is_string()
-            && !peek["name"].get<std::string>().empty()) {
-            name = peek["name"].get<std::string>();
-        }
+        peek = nlohmann::json::parse(content);
     } catch (...) {
+    }
+    raiseIfUnsupportedFormat(peek);
+    if (peek.is_object() && peek.contains("name") && peek["name"].is_string()
+        && !peek["name"].get<std::string>().empty()) {
+        name = peek["name"].get<std::string>();
     }
     std::string err;
     auto doc = std::make_unique<NFlowModelDocument>(name);

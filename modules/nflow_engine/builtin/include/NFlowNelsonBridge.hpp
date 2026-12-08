@@ -28,14 +28,21 @@ namespace NFlowGateway {
     NLSNFLOW_ENGINE_BUILTIN_IMPEXP void
     clearNelsonWorkspaceBridge();
     //=============================================================================
-    // Import an SSP archive into a runnable .nflow by invoking `NFlow.ssp.import` on the
-    // interpreter thread through the installed bridge. Called from the editor's RPC
-    // layer on the WebUI thread, so the work is marshalled to the interpreter thread.
-    // Returns the produced .nflow path, or an empty string with `errorMessage` set.
-    // `ensureNelsonWorkspaceBridge` must have run.
+    // Import a file of another format into a .nflow model through the importer
+    // registered for its extension (NFlow.registerImporter), by invoking
+    // `NFlow.internal.importModelFile` on the interpreter thread through the installed
+    // bridge. Called from the editor's RPC layer on the WebUI thread, so the work is
+    // marshalled to the interpreter thread. Returns the produced .nflow path, or an
+    // empty string with `errorMessage` set. `ensureNelsonWorkspaceBridge` must have run.
     NLSNFLOW_ENGINE_BUILTIN_IMPEXP std::string
-    nflowSspImportViaInterpreter(
-        const std::string& sspPath, const std::string& destinationDir, std::string& errorMessage);
+    nflowImportViaInterpreter(
+        const std::string& srcPath, const std::string& destinationDir, std::string& errorMessage);
+    //=============================================================================
+    // The registered model importers as a JSON array of
+    // {extension, description, module}, sorted by extension. Reads the registry
+    // directly: no interpreter call.
+    NLSNFLOW_ENGINE_BUILTIN_IMPEXP std::string
+    nflowImportersJson();
     //=============================================================================
     // Export a diagram (given as its .nflow JSON content) to an SSP at the target
     // path by invoking `NFlow.internal.sspExportContent` (which wraps NFlow.ssp.export) on

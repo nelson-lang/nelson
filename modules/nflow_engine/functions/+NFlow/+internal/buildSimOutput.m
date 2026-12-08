@@ -23,7 +23,7 @@ function out = buildSimOutput(result, document)
   blocks = sim_field(document, 'blocks', {});
   for k = 1:numel(blocks)
     b = sim_cell_or_struct(blocks, k);
-    if ~isfield(b, 'type') || ~strcmp(b.type, 'toWorkspace')
+    if ~isfield(b, 'type') || ~strcmp(b.type, 'ToWorkspace')
       continue
     end
     variableName = 'simout';

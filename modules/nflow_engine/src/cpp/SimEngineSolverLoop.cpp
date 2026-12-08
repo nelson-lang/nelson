@@ -13,6 +13,7 @@
 #include "FieldNames.hpp"
 #include "SimEngineAlgebraic.hpp"
 #include "SimEngineRuntime.hpp"
+#include "NFlowSolverNames.hpp"
 #include <algorithm>
 #include <cmath>
 #include <chrono>
@@ -75,12 +76,12 @@ runSolverLoop(SolverLoopCtx& c)
         // solver-owned part themselves: a subsystem (discrete inner blocks),
         // a pid (the previous input of its derivative term), an integrator
         // with an external reset (the reset writes the IC back into x).
-        const bool resettableIntegrator = blocks[i].type == "integrator"
+        const bool resettableIntegrator = blocks[i].type == "Integrator"
             && asJson(blocks[i].params).contains("ExternalReset")
             && asJson(blocks[i].params)["ExternalReset"].is_string()
             && asJson(blocks[i].params)["ExternalReset"].get<std::string>() != "none";
-        const bool isSubsystem
-            = (blocks[i].type == "subsystem" || blocks[i].type == "pid" || resettableIntegrator);
+        const bool isSubsystem = (blocks[i].type == "SubSystem" || blocks[i].type == "PID1dof"
+            || resettableIntegrator);
         if ((!hasDeriv || isSubsystem) && reg.hasPhase(blocks[i].type, Phase::UPDATE)) {
             discreteUpdateIdx.push_back(i);
         }
@@ -98,11 +99,11 @@ runSolverLoop(SolverLoopCtx& c)
     // taken as a derivative silently diverges. Only the native steppers accept
     // a physicalIsland, which they advance with an embedded implicit step
     // (SimCtx::islandImplicitStep); everything else is rejected towards 'dae'.
-    const bool daeBackend = (solverName == "dae" || solverName == "idas");
+    const bool daeBackend = isDaeSolver(solverName);
     if (!daeBackend) {
         std::vector<double> idProbe(static_cast<size_t>(nx), 1.0);
         fillDaeIds(blocks, blockState, reg, variables, idProbe);
-        const bool nativeBackend = solverIsFixedRk || solverName == "ode45";
+        const bool nativeBackend = solverIsFixedRk || isNativeVariableStepSolver(solverName);
         std::string offenderId;
         std::string offenderType;
         bool offenderIsIsland = false;
@@ -141,8 +142,8 @@ runSolverLoop(SolverLoopCtx& c)
                 + "' cannot integrate the algebraic (DAE) states of block '" + offenderId + "' ("
                 + offenderType + "); use solver 'dae'";
             if (offenderIsIsland) {
-                reason += ", or a native solver ('ode1', 'ode4', 'ode45') which advances"
-                          " a physical island with an embedded implicit step";
+                reason += ", or a native solver ('ode1' to 'ode5', 'ode23', 'ode45') which"
+                          " advances a physical island with an embedded implicit step";
             }
             return buildOutputJson("error", reason, time, blocks, blockState, inputIds, "");
         }
@@ -156,12 +157,10 @@ runSolverLoop(SolverLoopCtx& c)
               for (int i = 0; i < (int)bs.size(); ++i) {
                   const BlockState& st = states[static_cast<size_t>(bs[i].nid)];
                   if (st.xOffset >= 0) {
-                      if (bs[i].type == "tf") {
+                      if (bs[i].type == "TransferFcn") {
                           for (int k = 0; k < st.xLength && k < (int)st.tfState.size(); ++k) {
                               xvec[static_cast<size_t>(st.xOffset + k)] = st.tfState[k];
                           }
-                      } else if (bs[i].type == "pid") {
-                          xvec[static_cast<size_t>(st.xOffset)] = st.pidIntegral;
                       } else if (!st.vec.empty()) {
                           for (int k = 0; k < st.xLength && k < (int)st.vec.size(); ++k) {
                               xvec[static_cast<size_t>(st.xOffset + k)] = st.vec[k];
@@ -197,6 +196,16 @@ runSolverLoop(SolverLoopCtx& c)
     if (diagram.contains("maxStep") && diagram["maxStep"].is_number()) {
         sopts.maxStep = diagram["maxStep"].get<double>();
     }
+    // MinStep / InitialStep (validated >= 0 by runSimulation): variable-step only,
+    // a fixed-step stepper advances by the base step.
+    if (!solverIsFixedRk) {
+        if (diagram.contains("minStep") && diagram["minStep"].is_number()) {
+            sopts.minStep = diagram["minStep"].get<double>();
+        }
+        if (diagram.contains("initialStep") && diagram["initialStep"].is_number()) {
+            sopts.initStep = diagram["initialStep"].get<double>();
+        }
+    }
 
     SimDiagnostic bdiag;
     std::unique_ptr<ISolverBackend> backend = makeSolverBackend(sopts, bdiag);
@@ -204,11 +213,10 @@ runSolverLoop(SolverLoopCtx& c)
         // The CVODES backends are registered by the ode_solvers module when it
         // loads: name them in the hint instead of a bare "unavailable".
         std::string hint;
-        if (solverName == "variableStiff" || solverName == "variableNonstiff"
-            || solverName == "cvodesBdf" || solverName == "cvodesAdams") {
+        if (isCvodesSolver(solverName) || isDaeSolver(solverName)) {
             hint = " The variable-step solvers are provided by the 'ode_solvers'"
-                   " module (CVODES); load it, or use a fixed-step solver"
-                   " ('ode1' or 'ode4').";
+                   " module (CVODES / IDAS); load it, or use a native solver"
+                   " ('ode1' to 'ode5', 'ode23', 'ode45').";
         }
         return buildOutputJson("error", "solver backend unavailable: " + bdiag.message + hint, time,
             blocks, blockState, inputIds, "");
@@ -236,7 +244,7 @@ runSolverLoop(SolverLoopCtx& c)
             anyCtrlSurface
             = [&](const std::vector<Block>& bs, const std::vector<BlockState>& sts) -> bool {
             for (const Block& bb : bs) {
-                if (bb.type == "subsystem" && asJson(bb.params).contains("controlPort")
+                if (bb.type == "SubSystem" && asJson(bb.params).contains("controlPort")
                     && asJson(bb.params)["controlPort"].is_object()) {
                     const std::string kind
                         = asJson(bb.params)["controlPort"].value("kind", std::string());
@@ -248,7 +256,7 @@ runSolverLoop(SolverLoopCtx& c)
                 // signals, so the roots callback must refresh the algebraic chain
                 // feeding it (a carrier / duty routed through gains, or a duty
                 // produced by a pid in ALGEBRAIC) before the surface is sampled.
-                if (bb.type == "relationalOperator") {
+                if (bb.type == "RelationalOperator") {
                     return true;
                 }
                 const size_t idx = static_cast<size_t>(bb.nid);
@@ -270,14 +278,14 @@ runSolverLoop(SolverLoopCtx& c)
         // cannot land between samples, and stopping AT the instant would make the
         // result depend on whether it falls on the sample grid. This covers a
         // TIME-only surface (a step source) and a comparator surface (lhs - rhs
-        // of a relationalOperator), both held constant so they never change sign.
+        // of a RelationalOperator), both held constant so they never change sign.
         // State events keep their localisation.
         std::vector<int> timeOnlyG;
         if (solverIsFixedRk) {
             std::function<void(const std::vector<Block>&, const std::vector<BlockState>&)> collect
                 = [&](const std::vector<Block>& bs, const std::vector<BlockState>& st) {
                       for (size_t i = 0; i < bs.size() && i < st.size(); ++i) {
-                          if ((bs[i].type == "step" || bs[i].type == "relationalOperator")
+                          if ((bs[i].type == "Step" || bs[i].type == "RelationalOperator")
                               && st[i].gOffset >= 0) {
                               for (int k = 0; k < st[i].gLength; ++k) {
                                   timeOnlyG.push_back(st[i].gOffset + k);
@@ -333,6 +341,22 @@ runSolverLoop(SolverLoopCtx& c)
             return true;
         };
     }
+    // ZeroCrossControl 'DisableAll': the backend gets no surfaces, so it never
+    // stops between steps to locate a crossing; the surfaces are checked at each
+    // major (output) step instead and an event fires there. 'UseLocalSettings'
+    // and 'EnableAll' locate every crossing (no block has a local setting).
+    const bool zcDisabled = (ng > 0) && diagram.contains("zeroCrossControl")
+        && diagram["zeroCrossControl"].is_string()
+        && diagram["zeroCrossControl"].get<std::string>() == "DisableAll";
+    std::function<bool(double, const double*, double*)> majorStepRoots;
+    std::vector<int> majorRootDirection;
+    if (zcDisabled) {
+        majorStepRoots = problem.roots;
+        majorRootDirection = problem.rootDirection;
+        problem.roots = nullptr;
+        problem.ng = 0;
+        problem.rootDirection.clear();
+    }
     problem.rhs = [&](double tt, const double* xin, double* xdotout) -> bool {
         ctx.t = ctx.tStart + tt; // solver time is relative to StartTime
         ctx.x = const_cast<double*>(xin);
@@ -357,7 +381,7 @@ runSolverLoop(SolverLoopCtx& c)
             algLoopTime = tt;
             return false; // abort the step; reported after the solve loop
         }
-        // Re-run OUTPUT: a feedthrough term (pid kp*u, biproper tf D*u, stateSpace
+        // Re-run OUTPUT: a feedthrough term (pid kp*u, biproper tf D*u, StateSpace
         // D) reads routing blocks (gain/sum/mux) that register only ALGEBRAIC,
         // i.e. are computed after the first OUTPUT pass; without this the
         // DERIVATIVE below would see a stale zero input.
@@ -410,7 +434,7 @@ runSolverLoop(SolverLoopCtx& c)
     // IDAS residual: a differential state (id = 1) contributes x' - f, an
     // algebraic one (id = 0) contributes g(x), which the block wrote into its
     // xdot slot during DERIVATIVE.
-    if ((solverName == "dae" || solverName == "idas") && nx > 0) {
+    if (daeBackend && nx > 0) {
         problem.id.assign(static_cast<size_t>(nx), 1.0);
         fillDaeIds(blocks, blockState, reg, variables, problem.id);
         problem.residual
@@ -507,11 +531,38 @@ runSolverLoop(SolverLoopCtx& c)
     time.push_back(ctx.tStart);
     double tReached = 0.0;
 
+    // ZeroCrossControl 'DisableAll': surface values at the last major step.
+    std::vector<double> gMajorPrev;
+    std::vector<double> gMajorNow;
+    if (zcDisabled) {
+        gMajorPrev.assign(static_cast<size_t>(ng), 0.0);
+        gMajorNow.assign(static_cast<size_t>(ng), 0.0);
+        majorStepRoots(0.0, xvec.data(), gMajorPrev.data());
+    }
+    auto majorStepCrossed = [&]() -> bool {
+        for (int i = 0; i < ng; ++i) {
+            const double a = gMajorPrev[static_cast<size_t>(i)];
+            const double b = gMajorNow[static_cast<size_t>(i)];
+            const bool sameSign = (a < 0.0 && b < 0.0) || (a > 0.0 && b > 0.0) || (a == b);
+            if (sameSign || (a == 0.0)) {
+                continue;
+            }
+            const int dir = (b > a) ? 1 : -1;
+            const int want = (i < (int)majorRootDirection.size())
+                ? majorRootDirection[static_cast<size_t>(i)]
+                : 0;
+            if (want == 0 || want == dir) {
+                return true;
+            }
+        }
+        return false;
+    };
+
     // DAE only: an implicit multistep corrector cannot solve the residual across
     // a hard source jump (step, square/pulse edges), so integration stops just
     // before each known switching instant and cold-restarts there (IDACalcIC).
     std::vector<double> discInstants;
-    const bool useDiscStops = (solverName == "dae" || solverName == "idas");
+    const bool useDiscStops = daeBackend;
     if (useDiscStops) {
         const double tEndAll = samples * dt;
         for (const Block& blk : blocks) {
@@ -717,6 +768,45 @@ runSolverLoop(SolverLoopCtx& c)
         }
         if (algLoopFailed) {
             break; // stop the output loop; the diagnostic is built below
+        }
+        if (zcDisabled) {
+            // A crossing detected at this major step (not located): the event
+            // fires at the step, as at a located root, then the solver restarts.
+            majorStepRoots(tout, xvec.data(), gMajorNow.data());
+            if (majorStepCrossed() && !eventIdx.empty()) {
+                ctx.t = ctx.tStart + tout;
+                ctx.x = xvec.data();
+                ctx.xdot = xdotvec.data();
+                ctx.nx = nx;
+                ctx.sideEffectFree = false; // committed pass, state may change
+                std::fill(outputs.begin(), outputs.end(), 0.0);
+                for (int i : outputIdx) {
+                    auto fn = reg.getHandler(blocks[i].type);
+                    if (fn) {
+                        fn(ctx, blocks[i], Phase::OUTPUT);
+                    }
+                }
+                resolveLabelSources();
+                if (!solveAlgebraicSystem()) {
+                    algLoopFailed = true;
+                    algLoopTime = tout;
+                }
+                for (int i : eventIdx) {
+                    auto fn = reg.getHandler(blocks[i].type);
+                    if (fn) {
+                        fn(ctx, blocks[i], Phase::EVENT);
+                    }
+                }
+                SimDiagnostic rdiag;
+                if (!backend->reinit(tout, xvec.data(), rdiag)) {
+                    return buildOutputJson("error",
+                        "solver reinit failed at t=" + doubleToStr(tout) + ": " + rdiag.message,
+                        time, blocks, blockState, inputIds, "");
+                }
+                backend->consistentInitialState(xvec.data());
+                majorStepRoots(tout, xvec.data(), gMajorNow.data());
+            }
+            gMajorPrev = gMajorNow;
         }
         recordAt(tout);
         runDiscreteUpdate(tout);

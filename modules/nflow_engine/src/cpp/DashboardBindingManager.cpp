@@ -8,6 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #include "DashboardBindingManager.hpp"
+#include "DashboardTypes.hpp"
 #include <algorithm>
 #include <cctype>
 #include <stdexcept>
@@ -15,19 +16,9 @@
 namespace Nelson::NFlow {
 //=============================================================================
 static bool
-isDashboardObserver(const std::string& type)
-{
-    return type == "dashboardScope" || type == "dashboardDisplay" || type == "dashboardGauge"
-        || type == "dashboardHalfGauge" || type == "dashboardQuarterGauge"
-        || type == "dashboardLinearGauge" || type == "dashboardLamp"
-        || type == "dashboardMultiStateImage";
-}
-//=============================================================================
-static bool
 isDashboardControl(const std::string& type)
 {
-    return type.rfind("dashboard", 0) == 0 && !isDashboardObserver(type)
-        && type != "dashboardCallbackButton";
+    return isDashboardControlType(type) && type != "CallbackButton";
 }
 //=============================================================================
 // A dashboard binding is a JSON object. A missing or null Binding means the
@@ -248,7 +239,7 @@ validateOne(Block& block, BlockState* dashboardState, std::vector<Block>& blocks
     if (kind.empty()) {
         return true;
     }
-    if (isDashboardObserver(block.type)) {
+    if (isDashboardObserverType(block.type)) {
         if (kind != "signal") {
             error = diagnostic(block, "observer requires a signal target");
             return false;
@@ -265,7 +256,7 @@ validateOne(Block& block, BlockState* dashboardState, std::vector<Block>& blocks
             return false;
         }
         const int width = target->outWidth(port);
-        if (block.type != "dashboardScope" && block.type != "dashboardDisplay" && width != 1) {
+        if (block.type != "DashboardScope" && block.type != "DashboardDisplay" && width != 1) {
             error = diagnostic(block, "target signal must be scalar");
             return false;
         }
@@ -321,7 +312,7 @@ validateDashboardLevel(std::vector<Block>& levelBlocks, std::vector<BlockState>&
         BlockState* state = block.nid >= 0 && block.nid < static_cast<BlockId>(levelStates.size())
             ? &levelStates[block.nid]
             : nullptr;
-        if (block.type.rfind("dashboard", 0) == 0) {
+        if (isDashboardType(block.type)) {
             DashboardBindingDiagnostic error;
             if (!validateOne(block, state, rootBlocks, rootStates, variables, error)) {
                 errors.push_back(std::move(error));

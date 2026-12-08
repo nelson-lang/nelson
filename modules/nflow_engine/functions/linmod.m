@@ -23,10 +23,12 @@ function [A, B, C, D] = linmod(model, x0, u0)
   %   solver assembles:
   %       A = d(xdot)/dx   (nx-by-nx)      B = d(xdot)/du   (nx-by-nu)
   %       C = dy/dx        (ny-by-nx)      D = dy/du        (ny-by-nu)
-  %   where x is the packed continuous state, u the external-port Label Source
-  %   inputs (isExternalPort), and y the Label Sink outputs. A linear model
-  %   linearizes to itself. An input that should participate in B / D must be an
-  %   external-port Label Source; internal goto/from routing does not count.
+  %   where x is the packed continuous state, u the inputs of the model (its
+  %   root Inport blocks, in the order of their Port parameter) and y its
+  %   outputs (its root Outport blocks, in the order of their Port
+  %   parameter). A linear model linearizes to itself. An input that should
+  %   participate in B / D must be a root Inport; Goto / From routing does not
+  %   count.
   %
   %   Both top-level (flat) models and continuous states nested inside
   %   subsystems are supported: a nested state's coupling to the external inputs

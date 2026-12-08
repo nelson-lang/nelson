@@ -9,9 +9,12 @@
 //=============================================================================
 #include "NFlowModelDocument.hpp"
 #include "NFlowBlockCatalog.hpp"
+#include "BlockTypeRenames.hpp"
 #include "RouterEngine.hpp"
 #include "FieldNames.hpp"
+#include "NFlowPortBlocks.hpp"
 #include "NFlowFormatMigration.hpp"
+#include "NFlowSolverNames.hpp"
 #include <algorithm>
 #include <cmath>
 #include <functional>
@@ -27,9 +30,7 @@ namespace Nelson::NFlow {
 // block-parameter constant nflow::kFormat ("Format", display block): the file
 // key is lowercase and identifies the schema generation a reader keys on.
 static constexpr const char* kFileFormatKey = "format";
-static constexpr const char* kCurrentFileFormat = "nflow-3";
-// Previous generation, still read: migrated in memory to the current one.
-static constexpr const char* kPreviousFileFormat = "nflow-2";
+static constexpr const char* kCurrentFileFormat = kCurrentDiagramFormat;
 // Root key of the model start time (StartTime), added by nflow-3.
 static constexpr const char* kStartTimeKey = "startTime";
 //=============================================================================
@@ -45,6 +46,138 @@ static bool
 inputOccupiedIn(const json& container, const std::string& leaf, int toIndex0);
 static void
 computeLayeredLayout(json& blocks, const json* connections);
+//=============================================================================
+// Stable key order. nlohmann::json sorts object keys, so the written order is
+// rebuilt: first the keys of the loaded text in their order, then the keys the
+// format defines in their canonical order (the editor writes the same), then
+// any other key alphabetically. Array elements are matched to the loaded text
+// by their "id" when they have one (blocks), else by position.
+//=============================================================================
+enum class KeyOrderKind
+{
+    Root,
+    Block,
+    Connection,
+    Other
+};
+//=============================================================================
+static const std::vector<std::string>&
+canonicalKeys(KeyOrderKind kind)
+{
+    static const std::vector<std::string> root = { "version", "format", "metadata", "license",
+        "comments", "name", "blocks", "connections", "variables", "runtime", "startTime",
+        "sampleTime", "autoRoute", "locked", "busTypes", "enumTypes", "parameters", "solver",
+        "relTol", "absTol", "maxStep", "minStep", "initialStep", "zeroCrossControl", "realTime",
+        "stopFcn", "canvasBackground", "physicalWires" };
+    static const std::vector<std::string> block
+        = { "id", "type", "x", "y", "rotation", "inputs", "outputs", "params" };
+    static const std::vector<std::string> connection
+        = { "from", "to", "fromIndex", "toIndex", "label", "labelOffset", "points" };
+    static const std::vector<std::string> none;
+    switch (kind) {
+    case KeyOrderKind::Root:
+        return root;
+    case KeyOrderKind::Block:
+        return block;
+    case KeyOrderKind::Connection:
+        return connection;
+    default:
+        return none;
+    }
+}
+//=============================================================================
+static nlohmann::ordered_json
+orderedLike(const json& value, const nlohmann::ordered_json* hint, KeyOrderKind kind);
+//=============================================================================
+static KeyOrderKind
+childKind(const std::string& key, const json& child)
+{
+    (void)child;
+    if (key == "blocks") {
+        return KeyOrderKind::Block;
+    }
+    if (key == "connections") {
+        return KeyOrderKind::Connection;
+    }
+    return KeyOrderKind::Other;
+}
+//=============================================================================
+static nlohmann::ordered_json
+orderedArray(const json& value, const nlohmann::ordered_json* hint, KeyOrderKind elementKind)
+{
+    const bool hasHint = hint != nullptr && hint->is_array();
+    std::unordered_map<std::string, const nlohmann::ordered_json*> byId;
+    if (hasHint) {
+        for (const auto& h : *hint) {
+            if (h.is_object()) {
+                auto it = h.find("id");
+                if (it != h.end() && it->is_string()) {
+                    byId.emplace(it->get<std::string>(), &h);
+                }
+            }
+        }
+    }
+    nlohmann::ordered_json out = nlohmann::ordered_json::array();
+    for (size_t i = 0; i < value.size(); ++i) {
+        const json& element = value[i];
+        const nlohmann::ordered_json* elementHint = nullptr;
+        if (hasHint) {
+            auto id = element.is_object() ? element.find("id") : element.end();
+            if (element.is_object() && id != element.end() && id->is_string()) {
+                auto found = byId.find(id->get<std::string>());
+                elementHint = found == byId.end() ? nullptr : found->second;
+            } else if (i < hint->size()) {
+                elementHint = &(*hint)[i];
+            }
+        }
+        out.push_back(orderedLike(element, elementHint, elementKind));
+    }
+    return out;
+}
+//=============================================================================
+static nlohmann::ordered_json
+orderedLike(const json& value, const nlohmann::ordered_json* hint, KeyOrderKind kind)
+{
+    if (value.is_array()) {
+        return orderedArray(value, hint, kind == KeyOrderKind::Root ? KeyOrderKind::Other : kind);
+    }
+    if (!value.is_object()) {
+        return nlohmann::ordered_json::parse(value.dump());
+    }
+    const bool hasHint = hint != nullptr && hint->is_object();
+    nlohmann::ordered_json out = nlohmann::ordered_json::object();
+    auto put = [&](const std::string& key) {
+        if (out.contains(key)) {
+            return;
+        }
+        auto it = value.find(key);
+        if (it == value.end()) {
+            return;
+        }
+        const nlohmann::ordered_json* childHint = nullptr;
+        if (hasHint) {
+            auto h = hint->find(key);
+            childHint = h == hint->end() ? nullptr : &(*h);
+        }
+        if (it->is_array()) {
+            out[key] = orderedArray(*it, childHint, childKind(key, *it));
+        } else {
+            out[key] = orderedLike(*it, childHint, KeyOrderKind::Other);
+        }
+    };
+    if (hasHint) {
+        for (auto h = hint->begin(); h != hint->end(); ++h) {
+            put(h.key());
+        }
+    }
+    for (const std::string& key : canonicalKeys(kind)) {
+        put(key);
+    }
+    for (auto it = value.begin(); it != value.end(); ++it) {
+        put(it.key());
+    }
+    return out;
+}
 //=============================================================================
 static std::string
 jsonScalarToString(const json& v)
@@ -95,6 +228,10 @@ NFlowModelDocument::fromJsonString(
         err = "Error parsing .nflow model content.";
         return false;
     }
+    if (!parsed.is_object()) {
+        err = "The file is not an NFlow model: its content is not a JSON object.";
+        return false;
+    }
     if (!checkDiagramFormat(parsed, err)) {
         return false;
     }
@@ -108,6 +245,11 @@ NFlowModelDocument::fromJsonString(
     out.m_name = name;
     out.m_diagram[nflow::kName] = name;
     out.m_dirty = false;
+    try {
+        out.m_keyOrder = nlohmann::ordered_json::parse(jsonText);
+    } catch (const nlohmann::ordered_json::exception&) {
+        out.m_keyOrder = nullptr;
+    }
     return true;
 }
 //=============================================================================
@@ -215,6 +357,27 @@ NFlowModelDocument::replaceDiagram(const json& next, ChangeOrigin origin, std::s
     return true;
 }
 //=============================================================================
+bool
+NFlowModelDocument::replaceDiagramText(
+    const std::string& jsonText, ChangeOrigin origin, std::string& err)
+{
+    json next;
+    nlohmann::ordered_json order;
+    try {
+        next = json::parse(jsonText);
+        order = nlohmann::ordered_json::parse(jsonText);
+    } catch (const std::exception&) {
+        err = "Error parsing .nflow model content.";
+        return false;
+    }
+    std::lock_guard<std::recursive_mutex> lk(m_mutex);
+    if (!replaceDiagram(next, origin, err)) {
+        return false;
+    }
+    m_keyOrder = std::move(order);
+    return true;
+}
+//=============================================================================
 const json&
 NFlowModelDocument::diagram() const
 {
@@ -318,6 +481,17 @@ NFlowModelDocument::findBlock(const std::string& blockName) const
 }
 //=============================================================================
 bool
+NFlowModelDocument::blockPortCounts(const std::string& blockName, int& inputs, int& outputs) const
+{
+    const nlohmann::json* block = findBlock(blockName);
+    if (block == nullptr) {
+        return false;
+    }
+    instancePortCount(*block, inputs, outputs);
+    return true;
+}
+//=============================================================================
+bool
 NFlowModelDocument::hasBlock(const std::string& blockName) const
 {
     std::lock_guard<std::recursive_mutex> lk(m_mutex);
@@ -335,6 +509,27 @@ NFlowModelDocument::blockNames() const
     return names;
 }
 //=============================================================================
+// The Inport (or Outport) blocks of one level renumbered 1..N, in their Port
+// order: called after one of them was deleted.
+static void
+renumberPortBlocks(json& container, const std::string& type)
+{
+    if (!container.contains(nflow::kBlocks) || !container[nflow::kBlocks].is_array()) {
+        return;
+    }
+    const auto ports = nflow::portBlocks(container, type == nflow::kInport);
+    int n = 0;
+    for (const nflow::PortBlockRef& port : ports) {
+        json* b = findBlockInDiagram(container, port.id);
+        if (b != nullptr) {
+            if (!b->contains(nflow::kParams) || !(*b)[nflow::kParams].is_object()) {
+                (*b)[nflow::kParams] = json::object();
+            }
+            (*b)[nflow::kParams][nflow::kPort] = ++n;
+        }
+    }
+}
+//=============================================================================
 bool
 NFlowModelDocument::addBlock(const std::string& source, const std::string& blockName,
     bool makeUnique, std::string& outName, std::string& err)
@@ -346,6 +541,11 @@ NFlowModelDocument::addBlock(const std::string& source, const std::string& block
     if (!NFlowBlockCatalog::instance().resolveType(source, type, ambiguous)) {
         err = ambiguous ? ("Ambiguous block source: " + source)
                         : ("Unknown block source: " + source);
+        // An old type name ("gain" or "math/Gain") gives the new one.
+        const std::string renamed = renamedBlockTypeMessage(source.substr(source.rfind('/') + 1));
+        if (!ambiguous && !renamed.empty()) {
+            err += ". " + renamed;
+        }
         return false;
     }
     // The destination may be a nested "Sub/.../leaf" path: resolve the
@@ -378,6 +578,18 @@ NFlowModelDocument::addBlock(const std::string& source, const std::string& block
     block[nflow::kY] = 100;
     block[nflow::kRotation] = 0;
     block[nflow::kParams] = entry ? entry->defaultParams : json::object();
+    // A new Inport / Outport is the last port of its level: Port = max + 1.
+    if (nflow::isPortBlockType(type)) {
+        int last = 0;
+        for (const auto& other : (*container)[nflow::kBlocks]) {
+            if (other.value(nflow::kType, std::string()) == type && other.contains(nflow::kParams)
+                && other[nflow::kParams].is_object() && other[nflow::kParams].contains(nflow::kPort)
+                && other[nflow::kParams][nflow::kPort].is_number()) {
+                last = std::max(last, other[nflow::kParams][nflow::kPort].get<int>());
+            }
+        }
+        block[nflow::kParams][nflow::kPort] = last + 1;
+    }
     (*container)[nflow::kBlocks].push_back(std::move(block));
     // Report the leaf under its parent path so the caller can address it.
     auto slash = blockName.rfind('/');
@@ -396,10 +608,12 @@ NFlowModelDocument::deleteBlock(const std::string& blockName, std::string& err)
     if (!container) {
         return false;
     }
-    if (findBlockInDiagram(*container, leaf) == nullptr) {
+    const json* doomed = findBlockInDiagram(*container, leaf);
+    if (doomed == nullptr) {
         err = "No block named '" + leaf + "'.";
         return false;
     }
+    const std::string doomedType = doomed->value(nflow::kType, std::string());
     auto& blocks = (*container)[nflow::kBlocks];
     blocks.erase(std::remove_if(blocks.begin(), blocks.end(),
                      [&](const json& b) { return b.value(nflow::kId, std::string()) == leaf; }),
@@ -411,6 +625,10 @@ NFlowModelDocument::deleteBlock(const std::string& blockName, std::string& err)
                             || c.value(nflow::kTo, std::string()) == leaf;
                     }),
         conns.end());
+    // The other ports of the same kind close the gap (Port 1..N).
+    if (nflow::isPortBlockType(doomedType)) {
+        renumberPortBlocks(*container, doomedType);
+    }
     markMutated(ChangeOrigin::Script);
     return true;
 }
@@ -646,6 +864,23 @@ modelKeyToJson(const std::string& key)
     if (key == "MaxStep") {
         return "maxStep";
     }
+    if (key == "MinStep") {
+        return "minStep";
+    }
+    if (key == "InitialStep") {
+        return "initialStep";
+    }
+    if (key == "ZeroCrossControl") {
+        return "zeroCrossControl";
+    }
+    // FixedStep is the base step of a fixed-step run: the model sample time.
+    if (key == "FixedStep") {
+        return nflow::kSampleTime;
+    }
+    // Derived from the solver, never stored.
+    if (key == "SolverType") {
+        return "solver";
+    }
     if (key == "ScreenColor") {
         return "canvasBackground";
     }
@@ -675,9 +910,47 @@ NFlowModelDocument::setModelParam(
     }
     if (key == "AutoRoute" || key == "Locked") {
         m_diagram[jsonKey] = (value == "on" || value == "true" || value == "1");
-    } else if (key == "RelTol" || key == "AbsTol" || key == "MaxStep") {
-        // Numeric solver tolerances: store as numbers so the engine reads them
-        // (SimEngine expects diagram["relTol"] etc. to be JSON numbers).
+    } else if (key == "Solver") {
+        // Any name of the solver-name table (an NFlow name or a de facto standard
+        // name, stored as written); '' removes the field (default solver).
+        if (!Nelson::NFlow::isKnownSolverName(value)) {
+            err = "Unknown solver '" + value
+                + "'. Expected one of: " + Nelson::NFlow::acceptedSolverNamesText() + ".";
+            return false;
+        }
+        if (value.empty()) {
+            m_diagram.erase(jsonKey);
+        } else {
+            m_diagram[jsonKey] = value;
+        }
+    } else if (key == "SolverType") {
+        // Derived from the solver. A different type selects the default solver of
+        // that type ('ode45' for Variable-step, 'auto' for Fixed-step), as a
+        // following 'Solver' pair then refines.
+        if (value != "Fixed-step" && value != "Variable-step") {
+            err = "Model parameter 'SolverType' must be 'Fixed-step' or 'Variable-step'.";
+            return false;
+        }
+        const std::string current = (m_diagram.contains(jsonKey) && m_diagram[jsonKey].is_string())
+            ? m_diagram[jsonKey].get<std::string>()
+            : std::string();
+        const Nelson::NFlow::SolverNameInfo info = Nelson::NFlow::resolveSolverName(current);
+        const bool wantFixed = (value == "Fixed-step");
+        if (info.known && info.fixedStep == wantFixed) {
+            return true; // already of that type: nothing changes
+        }
+        m_diagram[jsonKey] = wantFixed ? "auto" : "ode45";
+    } else if (key == "ZeroCrossControl") {
+        if (!Nelson::NFlow::isZeroCrossControlValue(value)) {
+            err = "Model parameter 'ZeroCrossControl' must be 'UseLocalSettings', 'EnableAll' or "
+                  "'DisableAll'.";
+            return false;
+        }
+        m_diagram[jsonKey] = value;
+    } else if (key == "RelTol" || key == "AbsTol" || key == "MaxStep" || key == "MinStep"
+        || key == "InitialStep") {
+        // Numeric solver tolerances and step bounds: store as numbers so the engine
+        // reads them (SimEngine expects diagram["relTol"] etc. to be JSON numbers).
         try {
             size_t consumed = 0;
             double d = std::stod(value, &consumed);
@@ -685,12 +958,17 @@ NFlowModelDocument::setModelParam(
                 err = "Model parameter '" + key + "' must be a number.";
                 return false;
             }
+            if ((key == "MinStep" || key == "InitialStep") && !(d >= 0.0)) {
+                err = "Model parameter '" + key + "' must be greater than or equal to 0.";
+                return false;
+            }
             m_diagram[jsonKey] = d;
         } catch (...) {
             err = "Model parameter '" + key + "' must be a number.";
             return false;
         }
-    } else if (key == "StopTime" || key == "SampleTime" || key == "StartTime") {
+    } else if (key == "StopTime" || key == "SampleTime" || key == "StartTime"
+        || key == "FixedStep") {
         // Numeric timing params: store as JSON numbers so the engine honors them.
         // A stringified sampleTime/runtime is ignored and the default step is used
         // instead. Integral values are stored as integers to match the hand-authored
@@ -742,8 +1020,22 @@ NFlowModelDocument::getModelParam(
         err = "Unknown model parameter '" + key + "'.";
         return false;
     }
+    if (key == "SolverType") {
+        // The type of the stored solver name; an absent (default) or unknown
+        // solver runs the fixed-step loop.
+        const std::string solver = (m_diagram.contains(jsonKey) && m_diagram[jsonKey].is_string())
+            ? m_diagram[jsonKey].get<std::string>()
+            : std::string();
+        const Nelson::NFlow::SolverNameInfo info = Nelson::NFlow::resolveSolverName(solver);
+        outValue = Nelson::NFlow::solverTypeName(!info.known || info.fixedStep);
+        return true;
+    }
     if (m_diagram.contains(jsonKey)) {
         outValue = jsonScalarToString(m_diagram[jsonKey]);
+        return true;
+    }
+    if (key == "ZeroCrossControl") {
+        outValue = "UseLocalSettings"; // the default when the field is absent
         return true;
     }
     outValue = "";
@@ -787,15 +1079,20 @@ NFlowModelDocument::addLine(const std::string& fromBlock, int fromPort, const st
         err = "Port numbers are 1-based and must be positive.";
         return false;
     }
-    const BlockCatalogEntry* srcEntry
-        = NFlowBlockCatalog::instance().find(src->value(nflow::kType, std::string()));
-    const BlockCatalogEntry* dstEntry
-        = NFlowBlockCatalog::instance().find(dst->value(nflow::kType, std::string()));
-    if (srcEntry && fromPort > srcEntry->outputCount) {
+    // The ports of these instances (a SubSystem's from its Inport / Outport
+    // blocks, a Sum's from its Inputs...), else of their catalog entries.
+    int srcIn = 0, srcOut = 0, dstIn = 0, dstOut = 0;
+    instancePortCount(*src, srcIn, srcOut);
+    instancePortCount(*dst, dstIn, dstOut);
+    const bool srcKnown
+        = NFlowBlockCatalog::instance().find(src->value(nflow::kType, std::string())) != nullptr;
+    const bool dstKnown
+        = NFlowBlockCatalog::instance().find(dst->value(nflow::kType, std::string())) != nullptr;
+    if (srcKnown && fromPort > srcOut) {
         err = "Output port " + std::to_string(fromPort) + " does not exist on '" + fromLeaf + "'.";
         return false;
     }
-    if (dstEntry && toPort > dstEntry->inputCount) {
+    if (dstKnown && toPort > dstIn) {
         err = "Input port " + std::to_string(toPort) + " does not exist on '" + toLeaf + "'.";
         return false;
     }
@@ -883,7 +1180,10 @@ NFlowModelDocument::connectBlocks(const std::string& src, const std::string& dst
     }
     const BlockCatalogEntry* dstEntry
         = NFlowBlockCatalog::instance().find(dstBlock->value(nflow::kType, std::string()));
-    int inputCount = dstEntry ? dstEntry->inputCount : 1;
+    int inputCount = 1, outputCount = 0;
+    if (dstEntry) {
+        instancePortCount(*dstBlock, inputCount, outputCount);
+    }
     for (int i = 0; i < inputCount; ++i) {
         if (!inputOccupiedIn(*dstContainer, dstLeaf, i)) {
             return addLine(src, 1, dst, i + 1, true, err);
@@ -984,7 +1284,12 @@ NFlowModelDocument::setLineName(const std::string& fromBlock, int fromPort,
     for (auto& c : (*fromContainer)[nflow::kConnections]) {
         if (c.value(nflow::kFrom, std::string()) == fromLeaf && c.value(nflow::kFromIndex, -1) == fi
             && c.value(nflow::kTo, std::string()) == toLeaf && c.value(nflow::kToIndex, -1) == ti) {
-            c["name"] = name;
+            // The signal name is the connection's "label" (an empty name removes it).
+            if (name.empty()) {
+                c.erase(nflow::kConnectionLabel);
+            } else {
+                c[nflow::kConnectionLabel] = name;
+            }
             markMutated(ChangeOrigin::Script);
             return true;
         }
@@ -1014,7 +1319,7 @@ NFlowModelDocument::getLineName(const std::string& fromBlock, int fromPort,
     for (const auto& c : (*fromContainer)[nflow::kConnections]) {
         if (c.value(nflow::kFrom, std::string()) == fromLeaf && c.value(nflow::kFromIndex, -1) == fi
             && c.value(nflow::kTo, std::string()) == toLeaf && c.value(nflow::kToIndex, -1) == ti) {
-            outName = c.value("name", std::string());
+            outName = c.value(nflow::kConnectionLabel, std::string());
             return true;
         }
     }
@@ -1107,8 +1412,8 @@ NFlowModelDocument::rerouteSystem(
             w = b[nflow::kParams].value("width", w);
             h = b[nflow::kParams].value("height", h);
         }
-        const int nin = entry ? entry->inputCount : 0;
-        const int nout = entry ? entry->outputCount : 0;
+        int nin = 0, nout = 0;
+        instancePortCount(b, nin, nout);
         json ports = json::array();
         for (int i = 0; i < nin; ++i) {
             ports.push_back(
@@ -1145,9 +1450,19 @@ NFlowModelDocument::rerouteSystem(
     const json& routes = result["routes"];
     json& conns = (*container)[nflow::kConnections];
     for (size_t i = 0; i < conns.size() && i < routes.size(); ++i) {
-        if (routes[i].is_array()) {
-            conns[i]["waypoints"] = routes[i];
+        if (!routes[i].is_array()) {
+            continue;
         }
+        // The file form of a route: [x, y], or [x, y, 1] for a pinned point.
+        json points = json::array();
+        for (const auto& pt : routes[i]) {
+            json p = json::array({ pt.value("x", 0.0), pt.value("y", 0.0) });
+            if (pt.value("pin", false)) {
+                p.push_back(1);
+            }
+            points.push_back(std::move(p));
+        }
+        conns[i][nflow::kPoints] = std::move(points);
     }
     markMutated(ChangeOrigin::Script);
     return true;
@@ -1157,45 +1472,25 @@ std::string
 NFlowModelDocument::toJsonString() const
 {
     std::lock_guard<std::recursive_mutex> lk(m_mutex);
-    return m_diagram.dump(2) + "\n";
+    const nlohmann::ordered_json* hint = m_keyOrder.is_object() ? &m_keyOrder : nullptr;
+    return orderedLike(m_diagram, hint, KeyOrderKind::Root).dump(2) + "\n";
 }
 //=============================================================================
-// Format gate and migration dispatch point. A missing "format" means a file
-// predating the identifier and is read as nflow-2. An nflow-2 model is migrated
-// in memory to nflow-3 (the keys nflow-3 adds default to the nflow-2 behavior:
-// startTime 0, no unit, no enumerated type; the sine Frequency goes from Hz to
-// rad/s), so saving it writes nflow-3.
+// Format gate: the document is brought to the current format by the single
+// migration entry point (migrateDiagram), which refuses a format NFlow does not
+// read. A document without "format" is a current document. startTime is
+// optional in a file: absent means 0.
 static bool
 checkDiagramFormat(json& diagram, std::string& err)
 {
-    std::string fmt;
-    if (diagram.contains(kFileFormatKey) && diagram[kFileFormatKey].is_string()) {
-        fmt = diagram[kFileFormatKey].get<std::string>();
-    }
-    if (fmt.empty() || fmt == kPreviousFileFormat) {
-        migrateLegacyDiagram(diagram);
-    }
-    if (fmt.empty() || fmt == kPreviousFileFormat || fmt == kCurrentFileFormat) {
-        diagram[kFileFormatKey] = kCurrentFileFormat;
-        // startTime is optional in a file: absent means 0.
-        if (!diagram.contains(kStartTimeKey)) {
-            diagram[kStartTimeKey] = 0;
-        }
-        return true;
-    }
-    if (fmt == "nflow-1" || fmt == "nblock-1") {
-        err = "Unsupported legacy format '" + fmt + "'; only nflow-2 and nflow-3 are supported.";
+    if (!migrateDiagram(diagram, err)) {
         return false;
     }
-    if (fmt == "nblock-2") {
-        err = "'nblock-2' describes a reusable block (.nblock), not a model; use it from the "
-              "block library instead.";
-        return false;
+    diagram[kFileFormatKey] = kCurrentFileFormat;
+    if (!diagram.contains(kStartTimeKey)) {
+        diagram[kStartTimeKey] = 0;
     }
-    err = "Unsupported model format '" + fmt
-        + "'. This file was probably written by a newer version of nflow; this version reads "
-          "formats up to 'nflow-3'.";
-    return false;
+    return true;
 }
 //=============================================================================
 static std::vector<std::string>

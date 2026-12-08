@@ -8,6 +8,10 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function documentJson = prepareModelJson(documentJson)
+  % The model is first brought to the current format (a format NFlow does
+  % not read raises Nelson:nflow_engine:unsupportedFormatVersion), so the
+  % expansions below see the current block names.
+  documentJson = __nflow_migrate_format__(documentJson);
   documentJson = NFlow.internal.expandModelica(documentJson);
   documentJson = NFlow.internal.acausalExpand(documentJson);
   documentJson = NFlow.internal.planarExpand(documentJson);

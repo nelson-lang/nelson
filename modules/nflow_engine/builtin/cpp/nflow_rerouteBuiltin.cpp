@@ -21,7 +21,7 @@ namespace Nelson::NFlowGateway {
 //=============================================================================
 // nflow_reroute(sys [, width, height])
 //   Recompute the wire routes of a (sub)system with the router and store the
-//   waypoints on each connection. sys is 'model' or
+//   points on each connection. sys is 'model' or
 //   'model/Sub[/Inner]'. The optional canvas size defaults to 4000 x 4000.
 //=============================================================================
 ArrayOfVector

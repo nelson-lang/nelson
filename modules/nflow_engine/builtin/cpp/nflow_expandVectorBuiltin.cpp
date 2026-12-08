@@ -19,7 +19,7 @@ using namespace Nelson;
 // __nflow_expand_vector__(diagramJson) -> expandedDiagramJson
 // Vector -> scalar diagram expansion used by code generation. Exposed for tests:
 // the expanded diagram must simulate identically to the vector input. Returns an
-// "error" object on an unsupported block (e.g. a vector matmul).
+// "error" object on an unsupported block (e.g. a vector matrix Product).
 //=============================================================================
 ArrayOfVector
 Nelson::NFlowGateway::nflow_expandVectorBuiltin(int nLhs, const ArrayOfVector& argIn)

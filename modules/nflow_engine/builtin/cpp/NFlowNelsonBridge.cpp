@@ -13,6 +13,7 @@
 #include <mutex>
 #include <thread>
 #include "NFlowNelsonBridge.hpp"
+#include "NFlowBuiltinHelpers.hpp"
 #include "NFlowWorkspaceIO.hpp"
 #include "NelsonWorkspaceBridge.hpp"
 #include "ArrayOf.hpp"
@@ -524,33 +525,33 @@ namespace NFlowGateway {
     }
     //=============================================================================
     std::string
-    nflowSspImportViaInterpreter(
-        const std::string& sspPath, const std::string& destinationDir, std::string& errorMessage)
+    nflowImportViaInterpreter(
+        const std::string& srcPath, const std::string& destinationDir, std::string& errorMessage)
     {
         errorMessage.clear();
         std::string nflowPath;
         bool delivered = runViaInterpreter([&](Evaluator* e) {
             try {
                 ArrayOfVector args;
-                args << ArrayOf::characterArray(sspPath);
+                args << ArrayOf::characterArray(srcPath);
                 if (!destinationDir.empty()) {
                     args << ArrayOf::characterArray(destinationDir);
                 }
-                ArrayOfVector out
-                    = fevalCall(e, ArrayOf::characterArray("NFlow.ssp.import"), args, 1);
+                ArrayOfVector out = fevalCall(
+                    e, ArrayOf::characterArray("NFlow.internal.importModelFile"), args, 1);
                 if (!out.empty() && out[0].isRowVectorCharacterArray()) {
                     nflowPath = out[0].asUtf8String();
                 } else if (!out.empty() && out[0].isScalarStringArray()) {
                     nflowPath = out[0].asUtf8String();
                 } else {
-                    errorMessage = "SSP import returned no model path.";
+                    errorMessage = "The import returned no model path.";
                 }
             } catch (NelsonException& ex) {
                 errorMessage = wstring_to_utf8(ex.what());
             } catch (const std::exception& ex) {
                 errorMessage = ex.what();
             } catch (...) {
-                errorMessage = "SSP import failed with an unknown error.";
+                errorMessage = "The import failed with an unknown error.";
             }
         });
         if (!delivered && errorMessage.empty()) {
@@ -904,6 +905,9 @@ namespace NFlowGateway {
     nflow::CodegenPipelineHooks
     makeInterpreterCodegenHooks()
     {
+        // Every caller of the pipeline (the builtins, the editor) needs the
+        // block catalog for the parameter checks.
+        ensureCatalogLoaded();
         nflow::CodegenPipelineHooks hooks;
         hooks.resolveWorkspaceInputs = [](std::string& diagramJson, std::string& err) {
             return NFlow::resolveWorkspaceInputs(diagramJson, err);

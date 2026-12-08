@@ -21,6 +21,7 @@
 #include "SimEngineSchedule.hpp" // per-phase block schedules + algebraic ordering
 #include "SimEngineMultirate.hpp" // base-step refinement + multi-rate table
 #include "SimEngineRuntime.hpp" // progress pacing + solver/coupling config
+#include "NFlowSolverNames.hpp" // the single solver-name table
 #include "SimEngineTopology.hpp" // model topology (blocks, layout, wiring)
 #include "SimEngineInit.hpp" // INIT phase + conditional-subsystem validation
 #include "SimEngineLabels.hpp" // goto/from label source resolution
@@ -65,9 +66,6 @@ namespace Nelson {
 //=============================================================================
 namespace NFlow {
     //=============================================================================
-    static void
-    applyCommentedBlocks(json& diagram);
-    //=============================================================================
     static std::once_flag s_builtinsOnce;
     void
     ensureBuiltinsRegistered()
@@ -91,13 +89,27 @@ namespace NFlow {
                 + "\",\"scopes\":[]}";
         }
 
-        // "on" blocks are removed from the run; "through" blocks are bypassed.
-        applyCommentedBlocks(diagram);
+        // A de facto standard solver name runs its NFlow solver: normalize it once,
+        // here, so every later reader sees the canonical name. A substituted
+        // method is reported in the result ('warnings'), never silently.
+        json runWarnings = json::array();
+        if (diagram.contains("solver") && diagram["solver"].is_string()) {
+            const SolverNameInfo solverInfo
+                = resolveSolverName(diagram["solver"].get<std::string>());
+            if (solverInfo.known) {
+                if (solverInfo.substituted) {
+                    runWarnings.push_back({ { "code", "solverSubstituted" },
+                        { "message", solverSubstitutionMessage(solverInfo) } });
+                }
+                diagram["solver"] = solverInfo.canonical;
+            }
+        }
 
         // Variant subsystems take their active choice and model references the
-        // referenced model, both as plain subsystems.
+        // referenced model, both as plain subsystems; commented blocks are
+        // removed ("on") or bypassed ("through"), at every level of the result.
         {
-            const std::string structuralError = applyStructuralBlocks(diagram);
+            const std::string structuralError = resolveDiagramStructure(diagram);
             if (!structuralError.empty()) {
                 json err = { { "status", "error" }, { "reason", structuralError },
                     { "scopes", json::array() } };
@@ -253,10 +265,42 @@ namespace NFlow {
             const std::string badSolver = unknownSolverName(diagram);
             if (!badSolver.empty()) {
                 return buildOutputJson("error",
-                    "unknown solver '" + badSolver
-                        + "'; expected one of discrete, ode1, ode4, ode45, variableStiff, "
-                          "variableNonstiff, cvodesBdf, cvodesAdams, dae, idas",
+                    "unknown solver '" + badSolver + "'; expected one of "
+                        + acceptedSolverNamesText(),
                     noTime, blocks, blockState, inputIds, "");
+            }
+            // Variable-step configuration (MinStep, InitialStep, ZeroCrossControl):
+            // a wrong value is an error naming the field, never a silent default.
+            for (const char* key : { "minStep", "initialStep" }) {
+                if (diagram.contains(key) && !diagram[key].is_null()
+                    && !(diagram[key].is_number() && diagram[key].get<double>() >= 0.0)) {
+                    return buildOutputJson("error",
+                        std::string("'") + key + "' must be a number greater than or equal to 0",
+                        noTime, blocks, blockState, inputIds, "");
+                }
+            }
+            if (diagram.contains("minStep") && diagram["minStep"].is_number()
+                && diagram.contains("maxStep") && diagram["maxStep"].is_number()
+                && diagram["maxStep"].get<double>() > 0.0
+                && diagram["minStep"].get<double>() > diagram["maxStep"].get<double>()) {
+                return buildOutputJson("error", "'minStep' must not be greater than 'maxStep'",
+                    noTime, blocks, blockState, inputIds, "");
+            }
+            if (diagram.contains("zeroCrossControl") && !diagram["zeroCrossControl"].is_null()
+                && !(diagram["zeroCrossControl"].is_string()
+                    && isZeroCrossControlValue(diagram["zeroCrossControl"].get<std::string>()))) {
+                return buildOutputJson("error",
+                    "'zeroCrossControl' must be 'UseLocalSettings', 'EnableAll' or 'DisableAll'",
+                    noTime, blocks, blockState, inputIds, "");
+            }
+            // Timing fields are numbers in the format: a text value ("10") used to
+            // be ignored silently (10 s, 0.01 s). Reject it and name the field.
+            for (const char* key :
+                { nflow::kSampleTime, nflow::kDuration, nflow::kRuntime, "startTime" }) {
+                if (diagram.contains(key) && !diagram[key].is_number() && !diagram[key].is_null()) {
+                    return buildOutputJson("error", std::string("'") + key + "' must be a number",
+                        noTime, blocks, blockState, inputIds, "");
+                }
             }
             auto nonPositive = [&](const char* key) {
                 return diagram.contains(key) && diagram[key].is_number()
@@ -300,7 +344,7 @@ namespace NFlow {
         // Physical islands use the IDAS residual form only under 'dae'/'idas'. The other
         // loops run them in the embedded implicit-step mode: DERIVATIVE freezes the island
         // slice and OUTPUT advances it once per major step.
-        ctx.islandImplicitStep = !(runCfg.solverName == "dae" || runCfg.solverName == "idas");
+        ctx.islandImplicitStep = !isDaeSolver(runCfg.solverName);
 
         using Clock = std::chrono::steady_clock;
         Clock::time_point simWallStart = Clock::now();
@@ -315,8 +359,8 @@ namespace NFlow {
             = [&]() { applyQueuedSimEvents(blocks, blockState, variables, &diagnostics); };
 
         // An absent or "discrete" solver uses the fused fixed-step loop. The RHS-based
-        // solver loop serves the native fixed-step RK steppers (ode1/ode4) and the
-        // variable-step CVODES / IDAS backends.
+        // solver loop serves the native fixed-step RK steppers (ode1..ode5), the native
+        // variable-step ode23 / ode45 and the variable-step CVODES / IDAS backends.
         const std::string& solverName = runCfg.solverName;
         const bool solverIsFixedRk = runCfg.solverIsFixedRk;
         // A fixed-step RK stepper with nothing to integrate runs the fixed-step loop: with
@@ -408,9 +452,45 @@ namespace NFlow {
             }
         }
 
+        // Failed assertions that do not stop the run (Assertion with
+        // StopWhenAssertionFail off): one entry per block, with the message and
+        // the time of the first failure and the number of failed steps. sim()
+        // turns them into Nelson warnings. Other non-fatal diagnostics keep
+        // their current reporting.
+        {
+            std::map<std::string, size_t> seen;
+            for (const auto& d : diagnostics.all()) {
+                if (d.fatal || d.code != "assertionFailed") {
+                    continue;
+                }
+                const std::string key = d.code + "|" + d.blockId;
+                auto it = seen.find(key);
+                if (it != seen.end()) {
+                    json& w = runWarnings[it->second];
+                    w["count"] = w["count"].get<int>() + 1;
+                    continue;
+                }
+                seen.emplace(key, runWarnings.size());
+                json w = { { "code", d.code }, { "message", d.message } };
+                if (!d.blockId.empty()) {
+                    w["blockId"] = d.blockId;
+                }
+                w["time"] = d.time;
+                w["count"] = 1;
+                runWarnings.push_back(std::move(w));
+            }
+        }
+
         std::string finalResult
             = buildFinalResult(algLoopFailed, algLoopTime, algFailBlocks, algIdx, blocks, time,
                 blockState, inputIds, sigLayout, outputs, outputsImag, outputsI64, busRegistry);
+
+        // Run warnings (a substituted solver): listed in the result so sim() and the
+        // editor report them.
+        if (!runWarnings.empty() && !finalResult.empty() && finalResult.back() == '}') {
+            finalResult.pop_back();
+            finalResult += ",\"warnings\":" + runWarnings.dump() + "}";
+        }
 
         // With "profileProgress": true in the diagram, append the per-run counters to the
         // final payload so tests can assert the cadence and the partial volume.
@@ -430,81 +510,6 @@ namespace NFlow {
                 + ",\"samplesSerialized\":" + std::to_string(pc.samplesSerialized) + "}}";
         }
         return finalResult;
-    }
-    //=============================================================================
-    // "on": the block and every connection touching it are removed. "through": the block
-    // is bypassed (the source of its input port 0 feeds what its output port 0 drove),
-    // then removed. A missing or commented source drops the outgoing link.
-    static void
-    applyCommentedBlocks(json& diagram)
-    {
-        if (!diagram.contains("blocks") || !diagram["blocks"].is_array()) {
-            return;
-        }
-        json& blocks = diagram["blocks"];
-        if (!diagram.contains("connections") || !diagram["connections"].is_array()) {
-            diagram["connections"] = json::array();
-        }
-        json& conns = diagram["connections"];
-        for (auto& b : blocks) {
-            if (b.contains("params") && b["params"].is_object() && b["params"].contains("subsystem")
-                && b["params"]["subsystem"].is_object()) {
-                applyCommentedBlocks(b["params"]["subsystem"]);
-            }
-        }
-        std::unordered_map<std::string, std::string> mode; // id -> "on"|"through"
-        for (auto& b : blocks) {
-            if (b.contains("params") && b["params"].is_object() && b["params"].contains("Commented")
-                && b["params"]["Commented"].is_string()) {
-                const std::string c = b["params"]["Commented"].get<std::string>();
-                if (c == "on" || c == "through") {
-                    mode[b.value("id", std::string())] = c;
-                }
-            }
-        }
-        if (mode.empty()) {
-            return;
-        }
-        for (const auto& kv : mode) {
-            if (kv.second != "through") {
-                continue;
-            }
-            std::string srcFrom;
-            int srcIdx = 0;
-            bool haveSrc = false;
-            for (const auto& c : conns) {
-                if (c.value("to", std::string()) == kv.first && c.value("toIndex", -1) == 0) {
-                    srcFrom = c.value("from", std::string());
-                    srcIdx = c.value("fromIndex", 0);
-                    haveSrc = true;
-                    break;
-                }
-            }
-            for (auto& c : conns) {
-                if (c.value("from", std::string()) == kv.first && c.value("fromIndex", -1) == 0) {
-                    if (haveSrc && mode.find(srcFrom) == mode.end()) {
-                        c["from"] = srcFrom;
-                        c["fromIndex"] = srcIdx;
-                    }
-                }
-            }
-        }
-        json keptConns = json::array();
-        for (const auto& c : conns) {
-            if (mode.count(c.value("from", std::string())) != 0
-                || mode.count(c.value("to", std::string())) != 0) {
-                continue;
-            }
-            keptConns.push_back(c);
-        }
-        conns = std::move(keptConns);
-        json keptBlocks = json::array();
-        for (auto& b : blocks) {
-            if (mode.count(b.value("id", std::string())) == 0) {
-                keptBlocks.push_back(b);
-            }
-        }
-        blocks = std::move(keptBlocks);
     }
     //=============================================================================
 } // namespace NFlow

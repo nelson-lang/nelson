@@ -46,7 +46,7 @@ namespace NFlow {
         double stepSize = 0.01;
         double stopTime = 10.0;
         std::vector<FmuExportVar> variables; // time (VR 0), inputs, then outputs
-        // Model carries a stopSimulation block: the generated ModelState has a
+        // Model carries a Stop block: the generated ModelState has a
         // nflow_stop_requested flag and fmi3DoStep must surface it through
         // *terminateSimulation (set by the caller from the generated source).
         bool hasStopFlag = false;

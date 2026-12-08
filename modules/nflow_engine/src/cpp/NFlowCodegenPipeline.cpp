@@ -11,12 +11,28 @@
 #include "NFlowCodegenPipeline.hpp"
 #include "NFlowBusSignalNames.hpp"
 #include "BlockRegistry.hpp"
+#include "DashboardTypes.hpp"
+#include "FieldNames.hpp"
 #include "NFlowCodegenFlatten.hpp"
 #include "NFlowCodegenHelpers.hpp"
 #include "SimEngine.hpp"
+#include "NFlowSolverNames.hpp"
+#include "NFlowBlockCatalog.hpp"
+#include "NFlowStandardSpelling.hpp"
+#include "NFlowParamShape.hpp"
+#include "NFlowMask.hpp"
+#include "DashboardBindingManager.hpp"
+#include "ExprEngine.hpp"
 #include <cmath>
+#include <functional>
 #include <cstdio>
 #include <set>
+#ifndef M_PI
+#define M_PI 3.14159265358979323846
+#endif
+#ifndef M_E
+#define M_E 2.71828182845904523536
+#endif
 //=============================================================================
 namespace nflow {
 //=============================================================================
@@ -29,6 +45,252 @@ namespace {
         d.severity = CodegenDiagnostic::Severity::Error;
         d.gate = gate;
         return d;
+    }
+    //=============================================================================
+    // A Memory with InheritSampleTime 'on' takes the sample time of the block
+    // driving its input, as in the simulation (handleMemory): the positive
+    // SampleTime of that block, on the same level of the diagram. The value is
+    // written as the hidden parameter __nfInheritedSampleTime before the levels
+    // are flattened, so the emitter reads the same period the simulator uses.
+    void
+    annotateInheritedSampleTimes(json& level, const VarMap& vars)
+    {
+        if (!level.is_object() || !level.contains("blocks") || !level["blocks"].is_array()) {
+            return;
+        }
+        json& blocks = level["blocks"];
+        for (auto& b : blocks) {
+            if (!b.is_object() || !b.contains("params") || !b["params"].is_object()) {
+                continue;
+            }
+            json& params = b["params"];
+            if (params.contains("subsystem")) {
+                annotateInheritedSampleTimes(params["subsystem"], vars);
+            }
+            if (b.value("type", std::string()) != "Memory"
+                || !params.contains("InheritSampleTime")) {
+                continue;
+            }
+            const json& inherit = params["InheritSampleTime"];
+            const bool on = (inherit.is_boolean() && inherit.get<bool>())
+                || (inherit.is_number() && inherit.get<double>() == 1.0)
+                || (inherit.is_string()
+                    && (inherit.get<std::string>() == "on"
+                        || inherit.get<std::string>() == "true"));
+            if (!on || !level.contains("connections") || !level["connections"].is_array()) {
+                continue;
+            }
+            const std::string id = b.value("id", std::string());
+            std::string driver;
+            for (const auto& c : level["connections"]) {
+                if (c.is_object() && c.value("to", std::string()) == id
+                    && c.value("toIndex", 0) == 0) {
+                    driver = c.value("from", std::string());
+                    break;
+                }
+            }
+            for (const auto& src : blocks) {
+                if (driver.empty() || src.value("id", std::string()) != driver
+                    || !src.contains("params") || !src["params"].is_object()
+                    || !src["params"].contains("SampleTime")) {
+                    continue;
+                }
+                const double ts = resolveNumeric(src["params"]["SampleTime"], vars);
+                if (ts > 0.0) {
+                    params["__nfInheritedSampleTime"] = ts;
+                }
+                break;
+            }
+        }
+    }
+    //=============================================================================
+    // Block parameters over the variables the simulator gives them. The
+    // generators read a parameter after the subsystems are flattened, against
+    // the scalar model variables only: an array variable ("N", "2 * N",
+    // "N(2)"), a vector text ("[1 2 3]") or a mask parameter mixed with a
+    // model variable read as 0 there while the simulation read its value. So
+    // each expression parameter of each level is evaluated here on the scope
+    // the simulator uses for that level (the model variables, arrays element by
+    // element, then the mask parameters of every enclosing subsystem or model
+    // reference), and written as the numbers it denotes when the generators
+    // would not read it the same way: a number, a list (a vector) or rows (a
+    // matrix), the notations the vector expansion slices per element. A text
+    // that resolves the same on the scalar model variables is kept, so a
+    // dashboard-tuned variable stays tunable. A text that resolves to nothing
+    // is an error naming the block and the parameter, as before a simulation.
+    using ScopeVars = std::unordered_map<std::string, double>;
+    //=============================================================================
+    json
+    arrayParameterValue(const Nelson::NFlow::ExprArray& a)
+    {
+        if (a.data.size() == 1) {
+            return a.data[0];
+        }
+        json out = json::array();
+        if (a.rows == 1 || a.cols == 1) {
+            for (double v : a.data) {
+                out.push_back(v);
+            }
+            return out;
+        }
+        for (size_t r = 0; r < a.rows; ++r) {
+            json row = json::array();
+            for (size_t c = 0; c < a.cols; ++c) {
+                row.push_back(a.data[r + c * a.rows]);
+            }
+            out.push_back(std::move(row));
+        }
+        return out;
+    }
+    //=============================================================================
+    bool
+    sameArray(const Nelson::NFlow::ExprArray& a, const Nelson::NFlow::ExprArray& b)
+    {
+        return a.rows == b.rows && a.cols == b.cols && a.data == b.data;
+    }
+    //=============================================================================
+    // The value to write for an expression text, or null to keep the text.
+    json
+    resolvedParameterText(
+        const std::string& text, const ScopeVars& scope, const ScopeVars& generatorScope)
+    {
+        Nelson::NFlow::ExprArray a;
+        try {
+            a = Nelson::NFlow::evalExpressionArray(text, scope);
+        } catch (const std::exception&) {
+            return json(); // a scalar notation the generators read themselves
+        }
+        if (a.data.size() != 1) {
+            return arrayParameterValue(a);
+        }
+        try {
+            if (sameArray(a, Nelson::NFlow::evalExpressionArray(text, generatorScope))) {
+                return json();
+            }
+        } catch (const std::exception&) {
+        }
+        return a.data[0];
+    }
+    //=============================================================================
+    std::string
+    unresolvedParameterMessage(const std::string& id, const std::string& type,
+        const std::string& name, const std::string& text)
+    {
+        return "parameter '" + name + "' of block '" + id + "' (" + type + ") is '" + text
+            + "', which is neither a number nor an expression over the variables of this model; "
+              "generated code would read it as its default and differ from the simulation.";
+    }
+    //=============================================================================
+    bool
+    resolveLevelParameters(json& level, const ScopeVars& scope, const ScopeVars& generatorScope,
+        const std::string& path, CodegenDiagnostic& error)
+    {
+        if (!level.is_object() || !level.contains("blocks") || !level["blocks"].is_array()) {
+            return true;
+        }
+        for (json& block : level["blocks"]) {
+            if (!block.is_object() || !block.contains("params") || !block["params"].is_object()) {
+                continue;
+            }
+            const std::string type = block.value("type", std::string());
+            const std::string leaf = block.value("id", std::string());
+            const std::string id = path.empty() ? leaf : path + "/" + leaf;
+            json& params = block["params"];
+            for (auto it = params.begin(); it != params.end(); ++it) {
+                if (!Nelson::NFlow::isExpressionParam(type, it.key())) {
+                    continue;
+                }
+                // Complex roots (0.3+0.4i): the block reads them itself.
+                if (type == "DiscreteZeroPole" && (it.key() == "Zeros" || it.key() == "Poles")) {
+                    continue;
+                }
+                json& value = it.value();
+                auto resolveText = [&](json& v) -> bool {
+                    const std::string text = v.get<std::string>();
+                    if (Nelson::NFlow::isAutomaticParamText(text)) {
+                        return true; // "automatic": blank or "[]"
+                    }
+                    if (!Nelson::NFlow::expressionResolves(text, scope)) {
+                        error.gate = "parameter";
+                        error.blockId = id;
+                        error.blockType = type;
+                        error.detail = it.key();
+                        error.message = unresolvedParameterMessage(id, type, it.key(), text);
+                        return false;
+                    }
+                    const json resolved = resolvedParameterText(text, scope, generatorScope);
+                    if (!resolved.is_null()) {
+                        v = resolved;
+                    }
+                    return true;
+                };
+                if (value.is_string()) {
+                    if (!resolveText(value)) {
+                        return false;
+                    }
+                } else if (value.is_array()) {
+                    // A list of texts ("K", 2): each element as a number.
+                    std::function<bool(json&)> visit = [&](json& v) -> bool {
+                        if (v.is_array()) {
+                            for (json& e : v) {
+                                if (!visit(e)) {
+                                    return false;
+                                }
+                            }
+                            return true;
+                        }
+                        if (!v.is_string()) {
+                            return true;
+                        }
+                        const json before = v;
+                        if (!resolveText(v)) {
+                            return false;
+                        }
+                        if (!v.is_number() && !v.is_string()) {
+                            v = before; // an element stays one element
+                        }
+                        return true;
+                    };
+                    if (!visit(value)) {
+                        return false;
+                    }
+                }
+            }
+            if (params.contains("subsystem") && params["subsystem"].is_object()) {
+                ScopeVars inner = scope;
+                for (const auto& [name, v] : nflow::maskValues(params)) {
+                    inner[name] = v;
+                }
+                if (!resolveLevelParameters(
+                        params["subsystem"], inner, generatorScope, id, error)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+    //=============================================================================
+    bool
+    resolveBlockParameters(json& diagram, CodegenDiagnostic& error)
+    {
+        // The simulator's scope of the model level (SimEngineTopology).
+        ScopeVars scope;
+        scope[nflow::kPi] = M_PI;
+        scope[nflow::kE] = M_E;
+        if (diagram.contains(nflow::kVariables) && diagram[nflow::kVariables].is_object()) {
+            for (const auto& [name, value] : diagram[nflow::kVariables].items()) {
+                Nelson::NFlow::flattenDashboardVariable(name, value, scope);
+            }
+        }
+        // What the generators resolve a kept text on: the scalar variables.
+        ScopeVars generatorScope;
+        for (const auto& [name, value] : scope) {
+            if (name.find('(') == std::string::npos) {
+                generatorScope[name] = value;
+            }
+        }
+        Nelson::NFlow::NFlowBlockCatalog::instance().ensureLoaded();
+        return resolveLevelParameters(diagram, scope, generatorScope, std::string(), error);
     }
     //=============================================================================
 } // namespace
@@ -124,13 +386,65 @@ runCodegenPipeline(const CodegenPipelineRequest& request, const CodegenPipelineH
         return fail(std::move(d));
     }
 
-    // Variant subsystems and model references become plain subsystems.
+    // Variant subsystems and model references become plain subsystems; commented
+    // blocks are removed or bypassed, as for a simulation.
     {
-        const std::string structuralError = Nelson::NFlow::applyStructuralBlocks(diagram);
+        const std::string structuralError = Nelson::NFlow::resolveDiagramStructure(diagram);
         if (!structuralError.empty()) {
             CodegenDiagnostic d = makeError("structure");
             d.message = structuralError;
             return fail(std::move(d));
+        }
+    }
+
+    // One spelling only: a parameter name or value that is not the de facto
+    // standard's is refused with the expected one, as before a simulation.
+    {
+        std::string spellingError;
+        std::string spellingBlock;
+        std::function<void(const json&)> visit = [&](const json& level) {
+            if (!level.is_object() || !level.contains("blocks") || !level["blocks"].is_array()) {
+                return;
+            }
+            for (const auto& block : level["blocks"]) {
+                if (!spellingError.empty()) {
+                    return;
+                }
+                if (!block.is_object()) {
+                    continue;
+                }
+                const std::string type = block.value("type", std::string());
+                const std::string id = block.value("id", std::string());
+                const json params = block.value("params", json::object());
+                const Nelson::NFlow::BlockCatalogEntry* entry
+                    = Nelson::NFlow::NFlowBlockCatalog::instance().find(type);
+                spellingError = nflow::standardSpellingError(
+                    id, type, params, entry != nullptr ? entry->paramSpecs : json());
+                if (!spellingError.empty()) {
+                    spellingBlock = id;
+                    return;
+                }
+                if (params.contains("subsystem")) {
+                    visit(params["subsystem"]);
+                }
+            }
+        };
+        Nelson::NFlow::NFlowBlockCatalog::instance().ensureLoaded();
+        visit(diagram);
+        if (!spellingError.empty()) {
+            CodegenDiagnostic d = makeError("parameter");
+            d.message = spellingError;
+            d.blockId = spellingBlock;
+            return fail(std::move(d));
+        }
+    }
+
+    // Every expression parameter resolved as the simulator resolves it, before
+    // the levels are flattened (each level keeps its own scope until then).
+    {
+        CodegenDiagnostic parameterError = makeError("parameter");
+        if (!resolveBlockParameters(diagram, parameterError)) {
+            return fail(std::move(parameterError));
         }
     }
 
@@ -152,15 +466,48 @@ runCodegenPipeline(const CodegenPipelineRequest& request, const CodegenPipelineH
         }
     }
 
+    // The solver name goes through the single solver-name table: an unknown name is
+    // an error, a substituted de facto standard name a 'solverSubstituted' warning,
+    // and the generators below read the canonical NFlow name.
     if (diagram.contains("solver") && diagram["solver"].is_string()) {
-        const std::string solverName = diagram["solver"].get<std::string>();
-        if (solverName == "variableStiff" || solverName == "variableNonstiff"
-            || solverName == "cvodesBdf" || solverName == "cvodesAdams" || solverName == "dae"
-            || solverName == "idas") {
-            CodegenDiagnostic d = makeError("solver");
-            d.detail = solverName;
+        const std::string requested = diagram["solver"].get<std::string>();
+        const Nelson::NFlow::SolverNameInfo info = Nelson::NFlow::resolveSolverName(requested);
+        if (!info.known) {
+            CodegenDiagnostic d = makeError("solverUnknown");
+            d.detail = requested;
+            d.message = "unknown solver '" + requested + "'; expected one of "
+                + Nelson::NFlow::acceptedSolverNamesText();
             return fail(std::move(d));
         }
+        if (info.substituted) {
+            CodegenDiagnostic w;
+            w.severity = CodegenDiagnostic::Severity::Warning;
+            w.gate = "solverSubstituted";
+            w.detail = requested;
+            w.message = Nelson::NFlow::solverSubstitutionMessage(info) + ".";
+            result.diagnostics.push_back(std::move(w));
+        }
+        const std::string& solverName = info.canonical;
+        if (Nelson::NFlow::isCvodesSolver(solverName) || Nelson::NFlow::isDaeSolver(solverName)) {
+            CodegenDiagnostic d = makeError("solver");
+            d.detail = requested;
+            return fail(std::move(d));
+        }
+        // ode2 / ode3 / ode5 / ode23 run in the simulation only: the generators
+        // implement ode1 (fused Euler), ode4 (global RK4) and ode45 (embedded
+        // Dormand-Prince). Generating another scheme would not be this model.
+        if (solverName == "ode2" || solverName == "ode3" || solverName == "ode5"
+            || solverName == "ode23") {
+            CodegenDiagnostic d = makeError("solverNoLowering");
+            d.detail = requested;
+            d.message = "the solver '" + requested
+                + "' has no code generation lowering: the generated code implements 'ode1' "
+                  "(forward Euler), 'ode4' (RK4) and 'ode45' (Dormand-Prince 5(4)) only, and "
+                  "another scheme would differ from the simulation. Select one of these "
+                  "solvers, or simulate this model.";
+            return fail(std::move(d));
+        }
+        diagram["solver"] = solverName;
     }
 
     // Conditional gate runs on the original diagram: flattening drops the control port.
@@ -175,6 +522,18 @@ runCodegenPipeline(const CodegenPipelineRequest& request, const CodegenPipelineH
         }
     }
 
+    {
+        VarMap vars;
+        if (diagram.contains("variables") && diagram["variables"].is_object()) {
+            for (const auto& [name, value] : diagram["variables"].items()) {
+                if (value.is_number()) {
+                    vars[name] = value.get<double>();
+                }
+            }
+        }
+        annotateInheritedSampleTimes(diagram, vars);
+    }
+
     std::string flattenError;
     diagram = DiagramFlattener().flatten(diagram, &flattenError);
     if (!flattenError.empty()) {
@@ -184,22 +543,21 @@ runCodegenPipeline(const CodegenPipelineRequest& request, const CodegenPipelineH
     }
 
     // The simulation streams its CSV itself; generated code has no file I/O. Each
-    // fileSink becomes an external labelSink, a model-output field that the generated
-    // runner's CSV writes as its own column (tagged with the block id). Runs after
+    // ToFile becomes an Outport, a model-output field that the generated runner's
+    // CSV writes as its own column (named by the block id). Runs after
     // flatten so fileSinks nested in subsystems are covered.
     if (diagram.contains("blocks") && diagram["blocks"].is_array()) {
         for (auto& b : diagram["blocks"]) {
             if (b.is_object() && b.contains("type") && b["type"].is_string()
-                && b["type"].get<std::string>() == "fileSink") {
-                b["type"] = "labelSink";
+                && b["type"].get<std::string>() == "ToFile") {
+                b["type"] = nflow::kOutport;
                 if (!b.contains("params") || !b["params"].is_object()) {
                     b["params"] = json::object();
                 }
                 const std::string bid = (b.contains("id") && b["id"].is_string())
                     ? b["id"].get<std::string>()
-                    : std::string("fileSink");
-                b["params"]["GotoTag"] = bid;
-                b["params"]["isExternalPort"] = true;
+                    : std::string("ToFile");
+                b["params"][nflow::kName] = bid;
             }
         }
     }
@@ -241,19 +599,9 @@ runCodegenPipeline(const CodegenPipelineRequest& request, const CodegenPipelineH
                 }
                 const std::string bt = b.value("type", std::string());
                 const std::string bid = b.value("id", std::string());
+                // The structural pass has resolved every SampleTime to a number
+                // (or stopped on a text that does not resolve).
                 if (!p["SampleTime"].is_number()) {
-                    if (p["SampleTime"].is_string()) {
-                        // The simulator ignores a non-numeric SampleTime; warn
-                        // so the user learns the block runs at the base rate.
-                        CodegenDiagnostic w;
-                        w.severity = CodegenDiagnostic::Severity::Warning;
-                        w.gate = "sampleTimeIgnored";
-                        w.blockId = bid;
-                        w.message = "block '" + bid
-                            + "': SampleTime is not numeric and is ignored (the block runs at "
-                              "the base rate, as in the simulation); use a numeric SampleTime.";
-                        result.diagnostics.push_back(std::move(w));
-                    }
                     continue;
                 }
                 const double ts = p["SampleTime"].get<double>();
@@ -268,7 +616,7 @@ runCodegenPipeline(const CodegenPipelineRequest& request, const CodegenPipelineH
                 }
                 const double ratio = ts / baseDt;
                 const double rounded = std::floor(ratio + 0.5);
-                if (std::abs(ratio - rounded) > 1e-6 * rounded) {
+                if (std::isfinite(ts) && std::abs(ratio - rounded) > 1e-6 * rounded) {
                     char tsBuf[32];
                     char dtBuf[32];
                     std::snprintf(tsBuf, sizeof(tsBuf), "%g", ts);
@@ -300,7 +648,7 @@ runCodegenPipeline(const CodegenPipelineRequest& request, const CodegenPipelineH
     {
         std::vector<std::string> matrixProducts;
         for (const auto& block : diagram.value("blocks", json::array())) {
-            if (block.value("type", std::string()) == "mult") {
+            if (block.value("type", std::string()) == "Product") {
                 const auto params = block.value("params", json::object());
                 if (params.value("Multiplication", std::string()) == "Matrix(*)"
                     || params.value("Multiplication", std::string()) == "matrix") {
@@ -399,7 +747,7 @@ composeCodegenMessageEnglish(const CodegenDiagnostic& d)
             + " expansion) that is not available on this path. Generate it with "
               "nflow_codegenerate from the Nelson command line instead.";
     }
-    if (d.gate == "parse") {
+    if (d.gate == "parse" || d.gate == "parameter") {
         return "Code generation: " + d.message;
     }
     if (d.gate == "startTime") {
@@ -416,7 +764,7 @@ composeCodegenMessageEnglish(const CodegenDiagnostic& d)
     if (d.gate == "conditional") {
         return "Code generation is not yet supported for conditional execution (" + d.blockType
             + ", block '" + d.blockId
-            + "'): the control-port gate and if/switchCase/merge action selection "
+            + "'): the control-port gate and If/SwitchCase/Merge action selection "
               "have no C/Rust lowering. Simulate these models with the solver instead.";
     }
     if (d.gate == "nonGeneratable") {
@@ -425,7 +773,7 @@ composeCodegenMessageEnglish(const CodegenDiagnostic& d)
                    "(they run interpreted Nelson code). Replace them with the "
                    "expression block or an equivalent subsystem.";
         }
-        if (d.blockType == "integrator") {
+        if (d.blockType == "Integrator") {
             return "Code generation is not supported for an integrator with an external "
                    "reset or an external initial condition ('"
                 + d.detail
@@ -492,41 +840,43 @@ hasNativeCodegenPath(const std::string& type)
 {
     static const std::set<std::string> kNative = {
         // flattened away before emission
-        "subsystem",
+        "SubSystem",
         // native emitter branches in both generators
-        "labelSource",
-        "labelSink",
-        // rewritten by the pipeline into an external labelSink
-        "fileSink",
-        "expression",
-        "mux",
-        "demux",
-        "terminator",
+        nflow::kLabelSource,
+        nflow::kLabelSink,
+        nflow::kInport,
+        nflow::kOutport,
+        // rewritten by the pipeline into an Outport
+        "ToFile",
+        "Fcn",
+        "Mux",
+        "Demux",
+        "Terminator",
         "comment",
         // erased by the vector expansion (element rewiring)
-        "selector",
-        "reshape",
-        "concatenate",
-        "busCreator",
-        "busSelector",
-        "busAssignment",
-        "assignment",
+        "Selector",
+        "Reshape",
+        "Concatenate",
+        "BusCreator",
+        "BusSelector",
+        "BusAssignment",
+        "Assignment",
         // lowered by the vector expansion (scalar blocks / a width constant)
-        "matmul",
-        "width",
+        "Width",
+        // expanded into a TransferFcn by the structural pass
+        "ZeroPole",
         // erased by the complex lowering (re/im rewiring)
-        "realImagToComplex",
-        "complexToRealImag",
-        "magnitudeAngleToComplex",
-        "complexToMagnitudeAngle",
-        "conjugate",
+        "RealImagToComplex",
+        "ComplexToRealImag",
+        "MagnitudeAngleToComplex",
+        "ComplexToMagnitudeAngle",
     };
     if (kNative.count(type) > 0) {
         return true;
     }
     // Dashboard blocks are stripped (observers) or become tunable state
     // fields with a generated setter.
-    return type.rfind("dashboard", 0) == 0;
+    return Nelson::NFlow::isDashboardType(type);
 }
 //=============================================================================
 } // namespace nflow

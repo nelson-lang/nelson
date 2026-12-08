@@ -94,7 +94,7 @@ makeAlgebraicLoopDiagnostic(const std::vector<std::string>& cycleIds)
     d.detail = "'" + list + "'" + (cycleIds.size() > shown ? ", ..." : "");
     d.message = "cannot solve the algebraic loop through or fed by blocks " + d.detail
         + ": the simulator iterates it to a fixed point but generated code is straight-line. "
-          "Break the loop with a unitDelay or memory block, or simulate this model instead.";
+          "Break the loop with a UnitDelay or Memory block, or simulate this model instead.";
     return d;
 }
 //=============================================================================

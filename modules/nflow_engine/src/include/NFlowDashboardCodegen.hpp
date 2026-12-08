@@ -10,7 +10,9 @@
 #pragma once
 //=============================================================================
 #include "BlockRegistry.hpp"
+#include "DashboardTypes.hpp"
 #include "NFlowCodegenHelpers.hpp"
+#include <algorithm>
 #include <unordered_map>
 //=============================================================================
 namespace nflow {
@@ -61,7 +63,20 @@ struct DashboardCodegenPlan
 inline bool
 isDashboardBlock(const json& block)
 {
-    return jstr(block, nflow::kType).rfind("dashboard", 0) == 0;
+    return Nelson::NFlow::isDashboardType(jstr(block, nflow::kType));
+}
+//=============================================================================
+// Whether the generated code of a block reads `parameter` at run time, so a
+// dashboard can tune it: a {param:name} token of a declarative template, or a
+// parameter a native emitter declares in tunableParams.
+inline bool
+tunesParameter(const Nelson::NFlow::BlockCodegenTemplate& codegen, const std::string& parameter)
+{
+    if (codegen.emitStep) {
+        return std::find(codegen.tunableParams.begin(), codegen.tunableParams.end(), parameter)
+            != codegen.tunableParams.end();
+    }
+    return codegen.step.find("{param:" + parameter) != std::string::npos;
 }
 //=============================================================================
 inline DashboardCodegenPlan
@@ -81,7 +96,7 @@ buildDashboardCodegenPlan(const json& source, const std::string& language)
 
     for (const auto& block : sourceBlocks) {
         const std::string type = jstr(block, nflow::kType);
-        if (!isDashboardBlock(block) || type == "dashboardCallbackButton") {
+        if (!isDashboardBlock(block) || type == "CallbackButton") {
             continue;
         }
         const json params = jval(block, nflow::kParams);
@@ -139,8 +154,8 @@ buildDashboardCodegenPlan(const json& source, const std::string& language)
         for (const auto& state : codegen.state) {
             stateUsesParameter = stateUsesParameter || state.init.find(token) != std::string::npos;
         }
-        if (!hasCodegen || codegen.notImplemented || codegen.step.find(token) == std::string::npos
-            || codegen.emitStep || stateUsesParameter) {
+        if (!hasCodegen || codegen.notImplemented || !tunesParameter(codegen, tunable.parameter)
+            || stateUsesParameter) {
             plan.errors.push_back("dashboard_binding(" + tunable.bindingId
                 + "): target parameter is structural or unsupported");
             continue;
@@ -167,11 +182,9 @@ buildDashboardCodegenPlan(const json& source, const std::string& language)
                     continue;
                 }
                 Nelson::NFlow::BlockCodegenTemplate codegen;
-                const std::string token = "{param:" + item.key();
                 if (!Nelson::NFlow::BlockRegistry::instance().getCodegen(
                         jstr(target, nflow::kType), language, codegen)
-                    || codegen.notImplemented || codegen.emitStep
-                    || codegen.step.find(token) == std::string::npos) {
+                    || codegen.notImplemented || !tunesParameter(codegen, item.key())) {
                     plan.errors.push_back("dashboard_binding(" + tunable.bindingId
                         + "): variable is used by a structural or unsupported parameter");
                 }

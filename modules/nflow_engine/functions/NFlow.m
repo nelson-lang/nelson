@@ -57,6 +57,84 @@ classdef NFlow
       end
     end
 
+    function extension = registerImporter(extension, handler, varargin)
+      % NFlow.registerImporter  Register a model importer for a file extension.
+      %   NFlow.registerImporter(ext, @handler)
+      %   NFlow.registerImporter(ext, @handler, 'Description', d, 'Module', m)
+      %   ext = NFlow.registerImporter(...)
+      %
+      %   ext is a file extension ('.xyz' or 'xyz', case ignored). handler is a
+      %   handle to a named function, or its name, called as
+      %     [nflowFile, report] = handler(srcFile, options)
+      %   where options.Destination is the folder where the .nflow model is to
+      %   be written. open_system, load_system, uiopen, the file associations
+      %   and the editor's Import menu then open such files through the
+      %   importer. Registering an extension again replaces its importer.
+      narginchk(2, 6);
+      name = NFlow.importerHandlerName(handler);
+      description = '';
+      module = '';
+      if mod(numel(varargin), 2) ~= 0
+        error('Nelson:nflow_engine:importerArgument', ...
+          'Options must be name-value pairs: ''Description'' and ''Module''.');
+      end
+      for k = 1:2:numel(varargin)
+        key = varargin{k};
+        if ~(ischar(key) || (isstring(key) && isscalar(key)))
+          error('Nelson:nflow_engine:importerArgument', 'Option names must be texts.');
+        end
+        switch lower(char(key))
+          case 'description'
+            description = char(varargin{k + 1});
+          case 'module'
+            module = char(varargin{k + 1});
+          otherwise
+            error('Nelson:nflow_engine:importerArgument', ...
+              'Unknown option ''%s''. Options are ''Description'' and ''Module''.', char(key));
+        end
+      end
+      extension = __nflow_registerImporter__(extension, name, description, module);
+    end
+
+    function list = importers()
+      % NFlow.importers  The registered model importers.
+      %   list = NFlow.importers()
+      %
+      %   list is a struct array with fields extension, handler (a function
+      %   name), description and module, sorted by extension.
+      c = __nflow_importers__();
+      list = struct('extension', c(:, 1), 'handler', c(:, 2), ...
+        'description', c(:, 3), 'module', c(:, 4));
+    end
+
+    function tf = unregisterImporter(extension)
+      % NFlow.unregisterImporter  Remove the importer of a file extension.
+      %   NFlow.unregisterImporter(ext)
+      %   tf = NFlow.unregisterImporter(ext)
+      %
+      %   tf is true when an importer was removed.
+      narginchk(1, 1);
+      tf = __nflow_unregisterImporter__(extension);
+    end
+
+    function name = importerHandlerName(handler)
+      % IMPORTERHANDLERNAME  The function name of an importer handler.
+      if ischar(handler) || (isstring(handler) && isscalar(handler))
+        name = strtrim(char(handler));
+      elseif isa(handler, 'function_handle')
+        name = func2str(handler);
+        if strncmp(name, '@', 1)
+          name = name(2:end);
+        end
+      else
+        name = '';
+      end
+      if isempty(name) || ~isempty(regexp(name, '[^A-Za-z0-9_.]', 'once'))
+        error('Nelson:nflow_engine:importerArgument', ...
+          'The importer must be a handle to a named function or its name.');
+      end
+    end
+
     function figures = plotScopes(out)
       % NFlow.plotScopes  Open one figure per scope of a simulation result.
       %   figures = NFlow.plotScopes(out)
@@ -172,6 +250,89 @@ classdef NFlow
         files{end + 1} = binDir;
       end
       zip(fmuPath, files, [staging, filesep]);
+    end
+
+    function varargout = validate(model)
+      % NFlow.validate  Check a model against the nflow-3 format.
+      %   NFlow.validate(model)
+      %   tf = NFlow.validate(model)
+      %   [tf, diagnostics] = NFlow.validate(model)
+      %
+      %   model is a .nflow file, a loaded system (name or handle) or a
+      %   structure holding a model document. The document is checked
+      %   against the nflow-3 JSON Schema, then for the structure of every
+      %   diagram level (unique block ids, wires naming existing blocks and
+      %   ports, Goto/From tags). diagnostics is a struct array with fields
+      %   path (a JSON pointer, '' for the whole document) and message.
+      %   Without an output, the diagnostics are displayed.
+      narginchk(1, 1);
+      nargoutchk(0, 2);
+      [text, label] = NFlow.validateText(model);
+      schemaFile = fullfile(modulepath('nflow_engine'), 'resources', 'schema', 'nflow-3.schema.json');
+      found = jsondecode(__nflow_validate__(text, fileread(schemaFile)));
+      diagnostics = struct('path', cell(0, 1), 'message', cell(0, 1));
+      for k = 1:numel(found)
+        f = NFlow.cellOrArrayElement(found, k);
+        diagnostics(end + 1, 1) = struct('path', char(f.path), 'message', char(f.message));
+      end
+      tf = isempty(diagnostics);
+      if nargout == 0
+        if tf
+          fprintf('%s: valid nflow-3 model.\n', label);
+        else
+          fprintf('%s: %d problem(s).\n', label, numel(diagnostics));
+          for k = 1:numel(diagnostics)
+            where = diagnostics(k).path;
+            if isempty(where)
+              where = '/';
+            end
+            fprintf('  %s: %s\n', where, diagnostics(k).message);
+          end
+        end
+      else
+        varargout{1} = tf;
+        if nargout > 1
+          varargout{2} = diagnostics;
+        end
+      end
+    end
+
+    function [text, label] = validateText(model)
+      % VALIDATETEXT  The JSON text of a model for NFlow.validate, and a label
+      % for messages.
+      if isstruct(model)
+        text = jsonencode(model);
+        label = 'model';
+        return
+      end
+      if isnumeric(model) && isscalar(model)
+        text = __nflow_model_json__(model);
+        label = getfullname(model);
+        return
+      end
+      if ~(ischar(model) || (isstring(model) && isscalar(model)))
+        error('Nelson:nflow_engine:validate:modelArgument', ...
+          'model must be a .nflow file, a loaded system or a structure.');
+      end
+      name = char(model);
+      if isfile(name)
+        text = fileread(name);
+        % A UTF-8 byte order mark, decoded or not, is not part of the JSON.
+        if ~isempty(text) && double(text(1)) == 65279
+          text = text(2:end);
+        elseif numel(text) >= 3 && isequal(double(text(1:3)), [239, 187, 191])
+          text = text(4:end);
+        end
+        label = name;
+        return
+      end
+      if bdIsLoaded(name)
+        text = __nflow_model_json__(name);
+        label = name;
+        return
+      end
+      error('Nelson:nflow_engine:modelNotFound', ...
+        'Model ''%s'' is not an existing file nor a loaded system.', name);
     end
 
     function el = cellOrArrayElement(container, k)

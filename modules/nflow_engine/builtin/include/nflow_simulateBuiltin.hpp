@@ -21,7 +21,7 @@ namespace Nelson::NFlowGateway {
 // __nflow_simulate__(diagramJson) -> resultJson
 // Headless simulation runner: runs the engine on a .nflow diagram JSON string and
 // returns the result JSON, with no GUI. Needs the Evaluator to install the
-// workspace bridge (nelsonFunction, fromWorkspace, toWorkspace blocks).
+// workspace bridge (nelsonFunction, FromWorkspace, ToWorkspace blocks).
 ArrayOfVector
 nflow_simulateBuiltin(Evaluator* eval, int nLhs, const ArrayOfVector& argIn);
 //=============================================================================

@@ -53,8 +53,14 @@ linearizeModel(const std::string& diagramJson)
     } catch (const std::exception& ex) {
         return linErr(std::string("JSON parse error: ") + ex.what());
     }
-    // An nflow-2 model (sine Frequency in Hz) is read as nflow-3.
-    migrateLegacyDiagram(diagram);
+    // The format is checked, and variants, model references, commented blocks
+    // and port numbers are resolved, as for a simulation.
+    {
+        const std::string structuralError = resolveDiagramStructure(diagram);
+        if (!structuralError.empty()) {
+            return linErr(structuralError);
+        }
+    }
 
     // linmod / trim use Label Sinks as the model outputs, but buildModelTopology
     // still requires a scope/display/toWorkspace sink. Inject an inert scope when
@@ -65,8 +71,8 @@ linearizeModel(const std::string& diagramJson)
         bool hasSink = false;
         for (const auto& b : diagram["blocks"]) {
             const std::string t = b.value("type", std::string());
-            if (t == "scope" || t == "xyScope" || t == "xyzScope" || t == nflow::kDisplay
-                || t == "toWorkspace") {
+            if (t == "Scope" || t == "xyScope" || t == "xyzScope" || t == nflow::kDisplay
+                || t == "ToWorkspace") {
                 hasSink = true;
                 break;
             }
@@ -74,7 +80,7 @@ linearizeModel(const std::string& diagramJson)
         if (!hasSink) {
             json scope;
             scope["id"] = "__linmod_scope__";
-            scope["type"] = "scope";
+            scope["type"] = "Scope";
             scope["inputs"] = 1;
             scope["outputs"] = 0;
             scope["params"] = json::object();
@@ -136,26 +142,46 @@ linearizeModel(const std::string& diagramJson)
     StateLayout layout = buildStateLayout(blocks, blockState, reg, topo.variables);
     const int nx = layout.totalContinuous;
 
-    // Model outputs y = the labelSink blocks (their input-wire value).
-    std::vector<BlockId> outputNids;
-    for (const Block& b : blocks) {
-        if (b.type == nflow::kLabelSink) {
-            outputNids.push_back(b.nid);
+    // Model outputs y = the Outport blocks (their input-wire value).
+    // Inputs and outputs follow the Port parameter of their blocks (document
+    // order for the blocks without one), as the ports of a subsystem do.
+    auto portOrder = [](const Block& b, size_t index) {
+        const json& params = asJson(b.params);
+        if (params.is_object() && params.contains("Port") && params["Port"].is_number()) {
+            return params["Port"].get<double>();
         }
+        return 1e9 + static_cast<double>(index);
+    };
+    std::vector<std::pair<double, BlockId>> orderedOutputs;
+    for (size_t i = 0; i < blocks.size(); ++i) {
+        if (blocks[i].type == nflow::kOutport) {
+            orderedOutputs.push_back({ portOrder(blocks[i], i), blocks[i].nid });
+        }
+    }
+    std::stable_sort(orderedOutputs.begin(), orderedOutputs.end(),
+        [](const auto& a, const auto& b) { return a.first < b.first; });
+    std::vector<BlockId> outputNids;
+    for (const auto& entry : orderedOutputs) {
+        outputNids.push_back(entry.second);
     }
     const int ny = static_cast<int>(outputNids.size());
 
-    // Model inputs u = the external-port labelSource blocks (isExternalPort).
-    // resolveLabelSourcesOnce leaves their output slot untouched, so a value
-    // injected into it (slot = outputBase[nid]) propagates to the graph. A plain
-    // label source without isExternalPort is internal routing (goto/from), not a
+    // Model inputs u = the Inport blocks. resolveLabelSourcesOnce leaves their
+    // output slot untouched, so a value injected into it (slot = outputBase[nid])
+    // propagates to the graph. A From is internal routing (Goto/From), not a
     // model input.
-    std::vector<int> inputSlots;
-    for (const Block& b : blocks) {
-        if (b.type == nflow::kLabelSource && asJson(b.params).contains(nflow::kIsExternalPort)
-            && asJson(b.params)[nflow::kIsExternalPort].get<bool>()) {
-            inputSlots.push_back(topo.outputBase[b.nid]);
+    std::vector<std::pair<double, int>> orderedInputs;
+    for (size_t i = 0; i < blocks.size(); ++i) {
+        const Block& b = blocks[i];
+        if (b.type == nflow::kInport) {
+            orderedInputs.push_back({ portOrder(b, i), topo.outputBase[b.nid] });
         }
+    }
+    std::stable_sort(orderedInputs.begin(), orderedInputs.end(),
+        [](const auto& a, const auto& b) { return a.first < b.first; });
+    std::vector<int> inputSlots;
+    for (const auto& entry : orderedInputs) {
+        inputSlots.push_back(entry.second);
     }
     const int nu = static_cast<int>(inputSlots.size());
 
@@ -188,12 +214,10 @@ linearizeModel(const std::string& diagramJson)
               for (int i = 0; i < static_cast<int>(bs.size()); ++i) {
                   const BlockState& st = states[static_cast<size_t>(bs[i].nid)];
                   if (st.xOffset >= 0) {
-                      if (bs[i].type == "tf") {
+                      if (bs[i].type == "TransferFcn") {
                           for (int k = 0; k < st.xLength && k < (int)st.tfState.size(); ++k) {
                               x0[static_cast<size_t>(st.xOffset + k)] = st.tfState[k];
                           }
-                      } else if (bs[i].type == "pid") {
-                          x0[static_cast<size_t>(st.xOffset)] = st.pidIntegral;
                       } else if (!st.vec.empty()) {
                           for (int k = 0; k < st.xLength && k < (int)st.vec.size(); ++k) {
                               x0[static_cast<size_t>(st.xOffset + k)] = st.vec[k];

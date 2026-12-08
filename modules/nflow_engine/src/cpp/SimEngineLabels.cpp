@@ -21,11 +21,8 @@ resolveLabelSourcesOnce(const std::vector<Block>& blocks,
 {
     bool changed = false;
     for (const Block& b : blocks) {
+        // Only a From reads a Goto (an Inport takes the value of its parent).
         if (b.type != nflow::kLabelSource) {
-            continue;
-        }
-        if (asJson(b.params).contains(nflow::kIsExternalPort)
-            && asJson(b.params)[nflow::kIsExternalPort].get<bool>()) {
             continue;
         }
         std::string name;
@@ -48,7 +45,7 @@ resolveLabelSourcesOnce(const std::vector<Block>& blocks,
         if (inputIds[sinkNid].empty() || inputIds[sinkNid][0] < 0) {
             continue; // sink has no connection yet
         }
-        // The labelSource port was sized to the sink's input during signal layout.
+        // The From port was sized to the Goto's input during signal layout.
         const int srcSlot = inputIds[sinkNid][0];
         const int labelSlot = outputBase[b.nid];
         const int w = sigLayout.sigs[sigLayout.portBase[b.nid]].width();

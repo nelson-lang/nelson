@@ -273,7 +273,7 @@ applyTypedBlockParam(NFlowModelDocument& doc, const std::string& blockName, cons
 // Parameters any block may carry without declaring them in its catalog entry.
 static const char* const kGenericBlockParams[] = { "Position", "Name", "Orientation", "BlockType",
     "Parent", "Commented", "SampleTime", "ExternalReset", "controlPort", "Binding", "gate",
-    "forEach", "maskParameters", "PortHandles", "PortConnectivity", "LineHandles" };
+    "forEach", "mask", "PortHandles", "PortConnectivity", "LineHandles" };
 //=============================================================================
 void
 checkBlockParamName(const std::string& blockType, const std::string& key, bool alreadyPresent)

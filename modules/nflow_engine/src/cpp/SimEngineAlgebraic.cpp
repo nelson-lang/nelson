@@ -49,8 +49,15 @@ solveAlgebraic(SimCtx& ctx, std::vector<Block>& blocks, BlockRegistry& reg,
     // of its port-0 output over the evaluation (0 when unchanged).
     auto evalAlgMeasure = [&](int i) -> double {
         const BlockId nid = blocks[i].nid;
+        // A block without an output port (a data store write) moves no output:
+        // its port base names the next block's port, or lies past the end.
+        const int gpi = sigLayout.portBase[nid];
+        if (blocks[i].outputs <= 0 || gpi < 0 || gpi >= (int)sigLayout.sigs.size()) {
+            evalAlgebraicBlockMultirate(ctx, blocks, reg, i, blockRate(i));
+            return 0.0;
+        }
         const int base = outputBase[nid];
-        const int w = sigLayout.sigs[sigLayout.portBase[nid]].width();
+        const int w = sigLayout.sigs[gpi].width();
         algScratch.assign(outputs.begin() + base, outputs.begin() + base + w);
         evalAlgebraicBlockMultirate(ctx, blocks, reg, i, blockRate(i));
         double maxRel = 0.0;

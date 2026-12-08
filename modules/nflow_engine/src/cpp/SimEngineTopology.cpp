@@ -39,7 +39,7 @@ buildModelTopology(const nlohmann::json& originalDiagram, ModelTopology& out)
             // parameter. A hand- or script-written model often carries only the
             // parameter; without this a demux keeps the default single port and
             // silently drops every element but the first.
-            if (b.type == "demux" && !bj.contains(nflow::kOutputs)) {
+            if (b.type == "Demux" && !bj.contains(nflow::kOutputs)) {
                 const auto it = asJson(b.params).find("Outputs");
                 if (it != asJson(b.params).end() && it->is_number()) {
                     b.outputs = (std::max)(1, it->get<int>());
@@ -55,8 +55,8 @@ buildModelTopology(const nlohmann::json& originalDiagram, ModelTopology& out)
 
     bool hasScope = false;
     for (const Block& b : blocks) {
-        if (b.type == "scope" || b.type == "xyScope" || b.type == "xyzScope"
-            || b.type == nflow::kDisplay || b.type == "toWorkspace") {
+        if (b.type == "Scope" || b.type == "xyScope" || b.type == "xyzScope"
+            || b.type == nflow::kDisplay || b.type == "ToWorkspace") {
             hasScope = true;
             break;
         }

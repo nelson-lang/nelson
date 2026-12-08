@@ -17,7 +17,7 @@ namespace Nelson {
 //=============================================================================
 namespace NFlow {
     //=============================================================================
-    // Pre-simulation pass: resolves every fromWorkspace block by reading its
+    // Pre-simulation pass: resolves every FromWorkspace block by reading its
     // VariableName through the NelsonWorkspaceBridge and injecting the samples into
     // the block params ('times', 'values', 'width'). Runs on any thread (the bridge
     // marshals to the interpreter thread). Returns false when a variable cannot be
@@ -25,7 +25,7 @@ namespace NFlow {
     NLSNFLOW_ENGINE_IMPEXP bool
     resolveWorkspaceInputs(std::string& diagramJson, std::string& errorJson);
     //=============================================================================
-    // Post-simulation pass: writes every toWorkspace entry of resultJson into the
+    // Post-simulation pass: writes every ToWorkspace entry of resultJson into the
     // workspace. Returns one error message per failed write (empty = all good).
     NLSNFLOW_ENGINE_IMPEXP std::vector<std::string>
     flushWorkspaceOutputs(const std::string& resultJson);

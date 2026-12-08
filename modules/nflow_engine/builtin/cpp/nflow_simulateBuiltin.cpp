@@ -16,6 +16,7 @@
 #include "NFlowNelsonBridge.hpp"
 #include "NFlowWorkspaceIO.hpp"
 #include "SimEngine.hpp"
+#include "NFlowSolverNames.hpp"
 #include "SimEventBridge.hpp"
 #include "Warning.hpp"
 #include "nlohmann/json.hpp"
@@ -66,7 +67,7 @@ wasmNFlowShouldCancel()
     // clang-format on
 }
 //=============================================================================
-// Drain UI-sent simulation events (e.g. live dashboardSlider tuning) through the
+// Drain UI-sent simulation events (e.g. live Slider tuning) through the
 // host. The JS hook returns a JSON array [{name, data}, ...] of pending events, or
 // an empty string when nothing changed since the last poll. They feed the shared
 // SimEventBridge, so applyQueuedSimEvents applies them between steps as on native.
@@ -154,7 +155,7 @@ Nelson::NFlowGateway::nflow_simulateBuiltin(Evaluator* eval, int nLhs, const Arr
         return retval;
     }
     // Acausal islands under a non-DAE solver go through the linear-island reduction
-    // that code generation uses, so a linear SISO island becomes a causal stateSpace
+    // that code generation uses, so a linear SISO island becomes a causal StateSpace
     // block that every loop (fixed-step, ode1/ode4/ode45, CVODES) integrates at full
     // order. Islands that stay (non-linear or non-SISO) take the engine's embedded
     // implicit step under the native steppers, or its typed rejection under the
@@ -165,12 +166,13 @@ Nelson::NFlowGateway::nflow_simulateBuiltin(Evaluator* eval, int nLhs, const Arr
         try {
             nlohmann::json d = nlohmann::json::parse(diagramJson);
             if (d.contains("solver") && d["solver"].is_string()) {
-                solverName = d["solver"].get<std::string>();
+                // A de facto standard name (ode23t, daessc) may run the DAE solver.
+                solverName = Nelson::NFlow::normalizeSolverName(d["solver"].get<std::string>());
             }
         } catch (const std::exception&) {
             // Leave diagramJson unchanged; runSimulation reports the parse error.
         }
-        if (solverName != "dae" && solverName != "idas") {
+        if (!Nelson::NFlow::isDaeSolver(solverName)) {
             std::string reduceError;
             std::string reduced = Nelson::NFlowGateway::nflowReduceLinearIslandsViaInterpreter(
                 diagramJson, reduceError);
@@ -189,11 +191,11 @@ Nelson::NFlowGateway::nflow_simulateBuiltin(Evaluator* eval, int nLhs, const Arr
         progressCallback = publishWasmNFlowProgress;
     }
     cancellationCallback = wasmNFlowShouldCancel;
-    // Route live UI events (dashboardSlider tuning) into the engine event pipeline
+    // Route live UI events (Slider tuning) into the engine event pipeline
     // for this run. Native/webview installs the equivalent fetcher from nflow_gui,
     // which is absent in the portable build.
     Nelson::NFlow::setSimEventFetcher(wasmFetchNFlowEvents);
-    // dashboardCallbackButton: evaluate the Nelson snippet re-entrantly on this
+    // CallbackButton: evaluate the Nelson snippet re-entrantly on this
     // (single) thread between steps. The native build dispatches it on its own
     // RPC thread instead; here the worker thread is the interpreter thread.
     Nelson::NFlow::setSimCallbackInvoker(

@@ -11,6 +11,7 @@
 #include "BlockRegistry.hpp"
 #include "Error.hpp"
 #include "ErrorID.hpp"
+#include "Warning.hpp"
 #include "i18n.hpp"
 #include "InputOutputArgumentsCheckers.hpp"
 #include <filesystem>
@@ -53,6 +54,12 @@ nflow_addlibrarypathBuiltin(int nLhs, const ArrayOfVector& argIn)
     if (!already) {
         paths.push_back(folder);
         reg.setSearchPaths(paths);
+        // A library the scan skipped (another manifest format) is not silent.
+        for (const auto& message : reg.discoveryMessages()) {
+            if (message.rfind("Library ignored: ", 0) == 0) {
+                RaiseWarning("Nelson:nflow_engine:libraryIgnored", message);
+            }
+        }
     }
     ArrayOfVector retval;
     if (nLhs > 0) {

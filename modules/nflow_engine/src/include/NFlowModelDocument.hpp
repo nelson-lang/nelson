@@ -84,6 +84,10 @@ public:
     // marks dirty. On failure returns false and leaves the current diagram intact.
     bool
     replaceDiagram(const nlohmann::json& next, ChangeOrigin origin, std::string& err);
+    // Same, from the JSON text of the diagram: the key order of the text is kept
+    // for the next toJsonString() (the editor's order survives a GUI save).
+    bool
+    replaceDiagramText(const std::string& jsonText, ChangeOrigin origin, std::string& err);
 
     const nlohmann::json&
     diagram() const;
@@ -166,7 +170,7 @@ public:
     bool
     layoutSystem(const std::string& systemPath, std::string& err);
 
-    // Recompute the wire routes of one (sub)system and store the waypoints on each
+    // Recompute the wire routes of one (sub)system and store the points on each
     // connection. Port geometry is approximated from the catalog port counts.
     bool
     rerouteSystem(
@@ -174,6 +178,12 @@ public:
 
     std::string
     toJsonString() const;
+
+    // Input and output port counts of one block instance (a SubSystem counts
+    // its Inport / Outport blocks, a Sum its Inputs signs...). False when no
+    // block has that name.
+    bool
+    blockPortCounts(const std::string& blockName, int& inputs, int& outputs) const;
 
 private:
     // Resolve a (possibly nested) "Sub/.../leaf" path to the diagram container
@@ -199,6 +209,10 @@ private:
     markMutated(ChangeOrigin origin);
 
     nlohmann::json m_diagram;
+    // Key order of the last loaded or committed text (object keys only). The
+    // diagram itself sorts its keys; toJsonString() writes them in this order,
+    // then new keys in the canonical order of the format.
+    nlohmann::ordered_json m_keyOrder;
     std::string m_name;
     std::string m_filePath;
     bool m_dirty = false;

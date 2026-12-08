@@ -74,17 +74,16 @@ get_paramBuiltin(int nLhs, const ArrayOfVector& argIn)
         retval << ArrayOf::characterArray(v);
         return retval;
     }
-    // Port handles: 1-based Inport/Outport indices from the block's catalog port counts.
+    // Port handles: 1-based Inport/Outport indices from the port counts of the
+    // instance (a SubSystem's from its Inport / Outport blocks, a Sum's from its
+    // Inputs...).
     if (target.isBlock && key == "PortHandles") {
         ensureCatalogLoaded();
-        std::string type, e;
-        if (!target.doc->getBlockParam(target.blockName, "BlockType", type, e)) {
-            Error("Nelson:nflow_engine:getParamFailed", e);
+        int nin = 0, nout = 0;
+        if (!target.doc->blockPortCounts(target.blockName, nin, nout)) {
+            Error(
+                "Nelson:nflow_engine:getParamFailed", "No block named '" + target.blockName + "'.");
         }
-        const Nelson::NFlow::BlockCatalogEntry* entry
-            = Nelson::NFlow::NFlowBlockCatalog::instance().find(type);
-        const int nin = entry ? entry->inputCount : 0;
-        const int nout = entry ? entry->outputCount : 0;
         std::vector<double> inp, outp;
         for (int i = 1; i <= nin; ++i) {
             inp.push_back(static_cast<double>(i));

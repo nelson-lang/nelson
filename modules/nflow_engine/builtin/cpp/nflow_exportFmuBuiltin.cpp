@@ -23,6 +23,7 @@
 #include "FileSystemWrapper.hpp"
 #include "characters_encoding.hpp"
 #include "NFlowNelsonBridge.hpp"
+#include "NFlowBuiltinHelpers.hpp"
 #include "NFlowWorkspaceIO.hpp"
 #include <cmath>
 #include <fstream>
@@ -159,6 +160,9 @@ nflow_exportFmuSourcesBuiltin(Evaluator* eval, int nLhs, const ArrayOfVector& ar
     if (eval != nullptr) {
         ensureNelsonWorkspaceBridge(eval);
     }
+    // The parameter checks read the block catalog (which parameters are
+    // expressions): load it here, not only after a simulation.
+    ensureCatalogLoaded();
     nflow::CodegenPipelineRequest pipelineRequest;
     pipelineRequest.diagramJson = std::move(diagramStr);
     pipelineRequest.options = opts;
@@ -245,7 +249,7 @@ nflow_exportFmuSourcesBuiltin(Evaluator* eval, int nLhs, const ArrayOfVector& ar
 
     Nelson::NFlow::FmuModelInfo info = Nelson::NFlow::buildFmuModelInfo(
         modelName, "nflow-" + modelName, opts.sampleTime, stopTime, inputs, outputs);
-    // stopSimulation hook: when the generated ModelState carries the stop
+    // Stop hook: when the generated ModelState carries the stop
     // flag, fmi3DoStep stops sub-stepping on it and reports
     // terminateSimulation to the importer.
     info.hasStopFlag = cres.modelSource.find("nflow_stop_requested") != std::string::npos;

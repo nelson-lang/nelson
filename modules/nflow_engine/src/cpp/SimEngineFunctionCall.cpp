@@ -69,13 +69,13 @@ wireFunctionCalls(SimCtx& ctx, std::vector<Block>& blocks, std::vector<BlockStat
                   }
               };
         for (int gen = 0; gen < (int)blocks.size(); ++gen) {
-            if (blocks[gen].type != "functionCallGenerator") {
+            if (blocks[gen].type != "Function-CallGenerator") {
                 continue;
             }
             std::fill(visited.begin(), visited.end(), 0);
             collect(outSlotOf(gen, 0), blockState[gen].functionCallCallees);
         }
-        auto subFn = reg.getHandler("subsystem");
+        auto subFn = reg.getHandler("SubSystem");
         ctx.invokeSubsystem = [&ctx, &blocks, subFn](int calleeNid, int iters) {
             if (ctx.sideEffectFree) {
                 return; // side-effect-free solver eval (rhs/roots): do not fire callees

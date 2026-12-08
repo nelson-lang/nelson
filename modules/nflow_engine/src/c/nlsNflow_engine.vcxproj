@@ -187,6 +187,7 @@
     <ClCompile Include="..\cpp\SimEngine.cpp" />
     <ClCompile Include="..\cpp\SimEngineCoupling.cpp" />
     <ClCompile Include="..\cpp\SimEngineStructural.cpp" />
+    <ClCompile Include="..\cpp\NFlowSchemaValidator.cpp" />
     <ClCompile Include="..\cpp\NFlowFormatMigration.cpp" />
     <ClCompile Include="..\cpp\SimEngineFixedStep.cpp" />
     <ClCompile Include="..\cpp\SimEngineSolverLoop.cpp" />
@@ -194,6 +195,7 @@
     <ClCompile Include="..\cpp\SimEngineMultirate.cpp" />
     <ClCompile Include="..\cpp\SimEngineRuntime.cpp" />
     <ClCompile Include="..\cpp\SimEngineTopology.cpp" />
+    <ClCompile Include="..\cpp\NFlowParamShape.cpp" />
     <ClCompile Include="..\cpp\SimEngineInit.cpp" />
     <ClCompile Include="..\cpp\SimEngineLabels.cpp" />
     <ClCompile Include="..\cpp\SimEngineLinearize.cpp" />
@@ -236,6 +238,7 @@
     <ClInclude Include="..\include\SimEngine.hpp" />
     <ClInclude Include="..\include\SimEngineCoupling.hpp" />
     <ClInclude Include="..\include\SimEngineStructural.hpp" />
+    <ClInclude Include="..\include\NFlowSchemaValidator.hpp" />
     <ClInclude Include="..\include\NFlowFormatMigration.hpp" />
     <ClInclude Include="..\include\SimEngineFixedStep.hpp" />
     <ClInclude Include="..\include\SimEngineSolverLoop.hpp" />
@@ -243,6 +246,7 @@
     <ClInclude Include="..\include\SimEngineMultirate.hpp" />
     <ClInclude Include="..\include\SimEngineRuntime.hpp" />
     <ClInclude Include="..\include\SimEngineTopology.hpp" />
+    <ClInclude Include="..\include\NFlowParamShape.hpp" />
     <ClInclude Include="..\include\SimEngineInit.hpp" />
     <ClInclude Include="..\include\SimEngineLabels.hpp" />
     <ClInclude Include="..\include\SimEngineAlgebraic.hpp" />

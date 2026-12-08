@@ -37,7 +37,7 @@ namespace nflow {
 // of silently skipping the pass.
 struct CodegenPipelineHooks
 {
-    // Bake fromWorkspace VariableName data into the diagram text (in place).
+    // Bake FromWorkspace VariableName data into the diagram text (in place).
     // Returns false + err only on a hard failure; an unresolvable variable
     // leaves the diagram unbaked (the block then emits its 0.0 marker).
     std::function<bool(std::string& diagramJson, std::string& err)> resolveWorkspaceInputs;
@@ -45,7 +45,7 @@ struct CodegenPipelineHooks
     std::function<std::string(const std::string& diagramJson, std::string& err)> expandModelica;
     // Expand acausal physicalWires documents into physicalIsland blocks.
     std::function<std::string(const std::string& diagramJson, std::string& err)> expandAcausal;
-    // Linear single-I/O islands -> stateSpace (NFlow.internal.reduceLinearIslands);
+    // Linear single-I/O islands -> StateSpace (NFlow.internal.reduceLinearIslands);
     // on failure returns the input unchanged (the non-generatable gate rejects).
     std::function<std::string(const std::string& diagramJson, std::string& err)>
         reduceLinearIslands;
@@ -69,6 +69,9 @@ struct CodegenPipelineRequest
 //                     an interpreter pass this caller cannot run
 //   "parse"           message = parse failure detail
 //   "solver"          detail = rejected solver name
+//   "solverUnknown"   detail = the unknown solver name (message lists the names)
+//   "solverNoLowering" detail = a simulation-only solver (ode2/ode3/ode5/ode23)
+//   "solverSubstituted" (warning) detail = the requested de facto standard name
 //   "conditional"     blockId + blockType (construct name)
 //   "flatten"         message = non-convergence detail
 //   "nonGeneratable"  blockId + blockType (fmu/fmuMe/nelsonFunction/...)

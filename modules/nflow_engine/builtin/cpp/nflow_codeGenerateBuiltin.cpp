@@ -21,6 +21,7 @@
 #include "characters_encoding.hpp"
 #include "BuildCodeHelpers.hpp"
 #include "NFlowNelsonBridge.hpp"
+#include "NFlowBuiltinHelpers.hpp"
 #include <fstream>
 #include <iterator>
 //=============================================================================
@@ -109,6 +110,9 @@ Nelson::NFlowGateway::nflow_codeGenerateBuiltin(
     if (eval != nullptr) {
         ensureNelsonWorkspaceBridge(eval);
     }
+    // The parameter checks read the block catalog (which parameters are
+    // expressions): load it here, not only after a simulation.
+    ensureCatalogLoaded();
     nflow::CodegenPipelineRequest pipelineRequest;
     pipelineRequest.diagramJson = std::move(diagramStr);
     pipelineRequest.options = opts;
@@ -149,7 +153,7 @@ Nelson::NFlowGateway::nflow_codeGenerateBuiltin(
             Error(
                 L"Nelson:nflow_engine:codegenUnsupported:codeGenerationNotYetSupportedConditional",
                 L"Code generation is not yet supported for conditional execution (%s, block '%s'): "
-                L"the control-port gate and if/switchCase/merge action selection have no C/Rust "
+                L"the control-port gate and If/SwitchCase/Merge action selection have no C/Rust "
                 L"lowering. Simulate these models with the solver instead.",
                 utf8_to_wstring(d.blockType), utf8_to_wstring(d.blockId));
         }
@@ -157,10 +161,10 @@ Nelson::NFlowGateway::nflow_codeGenerateBuiltin(
             if (d.blockType == "nelsonFunction") {
                 Error(L"Nelson:nflow_engine:codegenUnsupported:codeGenerationNelsonFunctionBlocks",
                     L"Code generation is not supported for nelsonFunction blocks (they run "
-                    L"interpreted Nelson code). Replace them with the expression block or an "
+                    L"interpreted Nelson code). Replace them with the Fcn block or an "
                     L"equivalent subsystem.");
             }
-            if (d.blockType == "integrator") {
+            if (d.blockType == "Integrator") {
                 Error(
                     L"Nelson:nflow_engine:codegenUnsupported:codeGenerationIntegratorExternalReset",
                     L"Code generation is not supported for an integrator with an external reset or "
@@ -229,7 +233,7 @@ Nelson::NFlowGateway::nflow_codeGenerateBuiltin(
             Error(L"Nelson:nflow_engine:codegenFailed:algebraicLoop",
                 L"Code generation: cannot solve the algebraic loop through or fed by blocks %s: "
                 L"the simulator iterates it to a fixed point but generated code is "
-                L"straight-line. Break the loop with a unitDelay or memory block, or simulate "
+                L"straight-line. Break the loop with a UnitDelay or Memory block, or simulate "
                 L"this model instead.",
                 utf8_to_wstring(d.detail));
         }

@@ -10,6 +10,9 @@
 #include "NFlowCodegenFlatten.hpp"
 #include "NFlowCodegenHelpers.hpp"
 #include "FieldNames.hpp"
+#include "NFlowPortBlocks.hpp"
+#include "DashboardTypes.hpp"
+#include "NFlowMask.hpp"
 #include <cmath>
 #include <set>
 #include <string>
@@ -46,8 +49,8 @@ DiagramFlattener::flattenOneSubsystem(const json& diagram, const json& subsystem
     auto remapId = [&](const std::string& id) -> std::string { return prefix + id; };
 
     auto remapInnerBinding = [&](json& block) {
-        if (jstr(block, nflow::kType).rfind("dashboard", 0) != 0 || !block.contains(nflow::kParams)
-            || !block[nflow::kParams].is_object()) {
+        if (!Nelson::NFlow::isDashboardType(jstr(block, nflow::kType))
+            || !block.contains(nflow::kParams) || !block[nflow::kParams].is_object()) {
             return;
         }
         json& binding = block[nflow::kParams]["Binding"];
@@ -105,17 +108,14 @@ DiagramFlattener::flattenOneSubsystem(const json& diagram, const json& subsystem
         // pair must not collide with an outer one after flattening (two instances of the
         // same library subsystem would share the last instance's signal). Explicit inner
         // tags get the subsystem path as prefix; untagged labels already fall back to the
-        // remapped block id. External-port sinks keep their tag: it names a model output
-        // column.
+        // remapped block id. Inport / Outport blocks have no tag: they are named by
+        // params.name.
         {
             const std::string btype = jstr(copy, nflow::kType);
             if ((btype == nflow::kLabelSink || btype == nflow::kLabelSource)
                 && copy.contains(nflow::kParams) && copy[nflow::kParams].is_object()) {
                 json& bp = copy[nflow::kParams];
-                const bool externalPort = bp.contains(nflow::kIsExternalPort)
-                    && bp[nflow::kIsExternalPort].is_boolean()
-                    && bp[nflow::kIsExternalPort].get<bool>();
-                if (!externalPort && bp.contains(nflow::kGotoTag) && bp[nflow::kGotoTag].is_string()
+                if (bp.contains(nflow::kGotoTag) && bp[nflow::kGotoTag].is_string()
                     && !bp[nflow::kGotoTag].get<std::string>().empty()) {
                     bp[nflow::kGotoTag] = prefix + bp[nflow::kGotoTag].get<std::string>();
                 }
@@ -135,19 +135,17 @@ DiagramFlattener::flattenOneSubsystem(const json& diagram, const json& subsystem
         innerBlocks.push_back(copy);
     }
 
-    // Mask parameters: a masked or library subsystem carries params.maskParameters
-    // (name -> value). Inner block params that depend on a mask parameter are resolved
-    // to numeric values here, so every inlined instance has its own values (the
-    // generator has no subsystem scope, so an inner "Gain": "K" would collapse to 0).
-    // Only params whose value changes under the mask are substituted.
+    // Mask parameters: a masked or library subsystem carries params.mask, whose
+    // parameters give name -> value. Inner block params that depend on a mask parameter are
+    // resolved to numeric values here, so every inlined instance has its own values (the generator
+    // has no subsystem scope, so an inner "Gain": "K" would collapse to 0). Only params whose value
+    // changes under the mask are substituted.
     {
-        const json maskParams = jval(jval(subsystemBlock, nflow::kParams), "maskParameters");
-        if (maskParams.is_object() && !maskParams.empty()) {
+        const auto maskParams = nflow::maskValues(jval(subsystemBlock, nflow::kParams));
+        if (!maskParams.empty()) {
             VarMap maskVars;
-            for (auto it = maskParams.begin(); it != maskParams.end(); ++it) {
-                if (it.value().is_number()) {
-                    maskVars[it.key()] = it.value().get<double>();
-                }
+            for (const auto& [name, value] : maskParams) {
+                maskVars[name] = value;
             }
             const VarMap baseVars;
             for (auto& blk : innerBlocks) {
@@ -181,16 +179,13 @@ DiagramFlattener::flattenOneSubsystem(const json& diagram, const json& subsystem
             { nflow::kToIndex, conn.value(nflow::kToIndex, 0) } });
     }
 
+    // The subsystem ports are its Inport / Outport blocks, in Port order.
     std::vector<std::string> extInputIds, extOutputIds;
-    if (spec.contains(nflow::kExternalInputs) && spec[nflow::kExternalInputs].is_array()) {
-        for (const auto& entry : spec[nflow::kExternalInputs]) {
-            extInputIds.push_back(remapId(jstr(entry, nflow::kId)));
-        }
+    for (const nflow::PortBlockRef& port : nflow::portBlocks(spec, true)) {
+        extInputIds.push_back(remapId(port.id));
     }
-    if (spec.contains(nflow::kExternalOutputs) && spec[nflow::kExternalOutputs].is_array()) {
-        for (const auto& entry : spec[nflow::kExternalOutputs]) {
-            extOutputIds.push_back(remapId(jstr(entry, nflow::kId)));
-        }
+    for (const nflow::PortBlockRef& port : nflow::portBlocks(spec, false)) {
+        extOutputIds.push_back(remapId(port.id));
     }
     std::set<std::string> extInputSet(extInputIds.begin(), extInputIds.end());
     std::set<std::string> extOutputSet(extOutputIds.begin(), extOutputIds.end());
@@ -412,7 +407,7 @@ DiagramFlattener::flattenOneSubsystem(const json& diagram, const json& subsystem
         for (const auto& b : diagram[nflow::kBlocks]) {
             if (jstr(b, nflow::kId) != subId) {
                 json copy = b;
-                if (jstr(copy, nflow::kType).rfind("dashboard", 0) == 0
+                if (Nelson::NFlow::isDashboardType(jstr(copy, nflow::kType))
                     && copy.contains(nflow::kParams) && copy[nflow::kParams].is_object()) {
                     json& binding = copy[nflow::kParams]["Binding"];
                     if (binding.is_object() && binding.contains("blockPath")
@@ -482,15 +477,11 @@ DiagramFlattener::expandForEachSubsystem(
 
     // External input / output block ids, indexed by port.
     std::vector<std::string> extInIds, extOutIds;
-    if (spec.contains(nflow::kExternalInputs) && spec[nflow::kExternalInputs].is_array()) {
-        for (const auto& e : spec[nflow::kExternalInputs]) {
-            extInIds.push_back(jstr(e, nflow::kId));
-        }
+    for (const nflow::PortBlockRef& port : nflow::portBlocks(spec, true)) {
+        extInIds.push_back(port.id);
     }
-    if (spec.contains(nflow::kExternalOutputs) && spec[nflow::kExternalOutputs].is_array()) {
-        for (const auto& e : spec[nflow::kExternalOutputs]) {
-            extOutIds.push_back(jstr(e, nflow::kId));
-        }
+    for (const nflow::PortBlockRef& port : nflow::portBlocks(spec, false)) {
+        extOutIds.push_back(port.id);
     }
     std::set<std::string> extInSet(extInIds.begin(), extInIds.end());
     std::set<std::string> extOutSet(extOutIds.begin(), extOutIds.end());
@@ -541,7 +532,7 @@ DiagramFlattener::expandForEachSubsystem(
             }
             json sel;
             sel[nflow::kId] = selId;
-            sel[nflow::kType] = "selector";
+            sel[nflow::kType] = "Selector";
             sel[nflow::kInputs] = 1;
             sel[nflow::kOutputs] = 1;
             sel[nflow::kParams] = { { nflow::kIndices, idxList } };
@@ -556,7 +547,7 @@ DiagramFlattener::expandForEachSubsystem(
         std::string mxId = "fe_mux_" + std::to_string(k);
         json mx;
         mx[nflow::kId] = mxId;
-        mx[nflow::kType] = "mux";
+        mx[nflow::kType] = "Mux";
         mx[nflow::kInputs] = N;
         mx[nflow::kOutputs] = 1;
         mx[nflow::kParams] = json::object();
@@ -631,15 +622,12 @@ DiagramFlattener::flatten(const json& diagram)
 json
 DiagramFlattener::flatten(const json& diagram, std::string* error)
 {
+    // A deep copy (no text round trip: an infinite SampleTime has no JSON text).
     json current = diagram;
-    if (current.contains(nflow::kBlocks)) {
-        current[nflow::kBlocks] = json::parse(current[nflow::kBlocks].dump());
-    } else {
+    if (!current.contains(nflow::kBlocks)) {
         current[nflow::kBlocks] = json::array();
     }
-    if (current.contains(nflow::kConnections)) {
-        current[nflow::kConnections] = json::parse(current[nflow::kConnections].dump());
-    } else {
+    if (!current.contains(nflow::kConnections)) {
         current[nflow::kConnections] = json::array();
     }
 
@@ -650,7 +638,7 @@ DiagramFlattener::flatten(const json& diagram, std::string* error)
         // the current diagram so each iteration's selector slice is exact.
         json* nextForEach = nullptr;
         for (auto& block : current[nflow::kBlocks]) {
-            if (jstr(block, nflow::kType) != "subsystem") {
+            if (jstr(block, nflow::kType) != "SubSystem") {
                 continue;
             }
             json params = jval(block, nflow::kParams);
@@ -670,7 +658,7 @@ DiagramFlattener::flatten(const json& diagram, std::string* error)
 
         json* nextSubsystem = nullptr;
         for (auto& block : current[nflow::kBlocks]) {
-            if (jstr(block, nflow::kType) != "subsystem") {
+            if (jstr(block, nflow::kType) != "SubSystem") {
                 continue;
             }
             json params = jval(block, nflow::kParams);
@@ -735,13 +723,13 @@ DiagramFlattener::flattenMuxDemux(const json& diagram)
         auto toBlockIt = blocks.find(to);
 
         bool isFromMux
-            = (fromBlockIt != blocks.end() && jstr(fromBlockIt->second, nflow::kType) == "mux");
+            = (fromBlockIt != blocks.end() && jstr(fromBlockIt->second, nflow::kType) == "Mux");
         bool isToMux
-            = (toBlockIt != blocks.end() && jstr(toBlockIt->second, nflow::kType) == "mux");
+            = (toBlockIt != blocks.end() && jstr(toBlockIt->second, nflow::kType) == "Mux");
         bool isFromDemux
-            = (fromBlockIt != blocks.end() && jstr(fromBlockIt->second, nflow::kType) == "demux");
+            = (fromBlockIt != blocks.end() && jstr(fromBlockIt->second, nflow::kType) == "Demux");
         bool isToDemux
-            = (toBlockIt != blocks.end() && jstr(toBlockIt->second, nflow::kType) == "demux");
+            = (toBlockIt != blocks.end() && jstr(toBlockIt->second, nflow::kType) == "Demux");
 
         if (isFromDemux) {
             std::string demuxInputSource = "";
@@ -766,7 +754,7 @@ DiagramFlattener::flattenMuxDemux(const json& diagram)
             if (!demuxInputSource.empty()) {
                 auto demuxSrcBlockIt = blocks.find(demuxInputSource);
                 if (demuxSrcBlockIt != blocks.end()
-                    && jstr(demuxSrcBlockIt->second, nflow::kType) == "mux") {
+                    && jstr(demuxSrcBlockIt->second, nflow::kType) == "Mux") {
                     demuxFedByMux = true;
                     std::string muxInputSource = "";
                     int muxInputSourceIndex = 0;

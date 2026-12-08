@@ -281,7 +281,7 @@ namespace NFlow {
         os << "            c->time = currentCommunicationPoint + (double)(k + 1) * model_dt;\n";
         os << "            nflow_step(&c->state, &c->input, &c->output, c->time);\n";
         if (info.hasStopFlag) {
-            // stopSimulation hook: a raised flag ends the run cleanly; stop
+            // Stop hook: a raised flag ends the run cleanly; stop
             // sub-stepping and report terminateSimulation to the importer.
             os << "            if (c->state.nflow_stop_requested != 0.0) break;\n";
         }

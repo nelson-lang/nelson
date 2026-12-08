@@ -10,23 +10,31 @@
 #include "SimEngineInit.hpp"
 #include "SimEngineResult.hpp"
 #include "NFlowBlockCatalog.hpp"
+#include "NFlowParamShape.hpp"
 #include "FieldNames.hpp"
 #include "NFlowCodegenHelpers.hpp"
+#include "NFlowMask.hpp"
+#include "NFlowStandardSpelling.hpp"
 #include <cmath>
 #include <functional>
 //=============================================================================
 namespace Nelson::NFlow {
 //=============================================================================
 namespace {
-    // A numeric parameter holding text that resolves to nothing (neither a literal
-    // nor an expression over the model's variables): the reader would fall back,
-    // usually to 0, and the run would simulate something else.
+    // An expression parameter holding text that resolves to nothing (neither a
+    // literal nor an expression over the model's variables, scalar or array): the
+    // reader would fall back, usually to 0, and the run would simulate something
+    // else. An empty text means "automatic" (Scope limits, Reshape dimensions).
     bool
     unresolvedNumericText(const json& value, const std::unordered_map<std::string, double>& vars,
         std::string& offending)
     {
         if (value.is_string()) {
-            if (!nflow::resolvesNumeric(value, vars)) {
+            const std::string text = value.get<std::string>();
+            if (isAutomaticParamText(text)) {
+                return false;
+            }
+            if (!expressionResolves(text, vars)) {
                 offending = value.get<std::string>();
                 return true;
             }
@@ -46,12 +54,31 @@ namespace {
     checkOneBlock(const std::string& id, const std::string& type, const json& params,
         const std::unordered_map<std::string, double>& variables, SimDiagnostics& diagnostics)
     {
-        const BlockCatalogEntry* entry = NFlowBlockCatalog::instance().find(type);
-        if (entry != nullptr && entry->defaultParams.is_object() && params.is_object()) {
+        // One spelling only: a parameter name or value that is not the de facto
+        // standard's (a historic one, or a value outside the manifest's list) is
+        // refused with the expected one, never read as a default.
+        {
+            const BlockCatalogEntry* entry = NFlowBlockCatalog::instance().find(type);
+            const std::string message = nflow::standardSpellingError(
+                id, type, params, entry != nullptr ? entry->paramSpecs : json());
+            if (!message.empty()) {
+                SimDiagnostic d;
+                d.code = "nonstandard_parameter";
+                d.blockId = id;
+                d.message = message;
+                diagnostics.fail(d);
+                return true;
+            }
+        }
+        if (params.is_object()) {
             for (auto it = params.begin(); it != params.end(); ++it) {
-                auto def = entry->defaultParams.find(it.key());
-                if (def == entry->defaultParams.end() || !def->is_number()) {
-                    continue; // not declared numeric: an enum / text parameter
+                if (!isExpressionParam(type, it.key())) {
+                    continue; // an enum, a text or an undeclared parameter
+                }
+                // Complex roots (0.3+0.4i): the block reads them itself and
+                // names the parameter when they do not resolve.
+                if (type == "DiscreteZeroPole" && (it.key() == "Zeros" || it.key() == "Poles")) {
+                    continue;
                 }
                 std::string offending;
                 if (!unresolvedNumericText(it.value(), variables, offending)) {
@@ -76,13 +103,8 @@ namespace {
                 auto inner = sub->find(nflow::kBlocks);
                 if (inner != sub->end() && inner->is_array()) {
                     std::unordered_map<std::string, double> scope = variables;
-                    auto mask = params.find("maskParameters");
-                    if (mask != params.end() && mask->is_object()) {
-                        for (const auto& kv : mask->items()) {
-                            if (kv.value().is_number()) {
-                                scope[kv.key()] = kv.value().get<double>();
-                            }
-                        }
+                    for (const auto& [name, value] : nflow::maskValues(params)) {
+                        scope[name] = value;
                     }
                     for (const json& ib : *inner) {
                         if (!ib.is_object()) {

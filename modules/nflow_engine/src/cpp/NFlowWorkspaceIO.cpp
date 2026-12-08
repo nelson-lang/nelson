@@ -36,7 +36,7 @@ namespace NFlow {
                     ? b[nflow::kType].get<std::string>()
                     : std::string {};
                 json& params = b[nflow::kParams];
-                if (type == "fromWorkspace") {
+                if (type == "FromWorkspace") {
                     std::string variableName = "simin";
                     if (params.is_object() && params.contains(nflow::kVariableName)
                         && params[nflow::kVariableName].is_string()) {
@@ -85,7 +85,7 @@ namespace NFlow {
         if (!resolveBlocksIn(diagram, failedBlockId, message)) {
             json err;
             err["status"] = "error";
-            err["reason"] = "fromWorkspace: " + message;
+            err["reason"] = "FromWorkspace: " + message;
             err["errorBlocks"] = json::array({ failedBlockId });
             errorJson = err.dump();
             return false;
@@ -109,7 +109,7 @@ namespace NFlow {
         }
         for (const auto& entry : result["scopes"]) {
             if (!entry.is_object() || !entry.contains(nflow::kType)
-                || entry[nflow::kType] != "toWorkspace") {
+                || entry[nflow::kType] != "ToWorkspace") {
                 continue;
             }
             WorkspacePayload payload;
@@ -154,7 +154,7 @@ namespace NFlow {
             }
             std::string errorMessage;
             if (!writeWorkspaceVariable(payload, errorMessage)) {
-                errors.push_back("toWorkspace '" + payload.variableName + "': " + errorMessage);
+                errors.push_back("ToWorkspace '" + payload.variableName + "': " + errorMessage);
             }
         }
         return errors;

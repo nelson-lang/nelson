@@ -11,18 +11,42 @@
 //=============================================================================
 #include "nlsNflow_engine_exports.h"
 #include <nlohmann/json.hpp>
+#include <string>
 //=============================================================================
 namespace Nelson::NFlow {
 //=============================================================================
-// Migrates a diagram of an older format generation to the current one, in
-// place. A diagram whose "format" is "nflow-2" or absent gives the Frequency of
-// a sine block in Hz: it becomes rad/s (a number is multiplied by 2*pi, an
-// expression f becomes "2*pi*(f)"); a signalGenerator block without Units gets
-// Units "Hertz" (nflow-3 defaults to "rad/sec"). This applies at every
-// subsystem level, and the format becomes "nflow-3". Any other diagram is left unchanged. Returns
-// true when the diagram was migrated.
+// The format generation this version reads and writes. nflow-3 is the format
+// of Nelson 2.0.0 and is frozen: a later generation reads it through a
+// migration step (see migrateDiagram).
+inline constexpr const char* kCurrentDiagramFormat = "nflow-3";
+//=============================================================================
+// Why the "format" of a document is not read.
+enum class DiagramFormatRefusal
+{
+    None, // the current format, a format with a migration step, or no format
+    Retired, // a development format of NFlow (nflow-1, nflow-2, nblock-1)
+    ReusableBlock, // nblock-2: a reusable block (.nblock), not a model
+    Unknown // any other value, for example a format of a later version
+};
+//=============================================================================
+// The refusal for the "format" of a document; format receives its value (the
+// JSON text when it is not a string, empty when the document has none).
+NLSNFLOW_ENGINE_IMPEXP DiagramFormatRefusal
+diagramFormatRefusal(const nlohmann::json& document, std::string& format);
+//=============================================================================
+// The English message of a refusal (empty for DiagramFormatRefusal::None).
+NLSNFLOW_ENGINE_IMPEXP std::string
+diagramFormatRefusalMessage(DiagramFormatRefusal refusal, const std::string& format);
+//=============================================================================
+// The single entry point of format migration. Brings a document to the
+// current format, in place, by the steps of the version table (none yet:
+// nflow-3 is the current format; the next generation adds its
+// nflow-3 -> nflow-4 step there). A document without "format" (a structure
+// built by a script, an importer) is a current document, left as it is.
+// Returns false, with the message in error, when the format is refused
+// (see diagramFormatRefusal); the document is then unchanged.
 NLSNFLOW_ENGINE_IMPEXP bool
-migrateLegacyDiagram(nlohmann::json& diagram);
+migrateDiagram(nlohmann::json& document, std::string& error);
 //=============================================================================
 } // namespace Nelson::NFlow
 //=============================================================================
