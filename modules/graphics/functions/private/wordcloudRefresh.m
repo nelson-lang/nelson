@@ -10,7 +10,7 @@
 % Rebuilds a word cloud in place after one of its properties is dot-set. The
 % C++ set builtin calls this with the chart; it pulls the live property values
 % over the stored options, deletes the old words and lays them out again.
-function __wordcloud_refresh__(h)
+function wordcloudRefresh(h)
   if numel(h) ~= 1 || ~isgraphics(h)
     return
   end
@@ -32,6 +32,13 @@ function __wordcloud_refresh__(h)
       opts.(name) = get(h, name);
     catch
     end
+  end
+  % new words or sizes of one count are laid out again
+  words = cellstr(h.WordData);
+  sizeData = double(h.SizeData);
+  if numel(words) == numel(sizeData)
+    state.Words = words(:);
+    state.SizeData = sizeData(:).';
   end
   if isfield(state, 'TextHandles')
     old = state.TextHandles;

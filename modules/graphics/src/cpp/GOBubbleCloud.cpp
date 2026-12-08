@@ -15,12 +15,19 @@
 #include "GOArrayOfProperty.hpp"
 #include "GOAutoFlatColorProperty.hpp"
 #include "GOColorProperty.hpp"
+#include "GORestrictedStringColorProperty.hpp"
 #include "GOFigure.hpp"
+#include "GOChartDecorators.hpp"
+#include "GOColorProperty.hpp"
+#include "GOColorVectorProperty.hpp"
 #include "GOGObjectsProperty.hpp"
 #include "GOHelpers.hpp"
 #include "GOLegend.hpp"
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
+#include "GORestrictedStringProperty.hpp"
+#include "GOScalarDoubleProperty.hpp"
+#include "GOStringOnOffProperty.hpp"
 #include "GOStringProperty.hpp"
 #include "GOUnitsProperty.hpp"
 #include "GOVectorFourDoubleProperty.hpp"
@@ -60,6 +67,9 @@ resizePixelLegendToFitTitle(GOLegend* legend)
     legend->clearChanged(GO_POSITION_PROPERTY_NAME_STR);
 }
 //=============================================================================
+static const wchar_t* EDGE_COLOR_DICT[4] = { GO_PROPERTY_VALUE_NONE_STR, GO_PROPERTY_VALUE_FLAT_STR,
+    GO_PROPERTY_VALUE_COLORSPEC_STR, 0 };
+//=============================================================================
 GOBubbleCloud::GOBubbleCloud() : GOGroup()
 {
     registerProperty(new GOVectorProperty, GO_SIZE_DATA_PROPERTY_NAME_STR);
@@ -68,7 +78,8 @@ GOBubbleCloud::GOBubbleCloud() : GOGroup()
     registerProperty(new GOStringProperty, GO_TITLE_PROPERTY_NAME_STR);
     registerProperty(new GOStringProperty, GO_LEGEND_TITLE_PROPERTY_NAME_STR);
     registerProperty(new GOAutoFlatColorProperty, GO_FACE_COLOR_PROPERTY_NAME_STR);
-    registerProperty(new GOColorProperty, GO_EDGE_COLOR_PROPERTY_NAME_STR);
+    registerProperty(
+        new GORestrictedStringColorProperty(EDGE_COLOR_DICT), GO_EDGE_COLOR_PROPERTY_NAME_STR);
     registerProperty(new GOUnitsProperty, GO_UNITS_PROPERTY_NAME_STR);
     registerProperty(new GORectanglePositionProperty, GO_OUTER_POSITION_PROPERTY_NAME_STR);
     registerProperty(new GORectanglePositionProperty, GO_INNER_POSITION_PROPERTY_NAME_STR);
@@ -77,6 +88,19 @@ GOBubbleCloud::GOBubbleCloud() : GOGroup()
     registerProperty(new GOArrayOfProperty, GO_SIZE_VARIABLE_PROPERTY_NAME_STR);
     registerProperty(new GOArrayOfProperty, GO_LABEL_VARIABLE_PROPERTY_NAME_STR);
     registerProperty(new GOArrayOfProperty, GO_GROUP_VARIABLE_PROPERTY_NAME_STR);
+    registerProperty(new GOColorProperty, GO_FONT_COLOR_PROPERTY_NAME_STR);
+    registerProperty(new GOStringProperty, GO_FONT_NAME_PROPERTY_NAME_STR);
+    registerProperty(new GOScalarProperty(0., std::numeric_limits<double>::infinity()),
+        GO_FONT_SIZE_PROPERTY_NAME_STR);
+    registerProperty(new GOColorVectorProperty, GO_COLOR_ORDER_PROPERTY_NAME_STR);
+    registerProperty(new GOScalarProperty(0., 1.), GO_FACE_ALPHA_PROPERTY_NAME_STR);
+    registerProperty(new GOOnOffProperty, GO_LEGEND_VISIBLE_PROPERTY_NAME_STR);
+    registerProperty(new GOScalarProperty(0., std::numeric_limits<double>::infinity()),
+        GO_MAX_DISPLAY_BUBBLES_PROPERTY_NAME_STR);
+    registerProperty(new GORestrictedStringProperty({ GO_PROPERTY_VALUE_OUTERPOSITION_STR,
+                         GO_PROPERTY_VALUE_INNERPOSITION_STR }),
+        GO_POSITION_CONSTRAINT_PROPERTY_NAME_STR);
+    registerProperty(new GOLayoutOptionsProperty, GO_LAYOUT_PROPERTY_NAME_STR);
     sortProperties();
 
     setStringDefault(GO_TYPE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_BUBBLE_CLOUD_STR);
@@ -87,8 +111,8 @@ GOBubbleCloud::GOBubbleCloud() : GOGroup()
     setStringDefault(GO_LEGEND_TITLE_PROPERTY_NAME_STR, L"");
     setRestrictedStringColorDefault(
         GO_FACE_COLOR_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_FLAT_STR, 0, 0, 0);
-    setThreeVectorDefault(
-        GO_EDGE_COLOR_PROPERTY_NAME_STR, 0.129411764705882, 0.129411764705882, 0.129411764705882);
+    setRestrictedStringColorDefault(GO_EDGE_COLOR_PROPERTY_NAME_STR,
+        GO_PROPERTY_VALUE_COLORSPEC_STR, 0.129411764705882, 0.129411764705882, 0.129411764705882);
     setRestrictedStringDefault(GO_UNITS_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_NORMALIZED_STR);
     setFourVectorDefault(GO_OUTER_POSITION_PROPERTY_NAME_STR, 0, 0, 1, 1);
     setFourVectorDefault(GO_INNER_POSITION_PROPERTY_NAME_STR, 0.13, 0.11, 0.775, 0.815);
@@ -97,6 +121,19 @@ GOBubbleCloud::GOBubbleCloud() : GOGroup()
     findProperty(GO_SIZE_VARIABLE_PROPERTY_NAME_STR)->set(ArrayOf::empty());
     findProperty(GO_LABEL_VARIABLE_PROPERTY_NAME_STR)->set(ArrayOf::empty());
     findProperty(GO_GROUP_VARIABLE_PROPERTY_NAME_STR)->set(ArrayOf::empty());
+    setThreeVectorDefault(
+        GO_FONT_COLOR_PROPERTY_NAME_STR, 0.129411764705882, 0.129411764705882, 0.129411764705882);
+    setStringDefault(GO_FONT_NAME_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_HELVETICA_STR);
+    setScalarDoubleDefault(GO_FONT_SIZE_PROPERTY_NAME_STR, 10);
+    // the colors of the axes
+    static_cast<GOVectorProperty*>(findProperty(GO_COLOR_ORDER_PROPERTY_NAME_STR))
+        ->data({ 0.066, 0.443, 0.745, 0.866, 0.329, 0.0, 0.929, 0.694, 0.125, 0.521, 0.086, 0.819,
+            0.231, 0.666, 0.196, 0.184, 0.745, 0.937, 0.819, 0.015, 0.545 });
+    setScalarDoubleDefault(GO_FACE_ALPHA_PROPERTY_NAME_STR, 0.6);
+    setRestrictedStringDefault(GO_LEGEND_VISIBLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR);
+    setScalarDoubleDefault(GO_MAX_DISPLAY_BUBBLES_PROPERTY_NAME_STR, 1000);
+    setRestrictedStringDefault(
+        GO_POSITION_CONSTRAINT_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OUTERPOSITION_STR);
     clearAllChanged();
 }
 //=============================================================================
@@ -109,9 +146,71 @@ GOBubbleCloud::getType()
 void
 GOBubbleCloud::updateState()
 {
+    if (hasChanged(GO_EDGE_COLOR_PROPERTY_NAME_STR)) {
+        syncBubbleEdgeColor();
+    }
+    syncChartPositionUnits(this, false);
+    layoutHostedChartPosition(this, hostedAxes(), m_layoutFigureWidth, m_layoutFigureHeight);
     syncChartPositionUnits(this);
     GOGroup::updateState();
     syncLegendTitle();
+}
+//=============================================================================
+// The bubbles are drawn in an axes child of the chart.
+GraphicsObject*
+GOBubbleCloud::hostedAxes()
+{
+    auto* children
+        = static_cast<GOGObjectsProperty*>(findProperty(GO_CHILDREN_PROPERTY_NAME_STR, false));
+    if (children == nullptr) {
+        return nullptr;
+    }
+    for (int64 handle : children->data()) {
+        GraphicsObject* child = findGraphicsObject(handle, false);
+        if (child != nullptr && child->isType(GO_PROPERTY_VALUE_AXES_STR)) {
+            return child;
+        }
+    }
+    return nullptr;
+}
+//=============================================================================
+// The bubbles (patches of the inner axes) take the edge color of the chart; 'flat' gives each
+// one the color of its face, which FaceAlpha shows lighter.
+void
+GOBubbleCloud::syncBubbleEdgeColor()
+{
+    GOGenericProperty* edge = findProperty(GO_EDGE_COLOR_PROPERTY_NAME_STR);
+    const bool flat
+        = static_cast<GORestrictedStringColorProperty*>(edge)->isEqual(GO_PROPERTY_VALUE_FLAT_STR);
+    std::vector<GraphicsObject*> pending { this };
+    while (!pending.empty()) {
+        GraphicsObject* parent = pending.back();
+        pending.pop_back();
+        GOGObjectsProperty* childrenProperty = static_cast<GOGObjectsProperty*>(
+            parent->findProperty(GO_CHILDREN_PROPERTY_NAME_STR, false));
+        if (!childrenProperty) {
+            continue;
+        }
+        for (int64 handle : childrenProperty->data()) {
+            GraphicsObject* child = findGraphicsObject(handle, false);
+            if (!child) {
+                continue;
+            }
+            if (child->getType() == GO_PROPERTY_VALUE_AXES_STR) {
+                pending.push_back(child);
+                continue;
+            }
+            if (child->getType() != GO_PROPERTY_VALUE_PATCH_STR) {
+                continue;
+            }
+            ArrayOf value = edge->get();
+            if (flat) {
+                value = child->findProperty(GO_FACE_COLOR_PROPERTY_NAME_STR)->get();
+            }
+            child->findProperty(GO_EDGE_COLOR_PROPERTY_NAME_STR)->set(value);
+            child->updateState();
+        }
+    }
 }
 //=============================================================================
 void

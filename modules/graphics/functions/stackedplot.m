@@ -9,8 +9,13 @@
 %=============================================================================
 function s = stackedplot(varargin)
   narginchk(1, Inf);
+  argumentNames = cell(1, nargin);
+  for k = 1:nargin
+    argumentNames{k} = inputname(k);
+  end
   inputArguments = convertStringToCharArgs(varargin);
   [parent, inputArguments] = extractStackedplotParent(inputArguments);
+  argumentNames = argumentNames(end - numel(inputArguments) + 1:end);
   [xValues, names, values, legendLabels, xLabelName, xVariableName, displayVariables, ...
     sourceTable, options] = ...
     stackedplotArguments(inputArguments);
@@ -30,27 +35,37 @@ function s = stackedplot(varargin)
     xLabelName = options.XLabel;
   end
 
+  if isempty(options.XLimits)
+    options.XLimits = dataXLimits(xValues);
+  end
+
   [fig, previousDrawLater] = beginStackedplotDrawLater(parent);
   try
     s = createStackedLineChart(parent);
     [axesHandles, lineProperties, axesProperties] = ...
       renderStackedplotAxes(xValues, names, values, legendLabels, xLabelName, options);
+    syncStackedplotChartPosition(s, axesHandles);
+    % the source table comes first: the variables named next are checked against it
+    set(s, 'SourceTable', sourceTable);
+    if istable(sourceTable) || istimetable(sourceTable) || iscell(sourceTable)
+      set(s, 'DisplayVariables', displayVariables);
+    end
     set(s, ...
       'Children', axesHandles, ...
       'DisplayLabels', names(:), ...
-      'DisplayVariables', displayVariables, ...
       'EventsVisible', options.EventsVisible, ...
       'CombineMatchingNames', options.CombineMatchingNames, ...
       'XLabel', xLabelName, ...
       'XVariable', xVariableName, ...
       'XData', options.XData, ...
       'YData', options.YData, ...
-      'XLimits', options.XLimits, ...
-      'SourceTable', sourceTable, ...
+      'XLimits', stackedplotTypedX(options.XLimits, axesHandles, options.XTyping), ...
       'Title', options.Title, ...
-      'LegendLabels', options.LegendLabels, ...
       'LegendVisible', options.LegendVisible, ...
       'LegendOrientation', options.LegendOrientation);
+    if ~isempty(options.LegendLabels)
+      set(s, 'LegendLabels', options.LegendLabels);
+    end
     applyStackedplotChartProperties(s, options);
     if strcmp(options.GridVisible, 'on')
       s.GridVisible = 'on';
@@ -58,7 +73,12 @@ function s = stackedplot(varargin)
     set(s, ...
       'LineProperties', optionOrDefault(options.LineProperties, lineProperties), ...
       'AxesProperties', optionOrDefault(options.AxesProperties, axesProperties));
-    if strcmp(options.LegendVisible, 'on') || ~isempty(options.AxesProperties)
+    if isempty(options.LegendLabels)
+      s.LegendLabels = defaultChartLegendLabels(inputArguments, argumentNames);
+    end
+    % a panel of several lines shows its own legend
+    if strcmp(options.LegendVisible, 'on') || ~isempty(options.AxesProperties) || ...
+        any(cellfun(@numel, legendLabels) > 1)
       applyInitialAxesProperties(s);
     end
     removeStackedplotAxesFromFigure(fig, axesHandles);
@@ -67,6 +87,17 @@ function s = stackedplot(varargin)
     endStackedplotDrawLater(fig, previousDrawLater);
     error(exception.message);
   end
+end
+%=============================================================================
+function syncStackedplotChartPosition(s, axesHandles)
+  % Position and InnerPosition give the panel column: from the bottom of the
+  % last panel to the top edge of the first one
+  if isempty(axesHandles)
+    return
+  end
+  panel = axesHandles(1).Position;
+  position = [panel(1), 0.11, panel(3), 0.815];
+  set(s, 'Position', position, 'InnerPosition', position);
 end
 %=============================================================================
 function removeStackedplotAxesFromFigure(fig, axesHandles)
@@ -103,9 +134,15 @@ end
 %=============================================================================
 function s = createStackedLineChart(parent)
   s = __stackedplot__('AutoParent', 'off');
-  if ~isempty(parent)
-    s.Parent = parent;
+  if isempty(parent)
+    % the chart takes the place of the current axes of the current figure
+    parent = gcf();
+    current = parent.CurrentAxes;
+    if ~isempty(current) && isgraphics(current)
+      delete(current);
+    end
   end
+  s.Parent = parent;
 end
 %=============================================================================
 function [fig, previousDrawLater] = beginStackedplotDrawLater(parent)
@@ -161,6 +198,7 @@ function [xValues, names, values, legendLabels, xLabelName, xVariableName, ...
     xVariableName = options.XVariable;
     [xValues, names, values, legendLabels, xLabelName, displayVariables] = ...
       tablesStackedplotData(tables, displaySelector, xVariableName, options.CombineMatchingNames);
+    options.XTyping = tableXTyping(tables{1}, xVariableName);
   elseif isStackedPlotValue(inputArguments{1})
     firstNameValue = 2;
     y = inputArguments{1};
@@ -182,7 +220,12 @@ function [xValues, names, values, legendLabels, xLabelName, xVariableName, ...
       % the reference (the per-panel line children keep their own data).
       options.XData = (1:size(stackedplotValueToNumeric(y), 1));
     else
-      options.XData = stackedplotValueToNumeric(x);
+      % dates and durations stay typed: the chart reads them back as given
+      options.XData = x;
+      if isnumeric(x) || islogical(x)
+        options.XData = double(x);
+      end
+      options.XTyping = stackedplotXTyping(x);
     end
     options.YData = stackedplotValueToNumeric(y);
   else
@@ -321,19 +364,26 @@ function [xValues, names, values, legendLabels, displayVariables] = ...
       values{end + 1} = panelY;
       xValues{end + 1} = panelX;
       legendLabels{end + 1} = panelLegend;
-      displayVariables{end + 1} = groupNames;
+      displayVariables{end + 1} = groupedVariables(groupNames);
     end
   end
 end
 %=============================================================================
+function selector = groupedVariables(names)
+  % a group keeps the form it was given; a single name is a character vector
+  if length(names) == 1
+    selector = names{1};
+  else
+    selector = names;
+  end
+end
+%=============================================================================
 function label = groupedDisplayName(names)
+  % a group of variables is labeled by its names, one per line
   if length(names) == 1
     label = names{1};
   else
-    label = names{1};
-    for k = 2:length(names)
-      label = [label, ', ', names{k}];
-    end
+    label = names(:);
   end
 end
 %=============================================================================
@@ -477,7 +527,7 @@ function [panelX, panelY, panelLegend] = appendValueSeries(panelX, panelY, panel
     if size(y, 2) == 1
       panelLegend{end + 1} = baseLabel;
     else
-      panelLegend{end + 1} = [baseLabel, ' Column ', int2str(c)];
+      panelLegend{end + 1} = [baseLabel, ' ', int2str(c)];
     end
   end
 end
@@ -536,6 +586,7 @@ function [axesHandles, lineProperties, axesProperties] = ...
     [axesHandles, labelHandles, lineHandlesByPanel] = __stackedplot_render__(...
       options.Parent, axesPositions, xValues, values, names, xLabelName, options.Title);
     for k = 1:length(values)
+      applyStackedplotXTyping(axesHandles(k), options.XTyping);
       applyLineOptions(lineHandlesByPanel{k}, options.LineOptionNames, options.LineOptionValues);
       applyStackedplotPanelYLimits(axesHandles(k), values{k});
       defaultColors = stackedplotPanelColors(axesHandles(k), length(values{k}), options);
@@ -543,6 +594,7 @@ function [axesHandles, lineProperties, axesProperties] = ...
         stackedplotLineProperties(options, defaultColors));
       axesProperties = appendObjectProperty(axesProperties, stackedplotAxesProperties(legendLabels{k}));
     end
+    markStackedplotPanels(axesHandles);
     applyStackedplotAxesFonts(axesHandles, options);
     applyStackedplotXAxisVisibility(axesHandles);
     adjustStackedplotLayout(axesHandles, labelHandles, names, values, options);
@@ -550,6 +602,7 @@ function [axesHandles, lineProperties, axesProperties] = ...
   end
   for k = 1:length(values)
     ax = createStackedplotAxes(options.Parent, axesPositions(k, :));
+    applyStackedplotXTyping(ax, options.XTyping);
     lineHandles = [];
     defaultColors = stackedplotPanelColors(ax, length(values{k}), options);
     for j = 1:length(values{k})
@@ -575,28 +628,30 @@ function [axesHandles, lineProperties, axesProperties] = ...
       stackedplotLineProperties(options, defaultColors));
     axesProperties = appendObjectProperty(axesProperties, stackedplotAxesProperties(legendLabels{k}));
   end
+  markStackedplotPanels(axesHandles);
   applyStackedplotAxesFonts(axesHandles, options);
   applyStackedplotXAxisVisibility(axesHandles);
   adjustStackedplotLayout(axesHandles, labelHandles, names, values, options);
 end
 %=============================================================================
+function markStackedplotPanels(axesHandles)
+  % a y-tick label that would cross the top or bottom of a panel is left blank
+  for k = 1:length(axesHandles)
+    set(axesHandles(k), 'ChartPanel', 'on');
+  end
+end
+%=============================================================================
 function applyStackedplotXAxisVisibility(axesHandles)
   % Only the bottom panel shows the shared x-axis (ruler line, ticks and
-  % labels). Upper panels hide their x-axis so no baseline is drawn between
-  % panels, but they keep the same x-ticks so the vertical grid still spans
-  % every panel.
+  % labels). Upper panels hide their x-axis ruler so no baseline is drawn
+  % between panels; their x-ticks stay automatic, as the shared x-limits give
+  % every panel the same ticks, so the vertical grid spans every panel and
+  % follows the width the layout gives the panels.
   n = length(axesHandles);
-  if n == 0
-    return
-  end
-  sharedXTick = get(axesHandles(n), 'XTick');
   for k = 1:n
     ax = axesHandles(k);
-    if ~isempty(sharedXTick)
-      set(ax, 'XTick', sharedXTick);
-    end
+    set(ax, 'XTickMode', 'auto', 'XTickLabelMode', 'auto');
     if k < n
-      set(ax, 'XTickLabel', {});
       xAxisRuler = get(ax, 'XAxis');
       if ~isempty(xAxisRuler)
         set(xAxisRuler, 'Visible', 'off');
@@ -669,6 +724,7 @@ function options = stackedplotDefaultOptions()
   options.XData = [];
   options.YData = [];
   options.XLimits = [];
+  options.XTyping = [];
   options.CombineMatchingNames = true;
   options.EventsVisible = 'on';
   options.GridVisible = 'off';
@@ -769,8 +825,18 @@ end
 function labels = normalizeLabels(labels, n)
   if ischar(labels)
     labels = {labels};
-  elseif ~iscellstr(labels)
+  elseif isstring(labels)
+    labels = cellstr(labels);
+  elseif ~iscell(labels)
     error('Nelson:stackedplot:invalidDisplayLabels', 'Invalid display labels.');
+  end
+  % a label is a character vector or, for several lines, a cell of them
+  for k = 1:numel(labels)
+    if iscellstr(labels{k})
+      labels{k} = labels{k}(:);
+    elseif ~ischar(labels{k})
+      error('Nelson:stackedplot:invalidDisplayLabels', 'Invalid display labels.');
+    end
   end
   labels = labels(:)';
   if length(labels) ~= n
@@ -788,13 +854,78 @@ function names = removeVariableName(names, name)
   names = names(~strcmp(names, name));
 end
 %=============================================================================
+function limits = dataXLimits(xValues)
+  % without XLimits, the x-axis spans the x data of all the plots
+  limits = [];
+  low = Inf;
+  high = -Inf;
+  pending = xValues;
+  while ~isempty(pending)
+    x = pending{1};
+    pending(1) = [];
+    if iscell(x)
+      % a plot with several lines holds one x vector per line
+      pending = [pending, x(:)'];
+      continue
+    end
+    x = stackedplotValueToNumeric(x);
+    x = x(isfinite(x));
+    if ~isempty(x)
+      low = min(low, min(x(:)));
+      high = max(high, max(x(:)));
+    end
+  end
+  if high > low
+    limits = [low, high];
+  end
+end
+%=============================================================================
 function value = stackedplotValueToNumeric(value)
-  if isa(value, 'datetime')
-    value = datenum(value);
-  elseif isa(value, 'duration')
-    value = seconds(value);
+  if isa(value, 'datetime') || isa(value, 'duration')
+    % durations are kept in the unit of their format, as on a duration axis
+    value = datetimeToSerial(value);
   else
     value = double(value);
+  end
+end
+%=============================================================================
+function xTyping = stackedplotXTyping(x)
+  % the kind of x values: [] for numbers, else the duration format ('' for dates)
+  xTyping = [];
+  if isa(x, 'datetime')
+    xTyping = '';
+  elseif isa(x, 'duration')
+    xTyping = x.Format;
+  end
+end
+%=============================================================================
+function xTyping = tableXTyping(tbl, xVariableName)
+  xTyping = [];
+  if ischar(xVariableName) && ~isempty(xVariableName)
+    if any(strcmp(xVariableName, tbl.Properties.VariableNames))
+      xTyping = stackedplotXTyping(tbl.(xVariableName));
+    end
+  elseif istimetable(tbl)
+    xTyping = stackedplotXTyping(tbl.Properties.RowTimes);
+  end
+end
+%=============================================================================
+function applyStackedplotXTyping(ax, xTyping)
+  % the shared x-axis shows dates or durations
+  if ischar(xTyping)
+    applyDatetimeAxis(ax, 'x', xTyping);
+  end
+end
+%=============================================================================
+function value = stackedplotTypedX(value, axesHandles, xTyping)
+  % numbers of the shared x-axis given back as dates or durations
+  if ~ischar(xTyping) || isempty(value) || isempty(axesHandles) || ~(isnumeric(value) || islogical(value))
+    return
+  end
+  if isempty(xTyping)
+    value = rulerTypedValue(value, axesHandles(1), 'X', 'datetime');
+  else
+    value = rulerTypedValue(value, axesHandles(1), 'X', 'duration');
   end
 end
 %=============================================================================
@@ -813,10 +944,8 @@ function tf = isLineSpecArgument(value)
 end
 %=============================================================================
 function x = rowTimesToNumeric(rowTimes)
-  if isa(rowTimes, 'datetime')
-    x = datenum(rowTimes);
-  elseif isa(rowTimes, 'duration')
-    x = seconds(rowTimes);
+  if isa(rowTimes, 'datetime') || isa(rowTimes, 'duration')
+    x = datetimeToSerial(rowTimes);
   else
     x = rowTimes;
   end
@@ -899,9 +1028,12 @@ function widths = eventWidthsToNumeric(events, lengthName, endName, eventTimes)
   end
   lengths = events.(lengthName);
   if isa(lengths, 'duration')
-    widths = seconds(lengths(:));
-    if isa(eventTimes, 'datetime')
-      widths = widths ./ 86400;
+    if isa(eventTimes, 'duration')
+      widths = durationUnitValue(lengths(:), durationStorageUnit(eventTimes.Format));
+    elseif isa(eventTimes, 'datetime')
+      widths = days(lengths(:));
+    else
+      widths = seconds(lengths(:));
     end
   else
     widths = double(lengths(:));
@@ -1001,13 +1133,11 @@ function adjustStackedplotLayout(axesHandles, labelHandles, names, values, optio
   if isempty(axesHandles) || isempty(labelHandles)
     return
   end
-  % The panel column keeps a fixed right margin. Its left edge stays at the
-  % base margin when the display labels and y-tick labels fit inside it, and
-  % only shifts right (shrinking the panels) when the labels are too wide to
-  % fit. The display labels sit in the left margin, right aligned just left
-  % of the y-tick labels and vertically centred. Text widths are measured
-  % with the real font metrics so the layout is independent of the actual
-  % label strings.
+  % The panel column ends at 0.905 of the figure width. Its left edge stays at
+  % 0.13 while the display labels and the y-tick labels fit in that margin;
+  % otherwise it moves right to their total width, as the reference does. The
+  % display labels end just left of the y-tick labels, and never start left of
+  % the figure. Blank tick labels (at the panel edges) do not count.
   parent = axesHandles(1).Parent;
   parentPosition = parent.Position;
   figureWidth = stackedplotTextReferenceWidth(parentPosition);
@@ -1015,30 +1145,62 @@ function adjustStackedplotLayout(axesHandles, labelHandles, names, values, optio
   labelFontSize = fontSize * 1.1;
   baseLeft = 0.13;
   right = 0.095;
-  outerLeftPixels = 6;
-  labelTickGapPixels = 4;
-  tickAxisGapPixels = 4;
+  % 2.6 points beyond the labels; the display labels end 4 pixels before the
+  % tick labels and never start left of the figure (their extent has its margin)
+  marginPixels = 2.6 * 96 / 72;
+  tickLabelGapPixels = 4;
+  outerLeftPixels = 0;
   minimumAxesWidth = 0.2;
   labelWidthPixels = maxStackedplotMeasuredWidth(axesHandles(1), names, labelFontSize);
-  tickWidthPixels = maxStackedplotMeasuredTickWidth(axesHandles(1), values, fontSize);
-  leftPixels = outerLeftPixels + labelWidthPixels + labelTickGapPixels + ...
-    tickWidthPixels + tickAxisGapPixels;
+  panelTickWidths = stackedplotPanelTickLabelWidths(axesHandles, values, fontSize);
+  tickWidthPixels = max(panelTickWidths);
+  leftPixels = labelWidthPixels + tickWidthPixels + marginPixels;
   left = leftPixels / figureWidth;
   left = min(max(left, baseLeft), 1 - right - minimumAxesWidth);
   width = max(1 - left - right, minimumAxesWidth);
   axesWidthPixels = max(width * figureWidth, 1);
-  labelX = -(tickWidthPixels + labelTickGapPixels) / axesWidthPixels;
   for k = 1:length(axesHandles)
     position = axesHandles(k).Position;
     position(1) = left;
     position(3) = width;
     axesHandles(k).Position = position;
   end
+  % each display label ends at the tick labels of its own panel
   for k = 1:length(labelHandles)
+    panelTickWidth = panelTickWidths(min(k, numel(panelTickWidths)));
+    labelRightPixels = left * figureWidth - panelTickWidth - tickLabelGapPixels;
+    labelRightPixels = max(labelRightPixels, outerLeftPixels + labelWidthPixels);
     set(labelHandles(k), 'FontSize', labelFontSize);
     labelPosition = labelHandles(k).Position;
-    labelPosition(1) = labelX;
+    labelPosition(1) = (labelRightPixels - left * figureWidth) / axesWidthPixels;
     labelHandles(k).Position = labelPosition;
+  end
+end
+%=============================================================================
+function widths = stackedplotPanelTickLabelWidths(axesHandles, values, fontSize)
+  % Width of the widest y-tick label each panel shows; its longest strings are
+  % measured (digits share one width). Without any tick label shown, the data
+  % extremes give an estimate.
+  widths = zeros(1, length(axesHandles));
+  anyLabel = false;
+  for k = 1:length(axesHandles)
+    tickLabels = get(axesHandles(k), 'YTickLabel');
+    if ischar(tickLabels)
+      tickLabels = cellstr(tickLabels);
+    end
+    tickLabels = unique(tickLabels(:));
+    tickLabels = tickLabels(~cellfun(@isempty, tickLabels));
+    if isempty(tickLabels)
+      continue
+    end
+    anyLabel = true;
+    lengths = cellfun(@numel, tickLabels);
+    [~, order] = sort(lengths, 'descend');
+    tickLabels = tickLabels(order(1:min(3, numel(order))));
+    widths(k) = maxStackedplotMeasuredWidth(axesHandles(1), tickLabels, fontSize);
+  end
+  if ~anyLabel
+    widths(:) = maxStackedplotMeasuredTickWidth(axesHandles(1), values, fontSize);
   end
 end
 %=============================================================================
@@ -1049,6 +1211,11 @@ function width = maxStackedplotMeasuredWidth(ax, labels, fontSize)
   end
   for k = 1:numel(labels)
     label = labels{k};
+    if iscell(label)
+      % a label of several lines is as wide as its widest line
+      width = max(width, maxStackedplotMeasuredWidth(ax, label, fontSize));
+      continue
+    end
     if ~ischar(label)
       label = char(string(label));
     end
@@ -1182,12 +1349,17 @@ function tf = stackedplotHasOption(names, name)
 end
 %=============================================================================
 function properties = stackedplotAxesProperties(labels)
+  % a panel of several lines shows its legend
+  legendVisible = 'off';
+  if numel(labels) > 1
+    legendVisible = 'on';
+  end
   properties = StackedAxesProperties(...
     [], ...
     'linear', ...
     labels, ...
     'northeast', ...
-    'off', ...
+    legendVisible, ...
     'off');
 end
 %=============================================================================
@@ -1289,21 +1461,66 @@ function name = chartPropertyName(name)
   end
 end
 %=============================================================================
+function labels = defaultChartLegendLabels(inputArguments, argumentNames)
+  % one label per input source: its variable name, else its class (numbered
+  % when there are several sources)
+  first = inputArguments{1};
+  if isCellArrayOfTables(first)
+    labels = cell(1, numel(first));
+    for k = 1:numel(first)
+      labels{k} = sprintf('%s %d', class(first{k}), k);
+    end
+    return
+  end
+  if istable(first) || istimetable(first)
+    count = 1;
+    while count < numel(inputArguments) && ...
+        (istable(inputArguments{count + 1}) || istimetable(inputArguments{count + 1}))
+      count = count + 1;
+    end
+    labels = cell(1, count);
+    for k = 1:count
+      labels{k} = sourceName(inputArguments{k}, argumentNames{k}, k, count);
+    end
+    return
+  end
+  index = 1;
+  if numel(inputArguments) >= 2 && isStackedPlotValue(inputArguments{2})
+    index = 2;
+  end
+  labels = {sourceName(inputArguments{index}, argumentNames{index}, 1, 1)};
+end
+%=============================================================================
+function name = sourceName(value, variableName, index, count)
+  name = variableName;
+  if ~isempty(name)
+    return
+  end
+  name = class(value);
+  if count > 1
+    name = sprintf('%s %d', name, index);
+  end
+end
+%=============================================================================
 function applyInitialAxesProperties(s)
   axesProperties = s.AxesProperties;
+  chartLegendOn = strcmp(onOffValue(s.LegendVisible), 'on');
   if ~(isstruct(axesProperties) || isobject(axesProperties))
+    if chartLegendOn
+      stackedplotChartLegend(s);
+    end
     return
   end
   axesCount = min(length(s.Children), length(axesProperties));
   for k = 1:axesCount
     axesLegendOn = hasStackedplotProperty(axesProperties, 'LegendVisible') && ...
       strcmp(onOffValue(axesProperties(k).LegendVisible), 'on');
-    chartLegendOn = strcmp(onOffValue(s.LegendVisible), 'on');
-    if axesLegendOn || chartLegendOn
+    % the chart legend takes the first panel
+    if chartLegendOn && k == 1
+      continue
+    end
+    if axesLegendOn
       labels = axesProperties(k).LegendLabels;
-      if chartLegendOn && ~isempty(s.LegendLabels)
-        labels = s.LegendLabels;
-      end
       if isempty(labels)
         labels = {};
       end
@@ -1312,8 +1529,11 @@ function applyInitialAxesProperties(s)
       else
         location = 'northeast';
       end
-      legend(s.Children(k), labels, 'Location', location);
+      stackedplotPanelLegend(s.Children(k), labels, location);
     end
+  end
+  if chartLegendOn
+    stackedplotChartLegend(s);
   end
 end
 %=============================================================================

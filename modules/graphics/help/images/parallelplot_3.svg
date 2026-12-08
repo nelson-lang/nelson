@@ -1,0 +1,57 @@
+<svg width="800" height="600.32" viewBox="0 0 1250 938" xmlns="http://www.w3.org/2000/svg">
+<rect x="0" y="0" width="1250" height="938" fill="#ffffff"/>
+<rect x="0" y="0" width="1250" height="937.5" fill="rgba(255,255,255,1.000000)"/>
+<polygon points="162.5,834.375 1110.94,834.375 1110.94,70.3125 162.5,70.3125 " fill="rgba(255,255,255,1.000000)" fill-rule="evenodd"/>
+<polyline points="320.573,834.375 320.573,70.3125 " fill="none" stroke="rgba(33,33,33,1.000000)" stroke-width="2.08333"/>
+<polyline points="320.573,789.07 330.057,789.07 " fill="none" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
+<text x="314.063" y="797.793" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">low</text>
+<polyline points="320.573,451.151 330.057,451.151 " fill="none" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
+<text x="314.063" y="458.73" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">mid</text>
+<polyline points="320.573,113.231 330.057,113.231 " fill="none" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
+<text x="314.063" y="121.23" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">high</text>
+<polyline points="636.719,834.375 636.719,70.3125 " fill="none" stroke="rgba(33,33,33,1.000000)" stroke-width="2.08333"/>
+<polyline points="636.719,789.07 646.203,789.07 " fill="none" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
+<text x="629.688" y="797.793" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">2</text>
+<polyline points="636.719,676.43 646.203,676.43 " fill="none" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
+<text x="629.688" y="683.73" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">3</text>
+<polyline points="636.719,563.79 646.203,563.79 " fill="none" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
+<text x="629.688" y="571.23" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">4</text>
+<polyline points="636.719,451.151 646.203,451.151 " fill="none" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
+<text x="629.688" y="458.73" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">5</text>
+<polyline points="636.719,338.511 646.203,338.511 " fill="none" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
+<text x="629.688" y="346.23" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">6</text>
+<polyline points="636.719,225.871 646.203,225.871 " fill="none" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
+<text x="629.688" y="233.73" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">7</text>
+<polyline points="636.719,113.231 646.203,113.231 " fill="none" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
+<text x="629.688" y="121.23" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="end">8</text>
+<polyline points="952.865,834.375 952.865,70.3125 " fill="none" stroke="rgba(33,33,33,1.000000)" stroke-width="2.08333"/>
+<polyline points="952.865,789.07 943.38,789.07 " fill="none" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
+<text x="960.938" y="797.793" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="start">x</text>
+<polyline points="952.865,451.151 943.38,451.151 " fill="none" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
+<text x="960.938" y="458.73" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="start">y</text>
+<polyline points="952.865,113.231 943.38,113.231 " fill="none" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
+<text x="960.938" y="121.23" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="start">z</text>
+<polyline points="320.573,799.645 636.719,681.718 952.865,799.645 " fill="none" stroke="rgba(17,113,190,0.700000)" stroke-width="2.08333"/>
+<polyline points="320.573,119.694 636.719,229.102 952.865,457.613 " fill="none" stroke="rgba(221,84,0,0.700000)" stroke-width="2.08333"/>
+<polyline points="320.573,455.679 636.719,453.415 952.865,793.598 " fill="none" stroke="rgba(17,113,190,0.700000)" stroke-width="2.08333"/>
+<polyline points="320.573,791.748 636.719,790.409 952.865,115.909 " fill="none" stroke="rgba(237,177,32,0.700000)" stroke-width="2.08333"/>
+<polyline points="320.573,105.043 636.719,109.137 952.865,442.962 " fill="none" stroke="rgba(221,84,0,0.700000)" stroke-width="2.08333"/>
+<polyline points="320.573,459.408 636.719,567.919 952.865,121.489 " fill="none" stroke="rgba(237,177,32,0.700000)" stroke-width="2.08333"/>
+<line x1="163.281" y1="833.594" x2="1110.16" y2="833.594" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
+<line x1="321.094" y1="833.594" x2="321.094" y2="824.219" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
+<line x1="636.719" y1="833.594" x2="636.719" y2="824.219" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
+<line x1="952.344" y1="833.594" x2="952.344" y2="824.219" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
+<text x="321.094" y="860.677" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="middle">Level</text>
+<text x="636.719" y="860.677" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="middle">Score</text>
+<text x="952.344" y="860.677" fill="rgba(33,33,33,1.000000)" font-size="20.8333" font-family="sans-serif" text-anchor="middle">Site</text>
+<polygon points="1127.6,168.15 1216.67,168.15 1216.67,70.3125 1127.6,70.3125 " fill="rgba(255,255,255,1.000000)" fill-rule="evenodd"/>
+<polyline points="1127.6,168.15 1216.67,168.15 1216.67,70.3125 1127.6,70.3125 1127.6,168.15 " fill="none" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
+<text x="1172.14" y="90.3602" fill="rgba(33,33,33,1.000000)" font-size="18.75" font-family="sans-serif" font-weight="bold" text-anchor="middle">Site</text>
+<line x1="1127.6" y1="97.5062" x2="1216.67" y2="97.5062" stroke="rgba(33,33,33,1.000000)" stroke-width="1.04167"/>
+<line x1="1133.85" y1="111.103" x2="1196.35" y2="111.103" stroke="rgba(17,113,190,0.700000)" stroke-width="2.08333"/>
+<text x="1204.69" y="117.554" fill="rgba(33,33,33,1.000000)" font-size="18.75" font-family="sans-serif" text-anchor="start">x</text>
+<line x1="1133.85" y1="132.828" x2="1196.35" y2="132.828" stroke="rgba(221,84,0,0.700000)" stroke-width="2.08333"/>
+<text x="1204.69" y="139.279" fill="rgba(33,33,33,1.000000)" font-size="18.75" font-family="sans-serif" text-anchor="start">y</text>
+<line x1="1133.85" y1="154.553" x2="1196.35" y2="154.553" stroke="rgba(237,177,32,0.700000)" stroke-width="2.08333"/>
+<text x="1204.69" y="161.004" fill="rgba(33,33,33,1.000000)" font-size="18.75" font-family="sans-serif" text-anchor="start">z</text>
+</svg>

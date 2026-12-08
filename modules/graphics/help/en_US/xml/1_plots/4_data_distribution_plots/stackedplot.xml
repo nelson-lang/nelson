@@ -43,9 +43,12 @@
   <description>
     <p><b>stackedplot</b> creates one axes for each selected variable and returns a <b>StackedLineChart</b> object.</p>
     <p>For timetables, row times are used as x values. For tables, row numbers are used unless <b>XVariable</b> is specified.</p>
+    <p>Datetime or duration x values give the panels a shared datetime or duration x-axis, durations kept in the unit of their format. The chart <b>XData</b> and <b>XLimits</b> then read back as datetime or duration values, and <b>XLimits</b> refuses plain numbers.</p>
     <p>Multiple table or timetable inputs are accepted. Variables with matching names are combined in the same y-axis by default. Use <b>CombineMatchingNames</b> set to <b>false</b> to place matching variables in separate y-axes.</p>
     <p><b>LineSpec</b> sets line style, marker, and color for all plotted lines. A parent figure can be supplied as the first input.</p>
-    <p>Use grouped variables such as <b>{{'A','B'}, 'C'}</b> to plot several variables in one stacked axes.</p>
+    <p>Without a parent, the chart is drawn in the current figure and takes the place of its current axes.</p>
+    <p>With <b>LegendVisible</b> set to 'on', a single chart legend is shown above the first panel, with one entry per input source; the panels share the height left below it. <b>LegendLabels</b> defaults to the variable name of each input, or to its class ('double', 'table') when the input is not a variable, numbered when there are several inputs ('table 1', 'table 2').</p>
+    <p>Use grouped variables such as <b>{{'A','B'}, 'C'}</b> to plot several variables in one stacked axes. The panel label lists the grouped names one per line, and a panel of several lines shows its own legend, in the font of its axes, near its upper-right corner.</p>
     <p>Unsupported table variables are skipped. An error is raised if no plottable variable remains. Up to 25 variables can be displayed.</p>
     <p>See <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.stackedplot.properties">stackedplot properties</link> for the complete property list.</p>
   </description>

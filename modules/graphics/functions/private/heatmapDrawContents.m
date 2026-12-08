@@ -76,8 +76,17 @@ end
 %=============================================================================
 function applyAxesState(ax, rows, cols, xLabels, yLabels, opts)
   ax.YDir = 'reverse';
-  ax.XLim = [0.5, cols + 0.5];
-  ax.YLim = [0.5, rows + 0.5];
+  % XLimits / YLimits zoom on a range of displayed categories
+  xRange = [1, cols];
+  yRange = [1, rows];
+  if isfield(opts, 'XRange') && numel(opts.XRange) == 2
+    xRange = opts.XRange;
+  end
+  if isfield(opts, 'YRange') && numel(opts.YRange) == 2
+    yRange = opts.YRange;
+  end
+  ax.XLim = [xRange(1) - 0.5, max(xRange(2), 1) + 0.5];
+  ax.YLim = [yRange(1) - 0.5, max(yRange(2), 1) + 0.5];
   ax.XTick = 1:cols;
   ax.YTick = 1:rows;
   ax.XTickLabel = xLabels;
@@ -130,15 +139,20 @@ function handles = drawCellLabels(ax, parent, colorData, opts)
     return
   end
   collected = cell(1, rows * cols);
+  % the labels show the data values; their color follows the (scaled) colors
+  labelValues = colorData;
+  if isfield(opts, 'LabelValues') && isequal(size(opts.LabelValues), size(colorData))
+    labelValues = opts.LabelValues;
+  end
   for i = 1:rows
     for j = 1:cols
-      value = colorData(i, j);
+      value = labelValues(i, j);
       if isnan(value)
         label = opts.MissingDataLabel;
       else
         label = sprintf(opts.CellLabelFormat, value);
       end
-      labelColor = cellLabelColor(value, opts);
+      labelColor = cellLabelColor(colorData(i, j), opts);
       collected{(i - 1) * cols + j} = __text__('Parent', parent, 'Position', [j i 0], ...
         'String', label, 'HorizontalAlignment', 'center', 'VerticalAlignment', 'middle', ...
         'FontSize', opts.FontSize, 'Color', labelColor, 'HandleVisibility', 'off');

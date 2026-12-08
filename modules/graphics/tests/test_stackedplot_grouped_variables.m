@@ -12,7 +12,7 @@
 [T] = graphics_stackedplot_fixture();
 s = stackedplot(T, {{'Temperature', 'Rain'}, 'Pressure'}, 'XVariable', 'Time');
 asserts.isequal(length(s.Children), 2);
-asserts.isequal(s.DisplayLabels, {'Temperature, Rain'; 'Pressure'});
+asserts.isequal(s.DisplayLabels, {{'Temperature'; 'Rain'}; 'Pressure'});
 asserts.isequal(length(s.Children(1).Children), 3);
 asserts.isequal(s.AxesProperties(1).LegendLabels, {'Temperature', 'Rain'});
 close all;

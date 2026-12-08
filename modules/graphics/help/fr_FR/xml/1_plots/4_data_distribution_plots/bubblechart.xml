@@ -19,6 +19,7 @@
     <p><b>c</b> spécifie les couleurs des bulles. Cette valeur peut être un nom de couleur, un nom court, un triplet RGB, un vecteur de couleurs ou une matrice RGB.</p>
     <p>La syntaxe table lit les variables depuis <b>tbl</b>. Les sélecteurs de variables peuvent être des noms, des tableaux de chaînes, des cellules de noms, des indices numériques ou des vecteurs logiques.</p>
     <p>Voir <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.bubblechart.properties">proprietes de bubblechart</link> pour la liste complète des propriétés.</p>
+    <p>Des coordonnees datetime, duration ou categorical mettent l'axe correspondant dans ce mode; les donnees de l'objet le long de cet axe se relisent alors en valeurs datetime, duration ou categorical.</p>
   </description>
   <examples>
     <example_item>

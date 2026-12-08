@@ -16,6 +16,7 @@
 #include "GOAutoFlatColorProperty.hpp"
 #include "GOColorProperty.hpp"
 #include "GOColorVectorProperty.hpp"
+#include "GORestrictedStringColorProperty.hpp"
 #include "GOGObjectsProperty.hpp"
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
@@ -38,8 +39,11 @@
 //=============================================================================
 namespace Nelson {
 //=============================================================================
-static const wchar_t* LABEL_STYLE_DICT[4]
-    = { GO_PROPERTY_VALUE_PERCENT_STR, GO_PROPERTY_VALUE_DATA_STR, GO_PROPERTY_VALUE_NONE_STR, 0 };
+static const wchar_t* LABEL_STYLE_DICT[7]
+    = { GO_PROPERTY_VALUE_PERCENT_STR, GO_PROPERTY_VALUE_DATA_STR, GO_PROPERTY_VALUE_NONE_STR,
+          L"name", L"namedata", L"namepercent", 0 };
+static const wchar_t* EDGE_COLOR_DICT[4] = { GO_PROPERTY_VALUE_NONE_STR, GO_PROPERTY_VALUE_FLAT_STR,
+    GO_PROPERTY_VALUE_COLORSPEC_STR, 0 };
 static const wchar_t* DIRECTION_DICT[3]
     = { GO_PROPERTY_VALUE_CLOCKWISE_STR, GO_PROPERTY_VALUE_COUNTERCLOCKWISE_STR, 0 };
 static const wchar_t* DISPLAY_ORDER_DICT[4]
@@ -153,16 +157,6 @@ positionInPixels(GraphicsObject* object, double figureWidth, double figureHeight
 }
 //=============================================================================
 static std::vector<double>
-pieInnerFromOuter(const std::vector<double>& outer)
-{
-    if (outer.size() != 4) {
-        return {};
-    }
-    return { outer[0] + outer[2] * 0.13, outer[1] + outer[3] * 0.11, outer[2] * 0.775,
-        outer[3] * 0.815 };
-}
-//=============================================================================
-static std::vector<double>
 pieOuterFromInner(const std::vector<double>& inner)
 {
     if (inner.size() != 4) {
@@ -201,7 +195,8 @@ GOPieChart::constructProperties()
     registerProperty(new GOArrayOfProperty, GO_EXPLODED_WEDGES_PROPERTY_NAME_STR);
     registerProperty(new GOColorVectorProperty, GO_COLOR_ORDER_PROPERTY_NAME_STR);
     registerProperty(new GOAutoFlatColorProperty, GO_FACE_COLOR_PROPERTY_NAME_STR);
-    registerProperty(new GOColorProperty, GO_EDGE_COLOR_PROPERTY_NAME_STR);
+    registerProperty(
+        new GORestrictedStringColorProperty(EDGE_COLOR_DICT), GO_EDGE_COLOR_PROPERTY_NAME_STR);
     registerProperty(new GOScalarProperty(0, 1), GO_FACE_ALPHA_PROPERTY_NAME_STR);
     registerProperty(new GOScalarProperty, GO_LINE_WIDTH_PROPERTY_NAME_STR);
     registerProperty(new GOScalarProperty, GO_FONT_SIZE_PROPERTY_NAME_STR);
@@ -256,8 +251,8 @@ GOPieChart::setupDefaults()
             0.8190, 0.2310, 0.6660, 0.1960, 0.1840, 0.7450, 0.9370, 0.8190, 0.0150, 0.5450 });
     setRestrictedStringColorDefault(
         GO_FACE_COLOR_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_FLAT_STR, 0, 0, 0);
-    setThreeVectorDefault(
-        GO_EDGE_COLOR_PROPERTY_NAME_STR, 33.0 / 255.0, 33.0 / 255.0, 33.0 / 255.0);
+    setRestrictedStringColorDefault(GO_EDGE_COLOR_PROPERTY_NAME_STR,
+        GO_PROPERTY_VALUE_COLORSPEC_STR, 33.0 / 255.0, 33.0 / 255.0, 33.0 / 255.0);
     setScalarDoubleDefault(GO_FACE_ALPHA_PROPERTY_NAME_STR, 0.6);
     setScalarDoubleDefault(GO_LINE_WIDTH_PROPERTY_NAME_STR, 0.5);
     setScalarDoubleDefault(GO_FONT_SIZE_PROPERTY_NAME_STR, 10);
@@ -304,9 +299,21 @@ GOPieChart::updateModes()
 {
     bool outerPositionChanged = hasChanged(GO_OUTER_POSITION_PROPERTY_NAME_STR);
     syncOuterDrivenPositionTriplet(this);
-    if (outerPositionChanged) {
-        std::vector<double> position
-            = pieInnerFromOuter(findVectorDoubleProperty(GO_OUTER_POSITION_PROPERTY_NAME_STR));
+    // The margins are capped in pixels: an outer-driven chart follows the figure size.
+    static const double margins[4] = { 0.13, 0.11, 0.095, 0.075 };
+    int figureWidth = 0;
+    int figureHeight = 0;
+    std::vector<double> position
+        = chartInnerFromOuter(this, findVectorDoubleProperty(GO_OUTER_POSITION_PROPERTY_NAME_STR),
+            margins, CHART_LOOSE_MARGIN_CAP_PIXELS, figureWidth, figureHeight);
+    bool figureResized
+        = (figureWidth != m_layoutFigureWidth) || (figureHeight != m_layoutFigureHeight);
+    bool outerDriven = findStringProperty(GO_POSITION_CONSTRAINT_PROPERTY_NAME_STR)
+        == GO_PROPERTY_VALUE_OUTERPOSITION_STR;
+    m_layoutFigureWidth = figureWidth;
+    m_layoutFigureHeight = figureHeight;
+    if (outerPositionChanged
+        || (outerDriven && figureResized && !hasChanged(GO_POSITION_PROPERTY_NAME_STR))) {
         if (position.size() == 4) {
             setFourVectorDefault(
                 GO_POSITION_PROPERTY_NAME_STR, position[0], position[1], position[2], position[3]);
@@ -404,32 +411,36 @@ GOPieChart::updateDerivedProperties()
     }
 
     wstringVector labels = stringVectorFromArray(findArrayOfProperty(GO_LABELS_PROPERTY_NAME_STR));
+    // the automatic label style is 'namepercent' once names are given, else 'percent'
+    if (findStringProperty(GO_LABEL_STYLE_MODE_PROPERTY_NAME_STR) == GO_PROPERTY_VALUE_AUTO_STR) {
+        setStringDefault(GO_LABEL_STYLE_PROPERTY_NAME_STR,
+            findStringProperty(GO_NAMES_MODE_PROPERTY_NAME_STR) == GO_PROPERTY_VALUE_MANUAL_STR
+                ? L"namepercent"
+                : GO_PROPERTY_VALUE_PERCENT_STR);
+    }
     std::wstring labelStyle = findStringProperty(GO_LABEL_STYLE_PROPERTY_NAME_STR);
     bool useManualLabels
         = findStringProperty(GO_LABELS_MODE_PROPERTY_NAME_STR) == GO_PROPERTY_VALUE_MANUAL_STR
         && labels.size() == m_wedges.size();
-    // When names are supplied and the label style is the default ('auto'), each wedge is labelled
-    // "<name> (<value>)". An explicit LabelStyle keeps the bare value/percent text.
-    bool prefixWithName
-        = findStringProperty(GO_NAMES_MODE_PROPERTY_NAME_STR) == GO_PROPERTY_VALUE_MANUAL_STR
-        && findStringProperty(GO_LABEL_STYLE_MODE_PROPERTY_NAME_STR) == GO_PROPERTY_VALUE_AUTO_STR;
     for (size_t k = 0; k < m_wedges.size(); ++k) {
         if (useManualLabels) {
             m_wedges[k].label = labels[k];
             continue;
         }
+        // 'name', 'namedata' and 'namepercent' write "<name>" or "<name> (<value>)"
+        const bool named = labelStyle.compare(0, 4, L"name") == 0;
         std::wstring value;
-        if (labelStyle == GO_PROPERTY_VALUE_DATA_STR) {
+        if (labelStyle == GO_PROPERTY_VALUE_DATA_STR || labelStyle == L"namedata") {
             value = formatDouble(m_wedges[k].value);
-        } else if (labelStyle == GO_PROPERTY_VALUE_NONE_STR) {
-            value = L"";
-        } else {
+        } else if (labelStyle == GO_PROPERTY_VALUE_PERCENT_STR || labelStyle == L"namepercent") {
             value = formatPercent(m_wedges[k].proportion);
         }
-        if (prefixWithName && !value.empty()) {
-            m_wedges[k].label = m_wedges[k].name + L" (" + value + L")";
-        } else {
+        if (!named) {
             m_wedges[k].label = value;
+        } else if (value.empty()) {
+            m_wedges[k].label = m_wedges[k].name;
+        } else {
+            m_wedges[k].label = m_wedges[k].name + L" (" + value + L")";
         }
     }
 
@@ -511,8 +522,12 @@ GOPieChart::paintMe(RenderInterface& gc)
 
     GOAutoFlatColorProperty* face
         = static_cast<GOAutoFlatColorProperty*>(findProperty(GO_FACE_COLOR_PROPERTY_NAME_STR));
-    std::vector<double> edge
-        = static_cast<GOColorProperty*>(findProperty(GO_EDGE_COLOR_PROPERTY_NAME_STR))->data();
+    GORestrictedStringColorProperty* edgeProperty = static_cast<GORestrictedStringColorProperty*>(
+        findProperty(GO_EDGE_COLOR_PROPERTY_NAME_STR));
+    const bool flatEdges = edgeProperty->isEqual(GO_PROPERTY_VALUE_FLAT_STR);
+    const std::vector<double> edgeSpec = edgeProperty->isEqual(GO_PROPERTY_VALUE_COLORSPEC_STR)
+        ? edgeProperty->colorSpec()
+        : std::vector<double> {};
     double alpha = findScalarDoubleProperty(GO_FACE_ALPHA_PROPERTY_NAME_STR);
     double lineWidth = findScalarDoubleProperty(GO_LINE_WIDTH_PROPERTY_NAME_STR);
     std::vector<double> colorOrder = findVectorDoubleProperty(GO_COLOR_ORDER_PROPERTY_NAME_STR);
@@ -540,6 +555,8 @@ GOPieChart::paintMe(RenderInterface& gc)
                       ? face->colorSpec()
                       : colorFromOrder(colorOrder, k),
                   alpha);
+        // 'flat' edges take the color of their wedge
+        const std::vector<double> edge = flatEdges ? colorFromOrder(colorOrder, k) : edgeSpec;
         gc.drawPieSlice(
             wedgeX, wedgeY, radius, innerRadius, qStart, qSpan, faceColor, edge, lineWidth);
         if (!m_wedges[k].label.empty()) {
@@ -580,7 +597,8 @@ GOPieChart::paintMe(RenderInterface& gc)
         }
         for (size_t k = 0; k < m_wedges.size(); ++k) {
             std::vector<double> c = withAlpha(colorFromOrder(colorOrder, k), alpha);
-            gc.drawPieSlice(lx + 6, ly + 6, 6, 0, 0, 360, c, edge, 0.5);
+            gc.drawPieSlice(lx + 6, ly + 6, 6, 0, 0, 360, c,
+                flatEdges ? colorFromOrder(colorOrder, k) : edgeSpec, 0.5);
             gc.putText(lx + 18, gc.height() - (ly + 6), m_wedges[k].name,
                 findVectorDoubleProperty(GO_FONT_COLOR_PROPERTY_NAME_STR), RenderInterface::Min,
                 RenderInterface::Mean, m_font, 0);

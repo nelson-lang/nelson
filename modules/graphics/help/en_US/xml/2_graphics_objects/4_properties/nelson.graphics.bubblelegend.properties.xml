@@ -119,7 +119,7 @@
       </tr>
       <tr>
         <td><b>LimitLabels</b></td>
-        <td>updates the minimum and maximum labels displayed by the bubble legend.</td>
+        <td>Labels {smallest; largest} drawn beside the smallest and largest bubbles. Until set, they follow the size data (for example {'1'; '10'}); setting an empty value returns to them.</td>
         <td>Type: text value, string array, or cell array of character row vectors. Supported values: two labels, or empty value for automatic labels.</td>
       </tr>
       <tr>
@@ -129,13 +129,13 @@
       </tr>
       <tr>
         <td><b>Location</b></td>
-        <td>recomputes geometry, limits, or layout.</td>
+        <td>Placement of the legend. The default 'northeast' draws it inside the top-right corner of its axes; an 'outside' value places it beside the axes, which shrink to make room; 'none' keeps Position.</td>
         <td>Type: text scalar or character row vector. Supported values: 'north', 'south', 'east', 'west', 'northoutside', 'southoutside', 'eastoutside', 'westoutside', 'best', 'none', 'layout', 'manual'.</td>
       </tr>
       <tr>
         <td><b>NumBubbles</b></td>
-        <td>changes the number of reference bubbles displayed in the bubble legend.</td>
-        <td>Type: positive integer scalar. Supported values: finite integer greater than or equal to 1.</td>
+        <td>Number of bubbles drawn: the largest and smallest of the size range, and with 3 the one halfway in area.</td>
+        <td>Type: positive integer scalar. Supported values: 2 or 3 (default).</td>
       </tr>
       <tr>
         <td><b>Parent</b></td>
@@ -149,7 +149,7 @@
       </tr>
       <tr>
         <td><b>Position</b></td>
-        <td>recomputes geometry, limits, or layout.</td>
+        <td>Box of the legend, sized to its content (pixels; a point is 4/3 pixel): 'vertical' is a column of bubbles (8 points apart) with a bracket 10 points to its right (ticks of 5 points) and the labels 5 points further, inside margins of 8 points (sides) and 10 points (top, bottom); 'horizontal' is a row: first label, bubbles, last label, each 8 points apart; 'telescopic' nests the bubbles on a common bottom, the labels 8 points to their right. A title adds a band of 1.5 times the font size (in points), above a separator line. The bubble diameters come from BubbleSizeRange (points), their area growing linearly with the size value.</td>
         <td>Type: finite numeric vector. Supported values: finite vector with the documented size, such as [left bottom width height], [x y z], [azimuth elevation], or [minor major].</td>
       </tr>
       <tr>
@@ -164,8 +164,8 @@
       </tr>
       <tr>
         <td><b>Style</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
-        <td>Type: text scalar or character row vector. Supported values: style names defined by this object, such as UI styles, light styles, chart styles, or line styles.</td>
+        <td>Arrangement of the bubbles: 'vertical' (column with a bracket), 'horizontal' (row between the two labels) or 'telescopic' (nested, only the largest filled). See Position.</td>
+        <td>Type: text scalar or character row vector. Supported values: 'vertical' (default), 'horizontal', 'telescopic'.</td>
       </tr>
       <tr>
         <td><b>Tag</b></td>
@@ -179,7 +179,7 @@
       </tr>
       <tr>
         <td><b>Title</b></td>
-        <td>updates the displayed title or the title object associated with the graphics item.</td>
+        <td>updates the displayed title or the title object associated with the graphics item. A title wider than the bubbles makes the legend as wide as the title plus 4.5 points.</td>
         <td>Type: text graphics object or text value, depending on the object class. Supported values: a title text object, character row vector, string scalar, or empty text.</td>
       </tr>
       <tr>
@@ -189,7 +189,7 @@
       </tr>
       <tr>
         <td><b>Units</b></td>
-        <td>recomputes geometry, limits, or layout.</td>
+        <td>units of Position; giving Units converts Position to the new units (pixels start at 1).</td>
         <td>Type: text scalar or character row vector. Supported values: 'pixels', 'normalized', 'inches', 'centimeters', 'points', 'characters', 'data'.</td>
       </tr>
       <tr>

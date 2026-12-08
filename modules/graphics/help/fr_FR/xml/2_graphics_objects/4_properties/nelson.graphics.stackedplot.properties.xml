@@ -15,7 +15,7 @@
       <tr>
         <td><b>AxesProperties</b></td>
         <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
-        <td>Type: structure array. Valeurs prises en charge: [] ou champs de structure pour axes ou lignes composées: limites, échelle, étiquettes, couleur, style, largeur, marqueur et taille de marqueur.</td>
+        <td>Type: structure array. Valeurs prises en charge: [] ou champs de structure pour axes ou lignes composées: limites, échelle, étiquettes, couleur, style, largeur, marqueur et taille de marqueur. Un panneau de plusieurs lignes affiche sa legende par defaut (LegendVisible 'on'). La legende du panneau a la taille de police de ses axes; LegendLocation 'northeast', 'northwest', 'north', 'southeast', 'southwest', 'south', 'east' ou 'west' place son coin inferieur gauche a 0.05 du panneau depuis le bord gauche ou bas, 0.40 au milieu, 0.75 vers la droite ou le haut. La legende garde sa taille quand la figure est redimensionnee.</td>
       </tr>
       <tr>
         <td><b>BeingDeleted</b></td>
@@ -55,12 +55,12 @@
       <tr>
         <td><b>DisplayLabels</b></td>
         <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
-        <td>Type: text scalar, string array, or cell array of text. Valeurs prises en charge: texte vide ou étiquettes correspondant aux graduations, catégories, variables, lignes ou valeurs affichées.</td>
+        <td>Type: text scalar, string array, or cell array of text. Valeurs prises en charge: texte vide ou étiquettes correspondant aux graduations, catégories, variables, lignes ou valeurs affichées. Un panneau de variables groupees porte leurs noms, un par ligne: l'element est une cellule colonne comme {'A';'B'}, et une etiquette donnee en ligne est stockee en colonne.</td>
       </tr>
       <tr>
         <td><b>DisplayVariables</b></td>
         <td>change les variables affichées par le graphique.</td>
-        <td>Type: liste de noms de variables. Valeurs prises en charge: tableau de chaînes, tableau de cellules de vecteurs ligne de caractères, indices numériques, vecteur logique ou valeur vide.</td>
+        <td>Type: liste de noms de variables. Valeurs prises en charge: tableau de chaînes, tableau de cellules de vecteurs ligne de caractères, indices numériques, vecteur logique ou valeur vide. Un groupe garde la forme donnee; un groupe d'un seul nom est stocke en vecteur de caracteres.</td>
       </tr>
       <tr>
         <td><b>EventsVisible</b></td>
@@ -79,7 +79,7 @@
       </tr>
       <tr>
         <td><b>GridVisible</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>affiche les lignes de grille de chaque panneau; grid(s, 'on'), grid(s, 'off') et grid(s) le fixent ou l'inversent. Les lignes de grille verticales traversent tous les panneaux: les panneaux du haut gardent leurs graduations x automatiques et masquent leur regle x.</td>
         <td>Type: on/off value. Valeurs prises en charge: 'on', 'off', true ou false.</td>
       </tr>
       <tr>
@@ -89,7 +89,7 @@
       </tr>
       <tr>
         <td><b>LegendLabels</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>etiquettes de la legende du graphique, une par source d'entree. Par defaut, le nom de variable de chaque entree, ou sa classe ('double', 'table') numerotee quand il y a plusieurs entrees.</td>
         <td>Type: text scalar, string array, or cell array of text. Valeurs prises en charge: texte vide ou étiquettes correspondant aux graduations, catégories, variables, lignes ou valeurs affichées.</td>
       </tr>
       <tr>
@@ -99,7 +99,7 @@
       </tr>
       <tr>
         <td><b>LegendVisible</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>affiche une seule legende de graphique au-dessus du premier panneau ('on') ; les panneaux se partagent la hauteur restante et reprennent toute la hauteur quand elle est masquee.</td>
         <td>Type: on/off value. Valeurs prises en charge: 'on', 'off', true ou false.</td>
       </tr>
       <tr>
@@ -184,12 +184,12 @@
       </tr>
       <tr>
         <td><b>XLimits</b></td>
-        <td>recalcule la géométrie, les limites ou la disposition.</td>
+        <td>Intervalle [xmin xmax] de l'axe x commun. Par defaut, l'etendue des valeurs x (temps des lignes d'une timetable, 1 a n sinon).</td>
         <td>Type: vecteur numérique fini. Valeurs prises en charge: deux valeurs finies croissantes [min max].</td>
       </tr>
       <tr>
         <td><b>XVariable</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>nomme la variable de SourceTable qui porte ces donnees; sans SourceTable elle est sans effet.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
@@ -219,7 +219,7 @@
       </tr>
       <tr>
         <td><b>Position</b></td>
-        <td>recalcule la géométrie, les limites ou la disposition.</td>
+        <td>boite des panneaux, du bas du plus bas au haut du plus haut, en unites normalisees: [left 0.11 width 0.815]. Les panneaux commencent a 0.13 de la largeur de la figure, ou plus a droite quand le plus large libelle d'affichage, le plus large libelle de graduation y affiche et 2.6 points n'y tiennent pas; ils finissent a 0.905. Chaque libelle d'affichage finit juste a gauche des libelles de graduation y de son propre panneau. Un libelle de graduation y plus proche du haut ou du bas de son panneau que la moitie de la taille de police reste vide, et la puissance de dix ecrite au-dessus du panneau suit les libelles affiches.</td>
         <td>Type: vecteur numérique fini. Valeurs prises en charge: vecteur fini de taille documentée, par exemple [left bottom width height], [x y z], [azimuth élévation] ou [minor major].</td>
       </tr>
       <tr>

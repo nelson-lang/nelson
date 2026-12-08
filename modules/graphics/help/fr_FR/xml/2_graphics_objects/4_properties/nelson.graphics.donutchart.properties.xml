@@ -49,7 +49,7 @@
       </tr>
       <tr>
         <td><b>DataVariable</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>nomme la variable de SourceTable qui porte ces donnees; sans SourceTable elle est sans effet.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
@@ -65,7 +65,7 @@
       <tr>
         <td><b>EdgeColor</b></td>
         <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
-        <td>Type: color value or color mode keyword. Valeurs prises en charge: 'red'/'r', 'green'/'g', 'blue'/'b', 'cyan'/'c', 'magenta'/'m', 'yellow'/'y', 'black'/'k', 'white'/'w', triplet RGB [r g b] avec valeurs dans [0,1], ou couleur hexadécimale '#RRGGBB'/'#RGB', 'none', 'flat', 'interp'.</td>
+        <td>Type: color value or color mode keyword. Valeurs prises en charge: 'red'/'r', 'green'/'g', 'blue'/'b', 'cyan'/'c', 'magenta'/'m', 'yellow'/'y', 'black'/'k', 'white'/'w', triplet RGB [r g b] avec valeurs dans [0,1], ou couleur hexadécimale '#RRGGBB'/'#RGB', 'none', ou 'flat' (chaque bord de part prend la couleur de sa part).</td>
       </tr>
       <tr>
         <td><b>ExplodedWedges</b></td>
@@ -125,7 +125,7 @@
       <tr>
         <td><b>LabelStyle</b></td>
         <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
-        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: noms de style définis par cet objet: styles UI, styles de lumière, styles de graphique ou styles de ligne.</td>
+        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'percent', 'data', 'none', 'name', 'namedata' ("nom (valeur)"), 'namepercent' ("nom (pourcentage)"). Tant que LabelStyleMode vaut 'auto', le style est 'namepercent' des que Names est donne, sinon 'percent'.</td>
       </tr>
       <tr>
         <td><b>LabelStyleMode</b></td>
@@ -174,7 +174,7 @@
       </tr>
       <tr>
         <td><b>NamesVariable</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>nomme la variable de SourceTable qui porte ces donnees; sans SourceTable elle est sans effet.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
@@ -194,7 +194,7 @@
       </tr>
       <tr>
         <td><b>Position</b></td>
-        <td>recalcule la géométrie, les limites ou la disposition.</td>
+        <td>Boite interieure, [left bottom width height]. Avec PositionConstraint 'outerposition', c'est la boite OuterPosition moins des marges de 13 %, 11 %, 9.5 % et 7.5 % de cette boite (gauche, bas, droite, haut) ; sur une figure, chaque marge vaut au plus 133.3 pixels.</td>
         <td>Type: vecteur numérique fini. Valeurs prises en charge: vecteur fini de taille documentée, par exemple [left bottom width height], [x y z], [azimuth élévation] ou [minor major].</td>
       </tr>
       <tr>

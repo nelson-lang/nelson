@@ -14,8 +14,13 @@
     <syntax_item>h = parallelplot(...)</syntax_item>
   </syntax>
   <description>
-    <p><b>parallelplot</b> displays rows of a numeric matrix or numeric table variables as parallel coordinate lines.</p>
+    <p><b>parallelplot</b> displays rows of a numeric matrix or the variables of a table as parallel coordinate lines.</p>
+    <p>A numeric variable gives its values. A categorical, string, cell array of text or logical variable gives the categories present, in their order (text sorted, false before true): they stand evenly from the bottom to the top of the range of the chart, each named by a tick, and a missing value leaves the line out on that coordinate. A single category stands half way up. Without <b>CoordinateVariables</b>, every variable of one of these kinds is a coordinate.</p>
+    <p>Rows grouped by <b>GroupData</b> or <b>GroupVariable</b> take the colors of the color order and show a legend at the top right, one entry for each group in the order the groups first come, titled by <b>LegendTitle</b> or the group variable. The legend stands 16 points in from the right of the chart and 8 points beside its box, which leaves it that room.</p>
     <p>The returned object has type <b>parallelplot</b>. See <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.parallelplot.properties">parallelplot properties</link> for the complete property list.</p>
+    <p>The chart is drawn in a white axes whose x ruler names the coordinates and holds the coordinate label and the title. Each coordinate has its own ruler over the whole height of the axes, with ticks pointing into the chart: to the right of the coordinates of the left half, whose labels stand on their left, and to the left of the others, whose labels stand on their right. They are the automatic ticks of a y ruler spanning the limits of the coordinate, as tall as the chart laid without coordinate label and title, in the font that follows the figure size whatever the FontSize given. A tick label closer to the top or bottom of the axes than half a line of text is left out, its tick kept. A resized figure draws the rulers and their labels again for the new size.</p>
+    <p>The chart stands for the axes that draws it: it is the current axes (<b>gca</b>) and the child of its figure, its <b>Parent</b> is that figure, and <b>findobj</b>, <b>findall</b> and <b>allchild</b> do not see the axes, lines, texts and legend inside it. Deleting the chart, or a new plot taking its place, removes them all; a new <b>Parent</b> moves them together.</p>
+    <p><b>title</b>, <b>xlabel</b> and <b>ylabel</b> set <b>Title</b>, <b>CoordinateLabel</b> and <b>DataLabel</b>, without output. <b>legend</b> sets <b>LegendVisible</b>: no option or 'show' shows the legend, 'hide' or 'off' hides it, 'toggle' switches it; it takes no other option and returns no output. Functions that need an axes (<b>hold</b>, <b>cla</b>, <b>axis</b>, <b>grid</b>, <b>xlim</b>, <b>ylim</b>, <b>zlim</b>, <b>view</b>, <b>clim</b>, <b>colorbar</b>, <b>zlabel</b>, <b>subtitle</b>, <b>text</b>, <b>line</b>) are refused.</p>
   </description>
   <examples>
     <example_item>
@@ -31,6 +36,14 @@ parallelplot(X, 'CoordinateTickLabels', {'A', 'B', 'C'});]]></example_item_data>
       <example_item_data><![CDATA[T = table([1; 2; 3], [4; 5; 6], {'a'; 'a'; 'b'}, 'VariableNames', {'A', 'B', 'G'});
 parallelplot(T, 'CoordinateVariables', {'A', 'B'}, 'GroupVariable', 'G');]]></example_item_data>
       <example_item_img src="../../../../images/parallelplot_2.svg" align="middle" generate="true" />
+    </example_item>
+    <example_item>
+      <example_item_type>Nelson</example_item_type>
+      <example_item_description>Categorical, string and numeric variables, rows grouped by a variable.</example_item_description>
+      <example_item_data><![CDATA[level = categorical({'low'; 'high'; 'mid'; 'low'; 'high'; 'mid'}, {'low', 'mid', 'high'}, 'Ordinal', true);
+T = table(level, [3; 7; 5; 2; 8; 4], ["x"; "y"; "x"; "z"; "y"; "z"], 'VariableNames', {'Level', 'Score', 'Site'});
+parallelplot(T, 'GroupVariable', 'Site');]]></example_item_data>
+      <example_item_img src="../../../../images/parallelplot_3.svg" align="middle" generate="true" />
     </example_item>
   </examples>
   <see_also>

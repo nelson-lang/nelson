@@ -29,7 +29,7 @@
       </tr>
       <tr>
         <td><b>AlphaVariable</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>nomme la variable de SourceTable qui porte ces donnees; sans SourceTable elle est sans effet.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
@@ -64,7 +64,7 @@
       </tr>
       <tr>
         <td><b>CDataSource</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>stocke l'expression de l'espace de travail des donnees; conservee pour compatibilite, elle est sans effet (la liaison de donnees n'est pas prise en charge).</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
@@ -79,7 +79,7 @@
       </tr>
       <tr>
         <td><b>ColorVariable</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>nomme la variable de SourceTable qui porte ces donnees; sans SourceTable elle est sans effet.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
@@ -169,7 +169,7 @@
       </tr>
       <tr>
         <td><b>RDataSource</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>stocke l'expression de l'espace de travail des donnees; conservee pour compatibilite, elle est sans effet (la liaison de donnees n'est pas prise en charge).</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
@@ -189,7 +189,7 @@
       </tr>
       <tr>
         <td><b>RVariable</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>nomme la variable de SourceTable qui porte ces donnees; sans SourceTable elle est sans effet.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
@@ -209,22 +209,22 @@
       </tr>
       <tr>
         <td><b>SizeData</b></td>
-        <td>met à jour la taille des marqueurs au prochain rafraîchissement graphique.</td>
+        <td>Tailles des bulles: la plus petite valeur prend le premier diametre de BubbleSizeRange des axes (points), la plus grande le second, et l'aire de la bulle croit lineairement entre les deux. Les limites automatiques des axes laissent le rayon de la plus grande bulle (plus la moitie de son trait) autour des donnees, et suivent bubblesize.</td>
         <td>Type: scalaire ou vecteur numérique fini. Valeurs prises en charge: valeur positive ou vecteur de valeurs positives correspondant aux points rendus.</td>
       </tr>
       <tr>
         <td><b>SizeDataMode</b></td>
-        <td>'auto' laisse Nelson recalculer la propriété associée; 'manual' conserve la valeur affectée.</td>
+        <td>'auto' laisse Nelson recalculer SizeData ; 'manual' conserve la valeur affectee. bubblechart donne 'manual', les tailles venant de ses arguments.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'auto', 'manual'.</td>
       </tr>
       <tr>
         <td><b>SizeDataSource</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>stocke l'expression de l'espace de travail des donnees; conservee pour compatibilite, elle est sans effet (la liaison de donnees n'est pas prise en charge).</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
         <td><b>SizeVariable</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>nomme la variable de SourceTable qui porte ces donnees; sans SourceTable elle est sans effet.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
@@ -249,7 +249,7 @@
       </tr>
       <tr>
         <td><b>ThetaDataSource</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>stocke l'expression de l'espace de travail des donnees; conservee pour compatibilite, elle est sans effet (la liaison de donnees n'est pas prise en charge).</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
@@ -269,7 +269,7 @@
       </tr>
       <tr>
         <td><b>ThetaVariable</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>nomme la variable de SourceTable qui porte ces donnees; sans SourceTable elle est sans effet.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
@@ -299,22 +299,22 @@
       </tr>
       <tr>
         <td><b>XDataSource</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>stocke l'expression de l'espace de travail des donnees; conservee pour compatibilite, elle est sans effet (la liaison de donnees n'est pas prise en charge).</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
         <td><b>XJitter</b></td>
-        <td>recalcule la géométrie, les limites ou la disposition.</td>
+        <td>deplace chaque point dessine selon x d'un decalage pseudo-aleatoire (les donnees ne changent pas) : 'rand' uniforme, 'randn' normal, 'density' uniforme pondere par la densite a noyau des valeurs y des points de meme valeur x, relativement au point le plus dense de tous les groupes ; un point seul a sa valeur x reste en place avec 'density'. Les limites X automatiques laissent la place de la demi-largeur. Les decalages suivent une suite fixe qui laisse l'etat aleatoire intact: les amplitudes tirees sont remises a l'echelle pour qu'un point reste en place et qu'un autre se deplace d'exactement la demi-largeur, et la moitie des points part de chaque cote.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'none', 'rand', 'randn', 'density'.</td>
       </tr>
       <tr>
         <td><b>XJitterDirection</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>'both' decale des deux cotes, 'positive' et 'negative' d'un seul cote ; les limites X automatiques ne s'elargissent que de ce cote.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'both', 'positive', 'negative'.</td>
       </tr>
       <tr>
         <td><b>XJitterWidth</b></td>
-        <td>recalcule la géométrie, les limites ou la disposition.</td>
+        <td>etendue maximale des decalages en unites de donnees : les decalages atteignent la moitie de cette largeur de chaque cote.</td>
         <td>Type: scalaire numérique fini. Valeurs prises en charge: valeur supérieure ou égale à 0.</td>
       </tr>
       <tr>
@@ -324,7 +324,7 @@
       </tr>
       <tr>
         <td><b>XVariable</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>nomme la variable de SourceTable qui porte ces donnees; sans SourceTable elle est sans effet.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
@@ -339,22 +339,22 @@
       </tr>
       <tr>
         <td><b>YDataSource</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>stocke l'expression de l'espace de travail des donnees; conservee pour compatibilite, elle est sans effet (la liaison de donnees n'est pas prise en charge).</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
         <td><b>YJitter</b></td>
-        <td>recalcule la géométrie, les limites ou la disposition.</td>
+        <td>deplace chaque point dessine selon y d'un decalage pseudo-aleatoire (les donnees ne changent pas) : 'rand' uniforme, 'randn' normal, 'density' uniforme pondere par la densite a noyau des valeurs x des points de meme valeur y, relativement au point le plus dense de tous les groupes ; un point seul a sa valeur y reste en place avec 'density'. Les limites Y automatiques laissent la place de la demi-largeur. Les decalages suivent une suite fixe qui laisse l'etat aleatoire intact: les amplitudes tirees sont remises a l'echelle pour qu'un point reste en place et qu'un autre se deplace d'exactement la demi-largeur, et la moitie des points part de chaque cote.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'none', 'rand', 'randn', 'density'.</td>
       </tr>
       <tr>
         <td><b>YJitterDirection</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>'both' decale des deux cotes, 'positive' et 'negative' d'un seul cote ; les limites Y automatiques ne s'elargissent que de ce cote.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'both', 'positive', 'negative'.</td>
       </tr>
       <tr>
         <td><b>YJitterWidth</b></td>
-        <td>recalcule la géométrie, les limites ou la disposition.</td>
+        <td>etendue maximale des decalages en unites de donnees : les decalages atteignent la moitie de cette largeur de chaque cote.</td>
         <td>Type: scalaire numérique fini. Valeurs prises en charge: valeur supérieure ou égale à 0.</td>
       </tr>
       <tr>
@@ -364,7 +364,7 @@
       </tr>
       <tr>
         <td><b>YVariable</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>nomme la variable de SourceTable qui porte ces donnees; sans SourceTable elle est sans effet.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
@@ -379,22 +379,22 @@
       </tr>
       <tr>
         <td><b>ZDataSource</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>stocke l'expression de l'espace de travail des donnees; conservee pour compatibilite, elle est sans effet (la liaison de donnees n'est pas prise en charge).</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
         <td><b>ZJitter</b></td>
-        <td>recalcule la géométrie, les limites ou la disposition.</td>
+        <td>deplace chaque point dessine selon z d'un decalage pseudo-aleatoire (les donnees ne changent pas) : 'rand' uniforme, 'randn' normal, 'density' uniforme pondere par la densite a noyau des valeurs x des points de meme valeur z, relativement au point le plus dense de tous les groupes ; un point seul a sa valeur z reste en place avec 'density'. Les limites Z automatiques laissent la place de la demi-largeur. Les decalages suivent une suite fixe qui laisse l'etat aleatoire intact: les amplitudes tirees sont remises a l'echelle pour qu'un point reste en place et qu'un autre se deplace d'exactement la demi-largeur, et la moitie des points part de chaque cote.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'none', 'rand', 'randn', 'density'.</td>
       </tr>
       <tr>
         <td><b>ZJitterDirection</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>'both' decale des deux cotes, 'positive' et 'negative' d'un seul cote ; les limites Z automatiques ne s'elargissent que de ce cote.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'both', 'positive', 'negative'.</td>
       </tr>
       <tr>
         <td><b>ZJitterWidth</b></td>
-        <td>recalcule la géométrie, les limites ou la disposition.</td>
+        <td>etendue maximale des decalages en unites de donnees : les decalages atteignent la moitie de cette largeur de chaque cote.</td>
         <td>Type: scalaire numérique fini. Valeurs prises en charge: valeur supérieure ou égale à 0.</td>
       </tr>
       <tr>
@@ -404,7 +404,7 @@
       </tr>
       <tr>
         <td><b>ZVariable</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>nomme la variable de SourceTable qui porte ces donnees; sans SourceTable elle est sans effet.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
     </table>

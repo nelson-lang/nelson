@@ -47,7 +47,9 @@ lineColor(GOAxis* axis, indexType lineIndex);
 static go_handle
 createLine(go_handle axisHandle, const ArrayOf& xData, const ArrayOf& yData, const ArrayOf& color);
 static go_handle
-createPanelLabel(go_handle axisHandle, const std::wstring& label);
+createPanelLabel(go_handle axisHandle, const ArrayOf& label);
+static bool
+isPanelLabelList(const ArrayOf& names);
 static go_handle
 createXLabel(go_handle axisHandle, const std::wstring& label);
 static go_handle
@@ -86,7 +88,7 @@ __stackedplot_render__Builtin(int nLhs, const ArrayOfVector& argIn)
     if (!axesPositions.isDoubleType(true) || axesPositions.dimensionLength(1) != 4) {
         Error("Nelson:stackedplot:invalidAxesPositions", "Invalid axes positions.");
     }
-    if (!xValues.isCell() || !values.isCell() || !names.isCellArrayOfCharacterVectors()) {
+    if (!xValues.isCell() || !values.isCell() || !isPanelLabelList(names)) {
         Error("Nelson:stackedplot:invalidData", "Invalid stackedplot data.");
     }
 
@@ -129,8 +131,8 @@ __stackedplot_render__Builtin(int nLhs, const ArrayOfVector& argIn)
         bool isTop = (k == 0);
         setPanelAxisProperties(axis, axisHandle, isBottom, xLabel, isTop, title);
 
-        std::wstring label = cellElement(names, k).asWideString();
-        labelHandles.push_back(createPanelLabel(axisHandle, label));
+        // a panel of several variables has a label of several lines
+        labelHandles.push_back(createPanelLabel(axisHandle, cellElement(names, k)));
 
         axesHandles.push_back(axisHandle);
         lineHandlesByPanel.push_back(panelLines);
@@ -247,21 +249,37 @@ createLine(go_handle axisHandle, const ArrayOf& xData, const ArrayOf& yData, con
 }
 //=============================================================================
 go_handle
-createPanelLabel(go_handle axisHandle, const std::wstring& label)
+createPanelLabel(go_handle axisHandle, const ArrayOf& label)
 {
     GOAxis* axis = axisFromHandle(axisHandle);
     ArrayOf visibility = axis->findProperty(GO_VISIBLE_PROPERTY_NAME_STR)->get();
     ArrayOfVector args;
     args << charArray(GO_PARENT_PROPERTY_NAME_STR) << ArrayOf::graphicsObject(axisHandle)
          << charArray(GO_POSITION_PROPERTY_NAME_STR) << doubleRowVector({ -0.035, 0.5, 0. })
-         << charArray(GO_STRING_PROPERTY_NAME_STR) << charArray(label)
-         << charArray(GO_UNITS_PROPERTY_NAME_STR) << charArray(GO_PROPERTY_VALUE_NORMALIZED_STR)
+         << charArray(GO_STRING_PROPERTY_NAME_STR) << label << charArray(GO_UNITS_PROPERTY_NAME_STR)
+         << charArray(GO_PROPERTY_VALUE_NORMALIZED_STR)
          << charArray(GO_HORIZONTAL_ALIGNMENT_PROPERTY_NAME_STR)
          << charArray(GO_PROPERTY_VALUE_RIGHT_STR)
          << charArray(GO_VERTICAL_ALIGNMENT_PROPERTY_NAME_STR)
          << charArray(GO_PROPERTY_VALUE_MIDDLE_STR) << charArray(GO_ROTATION_PROPERTY_NAME_STR)
          << scalar(0.) << charArray(GO_VISIBLE_PROPERTY_NAME_STR) << visibility;
     return GOCommonConstructorHelper(new GOText, args);
+}
+//=============================================================================
+bool
+isPanelLabelList(const ArrayOf& names)
+{
+    if (!names.isCell()) {
+        return false;
+    }
+    for (indexType k = 0; k < names.elementCount(); ++k) {
+        ArrayOf label = cellElement(names, k);
+        if (!label.isRowVectorCharacterArray() && !label.isCellArrayOfCharacterVectors()
+            && !(label.isCharacterArray() && label.isEmpty())) {
+            return false;
+        }
+    }
+    return true;
 }
 //=============================================================================
 go_handle

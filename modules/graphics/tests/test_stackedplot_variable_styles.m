@@ -17,6 +17,7 @@ asserts.isequal(s.DisplayVariables, {'Temperature', 'Rain'});
 asserts.isequal(s.DisplayLabels, {'Temperature'; 'Rain'});
 asserts.isequal(s.XVariable, 'Time');
 asserts.isequal(s.XLabel, 'Time');
-asserts.isequal(s.Children(1).Children(end).XData, datenum(rowTimes)');
+% the panels show dates
+asserts.isequal(datenum(s.Children(1).Children(end).XData), datenum(rowTimes)');
 close all;
 %=============================================================================

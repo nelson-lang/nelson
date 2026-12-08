@@ -74,7 +74,7 @@
       </tr>
       <tr>
         <td><b>FontSize</b></td>
-        <td>sets the chart text size.</td>
+        <td>sets the chart text size; the layout leaves room to the tick labels of this size. Until it is given, it follows the size of the figure as the font of an axes does (10 points at the default size, down to 8 for a small figure).</td>
         <td>Type: finite numeric scalar. Supported values: positive finite scalar values.</td>
       </tr>
       <tr>
@@ -84,7 +84,7 @@
       </tr>
       <tr>
         <td><b>GroupVariable</b></td>
-        <td>stores the table variable used for grouping.</td>
+        <td>stores the table variable used for grouping. Without a SourceTable it has no effect.</td>
         <td>Type: text, numeric, or table selector value. Supported values: [] or a source-table variable selector.</td>
       </tr>
       <tr>
@@ -94,8 +94,8 @@
       </tr>
       <tr>
         <td><b>HistogramDisplayStyle</b></td>
-        <td>sets the marginal histogram style.</td>
-        <td>Type: text scalar or character row vector. Supported values: 'bar', 'stairs'.</td>
+        <td>sets the marginal histogram style: 'stairs' draws the outline in the series color, 'bar' fills the bars with the series color (transparency 0.6) outlined in dark grey. The histograms show probabilities, their count axis being tight to the drawn bins. 'smooth' draws a normal kernel density of each group, its bandwidth from the median absolute deviation of the group (its range when that is zero), at 1201 points over the range of the data widened by a tenth on each side; its count axis takes the automatic limits of the part within the data limits. Going from 'smooth' to another style, or back, draws the distributions again.</td>
+        <td>Type: text scalar or character row vector. Supported values: 'bar', 'stairs', 'smooth'.</td>
       </tr>
       <tr>
         <td><b>HitTest</b></td>
@@ -159,7 +159,7 @@
       </tr>
       <tr>
         <td><b>NumBins</b></td>
-        <td>sets the number of bins in both marginal histograms.</td>
+        <td>sets the number of bins in both marginal histograms. When it is not given, the automatic binning of histogram chooses it and NumBins reports the chosen counts.</td>
         <td>Type: positive integer scalar or two-element numeric vector. Supported values: positive finite integer values.</td>
       </tr>
       <tr>
@@ -179,22 +179,22 @@
       </tr>
       <tr>
         <td><b>Position</b></td>
-        <td>stores the chart position rectangle.</td>
+        <td>stores the chart position rectangle, which is the rectangle of the scatter plot axes. A resized figure lays the axes out again for its new size.</td>
         <td>Type: numeric row vector. Supported values: four finite values [left bottom width height].</td>
       </tr>
       <tr>
         <td><b>PositionConstraint</b></td>
-        <td>selects which position rectangle is preserved during layout.</td>
+        <td>selects which position rectangle is preserved during layout. With 'outerposition' the scatter plot and the histograms share the outer rectangle; with 'innerposition' the scatter plot keeps its inner rectangle and the histograms are placed against it, one third of its shorter side thick (for the default proportion).</td>
         <td>Type: text scalar or character row vector. Supported values: 'outerposition', 'innerposition'.</td>
       </tr>
       <tr>
         <td><b>ScatterPlotLocation</b></td>
-        <td>sets the scatter plot location within the chart.</td>
+        <td>sets the scatter plot location within the chart; the x histogram is above it for 'southwest' and 'southeast', below it otherwise, and the y histogram is on the side opposite to the location.</td>
         <td>Type: text scalar or character row vector. Supported values: 'southwest', 'southeast', 'northwest', 'northeast'.</td>
       </tr>
       <tr>
         <td><b>ScatterPlotProportion</b></td>
-        <td>sets the scatter plot area proportion.</td>
+        <td>sets the scatter plot area proportion: both histograms are (1 - proportion) of the shorter available side thick.</td>
         <td>Type: finite numeric scalar. Supported values: values from 0 through 1.</td>
       </tr>
       <tr>
@@ -249,7 +249,7 @@
       </tr>
       <tr>
         <td><b>XHistogramDirection</b></td>
-        <td>sets x histogram direction.</td>
+        <td>sets x histogram direction: 'up' grows the bars up from a bottom base line, 'down' hangs them from a top base line.</td>
         <td>Type: text scalar or character row vector. Supported values: 'up', 'down'.</td>
       </tr>
       <tr>
@@ -259,12 +259,12 @@
       </tr>
       <tr>
         <td><b>XLimits</b></td>
-        <td>stores x-axis limits.</td>
+        <td>x-axis limits of the scatter plot and of the x histogram. By default they are the data minimum and maximum.</td>
         <td>Type: numeric row vector. Supported values: two increasing finite values [min max].</td>
       </tr>
       <tr>
         <td><b>XVariable</b></td>
-        <td>stores the table variable used for x data.</td>
+        <td>stores the table variable used for x data. Without a SourceTable it has no effect.</td>
         <td>Type: text, numeric, or table selector value. Supported values: [] or a source-table variable selector.</td>
       </tr>
       <tr>
@@ -274,7 +274,7 @@
       </tr>
       <tr>
         <td><b>YHistogramDirection</b></td>
-        <td>sets y histogram direction.</td>
+        <td>sets y histogram direction: 'left' (default) grows the bars from a left base line, 'right' grows them from a right base line.</td>
         <td>Type: text scalar or character row vector. Supported values: 'left', 'right'.</td>
       </tr>
       <tr>
@@ -284,12 +284,12 @@
       </tr>
       <tr>
         <td><b>YLimits</b></td>
-        <td>stores y-axis limits.</td>
+        <td>y-axis limits of the scatter plot and of the y histogram. By default they are the data minimum and maximum.</td>
         <td>Type: numeric row vector. Supported values: two increasing finite values [min max].</td>
       </tr>
       <tr>
         <td><b>YVariable</b></td>
-        <td>stores the table variable used for y data.</td>
+        <td>stores the table variable used for y data. Without a SourceTable it has no effect.</td>
         <td>Type: text, numeric, or table selector value. Supported values: [] or a source-table variable selector.</td>
       </tr>
     </table>

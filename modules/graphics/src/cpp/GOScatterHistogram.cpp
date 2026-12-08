@@ -23,6 +23,9 @@
 #include "GOVectorProperty.hpp"
 #include "GOHelpers.hpp"
 #include "GOPositionHelpers.hpp"
+#include "GOFigure.hpp"
+#include "GOAxis.hpp"
+#include "SizeChangedDispatcher.hpp"
 #include <algorithm>
 #include <cmath>
 //=============================================================================
@@ -89,6 +92,10 @@ static void
 syncAxisLimits(GraphicsObject* axis, const std::wstring& axisProperty, const ArrayOf& value)
 {
     setPropertyIfPresent(axis, axisProperty, value);
+    // the new limits recompute the automatic ticks
+    if (axis) {
+        axis->updateState();
+    }
 }
 //=============================================================================
 static void
@@ -118,27 +125,11 @@ syncScatterChild(GraphicsObject* scatter, GOScatterHistogram* chart)
 }
 //=============================================================================
 static ArrayOf
-markerQuantizedColor(const ArrayOf& color)
+histogramBarEdgeColor()
 {
-    // The SVG export rounds marker colours but truncates stroke colours, so a stroke
-    // set to the exact series colour is up to one 8-bit level darker per channel.
-    // Snap each channel to the centre of its 8-bit cell so stroke and markers use
-    // the same byte.
-    if (!color.isNumeric() || color.elementCount() < 3) {
-        return color;
-    }
-    ArrayOf asDouble(color);
-    asDouble.promoteType(NLS_DOUBLE);
-    std::vector<double> values = asDouble.asDoubleVector();
-    for (size_t k = 0; k < values.size() && k < 3; ++k) {
-        double centred = (std::round(values[k] * 255.0) + 0.5) / 255.0;
-        values[k] = std::min(1.0, std::max(0.0, centred));
-    }
-    double* data = static_cast<double*>(ArrayOf::allocateArrayOf(NLS_DOUBLE, values.size()));
-    for (size_t k = 0; k < values.size(); ++k) {
-        data[k] = values[k];
-    }
-    return ArrayOf(NLS_DOUBLE, Dimensions(1, values.size()), data);
+    double* data = static_cast<double*>(ArrayOf::allocateArrayOf(NLS_DOUBLE, 3));
+    data[0] = data[1] = data[2] = 0.129;
+    return ArrayOf(NLS_DOUBLE, Dimensions(1, 3), data);
 }
 //=============================================================================
 static void
@@ -148,15 +139,34 @@ syncHistogramChild(GraphicsObject* histogram, GOScatterHistogram* chart, bool yH
         return;
     }
     ArrayOf numBins = chart->findProperty(GO_NUM_BINS_PROPERTY_NAME_STR)->get();
-    setPropertyIfPresent(histogram, GO_NUM_BINS_PROPERTY_NAME_STR,
-        scalarDouble(histogramNumBinsValue(numBins, yHistogram)));
+    double wantedBins = histogramNumBinsValue(numBins, yHistogram);
+    // the same bin count keeps the edges chosen by the automatic binning
+    GOGenericProperty* currentBins = histogram->findProperty(GO_NUM_BINS_PROPERTY_NAME_STR, false);
+    bool sameBins = false;
+    if (currentBins) {
+        ArrayOf current = currentBins->get();
+        if (current.isNumeric() && current.isScalar()) {
+            current.promoteType(NLS_DOUBLE);
+            std::vector<double> values = current.asDoubleVector();
+            sameBins = values.size() == 1 && values[0] == wantedBins;
+        }
+    }
+    if (!sameBins) {
+        setPropertyIfPresent(histogram, GO_NUM_BINS_PROPERTY_NAME_STR, scalarDouble(wantedBins));
+    }
     std::wstring style = chart->findStringProperty(GO_HISTOGRAM_DISPLAY_STYLE_PROPERTY_NAME_STR);
     if (style == L"bar" || style == L"stairs") {
         setPropertyIfPresent(
             histogram, GO_DISPLAY_STYLE_PROPERTY_NAME_STR, ArrayOf::characterArray(style));
     }
-    setPropertyIfPresent(histogram, GO_EDGE_COLOR_PROPERTY_NAME_STR,
-        markerQuantizedColor(chart->findProperty(GO_COLOR_PROPERTY_NAME_STR)->get()));
+    ArrayOf color = chart->findProperty(GO_COLOR_PROPERTY_NAME_STR)->get();
+    if (style == L"bar") {
+        // bars are filled with the series colour and outlined in dark grey
+        setPropertyIfPresent(histogram, GO_FACE_COLOR_PROPERTY_NAME_STR, color);
+        setPropertyIfPresent(histogram, GO_EDGE_COLOR_PROPERTY_NAME_STR, histogramBarEdgeColor());
+    } else {
+        setPropertyIfPresent(histogram, GO_EDGE_COLOR_PROPERTY_NAME_STR, color);
+    }
     setPropertyIfPresent(histogram, GO_LINE_STYLE_PROPERTY_NAME_STR,
         chart->findProperty(GO_LINE_STYLE_PROPERTY_NAME_STR)->get());
     setPropertyIfPresent(histogram, GO_LINE_WIDTH_PROPERTY_NAME_STR,
@@ -230,7 +240,7 @@ GOScatterHistogram::GOScatterHistogram() : GOGroup()
     setTwoVectorDefault(GO_BIN_WIDTHS_PROPERTY_NAME_STR, 1, 1);
     setStringDefault(GO_SCATTER_PLOT_LOCATION_PROPERTY_NAME_STR, L"SouthWest");
     setStringDefault(GO_X_HISTOGRAM_DIRECTION_PROPERTY_NAME_STR, L"up");
-    setStringDefault(GO_Y_HISTOGRAM_DIRECTION_PROPERTY_NAME_STR, L"right");
+    setStringDefault(GO_Y_HISTOGRAM_DIRECTION_PROPERTY_NAME_STR, L"left");
     setStringDefault(GO_HISTOGRAM_DISPLAY_STYLE_PROPERTY_NAME_STR, L"stairs");
     setRestrictedStringDefault(GO_LEGEND_VISIBLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR);
     setRestrictedStringDefault(GO_LINE_STYLE_PROPERTY_NAME_STR, L"none");
@@ -258,11 +268,41 @@ GOScatterHistogram::getType()
     return GO_PROPERTY_VALUE_SCATTER_HISTOGRAM_STR;
 }
 //=============================================================================
+// FontSize of a chart not given one, before it follows the size of the figure
+static constexpr double SCATTER_HISTOGRAM_FONT_SIZE = 10.0;
+//=============================================================================
 void
 GOScatterHistogram::updateState()
 {
     syncChartPositionUnits(this);
     GOGroup::updateState();
+    // a FontSize given to the chart holds; else it follows the size of the figure as the
+    // font of an axes does
+    if (hasChanged(GO_FONT_SIZE_PROPERTY_NAME_STR)) {
+        m_fontSizeManual = true;
+    }
+    GOFigure* figure = getParentFigure();
+    std::vector<double> outer = findVectorDoubleProperty(GO_OUTER_POSITION_PROPERTY_NAME_STR);
+    if (!m_fontSizeManual && figure && outer.size() == 4
+        && stringCheck(GO_UNITS_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_NORMALIZED_STR)) {
+        const double fontPoints = GOAxis::autoFontSizeForOuterBox(SCATTER_HISTOGRAM_FONT_SIZE,
+            outer[2] * figure->getLayoutWidth(), outer[3] * figure->getLayoutHeight());
+        if (fontPoints > 0.) {
+            setScalarDoubleDefault(GO_FONT_SIZE_PROPERTY_NAME_STR, fontPoints);
+        }
+    }
+    // laid out for a new figure size, a drawn chart places its axes again
+    if (figure) {
+        const int width = figure->getLayoutWidth();
+        const int height = figure->getLayoutHeight();
+        const bool resized = m_layoutFigureWidth > 0 && m_layoutFigureHeight > 0
+            && (width != m_layoutFigureWidth || height != m_layoutFigureHeight);
+        m_layoutFigureWidth = width;
+        m_layoutFigureHeight = height;
+        if (resized && !findProperty(GO_USER_DATA_PROPERTY_NAME_STR)->get().isEmpty()) {
+            queueChartRelayout(this);
+        }
+    }
     bool scatterPropertiesChanged = hasChanged(GO_COLOR_PROPERTY_NAME_STR)
         || hasChanged(GO_MARKER_STYLE_PROPERTY_NAME_STR)
         || hasChanged(GO_MARKER_SIZE_PROPERTY_NAME_STR)

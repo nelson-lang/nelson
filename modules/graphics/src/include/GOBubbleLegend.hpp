@@ -22,6 +22,9 @@ private:
     int64 m_peerAxesHandle = 0;
     int64 m_titleHandle = 0;
     int64 m_layoutHandle = 0;
+    bool m_autoLayoutApplied = false;
+    // LimitLabels given by the user (otherwise they follow the size data)
+    bool m_userLimitLabels = false;
     FontSpec m_font;
 
     GraphicsObject*
@@ -45,6 +48,8 @@ private:
     drawBubbles(RenderInterface& gc, const std::vector<double>& pos, double y);
     void
     updateAutoLayout();
+    void
+    updateUnits();
     void
     deleteInternalHandles();
 

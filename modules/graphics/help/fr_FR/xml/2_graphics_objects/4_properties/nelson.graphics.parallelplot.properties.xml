@@ -54,18 +54,18 @@
       </tr>
       <tr>
         <td><b>CoordinateLabel</b></td>
-        <td>définit le texte du libellé des coordonnées.</td>
+        <td>definit le texte de l'etiquette de l'axe des coordonnees, trace sous les etiquettes de graduation a 1.1 fois FontSize.</td>
         <td>Type: texte scalaire ou vecteur ligne de caractères. Valeurs prises en charge: tout vecteur ligne de caractères ou chaîne scalaire.</td>
       </tr>
       <tr>
         <td><b>CoordinateTickLabels</b></td>
-        <td>définit les libellés sous les axes de coordonnées.</td>
-        <td>Type: cellule de vecteurs de caractères ou vecteur de chaînes. Valeurs prises en charge: un libellé par coordonnée.</td>
+        <td>definit les libelles sous les axes de coordonnees. Une cellule ou des chaines sont gardees en colonne; un tableau de caracteres est garde tel quel, un libelle par ligne, ses lignes repetees si elles sont moins nombreuses que les coordonnees; les libelles par defaut d'une matrice sont ses numeros de colonne, une ligne d'un tableau de caracteres chacun; ceux d'une table sont ses noms de variables.</td>
+        <td>Type: cellule colonne de vecteurs de caracteres ou tableau de caracteres. Valeurs prises en charge: un libelle par coordonnee, ou un tableau de caracteres.</td>
       </tr>
       <tr>
         <td><b>CoordinateVariables</b></td>
-        <td>stocke les variables de table sélectionnées.</td>
-        <td>Type: cellule de vecteurs de caractères ou vecteur de chaînes. Valeurs prises en charge: [] ou noms de variables de la table source.</td>
+        <td>stocke les variables de table prises comme coordonnees, sous la forme donnee: noms ou indices. Omise, elle liste toutes les variables prises: numeriques, categorielles, de chaines, cellules de textes ou logiques.</td>
+        <td>Type: cellule de vecteurs de caracteres, vecteur de chaines ou indices numeriques. Valeurs prises en charge: [] ou variables de la table source.</td>
       </tr>
       <tr>
         <td><b>CreateFcn</b></td>
@@ -79,7 +79,7 @@
       </tr>
       <tr>
         <td><b>DataLabel</b></td>
-        <td>définit le texte du libellé des données.</td>
+        <td>definit le texte de l'etiquette de l'axe des donnees, trace verticalement a gauche de la premiere coordonnee a 1.1 fois FontSize.</td>
         <td>Type: texte scalaire ou vecteur ligne de caractères. Valeurs prises en charge: tout vecteur ligne de caractères ou chaîne scalaire.</td>
       </tr>
       <tr>
@@ -104,17 +104,17 @@
       </tr>
       <tr>
         <td><b>FontSize</b></td>
-        <td>définit la taille du texte du graphique.</td>
+        <td>definit la taille du texte du graphique (etiquettes de graduation ; les etiquettes d'axes et le titre sont 1.1 fois plus grands). Tant qu'elle n'est pas donnee, elle suit la taille de la figure comme la police d'un axes (10 points a la taille par defaut, jusqu'a 8 pour une petite figure). Les regles des coordonnees choisissent leurs graduations avec la police qui suit la taille de la figure, meme quand FontSize est donne.</td>
         <td>Type: scalaire numérique fini. Valeurs prises en charge: valeurs scalaires positives finies.</td>
       </tr>
       <tr>
         <td><b>GroupData</b></td>
-        <td>stocke les données de groupe utilisées pour colorer les lignes.</td>
+        <td>stocke les données de groupe utilisées pour colorer les lignes. Pour un graphique dessine depuis une table, elles viennent de GroupVariable et ne peuvent pas etre fixees.</td>
         <td>Type: vecteur. Valeurs prises en charge: [] ou une valeur par ligne de données.</td>
       </tr>
       <tr>
         <td><b>GroupVariable</b></td>
-        <td>stocke la variable de table utilisée pour le regroupement.</td>
+        <td>stocke la variable de table utilisee pour le regroupement. Donnee ensuite, elle fournit GroupData depuis la table source; vide, les lignes ne sont plus groupees. Sans SourceTable elle est sans effet.</td>
         <td>Type: texte, numérique ou sélecteur de table. Valeurs prises en charge: [] ou sélecteur d'une variable de la table source.</td>
       </tr>
       <tr>
@@ -139,8 +139,8 @@
       </tr>
       <tr>
         <td><b>Jitter</b></td>
-        <td>définit la gigue horizontale appliquée aux coordonnées.</td>
-        <td>Type: scalaire numérique fini. Valeurs prises en charge: valeurs finies supérieures ou égales à 0.</td>
+        <td>deplace chaque ligne vers le haut ou le bas pour que des lignes egales restent separees: la ligne r se deplace de Jitter*(u(r)-0.5) fois l'etendue d'une coordonnee divisee par son nombre de valeurs distinctes, avec le meme tirage u(r) sur chaque coordonnee. Les tirages viennent d'un flux dsfmt19937 de graine 0: le graphique est le meme a chaque fois et l'etat aleatoire n'est pas modifie. Une coordonnee constante est placee a mi-hauteur, ses lignes centrees autour. Les limites des axes incluent les lignes deplacees.</td>
+        <td>Type: scalaire numerique. Valeurs prises en charge: 0 a 1, 0.1 par defaut.</td>
       </tr>
       <tr>
         <td><b>Layout</b></td>
@@ -154,12 +154,12 @@
       </tr>
       <tr>
         <td><b>LegendVisible</b></td>
-        <td>contrôle l'affichage de la légende de groupe.</td>
+        <td>controle l'affichage de la legende de groupe. Elle vaut 'on' des que les lignes sont groupees et 'off' sinon, jusqu'a ce qu'elle soit donnee (LegendVisibleMode cachee 'auto', puis 'manual').</td>
         <td>Type: texte scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'on', 'off'.</td>
       </tr>
       <tr>
         <td><b>LineAlpha</b></td>
-        <td>définit la transparence des lignes.</td>
+        <td>definit la transparence des lignes : chaque ligne est tracee dans la couleur du graphique avec LineAlpha comme quatrieme composante.</td>
         <td>Type: scalaire numérique fini. Valeurs prises en charge: valeurs de 0 a 1.</td>
       </tr>
       <tr>
@@ -199,7 +199,7 @@
       </tr>
       <tr>
         <td><b>Position</b></td>
-        <td>stocke le rectangle de position du graphique.</td>
+        <td>stocke le rectangle de position du graphique. Avec PositionConstraint 'outerposition', il est place dans OuterPosition avec des marges de 13%, 11%, 9.5% et 7.5% de celui-ci (gauche, bas, droite, haut), chacune limitee a 400/3 pixels, et suit le redimensionnement de la figure; les marges du bas et du haut laissent aussi 8 points autour des noms de coordonnees et de CoordinateLabel en dessous et de Title au-dessus. Le fixer passe PositionConstraint a 'innerposition'.</td>
         <td>Type: vecteur ligne numérique. Valeurs prises en charge: quatre valeurs finies [left bottom width height].</td>
       </tr>
       <tr>
@@ -229,7 +229,7 @@
       </tr>
       <tr>
         <td><b>Title</b></td>
-        <td>définit le titre du graphique.</td>
+        <td>definit le texte du titre, trace en gras au-dessus du graphique a 1.1 fois FontSize.</td>
         <td>Type: texte scalaire ou vecteur ligne de caractères. Valeurs prises en charge: tout vecteur ligne de caractères ou chaîne scalaire.</td>
       </tr>
       <tr>

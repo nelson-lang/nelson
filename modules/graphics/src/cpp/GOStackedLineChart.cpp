@@ -25,6 +25,8 @@
 #include "GOStringProperty.hpp"
 #include "GOSymbolProperty.hpp"
 #include "GOVectorProperty.hpp"
+#include "GOFigure.hpp"
+#include "SizeChangedDispatcher.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cwctype>
@@ -102,6 +104,12 @@ getStructFieldValue(const ArrayOf& value, const std::string& fieldName, size_t i
 //=============================================================================
 static std::wstring
 getTextElement(const ArrayOf& value, size_t index);
+//=============================================================================
+static ArrayOf
+displayLabelElement(const ArrayOf& value, size_t index);
+//=============================================================================
+static ArrayOf
+columnDisplayLabels(const ArrayOf& value);
 //=============================================================================
 static ArrayOf
 lineSpecificPropertyValue(
@@ -196,6 +204,9 @@ GOStackedLineChart::registerProperties()
     registerProperty(new GOSourceTableProperty(true), GO_SOURCE_TABLE_PROPERTY_NAME_STR);
     registerProperty(new GOStringProperty, GO_TAG_PROPERTY_NAME_STR);
     sortProperties();
+    // a chart made from a matrix names no variable
+    findProperty(GO_DISPLAY_VARIABLES_PROPERTY_NAME_STR)->set(ArrayOf::emptyCell(Dimensions(0, 0)));
+    clearChanged(GO_DISPLAY_VARIABLES_PROPERTY_NAME_STR);
 }
 //=============================================================================
 void
@@ -211,6 +222,19 @@ GOStackedLineChart::updateState()
     applyDisplayLabels(this, axes);
     applyTitle(this, axes);
     applyXLabel(this, axes);
+    // a panel legend keeps its size and is placed again for a new figure size
+    GOFigure* figure = getParentFigure();
+    if (figure) {
+        const int width = figure->getLayoutWidth();
+        const int height = figure->getLayoutHeight();
+        const bool resized = m_layoutFigureWidth > 0 && m_layoutFigureHeight > 0
+            && (width != m_layoutFigureWidth || height != m_layoutFigureHeight);
+        m_layoutFigureWidth = width;
+        m_layoutFigureHeight = height;
+        if (resized && !axes.empty()) {
+            queueChartRelayout(this);
+        }
+    }
 }
 //=============================================================================
 void
@@ -294,7 +318,9 @@ getTypedChildren(GraphicsObject* parent, const std::wstring& type)
             continue;
         }
         GraphicsObject* child = findGraphicsObject(handle, false);
-        if (child && child->isType(type)) {
+        // the squares drawn for the chart legend are no series of the panel
+        if (child && child->isType(type)
+            && child->findStringProperty(GO_TAG_PROPERTY_NAME_STR) != L"StackedplotLegendToken") {
             objects.push_back(child);
         }
     }
@@ -318,7 +344,9 @@ setObjectProperty(GraphicsObject* object, const std::wstring& propertyName, cons
 static void
 setTextObjectString(GraphicsObject* object, const std::wstring& value)
 {
-    setObjectProperty(object, GO_STRING_PROPERTY_NAME_STR, ArrayOf::characterArray(value));
+    if (setObjectProperty(object, GO_STRING_PROPERTY_NAME_STR, ArrayOf::characterArray(value))) {
+        object->updateState();
+    }
 }
 //=============================================================================
 static void
@@ -329,11 +357,16 @@ applyGridVisible(GOStackedLineChart* chart, const std::vector<GraphicsObject*>& 
     }
     std::wstring value = chart->findStringProperty(GO_GRID_VISIBLE_PROPERTY_NAME_STR);
     ArrayOf gridValue = ArrayOf::characterArray(value);
+    std::vector<GraphicsObject*> changedAxes;
     for (GraphicsObject* axis : axes) {
-        setObjectProperty(axis, GO_X_GRID_PROPERTY_NAME_STR, gridValue);
-        setObjectProperty(axis, GO_Y_GRID_PROPERTY_NAME_STR, gridValue);
-        setObjectProperty(axis, GO_Z_GRID_PROPERTY_NAME_STR, gridValue);
+        bool changed = setObjectProperty(axis, GO_X_GRID_PROPERTY_NAME_STR, gridValue);
+        changed = setObjectProperty(axis, GO_Y_GRID_PROPERTY_NAME_STR, gridValue) || changed;
+        changed = setObjectProperty(axis, GO_Z_GRID_PROPERTY_NAME_STR, gridValue) || changed;
+        if (changed) {
+            changedAxes.push_back(axis);
+        }
     }
+    updateObjects(changedAxes);
     chart->clearChanged(GO_GRID_VISIBLE_PROPERTY_NAME_STR);
 }
 //=============================================================================
@@ -346,8 +379,11 @@ applyXLimits(GOStackedLineChart* chart, const std::vector<GraphicsObject*>& axes
     ArrayOf value = chart->findArrayOfProperty(GO_X_LIMITS_PROPERTY_NAME_STR);
     if (!value.isEmpty()) {
         std::vector<GraphicsObject*> changedAxes;
+        ArrayOf autoMode = ArrayOf::characterArray(GO_PROPERTY_VALUE_AUTO_STR);
         for (GraphicsObject* axis : axes) {
             if (setObjectProperty(axis, GO_X_LIM_PROPERTY_NAME_STR, value)) {
+                // the shared ticks follow the new limits
+                setObjectProperty(axis, GO_X_TICK_MODE_PROPERTY_NAME_STR, autoMode);
                 changedAxes.push_back(axis);
             }
         }
@@ -376,7 +412,9 @@ applyFontProperties(GOStackedLineChart* chart, const std::vector<GraphicsObject*
                 std::vector<GraphicsObject*> textObjects
                     = getTypedChildren(axis, GO_PROPERTY_VALUE_TEXT_STR);
                 for (GraphicsObject* textObject : textObjects) {
-                    setObjectProperty(textObject, field, value);
+                    if (setObjectProperty(textObject, field, value)) {
+                        changedObjects.push_back(textObject);
+                    }
                 }
             }
             updateObjects(changedObjects);
@@ -399,13 +437,17 @@ applyTopLevelLineProperties(GOStackedLineChart* chart, const std::vector<Graphic
         GOGenericProperty* property = chart->findProperty(field, false);
         if (property) {
             ArrayOf value = property->get();
+            std::vector<GraphicsObject*> changedLines;
             for (GraphicsObject* axis : axes) {
                 std::vector<GraphicsObject*> lines
                     = getTypedChildren(axis, GO_PROPERTY_VALUE_LINE_STR);
                 for (GraphicsObject* line : lines) {
-                    setObjectProperty(line, field, value);
+                    if (setObjectProperty(line, field, value)) {
+                        changedLines.push_back(line);
+                    }
                 }
             }
+            updateObjects(changedLines);
             syncLinePropertiesCache(chart, field, value);
         }
         chart->clearChanged(field);
@@ -486,13 +528,18 @@ applyDisplayLabels(GOStackedLineChart* chart, const std::vector<GraphicsObject*>
     if (!chart->hasChanged(GO_DISPLAY_LABELS_PROPERTY_NAME_STR)) {
         return;
     }
-    ArrayOf labels = chart->findArrayOfProperty(GO_DISPLAY_LABELS_PROPERTY_NAME_STR);
+    // a panel of several variables takes its label on several lines, kept as a column
+    ArrayOf labels
+        = columnDisplayLabels(chart->findArrayOfProperty(GO_DISPLAY_LABELS_PROPERTY_NAME_STR));
+    chart->findProperty(GO_DISPLAY_LABELS_PROPERTY_NAME_STR)->set(labels);
     size_t count = std::min<size_t>((size_t)labels.elementCount(), axes.size());
     for (size_t k = 0; k < count; ++k) {
         std::vector<GraphicsObject*> textObjects
             = getTypedChildren(axes[k], GO_PROPERTY_VALUE_TEXT_STR);
-        if (!textObjects.empty()) {
-            setTextObjectString(textObjects[0], getTextElement(labels, k));
+        if (!textObjects.empty()
+            && setObjectProperty(
+                textObjects[0], GO_STRING_PROPERTY_NAME_STR, displayLabelElement(labels, k))) {
+            textObjects[0]->updateState();
         }
     }
     chart->clearChanged(GO_DISPLAY_LABELS_PROPERTY_NAME_STR);
@@ -627,6 +674,51 @@ getTextElement(const ArrayOf& value, size_t index)
     return value.asWideString();
 }
 //=============================================================================
+static ArrayOf
+displayLabelElement(const ArrayOf& value, size_t index)
+{
+    if (value.isCell() && index < (size_t)value.elementCount()) {
+        const ArrayOf* cells = static_cast<const ArrayOf*>(value.dataPointer());
+        if (cells[index].isCell()) {
+            return cells[index];
+        }
+    }
+    return ArrayOf::characterArray(getTextElement(value, index));
+}
+//=============================================================================
+static ArrayOf
+columnDisplayLabels(const ArrayOf& value)
+{
+    if (!value.isCell()) {
+        return value;
+    }
+    const ArrayOf* cells = static_cast<const ArrayOf*>(value.dataPointer());
+    indexType count = value.elementCount();
+    bool reshape = !value.isColumnVector() && !value.isEmpty();
+    for (indexType k = 0; k < count; ++k) {
+        if (cells[k].isCell() && !cells[k].isColumnVector() && !cells[k].isEmpty()) {
+            reshape = true;
+        }
+    }
+    if (!reshape) {
+        return value;
+    }
+    ArrayOf result(value);
+    Dimensions labelDims(count, 1);
+    result.reshape(labelDims);
+    ArrayOf* resultCells = static_cast<ArrayOf*>(result.readWriteDataPointer());
+    for (indexType k = 0; k < count; ++k) {
+        if (resultCells[k].isCell() && !resultCells[k].isColumnVector()
+            && !resultCells[k].isEmpty()) {
+            ArrayOf column(resultCells[k]);
+            Dimensions columnDims(column.elementCount(), 1);
+            column.reshape(columnDims);
+            resultCells[k] = column;
+        }
+    }
+    return result;
+}
+//=============================================================================
 static void
 syncLinePropertiesCache(
     GOStackedLineChart* chart, const std::wstring& propertyName, const ArrayOf& value)
@@ -682,8 +774,8 @@ applyLineProperty(GraphicsObject* line, const std::string& fieldName,
     const std::wstring& propertyName, const ArrayOf& value, size_t lineIndex, size_t lineCount)
 {
     ArrayOf lineValue = lineSpecificPropertyValue(value, fieldName, lineIndex, lineCount);
-    if (!lineValue.isEmpty()) {
-        setObjectProperty(line, propertyName, lineValue);
+    if (!lineValue.isEmpty() && setObjectProperty(line, propertyName, lineValue)) {
+        line->updateState();
     }
 }
 //=============================================================================

@@ -43,9 +43,12 @@
   <description>
     <p><b>stackedplot</b> crée un axe par variable sélectionnée et retourne un objet <b>StackedLineChart</b>.</p>
     <p>Pour les timetables, les temps de ligne sont utilisés comme valeurs x. Pour les tables, les numéros de ligne sont utilisés sauf si <b>XVariable</b> est fourni.</p>
+    <p>Des valeurs x datetime ou duration donnent aux panneaux un axe x datetime ou duration commun, les durees etant gardees dans l'unite de leur format. <b>XData</b> et <b>XLimits</b> du graphique se relisent alors en valeurs datetime ou duration, et <b>XLimits</b> refuse les nombres.</p>
     <p>Plusieurs tables ou timetables peuvent être fournies. Les variables de même nom sont combinées dans le même axe y par défaut. Utiliser <b>CombineMatchingNames</b> avec la valeur <b>false</b> pour placer les variables de même nom dans des axes séparés.</p>
     <p><b>LineSpec</b> définit le style de ligne, le marqueur et la couleur pour toutes les lignes tracées. Une figure parent peut être fournie comme premier argument.</p>
-    <p>Utiliser des groupes de variables comme <b>{{'A','B'}, 'C'}</b> pour tracer plusieurs variables dans un même axe empile.</p>
+    <p>Sans parent, le graphique est trace dans la figure courante et prend la place de ses axes courants.</p>
+    <p>Avec <b>LegendVisible</b> a 'on', une seule legende de graphique est affichee au-dessus du premier panneau, avec une entree par source d'entree ; les panneaux se partagent la hauteur restante. <b>LegendLabels</b> vaut par defaut le nom de variable de chaque entree, ou sa classe ('double', 'table') quand l'entree n'est pas une variable, numerotee quand il y a plusieurs entrees ('table 1', 'table 2').</p>
+    <p>Utiliser des groupes de variables comme <b>{{'A','B'}, 'C'}</b> pour tracer plusieurs variables dans un même axe empile. L'etiquette du panneau liste les noms groupes, un par ligne, et un panneau de plusieurs lignes affiche sa propre legende, dans la police de ses axes, pres de son coin superieur droit.</p>
     <p>Les variables de table non prises en charge sont ignorées. Une erreur est émise s'il ne reste aucune variable traçable. Jusqu'a 25 variables peuvent être affichées.</p>
     <p>Voir <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.stackedplot.properties">proprietes de stackedplot</link> pour la liste complète des propriétés.</p>
   </description>

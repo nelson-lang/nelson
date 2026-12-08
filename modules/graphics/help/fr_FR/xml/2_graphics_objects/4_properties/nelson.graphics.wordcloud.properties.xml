@@ -24,7 +24,7 @@
       </tr>
       <tr>
         <td><b>Box</b></td>
-        <td>contrôle si le cadre du graphique est affiché.</td>
+        <td>indique si le cadre du graphique est affiche : 'on' trace un cadre noir autour du graphique.</td>
         <td>Type: texte scalaire ou vecteur de caractères. Valeurs prises en charge: 'off', 'on'.</td>
       </tr>
       <tr>
@@ -44,7 +44,7 @@
       </tr>
       <tr>
         <td><b>Color</b></td>
-        <td>définit la couleur par défaut utilisée pour les mots rendus.</td>
+        <td>définit la couleur par défaut utilisée pour les mots rendus. A partir du plus grand mot, le k-ieme mot se rapproche du gris moyen de (k - 1) / 99 du chemin. Une matrice d'une ligne RGB par mot donne a chaque mot sa couleur, qui suit le mot quel que soit son rang, et aucun mot n'est mis en avant.</td>
         <td>Type: valeur de couleur ou matrice de couleurs. Valeurs prises en charge: noms courts de couleur, triplet RGB dans [0,1], couleur hexadécimale ou matrice n-par-3.</td>
       </tr>
       <tr>
@@ -79,7 +79,7 @@
       </tr>
       <tr>
         <td><b>HighlightColor</b></td>
-        <td>définit la couleur utilisée par les mots surlignes.</td>
+        <td>definit la couleur des mots mis en avant : les plus grands mots, ceux dont la taille elevee a SizePower depasse la moitie de l'etendue des tailles des mots affiches, cinq mots au plus. Si tous les mots ont la meme taille, seul le premier est mis en avant.</td>
         <td>Type: valeur de couleur. Valeurs prises en charge: noms courts de couleur, triplet RGB dans [0,1] ou couleur hexadécimale.</td>
       </tr>
       <tr>
@@ -104,12 +104,12 @@
       </tr>
       <tr>
         <td><b>LayoutNum</b></td>
-        <td>sélectionne la variante déterministe de placement.</td>
+        <td>sélectionne la variante déterministe de placement: 1 place chaque mot a la place libre la plus proche du centre, un autre nombre penche chaque mot vers une direction propre. Les tailles de police ne changent pas.</td>
         <td>Type: scalaire numérique fini. Valeurs prises en charge: entiers positifs.</td>
       </tr>
       <tr>
         <td><b>MaxDisplayWords</b></td>
-        <td>définit le nombre maximal de mots affichés.</td>
+        <td>definit le nombre maximal de mots affiches ; les mots masques comptent toujours dans l'echelle des tailles de police, les mots affiches gardent donc leur taille. Seuls les 100 plus grands mots comptent: au-dela, les mots ne sont ni affiches ni pris dans l'echelle des tailles.</td>
         <td>Type: scalaire numérique fini. Valeurs prises en charge: entiers non négatifs.</td>
       </tr>
       <tr>
@@ -149,22 +149,22 @@
       </tr>
       <tr>
         <td><b>Shape</b></td>
-        <td>définit l'enveloppe de placement des mots.</td>
+        <td>définit l'enveloppe de placement des mots: les mots sont places, du plus grand au plus petit, sans se toucher, dans le rectangle de la zone (la figure moins 3 pixels, moins une bande de 21 pixels pour un titre); avec 'oval', le centre de chaque mot reste aussi dans l'ovale inscrit dans ce rectangle, ses extremites peuvent depasser l'ovale.</td>
         <td>Type: texte scalaire ou vecteur de caractères. Valeurs prises en charge: 'oval', 'rectangle'.</td>
       </tr>
       <tr>
         <td><b>SizeData</b></td>
-        <td>définit les poids numériques utilisés pour dimensionner les mots.</td>
+        <td>définit les poids numériques utilisés pour dimensionner les mots. De nouvelles tailles ou de nouveaux mots replacent le nuage.</td>
         <td>Type: vecteur numérique réel. Valeurs prises en charge: valeurs numériques finies.</td>
       </tr>
       <tr>
         <td><b>SizeVariable</b></td>
-        <td>stocke la variable de table utilisée pour les tailles des mots.</td>
+        <td>stocke la variable de table utilisée pour les tailles des mots. Sans SourceTable elle est sans effet.</td>
         <td>Type: texte. Valeurs prises en charge: [] ou nom d'une variable de la table source.</td>
       </tr>
       <tr>
         <td><b>SizePower</b></td>
-        <td>définit l'exposant utilisé pour convertir les poids en tailles de police.</td>
+        <td>definit l'exposant applique aux poids des mots pour les tailles de police : les tailles sont en pixels; le plus grand mot fait 0.1562 de la largeur de la zone ou 0.199 de sa hauteur, la plus grande des deux valeurs, le plus petit 0.092 du plus grand (0.149 pour 'rectangle'), les autres entre les deux selon leur taille elevee a SizePower. Toutes diminuent ensemble, par pas de 1/1.1, jusqu'a ce que tous les mots tiennent. Une figure redimensionnee replace le nuage.</td>
         <td>Type: scalaire numérique fini. Valeurs prises en charge: valeurs scalaires positives.</td>
       </tr>
       <tr>
@@ -214,7 +214,7 @@
       </tr>
       <tr>
         <td><b>WordVariable</b></td>
-        <td>stocke la variable de table utilisée pour les mots affichés.</td>
+        <td>stocke la variable de table utilisée pour les mots affichés. Sans SourceTable elle est sans effet.</td>
         <td>Type: texte. Valeurs prises en charge: [] ou nom d'une variable de la table source.</td>
       </tr>
     </table>

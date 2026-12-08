@@ -54,18 +54,18 @@
       </tr>
       <tr>
         <td><b>CoordinateLabel</b></td>
-        <td>sets the coordinate-axis label text.</td>
+        <td>sets the coordinate-axis label text, drawn below the coordinate tick labels at 1.1 times FontSize.</td>
         <td>Type: text scalar or character row vector. Supported values: any character row vector or string scalar.</td>
       </tr>
       <tr>
         <td><b>CoordinateTickLabels</b></td>
-        <td>sets labels shown below the coordinate axes.</td>
-        <td>Type: cell array of character vectors or string vector. Supported values: one label per coordinate.</td>
+        <td>sets labels shown below the coordinate axes. A cell array or strings are kept as a column; a character array is kept as given, a label a row, its rows repeated when they are fewer than the coordinates; the default labels of a matrix are its column numbers, a row of a character array each; those of a table are its variable names.</td>
+        <td>Type: column cell array of character vectors or character array. Supported values: one label per coordinate, or a character array.</td>
       </tr>
       <tr>
         <td><b>CoordinateVariables</b></td>
-        <td>stores table variables selected for coordinates.</td>
-        <td>Type: cell array of character vectors or string vector. Supported values: [] or variable names present in the source table.</td>
+        <td>stores the table variables taken as coordinates, in the form they were given: names or indices. Left out, it lists every variable taken: numeric, categorical, string, cell array of text or logical.</td>
+        <td>Type: cell array of character vectors, string vector or numeric indices. Supported values: [] or variables of the source table.</td>
       </tr>
       <tr>
         <td><b>CreateFcn</b></td>
@@ -79,7 +79,7 @@
       </tr>
       <tr>
         <td><b>DataLabel</b></td>
-        <td>sets the data-axis label text.</td>
+        <td>sets the data-axis label text, drawn vertically left of the first coordinate at 1.1 times FontSize.</td>
         <td>Type: text scalar or character row vector. Supported values: any character row vector or string scalar.</td>
       </tr>
       <tr>
@@ -104,17 +104,17 @@
       </tr>
       <tr>
         <td><b>FontSize</b></td>
-        <td>sets the chart text size.</td>
+        <td>sets the chart text size (tick labels; the axis labels and title are 1.1 times larger). Until it is given, it follows the size of the figure as the font of an axes does (10 points at the default size, down to 8 for a small figure). The coordinate rulers choose their ticks with the font that follows the figure size, even when FontSize is given.</td>
         <td>Type: finite numeric scalar. Supported values: positive finite scalar values.</td>
       </tr>
       <tr>
         <td><b>GroupData</b></td>
-        <td>stores grouping data used to color rows.</td>
+        <td>stores grouping data used to color rows. On a chart drawn from a table it comes from GroupVariable and cannot be set.</td>
         <td>Type: vector. Supported values: [] or one value per data row.</td>
       </tr>
       <tr>
         <td><b>GroupVariable</b></td>
-        <td>stores the table variable used for grouping.</td>
+        <td>stores the table variable used for grouping. Set later, it gives GroupData from the source table; set to empty, the rows are no longer grouped. Without a SourceTable it has no effect.</td>
         <td>Type: text, numeric, or table selector value. Supported values: [] or a source-table variable selector.</td>
       </tr>
       <tr>
@@ -139,8 +139,8 @@
       </tr>
       <tr>
         <td><b>Jitter</b></td>
-        <td>sets horizontal jitter applied to coordinate positions.</td>
-        <td>Type: finite numeric scalar. Supported values: finite scalar values greater than or equal to 0.</td>
+        <td>moves each row up or down so that equal rows stay apart: row r moves by Jitter*(u(r)-0.5) times the extent of a coordinate divided by its number of distinct values, with the same draw u(r) on every coordinate. The draws come from a dsfmt19937 stream seeded with 0: the chart is the same each time and the random state is left alone. A constant coordinate stands half way up, its rows centred around it. The axes limits include the moved rows.</td>
+        <td>Type: numeric scalar. Supported values: 0 to 1, default 0.1.</td>
       </tr>
       <tr>
         <td><b>Layout</b></td>
@@ -154,12 +154,12 @@
       </tr>
       <tr>
         <td><b>LegendVisible</b></td>
-        <td>controls display of the group legend.</td>
+        <td>controls display of the group legend. It is 'on' as soon as the rows are grouped and 'off' otherwise, until it is given (hidden LegendVisibleMode 'auto', then 'manual').</td>
         <td>Type: text scalar or character row vector. Supported values: 'on', 'off'.</td>
       </tr>
       <tr>
         <td><b>LineAlpha</b></td>
-        <td>sets line transparency.</td>
+        <td>sets line transparency: every row line is drawn with the chart color and LineAlpha as fourth color component.</td>
         <td>Type: finite numeric scalar. Supported values: values from 0 through 1.</td>
       </tr>
       <tr>
@@ -199,7 +199,7 @@
       </tr>
       <tr>
         <td><b>Position</b></td>
-        <td>stores the chart position rectangle.</td>
+        <td>stores the chart position rectangle. With PositionConstraint 'outerposition', it is laid in OuterPosition with margins of 13%, 11%, 9.5% and 7.5% of it (left, bottom, right, top), each no larger than 400/3 pixels, and follows a figure resize; the bottom and top margins also leave 8 points around the coordinate names and the CoordinateLabel below and the Title above. Setting it makes PositionConstraint 'innerposition'.</td>
         <td>Type: numeric row vector. Supported values: four finite values [left bottom width height].</td>
       </tr>
       <tr>
@@ -229,7 +229,7 @@
       </tr>
       <tr>
         <td><b>Title</b></td>
-        <td>sets chart title text.</td>
+        <td>sets chart title text, drawn in bold above the chart at 1.1 times FontSize.</td>
         <td>Type: text scalar or character row vector. Supported values: any character row vector or string scalar.</td>
       </tr>
       <tr>

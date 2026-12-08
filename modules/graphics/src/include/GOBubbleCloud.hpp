@@ -18,6 +18,13 @@ class NLSGRAPHICS_IMPEXP GOBubbleCloud : public GOGroup
 private:
     void
     syncLegendTitle();
+    void
+    syncBubbleEdgeColor();
+    GraphicsObject*
+    hostedAxes();
+    // figure size the Position was laid out for
+    int m_layoutFigureWidth = 0;
+    int m_layoutFigureHeight = 0;
 
 public:
     GOBubbleCloud();

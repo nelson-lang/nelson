@@ -16,7 +16,8 @@
   <description>
     <p><b>bubblecloud</b> creates a <b>bubblecloud</b> chart object from numeric bubble sizes. Labels and groups can be supplied as vectors with the same number of elements as the size data.</p>
     <p>Table input can be used by naming the size, label, and group variables.</p>
-    <p>The returned object exposes the chart data through <b>SizeData</b>, <b>LabelData</b>, and <b>GroupData</b>. Supported appearance properties include <b>Title</b>, <b>LegendTitle</b>, <b>FaceColor</b>, and <b>EdgeColor</b>.</p>
+    <p>The returned object exposes the chart data through <b>SizeData</b>, <b>LabelData</b>, and <b>GroupData</b>. Supported appearance properties include <b>Title</b>, <b>LegendTitle</b>, <b>FaceColor</b>, <b>FaceAlpha</b>, <b>EdgeColor</b>, <b>ColorOrder</b>, <b>FontColor</b>, <b>FontName</b>, <b>FontSize</b>, <b>LegendVisible</b>, and <b>MaxDisplayBubbles</b>. Setting one of them redraws the cloud.</p>
+    <p>Bubbles are filled with their group color at <b>FaceAlpha</b> 0.6 over a white background, inside a frame drawn at <b>Position</b>. Grouped bubbles show a legend by default. When <b>MaxDisplayBubbles</b> is smaller than the number of bubbles, only the largest ones are drawn.</p>
     <p>The <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.bubblecloud.properties">bubblecloud properties</link> page lists the supported object properties.</p>
   </description>
   <examples>

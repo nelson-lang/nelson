@@ -10,9 +10,8 @@
 % <--ADV-CLI MODE-->
 %=============================================================================
 % The marginal (top and right) histograms must render in the same colour as
-% the scatter markers. The SVG export rounds marker colours but truncates
-% stroke colours, so without quantization the marginal outlines render one
-% 8-bit level darker than the scatter points of the same series colour.
+% the scatter markers: the export rounds every colour channel to the nearest
+% 8-bit level, strokes and fills alike.
 %=============================================================================
 close all
 rng(7);
@@ -38,8 +37,7 @@ for k = 1:numel(strokeColors)
   asserts.isequal(strokeColors{k}{1}, markerColor);
 end
 %=============================================================================
-% The public Color property stays the exact series colour; only the internal
-% marginal stroke colour is quantized for the export.
+% The public Color property stays the exact series colour.
 h = scatterhistogram(figure('Visible', 'off'), x, y);
 asserts.isapprox(h.Color, [0.066 0.443 0.745], 1e-12);
 close all

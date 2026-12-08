@@ -14,8 +14,13 @@
     <syntax_item>h = parallelplot(...)</syntax_item>
   </syntax>
   <description>
-    <p><b>parallelplot</b> affiche les lignes d'une matrice numérique ou les variables numériques d'une table sous forme de coordonnées parallèles.</p>
+    <p><b>parallelplot</b> affiche les lignes d'une matrice numerique ou les variables d'une table sous forme de coordonnees paralleles.</p>
+    <p>Une variable numerique donne ses valeurs. Une variable categorielle, de chaines, cellule de textes ou logique donne les categories presentes, dans leur ordre (textes tries, false avant true): elles se repartissent regulierement du bas au haut de l'etendue du graphique, chacune nommee par une graduation, et une valeur manquante interrompt la ligne sur cette coordonnee. Une seule categorie se place a mi-hauteur. Sans <b>CoordinateVariables</b>, toute variable de l'un de ces genres est une coordonnee.</p>
+    <p>Les lignes groupees par <b>GroupData</b> ou <b>GroupVariable</b> prennent les couleurs de l'ordre des couleurs et affichent une legende en haut a droite, une entree par groupe dans l'ordre d'apparition des groupes, titree par <b>LegendTitle</b> ou la variable de groupe. La legende se place a 16 points du bord droit du graphique et a 8 points de sa boite, qui lui laisse cette place.</p>
     <p>L'objet retourne à le type <b>parallelplot</b>. Voir <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.parallelplot.properties">proprietes de parallelplot</link> pour la liste complète des propriétés.</p>
+    <p>Le graphique est dessine dans un axes blanc dont la regle x nomme les coordonnees et porte l'etiquette des coordonnees et le titre. Chaque coordonnee a sa propre regle sur toute la hauteur de l'axes, graduee vers l'interieur du graphique: vers la droite pour les coordonnees de la moitie gauche, dont les etiquettes sont a leur gauche, et vers la gauche pour les autres, dont les etiquettes sont a leur droite. Ce sont les graduations automatiques d'une regle y couvrant les limites de la coordonnee, aussi haute que le graphique dispose sans etiquette des coordonnees ni titre, dans la police qui suit la taille de la figure quel que soit le FontSize donne. Une etiquette de graduation plus proche du haut ou du bas de l'axes qu'une demi-ligne de texte est omise, sa graduation restant. Une figure redimensionnee redessine les regles et leurs etiquettes pour la nouvelle taille.</p>
+    <p>Le graphique tient lieu de l'axes qui le dessine: il est l'axes courant (<b>gca</b>) et l'enfant de sa figure, son <b>Parent</b> est cette figure, et <b>findobj</b>, <b>findall</b> et <b>allchild</b> ne voient pas l'axes, les lignes, les textes et la legende qu'il contient. Supprimer le graphique, ou un nouveau trace qui prend sa place, les retire tous; un nouveau <b>Parent</b> les deplace ensemble.</p>
+    <p><b>title</b>, <b>xlabel</b> et <b>ylabel</b> fixent <b>Title</b>, <b>CoordinateLabel</b> et <b>DataLabel</b>, sans sortie. <b>legend</b> fixe <b>LegendVisible</b>: sans option ou avec 'show' la legende est affichee, 'hide' ou 'off' la masque, 'toggle' l'inverse; aucune autre option n'est acceptee et aucune sortie n'est rendue. Les fonctions qui demandent un axes (<b>hold</b>, <b>cla</b>, <b>axis</b>, <b>grid</b>, <b>xlim</b>, <b>ylim</b>, <b>zlim</b>, <b>view</b>, <b>clim</b>, <b>colorbar</b>, <b>zlabel</b>, <b>subtitle</b>, <b>text</b>, <b>line</b>) sont refusees.</p>
   </description>
   <examples>
     <example_item>
@@ -31,6 +36,14 @@ parallelplot(X, 'CoordinateTickLabels', {'A', 'B', 'C'});]]></example_item_data>
       <example_item_data><![CDATA[T = table([1; 2; 3], [4; 5; 6], {'a'; 'a'; 'b'}, 'VariableNames', {'A', 'B', 'G'});
 parallelplot(T, 'CoordinateVariables', {'A', 'B'}, 'GroupVariable', 'G');]]></example_item_data>
       <example_item_img src="../../../../images/parallelplot_2.svg" align="middle" generate="true" />
+    </example_item>
+    <example_item>
+      <example_item_type>Nelson</example_item_type>
+      <example_item_description>Variables categorielles, textes et numeriques, lignes groupees par une variable.</example_item_description>
+      <example_item_data><![CDATA[level = categorical({'low'; 'high'; 'mid'; 'low'; 'high'; 'mid'}, {'low', 'mid', 'high'}, 'Ordinal', true);
+T = table(level, [3; 7; 5; 2; 8; 4], ["x"; "y"; "x"; "z"; "y"; "z"], 'VariableNames', {'Level', 'Score', 'Site'});
+parallelplot(T, 'GroupVariable', 'Site');]]></example_item_data>
+      <example_item_img src="../../../../images/parallelplot_3.svg" align="middle" generate="true" />
     </example_item>
   </examples>
   <see_also>

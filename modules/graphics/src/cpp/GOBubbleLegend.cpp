@@ -44,10 +44,14 @@
 #include "GOTextInterpreterProperty.hpp"
 #include "GOUnitsProperty.hpp"
 #include "GOUIComponentUnits.hpp"
+#include "GOPositionHelpers.hpp"
+#include "UnitsConversionHelpers.hpp"
 #include "GOVectorFourDoubleProperty.hpp"
 #include "RenderHelpers.hpp"
 #include "GOSurfaceScale.hpp"
 #include "TexToUnicode.hpp"
+#include "Error.hpp"
+#include "ErrorID.hpp"
 //=============================================================================
 namespace Nelson {
 //=============================================================================
@@ -66,6 +70,22 @@ namespace {
     public:
         GOBubbleLegendLocationProperty() : GORestrictedStringProperty(BUBBLE_LEGEND_LOCATION_DICT)
         {
+        }
+    };
+    //=============================================================================
+    // NumBubbles takes 2 or 3
+    class GOBubbleCountProperty : public GOScalarPositiveIntegerValueProperty
+    {
+    public:
+        void
+        set(ArrayOf arg) override
+        {
+            double value = arg.isEmpty() ? 0. : arg.asDoubleScalar();
+            if (value != 2. && value != 3.) {
+                Error(L"Nelson:graphics:bubblelegend:invalidNumBubbles",
+                    L"NumBubbles must be 2 or 3.");
+            }
+            GOScalarPositiveIntegerValueProperty::set(arg);
         }
     };
     //=============================================================================
@@ -209,6 +229,38 @@ namespace {
     //=============================================================================
     constexpr double BUBBLE_RENDER_DIAMETER_SCALE = 1.0;
     //=============================================================================
+    // Spacing of the legend, in pixels (a point is 4/3 pixel).
+    constexpr double PIXELS_PER_POINT = 4.0 / 3.0;
+    constexpr double LEGEND_PAD_VERTICAL = 10.0 * PIXELS_PER_POINT;
+    constexpr double LEGEND_PAD_HORIZONTAL = 8.0 * PIXELS_PER_POINT;
+    constexpr double LEGEND_BUBBLE_GAP = 8.0 * PIXELS_PER_POINT;
+    constexpr double LEGEND_BRACKET_GAP = 10.0 * PIXELS_PER_POINT;
+    constexpr double LEGEND_BRACKET_TICK = 5.0 * PIXELS_PER_POINT;
+    constexpr double LEGEND_BRACKET_LABEL_GAP = 5.0 * PIXELS_PER_POINT;
+    constexpr double LEGEND_LABEL_GAP = 8.0 * PIXELS_PER_POINT;
+    constexpr double LEGEND_ROW_PAD = 12.47;
+    constexpr double LEGEND_TITLE_GAP = 5.0;
+    // room on each side of a title wider than the bubbles
+    constexpr double LEGEND_TITLE_PAD_HORIZONTAL = 2.25 * PIXELS_PER_POINT;
+    //=============================================================================
+    // Geometry of a bubble legend: bubbles in display order (top to bottom, or left to
+    // right), the labels of the first and last bubbles, the title band and the box size.
+    struct BubbleLegendLayout
+    {
+        bool horizontal = false;
+        bool telescopic = false;
+        std::vector<double> diameterPoints;
+        std::vector<double> diameterPixels;
+        std::wstring firstLabel;
+        std::wstring lastLabel;
+        double firstLabelWidth = 0.;
+        double lastLabelWidth = 0.;
+        std::wstring title;
+        double titleBand = 0.;
+        double width = 0.;
+        double height = 0.;
+    };
+    //=============================================================================
     GraphicsObject*
     firstBubbleChart(GraphicsObject* peer)
     {
@@ -325,6 +377,9 @@ namespace {
     //=============================================================================
 } // namespace
 //=============================================================================
+static BubbleLegendLayout
+bubbleLegendLayout(GOBubbleLegend* legend, GraphicsObject* peer, const FontSpec& font);
+//=============================================================================
 std::wstring
 GOBubbleLegend::getType()
 {
@@ -361,7 +416,7 @@ GOBubbleLegend::deleteInternalHandles()
 void
 GOBubbleLegend::constructProperties()
 {
-    registerProperty(new GOScalarPositiveIntegerValueProperty, GO_NUM_BUBBLES_PROPERTY_NAME_STR);
+    registerProperty(new GOBubbleCountProperty, GO_NUM_BUBBLES_PROPERTY_NAME_STR);
     registerProperty(new GOBubbleLegendStringProperty({ GO_PROPERTY_VALUE_VERTICAL_STR,
                          GO_PROPERTY_VALUE_HORIZONTAL_STR, L"telescopic" }),
         GO_STYLE_PROPERTY_NAME_STR);
@@ -402,7 +457,7 @@ GOBubbleLegend::setupDefaults()
     setScalarPositiveIntegerValueDefault(GO_NUM_BUBBLES_PROPERTY_NAME_STR, 3);
     setRestrictedStringDefault(GO_STYLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_VERTICAL_STR);
     setRestrictedStringDefault(GO_BUBBLE_SIZE_ORDER_PROPERTY_NAME_STR, L"descending");
-    setRestrictedStringDefault(GO_LOCATION_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_EASTOUTSIDE_STR);
+    setRestrictedStringDefault(GO_LOCATION_PROPERTY_NAME_STR, L"northeast");
     setRestrictedStringDefault(GO_BOX_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR);
     setThreeVectorDefault(GO_COLOR_PROPERTY_NAME_STR, 1, 1, 1);
     setThreeVectorDefault(
@@ -505,16 +560,8 @@ std::pair<double, double>
 GOBubbleLegend::preferredSizeInPixels() const
 {
     auto* self = const_cast<GOBubbleLegend*>(this);
-    double fontSize = self->findScalarDoubleProperty(GO_FONT_SIZE_PROPERTY_NAME_STR);
-    auto* numBubblesProperty = static_cast<GOScalarPositiveIntegerValueProperty*>(
-        self->findProperty(GO_NUM_BUBBLES_PROPERTY_NAME_STR));
-    int count = std::max(1, (int)numBubblesProperty->data());
-    bool horizontal
-        = self->findStringProperty(GO_STYLE_PROPERTY_NAME_STR) == GO_PROPERTY_VALUE_HORIZONTAL_STR;
-    if (horizontal) {
-        return { std::max(126.0, count * 54.0), 58.0 + fontSize * 1.4 };
-    }
-    return { 153.0, std::max(172.0, 58.0 + count * 30.0 + fontSize * 1.6) };
+    BubbleLegendLayout layout = bubbleLegendLayout(self, self->peerAxes(), m_font);
+    return { layout.width, layout.height };
 }
 //=============================================================================
 std::vector<double>
@@ -538,6 +585,11 @@ GOBubbleLegend::positionAsPixels(double width, double height)
     double w = pos.size() >= 4 && pos[2] > 0 ? pos[2] * width : preferred.first;
     double h = pos.size() >= 4 && pos[3] > 0 ? pos[3] * height : preferred.second;
     std::wstring location = canonicalLocation(findStringProperty(GO_LOCATION_PROPERTY_NAME_STR));
+    // the automatic layout placed it around or inside its axes
+    if (m_autoLayoutApplied && location != GO_PROPERTY_VALUE_NONE_STR && pos.size() >= 4
+        && pos[2] > 0 && pos[3] > 0) {
+        return { pos[0] * width, pos[1] * height, w, h };
+    }
     double x = width - w - 16.0;
     double y = height - h - 16.0;
     if (location.find(L"east") != std::wstring::npos) {
@@ -599,8 +651,41 @@ GOBubbleLegend::updateAutoLayout()
     if (placed.size() < 4) {
         return;
     }
+    // the layout works in normalized units, Position is stored in the Units of the legend
+    convertPositionPixelOrigin(GO_PROPERTY_VALUE_NORMALIZED_STR,
+        findStringProperty(GO_UNITS_PROPERTY_NAME_STR), placed, hostW, hostH);
     setFourVectorDefault(GO_POSITION_PROPERTY_NAME_STR, placed[0], placed[1], placed[2], placed[3]);
     clearChanged(GO_POSITION_PROPERTY_NAME_STR);
+    m_autoLayoutApplied = true;
+}
+//=============================================================================
+void
+GOBubbleLegend::updateUnits()
+{
+    if (!hasChanged(GO_UNITS_PROPERTY_NAME_STR)) {
+        return;
+    }
+    // properties apply in argument order: a Position given after Units is in the new units
+    if (positionSetAfterUnits(this, GO_POSITION_PROPERTY_NAME_STR)) {
+        clearChanged(GO_UNITS_PROPERTY_NAME_STR);
+        return;
+    }
+    const bool positionChanged = hasChanged(GO_POSITION_PROPERTY_NAME_STR);
+    auto* unitsProperty = static_cast<GOUnitsProperty*>(findProperty(GO_UNITS_PROPERTY_NAME_STR));
+    double width = 0;
+    double height = 0;
+    decorationHostSizeInPixels(this, width, height);
+    std::vector<double> position = findVectorDoubleProperty(GO_POSITION_PROPERTY_NAME_STR);
+    if (position.size() >= 4) {
+        convertPositionPixelOrigin(
+            unitsProperty->getPreviousUnits(), unitsProperty->data(), position, width, height);
+        setFourVectorDefault(
+            GO_POSITION_PROPERTY_NAME_STR, position[0], position[1], position[2], position[3]);
+    }
+    if (!positionChanged) {
+        clearChanged(GO_POSITION_PROPERTY_NAME_STR);
+    }
+    clearChanged(GO_UNITS_PROPERTY_NAME_STR);
 }
 //=============================================================================
 void
@@ -619,43 +704,32 @@ GOBubbleLegend::drawBackground(RenderInterface& gc, const std::vector<double>& p
 void
 GOBubbleLegend::drawTitle(RenderInterface& gc, const std::vector<double>& pos, double& y)
 {
-    int64 titleHandle = findGoProperty(GO_TITLE_PROPERTY_NAME_STR);
-    GraphicsObject* title
-        = titleHandle >= HANDLE_OFFSET_OBJECT ? findGraphicsObject(titleHandle, false) : nullptr;
-    if (!hasText(title)) {
+    // y: top of the area left to the bubbles
+    y = pos[1] + pos[3];
+    BubbleLegendLayout layout = bubbleLegendLayout(this, peerAxes(), m_font);
+    if (layout.title.empty()) {
         return;
-    }
-    std::wstring txt = title->findStringProperty(GO_STRING_PROPERTY_NAME_STR);
-    if (findStringProperty(GO_INTERPRETER_PROPERTY_NAME_STR) == GO_PROPERTY_VALUE_TEX_STR) {
-        txt = texToUnicode(txt);
     }
     FontSpec titleFont = m_font;
     titleFont.setWeight(FontSpec::WeightBold);
-    gc.putText(pos[0] + pos[2] / 2.0, y, txt,
+    gc.putText(pos[0] + pos[2] / 2.0, y - 2.75 - layout.titleBand / 2.0, layout.title,
         findVectorDoubleProperty(GO_TEXT_COLOR_PROPERTY_NAME_STR), RenderInterface::Mean,
-        RenderInterface::Max, titleFont, 0);
-    int titleW = 0;
-    int titleH = 0;
-    measureGOText(txt, titleFont, titleW, titleH);
-    y -= titleH + 5.0;
+        RenderInterface::Mean, titleFont, 0);
+    y -= layout.titleBand + LEGEND_TITLE_GAP;
     gc.color(findVectorDoubleProperty(GO_EDGE_COLOR_PROPERTY_NAME_STR));
     gc.lineWidth(findScalarDoubleProperty(GO_LINE_WIDTH_PROPERTY_NAME_STR));
-    gc.line(pos[0], y + 2.0, pos[0] + pos[2], y + 2.0);
+    gc.line(pos[0], y, pos[0] + pos[2], y);
 }
 //=============================================================================
 void
 GOBubbleLegend::drawBubbles(RenderInterface& gc, const std::vector<double>& pos, double y)
 {
-    auto* numBubblesProperty = static_cast<GOScalarPositiveIntegerValueProperty*>(
-        findProperty(GO_NUM_BUBBLES_PROPERTY_NAME_STR));
-    int count = std::max(1, (int)numBubblesProperty->data());
-    std::wstring style = findStringProperty(GO_STYLE_PROPERTY_NAME_STR);
-    bool horizontal = style == GO_PROPERTY_VALUE_HORIZONTAL_STR;
-    bool telescopic = style == L"telescopic";
-    bool ascending = findStringProperty(GO_BUBBLE_SIZE_ORDER_PROPERTY_NAME_STR) == L"ascending";
-    GraphicsObject* peer = m_peerAxesHandle >= HANDLE_OFFSET_OBJECT
-        ? findGraphicsObject(m_peerAxesHandle, false)
-        : nullptr;
+    GraphicsObject* peer = peerAxes();
+    BubbleLegendLayout layout = bubbleLegendLayout(this, peer, m_font);
+    const size_t count = layout.diameterPixels.size();
+    if (count == 0) {
+        return;
+    }
     GraphicsObject* bubble = firstBubbleChart(peer);
     std::vector<double> baseColor = firstCDataColor(bubble);
     bool neutralColor = bubbleChartCount(peer) > 1;
@@ -669,86 +743,98 @@ GOBubbleLegend::drawBubbles(RenderInterface& gc, const std::vector<double>& pos,
         neutralColor ? 1. : bubbleMarkerAlpha(bubble, GO_MARKER_EDGE_ALPHA_PROPERTY_NAME_STR, 1.));
     face.push_back(
         neutralColor ? 1. : bubbleMarkerAlpha(bubble, GO_MARKER_FACE_ALPHA_PROPERTY_NAME_STR, 0.6));
-    std::vector<double> diameterRange = bubbleDiameterRange(peer);
-    double minD = diameterRange[0] * BUBBLE_RENDER_DIAMETER_SCALE;
-    double maxD = diameterRange[1] * BUBBLE_RENDER_DIAMETER_SCALE;
-    gc.lineWidth(findScalarDoubleProperty(GO_LINE_WIDTH_PROPERTY_NAME_STR));
-    std::vector<std::wstring> labels = findStringVectorProperty(GO_LIMIT_LABELS_PROPERTY_NAME_STR);
-    if (labels.empty()) {
-        auto [minValue, maxValue] = bubbleValueRange(peer);
-        labels.resize(count);
-        if (count == 1) {
-            labels[0] = formatLimitLabel(maxValue);
-        } else if (ascending) {
-            labels.front() = formatLimitLabel(minValue);
-            labels.back() = formatLimitLabel(maxValue);
-        } else {
-            labels.front() = formatLimitLabel(maxValue);
-            labels.back() = formatLimitLabel(minValue);
-        }
+    const double lineWidth = findScalarDoubleProperty(GO_LINE_WIDTH_PROPERTY_NAME_STR);
+    const std::vector<double> textColor = findVectorDoubleProperty(GO_TEXT_COLOR_PROPERTY_NAME_STR);
+    const double left = pos[0];
+    const double middleY = (y + pos[1]) / 2.0;
+    double maxD = 0.;
+    for (double d : layout.diameterPixels) {
+        maxD = std::max(maxD, d);
     }
-    std::vector<double> diameters(count);
-    for (int k = 0; k < count; ++k) {
-        double t = count == 1 ? 1.0 : (double)k / (double)(count - 1);
-        if (!ascending) {
-            t = 1.0 - t;
-        }
-        diameters[k] = minD + std::sqrt(std::max(0.0, t)) * (maxD - minD);
-    }
-    std::vector<double> centersY(count);
-    if (!horizontal && !telescopic) {
-        double bubbleGap = 8.0;
-        centersY[0] = pos[1] + pos[3] * 0.72;
-        for (int k = 1; k < count; ++k) {
-            centersY[k] = centersY[k - 1] - (diameters[k - 1] + diameters[k]) * 0.67 - bubbleGap;
-        }
-        double bottomLimit = pos[1] + pos[3] * 0.03;
-        if (centersY.back() < bottomLimit) {
-            double shift = bottomLimit - centersY.back();
-            for (double& center : centersY) {
-                center += shift;
-            }
-        }
-    } else if (telescopic) {
-        double baseY = pos[1] + pos[3] * 0.22;
-        for (int k = 0; k < count; ++k) {
-            centersY[k] = baseY + diameters[k] * 0.35;
-        }
-    }
-    for (int k = 0; k < count; ++k) {
-        double d = diameters[k];
-        double x = horizontal ? pos[0] + 24.0 + k * ((pos[2] - 48.0) / std::max(1, count - 1))
-                              : pos[0] + pos[2] * 0.34;
-        double cy = horizontal ? y - 20.0 : centersY[k];
-        centersY[k] = cy;
-        DrawSymbol(gc, RenderInterface::Circle, x, cy, 0, d, edge, face, 0.5);
-        if (horizontal && k < (int)labels.size() && !labels[k].empty()) {
-            gc.putText(x + d / 2.0 + 6.0, cy, labels[k],
-                findVectorDoubleProperty(GO_TEXT_COLOR_PROPERTY_NAME_STR), RenderInterface::Min,
+    gc.lineWidth(lineWidth);
+    if (layout.horizontal) {
+        // first label, bubbles from left to right, last label
+        double x = left + LEGEND_ROW_PAD;
+        if (!layout.firstLabel.empty()) {
+            gc.putText(x, middleY, layout.firstLabel, textColor, RenderInterface::Min,
                 RenderInterface::Mean, m_font, 0);
         }
-    }
-    if (horizontal || count == 0) {
+        x += layout.firstLabelWidth + LEGEND_LABEL_GAP;
+        for (size_t k = 0; k < count; ++k) {
+            const double d = layout.diameterPixels[k];
+            DrawSymbol(gc, RenderInterface::Circle, x + d / 2.0, middleY, 0,
+                layout.diameterPoints[k], edge, face, lineWidth);
+            x += d + (k + 1 < count ? LEGEND_BUBBLE_GAP : 0.);
+        }
+        x += LEGEND_LABEL_GAP;
+        if (!layout.lastLabel.empty()) {
+            gc.putText(x, middleY, layout.lastLabel, textColor, RenderInterface::Min,
+                RenderInterface::Mean, m_font, 0);
+        }
         return;
     }
-    int topIndex = ascending ? count - 1 : 0;
-    int bottomIndex = ascending ? 0 : count - 1;
-    double scaleX = pos[0] + pos[2] * 0.65;
-    double tick = 8.0;
-    double topY = centersY[topIndex];
-    double bottomY = centersY[bottomIndex];
+    const double centerX = left + LEGEND_PAD_HORIZONTAL + maxD / 2.0;
+    if (layout.telescopic) {
+        // bubbles share their bottom; the largest one is filled, the others inside it are
+        // outlined (the fill does not build up)
+        const double base = middleY - maxD / 2.0;
+        std::vector<double> noFace = { -1., -1., -1., 0. };
+        std::vector<size_t> order(count);
+        for (size_t k = 0; k < count; ++k) {
+            order[k] = k;
+        }
+        std::sort(order.begin(), order.end(), [&](size_t a, size_t b) {
+            return layout.diameterPixels[a] > layout.diameterPixels[b];
+        });
+        for (size_t k : order) {
+            const double d = layout.diameterPixels[k];
+            DrawSymbol(gc, RenderInterface::Circle, centerX, base + d / 2.0, 0,
+                layout.diameterPoints[k], edge, k == order.front() ? face : noFace, lineWidth);
+        }
+        const bool firstIsLargest = layout.diameterPixels.front() >= layout.diameterPixels.back();
+        const std::wstring& largestLabel = firstIsLargest ? layout.firstLabel : layout.lastLabel;
+        const std::wstring& smallestLabel = firstIsLargest ? layout.lastLabel : layout.firstLabel;
+        const double labelX = left + LEGEND_PAD_HORIZONTAL + maxD + LEGEND_LABEL_GAP;
+        if (!largestLabel.empty()) {
+            gc.putText(labelX, base + maxD, largestLabel, textColor, RenderInterface::Min,
+                RenderInterface::Max, m_font, 0);
+        }
+        if (!smallestLabel.empty()) {
+            gc.putText(labelX, base, smallestLabel, textColor, RenderInterface::Min,
+                RenderInterface::Min, m_font, 0);
+        }
+        return;
+    }
+    // a column of bubbles, then a bracket from the first center to the last one
+    double contentHeight = 0.;
+    for (double d : layout.diameterPixels) {
+        contentHeight += d;
+    }
+    contentHeight += LEGEND_BUBBLE_GAP * static_cast<double>(count - 1);
+    double top = middleY + contentHeight / 2.0;
+    std::vector<double> centersY(count);
+    for (size_t k = 0; k < count; ++k) {
+        const double d = layout.diameterPixels[k];
+        centersY[k] = top - d / 2.0;
+        DrawSymbol(gc, RenderInterface::Circle, centerX, centersY[k], 0, layout.diameterPoints[k],
+            edge, face, lineWidth);
+        top -= d + LEGEND_BUBBLE_GAP;
+    }
+    const double bracketX = left + LEGEND_PAD_HORIZONTAL + maxD + LEGEND_BRACKET_GAP;
+    const double firstY = centersY.front();
+    const double lastY = centersY.back();
     gc.color(findVectorDoubleProperty(GO_EDGE_COLOR_PROPERTY_NAME_STR));
-    gc.lineWidth(findScalarDoubleProperty(GO_LINE_WIDTH_PROPERTY_NAME_STR));
-    gc.line(scaleX, topY, scaleX, bottomY);
-    gc.line(scaleX - tick, topY, scaleX, topY);
-    gc.line(scaleX - tick, bottomY, scaleX, bottomY);
-    std::vector<double> textColor = findVectorDoubleProperty(GO_TEXT_COLOR_PROPERTY_NAME_STR);
-    if (topIndex < (int)labels.size() && !labels[topIndex].empty()) {
-        gc.putText(scaleX + 12.0, topY, labels[topIndex], textColor, RenderInterface::Min,
+    gc.lineWidth(lineWidth);
+    gc.line(bracketX, firstY, bracketX, lastY);
+    gc.line(bracketX - LEGEND_BRACKET_TICK, firstY, bracketX, firstY);
+    gc.line(bracketX - LEGEND_BRACKET_TICK, lastY, bracketX, lastY);
+    const double labelX = bracketX + LEGEND_BRACKET_LABEL_GAP;
+    if (!layout.firstLabel.empty()) {
+        gc.putText(labelX, firstY, layout.firstLabel, textColor, RenderInterface::Min,
             RenderInterface::Mean, m_font, 0);
     }
-    if (bottomIndex < (int)labels.size() && !labels[bottomIndex].empty()) {
-        gc.putText(scaleX + 12.0, bottomY, labels[bottomIndex], textColor, RenderInterface::Min,
+    if (!layout.lastLabel.empty()) {
+        gc.putText(labelX, lastY, layout.lastLabel, textColor, RenderInterface::Min,
             RenderInterface::Mean, m_font, 0);
     }
 }
@@ -756,6 +842,7 @@ GOBubbleLegend::drawBubbles(RenderInterface& gc, const std::vector<double>& pos,
 void
 GOBubbleLegend::updateState()
 {
+    updateUnits();
     bool fontSizeFollowed = followPeerAxesFontSize(this, m_peerAxesHandle);
     if (fontSizeFollowed || hasChanged(GO_FONT_NAME_PROPERTY_NAME_STR)
         || hasChanged(GO_FONT_SIZE_PROPERTY_NAME_STR) || hasChanged(GO_FONT_ANGLE_PROPERTY_NAME_STR)
@@ -765,6 +852,20 @@ GOBubbleLegend::updateState()
     if (hasChanged(GO_LOCATION_PROPERTY_NAME_STR)) {
         setRestrictedStringDefault(GO_LOCATION_PROPERTY_NAME_STR,
             canonicalLocation(findStringProperty(GO_LOCATION_PROPERTY_NAME_STR)));
+    }
+    auto* limitLabels = static_cast<GOStringVectorProperty*>(
+        findProperty(GO_LIMIT_LABELS_PROPERTY_NAME_STR, false));
+    if (limitLabels) {
+        if (hasChanged(GO_LIMIT_LABELS_PROPERTY_NAME_STR)) {
+            m_userLimitLabels = !limitLabels->data().empty();
+            clearChanged(GO_LIMIT_LABELS_PROPERTY_NAME_STR);
+        }
+        // {smallest; largest} of the size data
+        if (!m_userLimitLabels) {
+            auto [minValue, maxValue] = bubbleValueRange(peerAxes());
+            limitLabels->data(
+                std::vector<std::wstring> { formatLimitLabel(minValue), formatLimitLabel(maxValue) });
+        }
     }
     updateAutoLayout();
 }
@@ -779,7 +880,7 @@ GOBubbleLegend::paintMe(RenderInterface& gc)
     std::vector<double> pos = positionAsPixels(gc);
     gc.setupDirectDraw();
     drawBackground(gc, pos);
-    double y = pos[1] + pos[3] - 6.0;
+    double y = pos[1] + pos[3];
     drawTitle(gc, pos, y);
     drawBubbles(gc, pos, y);
     if (stringCheck(GO_SELECTED_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR)
@@ -802,6 +903,106 @@ GOBubbleLegend::hitTest(double x, double y, double width, double height)
     std::vector<double> pos = positionAsPixels(width, height);
     return pos.size() >= 4 && x >= pos[0] && x <= pos[0] + pos[2] && y >= pos[1]
         && y <= pos[1] + pos[3];
+}
+//=============================================================================
+static BubbleLegendLayout
+bubbleLegendLayout(GOBubbleLegend* legend, GraphicsObject* peer, const FontSpec& font)
+{
+    BubbleLegendLayout layout;
+    auto* numBubblesProperty = static_cast<GOScalarPositiveIntegerValueProperty*>(
+        legend->findProperty(GO_NUM_BUBBLES_PROPERTY_NAME_STR));
+    const int count = std::max(1, static_cast<int>(numBubblesProperty->data()));
+    const std::wstring style = legend->findStringProperty(GO_STYLE_PROPERTY_NAME_STR);
+    layout.horizontal = style == GO_PROPERTY_VALUE_HORIZONTAL_STR;
+    layout.telescopic = style == L"telescopic";
+    const bool ascending
+        = legend->findStringProperty(GO_BUBBLE_SIZE_ORDER_PROPERTY_NAME_STR) == L"ascending";
+    // diameters (points) spread over the size range, the area growing linearly
+    std::vector<double> diameterRange = bubbleDiameterRange(peer);
+    const double minD = diameterRange[0] * BUBBLE_RENDER_DIAMETER_SCALE;
+    const double maxD = diameterRange[1] * BUBBLE_RENDER_DIAMETER_SCALE;
+    for (int k = 0; k < count; ++k) {
+        double t = count == 1 ? 1.0 : static_cast<double>(k) / static_cast<double>(count - 1);
+        if (!ascending) {
+            t = 1.0 - t;
+        }
+        const double d = std::sqrt(minD * minD + t * (maxD * maxD - minD * minD));
+        layout.diameterPoints.push_back(d);
+        layout.diameterPixels.push_back(pointsToPixels(d));
+    }
+    // LimitLabels: {smallest, largest}
+    std::vector<std::wstring> limitLabels
+        = legend->findStringVectorProperty(GO_LIMIT_LABELS_PROPERTY_NAME_STR);
+    std::wstring minLabel;
+    std::wstring maxLabel;
+    if (limitLabels.size() >= 2) {
+        minLabel = limitLabels[0];
+        maxLabel = limitLabels[1];
+    } else {
+        auto [minValue, maxValue] = bubbleValueRange(peer);
+        minLabel = formatLimitLabel(minValue);
+        maxLabel = formatLimitLabel(maxValue);
+    }
+    if (count == 1) {
+        layout.firstLabel = maxLabel;
+    } else {
+        layout.firstLabel = ascending ? minLabel : maxLabel;
+        layout.lastLabel = ascending ? maxLabel : minLabel;
+    }
+    auto textWidth = [&](const std::wstring& text, const FontSpec& spec) {
+        if (text.empty()) {
+            return 0.;
+        }
+        int width = 0;
+        int height = 0;
+        measureGOText(text, spec, width, height);
+        return static_cast<double>(width);
+    };
+    layout.firstLabelWidth = textWidth(layout.firstLabel, font);
+    layout.lastLabelWidth = textWidth(layout.lastLabel, font);
+    const double labelWidth = std::max(layout.firstLabelWidth, layout.lastLabelWidth);
+    // title band
+    int64 titleHandle = legend->findGoProperty(GO_TITLE_PROPERTY_NAME_STR);
+    GraphicsObject* title
+        = titleHandle >= HANDLE_OFFSET_OBJECT ? findGraphicsObject(titleHandle, false) : nullptr;
+    double titleWidth = 0.;
+    if (hasText(title)) {
+        layout.title = title->findStringProperty(GO_STRING_PROPERTY_NAME_STR);
+        if (legend->findStringProperty(GO_INTERPRETER_PROPERTY_NAME_STR)
+            == GO_PROPERTY_VALUE_TEX_STR) {
+            layout.title = texToUnicode(layout.title);
+        }
+        FontSpec titleFont = font;
+        titleFont.setWeight(FontSpec::WeightBold);
+        int width = 0;
+        int height = 0;
+        measureGOText(layout.title, titleFont, width, height);
+        titleWidth = static_cast<double>(width);
+        // a line of 1.5 times the font size in points
+        layout.titleBand = 1.5 * font.pointSizeF;
+    }
+    double largest = 0.;
+    double sum = 0.;
+    for (double d : layout.diameterPixels) {
+        largest = std::max(largest, d);
+        sum += d;
+    }
+    const double gaps = LEGEND_BUBBLE_GAP * static_cast<double>(count - 1);
+    if (layout.horizontal) {
+        layout.width = 2.0 * LEGEND_ROW_PAD + layout.firstLabelWidth + layout.lastLabelWidth
+            + 2.0 * LEGEND_LABEL_GAP + sum + gaps;
+        layout.height = largest + 2.0 * LEGEND_PAD_VERTICAL;
+    } else if (layout.telescopic) {
+        layout.width = 2.0 * LEGEND_PAD_HORIZONTAL + largest + LEGEND_LABEL_GAP + labelWidth;
+        layout.height = largest + 2.0 * LEGEND_PAD_VERTICAL;
+    } else {
+        layout.width = 2.0 * LEGEND_PAD_HORIZONTAL + largest + LEGEND_BRACKET_GAP
+            + LEGEND_BRACKET_LABEL_GAP + labelWidth;
+        layout.height = sum + gaps + 2.0 * LEGEND_PAD_VERTICAL;
+    }
+    layout.height += layout.titleBand;
+    layout.width = std::max(layout.width, titleWidth + 2.0 * LEGEND_TITLE_PAD_HORIZONTAL);
+    return layout;
 }
 //=============================================================================
 } // namespace Nelson

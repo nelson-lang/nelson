@@ -34,7 +34,7 @@ function varargout = wordcloud(varargin)
     'WordVariable', wordVariable, 'SizeVariable', sizeVariable);
   % wordcloudDrawCloud lays out the words into the axes and installs the resize
   % handler; a later dot-set of a word-cloud property re-runs it through
-  % __wordcloud_refresh__ to rebuild the cloud in place.
+  % wordcloudRefresh to rebuild the cloud in place.
   textHandles = wordcloudDrawCloud(ax, words, sizes, opts);
   h.UserData = struct('ChartType', 'wordcloud', 'Words', {words}, 'SizeData', sizes, ...
     'Options', opts, 'Axes', ax, 'TextHandles', textHandles);
