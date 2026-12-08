@@ -8,7 +8,11 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function tf = isequal(A, varargin)
-  tf = true;
+  % reached with a categorical among the values, not always the first
+  tf = isa(A, 'categorical');
+  if ~tf
+    return
+  end
   for k = 1:length(varargin)
     B = varargin{k};
     if ~isa(B, 'categorical') || ~isequal(size(A.codes), size(B.codes)) ...
