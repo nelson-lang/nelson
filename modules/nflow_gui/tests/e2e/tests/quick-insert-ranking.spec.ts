@@ -33,9 +33,9 @@ async function rankedTypes(page: Page): Promise<string[]> {
 //=============================================================================
 test.describe('N5 - quick-insert ranking', () => {
   const exactFirst: Array<{ query: string; type: string }> = [
-    { query: 'gain', type: 'gain' },
-    { query: 'scope', type: 'scope' },
-    { query: 'sum', type: 'sum' },
+    { query: 'Gain', type: 'Gain' },
+    { query: 'scope', type: 'Scope' },
+    { query: 'sum', type: 'Sum' },
   ];
 
   for (const { query, type } of exactFirst) {
@@ -54,7 +54,7 @@ test.describe('N5 - quick-insert ranking', () => {
     await app.open();
     await openQuickInsert(page, 'GAIN');
     const ranked = await rankedTypes(page);
-    expect(ranked[0]).toBe('gain');
+    expect(ranked[0]).toBe('Gain');
   });
 
   test('a sub-string query still finds the block', async ({ mockPage: page }) => {
@@ -62,7 +62,7 @@ test.describe('N5 - quick-insert ranking', () => {
     await app.open();
     await openQuickInsert(page, 'sin');
     const ranked = await rankedTypes(page);
-    expect(ranked).toContain('sine');
+    expect(ranked).toContain('Sin');
   });
 
   test('Enter inserts the top-ranked block at the cursor', async ({ mockPage: page }) => {

@@ -48,14 +48,14 @@ const dashboardContract = JSON.parse(
 };
 //=============================================================================
 const observerTypes = new Set([
-  'dashboardScope',
-  'dashboardDisplay',
-  'dashboardGauge',
-  'dashboardHalfGauge',
-  'dashboardQuarterGauge',
-  'dashboardLinearGauge',
-  'dashboardLamp',
-  'dashboardMultiStateImage',
+  'DashboardScope',
+  'DashboardDisplay',
+  'Gauge',
+  'HalfGauge',
+  'QuarterGauge',
+  'LinearGauge',
+  'Lamp',
+  'MultiStateImage',
 ]);
 //=============================================================================
 function completeDashboardModel(): Record<string, unknown> {
@@ -76,8 +76,8 @@ function completeDashboardModel(): Record<string, unknown> {
       Object.entries(definition.properties).map(([name, property]) => [name, property.default])
     );
     if (observerTypes.has(definition.type)) params.Binding = signalBinding;
-    else if (definition.type !== 'dashboardCallbackButton') params.Binding = parameterBinding;
-    if (definition.type === 'dashboardCallbackButton') {
+    else if (definition.type !== 'CallbackButton') params.Binding = parameterBinding;
+    if (definition.type === 'CallbackButton') {
       params.ClickFcn = 'dashboard_callback_count = 1;';
       params.PressFcn = 'dashboard_press_count = 1;';
       params.PressDelay = 0;
@@ -98,9 +98,9 @@ function completeDashboardModel(): Record<string, unknown> {
     format: 'nflow-3',
     name: 'dashboard-complete-runtime',
     blocks: [
-      { id: 'source', type: 'constant', x: 60, y: 100, params: { Value: 2 } },
-      { id: 'gain', type: 'gain', x: 280, y: 100, params: { Gain: 1 } },
-      { id: 'legacy', type: 'display', x: 500, y: 100, params: {} },
+      { id: 'source', type: 'Constant', x: 60, y: 100, params: { Value: 2 } },
+      { id: 'gain', type: 'Gain', x: 280, y: 100, params: { Gain: 1 } },
+      { id: 'legacy', type: 'Display', x: 500, y: 100, params: {} },
       ...dashboards,
     ],
     connections: [
@@ -124,28 +124,28 @@ async function manipulateAllControls(page: import('@playwright/test').Page): Pro
     const group = (type: string) =>
       document.querySelector(`[data-block-id="dashboard-${type}"]`) as SVGElement;
     for (const type of [
-      'dashboardKnob',
-      'dashboardRotarySwitch',
-      'dashboardRadioButton',
-      'dashboardCheckBox',
-      'dashboardRockerSwitch',
-      'dashboardSliderSwitch',
-      'dashboardToggleSwitch',
+      'Knob',
+      'RotarySwitch',
+      'RadioButton',
+      'CheckBox',
+      'RockerSwitch',
+      'SliderSwitch',
+      'ToggleSwitch',
     ]) {
       group(type).dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
     }
-    const edit = group('dashboardEdit').querySelector('input') as HTMLInputElement;
+    const edit = group('Edit').querySelector('input') as HTMLInputElement;
     edit.value = '7';
     edit.dispatchEvent(new Event('change', { bubbles: true }));
-    const combo = group('dashboardComboBox').querySelector('select') as HTMLSelectElement;
+    const combo = group('ComboBox').querySelector('select') as HTMLSelectElement;
     combo.selectedIndex = Math.min(1, combo.options.length - 1);
     combo.dispatchEvent(new Event('change', { bubbles: true }));
-    for (const type of ['dashboardPushButton', 'dashboardCallbackButton']) {
+    for (const type of ['PushButton', 'CallbackButton']) {
       const button = group(type);
       button.dispatchEvent(new PointerEvent('pointerdown', { button: 0, bubbles: true }));
       window.dispatchEvent(new PointerEvent('pointerup', { button: 0, bubbles: true }));
     }
-    group('dashboardSlider').dispatchEvent(
+    group('Slider').dispatchEvent(
       new KeyboardEvent('keydown', { key: 'End', bubbles: true })
     );
   });
@@ -153,7 +153,7 @@ async function manipulateAllControls(page: import('@playwright/test').Page): Pro
 //=============================================================================
 async function setSliderNearMaximum(page: import('@playwright/test').Page): Promise<void> {
   const track = page.locator(
-    '[data-block-id="dashboard-dashboardSlider"] .dashboard-control-track'
+    '[data-block-id="dashboard-Slider"] .dashboard-control-track'
   );
   const box = await track.boundingBox();
   expect(box).not.toBeNull();

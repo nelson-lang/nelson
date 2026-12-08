@@ -5,24 +5,22 @@
   "blocks": [
     {
       "id": "in1",
-      "type": "labelSource",
+      "type": "Inport",
       "x": 100,
       "y": 120,
       "rotation": 0,
       "params": {
-        "isExternalPort": true,
-        "name": "in1"
+        "Port": 1
       }
     },
     {
       "id": "out1",
-      "type": "labelSink",
+      "type": "Outport",
       "x": 300,
       "y": 120,
       "rotation": 0,
       "params": {
-        "isExternalPort": true,
-        "name": "out1"
+        "Port": 1
       }
     }
   ],

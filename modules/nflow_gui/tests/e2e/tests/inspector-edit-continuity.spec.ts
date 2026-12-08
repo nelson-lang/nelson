@@ -21,7 +21,7 @@ test('sum input accepts consecutive keystrokes across port rebuilds', async ({
       JSON.stringify({
         format: 'nflow-3',
         autoRoute: false,
-        blocks: [{ id: 'sum', type: 'sum', x: 150, y: 150, params: { Inputs: '++' } }],
+        blocks: [{ id: 'sum', type: 'Sum', x: 150, y: 150, params: { Inputs: '++' } }],
         connections: [],
       })
     ),
@@ -47,8 +47,8 @@ test('duplicate shortcut preserves saved signal names and offsets', async ({ moc
         format: 'nflow-3',
         autoRoute: false,
         blocks: [
-          { id: 'source', type: 'constant', x: 100, y: 100, params: { Value: 4 } },
-          { id: 'scope', type: 'scope', x: 400, y: 200, params: {} },
+          { id: 'source', type: 'Constant', x: 100, y: 100, params: { Value: 4 } },
+          { id: 'scope', type: 'Scope', x: 400, y: 200, params: {} },
         ],
         connections: [
           { from: 'source', to: 'scope', label: 'altitude', labelOffset: { x: 10, y: -5 } },

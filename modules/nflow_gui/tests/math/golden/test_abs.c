@@ -40,11 +40,11 @@ void nflow_step(ModelState* s, const ModelInput* in, ModelOutput* out, double t)
   double out_b1;
   double out_b2;
 
-  // sine b1
+  // Sin b1
   out_b1 = 1 * sin(6.283185307179586 * t + 0);
-  // abs b2
+  // Abs b2
   out_b2 = fabs(out_b1);
-  // scope b3
+  // Scope b3
   (void)(0.0);
   (void)(out_b2);
 }

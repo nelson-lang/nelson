@@ -82,12 +82,12 @@ for (const language of ['c', 'rust', 'wat']) {
       format: 'nflow-3',
       name: 'FMU import regression',
       solver: 'discrete',
-      runtime: '0.5',
+      runtime: 0.5,
       sampleTime: 0.1,
       variables: '',
       blocks: [
-        { id: 'a', type: 'constant', x: 100, y: 160, params: { Value: 2 } },
-        { id: 'b', type: 'constant', x: 100, y: 300, params: { Value: 3 } },
+        { id: 'a', type: 'Constant', x: 100, y: 160, params: { Value: 2 } },
+        { id: 'b', type: 'Constant', x: 100, y: 300, params: { Value: 3 } },
         {
           id: 'fmu',
           type: 'fmu',
@@ -97,7 +97,7 @@ for (const language of ['c', 'rust', 'wat']) {
           outputs: 1,
           params: { path: '', numInputs: 2, numOutputs: 1 },
         },
-        { id: 'scope', type: 'scope', x: 650, y: 220, inputs: 1, outputs: 0, params: {} },
+        { id: 'scope', type: 'Scope', x: 650, y: 220, inputs: 1, outputs: 0, params: {} },
       ],
       connections: [
         { from: 'a', to: 'fmu', fromIndex: 0, toIndex: 0 },

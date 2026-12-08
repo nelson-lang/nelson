@@ -24,8 +24,8 @@ test.describe('Simulation controls', () => {
       await app.page.locator('#quickInsertInput').fill(type);
       await app.page.locator('#quickInsertInput').press('Enter');
     };
-    await insert('sine', 180);
-    await insert('scope', 430);
+    await insert('Sin', 180);
+    await insert('Scope', 430);
     const blocks = app.page.locator('#blockLayer > *');
     await expect(blocks).toHaveCount(2, { timeout: 10_000 });
     await blocks.first().click();
@@ -117,12 +117,12 @@ test.describe('Simulation controls', () => {
     const app = new AppPage(page);
     await app.open();
     const editor = new CanvasEditor(page);
-    await editor.insertBlock('constant', { x: 160, y: 200 });
-    await editor.insertBlock('scope', { x: 420, y: 200 });
+    await editor.insertBlock('Constant', { x: 160, y: 200 });
+    await editor.insertBlock('Scope', { x: 420, y: 200 });
 
     const errorCount = () =>
-      page.evaluate(
-        () => Number(document.getElementById('diagnosticErrorCount')?.textContent || '0')
+      page.evaluate(() =>
+        Number(document.getElementById('diagnosticErrorCount')?.textContent || '0')
       );
 
     // Make the run fail: a simulation error diagnostic is posted.

@@ -49,27 +49,27 @@ void nflow_step(ModelState* s, const ModelInput* in, ModelOutput* out, double t)
   double out_b2__dp2;
   double out_b2__red;
 
-  // constant b1__e0
+  // Constant b1__e0
   out_b1__e0 = 1;
-  // constant b1__e1
+  // Constant b1__e1
   out_b1__e1 = 2;
-  // constant b1__e2
+  // Constant b1__e2
   out_b1__e2 = 3;
-  // constant b4__e0
+  // Constant b4__e0
   out_b4__e0 = 4;
-  // constant b4__e1
+  // Constant b4__e1
   out_b4__e1 = 5;
-  // constant b4__e2
+  // Constant b4__e2
   out_b4__e2 = 6;
-  // mult b2__dp0
+  // Product b2__dp0
   out_b2__dp0 = out_b1__e0 * out_b4__e0;
-  // mult b2__dp1
+  // Product b2__dp1
   out_b2__dp1 = out_b1__e1 * out_b4__e1;
-  // mult b2__dp2
+  // Product b2__dp2
   out_b2__dp2 = out_b1__e2 * out_b4__e2;
-  // sum b2__red
+  // Sum b2__red
   out_b2__red = out_b2__dp0 + out_b2__dp1 + out_b2__dp2;
-  // scope b3
+  // Scope b3
   (void)(0.0);
   (void)(out_b2__red);
 }

@@ -12,7 +12,7 @@
   "blocks": [
     {
       "id": "s1",
-      "type": "subsystem",
+      "type": "SubSystem",
       "x": 200,
       "y": 200,
       "rotation": 0,
@@ -24,7 +24,7 @@
   ],
   "connections": [],
   "variables": "",
-  "runtime": "10",
+  "runtime": 10,
   "sampleTime": 0.01,
   "autoRoute": true,
   "locked": false

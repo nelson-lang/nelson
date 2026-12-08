@@ -40,9 +40,9 @@ void nflow_step(ModelState* s, const ModelInput* in, ModelOutput* out, double t)
   double out_b1;
   double out_b2;
 
-  // sine b1
+  // Sin b1
   out_b1 = 1 * sin(6.283185307179586 * t + 0);
-  // sine b2
+  // Sin b2
   out_b2 = 1 * sin(6.283185307179586 * t + 1.5708);
   // xyScope b3
   (void)(out_b1);

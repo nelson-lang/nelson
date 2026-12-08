@@ -40,12 +40,12 @@ test.describe('Inspector panel', () => {
     await helpButton.click();
     await expect
       .poll(() => page.evaluate(() => (window as any).__e2eLastHelpTopic))
-      .toBe('block:sine');
+      .toBe('block:Sin');
     await page.evaluate(() => ((window as any).__e2eLastHelpTopic = ''));
     await inspector.panel.locator('[data-capability="c"] .inspector-capability-value').click();
     await expect
       .poll(() => page.evaluate(() => (window as any).__e2eLastHelpTopic))
-      .toBe('block:sine');
+      .toBe('block:Sin');
     await page.evaluate(() => ((window as any).__e2eLastHelpTopic = ''));
     await app.openMenu('help');
     await expect(page.locator('#selectedBlockHelpAction')).toHaveAttribute(
@@ -55,12 +55,12 @@ test.describe('Inspector panel', () => {
     await page.locator('#selectedBlockHelpAction').click();
     await expect
       .poll(() => page.evaluate(() => (window as any).__e2eLastHelpTopic))
-      .toBe('block:sine');
+      .toBe('block:Sin');
     await page.evaluate(() => ((window as any).__e2eLastHelpTopic = ''));
     await page.keyboard.press('F1');
     await expect
       .poll(() => page.evaluate(() => (window as any).__e2eLastHelpTopic))
-      .toBe('block:sine');
+      .toBe('block:Sin');
 
     const capabilities = inspector.panel.locator('[data-inspector-section="capabilities"]');
     const parameters = inspector.panel.locator('[data-inspector-section="parameters"]');

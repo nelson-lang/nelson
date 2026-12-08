@@ -33,9 +33,9 @@ test.describe('abs_demo - Constant(1) -> |x| -> Scope', () => {
     await app.open();
 
     // Build the chain the user drew: Constant -> abs -> Scope.
-    const cId = await editor.insertBlock('constant', { x: 180, y: 200 });
-    const aId = await editor.insertBlock('abs', { x: 380, y: 200 });
-    const sId = await editor.insertBlock('scope', { x: 560, y: 200 });
+    const cId = await editor.insertBlock('Constant', { x: 180, y: 200 });
+    const aId = await editor.insertBlock('Abs', { x: 380, y: 200 });
+    const sId = await editor.insertBlock('Scope', { x: 560, y: 200 });
     await expect(editor.blockLayer.locator('> *')).toHaveCount(3);
 
     // Constant output -> abs input, abs output -> scope input.

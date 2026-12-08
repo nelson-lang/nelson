@@ -67,7 +67,7 @@ test.describe('Context menus', () => {
 
     await expect
       .poll(() => page.evaluate(() => (window as any).__e2eLastHelpTopic))
-      .toBe('block:sine');
+      .toBe('block:Sin');
     await expect(page.locator('#blockLayer > *')).toHaveCount(initialCount);
   });
 });

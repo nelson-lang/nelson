@@ -21,7 +21,11 @@ async function loadThreeBlockChain(app: AppPage): Promise<void> {
   await app.page.evaluate(async () => {
     const p = (window as any).__nf_lib_ready_promise as Promise<unknown> | undefined;
     if (p && typeof p.then === 'function') {
-      try { await p; } catch (_e) { /* ignore */ }
+      try {
+        await p;
+      } catch (_e) {
+        /* ignore */
+      }
     }
   });
   const fileInput = app.page.locator('#fileOpenInput');
@@ -55,7 +59,7 @@ test.describe('Masked subsystem', () => {
     const openBtn = page.locator('#inspectorBody button[data-action="open-subsystem"]');
     await expect(openBtn).toHaveCount(1);
 
-    await inspector.setParam('masked', true);
+    await inspector.setParam('mask', true);
     await expect(openBtn).toHaveCount(0, { timeout: 3000 });
   });
 
@@ -75,13 +79,15 @@ test.describe('Masked subsystem', () => {
     await subsystemBlock.click();
     await inspector.open();
 
-    await inspector.setParam('masked', true);
+    await inspector.setParam('mask', true);
 
     // Double-click the subsystem - it should NOT open when masked
     await subsystemBlock.dblclick();
 
     const upBtn = page.locator('#subsystemBreadcrumb');
-    const hidden = await upBtn.evaluate((el) => el.getAttribute && el.getAttribute('hidden') !== null);
+    const hidden = await upBtn.evaluate(
+      (el) => el.getAttribute && el.getAttribute('hidden') !== null
+    );
     expect(hidden).toBe(true);
   });
 });

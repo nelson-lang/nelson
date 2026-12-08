@@ -25,7 +25,7 @@ test.describe('Accessibility and keyboard', () => {
     const app = new AppPage(page);
     await app.open();
     const editor = new CanvasEditor(page);
-    await editor.insertBlock('gain', { x: 260, y: 220 });
+    await editor.insertBlock('Gain', { x: 260, y: 220 });
 
     await expect(page.locator('#svgCanvas')).toHaveAttribute('role', 'application');
     await expect(page.locator('#svgCanvas')).toHaveAttribute('aria-label', /canvas/i);
@@ -42,7 +42,7 @@ test.describe('Accessibility and keyboard', () => {
     const app = new AppPage(page);
     await app.open();
     const editor = new CanvasEditor(page);
-    await editor.insertBlock('gain', { x: 260, y: 220 });
+    await editor.insertBlock('Gain', { x: 260, y: 220 });
 
     // Clear the selection the insert left behind, then focus the canvas.
     await editor.canvas.click({ position: { x: 20, y: 20 } });

@@ -11,11 +11,6 @@ typedef struct { int n; double D; double C[MAX_DIM]; double A[MAX_DIM]; } TfPara
 static const TfParams tf_params_p1 = { 2, 0, {1, 0}, {-1, -0.5} };
 static const TfParams tf_params_p2 = { 2, 0, {1, 0}, {-1, -0.5} };
 static const TfParams tf_params_p3 = { 2, 0, {1, 0}, {-1, -0.5} };
-typedef struct { double kp; double ki; double kd; double min; double max; double n; } PidParams;
-typedef struct { double integ; double prev; } PidState;
-static const PidParams pid_params_c1 = { 2, 0, 0, -INFINITY, INFINITY, 0 };
-static const PidParams pid_params_c2 = { 2, 1, 0, -INFINITY, INFINITY, 0 };
-static const PidParams pid_params_c3 = { 3, 1.5, 1.2, -INFINITY, INFINITY, 0 };
 
 static void tf_deriv(int n, const double* A, const double* x, double u, double* dx) {
   for (int i = 0; i < n - 1; i++) dx[i] = x[i + 1];
@@ -47,29 +42,19 @@ static double tf_step(const TfParams* p, double* x, double u, double dt) {
   return y;
 }
 
-static double pid_step(const PidParams* p, PidState* s, double u, double dt) {
-  s->integ += u * dt;
-  if (s->integ < p->min) s->integ = p->min;
-  if (s->integ > p->max) s->integ = p->max;
-  double deriv;
-  if (p->n > 0.0) {
-    /* filtered: prev holds the filter state, read before it moves */
-    deriv = p->n * (u - s->prev);
-    s->prev += dt * p->n * (u - s->prev);
-  } else {
-    deriv = (u - s->prev) / fmax(dt, 1e-6);
-    s->prev = u;
-  }
-  return p->kp * u + p->ki * s->integ + p->kd * deriv;
-}
-
 
 typedef struct {
-  PidState pid_c1;
+  double pid_xi_c1;
+  double pid_xf_c1;
+  double pid_pe_c1;
   double tf_p1[MAX_DIM];
-  PidState pid_c2;
+  double pid_xi_c2;
+  double pid_xf_c2;
+  double pid_pe_c2;
   double tf_p2[MAX_DIM];
-  PidState pid_c3;
+  double pid_xi_c3;
+  double pid_xf_c3;
+  double pid_pe_c3;
   double tf_p3[MAX_DIM];
 } ModelState;
 
@@ -102,14 +87,17 @@ const char* output_names[] = {
 
 void nflow_init(ModelState* s) {
   if (!s) return;
-  s->pid_c1.integ = 0.0;
-  s->pid_c1.prev = 0.0;
+  s->pid_xi_c1 = 0;
+  s->pid_xf_c1 = 0;
+  s->pid_pe_c1 = 0;
   for (int i = 0; i < MAX_DIM; i++) s->tf_p1[i] = 0.0;
-  s->pid_c2.integ = 0.0;
-  s->pid_c2.prev = 0.0;
+  s->pid_xi_c2 = 0;
+  s->pid_xf_c2 = 0;
+  s->pid_pe_c2 = 0;
   for (int i = 0; i < MAX_DIM; i++) s->tf_p2[i] = 0.0;
-  s->pid_c3.integ = 0.0;
-  s->pid_c3.prev = 0.0;
+  s->pid_xi_c3 = 0;
+  s->pid_xf_c3 = 0;
+  s->pid_pe_c3 = 0;
   for (int i = 0; i < MAX_DIM; i++) s->tf_p3[i] = 0.0;
 }
 
@@ -136,50 +124,85 @@ void nflow_step(ModelState* s, const ModelInput* in, ModelOutput* out, double t)
   out_p1 = tf_out(&tf_params_p1, s->tf_p1, out_c1);
   out_p2 = tf_out(&tf_params_p2, s->tf_p2, out_c2);
   out_p3 = tf_out(&tf_params_p3, s->tf_p3, out_c3);
-  // step r1
+  // Step r1
   out_r1 = (t >= 1 ? 1.0 : 0.0);
-  // sum e1
+  // Sum e1
   out_e1 = -out_p1 + out_r1;
-  // sum e2
+  // Sum e2
   out_e2 = -out_p2 + out_r1;
-  // sum e3
+  // Sum e3
   out_e3 = -out_p3 + out_r1;
-  // scope sc1
+  // Scope sc1
   (void)(out_p1);
   (void)(out_p2);
   (void)(out_p3);
-  // labelSink ls_p_out
+  // Outport ls_p_out
   out_ls_p_out = out_p1;
   if (out) out->p_plant_out = out_ls_p_out;
-  // labelSink ls_pi_out
+  // Outport ls_pi_out
   out_ls_pi_out = out_p2;
   if (out) out->pi_plant_out = out_ls_pi_out;
-  // labelSink ls_pid_out
+  // Outport ls_pid_out
   out_ls_pid_out = out_p3;
   if (out) out->pid_plant_out = out_ls_pid_out;
-  // pid c1
-  out_c1 = pid_step(&pid_params_c1, &s->pid_c1, out_e1, dt);
-  // pid c2
-  out_c2 = pid_step(&pid_params_c2, &s->pid_c2, out_e2, dt);
-  // pid c3
-  out_c3 = pid_step(&pid_params_c3, &s->pid_c3, out_e3, dt);
-  // tf p1
+  // PID1dof c1
+  {
+  const double nf_e = out_e1;
+  const double nf_ein = nf_e;
+  const double nf_d = 0;
+  const double nf_pe = 2 * nf_e;
+  const double nf_ii = 0 * nf_ein;
+  const double nf_v = nf_ii;
+  const double nf_iout = s->pid_xi_c1 + 0.01 * nf_v;
+  const double nf_y = nf_pe + nf_iout + nf_d;
+  const double nf_ys = nf_y;
+  s->pid_xi_c1 = s->pid_xi_c1 + 0.01 * nf_v;
+  out_c1 = nf_ys;
+  }
+  // PID1dof c2
+  {
+  const double nf_e = out_e2;
+  const double nf_ein = nf_e;
+  const double nf_d = 0;
+  const double nf_pe = 2 * nf_e;
+  const double nf_v = nf_ein;
+  const double nf_iout = 1 * (s->pid_xi_c2 + 0.01 * nf_v);
+  const double nf_y = nf_pe + nf_iout + nf_d;
+  const double nf_ys = nf_y;
+  s->pid_xi_c2 = s->pid_xi_c2 + 0.01 * nf_v;
+  out_c2 = nf_ys;
+  }
+  // PID1dof c3
+  {
+  const double nf_e = out_e3;
+  const double nf_ein = nf_e;
+  const double nf_d = 1.2 * ((nf_ein - s->pid_pe_c3) / 0.01);
+  const double nf_pe = 3 * nf_e;
+  const double nf_v = nf_ein;
+  const double nf_iout = 1.5 * (s->pid_xi_c3 + 0.01 * nf_v);
+  const double nf_y = nf_pe + nf_iout + nf_d;
+  const double nf_ys = nf_y;
+  s->pid_xi_c3 = s->pid_xi_c3 + 0.01 * nf_v;
+  s->pid_pe_c3 = nf_ein;
+  out_c3 = nf_ys;
+  }
+  // TransferFcn p1
   (void)(tf_step(&tf_params_p1, s->tf_p1, out_c1, dt));
-  // labelSink ls_p_ctrl
+  // Outport ls_p_ctrl
   out_ls_p_ctrl = out_c1;
   if (out) out->p_ctrl = out_ls_p_ctrl;
-  // tf p2
+  // TransferFcn p2
   (void)(tf_step(&tf_params_p2, s->tf_p2, out_c2, dt));
-  // labelSink ls_pi_ctrl
+  // Outport ls_pi_ctrl
   out_ls_pi_ctrl = out_c2;
   if (out) out->pi_ctrl = out_ls_pi_ctrl;
-  // tf p3
+  // TransferFcn p3
   (void)(tf_step(&tf_params_p3, s->tf_p3, out_c3, dt));
-  // scope sc2
+  // Scope sc2
   (void)(out_c1);
   (void)(out_c2);
   (void)(out_c3);
-  // labelSink ls_pid_ctrl
+  // Outport ls_pid_ctrl
   out_ls_pid_ctrl = out_c3;
   if (out) out->pid_ctrl = out_ls_pid_ctrl;
 }
@@ -230,6 +253,17 @@ static int ensure_capacity(InputSeries* s, int needed) {
   return 1;
 }
 
+static char* next_field(char** cursor) {
+  char* p = *cursor;
+  while (*p == ',' || *p == '\n' || *p == '\r') p++;
+  if (*p == '\0') { *cursor = p; return NULL; }
+  char* start = p;
+  while (*p && *p != ',' && *p != '\n' && *p != '\r') p++;
+  if (*p) *p++ = '\0';
+  *cursor = p;
+  return start;
+}
+
 static int read_csv(const char* path, InputSeries* series) {
   if (!path) return 0;
   FILE* f = fopen(path, "r");
@@ -238,7 +272,8 @@ static int read_csv(const char* path, InputSeries* series) {
   if (!fgets(line, sizeof(line), f)) { fclose(f); return 0; }
   int colMap[128];
   int colCount = 0;
-  char* token = strtok(line, ",\n\r");
+  char* cursor = line;
+  char* token = next_field(&cursor);
   while (token && colCount < 128) {
     if (strcmp(token, "t") == 0 || strcmp(token, "time") == 0) colMap[colCount] = -1;
     else {
@@ -249,7 +284,7 @@ static int read_csv(const char* path, InputSeries* series) {
       colMap[colCount] = idx;
     }
     colCount++;
-    token = strtok(NULL, ",\n\r");
+    token = next_field(&cursor);
   }
   while (fgets(line, sizeof(line), f)) {
     if (!ensure_capacity(series, series->count + 1)) break;
@@ -258,13 +293,14 @@ static int read_csv(const char* path, InputSeries* series) {
       series->values[series->count * (INPUT_COUNT > 0 ? INPUT_COUNT : 1) + i] = 0.0;
     }
     int col = 0;
-    token = strtok(line, ",\n\r");
+    cursor = line;
+    token = next_field(&cursor);
     while (token && col < colCount) {
       double v = strtod(token, NULL);
       if (colMap[col] == -1) t = v;
       else if (colMap[col] >= 0) series->values[series->count * (INPUT_COUNT > 0 ? INPUT_COUNT : 1) + colMap[col]] = v;
       col++;
-      token = strtok(NULL, ",\n\r");
+      token = next_field(&cursor);
     }
     series->time[series->count] = t;
     series->count += 1;

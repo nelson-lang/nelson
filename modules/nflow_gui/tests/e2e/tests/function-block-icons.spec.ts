@@ -35,6 +35,6 @@ test('WGS-84 function blocks display their current operation', async ({ mockPage
   await expect(block('ratiosq').locator('.nf-function-symbol')).toHaveText('u²');
   await block('square').click();
   const field = page.locator("select[data-edit='Function']");
-  await field.selectOption('sqrt');
-  await expect(block('square').locator('.nf-function-symbol')).toHaveText('√u');
+  await field.selectOption('reciprocal');
+  await expect(block('square').locator('.nf-function-symbol')).toHaveText('1/u');
 });

@@ -107,7 +107,7 @@ for (const name of EXAMPLES) {
     const actual: ScopeStats[] = (result.scopes as any[])
       .map((s) => ({
         id: String(s.id),
-        type: String(s.type ?? 'scope'),
+        type: String(s.type ?? 'Scope'),
         tEnd: Array.isArray(s.times) && s.times.length ? Number(s.times[s.times.length - 1]) : NaN,
         series: (Array.isArray(s.series) ? s.series : [])
           .filter((serie: unknown) => Array.isArray(serie))

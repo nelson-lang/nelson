@@ -30,8 +30,8 @@ test.describe('wire extras', () => {
     await app.open();
     const editor = new CanvasEditor(page);
 
-    const source = await editor.insertBlock('sine', { x: 200, y: 220 });
-    const sink = await editor.insertBlock('scope', { x: 480, y: 220 });
+    const source = await editor.insertBlock('Sin', { x: 200, y: 220 });
+    const sink = await editor.insertBlock('Scope', { x: 480, y: 220 });
     await editor.connect(source, 0, sink, 0);
     await expect.poll(() => editor.wireCount(), { timeout: 3000 }).toBe(1);
 
@@ -48,10 +48,10 @@ test.describe('wire extras', () => {
 
   // Wiring is type-agnostic: any output can drive any input.
   const pairs: Array<[string, string]> = [
-    ['gain', 'gain'],
-    ['sum', 'scope'],
-    ['constant', 'gain'],
-    ['integrator', 'scope'],
+    ['Gain', 'Gain'],
+    ['Sum', 'Scope'],
+    ['Constant', 'Gain'],
+    ['Integrator', 'Scope'],
   ];
   for (const [fromType, toType] of pairs) {
     test(`connects ${fromType} -> ${toType}`, async ({ mockPage: page }) => {

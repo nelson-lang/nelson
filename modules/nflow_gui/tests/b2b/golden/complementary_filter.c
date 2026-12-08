@@ -61,37 +61,37 @@ void nflow_step(ModelState* s, const ModelInput* in, ModelOutput* out, double t)
   double out_b9;
   double out_b10;
 
-  // sine b5
-  out_b5 = 1 * sin(2.0 * M_PI * 0.2 * t + 0);
-  // constant b6
+  // Sin b5
+  out_b5 = 1 * sin(1.2566370614359172 * t + 0);
+  // Constant b6
   out_b6 = 0.2;
-  // noise b7
+  // UniformRandomNumber b7
   s->rng_state = 1664525u * s->rng_state + 1013904223u;
   out_b7 = 1 * ((s->rng_state / 4294967295.0) * 2.0 - 1.0);
-  // derivative b4
+  // Derivative b4
   if (s->der_primed_b4 == 0.0) {
     s->der_prev_b4 = out_b5;
     s->der_primed_b4 = 1.0;
   }
   out_b4 = (out_b5 - s->der_prev_b4) / fmax(dt, 1e-6);
   s->der_prev_b4 = out_b5;
-  // sum b8
+  // Sum b8
   out_b8 = out_b7 + out_b5;
-  // sum b9
+  // Sum b9
   out_b9 = out_b4 + out_b6;
   // lpf b1
   out_b1 = s->lpf_x_b1;
   s->lpf_x_b1 = s->lpf_x_b1 + dt * 3.141592653589793 * (out_b8 - s->lpf_x_b1);
-  // integrator b10
+  // Integrator b10
   out_b10 = s->int_b10;
   s->int_b10 = fmin(fmax(s->int_b10 + out_b9 * dt, -INFINITY), INFINITY);
   // hpf b2
   out_b2 = s->hpf_uprev_b2 - s->hpf_x_b2;
   s->hpf_x_b2 = s->hpf_x_b2 + dt * 3.141592653589793 * (out_b10 - s->hpf_x_b2);
   s->hpf_uprev_b2 = out_b10;
-  // sum b3
+  // Sum b3
   out_b3 = out_b1 + out_b2;
-  // scope b11
+  // Scope b11
   (void)(out_b5);
   (void)(out_b8);
   (void)(out_b3);
@@ -143,6 +143,17 @@ static int ensure_capacity(InputSeries* s, int needed) {
   return 1;
 }
 
+static char* next_field(char** cursor) {
+  char* p = *cursor;
+  while (*p == ',' || *p == '\n' || *p == '\r') p++;
+  if (*p == '\0') { *cursor = p; return NULL; }
+  char* start = p;
+  while (*p && *p != ',' && *p != '\n' && *p != '\r') p++;
+  if (*p) *p++ = '\0';
+  *cursor = p;
+  return start;
+}
+
 static int read_csv(const char* path, InputSeries* series) {
   if (!path) return 0;
   FILE* f = fopen(path, "r");
@@ -151,7 +162,8 @@ static int read_csv(const char* path, InputSeries* series) {
   if (!fgets(line, sizeof(line), f)) { fclose(f); return 0; }
   int colMap[128];
   int colCount = 0;
-  char* token = strtok(line, ",\n\r");
+  char* cursor = line;
+  char* token = next_field(&cursor);
   while (token && colCount < 128) {
     if (strcmp(token, "t") == 0 || strcmp(token, "time") == 0) colMap[colCount] = -1;
     else {
@@ -162,7 +174,7 @@ static int read_csv(const char* path, InputSeries* series) {
       colMap[colCount] = idx;
     }
     colCount++;
-    token = strtok(NULL, ",\n\r");
+    token = next_field(&cursor);
   }
   while (fgets(line, sizeof(line), f)) {
     if (!ensure_capacity(series, series->count + 1)) break;
@@ -171,13 +183,14 @@ static int read_csv(const char* path, InputSeries* series) {
       series->values[series->count * (INPUT_COUNT > 0 ? INPUT_COUNT : 1) + i] = 0.0;
     }
     int col = 0;
-    token = strtok(line, ",\n\r");
+    cursor = line;
+    token = next_field(&cursor);
     while (token && col < colCount) {
       double v = strtod(token, NULL);
       if (colMap[col] == -1) t = v;
       else if (colMap[col] >= 0) series->values[series->count * (INPUT_COUNT > 0 ? INPUT_COUNT : 1) + colMap[col]] = v;
       col++;
-      token = strtok(NULL, ",\n\r");
+      token = next_field(&cursor);
     }
     series->time[series->count] = t;
     series->count += 1;

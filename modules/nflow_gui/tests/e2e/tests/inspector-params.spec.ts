@@ -26,7 +26,7 @@ test.describe('N3b - inspector parameter robustness', () => {
     const editor = new CanvasEditor(page);
     const inspector = new InspectorPanel(page);
 
-    const gain = await editor.insertBlock('gain', { x: 300, y: 240 });
+    const gain = await editor.insertBlock('Gain', { x: 300, y: 240 });
     await inspector.open();
     await page.locator(`#blockLayer > [data-block-id="${gain}"]`).click();
 
@@ -45,7 +45,7 @@ test.describe('N3b - inspector parameter robustness', () => {
     const editor = new CanvasEditor(page);
     const inspector = new InspectorPanel(page);
 
-    const gain = await editor.insertBlock('gain', { x: 300, y: 240 });
+    const gain = await editor.insertBlock('Gain', { x: 300, y: 240 });
     await inspector.open();
     await page.locator(`#blockLayer > [data-block-id="${gain}"]`).click();
 

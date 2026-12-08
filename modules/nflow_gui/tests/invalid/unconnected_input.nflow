@@ -11,7 +11,7 @@
   "blocks": [
     {
       "id": "g1",
-      "type": "gain",
+      "type": "Gain",
       "x": 220,
       "y": 200,
       "rotation": 0,
@@ -21,7 +21,7 @@
     },
     {
       "id": "sc1",
-      "type": "scope",
+      "type": "Scope",
       "x": 440,
       "y": 200,
       "rotation": 0,

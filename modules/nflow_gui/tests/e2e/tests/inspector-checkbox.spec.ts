@@ -26,7 +26,7 @@ for (const width of [180, 240, 340]) {
           blocks: [
             {
               id: 'bus',
-              type: 'busCreator',
+              type: 'BusCreator',
               x: 150,
               y: 150,
               params: { Inputs: 2, MemberNames: ['x', 'y'], NonVirtual: true },

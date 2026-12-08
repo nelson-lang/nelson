@@ -54,7 +54,7 @@ test.describe('connection usability', () => {
     const app = new AppPage(page);
     await app.open();
     const editor = new CanvasEditor(page);
-    await editor.insertBlock('gain', { x: 260, y: 220 });
+    await editor.insertBlock('Gain', { x: 260, y: 220 });
 
     // Clear any selection the insert left behind so ports are hidden at rest.
     await editor.canvas.click({ position: { x: 20, y: 20 } });
@@ -114,7 +114,7 @@ test.describe('connection usability', () => {
     await loadChain(page, editor);
 
     // A fresh sink below the chain offers a free input to move the end to.
-    const sink = await editor.insertBlock('scope', { x: 320, y: 440 });
+    const sink = await editor.insertBlock('Scope', { x: 320, y: 440 });
     await editor.canvas.click({ position: { x: 20, y: 20 } });
     const sinkIn = await portCenter(editor, sink, 'in');
 
@@ -146,7 +146,7 @@ test.describe('connection usability', () => {
     await loadChain(page, editor);
 
     // A sink well below the chain gives the detached end a new home.
-    const sink = await editor.insertBlock('scope', { x: 320, y: 440 });
+    const sink = await editor.insertBlock('Scope', { x: 320, y: 440 });
     await editor.canvas.click({ position: { x: 20, y: 20 } });
     const sinkIn = await portCenter(editor, sink, 'in');
 
@@ -254,7 +254,7 @@ test.describe('connection usability', () => {
     const editor = new CanvasEditor(page);
     await loadChain(page, editor);
 
-    const sink = await editor.insertBlock('scope', { x: 320, y: 440 });
+    const sink = await editor.insertBlock('Scope', { x: 320, y: 440 });
     await editor.canvas.click({ position: { x: 20, y: 20 } });
     const sinkIn = await portCenter(editor, sink, 'in');
 
@@ -306,7 +306,7 @@ test.describe('connection usability', () => {
     await loadChain(page, editor);
 
     // A fresh scope gives a free input to fan out into.
-    const sink = await editor.insertBlock('scope', { x: 320, y: 360 });
+    const sink = await editor.insertBlock('Scope', { x: 320, y: 360 });
     await editor.canvas.click({ position: { x: 20, y: 20 } });
     const sinkIn = await portCenter(editor, sink, 'in');
 
@@ -369,7 +369,7 @@ test.describe('connection usability', () => {
     await page.mouse.up();
 
     // A spare gain to drop onto the middle of the b2->b3 wire.
-    const g = await editor.insertBlock('gain', { x: 360, y: 440 });
+    const g = await editor.insertBlock('Gain', { x: 360, y: 440 });
     await editor.canvas.click({ position: { x: 20, y: 40 } });
 
     const b2Out = await portCenter(editor, 'b2', 'out');
@@ -408,8 +408,8 @@ test.describe('connection usability', () => {
     const editor = new CanvasEditor(page);
     await loadChain(page, editor);
 
-    // One atan2 block offers two free inputs to fan the Sine (b1) output into.
-    const sink = await editor.insertBlock('atan2', { x: 340, y: 380 });
+    // One Sum block offers two free inputs to fan the Sine (b1) output into.
+    const sink = await editor.insertBlock('Sum', { x: 340, y: 380 });
     await editor.canvas.click({ position: { x: 20, y: 20 } });
 
     // Click the source output to start, then Shift-click both inputs in a row:

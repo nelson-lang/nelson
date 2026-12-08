@@ -30,7 +30,31 @@ test('hydrates the 20 dashboard SVG icons in the block library', async ({ mockPa
   await library.open();
   await page.locator('#blockLibrarySearch').fill('dashboard');
 
-  const tools = page.locator('#blockLibraryGroups .tool[data-type^="dashboard"]');
+  const dashboardTypes = [
+    'CallbackButton',
+    'CheckBox',
+    'ComboBox',
+    'DashboardDisplay',
+    'Edit',
+    'Gauge',
+    'HalfGauge',
+    'Knob',
+    'Lamp',
+    'LinearGauge',
+    'MultiStateImage',
+    'PushButton',
+    'QuarterGauge',
+    'RadioButton',
+    'RockerSwitch',
+    'RotarySwitch',
+    'DashboardScope',
+    'Slider',
+    'SliderSwitch',
+    'ToggleSwitch',
+  ];
+  const tools = page.locator(
+    dashboardTypes.map((type) => `#blockLibraryGroups .tool[data-type="${type}"]`).join(', ')
+  );
   await expect(tools).toHaveCount(20);
   await expect
     .poll(() =>

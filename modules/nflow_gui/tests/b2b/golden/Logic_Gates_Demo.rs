@@ -58,35 +58,35 @@ pub fn nflow_step(s: &mut ModelState,
     let out_b7: f64;
     let out_b8: f64;
 
-    // toggleSwitch  b2
+    // ManualSwitch  b2
     out_b2 = if 1.0_f64 != 0.0_f64 { 1.0_f64 } else { 0.0_f64 };
-    // toggleSwitch  b3
+    // ManualSwitch  b3
     out_b3 = if 1.0_f64 != 0.0_f64 { 1.0_f64 } else { 0.0_f64 };
-    // toggleSwitch  b4
+    // ManualSwitch  b4
     out_b4 = if 1.0_f64 != 0.0_f64 { 1.0_f64 } else { 0.0_f64 };
-    // toggleSwitch  b5
+    // ManualSwitch  b5
     out_b5 = if 1.0_f64 != 0.0_f64 { 1.0_f64 } else { 0.0_f64 };
-    // toggleSwitch  b6
+    // ManualSwitch  b6
     out_b6 = if 1.0_f64 != 0.0_f64 { 1.0_f64 } else { 0.0_f64 };
-    // toggleSwitch  b7
+    // ManualSwitch  b7
     out_b7 = if 1.0_f64 != 0.0_f64 { 1.0_f64 } else { 0.0_f64 };
-    // toggleSwitch  b8
+    // ManualSwitch  b8
     out_b8 = if 1.0_f64 != 0.0_f64 { 1.0_f64 } else { 0.0_f64 };
-    // and  and_gate
-    out_and_gate = if out_b2 != 0.0_f64 && out_b3 != 0.0_f64 { 1.0_f64 } else { 0.0_f64 };
-    // or  or_gate
-    out_or_gate = if out_b5 != 0.0_f64 || out_b4 != 0.0_f64 { 1.0_f64 } else { 0.0_f64 };
-    // xor  xor_gate
-    out_xor_gate = if (out_b6 != 0.0_f64) != (out_b7 != 0.0_f64) { 1.0_f64 } else { 0.0_f64 };
-    // not  not_gate
+    // Logic  and_gate
+    out_and_gate = if (out_b2 != 0.0_f64) && (out_b3 != 0.0_f64) { 1.0_f64 } else { 0.0_f64 };
+    // Logic  or_gate
+    out_or_gate = if (out_b5 != 0.0_f64) || (out_b4 != 0.0_f64) { 1.0_f64 } else { 0.0_f64 };
+    // Logic  xor_gate
+    out_xor_gate = if ((((out_b6 != 0.0_f64) as i64) ^ ((out_b7 != 0.0_f64) as i64)) & 1) != 0 { 1.0_f64 } else { 0.0_f64 };
+    // Logic  not_gate
     out_not_gate = if out_b8 == 0.0_f64 { 1.0_f64 } else { 0.0_f64 };
-    // scope  and_scope
+    // Scope  and_scope
     let _ = out_and_gate;
-    // scope  or_scope
+    // Scope  or_scope
     let _ = out_or_gate;
-    // scope  xor_scope
+    // Scope  xor_scope
     let _ = out_xor_gate;
-    // scope  not_scope
+    // Scope  not_scope
     let _ = out_not_gate;
 }
 

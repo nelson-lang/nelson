@@ -12,7 +12,7 @@
   "blocks": [
     {
       "id": "b1",
-      "type": "sine",
+      "type": "Sin",
       "x": 200,
       "y": 200,
       "rotation": 0,
@@ -24,7 +24,7 @@
     },
     {
       "id": "b2",
-      "type": "backlash",
+      "type": "Backlash",
       "x": 450,
       "y": 200,
       "rotation": 0,
@@ -34,7 +34,7 @@
     },
     {
       "id": "b3",
-      "type": "scope",
+      "type": "Scope",
       "x": 700,
       "y": 200,
       "rotation": 0,

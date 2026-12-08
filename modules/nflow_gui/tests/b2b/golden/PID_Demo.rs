@@ -19,24 +19,6 @@ const TF_N_P3: usize = 2;
 const TF_D_P3: f64 = 0.0_f64;
 const TF_C_P3: [f64; 2] = [1.0_f64, 0.0_f64];
 const TF_A_P3: [f64; 2] = [-1.0_f64, -0.5_f64];
-const PID_KP_C1: f64 = 2.0_f64;
-const PID_KI_C1: f64 = 0.0_f64;
-const PID_KD_C1: f64 = 0.0_f64;
-const PID_MIN_C1: f64 = f64::NEG_INFINITY;
-const PID_MAX_C1: f64 = f64::INFINITY;
-const PID_N_C1: f64 = 0.0_f64;
-const PID_KP_C2: f64 = 2.0_f64;
-const PID_KI_C2: f64 = 1.0_f64;
-const PID_KD_C2: f64 = 0.0_f64;
-const PID_MIN_C2: f64 = f64::NEG_INFINITY;
-const PID_MAX_C2: f64 = f64::INFINITY;
-const PID_N_C2: f64 = 0.0_f64;
-const PID_KP_C3: f64 = 3.0_f64;
-const PID_KI_C3: f64 = 1.5_f64;
-const PID_KD_C3: f64 = 1.2_f64;
-const PID_MIN_C3: f64 = f64::NEG_INFINITY;
-const PID_MAX_C3: f64 = f64::INFINITY;
-const PID_N_C3: f64 = 0.0_f64;
 
 pub const INPUT_COUNT:  usize = 0;
 pub const OUTPUT_COUNT: usize = 6;
@@ -75,12 +57,15 @@ fn tf_step(n: usize, d: f64, c: &[f64], a: &[f64],
 
 #[derive(Clone)]
 pub struct ModelState {
-    pub pid_integ_c1: f64,
-    pub pid_prev_c1: f64,
-    pub pid_integ_c2: f64,
-    pub pid_prev_c2: f64,
-    pub pid_integ_c3: f64,
-    pub pid_prev_c3: f64,
+    pub pid_xi_c1: f64,
+    pub pid_xf_c1: f64,
+    pub pid_pe_c1: f64,
+    pub pid_xi_c2: f64,
+    pub pid_xf_c2: f64,
+    pub pid_pe_c2: f64,
+    pub pid_xi_c3: f64,
+    pub pid_xf_c3: f64,
+    pub pid_pe_c3: f64,
     pub tf_x_p1: [f64; 2],
     pub tf_x_p2: [f64; 2],
     pub tf_x_p3: [f64; 2],
@@ -110,12 +95,15 @@ impl Default for ModelState {
 }
 
 pub fn nflow_init(s: &mut ModelState) {
-    s.pid_integ_c1 = 0.0_f64;
-    s.pid_prev_c1 = 0.0_f64;
-    s.pid_integ_c2 = 0.0_f64;
-    s.pid_prev_c2 = 0.0_f64;
-    s.pid_integ_c3 = 0.0_f64;
-    s.pid_prev_c3 = 0.0_f64;
+    s.pid_xi_c1 = 0.0_f64;
+    s.pid_xf_c1 = 0.0_f64;
+    s.pid_pe_c1 = 0.0_f64;
+    s.pid_xi_c2 = 0.0_f64;
+    s.pid_xf_c2 = 0.0_f64;
+    s.pid_pe_c2 = 0.0_f64;
+    s.pid_xi_c3 = 0.0_f64;
+    s.pid_xf_c3 = 0.0_f64;
+    s.pid_pe_c3 = 0.0_f64;
     s.tf_x_p1 = [0.0_f64; 2];
     s.tf_x_p2 = [0.0_f64; 2];
     s.tf_x_p3 = [0.0_f64; 2];
@@ -148,89 +136,85 @@ pub fn nflow_step(s: &mut ModelState,
     out_p1 = tf_out(TF_N_P1, TF_D_P1, &TF_C_P1, &s.tf_x_p1, out_c1);
     out_p2 = tf_out(TF_N_P2, TF_D_P2, &TF_C_P2, &s.tf_x_p2, out_c2);
     out_p3 = tf_out(TF_N_P3, TF_D_P3, &TF_C_P3, &s.tf_x_p3, out_c3);
-    // step  r1
+    // Step  r1
     out_r1 = if t >= 1.0_f64 { 1.0_f64 } else { 0.0_f64 };
-    // sum  e1
+    // Sum  e1
     out_e1 = 0.0_f64 - out_p1 + out_r1;
-    // sum  e2
+    // Sum  e2
     out_e2 = 0.0_f64 - out_p2 + out_r1;
-    // sum  e3
+    // Sum  e3
     out_e3 = 0.0_f64 - out_p3 + out_r1;
-    // scope  sc1
+    // Scope  sc1
     let _ = out_p1;
     let _ = out_p2;
     let _ = out_p3;
-    // labelSink  ls_p_out
+    // Outport  ls_p_out
     out_ls_p_out = out_p1;
     out.p_plant_out = out_ls_p_out;
-    // labelSink  ls_pi_out
+    // Outport  ls_pi_out
     out_ls_pi_out = out_p2;
     out.pi_plant_out = out_ls_pi_out;
-    // labelSink  ls_pid_out
+    // Outport  ls_pid_out
     out_ls_pid_out = out_p3;
     out.pid_plant_out = out_ls_pid_out;
-    // pid  c1
+    // PID1dof  c1
     {
-        s.pid_integ_c1 += out_e1 * dt;
-        s.pid_integ_c1 = libm::fmin(libm::fmax(s.pid_integ_c1, PID_MIN_C1), PID_MAX_C1);
-        let deriv = if PID_N_C1 > 0.0_f64 {
-            let d = PID_N_C1 * (out_e1 - s.pid_prev_c1);
-            s.pid_prev_c1 += dt * PID_N_C1 * (out_e1 - s.pid_prev_c1);
-            d
-        } else {
-            let d = (out_e1 - s.pid_prev_c1) / libm::fmax(dt, 1e-6_f64);
-            s.pid_prev_c1 = out_e1;
-            d
-        };
-        out_c1 = PID_KP_C1 * out_e1 + PID_KI_C1 * s.pid_integ_c1 + PID_KD_C1 * deriv;
+    let nf_e: f64 = out_e1;
+    let nf_ein: f64 = nf_e;
+    let nf_d: f64 = 0.0_f64;
+    let nf_pe: f64 = 2.0_f64 * nf_e;
+    let nf_ii: f64 = 0.0_f64 * nf_ein;
+    let nf_v: f64 = nf_ii;
+    let nf_iout: f64 = s.pid_xi_c1 + 0.01_f64 * nf_v;
+    let nf_y: f64 = nf_pe + nf_iout + nf_d;
+    let nf_ys: f64 = nf_y;
+    s.pid_xi_c1 = s.pid_xi_c1 + 0.01_f64 * nf_v;
+    out_c1 = nf_ys;
     }
-    // pid  c2
+    // PID1dof  c2
     {
-        s.pid_integ_c2 += out_e2 * dt;
-        s.pid_integ_c2 = libm::fmin(libm::fmax(s.pid_integ_c2, PID_MIN_C2), PID_MAX_C2);
-        let deriv = if PID_N_C2 > 0.0_f64 {
-            let d = PID_N_C2 * (out_e2 - s.pid_prev_c2);
-            s.pid_prev_c2 += dt * PID_N_C2 * (out_e2 - s.pid_prev_c2);
-            d
-        } else {
-            let d = (out_e2 - s.pid_prev_c2) / libm::fmax(dt, 1e-6_f64);
-            s.pid_prev_c2 = out_e2;
-            d
-        };
-        out_c2 = PID_KP_C2 * out_e2 + PID_KI_C2 * s.pid_integ_c2 + PID_KD_C2 * deriv;
+    let nf_e: f64 = out_e2;
+    let nf_ein: f64 = nf_e;
+    let nf_d: f64 = 0.0_f64;
+    let nf_pe: f64 = 2.0_f64 * nf_e;
+    let nf_v: f64 = nf_ein;
+    let nf_iout: f64 = 1.0_f64 * (s.pid_xi_c2 + 0.01_f64 * nf_v);
+    let nf_y: f64 = nf_pe + nf_iout + nf_d;
+    let nf_ys: f64 = nf_y;
+    s.pid_xi_c2 = s.pid_xi_c2 + 0.01_f64 * nf_v;
+    out_c2 = nf_ys;
     }
-    // pid  c3
+    // PID1dof  c3
     {
-        s.pid_integ_c3 += out_e3 * dt;
-        s.pid_integ_c3 = libm::fmin(libm::fmax(s.pid_integ_c3, PID_MIN_C3), PID_MAX_C3);
-        let deriv = if PID_N_C3 > 0.0_f64 {
-            let d = PID_N_C3 * (out_e3 - s.pid_prev_c3);
-            s.pid_prev_c3 += dt * PID_N_C3 * (out_e3 - s.pid_prev_c3);
-            d
-        } else {
-            let d = (out_e3 - s.pid_prev_c3) / libm::fmax(dt, 1e-6_f64);
-            s.pid_prev_c3 = out_e3;
-            d
-        };
-        out_c3 = PID_KP_C3 * out_e3 + PID_KI_C3 * s.pid_integ_c3 + PID_KD_C3 * deriv;
+    let nf_e: f64 = out_e3;
+    let nf_ein: f64 = nf_e;
+    let nf_d: f64 = 1.2_f64 * ((nf_ein - s.pid_pe_c3) / 0.01_f64);
+    let nf_pe: f64 = 3.0_f64 * nf_e;
+    let nf_v: f64 = nf_ein;
+    let nf_iout: f64 = 1.5_f64 * (s.pid_xi_c3 + 0.01_f64 * nf_v);
+    let nf_y: f64 = nf_pe + nf_iout + nf_d;
+    let nf_ys: f64 = nf_y;
+    s.pid_xi_c3 = s.pid_xi_c3 + 0.01_f64 * nf_v;
+    s.pid_pe_c3 = nf_ein;
+    out_c3 = nf_ys;
     }
-    // tf  p1
+    // TransferFcn  p1
     let _ = tf_step(TF_N_P1, TF_D_P1, &TF_C_P1, &TF_A_P1, &mut s.tf_x_p1, out_c1, dt);
-    // labelSink  ls_p_ctrl
+    // Outport  ls_p_ctrl
     out_ls_p_ctrl = out_c1;
     out.p_ctrl = out_ls_p_ctrl;
-    // tf  p2
+    // TransferFcn  p2
     let _ = tf_step(TF_N_P2, TF_D_P2, &TF_C_P2, &TF_A_P2, &mut s.tf_x_p2, out_c2, dt);
-    // labelSink  ls_pi_ctrl
+    // Outport  ls_pi_ctrl
     out_ls_pi_ctrl = out_c2;
     out.pi_ctrl = out_ls_pi_ctrl;
-    // tf  p3
+    // TransferFcn  p3
     let _ = tf_step(TF_N_P3, TF_D_P3, &TF_C_P3, &TF_A_P3, &mut s.tf_x_p3, out_c3, dt);
-    // scope  sc2
+    // Scope  sc2
     let _ = out_c1;
     let _ = out_c2;
     let _ = out_c3;
-    // labelSink  ls_pid_ctrl
+    // Outport  ls_pid_ctrl
     out_ls_pid_ctrl = out_c3;
     out.pid_ctrl = out_ls_pid_ctrl;
 }

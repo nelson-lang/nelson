@@ -41,9 +41,9 @@ async function buildChain(page: Page): Promise<Built> {
   const editor = new CanvasEditor(page);
   // Spread the initial placements far apart (and out of final order) so each
   // double-click lands on empty canvas and auto-arrange has something to tidy.
-  const sine = await editor.insertBlock('sine', { x: 150, y: 180 });
-  const gain = await editor.insertBlock('gain', { x: 520, y: 200 });
-  const scope = await editor.insertBlock('scope', { x: 320, y: 380 });
+  const sine = await editor.insertBlock('Sin', { x: 150, y: 180 });
+  const gain = await editor.insertBlock('Gain', { x: 520, y: 200 });
+  const scope = await editor.insertBlock('Scope', { x: 320, y: 380 });
   await editor.connect(sine, 0, gain, 0);
   await editor.connect(gain, 0, scope, 0);
   await expect.poll(() => editor.wireCount(), { timeout: 4000 }).toBe(2);

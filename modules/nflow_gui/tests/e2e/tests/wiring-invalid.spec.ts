@@ -26,8 +26,8 @@ test.describe('N1 - invalid wiring feedback', () => {
     const editor = new CanvasEditor(page);
     const diagnostics = new DiagnosticsPanel(page);
 
-    const source = await editor.insertBlock('sine', { x: 200, y: 200 });
-    const other = await editor.insertBlock('constant', { x: 200, y: 340 });
+    const source = await editor.insertBlock('Sin', { x: 200, y: 200 });
+    const other = await editor.insertBlock('Constant', { x: 200, y: 340 });
     expect(await editor.wireCount()).toBe(0);
     const errorsBefore = await diagnostics.errorCount();
 
@@ -46,8 +46,8 @@ test.describe('N1 - invalid wiring feedback', () => {
     await app.open();
     const editor = new CanvasEditor(page);
 
-    const source = await editor.insertBlock('sine', { x: 200, y: 200 });
-    const sink = await editor.insertBlock('scope', { x: 460, y: 200 });
+    const source = await editor.insertBlock('Sin', { x: 200, y: 200 });
+    const sink = await editor.insertBlock('Scope', { x: 460, y: 200 });
 
     await editor.connect(source, 0, sink, 0);
 
@@ -62,9 +62,9 @@ test.describe('N1 - invalid wiring feedback', () => {
     const editor = new CanvasEditor(page);
     const diagnostics = new DiagnosticsPanel(page);
 
-    const source = await editor.insertBlock('sine', { x: 200, y: 200 });
-    const sink = await editor.insertBlock('scope', { x: 460, y: 200 });
-    const second = await editor.insertBlock('constant', { x: 200, y: 360 });
+    const source = await editor.insertBlock('Sin', { x: 200, y: 200 });
+    const sink = await editor.insertBlock('Scope', { x: 460, y: 200 });
+    const second = await editor.insertBlock('Constant', { x: 200, y: 360 });
 
     await editor.connect(source, 0, sink, 0);
     await expect.poll(() => editor.wireCount(), { timeout: 3000 }).toBe(1);
@@ -86,7 +86,7 @@ test.describe('N1 - invalid wiring feedback', () => {
     await app.open();
     const editor = new CanvasEditor(page);
 
-    const block = await editor.insertBlock('gain', { x: 260, y: 220 });
+    const block = await editor.insertBlock('Gain', { x: 260, y: 220 });
 
     await editor.clickPort(block, 'out', 0);
     expect(await editor.isConnectionPending()).toBe(true);
@@ -104,8 +104,8 @@ test.describe('N1 - invalid wiring feedback', () => {
     await app.open();
     const editor = new CanvasEditor(page);
 
-    const source = await editor.insertBlock('sine', { x: 200, y: 200 });
-    const sink = await editor.insertBlock('scope', { x: 460, y: 200 });
+    const source = await editor.insertBlock('Sin', { x: 200, y: 200 });
+    const sink = await editor.insertBlock('Scope', { x: 460, y: 200 });
 
     await editor.startConnection(source, 0);
 

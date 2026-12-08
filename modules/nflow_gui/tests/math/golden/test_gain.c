@@ -41,11 +41,11 @@ void nflow_step(ModelState* s, const ModelInput* in, ModelOutput* out, double t)
   double out_b1;
   double out_b2;
 
-  // constant b1
+  // Constant b1
   out_b1 = 3;
-  // gain b2
+  // Gain b2
   out_b2 = out_b1 * 2;
-  // scope b3
+  // Scope b3
   (void)(out_b2);
 }
 

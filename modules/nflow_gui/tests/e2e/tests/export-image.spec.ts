@@ -38,7 +38,7 @@ test.describe('Export image', () => {
     const app = new AppPage(page);
     await app.open();
     const editor = new CanvasEditor(page);
-    await editor.insertBlock('gain', { x: 260, y: 220 }); // give the diagram content
+    await editor.insertBlock('Gain', { x: 260, y: 220 }); // give the diagram content
 
     const downloadPromise = page.waitForEvent('download', { timeout: 15_000 });
     await app.openMenu('file');

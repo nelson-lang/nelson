@@ -68,37 +68,37 @@ pub fn nflow_step(s: &mut ModelState,
     let out_b9: f64;
     let out_b10: f64;
 
-    // sine  b5
-    out_b5 = 1.0_f64 * libm::sin(2.0_f64 * core::f64::consts::PI * 0.20000000000000001_f64 * t + 0.0_f64);
-    // constant  b6
+    // Sin  b5
+    out_b5 = 1.0_f64 * libm::sin(1.2566370614359172_f64 * t + 0.0_f64);
+    // Constant  b6
     out_b6 = 0.20000000000000001_f64;
-    // noise  b7
+    // UniformRandomNumber  b7
     s.rng_state = 1664525_u32.wrapping_mul(s.rng_state).wrapping_add(1013904223_u32);
     out_b7 = 1.0_f64 * ((s.rng_state as f64 / 4294967295.0_f64) * 2.0_f64 - 1.0_f64);
-    // derivative  b4
+    // Derivative  b4
     if s.der_primed_b4 == 0.0 {
         s.der_prev_b4 = out_b5;
         s.der_primed_b4 = 1.0;
     }
     out_b4 = (out_b5 - s.der_prev_b4) / libm::fmax(dt, 1e-6_f64);
     s.der_prev_b4 = out_b5;
-    // sum  b8
+    // Sum  b8
     out_b8 = out_b7 + out_b5;
-    // sum  b9
+    // Sum  b9
     out_b9 = out_b4 + 0.0_f64 + out_b6;
     // lpf  b1
     out_b1 = s.lpf_x_b1;
     s.lpf_x_b1 = s.lpf_x_b1 + dt * 3.1415926535897931_f64 * (out_b8 - s.lpf_x_b1);
-    // integrator  b10
+    // Integrator  b10
     out_b10 = s.int_b10;
     s.int_b10 = libm::fmin(libm::fmax(s.int_b10 + dt * out_b9, f64::NEG_INFINITY), f64::INFINITY);
     // hpf  b2
     out_b2 = s.hpf_uprev_b2 - s.hpf_x_b2;
     s.hpf_x_b2 = s.hpf_x_b2 + dt * 3.1415926535897931_f64 * (out_b10 - s.hpf_x_b2);
     s.hpf_uprev_b2 = out_b10;
-    // sum  b3
+    // Sum  b3
     out_b3 = 0.0_f64 + out_b1 + out_b2;
-    // scope  b11
+    // Scope  b11
     let _ = out_b5;
     let _ = out_b8;
     let _ = out_b3;

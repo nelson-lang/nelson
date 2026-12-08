@@ -7,17 +7,17 @@
   "blocks": [
     {
       "id": "source",
-      "type": "constant",
+      "type": "Constant",
       "x": 80,
       "y": 160,
       "rotation": 0,
       "params": { "Value": 2 }
     },
-    { "id": "gain", "type": "gain", "x": 280, "y": 160, "rotation": 0, "params": { "Gain": 1 } },
-    { "id": "legacy", "type": "display", "x": 500, "y": 160, "rotation": 0, "params": {} },
+    { "id": "gain", "type": "Gain", "x": 280, "y": 160, "rotation": 0, "params": { "Gain": 1 } },
+    { "id": "legacy", "type": "Display", "x": 500, "y": 160, "rotation": 0, "params": {} },
     {
       "id": "observer",
-      "type": "dashboardDisplay",
+      "type": "DashboardDisplay",
       "x": 500,
       "y": 300,
       "rotation": 0,
@@ -32,7 +32,7 @@
     },
     {
       "id": "control",
-      "type": "dashboardSlider",
+      "type": "Slider",
       "x": 240,
       "y": 300,
       "rotation": 0,

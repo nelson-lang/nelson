@@ -30,12 +30,12 @@ test.describe('Performance smoke', () => {
     // A 40-block chain: constant -> gain x38 -> scope, 39 wires.
     const N = 40;
     const blocks: Array<Record<string, unknown>> = [
-      { id: 'c0', type: 'constant', x: 40, y: 80, rotation: 0, params: { Value: 1 } },
+      { id: 'c0', type: 'Constant', x: 40, y: 80, rotation: 0, params: { Value: 1 } },
     ];
     for (let i = 1; i < N - 1; i += 1) {
-      blocks.push({ id: `g${i}`, type: 'gain', x: 40 + i * 120, y: 80, rotation: 0, params: { Gain: 1 } });
+      blocks.push({ id: `g${i}`, type: 'Gain', x: 40 + i * 120, y: 80, rotation: 0, params: { Gain: 1 } });
     }
-    blocks.push({ id: 'sN', type: 'scope', x: 40 + (N - 1) * 120, y: 80, rotation: 0, params: {} });
+    blocks.push({ id: 'sN', type: 'Scope', x: 40 + (N - 1) * 120, y: 80, rotation: 0, params: {} });
     const ids = blocks.map((b) => b.id as string);
     const connections = ids
       .slice(0, -1)

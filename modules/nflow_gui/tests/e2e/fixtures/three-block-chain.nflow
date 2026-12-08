@@ -7,12 +7,12 @@
     "tool": "Nelson nflow"
   },
   "license": "LGPL-3.0",
-  "comments": "Three-block chain (sine\u2192gain\u2192scope) used by create-subsystem E2E tests",
+  "comments": "Three-block chain (sine→gain→scope) used by create-subsystem E2E tests",
   "name": "three-block-chain",
   "blocks": [
     {
       "id": "b1",
-      "type": "sine",
+      "type": "Sin",
       "x": 100,
       "y": 200,
       "rotation": 0,
@@ -24,7 +24,7 @@
     },
     {
       "id": "b2",
-      "type": "gain",
+      "type": "Gain",
       "x": 300,
       "y": 200,
       "rotation": 0,
@@ -34,7 +34,7 @@
     },
     {
       "id": "b3",
-      "type": "scope",
+      "type": "Scope",
       "x": 500,
       "y": 200,
       "rotation": 0,
@@ -64,7 +64,7 @@
     }
   ],
   "variables": "",
-  "runtime": "10",
+  "runtime": 10,
   "sampleTime": 0.01,
   "autoRoute": true,
   "locked": false

@@ -33,15 +33,15 @@ test('resized blocks keep their input and output ports on their edges', async ({
     name: 'Resize ports',
     autoRoute: false,
     blocks: [
-      { id: 'source', type: 'constant', x: 100, y: 130, params: { Value: 1 } },
+      { id: 'source', type: 'Constant', x: 100, y: 130, params: { Value: 1 } },
       {
         id: 'bus',
-        type: 'busCreator',
+        type: 'BusCreator',
         x: 350,
         y: 130,
         params: { Inputs: 2, MemberNames: ['a', 'b'] },
       },
-      { id: 'scope', type: 'scope', x: 650, y: 130, params: {} },
+      { id: 'scope', type: 'Scope', x: 650, y: 130, params: {} },
     ],
     connections: [
       { from: 'source', to: 'bus', fromIndex: 0, toIndex: 0 },

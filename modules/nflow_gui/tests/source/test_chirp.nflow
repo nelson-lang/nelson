@@ -25,7 +25,7 @@
     },
     {
       "id": "b2",
-      "type": "scope",
+      "type": "Scope",
       "x": 450,
       "y": 200,
       "rotation": 0,

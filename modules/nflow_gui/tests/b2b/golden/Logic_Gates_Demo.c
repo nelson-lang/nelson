@@ -50,35 +50,35 @@ void nflow_step(ModelState* s, const ModelInput* in, ModelOutput* out, double t)
   double out_b7;
   double out_b8;
 
-  // toggleSwitch b2
+  // ManualSwitch b2
   out_b2 = (1 ? 1 : 0);
-  // toggleSwitch b3
+  // ManualSwitch b3
   out_b3 = (1 ? 1 : 0);
-  // toggleSwitch b4
+  // ManualSwitch b4
   out_b4 = (1 ? 1 : 0);
-  // toggleSwitch b5
+  // ManualSwitch b5
   out_b5 = (1 ? 1 : 0);
-  // toggleSwitch b6
+  // ManualSwitch b6
   out_b6 = (1 ? 1 : 0);
-  // toggleSwitch b7
+  // ManualSwitch b7
   out_b7 = (1 ? 1 : 0);
-  // toggleSwitch b8
+  // ManualSwitch b8
   out_b8 = (1 ? 1 : 0);
-  // and and_gate
+  // Logic and_gate
   out_and_gate = ((out_b2 != 0.0) && (out_b3 != 0.0)) ? 1.0 : 0.0;
-  // or or_gate
+  // Logic or_gate
   out_or_gate = ((out_b5 != 0.0) || (out_b4 != 0.0)) ? 1.0 : 0.0;
-  // xor xor_gate
-  out_xor_gate = (((out_b6 != 0.0) != (out_b7 != 0.0)) ? 1.0 : 0.0);
-  // not not_gate
+  // Logic xor_gate
+  out_xor_gate = (((int)(out_b6 != 0.0) ^ (int)(out_b7 != 0.0)) & 1) ? 1.0 : 0.0;
+  // Logic not_gate
   out_not_gate = (out_b8 == 0.0) ? 1.0 : 0.0;
-  // scope and_scope
+  // Scope and_scope
   (void)(out_and_gate);
-  // scope or_scope
+  // Scope or_scope
   (void)(out_or_gate);
-  // scope xor_scope
+  // Scope xor_scope
   (void)(out_xor_gate);
-  // scope not_scope
+  // Scope not_scope
   (void)(out_not_gate);
 }
 
@@ -128,6 +128,17 @@ static int ensure_capacity(InputSeries* s, int needed) {
   return 1;
 }
 
+static char* next_field(char** cursor) {
+  char* p = *cursor;
+  while (*p == ',' || *p == '\n' || *p == '\r') p++;
+  if (*p == '\0') { *cursor = p; return NULL; }
+  char* start = p;
+  while (*p && *p != ',' && *p != '\n' && *p != '\r') p++;
+  if (*p) *p++ = '\0';
+  *cursor = p;
+  return start;
+}
+
 static int read_csv(const char* path, InputSeries* series) {
   if (!path) return 0;
   FILE* f = fopen(path, "r");
@@ -136,7 +147,8 @@ static int read_csv(const char* path, InputSeries* series) {
   if (!fgets(line, sizeof(line), f)) { fclose(f); return 0; }
   int colMap[128];
   int colCount = 0;
-  char* token = strtok(line, ",\n\r");
+  char* cursor = line;
+  char* token = next_field(&cursor);
   while (token && colCount < 128) {
     if (strcmp(token, "t") == 0 || strcmp(token, "time") == 0) colMap[colCount] = -1;
     else {
@@ -147,7 +159,7 @@ static int read_csv(const char* path, InputSeries* series) {
       colMap[colCount] = idx;
     }
     colCount++;
-    token = strtok(NULL, ",\n\r");
+    token = next_field(&cursor);
   }
   while (fgets(line, sizeof(line), f)) {
     if (!ensure_capacity(series, series->count + 1)) break;
@@ -156,13 +168,14 @@ static int read_csv(const char* path, InputSeries* series) {
       series->values[series->count * (INPUT_COUNT > 0 ? INPUT_COUNT : 1) + i] = 0.0;
     }
     int col = 0;
-    token = strtok(line, ",\n\r");
+    cursor = line;
+    token = next_field(&cursor);
     while (token && col < colCount) {
       double v = strtod(token, NULL);
       if (colMap[col] == -1) t = v;
       else if (colMap[col] >= 0) series->values[series->count * (INPUT_COUNT > 0 ? INPUT_COUNT : 1) + colMap[col]] = v;
       col++;
-      token = strtok(NULL, ",\n\r");
+      token = next_field(&cursor);
     }
     series->time[series->count] = t;
     series->count += 1;

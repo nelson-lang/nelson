@@ -1,7 +1,7 @@
 [
   {
     "id": "sc1",
-    "type": "scope",
+    "type": "Scope",
     "tEnd": 10,
     "series": [
       {
@@ -29,7 +29,7 @@
   },
   {
     "id": "sc2",
-    "type": "scope",
+    "type": "Scope",
     "tEnd": 10,
     "series": [
       {

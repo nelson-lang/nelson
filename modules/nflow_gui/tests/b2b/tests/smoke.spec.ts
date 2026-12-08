@@ -140,10 +140,10 @@ test('real sim error links the console entry to the block', async ({ page }) => 
   const loopModel = {
     name: 'alg_loop_smoke',
     blocks: [
-      { id: 's', type: 'sine', x: 200, y: 200, params: { Amplitude: 1, Frequency: 1, Phase: 0 } },
-      { id: 'a', type: 'sum', x: 420, y: 200, params: {} },
-      { id: 'g', type: 'gain', x: 420, y: 380, params: { Gain: 1 } },
-      { id: 'sc', type: 'scope', x: 640, y: 200, params: {} },
+      { id: 's', type: 'Sin', x: 200, y: 200, params: { Amplitude: 1, Frequency: 1, Phase: 0 } },
+      { id: 'a', type: 'Sum', x: 420, y: 200, params: {} },
+      { id: 'g', type: 'Gain', x: 420, y: 380, params: { Gain: 1 } },
+      { id: 'sc', type: 'Scope', x: 640, y: 200, params: {} },
     ],
     connections: [
       { from: 's', to: 'a', fromIndex: 0, toIndex: 0 },
@@ -184,8 +184,8 @@ test('real sim error links the console entry to the block', async ({ page }) => 
 //=============================================================================
 test('quick-connect + real sim: time display, signal badge on wire hover', async ({ page }) => {
   await page.waitForTimeout(1800);
-  await quickInsertBlock(page, 'sine', { x: 380, y: 260 });
-  await quickInsertBlock(page, 'scope', { x: 620, y: 260 });
+  await quickInsertBlock(page, 'Sin', { x: 380, y: 260 });
+  await quickInsertBlock(page, 'Scope', { x: 620, y: 260 });
   const blocks = page.locator('#blockLayer g.svg-block');
   await expect(blocks).toHaveCount(2);
   await blocks.first().click();
@@ -210,8 +210,8 @@ test('quick-connect + real sim: time display, signal badge on wire hover', async
 //=============================================================================
 test('quick-connect + real sim renders scope traces in the UI', async ({ page }) => {
   await page.waitForTimeout(1800);
-  await quickInsertBlock(page, 'sine', { x: 380, y: 260 });
-  await quickInsertBlock(page, 'scope', { x: 620, y: 260 });
+  await quickInsertBlock(page, 'Sin', { x: 380, y: 260 });
+  await quickInsertBlock(page, 'Scope', { x: 620, y: 260 });
   const blocks = page.locator('#blockLayer g.svg-block');
   await expect(blocks).toHaveCount(2);
   await blocks.first().click();
@@ -239,8 +239,8 @@ test('quick-connect + real sim renders scope traces in the UI', async ({ page })
 //=============================================================================
 test('quick-connect + real-time sim can pause before completion', async ({ page }) => {
   await page.waitForTimeout(1800);
-  await quickInsertBlock(page, 'sine', { x: 380, y: 260 });
-  await quickInsertBlock(page, 'scope', { x: 620, y: 260 });
+  await quickInsertBlock(page, 'Sin', { x: 380, y: 260 });
+  await quickInsertBlock(page, 'Scope', { x: 620, y: 260 });
   const blocks = page.locator('#blockLayer g.svg-block');
   await expect(blocks).toHaveCount(2);
   await blocks.first().click();
@@ -277,8 +277,8 @@ test('quick-connect + real-time sim can pause before completion', async ({ page 
 //=============================================================================
 test('quick-connect + real-time sim refreshes scope traces before completion', async ({ page }) => {
   await page.waitForTimeout(1800);
-  await quickInsertBlock(page, 'sine', { x: 380, y: 260 });
-  await quickInsertBlock(page, 'scope', { x: 620, y: 260 });
+  await quickInsertBlock(page, 'Sin', { x: 380, y: 260 });
+  await quickInsertBlock(page, 'Scope', { x: 620, y: 260 });
   const blocks = page.locator('#blockLayer g.svg-block');
   await expect(blocks).toHaveCount(2);
   await blocks.first().click();
@@ -329,12 +329,12 @@ test('real C++ simulation produces scope data', async ({ page }) => {
     blocks: [
       {
         id: 'src1',
-        type: 'sine',
+        type: 'Sin',
         x: 0,
         y: 0,
         params: { amplitude: 1, frequency: 1, phase: 0, offset: 0 },
       },
-      { id: 'scope1', type: 'scope', x: 200, y: 0, params: {} },
+      { id: 'scope1', type: 'Scope', x: 200, y: 0, params: {} },
     ],
     connections: [{ from: 'src1', fromPort: 0, to: 'scope1', toPort: 0 }],
     settings: { runTime: 1, sampleTime: 0.01 },

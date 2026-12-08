@@ -24,7 +24,7 @@ test('loads a saved subsystem block through the file input', async ({ mockPage: 
     timeout: 10_000,
   });
   const reusableBlock = page.locator(
-    '#blockLibraryGroups [data-type="subsystem"][data-subsystem-key="e2e-subsystem"]'
+    '#blockLibraryGroups [data-type="SubSystem"][data-subsystem-key="e2e-subsystem"]'
   );
   await expect(reusableBlock).toHaveCount(1);
   await expect(reusableBlock).toContainText('e2e-subsystem');

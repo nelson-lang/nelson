@@ -12,7 +12,7 @@
   "blocks": [
     {
       "id": "b1",
-      "type": "toggleSwitch",
+      "type": "ManualSwitch",
       "x": 1870,
       "y": 1520,
       "rotation": 0,
@@ -26,7 +26,7 @@
     },
     {
       "id": "b2",
-      "type": "scope",
+      "type": "Scope",
       "x": 2040,
       "y": 1500,
       "rotation": 0,

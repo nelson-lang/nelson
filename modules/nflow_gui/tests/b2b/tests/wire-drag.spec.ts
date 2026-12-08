@@ -116,8 +116,8 @@ test('dragging a block keeps its wire orthogonal and attached', async ({ page })
   // Let the host-locale i18n settle before interacting.
   await page.waitForTimeout(1800);
 
-  await quickInsertBlock(page, 'sine', { x: 300, y: 300 });
-  await quickInsertBlock(page, 'scope', { x: 620, y: 300 });
+  await quickInsertBlock(page, 'Sin', { x: 300, y: 300 });
+  await quickInsertBlock(page, 'Scope', { x: 620, y: 300 });
   const blocks = page.locator('#blockLayer g.svg-block');
   await expect(blocks).toHaveCount(2);
   await blocks.nth(0).click();

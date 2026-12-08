@@ -39,9 +39,9 @@ void nflow_step(ModelState* s, const ModelInput* in, ModelOutput* out, double t)
   (void)out;
   double out_b1;
 
-  // ramp b1
+  // Ramp b1
   out_b1 = (t >= 0 ? (t - 0) * 1 : 0.0);
-  // scope b2
+  // Scope b2
   (void)(0.0);
   (void)(out_b1);
 }

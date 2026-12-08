@@ -16,15 +16,16 @@ import { test, expect, type Page } from '@playwright/test';
 //=============================================================================
 function diagramWith(expr: string): string {
   return JSON.stringify({
+    version: '2.0.0',
+    format: 'nflow-3',
     name: 'sec',
-    format: 'nflow-1',
     sampleTime: 0.01,
     runtime: 1,
     variables: '',
     blocks: [
-      { id: 'c', type: 'constant', x: 0, y: 0, params: { value: 1 } },
-      { id: 'f', type: 'expression', x: 200, y: 0, params: { Expr: expr } },
-      { id: 's', type: 'scope', x: 400, y: 0, params: {} },
+      { id: 'c', type: 'Constant', x: 0, y: 0, params: { Value: 1 } },
+      { id: 'f', type: 'Fcn', x: 200, y: 0, params: { Expr: expr } },
+      { id: 's', type: 'Scope', x: 400, y: 0, params: {} },
     ],
     connections: [
       { from: 'c', to: 'f', fromIndex: 0, toIndex: 0 },

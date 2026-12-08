@@ -25,8 +25,8 @@ for (const autoRoute of [true, false]) {
             name: 'Saved labels',
             autoRoute,
             blocks: [
-              { id: 'source', type: 'constant', x: 100, y: 100, params: { Value: 4 } },
-              { id: 'scope', type: 'scope', x: 400, y: 200, params: {} },
+              { id: 'source', type: 'Constant', x: 100, y: 100, params: { Value: 4 } },
+              { id: 'scope', type: 'Scope', x: 400, y: 200, params: {} },
             ],
             connections: [{ from: 'source', to: 'scope', fromIndex: 0, toIndex: 0, label }],
           })

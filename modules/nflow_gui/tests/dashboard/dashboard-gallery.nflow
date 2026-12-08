@@ -8,16 +8,15 @@
   "blocks": [
     {
       "id": "d01",
-      "type": "dashboardScope",
+      "type": "DashboardScope",
       "x": 640,
       "y": 1280,
-      "width": 200,
       "rotation": 0,
       "params": { "Binding": null }
     },
     {
       "id": "d02",
-      "type": "dashboardDisplay",
+      "type": "DashboardDisplay",
       "x": 80,
       "y": 1280,
       "rotation": 0,
@@ -25,7 +24,7 @@
     },
     {
       "id": "d03",
-      "type": "dashboardEdit",
+      "type": "Edit",
       "x": 360,
       "y": 1280,
       "rotation": 0,
@@ -33,7 +32,7 @@
     },
     {
       "id": "d04",
-      "type": "dashboardGauge",
+      "type": "Gauge",
       "x": 80,
       "y": 80,
       "rotation": 0,
@@ -41,7 +40,7 @@
     },
     {
       "id": "d05",
-      "type": "dashboardHalfGauge",
+      "type": "HalfGauge",
       "x": 80,
       "y": 320,
       "rotation": 0,
@@ -49,7 +48,7 @@
     },
     {
       "id": "d06",
-      "type": "dashboardKnob",
+      "type": "Knob",
       "x": 360,
       "y": 320,
       "rotation": 0,
@@ -57,7 +56,7 @@
     },
     {
       "id": "d07",
-      "type": "dashboardLamp",
+      "type": "Lamp",
       "x": 640,
       "y": 320,
       "rotation": 0,
@@ -65,7 +64,7 @@
     },
     {
       "id": "d08",
-      "type": "dashboardLinearGauge",
+      "type": "LinearGauge",
       "x": 920,
       "y": 320,
       "rotation": 0,
@@ -73,7 +72,7 @@
     },
     {
       "id": "d09",
-      "type": "dashboardMultiStateImage",
+      "type": "MultiStateImage",
       "x": 80,
       "y": 560,
       "rotation": 0,
@@ -81,7 +80,7 @@
     },
     {
       "id": "d10",
-      "type": "dashboardPushButton",
+      "type": "PushButton",
       "x": 360,
       "y": 560,
       "rotation": 0,
@@ -89,7 +88,7 @@
     },
     {
       "id": "d11",
-      "type": "dashboardQuarterGauge",
+      "type": "QuarterGauge",
       "x": 640,
       "y": 560,
       "rotation": 0,
@@ -97,7 +96,7 @@
     },
     {
       "id": "d12",
-      "type": "dashboardRadioButton",
+      "type": "RadioButton",
       "x": 920,
       "y": 560,
       "rotation": 0,
@@ -105,7 +104,7 @@
     },
     {
       "id": "d13",
-      "type": "dashboardRockerSwitch",
+      "type": "RockerSwitch",
       "x": 80,
       "y": 800,
       "rotation": 0,
@@ -113,7 +112,7 @@
     },
     {
       "id": "d14",
-      "type": "dashboardRotarySwitch",
+      "type": "RotarySwitch",
       "x": 360,
       "y": 800,
       "rotation": 0,
@@ -121,7 +120,7 @@
     },
     {
       "id": "d15",
-      "type": "dashboardSlider",
+      "type": "Slider",
       "x": 640,
       "y": 800,
       "rotation": 0,
@@ -129,7 +128,7 @@
     },
     {
       "id": "d16",
-      "type": "dashboardSliderSwitch",
+      "type": "SliderSwitch",
       "x": 920,
       "y": 800,
       "rotation": 0,
@@ -137,7 +136,7 @@
     },
     {
       "id": "d17",
-      "type": "dashboardToggleSwitch",
+      "type": "ToggleSwitch",
       "x": 80,
       "y": 1040,
       "rotation": 0,
@@ -145,7 +144,7 @@
     },
     {
       "id": "d18",
-      "type": "dashboardCallbackButton",
+      "type": "CallbackButton",
       "x": 360,
       "y": 1040,
       "rotation": 0,
@@ -153,7 +152,7 @@
     },
     {
       "id": "d19",
-      "type": "dashboardCheckBox",
+      "type": "CheckBox",
       "x": 640,
       "y": 1040,
       "rotation": 0,
@@ -161,7 +160,7 @@
     },
     {
       "id": "d20",
-      "type": "dashboardComboBox",
+      "type": "ComboBox",
       "x": 920,
       "y": 1040,
       "rotation": 0,

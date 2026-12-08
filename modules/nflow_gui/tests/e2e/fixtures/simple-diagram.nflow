@@ -7,12 +7,12 @@
     "tool": "Nelson nflow"
   },
   "license": "LGPL-3.0",
-  "comments": "Minimal Source\u2192Sink diagram used by Playwright E2E tests",
+  "comments": "Minimal Source→Sink diagram used by Playwright E2E tests",
   "name": "simple-diagram",
   "blocks": [
     {
       "id": "b1",
-      "type": "sine",
+      "type": "Sin",
       "x": 200,
       "y": 200,
       "rotation": 0,
@@ -24,7 +24,7 @@
     },
     {
       "id": "b2",
-      "type": "scope",
+      "type": "Scope",
       "x": 450,
       "y": 200,
       "rotation": 0,
@@ -52,7 +52,7 @@
     }
   ],
   "variables": "",
-  "runtime": "10",
+  "runtime": 10,
   "sampleTime": 0.01,
   "autoRoute": true,
   "locked": false

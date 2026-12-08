@@ -26,8 +26,8 @@ const currentDir = path.dirname(fileURLToPath(import.meta.url));
 const invalidDir = path.resolve(currentDir, '..', '..', 'invalid');
 async function raiseWiringError(page: Page): Promise<void> {
   const editor = new CanvasEditor(page);
-  const a = await editor.insertBlock('sine', { x: 200, y: 200 });
-  const b = await editor.insertBlock('constant', { x: 200, y: 340 });
+  const a = await editor.insertBlock('Sin', { x: 200, y: 200 });
+  const b = await editor.insertBlock('Constant', { x: 200, y: 340 });
   await editor.clickPort(a, 'out', 0);
   await editor.clickPort(b, 'out', 0); // output -> output: rejected, raises a diagnostic
 }
@@ -176,7 +176,7 @@ test.describe('N2 - diagnostics surfacing (host-less)', () => {
     const app = new AppPage(page);
     await app.open();
     const editor = new CanvasEditor(page);
-    const target = await editor.insertBlock('gain', { x: 300, y: 240 });
+    const target = await editor.insertBlock('Gain', { x: 300, y: 240 });
 
     await page.locator('#svgCanvas').click({ position: { x: 8, y: 8 } });
     await expect(page.locator(`#blockLayer > [data-block-id="${target}"].selected`)).toHaveCount(0);

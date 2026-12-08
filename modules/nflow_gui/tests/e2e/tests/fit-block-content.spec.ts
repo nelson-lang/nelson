@@ -21,12 +21,12 @@ test('fit a constant to its expression and retain attached wires on reload', asy
     blocks: [
       {
         id: 'source',
-        type: 'constant',
+        type: 'Constant',
         x: 100,
         y: 100,
         params: { Value: 'Aircraft.Flight_Dynamics.Aerodynamics.Lift.CL_alpha' },
       },
-      { id: 'scope', type: 'scope', x: 800, y: 100, params: {} },
+      { id: 'scope', type: 'Scope', x: 800, y: 100, params: {} },
     ],
     connections: [{ from: 'source', to: 'scope', fromIndex: 0, toIndex: 0 }],
   };
@@ -73,7 +73,7 @@ test('context menu labels do not become selected when dragged', async ({ mockPag
   const diagram = {
     format: 'nflow-3',
     name: 'Menu',
-    blocks: [{ id: 'sine', type: 'sine', x: 100, y: 100, params: {} }],
+    blocks: [{ id: 'sine', type: 'Sin', x: 100, y: 100, params: {} }],
     connections: [],
   };
   await page.locator('#fileOpenInput').setInputFiles({
@@ -103,7 +103,7 @@ test('fit gain and multiline annotation without clipping their contents', async 
     blocks: [
       {
         id: 'gain',
-        type: 'gain',
+        type: 'Gain',
         x: 100,
         y: 100,
         params: { Gain: 'Aircraft.Flight_Dynamics.Aerodynamics.Lift.CL_alpha' },
@@ -115,7 +115,7 @@ test('fit gain and multiline annotation without clipping their contents', async 
         y: 300,
         params: { width: 80, height: 40, CommentText: 'First line of the annotation\nSecond line' },
       },
-      { id: 'scope', type: 'scope', x: 800, y: 100, params: {} },
+      { id: 'scope', type: 'Scope', x: 800, y: 100, params: {} },
     ],
     connections: [{ from: 'gain', to: 'scope' }],
   };
