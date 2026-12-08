@@ -34,7 +34,7 @@ export function initSimulationSettingsInputs(refs: EventRefs) {
   } = refs;
   const refreshSelectedScopeInspector = () => {
     const selected: any = state.selectedId ? state.blocks.get(state.selectedId) : null;
-    if (!selected || (selected.type !== 'scope' && selected.type !== 'xyScope')) return;
+    if (!selected || (selected.type !== 'Scope' && selected.type !== 'xyScope')) return;
     renderScope(selected);
     renderInspector(selected);
   };

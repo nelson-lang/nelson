@@ -57,7 +57,7 @@ export function demuxRenderer(block: Block, helpers: Helpers): void {
   }
 
   try {
-    const iconUrl = new URL('./exports/demux.svg', MODULE_URL).href;
+    const iconUrl = new URL('./exports/Demux.svg', MODULE_URL).href;
     const img = createSvgElement!('image', {
       href: iconUrl,
       x: String(

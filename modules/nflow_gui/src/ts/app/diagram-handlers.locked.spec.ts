@@ -51,7 +51,7 @@ test('loadDiagram creates blocks even when file locked is true and keeps locked 
   const data = {
     name: 'locked-test',
     locked: true,
-    blocks: [{ id: 'b1', type: 'constant', x: 5, y: 5 }],
+    blocks: [{ id: 'b1', type: 'Constant', x: 5, y: 5 }],
     connections: [],
   };
 

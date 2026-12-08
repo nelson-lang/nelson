@@ -13,8 +13,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { vi } from 'vitest';
 import { buildDiagramAndScopeMap } from '../../sim/resolve-params';
-import { muxResizer } from './mux';
-import { demuxResizer } from './demux';
+import { muxResizer } from './Mux';
+import { demuxResizer } from './Demux';
 import { simulate } from '../../sim/sim';
 //=============================================================================
 function installSimRpcBackend(handler: (diagramJson: string) => unknown): ReturnType<typeof vi.fn> {
@@ -47,7 +47,7 @@ function makeMuxBlock(id: string, numInputs: number): any {
   muxResizer(probe);
   return {
     id,
-    type: 'mux',
+    type: 'Mux',
     inputs: numInputs,
     outputs: 1,
     params: { Inputs: numInputs },
@@ -63,7 +63,7 @@ function makeDemuxBlock(id: string, numOutputs: number): any {
   demuxResizer(probe);
   return {
     id,
-    type: 'demux',
+    type: 'Demux',
     inputs: 1,
     outputs: numOutputs,
     params: { Outputs: numOutputs },
@@ -87,7 +87,7 @@ describe('buildDiagramAndScopeMap - mux block', () => {
     const diag = diagram as any;
     const b = diag.blocks.find((x: any) => x.id === 'm1');
     expect(b).toBeDefined();
-    expect(b.type).toBe('mux');
+    expect(b.type).toBe('Mux');
     expect(b.params.Inputs).toBe(3);
   });
 
@@ -112,7 +112,7 @@ describe('buildDiagramAndScopeMap - demux block', () => {
     const { diagram } = buildDiagramAndScopeMap(state);
     const b = (diagram as any).blocks.find((x: any) => x.id === 'd1');
     expect(b).toBeDefined();
-    expect(b.type).toBe('demux');
+    expect(b.type).toBe('Demux');
     expect(b.params.Outputs).toBe(3);
   });
 
@@ -133,10 +133,10 @@ describe('buildDiagramAndScopeMap - demux block', () => {
 //=============================================================================
 describe('buildDiagramAndScopeMap - mux→demux chain', () => {
   function buildChainState(n: number) {
-    const src = { id: 'const', type: 'constant', inputs: 0, outputs: 1, params: { Value: 7 } };
+    const src = { id: 'const', type: 'Constant', inputs: 0, outputs: 1, params: { Value: 7 } };
     const mux = makeMuxBlock('mux', n);
     const dmx = makeDemuxBlock('dmx', n);
-    const scope = { id: 'sc', type: 'scope', inputs: 1, outputs: 0, params: {} };
+    const scope = { id: 'sc', type: 'Scope', inputs: 1, outputs: 0, params: {} };
 
     const connections: any[] = [];
     for (let i = 0; i < n; i++) {
@@ -151,8 +151,8 @@ describe('buildDiagramAndScopeMap - mux→demux chain', () => {
   test('diagram contains mux and demux blocks for a 2-wide chain', () => {
     const { diagram } = buildDiagramAndScopeMap(buildChainState(2));
     const diag = diagram as any;
-    expect(diag.blocks.some((b: any) => b.type === 'mux')).toBe(true);
-    expect(diag.blocks.some((b: any) => b.type === 'demux')).toBe(true);
+    expect(diag.blocks.some((b: any) => b.type === 'Mux')).toBe(true);
+    expect(diag.blocks.some((b: any) => b.type === 'Demux')).toBe(true);
   });
 
   test('connections include mux→demux link', () => {
@@ -207,7 +207,7 @@ describe('simulate() - mux/demux in diagram JSON', () => {
 
     expect(capturedArgs.length).toBeGreaterThan(0);
     const diag = JSON.parse(capturedArgs[0]);
-    const muxBlock = diag.blocks.find((b: any) => b.type === 'mux');
+    const muxBlock = diag.blocks.find((b: any) => b.type === 'Mux');
     expect(muxBlock).toBeDefined();
     expect(muxBlock.params.Inputs).toBe(2);
   });
@@ -224,7 +224,7 @@ describe('simulate() - mux/demux in diagram JSON', () => {
     await simulate({ state, statusEl });
 
     const diag = JSON.parse(capturedArgs[0]);
-    const demuxBlock = diag.blocks.find((b: any) => b.type === 'demux');
+    const demuxBlock = diag.blocks.find((b: any) => b.type === 'Demux');
     expect(demuxBlock).toBeDefined();
     expect(demuxBlock.params.Outputs).toBe(3);
   });
@@ -232,10 +232,10 @@ describe('simulate() - mux/demux in diagram JSON', () => {
   test('returns done status when nflow.sim.run succeeds', async () => {
     installSimRpcBackend(() => JSON.stringify({ status: 'done', scopes: [] }));
 
-    const src = { id: 'c', type: 'constant', inputs: 0, outputs: 1, params: { Value: 1 } };
+    const src = { id: 'c', type: 'Constant', inputs: 0, outputs: 1, params: { Value: 1 } };
     const mux = makeMuxBlock('mux', 2);
     const dmx = makeDemuxBlock('dmx', 2);
-    const scope = { id: 'sc', type: 'scope', inputs: 1, outputs: 0, params: {} };
+    const scope = { id: 'sc', type: 'Scope', inputs: 1, outputs: 0, params: {} };
     const connections = [
       { from: 'c', to: 'mux', fromIndex: 0, toIndex: 0 },
       { from: 'c', to: 'mux', fromIndex: 0, toIndex: 1 },
@@ -273,15 +273,15 @@ describe('simulate() - scope data routed after mux/demux chain', () => {
       JSON.stringify({
         status: 'done',
         scopes: [
-          { id: 'sc', type: 'scope', times: scopeTimes, series: scopeSeries, connected: [] },
+          { id: 'sc', type: 'Scope', times: scopeTimes, series: scopeSeries, connected: [] },
         ],
       })
     );
 
-    const src = { id: 'c', type: 'constant', inputs: 0, outputs: 1, params: { Value: 7 } };
+    const src = { id: 'c', type: 'Constant', inputs: 0, outputs: 1, params: { Value: 7 } };
     const mux = makeMuxBlock('mux', 2);
     const dmx = makeDemuxBlock('dmx', 2);
-    const scope = { id: 'sc', type: 'scope', inputs: 1, outputs: 0, params: {} };
+    const scope = { id: 'sc', type: 'Scope', inputs: 1, outputs: 0, params: {} };
     const connections = [
       { from: 'c', to: 'mux', fromIndex: 0, toIndex: 0 },
       { from: 'c', to: 'mux', fromIndex: 0, toIndex: 1 },
@@ -321,7 +321,7 @@ describe('resizer → diagram serialization integration', () => {
     const mux = makeMuxBlock('mux', n);
     const cons = Array.from({ length: n }, (_, i) => ({
       id: `c${i}`,
-      type: 'constant',
+      type: 'Constant',
       inputs: 0,
       outputs: 1,
       params: { Value: i },
@@ -344,10 +344,10 @@ describe('resizer → diagram serialization integration', () => {
   test('demux with 5 outputs: diagram has outputs=5 and 5 connections come from demux', () => {
     const n = 5;
     const dmx = makeDemuxBlock('dmx', n);
-    const src = { id: 'src', type: 'constant', inputs: 0, outputs: 1, params: { Value: 1 } };
+    const src = { id: 'src', type: 'Constant', inputs: 0, outputs: 1, params: { Value: 1 } };
     const sinks = Array.from({ length: n }, (_, i) => ({
       id: `sc${i}`,
-      type: 'scope',
+      type: 'Scope',
       inputs: 1,
       outputs: 0,
       params: {},

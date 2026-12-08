@@ -69,21 +69,14 @@ const TO_WORKSPACE_FIELDS: FieldDef[] = [
   },
 ];
 //=============================================================================
-const LABEL_SINK_FIELDS: FieldDef[] = [
+const GOTO_FIELDS: FieldDef[] = [
   {
     key: FieldNames.kGotoTag,
-    label: 'Label name',
+    label: 'Goto tag',
     inputType: 'text',
     event: 'input',
     callUpdate: true,
     coerce: (el) => (el as HTMLInputElement).value.trim(),
-  },
-  {
-    key: FieldNames.kIsExternalPort,
-    label: 'Is external port',
-    inputType: 'checkbox',
-    event: 'change',
-    callUpdate: true,
   },
   {
     key: FieldNames.kShowNode,
@@ -95,22 +88,22 @@ const LABEL_SINK_FIELDS: FieldDef[] = [
 ];
 //=============================================================================
 export function renderSinks(block: Block, deps: BlockPanelDeps): boolean {
-  if (block.type === 'fileSink') {
+  if (block.type === 'ToFile') {
     renderGenericFieldsPanel(deps.inspectorBody, block, deps, FILE_SINK_FIELDS);
     return true;
   }
 
-  if (block.type === 'toWorkspace') {
+  if (block.type === 'ToWorkspace') {
     renderGenericFieldsPanel(deps.inspectorBody, block, deps, TO_WORKSPACE_FIELDS);
     return true;
   }
 
-  if (block.type === FieldNames.kLabelSink) {
-    renderGenericFieldsPanel(deps.inspectorBody, block, deps, LABEL_SINK_FIELDS);
+  if (block.type === FieldNames.kGotoType) {
+    renderGenericFieldsPanel(deps.inspectorBody, block, deps, GOTO_FIELDS);
     return true;
   }
 
-  if (block.type === 'terminator') {
+  if (block.type === 'Terminator') {
     renderStaticInspectorPanel(deps.inspectorBody, 'Terminate signal');
     return true;
   }

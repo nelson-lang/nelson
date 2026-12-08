@@ -7,8 +7,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-// Non-regression: ensure subsystem external ports are synthesized
-// into visible block ports when loading a diagram.
+// Non-regression: the Inport / Outport blocks of a subsystem's inner level are
+// synthesized into visible block ports when loading a diagram.
 //=============================================================================
 import { describe, beforeAll, test, expect } from 'vitest';
 import * as FieldNames from '../FieldNames.js';
@@ -22,7 +22,7 @@ describe('subsystem ports synthesis', () => {
     templates = await import('../../../dist/render/block/templates.js');
   });
 
-  test('createBlock synthesizes externalInputs/externalOutputs as visible ports', () => {
+  test('createBlock shows one port per inner Inport / Outport', () => {
     document.body.innerHTML = '';
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     const blockLayer = document.createElementNS('http://www.w3.org/2000/svg', 'g');
@@ -33,7 +33,7 @@ describe('subsystem ports synthesis', () => {
     svg.appendChild(overlayLayer);
 
     // minimal template for subsystem so createBlock can render
-    templates.blockTemplates.subsystem = {
+    templates.blockTemplates.SubSystem = {
       width: 100,
       height: 60,
       inputs: [],
@@ -69,12 +69,21 @@ describe('subsystem ports synthesis', () => {
       onConnectionError: () => {},
     });
 
+    const port = (id: string, type: string, n: number) => ({ id, type, params: { Port: n } });
     const subspec = {
-      externalInputs: [{ id: 'b10' }, { id: 'b7' }, { id: 'b9' }],
-      externalOutputs: [{ id: 'b6' }, { id: 'b33' }, { id: 'b34' }],
+      blocks: [
+        port('b10', FieldNames.kInportType, 1),
+        port('b7', FieldNames.kInportType, 2),
+        port('b9', FieldNames.kInportType, 3),
+        port('b6', FieldNames.kOutportType, 1),
+        port('b33', FieldNames.kOutportType, 2),
+        port('b34', FieldNames.kOutportType, 3),
+        { id: 'g', type: FieldNames.kGotoType, params: { GotoTag: 'A' } },
+      ],
+      connections: [],
     };
 
-    const blk = renderer.createBlock(FieldNames.kSubsystem, 10, 10, {
+    const blk = renderer.createBlock(FieldNames.kSubSystemType, 10, 10, {
       id: 'b_sub',
       params: { subsystem: subspec, width: 220, height: 160 },
     });
@@ -88,7 +97,7 @@ describe('subsystem ports synthesis', () => {
     expect(ins.length).toBe(3);
     expect(outs.length).toBe(3);
 
-    delete templates.blockTemplates.subsystem;
+    delete templates.blockTemplates.SubSystem;
   });
 });
 //=============================================================================

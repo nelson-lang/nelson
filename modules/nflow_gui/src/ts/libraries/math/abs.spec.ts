@@ -14,7 +14,7 @@ import path from 'path';
 let abs: any;
 beforeAll(async () => {
   const br = (await import('../../app/blocks-registry.js')).default;
-  abs = br.getDefinitions()['abs']?.render as any;
+  abs = br.getDefinitions()['Abs']?.render as any;
 });
 //=============================================================================
 function makeHelpers() {

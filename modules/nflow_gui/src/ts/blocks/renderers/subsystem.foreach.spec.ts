@@ -27,8 +27,18 @@ const makeDeps = () => {
 //=============================================================================
 const makeBlock = (params: Record<string, unknown> = {}) =>
   ({
-    type: 'subsystem',
-    params: { externalInputs: ['in1', 'in2'], externalOutputs: ['out1'], ...params },
+    type: 'SubSystem',
+    params: {
+      subsystem: {
+        blocks: [
+          { id: 'in1', type: 'Inport', params: { Port: 1 } },
+          { id: 'in2', type: 'Inport', params: { Port: 2 } },
+          { id: 'out1', type: 'Outport', params: { Port: 1 } },
+        ],
+        connections: [],
+      },
+      ...params,
+    },
   } as never);
 //=============================================================================
 const bodyOf = (deps: unknown) => (deps as { inspectorBody: HTMLElement }).inspectorBody;
@@ -83,46 +93,108 @@ describe('subsystem mask-parameters inspector', () => {
   beforeEach(() => {
     document.body.innerHTML = '';
   });
+  const paramsOf = (block: unknown) => (block as { params: Record<string, unknown> }).params;
+  const editMask = (parameters: unknown[]) => ({ parameters });
+  const edit = (name: string, value: unknown) => ({
+    name,
+    prompt: name,
+    type: 'edit',
+    evaluate: true,
+    tunable: true,
+    value,
+  });
+  const type = (input: HTMLInputElement, text: string) => {
+    input.value = text;
+    input.dispatchEvent(new Event('input'));
+  };
+
+  it('has no mask parameter list when the block is not masked', () => {
+    const deps = makeDeps();
+    renderSubsystem(makeBlock(), deps);
+    expect(bodyOf(deps).querySelector('[data-inspector-mask-rows]')).toBeNull();
+    expect(bodyOf(deps).querySelector('[data-inspector-mask-add]')).toBeNull();
+  });
 
   it('renders one row per existing mask parameter', () => {
     const deps = makeDeps();
-    const block = makeBlock({ maskParameters: { K: 5, Ti: 0.2 } });
+    const block = makeBlock({ mask: editMask([edit('K', 5), edit('Ti', 0.2)]) });
     renderSubsystem(block, deps);
     const rows = bodyOf(deps).querySelectorAll('.mask-param-row');
     expect(rows.length).toBe(2);
     const names = Array.from(
       bodyOf(deps).querySelectorAll<HTMLInputElement>('.mask-param-name')
     ).map((i) => i.value);
-    expect(names).toContain('K');
-    expect(names).toContain('Ti');
+    expect(names).toEqual(['K', 'Ti']);
+    const values = Array.from(
+      bodyOf(deps).querySelectorAll<HTMLInputElement>('.mask-param-value')
+    ).map((i) => i.value);
+    expect(values).toEqual(['5', '0.2']);
   });
 
-  it('adds a parameter and writes params.maskParameters', () => {
+  it('adds evaluated edit parameters to params.mask.parameters (number or text)', () => {
     const deps = makeDeps();
-    const block = makeBlock();
+    const block = makeBlock({ mask: editMask([]) });
     renderSubsystem(block, deps);
     const body = bodyOf(deps);
-    body.querySelector<HTMLButtonElement>('[data-inspector-mask-add]')!.click();
-    const row = body.querySelector('.mask-param-row')!;
-    const name = row.querySelector<HTMLInputElement>('.mask-param-name')!;
-    const value = row.querySelector<HTMLInputElement>('.mask-param-value')!;
-    name.value = 'Kp';
-    name.dispatchEvent(new Event('input'));
-    value.value = '2.5';
-    value.dispatchEvent(new Event('input'));
-    expect((block as { params: { maskParameters?: unknown } }).params.maskParameters).toEqual({
-      Kp: 2.5,
-    });
+    const add = body.querySelector<HTMLButtonElement>('[data-inspector-mask-add]')!;
+    add.click();
+    add.click();
+    const rows = body.querySelectorAll('.mask-param-row');
+    type(rows[0].querySelector<HTMLInputElement>('.mask-param-name')!, 'Kp');
+    type(rows[0].querySelector<HTMLInputElement>('.mask-param-value')!, '2.5');
+    type(rows[1].querySelector<HTMLInputElement>('.mask-param-name')!, 'w');
+    type(rows[1].querySelector<HTMLInputElement>('.mask-param-value')!, '2*pi');
+    expect(paramsOf(block).mask).toEqual({ parameters: [edit('Kp', 2.5), edit('w', '2*pi')] });
     expect(updatesOf(deps)).toHaveBeenCalled();
   });
 
-  it('removes a parameter and drops maskParameters when the last row goes', () => {
+  it('removes a parameter and keeps the mask when the last row goes', () => {
     const deps = makeDeps();
-    const block = makeBlock({ maskParameters: { K: 5 } });
+    const block = makeBlock({ mask: editMask([edit('K', 5)]) });
     renderSubsystem(block, deps);
     const body = bodyOf(deps);
     body.querySelector<HTMLButtonElement>('.mask-param-remove')!.click();
-    expect((block as { params: Record<string, unknown> }).params.maskParameters).toBeUndefined();
+    expect(paramsOf(block).mask).toEqual({ parameters: [] });
+  });
+
+  it('round-trips a mask: edits keep the fields the editor does not show', () => {
+    const deps = makeDeps();
+    const mask = {
+      type: 'Controller',
+      description: 'PI controller',
+      initialization: 'Kc = K;',
+      display: 'disp(K)',
+      parameters: [
+        { name: 'K', prompt: 'Gain', type: 'edit', evaluate: true, tunable: false, value: 5 },
+        { name: 'mode', prompt: 'mode', type: 'popup', options: ['a', 'b'], value: 'a' },
+        { name: 'v', prompt: 'v', type: 'edit', evaluate: true, tunable: true, value: [1, 2] },
+      ],
+    };
+    const block = makeBlock({ mask: JSON.parse(JSON.stringify(mask)) });
+    renderSubsystem(block, deps);
+    const body = bodyOf(deps);
+    const rows = body.querySelectorAll('.mask-param-row');
+    expect(rows.length).toBe(3);
+    // Editing the first value keeps the other parameters (and their values) as
+    // they were; the custom prompt of K stays, the prompt of 'mode' follows its
+    // new name.
+    type(rows[0].querySelector<HTMLInputElement>('.mask-param-value')!, '7');
+    type(rows[1].querySelector<HTMLInputElement>('.mask-param-name')!, 'kind');
+    expect(paramsOf(block).mask).toEqual({
+      ...mask,
+      parameters: [
+        { ...mask.parameters[0], value: 7 },
+        { ...mask.parameters[1], name: 'kind', prompt: 'kind' },
+        mask.parameters[2],
+      ],
+    });
+    // A rendered value of the edited mask reads back the same.
+    const again = makeDeps();
+    renderSubsystem(block, again);
+    const values = Array.from(
+      bodyOf(again).querySelectorAll<HTMLInputElement>('.mask-param-value')
+    ).map((i) => i.value);
+    expect(values).toEqual(['7', 'a', '[1,2]']);
   });
 });
 //=============================================================================

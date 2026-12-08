@@ -24,6 +24,9 @@ import {
   engineNativeBlockLabel,
   isEngineNativeBlockType,
 } from '../../libraries/engine-native-blocks.js';
+import { isDashboardType } from '../../blocks/dashboard-types.js';
+import { instancePortCount } from '../../blocks/port-rebuild.js';
+import { isPortBlockType, nextPortNumber } from '../../utils/subsystem-ports.js';
 //=============================================================================
 function engineNativeTemplate(type: string, options: any) {
   const inputCount = Math.max(0, Math.trunc(Number(options.inputs) || 0));
@@ -164,20 +167,25 @@ export function makeBlockCreation(ctx: RendererCtx) {
       if (Array.isArray(params[key])) params[key] = [...params[key]];
     });
     if (!params._visible || typeof params._visible !== 'object') params._visible = {};
+    // An Inport / Outport added by an edit (no id: not a load nor a rebuild)
+    // becomes the last port of its level: Port = max + 1.
+    if (!options.id && isPortBlockType(typeKey)) {
+      params[FieldNames.kPort] = nextPortNumber(Array.from(ctx.state.blocks.values()), typeKey);
+    }
     let blockWidth = template.width;
     let blockHeight = template.height;
     let dynamicInputs: any = null;
     let dynamicOutputs: any = null;
     if (
-      type === 'scope' ||
+      type === 'Scope' ||
       type === 'xyScope' ||
       type === 'xyzScope' ||
       type === 'comment' ||
-      type === 'display' ||
+      type === 'Display' ||
       type === FieldNames.kToggleSwitch ||
-      type === 'constant' ||
-      type === 'gain' ||
-      type === FieldNames.kSubsystem
+      type === 'Constant' ||
+      type === 'Gain' ||
+      type === FieldNames.kSubSystemType
     ) {
       const paramWidth = Number(params.width);
       const paramHeight = Number(params.height);
@@ -204,42 +212,40 @@ export function makeBlockCreation(ctx: RendererCtx) {
         ? probe.dynamicOutputs.map((p: any) => ({ ...p }))
         : null;
     }
-    if (type === 'gain') {
+    if (type === 'Gain') {
       dynamicInputs = [{ x: 0, y: blockHeight / 2, side: 'left' }];
     }
-    if (type === 'constant' || type === 'gain') {
+    if (type === 'Constant' || type === 'Gain') {
       dynamicOutputs = [{ x: blockWidth, y: blockHeight / 2, side: 'right' }];
     }
-    // If no explicit serialized `ports` were provided, but this block is a
-    // `subsystem` with `externalInputs`/`externalOutputs`, synthesize port
-    // positions so the host block displays the same ports as the subsystem.
+    // Without serialized `ports`, a SubSystem with an inner diagram shows one
+    // port per Inport / Outport of that diagram (instancePortCount).
     try {
-      const subs: any = (params && (params as any).subsystem) || null;
-      if (!Array.isArray((options as any).ports) && subs && typeof subs === 'object') {
-        const extIns = Array.isArray(subs.externalInputs) ? subs.externalInputs : [];
-        const extOuts = Array.isArray(subs.externalOutputs) ? subs.externalOutputs : [];
-        if (Array.isArray(subs.externalInputs) || Array.isArray(subs.externalOutputs)) {
-          // Same 20 px pitch as every other block while it fits; a subsystem
-          // with more ports than that spreads them evenly instead.
-          const makeY = (i: number, n: number) =>
-            20 * (n + 1) <= blockHeight
-              ? blockHeight / 2 + (i - (n - 1) / 2) * 20
-              : Math.round(((i + 1) * blockHeight) / (n + 1));
-          dynamicInputs = extIns.map((_: any, idx: number) => ({
-            x: 0,
-            y: makeY(idx, extIns.length),
-            side: 'left',
-            wireX: 0,
-            wireY: makeY(idx, extIns.length),
-          }));
-          dynamicOutputs = extOuts.map((_: any, idx: number) => ({
-            x: blockWidth,
-            y: makeY(idx, extOuts.length),
-            side: 'right',
-            wireX: blockWidth,
-            wireY: makeY(idx, extOuts.length),
-          }));
-        }
+      const counts =
+        typeKey === FieldNames.kSubSystemType && !Array.isArray((options as any).ports)
+          ? instancePortCount({ type: typeKey, params })
+          : null;
+      if (counts) {
+        // Same 20 px pitch as every other block while it fits; a subsystem
+        // with more ports than that spreads them evenly instead.
+        const makeY = (i: number, n: number) =>
+          20 * (n + 1) <= blockHeight
+            ? blockHeight / 2 + (i - (n - 1) / 2) * 20
+            : Math.round(((i + 1) * blockHeight) / (n + 1));
+        dynamicInputs = Array.from({ length: counts.inputs }, (_, idx: number) => ({
+          x: 0,
+          y: makeY(idx, counts.inputs),
+          side: 'left',
+          wireX: 0,
+          wireY: makeY(idx, counts.inputs),
+        }));
+        dynamicOutputs = Array.from({ length: counts.outputs }, (_, idx: number) => ({
+          x: blockWidth,
+          y: makeY(idx, counts.outputs),
+          side: 'right',
+          wireX: blockWidth,
+          wireY: makeY(idx, counts.outputs),
+        }));
       }
     } catch (_e) {
       // ignore synthesis failures and fall back to template defaults
@@ -342,17 +348,17 @@ export function makeBlockCreation(ctx: RendererCtx) {
       throw e;
     }
     if (
-      (type === 'expression' || type === 'tf' || type === 'dtf') &&
+      (type === 'Fcn' || type === 'TransferFcn' || type === 'DiscreteTransferFcn') &&
       !params.width &&
       !params.height
     )
       (ctx as any).resizeUserFuncFromLabel?.(block, { force: true });
-    const dragHeight = type === 'scope' ? 24 : block.height;
-    const minDragSize = type === 'sum' || type === 'mult' ? 0 : 80;
-    const dragWidth = type === 'scope' ? block.width : Math.max(block.width, minDragSize);
-    const dragBoxHeight = type === 'scope' ? dragHeight : Math.max(dragHeight, minDragSize);
-    const dragX = type === 'scope' ? 0 : (block.width - dragWidth) / 2;
-    const dragY = type === 'scope' ? 0 : (block.height - dragBoxHeight) / 2;
+    const dragHeight = type === 'Scope' ? 24 : block.height;
+    const minDragSize = type === 'Sum' || type === 'Product' ? 0 : 80;
+    const dragWidth = type === 'Scope' ? block.width : Math.max(block.width, minDragSize);
+    const dragBoxHeight = type === 'Scope' ? dragHeight : Math.max(dragHeight, minDragSize);
+    const dragX = type === 'Scope' ? 0 : (block.width - dragWidth) / 2;
+    const dragY = type === 'Scope' ? 0 : (block.height - dragBoxHeight) / 2;
     const dragRect = createSvgElement('rect', {
       x: dragX,
       y: dragY,
@@ -360,7 +366,7 @@ export function makeBlockCreation(ctx: RendererCtx) {
       height: dragBoxHeight,
       class: 'drag-handle',
     });
-    if (type.startsWith('dashboard')) group.insertBefore(dragRect, group.firstChild);
+    if (isDashboardType(type)) group.insertBefore(dragRect, group.firstChild);
     else group.appendChild(dragRect);
     block.dragRect = dragRect;
     inputSpecs.forEach((port: any, index: number) => {
@@ -452,12 +458,12 @@ export function makeBlockCreation(ctx: RendererCtx) {
 
     (ctx as any).blockLayer.appendChild(group);
     (ctx.state as any).blocks.set(id, block);
-    if (type === 'scope' || type === 'xyScope' || type === 'xyzScope')
+    if (type === 'Scope' || type === 'xyScope' || type === 'xyzScope')
       (ctx as any).updateScopeLayout?.(block);
     else if (type === 'comment') (ctx as any).updateCommentLayout?.(block);
-    else if (type === 'display') (ctx as any).updateDisplayLayout?.(block);
+    else if (type === 'Display') (ctx as any).updateDisplayLayout?.(block);
     else if (type === FieldNames.kToggleSwitch) (ctx as any).updateToggleLayout?.(block);
-    if (type === 'constant' || type === 'gain') (ctx as any).updateBlockLabel?.(block);
+    if (type === 'Constant' || type === 'Gain') (ctx as any).updateBlockLabel?.(block);
     (ctx as any).updateBlockTransform?.(block);
     (ctx as any).enableDrag?.(block, dragRect);
     (ctx as any).enableSelection?.(block, dragRect);

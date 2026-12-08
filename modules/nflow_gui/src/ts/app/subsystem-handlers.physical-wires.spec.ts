@@ -49,7 +49,7 @@ beforeEach(() => {
 test('openSubsystemFromBlock forwards the inner physicalWires to loadDiagram', async () => {
   const host = {
     id: 900,
-    type: FieldNames.kSubsystem,
+    type: FieldNames.kSubSystemType,
     params: {
       name: 'RC',
       subsystem: {
@@ -57,11 +57,10 @@ test('openSubsystemFromBlock forwards the inner physicalWires to loadDiagram', a
         blocks: [
           { id: 'R1', type: 'Resistor', params: { R: 1 } },
           { id: 'C1', type: 'Capacitor', params: { C: 1 } },
-          { id: 'yo', type: FieldNames.kLabelSink, params: { isExternalPort: true, name: 'vc' } },
+          { id: 'yo', type: FieldNames.kOutportType, params: { Port: 1, name: 'vc' } },
         ],
         connections: [],
         physicalWires: [{ pins: ['R1.n', 'C1.p'] }, { pins: ['R1.p', 'C1.n'] }],
-        externalOutputs: [{ id: 'yo', name: 'vc' }],
       },
     },
   };
@@ -77,7 +76,7 @@ test('buildSubsystemSpec preserves inner physical wires', () => {
     name: 'RC',
     blocks: [
       { id: 'R1', type: 'Resistor', params: {} },
-      { id: 'yo', type: FieldNames.kLabelSink, params: { isExternalPort: true, name: 'vc' } },
+      { id: 'yo', type: FieldNames.kOutportType, params: { Port: 1, name: 'vc' } },
     ],
     connections: [],
     physicalWires: [{ pins: ['R1.p', 'R1.n'] }],

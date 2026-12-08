@@ -8,10 +8,10 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 import { multResizer, multRenderer } from './blocks';
-import { desiredPortCounts } from '../../blocks/port-rebuild';
+import { instancePortCount } from '../../blocks/port-rebuild';
 test('product renders all configured input ports', () => {
   const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-  const block: any = { type: 'mult', params: { Inputs: 5 }, group };
+  const block: any = { type: 'Product', params: { Inputs: 5 }, group };
   multResizer(block);
   multRenderer(block, {
     createSvgElement: (tag: string, attrs: Record<string, string>, content?: string) => {
@@ -23,12 +23,12 @@ test('product renders all configured input ports', () => {
   });
   expect(block.dynamicInputs).toHaveLength(5);
   expect(group.querySelectorAll('text')).toHaveLength(5);
-  expect(desiredPortCounts(block)).toEqual({ inputs: 5, outputs: 1 });
+  expect(instancePortCount(block)).toEqual({ inputs: 5, outputs: 1 });
 });
 
 test('product shows the operation for each connected input', () => {
   const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-  const block: any = { type: 'mult', params: { Inputs: '*/*' }, group };
+  const block: any = { type: 'Product', params: { Inputs: '*/*' }, group };
   multResizer(block);
   multRenderer(block, {
     createSvgElement: (tag: string, attrs: Record<string, string>, content?: string) => {
@@ -44,12 +44,12 @@ test('product shows the operation for each connected input', () => {
     '÷',
     '×',
   ]);
-  expect(desiredPortCounts(block)).toEqual({ inputs: 3, outputs: 1 });
+  expect(instancePortCount(block)).toEqual({ inputs: 3, outputs: 1 });
 });
 
 test('matrix product supports a single inverse input', () => {
-  const block: any = { type: 'mult', params: { Inputs: '/', Multiplication: 'Matrix(*)' } };
+  const block: any = { type: 'Product', params: { Inputs: '/', Multiplication: 'Matrix(*)' } };
   multResizer(block);
   expect(block.dynamicInputs).toHaveLength(1);
-  expect(desiredPortCounts(block)).toEqual({ inputs: 1, outputs: 1 });
+  expect(instancePortCount(block)).toEqual({ inputs: 1, outputs: 1 });
 });

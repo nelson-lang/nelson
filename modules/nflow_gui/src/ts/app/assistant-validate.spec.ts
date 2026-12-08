@@ -31,9 +31,9 @@ beforeEach(() => {
         id: 'builtin.math',
         library: {
           blocks: [
-            { type: 'constant', inputs: [], outputs: [{}] },
-            { type: 'gain', inputs: [{}], outputs: [{}] },
-            { type: 'scope', inputs: [{}], outputs: [] },
+            { type: 'Constant', inputs: [], outputs: [{}] },
+            { type: 'Gain', inputs: [{}], outputs: [{}] },
+            { type: 'Scope', inputs: [{}], outputs: [] },
           ],
         },
       },
@@ -67,9 +67,9 @@ beforeEach(() => {
 test('no issues for a fully wired signal model', () => {
   const doc = {
     blocks: [
-      { id: 'Src', type: 'constant' },
-      { id: 'K', type: 'gain' },
-      { id: 'Scope', type: 'scope' },
+      { id: 'Src', type: 'Constant' },
+      { id: 'K', type: 'Gain' },
+      { id: 'Scope', type: 'Scope' },
     ],
     connections: [
       { from: 'Src', to: 'K', fromIndex: 0, toIndex: 0 },
@@ -83,9 +83,9 @@ test('no issues for a fully wired signal model', () => {
 test('flags a block whose signal input is left dangling', () => {
   const doc = {
     blocks: [
-      { id: 'Src', type: 'constant' },
-      { id: 'K', type: 'gain' },
-      { id: 'Scope', type: 'scope' },
+      { id: 'Src', type: 'Constant' },
+      { id: 'K', type: 'Gain' },
+      { id: 'Scope', type: 'Scope' },
     ],
     // K feeds the scope, but nothing feeds K.
     connections: [{ from: 'K', to: 'Scope', fromIndex: 0, toIndex: 0 }],
@@ -94,7 +94,7 @@ test('flags a block whose signal input is left dangling', () => {
   const issues = validateBuiltModel(doc);
   expect(issues).toHaveLength(1);
   expect(issues[0]).toContain('"K"');
-  expect(issues[0]).toContain('gain');
+  expect(issues[0]).toContain('Gain');
 });
 //=============================================================================
 test('flags a physical model left on a non-DAE solver', () => {
@@ -133,7 +133,7 @@ test('acausal pin blocks and dashboards are not flagged for missing inputs', () 
 //=============================================================================
 test('stays quiet when no libraries are loaded (cannot resolve ports)', () => {
   librariesRef.map = new Map();
-  const doc = { blocks: [{ id: 'K', type: 'gain' }], connections: [], solver: 'discrete' };
+  const doc = { blocks: [{ id: 'K', type: 'Gain' }], connections: [], solver: 'discrete' };
   expect(validateBuiltModel(doc)).toEqual([]);
 });
 //=============================================================================

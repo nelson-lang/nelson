@@ -82,8 +82,8 @@ test('moveWireCorner via pointer events updates connection points', async () => 
     onConnectionError: () => {},
   });
 
-  const a = api.createBlock('constant', 10, 10, { id: 'm1', params: { value: 1 } });
-  const b = api.createBlock('constant', 120, 40, { id: 'm2', params: { value: 2 } });
+  const a = api.createBlock('Constant', 10, 10, { id: 'm1', params: { value: 1 } });
+  const b = api.createBlock('Constant', 120, 40, { id: 'm2', params: { value: 2 } });
   const conn = api.createConnection(a.id, b.id, 0, 0);
   expect(conn).toBeTruthy();
 

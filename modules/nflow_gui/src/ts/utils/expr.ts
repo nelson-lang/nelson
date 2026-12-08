@@ -40,6 +40,10 @@ const lexExpr = (expr: unknown): Token[] => {
       i += 1;
       continue;
     }
+    if (ch === '%') {
+      while (i < input.length && input[i] !== '\n') i += 1;
+      continue;
+    }
     if (/[0-9.]/.test(ch)) {
       const start = i;
       i += 1;
@@ -60,7 +64,18 @@ const lexExpr = (expr: unknown): Token[] => {
       tokens.push({ type: 'ident', value: name });
       continue;
     }
-    if ('+-*/%^(),'.includes(ch)) {
+    const two = input.slice(i, i + 2);
+    if (['==', '~=', '<=', '>=', '&&', '||'].includes(two)) {
+      tokens.push({ type: 'op', value: two });
+      i += 2;
+      continue;
+    }
+    if ('<>&|~'.includes(ch)) {
+      tokens.push({ type: 'op', value: ch });
+      i += 1;
+      continue;
+    }
+    if ('+-*/^(),'.includes(ch)) {
       if (ch === '(') tokens.push({ type: 'lparen' });
       else if (ch === ')') tokens.push({ type: 'rparen' });
       else if (ch === ',') tokens.push({ type: 'comma' });
@@ -74,13 +89,23 @@ const lexExpr = (expr: unknown): Token[] => {
 };
 //=============================================================================
 const opInfo: Record<string, { prec: number; assoc: 'left' | 'right'; arity: number }> = {
-  '^': { prec: 4, assoc: 'right', arity: 2 },
-  neg: { prec: 3, assoc: 'right', arity: 1 },
-  '*': { prec: 2, assoc: 'left', arity: 2 },
-  '/': { prec: 2, assoc: 'left', arity: 2 },
-  '%': { prec: 2, assoc: 'left', arity: 2 },
-  '+': { prec: 1, assoc: 'left', arity: 2 },
-  '-': { prec: 1, assoc: 'left', arity: 2 },
+  '^': { prec: 9, assoc: 'left', arity: 2 },
+  neg: { prec: 8, assoc: 'right', arity: 1 },
+  '~': { prec: 8, assoc: 'right', arity: 1 },
+  '*': { prec: 7, assoc: 'left', arity: 2 },
+  '/': { prec: 7, assoc: 'left', arity: 2 },
+  '+': { prec: 6, assoc: 'left', arity: 2 },
+  '-': { prec: 6, assoc: 'left', arity: 2 },
+  '==': { prec: 5, assoc: 'left', arity: 2 },
+  '~=': { prec: 5, assoc: 'left', arity: 2 },
+  '<': { prec: 5, assoc: 'left', arity: 2 },
+  '<=': { prec: 5, assoc: 'left', arity: 2 },
+  '>': { prec: 5, assoc: 'left', arity: 2 },
+  '>=': { prec: 5, assoc: 'left', arity: 2 },
+  '&': { prec: 4, assoc: 'left', arity: 2 },
+  '|': { prec: 3, assoc: 'left', arity: 2 },
+  '&&': { prec: 2, assoc: 'left', arity: 2 },
+  '||': { prec: 1, assoc: 'left', arity: 2 },
 };
 //=============================================================================
 type RpnToken =
@@ -144,6 +169,8 @@ const shuntingYard = (tokens: Token[]): RpnToken[] => {
           prevType === 'comma')
       ) {
         op = 'neg';
+      }
+      if (op === 'neg' || op === '~') {
         if (
           parenStack.length &&
           parenStack[parenStack.length - 1].isFunc &&
@@ -154,6 +181,12 @@ const shuntingYard = (tokens: Token[]): RpnToken[] => {
       }
       const info = opInfo[op];
       if (!info) return [];
+      if (info.arity === 1) {
+        // A prefix operator never pops: it applies to what follows.
+        opStack.push({ type: 'op', value: op });
+        prevType = 'op';
+        continue;
+      }
       while (opStack.length) {
         const top = opStack[opStack.length - 1] as OpStackItem | undefined;
         if (!top || (top as OpStackItem).type !== 'op') break;
@@ -316,6 +349,14 @@ const evalFunction: Record<string, (...args: number[]) => number> = {
   log2: Math.log2,
   sinc,
   clamp: (value: number, min: number, max: number) => Math.min(Math.max(value, min), max),
+  fix: Math.trunc,
+  hypot: Math.hypot,
+  rem: (a: number, b: number) => a % b,
+  mod: (a: number, b: number) => {
+    if (b === 0) return a;
+    const r = a % b;
+    return r !== 0 && r < 0 !== b < 0 ? r + b : r;
+  },
 };
 //=============================================================================
 const evalAst = (node: AstNode, variables: Record<string, unknown>): number => {
@@ -327,6 +368,10 @@ const evalAst = (node: AstNode, variables: Record<string, unknown>): number => {
   }
   if (node.type === 'op') {
     if (node.op === 'neg') return -evalAst(node.arg || null, variables);
+    if (node.op === '~') {
+      const arg = evalAst(node.arg || null, variables);
+      return Number.isNaN(arg) ? NaN : arg === 0 ? 1 : 0;
+    }
     const left = evalAst(node.left || null, variables);
     const right = evalAst(node.right || null, variables);
     if (!Number.isFinite(left) || !Number.isFinite(right)) return NaN;
@@ -339,10 +384,26 @@ const evalAst = (node: AstNode, variables: Record<string, unknown>): number => {
         return left * right;
       case '/':
         return left / right;
-      case '%':
-        return left % right;
       case '^':
         return Math.pow(left, right);
+      case '==':
+        return left === right ? 1 : 0;
+      case '~=':
+        return left !== right ? 1 : 0;
+      case '<':
+        return left < right ? 1 : 0;
+      case '<=':
+        return left <= right ? 1 : 0;
+      case '>':
+        return left > right ? 1 : 0;
+      case '>=':
+        return left >= right ? 1 : 0;
+      case '&':
+      case '&&':
+        return left !== 0 && right !== 0 ? 1 : 0;
+      case '|':
+      case '||':
+        return left !== 0 || right !== 0 ? 1 : 0;
     }
   }
   if (node.type === 'func') {
@@ -382,16 +443,29 @@ const FORMATTERS: Record<string, (a: string[]) => string> = {
     a.length === 2 ? `${a[0]}^{${a[1]}}` : `\\operatorname{pow}${parenthesize(a.join(', '), true)}`,
 };
 //=============================================================================
+const LATEX_RELATIONS: Record<string, string> = {
+  '==': '=',
+  '~=': '\\neq',
+  '<': '<',
+  '<=': '\\leq',
+  '>': '>',
+  '>=': '\\geq',
+  '&': '\\land',
+  '&&': '\\land',
+  '|': '\\lor',
+  '||': '\\lor',
+};
 const escapeLatexText = (text: unknown) => String(text).replace(/_/g, '\\_');
 const precedenceOf = (node: AstNode) => {
   if (!node) return 0;
   if (node.type === 'number' || node.type === 'ident') return 5;
   if (node.type === 'func') return 4;
   if (node.type === 'op') {
-    if (node.op === 'neg') return 3;
+    if (node.op === 'neg' || node.op === '~') return 3;
     if (node.op === '^') return 3;
     if (node.op === '*' || node.op === '/') return 2;
-    return 1;
+    if (node.op === '+' || node.op === '-') return 1;
+    return 0.5;
   }
   return 0;
 };
@@ -424,6 +498,10 @@ const formatLatex = (node: AstNode, parentPrec = 0, parentOp: string | null = nu
       const inner = formatLatex(node.arg || null, prec, 'neg');
       return parenthesize(`-${inner}`, prec < parentPrec);
     }
+    if (node.op === '~') {
+      const inner = formatLatex(node.arg || null, prec, '~');
+      return parenthesize(`\\lnot ${inner}`, prec < parentPrec);
+    }
     const left = formatLatex(node.left || null, prec, node.op);
     const right = formatLatex(node.right || null, prec, node.op);
     let expr = '';
@@ -442,6 +520,9 @@ const formatLatex = (node: AstNode, parentPrec = 0, parentOp: string | null = nu
         break;
       case '^':
         expr = `${left}^{${right}}`;
+        break;
+      default:
+        expr = `${left} ${LATEX_RELATIONS[node.op] || node.op} ${right}`;
         break;
     }
     const needsWrap = prec < parentPrec || (parentOp === '^' && node.op === '^');

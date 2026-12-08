@@ -33,7 +33,7 @@ describe('library-manager mounting', () => {
       id: 'builtin.source',
       title: 'Source',
       version: '1.0.0',
-      blocks: [{ type: 'constant' }],
+      blocks: [{ type: 'Constant' }],
     });
     getDiscoveredManifests().set('custom.library', {
       id: 'custom.library',

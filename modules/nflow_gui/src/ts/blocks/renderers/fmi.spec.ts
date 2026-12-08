@@ -53,7 +53,7 @@ describe('renderFmi', () => {
 
   it('ignores non-FMU blocks', () => {
     const { deps } = makeDeps();
-    expect(renderFmi({ type: 'constant', params: {} } as any, deps)).toBe(false);
+    expect(renderFmi({ type: 'Constant', params: {} } as any, deps)).toBe(false);
   });
 
   it('renders a Browse FMU button for the fmu block', () => {

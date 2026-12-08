@@ -14,7 +14,7 @@ import path from 'path';
 let scope: any;
 beforeAll(async () => {
   const br = (await import('../../app/blocks-registry.js')).default;
-  scope = br.getDefinitions()['scope']?.render as any;
+  scope = br.getDefinitions()['Scope']?.render as any;
 });
 //=============================================================================
 const ns = 'http://www.w3.org/2000/svg';

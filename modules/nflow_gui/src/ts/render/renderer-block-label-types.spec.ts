@@ -32,7 +32,7 @@ describe('applyBlockTypeLabels', () => {
     group.appendChild(makeText()); // texts[0]
     const t1 = makeText();
     group.appendChild(t1);
-    const block: any = makeBlock('step', { Time: 2.5 });
+    const block: any = makeBlock('Step', { Time: 2.5 });
     (block as any).group = group;
 
     applyBlockTypeLabels(block, makeCtx());
@@ -45,7 +45,7 @@ describe('applyBlockTypeLabels', () => {
     group.appendChild(makeText());
     const t1 = makeText();
     group.appendChild(t1);
-    const block: any = makeBlock('ramp', { slope: 2, start: 0.5 });
+    const block: any = makeBlock('Ramp', { slope: 2, start: 0.5 });
     (block as any).group = group;
 
     applyBlockTypeLabels(block, makeCtx());
@@ -73,7 +73,7 @@ describe('applyBlockTypeLabels', () => {
     const t2 = makeText();
     group.appendChild(t1);
     group.appendChild(t2);
-    const block: any = makeBlock('sine', { Amplitude: 1, Frequency: 50, Phase: 0 });
+    const block: any = makeBlock('Sin', { Amplitude: 1, Frequency: 50, Phase: 0 });
     (block as any).group = group;
 
     applyBlockTypeLabels(block, makeCtx());
@@ -103,7 +103,7 @@ describe('applyBlockTypeLabels', () => {
     group.appendChild(makeText());
     const t1 = makeText();
     group.appendChild(t1);
-    const block: any = makeBlock('noise', { Amplitude: 0.5 });
+    const block: any = makeBlock('UniformRandomNumber', { Amplitude: 0.5 });
     (block as any).group = group;
 
     applyBlockTypeLabels(block, makeCtx());
@@ -129,7 +129,7 @@ describe('applyBlockTypeLabels', () => {
     const mathGroup = document.createElementNS(ns, 'g');
     mathGroup.setAttribute('class', 'nf-userfunc-formula');
     group.appendChild(mathGroup);
-    const block: any = makeBlock('expression', { expr: 'sin(u)' });
+    const block: any = makeBlock('Fcn', { expr: 'sin(u)' });
     (block as any).group = group;
 
     applyBlockTypeLabels(block, ctx);
@@ -142,7 +142,7 @@ describe('applyBlockTypeLabels', () => {
     const mathGroup = document.createElementNS(ns, 'g');
     mathGroup.setAttribute('class', 'nf-pid-formula');
     group.appendChild(mathGroup);
-    const block: any = makeBlock('pid', {});
+    const block: any = makeBlock('PID1dof', {});
     (block as any).group = group;
     expect(() => applyBlockTypeLabels(block, makeCtx())).not.toThrow();
   });
@@ -159,7 +159,7 @@ test('gain formula is refreshed and fitted when its parameter changes', () => {
   const formula = makeGroup();
   formula.classList.add('nf-gain-formula');
   group.appendChild(formula);
-  const block: any = makeBlock('gain', { Gain: '123456789' });
+  const block: any = makeBlock('Gain', { Gain: '123456789' });
   block.group = group;
   const ctx = makeCtx({ scaleMathToFit: vi.fn(), positionGainMath: vi.fn() });
   applyBlockTypeLabels(block, ctx);

@@ -11,26 +11,25 @@ import { vi } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 //=============================================================================
-let pid: any;
+let sine: any;
 beforeAll(async () => {
   const br = (await import('../../app/blocks-registry.js')).default;
-  pid = br.getDefinitions()['pid']?.render as any;
+  sine = br.getDefinitions()['Sin']?.render as any;
 });
 //=============================================================================
-function makeHelpers() {
-  const svgRect = vi.fn(() => document.createElement('div'));
-  const createSvgElement = vi.fn(() => document.createElement('div'));
-  const renderTeXMath = vi.fn();
-  return { svgRect, createSvgElement, renderTeXMath } as any;
-}
-//=============================================================================
-test('pid renderer calls helpers', () => {
-  const h = makeHelpers();
+test('sine renderer calls renderSourcePlot or appends a graphic element', () => {
+  const renderSourcePlot = vi.fn();
+  const helpers: any = { renderSourcePlot };
   const g = document.createElement('div');
-  const b: any = { group: g, width: 26, height: 14 };
-  pid(b, h);
-  expect(h.svgRect).toHaveBeenCalled();
-  expect(h.createSvgElement).toHaveBeenCalled();
-  expect(h.renderTeXMath).toHaveBeenCalled();
+  const b: any = { group: g, width: 80, height: 32 };
+  sine(b, helpers);
+  const called = !!(
+    renderSourcePlot &&
+    (renderSourcePlot as any).mock &&
+    (renderSourcePlot as any).mock.calls.length > 0
+  );
+  const hasImage = !!g.querySelector('image') || !!g.querySelector('img');
+  const hasPath = !!g.querySelector('path');
+  expect(called || hasImage || hasPath).toBeTruthy();
 });
 //=============================================================================

@@ -42,7 +42,7 @@ describe('trigFunctionResizer', () => {
 });
 //=============================================================================
 describe('mathFunctionResizer', () => {
-  test.each(['exp', 'log', '10^u', 'square', 'sqrt', 'reciprocal'])(
+  test.each(['exp', 'log', '10^u', 'log10', 'magnitude^2', 'square', 'conj', 'reciprocal'])(
     'unary function %s: 1 input',
     (fn) => {
       const probe: any = { params: { Function: fn } };
@@ -68,10 +68,10 @@ describe('mathFunctionResizer', () => {
 //=============================================================================
 describe('math blockDefinitions', () => {
   test('exports resizers and preserves manifest renderers', () => {
-    expect(typeof blockDefinitions.trigFunction.resize).toBe('function');
-    expect(typeof blockDefinitions.mathFunction.resize).toBe('function');
-    expect(typeof blockDefinitions.trigFunction.render).toBe('function');
-    expect(typeof blockDefinitions.mathFunction.render).toBe('function');
+    expect(typeof blockDefinitions.Trigonometry.resize).toBe('function');
+    expect(typeof blockDefinitions.Math.resize).toBe('function');
+    expect(typeof blockDefinitions.Trigonometry.render).toBe('function');
+    expect(typeof blockDefinitions.Math.render).toBe('function');
   });
 });
 //=============================================================================

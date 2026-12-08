@@ -46,7 +46,7 @@ test('refreshBlockTemplates picks up fake tf template and createBlock renders ma
     manifest: { id: 'fake.lib' },
     library: { id: 'fake.lib', title: 'Fake' },
     createTemplates: (helpers: any) => ({
-      tf: {
+      TransferFcn: {
         width: template.width,
         height: template.height,
         inputs: template.inputs,
@@ -99,7 +99,10 @@ test('refreshBlockTemplates picks up fake tf template and createBlock renders ma
     onConnectionError: () => {},
   });
 
-  const blk = r.createBlock('tf', 10, 10, { id: 'b1', params: { num: [1, 2], den: [1, 3] } });
+  const blk = r.createBlock('TransferFcn', 10, 10, {
+    id: 'b1',
+    params: { num: [1, 2], den: [1, 3] },
+  });
   expect(blk).not.toBeNull();
   const stored = state.blocks.get('b1');
   expect(stored).toBeTruthy();
@@ -108,7 +111,7 @@ test('refreshBlockTemplates picks up fake tf template and createBlock renders ma
   const fo = mathGroup.querySelector('foreignObject');
   expect(fo).not.toBeNull();
 
-  const blk2 = r.createBlock('tf', 20, 20, {
+  const blk2 = r.createBlock('TransferFcn', 20, 20, {
     id: 'b2',
     params: { num: ['+x', '-2', '3'], den: ['0', '1'] },
   });
@@ -117,7 +120,10 @@ test('refreshBlockTemplates picks up fake tf template and createBlock renders ma
   expect(mathGroup2).not.toBeNull();
   const html = mathGroup2.innerHTML || '';
   expect(html.length).toBeGreaterThan(0);
-  const blk3 = r.createBlock('tf', 30, 30, { id: 'b3', params: { num: [0, 0, 0], den: [] } });
+  const blk3 = r.createBlock('TransferFcn', 30, 30, {
+    id: 'b3',
+    params: { num: [0, 0, 0], den: [] },
+  });
   expect(state.blocks.get('b3')).toBeTruthy();
   const mathGroup3 = state.blocks.get('b3').group.querySelector('.nf-tf-formula');
   expect(mathGroup3).not.toBeNull();

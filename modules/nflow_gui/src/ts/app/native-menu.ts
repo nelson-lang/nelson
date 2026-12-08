@@ -61,7 +61,7 @@ export function nflowNativeMenuDescriptor(): NativeMenuDescriptor {
           action('Open...', 'open', 'cmd+o'),
           { label: t('Open Recent'), items: recentItems() },
           separator(),
-          action('Open SSP...', 'openSsp'),
+          action('Import...', 'import'),
           action('Import FMU...', 'importFmu'),
           separator(),
           action('Save', 'save', 'cmd+s'),

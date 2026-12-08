@@ -33,7 +33,7 @@ for (const dir of BUILTIN_DIRS) {
   const templates = loader.buildAllBlockTemplates({});
   console.log('templates count:', Object.keys(templates).length);
   console.log('sample templates:', Object.keys(templates).slice(0,50));
-  console.log('has gain:', Object.prototype.hasOwnProperty.call(templates, 'gain'));
+  console.log('has gain:', Object.prototype.hasOwnProperty.call(templates, 'Gain'));
   // refresh blockTemplates in the templates module (like the tests do)
   const tpl = await import('../dist/render/block/templates.js');
   tpl.refreshBlockTemplates();
@@ -69,7 +69,7 @@ for (const dir of BUILTIN_DIRS) {
   };
 
   const renderer = createRenderer({ svg, blockLayer, wireLayer, overlayLayer, state, onSelectBlock: () => { }, onSelectConnection: () => { }, onOpenSubsystem: () => { }, onConnectionError: () => { } });
-  const a = renderer.createBlock('constant', 10, 10, { id: 'A', params: { value: 1 } });
-  const b = renderer.createBlock('gain', 150, 10, { id: 'B', params: { gain: 2 } });
+  const a = renderer.createBlock('Constant', 10, 10, { id: 'A', params: { value: 1 } });
+  const b = renderer.createBlock('Gain', 150, 10, { id: 'B', params: { gain: 2 } });
   console.log('a exists?', !!a, 'b exists?', !!b);
 })();

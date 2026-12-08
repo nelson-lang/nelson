@@ -180,28 +180,6 @@ describe('svg-elements', () => {
     }
   });
 
-  test('uses the compact logical block font size in the macOS WebKit fallback', () => {
-    const originalUserAgent = window.navigator.userAgent;
-    Object.defineProperty(window.navigator, 'userAgent', {
-      value: 'Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 Safari/605.1.15',
-      configurable: true,
-    });
-    try {
-      for (const name of ['and', 'or', 'xor', 'not']) {
-        const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-        group.setAttribute('class', `nf-${name}-formula`);
-        se.renderTeXMath(group, `\\text{${name.toUpperCase()}}`, 80, 80);
-
-        expect(group.querySelector('.svg-math-text')?.getAttribute('font-size')).toBe('16');
-      }
-    } finally {
-      Object.defineProperty(window.navigator, 'userAgent', {
-        value: originalUserAgent,
-        configurable: true,
-      });
-    }
-  });
-
   test('renderTeXMath enqueues when katex missing and queue processes later', async () => {
     const group = document.createElement('div');
     (globalThis as any).katex = undefined;

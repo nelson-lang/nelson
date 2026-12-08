@@ -16,7 +16,7 @@ export type DashboardUpdateSink = (value: any, series?: number[][], times?: numb
 // events. The listener lives as long as this rendering of the block: it
 // removes itself once the group has left the canvas.
 export function subscribeDashboardUpdates(block: Block, update: DashboardUpdateSink): () => void {
-  // Progress frames delta-encode the dashboardScope stream ("delta": true carries
+  // Progress frames delta-encode the DashboardScope stream ("delta": true carries
   // only the new samples), so accumulate them here. A full payload replaces the
   // accumulator. Trim to TimeSpan so a long real-time run does not grow memory.
   let accSeries: number[][] = [];

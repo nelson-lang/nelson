@@ -54,7 +54,7 @@ describe('resizeBlock', () => {
     const state: any = { routingDirty: false, dirtyBlocks: new Set() };
     const ctx: any = { updateScopeLayout, updateConnections, state };
     const { resizeBlock } = makeBlockTransformHandlers(ctx);
-    const block: any = { id: 'sc1', type: 'scope', width: 10, height: 10 };
+    const block: any = { id: 'sc1', type: 'Scope', width: 10, height: 10 };
     resizeBlock(block, 200, 150);
     expect(block.width).toBe(200);
     expect(block.height).toBe(150);

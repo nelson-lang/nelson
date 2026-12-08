@@ -12,9 +12,24 @@ import { renderTeXMath, createSvgElement } from '../svg-elements.js';
 import { formatLabelTeX, computeLabelMathWidth } from './label.js';
 import { computeSubsystemPortLabelFrame } from '../../libraries/utility/helpers.js';
 import * as FieldNames from '../../FieldNames.js';
+import { isPortBlockType, subsystemPorts } from '../../utils/subsystem-ports.js';
 //=============================================================================
 export function applySubsystemBlockLabel(block: any, ctx: any) {
-  if (block.type === FieldNames.kLabelSource || block.type === FieldNames.kLabelSink) {
+  // An Inport / Outport shows its Port number.
+  if (isPortBlockType(block.type)) {
+    const mathGroup = block.group.querySelector('.nf-port-formula');
+    if (mathGroup) {
+      renderTeXMath(
+        mathGroup,
+        String(block.params?.[FieldNames.kPort] ?? ''),
+        block.width,
+        block.height
+      );
+    }
+    return;
+  }
+  // A From / Goto shows its GotoTag.
+  if (block.type === FieldNames.kFromType || block.type === FieldNames.kGotoType) {
     const mathGroup = block.group.querySelector(
       '.label-math, .label-source-math, .nf-label-sink-formula'
     );
@@ -25,7 +40,7 @@ export function applySubsystemBlockLabel(block: any, ctx: any) {
       mathGroup.setAttribute('transform', `translate(${offsetX},-24)`);
       renderTeXMath(mathGroup, tex, mathWidth, block.height);
     }
-    if (block.type === FieldNames.kLabelSink) {
+    if (block.type === FieldNames.kGotoType) {
       const showNode = block.params[FieldNames.kShowNode] !== false;
       const circle = block.group.querySelector('circle.label-node');
       const line = block.group.querySelector('line.label-node');
@@ -35,7 +50,7 @@ export function applySubsystemBlockLabel(block: any, ctx: any) {
     return;
   }
 
-  if (block.type !== FieldNames.kSubsystem) return;
+  if (block.type !== FieldNames.kSubSystemType) return;
 
   const title = block.group.querySelector('.block-text');
   if (title) {
@@ -67,8 +82,8 @@ export function applySubsystemBlockLabel(block: any, ctx: any) {
   const labelLayer = block.group.querySelector('.subsystem-port-labels');
   if (!labelLayer) return;
   while (labelLayer.firstChild) labelLayer.removeChild(labelLayer.firstChild);
-  const inNames = Array.isArray(block.params?.externalInputs) ? block.params.externalInputs : [];
-  const outNames = Array.isArray(block.params?.externalOutputs) ? block.params.externalOutputs : [];
+  // The port names are those of the Inport / Outport blocks of the inner level.
+  const { inputs: inNames, outputs: outNames } = subsystemPorts(block);
   const inputPorts = block.ports
     .filter((p: any) => p.type === 'in')
     .sort((a: any, b: any) => a.index - b.index);

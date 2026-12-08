@@ -14,7 +14,7 @@ import path from 'path';
 let userFunc: any;
 beforeAll(async () => {
   const br = (await import('../../app/blocks-registry.js')).default;
-  userFunc = br.getDefinitions()['expression']?.render as any;
+  userFunc = br.getDefinitions()['Fcn']?.render as any;
 });
 //=============================================================================
 function makeHelpers() {

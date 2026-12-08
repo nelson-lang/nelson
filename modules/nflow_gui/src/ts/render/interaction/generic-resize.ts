@@ -9,20 +9,20 @@
 //=============================================================================
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const SPECIAL = new Set([
-  'scope',
+  'Scope',
   'xyScope',
   'xyzScope',
   'comment',
-  'display',
-  'toggleSwitch',
-  'constant',
-  'gain',
-  'sum',
-  'mult',
-  'trigFunction',
-  'mathFunction',
-  'busCreator',
-  'busSelector',
+  'Display',
+  'ManualSwitch',
+  'Constant',
+  'Gain',
+  'Sum',
+  'Product',
+  'Trigonometry',
+  'Math',
+  'BusCreator',
+  'BusSelector',
 ]);
 export const usesGenericResize = (type: unknown): boolean =>
   typeof type === 'string' && type.length > 0 && !SPECIAL.has(type);

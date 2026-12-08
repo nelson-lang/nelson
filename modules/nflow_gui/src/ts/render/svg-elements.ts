@@ -261,7 +261,6 @@ function svgMathFontSize(group: Element): number {
   if (/subsystem-port-label/.test(classes)) return 13;
   if (/(?:^|\s)label-(?:source-)?math(?:\s|$)/.test(classes)) return 16;
   if (/nf-label-sink-formula/.test(classes)) return 16;
-  if (/(?:^|\s)nf-(?:and|or|xor|not)-formula(?:\s|$)/.test(classes)) return 16;
   if (/(?:ss|dss)-math/.test(classes)) return 20;
   if (/nf-pid-formula|(?:zoh|foh)-math/.test(classes)) return 21;
   if (/nf-userfunc-formula/.test(classes)) return 24;

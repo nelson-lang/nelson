@@ -25,7 +25,7 @@ import type { DashboardUpdate } from './parse-results.js';
 //=============================================================================
 export type ScopeDelta = {
   id: string;
-  type: 'scope' | 'xyScope' | 'xyzScope' | 'display';
+  type: 'Scope' | 'xyScope' | 'xyzScope' | 'Display';
   timesDelta?: number[];
   seriesDelta?: Array<Array<number | null>>;
   xDelta?: number[];
@@ -48,7 +48,7 @@ export type PartialV2 = {
 };
 //=============================================================================
 export type ScopeAccum = {
-  type: 'scope' | 'xyScope' | 'xyzScope' | 'display';
+  type: 'Scope' | 'xyScope' | 'xyzScope' | 'Display';
   times: number[];
   series: Array<Array<number | null>>;
   x: number[];
@@ -153,13 +153,13 @@ export function applyPartial(store: PartialStore, payload: unknown): boolean {
       if (!sc || typeof sc.id !== 'string') continue;
       const entry = accumOf(store, sc.id, sc.type);
       if (sc.connected !== undefined) entry.connected = sc.connected;
-      if (sc.type === 'scope') {
+      if (sc.type === 'Scope') {
         appendScopeDelta(entry, sc.timesDelta, sc.seriesDelta);
       } else if (sc.type === 'xyScope') {
         appendXYScopeDelta(entry, sc.xDelta, sc.yDelta);
       } else if (sc.type === 'xyzScope') {
         appendXYZScopeDelta(entry, sc.xDelta, sc.yDelta, sc.zDelta);
-      } else if (sc.type === 'display') {
+      } else if (sc.type === 'Display') {
         applyDisplayDelta(entry, sc.value);
       }
     }
@@ -189,14 +189,14 @@ export function applyPartial(store: PartialStore, payload: unknown): boolean {
     if (!sc || typeof sc.id !== 'string') continue;
     const entry = accumOf(store, sc.id, sc.type);
     if (sc.connected !== undefined) entry.connected = sc.connected;
-    if (sc.type === 'scope') {
+    if (sc.type === 'Scope') {
       entry.times = sc.times ? sc.times.slice() : entry.times;
       entry.series = sc.series ? sc.series.map((s) => s.slice()) : entry.series;
     } else if (sc.type === 'xyScope' || sc.type === 'xyzScope') {
       entry.x = sc.x ? sc.x.slice() : entry.x;
       entry.y = sc.y ? sc.y.slice() : entry.y;
       entry.z = sc.z ? sc.z.slice() : entry.z;
-    } else if (sc.type === 'display') {
+    } else if (sc.type === 'Display') {
       applyDisplayDelta(entry, sc.value);
     }
   }

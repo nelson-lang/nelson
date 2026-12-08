@@ -60,7 +60,7 @@ describe('render module - exported helpers', () => {
   });
 
   test('drawIcon returns an SVG group containing expected text for type tf', () => {
-    const g = renderModule.drawIcon('tf', 0, 0);
+    const g = renderModule.drawIcon('TransferFcn', 0, 0);
     expect(g).toBeTruthy();
     const text = g.querySelector('text');
     expect(text).toBeTruthy();

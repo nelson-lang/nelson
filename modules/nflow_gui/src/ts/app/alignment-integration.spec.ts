@@ -27,7 +27,7 @@ type MockBlock = {
 };
 //=============================================================================
 function mb(id: number, x: number, y: number, w = 80, h = 40): MockBlock {
-  return { id, type: 'gain', x, y, width: w, height: h };
+  return { id, type: 'Gain', x, y, width: w, height: h };
 }
 //=============================================================================
 describe('handleAlignAction integration', () => {

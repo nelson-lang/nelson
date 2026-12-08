@@ -26,7 +26,7 @@ describe('create-renderer additional checks', () => {
     const wireLayer = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     const overlayLayer = document.createElementNS('http://www.w3.org/2000/svg', 'g');
 
-    templates.blockTemplates.constant = {
+    templates.blockTemplates.Constant = {
       width: 60,
       height: 30,
       inputs: [],
@@ -58,7 +58,7 @@ describe('create-renderer additional checks', () => {
       overlayLayer,
       state,
     });
-    const block = renderer.createBlock('constant', 0, 0, { id: 'c1' });
+    const block = renderer.createBlock('Constant', 0, 0, { id: 'c1' });
     expect(block).not.toBeNull();
     block.params.value = -5;
     renderer.updateBlockLabel(block);
@@ -67,7 +67,7 @@ describe('create-renderer additional checks', () => {
     const body = block.group.querySelector('rect.nf-block');
     expect(body).not.toBeNull();
 
-    delete templates.blockTemplates.constant;
+    delete templates.blockTemplates.Constant;
   });
 
   test('renderCurrentWirePaths sets path d attribute for connection', () => {
@@ -133,7 +133,7 @@ describe('create-renderer additional checks', () => {
     const wireLayer = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     const overlayLayer = document.createElementNS('http://www.w3.org/2000/svg', 'g');
 
-    templates.blockTemplates.constant = {
+    templates.blockTemplates.Constant = {
       width: 60,
       height: 30,
       inputs: [],
@@ -165,7 +165,7 @@ describe('create-renderer additional checks', () => {
       overlayLayer,
       state,
     });
-    const block = renderer.createBlock('constant', 0, 0, { id: 'c1' });
+    const block = renderer.createBlock('Constant', 0, 0, { id: 'c1' });
     expect(block).not.toBeNull();
     block.params.value = -5;
     renderer.updateBlockLabel(block);
@@ -174,7 +174,7 @@ describe('create-renderer additional checks', () => {
     const body = block.group.querySelector('rect.nf-block');
     expect(body).not.toBeNull();
 
-    delete templates.blockTemplates.constant;
+    delete templates.blockTemplates.Constant;
   });
 
   test('renderCurrentWirePaths sets path d attribute for connection', () => {

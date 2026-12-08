@@ -9,7 +9,7 @@
 //=============================================================================
 // Live member tree for the Bus Selector inspector: lists the members of the
 // bus feeding the block (rich descriptor from the last simulation via
-// signalBus, static busCreator MemberNames as a pre-sim fallback) with one
+// signalBus, static BusCreator MemberNames as a pre-sim fallback) with one
 // checkbox per selectable path, kept in sync with the SelectedSignals param.
 //=============================================================================
 import type { Block } from '../inspector.js';
@@ -146,7 +146,7 @@ export function upstreamBusSources(block: Block): {
   let busInfo = getSignalBusInfo(conn.from, conn.fromIndex ?? 0) as BusInfo | null;
   let fallback: string[] | null = null;
   const upstream = (state.blocks as Map<unknown, Block>).get(conn.from as never);
-  if (upstream && String(upstream.type) === 'busCreator') {
+  if (upstream && String(upstream.type) === 'BusCreator') {
     const declared = upstream.params?.[FieldNames.kBusType];
     if (typeof declared === 'string' && declared) busInfo = declaredBusInfo(declared) ?? busInfo;
     const names = upstream.params?.[FieldNames.kMemberNames];
@@ -225,7 +225,7 @@ function fillTreeBody(body: HTMLElement, block: Block, deps: BlockPanelDeps): vo
   body.appendChild(hint);
 }
 //=============================================================================
-/** Append the member tree below the generic busSelector fields. */
+/** Append the member tree below the generic BusSelector fields. */
 export function appendBusMemberTree(block: Block, deps: BlockPanelDeps): void {
   const host = deps.inspectorBody;
   if (!host) return;

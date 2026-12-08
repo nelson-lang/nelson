@@ -28,11 +28,16 @@ struct NFlowRpcCallbacks
     std::function<void()> stopSimulation;
     std::function<bool()> isSimulationRunning;
     std::function<void(const std::string&, const std::string&)> sendEvent;
-    // Import an SSP archive (path) into a runnable .nflow; returns a JSON string
-    // {success, path, error}. Marshals the Nelson import to the interpreter thread.
-    std::function<std::string(const std::string&)> importSsp;
+    // Import a file of another format (path) into a .nflow through the importer
+    // registered for its extension (NFlow.registerImporter, for example SSP);
+    // returns a JSON string {success, path, error}. Marshals the Nelson import to
+    // the interpreter thread.
+    std::function<std::string(const std::string&)> importModel;
+    // The registered model importers, a JSON array of {extension, description,
+    // module}.
+    std::function<std::string()> listImporters;
     // Export a diagram (given as .nflow JSON content) to an SSP at the target
-    // path; returns {success, path, error}. Inverse of importSsp; marshals the
+    // path; returns {success, path, error}. Marshals the
     // Nelson export (NFlow.ssp.export) to the interpreter thread.
     std::function<std::string(const std::string&, const std::string&)> exportSsp;
     // Export a diagram (given as .nflow JSON content) to an FMI 3.0 CS FMU at the

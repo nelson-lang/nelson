@@ -38,8 +38,8 @@ describe('inspector-block subsystem codegen build checkbox', () => {
 
   const makeBlock = () =>
     ({
-      type: FieldNames.kSubsystem,
-      params: { externalInputs: [], externalOutputs: [], masked: false },
+      type: FieldNames.kSubSystemType,
+      params: { subsystem: { blocks: [], connections: [] } },
     } as any);
 
   it('disables build after generation when C toolchain missing', () => {

@@ -15,17 +15,17 @@ import builtinRegistry from '../../app/blocks-registry.js';
 test('loads blocks.ts if present or registry contains source blocks', async () => {
   const defs = builtinRegistry.getDefinitions();
   const hasAny =
-    defs['constant'] || defs['step'] || defs['ramp'] || defs['sine'] || defs['fileSource'];
+    defs['Constant'] || defs['Step'] || defs['Ramp'] || defs['Sin'] || defs['FromFile'];
   expect(hasAny).toBeDefined();
-  expect(defs['clock']).toBeDefined();
-  expect(defs['clock'].defaultParams).toMatchObject({
+  expect(defs['Clock']).toBeDefined();
+  expect(defs['Clock'].defaultParams).toMatchObject({
     DisplayTime: false,
     Decimation: 10,
   });
 
   const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-  defs['clock'].render(
-    { id: 'clock1', type: 'clock', group, width: 80, height: 80, params: { DisplayTime: true } },
+  defs['Clock'].render(
+    { id: 'clock1', type: 'Clock', group, width: 80, height: 80, params: { DisplayTime: true } },
     {
       createSvgElement: (tagName: string, attrs?: Record<string, unknown>, content?: string) => {
         const el = document.createElementNS('http://www.w3.org/2000/svg', tagName);
@@ -39,8 +39,8 @@ test('loads blocks.ts if present or registry contains source blocks', async () =
   expect(group.querySelector('text.clock-time-display')?.textContent).toBe('0');
 
   const labelGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-  defs['clock'].render(
-    { id: 'clock2', type: 'clock', group: labelGroup, width: 80, height: 80, params: {} },
+  defs['Clock'].render(
+    { id: 'clock2', type: 'Clock', group: labelGroup, width: 80, height: 80, params: {} },
     {
       createSvgElement: (tagName: string, attrs?: Record<string, unknown>, content?: string) => {
         const el = document.createElementNS('http://www.w3.org/2000/svg', tagName);

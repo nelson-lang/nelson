@@ -19,6 +19,17 @@ const guiRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const repoRoot = path.resolve(guiRoot, '..', '..');
 const port = 1987;
 const url = `http://127.0.0.1:${port}/nflow.html`;
+// The dashboard block types have no common prefix: they are listed from the
+// library manifest.
+const dashboardManifest = JSON.parse(
+  await fs.readFile(
+    path.join(repoRoot, 'modules', 'nflow_blocks', 'libraries', 'dashboard', 'library.json'),
+    'utf8'
+  )
+);
+const dashboardToolSelector = dashboardManifest.blocks
+  .map((block) => `.tool[data-type="${block.type}"]`)
+  .join(',');
 const runtimeModel = path.join(
   repoRoot,
   'modules',
@@ -74,11 +85,11 @@ async function preparePage(browser, locale, viewport) {
   await page.goto(url);
   await page.waitForFunction(() => !document.documentElement.classList.contains('nf-loading'));
   await page.waitForSelector('#svgCanvas');
-  await page.waitForFunction(async () => {
+  await page.waitForFunction(async (selector) => {
     const ready = window.__nf_lib_ready_promise;
     if (ready && typeof ready.then === 'function') await ready;
-    return document.querySelectorAll('.tool[data-type^="dashboard"]').length === 20;
-  });
+    return document.querySelectorAll(selector).length === 20;
+  }, dashboardToolSelector);
   return { context, page };
 }
 
@@ -86,12 +97,14 @@ async function captureLibrary(browser, locale, outputPath) {
   const { context, page } = await preparePage(browser, locale, { width: 1000, height: 900 });
   await page.locator('#blockLibrarySearch').fill('dashboard');
   const group = page.locator('details.tool-group', {
-    has: page.locator('.tool[data-type="dashboardScope"]'),
+    has: page.locator('.tool[data-type="DashboardScope"]'),
   });
-  await page.waitForFunction(() =>
-    Array.from(document.querySelectorAll('.tool[data-type^="dashboard"]')).every(
-      (tool) => (tool.querySelector('svg[data-library-icon]')?.childElementCount || 0) > 0
-    )
+  await page.waitForFunction(
+    (selector) =>
+      Array.from(document.querySelectorAll(selector)).every(
+        (tool) => (tool.querySelector('svg[data-library-icon]')?.childElementCount || 0) > 0
+      ),
+    dashboardToolSelector
   );
   await group.evaluate((element) => {
     element.open = true;

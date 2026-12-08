@@ -24,7 +24,7 @@ export function renderScopes(block: Block, deps: BlockPanelDeps): boolean {
   const inspectorEl = inspectorBody as HTMLElement | null;
 
   const qs = <T extends Element = Element>(sel: string) => inspectorEl?.querySelector<T>(sel);
-  if (block.type === 'scope') {
+  if (block.type === 'Scope') {
     const runtime = typeof getRuntimeSeconds === 'function' ? getRuntimeSeconds() : null;
     renderScopeInspectorPanel(inspectorEl, block, runtime);
 

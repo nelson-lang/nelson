@@ -74,7 +74,7 @@ test('user-func resize settle retry behavior triggers scheduleUserFuncResize', a
     onConnectionError: () => {},
   });
 
-  const block = renderer.createBlock('expression', 10, 10, { id: 'uf1', params: { expr: 'u' } });
+  const block = renderer.createBlock('Fcn', 10, 10, { id: 'uf1', params: { expr: 'u' } });
   if (block) {
     expect(() => renderer.updateBlockLabel(block)).not.toThrow();
   } else {

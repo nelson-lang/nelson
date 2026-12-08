@@ -19,16 +19,16 @@ export const kBlocks = 'blocks';
 export const kC = 'C';
 export const kComments = 'comments';
 export const kCondition = 'Criteria';
-export const kGe = 'ge';
-export const kGt = 'gt';
-export const kNe = 'ne';
+export const kCriteriaGe = 'u2 >= Threshold';
+export const kCriteriaGt = 'u2 > Threshold';
+export const kCriteriaNe = 'u2 ~= 0';
 export const kConnections = 'connections';
 export const kCreated = 'created';
 export const kCutoff = 'Cutoff';
 export const kD = 'D';
 export const kDecimation = 'Decimation';
 export const kDelay = 'DelayTime';
-export const kDisplay = 'display';
+export const kDisplay = 'Display';
 export const kDt = 'dt';
 export const kDen = 'Denominator';
 export const kExpr = 'Expr';
@@ -51,7 +51,6 @@ export const kHeight = 'height';
 export const kId = 'id';
 export const kInitial = 'InitialCondition';
 export const kICPrevInput = 'ICPrevInput';
-export const kIsExternalPort = 'isExternalPort';
 export const kKd = 'D';
 export const kKi = 'I';
 export const kKp = 'P';
@@ -101,6 +100,16 @@ export const kConst = 'const';
 export const kOperator = 'Operator';
 export const kFunction = 'Function';
 export const kRelop = 'relop';
+export const kRelopGe = '>=';
+export const kRelopGt = '>';
+export const kRelopLe = '<=';
+export const kRelopLt = '<';
+export const kRelopEq = '==';
+export const kRelopNe = '~=';
+export const kOnSwitchValue = 'OnSwitchValue';
+export const kOffSwitchValue = 'OffSwitchValue';
+export const kOnOutputValue = 'OnOutputValue';
+export const kOffOutputValue = 'OffOutputValue';
 export const kBias = 'Bias';
 export const kQuantizationInterval = 'QuantizationInterval';
 export const kBacklashWidth = 'BacklashWidth';
@@ -112,18 +121,23 @@ export const kOnValue = 'OnValue';
 export const kOffValue = 'OffValue';
 export const kOnLabel = 'OnLabel';
 export const kOffLabel = 'OffLabel';
-export const kToggleSwitch = 'toggleSwitch';
+export const kToggleSwitch = 'ManualSwitch';
 export const kTime = 'Time';
 export const kTo = 'to';
 export const kToIndex = 'toIndex';
-export const kSubsystem = 'subsystem';
-export const kMasked = 'masked';
-export const kLabelSource = 'labelSource';
-export const kLabelSink = 'labelSink';
+export const kSubsystem = 'subsystem'; // params key of the inner diagram
+export const kSubSystemType = 'SubSystem'; // block type
+export const kMask = 'mask'; // params key of a block's mask (masked iff it is an object)
+// The ports of a diagram level (model root or inside of a SubSystem): their
+// order is their Port parameter, their name params.name (else the block id).
+export const kInportType = 'Inport'; // block type
+export const kOutportType = 'Outport'; // block type
+export const kPort = 'Port';
+// A signal written by a Goto and read by the From blocks of the same GotoTag.
+export const kFromType = 'From'; // block type
+export const kGotoType = 'Goto'; // block type
 export const kPi = 'pi';
 export const kE = 'e';
-export const kExternalInputs = 'externalInputs';
-export const kExternalOutputs = 'externalOutputs';
 export const kTool = 'tool';
 export const kTs = 'SampleTime';
 export const kType = 'type';
@@ -169,9 +183,9 @@ export const nflow = {
   kC,
   kComments,
   kCondition,
-  kGe,
-  kGt,
-  kNe,
+  kCriteriaGe,
+  kCriteriaGt,
+  kCriteriaNe,
   kConnections,
   kCreated,
   kCutoff,
@@ -194,7 +208,6 @@ export const nflow = {
   kId,
   kInitial,
   kICPrevInput,
-  kIsExternalPort,
   kKd,
   kKi,
   kKp,
@@ -244,6 +257,16 @@ export const nflow = {
   kOperator,
   kFunction,
   kRelop,
+  kRelopGe,
+  kRelopGt,
+  kRelopLe,
+  kRelopLt,
+  kRelopEq,
+  kRelopNe,
+  kOnSwitchValue,
+  kOffSwitchValue,
+  kOnOutputValue,
+  kOffOutputValue,
   kBias,
   kQuantizationInterval,
   kBacklashWidth,
@@ -260,13 +283,14 @@ export const nflow = {
   kTo,
   kToIndex,
   kSubsystem,
-  kMasked,
-  kLabelSource,
-  kLabelSink,
+  kMask,
+  kInportType,
+  kOutportType,
+  kPort,
+  kFromType,
+  kGotoType,
   kPi,
   kE,
-  kExternalInputs,
-  kExternalOutputs,
   kTool,
   kTs,
   kType,

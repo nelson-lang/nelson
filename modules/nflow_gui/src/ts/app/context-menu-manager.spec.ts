@@ -101,7 +101,7 @@ describe('context-menu-manager - setters', () => {
     cm.setContextMenus(null, null);
 
     const event = new MouseEvent('contextmenu', { clientX: 20, clientY: 30 });
-    cm.showLibraryBlockContextMenu(event, 'gain');
+    cm.showLibraryBlockContextMenu(event, 'Gain');
 
     expect(menu.classList.contains('show')).toBe(true);
     expect(menu.style.left).toBe('20px');

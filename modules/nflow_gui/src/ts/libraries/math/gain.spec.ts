@@ -14,7 +14,7 @@ import path from 'path';
 let gain: any;
 beforeAll(async () => {
   const br = (await import('../../app/blocks-registry.js')).default;
-  gain = br.getDefinitions()['gain']?.render as any;
+  gain = br.getDefinitions()['Gain']?.render as any;
 });
 //=============================================================================
 function makeHelpers() {

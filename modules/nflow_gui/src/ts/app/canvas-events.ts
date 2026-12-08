@@ -187,13 +187,11 @@ export function initCanvasEvents(refs: EventRefs) {
       const blockY = svgPoint.y - blockHeight / 2;
       try {
         const options: any = {};
-        if (draggedBlockType === FieldNames.kSubsystem && draggedSubsystemKey) {
+        if (draggedBlockType === FieldNames.kSubSystemType && draggedSubsystemKey) {
           const spec: any = state.loadedSubsystems.get(draggedSubsystemKey);
           if (!spec) throw new Error('Subsystem spec not found');
           options.params = {
             name: spec.name,
-            externalInputs: deepClone(spec.externalInputs),
-            externalOutputs: deepClone(spec.externalOutputs),
             subsystem: deepClone(spec),
           };
         }

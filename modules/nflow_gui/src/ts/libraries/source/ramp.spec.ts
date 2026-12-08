@@ -14,7 +14,7 @@ import path from 'path';
 let ramp: any;
 beforeAll(async () => {
   const br = (await import('../../app/blocks-registry.js')).default;
-  ramp = br.getDefinitions()['ramp']?.render as any;
+  ramp = br.getDefinitions()['Ramp']?.render as any;
 });
 //=============================================================================
 test('ramp renderer calls renderSourcePlot or appends a graphic element', () => {

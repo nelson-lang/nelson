@@ -179,7 +179,7 @@ namespace {
                 nlohmann::json params = block.value(nflow::kParams, nlohmann::json::object());
                 params[nflow::kName] = spec.value("name", type);
                 params[nflow::kSubsystem] = spec;
-                block[nflow::kType] = nflow::kSubsystem;
+                block[nflow::kType] = nflow::kSubSystemType;
                 block[nflow::kParams] = params;
                 changed = true;
             } catch (...) {
@@ -283,7 +283,9 @@ namespace {
         return names;
     }
     //=============================================================================
-    using PortPoint = std::tuple<int, int, std::string>;
+    // (Port number, y, x, name): the Port parameter sets the order of the
+    // ports, the position only orders the blocks without one.
+    using PortPoint = std::tuple<double, int, int, std::string>;
     static void
     collectExternalPorts(const nlohmann::json& subspec, std::vector<PortPoint>& inputs,
         std::vector<PortPoint>& outputs, int& minY, int& maxY, int& minX, int& maxX)
@@ -293,18 +295,25 @@ namespace {
         }
         for (const auto& block : subspec["blocks"]) {
             try {
-                const auto& params = block.at("params");
-                if (!params.value("isExternalPort", false)) {
+                // The ports of a subsystem are its Inport / Outport blocks.
+                const std::string type = block.value("type", "");
+                if (type != "Inport" && type != "Outport") {
                     continue;
                 }
+                const nlohmann::json params = block.value("params", nlohmann::json::object());
                 const int x = block.value("x", 0);
                 const int y = block.value("y", 0);
-                const std::string name = params.value("name", "");
-                const std::string type = block.value("type", "");
-                if (type == "labelSource") {
-                    inputs.emplace_back(x, y, name);
-                } else if (type == "labelSink") {
-                    outputs.emplace_back(x, y, name);
+                std::string name = params.value("name", "");
+                if (name.empty()) {
+                    name = block.value("id", "");
+                }
+                const double port = params.contains("Port") && params["Port"].is_number()
+                    ? params["Port"].get<double>()
+                    : 1e9;
+                if (type == "Inport") {
+                    inputs.emplace_back(port, y, x, name);
+                } else {
+                    outputs.emplace_back(port, y, x, name);
                 }
                 minY = std::min(minY, y);
                 maxY = std::max(maxY, y);
@@ -323,15 +332,7 @@ namespace {
         if (count <= 0) {
             return ports;
         }
-        std::sort(points.begin(), points.end(), [](const auto& a, const auto& b) {
-            if (std::get<1>(a) != std::get<1>(b)) {
-                return std::get<1>(a) < std::get<1>(b);
-            }
-            if (std::get<0>(a) != std::get<0>(b)) {
-                return std::get<0>(a) < std::get<0>(b);
-            }
-            return std::get<2>(a) < std::get<2>(b);
-        });
+        std::sort(points.begin(), points.end());
         const int extN = static_cast<int>(points.size());
         for (int i = 0; i < count; ++i) {
             double y = 10.0
@@ -347,7 +348,7 @@ namespace {
                                  : static_cast<int>(std::round(static_cast<double>(i) * (extN - 1)
                                        / static_cast<double>(count - 1)));
                 pick = std::max(0, std::min(pick, extN - 1));
-                port["name"] = std::get<2>(points[pick]);
+                port["name"] = std::get<3>(points[pick]);
             }
             ports.push_back(port);
         }

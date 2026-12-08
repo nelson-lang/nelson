@@ -9,7 +9,7 @@
 //=============================================================================
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { vi } from 'vitest';
-import { subsystem } from './subsystem';
+import { subsystem } from './SubSystem';
 //=============================================================================
 const ns = 'http://www.w3.org/2000/svg';
 const makeHelpers = () => ({
@@ -88,16 +88,16 @@ describe('subsystem renderer', () => {
     expect(helpers.renderTeXMath).toHaveBeenCalledTimes(2);
   });
 
-  test('renders masked-indicator when params.masked is true', () => {
-    const block = makeBlock({ params: { name: 'MaskedSys', masked: true } });
+  test('renders masked-indicator when the block has a mask', () => {
+    const block = makeBlock({ params: { name: 'MaskedSys', mask: { parameters: [] } } });
     subsystem(block as any, makeHelpers() as any);
     const maskEl = block.group.querySelector('g.masked-indicator');
     expect(maskEl).not.toBeNull();
     expect(maskEl!.getAttribute('data-visible')).toBe('true');
   });
 
-  test('masked-indicator present but hidden when params.masked is false', () => {
-    const block = makeBlock({ params: { name: 'UnmaskedSys', masked: false } });
+  test('masked-indicator present but hidden when the block has no mask', () => {
+    const block = makeBlock({ params: { name: 'UnmaskedSys' } });
     subsystem(block as any, makeHelpers() as any);
     const maskEl = block.group.querySelector('g.masked-indicator');
     expect(maskEl).not.toBeNull();

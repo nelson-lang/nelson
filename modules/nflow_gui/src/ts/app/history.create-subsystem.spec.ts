@@ -88,11 +88,11 @@ describe('history integration: createSubsystemFromSelection undo/redo', () => {
     (s.state.connections as Array<Record<string, unknown>>) = [];
     s.state.blocks.set(
       1 as any,
-      { id: 1, type: 'gain', x: 0, y: 50, width: 60, height: 40, params: {} } as any
+      { id: 1, type: 'Gain', x: 0, y: 50, width: 60, height: 40, params: {} } as any
     );
     s.state.blocks.set(
       2 as any,
-      { id: 2, type: 'gain', x: 200, y: 50, width: 60, height: 40, params: {} } as any
+      { id: 2, type: 'Gain', x: 200, y: 50, width: 60, height: 40, params: {} } as any
     );
     (s.state.connections as Array<Record<string, unknown>>) = [{ from: 1, to: 2 } as any];
     s.state.selectedIds = new Set([1, 2] as any);
@@ -104,7 +104,7 @@ describe('history integration: createSubsystemFromSelection undo/redo', () => {
 
     expect(s.state.blocks.has(1)).toBe(false);
     expect(s.state.blocks.has(2)).toBe(false);
-    const subs = Array.from(s.state.blocks.values()).find((b: any) => b.type === 'subsystem');
+    const subs = Array.from(s.state.blocks.values()).find((b: any) => b.type === 'SubSystem');
     expect(subs).toBeDefined();
 
     const okUndo = await hist.undo();
@@ -112,7 +112,7 @@ describe('history integration: createSubsystemFromSelection undo/redo', () => {
     expect(s.state.blocks.has(1)).toBe(true);
     expect(s.state.blocks.has(2)).toBe(true);
     const stillHasSubsystem = Array.from(s.state.blocks.values()).some(
-      (b: any) => b.type === 'subsystem'
+      (b: any) => b.type === 'SubSystem'
     );
     expect(stillHasSubsystem).toBe(false);
 
@@ -120,7 +120,7 @@ describe('history integration: createSubsystemFromSelection undo/redo', () => {
     expect(okRedo).toBe(true);
     expect(s.state.blocks.has(1)).toBe(false);
     expect(s.state.blocks.has(2)).toBe(false);
-    const subs2 = Array.from(s.state.blocks.values()).find((b: any) => b.type === 'subsystem');
+    const subs2 = Array.from(s.state.blocks.values()).find((b: any) => b.type === 'SubSystem');
     expect(subs2).toBeDefined();
   });
 });

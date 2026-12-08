@@ -14,27 +14,29 @@ import type { FieldDef } from '../inspector-utils.js';
 import { registerRenderer } from '../inspector-registry.js';
 import { renderGenericFieldsPanel } from '../components/inspector-fields.js';
 //=============================================================================
+// Comparison operators, de facto standard spelling (the stored value is the
+// operator itself).
 const OPERATOR_OPTIONS = [
-  { value: 'ge', label: '>=' },
-  { value: 'gt', label: '>' },
-  { value: 'le', label: '<=' },
-  { value: 'lt', label: '<' },
-  { value: 'eq', label: '==' },
-  { value: 'ne', label: '!=' },
+  { value: FieldNames.kRelopEq, label: '==' },
+  { value: FieldNames.kRelopNe, label: '~=' },
+  { value: FieldNames.kRelopLt, label: '<' },
+  { value: FieldNames.kRelopLe, label: '<=' },
+  { value: FieldNames.kRelopGe, label: '>=' },
+  { value: FieldNames.kRelopGt, label: '>' },
 ];
 //=============================================================================
 export function renderLogic(block: Block, deps: BlockPanelDeps): boolean {
   if (
-    block.type !== 'compareToConstant' &&
-    block.type !== 'compareToZero' &&
-    block.type !== 'relationalOperator'
+    block.type !== 'CompareToConstant' &&
+    block.type !== 'CompareToZero' &&
+    block.type !== 'RelationalOperator'
   ) {
     return false;
   }
 
   // The relational block names its comparison operator `Operator`; the
   // compare-to-constant/zero blocks use `relop`. The constant block threshold is `const`.
-  const opKey = block.type === 'relationalOperator' ? FieldNames.kOperator : FieldNames.kRelop;
+  const opKey = block.type === 'RelationalOperator' ? FieldNames.kOperator : FieldNames.kRelop;
   const operatorField: FieldDef = {
     key: opKey,
     label: 'Operator',
@@ -53,11 +55,13 @@ export function renderLogic(block: Block, deps: BlockPanelDeps): boolean {
   };
 
   const fields =
-    block.type === 'compareToConstant' ? [operatorField, thresholdField] : [operatorField];
+    block.type === 'CompareToConstant' ? [operatorField, thresholdField] : [operatorField];
   const values: Record<string, unknown> = {
-    [opKey]: block.params?.[opKey] ?? (block.type === 'compareToZero' ? 'ne' : 'ge'),
+    [opKey]:
+      block.params?.[opKey] ??
+      (block.type === 'CompareToZero' ? FieldNames.kRelopNe : FieldNames.kRelopGe),
   };
-  if (block.type === 'compareToConstant') {
+  if (block.type === 'CompareToConstant') {
     values[FieldNames.kConst] = block.params?.[FieldNames.kConst] ?? 0;
   }
   renderGenericFieldsPanel(deps.inspectorBody, block, deps, fields, values);

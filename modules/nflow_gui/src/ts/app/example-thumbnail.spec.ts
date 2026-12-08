@@ -15,14 +15,14 @@ describe('renderThumbnailSvg', () => {
     expect(renderThumbnailSvg(null)).toBeNull();
     expect(renderThumbnailSvg({})).toBeNull();
     expect(renderThumbnailSvg({ blocks: [] })).toBeNull();
-    expect(renderThumbnailSvg({ blocks: [{ type: 'sum' }] })).toBeNull();
+    expect(renderThumbnailSvg({ blocks: [{ type: 'Sum' }] })).toBeNull();
   });
 
   it('renders one rect per positioned block and fits the viewBox to content', () => {
     const svg = renderThumbnailSvg({
       blocks: [
-        { id: 'a', type: 'step', x: 0, y: 0, width: 80, height: 60 },
-        { id: 'b', type: 'scope', x: 200, y: 100, width: 80, height: 60 },
+        { id: 'a', type: 'Step', x: 0, y: 0, width: 80, height: 60 },
+        { id: 'b', type: 'Scope', x: 200, y: 100, width: 80, height: 60 },
       ],
     });
     expect(svg).toBeTypeOf('string');
@@ -36,8 +36,8 @@ describe('renderThumbnailSvg', () => {
   it('draws a connection polyline from saved routing points', () => {
     const svg = renderThumbnailSvg({
       blocks: [
-        { id: 'a', type: 'step', x: 0, y: 0, width: 80, height: 60 },
-        { id: 'b', type: 'scope', x: 200, y: 0, width: 80, height: 60 },
+        { id: 'a', type: 'Step', x: 0, y: 0, width: 80, height: 60 },
+        { id: 'b', type: 'Scope', x: 200, y: 0, width: 80, height: 60 },
       ],
       connections: [
         {
@@ -57,8 +57,8 @@ describe('renderThumbnailSvg', () => {
   it('falls back to a straight link between block centers when points are missing', () => {
     const svg = renderThumbnailSvg({
       blocks: [
-        { id: 'a', type: 'step', x: 0, y: 0, width: 80, height: 60 },
-        { id: 'b', type: 'scope', x: 200, y: 0, width: 80, height: 60 },
+        { id: 'a', type: 'Step', x: 0, y: 0, width: 80, height: 60 },
+        { id: 'b', type: 'Scope', x: 200, y: 0, width: 80, height: 60 },
       ],
       connections: [{ from: 'a', to: 'b' }],
     });

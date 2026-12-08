@@ -24,13 +24,16 @@ export function setRuntimeInput(el: HTMLInputElement | null): void {
 }
 // Runtime lives in the DOM input, not state; fall back to the live element so
 // save never loses an edit when the module reference was not wired up.
-function readRuntimeValue(): string {
+// The format stores `runtime` as a number: a value that does not parse as a
+// positive number falls back to the default stop time (10 s).
+function readRuntimeValue(): number {
   const el =
     runtimeInput ||
     (typeof document !== 'undefined'
       ? (document.getElementById('runtimeInput') as HTMLInputElement | null)
       : null);
-  return el?.value || '10';
+  const value = Number(el?.value);
+  return Number.isFinite(value) && value > 0 ? value : 10;
 }
 //=============================================================================
 export function sanitizeFilename(name: unknown): string {
@@ -56,8 +59,29 @@ export function toJSON(data: unknown): string {
   }
 }
 //=============================================================================
+// Keys a loaded block or connection carried that the editor does not manage
+// (`extraFields`, set by loadDiagram) are written back after the managed ones,
+// which always win. A loaded `inputs` / `outputs` count is written with the
+// block's current value, so an edited port count is not overwritten.
+function appendExtraFields(
+  out: Record<string, unknown>,
+  source: Record<string, unknown>
+): Record<string, unknown> {
+  const extra = source.extraFields;
+  if (!extra || typeof extra !== 'object' || Array.isArray(extra)) return out;
+  for (const [key, value] of Object.entries(extra as Record<string, unknown>)) {
+    if (key in out) continue;
+    if ((key === 'inputs' || key === 'outputs') && Number.isFinite(Number(source[key]))) {
+      out[key] = Number(source[key]);
+    } else {
+      out[key] = deepClone(value);
+    }
+  }
+  return out;
+}
+//=============================================================================
 export function serializeBlock(block: Record<string, unknown>): Record<string, unknown> {
-  return {
+  const out: Record<string, unknown> = {
     id: block.id,
     type: block.type,
     x: Math.round(Number(block.x) || 0),
@@ -65,6 +89,7 @@ export function serializeBlock(block: Record<string, unknown>): Record<string, u
     rotation: block.rotation || 0,
     params: sanitizeParamsForSave(block.params || {}),
   };
+  return appendExtraFields(out, block);
 }
 //=============================================================================
 export function serializeConnection(conn: Record<string, unknown>): Record<string, unknown> {
@@ -78,7 +103,7 @@ export function serializeConnection(conn: Record<string, unknown>): Record<strin
   const offset = conn.labelOffset as { x?: unknown; y?: unknown } | undefined;
   if (offset && Number.isFinite(offset.x) && Number.isFinite(offset.y))
     base.labelOffset = { x: offset.x, y: offset.y };
-  if (!Array.isArray(conn.points) || conn.points.length < 2) return base;
+  if (!Array.isArray(conn.points) || conn.points.length < 2) return appendExtraFields(base, conn);
   const points = (conn.points as Array<Record<string, unknown>>)
     .map((point) => {
       const x = Number(point?.x);
@@ -86,7 +111,7 @@ export function serializeConnection(conn: Record<string, unknown>): Record<strin
       return point?.pin ? [x, y, 1] : [x, y];
     })
     .filter(([x, y]) => Number.isFinite(x as number) && Number.isFinite(y as number));
-  return points.length < 2 ? base : { ...base, points };
+  return appendExtraFields(points.length < 2 ? base : { ...base, points }, conn);
 }
 //=============================================================================
 export interface DiagramSerializationOptions {
@@ -127,7 +152,7 @@ export function serializeDiagram(
     variables: s.variablesText || '',
     runtime: readRuntimeValue(),
     startTime: Number.isFinite(Number(s.startTime)) ? Number(s.startTime) : 0,
-    sampleTime: s.sampleTime || 0.01,
+    sampleTime: Number(s.sampleTime) > 0 ? Number(s.sampleTime) : 0.01,
     autoRoute: s.autoRoute,
     locked: Boolean(s.locked),
   };
@@ -222,12 +247,11 @@ export function serializeNBlock(
   diagramData: Record<string, unknown>,
   inputs: Array<{ name: string }>,
   outputs: Array<{ name: string }>,
-  masked?: boolean,
+  mask?: unknown,
   extra?: {
     description?: string;
     author?: string;
     exposedParams?: Record<string, unknown>;
-    maskParameters?: Record<string, unknown>;
   }
 ): Record<string, unknown> {
   const createdDate = new Date().toISOString().slice(0, 10);
@@ -248,7 +272,6 @@ export function serializeNBlock(
       created: (existingMeta.created as string | undefined) ?? createdDate,
       tool: 'Nelson nflow',
     },
-    masked: Boolean(masked),
     inputs: Array.isArray(inputs) ? inputs : [],
     outputs: Array.isArray(outputs) ? outputs : [],
     params: extra?.exposedParams ?? (d.params as Record<string, unknown> | undefined) ?? {},
@@ -256,11 +279,13 @@ export function serializeNBlock(
     connections: Array.isArray(d.connections) ? d.connections : [],
   };
 
-  // Mask parameters travel with the block so its parameter set round-trips.
-  const maskParameters =
-    extra?.maskParameters ?? (d.maskParameters as Record<string, unknown> | undefined);
-  if (maskParameters && typeof maskParameters === 'object' && Object.keys(maskParameters).length) {
-    out.maskParameters = maskParameters;
+  // The mask of the block (params.mask of a SubSystem) lives at the root of
+  // the block file, so a reusable block round-trips its mask; without one
+  // (`mask` not an object) the block is not masked. When no mask is given, the
+  // diagram's own root mask (a block file opened as a model) is kept.
+  const maskSource = mask === undefined ? d[FieldNames.kMask] : mask;
+  if (maskSource && typeof maskSource === 'object' && !Array.isArray(maskSource)) {
+    out[FieldNames.kMask] = deepClone(maskSource);
   }
 
   if (Array.isArray(d.busTypes) && d.busTypes.length) out.busTypes = deepClone(d.busTypes);
@@ -281,76 +306,60 @@ export function parseJSON(text: string): unknown {
   }
 }
 //=============================================================================
-// Format generations this build reads. A missing `format` field means a file
-// predating the identifier and is read as nflow-2. Migration of older
-// generations dispatches here, keyed on the `format` value.
-// nflow-2 files take the defaults of the keys nflow-3 adds, the Frequency of a
-// sine block goes from Hz to rad/s and a signalGenerator gets Units "Hertz";
-// they are saved as nflow-3.
+// Format generations. nflow-3 is the format of Nelson 2.0.0 and is frozen: a
+// later generation reads it through a migration step. migrateDiagram is the
+// single entry point, the editor twin of NFlow::migrateDiagram
+// (modules/nflow_engine/src/cpp/NFlowFormatMigration.cpp): a document without
+// `format` is an nflow-3 document, read as it is; the development formats
+// (nflow-1, nflow-2, nblock-1) and any other value are refused. A block file
+// keeps its own format name (nblock-2) and is read as it is.
 export const NFLOW_FILE_FORMAT = 'nflow-3';
-const KNOWN_DIAGRAM_FORMATS = ['nflow-2', 'nflow-3', 'nblock-2'];
+const BLOCK_FILE_FORMAT = 'nblock-2';
+const RETIRED_FORMATS: readonly string[] = ['nflow-1', 'nflow-2', 'nblock-1'];
 //=============================================================================
-// nflow-2 sine Frequency (Hz) to nflow-3 (rad/s), at every subsystem level: a
-// number is multiplied by 2*pi, an expression f becomes "2*pi*(f)".
-function migrateSineFrequency(diagram: unknown): void {
-  if (!diagram || typeof diagram !== 'object') return;
-  const blocks = (diagram as { blocks?: unknown }).blocks;
-  if (!Array.isArray(blocks)) return;
-  for (const block of blocks) {
-    if (!block || typeof block !== 'object') continue;
-    const b = block as { type?: unknown; params?: Record<string, unknown> };
-    const params = b.params;
-    if (!params || typeof params !== 'object') continue;
-    if (b.type === 'sine' && FieldNames.kFreq in params) {
-      const f = params[FieldNames.kFreq];
-      if (typeof f === 'number') {
-        params[FieldNames.kFreq] = 2 * Math.PI * f;
-      } else if (typeof f === 'string' && f.trim() !== '') {
-        params[FieldNames.kFreq] = `2*pi*(${f})`;
-      }
-    }
-    // A Signal Generator gives its Frequency in Hz in nflow-2: nflow-3 keeps the
-    // value and states the unit (Units, "rad/sec" by default).
-    if (b.type === 'signalGenerator' && !('Units' in params)) params.Units = 'Hertz';
-    migrateSineFrequency(params.subsystem);
-    const variants = params.Variants;
-    if (Array.isArray(variants)) {
-      for (const choice of variants) {
-        if (choice && typeof choice === 'object') {
-          migrateSineFrequency((choice as { subsystem?: unknown }).subsystem);
-        }
-      }
-    }
+interface FormatMigrationStep {
+  from: string;
+  to: string;
+  apply: (document: Record<string, unknown>) => void;
+}
+// The version table, oldest step first. Empty: nflow-3 is the first format
+// generation NFlow reads. The next generation adds its nflow-3 -> nflow-4 step
+// here, as the engine does.
+const FORMAT_MIGRATION_STEPS: readonly FormatMigrationStep[] = [];
+//=============================================================================
+function unsupportedFormatError(format: string): Error {
+  if (RETIRED_FORMATS.includes(format)) {
+    return new Error(
+      `Format '${format}' is no longer read: NFlow reads ${NFLOW_FILE_FORMAT} files.`
+    );
   }
+  return new Error(
+    `Format '${format}' is not read by this version of NFlow, which reads ` +
+      `${NFLOW_FILE_FORMAT} files; the file was probably written by a newer version.`
+  );
 }
 //=============================================================================
-// Migrates an nflow-2 diagram (or one without `format`) to nflow-3 in place;
-// an explicit "nflow-2" format becomes "nflow-3".
-export function migrateLegacyDiagram(data: unknown): void {
+/** Brings a loaded document to the current format, in place, or throws the
+ *  error of a format NFlow does not read. */
+export function migrateDiagram(data: unknown): void {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return;
   const d = data as Record<string, unknown>;
-  if (d.format !== undefined && d.format !== '' && d.format !== 'nflow-2') return;
-  migrateSineFrequency(d);
-  if (d.format === 'nflow-2') d.format = NFLOW_FILE_FORMAT;
+  if (!Object.prototype.hasOwnProperty.call(d, 'format')) return;
+  if (typeof d.format !== 'string') throw unsupportedFormatError(JSON.stringify(d.format));
+  if (d.format === BLOCK_FILE_FORMAT) return;
+  let format = d.format;
+  while (format !== NFLOW_FILE_FORMAT) {
+    const step = FORMAT_MIGRATION_STEPS.find((s) => s.from === format);
+    if (!step) throw unsupportedFormatError(format);
+    step.apply(d);
+    format = step.to;
+    d.format = format;
+  }
 }
+//=============================================================================
 export function parseDiagram(text: string, _filename?: string): unknown {
   const data = parseJSON(text);
-  const format =
-    data && typeof data === 'object' ? (data as { format?: unknown }).format : undefined;
-  // The pre-2 layout names block parameters differently and cannot be loaded.
-  if (format === 'nflow-1' || format === 'nblock-1') {
-    throw new Error(
-      `Unsupported file format "${String(format)}". This file uses the legacy nflow-1 ` +
-        `parameter layout; only nflow-2 and nflow-3 files are supported.`
-    );
-  }
-  if (typeof format === 'string' && format !== '' && !KNOWN_DIAGRAM_FORMATS.includes(format)) {
-    throw new Error(
-      `Unsupported file format "${format}". This file was probably created by a newer ` +
-        `version of nflow; this version reads formats up to "nflow-3".`
-    );
-  }
-  migrateLegacyDiagram(data);
+  migrateDiagram(data);
   return data;
 }
 //=============================================================================

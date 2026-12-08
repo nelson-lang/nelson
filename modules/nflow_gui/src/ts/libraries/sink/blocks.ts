@@ -7,17 +7,17 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-import { scope } from './scope.js';
+import { scope } from './Scope.js';
 import { xyScope } from './xyScope.js';
 import { xyzScope } from './xyzScope.js';
-import { labelSink } from './labelSink.js';
-import { display } from './display.js';
+import { gotoBlock } from './Goto.js';
+import { display } from './Display.js';
 //=============================================================================
 export const blockDefinitions = {
-  scope: { render: scope },
+  Scope: { render: scope },
   xyScope: { render: xyScope },
   xyzScope: { render: xyzScope },
-  labelSink: { render: labelSink },
-  display: { render: display },
+  Goto: { render: gotoBlock },
+  Display: { render: display },
 };
 //=============================================================================

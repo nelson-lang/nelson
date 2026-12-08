@@ -82,7 +82,7 @@ afterEach(() => {
 describe('dragging behavior for blocks', () => {
   test('pointer drag updates block position and marks dirty', () => {
     const { svg, renderer, state } = makeRendererSetup();
-    const block = renderer.createBlock('constant');
+    const block = renderer.createBlock('Constant');
     if (!block) return;
 
     const lastClient: any = { x: 0, y: 0 };

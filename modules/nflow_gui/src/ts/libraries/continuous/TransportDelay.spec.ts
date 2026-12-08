@@ -11,26 +11,28 @@ import { vi } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 //=============================================================================
-let max: any;
+let delay: any;
 beforeAll(async () => {
   const br = (await import('../../app/blocks-registry.js')).default;
-  max = br.getDefinitions()['max']?.render as any;
+  delay = br.getDefinitions()['TransportDelay']?.render as any;
 });
 //=============================================================================
 function makeHelpers() {
+  const svgRect = vi.fn((x: number, y: number, w: number, h: number, cls: string) =>
+    document.createElement('div')
+  );
   const createSvgElement = vi.fn((tag: string, attrs: any) => document.createElement('div'));
   const renderTeXMath = vi.fn();
-  return { createSvgElement, renderTeXMath } as any;
+  return { svgRect, createSvgElement, renderTeXMath } as any;
 }
 //=============================================================================
-describe('max block renderer', () => {
-  test('appends block body and calls renderTeXMath', () => {
-    const helpers = makeHelpers();
-    const g = document.createElement('div');
-    const block: any = { group: g, width: 12, height: 6 };
-    max(block, helpers);
-    expect(helpers.createSvgElement).toHaveBeenCalled();
-    expect(helpers.renderTeXMath).toHaveBeenCalled();
-  });
+test('delay renderer calls helpers', () => {
+  const h = makeHelpers();
+  const g = document.createElement('div');
+  const b: any = { group: g, width: 30, height: 12 };
+  delay(b, h);
+  expect(h.svgRect).toHaveBeenCalled();
+  expect(h.createSvgElement).toHaveBeenCalled();
+  expect(h.renderTeXMath).toHaveBeenCalled();
 });
 //=============================================================================

@@ -50,7 +50,7 @@ test('constant input updates block params and calls updateBlockLabel', () => {
   const called: any[] = [];
   const renderer: any = { updateBlockLabel: (b: any) => called.push(b) };
   const inspector = createInspector({ inspectorBody: body, renderer });
-  const block: any = { type: 'constant', params: { Value: '42' } };
+  const block: any = { type: 'Constant', params: { Value: '42' } };
   inspector.renderInspector(block);
   const input = body.querySelector(
     `input[data-edit="${FieldNames.kValue}"]`
@@ -75,7 +75,7 @@ test('scope inputs call renderScope and resize triggers resizeBlock', () => {
     renderScope: (b: any) => rendered.push(b),
     getRuntimeSeconds: () => 5,
   });
-  const block: any = { type: 'scope', params: {}, width: 200, height: 150 };
+  const block: any = { type: 'Scope', params: {}, width: 200, height: 150 };
   inspector.renderInspector(block);
   const tMin = body.querySelector(
     `input[data-edit="${FieldNames.kTMin}"]`

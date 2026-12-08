@@ -12,6 +12,7 @@ import {
   sanitizeFilename,
   sanitizeParamsForSave,
   parseDiagram,
+  migrateDiagram,
   serializeBlock,
   serializeConnection,
   serializeDiagram,
@@ -50,7 +51,7 @@ describe('file-operations utilities', () => {
 
   test('parseDiagram preserves signed block coordinates', () => {
     const jsonText = JSON.stringify({
-      blocks: [{ id: 'src', type: 'sine', x: -40, y: -20 }],
+      blocks: [{ id: 'src', type: 'Sin', x: -40, y: -20 }],
       connections: [],
     });
     const parsed = parseDiagram(jsonText, 'signed.nflow') as any;
@@ -63,11 +64,7 @@ describe('file-operations utilities', () => {
     expect(parseDiagram(jsonText, 'file.nblock')).toEqual({ a: 2 });
   });
 
-  test('parseDiagram accepts the nflow-2, nflow-3 and nblock-2 formats', () => {
-    expect(parseDiagram(JSON.stringify({ format: 'nflow-2', blocks: [] }), 'a.nflow')).toEqual({
-      format: 'nflow-3',
-      blocks: [],
-    });
+  test('parseDiagram reads the nflow-3 and nblock-2 formats as they are', () => {
     expect(parseDiagram(JSON.stringify({ format: 'nflow-3', blocks: [] }), 'a.nflow')).toEqual({
       format: 'nflow-3',
       blocks: [],
@@ -76,59 +73,51 @@ describe('file-operations utilities', () => {
       format: 'nblock-2',
       blocks: [],
     });
-  });
-
-  test('parseDiagram reads the nflow-2 frequencies given in Hz', () => {
-    const v2 = {
-      format: 'nflow-2',
-      blocks: [
-        { id: 's', type: 'sine', params: { Frequency: 0.5, Phase: 0 } },
-        { id: 'g', type: 'gain', params: { Gain: 0.5 } },
-        { id: 'sg', type: 'signalGenerator', params: { Frequency: 2 } as Record<string, unknown> },
-        {
-          id: 'sub',
-          type: 'subsystem',
-          params: {
-            subsystem: { blocks: [{ id: 's2', type: 'sine', params: { Frequency: 'f' } }] },
-          },
-        },
-      ],
-    };
-    const d = parseDiagram(JSON.stringify(v2), 'a.nflow') as typeof v2;
-    expect(d.format).toBe('nflow-3');
-    expect(d.blocks[0].params.Frequency).toBeCloseTo(Math.PI, 12);
-    expect(d.blocks[1].params.Gain).toBe(0.5);
-    expect(d.blocks[2].params).toEqual({ Frequency: 2, Units: 'Hertz' });
-    expect(
-      (d.blocks[3].params as { subsystem: { blocks: Array<{ params: { Frequency: unknown } }> } })
-        .subsystem.blocks[0].params.Frequency
-    ).toBe('2*pi*(f)');
-    // Without format: an nflow-2 file. nflow-3 is already in rad/s.
-    const none = parseDiagram(
-      JSON.stringify({ blocks: [{ id: 's', type: 'sine', params: { Frequency: 1 } }] }),
-      'a.nflow'
-    ) as { blocks: Array<{ params: { Frequency: number } }> };
-    expect(none.blocks[0].params.Frequency).toBeCloseTo(2 * Math.PI, 12);
+    // nflow-3 values and type names are not converted: the sine Frequency is
+    // in rad/s, and a former type name stays (the engine names the new one).
     const v3 = parseDiagram(
       JSON.stringify({
         format: 'nflow-3',
-        blocks: [{ id: 's', type: 'sine', params: { Frequency: 3 } }],
+        blocks: [
+          { id: 's', type: 'Sin', params: { Frequency: 3 } },
+          { id: 'g', type: 'gain' },
+        ],
       }),
       'a.nflow'
-    ) as { blocks: Array<{ params: { Frequency: number } }> };
-    expect(v3.blocks[0].params.Frequency).toBe(3);
+    ) as { blocks: Array<{ type: string; params?: { Frequency: number } }> };
+    expect(v3.blocks[0].params?.Frequency).toBe(3);
+    expect(v3.blocks[1].type).toBe('gain');
   });
 
-  test('parseDiagram rejects legacy nflow-1 files', () => {
-    const jsonText = JSON.stringify({ format: 'nflow-1', blocks: [] });
-    expect(() => parseDiagram(jsonText, 'old.nflow')).toThrow(/legacy nflow-1/);
+  test('parseDiagram reads a document without format as nflow-3', () => {
+    const doc = { blocks: [{ id: 's', type: 'Sin', params: { Frequency: 1 } }] };
+    expect(parseDiagram(JSON.stringify(doc), 'a.nflow')).toEqual(doc);
+  });
+
+  test('parseDiagram refuses the development formats', () => {
+    for (const format of ['nflow-1', 'nflow-2', 'nblock-1']) {
+      const jsonText = JSON.stringify({ format, blocks: [] });
+      expect(() => parseDiagram(jsonText, 'old.nflow')).toThrow(
+        `Format '${format}' is no longer read: NFlow reads nflow-3 files.`
+      );
+    }
   });
 
   test('parseDiagram rejects a newer/unknown format with a clear error', () => {
     const jsonText = JSON.stringify({ format: 'nflow-4', blocks: [] });
     expect(() => parseDiagram(jsonText, 'future.nflow')).toThrow(
-      /newer version of nflow.*up to "nflow-3"/
+      /Format 'nflow-4' is not read by this version of NFlow.*probably written by a newer version/
     );
+    expect(() => parseDiagram(JSON.stringify({ format: 3, blocks: [] }), 'a.nflow')).toThrow(
+      /Format '3' is not read/
+    );
+  });
+
+  test('migrateDiagram leaves a current document unchanged', () => {
+    const doc = { format: 'nflow-3', blocks: [{ id: 'g', type: 'Gain' }] };
+    const copy = JSON.parse(JSON.stringify(doc));
+    migrateDiagram(doc);
+    expect(doc).toEqual(copy);
   });
 
   test('serializeDiagram writes nflow-3 with the start time and keeps unmanaged keys', () => {
@@ -156,11 +145,13 @@ describe('file-operations utilities', () => {
 
   test('serializeNBlock produces expected fields', () => {
     const base = { version: '1.0.0', format: 'nflow-1', blocks: [], connections: [] } as any;
-    const out = serializeNBlock(base, [{ name: 'u1' }], [{ name: 'y' }], true) as any;
+    const out = serializeNBlock(base, [{ name: 'u1' }], [{ name: 'y' }], {
+      parameters: [],
+    }) as any;
     expect(out.format).toBe('nblock-2');
     expect(out.inputs).toEqual([{ name: 'u1' }]);
     expect(out.outputs).toEqual([{ name: 'y' }]);
-    expect(out.masked).toBe(true);
+    expect(out.mask).toEqual({ parameters: [] });
   });
 
   test('serializeNBlock includes description and metadata author when extra provided', () => {
@@ -212,18 +203,28 @@ describe('file-operations utilities', () => {
     expect(outEmptyVars).not.toHaveProperty('variables');
   });
 
-  test('serializeNBlock carries maskParameters so a reusable block round-trips its params', () => {
+  test('serializeNBlock writes the block mask at the root so a reusable block round-trips it', () => {
     const base = { version: '1.0.0', format: 'nflow-1', blocks: [], connections: [] } as any;
-    const withMask = serializeNBlock(base, [], [], true, {
-      maskParameters: { K: 5, Ti: 0.2 },
-    }) as any;
-    expect(withMask.maskParameters).toEqual({ K: 5, Ti: 0.2 });
+    const mask = {
+      description: 'PI',
+      parameters: [
+        { name: 'K', prompt: 'K', type: 'edit', evaluate: true, tunable: true, value: 5 },
+      ],
+    };
+    const withMask = serializeNBlock(base, [], [], mask, {}) as any;
+    expect(withMask.mask).toEqual(mask);
+    expect(withMask.mask).not.toBe(mask);
 
-    const noMask = serializeNBlock(base, [], [], true, {}) as any;
-    expect(noMask).not.toHaveProperty('maskParameters');
+    const noMask = serializeNBlock(base, [], [], null, {}) as any;
+    expect(noMask).not.toHaveProperty('mask');
 
-    const emptyMask = serializeNBlock(base, [], [], true, { maskParameters: {} }) as any;
-    expect(emptyMask).not.toHaveProperty('maskParameters');
+    // Without a mask argument, the diagram's own root mask is kept.
+    const fromRoot = serializeNBlock({ ...base, mask }, [], []) as any;
+    expect(fromRoot.mask).toEqual(mask);
+
+    // The written block file reads back with the same mask.
+    const back = parseDiagram(JSON.stringify(withMask)) as any;
+    expect(back.mask).toEqual(mask);
   });
 
   test('serializeNBlock includes sampleTime when defined (including 0) and omits when undefined', () => {
@@ -299,6 +300,25 @@ describe('file-operations utilities', () => {
     expect(out.locked).toBe(true);
   });
 
+  test('serializeDiagram writes runtime and sampleTime as numbers', () => {
+    state.blocks = new Map();
+    state.connections = [];
+    state.diagramName = 't';
+    (state as any).sampleTime = '0.5';
+    const input = document.createElement('input');
+    input.id = 'runtimeInput';
+    input.value = 'abc';
+    document.body.appendChild(input);
+    try {
+      const out = serializeDiagram(state as any) as any;
+      expect(out.runtime).toBe(10);
+      expect(out.sampleTime).toBe(0.5);
+    } finally {
+      input.remove();
+      (state as any).sampleTime = undefined;
+    }
+  });
+
   test('serializeDiagram reads runtime from the live input even when not wired', () => {
     state.blocks = new Map();
     state.connections = [];
@@ -309,7 +329,7 @@ describe('file-operations utilities', () => {
     document.body.appendChild(input);
     try {
       const out = serializeDiagram(state as any) as any;
-      expect(out.runtime).toBe('240');
+      expect(out.runtime).toBe(240);
     } finally {
       input.remove();
     }
@@ -365,7 +385,7 @@ describe('file-operations utilities', () => {
         'src',
         {
           id: 'src',
-          type: 'sine',
+          type: 'Sin',
           x: -40,
           y: -20,
           rotation: 0,
@@ -383,7 +403,7 @@ describe('file-operations utilities', () => {
   test('serializeBlock ignores circular renderer state', () => {
     const block: Record<string, any> = {
       id: 'gain',
-      type: 'gain',
+      type: 'Gain',
       x: 21,
       y: 39,
       params: { Gain: 2 },
@@ -392,7 +412,7 @@ describe('file-operations utilities', () => {
 
     expect(serializeBlock(block)).toEqual({
       id: 'gain',
-      type: 'gain',
+      type: 'Gain',
       x: 21,
       y: 39,
       rotation: 0,

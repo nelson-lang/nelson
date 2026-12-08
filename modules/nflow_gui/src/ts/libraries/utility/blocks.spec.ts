@@ -28,7 +28,7 @@ const makeHelpers = () => ({
 //=============================================================================
 test('loads blocks.ts if present or registry contains utility blocks', async () => {
   const defs = builtinRegistry.getDefinitions();
-  const hasAny = defs['comment'] || defs['switch'] || defs['toggleSwitch'] || defs['subsystem'];
+  const hasAny = defs['comment'] || defs['Switch'] || defs['ManualSwitch'] || defs['SubSystem'];
   expect(hasAny).toBeDefined();
 });
 //=============================================================================

@@ -32,14 +32,14 @@ describe('block-icons', () => {
     (globalThis as any).queueMathJaxTypeset = () => {
       called = true;
     };
-    const g1 = drawIcon('constant', 0, 0, 16);
+    const g1 = drawIcon('Constant', 0, 0, 16);
     expect(g1.tagName).toBe('g');
     expect(g1.querySelector('line')).not.toBeNull();
 
-    const g2 = drawIcon('tf', 0, 0, 20);
+    const g2 = drawIcon('TransferFcn', 0, 0, 20);
     expect(g2.querySelector('text')?.textContent).toBe('TF');
 
-    const g3 = drawIcon('dtf', 0, 0, 18);
+    const g3 = drawIcon('DiscreteTransferFcn', 0, 0, 18);
     expect(g3.querySelector('foreignObject')).not.toBeNull();
     expect(called).toBe(true);
   });
@@ -124,10 +124,10 @@ test('renderRectBlock appends title, lines and optional icon', () => {
 });
 //=============================================================================
 test('drawIcon creates expected child shapes for types and falls back', () => {
-  const gConst = mod.drawIcon('constant', 0, 0);
+  const gConst = mod.drawIcon('Constant', 0, 0);
   expect(gConst.querySelector('line')).toBeTruthy();
 
-  const gDtf = mod.drawIcon('dtf', 0, 0);
+  const gDtf = mod.drawIcon('DiscreteTransferFcn', 0, 0);
   expect(gDtf.querySelector('foreignObject')).toBeTruthy();
   expect(gDtf.querySelector('span.mathjax-tex')).toBeTruthy();
 

@@ -169,8 +169,8 @@ export function makeWireApplyHandlers(ctx: RenderCtx) {
     if (
       fromPhys ||
       toPhys ||
-      toBlock?.type === FieldNames.kLabelSink ||
-      fromBlock?.type === FieldNames.kLabelSource
+      toBlock?.type === FieldNames.kGotoType ||
+      fromBlock?.type === FieldNames.kFromType
     ) {
       conn.path.removeAttribute('marker-end');
     } else {

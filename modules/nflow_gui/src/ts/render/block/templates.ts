@@ -50,6 +50,7 @@ export function refreshBlockTemplates(): void {
           inputs: unknown[];
           outputs: unknown[];
           defaultParams?: Record<string, unknown> | null;
+          paramSpecs?: Record<string, unknown>;
           render: (block: unknown) => unknown;
           resize?: (...args: unknown[]) => unknown;
           physicalPins?: unknown[];
@@ -76,6 +77,7 @@ export function refreshBlockTemplates(): void {
             render: (block: unknown) => renderFn(block, _templateHelpers),
           };
           if (def.resize) tmpl.resize = def.resize;
+          if (def.paramSpecs) tmpl.paramSpecs = def.paramSpecs;
           // Acausal blocks: forward the physical pins so createBlock renders the
           // undirected 'phys' ports (and the load path can reconstruct wires).
           const dphys = (def as { physicalPins?: unknown[] }).physicalPins;

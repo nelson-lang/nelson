@@ -10,6 +10,7 @@
 import { alignBlockToGrid, blockPortAnchor, normalizeWorldPosition } from '../geometry.js';
 import { state } from '../../app/state.js';
 import type { RendererCtx, Block, RendererState } from '../core/renderer-types.js';
+import { isDashboardType } from '../../blocks/dashboard-types.js';
 //=============================================================================
 const DRAG_THRESHOLD = 8; // px (client space) before drag begins
 const MAGNETIC_RADIUS = 12; // px (SVG space) for snap-to-block edges/centers
@@ -174,7 +175,7 @@ export function makeDragHandlers(ctx: RendererCtx) {
   const S = ctx.state as unknown as ExtState;
 
   function enableDrag(block: Block, handle: Element) {
-    const dashboardBlock = String(block.type ?? '').startsWith('dashboard');
+    const dashboardBlock = isDashboardType(block.type);
 
     let dragging = false;
     let didDrag = false;

@@ -37,7 +37,7 @@ test('lists each block with its path, parameters and ports or pins', () => {
       {
         id: 'builtin.math',
         library: {
-          blocks: [{ type: 'gain', defaultParams: { Gain: 1 }, inputs: [{}], outputs: [{}] }],
+          blocks: [{ type: 'Gain', defaultParams: { Gain: 1 }, inputs: [{}], outputs: [{}] }],
         },
       },
     ],
@@ -70,7 +70,7 @@ test('lists each block with its path, parameters and ports or pins', () => {
       {
         id: 'builtin.dashboard',
         library: {
-          blocks: [{ type: 'dashboardGauge', defaultParams: { Limits: [], LabelPosition: 'Top' } }],
+          blocks: [{ type: 'Gauge', defaultParams: { Limits: [], LabelPosition: 'Top' } }],
         },
       },
     ],
@@ -78,12 +78,12 @@ test('lists each block with its path, parameters and ports or pins', () => {
 
   const catalog = buildBlockCatalog();
   // Builtin prefix dropped; signal ports counted.
-  expect(catalog).toContain('- nflow/math/gain {Gain} 1in/1out');
+  expect(catalog).toContain('- nflow/math/Gain {Gain} 1in/1out');
   // Physical pins listed by name; a sensor's signal output flagged.
   expect(catalog).toContain('- nflow/acausal_electrical/Resistor {R} pins: p,n');
   expect(catalog).toContain('- nflow/acausal_electrical/VoltageSensor pins: p,n (+1 signal out)');
   // A block with no ports still lists its parameters.
-  expect(catalog).toContain('- nflow/dashboard/dashboardGauge {Limits,LabelPosition} 0in/0out');
+  expect(catalog).toContain('- nflow/dashboard/Gauge {Limits,LabelPosition} 0in/0out');
 });
 //=============================================================================
 test('skips libraries with no blocks and blocks with no type', () => {

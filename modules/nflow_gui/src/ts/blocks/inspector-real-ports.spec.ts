@@ -30,9 +30,9 @@ beforeEach(() => {
   state.locked = false;
   state.autoRoute = false;
   for (const [type, resize] of Object.entries({
-    sum: sumResizer,
-    mult: multResizer,
-    busCreator: busCreatorResizer,
+    Sum: sumResizer,
+    Product: multResizer,
+    BusCreator: busCreatorResizer,
   })) {
     previousTemplates.set(type, (blockTemplates as any)[type]);
     (blockTemplates as any)[type] = {
@@ -69,7 +69,7 @@ function setup(type: string, input: number) {
   });
   const block = renderer.createBlock(type, 0, 0, {
     id: 'block',
-    params: { Inputs: type === 'sum' ? '+'.repeat(input) : input },
+    params: { Inputs: type === 'Sum' ? '+'.repeat(input) : input },
   });
   const body = document.getElementById('inspector')!;
   createInspector({ inspectorBody: body, renderer }).renderInspector(block);
@@ -77,11 +77,11 @@ function setup(type: string, input: number) {
 }
 function editInputs(body: HTMLElement, type: string, count: number) {
   const input = body.querySelector<HTMLInputElement>('input[data-edit="Inputs"]')!;
-  input.value = type === 'sum' ? '+'.repeat(count) : String(count);
-  input.dispatchEvent(new Event(type === 'sum' ? 'input' : 'change', { bubbles: true }));
+  input.value = type === 'Sum' ? '+'.repeat(count) : String(count);
+  input.dispatchEvent(new Event(type === 'Sum' ? 'input' : 'change', { bubbles: true }));
 }
 
-test.each(['sum', 'mult', 'busCreator'])(
+test.each(['Sum', 'Product', 'BusCreator'])(
   '%s confirms removal before the real renderer mutates ports',
   (type) => {
     const { body, block } = setup(type, 3);
@@ -100,11 +100,11 @@ test.each(['sum', 'mult', 'busCreator'])(
     expect(block.inputs).toBe(3);
     expect(block.ports.filter((p: any) => p.type === 'in')).toHaveLength(3);
     expect(state.connections).toEqual([wire]);
-    expect(block.params.Inputs).toBe(type === 'sum' ? '+++' : 3);
+    expect(block.params.Inputs).toBe(type === 'Sum' ? '+++' : 3);
   }
 );
 
-test.each(['sum', 'mult', 'busCreator'])(
+test.each(['Sum', 'Product', 'BusCreator'])(
   '%s updates both rendered and simulation arity after accepting removal',
   (type) => {
     const { body } = setup(type, 3);
@@ -127,7 +127,7 @@ test.each(['sum', 'mult', 'busCreator'])(
   }
 );
 
-test.each(['sum', 'mult', 'busCreator'])(
+test.each(['Sum', 'Product', 'BusCreator'])(
   '%s adds inputs to the real block and simulation payload',
   (type) => {
     const { body } = setup(type, 2);
@@ -140,7 +140,7 @@ test.each(['sum', 'mult', 'busCreator'])(
 );
 
 test('typing successive sum signs preserves focus and rebuilds once per input', () => {
-  const { body, renderer } = setup('sum', 2);
+  const { body, renderer } = setup('Sum', 2);
   const create = vi.spyOn(renderer, 'createBlock');
   let input = body.querySelector<HTMLInputElement>('input[data-edit="Inputs"]')!;
   input.focus();
@@ -159,7 +159,7 @@ test('typing successive sum signs preserves focus and rebuilds once per input', 
 });
 
 test('a rejected port removal restores focus and the caret selection', () => {
-  const { body, renderer } = setup('sum', 3);
+  const { body, renderer } = setup('Sum', 3);
   state.connections = [
     { from: 'source', to: 'block', toIndex: 2, path: document.createElementNS(ns, 'path') },
   ];
@@ -180,7 +180,7 @@ test('a rejected port removal restores focus and the caret selection', () => {
 });
 
 test('matrix product exposes its mode and keeps a single inverse input', () => {
-  const { body, block } = setup('mult', 3);
+  const { body, block } = setup('Product', 3);
   const mode = body.querySelector<HTMLSelectElement>('select[data-edit="Multiplication"]')!;
   expect(mode).not.toBeNull();
   mode.value = 'Matrix(*)';

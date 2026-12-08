@@ -83,8 +83,8 @@ test('call all exported renderer methods to exercise internal functions', async 
     },
   });
 
-  const bA = renderer.createBlock('constant', 10, 10, { id: 'bA', params: { value: 1 } });
-  const bB = renderer.createBlock('constant', 140, 10, { id: 'bB', params: { value: 2 } });
+  const bA = renderer.createBlock('Constant', 10, 10, { id: 'bA', params: { value: 1 } });
+  const bB = renderer.createBlock('Constant', 140, 10, { id: 'bB', params: { value: 2 } });
   expect(bA).not.toBeNull();
   expect(bB).not.toBeNull();
 

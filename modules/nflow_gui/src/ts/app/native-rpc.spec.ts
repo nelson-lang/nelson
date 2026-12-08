@@ -599,7 +599,7 @@ test('WasmWorkerHost generates code on the shared engine below /workspace', asyn
 //=============================================================================
 test('WasmWorkerHost opens block documentation through the shared doc command', async () => {
   const evaluate = vi.fn(async () => ({
-    stdout: 'https://nelson.example/docs/en_US/v1.0.0/index.html?open=block%3Again.html\n',
+    stdout: 'https://nelson.example/docs/en_US/v1.0.0/index.html?open=block%3AGain.html\n',
   }));
   const openHelp = vi.fn();
   const restore = installWasmWorkerHost(
@@ -609,14 +609,14 @@ test('WasmWorkerHost opens block documentation through the shared doc command', 
   );
   try {
     expect(canUseNFlowRpc('nflow.help.open')).toBe(true);
-    await expect(nflowRpc('nflow.help.open', { topic: 'block:gain' })).resolves.toMatchObject({
+    await expect(nflowRpc('nflow.help.open', { topic: 'block:Gain' })).resolves.toMatchObject({
       success: true,
-      topic: 'block:gain',
+      topic: 'block:Gain',
     });
     expect(evaluate).toHaveBeenCalledTimes(2);
-    expect(evaluate.mock.calls[0][0]).toContain("doc('block:gain');");
+    expect(evaluate.mock.calls[0][0]).toContain("doc('block:Gain');");
     expect(openHelp).toHaveBeenCalledWith(
-      'https://nelson.example/docs/en_US/v1.0.0/index.html?open=block%3Again.html'
+      'https://nelson.example/docs/en_US/v1.0.0/index.html?open=block%3AGain.html'
     );
   } finally {
     restore();
@@ -626,7 +626,7 @@ test('WasmWorkerHost opens block documentation through the shared doc command', 
 test('WasmWorkerHost preserves the canonical block page while calling doc', async () => {
   const evaluate = vi.fn(async () => ({
     stdout:
-      'https://nelson.example/docs/en_US/v1.0.0/index.html?open=.%2Fnflow_blocks%2Fsource%2Fgain.html\n',
+      'https://nelson.example/docs/en_US/v1.0.0/index.html?open=.%2Fnflow_blocks%2Fmath%2FGain.html\n',
   }));
   const openHelp = vi.fn();
   const restore = installWasmWorkerHost(
@@ -637,18 +637,18 @@ test('WasmWorkerHost preserves the canonical block page while calling doc', asyn
   try {
     await expect(
       nflowRpc('nflow.help.open', {
-        topic: 'block:gain',
-        page: './nflow_blocks/source/gain.html',
+        topic: 'block:Gain',
+        page: './nflow_blocks/math/Gain.html',
       })
     ).resolves.toMatchObject({ success: true });
     expect(evaluate.mock.calls[0][0]).toContain(
-      "setenv('NELSON_DOC_BLOCK_PAGE', './nflow_blocks/source/gain.html');"
+      "setenv('NELSON_DOC_BLOCK_PAGE', './nflow_blocks/math/Gain.html');"
     );
     expect(evaluate.mock.calls[0][0]).toContain(
       "setenv('NELSON_DOC_BLOCK_PAGE', nflowWasmPreviousDocPage);"
     );
     expect(openHelp).toHaveBeenCalledWith(
-      'https://nelson.example/docs/en_US/v1.0.0/index.html?open=.%2Fnflow_blocks%2Fsource%2Fgain.html'
+      'https://nelson.example/docs/en_US/v1.0.0/index.html?open=.%2Fnflow_blocks%2Fmath%2FGain.html'
     );
   } finally {
     restore();

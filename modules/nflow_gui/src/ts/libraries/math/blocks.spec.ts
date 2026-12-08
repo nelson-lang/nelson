@@ -22,34 +22,29 @@ describe('math blocks registry', () => {
     const keys = Object.keys(renderers).sort();
     expect(keys).toEqual(
       [
-        'abs',
-        'atan2',
-        'bias',
-        'complexToMagnitudeAngle',
-        'complexToRealImag',
-        'conjugate',
+        'Abs',
+        'Bias',
+        'Cart2Polar',
+        'ComplexToMagnitudeAngle',
+        'ComplexToRealImag',
         'crossProduct',
-        'divide',
-        'dotProduct',
-        'gain',
-        'magnitudeAngleToComplex',
-        'mathFunction',
-        'matmul',
-        'max',
-        'min',
-        'mult',
-        'negate',
-        'polynomial',
-        'productOfElements',
-        'realImagToComplex',
-        'roundingFunction',
-        'sign',
-        'sqrt',
-        'sum',
-        'sumElements',
-        'trigFunction',
-        'unitConversion',
-        'wrapToZero',
+        'DotProduct',
+        'Gain',
+        'MagnitudeAngleToComplex',
+        'Math',
+        'MinMax',
+        'Polar2Cart',
+        'Product',
+        'UnaryMinus',
+        'Polyval',
+        'RealImagToComplex',
+        'Rounding',
+        'Signum',
+        'Sqrt',
+        'Sum',
+        'Trigonometry',
+        'UnitConversion',
+        'WrapToZero',
       ].sort()
     );
     keys.forEach((k) => expect(typeof (renderers as any)[k]).toBe('function'));
@@ -58,7 +53,7 @@ describe('math blocks registry', () => {
 //=============================================================================
 test('loads blocks.ts if present or registry contains math blocks', async () => {
   const defs = registry.getDefinitions();
-  const hasAny = defs['abs'] || defs[FieldNames.kGain] || defs['mult'];
+  const hasAny = defs['Abs'] || defs[FieldNames.kGain] || defs['Product'];
   expect(hasAny).toBeDefined();
 });
 //=============================================================================

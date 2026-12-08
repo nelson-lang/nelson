@@ -484,35 +484,39 @@ export function initMenuHandlers(): void {
   });
 }
 //=============================================================================
-// Open an SSP archive: import it to a runnable .nflow through the native host
-// (nflow.ssp.import -> NFlow.ssp.import on the interpreter thread), then load the
-// produced model. Requires the nflow editor host.
-export async function performOpenSsp(): Promise<void> {
+// Import a file of another format (for example an SSP archive) through the
+// importer registered for its extension (NFlow.registerImporter): the native host
+// lists the importers (nflow.importers) and runs the import on the interpreter
+// thread (nflow.import -> NFlow.internal.importModelFile), then the produced model
+// is loaded. Requires the nflow editor host.
+export async function performImport(): Promise<void> {
   try {
-    if (!canUseNFlowRpc('nflow.ssp.import')) {
-      writeStatus(statusEl, t('Opening an SSP requires the nflow editor host.'));
+    if (!canUseNFlowRpc('nflow.import')) {
+      writeStatus(statusEl, t('Importing a model requires the nflow editor host.'));
       return;
     }
-    const sspPath = await openFilePicker({
-      mode: 'open',
-      title: 'Open SSP',
-      filters: ['ssp', 'ssd'],
-    });
-    if (!sspPath) return;
-    writeStatus(statusEl, t('Importing SSP...'));
-    const raw = await nflowRpc<string>('nflow.ssp.import', { path: sspPath });
+    const rawList = await nflowRpc<string>('nflow.importers');
+    const importers = JSON.parse(rawList || '[]') as Array<{ extension?: string }>;
+    const filters = importers
+      .map((importer) => String(importer.extension || '').replace(/^\./, ''))
+      .filter((extension) => extension.length > 0);
+    if (filters.length === 0) {
+      writeStatus(statusEl, t('No model importer is registered.'));
+      return;
+    }
+    const srcPath = await openFilePicker({ mode: 'open', title: 'Import', filters });
+    if (!srcPath) return;
+    writeStatus(statusEl, t('Importing {fileName}...', { fileName: srcPath }));
+    const raw = await nflowRpc<string>('nflow.import', { path: srcPath });
     const res = JSON.parse(raw) as { success?: boolean; path?: string; error?: string };
     if (!res.success || !res.path) {
-      writeStatus(
-        statusEl,
-        t('SSP import failed: {error}', { error: res.error || 'unknown error' })
-      );
+      writeStatus(statusEl, t('Import failed: {error}', { error: res.error || 'unknown error' }));
       return;
     }
     const rawRead = await nflowRpc<string>('nflow.file.readText', { path: res.path });
     const resp = JSON.parse(rawRead) as Record<string, unknown>;
     if (resp['success'] !== true) {
-      writeStatus(statusEl, t('SSP imported but the model could not be read.'));
+      writeStatus(statusEl, t('Imported, but the model could not be read.'));
       return;
     }
     const data = parseDiagram(String(resp['content'] || ''), res.path);
@@ -523,20 +527,20 @@ export async function performOpenSsp(): Promise<void> {
       addRecentFile(res.path);
     } catch (_e) {}
     clearDirty();
-    writeStatus(statusEl, t('Loaded SSP: {fileName}', { fileName: sspPath }));
+    writeStatus(statusEl, t('Imported: {fileName}', { fileName: srcPath }));
     try {
       document.title = buildTitleName(state.diagramName);
     } catch (_e) {}
   } catch (error: unknown) {
     writeStatus(
       statusEl,
-      t('SSP open error: {error}', { error: (error as Error)?.message || String(error) })
+      t('Import error: {error}', { error: (error as Error)?.message || String(error) })
     );
   }
 }
 //=============================================================================
 // Export the diagram as an SSP through the native host (nflow.ssp.export ->
-// NFlow.ssp.export on the interpreter thread), the inverse of Open SSP: each
+// NFlow.ssp.export on the interpreter thread), the inverse of the SSP import: each
 // FMU block becomes a Component, FMU-to-FMU wires become Connections, and To
 // Workspace sinks fed by an FMU become system outputs. Requires the editor host and
 // a non-empty diagram.
@@ -586,8 +590,8 @@ export async function performExportSsp(): Promise<void> {
 }
 //=============================================================================
 // Export the diagram as an FMI 3.0 Co-Simulation FMU through the native host
-// (nflow.fmu.export -> NFlow.exportfmu on the interpreter thread). External ports
-// (labelSource/labelSink) become the FMU inputs/outputs. Requires the editor host.
+// (nflow.fmu.export -> NFlow.exportfmu on the interpreter thread). The ports of
+// the model (its Inport / Outport blocks) become the FMU inputs/outputs. Requires the editor host.
 // The FMU carries a compiled binary only when a C toolchain is present, else it is
 // source-only.
 export async function performExportFmu(): Promise<void> {
@@ -751,8 +755,8 @@ export function handleMenuAction(action: string): void {
     case 'openExamples':
       openExampleBrowser();
       break;
-    case 'openSsp':
-      performOpenSsp();
+    case 'import':
+      performImport();
       break;
     case 'importFmu':
       import('./fmu-import.js')

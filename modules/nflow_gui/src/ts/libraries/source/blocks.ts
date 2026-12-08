@@ -7,9 +7,9 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-import { labelSource } from './labelSource.js';
+import { fromBlock } from './From.js';
 //=============================================================================
 export const blockDefinitions = {
-  labelSource: { render: labelSource },
+  From: { render: fromBlock },
 };
 //=============================================================================

@@ -26,9 +26,9 @@ const helpers = {
   },
 };
 test.each([
-  ['lookupND', lookup.lookupND, 'lookup'],
-  ['directLookup', lookup.directLookup, 'lookup'],
-  ['multiportSwitch', utility.multiportSwitch, 'utility'],
+  ['Lookup_n-D', lookup['Lookup_n-D'], 'lookup'],
+  ['LookupNDDirect', lookup.LookupNDDirect, 'lookup'],
+  ['MultiPortSwitch', utility.MultiPortSwitch, 'utility'],
 ])('%s resolves its library image', (_type, def: any, dir) => {
   const group = document.createElementNS(ns, 'g');
   def.render({ group, width: 90, height: 80, params: {} }, helpers);

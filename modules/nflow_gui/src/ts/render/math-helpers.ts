@@ -134,7 +134,7 @@ export function makeMathHelpers({ svg }: any) {
   }
   function getAutoMathConfig(block: any) {
     if (!block) return null;
-    if (block.type === 'expression') {
+    if (block.type === 'Fcn') {
       return {
         className: '.nf-userfunc-formula',
         minWidth: USERFUNC_MIN_WIDTH,
@@ -142,7 +142,7 @@ export function makeMathHelpers({ svg }: any) {
         paddingX: USERFUNC_PADDING_X,
       };
     }
-    if (block.type === 'tf') {
+    if (block.type === 'TransferFcn') {
       return {
         className: '.nf-tf-formula',
         minWidth: 80,
@@ -150,7 +150,7 @@ export function makeMathHelpers({ svg }: any) {
         paddingX: USERFUNC_PADDING_X,
       };
     }
-    if (block.type === 'dtf') {
+    if (block.type === 'DiscreteTransferFcn') {
       return {
         className: '.dtf-math',
         minWidth: 80,

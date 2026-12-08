@@ -74,14 +74,14 @@ test('createBlock constructs additional built-in templates', () => {
   const renderer = render.createRenderer({ svg, blockLayer, wireLayer, overlayLayer, state });
 
   const extraTypes = [
-    'pid',
-    'integrator',
-    'derivative',
+    'PID1dof',
+    'Integrator',
+    'Derivative',
     FieldNames.kDelay,
-    'zoh',
+    'ZeroOrderHold',
     'foh',
-    'stateSpace',
-    'dstateSpace',
+    'StateSpace',
+    'DiscreteStateSpace',
     'file',
   ];
   extraTypes.forEach((t) => {

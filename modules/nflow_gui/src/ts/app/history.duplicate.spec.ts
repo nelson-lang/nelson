@@ -21,7 +21,7 @@ describe('history duplicateSelection', () => {
   });
 
   test('duplicateSelection creates new blocks and updates selection', () => {
-    const orig = { id: 1, type: 'ramp', x: 10, y: 10, params: {} } as any;
+    const orig = { id: 1, type: 'Ramp', x: 10, y: 10, params: {} } as any;
     state.blocks.set(1, orig);
     state.selectedId = 1;
     state.selectedIds = new Set([1]);

@@ -65,10 +65,10 @@ describe('dashboard contract', () => {
     );
     expect(enumerations.length).toBeGreaterThan(0);
     expect(enumerations.every((entry) => entry.values.length > 0)).toBe(true);
-    expect(enumerations.find((entry) => entry.id === 'dashboardDisplay.Format')?.values).toContain(
+    expect(enumerations.find((entry) => entry.id === 'DashboardDisplay.Format')?.values).toContain(
       'Custom'
     );
-    expect(enumerations.find((entry) => entry.id === 'dashboardSlider.ScaleType')?.values).toEqual([
+    expect(enumerations.find((entry) => entry.id === 'Slider.ScaleType')?.values).toEqual([
       'Linear',
       'Log',
     ]);

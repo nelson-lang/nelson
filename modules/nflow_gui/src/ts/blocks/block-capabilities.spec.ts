@@ -11,7 +11,7 @@ import { expect, test } from 'vitest';
 import { getBlockCapabilities } from './block-capabilities.js';
 //=============================================================================
 test('reports direct C and Rust support for a generated block', () => {
-  expect(getBlockCapabilities({ type: 'sine' })).toEqual({
+  expect(getBlockCapabilities({ type: 'Sin' })).toEqual({
     c: 'supported',
     rust: 'supported',
     modelicaRequired: false,
@@ -45,8 +45,8 @@ test('does not claim that an FMU requires Modelica', () => {
 });
 //=============================================================================
 test('distinguishes dashboard code generation policies', () => {
-  expect(getBlockCapabilities({ type: 'dashboardGauge' }).c).toBe('instrumentation');
-  expect(getBlockCapabilities({ type: 'dashboardSlider' }).rust).toBe('tunable');
-  expect(getBlockCapabilities({ type: 'dashboardCallbackButton' }).c).toBe('unsupported');
+  expect(getBlockCapabilities({ type: 'Gauge' }).c).toBe('instrumentation');
+  expect(getBlockCapabilities({ type: 'Slider' }).rust).toBe('tunable');
+  expect(getBlockCapabilities({ type: 'CallbackButton' }).c).toBe('unsupported');
 });
 //=============================================================================

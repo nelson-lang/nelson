@@ -23,7 +23,7 @@ test('resizing a constant persists its size and repositions its output', () => {
   const port = { type: 'out', x: 80, y: 40 };
   const block: any = {
     id: 'c',
-    type: 'constant',
+    type: 'Constant',
     width: 80,
     height: 80,
     params: {},
@@ -51,8 +51,8 @@ test('resizing a constant persists its size and repositions its output', () => {
   expect(ctx.updateConnections).toHaveBeenCalledWith(true);
 });
 test('loading a constant restores its size and output location', () => {
-  const previous = (blockTemplates as any).constant;
-  (blockTemplates as any).constant = {
+  const previous = (blockTemplates as any).Constant;
+  (blockTemplates as any).Constant = {
     width: 80,
     height: 80,
     inputs: [],
@@ -71,14 +71,14 @@ test('loading a constant restores its size and output location', () => {
       enableResize: vi.fn(),
       updateConnections: vi.fn(),
     };
-    const block: any = makeBlockCreation(ctx).createBlock('constant', 0, 0, {
+    const block: any = makeBlockCreation(ctx).createBlock('Constant', 0, 0, {
       params: { width: 200, height: 40 },
     });
     expect(block.width).toBe(200);
     expect(block.height).toBe(40);
     expect(block.ports.find((port: any) => port.type === 'out')).toMatchObject({ x: 200, y: 20 });
   } finally {
-    (blockTemplates as any).constant = previous;
+    (blockTemplates as any).Constant = previous;
   }
 });
 
@@ -102,7 +102,7 @@ test('resizing an operator keeps its ports and symbols aligned', () => {
   ];
   const block: any = {
     id: 'sum',
-    type: 'sum',
+    type: 'Sum',
     width: 30,
     height: 60,
     params: {},
@@ -150,7 +150,7 @@ test('resizing a two-output function keeps its symbol and ports aligned', () => 
   ];
   const block: any = {
     id: 'trig',
-    type: 'trigFunction',
+    type: 'Trigonometry',
     width: 80,
     height: 80,
     params: { Function: 'sincos' },
@@ -192,7 +192,7 @@ test('resizing a gain updates its triangle and connected ports', () => {
   ];
   const block: any = {
     id: 'g',
-    type: 'gain',
+    type: 'Gain',
     width: 72,
     height: 72,
     params: {},
@@ -221,8 +221,8 @@ test('resizing a gain updates its triangle and connected ports', () => {
 });
 
 test('loading a gain restores its size and port locations', () => {
-  const previous = (blockTemplates as any).gain;
-  (blockTemplates as any).gain = {
+  const previous = (blockTemplates as any).Gain;
+  (blockTemplates as any).Gain = {
     width: 72,
     height: 72,
     inputs: [{ x: 0, y: 36, side: 'left' }],
@@ -241,7 +241,7 @@ test('loading a gain restores its size and port locations', () => {
       enableResize: vi.fn(),
       updateConnections: vi.fn(),
     };
-    const block: any = makeBlockCreation(ctx).createBlock('gain', 0, 0, {
+    const block: any = makeBlockCreation(ctx).createBlock('Gain', 0, 0, {
       params: { width: 144, height: 72 },
     });
     expect([block.width, block.height]).toEqual([144, 72]);
@@ -251,7 +251,7 @@ test('loading a gain restores its size and port locations', () => {
     ]);
     expect(block.resizeHandle).toBeTruthy();
   } finally {
-    (blockTemplates as any).gain = previous;
+    (blockTemplates as any).Gain = previous;
   }
 });
 
@@ -279,7 +279,7 @@ test('resizing a bus creator moves its ports and label', () => {
   ];
   const block: any = {
     id: 'bus',
-    type: 'busCreator',
+    type: 'BusCreator',
     width: 80,
     height: 70,
     params: {},

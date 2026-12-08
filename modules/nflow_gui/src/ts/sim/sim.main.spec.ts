@@ -45,7 +45,7 @@ test('simulate native RPC success calls appropriate renderers and updates status
     JSON.stringify({
       status: 'done',
       scopes: [
-        { id: 'b1', type: 'scope', times: [0], series: [[1, 2]], connected: false },
+        { id: 'b1', type: 'Scope', times: [0], series: [[1, 2]], connected: false },
         { id: 'b2', type: 'xyScope', x: [1], y: [2], connected: true },
         { id: 'b3', type: 'xyzScope', x: [1], y: [2], z: [3], connected: false },
       ],

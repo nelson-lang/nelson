@@ -14,7 +14,7 @@ import path from 'path';
 let display: any;
 beforeAll(async () => {
   const br = (await import('../../app/blocks-registry.js')).default;
-  display = br.getDefinitions()['display']?.render as any;
+  display = br.getDefinitions()['Display']?.render as any;
 });
 //=============================================================================
 const ns = 'http://www.w3.org/2000/svg';

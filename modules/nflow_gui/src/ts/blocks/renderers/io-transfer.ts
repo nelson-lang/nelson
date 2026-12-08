@@ -20,7 +20,7 @@ type BlockDef = {
 };
 //=============================================================================
 const BLOCK_DEFS: Record<string, BlockDef> = {
-  tf: {
+  TransferFcn: {
     fields: [
       {
         key: FieldNames.kNum,
@@ -60,12 +60,12 @@ const BLOCK_DEFS: Record<string, BlockDef> = {
         : '',
     }),
   },
-  gain: {
+  Gain: {
     fields: [
       { key: FieldNames.kGain, label: 'Gain', inputType: 'text', event: 'input', callUpdate: true },
     ],
   },
-  sum: {
+  Sum: {
     fields: [
       {
         key: FieldNames.kSumInputs,
@@ -87,7 +87,7 @@ export function renderIOTransfer(block: Block, deps: BlockPanelDeps): boolean {
   if (inspectorEl) {
     renderGenericFieldsPanel(inspectorEl, block, deps, def.fields, def.values?.(block));
 
-    if (block.type === 'tf') {
+    if (block.type === 'TransferFcn') {
       const el = inspectorEl.querySelector<HTMLInputElement>(`[data-edit="${FieldNames.kNum}"]`);
       const el2 = inspectorEl.querySelector<HTMLInputElement>(`[data-edit="${FieldNames.kDen}"]`);
       const notify = () => {

@@ -7,7 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-import { muxRenderer, muxResizer } from './mux';
+import { muxRenderer, muxResizer } from './Mux';
 //=============================================================================
 const ns = 'http://www.w3.org/2000/svg';
 const makeHelpers = () => ({
@@ -85,7 +85,7 @@ describe('muxRenderer', () => {
     muxResizer(probe);
     const block = {
       id: 'b1',
-      type: 'mux',
+      type: 'Mux',
       group,
       width: probe.width,
       height: probe.height,
@@ -105,7 +105,7 @@ describe('muxRenderer', () => {
     muxResizer(probe);
     const block = {
       id: 'b2',
-      type: 'mux',
+      type: 'Mux',
       group,
       width: probe.width,
       height: probe.height,
@@ -123,7 +123,7 @@ describe('muxRenderer', () => {
     const group = document.createElementNS(ns, 'g');
     const block = {
       id: 'b3',
-      type: 'mux',
+      type: 'Mux',
       group,
       width: 44,
       height: 40,

@@ -22,7 +22,7 @@ export type ScopeBlock = { id: string; [key: string]: any };
 export type ScopeData =
   | {
       id: string;
-      type: 'scope';
+      type: 'Scope';
       times?: number[];
       series?: number[][];
       connected?: boolean | boolean[];
@@ -36,7 +36,7 @@ export type ScopeData =
       z?: number[];
       connected?: boolean | boolean[];
     }
-  | { id: string; type: 'display'; value?: number | number[] };
+  | { id: string; type: 'Display'; value?: number | number[] };
 export type DashboardUpdate = {
   id: string;
   time?: number;
@@ -104,6 +104,9 @@ export type FinalResult = {
   signalBus?: Record<string, Array<BusInfo | null>>;
   errorBlocks?: string[];
   dashboardUpdates?: DashboardUpdate[];
+  /** Run warnings, e.g. { code: 'solverSubstituted', message } for a de facto
+   *  standard solver name run by another NFlow method. */
+  warnings?: Array<{ code?: string; message?: string }>;
 };
 //=============================================================================
 export function applyDashboardUpdates(updates?: DashboardUpdate[]): void {
@@ -152,7 +155,7 @@ export function applyScopeUpdates(
   for (const scopeData of scopes || []) {
     const scopeBlock = scopeBlockMap.get(scopeData.id);
     if (!scopeBlock) continue;
-    if (scopeData.type === 'scope') {
+    if (scopeData.type === 'Scope') {
       drawScope(scopeBlock, scopeData.times, scopeData.series, scopeData.connected);
     } else if (scopeData.type === 'xyScope') {
       drawXYScope(scopeBlock, { x: scopeData.x, y: scopeData.y }, scopeData.connected);
@@ -162,7 +165,7 @@ export function applyScopeUpdates(
         { x: scopeData.x, y: scopeData.y, z: scopeData.z },
         scopeData.connected
       );
-    } else if (scopeData.type === 'display') {
+    } else if (scopeData.type === 'Display') {
       drawDisplay(scopeBlock, scopeData.value);
     }
   }
@@ -201,13 +204,13 @@ export function renderPartialStore(
   for (const [id, entry] of store.scopes) {
     const scopeBlock = scopeBlockMap.get(id);
     if (!scopeBlock) continue;
-    if (entry.type === 'scope') {
+    if (entry.type === 'Scope') {
       drawScope(scopeBlock, entry.times, entry.series as number[][], entry.connected);
     } else if (entry.type === 'xyScope') {
       drawXYScope(scopeBlock, { x: entry.x, y: entry.y }, entry.connected);
     } else if (entry.type === 'xyzScope') {
       drawXYZScope(scopeBlock, { x: entry.x, y: entry.y, z: entry.z }, entry.connected);
-    } else if (entry.type === 'display') {
+    } else if (entry.type === 'Display') {
       drawDisplay(scopeBlock, entry.value);
     }
   }

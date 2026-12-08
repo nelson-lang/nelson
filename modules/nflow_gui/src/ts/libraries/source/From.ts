@@ -9,7 +9,8 @@
 //=============================================================================
 import { Block, Helpers } from '../types.js';
 //=============================================================================
-export function labelSource(block: Block, helpers: Helpers): void {
+// From: reads the signal of the Goto block with the same GotoTag.
+export function fromBlock(block: Block, helpers: Helpers): void {
   const { createSvgElement, renderLabelNode } = helpers;
   if (renderLabelNode) {
     renderLabelNode(block, block.params?.GotoTag);
@@ -19,5 +20,5 @@ export function labelSource(block: Block, helpers: Helpers): void {
   );
 }
 //=============================================================================
-export default labelSource;
+export default fromBlock;
 //=============================================================================

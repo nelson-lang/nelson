@@ -23,7 +23,7 @@ function makeBlock(type: string, params: Record<string, unknown>): any {
 //=============================================================================
 describe('dashboard widget re-render', () => {
   test('rebuilds without stacking duplicate visuals (gauge scale)', () => {
-    const block = makeBlock('dashboardGauge', { Limits: [0, -1, 100] });
+    const block = makeBlock('Gauge', { Limits: [0, -1, 100] });
     dashboardRenderer(block, undefined as never);
     expect(block.group.querySelectorAll('.dashboard-scale').length).toBe(1);
 
@@ -35,7 +35,7 @@ describe('dashboard widget re-render', () => {
   });
 
   test('re-applies a changed body param (lamp color) on re-render', () => {
-    const block = makeBlock('dashboardLamp', { ColorDefault: [1, 0, 0] });
+    const block = makeBlock('Lamp', { ColorDefault: [1, 0, 0] });
     dashboardRenderer(block, undefined as never);
     const fill1 = block.group.querySelector('.dashboard-lamp')?.getAttribute('fill');
 
@@ -51,7 +51,7 @@ describe('dashboard widget re-render', () => {
   });
 
   test('redraws the caption from LabelPosition/Label without duplicating it', () => {
-    const block = makeBlock('dashboardSlider', {
+    const block = makeBlock('Slider', {
       LabelPosition: 'Top',
       Label: 'Speed',
       Limits: [0, -1, 10],
@@ -66,7 +66,7 @@ describe('dashboard widget re-render', () => {
   });
 
   test('keeps the visuals above the drag handle after a re-render', () => {
-    const block = makeBlock('dashboardGauge', { Limits: [0, -1, 100] });
+    const block = makeBlock('Gauge', { Limits: [0, -1, 100] });
     dashboardRenderer(block, undefined as never);
     // Emulate the creation flow which inserts the drag handle as the first child.
     const dragRect = document.createElementNS(SVG, 'rect');
@@ -83,7 +83,7 @@ describe('dashboard widget re-render', () => {
   });
 
   test('does not stack keyboard listeners across re-renders (slider)', () => {
-    const block = makeBlock('dashboardSlider', { Limits: [0, 1, 10], DashboardValue: 5 });
+    const block = makeBlock('Slider', { Limits: [0, 1, 10], DashboardValue: 5 });
     dashboardRenderer(block, undefined as never);
     dashboardRenderer(block, undefined as never); // re-render must drop the old listener
     block.group.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
@@ -92,7 +92,7 @@ describe('dashboard widget re-render', () => {
   });
 
   test('unsubscribes the previous simulation listener before re-subscribing', () => {
-    const block = makeBlock('dashboardDisplay', {});
+    const block = makeBlock('DashboardDisplay', {});
     dashboardRenderer(block, undefined as never);
     const off1 = block._dashboardOff;
     expect(typeof off1).toBe('function');

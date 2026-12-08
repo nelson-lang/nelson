@@ -136,7 +136,7 @@ describe('Item 2 - toIndex default in checkPortDirections / shareSamePort', () =
   });
 });
 //=============================================================================
-describe('Item 3 - labelSource removes marker-end', () => {
+describe('Item 3 - From / Goto remove marker-end', () => {
   function makeBlocksWithTypes(fromType: string | undefined, toType: string | undefined) {
     const fromBlock: any = {
       type: fromType,
@@ -179,7 +179,7 @@ describe('Item 3 - labelSource removes marker-end', () => {
     expect(path.getAttribute('marker-end')).toBe('url(#wire-arrow)');
   });
 
-  test('connection to labelSink removes marker-end', () => {
+  test('connection to Goto removes marker-end', () => {
     const path = makePath();
     const conn: any = {
       from: 'F',
@@ -192,13 +192,13 @@ describe('Item 3 - labelSource removes marker-end', () => {
       ],
       path,
     };
-    const state = baseState(makeBlocksWithTypes(undefined, FieldNames.kLabelSink), [conn]);
+    const state = baseState(makeBlocksWithTypes(undefined, FieldNames.kGotoType), [conn]);
     const ctx = baseCtx(state);
     makeWireApplyHandlers(ctx as any).applyWirePaths(null, {});
     expect(path.getAttribute('marker-end')).toBeNull();
   });
 
-  test('connection from labelSource removes marker-end', () => {
+  test('connection from From removes marker-end', () => {
     const path = makePath();
     const conn: any = {
       from: 'F',
@@ -211,13 +211,13 @@ describe('Item 3 - labelSource removes marker-end', () => {
       ],
       path,
     };
-    const state = baseState(makeBlocksWithTypes(FieldNames.kLabelSource, undefined), [conn]);
+    const state = baseState(makeBlocksWithTypes(FieldNames.kFromType, undefined), [conn]);
     const ctx = baseCtx(state);
     makeWireApplyHandlers(ctx as any).applyWirePaths(null, {});
     expect(path.getAttribute('marker-end')).toBeNull();
   });
 
-  test('applyWirePathsFast from labelSource also removes marker-end', () => {
+  test('applyWirePathsFast from From also removes marker-end', () => {
     const path = makePath();
     const conn: any = {
       from: 'F',
@@ -230,7 +230,7 @@ describe('Item 3 - labelSource removes marker-end', () => {
       ],
       path,
     };
-    const blocks = makeBlocksWithTypes(FieldNames.kLabelSource, undefined);
+    const blocks = makeBlocksWithTypes(FieldNames.kFromType, undefined);
     const state = { ...baseState(blocks, [conn]), fastRouting: true };
     const ctx = baseCtx(state);
     const connections = new Map<string, any>([['c1', conn]]);

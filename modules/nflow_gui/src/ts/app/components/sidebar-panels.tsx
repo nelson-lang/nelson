@@ -234,8 +234,20 @@ function SimulationPanel(): JSX.Element {
                 <option value="ode1" data-i18n="Fixed-step ode1 (Euler)">
                   Fixed-step ode1 (Euler)
                 </option>
+                <option value="ode2" data-i18n="Fixed-step ode2 (Heun)">
+                  Fixed-step ode2 (Heun)
+                </option>
+                <option value="ode3" data-i18n="Fixed-step ode3 (Bogacki-Shampine)">
+                  Fixed-step ode3 (Bogacki-Shampine)
+                </option>
                 <option value="ode4" data-i18n="Fixed-step ode4 (RK4)">
                   Fixed-step ode4 (RK4)
+                </option>
+                <option value="ode5" data-i18n="Fixed-step ode5 (Dormand-Prince)">
+                  Fixed-step ode5 (Dormand-Prince)
+                </option>
+                <option value="ode23" data-i18n="Variable-step ode23 (Bogacki-Shampine)">
+                  Variable-step ode23 (Bogacki-Shampine)
                 </option>
                 <option value="ode45" data-i18n="Variable-step ode45 (Dormand-Prince)">
                   Variable-step ode45 (Dormand-Prince)
@@ -248,6 +260,48 @@ function SimulationPanel(): JSX.Element {
                 </option>
                 <option value="dae" data-i18n="Variable-step DAE (acausal)">
                   Variable-step DAE (acausal)
+                </option>
+                <option value="cvodesAdams" data-i18n="Variable-step Adams (cvodesAdams)">
+                  Variable-step Adams (cvodesAdams)
+                </option>
+                <option value="cvodesBdf" data-i18n="Variable-step BDF (cvodesBdf)">
+                  Variable-step BDF (cvodesBdf)
+                </option>
+                <option value="idas" data-i18n="Variable-step DAE (idas)">
+                  Variable-step DAE (idas)
+                </option>
+                <option value="FixedStepDiscrete" data-i18n="FixedStepDiscrete (discrete)">
+                  FixedStepDiscrete (discrete)
+                </option>
+                <option
+                  value="VariableStepDiscrete"
+                  data-i18n="VariableStepDiscrete (runs as discrete)"
+                >
+                  VariableStepDiscrete (runs as discrete)
+                </option>
+                <option value="ode8" data-i18n="ode8 (runs as ode45)">
+                  ode8 (runs as ode45)
+                </option>
+                <option value="ode14x" data-i18n="ode14x (runs as ode45)">
+                  ode14x (runs as ode45)
+                </option>
+                <option value="ode113" data-i18n="ode113 (runs as cvodesAdams)">
+                  ode113 (runs as cvodesAdams)
+                </option>
+                <option value="ode15s" data-i18n="ode15s (runs as cvodesBdf)">
+                  ode15s (runs as cvodesBdf)
+                </option>
+                <option value="ode23s" data-i18n="ode23s (runs as cvodesBdf)">
+                  ode23s (runs as cvodesBdf)
+                </option>
+                <option value="ode23tb" data-i18n="ode23tb (runs as cvodesBdf)">
+                  ode23tb (runs as cvodesBdf)
+                </option>
+                <option value="ode23t" data-i18n="ode23t (runs as idas)">
+                  ode23t (runs as idas)
+                </option>
+                <option value="daessc" data-i18n="daessc (runs as idas)">
+                  daessc (runs as idas)
                 </option>
               </select>
             </div>

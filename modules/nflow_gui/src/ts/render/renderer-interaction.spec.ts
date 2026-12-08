@@ -112,7 +112,7 @@ test('enableSubsystemOpen triggers on long press and dblclick', async () => {
   const state: any = {};
   const ctx: any = { onOpenSubsystem: onOpen, state };
   const handlers = mod.makeInteractionHandlers(ctx as any);
-  const block: any = { type: FieldNames.kSubsystem, id: 's1' };
+  const block: any = { type: FieldNames.kSubSystemType, id: 's1' };
   const handle = document.createElement('div');
   handlers.enableSubsystemOpen(block, handle);
   const dbl = new MouseEvent('dblclick', { bubbles: true, cancelable: true });

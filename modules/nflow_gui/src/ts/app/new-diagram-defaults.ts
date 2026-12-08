@@ -8,6 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 import { getUiPref, setUiPref } from './ui-prefs.js';
+import { isKnownSolverName } from '../sim/solver-names.js';
 //=============================================================================
 const PREFIX = 'nf-new-diagram-';
 export type NewDiagramDefaults = {
@@ -34,18 +35,8 @@ export function readNewDiagramDefaults(): NewDiagramDefaults {
     runtime: positiveNumber('runtime', 10),
     sampleTime: positiveNumber('sample-time', 0.01),
     execution: ['auto', 'real-time', 'fast'].includes(execution) ? execution : 'auto',
-    solver: [
-      'auto',
-      'discrete',
-      'ode1',
-      'ode4',
-      'ode45',
-      'variableNonstiff',
-      'variableStiff',
-      'dae',
-    ].includes(solver)
-      ? solver
-      : 'discrete',
+    // Any name of the solver-name table (the engine's, mirrored).
+    solver: isKnownSolverName(solver) ? solver : 'discrete',
     relTol: positiveNumber('relative-tolerance', 1e-6),
     absTol: positiveNumber('absolute-tolerance', 1e-8),
     maxStep: positiveNumber('max-step', 0, true),

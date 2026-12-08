@@ -8,25 +8,25 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 import { busCreatorResizer, busSelectorResizer } from './blocks';
-import { desiredPortCounts } from '../../blocks/port-rebuild';
+import { instancePortCount } from '../../blocks/port-rebuild';
 
 test('bus creator exposes the configured number of input ports', () => {
-  const block: any = { type: 'busCreator', params: { Inputs: 5, MemberNames: ['a', 'b'] } };
+  const block: any = { type: 'BusCreator', params: { Inputs: 5, MemberNames: ['a', 'b'] } };
   busCreatorResizer(block);
   expect(block.dynamicInputs).toHaveLength(5);
   expect(block.dynamicInputs.map((p: any) => p.y)).toEqual([10, 30, 50, 70, 90]);
-  expect(desiredPortCounts(block)).toEqual({ inputs: 5, outputs: 1 });
+  expect(instancePortCount(block)).toEqual({ inputs: 5, outputs: 1 });
 });
 
 test('bus selector exposes selected members or one bus output', () => {
-  const block: any = { type: 'busSelector', params: { SelectedSignals: ['a', 'b', 'c'] } };
+  const block: any = { type: 'BusSelector', params: { SelectedSignals: ['a', 'b', 'c'] } };
   busSelectorResizer(block);
   expect(block.dynamicOutputs).toHaveLength(3);
-  expect(desiredPortCounts(block)).toEqual({ inputs: 1, outputs: 3 });
+  expect(instancePortCount(block)).toEqual({ inputs: 1, outputs: 3 });
   block.params.OutputAsBus = true;
   busSelectorResizer(block);
   expect(block.dynamicOutputs).toHaveLength(1);
-  expect(desiredPortCounts(block)).toEqual({ inputs: 1, outputs: 1 });
+  expect(instancePortCount(block)).toEqual({ inputs: 1, outputs: 1 });
 });
 
 test('bus blocks retain custom dimensions and place ports on the edges', () => {

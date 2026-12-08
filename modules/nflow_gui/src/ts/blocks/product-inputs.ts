@@ -9,16 +9,17 @@
 //=============================================================================
 export function parseProductInputs(
   value: unknown,
-  allowSingle = false
+  matrix = false
 ): { count: number; operations: string } | null {
-  const raw = String(value ?? '').trim();
+  // The spacer '|' and blanks only place the ports on the icon. One input
+  // multiplies the elements of that input ("*" or 1); in matrix mode "/"
+  // alone inverts it.
+  const raw = String(value ?? '').replace(/[|\s]/g, '');
   if (/^\d+$/.test(raw)) {
     const count = Number(raw);
-    if (Number.isSafeInteger(count) && count >= (allowSingle ? 1 : 2))
-      return { count, operations: '*'.repeat(count) };
+    if (Number.isSafeInteger(count) && count >= 1) return { count, operations: '*'.repeat(count) };
   }
-  if ((allowSingle ? /^[*/]+$/ : /^[*/]{2,}$/).test(raw))
-    return { count: raw.length, operations: raw };
+  if (/^[*/]+$/.test(raw) && (matrix || raw !== '/')) return { count: raw.length, operations: raw };
   return null;
 }
 //=============================================================================

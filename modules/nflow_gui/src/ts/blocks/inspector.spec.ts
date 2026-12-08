@@ -33,7 +33,7 @@ describe('inspector', () => {
     const updateCalls: any[] = [];
     const renderer = { updateBlockLabel: (b: unknown) => updateCalls.push(b), current: undefined };
     const insp = createInspector({ inspectorBody: body, renderer });
-    const block: any = { type: 'constant', params: { Value: '123' } };
+    const block: any = { type: 'Constant', params: { Value: '123' } };
     insp.renderInspector(block);
     const input = body.querySelector(
       `input[data-edit="${FieldNames.kValue}"]`
@@ -50,7 +50,7 @@ describe('inspector', () => {
   test('shows code generation and Modelica capabilities', () => {
     const body = document.createElement('div');
     const inspector = createInspector({ inspectorBody: body });
-    inspector.renderInspector({ type: 'sine', params: {} });
+    inspector.renderInspector({ type: 'Sin', params: {} });
 
     expect(body.querySelector('[data-capability="c"]')?.getAttribute('data-status')).toBe(
       'supported'
@@ -69,7 +69,7 @@ describe('inspector', () => {
   test('renders collapsible capabilities and parameters sections', () => {
     const body = document.createElement('div');
     const inspector = createInspector({ inspectorBody: body });
-    inspector.renderInspector({ type: 'sine', params: {} });
+    inspector.renderInspector({ type: 'Sin', params: {} });
 
     const capabilities = body.querySelector<HTMLDetailsElement>(
       '[data-inspector-section="capabilities"]'
@@ -111,7 +111,7 @@ describe('inspector', () => {
     localStorage.setItem('nf-inspector-section-parameters-open', '0');
     const body = document.createElement('div');
     const inspector = createInspector({ inspectorBody: body });
-    inspector.renderInspector({ type: 'gain', params: {} });
+    inspector.renderInspector({ type: 'Gain', params: {} });
     expect(
       body.querySelector<HTMLDetailsElement>('[data-inspector-section="capabilities"]')?.open
     ).toBe(false);
@@ -147,7 +147,7 @@ describe('inspector', () => {
       renderer,
       signalDiagramChanged: () => (signalCalled = true),
     });
-    const block: any = { type: 'tf', params: { Numerator: [], Denominator: [] } };
+    const block: any = { type: 'TransferFcn', params: { Numerator: [], Denominator: [] } };
     insp.renderInspector(block);
     const numInput = body.querySelector(
       `input[data-edit="${FieldNames.kNum}"]`
@@ -200,7 +200,7 @@ describe('inspector', () => {
       resizeBlock: vi.fn(),
     } as any;
     const inspector = createInspector({ inspectorBody: div, renderer: mockRenderer });
-    const block: any = { type: 'constant', params: { Value: '1' } };
+    const block: any = { type: 'Constant', params: { Value: '1' } };
     inspector.renderInspector(block);
     const input = div.querySelector(
       `input[data-edit="${FieldNames.kValue}"]`
@@ -218,14 +218,14 @@ describe('inspector', () => {
     const { createInspector } = mod;
     const div = document.createElement('div');
     const inspector = createInspector({ inspectorBody: div });
-    const block: any = { type: 'display', params: { Label: 'My Display' } };
+    const block: any = { type: 'Display', params: { Label: 'My Display' } };
     inspector.renderInspector(block);
     const titleEl = div.querySelector('.inspector-title') as HTMLElement | null;
     expect(titleEl).toBeTruthy();
 
     const typeEl = div.querySelector('.inspector-type-text') as HTMLElement | null;
     expect(typeEl).toBeTruthy();
-    expect(typeEl?.textContent).toBe('display');
+    expect(typeEl?.textContent).toBe('Display');
 
     const nameInput = div.querySelector('.inspector-name-input') as HTMLInputElement | null;
     expect(nameInput).toBeTruthy();

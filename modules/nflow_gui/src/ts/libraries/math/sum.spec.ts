@@ -12,7 +12,7 @@ import { vi } from 'vitest';
 let sumRender: any;
 beforeAll(async () => {
   const br = (await import('../../app/blocks-registry.js')).default;
-  sumRender = br.getDefinitions()['sum']?.render as any;
+  sumRender = br.getDefinitions()['Sum']?.render as any;
 });
 //=============================================================================
 function makeHelpersForSum() {

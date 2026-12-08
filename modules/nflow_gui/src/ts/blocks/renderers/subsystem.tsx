@@ -14,6 +14,15 @@ import * as FieldNames from '../../FieldNames.js';
 import { registerRenderer } from '../inspector-registry.js';
 import type { FieldDef } from '../inspector-utils.js';
 import { renderGenericFieldsPanel } from '../components/inspector-fields.js';
+import { instancePortCount } from '../port-rebuild.js';
+import {
+  formatMaskValue,
+  makeEditMaskParameter,
+  maskOf,
+  maskParameterList,
+  parseMaskValue,
+  setMasked,
+} from '../block-mask.js';
 //=============================================================================
 const SUBSYSTEM_FIELDS: FieldDef[] = [
   {
@@ -40,11 +49,14 @@ const SUBSYSTEM_FIELDS: FieldDef[] = [
     callUpdate: true,
   },
   {
-    key: FieldNames.kMasked,
+    // Writes params.mask through bindSubsystemActions (an object when checked,
+    // removed when unchecked); the generic binding must not call update with
+    // the raw checkbox state.
+    key: FieldNames.kMask,
     label: 'Masked',
     inputType: 'checkbox',
     event: 'change',
-    callUpdate: true,
+    callUpdate: false,
   },
 ];
 //=============================================================================
@@ -98,7 +110,8 @@ function SubsystemActions({
   inputCount: number;
   outputCount: number;
 }): JSX.Element {
-  const isMasked = block.params?.masked === true;
+  const mask = maskOf(block.params);
+  const isMasked = mask !== null;
   const hasCToolchain = detectHaveCToolchain();
   const forEach = (block.params?.forEach as { numIterations?: number; partition?: number[] }) ?? {};
   const feIterations =
@@ -122,52 +135,62 @@ function SubsystemActions({
   const iterSource = controlPort.IterationSource === 'external' ? 'external' : 'internal';
   const iterLimit = typeof controlPort.IterationLimit === 'number' ? controlPort.IterationLimit : 1;
   const iterMax = typeof controlPort.MaxIterations === 'number' ? controlPort.MaxIterations : 100;
-  const maskParameters =
-    block.params?.maskParameters && typeof block.params.maskParameters === 'object'
-      ? (block.params.maskParameters as Record<string, unknown>)
-      : {};
-  const maskEntries = Object.keys(maskParameters).map((name) => ({
-    name,
-    value: maskParameters[name],
-  }));
+  // One row per mask parameter (index into mask.parameters); entries that are
+  // not objects have no row and are kept as they are.
+  const maskEntries = maskParameterList(mask)
+    .map((p, index) => ({ p, index }))
+    .filter(
+      (e): e is { p: Record<string, unknown>; index: number } =>
+        e.p !== null && typeof e.p === 'object' && !Array.isArray(e.p)
+    )
+    .map(({ p, index }) => ({
+      index,
+      name: typeof p.name === 'string' ? p.name : '',
+      value: formatMaskValue(p.value),
+    }));
 
   return (
     <>
       <div className="param">Inputs: {inputCount}</div>
       <div className="param">Outputs: {outputCount}</div>
-      <fieldset className="param-group">
-        <legend data-i18n="Mask parameters">Mask parameters</legend>
-        <div data-inspector-mask-rows>
-          {maskEntries.map((entry, idx) => (
-            <div className="param param-inline mask-param-row" key={idx}>
-              <input
-                type="text"
-                className="input mask-param-name"
-                defaultValue={entry.name}
-                placeholder="name"
-              />
-              <input
-                type="number"
-                step="any"
-                className="input mask-param-value"
-                defaultValue={String(entry.value)}
-                placeholder="value"
-              />
-              <button type="button" className="secondary mask-param-remove" data-i18n="Remove">
-                Remove
-              </button>
-            </div>
-          ))}
-        </div>
-        <button
-          type="button"
-          className="secondary"
-          data-inspector-mask-add
-          data-i18n="Add parameter"
-        >
-          Add parameter
-        </button>
-      </fieldset>
+      {isMasked && (
+        <fieldset className="param-group">
+          <legend data-i18n="Mask parameters">Mask parameters</legend>
+          <div data-inspector-mask-rows>
+            {maskEntries.map((entry) => (
+              <div
+                className="param param-inline mask-param-row"
+                key={entry.index}
+                data-mask-index={String(entry.index)}
+              >
+                <input
+                  type="text"
+                  className="input mask-param-name"
+                  defaultValue={entry.name}
+                  placeholder="name"
+                />
+                <input
+                  type="text"
+                  className="input mask-param-value"
+                  defaultValue={entry.value}
+                  placeholder="value"
+                />
+                <button type="button" className="secondary mask-param-remove" data-i18n="Remove">
+                  Remove
+                </button>
+              </div>
+            ))}
+          </div>
+          <button
+            type="button"
+            className="secondary"
+            data-inspector-mask-add
+            data-i18n="Add parameter"
+          >
+            Add parameter
+          </button>
+        </fieldset>
+      )}
       {!isMasked && (
         <>
           <fieldset className="param-group">
@@ -342,7 +365,7 @@ function updateMaskedIndicator(block: Block): void {
     if (!g) return;
     const maskEl = g.querySelector('g.masked-indicator');
     if (maskEl) {
-      maskEl.setAttribute('data-visible', block.params?.masked === true ? 'true' : 'false');
+      maskEl.setAttribute('data-visible', maskOf(block.params) ? 'true' : 'false');
     }
   } catch (_e) {}
 }
@@ -351,10 +374,19 @@ function bindSubsystemActions(block: Block, deps: BlockPanelDeps): void {
   const inspectorEl = deps.inspectorBody;
   if (!inspectorEl) return;
 
+  // Masked: checking keeps an existing mask or creates one without parameters,
+  // unchecking removes params.mask (the generic binding has already stored the
+  // raw checkbox state, replaced here).
   const maskedInput = inspectorEl.querySelector<HTMLInputElement>(
-    `input[data-edit="${FieldNames.kMasked}"]`
+    `input[data-edit="${FieldNames.kMask}"]`
   );
+  const maskAtBind = maskOf(block.params);
   maskedInput?.addEventListener('change', () => {
+    if (!block.params) block.params = {} as Record<string, unknown>;
+    const params = block.params as Record<string, unknown>;
+    if (maskedInput.checked && maskAtBind) params[FieldNames.kMask] = maskAtBind;
+    else setMasked(params, maskedInput.checked);
+    deps.callUpdate(block);
     updateMaskedIndicator(block);
     deps.renderInspector(block);
   });
@@ -446,28 +478,46 @@ function bindSubsystemActions(block: Block, deps: BlockPanelDeps): void {
   iterMaxInput?.addEventListener('input', applyIterator);
   updateIterVisibility();
 
-  // Mask parameters: a dynamic list of {name, value} rows -> params.maskParameters
-  // (name -> numeric value). Each masked / library subsystem instance resolves
-  // its inner block params against these. An empty list removes the marker.
+  // Mask parameters: a dynamic list of {name, value} rows -> params.mask.parameters.
+  // Each masked / library subsystem instance resolves its inner block params
+  // against them. A row made from an existing parameter keeps every other field
+  // of it (prompt, type, options, ...) and its value until the value is edited;
+  // a new row is an evaluated "edit" parameter. A value that reads as a finite
+  // number is stored as a number, any other text as typed.
   const maskRows = inspectorEl.querySelector<HTMLElement>('[data-inspector-mask-rows]');
   const maskAdd = inspectorEl.querySelector<HTMLButtonElement>('[data-inspector-mask-add]');
+  const originalParameters = maskParameterList(maskAtBind).slice();
+  const keptEntries = originalParameters.filter(
+    (p) => p === null || typeof p !== 'object' || Array.isArray(p)
+  );
   const rebuildMask = (): void => {
-    if (!block.params) block.params = {} as Record<string, unknown>;
+    const mask = maskOf(block.params);
+    if (!mask) return;
     const rows = maskRows?.querySelectorAll<HTMLElement>('.mask-param-row') ?? [];
-    const mp: Record<string, number> = {};
+    const parameters: unknown[] = [];
     rows.forEach((row) => {
-      const name = row.querySelector<HTMLInputElement>('.mask-param-name')?.value.trim();
-      const valStr = row.querySelector<HTMLInputElement>('.mask-param-value')?.value;
-      if (name) {
-        const v = Number(valStr);
-        mp[name] = Number.isFinite(v) ? v : 0;
+      const nameInput = row.querySelector<HTMLInputElement>('.mask-param-name');
+      const valueInput = row.querySelector<HTMLInputElement>('.mask-param-value');
+      const name = nameInput?.value.trim() ?? '';
+      if (!name) return;
+      const valueText = valueInput?.value ?? '';
+      const index = Number(row.dataset.maskIndex);
+      const original =
+        row.dataset.maskIndex !== undefined && Number.isInteger(index)
+          ? (originalParameters[index] as Record<string, unknown> | undefined)
+          : undefined;
+      if (!original) {
+        parameters.push(makeEditMaskParameter(name, parseMaskValue(valueText)));
+        return;
       }
+      const p: Record<string, unknown> = { ...original };
+      // A prompt that was the name follows a renamed parameter.
+      if (p.prompt === p.name) p.prompt = name;
+      p.name = name;
+      if (valueText !== formatMaskValue(original.value)) p.value = parseMaskValue(valueText);
+      parameters.push(p);
     });
-    if (Object.keys(mp).length > 0) {
-      (block.params as Record<string, unknown>).maskParameters = mp;
-    } else {
-      delete (block.params as Record<string, unknown>).maskParameters;
-    }
+    mask.parameters = parameters.concat(keptEntries);
     deps.callUpdate(block);
   };
   const bindMaskRow = (row: HTMLElement): void => {
@@ -489,8 +539,7 @@ function bindSubsystemActions(block: Block, deps: BlockPanelDeps): void {
     nameInput.className = 'input mask-param-name';
     nameInput.placeholder = 'name';
     const valueInput = document.createElement('input');
-    valueInput.type = 'number';
-    valueInput.step = 'any';
+    valueInput.type = 'text';
     valueInput.className = 'input mask-param-value';
     valueInput.placeholder = 'value';
     const removeBtn = document.createElement('button');
@@ -532,19 +581,16 @@ function bindSubsystemActions(block: Block, deps: BlockPanelDeps): void {
 }
 //=============================================================================
 export function renderSubsystem(block: Block, deps: BlockPanelDeps): boolean {
-  if (block.type !== FieldNames.kSubsystem) return false;
+  if (block.type !== FieldNames.kSubSystemType) return false;
 
-  const inputCount = Array.isArray(block.params?.externalInputs)
-    ? block.params.externalInputs.length
-    : 0;
-  const outputCount = Array.isArray(block.params?.externalOutputs)
-    ? block.params.externalOutputs.length
-    : 0;
+  const ports = instancePortCount(block);
+  const inputCount = ports?.inputs ?? 0;
+  const outputCount = ports?.outputs ?? 0;
   const values: Record<string, unknown> = {
     [FieldNames.kName]: block.params?.name || 'Subsystem',
     description: block.params?.description || '',
     author: block.params?.author || '',
-    [FieldNames.kMasked]: block.params?.masked === true,
+    [FieldNames.kMask]: maskOf(block.params) !== null,
   };
 
   renderGenericFieldsPanel(

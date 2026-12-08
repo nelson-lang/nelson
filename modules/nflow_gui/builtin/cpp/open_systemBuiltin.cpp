@@ -17,6 +17,7 @@
 #include "characters_encoding.hpp"
 #include "NFlowModelDocument.hpp"
 #include "NFlowModelRegistry.hpp"
+#include "NFlowFormatErrors.hpp"
 #include <nlohmann/json.hpp>
 #include <filesystem>
 #include <fstream>
@@ -81,10 +82,15 @@ Nelson::NFlowGateway::open_systemBuiltin(Evaluator* eval, int nLhs, const ArrayO
         ss << ifs.rdbuf();
         const std::string content = ss.str();
         std::string name = fp.stem().string();
+        nlohmann::json parsed;
         try {
-            const nlohmann::json parsed = nlohmann::json::parse(content);
-            name = parsed.value("name", name);
+            parsed = nlohmann::json::parse(content);
         } catch (...) {
+        }
+        // A format NFlow does not read is refused with its own identifier.
+        Nelson::NFlowGateway::raiseIfUnsupportedFormat(parsed);
+        if (parsed.is_object() && parsed.contains("name") && parsed["name"].is_string()) {
+            name = parsed["name"].get<std::string>();
         }
         doc = reg.resolveByName(name);
         if (doc == nullptr) {

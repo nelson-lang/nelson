@@ -11,35 +11,31 @@ import { vi } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 //=============================================================================
-let and: any;
+let tf: any;
 beforeAll(async () => {
   const br = (await import('../../app/blocks-registry.js')).default;
-  and = br.getDefinitions()['and']?.render as any;
+  tf = br.getDefinitions()['TransferFcn']?.render as any;
 });
 //=============================================================================
 function makeHelpers() {
-  const svgRect = vi.fn(() => document.createElement('div'));
-  const createSvgElement = vi.fn((tag: string, attrs: any) => document.createElement('div'));
+  const createSvgElement = vi.fn(() => document.createElement('div'));
   const renderTeXMath = vi.fn();
-  return { svgRect, createSvgElement, renderTeXMath } as any;
+  const buildTransferTeX = vi.fn(() => '\frac{1}{s}');
+  return { createSvgElement, renderTeXMath, buildTransferTeX } as any;
 }
 //=============================================================================
-describe('and block renderer', () => {
-  test('appends block body and calls renderTeXMath', () => {
-    const helpers = makeHelpers();
-    const g = document.createElement('div');
-    const block: any = { group: g, width: 10, height: 5 };
-    and(block, helpers);
-    expect(helpers.svgRect).toHaveBeenCalled();
-    expect(helpers.createSvgElement).toHaveBeenCalled();
-    const gCalls = (helpers.createSvgElement as vi.Mock).mock.calls.filter(
-      (c: any[]) => c[0] === 'g'
-    );
-    expect(gCalls.length).toBeGreaterThan(0);
-    const attrs = gCalls[0][1] || {};
-    const cls = String((attrs as any).class ?? (attrs as any)['class'] ?? '');
-    expect(cls).toMatch(/formula$/);
-    expect(helpers.renderTeXMath).toHaveBeenCalled();
-  });
+test('tf renderer calls helpers', () => {
+  const h = makeHelpers();
+  const g = document.createElement('div');
+  const b: any = {
+    group: g,
+    width: 20,
+    height: 10,
+    params: { Numerator: [1], Denominator: [1, 1] },
+  };
+  tf(b, h);
+  expect(h.createSvgElement).toHaveBeenCalled();
+  expect(h.buildTransferTeX).toHaveBeenCalled();
+  expect(h.renderTeXMath).toHaveBeenCalled();
 });
 //=============================================================================

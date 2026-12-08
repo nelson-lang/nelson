@@ -23,7 +23,7 @@ type BlockDef = {
 };
 //=============================================================================
 const BLOCK_DEFS: Record<string, BlockDef> = {
-  integrator: {
+  Integrator: {
     fields: [
       { key: FieldNames.kInitial, label: 'Initial state', inputType: 'text', event: 'input' },
       { key: FieldNames.kMin, label: 'Integrator min', inputType: 'text', event: 'input' },
@@ -35,7 +35,7 @@ const BLOCK_DEFS: Record<string, BlockDef> = {
       [FieldNames.kMax]: block.params?.[FieldNames.kMax] ?? 'inf',
     }),
   },
-  toggleSwitch: {
+  ManualSwitch: {
     fields: [
       {
         key: FieldNames.kState,
@@ -82,7 +82,7 @@ const BLOCK_DEFS: Record<string, BlockDef> = {
       [FieldNames.kOffValue]: block.params[FieldNames.kOffValue] ?? 0,
     }),
   },
-  saturation: {
+  Saturate: {
     fields: [
       {
         key: FieldNames.kLowerLimit,
@@ -100,7 +100,7 @@ const BLOCK_DEFS: Record<string, BlockDef> = {
       },
     ],
   },
-  rate: {
+  RateLimiter: {
     fields: [
       {
         key: FieldNames.kRise,
@@ -118,7 +118,7 @@ const BLOCK_DEFS: Record<string, BlockDef> = {
       },
     ],
   },
-  backlash: {
+  Backlash: {
     fields: [
       {
         key: FieldNames.kBacklashWidth,
@@ -129,7 +129,7 @@ const BLOCK_DEFS: Record<string, BlockDef> = {
       },
     ],
   },
-  deadZone: {
+  DeadZone: {
     fields: [
       {
         key: FieldNames.kLowerValue,
@@ -151,7 +151,7 @@ const BLOCK_DEFS: Record<string, BlockDef> = {
       [FieldNames.kUpperValue]: block.params?.[FieldNames.kUpperValue] ?? 1,
     }),
   },
-  quantizer: {
+  Quantizer: {
     fields: [
       {
         key: FieldNames.kQuantizationInterval,
@@ -188,46 +188,12 @@ const BLOCK_DEFS: Record<string, BlockDef> = {
       },
     ],
   },
-  pid: {
-    fields: [
-      {
-        key: FieldNames.kKp,
-        label: 'Kp',
-        inputType: 'text',
-        event: 'input',
-        callUpdate: true,
-        attrs: { step: '0.1' },
-      },
-      {
-        key: FieldNames.kKi,
-        label: 'Ki',
-        inputType: 'text',
-        event: 'input',
-        callUpdate: true,
-        attrs: { step: '0.1' },
-      },
-      {
-        key: FieldNames.kKd,
-        label: 'Kd',
-        inputType: 'text',
-        event: 'input',
-        callUpdate: true,
-        attrs: { step: '0.1' },
-      },
-      { key: FieldNames.kMin, label: 'Integrator min', inputType: 'text', event: 'input' },
-      { key: FieldNames.kMax, label: 'Integrator max', inputType: 'text', event: 'input' },
-    ],
-    values: (block) => ({
-      [FieldNames.kMin]: block.params[FieldNames.kMin] ?? '-inf',
-      [FieldNames.kMax]: block.params[FieldNames.kMax] ?? 'inf',
-    }),
-  },
 };
 //=============================================================================
 export function renderControls(block: Block, deps: BlockPanelDeps): boolean {
   const def = BLOCK_DEFS[String(block.type)];
   if (!def) {
-    if (block.type === 'derivative') {
+    if (block.type === 'Derivative') {
       renderStaticInspectorPanel(deps.inspectorBody, 'd/dt');
       return true;
     }

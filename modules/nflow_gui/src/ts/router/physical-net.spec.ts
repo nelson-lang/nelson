@@ -50,7 +50,7 @@ const conn = (from: string, fi: number, to: string, ti: number, points: P[] = []
 });
 //=============================================================================
 // V1 (source) and Ground on the left, R1 series on the rail, C1 and VS (sensor,
-// which also carries an 'out' at index 0) as vertical shunts, a toWorkspace sink.
+// which also carries an 'out' at index 0) as vertical shunts, a ToWorkspace sink.
 function rcLowPass() {
   const blocks = new Map<string, any>([
     [

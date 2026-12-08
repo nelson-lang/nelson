@@ -8,32 +8,55 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 import { vi } from 'vitest';
-import fs from 'fs';
-import path from 'path';
 //=============================================================================
-let mult: any;
+let minMax: any;
 beforeAll(async () => {
   const br = (await import('../../app/blocks-registry.js')).default;
-  mult = br.getDefinitions()['mult']?.render as any;
+  minMax = br.getDefinitions()['MinMax'];
 });
 //=============================================================================
 function makeHelpers() {
-  const createSvgElement = vi.fn((tag: string, attrs: any) => {
+  const createSvgElement = vi.fn((tag: string, attrs: any, text?: string) => {
     const el = document.createElement('div');
-    if (attrs) Object.keys(attrs).forEach((k) => el.setAttribute(k, String(attrs[k])));
+    if (text) el.textContent = text;
     return el;
   });
   return { createSvgElement } as any;
 }
 //=============================================================================
-describe('mult block renderer', () => {
-  test('creates a body and one symbol per input', () => {
+describe('MinMax block', () => {
+  test('renders the selected function', () => {
     const helpers = makeHelpers();
     const g = document.createElement('div');
-    const block: any = { group: g, width: 30, height: 60, params: { Inputs: 3 } };
-    mult(block, helpers);
-    expect(helpers.createSvgElement).toHaveBeenCalledTimes(4);
-    expect(g.childElementCount).toBe(4);
+    const block: any = {
+      type: 'MinMax',
+      group: g,
+      width: 80,
+      height: 80,
+      params: { Function: 'max' },
+    };
+    minMax.render(block, helpers);
+    expect(helpers.createSvgElement).toHaveBeenCalled();
+    expect(g.textContent).toContain('max');
+  });
+
+  test('shows min by default', () => {
+    const helpers = makeHelpers();
+    const g = document.createElement('div');
+    const block: any = { type: 'MinMax', group: g, width: 80, height: 80, params: {} };
+    minMax.render(block, helpers);
+    expect(g.textContent).toContain('min');
+  });
+
+  test.each([
+    ['1', 1],
+    ['2', 2],
+    ['3', 3],
+  ])('Inputs %s gives %i input ports', (inputs, expected) => {
+    const block: any = { type: 'MinMax', params: { Inputs: inputs } };
+    minMax.resize(block);
+    expect(block.dynamicInputs).toHaveLength(expected);
+    expect(block.dynamicOutputs).toHaveLength(1);
   });
 });
 //=============================================================================

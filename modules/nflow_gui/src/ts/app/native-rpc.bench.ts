@@ -52,7 +52,7 @@ describe('nflow native RPC bridge', () => {
   bench('large simulation payload envelope', async () => {
     const blocks = Array.from({ length: 1000 }, (_, i) => ({
       id: `b${i}`,
-      type: 'constant',
+      type: 'Constant',
       x: i,
       y: i,
       params: { value: i },

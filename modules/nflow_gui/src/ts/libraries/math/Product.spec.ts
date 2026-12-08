@@ -11,26 +11,29 @@ import { vi } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 //=============================================================================
-let min: any;
+let mult: any;
 beforeAll(async () => {
   const br = (await import('../../app/blocks-registry.js')).default;
-  min = br.getDefinitions()['min']?.render as any;
+  mult = br.getDefinitions()['Product']?.render as any;
 });
 //=============================================================================
 function makeHelpers() {
-  const createSvgElement = vi.fn((tag: string, attrs: any) => document.createElement('div'));
-  const renderTeXMath = vi.fn();
-  return { createSvgElement, renderTeXMath } as any;
+  const createSvgElement = vi.fn((tag: string, attrs: any) => {
+    const el = document.createElement('div');
+    if (attrs) Object.keys(attrs).forEach((k) => el.setAttribute(k, String(attrs[k])));
+    return el;
+  });
+  return { createSvgElement } as any;
 }
 //=============================================================================
-describe('min block renderer', () => {
-  test('appends block body and calls renderTeXMath', () => {
+describe('mult block renderer', () => {
+  test('creates a body and one symbol per input', () => {
     const helpers = makeHelpers();
     const g = document.createElement('div');
-    const block: any = { group: g, width: 10, height: 5 };
-    min(block, helpers);
-    expect(helpers.createSvgElement).toHaveBeenCalled();
-    expect(helpers.renderTeXMath).toHaveBeenCalled();
+    const block: any = { group: g, width: 30, height: 60, params: { Inputs: 3 } };
+    mult(block, helpers);
+    expect(helpers.createSvgElement).toHaveBeenCalledTimes(4);
+    expect(g.childElementCount).toBe(4);
   });
 });
 //=============================================================================

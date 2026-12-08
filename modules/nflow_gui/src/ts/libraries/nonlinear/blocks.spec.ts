@@ -11,9 +11,9 @@ import builtinRegistry from '../../app/blocks-registry.js';
 //=============================================================================
 test('loads blocks.ts if present or registry contains nonlinear blocks', async () => {
   const defs = builtinRegistry.getDefinitions();
-  const hasAny = defs['saturation'] || defs['rate'] || defs['backlash'];
+  const hasAny = defs['Saturate'] || defs['RateLimiter'] || defs['Backlash'];
   expect(hasAny).toBeDefined();
-  expect(defs['deadZone']).toBeDefined();
-  expect(defs['quantizer']).toBeDefined();
+  expect(defs['DeadZone']).toBeDefined();
+  expect(defs['Quantizer']).toBeDefined();
 });
 //=============================================================================

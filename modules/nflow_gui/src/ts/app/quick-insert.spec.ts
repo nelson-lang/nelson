@@ -32,28 +32,28 @@ describe('scoreMatch / filterTypes', () => {
 
   test('filterTypes ranks all matches (no cap: the list scrolls)', () => {
     const types = [
-      'gain',
-      'sum',
-      'integrator',
-      'sine',
-      'saturation',
+      'Gain',
+      'Sum',
+      'Integrator',
+      'Sin',
+      'Saturate',
       'sink',
-      'step',
-      'scope',
-      'switch',
-      'stateSpace',
+      'Step',
+      'Scope',
+      'Switch',
+      'StateSpace',
     ];
     const res = filterTypes('s', types);
     expect(res.length).toBe(types.filter((t) => t.toLowerCase().includes('s')).length);
-    expect(filterTypes('gain', types)[0]).toBe('gain');
+    expect(filterTypes('Gain', types)[0]).toBe('Gain');
     expect(filterTypes('', types).length).toBe(types.length);
   });
 
   test('registry exposes insertable builtin types', () => {
     const types = getQuickInsertTypes();
     expect(types.length).toBeGreaterThan(5);
-    expect(types).toContain('gain');
-    expect(types).toContain('sum');
+    expect(types).toContain('Gain');
+    expect(types).toContain('Sum');
   });
 });
 //=============================================================================
@@ -74,7 +74,7 @@ describe('openQuickInsert popup', () => {
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
     unsub();
 
-    expect(createBlock).toHaveBeenCalledWith('gain', 320, 240);
+    expect(createBlock).toHaveBeenCalledWith('Gain', 320, 240);
     expect(updateConnections).toHaveBeenCalled();
     expect(document.getElementById('quickInsertPopup')).toBeNull();
     // The status entry is linked to the created block (clickable console).

@@ -57,7 +57,7 @@ export function muxRenderer(block: Block, helpers: Helpers): void {
   );
 
   try {
-    const iconUrl = new URL('./exports/mux.svg', MODULE_URL).href;
+    const iconUrl = new URL('./exports/Mux.svg', MODULE_URL).href;
     const img = createSvgElement!('image', {
       href: iconUrl,
       x: String(

@@ -39,7 +39,7 @@ beforeEach(() => {
 test('open and close subsystem view updates host params and subsystem stack', async () => {
   const hostBlock = {
     id: 900,
-    type: FieldNames.kSubsystem,
+    type: FieldNames.kSubSystemType,
     params: {
       name: 'Host',
       subsystem: {
@@ -47,17 +47,17 @@ test('open and close subsystem view updates host params and subsystem stack', as
         blocks: [
           {
             id: 1,
-            type: FieldNames.kLabelSource,
+            type: FieldNames.kInportType,
             x: 0,
             y: 0,
-            params: { isExternalPort: true, name: 'in1' },
+            params: { Port: 1, name: 'in1' },
           },
           {
             id: 2,
-            type: FieldNames.kLabelSink,
+            type: FieldNames.kOutportType,
             x: 10,
             y: 0,
-            params: { isExternalPort: true, name: 'out1' },
+            params: { Port: 1, name: 'out1' },
           },
         ],
         connections: [],

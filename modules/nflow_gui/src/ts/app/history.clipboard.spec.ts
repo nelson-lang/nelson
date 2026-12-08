@@ -31,7 +31,7 @@ describe('history clipboard operations', () => {
   });
 
   test('copySelection stores payload (fallback) and pasteSelection can restore it', async () => {
-    const orig = { id: 1, type: 'ramp', x: 10, y: 10, params: {} } as any;
+    const orig = { id: 1, type: 'Ramp', x: 10, y: 10, params: {} } as any;
     state.blocks.set(1, orig);
     state.selectedId = 1;
     state.selectedIds = new Set([1]);
@@ -69,8 +69,8 @@ describe('history clipboard operations', () => {
       __nflow__: true,
       created: Date.now(),
       blocks: [
-        { id: 1, type: 'ramp', x: 10, y: 10, rotation: 0, params: {} },
-        { id: 2, type: 'gain', x: 40, y: 10, rotation: 0, params: {} },
+        { id: 1, type: 'Ramp', x: 10, y: 10, rotation: 0, params: {} },
+        { id: 2, type: 'Gain', x: 40, y: 10, rotation: 0, params: {} },
       ],
       connections: [{ from: 1, to: 2, fromIndex: 0, toIndex: 0 }],
     } as any;
@@ -109,7 +109,7 @@ describe('history clipboard operations', () => {
   });
 
   test('cutSelection copies then deletes selected blocks', async () => {
-    const orig = { id: 1, type: 'ramp', x: 10, y: 10, params: {} } as any;
+    const orig = { id: 1, type: 'Ramp', x: 10, y: 10, params: {} } as any;
     state.blocks.set(1, orig);
     state.selectedId = 1;
     state.selectedIds = new Set([1]);

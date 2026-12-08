@@ -15,6 +15,8 @@ export type BlockDefinition = {
   inputs?: any[];
   outputs?: any[];
   defaultParams?: Record<string, unknown> | null;
+  // Declared kind of each parameter (library manifest paramSpecs).
+  paramSpecs?: Record<string, any>;
   render?: (block: any, helpers: any) => any;
   resize?: (block: any, helpers: any) => any;
   // Acausal (physical) blocks: undirected pins + domain, carried from the

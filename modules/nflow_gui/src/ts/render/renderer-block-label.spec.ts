@@ -62,7 +62,7 @@ describe('makeBlockLabelHandlers', () => {
     const updateParamDisplay = vi.fn();
     const ctx = makeCtx({ updateParamDisplay });
     const { updateBlockLabel } = makeBlockLabelHandlers(ctx as any);
-    const block = makeBlock('step', { stepTime: 1 });
+    const block = makeBlock('Step', { stepTime: 1 });
 
     updateBlockLabel(block as any);
 
@@ -88,7 +88,7 @@ describe('makeBlockLabelHandlers', () => {
     const t1 = document.createElementNS(ns, 'text');
     group.appendChild(t0);
     group.appendChild(t1);
-    const block = { ...makeBlock('noise', { Amplitude: 0.1 }), group };
+    const block = { ...makeBlock('UniformRandomNumber', { Amplitude: 0.1 }), group };
 
     updateBlockLabel(block as any);
     expect(t1.textContent).toBe('A=0.1');
@@ -98,7 +98,7 @@ describe('makeBlockLabelHandlers', () => {
     const calls: any[] = [];
     const ctx = makeCtx({ updateParamDisplay: (b: any) => calls.push(b) });
     const { updateBlockLabel } = makeBlockLabelHandlers(ctx as any);
-    const block = makeBlock('constant', { Value: 5 });
+    const block = makeBlock('Constant', { Value: 5 });
 
     updateBlockLabel(block as any);
 
@@ -108,13 +108,13 @@ describe('makeBlockLabelHandlers', () => {
   test('updateBlockLabel updates comparison operator display', () => {
     const ctx = makeCtx();
     const { updateBlockLabel } = makeBlockLabelHandlers(ctx as any);
-    const block = makeBlock('compareToConstant', { relop: 'ge' });
+    const block = makeBlock('CompareToConstant', { relop: '>=' });
     const expressionText = document.createElementNS(ns, 'text');
     expressionText.setAttribute('class', 'logic-expression-display');
     expressionText.textContent = 'u >= c';
     block.group.appendChild(expressionText);
 
-    block.params.relop = 'lt';
+    block.params.relop = '<';
     updateBlockLabel(block as any);
 
     expect(expressionText.textContent).toBe('u < c');

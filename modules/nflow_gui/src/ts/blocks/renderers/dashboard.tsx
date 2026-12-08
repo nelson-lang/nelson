@@ -14,6 +14,7 @@ import { renderInspectorReact } from '../inspector-react-root.js';
 import { state } from '../../app/state.js';
 import { t } from '../../utils/i18n.js';
 import dashboardContract from '../../../../../nflow_blocks/libraries/dashboard/contract.json';
+import { isDashboardType } from '../dashboard-types.js';
 //=============================================================================
 export type DashboardBinding = {
   kind?: 'signal' | 'parameter' | 'variable';
@@ -38,22 +39,22 @@ type TargetOption = { block: Block; path: string[]; label: string };
 type BindingStatus = { valid: boolean; message: string };
 const COMMON_KEYS = new Set(['Binding', 'DashboardValue', '_visible']);
 const OBSERVERS = new Set([
-  'dashboardScope',
-  'dashboardDisplay',
-  'dashboardGauge',
-  'dashboardHalfGauge',
-  'dashboardQuarterGauge',
-  'dashboardLinearGauge',
-  'dashboardLamp',
-  'dashboardMultiStateImage',
+  'DashboardScope',
+  'DashboardDisplay',
+  'Gauge',
+  'HalfGauge',
+  'QuarterGauge',
+  'LinearGauge',
+  'Lamp',
+  'MultiStateImage',
 ]);
 //=============================================================================
 function isDashboard(block: Block): boolean {
-  return String(block.type || '').startsWith('dashboard');
+  return isDashboardType(block.type);
 }
 //=============================================================================
 export function dashboardBindingKinds(type: string): DashboardBinding['kind'][] {
-  if (type === 'dashboardCallbackButton') return [];
+  if (type === 'CallbackButton') return [];
   if (OBSERVERS.has(type)) return ['signal'];
   return ['parameter', 'variable'];
 }

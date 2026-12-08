@@ -26,7 +26,7 @@ test('loads blocks.ts if present or registry contains continuous blocks', async 
   }
 
   const defs = builtinRegistry.getDefinitions();
-  const hasAny = defs['integrator'] || defs['tf'] || defs['pid'];
+  const hasAny = defs['Integrator'] || defs['TransferFcn'] || defs['PID1dof'];
   expect(hasAny).toBeDefined();
 });
 //=============================================================================

@@ -14,7 +14,7 @@ import path from 'path';
 let stateSpace: any;
 beforeAll(async () => {
   const br = (await import('../../app/blocks-registry.js')).default;
-  stateSpace = br.getDefinitions()['stateSpace']?.render as any;
+  stateSpace = br.getDefinitions()['StateSpace']?.render as any;
 });
 //=============================================================================
 function makeHelpers() {

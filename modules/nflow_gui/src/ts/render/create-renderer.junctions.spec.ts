@@ -80,9 +80,9 @@ test('shared-source junction dots render for branches from same source', async (
     onConnectionError: () => {},
   });
 
-  const src = renderer.createBlock('constant', 10, 10, { id: 'src', params: { value: 0 } });
-  const d1 = renderer.createBlock('constant', 120, 10, { id: 'd1', params: { value: 1 } });
-  const d2 = renderer.createBlock('constant', 120, 80, { id: 'd2', params: { value: 2 } });
+  const src = renderer.createBlock('Constant', 10, 10, { id: 'src', params: { value: 0 } });
+  const d1 = renderer.createBlock('Constant', 120, 10, { id: 'd1', params: { value: 1 } });
+  const d2 = renderer.createBlock('Constant', 120, 80, { id: 'd2', params: { value: 2 } });
 
   const conn1: any = {
     from: src.id,

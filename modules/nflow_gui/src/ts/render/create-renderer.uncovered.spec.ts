@@ -85,7 +85,7 @@ test('exercise uncovered create-renderer flows (scope/comment/userFunc/resize/fo
     onConnectionError: () => {},
   });
 
-  const scope = renderer.createBlock('scope', 20, 20, {
+  const scope = renderer.createBlock('Scope', 20, 20, {
     id: 's1',
     params: { width: 200, height: 160 },
   });
@@ -99,13 +99,13 @@ test('exercise uncovered create-renderer flows (scope/comment/userFunc/resize/fo
   expect(comment).toBeTruthy();
   expect(() => renderer.resizeBlock(comment, 120, 80)).not.toThrow();
 
-  const uf = renderer.createBlock('expression', 50, 50, { id: 'u1', params: { expr: 'x' } });
+  const uf = renderer.createBlock('Fcn', 50, 50, { id: 'u1', params: { expr: 'x' } });
   if (uf) {
     expect(() => renderer.updateBlockLabel(uf)).not.toThrow();
   }
 
-  const b1 = renderer.createBlock('constant', 0, 0, { id: 'b1', params: { value: 1 } });
-  const b2 = renderer.createBlock('constant', 120, 0, { id: 'b2', params: { value: 2 } });
+  const b1 = renderer.createBlock('Constant', 0, 0, { id: 'b1', params: { value: 1 } });
+  const b2 = renderer.createBlock('Constant', 120, 0, { id: 'b2', params: { value: 2 } });
   const conn = renderer.createConnection(b1.id, b2.id, 0, 0);
   expect(conn).toBeTruthy();
   expect(() => renderer.findNearestConnection({ x: 10, y: 10 })).not.toThrow();

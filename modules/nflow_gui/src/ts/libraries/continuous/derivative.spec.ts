@@ -14,7 +14,7 @@ import path from 'path';
 let derivative: any;
 beforeAll(async () => {
   const br = (await import('../../app/blocks-registry.js')).default;
-  derivative = br.getDefinitions()['derivative']?.render as any;
+  derivative = br.getDefinitions()['Derivative']?.render as any;
 });
 //=============================================================================
 function makeHelpers() {

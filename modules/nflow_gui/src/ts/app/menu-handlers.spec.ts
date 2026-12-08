@@ -165,7 +165,7 @@ test('selected block help menu state follows the current selection', () => {
     'true'
   );
 
-  state.blocks.set('gain-1', { type: 'gain' });
+  state.blocks.set('gain-1', { type: 'Gain' });
   state.selectedId = 'gain-1';
   mh.updateSelectedBlockHelpAction();
   expect(document.getElementById('selectedBlockHelpAction')?.getAttribute('aria-disabled')).toBe(

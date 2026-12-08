@@ -31,8 +31,8 @@ describe('history clipboard - named ports regression', () => {
   });
 
   test('copy/paste preserves internal wires for named-port style ids', async () => {
-    const p1 = { id: 'p_plant_out', type: 'labelSource', x: 10, y: 10, params: {} } as any;
-    const p2 = { id: 'pi_plant_in', type: 'labelSink', x: 40, y: 10, params: {} } as any;
+    const p1 = { id: 'p_plant_out', type: 'From', x: 10, y: 10, params: {} } as any;
+    const p2 = { id: 'pi_plant_in', type: 'Goto', x: 40, y: 10, params: {} } as any;
     state.blocks.set('p_plant_out', p1);
     state.blocks.set('pi_plant_in', p2);
 

@@ -34,7 +34,7 @@ beforeEach(() => {
     'b1' as never,
     {
       id: 'b1',
-      type: 'gain',
+      type: 'Gain',
       x: 100,
       y: 80,
       params: { Gain: 3 },
@@ -62,7 +62,7 @@ test('Ctrl+drag past the threshold duplicates the block at its source position',
     number,
     { params: { gain: number } }
   ];
-  expect(type).toBe('gain');
+  expect(type).toBe('Gain');
   expect(x).toBe(100);
   expect(y).toBe(80);
   expect(options.params.Gain).toBe(3);

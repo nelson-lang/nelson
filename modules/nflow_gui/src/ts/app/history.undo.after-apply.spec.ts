@@ -21,7 +21,7 @@ async function setup() {
   const hist = await import('./history.js');
   const s = await import('./state.js');
   s.state.blocks.clear();
-  s.state.blocks.set(1, { id: 1, type: 'constant', x: 10, y: 10, params: {} } as any);
+  s.state.blocks.set(1, { id: 1, type: 'Constant', x: 10, y: 10, params: {} } as any);
   s.state.diagramName = 'after-apply';
   hist.initHistory({ renderer: { current: { clearWorkspace: () => {} } } as any });
   return { hist, s };

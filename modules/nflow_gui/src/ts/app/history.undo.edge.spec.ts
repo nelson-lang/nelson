@@ -46,11 +46,11 @@ test('undo/redo restore diagram after paste (edge case)', async () => {
   } as any;
 
   s.state.blocks.clear();
-  s.state.blocks.set(1, { id: 1, type: 'constant', x: 10, y: 10, params: {} } as any);
+  s.state.blocks.set(1, { id: 1, type: 'Constant', x: 10, y: 10, params: {} } as any);
   s.state.diagramName = 'undo-edge-test';
   hist.initHistory({ renderer: fakeRenderer });
 
-  s.state.blocks.set(2, { id: 2, type: 'ramp', x: 20, y: 20, params: {} } as any);
+  s.state.blocks.set(2, { id: 2, type: 'Ramp', x: 20, y: 20, params: {} } as any);
   s.state.selectedId = null;
   s.state.selectedIds = new Set([2]);
 

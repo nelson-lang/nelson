@@ -14,7 +14,7 @@ import path from 'path';
 let step: any;
 beforeAll(async () => {
   const br = (await import('../../app/blocks-registry.js')).default;
-  step = br.getDefinitions()['step']?.render as any;
+  step = br.getDefinitions()['Step']?.render as any;
 });
 //=============================================================================
 test('step renderer calls renderSourcePlot or appends a graphic element', () => {

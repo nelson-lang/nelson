@@ -26,10 +26,10 @@ beforeEach(() => {
   state.selectedIds = new Set(['a', 'b', 'bus', 'sel']);
   state.selectedId = null;
   for (const [id, type, params] of [
-    ['a', 'constant', { Value: 4 }],
-    ['b', 'constant', { Value: 7 }],
-    ['bus', 'busCreator', { MemberNames: [] }],
-    ['sel', 'busSelector', { SelectedSignals: ['altitude', 'speed'] }],
+    ['a', 'Constant', { Value: 4 }],
+    ['b', 'Constant', { Value: 7 }],
+    ['bus', 'BusCreator', { MemberNames: [] }],
+    ['sel', 'BusSelector', { SelectedSignals: ['altitude', 'speed'] }],
   ] as const)
     state.blocks.set(id, { id, type, params });
   state.connections = [
@@ -49,7 +49,7 @@ beforeEach(() => {
   vi.stubGlobal('blockTemplates', {});
   Object.defineProperty(window, 'blockTemplates', {
     configurable: true,
-    value: { constant: {}, busCreator: {}, busSelector: {} },
+    value: { Constant: {}, BusCreator: {}, BusSelector: {} },
   });
   let nextId = 0;
   const renderer = {

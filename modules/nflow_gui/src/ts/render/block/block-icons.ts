@@ -266,11 +266,11 @@ export function drawIcon(type: string, x: number, y: number, sizeOverride: numbe
   };
 
   const renderers: Record<string, () => void> = {
-    constant: () => appendLine(2, mid, size - 2, mid),
-    step: () => appendPath(`M2 ${size - 4} H${mid} V4 H${size - 2}`),
-    ramp: () => appendLine(2, size - 4, size - 2, 4),
+    Constant: () => appendLine(2, mid, size - 2, mid),
+    Step: () => appendPath(`M2 ${size - 4} H${mid} V4 H${size - 2}`),
+    Ramp: () => appendLine(2, size - 4, size - 2, 4),
     impulse: () => appendLine(mid, size - 2, mid, 2),
-    sine: () =>
+    Sin: () =>
       appendPath(
         `M2 ${mid} C6 4, 10 4, 14 ${mid} C18 ${size - 4}, 20 ${size - 4}, ${size - 2} ${mid}`
       ),
@@ -278,31 +278,31 @@ export function drawIcon(type: string, x: number, y: number, sizeOverride: numbe
       appendPoly(
         `2 ${mid} 6 10 10 ${mid} 12 10 14 ${mid} 15 10 16 ${mid} 17 10 18 ${mid} 20 10 22 ${mid}`
       ),
-    noise: () => appendPoly(`2 12 6 8 10 14 14 6 18 16 22 10`),
+    UniformRandomNumber: () => appendPoly(`2 12 6 8 10 14 14 6 18 16 22 10`),
     file: () => {
       appendRect(4, 2, 14, 18);
       g.appendChild(createSvgElement('polyline', { points: `14 2 18 6 14 6` }));
     },
-    scope: () => appendPoly(`2 16 6 10 10 14 14 6 18 12 22 8`),
-    saturation: () => appendPath(`M2 ${size - 4} H8 L14 6 H20`),
-    rate: () => appendPath(`M2 ${size - 4} L12 6 H20`),
-    backlash: () => appendPoly(`2 16 8 16 10 10 16 10 18 4`),
+    Scope: () => appendPoly(`2 16 6 10 10 14 14 6 18 12 22 8`),
+    Saturate: () => appendPath(`M2 ${size - 4} H8 L14 6 H20`),
+    RateLimiter: () => appendPath(`M2 ${size - 4} L12 6 H20`),
+    Backlash: () => appendPoly(`2 16 8 16 10 10 16 10 18 4`),
     lpf: () => appendPath(`M2 6 H10 V16 H20`),
     hpf: () => appendPath(`M2 16 H10 V6 H20`),
-    pid: () => addText('PID'),
-    tf: () => addText('TF'),
-    dtf: () => addMath('z^{-1}'),
-    zoh: () => addText('ZOH'),
+    PID1dof: () => addText('PID'),
+    TransferFcn: () => addText('TF'),
+    DiscreteTransferFcn: () => addMath('z^{-1}'),
+    ZeroOrderHold: () => addText('ZOH'),
     foh: () => addText('FOH'),
-    integrator: () => addText('1/s'),
-    derivative: () => addText('d/dt'),
-    ddelay: () => addMath('z^{-1}'),
-    stateSpace: () => addText('SS'),
-    dstateSpace: () => addText('SSd'),
+    Integrator: () => addText('1/s'),
+    Derivative: () => addText('d/dt'),
+    Delay: () => addMath('z^{-1}'),
+    StateSpace: () => addText('SS'),
+    DiscreteStateSpace: () => addText('SSd'),
   };
 
   // mux/demux need bespoke handling
-  if (type === 'mux') {
+  if (type === 'Mux') {
     const s = size;
     const m = s / 2;
     const h = Math.max(4, Math.floor(s * 0.25));
@@ -316,7 +316,7 @@ export function drawIcon(type: string, x: number, y: number, sizeOverride: numbe
     for (const yy of inYs) {
       g.appendChild(createSvgElement('line', { x1: 0, y1: yy, x2: left + 2, y2: yy }));
     }
-  } else if (type === 'demux') {
+  } else if (type === 'Demux') {
     const s = size;
     const m = s / 2;
     const h = Math.max(4, Math.floor(s * 0.25));

@@ -16,11 +16,11 @@ import * as FieldNames from '../../FieldNames.js';
 import { functionLabel } from '../../libraries/math/function-label.js';
 //=============================================================================
 export function applyBlockTypeLabels(block: any, ctx: any) {
-  if (block.type === 'trigFunction' || block.type === 'mathFunction') {
+  if (block.type === 'Trigonometry' || block.type === 'Math') {
     const symbol = block.group.querySelector('.nf-function-symbol');
     if (symbol) symbol.textContent = functionLabel(block.type, block.params?.Function);
   }
-  if (block.type === 'constant') {
+  if (block.type === 'Constant') {
     const mathGroup = block.group.querySelector('.nf-constant-formula');
     if (mathGroup) {
       const { tex } = ctx.toLeadingMinusTex(block.params[FieldNames.kValue], '0');
@@ -29,11 +29,11 @@ export function applyBlockTypeLabels(block: any, ctx: any) {
       mathGroup.setAttribute('transform', '');
     }
   }
-  if (block.type === 'step') {
+  if (block.type === 'Step') {
     const texts = block.group.querySelectorAll('text');
     if (texts[1]) texts[1].textContent = `t=${block.params[FieldNames.kStepTime]}`;
   }
-  if (block.type === 'ramp') {
+  if (block.type === 'Ramp') {
     const texts = block.group.querySelectorAll('text');
     if (texts[1])
       texts[1].textContent = `m=${block.params[FieldNames.kSlope]} t0=${
@@ -47,7 +47,7 @@ export function applyBlockTypeLabels(block: any, ctx: any) {
         block.params[FieldNames.kAmp]
       }`;
   }
-  if (block.type === 'sine') {
+  if (block.type === 'Sin') {
     const texts = block.group.querySelectorAll('text');
     if (texts[1])
       texts[1].textContent = `A=${block.params[FieldNames.kAmp]} f=${
@@ -64,7 +64,7 @@ export function applyBlockTypeLabels(block: any, ctx: any) {
     if (texts[2])
       texts[2].textContent = `f2=${block.params[FieldNames.kF1]} T=${block.params[FieldNames.kT1]}`;
   }
-  if (block.type === 'noise') {
+  if (block.type === 'UniformRandomNumber') {
     const texts = block.group.querySelectorAll('text');
     if (texts[1]) texts[1].textContent = `A=${block.params[FieldNames.kAmp]}`;
   }
@@ -73,12 +73,12 @@ export function applyBlockTypeLabels(block: any, ctx: any) {
     if (mathGroup) renderTeXMath(mathGroup, 'e^{-sT}', block.width, block.height);
   }
   if (block.type === 'comment') ctx.updateCommentLayout(block);
-  if (block.type === 'display') {
+  if (block.type === 'Display') {
     if (block.displayTitleEl) {
       block.displayTitleEl.textContent = String(block.params?.[FieldNames.kLabel] ?? 'Display');
     }
   }
-  if (block.type === 'expression') {
+  if (block.type === 'Fcn') {
     const mathGroup = block.group.querySelector('.nf-userfunc-formula');
     if (mathGroup) {
       renderTeXMath(
@@ -90,7 +90,7 @@ export function applyBlockTypeLabels(block: any, ctx: any) {
       ctx.resizeUserFuncFromLabel(block);
     }
   }
-  if (block.type === 'tf') {
+  if (block.type === 'TransferFcn') {
     const mathGroup = block.group.querySelector('.nf-tf-formula');
     if (mathGroup) {
       renderTeXMath(
@@ -102,7 +102,7 @@ export function applyBlockTypeLabels(block: any, ctx: any) {
       ctx.resizeUserFuncFromLabel(block);
     }
   }
-  if (block.type === 'dtf') {
+  if (block.type === 'DiscreteTransferFcn') {
     const mathGroup = block.group.querySelector('.dtf-math');
     if (mathGroup) {
       renderTeXMath(
@@ -114,20 +114,23 @@ export function applyBlockTypeLabels(block: any, ctx: any) {
       ctx.resizeUserFuncFromLabel(block);
     }
   }
-  if (block.type === 'pid') {
+  if (block.type === 'PID1dof') {
     const mathGroup = block.group.querySelector('.nf-pid-formula');
     if (mathGroup) renderTeXMath(mathGroup, '\\mathsf{PID}', block.width, block.height);
   }
-  if (block.type === 'switch') {
+  if (block.type === 'Switch') {
     const mathGroup = block.group.querySelector('.nf-switch-formula');
     if (mathGroup) {
+      // 'u2 ~= 0' compares the control input with 0: Threshold is ignored.
+      const criteria = block.params[FieldNames.kCondition];
       const op =
-        block.params[FieldNames.kCondition] === FieldNames.kGt
+        criteria === FieldNames.kCriteriaGt
           ? '>'
-          : block.params[FieldNames.kCondition] === FieldNames.kNe
+          : criteria === FieldNames.kCriteriaNe
           ? '\\ne'
           : '\\geq';
-      const rawThreshold = block.params[FieldNames.kThreshold] ?? 0;
+      const rawThreshold =
+        criteria === FieldNames.kCriteriaNe ? 0 : block.params[FieldNames.kThreshold] ?? 0;
       const threshold = String(rawThreshold).trim() || '0';
       const digitCount = (threshold.match(/\d/g) || []).length;
       mathGroup.classList.remove(
@@ -146,7 +149,7 @@ export function applyBlockTypeLabels(block: any, ctx: any) {
       renderTeXMath(mathGroup, `${op}\\!\\!${threshold}`, 48, 34);
     }
   }
-  if (block.type === 'zoh') {
+  if (block.type === 'ZeroOrderHold') {
     const mg = block.group.querySelector('.zoh-math');
     if (mg) renderTeXMath(mg, '\\mathsf{ZOH}', block.width, block.height);
   }
@@ -154,11 +157,11 @@ export function applyBlockTypeLabels(block: any, ctx: any) {
     const mg = block.group.querySelector('.foh-math');
     if (mg) renderTeXMath(mg, '\\mathsf{FOH}', block.width, block.height);
   }
-  if (block.type === 'fileSource') {
+  if (block.type === 'FromFile') {
     const texts = block.group.querySelectorAll('text');
     if (texts[1]) texts[1].textContent = `${block.params[FieldNames.kPath]}`;
   }
-  if (block.type === 'gain') {
+  if (block.type === 'Gain') {
     const mathGroup = block.group.querySelector('.nf-gain-formula');
     if (mathGroup) {
       const { tex } = ctx.toLeadingMinusTex(block.params[FieldNames.kGain], '1');
@@ -176,14 +179,15 @@ export function applyBlockTypeLabels(block: any, ctx: any) {
       }
     }
   }
-  if (block.type === 'sum') {
-    const signs = String(block.params[FieldNames.kSumInputs] ?? '');
+  if (block.type === 'Sum') {
+    // Only the operators count: the spacer '|' (and a numeric Inputs) are skipped.
+    const signs = String(block.params[FieldNames.kSumInputs] ?? '').replace(/[^+-]/g, '');
     block.group.querySelectorAll('.sum-sign').forEach((textEl: any) => {
       const idx = Number(textEl.getAttribute('data-sign-index')) || 0;
       textEl.textContent = signs[idx] === '-' ? '-' : '+';
     });
   }
-  if (block.type === 'derivative') {
+  if (block.type === 'Derivative') {
     const texts = block.group.querySelectorAll('text');
     if (texts[1]) texts[1].textContent = 'd/dt';
   }
@@ -195,13 +199,13 @@ export function applyBlockTypeLabels(block: any, ctx: any) {
     const texts = block.group.querySelectorAll('text');
     if (texts[1]) texts[1].textContent = `fc=${block.params[FieldNames.kCutoff]}`;
   }
-  if (block.type === 'ddelay') {
+  if (block.type === 'Delay') {
     const mg = block.group.querySelector('.ddelay-math');
     if (mg) renderTeXMath(mg, 'z^{-1}', block.width, block.height);
   }
   // Refresh the scope top-left label when the inspector changes name/showTitle.
   try {
-    if ((block as any).type === 'scope') {
+    if ((block as any).type === 'Scope') {
       const typeLabelEl = (block as any).scopeTitle as Element | undefined | null;
       const centeredTitleEl = (block as any).scopeBlockTitle as Element | undefined | null;
       const showTitle = (block as any).params?.showTitle !== false;

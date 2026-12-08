@@ -28,12 +28,12 @@ const makeCtx = (overrides: any = {}) => ({
 });
 //=============================================================================
 describe('applySubsystemBlockLabel', () => {
-  test('labelSource sets mathGroup transform attribute', () => {
+  test('From sets mathGroup transform attribute', () => {
     const group = makeGroup();
     const mathGroup = makeEl('g', 'label-math');
     group.appendChild(mathGroup);
     const block: any = {
-      type: FieldNames.kLabelSource,
+      type: FieldNames.kFromType,
       group,
       width: 80,
       height: 40,
@@ -46,7 +46,7 @@ describe('applySubsystemBlockLabel', () => {
     expect(transform).toMatch(/translate/);
   });
 
-  test('labelSink shows circle and line when showNode is true', () => {
+  test('Goto shows circle and line when ShowNode is true', () => {
     const group = makeGroup();
     const mathGroup = makeEl('g', 'label-math');
     const circle = document.createElementNS(ns, 'circle');
@@ -57,7 +57,7 @@ describe('applySubsystemBlockLabel', () => {
     group.appendChild(circle);
     group.appendChild(line);
     const block: any = {
-      type: FieldNames.kLabelSink,
+      type: FieldNames.kGotoType,
       group,
       width: 80,
       height: 40,
@@ -70,7 +70,7 @@ describe('applySubsystemBlockLabel', () => {
     expect(line.style.display).not.toBe('none');
   });
 
-  test('labelSink hides circle and line when showNode is false', () => {
+  test('Goto hides circle and line when ShowNode is false', () => {
     const group = makeGroup();
     const mathGroup = makeEl('g', 'label-math');
     const circle = document.createElementNS(ns, 'circle');
@@ -81,7 +81,7 @@ describe('applySubsystemBlockLabel', () => {
     group.appendChild(circle);
     group.appendChild(line);
     const block: any = {
-      type: FieldNames.kLabelSink,
+      type: FieldNames.kGotoType,
       group,
       width: 80,
       height: 40,
@@ -102,11 +102,11 @@ describe('applySubsystemBlockLabel', () => {
     group.appendChild(title);
     group.appendChild(labelLayer);
     const block: any = {
-      type: FieldNames.kSubsystem,
+      type: FieldNames.kSubSystemType,
       group,
       width: 120,
       height: 80,
-      params: { name: 'MySystem', externalInputs: [], externalOutputs: [] },
+      params: { name: 'MySystem', subsystem: { blocks: [], connections: [] } },
       ports: [],
     };
 
@@ -123,17 +123,65 @@ describe('applySubsystemBlockLabel', () => {
     group.appendChild(title);
     group.appendChild(labelLayer);
     const block: any = {
-      type: FieldNames.kSubsystem,
+      type: FieldNames.kSubSystemType,
       group,
       width: 120,
       height: 80,
-      params: { externalInputs: [], externalOutputs: [] },
+      params: { subsystem: { blocks: [], connections: [] } },
       ports: [],
     };
 
     applySubsystemBlockLabel(block, makeCtx());
 
     expect(title.textContent).toBe('Subsystem');
+  });
+
+  test('Inport / Outport show their Port number', () => {
+    for (const type of [FieldNames.kInportType, FieldNames.kOutportType]) {
+      const group = makeGroup();
+      const mathGroup = makeEl('g', 'nf-port-formula');
+      group.appendChild(mathGroup);
+      const block: any = { type, group, width: 40, height: 24, params: { Port: 3 } };
+      applySubsystemBlockLabel(block, makeCtx());
+      const span = mathGroup.querySelector('.katex-target') as HTMLElement | null;
+      expect(span?.dataset.tex ?? mathGroup.textContent).toBe('3');
+    }
+  });
+
+  test('subsystem port labels are the names of the inner Inport / Outport blocks', () => {
+    const group = makeGroup();
+    const labelLayer = makeEl('g', 'subsystem-port-labels');
+    group.appendChild(labelLayer);
+    const block: any = {
+      type: FieldNames.kSubSystemType,
+      group,
+      width: 120,
+      height: 80,
+      params: {
+        name: 'S',
+        subsystem: {
+          blocks: [
+            { id: 'u2', type: FieldNames.kInportType, params: { Port: 2, name: 'b' } },
+            { id: 'u1', type: FieldNames.kInportType, params: { Port: 1 } },
+            { id: 'y', type: FieldNames.kOutportType, params: { Port: 1, name: 'out' } },
+          ],
+          connections: [],
+        },
+      },
+      ports: [
+        { type: 'in', index: 0, y: 30 },
+        { type: 'in', index: 1, y: 50 },
+        { type: 'out', index: 0, y: 40 },
+      ],
+    };
+    applySubsystemBlockLabel(block, makeCtx());
+    const texts = Array.from(labelLayer.querySelectorAll('.subsystem-port-label')).map(
+      (g) => (g.querySelector('.katex-target') as HTMLElement | null)?.dataset.tex ?? g.textContent
+    );
+    expect(texts).toHaveLength(3);
+    expect(texts[0]).toContain('u1');
+    expect(texts[1]).toContain('b');
+    expect(texts[2]).toContain('out');
   });
 
   test('does nothing for non-matching block types', () => {

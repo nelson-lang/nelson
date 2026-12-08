@@ -13,8 +13,8 @@
 % FMU at the target path and return it. Internal RPC helper around the public
 % NFlow.exportfmu, invoked by the editor's Export-as-FMU action from the
 % interpreter thread: it stages the content to a temporary .nflow, exports it,
-% and moves the produced archive to the chosen path. External ports
-% (labelSource/labelSink) become the FMU's Float64 inputs/outputs. The FMU
+% and moves the produced archive to the chosen path. The root ports
+% (Inport/Outport blocks) become the FMU's Float64 inputs/outputs. The FMU
 % carries a compiled binary when a C toolchain is present, else source-only.
 %=============================================================================
 function fmuPath = exportFmuContent(nflowContent, fmuFile)

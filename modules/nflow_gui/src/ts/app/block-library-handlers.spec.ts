@@ -13,7 +13,7 @@ import * as FieldNames from '../FieldNames.js';
 const mockRenderFn = vi.fn();
 vi.doMock('./library-loader.js', () => ({
   buildAllBlockTemplates: vi.fn().mockReturnValue({
-    constant: {
+    Constant: {
       width: 60,
       height: 40,
       defaultParams: {},
@@ -110,7 +110,7 @@ describe('block-library-handlers - renderBlockLibrary', () => {
     const container = document.createElement('div');
     handlers.setBlockLibraryGroups(container);
     handlers.setBlockLibrary([
-      { id: 'g1', title: 'Group 1', blocks: [{ type: 'constant', label: 'Const' }] },
+      { id: 'g1', title: 'Group 1', blocks: [{ type: 'Constant', label: 'Const' }] },
     ]);
 
     handlers.renderBlockLibrary();
@@ -130,9 +130,9 @@ describe('block-library-handlers - renderBlockLibrary', () => {
     localStorage.setItem('nf-library-group-g2-open', '1');
     localStorage.setItem('nf-library-group-g3-open', '0');
     handlers.setBlockLibrary([
-      { id: 'g1', title: 'G1', blocks: [{ type: 'constant', label: 'C1' }] },
-      { id: 'g2', title: 'G2', blocks: [{ type: 'constant', label: 'C2' }] },
-      { id: 'g3', title: 'G3', blocks: [{ type: 'constant', label: 'C3' }] },
+      { id: 'g1', title: 'G1', blocks: [{ type: 'Constant', label: 'C1' }] },
+      { id: 'g2', title: 'G2', blocks: [{ type: 'Constant', label: 'C2' }] },
+      { id: 'g3', title: 'G3', blocks: [{ type: 'Constant', label: 'C3' }] },
     ]);
 
     handlers.renderBlockLibrary();
@@ -158,8 +158,8 @@ describe('block-library-handlers - renderBlockLibrary', () => {
     localStorage.setItem('nf-library-group-g1-open', '0');
     localStorage.setItem('nf-library-group-g2-open', '0');
     handlers.setBlockLibrary([
-      { id: 'g1', title: 'G1', blocks: [{ type: 'constant', label: 'C1' }] },
-      { id: 'g2', title: 'G2', blocks: [{ type: 'constant', label: 'C2' }] },
+      { id: 'g1', title: 'G1', blocks: [{ type: 'Constant', label: 'C1' }] },
+      { id: 'g2', title: 'G2', blocks: [{ type: 'Constant', label: 'C2' }] },
     ]);
 
     handlers.renderBlockLibrary();
@@ -176,21 +176,22 @@ describe('block-library-handlers - renderBlockLibrary', () => {
     const container = document.createElement('div');
     handlers.setBlockLibraryGroups(container);
     const blockTypes = [
-      'step',
-      'ramp',
+      'Step',
+      'Ramp',
       'impulse',
-      'sine',
+      'Sin',
       'chirp',
-      'noise',
+      'UniformRandomNumber',
       FieldNames.kGain,
-      'sum',
-      'integrator',
-      'tf',
+      'Sum',
+      'Integrator',
+      'TransferFcn',
       FieldNames.kDelay,
-      'stateSpace',
-      'scope',
-      FieldNames.kLabelSource,
-      FieldNames.kSubsystem,
+      'StateSpace',
+      'Scope',
+      FieldNames.kFromType,
+      FieldNames.kInportType,
+      FieldNames.kSubSystemType,
     ];
     handlers.setBlockLibrary([
       {
@@ -211,7 +212,7 @@ describe('block-library-handlers - renderBlockLibrary', () => {
       {
         id: 'g1',
         title: 'G1',
-        blocks: [{ type: 'constant', label: 'Const' }],
+        blocks: [{ type: 'Constant', label: 'Const' }],
       },
     ]);
     handlers.renderBlockLibrary();
@@ -241,7 +242,7 @@ describe('block-library-handlers - renderBlockLibrary', () => {
     handlers.setBlockLibraryGroups(container);
     handlers.setBlockLibrary([]);
     stateMod.state.loadedSubsystems = new Map([
-      ['key1', { name: 'MySub', externalInputs: [], externalOutputs: [] }],
+      ['key1', { name: 'MySub', blocks: [], connections: [] }],
     ]);
     handlers.renderBlockLibrary();
     const buttons = container.querySelectorAll('.tool');
@@ -255,7 +256,7 @@ describe('block-library-handlers - renderBlockLibrary', () => {
     document.body.appendChild(container);
     handlers.setBlockLibraryGroups(container);
     handlers.setBlockLibrary([
-      { id: 'g1', title: 'Group 1', blocks: [{ type: 'constant', label: 'Const' }] },
+      { id: 'g1', title: 'Group 1', blocks: [{ type: 'Constant', label: 'Const' }] },
     ]);
 
     const mockBlock = { id: 'new1' };
@@ -273,7 +274,7 @@ describe('block-library-handlers - renderBlockLibrary', () => {
     const button = container.querySelector('.tool') as HTMLElement | null;
     button!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 
-    expect(statusEl.textContent).toBe('Added constant');
+    expect(statusEl.textContent).toBe('Added Constant');
     expect(mockRenderer.current.createBlock).toHaveBeenCalled();
   });
 
@@ -282,7 +283,7 @@ describe('block-library-handlers - renderBlockLibrary', () => {
     document.body.appendChild(container);
     handlers.setBlockLibraryGroups(container);
     handlers.setBlockLibrary([
-      { id: 'g1', title: 'Group 1', blocks: [{ type: 'constant', label: 'Const' }] },
+      { id: 'g1', title: 'Group 1', blocks: [{ type: 'Constant', label: 'Const' }] },
     ]);
 
     handlers.setRendererRef({
@@ -308,7 +309,7 @@ describe('block-library-handlers - renderBlockLibrary', () => {
     document.body.appendChild(container);
     handlers.setBlockLibraryGroups(container);
     handlers.setBlockLibrary([
-      { id: 'g1', title: 'Group 1', blocks: [{ type: 'constant', label: 'Const' }] },
+      { id: 'g1', title: 'Group 1', blocks: [{ type: 'Constant', label: 'Const' }] },
     ]);
 
     const mockRenderer = {

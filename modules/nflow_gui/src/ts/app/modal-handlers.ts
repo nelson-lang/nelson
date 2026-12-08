@@ -9,8 +9,9 @@
 //=============================================================================
 import { state } from './state.js';
 import { serializeDiagram, serializeNBlock, sanitizeFilename } from './file-operations.js';
-import { collectExternalPorts } from '../utils/subsystem-ports.js';
+import { levelPorts } from '../utils/subsystem-ports.js';
 import * as FieldNames from '../FieldNames.js';
+import { maskOf } from '../blocks/block-mask.js';
 import { t } from '../utils/i18n.js';
 import { pushStatus } from './status-service.js';
 import { CONFIRM_SAVE_EVENT, MISSING_BLOCKS_EVENT } from './components/modal-events.js';
@@ -58,16 +59,12 @@ export function handleSaveAsSubsystem(): void {
     return;
   }
   saveInProgress = true;
-  const blocks = Array.from(state.blocks.values());
-  const externalInputs = collectExternalPorts(blocks, FieldNames.kLabelSource);
-  const externalOutputs = collectExternalPorts(blocks, FieldNames.kLabelSink);
+  const ports = levelPorts(Array.from(state.blocks.values()));
 
-  if (!externalInputs.length && !externalOutputs.length) {
+  if (!ports.inputs.length && !ports.outputs.length) {
     _setStatus(
       statusEl,
-      t(
-        "Cannot save as subsystem: No external ports found. Add labelSource (input) or labelSink (output) blocks and mark them as 'Is external port'."
-      ),
+      t('Cannot save as subsystem: no ports found. Add Inport or Outport blocks.'),
       'error'
     );
     saveInProgress = false;
@@ -78,20 +75,13 @@ export function handleSaveAsSubsystem(): void {
   // happens without waiting for extra microtasks.
   try {
     const diagramData = serializeDiagram(state);
-    const inputPorts = collectExternalPorts(
-      Array.from(state.blocks.values()),
-      FieldNames.kLabelSource
-    ).map((p) => ({ name: String(((p as Record<string, unknown>).label as unknown) || '') }));
-    const outputPorts = collectExternalPorts(
-      Array.from(state.blocks.values()),
-      FieldNames.kLabelSink
-    ).map((p) => ({ name: String(((p as Record<string, unknown>).label as unknown) || '') }));
-    const masked = Boolean((diagramData as Record<string, unknown>)?.masked);
+    const inputPorts = ports.inputs.map((p) => ({ name: p.name }));
+    const outputPorts = ports.outputs.map((p) => ({ name: p.name }));
     const nblockData = serializeNBlock(
       diagramData as Record<string, unknown>,
       inputPorts,
       outputPorts,
-      masked,
+      (diagramData as Record<string, unknown>)?.[FieldNames.kMask],
       {
         description: state.comments || '',
         author: state.author || '',
@@ -169,7 +159,7 @@ export function showConfirmSaveModal(callback: (result: boolean | null) => void)
 //=============================================================================
 export function saveSubsystemFromBlock(block: unknown): void {
   const blk = block as Record<string, unknown> | null;
-  if (!blk || (blk as Record<string, unknown>).type !== FieldNames.kSubsystem) return;
+  if (!blk || (blk as Record<string, unknown>).type !== FieldNames.kSubSystemType) return;
   if (saveInProgress) {
     _setStatus(statusEl, t('Save already in progress'), 'warn');
     return;
@@ -190,34 +180,21 @@ export function saveSubsystemFromBlock(block: unknown): void {
         spec = { name: fallbackName, blocks: [], connections: [] };
       }
 
-      const inputPorts = collectExternalPorts(
-        spec.blocks as unknown as unknown[],
-        FieldNames.kLabelSource
-      ).map((p) => ({
-        name: String(((p as Record<string, unknown>).name as unknown) || ''),
-      }));
-      const outputPorts = collectExternalPorts(
-        spec.blocks as unknown as unknown[],
-        FieldNames.kLabelSink
-      ).map((p) => ({
-        name: String(((p as Record<string, unknown>).name as unknown) || ''),
-      }));
+      const specPorts = levelPorts(spec.blocks);
+      const inputPorts = specPorts.inputs.map((p) => ({ name: p.name }));
+      const outputPorts = specPorts.outputs.map((p) => ({ name: p.name }));
 
-      const masked = Boolean((blk.params as Record<string, unknown> | undefined)?.masked);
-
+      // The block's mask (params.mask) becomes the root mask of the block file.
       const nblockData = serializeNBlock(
         spec as Record<string, unknown>,
         inputPorts,
         outputPorts,
-        masked,
+        maskOf(blk.params) ?? null,
         {
           description: String(
             (blk.params as Record<string, unknown> | undefined)?.description || ''
           ),
           author: String((blk.params as Record<string, unknown> | undefined)?.author || ''),
-          maskParameters: (blk.params as Record<string, unknown> | undefined)?.maskParameters as
-            | Record<string, unknown>
-            | undefined,
         }
       );
       const jsonForDialog = JSON.stringify(nblockData, null, 2);
@@ -225,7 +202,7 @@ export function saveSubsystemFromBlock(block: unknown): void {
       const suggestedName = String(
         (blk.params as Record<string, unknown> | undefined)?.name ||
           (spec as Record<string, unknown>)?.name ||
-          'subsystem'
+          'SubSystem'
       );
       const filename = `${sanitizeFilename(suggestedName)}.nblock`;
 

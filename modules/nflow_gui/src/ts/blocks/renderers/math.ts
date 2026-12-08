@@ -19,8 +19,7 @@ import {
 } from '../components/inspector-fields.js';
 //=============================================================================
 const STATIC_PANELS: Record<string, string> = {
-  divide: 'Divide input 1 by input 2',
-  negate: 'Negate input',
+  UnaryMinus: 'Negate input',
 };
 //=============================================================================
 const BIAS_FIELDS: FieldDef[] = [
@@ -44,15 +43,18 @@ const USER_FUNC_FIELDS: FieldDef[] = [
   },
 ];
 //=============================================================================
+// Math block functions, de facto standard list. The trigonometric functions,
+// sqrt and sign are separate blocks (Trigonometry, Sqrt, Signum).
 const MATH_FUNCTION_OPTIONS = [
   { value: 'exp', label: 'exp' },
   { value: 'log', label: 'log' },
   { value: '10^u', label: '10^u' },
   { value: 'log10', label: 'log10' },
+  { value: 'magnitude^2', label: 'magnitude^2' },
   { value: 'square', label: 'square' },
-  { value: 'sqrt', label: 'sqrt' },
-  { value: 'reciprocal', label: 'reciprocal' },
   { value: 'pow', label: 'pow (2 inputs)' },
+  { value: 'conj', label: 'conj' },
+  { value: 'reciprocal', label: 'reciprocal' },
   { value: 'hypot', label: 'hypot (2 inputs)' },
   { value: 'rem', label: 'rem (2 inputs)' },
   { value: 'mod', label: 'mod (2 inputs)' },
@@ -132,8 +134,39 @@ const SQRT_FIELDS: FieldDef[] = [
   },
 ];
 //=============================================================================
+const MINMAX_FIELDS: FieldDef[] = [
+  {
+    key: FieldNames.kFunction,
+    label: 'Function',
+    inputType: 'select',
+    event: 'change',
+    callUpdate: true,
+    options: [
+      { value: 'min', label: 'min' },
+      { value: 'max', label: 'max' },
+    ],
+  },
+  {
+    key: FieldNames.kSumInputs,
+    label: 'Number of input ports',
+    inputType: 'text',
+    event: 'change',
+    callUpdate: true,
+    coerce: (el) => {
+      const raw = el.value.trim();
+      const ok = /^\d+$/.test(raw) && Number(raw) >= 1;
+      el.setCustomValidity(ok ? '' : 'Enter a number of inputs (1 reduces the elements).');
+      if (!ok) {
+        el.reportValidity();
+        throw new Error('Invalid MinMax inputs');
+      }
+      return raw;
+    },
+  },
+];
+//=============================================================================
 export function renderMath(block: Block, deps: BlockPanelDeps): boolean {
-  if (block.type === 'mult') {
+  if (block.type === 'Product') {
     renderGenericFieldsPanel(
       deps.inspectorBody,
       block,
@@ -152,7 +185,7 @@ export function renderMath(block: Block, deps: BlockPanelDeps): boolean {
           coerce: (el) => {
             if (el.value !== 'Matrix(*)' && !parseProductInputs(block.params?.Inputs ?? 3)) {
               el.value = String(block.params?.Multiplication ?? 'Element-wise(.*)');
-              el.setCustomValidity('Use at least two inputs in element-wise mode.');
+              el.setCustomValidity('A single input divides only in matrix mode.');
               el.reportValidity();
               throw new Error('Invalid product inputs for element-wise mode');
             }
@@ -190,42 +223,50 @@ export function renderMath(block: Block, deps: BlockPanelDeps): boolean {
     return true;
   }
 
-  if (block.type === 'bias') {
+  if (block.type === 'Bias') {
     renderGenericFieldsPanel(deps.inspectorBody, block, deps, BIAS_FIELDS, {
       [FieldNames.kBias]: block.params?.[FieldNames.kBias] ?? 1,
     });
     return true;
   }
 
-  if (block.type === 'expression') {
+  if (block.type === 'Fcn') {
     renderGenericFieldsPanel(deps.inspectorBody, block, deps, USER_FUNC_FIELDS, {
       [FieldNames.kExpr]: block.params?.[FieldNames.kExpr] ?? 'u',
     });
     return true;
   }
 
-  if (block.type === 'mathFunction') {
+  if (block.type === 'Math') {
     renderGenericFieldsPanel(deps.inspectorBody, block, deps, MATH_FUNCTION_FIELDS, {
       [FieldNames.kFunction]: block.params?.[FieldNames.kFunction] ?? 'exp',
     });
     return true;
   }
 
-  if (block.type === 'trigFunction') {
+  if (block.type === 'MinMax') {
+    renderGenericFieldsPanel(deps.inspectorBody, block, deps, MINMAX_FIELDS, {
+      [FieldNames.kFunction]: block.params?.[FieldNames.kFunction] ?? 'min',
+      [FieldNames.kSumInputs]: String(block.params?.[FieldNames.kSumInputs] ?? '1'),
+    });
+    return true;
+  }
+
+  if (block.type === 'Trigonometry') {
     renderGenericFieldsPanel(deps.inspectorBody, block, deps, TRIG_FIELDS, {
       [FieldNames.kFunction]: block.params?.[FieldNames.kFunction] ?? 'sin',
     });
     return true;
   }
 
-  if (block.type === 'roundingFunction') {
+  if (block.type === 'Rounding') {
     renderGenericFieldsPanel(deps.inspectorBody, block, deps, ROUNDING_FIELDS, {
       [FieldNames.kOperator]: block.params?.[FieldNames.kOperator] ?? 'floor',
     });
     return true;
   }
 
-  if (block.type === 'sqrt') {
+  if (block.type === 'Sqrt') {
     renderGenericFieldsPanel(deps.inspectorBody, block, deps, SQRT_FIELDS, {
       [FieldNames.kFunction]: block.params?.[FieldNames.kFunction] ?? 'sqrt',
     });

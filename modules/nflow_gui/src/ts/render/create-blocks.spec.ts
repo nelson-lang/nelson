@@ -48,7 +48,7 @@ test('createBlock constructs built-in templates (constant, tf, dtf, scope, userF
     onConnectionError: () => {},
   });
 
-  const types = ['constant', 'tf', 'dtf', 'scope', 'expression'];
+  const types = ['Constant', 'TransferFcn', 'DiscreteTransferFcn', 'Scope', 'Fcn'];
   types.forEach((t) => {
     const block = renderer.createBlock(t as any);
     if (block) {

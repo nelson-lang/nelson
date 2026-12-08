@@ -89,7 +89,7 @@ afterEach(() => {
 describe('createRenderer - selectBlock and deselectAll', () => {
   test('selectBlock marks block as selected in state', () => {
     const { renderer, state } = makeRendererSetup();
-    const block = renderer.createBlock('constant');
+    const block = renderer.createBlock('Constant');
     if (!block) return;
 
     renderer.selectBlock(block.id);
@@ -98,7 +98,7 @@ describe('createRenderer - selectBlock and deselectAll', () => {
 
   test('selectBlock clears previous selection and selects new id', () => {
     const { renderer, state } = makeRendererSetup();
-    const b1 = renderer.createBlock('constant');
+    const b1 = renderer.createBlock('Constant');
     const b2 = renderer.createBlock(FieldNames.kGain);
     if (!b1 || !b2) return;
 
@@ -111,7 +111,7 @@ describe('createRenderer - selectBlock and deselectAll', () => {
 
   test('setMultiSelection clears previous and selects given ids', () => {
     const { renderer, state } = makeRendererSetup();
-    const b1 = renderer.createBlock('constant');
+    const b1 = renderer.createBlock('Constant');
     const b2 = renderer.createBlock(FieldNames.kGain);
     if (!b1 || !b2) return;
 
@@ -124,7 +124,7 @@ describe('createRenderer - selectBlock and deselectAll', () => {
 describe('createRenderer - deleteBlock', () => {
   test('deleteBlock removes block from state and DOM', () => {
     const { renderer, state, blockLayer } = makeRendererSetup();
-    const block = renderer.createBlock('constant');
+    const block = renderer.createBlock('Constant');
     if (!block) return;
 
     expect(state.blocks.has(block.id)).toBe(true);
@@ -142,7 +142,7 @@ describe('createRenderer - deleteBlock', () => {
 describe('createRenderer - updateBlockLabel', () => {
   test('updateBlockLabel updates block label without error', () => {
     const { renderer } = makeRendererSetup();
-    const block = renderer.createBlock('constant');
+    const block = renderer.createBlock('Constant');
     if (!block) return;
     block.params = { value: '42' };
     expect(() => renderer.updateBlockLabel(block)).not.toThrow();
@@ -152,7 +152,7 @@ describe('createRenderer - updateBlockLabel', () => {
 describe('createRenderer - updateBlockTransform', () => {
   test('updateBlockTransform sets transform attribute', () => {
     const { renderer } = makeRendererSetup();
-    const block = renderer.createBlock('constant');
+    const block = renderer.createBlock('Constant');
     if (!block) return;
     block.x = 100;
     block.y = 50;
@@ -167,7 +167,7 @@ describe('createRenderer - updateBlockTransform', () => {
 describe('createRenderer - resizeBlock', () => {
   test('resizeBlock updates block dimensions', () => {
     const { renderer } = makeRendererSetup();
-    const block = renderer.createBlock('scope');
+    const block = renderer.createBlock('Scope');
     if (!block) return;
     expect(() => renderer.resizeBlock(block, 200, 150)).not.toThrow();
     expect(block.width).toBeGreaterThanOrEqual(160);
@@ -175,7 +175,7 @@ describe('createRenderer - resizeBlock', () => {
 
   test('resizeBlock clamps small values to minimum', () => {
     const { renderer } = makeRendererSetup();
-    const block = renderer.createBlock('scope');
+    const block = renderer.createBlock('Scope');
     if (!block) return;
     renderer.resizeBlock(block, 10, 10);
     expect(block.width).toBeGreaterThanOrEqual(160);
@@ -186,7 +186,7 @@ describe('createRenderer - resizeBlock', () => {
 describe('createRenderer - clearWorkspace', () => {
   test('clearWorkspace removes all blocks and connections', () => {
     const { renderer, state } = makeRendererSetup();
-    renderer.createBlock('constant');
+    renderer.createBlock('Constant');
     renderer.createBlock(FieldNames.kGain);
     expect(state.blocks.size).toBeGreaterThan(0);
 
@@ -208,7 +208,7 @@ describe('createRenderer - clearPending', () => {
 describe('createRenderer - updateSelectionBox', () => {
   test('updateSelectionBox runs without error with selection', () => {
     const { renderer, state } = makeRendererSetup();
-    const block = renderer.createBlock('constant');
+    const block = renderer.createBlock('Constant');
     if (!block) return;
     renderer.selectBlock(block.id, false);
     expect(() => renderer.updateSelectionBox()).not.toThrow();
@@ -223,8 +223,8 @@ describe('createRenderer - updateSelectionBox', () => {
 describe('createRenderer - createConnection', () => {
   test('createConnection between two blocks creates connection object', () => {
     const { renderer, state } = makeRendererSetup();
-    const b1 = renderer.createBlock('constant');
-    const b2 = renderer.createBlock('scope');
+    const b1 = renderer.createBlock('Constant');
+    const b2 = renderer.createBlock('Scope');
     if (!b1 || !b2) return;
 
     b1.ports = b1.ports || [{ type: 'out', index: 0, x: 40, y: 20 }];
@@ -242,8 +242,8 @@ describe('createRenderer - createConnection', () => {
 describe('createRenderer - deleteConnection', () => {
   test('deleteConnection removes wire from DOM', () => {
     const { renderer, state, wireLayer } = makeRendererSetup();
-    const b1 = renderer.createBlock('constant');
-    const b2 = renderer.createBlock('scope');
+    const b1 = renderer.createBlock('Constant');
+    const b2 = renderer.createBlock('Scope');
     if (!b1 || !b2) return;
 
     b1.ports = [{ type: 'out', index: 0, x: 40, y: 20 }];
@@ -261,8 +261,8 @@ describe('createRenderer - deleteConnection', () => {
 describe('createRenderer - selectConnection', () => {
   test('selectConnection can be called without error', () => {
     const { renderer, state } = makeRendererSetup();
-    const b1 = renderer.createBlock('constant');
-    const b2 = renderer.createBlock('scope');
+    const b1 = renderer.createBlock('Constant');
+    const b2 = renderer.createBlock('Scope');
     if (!b1 || !b2) return;
 
     b1.ports = [{ type: 'out', index: 0, x: 40, y: 20 }];
@@ -278,8 +278,8 @@ describe('createRenderer - selectConnection', () => {
 describe('createRenderer - setLoopHighlight', () => {
   test('setLoopHighlight sets CSS class on blocks and connections', () => {
     const { renderer, state } = makeRendererSetup();
-    const b1 = renderer.createBlock('constant');
-    const b2 = renderer.createBlock('scope');
+    const b1 = renderer.createBlock('Constant');
+    const b2 = renderer.createBlock('Scope');
     if (!b1 || !b2) return;
 
     renderer.setLoopHighlight(new Set([b1.id]), []);
@@ -341,41 +341,43 @@ describe('createRenderer - startMarqueeSelection', () => {
 //=============================================================================
 describe('createRenderer - createBlock (all block types)', () => {
   const allTypes = [
-    'constant',
-    'step',
-    'ramp',
+    'Constant',
+    'Step',
+    'Ramp',
     'impulse',
-    'sine',
+    'Sin',
     'chirp',
-    'noise',
-    'scope',
+    'UniformRandomNumber',
+    'Scope',
     'xyScope',
     'xyzScope',
-    'saturation',
-    'rate',
-    'backlash',
+    'Saturate',
+    'RateLimiter',
+    'Backlash',
     'lpf',
     'hpf',
-    'pid',
-    'tf',
-    'dtf',
-    'zoh',
+    'PID1dof',
+    'TransferFcn',
+    'DiscreteTransferFcn',
+    'ZeroOrderHold',
     'foh',
-    'integrator',
-    'derivative',
+    'Integrator',
+    'Derivative',
     FieldNames.kDelay,
-    'ddelay',
-    'stateSpace',
-    'dstateSpace',
+    'Delay',
+    'StateSpace',
+    'DiscreteStateSpace',
     FieldNames.kGain,
-    'sum',
-    'mult',
-    'abs',
-    'switch',
-    'expression',
-    FieldNames.kSubsystem,
-    FieldNames.kLabelSource,
-    FieldNames.kLabelSink,
+    'Sum',
+    'Product',
+    'Abs',
+    'Switch',
+    'Fcn',
+    FieldNames.kSubSystemType,
+    FieldNames.kFromType,
+    FieldNames.kGotoType,
+    FieldNames.kInportType,
+    FieldNames.kOutportType,
     'comment',
   ];
 

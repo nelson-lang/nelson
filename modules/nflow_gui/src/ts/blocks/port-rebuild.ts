@@ -8,11 +8,14 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 // Pure helpers for the "structural" blocks whose port count is driven by a
-// parameter (mux/demux/sum/multiportSwitch). The inspector uses them to decide
-// when a param edit must rebuild the block (so its ports follow) and which of
-// its connections can survive the new port layout.
+// parameter (Mux/Demux/Sum/MultiPortSwitch...) or, for a SubSystem, by the
+// Inport / Outport blocks of its inner level. The inspector and the subsystem
+// view use them to decide when a block must be rebuilt (so its ports follow)
+// and which of its connections can survive the new port layout.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { parseProductInputs } from './product-inputs.js';
+import { subsystemLevel, subsystemPorts } from '../utils/subsystem-ports.js';
+import * as FieldNames from '../FieldNames.js';
 //=============================================================================
 export interface PortCounts {
   inputs: number;
@@ -29,53 +32,105 @@ export interface SimpleConnection {
 }
 //=============================================================================
 const toInt = (value: unknown, min = 1): number => Math.max(min, Math.trunc(Number(value) || 0));
+/** A checkbox parameter: true, 1 or the text 'on'. */
+const isOn = (value: unknown): boolean =>
+  value === true || value === 1 || value === 'on' || value === 'true';
 //=============================================================================
-/** Port counts a block *should* have given its params, or null when the block
- *  type does not derive its ports from a parameter. */
-export function desiredPortCounts(block: any): PortCounts | null {
+/** Port counts of a DiscreteIntegrator: u, then the reset port, then the
+ *  initial condition port; y, then the saturation port, then the state port. */
+export function discreteIntegratorPortCount(params: Record<string, unknown>): PortCounts {
+  return {
+    inputs:
+      1 +
+      (String(params.ExternalReset ?? 'none') !== 'none' ? 1 : 0) +
+      (String(params.InitialConditionSource ?? 'internal') === 'external' ? 1 : 0),
+    outputs: 1 + (isOn(params.ShowSaturationPort) ? 1 : 0) + (isOn(params.ShowStatePort) ? 1 : 0),
+  };
+}
+//=============================================================================
+/** Port counts of a Delay: u, d (delay length), enable, external reset, x0. */
+export function delayPortCount(params: Record<string, unknown>): PortCounts {
+  return {
+    inputs:
+      1 +
+      (String(params.DelayLengthSource ?? 'Dialog') === 'Input port' ? 1 : 0) +
+      (isOn(params.ShowEnablePort) ? 1 : 0) +
+      (String(params.ExternalReset ?? 'None') !== 'None' ? 1 : 0) +
+      (String(params.InitialConditionSource ?? 'Dialog') === 'Input port' ? 1 : 0),
+    outputs: 1,
+  };
+}
+//=============================================================================
+/** The port counts an instance of a block has, given its params: the single
+ *  source for every block whose ports are not fixed by its type. A SubSystem
+ *  has one input per Inport and one output per Outport of its inner level;
+ *  Sum / Product / Mux / Logic... take their `Inputs`, Demux its `Outputs`...
+ *  Null when the block type has fixed ports (its template's), or for a
+ *  SubSystem without an inner diagram yet. */
+export function instancePortCount(block: any): PortCounts | null {
   const type = String(block?.type ?? '');
   const params = (block?.params ?? {}) as Record<string, unknown>;
   switch (type) {
-    case 'sum': {
+    case FieldNames.kSubSystemType: {
+      if (!subsystemLevel(block)) return null;
+      const { inputs, outputs } = subsystemPorts(block);
+      return { inputs: inputs.length, outputs: outputs.length };
+    }
+    case 'Sum': {
       const raw = String(params.Inputs ?? '');
       const signs = raw.match(/[+-]/g);
       const count = /^\d+$/.test(raw.trim()) ? Number(raw) : signs?.length ?? 0;
       return { inputs: Math.max(1, count), outputs: 1 };
     }
-    case 'busCreator': {
+    case 'BusCreator': {
       const names = Array.isArray(params.MemberNames) ? params.MemberNames.length : 0;
       return {
         inputs: Math.max(2, Number.parseInt(String(params.Inputs ?? names), 10) || 2),
         outputs: 1,
       };
     }
-    case 'busSelector': {
+    case 'BusSelector': {
       const paths = Array.isArray(params.SelectedSignals) ? params.SelectedSignals : [];
       return { inputs: 1, outputs: params.OutputAsBus ? 1 : Math.max(1, paths.length) };
     }
-    case 'trigFunction': {
+    case 'Logic':
+      // NOT negates a single input; the other operators reduce Inputs ports.
+      return {
+        inputs: String(params.Operator ?? 'AND') === 'NOT' ? 1 : toInt(params.Inputs ?? 2),
+        outputs: 1,
+      };
+    case 'Trigonometry': {
       const fn = String(params.Function ?? 'sin');
       return { inputs: fn === 'atan2' ? 2 : 1, outputs: fn === 'sincos' ? 2 : 1 };
     }
-    case 'mathFunction': {
+    case 'Math': {
       const fn = String(params.Function ?? 'exp');
       return { inputs: ['pow', 'hypot', 'rem', 'mod'].includes(fn) ? 2 : 1, outputs: 1 };
     }
-    case 'mult':
+    case 'Product':
       return {
         inputs:
           parseProductInputs(params.Inputs ?? 3, params.Multiplication === 'Matrix(*)')?.count ?? 3,
         outputs: 1,
       };
-    case 'mux':
+    case 'MinMax':
+      // One input reduces its elements; more inputs work element-wise.
+      return { inputs: toInt(params.Inputs ?? 1), outputs: 1 };
+    case 'Lookup_n-D':
+      return { inputs: toInt(params.NumberOfTableDimensions ?? 2), outputs: 1 };
+    case 'Mux':
       return { inputs: toInt(params.Inputs), outputs: 1 };
     case 'stringConcatenate':
       return { inputs: toInt(params.Inputs ?? 2), outputs: 1 };
-    case 'demux':
+    case 'Demux':
       return { inputs: 1, outputs: toInt(params.Outputs) };
-    case 'multiportSwitch':
+    case 'MultiPortSwitch':
       // One control input ("top") plus the data inputs.
       return { inputs: toInt(params.DataPortCount) + 1, outputs: 1 };
+    case 'DiscreteIntegrator':
+      return discreteIntegratorPortCount(params);
+    case 'Delay':
+      return delayPortCount(params);
     default:
       return null;
   }
@@ -95,7 +150,7 @@ export function actualPortCounts(block: any): PortCounts {
 //=============================================================================
 /** True when a param-driven block's rendered ports no longer match its params. */
 export function portCountsChanged(block: any): boolean {
-  const want = desiredPortCounts(block);
+  const want = instancePortCount(block);
   if (!want) return false;
   const have = actualPortCounts(block);
   return want.inputs !== have.inputs || want.outputs !== have.outputs;

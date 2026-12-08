@@ -15,8 +15,8 @@ describe('Nelson workspace / function blocks are registered', () => {
 
   it('exposes nelsonFunction, fromWorkspace and toWorkspace', () => {
     expect(defs).toHaveProperty('nelsonFunction');
-    expect(defs).toHaveProperty('fromWorkspace');
-    expect(defs).toHaveProperty('toWorkspace');
+    expect(defs).toHaveProperty('FromWorkspace');
+    expect(defs).toHaveProperty('ToWorkspace');
   });
 
   it('nelsonFunction has one input and one output', () => {
@@ -27,14 +27,14 @@ describe('Nelson workspace / function blocks are registered', () => {
   });
 
   it('fromWorkspace is a source (no input, one output) with a variable name', () => {
-    const b = defs['fromWorkspace'];
+    const b = defs['FromWorkspace'];
     expect(b.inputs ?? []).toHaveLength(0);
     expect(b.outputs ?? []).toHaveLength(1);
     expect(b.defaultParams).toMatchObject({ VariableName: expect.anything() });
   });
 
   it('toWorkspace is a sink (one input, no output) with a variable name', () => {
-    const b = defs['toWorkspace'];
+    const b = defs['ToWorkspace'];
     expect(b.inputs ?? []).toHaveLength(1);
     expect(b.outputs ?? []).toHaveLength(0);
     expect(b.defaultParams).toMatchObject({ VariableName: expect.anything() });

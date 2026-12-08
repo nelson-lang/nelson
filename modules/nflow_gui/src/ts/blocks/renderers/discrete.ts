@@ -24,8 +24,12 @@ function listValue(value: unknown): string {
   return Array.isArray(value) ? (value as (number | string)[]).join(', ') : '';
 }
 //=============================================================================
+function choices(values: string[]): Array<{ value: string; label: string }> {
+  return values.map((value) => ({ value, label: value }));
+}
+//=============================================================================
 const BLOCK_DEFS: Record<string, BlockDef> = {
-  dtf: {
+  DiscreteTransferFcn: {
     fields: [
       {
         key: FieldNames.kNum,
@@ -58,13 +62,58 @@ const BLOCK_DEFS: Record<string, BlockDef> = {
     }),
     notifyKeys: [FieldNames.kNum, FieldNames.kDen, FieldNames.kTs],
   },
-  ddelay: {
+  Delay: {
     fields: [
       {
         key: FieldNames.kSteps,
         label: 'Steps',
         inputType: 'text',
         event: 'input',
+        callUpdate: true,
+      },
+      {
+        key: 'DelayLengthSource',
+        label: 'Delay length source',
+        inputType: 'select',
+        options: choices(['Dialog', 'Input port']),
+        event: 'change',
+        callUpdate: true,
+      },
+      {
+        key: 'DelayLengthUpperLimit',
+        label: 'Delay length upper limit',
+        inputType: 'text',
+        event: 'input',
+        callUpdate: true,
+      },
+      {
+        key: FieldNames.kInitial,
+        label: 'Initial condition',
+        inputType: 'text',
+        event: 'input',
+        callUpdate: true,
+      },
+      {
+        key: 'InitialConditionSource',
+        label: 'Initial condition source',
+        inputType: 'select',
+        options: choices(['Dialog', 'Input port']),
+        event: 'change',
+        callUpdate: true,
+      },
+      {
+        key: 'ExternalReset',
+        label: 'External reset',
+        inputType: 'select',
+        options: choices(['None', 'Rising', 'Falling', 'Either', 'Level', 'Level hold']),
+        event: 'change',
+        callUpdate: true,
+      },
+      {
+        key: 'ShowEnablePort',
+        label: 'Show enable port',
+        inputType: 'checkbox',
+        event: 'change',
         callUpdate: true,
       },
       {
@@ -77,11 +126,17 @@ const BLOCK_DEFS: Record<string, BlockDef> = {
     ],
     values: (block) => ({
       [FieldNames.kSteps]: block.params[FieldNames.kSteps] ?? '',
+      DelayLengthSource: block.params.DelayLengthSource ?? 'Dialog',
+      DelayLengthUpperLimit: block.params.DelayLengthUpperLimit ?? 100,
+      [FieldNames.kInitial]: block.params[FieldNames.kInitial] ?? 0,
+      InitialConditionSource: block.params.InitialConditionSource ?? 'Dialog',
+      ExternalReset: block.params.ExternalReset ?? 'None',
+      ShowEnablePort: block.params.ShowEnablePort ?? false,
       [FieldNames.kTs]: block.params[FieldNames.kTs] ?? '',
     }),
     notifyKeys: [FieldNames.kSteps, FieldNames.kTs],
   },
-  unitDelay: {
+  UnitDelay: {
     fields: [
       {
         key: FieldNames.kInitial,
@@ -94,7 +149,7 @@ const BLOCK_DEFS: Record<string, BlockDef> = {
     ],
     values: () => ({ [FieldNames.kInitial]: 0 }),
   },
-  difference: {
+  Difference: {
     fields: [
       {
         key: FieldNames.kICPrevInput,
@@ -107,7 +162,7 @@ const BLOCK_DEFS: Record<string, BlockDef> = {
     ],
     values: () => ({ [FieldNames.kICPrevInput]: 0 }),
   },
-  zoh: {
+  ZeroOrderHold: {
     fields: [
       {
         key: FieldNames.kTs,
@@ -133,7 +188,7 @@ const BLOCK_DEFS: Record<string, BlockDef> = {
     values: (block) => ({ [FieldNames.kTs]: block.params[FieldNames.kTs] ?? '' }),
     notifyKeys: [FieldNames.kTs],
   },
-  dstateSpace: {
+  DiscreteStateSpace: {
     fields: [
       { key: 'A', label: 'A', inputType: 'text', event: 'input' },
       { key: 'B', label: 'B', inputType: 'text', event: 'input' },

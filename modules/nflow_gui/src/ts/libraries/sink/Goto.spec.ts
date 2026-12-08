@@ -12,10 +12,10 @@ import { vi } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 //=============================================================================
-let labelSink: any;
+let gotoBlock: any;
 beforeAll(async () => {
   const br = (await import('../../app/blocks-registry.js')).default;
-  labelSink = br.getDefinitions()['labelSink']?.render as any;
+  gotoBlock = br.getDefinitions()['Goto']?.render as any;
 });
 //=============================================================================
 const ns = 'http://www.w3.org/2000/svg';
@@ -38,12 +38,12 @@ const makeBlock = (overrides: any = {}) => ({
   ...overrides,
 });
 //=============================================================================
-describe('labelSink renderer', () => {
+describe('Goto renderer', () => {
   test('calls renderLabelNode when present', () => {
     const helpers = makeHelpers();
     const block = makeBlock();
 
-    labelSink(block as any, helpers as any);
+    gotoBlock(block as any, helpers as any);
 
     expect(helpers.renderLabelNode).toHaveBeenCalledTimes(1);
   });
@@ -51,7 +51,7 @@ describe('labelSink renderer', () => {
   test('appends label-node line when showNode is true', () => {
     const block = makeBlock({ params: { name: 'sig', ShowNode: true } });
 
-    labelSink(block as any, makeHelpers() as any);
+    gotoBlock(block as any, makeHelpers() as any);
 
     expect(block.group.querySelector('circle.label-node')).not.toBeNull();
   });
@@ -59,7 +59,7 @@ describe('labelSink renderer', () => {
   test('does not append label-node line when showNode is false', () => {
     const block = makeBlock({ params: { name: 'sig', ShowNode: false } });
 
-    labelSink(block as any, makeHelpers() as any);
+    gotoBlock(block as any, makeHelpers() as any);
 
     expect(block.group.querySelector('circle.label-node')).toBeNull();
   });
@@ -67,7 +67,7 @@ describe('labelSink renderer', () => {
   test('does not call renderLabelNode when helper absent', () => {
     const helpers = makeHelpers({ renderLabelNode: undefined });
     const block = makeBlock();
-    expect(() => labelSink(block as any, helpers as any)).not.toThrow();
+    expect(() => gotoBlock(block as any, helpers as any)).not.toThrow();
   });
 });
 //=============================================================================

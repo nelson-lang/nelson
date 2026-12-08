@@ -454,7 +454,7 @@ export class WasmWorkerHost implements NFlowHost {
         await this.runExampleScript(script[1]);
         return JSON.stringify({ id: envelope.id, result: { delivered: true, script: script[1] } });
       }
-      // dashboardCallbackButton: run a Nelson snippet during the running sim.
+      // CallbackButton: run a Nelson snippet during the running sim.
       const delivered = this.client.sendNFlowSimCallback
         ? this.client.sendNFlowSimCallback(code, blockId)
         : { delivered: false };

@@ -8,7 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 import { vi } from 'vitest';
-import switchRenderer from './switch';
+import switchRenderer from './Switch';
 //=============================================================================
 function makeHelpers() {
   const createSvgElement = vi.fn((tag: string, attrs: any) => document.createElement('div'));
@@ -24,14 +24,29 @@ describe('switch renderer', () => {
       group: g,
       width: 80,
       height: 40,
-      params: { Criteria: FieldNames.kNe, Threshold: 5 },
+      params: { Criteria: FieldNames.kCriteriaGt, Threshold: 5 },
     };
     switchRenderer(block, helpers);
     expect(helpers.createSvgElement).toHaveBeenCalled();
     expect(helpers.renderTeXMath).toHaveBeenCalled();
     const arg = (helpers.renderTeXMath as vi.Mock).mock.calls[0][1] as string;
-    expect(arg).toContain('\\ne');
+    expect(arg).toContain('>');
     expect(arg).toContain('5');
+  });
+
+  test("'u2 ~= 0' compares with 0 and ignores the threshold", () => {
+    const helpers = makeHelpers();
+    const block: any = {
+      group: document.createElement('div'),
+      width: 80,
+      height: 40,
+      params: { Criteria: FieldNames.kCriteriaNe, Threshold: 5 },
+    };
+    switchRenderer(block, helpers);
+    const arg = (helpers.renderTeXMath as vi.Mock).mock.calls[0][1] as string;
+    expect(arg).toContain('\\ne');
+    expect(arg).toContain('0');
+    expect(arg).not.toContain('5');
   });
 });
 //=============================================================================

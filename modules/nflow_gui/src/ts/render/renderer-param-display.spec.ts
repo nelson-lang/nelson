@@ -89,7 +89,7 @@ describe('makeParamDisplayHandlers', () => {
       document.body.appendChild(runtime);
       const textEl = makeTextEl();
       const block: any = {
-        type: 'scope',
+        type: 'Scope',
         width: 40,
         height: 20,
         paramDisplay: textEl,
@@ -107,7 +107,7 @@ describe('makeParamDisplayHandlers', () => {
     test('scope tMin fallback returns 0 when computedLimits empty', () => {
       const textEl = makeTextEl();
       const block: any = {
-        type: 'scope',
+        type: 'Scope',
         width: 40,
         height: 20,
         paramDisplay: textEl,

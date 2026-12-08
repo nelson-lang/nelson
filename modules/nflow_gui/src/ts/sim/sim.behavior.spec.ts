@@ -41,8 +41,8 @@ afterEach(() => {
 //=============================================================================
 describe('simulate behavior (focused)', () => {
   test('simulate handles successful native RPC run and calls drawScope', async () => {
-    const state = { blocks: new Map([['b1', { id: 'b1', type: 'scope' }]]) } as any;
-    const scopes = [{ id: 'b1', type: 'scope', times: [0], series: [[1]], connected: [] }];
+    const state = { blocks: new Map([['b1', { id: 'b1', type: 'Scope' }]]) } as any;
+    const scopes = [{ id: 'b1', type: 'Scope', times: [0], series: [[1]], connected: [] }];
     installSimRpcBackend(() => JSON.stringify({ status: 'done', scopes }));
 
     const statusEl: any = { textContent: '' };
@@ -59,10 +59,10 @@ describe('simulate behavior (focused)', () => {
   });
 
   test('simulate accepts an already parsed native RPC result object', async () => {
-    const state = { blocks: new Map([['b1', { id: 'b1', type: 'scope' }]]) } as any;
+    const state = { blocks: new Map([['b1', { id: 'b1', type: 'Scope' }]]) } as any;
     installSimRpcBackend(() => ({
       status: 'done',
-      scopes: [{ id: 'b1', type: 'scope', times: [0, 1], series: [[1, 2]], connected: true }],
+      scopes: [{ id: 'b1', type: 'Scope', times: [0, 1], series: [[1, 2]], connected: true }],
     }));
 
     const res = await sim.simulate({ state });
@@ -78,7 +78,7 @@ describe('simulate behavior (focused)', () => {
       return 1;
     };
     (global as any).cancelAnimationFrame = vi.fn();
-    const state = { blocks: new Map([['b1', { id: 'b1', type: 'scope' }]]) } as any;
+    const state = { blocks: new Map([['b1', { id: 'b1', type: 'Scope' }]]) } as any;
     (global as any).window.webui = {
       call: async (name: string, payload: string) => {
         if (name !== 'rpc') throw new Error(`unexpected call: ${name}`);
@@ -97,7 +97,7 @@ describe('simulate behavior (focused)', () => {
       JSON.stringify({
         progress: 0.4,
         currentTime: 2,
-        scopes: [{ id: 'b1', type: 'scope', times: [0, 1], series: [[3, 4]], connected: true }],
+        scopes: [{ id: 'b1', type: 'Scope', times: [0, 1], series: [[3, 4]], connected: true }],
       })
     );
     expect(state.blocks.get('b1').scopeData).toEqual({
@@ -113,7 +113,7 @@ describe('simulate behavior (focused)', () => {
         result: {
           status: 'done',
           scopes: [
-            { id: 'b1', type: 'scope', times: [0, 1, 2], series: [[3, 4, 5]], connected: true },
+            { id: 'b1', type: 'Scope', times: [0, 1, 2], series: [[3, 4, 5]], connected: true },
           ],
         },
       })
@@ -166,7 +166,7 @@ describe('simulate stop handling', () => {
   test('a stopped run keeps the final result delivered within the grace period', async () => {
     installStartedRun();
     const controller = new AbortController();
-    const state = { blocks: new Map([['b1', { id: 'b1', type: 'scope' }]]) } as any;
+    const state = { blocks: new Map([['b1', { id: 'b1', type: 'Scope' }]]) } as any;
 
     const running = sim.simulate({ state, signal: controller.signal, stopGraceMs: 5000 });
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -177,7 +177,7 @@ describe('simulate stop handling', () => {
         runId: 'stop-run',
         result: {
           status: 'done',
-          scopes: [{ id: 'b1', type: 'scope', times: [0, 1], series: [[7, 8]], connected: true }],
+          scopes: [{ id: 'b1', type: 'Scope', times: [0, 1], series: [[7, 8]], connected: true }],
         },
       })
     );

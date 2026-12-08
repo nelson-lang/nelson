@@ -173,7 +173,7 @@ function handleBlockContextMenu(event: MouseEvent, blockId: string | null) {
           }
         }
       }
-      const isSubsystem = block?.type === 'subsystem';
+      const isSubsystem = block?.type === 'SubSystem';
       if (isSubsystem) {
         genItem.classList.remove('context-menu-item--hidden');
         genDivider?.classList.remove('context-menu-divider--hidden');

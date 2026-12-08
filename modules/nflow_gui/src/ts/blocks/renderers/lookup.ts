@@ -82,38 +82,24 @@ export function renderLookup(block: Block, deps: BlockPanelDeps): boolean {
   let fields: FieldDef[] = [];
   const values: Record<string, unknown> = {};
 
-  if (t === 'lookup1D') {
-    fields = [
-      textField('BreakpointsForDimension1', 'Breakpoints'),
-      textField('Table', 'Table'),
-      interpField,
-      extrapField,
-      diagnosticField,
-    ];
-    values.BreakpointsForDimension1 = asText(p.BreakpointsForDimension1, '0 1 2 3 4');
-    values.Table = asText(p.Table, '0 1 4 9 16');
-    values.InterpMethod = p.InterpMethod ?? 'Linear point-slope';
-    values.ExtrapMethod = p.ExtrapMethod ?? 'Linear';
-    values.DiagnosticForOutOfRangeInput = p.DiagnosticForOutOfRangeInput ?? 'None';
-  } else if (t === 'lookup2D' || t === 'lookupND') {
-    fields = [];
-    if (t === 'lookupND') {
-      fields.push(textField('NumberOfTableDimensions', 'Number of dimensions'));
-      values.NumberOfTableDimensions = asText(p.NumberOfTableDimensions, '2');
+  if (t === 'Lookup_n-D') {
+    const n = Math.max(1, Math.min(30, parseInt(String(p.NumberOfTableDimensions ?? 2), 10) || 2));
+    fields = [textField('NumberOfTableDimensions', 'Number of table dimensions')];
+    values.NumberOfTableDimensions = asText(p.NumberOfTableDimensions, '2');
+    for (let k = 1; k <= n; k++) {
+      const key = `BreakpointsForDimension${k}`;
+      fields.push(textField(key, n === 1 ? 'Breakpoints' : `Breakpoints (dim ${k})`));
+      values[key] = asText(p[key], n === 1 ? '0 1 2 3 4' : '1 2 3');
     }
-    fields.push(
-      textField('BreakpointsForDimension1', 'Breakpoints (dim 1)'),
-      textField('BreakpointsForDimension2', 'Breakpoints (dim 2)'),
-      textField('Table', 'Table'),
-      interpField,
-      extrapField
-    );
-    values.BreakpointsForDimension1 = asText(p.BreakpointsForDimension1, '1 2 3');
-    values.BreakpointsForDimension2 = asText(p.BreakpointsForDimension2, '1 2 3');
-    values.Table = asText(p.Table, '4 5 6 5 7 8 6 8 10');
+    fields.push(textField('Table', 'Table'), interpField, extrapField);
+    values.Table = asText(p.Table, n === 1 ? '0 1 4 9 16' : '4 5 6 5 7 8 6 8 10');
     values.InterpMethod = p.InterpMethod ?? 'Linear point-slope';
     values.ExtrapMethod = p.ExtrapMethod ?? 'Linear';
-  } else if (t === 'directLookup') {
+    if (n === 1) {
+      fields.push(diagnosticField);
+      values.DiagnosticForOutOfRangeInput = p.DiagnosticForOutOfRangeInput ?? 'None';
+    }
+  } else if (t === 'LookupNDDirect') {
     fields = [
       textField('NumberOfTableDimensions', 'Number of dimensions'),
       textField('TableDimensions', 'Table dimensions'),

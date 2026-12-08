@@ -89,7 +89,7 @@ function Titlebar(): JSX.Element {
                 <div className="menubar-dropdown" id="menu-open-recent-list" />
               </MenuItem>
               <div className="menubar-divider" />
-              <MenuItem action="openSsp" label="Open SSP..." />
+              <MenuItem action="import" label="Import..." />
               <MenuItem action="importFmu" label="Import FMU..." />
               <div className="menubar-divider" />
               <MenuItem action="save" label="Save" shortcut="Ctrl+S" />

@@ -12,6 +12,7 @@ import { createSvgElement } from '../svg-elements.js';
 import type { RendererCtx, Conn } from '../core/renderer-types.js';
 import { state } from '../../app/state.js';
 import * as FieldNames from '../../FieldNames.js';
+import { isPortBlockType, renumberPortBlocks } from '../../utils/subsystem-ports.js';
 //=============================================================================
 export function makeConnectionHandlers(ctx: RendererCtx) {
   const C = ctx as unknown as {
@@ -25,6 +26,7 @@ export function makeConnectionHandlers(ctx: RendererCtx) {
     selectConnection?: (c: Conn | null) => void;
     lastConnectionError?: unknown;
     updateConnections?: (force?: boolean) => void;
+    updateBlockLabel?: (block: unknown) => void;
   };
   const S = ctx.state as unknown as RendererCtx['state'] & {
     loadingDiagram?: boolean;
@@ -184,6 +186,19 @@ export function makeConnectionHandlers(ctx: RendererCtx) {
     related.forEach((c) => deleteConnection(c));
     block.group?.remove();
     ctx.state.blocks.delete(blockId);
+    // The remaining ports of the level keep their order, numbered 1..N.
+    if (isPortBlockType(block.type)) {
+      const siblings = (
+        Array.from(ctx.state.blocks.values()) as unknown as Array<Record<string, unknown>>
+      ).filter((b) => b.type === block.type);
+      const portOf = (b: Record<string, unknown>) =>
+        (b.params as Record<string, unknown> | undefined)?.[FieldNames.kPort];
+      const before = siblings.map(portOf);
+      renumberPortBlocks(siblings, block.type);
+      siblings.forEach((b, k) => {
+        if (portOf(b) !== before[k]) C.updateBlockLabel?.(b);
+      });
+    }
     S.routingDirty = true;
     C.updateConnections?.();
     if (typeof window !== 'undefined') {

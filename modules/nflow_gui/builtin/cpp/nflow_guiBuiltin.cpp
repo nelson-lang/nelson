@@ -510,10 +510,10 @@ Nelson::NFlowGateway::nflow_guiBuiltin(Evaluator* eval, int nLhs, const ArrayOfV
             entry->session->sendEvent(name, data);
         }
     };
-    rpcCallbacks.importSsp = [](const std::string& sspPath) -> std::string {
+    rpcCallbacks.importModel = [](const std::string& srcPath) -> std::string {
         std::string errorMessage;
         const std::string nflowPath
-            = nflowSspImportViaInterpreter(sspPath, std::string {}, errorMessage);
+            = nflowImportViaInterpreter(srcPath, std::string {}, errorMessage);
         nlohmann::json out;
         out["success"] = errorMessage.empty() && !nflowPath.empty();
         out["path"] = nflowPath;
@@ -522,6 +522,7 @@ Nelson::NFlowGateway::nflow_guiBuiltin(Evaluator* eval, int nLhs, const ArrayOfV
         }
         return out.dump();
     };
+    rpcCallbacks.listImporters = []() -> std::string { return nflowImportersJson(); };
     rpcCallbacks.exportSsp
         = [](const std::string& nflowContent, const std::string& sspPath) -> std::string {
         std::string errorMessage;

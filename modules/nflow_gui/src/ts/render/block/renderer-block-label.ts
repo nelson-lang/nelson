@@ -11,23 +11,25 @@ import { blockTemplates } from './templates.js';
 import { applyBlockTypeLabels } from './renderer-block-label-types.js';
 import type { RendererCtx } from '../core/renderer-types.js';
 import { dashboardRenderer } from '../../libraries/dashboard/dashboard.js';
+import { isDashboardType } from '../../blocks/dashboard-types.js';
+import * as FieldNames from '../../FieldNames.js';
 //=============================================================================
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export function makeBlockLabelHandlers(ctx: RendererCtx) {
   function operatorLabel(value: unknown, fallback: string): string {
     const op = String(value ?? fallback);
     switch (op) {
-      case 'ge':
+      case FieldNames.kRelopGe:
         return '>=';
-      case 'gt':
+      case FieldNames.kRelopGt:
         return '>';
-      case 'le':
+      case FieldNames.kRelopLe:
         return '<=';
-      case 'lt':
+      case FieldNames.kRelopLt:
         return '<';
-      case 'eq':
+      case FieldNames.kRelopEq:
         return '==';
-      case 'ne':
+      case FieldNames.kRelopNe:
         return '!=';
       default:
         return fallback;
@@ -36,18 +38,18 @@ export function makeBlockLabelHandlers(ctx: RendererCtx) {
 
   function updateLogicOperatorDisplay(block: any) {
     const fallback =
-      block?.type === 'compareToZero'
+      block?.type === 'CompareToZero'
         ? '!='
-        : block?.type === 'compareToConstant' || block?.type === 'relationalOperator'
+        : block?.type === 'CompareToConstant' || block?.type === 'RelationalOperator'
         ? '>='
         : '';
     if (!fallback) return;
 
     const op = operatorLabel(block?.params?.Operator ?? block?.params?.relop, fallback);
     const expression =
-      block?.type === 'compareToZero'
+      block?.type === 'CompareToZero'
         ? `u ${op} 0`
-        : block?.type === 'relationalOperator'
+        : block?.type === 'RelationalOperator'
         ? `u1 ${op} u2`
         : `u ${op} c`;
 
@@ -103,20 +105,20 @@ export function makeBlockLabelHandlers(ctx: RendererCtx) {
       }
       if ((block as any).dragRect) {
         const minDragSize = 80;
-        const dragHeight = (block as any).type === 'scope' ? 24 : (block as any).height;
+        const dragHeight = (block as any).type === 'Scope' ? 24 : (block as any).height;
         const dragWidth =
-          (block as any).type === 'scope'
+          (block as any).type === 'Scope'
             ? (block as any).width
             : Math.max((block as any).width, minDragSize);
         const dragBoxHeight =
-          (block as any).type === 'scope' ? dragHeight : Math.max(dragHeight, minDragSize);
+          (block as any).type === 'Scope' ? dragHeight : Math.max(dragHeight, minDragSize);
         (block as any).dragRect.setAttribute(
           'x',
-          (block as any).type === 'scope' ? '0' : String(((block as any).width - dragWidth) / 2)
+          (block as any).type === 'Scope' ? '0' : String(((block as any).width - dragWidth) / 2)
         );
         (block as any).dragRect.setAttribute(
           'y',
-          (block as any).type === 'scope'
+          (block as any).type === 'Scope'
             ? '0'
             : String(((block as any).height - dragBoxHeight) / 2)
         );
@@ -203,7 +205,7 @@ export function makeBlockLabelHandlers(ctx: RendererCtx) {
     (ctx as any).updateParamDisplay?.(block);
     // Dashboard widgets bake their scale/colors/format/caption at render time;
     // re-render the whole widget so inspector edits take effect immediately.
-    if (block?.group && String(block.type ?? '').startsWith('dashboard')) {
+    if (block?.group && isDashboardType(block.type)) {
       try {
         dashboardRenderer(block, undefined as never);
       } catch (_e) {}

@@ -18,6 +18,7 @@ import { applyPartial, createPartialStore } from './partial-store.js';
 import { nflowRpc, onNFlowPush } from '../app/native-rpc.js';
 import { getCurrentFilePath } from '../app/state.js';
 import { emitAppEvent } from '../app/app-events.js';
+import { addDiagnostic } from '../app/diagnostics-service.js';
 //=============================================================================
 // Directory of the current .nflow file; empty for an unsaved diagram.
 function diagramBaseDir(): string {
@@ -170,7 +171,7 @@ async function runSimulationCpp({
   const handlePartialScopes = (partialResult: PartialResult) => {
     if (!applyPartial(partialStore, partialResult)) return; // dup/stale frame
     // Dashboards are event-driven widgets: forward every frame's updates on
-    // arrival (dashboardScope entries are delta-encoded and appended by the
+    // arrival (DashboardScope entries are delta-encoded and appended by the
     // widget), so no update is lost to render coalescing.
     applyDashboardUpdates(partialResult?.dashboardUpdates);
     if (_rafId === null) _rafId = requestAnimationFrame(_flushPartial) as unknown as number;
@@ -290,7 +291,8 @@ async function runSimulationCpp({
       errorBlockId = String(resObj.errorBlocks[0]);
       emitAppEvent('nf-error-blocks', { ids: resObj.errorBlocks.map(String) });
     } else if (reason.startsWith('unsupported_block:')) {
-      const badType = reason.slice('unsupported_block:'.length).trim();
+      // The type is the first word: an old type name is followed by its new name.
+      const badType = reason.slice('unsupported_block:'.length).trim().split(/\s+/)[0];
       const blocks = (state as { blocks?: unknown } | null)?.blocks;
       const values =
         blocks instanceof Map ? Array.from(blocks.values()) : Array.isArray(blocks) ? blocks : [];
@@ -308,6 +310,14 @@ async function runSimulationCpp({
       'simulation'
     );
     return { status: 'error', reason, session: null };
+  }
+
+  // Run warnings (a substituted solver) are reported, never dropped.
+  if (Array.isArray(resObj.warnings)) {
+    for (const w of resObj.warnings) {
+      const message = typeof w?.message === 'string' ? w.message : '';
+      if (message) addDiagnostic({ severity: 'warning', message, source: 'simulation' });
+    }
   }
 
   setSignalValues(
@@ -363,7 +373,7 @@ function updateClockIconDisplays(state: unknown, time: number, force = false) {
     blocks instanceof Map ? Array.from(blocks.values()) : Array.isArray(blocks) ? blocks : [];
 
   for (const block of values as Array<Record<string, any>>) {
-    if (!block || block.type !== 'clock') continue;
+    if (!block || block.type !== 'Clock') continue;
     const params = block.params as Record<string, unknown> | undefined;
     block.clockDisplayTime = time;
 

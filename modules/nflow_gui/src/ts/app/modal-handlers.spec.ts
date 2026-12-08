@@ -87,18 +87,15 @@ describe('modal-handlers - handleSaveAsSubsystem', () => {
   test('sets status when no external ports found', () => {
     const statusEl = document.createElement('div');
     mod.setStatusEl(statusEl);
-    stateMod.state.blocks = new Map([['b1', { id: 'b1', type: 'constant', params: {} }]]);
+    stateMod.state.blocks = new Map([['b1', { id: 'b1', type: 'Constant', params: {} }]]);
     mod.handleSaveAsSubsystem();
     expect(statusEl.textContent).toContain('Cannot save as subsystem');
   });
-  test('saves subsystem via fallback download when external ports exist and modal absent', async () => {
+  test('saves subsystem via fallback download when Inport / Outport blocks exist and modal absent', async () => {
     const statusEl = document.createElement('div');
     mod.setStatusEl(statusEl);
     stateMod.state.blocks = new Map([
-      [
-        'b1',
-        { id: 'b1', type: FieldNames.kLabelSource, params: { isExternalPort: true, label: 'In1' } },
-      ],
+      ['b1', { id: 'b1', type: FieldNames.kInportType, params: { Port: 1, name: 'In1' } }],
     ]);
     stateMod.state.diagramName = 'TestSub';
     document.body.innerHTML = '';
@@ -109,14 +106,11 @@ describe('modal-handlers - handleSaveAsSubsystem', () => {
     expect(statusEl.textContent).toContain('Saved subsystem: TestSub');
   });
 
-  test('saves subsystem when external ports exist', async () => {
+  test('saves subsystem when Inport / Outport blocks exist', async () => {
     const statusEl = document.createElement('div');
     mod.setStatusEl(statusEl);
     stateMod.state.blocks = new Map([
-      [
-        'b1',
-        { id: 'b1', type: FieldNames.kLabelSource, params: { isExternalPort: true, label: 'In1' } },
-      ],
+      ['b1', { id: 'b1', type: FieldNames.kInportType, params: { Port: 1, name: 'In1' } }],
     ]);
     stateMod.state.diagramName = 'TestSub';
     (URL.createObjectURL as unknown as vi.Mock) = vi.fn(() => 'blob:fake');

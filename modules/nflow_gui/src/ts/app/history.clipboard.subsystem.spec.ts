@@ -37,17 +37,22 @@ describe('history clipboard - subsystem payload regression', () => {
       blocks: [
         {
           id: 's1',
-          type: 'subsystem',
+          type: 'SubSystem',
           x: 10,
           y: 10,
           rotation: 0,
           params: {
             name: 'MySub',
-            externalInputs: [{ id: 'ext_in', name: 'In1' }],
-            externalOutputs: [{ id: 'ext_out', name: 'Out1' }],
+            subsystem: {
+              blocks: [
+                { id: 'ext_in', type: 'Inport', params: { Port: 1, name: 'In1' } },
+                { id: 'ext_out', type: 'Outport', params: { Port: 1, name: 'Out1' } },
+              ],
+              connections: [],
+            },
           },
         },
-        { id: 'b1', type: 'ramp', x: 60, y: 10, rotation: 0, params: {} },
+        { id: 'b1', type: 'Ramp', x: 60, y: 10, rotation: 0, params: {} },
       ],
       connections: [{ from: 'b1', to: 's1', fromIndex: 0, toIndex: 0 }],
     } as any;
@@ -86,13 +91,13 @@ describe('history clipboard - subsystem payload regression', () => {
     expect(createBlockMock).toHaveBeenCalledTimes(2);
     expect(createConnectionMock).toHaveBeenCalledTimes(1);
 
-    // one createBlock call carries externalInputs
+    // one createBlock call carries the inner level and its Inport
     const hadSubsystem = createBlockMock.mock.calls.some(
       (c: any) =>
         c[3] &&
         c[3].params &&
-        Array.isArray(c[3].params.externalInputs) &&
-        c[3].params.externalInputs.length === 1
+        Array.isArray(c[3].params.subsystem?.blocks) &&
+        c[3].params.subsystem.blocks.filter((b: any) => b.type === 'Inport').length === 1
     );
     expect(hadSubsystem).toBe(true);
   });

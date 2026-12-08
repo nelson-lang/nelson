@@ -32,7 +32,7 @@ const linesOf = (el: HTMLInputElement | HTMLSelectElement) =>
     .map((s) => s.trim())
     .filter(Boolean);
 const BLOCK_DEFS: Record<string, BlockDef> = {
-  mux: {
+  Mux: {
     fields: [
       {
         key: FieldNames.kSumInputs,
@@ -46,7 +46,7 @@ const BLOCK_DEFS: Record<string, BlockDef> = {
     ],
     values: () => ({ [FieldNames.kSumInputs]: 2 }),
   },
-  demux: {
+  Demux: {
     fields: [
       {
         key: FieldNames.kMuxOutputs,
@@ -60,7 +60,7 @@ const BLOCK_DEFS: Record<string, BlockDef> = {
     ],
     values: () => ({ [FieldNames.kMuxOutputs]: 2 }),
   },
-  multiportSwitch: {
+  MultiPortSwitch: {
     fields: [
       {
         key: 'DataPortCount',
@@ -77,7 +77,7 @@ const BLOCK_DEFS: Record<string, BlockDef> = {
     ],
     values: () => ({ DataPortCount: 3 }),
   },
-  switch: {
+  Switch: {
     fields: [
       {
         key: FieldNames.kCondition,
@@ -86,9 +86,9 @@ const BLOCK_DEFS: Record<string, BlockDef> = {
         event: 'change',
         callUpdate: true,
         options: [
-          { value: FieldNames.kGe, label: '≥' },
-          { value: FieldNames.kGt, label: '>' },
-          { value: FieldNames.kNe, label: '≠' },
+          { value: FieldNames.kCriteriaGe, label: FieldNames.kCriteriaGe },
+          { value: FieldNames.kCriteriaGt, label: FieldNames.kCriteriaGt },
+          { value: FieldNames.kCriteriaNe, label: FieldNames.kCriteriaNe },
         ],
       },
       {
@@ -104,7 +104,7 @@ const BLOCK_DEFS: Record<string, BlockDef> = {
       [FieldNames.kThreshold]: block.params[FieldNames.kThreshold] ?? 0.0,
     }),
   },
-  busCreator: {
+  BusCreator: {
     fields: [
       {
         key: FieldNames.kSumInputs,
@@ -155,7 +155,7 @@ const BLOCK_DEFS: Record<string, BlockDef> = {
       [FieldNames.kNonVirtual]: block.params?.[FieldNames.kNonVirtual] === true,
     }),
   },
-  busSelector: {
+  BusSelector: {
     fields: [
       {
         key: 'OutputAsBus',
@@ -245,8 +245,8 @@ export function renderUtility(block: Block, deps: BlockPanelDeps): boolean {
   if (!def) return false;
 
   renderGenericFieldsPanel(deps.inspectorBody, block, deps, def.fields, def.values?.(block));
-  if (type === 'busCreator') fixMultilineDisplay(deps, block, FieldNames.kMemberNames);
-  if (type === 'busSelector') {
+  if (type === 'BusCreator') fixMultilineDisplay(deps, block, FieldNames.kMemberNames);
+  if (type === 'BusSelector') {
     fixMultilineDisplay(deps, block, FieldNames.kSelectedSignals);
     appendBusMemberTree(block, deps);
   }

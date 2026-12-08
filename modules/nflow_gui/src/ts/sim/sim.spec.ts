@@ -227,7 +227,7 @@ test('partial scopes are queued and flushed via requestAnimationFrame', async ()
     JSON.stringify({
       progress: 0.5,
       currentTime: 0.123,
-      scopes: [{ id: 'b1', type: 'scope', times: [0], series: [[1]], connected: true }],
+      scopes: [{ id: 'b1', type: 'Scope', times: [0], series: [[1]], connected: true }],
     })
   );
 

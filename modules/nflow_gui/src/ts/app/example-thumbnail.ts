@@ -50,7 +50,7 @@ function familyColor(type: string): string {
   const has = (...keys: string[]): boolean => keys.some((k) => t.includes(k));
   if (has('scope', 'display', 'sink', 'toworkspace', 'terminator', 'gauge', 'lamp'))
     return 'var(--nf-thumb-sink, #6b7280)';
-  if (has('step', 'sine', 'ramp', 'constant', 'source', 'signal', 'fromworkspace', 'clock', 'in'))
+  if (has('step', 'sin', 'ramp', 'constant', 'source', 'signal', 'fromworkspace', 'clock', 'in'))
     return 'var(--nf-thumb-source, #3b8f5a)';
   if (has('sum', 'gain', 'product', 'math', 'abs', 'trig', 'sqrt', 'add', 'mul'))
     return 'var(--nf-thumb-math, #2f6fb0)';

@@ -116,7 +116,7 @@ describe('computeSchematicLayout', () => {
     const model = rlc();
     model.blocks.push({
       id: 'sc',
-      type: 'scope',
+      type: 'Scope',
       acausal: false,
       width: 320,
       height: 220,

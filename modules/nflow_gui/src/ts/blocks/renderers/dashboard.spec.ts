@@ -17,22 +17,22 @@ import {
 //=============================================================================
 describe('dashboard inspector binding model', () => {
   it('restricts bindings according to the block family', () => {
-    expect(dashboardBindingKinds('dashboardGauge')).toEqual(['signal']);
-    expect(dashboardBindingKinds('dashboardSlider')).toEqual(['parameter', 'variable']);
-    expect(dashboardBindingKinds('dashboardCallbackButton')).toEqual([]);
+    expect(dashboardBindingKinds('Gauge')).toEqual(['signal']);
+    expect(dashboardBindingKinds('Slider')).toEqual(['parameter', 'variable']);
+    expect(dashboardBindingKinds('CallbackButton')).toEqual([]);
   });
 
   it('builds stable nested paths and excludes dashboard targets', () => {
     const blocks = [
       {
         id: 'sub',
-        type: 'subsystem',
+        type: 'SubSystem',
         params: {
           name: 'Plant',
           subsystem: {
             blocks: [
-              { id: 'gain', type: 'gain', params: { name: 'Gain', Gain: 2 } },
-              { id: 'ui', type: 'dashboardDisplay', params: {} },
+              { id: 'gain', type: 'Gain', params: { name: 'Gain', Gain: 2 } },
+              { id: 'ui', type: 'DashboardDisplay', params: {} },
             ],
           },
         },
@@ -46,7 +46,7 @@ describe('dashboard inspector binding model', () => {
   it('validates parameters, variables, elements and signal ports', () => {
     const target = {
       id: 'gain',
-      type: 'gain',
+      type: 'Gain',
       outputs: 1,
       params: { Gain: 2, Vector: [10, 20], Label: 'x' },
     } as unknown as Block;
@@ -61,7 +61,7 @@ describe('dashboard inspector binding model', () => {
 
     expect(
       validateDashboardBinding(
-        'dashboardSlider',
+        'Slider',
         { kind: 'parameter', blockPath: ['gain'], paramName: 'Vector', element: '(2)' },
         targets,
         variables
@@ -69,7 +69,7 @@ describe('dashboard inspector binding model', () => {
     ).toBe(true);
     expect(
       validateDashboardBinding(
-        'dashboardSlider',
+        'Slider',
         { kind: 'variable', varName: 'vector', element: '(2,1)' },
         targets,
         variables
@@ -77,7 +77,7 @@ describe('dashboard inspector binding model', () => {
     ).toBe(true);
     expect(
       validateDashboardBinding(
-        'dashboardSlider',
+        'Slider',
         { kind: 'parameter', blockPath: ['gain'], paramName: 'Label' },
         targets,
         variables
@@ -85,7 +85,7 @@ describe('dashboard inspector binding model', () => {
     ).toBe('Target must be numeric and scalar');
     expect(
       validateDashboardBinding(
-        'dashboardDisplay',
+        'DashboardDisplay',
         { kind: 'signal', blockPath: ['gain'], outputPortIndex: 2 },
         targets,
         variables

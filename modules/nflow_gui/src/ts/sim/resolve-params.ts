@@ -13,6 +13,7 @@
 import { deepClone } from '../app/state.js';
 import { evalExpression } from '../utils/expr.js';
 import * as FieldNames from '../FieldNames.js';
+import { SOLVER_EXTRA_ROOT_KEYS } from './solver-names.js';
 import type { ScopeBlock } from './parse-results.js';
 import {
   rewriteConnectionsToPhysicalWires,
@@ -42,10 +43,7 @@ export function buildDiagramAndScopeMap(
     FieldNames.kRelop,
     FieldNames.kOperator,
     FieldNames.kSubsystem,
-    FieldNames.kExternalInputs,
-    FieldNames.kExternalOutputs,
     'lastCsv',
-    FieldNames.kIsExternalPort,
     FieldNames.kVariableName,
     FieldNames.kInterpolate,
     FieldNames.kOutputAfterFinalValue,
@@ -121,12 +119,21 @@ export function buildDiagramAndScopeMap(
   // packages). Runtime only: absent for an unsaved diagram, never saved.
   const resolvedBaseDir = typeof baseDir === 'string' && baseDir.length > 0 ? baseDir : undefined;
 
-  // Absent or "discrete" keeps the fixed-step engine; a variable-step name
-  // routes to CVODES.
+  // Absent or "discrete" keeps the fixed-step engine; any other name goes to the
+  // engine, which normalizes it (a de facto standard name runs its NFlow solver).
   const solver =
     typeof state.solver === 'string' && state.solver && state.solver !== 'discrete'
       ? state.solver
       : undefined;
+  // MinStep / InitialStep / ZeroCrossControl live as extra root fields of the
+  // model (kept on save): forward them with the solver.
+  const solverExtras: Record<string, unknown> = {};
+  const extraRoot = (state as { extraRootFields?: Record<string, unknown> }).extraRootFields;
+  if (solver && extraRoot && typeof extraRoot === 'object') {
+    for (const key of SOLVER_EXTRA_ROOT_KEYS) {
+      if (extraRoot[key] !== undefined) solverExtras[key] = extraRoot[key];
+    }
+  }
 
   const diagram = {
     blocks,
@@ -145,6 +152,7 @@ export function buildDiagramAndScopeMap(
     ...(solver && typeof state.maxStep === 'number' && state.maxStep > 0
       ? { maxStep: state.maxStep }
       : {}),
+    ...solverExtras,
     // StopFcn: Nelson commands run when the simulation stops.
     ...(typeof state.stopFcn === 'string' && state.stopFcn.trim()
       ? { stopFcn: state.stopFcn }
@@ -189,9 +197,9 @@ export function flattenMuxDemux(diagram: any): any {
     const toIndex = conn.toIndex ?? 0;
     const fromBlock = blocks[from];
     const toBlock = blocks[to];
-    const isFromMux = fromBlock && fromBlock.type === 'mux';
-    const isToDemux = toBlock && toBlock.type === 'demux';
-    const isFromDemux = fromBlock && fromBlock.type === 'demux';
+    const isFromMux = fromBlock && fromBlock.type === 'Mux';
+    const isToDemux = toBlock && toBlock.type === 'Demux';
+    const isFromDemux = fromBlock && fromBlock.type === 'Demux';
 
     if (isFromDemux) {
       let demuxInputSource = '';
@@ -210,7 +218,7 @@ export function flattenMuxDemux(diagram: any): any {
       let demuxFedByMux = false;
       if (demuxInputSource) {
         const demuxSrcBlock = blocks[demuxInputSource];
-        if (demuxSrcBlock && demuxSrcBlock.type === 'mux') {
+        if (demuxSrcBlock && demuxSrcBlock.type === 'Mux') {
           demuxFedByMux = true;
           let muxInputSource = '';
           let muxInputSourceIndex = 0;

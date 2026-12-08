@@ -68,9 +68,15 @@ describeNative('ExprEngine (native RPC binding)', () => {
     });
 
     it('evaluates modulo', async () => {
-      const result = await evalNative('17 % 5');
+      const result = await evalNative('mod(17, 5)');
       expect(result.ok).toBe(true);
       expect(result.value).toBe(2);
+    });
+
+    it('treats % as the start of a comment', async () => {
+      const result = await evalNative('17 % 5');
+      expect(result.ok).toBe(true);
+      expect(result.value).toBe(17);
     });
 
     it('evaluates power', async () => {
@@ -362,6 +368,12 @@ describeNative('ExprEngine (native RPC binding)', () => {
     it('returns error for invalid syntax', async () => {
       const result = await evalNative('2 +* 3');
       expect(result.ok).toBe(false);
+    });
+
+    it('returns error for an unknown character, with its position', async () => {
+      const result = await evalNative('1 + #');
+      expect(result.ok).toBe(false);
+      expect(result.error).toContain('at position 5');
     });
 
     it('returns error for unknown function', async () => {

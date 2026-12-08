@@ -23,8 +23,8 @@ test('the wire inspector edits the selected signal name', () => {
       kind: 'connection',
       fromId: 'a',
       toId: 'b',
-      fromType: 'constant',
-      toType: 'scope',
+      fromType: 'Constant',
+      toType: 'Scope',
       params: {},
     } as any);
     const input = body.querySelector<HTMLInputElement>("input[data-edit='signalName']")!;

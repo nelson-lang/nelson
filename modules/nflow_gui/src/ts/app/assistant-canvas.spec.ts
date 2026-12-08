@@ -67,7 +67,7 @@ function diagramEnvelope(name: string): string {
   const model = {
     format: 'nflow-3',
     name,
-    blocks: [{ id: 'b1', type: 'nflow/source/constant', name: 'K', x: 0, y: 0 }],
+    blocks: [{ id: 'b1', type: 'nflow/source/Constant', name: 'K', x: 0, y: 0 }],
     connections: [],
   };
   return JSON.stringify({ success: true, name, revision: 7, content: JSON.stringify(model) });
@@ -91,7 +91,7 @@ afterEach(() => {
 });
 //=============================================================================
 test('runs the scripted model then draws the registry diagram on the canvas', async () => {
-  const script = "new_system('demo');\nadd_block('nflow/source/constant', 'demo/K', 'Value', 1);";
+  const script = "new_system('demo');\nadd_block('nflow/source/Constant', 'demo/K', 'Value', 1);";
   nflowRpc.mockImplementation(async (method: string) => {
     if (method === 'nflow.model.getDiagram') {
       return diagramEnvelope('demo');
@@ -119,7 +119,7 @@ test('runs the scripted model then draws the registry diagram on the canvas', as
 //=============================================================================
 test('strips open_system/save_system so no extra window or file write happens', async () => {
   const script =
-    "new_system('demo');\nadd_block('nflow/source/constant', 'demo/K', 'Value', 1);\n" +
+    "new_system('demo');\nadd_block('nflow/source/Constant', 'demo/K', 'Value', 1);\n" +
     "save_system('demo');\nopen_system('demo');";
   nflowRpc.mockImplementation(async (method: string) =>
     method === 'nflow.model.getDiagram' ? diagramEnvelope('demo') : {}
@@ -226,13 +226,13 @@ test('a build that runs but is structurally broken is handed back for a fix', as
   librariesRef.map = new Map<string, unknown>([
     [
       'builtin.math',
-      { id: 'builtin.math', library: { blocks: [{ type: 'gain', inputs: [{}], outputs: [{}] }] } },
+      { id: 'builtin.math', library: { blocks: [{ type: 'Gain', inputs: [{}], outputs: [{}] }] } },
     ],
   ]);
   const brokenModel = {
     format: 'nflow-3',
     name: 'demo',
-    blocks: [{ id: 'K', type: 'gain' }],
+    blocks: [{ id: 'K', type: 'Gain' }],
     connections: [],
     solver: 'discrete',
   };
@@ -248,7 +248,7 @@ test('a build that runs but is structurally broken is handed back for a fix', as
   const requestFix = vi.fn();
 
   await buildModelOnCanvas(
-    "new_system('demo');\nadd_block('nflow/math/gain', 'demo/K', 'Gain', 2);",
+    "new_system('demo');\nadd_block('nflow/math/Gain', 'demo/K', 'Gain', 2);",
     requestFix
   );
 

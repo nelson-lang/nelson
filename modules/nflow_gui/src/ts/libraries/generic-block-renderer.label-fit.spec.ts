@@ -20,7 +20,7 @@ function makeSinkRenderer() {
     id: 'test.sink',
     blocks: [
       {
-        type: 'toWorkspace',
+        type: 'ToWorkspace',
         width: 80,
         height: 48,
         inputs: [{ x: 0, y: 24, side: 'left' }],
@@ -58,10 +58,10 @@ describe('generic math label: literal-string labels fit and escape', () => {
       width: 80,
       height: 48,
       id: 'tw',
-      type: 'toWorkspace',
+      type: 'ToWorkspace',
       params: { VariableName: 'command_bode_out' },
     };
-    defs['toWorkspace'].render(block, {} as any);
+    defs['ToWorkspace'].render(block, {} as any);
     const mathGroup = group.querySelector('.nf-block-formula');
     expect(mathGroup).not.toBeNull();
     expect(mathGroup?.getAttribute('data-fit-text')).toBe('1');
@@ -75,10 +75,10 @@ describe('generic math label: literal-string labels fit and escape', () => {
       width: 80,
       height: 48,
       id: 'tw',
-      type: 'toWorkspace',
+      type: 'ToWorkspace',
       params: { VariableName: 'command_bode_out' },
     };
-    defs['toWorkspace'].render(block, { renderTeXMath } as any);
+    defs['ToWorkspace'].render(block, { renderTeXMath } as any);
     const span = group.querySelector('span[data-tex]') as HTMLElement | null;
     expect(span).not.toBeNull();
     expect(span?.dataset.tex).toBe('\\mathtt{command\\_bode\\_out}');

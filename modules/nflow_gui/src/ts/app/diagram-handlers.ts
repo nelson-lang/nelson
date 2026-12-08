@@ -20,6 +20,7 @@ import { renderSubsystemBreadcrumb } from './components/subsystem-breadcrumb.js'
 import type { SubsystemBreadcrumbItem } from './components/subsystem-breadcrumb.js';
 import { realTimeToMode } from './real-time-mode.js';
 import { emitAppEvent } from './app-events.js';
+import { solverUsesTolerances } from '../sim/solver-names.js';
 //=============================================================================
 type RendererCurrent = {
   createBlock?: (type: string, x: number, y: number, opts?: Record<string, unknown>) => unknown;
@@ -201,8 +202,7 @@ const MANAGED_ROOT_KEYS = new Set([
   'inputs',
   'outputs',
   'params',
-  'masked',
-  'maskParameters',
+  'mask',
 ]);
 const MANAGED_METADATA_KEYS = new Set([
   'author',
@@ -212,6 +212,19 @@ const MANAGED_METADATA_KEYS = new Set([
   'lastSavedAt',
   'tool',
   'license',
+]);
+// Block and connection keys the editor reads itself. Any other key of a loaded
+// block or connection is kept on the editor object (`extraFields`) and written
+// back by serializeBlock / serializeConnection, so a save loses nothing.
+export const MANAGED_BLOCK_KEYS = new Set(['id', 'type', 'x', 'y', 'rotation', 'params', 'ports']);
+export const MANAGED_CONNECTION_KEYS = new Set([
+  'from',
+  'to',
+  'fromIndex',
+  'toIndex',
+  'label',
+  'labelOffset',
+  'points',
 ]);
 export function collectExtraFields(source: unknown, managed: Set<string>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
@@ -295,15 +308,7 @@ export async function loadDiagram(
       if (stopFcnEl) stopFcnEl.value = state.stopFcn ?? '';
       const tolGroup = document.getElementById('solverToleranceGroup');
       if (tolGroup) {
-        const s = state.solver;
-        const isVariable =
-          s === 'ode45' ||
-          s === 'variableStiff' ||
-          s === 'variableNonstiff' ||
-          s === 'cvodesBdf' ||
-          s === 'cvodesAdams' ||
-          s === 'dae';
-        tolGroup.style.display = isVariable ? '' : 'none';
+        tolGroup.style.display = solverUsesTolerances(state.solver) ? '' : 'none';
       }
     }
   }
@@ -565,6 +570,10 @@ export async function loadDiagram(
       idMap.set(origId, (newBlock as Record<string, unknown>).id as number | string);
     }
     const created = state.blocks.get((idMap.get(origId) ?? origId) as unknown as number);
+    const blockExtra = collectExtraFields(blockData, MANAGED_BLOCK_KEYS);
+    if (created && Object.keys(blockExtra).length > 0) {
+      (created as unknown as Record<string, unknown>).extraFields = blockExtra;
+    }
     if (created && rendererRef?.current?.updateBlockLabel) {
       rendererRef.current.updateBlockLabel(created as unknown as number);
     }
@@ -631,6 +640,8 @@ export async function loadDiagram(
     if (offset && Number.isFinite(offset.x) && Number.isFinite(offset.y)) {
       created.labelOffset = { x: offset.x, y: offset.y };
     }
+    const connectionExtra = collectExtraFields(connData, MANAGED_CONNECTION_KEYS);
+    if (Object.keys(connectionExtra).length > 0) created.extraFields = connectionExtra;
   });
 
   // Acausal diagrams persist undirected `physicalWires` nets instead of directed

@@ -9,28 +9,26 @@
 //=============================================================================
 import lookupManifest from '../../../../../nflow_blocks/libraries/lookup/library.json';
 import { buildRegistryFromManifest } from '../../libraries/generic-block-renderer.js';
-import { lookupNDResizer, directLookupResizer, blockDefinitions } from './blocks';
+import { lookupResizer, directLookupResizer, blockDefinitions } from './blocks';
 //=============================================================================
 const registry = buildRegistryFromManifest(lookupManifest as any);
 describe('lookup blocks registry', () => {
   test('exposes the lookup renderers', () => {
     const keys = Object.keys(registry.getDefinitions()).sort();
     expect(keys).toEqual([
-      'directLookup',
-      'interpolationPrelookup',
-      'lookup1D',
-      'lookup2D',
-      'lookupDynamic',
-      'lookupND',
-      'prelookup',
+      'Interpolation_n-D',
+      'LookupNDDirect',
+      'LookupTableDynamic',
+      'Lookup_n-D',
+      'PreLookup',
     ]);
   });
 
   test('blockDefinitions expose resizers and preserve manifest renderers', () => {
-    expect(typeof blockDefinitions.lookupND.resize).toBe('function');
-    expect(typeof blockDefinitions.directLookup.resize).toBe('function');
-    expect(typeof blockDefinitions.lookupND.render).toBe('function');
-    expect(typeof blockDefinitions.directLookup.render).toBe('function');
+    expect(typeof blockDefinitions['Lookup_n-D'].resize).toBe('function');
+    expect(typeof blockDefinitions.LookupNDDirect.resize).toBe('function');
+    expect(typeof blockDefinitions['Lookup_n-D'].render).toBe('function');
+    expect(typeof blockDefinitions.LookupNDDirect.render).toBe('function');
   });
 });
 //=============================================================================
@@ -42,7 +40,7 @@ describe('lookup dimension resizer', () => {
     [4, 4],
   ])('NumberOfTableDimensions %i -> %i input ports', (n, expected) => {
     const probe: any = { params: { NumberOfTableDimensions: n } };
-    lookupNDResizer(probe);
+    lookupResizer(probe);
     expect(probe.dynamicInputs).toHaveLength(expected);
     expect(probe.dynamicOutputs).toHaveLength(1);
     probe.dynamicInputs.forEach((p: any) => expect(p.side).toBe('left'));
@@ -62,7 +60,7 @@ describe('lookup dimension resizer', () => {
 
   test('falls back to 2 inputs when params absent', () => {
     const probe: any = {};
-    lookupNDResizer(probe);
+    lookupResizer(probe);
     expect(probe.dynamicInputs).toHaveLength(2);
   });
 });

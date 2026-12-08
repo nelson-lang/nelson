@@ -36,7 +36,7 @@ describe('history clipboard mapping edge cases', () => {
     const payload = {
       __nflow__: true,
       created: Date.now(),
-      blocks: [{ id: 1, type: 'ramp', x: 10, y: 10, rotation: 0, params: {} }],
+      blocks: [{ id: 1, type: 'Ramp', x: 10, y: 10, rotation: 0, params: {} }],
       // connection references a missing block (to:2)
       connections: [{ from: 1, to: 2, fromIndex: 0, toIndex: 0 }],
     } as any;
@@ -67,7 +67,7 @@ describe('history clipboard mapping edge cases', () => {
     m.initHistory({ renderer: mockRenderer });
     // Prepare state so copySelection will include a connection referencing missing block id=2
     state.blocks.clear();
-    state.blocks.set(1, { id: 1, type: 'ramp', x: 10, y: 10, rotation: 0, params: {} } as any);
+    state.blocks.set(1, { id: 1, type: 'Ramp', x: 10, y: 10, rotation: 0, params: {} } as any);
     state.connections = [{ from: 1, to: 2, fromIndex: 0, toIndex: 0 } as any];
     state.selectedId = null;
     state.selectedIds = new Set([1, 2]);

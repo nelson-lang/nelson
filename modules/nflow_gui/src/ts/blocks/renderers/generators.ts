@@ -106,7 +106,7 @@ function bindFileSourceInput(block: Block, deps: BlockPanelDeps): void {
 }
 //=============================================================================
 const BLOCK_DEFS: Record<string, BlockDef> = {
-  constant: {
+  Constant: {
     fields: [
       {
         key: FieldNames.kValue,
@@ -118,7 +118,7 @@ const BLOCK_DEFS: Record<string, BlockDef> = {
       },
     ],
   },
-  step: {
+  Step: {
     fields: [
       {
         key: FieldNames.kStepTime,
@@ -128,9 +128,31 @@ const BLOCK_DEFS: Record<string, BlockDef> = {
         callUpdate: true,
         attrs: { step: '0.1' },
       },
+      {
+        key: 'Before',
+        label: 'Initial value',
+        inputType: 'text',
+        event: 'input',
+        callUpdate: true,
+      },
+      {
+        key: 'After',
+        label: 'Final value',
+        inputType: 'text',
+        event: 'input',
+        callUpdate: true,
+      },
+      {
+        key: FieldNames.kTs,
+        label: 'Sample time (s)',
+        inputType: 'text',
+        event: 'input',
+        callUpdate: true,
+      },
     ],
+    values: () => ({ Before: 0, After: 1, [FieldNames.kTs]: 0 }),
   },
-  ramp: {
+  Ramp: {
     fields: [
       {
         key: FieldNames.kSlope,
@@ -170,7 +192,7 @@ const BLOCK_DEFS: Record<string, BlockDef> = {
       },
     ],
   },
-  sine: {
+  Sin: {
     fields: [
       {
         key: FieldNames.kAmp,
@@ -196,7 +218,53 @@ const BLOCK_DEFS: Record<string, BlockDef> = {
         callUpdate: true,
         attrs: { step: '0.1' },
       },
+      {
+        key: 'Bias',
+        label: 'Bias',
+        inputType: 'text',
+        event: 'input',
+        callUpdate: true,
+      },
+      {
+        key: 'SineType',
+        label: 'Sine type',
+        inputType: 'select',
+        options: [
+          { value: 'Time based', label: 'Time based' },
+          { value: 'Sample based', label: 'Sample based' },
+        ],
+        event: 'change',
+        callUpdate: true,
+      },
+      {
+        key: 'Samples',
+        label: 'Samples per period (sample based)',
+        inputType: 'text',
+        event: 'input',
+        callUpdate: true,
+      },
+      {
+        key: 'Offset',
+        label: 'Offset in samples (sample based)',
+        inputType: 'text',
+        event: 'input',
+        callUpdate: true,
+      },
+      {
+        key: FieldNames.kTs,
+        label: 'Sample time (s)',
+        inputType: 'text',
+        event: 'input',
+        callUpdate: true,
+      },
     ],
+    values: (block) => ({
+      Bias: block.params?.Bias ?? 0,
+      SineType: block.params?.SineType ?? 'Time based',
+      Samples: block.params?.Samples ?? 10,
+      Offset: block.params?.Offset ?? 0,
+      [FieldNames.kTs]: block.params?.[FieldNames.kTs] ?? 0,
+    }),
   },
   chirp: {
     fields: [
@@ -234,7 +302,7 @@ const BLOCK_DEFS: Record<string, BlockDef> = {
       },
     ],
   },
-  noise: {
+  UniformRandomNumber: {
     fields: [
       {
         key: FieldNames.kAmp,
@@ -246,7 +314,7 @@ const BLOCK_DEFS: Record<string, BlockDef> = {
       },
     ],
   },
-  clock: {
+  Clock: {
     fields: [
       {
         key: FieldNames.kDisplayTime,
@@ -275,11 +343,11 @@ const BLOCK_DEFS: Record<string, BlockDef> = {
     after: () =>
       createElement('div', { className: 'param' }, 'Outputs simulation time in seconds.'),
   },
-  fileSource: {
+  FromFile: {
     fields: FILE_SOURCE_FIELDS,
     after: fileSourceAfter,
   },
-  fromWorkspace: {
+  FromWorkspace: {
     fields: [
       {
         key: FieldNames.kVariableName,
@@ -327,22 +395,15 @@ const BLOCK_DEFS: Record<string, BlockDef> = {
         'Reads a [time, values] matrix or a struct with time/signals fields from the workspace.'
       ),
   },
-  [FieldNames.kLabelSource]: {
+  [FieldNames.kFromType]: {
     fields: [
       {
         key: FieldNames.kGotoTag,
-        label: 'Label name',
+        label: 'Goto tag',
         inputType: 'text',
         event: 'input',
         callUpdate: true,
         coerce: (el) => (el as HTMLInputElement).value.trim(),
-      },
-      {
-        key: FieldNames.kIsExternalPort,
-        label: 'Is external port',
-        inputType: 'checkbox',
-        event: 'change',
-        callUpdate: true,
       },
     ],
   },
@@ -360,7 +421,7 @@ export function renderGenerators(block: Block, deps: BlockPanelDeps): boolean {
     def.values?.(block),
     def.after?.(block)
   );
-  if (block.type === 'fileSource') bindFileSourceInput(block, deps);
+  if (block.type === 'FromFile') bindFileSourceInput(block, deps);
   return true;
 }
 //=============================================================================

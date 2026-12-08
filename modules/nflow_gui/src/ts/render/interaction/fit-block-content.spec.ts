@@ -17,18 +17,18 @@ describe('fit block to content', () => {
     const handle = document.createElement('div');
     const resized = vi.fn();
     handle.addEventListener('nflow:resize-to', resized);
-    expect(fitBlockToContent({ type: 'constant', group, resizeHandle: handle })).toBe(true);
+    expect(fitBlockToContent({ type: 'Constant', group, resizeHandle: handle })).toBe(true);
     expect(resized.mock.calls[0][0].detail).toEqual({ width: 270, height: 40 });
   });
 
   it('does not offer fitting for blocks without supported text or a resize handle', () => {
-    expect(canFitBlockContent({ type: 'scope', resizeHandle: document.createElement('div') })).toBe(
+    expect(canFitBlockContent({ type: 'Scope', resizeHandle: document.createElement('div') })).toBe(
       false
     );
-    expect(canFitBlockContent({ type: 'constant' })).toBe(false);
+    expect(canFitBlockContent({ type: 'Constant' })).toBe(false);
     expect(
       fitBlockToContent({
-        type: 'constant',
+        type: 'Constant',
         group: document.createElement('div'),
         resizeHandle: document.createElement('div'),
       })

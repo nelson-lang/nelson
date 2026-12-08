@@ -26,10 +26,10 @@ import {
   type CachedIcon,
 } from './icon-cache.js';
 import BlockRegistry, { BlockDefinition } from '../app/block-registry.js';
-import { scope as scopeRenderer } from './sink/scope.js';
+import { scope as scopeRenderer } from './sink/Scope.js';
 import { xyScope as xyScopeRenderer } from './sink/xyScope.js';
 import { xyzScope as xyzScopeRenderer } from './sink/xyzScope.js';
-import { display as displayRenderer } from './sink/display.js';
+import { display as displayRenderer } from './sink/Display.js';
 import * as FieldNames from '../FieldNames.js';
 //=============================================================================
 // Indirection: keeps `new URL(rel, base)` resolved at runtime instead of
@@ -416,7 +416,7 @@ function renderClockDisplayOverlay(
   width: number,
   height: number
 ) {
-  if ((block as { type?: unknown }).type !== 'clock') return;
+  if ((block as { type?: unknown }).type !== 'Clock') return;
 
   const uiBlock = block as Block & {
     clockDisplayEl?: Element | null;
@@ -452,17 +452,17 @@ function renderClockDisplayOverlay(
 function operatorLabel(value: unknown, fallback: string): string {
   const op = String(value ?? fallback);
   switch (op) {
-    case 'ge':
+    case FieldNames.kRelopGe:
       return '>=';
-    case 'gt':
+    case FieldNames.kRelopGt:
       return '>';
-    case 'le':
+    case FieldNames.kRelopLe:
       return '<=';
-    case 'lt':
+    case FieldNames.kRelopLt:
       return '<';
-    case 'eq':
+    case FieldNames.kRelopEq:
       return '==';
-    case 'ne':
+    case FieldNames.kRelopNe:
       return '!=';
     default:
       return fallback;
@@ -482,9 +482,9 @@ function renderLogicOperatorOverlay(
 ) {
   const blockType = String((block as { type?: unknown }).type ?? '');
   const fallback =
-    blockType === 'compareToZero'
+    blockType === 'CompareToZero'
       ? '!='
-      : blockType === 'compareToConstant' || blockType === 'relationalOperator'
+      : blockType === 'CompareToConstant' || blockType === 'RelationalOperator'
       ? '>='
       : '';
   if (!fallback) return;
@@ -492,9 +492,9 @@ function renderLogicOperatorOverlay(
   const params = (block.params || {}) as Record<string, unknown>;
   const op = operatorLabel(params[FieldNames.kOperator] ?? params[FieldNames.kRelop], fallback);
   const text =
-    blockType === 'compareToZero'
+    blockType === 'CompareToZero'
       ? `u ${op} 0`
-      : blockType === 'relationalOperator'
+      : blockType === 'RelationalOperator'
       ? `u1 ${op} u2`
       : `u ${op} c`;
   const x = Math.round(width / 2);
@@ -526,7 +526,7 @@ function renderLogicOperatorOverlay(
       'text-anchor': 'middle',
       'dominant-baseline': 'middle',
       'font-family': 'sans-serif',
-      'font-size': blockType === 'relationalOperator' ? '14' : '15',
+      'font-size': blockType === 'RelationalOperator' ? '14' : '15',
       'font-weight': '500',
       fill: '#444441',
     });
@@ -964,17 +964,17 @@ export function createBlockRenderer(desc: RenderDescriptor, blockType?: string, 
         });
       }
 
-      if (blockType === 'display' && typeof displayRenderer === 'function') {
+      if (blockType === 'Display' && typeof displayRenderer === 'function') {
         displayRenderer(block as UiBlock, helpers as Helpers);
         return;
       }
-      if (blockType === 'display' && typeof displayRenderer === 'function') {
+      if (blockType === 'Display' && typeof displayRenderer === 'function') {
         displayRenderer(block as UiBlock, helpers as Helpers);
         return;
       }
 
-      // Special-case legacy math shapes: gain, mult and sum use explicit SVG shapes/text
-      if (blockType === 'gain') {
+      // Special-case legacy math shapes: Gain, Product and Sum use explicit SVG shapes/text
+      if (blockType === 'Gain') {
         try {
           const refW = 72;
           const refH = 72;
@@ -1150,7 +1150,7 @@ export function createBlockRenderer(desc: RenderDescriptor, blockType?: string, 
               ((params[FieldNames.kGotoTag] as string | undefined) ??
                 (params['name'] as string | undefined))) ??
             formula;
-          const showNode = params?.['showNode'] !== false;
+          const showNode = params?.[FieldNames.kShowNode] !== false;
           helpers.renderLabelNode(block, label, { showNode });
         } catch {}
       } else {
@@ -1242,7 +1242,7 @@ export function createBlockRenderer(desc: RenderDescriptor, blockType?: string, 
   if (desc.type === 'plot') {
     const pd = desc as PlotRenderDescriptor;
     return function (block: Block, helpers: Helpers) {
-      if (blockType === 'scope' && typeof scopeRenderer === 'function') {
+      if (blockType === 'Scope' && typeof scopeRenderer === 'function') {
         scopeRenderer(block as UiBlock, helpers as Helpers);
         return;
       }
@@ -1598,6 +1598,9 @@ export function buildRegistryFromManifest(manifest: LibraryManifest): BlockRegis
       defaultParams: b.defaultParams,
       render: renderer,
     };
+    if (b.paramSpecs && typeof b.paramSpecs === 'object') {
+      def.paramSpecs = b.paramSpecs;
+    }
     // Acausal blocks: carry the undirected physical pins (+ acausal/domain flags)
     // so the renderer draws connectable 'phys' ports. Absent for causal blocks.
     if (Array.isArray(b.physicalPins)) {

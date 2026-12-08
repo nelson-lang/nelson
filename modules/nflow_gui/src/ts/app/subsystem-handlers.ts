@@ -12,7 +12,7 @@ import { state, markDirty, signalDiagramChanged } from './state.js';
 import { writeStatus } from './status-service.js';
 import { serializeBlock, serializeConnection, serializeDiagram } from './file-operations.js';
 import { captureRoutePointsSnapshot } from '../router/route-points.js';
-import { collectExternalPorts } from '../utils/subsystem-ports.js';
+import { levelPorts, collectPortBlocks, type PortBlockType } from '../utils/subsystem-ports.js';
 import { t } from '../utils/i18n.js';
 import * as FieldNames from '../FieldNames.js';
 import {
@@ -42,7 +42,7 @@ const captureUiState = () => {
   state.blocks.forEach((block: any) => {
     const b = block as unknown as Record<string, unknown>;
     const idKey = String(b.id);
-    if (b.type === 'scope' && b.scopeData) {
+    if (b.type === 'Scope' && b.scopeData) {
       scopeState[idKey] = { kind: 'scope', data: deepClone(b.scopeData) };
     } else if (b.type === 'xyScope' && b.xyScopeData) {
       scopeState[idKey] = { kind: 'xyScope', data: deepClone(b.xyScopeData) };
@@ -71,17 +71,11 @@ const buildSubsystemSpec = (data: unknown, fallbackName = 'Subsystem') => {
   if (!blocks.length) throw new Error('Subsystem YAML has no blocks');
   const name =
     String((data as Record<string, unknown>).name || fallbackName).trim() || fallbackName;
-  const externalInputs = collectExternalPorts(blocks, FieldNames.kLabelSource);
-  const externalOutputs = collectExternalPorts(blocks, FieldNames.kLabelSink);
-  if (!externalInputs.length && !externalOutputs.length) {
-    throw new Error("No external ports found. Mark label blocks with 'Is external port'");
-  }
+  // The ports of the subsystem are its Inport / Outport blocks (none is allowed).
   const spec: Record<string, unknown> = {
     name,
     blocks,
     connections,
-    externalInputs,
-    externalOutputs,
   };
   if (physicalWires.length) {
     spec.physicalWires = physicalWires;
@@ -95,7 +89,7 @@ export async function openSubsystemFromBlock(block: unknown): Promise<void> {
   const runtimeInput = getRuntimeInput();
 
   const blk = block as unknown as Record<string, unknown> | null;
-  if (!blk || (blk as Record<string, unknown>).type !== FieldNames.kSubsystem) {
+  if (!blk || (blk as Record<string, unknown>).type !== FieldNames.kSubSystemType) {
     return;
   }
   let spec: any = ((blk as Record<string, unknown>).params as Record<string, unknown> | undefined)
@@ -116,7 +110,7 @@ export async function openSubsystemFromBlock(block: unknown): Promise<void> {
       blocks: [
         {
           id: placeholderBlockId,
-          type: 'constant',
+          type: 'Constant',
           x: 100,
           y: 100,
           width: 60,
@@ -200,53 +194,61 @@ export async function closeSubsystemView(): Promise<void> {
   if (!state.subsystemStack.length) return;
   const innerSnapshot = serializeDiagram(state);
   const entry = state.subsystemStack.pop() as unknown as Record<string, unknown>;
-  await loadDiagram(entry.parentDiagram as unknown as Record<string, unknown>, {
+  const parentDiagram = entry.parentDiagram as Record<string, unknown>;
+  // The inner diagram goes back into the host block of the parent snapshot
+  // before it is reloaded, so the host is created with the ports of its new
+  // content (one per Inport / Outport); a wire to a port that is gone is dropped.
+  const hostKey = String(entry.hostBlockId);
+  const parentBlocks = Array.isArray(parentDiagram?.blocks)
+    ? (parentDiagram.blocks as Array<Record<string, unknown>>)
+    : [];
+  const hostData = parentBlocks.find(
+    (b) => b && String(b.id) === hostKey && b.type === FieldNames.kSubSystemType
+  );
+  let spec: Record<string, unknown> | null = null;
+  if (hostData) {
+    const hostParams = (hostData.params as Record<string, unknown> | undefined) || {};
+    try {
+      spec = buildSubsystemSpec(innerSnapshot, String(hostParams.name || 'Subsystem'));
+    } catch (error) {
+      spec = {
+        name: String(
+          hostParams.name || (innerSnapshot as Record<string, unknown>).name || 'Subsystem'
+        ),
+        blocks: deepClone(((innerSnapshot as Record<string, unknown>).blocks as unknown[]) || []),
+        connections: deepClone(
+          ((innerSnapshot as Record<string, unknown>).connections as unknown[]) || []
+        ),
+      };
+    }
+    hostData.params = {
+      ...hostParams,
+      subsystem: spec,
+      name: (spec as Record<string, unknown>).name,
+    };
+    const ports = levelPorts((spec as Record<string, unknown>).blocks);
+    if (Array.isArray(parentDiagram.connections)) {
+      parentDiagram.connections = (
+        parentDiagram.connections as Array<Record<string, unknown>>
+      ).filter(
+        (c) =>
+          !(String(c.to) === hostKey && Number(c.toIndex ?? 0) >= ports.inputs.length) &&
+          !(String(c.from) === hostKey && Number(c.fromIndex ?? 0) >= ports.outputs.length)
+      );
+    }
+  }
+  await loadDiagram(parentDiagram, {
     preserveSubsystemStack: true,
     restoreUiState: deepClone(entry.parentUiState || null),
   });
   const host = state.blocks.get(entry.hostBlockId as unknown as number);
-  if (host && (host as unknown as Record<string, unknown>).type === FieldNames.kSubsystem) {
-    let spec: unknown;
-    try {
-      spec = buildSubsystemSpec(
-        innerSnapshot,
-        String(
-          (
-            (host as unknown as Record<string, unknown>).params as
-              | Record<string, unknown>
-              | undefined
-          )?.name || 'Subsystem'
-        )
-      );
-    } catch (error) {
-      spec = {
-        name: String(
-          (
-            (host as unknown as Record<string, unknown>).params as
-              | Record<string, unknown>
-              | undefined
-          )?.name ||
-            (innerSnapshot as unknown as Record<string, unknown>).name ||
-            'Subsystem'
-        ),
-        blocks: deepClone(
-          ((innerSnapshot as unknown as Record<string, unknown>).blocks as Array<unknown>) || []
-        ),
-        connections: deepClone(
-          ((innerSnapshot as unknown as Record<string, unknown>).connections as Array<unknown>) ||
-            []
-        ),
-        externalInputs: [],
-        externalOutputs: [],
-      };
+  if (host && (host as unknown as Record<string, unknown>).type === FieldNames.kSubSystemType) {
+    if (spec) {
+      const hostRec = host as unknown as Record<string, unknown>;
+      hostRec.params = (hostRec.params as Record<string, unknown> | undefined) || {};
+      (hostRec.params as Record<string, unknown>).subsystem = spec;
+      (hostRec.params as Record<string, unknown>).name = spec.name;
     }
-    (host as unknown as Record<string, unknown>).params =
-      (host as unknown as Record<string, unknown>).params || ({} as Record<string, unknown>);
-    ((host as unknown as Record<string, unknown>).params as Record<string, unknown>).subsystem =
-      spec;
-    ((host as unknown as Record<string, unknown>).params as Record<string, unknown>).name = (
-      spec as unknown as Record<string, unknown>
-    ).name;
     markDirty();
     if (rendererRef?.current) {
       rendererRef.current.updateBlockLabel?.(host as unknown as number);
@@ -334,10 +336,15 @@ export function createSubsystemFromSelection(): void {
   const centerY = (minY + maxY) / 2;
 
   // selIds may be strings, so Math.max(0, ...selIds) would give NaN: use a
-  // timestamp+counter string id for the inner label blocks.
+  // timestamp+counter string id for the inner Inport / Outport blocks.
   const _lblEpoch = Date.now().toString(36);
   let _lblSeq = 0;
-  const nextInnerId = () => `ep_${_lblEpoch}_${_lblSeq++}`;
+  const newPortIds = new Set<string>();
+  const nextInnerId = () => {
+    const portId = `ep_${_lblEpoch}_${_lblSeq++}`;
+    newPortIds.add(portId);
+    return portId;
+  };
 
   // The selection's top-left maps to (INNER_PAD, INNER_PAD) inside the subsystem.
   const INNER_PAD = 100;
@@ -382,22 +389,20 @@ export function createSubsystemFromSelection(): void {
     const srcBlock = state.blocks.get(conn.from as number) as Record<string, unknown> | undefined;
     const rawPortName = getPortDisplayName(srcBlock);
     const portName = uniquePortName(rawPortName || `in${i + 1}`);
-    const labelId = nextInnerId();
-    const labelBlock: Record<string, unknown> = {
-      id: labelId,
-      type: FieldNames.kLabelSource,
+    const portId = nextInnerId();
+    const portBlock: Record<string, unknown> = {
+      id: portId,
+      type: FieldNames.kInportType,
       x: minX - 80 - offsetX,
       y: (Number(targetBlock?.y) || minY) - offsetY,
-      width: 40,
-      height: 40,
       params: {
         name: portName,
-        [FieldNames.kIsExternalPort]: true,
+        [FieldNames.kPort]: i + 1,
       },
     };
-    innerBlocks.push(labelBlock);
+    innerBlocks.push(portBlock);
     innerConnections.push({
-      from: labelId,
+      from: portId,
       fromIndex: 0,
       to: conn.to,
       toIndex: conn.toIndex ?? 0,
@@ -412,38 +417,45 @@ export function createSubsystemFromSelection(): void {
     const tgtBlock = state.blocks.get(conn.to as number) as Record<string, unknown> | undefined;
     const rawPortName = getPortDisplayName(tgtBlock);
     const portName = uniquePortName(rawPortName || `out${j + 1}`);
-    const labelId = nextInnerId();
-    const labelBlock: Record<string, unknown> = {
-      id: labelId,
-      type: FieldNames.kLabelSink,
+    const portId = nextInnerId();
+    const portBlock: Record<string, unknown> = {
+      id: portId,
+      type: FieldNames.kOutportType,
       x: maxX + 80 - offsetX,
       y: (Number(sourceBlock?.y) || minY) - offsetY,
-      width: 40,
-      height: 40,
       params: {
         name: portName,
-        [FieldNames.kIsExternalPort]: true,
-        showNode: true,
+        [FieldNames.kPort]: j + 1,
       },
     };
-    innerBlocks.push(labelBlock);
+    innerBlocks.push(portBlock);
     innerConnections.push({
       from: conn.from,
       fromIndex: conn.fromIndex ?? 0,
-      to: labelId,
+      to: portId,
       toIndex: 0,
     });
   }
 
-  const externalInputs = collectExternalPorts(innerBlocks, FieldNames.kLabelSource);
-  const externalOutputs = collectExternalPorts(innerBlocks, FieldNames.kLabelSink);
+  // The new ports are numbered 1..N in the order of the boundary wires, which
+  // is the order of the host ports the outer wires are reconnected to. Port
+  // blocks moved in with the selection keep their order, after them.
+  const numberMovedPorts = (type: PortBlockType, first: number) => {
+    const moved = innerBlocks.filter((b) => b.type === type && !newPortIds.has(String(b.id)));
+    collectPortBlocks(moved, type).forEach((port, k) => {
+      const block = moved.find((b) => String(b.id) === String(port.id));
+      if (!block) return;
+      block.params = { ...((block.params as Record<string, unknown>) || {}) };
+      (block.params as Record<string, unknown>)[FieldNames.kPort] = first + k;
+    });
+  };
+  numberMovedPorts(FieldNames.kInportType, incomingBoundary.length + 1);
+  numberMovedPorts(FieldNames.kOutportType, outgoingBoundary.length + 1);
 
   const subsystemSpec = {
     name: 'Subsystem',
     blocks: innerBlocks,
     connections: innerConnections,
-    externalInputs,
-    externalOutputs,
   };
 
   if (!rendererRef?.current) return;
@@ -454,11 +466,9 @@ export function createSubsystemFromSelection(): void {
     window.dispatchEvent(new Event('diagramCommitted'));
   } catch (_e) {}
 
-  const newBlock = renderer.createBlock?.(FieldNames.kSubsystem, centerX, centerY, {
+  const newBlock = renderer.createBlock?.(FieldNames.kSubSystemType, centerX, centerY, {
     params: {
       name: 'Subsystem',
-      externalInputs,
-      externalOutputs,
       subsystem: subsystemSpec,
     },
   }) as Record<string, unknown> | null | undefined;

@@ -15,7 +15,7 @@ import path from 'path';
 let noise: any;
 beforeAll(async () => {
   const br = (await import('../../app/blocks-registry.js')).default;
-  noise = br.getDefinitions()['noise']?.render as any;
+  noise = br.getDefinitions()['UniformRandomNumber']?.render as any;
 });
 //=============================================================================
 const ns = 'http://www.w3.org/2000/svg';

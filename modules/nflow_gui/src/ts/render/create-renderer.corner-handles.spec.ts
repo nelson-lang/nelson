@@ -82,8 +82,8 @@ test('corner handles are created when connection selected and autoRoute disabled
     onConnectionError: () => {},
   });
 
-  const b1 = renderer.createBlock('constant', 10, 10, { id: 'b1', params: { value: 1 } });
-  const b2 = renderer.createBlock('constant', 120, 10, { id: 'b2', params: { value: 2 } });
+  const b1 = renderer.createBlock('Constant', 10, 10, { id: 'b1', params: { value: 1 } });
+  const b2 = renderer.createBlock('Constant', 120, 10, { id: 'b2', params: { value: 2 } });
   const conn: any = {
     from: b1.id,
     to: b2.id,

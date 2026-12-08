@@ -180,7 +180,7 @@ describe('simulate', () => {
       JSON.stringify({
         progress: 0.5,
         currentTime: 1,
-        scopes: [{ id: 'b1', type: 'scope', times: [0], series: [[1]], connected: false }],
+        scopes: [{ id: 'b1', type: 'Scope', times: [0], series: [[1]], connected: false }],
       })
     );
     // requestAnimationFrame is mocked to flush immediately in beforeEach, so renderScope should be called
@@ -202,10 +202,10 @@ describe('simulate', () => {
         progress: 0.25,
         currentTime: 0.5,
         scopes: [
-          { id: 'scope1', type: 'scope', times: [0], series: [[1]], connected: true },
+          { id: 'scope1', type: 'Scope', times: [0], series: [[1]], connected: true },
           { id: 'xy1', type: 'xyScope', x: [1], y: [2], connected: true },
           { id: 'xyz1', type: 'xyzScope', x: [1], y: [2], z: [3], connected: true },
-          { id: 'display1', type: 'display', value: 42 },
+          { id: 'display1', type: 'Display', value: 42 },
         ],
       },
       blocks

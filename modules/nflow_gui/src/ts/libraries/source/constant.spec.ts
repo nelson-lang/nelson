@@ -14,7 +14,7 @@ import path from 'path';
 let constant: any;
 beforeAll(async () => {
   const br = (await import('../../app/blocks-registry.js')).default;
-  constant = br.getDefinitions()['constant']?.render as any;
+  constant = br.getDefinitions()['Constant']?.render as any;
 });
 //=============================================================================
 function makeHelpers() {

@@ -264,7 +264,7 @@ describe('renderer-drag basic', () => {
   test('dashboard drag is disabled only while a simulation is active', async () => {
     const block: any = {
       id: 'dashboard-control',
-      type: 'dashboardSlider',
+      type: 'Slider',
       x: 0,
       y: 0,
       width: 100,
@@ -328,7 +328,7 @@ describe('renderer-drag basic', () => {
   test('finishes a dashboard drag when pointerup occurs outside its SVG handle', async () => {
     const block: any = {
       id: 'dashboard-combo',
-      type: 'dashboardComboBox',
+      type: 'ComboBox',
       x: 0,
       y: 0,
       width: 160,

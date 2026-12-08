@@ -7,6 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+import { isDashboardType } from './dashboard-types.js';
 export type CodegenCapability =
   | 'supported'
   | 'model-dependent'
@@ -29,86 +30,89 @@ type CapabilityBlock = {
 // authoritative native code-generation registry. Blocks lowered as part of a
 // complete diagram are reported separately as model-dependent.
 const DIRECT_CODEGEN_TYPES = new Set([
-  'abs',
-  'and',
-  'atan2',
-  'backlash',
-  'bias',
+  'Abs',
+  'Backlash',
+  'Bias',
   'chirp',
-  'clock',
-  'compareToConstant',
-  'compareToZero',
-  'constant',
+  'Clock',
+  'CompareToConstant',
+  'CompareToZero',
+  'Constant',
   'crossProduct',
-  'ddelay',
-  'deadZone',
-  'delay',
-  'derivative',
-  'difference',
-  'directLookup',
-  'display',
-  'divide',
-  'dotProduct',
-  'dstateSpace',
-  'dtf',
-  'fileSink',
-  'fileSource',
+  'DeadZoneDynamic',
+  'Delay',
+  'DeadZone',
+  'DiscreteDerivative',
+  'DiscreteFilter',
+  'DiscreteFir',
+  'DiscreteZeroPole',
+  'Memory',
+  'DiscreteIntegrator',
+  'SaturationDynamic',
+  'TransportDelay',
+  'Derivative',
+  'Difference',
+  'LookupNDDirect',
+  'Display',
+  'DotProduct',
+  'DiscreteStateSpace',
+  'DiscreteTransferFcn',
+  'ToFile',
+  'FromFile',
   'foh',
-  'fromWorkspace',
-  'gain',
+  'FromWorkspace',
+  'Gain',
   'hpf',
   'impulse',
-  'integrator',
-  'lookup1D',
-  'lookup2D',
-  'lookupND',
+  'Integrator',
+  'Lookup_n-D',
   'lpf',
-  'mathFunction',
-  'max',
-  'min',
-  'mult',
-  'multiportSwitch',
-  'negate',
-  'noise',
-  'not',
-  'or',
-  'pid',
-  'productOfElements',
-  'quantizer',
-  'ramp',
-  'rate',
-  'relationalOperator',
-  'roundingFunction',
-  'saturation',
-  'scope',
-  'sign',
-  'sine',
-  'sqrt',
-  'stateSpace',
-  'step',
-  'sum',
-  'sumElements',
-  'switch',
-  'tf',
-  'toggleSwitch',
-  'toWorkspace',
-  'trigFunction',
-  'unitDelay',
-  'xor',
+  'Math',
+  'MinMax',
+  'Product',
+  'MultiPortSwitch',
+  'UnaryMinus',
+  'UniformRandomNumber',
+  'PID1dof',
+  'Quantizer',
+  'Ramp',
+  'RateLimiter',
+  'RelationalOperator',
+  'Rounding',
+  'Saturate',
+  'Scope',
+  'Signum',
+  'Sin',
+  'Sqrt',
+  'StateSpace',
+  'Step',
+  'Sum',
+  'Switch',
+  'TransferFcn',
+  'ManualSwitch',
+  'ToWorkspace',
+  'Trigonometry',
+  'UnitDelay',
   'xyScope',
   'xyzScope',
-  'zoh',
+  'ZeroOrderHold',
+  'ZeroPole',
+  'Assertion',
+  'Cart2Polar',
+  'Polar2Cart',
+  'RateLimiterDynamic',
+  'TappedDelayLine',
 ]);
 //=============================================================================
 const NON_GENERATABLE_TYPES = new Set([
   'constraint',
   'fmu',
   'fmuMe',
-  'if',
-  'merge',
+  'If',
+  'Merge',
   'modelica',
   'nelsonFunction',
-  'switchCase',
+  'SwitchCase',
 ]);
 //=============================================================================
 function normalizeType(value: unknown): string {
@@ -123,27 +127,27 @@ export function getBlockCapabilities(block: CapabilityBlock): BlockCapabilities 
   let codegen: CodegenCapability = 'model-dependent';
 
   const dashboardObserver = new Set([
-    'dashboardScope',
-    'dashboardDisplay',
-    'dashboardGauge',
-    'dashboardHalfGauge',
-    'dashboardQuarterGauge',
-    'dashboardLinearGauge',
-    'dashboardLamp',
-    'dashboardMultiStateImage',
+    'DashboardScope',
+    'DashboardDisplay',
+    'Gauge',
+    'HalfGauge',
+    'QuarterGauge',
+    'LinearGauge',
+    'Lamp',
+    'MultiStateImage',
   ]);
 
   if (dashboardObserver.has(type)) {
     codegen = 'instrumentation';
-  } else if (type === 'dashboardCallbackButton') {
+  } else if (type === 'CallbackButton') {
     codegen = 'unsupported';
-  } else if (type.startsWith('dashboard')) {
+  } else if (isDashboardType(type)) {
     codegen = 'tunable';
   } else if (DIRECT_CODEGEN_TYPES.has(type)) {
     codegen = 'supported';
   } else if (NON_GENERATABLE_TYPES.has(type)) {
     codegen = 'unsupported';
-  } else if (isAcausal || type === 'subsystem') {
+  } else if (isAcausal || type === 'SubSystem') {
     codegen = 'model-dependent';
   }
 

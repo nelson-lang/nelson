@@ -67,7 +67,7 @@ describe('dashboard renderer inventory', () => {
   afterEach(() => vi.useRealTimers());
 
   it('drops the runtime update listener once the block left the canvas', () => {
-    const block = createBlock('dashboardGauge', 'detached-gauge');
+    const block = createBlock('Gauge', 'detached-gauge');
     render(block);
     block.group.ownerSVGElement?.remove();
     const removeSpy = vi.spyOn(document, 'removeEventListener');
@@ -91,7 +91,7 @@ describe('dashboard renderer inventory', () => {
             id: block.id,
             connected: true,
             valid: true,
-            value: definition.type === 'dashboardScope' ? [2] : 2,
+            value: definition.type === 'DashboardScope' ? [2] : 2,
             series: [[1, 2]],
             times: [0, 1],
           },
@@ -103,7 +103,7 @@ describe('dashboard renderer inventory', () => {
   });
 
   it('keeps dashboard scope samples and markers inside the plot area', () => {
-    const block = createBlock('dashboardScope', 'bounded-scope');
+    const block = createBlock('DashboardScope', 'bounded-scope');
     block.params.YLimits = [-3, 3];
     block.params.Markers = 'on';
     render(block);
@@ -135,7 +135,7 @@ describe('dashboard renderer inventory', () => {
     );
   });
 
-  it.each(['dashboardSlider', 'dashboardKnob'])('%s sends keyboard changes', (type) => {
+  it.each(['Slider', 'Knob'])('%s sends keyboard changes', (type) => {
     const block = createBlock(type);
     bindToGain(block, `${type}-target`);
     render(block);
@@ -148,7 +148,7 @@ describe('dashboard renderer inventory', () => {
   });
 
   it('provides an enlarged slider pointer target without changing its artwork', () => {
-    const block = createBlock('dashboardSlider');
+    const block = createBlock('Slider');
     bindToGain(block, 'slider-pointer-target');
     render(block);
     const hitTrack = block.group.querySelector('.dashboard-control-hit') as SVGLineElement;
@@ -170,7 +170,7 @@ describe('dashboard renderer inventory', () => {
   });
 
   it('maps knob pointers in screen coordinates and supports dragging', () => {
-    const block = createBlock('dashboardKnob');
+    const block = createBlock('Knob');
     bindToGain(block, 'knob-pointer-target');
     render(block);
     const group = block.group as SVGGraphicsElement;
@@ -199,7 +199,7 @@ describe('dashboard renderer inventory', () => {
   });
 
   it('validates edit input before sending a value', () => {
-    const block = createBlock('dashboardEdit');
+    const block = createBlock('Edit');
     bindToGain(block, 'edit-target');
     render(block);
     const input = block.group.querySelector('input') as HTMLInputElement;
@@ -213,12 +213,12 @@ describe('dashboard renderer inventory', () => {
   });
 
   it.each([
-    'dashboardRotarySwitch',
-    'dashboardRadioButton',
-    'dashboardCheckBox',
-    'dashboardRockerSwitch',
-    'dashboardSliderSwitch',
-    'dashboardToggleSwitch',
+    'RotarySwitch',
+    'RadioButton',
+    'CheckBox',
+    'RockerSwitch',
+    'SliderSwitch',
+    'ToggleSwitch',
   ])('%s cycles through states from the keyboard', (type) => {
     const block = createBlock(type);
     bindToGain(block, `${type}-target`);
@@ -229,7 +229,7 @@ describe('dashboard renderer inventory', () => {
   });
 
   it('sends combo box selections', () => {
-    const block = createBlock('dashboardComboBox');
+    const block = createBlock('ComboBox');
     bindToGain(block, 'combo-target');
     render(block);
     const select = block.group.querySelector('select') as HTMLSelectElement;
@@ -243,7 +243,7 @@ describe('dashboard renderer inventory', () => {
   });
 
   it('keeps combo box clicks inside the control and releases focus with Escape', () => {
-    const block = createBlock('dashboardComboBox');
+    const block = createBlock('ComboBox');
     render(block);
     const select = block.group.querySelector('select') as HTMLSelectElement;
     const outsideClick = vi.fn();
@@ -256,7 +256,7 @@ describe('dashboard renderer inventory', () => {
   });
 
   it('restores a momentary push button target on release', () => {
-    const block = createBlock('dashboardPushButton');
+    const block = createBlock('PushButton');
     bindToGain(block, 'push-target');
     (state.blocks.get('runtime-key-push-target') as any).params.Gain = 4;
     block.params.DashboardValue = 4;
@@ -270,7 +270,7 @@ describe('dashboard renderer inventory', () => {
 
   it('runs press and click callbacks with the configured delay', async () => {
     vi.useFakeTimers();
-    const block = createBlock('dashboardCallbackButton');
+    const block = createBlock('CallbackButton');
     block.params.ButtonType = 'Momentary';
     block.params.PressFcn = 'pressed = true;';
     block.params.ClickFcn = 'clicked = true;';

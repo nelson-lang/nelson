@@ -14,12 +14,14 @@ import { state, signalDiagramChanged as markDiagramChanged } from '../app/state.
 import { setSignalName } from '../app/wire-labels.js';
 import {
   portCountsChanged,
-  desiredPortCounts,
+  instancePortCount,
   actualPortCounts,
   survivingConnections,
   remapSelectorConnections,
   type SimpleConnection,
 } from './port-rebuild.js';
+import { isPortBlockType, movePortBlock } from '../utils/subsystem-ports.js';
+import * as FieldNames from '../FieldNames.js';
 //=============================================================================
 export type Block = {
   type?: string;
@@ -274,7 +276,7 @@ export const createInspector = ({
     const wasBus = previous?.OutputAsBus === true;
     const isBus = b.params?.OutputAsBus === true;
     const selectorChanged =
-      b.type === 'busSelector' &&
+      b.type === 'BusSelector' &&
       previous &&
       (wasBus !== isBus || JSON.stringify(oldPaths) !== JSON.stringify(newPaths));
     if (!r?.createBlock || !r?.deleteBlock || (!portCountsChanged(b) && !selectorChanged))
@@ -295,7 +297,7 @@ export const createInspector = ({
     if (selectorChanged) {
       captured = remapSelectorConnections(captured, id, oldPaths, newPaths, wasBus, isBus);
     }
-    const wanted = desiredPortCounts(b);
+    const wanted = instancePortCount(b);
     const removed = wanted
       ? captured.length - survivingConnections(captured, id, wanted).length
       : 0;
@@ -335,10 +337,30 @@ export const createInspector = ({
     } catch (_e) {}
     return true;
   };
+  // Setting the Port of an Inport / Outport moves it among the ports of its
+  // level: the others shift so the numbers stay 1..N.
+  const reorderPortsIfNeeded = (b: Block): void => {
+    if (!isPortBlockType((b as any).type)) return;
+    const previous = acceptedParams.get(b)?.[FieldNames.kPort];
+    const wanted = (b.params as Record<string, unknown> | undefined)?.[FieldNames.kPort];
+    if (previous === undefined || String(previous) === String(wanted)) return;
+    const siblings = Array.from((state.blocks as any).values()).filter(
+      (other: any) => other?.type === (b as any).type
+    );
+    const before = siblings.map((other: any) => other.params?.[FieldNames.kPort]);
+    movePortBlock(siblings, b, wanted);
+    const r = getRenderer() as Renderer | undefined;
+    siblings.forEach((other: any, k) => {
+      if (other !== b && other.params?.[FieldNames.kPort] !== before[k]) {
+        r?.updateBlockLabel?.(other);
+      }
+    });
+  };
   const callUpdate = (b: Block) => {
     const current = state.blocks.get(b.id as number | string);
     if (current && current !== b) return;
     if (rebuildPortsIfNeeded(b)) return;
+    reorderPortsIfNeeded(b);
     const r = getRenderer() as Renderer | undefined;
     if (r?.updateBlockLabel) {
       r.updateBlockLabel(b);

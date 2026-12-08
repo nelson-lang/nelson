@@ -9,9 +9,13 @@
 //=============================================================================
 import { vi } from 'vitest';
 import { state } from './state.js';
+import { subsystemPorts } from '../utils/subsystem-ports.js';
+//=============================================================================
+/** The ports a created SubSystem shows: its inner Inport / Outport blocks. */
+const portsOf = (params: unknown) => subsystemPorts({ type: 'SubSystem', params });
 //=============================================================================
 function makeBlock(id: number, x = 0, y = 0): Record<string, unknown> {
-  return { id, type: 'gain', x, y, width: 60, height: 40, params: {} };
+  return { id, type: 'Gain', x, y, width: 60, height: 40, params: {} };
 }
 //=============================================================================
 function makeConn(from: number, to: number, fromIndex = 0, toIndex = 0): Record<string, unknown> {
@@ -20,7 +24,7 @@ function makeConn(from: number, to: number, fromIndex = 0, toIndex = 0): Record<
 //=============================================================================
 /** Variant of makeBlock that uses a string id (as loaded from a .nflow file). */
 function makeStrBlock(id: string, x = 0, y = 0): Record<string, unknown> {
-  return { id, type: 'gain', x, y, width: 60, height: 40, params: {} };
+  return { id, type: 'Gain', x, y, width: 60, height: 40, params: {} };
 }
 //=============================================================================
 function makeStrConn(
@@ -106,7 +110,7 @@ describe('createSubsystemFromSelection', () => {
     expect(statusEl.textContent).toBeTruthy();
   });
 
-  test('A→B both selected: subsystem with 0 external ports', () => {
+  test('A→B both selected: subsystem with 0 ports', () => {
     const { renderer, created, deleted, connected } = buildMockRenderer();
     setRendererRef(renderer);
 
@@ -121,11 +125,11 @@ describe('createSubsystemFromSelection', () => {
     (m as any).createSubsystemFromSelection();
 
     expect(created.length).toBe(1);
-    expect(created[0].type).toBe('subsystem');
+    expect(created[0].type).toBe('SubSystem');
 
     const params = (created[0].opts as any).params;
-    expect(params.externalInputs).toHaveLength(0);
-    expect(params.externalOutputs).toHaveLength(0);
+    expect(portsOf(params).inputs).toHaveLength(0);
+    expect(portsOf(params).outputs).toHaveLength(0);
 
     expect(deleted).toContain(1);
     expect(deleted).toContain(2);
@@ -152,13 +156,13 @@ describe('createSubsystemFromSelection', () => {
     expect(created.length).toBe(1);
     const params = (created[0].opts as any).params;
 
-    expect(params.externalInputs).toHaveLength(1);
-    expect(params.externalInputs[0].name).toBe('in1');
+    expect(portsOf(params).inputs).toHaveLength(1);
+    expect(portsOf(params).inputs[0].name).toBe('in1');
 
-    expect(params.externalOutputs).toHaveLength(0);
+    expect(portsOf(params).outputs).toHaveLength(0);
 
     const innerBlocks: unknown[] = params.subsystem.blocks;
-    expect(innerBlocks.length).toBe(3); // B + C + labelSource
+    expect(innerBlocks.length).toBe(3); // B + C + Inport
 
     expect(deleted).not.toContain(1);
     expect(deleted).toContain(2);
@@ -189,8 +193,8 @@ describe('createSubsystemFromSelection', () => {
     (m as any).createSubsystemFromSelection();
 
     const params = (created[0].opts as any).params;
-    expect(params.externalInputs).toHaveLength(1); // A→B
-    expect(params.externalOutputs).toHaveLength(1); // C→D
+    expect(portsOf(params).inputs).toHaveLength(1); // A→B
+    expect(portsOf(params).outputs).toHaveLength(1); // C→D
 
     expect(connected).toHaveLength(2);
   });
@@ -215,10 +219,10 @@ describe('createSubsystemFromSelection', () => {
     (m as any).createSubsystemFromSelection();
 
     const params = (created[0].opts as any).params;
-    expect(params.externalInputs[0].name).toBe('in1');
-    expect(params.externalInputs[1].name).toBe('in2');
+    expect(portsOf(params).inputs[0].name).toBe('in1');
+    expect(portsOf(params).inputs[1].name).toBe('in2');
 
-    // Inner labelSource at index 0 should target block 4 (c, y=100)
+    // Inner Inport at index 0 should target block 4 (c, y=100)
     const innerConns: unknown[] = params.subsystem.connections;
     const firstLabelConn = innerConns.find((conn) => (conn as any).to === 4);
     expect(firstLabelConn).toBeDefined();
@@ -269,8 +273,8 @@ describe('createSubsystemFromSelection', () => {
     (m as any).createSubsystemFromSelection();
 
     const params = (created[0].opts as any).params;
-    expect(params.externalInputs).toHaveLength(2); // A→B and A→C
-    expect(params.externalOutputs).toHaveLength(0);
+    expect(portsOf(params).inputs).toHaveLength(2); // A→B and A→C
+    expect(portsOf(params).outputs).toHaveLength(0);
     expect(connected).toHaveLength(2); // reconnect A→subsystem port 0 and port 1
   });
 
@@ -295,8 +299,8 @@ describe('createSubsystemFromSelection', () => {
     (m as any).createSubsystemFromSelection();
 
     const params = (created[0].opts as any).params;
-    expect(params.externalInputs).toHaveLength(1);
-    expect(params.externalOutputs).toHaveLength(2);
+    expect(portsOf(params).inputs).toHaveLength(1);
+    expect(portsOf(params).outputs).toHaveLength(2);
     expect(connected).toHaveLength(3); // 1 in-reconnect + 2 out-reconnects
   });
 
@@ -381,7 +385,7 @@ describe('createSubsystemFromSelection', () => {
     expect(outReconnect!.toIndex).toBe(2);
   });
 
-  test('labelSource for incoming boundary is placed left of inner content', () => {
+  test('Inport for incoming boundary is placed left of inner content', () => {
     const { renderer, created } = buildMockRenderer();
     setRendererRef(renderer);
 
@@ -395,14 +399,14 @@ describe('createSubsystemFromSelection', () => {
 
     const innerBlocks: Array<Record<string, unknown>> = (created[0].opts as any).params.subsystem
       .blocks;
-    const labelSrc = innerBlocks.find((b) => b.type === 'labelSource');
-    expect(labelSrc).toBeDefined();
+    const inport = innerBlocks.find((b) => b.type === 'Inport');
+    expect(inport).toBeDefined();
     // Position normalization: offsetX = minX(200) - INNER_PAD(100) = 100
-    // labelSource x = (minX - 80) - offsetX = (200 - 80) - 100 = 20
-    expect(Number(labelSrc!.x)).toBeCloseTo(20);
+    // Inport x = (minX - 80) - offsetX = (200 - 80) - 100 = 20
+    expect(Number(inport!.x)).toBeCloseTo(20);
   });
 
-  test('labelSink for outgoing boundary is placed right of inner content', () => {
+  test('Outport for outgoing boundary is placed right of inner content', () => {
     const { renderer, created } = buildMockRenderer();
     setRendererRef(renderer);
 
@@ -416,15 +420,15 @@ describe('createSubsystemFromSelection', () => {
 
     const innerBlocks: Array<Record<string, unknown>> = (created[0].opts as any).params.subsystem
       .blocks;
-    const labelSink = innerBlocks.find((b) => b.type === 'labelSink');
-    expect(labelSink).toBeDefined();
+    const outport = innerBlocks.find((b) => b.type === 'Outport');
+    expect(outport).toBeDefined();
     // Position normalization: offsetX = minX(0) - INNER_PAD(100) = -100
-    // labelSink x = (maxX(260) + 80) - offsetX(-100) = 440
-    expect(Number(labelSink!.x)).toBeCloseTo(440);
+    // Outport x = (maxX(260) + 80) - offsetX(-100) = 440
+    expect(Number(outport!.x)).toBeCloseTo(440);
   });
 
-  // Regression: string block IDs from .nflow files produced NaN label ids.
-  test('string block IDs: labelSource and labelSink IDs are non-NaN and unique', () => {
+  // Regression: string block IDs from .nflow files produced NaN port block ids.
+  test('string block IDs: Inport and Outport IDs are non-NaN and unique', () => {
     const { renderer, created } = buildMockRenderer();
     setRendererRef(renderer);
 
@@ -450,7 +454,7 @@ describe('createSubsystemFromSelection', () => {
       .blocks;
 
     const labelIds = innerBlocks
-      .filter((b) => b.type === 'labelSource' || b.type === 'labelSink')
+      .filter((b) => b.type === 'Inport' || b.type === 'Outport')
       .map((b) => b.id);
 
     for (const id of labelIds) {
@@ -483,9 +487,9 @@ describe('createSubsystemFromSelection', () => {
 
     expect(created.length).toBe(1);
     const params = (created[0].opts as any).params;
-    expect(params.externalInputs).toHaveLength(2);
-    expect(params.externalInputs[0].name).toBe('in1');
-    expect(params.externalInputs[1].name).toBe('in2');
+    expect(portsOf(params).inputs).toHaveLength(2);
+    expect(portsOf(params).inputs[0].name).toBe('in1');
+    expect(portsOf(params).inputs[1].name).toBe('in2');
 
     const innerConns: unknown[] = params.subsystem.connections;
     const first = innerConns.find((c) => (c as any).to === 'and_gate');
@@ -520,14 +524,14 @@ describe('createSubsystemFromSelection', () => {
 
     expect(created.length).toBe(1);
     const params = (created[0].opts as any).params;
-    expect(params.externalInputs).toHaveLength(4);
-    expect(params.externalOutputs).toHaveLength(2);
+    expect(portsOf(params).inputs).toHaveLength(4);
+    expect(portsOf(params).outputs).toHaveLength(2);
     // 4 incoming reconnections + 2 outgoing = 6 total
     expect(connected).toHaveLength(6);
 
     const innerBlocks: Array<Record<string, unknown>> = params.subsystem.blocks;
     const labelIds = innerBlocks
-      .filter((b) => b.type === 'labelSource' || b.type === 'labelSink')
+      .filter((b) => b.type === 'Inport' || b.type === 'Outport')
       .map((b) => String(b.id));
     expect(labelIds.every((id) => id !== 'NaN')).toBe(true);
     expect(new Set(labelIds).size).toBe(labelIds.length);
@@ -559,12 +563,12 @@ describe('createSubsystemFromSelection', () => {
     const internalConn = innerConns.find((c) => c.from === 'gate' && c.to === 'gate2');
     expect(internalConn).toBeDefined();
 
-    // labelSource→gate connection must target 'gate' (string), not NaN
+    // Inport→gate connection must target 'gate' (string), not NaN
     const labelToGate = innerConns.find((c) => c.to === 'gate');
     expect(labelToGate).toBeDefined();
     expect(String(labelToGate!.to)).toBe('gate');
 
-    // gate2→labelSink connection must originate from 'gate2' (string), not NaN
+    // gate2→Outport connection must originate from 'gate2' (string), not NaN
     const gate2ToSink = innerConns.find((c) => c.from === 'gate2' && c.to !== 'gate2');
     expect(gate2ToSink).toBeDefined();
     expect(String(gate2ToSink!.from)).toBe('gate2');
@@ -576,7 +580,7 @@ describe('createSubsystemFromSelection', () => {
 
     const srcBlock = {
       id: 1,
-      type: 'constant',
+      type: 'Constant',
       x: 0,
       y: 50,
       width: 60,
@@ -593,7 +597,7 @@ describe('createSubsystemFromSelection', () => {
     (m as any).createSubsystemFromSelection();
 
     const params = (created[0].opts as any).params;
-    expect(params.externalInputs[0].name).toBe('Temperature');
+    expect(portsOf(params).inputs[0].name).toBe('Temperature');
   });
 
   test('outgoing port is named from connected target block params.name', () => {
@@ -604,7 +608,7 @@ describe('createSubsystemFromSelection', () => {
     state.blocks.set(2, makeBlock(2, 200, 50));
     const sinkBlock = {
       id: 3,
-      type: 'scope',
+      type: 'Scope',
       x: 400,
       y: 50,
       width: 60,
@@ -618,7 +622,7 @@ describe('createSubsystemFromSelection', () => {
     (m as any).createSubsystemFromSelection();
 
     const params = (created[0].opts as any).params;
-    expect(params.externalOutputs[0].name).toBe('Output Signal');
+    expect(portsOf(params).outputs[0].name).toBe('Output Signal');
   });
 
   test('inner blocks are offset relative to selection bounding box', () => {
@@ -643,6 +647,67 @@ describe('createSubsystemFromSelection', () => {
     expect(Number(blk1!.y)).toBeCloseTo(100);
     expect(Number(blk2!.x)).toBeCloseTo(300);
     expect(Number(blk2!.y)).toBeCloseTo(100);
+  });
+
+  test('writes Inport / Outport blocks numbered 1..N and no port list', () => {
+    const { renderer, created, connected } = buildMockRenderer();
+    setRendererRef(renderer);
+
+    state.blocks.set(1, makeBlock(1, 0, 0)); // external sources
+    state.blocks.set(2, makeBlock(2, 0, 100));
+    state.blocks.set(3, makeBlock(3, 200, 0)); // selected
+    state.blocks.set(4, makeBlock(4, 200, 100)); // selected
+    state.blocks.set(5, makeBlock(5, 400, 0)); // external target
+    (state.connections as unknown[]) = [makeConn(1, 3), makeConn(2, 4), makeConn(4, 5)];
+    state.selectedIds = new Set([3, 4]);
+
+    (m as any).createSubsystemFromSelection();
+
+    const params = (created[0].opts as any).params;
+    // No port list on the host nor in its inner level: the ports are the
+    // Inport / Outport blocks.
+    const lists = (o: object) => Object.keys(o).filter((k) => k.startsWith('external'));
+    expect(lists(params)).toEqual([]);
+    expect(lists(params.subsystem)).toEqual([]);
+    const inner: Array<Record<string, any>> = params.subsystem.blocks;
+    const inports = inner.filter((b) => b.type === 'Inport');
+    const outports = inner.filter((b) => b.type === 'Outport');
+    expect(inports.map((b) => b.params.Port)).toEqual([1, 2]);
+    expect(inports.map((b) => b.params.name)).toEqual(['in1', 'in2']);
+    expect(outports.map((b) => b.params.Port)).toEqual([1]);
+    for (const b of [...inports, ...outports]) {
+      expect(Object.keys(b.params).sort()).toEqual(['Port', 'name']);
+    }
+    // Host input k is wired to the Inport of Port k+1.
+    const in1Target = params.subsystem.connections.find((c: any) => c.from === inports[0].id);
+    expect(in1Target.to).toBe(3);
+    expect(connected.find((c) => c.from === 1)!.toIndex).toBe(0);
+    expect(connected.find((c) => c.from === 2)!.toIndex).toBe(1);
+  });
+
+  test('an Inport moved into the subsystem is numbered after the boundary ports', () => {
+    const { renderer, created } = buildMockRenderer();
+    setRendererRef(renderer);
+
+    state.blocks.set(1, makeBlock(1, 0, 0)); // external
+    state.blocks.set(2, {
+      id: 2,
+      type: 'Inport',
+      x: 0,
+      y: 200,
+      params: { Port: 1, name: 'u' },
+    } as any); // selected root port
+    state.blocks.set(3, makeBlock(3, 200, 0)); // selected
+    state.blocks.set(4, makeBlock(4, 200, 200)); // selected
+    (state.connections as unknown[]) = [makeConn(1, 3), makeConn(2, 4)];
+    state.selectedIds = new Set([2, 3, 4]);
+
+    (m as any).createSubsystemFromSelection();
+
+    const params = (created[0].opts as any).params;
+    expect(portsOf(params).inputs.map((p) => p.name)).toEqual(['in1', 'u']);
+    const moved = params.subsystem.blocks.find((b: any) => b.id === 2);
+    expect(moved.params.Port).toBe(2);
   });
 });
 //=============================================================================

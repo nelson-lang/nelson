@@ -85,23 +85,25 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 //=============================================================================
-describe('labelSource non-regression', () => {
-  test('labelSource default param name is "x" and DOM rendered', () => {
+describe('Goto non-regression', () => {
+  test('Goto default GotoTag is "A" and DOM rendered', () => {
     const { renderer } = makeRendererSetup();
-    const block = renderer.createBlock('labelSource');
+    const block = renderer.createBlock('Goto');
     expect(block).toBeTruthy();
     expect(block.params).toBeTruthy();
-    expect(block.params.GotoTag).toBe('x');
+    expect(block.params.GotoTag).toBe('A');
+    expect(block.params.ShowNode).toBe(true);
 
     // Label math group may be created with either module or manifest class.
     const mathGroup =
-      block.group.querySelector('.label-math') || block.group.querySelector('.label-source-math');
+      block.group.querySelector('.label-math') ||
+      block.group.querySelector('.nf-label-sink-formula');
     expect(mathGroup).not.toBeNull();
 
     // Check KaTeX target span holds the expected TeX string (when katex not available, dataset.tex is set)
     const span = mathGroup?.querySelector('.katex-target') as HTMLElement | null;
     expect(span).not.toBeNull();
-    expect(span?.dataset.tex).toBe('x');
+    expect(span?.dataset.tex).toBe('A');
 
     const nodeLine = block.group.querySelector('line.label-node');
     const nodeCircle = block.group.querySelector('circle.label-node');

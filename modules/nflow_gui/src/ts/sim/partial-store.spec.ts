@@ -33,7 +33,7 @@ describe('partial-store v2 deltas', () => {
       frame(0, {
         progress: 0.1,
         currentTime: 0.2,
-        scopes: [{ id: 's1', type: 'scope', timesDelta: [0, 0.1], seriesDelta: [[1, 2]] }],
+        scopes: [{ id: 's1', type: 'Scope', timesDelta: [0, 0.1], seriesDelta: [[1, 2]] }],
       })
     );
     applyPartial(
@@ -41,7 +41,7 @@ describe('partial-store v2 deltas', () => {
       frame(1, {
         progress: 0.5,
         currentTime: 0.4,
-        scopes: [{ id: 's1', type: 'scope', timesDelta: [0.2, 0.3], seriesDelta: [[3, 4]] }],
+        scopes: [{ id: 's1', type: 'Scope', timesDelta: [0.2, 0.3], seriesDelta: [[3, 4]] }],
       })
     );
     const entry = store.scopes.get('s1')!;
@@ -57,13 +57,13 @@ describe('partial-store v2 deltas', () => {
     applyPartial(
       store,
       frame(0, {
-        scopes: [{ id: 's1', type: 'scope', timesDelta: [0], seriesDelta: [[1], [10]] }],
+        scopes: [{ id: 's1', type: 'Scope', timesDelta: [0], seriesDelta: [[1], [10]] }],
       })
     );
     applyPartial(
       store,
       frame(1, {
-        scopes: [{ id: 's1', type: 'scope', timesDelta: [0.1], seriesDelta: [[2], [20]] }],
+        scopes: [{ id: 's1', type: 'Scope', timesDelta: [0.1], seriesDelta: [[2], [20]] }],
       })
     );
     const entry = store.scopes.get('s1')!;
@@ -76,7 +76,7 @@ describe('partial-store v2 deltas', () => {
   test('duplicate frame is ignored', () => {
     const store = createPartialStore();
     const f = frame(0, {
-      scopes: [{ id: 's1', type: 'scope', timesDelta: [0], seriesDelta: [[1]] }],
+      scopes: [{ id: 's1', type: 'Scope', timesDelta: [0], seriesDelta: [[1]] }],
     });
     expect(applyPartial(store, f)).toBe(true);
     expect(applyPartial(store, f)).toBe(false); // same sequence: dropped
@@ -94,11 +94,11 @@ describe('partial-store v2 deltas', () => {
     const store = createPartialStore();
     applyPartial(
       store,
-      frame(0, { scopes: [{ id: 's1', type: 'scope', timesDelta: [0], seriesDelta: [[1]] }] })
+      frame(0, { scopes: [{ id: 's1', type: 'Scope', timesDelta: [0], seriesDelta: [[1]] }] })
     );
     applyPartial(
       store,
-      frame(4, { scopes: [{ id: 's1', type: 'scope', timesDelta: [0.4], seriesDelta: [[5]] }] })
+      frame(4, { scopes: [{ id: 's1', type: 'Scope', timesDelta: [0.4], seriesDelta: [[5]] }] })
     );
     expect(store.sequenceGap).toBe(true);
     expect(store.scopes.get('s1')!.times).toEqual([0, 0.4]);
@@ -131,8 +131,8 @@ describe('partial-store v2 deltas', () => {
 
   test('display keeps only the latest value', () => {
     const store = createPartialStore();
-    applyPartial(store, frame(0, { scopes: [{ id: 'd', type: 'display', value: 1 }] }));
-    applyPartial(store, frame(1, { scopes: [{ id: 'd', type: 'display', value: 7 }] }));
+    applyPartial(store, frame(0, { scopes: [{ id: 'd', type: 'Display', value: 1 }] }));
+    applyPartial(store, frame(1, { scopes: [{ id: 'd', type: 'Display', value: 7 }] }));
     expect(store.scopes.get('d')!.value).toBe(7);
   });
 
@@ -140,7 +140,7 @@ describe('partial-store v2 deltas', () => {
     const store = createPartialStore();
     applyPartial(
       store,
-      frame(0, { scopes: [{ id: 's1', type: 'scope', timesDelta: [0], seriesDelta: [[1]] }] })
+      frame(0, { scopes: [{ id: 's1', type: 'Scope', timesDelta: [0], seriesDelta: [[1]] }] })
     );
     applyPartial(store, frame(1, { progress: 0.9, currentTime: 9, scopes: [] }));
     expect(store.progress).toBe(0.9);
@@ -155,12 +155,12 @@ describe('partial-store v1 compatibility', () => {
     applyPartial(store, {
       progress: 0.3,
       currentTime: 3,
-      scopes: [{ id: 's1', type: 'scope', times: [0, 1], series: [[1, 2]] }],
+      scopes: [{ id: 's1', type: 'Scope', times: [0, 1], series: [[1, 2]] }],
     });
     applyPartial(store, {
       progress: 0.6,
       currentTime: 6,
-      scopes: [{ id: 's1', type: 'scope', times: [0, 1, 2], series: [[1, 2, 3]] }],
+      scopes: [{ id: 's1', type: 'Scope', times: [0, 1, 2], series: [[1, 2, 3]] }],
     });
     const entry = store.scopes.get('s1')!;
     expect(entry.times).toEqual([0, 1, 2]);
@@ -178,7 +178,7 @@ describe('partial-store v1 compatibility', () => {
 //=============================================================================
 describe('pure append helpers', () => {
   const empty = (): ScopeAccum => ({
-    type: 'scope',
+    type: 'Scope',
     times: [],
     series: [],
     x: [],

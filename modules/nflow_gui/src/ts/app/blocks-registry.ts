@@ -29,6 +29,8 @@ import * as utilityBlocks from '../libraries/utility/blocks.js';
 import * as fmiBlocks from '../libraries/fmi/blocks.js';
 import * as mathBlocks from '../libraries/math/blocks.js';
 import * as lookupBlocks from '../libraries/lookup/blocks.js';
+import * as logicBlocks from '../libraries/logic/blocks.js';
+import * as discreteBlocks from '../libraries/discrete/blocks.js';
 import * as dashboardBlocks from '../libraries/dashboard/blocks.js';
 import BlockRegistry, { BlockDefinition } from './block-registry.js';
 //=============================================================================
@@ -80,6 +82,7 @@ const collectDefs = (mod?: LibraryModule) => {
         inputs: manifestDefs[k]?.inputs,
         outputs: manifestDefs[k]?.outputs,
         defaultParams: manifestDefs[k]?.defaultParams,
+        paramSpecs: manifestDefs[k]?.paramSpecs,
         render: v as RendererFunction,
         resize: undefined,
         createTemplate: undefined,
@@ -96,6 +99,7 @@ const collectDefs = (mod?: LibraryModule) => {
       inputs: obj.inputs ?? manifestDefs[k]?.inputs,
       outputs: obj.outputs ?? manifestDefs[k]?.outputs,
       defaultParams: obj.defaultParams ?? manifestDefs[k]?.defaultParams,
+      paramSpecs: obj.paramSpecs ?? manifestDefs[k]?.paramSpecs,
       render: obj.render ?? undefined,
       resize: obj.resize ?? undefined,
       createTemplate: obj.createTemplate ?? undefined,
@@ -110,6 +114,8 @@ collectDefs(utilityBlocks);
 collectDefs(fmiBlocks);
 collectDefs(mathBlocks);
 collectDefs(lookupBlocks);
+collectDefs(logicBlocks);
+collectDefs(discreteBlocks);
 collectDefs(dashboardBlocks);
 const moduleRegistry = new BlockRegistry(moduleDefs);
 export const builtinRegistry = mergeRegistries(manifestRegistry, moduleRegistry);

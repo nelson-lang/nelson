@@ -63,12 +63,12 @@ test('sendPrompt tags the run with the nflow surface and escapes the prompt', as
 });
 //=============================================================================
 test('sendPrompt prepends the live block catalog, keeping the user text', async () => {
-  catalogRef.text = 'Live block catalog (...): - nflow/source/constant {Value} 0in/1out';
+  catalogRef.text = 'Live block catalog (...): - nflow/source/Constant {Value} 0in/1out';
   await nflowAssistantBackend.sendPrompt('rlc please', 'claude-agent-acp');
   const [, params] = nflowRpc.mock.calls[0] as [string, { code: string }];
   // The catalog and the user request both reach the model prompt, delimited.
   expect(params.code).toContain('Live block catalog');
-  expect(params.code).toContain('nflow/source/constant {Value} 0in/1out');
+  expect(params.code).toContain('nflow/source/Constant {Value} 0in/1out');
   expect(params.code).toContain('--- Request: rlc please');
 });
 //=============================================================================

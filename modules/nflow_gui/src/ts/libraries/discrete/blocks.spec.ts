@@ -25,12 +25,12 @@ function svgHelpers() {
 //=============================================================================
 test('loads blocks.ts if present or registry contains discrete blocks', async () => {
   const defs = builtinRegistry.getDefinitions();
-  const hasAny = defs['zoh'] || defs['foh'] || defs['dtf'];
+  const hasAny = defs['ZeroOrderHold'] || defs['foh'] || defs['DiscreteTransferFcn'];
   expect(hasAny).toBeDefined();
-  expect(defs['unitDelay']).toBeDefined();
-  expect(defs['difference']).toBeDefined();
+  expect(defs['UnitDelay']).toBeDefined();
+  expect(defs['Difference']).toBeDefined();
 
-  for (const type of ['unitDelay', 'difference']) {
+  for (const type of ['UnitDelay', 'Difference']) {
     const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     defs[type].render({ id: type, type, group, width: 80, height: 80, params: {} }, svgHelpers());
     expect(group.querySelector('image')).toBeTruthy();

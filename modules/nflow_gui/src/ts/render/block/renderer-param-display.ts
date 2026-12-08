@@ -17,7 +17,7 @@ export function makeParamDisplayHandlers(ctx: RendererCtx) {
   function updateParamDisplay(block: any | Block) {
     const getScopeFallbackValue = (key: string) => {
       const limits = (block as any).computedLimits || {};
-      if ((block as any).type === 'scope') {
+      if ((block as any).type === 'Scope') {
         if (key === FieldNames.kTMin) return limits.tMin ?? 0;
         if (key === FieldNames.kTMax) {
           const runtimeEl =

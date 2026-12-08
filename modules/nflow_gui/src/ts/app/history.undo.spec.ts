@@ -48,7 +48,7 @@ describe('history undo/redo integration', () => {
     } as any;
 
     s.state.blocks.clear();
-    s.state.blocks.set(1, { id: 1, type: 'constant', x: 10, y: 10, params: {} } as any);
+    s.state.blocks.set(1, { id: 1, type: 'Constant', x: 10, y: 10, params: {} } as any);
     s.state.diagramName = 'test';
     hist.initHistory({ renderer: fakeRenderer });
 

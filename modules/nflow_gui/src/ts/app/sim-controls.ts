@@ -164,7 +164,7 @@ export function initSimulationControls(refs: EventRefs): SimulationActions {
       emitAppEvent('nf-sim-time', { time: 0, progress: 0, done: false });
     } catch (_err) {}
     const selected: any = state.selectedId ? state.blocks.get(state.selectedId) : null;
-    if (selected && (selected.type === 'scope' || selected.type === 'xyScope'))
+    if (selected && (selected.type === 'Scope' || selected.type === 'xyScope'))
       renderInspector(selected);
   };
 
@@ -174,7 +174,7 @@ export function initSimulationControls(refs: EventRefs): SimulationActions {
         (conn: any) => conn.to === blockId && Number(conn.toIndex ?? 0) === Number(inputIndex)
       );
     state.blocks.forEach((block: any) => {
-      if (block.type === 'scope') {
+      if (block.type === 'Scope') {
         const connected = Array.from({ length: block.inputs }, (_, idx) =>
           hasIncoming(block.id, idx)
         );
@@ -185,7 +185,7 @@ export function initSimulationControls(refs: EventRefs): SimulationActions {
         const connected = [hasIncoming(block.id, 0), hasIncoming(block.id, 1)];
         block.xyScopeData = { series: { x: [], y: [] }, connected };
         renderScope(block);
-      } else if (block.type === 'fileSink' && block.params) {
+      } else if (block.type === 'ToFile' && block.params) {
         block.params.lastCsv = '';
       }
     });

@@ -31,8 +31,8 @@ describe('history clipboard regression - string ID select-all', () => {
   });
 
   test('copy/paste preserves internal wires when block ids are strings', async () => {
-    const b1 = { id: 'b1', type: 'ramp', x: 10, y: 10, params: {} } as any;
-    const b2 = { id: 'b2', type: 'gain', x: 40, y: 10, params: {} } as any;
+    const b1 = { id: 'b1', type: 'Ramp', x: 10, y: 10, params: {} } as any;
+    const b2 = { id: 'b2', type: 'Gain', x: 40, y: 10, params: {} } as any;
     state.blocks.set('b1', b1);
     state.blocks.set('b2', b2);
 

@@ -43,21 +43,21 @@ function expectAllFieldsHaveName(container: HTMLElement) {
 //=============================================================================
 test('constant block: all data-edit fields have a name attribute', () => {
   const body = makeContainer();
-  const block: any = { type: 'constant', params: { Value: '1' } };
+  const block: any = { type: 'Constant', params: { Value: '1' } };
   renderBlockPanel(block, makeDeps(body));
   expectAllFieldsHaveName(body);
 });
 //=============================================================================
 test('step block: all data-edit fields have a name attribute', () => {
   const body = makeContainer();
-  const block: any = { type: 'step', params: { Time: '0.5' } };
+  const block: any = { type: 'Step', params: { Time: '0.5' } };
   renderBlockPanel(block, makeDeps(body));
   expectAllFieldsHaveName(body);
 });
 //=============================================================================
 test('sine block: all data-edit fields have a name attribute', () => {
   const body = makeContainer();
-  const block: any = { type: 'sine', params: { amp: '1', freq: '1', phase: '0' } };
+  const block: any = { type: 'Sin', params: { amp: '1', freq: '1', phase: '0' } };
   renderBlockPanel(block, makeDeps(body));
   expectAllFieldsHaveName(body);
 });
@@ -65,7 +65,7 @@ test('sine block: all data-edit fields have a name attribute', () => {
 test('scope block: all data-edit fields have a name attribute', () => {
   const body = makeContainer();
   const block: any = {
-    type: 'scope',
+    type: 'Scope',
     params: {},
     width: 200,
     height: 150,
@@ -77,14 +77,14 @@ test('scope block: all data-edit fields have a name attribute', () => {
 //=============================================================================
 test('tf block: all data-edit fields have a name attribute', () => {
   const body = makeContainer();
-  const block: any = { type: 'tf', params: { num: [1], den: [1, 1] } };
+  const block: any = { type: 'TransferFcn', params: { num: [1], den: [1, 1] } };
   renderBlockPanel(block, makeDeps(body));
   expectAllFieldsHaveName(body);
 });
 //=============================================================================
 test('sum block: all data-edit fields (select) have a name attribute', () => {
   const body = makeContainer();
-  const block: any = { type: 'sum', params: { signs: [1, 1, 1] } };
+  const block: any = { type: 'Sum', params: { signs: [1, 1, 1] } };
   renderBlockPanel(block, makeDeps(body));
   expectAllFieldsHaveName(body);
 });
@@ -105,14 +105,14 @@ test('gain block: all data-edit fields have a name attribute', () => {
 //=============================================================================
 test('pid block: all data-edit fields have a name attribute', () => {
   const body = makeContainer();
-  const block: any = { type: 'pid', params: { kp: '1', ki: '0', kd: '0' } };
+  const block: any = { type: 'PID1dof', params: { kp: '1', ki: '0', kd: '0' } };
   renderBlockPanel(block, makeDeps(body));
   expectAllFieldsHaveName(body);
 });
 //=============================================================================
 test('name attribute matches data-edit value', () => {
   const body = makeContainer();
-  const block: any = { type: 'constant', params: { value: '1' } };
+  const block: any = { type: 'Constant', params: { value: '1' } };
   renderBlockPanel(block, makeDeps(body));
   const input = body.querySelector<HTMLElement>(`input[data-edit="${FieldNames.kValue}"]`);
   expect(input).not.toBeNull();

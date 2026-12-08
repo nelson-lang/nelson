@@ -575,15 +575,16 @@ namespace {
                         "application/json");
                 }
             }
-            nlohmann::json next;
+            const std::string content = params.value("content", std::string());
             try {
-                next = nlohmann::json::parse(params.value("content", std::string()));
+                (void)nlohmann::json::parse(content);
             } catch (const std::exception&) {
                 return stringResult(
                     "{\"success\":false,\"error\":\"invalid_content\"}", "application/json");
             }
+            // The text keeps the editor's key order for the next save.
             std::string err;
-            if (!doc->replaceDiagram(next, Nelson::NFlow::ChangeOrigin::Gui, err)) {
+            if (!doc->replaceDiagramText(content, Nelson::NFlow::ChangeOrigin::Gui, err)) {
                 return stringResult(
                     nlohmann::json { { "success", false }, { "error", err } }.dump(),
                     "application/json");
@@ -612,13 +613,9 @@ namespace {
             // Flush the editor's latest edits into the document first, so the
             // saved file always matches what is on screen.
             if (params.contains("content")) {
-                nlohmann::json next;
-                try {
-                    next = nlohmann::json::parse(params.value("content", std::string()));
-                    std::string err;
-                    doc->replaceDiagram(next, Nelson::NFlow::ChangeOrigin::Gui, err);
-                } catch (const std::exception&) {
-                }
+                std::string err;
+                doc->replaceDiagramText(
+                    params.value("content", std::string()), Nelson::NFlow::ChangeOrigin::Gui, err);
             }
             if (params.contains("path") && !params.value("path", std::string()).empty()) {
                 doc->setFilePath(params.value("path", std::string()));
@@ -928,22 +925,29 @@ namespace {
             return stringResult(
                 Nelson::NFlow::Fmi::inspectFmuJson(fmuPath, errorMessage), "application/json");
         }
-        if (method == "nflow.ssp.import") {
-            // Import an SSP archive into a runnable .nflow and return the model path so
-            // the editor can open it. The callback (wired in nflow_guiBuiltin, which links
-            // the bridge) runs the Nelson code on the interpreter thread.
-            if (!callbacks.importSsp) {
-                return stringResult(
-                    "{\"success\":false,\"error\":\"SSP import is not available.\"}",
+        if (method == "nflow.importers") {
+            // The registered model importers (NFlow.registerImporter): the editor builds
+            // the file filter of its Import menu from them.
+            if (!callbacks.listImporters) {
+                return stringResult("[]", "application/json");
+            }
+            return stringResult(callbacks.listImporters(), "application/json");
+        }
+        if (method == "nflow.import") {
+            // Import a file of another format (for example an SSP archive) into a .nflow
+            // through the importer registered for its extension, and return the model
+            // path so the editor can open it. The callback (wired in nflow_guiBuiltin,
+            // which links the bridge) runs the Nelson code on the interpreter thread.
+            if (!callbacks.importModel) {
+                return stringResult("{\"success\":false,\"error\":\"Import is not available.\"}",
                     "application/json");
             }
             return stringResult(
-                callbacks.importSsp(params.value("path", params.value("ssp", std::string {}))),
-                "application/json");
+                callbacks.importModel(params.value("path", std::string {})), "application/json");
         }
         if (method == "nflow.ssp.export") {
             // Package the diagram (its .nflow JSON content) into an SSP at the target
-            // path, the inverse of nflow.ssp.import. The callback runs
+            // path. The callback runs
             // NFlow.ssp.export on the interpreter thread. Returns {success, path, error}.
             if (!callbacks.exportSsp) {
                 return stringResult(

@@ -38,9 +38,10 @@ describe('utility/helpers', () => {
   });
 
   test('conditionToLatex formats operators correctly', () => {
-    expect(conditionToLatex(FieldNames.kGt, 5)).toBe('>\\!\\!5');
-    expect(conditionToLatex(FieldNames.kNe, 'x')).toBe('\\ne\\!\\!x');
-    expect(conditionToLatex(FieldNames.kGe, 0)).toBe('\\geq\\!\\!0');
+    expect(conditionToLatex(FieldNames.kCriteriaGt, 5)).toBe('>\\!\\!5');
+    // 'u2 ~= 0' compares the control input with 0: the threshold is ignored.
+    expect(conditionToLatex(FieldNames.kCriteriaNe, 'x')).toBe('\\ne\\!\\!0');
+    expect(conditionToLatex(FieldNames.kCriteriaGe, 0)).toBe('\\geq\\!\\!0');
   });
 
   test('estimateLabelWidth returns reasonable pixel widths', () => {
@@ -74,8 +75,9 @@ describe('utility helpers', () => {
   });
 
   test('conditionToLatex maps operators', () => {
-    expect(conditionToLatex(FieldNames.kGt, 5)).toContain('>');
-    expect(conditionToLatex(FieldNames.kNe, 3)).toContain('\\ne');
+    expect(conditionToLatex(FieldNames.kCriteriaGt, 5)).toContain('>');
+    expect(conditionToLatex(FieldNames.kCriteriaNe, 3)).toContain('\\ne');
+    expect(conditionToLatex('ne', 3)).toContain('\\geq');
     expect(conditionToLatex('other', 2)).toContain('\\geq');
   });
 

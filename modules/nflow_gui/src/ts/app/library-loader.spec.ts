@@ -36,7 +36,7 @@ test('loads library-loader if present', async () => {
   expect(mod).toBeDefined();
 });
 //=============================================================================
-test('builtin.source manifest loads blocks including chirp,fileSource,labelSource,noise', async () => {
+test('builtin.source manifest loads blocks including chirp,fileSource,From,Inport,noise', async () => {
   const discovered = libLoader.getDiscoveredManifests();
   const manifestPath = path.resolve(
     path.join(process.cwd(), 'modules/nflow_blocks/libraries', 'source/library.json')
@@ -50,7 +50,13 @@ test('builtin.source manifest loads blocks including chirp,fileSource,labelSourc
 
   const types = (entry!.library.blocks || []).map((b: any) => b.type);
   expect(types).toEqual(
-    expect.arrayContaining(['chirp', 'fileSource', FieldNames.kLabelSource, 'noise'])
+    expect.arrayContaining([
+      'chirp',
+      'FromFile',
+      FieldNames.kFromType,
+      FieldNames.kInportType,
+      'UniformRandomNumber',
+    ])
   );
 });
 //=============================================================================

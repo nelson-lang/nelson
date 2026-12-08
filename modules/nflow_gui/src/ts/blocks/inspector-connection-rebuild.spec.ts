@@ -18,7 +18,7 @@ test('changing mux inputs preserves the labels and routing of surviving wires', 
     ...Array.from({ length: count }, (_, index) => ({ type: 'in', index })),
     { type: 'out', index: 0 },
   ];
-  const block: any = { id: 'mux', type: 'mux', x: 0, y: 0, params: { Inputs: 2 }, ports: ports(2) };
+  const block: any = { id: 'mux', type: 'Mux', x: 0, y: 0, params: { Inputs: 2 }, ports: ports(2) };
   const originalConnections = state.connections;
   const originalBlocks = state.blocks;
   try {
@@ -80,7 +80,7 @@ test('rejecting removal of a connected input restores its parameter and wire', (
   document.body.appendChild(body);
   const block: any = {
     id: 'mux',
-    type: 'mux',
+    type: 'Mux',
     x: 0,
     y: 0,
     params: { Inputs: 3 },
@@ -126,7 +126,7 @@ test('reordering selected bus members keeps wires attached to their members', ()
   ];
   const block: any = {
     id: 'sel',
-    type: 'busSelector',
+    type: 'BusSelector',
     x: 0,
     y: 0,
     params: { SelectedSignals: ['a', 'b'] },

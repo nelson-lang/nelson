@@ -107,7 +107,7 @@ describe('updateScopeLayout', () => {
       index: 0,
     };
     const block: any = {
-      type: 'scope',
+      type: 'Scope',
       width: 10,
       height: 10,
       bodyRect,
@@ -176,7 +176,7 @@ describe('updateCommentLayout', () => {
   test('no-ops for non-comment block type', () => {
     const updateBlockTransform = vi.fn();
     const { updateCommentLayout } = makeScopeCommentLayout(makeCtx({ updateBlockTransform }));
-    updateCommentLayout({ type: 'scope' } as any);
+    updateCommentLayout({ type: 'Scope' } as any);
     expect(updateBlockTransform).not.toHaveBeenCalled();
   });
 });
@@ -241,7 +241,7 @@ test('updateScopeLayout sets sizes, plot and ports and calls transforms', () => 
 
   const port = { el: inPortEl, type: 'in', index: 0 };
   const block: any = {
-    type: 'scope',
+    type: 'Scope',
     width: 10,
     height: 10,
     bodyRect,

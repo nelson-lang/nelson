@@ -14,7 +14,7 @@ import path from 'path';
 let integrator: any;
 beforeAll(async () => {
   const br = (await import('../../app/blocks-registry.js')).default;
-  integrator = br.getDefinitions()['integrator']?.render as any;
+  integrator = br.getDefinitions()['Integrator']?.render as any;
 });
 //=============================================================================
 function makeHelpers() {

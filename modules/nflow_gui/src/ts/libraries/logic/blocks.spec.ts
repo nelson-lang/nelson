@@ -9,6 +9,8 @@
 //=============================================================================
 import { vi } from 'vitest';
 import builtinRegistry from '../../app/blocks-registry.js';
+import { logicResizer } from './blocks';
+import { _resetIconCache } from '../icon-cache.js';
 //=============================================================================
 const renderers: Record<string, any> = Object.fromEntries(
   Object.entries(builtinRegistry.getDefinitions()).map(([k, v]) => [k, (v as any)?.render])
@@ -30,33 +32,26 @@ describe('logic/blocks', () => {
     expect(renderers).toBeDefined();
     const keys = Object.keys(renderers);
     expect(keys).toEqual(
-      expect.arrayContaining([
-        'and',
-        'or',
-        'xor',
-        'not',
-        'compareToConstant',
-        'compareToZero',
-        'relationalOperator',
-      ])
+      expect.arrayContaining(['Logic', 'CompareToConstant', 'CompareToZero', 'RelationalOperator'])
     );
-    ['and', 'or', 'xor', 'not', 'compareToConstant', 'compareToZero', 'relationalOperator'].forEach(
-      (k) => {
-        // @ts-ignore
-        expect(typeof renderers[k]).toBe('function');
-      }
-    );
+    ['Logic', 'CompareToConstant', 'CompareToZero', 'RelationalOperator'].forEach((k) => {
+      // @ts-ignore
+      expect(typeof renderers[k]).toBe('function');
+    });
   });
 
   test('comparison blocks display their configured operator', () => {
     const defs = builtinRegistry.getDefinitions();
     const cases = [
-      ['compareToConstant', 'lt', '<'],
-      ['compareToZero', 'ne', '!='],
-      ['relationalOperator', 'le', '<='],
+      ['CompareToConstant', '<', '<'],
+      ['CompareToZero', '~=', '!='],
+      ['RelationalOperator', '<=', '<='],
     ];
 
     for (const [type, operator, expected] of cases) {
+      // The first icon request starts the sprite load, which defers later
+      // overlays; each case renders from a cold cache, synchronously.
+      _resetIconCache();
       const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
       defs[type].render(
         {
@@ -76,7 +71,29 @@ describe('logic/blocks', () => {
 //=============================================================================
 test('loads blocks.ts if present or registry contains logic blocks', async () => {
   const defs = builtinRegistry.getDefinitions();
-  const hasAny = defs['and'] || defs['or'] || defs['xor'] || defs['not'];
-  expect(hasAny).toBeDefined();
+  expect(defs['Logic']).toBeDefined();
+});
+//=============================================================================
+describe('logic/blocks Logic resizer', () => {
+  test.each([
+    [{ Operator: 'NOT' }, 1, [40]],
+    [{ Operator: 'NOT', Inputs: '3' }, 1, [40]],
+    [{ Operator: 'AND' }, 2, [30, 50]],
+    [{ Operator: 'OR', Inputs: '3' }, 3, [20, 40, 60]],
+    [{}, 2, [30, 50]],
+  ])('%o -> %i input ports', (params, count, ys) => {
+    const probe: any = { params };
+    logicResizer(probe);
+    expect(probe.dynamicInputs).toHaveLength(count);
+    expect(probe.dynamicInputs.map((p: any) => p.y)).toEqual(ys);
+    expect(probe.dynamicOutputs).toEqual([{ x: 80, y: probe.height / 2, side: 'right' }]);
+  });
+
+  test('a wide reduction grows the block', () => {
+    const probe: any = { params: { Operator: 'XOR', Inputs: 5 } };
+    logicResizer(probe);
+    expect(probe.height).toBe(120);
+    expect(probe.dynamicInputs).toHaveLength(5);
+  });
 });
 //=============================================================================

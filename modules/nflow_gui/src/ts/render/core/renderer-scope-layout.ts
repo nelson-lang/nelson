@@ -114,7 +114,7 @@ export function makeScopeCommentLayout(ctx: unknown) {
   }
 
   function updateScopeLayout(block: BlockLike | null | undefined) {
-    if (!block || (block.type !== 'scope' && block.type !== 'xyScope' && block.type !== 'xyzScope'))
+    if (!block || (block.type !== 'Scope' && block.type !== 'xyScope' && block.type !== 'xyzScope'))
       return;
     const { width, height } = clampScopeSize(block.width, block.height);
     (block as BlockLike).width = width;
@@ -293,7 +293,7 @@ export function makeScopeCommentLayout(ctx: unknown) {
   }
 
   function updateDisplayLayout(block: BlockLike | null | undefined) {
-    if (!block || block.type !== 'display') return;
+    if (!block || block.type !== 'Display') return;
     const { width, height } = clampDisplaySize(block.width, block.height);
     block.width = width;
     block.height = height;

@@ -9,7 +9,7 @@
 //=============================================================================
 import { functionRenderer, trigFunctionResizer, mathFunctionResizer } from './blocks';
 import { applyBlockTypeLabels } from '../../render/block/renderer-block-label-types';
-import { desiredPortCounts } from '../../blocks/port-rebuild';
+import { instancePortCount } from '../../blocks/port-rebuild';
 const ns = 'http://www.w3.org/2000/svg';
 function helpers() {
   return {
@@ -24,7 +24,7 @@ function helpers() {
 test('function blocks display the configured function and update on edit', () => {
   const group = document.createElementNS(ns, 'g');
   const block: any = {
-    type: 'mathFunction',
+    type: 'Math',
     width: 80,
     height: 80,
     params: { Function: 'square' },
@@ -32,11 +32,11 @@ test('function blocks display the configured function and update on edit', () =>
   };
   functionRenderer(block, helpers());
   expect(group.querySelector('.nf-function-symbol')?.textContent).toBe('u²');
-  block.params.Function = 'sqrt';
+  block.params.Function = 'reciprocal';
   applyBlockTypeLabels(block, {});
-  expect(group.querySelector('.nf-function-symbol')?.textContent).toBe('√u');
+  expect(group.querySelector('.nf-function-symbol')?.textContent).toBe('1/u');
   const trig: any = {
-    type: 'trigFunction',
+    type: 'Trigonometry',
     width: 80,
     height: 80,
     params: { Function: 'sin' },
@@ -49,15 +49,15 @@ test('function blocks display the configured function and update on edit', () =>
   expect(trig.group.textContent).toBe('cos');
 });
 test('function selection and actual port counts remain consistent', () => {
-  const trig: any = { type: 'trigFunction', params: { Function: 'sincos' } };
+  const trig: any = { type: 'Trigonometry', params: { Function: 'sincos' } };
   trigFunctionResizer(trig);
-  expect(desiredPortCounts(trig)).toEqual({
+  expect(instancePortCount(trig)).toEqual({
     inputs: trig.dynamicInputs.length,
     outputs: trig.dynamicOutputs.length,
   });
-  const math: any = { type: 'mathFunction', params: { Function: 'pow' } };
+  const math: any = { type: 'Math', params: { Function: 'pow' } };
   mathFunctionResizer(math);
-  expect(desiredPortCounts(math)).toEqual({
+  expect(instancePortCount(math)).toEqual({
     inputs: math.dynamicInputs.length,
     outputs: math.dynamicOutputs.length,
   });

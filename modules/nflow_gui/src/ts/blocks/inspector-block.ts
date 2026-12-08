@@ -42,7 +42,9 @@ import './renderers/fmi.js';
 import './renderers/modelica.js';
 import './renderers/userdefined.js';
 import './renderers/dashboard.js';
+import './renderers/generated.js';
 import { renderWithRegistry } from './inspector-registry.js';
+import { renderFromParamSpecs } from './param-spec-fields.js';
 import { createInspectorCapabilities } from './components/inspector-capabilities.js';
 import { readInspectorSectionOpen, writeInspectorSectionOpen } from './inspector-section-prefs.js';
 import { openBlockHelp } from '../app/block-help.js';
@@ -53,6 +55,8 @@ export function renderBlockPanel(block: Block, deps: BlockPanelDeps): void {
 
   if (renderWithRegistry(block, deps)) {
     // handled by registered renderers
+  } else if (renderFromParamSpecs(block, deps)) {
+    // fields from the parameter kinds the library manifest declares
   } else {
     if (inspectorBody) inspectorBody.textContent = '';
   }

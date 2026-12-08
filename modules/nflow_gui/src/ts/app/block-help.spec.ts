@@ -39,23 +39,23 @@ beforeEach(() => {
 });
 //=============================================================================
 test('builds a documentation topic from a block type', () => {
-  expect(blockHelpTopic({ type: 'gain' })).toBe('block:gain');
-  expect(blockHelpTopic({ type: 'dashboardScope' })).toBe('block:dashboardScope');
+  expect(blockHelpTopic({ type: 'Gain' })).toBe('block:Gain');
+  expect(blockHelpTopic({ type: 'DashboardScope' })).toBe('block:DashboardScope');
   expect(blockHelpTopic({ type: '' })).toBeNull();
-  expect(blockHelpTopic({ type: "gain')" })).toBeNull();
+  expect(blockHelpTopic({ type: "Gain')" })).toBeNull();
 });
 //=============================================================================
 test('resolves a namespaced type through its manifest', () => {
-  mocks.manifests.set('builtin.math', { blocks: [{ type: 'gain' }] });
-  expect(blockHelpTopic({ type: 'nflow.builtin.math.gain' })).toBe('block:gain');
+  mocks.manifests.set('builtin.math', { blocks: [{ type: 'Gain' }] });
+  expect(blockHelpTopic({ type: 'nflow.builtin.math.Gain' })).toBe('block:Gain');
 });
 //=============================================================================
 test('opens block help through the dedicated RPC method', async () => {
-  mocks.rpc.mockResolvedValue({ success: true, topic: 'block:gain' });
+  mocks.rpc.mockResolvedValue({ success: true, topic: 'block:Gain' });
 
-  await expect(openBlockHelp({ type: 'gain' })).resolves.toBe(true);
+  await expect(openBlockHelp({ type: 'Gain' })).resolves.toBe(true);
 
-  expect(mocks.rpc).toHaveBeenCalledWith('nflow.help.open', { topic: 'block:gain' });
+  expect(mocks.rpc).toHaveBeenCalledWith('nflow.help.open', { topic: 'block:Gain' });
   expect(mocks.status).toHaveBeenCalledWith(
     expect.objectContaining({ level: 'success', message: 'Block help opened' })
   );
@@ -64,22 +64,22 @@ test('opens block help through the dedicated RPC method', async () => {
 test('passes the canonical built-in help page for a discovered block', async () => {
   mocks.manifests.set('builtin.source', {
     _dir: 'source',
-    blocks: [{ type: 'counterFreeRunning' }],
+    blocks: [{ type: 'CounterFree-Running' }],
   });
-  mocks.rpc.mockResolvedValue({ success: true, topic: 'block:counterFreeRunning' });
+  mocks.rpc.mockResolvedValue({ success: true, topic: 'block:CounterFree-Running' });
 
-  await expect(openBlockHelp({ type: 'counterFreeRunning' })).resolves.toBe(true);
+  await expect(openBlockHelp({ type: 'CounterFree-Running' })).resolves.toBe(true);
 
   expect(mocks.rpc).toHaveBeenCalledWith('nflow.help.open', {
-    topic: 'block:counterFreeRunning',
-    page: './nflow_blocks/source/counterFreeRunning.html',
+    topic: 'block:CounterFree-Running',
+    page: './nflow_blocks/source/CounterFree-Running.html',
   });
 });
 //=============================================================================
 test('reports a rejected documentation request', async () => {
   mocks.rpc.mockRejectedValue(new Error('not available'));
 
-  await expect(openBlockHelp({ type: 'gain' })).resolves.toBe(false);
+  await expect(openBlockHelp({ type: 'Gain' })).resolves.toBe(false);
 
   expect(mocks.status).toHaveBeenCalledWith(
     expect.objectContaining({ level: 'error', message: expect.stringContaining('not available') })

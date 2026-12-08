@@ -83,7 +83,7 @@ test('subsystem navigation inherits model types and restores the parent declarat
   await loadDiagram(diagram(busTypes));
   const host = {
     id: 1,
-    type: 'subsystem',
+    type: 'SubSystem',
     params: {
       subsystem: {
         name: 'inner',

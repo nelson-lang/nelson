@@ -85,28 +85,47 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 //=============================================================================
-describe('labelSink non-regression', () => {
-  test('labelSink default param name is "x" and DOM rendered', () => {
+// The editor numbers the ports of a level: an added Inport / Outport takes
+// Port = max + 1, a deleted one closes the gap (the others keep their order),
+// and a loaded block (given with its id) keeps the Port it has.
+describe('Inport / Outport numbering', () => {
+  const portOf = (block: any) => block.params.Port;
+
+  test('an added port block takes the next Port of its type', () => {
     const { renderer } = makeRendererSetup();
-    const block = renderer.createBlock('labelSink');
-    expect(block).toBeTruthy();
-    expect(block.params).toBeTruthy();
-    expect(block.params.GotoTag).toBe('x');
+    const in1 = renderer.createBlock('Inport', 0, 0);
+    const in2 = renderer.createBlock('Inport', 0, 60);
+    const out1 = renderer.createBlock('Outport', 200, 0);
+    const in3 = renderer.createBlock('Inport', 0, 120);
+    expect([portOf(in1), portOf(in2), portOf(in3)]).toEqual([1, 2, 3]);
+    expect(portOf(out1)).toBe(1);
+    // An Inport has one output and no input; an Outport the reverse.
+    expect(in1.ports.filter((p: any) => p.type === 'out')).toHaveLength(1);
+    expect(in1.ports.filter((p: any) => p.type === 'in')).toHaveLength(0);
+    expect(out1.ports.filter((p: any) => p.type === 'in')).toHaveLength(1);
+    expect(out1.ports.filter((p: any) => p.type === 'out')).toHaveLength(0);
+  });
 
-    // Label math group may be created with either module or manifest class.
-    const mathGroup =
-      block.group.querySelector('.label-math') ||
-      block.group.querySelector('.nf-label-sink-formula');
-    expect(mathGroup).not.toBeNull();
+  test('a port block given with its id keeps its Port', () => {
+    const { renderer } = makeRendererSetup();
+    renderer.createBlock('Inport', 0, 0);
+    const loaded = renderer.createBlock('Inport', 0, 60, { id: 'u7', params: { Port: 7 } });
+    expect(portOf(loaded)).toBe(7);
+  });
 
-    // Check KaTeX target span holds the expected TeX string (when katex not available, dataset.tex is set)
-    const span = mathGroup?.querySelector('.katex-target') as HTMLElement | null;
-    expect(span).not.toBeNull();
-    expect(span?.dataset.tex).toBe('x');
-
-    const nodeLine = block.group.querySelector('line.label-node');
-    const nodeCircle = block.group.querySelector('circle.label-node');
-    expect(nodeLine || nodeCircle).toBeTruthy();
+  test('deleting a port block renumbers the others 1..N in their order', () => {
+    const { renderer, state } = makeRendererSetup();
+    const a = renderer.createBlock('Inport', 0, 0);
+    const b = renderer.createBlock('Inport', 0, 60);
+    const c = renderer.createBlock('Inport', 0, 120);
+    const out = renderer.createBlock('Outport', 200, 0);
+    renderer.deleteBlock(a.id);
+    expect(state.blocks.has(a.id)).toBe(false);
+    expect([portOf(b), portOf(c)]).toEqual([1, 2]);
+    expect(portOf(out)).toBe(1);
+    // The shown number follows.
+    const span = b.group.querySelector('.nf-port-formula .katex-target') as HTMLElement | null;
+    if (span) expect(span.dataset.tex).toBe('1');
   });
 });
 //=============================================================================

@@ -65,9 +65,9 @@ test('applyWirePaths preservePathShape and overlap handling', async () => {
     deferRoutingIds: new Set(),
   };
 
-  const labelSink: any = {
+  const gotoBlock: any = {
     id: 'LS',
-    type: FieldNames.kLabelSink,
+    type: FieldNames.kGotoType,
     x: 120,
     y: 10,
     width: 20,
@@ -77,7 +77,7 @@ test('applyWirePaths preservePathShape and overlap handling', async () => {
   };
   const src: any = {
     id: 'S',
-    type: 'constant',
+    type: 'Constant',
     x: 10,
     y: 10,
     width: 20,
@@ -85,7 +85,7 @@ test('applyWirePaths preservePathShape and overlap handling', async () => {
     ports: [{ x: 10, y: 10, type: 'out', index: 0 }],
     group: document.createElementNS(ns, 'g'),
   };
-  state.blocks.set('LS', labelSink);
+  state.blocks.set('LS', gotoBlock);
   state.blocks.set('S', src);
 
   const conn: any = {

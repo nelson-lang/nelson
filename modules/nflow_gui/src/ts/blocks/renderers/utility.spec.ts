@@ -82,7 +82,7 @@ describe('busSelector inspector member tree', () => {
 
   it('renders the tree from the last-sim signalBus and toggles SelectedSignals', () => {
     const deps = makeDeps();
-    const block = { id: 'sel1', type: 'busSelector', params: { SelectedSignals: ['count'] } };
+    const block = { id: 'sel1', type: 'BusSelector', params: { SelectedSignals: ['count'] } };
     wire('sel1', 'bc1');
     setSignalValues({ bc1: [0] }, null, null, null, { bc1: [nestedBus as never] });
 
@@ -115,11 +115,11 @@ describe('busSelector inspector member tree', () => {
 
   it('falls back to the upstream busCreator MemberNames before any sim', () => {
     const deps = makeDeps();
-    const block = { id: 'sel1', type: 'busSelector', params: {} };
+    const block = { id: 'sel1', type: 'BusSelector', params: {} };
     wire('sel1', 'bc1');
     (state.blocks as Map<unknown, unknown>).set('bc1', {
       id: 'bc1',
-      type: 'busCreator',
+      type: 'BusCreator',
       params: { MemberNames: ['u', 'v'] },
     });
 
@@ -131,11 +131,11 @@ describe('busSelector inspector member tree', () => {
 
   it('shows names inherited from connected signals before simulation', () => {
     const deps = makeDeps();
-    const block = { id: 'sel1', type: 'busSelector', params: {} };
+    const block = { id: 'sel1', type: 'BusSelector', params: {} };
     wire('sel1', 'bc1');
     (state.blocks as Map<unknown, unknown>).set('bc1', {
       id: 'bc1',
-      type: 'busCreator',
+      type: 'BusCreator',
       inputs: 2,
       params: { MemberNames: [] },
     });
@@ -166,11 +166,11 @@ describe('busSelector inspector member tree', () => {
         },
       ];
       const deps = makeDeps();
-      const block = { id: 'sel1', type: 'busSelector', params: {} };
+      const block = { id: 'sel1', type: 'BusSelector', params: {} };
       wire('sel1', 'bc1');
       (state.blocks as Map<unknown, unknown>).set('bc1', {
         id: 'bc1',
-        type: 'busCreator',
+        type: 'BusCreator',
         inputs: 2,
         params: { BusType: 'Outer' },
       });
@@ -189,7 +189,7 @@ describe('busSelector inspector member tree', () => {
 
   it('shows a hint when the input is not connected', () => {
     const deps = makeDeps();
-    const block = { id: 'sel1', type: 'busSelector', params: {} };
+    const block = { id: 'sel1', type: 'BusSelector', params: {} };
     renderUtility(block as never, deps);
     const body = (deps as never as { inspectorBody: HTMLElement }).inspectorBody;
     expect(body.querySelector('.bus-tree-hint')?.textContent).toMatch(/Connect a bus/);
@@ -197,7 +197,7 @@ describe('busSelector inspector member tree', () => {
 
   it('refreshes the tree when a simulation completes', () => {
     const deps = makeDeps();
-    const block = { id: 'sel1', type: 'busSelector', params: {} };
+    const block = { id: 'sel1', type: 'BusSelector', params: {} };
     wire('sel1', 'bc1');
     renderUtility(block as never, deps);
     const body = (deps as never as { inspectorBody: HTMLElement }).inspectorBody;
@@ -213,7 +213,7 @@ describe('busSelector inspector member tree', () => {
 describe('multi-line textarea params (regression: coerce received the element)', () => {
   it('busSelector textarea input stores one trimmed path per line', () => {
     const deps = makeDeps();
-    const block = { id: 'sel1', type: 'busSelector', params: {} };
+    const block = { id: 'sel1', type: 'BusSelector', params: {} };
     renderUtility(block as never, deps);
     const body = (deps as never as { inspectorBody: HTMLElement }).inspectorBody;
     const ta = body.querySelector<HTMLTextAreaElement>(
@@ -229,7 +229,7 @@ describe('multi-line textarea params (regression: coerce received the element)',
     const deps = makeDeps();
     const block = {
       id: 'bc1',
-      type: 'busCreator',
+      type: 'BusCreator',
       params: { MemberNames: ['a', 'b'] },
     };
     renderUtility(block as never, deps);

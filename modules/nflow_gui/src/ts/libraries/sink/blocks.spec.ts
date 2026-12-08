@@ -24,18 +24,18 @@ test('loads blocks.ts if present or registry contains sink blocks', async () => 
   const defs = builtinRegistry.getDefinitions();
   expect(defs).toBeDefined();
   const hasAnySink =
-    defs['display'] ||
-    defs['scope'] ||
+    defs['Display'] ||
+    defs['Scope'] ||
     defs['xyScope'] ||
     defs['xyzScope'] ||
-    defs['fileSink'] ||
-    defs['labelSink'];
+    defs['ToFile'] ||
+    defs['Goto'];
   expect(hasAnySink).toBeDefined();
-  expect(defs['terminator']).toBeDefined();
+  expect(defs['Terminator']).toBeDefined();
 
   const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-  defs['terminator'].render(
-    { id: 'terminator', type: 'terminator', group, width: 40, height: 40, params: {} },
+  defs['Terminator'].render(
+    { id: 'terminator', type: 'Terminator', group, width: 40, height: 40, params: {} },
     svgHelpers()
   );
   expect(group.querySelector('image')).toBeTruthy();

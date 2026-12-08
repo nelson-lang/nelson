@@ -129,14 +129,14 @@ function renderGauge(block: Block, kind: string): (value: number) => void {
   const group = block.group;
   const [lo, hi] = limitsOf(block);
   const cx = block.width / 2;
-  const cy = kind === 'dashboardGauge' ? block.height * 0.57 : block.height * 0.78;
+  const cy = kind === 'Gauge' ? block.height * 0.57 : block.height * 0.78;
   const radius = Math.max(18, Math.min(block.width * 0.38, block.height * 0.48));
   let start = -225;
   let sweep = 270;
-  if (kind === 'dashboardHalfGauge') {
+  if (kind === 'HalfGauge') {
     start = -180;
     sweep = 180;
-  } else if (kind === 'dashboardQuarterGauge') {
+  } else if (kind === 'QuarterGauge') {
     start = -180;
     sweep = 90;
   }
@@ -560,7 +560,7 @@ function attachKnob(block: Block): (value: number) => void {
 //=============================================================================
 function attachStateControl(block: Block, kind: string): (value: number) => void {
   const items =
-    kind === 'dashboardCheckBox'
+    kind === 'CheckBox'
       ? [
           {
             Value: Number((block.params?.Values as any)?.[0] ?? 0),
@@ -575,7 +575,7 @@ function attachStateControl(block: Block, kind: string): (value: number) => void
   let selected = 0;
   const nodes: SVGElement[] = [];
   let comboSelect: HTMLSelectElement | null = null;
-  if (kind === 'dashboardComboBox') {
+  if (kind === 'ComboBox') {
     const foreign = svg('foreignObject', {
       x: 3,
       y: 0,
@@ -602,7 +602,7 @@ function attachStateControl(block: Block, kind: string): (value: number) => void
     });
     foreign.appendChild(comboSelect);
     block.group.appendChild(foreign);
-  } else if (kind === 'dashboardRadioButton') {
+  } else if (kind === 'RadioButton') {
     items.forEach((item, index) => {
       const y = 24 + index * 25;
       const circle = svg('circle', { cx: 16, cy: y, r: 6, class: 'dashboard-radio' });
@@ -619,7 +619,7 @@ function attachStateControl(block: Block, kind: string): (value: number) => void
       label.setAttribute('data-dashboard-index', String(index));
       nodes.push(circle);
     });
-  } else if (kind === 'dashboardRotarySwitch') {
+  } else if (kind === 'RotarySwitch') {
     const cx = block.width / 2;
     const cy = block.height / 2;
     block.group.appendChild(
@@ -656,7 +656,7 @@ function attachStateControl(block: Block, kind: string): (value: number) => void
     });
     block.group.append(track, thumb);
     nodes.push(thumb);
-    if (kind === 'dashboardCheckBox') {
+    if (kind === 'CheckBox') {
       track.setAttribute('width', '22');
       track.setAttribute('rx', '2');
       thumb.setAttribute('r', '0');
@@ -676,16 +676,16 @@ function attachStateControl(block: Block, kind: string): (value: number) => void
       items.findIndex((item) => Number(item.Value) === Number(value))
     );
     selected = index >= 0 ? index : 0;
-    if (kind === 'dashboardComboBox' && comboSelect) comboSelect.selectedIndex = selected;
-    else if (kind === 'dashboardRadioButton')
+    if (kind === 'ComboBox' && comboSelect) comboSelect.selectedIndex = selected;
+    else if (kind === 'RadioButton')
       nodes.forEach((node, i) => node.classList.toggle('selected', i === selected));
-    else if (kind === 'dashboardRotarySwitch') {
+    else if (kind === 'RotarySwitch') {
       const ratio = items.length > 1 ? selected / (items.length - 1) : 0;
       nodes[0].setAttribute(
         'transform',
         `rotate(${-120 + ratio * 240} ${block.width / 2} ${block.height / 2})`
       );
-    } else if (kind === 'dashboardCheckBox') {
+    } else if (kind === 'CheckBox') {
       nodes[0].parentElement?.classList.toggle('dashboard-checked', selected > 0);
     } else {
       const x = selected > 0 ? block.width - 22 : 22;
@@ -694,7 +694,7 @@ function attachStateControl(block: Block, kind: string): (value: number) => void
     }
   };
   block.group.setAttribute('tabindex', '0');
-  block.group.setAttribute('role', kind === 'dashboardRadioButton' ? 'radiogroup' : 'switch');
+  block.group.setAttribute('role', kind === 'RadioButton' ? 'radiogroup' : 'switch');
   (block.group as Element).addEventListener(
     'pointerup',
     (event) => {
@@ -929,22 +929,18 @@ export function dashboardRenderer(block: Block, _helpers: Helpers): void {
   renderFrame(block);
   renderDashboardLabel(block);
   let update: (value: any, series?: number[][], times?: number[]) => void = () => {};
-  if (type === 'dashboardScope') update = renderScope(block);
-  else if (type === 'dashboardDisplay') update = renderDisplay(block);
-  else if (
-    type === 'dashboardGauge' ||
-    type === 'dashboardHalfGauge' ||
-    type === 'dashboardQuarterGauge'
-  )
+  if (type === 'DashboardScope') update = renderScope(block);
+  else if (type === 'DashboardDisplay') update = renderDisplay(block);
+  else if (type === 'Gauge' || type === 'HalfGauge' || type === 'QuarterGauge')
     update = renderGauge(block, type);
-  else if (type === 'dashboardLinearGauge') update = renderLinearGauge(block);
-  else if (type === 'dashboardLamp') update = renderLamp(block);
-  else if (type === 'dashboardMultiStateImage') update = renderImage(block);
-  else if (type === 'dashboardSlider') update = attachSlider(block);
-  else if (type === 'dashboardKnob') update = attachKnob(block);
-  else if (type === 'dashboardEdit') update = attachEdit(block);
-  else if (type === 'dashboardPushButton') update = attachPushButton(block, false);
-  else if (type === 'dashboardCallbackButton') update = attachPushButton(block, true);
+  else if (type === 'LinearGauge') update = renderLinearGauge(block);
+  else if (type === 'Lamp') update = renderLamp(block);
+  else if (type === 'MultiStateImage') update = renderImage(block);
+  else if (type === 'Slider') update = attachSlider(block);
+  else if (type === 'Knob') update = attachKnob(block);
+  else if (type === 'Edit') update = attachEdit(block);
+  else if (type === 'PushButton') update = attachPushButton(block, false);
+  else if (type === 'CallbackButton') update = attachPushButton(block, true);
   else update = attachStateControl(block, type);
 
   // Track exactly the nodes this render added so the next one can remove them,

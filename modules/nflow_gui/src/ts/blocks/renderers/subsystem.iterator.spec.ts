@@ -28,8 +28,17 @@ const makeDeps = () => {
 //=============================================================================
 const makeBlock = (params: Record<string, unknown> = {}) =>
   ({
-    type: 'subsystem',
-    params: { externalInputs: ['in1'], externalOutputs: ['out1'], ...params },
+    type: 'SubSystem',
+    params: {
+      subsystem: {
+        blocks: [
+          { id: 'in1', type: 'Inport', params: { Port: 1 } },
+          { id: 'out1', type: 'Outport', params: { Port: 1 } },
+        ],
+        connections: [],
+      },
+      ...params,
+    },
   } as never);
 //=============================================================================
 const bodyOf = (deps: unknown) => (deps as { inspectorBody: HTMLElement }).inspectorBody;

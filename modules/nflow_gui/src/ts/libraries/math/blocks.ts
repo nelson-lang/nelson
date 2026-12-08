@@ -7,8 +7,9 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-// Dynamic-port math blocks: trigFunction and mathFunction morph their port
-// count depending on the selected Function parameter. atan2 and the binary
+// Dynamic-port math blocks: Trigonometry and Math morph their port
+// count depending on the selected Function parameter; MinMax takes Inputs
+// ports (one input reduces its elements). atan2 and the binary
 // math functions (pow/hypot/rem/mod) take two inputs; sincos produces two
 // outputs. The image renderer is reused from the manifest so the palette icon
 // is preserved (the module registry overrides the manifest entry).
@@ -152,16 +153,25 @@ export function functionRenderer(block: any, helpers: any): void {
   );
 }
 //=============================================================================
+export function minMaxResizer(block: any): void {
+  const count = Math.max(1, Math.trunc(Number(block.params?.Inputs ?? 1)) || 1);
+  resizeFunctionBlock(block, count, 1);
+}
+//=============================================================================
 export const blockDefinitions = {
-  sum: { render: sumRenderer, resize: sumResizer },
-  mult: { render: multRenderer, resize: multResizer },
-  trigFunction: {
+  Sum: { render: sumRenderer, resize: sumResizer },
+  Product: { render: multRenderer, resize: multResizer },
+  Trigonometry: {
     render: functionRenderer,
     resize: trigFunctionResizer,
   },
-  mathFunction: {
+  Math: {
     render: functionRenderer,
     resize: mathFunctionResizer,
+  },
+  MinMax: {
+    render: functionRenderer,
+    resize: minMaxResizer,
   },
 };
 //=============================================================================

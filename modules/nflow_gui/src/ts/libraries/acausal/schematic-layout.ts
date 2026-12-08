@@ -415,19 +415,19 @@ export function computeSchematicLayout(
       if (tgt) setPos(b.id, tgt.x - 190, tgt.y - 130, 0);
       else setPos(b.id, minX - 200, Y_LOAD + srcRow++ * 120, 0);
     } else {
-      // A small sink (toWorkspace) fed by a bottom-lane sensor drops straight below that
+      // A small sink (ToWorkspace) fed by a bottom-lane sensor drops straight below that
       // sensor, so its lead does not cross the other nets' buses. Scopes (large displays)
       // always sit on the right.
       const src = conns.find((e) => e.to === b.id);
       const srcId = src?.from;
       const sp = srcId ? pos.get(srcId) : undefined;
-      const isScope = b.type === 'scope' || b.type === 'xyScope';
+      const isScope = b.type === 'Scope' || b.type === 'xyScope';
       // Only when the sensor drives no scope; otherwise the sink stays beside the scope.
       const srcFeedsScope =
         srcId != null &&
         conns.some((e) => {
           const t = byId.get(e.to);
-          return e.from === srcId && (t?.type === 'scope' || t?.type === 'xyScope');
+          return e.from === srcId && (t?.type === 'Scope' || t?.type === 'xyScope');
         });
       if (!isScope && sp && sp.y >= Y_SENS - 60 && !srcFeedsScope) {
         setPos(b.id, sp.x + 50 - b.width / 2, sp.y + 160, 0);

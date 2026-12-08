@@ -39,8 +39,13 @@ export const computeSubsystemPortLabelFrame = ({
   return { x, y, width, height };
 };
 //=============================================================================
+// Switch Criteria (de facto standard spelling) rendered as the comparison
+// applied to the control input u2: 'u2 >= Threshold' -> >= Threshold,
+// 'u2 > Threshold' -> > Threshold, 'u2 ~= 0' -> != 0 (compares with 0 and
+// ignores Threshold). Any other value renders as the default '>='.
 export const conditionToLatex = (condition: string, threshold: string | number) => {
-  const op = condition === FieldNames.kGt ? '>' : condition === FieldNames.kNe ? '\\ne' : '\\geq';
+  if (condition === FieldNames.kCriteriaNe) return '\\ne\\!\\!0';
+  const op = condition === FieldNames.kCriteriaGt ? '>' : '\\geq';
   return `${op}\\!\\!${threshold}`;
 };
 //=============================================================================

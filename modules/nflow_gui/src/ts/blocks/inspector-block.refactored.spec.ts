@@ -31,7 +31,7 @@ function makeDeps(inspectorBody: HTMLElement | null) {
 test('sum: editing inputs updates params and calls update', () => {
   const body = makeContainer();
   const deps = makeDeps(body);
-  const block: any = { type: 'sum', params: { inputs: '1,2,3' } };
+  const block: any = { type: 'Sum', params: { inputs: '1,2,3' } };
   renderBlockPanel(block, deps);
 
   const inp = body.querySelector(
@@ -48,7 +48,7 @@ test('sum: editing inputs updates params and calls update', () => {
 test('generic inspector fields render through React without injecting markup', () => {
   const body = makeContainer();
   const deps = makeDeps(body);
-  const block: any = { type: 'constant', params: { Value: '<b>42</b>' } };
+  const block: any = { type: 'Constant', params: { Value: '<b>42</b>' } };
   renderBlockPanel(block, deps);
 
   expect(body.querySelector('[data-react-root="inspector-panel"]')).toBeTruthy();
@@ -64,7 +64,7 @@ test('generic inspector fields render through React without injecting markup', (
 test('clock: React generic fields preserve defaults and update params', () => {
   const body = makeContainer();
   const deps = makeDeps(body);
-  const block: any = { type: 'clock', params: {} };
+  const block: any = { type: 'Clock', params: {} };
   renderBlockPanel(block, deps);
 
   expect(body.querySelector('[data-react-root="inspector-panel"]')).toBeTruthy();
@@ -94,7 +94,7 @@ test('scope inspector renders through React and escapes signal labels', () => {
   const body = makeContainer();
   const deps = { ...makeDeps(body), getRuntimeSeconds: () => 5 };
   const block: any = {
-    type: 'scope',
+    type: 'Scope',
     inputs: 1,
     params: { signals: [{ label: '<b>y</b>' }] },
     width: 200,
@@ -200,7 +200,7 @@ test('simple math panels render static content through React', () => {
   const body = makeContainer();
   const deps = makeDeps(body);
 
-  const mult: any = { type: 'mult', params: {} };
+  const mult: any = { type: 'Product', params: {} };
   renderBlockPanel(mult, deps);
   const inputs = body.querySelector<HTMLInputElement>("input[data-edit='Inputs']");
   expect(inputs?.value).toBe('3');
@@ -214,11 +214,11 @@ test('simple math panels render static content through React', () => {
   inputs!.dispatchEvent(new Event('change', { bubbles: true }));
   expect(mult.params.Inputs).toBe('*/*');
 
-  renderBlockPanel({ type: 'terminator', params: {} } as any, deps);
+  renderBlockPanel({ type: 'Terminator', params: {} } as any, deps);
   expect(body.querySelector('[data-react-root="inspector-panel"]')).toBeTruthy();
   expect(body.textContent).toContain('Terminate signal');
 
-  renderBlockPanel({ type: 'derivative', params: {} } as any, deps);
+  renderBlockPanel({ type: 'Derivative', params: {} } as any, deps);
   expect(body.querySelector('[data-react-root="inspector-panel"]')).toBeTruthy();
   expect(body.textContent).toContain('d/dt');
 });
@@ -226,7 +226,7 @@ test('simple math panels render static content through React', () => {
 test('simple math and sink fields render through React and update params', () => {
   const body = makeContainer();
   const deps = makeDeps(body);
-  const biasBlock: any = { type: 'bias', params: {} };
+  const biasBlock: any = { type: 'Bias', params: {} };
   renderBlockPanel(biasBlock, deps);
 
   expect(body.querySelector('[data-react-root="inspector-panel"]')).toBeTruthy();
@@ -239,7 +239,7 @@ test('simple math and sink fields render through React and update params', () =>
   bias!.dispatchEvent(new Event('input', { bubbles: true }));
   expect(biasBlock.params.Bias).toBe('2.5');
 
-  const sinkBlock: any = { type: 'fileSink', params: { FileName: 'out.csv' } };
+  const sinkBlock: any = { type: 'ToFile', params: { FileName: 'out.csv' } };
   renderBlockPanel(sinkBlock, deps);
 
   expect(body.querySelector('[data-react-root="inspector-panel"]')).toBeTruthy();
@@ -299,16 +299,16 @@ test('display: React fields update format, decimation, and inspector title', () 
 test('logic compare panels render through React and preserve defaults', () => {
   const body = makeContainer();
   const deps = makeDeps(body);
-  const block: any = { type: 'compareToConstant', params: {} };
+  const block: any = { type: 'CompareToConstant', params: {} };
   renderBlockPanel(block, deps);
 
   expect(body.querySelector('[data-react-root="inspector-panel"]')).toBeTruthy();
   const operator = body.querySelector("select[data-edit='relop']") as HTMLSelectElement | null;
   expect(operator).not.toBeNull();
-  expect(operator!.value).toBe(FieldNames.kGe);
-  operator!.value = FieldNames.kNe;
+  expect(operator!.value).toBe(FieldNames.kRelopGe);
+  operator!.value = FieldNames.kRelopNe;
   operator!.dispatchEvent(new Event('change', { bubbles: true }));
-  expect(block.params.relop).toBe(FieldNames.kNe);
+  expect(block.params.relop).toBe(FieldNames.kRelopNe);
 
   const threshold = body.querySelector(
     `input[data-edit='${FieldNames.kConst}']`
@@ -319,17 +319,17 @@ test('logic compare panels render through React and preserve defaults', () => {
   threshold!.dispatchEvent(new Event('input', { bubbles: true }));
   expect(block.params.const).toBe('7');
 
-  const zeroBlock: any = { type: 'compareToZero', params: {} };
+  const zeroBlock: any = { type: 'CompareToZero', params: {} };
   renderBlockPanel(zeroBlock, deps);
   const zeroOperator = body.querySelector("select[data-edit='relop']") as HTMLSelectElement | null;
   expect(zeroOperator).not.toBeNull();
-  expect(zeroOperator!.value).toBe(FieldNames.kNe);
+  expect(zeroOperator!.value).toBe(FieldNames.kRelopNe);
 });
 //=============================================================================
 test('mux and demux panels render through React and coerce counts', () => {
   const body = makeContainer();
   const deps = makeDeps(body);
-  const muxBlock: any = { type: 'mux', params: {} };
+  const muxBlock: any = { type: 'Mux', params: {} };
   renderBlockPanel(muxBlock, deps);
 
   expect(body.querySelector('[data-react-root="inspector-panel"]')).toBeTruthy();
@@ -342,7 +342,7 @@ test('mux and demux panels render through React and coerce counts', () => {
   inputs!.dispatchEvent(new Event('input', { bubbles: true }));
   expect(muxBlock.params.Inputs).toBe(5);
 
-  const demuxBlock: any = { type: 'demux', params: {} };
+  const demuxBlock: any = { type: 'Demux', params: {} };
   renderBlockPanel(demuxBlock, deps);
   const outputs = body.querySelector(
     `input[data-edit='${FieldNames.kMuxOutputs}']`
@@ -357,7 +357,7 @@ test('mux and demux panels render through React and coerce counts', () => {
 test('deadZone and quantizer panels render through React and update params', () => {
   const body = makeContainer();
   const deps = makeDeps(body);
-  const deadZoneBlock: any = { type: 'deadZone', params: {} };
+  const deadZoneBlock: any = { type: 'DeadZone', params: {} };
   renderBlockPanel(deadZoneBlock, deps);
 
   expect(body.querySelector('[data-react-root="inspector-panel"]')).toBeTruthy();
@@ -375,7 +375,7 @@ test('deadZone and quantizer panels render through React and update params', () 
   lower!.dispatchEvent(new Event('input', { bubbles: true }));
   expect(deadZoneBlock.params.LowerValue).toBe('-2');
 
-  const quantizerBlock: any = { type: 'quantizer', params: {} };
+  const quantizerBlock: any = { type: 'Quantizer', params: {} };
   renderBlockPanel(quantizerBlock, deps);
   const interval = body.querySelector(
     "input[data-edit='QuantizationInterval']"
@@ -391,7 +391,7 @@ test('deadZone and quantizer panels render through React and update params', () 
 test('userFunc panel renders through React and preserves the default expression', () => {
   const body = makeContainer();
   const deps = makeDeps(body);
-  const block: any = { type: 'expression', params: {} };
+  const block: any = { type: 'Fcn', params: {} };
   renderBlockPanel(block, deps);
 
   expect(body.querySelector('[data-react-root="inspector-panel"]')).toBeTruthy();
@@ -406,10 +406,10 @@ test('userFunc panel renders through React and preserves the default expression'
   expect((deps.callUpdate as vi.Mock).mock.calls.length).toBeGreaterThanOrEqual(1);
 });
 //=============================================================================
-test('label source and sink panels render through React and update label flags', () => {
+test('From and Goto panels render through React and update their tag and node', () => {
   const body = makeContainer();
   const deps = makeDeps(body);
-  const sourceBlock: any = { type: FieldNames.kLabelSource, params: { GotoTag: 'in' } };
+  const sourceBlock: any = { type: FieldNames.kFromType, params: { GotoTag: 'in' } };
   renderBlockPanel(sourceBlock, deps);
 
   expect(body.querySelector('[data-react-root="inspector-panel"]')).toBeTruthy();
@@ -421,15 +421,10 @@ test('label source and sink panels render through React and update label flags',
   sourceName!.dispatchEvent(new Event('input', { bubbles: true }));
   expect(sourceBlock.params.GotoTag).toBe('plant_in');
 
-  const sourceExternal = body.querySelector(
-    `input[data-edit='${FieldNames.kIsExternalPort}']`
-  ) as HTMLInputElement | null;
-  expect(sourceExternal).not.toBeNull();
-  sourceExternal!.checked = true;
-  sourceExternal!.dispatchEvent(new Event('change', { bubbles: true }));
-  expect(sourceBlock.params.isExternalPort).toBe(true);
+  // The port of a level is an Inport / Outport block: no port flag here.
+  expect(body.querySelector(`input[type='checkbox']`)).toBeNull();
 
-  const sinkBlock: any = { type: FieldNames.kLabelSink, params: { showNode: true } };
+  const sinkBlock: any = { type: FieldNames.kGotoType, params: { GotoTag: 'A', ShowNode: true } };
   renderBlockPanel(sinkBlock, deps);
   const showNode = body.querySelector(
     `input[data-edit='${FieldNames.kShowNode}']`
@@ -443,7 +438,7 @@ test('label source and sink panels render through React and update label flags',
 test('fileSource panel renders through React and keeps CSV parsing behavior', () => {
   const body = makeContainer();
   const deps = makeDeps(body);
-  const block: any = { type: 'fileSource', params: { FileName: 'input.csv', loaded: false } };
+  const block: any = { type: 'FromFile', params: { FileName: 'input.csv', loaded: false } };
   renderBlockPanel(block, deps);
 
   expect(body.querySelector('[data-react-root="inspector-panel"]')).toBeTruthy();
@@ -471,16 +466,16 @@ test('fileSource panel renders through React and keeps CSV parsing behavior', ()
 test('switch: changing condition and threshold updates params and calls update', () => {
   const body = makeContainer();
   const deps = makeDeps(body);
-  const block: any = { type: 'switch', params: { Criteria: FieldNames.kGe, Threshold: 0 } };
+  const block: any = { type: 'Switch', params: { Criteria: FieldNames.kCriteriaGe, Threshold: 0 } };
   renderBlockPanel(block, deps);
 
   const cond = body.querySelector(
     `select[data-edit='${FieldNames.kCondition}']`
   ) as HTMLSelectElement | null;
   expect(cond).not.toBeNull();
-  cond!.value = FieldNames.kNe;
+  cond!.value = FieldNames.kCriteriaNe;
   cond!.dispatchEvent(new Event('change', { bubbles: true }));
-  expect(block.params.Criteria).toBe(FieldNames.kNe);
+  expect(block.params.Criteria).toBe(FieldNames.kCriteriaNe);
   expect((deps.callUpdate as vi.Mock).mock.calls.length).toBeGreaterThanOrEqual(1);
 
   const thr = body.querySelector(
@@ -497,7 +492,7 @@ test('toggleSwitch: toggling state and editing labels/values updates params and 
   const body = makeContainer();
   const deps = makeDeps(body);
   const block: any = {
-    type: 'toggleSwitch',
+    type: 'ManualSwitch',
     params: { State: 0, OnLabel: 'ON', OffLabel: 'OFF', OnValue: 1, OffValue: 0 },
   };
   renderBlockPanel(block, deps);
@@ -518,23 +513,6 @@ test('toggleSwitch: toggling state and editing labels/values updates params and 
   onLabel!.value = 'YES';
   onLabel!.dispatchEvent(new Event('input', { bubbles: true }));
   expect(block.params.OnLabel).toBe('YES');
-});
-//=============================================================================
-test('pid: editing gains and limits updates params and calls update', () => {
-  const body = makeContainer();
-  const deps = makeDeps(body);
-  const block: any = {
-    type: 'pid',
-    params: { P: '1', I: '0', D: '0', LowerSaturationLimit: null, UpperSaturationLimit: null },
-  };
-  renderBlockPanel(block, deps);
-
-  const kp = body.querySelector(`input[data-edit='${FieldNames.kKp}']`) as HTMLInputElement | null;
-  expect(kp).not.toBeNull();
-  kp!.value = '2';
-  kp!.dispatchEvent(new Event('input', { bubbles: true }));
-  expect(block.params.P).toBe('2');
-  expect((deps.callUpdate as vi.Mock).mock.calls.length).toBeGreaterThanOrEqual(1);
 });
 //=============================================================================
 test('comment: editing textarea and checkbox updates params and calls update', () => {
@@ -560,13 +538,12 @@ test('subsystem: editing name/description/author updates params and calls update
   const body = makeContainer();
   const deps = makeDeps(body);
   const block: any = {
-    type: FieldNames.kSubsystem,
+    type: FieldNames.kSubSystemType,
     params: {
       name: 'Old',
       description: 'desc',
       author: 'me',
-      externalInputs: [],
-      externalOutputs: [],
+      subsystem: { blocks: [], connections: [] },
     },
   };
   renderBlockPanel(block, deps);

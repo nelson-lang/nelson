@@ -7,7 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-// Dynamic-port lookup blocks: lookupND and directLookup take one input per
+// Dynamic-port lookup blocks: Lookup_n-D and LookupNDDirect take one input per
 // table dimension, so they morph their input ports on NumberOfTableDimensions.
 // The image renderer is reused from the manifest so the palette icon is
 // preserved (the module registry overrides the manifest entry).
@@ -33,19 +33,19 @@ function dimInputsResizer(blockDef: any): void {
   blockDef.dynamicOutputs = [{ x: WIDTH, y: h / 2, side: 'right' }];
 }
 //=============================================================================
-export const lookupNDResizer = dimInputsResizer;
+export const lookupResizer = dimInputsResizer;
 export const directLookupResizer = dimInputsResizer;
 const manifestDefs = buildRegistryFromManifest({
   ...lookupManifest,
   _dir: 'lookup',
 } as any).getDefinitions();
 export const blockDefinitions = {
-  lookupND: {
-    render: manifestDefs['lookupND']?.render,
-    resize: lookupNDResizer,
+  'Lookup_n-D': {
+    render: manifestDefs['Lookup_n-D']?.render,
+    resize: lookupResizer,
   },
-  directLookup: {
-    render: manifestDefs['directLookup']?.render,
+  LookupNDDirect: {
+    render: manifestDefs['LookupNDDirect']?.render,
     resize: directLookupResizer,
   },
 };

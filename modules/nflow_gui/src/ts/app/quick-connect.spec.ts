@@ -25,7 +25,7 @@ function addBlock(id: string, type: string, inputs: number, outputs: number): vo
 }
 //=============================================================================
 test('firstFreeInput skips occupied inputs', () => {
-  addBlock('t', 'sum', 3, 1);
+  addBlock('t', 'Sum', 3, 1);
   (state.connections as any[]).push({ from: 's', to: 't', toIndex: 0 });
   expect(firstFreeInput('t', 3)).toBe(1);
   (state.connections as any[]).push({ from: 's2', to: 't', toIndex: 1 });
@@ -33,8 +33,8 @@ test('firstFreeInput skips occupied inputs', () => {
 });
 //=============================================================================
 test('quickConnectTo wires selection to the first free input', () => {
-  addBlock('src', 'gain', 1, 1);
-  addBlock('dst', 'scope', 1, 0);
+  addBlock('src', 'Gain', 1, 1);
+  addBlock('dst', 'Scope', 1, 0);
   (state as any).selectedId = 'src';
   const createConnection = vi.fn(() => ({}));
   const updateConnections = vi.fn();
@@ -46,8 +46,8 @@ test('quickConnectTo wires selection to the first free input', () => {
 });
 //=============================================================================
 test('quickConnectTo refuses source without output and full targets', () => {
-  addBlock('sink1', 'scope', 1, 0);
-  addBlock('sink2', 'scope', 1, 0);
+  addBlock('sink1', 'Scope', 1, 0);
+  addBlock('sink2', 'Scope', 1, 0);
   (state as any).selectedId = 'sink1';
   const createConnection = vi.fn(() => ({}));
   setRendererRef({ current: { createConnection } });
@@ -57,7 +57,7 @@ test('quickConnectTo refuses source without output and full targets', () => {
   // Source has no outputs.
   expect(quickConnectTo('sink2')).toBe(false);
   // Target with all inputs occupied.
-  addBlock('src', 'gain', 1, 1);
+  addBlock('src', 'Gain', 1, 1);
   (state as any).selectedId = 'src';
   (state.connections as any[]).push({ from: 'x', to: 'sink2', toIndex: 0 });
   expect(quickConnectTo('sink2')).toBe(false);
@@ -67,7 +67,7 @@ test('quickConnectTo refuses source without output and full targets', () => {
 });
 //=============================================================================
 test('quickConnectTo ignores self-connections and missing selection', () => {
-  addBlock('a', 'gain', 1, 1);
+  addBlock('a', 'Gain', 1, 1);
   const createConnection = vi.fn(() => ({}));
   setRendererRef({ current: { createConnection } });
   expect(quickConnectTo('a')).toBe(false);

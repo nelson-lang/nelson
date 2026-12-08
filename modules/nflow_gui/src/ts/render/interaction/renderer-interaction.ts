@@ -14,6 +14,8 @@ import { renderScope } from '../../sim/render-scope.js';
 import { renderXYScope } from '../../sim/render-xy-scope.js';
 import * as FieldNames from '../../FieldNames.js';
 import { captureGenericResize, resizeGenericBlock, usesGenericResize } from './generic-resize.js';
+import { isDashboardType } from '../../blocks/dashboard-types.js';
+import { isMaskedParams } from '../../blocks/block-mask.js';
 //=============================================================================
 interface InteractionExtCtx extends RendererCtx {
   clientToSvg: (x: number, y: number) => { x: number; y: number };
@@ -38,7 +40,7 @@ export function makeInteractionHandlers(ctx: RendererCtx) {
     let startSize: { width: number; height: number } | null = null;
     const beginResize = (event: any) => {
       if (state.locked) return;
-      if (state.simulationActive && String(block.type ?? '').startsWith('dashboard')) return;
+      if (state.simulationActive && isDashboardType(block.type)) return;
       event.preventDefault();
       event.stopPropagation();
       resizing = true;
@@ -56,20 +58,20 @@ export function makeInteractionHandlers(ctx: RendererCtx) {
         resizeGenericBlock(block, generic, C);
       } else if (
         [
-          'constant',
-          'gain',
-          'sum',
-          'mult',
-          'trigFunction',
-          'mathFunction',
-          'busCreator',
-          'busSelector',
+          'Constant',
+          'Gain',
+          'Sum',
+          'Product',
+          'Trigonometry',
+          'Math',
+          'BusCreator',
+          'BusSelector',
         ].includes(String((block as any).type))
       ) {
         const b = block as any;
-        const isOperator = b.type === 'sum' || b.type === 'mult';
-        const isFunction = b.type === 'trigFunction' || b.type === 'mathFunction';
-        const isBus = b.type === 'busCreator' || b.type === 'busSelector';
+        const isOperator = b.type === 'Sum' || b.type === 'Product';
+        const isFunction = b.type === 'Trigonometry' || b.type === 'Math';
+        const isBus = b.type === 'BusCreator' || b.type === 'BusSelector';
         const inputs = (b.ports || [])
           .filter((p: any) => p.type === 'in')
           .sort((a: any, c: any) => a.index - c.index);
@@ -114,7 +116,7 @@ export function makeInteractionHandlers(ctx: RendererCtx) {
               el.setAttribute('y', String(((index + 0.5) * b.height) / inputs.length));
             });
         }
-        if (isFunction || b.type === 'gain') {
+        if (isFunction || b.type === 'Gain') {
           b.dynamicInputs = inputs.map((p: any, index: number) => {
             p.x = 0;
             p.y = b.height / 2 + (index - (inputs.length - 1) / 2) * 20;
@@ -123,7 +125,7 @@ export function makeInteractionHandlers(ctx: RendererCtx) {
             (C as any).updatePortElement?.(p);
             return { x: p.x, y: p.y, side: 'left' };
           });
-          if (b.type === 'gain') {
+          if (b.type === 'Gain') {
             const points = [
               [6, 66],
               [6, 6],
@@ -170,7 +172,7 @@ export function makeInteractionHandlers(ctx: RendererCtx) {
         (C as any).updateBlockLabel?.(b);
         (C as any).updateBlockTransform?.(b);
       } else if ((block as any).type === 'comment') C.updateCommentLayout?.(block as any);
-      else if ((block as any).type === 'display') C.updateDisplayLayout?.(block as any);
+      else if ((block as any).type === 'Display') C.updateDisplayLayout?.(block as any);
       else if ((block as any).type === FieldNames.kToggleSwitch)
         C.updateToggleLayout?.(block as any);
       else C.updateScopeLayout?.(block as any);
@@ -189,11 +191,7 @@ export function makeInteractionHandlers(ctx: RendererCtx) {
       );
     });
     handle.addEventListener('nflow:resize-to', (event: Event) => {
-      if (
-        state.locked ||
-        (state.simulationActive && String(block.type ?? '').startsWith('dashboard'))
-      )
-        return;
+      if (state.locked || (state.simulationActive && isDashboardType(block.type))) return;
       const { width, height } = (event as CustomEvent<{ width: number; height: number }>).detail;
       if (!Number.isFinite(width) || !Number.isFinite(height)) return;
       resizeTo(width, height, usesGenericResize(block.type) ? captureGenericResize(block) : null);
@@ -224,7 +222,7 @@ export function makeInteractionHandlers(ctx: RendererCtx) {
   }
 
   function enableSubsystemOpen(block: Block, handle: Element | null) {
-    if (!block || (block as any).type !== FieldNames.kSubsystem || !handle) return;
+    if (!block || (block as any).type !== FieldNames.kSubSystemType || !handle) return;
     let timer: any = null;
     let start: { x: number; y: number } | null = null;
     let pointerId: number | null = null;
@@ -241,7 +239,7 @@ export function makeInteractionHandlers(ctx: RendererCtx) {
     handle.addEventListener('dblclick', (event: any) => {
       event.preventDefault();
       event.stopPropagation();
-      if ((block as any).params?.masked === true) return;
+      if (isMaskedParams((block as any).params)) return;
       if (typeof C.onOpenSubsystem === 'function') C.onOpenSubsystem(block as any);
     });
     handle.addEventListener('pointerdown', (event: any) => {
@@ -253,7 +251,7 @@ export function makeInteractionHandlers(ctx: RendererCtx) {
         timer = null;
         fired = true;
         (C.state as any).suppressNextCanvasClick = true;
-        if ((block as any).params?.masked !== true) {
+        if (!isMaskedParams((block as any).params)) {
           if (typeof C.onOpenSubsystem === 'function') C.onOpenSubsystem(block as any);
         }
       }, LONG_PRESS_MS);
@@ -273,7 +271,7 @@ export function makeInteractionHandlers(ctx: RendererCtx) {
   }
 
   function enableScopeHover(block: Block) {
-    if ((block as any).type !== 'scope') return;
+    if ((block as any).type !== 'Scope') return;
     (block as any).group.addEventListener('pointermove', (event: any) => {
       const point = C.clientToSvg(event.clientX, event.clientY);
       (block as any).scopeHoverX = point.x - (block as any).x;

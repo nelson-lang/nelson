@@ -9,7 +9,8 @@
 //=============================================================================
 import { Block, Helpers } from '../types.js';
 //=============================================================================
-export function labelSink(block: Block, helpers: Helpers): void {
+// Goto: writes its input under its GotoTag, for the From blocks of that tag.
+export function gotoBlock(block: Block, helpers: Helpers): void {
   const { createSvgElement, renderLabelNode } = helpers;
   const showNode = block.params?.ShowNode !== false;
   if (renderLabelNode) {
@@ -89,5 +90,5 @@ export function labelSink(block: Block, helpers: Helpers): void {
   }
 }
 //=============================================================================
-export default labelSink;
+export default gotoBlock;
 //=============================================================================

@@ -39,7 +39,7 @@ export function makeBlockTransformHandlers(ctx: RendererCtx) {
   function resizeBlock(block: any | Block, width: number, height: number) {
     if (
       !block ||
-      ((block as any).type !== 'scope' &&
+      ((block as any).type !== 'Scope' &&
         (block as any).type !== 'xyScope' &&
         (block as any).type !== 'comment')
     )
@@ -58,7 +58,7 @@ export function makeBlockTransformHandlers(ctx: RendererCtx) {
     if (!config) return;
     const mathGroup = (block as any).group.querySelector(config.className);
     if (!mathGroup) return;
-    if ((block as any).type === 'expression') {
+    if ((block as any).type === 'Fcn') {
       const { width, height } = (ctx as any).computeUserFuncSize?.(block, { force, mathGroup }) || {
         width: 0,
         height: 0,
@@ -196,12 +196,22 @@ export function makeBlockTransformHandlers(ctx: RendererCtx) {
   if (typeof window !== 'undefined') {
     (window as any).nflowResizeMathBlock = (blockId: string) => {
       const block = (ctx.state as any).blocks.get(blockId);
-      if (block && (block.type === 'expression' || block.type === 'tf' || block.type === 'dtf'))
+      if (
+        block &&
+        (block.type === 'Fcn' ||
+          block.type === 'TransferFcn' ||
+          block.type === 'DiscreteTransferFcn')
+      )
         resizeUserFuncFromLabel(block, { force: true });
     };
     (window as any).nflowResizeUserFunc = (blockId: string) => {
       const block = (ctx.state as any).blocks.get(blockId);
-      if (block && (block.type === 'expression' || block.type === 'tf' || block.type === 'dtf'))
+      if (
+        block &&
+        (block.type === 'Fcn' ||
+          block.type === 'TransferFcn' ||
+          block.type === 'DiscreteTransferFcn')
+      )
         resizeUserFuncFromLabel(block, { force: true });
     };
     (window as any).nflowUpdateParamDisplay = (blockId: string) => {

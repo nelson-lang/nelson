@@ -115,10 +115,10 @@ extern "C"
             // thread blocks on the synchronous dispatch while the interpreter thread runs
             // the marshalled work (the bridge is installed first by ensureBridge), so these
             // return their result inline.
-            callbacks.importSsp = [](const std::string& sspPath) -> std::string {
+            callbacks.importModel = [](const std::string& srcPath) -> std::string {
                 std::string errorMessage;
-                const std::string nflowPath = Nelson::NFlowGateway::nflowSspImportViaInterpreter(
-                    sspPath, std::string {}, errorMessage);
+                const std::string nflowPath = Nelson::NFlowGateway::nflowImportViaInterpreter(
+                    srcPath, std::string {}, errorMessage);
                 nlohmann::json out;
                 out["success"] = errorMessage.empty() && !nflowPath.empty();
                 out["path"] = nflowPath;
@@ -127,6 +127,8 @@ extern "C"
                 }
                 return out.dump();
             };
+            callbacks.listImporters
+                = []() -> std::string { return Nelson::NFlowGateway::nflowImportersJson(); };
             callbacks.exportSsp
                 = [](const std::string& nflowContent, const std::string& sspPath) -> std::string {
                 std::string errorMessage;
@@ -198,7 +200,7 @@ extern "C"
             const auto needsBridge = [](const std::string& m) {
                 return m.rfind("nflow.sim.", 0) == 0 || m.rfind("nflow.codegen.", 0) == 0
                     || m.rfind("nflow.ssp.", 0) == 0 || m.rfind("nflow.fmu.", 0) == 0
-                    || m == "nflow.modelica.info";
+                    || m == "nflow.modelica.info" || m == "nflow.import";
             };
             if (impl->ensureBridge && needsBridge(methodName)) {
                 impl->ensureBridge();

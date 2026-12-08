@@ -12,10 +12,10 @@ import { vi } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 //=============================================================================
-let labelSource: any;
+let fromBlock: any;
 beforeAll(async () => {
   const br = (await import('../../app/blocks-registry.js')).default;
-  labelSource = br.getDefinitions()['labelSource']?.render as any;
+  fromBlock = br.getDefinitions()['From']?.render as any;
 });
 //=============================================================================
 const ns = 'http://www.w3.org/2000/svg';
@@ -34,16 +34,16 @@ const makeBlock = (overrides: any = {}) => ({
   group: document.createElementNS(ns, 'g') as any,
   width: 50,
   height: 40,
-  params: { name: 'signal' },
+  params: { GotoTag: 'signal' },
   ...overrides,
 });
 //=============================================================================
-describe('labelSource renderer', () => {
+describe('From renderer', () => {
   test('calls renderLabelNode when present', () => {
     const helpers = makeHelpers();
     const block = makeBlock();
 
-    labelSource(block as any, helpers as any);
+    fromBlock(block as any, helpers as any);
 
     expect(helpers.renderLabelNode).toHaveBeenCalledTimes(1);
   });
@@ -51,7 +51,7 @@ describe('labelSource renderer', () => {
   test('always appends a label-node line', () => {
     const block = makeBlock();
 
-    labelSource(block as any, makeHelpers() as any);
+    fromBlock(block as any, makeHelpers() as any);
 
     expect(block.group.querySelector('line.label-node')).not.toBeNull();
   });
@@ -59,7 +59,7 @@ describe('labelSource renderer', () => {
   test('does not call renderLabelNode when helper absent', () => {
     const helpers = makeHelpers({ renderLabelNode: undefined });
     const block = makeBlock();
-    expect(() => labelSource(block as any, helpers as any)).not.toThrow();
+    expect(() => fromBlock(block as any, helpers as any)).not.toThrow();
   });
 });
 //=============================================================================

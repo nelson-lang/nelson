@@ -33,26 +33,26 @@ afterEach(() => {
 //=============================================================================
 describe('toExportsUrl', () => {
   test('rewrites a root-level library icon to its exports/ path', () => {
-    expect(toExportsUrl('http://h/x/libraries/math/gain.svg')).toBe(
-      'http://h/x/libraries/math/exports/gain.svg'
+    expect(toExportsUrl('http://h/x/libraries/math/Gain.svg')).toBe(
+      'http://h/x/libraries/math/exports/Gain.svg'
     );
   });
 
   test('leaves an already-exports path unchanged', () => {
-    const u = 'http://h/libraries/math/exports/gain.svg';
+    const u = 'http://h/libraries/math/exports/Gain.svg';
     expect(toExportsUrl(u)).toBe(u);
   });
 
   test('leaves data URIs and non-matching paths unchanged', () => {
     expect(toExportsUrl('data:image/svg+xml,<svg/>')).toBe('data:image/svg+xml,<svg/>');
-    expect(toExportsUrl('http://h/libraries/math/icons/deep/gain.svg')).toBe(
-      'http://h/libraries/math/icons/deep/gain.svg'
+    expect(toExportsUrl('http://h/libraries/math/icons/deep/Gain.svg')).toBe(
+      'http://h/libraries/math/icons/deep/Gain.svg'
     );
   });
 
   test('preserves a query suffix', () => {
-    expect(toExportsUrl('http://h/libraries/math/gain.svg?v=2')).toBe(
-      'http://h/libraries/math/exports/gain.svg?v=2'
+    expect(toExportsUrl('http://h/libraries/math/Gain.svg?v=2')).toBe(
+      'http://h/libraries/math/exports/Gain.svg?v=2'
     );
   });
 });
@@ -103,8 +103,8 @@ describe('getIcon', () => {
 describe('loadBuiltinSprite', () => {
   const SPRITE =
     '<svg xmlns="http://www.w3.org/2000/svg" style="display:none">' +
-    '<symbol id="math__gain" data-lib="math" data-name="gain.svg" viewBox="0 0 80 60" fill="#111111"><path/></symbol>' +
-    '<symbol id="source__step" data-lib="source" data-name="step.svg" viewBox="0 0 72 72"><rect id="s1" stroke="#222222"/></symbol>' +
+    '<symbol id="math__gain" data-lib="math" data-name="Gain.svg" viewBox="0 0 80 60" fill="#111111"><path/></symbol>' +
+    '<symbol id="source__step" data-lib="source" data-name="Step.svg" viewBox="0 0 72 72"><rect id="s1" stroke="#222222"/></symbol>' +
     '</svg>';
 
   test('fetches once and pre-populates the cache at exports/ URLs', async () => {
@@ -113,12 +113,12 @@ describe('loadBuiltinSprite', () => {
 
     await loadBuiltinSprite('http://h/app/../libraries/_builtin-icons.sprite.svg');
 
-    const gain = getIconSync('http://h/libraries/math/exports/gain.svg');
+    const gain = getIconSync('http://h/libraries/math/exports/Gain.svg');
     expect(gain?.ok).toBe(true);
     expect(gain?.svgEl?.getAttribute('viewBox')).toBe('0 0 80 60');
     expect(gain?.colors).toEqual({ fill: '#111111' });
 
-    const step = getIconSync('http://h/libraries/source/exports/step.svg');
+    const step = getIconSync('http://h/libraries/source/exports/Step.svg');
     expect(step?.svgEl?.querySelector('#s1')).not.toBeNull();
     expect(step?.colors).toEqual({ stroke: '#222222' });
 
@@ -147,7 +147,7 @@ describe('external library icons', () => {
     expect(externalLibraryIconPath('http://h/libraries/C:/libs/x/exports/a.svg')).toBe(
       'C:/libs/x/exports/a.svg'
     );
-    expect(externalLibraryIconPath('http://h/libraries/math/exports/gain.svg')).toBeNull();
+    expect(externalLibraryIconPath('http://h/libraries/math/exports/Gain.svg')).toBeNull();
   });
 
   test('falls back to the engine when the HTTP fetch fails', async () => {

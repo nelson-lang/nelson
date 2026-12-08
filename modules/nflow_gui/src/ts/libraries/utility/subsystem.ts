@@ -9,6 +9,8 @@
 //=============================================================================
 import { computeSubsystemPortLabelFrame } from './helpers.js';
 import { Block, Helpers } from '../types.js';
+import { subsystemPorts } from '../../utils/subsystem-ports.js';
+import { isMaskedParams } from '../../blocks/block-mask.js';
 //=============================================================================
 export function subsystem(block: Block, helpers: Helpers): void {
   const { createSvgElement, renderTeXMath, formatLabelTeX } = helpers;
@@ -26,8 +28,8 @@ export function subsystem(block: Block, helpers: Helpers): void {
     class: 'nf-block',
   });
   group.appendChild(body);
-  const inNames = Array.isArray(block.params?.externalInputs) ? block.params.externalInputs : [];
-  const outNames = Array.isArray(block.params?.externalOutputs) ? block.params.externalOutputs : [];
+  // The port names are those of the Inport / Outport blocks of the inner level.
+  const { inputs: inNames, outputs: outNames } = subsystemPorts(block);
   const inYs = Array.isArray(block.dynamicInputs)
     ? block.dynamicInputs.map((p: { y: number }) => p.y)
     : [block.height / 2];
@@ -84,11 +86,9 @@ export function subsystem(block: Block, helpers: Helpers): void {
     )
   );
 
-  // Lock icon shown when block.params.masked === true
+  // Lock icon shown when the block has a mask (params.mask is an object)
   try {
-    const isMasked = Boolean(
-      (block.params && (block.params as Record<string, unknown>).masked) === true
-    );
+    const isMasked = isMaskedParams(block.params);
     const maskGroup = createSvgElement!('g', {
       class: 'masked-indicator',
       'data-visible': isMasked ? 'true' : 'false',

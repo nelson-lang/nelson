@@ -69,7 +69,7 @@ test('enableSelection calls selectBlock when clicked without ctrl', () => {
 //=============================================================================
 test('enableSubsystemOpen dblclick and long press trigger onOpenSubsystem', (done) => {
   const group = document.createElement('g');
-  const block: any = { id: 's1', type: FieldNames.kSubsystem, group };
+  const block: any = { id: 's1', type: FieldNames.kSubSystemType, group };
   const handle = document.createElement('div');
   const ctx: any = {
     clientToSvg: (x: number, y: number) => ({ x, y }),
@@ -96,7 +96,7 @@ test('enableSubsystemOpen dblclick and long press trigger onOpenSubsystem', (don
 //=============================================================================
 test('enableScopeHover sets scopeHoverX and calls renderScope via import', () => {
   const group = document.createElement('g');
-  const block: any = { id: 'sc', type: 'scope', x: 0, group };
+  const block: any = { id: 'sc', type: 'Scope', x: 0, group };
   const ctx: any = { clientToSvg: (x: number, y: number) => ({ x, y }), state: {} };
   const h = makeInteractionHandlers(ctx);
   h.enableScopeHover(block);

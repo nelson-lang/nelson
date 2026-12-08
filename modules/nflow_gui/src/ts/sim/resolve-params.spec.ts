@@ -42,8 +42,8 @@ describe('buildDiagramAndScopeMap', () => {
 
   it('leaves a purely causal diagram without a physicalWires field', () => {
     const blocks = new Map<string, unknown>([
-      ['g', { id: 'g', type: 'gain', params: { Gain: 1 } }],
-      ['s', { id: 's', type: 'scope', params: {} }],
+      ['g', { id: 'g', type: 'Gain', params: { Gain: 1 } }],
+      ['s', { id: 's', type: 'Scope', params: {} }],
     ]);
     const state = {
       blocks,
@@ -105,6 +105,30 @@ describe('buildDiagramAndScopeMap', () => {
     expect(diagram.maxStep).toBe(0.02);
   });
 
+  it('sends a de facto standard solver name as is, with MinStep / InitialStep / ZeroCrossControl', () => {
+    const state = {
+      blocks: new Map(),
+      connections: [],
+      variables: {},
+      sampleTime: 0.01,
+      solver: 'ode15s',
+      extraRootFields: {
+        minStep: 1e-6,
+        initialStep: 1e-3,
+        zeroCrossControl: 'DisableAll',
+        unrelated: 'kept out of the run',
+      },
+    };
+
+    const { diagram } = buildDiagramAndScopeMap(state as any, { value: '10' } as any) as any;
+
+    expect(diagram.solver).toBe('ode15s'); // the engine normalizes and reports it
+    expect(diagram.minStep).toBe(1e-6);
+    expect(diagram.initialStep).toBe(1e-3);
+    expect(diagram.zeroCrossControl).toBe('DisableAll');
+    expect(diagram).not.toHaveProperty('unrelated');
+  });
+
   it('omits solver tolerances when no solver is selected (discrete)', () => {
     const state = {
       blocks: new Map(),
@@ -132,10 +156,10 @@ describe('flattenMuxDemux', () => {
       blocks: [
         { id: 's1', type: 'const' },
         { id: 's2', type: 'const' },
-        { id: 'mux1', type: 'mux' },
-        { id: 'demux1', type: 'demux' },
-        { id: 't1', type: 'display' },
-        { id: 't2', type: 'display' },
+        { id: 'mux1', type: 'Mux' },
+        { id: 'demux1', type: 'Demux' },
+        { id: 't1', type: 'Display' },
+        { id: 't2', type: 'Display' },
       ],
       connections: [
         { from: 's1', to: 'mux1', fromIndex: 0, toIndex: 0 },
@@ -168,9 +192,9 @@ describe('flattenMuxDemux', () => {
     const diagram = {
       blocks: [
         { id: 'c', type: 'const' },
-        { id: 'demux1', type: 'demux' },
-        { id: 't1', type: 'display' },
-        { id: 't2', type: 'display' },
+        { id: 'demux1', type: 'Demux' },
+        { id: 't1', type: 'Display' },
+        { id: 't2', type: 'Display' },
       ],
       connections: [
         { from: 'c', to: 'demux1', fromIndex: 0, toIndex: 0 },
@@ -191,7 +215,7 @@ describe('flattenMuxDemux', () => {
     const diagram = {
       blocks: [
         { id: 'a', type: 'const' },
-        { id: 'b', type: 'display' },
+        { id: 'b', type: 'Display' },
       ],
       connections: [{ from: 'a', to: 'b', fromIndex: 0, toIndex: 0 }],
     };
@@ -203,8 +227,8 @@ describe('flattenMuxDemux', () => {
 
 test('simulation payload retains signal labels for bus member inference', () => {
   const blocks = new Map([
-    ['source', { id: 'source', type: 'constant', inputs: 0, outputs: 1, params: { Value: 4 } }],
-    ['bus', { id: 'bus', type: 'busCreator', inputs: 1, outputs: 1, params: {} }],
+    ['source', { id: 'source', type: 'Constant', inputs: 0, outputs: 1, params: { Value: 4 } }],
+    ['bus', { id: 'bus', type: 'BusCreator', inputs: 1, outputs: 1, params: {} }],
   ]);
   const state: any = {
     blocks,

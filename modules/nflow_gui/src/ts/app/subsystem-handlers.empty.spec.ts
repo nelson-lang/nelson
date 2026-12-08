@@ -39,7 +39,7 @@ beforeEach(() => {
 test('openSubsystemFromBlock creates and opens empty subsystem when missing', async () => {
   const hostBlock: any = {
     id: 901,
-    type: FieldNames.kSubsystem,
+    type: FieldNames.kSubSystemType,
     params: {
       name: 'HostWithoutSubsys',
       subsystem: null,

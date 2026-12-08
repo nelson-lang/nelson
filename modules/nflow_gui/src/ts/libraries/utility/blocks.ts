@@ -8,16 +8,16 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 import { comment } from './comment.js';
-import { switchRenderer } from './switch.js';
-import { toggleSwitchRenderer } from './toggle-switch.js';
-import { subsystem } from './subsystem.js';
-import { muxRenderer, muxResizer } from './mux.js';
-import { demuxRenderer, demuxResizer } from './demux.js';
+import { switchRenderer } from './Switch.js';
+import { toggleSwitchRenderer } from './ManualSwitch.js';
+import { subsystem } from './SubSystem.js';
+import { muxRenderer, muxResizer } from './Mux.js';
+import { demuxRenderer, demuxResizer } from './Demux.js';
 import utilityManifest from '../../../../../nflow_blocks/libraries/utility/library.json';
 import { buildRegistryFromManifest } from '../generic-block-renderer.js';
 import type { LibraryManifest } from '../block-descriptor.js';
 //=============================================================================
-// multiportSwitch: control input on top (port 0), N data inputs on the left.
+// MultiPortSwitch: control input on top (port 0), N data inputs on the left.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function multiportSwitchResizer(blockDef: any): void {
   const n = Math.max(1, parseInt(String(blockDef.params?.DataPortCount ?? 3), 10) || 3);
@@ -73,15 +73,15 @@ const utilityManifestDefs = buildRegistryFromManifest({
 } as LibraryManifest).getDefinitions();
 export const blockDefinitions = {
   comment: { render: comment },
-  switch: { render: switchRenderer },
-  toggleSwitch: { render: toggleSwitchRenderer },
-  subsystem: { render: subsystem },
-  mux: { render: muxRenderer, resize: muxResizer },
-  demux: { render: demuxRenderer, resize: demuxResizer },
-  busCreator: { render: utilityManifestDefs['busCreator']?.render, resize: busCreatorResizer },
-  busSelector: { render: utilityManifestDefs['busSelector']?.render, resize: busSelectorResizer },
-  multiportSwitch: {
-    render: utilityManifestDefs['multiportSwitch']?.render,
+  Switch: { render: switchRenderer },
+  ManualSwitch: { render: toggleSwitchRenderer },
+  SubSystem: { render: subsystem },
+  Mux: { render: muxRenderer, resize: muxResizer },
+  Demux: { render: demuxRenderer, resize: demuxResizer },
+  BusCreator: { render: utilityManifestDefs['BusCreator']?.render, resize: busCreatorResizer },
+  BusSelector: { render: utilityManifestDefs['BusSelector']?.render, resize: busSelectorResizer },
+  MultiPortSwitch: {
+    render: utilityManifestDefs['MultiPortSwitch']?.render,
     resize: multiportSwitchResizer,
   },
 };

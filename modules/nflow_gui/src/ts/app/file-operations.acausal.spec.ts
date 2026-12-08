@@ -21,8 +21,8 @@ function resetState() {
 //=============================================================================
 test('serializeDiagram: a causal diagram gets no physicalWires field', () => {
   resetState();
-  (state.blocks as Map<string, unknown>).set('g1', { id: 'g1', type: 'gain', x: 0, y: 0 });
-  (state.blocks as Map<string, unknown>).set('s1', { id: 's1', type: 'scope', x: 0, y: 0 });
+  (state.blocks as Map<string, unknown>).set('g1', { id: 'g1', type: 'Gain', x: 0, y: 0 });
+  (state.blocks as Map<string, unknown>).set('s1', { id: 's1', type: 'Scope', x: 0, y: 0 });
   (state.connections as unknown[]).push({ from: 'g1', to: 's1', fromIndex: 0, toIndex: 0 });
   const out = serializeDiagram(state as never);
   expect('physicalWires' in out).toBe(false);
@@ -74,7 +74,7 @@ test('serializeDiagram: a sensor keeps its signal output while joining pins', ()
     acausal: true,
     physicalPins: [{ name: 'p' }, { name: 'n' }],
   });
-  (state.blocks as Map<string, unknown>).set('sc', { id: 'sc', type: 'scope', x: 0, y: 0 });
+  (state.blocks as Map<string, unknown>).set('sc', { id: 'sc', type: 'Scope', x: 0, y: 0 });
   (state.connections as unknown[]).push(
     { from: 'S1', to: 'R1', fromIndex: 0, toIndex: 0 }, // S1.a - R1.p (physical)
     { from: 'S1', to: 'sc', fromIndex: 2, toIndex: 0 } // signal out -> scope

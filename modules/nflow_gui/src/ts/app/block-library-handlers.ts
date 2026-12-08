@@ -11,6 +11,7 @@ import { state } from './state.js';
 import { buildAllBlockTemplates, getDiscoveredManifests } from './library-loader.js';
 import { getViewBox as getWorkspaceViewBox } from './workspace-handlers.js';
 import * as FieldNames from '../FieldNames.js';
+import { maskOf } from '../blocks/block-mask.js';
 import { t } from '../utils/i18n.js';
 import { pushStatus } from './status-service.js';
 import { renderTeXMath } from '../render/svg-elements.js';
@@ -563,7 +564,7 @@ export function renderBlockLibrary(): void {
     const subsystemBlocks = Array.from(state.loadedSubsystems.entries()).map(([key, spec]) => {
       const s = spec as { name?: string } | undefined;
       return {
-        type: FieldNames.kSubsystem,
+        type: FieldNames.kSubSystemType,
         label: s?.name || String(key),
         subsystemKey: key,
       } as BlockItem;
@@ -620,29 +621,22 @@ export function renderBlockLibrary(): void {
       const offset = spawnOffsetForIndex(state.spawnIndex++);
       try {
         const options: Record<string, unknown> = {};
-        if (type === FieldNames.kSubsystem && subsystemKey) {
+        if (type === FieldNames.kSubSystemType && subsystemKey) {
           const spec = state.loadedSubsystems.get(subsystemKey) as
-            | {
-                name?: string;
-                externalInputs?: unknown;
-                externalOutputs?: unknown;
-                masked?: boolean;
-                maskParameters?: Record<string, unknown>;
-              }
+            | { name?: string; [key: string]: unknown }
             | undefined;
           if (!spec) throw new Error('Subsystem spec not found');
+          // The mask of a reusable block (the root mask of its block file) goes
+          // to the placed instance's params, so it resolves its inner params
+          // (and shows the lock); its contents keep the blocks only.
+          const inner = deepClone(spec);
+          delete inner[FieldNames.kMask];
           const params: Record<string, unknown> = {
             name: spec.name,
-            externalInputs: deepClone(spec.externalInputs),
-            externalOutputs: deepClone(spec.externalOutputs),
-            subsystem: deepClone(spec),
+            subsystem: inner,
           };
-          // Restore a reusable / masked block's mask flag and parameter set so a
-          // placed instance resolves its inner params (and shows the lock).
-          if (spec.masked) params.masked = true;
-          if (spec.maskParameters && typeof spec.maskParameters === 'object') {
-            params.maskParameters = deepClone(spec.maskParameters);
-          }
+          const mask = maskOf(spec);
+          if (mask) params[FieldNames.kMask] = deepClone(mask);
           options.params = params;
         }
         const block = rendererRef?.current?.createBlock?.(

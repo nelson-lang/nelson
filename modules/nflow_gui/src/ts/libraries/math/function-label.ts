@@ -8,7 +8,8 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 export function functionLabel(type: string, value: unknown): string {
-  const fn = String(value ?? (type === 'trigFunction' ? 'sin' : 'exp'));
+  const fallback = type === 'Trigonometry' ? 'sin' : type === 'MinMax' ? 'min' : 'exp';
+  const fn = String(value ?? fallback);
   const symbols: Record<string, string> = {
     square: 'u²',
     sqrt: '√u',

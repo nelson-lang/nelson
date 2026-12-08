@@ -27,31 +27,31 @@ describe('drawIcon helpers', () => {
 
   test('drawIcon returns SVG group and contains expected children for types', () => {
     const types = [
-      'constant',
-      'step',
-      'ramp',
+      'Constant',
+      'Step',
+      'Ramp',
       'impulse',
-      'sine',
+      'Sin',
       'chirp',
-      'noise',
+      'UniformRandomNumber',
       'file',
-      'scope',
-      'saturation',
-      'rate',
-      'backlash',
+      'Scope',
+      'Saturate',
+      'RateLimiter',
+      'Backlash',
       'lpf',
       'hpf',
-      'pid',
-      'tf',
-      'dtf',
-      'zoh',
+      'PID1dof',
+      'TransferFcn',
+      'DiscreteTransferFcn',
+      'ZeroOrderHold',
       'foh',
-      'integrator',
-      'derivative',
+      'Integrator',
+      'Derivative',
       FieldNames.kDelay,
-      'ddelay',
-      'stateSpace',
-      'dstateSpace',
+      'Delay',
+      'StateSpace',
+      'DiscreteStateSpace',
       'unknown',
     ];
 
@@ -64,7 +64,7 @@ describe('drawIcon helpers', () => {
   });
 
   test('drawIcon math variants include foreignObject', () => {
-    const mathTypes = ['dtf', 'ddelay'];
+    const mathTypes = ['DiscreteTransferFcn', 'Delay'];
     mathTypes.forEach((t) => {
       const g = render.drawIcon(t, 0, 0, 22);
       const fo = g.querySelector('foreignObject');

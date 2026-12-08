@@ -65,6 +65,13 @@ export type RenderDescriptor =
   | PlotRenderDescriptor
   | ImageRenderDescriptor
   | ToggleRenderDescriptor;
+/** Declared kind of a block parameter (library manifest paramSpecs). */
+export type ParamSpec =
+  | { kind: 'expression' }
+  | { kind: 'boolean' }
+  | { kind: 'string'; allowNumber?: boolean }
+  | { kind: 'enum'; values: string[]; caseInsensitive?: boolean };
+//=============================================================================
 export interface ManifestBlock {
   type: string;
   label?: string;
@@ -75,6 +82,7 @@ export interface ManifestBlock {
   inputs?: IOPoint[];
   outputs?: IOPoint[];
   defaultParams?: Record<string, unknown> | null;
+  paramSpecs?: Record<string, ParamSpec | undefined>;
   render?: RenderDescriptor;
   // Acausal (physical) blocks: undirected pins + domain (from the library
   // manifest). Absent for causal blocks.

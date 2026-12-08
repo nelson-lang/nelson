@@ -36,8 +36,6 @@ export async function generateBlockCode(block: any, statusEl: HTMLElement | null
         hostBlock: {
           width: Number(block?.width) || undefined,
           height: Number(block?.height) || undefined,
-          externalInputs: (block?.params as any)?.externalInputs || [],
-          externalOutputs: (block?.params as any)?.externalOutputs || [],
         },
       } as any;
       if (build) writeStatus(statusEl, t('Building...'));

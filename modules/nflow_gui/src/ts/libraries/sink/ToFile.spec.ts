@@ -14,7 +14,7 @@ import path from 'path';
 let fileSink: any;
 beforeAll(async () => {
   const br = (await import('../../app/blocks-registry.js')).default;
-  fileSink = br.getDefinitions()['fileSink']?.render as any;
+  fileSink = br.getDefinitions()['ToFile']?.render as any;
 });
 //=============================================================================
 const ns = 'http://www.w3.org/2000/svg';

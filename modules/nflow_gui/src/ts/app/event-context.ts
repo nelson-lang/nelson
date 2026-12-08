@@ -17,8 +17,10 @@ import { getUpdateStatusBar, getSvg } from './workspace-handlers.js';
 export { getViewportSize } from './workspace-handlers.js';
 import { normalizeWorldPosition } from '../utils/geometry.js';
 import { pushStatus } from './status-service.js';
-import { collectExternalPorts } from '../utils/subsystem-ports.js';
+import { levelPorts } from '../utils/subsystem-ports.js';
 import * as FieldNames from '../FieldNames.js';
+import { maskOf } from '../blocks/block-mask.js';
+import { solverUsesTolerances } from '../sim/solver-names.js';
 //=============================================================================
 /** Dual-write: keeps legacy statusEl write for tests AND notifies the service. */
 export function _setStatus(
@@ -77,29 +79,25 @@ export const buildSubsystemSpec = (data: any, fallbackName = 'Subsystem') => {
   const connections = Array.isArray(data?.connections) ? deepClone(data.connections) : [];
   if (!blocks.length) throw new Error('Subsystem YAML has no blocks');
   const name = String(data?.name || fallbackName).trim() || fallbackName;
-  const externalInputs = collectExternalPorts(blocks, FieldNames.kLabelSource);
-  const externalOutputs = collectExternalPorts(blocks, FieldNames.kLabelSink);
-  if (!externalInputs.length && !externalOutputs.length) {
-    throw new Error("No external ports found. Mark label blocks with 'Is external port'");
+  // A reusable block needs ports: its Inport / Outport blocks.
+  const ports = levelPorts(blocks);
+  if (!ports.inputs.length && !ports.outputs.length) {
+    throw new Error('No ports found. Add Inport or Outport blocks');
   }
   const spec: { name: string; [key: string]: unknown } = {
     name,
     blocks,
     connections,
-    externalInputs,
-    externalOutputs,
   };
   // Carry the inner physical wires (acausal / physical-pin nets) so an acausal
   // sub-circuit stored in a reusable subsystem keeps its connections.
   if (Array.isArray(data?.physicalWires) && data.physicalWires.length) {
     spec.physicalWires = deepClone(data.physicalWires);
   }
-  // Carry a reusable / masked block's mask flag and parameter set so it
+  // Carry a reusable block's mask (the root mask of its block file) so it
   // round-trips when placed from the loaded-subsystems palette.
-  if (data?.masked) spec.masked = true;
-  if (data?.maskParameters && typeof data.maskParameters === 'object') {
-    spec.maskParameters = deepClone(data.maskParameters);
-  }
+  const mask = maskOf(data);
+  if (mask) spec[FieldNames.kMask] = deepClone(mask);
   return spec;
 };
 //=============================================================================
@@ -193,22 +191,12 @@ export function setSimStopFcnInput(el: HTMLTextAreaElement | null) {
   simStopFcnInput = el;
 }
 //=============================================================================
-// The relTol/absTol/maxStep fields only apply to the variable-step (CVODES)
-// solvers; hide them for the fixed-step / discrete choices.
-function isVariableSolver(name: string | undefined): boolean {
-  return (
-    name === 'ode45' ||
-    name === 'variableStiff' ||
-    name === 'variableNonstiff' ||
-    name === 'cvodesBdf' ||
-    name === 'cvodesAdams' ||
-    name === 'dae'
-  );
-}
-//=============================================================================
+// The relTol/absTol/maxStep fields only apply to the variable-step solvers
+// (the solver that runs the name, see solver-names.ts); hide them for the
+// fixed-step / discrete choices.
 export function updateSolverToleranceVisibility(solver: string | undefined) {
   if (solverToleranceGroup) {
-    solverToleranceGroup.style.display = isVariableSolver(solver) ? '' : 'none';
+    solverToleranceGroup.style.display = solverUsesTolerances(solver) ? '' : 'none';
   }
 }
 //=============================================================================

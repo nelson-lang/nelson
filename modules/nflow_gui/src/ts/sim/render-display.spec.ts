@@ -13,7 +13,7 @@ import { formatDisplayValue, renderDisplay } from './render-display';
 const ns = 'http://www.w3.org/2000/svg';
 const makeDisplayBlock = (overrides: any = {}) => ({
   id: 'disp1',
-  type: 'display',
+  type: 'Display',
   group: document.createElementNS(ns, 'g') as any,
   width: 120,
   height: 60,

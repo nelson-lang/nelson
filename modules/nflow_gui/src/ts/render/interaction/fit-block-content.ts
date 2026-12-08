@@ -11,8 +11,8 @@
 import { measureUserFuncTex } from '../svg-elements.js';
 
 const formulas: Record<string, string> = {
-  constant: '.nf-constant-formula',
-  gain: '.nf-gain-formula',
+  Constant: '.nf-constant-formula',
+  Gain: '.nf-gain-formula',
 };
 
 export function canFitBlockContent(block: any): boolean {
@@ -52,7 +52,7 @@ export function fitBlockToContent(block: any): boolean {
     const contentWidth = measured?.w || Math.max(0, ...natural);
     if (!contentWidth) return false;
     const contentHeight = measured?.h || 20;
-    width = Math.max(40, Math.ceil((contentWidth + 20) / (block.type === 'gain' ? 0.6 : 1)));
+    width = Math.max(40, Math.ceil((contentWidth + 20) / (block.type === 'Gain' ? 0.6 : 1)));
     height = Math.max(40, Math.ceil(contentHeight + 20));
   }
   block.resizeHandle.dispatchEvent(

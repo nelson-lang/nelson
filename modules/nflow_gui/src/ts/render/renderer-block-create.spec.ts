@@ -73,7 +73,7 @@ describe('makeBlockCreation', () => {
     });
 
     test('removes the default input from an output-only subsystem', () => {
-      (templatesMod.blockTemplates as any).subsystem = {
+      (templatesMod.blockTemplates as any).SubSystem = {
         width: 120,
         height: 80,
         inputs: [{ x: 0, y: 40, side: 'left' }],
@@ -84,19 +84,22 @@ describe('makeBlockCreation', () => {
       const ctx = makeCtx();
       const { createBlock } = makeBlockCreation(ctx as any);
 
-      const block = createBlock('subsystem', 0, 0, {
+      const block = createBlock('SubSystem', 0, 0, {
         id: 'output-only',
         params: {
           subsystem: {
-            externalInputs: [],
-            externalOutputs: [{ id: 'out1' }, { id: 'out2' }],
+            blocks: [
+              { id: 'out1', type: 'Outport', params: { Port: 1 } },
+              { id: 'out2', type: 'Outport', params: { Port: 2 } },
+            ],
+            connections: [],
           },
         },
       });
 
       expect(block.ports.filter((port: any) => port.type === 'in')).toHaveLength(0);
       expect(block.ports.filter((port: any) => port.type === 'out')).toHaveLength(2);
-      delete (templatesMod.blockTemplates as any).subsystem;
+      delete (templatesMod.blockTemplates as any).SubSystem;
     });
 
     test('returns null when state is locked', () => {

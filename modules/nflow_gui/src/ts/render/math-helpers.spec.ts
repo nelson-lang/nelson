@@ -45,13 +45,15 @@ describe('math-helpers', () => {
   });
 
   test('getAutoMathConfig for different block types', () => {
-    expect(helpers.getAutoMathConfig({ type: 'expression' })).toMatchObject({
+    expect(helpers.getAutoMathConfig({ type: 'Fcn' })).toMatchObject({
       className: '.nf-userfunc-formula',
     });
-    expect(helpers.getAutoMathConfig({ type: 'tf' })).toMatchObject({
+    expect(helpers.getAutoMathConfig({ type: 'TransferFcn' })).toMatchObject({
       className: '.nf-tf-formula',
     });
-    expect(helpers.getAutoMathConfig({ type: 'dtf' })).toMatchObject({ className: '.dtf-math' });
+    expect(helpers.getAutoMathConfig({ type: 'DiscreteTransferFcn' })).toMatchObject({
+      className: '.dtf-math',
+    });
     expect(helpers.getAutoMathConfig({ type: 'unknown' })).toBeNull();
   });
 

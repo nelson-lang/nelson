@@ -205,7 +205,7 @@ test('keyboard block movement allows signed world coordinates', () => {
 test('codegen payload ignores circular renderer state', () => {
   const block: any = {
     id: 'gain',
-    type: 'gain',
+    type: 'Gain',
     x: 21,
     y: 39,
     params: { Gain: 'k' },
@@ -235,7 +235,7 @@ test('codegen payload ignores circular renderer state', () => {
   expect(payload.variables).toEqual({ k: 2 });
   expect(payload.blocks[0]).toEqual({
     id: 'gain',
-    type: 'gain',
+    type: 'Gain',
     x: 21,
     y: 39,
     rotation: 0,

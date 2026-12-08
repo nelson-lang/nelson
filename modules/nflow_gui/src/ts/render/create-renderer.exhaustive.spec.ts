@@ -84,7 +84,7 @@ test('exhaustive: call every public renderer API and simulate interactions', asy
     onConnectionError: () => {},
   });
 
-  const a = renderer.createBlock('constant', 10, 10, { id: 'A', params: { value: 1 } });
+  const a = renderer.createBlock('Constant', 10, 10, { id: 'A', params: { value: 1 } });
   const b = renderer.createBlock(FieldNames.kGain, 150, 10, { id: 'B', params: { gain: 2 } });
   const c = renderer.createBlock('comment', 300, 10, { id: 'C', params: { commentText: 'hello' } });
   expect(a).toBeTruthy();

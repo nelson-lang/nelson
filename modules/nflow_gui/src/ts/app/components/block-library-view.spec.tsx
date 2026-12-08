@@ -30,18 +30,18 @@ test('filters blocks by type, label, or category', () => {
     {
       id: 'sources',
       title: 'Sources',
-      blocks: [{ type: 'sine', label: 'Sine Wave' }],
+      blocks: [{ type: 'Sin', label: 'Sine Wave' }],
     },
     {
       id: 'math',
       title: 'Math Operations',
-      blocks: [{ type: 'gain', label: 'Gain' }],
+      blocks: [{ type: 'Gain', label: 'Gain' }],
     },
   ]);
 
   expect(filterBlockLibraryView(container, 'GÁIN')).toBe(1);
-  expect(container.querySelector<HTMLElement>('[data-type="gain"]')?.hidden).toBe(false);
-  expect(container.querySelector<HTMLElement>('[data-type="sine"]')?.hidden).toBe(true);
+  expect(container.querySelector<HTMLElement>('[data-type="Gain"]')?.hidden).toBe(false);
+  expect(container.querySelector<HTMLElement>('[data-type="Sin"]')?.hidden).toBe(true);
   expect(filterBlockLibraryView(container, 'missing')).toBe(0);
   expect(document.getElementById('blockLibraryEmpty')?.hidden).toBe(false);
 });
@@ -53,7 +53,7 @@ test('temporary search expansion does not replace the saved group state', () => 
     {
       id: 'sources',
       title: 'Sources',
-      blocks: [{ type: 'sine', label: 'Sine Wave' }],
+      blocks: [{ type: 'Sin', label: 'Sine Wave' }],
     },
   ]);
   const group = container.querySelector<HTMLDetailsElement>('details.tool-group')!;

@@ -10,7 +10,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, test, expect } from 'vitest';
 import {
-  desiredPortCounts,
+  instancePortCount,
   actualPortCounts,
   portCountsChanged,
   survivingConnections,
@@ -22,49 +22,99 @@ const ports = (inputs: number, outputs: number) => [
   ...Array.from({ length: outputs }, (_, index) => ({ type: 'out', index })),
 ];
 //=============================================================================
-describe('desiredPortCounts', () => {
+describe('instancePortCount', () => {
   test('mux: inputs follow the Inputs param, one output', () => {
-    expect(desiredPortCounts({ type: 'mux', params: { Inputs: 4 } })).toEqual({
+    expect(instancePortCount({ type: 'Mux', params: { Inputs: 4 } })).toEqual({
       inputs: 4,
       outputs: 1,
     });
   });
   test('stringConcatenate: inputs follow the Inputs param (default 2)', () => {
-    expect(desiredPortCounts({ type: 'stringConcatenate', params: { Inputs: 3 } })).toEqual({
+    expect(instancePortCount({ type: 'stringConcatenate', params: { Inputs: 3 } })).toEqual({
       inputs: 3,
       outputs: 1,
     });
-    expect(desiredPortCounts({ type: 'stringConcatenate', params: {} })).toEqual({
+    expect(instancePortCount({ type: 'stringConcatenate', params: {} })).toEqual({
       inputs: 2,
       outputs: 1,
     });
   });
   test('demux: outputs follow the Outputs param, one input', () => {
-    expect(desiredPortCounts({ type: 'demux', params: { Outputs: 3 } })).toEqual({
+    expect(instancePortCount({ type: 'Demux', params: { Outputs: 3 } })).toEqual({
       inputs: 1,
       outputs: 3,
     });
   });
   test('sum: inputs are the sign count', () => {
-    expect(desiredPortCounts({ type: 'sum', params: { Inputs: '+-+' } })).toEqual({
+    expect(instancePortCount({ type: 'Sum', params: { Inputs: '+-+' } })).toEqual({
       inputs: 3,
       outputs: 1,
     });
-    expect(desiredPortCounts({ type: 'sum', params: { Inputs: '++' } })?.inputs).toBe(2);
+    expect(instancePortCount({ type: 'Sum', params: { Inputs: '++' } })?.inputs).toBe(2);
+  });
+  test('Logic: NOT has one input, the other operators follow Inputs', () => {
+    expect(instancePortCount({ type: 'Logic', params: { Operator: 'NOT' } })).toEqual({
+      inputs: 1,
+      outputs: 1,
+    });
+    expect(instancePortCount({ type: 'Logic', params: { Operator: 'AND' } })?.inputs).toBe(2);
+    expect(
+      instancePortCount({ type: 'Logic', params: { Operator: 'XOR', Inputs: '3' } })?.inputs
+    ).toBe(3);
+  });
+  test('MinMax follows Inputs (one input by default)', () => {
+    expect(instancePortCount({ type: 'MinMax', params: {} })).toEqual({ inputs: 1, outputs: 1 });
+    expect(instancePortCount({ type: 'MinMax', params: { Inputs: '3' } })?.inputs).toBe(3);
+  });
+  test('Lookup_n-D takes one input per table dimension', () => {
+    expect(instancePortCount({ type: 'Lookup_n-D', params: {} })?.inputs).toBe(2);
+    expect(
+      instancePortCount({ type: 'Lookup_n-D', params: { NumberOfTableDimensions: 1 } })?.inputs
+    ).toBe(1);
   });
   test('multiportSwitch: one control input plus the data inputs', () => {
-    expect(desiredPortCounts({ type: 'multiportSwitch', params: { DataPortCount: 3 } })).toEqual({
+    expect(instancePortCount({ type: 'MultiPortSwitch', params: { DataPortCount: 3 } })).toEqual({
       inputs: 4,
       outputs: 1,
     });
   });
   test('non-structural blocks return null', () => {
-    expect(desiredPortCounts({ type: 'gain', params: { Gain: 2 } })).toBeNull();
-    expect(desiredPortCounts({ type: 'scope', params: {} })).toBeNull();
+    expect(instancePortCount({ type: 'Gain', params: { Gain: 2 } })).toBeNull();
+    expect(instancePortCount({ type: 'Scope', params: {} })).toBeNull();
   });
   test('clamps to sane minimums', () => {
-    expect(desiredPortCounts({ type: 'mux', params: { Inputs: 0 } })?.inputs).toBe(1);
-    expect(desiredPortCounts({ type: 'sum', params: { Inputs: '' } })?.inputs).toBe(1);
+    expect(instancePortCount({ type: 'Mux', params: { Inputs: 0 } })?.inputs).toBe(1);
+    expect(instancePortCount({ type: 'Sum', params: { Inputs: '' } })?.inputs).toBe(1);
+  });
+  test('discreteIntegrator: reset and x0 inputs, saturation and state outputs', () => {
+    expect(instancePortCount({ type: 'DiscreteIntegrator', params: {} })).toEqual({
+      inputs: 1,
+      outputs: 1,
+    });
+    expect(
+      instancePortCount({
+        type: 'DiscreteIntegrator',
+        params: {
+          ExternalReset: 'sampled level',
+          InitialConditionSource: 'external',
+          ShowSaturationPort: true,
+          ShowStatePort: 'on',
+        },
+      })
+    ).toEqual({ inputs: 3, outputs: 3 });
+  });
+  test('delay: d, enable, reset and x0 inputs follow the parameters', () => {
+    expect(instancePortCount({ type: 'Delay', params: { DelayLength: 4 } })).toEqual({
+      inputs: 1,
+      outputs: 1,
+    });
+    expect(
+      instancePortCount({
+        type: 'Delay',
+        params: { DelayLengthSource: 'Input port', ExternalReset: 'Rising', ShowEnablePort: true },
+      })
+    ).toEqual({ inputs: 4, outputs: 1 });
+    expect(portCountsChanged({ type: 'Delay', params: {}, ports: ports(1, 1) })).toBe(false);
   });
 });
 //=============================================================================
@@ -79,17 +129,17 @@ describe('actualPortCounts', () => {
 //=============================================================================
 describe('portCountsChanged', () => {
   test('true when the param count differs from the rendered ports', () => {
-    expect(portCountsChanged({ type: 'mux', params: { Inputs: 4 }, ports: ports(2, 1) })).toBe(
+    expect(portCountsChanged({ type: 'Mux', params: { Inputs: 4 }, ports: ports(2, 1) })).toBe(
       true
     );
   });
   test('false when they already match', () => {
-    expect(portCountsChanged({ type: 'mux', params: { Inputs: 2 }, ports: ports(2, 1) })).toBe(
+    expect(portCountsChanged({ type: 'Mux', params: { Inputs: 2 }, ports: ports(2, 1) })).toBe(
       false
     );
   });
   test('false for non-structural blocks', () => {
-    expect(portCountsChanged({ type: 'gain', params: { Gain: 9 }, ports: ports(1, 1) })).toBe(
+    expect(portCountsChanged({ type: 'Gain', params: { Gain: 9 }, ports: ports(1, 1) })).toBe(
       false
     );
   });
