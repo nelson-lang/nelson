@@ -3,7 +3,7 @@
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>en_US</language>
   <keyword>open_system</keyword>
-  <short_description>Open the nflow editor on a model, a model file, or an SSP archive.</short_description>
+  <short_description>Open the nflow editor on a model, a model file, or a file that an importer converts to a model.</short_description>
   <syntax>
     <syntax_item>open_system(name)</syntax_item>
     <syntax_item>open_system(handle)</syntax_item>
@@ -20,13 +20,12 @@
     </param_input_item>
     <param_input_item>
       <param_name>file</param_name>
-      <param_description>a character vector: the path to a <b>.nflow</b> model file, or to an <b>.ssp</b> (System Structure and Parameterization) archive or an <b>.ssd</b> system structure description.</param_description>
+      <param_description>a character vector: the path to a <b>.nflow</b> model file, or to a file of another format whose extension has a registered importer (see <b>NFlow.registerImporter</b>), for example an <b>.ssp</b> (System Structure and Parameterization) archive or an <b>.ssd</b> system structure description.</param_description>
     </param_input_item>
   </param_input>
   <description>
     <p><b>open_system</b> opens the nflow editor on a model. A model already loaded in memory (by name or handle) is snapshotted to a file and opened; a <b>.nflow</b> file is opened directly.</p>
-    <p>When the argument is an <b>.ssp</b> archive or an <b>.ssd</b> description, it is not a diagram: it is first imported with <b
-      >NFlow.ssp.import</b> (see <b>NFlow.ssp.import</b>: its components are wired by connector name and written to a runnable <b>.nflow</b> model) and the resulting model is opened. This lets an SSP composition be opened in the editor in one step.</p>
+    <p>A file with another extension is not a diagram: the importer registered for its extension with <b>NFlow.registerImporter</b> converts it to a <b>.nflow</b> model, written to a folder of <b>tempdir()</b> named after the file, and that model is opened. The <b>nflow_ssp</b> module registers the importer of <b>.ssp</b> archives and <b>.ssd</b> descriptions: it calls <b>NFlow.ssp.import</b>, which wires the components by connector name into a runnable model. This lets an SSP composition be opened in the editor in one step.</p>
     <p>The editor works on the snapshot it was opened with; script-side mutations made while the window is open are not streamed live to it.</p>
   </description>
   <used_function />
@@ -40,10 +39,11 @@ open_system(ssd);]]></example_item_data>
     </example_item>
   </examples>
   <see_also>
+    <see_also_item><link linkend="${nflow_engine}NFlow.registerImporter">NFlow.registerImporter</link></see_also_item>
     <see_also_item><link linkend="${nflow_ssp}NFlow.ssp.import">NFlow.ssp.import</link></see_also_item>
     <see_also_item><link linkend="${nflow_ssp}NFlow.ssp.info">NFlow.ssp.info</link></see_also_item>
     <see_also_item><link linkend="${nflow_engine}sim">sim</link></see_also_item>
   </see_also>
-  <history><history_item><history_version>2.0.0</history_version><history_description>open_system accepts an .ssp archive (imported then opened)</history_description></history_item><history_item><history_version>2.1.0</history_version><history_description>open_system also accepts an .ssd description (SSP 1.0 or 2.0)</history_description></history_item></history>
+  <history><history_item><history_version>2.0.0</history_version><history_description>open_system accepts an .ssp archive (imported then opened)</history_description></history_item><history_item><history_version>2.1.0</history_version><history_description>open_system also accepts an .ssd description (SSP 1.0 or 2.0)</history_description></history_item><history_item><history_version>2.0.0</history_version><history_description>files of other formats go through the importer registry (NFlow.registerImporter)</history_description></history_item></history>
   <authors><author_item>Allan CORNET</author_item></authors>
 </xmldoc>

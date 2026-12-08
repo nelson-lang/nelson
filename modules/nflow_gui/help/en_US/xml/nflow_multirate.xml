@@ -21,17 +21,17 @@
     <p>
       <b>Related blocks</b>
     </p>
-    <p>The <b>rateTransition</b> block is a dedicated sample-and-hold primitive for crossing between two rates at a signal boundary; a per-block <b>SampleTime</b> sets a block's own rate directly.</p>
+    <p>The <b>RateTransition</b> block is a dedicated sample-and-hold primitive for crossing between two rates at a signal boundary; a per-block <b>SampleTime</b> sets a block's own rate directly.</p>
     <p>
       <b>Current scope</b>
     </p>
-    <p>Sub-rate scheduling applies to top-level blocks that hold state between updates (their held output follows from the state). A <b>SampleTime</b> that cannot be honored is reported as an error rather than applied silently: one that is not an integer multiple of the base step, one on a stateless feedthrough block, and one on a block nested inside a subsystem (multi-rate covers only top-level blocks). Code generation honors a per-block <b>SampleTime</b> on <b>unitDelay</b> and <b>difference</b> (the generated C/Rust gates the state advance on the major-step index), and the discrete blocks with their own <b>Ts</b> (zoh, ddelay, dtf, dstateSpace, foh) self-schedule in the generated code; a <b>SampleTime</b> on any other block type is rejected rather than silently ignored. Not yet covered: automatic sample-time propagation across the graph, and output sample-and-hold for stateless feedthrough blocks.</p>
+    <p>Sub-rate scheduling applies to top-level blocks that hold state between updates (their held output follows from the state). A <b>SampleTime</b> that cannot be honored is reported as an error rather than applied silently: one that is not an integer multiple of the base step, one on a stateless feedthrough block, and one on a block nested inside a subsystem (multi-rate covers only top-level blocks). Code generation honors a per-block <b>SampleTime</b> on <b>UnitDelay</b> and <b>difference</b> (the generated C/Rust gates the state advance on the major-step index), and the discrete blocks with their own <b>Ts</b> (ZeroOrderHold, Delay, DiscreteTransferFcn, DiscreteStateSpace, foh) self-schedule in the generated code; a <b>SampleTime</b> on any other block type is rejected rather than silently ignored. Not yet covered: automatic sample-time propagation across the graph, and output sample-and-hold for stateless feedthrough blocks.</p>
   </description>
   <used_function/>
   <bibliography/>
   <see_also>
-    <see_also_item><link linkend="${nflow_blocks}discrete/rateTransition">rateTransition</link></see_also_item>
-    <see_also_item><link linkend="${nflow_blocks}discrete/unitDelay">unitDelay</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}discrete/RateTransition">RateTransition</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}discrete/UnitDelay">UnitDelay</link></see_also_item>
     <see_also_item><link linkend="${nflow_engine}sim">sim</link></see_also_item>
   </see_also>
   <history>

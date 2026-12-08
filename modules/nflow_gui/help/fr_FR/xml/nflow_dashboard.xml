@@ -3,26 +3,26 @@
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>fr_FR</language>
   <keyword>nflow_dashboard</keyword>
-  <keyword_alias>block:dashboardScope</keyword_alias>
-  <keyword_alias>block:dashboardDisplay</keyword_alias>
-  <keyword_alias>block:dashboardEdit</keyword_alias>
-  <keyword_alias>block:dashboardGauge</keyword_alias>
-  <keyword_alias>block:dashboardHalfGauge</keyword_alias>
-  <keyword_alias>block:dashboardKnob</keyword_alias>
-  <keyword_alias>block:dashboardLamp</keyword_alias>
-  <keyword_alias>block:dashboardLinearGauge</keyword_alias>
-  <keyword_alias>block:dashboardMultiStateImage</keyword_alias>
-  <keyword_alias>block:dashboardPushButton</keyword_alias>
-  <keyword_alias>block:dashboardQuarterGauge</keyword_alias>
-  <keyword_alias>block:dashboardRadioButton</keyword_alias>
-  <keyword_alias>block:dashboardRockerSwitch</keyword_alias>
-  <keyword_alias>block:dashboardRotarySwitch</keyword_alias>
-  <keyword_alias>block:dashboardSlider</keyword_alias>
-  <keyword_alias>block:dashboardSliderSwitch</keyword_alias>
-  <keyword_alias>block:dashboardToggleSwitch</keyword_alias>
-  <keyword_alias>block:dashboardCallbackButton</keyword_alias>
-  <keyword_alias>block:dashboardCheckBox</keyword_alias>
-  <keyword_alias>block:dashboardComboBox</keyword_alias>
+  <keyword_alias>block:DashboardScope</keyword_alias>
+  <keyword_alias>block:DashboardDisplay</keyword_alias>
+  <keyword_alias>block:Edit</keyword_alias>
+  <keyword_alias>block:Gauge</keyword_alias>
+  <keyword_alias>block:HalfGauge</keyword_alias>
+  <keyword_alias>block:Knob</keyword_alias>
+  <keyword_alias>block:Lamp</keyword_alias>
+  <keyword_alias>block:LinearGauge</keyword_alias>
+  <keyword_alias>block:MultiStateImage</keyword_alias>
+  <keyword_alias>block:PushButton</keyword_alias>
+  <keyword_alias>block:QuarterGauge</keyword_alias>
+  <keyword_alias>block:RadioButton</keyword_alias>
+  <keyword_alias>block:RockerSwitch</keyword_alias>
+  <keyword_alias>block:RotarySwitch</keyword_alias>
+  <keyword_alias>block:Slider</keyword_alias>
+  <keyword_alias>block:SliderSwitch</keyword_alias>
+  <keyword_alias>block:ToggleSwitch</keyword_alias>
+  <keyword_alias>block:CallbackButton</keyword_alias>
+  <keyword_alias>block:CheckBox</keyword_alias>
+  <keyword_alias>block:ComboBox</keyword_alias>
   <short_description>Surveiller et régler les simulations NFlow avec des blocs Dashboard interactifs.</short_description>
   <syntax>
     <syntax_item>Bibliothèque Dashboard : affichages, contrôles, liaisons et actions de rappel</syntax_item>
