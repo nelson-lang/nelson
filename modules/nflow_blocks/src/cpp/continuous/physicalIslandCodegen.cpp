@@ -81,8 +81,8 @@ namespace NFlow {
                 switch (c.kind) {
                 case Kind::Resistor:
                     line("  { double nf_i = ((" + ea + ") - (" + eb + ")) / "
-                        + fmt(flooredResistance(c.value)) + ";"
-                        + " kcl[" + a + "] += nf_i; kcl[" + b + "] -= nf_i; }");
+                        + fmt(flooredResistance(c.value)) + ";" + " kcl[" + a + "] += nf_i; kcl["
+                        + b + "] -= nf_i; }");
                     break;
                 case Kind::Conductor:
                     line("  { double nf_i = ((" + ea + ") - (" + eb + ")) * " + fmt(c.value) + ";"
@@ -399,8 +399,8 @@ namespace NFlow {
                 switch (c.kind) {
                 case Kind::Resistor:
                     line("  { let nf_i = ((" + ea + ") - (" + eb + ")) / "
-                        + fmt(flooredResistance(c.value)) + ";"
-                        + " kcl[" + a + "] += nf_i; kcl[" + b + "] -= nf_i; }");
+                        + fmt(flooredResistance(c.value)) + ";" + " kcl[" + a + "] += nf_i; kcl["
+                        + b + "] -= nf_i; }");
                     break;
                 case Kind::Conductor:
                     line("  { let nf_i = ((" + ea + ") - (" + eb + ")) * " + fmt(c.value) + ";"

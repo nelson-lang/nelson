@@ -19,7 +19,11 @@
 skip_testsuite(~__nflow_fmi_available__(), 'nflow_fmi runtime not available');
 %=============================================================================
 examplesDir = fullfile(modulepath('nflow_fmi'), 'examples');
-fmus = {fullfile(examplesDir, 'Feedthrough.fmu'), fullfile(examplesDir, 'Feedthrough_fmi2.fmu')};
+fmus = {fullfile(examplesDir, 'Feedthrough.fmu')};
+% The bundled FMI 2.0 Feedthrough has no Linux / macOS ARM64 binary.
+if ~nflow_fmi_skip_bundled_fmi2_runtime()
+  fmus{end + 1} = fullfile(examplesDir, 'Feedthrough_fmi2.fmu');
+end
 for f = 1:numel(fmus)
   fmuParams = struct('path', fmus{f}, ...
     'inputNames', {{'Float64_continuous_input'}}, ...
