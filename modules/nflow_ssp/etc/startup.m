@@ -10,4 +10,8 @@
 % nflow_ssp reads, validates and writes SSP 1.0 and 2.0 system structures.
 addpath(modulepath('nflow_ssp', 'functions'), '-begin', '-frozen');
 addgateway(modulepath('nflow_ssp', 'builtin'), 'nflow_ssp');
+% SSP packages and descriptions open through the NFlow importer registry
+% (open_system, load_system, uiopen, file associations, Import menu).
+NFlow.registerImporter('.ssp', @NFlow.ssp.internal.importer, 'Description', 'SSP package', 'Module', 'nflow_ssp');
+NFlow.registerImporter('.ssd', @NFlow.ssp.internal.importer, 'Description', 'SSP system structure description', 'Module', 'nflow_ssp');
 %=============================================================================

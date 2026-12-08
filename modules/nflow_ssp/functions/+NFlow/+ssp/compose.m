@@ -17,7 +17,8 @@ function sspPath = compose(sspFile, components, connections)
   %       .model  path to a .nflow model, exported to an FMI 3.0 FMU
   %   connections (optional) : struct array with fields
   %       .startElement .startConnector .endElement .endConnector
-  %       (connectors are the models' external port names; an empty
+  %       (connectors are the port names of the models, the names of their
+  %       Inport and Outport blocks; an empty
   %       element names a connector of the composition itself)
   %
   %   Each model is exported to an FMU and becomes a component of a
@@ -50,23 +51,23 @@ function sspPath = compose(sspFile, components, connections)
     ins{end + 1} = inNames; %#ok<AGROW>
     outs{end + 1} = outNames; %#ok<AGROW>
   end
-  % Connectors of the composition are Inports and Outports.
+  % Connectors of the composition are Inport and Outport blocks, numbered by
+  % Port in the order of their first use.
   wires = {};
   ports = {};
   for i = 1:numel(connections)
     cn = connections(i);
     [fromId, fromIndex, blocks, ports] = endPoint(char(cn.startElement), char(cn.startConnector), ...
-      'labelSource', names, outs, blocks, ports);
+      'Inport', names, outs, blocks, ports);
     [toId, toIndex, blocks, ports] = endPoint(char(cn.endElement), char(cn.endConnector), ...
-      'labelSink', names, ins, blocks, ports);
+      'Outport', names, ins, blocks, ports);
     if ~isempty(fromId) && ~isempty(toId)
       wires{end + 1} = struct('from', fromId, 'fromIndex', fromIndex, 'to', toId, 'toIndex', toIndex); %#ok<AGROW>
     end
   end
   [~, sysName] = fileparts(sspFile);
   model = struct('version', '1.0.0', 'format', 'nflow-3', 'name', sysName, 'blocks', {blocks}, ...
-    'connections', {wires}, 'externalInputs', {{}}, 'externalOutputs', {{}}, ...
-    'sampleTime', 0.01, 'runtime', 10, 'solver', 'discrete');
+    'connections', {wires}, 'sampleTime', 0.01, 'runtime', 10, 'solver', 'discrete');
   file = fullfile(staging, [regexprep(sysName, '[^A-Za-z0-9_]', '_'), '.nflow']);
   fid = fopen(file, 'wt');
   fwrite(fid, jsonencode(model));
@@ -105,10 +106,12 @@ function [id, index, blocks, ports] = endPoint(element, connector, portType, nam
     key = [portType, ':', connector];
     if ~any(strcmp(ports, key))
       ports{end + 1} = key;
+      number = sum(startsWith(ports, [portType, ':']));
+      isOut = strcmp(portType, 'Outport');
       blocks{end + 1} = struct('id', ['port_', portType, '_', connector], 'type', portType, ...
-        'inputs', double(strcmp(portType, 'labelSink')), 'outputs', double(strcmp(portType, 'labelSource')), ...
-        'x', 40 + 360 * double(strcmp(portType, 'labelSink')), 'y', 40 * numel(ports), ...
-        'params', struct('name', connector, 'GotoTag', connector, 'isExternalPort', true));
+        'inputs', double(isOut), 'outputs', double(~isOut), ...
+        'x', 40 + 360 * double(isOut), 'y', 40 * numel(ports), ...
+        'params', struct('name', connector, 'Port', number));
     end
     id = ['port_', portType, '_', connector];
     return

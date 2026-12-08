@@ -130,7 +130,7 @@ assert_istrue(any(strcmp({report.code}, 'modelReference')));
 assert_istrue(isfile([work, '/parent_ref_C.nflow']));
 m = jsondecode(fileread(q1));
 types = blockTypes(m);
-assert_isequal(sum(strcmp(types, 'modelReference')), 1);
+assert_isequal(sum(strcmp(types, 'ModelReference')), 1);
 assert_isapprox(lastValue(sim(q1), 'y'), 4, 1e-12);
 % Export: the referenced model is a package component.
 qOut = [work, '/parent_out.ssp'];

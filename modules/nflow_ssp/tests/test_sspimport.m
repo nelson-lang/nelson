@@ -91,15 +91,15 @@ for i = 1:numel(m.blocks)
   ids{i} = b.id;
   types{i} = b.type;
 end
-assert_isequal(sum(strcmp(types, 'labelSource')), 3);
-assert_isequal(sum(strcmp(types, 'labelSink')), 4);
-assert_isequal(sum(strcmp(types, 'toWorkspace')), 4);
+assert_isequal(sum(strcmp(types, 'Inport')), 3);
+assert_isequal(sum(strcmp(types, 'Outport')), 4);
+assert_isequal(sum(strcmp(types, 'ToWorkspace')), 4);
 b = NFlow.cellOrArrayElement(m.blocks, find(strcmp(ids, 'u'), 1));
 assert_isequal(b.params.Unit, 'degC');
 assert_isequal(b.params.Port, 1);
 assert_isequal(b.params.DataType, 'double');
 b = NFlow.cellOrArrayElement(m.blocks, find(strcmp(ids, 'ssp_unit'), 1));
-assert_isequal(b.type, 'unitConversion');
+assert_isequal(b.type, 'UnitConversion');
 assert_isequal(b.params.sspRole, 'UnitConversion');
 assert_isequal(b.params.InputUnit, 'degC');
 assert_isequal(b.params.OutputUnit, 'K');
@@ -107,7 +107,8 @@ b = NFlow.cellOrArrayElement(m.blocks, find(strcmp(ids, 'ssp_gain'), 1));
 assert_isequal(b.params.Gain, 2);
 assert_isequal(b.params.sspRole, 'LinearTransformation');
 b = NFlow.cellOrArrayElement(m.blocks, find(strcmp(ids, 'ssp_mapping'), 1));
-assert_isequal(b.type, 'lookup1D');
+assert_isequal(b.type, 'Lookup_n-D');
+assert_isequal(b.params.NumberOfTableDimensions, 1);
 assert_isequal(b.params.BreakpointsForDimension1(:)', [0, 1]);
 assert_isequal(b.params.Table(:)', [5, 7]);
 assert_isequal(b.params.InterpMethod, 'Nearest');
@@ -143,7 +144,7 @@ ids = {};
 for i = 1:numel(m.blocks)
   b = NFlow.cellOrArrayElement(m.blocks, i);
   ids{end + 1} = b.id;
-  if strcmp(b.type, 'subsystem')
+  if strcmp(b.type, 'SubSystem')
     inner = b;
   end
 end
@@ -172,12 +173,12 @@ m = jsondecode(fileread(p));
 found = struct('placeholder', 0, 'gain', 0, 'bias', 0);
 for i = 1:numel(m.blocks)
   b = NFlow.cellOrArrayElement(m.blocks, i);
-  if strcmp(b.type, 'subsystem') && isfield(b.params, 'sspPlaceholder') && b.params.sspPlaceholder
+  if strcmp(b.type, 'SubSystem') && isfield(b.params, 'sspPlaceholder') && b.params.sspPlaceholder
     found.placeholder = found.placeholder + 1;
-  elseif strcmp(b.type, 'gain')
+  elseif strcmp(b.type, 'Gain')
     assert_isequal(b.params.Gain, 1.3);
     found.gain = found.gain + 1;
-  elseif strcmp(b.type, 'bias')
+  elseif strcmp(b.type, 'Bias')
     assert_isequal(b.params.Bias, 50);
     found.bias = found.bias + 1;
   end

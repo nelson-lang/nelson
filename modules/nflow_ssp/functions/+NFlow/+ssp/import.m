@@ -240,8 +240,7 @@ function [diagram, ctx] = importVariants(filename, pkg, ctx)
         'The variant does not declare the same inputs and outputs as the others: it is not imported.', v);
       continue
     end
-    spec = struct('blocks', {inner.blocks}, 'connections', {inner.connections}, ...
-      'externalInputs', {inner.externalInputs}, 'externalOutputs', {inner.externalOutputs});
+    spec = struct('blocks', {inner.blocks}, 'connections', {inner.connections});
     choices{end + 1} = struct('name', vname, 'condition', '', 'subsystem', spec); %#ok<AGROW>
   end
   ctx.loadedDir = loaded;
@@ -256,14 +255,14 @@ function [diagram, ctx] = importVariants(filename, pkg, ctx)
     if strcmp(c.kind, 'input') && any(strcmp(ref.inputs, c.name))
       nIn = nIn + 1;
       [id, used] = uniqueId(c.name, used);
-      blocks{end + 1} = portBlock(id, 'labelSource', c, nIn); %#ok<AGROW>
+      blocks{end + 1} = portBlock(id, 'Inport', c, nIn); %#ok<AGROW>
       conns{end + 1} = wire(id, 0, 'variants', find(strcmp(ref.inputs, c.name), 1) - 1); %#ok<AGROW>
     elseif strcmp(c.kind, 'output') && any(strcmp(ref.outputs, c.name))
       nOut = nOut + 1;
       [id, used] = uniqueId(c.name, used);
-      blocks{end + 1} = portBlock(id, 'labelSink', c, nOut); %#ok<AGROW>
+      blocks{end + 1} = portBlock(id, 'Outport', c, nOut); %#ok<AGROW>
       [probe, used] = uniqueId(['out_', c.name], used);
-      blocks{end + 1} = struct('id', probe, 'type', 'toWorkspace', 'inputs', 1, 'outputs', 0, ...
+      blocks{end + 1} = struct('id', probe, 'type', 'ToWorkspace', 'inputs', 1, 'outputs', 0, ...
         'params', struct('VariableName', variableName(c.name), 'SaveFormat', 'Array', ...
         'Decimation', 1, 'MaxDataPoints', 'inf', 'sspRole', 'OutputLogging')); %#ok<AGROW>
       idx = find(strcmp(ref.outputs, c.name), 1) - 1;
@@ -313,7 +312,7 @@ function [diagram, iface, ctx, rootParams] = importSystem(sys, docDir, outer, ct
       case 'input'
         nIn = nIn + 1;
         [id, used] = uniqueId(c.name, used);
-        blocks{end + 1} = portBlock(id, 'labelSource', c, nIn); %#ok<AGROW>
+        blocks{end + 1} = portBlock(id, 'Inport', c, nIn); %#ok<AGROW>
         if ~isRoot
           extIn{end + 1} = struct('id', id, 'name', c.name); %#ok<AGROW>
         end
@@ -323,12 +322,12 @@ function [diagram, iface, ctx, rootParams] = importSystem(sys, docDir, outer, ct
       case 'output'
         nOut = nOut + 1;
         [id, used] = uniqueId(c.name, used);
-        blocks{end + 1} = portBlock(id, 'labelSink', c, nOut); %#ok<AGROW>
+        blocks{end + 1} = portBlock(id, 'Outport', c, nOut); %#ok<AGROW>
         probe = '';
         if isRoot
           % Root outputs are also logged, as the composition's observable results.
           [probe, used] = uniqueId(['out_', c.name], used);
-          blocks{end + 1} = struct('id', probe, 'type', 'toWorkspace', 'inputs', 1, 'outputs', 0, ...
+          blocks{end + 1} = struct('id', probe, 'type', 'ToWorkspace', 'inputs', 1, 'outputs', 0, ...
             'params', struct('VariableName', variableName(c.name), 'SaveFormat', 'Array', ...
             'Decimation', 1, 'MaxDataPoints', 'inf', 'sspRole', 'OutputLogging')); %#ok<AGROW>
         else
@@ -392,7 +391,7 @@ function [diagram, iface, ctx, rootParams] = importSystem(sys, docDir, outer, ct
         for i = 1:size(innerIface.dictInputs, 1)
           tag = innerIface.dictInputs{i, 1};
           [lid, used] = uniqueId(['from_', tag], used);
-          blocks{end + 1} = dictionaryLabel(lid, 'labelSource', tag); %#ok<AGROW>
+          blocks{end + 1} = dictionaryLabel(lid, 'From', tag); %#ok<AGROW>
           conns{end + 1} = wire(lid, 0, id, find(strcmp(innerIface.inputs, tag), 1) - 1); %#ok<AGROW>
           dict.reads(end + 1, :) = innerIface.dictInputs(i, :);
         end
@@ -404,7 +403,7 @@ function [diagram, iface, ctx, rootParams] = importSystem(sys, docDir, outer, ct
             continue
           end
           [lid, used] = uniqueId(['goto_', tag], used);
-          blocks{end + 1} = dictionaryLabel(lid, 'labelSink', tag); %#ok<AGROW>
+          blocks{end + 1} = dictionaryLabel(lid, 'Goto', tag); %#ok<AGROW>
           conns{end + 1} = wire(id, find(strcmp(innerIface.outputs, tag), 1) - 1, lid, 0); %#ok<AGROW>
           dict.writes(end + 1, :) = innerIface.dictOutputs(i, :);
         end
@@ -433,7 +432,7 @@ function [diagram, iface, ctx, rootParams] = importSystem(sys, docDir, outer, ct
       % Reading a dictionary entry or a local connector.
       tag = srcTag;
       [lid, used] = uniqueId(['from_', tag], used);
-      blocks{end + 1} = dictionaryLabel(lid, 'labelSource', tag); %#ok<AGROW>
+      blocks{end + 1} = dictionaryLabel(lid, 'From', tag); %#ok<AGROW>
       dict.reads(end + 1, :) = {tag, srcDict};
       src = dictionaryEnd(lid, tag);
     else
@@ -448,7 +447,7 @@ function [diagram, iface, ctx, rootParams] = importSystem(sys, docDir, outer, ct
         continue
       end
       [lid, used] = uniqueId(['goto_', tag], used);
-      blocks{end + 1} = dictionaryLabel(lid, 'labelSink', tag); %#ok<AGROW>
+      blocks{end + 1} = dictionaryLabel(lid, 'Goto', tag); %#ok<AGROW>
       dict.writes(end + 1, :) = {tag, dstDict};
       dst = dictionaryEnd(lid, tag);
     else
@@ -500,7 +499,7 @@ function [diagram, iface, ctx, rootParams] = importSystem(sys, docDir, outer, ct
         continue
       end
       [cid, used] = uniqueId(['const_', c.startConnector], used);
-      blocks{end + 1} = struct('id', cid, 'type', 'constant', 'inputs', 0, 'outputs', 1, ...
+      blocks{end + 1} = struct('id', cid, 'type', 'Constant', 'inputs', 0, 'outputs', 1, ...
         'params', struct('Value', src.value, 'sspRole', 'ParameterConnection', ...
         'sspParameter', c.startConnector)); %#ok<AGROW>
       src = struct('kind', 'signal', 'id', cid, 'index', 0, 'unit', src.unit, 'probe', '', 'element', 0, ...
@@ -540,7 +539,7 @@ function [diagram, iface, ctx, rootParams] = importSystem(sys, docDir, outer, ct
         sprintf('Output connector ''%s'' is not connected: it is set to 0.', ports(k).name), ...
         [sysPath, '.', ports(k).name]);
       [zid, used] = uniqueId(['zero_', ports(k).name], used);
-      blocks{end + 1} = struct('id', zid, 'type', 'constant', 'inputs', 0, 'outputs', 1, ...
+      blocks{end + 1} = struct('id', zid, 'type', 'Constant', 'inputs', 0, 'outputs', 1, ...
         'params', struct('Value', 0)); %#ok<AGROW>
       conns{end + 1} = wire(zid, 0, ports(k).id, 0); %#ok<AGROW>
       if ~isempty(ports(k).probe)
@@ -555,7 +554,7 @@ function [diagram, iface, ctx, rootParams] = importSystem(sys, docDir, outer, ct
     for k = 1:numel(elems)
       for i = 1:numel(elems(k).outputs)
         [lid, used] = uniqueId(['log_', elems(k).id, '_', elems(k).outputs{i}], used);
-        blocks{end + 1} = struct('id', lid, 'type', 'toWorkspace', 'inputs', 1, 'outputs', 0, ...
+        blocks{end + 1} = struct('id', lid, 'type', 'ToWorkspace', 'inputs', 1, 'outputs', 0, ...
           'params', struct('VariableName', variableName([elems(k).name, '_', elems(k).outputs{i}]), ...
           'SaveFormat', 'Array', 'Decimation', 1, 'MaxDataPoints', 'inf', 'sspRole', 'SignalLogging')); %#ok<AGROW>
         conns{end + 1} = wire(elems(k).id, i - 1, lid, 0); %#ok<AGROW>
@@ -579,20 +578,19 @@ function [diagram, iface, ctx, rootParams] = importSystem(sys, docDir, outer, ct
     end
     if ~isRoot && ~any(strcmp(defined, dict.reads{i, 2}))
       [pid, used] = uniqueId(['in_', tag], used);
-      blocks{end + 1} = struct('id', pid, 'type', 'labelSource', 'inputs', 0, 'outputs', 1, ...
-        'params', struct('name', tag, 'label', tag, 'GotoTag', pid, 'isExternalPort', true, ...
-        'Port', numel(extIn) + 1, 'sspRole', 'SignalDictionary')); %#ok<AGROW>
+      blocks{end + 1} = struct('id', pid, 'type', 'Inport', 'inputs', 0, 'outputs', 1, ...
+        'params', struct('name', tag, 'Port', numel(extIn) + 1, 'sspRole', 'SignalDictionary')); %#ok<AGROW>
       extIn{end + 1} = struct('id', pid, 'name', tag); %#ok<AGROW>
       dictIn(end + 1, :) = dict.reads(i, :); %#ok<AGROW>
     else
       ctx = addDiag(ctx, 'warning', 'dictionaryEntryNotWritten', ...
         sprintf('Signal dictionary entry ''%s'' is not written: it is set to 0.', tag), sysPath);
       [pid, used] = uniqueId(['zero_', tag], used);
-      blocks{end + 1} = struct('id', pid, 'type', 'constant', 'inputs', 0, 'outputs', 1, ...
+      blocks{end + 1} = struct('id', pid, 'type', 'Constant', 'inputs', 0, 'outputs', 1, ...
         'params', struct('Value', 0)); %#ok<AGROW>
     end
     [lid, used] = uniqueId(['goto_', tag], used);
-    blocks{end + 1} = dictionaryLabel(lid, 'labelSink', tag); %#ok<AGROW>
+    blocks{end + 1} = dictionaryLabel(lid, 'Goto', tag); %#ok<AGROW>
     conns{end + 1} = wire(pid, 0, lid, 0); %#ok<AGROW>
   end
   for i = 1:size(dict.writes, 1)
@@ -601,18 +599,16 @@ function [diagram, iface, ctx, rootParams] = importSystem(sys, docDir, outer, ct
       continue
     end
     [lid, used] = uniqueId(['from_', tag], used);
-    blocks{end + 1} = dictionaryLabel(lid, 'labelSource', tag); %#ok<AGROW>
+    blocks{end + 1} = dictionaryLabel(lid, 'From', tag); %#ok<AGROW>
     [pid, used] = uniqueId(['out_', tag], used);
-    blocks{end + 1} = struct('id', pid, 'type', 'labelSink', 'inputs', 1, 'outputs', 0, ...
-      'params', struct('name', tag, 'label', tag, 'GotoTag', pid, 'isExternalPort', true, ...
-      'Port', numel(extOut) + 1, 'sspRole', 'SignalDictionary')); %#ok<AGROW>
+    blocks{end + 1} = struct('id', pid, 'type', 'Outport', 'inputs', 1, 'outputs', 0, ...
+      'params', struct('name', tag, 'Port', numel(extOut) + 1, 'sspRole', 'SignalDictionary')); %#ok<AGROW>
     conns{end + 1} = wire(lid, 0, pid, 0); %#ok<AGROW>
     extOut{end + 1} = struct('id', pid, 'name', tag); %#ok<AGROW>
     dictOut(end + 1, :) = dict.writes(i, :); %#ok<AGROW>
   end
   blocks = layout(blocks, conns, elems, inserted);
-  diagram = struct('blocks', {blocks}, 'connections', {conns}, ...
-    'externalInputs', {extIn}, 'externalOutputs', {extOut});
+  diagram = struct('blocks', {blocks}, 'connections', {conns});
   paramNames = {};
   for k = 1:numel(ports)
     if strcmp(ports(k).kind, 'parameter')
@@ -643,13 +639,12 @@ function [d, tag] = dictionaryEntry(refs, elementName, connector)
 end
 %=============================================================================
 function b = dictionaryLabel(id, type, tag)
-  % A Goto (labelSink) or From (labelSource) block for a dictionary entry.
-  if strcmp(type, 'labelSink')
-    b = struct('id', id, 'type', type, 'inputs', 1, 'outputs', 0, ...
-      'params', struct('name', tag, 'label', tag, 'GotoTag', tag, 'sspRole', 'SignalDictionary'));
+  % A Goto or From block for a dictionary entry: the tag is the entry.
+  params = struct('GotoTag', tag, 'sspRole', 'SignalDictionary');
+  if strcmp(type, 'Goto')
+    b = struct('id', id, 'type', type, 'inputs', 1, 'outputs', 0, 'params', params);
   else
-    b = struct('id', id, 'type', type, 'inputs', 0, 'outputs', 1, ...
-      'params', struct('name', tag, 'label', tag, 'GotoTag', tag, 'sspRole', 'SignalDictionary'));
+    b = struct('id', id, 'type', type, 'inputs', 0, 'outputs', 1, 'params', params);
   end
 end
 %=============================================================================
@@ -747,12 +742,11 @@ function c = wire(from, fromIndex, to, toIndex)
 end
 %=============================================================================
 function b = portBlock(id, type, c, number)
-  % Inport (labelSource) or Outport (labelSink) of the model or of a subsystem,
-  % with the signal attributes of the connector.
-  params = struct('name', c.name, 'label', c.name, 'GotoTag', c.name, 'isExternalPort', true, ...
-    'Port', number, 'DataType', dataTypeOf(c.type.name), 'PortDimensions', dimensionsOf(c.type), ...
+  % Inport or Outport of the model or of a subsystem, numbered by Port and
+  % named after the connector, with the signal attributes of the connector.
+  params = struct('name', c.name, 'Port', number, 'DataType', dataTypeOf(c.type.name), 'PortDimensions', dimensionsOf(c.type), ...
     'Unit', c.type.unit, 'Description', c.description);
-  if strcmp(type, 'labelSource')
+  if strcmp(type, 'Inport')
     b = struct('id', id, 'type', type, 'inputs', 0, 'outputs', 1, 'params', params);
   else
     b = struct('id', id, 'type', type, 'inputs', 1, 'outputs', 0, 'params', params);
@@ -789,9 +783,9 @@ function d = dimensionsOf(t)
 end
 %=============================================================================
 function b = subsystemBlock(id, name, inner, iface)
-  spec = struct('blocks', {inner.blocks}, 'connections', {inner.connections}, ...
-    'externalInputs', {inner.externalInputs}, 'externalOutputs', {inner.externalOutputs});
-  b = struct('id', id, 'type', 'subsystem', 'inputs', numel(iface.inputs), ...
+  % The ports of the subsystem are its Inport and Outport blocks.
+  spec = struct('blocks', {inner.blocks}, 'connections', {inner.connections});
+  b = struct('id', id, 'type', 'SubSystem', 'inputs', numel(iface.inputs), ...
     'outputs', numel(iface.outputs), 'params', struct('name', name, 'subsystem', spec));
 end
 %=============================================================================
@@ -864,23 +858,13 @@ function [blk, info, ctx] = importReference(e, id, path, docDir, vals, ctx)
     ctx = addDiag(ctx, sub(k).level, sub(k).code, sub(k).message, [path, ': ', sub(k).where]);
   end
   model = jsondecode(fileread(fullfile(ctx.destination, [name, '.nflow'])));
-  ins = {};
-  outs = {};
   blocks = model.blocks;
   if ~iscell(blocks)
     blocks = num2cell(blocks);
   end
-  for k = 1:numel(blocks)
-    b = blocks{k};
-    if ~isfield(b, 'params') || ~isfield(b.params, 'isExternalPort') || ~isequal(b.params.isExternalPort, true)
-      continue
-    end
-    if strcmp(b.type, 'labelSource')
-      ins{end + 1} = b.params.GotoTag; %#ok<AGROW>
-    elseif strcmp(b.type, 'labelSink')
-      outs{end + 1} = b.params.GotoTag; %#ok<AGROW>
-    end
-  end
+  % The ports of the model are its Inport and Outport blocks, in Port order.
+  ins = portNames(blocks, 'Inport');
+  outs = portNames(blocks, 'Outport');
   params = struct('name', e.name, 'ModelName', [name, '.nflow']);
   names = {};
   values = {};
@@ -894,11 +878,43 @@ function [blk, info, ctx] = importReference(e, id, path, docDir, vals, ctx)
   if ~isempty(names)
     params.ParameterArguments = jsonMap(names, values);
   end
-  blk = struct('id', id, 'type', 'modelReference', 'inputs', numel(ins), 'outputs', max(1, numel(outs)), ...
+  blk = struct('id', id, 'type', 'ModelReference', 'inputs', numel(ins), 'outputs', max(1, numel(outs)), ...
     'params', params);
   info = elementInfo(e.name, id, ins, outs, names, connectorUnits(e.connectors));
   ctx = addDiag(ctx, 'info', 'modelReference', ...
     sprintf('The component package is imported as the model %s.nflow, run by a Model Reference block.', name), path);
+end
+%=============================================================================
+function names = portNames(blocks, type)
+  % Names of the Inport or Outport blocks of a diagram level, in Port order;
+  % the name of a port is its name parameter, else the block id.
+  names = {};
+  order = [];
+  for k = 1:numel(blocks)
+    b = blocks{k};
+    if ~isstruct(b) || ~isfield(b, 'type') || ~strcmp(b.type, type)
+      continue
+    end
+    p = struct();
+    if isfield(b, 'params') && isstruct(b.params)
+      p = b.params;
+    end
+    name = '';
+    if isfield(p, 'name')
+      name = char(p.name);
+    end
+    if isempty(name)
+      name = char(b.id);
+    end
+    n = 1e9 + k;
+    if isfield(p, 'Port') && isnumeric(p.Port) && isscalar(p.Port)
+      n = double(p.Port);
+    end
+    names{end + 1} = name; %#ok<AGROW>
+    order(end + 1) = n; %#ok<AGROW>
+  end
+  [~, idx] = sort(order);
+  names = names(idx);
 end
 %=============================================================================
 function blk = portUnits(blk, units)
@@ -940,29 +956,24 @@ function [blk, info, ctx] = placeholder(e, id, path, ctx)
   end
   blocks = {};
   conns = {};
-  extIn = {};
-  extOut = {};
   used = {};
   for k = 1:numel(ins)
     [pid, used] = uniqueId(ins{k}, used);
-    blocks{end + 1} = struct('id', pid, 'type', 'labelSource', 'inputs', 0, 'outputs', 1, ...
+    blocks{end + 1} = struct('id', pid, 'type', 'Inport', 'inputs', 0, 'outputs', 1, ...
       'x', 60, 'y', 60 + 80 * (k - 1), 'rotation', 0, ...
-      'params', struct('name', ins{k}, 'label', ins{k}, 'GotoTag', ins{k}, 'isExternalPort', true, 'Port', k)); %#ok<AGROW>
-    extIn{end + 1} = struct('id', pid, 'name', ins{k}); %#ok<AGROW>
+      'params', struct('name', ins{k}, 'Port', k)); %#ok<AGROW>
   end
   for k = 1:numel(outs)
     [pid, used] = uniqueId(outs{k}, used);
     [zid, used] = uniqueId(['zero_', outs{k}], used);
-    blocks{end + 1} = struct('id', zid, 'type', 'constant', 'inputs', 0, 'outputs', 1, ...
+    blocks{end + 1} = struct('id', zid, 'type', 'Constant', 'inputs', 0, 'outputs', 1, ...
       'x', 220, 'y', 60 + 80 * (k - 1), 'rotation', 0, 'params', struct('Value', 0)); %#ok<AGROW>
-    blocks{end + 1} = struct('id', pid, 'type', 'labelSink', 'inputs', 1, 'outputs', 0, ...
+    blocks{end + 1} = struct('id', pid, 'type', 'Outport', 'inputs', 1, 'outputs', 0, ...
       'x', 380, 'y', 60 + 80 * (k - 1), 'rotation', 0, ...
-      'params', struct('name', outs{k}, 'label', outs{k}, 'GotoTag', outs{k}, 'isExternalPort', true, 'Port', k)); %#ok<AGROW>
+      'params', struct('name', outs{k}, 'Port', k)); %#ok<AGROW>
     conns{end + 1} = wire(zid, 0, pid, 0); %#ok<AGROW>
-    extOut{end + 1} = struct('id', pid, 'name', outs{k}); %#ok<AGROW>
   end
-  inner = struct('blocks', {blocks}, 'connections', {conns}, 'externalInputs', {extIn}, ...
-    'externalOutputs', {extOut});
+  inner = struct('blocks', {blocks}, 'connections', {conns});
   iface = struct('inputs', {ins}, 'outputs', {outs}, 'params', {params});
   blk = subsystemBlock(id, e.name, inner, iface);
   blk.params.sspPlaceholder = true;
@@ -1472,12 +1483,12 @@ function [chain, used, ctx] = transformationBlocks(tr, chain, used, ctx, where, 
     case 'Linear'
       if tr.factor ~= 1
         [id, used] = uniqueId('ssp_gain', used);
-        chain{end + 1} = struct('id', id, 'type', 'gain', 'inputs', 1, 'outputs', 1, ...
+        chain{end + 1} = struct('id', id, 'type', 'Gain', 'inputs', 1, 'outputs', 1, ...
           'params', struct('Gain', tr.factor, 'sspRole', 'LinearTransformation'));
       end
       if tr.offset ~= 0 || tr.factor == 1
         [id, used] = uniqueId('ssp_bias', used);
-        chain{end + 1} = struct('id', id, 'type', 'bias', 'inputs', 1, 'outputs', 1, ...
+        chain{end + 1} = struct('id', id, 'type', 'Bias', 'inputs', 1, 'outputs', 1, ...
           'params', struct('Bias', tr.offset, 'sspRole', 'LinearTransformation'));
       end
       ctx = addDiag(ctx, 'info', 'linearTransformation', ...
@@ -1503,8 +1514,8 @@ function [chain, used, ctx] = transformationBlocks(tr, chain, used, ctx, where, 
         y = [y, y];
       end
       [id, used] = uniqueId('ssp_mapping', used);
-      chain{end + 1} = struct('id', id, 'type', 'lookup1D', 'inputs', 1, 'outputs', 1, ...
-        'params', struct('BreakpointsForDimension1', x, 'Table', y, 'InterpMethod', 'Nearest', ...
+      chain{end + 1} = struct('id', id, 'type', 'Lookup_n-D', 'inputs', 1, 'outputs', 1, ...
+        'params', struct('NumberOfTableDimensions', 1, 'BreakpointsForDimension1', x, 'Table', y, 'InterpMethod', 'Nearest', ...
         'ExtrapMethod', 'Clip', 'sspRole', [tr.kind, 'MappingTransformation']));
       ctx = addDiag(ctx, 'info', 'mappingTransformation', ...
         sprintf('%s mapping imported as a lookup table (nearest value).', tr.kind), where);
@@ -1566,12 +1577,12 @@ function [chain, used, ctx] = unitBlocks(fromUnit, toUnit, chain, used, ctx, whe
   end
   if factor ~= 1
     [id, used] = uniqueId('ssp_unit_gain', used);
-    chain{end + 1} = struct('id', id, 'type', 'gain', 'inputs', 1, 'outputs', 1, ...
+    chain{end + 1} = struct('id', id, 'type', 'Gain', 'inputs', 1, 'outputs', 1, ...
       'params', struct('Gain', factor, 'sspRole', 'UnitConversion', 'Unit', [fromUnit, ' -> ', toUnit]));
   end
   if offset ~= 0
     [id, used] = uniqueId('ssp_unit_bias', used);
-    chain{end + 1} = struct('id', id, 'type', 'bias', 'inputs', 1, 'outputs', 1, ...
+    chain{end + 1} = struct('id', id, 'type', 'Bias', 'inputs', 1, 'outputs', 1, ...
       'params', struct('Bias', offset, 'sspRole', 'UnitConversion', 'Unit', [fromUnit, ' -> ', toUnit]));
   end
   ctx = addDiag(ctx, 'info', 'unitConversion', ...
@@ -1580,7 +1591,7 @@ end
 %=============================================================================
 function [chain, used, ctx] = unitConversionBlock(fromUnit, toUnit, chain, used, ctx, where)
   [id, used] = uniqueId('ssp_unit', used);
-  chain{end + 1} = struct('id', id, 'type', 'unitConversion', 'inputs', 1, 'outputs', 1, ...
+  chain{end + 1} = struct('id', id, 'type', 'UnitConversion', 'inputs', 1, 'outputs', 1, ...
     'params', struct('InputUnit', fromUnit, 'OutputUnit', toUnit, 'sspRole', 'UnitConversion'));
   ctx = addDiag(ctx, 'info', 'unitConversion', ...
     sprintf('Unit conversion %s -> %s inserted.', fromUnit, toUnit), where);
@@ -1667,19 +1678,19 @@ function blocks = layout(blocks, conns, elems, inserted)
     end
     type = blocks{i}.type;
     if haveGeometry
-      if strcmp(type, 'labelSource')
+      if any(strcmp(type, {'Inport', 'From'}))
         col = 0;
         x = 80;
-      elseif any(strcmp(type, {'labelSink', 'toWorkspace'}))
+      elseif any(strcmp(type, {'Outport', 'Goto', 'ToWorkspace'}))
         col = numel(rows) - 1;
-        x = maxX + 260 + 160 * strcmp(type, 'toWorkspace');
+        x = maxX + 260 + 160 * strcmp(type, 'ToWorkspace');
       else
         col = 1;
         x = 80 + 150;
       end
     else
       col = depth(i) + 1;
-      if strcmp(type, 'labelSource')
+      if any(strcmp(type, {'Inport', 'From'}))
         col = 1;
       end
       x = 80 + (col - 1) * 220;
@@ -1767,7 +1778,7 @@ end
 %=============================================================================
 function tf = holdsFmu(b)
   tf = any(strcmp(b.type, {'fmu', 'fmuMe'}));
-  if ~tf && strcmp(b.type, 'subsystem') && isfield(b.params, 'subsystem')
+  if ~tf && strcmp(b.type, 'SubSystem') && isfield(b.params, 'subsystem')
     inner = cellList(b.params.subsystem.blocks);
     for k = 1:numel(inner)
       if holdsFmu(inner{k})
@@ -1804,14 +1815,14 @@ function d = applySimulationAnnotation(d, doc)
     if isempty(sim)
       continue
     end
-    names = {'solver', 'sampleTime', 'relTol', 'absTol', 'maxStep', 'iterativeCoupling', ...
-      'couplingMethod', 'couplingMaxIter', 'couplingTol'};
+    names = {'solver', 'sampleTime', 'relTol', 'absTol', 'maxStep', 'minStep', 'initialStep', ...
+      'zeroCrossControl', 'iterativeCoupling', 'couplingMethod', 'couplingMaxIter', 'couplingTol'};
     for i = 1:numel(names)
       txt = ssp_attr(sim, names{i}, '');
       if isempty(txt)
         continue
       end
-      if any(strcmp(names{i}, {'solver', 'couplingMethod'}))
+      if any(strcmp(names{i}, {'solver', 'couplingMethod', 'zeroCrossControl'}))
         d.(names{i}) = txt;
       elseif strcmp(names{i}, 'iterativeCoupling')
         d.iterativeCoupling = any(strcmp(txt, {'true', '1'}));
@@ -1833,7 +1844,7 @@ function tf = hasModelExchange(blocks)
       tf = true;
       return
     end
-    if strcmp(b.type, 'subsystem') && isfield(b.params, 'subsystem')
+    if strcmp(b.type, 'SubSystem') && isfield(b.params, 'subsystem')
       if hasModelExchange(b.params.subsystem.blocks)
         tf = true;
         return

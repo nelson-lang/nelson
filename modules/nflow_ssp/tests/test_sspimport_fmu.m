@@ -100,7 +100,7 @@ assert_isequal(d1.params.outputNames, {'x'});
 assert_isequal(d1.params.parameterValues.k, 3);
 assert_istrue(isfile(d1.params.path));
 assert_istrue(startsWith(strrep(d1.params.path, '\', '/'), strrep(fullfile(work, 'decay_resources'), '\', '/')));
-assert_isequal(sub.type, 'subsystem');
+assert_isequal(sub.type, 'SubSystem');
 inner = sub.params.subsystem;
 d2 = [];
 for i = 1:numel(inner.blocks)

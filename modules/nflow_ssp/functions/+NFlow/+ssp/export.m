@@ -210,9 +210,9 @@ function tf = hasStructure(d)
   for k = 1:numel(blocks)
     b = blocks{k};
     switch b.type
-      case {'fmu', 'fmuMe', 'modelica', 'modelReference'}
+      case {'fmu', 'fmuMe', 'modelica', 'ModelReference'}
         tf = true;
-      case 'subsystem'
+      case 'SubSystem'
         tf = isPlaceholder(b) || hasStructure(innerDiagram(b));
         allPresentation = false;
       otherwise
@@ -245,10 +245,10 @@ function [xml, iface, ctx] = exportSystem(d, name, path, isRoot, ctx)
       case 'modelica'
         [ename, usedNames] = uniqueName(b.id, usedNames);
         [x, info, ctx] = modelicaComponent(b, ename, where, ctx);
-      case 'modelReference'
+      case 'ModelReference'
         [ename, usedNames] = uniqueName(subsystemName(b), usedNames);
         [x, info, ctx] = referenceComponent(b, ename, where, ctx);
-      case 'subsystem'
+      case 'SubSystem'
         [ename, usedNames] = uniqueName(subsystemName(b), usedNames);
         inner = innerDiagram(b);
         if isPlaceholder(b)
@@ -329,37 +329,21 @@ end
 function [ports, iface] = systemPorts(d, blocks, isRoot)
   % Inports, Outports and (at the root) the plain To Workspace blocks, which
   % stand for system outputs.
+  % The ports of the level are its Inport and Outport blocks, numbered by
+  % Port and named by their name parameter (else the block id); Goto and From
+  % blocks are signal routing, resolved into connections.
   ports = struct('id', {}, 'name', {}, 'kind', {}, 'type', {}, 'unit', {}, 'dims', {}, 'description', {}, ...
     'order', {});
-  extIn = asCell(fieldOr(d, 'externalInputs', {}));
-  extOut = asCell(fieldOr(d, 'externalOutputs', {}));
   for k = 1:numel(blocks)
     b = blocks{k};
     p = fieldOr(b, 'params', struct());
     switch b.type
-      case {'labelSource', 'labelSink'}
-        kind = ternary(strcmp(b.type, 'labelSource'), 'input', 'output');
-        ext = ternary(strcmp(kind, 'input'), extIn, extOut);
-        idx = find(cellfun(@(e) strcmp(e.id, b.id), ext), 1);
-        isExt = ~isempty(idx) || (isfield(p, 'isExternalPort') && isequal(p.isExternalPort, true));
-        if ~isExt && isRoot && ~strcmp(fieldOr(p, 'sspRole', ''), 'SignalDictionary')
-          % At the top level, a label without its counterpart is a port; the
-          % labels of signal dictionary entries are resolved into connections.
-          isExt = ~hasCounterpart(b, blocks);
-        end
-        if ~isExt
-          continue
-        end
-        name = portName(b, ext, idx);
-        order = fieldOr(p, 'Port', inf);
-        if ~isempty(idx)
-          order = idx;
-        end
-        ports(end + 1) = struct('id', b.id, 'name', name, 'kind', kind, ...
-          'type', fieldOr(p, 'DataType', 'double'), 'unit', fieldOr(p, 'Unit', ''), ...
-          'dims', fieldOr(p, 'PortDimensions', 1), 'description', fieldOr(p, 'Description', ''), ...
-          'order', double(order)); %#ok<AGROW>
-      case 'toWorkspace'
+      case {'Inport', 'Outport'}
+        kind = ternary(strcmp(b.type, 'Inport'), 'input', 'output');
+        ports(end + 1) = struct('id', b.id, 'name', portName(b), 'kind', kind, ...
+          'type', portDataType(p), 'unit', portUnit(p), 'dims', portDimensions(p), ...
+          'description', fieldOr(p, 'Description', ''), 'order', portNumber(p)); %#ok<AGROW>
+      case 'ToWorkspace'
         if isRoot && isempty(fieldOr(p, 'sspRole', ''))
           name = regexprep(fieldOr(p, 'VariableName', b.id), '[^a-zA-Z0-9_]', '_');
           ports(end + 1) = struct('id', b.id, 'name', name, 'kind', 'output', 'type', 'double', ...
@@ -390,38 +374,64 @@ function [ports, iface] = systemPorts(d, blocks, isRoot)
   end
 end
 %=============================================================================
-function tf = hasCounterpart(b, blocks)
-  % A labelSink and a labelSource with the same tag form a goto/from pair.
-  other = ternary(strcmp(b.type, 'labelSource'), 'labelSink', 'labelSource');
-  tag = labelTag(b);
-  tf = false;
-  for k = 1:numel(blocks)
-    if strcmp(blocks{k}.type, other) && strcmp(labelTag(blocks{k}), tag)
-      tf = true;
-      return
-    end
-  end
-end
-%=============================================================================
 function tag = labelTag(b)
+  % The tag that pairs a Goto block with its From blocks.
   p = fieldOr(b, 'params', struct());
-  tag = char(fieldOr(p, 'GotoTag', fieldOr(p, 'name', fieldOr(p, 'label', b.id))));
+  tag = char(fieldOr(p, 'GotoTag', ''));
 end
 %=============================================================================
-function name = portName(b, ext, idx)
+function name = portName(b)
+  % The name of an Inport or Outport block: its name parameter, else its id.
   p = fieldOr(b, 'params', struct());
-  if ~isempty(idx) && isfield(ext{idx}, 'name') && ~isempty(ext{idx}.name)
-    name = ext{idx}.name;
-  else
-    name = fieldOr(p, 'name', '');
-    if isempty(name)
-      name = fieldOr(p, 'GotoTag', '');
-    end
-    if isempty(name)
-      name = fieldOr(p, 'label', b.id);
+  name = char(fieldOr(p, 'name', ''));
+  if isempty(name)
+    name = char(b.id);
+  end
+end
+%=============================================================================
+function n = portNumber(p)
+  % The Port parameter of a port block (inf when it has none).
+  n = fieldOr(p, 'Port', inf);
+  if ischar(n) || isstring(n)
+    n = str2double(n);
+  end
+  if ~isnumeric(n) || ~isscalar(n) || isnan(n)
+    n = inf;
+  end
+  n = double(n);
+end
+%=============================================================================
+function t = portDataType(p)
+  % The data type of a port block: DataType (written by the SSP import), else
+  % OutDataTypeStr when it names a type, else double.
+  t = fieldOr(p, 'DataType', '');
+  if isempty(t)
+    t = char(fieldOr(p, 'OutDataTypeStr', ''));
+    if startsWith(lower(t), 'inherit')
+      t = '';
     end
   end
-  name = char(name);
+  if isempty(t)
+    t = 'double';
+  end
+end
+%=============================================================================
+function u = portUnit(p)
+  % The unit of a port block ('' when it inherits its unit).
+  u = char(fieldOr(p, 'Unit', ''));
+  if any(strcmpi(u, {'inherit', 'inherited'}))
+    u = '';
+  end
+end
+%=============================================================================
+function dims = portDimensions(p)
+  % The dimensions of a port block (1 when they are inherited, -1).
+  dims = fieldOr(p, 'PortDimensions', 1);
+  if isnumeric(dims) && isequal(dims, -1)
+    dims = 1;
+  elseif (ischar(dims) || isstring(dims)) && strcmp(strtrim(char(dims)), '-1')
+    dims = 1;
+  end
 end
 %=============================================================================
 function [xml, ctx] = portConnectors(ports, ctx)
@@ -656,11 +666,11 @@ function [xml, info, ctx] = referenceComponent(b, ename, where, ctx)
   for k = 1:numel(blocks)
     rb = blocks{k};
     rp = fieldOr(rb, 'params', struct());
-    if ~any(strcmp(rb.type, {'labelSource', 'labelSink'})) || ~isequal(fieldOr(rp, 'isExternalPort', false), true)
+    if ~any(strcmp(rb.type, {'Inport', 'Outport'}))
       continue
     end
-    pname = fieldOr(rp, 'GotoTag', rb.id);
-    kind = ternary(strcmp(rb.type, 'labelSource'), 'input', 'output');
+    pname = portName(rb);
+    kind = ternary(strcmp(rb.type, 'Inport'), 'input', 'output');
     connectors = [connectors, sprintf('<ssd:Connector name="%s" kind="%s">%s</ssd:Connector>\n', ...
       esc(pname), kind, typeXml('Float64', '', [], ctx))]; %#ok<AGROW>
     if strcmp(kind, 'input')
@@ -751,7 +761,7 @@ function idx = rootVariantIndex(m)
         return
       end
       idx = k;
-    elseif ~any(strcmp(b.type, {'labelSource', 'labelSink', 'toWorkspace', 'comment'}))
+    elseif ~any(strcmp(b.type, {'Inport', 'Outport', 'From', 'Goto', 'ToWorkspace', 'comment'}))
       idx = 0;
       return
     end
@@ -777,7 +787,7 @@ function [d, ctx] = resolveVariants(d, vars, keep, ctx, path)
         b.params.Variants = choices;
       else
         idx = activeChoice(b, vars, where);
-        b.type = 'subsystem';
+        b.type = 'SubSystem';
         b.params.subsystem = choices{idx}.subsystem;
         b.params = rmfield(b.params, 'Variants');
         ctx = addDiag(ctx, 'info', 'variantResolved', sprintf( ...
@@ -991,13 +1001,21 @@ function [xml, info, ctx] = subsystemComponent(b, ename, inner, where, ctx)
   file = [tempname(), '.nflow'];
   d = inner;
   d.blocks = asCell(fieldOr(inner, 'blocks', {}));
-  % Its ports become the variables of the FMU.
+  % Its ports become the variables of the FMU, named and numbered as the
+  % connectors of the component.
   [ports, ~] = systemPorts(inner, d.blocks, false);
-  for k = 1:numel(d.blocks)
-    i = find(strcmp({ports.id}, d.blocks{k}.id), 1);
-    if ~isempty(i)
-      d.blocks{k}.params.GotoTag = ports(i).name;
-      d.blocks{k}.params.isExternalPort = true;
+  ids = cellfun(@(x) x.id, d.blocks, 'UniformOutput', false);
+  kinds = {'input', 'output'};
+  for s = 1:numel(kinds)
+    n = 0;
+    for i = find(strcmp({ports.kind}, kinds{s}))
+      parts = strsplit(ports(i).id, '|');
+      for j = 1:numel(parts)
+        k = find(strcmp(ids, parts{j}), 1);
+        n = n + 1;
+        d.blocks{k}.params.name = ports(i).name;
+        d.blocks{k}.params.Port = n;
+      end
     end
   end
   d.version = '1.0.0';
@@ -1109,7 +1127,7 @@ function [bindingXml, paramXml, ctx] = systemParameters(d, blocks, isRoot, ctx)
   for k = 1:numel(blocks)
     b = blocks{k};
     p = fieldOr(b, 'params', struct());
-    if strcmp(b.type, 'constant') && strcmp(fieldOr(p, 'sspRole', ''), 'ParameterConnection')
+    if strcmp(b.type, 'Constant') && strcmp(fieldOr(p, 'sspRole', ''), 'ParameterConnection')
       name = fieldOr(p, 'sspParameter', b.id);
       if ~any(strcmp(names, name)) && isnumeric(p.Value) && isscalar(p.Value)
         names{end + 1} = name; %#ok<AGROW>
@@ -1187,7 +1205,7 @@ function src = sourceEnd(id, index, blocks, ids, ports, elems)
     return
   end
   prm = fieldOr(b, 'params', struct());
-  if strcmp(b.type, 'constant') && strcmp(fieldOr(prm, 'sspRole', ''), 'ParameterConnection')
+  if strcmp(b.type, 'Constant') && strcmp(fieldOr(prm, 'sspRole', ''), 'ParameterConnection')
     src = struct('element', '', 'connector', fieldOr(prm, 'sspParameter', b.id), 'unit', '');
   end
 end
@@ -1212,9 +1230,9 @@ function [connXml, ctx] = trace(id, index, src, tr, blocks, ids, conns, ports, e
   elseif ~isempty(port) && strcmp(port.kind, 'output')
     dst = struct('element', '', 'connector', port.name, 'unit', port.unit);
   elseif any(strcmp(role, {'LinearTransformation', 'UnitConversion'})) || endsWith(role, 'MappingTransformation') ...
-      || strcmp(b.type, 'unitConversion')
+      || strcmp(b.type, 'UnitConversion')
     switch b.type
-      case 'unitConversion'
+      case 'UnitConversion'
         [g, o, ok, msg] = __nflow_unit_conversion__(char(fieldOr(p, 'InputUnit', '')), ...
           char(fieldOr(p, 'OutputUnit', '')));
         if ~ok
@@ -1226,20 +1244,20 @@ function [connXml, ctx] = trace(id, index, src, tr, blocks, ids, conns, ports, e
           tr.factor = tr.factor * g;
           tr.offset = tr.offset * g + o;
         end
-      case 'gain'
+      case 'Gain'
         g = double(p.Gain);
         if strcmp(role, 'UnitConversion')
           tr.unit = true;
         end
         tr.factor = tr.factor * g;
         tr.offset = tr.offset * g;
-      case 'bias'
+      case 'Bias'
         if strcmp(role, 'UnitConversion')
           tr.unit = true;
         end
         tr.offset = tr.offset + double(p.Bias);
-      case 'lookup1D'
-        if ~isempty(tr.mapping)
+      case 'Lookup_n-D'
+        if ~isOneDimensionalLookup(p) || ~isempty(tr.mapping)
           tr.ok = false;
         end
         tr.mapping = struct('kind', strrep(role, 'MappingTransformation', ''), ...
@@ -1252,12 +1270,13 @@ function [connXml, ctx] = trace(id, index, src, tr, blocks, ids, conns, ports, e
       end
     end
     return
-  elseif strcmp(b.type, 'labelSink')
-    % A goto/from pair inside the system: the signal goes on from the labels.
+  elseif strcmp(b.type, 'Goto')
+    % A Goto block and its From blocks (same GotoTag): the signal goes on
+    % from the From blocks.
     tag = labelTag(b);
     for i = 1:numel(blocks)
       o = blocks{i};
-      if strcmp(o.type, 'labelSource') && strcmp(labelTag(o), tag) && isempty(portOf(ports, o.id))
+      if strcmp(o.type, 'From') && strcmp(labelTag(o), tag)
         for j = 1:numel(conns)
           if strcmp(conns{j}.from, o.id)
             [connXml, ctx] = trace(conns{j}.to, conns{j}.toIndex, src, tr, blocks, ids, conns, ports, elems, ...
@@ -1386,8 +1405,8 @@ function text = documentXml(m, opts, systemXml, ctx)
   text = [text, preservedXml(metadataField(m, 'metaData', {}))];
   % Simulation settings and preserved annotations.
   sim = '';
-  names = {'solver', 'sampleTime', 'relTol', 'absTol', 'maxStep', 'iterativeCoupling', ...
-    'couplingMethod', 'couplingMaxIter', 'couplingTol'};
+  names = {'solver', 'sampleTime', 'relTol', 'absTol', 'maxStep', 'minStep', 'initialStep', ...
+    'zeroCrossControl', 'iterativeCoupling', 'couplingMethod', 'couplingMaxIter', 'couplingTol'};
   for k = 1:numel(names)
     if isfield(m, names{k}) && ~isempty(m.(names{k}))
       v = m.(names{k});
@@ -1660,8 +1679,9 @@ function tf = isPresentation(b)
   % Blocks that are part of the translation of an SSP structure.
   p = fieldOr(b, 'params', struct());
   role = fieldOr(p, 'sspRole', '');
-  tf = any(strcmp(b.type, {'labelSource', 'labelSink', 'toWorkspace', 'comment', 'unitConversion'})) || ~isempty(role) ...
-    || (strcmp(b.type, 'constant') && isfield(p, 'Value') && isequal(p.Value, 0) && startsWith(b.id, 'zero_'));
+  tf = any(strcmp(b.type, {'Inport', 'Outport', 'From', 'Goto', 'ToWorkspace', 'comment', 'UnitConversion'})) ...
+    || ~isempty(role) ...
+    || (strcmp(b.type, 'Constant') && isfield(p, 'Value') && isequal(p.Value, 0) && startsWith(b.id, 'zero_'));
 end
 %=============================================================================
 function inner = innerDiagram(b)
@@ -1692,7 +1712,7 @@ end
 %=============================================================================
 function d = normalizeDiagram(d)
   % Lists of a diagram as JSON arrays, at every level.
-  f = {'blocks', 'connections', 'externalInputs', 'externalOutputs'};
+  f = {'blocks', 'connections'};
   for k = 1:numel(f)
     if isfield(d, f{k})
       d.(f{k}) = asCell(d.(f{k}));
@@ -1826,5 +1846,15 @@ function removeFile(f)
     catch
     end
   end
+end
+%=============================================================================
+function tf = isOneDimensionalLookup(p)
+  % A mapping transformation is a one-dimensional table (Lookup_n-D with
+  % NumberOfTableDimensions = 1).
+  n = fieldOr(p, 'NumberOfTableDimensions', 2);
+  if ischar(n) || isstring(n)
+    n = str2double(n);
+  end
+  tf = isnumeric(n) && isscalar(n) && n == 1;
 end
 %=============================================================================
