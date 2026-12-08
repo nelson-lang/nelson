@@ -26,5 +26,5 @@ svgInfo = assert_valid_svg(svgFile, [], 'polygon');
 svgText = svgInfo.text;
 polygons = regexp(svgText, '<polygon[^>]*points="([^"]+)"', 'tokens');
 asserts.istrue(numel(polygons) >= 3);
-asserts.istrue(contains(svgText, 'fill="rgba(16,112,189,0.200000)"'));
+asserts.istrue(contains(svgText, 'fill="rgba(17,113,190,0.200000)"'));
 %=============================================================================

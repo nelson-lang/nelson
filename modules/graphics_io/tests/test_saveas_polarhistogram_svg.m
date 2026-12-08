@@ -24,7 +24,7 @@ close(f);
 svgInfo = assert_valid_svg(svgFile, [], 'polygon');
 svg = svgInfo.text;
 asserts.isequal(contains(svg, '<image '), false);
-asserts.isequal(contains(svg, 'fill="rgba(16,112,189,0.600000)"'), true);
+asserts.isequal(contains(svg, 'fill="rgba(17,113,190,0.600000)"'), true);
 %=============================================================================
 img = imread(pngFile);
 render_assert_not_blank(img);

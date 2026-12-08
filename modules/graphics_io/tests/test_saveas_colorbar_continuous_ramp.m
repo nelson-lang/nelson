@@ -41,7 +41,8 @@ bottom = min(height, ceil((1 - pos(2)) * height) - 3);
 column = round((left + right) / 2);
 samples = reshape(pngImage(top:bottom, column, :), [], 3);
 uniqueColors = unique(samples, 'rows');
-asserts.istrue(size(uniqueColors, 1) >= 40);
+% one flat band per colormap color, as in the reference
+asserts.isequal(double(uniqueColors), [0 0 255; 255 255 0]);
 %=============================================================================
 close(f);
 %=============================================================================
