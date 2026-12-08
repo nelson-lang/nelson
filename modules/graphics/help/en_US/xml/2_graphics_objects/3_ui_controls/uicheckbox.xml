@@ -27,6 +27,7 @@
   </param_output>
   <description>
     <p><b>cbx = uicheckbox</b> creates a check box with a logical <b>Value</b>, a <b>Text</b> label, <b>WordWrap</b>, fonts and a <b>ValueChangedFcn</b> callback (event data: <b>Value</b>, <b>PreviousValue</b>).</p>
+    <p>With <b>WordWrap</b> 'on', a text wider than the component breaks onto several lines; with 'off', only the line breaks of <b>Text</b> start a new line.</p>
   </description>
   <used_function />
   <bibliography />

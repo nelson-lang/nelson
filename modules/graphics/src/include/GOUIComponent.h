@@ -51,6 +51,9 @@ public:
     describeForWeb(RenderWeb& renderer, const std::vector<double>& position);
     bool
     applyWebAction(double value, const std::string& text);
+    // Value of a numeric field from the text typed in it; false when the field refuses it.
+    bool
+    acceptedNumericEntry(const std::wstring& text, ArrayOf& value);
     //=============================================================================
     void
     buildWidget(GOFigureHost* f);
@@ -139,6 +142,12 @@ protected:
         bool withBackgroundColor = true);
     //=============================================================================
 };
+//=============================================================================
+// An H x W x 3 (or x 4) image property as packed RGBA8 rows; false when it is not
+// a true-color matrix.
+NLSGRAPHICS_IMPEXP bool
+uiComponentImagePixels(GraphicsObject* object, const std::wstring& propertyName,
+    std::vector<unsigned char>& rgba, int& width, int& height);
 //=============================================================================
 } // namespace Nelson
 //=============================================================================

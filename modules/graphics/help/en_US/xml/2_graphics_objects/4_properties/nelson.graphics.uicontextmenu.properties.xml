@@ -44,7 +44,7 @@
       </tr>
       <tr>
         <td><b>ContextMenuOpeningFcn</b></td>
-        <td>the graphics event system invokes it for the associated event.</td>
+        <td>runs before the context menu opens on a component, an axes or a figure. Event data: ContextObject, the object that was right-clicked.</td>
         <td>Type: callback value. Supported values: [], function handle, character vector, string scalar, or callback cell array.</td>
       </tr>
       <tr>

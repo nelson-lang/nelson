@@ -27,6 +27,7 @@
   </param_output>
   <description>
     <p><b>ef = uieditfield</b> creates a text edit field; <b>uieditfield(parent, 'numeric')</b> creates a numeric edit field. Text style: <b>Value</b> (char), <b>CharacterLimits</b>, <b>InputType</b>, <b>ValueChangingFcn</b>. Numeric style: <b>Value</b> (double), <b>Limits</b>, <b>LowerLimitInclusive</b>/<b>UpperLimitInclusive</b>, <b>RoundFractionalValues</b>, <b>ValueDisplayFormat</b>, <b>AllowEmpty</b>. Both: <b>Editable</b>, <b>HorizontalAlignment</b>, <b>Placeholder</b>, <b>ValueChangedFcn</b>.</p>
+    <p>A value typed in a numeric field is checked before it is kept: it must be a number (NaN is refused) within <b>Limits</b>, a bound being excluded when <b>LowerLimitInclusive</b> or <b>UpperLimitInclusive</b> is 'off'; it is rounded when <b>RoundFractionalValues</b> is 'on', and an empty entry is kept only when <b>AllowEmpty</b> is 'on'. A text field refuses a text whose length is outside <b>CharacterLimits</b>. A refused entry is not moved to the nearest limit: <b>Value</b> keeps its previous value and <b>ValueChangedFcn</b> does not run.</p>
   </description>
   <used_function />
   <bibliography />

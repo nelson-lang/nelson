@@ -26,7 +26,7 @@
     </param_output_item>
   </param_output>
   <description>
-    <p><b>dd = uidropdown</b> crée une liste déroulante. <b>Items</b> contient les entrées affichées ; <b>ItemsData</b> associe optionnellement une valeur de données retournée par <b>Value</b>. <b>ValueIndex</b> est l'indice (base 1) de la sélection. <b>Editable</b> 'on' permet la saisie libre. Callback <b>ValueChangedFcn</b> (event : <b>Value</b>, <b>PreviousValue</b>, <b>Edited</b>, <b>ValueIndex</b>, <b>PreviousValueIndex</b>).</p>
+    <p><b>dd = uidropdown</b> crée une liste déroulante. <b>Items</b> contient les entrées affichées ; <b>ItemsData</b> associe optionnellement une valeur de données retournée par <b>Value</b>. <b>ValueIndex</b> est l'indice (base 1) de la sélection. <b>Editable</b> 'on' permet la saisie libre. Callback <b>ValueChangedFcn</b> (event : <b>Value</b>, <b>PreviousValue</b>, <b>Edited</b>, <b>ValueIndex</b>, <b>PreviousValueIndex</b>). Sans entrees, <b>Value</b> vaut {} et <b>ValueIndex</b> vaut []; <b>Placeholder</b> est le texte affiche tant que rien n'est selectionne.</p>
   </description>
   <used_function />
   <bibliography />

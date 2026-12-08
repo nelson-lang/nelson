@@ -44,7 +44,7 @@
       </tr>
       <tr>
         <td><b>ContextMenuOpeningFcn</b></td>
-        <td>le système d&apos;événements graphiques l&apos;invoque pour l&apos;événement associé.</td>
+        <td>s'execute avant l'ouverture du menu contextuel sur un composant, un axes ou une figure. Donnees d'evenement: ContextObject, l'objet sur lequel le clic droit a eu lieu.</td>
         <td>Type: callback value. Valeurs prises en charge: [], handle de fonction, vecteur de caractères, chaîne scalaire ou cellule callback.</td>
       </tr>
       <tr>

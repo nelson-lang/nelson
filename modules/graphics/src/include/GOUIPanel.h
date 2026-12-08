@@ -57,6 +57,8 @@ public:
     // Pixel height above the children: the title band or the top border.
     double
     topInset();
+    bool
+    titleAtBottom();
     //=============================================================================
     void
     paintChrome(RenderInterface& gc) override;

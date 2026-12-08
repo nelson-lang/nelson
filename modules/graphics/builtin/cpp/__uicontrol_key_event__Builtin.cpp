@@ -17,7 +17,8 @@
 using namespace Nelson;
 //=============================================================================
 // [delivered, focused] = __uicontrol_key_event__(h, key): delivers a key ('space',
-// 'up', 'down', 'home', 'end', 'tab' or 'shift+tab') to the widget of uicontrol h
+// 'up', 'down', 'left', 'right', 'pageup', 'pagedown', 'home', 'end', 'tab' or
+// 'shift+tab') to the widget of uicontrol h
 // as the keyboard does. delivered is false when no widget backend is available
 // (headless host); focused is the uicontrol holding the focus afterwards.
 ArrayOfVector

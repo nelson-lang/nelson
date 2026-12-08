@@ -40,7 +40,8 @@ namespace {
             return false;
         }
         if (object->isType(GO_PROPERTY_VALUE_UIMENU_STR)
-            || object->isType(GO_PROPERTY_VALUE_UICONTEXTMENU_STR)) {
+            || object->isType(GO_PROPERTY_VALUE_UICONTEXTMENU_STR)
+            || object->isType(GO_PROPERTY_VALUE_UITOOLBAR_STR)) {
             return false;
         }
         if (object->isType(GO_PROPERTY_VALUE_TEXT_STR)) {

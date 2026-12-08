@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>scroll</keyword>
+  <short_description>Scroll a scrollable container.</short_description>
+  <syntax>
+    <syntax_item>scroll(c, location)</syntax_item>
+    <syntax_item>scroll(c, x, y)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>c</param_name>
+      <param_description
+      >a figure, panel, tab or grid layout whose Scrollable is 'on'.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>location</param_name>
+      <param_description
+      >'top', 'bottom', 'left', 'right', 'topleft', 'topright', 'bottomleft' or 'bottomright'.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>x, y</param_name>
+      <param_description
+      >the lower-left corner of the visible area, in pixels from 1.</param_description>
+    </param_input_item>
+  </param_input>
+  <description>
+    <p><b>scroll(c, location)</b> moves the visible area of the container <b>c</b> to an edge or a corner of its content.</p>
+    <p><b>scroll(c, x, y)</b> places the lower-left corner of the visible area at [x y]; a location past the content is brought back inside it.</p>
+    <p>The location is kept in the hidden property <b>ScrollableViewportLocation</b>. Until it is set or <b>scroll</b> is called, it follows the top of the content.</p>
+    <p>The content is made of the UI components and of the axes of the container: an axes counts with its <b>OuterPosition</b>, scrolls with the components and is cut by the scroll bars. A click on a scrolled axes gives its <b>CurrentPoint</b> where it is drawn.</p>
+    <p>When <b>Scrollable</b> is 'off', <b>scroll</b> warns (<b>Nelson:scroll:notScrollable</b>) and leaves the container as it is. A first input that is not a scrollable container raises <b>Nelson:scroll:invalidContainer</b>.</p>
+    <p>The scroll bars are drawn while the visible area is at the top-left of the content. Once scrolled away, their place is left empty (in a picture of the figure too); in the figure window, the bars show again when the pointer comes over that place.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = uifigure();
+p = uipanel(f, 'Position', [20 20 200 150], 'Scrollable', 'on');
+uibutton(p, 'Position', [10 300 100 22], 'Text', 'Top');
+uibutton(p, 'Position', [10 10 100 22], 'Text', 'Bottom');
+scroll(p, 'bottom');
+p.ScrollableViewportLocation
+scroll(p, 1, 100);
+p.ScrollableViewportLocation]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/3_ui_controls/uipanel">uipanel</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/3_ui_controls/uitab">uitab</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/3_ui_controls/uigridlayout">uigridlayout</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.figure.properties">figure properties</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

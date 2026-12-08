@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <cstring>
 #include <cwchar>
 #include "GOUITable.h"
 #include "GOPropertyNames.hpp"
@@ -538,14 +539,77 @@ GOUITable::getClassName()
     return GO_CLASS_NAME_UI_TABLE_STR;
 }
 //=============================================================================
+// A 'numbered' ColumnName or RowName, or one taken from an earlier table, becomes the
+// names of the table as a column cell.
+void
+GOUITable::nameTableHeaders(
+    const std::wstring& propertyName, const stringVector& names, bool& fromTable)
+{
+    GOArrayOfProperty* header = static_cast<GOArrayOfProperty*>(findProperty(propertyName));
+    ArrayOf current = header->data();
+    const bool numbered
+        = current.isRowVectorCharacterArray() && current.asWideString() == L"numbered";
+    if (!numbered && !fromTable) {
+        return;
+    }
+    fromTable = true;
+    if (names.empty()) {
+        header->data(ArrayOf::emptyCell(Dimensions(0, 0)));
+        return;
+    }
+    ArrayOf* cells = static_cast<ArrayOf*>(ArrayOf::allocateArrayOf(NLS_CELL_ARRAY, names.size()));
+    for (size_t k = 0; k < names.size(); ++k) {
+        cells[k] = ArrayOf::characterArray(names[k]);
+    }
+    header->data(ArrayOf(NLS_CELL_ARRAY, Dimensions(names.size(), 1), cells));
+}
+//=============================================================================
+// Columns of Data as the table shows them: the variables of a table object.
+static indexType
+dataColumnCount(const ArrayOf& data)
+{
+    if (data.isTable()) {
+        return data.tableWidth();
+    }
+    return data.isEmpty() ? 0 : data.columns();
+}
+//=============================================================================
 void
 GOUITable::updateState()
 {
+    convertPendingFontUnits(this);
+    const bool orderChanged = hasChanged(GO_DISPLAY_COLUMN_ORDER_PROPERTY_NAME_STR);
+    const bool rowOrderChanged = hasChanged(GO_DISPLAY_ROW_ORDER_PROPERTY_NAME_STR);
+    // names set by the user are kept from then on
+    m_columnNameFromTable = m_columnNameFromTable && !hasChanged(GO_COLUMN_NAME_PROPERTY_NAME_STR);
+    m_rowNameFromTable = m_rowNameFromTable && !hasChanged(GO_ROW_NAME_PROPERTY_NAME_STR);
     if (hasChanged(GO_DATA_PROPERTY_NAME_STR)) {
-        GOArrayOfProperty* data
-            = static_cast<GOArrayOfProperty*>(findProperty(GO_DATA_PROPERTY_NAME_STR));
-        static_cast<GOArrayOfProperty*>(findProperty(GO_DISPLAY_DATA_PROPERTY_NAME_STR))
-            ->data(data->data());
+        // new Data shows its rows in their own order again, and its columns too unless
+        // it has as many as before
+        const indexType dataColumns
+            = dataColumnCount(findArrayOfProperty(GO_DATA_PROPERTY_NAME_STR));
+        if (!orderChanged && dataColumns != m_dataColumns) {
+            static_cast<GOArrayOfProperty*>(findProperty(GO_DISPLAY_COLUMN_ORDER_PROPERTY_NAME_STR))
+                ->data(ArrayOf::empty(0, 0));
+        }
+        m_dataColumns = dataColumns;
+        if (!rowOrderChanged) {
+            static_cast<GOArrayOfProperty*>(findProperty(GO_DISPLAY_ROW_ORDER_PROPERTY_NAME_STR))
+                ->data(ArrayOf::empty(0, 0));
+        }
+        m_viewRowOrder.clear();
+        m_sortColumn = -1;
+        ArrayOf data = findArrayOfProperty(GO_DATA_PROPERTY_NAME_STR);
+        if (data.isTable()) {
+            // numbered headers of a table show its variable and row names
+            nameTableHeaders(
+                GO_COLUMN_NAME_PROPERTY_NAME_STR, data.tableVariableNames(), m_columnNameFromTable);
+            nameTableHeaders(
+                GO_ROW_NAME_PROPERTY_NAME_STR, data.tableRowNames(), m_rowNameFromTable);
+        }
+        refreshDisplayData();
+    } else if (orderChanged || rowOrderChanged) {
+        refreshDisplayData();
     }
     GOUIComponent::updateState();
 }
@@ -554,11 +618,15 @@ void
 GOUITable::constructProperties()
 {
     registerUIComponentCommonProperties(true, false, true);
+    // OuterPosition equals Position and moves the table when set.
+    setPropertyWritable(GO_OUTER_POSITION_PROPERTY_NAME_STR, true);
     // Enable reports as a plain 'on'/'off'/'inactive' char here, not an OnOffSwitchState
     // enum (legacy component).
     registerProperty(new GOEnableProperty, GO_ENABLE_PROPERTY_NAME_STR);
     registerProperty(new GOOnOffProperty, GO_COLUMN_REARRANGEABLE_PROPERTY_NAME_STR);
     registerProperty(new GOArrayOfProperty, GO_DISPLAY_SELECTION_PROPERTY_NAME_STR, false);
+    registerProperty(new GOArrayOfProperty, GO_DISPLAY_COLUMN_ORDER_PROPERTY_NAME_STR, true, false);
+    registerProperty(new GOArrayOfProperty, GO_DISPLAY_ROW_ORDER_PROPERTY_NAME_STR, true, false);
     registerProperty(
         new GOStyleConfigurationsProperty, GO_STYLE_CONFIGURATIONS_PROPERTY_NAME_STR, false);
     registerProperty(new GOArrayOfProperty, GO_DATA_PROPERTY_NAME_STR);
@@ -617,6 +685,10 @@ GOUITable::setupDefaults()
         GO_COLUMN_REARRANGEABLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR);
     static_cast<GOArrayOfProperty*>(findProperty(GO_DISPLAY_SELECTION_PROPERTY_NAME_STR))
         ->data(ArrayOf::empty(0, 0));
+    static_cast<GOArrayOfProperty*>(findProperty(GO_DISPLAY_COLUMN_ORDER_PROPERTY_NAME_STR))
+        ->data(ArrayOf::empty(0, 0));
+    static_cast<GOArrayOfProperty*>(findProperty(GO_DISPLAY_ROW_ORDER_PROPERTY_NAME_STR))
+        ->data(ArrayOf::empty(0, 0));
     static_cast<GOArrayOfProperty*>(findProperty(GO_SELECTION_PROPERTY_NAME_STR))
         ->data(ArrayOf::empty(0, 0));
     setRestrictedStringDefault(GO_SELECTION_TYPE_PROPERTY_NAME_STR, L"cell");
@@ -636,8 +708,402 @@ GOUITable::setupDefaults()
     setScalarDoubleDefault(GO_FONT_SIZE_PROPERTY_NAME_STR, 8);
 }
 //=============================================================================
+// Table object with its variables and rows in the given orders.
+static ArrayOf
+permutedTable(
+    const ArrayOf& data, const std::vector<indexType>& order, const std::vector<indexType>& rows)
+{
+    const stringVector names = data.tableVariableNames();
+    const stringVector rowNames = data.tableRowNames();
+    std::vector<double> rowIndex(rows.size());
+    for (size_t r = 0; r < rows.size(); ++r) {
+        rowIndex[r] = static_cast<double>(rows[r] + 1);
+    }
+    ArrayOfVector columns;
+    stringVector orderedNames;
+    for (indexType k : order) {
+        ArrayOf column = data.tableColumn(k);
+        std::vector<double> columnIndex(static_cast<size_t>(column.columns()));
+        for (size_t c = 0; c < columnIndex.size(); ++c) {
+            columnIndex[c] = static_cast<double>(c + 1);
+        }
+        ArrayOfVector index;
+        index << ArrayOf::doubleRowVector(rowIndex);
+        index << ArrayOf::doubleRowVector(columnIndex);
+        columns << column.nDimSubset(index);
+        orderedNames.push_back(names[static_cast<size_t>(k)]);
+    }
+    stringVector orderedRowNames;
+    if (!rowNames.empty()) {
+        for (indexType r : rows) {
+            orderedRowNames.push_back(rowNames[static_cast<size_t>(r)]);
+        }
+    }
+    return ArrayOf::table(columns, orderedNames, orderedRowNames);
+}
+//=============================================================================
+static indexType
+dataRowCount(const ArrayOf& data)
+{
+    if (data.isTable()) {
+        return data.tableHeight();
+    }
+    return data.isEmpty() ? 0 : data.rows();
+}
+//=============================================================================
+static bool
+isIdentityOrder(const std::vector<indexType>& order, indexType count)
+{
+    if (order.size() != static_cast<size_t>(count)) {
+        return false;
+    }
+    for (size_t k = 0; k < order.size(); ++k) {
+        if (order[k] != static_cast<indexType>(k)) {
+            return false;
+        }
+    }
+    return true;
+}
+//=============================================================================
+std::vector<indexType>
+GOUITable::displayColumnOrder(indexType columns)
+{
+    std::vector<indexType> order(static_cast<size_t>(columns));
+    for (indexType k = 0; k < columns; ++k) {
+        order[static_cast<size_t>(k)] = k;
+    }
+    ArrayOf value = findArrayOfProperty(GO_DISPLAY_COLUMN_ORDER_PROPERTY_NAME_STR);
+    if (!value.isNumeric() || value.isSparse() || value.elementCount() != columns || columns == 0) {
+        return order;
+    }
+    ArrayOf asDouble(value);
+    asDouble.promoteType(NLS_DOUBLE);
+    const auto* values = static_cast<const double*>(asDouble.dataPointer());
+    std::vector<bool> seen(static_cast<size_t>(columns), false);
+    std::vector<indexType> permutation(static_cast<size_t>(columns));
+    for (indexType k = 0; k < columns; ++k) {
+        const double v = values[k];
+        if (!(v >= 1.0) || v > static_cast<double>(columns) || std::floor(v) != v) {
+            return order;
+        }
+        const auto index = static_cast<size_t>(v) - 1;
+        if (seen[index]) {
+            return order;
+        }
+        seen[index] = true;
+        permutation[static_cast<size_t>(k)] = static_cast<indexType>(index);
+    }
+    return permutation;
+}
+//=============================================================================
+// DisplayRowOrder as Data rows (0-based) when each of its values is a row of Data,
+// the Data order otherwise.
+std::vector<indexType>
+GOUITable::displayRowIndices(indexType rows)
+{
+    std::vector<indexType> order(static_cast<size_t>(rows));
+    for (indexType k = 0; k < rows; ++k) {
+        order[static_cast<size_t>(k)] = k;
+    }
+    ArrayOf value = findArrayOfProperty(GO_DISPLAY_ROW_ORDER_PROPERTY_NAME_STR);
+    if (!value.isNumeric() || value.isSparse() || value.isEmpty() || rows == 0) {
+        return order;
+    }
+    ArrayOf asDouble(value);
+    asDouble.promoteType(NLS_DOUBLE);
+    const auto* values = static_cast<const double*>(asDouble.dataPointer());
+    std::vector<indexType> indices;
+    for (indexType k = 0; k < value.elementCount(); ++k) {
+        const double v = values[k];
+        if (!(v >= 1.0) || v > static_cast<double>(rows) || std::floor(v) != v) {
+            return order;
+        }
+        indices.push_back(static_cast<indexType>(v) - 1);
+    }
+    return indices;
+}
+//=============================================================================
+std::vector<indexType>
+GOUITable::viewRowOrder(indexType rows)
+{
+    if (m_viewRowOrder.size() == static_cast<size_t>(rows)) {
+        return m_viewRowOrder;
+    }
+    std::vector<indexType> order(static_cast<size_t>(rows));
+    for (indexType k = 0; k < rows; ++k) {
+        order[static_cast<size_t>(k)] = k;
+    }
+    return order;
+}
+//=============================================================================
+void
+GOUITable::refreshDisplayData()
+{
+    ArrayOf data = findArrayOfProperty(GO_DATA_PROPERTY_NAME_STR);
+    auto* displayData
+        = static_cast<GOArrayOfProperty*>(findProperty(GO_DISPLAY_DATA_PROPERTY_NAME_STR));
+    const indexType columns = dataColumnCount(data);
+    const indexType rows = dataRowCount(data);
+    const std::vector<indexType> order = displayColumnOrder(columns);
+    const std::vector<indexType> rowOrder = displayRowIndices(rows);
+    if ((isIdentityOrder(order, columns) && isIdentityOrder(rowOrder, rows))
+        || (!data.isTable() && (data.isClassType() || !data.is2D()))) {
+        displayData->data(data);
+        return;
+    }
+    try {
+        if (data.isTable()) {
+            displayData->data(permutedTable(data, order, rowOrder));
+            return;
+        }
+        std::vector<double> rowIndex(rowOrder.size());
+        for (size_t r = 0; r < rowIndex.size(); ++r) {
+            rowIndex[r] = static_cast<double>(rowOrder[r] + 1);
+        }
+        std::vector<double> columnIndex(order.size());
+        for (size_t k = 0; k < order.size(); ++k) {
+            columnIndex[k] = static_cast<double>(order[k] + 1);
+        }
+        ArrayOfVector index;
+        index << ArrayOf::doubleRowVector(rowIndex);
+        index << ArrayOf::doubleRowVector(columnIndex);
+        displayData->data(data.nDimSubset(index));
+    } catch (...) {
+        displayData->data(data);
+    }
+}
+//=============================================================================
+void
+GOUITable::emitDisplayDataChanged(
+    const std::wstring& interaction, indexType dataColumn, indexType displayColumn)
+{
+    ArrayOf data = findArrayOfProperty(GO_DATA_PROPERTY_NAME_STR);
+    const indexType rows = dataRowCount(data);
+    const indexType columns = dataColumnCount(data);
+    std::vector<indexType> order = displayColumnOrder(columns);
+    wstringVector names;
+    HeaderKind columnKind
+        = headerNames(findArrayOfProperty(GO_COLUMN_NAME_PROPERTY_NAME_STR), names);
+    std::vector<std::wstring> columnLabels = columnKind == HeaderKind::Hidden
+        ? std::vector<std::wstring>()
+        : headerLabels(columnKind, names, columns);
+    wstringVector displayColumnNames;
+    for (indexType k = 0; k < static_cast<indexType>(columnLabels.size()); ++k) {
+        displayColumnNames.push_back(columnLabels[order[static_cast<size_t>(k)]]);
+    }
+    HeaderKind rowKind = headerNames(findArrayOfProperty(GO_ROW_NAME_PROPERTY_NAME_STR), names);
+    std::vector<std::wstring> rowLabels = rowKind == HeaderKind::Hidden
+        ? std::vector<std::wstring>()
+        : headerLabels(rowKind, names, static_cast<size_t>(rows));
+    // the row names in the order the rows are drawn
+    wstringVector displayRowNames;
+    if (rowLabels.size() == static_cast<size_t>(rows)) {
+        for (indexType r : viewRowOrder(rows)) {
+            displayRowNames.push_back(rowLabels[static_cast<size_t>(r)]);
+        }
+    } else {
+        displayRowNames.assign(rowLabels.begin(), rowLabels.end());
+    }
+    wstringVector fieldNames = { L"Interaction", L"InteractionColumn", L"InteractionDisplayColumn",
+        L"InteractionVariable", L"DisplayRowName", L"DisplayColumnName" };
+    ArrayOfVector fieldValues;
+    fieldValues << ArrayOf::characterArray(interaction);
+    fieldValues << ArrayOf::doubleScalar(static_cast<double>(dataColumn + 1));
+    fieldValues << ArrayOf::doubleScalar(static_cast<double>(displayColumn + 1));
+    // the variable of a table object behind the column
+    std::string variable;
+    if (data.isTable()) {
+        const stringVector variables = data.tableVariableNames();
+        if (dataColumn >= 0 && static_cast<size_t>(dataColumn) < variables.size()) {
+            variable = variables[static_cast<size_t>(dataColumn)];
+        }
+    }
+    fieldValues << ArrayOf::characterArray(variable);
+    fieldValues << ArrayOf::cellArrayFromArrayOfCharacterRowVectors(displayRowNames);
+    fieldValues << ArrayOf::cellArrayFromArrayOfCharacterRowVectors(displayColumnNames);
+    emitCallbackEvent(L"DisplayDataChangedFcn", L"DisplayDataChangedData", L"DisplayDataChanged",
+        fieldNames, fieldValues);
+}
+//=============================================================================
+void
+GOUITable::onUserColumnRearranged(int from, int to)
+{
+    ArrayOf data = findArrayOfProperty(GO_DATA_PROPERTY_NAME_STR);
+    const indexType columns = dataColumnCount(data);
+    if (from < 0 || to < 0 || from >= columns || to >= columns || from == to
+        || !stringCheck(GO_COLUMN_REARRANGEABLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR)) {
+        return;
+    }
+    std::vector<indexType> order = displayColumnOrder(columns);
+    const indexType moved = order[static_cast<size_t>(from)];
+    order.erase(order.begin() + from);
+    order.insert(order.begin() + to, moved);
+    std::vector<double> values(order.size());
+    for (size_t k = 0; k < order.size(); ++k) {
+        values[k] = static_cast<double>(order[k] + 1);
+    }
+    auto* orderProperty
+        = static_cast<GOArrayOfProperty*>(findProperty(GO_DISPLAY_COLUMN_ORDER_PROPERTY_NAME_STR));
+    orderProperty->data(ArrayOf::doubleRowVector(values));
+    orderProperty->setModified(true);
+    refreshDisplayData();
+    emitDisplayDataChanged(L"rearrange", moved, to);
+}
+//=============================================================================
 bool
-GOUITable::onUserCellEdited(int row, int column, const std::wstring& newText)
+GOUITable::isColumnSortable(indexType dataColumn)
+{
+    ArrayOf value = findArrayOfProperty(GO_COLUMN_SORTABLE_PROPERTY_NAME_STR);
+    if (value.isEmpty() || !(value.isLogical() || value.isNumeric())) {
+        return false;
+    }
+    ArrayOf asDouble(value);
+    asDouble.promoteType(NLS_DOUBLE);
+    const auto* values = static_cast<const double*>(asDouble.dataPointer());
+    if (value.isScalar()) {
+        return values[0] != 0;
+    }
+    return dataColumn >= 0 && dataColumn < value.elementCount() && values[dataColumn] != 0;
+}
+//=============================================================================
+namespace {
+    // Sort key of a cell: numbers before texts, missing values (NaN, empty) last.
+    struct SortKey
+    {
+        int kind = 2;
+        double number = 0;
+        std::wstring text;
+    };
+    //=============================================================================
+    SortKey
+    cellSortKey(const ArrayOf& data, indexType row, indexType column)
+    {
+        SortKey key;
+        const indexType rows = data.rows();
+        if (data.isCell()) {
+            const ArrayOf& element
+                = static_cast<const ArrayOf*>(data.dataPointer())[row + column * rows];
+            if ((element.isNumeric() || element.isLogical()) && element.isScalar()
+                && !element.isComplex()) {
+                key.number = ArrayOf(element).asDoubleScalar();
+                key.kind = std::isnan(key.number) ? 2 : 0;
+            } else if (element.isRowVectorCharacterArray() || element.isScalarStringArray()) {
+                key.text = ArrayOf(element).asWideString();
+                key.kind = 1;
+            }
+            return key;
+        }
+        if ((data.isNumeric() || data.isLogical()) && !data.isComplex() && !data.isSparse()) {
+            ArrayOf asDouble(data);
+            asDouble.promoteType(NLS_DOUBLE);
+            key.number = static_cast<const double*>(asDouble.dataPointer())[row + column * rows];
+            key.kind = std::isnan(key.number) ? 2 : 0;
+        }
+        return key;
+    }
+    //=============================================================================
+    // a before b in ascending order (missing values excepted, handled by the caller)
+    bool
+    sortKeyLess(const SortKey& a, const SortKey& b)
+    {
+        if (a.kind != b.kind) {
+            return a.kind < b.kind;
+        }
+        return a.kind == 0 ? a.number < b.number : a.text < b.text;
+    }
+} // namespace
+//=============================================================================
+void
+GOUITable::onUserColumnSorted(int displayColumn)
+{
+    ArrayOf data = cellView(findArrayOfProperty(GO_DATA_PROPERTY_NAME_STR));
+    const indexType columns = data.isEmpty() ? 0 : data.columns();
+    const indexType rows = data.isEmpty() ? 0 : data.rows();
+    if (displayColumn < 0 || displayColumn >= columns || rows == 0) {
+        return;
+    }
+    const indexType column = displayColumnOrder(columns)[static_cast<size_t>(displayColumn)];
+    if (!isColumnSortable(column)) {
+        return;
+    }
+    const bool ascending = !(m_sortColumn == static_cast<int>(column) && m_sortAscending);
+    std::vector<SortKey> keys(static_cast<size_t>(rows));
+    for (indexType r = 0; r < rows; ++r) {
+        keys[static_cast<size_t>(r)] = cellSortKey(data, r, column);
+    }
+    std::vector<indexType> order(static_cast<size_t>(rows));
+    for (indexType r = 0; r < rows; ++r) {
+        order[static_cast<size_t>(r)] = r;
+    }
+    // stable, missing values last in both directions
+    std::stable_sort(order.begin(), order.end(), [&](indexType a, indexType b) {
+        const SortKey& ka = keys[static_cast<size_t>(a)];
+        const SortKey& kb = keys[static_cast<size_t>(b)];
+        if ((ka.kind == 2) != (kb.kind == 2)) {
+            return kb.kind == 2;
+        }
+        if (ka.kind == 2) {
+            return false;
+        }
+        return ascending ? sortKeyLess(ka, kb) : sortKeyLess(kb, ka);
+    });
+    m_viewRowOrder = order;
+    m_sortColumn = static_cast<int>(column);
+    m_sortAscending = ascending;
+    std::vector<double> values(order.size());
+    for (size_t k = 0; k < order.size(); ++k) {
+        values[k] = static_cast<double>(order[k] + 1);
+    }
+    auto* orderProperty
+        = static_cast<GOArrayOfProperty*>(findProperty(GO_DISPLAY_ROW_ORDER_PROPERTY_NAME_STR));
+    orderProperty->data(ArrayOf::doubleRowVector(values));
+    orderProperty->setModified(true);
+    refreshDisplayData();
+    emitDisplayDataChanged(L"sort", column, displayColumn);
+}
+//=============================================================================
+// An edit of a value of a table object, in a one-column variable: a logical takes a check
+// box value, a number a number, a text a text. Returns false when the edit is refused.
+static bool
+editTableCell(ArrayOf& data, indexType row, indexType column, const std::wstring& newText,
+    bool numericParsed, double parsed, ArrayOf& newDataValue)
+{
+    const stringVector names = data.tableVariableNames();
+    if (column >= static_cast<indexType>(names.size())) {
+        return false;
+    }
+    ArrayOf variable = data.tableColumn(column);
+    if (variable.isEmpty() || variable.columns() != 1 || row >= variable.rows()) {
+        return false;
+    }
+    variable.ensureSingleOwner();
+    const bool checkText = newText == L"true" || newText == L"false";
+    if (variable.isLogical() && !variable.isSparse() && checkText) {
+        ((logical*)variable.dataPointer())[row] = newText == L"true" ? 1 : 0;
+        newDataValue = ArrayOf::logicalScalar(newText == L"true");
+    } else if (variable.isNumeric() && !variable.isSparse() && !variable.isComplex()
+        && numericParsed) {
+        // the variable keeps its class
+        ArrayOf value = ArrayOf::doubleScalar(parsed);
+        value.promoteType(variable.dataClass());
+        const size_t bytes = static_cast<size_t>(variable.elementSize());
+        std::memcpy(static_cast<char*>(const_cast<void*>(variable.dataPointer())) + row * bytes,
+            value.dataPointer(), bytes);
+        newDataValue = value;
+    } else if (variable.isCell() || variable.isStringArray()) {
+        ((ArrayOf*)variable.dataPointer())[row] = ArrayOf::characterArray(newText);
+        newDataValue = variable.isStringArray() ? ArrayOf::stringArray(newText)
+                                                : ArrayOf::characterArray(newText);
+    } else {
+        return false;
+    }
+    data.setTableColumn(names[column], variable);
+    return true;
+}
+//=============================================================================
+bool
+GOUITable::onUserCellEdited(
+    int row, int column, const std::wstring& newText, int displayColumn, int displayRow)
 {
     if (isProgrammaticChange()) {
         return true;
@@ -645,9 +1111,9 @@ GOUITable::onUserCellEdited(int row, int column, const std::wstring& newText)
     GOArrayOfProperty* dataProperty
         = static_cast<GOArrayOfProperty*>(findProperty(GO_DATA_PROPERTY_NAME_STR));
     ArrayOf data = dataProperty->data();
-    indexType rows = data.rows();
-    if (data.isEmpty() || row < 0 || column < 0 || (indexType)row >= rows
-        || (indexType)column >= data.columns()) {
+    indexType rows = dataRowCount(data);
+    if (rows == 0 || row < 0 || column < 0 || (indexType)row >= rows
+        || (indexType)column >= dataColumnCount(data)) {
         return true;
     }
     ArrayOf previousData = data;
@@ -661,10 +1127,21 @@ GOUITable::onUserCellEdited(int row, int column, const std::wstring& newText)
     } catch (...) {
         numericParsed = false;
     }
-    if (data.isCell()) {
+    // a check box sends "true" or "false"
+    const bool checkText = newText == L"true" || newText == L"false";
+    if (data.isTable()) {
+        if (!editTableCell(data, static_cast<indexType>(row), static_cast<indexType>(column),
+                newText, numericParsed, parsed, newDataValue)) {
+            return false;
+        }
+        dataProperty->data(data);
+    } else if (data.isCell()) {
         ArrayOf* elements = (ArrayOf*)data.dataPointer();
         ArrayOf previousCellValue = elements[row + column * rows];
-        if (previousCellValue.isNumeric() && numericParsed) {
+        if (previousCellValue.isLogical() && previousCellValue.isScalar() && checkText) {
+            elements[row + column * rows] = ArrayOf::logicalScalar(newText == L"true");
+            newDataValue = ArrayOf::logicalScalar(newText == L"true");
+        } else if (previousCellValue.isNumeric() && numericParsed) {
             elements[row + column * rows] = ArrayOf::doubleScalar(parsed);
             newDataValue = ArrayOf::doubleScalar(parsed);
         } else {
@@ -672,6 +1149,12 @@ GOUITable::onUserCellEdited(int row, int column, const std::wstring& newText)
             newDataValue = ArrayOf::characterArray(newText);
         }
         dataProperty->data(data);
+    } else if (data.isLogical() && checkText) {
+        ArrayOf values(data);
+        values.ensureSingleOwner();
+        ((logical*)values.dataPointer())[row + column * rows] = newText == L"true" ? 1 : 0;
+        dataProperty->data(values);
+        newDataValue = ArrayOf::logicalScalar(newText == L"true");
     } else if (data.isNumeric() && numericParsed) {
         ArrayOf asDouble(data);
         asDouble.promoteType(NLS_DOUBLE);
@@ -683,17 +1166,26 @@ GOUITable::onUserCellEdited(int row, int column, const std::wstring& newText)
         // rejected edit: the caller reverts its display from Data
         return false;
     }
-    static_cast<GOArrayOfProperty*>(findProperty(GO_DISPLAY_DATA_PROPERTY_NAME_STR))
-        ->data(dataProperty->data());
+    refreshDisplayData();
 
+    if (displayColumn < 0) {
+        displayColumn = column;
+    }
+    if (displayRow < 0) {
+        displayRow = row;
+    }
     ArrayOf indices = ArrayOf::doubleRowVector({ (double)(row + 1), (double)(column + 1) });
+    ArrayOf displayIndices
+        = ArrayOf::doubleRowVector({ (double)(displayRow + 1), (double)(displayColumn + 1) });
     wstringVector fieldNames = { L"Indices", L"DisplayIndices", L"EditData", L"NewData" };
     ArrayOfVector fieldValues;
     fieldValues << indices;
-    fieldValues << indices;
+    fieldValues << displayIndices;
     fieldValues << ArrayOf::characterArray(newText);
     fieldValues << newDataValue;
     emitCallbackEvent(L"CellEditCallback", L"CellEditData", L"CellEdit", fieldNames, fieldValues);
+    // the shown data changed too
+    emitDisplayDataChanged(L"edit", column, displayColumn);
     return true;
 }
 //=============================================================================
@@ -724,6 +1216,66 @@ GOUITable::cellText(const ArrayOf& data, indexType row, indexType column)
     return std::wstring();
 }
 //=============================================================================
+int
+GOUITable::cellCheckState(const ArrayOf& data, indexType row, indexType column)
+{
+    const indexType rows = data.rows();
+    if (data.isCell()) {
+        const auto* elements = static_cast<const ArrayOf*>(data.dataPointer());
+        const ArrayOf& element = elements[row + column * rows];
+        if (element.isLogical() && element.isScalar()) {
+            return ArrayOf(element).asDoubleScalar() != 0 ? 1 : 0;
+        }
+        return -1;
+    }
+    if (data.isLogical()) {
+        const auto* values = static_cast<const logical*>(data.dataPointer());
+        return values[row + column * rows] != 0 ? 1 : 0;
+    }
+    return -1;
+}
+//=============================================================================
+ArrayOf
+GOUITable::cellView(const ArrayOf& data)
+{
+    if (!data.isTable()) {
+        return data;
+    }
+    const indexType rows = data.tableHeight();
+    const indexType width = data.tableWidth();
+    ArrayOf* cells = static_cast<ArrayOf*>(ArrayOf::allocateArrayOf(NLS_CELL_ARRAY, rows * width));
+    for (indexType c = 0; c < width; ++c) {
+        ArrayOf column = data.tableColumn(c);
+        const indexType columnRows = column.isEmpty() ? 0 : column.rows();
+        for (indexType r = 0; r < rows && r < columnRows; ++r) {
+            ArrayOf& cell = cells[r + c * rows];
+            if (column.isCell() || column.isStringArray()) {
+                cell = static_cast<const ArrayOf*>(column.dataPointer())[r];
+            } else if (column.isCharacterArray()) {
+                const auto* chars = static_cast<const charType*>(column.dataPointer());
+                std::wstring text;
+                for (indexType k = 0; k < column.columns(); ++k) {
+                    text.push_back(chars[r + k * columnRows]);
+                }
+                cell = ArrayOf::characterArray(text);
+            } else if (column.isLogical()) {
+                cell = ArrayOf::logicalScalar(
+                    static_cast<const logical*>(column.dataPointer())[r] != 0);
+            } else if (column.isNumeric() && !column.isSparse() && !column.isComplex()) {
+                ArrayOf asDouble(column);
+                asDouble.promoteType(NLS_DOUBLE);
+                cell = ArrayOf::doubleScalar(static_cast<const double*>(asDouble.dataPointer())[r]);
+            } else {
+                cell = ArrayOf::empty(0, 0);
+            }
+        }
+        for (indexType r = columnRows; r < rows; ++r) {
+            cells[r + c * rows] = ArrayOf::empty(0, 0);
+        }
+    }
+    return ArrayOf(NLS_CELL_ARRAY, Dimensions(rows, width), cells);
+}
+//=============================================================================
 UITableLayout
 GOUITable::computeLayout(double tableWidth, double tableHeight)
 {
@@ -733,7 +1285,7 @@ GOUITable::computeLayout(double tableWidth, double tableHeight)
     constexpr double fitPadding = 10.0;
     constexpr double rowNamePadding = 4.0;
     UITableLayout layout;
-    ArrayOf data = findArrayOfProperty(GO_DATA_PROPERTY_NAME_STR);
+    ArrayOf data = cellView(findArrayOfProperty(GO_DATA_PROPERTY_NAME_STR));
     const indexType rows = data.isEmpty() ? 0 : data.rows();
     const indexType dataColumns = data.isEmpty() ? 0 : data.columns();
 
@@ -770,9 +1322,21 @@ GOUITable::computeLayout(double tableWidth, double tableHeight)
     wstringVector names;
     HeaderKind columnKind
         = headerNames(findArrayOfProperty(GO_COLUMN_NAME_PROPERTY_NAME_STR), names);
+    // Names past the data columns are not drawn, unless there is no data; a data column
+    // past the names has an empty header and shows its numbers on the left.
     size_t columns = static_cast<size_t>(dataColumns);
     if (columnKind == HeaderKind::Names) {
-        columns = std::max(columns, names.size());
+        if (columns == 0) {
+            columns = names.size();
+        }
+        for (size_t c = names.size(); c < columns; ++c) {
+            for (indexType r = 0; r < rows; ++r) {
+                const size_t cell = static_cast<size_t>(r) + c * static_cast<size_t>(rows);
+                if (cell < layout.numericCells.size()) {
+                    layout.numericCells[cell] = false;
+                }
+            }
+        }
     }
     layout.showColumnHeader = columnKind != HeaderKind::Hidden && columns > 0;
     if (layout.showColumnHeader) {

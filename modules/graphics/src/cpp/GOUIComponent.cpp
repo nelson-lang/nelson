@@ -11,7 +11,9 @@
 #include <limits>
 #include <map>
 #include <cmath>
+#include <unordered_set>
 #include <cstdio>
+#include <cstdlib>
 #include "GOUIComponent.h"
 #include "GOCommonProperties.hpp"
 #include "GOChartDecorators.hpp"
@@ -36,7 +38,11 @@
 #include "GOUnitsProperty.hpp"
 #include "GOPositionHelpers.hpp"
 #include "GOHelpers.hpp"
+#include "StringHelpers.hpp"
 #include "GOUIContainer.h"
+#include "GOUIColorPicker.h"
+#include "GOUIHyperlink.h"
+#include "GOUIImage.h"
 #include "UITicksHelpers.h"
 #include "GOUIComponentUnits.hpp"
 #include "GOUIWebChildren.hpp"
@@ -162,7 +168,11 @@ GOUIComponent::paintMe(RenderInterface& gc)
                 double height = gc.height();
                 uiComponentParentSizeInPixels(this, width, height);
                 uiComponentPositionInPixels(this, sizevec, width, height);
+                const bool scrolled = uiBeginFigureScroll(this, *web, sizevec);
                 describeForWeb(*web, sizevec);
+                if (scrolled) {
+                    uiEndFigureScroll(*web);
+                }
             }
         }
         return;
@@ -416,24 +426,53 @@ uiComponentDatetimeSerial(const ArrayOf& value)
 static std::string
 uiTableJson(GOUITable* table, const UITableLayout& layout, double width)
 {
-    ArrayOf data = table->findArrayOfProperty(GO_DATA_PROPERTY_NAME_STR);
+    ArrayOf data = GOUITable::cellView(table->findArrayOfProperty(GO_DATA_PROPERTY_NAME_STR));
     const indexType rows = data.isEmpty() ? 0 : data.rows();
     const indexType columns = data.isEmpty() ? 0 : data.columns();
+    // Everything below is listed in display order: dataColumn maps a display position
+    // to its Data column (named columns past the data keep their place).
+    const std::vector<indexType> order = table->displayColumnOrder(columns);
+    auto dataColumn = [&](indexType c) { return c < columns ? order[static_cast<size_t>(c)] : c; };
     nlohmann::json columnsJson = nlohmann::json::array();
-    for (const std::wstring& label : layout.columnLabels) {
-        columnsJson.push_back(wstring_to_utf8(label));
+    for (indexType c = 0; c < static_cast<indexType>(layout.columnLabels.size()); ++c) {
+        columnsJson.push_back(wstring_to_utf8(layout.columnLabels[dataColumn(c)]));
     }
+    nlohmann::json widthsJson = nlohmann::json::array();
+    for (indexType c = 0; c < static_cast<indexType>(layout.columnWidths.size()); ++c) {
+        widthsJson.push_back(layout.columnWidths[dataColumn(c)]);
+    }
+    nlohmann::json orderJson = nlohmann::json::array();
+    for (indexType c : order) {
+        orderJson.push_back(c);
+    }
+    // rows are listed in the order of the last sort by the user
+    const std::vector<indexType> rowOrder = table->viewRowOrder(rows);
     nlohmann::json rowsJson = nlohmann::json::array();
-    for (indexType r = 0; r < rows; ++r) {
+    for (indexType d = 0; d < rows; ++d) {
+        const indexType r = rowOrder[static_cast<size_t>(d)];
         nlohmann::json rowJson = nlohmann::json::array();
         for (indexType c = 0; c < columns; ++c) {
-            rowJson.push_back(wstring_to_utf8(GOUITable::cellText(data, r, c)));
+            rowJson.push_back(wstring_to_utf8(GOUITable::cellText(data, r, dataColumn(c))));
         }
         rowsJson.push_back(rowJson);
     }
+    // logical values are drawn as check boxes: 1 or 0, -1 for any other cell
+    nlohmann::json checksJson = nlohmann::json::array();
+    bool hasChecks = false;
+    for (indexType d = 0; d < rows; ++d) {
+        const indexType r = rowOrder[static_cast<size_t>(d)];
+        nlohmann::json rowJson = nlohmann::json::array();
+        for (indexType c = 0; c < columns; ++c) {
+            const int state = GOUITable::cellCheckState(data, r, dataColumn(c));
+            hasChecks = hasChecks || state >= 0;
+            rowJson.push_back(state);
+        }
+        checksJson.push_back(rowJson);
+    }
     nlohmann::json rowLabelsJson = nlohmann::json::array();
-    for (const std::wstring& label : layout.rowLabels) {
-        rowLabelsJson.push_back(wstring_to_utf8(label));
+    for (size_t k = 0; k < layout.rowLabels.size(); ++k) {
+        const size_t label = k < rowOrder.size() ? static_cast<size_t>(rowOrder[k]) : k;
+        rowLabelsJson.push_back(wstring_to_utf8(layout.rowLabels[label]));
     }
     nlohmann::json rowColorsJson = nlohmann::json::array();
     for (const std::vector<double>& color : layout.rowColors) {
@@ -467,20 +506,23 @@ uiTableJson(GOUITable* table, const UITableLayout& layout, double width)
     // Without rules a cell look only depends on its stripe and on holding a number.
     std::map<std::pair<size_t, bool>, size_t> plainIndex;
     const indexType styledColumns = static_cast<indexType>(layout.columnWidths.size());
-    for (indexType r = 0; r < rows; ++r) {
+    for (indexType d = 0; d < rows; ++d) {
+        const indexType r = rowOrder[static_cast<size_t>(d)];
         nlohmann::json rowJson = nlohmann::json::array();
         for (indexType c = 0; c < styledColumns; ++c) {
             if (!layout.styleRules.empty()) {
-                rowJson.push_back(paletteEntry(layout.cellStyle(r, c)));
+                rowJson.push_back(paletteEntry(layout.cellStyle(r, dataColumn(c), d)));
                 continue;
             }
-            const size_t cell = static_cast<size_t>(r + c * rows);
+            const size_t cell = static_cast<size_t>(r + dataColumn(c) * rows);
             const auto plainKey = std::make_pair(
-                static_cast<size_t>(r) % std::max<size_t>(layout.rowColors.size(), 1),
+                static_cast<size_t>(d) % std::max<size_t>(layout.rowColors.size(), 1),
                 cell < layout.numericCells.size() && layout.numericCells[cell]);
             auto found = plainIndex.find(plainKey);
             if (found == plainIndex.end()) {
-                found = plainIndex.emplace(plainKey, paletteEntry(layout.cellStyle(r, c))).first;
+                found = plainIndex
+                            .emplace(plainKey, paletteEntry(layout.cellStyle(r, dataColumn(c), d)))
+                            .first;
             }
             rowJson.push_back(found->second);
         }
@@ -495,11 +537,25 @@ uiTableJson(GOUITable* table, const UITableLayout& layout, double width)
     for (indexType c = 0; c < columns; ++c) {
         bool editable = false;
         if (editableValues != nullptr) {
+            const indexType source = dataColumn(c);
             editable = columnEditable.isScalar()
                 ? editableValues[0] != 0
-                : (c < columnEditable.elementCount() && editableValues[c] != 0);
+                : (source < columnEditable.elementCount() && editableValues[source] != 0);
         }
         editableJson.push_back(editable);
+    }
+    nlohmann::json sortableJson = nlohmann::json::array();
+    for (indexType c = 0; c < columns; ++c) {
+        sortableJson.push_back(table->isColumnSortable(dataColumn(c)));
+    }
+    // display position of the column the rows are sorted by, -1 when none
+    bool ascending = true;
+    const int sortedColumn = table->sortedDataColumn(ascending);
+    int sortedDisplayColumn = -1;
+    for (indexType c = 0; c < columns; ++c) {
+        if (static_cast<int>(dataColumn(c)) == sortedColumn) {
+            sortedDisplayColumn = static_cast<int>(c);
+        }
     }
     // Headers follow the figure theme; the area below the last row and right of the last
     // column takes the first row color.
@@ -508,9 +564,13 @@ uiTableJson(GOUITable* table, const UITableLayout& layout, double width)
         ? uiComponentCssColor(chrome.input)
         : uiComponentCssColor(layout.rowColors[0]);
     // width lets a renderer that scales the control (export DPI) scale these sizes too
-    return nlohmann::json {
-        { "width", width }, { "columns", columnsJson }, { "columnWidths", layout.columnWidths },
-        { "rows", rowsJson }, { "editable", editableJson },
+    nlohmann::json tableJson = nlohmann::json { { "width", width }, { "columns", columnsJson },
+        { "columnWidths", widthsJson }, { "columnOrder", orderJson },
+        { "rearrangeable",
+            table->stringCheck(
+                GO_COLUMN_REARRANGEABLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR) },
+        { "rows", rowsJson }, { "editable", editableJson }, { "sortable", sortableJson },
+        { "sortColumn", sortedDisplayColumn }, { "sortAscending", ascending },
         { "headerHeight", layout.showColumnHeader ? UITableLayout::headerHeight : 0.0 },
         { "rowHeight", layout.rowHeight }, { "rowHeaderWidth", layout.rowHeaderWidth },
         { "rowLabels", rowLabelsJson }, { "numberedRows", layout.numberedRows },
@@ -518,12 +578,15 @@ uiTableJson(GOUITable* table, const UITableLayout& layout, double width)
         { "headerColor", uiComponentCssColor(chrome.surface) },
         { "headerTextColor", uiComponentCssColor(chrome.foreground) },
         { "rowNumberColor", uiComponentCssColor(chrome.rowNumber) }, { "emptyColor", emptyColor },
-        { "dark", chrome.dark }
-    }.dump();
+        { "dark", chrome.dark } };
+    if (hasChecks) {
+        tableJson["checks"] = checksJson;
+    }
+    return tableJson.dump();
 }
 //=============================================================================
 static nlohmann::json
-uiTreeChildrenJson(GraphicsObject* object)
+uiTreeChildrenJson(GraphicsObject* object, const std::unordered_set<int64>* checked = nullptr)
 {
     nlohmann::json nodes = nlohmann::json::array();
     auto* childProperty = dynamic_cast<GOGObjectsProperty*>(
@@ -541,9 +604,24 @@ uiTreeChildrenJson(GraphicsObject* object)
         node["text"] = wstring_to_utf8(child->findStringProperty(GO_TEXT_PROPERTY_NAME_STR));
         node["handle"] = static_cast<long long>(handle);
         node["expanded"] = treeNode->isExpanded();
-        nlohmann::json grandChildren = uiTreeChildrenJson(child);
+        nlohmann::json grandChildren = uiTreeChildrenJson(child, checked);
         if (!grandChildren.empty()) {
             node["children"] = grandChildren;
+        }
+        if (checked != nullptr) {
+            // a node with some checked descendants shows a mixed box
+            bool mixed = false;
+            for (const auto& grandChild : grandChildren) {
+                if (grandChild.contains("checked")) {
+                    mixed = true;
+                    break;
+                }
+            }
+            if (checked->count(handle) != 0) {
+                node["checked"] = true;
+            } else if (mixed) {
+                node["checked"] = "mixed";
+            }
         }
         nodes.push_back(node);
     }
@@ -582,13 +660,14 @@ uiNamedIconEmoji(GraphicsObject* object)
     return std::string();
 }
 //=============================================================================
-// A true-color Icon given as an H x W x 3 (or x 4) matrix becomes packed RGBA8, row-major.
+// A true-color image given as an H x W x 3 (or x 4) matrix becomes packed RGBA8, row-major.
 // A floating matrix is read in [0, 1], an integer or logical one in [0, 255]. Returns false
 // for a named icon, a file-path icon or an empty one.
-static bool
-uiTrueColorIcon(GraphicsObject* object, std::vector<unsigned char>& rgba, int& width, int& height)
+bool
+uiComponentImagePixels(GraphicsObject* object, const std::wstring& propertyName,
+    std::vector<unsigned char>& rgba, int& width, int& height)
 {
-    GOGenericProperty* iconProperty = object->findProperty(GO_ICON_PROPERTY_NAME_STR, false);
+    GOGenericProperty* iconProperty = object->findProperty(propertyName, false);
     if (iconProperty == nullptr) {
         return false;
     }
@@ -661,6 +740,10 @@ GOUIComponent::describeForWeb(RenderWeb& renderer, const std::vector<double>& po
     control.h = logicalPosition[3];
     control.units = "pixels";
     control.y = layoutHeight - logicalPosition[1] - logicalPosition[3];
+    // out of the viewport of a scrollable container: nothing to show, children included
+    if (!uiClipWebControl(renderer, control, position, scale)) {
+        return;
+    }
     control.enabled = !haveProperty(GO_ENABLE_PROPERTY_NAME_STR)
         || stringCheck(GO_ENABLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR);
     if (haveProperty(GO_TOOLTIP_PROPERTY_NAME_STR)) {
@@ -691,7 +774,8 @@ GOUIComponent::describeForWeb(RenderWeb& renderer, const std::vector<double>& po
         if (!icon.empty()) {
             control.text = control.text.empty() ? icon : icon + " " + control.text;
         }
-        uiTrueColorIcon(this, control.iconRgba, control.iconWidth, control.iconHeight);
+        uiComponentImagePixels(this, GO_ICON_PROPERTY_NAME_STR, control.iconRgba, control.iconWidth,
+            control.iconHeight);
         control.horizontalAlignment
             = wstring_to_utf8(findStringProperty(GO_HORIZONTAL_ALIGNMENT_PROPERTY_NAME_STR));
         control.verticalAlignment
@@ -855,7 +939,25 @@ GOUIComponent::describeForWeb(RenderWeb& renderer, const std::vector<double>& po
     } else if (type == GO_PROPERTY_VALUE_UITREE_STR
         || type == GO_PROPERTY_VALUE_UICHECKBOXTREE_STR) {
         control.style = "tree";
-        control.extraJson = nlohmann::json { { "nodes", uiTreeChildrenJson(this) } }.dump();
+        const bool editableNodes
+            = stringCheck(GO_EDITABLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR);
+        if (type == GO_PROPERTY_VALUE_UICHECKBOXTREE_STR) {
+            auto* checkedProperty = dynamic_cast<GOGObjectsProperty*>(
+                findProperty(GO_CHECKED_NODES_PROPERTY_NAME_STR, false));
+            std::unordered_set<int64> checked;
+            if (checkedProperty != nullptr) {
+                const std::vector<int64> handles = checkedProperty->data();
+                checked.insert(handles.begin(), handles.end());
+            }
+            control.extraJson = nlohmann::json {
+                { "nodes", uiTreeChildrenJson(this, &checked) }, { "checkbox", true },
+                { "editableNodes", editableNodes }
+            }.dump();
+        } else {
+            control.extraJson = nlohmann::json {
+                { "nodes", uiTreeChildrenJson(this) }, { "editableNodes", editableNodes }
+            }.dump();
+        }
     } else if (type == GO_PROPERTY_VALUE_UIGAUGE_STR || type == GO_PROPERTY_VALUE_UILINEARGAUGE_STR
         || type == GO_PROPERTY_VALUE_UININETYDEGREEGAUGE_STR
         || type == GO_PROPERTY_VALUE_UISEMICIRCULARGAUGE_STR) {
@@ -889,6 +991,46 @@ GOUIComponent::describeForWeb(RenderWeb& renderer, const std::vector<double>& po
             uiComponentAddTickData(this, extra, std::min(control.w, control.h), 18.0);
         }
         control.extraJson = extra.dump();
+    } else if (type == GO_PROPERTY_VALUE_UIIMAGE_STR) {
+        // A file travels as a data URL, a pixel matrix as the icon pixels.
+        control.style = "image";
+        control.text = wstring_to_utf8(findStringProperty(GO_ALT_TEXT_PROPERTY_NAME_STR));
+        control.horizontalAlignment
+            = wstring_to_utf8(findStringProperty(GO_HORIZONTAL_ALIGNMENT_PROPERTY_NAME_STR));
+        control.verticalAlignment
+            = wstring_to_utf8(findStringProperty(GO_VERTICAL_ALIGNMENT_PROPERTY_NAME_STR));
+        uiComponentImagePixels(this, GO_IMAGE_SOURCE_PROPERTY_NAME_STR, control.iconRgba,
+            control.iconWidth, control.iconHeight);
+        nlohmann::json extra;
+        extra["src"] = static_cast<GOUIImage*>(this)->imageSourceUrl();
+        extra["scaleMethod"]
+            = wstring_to_utf8(findStringProperty(GO_SCALE_METHOD_PROPERTY_NAME_STR));
+        extra["url"] = wstring_to_utf8(findStringProperty(GO_URL_PROPERTY_NAME_STR));
+        control.extraJson = extra.dump();
+    } else if (type == GO_PROPERTY_VALUE_UIHYPERLINK_STR) {
+        control.style = "hyperlink";
+        control.text = wstring_to_utf8(
+            uiComponentJoinLines(findStringVectorProperty(GO_TEXT_PROPERTY_NAME_STR)));
+        control.horizontalAlignment
+            = wstring_to_utf8(findStringProperty(GO_HORIZONTAL_ALIGNMENT_PROPERTY_NAME_STR));
+        control.verticalAlignment
+            = wstring_to_utf8(findStringProperty(GO_VERTICAL_ALIGNMENT_PROPERTY_NAME_STR));
+        control.fontFamily = webFontFamily(this);
+        control.bold = stringCheck(GO_FONT_WEIGHT_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_BOLD_STR);
+        control.italic
+            = !stringCheck(GO_FONT_ANGLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_NORMAL_STR);
+        if (static_cast<GOUIHyperlink*>(this)->isVisited()) {
+            control.foreground = uiComponentColorProp(this, GO_VISITED_COLOR_PROPERTY_NAME_STR);
+        }
+        nlohmann::json extra;
+        extra["url"] = wstring_to_utf8(findStringProperty(GO_URL_PROPERTY_NAME_STR));
+        extra["wordWrap"] = stringCheck(GO_WORD_WRAP_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR);
+        control.extraJson = extra.dump();
+    } else if (type == GO_PROPERTY_VALUE_UICOLORPICKER_STR) {
+        control.style = "colorpicker";
+        control.text = uiComponentColorProp(this, GO_VALUE_PROPERTY_NAME_STR);
+        uiComponentImagePixels(this, GO_ICON_PROPERTY_NAME_STR, control.iconRgba, control.iconWidth,
+            control.iconHeight);
     } else if (type == GO_PROPERTY_VALUE_UILAMP_STR) {
         control.style = "lamp";
         control.text = std::string();
@@ -992,6 +1134,24 @@ GOUIComponent::describeForWeb(RenderWeb& renderer, const std::vector<double>& po
         // instead of rasterizing a Qt snapshot.
         return;
     }
+    // label, button, check box, radio button: WordWrap 'on' breaks the text at the width,
+    // 'off' keeps each line whole
+    if (control.extraJson.empty() && haveProperty(GO_WORD_WRAP_PROPERTY_NAME_STR)) {
+        control.extraJson = nlohmann::json {
+            { "wordWrap", stringCheck(GO_WORD_WRAP_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR) }
+        }.dump();
+    }
+    // edit field, spinner, drop-down, date picker, text area: the hint shown while empty
+    if (haveProperty(GO_PLACEHOLDER_PROPERTY_NAME_STR)) {
+        const std::wstring placeholder = findStringProperty(GO_PLACEHOLDER_PROPERTY_NAME_STR);
+        if (!placeholder.empty()) {
+            nlohmann::json extra = control.extraJson.empty()
+                ? nlohmann::json::object()
+                : nlohmann::json::parse(control.extraJson);
+            extra["placeholder"] = wstring_to_utf8(placeholder);
+            control.extraJson = extra.dump();
+        }
+    }
     renderer.addControl(control);
 
     // Children are at container-relative coordinates that RenderWeb never sees (Qt
@@ -1000,6 +1160,56 @@ GOUIComponent::describeForWeb(RenderWeb& renderer, const std::vector<double>& po
     if (type == GO_PROPERTY_VALUE_UIPANEL_STR || type == GO_PROPERTY_VALUE_UIBUTTONGROUP_STR) {
         uiDescribeChildrenForWeb(this, renderer, position);
     }
+}
+//=============================================================================
+// Value of a numeric field from its text: RoundFractionalValues rounds it, Limits with
+// LowerLimitInclusive / UpperLimitInclusive bound it, and an empty text gives [] only
+// with AllowEmpty 'on'. False when the field refuses the text.
+bool
+GOUIComponent::acceptedNumericEntry(const std::wstring& text, ArrayOf& value)
+{
+    std::wstring entry = text;
+    StringHelpers::trim(entry);
+    if (entry.empty()) {
+        if (haveProperty(GO_ALLOW_EMPTY_PROPERTY_NAME_STR)
+            && stringCheck(GO_ALLOW_EMPTY_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR)) {
+            value = ArrayOf::empty(0, 0);
+            return true;
+        }
+        return false;
+    }
+    double parsed = 0.0;
+    try {
+        size_t used = 0;
+        parsed = std::stod(entry, &used);
+        if (used != entry.size()) {
+            return false;
+        }
+    } catch (...) {
+        return false;
+    }
+    if (std::isnan(parsed)) {
+        return false;
+    }
+    if (haveProperty(GO_ROUND_FRACTIONAL_VALUES_PROPERTY_NAME_STR)
+        && stringCheck(GO_ROUND_FRACTIONAL_VALUES_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR)) {
+        parsed = std::round(parsed);
+    }
+    std::vector<double> limits(findVectorDoubleProperty(GO_LIMITS_PROPERTY_NAME_STR));
+    if (limits.size() == 2) {
+        const bool lowerExcluded = haveProperty(GO_LOWER_LIMIT_INCLUSIVE_PROPERTY_NAME_STR)
+            && stringCheck(GO_LOWER_LIMIT_INCLUSIVE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR);
+        const bool upperExcluded = haveProperty(GO_UPPER_LIMIT_INCLUSIVE_PROPERTY_NAME_STR)
+            && stringCheck(GO_UPPER_LIMIT_INCLUSIVE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR);
+        if (parsed < limits[0] || (lowerExcluded && parsed == limits[0])) {
+            return false;
+        }
+        if (parsed > limits[1] || (upperExcluded && parsed == limits[1])) {
+            return false;
+        }
+    }
+    value = ArrayOf::doubleScalar(parsed);
+    return true;
 }
 //=============================================================================
 bool
@@ -1037,6 +1247,32 @@ GOUIComponent::applyWebAction(double value, const std::string& text)
     if (type == GO_PROPERTY_VALUE_UIBUTTON_STR) {
         emitCallbackEvent(
             GO_BUTTON_PUSHED_FCN_PROPERTY_NAME_STR, L"ButtonPushedData", L"ButtonPushed");
+        return true;
+    }
+    if (type == GO_PROPERTY_VALUE_UIIMAGE_STR) {
+        emitCallbackEvent(
+            GO_IMAGE_CLICKED_FCN_PROPERTY_NAME_STR, L"ImageClickedData", L"ImageClicked");
+        return true;
+    }
+    if (auto* link = dynamic_cast<GOUIHyperlink*>(this)) {
+        // the page opens URL itself; the link turns to VisitedColor
+        link->markVisited();
+        emitCallbackEvent(GO_HYPERLINK_CLICKED_FCN_PROPERTY_NAME_STR, L"HyperlinkClickedData",
+            L"HyperlinkClicked");
+        return true;
+    }
+    if (type == GO_PROPERTY_VALUE_UICOLORPICKER_STR) {
+        // text is the picked color as #rrggbb
+        if (text.size() != 7 || text[0] != '#') {
+            return false;
+        }
+        const unsigned long packed = std::strtoul(text.c_str() + 1, nullptr, 16);
+        std::vector<double> rgb = { ((packed >> 16) & 0xFF) / 255.0, ((packed >> 8) & 0xFF) / 255.0,
+            (packed & 0xFF) / 255.0 };
+        ArrayOf previous = getProp(GO_VALUE_PROPERTY_NAME_STR);
+        ArrayOf now = ArrayOf::doubleRowVector(rgb);
+        setProp(GO_VALUE_PROPERTY_NAME_STR, now);
+        emitValueChanged(now, previous);
         return true;
     }
     if (auto* radio = dynamic_cast<GOUIRadioButton*>(this)) {
@@ -1144,27 +1380,22 @@ GOUIComponent::applyWebAction(double value, const std::string& text)
         || type == GO_PROPERTY_VALUE_UINUMERICEDITFIELD_STR) {
         ArrayOf previous = getProp(GO_VALUE_PROPERTY_NAME_STR);
         const bool numeric = type != GO_PROPERTY_VALUE_UIEDITFIELD_STR || previous.isNumeric();
+        // An entry the field does not accept leaves Value unchanged, without a callback.
         ArrayOf now;
         if (numeric) {
-            double parsed = 0.0;
-            try {
-                parsed = std::stod(text);
-            } catch (...) {
-                parsed = 0.0;
+            if (!acceptedNumericEntry(utf8_to_wstring(text), now)) {
+                return false;
             }
-            // Clamp to Limits (ignoring non-finite bounds), as the Qt field does.
-            std::vector<double> limits(findVectorDoubleProperty(GO_LIMITS_PROPERTY_NAME_STR));
-            if (limits.size() == 2) {
-                if (std::isfinite(limits[0]) && parsed < limits[0]) {
-                    parsed = limits[0];
-                }
-                if (std::isfinite(limits[1]) && parsed > limits[1]) {
-                    parsed = limits[1];
-                }
-            }
-            now = ArrayOf::doubleScalar(parsed);
         } else {
-            now = ArrayOf::characterArray(utf8_to_wstring(text));
+            const std::wstring entry = utf8_to_wstring(text);
+            std::vector<double> characterLimits
+                = findVectorDoubleProperty(GO_CHARACTER_LIMITS_PROPERTY_NAME_STR);
+            if (characterLimits.size() == 2
+                && (static_cast<double>(entry.size()) < characterLimits[0]
+                    || static_cast<double>(entry.size()) > characterLimits[1])) {
+                return false;
+            }
+            now = ArrayOf::characterArray(entry);
         }
         setProp(GO_VALUE_PROPERTY_NAME_STR, now);
         emitValueChanged(now, previous);
@@ -1192,6 +1423,35 @@ GOUIComponent::applyWebAction(double value, const std::string& text)
         ArrayOf now = uiComponentMakeDatetime(uiComponentIsoToSerial(text));
         setProp(GO_VALUE_PROPERTY_NAME_STR, now);
         emitValueChanged(now, previous);
+        return true;
+    }
+    if (type == GO_PROPERTY_VALUE_UICHECKBOXTREE_STR && (value == 2 || value == -2)) {
+        // value 2/-2: the user checked/unchecked the uitreenode whose handle is text
+        int64 nodeHandle = -1;
+        try {
+            nodeHandle = static_cast<int64>(std::stoll(text));
+        } catch (...) {
+            return false;
+        }
+        if (isDeletedGraphicsObject(nodeHandle)) {
+            return false;
+        }
+        static_cast<GOUITree*>(this)->setNodeChecked(
+            findGraphicsObject(nodeHandle, false), value > 0);
+        return true;
+    }
+    if ((type == GO_PROPERTY_VALUE_UITREE_STR || type == GO_PROPERTY_VALUE_UICHECKBOXTREE_STR)
+        && value == 3) {
+        // value 3: text is a JSON {node, text}, the new text the user typed for a node
+        nlohmann::json edit = nlohmann::json::parse(text, nullptr, false);
+        if (!edit.is_discarded() && edit.contains("node") && edit["node"].is_number()
+            && edit.contains("text") && edit["text"].is_string()) {
+            const int64 nodeHandle = edit["node"].get<int64>();
+            if (!isDeletedGraphicsObject(nodeHandle)) {
+                static_cast<GOUITree*>(this)->renameNode(findGraphicsObject(nodeHandle, false),
+                    utf8_to_wstring(edit["text"].get<std::string>()));
+            }
+        }
         return true;
     }
     if ((type == GO_PROPERTY_VALUE_UITREE_STR || type == GO_PROPERTY_VALUE_UICHECKBOXTREE_STR)
@@ -1248,15 +1508,36 @@ GOUIComponent::applyWebAction(double value, const std::string& text)
     if (type == GO_PROPERTY_VALUE_UITABLE_STR) {
         // text is a JSON {row, col, value} (0-based cell). Reuse the table's edit path
         // so Data and CellEditCallback behave as in Qt.
+        // A {rearrange: [from, to]} text moves a column (display positions).
         auto* table = dynamic_cast<GOUITable*>(this);
         if (table != nullptr) {
             nlohmann::json edit = nlohmann::json::parse(text, nullptr, false);
-            if (!edit.is_discarded() && edit.contains("row") && edit.contains("col")) {
+            if (!edit.is_discarded() && edit.contains("rearrange") && edit["rearrange"].is_array()
+                && edit["rearrange"].size() == 2) {
+                table->onUserColumnRearranged(
+                    edit["rearrange"][0].get<int>(), edit["rearrange"][1].get<int>());
+            } else if (!edit.is_discarded() && edit.contains("sort")
+                && edit["sort"].is_number_integer()) {
+                table->onUserColumnSorted(edit["sort"].get<int>());
+            } else if (!edit.is_discarded() && edit.contains("row") && edit.contains("col")) {
                 const int row = edit.value("row", -1);
                 const int col = edit.value("col", -1);
                 const std::string cellValue = edit.value("value", std::string());
-                if (row >= 0 && col >= 0) {
-                    table->onUserCellEdited(row, col, utf8_to_wstring(cellValue));
+                ArrayOf data = table->findArrayOfProperty(GO_DATA_PROPERTY_NAME_STR);
+                // a table object counts its variables and rows
+                const indexType columns = data.isTable() ? data.tableWidth()
+                    : data.isEmpty()                     ? 0
+                                                         : data.columns();
+                const indexType rows = data.isTable() ? data.tableHeight()
+                    : data.isEmpty()                  ? 0
+                                                      : data.rows();
+                const std::vector<indexType> order = table->displayColumnOrder(columns);
+                // row and col are positions in the drawn table
+                const std::vector<indexType> rowOrder = table->viewRowOrder(rows);
+                if (row >= 0 && col >= 0 && col < columns && row < rows) {
+                    table->onUserCellEdited(static_cast<int>(rowOrder[static_cast<size_t>(row)]),
+                        static_cast<int>(order[static_cast<size_t>(col)]),
+                        utf8_to_wstring(cellValue), col, row);
                 }
             }
         }

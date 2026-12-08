@@ -32,6 +32,8 @@ function ax = uiaxes(varargin)
     end
   end
   ax = __uiaxes__('Parent', parent, 'NextPlot', 'replacechildren', 'FontUnits', 'pixels', 'FontSize', 12);
+  % the 12 pixels are the uiaxes default, not a size chosen by the caller
+  ax.FontSizeMode = 'auto';
   ax.Units = 'pixels';
   if ~userSetsPosition
     ax.Position = [10 10 400 300];

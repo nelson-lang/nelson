@@ -27,6 +27,7 @@
   </param_output>
   <description>
     <p><b>rb = uiradiobutton(bg)</b> creates a radio button inside a uibuttongroup. The first button added to a group is selected. Selection is exclusive; changes are reported by the group <b>SelectionChangedFcn</b>. Properties: <b>Value</b> (logical), <b>Text</b>, <b>WordWrap</b>, fonts.</p>
+    <p>With <b>WordWrap</b> 'on', a text wider than the component breaks onto several lines; with 'off', only the line breaks of <b>Text</b> start a new line.</p>
   </description>
   <used_function />
   <bibliography />

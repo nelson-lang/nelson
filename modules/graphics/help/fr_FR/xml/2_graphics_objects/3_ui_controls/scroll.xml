@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>scroll</keyword>
+  <short_description>Fait defiler un conteneur.</short_description>
+  <syntax>
+    <syntax_item>scroll(c, location)</syntax_item>
+    <syntax_item>scroll(c, x, y)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>c</param_name>
+      <param_description
+      >une figure, un panneau, un onglet ou une grille dont Scrollable vaut 'on'.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>location</param_name>
+      <param_description
+      >'top', 'bottom', 'left', 'right', 'topleft', 'topright', 'bottomleft' ou 'bottomright'.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>x, y</param_name>
+      <param_description
+      >le coin inferieur gauche de la zone visible, en pixels a partir de 1.</param_description>
+    </param_input_item>
+  </param_input>
+  <description>
+    <p><b>scroll(c, location)</b> amene la zone visible du conteneur <b>c</b> sur un bord ou un coin de son contenu.</p>
+    <p><b>scroll(c, x, y)</b> place le coin inferieur gauche de la zone visible en [x y]; une position hors du contenu est ramenee dedans.</p>
+    <p>La position est gardee dans la propriete cachee <b>ScrollableViewportLocation</b>. Tant qu'elle n'est pas fixee et que <b>scroll</b> n'est pas appele, elle suit le haut du contenu.</p>
+    <p>Le contenu est fait des composants UI et des axes du conteneur: un axes compte avec son <b>OuterPosition</b>, defile avec les composants et est coupe par les barres de defilement. Un clic sur un axes defile donne son <b>CurrentPoint</b> la ou il est dessine.</p>
+    <p>Quand <b>Scrollable</b> vaut 'off', <b>scroll</b> emet un avertissement (<b>Nelson:scroll:notScrollable</b>) et laisse le conteneur tel quel. Un premier argument qui n'est pas un conteneur defilable provoque l'erreur <b>Nelson:scroll:invalidContainer</b>.</p>
+    <p>Les barres de defilement sont dessinees tant que la zone visible est en haut a gauche du contenu. Une fois le contenu defile, leur place reste vide (aussi dans une image de la figure); dans la fenetre de la figure, les barres reapparaissent quand le pointeur passe sur cette place.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = uifigure();
+p = uipanel(f, 'Position', [20 20 200 150], 'Scrollable', 'on');
+uibutton(p, 'Position', [10 300 100 22], 'Text', 'Top');
+uibutton(p, 'Position', [10 10 100 22], 'Text', 'Bottom');
+scroll(p, 'bottom');
+p.ScrollableViewportLocation
+scroll(p, 1, 100);
+p.ScrollableViewportLocation]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/3_ui_controls/uipanel">uipanel</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/3_ui_controls/uitab">uitab</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/3_ui_controls/uigridlayout">uigridlayout</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.figure.properties">figure properties</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

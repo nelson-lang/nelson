@@ -9,6 +9,7 @@
 //=============================================================================
 #pragma once
 //=============================================================================
+#include <vector>
 #include "nlsGraphics_exports.h"
 #include "GraphicsObject.hpp"
 #include "GOFigure.hpp"
@@ -100,6 +101,13 @@ recordContainerPixelSize(GraphicsObject* go, double width, double height);
 // Drops every record of an object: called when it is created or destroyed.
 NLSGRAPHICS_IMPEXP void
 forgetSizeChangedState(GraphicsObject* go);
+// A chart drawn by .m code laid out for a new size: its rulers and texts are drawn again
+// when the callbacks are next processed.
+NLSGRAPHICS_IMPEXP void
+queueChartRelayout(GraphicsObject* chart);
+// The charts queued for a new layout, in queue order; the queue is emptied.
+NLSGRAPHICS_IMPEXP std::vector<int64>
+takeChartRelayouts();
 //=============================================================================
 } // namespace Nelson
 //=============================================================================

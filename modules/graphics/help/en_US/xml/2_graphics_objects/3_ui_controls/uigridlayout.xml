@@ -26,7 +26,7 @@
     </param_output_item>
   </param_output>
   <description>
-    <p><b>g = uigridlayout</b> creates a grid layout manager that positions its children in a configurable grid. <b>g = uigridlayout(parent, [r c])</b> creates an r-by-c grid. <b>RowHeight</b> and <b>ColumnWidth</b> accept fixed pixel sizes, weighted sizes ('1x', '2x', ...), and 'fit'. Children are placed via their <b>Layout.Row</b> / <b>Layout.Column</b> options (scalar or [start end] span); components added without explicit placement fill the grid left to right, top to bottom. Other properties: <b>RowSpacing</b>, <b>ColumnSpacing</b>, <b>Padding</b>, <b>BackgroundColor</b>, <b>Scrollable</b>.</p>
+    <p><b>g = uigridlayout</b> creates a grid layout manager that positions its children in a configurable grid. <b>g = uigridlayout(parent, [r c])</b> creates an r-by-c grid. <b>RowHeight</b> and <b>ColumnWidth</b> accept fixed pixel sizes, weighted sizes ('1x', '2x', ...), and 'fit'. Children are placed via their <b>Layout.Row</b> / <b>Layout.Column</b> options (scalar or [start end] span); components added without explicit placement fill the grid left to right, top to bottom. Other properties: <b>RowSpacing</b>, <b>ColumnSpacing</b>, <b>Padding</b>, <b>BackgroundColor</b>, <b>Scrollable</b>. With <b>Scrollable</b> 'on', scroll bars appear when the children go past the container; <b>ScrollableViewportLocation</b> (hidden, [x y] of the lower-left corner of the visible area, from 1) follows the top of the content until it is set or <b>scroll</b> is called. When the rows are taller than the grid, the columns leave room for the vertical scroll bar.</p>
   </description>
   <used_function />
   <bibliography />

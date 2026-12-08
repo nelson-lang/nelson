@@ -54,6 +54,8 @@ static std::unordered_map<GraphicsObject*, std::pair<double, double>> containerO
 static std::unordered_map<GraphicsObject*, std::pair<double, double>> reportedTabSizes;
 // Last pixel size of the containers laid out without a widget (web figures).
 static std::unordered_map<GraphicsObject*, std::pair<double, double>> containerPixelSizes;
+// Charts waiting for a new layout, each once.
+static std::vector<int64> chartRelayouts;
 //=============================================================================
 static GOCallbackProperty*
 activeSizeChangedCallback(GraphicsObject* go);
@@ -590,6 +592,30 @@ queueDeferredRun()
     deferredRunQueued = true;
     CallbackQueue::getInstance()->add(GraphicCallback(
         true, BUSY_ACTION::QUEUE, ArrayOf::characterArray(L"__size_changed_deferred__();")));
+}
+//=============================================================================
+void
+queueChartRelayout(GraphicsObject* chart)
+{
+    const int64 handle = findGraphicsObjectHandle(chart);
+    if (handle < HANDLE_OFFSET_OBJECT
+        || std::find(chartRelayouts.begin(), chartRelayouts.end(), handle)
+            != chartRelayouts.end()) {
+        return;
+    }
+    chartRelayouts.push_back(handle);
+    if (chartRelayouts.size() == 1) {
+        CallbackQueue::getInstance()->add(GraphicCallback(
+            true, BUSY_ACTION::QUEUE, ArrayOf::characterArray(L"__chart_relayout__();")));
+    }
+}
+//=============================================================================
+std::vector<int64>
+takeChartRelayouts()
+{
+    std::vector<int64> handles;
+    handles.swap(chartRelayouts);
+    return handles;
 }
 //=============================================================================
 void

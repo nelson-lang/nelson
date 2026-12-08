@@ -55,4 +55,17 @@ function restore(target, desired, previous)
       end
     end
   end
+  restoreAutoCameraView(target, desired, changed);
+end
+
+function restoreAutoCameraView(target, desired, changed)
+  % a camera placed by hand a moment ago derived its view from the limits of then: an
+  % automatic camera takes the view again
+  if ~any(strcmp(changed, 'View')) || ~isfield(desired, 'CameraPositionMode')
+    return
+  end
+  if all(strcmp({desired.CameraPositionMode, ...
+      desired.CameraTargetMode, desired.CameraUpVectorMode}, 'auto'))
+    set(target, 'View', desired.View);
+  end
 end

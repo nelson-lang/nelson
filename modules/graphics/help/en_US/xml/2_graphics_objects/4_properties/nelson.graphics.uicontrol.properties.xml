@@ -124,17 +124,17 @@
       </tr>
       <tr>
         <td><b>KeyPressFcn</b></td>
-        <td>the graphics event system invokes it for the associated event.</td>
+        <td>runs when a key is pressed while the control has focus; a control with Enable 'inactive' receives no key. Event data: Character, Modifier, Key (arrow keys are named 'uparrow', 'downarrow', 'leftarrow', 'rightarrow'; Shift+Tab gives 'tab' with the 'shift' modifier).</td>
         <td>Type: callback value. Supported values: [], function handle, character vector, string scalar, or callback cell array.</td>
       </tr>
       <tr>
         <td><b>KeyReleaseFcn</b></td>
-        <td>the graphics event system invokes it for the associated event.</td>
+        <td>runs when the key is released, after KeyPressFcn. Event data: Character, Modifier, Key.</td>
         <td>Type: callback value. Supported values: [], function handle, character vector, string scalar, or callback cell array.</td>
       </tr>
       <tr>
         <td><b>ListboxTop</b></td>
-        <td>updates the stored object state.</td>
+        <td>index of the item shown at the top of a list box: the list scrolls so that this item comes first.</td>
         <td>Type: integer scalar or numeric vector. Supported values: finite integer value, finite numeric value, or vector required by the property.</td>
       </tr>
       <tr>
@@ -164,8 +164,8 @@
       </tr>
       <tr>
         <td><b>SliderStep</b></td>
-        <td>recomputes geometry, limits, or layout.</td>
-        <td>Type: finite numeric vector. Supported values: finite vector with the documented size, such as [left bottom width height], [x y z], [azimuth elevation], or [minor major].</td>
+        <td>steps of a slider as fractions of Max - Min: an arrow key moves Value by the first (minor) step, Page Up and Page Down by the second (major) step, Home and End go to Min and Max. Value stays within [Min Max] and Callback runs after each move.</td>
+        <td>Type: 1-by-2 numeric vector. Supported values: [minor major], default [0.01 0.1].</td>
       </tr>
       <tr>
         <td><b>String</b></td>

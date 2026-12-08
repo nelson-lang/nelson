@@ -100,6 +100,12 @@ UIGaugeBuilder(const ArrayOfVector& argIn);
 //=============================================================================
 NLSGRAPHICS_IMPEXP go_handle
 UILampBuilder(const ArrayOfVector& argIn);
+NLSGRAPHICS_IMPEXP go_handle
+UIImageBuilder(const ArrayOfVector& argIn);
+NLSGRAPHICS_IMPEXP go_handle
+UIHyperlinkBuilder(const ArrayOfVector& argIn);
+NLSGRAPHICS_IMPEXP go_handle
+UIColorPickerBuilder(const ArrayOfVector& argIn);
 //=============================================================================
 NLSGRAPHICS_IMPEXP go_handle
 UISwitchBuilder(const ArrayOfVector& argIn);

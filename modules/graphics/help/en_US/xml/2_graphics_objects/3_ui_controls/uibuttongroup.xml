@@ -26,7 +26,7 @@
     </param_output_item>
   </param_output>
   <description>
-    <p><b>bg = uibuttongroup</b> creates a button group container used to manage exclusive selection of radio buttons and toggle buttons. Main properties: <b>Title</b>, <b>TitlePosition</b>, <b>SelectedObject</b>, <b>Buttons</b> (read-only), <b>SelectionChangedFcn</b> (event data with <b>OldValue</b> and <b>NewValue</b>), plus panel-style border and font properties.</p>
+    <p><b>bg = uibuttongroup</b> creates a button group container used to manage exclusive selection of radio buttons and toggle buttons. Main properties: <b>Title</b>, <b>TitlePosition</b> ('lefttop' (default), 'centertop', 'righttop', 'leftbottom', 'centerbottom', 'rightbottom'; with a bottom value the title is still drawn at the top left, while InnerPosition counts the title band at the bottom edge), <b>SelectedObject</b>, <b>Buttons</b> (read-only), <b>SelectionChangedFcn</b> (event data with <b>OldValue</b> and <b>NewValue</b>), plus panel-style border and font properties.</p>
   </description>
   <used_function />
   <bibliography />

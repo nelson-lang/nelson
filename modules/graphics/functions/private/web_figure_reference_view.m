@@ -19,8 +19,33 @@ function web_figure_reference_view(ax, action)
     for k = 1:numel(names)
       name = names{k};
       if ~strcmp(name, 'View') && endsWith(name, 'Mode') == modes
-        set(ax, name, reference.(name));
+        if modes || ~isAutoCamera(reference, name)
+          set(ax, name, reference.(name));
+        end
       end
     end
   end
+  % InteractionOptions: restored limits and view given by the user win
+  try
+    options = get(ax, 'InteractionOptions');
+  catch
+    return;
+  end
+  for dimension = 'XYZ'
+    limits = options.(['Restored' dimension 'Limits']);
+    if limits(2) > limits(1)
+      set(ax, [dimension 'Lim'], limits);
+    end
+  end
+  if any(options.RestoredView ~= 0)
+    view(ax, options.RestoredView);
+  end
 end
+%=============================================================================
+function tf = isAutoCamera(reference, name)
+  % A camera property left automatic follows the view and the limits restored: posing
+  % its value would derive the view from the camera of the moment.
+  tf = startsWith(name, 'Camera') && isfield(reference, [name 'Mode']) ...
+    && strcmp(reference.([name 'Mode']), 'auto');
+end
+%=============================================================================

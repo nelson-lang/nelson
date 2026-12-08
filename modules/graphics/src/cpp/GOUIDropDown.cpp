@@ -60,13 +60,15 @@ GOUIDropDown::constructProperties()
     registerProperty(new GOUITextVectorProperty(true, false, true), GO_ITEMS_PROPERTY_NAME_STR);
     registerProperty(new GOArrayOfProperty, GO_ITEMS_DATA_PROPERTY_NAME_STR);
     registerProperty(new GOArrayOfProperty, GO_VALUE_PROPERTY_NAME_STR);
-    registerProperty(new GOScalarProperty, GO_VALUE_INDEX_PROPERTY_NAME_STR);
+    // [] while Items is empty
+    registerProperty(new GOArrayOfProperty, GO_VALUE_INDEX_PROPERTY_NAME_STR);
     registerProperty(new GOOnOffProperty, GO_EDITABLE_PROPERTY_NAME_STR);
     registerProperty(new GOStringProperty, GO_PLACEHOLDER_PROPERTY_NAME_STR);
     registerProperty(new GOCallbackProperty, GO_VALUE_CHANGED_FCN_PROPERTY_NAME_STR);
     registerProperty(new GOCallbackProperty, GO_DROP_DOWN_OPENING_FCN_PROPERTY_NAME_STR);
     registerProperty(new GOCallbackProperty, GO_CLICKED_FCN_PROPERTY_NAME_STR);
-    registerProperty(new GOStyleConfigurationsProperty, GO_STYLE_CONFIGURATIONS_PROPERTY_NAME_STR);
+    registerProperty(
+        new GOStyleConfigurationsProperty, GO_STYLE_CONFIGURATIONS_PROPERTY_NAME_STR, false);
     sortProperties();
 }
 //=============================================================================
@@ -81,7 +83,8 @@ GOUIDropDown::setupDefaults()
         = static_cast<GOArrayOfProperty*>(findProperty(GO_VALUE_PROPERTY_NAME_STR));
     value->data(ArrayOf::characterArray(L"Option 1"));
     lastValidValue = ArrayOf::characterArray(L"Option 1");
-    setScalarDoubleDefault(GO_VALUE_INDEX_PROPERTY_NAME_STR, 1);
+    static_cast<GOArrayOfProperty*>(findProperty(GO_VALUE_INDEX_PROPERTY_NAME_STR))
+        ->data(ArrayOf::doubleScalar(1));
     setRestrictedStringDefault(GO_EDITABLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR);
     setStringDefault(GO_PLACEHOLDER_PROPERTY_NAME_STR, L"");
 }
@@ -93,13 +96,16 @@ GOUIDropDown::synchronizeValueWithItems()
     ArrayOf itemsData = findArrayOfProperty(GO_ITEMS_DATA_PROPERTY_NAME_STR);
     GOArrayOfProperty* valueProperty
         = static_cast<GOArrayOfProperty*>(findProperty(GO_VALUE_PROPERTY_NAME_STR));
-    GOScalarProperty* valueIndexProperty
-        = static_cast<GOScalarProperty*>(findProperty(GO_VALUE_INDEX_PROPERTY_NAME_STR));
+    GOArrayOfProperty* valueIndexProperty
+        = static_cast<GOArrayOfProperty*>(findProperty(GO_VALUE_INDEX_PROPERTY_NAME_STR));
 
     if (hasChanged(GO_VALUE_INDEX_PROPERTY_NAME_STR) && !hasChanged(GO_VALUE_PROPERTY_NAME_STR)) {
-        int index = (int)valueIndexProperty->data();
+        const ArrayOf requested = valueIndexProperty->data();
+        const int index = (requested.isNumeric() && requested.isScalar())
+            ? static_cast<int>(requested.asDoubleScalar())
+            : 0;
         if (index < 1 || (size_t)index > items.size()) {
-            valueIndexProperty->data((double)uiItemsIndexOfValue(lastValidValue, items, itemsData));
+            setSelectionIndex(uiItemsIndexOfValue(lastValidValue, items, itemsData));
             valueIndexProperty->clearModified();
             Error(L"Nelson:uidropdown:invalidValueIndex",
                 L"'ValueIndex' must be a valid index into 'Items'.");
@@ -120,13 +126,22 @@ GOUIDropDown::synchronizeValueWithItems()
                 L"'Value' must be an element of 'Items' or 'ItemsData'.");
         }
         if (!hasChanged(GO_VALUE_PROPERTY_NAME_STR)) {
-            // Items changed: reset the selection to the first entry
+            // Items changed: reset the selection to the first entry; without items the
+            // drop-down holds no value and shows its placeholder
             index = items.empty() ? 0 : 1;
-            valueProperty->data(uiItemsValueAtIndex(index, items, itemsData));
+            valueProperty->data(items.empty() ? ArrayOf::emptyCell(Dimensions(0, 0))
+                                              : uiItemsValueAtIndex(index, items, itemsData));
         }
     }
-    valueIndexProperty->data((double)index);
+    setSelectionIndex(index);
     lastValidValue = valueProperty->data();
+}
+//=============================================================================
+void
+GOUIDropDown::setSelectionIndex(int index)
+{
+    static_cast<GOArrayOfProperty*>(findProperty(GO_VALUE_INDEX_PROPERTY_NAME_STR))
+        ->data(index < 1 ? ArrayOf::empty(0, 0) : ArrayOf::doubleScalar((double)index));
 }
 //=============================================================================
 void
@@ -139,15 +154,13 @@ GOUIDropDown::onActivated(int index)
     ArrayOf itemsData = findArrayOfProperty(GO_ITEMS_DATA_PROPERTY_NAME_STR);
     GOArrayOfProperty* valueProperty
         = static_cast<GOArrayOfProperty*>(findProperty(GO_VALUE_PROPERTY_NAME_STR));
-    GOScalarProperty* valueIndexProperty
-        = static_cast<GOScalarProperty*>(findProperty(GO_VALUE_INDEX_PROPERTY_NAME_STR));
-
     ArrayOf previousValue = valueProperty->data();
-    double previousIndex = valueIndexProperty->data();
+    ArrayOf previousIndex
+        = static_cast<GOArrayOfProperty*>(findProperty(GO_VALUE_INDEX_PROPERTY_NAME_STR))->data();
     int newIndex = index + 1;
     ArrayOf newValue = uiItemsValueAtIndex(newIndex, items, itemsData);
     valueProperty->data(newValue);
-    valueIndexProperty->data((double)newIndex);
+    setSelectionIndex(newIndex);
     lastValidValue = newValue;
 
     wstringVector fieldNames
@@ -157,7 +170,7 @@ GOUIDropDown::onActivated(int index)
     fieldValues << previousValue;
     fieldValues << ArrayOf::logicalScalar(false);
     fieldValues << ArrayOf::doubleScalar((double)newIndex);
-    fieldValues << ArrayOf::doubleScalar(previousIndex);
+    fieldValues << previousIndex;
     emitCallbackEvent(GO_VALUE_CHANGED_FCN_PROPERTY_NAME_STR, L"ValueChangedData", L"ValueChanged",
         fieldNames, fieldValues);
 }

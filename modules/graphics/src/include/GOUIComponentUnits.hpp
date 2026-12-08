@@ -52,5 +52,9 @@ decorationHostSizeInPixels(GraphicsObject* object, double& width, double& height
 NLSGRAPHICS_IMPEXP bool
 uiComponentParentSizeInPixels(GOUIComponent* component, double& width, double& height);
 //=============================================================================
+// Size of `component` itself in pixels; false when it has none.
+NLSGRAPHICS_IMPEXP bool
+uiComponentOwnSizeInPixels(GOUIComponent* component, double& width, double& height);
+//=============================================================================
 } // namespace Nelson
 //=============================================================================

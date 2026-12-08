@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>dataTipTextRow</keyword>
+  <short_description>Row of a data tip.</short_description>
+  <syntax>
+    <syntax_item>row = dataTipTextRow(label, value)</syntax_item>
+    <syntax_item>row = dataTipTextRow(label, value, format)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>label</param_name>
+      <param_description
+      >text shown before the value: character vector or string scalar.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>value</param_name>
+      <param_description
+      >name of a data property of the series ('XData', 'YData', 'ZData', ...), or one value per data point (numeric vector, cell array, string array, datetime, duration or categorical array; these last three show as their text).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>format</param_name>
+      <param_description
+      >'auto' (default), 'usd', 'percentage', 'degrees', or a format with one numeric conversion such as '%.2f'.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>row</param_name>
+      <param_description>a nelson.graphics.datatip.DataTipTextRow value with the properties Label, Value and Format.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>dataTipTextRow</b> creates a row for the data tip of a series. The rows of a series are in <b>DataTipTemplate.DataTipRows</b>: until they are set, they read one row per data property, X and Y (and Z for a series with Z data).</p>
+    <p>Once <b>DataTipRows</b> is set, picking a point of the series in the figure shows one line per row: the label, then the value of that point in the given format.</p>
+    <p>A label that is not text raises an error, as does a format that is not one of the values above.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+t = linspace(0, 2, 5);
+h = plot(t, t.^2);
+h.DataTipTemplate.DataTipRows
+h.DataTipTemplate.DataTipRows(end + 1) = dataTipTextRow('Speed', 2 * t, '%.1f');
+h.DataTipTemplate.DataTipRows(1).Label = 'Time';]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/enableDefaultInteractivity">enableDefaultInteractivity</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.line.properties">line properties</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>
