@@ -55,12 +55,28 @@ classdefLayout(const std::string& className)
     if (!classdefLoadClass(className)) {
         return nullptr;
     }
-    const auto layoutIt = classdefLayouts().find(className);
-    if (layoutIt != classdefLayouts().end()) {
-        return layoutIt->second;
+    // memoized per thread: a layout is replaced or dropped only with a new generation
+    static thread_local ClassdefThreadMemo<std::unordered_map<std::string, ClassdefLayoutPtr>> memo;
+    auto& known = memo.current(classdefGenerationCounter().load(std::memory_order_acquire));
+    const auto knownIt = known.find(className);
+    if (knownIt != known.end()) {
+        return knownIt->second;
     }
-    ClassdefLayoutPtr layout = buildClassdefLayout(className);
-    classdefLayouts()[className] = layout;
+    ClassdefLayoutPtr layout;
+    {
+        std::shared_lock<std::shared_mutex> lock(classdefRegistryMutex());
+        const auto layoutIt = classdefLayouts().find(className);
+        if (layoutIt != classdefLayouts().end()) {
+            layout = layoutIt->second;
+        }
+    }
+    if (layout == nullptr) {
+        ClassdefLayoutPtr built = buildClassdefLayout(className);
+        std::unique_lock<std::shared_mutex> lock(classdefRegistryMutex());
+        // a layout built meanwhile by another thread is kept
+        layout = classdefLayouts().emplace(className, built).first->second;
+    }
+    known.emplace(className, layout);
     return layout;
 }
 //=============================================================================
@@ -117,17 +133,9 @@ classdefHasMethod(const std::string& className, const std::string& methodName)
     // depends on the classdef registry and the resolvable functions, so both
     // outcomes are memoized against the two generations (any path rehash bumps
     // the function-tables generation).
-    static std::unordered_map<std::string, bool> cache;
-    static size_t cacheClassdefGeneration = 0;
-    static uint64 cacheFunctionsGeneration = 0;
-    const size_t classdefGeneration = classdefGenerationCounter();
-    const uint64 functionsGeneration = FunctionsInMemory::getInstance()->generation();
-    if (cacheClassdefGeneration != classdefGeneration
-        || cacheFunctionsGeneration != functionsGeneration) {
-        cache.clear();
-        cacheClassdefGeneration = classdefGeneration;
-        cacheFunctionsGeneration = functionsGeneration;
-    }
+    static thread_local ClassdefThreadMemo<std::unordered_map<std::string, bool>> memo;
+    auto& cache = memo.current(classdefGenerationCounter().load(std::memory_order_acquire),
+        FunctionsInMemory::getInstance()->generation());
     std::string key;
     key.reserve(className.size() + methodName.size() + 1);
     key += className;
@@ -185,13 +193,8 @@ bool
 classdefHasMethodDefinition(const std::string& className, const std::string& methodName)
 {
     // registry-only walk: both outcomes are stable until the registry moves
-    static std::unordered_map<std::string, bool> cache;
-    static size_t cacheClassdefGeneration = 0;
-    const size_t classdefGeneration = classdefGenerationCounter();
-    if (cacheClassdefGeneration != classdefGeneration) {
-        cache.clear();
-        cacheClassdefGeneration = classdefGeneration;
-    }
+    static thread_local ClassdefThreadMemo<std::unordered_map<std::string, bool>> memo;
+    auto& cache = memo.current(classdefGenerationCounter().load(std::memory_order_acquire));
     std::string key;
     key.reserve(className.size() + methodName.size() + 1);
     key += className;
@@ -537,17 +540,9 @@ classdefResolveMethodFunction(const std::string& className, const std::string& m
     // tables, so they are memoized against both generations. Misses are cached
     // too (empty name): they are common for operators probing an inherited
     // overload, and path index changes bump the function tables generation.
-    static std::unordered_map<std::string, std::string> cache;
-    static size_t cacheClassdefGeneration = 0;
-    static uint64 cacheFunctionsGeneration = 0;
-    const size_t classdefGeneration = classdefGenerationCounter();
-    const uint64 functionsGeneration = FunctionsInMemory::getInstance()->generation();
-    if (cacheClassdefGeneration != classdefGeneration
-        || cacheFunctionsGeneration != functionsGeneration) {
-        cache.clear();
-        cacheClassdefGeneration = classdefGeneration;
-        cacheFunctionsGeneration = functionsGeneration;
-    }
+    static thread_local ClassdefThreadMemo<std::unordered_map<std::string, std::string>> memo;
+    auto& cache = memo.current(classdefGenerationCounter().load(std::memory_order_acquire),
+        FunctionsInMemory::getInstance()->generation());
     std::string key;
     key.reserve(className.size() + methodName.size() + callerClassName.size() + 2);
     key += className;
@@ -624,17 +619,9 @@ classdefResolveStaticMethodFunction(const std::string& className, const std::str
 {
     // Same memoization as classdefResolveMethodFunction: static calls with an
     // object argument re-resolve at run time on every call.
-    static std::unordered_map<std::string, std::string> cache;
-    static size_t cacheClassdefGeneration = 0;
-    static uint64 cacheFunctionsGeneration = 0;
-    const size_t classdefGeneration = classdefGenerationCounter();
-    const uint64 functionsGeneration = FunctionsInMemory::getInstance()->generation();
-    if (cacheClassdefGeneration != classdefGeneration
-        || cacheFunctionsGeneration != functionsGeneration) {
-        cache.clear();
-        cacheClassdefGeneration = classdefGeneration;
-        cacheFunctionsGeneration = functionsGeneration;
-    }
+    static thread_local ClassdefThreadMemo<std::unordered_map<std::string, std::string>> memo;
+    auto& cache = memo.current(classdefGenerationCounter().load(std::memory_order_acquire),
+        FunctionsInMemory::getInstance()->generation());
     std::string key;
     key.reserve(className.size() + methodName.size() + callerClassName.size() + 2);
     key += className;

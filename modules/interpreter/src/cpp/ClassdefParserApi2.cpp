@@ -458,12 +458,8 @@ classdef_detail::findClassdefResolvedProperty(
         std::vector<ClassdefResolvedProperty> properties;
         std::unordered_map<std::string, size_t> indexByName;
     };
-    static std::unordered_map<std::string, ClassProperties> cache;
-    static size_t cacheGeneration = 0;
-    if (cacheGeneration != classdefGenerationCounter()) {
-        cache.clear();
-        cacheGeneration = classdefGenerationCounter();
-    }
+    static thread_local ClassdefThreadMemo<std::unordered_map<std::string, ClassProperties>> memo;
+    auto& cache = memo.current(classdefGenerationCounter().load(std::memory_order_acquire));
     auto classIt = cache.find(className);
     if (classIt == cache.end()) {
         // an unloadable class has no property; the miss is not memoized since
@@ -481,11 +477,8 @@ classdef_detail::findClassdefResolvedProperty(
                 entry.properties.push_back(resolveClassdefProperty(property));
             }
         }
-        if (cacheGeneration != classdefGenerationCounter()) {
-            // building the table loaded classes: earlier entries are stale
-            cache.clear();
-            cacheGeneration = classdefGenerationCounter();
-        }
+        // building the table may load classes: earlier entries are then stale
+        memo.current(classdefGenerationCounter().load(std::memory_order_acquire));
         classIt = cache.emplace(className, std::move(entry)).first;
     }
     const ClassProperties& entry = classIt->second;
@@ -515,12 +508,10 @@ classdefPropertyHasAttribute(
 bool
 classdefIsWeakHandleProperty(const std::string& className, const std::string& propertyName)
 {
-    static std::unordered_map<std::string, std::unordered_set<std::string>> cache;
-    static size_t cacheGeneration = 0;
-    if (cacheGeneration != classdefGenerationCounter()) {
-        cache.clear();
-        cacheGeneration = classdefGenerationCounter();
-    }
+    static thread_local ClassdefThreadMemo<
+        std::unordered_map<std::string, std::unordered_set<std::string>>>
+        memo;
+    auto& cache = memo.current(classdefGenerationCounter().load(std::memory_order_acquire));
     auto it = cache.find(className);
     if (it == cache.end()) {
         std::unordered_set<std::string> names;
@@ -613,7 +604,7 @@ classdefValidatePropertyValue(
     };
     // validation expressions are parsed on every property assignment; the parse
     // is a pure function of the expression text, so memoize it
-    static std::unordered_map<std::string, ParsedValidation> parsedValidationCache;
+    static thread_local std::unordered_map<std::string, ParsedValidation> parsedValidationCache;
     auto cached = parsedValidationCache.find(property.validationExpression);
     if (cached == parsedValidationCache.end()) {
         ParsedValidation parsed;

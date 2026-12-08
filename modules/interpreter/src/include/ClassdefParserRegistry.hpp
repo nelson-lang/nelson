@@ -9,6 +9,9 @@
 //=============================================================================
 #pragma once
 //=============================================================================
+#include <atomic>
+#include <cstdint>
+#include <shared_mutex>
 #include <string>
 #include <unordered_map>
 #include "ClassdefParser.hpp"
@@ -27,10 +30,34 @@ canonicalizeClassdefName(const std::string& className)
     return canonicalizeVendorPackageName(className);
 }
 //=============================================================================
+// The registry maps below are shared by every thread: read them under a shared
+// lock of classdefRegistryMutex() and change them under an exclusive one.
+std::shared_mutex&
+classdefRegistryMutex();
 std::unordered_map<std::string, ClassdefDefinition>&
 classdefDefinitions();
-size_t&
+std::atomic<size_t>&
 classdefGenerationCounter();
+bool
+isClassdefRegistered(const std::string& className);
+// Memo table of one thread, emptied when the generations it depends on move.
+// Declared as one thread_local object so that a lookup costs one TLS access.
+template <typename Table> struct ClassdefThreadMemo
+{
+    Table table;
+    size_t classdefGeneration = 0;
+    uint64_t functionsGeneration = 0;
+    Table&
+    current(size_t classdefNow, uint64_t functionsNow = 0)
+    {
+        if (classdefGeneration != classdefNow || functionsGeneration != functionsNow) {
+            table.clear();
+            classdefGeneration = classdefNow;
+            functionsGeneration = functionsNow;
+        }
+        return table;
+    }
+};
 std::unordered_map<std::string, ClassdefDefinition>&
 builtinClassdefDefinitions();
 const ClassdefDefinition*
