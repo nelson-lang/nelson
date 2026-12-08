@@ -26,7 +26,7 @@
     },
     {
       "id": "latitude",
-      "type": "constant",
+      "type": "Constant",
       "x": 60,
       "y": 200,
       "rotation": 0,
@@ -38,7 +38,7 @@
     },
     {
       "id": "sine",
-      "type": "trigFunction",
+      "type": "Trigonometry",
       "x": 230,
       "y": 200,
       "rotation": 0,
@@ -50,7 +50,7 @@
     },
     {
       "id": "square",
-      "type": "mathFunction",
+      "type": "Math",
       "x": 390,
       "y": 200,
       "rotation": 0,
@@ -62,7 +62,7 @@
     },
     {
       "id": "k",
-      "type": "gain",
+      "type": "Gain",
       "x": 550,
       "y": 125,
       "rotation": 0,
@@ -74,7 +74,7 @@
     },
     {
       "id": "num",
-      "type": "bias",
+      "type": "Bias",
       "x": 710,
       "y": 125,
       "rotation": 0,
@@ -86,7 +86,7 @@
     },
     {
       "id": "ge",
-      "type": "gain",
+      "type": "Gain",
       "x": 870,
       "y": 125,
       "rotation": 0,
@@ -98,7 +98,7 @@
     },
     {
       "id": "e2",
-      "type": "gain",
+      "type": "Gain",
       "x": 550,
       "y": 300,
       "rotation": 0,
@@ -110,7 +110,7 @@
     },
     {
       "id": "den",
-      "type": "bias",
+      "type": "Bias",
       "x": 710,
       "y": 300,
       "rotation": 0,
@@ -122,7 +122,7 @@
     },
     {
       "id": "root",
-      "type": "sqrt",
+      "type": "Sqrt",
       "x": 870,
       "y": 300,
       "rotation": 0,
@@ -132,17 +132,17 @@
     },
     {
       "id": "gravity",
-      "type": "divide",
+      "type": "Product",
       "x": 1050,
       "y": 210,
       "rotation": 0,
-      "params": {},
+      "params": { "Inputs": "*/" },
       "inputs": 2,
       "outputs": 1
     },
     {
       "id": "view",
-      "type": "scope",
+      "type": "Scope",
       "x": 1220,
       "y": 150,
       "rotation": 0,
@@ -156,7 +156,7 @@
     },
     {
       "id": "h",
-      "type": "constant",
+      "type": "Constant",
       "x": 50,
       "y": 700,
       "rotation": 0,
@@ -168,7 +168,7 @@
     },
     {
       "id": "axis",
-      "type": "constant",
+      "type": "Constant",
       "x": 50,
       "y": 870,
       "rotation": 0,
@@ -180,17 +180,17 @@
     },
     {
       "id": "ratio",
-      "type": "divide",
+      "type": "Product",
       "x": 230,
       "y": 750,
       "rotation": 0,
-      "params": {},
+      "params": { "Inputs": "*/" },
       "inputs": 2,
       "outputs": 1
     },
     {
       "id": "factor",
-      "type": "gain",
+      "type": "Gain",
       "x": 550,
       "y": 500,
       "rotation": 0,
@@ -202,7 +202,7 @@
     },
     {
       "id": "correction",
-      "type": "bias",
+      "type": "Bias",
       "x": 710,
       "y": 500,
       "rotation": 0,
@@ -214,7 +214,7 @@
     },
     {
       "id": "mixed",
-      "type": "mult",
+      "type": "Product",
       "x": 870,
       "y": 560,
       "rotation": 0,
@@ -226,7 +226,7 @@
     },
     {
       "id": "twoneg",
-      "type": "gain",
+      "type": "Gain",
       "x": 1040,
       "y": 560,
       "rotation": 0,
@@ -238,7 +238,7 @@
     },
     {
       "id": "ratiosq",
-      "type": "mathFunction",
+      "type": "Math",
       "x": 550,
       "y": 800,
       "rotation": 0,
@@ -250,7 +250,7 @@
     },
     {
       "id": "triple",
-      "type": "gain",
+      "type": "Gain",
       "x": 710,
       "y": 800,
       "rotation": 0,
@@ -262,7 +262,7 @@
     },
     {
       "id": "one",
-      "type": "constant",
+      "type": "Constant",
       "x": 1040,
       "y": 760,
       "rotation": 0,
@@ -274,7 +274,7 @@
     },
     {
       "id": "height_factor",
-      "type": "sum",
+      "type": "Sum",
       "x": 1220,
       "y": 650,
       "rotation": 0,
@@ -286,7 +286,7 @@
     },
     {
       "id": "gravity_height",
-      "type": "mult",
+      "type": "Product",
       "x": 1400,
       "y": 380,
       "rotation": 0,
@@ -298,7 +298,7 @@
     },
     {
       "id": "view_height",
-      "type": "scope",
+      "type": "Scope",
       "x": 1580,
       "y": 340,
       "rotation": 0,

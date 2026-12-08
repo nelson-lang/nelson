@@ -12,7 +12,7 @@
   "blocks": [
     {
       "id": "vec",
-      "type": "constant",
+      "type": "Constant",
       "x": 60,
       "y": 340,
       "rotation": 0,
@@ -22,7 +22,7 @@
     },
     {
       "id": "wd",
-      "type": "width",
+      "type": "Width",
       "x": 220,
       "y": 355,
       "rotation": 0,
@@ -30,7 +30,7 @@
     },
     {
       "id": "disp_w",
-      "type": "display",
+      "type": "Display",
       "x": 380,
       "y": 350,
       "rotation": 0,
@@ -40,7 +40,7 @@
     },
     {
       "id": "sig",
-      "type": "constant",
+      "type": "Constant",
       "x": 60,
       "y": 500,
       "rotation": 0,
@@ -50,7 +50,7 @@
     },
     {
       "id": "conv",
-      "type": "signalConversion",
+      "type": "SignalConversion",
       "x": 220,
       "y": 515,
       "rotation": 0,
@@ -58,7 +58,7 @@
     },
     {
       "id": "disp_c",
-      "type": "display",
+      "type": "Display",
       "x": 390,
       "y": 510,
       "rotation": 0,
@@ -68,7 +68,7 @@
     },
     {
       "id": "enum",
-      "type": "enumeratedConstant",
+      "type": "EnumeratedConstant",
       "x": 60,
       "y": 665,
       "rotation": 0,
@@ -79,7 +79,7 @@
     },
     {
       "id": "disp_e",
-      "type": "display",
+      "type": "Display",
       "x": 230,
       "y": 660,
       "rotation": 0,
@@ -89,7 +89,7 @@
     },
     {
       "id": "base",
-      "type": "constant",
+      "type": "Constant",
       "x": 60,
       "y": 60,
       "rotation": 0,
@@ -99,7 +99,7 @@
     },
     {
       "id": "vals",
-      "type": "constant",
+      "type": "Constant",
       "x": 60,
       "y": 180,
       "rotation": 0,
@@ -109,7 +109,7 @@
     },
     {
       "id": "asg",
-      "type": "assignment",
+      "type": "Assignment",
       "x": 220,
       "y": 130,
       "rotation": 0,
@@ -120,7 +120,7 @@
     },
     {
       "id": "disp_a",
-      "type": "display",
+      "type": "Display",
       "x": 390,
       "y": 130,
       "rotation": 0,
@@ -216,7 +216,7 @@
     }
   ],
   "variables": "",
-  "runtime": "10",
+  "runtime": 10,
   "sampleTime": 0.01,
   "autoRoute": true,
   "locked": false

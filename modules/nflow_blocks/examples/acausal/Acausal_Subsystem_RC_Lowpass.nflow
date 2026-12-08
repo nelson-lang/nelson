@@ -12,7 +12,7 @@
   "blocks": [
     {
       "id": "sub",
-      "type": "subsystem",
+      "type": "SubSystem",
       "params": {
         "name": "RC_Lowpass",
         "subsystem": {
@@ -59,8 +59,8 @@
             },
             {
               "id": "vc_out",
-              "type": "labelSink",
-              "params": { "gotoTag": "vc" },
+              "type": "Outport",
+              "params": { "Port": 1, "name": "vc" },
               "inputs": 1,
               "outputs": 1,
               "x": 650,
@@ -68,16 +68,11 @@
               "rotation": 0
             }
           ],
-          "connections": [
-            { "from": "VS", "to": "vc_out", "fromIndex": 0, "toIndex": 0 }
-          ],
+          "connections": [{ "from": "VS", "to": "vc_out", "fromIndex": 0, "toIndex": 0 }],
           "physicalWires": [
             { "pins": ["V1.p", "R1.p"] },
             { "pins": ["R1.n", "C1.p", "VS.p"] },
             { "pins": ["V1.n", "C1.n", "VS.n", "G.p"] }
-          ],
-          "externalOutputs": [
-            { "id": "vc_out", "name": "vc" }
           ]
         }
       },
@@ -89,8 +84,13 @@
     },
     {
       "id": "twV",
-      "type": "toWorkspace",
-      "params": { "VariableName": "vc", "SaveFormat": "Array", "Decimation": 1, "MaxDataPoints": "inf" },
+      "type": "ToWorkspace",
+      "params": {
+        "VariableName": "vc",
+        "SaveFormat": "Array",
+        "Decimation": 1,
+        "MaxDataPoints": "inf"
+      },
       "inputs": 1,
       "outputs": 0,
       "x": 560,
@@ -99,7 +99,7 @@
     },
     {
       "id": "sc",
-      "type": "scope",
+      "type": "Scope",
       "params": {
         "TMin": "",
         "TMax": "",

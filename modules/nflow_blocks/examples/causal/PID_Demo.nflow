@@ -15,7 +15,7 @@
   "blocks": [
     {
       "id": "r1",
-      "type": "step",
+      "type": "Step",
       "x": 60,
       "y": 340,
       "rotation": 0,
@@ -25,7 +25,7 @@
     },
     {
       "id": "e1",
-      "type": "sum",
+      "type": "Sum",
       "x": 220,
       "y": 120,
       "rotation": 0,
@@ -35,7 +35,7 @@
     },
     {
       "id": "c1",
-      "type": "pid",
+      "type": "PID1dof",
       "x": 360,
       "y": 120,
       "rotation": 0,
@@ -44,12 +44,13 @@
         "I": 0,
         "D": 0,
         "LowerSaturationLimit": "-inf",
-        "UpperSaturationLimit": "inf"
+        "UpperSaturationLimit": "inf",
+        "N": 0
       }
     },
     {
       "id": "p1",
-      "type": "tf",
+      "type": "TransferFcn",
       "x": 560,
       "y": 120,
       "rotation": 0,
@@ -60,7 +61,7 @@
     },
     {
       "id": "e2",
-      "type": "sum",
+      "type": "Sum",
       "x": 220,
       "y": 340,
       "rotation": 0,
@@ -70,7 +71,7 @@
     },
     {
       "id": "c2",
-      "type": "pid",
+      "type": "PID1dof",
       "x": 360,
       "y": 340,
       "rotation": 0,
@@ -79,12 +80,13 @@
         "I": 1,
         "D": 0,
         "LowerSaturationLimit": "-inf",
-        "UpperSaturationLimit": "inf"
+        "UpperSaturationLimit": "inf",
+        "N": 0
       }
     },
     {
       "id": "p2",
-      "type": "tf",
+      "type": "TransferFcn",
       "x": 560,
       "y": 340,
       "rotation": 0,
@@ -95,7 +97,7 @@
     },
     {
       "id": "e3",
-      "type": "sum",
+      "type": "Sum",
       "x": 220,
       "y": 560,
       "rotation": 0,
@@ -105,7 +107,7 @@
     },
     {
       "id": "c3",
-      "type": "pid",
+      "type": "PID1dof",
       "x": 360,
       "y": 560,
       "rotation": 0,
@@ -114,12 +116,13 @@
         "I": 1.5,
         "D": 1.2,
         "LowerSaturationLimit": "-inf",
-        "UpperSaturationLimit": "inf"
+        "UpperSaturationLimit": "inf",
+        "N": 0
       }
     },
     {
       "id": "p3",
-      "type": "tf",
+      "type": "TransferFcn",
       "x": 560,
       "y": 560,
       "rotation": 0,
@@ -130,7 +133,7 @@
     },
     {
       "id": "sc1",
-      "type": "scope",
+      "type": "Scope",
       "x": 900,
       "y": 240,
       "rotation": 0,
@@ -146,7 +149,7 @@
     },
     {
       "id": "sc2",
-      "type": "scope",
+      "type": "Scope",
       "x": 1360,
       "y": 240,
       "rotation": 0,
@@ -162,68 +165,68 @@
     },
     {
       "id": "ls_p_out",
-      "type": "labelSink",
+      "type": "Outport",
       "x": 720,
       "y": 120,
       "rotation": 0,
       "params": {
-        "GotoTag": "p_plant_out",
-        "ShowNode": true
+        "name": "p_plant_out",
+        "Port": 1
       }
     },
     {
       "id": "ls_pi_out",
-      "type": "labelSink",
+      "type": "Outport",
       "x": 720,
       "y": 340,
       "rotation": 0,
       "params": {
-        "GotoTag": "pi_plant_out",
-        "ShowNode": true
+        "name": "pi_plant_out",
+        "Port": 2
       }
     },
     {
       "id": "ls_pid_out",
-      "type": "labelSink",
+      "type": "Outport",
       "x": 720,
       "y": 560,
       "rotation": 0,
       "params": {
-        "GotoTag": "pid_plant_out",
-        "ShowNode": true
+        "name": "pid_plant_out",
+        "Port": 3
       }
     },
     {
       "id": "ls_p_ctrl",
-      "type": "labelSink",
+      "type": "Outport",
       "x": 360,
       "y": 40,
       "rotation": 0,
       "params": {
-        "GotoTag": "p_ctrl",
-        "ShowNode": true
+        "name": "p_ctrl",
+        "Port": 4
       }
     },
     {
       "id": "ls_pi_ctrl",
-      "type": "labelSink",
+      "type": "Outport",
       "x": 360,
       "y": 260,
       "rotation": 0,
       "params": {
-        "GotoTag": "pi_ctrl",
-        "ShowNode": true
+        "name": "pi_ctrl",
+        "Port": 5
       }
     },
     {
       "id": "ls_pid_ctrl",
-      "type": "labelSink",
+      "type": "Outport",
       "x": 360,
       "y": 480,
       "rotation": 0,
       "params": {
-        "GotoTag": "pid_ctrl",
-        "ShowNode": true
+        "name": "pid_ctrl",
+        "Port": 6
       }
     }
   ],
@@ -374,7 +377,7 @@
     }
   ],
   "variables": "",
-  "runtime": "10",
+  "runtime": 10,
   "sampleTime": 0.01,
   "autoRoute": true,
   "locked": true,

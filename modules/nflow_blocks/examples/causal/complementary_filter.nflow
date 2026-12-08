@@ -32,7 +32,7 @@
     },
     {
       "id": "b3",
-      "type": "sum",
+      "type": "Sum",
       "x": 940,
       "y": 240,
       "rotation": 0,
@@ -42,7 +42,7 @@
     },
     {
       "id": "b4",
-      "type": "derivative",
+      "type": "Derivative",
       "x": 240,
       "y": 360,
       "rotation": 0,
@@ -50,7 +50,7 @@
     },
     {
       "id": "b5",
-      "type": "sine",
+      "type": "Sin",
       "x": 60,
       "y": 60,
       "rotation": 0,
@@ -62,7 +62,7 @@
     },
     {
       "id": "b6",
-      "type": "constant",
+      "type": "Constant",
       "x": 60,
       "y": 440,
       "rotation": 0,
@@ -73,7 +73,7 @@
     },
     {
       "id": "b7",
-      "type": "noise",
+      "type": "UniformRandomNumber",
       "x": 60,
       "y": 200,
       "rotation": 0,
@@ -83,7 +83,7 @@
     },
     {
       "id": "b8",
-      "type": "sum",
+      "type": "Sum",
       "x": 240,
       "y": 200,
       "rotation": 0,
@@ -93,7 +93,7 @@
     },
     {
       "id": "b9",
-      "type": "sum",
+      "type": "Sum",
       "x": 440,
       "y": 360,
       "rotation": 0,
@@ -103,7 +103,7 @@
     },
     {
       "id": "b10",
-      "type": "integrator",
+      "type": "Integrator",
       "x": 620,
       "y": 360,
       "rotation": 0,
@@ -115,7 +115,7 @@
     },
     {
       "id": "b11",
-      "type": "scope",
+      "type": "Scope",
       "x": 1060,
       "y": 60,
       "rotation": 0,
@@ -211,7 +211,7 @@
     }
   ],
   "variables": "",
-  "runtime": "10",
+  "runtime": 10,
   "sampleTime": 0.01,
   "autoRoute": true,
   "locked": true

@@ -44,7 +44,7 @@
     },
     {
       "id": "tw",
-      "type": "toWorkspace",
+      "type": "ToWorkspace",
       "params": { "VariableName": "w" },
       "inputs": 1,
       "outputs": 0,
@@ -54,7 +54,7 @@
     },
     {
       "id": "sc",
-      "type": "scope",
+      "type": "Scope",
       "params": {
         "TMin": "",
         "TMax": "",

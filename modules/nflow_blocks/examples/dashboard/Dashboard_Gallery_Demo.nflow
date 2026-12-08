@@ -12,18 +12,15 @@
   "blocks": [
     {
       "id": "dashboard_scope",
-      "type": "dashboardScope",
+      "type": "DashboardScope",
       "x": 640,
       "y": 1280,
-      "width": 200,
       "rotation": 0,
       "params": {
         "LabelPosition": "Hide",
         "Binding": {
           "kind": "signal",
-          "blockPath": [
-            "gallery_gain"
-          ],
+          "blockPath": ["gallery_gain"],
           "outputPortIndex": 1,
           "frameProcessingMode": "sample"
         },
@@ -38,21 +35,14 @@
         "Grid": "All",
         "Border": "on",
         "Markers": "off",
-        "FontColor": [
-          0,
-          0,
-          0
-        ],
-        "YLimits": [
-          -3,
-          3
-        ],
+        "FontColor": [0, 0, 0],
+        "YLimits": [-3, 3],
         "Colors": []
       }
     },
     {
       "id": "dashboard_display",
-      "type": "dashboardDisplay",
+      "type": "DashboardDisplay",
       "x": 80,
       "y": 1280,
       "rotation": 0,
@@ -60,9 +50,7 @@
         "LabelPosition": "Hide",
         "Binding": {
           "kind": "signal",
-          "blockPath": [
-            "gallery_gain"
-          ],
+          "blockPath": ["gallery_gain"],
           "outputPortIndex": 1,
           "frameProcessingMode": "sample"
         },
@@ -72,17 +60,13 @@
         "Opacity": "1",
         "Layout": "Preserve dimensions",
         "FormatString": "%d",
-        "GridColor": [
-          0.502,
-          0.502,
-          0.502
-        ],
+        "GridColor": [0.502, 0.502, 0.502],
         "ShowGrid": "on"
       }
     },
     {
       "id": "dashboard_edit",
-      "type": "dashboardEdit",
+      "type": "Edit",
       "x": 360,
       "y": 1280,
       "rotation": 0,
@@ -90,9 +74,7 @@
         "LabelPosition": "Hide",
         "Binding": {
           "kind": "parameter",
-          "blockPath": [
-            "gallery_gain"
-          ],
+          "blockPath": ["gallery_gain"],
           "paramName": "Gain",
           "element": ""
         },
@@ -104,7 +86,7 @@
     },
     {
       "id": "dashboard_gauge",
-      "type": "dashboardGauge",
+      "type": "Gauge",
       "x": 80,
       "y": 80,
       "rotation": 0,
@@ -112,31 +94,21 @@
         "LabelPosition": "Top",
         "Binding": {
           "kind": "signal",
-          "blockPath": [
-            "gallery_gain"
-          ],
+          "blockPath": ["gallery_gain"],
           "outputPortIndex": 1,
           "frameProcessingMode": "sample"
         },
         "ShowInitialText": "on",
         "ScaleColors": [],
-        "Limits": [
-          0,
-          -1,
-          100
-        ],
-        "FontColor": [
-          0,
-          0,
-          0
-        ],
+        "Limits": [0, -1, 100],
+        "FontColor": [0, 0, 0],
         "Opacity": "1",
         "ScaleDirection": "Clockwise"
       }
     },
     {
       "id": "dashboard_half_gauge",
-      "type": "dashboardHalfGauge",
+      "type": "HalfGauge",
       "x": 80,
       "y": 320,
       "rotation": 0,
@@ -144,31 +116,21 @@
         "LabelPosition": "Top",
         "Binding": {
           "kind": "signal",
-          "blockPath": [
-            "gallery_gain"
-          ],
+          "blockPath": ["gallery_gain"],
           "outputPortIndex": 1,
           "frameProcessingMode": "sample"
         },
         "ShowInitialText": "on",
         "ScaleColors": [],
-        "Limits": [
-          0,
-          -1,
-          100
-        ],
-        "FontColor": [
-          0,
-          0,
-          0
-        ],
+        "Limits": [0, -1, 100],
+        "FontColor": [0, 0, 0],
         "Opacity": "1",
         "ScaleDirection": "Clockwise"
       }
     },
     {
       "id": "dashboard_knob",
-      "type": "dashboardKnob",
+      "type": "Knob",
       "x": 360,
       "y": 320,
       "rotation": 0,
@@ -176,25 +138,19 @@
         "LabelPosition": "Top",
         "Binding": {
           "kind": "parameter",
-          "blockPath": [
-            "gallery_gain"
-          ],
+          "blockPath": ["gallery_gain"],
           "paramName": "Gain",
           "element": ""
         },
         "ShowInitialText": "on",
         "ScaleType": "Linear",
-        "Limits": [
-          0,
-          -1,
-          100
-        ],
+        "Limits": [0, -1, 100],
         "DashboardValue": 1
       }
     },
     {
       "id": "dashboard_lamp",
-      "type": "dashboardLamp",
+      "type": "Lamp",
       "x": 640,
       "y": 320,
       "rotation": 0,
@@ -202,26 +158,16 @@
         "LabelPosition": "Hide",
         "Binding": {
           "kind": "signal",
-          "blockPath": [
-            "gallery_gain"
-          ],
+          "blockPath": ["gallery_gain"],
           "outputPortIndex": 1,
           "frameProcessingMode": "sample"
         },
         "ShowInitialText": "on",
-        "ColorDefault": [
-          0.7529411764705882,
-          0.7529411764705882,
-          0.7529411764705882
-        ],
+        "ColorDefault": [0.7529411764705882, 0.7529411764705882, 0.7529411764705882],
         "StateColors": [
           {
             "Value": 0,
-            "Color": [
-              0.39215686274509803,
-              0.8313725490196079,
-              0.07450980392156863
-            ]
+            "Color": [0.39215686274509803, 0.8313725490196079, 0.07450980392156863]
           }
         ],
         "Opacity": "1"
@@ -229,7 +175,7 @@
     },
     {
       "id": "dashboard_linear_gauge",
-      "type": "dashboardLinearGauge",
+      "type": "LinearGauge",
       "x": 920,
       "y": 320,
       "rotation": 0,
@@ -237,31 +183,21 @@
         "LabelPosition": "Top",
         "Binding": {
           "kind": "signal",
-          "blockPath": [
-            "gallery_gain"
-          ],
+          "blockPath": ["gallery_gain"],
           "outputPortIndex": 1,
           "frameProcessingMode": "sample"
         },
         "ShowInitialText": "on",
         "ScaleColors": [],
-        "Limits": [
-          0,
-          -1,
-          100
-        ],
-        "FontColor": [
-          0,
-          0,
-          0
-        ],
+        "Limits": [0, -1, 100],
+        "FontColor": [0, 0, 0],
         "Opacity": "1",
         "ScaleDirection": "Clockwise"
       }
     },
     {
       "id": "dashboard_multi_state_image",
-      "type": "dashboardMultiStateImage",
+      "type": "MultiStateImage",
       "x": 80,
       "y": 560,
       "rotation": 0,
@@ -269,9 +205,7 @@
         "LabelPosition": "Top",
         "Binding": {
           "kind": "signal",
-          "blockPath": [
-            "gallery_gain"
-          ],
+          "blockPath": ["gallery_gain"],
           "outputPortIndex": 1,
           "frameProcessingMode": "sample"
         },
@@ -279,19 +213,13 @@
         "States": [
           {
             "State": 0,
-            "Size": [
-              0,
-              0
-            ],
+            "Size": [0, 0],
             "Image": "",
             "Thumbnail": ""
           }
         ],
         "DefaultImage": {
-          "Size": [
-            0,
-            0
-          ],
+          "Size": [0, 0],
           "Image": "",
           "Thumbnail": ""
         },
@@ -300,7 +228,7 @@
     },
     {
       "id": "dashboard_push_button",
-      "type": "dashboardPushButton",
+      "type": "PushButton",
       "x": 360,
       "y": 560,
       "rotation": 0,
@@ -308,9 +236,7 @@
         "LabelPosition": "Hide",
         "Binding": {
           "kind": "parameter",
-          "blockPath": [
-            "gallery_gain"
-          ],
+          "blockPath": ["gallery_gain"],
           "paramName": "Gain",
           "element": ""
         },
@@ -322,23 +248,15 @@
         "Icon": "None",
         "CustomIcon": "",
         "IconAlignment": "Left",
-        "IconOnColor": [
-          0,
-          0.39215686274509803,
-          0
-        ],
-        "IconOffColor": [
-          0,
-          1,
-          0
-        ],
+        "IconOnColor": [0, 0.39215686274509803, 0],
+        "IconOffColor": [0, 1, 0],
         "IconColor": "Off",
         "DashboardValue": 1
       }
     },
     {
       "id": "dashboard_quarter_gauge",
-      "type": "dashboardQuarterGauge",
+      "type": "QuarterGauge",
       "x": 640,
       "y": 560,
       "rotation": 0,
@@ -346,31 +264,21 @@
         "LabelPosition": "Top",
         "Binding": {
           "kind": "signal",
-          "blockPath": [
-            "gallery_gain"
-          ],
+          "blockPath": ["gallery_gain"],
           "outputPortIndex": 1,
           "frameProcessingMode": "sample"
         },
         "ShowInitialText": "on",
         "ScaleColors": [],
-        "Limits": [
-          0,
-          -1,
-          100
-        ],
-        "FontColor": [
-          0,
-          0,
-          0
-        ],
+        "Limits": [0, -1, 100],
+        "FontColor": [0, 0, 0],
         "Opacity": "1",
         "ScaleDirection": "Clockwise"
       }
     },
     {
       "id": "dashboard_radio_button",
-      "type": "dashboardRadioButton",
+      "type": "RadioButton",
       "x": 920,
       "y": 560,
       "rotation": 0,
@@ -378,9 +286,7 @@
         "LabelPosition": "Top",
         "Binding": {
           "kind": "parameter",
-          "blockPath": [
-            "gallery_gain"
-          ],
+          "blockPath": ["gallery_gain"],
           "paramName": "Gain",
           "element": ""
         },
@@ -408,7 +314,7 @@
     },
     {
       "id": "dashboard_rocker_switch",
-      "type": "dashboardRockerSwitch",
+      "type": "RockerSwitch",
       "x": 80,
       "y": 800,
       "rotation": 0,
@@ -416,9 +322,7 @@
         "LabelPosition": "Top",
         "Binding": {
           "kind": "parameter",
-          "blockPath": [
-            "gallery_gain"
-          ],
+          "blockPath": ["gallery_gain"],
           "paramName": "Gain",
           "element": ""
         },
@@ -438,7 +342,7 @@
     },
     {
       "id": "dashboard_rotary_switch",
-      "type": "dashboardRotarySwitch",
+      "type": "RotarySwitch",
       "x": 360,
       "y": 800,
       "rotation": 0,
@@ -446,9 +350,7 @@
         "LabelPosition": "Top",
         "Binding": {
           "kind": "parameter",
-          "blockPath": [
-            "gallery_gain"
-          ],
+          "blockPath": ["gallery_gain"],
           "paramName": "Gain",
           "element": ""
         },
@@ -478,7 +380,7 @@
     },
     {
       "id": "dashboard_slider",
-      "type": "dashboardSlider",
+      "type": "Slider",
       "x": 640,
       "y": 800,
       "rotation": 0,
@@ -486,25 +388,19 @@
         "LabelPosition": "Top",
         "Binding": {
           "kind": "parameter",
-          "blockPath": [
-            "gallery_gain"
-          ],
+          "blockPath": ["gallery_gain"],
           "paramName": "Gain",
           "element": ""
         },
         "ShowInitialText": "on",
         "ScaleType": "Linear",
-        "Limits": [
-          0,
-          -1,
-          100
-        ],
+        "Limits": [0, -1, 100],
         "DashboardValue": 1
       }
     },
     {
       "id": "dashboard_slider_switch",
-      "type": "dashboardSliderSwitch",
+      "type": "SliderSwitch",
       "x": 920,
       "y": 800,
       "rotation": 0,
@@ -512,9 +408,7 @@
         "LabelPosition": "Top",
         "Binding": {
           "kind": "parameter",
-          "blockPath": [
-            "gallery_gain"
-          ],
+          "blockPath": ["gallery_gain"],
           "paramName": "Gain",
           "element": ""
         },
@@ -534,7 +428,7 @@
     },
     {
       "id": "dashboard_toggle_switch",
-      "type": "dashboardToggleSwitch",
+      "type": "ToggleSwitch",
       "x": 80,
       "y": 1040,
       "rotation": 0,
@@ -542,9 +436,7 @@
         "LabelPosition": "Top",
         "Binding": {
           "kind": "parameter",
-          "blockPath": [
-            "gallery_gain"
-          ],
+          "blockPath": ["gallery_gain"],
           "paramName": "Gain",
           "element": ""
         },
@@ -564,7 +456,7 @@
     },
     {
       "id": "dashboard_callback_button",
-      "type": "dashboardCallbackButton",
+      "type": "CallbackButton",
       "x": 360,
       "y": 1040,
       "rotation": 0,
@@ -585,7 +477,7 @@
     },
     {
       "id": "dashboard_check_box",
-      "type": "dashboardCheckBox",
+      "type": "CheckBox",
       "x": 640,
       "y": 1040,
       "rotation": 0,
@@ -593,25 +485,20 @@
         "LabelPosition": "Hide",
         "Binding": {
           "kind": "parameter",
-          "blockPath": [
-            "gallery_gain"
-          ],
+          "blockPath": ["gallery_gain"],
           "paramName": "Gain",
           "element": ""
         },
         "ShowInitialText": "on",
         "Label": "Label",
-        "Values": [
-          0,
-          1
-        ],
+        "Values": [0, 1],
         "Opacity": "1",
         "DashboardValue": 1
       }
     },
     {
       "id": "dashboard_combo_box",
-      "type": "dashboardComboBox",
+      "type": "ComboBox",
       "x": 920,
       "y": 1040,
       "rotation": 0,
@@ -619,9 +506,7 @@
         "LabelPosition": "Hide",
         "Binding": {
           "kind": "parameter",
-          "blockPath": [
-            "gallery_gain"
-          ],
+          "blockPath": ["gallery_gain"],
           "paramName": "Gain",
           "element": ""
         },
@@ -648,7 +533,7 @@
     },
     {
       "id": "gallery_source",
-      "type": "sine",
+      "type": "Sin",
       "x": 1200,
       "y": 80,
       "rotation": 0,
@@ -660,7 +545,7 @@
     },
     {
       "id": "gallery_gain",
-      "type": "gain",
+      "type": "Gain",
       "x": 1340,
       "y": 80,
       "rotation": 0,
@@ -670,7 +555,7 @@
     },
     {
       "id": "gallery_sink",
-      "type": "display",
+      "type": "Display",
       "x": 1500,
       "y": 90,
       "rotation": 0,

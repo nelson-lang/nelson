@@ -23,17 +23,12 @@
         "numInputs": 0,
         "numOutputs": 2,
         "inputNames": [],
-        "outputNames": [
-          "h",
-          "v"
-        ]
-      },
-      "_dy": 0,
-      "_bary": 0
+        "outputNames": ["h", "v"]
+      }
     },
     {
       "id": "scope1",
-      "type": "scope",
+      "type": "Scope",
       "x": 336,
       "y": 120,
       "rotation": 0,
@@ -47,13 +42,11 @@
         "width": 220,
         "height": 160,
         "ShowTickLabels": false
-      },
-      "_dy": -8,
-      "_bary": -108
+      }
     },
     {
       "id": "scope2",
-      "type": "scope",
+      "type": "Scope",
       "x": 336,
       "y": 320,
       "rotation": 0,
@@ -67,9 +60,7 @@
         "width": 220,
         "height": 160,
         "ShowTickLabels": false
-      },
-      "_dy": -8,
-      "_bary": 92
+      }
     }
   ],
   "connections": [
@@ -86,8 +77,8 @@
       "toIndex": 0
     }
   ],
-  "variables": {},
-  "runtime": "3",
+  "variables": "",
+  "runtime": 3,
   "sampleTime": 0.01,
   "autoRoute": true,
   "locked": false

@@ -44,7 +44,7 @@
     },
     {
       "id": "tw",
-      "type": "toWorkspace",
+      "type": "ToWorkspace",
       "params": { "VariableName": "T" },
       "inputs": 1,
       "outputs": 0,
@@ -54,7 +54,7 @@
     },
     {
       "id": "sc",
-      "type": "scope",
+      "type": "Scope",
       "params": {
         "TMin": "",
         "TMax": "",
@@ -76,8 +76,5 @@
   "solver": "dae",
   "runtime": 6,
   "sampleTime": 0.05,
-  "physicalWires": [
-    { "pins": ["B.port", "R.a", "TS.port"] },
-    { "pins": ["R.b", "A.port"] }
-  ]
+  "physicalWires": [{ "pins": ["B.port", "R.a", "TS.port"] }, { "pins": ["R.b", "A.port"] }]
 }

@@ -76,8 +76,13 @@
     },
     {
       "id": "twV",
-      "type": "toWorkspace",
-      "params": { "VariableName": "vc", "SaveFormat": "Array", "Decimation": 1, "MaxDataPoints": "inf" },
+      "type": "ToWorkspace",
+      "params": {
+        "VariableName": "vc",
+        "SaveFormat": "Array",
+        "Decimation": 1,
+        "MaxDataPoints": "inf"
+      },
       "inputs": 1,
       "outputs": 0,
       "x": 940,
@@ -86,8 +91,13 @@
     },
     {
       "id": "twI",
-      "type": "toWorkspace",
-      "params": { "VariableName": "il", "SaveFormat": "Array", "Decimation": 1, "MaxDataPoints": "inf" },
+      "type": "ToWorkspace",
+      "params": {
+        "VariableName": "il",
+        "SaveFormat": "Array",
+        "Decimation": 1,
+        "MaxDataPoints": "inf"
+      },
       "inputs": 1,
       "outputs": 0,
       "x": 940,
@@ -96,7 +106,7 @@
     },
     {
       "id": "sc",
-      "type": "scope",
+      "type": "Scope",
       "params": {
         "TMin": "",
         "TMax": "",

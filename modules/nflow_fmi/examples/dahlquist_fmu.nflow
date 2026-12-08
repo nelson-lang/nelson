@@ -24,14 +24,12 @@
         "numInputs": 0,
         "numOutputs": 1,
         "inputNames": [],
-        "outputNames": [
-          "x"
-        ]
+        "outputNames": ["x"]
       }
     },
     {
       "id": "scope1",
-      "type": "scope",
+      "type": "Scope",
       "x": 340,
       "y": 120,
       "rotation": 0,
@@ -53,27 +51,15 @@
       "fromIndex": 0,
       "toIndex": 0,
       "points": [
-        [
-          220,
-          150
-        ],
-        [
-          320,
-          150
-        ],
-        [
-          320,
-          160
-        ],
-        [
-          340,
-          160
-        ]
+        [220, 150],
+        [320, 150],
+        [320, 160],
+        [340, 160]
       ]
     }
   ],
   "variables": "",
-  "runtime": "10",
+  "runtime": 10,
   "sampleTime": 0.05,
   "autoRoute": true,
   "locked": false

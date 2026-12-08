@@ -86,7 +86,7 @@
     },
     {
       "id": "scSrc",
-      "type": "scope",
+      "type": "Scope",
       "params": {
         "TMin": "",
         "TMax": "",
@@ -102,7 +102,7 @@
     },
     {
       "id": "scOut",
-      "type": "scope",
+      "type": "Scope",
       "params": {
         "TMin": "",
         "TMax": "",
@@ -118,7 +118,7 @@
     },
     {
       "id": "tw",
-      "type": "toWorkspace",
+      "type": "ToWorkspace",
       "params": { "VariableName": "vc" },
       "inputs": 1,
       "outputs": 0,
@@ -128,7 +128,7 @@
     },
     {
       "id": "tw2",
-      "type": "toWorkspace",
+      "type": "ToWorkspace",
       "params": { "VariableName": "src" },
       "inputs": 1,
       "outputs": 0,
@@ -149,7 +149,7 @@
   "sampleTime": 0.05,
   "autoRoute": true,
   "locked": false,
-  "variables": {},
+  "variables": "",
   "physicalWires": [
     { "pins": ["V1.p", "R1.p"] },
     { "pins": ["R1.n", "L1.p"] },

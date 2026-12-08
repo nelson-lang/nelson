@@ -12,15 +12,15 @@
   "blocks": [
     {
       "id": "and_gate",
-      "type": "and",
+      "type": "Logic",
       "x": 220,
       "y": 110,
       "rotation": 0,
-      "params": {}
+      "params": { "Operator": "AND" }
     },
     {
       "id": "and_scope",
-      "type": "scope",
+      "type": "Scope",
       "x": 380,
       "y": 60,
       "rotation": 0,
@@ -36,15 +36,15 @@
     },
     {
       "id": "or_gate",
-      "type": "or",
+      "type": "Logic",
       "x": 220,
       "y": 370,
       "rotation": 0,
-      "params": {}
+      "params": { "Operator": "OR" }
     },
     {
       "id": "or_scope",
-      "type": "scope",
+      "type": "Scope",
       "x": 380,
       "y": 320,
       "rotation": 0,
@@ -60,15 +60,15 @@
     },
     {
       "id": "xor_gate",
-      "type": "xor",
+      "type": "Logic",
       "x": 220,
       "y": 630,
       "rotation": 0,
-      "params": {}
+      "params": { "Operator": "XOR" }
     },
     {
       "id": "xor_scope",
-      "type": "scope",
+      "type": "Scope",
       "x": 380,
       "y": 580,
       "rotation": 0,
@@ -84,15 +84,15 @@
     },
     {
       "id": "not_gate",
-      "type": "not",
+      "type": "Logic",
       "x": 220,
       "y": 890,
       "rotation": 0,
-      "params": {}
+      "params": { "Operator": "NOT" }
     },
     {
       "id": "not_scope",
-      "type": "scope",
+      "type": "Scope",
       "x": 380,
       "y": 840,
       "rotation": 0,
@@ -108,7 +108,7 @@
     },
     {
       "id": "b2",
-      "type": "toggleSwitch",
+      "type": "ManualSwitch",
       "x": 60,
       "y": 85,
       "rotation": 0,
@@ -124,7 +124,7 @@
     },
     {
       "id": "b3",
-      "type": "toggleSwitch",
+      "type": "ManualSwitch",
       "x": 60,
       "y": 175,
       "rotation": 0,
@@ -140,7 +140,7 @@
     },
     {
       "id": "b4",
-      "type": "toggleSwitch",
+      "type": "ManualSwitch",
       "x": 60,
       "y": 435,
       "rotation": 0,
@@ -156,7 +156,7 @@
     },
     {
       "id": "b5",
-      "type": "toggleSwitch",
+      "type": "ManualSwitch",
       "x": 60,
       "y": 345,
       "rotation": 0,
@@ -172,7 +172,7 @@
     },
     {
       "id": "b6",
-      "type": "toggleSwitch",
+      "type": "ManualSwitch",
       "x": 60,
       "y": 605,
       "rotation": 0,
@@ -188,7 +188,7 @@
     },
     {
       "id": "b7",
-      "type": "toggleSwitch",
+      "type": "ManualSwitch",
       "x": 60,
       "y": 695,
       "rotation": 0,
@@ -204,7 +204,7 @@
     },
     {
       "id": "b8",
-      "type": "toggleSwitch",
+      "type": "ManualSwitch",
       "x": 60,
       "y": 905,
       "rotation": 0,
@@ -288,7 +288,7 @@
     }
   ],
   "variables": "",
-  "runtime": "10",
+  "runtime": 10,
   "sampleTime": 0.01,
   "autoRoute": true,
   "locked": false

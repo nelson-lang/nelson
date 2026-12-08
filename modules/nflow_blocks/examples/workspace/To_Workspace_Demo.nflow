@@ -12,7 +12,7 @@
   "blocks": [
     {
       "id": "src",
-      "type": "sine",
+      "type": "Sin",
       "x": 60,
       "y": 220,
       "rotation": 0,
@@ -24,7 +24,7 @@
     },
     {
       "id": "sc",
-      "type": "scope",
+      "type": "Scope",
       "x": 220,
       "y": 60,
       "rotation": 0,
@@ -40,7 +40,7 @@
     },
     {
       "id": "tw",
-      "type": "toWorkspace",
+      "type": "ToWorkspace",
       "x": 220,
       "y": 316,
       "rotation": 0,

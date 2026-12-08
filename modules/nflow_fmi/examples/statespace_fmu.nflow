@@ -23,17 +23,13 @@
         "path": "StateSpace.fmu",
         "numInputs": 1,
         "numOutputs": 1,
-        "inputNames": [
-          "u"
-        ],
-        "outputNames": [
-          "y"
-        ]
+        "inputNames": ["u"],
+        "outputNames": ["y"]
       }
     },
     {
       "id": "src1",
-      "type": "sine",
+      "type": "Sin",
       "x": 120,
       "y": 120,
       "rotation": 0,
@@ -45,7 +41,7 @@
     },
     {
       "id": "scope1",
-      "type": "scope",
+      "type": "Scope",
       "x": 540,
       "y": 120,
       "rotation": 0,
@@ -67,22 +63,10 @@
       "fromIndex": 0,
       "toIndex": 0,
       "points": [
-        [
-          200,
-          160
-        ],
-        [
-          300,
-          160
-        ],
-        [
-          300,
-          150
-        ],
-        [
-          320,
-          150
-        ]
+        [200, 160],
+        [300, 160],
+        [300, 150],
+        [320, 150]
       ]
     },
     {
@@ -91,27 +75,15 @@
       "fromIndex": 0,
       "toIndex": 0,
       "points": [
-        [
-          416,
-          150
-        ],
-        [
-          520,
-          150
-        ],
-        [
-          520,
-          160
-        ],
-        [
-          540,
-          160
-        ]
+        [416, 150],
+        [520, 150],
+        [520, 160],
+        [540, 160]
       ]
     }
   ],
   "variables": "",
-  "runtime": "10",
+  "runtime": 10,
   "sampleTime": 0.02,
   "autoRoute": true,
   "locked": false,

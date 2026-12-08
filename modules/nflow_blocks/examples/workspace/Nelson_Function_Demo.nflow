@@ -12,7 +12,7 @@
   "blocks": [
     {
       "id": "src",
-      "type": "sine",
+      "type": "Sin",
       "x": 60,
       "y": 140,
       "rotation": 0,
@@ -36,7 +36,7 @@
     },
     {
       "id": "ex",
-      "type": "expression",
+      "type": "Fcn",
       "x": 220,
       "y": 206,
       "rotation": 0,
@@ -46,7 +46,7 @@
     },
     {
       "id": "sc",
-      "type": "scope",
+      "type": "Scope",
       "x": 400,
       "y": 70,
       "rotation": 0,

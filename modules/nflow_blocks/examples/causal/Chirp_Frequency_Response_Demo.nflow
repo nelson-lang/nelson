@@ -26,23 +26,18 @@
     },
     {
       "id": "lp",
-      "type": "tf",
+      "type": "TransferFcn",
       "x": 360,
       "y": 360,
       "rotation": 0,
       "params": {
-        "Numerator": [
-          1
-        ],
-        "Denominator": [
-          0.15,
-          1
-        ]
+        "Numerator": [1],
+        "Denominator": [0.15, 1]
       }
     },
     {
       "id": "sc",
-      "type": "scope",
+      "type": "Scope",
       "x": 640,
       "y": 300,
       "rotation": 0,

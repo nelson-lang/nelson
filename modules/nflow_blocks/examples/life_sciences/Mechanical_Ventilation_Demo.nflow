@@ -79,7 +79,7 @@
     },
     {
       "id": "pv",
-      "type": "pulse",
+      "type": "DiscretePulseGenerator",
       "x": 80,
       "y": 270,
       "rotation": 0,
@@ -93,7 +93,7 @@
     },
     {
       "id": "pm",
-      "type": "pulse",
+      "type": "DiscretePulseGenerator",
       "x": 80,
       "y": 390,
       "rotation": 0,
@@ -107,7 +107,7 @@
     },
     {
       "id": "bP",
-      "type": "bias",
+      "type": "Bias",
       "x": 80,
       "y": 150,
       "rotation": 0,
@@ -117,7 +117,7 @@
     },
     {
       "id": "ps",
-      "type": "sum",
+      "type": "Sum",
       "x": 300,
       "y": 320,
       "rotation": 0,
@@ -127,7 +127,7 @@
     },
     {
       "id": "es",
-      "type": "sum",
+      "type": "Sum",
       "x": 480,
       "y": 300,
       "rotation": 0,
@@ -137,7 +137,7 @@
     },
     {
       "id": "gR",
-      "type": "gain",
+      "type": "Gain",
       "x": 650,
       "y": 300,
       "rotation": 0,
@@ -147,7 +147,7 @@
     },
     {
       "id": "iV",
-      "type": "integrator",
+      "type": "Integrator",
       "x": 820,
       "y": 300,
       "rotation": 0,
@@ -161,7 +161,7 @@
     },
     {
       "id": "gC",
-      "type": "gain",
+      "type": "Gain",
       "x": 650,
       "y": 480,
       "rotation": 0,
@@ -171,7 +171,7 @@
     },
     {
       "id": "gQ",
-      "type": "gain",
+      "type": "Gain",
       "x": 980,
       "y": 190,
       "rotation": 0,
@@ -181,7 +181,7 @@
     },
     {
       "id": "gVml",
-      "type": "gain",
+      "type": "Gain",
       "x": 980,
       "y": 410,
       "rotation": 0,
@@ -191,7 +191,7 @@
     },
     {
       "id": "scP",
-      "type": "scope",
+      "type": "Scope",
       "x": 1120,
       "y": 120,
       "rotation": 0,
@@ -218,7 +218,7 @@
     },
     {
       "id": "scF",
-      "type": "scope",
+      "type": "Scope",
       "x": 1120,
       "y": 310,
       "rotation": 0,
@@ -245,7 +245,7 @@
     },
     {
       "id": "scV",
-      "type": "scope",
+      "type": "Scope",
       "x": 1120,
       "y": 500,
       "rotation": 0,
@@ -310,7 +310,7 @@
     },
     {
       "id": "md_P",
-      "type": "dashboardDisplay",
+      "type": "DashboardDisplay",
       "x": 1540,
       "y": 470,
       "rotation": 0,
@@ -318,9 +318,7 @@
         "LabelPosition": "Top",
         "Binding": {
           "kind": "signal",
-          "blockPath": [
-            "bP"
-          ],
+          "blockPath": ["bP"],
           "outputPortIndex": 1,
           "frameProcessingMode": "sample"
         },
@@ -330,11 +328,7 @@
         "Opacity": "1",
         "Layout": "Preserve dimensions",
         "FormatString": "%.1f",
-        "GridColor": [
-          0.502,
-          0.502,
-          0.502
-        ],
+        "GridColor": [0.502, 0.502, 0.502],
         "ShowGrid": "on",
         "Label": "Paw (cmH2O)",
         "LabelFontSize": 19,
@@ -346,7 +340,7 @@
     },
     {
       "id": "md_F",
-      "type": "dashboardDisplay",
+      "type": "DashboardDisplay",
       "x": 1720,
       "y": 470,
       "rotation": 0,
@@ -354,9 +348,7 @@
         "LabelPosition": "Top",
         "Binding": {
           "kind": "signal",
-          "blockPath": [
-            "gQ"
-          ],
+          "blockPath": ["gQ"],
           "outputPortIndex": 1,
           "frameProcessingMode": "sample"
         },
@@ -366,11 +358,7 @@
         "Opacity": "1",
         "Layout": "Preserve dimensions",
         "FormatString": "%.1f",
-        "GridColor": [
-          0.502,
-          0.502,
-          0.502
-        ],
+        "GridColor": [0.502, 0.502, 0.502],
         "ShowGrid": "on",
         "Label": "Flow (L/min)",
         "LabelFontSize": 19,
@@ -382,7 +370,7 @@
     },
     {
       "id": "mg_V",
-      "type": "dashboardGauge",
+      "type": "Gauge",
       "x": 1600,
       "y": 580,
       "rotation": 0,
@@ -390,24 +378,14 @@
         "LabelPosition": "Top",
         "Binding": {
           "kind": "signal",
-          "blockPath": [
-            "gVml"
-          ],
+          "blockPath": ["gVml"],
           "outputPortIndex": 1,
           "frameProcessingMode": "sample"
         },
         "ShowInitialText": "on",
         "ScaleColors": [],
-        "Limits": [
-          0,
-          -1,
-          900
-        ],
-        "FontColor": [
-          0,
-          0,
-          0
-        ],
+        "Limits": [0, -1, 900],
+        "FontColor": [0, 0, 0],
         "Opacity": "1",
         "ScaleDirection": "Clockwise",
         "Label": "Tidal volume (mL)",
@@ -436,7 +414,7 @@
     },
     {
       "id": "sl_dP",
-      "type": "dashboardSlider",
+      "type": "Slider",
       "x": 80,
       "y": 890,
       "rotation": 0,
@@ -444,19 +422,13 @@
         "LabelPosition": "Top",
         "Binding": {
           "kind": "parameter",
-          "blockPath": [
-            "pv"
-          ],
+          "blockPath": ["pv"],
           "paramName": "Amplitude",
           "element": ""
         },
         "ShowInitialText": "on",
         "ScaleType": "Linear",
-        "Limits": [
-          0,
-          -1,
-          25
-        ],
+        "Limits": [0, -1, 25],
         "Label": "Inspiratory pressure dP (cmH2O)",
         "LabelFontSize": 19,
         "LabelColor": "#15803d",
@@ -466,7 +438,7 @@
     },
     {
       "id": "sl_peep",
-      "type": "dashboardSlider",
+      "type": "Slider",
       "x": 330,
       "y": 890,
       "rotation": 0,
@@ -474,19 +446,13 @@
         "LabelPosition": "Top",
         "Binding": {
           "kind": "parameter",
-          "blockPath": [
-            "bP"
-          ],
+          "blockPath": ["bP"],
           "paramName": "Bias",
           "element": ""
         },
         "ShowInitialText": "on",
         "ScaleType": "Linear",
-        "Limits": [
-          0,
-          -1,
-          15
-        ],
+        "Limits": [0, -1, 15],
         "Label": "PEEP / EPAP (cmH2O)",
         "LabelFontSize": 19,
         "LabelColor": "#15803d",
@@ -496,7 +462,7 @@
     },
     {
       "id": "sl_E",
-      "type": "dashboardSlider",
+      "type": "Slider",
       "x": 580,
       "y": 890,
       "rotation": 0,
@@ -504,19 +470,13 @@
         "LabelPosition": "Top",
         "Binding": {
           "kind": "parameter",
-          "blockPath": [
-            "gC"
-          ],
+          "blockPath": ["gC"],
           "paramName": "Gain",
           "element": ""
         },
         "ShowInitialText": "on",
         "ScaleType": "Linear",
-        "Limits": [
-          5,
-          -1,
-          40
-        ],
+        "Limits": [5, -1, 40],
         "Label": "Lung elastance 1/C (cmH2O/L)",
         "LabelFontSize": 19,
         "LabelColor": "#15803d",
@@ -526,7 +486,7 @@
     },
     {
       "id": "sl_R",
-      "type": "dashboardSlider",
+      "type": "Slider",
       "x": 830,
       "y": 890,
       "rotation": 0,
@@ -534,19 +494,13 @@
         "LabelPosition": "Top",
         "Binding": {
           "kind": "parameter",
-          "blockPath": [
-            "gR"
-          ],
+          "blockPath": ["gR"],
           "paramName": "Gain",
           "element": ""
         },
         "ShowInitialText": "on",
         "ScaleType": "Linear",
-        "Limits": [
-          0.03,
-          -1,
-          0.4
-        ],
+        "Limits": [0.03, -1, 0.4],
         "Label": "Airway conductance 1/R (L/s per cmH2O)",
         "LabelFontSize": 19,
         "LabelColor": "#15803d",
@@ -572,7 +526,7 @@
     },
     {
       "id": "lampPhase",
-      "type": "dashboardLamp",
+      "type": "Lamp",
       "x": 1140,
       "y": 890,
       "rotation": 0,
@@ -580,34 +534,20 @@
         "LabelPosition": "Top",
         "Binding": {
           "kind": "signal",
-          "blockPath": [
-            "ph"
-          ],
+          "blockPath": ["ph"],
           "outputPortIndex": 1,
           "frameProcessingMode": "sample"
         },
         "ShowInitialText": "on",
-        "ColorDefault": [
-          0.753,
-          0.753,
-          0.753
-        ],
+        "ColorDefault": [0.753, 0.753, 0.753],
         "StateColors": [
           {
             "Value": 0,
-            "Color": [
-              0.051,
-              0.463,
-              0.561
-            ]
+            "Color": [0.051, 0.463, 0.561]
           },
           {
             "Value": 1,
-            "Color": [
-              0.961,
-              0.62,
-              0.071
-            ]
+            "Color": [0.961, 0.62, 0.071]
           }
         ],
         "Opacity": "1",
@@ -619,7 +559,7 @@
     },
     {
       "id": "imgLung",
-      "type": "dashboardMultiStateImage",
+      "type": "MultiStateImage",
       "x": 1320,
       "y": 860,
       "rotation": 0,
@@ -627,9 +567,7 @@
         "LabelPosition": "Top",
         "Binding": {
           "kind": "signal",
-          "blockPath": [
-            "ph"
-          ],
+          "blockPath": ["ph"],
           "outputPortIndex": 1,
           "frameProcessingMode": "sample"
         },
@@ -637,28 +575,19 @@
         "States": [
           {
             "State": 0,
-            "Size": [
-              120,
-              120
-            ],
+            "Size": [120, 120],
             "Image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAgMTIwIj4KPHJlY3Qgd2lkdGg9IjEyMCIgaGVpZ2h0PSIxMjAiIGZpbGw9Im5vbmUiLz4KPGxpbmUgeDE9IjYwIiB5MT0iMTQiIHgyPSI2MCIgeTI9IjQ2IiBzdHJva2U9IiM2NDc0OGIiIHN0cm9rZS13aWR0aD0iNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CjxwYXRoIGQ9Ik02MCA0NCBDNTIgNDYgNDcgNTIgNDYgNjAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzY0NzQ4YiIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPHBhdGggZD0iTTYwIDQ0IEM2OCA0NiA3MyA1MiA3NCA2MCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNjQ3NDhiIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8cGF0aCBkPSJNNTAgNTggQzQwIDYyIDM4IDc4IDQyIDkyIEM0NSAxMDEgNTMgMTAxIDU0IDkyIEw1NCA2MiBDNTQgNTggNTIgNTcgNTAgNTggWiIgZmlsbD0iIzdjOTNiNCIgc3Ryb2tlPSIjNGI1ZjgwIiBzdHJva2Utd2lkdGg9IjIiLz4KPHBhdGggZD0iTTcwIDU4IEM4MCA2MiA4MiA3OCA3OCA5MiBDNzUgMTAxIDY3IDEwMSA2NiA5MiBMNjYgNjIgQzY2IDU4IDY4IDU3IDcwIDU4IFoiIGZpbGw9IiM3YzkzYjQiIHN0cm9rZT0iIzRiNWY4MCIgc3Ryb2tlLXdpZHRoPSIyIi8+Cjwvc3ZnPg==",
             "Thumbnail": ""
           },
           {
             "State": 1,
-            "Size": [
-              120,
-              120
-            ],
+            "Size": [120, 120],
             "Image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAgMTIwIj4KPHJlY3Qgd2lkdGg9IjEyMCIgaGVpZ2h0PSIxMjAiIGZpbGw9Im5vbmUiLz4KPGxpbmUgeDE9IjYwIiB5MT0iMTAiIHgyPSI2MCIgeTI9IjQyIiBzdHJva2U9IiMwZTc0OTAiIHN0cm9rZS13aWR0aD0iNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CjxwYXRoIGQ9Ik02MCA0MCBDNTAgNDIgNDQgNTAgNDMgNjAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzBlNzQ5MCIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPHBhdGggZD0iTTYwIDQwIEM3MCA0MiA3NiA1MCA3NyA2MCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMGU3NDkwIiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8cGF0aCBkPSJNNDggNTIgQzMwIDU4IDI2IDg0IDM0IDEwNCBDNDAgMTE2IDU0IDExNCA1NSAxMDAgTDU1IDU4IEM1NSA1MiA1MSA1MSA0OCA1MiBaIiBmaWxsPSIjMjJkM2VlIiBzdHJva2U9IiMwZTc0OTAiIHN0cm9rZS13aWR0aD0iMi41Ii8+CjxwYXRoIGQ9Ik03MiA1MiBDOTAgNTggOTQgODQgODYgMTA0IEM4MCAxMTYgNjYgMTE0IDY1IDEwMCBMNjUgNTggQzY1IDUyIDY5IDUxIDcyIDUyIFoiIGZpbGw9IiMyMmQzZWUiIHN0cm9rZT0iIzBlNzQ5MCIgc3Ryb2tlLXdpZHRoPSIyLjUiLz4KPHBhdGggZD0iTTQyIDYyIEMzNiA3MCAzNSA4NiAzOSA5OCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYTVmM2ZjIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8L3N2Zz4=",
             "Thumbnail": ""
           }
         ],
         "DefaultImage": {
-          "Size": [
-            120,
-            120
-          ],
+          "Size": [120, 120],
           "Image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAgMTIwIj4KPHJlY3Qgd2lkdGg9IjEyMCIgaGVpZ2h0PSIxMjAiIGZpbGw9Im5vbmUiLz4KPGxpbmUgeDE9IjYwIiB5MT0iMTQiIHgyPSI2MCIgeTI9IjQ2IiBzdHJva2U9IiM2NDc0OGIiIHN0cm9rZS13aWR0aD0iNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CjxwYXRoIGQ9Ik02MCA0NCBDNTIgNDYgNDcgNTIgNDYgNjAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzY0NzQ4YiIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPHBhdGggZD0iTTYwIDQ0IEM2OCA0NiA3MyA1MiA3NCA2MCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNjQ3NDhiIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8cGF0aCBkPSJNNTAgNTggQzQwIDYyIDM4IDc4IDQyIDkyIEM0NSAxMDEgNTMgMTAxIDU0IDkyIEw1NCA2MiBDNTQgNTggNTIgNTcgNTAgNTggWiIgZmlsbD0iIzdjOTNiNCIgc3Ryb2tlPSIjNGI1ZjgwIiBzdHJva2Utd2lkdGg9IjIiLz4KPHBhdGggZD0iTTcwIDU4IEM4MCA2MiA4MiA3OCA3OCA5MiBDNzUgMTAxIDY3IDEwMSA2NiA5MiBMNjYgNjIgQzY2IDU4IDY4IDU3IDcwIDU4IFoiIGZpbGw9IiM3YzkzYjQiIHN0cm9rZT0iIzRiNWY4MCIgc3Ryb2tlLXdpZHRoPSIyIi8+Cjwvc3ZnPg==",
           "Thumbnail": ""
         },
@@ -673,7 +602,7 @@
     },
     {
       "id": "ph",
-      "type": "pulse",
+      "type": "DiscretePulseGenerator",
       "x": 1560,
       "y": 900,
       "rotation": 0,
@@ -687,7 +616,7 @@
     },
     {
       "id": "tph",
-      "type": "terminator",
+      "type": "Terminator",
       "x": 1760,
       "y": 920,
       "rotation": 0,
@@ -701,30 +630,12 @@
       "fromIndex": 0,
       "toIndex": 0,
       "points": [
-        [
-          160,
-          310
-        ],
-        [
-          180,
-          310
-        ],
-        [
-          180,
-          240
-        ],
-        [
-          60,
-          240
-        ],
-        [
-          60,
-          190
-        ],
-        [
-          80,
-          190
-        ]
+        [160, 310],
+        [180, 310],
+        [180, 240],
+        [60, 240],
+        [60, 190],
+        [80, 190]
       ]
     },
     {
@@ -733,26 +644,11 @@
       "fromIndex": 0,
       "toIndex": 1,
       "points": [
-        [
-          160,
-          310
-        ],
-        [
-          180,
-          310
-        ],
-        [
-          180,
-          240
-        ],
-        [
-          310,
-          240
-        ],
-        [
-          310,
-          290
-        ]
+        [160, 310],
+        [180, 310],
+        [180, 240],
+        [310, 240],
+        [310, 290]
       ]
     },
     {
@@ -761,22 +657,10 @@
       "fromIndex": 0,
       "toIndex": 0,
       "points": [
-        [
-          160,
-          430
-        ],
-        [
-          250,
-          430
-        ],
-        [
-          250,
-          330
-        ],
-        [
-          270,
-          330
-        ]
+        [160, 430],
+        [250, 430],
+        [250, 330],
+        [270, 330]
       ]
     },
     {
@@ -785,26 +669,11 @@
       "fromIndex": 0,
       "toIndex": 1,
       "points": [
-        [
-          350,
-          330
-        ],
-        [
-          400,
-          330
-        ],
-        [
-          400,
-          250
-        ],
-        [
-          490,
-          250
-        ],
-        [
-          490,
-          270
-        ]
+        [350, 330],
+        [400, 330],
+        [400, 250],
+        [490, 250],
+        [490, 270]
       ]
     },
     {
@@ -813,22 +682,10 @@
       "fromIndex": 0,
       "toIndex": 0,
       "points": [
-        [
-          530,
-          310
-        ],
-        [
-          630,
-          310
-        ],
-        [
-          630,
-          340
-        ],
-        [
-          650,
-          340
-        ]
+        [530, 310],
+        [630, 310],
+        [630, 340],
+        [650, 340]
       ]
     },
     {
@@ -837,14 +694,8 @@
       "fromIndex": 0,
       "toIndex": 0,
       "points": [
-        [
-          750,
-          340
-        ],
-        [
-          820,
-          340
-        ]
+        [750, 340],
+        [820, 340]
       ]
     },
     {
@@ -853,30 +704,12 @@
       "fromIndex": 0,
       "toIndex": 0,
       "points": [
-        [
-          900,
-          340
-        ],
-        [
-          920,
-          340
-        ],
-        [
-          920,
-          570
-        ],
-        [
-          630,
-          570
-        ],
-        [
-          630,
-          520
-        ],
-        [
-          650,
-          520
-        ]
+        [900, 340],
+        [920, 340],
+        [920, 570],
+        [630, 570],
+        [630, 520],
+        [650, 520]
       ]
     },
     {
@@ -885,30 +718,12 @@
       "fromIndex": 0,
       "toIndex": 0,
       "points": [
-        [
-          750,
-          520
-        ],
-        [
-          770,
-          520
-        ],
-        [
-          770,
-          400
-        ],
-        [
-          430,
-          400
-        ],
-        [
-          430,
-          310
-        ],
-        [
-          450,
-          310
-        ]
+        [750, 520],
+        [770, 520],
+        [770, 400],
+        [430, 400],
+        [430, 310],
+        [450, 310]
       ]
     },
     {
@@ -917,22 +732,10 @@
       "fromIndex": 0,
       "toIndex": 0,
       "points": [
-        [
-          750,
-          340
-        ],
-        [
-          790,
-          340
-        ],
-        [
-          790,
-          230
-        ],
-        [
-          980,
-          230
-        ]
+        [750, 340],
+        [790, 340],
+        [790, 230],
+        [980, 230]
       ]
     },
     {
@@ -941,22 +744,10 @@
       "fromIndex": 0,
       "toIndex": 0,
       "points": [
-        [
-          900,
-          340
-        ],
-        [
-          920,
-          340
-        ],
-        [
-          920,
-          450
-        ],
-        [
-          980,
-          450
-        ]
+        [900, 340],
+        [920, 340],
+        [920, 450],
+        [980, 450]
       ]
     },
     {
@@ -965,22 +756,10 @@
       "fromIndex": 0,
       "toIndex": 0,
       "points": [
-        [
-          160,
-          190
-        ],
-        [
-          950,
-          190
-        ],
-        [
-          950,
-          160
-        ],
-        [
-          1120,
-          160
-        ]
+        [160, 190],
+        [950, 190],
+        [950, 160],
+        [1120, 160]
       ]
     },
     {
@@ -989,22 +768,10 @@
       "fromIndex": 0,
       "toIndex": 0,
       "points": [
-        [
-          1080,
-          230
-        ],
-        [
-          1100,
-          230
-        ],
-        [
-          1100,
-          350
-        ],
-        [
-          1120,
-          350
-        ]
+        [1080, 230],
+        [1100, 230],
+        [1100, 350],
+        [1120, 350]
       ]
     },
     {
@@ -1013,22 +780,10 @@
       "fromIndex": 0,
       "toIndex": 0,
       "points": [
-        [
-          1080,
-          450
-        ],
-        [
-          1100,
-          450
-        ],
-        [
-          1100,
-          540
-        ],
-        [
-          1120,
-          540
-        ]
+        [1080, 450],
+        [1100, 450],
+        [1100, 540],
+        [1120, 540]
       ]
     },
     {
@@ -1037,30 +792,12 @@
       "fromIndex": 0,
       "toIndex": 0,
       "points": [
-        [
-          160,
-          190
-        ],
-        [
-          950,
-          190
-        ],
-        [
-          950,
-          290
-        ],
-        [
-          1520,
-          290
-        ],
-        [
-          1520,
-          160
-        ],
-        [
-          1540,
-          160
-        ]
+        [160, 190],
+        [950, 190],
+        [950, 290],
+        [1520, 290],
+        [1520, 160],
+        [1540, 160]
       ]
     },
     {
@@ -1069,30 +806,12 @@
       "fromIndex": 0,
       "toIndex": 1,
       "points": [
-        [
-          1080,
-          450
-        ],
-        [
-          1100,
-          450
-        ],
-        [
-          1100,
-          480
-        ],
-        [
-          1520,
-          480
-        ],
-        [
-          1520,
-          380
-        ],
-        [
-          1540,
-          380
-        ]
+        [1080, 450],
+        [1100, 450],
+        [1100, 480],
+        [1520, 480],
+        [1520, 380],
+        [1540, 380]
       ]
     },
     {
@@ -1101,19 +820,13 @@
       "fromIndex": 0,
       "toIndex": 0,
       "points": [
-        [
-          1640,
-          940
-        ],
-        [
-          1760,
-          940
-        ]
+        [1640, 940],
+        [1760, 940]
       ]
     }
   ],
   "variables": "",
-  "runtime": "240",
+  "runtime": 240,
   "sampleTime": 0.005,
   "autoRoute": true,
   "locked": true,

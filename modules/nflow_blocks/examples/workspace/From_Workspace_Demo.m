@@ -9,9 +9,9 @@
 %=============================================================================
 % Companion setup for From_Workspace_Demo.nflow.
 %
-% The fromWorkspace block reads the base-workspace variable 'simin'. This
+% The FromWorkspace block reads the base-workspace variable 'simin'. This
 % script defines that signal, then opens the demo diagram so it can be
-% simulated right away. After the run, the toWorkspace block writes the
+% simulated right away. After the run, the ToWorkspace block writes the
 % result (gain of 2 applied) to the base-workspace variable 'simout'.
 %=============================================================================
 t = (0:0.01:10)';

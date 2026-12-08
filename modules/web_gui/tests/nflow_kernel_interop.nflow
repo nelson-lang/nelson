@@ -12,7 +12,7 @@
   "blocks": [
     {
       "id": "fw",
-      "type": "fromWorkspace",
+      "type": "FromWorkspace",
       "x": 60,
       "y": 236,
       "rotation": 0,
@@ -25,7 +25,7 @@
     },
     {
       "id": "g",
-      "type": "gain",
+      "type": "Gain",
       "x": 220,
       "y": 220,
       "rotation": 0,
@@ -35,7 +35,7 @@
     },
     {
       "id": "sc",
-      "type": "scope",
+      "type": "Scope",
       "x": 400,
       "y": 60,
       "rotation": 0,
@@ -51,7 +51,7 @@
     },
     {
       "id": "tw",
-      "type": "toWorkspace",
+      "type": "ToWorkspace",
       "x": 400,
       "y": 316,
       "rotation": 0,

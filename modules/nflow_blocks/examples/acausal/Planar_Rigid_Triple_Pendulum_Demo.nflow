@@ -12,36 +12,13 @@
   "blocks": [
     {
       "id": "mechanism",
-      "type": "subsystem",
+      "type": "SubSystem",
       "inputs": 0,
       "outputs": 5,
       "params": {
         "name": "Rigid triple pendulum",
         "width": 240,
         "height": 200,
-        "externalInputs": [],
-        "externalOutputs": [
-          {
-            "id": "outPhi1",
-            "name": "phi1"
-          },
-          {
-            "id": "outPhi2",
-            "name": "phi2"
-          },
-          {
-            "id": "outPhi3",
-            "name": "phi3"
-          },
-          {
-            "id": "outXTip",
-            "name": "xTip"
-          },
-          {
-            "id": "outYTip",
-            "name": "yTip"
-          }
-        ],
         "subsystem": {
           "blocks": [
             {
@@ -161,11 +138,12 @@
             },
             {
               "id": "outPhi1",
-              "type": "labelSink",
+              "type": "Outport",
               "inputs": 1,
               "outputs": 1,
               "params": {
-                "GotoTag": "phi1"
+                "Port": 1,
+                "name": "phi1"
               },
               "x": 420,
               "y": 80,
@@ -173,11 +151,12 @@
             },
             {
               "id": "outPhi2",
-              "type": "labelSink",
+              "type": "Outport",
               "inputs": 1,
               "outputs": 1,
               "params": {
-                "GotoTag": "phi2"
+                "Port": 2,
+                "name": "phi2"
               },
               "x": 420,
               "y": 150,
@@ -185,11 +164,12 @@
             },
             {
               "id": "outPhi3",
-              "type": "labelSink",
+              "type": "Outport",
               "inputs": 1,
               "outputs": 1,
               "params": {
-                "GotoTag": "phi3"
+                "Port": 3,
+                "name": "phi3"
               },
               "x": 420,
               "y": 220,
@@ -197,11 +177,12 @@
             },
             {
               "id": "outXTip",
-              "type": "labelSink",
+              "type": "Outport",
               "inputs": 1,
               "outputs": 1,
               "params": {
-                "GotoTag": "xTip"
+                "Port": 4,
+                "name": "xTip"
               },
               "x": 420,
               "y": 290,
@@ -209,11 +190,12 @@
             },
             {
               "id": "outYTip",
-              "type": "labelSink",
+              "type": "Outport",
               "inputs": 1,
               "outputs": 1,
               "params": {
-                "GotoTag": "yTip"
+                "Port": 5,
+                "name": "yTip"
               },
               "x": 420,
               "y": 330,
@@ -251,29 +233,6 @@
               "fromIndex": 4,
               "toIndex": 0
             }
-          ],
-          "externalInputs": [],
-          "externalOutputs": [
-            {
-              "id": "outPhi1",
-              "name": "phi1"
-            },
-            {
-              "id": "outPhi2",
-              "name": "phi2"
-            },
-            {
-              "id": "outPhi3",
-              "name": "phi3"
-            },
-            {
-              "id": "outXTip",
-              "name": "xTip"
-            },
-            {
-              "id": "outYTip",
-              "name": "yTip"
-            }
           ]
         }
       },
@@ -296,7 +255,7 @@
     },
     {
       "id": "angles",
-      "type": "scope",
+      "type": "Scope",
       "params": {
         "Title": "Rigid-rod angles",
         "TMin": 0,

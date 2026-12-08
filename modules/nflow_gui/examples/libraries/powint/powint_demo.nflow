@@ -6,11 +6,11 @@
   "comments": "Demo for the Integer Power (powint) example: constant 2 raised to n=3, captured to the workspace. Load this library with NFlow.addlibrarypath before opening the diagram.",
   "name": "Powint Demo",
   "blocks": [
-    { "id": "src", "type": "constant", "x": 40, "y": 160, "rotation": 0, "params": { "Value": 2 } },
+    { "id": "src", "type": "Constant", "x": 40, "y": 160, "rotation": 0, "params": { "Value": 2 } },
     { "id": "p", "type": "powint", "x": 220, "y": 160, "rotation": 0, "params": { "n": 3 } },
     {
       "id": "tw",
-      "type": "toWorkspace",
+      "type": "ToWorkspace",
       "x": 400,
       "y": 160,
       "rotation": 0,

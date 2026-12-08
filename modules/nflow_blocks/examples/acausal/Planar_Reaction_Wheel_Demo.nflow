@@ -78,7 +78,7 @@
     },
     {
       "id": "w0",
-      "type": "toWorkspace",
+      "type": "ToWorkspace",
       "params": { "VariableName": "W0" },
       "inputs": 1,
       "outputs": 0,
@@ -88,7 +88,7 @@
     },
     {
       "id": "w1",
-      "type": "toWorkspace",
+      "type": "ToWorkspace",
       "params": { "VariableName": "W1" },
       "inputs": 1,
       "outputs": 0,
@@ -104,8 +104,5 @@
   "solver": "dae",
   "runtime": 5,
   "sampleTime": 0.05,
-  "physicalWires": [
-    { "pins": ["s0.a", "rt.a", "r0.com"] },
-    { "pins": ["rt.b", "s1.a", "r1.com"] }
-  ]
+  "physicalWires": [{ "pins": ["s0.a", "rt.a", "r0.com"] }, { "pins": ["rt.b", "s1.a", "r1.com"] }]
 }

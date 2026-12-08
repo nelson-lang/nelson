@@ -4,7 +4,7 @@
   "comment": "Example C++ block showing programmatic (C-ABI) code generation",
   "license": "BSD-3-Clause",
   "version": "1.0.0",
-  "format": "nflow-1",
+  "format": "nflow-3",
   "metadata": {
     "author": "Allan CORNET",
     "created": "2026-10-29",

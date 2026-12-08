@@ -12,7 +12,7 @@
   "blocks": [
     {
       "id": "vel",
-      "type": "sine",
+      "type": "Sin",
       "x": 60,
       "y": 200,
       "rotation": 0,
@@ -23,7 +23,7 @@
     },
     {
       "id": "fric",
-      "type": "coulombViscousFriction",
+      "type": "CoulombicandViscousFriction",
       "x": 220,
       "y": 100,
       "rotation": 0,
@@ -34,7 +34,7 @@
     },
     {
       "id": "scope_in",
-      "type": "scope",
+      "type": "Scope",
       "x": 380,
       "y": 260,
       "rotation": 0,
@@ -44,7 +44,7 @@
     },
     {
       "id": "scope_out",
-      "type": "scope",
+      "type": "Scope",
       "x": 380,
       "y": 60,
       "rotation": 0,
@@ -92,7 +92,7 @@
     }
   ],
   "variables": "",
-  "runtime": "10",
+  "runtime": 10,
   "sampleTime": 0.01,
   "autoRoute": true,
   "locked": false

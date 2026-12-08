@@ -23,19 +23,13 @@
         "path": "Feedthrough.fmu",
         "numInputs": 2,
         "numOutputs": 2,
-        "inputNames": [
-          "Float64_continuous_input",
-          "Float64_discrete_input"
-        ],
-        "outputNames": [
-          "Float64_continuous_output",
-          "Float64_discrete_output"
-        ]
+        "inputNames": ["Float64_continuous_input", "Float64_discrete_input"],
+        "outputNames": ["Float64_continuous_output", "Float64_discrete_output"]
       }
     },
     {
       "id": "src1",
-      "type": "sine",
+      "type": "Sin",
       "x": 120,
       "y": 160,
       "rotation": 0,
@@ -47,7 +41,7 @@
     },
     {
       "id": "src2",
-      "type": "sine",
+      "type": "Sin",
       "x": 120,
       "y": 280,
       "rotation": 0,
@@ -59,7 +53,7 @@
     },
     {
       "id": "scope1",
-      "type": "scope",
+      "type": "Scope",
       "x": 540,
       "y": 120,
       "rotation": 0,
@@ -75,7 +69,7 @@
     },
     {
       "id": "scope2",
-      "type": "scope",
+      "type": "Scope",
       "x": 540,
       "y": 320,
       "rotation": 0,
@@ -97,22 +91,10 @@
       "fromIndex": 0,
       "toIndex": 0,
       "points": [
-        [
-          200,
-          200
-        ],
-        [
-          300,
-          200
-        ],
-        [
-          300,
-          250
-        ],
-        [
-          320,
-          250
-        ]
+        [200, 200],
+        [300, 200],
+        [300, 250],
+        [320, 250]
       ]
     },
     {
@@ -121,22 +103,10 @@
       "fromIndex": 0,
       "toIndex": 1,
       "points": [
-        [
-          200,
-          320
-        ],
-        [
-          300,
-          320
-        ],
-        [
-          300,
-          270
-        ],
-        [
-          320,
-          270
-        ]
+        [200, 320],
+        [300, 320],
+        [300, 270],
+        [320, 270]
       ]
     },
     {
@@ -145,22 +115,10 @@
       "fromIndex": 0,
       "toIndex": 0,
       "points": [
-        [
-          416,
-          250
-        ],
-        [
-          520,
-          250
-        ],
-        [
-          520,
-          160
-        ],
-        [
-          540,
-          160
-        ]
+        [416, 250],
+        [520, 250],
+        [520, 160],
+        [540, 160]
       ]
     },
     {
@@ -169,27 +127,15 @@
       "fromIndex": 1,
       "toIndex": 0,
       "points": [
-        [
-          416,
-          270
-        ],
-        [
-          440,
-          270
-        ],
-        [
-          440,
-          360
-        ],
-        [
-          540,
-          360
-        ]
+        [416, 270],
+        [440, 270],
+        [440, 360],
+        [540, 360]
       ]
     }
   ],
   "variables": "",
-  "runtime": "10",
+  "runtime": 10,
   "sampleTime": 0.05,
   "autoRoute": true,
   "locked": false,

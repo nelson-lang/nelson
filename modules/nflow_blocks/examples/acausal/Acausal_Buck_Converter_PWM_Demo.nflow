@@ -12,7 +12,7 @@
   "blocks": [
     {
       "id": "carrier",
-      "type": "repeatingSequenceInterpolated",
+      "type": "RepeatingSequenceInterpolated",
       "params": { "name": "carrier", "TimeValues": [0, 1e-4], "OutValues": [0, 1] },
       "inputs": 0,
       "outputs": 1,
@@ -22,7 +22,7 @@
     },
     {
       "id": "duty",
-      "type": "constant",
+      "type": "Constant",
       "params": { "name": "duty", "Value": 0.4 },
       "inputs": 0,
       "outputs": 1,
@@ -32,8 +32,8 @@
     },
     {
       "id": "pwm",
-      "type": "relationalOperator",
-      "params": { "name": "pwm", "Operator": "lt" },
+      "type": "RelationalOperator",
+      "params": { "name": "pwm", "Operator": "<" },
       "inputs": 2,
       "outputs": 1,
       "x": -100,
@@ -106,7 +106,7 @@
     },
     {
       "id": "tw",
-      "type": "toWorkspace",
+      "type": "ToWorkspace",
       "params": { "VariableName": "vout" },
       "inputs": 1,
       "outputs": 0,
@@ -116,7 +116,7 @@
     },
     {
       "id": "sc",
-      "type": "scope",
+      "type": "Scope",
       "params": {
         "TMin": "",
         "TMax": "",
