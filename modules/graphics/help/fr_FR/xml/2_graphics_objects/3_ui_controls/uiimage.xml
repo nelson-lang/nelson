@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>uiimage</keyword>
+  <short_description>Cree un composant image.</short_description>
+  <syntax>
+    <syntax_item>h = uiimage()</syntax_item>
+    <syntax_item>h = uiimage(parent)</syntax_item>
+    <syntax_item>h = uiimage(..., propertyName, propertyValue)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>parent</param_name>
+      <param_description>conteneur parent: uifigure, panneau, onglet ou grille.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>propertyName, propertyValue</param_name>
+      <param_description>paires nom-valeur.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>h</param_name>
+      <param_description>objet image UI.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>im = uiimage</b> cree un composant image dans une nouvelle uifigure. <b>im = uiimage(parent)</b> le place dans <b>parent</b>.</p>
+    <p><b>ImageSource</b> est un nom de fichier (PNG, JPEG, GIF, SVG, BMP ou WebP), une adresse web ou un tableau couleur m-par-n-par-3. Defaut: vide.</p>
+    <p><b>ScaleMethod</b> regle l'ajustement de l'image: 'fit' (defaut, proportions gardees, image entiere visible), 'fill' (proportions gardees, zone couverte et rognee), 'none', 'scaledown', 'scaleup' ou 'stretch'. <b>HorizontalAlignment</b> et <b>VerticalAlignment</b> placent l'image quand elle ne couvre pas le composant.</p>
+    <p><b>ImageClickedFcn</b> s'execute au clic sur l'image. Une <b>URL</b> non vide est aussi ouverte dans le navigateur. <b>AltText</b> decrit l'image. <b>BackgroundColor</b> vaut 'none' par defaut.</p>
+    <p>La <b>Position</b> par defaut est [100 100 100 100].</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>uiimage</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[
+f = uifigure();
+im = uiimage(f, 'ImageSource', uint8(255 * rand(40, 60, 3)), 'Position', [20 20 240 160]);
+im.ScaleMethod = 'stretch';
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${gui}uifigure">uifigure</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}uihyperlink">uihyperlink</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}uibutton">uibutton</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

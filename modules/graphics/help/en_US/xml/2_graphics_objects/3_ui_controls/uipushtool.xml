@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>uipushtool</keyword>
+  <short_description>Create push button in toolbar.</short_description>
+  <syntax>
+    <syntax_item>h = uipushtool()</syntax_item>
+    <syntax_item>h = uipushtool(parent)</syntax_item>
+    <syntax_item>h = uipushtool(..., propertyName, propertyValue)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>parent</param_name>
+      <param_description>toolbar. Default: the first toolbar of the current figure, created if needed.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>propertyName, propertyValue</param_name>
+      <param_description>name-value pairs.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>h</param_name>
+      <param_description>push tool object.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>pt = uipushtool(tb)</b> adds a push button to the toolbar <b>tb</b>.</p>
+    <p><b>Icon</b> (an image file or an m-by-n-by-3 array) or <b>CData</b> (an m-by-n-by-3 array) gives the button image; <b>Icon</b> wins when both are set. <b>Tooltip</b> is shown on hover.</p>
+    <p><b>ClickedCallback</b> runs when the button is clicked. <b>Enable</b> 'off' greys it out, <b>Separator</b> 'on' draws a divider before it.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>uipushtool</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[
+f = figure();
+tb = uitoolbar(f);
+pt = uipushtool(tb, 'CData', rand(16, 16, 3), 'ClickedCallback', 'disp(''clicked'')');
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}uitoolbar">uitoolbar</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}uitoggletool">uitoggletool</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>
