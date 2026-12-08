@@ -81,7 +81,7 @@ ax = ancestor(h(1), 'axes');
 asserts.isapprox(ax.XLim, [0.6 1.4], 1e-12);
 asserts.isapprox(ax.YLim, [0 20], 1e-12);
 asserts.isapprox(ax.ZLim, [1940 2000], 1e-12);
-asserts.isapprox(ax.YTick, 0:5:20, 1e-12);
+asserts.isapprox(ax.YTick, [0 10 20], 1e-12);
 asserts.isapprox(ax.ZTick, z, 1e-12);
 assert_plot_box_aspect(ax.PlotBoxAspectRatio, [0.8 3.7082039324993694 6], 1e-12);
 asserts.isequal(size(h.XData), [30 4]);

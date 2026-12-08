@@ -17,10 +17,14 @@ function varargout = histogram(varargin)
   if ~isempty(ax) && isscalar(ax) && isgraphics(ax, 'axes')
     nextPlot = ax.NextPlot;
   end
+  [args, timeInfo] = timeHistogramArguments(args);
   [constructorArgs, categoricalInfo] = parseHistogramArguments(parent, args);
   h = __histogram__(constructorArgs{:});
   if ~isempty(categoricalInfo)
     applyCategoricalAxes(parent, h, categoricalInfo);
+  end
+  if ~isempty(timeInfo)
+    applyTimeAxis(h, timeInfo);
   end
   applyStairsEdgeColor(ax, h, args);
   if ~isempty(ax) && any(strcmp(nextPlot, {'replace', 'replaceall'}))
@@ -28,6 +32,92 @@ function varargout = histogram(varargin)
   end
   if nargout == 1
     varargout{1} = h;
+  end
+end
+%=============================================================================
+function [args, info] = timeHistogramArguments(args)
+  % dates and durations are binned as the numbers their ruler keeps
+  info = [];
+  if isempty(args) || ~(isa(args{1}, 'datetime') || isa(args{1}, 'duration'))
+    return
+  end
+  X = args{1};
+  info = struct('isDate', isa(X, 'datetime'), 'durationFormat', '', 'unit', '', ...
+    'rebin', 'BinMethod', 'orientation', 'vertical');
+  if ~info.isDate
+    info.durationFormat = X.Format;
+    info.unit = durationStorageUnit(X.Format);
+  end
+  args{1} = timeNumbers(X, info, 'Data');
+  first = 2;
+  if numel(args) >= 2 && ~isPropertyName(args{2})
+    if isnumeric(args{2}) && isscalar(args{2})
+      info.rebin = 'NumBins';
+      args = [args(1), {'NumBins'}, args(2:end)];
+    else
+      args = [args(1), {'BinEdges'}, args(2:end)];
+    end
+  end
+  for k = first:2:numel(args) - 1
+    name = char(args{k});
+    switch lower(name)
+      case {'binedges', 'binlimits', 'binwidth'}
+        args{k + 1} = timeNumbers(args{k + 1}, info, name);
+        info.rebin = '';
+      case 'numbins'
+        if ~isempty(info.rebin)
+          info.rebin = 'NumBins';
+        end
+      case 'binmethod'
+        info.rebin = '';
+      case 'orientation'
+        info.orientation = lower(char(args{k + 1}));
+    end
+  end
+end
+%=============================================================================
+function value = timeNumbers(value, info, name)
+  if isnumeric(value) || islogical(value)
+    return
+  end
+  if strcmpi(name, 'BinWidth')
+    if ~isa(value, 'duration')
+      error('Nelson:graphics:expectedDurationValues', _('Value must be duration values.'));
+    end
+    if info.isDate
+      value = days(value);
+    else
+      value = durationUnitValue(value, info.unit);
+    end
+  elseif info.isDate
+    if ~isa(value, 'datetime')
+      error('Nelson:graphics:expectedDatetimeValues', _('Value must be datetime values.'));
+    end
+    value = datenum(value);
+  else
+    if ~isa(value, 'duration')
+      error('Nelson:graphics:expectedDurationValues', _('Value must be duration values.'));
+    end
+    value = durationUnitValue(value, info.unit);
+  end
+end
+%=============================================================================
+function applyTimeAxis(h, info)
+  axisName = 'x';
+  if strcmp(info.orientation, 'horizontal')
+    axisName = 'y';
+  end
+  applyDatetimeAxis(ancestor(h, 'axes'), axisName, info.durationFormat);
+  % the bins are taken again on whole time units: a value set again unchanged is
+  % no change, hence the detour
+  switch info.rebin
+    case 'BinMethod'
+      set(h, 'BinMethod', 'scott');
+      set(h, 'BinMethod', 'auto');
+    case 'NumBins'
+      numBins = h.NumBins;
+      set(h, 'NumBins', numBins + 1);
+      set(h, 'NumBins', numBins);
   end
 end
 %=============================================================================
@@ -103,8 +193,12 @@ function [constructorArgs, info, args] = parseCategoricalHistogram(constructorAr
   end
   n = numel(cats);
   edges = 0.5:1:(n + 0.5);
+  % the data are kept as the codes of the categories shown
+  [~, codes] = ismember(cellstr(X), cats);
+  codes = double(reshape(codes, size(X)));
+  codes(codes == 0) = NaN;
   constructorArgs = [constructorArgs, {'Categories', cats, ...
-    'BinCounts', counts, 'BinEdges', edges}];
+    'BinCounts', counts, 'BinEdges', edges, 'Data', codes}];
   info = struct('categories', {cats}, 'n', n);
 end
 %=============================================================================
@@ -117,13 +211,11 @@ function applyCategoricalAxes(parent, h, info)
   if isempty(ax) || ~isgraphics(ax, 'axes')
     return
   end
-  ticks = 1:info.n;
+  % a categorical ruler shows the categories
   if strcmp(h.Orientation, 'horizontal')
-    ax.YTick = ticks;
-    ax.YTickLabel = info.categories;
+    __axis_categorical__(ax, 'y', info.categories);
   else
-    ax.XTick = ticks;
-    ax.XTickLabel = info.categories;
+    __axis_categorical__(ax, 'x', info.categories);
   end
 end
 %=============================================================================

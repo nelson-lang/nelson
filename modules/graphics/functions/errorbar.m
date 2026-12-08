@@ -13,6 +13,7 @@ function varargout = errorbar(varargin)
   args = convertStringToCharArgs(varargin);
   [parent, args] = parseParent(args);
   [dataArgs, lineProperties, objectProperties, orientation] = parseTrailingArguments(args);
+  [dataArgs, typedAxes] = typedErrorBarData(parent, dataArgs);
   series = parseDataArguments(dataArgs, orientation);
   target = prepareParent(parent);
   ax = errorbarAxes(target);
@@ -22,15 +23,23 @@ function varargout = errorbar(varargin)
   end
   h = gobjects(1, numel(series));
   for k = 1:numel(series)
-    color = getColorAndUpdateIndex(ax);
     lineStyle = getLineStyleAndUpdateIndex(ax);
+    color = getColorAndUpdateIndex(ax);
     constructorArgs = {'Parent', target, 'Color', color, 'LineStyle', lineStyle, ...
       'XDataMode', series(k).XDataMode, 'XData', series(k).XData, 'YData', series(k).YData, ...
       'YNegativeDelta', series(k).YNegativeDelta, 'YPositiveDelta', series(k).YPositiveDelta, ...
       'XNegativeDelta', series(k).XNegativeDelta, 'XPositiveDelta', series(k).XPositiveDelta};
+    % a color or a line style given by the caller leaves its mode 'manual'
+    if ~hasPropertyName([lineProperties, objectProperties], 'Color')
+      constructorArgs = [constructorArgs, {'ColorMode', 'auto'}];
+    end
+    if ~hasPropertyName([lineProperties, objectProperties], 'LineStyle')
+      constructorArgs = [constructorArgs, {'LineStyleMode', 'auto'}];
+    end
     constructorArgs = [constructorArgs, lineProperties, objectProperties];
     h(k) = __errorbar__(constructorArgs{:});
   end
+  applyTypedAxes(target, typedAxes);
   if ~isempty(ax) && any(strcmp(nextPlot, {'replace', 'replaceall'}))
     ax.Box = 'on';
   end
@@ -135,6 +144,15 @@ function orientation = matchOrientation(value)
       orientation = valid{k};
       return
     end
+  end
+end
+%=============================================================================
+% X and Y given as datetime, duration or categorical values are drawn as numbers.
+function [args, typedAxes] = typedErrorBarData(parent, args)
+  if numel(args) == 2
+    [args(1), typedAxes] = typedAxisInputs(parent, args(1), {'y'});
+  else
+    [args(1:2), typedAxes] = typedAxisInputs(parent, args(1:2), {'x', 'y'});
   end
 end
 %=============================================================================
@@ -385,6 +403,16 @@ function tf = isErrorBarPropertyName(value)
     'SeriesIndex', 'XData', 'XDataMode', 'XDataSource', 'YData', ...
     'YDataSource'};
   tf = any(strcmpi(char(value), names));
+end
+%=============================================================================
+function tf = hasPropertyName(args, name)
+  tf = false;
+  for k = 1:2:numel(args)
+    if isTextArgument(args{k}) && strcmpi(char(args{k}), name)
+      tf = true;
+      return
+    end
+  end
 end
 %=============================================================================
 function ax = errorbarAxes(parent)

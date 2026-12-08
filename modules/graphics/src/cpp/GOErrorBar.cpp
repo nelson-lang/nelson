@@ -247,10 +247,12 @@ GOErrorBar::getType()
 void
 GOErrorBar::updateState()
 {
-    if (hasChanged(GO_COLOR_PROPERTY_NAME_STR)) {
+    // A color (line style) given with its mode 'auto' in the same call stays in the cycle.
+    if (hasChanged(GO_COLOR_PROPERTY_NAME_STR) && !hasChanged(GO_COLOR_MODE_PROPERTY_NAME_STR)) {
         toManual(GO_COLOR_MODE_PROPERTY_NAME_STR);
     }
-    if (hasChanged(GO_LINE_STYLE_PROPERTY_NAME_STR)) {
+    if (hasChanged(GO_LINE_STYLE_PROPERTY_NAME_STR)
+        && !hasChanged(GO_LINE_STYLE_MODE_PROPERTY_NAME_STR)) {
         toManual(GO_LINE_STYLE_MODE_PROPERTY_NAME_STR);
     }
     if (hasChanged(GO_MARKER_PROPERTY_NAME_STR)) {
@@ -290,7 +292,8 @@ GOErrorBar::updateState()
             GO_Y_POSITIVE_DELTA_PROPERTY_NAME_STR);
         limitsDirty = true;
     }
-    clearChanged({ GO_COLOR_PROPERTY_NAME_STR, GO_LINE_STYLE_PROPERTY_NAME_STR,
+    clearChanged({ GO_COLOR_PROPERTY_NAME_STR, GO_COLOR_MODE_PROPERTY_NAME_STR,
+        GO_LINE_STYLE_PROPERTY_NAME_STR, GO_LINE_STYLE_MODE_PROPERTY_NAME_STR,
         GO_MARKER_PROPERTY_NAME_STR, GO_X_DATA_PROPERTY_NAME_STR, GO_Y_DATA_PROPERTY_NAME_STR,
         GO_X_DATA_MODE_PROPERTY_NAME_STR, GO_X_NEGATIVE_DELTA_PROPERTY_NAME_STR,
         GO_X_POSITIVE_DELTA_PROPERTY_NAME_STR, GO_Y_NEGATIVE_DELTA_PROPERTY_NAME_STR,
@@ -333,6 +336,10 @@ GOErrorBar::paintMe(RenderInterface& gc)
     }
     std::vector<double> color = colorProperty->data();
     double width = findScalarDoubleProperty(GO_LINE_WIDTH_PROPERTY_NAME_STR);
+    // AlignVertexCenters moves the line and the bars to pixel centers
+    const bool align
+        = stringCheck(GO_ALIGN_VERTEX_CENTERS_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR)
+        && axis->is2D();
     gc.color(color);
     gc.lineWidth(width);
     std::wstring lineStyle = findStringProperty(GO_LINE_STYLE_PROPERTY_NAME_STR);
@@ -342,6 +349,9 @@ GOErrorBar::paintMe(RenderInterface& gc)
         std::vector<double> my;
         std::vector<double> mz;
         axis->reMap(x, y, z, mx, my, mz);
+        if (align) {
+            AlignVerticesToPixelCenters(gc, mx, my, mz);
+        }
         gc.setLineStyle(lineStyle);
         gc.lineSeries(mx, my, mz);
     }
@@ -384,6 +394,14 @@ GOErrorBar::paintMe(RenderInterface& gc)
             }
         }
         markerPoints.push_back({ x0, y0 });
+    }
+    if (align) {
+        for (auto& segment : errorSegments) {
+            segment.x1 = PixelCenter(segment.x1);
+            segment.y1 = PixelCenter(segment.y1);
+            segment.x2 = PixelCenter(segment.x2);
+            segment.y2 = PixelCenter(segment.y2);
+        }
     }
 
     RenderInterface::SymbolType marker

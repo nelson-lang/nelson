@@ -14,7 +14,7 @@
       </tr>
       <tr>
         <td><b>AlignVertexCenters</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>'on' place les sommets au centre des pixels dans une vue 2-D, pour des bords horizontaux et verticaux nets. Defaut : 'on'.</td>
         <td>Type: on/off value. Valeurs prises en charge: 'on', 'off', true ou false.</td>
       </tr>
       <tr>
@@ -59,7 +59,7 @@
       </tr>
       <tr>
         <td><b>ColorMode</b></td>
-        <td>'auto' laisse Nelson recalculer la propriété associée; 'manual' conserve la valeur affectée.</td>
+        <td>'auto' : la couleur suit le ColorOrder des axes a SeriesIndex ; definir Color la rend 'manual'.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'auto', 'manual'.</td>
       </tr>
       <tr>
@@ -109,7 +109,7 @@
       </tr>
       <tr>
         <td><b>LineStyleMode</b></td>
-        <td>'auto' laisse Nelson recalculer la propriété associée; 'manual' conserve la valeur affectée.</td>
+        <td>'auto' : le style de ligne suit le LineStyleOrder des axes ; definir LineStyle le rend 'manual'.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'auto', 'manual'.</td>
       </tr>
       <tr>
@@ -164,7 +164,7 @@
       </tr>
       <tr>
         <td><b>SeriesIndex</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>Indice dans le ColorOrder et le LineStyleOrder des axes qui donne Color et LineStyle automatiques. Chaque nouvelle serie prend l'indice suivant, meme quand sa couleur ou son style de trait est donne explicitement.</td>
         <td>Type: integer scalar or numeric vector. Valeurs prises en charge: entier fini, valeur numérique finie ou vecteur requis par la propriété.</td>
       </tr>
       <tr>
@@ -199,7 +199,7 @@
       </tr>
       <tr>
         <td><b>XDataSource</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>stocke l'expression de l'espace de travail des donnees; conservee pour compatibilite, elle est sans effet (la liaison de donnees n'est pas prise en charge).</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
@@ -229,7 +229,7 @@
       </tr>
       <tr>
         <td><b>YDataSource</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>stocke l'expression de l'espace de travail des donnees; conservee pour compatibilite, elle est sans effet (la liaison de donnees n'est pas prise en charge).</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>

@@ -65,6 +65,7 @@
     >This allows you to overlay or compare multiple datasets within the same plot.</p>
     <p />
     <p>See <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.scatter.properties">scatter properties</link> for the complete property list.</p>
+    <p>Datetime, duration or categorical coordinates put the matching axis in datetime, duration or categorical mode; the data of the object along that axis then read back as datetime, duration or categorical values.</p>
   </description>
   <used_function />
   <bibliography />

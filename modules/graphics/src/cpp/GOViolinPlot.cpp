@@ -424,6 +424,10 @@ namespace {
             xs.push_back(mappedPolygon.front().x);
             ys.push_back(mappedPolygon.front().y);
             zs.push_back(mappedPolygon.front().z);
+            // The fill above resets the line style (a raincloud has none of its own).
+            gc.setLineStyle(object->haveProperty(GO_LINE_STYLE_PROPERTY_NAME_STR)
+                    ? object->findStringProperty(GO_LINE_STYLE_PROPERTY_NAME_STR)
+                    : std::wstring(L"-"));
             gc.lineSeries(xs, ys, zs);
         }
     }
@@ -568,6 +572,12 @@ GOViolinPlot::updateState()
     validatePositive(this, GO_LINE_WIDTH_PROPERTY_NAME_STR);
     validateRange(this, GO_FACE_ALPHA_PROPERTY_NAME_STR, 0., 1.);
     validateRange(this, GO_COLOR_GROUP_WIDTH_PROPERTY_NAME_STR, 0., 1.);
+    // XData given without its mode no longer follows the column order.
+    if (hasChanged(GO_X_DATA_PROPERTY_NAME_STR) && !hasChanged(GO_X_DATA_MODE_PROPERTY_NAME_STR)) {
+        toManual(GO_X_DATA_MODE_PROPERTY_NAME_STR);
+    }
+    clearChanged(GO_X_DATA_MODE_PROPERTY_NAME_STR);
+    refreshSeriesColors();
     refreshShapes();
     clearChanged({ GO_FACE_COLOR_PROPERTY_NAME_STR, GO_FACE_ALPHA_PROPERTY_NAME_STR,
         GO_EDGE_COLOR_PROPERTY_NAME_STR, GO_LINE_STYLE_PROPERTY_NAME_STR,
@@ -575,6 +585,34 @@ GOViolinPlot::updateState()
         GO_COLOR_GROUP_LAYOUT_PROPERTY_NAME_STR, GO_COLOR_GROUP_WIDTH_PROPERTY_NAME_STR,
         GO_DENSITY_WIDTH_PROPERTY_NAME_STR, GO_DENSITY_DIRECTION_PROPERTY_NAME_STR,
         GO_DENSITY_SCALE_PROPERTY_NAME_STR });
+}
+//=============================================================================
+void
+GOViolinPlot::refreshSeriesColors()
+{
+    // A color given without its mode is kept; an automatic one takes the ColorOrder row of
+    // SeriesIndex.
+    const std::wstring colorNames[2]
+        = { GO_FACE_COLOR_PROPERTY_NAME_STR, GO_EDGE_COLOR_PROPERTY_NAME_STR };
+    const std::wstring modeNames[2]
+        = { GO_FACE_COLOR_MODE_PROPERTY_NAME_STR, GO_EDGE_COLOR_MODE_PROPERTY_NAME_STR };
+    GOAxis* axis = getParentAxis();
+    auto* seriesIndex
+        = static_cast<GOSeriesIndexProperty*>(findProperty(GO_SERIES_INDEX_PROPERTY_NAME_STR));
+    const std::vector<double> automatic = axis && seriesIndex && !seriesIndex->isNone()
+        ? axis->colorOrderColor(seriesIndex->value())
+        : std::vector<double>();
+    for (size_t k = 0; k < 2; ++k) {
+        if (hasChanged(colorNames[k]) && !hasChanged(modeNames[k])) {
+            toManual(modeNames[k]);
+        }
+        clearChanged(modeNames[k]);
+        if (automatic.size() == 3 && isAuto(modeNames[k])) {
+            setRestrictedStringColorDefault(colorNames[k], GO_PROPERTY_VALUE_COLORSPEC_STR,
+                automatic[0], automatic[1], automatic[2]);
+            findProperty(colorNames[k])->clearModified();
+        }
+    }
 }
 //=============================================================================
 void

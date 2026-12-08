@@ -14,7 +14,7 @@
       </tr>
       <tr>
         <td><b>AlignVertexCenters</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>'on' place les sommets au centre des pixels dans une vue 2-D, pour des bords horizontaux et verticaux nets. Defaut : 'off'.</td>
         <td>Type: on/off value. Valeurs prises en charge: 'on', 'off', true ou false.</td>
       </tr>
       <tr>
@@ -184,7 +184,7 @@
       </tr>
       <tr>
         <td><b>LineStyle</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>definit le style des aretes ; les tirets et pointilles suivent l'epaisseur de ligne, 'none' masque les aretes.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: '-', '--', ':', '-.', 'none'.</td>
       </tr>
       <tr>

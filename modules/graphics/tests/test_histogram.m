@@ -156,9 +156,13 @@ function assert_required_properties(h, required)
   for k = 1:numel(required)
     name = required{k};
     value = get(h, name);
-    if ~strcmp(name, 'Values') && ~strcmp(name, 'Children') && ~strcmp(name, 'BeingDeleted') ...
+    % Annotation and DataTipTemplate are read-only, as in the reference
+    if ~any(strcmp(name, {'Values', 'Children', 'BeingDeleted', 'Annotation', 'DataTipTemplate'})) ...
         && ~strcmp(name, 'Parent') && ~strcmp(name, 'Type')
-      set(h, name, value);
+      % BinLimitsMode is refused once BinCounts made the counts manual
+      if ~(strcmp(name, 'BinLimitsMode') && strcmp(h.BinCountsMode, 'manual'))
+        set(h, name, value);
+      end
     end
   end
 end

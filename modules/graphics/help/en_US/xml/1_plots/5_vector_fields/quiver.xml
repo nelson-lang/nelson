@@ -28,7 +28,7 @@
     </param_input_item>
     <param_input_item>
       <param_name>LineSpec</param_name>
-      <param_description>Line style, marker, and color specification.</param_description>
+      <param_description>Line style, marker, and color specification. A marker draws the bases without arrowheads (ShowArrowHead is set to 'off').</param_description>
     </param_input_item>
     <param_input_item>
       <param_name>parent</param_name>

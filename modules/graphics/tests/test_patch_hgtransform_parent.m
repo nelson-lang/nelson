@@ -29,8 +29,8 @@ asserts.isequal(p2.Parent, t);
 colormap(ax, jet(16));
 p3 = patch([2 3 3 2], [0 0 1 1], [0.1 0.5 0.9 0.3], 'Parent', t);
 asserts.isequal(p3.Parent, t);
-asserts.isequal(size(p3.FaceVertexCData, 2), 3);
-asserts.isequal(size(p3.FaceVertexCData, 1), 4);
+asserts.isequal(size(p3.FaceVertexCData), [4 1]);
+asserts.isequal(p3.FaceColor, 'interp');
 close(f);
 %=============================================================================
 % hggroup parent takes the same path.

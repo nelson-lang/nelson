@@ -70,8 +70,11 @@
       <b>patch(&apos;Faces&apos;, F, &apos;Vertices&apos;, V)</b> creates one or more polygons .</p>
     <p>
       <b>go = patch(...)</b> returns the handle <b>go</b> to the created patch object.</p>
+    <p>The columns of <b>X</b> are the faces. The shape of <b>C</b> decides the coloring: a scalar, or one value per face, colors each face uniformly (FaceColor 'flat'); one value per vertex (a vector as long as the vertices, or a matrix the size of <b>X</b>) interpolates across the faces (FaceColor 'interp'). These values index the colormap through the axes CLim, and stay indexed in CData and FaceVertexCData: a later CLim or colormap change recolors the patch. A 1-by-3 row is an RGB triplet with values in [0 1], a 3-by-1 column holds three indexed values. A 1-by-n-by-3 or m-by-n-by-3 array gives RGB colors per face or per vertex. With interpolation, the value varies across the face and then goes through the colormap, so the colors follow the colormap rather than a blend of the corner colors.</p>
     <p>A face can be concave. When its outline crosses itself, a point is filled if a ray from it crosses the outline an odd number of times (even-odd rule): the center of a five-pointed star drawn in one stroke stays empty. NaN vertices split a face into separate outlines.</p>
-    <p>See <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.patch.properties">patch properties</link> for the complete property list.</p></description>
+    <p>See <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.patch.properties">patch properties</link> for the complete property list.</p>
+    <p>Datetime, duration or categorical coordinates put the matching axis in datetime, duration or categorical mode; the data of the object along that axis then read back as datetime, duration or categorical values.</p>
+  </description>
   <used_function />
   <bibliography />
   <examples>

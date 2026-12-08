@@ -56,6 +56,7 @@
     ligne, et un <b>label</b> pour l'annoter.</p>
     <p>Lorsque <b>xvalue</b> est un vecteur, une ligne verticale est créée pour
     chaque valeur.</p>
+    <p>La ligne est dessinee avec sa transparence <b>Alpha</b> (0.7 par defaut).</p>
   </description>
   <used_function />
   <bibliography />

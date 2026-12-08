@@ -17,11 +17,13 @@ function varargout = patch(varargin)
 
   inputArguments = convertStringToCharArgs(varargin);
   inputArguments = expandPatchStructArgument(inputArguments);
+  [inputArguments, typedAxes] = typedPatchData(inputArguments);
   [h, isFastPatch] = renderPatchFast(inputArguments);
   if ~isFastPatch
     [h, isFastPatch] = renderPatchPropertyFast(inputArguments);
   end
   if isFastPatch
+    applyTypedAxes(h(1), typedAxes);
     if (nargout > 0)
       varargout{1} = h;
     else
@@ -32,12 +34,32 @@ function varargout = patch(varargin)
 
   args = parsePatchArguments(inputArguments);
   h = renderPatch(args);
+  applyTypedAxes(h(1), typedAxes);
 
   if (nargout > 0)
     varargout{1} = h;
   else
     varargout = {};
   end
+end
+%=============================================================================
+% X and Y given as datetime, duration or categorical values are drawn as numbers.
+function [inputArguments, typedAxes] = typedPatchData(inputArguments)
+  typedAxes = [];
+  first = 1;
+  parent = [];
+  if ~isempty(inputArguments) && isscalar(inputArguments{1}) && isgraphics(inputArguments{1})
+    parent = inputArguments{1};
+    first = 2;
+  end
+  if numel(inputArguments) < first + 1
+    return
+  end
+  data = inputArguments(first:first + 1);
+  if all(cellfun(@(v) isnumeric(v) || islogical(v) || ischar(v) || isstruct(v), data))
+    return
+  end
+  [inputArguments(first:first + 1), typedAxes] = typedAxisInputs(parent, data, {'x', 'y'});
 end
 %=============================================================================
 function [h, isFastPatch] = renderPatchFast(inputArguments)
@@ -49,8 +71,10 @@ function [h, isFastPatch] = renderPatchFast(inputArguments)
   if length(inputArguments) == 1 && isstruct(inputArguments{1})
     return
   end
+  parent = [];
   if isscalar(inputArguments{1}) && (isgraphics(inputArguments{1}, 'axes') || isgraphics(inputArguments{1}, 'hggroup') || isgraphics(inputArguments{1}, 'hgtransform'))
-    return
+    parent = inputArguments{1};
+    inputArguments = inputArguments(2:end);
   end
   if length(inputArguments) < 3
     return
@@ -72,6 +96,9 @@ function [h, isFastPatch] = renderPatchFast(inputArguments)
   end
   if hasFastPatchDataOverride(inputArguments, propertyStart)
     return
+  end
+  if ~isempty(parent)
+    inputArguments = [inputArguments, {'Parent', parent}];
   end
   h = __patch__(inputArguments{:});
   isFastPatch = true;
@@ -181,7 +208,8 @@ function [dataCount, propertyStart] = fastPatchDataCount(inputArguments)
   if nbInputArguments < 3
     return
   end
-  if isFastFaceColorSpec(inputArguments{3})
+  zFollows = nbInputArguments >= 4 && isnumeric(inputArguments{3}) && ~isFastPatchPropertyName(inputArguments{4});
+  if ~zFollows && isFastFaceColorSpec(inputArguments{3})
     dataCount = 2;
     propertyStart = 4;
     return
@@ -230,7 +258,7 @@ end
 %=============================================================================
 function tf = isFastFaceColorSpec(value)
   tf = (ischar(value) && ~isFastPatchPropertyName(value)) ...
-    || (isnumeric(value) && isvector(value) && numel(value) == 3);
+    || (isnumeric(value) && isequal(size(value), [1 3]));
 end
 %=============================================================================
 function tf = isFastPatchPropertyName(value)
@@ -255,66 +283,9 @@ function tf = isFastPatchPropertyName(value)
 end
 %=============================================================================
 function h = renderPatch(args)
-  st = struct(args{:});
-  if requires3DNumericFlatColorConversion(st)
-    st.FaceVertexCData = resolveFaceColors(st);
-    st.FaceColor = 'flat';
-    args = structToArgs(st);
-    h = __patch__(args{:});
-  else
-    % Interp colouring of a 3D patch with indexed (scalar) FaceVertexCData is
-    % rendered directly as a single patch: the renderer maps each vertex value
-    % through the colormap and interpolates. (It used to be split into one flat
-    % patch per face, which was slow -- thousands of objects for a surf2patch --
-    % and only approximated the interpolation.)
-    h = __patch__(args{:});
-  end
-end
-%=============================================================================
-function tf = requires3DNumericFlatColorConversion(st)
-  tf = requires3DNumericColorFallback(st) && strcmpi(st.FaceColor, 'flat');
-end
-%=============================================================================
-function tf = requires3DNumericColorFallback(st)
-  tf = false;
-  if ~isfield(st, 'Vertices') || isempty(st.Vertices) || size(st.Vertices, 2) < 3
-    return
-  end
-  z = st.Vertices(:, 3);
-  if isempty(z) || all(z == z(1))
-    return
-  end
-  if ~isfield(st, 'FaceVertexCData') || isempty(st.FaceVertexCData) || ~isnumeric(st.FaceVertexCData)
-    return
-  end
-  if ~isfield(st, 'FaceColor')
-    return
-  end
-  if isnumeric(st.FaceColor)
-    return
-  end
-  if strcmpi(st.FaceColor, 'flat') && isDirectFlatFaceColorData(st)
-    return
-  end
-  if strcmpi(st.FaceColor, 'interp') && isDirectInterpVertexColorData(st)
-    return
-  end
-  tf = strcmpi(st.FaceColor, 'flat') || strcmpi(st.FaceColor, 'interp');
-end
-%=============================================================================
-function tf = isDirectFlatFaceColorData(st)
-  c = st.FaceVertexCData;
-  tf = ismatrix(c) && size(c, 2) == 3 && isfield(st, 'Faces') && size(c, 1) == size(st.Faces, 1);
-end
-%=============================================================================
-function tf = isDirectInterpVertexColorData(st)
-  % The renderer interpolates per-vertex colours itself when FaceVertexCData has
-  % one row per vertex: either an Nx3 RGB matrix, or an Nx1 scalar column mapped
-  % through the colormap (e.g. surf2patch output). Both render as a single patch,
-  % so the per-face fallback is unnecessary for them.
-  c = st.FaceVertexCData;
-  tf = ismatrix(c) && (size(c, 2) == 3 || size(c, 2) == 1) ...
-    && isfield(st, 'Vertices') && size(c, 1) == size(st.Vertices, 1);
+  % Indexed color data stays indexed: the renderer maps it through the colormap
+  % and CLim when drawing, so the automatic CLim follows the data.
+  h = __patch__(args{:});
 end
 %=============================================================================
 function args = expandPatchStructArgument(args)
@@ -334,81 +305,6 @@ function args = expandPatchStructArgument(args)
   st = args{structIndex};
   structArgs = reshape([fieldnames(st)'; struct2cell(st)'], 1, []);
   args = [args(1:structIndex - 1), structArgs, args(structIndex + 1:end)];
-end
-%=============================================================================
-function args = structToArgs(st)
-  args = reshape([fieldnames(st)'; struct2cell(st)'], 1, []);
-end
-%=============================================================================
-function colors = resolveFaceColors(st)
-  c = st.FaceVertexCData;
-  faces = st.Faces;
-  vertices = st.Vertices;
-  if ndims(c) == 3 && size(c, 3) == 3
-    rgb = reshape(c, [], 3);
-    colors = zeros(size(faces, 1), 3);
-    for k = 1:size(faces, 1)
-      colors(k, :) = mean(rgb(faces(k, :), :), 1);
-    end
-    return
-  end
-  if ismatrix(c) && size(c, 2) == 3 && size(c, 1) == size(vertices, 1)
-    colors = zeros(size(faces, 1), 3);
-    for k = 1:size(faces, 1)
-      colors(k, :) = mean(c(faces(k, :), :), 1);
-    end
-    return
-  end
-  values = faceScalarValues(st);
-  colors = mapScalarsToColors(st.Parent, values);
-end
-%=============================================================================
-function values = faceScalarValues(st)
-  c = st.FaceVertexCData;
-  faces = st.Faces;
-  if isscalar(c)
-    values = repmat(c, size(faces, 1), 1);
-    return
-  end
-  if isvector(c)
-    c = c(:);
-    values = zeros(size(faces, 1), 1);
-    for k = 1:size(faces, 1)
-      values(k) = mean(c(faces(k, :)));
-    end
-    return
-  end
-  if isequal(size(c), size(st.XData))
-    values = mean(c, 1).';
-    return
-  end
-  if isequal(size(c), fliplr(size(st.XData)))
-    values = mean(c.', 1).';
-    return
-  end
-  values = mean(c, 1).';
-end
-%=============================================================================
-function colors = mapScalarsToColors(parent, values)
-  colors = colormap(parent);
-  if isempty(colors)
-    colors = colormap();
-  end
-  if isempty(colors)
-    colors = jet(64);
-  end
-  values = values(:);
-  minValue = min(values);
-  maxValue = max(values);
-  if minValue == maxValue
-    maxValue = minValue + 1;
-  end
-  parent.CLim = [minValue, maxValue];
-  nbColors = size(colors, 1);
-  index = ceil((values - minValue) ./ (maxValue - minValue) .* nbColors);
-  index(index < 1) = 1;
-  index(index > nbColors) = nbColors;
-  colors = colors(index, :);
 end
 %=============================================================================
 function args = parsePatchArguments(inputArguments)
@@ -593,23 +489,8 @@ function args = parsePatchArguments(inputArguments)
     colorAxes = ancestor(Parent, 'axes');
   end
 
-  if (haveCData && isvector(CData) && length(CData) ~= 3)
-    colors = colormap(colorAxes);
-    nbColors = size(colors, 1);
-    if strcmp(CDataMapping, 'scaled')
-      CLim = colorAxes.CLim;
-      index = ceil((CData - CLim(1)) / (CLim(2) - CLim(1)) * (nbColors));
-      wrap = mod(index(index > nbColors), nbColors) + 1;
-      if ~isempty(wrap)
-        index(index > nbColors) = wrap;
-      end
-      index(index < 1) = 1;
-      CData = colors(index, :);
-    elseif strcmp(CDataMapping, 'direct')
-      CData = CData;
-    else
-      error('Nelson:patch:invalidCDataMapping', 'CDataMapping scaled or direct value expected.');
-    end
+  if ~isempty(CDataMappingAsProperty) && ~any(strcmp(CDataMapping, {'scaled', 'direct'}))
+    error('Nelson:patch:invalidCDataMapping', 'CDataMapping scaled or direct value expected.');
   end
 
   if ~isempty(XDataAsProperty)
@@ -655,6 +536,7 @@ function args = parsePatchArguments(inputArguments)
   end
 
   haveColorData = haveCData || ~isempty(CDataAsProperty);
+  perVertexColor = false;
   if ~isempty(CDataAsProperty)
     CData = CDataAsProperty;
   end
@@ -664,7 +546,8 @@ function args = parsePatchArguments(inputArguments)
     FaceVertexCData = FaceVertexCDataAsProperty;
   elseif haveColorData
     if isnumeric(CData)
-      FaceVertexCData = CData;
+      [FaceVertexCData, perVertexColor] = patchColorData(XData, CData);
+      CData = patchStoredCData(CData);
     elseif ischar(CData)
       if strcmp(CData, 'none')
         FaceVertexCData = CData;
@@ -681,6 +564,8 @@ function args = parsePatchArguments(inputArguments)
   else
     if ~haveCData
       FaceColor = FaceColorDefault;
+    elseif perVertexColor
+      FaceColor = 'interp';
     else
       FaceColor = 'flat';
     end
@@ -734,7 +619,7 @@ end
 %=============================================================================
 function tf = isFaceColorSpec(value)
   tf = (ischar(value) && ~isPatchPropertyName(value)) ...
-    || (isnumeric(value) && isvector(value) && numel(value) == 3);
+    || (isnumeric(value) && isequal(size(value), [1 3]));
 end
 %=============================================================================
 function tf = hasPatchProperty(propertiesList, name)
@@ -751,6 +636,44 @@ function value = getValueFromStruct(st, name)
   value = [];
   if isfield(st, name)
     value = st.(name);
+  end
+end
+%=============================================================================
+function [faceVertexCData, perVertex] = patchColorData(XData, CData)
+  % Faces are the columns of the vertex data: m vertices per face, n faces.
+  % One value (or RGB triplet) per face colors flat; one per vertex interpolates.
+  perVertex = false;
+  faceVertexCData = CData;
+  if isempty(CData) || isscalar(CData)
+    return
+  end
+  [m, n] = size(XData);
+  vertexCount = m * n;
+  if ndims(CData) == 3 && size(CData, 3) == 3
+    colorCount = size(CData, 1) * size(CData, 2);
+    if colorCount == vertexCount || colorCount == n
+      perVertex = colorCount == vertexCount && colorCount ~= n;
+      faceVertexCData = reshape(CData, colorCount, 3);
+    end
+    return
+  end
+  if ~ismatrix(CData)
+    return
+  end
+  count = numel(CData);
+  if count == vertexCount && count ~= n
+    perVertex = true;
+    faceVertexCData = CData(:);
+  elseif count == n && isvector(CData)
+    faceVertexCData = CData(:);
+  end
+end
+%=============================================================================
+function CData = patchStoredCData(CData)
+  if isvector(CData) && ~isscalar(CData)
+    CData = CData(:);
+  elseif ndims(CData) == 3 && size(CData, 1) == 1
+    CData = reshape(CData, size(CData, 2), 1, size(CData, 3));
   end
 end
 %=============================================================================

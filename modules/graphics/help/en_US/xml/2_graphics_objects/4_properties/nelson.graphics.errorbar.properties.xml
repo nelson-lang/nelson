@@ -14,7 +14,7 @@
       </tr>
       <tr>
         <td><b>AlignVertexCenters</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
+        <td>'on' moves the vertices to pixel centers in a 2-D view, so horizontal and vertical edges are drawn sharp. Default: 'on'.</td>
         <td>Type: on/off value. Supported values: 'on', 'off', true, or false.</td>
       </tr>
       <tr>
@@ -59,7 +59,7 @@
       </tr>
       <tr>
         <td><b>ColorMode</b></td>
-        <td>'auto' lets Nelson recompute the paired property; 'manual' preserves the assigned value.</td>
+        <td>'auto': the color follows the axes ColorOrder at SeriesIndex; setting Color makes it 'manual'.</td>
         <td>Type: text scalar or character row vector. Supported values: 'auto', 'manual'.</td>
       </tr>
       <tr>
@@ -109,7 +109,7 @@
       </tr>
       <tr>
         <td><b>LineStyleMode</b></td>
-        <td>'auto' lets Nelson recompute the paired property; 'manual' preserves the assigned value.</td>
+        <td>'auto': the line style follows the axes LineStyleOrder; setting LineStyle makes it 'manual'.</td>
         <td>Type: text scalar or character row vector. Supported values: 'auto', 'manual'.</td>
       </tr>
       <tr>
@@ -164,7 +164,7 @@
       </tr>
       <tr>
         <td><b>SeriesIndex</b></td>
-        <td>updates the stored object state.</td>
+        <td>Index into the axes ColorOrder and LineStyleOrder that gives the automatic Color and LineStyle. Each new series takes the next index, even when its color or line style is given explicitly.</td>
         <td>Type: integer scalar or numeric vector. Supported values: finite integer value, finite numeric value, or vector required by the property.</td>
       </tr>
       <tr>
@@ -199,7 +199,7 @@
       </tr>
       <tr>
         <td><b>XDataSource</b></td>
-        <td>updates the stored object state.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
@@ -229,7 +229,7 @@
       </tr>
       <tr>
         <td><b>YDataSource</b></td>
-        <td>updates the stored object state.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>

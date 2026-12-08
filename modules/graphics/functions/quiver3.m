@@ -141,7 +141,8 @@ function lineArgs = parseLineSpec(args)
     lineArgs = [lineArgs, {'Color', colorSpec}];
   end
   if ~isempty(markerSpec)
-    lineArgs = [lineArgs, {'Marker', markerSpec}];
+    % a marker in the line spec draws the bases without arrowheads
+    lineArgs = [lineArgs, {'Marker', markerSpec, 'ShowArrowHead', 'off'}];
   end
 end
 %=============================================================================

@@ -53,7 +53,7 @@ for k = 1:numel(grids)
   end
   svgPath = [tempname(), '.svg'];
   f = figure('Visible', 'off', 'Position', [100 100 560 470]);
-  contour(grids{k}, [4.5 4.5], 'ShowText', 'on');
+  contour(grids{k}, [4.5 4.5], 'ShowText', 'on', 'LabelColor', [1 0 0]);
   saveas(f, svgPath);
   close(f);
   svgText = fileread(svgPath);
@@ -63,9 +63,9 @@ for k = 1:numel(grids)
   for i = 1:numel(svgLines)
     svgLine = svgLines{i};
     % A label and an axis tick can both read 4.5, so the two are told apart by
-    % colour: a contour label is drawn in the LabelColor grey rgba(32,32,32),
-    % an axis tick in the slightly lighter ruler grey rgba(33,33,33).
-    if ~contains(svgLine, '>4.5</text>') || ~contains(svgLine, 'rgba(32,32,32')
+    % colour: the contour label is drawn in the red LabelColor given above,
+    % an axis tick in the ruler grey.
+    if ~contains(svgLine, '>4.5</text>') || ~contains(svgLine, 'rgba(255,0,0')
       continue;
     end
     at = strfind(svgLine, 'rotate(');

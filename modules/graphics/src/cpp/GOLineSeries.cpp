@@ -91,9 +91,13 @@ polarRadialConvention(GraphicsObject* go, bool& reverse, double& rSpanSum)
     }
 }
 //=============================================================================
-static bool
+bool
 buildPolarLineData(GraphicsObject* go, std::vector<double>& xs, std::vector<double>& ys)
 {
+    if (go->findProperty(GO_THETA_DATA_PROPERTY_NAME_STR, false) == nullptr
+        || go->findProperty(GO_R_DATA_PROPERTY_NAME_STR, false) == nullptr) {
+        return false;
+    }
     std::vector<double> theta(go->findVectorDoubleProperty(GO_THETA_DATA_PROPERTY_NAME_STR));
     std::vector<double> radius(go->findVectorDoubleProperty(GO_R_DATA_PROPERTY_NAME_STR));
     if (theta.empty() || theta.size() != radius.size()) {
@@ -286,6 +290,22 @@ void
 GOLineSeries::updateState()
 {
     refreshFloorProjection(this);
+    // A color (line style) set without its mode leaves the axes order cycle.
+    if (hasChanged(GO_COLOR_PROPERTY_NAME_STR) && !hasChanged(GO_COLOR_MODE_PROPERTY_NAME_STR)
+        && findProperty(GO_COLOR_MODE_PROPERTY_NAME_STR, false)) {
+        toManual(GO_COLOR_MODE_PROPERTY_NAME_STR);
+    }
+    if (hasChanged(GO_LINE_STYLE_PROPERTY_NAME_STR)
+        && !hasChanged(GO_LINE_STYLE_MODE_PROPERTY_NAME_STR)
+        && findProperty(GO_LINE_STYLE_MODE_PROPERTY_NAME_STR, false)) {
+        toManual(GO_LINE_STYLE_MODE_PROPERTY_NAME_STR);
+    }
+    for (const wchar_t* name : { GO_COLOR_PROPERTY_NAME_STR, GO_COLOR_MODE_PROPERTY_NAME_STR,
+             GO_LINE_STYLE_PROPERTY_NAME_STR, GO_LINE_STYLE_MODE_PROPERTY_NAME_STR }) {
+        if (findProperty(name, false)) {
+            clearChanged(name);
+        }
+    }
     bool xDataChanged = hasChanged(GO_X_DATA_PROPERTY_NAME_STR);
     bool yDataChanged = hasChanged(GO_Y_DATA_PROPERTY_NAME_STR);
     bool zDataChanged = hasChanged(GO_Z_DATA_PROPERTY_NAME_STR);
@@ -328,6 +348,25 @@ GOLineSeries::updateState()
             = static_cast<GOVectorProperty*>(findProperty(GO_Z_DATA_PROPERTY_NAME_STR));
         spz->data(zs);
     }
+    // MarkerIndices follows the number of points until it is set
+    auto* markerIndices = dynamic_cast<GOArrayOfProperty*>(
+        findProperty(GO_MARKER_INDICES_PROPERTY_NAME_STR, false));
+    if (markerIndices) {
+        if (hasChanged(GO_MARKER_INDICES_PROPERTY_NAME_STR)) {
+            markerIndicesManual = true;
+            clearChanged(GO_MARKER_INDICES_PROPERTY_NAME_STR);
+        }
+        size_t count = ys.size();
+        if (!markerIndicesManual && markerIndices->data().elementCount() != count) {
+            double* values = static_cast<double*>(
+                ArrayOf::allocateArrayOf(NLS_DOUBLE, count, stringVector(), false));
+            for (size_t k = 0; k < count; ++k) {
+                values[k] = static_cast<double>(k + 1);
+            }
+            markerIndices->data(ArrayOf(NLS_DOUBLE, Dimensions(1, count), values));
+            clearChanged(GO_MARKER_INDICES_PROPERTY_NAME_STR);
+        }
+    }
 }
 //=============================================================================
 void
@@ -357,6 +396,11 @@ GOLineSeries::paintMe(RenderInterface& gc)
     GOAxis* parent = static_cast<GOAxis*>(getParentAxis());
     if (parent) {
         parent->reMap(xs, ys, zs, mxs, mys, mzs);
+        GOStringProperty* align = dynamic_cast<GOStringProperty*>(
+            findProperty(GO_ALIGN_VERTEX_CENTERS_PROPERTY_NAME_STR, false));
+        if (align && align->isEqual(GO_PROPERTY_VALUE_ON_STR) && parent->is2D()) {
+            AlignVerticesToPixelCenters(gc, mxs, mys, mzs);
+        }
     }
     std::wstring lineStyle = findStringProperty(GO_LINE_STYLE_PROPERTY_NAME_STR);
     RenderInterface::SymbolType typ
@@ -378,35 +422,30 @@ GOLineSeries::paintMe(RenderInterface& gc)
         static_cast<GOAutoFlatColorProperty*>(findProperty(GO_MARKER_FACE_COLOR_PROPERTY_NAME_STR)),
         { -1, -1, -1 });
     double sze = findScalarDoubleProperty(GO_MARKER_SIZE_PROPERTY_NAME_STR);
-    if (typ != RenderInterface::None) {
-        std::vector<double> uc;
-        std::vector<double> vc;
-        std::vector<double> dc;
-        uc.reserve(mxs.size());
-        vc.reserve(mxs.size());
-        dc.reserve(mxs.size());
-        for (int i = 0; i < mxs.size(); i++) {
-            double u, v, d;
-            bool clipped;
-            // The clip-space z (d) lets markers be depth-tested against opaque surfaces in
-            // front of them.
-            gc.toPixels(mxs[i], mys[i], mzs[i], u, v, d, clipped);
-            if (!clipped) {
-                uc.push_back(u);
-                vc.push_back(v);
-                dc.push_back(d);
+    if (markerIndicesManual) {
+        // markers only at the listed points, indices past the data are ignored
+        ArrayOf indices(findArrayOfProperty(GO_MARKER_INDICES_PROPERTY_NAME_STR));
+        std::vector<double> kxs;
+        std::vector<double> kys;
+        std::vector<double> kzs;
+        if (!indices.isEmpty() && indices.isNumeric()) {
+            indices.promoteType(NLS_DOUBLE);
+            const double* p = static_cast<const double*>(indices.dataPointer());
+            for (indexType k = 0; k < indices.elementCount(); ++k) {
+                double index = p[k];
+                if (index >= 1. && index <= static_cast<double>(mxs.size())
+                    && index == std::floor(index)) {
+                    size_t i = static_cast<size_t>(index) - 1;
+                    kxs.push_back(mxs[i]);
+                    kys.push_back(mys[i]);
+                    kzs.push_back(mzs[i]);
+                }
             }
         }
-        gc.setupDirectDraw();
-        // One batched primitive (RenderWeb) instead of a polygon set per marker. A backend
-        // that cannot batch (Qt/OpenGL) returns false and the per-point loop runs.
-        if (!DrawSymbolBatchUniform(gc, typ, uc, vc, sze, edgeColor, faceColor, width, dc)) {
-            for (int i = 0; i < uc.size(); i++) {
-                DrawSymbol(gc, typ, uc[i], vc[i], 0, sze, edgeColor, faceColor, width);
-            }
-        }
-        gc.releaseDirectDraw();
+        DrawMarkersAtPoints(gc, typ, kxs, kys, kzs, sze, edgeColor, faceColor, width);
+        return;
     }
+    DrawMarkersAtPoints(gc, typ, mxs, mys, mzs, sze, edgeColor, faceColor, width);
 }
 //=============================================================================
 std::vector<double>

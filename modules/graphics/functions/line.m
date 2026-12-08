@@ -33,6 +33,9 @@ function varargout = line(varargin)
     if isgraphics(ax, 'heatmap')
       error('Nelson:heatmap:invalidChild', 'A heatmap cannot hold a %s.', 'line');
     end
+    if isgraphics(ax, 'parallelplot')
+      error('Nelson:parallelplot:invalidChild', 'A parallelplot cannot hold a %s.', 'line');
+    end
   end
 
   % When the caller does not pin an explicit Color, line() draws with the next
@@ -46,7 +49,9 @@ function varargout = line(varargin)
   needsColor = ~hasColorProperty(inputArguments) && ~isempty(colorAxes) && isgraphics(colorAxes, 'axes');
 
   xIsDate = false;
+  xDurationFormat = '';
   yIsDate = false;
+  yDurationFormat = '';
   if isempty(inputArguments)
     colorArgs = nextColorArgs(colorAxes, needsColor);
     handle = __line__('Parent', ax, colorArgs{:});
@@ -54,12 +59,12 @@ function varargout = line(varargin)
     colorArgs = nextColorArgs(colorAxes, needsColor);
     handle = __line__('Parent', ax, colorArgs{:}, inputArguments{:});
   elseif (numel(inputArguments) == 2)
-    [x, xIsDate] = datetimeToSerial(inputArguments{1});
-    [y, yIsDate] = datetimeToSerial(inputArguments{2});
+    [x, xIsDate, xDurationFormat] = datetimeToSerial(inputArguments{1});
+    [y, yIsDate, yDurationFormat] = datetimeToSerial(inputArguments{2});
     handle = createLineColumns(ax, colorAxes, needsColor, x, y, ones(0, 1), {});
   elseif (numel(inputArguments) >= 3)
-    [x, xIsDate] = datetimeToSerial(inputArguments{1});
-    [y, yIsDate] = datetimeToSerial(inputArguments{2});
+    [x, xIsDate, xDurationFormat] = datetimeToSerial(inputArguments{1});
+    [y, yIsDate, yDurationFormat] = datetimeToSerial(inputArguments{2});
     inputArguments = inputArguments(3:end);
     if isnumeric(inputArguments{1})
       z = inputArguments{1};
@@ -72,10 +77,10 @@ function varargout = line(varargin)
     error('Nelson:graphics:invalidInputArguments', 'Invalid input arguments.');
   end
   if xIsDate
-    applyDatetimeAxis(ax, 'x');
+    applyDatetimeAxis(ax, 'x', xDurationFormat);
   end
   if yIsDate
-    applyDatetimeAxis(ax, 'y');
+    applyDatetimeAxis(ax, 'y', yDurationFormat);
   end
   if (nargout > 0)
     varargout{1} = handle;
@@ -84,7 +89,7 @@ end
 %=============================================================================
 function colorArgs = nextColorArgs(colorAxes, needsColor)
   if needsColor
-    colorArgs = {'Color', getColorAndUpdateIndex(colorAxes)};
+    colorArgs = {'Color', getColorAndUpdateIndex(colorAxes), 'ColorMode', 'auto'};
   else
     colorArgs = {};
   end

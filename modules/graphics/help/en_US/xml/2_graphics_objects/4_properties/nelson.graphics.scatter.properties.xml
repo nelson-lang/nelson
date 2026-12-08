@@ -29,7 +29,7 @@
       </tr>
       <tr>
         <td><b>AlphaVariable</b></td>
-        <td>updates the stored object state.</td>
+        <td>names the variable of SourceTable that holds these data; without a SourceTable it has no effect.</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
@@ -59,12 +59,12 @@
       </tr>
       <tr>
         <td><b>CDataMode</b></td>
-        <td>'auto' lets Nelson recompute the paired property; 'manual' preserves the assigned value.</td>
+        <td>'auto': the color comes from the axes ColorOrder at SeriesIndex, as for scatter and polarscatter called without a color; 'manual' preserves the assigned CData.</td>
         <td>Type: text scalar or character row vector. Supported values: 'auto', 'manual'.</td>
       </tr>
       <tr>
         <td><b>CDataSource</b></td>
-        <td>updates the stored object state.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
@@ -79,7 +79,7 @@
       </tr>
       <tr>
         <td><b>ColorVariable</b></td>
-        <td>updates the stored object state.</td>
+        <td>names the variable of SourceTable that holds these data; without a SourceTable it has no effect.</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
@@ -174,7 +174,7 @@
       </tr>
       <tr>
         <td><b>RDataSource</b></td>
-        <td>updates the stored object state.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
@@ -194,7 +194,7 @@
       </tr>
       <tr>
         <td><b>RVariable</b></td>
-        <td>updates the stored object state.</td>
+        <td>names the variable of SourceTable that holds these data; without a SourceTable it has no effect.</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
@@ -224,12 +224,12 @@
       </tr>
       <tr>
         <td><b>SizeDataSource</b></td>
-        <td>updates the stored object state.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
         <td><b>SizeVariable</b></td>
-        <td>updates the stored object state.</td>
+        <td>names the variable of SourceTable that holds these data; without a SourceTable it has no effect.</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
@@ -254,7 +254,7 @@
       </tr>
       <tr>
         <td><b>ThetaDataSource</b></td>
-        <td>updates the stored object state.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
@@ -274,7 +274,7 @@
       </tr>
       <tr>
         <td><b>ThetaVariable</b></td>
-        <td>updates the stored object state.</td>
+        <td>names the variable of SourceTable that holds these data; without a SourceTable it has no effect.</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
@@ -304,22 +304,22 @@
       </tr>
       <tr>
         <td><b>XDataSource</b></td>
-        <td>updates the stored object state.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
         <td><b>XJitter</b></td>
-        <td>recomputes geometry, limits, or layout.</td>
+        <td>moves each drawn point along x by a pseudo-random offset (the data are unchanged): 'rand' uniform, 'randn' normal, 'density' uniform scaled by the kernel density of the y values of the points sharing the same x value, relative to the densest point of all the groups; a point alone at its x value keeps its place with 'density'. The automatic X limits make room for half of the jitter width. The offsets follow a fixed sequence that leaves the random state alone: the drawn magnitudes are rescaled so that one point stays in place and another moves by exactly half the jitter width, and half of the points move each way.</td>
         <td>Type: text scalar or character row vector. Supported values: 'none', 'rand', 'randn', 'density'.</td>
       </tr>
       <tr>
         <td><b>XJitterDirection</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
+        <td>'both' offsets on both sides, 'positive' and 'negative' only on one side; the automatic X limits are widened on that side only.</td>
         <td>Type: text scalar or character row vector. Supported values: 'both', 'positive', 'negative'.</td>
       </tr>
       <tr>
         <td><b>XJitterWidth</b></td>
-        <td>recomputes geometry, limits, or layout.</td>
+        <td>largest offset span in data units: the offsets reach half of this width on each side.</td>
         <td>Type: finite numeric scalar. Supported values: value greater than or equal to 0.</td>
       </tr>
       <tr>
@@ -329,7 +329,7 @@
       </tr>
       <tr>
         <td><b>XVariable</b></td>
-        <td>updates the stored object state.</td>
+        <td>names the variable of SourceTable that holds these data; without a SourceTable it has no effect.</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
@@ -344,22 +344,22 @@
       </tr>
       <tr>
         <td><b>YDataSource</b></td>
-        <td>updates the stored object state.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
         <td><b>YJitter</b></td>
-        <td>recomputes geometry, limits, or layout.</td>
+        <td>moves each drawn point along y by a pseudo-random offset (the data are unchanged): 'rand' uniform, 'randn' normal, 'density' uniform scaled by the kernel density of the x values of the points sharing the same y value, relative to the densest point of all the groups; a point alone at its y value keeps its place with 'density'. The automatic Y limits make room for half of the jitter width. The offsets follow a fixed sequence that leaves the random state alone: the drawn magnitudes are rescaled so that one point stays in place and another moves by exactly half the jitter width, and half of the points move each way.</td>
         <td>Type: text scalar or character row vector. Supported values: 'none', 'rand', 'randn', 'density'.</td>
       </tr>
       <tr>
         <td><b>YJitterDirection</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
+        <td>'both' offsets on both sides, 'positive' and 'negative' only on one side; the automatic Y limits are widened on that side only.</td>
         <td>Type: text scalar or character row vector. Supported values: 'both', 'positive', 'negative'.</td>
       </tr>
       <tr>
         <td><b>YJitterWidth</b></td>
-        <td>recomputes geometry, limits, or layout.</td>
+        <td>largest offset span in data units: the offsets reach half of this width on each side.</td>
         <td>Type: finite numeric scalar. Supported values: value greater than or equal to 0.</td>
       </tr>
       <tr>
@@ -369,7 +369,7 @@
       </tr>
       <tr>
         <td><b>YVariable</b></td>
-        <td>updates the stored object state.</td>
+        <td>names the variable of SourceTable that holds these data; without a SourceTable it has no effect.</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
@@ -384,22 +384,22 @@
       </tr>
       <tr>
         <td><b>ZDataSource</b></td>
-        <td>updates the stored object state.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
         <td><b>ZJitter</b></td>
-        <td>recomputes geometry, limits, or layout.</td>
+        <td>moves each drawn point along z by a pseudo-random offset (the data are unchanged): 'rand' uniform, 'randn' normal, 'density' uniform scaled by the kernel density of the x values of the points sharing the same z value, relative to the densest point of all the groups; a point alone at its z value keeps its place with 'density'. The automatic Z limits make room for half of the jitter width. The offsets follow a fixed sequence that leaves the random state alone: the drawn magnitudes are rescaled so that one point stays in place and another moves by exactly half the jitter width, and half of the points move each way.</td>
         <td>Type: text scalar or character row vector. Supported values: 'none', 'rand', 'randn', 'density'.</td>
       </tr>
       <tr>
         <td><b>ZJitterDirection</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
+        <td>'both' offsets on both sides, 'positive' and 'negative' only on one side; the automatic Z limits are widened on that side only.</td>
         <td>Type: text scalar or character row vector. Supported values: 'both', 'positive', 'negative'.</td>
       </tr>
       <tr>
         <td><b>ZJitterWidth</b></td>
-        <td>recomputes geometry, limits, or layout.</td>
+        <td>largest offset span in data units: the offsets reach half of this width on each side.</td>
         <td>Type: finite numeric scalar. Supported values: value greater than or equal to 0.</td>
       </tr>
       <tr>
@@ -409,7 +409,7 @@
       </tr>
       <tr>
         <td><b>ZVariable</b></td>
-        <td>updates the stored object state.</td>
+        <td>names the variable of SourceTable that holds these data; without a SourceTable it has no effect.</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
     </table>

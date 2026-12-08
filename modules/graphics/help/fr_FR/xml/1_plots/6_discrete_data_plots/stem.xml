@@ -66,6 +66,8 @@
     <p>De plus, en utilisant <b>stem(..., LineSpec)</b>, vous pouvez définir le style de ligne, le symbole du marqueur et la couleur des tiges et du marqueur supérieur.</p>
     <p>Consultez <b>LineSpec</b> pour plus de détails sur la personnalisation de l&apos;apparence du graphique stem.</p>
     <p>Voir <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.stem.properties">nelson.graphics.stem.properties</link> pour les propriétés prises en charge de l'objet stem.</p>
+    <p>Changer une propriete du stem (couleur, style de trait, marqueurs, BaseValue, donnees) redessine ses tiges et ses marqueurs.</p>
+    <p>Des coordonnees datetime, duration ou categorical mettent l'axe correspondant dans ce mode; les donnees de l'objet le long de cet axe se relisent alors en valeurs datetime, duration ou categorical.</p>
   </description>
   <used_function />
   <bibliography />

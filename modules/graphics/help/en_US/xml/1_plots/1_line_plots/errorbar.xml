@@ -76,6 +76,7 @@
     <p>Vector inputs create one errorbar object. Matrix inputs create one errorbar object for each column.</p>
 
     <p>See <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.errorbar.properties">errorbar properties</link> for the complete property list.</p>
+    <p>Datetime, duration or categorical coordinates put the matching axis in datetime, duration or categorical mode; the data of the object along that axis then read back as datetime, duration or categorical values.</p>
   </description>
   <examples>
     <example_item>

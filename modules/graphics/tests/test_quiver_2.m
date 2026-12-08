@@ -46,7 +46,8 @@ asserts.isequal(h.Marker, 'o');
 asserts.isequal(h.MarkerEdgeColor, 'auto');
 asserts.isequal(h.LineStyle, '--');
 asserts.isequal(char(ax.Box), 'on');
-asserts.isequal(ax.DataLimits(1:4), [1 6 0.5 3]);
+% the barbs of the horizontal arrows reach below y = 1
+asserts.isapprox(ax.DataLimits(1:4), [1 6 0.9175 3], 1e-12);
 asserts.isequal(ax.XLim, [1 6]);
 asserts.isequal(ax.YLim, [0.5 3]);
 asserts.isequal(ax.XTick, 1:6);

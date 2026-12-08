@@ -24,9 +24,20 @@ class NLSGRAPHICS_IMPEXP GOPatch : public GraphicsObject
     //=============================================================================
 private:
     FaceList m_faces;
+    // Faces drawn in place of m_faces when indexed colors interpolate across a face: the
+    // faces split into pieces that each span a small part of the colormap.
+    FaceList m_interpFaces;
+    // Outlines of the split faces, stroked after their fills.
+    FaceList m_interpOutlines;
     uint64_t m_geometryToken { 0 };
     // Axes mapping the cached faces were built with.
     GOAxisDataMap m_dataMap;
+    // Colormap, CLim and color scale the cached indexed colors were mapped with.
+    std::vector<double> m_colorMapping;
+    std::vector<double>
+    currentColorMapping();
+    void
+    splitInterpFaces();
     void
     rebuildFaces(const GOAxisDataMap& dataMap);
     virtual void

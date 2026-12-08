@@ -49,6 +49,12 @@ protected:
     // Extent of the lines it traced, for an object framed by what it draws.
     std::vector<double>
     linesLimits();
+    // The traced lines, one set per level.
+    const contourLineCollection&
+    tracedContourLines() const
+    {
+        return contourLines;
+    }
     //=============================================================================
 private:
     contourLineCollection contourLines;
@@ -64,6 +70,8 @@ private:
     ArrayOf m_tracedX;
     ArrayOf m_tracedY;
     std::vector<double> m_tracedLevels;
+    // The ZData the automatic LevelStep was computed from.
+    ArrayOf m_levelStepZ;
     // Faces of the filled bands, kept while what shapes or colours them is unchanged.
     FaceList m_fillFaces;
     uint64_t m_fillSignature = 0;

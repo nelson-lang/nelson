@@ -8,7 +8,6 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #include "__patch__Builtin.hpp"
-#include "GOAxis.hpp"
 #include "GOColorHelpers.hpp"
 #include "GOConstructorHelpers.hpp"
 #include "GOFiguresManager.hpp"
@@ -30,22 +29,9 @@ using namespace Nelson;
 //=============================================================================
 namespace Nelson::GraphicsGateway {
 //=============================================================================
-static GOAxis*
-currentAxis()
-{
-    if (getCurrentFigure() == -1 || !isVisibleGraphicsHandle(getCurrentFigure())) {
-        createNewFigure();
-    }
-    GOFigure* fig = getCurrentGOFigure();
-    int64 current = fig->findGoProperty(GO_CURRENT_AXES_PROPERTY_NAME_STR);
-    if (current == 0 || isDeletedGraphicsObject(current) || !isVisibleGraphicsHandle(current)) {
-        ArrayOfVector args;
-        axesBuiltin(0, args);
-        current = fig->findGoProperty(GO_CURRENT_AXES_PROPERTY_NAME_STR);
-        fig->setRenderingStateInvalid(true);
-    }
-    return static_cast<GOAxis*>(findGraphicsObject(current));
-}
+static void
+resolvePatchColorData(
+    const ArrayOf& xData, const ArrayOf& cData, ArrayOf& faceVertexCData, bool& perVertex);
 //=============================================================================
 static bool
 isCharacterScalar(const ArrayOf& value)
@@ -74,9 +60,9 @@ isPropertyName(const ArrayOf& value)
         L"edgelighting", L"facelighting", L"facealpha", L"facecolor", L"handlevisibility",
         L"hittest", L"interruptible", L"linestyle", L"linewidth", L"linejoin", L"marker",
         L"markeredgealpha", L"markeredgecolor", L"markerfacealpha", L"markerfacecolor",
-        L"markersize", L"pickableparts", L"selected", L"selectionhighlight", L"seriesindex",
-        L"specularcolorreflectance", L"specularexponent", L"specularstrength", L"tag", L"type",
-        L"userdata", L"visible" };
+        L"markersize", L"parent", L"pickableparts", L"selected", L"selectionhighlight",
+        L"seriesindex", L"specularcolorreflectance", L"specularexponent", L"specularstrength",
+        L"tag", L"type", L"userdata", L"visible" };
     std::wstring normalized = toLower(value.asWideString());
     return std::find(names.begin(), names.end(), normalized) != names.end();
 }
@@ -88,34 +74,8 @@ isDataOverrideProperty(const ArrayOf& value)
         return false;
     }
     std::wstring name = toLower(value.asWideString());
-    return name == L"parent" || name == L"xdata" || name == L"ydata" || name == L"zdata"
-        || name == L"cdata" || name == L"faces" || name == L"vertices"
-        || name == L"facevertexcdata";
-}
-//=============================================================================
-static bool
-hasProperty(const ArrayOfVector& values, size_t firstProperty, const std::wstring& name)
-{
-    for (size_t k = firstProperty; k + 1 < values.size(); k += 2) {
-        if (isCharacterScalar(values[k])
-            && StringHelpers::iequals(values[k].asWideString(), name)) {
-            return true;
-        }
-    }
-    return false;
-}
-//=============================================================================
-static std::wstring
-propertyValueAsString(const ArrayOfVector& values, size_t firstProperty, const std::wstring& name,
-    std::wstring defaultValue)
-{
-    for (size_t k = firstProperty; k + 1 < values.size(); k += 2) {
-        if (isCharacterScalar(values[k])
-            && StringHelpers::iequals(values[k].asWideString(), name)) {
-            return toLower(values[k + 1].asWideString());
-        }
-    }
-    return defaultValue;
+    return name == L"xdata" || name == L"ydata" || name == L"zdata" || name == L"cdata"
+        || name == L"faces" || name == L"vertices" || name == L"facevertexcdata";
 }
 //=============================================================================
 static void
@@ -138,19 +98,6 @@ static ArrayOf
 makeDoubleColumn(const std::vector<double>& values)
 {
     return makeDoubleMatrix(static_cast<indexType>(values.size()), 1, values);
-}
-//=============================================================================
-static ArrayOf
-makeRgbRows(const std::vector<double>& rgbRows)
-{
-    indexType rows = static_cast<indexType>(rgbRows.size() / 3);
-    std::vector<double> values(rgbRows.size());
-    for (indexType i = 0; i < rows; i++) {
-        for (indexType j = 0; j < 3; j++) {
-            values[i + j * rows] = rgbRows[3 * i + j];
-        }
-    }
-    return makeDoubleMatrix(rows, 3, values);
 }
 //=============================================================================
 static std::vector<double>
@@ -219,154 +166,20 @@ makeVertices(const ArrayOf& x, const ArrayOf& y, const ArrayOf& z)
 }
 //=============================================================================
 static bool
-hasVaryingZ(const ArrayOf& z)
-{
-    std::vector<double> values = z.asDoubleVector();
-    if (values.empty()) {
-        return false;
-    }
-    for (double value : values) {
-        if (value != values[0]) {
-            return true;
-        }
-    }
-    return false;
-}
-//=============================================================================
-static double
-wrapScaledIndex(double value, double low, double high, indexType nbColors)
-{
-    double span = high - low;
-    if (span == 0.) {
-        span = 1.;
-    }
-    double index = std::ceil((value - low) / span * static_cast<double>(nbColors));
-    if (index > nbColors) {
-        index = std::fmod(index, static_cast<double>(nbColors)) + 1.;
-    }
-    if (index < 1.) {
-        index = 1.;
-    }
-    if (index > nbColors) {
-        index = static_cast<double>(nbColors);
-    }
-    return index;
-}
-//=============================================================================
-static std::vector<double>
-mapScalarsToColors(GOAxis* axis, const std::vector<double>& scalars, bool setCLimFromValues)
-{
-    std::vector<double> colormap = axis->findVectorDoubleProperty(GO_COLOR_MAP_PROPERTY_NAME_STR);
-    if (colormap.empty()) {
-        colormap = { 0, 0, 1, 0, 1, 0, 1, 0, 0 };
-    }
-    indexType nbColors = static_cast<indexType>(colormap.size() / 3);
-    std::vector<double> clim = axis->findVectorDoubleProperty(GO_C_LIM_PROPERTY_NAME_STR);
-    if (setCLimFromValues && !scalars.empty()) {
-        auto [minIt, maxIt] = std::minmax_element(scalars.begin(), scalars.end());
-        double minValue = *minIt;
-        double maxValue = *maxIt;
-        if (minValue == maxValue) {
-            maxValue = minValue + 1.;
-        }
-        axis->setTwoVectorDefault(GO_C_LIM_PROPERTY_NAME_STR, minValue, maxValue);
-        axis->toManual(GO_C_LIM_MODE_PROPERTY_NAME_STR);
-        clim = { minValue, maxValue };
-    }
-    if (clim.size() < 2) {
-        clim = { 0., 1. };
-    }
-    std::vector<double> colors;
-    colors.reserve(scalars.size() * 3);
-    for (double scalar : scalars) {
-        indexType index
-            = static_cast<indexType>(wrapScaledIndex(scalar, clim[0], clim[1], nbColors));
-        size_t base = static_cast<size_t>((index - 1) * 3);
-        colors.push_back(colormap[base]);
-        colors.push_back(colormap[base + 1]);
-        colors.push_back(colormap[base + 2]);
-    }
-    return colors;
-}
-//=============================================================================
-static ArrayOf
-normalizeCDataForVectorPatch(GOAxis* axis, const ArrayOf& cData, const std::wstring& cDataMapping)
-{
-    if (!cData.isNumeric()) {
-        return cData;
-    }
-    if (!cData.isVector() || cData.elementCount() == 3) {
-        return cData;
-    }
-    if (cDataMapping == GO_PROPERTY_VALUE_DIRECT_STR) {
-        return cData;
-    }
-    if (cDataMapping != GO_PROPERTY_VALUE_SCALED_STR) {
-        Error("Nelson:patch:invalidCDataMapping", "CDataMapping scaled or direct value expected.");
-    }
-    std::vector<double> colors = mapScalarsToColors(axis, cData.asDoubleVector(), false);
-    return makeRgbRows(colors);
-}
-//=============================================================================
-static std::vector<double>
-meanColumns(const ArrayOf& values)
-{
-    indexType rows = values.rows();
-    indexType columns = values.columns();
-    std::vector<double> data = values.asDoubleVector();
-    std::vector<double> means(static_cast<size_t>(columns), 0.);
-    for (indexType column = 0; column < columns; column++) {
-        double sum = 0.;
-        for (indexType row = 0; row < rows; row++) {
-            sum += data[row + column * rows];
-        }
-        means[column] = sum / static_cast<double>(rows);
-    }
-    return means;
-}
-//=============================================================================
-static std::vector<double>
-faceScalarValues(const ArrayOf& x, const ArrayOf& faces, const ArrayOf& cData)
-{
-    if (cData.isVector()) {
-        std::vector<double> c = cData.asDoubleVector();
-        std::vector<double> f = faces.asDoubleVector();
-        indexType faceRows = faces.rows();
-        indexType faceColumns = faces.columns();
-        std::vector<double> values(static_cast<size_t>(faceRows), 0.);
-        for (indexType row = 0; row < faceRows; row++) {
-            double sum = 0.;
-            for (indexType column = 0; column < faceColumns; column++) {
-                indexType idx = static_cast<indexType>(f[row + column * faceRows]) - 1;
-                sum += c[idx];
-            }
-            values[row] = sum / static_cast<double>(faceColumns);
-        }
-        return values;
-    }
-    if (cData.rows() == x.rows() && cData.columns() == x.columns()) {
-        return meanColumns(cData);
-    }
-    return meanColumns(cData);
-}
-//=============================================================================
-static ArrayOf
-resolve3DNumericFlatColors(
-    GOAxis* axis, const ArrayOf& x, const ArrayOf& faces, const ArrayOf& cData)
-{
-    if (cData.is2D() && cData.columns() == 3 && cData.rows() == faces.rows()) {
-        return cData;
-    }
-    std::vector<double> values = faceScalarValues(x, faces, cData);
-    return makeRgbRows(mapScalarsToColors(axis, values, true));
-}
-//=============================================================================
-static bool
 parseExplicitFaceColor(const ArrayOf& value, ArrayOf& faceColor)
 {
-    if (!isCharacterScalar(value)
-        && !(value.isNumeric() && value.isVector() && value.elementCount() == 3)) {
+    const bool numericTriplet
+        = value.isNumeric() && value.is2D() && value.rows() == 1 && value.columns() == 3;
+    if (!isCharacterScalar(value) && !numericTriplet) {
         return false;
+    }
+    if (numericTriplet) {
+        for (double component : value.asDoubleVector()) {
+            if (!(component >= 0. && component <= 1.)) {
+                Error("Nelson:patch:invalidRGBTriplet",
+                    "RGB triplet values must be in the range [0 1].");
+            }
+        }
     }
     if (isCharacterScalar(value) && isPropertyName(value)) {
         return false;
@@ -397,7 +210,10 @@ parsePatchSignature(const ArrayOfVector& argIn, size_t& firstProperty, int& data
         return false;
     }
     if (argIn.size() >= 3) {
-        if (parseExplicitFaceColor(argIn[2], explicitFaceColorValue)) {
+        // With a fourth data argument, the third one is Z even when it looks like a color.
+        const bool zFollows
+            = argIn.size() >= 4 && argIn[2].isNumeric() && !isPropertyName(argIn[3]);
+        if (!zFollows && parseExplicitFaceColor(argIn[2], explicitFaceColorValue)) {
             explicitFaceColor = true;
             dataCount = 2;
             firstProperty = 3;
@@ -446,7 +262,6 @@ patchFastBuiltin(int nLhs, const ArrayOfVector& argIn)
     nargincheck(argIn, 2);
     nargoutcheck(nLhs, 0, 1);
 
-    GOAxis* axis = currentAxis();
     size_t firstProperty = 0;
     int dataCount = 0;
     bool explicitFaceColor = false;
@@ -477,20 +292,25 @@ patchFastBuiltin(int nLhs, const ArrayOfVector& argIn)
     ArrayOf vertices = makeVertices(xData, yData, zData);
     ArrayOf faceVertexCData;
     ArrayOf faceColor;
-    std::wstring cDataMapping = propertyValueAsString(
-        argIn, firstProperty, GO_C_DATA_MAPPING_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_SCALED_STR);
 
     // Without color data, CData and FaceVertexCData keep their defaults and auto modes.
+    // Indexed color data stays indexed: the renderer maps it through the colormap and
+    // CLim when drawing, so the automatic CLim follows the data.
     if (explicitFaceColor) {
         faceColor = explicitFaceColorValue;
     } else if (haveCData) {
-        if (cData.isNumeric() && !zData.isEmpty() && hasVaryingZ(zData)
-            && !hasProperty(argIn, firstProperty, GO_FACE_COLOR_PROPERTY_NAME_STR)) {
-            faceVertexCData = resolve3DNumericFlatColors(axis, xData, faces, cData);
-        } else {
-            faceVertexCData = normalizeCDataForVectorPatch(axis, cData, cDataMapping);
+        bool perVertex = false;
+        resolvePatchColorData(xData, cData, faceVertexCData, perVertex);
+        if (cData.isNumeric() && cData.isVector() && !cData.isScalar()) {
+            cData = normalizedDataArray(cData);
+        } else if (cData.isNumeric() && cData.dimensions().length() == 3
+            && cData.dimensions().dimensionLength(0) == 1) {
+            Dimensions columnDims(
+                std::vector<indexType> { cData.dimensions().dimensionLength(1), 1, 3 });
+            cData.reshape(columnDims);
         }
-        faceColor = ArrayOf::characterArray(GO_PROPERTY_VALUE_FLAT_STR);
+        faceColor = ArrayOf::characterArray(
+            perVertex ? GO_PROPERTY_VALUE_INTERP_STR : GO_PROPERTY_VALUE_FLAT_STR);
     } else {
         faceColor = ArrayOf::doubleRowVector(std::vector<double> { 0., 0., 0. });
     }
@@ -536,6 +356,46 @@ __patch__Builtin(int nLhs, const ArrayOfVector& argIn)
     ArrayOfVector retval;
     retval << graphicsObjectHandle(GOCommonConstructorHelper(new GOPatch, argIn));
     return retval;
+}
+//=============================================================================
+static void
+resolvePatchColorData(
+    const ArrayOf& xData, const ArrayOf& cData, ArrayOf& faceVertexCData, bool& perVertex)
+{
+    // Faces are the columns of the vertex data: m vertices per face, n faces.
+    // One value (or RGB triplet) per face colors flat; one per vertex interpolates.
+    perVertex = false;
+    faceVertexCData = cData;
+    if (!cData.isNumeric() || cData.isEmpty()) {
+        return;
+    }
+    indexType m = xData.rows();
+    indexType n = xData.columns();
+    indexType vertexCount = m * n;
+    Dimensions dims = cData.dimensions();
+    const bool trueColor = dims.length() == 3 && dims.dimensionLength(2) == 3;
+    if (trueColor) {
+        indexType colorCount = dims.dimensionLength(0) * dims.dimensionLength(1);
+        if (colorCount != vertexCount && colorCount != n) {
+            return;
+        }
+        perVertex = colorCount == vertexCount && colorCount != n;
+        ArrayOf rgb(cData);
+        Dimensions rgbDims(colorCount, 3);
+        rgb.reshape(rgbDims);
+        faceVertexCData = rgb;
+        return;
+    }
+    if (!cData.is2D() || cData.isScalar()) {
+        return;
+    }
+    indexType count = cData.elementCount();
+    if (count == vertexCount && count != n) {
+        perVertex = true;
+        faceVertexCData = makeDoubleColumn(cData.asDoubleVector());
+    } else if (count == n && cData.isVector()) {
+        faceVertexCData = makeDoubleColumn(cData.asDoubleVector());
+    }
 }
 //=============================================================================
 } // namespace Nelson::GraphicsGateway

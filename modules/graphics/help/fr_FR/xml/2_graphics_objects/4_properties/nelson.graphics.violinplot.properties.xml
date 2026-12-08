@@ -164,7 +164,7 @@
       </tr>
       <tr>
         <td><b>LineStyle</b></td>
-        <td>définit le style de ligne du contour et de la marque de médiane.</td>
+        <td>definit le style du contour ; 'none' masque le contour.</td>
         <td>Type: texte scalaire ou vecteur de caractères. Valeurs prises en charge: '-', '--', ':', '-.' ou 'none'.</td>
       </tr>
       <tr>
@@ -234,12 +234,12 @@
       </tr>
       <tr>
         <td><b>XDataMode</b></td>
-        <td>'auto' laisse Nelson recalculer la propriété associée; 'manual' conserve la valeur affectée.</td>
+        <td>'auto' quand violinplot ne recoit que les donnees : les violons sont places aux positions 1 a n. Definir XData le rend 'manual'.</td>
         <td>Type: texte scalaire ou vecteur de caractères. Valeurs prises en charge: 'auto', 'manual'.</td>
       </tr>
       <tr>
         <td><b>XVariable</b></td>
-        <td>stocke le nom de variable de table utilisé pour les données x.</td>
+        <td>stocke le nom de variable de table utilisé pour les données x. Sans SourceTable elle est sans effet.</td>
         <td>Type: texte. Valeurs prises en charge: vecteur de caractères ou string scalaire.</td>
       </tr>
       <tr>
@@ -254,7 +254,7 @@
       </tr>
       <tr>
         <td><b>YVariable</b></td>
-        <td>stocke le nom de variable de table utilisé pour les données y.</td>
+        <td>stocke le nom de variable de table utilisé pour les données y. Sans SourceTable elle est sans effet.</td>
         <td>Type: texte. Valeurs prises en charge: vecteur de caractères ou string scalaire.</td>
       </tr>
     </table>

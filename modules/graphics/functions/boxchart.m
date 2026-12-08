@@ -15,6 +15,7 @@ function varargout = boxchart(varargin)
   [posArgs, optionArgs] = splitDataAndOptions(args);
   [groupByColor, optionArgs] = extractGroupByColor(optionArgs);
   options = parseBoxchartOptions(optionArgs);
+  [posArgs, typedAxes] = categoricalBoxGroups(parent, posArgs, options);
   [series, axesState] = parseBoxchartData(posArgs, groupByColor, options);
   [target, ax] = boxchartTarget(parent);
   handles = [];
@@ -22,10 +23,27 @@ function varargout = boxchart(varargin)
     ctorArgs = seriesConstructorArgs(target, series(k), options, k, numel(series));
     handles = [handles; __boxchart__(ctorArgs{:})];
   end
-  applyAxesState(ax, axesState, options);
+  if isempty(typedAxes)
+    applyAxesState(ax, axesState, options);
+  else
+    applyTypedAxes(ax, typedAxes);
+  end
   if nargout == 1
     varargout{1} = handles;
   end
+end
+%=============================================================================
+% Categorical groups are drawn at their codes along a categorical ruler.
+function [posArgs, typedAxes] = categoricalBoxGroups(parent, posArgs, options)
+  typedAxes = [];
+  if numel(posArgs) ~= 2 || ~iscategorical(posArgs{1})
+    return
+  end
+  axisName = 'x';
+  if strcmp(options.Orientation, 'horizontal')
+    axisName = 'y';
+  end
+  [posArgs(1), typedAxes] = typedAxisInputs(parent, posArgs(1), {axisName});
 end
 %=============================================================================
 function [target, ax] = boxchartTarget(parent)
@@ -261,7 +279,7 @@ function ctorArgs = seriesConstructorArgs(target, s, options, index, count)
     ctorArgs(end + 1:end + 2) = {'DisplayName', s.DisplayName};
   end
   if count > 1
-    ctorArgs(end + 1:end + 4) = {'SeriesIndex', index, 'NumPeers', count};
+    ctorArgs(end + 1:end + 4) = {'PeerIndex', index, 'NumPeers', count};
   end
   ctorArgs = [ctorArgs, options.ConstructorArgs];
 end

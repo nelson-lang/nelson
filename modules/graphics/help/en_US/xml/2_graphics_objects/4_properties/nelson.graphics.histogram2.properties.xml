@@ -99,7 +99,7 @@
       </tr>
       <tr>
         <td><b>EdgeColor</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
+        <td>color of the bar edges; 'auto' draws the edges with the face color.</td>
         <td>Type: color value or color mode keyword. Supported values: 'red'/'r', 'green'/'g', 'blue'/'b', 'cyan'/'c', 'magenta'/'m', 'yellow'/'y', 'black'/'k', 'white'/'w', RGB triplet [r g b] with values in [0,1], or hexadecimal color '#RRGGBB'/'#RGB', 'none', 'flat', 'interp'.</td>
       </tr>
       <tr>
@@ -145,7 +145,7 @@
       <tr>
         <td><b>Normalization</b></td>
         <td>updates rendered output on the next graphics refresh.</td>
-        <td>Type: text scalar or character row vector. Supported values: 'count', 'probability', 'pdf', 'cdf', 'countdensity'.</td>
+        <td>Type: text scalar or character row vector. Supported values: 'count', 'probability', 'percentage' (the probability times 100), 'countdensity', 'pdf', 'cumcount', 'cdf'.</td>
       </tr>
       <tr>
         <td><b>NumBins</b></td>
@@ -179,7 +179,7 @@
       </tr>
       <tr>
         <td><b>ShowEmptyBins</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
+        <td>'on' draws the empty bins as flat tiles at zero.</td>
         <td>Type: on/off value. Supported values: 'on', 'off', true, or false.</td>
       </tr>
       <tr>

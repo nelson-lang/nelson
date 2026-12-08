@@ -21,7 +21,7 @@ asserts.istrue(nnz(redPixels) > numel(redPixels) * 0.002);
 asserts.istrue(nnz(bluePixels) > numel(bluePixels) * 0.002);
 [redRows, redCols] = find(redPixels);
 [blueRows, blueCols] = find(bluePixels);
-asserts.istrue(mean(redRows) < mean(blueRows));
-asserts.istrue(mean(redCols) < mean(blueCols));
+asserts.istrue(mean(redRows) > mean(blueRows));
+asserts.istrue(mean(redCols) > mean(blueCols));
 close(f);
 %=============================================================================

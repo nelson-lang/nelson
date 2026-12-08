@@ -26,18 +26,33 @@ function varargout = area(varargin)
     nextPlot = ax.NextPlot;
   end
   [XData, YData, baseValue, propertiesList, xAuto, storeRow] = parseAreaArguments(inputArguments);
-  [XData, xIsDate] = datetimeToSerial(XData);
-  [YData, yIsDate] = datetimeToSerial(YData);
+  [XData, xIsDate, xDurationFormat] = datetimeToSerial(XData);
+  [YData, yIsDate, yDurationFormat] = datetimeToSerial(YData);
+  % the areas of an axes share one base value
+  existing = existingAreas(parent);
+  explicitBase = ~isempty(baseValue) || hasBaseValueProperty(propertiesList);
+  if isempty(baseValue)
+    baseValue = 0;
+    if ~explicitBase && ~isempty(existing)
+      baseValue = existing(1).BaseValue;
+    end
+  end
   h = areaPlot(parent, XData, YData, baseValue, propertiesList, xAuto, storeRow);
+  for k = 1:numel(h)
+    h(k).RendererState = struct('ChartType', 'area', 'Peers', h);
+  end
+  if explicitBase && ~isempty(existing)
+    areaRefresh(h(1));
+  end
   fixAreaAxesLimits(parent, XData);
   if ~isempty(ax) && any(strcmp(nextPlot, {'replace', 'replaceall'}))
     ax.Box = 'on';
   end
   if xIsDate
-    applyDatetimeAxis(parent, 'x');
+    applyDatetimeAxis(parent, 'x', xDurationFormat);
   end
   if yIsDate
-    applyDatetimeAxis(parent, 'y');
+    applyDatetimeAxis(parent, 'y', yDurationFormat);
   end
 
   if nargout > 0
@@ -55,6 +70,22 @@ function fixAreaAxesLimits(parent, XData)
   xLimits = [min(XData(:)), max(XData(:))];
   if all(isfinite(xLimits)) && xLimits(2) > xLimits(1)
     ax.XLim = xLimits;
+  end
+end
+%=============================================================================
+function areas = existingAreas(parent)
+  areas = [];
+  if isgraphics(parent)
+    areas = findobj(parent, '-depth', 1, 'Type', 'area');
+  end
+end
+%=============================================================================
+function tf = hasBaseValueProperty(propertiesList)
+  tf = false;
+  for k = 1:2:numel(propertiesList)
+    if ischar(propertiesList{k}) && strcmpi(propertiesList{k}, 'BaseValue')
+      tf = true;
+    end
   end
 end
 %=============================================================================
@@ -82,7 +113,7 @@ function [XData, YData, baseValue, propertiesList, xAuto, storeRow] = parseAreaA
   firstProperty = findFirstAreaProperty(inputArguments);
   propertiesList = inputArguments(firstProperty:end);
   dataArguments = inputArguments(1:firstProperty - 1);
-  baseValue = 0;
+  baseValue = [];
   if ~isempty(dataArguments) && isnumeric(dataArguments{end}) && isscalar(dataArguments{end}) ...
       && length(dataArguments) > 1
     baseValue = dataArguments{end};
@@ -139,10 +170,13 @@ function index = findFirstAreaProperty(inputArguments)
 end
 %=============================================================================
 function h = areaPlot(parent, XData, YData, baseValue, propertiesList, xAuto, storeRow)
+  % the first series spans from the base value to its data, the next ones stack on it
   lower = baseValue * ones(size(YData, 1), 1);
+  stacked = zeros(size(YData, 1), 1);
   h = gobjects(1, size(YData, 2));
   for k = 1:size(YData, 2)
-    upper = lower + YData(:, k);
+    stacked = stacked + YData(:, k);
+    upper = stacked;
     X = XData(:, k);
     vertices = [X, upper, ones(size(X)); flipud(X), flipud(lower), ones(size(X))];
     faces = 1:size(vertices, 1);
@@ -161,7 +195,7 @@ function h = areaPlot(parent, XData, YData, baseValue, propertiesList, xAuto, st
     args = {'Parent', parent, 'XData', xStore, 'YData', yStore, ...
       'Faces', faces, 'Vertices', vertices, 'FaceColor', color, ...
       'EdgeColor', [0.129411764705882, 0.129411764705882, 0.129411764705882], ...
-      'BaseValue', baseValue, 'SeriesIndex', k};
+      'BaseValue', baseValue};
     args = [args, propertiesList];
     h(k) = __area__(args{:});
     % Setting XData flips XDataMode to 'manual'; when X was the auto sample

@@ -32,6 +32,8 @@
 #include "GOStringAutoManualProperty.hpp"
 #include "GOStringOnOffProperty.hpp"
 #include "GOStringProperty.hpp"
+#include "MinMaxHelpers.hpp"
+#include "RenderHelpers.hpp"
 #include "RenderInterface.hpp"
 #include "TexToUnicode.hpp"
 #include <algorithm>
@@ -44,7 +46,8 @@ namespace Nelson {
 namespace {
     //=============================================================================
     static const std::vector<std::wstring> BAR_LAYOUT_VALUES = { L"grouped", L"stacked" };
-    static const std::vector<std::wstring> LABEL_LOCATION_VALUES = { L"end", L"center", L"base" };
+    static const std::vector<std::wstring> LABEL_LOCATION_VALUES
+        = { L"end-outside", L"end-inside" };
     //=============================================================================
     static void
     addProperty(GraphicsObject* go, GOGenericProperty* property, const std::wstring& name,
@@ -196,15 +199,12 @@ namespace {
         return std::min(0.8, static_cast<double>(peers) / (static_cast<double>(peers) + 1.5));
     }
     //=============================================================================
+    // place of a bar among the bars drawn by the same call (1 to NumPeers)
     static int
-    seriesIndex(GraphicsObject* object)
+    peerIndex(GraphicsObject* object)
     {
-        auto* property = static_cast<GOSeriesIndexProperty*>(
-            object->findProperty(GO_SERIES_INDEX_PROPERTY_NAME_STR, false));
-        if (!property || property->isNone()) {
-            return 1;
-        }
-        return std::max(1, static_cast<int>(std::round(property->value())));
+        const double value = object->findScalarDoubleProperty(GO_PEER_INDEX_PROPERTY_NAME_STR);
+        return std::isfinite(value) ? std::max(1, static_cast<int>(std::round(value))) : 1;
     }
     //=============================================================================
     static double
@@ -257,6 +257,30 @@ namespace {
             gc.color(edgeColor);
             gc.quadline(left, base, 0., left, top, 0., right, top, 0., right, base, 0.);
         }
+    }
+    //=============================================================================
+    // Color of each bar for a 'flat' face or edge: the RGB rows of CData, or CData mapped
+    // through the colormap of the axes with its CLim.
+    static std::vector<std::vector<double>>
+    flatBarColors(GraphicsObject* object, size_t count)
+    {
+        ArrayOf cdata(object->findArrayOfProperty(GO_C_DATA_PROPERTY_NAME_STR));
+        if (!cdata.isEmpty()) {
+            cdata.promoteType(NLS_DOUBLE);
+        }
+        std::vector<double> colorMap;
+        std::vector<double> clim;
+        GOAxis* axis = object->getParentAxis();
+        if (axis) {
+            colorMap = axis->findVectorDoubleProperty(GO_COLOR_MAP_PROPERTY_NAME_STR);
+            clim = axis->findVectorDoubleProperty(GO_C_LIM_PROPERTY_NAME_STR);
+        }
+        std::vector<std::vector<double>> colors(count);
+        const bool logScale = AxisColorScaleIsLog(axis);
+        for (size_t k = 0; k < count; ++k) {
+            colors[k] = MarkerCDataColor(cdata, count, k, colorMap, clim, logScale);
+        }
+        return colors;
     }
     //=============================================================================
     static void
@@ -331,11 +355,19 @@ namespace {
         bool useTex = object->findStringProperty(GO_INTERPRETER_PROPERTY_NAME_STR)
             == GO_PROPERTY_VALUE_TEX_STR;
         std::wstring location = object->findStringProperty(GO_LABEL_LOCATION_PROPERTY_NAME_STR);
-        gc.setupDirectDraw();
         bool stacked = object->findStringProperty(GO_BAR_LAYOUT_PROPERTY_NAME_STR) == L"stacked";
         const GOAxisDataMap dataMap(object->getParentAxis());
         const int positionDim = horizontal ? 1 : 0;
         const int valueDim = horizontal ? 0 : 1;
+        // pixel anchors come from the data projection, gone once direct drawing starts
+        struct LabelAnchor
+        {
+            int px;
+            int py;
+            size_t index;
+            bool growsUp;
+        };
+        std::vector<LabelAnchor> anchors;
         for (size_t k = 0; k < x.size() && k < y.size(); ++k) {
             if (!std::isfinite(x[k]) || !std::isfinite(y[k]) || !std::isfinite(base[k])) {
                 continue;
@@ -343,11 +375,6 @@ namespace {
             double center = x[k] + centerOffset;
             double top = barEndPoint(base[k], y[k], stacked);
             double labelValue = top;
-            if (location == L"center") {
-                labelValue = (base[k] + top) / 2.;
-            } else if (location == L"base") {
-                labelValue = base[k];
-            }
             double mappedLabel = dataMap.map(valueDim, labelValue);
             double mappedCenter = dataMap.map(positionDim, center);
             double pxData = horizontal ? mappedLabel : mappedCenter;
@@ -355,22 +382,31 @@ namespace {
             int px = 0;
             int py = 0;
             gc.toPixels(pxData, pyData, 0., px, py);
-            std::wstring text = labels[k % labels.size()];
+            // Alignment follows the on-screen direction of the bar: past its end
+            // ('end-outside') or just inside it ('end-inside').
+            bool growsUp = dataMap.map(valueDim, top) >= dataMap.map(valueDim, base[k]);
+            if (location == L"end-inside") {
+                growsUp = !growsUp;
+            }
+            anchors.push_back({ px, py, k, growsUp });
+        }
+        if (anchors.empty()) {
+            return;
+        }
+        gc.setupDirectDraw();
+        for (const LabelAnchor& anchor : anchors) {
+            std::wstring text = labels[anchor.index % labels.size()];
             if (useTex) {
                 text = texToUnicode(text);
             }
             RenderInterface::AlignmentFlag xAlign = RenderInterface::Mean;
             RenderInterface::AlignmentFlag yAlign = RenderInterface::Mean;
-            if (location == L"end") {
-                // Alignment follows the on-screen direction of the bar.
-                bool growsUp = dataMap.map(valueDim, top) >= dataMap.map(valueDim, base[k]);
-                if (horizontal) {
-                    xAlign = growsUp ? RenderInterface::Min : RenderInterface::Max;
-                } else {
-                    yAlign = growsUp ? RenderInterface::Min : RenderInterface::Max;
-                }
+            if (horizontal) {
+                xAlign = anchor.growsUp ? RenderInterface::Min : RenderInterface::Max;
+            } else {
+                yAlign = anchor.growsUp ? RenderInterface::Min : RenderInterface::Max;
             }
-            gc.putText(px, py, text, labelColor, xAlign, yAlign, font, 0.);
+            gc.putText(anchor.px, anchor.py, text, labelColor, xAlign, yAlign, font, 0.);
         }
         gc.releaseDirectDraw();
     }
@@ -442,6 +478,7 @@ GOBar::GOBar()
     addProperty(this, new GOSeriesIndexProperty, GO_SERIES_INDEX_PROPERTY_NAME_STR);
     addProperty(this, new GOOnOffProperty, GO_SHOW_BASE_LINE_PROPERTY_NAME_STR);
     addProperty(this, new GOScalarProperty, GO_NUM_PEERS_PROPERTY_NAME_STR, true, false);
+    addProperty(this, new GOScalarProperty, GO_PEER_INDEX_PROPERTY_NAME_STR, true, false);
     addProperty(this, new GOArrayOfProperty, GO_BAR_BASE_DATA_PROPERTY_NAME_STR, true, false);
     registerCommonProperties(this);
 
@@ -464,11 +501,11 @@ GOBar::GOBar()
     setRestrictedStringDefault(GO_LINE_STYLE_PROPERTY_NAME_STR, L"-");
     setScalarDoubleDefault(GO_LINE_WIDTH_PROPERTY_NAME_STR, 0.5);
     setRestrictedStringDefault(GO_CLIPPING_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR);
-    setRestrictedStringDefault(GO_LABEL_LOCATION_PROPERTY_NAME_STR, L"end");
+    setRestrictedStringDefault(GO_LABEL_LOCATION_PROPERTY_NAME_STR, L"end-outside");
     setRestrictedStringDefault(
         GO_LABEL_LOCATION_MODE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_AUTO_STR);
     setRestrictedStringColorDefault(
-        GO_LABEL_COLOR_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_AUTO_STR, 0., 0., 0.);
+        GO_LABEL_COLOR_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_COLORSPEC_STR, 0., 0., 0.);
     setRestrictedStringDefault(GO_LABEL_COLOR_MODE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_AUTO_STR);
     setStringDefault(GO_FONT_NAME_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_HELVETICA_STR);
     setScalarDoubleDefault(GO_FONT_SIZE_PROPERTY_NAME_STR, 10.);
@@ -490,6 +527,7 @@ GOBar::GOBar()
     setStringDefault(GO_Y_DATA_SOURCE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_EMPTY_STR);
     setRestrictedStringDefault(GO_SHOW_BASE_LINE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR);
     setScalarDoubleDefault(GO_NUM_PEERS_PROPERTY_NAME_STR, 1.);
+    setScalarDoubleDefault(GO_PEER_INDEX_PROPERTY_NAME_STR, 1.);
     static_cast<GOArrayOfProperty*>(findProperty(GO_LABELS_PROPERTY_NAME_STR))
         ->data(ArrayOf::stringArray(wstringVector(), Dimensions(1, 0)));
     auto* seriesIndex
@@ -514,8 +552,60 @@ GOBar::getType()
 void
 GOBar::updateState()
 {
+    // Labels inside the bars are white, outside black, while LabelColor is automatic.
+    if (hasChanged(GO_LABEL_COLOR_PROPERTY_NAME_STR)) {
+        toManual(GO_LABEL_COLOR_MODE_PROPERTY_NAME_STR);
+        clearChanged(GO_LABEL_COLOR_PROPERTY_NAME_STR);
+    }
+    if (hasChanged(GO_LABEL_LOCATION_PROPERTY_NAME_STR)) {
+        toManual(GO_LABEL_LOCATION_MODE_PROPERTY_NAME_STR);
+        if (isAuto(GO_LABEL_COLOR_MODE_PROPERTY_NAME_STR)) {
+            const double level
+                = stringCheck(GO_LABEL_LOCATION_PROPERTY_NAME_STR, L"end-inside") ? 1. : 0.;
+            setRestrictedStringColorDefault(GO_LABEL_COLOR_PROPERTY_NAME_STR,
+                GO_PROPERTY_VALUE_COLORSPEC_STR, level, level, level);
+            clearChanged(GO_LABEL_COLOR_PROPERTY_NAME_STR);
+        }
+        clearChanged(GO_LABEL_LOCATION_PROPERTY_NAME_STR);
+    }
     std::vector<double> x = numericVector(findArrayOfProperty(GO_X_DATA_PROPERTY_NAME_STR));
     std::vector<double> y = numericVector(findArrayOfProperty(GO_Y_DATA_PROPERTY_NAME_STR));
+    // CData repeats a color FaceColor on each bar while CDataMode is automatic.
+    if (hasChanged(GO_C_DATA_PROPERTY_NAME_STR) && !hasChanged(GO_C_DATA_MODE_PROPERTY_NAME_STR)) {
+        toManual(GO_C_DATA_MODE_PROPERTY_NAME_STR);
+    }
+    clearChanged(GO_C_DATA_PROPERTY_NAME_STR);
+    clearChanged(GO_C_DATA_MODE_PROPERTY_NAME_STR);
+    if (isAuto(GO_C_DATA_MODE_PROPERTY_NAME_STR)
+        && findStringProperty(GO_FACE_COLOR_PROPERTY_NAME_STR) == GO_PROPERTY_VALUE_COLORSPEC_STR) {
+        std::vector<double> color = static_cast<GORestrictedStringColorProperty*>(
+            findProperty(GO_FACE_COLOR_PROPERTY_NAME_STR))
+                                        ->colorSpec();
+        size_t rows = y.size();
+        ArrayOf current(findArrayOfProperty(GO_C_DATA_PROPERTY_NAME_STR));
+        bool same = current.dataClass() == NLS_DOUBLE && current.rows() == rows
+            && current.columns() == 3 && color.size() >= 3;
+        if (same) {
+            const double* values = static_cast<const double*>(current.dataPointer());
+            for (size_t k = 0; same && k < rows; ++k) {
+                same = values[k] == color[0] && values[k + rows] == color[1]
+                    && values[k + 2 * rows] == color[2];
+            }
+        }
+        if (!same && color.size() >= 3) {
+            double* values = static_cast<double*>(
+                ArrayOf::allocateArrayOf(NLS_DOUBLE, rows * 3, stringVector(), false));
+            for (size_t k = 0; k < rows; ++k) {
+                values[k] = color[0];
+                values[k + rows] = color[1];
+                values[k + 2 * rows] = color[2];
+            }
+            static_cast<GOArrayOfProperty*>(findProperty(GO_C_DATA_PROPERTY_NAME_STR))
+                ->data(ArrayOf(NLS_DOUBLE, Dimensions(rows, 3), values));
+            clearChanged(GO_C_DATA_PROPERTY_NAME_STR);
+            limitsDirty = true;
+        }
+    }
     if (y.empty()) {
         setArray(this, GO_X_END_POINTS_PROPERTY_NAME_STR, std::vector<double> {});
         setArray(this, GO_Y_END_POINTS_PROPERTY_NAME_STR, std::vector<double> {});
@@ -536,7 +626,7 @@ GOBar::updateState()
     bool stacked = findStringProperty(GO_BAR_LAYOUT_PROPERTY_NAME_STR) == L"stacked";
     int peers = std::max(
         1, static_cast<int>(std::round(findScalarDoubleProperty(GO_NUM_PEERS_PROPERTY_NAME_STR))));
-    int index = std::min(seriesIndex(this), peers);
+    int index = std::min(peerIndex(this), peers);
     double barWidth = std::max(0., findScalarDoubleProperty(GO_BAR_WIDTH_PROPERTY_NAME_STR));
     double groupWidth = findScalarDoubleProperty(GO_GROUP_WIDTH_PROPERTY_NAME_STR);
     if (isAuto(GO_GROUP_WIDTH_MODE_PROPERTY_NAME_STR)) {
@@ -569,7 +659,8 @@ GOBar::updateState()
         GO_BAR_BASE_DATA_PROPERTY_NAME_STR, GO_BAR_LAYOUT_PROPERTY_NAME_STR,
         GO_BAR_WIDTH_PROPERTY_NAME_STR, GO_GROUP_WIDTH_PROPERTY_NAME_STR,
         GO_GROUP_WIDTH_MODE_PROPERTY_NAME_STR, GO_NUM_PEERS_PROPERTY_NAME_STR,
-        GO_BASE_VALUE_PROPERTY_NAME_STR, GO_SERIES_INDEX_PROPERTY_NAME_STR });
+        GO_PEER_INDEX_PROPERTY_NAME_STR, GO_BASE_VALUE_PROPERTY_NAME_STR,
+        GO_SERIES_INDEX_PROPERTY_NAME_STR });
 }
 //=============================================================================
 void
@@ -591,7 +682,7 @@ GOBar::paintMe(RenderInterface& gc)
     bool stacked = findStringProperty(GO_BAR_LAYOUT_PROPERTY_NAME_STR) == L"stacked";
     int peers = std::max(
         1, static_cast<int>(std::round(findScalarDoubleProperty(GO_NUM_PEERS_PROPERTY_NAME_STR))));
-    int index = std::min(seriesIndex(this), peers);
+    int index = std::min(peerIndex(this), peers);
     double barWidth = std::max(0., findScalarDoubleProperty(GO_BAR_WIDTH_PROPERTY_NAME_STR));
     double groupWidth = findScalarDoubleProperty(GO_GROUP_WIDTH_PROPERTY_NAME_STR);
     double span = barWidth;
@@ -630,6 +721,8 @@ GOBar::paintMe(RenderInterface& gc)
     std::vector<double> rights;
     std::vector<double> bases;
     std::vector<double> tops;
+    std::vector<size_t> kept;
+    kept.reserve(n);
     lefts.reserve(n);
     rights.reserve(n);
     bases.reserve(n);
@@ -644,6 +737,7 @@ GOBar::paintMe(RenderInterface& gc)
         rights.push_back(center + half);
         bases.push_back(base[k]);
         tops.push_back(barEndPoint(base[k], y[k], stacked));
+        kept.push_back(k);
     }
     // Position runs along y for horizontal bars, values along x.
     const GOAxisDataMap dataMap(getParentAxis());
@@ -673,7 +767,29 @@ GOBar::paintMe(RenderInterface& gc)
             corners.push_back(tops[k]);
         }
     }
-    if (!gc.rectBatch(corners, faceColor, edgeColor, lineWidth)) {
+    bool faceFlat
+        = findStringProperty(GO_FACE_COLOR_PROPERTY_NAME_STR) == GO_PROPERTY_VALUE_FLAT_STR;
+    bool edgeFlat
+        = findStringProperty(GO_EDGE_COLOR_PROPERTY_NAME_STR) == GO_PROPERTY_VALUE_FLAT_STR;
+    if (faceFlat || edgeFlat) {
+        // one color per bar: each bar is drawn on its own
+        std::vector<std::vector<double>> colors = flatBarColors(this, n);
+        double faceAlpha = scalarValue(this, GO_FACE_ALPHA_PROPERTY_NAME_STR, 1.);
+        double edgeAlpha = scalarValue(this, GO_EDGE_ALPHA_PROPERTY_NAME_STR, 1.);
+        for (size_t k = 0; k < lefts.size(); ++k) {
+            std::vector<double> face = faceColor;
+            std::vector<double> edge = edgeColor;
+            if (faceFlat) {
+                face = colors[kept[k]];
+                appendAlpha(face, faceAlpha);
+            }
+            if (edgeFlat) {
+                edge = colors[kept[k]];
+                appendAlpha(edge, edgeAlpha);
+            }
+            drawBar(gc, horizontal, lefts[k], rights[k], bases[k], tops[k], face, edge);
+        }
+    } else if (!gc.rectBatch(corners, faceColor, edgeColor, lineWidth)) {
         for (size_t k = 0; k < lefts.size(); ++k) {
             drawBar(gc, horizontal, lefts[k], rights[k], bases[k], tops[k], faceColor, edgeColor);
         }
@@ -770,11 +886,35 @@ GOBar::barLimits(const LimitsRange* range)
     if (range && !anyVisible) {
         return {};
     }
-    if (horizontal) {
-        return { valueMin, valueMax, posMin, posMax, 0., 0., 0., 1., 1., 1. };
-    } else {
-        return { posMin, posMax, valueMin, valueMax, 0., 0., 0., 1., 1., 1. };
+    // CData indexing the colormap drives CLim
+    double cmin = 0.;
+    double cmax = 1.;
+    ArrayOf cdata(findArrayOfProperty(GO_C_DATA_PROPERTY_NAME_STR));
+    if (!cdata.isEmpty() && !IsMarkerRGBCData(cdata, n)) {
+        cdata.promoteType(NLS_DOUBLE);
+        cmin = ArrayOfMin(cdata);
+        cmax = ArrayOfMax(cdata);
     }
+    if (horizontal) {
+        return { valueMin, valueMax, posMin, posMax, 0., 0., cmin, cmax, 1., 1. };
+    } else {
+        return { posMin, posMax, valueMin, valueMax, 0., 0., cmin, cmax, 1., 1. };
+    }
+}
+//=============================================================================
+double
+GOBar::positionMargin()
+{
+    // the limits pass the outer bar edges by 0.8 of the step, or 0.8 of a bar slot when grouped
+    double step = minPositiveStep(numericVector(findArrayOfProperty(GO_X_DATA_PROPERTY_NAME_STR)));
+    double groupWidth = findScalarDoubleProperty(GO_GROUP_WIDTH_PROPERTY_NAME_STR);
+    int peers = std::max(
+        1, static_cast<int>(std::round(findScalarDoubleProperty(GO_NUM_PEERS_PROPERTY_NAME_STR))));
+    bool grouped = findStringProperty(GO_BAR_LAYOUT_PROPERTY_NAME_STR) == L"grouped";
+    if (grouped && peers > 1) {
+        return 0.8 * groupWidth / static_cast<double>(peers) * step;
+    }
+    return 0.8 * step;
 }
 //=============================================================================
 } // namespace Nelson

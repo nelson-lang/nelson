@@ -251,6 +251,7 @@
         <td>Mode de sélection pour XData : &apos;manual&apos; ou &apos;auto&apos;.</td>
       </tr>
     </table>
+    <p>Des coordonnees datetime, duration ou categorical mettent l'axe correspondant dans ce mode; les donnees de l'objet le long de cet axe se relisent alors en valeurs datetime, duration ou categorical.</p>
   </description>
   <used_function />
   <bibliography />

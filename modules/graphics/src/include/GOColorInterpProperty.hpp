@@ -16,7 +16,7 @@ namespace Nelson {
 class GOColorInterpProperty : public GORestrictedStringColorProperty
 {
 public:
-    GOColorInterpProperty();
+    explicit GOColorInterpProperty(bool withAuto = false);
     ~GOColorInterpProperty() override = default;
 };
 //=============================================================================

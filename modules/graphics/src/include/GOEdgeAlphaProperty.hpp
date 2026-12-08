@@ -16,7 +16,7 @@ namespace Nelson {
 class GOEdgeAlphaProperty : public GORestrictedStringScalarProperty
 {
 public:
-    GOEdgeAlphaProperty();
+    explicit GOEdgeAlphaProperty(bool withTexturemap = false);
     ~GOEdgeAlphaProperty() override = default;
 };
 //=============================================================================

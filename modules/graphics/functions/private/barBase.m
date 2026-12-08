@@ -86,20 +86,10 @@ function [x, y, labels, displayNames, isDate, isCategoricalAxis, args] = parseAr
     x = 1:size(y, 1);
   else
     [x, labels, isDate] = positionVector(args{1});
-    isCategoricalAxis = iscategorical(args{1}) || isstring(args{1});
+    isCategoricalAxis = iscategorical(args{1}) || isstring(args{1}) || iscellstr(args{1});
     y = numericMatrixForPositions(args{2}, 'Y', x);
-    if iscategorical(args{1})
-      [x, y] = orderCategoricalBars(x, y);
-    end
   end
   args = {};
-end
-%=============================================================================
-function [x, y] = orderCategoricalBars(x, y)
-  % Place bars in category order: sort by category code so positions become
-  % 1:N and Y is reordered to match categories(), as expected.
-  [x, perm] = sort(x(:).');
-  y = y(perm, :);
 end
 %=============================================================================
 function [x, y, labels, displayNames, isDate, isCategoricalAxis, args] = parseTableBarArguments(args)
@@ -108,7 +98,6 @@ function [x, y, labels, displayNames, isDate, isCategoricalAxis, args] = parseTa
   if isempty(args)
     error('Nelson:graphics:tableVariableExpected', 'Table variable arguments expected.');
   end
-  xIsCategorical = false;
   isCategoricalAxis = false;
   isDate = false;
   if numel(args) >= 2 && isTableVariableSelector(tbl, args{2})
@@ -119,8 +108,7 @@ function [x, y, labels, displayNames, isDate, isCategoricalAxis, args] = parseTa
       error('Nelson:graphics:unrecognizedTableVariable', 'Unrecognized table variable.');
     end
     xValue = tbl.(xNames{1});
-    xIsCategorical = iscategorical(xValue);
-    isCategoricalAxis = xIsCategorical || isstring(xValue);
+    isCategoricalAxis = iscategorical(xValue) || isstring(xValue) || iscellstr(xValue);
     [x, labels, isDate] = positionVector(xValue);
   else
     yNames = graphicsTableVariableNames(tbl, args{1});
@@ -132,9 +120,6 @@ function [x, y, labels, displayNames, isDate, isCategoricalAxis, args] = parseTa
   displayNames = yNames;
   if isempty(x)
     x = 1:size(y, 1);
-  end
-  if xIsCategorical
-    [x, y] = orderCategoricalBars(x, y);
   end
 end
 %=============================================================================
@@ -237,9 +222,8 @@ function [x, labels, isDate] = positionVector(value)
     return
   end
   if iscategorical(value)
-    % Labels follow the category order (as returned by categories()), not the
-    % data order. Bars are positioned at the category codes so the caller can
-    % reorder Y into category order (see orderCategoricalBars).
+    % Labels follow the category order (as returned by categories()); each
+    % bar stands at the code of its category, in the order of the data.
     cats = categories(value);
     labels = cats(:).';
     x = double(value(:).');
@@ -275,7 +259,7 @@ function h = createBars(parent, orientation, x, y, displayNames, width, mode, co
     end
     constructorArgs = {'Parent', parent, 'XData', x, 'YData', y(:, seriesIndex).', ...
       'BarLayout', mode, 'BarWidth', width, 'BaseValue', baseValue, ...
-      'NumPeers', nSeries, 'SeriesIndex', seriesIndex, 'BarBaseData', baseData.'};
+      'NumPeers', nSeries, 'PeerIndex', seriesIndex, 'BarBaseData', baseData.'};
     if strcmp(orientation, 'horizontal')
       constructorArgs = [constructorArgs, {'Horizontal', 'on'}];
     end
@@ -355,6 +339,15 @@ function applyBarAxesState(parent, orientation, x, labels, isHeld, isCategorical
   if isempty(ax)
     return
   end
+  if isCategoricalAxis && ~isempty(labels)
+    % a categorical ruler keeps its ticks and labels automatic
+    if strcmp(orientation, 'horizontal')
+      __axis_categorical__(ax, 'y', labels);
+    else
+      __axis_categorical__(ax, 'x', labels);
+    end
+    return
+  end
   useBarTicks = ~isempty(labels) || (~isHeld && shouldUseBarTicks(x));
   if strcmp(orientation, 'horizontal')
     if useBarTicks
@@ -369,13 +362,6 @@ function applyBarAxesState(parent, orientation, x, labels, isHeld, isCategorical
     end
     if ~isempty(labels)
       ax.XTickLabel = labels;
-    end
-  end
-  if isCategoricalAxis && ~isempty(labels)
-    if strcmp(orientation, 'horizontal')
-      __axis_categorical__(ax, 'y', labels);
-    else
-      __axis_categorical__(ax, 'x', labels);
     end
   end
 end

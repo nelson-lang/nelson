@@ -37,6 +37,7 @@
     <p>
       <b>contourc</b> calcule la matrice de contours utilisée par les fonctions de trace, sans créer de figure, d&apos;axes ou d&apos;objet graphique.</p>
     <p>Chaque segment commence par une colonne d&apos;en-tête. La première ligne contient le niveau et la deuxième le nombre de points. Les colonnes suivantes contiennent les coordonnées x et y.</p>
+    <p>La ou une ligne passe par un point de la grille (au niveau exact, ou a l&apos;arrondi pres), ce point figure une fois ; la ContourMatrix d&apos;un objet contour le contient deux fois.</p>
   </description>
   <examples>
     <example_item>

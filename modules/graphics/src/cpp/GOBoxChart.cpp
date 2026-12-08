@@ -33,6 +33,11 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#ifdef NELSON_WITHOUT_RANDOM_MODULE
+#include <random>
+#else
+#include "SimdTwisterDraws.hpp"
+#endif
 //=============================================================================
 namespace Nelson {
 //=============================================================================
@@ -40,6 +45,8 @@ namespace {
     //=============================================================================
     static const std::vector<std::wstring> ORIENTATION_VALUES = { L"vertical", L"horizontal" };
     static const std::vector<std::wstring> COLOR_GROUP_LAYOUT_VALUES = { L"grouped", L"overlaid" };
+    // Outline width, in points, of the outlier markers.
+    constexpr double BOX_CHART_OUTLIER_LINE_WIDTH = 1.0;
     //=============================================================================
     static std::vector<double>
     defaultSeriesColor()
@@ -97,17 +104,9 @@ namespace {
     static std::vector<double>
     colorOrderColor(GOAxis* axis, double seriesIndex)
     {
-        if (!axis || !std::isfinite(seriesIndex) || seriesIndex < 1) {
-            return defaultSeriesColor();
-        }
-        std::vector<double> colorOrder(
-            axis->findVectorDoubleProperty(GO_COLOR_ORDER_PROPERTY_NAME_STR));
-        size_t rows = colorOrder.size() / 3;
-        if (rows == 0) {
-            return defaultSeriesColor();
-        }
-        size_t row = (static_cast<size_t>(seriesIndex) - 1) % rows;
-        return { colorOrder[row * 3], colorOrder[row * 3 + 1], colorOrder[row * 3 + 2] };
+        std::vector<double> color
+            = axis ? axis->colorOrderColor(seriesIndex) : std::vector<double>();
+        return color.size() == 3 ? color : defaultSeriesColor();
     }
     //=============================================================================
     static double
@@ -169,7 +168,8 @@ namespace {
         if (peers <= 1 || isColorGroupOverlaid(object)) {
             return 0.;
         }
-        double index = std::min(static_cast<double>(peers), std::max(1., seriesIndexValue(object)));
+        double index = std::min(static_cast<double>(peers),
+            std::max(1., object->findScalarDoubleProperty(GO_PEER_INDEX_PROPERTY_NAME_STR)));
         double peersCount = static_cast<double>(peers);
         double groupWidth = colorGroupWidthValue(object) * unitWidth;
         double groupStep = groupWidth / peersCount;
@@ -330,6 +330,8 @@ namespace {
         if (values.empty()) {
             return {};
         }
+        // the outliers keep the order of the data, which their jitter draws follow
+        const std::vector<double> dataOrder(values);
         std::sort(values.begin(), values.end());
         BoxChartStats stats;
         stats.valid = true;
@@ -351,7 +353,7 @@ namespace {
                 }
             }
         }
-        for (double value : values) {
+        for (double value : dataOrder) {
             if (value < stats.whiskerLow || value > stats.whiskerHigh) {
                 stats.outliers.push_back(value);
             }
@@ -522,11 +524,26 @@ namespace {
         return !clipped || withinAxisLimits(axis, x, y);
     }
     //=============================================================================
-    static double
-    jitterOffset(size_t index, double width)
+    // Outlier offsets of one box: a 'simdTwister' stream of seed 0, restarted for each
+    // box, moves the k-th outlier by (u(k) - 0.5) times half the box width.
+    static std::vector<double>
+    outlierJitterOffsets(size_t count, double width)
     {
-        double pattern = static_cast<double>(static_cast<int>(index % 7) - 3) / 3.;
-        return pattern * width * 0.25;
+        std::vector<double> offsets;
+#ifndef NELSON_WITHOUT_RANDOM_MODULE
+        offsets = simdTwisterDraws(0, { { count, false } })[0];
+#else
+        std::mt19937 engine(0);
+        std::uniform_real_distribution<double> uniform(0., 1.);
+        offsets.resize(count);
+        for (double& offset : offsets) {
+            offset = uniform(engine);
+        }
+#endif
+        for (double& offset : offsets) {
+            offset = (offset - 0.5) * width / 2.;
+        }
+        return offsets;
     }
     //=============================================================================
     static void
@@ -617,7 +634,7 @@ namespace {
     drawVerticalBox(RenderInterface& gc, const GOAxisDataMap& dataMap, const BoxChartItem& item,
         double boxWidth, double capWidth, bool notch, const std::vector<double>& faceColor,
         const std::vector<double>& edgeColor, const std::vector<double>& medianColor,
-        const std::vector<double>& whiskerColor)
+        const std::vector<double>& whiskerColor, const std::wstring& whiskerLineStyle)
     {
         double half = boxWidth / 2.;
         double capHalf = capWidth / 2.;
@@ -687,6 +704,7 @@ namespace {
         }
         if (isDrawableColor(whiskerColor)) {
             gc.color(whiskerColor);
+            gc.setLineStyle(whiskerLineStyle);
             if (whiskerAbove) {
                 gc.line(position, q3, 0., position, whiskerHigh, 0.);
                 gc.line(capLow, whiskerHigh, 0., capHigh, whiskerHigh, 0.);
@@ -702,7 +720,7 @@ namespace {
     drawHorizontalBox(RenderInterface& gc, const GOAxisDataMap& dataMap, const BoxChartItem& item,
         double boxWidth, double capWidth, bool notch, const std::vector<double>& faceColor,
         const std::vector<double>& edgeColor, const std::vector<double>& medianColor,
-        const std::vector<double>& whiskerColor)
+        const std::vector<double>& whiskerColor, const std::wstring& whiskerLineStyle)
     {
         double half = boxWidth / 2.;
         double capHalf = capWidth / 2.;
@@ -772,6 +790,7 @@ namespace {
         }
         if (isDrawableColor(whiskerColor)) {
             gc.color(whiskerColor);
+            gc.setLineStyle(whiskerLineStyle);
             if (whiskerAbove) {
                 gc.line(q3, position, 0., whiskerHigh, position, 0.);
                 gc.line(whiskerHigh, capLow, 0., whiskerHigh, capHigh, 0.);
@@ -862,6 +881,7 @@ GOBoxChart::GOBoxChart()
     addProperty(this, new GOArrayOfProperty, GO_USER_DATA_PROPERTY_NAME_STR);
     addProperty(this, new GOSeriesIndexProperty, GO_SERIES_INDEX_PROPERTY_NAME_STR);
     addProperty(this, new GOScalarProperty, GO_NUM_PEERS_PROPERTY_NAME_STR, true, false);
+    addProperty(this, new GOScalarProperty, GO_PEER_INDEX_PROPERTY_NAME_STR, true, false);
     addProperty(this, new GOLazyDecoratorProperty(GODecoratorKind::DataTipTemplate),
         GO_DATA_TIP_TEMPLATE_PROPERTY_NAME_STR, false);
 
@@ -914,6 +934,7 @@ GOBoxChart::GOBoxChart()
     seriesIndex->setValue(1.);
     seriesIndex->clearModified();
     setScalarDoubleDefault(GO_NUM_PEERS_PROPERTY_NAME_STR, 1.);
+    setScalarDoubleDefault(GO_PEER_INDEX_PROPERTY_NAME_STR, 1.);
     clearAllChanged();
     sortProperties();
 }
@@ -998,7 +1019,7 @@ GOBoxChart::updateState()
         GO_BOX_EDGE_COLOR_MODE_PROPERTY_NAME_STR, GO_BOX_MEDIAN_LINE_COLOR_MODE_PROPERTY_NAME_STR,
         GO_CAP_WIDTH_MODE_PROPERTY_NAME_STR, GO_MARKER_COLOR_MODE_PROPERTY_NAME_STR,
         GO_COLOR_GROUP_WIDTH_MODE_PROPERTY_NAME_STR, GO_SERIES_INDEX_PROPERTY_NAME_STR,
-        GO_NUM_PEERS_PROPERTY_NAME_STR });
+        GO_NUM_PEERS_PROPERTY_NAME_STR, GO_PEER_INDEX_PROPERTY_NAME_STR });
 }
 //=============================================================================
 void
@@ -1031,16 +1052,18 @@ GOBoxChart::paintMe(RenderInterface& gc)
     bool notch = findStringProperty(GO_NOTCH_PROPERTY_NAME_STR) == GO_PROPERTY_VALUE_ON_STR;
     double positionOffset = colorGroupOffset(this, unitWidth);
     const GOAxisDataMap dataMap(getParentAxis());
+    const std::wstring whiskerLineStyle
+        = findStringProperty(GO_WHISKER_LINE_STYLE_PROPERTY_NAME_STR);
     gc.lineWidth(width);
     for (const BoxChartItem& item : items) {
         BoxChartItem drawItem = shiftedItem(item, positionOffset);
         gc.setLineStyle(L"-");
         if (horizontal) {
             drawHorizontalBox(gc, dataMap, drawItem, boxWidth, capWidth, notch, faceColor,
-                edgeColor, medianColor, whiskerColor);
+                edgeColor, medianColor, whiskerColor, whiskerLineStyle);
         } else {
             drawVerticalBox(gc, dataMap, drawItem, boxWidth, capWidth, notch, faceColor, edgeColor,
-                medianColor, whiskerColor);
+                medianColor, whiskerColor, whiskerLineStyle);
         }
     }
     if (!isDrawableColor(markerColor)) {
@@ -1057,8 +1080,11 @@ GOBoxChart::paintMe(RenderInterface& gc)
     std::vector<point> markerPixels;
     for (const BoxChartItem& item : items) {
         BoxChartItem drawItem = shiftedItem(item, positionOffset);
+        const std::vector<double> offsets = jitter
+            ? outlierJitterOffsets(item.stats.outliers.size(), boxWidth)
+            : std::vector<double>(item.stats.outliers.size(), 0.);
         for (size_t k = 0; k < item.stats.outliers.size(); ++k) {
-            double offset = jitter ? jitterOffset(k, boxWidth) : 0.;
+            double offset = offsets[k];
             double x = horizontal ? item.stats.outliers[k] : drawItem.position + offset;
             double y = horizontal ? drawItem.position + offset : item.stats.outliers[k];
             double px = 0.;
@@ -1071,8 +1097,10 @@ GOBoxChart::paintMe(RenderInterface& gc)
     if (markerPixels.empty()) {
         return;
     }
+    // the outlier markers keep their own thin outline, whatever LineWidth the boxes take
+    const double markerLineWidth = BOX_CHART_OUTLIER_LINE_WIDTH;
     gc.setupDirectDraw();
-    gc.lineWidth(width);
+    gc.lineWidth(markerLineWidth);
     gc.setLineStyle(L"-");
     double markerSize = findScalarDoubleProperty(GO_MARKER_SIZE_PROPERTY_NAME_STR);
     std::vector<double> ux;
@@ -1086,10 +1114,10 @@ GOBoxChart::paintMe(RenderInterface& gc)
     // One batched primitive (RenderWeb) for the outlier markers; Qt/OpenGL return
     // false and the per-point loop runs.
     if (!DrawSymbolBatchUniform(
-            gc, marker, ux, uy, markerSize, markerColor, { -1., -1., -1. }, width)) {
+            gc, marker, ux, uy, markerSize, markerColor, { -1., -1., -1. }, markerLineWidth)) {
         for (const point& markerPixel : markerPixels) {
             DrawSymbol(gc, marker, markerPixel.x, markerPixel.y, 0., markerSize, markerColor,
-                { -1., -1., -1. }, width);
+                { -1., -1., -1. }, markerLineWidth);
         }
     }
     gc.releaseDirectDraw();

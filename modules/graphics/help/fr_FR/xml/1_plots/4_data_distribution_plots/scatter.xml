@@ -67,6 +67,7 @@
     <p />
     <p />
     <p>Voir <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.scatter.properties">proprietes de scatter</link> pour la liste complète des propriétés.</p>
+    <p>Des coordonnees datetime, duration ou categorical mettent l'axe correspondant dans ce mode; les donnees de l'objet le long de cet axe se relisent alors en valeurs datetime, duration ou categorical.</p>
   </description>
   <used_function />
   <bibliography />

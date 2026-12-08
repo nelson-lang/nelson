@@ -60,7 +60,7 @@ namespace {
     {
     public:
         GOContourEdgeColorProperty(GraphicsObject* owner, const std::wstring& twinName)
-            : m_owner(owner), m_twinName(twinName)
+            : GOColorInterpProperty(true), m_owner(owner), m_twinName(twinName)
         {
         }
         void
@@ -82,7 +82,10 @@ namespace {
     class GOContourFaceColorProperty : public GOColorInterpProperty
     {
     public:
-        GOContourFaceColorProperty(GraphicsObject* owner) : m_owner(owner) { }
+        GOContourFaceColorProperty(GraphicsObject* owner)
+            : GOColorInterpProperty(true), m_owner(owner)
+        {
+        }
         void
         set(ArrayOf value) override
         {
@@ -230,6 +233,8 @@ GOContour::setupDefaults()
     setRestrictedStringDefault(GO_BUSY_ACTION_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_QUEUE_STR);
     setRestrictedStringDefault(GO_INTERRUPTIBLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR);
     initializeCommonProperties(this);
+    // the default label color does not show the labels
+    clearChanged(GO_LABEL_COLOR_PROPERTY_NAME_STR);
 }
 //=============================================================================
 void
@@ -254,6 +259,11 @@ GOContour::updateState()
     }
     if (hasChanged(GO_TEXT_STEP_PROPERTY_NAME_STR)) {
         toManual(GO_TEXT_STEP_MODE_PROPERTY_NAME_STR);
+    }
+    // setting a label color shows the labels
+    if (hasChanged(GO_LABEL_COLOR_PROPERTY_NAME_STR)) {
+        setRestrictedStringDefault(GO_SHOW_TEXT_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR);
+        clearChanged(GO_LABEL_COLOR_PROPERTY_NAME_STR);
     }
     ArrayOf zData(findArrayOfProperty(GO_Z_DATA_PROPERTY_NAME_STR));
     if (!zData.isNumeric() || zData.isEmpty()) {
@@ -298,11 +308,16 @@ GOContour::updateState()
     // An unset LevelStep reports the round step of the data range, whatever
     // LevelList holds. data() plus clearModified() publishes the value without
     // switching to manual mode.
-    if (!stringCheck(GO_LEVEL_STEP_MODE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_MANUAL_STR)) {
+    // It is computed once per ZData array: getLimits() calls updateState() on every
+    // layout pass.
+    if (stringCheck(GO_LEVEL_STEP_MODE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_MANUAL_STR)) {
+        m_levelStepZ = ArrayOf();
+    } else if (!sameStorage(zStored, m_levelStepZ)) {
         GOScalarProperty* stepProperty
             = static_cast<GOScalarProperty*>(findProperty(GO_LEVEL_STEP_PROPERTY_NAME_STR));
         stepProperty->data(defaultContourLevelStep(zData));
         stepProperty->clearModified();
+        m_levelStepZ = zStored;
     }
 
     std::vector<double> levels;
@@ -337,6 +352,10 @@ GOContour::updateState()
             levels.clear();
         } else {
             double lvl1 = std::ceil(min_val / levelStep) * levelStep;
+            // A level at the minimum only touches the data: the first line is one step above.
+            if (lvl1 <= min_val) {
+                lvl1 += levelStep;
+            }
             double lvl2 = std::floor(max_val / levelStep) * levelStep;
             if (lvl1 >= lvl2) {
                 indexType rows = zData.rows();
@@ -546,7 +565,8 @@ namespace {
         if (cp->isEqual(GO_PROPERTY_VALUE_NONE_STR)) {
             return false;
         }
-        if (cp->isEqual(GO_PROPERTY_VALUE_FLAT_STR) || cp->isEqual(GO_PROPERTY_VALUE_INTERP_STR)) {
+        if (cp->isEqual(GO_PROPERTY_VALUE_FLAT_STR) || cp->isEqual(GO_PROPERTY_VALUE_INTERP_STR)
+            || cp->isEqual(GO_PROPERTY_VALUE_AUTO_STR)) {
             color = colormapColor(fp, zValue, alpha);
         } else {
             color = cp->colorSpec();
@@ -1101,7 +1121,8 @@ GOContour::paintMe(RenderInterface& gc)
         double edgeAlpha = findScalarDoubleProperty(GO_EDGE_ALPHA_PROPERTY_NAME_STR);
         for (int i = (int)contourLines.size() - 1; i >= 0; i--) {
             contourLineSet cset(contourLines[i]);
-            if (stringCheck(GO_EDGE_COLOR_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_FLAT_STR)) {
+            if (stringCheck(GO_EDGE_COLOR_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_FLAT_STR)
+                || stringCheck(GO_EDGE_COLOR_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_AUTO_STR)) {
                 selectColorForRendering(gc, zValues[i], edgeAlpha);
             } else {
                 std::vector<double> color = lc->colorSpec();
@@ -1280,8 +1301,12 @@ GOContour::getLimits()
     cMin = zMin;
     cMax = zMax;
     // A single level spans [level - 1, level + 1]: a degenerate color range would push its
-    // line to the colormap extreme.
-    if (cMin == cMax) {
+    // line to the colormap extreme. Without any drawn level, the empty [1 0] range leaves
+    // the axes CLim at its default.
+    if (!levelFound) {
+        cMin = 1.;
+        cMax = 0.;
+    } else if (cMin == cMax) {
         cMin -= 1.;
         cMax += 1.;
     }

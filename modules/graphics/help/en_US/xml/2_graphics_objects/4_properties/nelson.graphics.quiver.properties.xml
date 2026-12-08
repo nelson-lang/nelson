@@ -14,7 +14,7 @@
       </tr>
       <tr>
         <td><b>AlignVertexCenters</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
+        <td>'on' moves the vertices to pixel centers in a 2-D view, so horizontal and vertical edges are drawn sharp. Default: 'off'.</td>
         <td>Type: on/off value. Supported values: 'on', 'off', true, or false.</td>
       </tr>
       <tr>
@@ -59,7 +59,7 @@
       </tr>
       <tr>
         <td><b>Clipping</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
+        <td>'on' cuts the arrows at the axes limits; 'off' draws them whole, past the limits.</td>
         <td>Type: text scalar or character row vector. Supported values: 'on', 'off'.</td>
       </tr>
       <tr>
@@ -69,7 +69,7 @@
       </tr>
       <tr>
         <td><b>ColorMode</b></td>
-        <td>'auto' lets Nelson recompute the paired property; 'manual' preserves the assigned value.</td>
+        <td>'auto': the color follows the axes ColorOrder at SeriesIndex; setting Color makes it 'manual'.</td>
         <td>Type: text scalar or character row vector. Supported values: 'auto', 'manual'.</td>
       </tr>
       <tr>
@@ -119,7 +119,7 @@
       </tr>
       <tr>
         <td><b>LineStyleMode</b></td>
-        <td>'auto' lets Nelson recompute the paired property; 'manual' preserves the assigned value.</td>
+        <td>'auto': the line style follows the axes LineStyleOrder; setting LineStyle makes it 'manual'.</td>
         <td>Type: text scalar or character row vector. Supported values: 'auto', 'manual'.</td>
       </tr>
       <tr>
@@ -154,7 +154,7 @@
       </tr>
       <tr>
         <td><b>MaxHeadSize</b></td>
-        <td>recomputes geometry, limits, or layout.</td>
+        <td>recomputes geometry, limits, or layout. All heads have the same length, 0.33 * MaxHeadSize times the largest extent of the arrows, but at most 1.65 * MaxHeadSize times their own arrow. The barbs open to a quarter of the head length on each side. The barbs count in the automatic limits.</td>
         <td>Type: finite numeric scalar. Supported values: finite scalar value.</td>
       </tr>
       <tr>
@@ -184,12 +184,12 @@
       </tr>
       <tr>
         <td><b>SeriesIndex</b></td>
-        <td>updates the stored object state.</td>
+        <td>Index into the axes ColorOrder that gives the automatic Color. Each new quiver takes the next index, even when its color is given explicitly.</td>
         <td>Type: integer scalar or numeric vector. Supported values: finite integer value, finite numeric value, or vector required by the property.</td>
       </tr>
       <tr>
         <td><b>ShowArrowHead</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
+        <td>updates rendered output on the next graphics refresh. A marker in the line spec of quiver or quiver3 sets it to 'off'.</td>
         <td>Type: on/off value. Supported values: 'on', 'off', true, or false.</td>
       </tr>
       <tr>
@@ -209,7 +209,7 @@
       </tr>
       <tr>
         <td><b>UDataSource</b></td>
-        <td>updates the stored object state.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
@@ -224,7 +224,7 @@
       </tr>
       <tr>
         <td><b>VDataSource</b></td>
-        <td>updates the stored object state.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
@@ -239,7 +239,7 @@
       </tr>
       <tr>
         <td><b>WDataSource</b></td>
-        <td>updates the stored object state.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
@@ -254,7 +254,7 @@
       </tr>
       <tr>
         <td><b>XDataSource</b></td>
-        <td>updates the stored object state.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
@@ -269,7 +269,7 @@
       </tr>
       <tr>
         <td><b>YDataSource</b></td>
-        <td>updates the stored object state.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
@@ -279,7 +279,7 @@
       </tr>
       <tr>
         <td><b>ZDataSource</b></td>
-        <td>updates the stored object state.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
     </table>
