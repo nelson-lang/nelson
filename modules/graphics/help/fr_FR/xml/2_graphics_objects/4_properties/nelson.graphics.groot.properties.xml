@@ -24,7 +24,7 @@
       </tr>
       <tr>
         <td><b>CommandWindowSize</b></td>
-        <td>rapporte la taille de la fenêtre de commande utilisée pour la mise en page de l&apos;affichage.</td>
+        <td>indique la taille de la fenetre de commande; conservee pour compatibilite, elle ne change pas l'affichage.</td>
         <td>Type: vecteur numérique à deux éléments en lecture seule. Valeurs prises en charge: [colonnes lignes] en caractères.</td>
       </tr>
       <tr>

@@ -39,6 +39,8 @@ function varargout = text(varargin)
   if isempty(parent)
     parent = currentAxesForText();
   end
+  % a datetime, duration or categorical position is placed at its number
+  [inputArguments(1:2), typedAxes] = typedAxisInputs(parent, inputArguments(1:2), {'x', 'y'});
 
   if isnumeric(inputArguments{1})
     x = inputArguments{1};
@@ -84,6 +86,7 @@ function varargout = text(varargin)
   for (i = 1:numel(x))
     H = [H, __text__('Parent', parent, 'Position', [x(i), y(i), z(i)], 'String', labelArray{i}, inputArguments{1:end})];
   end
+  applyTypedAxes(parent, typedAxes);
   if (nargout == 1)
     varargout{1} = H;
   end
@@ -111,6 +114,9 @@ function ax = currentAxesForText()
   ax = gca();
   if isgraphics(ax, 'heatmap')
     error('Nelson:heatmap:invalidChild', 'A heatmap cannot hold a %s.', 'text');
+  end
+  if isgraphics(ax, 'parallelplot')
+    error('Nelson:parallelplot:invalidChild', 'A parallelplot cannot hold a %s.', 'text');
   end
 end
 %=============================================================================

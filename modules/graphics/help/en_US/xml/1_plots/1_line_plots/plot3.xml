@@ -57,6 +57,7 @@
       <b>go = plot3(...)</b> returns a column vector of line graphics objects.</p>
     <p />
     <p>see <b>line</b> or<b>plot</b> for more information about properties</p>
+    <p>Datetime, duration or categorical coordinates put the matching axis in datetime, duration or categorical mode; the data of the object along that axis then read back as datetime, duration or categorical values.</p>
   </description>
   <used_function />
   <bibliography />

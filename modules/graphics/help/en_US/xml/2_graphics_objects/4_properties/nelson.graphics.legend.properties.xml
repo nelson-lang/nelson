@@ -14,7 +14,7 @@
       </tr>
       <tr>
         <td><b>Title</b></td>
-        <td>updates the displayed title or the title object associated with the graphics item.</td>
+        <td>updates the displayed title or the title object associated with the graphics item. The title is bold whatever the weight of the entries and, when Box is 'on', a line of EdgeColor separates it from the entries.</td>
         <td>Type: text graphics object or text value, depending on the object class. Supported values: a title text object, character row vector, string scalar, or empty text.</td>
       </tr>
       <tr>

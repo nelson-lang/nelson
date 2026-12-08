@@ -13,7 +13,7 @@ function varargout = xlabel(varargin)
     error('Nelson:notEnoughInputs', 'Not enough input arguments.');
   end
   inputArguments = convertStringToCharArgs(varargin);
-  [handled, chartOutput] = chartConvenience('xlabel', inputArguments);
+  [handled, chartOutput] = chartConvenience('xlabel', inputArguments, nargout);
   if handled
     if nargout > 0
       varargout{1} = chartOutput;
@@ -40,6 +40,10 @@ function varargout = xlabel(varargin)
   end
   % Label stays visible independently of the axes 'Visible' state.
   visibility = 'on';
+  % a hidden ruler keeps its label hidden
+  if isprop(ax, 'XAxis') && ~isempty(ax.XAxis) && all(arrayfun(@(rr) strcmp(char(rr.Visible), 'off'), ax.XAxis))
+    visibility = 'off';
+  end
   h = ax.XLabel;
   if ~(isscalar(h) && isgraphics(h, 'text'))
     h = __text__('Parent', ax, 'AutoParent', 'off');

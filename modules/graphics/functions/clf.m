@@ -15,7 +15,8 @@ function varargout = clf(varargin)
   else
     f = gcf();
   end
-  f.Children = [];
+  % gobjects(0): every child is removed, hidden ones included
+  f.Children = gobjects(0);
   f.CurrentAxes = [];
   if isprop(f, 'CurrentObject')
     f.CurrentObject = [];

@@ -136,6 +136,33 @@ usesFilledLegendIcon(GraphicsObject* object)
         || type == GO_PROPERTY_VALUE_RAIN_CLOUD_PLOT_STR;
 }
 //=============================================================================
+// errorbar: a capped vertical bar at the middle; quiver: an arrow head at the end
+static void
+drawSeriesGlyph(
+    RenderInterface& gc, GraphicsObject* object, double x, double y, double width, double rowHeight)
+{
+    if (!object) {
+        return;
+    }
+    const std::wstring type = object->getType();
+    gc.setLineStyle(L"-");
+    if (type == GO_PROPERTY_VALUE_ERRORBAR_STR) {
+        const double middle = x + width * 0.5;
+        const double half = std::max(3.0, rowHeight * 0.35);
+        const double cap = std::max(2.0, width * 0.08);
+        gc.line(middle, y - half, middle, y + half);
+        gc.line(middle - cap, y - half, middle + cap, y - half);
+        gc.line(middle - cap, y + half, middle + cap, y + half);
+    } else if (type == GO_PROPERTY_VALUE_QUIVER_STR
+        && !object->stringCheck(GO_SHOW_ARROW_HEAD_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR)) {
+        const double tip = x + width;
+        const double length = width * 0.3;
+        const double half = std::max(2.0, rowHeight * 0.18);
+        gc.line(tip - length, y - half, tip, y);
+        gc.line(tip - length, y + half, tip, y);
+    }
+}
+//=============================================================================
 void
 GOLegend::drawBackground(RenderInterface& gc, const std::vector<double>& pos)
 {
@@ -170,7 +197,15 @@ GOLegend::drawTitle(RenderInterface& gc, const std::vector<double>& pos, const L
     std::vector<double> color = title->findVectorDoubleProperty(GO_COLOR_PROPERTY_NAME_STR);
     // centred in the title band at the top of the box
     drawLegendLabel(gc, pos[0] + pos[2] / 2.0, pos[1] + pos[3] - m.titleBand / 2.0, txt, color,
-        RenderInterface::Mean, RenderInterface::Mean, m_font, tex);
+        RenderInterface::Mean, RenderInterface::Mean, titleFont(title), tex);
+    // a box separates the title band from the entries
+    if (stringCheck(GO_BOX_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR)) {
+        const double y = pos[1] + pos[3] - m.titleBand;
+        gc.color(findVectorDoubleProperty(GO_EDGE_COLOR_PROPERTY_NAME_STR));
+        gc.lineWidth(findScalarDoubleProperty(GO_LINE_WIDTH_PROPERTY_NAME_STR));
+        gc.setLineStyle(L"-");
+        gc.line(pos[0], y, pos[0] + pos[2], y);
+    }
 }
 //=============================================================================
 void
@@ -247,9 +282,13 @@ GOLegend::drawEntries(RenderInterface& gc, const std::vector<double>& pos, const
                 = plotObject && plotObject->haveProperty(GO_LINE_STYLE_PROPERTY_NAME_STR)
                 ? plotObject->findStringProperty(GO_LINE_STYLE_PROPERTY_NAME_STR)
                 : L"-";
-            // the line spans the icon column, the marker sits at its middle
+            // the line spans the icon column, the marker sits at its middle; a stem stops
+            // at its marker, placed at 70% of the column
+            const bool stem = plotObject && plotObject->getType() == GO_PROPERTY_VALUE_STEM_STR;
+            const double markerX = baseX + iconWidth * (stem ? 0.7 : 0.5);
             gc.setLineStyle(lineStyle);
-            gc.line(baseX, baseY, baseX + iconWidth, baseY);
+            gc.line(baseX, baseY, stem ? markerX : baseX + iconWidth, baseY);
+            drawSeriesGlyph(gc, plotObject, baseX, baseY, iconWidth, rowHeight);
             if (plotObject && plotObject->haveProperty(GO_MARKER_PROPERTY_NAME_STR)) {
                 RenderInterface::SymbolType marker
                     = StringToSymbol(plotObject->findStringProperty(GO_MARKER_PROPERTY_NAME_STR));
@@ -261,8 +300,7 @@ GOLegend::drawEntries(RenderInterface& gc, const std::vector<double>& pos, const
                     double markerSize = plotObject->haveProperty(GO_MARKER_SIZE_PROPERTY_NAME_STR)
                         ? plotObject->findScalarDoubleProperty(GO_MARKER_SIZE_PROPERTY_NAME_STR)
                         : 3.0;
-                    DrawSymbol(
-                        gc, marker, baseX + iconWidth * 0.5, baseY, 0, markerSize, edge, face, lw);
+                    DrawSymbol(gc, marker, markerX, baseY, 0, markerSize, edge, face, lw);
                 }
             }
         }

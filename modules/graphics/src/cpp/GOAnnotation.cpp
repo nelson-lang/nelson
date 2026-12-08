@@ -59,8 +59,8 @@ namespace {
     static const wchar_t* TEXT_ARROW_VERTICAL_DICT[] = { GO_PROPERTY_VALUE_TOP_STR, L"cap",
         GO_PROPERTY_VALUE_MIDDLE_STR, L"baseline", GO_PROPERTY_VALUE_BOTTOM_STR, 0 };
     //=============================================================================
-    static const wchar_t* TEXT_BOX_VERTICAL_DICT[] = { GO_PROPERTY_VALUE_TOP_STR,
-        GO_PROPERTY_VALUE_MIDDLE_STR, GO_PROPERTY_VALUE_BOTTOM_STR, 0 };
+    static const wchar_t* TEXT_BOX_VERTICAL_DICT[] = { GO_PROPERTY_VALUE_TOP_STR, L"cap",
+        GO_PROPERTY_VALUE_MIDDLE_STR, L"baseline", GO_PROPERTY_VALUE_BOTTOM_STR, 0 };
     //=============================================================================
     static const wchar_t* ANNOTATION_UNITS_DICT[]
         = { GO_PROPERTY_VALUE_NORMALIZED_STR, GO_PROPERTY_VALUE_INCHES_STR,
@@ -923,10 +923,11 @@ GOAnnotation::paintTextBox(RenderInterface& gc)
             textX = pos[0] + pos[2] - margin;
         }
         double textY = pos[1] + pos[3] - margin;
+        // a text box lays 'cap' out as 'top' and 'baseline' as 'bottom', as the reference does
         std::wstring vertical = findStringProperty(GO_VERTICAL_ALIGNMENT_PROPERTY_NAME_STR);
         if (vertical == GO_PROPERTY_VALUE_MIDDLE_STR) {
             textY = pos[1] + (pos[3] + textHeight) / 2.0;
-        } else if (vertical == GO_PROPERTY_VALUE_BOTTOM_STR) {
+        } else if (vertical == GO_PROPERTY_VALUE_BOTTOM_STR || vertical == L"baseline") {
             textY = pos[1] + margin + textHeight;
         }
         const int lineHeight = goFontLineHeight(font);

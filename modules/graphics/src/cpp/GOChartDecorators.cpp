@@ -10,6 +10,7 @@
 #include "GOChartDecorators.hpp"
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
+#include "GOArrayOfProperty.hpp"
 #include "GOColorProperty.hpp"
 #include "GOLineStyleProperty.hpp"
 #include "GOScalarDoubleProperty.hpp"
@@ -171,9 +172,9 @@ GODataTipTemplate::registerProperties()
 {
     static const wchar_t* interpreterValues[] = { GO_PROPERTY_VALUE_TEX_STR,
         GO_PROPERTY_VALUE_LATEX_STR, GO_PROPERTY_VALUE_NONE_STR, nullptr };
-    // DataTipRows is the ordered list of rows shown in a data tip. It starts empty
-    // and is populated on demand by the data-cursor machinery.
-    registerProperty(new GOGObjectsProperty, GO_DATA_TIP_ROWS_PROPERTY_NAME_STR);
+    // DataTipRows: the rows a data tip shows, an array of DataTipTextRow values. It
+    // stays empty until set; reading it then gives the rows of the series data.
+    registerProperty(new GOArrayOfProperty, GO_DATA_TIP_ROWS_PROPERTY_NAME_STR);
     registerProperty(
         new GORestrictedStringProperty(interpreterValues), GO_INTERPRETER_PROPERTY_NAME_STR);
     registerProperty(new GOScalarProperty, GO_FONT_SIZE_PROPERTY_NAME_STR);
@@ -247,6 +248,12 @@ GOSourceTableProperty::get()
         return emptyTable;
     }
     return stored;
+}
+//=============================================================================
+bool
+GOSourceTableProperty::hasTable()
+{
+    return !GOArrayOfProperty::get().isEmpty();
 }
 //=============================================================================
 ArrayOf

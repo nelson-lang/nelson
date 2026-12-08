@@ -131,6 +131,9 @@ public:
     ~GOSourceTableProperty() override = default;
     ArrayOf
     get() override;
+    // true once a table is given, false while the empty table is reported
+    bool
+    hasTable();
 };
 //=============================================================================
 // While unset, reports an empty 0x3 table with the Target / TargetIndex / Style variables.

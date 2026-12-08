@@ -14,12 +14,12 @@
       </tr>
       <tr>
         <td><b>AffectAutoLimits</b></td>
-        <td>recalcule la géométrie, les limites ou la disposition.</td>
-        <td>Type: vecteur numérique fini. Valeurs prises en charge: deux valeurs finies croissantes [min max].</td>
+        <td>'off' exclut la ligne des limites automatiques des axes, limites radiales des axes polaires comprises.</td>
+        <td>Type: on/off value. Valeurs prises en charge: 'on', 'off', true ou false.</td>
       </tr>
       <tr>
         <td><b>AlignVertexCenters</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>'on' place chaque sommet au centre de son pixel dans une vue 2-D, pour des segments horizontaux et verticaux nets.</td>
         <td>Type: on/off value. Valeurs prises en charge: 'on', 'off', true ou false.</td>
       </tr>
       <tr>
@@ -59,7 +59,7 @@
       </tr>
       <tr>
         <td><b>ColorMode</b></td>
-        <td>'auto' laisse Nelson recalculer la propriété associée; 'manual' conserve la valeur affectée.</td>
+        <td>'auto' : la couleur suit le ColorOrder des axes a SeriesIndex ; definir Color la rend 'manual'.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'auto', 'manual'.</td>
       </tr>
       <tr>
@@ -74,7 +74,7 @@
       </tr>
       <tr>
         <td><b>DataTipTemplate</b></td>
-        <td>met à jour le contenu des infobulles de données interactives.</td>
+        <td>met à jour le contenu des infobulles de données interactives: son DataTipRows (tableau de valeurs dataTipTextRow) liste les lignes de l'infobulle.</td>
         <td>Type: objet modèle d&apos;infobulle ou valeur vide. Valeurs prises en charge: un objet modèle d&apos;infobulle ou une valeur vide.</td>
       </tr>
       <tr>
@@ -114,7 +114,7 @@
       </tr>
       <tr>
         <td><b>LineStyleMode</b></td>
-        <td>'auto' laisse Nelson recalculer la propriété associée; 'manual' conserve la valeur affectée.</td>
+        <td>'auto' : le style de ligne suit le LineStyleOrder des axes ; definir LineStyle le rend 'manual'.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'auto', 'manual'.</td>
       </tr>
       <tr>
@@ -139,7 +139,7 @@
       </tr>
       <tr>
         <td><b>MarkerIndices</b></td>
-        <td>change les points de données qui affichent les symboles de marqueur.</td>
+        <td>points de donnees qui affichent un marqueur : suit le nombre de points (1:n) tant qu'il n'est pas defini.</td>
         <td>Type: vecteur d&apos;entiers positifs. Valeurs prises en charge: indices des points de données traces, ou valeur vide pour aucun marqueur.</td>
       </tr>
       <tr>
@@ -174,12 +174,12 @@
       </tr>
       <tr>
         <td><b>RDataSource</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>stocke l'expression de l'espace de travail des donnees; conservee pour compatibilite, elle est sans effet (la liaison de donnees n'est pas prise en charge).</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
         <td><b>RVariable</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>nomme la variable de SourceTable qui porte ces donnees; sans SourceTable elle est sans effet.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
@@ -194,8 +194,8 @@
       </tr>
       <tr>
         <td><b>SeriesIndex</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
-        <td>Type: integer scalar or numeric vector. Valeurs prises en charge: entier fini, valeur numérique finie ou vecteur requis par la propriété.</td>
+        <td>position de la serie dans les cycles de couleurs et de styles des axes ; plot numerote ses lignes dans l'ordre.</td>
+        <td>Type: entier positif ou 'none'.</td>
       </tr>
       <tr>
         <td><b>SourceTable</b></td>
@@ -219,12 +219,12 @@
       </tr>
       <tr>
         <td><b>ThetaDataSource</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>stocke l'expression de l'espace de travail des donnees; conservee pour compatibilite, elle est sans effet (la liaison de donnees n'est pas prise en charge).</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
         <td><b>ThetaVariable</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>nomme la variable de SourceTable qui porte ces donnees; sans SourceTable elle est sans effet.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
@@ -254,12 +254,12 @@
       </tr>
       <tr>
         <td><b>XDataSource</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>stocke l'expression de l'espace de travail des donnees; conservee pour compatibilite, elle est sans effet (la liaison de donnees n'est pas prise en charge).</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
         <td><b>XVariable</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>nomme la variable de SourceTable qui porte ces donnees; sans SourceTable elle est sans effet.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
@@ -274,12 +274,12 @@
       </tr>
       <tr>
         <td><b>YDataSource</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>stocke l'expression de l'espace de travail des donnees; conservee pour compatibilite, elle est sans effet (la liaison de donnees n'est pas prise en charge).</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
         <td><b>YVariable</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>nomme la variable de SourceTable qui porte ces donnees; sans SourceTable elle est sans effet.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
@@ -294,12 +294,12 @@
       </tr>
       <tr>
         <td><b>ZDataSource</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>stocke l'expression de l'espace de travail des donnees; conservee pour compatibilite, elle est sans effet (la liaison de donnees n'est pas prise en charge).</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
         <td><b>ZVariable</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>nomme la variable de SourceTable qui porte ces donnees; sans SourceTable elle est sans effet.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
     </table>

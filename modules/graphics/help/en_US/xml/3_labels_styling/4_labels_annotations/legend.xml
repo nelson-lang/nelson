@@ -101,6 +101,21 @@
       the plotted objects. If <b>AutoUpdate</b> is <b>on</b>, newly added plotted
       objects are included automatically.
     </p>
+    <p>
+      The automatic list holds lines, stairs, scatter, bars, areas, patches, surfaces,
+      contours, images, histograms, bubble charts, error bars, quivers, stems, groups and
+      function plots (fplot, fplot3, fimplicit, fcontour, fsurf, fimplicit3), except
+      objects whose <b>HandleVisibility</b> is 'off' or whose legend icon is hidden.
+      An error bar shows a capped vertical bar across its line, a quiver an arrow head at
+      the end of its line, and a stem its marker at 70% of the icon, where its line stops.
+    </p>
+    <p>
+      An entry without <b>DisplayName</b> is named with the first 'dataN' not used by the
+      names of the entries (a name given later in the list is kept free), and the name is
+      written to its <b>DisplayName</b>, where it stays when the legend is deleted. The
+      options 'show', 'hide', 'toggle', 'boxon' and 'boxoff' first create a missing legend
+      ('toggle' then leaves it shown).
+    </p>
     <p><b>Location for legend on the plot:</b></p>
     <p>&apos;northeast&apos; or &apos;NE&apos;: top right (default).</p>
     <p>&apos;north&apos; or &apos;N&apos;: top center.</p>

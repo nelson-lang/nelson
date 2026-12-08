@@ -12,7 +12,7 @@
 //=============================================================================
 namespace Nelson {
 //=============================================================================
-static const wchar_t* SYMBOLS_DICT[20] = { L"+", L"o", L"*", L".", L"x",
+static const wchar_t* SYMBOLS_DICT[22] = { L"+", L"o", L"*", L".", L"x", L"_", L"|",
     GO_PROPERTY_VALUE_SQUARE_STR, L"s", GO_PROPERTY_VALUE_DIAMOND_STR, L"d", L"^", L"v", L">", L"<",
     GO_PROPERTY_VALUE_PENTAGRAM_STR, L"p", GO_PROPERTY_VALUE_HEXAGRAM_STR, L"h",
     GO_PROPERTY_VALUE_NONE_STR, L"", 0 };
@@ -23,7 +23,7 @@ void
 GOSymbolProperty::set(ArrayOf arg)
 {
     // Canonicalize the one-letter marker aliases: s -> square, d -> diamond,
-    // p -> pentagram, h -> hexagram. The other markers (+, o, *, ., x, ^, v, >, <, none)
+    // p -> pentagram, h -> hexagram. The other markers (+, o, *, ., x, _, |, ^, v, >, <, none)
     // have a single name.
     if (arg.isRowVectorCharacterArray() || arg.isScalarStringArray()) {
         std::wstring value(arg.asWideString());

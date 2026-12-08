@@ -32,6 +32,7 @@
 #include "GOTiledChartLayout.hpp"
 #include "GOUIComponentUnits.hpp"
 #include "GOUIContainer.h"
+#include "GOUIWebChildren.hpp"
 #include "GOUITab.h"
 #include "GOUITabGroup.h"
 #include "RenderWeb.hpp"
@@ -40,6 +41,8 @@
 //=============================================================================
 namespace Nelson {
 //=============================================================================
+static void
+figureContentPoint(GOFigure* fig, double& x, double& y);
 static void
 updateChildrenCurrentPoint(
     GraphicsObject* parent, double x, double y, double width, double height, double scale);
@@ -84,6 +87,7 @@ updateFigureCurrentPoint(GOFigure* fig, double x, double y)
     std::wstring units = fig->findStringProperty(GO_UNITS_PROPERTY_NAME_STR);
     auto [cx, cy] = convertFromPixels(units, x, y, width, height);
     fig->setTwoVectorDefault(GO_CURRENT_POINT_PROPERTY_NAME_STR, cx, cy);
+    figureContentPoint(fig, x, y);
     updateChildrenCurrentPoint(fig, x, y, width, height, fig->getRenderScale());
 }
 //=============================================================================
@@ -183,7 +187,8 @@ rotatableAxesAtPixel(GOFigure* fig, double x, double y)
     if (axis == nullptr) {
         axis = object->getParentAxis();
     }
-    if (axis == nullptr || axis->is2D() || axisDefaultInteractivityOff(axis)) {
+    if (axis == nullptr || axis->is2D() || axisDefaultInteractivityOff(axis)
+        || !axisInteractionSupported(axis, "RotateSupported")) {
         return nullptr;
     }
     return axis;
@@ -312,6 +317,7 @@ fireLegendItemHit(GOFigure* fig, double x, double y, const std::wstring& selecti
     if (fig == nullptr) {
         return;
     }
+    figureContentPoint(fig, x, y);
     visitDecorations(fig, x, y, fig->getLayoutWidth(), fig->getLayoutHeight(),
         [&](GraphicsObject* object, int64, double lx, double ly, double width, double height) {
             auto* legend = dynamic_cast<GOLegend*>(object);
@@ -343,6 +349,7 @@ decorationAtPixel(GOFigure* fig, double x, double y)
     if (fig == nullptr) {
         return found;
     }
+    figureContentPoint(fig, x, y);
     visitDecorations(fig, x, y, fig->getLayoutWidth(), fig->getLayoutHeight(),
         [&](GraphicsObject* object, int64 handle, double lx, double ly, double width,
             double height) {
@@ -407,6 +414,8 @@ hitTestLine(GOAxis* axis, RenderWeb& gc, GraphicsObject* line, int64 handle, dou
     std::vector<double> xs = line->findVectorDoubleProperty(GO_X_DATA_PROPERTY_NAME_STR);
     std::vector<double> ys = line->findVectorDoubleProperty(GO_Y_DATA_PROPERTY_NAME_STR);
     std::vector<double> zs = line->findVectorDoubleProperty(GO_Z_DATA_PROPERTY_NAME_STR);
+    // a line of a polar axes is drawn from its ThetaData and RData
+    buildPolarLineData(line, xs, ys);
     if (xs.empty() || xs.size() != ys.size()) {
         return;
     }
@@ -770,7 +779,8 @@ hitTestScatterLike(GOAxis* axis, RenderWeb& gc, GraphicsObject* object, int64 ha
             if (maxValue > minValue) {
                 double normalized = (std::max(0.0, value) - minValue) / (maxValue - minValue);
                 normalized = std::max(0.0, std::min(1.0, normalized));
-                diameter = minDiameter + std::sqrt(normalized) * (maxDiameter - minDiameter);
+                diameter = std::sqrt(minDiameter * minDiameter
+                    + normalized * (maxDiameter * maxDiameter - minDiameter * minDiameter));
             }
             radius = std::max(diameter * 0.5, tolerance);
         } else if (!sizeData.empty()) {
@@ -879,6 +889,7 @@ pickObjectAtPixel(GOFigure* fig, double x, double y)
     int64 bestHandle = -1;
     double bestDepth = HUGE_VAL;
     int64 fallbackAxes = -1;
+    figureContentPoint(fig, x, y);
     pickInChildren(
         fig, x, y, width, height, fig->getRenderScale(), bestHandle, bestDepth, fallbackAxes);
     // An object drawn under the pointer wins; otherwise the axes under the
@@ -970,7 +981,30 @@ containerContentPoint(
         return false;
     }
     point = { frame[0] + content[0], frame[1] + content[1], content[2], content[3] };
+    // a scrolled container shows its content shifted
+    std::vector<double> visible;
+    double shiftX = 0;
+    double shiftY = 0;
+    if (uiScrollContentShift(container, frame[2], frame[3], visible, shiftX, shiftY)) {
+        point[0] += shiftX;
+        point[1] += visible[1] + shiftY;
+    }
     return true;
+}
+//=============================================================================
+// The pointer (x, y) of a figure, in the frame of its content: a scrolled figure shows
+// its axes and ui children shifted.
+static void
+figureContentPoint(GOFigure* fig, double& x, double& y)
+{
+    std::vector<double> visible;
+    double shiftX = 0;
+    double shiftY = 0;
+    if (uiScrollContentShift(
+            fig, fig->getLayoutWidth(), fig->getLayoutHeight(), visible, shiftX, shiftY)) {
+        x -= shiftX;
+        y -= visible[1] + shiftY;
+    }
 }
 //=============================================================================
 // Calls visit on the children of parent and of its ui containers, top-most first,

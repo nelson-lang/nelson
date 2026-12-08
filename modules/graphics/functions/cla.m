@@ -29,7 +29,8 @@ function varargout = cla(varargin)
   % Clearing the axes does not pick anything: CurrentObject reports what the
   % user last clicked. Deleting the children drops it only when it pointed at
   % one of them.
-  ax.Children = [];
+  % gobjects(0): every child is removed, hidden ones included
+  ax.Children = gobjects(0);
   if (doReset)
     % Reset after the clear so the default limits are not refit to the old children.
     reset(ax);
@@ -41,8 +42,7 @@ function varargout = cla(varargin)
   if strcmp(get(ax, 'YYAxis'), 'on') && strcmp(get(ax, 'YAxisLocation'), 'right')
     baseColorIndex = 2;
   end
-  ax.ColorOrderIndex = baseColorIndex;
-  ax.LineStyleOrderIndex = 1;
+  __series_cycle__(ax, baseColorIndex);
   if nargout == 1
     varargout{1} = ax;
   else

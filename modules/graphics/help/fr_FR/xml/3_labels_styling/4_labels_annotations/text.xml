@@ -481,6 +481,7 @@
       </tr>
     </table>
 
+    <p>Un x ou un y datetime, duration ou categorical met l'axe correspondant dans ce mode; la Position du texte reste en nombres.</p>
   </description>
   <used_function />
   <bibliography />

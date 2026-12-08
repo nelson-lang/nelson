@@ -130,13 +130,19 @@ GOAxis::computeAxisEdges(RenderInterface& gc, const std::vector<double>& limits)
     auto flipXValue = [&limits](double t) { return t == limits[0] ? limits[1] : limits[0]; };
     auto flipYValue = [&limits](double t) { return t == limits[2] ? limits[3] : limits[2]; };
     auto flipZValue = [&limits](double t) { return t == limits[4] ? limits[5] : limits[4]; };
-    if ((static_cast<GOTopBottomProperty*>(findProperty(GO_X_AXIS_LOCATION_PROPERTY_NAME_STR)))
+    const bool xAtOrigin
+        = stringCheck(GO_X_AXIS_LOCATION_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ORIGIN_STR);
+    const bool yAtOrigin
+        = stringCheck(GO_Y_AXIS_LOCATION_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ORIGIN_STR);
+    if (xAtOrigin
+        || (static_cast<GOTopBottomProperty*>(findProperty(GO_X_AXIS_LOCATION_PROPERTY_NAME_STR)))
             ->isEqual(GO_PROPERTY_VALUE_BOTTOM_STR)) {
         x1pos[2] = limits[4];
     } else {
         x1pos[2] = limits[5];
     }
-    if ((static_cast<GOLeftRightProperty*>(findProperty(GO_Y_AXIS_LOCATION_PROPERTY_NAME_STR)))
+    if (yAtOrigin
+        || (static_cast<GOLeftRightProperty*>(findProperty(GO_Y_AXIS_LOCATION_PROPERTY_NAME_STR)))
             ->isEqual(GO_PROPERTY_VALUE_LEFT_STR)) {
         y1pos[2] = limits[4];
     } else {
@@ -196,6 +202,17 @@ GOAxis::computeAxisEdges(RenderInterface& gc, const std::vector<double>& limits)
     }
     y2pos[0] = flipXValue(y1pos[0]);
     y2pos[2] = y1pos[2];
+    // a ruler at the origin runs through 0 of the other axis (or its nearest limit)
+    auto originCrossing
+        = [](double low, double high) { return (0. < low) ? low : ((0. > high) ? high : 0.); };
+    if (xAtOrigin) {
+        x1pos[1] = originCrossing(limits[2], limits[3]);
+        x2pos[1] = x1pos[1];
+    }
+    if (yAtOrigin) {
+        y1pos[0] = originCrossing(limits[0], limits[1]);
+        y2pos[0] = y1pos[0];
+    }
     if (m6 > 0) {
         z1pos[0] = limits[1];
     } else {

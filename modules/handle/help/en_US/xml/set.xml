@@ -57,6 +57,10 @@
     >Properties are applied in the given order: Position given before Units is converted to the new units.</p>
     <p
     >Struct, cell and name/value forms can be combined in one call.</p>
+    <p
+    >For a graphics object, the list returned by set(h) leaves out the older values still accepted for compatibility: FontAngle 'oblique', FontWeight 'light' and 'demi', EdgeLighting and FaceLighting 'phong', and Units 'data' outside text objects.</p>
+    <p
+    >For a graphics object, a value the property cannot take raises an error and the property keeps its value: a word outside the allowed list, a logical or integer value where a real number is expected, a wrong sign, size or class, a table variable that the chart does not have. Children can only be reordered; a deleted object is removed with delete.</p>
   </description>
   <used_function />
   <bibliography />

@@ -28,6 +28,8 @@
 #include "GOText.hpp"
 #include "GOHelpers.hpp"
 #include "GOCommonProperties.hpp"
+#include "GOPositionHelpers.hpp"
+#include "UnitsConversionHelpers.hpp"
 #include "Error.hpp"
 #include "ErrorID.hpp"
 #include "i18n.hpp"
@@ -146,7 +148,7 @@ GOTiledChartLayout::registerProperties()
 
     registerProperty(new GOOnOffProperty, GO_VISIBLE_PROPERTY_NAME_STR);
     registerProperty(new GOLayoutOptionsProperty, GO_LAYOUT_PROPERTY_NAME_STR);
-    registerProperty(new GOGObjectsProperty, GO_TOOL_BAR_PROPERTY_NAME_STR);
+    registerProperty(new GOGObjectsProperty, GO_TOOLBAR_PROPERTY_NAME_STR);
 
     registerCommonProperties(this);
     sortProperties();
@@ -157,6 +159,13 @@ GOTiledChartLayout::paintMe(RenderInterface& gc)
 {
     if (stringCheck(GO_VISIBLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR)) {
         return;
+    }
+    // The padding is capped in pixels: the tiles move when the figure is resized.
+    GOFigure* figure = getParentFigure();
+    if (figure && m_layoutFigureWidth > 0
+        && (figure->getLayoutWidth() != m_layoutFigureWidth
+            || figure->getLayoutHeight() != m_layoutFigureHeight)) {
+        updateChildPositions();
     }
     const std::wstring properties[] = { GO_TITLE_PROPERTY_NAME_STR, GO_SUBTITLE_PROPERTY_NAME_STR,
         GO_X_LABEL_PROPERTY_NAME_STR, GO_Y_LABEL_PROPERTY_NAME_STR };
@@ -364,112 +373,54 @@ layoutTextHasString(GOTiledChartLayout* layout, const std::wstring& propertyName
 // Padding margins, as a fraction of the layout outer box. The 'loose' values equal the
 // default axes inset [left bottom right top] = [0.13 0.11 0.095 0.075], so the tiles fill
 // the region a lone axes would. 'compact' and 'tight' shrink the band down to the
-// tick-label allowance.
+// tick-label allowance. On a large figure, a 'loose' or 'compact' margin stops growing at
+// capPixels (0: no cap).
 static void
-tiledPaddingMargins(
-    const std::wstring& paddingMode, double& left, double& right, double& bottom, double& top)
+tiledPaddingMargins(const std::wstring& paddingMode, double& left, double& right, double& bottom,
+    double& top, double& capPixels)
 {
     if (paddingMode == GO_PROPERTY_VALUE_COMPACT_STR) {
         left = 0.065;
         right = 0.055;
         bottom = 0.0475;
         top = 0.0375;
+        capPixels = 80.0;
     } else if (paddingMode == GO_PROPERTY_VALUE_TIGHT_STR || paddingMode == L"none") {
         left = 0.030417;
         right = 0.005;
         bottom = 0.033889;
         top = 0.0125;
+        capPixels = 0.0;
     } else {
         // loose (default)
         left = 0.13;
         right = 0.095;
         bottom = 0.11;
         top = 0.075;
+        capPixels = CHART_LOOSE_MARGIN_CAP_PIXELS;
     }
 }
 //=============================================================================
-// Normalised gap between two adjacent inner tile plot boxes. It combines the fixed
-// inter-tile spacing with the tick-label band, which shrinks as tiles get smaller, so it
-// depends on the tile count along the axis. Horizontal gaps (y-tick labels) are wider than
-// vertical gaps (x-tick labels). Values plateau once count >= 5.
+// Share of the layout box a gap between two adjacent plot boxes takes at least: 0.14
+// ('loose') or 0.07 ('compact') split over the count - 1 gaps; 'tight' and 'none' take
+// none. The decorations of the tiles may widen it (see updateChildPositions).
 static double
 tiledTileGap(const std::wstring& spacingMode, int count, bool horizontal)
 {
     if (count <= 1) {
         return 0.0;
     }
-    int idx = (count > 5) ? 5 : count;
     if (spacingMode == GO_PROPERTY_VALUE_COMPACT_STR) {
-        if (horizontal) {
-            switch (idx) {
-            case 2:
-                return 0.070000;
-            case 3:
-                return 0.038208;
-            case 4:
-                return 0.034708;
-            default:
-                return 0.031833;
-            }
-        }
-        switch (idx) {
-        case 2:
-            return 0.070000;
-        case 3:
-            return 0.050111;
-        case 4:
-            return 0.043778;
-        default:
-            return 0.042444;
-        }
-    } else if (spacingMode == GO_PROPERTY_VALUE_TIGHT_STR || spacingMode == L"none") {
-        if (horizontal) {
-            switch (idx) {
-            case 2:
-                return 0.035417;
-            case 3:
-                return 0.031542;
-            case 4:
-                return 0.028042;
-            default:
-                return 0.025167;
-            }
-        }
-        switch (idx) {
-        case 2:
-            return 0.046389;
-        case 3:
-            return 0.041222;
-        case 4:
-            return 0.034889;
-        default:
-            return 0.033556;
-        }
+        return 0.07 / static_cast<double>(count - 1);
     }
-    // loose (default)
-    if (horizontal) {
-        switch (idx) {
-        case 2:
-            return 0.140000;
-        case 3:
-            return 0.070000;
-        case 4:
-            return 0.046667;
-        default:
-            return 0.038500;
-        }
+    if (spacingMode == GO_PROPERTY_VALUE_LOOSE_STR) {
+        return 0.14 / static_cast<double>(count - 1);
     }
-    switch (idx) {
-    case 2:
-        return 0.140000;
-    case 3:
-        return 0.070000;
-    case 4:
-        return 0.052667;
-    default:
-        return 0.051333;
-    }
+    return 0.0;
 }
+//=============================================================================
+static double
+decorationGapPixels(const std::wstring& mode);
 //=============================================================================
 std::pair<int, int>
 GOTiledChartLayout::tileIndexToRowCol(int tileIndex)
@@ -792,6 +743,13 @@ GOTiledChartLayout::isEdgeTileHandle(go_handle h) const
 void
 GOTiledChartLayout::updateChildPositions()
 {
+    struct LayingOutGuard
+    {
+        bool& flag;
+        const bool previous;
+        explicit LayingOutGuard(bool& f) : flag(f), previous(f) { flag = true; }
+        ~LayingOutGuard() { flag = previous; }
+    } layingOutGuard(m_layingOut);
     int m = getGridRows();
     int n = getGridCols();
 
@@ -800,8 +758,6 @@ GOTiledChartLayout::updateChildPositions()
         return;
     }
 
-    double x0 = outerPos[0];
-    double y0 = outerPos[1];
     double w = outerPos[2];
     double h = outerPos[3];
 
@@ -829,7 +785,41 @@ GOTiledChartLayout::updateChildPositions()
     double marginRight = 0.0;
     double marginBottom = 0.0;
     double marginTop = 0.0;
-    tiledPaddingMargins(paddingMode, marginLeft, marginRight, marginBottom, marginTop);
+    double capPixels = 0.0;
+    tiledPaddingMargins(paddingMode, marginLeft, marginRight, marginBottom, marginTop, capPixels);
+    double margins[4] = { marginLeft, marginBottom, marginRight, marginTop };
+    // The decorations of the tiles (their TightInset) decide the bands around and between
+    // the plot boxes: a band is the larger of its share of the box and the decorations it
+    // holds plus a gap of 0 ('tight'), 4 ('compact') or 8 ('loose') points.
+    double scaleX = 0.0;
+    double scaleY = 0.0;
+    const std::vector<double> decorations = tileDecorationPixels(scaleX, scaleY);
+    const bool measured = scaleX > 0.0 && scaleY > 0.0;
+    m_layoutDecorations = measured ? decorations : std::vector<double>();
+    if (measured) {
+        const bool tightPadding = paddingMode == GO_PROPERTY_VALUE_TIGHT_STR;
+        const double room = decorationGapPixels(paddingMode);
+        const double extents[4] = { w * scaleX, h * scaleY, w * scaleX, h * scaleY };
+        for (int k = 0; k < 4; ++k) {
+            double share = tightPadding ? 0.0 : margins[k] * extents[k];
+            if (capPixels > 0.0) {
+                share = std::min(share, capPixels);
+            }
+            margins[k] = std::max(share, decorations[k] + room) / extents[k];
+        }
+        capPixels = 0.0;
+    }
+    std::vector<double> padded = chartInnerFromOuter(
+        this, outerPos, margins, capPixels, m_layoutFigureWidth, m_layoutFigureHeight);
+    if (padded.size() != 4) {
+        return;
+    }
+    // Position is the padded box, title and labels included.
+    setFourVectorDefault(GO_POSITION_PROPERTY_NAME_STR, padded[0], padded[1], padded[2], padded[3]);
+    setFourVectorDefault(
+        GO_INNER_POSITION_PROPERTY_NAME_STR, padded[0], padded[1], padded[2], padded[3]);
+    clearChanged(GO_POSITION_PROPERTY_NAME_STR);
+    clearChanged(GO_INNER_POSITION_PROPERTY_NAME_STR);
 
     bool hasNorth = getEdgeTile(L"north") != -1 && !isDeletedGraphicsObject(getEdgeTile(L"north"));
     bool hasSouth = getEdgeTile(L"south") != -1 && !isDeletedGraphicsObject(getEdgeTile(L"south"));
@@ -839,17 +829,34 @@ GOTiledChartLayout::updateChildPositions()
     int totalRows = m + (hasNorth ? 1 : 0) + (hasSouth ? 1 : 0);
     int totalCols = n + (hasEast ? 1 : 0) + (hasWest ? 1 : 0);
 
-    // Content box = outer box minus the padding margins and the title/label reserves.
-    double contentX0 = x0 + marginLeft * w + leftReserve;
-    double contentY0 = y0 + marginBottom * h + bottomReserve;
-    double contentW = w - (marginLeft + marginRight) * w - leftReserve - rightReserve;
-    double contentH = h - (marginBottom + marginTop) * h - topReserve - bottomReserve;
+    // Content box = padded box minus the title/label reserves.
+    double contentX0 = padded[0] + leftReserve;
+    double contentY0 = padded[1] + bottomReserve;
+    double contentW = padded[2] - leftReserve - rightReserve;
+    double contentH = padded[3] - topReserve - bottomReserve;
     if (contentW <= 0.0 || contentH <= 0.0) {
         return;
     }
 
     double gapH = tiledTileGap(spacingMode, totalCols, true) * w;
     double gapV = tiledTileGap(spacingMode, totalRows, false) * h;
+    // 'loose' spacing stops growing on a large figure, like the padding
+    if (spacingMode == GO_PROPERTY_VALUE_LOOSE_STR && m_layoutFigureWidth > 0
+        && m_layoutFigureHeight > 0) {
+        gapH = std::min(gapH, CHART_LOOSE_MARGIN_CAP_PIXELS / m_layoutFigureWidth);
+        gapV = std::min(gapV, CHART_LOOSE_MARGIN_CAP_PIXELS / m_layoutFigureHeight);
+    }
+    // between two tiles: the right decorations of one and the left ones of the next
+    // ('none': the plot boxes touch)
+    if (measured && spacingMode != L"none") {
+        const double room = decorationGapPixels(spacingMode);
+        if (totalCols > 1) {
+            gapH = std::max(gapH, (decorations[2] + decorations[0] + room) / scaleX);
+        }
+        if (totalRows > 1) {
+            gapV = std::max(gapV, (decorations[3] + decorations[1] + room) / scaleY);
+        }
+    }
 
     double tileW = (contentW - (totalCols - 1) * gapH) / totalCols;
     double tileH = (contentH - (totalRows - 1) * gapV) / totalRows;
@@ -882,6 +889,33 @@ GOTiledChartLayout::updateChildPositions()
         double outerBottom = contentY0 + (totalRows - absRow - spanR + 1) * cellH;
         double outerWidth = spanC * cellW;
         double outerHeight = spanR * cellH;
+        // an axes reaches out of its plot box by its decorations
+        if (auto* axis = dynamic_cast<GOAxis*>(child); axis && measured) {
+            const std::vector<double> inset = axis->tightInsetPixels();
+            outerLeft = left - inset[0] / scaleX;
+            outerBottom = bottom - inset[1] / scaleY;
+            outerWidth = width + (inset[0] + inset[2]) / scaleX;
+            outerHeight = height + (inset[1] + inset[3]) / scaleY;
+        }
+
+        // a tile in other units than 'normalized' gets its boxes in its own units
+        const std::wstring childUnits = child->haveProperty(GO_UNITS_PROPERTY_NAME_STR)
+            ? child->findStringProperty(GO_UNITS_PROPERTY_NAME_STR)
+            : std::wstring(GO_PROPERTY_VALUE_NORMALIZED_STR);
+        if (measured && childUnits != GO_PROPERTY_VALUE_NORMALIZED_STR) {
+            auto toChildUnits = [&](double& x, double& y, double& boxWidth, double& boxHeight) {
+                std::vector<double> box = convertPositionPixelOrigin(GO_PROPERTY_VALUE_NORMALIZED_STR,
+                    childUnits, x, y, boxWidth, boxHeight, scaleX, scaleY);
+                if (box.size() == 4) {
+                    x = box[0];
+                    y = box[1];
+                    boxWidth = box[2];
+                    boxHeight = box[3];
+                }
+            };
+            toChildUnits(outerLeft, outerBottom, outerWidth, outerHeight);
+            toChildUnits(left, bottom, width, height);
+        }
 
         GOFourVectorProperty* outerPosProp = dynamic_cast<GOFourVectorProperty*>(
             child->findProperty(GO_OUTER_POSITION_PROPERTY_NAME_STR, false));
@@ -967,6 +1001,23 @@ GOTiledChartLayout::updateChildPositions()
         setChildPosition(getEdgeTile(L"west"), contentX0, centerBottom, tileW, centerHeight, 1,
             northOffset + 1, 1, m);
     }
+    // Placing the tiles may change their ticks and so their decorations: lay out once more
+    // with the decorations they now have.
+    static int relayoutDepth = 0;
+    if (measured && relayoutDepth == 0) {
+        double newScaleX = 0.0;
+        double newScaleY = 0.0;
+        const std::vector<double> placed = tileDecorationPixels(newScaleX, newScaleY);
+        bool moved = false;
+        for (int k = 0; k < 4; ++k) {
+            moved = moved || std::abs(placed[k] - decorations[k]) > 1e-6;
+        }
+        if (moved) {
+            ++relayoutDepth;
+            updateChildPositions();
+            --relayoutDepth;
+        }
+    }
 }
 //=============================================================================
 void
@@ -1021,6 +1072,98 @@ GOTiledChartLayout::reflowTiles()
     setGridSizeInternal(bestRows, bestCols);
 
     updateChildPositions();
+}
+//=============================================================================
+// Largest TightInset [left bottom right top] in pixels over the tile axes, with the pixels
+// of one normalized unit of the figure (0 when the layout is not laid out on a figure).
+std::vector<double>
+GOTiledChartLayout::tileDecorationPixels(double& scaleX, double& scaleY)
+{
+    scaleX = 0.0;
+    scaleY = 0.0;
+    std::vector<double> decorations(4, 0.0);
+    std::vector<double> outerPos = findVectorDoubleProperty(GO_OUTER_POSITION_PROPERTY_NAME_STR);
+    const double noMargins[4] = { 0.0, 0.0, 0.0, 0.0 };
+    int figureWidth = 0;
+    int figureHeight = 0;
+    chartInnerFromOuter(this, outerPos, noMargins, 0.0, figureWidth, figureHeight);
+    if (figureWidth <= 0 || figureHeight <= 0) {
+        return decorations;
+    }
+    for (const auto& kv : m_tileSpan) {
+        if (isDeletedGraphicsObject(kv.first)) {
+            continue;
+        }
+        auto* axis = dynamic_cast<GOAxis*>(findGraphicsObject(kv.first, false));
+        if (!axis) {
+            continue;
+        }
+        // ticks still to compute would give stale decorations
+        axis->updateStateIfDirty();
+        std::vector<double> inset = axis->tightInsetPixels();
+        for (size_t k = 0; k < 4 && k < inset.size(); ++k) {
+            decorations[k] = std::max(decorations[k], inset[k]);
+        }
+    }
+    scaleX = static_cast<double>(figureWidth);
+    scaleY = static_cast<double>(figureHeight);
+    return decorations;
+}
+//=============================================================================
+// Room left beyond the decorations: 4 points ('compact'), 8 points ('loose'), none otherwise.
+static double
+decorationGapPixels(const std::wstring& mode)
+{
+    if (mode == GO_PROPERTY_VALUE_COMPACT_STR) {
+        return 16.0 / 3.0;
+    }
+    if (mode == GO_PROPERTY_VALUE_LOOSE_STR) {
+        return 32.0 / 3.0;
+    }
+    return 0.0;
+}
+//=============================================================================
+void
+GOTiledChartLayout::tileStateUpdated(GraphicsObject* tile)
+{
+    if (!tile || !tile->haveProperty(GO_PARENT_PROPERTY_NAME_STR)) {
+        return;
+    }
+    auto* parent
+        = static_cast<GOGObjectsProperty*>(tile->findProperty(GO_PARENT_PROPERTY_NAME_STR, false));
+    if (!parent || parent->data().size() != 1 || isDeletedGraphicsObject(parent->data()[0])) {
+        return;
+    }
+    auto* layout = dynamic_cast<GOTiledChartLayout*>(findGraphicsObject(parent->data()[0], false));
+    if (layout) {
+        layout->settleTileDecorations();
+    }
+}
+//=============================================================================
+void
+GOTiledChartLayout::settleTileDecorations()
+{
+    if (m_layingOut || m_layoutDecorations.size() != 4) {
+        return;
+    }
+    double scaleX = 0.0;
+    double scaleY = 0.0;
+    std::vector<double> decorations;
+    {
+        // measuring brings the tiles up to date, which calls back here
+        m_layingOut = true;
+        decorations = tileDecorationPixels(scaleX, scaleY);
+        m_layingOut = false;
+    }
+    if (!(scaleX > 0.0 && scaleY > 0.0)) {
+        return;
+    }
+    for (int k = 0; k < 4; ++k) {
+        if (std::abs(decorations[k] - m_layoutDecorations[k]) > 1e-6) {
+            updateChildPositions();
+            return;
+        }
+    }
 }
 //=============================================================================
 } // namespace Nelson

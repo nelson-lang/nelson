@@ -195,7 +195,7 @@
       <tr>
         <td><b>VerticalAlignment</b></td>
         <td>aligns annotation text vertically.</td>
-        <td>Type: text keyword. Supported values: 'top', 'middle', or 'bottom'.</td>
+        <td>Type: text keyword. Supported values: 'top' (default), 'cap' (laid out as 'top'), 'middle', 'baseline' (laid out as 'bottom'), 'bottom'.</td>
       </tr>
       <tr>
         <td><b>Visible</b></td>

@@ -39,6 +39,7 @@
       <b>isprop</b> renvoie un logique 1 si la propriété est définie pour l&apos;objet ou la classe, et 0 sinon.</p>
     <p>Pour les tableaux d&apos;objets classdef, le résultat a la même taille que le tableau d&apos;objets.</p>
     <p>Pour les classes classdef, <b>isprop</b> peut indiquer que des propriétés privées ou protégées existent. Utilisez <b>properties</b> pour lister les propriétés publiques.</p>
+    <p>Pour les objets graphiques, <b>isprop</b> renvoie aussi le logique 1 pour une propriete cachee, comme <b>ScrollableViewportLocation</b> d'une figure ou d'un panneau, que <b>properties</b> ne liste pas. Une propriete qui ne s'applique pas au type de l'objet, comme <b>RLim</b> d'axes cartesiens, renvoie le logique 0. Le nom de la propriete ne tient pas compte de la casse. Parmi les autres proprietes cachees: <b>ColorMode</b>, <b>HitTest</b>, <b>Selected</b> et <b>ScreenPixelsPerInch</b> d'une figure, <b>Padding</b> des axes et les noms de regle d'une colorbar (<b>YLim</b> vaut <b>Limits</b>). Avec <b>get</b> et <b>set</b>, un nom abrege est d'abord compare aux proprietes listees; une propriete cachee repond a son nom complet ou a un prefixe qu'aucune propriete listee ne porte.</p>
   </description>
   <used_function />
   <bibliography />

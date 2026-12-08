@@ -20,6 +20,7 @@ class NLSGRAPHICS_IMPEXP GOColorBar : public GraphicsObject
 private:
     int64 m_peerAxesHandle = 0;
     int64 m_labelHandle = 0;
+    int64 m_titleHandle = 0;
     std::vector<double> m_autoLayoutPosition;
     FontSpec m_font;
 
@@ -37,6 +38,9 @@ private:
     updateAutoLimits();
     void
     updateAutoTicks();
+    // True when the peer axes ColorScale is 'log' and the limits are positive.
+    bool
+    isLogScale(const std::vector<double>& limits);
     void
     updateLabelDefaults();
     void
@@ -59,6 +63,11 @@ private:
     drawFrameAndTicks(RenderInterface& gc, const std::vector<double>& pos);
     void
     drawLabel(RenderInterface& gc, const std::vector<double>& pos);
+    void
+    drawTitle(RenderInterface& gc, const std::vector<double>& pos);
+    // 'left'/'right' (vertical) or 'top'/'bottom' (horizontal): where the ruler is drawn
+    std::wstring
+    rulerSide(const std::wstring& location, bool out);
     void
     drawSelectionHighlight(RenderInterface& gc, const std::vector<double>& pos);
 
@@ -90,6 +99,12 @@ public:
     hitTest(double x, double y, double width, double height);
     int64
     createLabel(int64 colorBarHandle);
+    // Title of the colorbar (hidden property): a text above the bar, made with the
+    // colorbar font size and text color, then independent of them.
+    int64
+    createTitle(int64 colorBarHandle);
+    int64
+    getTitleHandle() const;
     int64
     createLayoutOptions(int64 colorBarHandle, const std::wstring& edgeTile);
     void

@@ -18,7 +18,7 @@ function varargout = colororder(varargin)
   end
   colors = colorOrderValue(args{1});
   ax.ColorOrder = colors;
-  ax.ColorOrderIndex = 1;
+  __series_cycle__(ax, 1);
   updateAutomaticBarColors(ax, colors);
   if nargout == 1
     error('Nelson:graphics:invalidOutputArgument', 'Invalid output argument.');

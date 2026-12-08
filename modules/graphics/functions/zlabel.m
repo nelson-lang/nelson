@@ -13,6 +13,9 @@ function varargout = zlabel(varargin)
     error('Nelson:notEnoughInputs', 'Not enough input arguments.');
   end
   inputArguments = convertStringToCharArgs(varargin);
+  if chartConvenience('zlabel', inputArguments)
+    return
+  end
   if (isscalar(inputArguments{1}) && (isgraphics(inputArguments{1}, 'axes') || isgraphics(inputArguments{1}, 'hggroup')))
     ax = inputArguments{1};
     inputArguments = inputArguments(2:end);
@@ -21,6 +24,10 @@ function varargout = zlabel(varargin)
   end
   % Label stays visible independently of the axes 'Visible' state.
   visibility = 'on';
+  % a hidden ruler keeps its label hidden
+  if isprop(ax, 'ZAxis') && ~isempty(ax.ZAxis) && all(arrayfun(@(rr) strcmp(char(rr.Visible), 'off'), ax.ZAxis))
+    visibility = 'off';
+  end
   h = ax.ZLabel;
   if ~(isscalar(h) && isgraphics(h, 'text'))
     h = __text__('Parent', ax, 'AutoParent', 'off');

@@ -314,6 +314,10 @@ colorbarBuiltin(int nLhs, const ArrayOfVector& argIn)
     nargoutcheck(nLhs, 0, 1);
     // On a heatmap the colorbar is the ColorbarVisible property of the chart.
     if (GraphicsObject* chart = targetedChart(argIn)) {
+        if (chart->isType(GO_PROPERTY_VALUE_PARALLEL_PLOT_STR)) {
+            Error(L"Nelson:parallelplot:unsupportedFunction",
+                L"Using %s with parallelplot is not supported.", std::wstring(L"colorbar"));
+        }
         const bool hide = !argIn.empty() && isStringScalar(argIn.back())
             && isDeleteCommand(argIn.back().asWideString());
         ArrayOfVector chartArguments;

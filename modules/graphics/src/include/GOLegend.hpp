@@ -104,6 +104,9 @@ private:
 public:
     LegendLayout
     layoutMetrics() const;
+    // the legend font in the weight of the title
+    FontSpec
+    titleFont(GraphicsObject* title) const;
 
     GOLegend();
     ~GOLegend() override;

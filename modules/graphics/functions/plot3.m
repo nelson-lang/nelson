@@ -90,6 +90,8 @@ end
 %=============================================================================
 function h = plot_XYZ(X, Y, Z, go, lineProperties)
   h = [];
+  [XYZ, typedAxes] = typedAxisInputs(go, {X, Y, Z}, {'x', 'y', 'z'});
+  [X, Y, Z] = XYZ{:};
   if ((isvector(X) || isvector(Y) || isvector(Z)) && (~isvector(X) || ~isvector(Y) || ~isvector(Z)))
     rows = max([size(X, 1), size(Y, 1), size(Z, 1)]);
     cols = max([size(X, 2), size(Y, 2), size(Z, 2)]);
@@ -109,6 +111,7 @@ function h = plot_XYZ(X, Y, Z, go, lineProperties)
   for i = 1:size(Z, 2)
     h = [h; plotVector(go, X(:, i), Y(:, i), Z(:, i), lineProperties)];
   end
+  applyTypedAxes(go, typedAxes);
 end
 %=============================================================================
 function x = resizeMatrix(a, rows, cols)

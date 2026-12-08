@@ -21,7 +21,7 @@ function varargout = newplot(varargin)
       % CurrentFigure captured above so fig.NextPlot below is valid.
       fig = gr.CurrentFigure;
     elseif isgraphics(ax, 'figure')
-      fig = ax;
+      fig = takeNewFigure(ax);
       ax = fig.CurrentAxes;
       applyFigureNextPlot = true;
       if isempty(ax)
@@ -31,12 +31,21 @@ function varargout = newplot(varargin)
       fig = ancestor(ax, 'figure');
     end
   else
+    if ~isempty(gr.CurrentFigure)
+      takeNewFigure(gr.CurrentFigure);
+    end
     ax = gca();
     fig = gr.CurrentFigure;
   end
 
-  if isscalar(ax) && isgraphics(ax, 'heatmap')
+  if isscalar(ax) && (isgraphics(ax, 'heatmap') || isgraphics(ax, 'parallelplot'))
     ax = releaseChartAxes(ax);
+  end
+  if isscalar(ax) && isgraphics(ax) && ~isprop(ax, 'NextPlot')
+    % a standalone chart (scatterhistogram) gives its place to a new axes
+    holder = ax.Parent;
+    delete(ax);
+    ax = axes(holder);
   end
 
   figNextPlot = lower(fig.NextPlot);
@@ -58,10 +67,12 @@ function varargout = newplot(varargin)
     % Position and its Units.
     cla(ax);
     reset(ax);
+    __series_cycle__(ax, 1);
     resetAxesTextObjects(ax);
   elseif (strcmp(axNextPlot, 'replaceall'))
     cla(ax);
     reset(ax);
+    __series_cycle__(ax, 1);
     resetAxesTextObjects(ax);
   end
   if (nargin() == 1)
@@ -74,12 +85,24 @@ function varargout = newplot(varargin)
   end
 end
 %=============================================================================
+% A figure whose NextPlot is 'new' is left as it is: the plot goes to a new figure.
+function fig = takeNewFigure(fig)
+  if strcmpi(fig.NextPlot, 'new')
+    fig = figure('Visible', fig.Visible);
+  end
+end
+%=============================================================================
 function ax = releaseChartAxes(chart)
-  % a new plot takes the place of a heatmap: its colorbar goes, its axes is reused
+  % a new plot takes the place of a hosted chart: its colorbar or legend goes, its
+  % axes is reused
   state = chart.UserData;
   ax = state.Axes;
-  if isfield(state, 'Colorbar') && isscalar(state.Colorbar) && isgraphics(state.Colorbar)
-    delete(state.Colorbar);
+  decorations = {'Colorbar', 'Legend'};
+  for k = 1:numel(decorations)
+    name = decorations{k};
+    if isfield(state, name) && isscalar(state.(name)) && isgraphics(state.(name))
+      delete(state.(name));
+    end
   end
 end
 %=============================================================================

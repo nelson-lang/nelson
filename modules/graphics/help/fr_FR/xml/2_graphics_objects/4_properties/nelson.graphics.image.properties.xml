@@ -89,8 +89,8 @@
       </tr>
       <tr>
         <td><b>Interpolation</b></td>
-        <td>change l&apos;interpolation des couleurs ou échantillons entre les valeurs de données stockées.</td>
-        <td>Type: mot-clé texte. Valeurs prises en charge: &apos;nearest&apos;, &apos;linear&apos; ou &apos;none&apos;.</td>
+        <td>'bilinear' melange les couleurs entre les centres des pixels d'une image agrandie ; 'nearest' dessine chaque pixel en bloc uni.</td>
+        <td>Type: mot-cle texte. Valeurs prises en charge: 'nearest' (defaut), 'bilinear'.</td>
       </tr>
       <tr>
         <td><b>Interruptible</b></td>
@@ -99,7 +99,7 @@
       </tr>
       <tr>
         <td><b>MaxRenderedResolution</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>conservee pour compatibilite; elle est sans effet: les donnees sont dessinees en pleine resolution.</td>
         <td>Type: integer scalar or numeric vector. Valeurs prises en charge: entier fini, valeur numérique finie ou vecteur requis par la propriété.</td>
       </tr>
       <tr>

@@ -14,8 +14,14 @@ namespace Nelson {
 //=============================================================================
 static const wchar_t* TOP_BOTTOM_DICT[3]
     = { GO_PROPERTY_VALUE_TOP_STR, GO_PROPERTY_VALUE_BOTTOM_STR, 0 };
+// An axis location also takes 'origin': the ruler crosses the other axis at 0.
+static const wchar_t* TOP_BOTTOM_DICT_WITH_ORIGIN[4]
+    = { GO_PROPERTY_VALUE_TOP_STR, GO_PROPERTY_VALUE_BOTTOM_STR, GO_PROPERTY_VALUE_ORIGIN_STR, 0 };
 //=============================================================================
-GOTopBottomProperty::GOTopBottomProperty() : GORestrictedStringProperty(TOP_BOTTOM_DICT) { }
+GOTopBottomProperty::GOTopBottomProperty(bool withOrigin)
+    : GORestrictedStringProperty(withOrigin ? TOP_BOTTOM_DICT_WITH_ORIGIN : TOP_BOTTOM_DICT)
+{
+}
 //=============================================================================
 } // namespace Nelson
 //=============================================================================

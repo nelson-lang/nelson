@@ -50,8 +50,8 @@ function outputs = axisLimitsCommand(axisName, nbOutputs, args)
       error('Nelson:graphics:invalidInputArguments', 'Invalid input arguments.');
     end
   elseif isa(value, 'datetime')
-    ax.(limName) = datetimeLimitsToSerial(ax, axisName, value);
-  elseif isnumeric(value) && numel(value) == 2
+    ax.(limName) = checkedDatetimeLimits(ax, axisName, value);
+  elseif isduration(value) || iscategorical(value) || (isnumeric(value) && numel(value) == 2)
     ax.(limName) = value;
   else
     error('Nelson:graphics:invalidInputArguments', 'Invalid input arguments.');
@@ -62,21 +62,18 @@ function outputs = axisLimitsCommand(axisName, nbOutputs, args)
 end
 %=============================================================================
 function limits = getAxisLimits(ax, axisName)
-  % A datetime axis reports its limits as datetime values.
+  % a datetime axis reports its limits as datetime values
   limits = ax.([axisName, 'Lim']);
-  if isgraphics(ax, 'axes') && strcmp(ax.([axisName, 'AxisScaleKind']), 'datetime')
-    limits = datetime(limits, 'ConvertFrom', 'datenum');
-  end
 end
 %=============================================================================
-function serial = datetimeLimitsToSerial(ax, axisName, value)
+function value = checkedDatetimeLimits(ax, axisName, value)
   if ~strcmp(ax.([axisName, 'AxisScaleKind']), 'datetime')
     error('Nelson:graphics:datetimeLimitsOnNumericAxis', 'Datetime limits need an axis that displays datetime values.');
   end
   if numel(value) ~= 2 || any(isnat(value(:))) || ~(value(1) < value(2))
     error('Nelson:graphics:invalidDatetimeLimits', 'Limits must be two increasing datetime values.');
   end
-  serial = reshape(datenum(value), 1, 2);
+  value = reshape(value, 1, 2);
 end
 %=============================================================================
 function tf = isKeyword(value)

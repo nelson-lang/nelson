@@ -202,12 +202,47 @@ replaceSuperScript(const std::wstring& str)
     return result;
 }
 //=============================================================================
+// Index of the brace closing the group opened at 'open', or s.size() when it is unclosed.
+// Escaped braces (\{ and \}) do not count.
+static size_t
+matchingTexBrace(const std::wstring& s, size_t open)
+{
+    int depth = 1;
+    for (size_t k = open + 1; k < s.size(); ++k) {
+        if (s[k] == L'\\' && k + 1 < s.size() && (s[k + 1] == L'{' || s[k + 1] == L'}')) {
+            ++k;
+        } else if (s[k] == L'{') {
+            ++depth;
+        } else if (s[k] == L'}' && --depth == 0) {
+            return k;
+        }
+    }
+    return s.size();
+}
+//=============================================================================
+// A bare brace only groups: it is not drawn. \{ and \} draw a literal brace.
+static std::wstring
+removeTexGroupBraces(const std::wstring& s)
+{
+    std::wstring result;
+    result.reserve(s.size());
+    for (size_t k = 0; k < s.size(); ++k) {
+        const wchar_t c = s[k];
+        if (c == L'\\' && k + 1 < s.size() && (s[k + 1] == L'{' || s[k + 1] == L'}')) {
+            result.push_back(s[++k]);
+        } else if (c != L'{' && c != L'}') {
+            result.push_back(c);
+        }
+    }
+    return result;
+}
+//=============================================================================
 std::wstring
 texToUnicode(const std::wstring& str)
 {
     std::wstring result = replaceTexSpecialCharacters(str);
     result = replaceSuperScript(result);
-    return replaceSubScript(result);
+    return removeTexGroupBraces(replaceSubScript(result));
 }
 //=============================================================================
 bool
@@ -240,24 +275,25 @@ splitTexRuns(const std::wstring& s, int level, std::vector<TexRun>& runs)
     size_t i = 0;
     while (i < n) {
         const wchar_t c = s[i];
-        if ((c == L'^' || c == L'_') && (i + 1 < n)) {
+        if (c == L'\\' && i + 1 < n && (s[i + 1] == L'{' || s[i + 1] == L'}')) {
+            base.push_back(s[i + 1]);
+            i += 2;
+        } else if (c == L'{' || c == L'}') {
+            // a bare group keeps its level and draws no brace
+            if (c == L'{') {
+                const size_t k = matchingTexBrace(s, i);
+                flushBase();
+                splitTexRuns(s.substr(i + 1, (k < n ? k : n) - (i + 1)), level, runs);
+                i = (k < n) ? (k + 1) : n;
+            } else {
+                ++i;
+            }
+        } else if ((c == L'^' || c == L'_') && (i + 1 < n)) {
             const int childLevel = level + ((c == L'^') ? 1 : -1);
             const size_t j = i + 1;
             std::wstring group;
             if (s[j] == L'{') {
-                // Read up to the matching closing brace, tracking nesting.
-                int depth = 1;
-                size_t k = j + 1;
-                for (; k < n; ++k) {
-                    if (s[k] == L'{') {
-                        ++depth;
-                    } else if (s[k] == L'}') {
-                        --depth;
-                        if (depth == 0) {
-                            break;
-                        }
-                    }
-                }
+                const size_t k = matchingTexBrace(s, j);
                 group = s.substr(j + 1, (k < n ? k : n) - (j + 1));
                 i = (k < n) ? (k + 1) : n;
             } else {

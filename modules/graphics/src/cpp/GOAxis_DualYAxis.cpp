@@ -304,9 +304,12 @@ GOAxis::axesPropertyForRulerProperty(int axisKind, int side, const std::wstring&
                 GO_FONT_WEIGHT_PROPERTY_NAME_STR },
             { GO_FONT_ANGLE_PROPERTY_NAME_STR, GO_FONT_ANGLE_PROPERTY_NAME_STR,
                 GO_FONT_ANGLE_PROPERTY_NAME_STR },
-            // The ruler's TickDirection mirrors the shared axes TickDir.
-            { GO_TICK_DIRECTION_PROPERTY_NAME_STR, GO_TICK_DIR_PROPERTY_NAME_STR,
-                GO_TICK_DIR_PROPERTY_NAME_STR },
+            // TickDirection follows the axes TickDir until the ruler sets its own.
+            { GO_TICK_DIRECTION_PROPERTY_NAME_STR, GO_X_TICK_DIRECTION_INTERNAL_PROPERTY_NAME_STR,
+                GO_Z_TICK_DIRECTION_INTERNAL_PROPERTY_NAME_STR },
+            { GO_TICK_DIRECTION_MODE_PROPERTY_NAME_STR,
+                GO_X_TICK_DIRECTION_MODE_INTERNAL_PROPERTY_NAME_STR,
+                GO_Z_TICK_DIRECTION_MODE_INTERNAL_PROPERTY_NAME_STR },
             // TickLength is shared by the axes (not per-axis): rulers mirror it directly.
             { GO_TICK_LENGTH_PROPERTY_NAME_STR, GO_TICK_LENGTH_PROPERTY_NAME_STR,
                 GO_TICK_LENGTH_PROPERTY_NAME_STR },
@@ -332,6 +335,37 @@ GOAxis::axesPropertyForRulerProperty(int axisKind, int side, const std::wstring&
                 GO_Z_EXPONENT_INTERNAL_PROPERTY_NAME_STR },
             { GO_EXPONENT_MODE_PROPERTY_NAME_STR, GO_X_EXPONENT_MODE_INTERNAL_PROPERTY_NAME_STR,
                 GO_Z_EXPONENT_MODE_INTERNAL_PROPERTY_NAME_STR },
+            { GO_TICK_LABEL_ROTATION_PROPERTY_NAME_STR, GO_X_TICK_LABEL_ROTATION_PROPERTY_NAME_STR,
+                GO_Z_TICK_LABEL_ROTATION_PROPERTY_NAME_STR },
+            { GO_TICK_LABEL_ROTATION_MODE_PROPERTY_NAME_STR,
+                GO_X_TICK_LABEL_ROTATION_MODE_PROPERTY_NAME_STR,
+                GO_Z_TICK_LABEL_ROTATION_MODE_PROPERTY_NAME_STR },
+            { GO_MINOR_TICK_PROPERTY_NAME_STR, GO_X_MINOR_TICK_PROPERTY_NAME_STR,
+                GO_Z_MINOR_TICK_PROPERTY_NAME_STR },
+            { GO_MINOR_TICK_VALUES_PROPERTY_NAME_STR,
+                GO_X_MINOR_TICK_VALUES_INTERNAL_PROPERTY_NAME_STR,
+                GO_Z_MINOR_TICK_VALUES_INTERNAL_PROPERTY_NAME_STR },
+            { GO_MINOR_TICK_VALUES_MODE_PROPERTY_NAME_STR,
+                GO_X_MINOR_TICK_VALUES_MODE_INTERNAL_PROPERTY_NAME_STR,
+                GO_Z_MINOR_TICK_VALUES_MODE_INTERNAL_PROPERTY_NAME_STR },
+            { GO_TICK_LABEL_COLOR_PROPERTY_NAME_STR,
+                GO_X_TICK_LABEL_COLOR_INTERNAL_PROPERTY_NAME_STR,
+                GO_Z_TICK_LABEL_COLOR_INTERNAL_PROPERTY_NAME_STR },
+            { GO_TICK_LABEL_INTERPRETER_PROPERTY_NAME_STR,
+                GO_X_TICK_LABEL_INTERPRETER_INTERNAL_PROPERTY_NAME_STR,
+                GO_Z_TICK_LABEL_INTERPRETER_INTERNAL_PROPERTY_NAME_STR },
+            { GO_LABEL_HORIZONTAL_ALIGNMENT_PROPERTY_NAME_STR,
+                GO_X_LABEL_HORIZONTAL_ALIGNMENT_INTERNAL_PROPERTY_NAME_STR,
+                GO_Z_LABEL_HORIZONTAL_ALIGNMENT_INTERNAL_PROPERTY_NAME_STR },
+            { GO_TICK_LABEL_FORMAT_MODE_PROPERTY_NAME_STR,
+                GO_X_TICK_LABEL_FORMAT_MODE_INTERNAL_PROPERTY_NAME_STR,
+                GO_Z_TICK_LABEL_FORMAT_MODE_INTERNAL_PROPERTY_NAME_STR },
+            { GO_SECONDARY_LABEL_FORMAT_PROPERTY_NAME_STR,
+                GO_X_SECONDARY_LABEL_FORMAT_INTERNAL_PROPERTY_NAME_STR,
+                GO_Z_SECONDARY_LABEL_FORMAT_INTERNAL_PROPERTY_NAME_STR },
+            { GO_SECONDARY_LABEL_FORMAT_MODE_PROPERTY_NAME_STR,
+                GO_X_SECONDARY_LABEL_FORMAT_MODE_INTERNAL_PROPERTY_NAME_STR,
+                GO_Z_SECONDARY_LABEL_FORMAT_MODE_INTERNAL_PROPERTY_NAME_STR },
         };
         for (const SingleAxisPair& p : singlePairs) {
             if (rulerProperty == p.ruler) {
@@ -381,9 +415,13 @@ GOAxis::axesPropertyForRulerProperty(int axisKind, int side, const std::wstring&
             GO_FONT_WEIGHT_PROPERTY_NAME_STR },
         { GO_FONT_ANGLE_PROPERTY_NAME_STR, GO_FONT_ANGLE_PROPERTY_NAME_STR,
             GO_FONT_ANGLE_PROPERTY_NAME_STR },
-        // TickDirection mirrors the shared axes TickDir (not stashed per side).
-        { GO_TICK_DIRECTION_PROPERTY_NAME_STR, GO_TICK_DIR_PROPERTY_NAME_STR,
-            GO_TICK_DIR_PROPERTY_NAME_STR },
+        // TickDirection follows the axes TickDir until the ruler sets its own (not
+        // stashed per side).
+        { GO_TICK_DIRECTION_PROPERTY_NAME_STR, GO_Y_TICK_DIRECTION_INTERNAL_PROPERTY_NAME_STR,
+            GO_Y_TICK_DIRECTION_INTERNAL_PROPERTY_NAME_STR },
+        { GO_TICK_DIRECTION_MODE_PROPERTY_NAME_STR,
+            GO_Y_TICK_DIRECTION_MODE_INTERNAL_PROPERTY_NAME_STR,
+            GO_Y_TICK_DIRECTION_MODE_INTERNAL_PROPERTY_NAME_STR },
         // TickLength is shared by the axes (not stashed per side).
         { GO_TICK_LENGTH_PROPERTY_NAME_STR, GO_TICK_LENGTH_PROPERTY_NAME_STR,
             GO_TICK_LENGTH_PROPERTY_NAME_STR },
@@ -410,6 +448,36 @@ GOAxis::axesPropertyForRulerProperty(int axisKind, int side, const std::wstring&
             GO_Y_EXPONENT_INTERNAL_PROPERTY_NAME_STR },
         { GO_EXPONENT_MODE_PROPERTY_NAME_STR, GO_Y_EXPONENT_MODE_INTERNAL_PROPERTY_NAME_STR,
             GO_Y_EXPONENT_MODE_INTERNAL_PROPERTY_NAME_STR },
+        // The other Y ruler state is shared by both sides.
+        { GO_TICK_LABEL_ROTATION_PROPERTY_NAME_STR, GO_Y_TICK_LABEL_ROTATION_PROPERTY_NAME_STR,
+            GO_Y_TICK_LABEL_ROTATION_PROPERTY_NAME_STR },
+        { GO_TICK_LABEL_ROTATION_MODE_PROPERTY_NAME_STR,
+            GO_Y_TICK_LABEL_ROTATION_MODE_PROPERTY_NAME_STR,
+            GO_Y_TICK_LABEL_ROTATION_MODE_PROPERTY_NAME_STR },
+        { GO_MINOR_TICK_PROPERTY_NAME_STR, GO_Y_MINOR_TICK_PROPERTY_NAME_STR,
+            GO_Y_MINOR_TICK_PROPERTY_NAME_STR },
+        { GO_MINOR_TICK_VALUES_PROPERTY_NAME_STR, GO_Y_MINOR_TICK_VALUES_INTERNAL_PROPERTY_NAME_STR,
+            GO_Y_MINOR_TICK_VALUES_INTERNAL_PROPERTY_NAME_STR },
+        { GO_MINOR_TICK_VALUES_MODE_PROPERTY_NAME_STR,
+            GO_Y_MINOR_TICK_VALUES_MODE_INTERNAL_PROPERTY_NAME_STR,
+            GO_Y_MINOR_TICK_VALUES_MODE_INTERNAL_PROPERTY_NAME_STR },
+        { GO_TICK_LABEL_COLOR_PROPERTY_NAME_STR, GO_Y_TICK_LABEL_COLOR_INTERNAL_PROPERTY_NAME_STR,
+            GO_Y_TICK_LABEL_COLOR_INTERNAL_PROPERTY_NAME_STR },
+        { GO_TICK_LABEL_INTERPRETER_PROPERTY_NAME_STR,
+            GO_Y_TICK_LABEL_INTERPRETER_INTERNAL_PROPERTY_NAME_STR,
+            GO_Y_TICK_LABEL_INTERPRETER_INTERNAL_PROPERTY_NAME_STR },
+        { GO_LABEL_HORIZONTAL_ALIGNMENT_PROPERTY_NAME_STR,
+            GO_Y_LABEL_HORIZONTAL_ALIGNMENT_INTERNAL_PROPERTY_NAME_STR,
+            GO_Y_LABEL_HORIZONTAL_ALIGNMENT_INTERNAL_PROPERTY_NAME_STR },
+        { GO_TICK_LABEL_FORMAT_MODE_PROPERTY_NAME_STR,
+            GO_Y_TICK_LABEL_FORMAT_MODE_INTERNAL_PROPERTY_NAME_STR,
+            GO_Y_TICK_LABEL_FORMAT_MODE_INTERNAL_PROPERTY_NAME_STR },
+        { GO_SECONDARY_LABEL_FORMAT_PROPERTY_NAME_STR,
+            GO_Y_SECONDARY_LABEL_FORMAT_INTERNAL_PROPERTY_NAME_STR,
+            GO_Y_SECONDARY_LABEL_FORMAT_INTERNAL_PROPERTY_NAME_STR },
+        { GO_SECONDARY_LABEL_FORMAT_MODE_PROPERTY_NAME_STR,
+            GO_Y_SECONDARY_LABEL_FORMAT_MODE_INTERNAL_PROPERTY_NAME_STR,
+            GO_Y_SECONDARY_LABEL_FORMAT_MODE_INTERNAL_PROPERTY_NAME_STR },
     };
     for (const RulerAxisPair& p : pairs) {
         if (rulerProperty == p.ruler) {
@@ -431,7 +499,17 @@ GOAxis::applyRulerSideProperty(
     if (!prop) {
         return;
     }
-    prop->set(value);
+    const int index = (axisKind == RULER_AXIS_X) ? 0 : ((axisKind == RULER_AXIS_Z) ? 2 : 1);
+    const wchar_t* const scaleKindNames[3] = { GO_X_AXIS_SCALE_KIND_PROPERTY_NAME_STR,
+        GO_Y_AXIS_SCALE_KIND_PROPERTY_NAME_STR, GO_Z_AXIS_SCALE_KIND_PROPERTY_NAME_STR };
+    // '%g' is how a numeric ruler shows the automatic format of the axes.
+    if (rulerProperty == GO_TICK_LABEL_FORMAT_PROPERTY_NAME_STR && value.isRowVectorCharacterArray()
+        && value.asWideString() == L"%g"
+        && stringCheck(scaleKindNames[index], GO_PROPERTY_VALUE_NUMERIC_STR)) {
+        prop->set(ArrayOf::characterArray(L""));
+    } else {
+        prop->set(value);
+    }
     // Setting limits or ticks pins the matching mode to manual, as on the axes.
     auto pinMode = [&](const std::wstring& modeName) {
         if (modeName.empty()) {
@@ -450,6 +528,29 @@ GOAxis::applyRulerSideProperty(
             axesPropertyForRulerProperty(axisKind, side, GO_TICK_LABELS_MODE_PROPERTY_NAME_STR));
     } else if (rulerProperty == GO_EXPONENT_PROPERTY_NAME_STR) {
         pinMode(axesPropertyForRulerProperty(axisKind, side, GO_EXPONENT_MODE_PROPERTY_NAME_STR));
+    } else if (rulerProperty == GO_TICK_LABEL_ROTATION_PROPERTY_NAME_STR) {
+        pinMode(axesPropertyForRulerProperty(
+            axisKind, side, GO_TICK_LABEL_ROTATION_MODE_PROPERTY_NAME_STR));
+    } else if (rulerProperty == GO_MINOR_TICK_VALUES_PROPERTY_NAME_STR) {
+        pinMode(axesPropertyForRulerProperty(
+            axisKind, side, GO_MINOR_TICK_VALUES_MODE_PROPERTY_NAME_STR));
+    } else if (rulerProperty == GO_TICK_DIRECTION_PROPERTY_NAME_STR) {
+        pinMode(
+            axesPropertyForRulerProperty(axisKind, side, GO_TICK_DIRECTION_MODE_PROPERTY_NAME_STR));
+    } else if (rulerProperty == GO_SECONDARY_LABEL_FORMAT_PROPERTY_NAME_STR) {
+        pinMode(axesPropertyForRulerProperty(
+            axisKind, side, GO_SECONDARY_LABEL_FORMAT_MODE_PROPERTY_NAME_STR));
+    } else if (rulerProperty == GO_TICK_LABEL_COLOR_PROPERTY_NAME_STR) {
+        const wchar_t* const names[3] = { GO_X_TICK_LABEL_COLOR_MODE_INTERNAL_PROPERTY_NAME_STR,
+            GO_Y_TICK_LABEL_COLOR_MODE_INTERNAL_PROPERTY_NAME_STR,
+            GO_Z_TICK_LABEL_COLOR_MODE_INTERNAL_PROPERTY_NAME_STR };
+        pinMode(names[index]);
+    } else if (rulerProperty == GO_TICK_LABEL_INTERPRETER_PROPERTY_NAME_STR) {
+        const wchar_t* const names[3]
+            = { GO_X_TICK_LABEL_INTERPRETER_MODE_INTERNAL_PROPERTY_NAME_STR,
+                  GO_Y_TICK_LABEL_INTERPRETER_MODE_INTERNAL_PROPERTY_NAME_STR,
+                  GO_Z_TICK_LABEL_INTERPRETER_MODE_INTERNAL_PROPERTY_NAME_STR };
+        pinMode(names[index]);
     }
 }
 //=============================================================================

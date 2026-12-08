@@ -54,7 +54,7 @@
       </tr>
       <tr>
         <td><b>Color</b></td>
-        <td>background color of the figure. Default: light gray [0.94 0.94 0.94] (light theme). Exports (saveas) use a white background instead while InvertHardcopy is 'on'.</td>
+        <td>background color of the figure. Default: light gray [0.9608 0.9608 0.9608] (245/255) (light theme). Exports (saveas) use a white background instead while InvertHardcopy is 'on'.</td>
         <td>Type: color value. Supported values: 'red'/'r', 'green'/'g', 'blue'/'b', 'cyan'/'c', 'magenta'/'m', 'yellow'/'y', 'black'/'k', 'white'/'w', RGB triplet [r g b] with values in [0,1], or hexadecimal color '#RRGGBB'/'#RGB'.</td>
       </tr>
       <tr>
@@ -64,7 +64,7 @@
       </tr>
       <tr>
         <td><b>ContextMenu</b></td>
-        <td>attaches the menu used for context-click actions.</td>
+        <td>attaches the menu used for context-click actions: a right-click on the figure background opens it (its ContextMenuOpeningFcn runs first).</td>
         <td>Type: graphics object handle scalar. Supported values: [] or a uicontextmenu handle.</td>
       </tr>
       <tr>
@@ -154,12 +154,12 @@
       </tr>
       <tr>
         <td><b>KeyPressFcn</b></td>
-        <td>the graphics event system invokes it for the associated event.</td>
+        <td>runs when a key is pressed while the figure has focus, after WindowKeyPressFcn. Event data: Character, Modifier, Key (arrow keys are named 'uparrow', 'downarrow', 'leftarrow', 'rightarrow'). When a uicontrol or a uitable has the focus, its own KeyPressFcn runs instead.</td>
         <td>Type: callback value. Supported values: [], function handle, character vector, string scalar, or callback cell array.</td>
       </tr>
       <tr>
         <td><b>KeyReleaseFcn</b></td>
-        <td>the graphics event system invokes it for the associated event.</td>
+        <td>runs when a key is released while the figure has focus, after WindowKeyReleaseFcn. Event data: Character, Modifier, Key.</td>
         <td>Type: callback value. Supported values: [], function handle, character vector, string scalar, or callback cell array.</td>
       </tr>
       <tr>
@@ -175,7 +175,7 @@
       <tr>
         <td><b>NextPlot</b></td>
         <td>selects how the next plotting command reuses or resets existing children.</td>
-        <td>Type: text scalar or character row vector. Supported values: 'add', 'replace', 'replacechildren', 'replaceall', 'new'.</td>
+        <td>Type: text scalar or character row vector. Supported values: 'add' (default), 'new' (the next plot creates a new figure), 'replace', 'replacechildren', 'replaceall'.</td>
       </tr>
       <tr>
         <td><b>Number</b></td>
@@ -194,7 +194,7 @@
       </tr>
       <tr>
         <td><b>PaperOrientation</b></td>
-        <td>recomputes geometry, limits, or layout.</td>
+        <td>printing setting kept for compatibility; it has no effect: print and exportgraphics use the size of the figure.</td>
         <td>Type: text scalar or character row vector. Supported values: 'vertical', 'horizontal'.</td>
       </tr>
       <tr>
@@ -214,7 +214,7 @@
       </tr>
       <tr>
         <td><b>PaperType</b></td>
-        <td>recomputes geometry, limits, or layout.</td>
+        <td>printing setting kept for compatibility; it has no effect: print and exportgraphics use the size of the figure.</td>
         <td>Type: text scalar or character row vector. Supported values: 'usletter', 'a4', 'a3', 'a5', 'b4', 'b5', 'tabloid', or 'legal'.</td>
       </tr>
       <tr>
@@ -249,12 +249,12 @@
       </tr>
       <tr>
         <td><b>Renderer</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
+        <td>kept for compatibility; it has no effect: Nelson draws every figure with its own renderer.</td>
         <td>Type: text scalar or character row vector. Supported values: 'opengl', 'painters'.</td>
       </tr>
       <tr>
         <td><b>RendererMode</b></td>
-        <td>'auto' lets Nelson recompute the paired property; 'manual' preserves the assigned value.</td>
+        <td>kept for compatibility with Renderer; it has no effect.</td>
         <td>Type: text scalar or character row vector. Supported values: 'auto', 'manual'.</td>
       </tr>
       <tr>
@@ -269,7 +269,7 @@
       </tr>
       <tr>
         <td><b>Scrollable</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
+        <td>'on' shows scroll bars when the components or the axes (by their OuterPosition) go past the figure; the axes scroll with the components; ScrollableViewportLocation (hidden, [x y] of the lower-left corner of the visible area, from 1) follows the top of the content until it is set or scroll is called. The bars are drawn while the visible area is at the top-left of the content; scrolled away, their place is left empty until the pointer comes over it.</td>
         <td>Type: on/off value. Supported values: 'on', 'off', true, or false.</td>
       </tr>
       <tr>
@@ -344,12 +344,12 @@
       </tr>
       <tr>
         <td><b>WindowKeyPressFcn</b></td>
-        <td>the graphics event system invokes it for the associated event.</td>
+        <td>runs when a key is pressed while the figure has focus, before KeyPressFcn. Event data: Character, Modifier, Key.</td>
         <td>Type: callback value. Supported values: [], function handle, character vector, string scalar, or callback cell array.</td>
       </tr>
       <tr>
         <td><b>WindowKeyReleaseFcn</b></td>
-        <td>the graphics event system invokes it for the associated event.</td>
+        <td>runs when a key is released while the figure has focus, before KeyReleaseFcn. Event data: Character, Modifier, Key.</td>
         <td>Type: callback value. Supported values: [], function handle, character vector, string scalar, or callback cell array.</td>
       </tr>
       <tr>

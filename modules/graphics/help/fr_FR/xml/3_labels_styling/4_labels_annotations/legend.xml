@@ -102,6 +102,23 @@
       <b>on</b>, les nouveaux objets traces sont ajoutés automatiquement.
     </p>
     <p>
+      La liste automatique contient les lignes, escaliers, nuages de points, barres, aires,
+      patchs, surfaces, contours, images, histogrammes, graphes a bulles, barres d'erreur,
+      champs de vecteurs (quiver), tiges (stem), groupes et traces de fonctions (fplot,
+      fplot3, fimplicit, fcontour, fsurf, fimplicit3), sauf les objets dont
+      <b>HandleVisibility</b> vaut 'off' ou dont l'icone de legende est masquee.
+      Une barre d'erreur montre une barre verticale a embouts sur sa ligne, un quiver une
+      pointe de fleche au bout de sa ligne, et une tige son marqueur a 70 % de l'icone, ou
+      sa ligne s'arrete.
+    </p>
+    <p>
+      Une entree sans <b>DisplayName</b> recoit le premier nom 'dataN' qui n'est pas deja
+      pris par les noms des entrees (un nom donne plus loin dans la liste reste libre), et
+      ce nom est ecrit dans son <b>DisplayName</b>, ou il reste quand la legende est
+      supprimee. Les options 'show', 'hide', 'toggle', 'boxon' et 'boxoff' creent d'abord
+      une legende absente ('toggle' la laisse alors affichee).
+    </p>
+    <p>
       L&apos;objet renvoye a le type <b>legend</b> et prend en charge les propriétés
       <b>AutoUpdate</b>, <b>Box</b>, <b>BackgroundAlpha</b>, <b>Color</b>,
       <b>EdgeColor</b>, <b>FontName</b>, <b>FontSize</b>, <b>FontAngle</b>,

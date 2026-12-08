@@ -16,7 +16,7 @@ namespace Nelson {
 class GOTopBottomProperty : public GORestrictedStringProperty
 {
 public:
-    GOTopBottomProperty();
+    explicit GOTopBottomProperty(bool withOrigin = false);
     ~GOTopBottomProperty() override = default;
 };
 //=============================================================================

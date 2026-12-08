@@ -89,7 +89,7 @@ private:
 public:
     // Default figure background of each theme (light gray, dark gray). Shared by the theme
     // handling, reset, the Qt pre-clear and the export path.
-    static constexpr double LIGHT_BACKGROUND_GRAY = 0.94;
+    static constexpr double LIGHT_BACKGROUND_GRAY = 245.0 / 255.0;
     static constexpr double DARK_BACKGROUND_GRAY = 33.0 / 255.0;
     GOFigure(GOFigureHost* win, int number);
     ~GOFigure() override = default;

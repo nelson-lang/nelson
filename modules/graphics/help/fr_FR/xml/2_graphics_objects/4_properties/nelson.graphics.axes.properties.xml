@@ -64,7 +64,7 @@
       </tr>
       <tr>
         <td><b>CLim</b></td>
-        <td>recalcule la géométrie, les limites ou la disposition.</td>
+        <td>recalcule la géométrie, les limites ou la disposition. En mode 'auto', CLim couvre les donnees de couleur indexees et mises a l'echelle des enfants (surfaces, patchs, images 'scaled', couleurs de scatter). Une seule valeur v donne [v-1 v+1] ([v/10 10*v] avec une ColorScale 'log'). Les couleurs RVB, les indices directs et un contour sans niveau trace ne comptent pas: sans donnee indexee, CLim vaut [0 1].</td>
         <td>Type: vecteur numérique fini. Valeurs prises en charge: deux valeurs finies croissantes [min max].</td>
       </tr>
       <tr>
@@ -134,7 +134,7 @@
       </tr>
       <tr>
         <td><b>ColorOrder</b></td>
-        <td>modifie les couleurs sélectionnées automatiquement pour les séries suivantes.</td>
+        <td>couleurs des series : une serie dont ColorMode vaut 'auto' prend la ligne de son SeriesIndex (les couleurs tournent avant les styles de ligne), et un nouveau ColorOrder recolore ces series.</td>
         <td>Type: matrice numérique finie. Valeurs prises en charge: matrice RGB m-par-3 avec valeurs dans [0,1].</td>
       </tr>
       <tr>
@@ -144,8 +144,8 @@
       </tr>
       <tr>
         <td><b>ColorScale</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
-        <td>Type: color value. Valeurs prises en charge: 'red'/'r', 'green'/'g', 'blue'/'b', 'cyan'/'c', 'magenta'/'m', 'yellow'/'y', 'black'/'k', 'white'/'w', triplet RGB [r g b] avec valeurs dans [0,1], ou couleur hexadécimale '#RRGGBB'/'#RGB'.</td>
+        <td>echelle de la carte de couleurs : 'log' applique log10 aux donnees de couleur, en parts egales de [log10(CLim(1)), log10(CLim(2))], les valeurs &lt;= 0 prenant la premiere couleur. La CLim automatique part alors de la plus petite valeur positive, a moins de 4 decades de la plus grande (5 decades, une decade sous la plus petite valeur positive, si des valeurs &lt;= 0 sont presentes). La barre de couleur affiche un repere par decade.</td>
+        <td>Type: mot-cle texte. Valeurs prises en charge: 'linear' (defaut), 'log'.</td>
       </tr>
       <tr>
         <td><b>Colormap</b></td>
@@ -154,7 +154,7 @@
       </tr>
       <tr>
         <td><b>ContextMenu</b></td>
-        <td>attache le menu utilisé par les actions de clic contextuel.</td>
+        <td>attache le menu utilisé par les actions de clic contextuel: un clic droit dans l'axes l'ouvre (son ContextMenuOpeningFcn s'execute d'abord).</td>
         <td>Type: graphics object handle scalar. Valeurs prises en charge: [] ou handle uicontextmenu.</td>
       </tr>
       <tr>
@@ -269,13 +269,13 @@
       </tr>
       <tr>
         <td><b>InnerPosition</b></td>
-        <td>recalcule la géométrie, les limites ou la disposition.</td>
+        <td>recalcule la géométrie, les limites ou la disposition. Sa lecture donne la Position des axes, ajustee a leurs libelles ; des axes d&apos;application (uiaxes) gardent leur boite de trace dans leur Position.</td>
         <td>Type: vecteur numérique fini. Valeurs prises en charge: vecteur fini de taille documentée, par exemple [left bottom width height], [x y z], [azimuth élévation] ou [minor major].</td>
       </tr>
       <tr>
         <td><b>InteractionOptions</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
-        <td>Type: interaction object, structure, cell array, or empty array. Valeurs prises en charge: [] ou définitions d&apos;interaction pour axes et graphiques.</td>
+        <td>options des interactions par defaut: lire la valeur, la modifier puis la reaffecter (ax.InteractionOptions = io). PanSupported, ZoomSupported, RotateSupported et DatatipsSupported a 'off' desactivent le deplacement a la souris, le zoom a la molette, la rotation a la souris et la selection de point de cet axes. Un deplacement ou un zoom ne change que les limites des LimitsDimensions ('x', 'y', 'xy', ...); dans une vue 3-D, un zoom resserre les limites des dimensions donnees autour de leur centre, ou du point des donnees sous le curseur pour une vue orthographique a cible et angle de vue automatiques, et garde la boite et l'angle de vue. DatatipsPlacementMethod 'interpolate' place l'etiquette de donnees d'une ligne sur le point le plus proche de ses segments, avec des valeurs interpolees (en decades sur un axe logarithmique) et l'indice du debut du segment; 'vertex' garde le sommet le plus proche. Un glisser tourne d'un demi-degre d'azimut et d'un degre d'elevation par pixel; RotateIndicator 'azimuthelevation' affiche 'Az: a, El: e' (degres arrondis) dans le coin inferieur gauche de la figure pendant la rotation. BrushSupported est garde pour compatibilite: il n'y a pas d'outil de brossage. Avec PanLimitsBounded ou ZoomLimitsBounded a 'on', la vue reste dans OuterXLimits et OuterYLimits ([0 0] laisse une dimension libre): une vue plus large prend les limites exterieures. La restauration de la vue de la barre d'outils prend RestoredXLimits, RestoredYLimits, RestoredZLimits et RestoredView quand elles sont definies.</td>
+        <td>Type: valeur CartesianAxesInteractionOptions (LimitsDimensions, OuterXLimits, OuterYLimits, OuterZLimits, PanSupported, ZoomSupported, RotateSupported, BrushSupported, RestoredXLimits, RestoredYLimits, RestoredZLimits, RestoredView, PanLimitsBounded, ZoomLimitsBounded, RotateIndicator, DatatipsSupported, DatatipsPlacementMethod).</td>
       </tr>
       <tr>
         <td><b>Interactions</b></td>
@@ -294,7 +294,7 @@
       </tr>
       <tr>
         <td><b>Layer</b></td>
-        <td>contrôle si les grilles et graduations d&apos;axes sont dessinées derrière ou devant les enfants traces.</td>
+        <td>contrôle si les grilles et graduations d&apos;axes sont dessinées derrière ou devant les enfants traces. Dans un axes 2-D, &apos;bottom&apos; garde aussi les lignes d&apos;axes et les graduations sous les donnees: un trait pose sur une limite couvre le cadre, et une surface opaque (pcolor) cache les graduations interieures. &apos;top&apos; dessine la grille, les lignes d&apos;axes et les graduations par-dessus les donnees; image le choisit.</td>
         <td>Type: mot-clé texte. Valeurs prises en charge: &apos;bottom&apos; ou &apos;top&apos;.</td>
       </tr>
       <tr>
@@ -309,12 +309,12 @@
       </tr>
       <tr>
         <td><b>LineStyleCyclingMethod</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
-        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: '-', '--', ':', '-.', 'none'.</td>
+        <td>ordre dans lequel les nouveaux traces parcourent ColorOrder et LineStyleOrder: 'aftercolor' utilise toutes les couleurs avant de passer au style de ligne suivant, 'beforecolor' tous les styles de ligne avant de passer a la couleur suivante, 'withcolor' avance les deux ensemble. Le modifier redessine les series deja tracees.</td>
+        <td>Type: scalaire texte ou vecteur ligne de caracteres. Valeurs prises en charge: 'aftercolor' (par defaut), 'beforecolor', 'withcolor'.</td>
       </tr>
       <tr>
         <td><b>LineStyleOrder</b></td>
-        <td>modifie les styles de ligne sélectionnés automatiquement pour les séries suivantes.</td>
+        <td>styles de ligne des series : une serie dont LineStyleMode vaut 'auto' change de style a chaque cycle complet de ColorOrder, et un nouvel ordre met a jour ces series.</td>
         <td>Type: text scalar, string array, or cell array of text. Valeurs prises en charge: '-', '--', ':', '-.', 'none'.</td>
       </tr>
       <tr>
@@ -365,12 +365,12 @@
       <tr>
         <td><b>NextPlot</b></td>
         <td>choisit comment la prochaine commande graphique réutilise ou réinitialise les enfants.</td>
-        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'add', 'replace', 'replacechildren', 'replaceall', 'new'.</td>
+        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'add', 'replace' (defaut), 'replacechildren', 'replaceall'.</td>
       </tr>
       <tr>
         <td><b>NextSeriesIndex</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
-        <td>Type: integer scalar or numeric vector. Valeurs prises en charge: entier fini, valeur numérique finie ou vecteur requis par la propriété.</td>
+        <td>SeriesIndex que prendra la prochaine serie tracee dans l'axes (lecture seule). Chaque serie compte pour un, supprimer une serie ne rend pas son indice, un nouveau trace sans hold et cla repartent de 1; vaut 0 apres avoir fixe ColorOrderIndex ou LineStyleOrderIndex. Une figure rouverte par openfig le conserve.</td>
+        <td>Type: entier positif ou nul.</td>
       </tr>
       <tr>
         <td><b>OuterPosition</b></td>
@@ -529,13 +529,13 @@
       </tr>
       <tr>
         <td><b>XAxis</b></td>
-        <td>expose l&apos;état de règle utilisé pour graduations, limites, échelle et libellés. Sa propriété Exponent est la puissance de dix commune aux libellés des graduations, choisie par les axes (ExponentMode 'auto') ou donnée (ExponentMode 'manual') ; 0 écrit les valeurs en entier.</td>
+        <td>expose l&apos;état de règle utilisé pour graduations, limites, échelle et libellés. Sa propriété Exponent est la puissance de dix commune aux libellés des graduations, choisie par les axes (ExponentMode 'auto') ou donnée (ExponentMode 'manual') ; 0 écrit les valeurs en entier. La regle est une NumericRuler, une DatetimeRuler apres des donnees datetime, ou une DurationRuler apres des donnees duration : son TickLabelFormat est alors le format de duree des donnees ('y', 'd', 'h', 'm', 's' affichent des nombres dans cette unite ; 'dd:hh:mm:ss', 'hh:mm:ss', 'mm:ss', 'hh:mm' affichent des champs horaires). Une regle de duree place ses limites automatiques a 2,5 % de l&apos;etendue des donnees au-dela des donnees, avance par valeurs rondes de l&apos;unite affichee (unites d&apos;horloge entieres pour les champs d&apos;horloge) avec au plus dix libelles sans chevauchement, et un format a une unite ecrit son unite (sec, min, hr, days, yrs) au bout de la regle. Une regle datetime avance par 1, 2, 10, 15 ou 30 secondes ou minutes, 1, 2, 6 ou 12 heures, 1, 3, 7 ou 14 jours, 1, 3 ou 6 mois, 1, 2 ou 5 fois une puissance de dix d&apos;annees, ou 1, 2 ou 5 fois une puissance de dix de millisecondes sous la seconde : elle prend le pas le plus fin dont le nombre d&apos;intervalles reste dans sa limite et, le long de x, double ce pas (ou en prend un plus grand) quand ses libelles, espaces de 1,2 fois le plus large libelle, ne tiendraient pas, mais jamais pour un pas laissant moins de trois graduations ; quand les libelles se rapprochent alors a moins de 1,04 fois le plus large libelle, un libelle sur deux est laisse vide. La date ou l&apos;unite ecrite sous les libelles des graduations d&apos;une regle x prend une ligne de plus. Ses limites automatiques s&apos;etendent aux graduations autour des donnees, sauf pour les pas sous la seconde ou d&apos;un an ou plus. Ses libelles ne portent pas de puissance de dix commune (Exponent 0), et la date qu&apos;elle ecrit une fois finit a 0,9 fois la taille de police avant le bout d&apos;une regle x, au-dela des libelles des graduations. TickLabelFormat et SecondaryLabelFormat suivent le pas ('HH:mm:ss', 'HH:mm', 'MMM dd, HH:mm', 'MMM dd', 'MMM', 'MMM u', 'u' ; le libelle secondaire ecrit la date ou l&apos;annee une fois au bout de la regle) jusqu&apos;a ce qu&apos;ils soient donnes (TickLabelFormatMode et SecondaryLabelFormatMode 'manual') ; un format vide rend le format automatique. ReferenceDate est le premier jour des donnees. Les pas en jours partent du jour du debut des donnees, et les etiquettes en jours portent l'annee quand les limites en changent ('MMM dd, u', sans etiquette secondaire). Sur un DatetimeRuler, un DurationRuler ou un CategoricalRuler, les donnees tracees le long de la regle, ses limites et ses graduations se relisent en valeurs datetime, duration ou categorical (XData, XLim, XTick, Limits, TickValues, les extremites des barres, les donnees, bords, limites et largeur d'un histogramme, XData et XLimits d'un trace empile), sauf les extremites des barres le long d'un CategoricalRuler, qui restent des nombres; ses limites et graduations refusent les nombres, les donnees donnees en nombres se relisent en nombres, et une valeur donnee dans une autre unite ou avec une categorie absente de la regle se relit telle quelle. Une CategoricalRuler suit des donnees categorical : une graduation par categorie en 1, 2, ..., libellee par le nom de la categorie, que sa propriete Categories en lecture seule liste ; ses limites automatiques depassent les donnees, ou les bords exterieurs des barres, d&apos;une demi-categorie. MinorTick, MinorTickValues et MinorTickValuesMode refletent les proprietes de graduations secondaires des axes : les graduations secondaires automatiques coupent chaque intervalle principal d&apos;une regle lineaire par pas d&apos;une demi-unite quand ses premiers chiffres forment un entier de 2 a 4 (un pas de 3 donne des pas secondaires de 0,5), par pas d&apos;une unite de 5 a 9 (45 donne 9), et en cinq parts sinon. Visible 'off' masque la ligne, les graduations et les libelles de graduation de la regle ainsi que son libelle (le libelle suit le Visible de la regle); les lignes de grille restent et les libelles de graduation gardent leur place dans TightInset. TickLabelColor colore les libelles independamment de Color, TickLabelInterpreter n&apos;appartient qu&apos;a la regle, et donner TickLabelRotation ou TickDirection passe TickLabelRotationMode ou TickDirectionMode a 'manual'. Sa propriete Scale refuse 'log' pour un DatetimeRuler ou un CategoricalRuler.</td>
         <td>Type: objet règle d&apos;axe. Valeurs prises en charge: objet règle d&apos;axe associé à la direction x.</td>
       </tr>
       <tr>
         <td><b>XAxisLocation</b></td>
         <td>recalcule la géométrie, les limites ou la disposition.</td>
-        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'north', 'south', 'east', 'west', 'northoutside', 'southoutside', 'eastoutside', 'westoutside', 'best', 'none', 'layout', 'manual'.</td>
+        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'bottom' (defaut), 'top', 'origin' (l'axe passe par y = 0, ou par la limite y la plus proche).</td>
       </tr>
       <tr>
         <td><b>XColor</b></td>
@@ -624,18 +624,18 @@
       </tr>
       <tr>
         <td><b>XTickMode</b></td>
-        <td>'auto' laisse Nelson recalculer la propriété associée; 'manual' conserve la valeur affectée.</td>
+        <td>'auto' laisse Nelson recalculer la propriété associée; 'manual' conserve la valeur affectée. Sur une regle courte, deux graduations automatiques qui ne tombent pas sur une limite cedent la place a un pas plus fin d'au moins trois graduations quand elles couvrent au plus la moitie de l'etendue ou contiennent 0.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'auto', 'manual'.</td>
       </tr>
       <tr>
         <td><b>YAxis</b></td>
-        <td>expose l&apos;état de règle utilisé pour graduations, limites, échelle et libellés. Sa propriété Exponent est la puissance de dix commune aux libellés des graduations, choisie par les axes (ExponentMode 'auto') ou donnée (ExponentMode 'manual') ; 0 écrit les valeurs en entier.</td>
+        <td>expose l&apos;état de règle utilisé pour graduations, limites, échelle et libellés. Sa propriété Exponent est la puissance de dix commune aux libellés des graduations, choisie par les axes (ExponentMode 'auto') ou donnée (ExponentMode 'manual') ; 0 écrit les valeurs en entier. La regle est une NumericRuler, une DatetimeRuler apres des donnees datetime, ou une DurationRuler apres des donnees duration : son TickLabelFormat est alors le format de duree des donnees ('y', 'd', 'h', 'm', 's' affichent des nombres dans cette unite ; 'dd:hh:mm:ss', 'hh:mm:ss', 'mm:ss', 'hh:mm' affichent des champs horaires). Une regle de duree place ses limites automatiques a 2,5 % de l&apos;etendue des donnees au-dela des donnees, avance par valeurs rondes de l&apos;unite affichee (unites d&apos;horloge entieres pour les champs d&apos;horloge) avec au plus dix libelles sans chevauchement, et un format a une unite ecrit son unite (sec, min, hr, days, yrs) au bout de la regle. Une regle datetime avance par 1, 2, 10, 15 ou 30 secondes ou minutes, 1, 2, 6 ou 12 heures, 1, 3, 7 ou 14 jours, 1, 3 ou 6 mois, 1, 2 ou 5 fois une puissance de dix d&apos;annees, ou 1, 2 ou 5 fois une puissance de dix de millisecondes sous la seconde : elle prend le pas le plus fin dont le nombre d&apos;intervalles reste dans sa limite et, le long de x, double ce pas (ou en prend un plus grand) quand ses libelles, espaces de 1,2 fois le plus large libelle, ne tiendraient pas, mais jamais pour un pas laissant moins de trois graduations ; quand les libelles se rapprochent alors a moins de 1,04 fois le plus large libelle, un libelle sur deux est laisse vide. La date ou l&apos;unite ecrite sous les libelles des graduations d&apos;une regle x prend une ligne de plus. Ses limites automatiques s&apos;etendent aux graduations autour des donnees, sauf pour les pas sous la seconde ou d&apos;un an ou plus. Ses libelles ne portent pas de puissance de dix commune (Exponent 0), et la date qu&apos;elle ecrit une fois finit a 0,9 fois la taille de police avant le bout d&apos;une regle x, au-dela des libelles des graduations. TickLabelFormat et SecondaryLabelFormat suivent le pas ('HH:mm:ss', 'HH:mm', 'MMM dd, HH:mm', 'MMM dd', 'MMM', 'MMM u', 'u' ; le libelle secondaire ecrit la date ou l&apos;annee une fois au bout de la regle) jusqu&apos;a ce qu&apos;ils soient donnes (TickLabelFormatMode et SecondaryLabelFormatMode 'manual') ; un format vide rend le format automatique. ReferenceDate est le premier jour des donnees. Les pas en jours partent du jour du debut des donnees, et les etiquettes en jours portent l'annee quand les limites en changent ('MMM dd, u', sans etiquette secondaire). Sur un DatetimeRuler, un DurationRuler ou un CategoricalRuler, les donnees tracees le long de la regle, ses limites et ses graduations se relisent en valeurs datetime, duration ou categorical (XData, XLim, XTick, Limits, TickValues, les extremites des barres, les donnees, bords, limites et largeur d'un histogramme, XData et XLimits d'un trace empile), sauf les extremites des barres le long d'un CategoricalRuler, qui restent des nombres; ses limites et graduations refusent les nombres, les donnees donnees en nombres se relisent en nombres, et une valeur donnee dans une autre unite ou avec une categorie absente de la regle se relit telle quelle. Une CategoricalRuler suit des donnees categorical : une graduation par categorie en 1, 2, ..., libellee par le nom de la categorie, que sa propriete Categories en lecture seule liste ; ses limites automatiques depassent les donnees, ou les bords exterieurs des barres, d&apos;une demi-categorie. MinorTick, MinorTickValues et MinorTickValuesMode refletent les proprietes de graduations secondaires des axes : les graduations secondaires automatiques coupent chaque intervalle principal d&apos;une regle lineaire par pas d&apos;une demi-unite quand ses premiers chiffres forment un entier de 2 a 4 (un pas de 3 donne des pas secondaires de 0,5), par pas d&apos;une unite de 5 a 9 (45 donne 9), et en cinq parts sinon. Visible 'off' masque la ligne, les graduations et les libelles de graduation de la regle ainsi que son libelle (le libelle suit le Visible de la regle); les lignes de grille restent et les libelles de graduation gardent leur place dans TightInset. TickLabelColor colore les libelles independamment de Color, TickLabelInterpreter n&apos;appartient qu&apos;a la regle, et donner TickLabelRotation ou TickDirection passe TickLabelRotationMode ou TickDirectionMode a 'manual'. Sa propriete Scale refuse 'log' pour un DatetimeRuler ou un CategoricalRuler.</td>
         <td>Type: objet règle d&apos;axe. Valeurs prises en charge: objet règle d&apos;axe associé à la direction y.</td>
       </tr>
       <tr>
         <td><b>YAxisLocation</b></td>
         <td>recalcule la géométrie, les limites ou la disposition.</td>
-        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'north', 'south', 'east', 'west', 'northoutside', 'southoutside', 'eastoutside', 'westoutside', 'best', 'none', 'layout', 'manual'.</td>
+        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'left' (defaut), 'right', 'origin' (l'axe passe par x = 0, ou par la limite x la plus proche).</td>
       </tr>
       <tr>
         <td><b>YColor</b></td>
@@ -724,12 +724,12 @@
       </tr>
       <tr>
         <td><b>YTickMode</b></td>
-        <td>'auto' laisse Nelson recalculer la propriété associée; 'manual' conserve la valeur affectée.</td>
+        <td>'auto' laisse Nelson recalculer la propriété associée; 'manual' conserve la valeur affectée. Sur une regle courte, deux graduations automatiques qui ne tombent pas sur une limite cedent la place a un pas plus fin d'au moins trois graduations quand elles couvrent au plus la moitie de l'etendue ou contiennent 0. Les libelles automatiques d'une regle 2D verticale restent espaces de 1,8 hauteur de ligne, l'ascendante et la descendante de la police etant chacune arrondie au pixel d'ecran: sur un ecran a 125 % une police de 9 pt prend 13,6 pixels par ligne, et la regle offre un demi-pixel de moins que sa longueur.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'auto', 'manual'.</td>
       </tr>
       <tr>
         <td><b>ZAxis</b></td>
-        <td>expose l&apos;état de règle utilisé pour graduations, limites, échelle et libellés. Sa propriété Exponent est la puissance de dix commune aux libellés des graduations, choisie par les axes (ExponentMode 'auto') ou donnée (ExponentMode 'manual') ; 0 écrit les valeurs en entier.</td>
+        <td>expose l&apos;état de règle utilisé pour graduations, limites, échelle et libellés. Sa propriété Exponent est la puissance de dix commune aux libellés des graduations, choisie par les axes (ExponentMode 'auto') ou donnée (ExponentMode 'manual') ; 0 écrit les valeurs en entier. La regle est une NumericRuler, une DatetimeRuler apres des donnees datetime, ou une DurationRuler apres des donnees duration : son TickLabelFormat est alors le format de duree des donnees ('y', 'd', 'h', 'm', 's' affichent des nombres dans cette unite ; 'dd:hh:mm:ss', 'hh:mm:ss', 'mm:ss', 'hh:mm' affichent des champs horaires). Une regle de duree place ses limites automatiques a 2,5 % de l&apos;etendue des donnees au-dela des donnees, avance par valeurs rondes de l&apos;unite affichee (unites d&apos;horloge entieres pour les champs d&apos;horloge) avec au plus dix libelles sans chevauchement, et un format a une unite ecrit son unite (sec, min, hr, days, yrs) au bout de la regle. Une regle datetime avance par 1, 2, 10, 15 ou 30 secondes ou minutes, 1, 2, 6 ou 12 heures, 1, 3, 7 ou 14 jours, 1, 3 ou 6 mois, 1, 2 ou 5 fois une puissance de dix d&apos;annees, ou 1, 2 ou 5 fois une puissance de dix de millisecondes sous la seconde : elle prend le pas le plus fin dont le nombre d&apos;intervalles reste dans sa limite et, le long de x, double ce pas (ou en prend un plus grand) quand ses libelles, espaces de 1,2 fois le plus large libelle, ne tiendraient pas, mais jamais pour un pas laissant moins de trois graduations ; quand les libelles se rapprochent alors a moins de 1,04 fois le plus large libelle, un libelle sur deux est laisse vide. La date ou l&apos;unite ecrite sous les libelles des graduations d&apos;une regle x prend une ligne de plus. Ses limites automatiques s&apos;etendent aux graduations autour des donnees, sauf pour les pas sous la seconde ou d&apos;un an ou plus. Ses libelles ne portent pas de puissance de dix commune (Exponent 0), et la date qu&apos;elle ecrit une fois finit a 0,9 fois la taille de police avant le bout d&apos;une regle x, au-dela des libelles des graduations. TickLabelFormat et SecondaryLabelFormat suivent le pas ('HH:mm:ss', 'HH:mm', 'MMM dd, HH:mm', 'MMM dd', 'MMM', 'MMM u', 'u' ; le libelle secondaire ecrit la date ou l&apos;annee une fois au bout de la regle) jusqu&apos;a ce qu&apos;ils soient donnes (TickLabelFormatMode et SecondaryLabelFormatMode 'manual') ; un format vide rend le format automatique. ReferenceDate est le premier jour des donnees. Les pas en jours partent du jour du debut des donnees, et les etiquettes en jours portent l'annee quand les limites en changent ('MMM dd, u', sans etiquette secondaire). Sur un DatetimeRuler, un DurationRuler ou un CategoricalRuler, les donnees tracees le long de la regle, ses limites et ses graduations se relisent en valeurs datetime, duration ou categorical (XData, XLim, XTick, Limits, TickValues, les extremites des barres, les donnees, bords, limites et largeur d'un histogramme, XData et XLimits d'un trace empile), sauf les extremites des barres le long d'un CategoricalRuler, qui restent des nombres; ses limites et graduations refusent les nombres, les donnees donnees en nombres se relisent en nombres, et une valeur donnee dans une autre unite ou avec une categorie absente de la regle se relit telle quelle. Une CategoricalRuler suit des donnees categorical : une graduation par categorie en 1, 2, ..., libellee par le nom de la categorie, que sa propriete Categories en lecture seule liste ; ses limites automatiques depassent les donnees, ou les bords exterieurs des barres, d&apos;une demi-categorie. MinorTick, MinorTickValues et MinorTickValuesMode refletent les proprietes de graduations secondaires des axes : les graduations secondaires automatiques coupent chaque intervalle principal d&apos;une regle lineaire par pas d&apos;une demi-unite quand ses premiers chiffres forment un entier de 2 a 4 (un pas de 3 donne des pas secondaires de 0,5), par pas d&apos;une unite de 5 a 9 (45 donne 9), et en cinq parts sinon. Visible 'off' masque la ligne, les graduations et les libelles de graduation de la regle ainsi que son libelle (le libelle suit le Visible de la regle); les lignes de grille restent et les libelles de graduation gardent leur place dans TightInset. TickLabelColor colore les libelles independamment de Color, TickLabelInterpreter n&apos;appartient qu&apos;a la regle, et donner TickLabelRotation ou TickDirection passe TickLabelRotationMode ou TickDirectionMode a 'manual'.</td>
         <td>Type: objet règle d&apos;axe. Valeurs prises en charge: objet règle d&apos;axe associé à la direction z.</td>
       </tr>
       <tr>
@@ -744,7 +744,7 @@
       </tr>
       <tr>
         <td><b>ZDir</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>met à jour le rendu au prochain rafraîchissement graphique. Avec 'reverse', la CameraPosition automatique est sous les donnees et la CameraUpVector automatique d'une vue 3-D pointe vers le bas: une vue 2-D reste identique, seul le sens de z change.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'normal', 'reverse'.</td>
       </tr>
       <tr>
@@ -819,7 +819,7 @@
       </tr>
       <tr>
         <td><b>ZTickMode</b></td>
-        <td>'auto' laisse Nelson recalculer la propriété associée; 'manual' conserve la valeur affectée.</td>
+        <td>'auto' laisse Nelson recalculer la propriété associée; 'manual' conserve la valeur affectée. Sur une regle courte, deux graduations automatiques qui ne tombent pas sur une limite cedent la place a un pas plus fin d'au moins trois graduations quand elles couvrent au plus la moitie de l'etendue ou contiennent 0.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'auto', 'manual'.</td>
       </tr>
     </table>

@@ -46,6 +46,17 @@ static void
 discardFailedObject(GraphicsObject* fp, go_handle thisHandle);
 //=============================================================================
 go_handle
+GOCommonConstructorHelper(
+    GraphicsObject* fp, const ArrayOfVector& arg, const std::vector<std::wstring>& lockedAfter)
+{
+    go_handle handle = GOCommonConstructorHelper(fp, arg);
+    for (const std::wstring& name : lockedAfter) {
+        fp->setPropertyWritable(name, false);
+    }
+    return handle;
+}
+//=============================================================================
+go_handle
 GOCommonConstructorHelper(GraphicsObject* fp, const ArrayOfVector& arg)
 {
     go_handle thisHandle = assignGraphicsObject(fp);
@@ -138,6 +149,12 @@ processProperties(GraphicsObject* fp, ArrayOfVector& t, bool& isAutoParent, bool
                         propname);
                 }
                 fp->findProperty(propname)->set(propvalue);
+                // A color or line style mode named at creation wins over the value set
+                // with it, even when it keeps its current value.
+                if (propname == GO_COLOR_MODE_PROPERTY_NAME_STR
+                    || propname == GO_LINE_STYLE_MODE_PROPERTY_NAME_STR) {
+                    fp->findProperty(propname)->setModified(true);
+                }
             } catch (const NelsonException& e) {
                 RaiseError(formatI18nMessage(
                                Nelson::resolveMessageTemplate(L"Nelson:graphics:gotErrorProperty",
@@ -208,6 +225,12 @@ finalizeConstruction(GraphicsObject* fp)
     if (parentAxis && !fp->isType(GO_PROPERTY_VALUE_AXES_STR)
         && !fp->isType(GO_PROPERTY_VALUE_POLAR_AXES_STR)) {
         parentAxis->invalidateViewState();
+    }
+    // a series drawn in an axes takes its place in the series cycle of that axes
+    if (parentAxis && GOAxis::takesSeriesIndex(fp)
+        && fp->findGoProperty(GO_PARENT_PROPERTY_NAME_STR)
+            == findGraphicsObjectHandle(parentAxis)) {
+        parentAxis->assignSeriesIndex(fp);
     }
     fp->updateState();
     if (parentAxis) {

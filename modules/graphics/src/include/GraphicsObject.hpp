@@ -31,6 +31,9 @@ private:
     std::unordered_map<std::wstring, GOGenericProperty*> m_properties;
     wstringVector m_property_names_order;
     wstringVector m_visible_property_names_order;
+    // hidden reference properties added for m_reference_hidden_type and not registered since
+    std::wstring m_reference_hidden_type;
+    wstringVector m_reference_hidden_names;
     unsigned ref_count;
 
 public:
@@ -132,6 +135,9 @@ public:
     applyReferenceSurfaceMask(wstringVector& visibleNames);
     bool
     haveProperty(const std::wstring& name);
+    // True for a hidden reference property added at sort time and not registered since.
+    bool
+    isReferenceHiddenExtra(const std::wstring& name);
     double
     findScalarDoubleProperty(const std::wstring& name);
     int64

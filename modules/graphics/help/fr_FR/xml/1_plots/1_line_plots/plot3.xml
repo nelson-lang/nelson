@@ -57,6 +57,7 @@
       <b>go = plot3(...)</b> retourne un vecteur colonne d&apos;objets graphiques de type ligne.</p>
     <p />
     <p>Voir <b>line</b> ou<b>plot</b> pour plus d&apos;informations sur les propriétés.</p>
+    <p>Des coordonnees datetime, duration ou categorical mettent l'axe correspondant dans ce mode; les donnees de l'objet le long de cet axe se relisent alors en valeurs datetime, duration ou categorical.</p>
   </description>
   <used_function />
   <bibliography />

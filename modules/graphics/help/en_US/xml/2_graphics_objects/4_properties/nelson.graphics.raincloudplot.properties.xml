@@ -214,7 +214,7 @@
       </tr>
       <tr>
         <td><b>XVariable</b></td>
-        <td>stores the table variable name used for x data.</td>
+        <td>stores the table variable name used for x data. Without a SourceTable it has no effect.</td>
         <td>Type: text value. Supported values: character row vector or string scalar.</td>
       </tr>
       <tr>
@@ -229,7 +229,7 @@
       </tr>
       <tr>
         <td><b>YVariable</b></td>
-        <td>stores the table variable name used for the sample data.</td>
+        <td>stores the table variable name used for the sample data. Without a SourceTable it has no effect.</td>
         <td>Type: text value. Supported values: character row vector or string scalar.</td>
       </tr>
     </table>

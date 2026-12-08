@@ -79,7 +79,7 @@
       </tr>
       <tr>
         <td><b>Padding</b></td>
-        <td>recomputes geometry, limits, or layout.</td>
+        <td>Band between OuterPosition and the inner box. Each side is the larger of a share of the layout box and the decorations of the tiles on that side (their TightInset: tick labels, axis labels, titles) plus a gap: 'loose' 8 points, 'compact' 4 points, 'tight' none (the band is the decorations alone).</td>
         <td>Type: text scalar or character row vector. Supported values: 'loose', 'compact', 'tight', 'none'.</td>
       </tr>
       <tr>
@@ -89,7 +89,7 @@
       </tr>
       <tr>
         <td><b>Position</b></td>
-        <td>recomputes geometry, limits, or layout.</td>
+        <td>Inner box of the layout, inside OuterPosition by the Padding bands. The share of the box a band takes at least: 'loose' 13%, 11%, 9.5% and 7.5% (left, bottom, right, top), each at most 133.3 pixels on a figure; 'compact' 6.5%, 4.75%, 5.5% and 3.75%, each at most 80 pixels; 'tight' none. The decorations of the tiles widen a band that is too narrow for them. A tile axes gets an OuterPosition equal to its plot box plus its TightInset.</td>
         <td>Type: finite numeric vector. Supported values: finite vector with the documented size, such as [left bottom width height], [x y z], [azimuth elevation], or [minor major].</td>
       </tr>
       <tr>
@@ -119,7 +119,7 @@
       </tr>
       <tr>
         <td><b>TileSpacing</b></td>
-        <td>changes spacing between tiles in a tiled layout.</td>
+        <td>Gap between two adjacent plot boxes: the larger of a share of the layout box (0.14 for 'loose', 0.07 for 'compact', split over the gaps of the row or column; 'loose' at most 133.3 pixels) and the decorations facing each other (right and left, or top and bottom TightInset) plus 8 points ('loose'), 4 points ('compact') or nothing ('tight'). With 'none', the plot boxes touch.</td>
         <td>Type: text keyword. Supported values: &apos;loose&apos;, &apos;compact&apos;, &apos;tight&apos;, or &apos;none&apos;.</td>
       </tr>
       <tr>
@@ -128,9 +128,9 @@
         <td>Type: text graphics object or text value, depending on the object class. Supported values: a title text object, character row vector, string scalar, or empty text.</td>
       </tr>
       <tr>
-        <td><b>ToolBar</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
-        <td>Type: text scalar or character row vector. Supported values: 'none', 'figure', 'auto'.</td>
+        <td><b>Toolbar</b></td>
+        <td>stores the axes toolbar of the layout; empty by default. The former spelling ToolBar is still accepted by set and get.</td>
+        <td>Type: graphics object handle. Supported values: empty graphics placeholder.</td>
       </tr>
       <tr>
         <td><b>Type</b></td>

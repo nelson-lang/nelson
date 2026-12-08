@@ -9,6 +9,7 @@
 %=============================================================================
 % <--ADV-CLI MODE-->
 %=============================================================================
+skip_if_screen_scaled();
 % Automatic limits are chosen for the plot box as it is before its decorations shrink it;
 % the ticks are those that fit the plot box as it is shown.
 %=============================================================================

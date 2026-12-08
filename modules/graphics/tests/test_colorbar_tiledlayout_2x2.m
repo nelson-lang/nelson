@@ -12,7 +12,7 @@
 %=============================================================================
 close all
 %=============================================================================
-f = figure('Visible', 'off');
+f = figure('Visible', 'off', 'Position', [100 100 560 420]);
 t = tiledlayout(f, 2, 2);
 ax1 = nexttile(t);
 surf(peaks);
@@ -46,19 +46,19 @@ asserts.isapprox(cb4.Position, ...
 close(f);
 %=============================================================================
 function [f, ax] = make_axes()
-  f = figure('Visible', 'off');
+  f = figure('Visible', 'off', 'Position', [100 100 560 420]);
   ax = axes('Parent', f);
 end
 %=============================================================================
 function [f, ax] = make_surf_axes()
-  f = figure('Visible', 'off');
+  f = figure('Visible', 'off', 'Position', [100 100 560 420]);
   ax = axes('Parent', f);
   [x, y, z] = peaks(50);
   surf(ax, x, y, z);
 end
 %=============================================================================
 function [f, ax] = make_contour_axes()
-  f = figure('Visible', 'off');
+  f = figure('Visible', 'off', 'Position', [100 100 560 420]);
   contourf(peaks);
   ax = gca();
 end

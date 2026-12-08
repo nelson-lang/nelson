@@ -214,7 +214,7 @@
       </tr>
       <tr>
         <td><b>XVariable</b></td>
-        <td>stocke le nom de variable de table utilisé pour les données x.</td>
+        <td>stocke le nom de variable de table utilisé pour les données x. Sans SourceTable elle est sans effet.</td>
         <td>Type: texte. Valeurs prises en charge: vecteur de caractères ou string scalaire.</td>
       </tr>
       <tr>
@@ -229,7 +229,7 @@
       </tr>
       <tr>
         <td><b>YVariable</b></td>
-        <td>stocke le nom de variable de table utilisé pour l'échantillon.</td>
+        <td>stocke le nom de variable de table utilisé pour l'échantillon. Sans SourceTable elle est sans effet.</td>
         <td>Type: texte. Valeurs prises en charge: vecteur de caractères ou string scalaire.</td>
       </tr>
     </table>

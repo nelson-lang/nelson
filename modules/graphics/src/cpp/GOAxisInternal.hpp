@@ -38,11 +38,19 @@ inline constexpr double TICK_UPRIGHT_SPACING_LINES = 1.8;
 // Line height, in font sizes, of the tick labels of a 3D view: 14.95 pixels at 10 points
 // where a 2D ruler rounds it to 15 (8 intervals hold 215.45 pixels, not 215.22).
 inline constexpr double PROJECTED_LINE_HEIGHT_EM = 1.1215;
+// The ticks of a 3D view keep this much more room upwards: 27.38 pixels at 10 points
+// (8 intervals need 219 pixels, 9 need 246.5).
+inline constexpr double PROJECTED_UPRIGHT_SPACING_SCALE = 1.0173;
 // Height of a tick label with a raised power (10^{3}), in line heights.
 inline constexpr double RAISED_TICK_LABEL_HEIGHT = 1.28;
 // Room the common exponent of the x tick labels takes under them, in line heights of the
 // axes font (19 pixels at 10 points).
 inline constexpr double EXPONENT_ROOM_LINES = 19.0 / 15.0;
+// Room the date of a datetime x ruler or the unit of a duration one takes under the tick
+// labels: a line height of the axes font plus pixels.
+inline constexpr double DATE_ROOM_PIXELS = 1.2;
+// Length an upright ruler loses, for its tick count, on a screen scaled above 100 %.
+inline constexpr double SCALED_SCREEN_UPRIGHT_TRIM_PIXELS = 0.5;
 // Room the common exponent of the y tick labels takes over the plot box: a share of the
 // line height plus pixels (17.6 pixels at 10 points, 15.2 at 8 and 8.5).
 inline constexpr double Y_EXPONENT_ROOM_LINES = 0.8;

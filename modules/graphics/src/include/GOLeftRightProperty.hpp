@@ -16,7 +16,7 @@ namespace Nelson {
 class GOLeftRightProperty : public GORestrictedStringProperty
 {
 public:
-    GOLeftRightProperty();
+    explicit GOLeftRightProperty(bool withOrigin = false);
     ~GOLeftRightProperty() override = default;
 };
 //=============================================================================

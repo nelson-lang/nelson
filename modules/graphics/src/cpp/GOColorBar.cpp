@@ -11,6 +11,7 @@
 #include <array>
 #include <cmath>
 #include "GOColorBar.hpp"
+#include "RenderHelpers.hpp"
 #include "GOCommonProperties.hpp"
 #include "GOAxesLayoutManager.hpp"
 #include "GOChartDecorators.hpp"
@@ -177,6 +178,9 @@ GOColorBar::~GOColorBar()
     if (m_labelHandle >= HANDLE_OFFSET_OBJECT && !isDeletedGraphicsObject(m_labelHandle)) {
         deleteGraphicsObject(m_labelHandle, false, false);
     }
+    if (m_titleHandle >= HANDLE_OFFSET_OBJECT && !isDeletedGraphicsObject(m_titleHandle)) {
+        deleteGraphicsObject(m_titleHandle, false, false);
+    }
     GOGObjectsProperty* layout
         = static_cast<GOGObjectsProperty*>(findProperty(GO_LAYOUT_PROPERTY_NAME_STR, false));
     if (layout && !layout->data().empty()) {
@@ -196,6 +200,7 @@ GOColorBar::constructProperties()
 {
     registerBaseProperties(this);
     registerProperty(new GOGObjectsProperty, GO_LABEL_PROPERTY_NAME_STR, false);
+    registerProperty(new GOGObjectsProperty, GO_TITLE_PROPERTY_NAME_STR, false, false);
     registerProperty(new GOOnOffProperty, GO_BOX_PROPERTY_NAME_STR);
     registerProperty(new GOColorProperty, GO_COLOR_PROPERTY_NAME_STR);
     registerProperty(new GONormalReverseProperty, GO_DIRECTION_PROPERTY_NAME_STR);
@@ -317,7 +322,42 @@ GOColorBar::createLabel(int64 colorBarHandle)
     }
     label->updateState();
     setLabelHandle(labelHandle);
+    createTitle(colorBarHandle);
     return labelHandle;
+}
+//=============================================================================
+int64
+GOColorBar::createTitle(int64 colorBarHandle)
+{
+    if (m_titleHandle >= HANDLE_OFFSET_OBJECT && !isDeletedGraphicsObject(m_titleHandle)) {
+        return m_titleHandle;
+    }
+    GOText* title = new GOText;
+    int64 titleHandle = assignGraphicsObject(title);
+    title->setGoProperty(GO_PARENT_PROPERTY_NAME_STR, colorBarHandle);
+    title->setStringDefault(GO_STRING_PROPERTY_NAME_STR, L"");
+    title->setStringDefault(
+        GO_FONT_NAME_PROPERTY_NAME_STR, findStringProperty(GO_FONT_NAME_PROPERTY_NAME_STR));
+    title->setScalarDoubleDefault(
+        GO_FONT_SIZE_PROPERTY_NAME_STR, findScalarDoubleProperty(GO_FONT_SIZE_PROPERTY_NAME_STR));
+    title->setThreeVectorDefault(
+        GO_COLOR_PROPERTY_NAME_STR, 0.129411764705882, 0.129411764705882, 0.129411764705882);
+    title->setRestrictedStringDefault(GO_UNITS_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_POINTS_STR);
+    title->setRestrictedStringDefault(
+        GO_HORIZONTAL_ALIGNMENT_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_CENTER_STR);
+    title->setRestrictedStringDefault(
+        GO_VERTICAL_ALIGNMENT_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_BOTTOM_STR);
+    title->setThreeVectorDefault(GO_POSITION_PROPERTY_NAME_STR, 0, 0, 0);
+    title->updateState();
+    m_titleHandle = titleHandle;
+    setGoProperty(GO_TITLE_PROPERTY_NAME_STR, titleHandle);
+    return titleHandle;
+}
+//=============================================================================
+int64
+GOColorBar::getTitleHandle() const
+{
+    return m_titleHandle;
 }
 //=============================================================================
 int64
@@ -494,12 +534,15 @@ GOColorBar::updateAutoTicks()
         findProperty(GO_TICK_LABEL_INTERPRETER_PROPERTY_NAME_STR));
     std::vector<double> ticks;
     wstringVector labels;
+    const bool logScale = isLogScale(limits);
     if (isAuto(GO_TICKS_MODE_PROPERTY_NAME_STR)) {
         double start = limits[0];
         double stop = limits[1];
         int tickCount = 10;
-        formatAxisAuto(interpreter->getAsEnum(), limits[0], limits[1], tickCount, false, start,
-            stop, ticks, labels);
+        // a log ruler takes its limits as decades
+        formatAxisAuto(interpreter->getAsEnum(), logScale ? std::log10(limits[0]) : limits[0],
+            logScale ? std::log10(limits[1]) : limits[1], tickCount, logScale, start, stop, ticks,
+            labels);
         ticks = visibleTicks(ticks, limits);
         static_cast<GOVectorProperty*>(findProperty(GO_TICKS_PROPERTY_NAME_STR))->data(ticks);
     } else {
@@ -507,10 +550,20 @@ GOColorBar::updateAutoTicks()
         ticks = visibleTicks(ticks, limits);
     }
     if (isAuto(GO_TICK_LABELS_MODE_PROPERTY_NAME_STR)) {
-        formatAxisTickLabels(interpreter->getAsEnum(), ticks, false, labels);
+        formatAxisTickLabels(interpreter->getAsEnum(), ticks, logScale, labels);
         static_cast<GOStringVectorProperty*>(findProperty(GO_TICK_LABELS_PROPERTY_NAME_STR))
             ->data(labels);
     }
+}
+//=============================================================================
+bool
+GOColorBar::isLogScale(const std::vector<double>& limits)
+{
+    if (limits.size() < 2 || !(limits[0] > 0) || !(limits[1] > 0)
+        || m_peerAxesHandle < HANDLE_OFFSET_OBJECT || isDeletedGraphicsObject(m_peerAxesHandle)) {
+        return false;
+    }
+    return AxisColorScaleIsLog(findGraphicsObject(m_peerAxesHandle, false));
 }
 //=============================================================================
 void
@@ -569,6 +622,14 @@ GOColorBar::updateState()
 {
     updateUnits();
     updateModes();
+    if (hasChanged(GO_LOCATION_PROPERTY_NAME_STR)
+        || hasChanged(GO_AXIS_LOCATION_PROPERTY_NAME_STR)) {
+        // reading the ruler side drops a side given for the previous location
+        GOGenericProperty* side = findProperty(L"YAxisLocation", false);
+        if (side) {
+            side->toWideString();
+        }
+    }
     std::wstring location = findStringProperty(GO_LOCATION_PROPERTY_NAME_STR);
     bool tiledPeer = location != GO_PROPERTY_VALUE_MANUAL_STR && location != L"layout"
         && m_peerAxesHandle >= HANDLE_OFFSET_OBJECT && !isDeletedGraphicsObject(m_peerAxesHandle)
@@ -593,6 +654,25 @@ GOColorBar::updateState()
 std::vector<double>
 GOColorBar::currentColorMap()
 {
+    // a colormap given to the colorbar itself
+    GOArrayOfProperty* own
+        = dynamic_cast<GOArrayOfProperty*>(findProperty(GO_COLOR_MAP_PROPERTY_NAME_STR, false));
+    if (own && !own->data().isEmpty()) {
+        ArrayOf values(own->data());
+        const bool bytes = values.dataClass() == NLS_UINT8;
+        values.promoteType(NLS_DOUBLE);
+        const double* data = static_cast<const double*>(values.dataPointer());
+        // m x 3 column-major array to RGB triples
+        const indexType rows = values.rows();
+        const double scale = bytes ? 1.0 / 255.0 : 1.0;
+        std::vector<double> colors(rows * 3);
+        for (indexType row = 0; row < rows; ++row) {
+            for (indexType channel = 0; channel < 3; ++channel) {
+                colors[row * 3 + channel] = data[row + channel * rows] * scale;
+            }
+        }
+        return colors;
+    }
     if (m_peerAxesHandle >= HANDLE_OFFSET_OBJECT && !isDeletedGraphicsObject(m_peerAxesHandle)) {
         GraphicsObject* peer = findGraphicsObject(m_peerAxesHandle, false);
         if (peer && peer->haveProperty(GO_COLOR_MAP_PROPERTY_NAME_STR)) {
@@ -606,27 +686,6 @@ GOColorBar::currentColorMap()
     return { 0, 0, 1, 1, 1, 0 };
 }
 //=============================================================================
-static std::array<double, 3>
-interpolatedColorMapColor(const std::vector<double>& cmap, double t)
-{
-    size_t count = cmap.size() / 3;
-    if (count == 1) {
-        return { cmap[0], cmap[1], cmap[2] };
-    }
-    t = std::clamp(t, 0.0, 1.0);
-    double scaled = t * static_cast<double>(count - 1);
-    size_t left = static_cast<size_t>(std::floor(scaled));
-    size_t right = std::min(left + 1, count - 1);
-    double weight = scaled - static_cast<double>(left);
-    std::array<double, 3> color {};
-    for (size_t k = 0; k < 3; ++k) {
-        double a = cmap[left * 3 + k];
-        double b = cmap[right * 3 + k];
-        color[k] = a + (b - a) * weight;
-    }
-    return color;
-}
-//=============================================================================
 void
 GOColorBar::drawRamp(RenderInterface& gc, const std::vector<double>& pos)
 {
@@ -636,27 +695,25 @@ GOColorBar::drawRamp(RenderInterface& gc, const std::vector<double>& pos)
         return;
     }
     bool reverse = stringCheck(GO_DIRECTION_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_REVERSE_STR);
-    double rampPixels = isVertical() ? pos[3] : pos[2];
-    size_t steps = std::max(count, static_cast<size_t>(std::ceil(rampPixels)));
-    for (size_t i = 0; i < steps; ++i) {
-        double t = steps == 1 ? 0.0 : static_cast<double>(i) / static_cast<double>(steps - 1);
-        if (reverse) {
-            t = 1.0 - t;
-        }
-        std::array<double, 3> color = interpolatedColorMapColor(cmap, t);
-        gc.color(color[0], color[1], color[2]);
-        if (isVertical()) {
-            double y1 = pos[1] + pos[3] * static_cast<double>(i) / static_cast<double>(steps);
-            double y2
-                = pos[1] + pos[3] * static_cast<double>(i + 1) / static_cast<double>(steps) + 1;
-            gc.rectFill(pos[0], y1, pos[0] + pos[2], y2);
-        } else {
-            double x1 = pos[0] + pos[2] * static_cast<double>(i) / static_cast<double>(steps);
-            double x2
-                = pos[0] + pos[2] * static_cast<double>(i + 1) / static_cast<double>(steps) + 1;
-            gc.rectFill(x1, pos[1], x2, pos[1] + pos[3]);
+    const bool vertical = isVertical();
+    // one flat band per colormap entry, as the reference draws it: an image of one
+    // pixel per entry keeps sharp edges between bands at any export scale
+    std::vector<unsigned char> rgba(count * 4, 255);
+    for (size_t k = 0; k < count; ++k) {
+        // image rows run from the top, columns from the left
+        size_t entry = vertical ? (reverse ? k : count - 1 - k) : (reverse ? count - 1 - k : k);
+        for (int c = 0; c < 3; ++c) {
+            double value = std::max(0.0, std::min(1.0, cmap[entry * 3 + c]));
+            rgba[k * 4 + c] = static_cast<unsigned char>(std::lround(value * 255.0));
         }
     }
+    RGBAImageView view;
+    view.width = vertical ? 1 : static_cast<int>(count);
+    view.height = vertical ? static_cast<int>(count) : 1;
+    view.bytesPerLine = view.width * 4;
+    view.pixels = rgba.data();
+    view.opaque = true;
+    gc.drawImage(pos[0], pos[1], pos[0] + pos[2], pos[1] + pos[3], view);
 }
 //=============================================================================
 void
@@ -682,8 +739,11 @@ GOColorBar::drawFrameAndTicks(RenderInterface& gc, const std::vector<double>& po
     if (stringCheck(GO_BOX_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR)) {
         gc.rect(pos[0], pos[1], pos[0] + pos[2], pos[1] + pos[3]);
     }
+    const bool logScale = isLogScale(limits);
     for (size_t k = 0; k < ticks.size(); ++k) {
-        double t = (ticks[k] - limits[0]) / (limits[1] - limits[0]);
+        double t = logScale ? (std::log10(ticks[k]) - std::log10(limits[0]))
+                / (std::log10(limits[1]) - std::log10(limits[0]))
+                            : (ticks[k] - limits[0]) / (limits[1] - limits[0]);
         if (!std::isfinite(t) || t < -1e-12 || t > 1 + 1e-12) {
             continue;
         }
@@ -694,10 +754,7 @@ GOColorBar::drawFrameAndTicks(RenderInterface& gc, const std::vector<double>& po
         std::wstring label = k < labels.size() ? labels[k] : L"";
         label = texToUnicode(label);
         if (isVertical()) {
-            bool leftSide
-                = (loc == GO_PROPERTY_VALUE_WEST_STR || loc == GO_PROPERTY_VALUE_WESTOUTSIDE_STR)
-                ? out
-                : !out;
+            bool leftSide = rulerSide(loc, out) == L"left";
             double y = pos[1] + t * pos[3];
             double edge = leftSide ? pos[0] : pos[0] + pos[2];
             double inward = leftSide ? edge + tickLen : edge - tickLen;
@@ -719,10 +776,7 @@ GOColorBar::drawFrameAndTicks(RenderInterface& gc, const std::vector<double>& po
             gc.putText(tx, y, label, color, leftSide ? RenderInterface::Max : RenderInterface::Min,
                 RenderInterface::Mean, m_font, 0);
         } else {
-            bool topSide
-                = (loc == GO_PROPERTY_VALUE_NORTH_STR || loc == GO_PROPERTY_VALUE_NORTHOUTSIDE_STR)
-                ? out
-                : !out;
+            bool topSide = rulerSide(loc, out) == L"top";
             double x = pos[0] + t * pos[2];
             double edge = topSide ? pos[1] + pos[3] : pos[1];
             double inward = topSide ? edge - tickLen : edge + tickLen;
@@ -769,22 +823,81 @@ GOColorBar::drawLabel(RenderInterface& gc, const std::vector<double>& pos)
     bool out = stringCheck(GO_AXIS_LOCATION_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OUT_STR);
     std::wstring loc = findStringProperty(GO_LOCATION_PROPERTY_NAME_STR);
     if (isVertical()) {
-        bool leftSide
-            = (loc == GO_PROPERTY_VALUE_WEST_STR || loc == GO_PROPERTY_VALUE_WESTOUTSIDE_STR)
-            ? out
-            : !out;
+        bool leftSide = rulerSide(loc, out) == L"left";
         double x = leftSide ? pos[0] - 27.4 : pos[0] + pos[2] + 27.4;
         gc.putText(x, pos[1] + pos[3] / 2.0, txt, color, RenderInterface::Mean,
             RenderInterface::Mean, labelFont, 90);
     } else {
-        bool topSide
-            = (loc == GO_PROPERTY_VALUE_NORTH_STR || loc == GO_PROPERTY_VALUE_NORTHOUTSIDE_STR)
-            ? out
-            : !out;
+        bool topSide = rulerSide(loc, out) == L"top";
         double y = topSide ? pos[1] + pos[3] + 34.0 : pos[1] - 34.0;
         gc.putText(pos[0] + pos[2] / 2.0, y, txt, color, RenderInterface::Mean,
             RenderInterface::Mean, labelFont, 0);
     }
+}
+//=============================================================================
+std::wstring
+GOColorBar::rulerSide(const std::wstring& location, bool out)
+{
+    // the side given to the hidden YAxisLocation, else the one of Location and AxisLocation
+    GOGenericProperty* given = findProperty(L"YAxisLocation", false);
+    if (given) {
+        return given->toWideString();
+    }
+    if (isVertical()) {
+        bool west = location == GO_PROPERTY_VALUE_WEST_STR
+            || location == GO_PROPERTY_VALUE_WESTOUTSIDE_STR;
+        return west == out ? L"left" : L"right";
+    }
+    bool north
+        = location == GO_PROPERTY_VALUE_NORTH_STR || location == GO_PROPERTY_VALUE_NORTHOUTSIDE_STR;
+    return north == out ? L"top" : L"bottom";
+}
+//=============================================================================
+void
+GOColorBar::drawTitle(RenderInterface& gc, const std::vector<double>& pos)
+{
+    if (m_titleHandle < HANDLE_OFFSET_OBJECT || isDeletedGraphicsObject(m_titleHandle)) {
+        return;
+    }
+    GraphicsObject* title = findGraphicsObject(m_titleHandle, false);
+    if (!title) {
+        return;
+    }
+    // centered on the bar, 3.15 points above its top edge, in points from its corner
+    const double pointsPerPixel = 0.75;
+    const double gapPoints = 3.15;
+    GOGenericProperty* position = title->findProperty(GO_POSITION_PROPERTY_NAME_STR, false);
+    const bool autoPosition = !title->haveProperty(GO_POSITION_MODE_PROPERTY_NAME_STR)
+        || title->isAuto(GO_POSITION_MODE_PROPERTY_NAME_STR);
+    if (position && autoPosition) {
+        position->set(ArrayOf::doubleRowVector(
+            { pos[2] / 2.0 * pointsPerPixel, pos[3] * pointsPerPixel + gapPoints, 0.0 }));
+        position->clearModified();
+    }
+    if (title->stringCheck(GO_VISIBLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR)) {
+        return;
+    }
+    std::wstring txt = title->findStringProperty(GO_STRING_PROPERTY_NAME_STR);
+    if (txt.empty()) {
+        return;
+    }
+    txt = texToUnicode(txt);
+    std::vector<double> anchor = title->findVectorDoubleProperty(GO_POSITION_PROPERTY_NAME_STR);
+    if (anchor.size() < 2) {
+        return;
+    }
+    FontSpec titleFont;
+    titleFont.family = title->findStringProperty(GO_FONT_NAME_PROPERTY_NAME_STR);
+    titleFont.pointSizeF = title->findScalarDoubleProperty(GO_FONT_SIZE_PROPERTY_NAME_STR);
+    if (title->stringCheck(GO_FONT_WEIGHT_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_BOLD_STR)) {
+        titleFont.setWeight(FontSpec::WeightBold);
+    }
+    titleFont.italic
+        = title->stringCheck(GO_FONT_ANGLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ITALIC_STR);
+    titleFont.antialias = true;
+    std::vector<double> color = title->findVectorDoubleProperty(GO_COLOR_PROPERTY_NAME_STR);
+    gc.putText(pos[0] + anchor[0] / pointsPerPixel, pos[1] + anchor[1] / pointsPerPixel, txt, color,
+        RenderInterface::Mean, RenderInterface::Min, titleFont, 0);
 }
 //=============================================================================
 void
@@ -812,6 +925,7 @@ GOColorBar::paintMe(RenderInterface& gc)
     drawRamp(gc, pos);
     drawFrameAndTicks(gc, pos);
     drawLabel(gc, pos);
+    drawTitle(gc, pos);
     drawSelectionHighlight(gc, pos);
     gc.releaseDirectDraw();
 }

@@ -35,7 +35,7 @@ asserts.isequal(ax.GridColor, [1 1 1]);
 ax.YColor = [0 0 1];
 f.Theme = 'light';
 asserts.isequal(f.ThemeMode, 'manual');
-asserts.isequal(f.Color, [0.94 0.94 0.94]);
+asserts.isequal(f.Color, [245 245 245] / 255);
 asserts.isequal(ax.Color, [1 1 1]);
 asserts.isapprox(ax.XColor, [33 33 33] / 255, 1e-12);
 asserts.isequal(ax.YColor, [0 0 1]);

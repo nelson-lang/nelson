@@ -13,6 +13,10 @@
 #include "RenderInterface.hpp"
 #include "ArrayOf.hpp"
 //=============================================================================
+namespace Nelson {
+class GraphicsObject;
+}
+//=============================================================================
 NLSGRAPHICS_IMPEXP void
 DrawSymbol(RenderInterface& gc, RenderInterface::SymbolType symb, double x, double y, double z,
     double sze, std::vector<double> edgecolor, std::vector<double> fillcolor, double width);
@@ -44,11 +48,33 @@ DrawSymbolBatchUniform(RenderInterface& gc, RenderInterface::SymbolType symb,
     const std::vector<double>& edgeColor, const std::vector<double>& faceColor, double width,
     const std::vector<double>& depths = {});
 //=============================================================================
+// Draws one marker at each mapped data point (mxs, mys, mzs) not clipped out, batched when
+// the backend can. Colours follow DrawSymbolBatchUniform: a first component of -1 is none.
+NLSGRAPHICS_IMPEXP void
+DrawMarkersAtPoints(RenderInterface& gc, RenderInterface::SymbolType symb,
+    const std::vector<double>& mxs, const std::vector<double>& mys, const std::vector<double>& mzs,
+    double sze, const std::vector<double>& edgeColor, const std::vector<double>& faceColor,
+    double width);
+//=============================================================================
 NLSGRAPHICS_IMPEXP double
 pointsToPixels(double points);
 //=============================================================================
 NLSGRAPHICS_IMPEXP RenderInterface::SymbolType
 StringToSymbol(const std::wstring& symbolName);
+//=============================================================================
+// AlignVertexCenters: moves each vertex of a 2D view to the center of its pixel. The
+// vertices stay in mapped data coordinates.
+NLSGRAPHICS_IMPEXP void
+AlignVerticesToPixelCenters(RenderInterface& gc, std::vector<double>& xs, std::vector<double>& ys,
+    const std::vector<double>& zs);
+//=============================================================================
+// Same for the vertices of patch faces.
+NLSGRAPHICS_IMPEXP void
+AlignFacesToPixelCenters(RenderInterface& gc, FaceList& faces);
+//=============================================================================
+// Center of the pixel nearest to a pixel coordinate, as AlignVerticesToPixelCenters.
+NLSGRAPHICS_IMPEXP double
+PixelCenter(double pixel);
 //=============================================================================
 // True when marker CData is RGB (Nx3 list or one 1x3 triplet), not colormapped.
 NLSGRAPHICS_IMPEXP bool
@@ -57,5 +83,14 @@ IsMarkerRGBCData(const Nelson::ArrayOf& cdata, size_t pointCount);
 // Marker color of one point: RGB CData as is, scalar CData mapped through the colormap with CLim.
 NLSGRAPHICS_IMPEXP std::vector<double>
 MarkerCDataColor(const Nelson::ArrayOf& cdata, size_t pointCount, size_t pointIndex,
-    const std::vector<double>& colorMap, const std::vector<double>& clim);
+    const std::vector<double>& colorMap, const std::vector<double>& clim, bool logScale = false);
+//=============================================================================
+// True when the axes ColorScale is 'log'.
+NLSGRAPHICS_IMPEXP bool
+AxisColorScaleIsLog(Nelson::GraphicsObject* axis);
+//=============================================================================
+// Color data on the axes color scale: log10 of the value for a 'log' scale, where a
+// value <= 0 falls below every limit (first colormap entry) and NaN stays NaN.
+NLSGRAPHICS_IMPEXP double
+ColorScaleValue(double value, bool logScale);
 //=============================================================================

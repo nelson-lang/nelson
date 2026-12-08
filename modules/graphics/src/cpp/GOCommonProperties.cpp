@@ -245,6 +245,10 @@ registerFigureProperties(GraphicsObject* go)
     addString(go, GO_RENDERER_PROPERTY_NAME_STR);
     addAutoManual(go, GO_RENDERER_MODE_PROPERTY_NAME_STR);
     addOnOff(go, GO_SCROLLABLE_PROPERTY_NAME_STR);
+    addProperty(go, new GOTwoVectorProperty, GO_SCROLLABLE_VIEWPORT_LOCATION_PROPERTY_NAME_STR,
+        true, false);
+    addProperty(go, new GOAutoManualProperty,
+        GO_SCROLLABLE_VIEWPORT_LOCATION_MODE_PROPERTY_NAME_STR, true, false);
     addString(go, GO_SELECTION_TYPE_PROPERTY_NAME_STR);
     addTheme(go);
     addCallback(go, GO_THEME_CHANGED_FCN_PROPERTY_NAME_STR);
@@ -300,7 +304,8 @@ registerAxesProperties(GraphicsObject* go)
         go, new GOSixVectorProperty, GO_SUBPLOT_CELL_INTERNAL_PROPERTY_NAME_STR, true, false);
     addScalar(go, GO_LABEL_FONT_SIZE_MULTIPLIER_PROPERTY_NAME_STR);
     addProperty(go, new GOGObjectsProperty, GO_LEGEND_PROPERTY_NAME_STR, false);
-    addString(go, GO_LINE_STYLE_CYCLING_METHOD_PROPERTY_NAME_STR);
+    addRestrictedString(go, GO_LINE_STYLE_CYCLING_METHOD_PROPERTY_NAME_STR,
+        { GO_PROPERTY_VALUE_AFTERCOLOR_STR, L"beforecolor", L"withcolor" });
     addScalar(go, GO_MINOR_GRID_ALPHA_PROPERTY_NAME_STR);
     addAutoManual(go, GO_MINOR_GRID_ALPHA_MODE_PROPERTY_NAME_STR);
     addProperty(go, new GOColorProperty, GO_MINOR_GRID_COLOR_PROPERTY_NAME_STR);
@@ -647,6 +652,9 @@ initializeFigureProperties(GraphicsObject* go)
     setString(go, GO_RENDERER_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OPENGL_STR);
     setString(go, GO_RENDERER_MODE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_AUTO_STR);
     setString(go, GO_SCROLLABLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR);
+    setTwo(go, GO_SCROLLABLE_VIEWPORT_LOCATION_PROPERTY_NAME_STR, 1, 1);
+    setString(
+        go, GO_SCROLLABLE_VIEWPORT_LOCATION_MODE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_AUTO_STR);
     setString(go, GO_SELECTION_TYPE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_NORMAL_STR);
     setString(go, GO_THEME_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_LIGHT_STR);
     setString(go, GO_THEME_MODE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_AUTO_STR);
@@ -779,7 +787,8 @@ initializeByType(GraphicsObject* go, const std::wstring& type)
         setScalar(go, GO_Z_JITTER_WIDTH_PROPERTY_NAME_STR, 0.9);
         setString(go, GO_Z_JITTER_WIDTH_MODE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_AUTO_STR);
     } else if (type == GO_PROPERTY_VALUE_SURFACE_STR
-        || type == GO_PROPERTY_VALUE_FUNCTION_SURFACE_STR) {
+        || type == GO_PROPERTY_VALUE_FUNCTION_SURFACE_STR
+        || type == GO_PROPERTY_VALUE_PARAMETERIZED_FUNCTION_SURFACE_STR) {
         initializeSeriesProperties(go, true);
         initializeDataSourceProperties(go);
         setString(go, GO_DISPLAY_NAME_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_EMPTY_STR);
@@ -879,7 +888,8 @@ registerCommonProperties(GraphicsObject* go)
         || type == GO_PROPERTY_VALUE_BUBBLE_CHART_STR) {
         registerScatterProperties(go);
     } else if (type == GO_PROPERTY_VALUE_SURFACE_STR
-        || type == GO_PROPERTY_VALUE_FUNCTION_SURFACE_STR) {
+        || type == GO_PROPERTY_VALUE_FUNCTION_SURFACE_STR
+        || type == GO_PROPERTY_VALUE_PARAMETERIZED_FUNCTION_SURFACE_STR) {
         registerSurfaceProperties(go);
     } else if (type == GO_PROPERTY_VALUE_PATCH_STR) {
         registerPatchProperties(go);

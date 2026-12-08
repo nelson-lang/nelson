@@ -11,6 +11,7 @@
 #include "StringHelpers.hpp"
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
+#include "GOReferenceSurfaceMask.hpp"
 #include "GORoot.hpp"
 #include "GOHelpers.hpp"
 #include "InputOutputArgumentsCheckers.hpp"
@@ -47,13 +48,23 @@ hasProperty(int64 handle, const std::wstring& propname)
     if (isTiledLayoutSubplotTextFontSizeMode(fp, propname)) {
         return true;
     }
+    if (fp->findProperty(propname, false) == nullptr) {
+        return false;
+    }
+    // a hidden property exists too: isprop sees it, properties does not list it
+    if (!fp->isVisible(propname)) {
+        return !isInternalHiddenProperty(propname);
+    }
+    // a property left out because it does not apply to this object type stays unseen
     std::vector<std::wstring> fieldnames = fp->getVisibleFieldnames();
     for (auto& name : fieldnames) {
         if (StringHelpers::iequals(propname, name)) {
             return true;
         }
     }
-    return false;
+    // unless the reference keeps it hidden for this type
+    return isReferenceHiddenProperty(
+        fp->findStringProperty(GO_TYPE_PROPERTY_NAME_STR), propname);
 }
 //=============================================================================
 ArrayOfVector

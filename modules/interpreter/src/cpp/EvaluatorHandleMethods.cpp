@@ -28,6 +28,9 @@
 //=============================================================================
 namespace Nelson {
 //=============================================================================
+static ArrayOf
+indexedPropertyValue(Evaluator* eval, const ArrayOf& value, const ArrayOfVector& params);
+//=============================================================================
 #define EVALUATOR_FUNCTION_GET "get"
 #define EVALUATOR_FUNCTION_INVOKE "invoke"
 #define EVALUATOR_FUNCTION_ISMETHOD "ismethod"
@@ -132,12 +135,7 @@ Evaluator::getHandle(ArrayOf r, const std::string& fieldname, const ArrayOfVecto
                 if (value.isFunctionHandle()) {
                     return bcvm_detail::callFunctionHandle(this, value, params, 1);
                 }
-                ArrayOfVector mutableParams = params;
-                if (params.size() == 1) {
-                    result[0] = value.vectorSubset(mutableParams[0]);
-                } else {
-                    result[0] = value.nDimSubset(mutableParams);
-                }
+                result[0] = indexedPropertyValue(this, value, params);
             }
             return result;
         }
@@ -166,12 +164,7 @@ Evaluator::getHandle(ArrayOf r, const std::string& fieldname, const ArrayOfVecto
         ArrayOfVector result = evaluateClassdefHandleGet(this, getArgs);
         if (!params.empty() && !result.empty()) {
             ArrayOf value = result[0];
-            ArrayOfVector mutableParams = params;
-            if (params.size() == 1) {
-                result[0] = value.vectorSubset(mutableParams[0]);
-            } else {
-                result[0] = value.nDimSubset(mutableParams);
-            }
+            result[0] = indexedPropertyValue(this, value, params);
         }
         return result;
     }
@@ -187,17 +180,25 @@ Evaluator::getHandle(ArrayOf r, const std::string& fieldname, const ArrayOfVecto
     argIn.push_back(r);
     argIn.push_back(ArrayOf::characterArray(fieldname));
     ArrayOfVector result = funcDef->evaluateFunction(this, argIn, 1);
+    if (r.isGraphicsObject() && !r.isScalar()) {
+        // get returns a cell for several objects; the dot reads them as a list
+        ArrayOfVector values;
+        if (!result.empty() && result[0].isCell()) {
+            const indexType count = result[0].elementCount();
+            const auto* elements = static_cast<const ArrayOf*>(result[0].dataPointer());
+            values.reserve(count);
+            for (indexType k = 0; k < count; ++k) {
+                values.push_back(elements[k]);
+            }
+        }
+        return values;
+    }
     if (!params.empty() && !result.empty()) {
         ArrayOf value = result[0];
         if (value.isFunctionHandle()) {
             return bcvm_detail::callFunctionHandle(this, value, params, 1);
         }
-        ArrayOfVector mutableParams = params;
-        if (params.size() == 1) {
-            result[0] = value.vectorSubset(mutableParams[0]);
-        } else {
-            result[0] = value.nDimSubset(mutableParams);
-        }
+        result[0] = indexedPropertyValue(this, value, params);
     }
     return result;
 }
@@ -460,6 +461,33 @@ isContainersMapReadableProperty(
     return className == NLS_HANDLE_CONTAINERS_MAP_CATEGORY_STR
         && classdefHasExactProperty(className, fieldname)
         && classdefCanGetProperty(className, fieldname, accessContext);
+}
+//=============================================================================
+// obj.Property(indices): a value of a class (a datetime, a categorical) is indexed by its
+// own subsref, other values by the built-in indexing.
+static ArrayOf
+indexedPropertyValue(Evaluator* eval, const ArrayOf& value, const ArrayOfVector& params)
+{
+    if (value.isClassType()) {
+        ArrayOfMatrix matrix;
+        matrix.push_back(params);
+        stringVector subtypes;
+        subtypes.push_back("()");
+        ArrayOfVector subsindices;
+        subsindices.push_back(ArrayOf::cellArray(matrix));
+        bool haveFunction = false;
+        ArrayOfVector result
+            = eval->bytecodeExtractClass(value, subtypes, subsindices, haveFunction, 1);
+        if (haveFunction && !result.empty()) {
+            return result[0];
+        }
+    }
+    ArrayOf mutableValue = value;
+    ArrayOfVector mutableParams = params;
+    if (params.size() == 1) {
+        return mutableValue.vectorSubset(mutableParams[0]);
+    }
+    return mutableValue.nDimSubset(mutableParams);
 }
 //=============================================================================
 } // namespace Nelson

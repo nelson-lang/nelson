@@ -266,6 +266,7 @@
     </table>
     <p />
     <p>Voir <b>line</b> pour plus d&apos;informations sur les propriétés.</p>
+    <p><b>X</b> ou <b>Y</b> peut etre categoriel: les points sont places aux codes de leurs categories sur une regle categorielle, avec une graduation par categorie dans l'ordre des categories et des limites de la premiere a la derniere categorie (XLim et XTick se relisent en tableaux categoriels). Avec hold on, les categories des nouvelles donnees absentes des axes sont ajoutees apres les siennes. XData et YData contiennent les codes des categories.</p>
   </description>
   <used_function />
   <bibliography />

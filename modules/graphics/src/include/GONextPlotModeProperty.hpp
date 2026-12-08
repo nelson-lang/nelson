@@ -16,7 +16,7 @@ namespace Nelson {
 class GONextPlotModeProperty : public GORestrictedStringProperty
 {
 public:
-    GONextPlotModeProperty();
+    explicit GONextPlotModeProperty(bool forFigure = false);
     ~GONextPlotModeProperty() override = default;
 };
 //=============================================================================

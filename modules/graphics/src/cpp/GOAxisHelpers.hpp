@@ -56,6 +56,9 @@ formatAxisAuto(TEXT_INTERPRETER_FORMAT textFormat, double tMin, double tMax, int
 std::vector<double>
 getMinorTicks(
     const std::vector<double>& tickLocations, double limMin, double limMax, bool isLogarithmic);
+// Number of parts a minor tick cuts a linear major step into.
+double
+linearMinorParts(double majorStep);
 //=============================================================================
 // Smallest interval, in pixels, between the ticks of a flat ruler (6 digit widths) and of an
 // upright one (1.8 line heights); the defaults are those of a 10 point font.
@@ -63,6 +66,8 @@ struct TickSpacing
 {
     double flat = 48.0;
     double upright = 27.0;
+    // On a scaled screen an upright 2D ruler offers half a pixel less than its length.
+    double uprightLengthTrim = 0.0;
     // Rulers of a 3D view keep the older rule, from their projected length and the size of
     // their font.
     bool byProjectedLength = false;
@@ -92,6 +97,13 @@ computeReferenceLogLimits(double dataMin, double dataMax, double axisLengthPx, d
 void
 projectedReferenceRulers(double azimuthDeg, double elevationDeg, double widthPx, double heightPx,
     double lengthPx[3], double angleDeg[3], const double* plotBoxAspect = nullptr);
+//=============================================================================
+// The same rulers in perspective, the camera at distance times the side of the cube from its
+// centre: the view stretched to the plot box as the projection draws it, each ruler measured
+// from the corner of the lower limits, wherever it is drawn.
+void
+perspectiveReferenceRulers(double azimuthDeg, double elevationDeg, double widthPx, double heightPx,
+    double distance, double lengthPx[3], double angleDeg[3]);
 //=============================================================================
 // Automatic tick-aligned limits of a linear ruler: each end goes to the next tick of the
 // least padding step that fits, when that pads by a quarter of the span at most.

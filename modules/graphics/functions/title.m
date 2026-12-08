@@ -10,7 +10,7 @@
 function varargout = title(varargin)
   narginchk(1, 10000);
   nargoutchk(0, 2);
-  [handled, chartOutput] = chartConvenience('title', varargin);
+  [handled, chartOutput] = chartConvenience('title', varargin, nargout);
   if handled
     if nargout > 0
       varargout{1} = chartOutput;

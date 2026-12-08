@@ -9,6 +9,7 @@
 %=============================================================================
 % <--ADV-CLI MODE-->
 %=============================================================================
+skip_if_screen_scaled();
 % The ticks of a ruler stay 6 digit widths apart when it lies flat, and 1.8 line heights
 % apart when it stands upright: the 11 ticks of [0 10] show from a length that follows the
 % font of the axes.
