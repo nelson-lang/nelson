@@ -19,6 +19,32 @@ namespace Nelson {
 //=============================================================================
 NelsonConfiguration* NelsonConfiguration::m_pInstance = nullptr;
 //=============================================================================
+static std::atomic<NelsonConfiguration::RandomEngineFactory> randomEngineFactory { nullptr };
+static std::atomic<NelsonConfiguration::RandomEngineDeleter> randomEngineDeleter { nullptr };
+//=============================================================================
+// Engine of a worker thread. Plain data, so reading it costs no more than a
+// thread-local load on every draw.
+struct ThreadRandomEngine
+{
+    uint64_t streamIndex;
+    void* engine;
+};
+static thread_local ThreadRandomEngine threadRandomEngine = { 0, nullptr };
+//=============================================================================
+// Frees the engine of a worker thread when the thread ends. Built only on the
+// threads that use their own engine.
+struct ThreadRandomEngineOwner
+{
+    ~ThreadRandomEngineOwner()
+    {
+        NelsonConfiguration::RandomEngineDeleter deleter = randomEngineDeleter.load();
+        if (threadRandomEngine.engine != nullptr && deleter != nullptr) {
+            deleter(threadRandomEngine.engine);
+        }
+        threadRandomEngine.engine = nullptr;
+    }
+};
+//=============================================================================
 NelsonConfiguration::NelsonConfiguration()
 {
     InterruptPending.clear();
@@ -309,13 +335,45 @@ NelsonConfiguration::getFileManager()
 void
 NelsonConfiguration::setRandomEngine(void* randomEngine)
 {
-    this->RandomEngine = randomEngine;
+    if (threadRandomEngine.streamIndex != 0) {
+        threadRandomEngine.engine = randomEngine;
+    } else {
+        this->RandomEngine = randomEngine;
+    }
 }
 //=============================================================================
 void*
 NelsonConfiguration::getRandomEngine()
 {
-    return this->RandomEngine;
+    return (threadRandomEngine.streamIndex != 0) ? threadRandomEngine.engine : this->RandomEngine;
+}
+//=============================================================================
+void
+NelsonConfiguration::setThreadRandomEngineHandlers(
+    RandomEngineFactory factory, RandomEngineDeleter deleter)
+{
+    randomEngineFactory.store(factory);
+    randomEngineDeleter.store(deleter);
+}
+//=============================================================================
+void
+NelsonConfiguration::useThreadRandomEngine(uint64_t streamIndex)
+{
+    if (streamIndex == 0 || threadRandomEngine.streamIndex != 0) {
+        return;
+    }
+    static thread_local ThreadRandomEngineOwner owner;
+    threadRandomEngine.streamIndex = streamIndex;
+    RandomEngineFactory factory = randomEngineFactory.load();
+    if (threadRandomEngine.engine == nullptr && factory != nullptr) {
+        threadRandomEngine.engine = factory(streamIndex);
+    }
+}
+//=============================================================================
+uint64_t
+NelsonConfiguration::getThreadRandomStreamIndex()
+{
+    return threadRandomEngine.streamIndex;
 }
 //=============================================================================
 void

@@ -165,6 +165,10 @@ BackgroundPoolObject::feval(
     retFuture->asNelsonHandle = futureRef ? futureRef->id() : 0;
     auto future
         = threadPool->submit_task([futureRef, retFuture, functionHandle, fptr, nLhs, argIn]() {
+              // worker k (one-based) draws from random stream 2k of its own engine
+              const std::size_t workerIndex = BS::this_thread::get_index().value_or(0);
+              NelsonConfiguration::getInstance()->useThreadRandomEngine(
+                  2 * (static_cast<uint64_t>(workerIndex) + 1));
               retFuture->evaluateFunction(fptr, nLhs, argIn, true);
           });
     FevalQueueObject::getInstance()->add(futureRef);

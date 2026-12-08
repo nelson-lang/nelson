@@ -90,6 +90,13 @@ public:
     destroy();
     void
     clear();
+    // Held while a file is turned into a function or a class is loaded: class
+    // loading takes it too, so a class is never loaded by two threads at once.
+    std::recursive_mutex&
+    loadMutex()
+    {
+        return m_mutex;
+    }
 
     bool
     find(const std::string& name, FunctionDefPtr& ptr);

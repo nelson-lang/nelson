@@ -166,6 +166,23 @@ public:
     void*
     getRandomEngine();
     //=============================================================================
+    // Random engines of worker threads. A thread marked by useThreadRandomEngine
+    // gets and sets its own engine (getRandomEngine, setRandomEngine), created
+    // on its first mark by the factory with the stream index given; the other
+    // threads share one engine. The deleter frees an engine when its thread ends.
+    using RandomEngineFactory = void* (*)(uint64_t streamIndex);
+    using RandomEngineDeleter = void (*)(void* randomEngine);
+    void
+    setThreadRandomEngineHandlers(RandomEngineFactory factory, RandomEngineDeleter deleter);
+    //=============================================================================
+    void
+    useThreadRandomEngine(uint64_t streamIndex);
+    //=============================================================================
+    // Stream index given to the calling thread, 0 for a thread that shares the
+    // engine.
+    uint64_t
+    getThreadRandomStreamIndex();
+    //=============================================================================
     void
     setHistoryManager(void* historyManager);
     //=============================================================================

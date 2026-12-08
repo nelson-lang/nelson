@@ -20,6 +20,7 @@
     <p
     >Ceci permet d&apos;exécuter d&apos;autres codes dans votre session Nelson en parallèle.</p>
     <p />
+    <p>Chaque worker tire ses nombres aleatoires dans son propre flux du generateur &quot;threefry&quot;, independant du generateur de la session (voir <b>rng</b>).</p>
     <p>Propriétés de l&apos;objet backgroundPool :</p>
     <p
     >
@@ -49,6 +50,9 @@ f = parfeval(b, fptr, 1, 9);]]></example_item_data>
     </see_also_item>
     <see_also_item>
       <link linkend="${parallel}fetchOutputs">fetchOutputs</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${random}rng">rng</link>
     </see_also_item>
   </see_also>
   <history>

@@ -34,6 +34,7 @@
 #include "ClassToString.hpp"
 #include "ClassdefHandleObject.hpp"
 #include "ClassdefParser.hpp"
+#include "ClassdefParserRegistry.hpp"
 #include "ClassdefSuperCall.hpp"
 #include "ClassdefConstruct.hpp"
 #include "ClassdefPropertyAccess.hpp"
@@ -1429,13 +1430,12 @@ namespace bcvm_detail {
         // can be reused until a class definition changes; handle classes must
         // keep constructing fresh objects (each default has its own identity)
         const bool isHandleClass = classdefIsHandleClass(className);
-        static std::unordered_map<std::string, ArrayOf> valueDefaultCache;
-        static size_t cacheGeneration = 0;
+        static thread_local classdef_detail::ClassdefThreadMemo<
+            std::unordered_map<std::string, ArrayOf>>
+            valueDefaultMemo;
+        auto& valueDefaultCache = valueDefaultMemo.table;
         if (!isHandleClass) {
-            if (cacheGeneration != classdefRegistryGeneration()) {
-                valueDefaultCache.clear();
-                cacheGeneration = classdefRegistryGeneration();
-            }
+            valueDefaultMemo.current(classdefRegistryGeneration());
             auto cached = valueDefaultCache.find(className);
             if (cached != valueDefaultCache.end()) {
                 return cached->second;
@@ -2094,6 +2094,26 @@ namespace bcvm_detail {
         }
         ArrayOfVector fieldValues = base.fieldAsList(field);
         return fieldValues.empty() ? ArrayOf::empty() : fieldValues[0];
+    }
+    //=============================================================================
+    // In a chain such as `ax.YAxis(2).Limits = value`, the edit lands on the graphics object
+    // itself; writing the same handles back to the parent property is not an assignment, and
+    // must not trip a read-only property.
+    bool
+    isUnchangedGraphicsWriteBack(
+        Evaluator* eval, const ArrayOf& base, const std::string& field, const ArrayOf& value)
+    {
+        if (!base.isGraphicsObject() || !value.isGraphicsObject() || value.isEmpty()) {
+            return false;
+        }
+        ArrayOf current = readDotValueGeneric(eval, base, field);
+        if (!current.isGraphicsObject() || current.elementCount() != value.elementCount()
+            || !current.dimensions().equals(value.dimensions())) {
+            return false;
+        }
+        const auto* a = static_cast<const int64*>(current.dataPointer());
+        const auto* b = static_cast<const int64*>(value.dataPointer());
+        return std::equal(a, a + current.elementCount(), b);
     }
     //=============================================================================
     // Read an intermediate field while building a chain such as `s.parent.child = value`. A
@@ -3972,7 +3992,9 @@ namespace bcvm_detail {
             return assigned;
         }
         if (base.isHandle() || base.isGraphicsObject()) {
-            eval->bytecodeSetHandle(base, field, values);
+            if (!isUnchangedGraphicsWriteBack(eval, base, field, value)) {
+                eval->bytecodeSetHandle(base, field, values);
+            }
             return base;
         }
         checkDotAssignTarget(base);
@@ -9241,7 +9263,9 @@ namespace bcvm_detail {
                             readDotValueGeneric(eval, parent, childField),
                             ArrayOf::doubleScalar(increment));
                         assignDotValueGeneric(eval, parent, childField, value);
-                        assignDotValueGeneric(eval, base, parentField, parent);
+                        if (!isUnchangedGraphicsWriteBack(eval, base, parentField, parent)) {
+                            assignDotValueGeneric(eval, base, parentField, parent);
+                        }
                         markRuntimeAssigned(frame, ins.A);
                     });
                 } break;
@@ -9287,7 +9311,9 @@ namespace bcvm_detail {
                                 base, parentField, childField, *valuePtr)) {
                             ArrayOf parent = readDotValueForAssign(eval, base, parentField);
                             assignDotValueGeneric(eval, parent, childField, *valuePtr);
-                            assignDotValueGeneric(eval, base, parentField, parent);
+                            if (!isUnchangedGraphicsWriteBack(eval, base, parentField, parent)) {
+                                assignDotValueGeneric(eval, base, parentField, parent);
+                            }
                         }
                         markRuntimeAssigned(frame, ins.A);
                     });
@@ -9786,7 +9812,9 @@ namespace bcvm_detail {
                             return;
                         }
                         if (base.isHandle() || base.isGraphicsObject()) {
-                            eval->bytecodeSetHandle(base, field, values);
+                            if (!isUnchangedGraphicsWriteBack(eval, base, field, value)) {
+                                eval->bytecodeSetHandle(base, field, values);
+                            }
                             stack.push_back(base);
                             return;
                         }

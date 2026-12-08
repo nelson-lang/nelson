@@ -17,6 +17,7 @@
 #include <cstdlib>
 #include <functional>
 #include <memory>
+#include <mutex>
 #include <sstream>
 #include <unordered_map>
 #include <unordered_set>
@@ -56,6 +57,9 @@ static void
 rememberNonClassdefFile(const std::string& className);
 static std::vector<std::unordered_map<std::string, ClassdefDefinition>::node_type>&
 retiredClassdefDefinitions();
+static void
+publishClassdefDefinition(std::unordered_map<std::string, ClassdefDefinition>& definitions,
+    const ClassdefDefinition& definition);
 //=============================================================================
 bool
 classdefLooksLikeSource(const std::string& source)
@@ -297,19 +301,28 @@ classdefCanonicalDefinitionDump(const std::string& source)
 void
 classdefClear()
 {
-    for (const auto& entry : classdefDefinitions()) {
+    std::lock_guard<std::recursive_mutex> loadLock(
+        PathFunctionIndexerManager::getInstance()->loadMutex());
+    std::unordered_map<std::string, ClassdefDefinition> definitions;
+    {
+        std::unique_lock<std::shared_mutex> lock(classdefRegistryMutex());
+        definitions.swap(classdefDefinitions());
+        classdefFilenames().clear();
+        classdefLayouts().clear();
+        classdefPropertyDefaultValues().clear();
+        ++classdefGenerationCounter();
+    }
+    for (const auto& entry : definitions) {
         unregisterClassdefGeneratedFunctions(entry.second);
     }
-    classdefDefinitions().clear();
-    classdefFilenames().clear();
-    classdefLayouts().clear();
-    classdefPropertyDefaultValues().clear();
-    ++classdefGenerationCounter();
 }
 //=============================================================================
 bool
 classdefForgetClassFile(const std::wstring& filename)
 {
+    std::lock_guard<std::recursive_mutex> loadLock(
+        PathFunctionIndexerManager::getInstance()->loadMutex());
+    std::unique_lock<std::shared_mutex> lock(classdefRegistryMutex());
     stringVector names;
     for (const auto& entry : classdefFilenames()) {
         if (entry.second == filename) {
@@ -336,18 +349,23 @@ classdefForgetClassFile(const std::wstring& filename)
             }
         }
     }
+    std::vector<const ClassdefDefinition*> forgotten;
     for (const auto& name : names) {
         auto it = classdefDefinitions().find(name);
         if (it != classdefDefinitions().end()) {
-            retireClassdefGeneratedFunctions(it->second);
             // a running method may still read the old definition: its node is kept
             retiredClassdefDefinitions().push_back(classdefDefinitions().extract(it));
+            forgotten.push_back(&retiredClassdefDefinitions().back().mapped());
         }
         classdefFilenames().erase(name);
         classdefLayouts().erase(name);
         classdefPropertyDefaultValues().erase(name);
     }
     ++classdefGenerationCounter();
+    lock.unlock();
+    for (const ClassdefDefinition* definition : forgotten) {
+        retireClassdefGeneratedFunctions(*definition);
+    }
     return true;
 }
 //=============================================================================
@@ -361,16 +379,33 @@ bool
 classdefStoredPropertyDefault(
     const std::string& className, const std::string& propertyName, ArrayOf& value)
 {
-    const auto& values = classdefPropertyDefaultValues();
-    const auto classIt = values.find(className);
-    if (classIt == values.end()) {
-        return false;
+    // memoized per thread: a stored value is dropped only with a new generation
+    static thread_local ClassdefThreadMemo<std::unordered_map<std::string, ArrayOf>> memo;
+    auto& known = memo.current(classdefGenerationCounter().load(std::memory_order_acquire));
+    std::string key;
+    key.reserve(className.size() + propertyName.size() + 1);
+    key += className;
+    key += '\x01';
+    key += propertyName;
+    const auto knownIt = known.find(key);
+    if (knownIt != known.end()) {
+        value = knownIt->second;
+        return true;
     }
-    const auto propertyIt = classIt->second.find(propertyName);
-    if (propertyIt == classIt->second.end()) {
-        return false;
+    {
+        std::shared_lock<std::shared_mutex> lock(classdefRegistryMutex());
+        const auto& values = classdefPropertyDefaultValues();
+        const auto classIt = values.find(className);
+        if (classIt == values.end()) {
+            return false;
+        }
+        const auto propertyIt = classIt->second.find(propertyName);
+        if (propertyIt == classIt->second.end()) {
+            return false;
+        }
+        value = propertyIt->second;
     }
-    value = propertyIt->second;
+    known.emplace(std::move(key), value);
     return true;
 }
 //=============================================================================
@@ -378,7 +413,9 @@ void
 classdefStorePropertyDefault(
     const std::string& className, const std::string& propertyName, const ArrayOf& value)
 {
-    classdefPropertyDefaultValues()[className][propertyName] = value;
+    std::unique_lock<std::shared_mutex> lock(classdefRegistryMutex());
+    // the first value stored is kept: every instance shares it
+    classdefPropertyDefaultValues()[className].try_emplace(propertyName, value);
 }
 //=============================================================================
 const ClassdefPropertyDefinition*
@@ -405,13 +442,10 @@ classdefPlainStoredProperty(const std::string& className, const std::string& pro
         bool overloadsResolved = false;
         uint64 functionsGeneration = 0;
     };
-    static std::unordered_map<std::string, std::unordered_map<std::string, PropertyFastEntry>>
-        cache;
-    static size_t cacheGeneration = 0;
-    if (cacheGeneration != classdefGenerationCounter()) {
-        cache.clear();
-        cacheGeneration = classdefGenerationCounter();
-    }
+    static thread_local ClassdefThreadMemo<
+        std::unordered_map<std::string, std::unordered_map<std::string, PropertyFastEntry>>>
+        memo;
+    auto& cache = memo.current(classdefGenerationCounter().load(std::memory_order_acquire));
     auto& classEntries = cache[className];
     auto it = classEntries.find(propertyName);
     if (it == classEntries.end()) {
@@ -473,7 +507,10 @@ classdefRegisterBuiltinClass(const std::string& className, const stringVector& p
         event.definingClassName = className;
         definition.events.push_back(event);
     }
-    builtinClassdefDefinitions()[className] = definition;
+    std::lock_guard<std::recursive_mutex> loadLock(
+        PathFunctionIndexerManager::getInstance()->loadMutex());
+    std::unique_lock<std::shared_mutex> lock(classdefRegistryMutex());
+    publishClassdefDefinition(builtinClassdefDefinitions(), definition);
     classdefLayouts().erase(className);
     classdefPropertyDefaultValues().erase(className);
     ++classdefGenerationCounter();
@@ -489,6 +526,8 @@ classdefIsClassdefFile(const std::wstring& filename)
 FunctionDef*
 classdefLoadConstructor(const std::wstring& filename, const std::string& expectedClassName)
 {
+    std::lock_guard<std::recursive_mutex> loadLock(
+        PathFunctionIndexerManager::getInstance()->loadMutex());
     // stamped before parsing: a write during the parse is seen as a change
     PathFunctionIndexerManager::getInstance()->recordLoadedFile(filename, true);
     ClassdefDefinition definition;
@@ -531,12 +570,15 @@ classdefLoadConstructor(const std::wstring& filename, const std::string& expecte
                 "Nelson:interpreter:invalidSuperclassDeclaration");
         }
     }
-    classdefDefinitions()[definition.name] = definition;
-    classdefFilenames()[definition.name] = filename;
-    // reloading a class invalidates its stored defaults so the (possibly
-    // edited) expressions are evaluated again on the next instantiation
-    classdefPropertyDefaultValues().erase(definition.name);
-    ++classdefGenerationCounter();
+    {
+        std::unique_lock<std::shared_mutex> lock(classdefRegistryMutex());
+        publishClassdefDefinition(classdefDefinitions(), definition);
+        classdefFilenames()[definition.name] = filename;
+        // reloading a class invalidates its stored defaults so the (possibly
+        // edited) expressions are evaluated again on the next instantiation
+        classdefPropertyDefaultValues().erase(definition.name);
+        ++classdefGenerationCounter();
+    }
     registerSuperclassArray(definition, filename);
     registerMethods(definition, filename);
     registerMixinSupport(definition, filename);
@@ -548,7 +590,11 @@ classdefLoadConstructor(const std::wstring& filename, const std::string& expecte
     registerEnumerationOperators(definition, filename);
     registerBuiltinBaseSupport(definition, filename);
     registerHandleSupport(definition, filename);
-    classdefLayouts()[definition.name] = buildClassdefLayout(definition.name);
+    ClassdefLayoutPtr layout = buildClassdefLayout(definition.name);
+    {
+        std::unique_lock<std::shared_mutex> lock(classdefRegistryMutex());
+        classdefLayouts()[definition.name] = layout;
+    }
     return buildConstructor(definition, filename);
 }
 //=============================================================================
@@ -558,12 +604,17 @@ classdefLoadClass(const std::string& rawClassName)
     const std::string className = classdef_detail::canonicalizeClassdefName(rawClassName);
     // one relaxed load unless a class file changed on disk
     PathFunctionIndexerManager::applyPendingClassFileChanges();
-    if (classdefDefinitions().find(className) != classdefDefinitions().end()
-        || isBuiltinClassdef(className)) {
+    if (findClassdefDefinition(className) != nullptr) {
         return true;
     }
     if (isKnownNonClassdefFile(className)) {
         return false;
+    }
+    std::lock_guard<std::recursive_mutex> loadLock(
+        PathFunctionIndexerManager::getInstance()->loadMutex());
+    // another thread may have loaded it while this one waited
+    if (isClassdefRegistered(className)) {
+        return true;
     }
     std::wstring filename;
     if (!PathFunctionIndexerManager::getInstance()->find(className, filename)) {
@@ -584,18 +635,9 @@ classdefLoadClass(const std::string& rawClassName)
 static std::unordered_set<std::string>&
 nonClassdefFiles()
 {
-    static std::unordered_set<std::string> names;
-    static uint64 functionsGeneration = 0;
-    static size_t classesGeneration = 0;
-    const uint64 currentFunctionsGeneration = FunctionsInMemory::getInstance()->generation();
-    const size_t currentClassesGeneration = classdefRegistryGeneration();
-    if (functionsGeneration != currentFunctionsGeneration
-        || classesGeneration != currentClassesGeneration) {
-        names.clear();
-        functionsGeneration = currentFunctionsGeneration;
-        classesGeneration = currentClassesGeneration;
-    }
-    return names;
+    static thread_local ClassdefThreadMemo<std::unordered_set<std::string>> memo;
+    return memo.current(
+        classdefRegistryGeneration(), FunctionsInMemory::getInstance()->generation());
 }
 //=============================================================================
 static bool
@@ -617,6 +659,19 @@ retiredClassdefDefinitions()
     static auto* nodes
         = new std::vector<std::unordered_map<std::string, ClassdefDefinition>::node_type>();
     return *nodes;
+}
+//=============================================================================
+// Called with the registry locked. A definition already there is retired, not
+// overwritten: another thread may be reading it.
+static void
+publishClassdefDefinition(std::unordered_map<std::string, ClassdefDefinition>& definitions,
+    const ClassdefDefinition& definition)
+{
+    auto it = definitions.find(definition.name);
+    if (it != definitions.end()) {
+        retiredClassdefDefinitions().push_back(definitions.extract(it));
+    }
+    definitions.emplace(definition.name, definition);
 }
 //=============================================================================
 } // namespace Nelson
