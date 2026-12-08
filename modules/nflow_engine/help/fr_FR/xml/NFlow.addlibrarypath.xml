@@ -16,6 +16,7 @@
   </param_output>
   <description>
     <p><b>NFlow.addlibrarypath</b> ajoute <b>folder</b> aux répertoires de recherche de bibliothèques de blocs nflow et le parcourt. Chaque sous-dossier contenant un <b>library.json</b> à côté de sa bibliothèque native est chargé, de sorte que ses blocs deviennent disponibles pour <b>sim</b>, la génération de code et l'éditeur sans redémarrer Nelson.</p>
+    <p>Un <b>library.json</b> doit déclarer <code>"format": "nflow-3"</code> (<b>ngen.blocklib</b> l'écrit). Une bibliothèque écrite pour un autre format de manifeste n'est pas chargée, et <b>NFlow.addlibrarypath</b> émet un avertissement (<b>Nelson:nflow_engine:libraryIgnored</b>) qui en donne la raison.</p>
     <p>Ajouter un répertoire déjà enregistré n'a aucun effet. Une erreur est levée lorsque <b>folder</b> n'existe pas.</p>
   </description>
   <used_function />

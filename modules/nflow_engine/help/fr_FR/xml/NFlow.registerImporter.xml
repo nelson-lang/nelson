@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>NFlow.registerImporter</keyword>
+  <short_description>Enregistre un importeur de modèles pour une extension de fichier.</short_description>
+  <syntax>
+    <syntax_item>NFlow.registerImporter(ext, handler)</syntax_item>
+    <syntax_item>NFlow.registerImporter(ext, handler, 'Description', d, 'Module', m)</syntax_item>
+    <syntax_item>ext = NFlow.registerImporter(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item><param_name>ext</param_name><param_description>une extension de fichier, avec ou sans son point ('.xyz' ou 'xyz') ; la casse est ignorée. '.nflow' ne peut pas être enregistrée.</param_description></param_input_item>
+    <param_input_item><param_name>handler</param_name><param_description>un handle vers une fonction nommée, ou son nom (une fonction d'espace de noms comme 'NFlow.ssp.internal.importer' est acceptée). Les fonctions anonymes sont refusées : le registre conserve un nom de fonction.</param_description></param_input_item>
+    <param_input_item><param_name>'Description'</param_name><param_description>un texte montré à l'utilisateur, par exemple dans le menu Importer de l'éditeur.</param_description></param_input_item>
+    <param_input_item><param_name>'Module'</param_name><param_description>le nom du module qui fournit l'importeur.</param_description></param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item><param_name>ext</param_name><param_description>l'extension telle qu'enregistrée : en minuscules, avec son point.</param_description></param_output_item>
+  </param_output>
+  <description>
+    <p><b>NFlow.registerImporter</b> déclare une fonction qui convertit les fichiers d'un autre format en modèle NFlow. Le handler est appelé sous la forme</p>
+    <p><b>[nflowFile, report] = handler(srcFile, options)</b></p>
+    <p>où <b>srcFile</b> est le fichier à importer et <b>options.Destination</b> le dossier où écrire le modèle <b>.nflow</b>. Le handler renvoie le chemin du modèle écrit et, s'il le souhaite, un rapport. Un handler à une seule sortie est accepté.</p>
+    <p>Une fois l'extension enregistrée, ses fichiers s'ouvrent comme des modèles :</p>
+    <ul>
+      <li><b>open_system</b> et <b>load_system</b> importent le fichier, puis ouvrent ou chargent le modèle ;</li>
+      <li><b>uiopen</b> et les associations de fichiers (double-clic sur un fichier, fichier passé à Nelson sur sa ligne de commande) envoient le fichier à <b>open_system</b> ;</li>
+      <li>le menu <b>Fichier &gt; Importer...</b> de l'éditeur propose les extensions enregistrées.</li>
+    </ul>
+    <p>Le modèle est écrit dans un dossier de <b>tempdir()</b> qui porte le nom du fichier (<b>&lt;nom&gt;_&lt;extension&gt;</b>).</p>
+    <p>Un module enregistre ses importeurs dans son <b>etc/startup.m</b> et les retire dans son <b>etc/finish.m</b> avec <b>NFlow.unregisterImporter</b>. Enregistrer de nouveau une extension remplace son importeur. Le module <b>nflow_ssp</b> enregistre les importeurs des archives <b>.ssp</b> et des descriptions <b>.ssd</b>.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Un importeur de fichiers '.xyz', enregistré sous xyz_import.m dans le chemin, déclaré au démarrage de son module.</example_item_description>
+      <example_item_data><![CDATA[% xyz_import.m
+% function [nflowFile, report] = xyz_import(srcFile, options)
+%   [~, stem] = fileparts(srcFile);
+%   nflowFile = fullfile(options.Destination, [stem, '.nflow']);
+%   ... écrire le modèle dans nflowFile ...
+%   report = struct('source', srcFile);
+% end
+
+% etc/startup.m du module
+NFlow.registerImporter('.xyz', @xyz_import, 'Description', 'Modèle XYZ', 'Module', 'my_module');
+
+% etc/finish.m du module
+NFlow.unregisterImporter('.xyz');]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Les importeurs enregistrés.</example_item_description>
+      <example_item_data><![CDATA[list = NFlow.importers();
+{list.extension}]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${nflow_engine}NFlow.importers">NFlow.importers</link></see_also_item>
+    <see_also_item><link linkend="${nflow_engine}NFlow.unregisterImporter">NFlow.unregisterImporter</link></see_also_item>
+    <see_also_item><link linkend="${nflow_engine}load_system">load_system</link></see_also_item>
+    <see_also_item><link linkend="${nflow_gui}open_system">open_system</link></see_also_item>
+    <see_also_item><link linkend="${nflow_ssp}NFlow.ssp.import">NFlow.ssp.import</link></see_also_item>
+  </see_also>
+  <history><history_item><history_version>2.0.0</history_version><history_description>version initiale</history_description></history_item></history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

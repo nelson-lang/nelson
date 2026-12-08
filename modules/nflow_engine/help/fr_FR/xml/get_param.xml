@@ -11,7 +11,8 @@
   <param_output><param_output_item><param_name>varargout</param_name><param_description>see the syntaxes above.</param_description></param_output_item></param_output>
   <description>
     <p><b>get_param</b> interroge un paramètre de modèle ou de bloc.</p>
-    <p>Paramètres de modèle : <b>Name</b>, <b>StartTime</b>, <b>StopTime</b>, <b>SampleTime</b>, <b>Solver</b>, <b>RelTol</b>, <b>AbsTol</b>, <b>MaxStep</b>, <b>AutoRoute</b>, <b>Locked</b>, <b>ScreenColor</b>, <b>Variables</b>, ainsi que <b>Dirty</b> en lecture seule (<b>'on'</b> lorsque le modèle a des modifications non enregistrées) et <b>FileName</b> en lecture seule (chemin complet du fichier depuis lequel le modèle a été chargé ou dans lequel il a été enregistré, <b>''</b> pour un modèle jamais enregistré).</p>
+    <p>Paramètres de modèle : <b>Name</b>, <b>StartTime</b>, <b>StopTime</b>, <b>SampleTime</b>, <b>Solver</b>, <b>SolverType</b>, <b>FixedStep</b>, <b>RelTol</b>, <b>AbsTol</b>, <b>MaxStep</b>, <b>MinStep</b>, <b>InitialStep</b>, <b>ZeroCrossControl</b>, <b>AutoRoute</b>, <b>Locked</b>, <b>ScreenColor</b>, <b>Variables</b>, ainsi que <b>Dirty</b> en lecture seule (<b>'on'</b> lorsque le modèle a des modifications non enregistrées) et <b>FileName</b> en lecture seule (chemin complet du fichier depuis lequel le modèle a été chargé ou dans lequel il a été enregistré, <b>''</b> pour un modèle jamais enregistré).</p>
+    <p><b>Solver</b> renvoie le nom tel qu'il est enregistré (un nom du standard de fait comme <b>'ode15s'</b> reste tel qu'il est écrit). <b>SolverType</b> en est déduit : <b>'Fixed-step'</b> ou <b>'Variable-step'</b>, le type que le standard de fait donne à ce nom. <b>FixedStep</b> est le pas d'échantillonnage du modèle. <b>ZeroCrossControl</b> vaut <b>'UseLocalSettings'</b> quand le modèle ne le définit pas ; les autres paramètres du solveur valent <b>''</b> quand ils sont absents. Les noms acceptés, leurs substitutions et le sens de chaque paramètre sont décrits dans <link linkend="${nflow_engine}set_param">set_param</link>.</p>
   </description>
   <used_function />
   <bibliography />
@@ -20,10 +21,11 @@
       <example_item_type>nelson</example_item_type>
       <example_item_description />
       <example_item_data><![CDATA[new_system('demo');
-add_block('nflow/source/sine', 'demo/Sine');
-add_block('nflow/math/gain', 'demo/Gain', 'Gain', 2);
+add_block('nflow/source/Sin', 'demo/Sine');
+add_block('nflow/math/Gain', 'demo/Gain', 'Gain', 2);
 add_line('demo', 'Sine/1', 'Gain/1');
 get_param('demo', 'Solver')
+get_param('demo', 'SolverType')
 get_param('demo', 'FileName')
 bdclose('demo');]]></example_item_data>
     </example_item>
@@ -36,6 +38,6 @@ bdclose('demo');]]></example_item_data>
     <see_also_item><link linkend="${nflow_engine}save_system">save_system</link></see_also_item>
     <see_also_item><link linkend="${nflow_engine}close_system">close_system</link></see_also_item>
   </see_also>
-  <history><history_item><history_version>1.0.0</history_version><history_description>initial version</history_description></history_item><history_item><history_version>1.1.0</history_version><history_description>Paramètre de modèle FileName.</history_description></history_item></history>
+  <history><history_item><history_version>1.0.0</history_version><history_description>initial version</history_description></history_item><history_item><history_version>1.1.0</history_version><history_description>Paramètre de modèle FileName.</history_description></history_item><history_item><history_version>1.2.0</history_version><history_description>Paramètres de modèle SolverType, FixedStep, MinStep, InitialStep et ZeroCrossControl.</history_description></history_item></history>
   <authors><author_item>Allan CORNET</author_item></authors>
 </xmldoc>

@@ -16,6 +16,7 @@
   </param_output>
   <description>
     <p><b>NFlow.addlibrarypath</b> adds <b>folder</b> to the nflow block library search paths and scans it. Every sub-folder that holds a <b>library.json</b> next to its native library is loaded, so its blocks become available to <b>sim</b>, code generation and the editor without restarting Nelson.</p>
+    <p>A <b>library.json</b> must declare <code>"format": "nflow-3"</code> (<b>ngen.blocklib</b> writes it). A library written for another manifest format is not loaded, and <b>NFlow.addlibrarypath</b> raises a warning (<b>Nelson:nflow_engine:libraryIgnored</b>) that gives the reason.</p>
     <p>Adding a folder that is already registered has no effect. An error is raised when <b>folder</b> does not exist.</p>
   </description>
   <used_function />

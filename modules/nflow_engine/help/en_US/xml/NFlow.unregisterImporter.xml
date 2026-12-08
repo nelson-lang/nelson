@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>NFlow.unregisterImporter</keyword>
+  <short_description>Remove the model importer of a file extension.</short_description>
+  <syntax>
+    <syntax_item>NFlow.unregisterImporter(ext)</syntax_item>
+    <syntax_item>tf = NFlow.unregisterImporter(ext)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item><param_name>ext</param_name><param_description>a file extension, with or without its dot; the case is ignored.</param_description></param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item><param_name>tf</param_name><param_description>true when an importer was removed, false when none was registered for the extension.</param_description></param_output_item>
+  </param_output>
+  <description>
+    <p><b>NFlow.unregisterImporter</b> removes the importer declared with <b>NFlow.registerImporter</b>. A module calls it in its <b>etc/finish.m</b>. Afterwards, the files of that extension are no longer imported by <b>open_system</b>, <b>load_system</b> or <b>uiopen</b>.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>etc/finish.m of a module that registered '.xyz' files.</example_item_description>
+      <example_item_data><![CDATA[NFlow.unregisterImporter('.xyz');]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${nflow_engine}NFlow.registerImporter">NFlow.registerImporter</link></see_also_item>
+    <see_also_item><link linkend="${nflow_engine}NFlow.importers">NFlow.importers</link></see_also_item>
+  </see_also>
+  <history><history_item><history_version>2.0.0</history_version><history_description>initial version</history_description></history_item></history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

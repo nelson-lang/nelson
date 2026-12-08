@@ -9,7 +9,43 @@
   </syntax>
   <param_input><param_input_item><param_name>args</param_name><param_description>see the syntaxes above.</param_description></param_input_item></param_input>
   <param_output><param_output_item><param_name>varargout</param_name><param_description>see the syntaxes above.</param_description></param_output_item></param_output>
-  <description><p><b>set_param</b> sets model or block parameters atomically.</p></description>
+  <description>
+    <p><b>set_param</b> sets model or block parameters atomically: every name is checked before anything changes.</p>
+    <p><b>Model parameters.</b> <b>Name</b>, <b>StartTime</b>, <b>StopTime</b>, <b>SampleTime</b>, <b>AutoRoute</b>, <b>Locked</b>, <b>ScreenColor</b>, <b>Variables</b>, and the solver configuration below. <b>Dirty</b> and <b>FileName</b> are read-only.</p>
+    <p><b>Solver configuration</b> (de facto standard names, stored in the model file under the camelCase key in brackets):</p>
+    <ul>
+      <li><b>Solver</b> [<b>solver</b>]: the solver name, see the table below. An unknown name is an error that lists the accepted names; <b>''</b> removes the field (default solver).</li>
+      <li><b>SolverType</b> (not stored): <b>'Fixed-step'</b> or <b>'Variable-step'</b>, derived from <b>Solver</b>. Setting the type of the current solver changes nothing; setting the other type selects its default solver (<b>'auto'</b> for Fixed-step, <b>'ode45'</b> for Variable-step), which a following <b>Solver</b> pair refines.</li>
+      <li><b>FixedStep</b> [<b>sampleTime</b>]: the base step of a fixed-step run, the same value as <b>SampleTime</b>. It is also the output interval of a variable-step run.</li>
+      <li><b>RelTol</b> [<b>relTol</b>], <b>AbsTol</b> [<b>absTol</b>]: the tolerances of a variable-step solver (1e-6 and 1e-8 by default).</li>
+      <li><b>MaxStep</b> [<b>maxStep</b>]: the largest step of a variable-step solver, 0 for unbounded.</li>
+      <li><b>MinStep</b> [<b>minStep</b>]: the smallest step of a variable-step solver, 0 for the solver default. When the error control needs a smaller step, the run stops with an error.</li>
+      <li><b>InitialStep</b> [<b>initialStep</b>]: the first step tried by a variable-step solver, 0 for the solver default.</li>
+      <li><b>ZeroCrossControl</b> [<b>zeroCrossControl</b>]: <b>'UseLocalSettings'</b> (default) or <b>'EnableAll'</b> locate each zero crossing between two steps (NFlow blocks have no local setting, so both behave the same); <b>'DisableAll'</b> only detects a crossing at the next major step, where the event fires.</li>
+    </ul>
+    <p>The fixed-step solvers read <b>FixedStep</b> only; <b>RelTol</b>, <b>AbsTol</b>, <b>MaxStep</b>, <b>MinStep</b> and <b>InitialStep</b> apply to the variable-step solvers.</p>
+    <p><b>Solver names.</b> The NFlow names name their own implementation. The names of the de facto standard are accepted: those NFlow implements run as named, the others run the closest NFlow solver. A substitution is never silent: <b>sim</b> raises a <b>Nelson:nflow_engine:solverSubstituted</b> warning, the editor lists it in its diagnostics, and code generation reports a <b>solverSubstituted</b> warning. The name is stored as written, so a model keeps its de facto standard name.</p>
+    <table>
+      <tr><th>Solver name</th><th>Type</th><th>Runs as</th></tr>
+      <tr><td>discrete, FixedStepDiscrete, auto (or absent)</td><td>Fixed-step</td><td>the default fixed-step loop</td></tr>
+      <tr><td>ode1</td><td>Fixed-step</td><td>forward Euler (order 1)</td></tr>
+      <tr><td>ode2</td><td>Fixed-step</td><td>Heun (order 2)</td></tr>
+      <tr><td>ode3</td><td>Fixed-step</td><td>Bogacki-Shampine (order 3)</td></tr>
+      <tr><td>ode4</td><td>Fixed-step</td><td>classical Runge-Kutta (order 4)</td></tr>
+      <tr><td>ode5</td><td>Fixed-step</td><td>Dormand-Prince (order 5)</td></tr>
+      <tr><td>ode23</td><td>Variable-step</td><td>Bogacki-Shampine 3(2) with error control</td></tr>
+      <tr><td>ode45</td><td>Variable-step</td><td>Dormand-Prince 5(4) with error control</td></tr>
+      <tr><td>variableNonstiff, cvodesAdams</td><td>Variable-step</td><td>Adams-Moulton method of CVODES</td></tr>
+      <tr><td>variableStiff, cvodesBdf</td><td>Variable-step</td><td>BDF method of CVODES</td></tr>
+      <tr><td>dae, idas</td><td>Variable-step</td><td>DAE solver IDAS</td></tr>
+      <tr><td>ode113</td><td>Variable-step</td><td><b>substituted</b>: cvodesAdams</td></tr>
+      <tr><td>ode15s, ode23s, ode23tb</td><td>Variable-step</td><td><b>substituted</b>: cvodesBdf</td></tr>
+      <tr><td>ode23t, daessc</td><td>Variable-step</td><td><b>substituted</b>: idas</td></tr>
+      <tr><td>ode8, ode14x</td><td>Fixed-step</td><td><b>substituted</b>: ode45</td></tr>
+      <tr><td>VariableStepDiscrete</td><td>Variable-step</td><td><b>substituted</b>: discrete (the engine has no variable-step discrete mode)</td></tr>
+    </table>
+    <p><b>Code generation</b> implements <b>ode1</b>, <b>ode4</b> and <b>ode45</b> (and the fixed-step loop). It refuses <b>ode2</b>, <b>ode3</b>, <b>ode5</b> and <b>ode23</b> (no lowering) and the CVODES / IDAS solvers with an explicit error, never another scheme.</p>
+  </description>
   <used_function />
   <bibliography />
   <examples>
@@ -17,9 +53,27 @@
       <example_item_type>nelson</example_item_type>
       <example_item_description />
       <example_item_data><![CDATA[new_system('demo');
-add_block('nflow/source/sine', 'demo/Sine');
-add_block('nflow/math/gain', 'demo/Gain', 'Gain', 2);
+add_block('nflow/source/Sin', 'demo/Sine');
+add_block('nflow/math/Gain', 'demo/Gain', 'Gain', 2);
 add_line('demo', 'Sine/1', 'Gain/1');
+bdclose('demo');]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Solver configuration with de facto standard names</example_item_description>
+      <example_item_data><![CDATA[new_system('demo');
+add_block('nflow/continuous/Integrator', 'demo/I', 'InitialCondition', 1);
+add_block('nflow/math/Gain', 'demo/G', 'Gain', -1);
+add_block('nflow/sink/ToWorkspace', 'demo/Out', 'VariableName', 'y', 'SaveFormat', 'Array');
+add_line('demo', 'I/1', 'G/1');
+add_line('demo', 'G/1', 'I/1');
+add_line('demo', 'I/1', 'Out/1');
+set_param('demo', 'Solver', 'ode23', 'StopTime', 1, 'FixedStep', 0.1, 'RelTol', 1e-8);
+get_param('demo', 'SolverType')
+out = sim('demo');
+out.y(end) - exp(-1)
+set_param('demo', 'Solver', 'ode15s'); % runs as cvodesBdf, with a warning
+out = sim('demo');
 bdclose('demo');]]></example_item_data>
     </example_item>
   </examples>
@@ -33,6 +87,6 @@ bdclose('demo');]]></example_item_data>
     <see_also_item><link linkend="${nflow_engine}save_system">save_system</link></see_also_item>
     <see_also_item><link linkend="${nflow_engine}close_system">close_system</link></see_also_item>
   </see_also>
-  <history><history_item><history_version>1.0.0</history_version><history_description>initial version</history_description></history_item></history>
+  <history><history_item><history_version>1.0.0</history_version><history_description>initial version</history_description></history_item><history_item><history_version>1.1.0</history_version><history_description>Solver names of the de facto standard (ode2, ode3, ode5 and ode23 implemented, the other names substituted with a warning); SolverType, FixedStep, MinStep, InitialStep and ZeroCrossControl model parameters.</history_description></history_item></history>
   <authors><author_item>Allan CORNET</author_item></authors>
 </xmldoc>

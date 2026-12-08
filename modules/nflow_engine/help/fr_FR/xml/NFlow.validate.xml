@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>NFlow.validate</keyword>
+  <short_description>Vérifie un modèle par rapport au format nflow-3.</short_description>
+  <syntax>
+    <syntax_item>NFlow.validate(model)</syntax_item>
+    <syntax_item>tf = NFlow.validate(model)</syntax_item>
+    <syntax_item>[tf, diagnostics] = NFlow.validate(model)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item><param_name>model</param_name><param_description>un fichier .nflow, un système chargé (nom ou handle), ou une structure qui contient un document de modèle.</param_description></param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item><param_name>tf</param_name><param_description>vrai quand le modèle est un document nflow-3 valide.</param_description></param_output_item>
+    <param_output_item><param_name>diagnostics</param_name><param_description>un tableau de structures aux champs <b>path</b> (un pointeur JSON vers la valeur fautive, '' pour le document entier) et <b>message</b>. Vide pour un modèle valide.</param_description></param_output_item>
+  </param_output>
+  <description>
+    <p><b>NFlow.validate</b> vérifie un modèle en trois passes :</p>
+    <ul>
+      <li>le JSON Schema du format, <b>resources/schema/nflow-3.schema.json</b> dans le module <b>nflow_engine</b> : seulement des clés connues, leurs types, leurs valeurs permises ;</li>
+      <li>la structure de chaque niveau de diagramme, qu'un schéma ne sait pas exprimer : identifiants de blocs uniques dans leur niveau, fils qui nomment des blocs et des ports existants, étiquettes Goto utilisées une seule fois, blocs From d'un sous-système associés à un Goto ;</li>
+      <li>les paramètres de chaque bloc selon les genres que déclare sa bibliothèque (<b>paramSpecs</b> du manifeste <b>library.json</b>) : un paramètre de choix (<b>enum</b>) prend l'une des valeurs listées, un paramètre texte (<b>string</b>) est un texte, ou aussi un nombre quand le manifeste indique <b>allowNumber</b> (le nombre d'entrées de <b>Sum</b> et <b>Product</b>), une case à cocher (<b>boolean</b>) vaut true ou false, 1 ou 0, ou le texte 'on' ou 'off', un paramètre <b>expression</b> est un nombre, un tableau ou un texte d'expression. Seuls les paramètres déclarés des types de blocs connus sont vérifiés.</li>
+    </ul>
+    <p>Sans argument de sortie, les diagnostics sont affichés, un par ligne, sous la forme <b>chemin: message</b>.</p>
+    <p>Le schéma lui-même ne vérifie que les paramètres <b>name</b>, <b>Commented</b>, <b>subsystem</b> et <b>Variants</b> ; les autres paramètres des blocs sont vérifiés par la troisième passe.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Vérifier un modèle d'exemple.</example_item_description>
+      <example_item_data><![CDATA[NFlow.validate([modulepath('nflow_blocks'), '/examples/causal/PID_Demo.nflow'])]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Diagnostics d'un document invalide.</example_item_description>
+      <example_item_data><![CDATA[d = struct('format', 'nflow-3', 'runtime', '10', 'blocks', {{}}, 'connections', {{}});
+[tf, diagnostics] = NFlow.validate(d)
+diagnostics(1)]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${nflow_engine}nflow_model_format">nflow_model_format</link></see_also_item>
+    <see_also_item><link linkend="${nflow_engine}load_system">load_system</link></see_also_item>
+    <see_also_item><link linkend="${nflow_engine}sim">sim</link></see_also_item>
+  </see_also>
+  <history><history_item><history_version>2.0.0</history_version><history_description>version initiale</history_description></history_item></history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

@@ -15,7 +15,7 @@
     <param_input_item><param_name>height</param_name><param_description>un scalaire : hauteur de la zone de tracé, en unités du diagramme. Par défaut : 4000.</param_description></param_input_item>
   </param_input>
   <description>
-    <p><b>nflow_reroute</b> calcule un nouveau tracé pour chaque connexion d'un (sous-)système et l'enregistre sur la connexion sous forme de liste de points de passage. Les tracés sont orthogonaux et contournent les blocs, du port de sortie au port d'entrée.</p>
+    <p><b>nflow_reroute</b> calcule un nouveau tracé pour chaque connexion d'un (sous-)système et l'enregistre sur la connexion sous forme de <b>points</b>, les paires <b>[x, y]</b> du format de fichier (voir <b>nflow_model_format</b>). Les tracés sont orthogonaux et contournent les blocs, du port de sortie au port d'entrée.</p>
     <p>Les blocs ne bougent pas : appelez d'abord <b>nflow_layout</b> pour les disposer, puis <b>nflow_reroute</b> pour tracer les fils selon les nouvelles positions. La position des ports est estimée à partir du nombre de ports déclaré par chaque type de bloc.</p>
     <p>Seul le niveau ciblé est tracé : appelez <b>nflow_reroute</b> sur le chemin de chaque sous-système pour le tracer aussi. Seule la géométrie des fils change, le résultat de simulation ne change donc pas.</p>
     <p>Le modèle doit être chargé (<b>new_system</b> ou <b>load_system</b>). Un chemin de sous-système inconnu, ou un échec du tracé, provoque une erreur. Le modèle est marqué comme modifié ; utilisez <b>save_system</b> pour conserver les tracés.</p>
@@ -27,16 +27,15 @@
       <example_item_type>nelson</example_item_type>
       <example_item_description>Disposer un modèle, tracer ses fils et lire le tracé enregistré.</example_item_description>
       <example_item_data><![CDATA[new_system('demo');
-add_block('nflow/source/sine', 'demo/S');
-add_block('nflow/math/gain', 'demo/G', 'Gain', 2);
+add_block('nflow/source/Sin', 'demo/S');
+add_block('nflow/math/Gain', 'demo/G', 'Gain', 2);
 add_line('demo', 'S/1', 'G/1');
 nflow_layout('demo');
 nflow_reroute('demo');
 f = [tempname(), '.nflow'];
 save_system('demo', f);
 m = jsondecode(fileread(f));
-w = m.connections(1).waypoints;
-[[w.x]', [w.y]']
+w = m.connections(1).points
 bdclose('demo');
 rmfile(f);]]></example_item_data>
     </example_item>

@@ -9,7 +9,7 @@
   </syntax>
   <param_input><param_input_item><param_name>args</param_name><param_description>see the syntaxes above.</param_description></param_input_item></param_input>
   <param_output><param_output_item><param_name>varargout</param_name><param_description>see the syntaxes above.</param_description></param_output_item></param_output>
-  <description><p><b>load_system</b> loads an nflow model from a .nflow file without opening the editor.</p></description>
+  <description><p><b>load_system</b> loads an nflow model from a .nflow file without opening the editor.</p><p>A file of another format whose extension has a registered importer (see <b>NFlow.registerImporter</b>), for example an <b>.ssp</b> archive, is first converted to a <b>.nflow</b> model in a folder of <b>tempdir()</b>; that model is loaded.</p></description>
   <used_function />
   <bibliography />
   <examples>
@@ -17,14 +17,15 @@
       <example_item_type>nelson</example_item_type>
       <example_item_description />
       <example_item_data><![CDATA[new_system('demo');
-add_block('nflow/source/sine', 'demo/Sine');
-add_block('nflow/math/gain', 'demo/Gain', 'Gain', 2);
+add_block('nflow/source/Sin', 'demo/Sine');
+add_block('nflow/math/Gain', 'demo/Gain', 'Gain', 2);
 add_line('demo', 'Sine/1', 'Gain/1');
 bdclose('demo');]]></example_item_data>
     </example_item>
   </examples>
   <see_also>
     <see_also_item><link linkend="${nflow_engine}new_system">new_system</link></see_also_item>
+    <see_also_item><link linkend="${nflow_engine}NFlow.registerImporter">NFlow.registerImporter</link></see_also_item>
     <see_also_item><link linkend="${nflow_engine}add_block">add_block</link></see_also_item>
     <see_also_item><link linkend="${nflow_engine}add_line">add_line</link></see_also_item>
     <see_also_item><link linkend="${nflow_engine}set_param">set_param</link></see_also_item>
@@ -32,6 +33,6 @@ bdclose('demo');]]></example_item_data>
     <see_also_item><link linkend="${nflow_engine}save_system">save_system</link></see_also_item>
     <see_also_item><link linkend="${nflow_engine}close_system">close_system</link></see_also_item>
   </see_also>
-  <history><history_item><history_version>1.0.0</history_version><history_description>initial version</history_description></history_item></history>
+  <history><history_item><history_version>1.0.0</history_version><history_description>initial version</history_description></history_item><history_item><history_version>2.0.0</history_version><history_description>files of other formats go through the importer registry (NFlow.registerImporter)</history_description></history_item></history>
   <authors><author_item>Allan CORNET</author_item></authors>
 </xmldoc>

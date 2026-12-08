@@ -15,7 +15,7 @@
     <param_input_item><param_name>height</param_name><param_description>a scalar: height of the routing area, in diagram units. Default: 4000.</param_description></param_input_item>
   </param_input>
   <description>
-    <p><b>nflow_reroute</b> computes a new route for every connection of a (sub)system and stores it on the connection as a list of waypoints. Routes are orthogonal and go around the blocks, from the output port to the input port.</p>
+    <p><b>nflow_reroute</b> computes a new route for every connection of a (sub)system and stores it on the connection as its <b>points</b>, the <b>[x, y]</b> pairs of the file format (see <b>nflow_model_format</b>). Routes are orthogonal and go around the blocks, from the output port to the input port.</p>
     <p>Blocks do not move: call <b>nflow_layout</b> first to arrange them, then <b>nflow_reroute</b> to draw the wires for the new positions. Port positions are estimated from the number of ports declared by each block type.</p>
     <p>Only the targeted depth is routed: call <b>nflow_reroute</b> on each subsystem path to route it too. Only the wire geometry changes, so the simulation result is unchanged.</p>
     <p>The model must be loaded (<b>new_system</b> or <b>load_system</b>). An unknown subsystem path, or a routing failure, is an error. The model is marked as modified; use <b>save_system</b> to keep the routes.</p>
@@ -27,16 +27,15 @@
       <example_item_type>nelson</example_item_type>
       <example_item_description>Arrange a model, route its wires, and read the stored route.</example_item_description>
       <example_item_data><![CDATA[new_system('demo');
-add_block('nflow/source/sine', 'demo/S');
-add_block('nflow/math/gain', 'demo/G', 'Gain', 2);
+add_block('nflow/source/Sin', 'demo/S');
+add_block('nflow/math/Gain', 'demo/G', 'Gain', 2);
 add_line('demo', 'S/1', 'G/1');
 nflow_layout('demo');
 nflow_reroute('demo');
 f = [tempname(), '.nflow'];
 save_system('demo', f);
 m = jsondecode(fileread(f));
-w = m.connections(1).waypoints;
-[[w.x]', [w.y]']
+w = m.connections(1).points
 bdclose('demo');
 rmfile(f);]]></example_item_data>
     </example_item>

@@ -67,8 +67,8 @@
       <example_item_type>nelson</example_item_type>
       <example_item_description>Étape 1 : le plus petit modèle qui s'exécute, une constante affichée sur un oscilloscope.</example_item_description>
       <example_item_data><![CDATA[new_system('first');                              % create an empty model
-add_block('nflow/source/constant', 'first/C', 'Value', 1);  % a block named C
-add_block('nflow/sink/scope', 'first/Scope');     % a scope named Scope
+add_block('nflow/source/Constant', 'first/C', 'Value', 1);  % a block named C
+add_block('nflow/sink/Scope', 'first/Scope');     % a scope named Scope
 add_line('first', 'C/1', 'Scope/1');              % wire C output 1 -> Scope input 1
 set_param('first', 'StopTime', 5);                % run for 5 seconds
 bdclose('first');                                 % discard the in-memory model]]></example_item_data>
@@ -77,9 +77,9 @@ bdclose('first');                                 % discard the in-memory model]
       <example_item_type>nelson</example_item_type>
       <example_item_description>Étape 2 : un modèle de signaux (sine -> gain -> scope) ; disposer, enregistrer dans tempdir, puis simuler depuis le fichier.</example_item_description>
       <example_item_data><![CDATA[new_system('sig');
-add_block('nflow/source/sine', 'sig/Src');
-add_block('nflow/math/gain', 'sig/K', 'Gain', 2);
-add_block('nflow/sink/scope', 'sig/Scope');
+add_block('nflow/source/Sin', 'sig/Src');
+add_block('nflow/math/Gain', 'sig/K', 'Gain', 2);
+add_block('nflow/sink/Scope', 'sig/Scope');
 add_line('sig', 'Src/1', 'K/1');      % numbered: signal port 1 -> 1
 add_line('sig', 'K/1', 'Scope/1');
 set_param('sig', 'StopTime', 10, 'SampleTime', 0.01, 'Solver', 'discrete');
@@ -100,7 +100,7 @@ add_block('nflow/acausal_electrical/Capacitor', 'rlc/C1', 'C', 1, 'v0', 0);
 add_block('nflow/acausal_electrical/VoltageSensor', 'rlc/VS');
 add_block('nflow/acausal_electrical/Ground', 'rlc/G1');
 add_block('nflow/acausal_electrical/Ground', 'rlc/G2');
-add_block('nflow/sink/scope', 'rlc/Scope');
+add_block('nflow/sink/Scope', 'rlc/Scope');
 add_line('rlc', 'V1/p', 'R1/p');      % named pins: physical joints
 add_line('rlc', 'R1/n', 'L1/p');
 add_line('rlc', 'L1/n', 'C1/p');      % node L1.n-C1.p ...

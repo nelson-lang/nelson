@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>NFlow.importers</keyword>
+  <short_description>The registered model importers.</short_description>
+  <syntax>
+    <syntax_item>list = NFlow.importers()</syntax_item>
+  </syntax>
+  <param_output>
+    <param_output_item><param_name>list</param_name><param_description>a struct array, sorted by extension, with the fields <b>extension</b> (lower case, with its dot), <b>handler</b> (the function name), <b>description</b> and <b>module</b>.</param_description></param_output_item>
+  </param_output>
+  <description>
+    <p><b>NFlow.importers</b> lists the importers declared with <b>NFlow.registerImporter</b>: the formats that <b>open_system</b>, <b>load_system</b>, <b>uiopen</b>, the file associations and the editor's Import menu can open.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>The extensions and their modules.</example_item_description>
+      <example_item_data><![CDATA[list = NFlow.importers();
+[{list.extension}; {list.module}]]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${nflow_engine}NFlow.registerImporter">NFlow.registerImporter</link></see_also_item>
+    <see_also_item><link linkend="${nflow_engine}NFlow.unregisterImporter">NFlow.unregisterImporter</link></see_also_item>
+  </see_also>
+  <history><history_item><history_version>2.0.0</history_version><history_description>initial version</history_description></history_item></history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

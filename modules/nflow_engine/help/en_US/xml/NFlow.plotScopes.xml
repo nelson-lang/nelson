@@ -31,7 +31,7 @@ NFlow.plotScopes(out);]]></example_item_data>
   </examples>
   <see_also>
     <see_also_item><link linkend="${nflow_engine}sim">sim</link></see_also_item>
-    <see_also_item><link linkend="${nflow_blocks}sink/scope">scope</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}sink/Scope">Scope</link></see_also_item>
   </see_also>
   <history><history_item><history_version>1.0.0</history_version><history_description>initial version</history_description></history_item></history>
   <authors><author_item>Allan CORNET</author_item></authors>

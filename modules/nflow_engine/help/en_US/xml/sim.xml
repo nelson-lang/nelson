@@ -9,6 +9,8 @@
     <syntax_item>out = sim(model, 'StopTime', T)</syntax_item>
     <syntax_item>out = sim(model, 'StopTime', T, 'SampleTime', dt)</syntax_item>
     <syntax_item>out = sim(model, 'StartTime', T0, 'StopTime', T)</syntax_item>
+    <syntax_item>out = sim(model, 'EnablePacing', 'off')</syntax_item>
+    <syntax_item>out = sim(model, 'Solver', name, 'RelTol', tol, ...)</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -27,6 +29,26 @@
       <param_name>SampleTime</param_name>
       <param_description>optional finite numeric scalar; overrides the model's sample time.</param_description>
     </param_input_item>
+    <param_input_item>
+      <param_name>FixedStep</param_name>
+      <param_description>optional finite numeric scalar; the base step of a fixed-step run, the same value as SampleTime (it wins when both are given).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Solver</param_name>
+      <param_description>optional string; overrides the model's solver. An NFlow name or a de facto standard name (see <link linkend="${nflow_engine}set_param">set_param</link>); an unknown name is an error.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>RelTol, AbsTol, MaxStep, MinStep, InitialStep</param_name>
+      <param_description>optional finite numeric scalars; override the tolerances and step bounds of a variable-step solver.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>ZeroCrossControl</param_name>
+      <param_description>optional, 'UseLocalSettings', 'EnableAll' or 'DisableAll'; overrides the zero-crossing detection of the model.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>EnablePacing</param_name>
+      <param_description>optional, 'on' or 'off' (or a logical): 'on' paces the run on the wall clock, 'off' runs as fast as possible. Without it, a model with dashboard blocks is paced.</param_description>
+    </param_input_item>
   </param_input>
   <param_output>
     <param_output_item>
@@ -39,6 +61,8 @@
     <p>From Workspace blocks read their signal from the base workspace, so define those variables before calling <b>sim</b>. To Workspace blocks write their result to the base workspace (as during an interactive run) and are also exposed as fields of <b>out</b> (for example <b>out.simout</b>).</p>
     <p>This is a convenience wrapper over the headless runner <b>__nflow_simulate__</b>: it reads the model document, applies the optional <b>StartTime</b> / <b>StopTime</b> / <b>SampleTime</b> overrides, runs the engine and collects the results.</p>
     <p><b>Start time.</b> The run covers [<b>StartTime</b>, <b>StopTime</b>]: <b>tout</b> starts at <b>StartTime</b> and every block (clock, sources, FMUs, integrators) sees absolute time. The model value is set with <b>set_param(model, 'StartTime', T0)</b> and stored in the file as <b>startTime</b>.</p>
+    <p><b>Solver.</b> The model's solver configuration (<b>Solver</b>, <b>RelTol</b>, <b>AbsTol</b>, <b>MaxStep</b>, <b>MinStep</b>, <b>InitialStep</b>, <b>ZeroCrossControl</b>, set with <b>set_param</b>) is used, and each option of the same name overrides it for this run. Fixed-step solvers: <b>discrete</b> (default), <b>ode1</b> to <b>ode5</b>; variable-step solvers: <b>ode23</b>, <b>ode45</b>, the CVODES solvers and the DAE solver <b>idas</b>. The de facto standard names are accepted: <b>ode113</b> runs as <b>cvodesAdams</b>; <b>ode15s</b>, <b>ode23s</b> and <b>ode23tb</b> as <b>cvodesBdf</b>; <b>ode23t</b> and <b>daessc</b> as <b>idas</b>; <b>ode8</b> and <b>ode14x</b> as <b>ode45</b>; <b>VariableStepDiscrete</b> as <b>discrete</b>; <b>FixedStepDiscrete</b> is <b>discrete</b>. Such a substitution raises the warning <b>Nelson:nflow_engine:solverSubstituted</b>, which names both solvers; the run result of <b>__nflow_simulate__</b> lists it in its <b>warnings</b> field (code <b>solverSubstituted</b>).</p>
+    <p><b>Timing fields.</b> The model stores <b>runtime</b>, <b>sampleTime</b> and <b>startTime</b> as numbers. A text value (for example <b>"runtime": "10"</b>) is an error that names the field.</p>
     <p><b>Relative paths.</b> A relative path of a model asset (the package of an FMU block) is resolved against the folder of the model file, also for a loaded model, whatever the current folder. Simulating a loaded model changes neither its file name nor its unsaved-changes state.</p>
     <p><b>StopFcn callback.</b> If the model carries a top-level <b>stopFcn</b> field (a text blob of Nelson commands), it runs in the base workspace once the simulation stops, with the result exposed as <b>out</b>. It fires only from a simulation run (never on model load) and runs even when no output is requested, so a model whose <b>stopFcn</b> is <b>NFlow.plotScopes(out)</b> pops its scopes up automatically. The nflow editor's Run button fires the same <b>stopFcn</b>. A failing callback warns instead of aborting the completed run.</p>
   </description>
@@ -64,10 +88,10 @@ out = sim([modulepath('nflow_blocks'), '/examples/workspace/From_Workspace_Demo.
     <see_also_item><link linkend="${nflow_engine}nflow_build_model">nflow_build_model</link></see_also_item>
     <see_also_item><link linkend="${nflow_engine}load_system">load_system</link></see_also_item>
     <see_also_item><link linkend="${nflow_engine}new_system">new_system</link></see_also_item>
-    <see_also_item><link linkend="${nflow_blocks}source/fromWorkspace">fromWorkspace</link></see_also_item>
-    <see_also_item><link linkend="${nflow_blocks}sink/toWorkspace">toWorkspace</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}source/FromWorkspace">FromWorkspace</link></see_also_item>
+    <see_also_item><link linkend="${nflow_blocks}sink/ToWorkspace">ToWorkspace</link></see_also_item>
     <see_also_item><link linkend="${nflow_engine}NFlow.plotScopes">NFlow.plotScopes</link></see_also_item>
   </see_also>
-  <history><history_item><history_version>1.0.0</history_version><history_description>initial version</history_description></history_item><history_item><history_version>1.1.0</history_version><history_description>StartTime option; relative asset paths are resolved against the folder of the model file.</history_description></history_item></history>
+  <history><history_item><history_version>1.0.0</history_version><history_description>initial version</history_description></history_item><history_item><history_version>1.1.0</history_version><history_description>StartTime option; relative asset paths are resolved against the folder of the model file.</history_description></history_item><history_item><history_version>1.2.0</history_version><history_description>EnablePacing option; a text runtime, sampleTime or startTime is an error.</history_description></history_item><history_item><history_version>1.3.0</history_version><history_description>Solver names of the de facto standard (solverSubstituted warning); FixedStep, MinStep, InitialStep and ZeroCrossControl options; a 'discrete' Solver option overrides the model solver.</history_description></history_item></history>
   <authors><author_item>Allan CORNET</author_item></authors>
 </xmldoc>

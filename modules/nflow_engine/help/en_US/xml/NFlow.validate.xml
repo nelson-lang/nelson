@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>NFlow.validate</keyword>
+  <short_description>Check a model against the nflow-3 format.</short_description>
+  <syntax>
+    <syntax_item>NFlow.validate(model)</syntax_item>
+    <syntax_item>tf = NFlow.validate(model)</syntax_item>
+    <syntax_item>[tf, diagnostics] = NFlow.validate(model)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item><param_name>model</param_name><param_description>a .nflow file, a loaded system (name or handle), or a structure holding a model document.</param_description></param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item><param_name>tf</param_name><param_description>true when the model is a valid nflow-3 document.</param_description></param_output_item>
+    <param_output_item><param_name>diagnostics</param_name><param_description>a struct array with the fields <b>path</b> (a JSON pointer to the faulty value, '' for the whole document) and <b>message</b>. Empty for a valid model.</param_description></param_output_item>
+  </param_output>
+  <description>
+    <p><b>NFlow.validate</b> checks a model in three passes:</p>
+    <ul>
+      <li>the JSON Schema of the format, <b>resources/schema/nflow-3.schema.json</b> in the <b>nflow_engine</b> module: known keys only, their types, their allowed values;</li>
+      <li>the structure of every diagram level, which a schema cannot express: block ids unique in their level, wires naming existing blocks and ports, Goto tags used once, From blocks of a subsystem matched by a Goto;</li>
+      <li>the parameters of each block against the kinds its library declares (<b>paramSpecs</b> in the <b>library.json</b> manifest): a choice parameter (<b>enum</b>) takes one of the listed values, a text parameter (<b>string</b>) is text, or also a number when the manifest sets <b>allowNumber</b> (the number of inputs of <b>Sum</b> and <b>Product</b>), a checkbox (<b>boolean</b>) is true or false, 1 or 0, or the text 'on' or 'off', an <b>expression</b> parameter is a number, an array or an expression text. Only the declared parameters of the known block types are checked.</li>
+    </ul>
+    <p>Without an output argument, the diagnostics are displayed, one per line, as <b>path: message</b>.</p>
+    <p>The schema itself checks only the <b>name</b>, <b>Commented</b>, <b>subsystem</b> and <b>Variants</b> parameters; the other block parameters are checked by the third pass.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Check an example model.</example_item_description>
+      <example_item_data><![CDATA[NFlow.validate([modulepath('nflow_blocks'), '/examples/causal/PID_Demo.nflow'])]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Diagnostics of an invalid document.</example_item_description>
+      <example_item_data><![CDATA[d = struct('format', 'nflow-3', 'runtime', '10', 'blocks', {{}}, 'connections', {{}});
+[tf, diagnostics] = NFlow.validate(d)
+diagnostics(1)]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${nflow_engine}nflow_model_format">nflow_model_format</link></see_also_item>
+    <see_also_item><link linkend="${nflow_engine}load_system">load_system</link></see_also_item>
+    <see_also_item><link linkend="${nflow_engine}sim">sim</link></see_also_item>
+  </see_also>
+  <history><history_item><history_version>2.0.0</history_version><history_description>initial version</history_description></history_item></history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

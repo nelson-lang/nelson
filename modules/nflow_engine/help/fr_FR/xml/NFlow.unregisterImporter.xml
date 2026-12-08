@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>NFlow.unregisterImporter</keyword>
+  <short_description>Retire l'importeur de modèles d'une extension de fichier.</short_description>
+  <syntax>
+    <syntax_item>NFlow.unregisterImporter(ext)</syntax_item>
+    <syntax_item>tf = NFlow.unregisterImporter(ext)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item><param_name>ext</param_name><param_description>une extension de fichier, avec ou sans son point ; la casse est ignorée.</param_description></param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item><param_name>tf</param_name><param_description>vrai quand un importeur a été retiré, faux quand aucun n'était enregistré pour l'extension.</param_description></param_output_item>
+  </param_output>
+  <description>
+    <p><b>NFlow.unregisterImporter</b> retire l'importeur déclaré avec <b>NFlow.registerImporter</b>. Un module l'appelle dans son <b>etc/finish.m</b>. Ensuite, les fichiers de cette extension ne sont plus importés par <b>open_system</b>, <b>load_system</b> ni <b>uiopen</b>.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>etc/finish.m d'un module qui a enregistré les fichiers '.xyz'.</example_item_description>
+      <example_item_data><![CDATA[NFlow.unregisterImporter('.xyz');]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${nflow_engine}NFlow.registerImporter">NFlow.registerImporter</link></see_also_item>
+    <see_also_item><link linkend="${nflow_engine}NFlow.importers">NFlow.importers</link></see_also_item>
+  </see_also>
+  <history><history_item><history_version>2.0.0</history_version><history_description>version initiale</history_description></history_item></history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>
