@@ -17,8 +17,9 @@ ax = axes('Parent', f);
 ax.Interactions = [];
 assert_istrue(isempty(ax.Interactions));
 %=============================================================================
-ax.Interactions = [1 2 3];
-assert_isequal(ax.Interactions, [1 2 3]);
+% numbers are not interaction objects
+assert_checkerror('ax.Interactions = [1 2 3];', ...
+  _('Value must be an array of interaction objects.'));
 %=============================================================================
 close(f);
 %=============================================================================

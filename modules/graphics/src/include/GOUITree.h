@@ -55,6 +55,25 @@ public:
         return pendingExpandSync;
     }
     //=============================================================================
+    void
+    updateState() override;
+    //=============================================================================
+    // A checkbox tree checks the descendants of a checked node, and a node whose children
+    // are all checked. Nodes no longer in the tree are dropped; with validate, a handle
+    // that is not one of its nodes is an error.
+    void
+    normalizeCheckedNodes(bool validate);
+    //=============================================================================
+    // The user checks or unchecks a node: unchecking also unchecks its descendants and
+    // its ancestors. Runs CheckedNodesChangedFcn when CheckedNodes changes.
+    void
+    setNodeChecked(GraphicsObject* node, bool checked);
+    //=============================================================================
+    // The user renamed a node of an Editable tree: sets its Text and runs
+    // NodeTextChangedFcn.
+    void
+    renameNode(GraphicsObject* node, const std::wstring& text);
+    //=============================================================================
 private:
     //=============================================================================
     void

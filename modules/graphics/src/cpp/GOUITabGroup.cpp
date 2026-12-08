@@ -70,6 +70,9 @@ void
 GOUITabGroup::constructProperties()
 {
     registerUIComponentCommonProperties(false, false, true);
+    // OuterPosition equals Position and moves the group when set; InnerPosition follows.
+    setPropertyWritable(GO_OUTER_POSITION_PROPERTY_NAME_STR, true);
+    setPropertyWritable(GO_INNER_POSITION_PROPERTY_NAME_STR, false);
     registerProperty(
         new GORestrictedStringProperty({ GO_PROPERTY_VALUE_TOP_STR, GO_PROPERTY_VALUE_BOTTOM_STR,
             GO_PROPERTY_VALUE_LEFT_STR, GO_PROPERTY_VALUE_RIGHT_STR }),

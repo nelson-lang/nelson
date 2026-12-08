@@ -28,6 +28,9 @@
 #include "GOUIKnob.h"
 #include "GOUIGauge.h"
 #include "GOUILamp.h"
+#include "GOUIImage.h"
+#include "GOUIHyperlink.h"
+#include "GOUIColorPicker.h"
 #include "GOUISwitch.h"
 #include "GOUIDatePicker.h"
 #include "GOUIHTML.h"
@@ -57,6 +60,8 @@ namespace Nelson {
 static void
 applyFigureContainerDefaults(
     GOUIComponent* component, const ResolvedUIParent& parent, bool parentGiven);
+static void
+applyFigureFontDefaults(GOUIComponent* component, const ResolvedUIParent& parent, bool parentGiven);
 static ResolvedUIParent
 defaultTabGroupParent();
 //=============================================================================
@@ -275,6 +280,7 @@ UIComponentBuilder(const ArrayOfVector& argIn, const UIComponentBuilderOptions& 
     go->buildWidget(findGOWindows(parent.figureID));
     wireComponentToParent(go, thisHandle, parent);
     applyFigureContainerDefaults(go, parent, haveParent);
+    applyFigureFontDefaults(go, parent, haveParent);
     if (parentIsGridLayout(parent)) {
         attachGridLayoutOptions(go, thisHandle);
     }
@@ -517,6 +523,30 @@ UILampBuilder(const ArrayOfVector& argIn)
 }
 //=============================================================================
 go_handle
+UIImageBuilder(const ArrayOfVector& argIn)
+{
+    UIComponentBuilderOptions options;
+    return UIComponentBuilder(
+        argIn, options, [](const std::wstring&) -> GOUIComponent* { return new GOUIImage; });
+}
+//=============================================================================
+go_handle
+UIHyperlinkBuilder(const ArrayOfVector& argIn)
+{
+    UIComponentBuilderOptions options;
+    return UIComponentBuilder(
+        argIn, options, [](const std::wstring&) -> GOUIComponent* { return new GOUIHyperlink; });
+}
+//=============================================================================
+go_handle
+UIColorPickerBuilder(const ArrayOfVector& argIn)
+{
+    UIComponentBuilderOptions options;
+    return UIComponentBuilder(
+        argIn, options, [](const std::wstring&) -> GOUIComponent* { return new GOUIColorPicker; });
+}
+//=============================================================================
+go_handle
 UISwitchBuilder(const ArrayOfVector& argIn)
 {
     UIComponentBuilderOptions options;
@@ -730,6 +760,29 @@ applyFigureContainerDefaults(
         return;
     }
     static_cast<GOUIContainer*>(component)->useFigureDefaults();
+}
+//=============================================================================
+// Panels, button groups and tables write in 12 pixels in a uifigure, and in the font of the
+// figure controls in a figure.
+static void
+applyFigureFontDefaults(GOUIComponent* component, const ResolvedUIParent& parent, bool parentGiven)
+{
+    if (dynamic_cast<GOUIPanel*>(component) == nullptr
+        && dynamic_cast<GOUITable*>(component) == nullptr) {
+        return;
+    }
+    GOFigureHost* window = findGOWindows(parent.figureID);
+    if (window == nullptr) {
+        return;
+    }
+    // without a parent, a panel or a table takes the font of a figure
+    if (parentGiven && isUiFigure(window->hostFigure())) {
+        component->setRestrictedStringDefault(
+            GO_FONT_UNITS_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_PIXELS_STR);
+        component->setScalarDoubleDefault(GO_FONT_SIZE_PROPERTY_NAME_STR, 12);
+    } else {
+        component->setStringDefault(GO_FONT_NAME_PROPERTY_NAME_STR, L"MS Sans Serif");
+    }
 }
 //=============================================================================
 // uitab without parent: last visible tab group of the current figure, else a new one

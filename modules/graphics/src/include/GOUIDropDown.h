@@ -42,6 +42,10 @@ private:
     //=============================================================================
     ArrayOf lastValidValue;
     //=============================================================================
+    // ValueIndex: the index, [] when nothing is selected
+    void
+    setSelectionIndex(int index);
+    //=============================================================================
     void
     constructProperties();
     void

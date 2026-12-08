@@ -115,7 +115,7 @@ function response = __web_figure_action__(handle, encoded, renderDisplayList)
         if is2D(ax)
           web_figure_navigate_2d(ax, request);
         else
-          camzoom(ax, request.factor);
+          webFigureZoom3d(ax, request);
         end
       case 'pan'
         if is2D(ax)

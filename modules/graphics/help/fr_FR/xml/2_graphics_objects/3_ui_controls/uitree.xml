@@ -26,7 +26,9 @@
     </param_output_item>
   </param_output>
   <description>
-    <p><b>t = uitree</b> crée un arbre ; <b>uitree(parent, 'checkbox')</b> crée un arbre à cases à cocher. Les enfants sont des objets uitreenode. Propriétés : <b>SelectedNodes</b>, <b>Multiselect</b> (arbre standard), <b>CheckedNodes</b>/<b>CheckedNodesChangedFcn</b> (arbre à cases), <b>Editable</b>, <b>SelectionChangedFcn</b>, <b>NodeExpandedFcn</b>, <b>NodeCollapsedFcn</b>. Utiliser <b>expand(t)</b> / <b>collapse(t)</b>.</p>
+    <p><b>t = uitree</b> crée un arbre ; <b>uitree(parent, 'checkbox')</b> crée un arbre à cases à cocher. Les enfants sont des objets uitreenode. Propriétés : <b>SelectedNodes</b>, <b>Multiselect</b> (arbre standard), <b>CheckedNodes</b>/<b>CheckedNodesChangedFcn</b> (arbre à cases), <b>Editable</b>, <b>SelectionChangedFcn</b>, <b>NodeExpandedFcn</b>, <b>NodeCollapsedFcn</b>, <b>NodeTextChangedFcn</b>. Utiliser <b>expand(t)</b> / <b>collapse(t)</b>.</p>
+    <p>Avec <b>Editable</b> a 'on', un double-clic sur un noeud ouvre son texte a la saisie; Entree garde le nouveau texte, Echap l'abandonne. Le <b>Text</b> du noeud change et <b>NodeTextChangedFcn</b> s'execute avec les donnees d'evenement <b>Node</b>, <b>Text</b> et <b>PreviousText</b>.</p>
+    <p><b>CheckedNodes</b> garde les noeuds dans l'ordre donne, puis ajoute les descendants de chaque noeud coche et chaque parent dont tous les enfants sont coches; un noeud qui n'appartient pas a l'arbre est une erreur. Un noeud cree sous un noeud coche est coche, et un noeud supprime quitte <b>CheckedNodes</b>. Cocher ou decocher un noeud dans la fenetre coche ou decoche aussi ses descendants, et execute <b>CheckedNodesChangedFcn</b> avec les donnees d'evenement <b>CheckedNodes</b>, <b>PreviousCheckedNodes</b>, <b>LeafCheckedNodes</b> et <b>PreviousLeafCheckedNodes</b>. Un parent dont seuls certains enfants sont coches affiche une case partiellement cochee.</p>
   </description>
   <used_function />
   <bibliography />

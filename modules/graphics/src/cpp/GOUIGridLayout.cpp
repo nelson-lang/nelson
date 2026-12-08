@@ -14,6 +14,8 @@
 #include <utility>
 #include "GOUIGridLayout.h"
 #include "GOLayoutOptions.hpp"
+#include "GOVectorTwoDoubleProperty.hpp"
+#include "GOStringAutoManualProperty.hpp"
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
 #include "GOArrayOfProperty.hpp"
@@ -58,6 +60,14 @@ GOUIGridLayout::constructProperties()
         GO_COLUMN_SPACING_PROPERTY_NAME_STR);
     registerProperty(new GOFourVectorProperty, GO_PADDING_PROPERTY_NAME_STR);
     registerProperty(new GOOnOffProperty, GO_SCROLLABLE_PROPERTY_NAME_STR);
+    registerProperty(
+        new GOTwoVectorProperty, GO_SCROLLABLE_VIEWPORT_LOCATION_PROPERTY_NAME_STR, true, false);
+    // auto: the viewport shows the top of the content until the location is set
+    registerProperty(new GOAutoManualProperty,
+        GO_SCROLLABLE_VIEWPORT_LOCATION_MODE_PROPERTY_NAME_STR, true, false);
+    // The layout places itself in its parent: its boxes are read-only.
+    setPropertyWritable(GO_POSITION_PROPERTY_NAME_STR, false);
+    setPropertyWritable(GO_INNER_POSITION_PROPERTY_NAME_STR, false);
     sortProperties();
 }
 //=============================================================================
@@ -84,6 +94,9 @@ GOUIGridLayout::setupDefaults()
     setScalarDoubleDefault(GO_COLUMN_SPACING_PROPERTY_NAME_STR, 10);
     setFourVectorDefault(GO_PADDING_PROPERTY_NAME_STR, 10, 10, 10, 10);
     setRestrictedStringDefault(GO_SCROLLABLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR);
+    setTwoVectorDefault(GO_SCROLLABLE_VIEWPORT_LOCATION_PROPERTY_NAME_STR, 1, 1);
+    setRestrictedStringDefault(
+        GO_SCROLLABLE_VIEWPORT_LOCATION_MODE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_AUTO_STR);
 }
 //=============================================================================
 void
@@ -369,6 +382,19 @@ GOUIGridLayout::performLayout(double gridW, double gridH)
     double availableHeight = gridH - padding[1] - padding[3]; // bottom/top
     std::vector<double> rowPixels
         = computeTrackPixels(rowTracks, availableHeight, rowSpacing, true, implicitRows);
+    // Scrollable rows taller than the grid leave room for the vertical scroll bar.
+    auto spanOf = [](const std::vector<double>& sizes, double spacing) {
+        double span = 0;
+        for (double size : sizes) {
+            span += size;
+        }
+        return sizes.empty() ? 0.0 : span + spacing * (double)(sizes.size() - 1);
+    };
+    const bool scrollable = stringCheck(GO_SCROLLABLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR);
+    const double scrollBarThickness = 17;
+    if (scrollable && spanOf(rowPixels, rowSpacing) > availableHeight + 0.5) {
+        availableWidth -= scrollBarThickness;
+    }
     std::vector<double> columnPixels
         = computeTrackPixels(columnTracks, availableWidth, columnSpacing, false, 0);
 

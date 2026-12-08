@@ -26,7 +26,7 @@
     </param_output_item>
   </param_output>
   <description>
-    <p><b>ax = uiaxes</b> crée des axes adaptés aux applications basées sur uifigure et retourne l'objet axes. Se comporte comme <b>axes</b> avec les défauts UIAxes : <b>Units</b> = 'pixels', <b>Position</b> = [10 10 400 300], <b>NextPlot</b> = 'replacechildren', <b>FontUnits</b> = 'pixels'. Passez les axes aux fonctions de tracé : <b>plot(ax, ...)</b>.</p>
+    <p><b>ax = uiaxes</b> crée des axes adaptés aux applications basées sur uifigure et retourne l'objet axes. Se comporte comme <b>axes</b> avec les défauts UIAxes : <b>Units</b> = 'pixels', <b>Position</b> = [10 10 400 300], <b>NextPlot</b> = 'replacechildren', <b>FontUnits</b> = 'pixels', <b>FontSize</b> = 12 avec <b>FontSizeMode</b> = 'auto' (definir FontSize le rend 'manual'). Passez les axes aux fonctions de tracé : <b>plot(ax, ...)</b>.</p>
   </description>
   <used_function />
   <bibliography />

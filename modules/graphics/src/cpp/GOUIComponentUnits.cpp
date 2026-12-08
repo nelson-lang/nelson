@@ -71,7 +71,7 @@ uiComponentFigureSizeInPixels(GOUIComponent* component, double& width, double& h
     return width > 0 && height > 0;
 }
 //=============================================================================
-static bool
+bool
 uiComponentOwnSizeInPixels(GOUIComponent* component, double& width, double& height)
 {
     if (component == nullptr) {

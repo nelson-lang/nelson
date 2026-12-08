@@ -96,11 +96,13 @@ struct UITableLayout
     // The table look of the cell, then each rule covering it in the order the rules
     // were added: a later rule wins for every property it sets.
     UITableCellStyle
-    cellStyle(indexType row, indexType column) const
+    cellStyle(indexType row, indexType column, indexType stripeRow = -1) const
     {
         UITableCellStyle style;
         if (!rowColors.empty()) {
-            style.background = rowColors[static_cast<size_t>(row) % rowColors.size()];
+            // stripes follow the drawn rows; styles follow the Data rows
+            const indexType stripe = stripeRow >= 0 ? stripeRow : row;
+            style.background = rowColors[static_cast<size_t>(stripe) % rowColors.size()];
         }
         style.foreground = textColor;
         style.bold = bold ? 1 : 0;
@@ -158,7 +160,38 @@ public:
     // the widget binding and the web path). Returns false when the edited
     // text was rejected: the caller must then refresh its display from Data.
     bool
-    onUserCellEdited(int row, int column, const std::wstring& newText);
+    onUserCellEdited(int row, int column, const std::wstring& newText, int displayColumn = -1,
+        int displayRow = -1);
+    //=============================================================================
+    // Data column shown at each display position (0-based): DisplayColumnOrder when it
+    // is a permutation of the Data columns, the identity otherwise.
+    std::vector<indexType>
+    displayColumnOrder(indexType columns);
+    //=============================================================================
+    // the user dragged the column header at display position from (0-based) to to:
+    // updates DisplayColumnOrder and DisplayData, then fires DisplayDataChangedFcn.
+    void
+    onUserColumnRearranged(int from, int to);
+    //=============================================================================
+    // Data row drawn at each row of the table (0-based): the order of the last sort by
+    // the user, the Data order otherwise.
+    std::vector<indexType>
+    viewRowOrder(indexType rows);
+    //=============================================================================
+    // the user clicked the header at display position displayColumn (0-based) of a
+    // sortable column: sorts the rows by it, ascending then descending, updates
+    // DisplayRowOrder and DisplayData, then fires DisplayDataChangedFcn.
+    void
+    onUserColumnSorted(int displayColumn);
+    // the column at display position displayColumn, and its sort state for the drawing
+    bool
+    isColumnSortable(indexType dataColumn);
+    int
+    sortedDataColumn(bool& ascending) const
+    {
+        ascending = m_sortAscending;
+        return m_sortColumn;
+    }
     //=============================================================================
     // Layout of the table drawn in a box of this size in pixels (the height only
     // matters for normalized FontUnits).
@@ -167,13 +200,38 @@ public:
     //=============================================================================
     static std::wstring
     cellText(const ArrayOf& data, indexType row, indexType column);
+    // 1 or 0 for a logical value, drawn as a check box; -1 for any other cell.
+    static int
+    cellCheckState(const ArrayOf& data, indexType row, indexType column);
+    // A table object as a rows x variables cell array of its scalar values;
+    // any other Data is returned as is.
+    static ArrayOf
+    cellView(const ArrayOf& data);
     //=============================================================================
 private:
+    // ColumnName and RowName hold the names of the last table given as Data until set
+    bool m_columnNameFromTable = false;
+    bool m_rowNameFromTable = false;
+    // rows in the order of the last sort by the user (empty: Data order)
+    std::vector<indexType> m_viewRowOrder;
+    int m_sortColumn = -1;
+    // column count of the last Data: new Data as wide keeps DisplayColumnOrder
+    indexType m_dataColumns = 0;
+    bool m_sortAscending = true;
+    std::vector<indexType>
+    displayRowIndices(indexType rows);
+    void
+    nameTableHeaders(const std::wstring& propertyName, const stringVector& names, bool& fromTable);
     //=============================================================================
     void
     constructProperties();
     void
     setupDefaults();
+    void
+    refreshDisplayData();
+    void
+    emitDisplayDataChanged(
+        const std::wstring& interaction, indexType dataColumn, indexType displayColumn);
     //=============================================================================
 };
 //=============================================================================

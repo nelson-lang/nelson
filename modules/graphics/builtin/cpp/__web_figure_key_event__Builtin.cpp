@@ -30,8 +30,8 @@ Nelson::GraphicsGateway::__web_figure_key_event__Builtin(int nLhs, const ArrayOf
     const nelson_handle handle = argIn[0].isGraphicsObject()
         ? static_cast<const nelson_handle*>(argIn[0].dataPointer())[0]
         : static_cast<nelson_handle>(argIn[0].asDoubleScalar());
-    if (isDeletedGraphicsObject(handle) || handle == HANDLE_ROOT_OBJECT
-        || handle >= HANDLE_OFFSET_OBJECT) {
+    // a figure, or the control that holds the focus in it
+    if (isDeletedGraphicsObject(handle) || handle == HANDLE_ROOT_OBJECT) {
         Error(L"Nelson:graphics:expectedFigure:figureExpected", L"Figure object expected.");
     }
     for (size_t index = 1; index < argIn.size(); ++index) {

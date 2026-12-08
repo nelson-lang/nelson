@@ -8,6 +8,8 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #include "GOUITab.h"
+#include "GOVectorTwoDoubleProperty.hpp"
+#include "GOStringAutoManualProperty.hpp"
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
 #include "GOCallbackProperty.hpp"
@@ -83,6 +85,14 @@ GOUITab::constructProperties()
     registerProperty(new GOCallbackProperty, GO_BUTTON_DOWN_FCN_PROPERTY_NAME_STR);
     registerProperty(new GOOnOffProperty, GO_AUTO_RESIZE_CHILDREN_PROPERTY_NAME_STR);
     registerProperty(new GOOnOffProperty, GO_SCROLLABLE_PROPERTY_NAME_STR);
+    registerProperty(
+        new GOTwoVectorProperty, GO_SCROLLABLE_VIEWPORT_LOCATION_PROPERTY_NAME_STR, true, false);
+    // auto: the viewport shows the top of the content until the location is set
+    registerProperty(new GOAutoManualProperty,
+        GO_SCROLLABLE_VIEWPORT_LOCATION_MODE_PROPERTY_NAME_STR, true, false);
+    // A tab fills its tab group: its boxes are read-only.
+    setPropertyWritable(GO_POSITION_PROPERTY_NAME_STR, false);
+    setPropertyWritable(GO_INNER_POSITION_PROPERTY_NAME_STR, false);
     sortProperties();
 }
 //=============================================================================
@@ -96,6 +106,9 @@ GOUITab::setupDefaults()
     setRestrictedStringDefault(
         GO_AUTO_RESIZE_CHILDREN_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR);
     setRestrictedStringDefault(GO_SCROLLABLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR);
+    setTwoVectorDefault(GO_SCROLLABLE_VIEWPORT_LOCATION_PROPERTY_NAME_STR, 1, 1);
+    setRestrictedStringDefault(
+        GO_SCROLLABLE_VIEWPORT_LOCATION_MODE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_AUTO_STR);
 }
 //=============================================================================
 std::vector<double>

@@ -44,6 +44,7 @@
       <b>btn = uibutton(parent)</b> creates the button in the specified parent container.</p>
     <p>
       <b>btn = uibutton(..., propertyName, propertyValue)</b> specifies properties as one or more name-value arguments: <b>Text</b>, <b>Icon</b>, <b>IconAlignment</b>, <b>HorizontalAlignment</b>, <b>VerticalAlignment</b>, <b>WordWrap</b>, <b>FontName</b>, <b>FontSize</b>, <b>FontWeight</b>, <b>FontAngle</b>, <b>FontColor</b>, <b>BackgroundColor</b>, <b>Enable</b>, <b>Visible</b>, <b>Tooltip</b>, <b>Position</b>, <b>ButtonPushedFcn</b> (push), <b>Value</b> and <b>ValueChangedFcn</b> (state), ...</p>
+    <p>With <b>WordWrap</b> 'on', a text wider than the component breaks onto several lines; with 'off', only the line breaks of <b>Text</b> start a new line.</p>
   </description>
   <used_function />
   <bibliography />

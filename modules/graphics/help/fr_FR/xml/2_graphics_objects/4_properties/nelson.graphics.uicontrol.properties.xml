@@ -124,17 +124,17 @@
       </tr>
       <tr>
         <td><b>KeyPressFcn</b></td>
-        <td>le système d&apos;événements graphiques l&apos;invoque pour l&apos;événement associé.</td>
+        <td>s'execute quand une touche est pressee alors que le controle a le focus; un controle dont Enable vaut 'inactive' ne recoit aucune touche. Donnees d'evenement: Character, Modifier, Key (les fleches sont nommees 'uparrow', 'downarrow', 'leftarrow', 'rightarrow'; Maj+Tab donne 'tab' avec le modificateur 'shift').</td>
         <td>Type: callback value. Valeurs prises en charge: [], handle de fonction, vecteur de caractères, chaîne scalaire ou cellule callback.</td>
       </tr>
       <tr>
         <td><b>KeyReleaseFcn</b></td>
-        <td>le système d&apos;événements graphiques l&apos;invoque pour l&apos;événement associé.</td>
+        <td>s'execute quand la touche est relachee, apres KeyPressFcn. Donnees d'evenement: Character, Modifier, Key.</td>
         <td>Type: callback value. Valeurs prises en charge: [], handle de fonction, vecteur de caractères, chaîne scalaire ou cellule callback.</td>
       </tr>
       <tr>
         <td><b>ListboxTop</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>indice de l'element affiche en haut d'une liste: la liste defile pour que cet element apparaisse en premier.</td>
         <td>Type: integer scalar or numeric vector. Valeurs prises en charge: entier fini, valeur numérique finie ou vecteur requis par la propriété.</td>
       </tr>
       <tr>
@@ -164,8 +164,8 @@
       </tr>
       <tr>
         <td><b>SliderStep</b></td>
-        <td>recalcule la géométrie, les limites ou la disposition.</td>
-        <td>Type: vecteur numérique fini. Valeurs prises en charge: vecteur fini de taille documentée, par exemple [left bottom width height], [x y z], [azimuth élévation] ou [minor major].</td>
+        <td>pas d'un curseur en fraction de Max - Min: une fleche deplace Value du premier pas (petit), Page Haut et Page Bas du second pas (grand), Debut et Fin vont a Min et Max. Value reste dans [Min Max] et Callback s'execute apres chaque deplacement.</td>
+        <td>Type: vecteur numerique 1x2. Valeurs prises en charge: [petit grand], par defaut [0.01 0.1].</td>
       </tr>
       <tr>
         <td><b>String</b></td>

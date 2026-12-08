@@ -26,7 +26,7 @@
     </param_output_item>
   </param_output>
   <description>
-    <p><b>t = uitab</b> crée un onglet dans un groupe d'onglets et retourne l'objet Tab. Le parent doit être un TabGroup : tout autre parent provoque une erreur. Sans parent, l'onglet est placé dans un groupe d'onglets de la figure courante (une figure et un groupe d'onglets sont créés si besoin). Propriétés principales : <b>Title</b>, <b>BackgroundColor</b>, <b>ForegroundColor</b>, <b>Scrollable</b>. La géométrie de l'onglet est gérée par le TabGroup parent (<b>Position</b> en lecture seule).</p>
+    <p><b>t = uitab</b> crée un onglet dans un groupe d'onglets et retourne l'objet Tab. Le parent doit être un TabGroup : tout autre parent provoque une erreur. Sans parent, l'onglet est placé dans un groupe d'onglets de la figure courante (une figure et un groupe d'onglets sont créés si besoin). Propriétés principales : <b>Title</b>, <b>BackgroundColor</b>, <b>ForegroundColor</b>, <b>Scrollable</b>. La géométrie de l'onglet est gérée par le TabGroup parent (<b>Position</b> en lecture seule). Avec <b>Scrollable</b> a 'on', des barres de defilement apparaissent quand les enfants depassent le conteneur; <b>ScrollableViewportLocation</b> (cachee, [x y] du coin inferieur gauche de la zone visible, a partir de 1) suit le haut du contenu tant qu'elle n'est pas fixee et que <b>scroll</b> n'est pas appele.</p>
   </description>
   <used_function />
   <bibliography />

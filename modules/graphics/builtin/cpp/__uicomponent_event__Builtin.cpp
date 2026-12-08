@@ -10,6 +10,8 @@
 #include "__uicomponent_event__Builtin.hpp"
 #include "GOHelpers.hpp"
 #include "GOUIComponent.h"
+#include "GOUITree.h"
+#include "GOGObjectsProperty.hpp"
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
 #include "InputOutputArgumentsCheckers.hpp"
@@ -22,7 +24,9 @@ using namespace Nelson;
 // component's interaction callback headless, building the same event data the
 // Qt widget binding would, so the callbacks can be runtime-verified without a
 // display. action is 'doubleclick' (listbox/table), 'click' (table),
-// 'expand'/'collapse' (tree, a = node handle) or 'opening' (dropdown); for a
+// 'expand'/'collapse' (tree, a = node handle), 'check'/'uncheck' (checkbox tree,
+// a = node handle: CheckedNodes follows as when the user clicks the box) or 'opening'
+// (dropdown); for a
 // table, a = row and b = column (1-based). Returns true when a callback fired.
 ArrayOfVector
 Nelson::GraphicsGateway::__uicomponent_event__Builtin(int nLhs, const ArrayOfVector& argIn)
@@ -76,6 +80,27 @@ Nelson::GraphicsGateway::__uicomponent_event__Builtin(int nLhs, const ArrayOfVec
         eventName = action == L"expand" ? L"NodeExpanded" : L"NodeCollapsed";
         fieldNames = { L"Node" };
         fieldValues << graphicsObjectHandle(static_cast<int64>(nodeHandle), false);
+    } else if (type == GO_PROPERTY_VALUE_UICHECKBOXTREE_STR
+        && (action == L"check" || action == L"uncheck")) {
+        if (argIn.size() < 3 || !argIn[2].isScalar() || !argIn[2].isGraphicsObject()) {
+            Error(L"Nelson:graphics:expectedNode", L"Node handle expected for a tree event.");
+        }
+        const nelson_handle nodeHandle
+            = static_cast<const nelson_handle*>(argIn[2].dataPointer())[0];
+        GOGenericProperty* checkedFcn
+            = component->findProperty(GO_CHECKED_NODES_CHANGED_FCN_PROPERTY_NAME_STR, false);
+        GOGObjectsProperty* checkedNodes = dynamic_cast<GOGObjectsProperty*>(
+            component->findProperty(GO_CHECKED_NODES_PROPERTY_NAME_STR, false));
+        const std::vector<int64> before
+            = checkedNodes ? checkedNodes->data() : std::vector<int64>();
+        static_cast<GOUITree*>(component)->setNodeChecked(
+            isDeletedGraphicsObject(nodeHandle) ? nullptr : findGraphicsObject(nodeHandle, false),
+            action == L"check");
+        const bool changed = checkedNodes != nullptr && checkedNodes->data() != before;
+        ArrayOfVector retval;
+        retval << ArrayOf::logicalScalar(
+            changed && checkedFcn != nullptr && !checkedFcn->get().isEmpty());
+        return retval;
     } else if (type == GO_PROPERTY_VALUE_UITABLE_STR
         && (action == L"click" || action == L"doubleclick")) {
         if (argIn.size() < 4 || !argIn[2].isScalar() || !argIn[3].isScalar()) {

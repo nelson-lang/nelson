@@ -22,6 +22,10 @@ namespace Nelson {
 //=============================================================================
 static GOUIPanel*
 uiControlButtonGroup(GOUIControl* control);
+static bool
+deliverSliderKey(GOUIControl* control, const std::wstring& key);
+static void
+pushControlKeyCallbacks(GOUIControl* control, const std::wstring& key);
 //=============================================================================
 bool
 GOUIControl::isEnableInactive()
@@ -169,6 +173,9 @@ deliverUIControlKeyModel(GOUIControl* control, const std::wstring& key, GOUICont
         return false;
     }
     const std::wstring style = control->findStringProperty(GO_STYLE_PROPERTY_NAME_STR);
+    if (!control->isEnableInactive()) {
+        pushControlKeyCallbacks(control, key);
+    }
     //-------------------------------------------------------------------------
     if (key == L"tab" || key == L"shift+tab") {
         std::vector<GOUIControl*> order;
@@ -206,6 +213,10 @@ deliverUIControlKeyModel(GOUIControl* control, const std::wstring& key, GOUICont
         return true;
     }
     //-------------------------------------------------------------------------
+    if (style == GO_PROPERTY_VALUE_SLIDER_STR) {
+        return deliverSliderKey(control, key);
+    }
+    //-------------------------------------------------------------------------
     if (key == L"up" || key == L"down" || key == L"home" || key == L"end") {
         if (style == GO_PROPERTY_VALUE_LISTBOX_STR || style == GO_PROPERTY_VALUE_POPUPMENU_STR) {
             int count = uiControlItemCount(control);
@@ -235,6 +246,70 @@ deliverUIControlKeyModel(GOUIControl* control, const std::wstring& key, GOUICont
     }
     //-------------------------------------------------------------------------
     return false;
+}
+//=============================================================================
+// An arrow key moves a slider by SliderStep(1) of its range, Page Up and Page Down by
+// SliderStep(2), Home and End to Min and Max. A move runs the Callback.
+static bool
+deliverSliderKey(GOUIControl* control, const std::wstring& key)
+{
+    const double minimum = control->findScalarDoubleProperty(GO_MIN_PROPERTY_NAME_STR);
+    const double maximum = control->findScalarDoubleProperty(GO_MAX_PROPERTY_NAME_STR);
+    const double value = control->findScalarDoubleProperty(GO_VALUE_PROPERTY_NAME_STR);
+    std::vector<double> steps = control->findVectorDoubleProperty(GO_SLIDER_STEP_PROPERTY_NAME_STR);
+    if (steps.size() < 2) {
+        steps = { 0.01, 0.1 };
+    }
+    const double span = maximum - minimum;
+    double next = value;
+    if (key == L"up" || key == L"right") {
+        next = value + steps[0] * span;
+    } else if (key == L"down" || key == L"left") {
+        next = value - steps[0] * span;
+    } else if (key == L"pageup") {
+        next = value + steps[1] * span;
+    } else if (key == L"pagedown") {
+        next = value - steps[1] * span;
+    } else if (key == L"home") {
+        next = minimum;
+    } else if (key == L"end") {
+        next = maximum;
+    } else {
+        return false;
+    }
+    next = std::max(minimum, std::min(maximum, next));
+    if (next != value) {
+        control->setScalarDoubleDefault(GO_VALUE_PROPERTY_NAME_STR, next);
+        control->clicked();
+    }
+    return true;
+}
+//=============================================================================
+// A key typed in the control runs its KeyPressFcn, then its KeyReleaseFcn, with the key
+// names of the KeyData event.
+static void
+pushControlKeyCallbacks(GOUIControl* control, const std::wstring& key)
+{
+    wstringVector modifiers;
+    std::wstring name = key;
+    if (key == L"shift+tab") {
+        modifiers.push_back(L"shift");
+        name = L"tab";
+    } else if (key == L"up" || key == L"down" || key == L"left" || key == L"right") {
+        name = key + L"arrow";
+    }
+    const std::wstring character = key == L"space" ? L" " : (name == L"tab" ? L"\t" : L"");
+    const std::pair<const wchar_t*, const wchar_t*> events[] = {
+        { GO_KEY_PRESS_FCN_PROPERTY_NAME_STR, L"KeyPress" },
+        { GO_KEY_RELEASE_FCN_PROPERTY_NAME_STR, L"KeyRelease" },
+    };
+    for (const auto& [propertyName, eventName] : events) {
+        auto* callback
+            = dynamic_cast<GOCallbackProperty*>(control->findProperty(propertyName, false));
+        if (callback != nullptr && !callback->get().isEmpty()) {
+            callback->pushKeyEvent(control, L"KeyData", eventName, character, name, modifiers);
+        }
+    }
 }
 //=============================================================================
 } // namespace Nelson

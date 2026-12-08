@@ -46,7 +46,8 @@ assert_istrue(isempty(ct.CheckedNodes));
 c1 = uitreenode(ct, 'Text', 'Options');
 c2 = uitreenode(c1, 'Text', 'Option A');
 ct.CheckedNodes = c2;
-assert_isequal(ct.CheckedNodes, c2);
+% the parent whose children are all checked is checked too
+assert_isequal(ct.CheckedNodes, [c2; c1]);
 %=============================================================================
 % default text
 n = uitreenode(tr);

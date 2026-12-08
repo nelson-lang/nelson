@@ -27,6 +27,7 @@
   </param_output>
   <description>
     <p><b>cbx = uicheckbox</b> crée une case à cocher avec une <b>Value</b> logique, un libellé <b>Text</b>, <b>WordWrap</b>, les polices et un callback <b>ValueChangedFcn</b> (event : <b>Value</b>, <b>PreviousValue</b>).</p>
+    <p>Avec <b>WordWrap</b> a 'on', un texte plus large que le composant passe sur plusieurs lignes; avec 'off', seuls les retours a la ligne de <b>Text</b> commencent une nouvelle ligne.</p>
   </description>
   <used_function />
   <bibliography />

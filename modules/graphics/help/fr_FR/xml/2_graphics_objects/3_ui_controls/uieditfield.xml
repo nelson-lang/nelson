@@ -27,6 +27,7 @@
   </param_output>
   <description>
     <p><b>ef = uieditfield</b> crée un champ texte ; <b>uieditfield(parent, 'numeric')</b> crée un champ numérique. Style texte : <b>Value</b> (char), <b>CharacterLimits</b>, <b>InputType</b>, <b>ValueChangingFcn</b>. Style numérique : <b>Value</b> (double), <b>Limits</b>, <b>LowerLimitInclusive</b>/<b>UpperLimitInclusive</b>, <b>RoundFractionalValues</b>, <b>ValueDisplayFormat</b>, <b>AllowEmpty</b>. Communs : <b>Editable</b>, <b>HorizontalAlignment</b>, <b>Placeholder</b>, <b>ValueChangedFcn</b>.</p>
+    <p>Une valeur saisie dans un champ numerique est verifiee avant d'etre gardee: ce doit etre un nombre (NaN est refuse) dans <b>Limits</b>, une borne etant exclue quand <b>LowerLimitInclusive</b> ou <b>UpperLimitInclusive</b> vaut 'off'; elle est arrondie quand <b>RoundFractionalValues</b> vaut 'on', et une saisie vide n'est gardee que si <b>AllowEmpty</b> vaut 'on'. Un champ texte refuse un texte dont la longueur sort de <b>CharacterLimits</b>. Une saisie refusee n'est pas ramenee a la limite la plus proche: <b>Value</b> garde sa valeur precedente et <b>ValueChangedFcn</b> ne s'execute pas.</p>
   </description>
   <used_function />
   <bibliography />

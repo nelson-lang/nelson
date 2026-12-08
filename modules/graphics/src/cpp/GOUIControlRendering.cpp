@@ -17,11 +17,14 @@
 #include "GOHelpers.hpp"
 #include "GOCallbackProperty.hpp"
 #include "RenderWeb.hpp"
+#include "GOUIWebChildren.hpp"
 #include "UnitsConversionHelpers.hpp"
 #include "characters_encoding.hpp"
 #include "GORoot.hpp"
 #include "StringHelpers.hpp"
 #include <algorithm>
+#include <cmath>
+#include <nlohmann/json.hpp>
 //=============================================================================
 namespace Nelson {
 //=============================================================================
@@ -31,9 +34,9 @@ cssColor(const std::vector<double>& color, const char* fallback)
     if (color.size() < 3) {
         return fallback;
     }
-    return "rgb(" + std::to_string(static_cast<int>(color[0] * 255)) + ","
-        + std::to_string(static_cast<int>(color[1] * 255)) + ","
-        + std::to_string(static_cast<int>(color[2] * 255)) + ")";
+    return "rgb(" + std::to_string(std::lround(color[0] * 255.0)) + ","
+        + std::to_string(std::lround(color[1] * 255.0)) + ","
+        + std::to_string(std::lround(color[2] * 255.0)) + ")";
 }
 //=============================================================================
 // Describes the control so the web frontend can build a real HTML widget for it. A blitted
@@ -69,6 +72,9 @@ GOUIControl::describeForWeb(RenderWeb& renderer, const std::vector<double>& posi
         }
     }
     control.y = layoutHeight - position[1] - position[3];
+    if (!uiClipWebControl(renderer, control, position, 1.0)) {
+        return;
+    }
     // 'inactive' keeps the control looking normal (enabled) but non-interactive;
     // only 'off' greys it out.
     control.enabled = !stringCheck(GO_ENABLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR);
@@ -117,6 +123,19 @@ GOUIControl::describeForWeb(RenderWeb& renderer, const std::vector<double>& posi
         } else if (lines.size() == 1) {
             control.text = wstring_to_utf8(lines[0]);
             control.items.push_back(control.text);
+        }
+    }
+    const std::wstring style = findStringProperty(GO_STYLE_PROPERTY_NAME_STR);
+    if (style == GO_PROPERTY_VALUE_SLIDER_STR) {
+        // the page steps the slider with the keyboard as the engine does
+        std::vector<double> steps = findVectorDoubleProperty(GO_SLIDER_STEP_PROPERTY_NAME_STR);
+        if (steps.size() >= 2) {
+            control.extraJson = nlohmann::json { { "sliderStep", { steps[0], steps[1] } } }.dump();
+        }
+    } else if (style == GO_PROPERTY_VALUE_LISTBOX_STR) {
+        const double top = findScalarDoubleProperty(GO_LISTBOX_TOP_PROPERTY_NAME_STR);
+        if (top > 1) {
+            control.extraJson = nlohmann::json { { "listboxTop", top } }.dump();
         }
     }
     renderer.addControl(control);
@@ -176,7 +195,11 @@ GOUIControl::paintMe(RenderInterface& gc)
     if (renderName == L"Web") {
         auto* web = dynamic_cast<RenderWeb*>(&gc);
         if (web != nullptr) {
+            const bool scrolled = uiBeginFigureScroll(this, *web, sizevec);
             describeForWeb(*web, sizevec);
+            if (scrolled) {
+                uiEndFigureScroll(*web);
+            }
         }
         return;
     }

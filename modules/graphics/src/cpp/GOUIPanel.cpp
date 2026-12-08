@@ -11,6 +11,7 @@
 #include <cmath>
 #include <tuple>
 #include "GOUIPanel.h"
+#include "GOFontUnitsProperty.hpp"
 #include "GOUIControl.h"
 #include "GOUIRadioButton.h"
 #include "GOPropertyNames.hpp"
@@ -97,6 +98,7 @@ GOUIPanel::paintChrome(RenderInterface& gc)
             ? foreground->data()
             : std::vector<double> { 0, 0, 0 };
         const std::wstring titlePosition = findStringProperty(GO_TITLE_POSITION_PROPERTY_NAME_STR);
+        // the bottom positions are drawn as 'lefttop', as the reference does
         double x = borderWidth + TITLE_SIDE_PADDING;
         RenderInterface::AlignmentFlag alignment = RenderInterface::Min;
         if (titlePosition == L"centertop") {
@@ -166,6 +168,17 @@ GOUIPanel::topInset()
     return std::max(titleBandHeight(), panelBorderWidth());
 }
 //=============================================================================
+// With TitlePosition 'leftbottom', 'centerbottom' or 'rightbottom' InnerPosition counts the
+// title band at the bottom edge, while the title and the children stay drawn as with
+// 'lefttop' (the reference behaves so).
+bool
+GOUIPanel::titleAtBottom()
+{
+    const std::wstring titlePosition = findStringProperty(GO_TITLE_POSITION_PROPERTY_NAME_STR);
+    return titlePosition.size() > 6
+        && titlePosition.compare(titlePosition.size() - 6, 6, L"bottom") == 0;
+}
+//=============================================================================
 void
 GOUIPanel::synchronizePanelPositions()
 {
@@ -217,7 +230,8 @@ GOUIPanel::setInnerPositionFromInsets(double borderInset, double titleInset)
     double innerWidth = position[2] - 2 * insetX;
     double innerHeight = position[3] - insetY - insetTop;
     setFourVectorDefault(GO_INNER_POSITION_PROPERTY_NAME_STR, position[0] + insetX,
-        position[1] + insetY, innerWidth < 0 ? 0 : innerWidth, innerHeight < 0 ? 0 : innerHeight);
+        position[1] + (titleAtBottom() ? insetTop : insetY), innerWidth < 0 ? 0 : innerWidth,
+        innerHeight < 0 ? 0 : innerHeight);
 }
 //=============================================================================
 void
@@ -236,6 +250,7 @@ GOUIPanel::syncPositionProperties()
 void
 GOUIPanel::updateState()
 {
+    convertPendingFontUnits(this);
     refreshGroupButtons();
     applySelectedObject();
     synchronizePanelPositions();

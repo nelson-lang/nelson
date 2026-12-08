@@ -11,6 +11,8 @@
 #include <limits>
 #include "GOUIContainer.h"
 #include "SizeChangedDispatcher.hpp"
+#include "GOVectorTwoDoubleProperty.hpp"
+#include "GOStringAutoManualProperty.hpp"
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
 #include "GOCallbackProperty.hpp"
@@ -24,6 +26,7 @@
 #include "GOAxis.hpp"
 #include "GOHelpers.hpp"
 #include "GOUIComponentUnits.hpp"
+#include "GOUIWebChildren.hpp"
 #include "GOUnitsProperty.hpp"
 #include "RenderInterface.hpp"
 //=============================================================================
@@ -90,7 +93,22 @@ GOUIContainer::paintContainer(RenderInterface& gc)
     paintChrome(gc);
     std::vector<double> content = contentRect(gc);
     if (content.size() == 4 && gc.pushRegion(content[0], content[1], content[2], content[3])) {
+        // a scrolled container moves its axes with its ui children, cut by its bars
+        std::vector<double> visible;
+        double shiftX = 0;
+        double shiftY = 0;
+        const bool scrolled
+            = uiScrollContentShift(this, frame[2], frame[3], visible, shiftX, shiftY)
+            && gc.pushRegion(visible[0], visible[1], visible[2], visible[3]);
+        const bool shifted
+            = scrolled && gc.pushOffsetRegion(shiftX, shiftY, content[2], content[3]);
         paintContent(gc);
+        if (shifted) {
+            gc.popRegion();
+        }
+        if (scrolled) {
+            gc.popRegion();
+        }
         gc.popRegion();
     }
     gc.popRegion();
@@ -240,7 +258,8 @@ GOUIContainer::registerPanelLikeProperties()
 {
     registerUIComponentCommonProperties(true, true, true);
     registerProperty(new GOStringProperty, GO_TITLE_PROPERTY_NAME_STR);
-    registerProperty(new GORestrictedStringProperty({ L"lefttop", L"centertop", L"righttop" }),
+    registerProperty(new GORestrictedStringProperty({ L"lefttop", L"centertop", L"righttop",
+                         L"leftbottom", L"centerbottom", L"rightbottom" }),
         GO_TITLE_POSITION_PROPERTY_NAME_STR);
     registerProperty(new GOColorProperty, GO_FOREGROUND_COLOR_PROPERTY_NAME_STR);
     registerProperty(new GOColorProperty, GO_BORDER_COLOR_PROPERTY_NAME_STR);
@@ -254,6 +273,11 @@ GOUIContainer::registerPanelLikeProperties()
     registerProperty(new GOFontUnitsProperty, GO_FONT_UNITS_PROPERTY_NAME_STR);
     registerProperty(new GOOnOffProperty, GO_AUTO_RESIZE_CHILDREN_PROPERTY_NAME_STR);
     registerProperty(new GOOnOffProperty, GO_SCROLLABLE_PROPERTY_NAME_STR);
+    registerProperty(
+        new GOTwoVectorProperty, GO_SCROLLABLE_VIEWPORT_LOCATION_PROPERTY_NAME_STR, true, false);
+    // auto: the viewport shows the top of the content until the location is set
+    registerProperty(new GOAutoManualProperty,
+        GO_SCROLLABLE_VIEWPORT_LOCATION_MODE_PROPERTY_NAME_STR, true, false);
     registerProperty(new GOCallbackProperty, GO_SIZE_CHANGED_FCN_PROPERTY_NAME_STR);
     registerProperty(new GOCallbackProperty, GO_BUTTON_DOWN_FCN_PROPERTY_NAME_STR);
 }
@@ -278,6 +302,9 @@ GOUIContainer::setupPanelLikeDefaults(double x, double y, double w, double h)
     setRestrictedStringDefault(
         GO_AUTO_RESIZE_CHILDREN_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR);
     setRestrictedStringDefault(GO_SCROLLABLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR);
+    setTwoVectorDefault(GO_SCROLLABLE_VIEWPORT_LOCATION_PROPERTY_NAME_STR, 1, 1);
+    setRestrictedStringDefault(
+        GO_SCROLLABLE_VIEWPORT_LOCATION_MODE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_AUTO_STR);
 }
 //=============================================================================
 void
