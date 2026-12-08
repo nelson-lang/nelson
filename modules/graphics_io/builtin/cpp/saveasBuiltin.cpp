@@ -63,7 +63,8 @@ GraphicsIoGateway::saveasBuiltin(Evaluator* eval, int nLhs, const ArrayOfVector&
     }
     std::wstring filename = argIn[1].asWideString();
     FileSystemWrapper::Path p(filename);
-    if (!p.parent_path().is_directory()) {
+    // a bare file name is written in the current folder
+    if (!p.parent_path().empty() && !p.parent_path().is_directory()) {
         Error(L"Nelson:saveas:cannotWriteFile", L"Parent directory does not exist: %s",
             p.parent_path().generic_wstring());
     }

@@ -8,6 +8,12 @@ function graphics_io_run_help_example(code, filename, index)
   % SPDX-License-Identifier: LGPL-3.0-or-later
   % LICENCE_BLOCK_END
   %=============================================================================
+  % the en and fr pages run in parallel and write the same file names: each example
+  % gets its own folder, a tempdir variable hides the function while it runs
+  exampleFolder = tempname();
+  mkdir(exampleFolder);
+  folderCleanup = onCleanup(@() rmdir(exampleFolder, 's'));
+  tempdir = [exampleFolder, filesep]; %#ok<NLS0004>
   try
     evalc(code);
   catch exception

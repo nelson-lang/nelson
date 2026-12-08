@@ -59,6 +59,17 @@ namespace {
         return formats;
     }
     //=============================================================================
+    // Axis lines and ticks of a flat axes painted before its GPU data (Layer 'bottom'):
+    // they lie under the scene.
+    bool
+    beforeFlatScene(
+        const std::unordered_map<int64_t, int>& flatStart, const WebDrawPrimitive& primitive)
+    {
+        const auto start = flatStart.find(primitive.tag.axes);
+        return start != flatStart.end() && primitive.tag.part <= AxesPartTicksZ
+            && primitive.tag.scene <= start->second;
+    }
+    //=============================================================================
     // The flat primitives of a frame around the picture of its GPU scene, stacked as the
     // page stacks them: what is painted before the data of an axes the GPU draws, the
     // scene, the texts, then what is painted after (ticks, labels, legends).
@@ -117,7 +128,8 @@ namespace {
                     && (part == AxesPartGrid || part == AxesPartLines)
                     && primitive.kind == "segments") {
                     continue;
-                } else if (part >= AxesPartLines || dataPainted.count(axes) != 0) {
+                } else if (dataPainted.count(axes) != 0 || part >= AxesPartLabelX
+                    || (part >= AxesPartLines && !beforeFlatScene(flatStart, primitive))) {
                     covered = true;
                     above = true;
                 } else {
