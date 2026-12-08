@@ -21,7 +21,8 @@ asserts.isequal(class(xl), 'datetime');
 asserts.isequal(size(xl), [1 2]);
 asserts.isequal(xl(1), datetime(2024, 1, 1, 2, 0, 0));
 asserts.isapprox(datenum(xl(2)), datenum(datetime(2024, 1, 1, 5, 0, 0)), 1e-9);
-asserts.isapprox(get(ax, 'XLim'), datenum([datetime(2024, 1, 1, 2, 0, 0), datetime(2024, 1, 1, 5, 0, 0)]), 1e-9);
+asserts.isequal(class(get(ax, 'XLim')), 'datetime');
+asserts.isapprox(datenum(get(ax, 'XLim')), datenum([datetime(2024, 1, 1, 2, 0, 0), datetime(2024, 1, 1, 5, 0, 0)]), 1e-9);
 %=============================================================================
 % Current axes form and the mode keyword.
 xlim([datetime(2024, 1, 1, 1, 0, 0), datetime(2024, 1, 1, 3, 0, 0)]);
@@ -33,9 +34,8 @@ xlim(ax, 'auto');
 asserts.isequal(get(ax, 'XLimMode'), 'auto');
 asserts.isequal(class(xlim(ax)), 'datetime');
 %=============================================================================
-% Numeric limits are still accepted on a datetime axis.
-xlim(ax, datenum([datetime(2024, 1, 1, 3, 0, 0), datetime(2024, 1, 1, 4, 0, 0)]));
-asserts.isequal(xlim(ax, 'mode'), 'manual');
+% Numeric limits are refused on a datetime axis.
+asserts.checkerror('xlim(ax, [739252 739253]);', _('Value must be datetime values shown by the ruler.'));
 %=============================================================================
 % Invalid datetime limits.
 asserts.checkerror('xlim(ax, [datetime(2024, 1, 1, 5, 0, 0), datetime(2024, 1, 1, 2, 0, 0)]);', _('Limits must be two increasing datetime values.'));

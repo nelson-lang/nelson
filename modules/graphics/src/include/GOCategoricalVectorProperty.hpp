@@ -34,6 +34,15 @@ public:
     categoricalValue(const ArrayOf& value);
     void
     clearCategoricalValue();
+    // True while the property holds a categorical value.
+    bool
+    hasCategoricalValue() const
+    {
+        return _hasCategoricalValue;
+    }
+    // Names of the categories of the categorical value, in code order.
+    wstringVector
+    categoryNames() const;
 };
 //=============================================================================
 class NLSGRAPHICS_IMPEXP GOCategoricalTwoVectorProperty : public GOTwoVectorProperty

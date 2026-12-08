@@ -21,7 +21,10 @@ enum RulerAxisKind
 {
     RULER_AXIS_X = 0,
     RULER_AXIS_Y = 1,
-    RULER_AXIS_Z = 2
+    RULER_AXIS_Z = 2,
+    // the theta and r axes of a polar axes
+    RULER_AXIS_THETA = 3,
+    RULER_AXIS_R = 4
 };
 //=============================================================================
 // The kind of coordinate a ruler represents. A ruler is normally numeric; when
@@ -32,13 +35,20 @@ enum RulerAxisKind
 enum RulerValueKind
 {
     RULER_VALUE_NUMERIC = 0,
-    RULER_VALUE_DATETIME = 1
+    RULER_VALUE_DATETIME = 1,
+    RULER_VALUE_DURATION = 2,
+    RULER_VALUE_CATEGORICAL = 3
 };
 //=============================================================================
 // The numeric ruler exposed through Axes.XAxis / YAxis(1) / YAxis(2) / ZAxis. It
 // is a thin view over one axis (and, for Y, one side) of the parent axes: its
 // properties mirror that axis' state, and edits are pushed back to the axes. It
 // never renders itself; the axes draws the rulers.
+// Ruler properties that mirror one axis (and, for Y, one side) of the parent
+// axes. Label is not listed: it shares the axes label text object.
+NLSGRAPHICS_IMPEXP const std::vector<const wchar_t*>&
+rulerMappedPropertyNames();
+//=============================================================================
 class NLSGRAPHICS_IMPEXP GORuler : public GraphicsObject
 {
 public:
@@ -82,6 +92,12 @@ public:
         return m_axisKind;
     }
     //=============================================================================
+    int64
+    getAxisHandle() const
+    {
+        return m_axisHandle;
+    }
+    //=============================================================================
     // Persistent value kind (numeric vs datetime). The parent axes pushes this on
     // every sync so the exposure survives limit changes and other updateState
     // re-runs. Setting it keeps the Type property string in step.
@@ -93,6 +109,10 @@ public:
     {
         return m_valueKind;
     }
+    //=============================================================================
+    // Runs LimitsChangedFcn, if any, when the axes moved the limits of this ruler.
+    void
+    notifyLimitsChanged(const std::vector<double>& oldLimits, const std::vector<double>& newLimits);
     //=============================================================================
 private:
     int64 m_axisHandle { -1 };

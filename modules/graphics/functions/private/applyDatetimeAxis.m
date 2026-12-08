@@ -11,7 +11,9 @@
 % originally a datetime array has been plotted as serial date numbers. The
 % ruler keeps numeric coordinates but the tick labels are formatted as dates,
 % so the axis reads as a temporal axis.
-function applyDatetimeAxis(parent, whichAxis)
+% With durationFormat, the data was a duration array: the axis becomes a
+% duration axis showing that format.
+function applyDatetimeAxis(parent, whichAxis, durationFormat)
   if isgraphics(parent, 'hggroup')
     ax = ancestor(parent, 'axes');
   else
@@ -20,35 +22,17 @@ function applyDatetimeAxis(parent, whichAxis)
   if isempty(ax) || ~isgraphics(ax, 'axes')
     return
   end
-  % Visible labels: datetick pins the ticks/labels to manual date strings (as
-  % today). This must run first so the manual label mode is set before the
-  % format is stored.
-  datetick(ax, whichAxis);
-  % Persistent date mode: flip the matching axis into datetime mode and store a
-  % sensible display format. The axis surfaces both through its ruler
-  % (Axes.XAxis / YAxis / ZAxis), which then reports a DatetimeRuler type/class
-  % and this TickLabelFormat, persistently across later updateState re-runs.
   upperAxis = upper(whichAxis);
-  scaleKindProperty = [upperAxis, 'AxisScaleKind'];
-  formatProperty = [upperAxis, 'TickLabelFormat'];
-  limits = get(ax, [upperAxis, 'Lim']);
-  set(ax, scaleKindProperty, 'datetime');
-  set(ax, formatProperty, defaultDatetimeFormat(limits(2) - limits(1)));
-end
-%=============================================================================
-% Mirrors datetick's span-based default so the stored format matches the visible
-% labels. Kept in step with datetick.m's defaultDateFormat.
-function fmt = defaultDatetimeFormat(spanDays)
-  if spanDays >= 730
-    fmt = 'yyyy';
-  elseif spanDays >= 62
-    fmt = 'mmm-yy';
-  elseif spanDays >= 2
-    fmt = 'mm/dd';
-  elseif spanDays >= 1 / 24
-    fmt = 'HH:MM';
-  else
-    fmt = 'HH:MM:SS';
+  if nargin > 2 && ~isempty(durationFormat)
+    set(ax, [upperAxis, 'AxisScaleKind'], 'duration', ...
+      [upperAxis, 'AxisDurationUnit'], durationStorageUnit(durationFormat), ...
+      [upperAxis, 'TickLabelFormat'], durationFormat);
+    return
   end
+  % Persistent date mode: the ruler (Axes.XAxis / YAxis / ZAxis) reports a
+  % DatetimeRuler and steps by calendar units; its ticks, labels and label format
+  % stay automatic until they are given.
+  set(ax, [upperAxis, 'AxisScaleKind'], 'datetime', ...
+    [upperAxis, 'TickMode'], 'auto', [upperAxis, 'TickLabelMode'], 'auto');
 end
 %=============================================================================

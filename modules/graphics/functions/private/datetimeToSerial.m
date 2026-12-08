@@ -11,10 +11,17 @@
 % the numeric graphics data pipeline. Returns the original value untouched for
 % any non datetime input, together with a flag telling whether a conversion
 % happened (used by callers to switch the matching axis into date mode).
-function [value, isDate] = datetimeToSerial(value)
+% A duration array becomes numbers in the unit of its display format (minutes
+% for clock formats); durationFormat then carries that format.
+function [value, isDate, durationFormat] = datetimeToSerial(value)
+  durationFormat = '';
   isDate = isa(value, 'datetime');
   if isDate
     value = datenum(value);
+  elseif isa(value, 'duration')
+    isDate = true;
+    durationFormat = value.Format;
+    value = durationUnitValue(value, durationStorageUnit(durationFormat));
   end
 end
 %=============================================================================

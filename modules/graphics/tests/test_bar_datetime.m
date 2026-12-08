@@ -21,13 +21,16 @@ xt = get(ax, 'XTick');
 assert_istrue(~isempty(xt));
 assert_istrue(all(diff(xt) > 0));
 xl = get(ax, 'XLim');
-assert_istrue(all(xt >= xl(1) - eps) & all(xt <= xl(2) + eps));
+assert_istrue(all(xt >= xl(1)) & all(xt <= xl(2)));
 labels = get(ax, 'XTickLabel');
 assert_isequal(class(labels), 'cell');
 assert_istrue(~isempty(labels));
-% bar positions must be the serial date numbers of the datetime range
+% bar positions, ticks and limits read as datetime values
 xdata = get(h(1), 'XData');
-assert_isequal(xdata(:).', datenum(t));
+assert_isequal(xdata, t);
+assert_isequal(class(xt), 'datetime');
+assert_isequal(class(xl), 'datetime');
+assert_isequal(class(h(1).XEndPoints), 'datetime');
 close(f);
 %=============================================================================
 % barh with datetime on the position (Y) axis
@@ -38,6 +41,9 @@ assert_istrue(~isempty(h));
 ax = gca();
 yt = get(ax, 'YTick');
 assert_istrue(~isempty(yt));
+assert_isequal(class(h.XData), 'datetime');
+assert_isequal(class(h.XEndPoints), 'datetime');
+assert_isequal(class(h.YEndPoints), 'double');
 assert_istrue(all(diff(yt) > 0));
 labels = get(ax, 'YTickLabel');
 assert_istrue(~isempty(labels));
