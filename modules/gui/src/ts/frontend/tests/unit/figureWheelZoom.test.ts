@@ -33,7 +33,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 //=============================================================================
-function setup() {
+function setup(axesState: Partial<RotatableAxes> = {}) {
   const stage = document.createElement('div'),
     canvas = document.createElement('canvas');
   stage.append(canvas);
@@ -44,7 +44,8 @@ function setup() {
   );
   const zoom = createFigureWheelZoom({
     stage,
-    axes: () => [{ handle: 22, rect: [0.5, 0, 0.5, 1], view: [-37.5, 30] }] as RotatableAxes[],
+    axes: () =>
+      [{ handle: 22, rect: [0.5, 0, 0.5, 1], view: [-37.5, 30], ...axesState }] as RotatableAxes[],
     selectAxes: vi.fn(),
     action,
   });
@@ -111,6 +112,13 @@ it('flushes remaining zoom before a subsequent Fit and cancels it on disposal', 
   zoom.dispose();
   paint();
   expect(action).toHaveBeenCalledTimes(3);
+});
+//=============================================================================
+it('leaves the wheel alone when the axes interaction options turn zoom off', () => {
+  const { wheel, action } = setup({ zoom: false });
+  expect(wheel(-100).defaultPrevented).toBe(false);
+  paint();
+  expect(action).not.toHaveBeenCalled();
 });
 //=============================================================================
 it('keeps form scrolling, modified wheel events and plot margins untouched', () => {

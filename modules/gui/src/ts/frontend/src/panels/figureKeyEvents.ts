@@ -47,3 +47,12 @@ export function figureKeyEventPayload(
   };
 }
 //=============================================================================
+// Handle of the uicontrol that holds the focus at `target`, if any: its
+// KeyPressFcn takes the keys instead of the figure one.
+export function focusedControlHandle(target: EventTarget | null): number | undefined {
+  if (!(target instanceof Element)) return undefined;
+  const value = target.closest('[data-control-handle]')?.getAttribute('data-control-handle');
+  const handle = value ? Number(value) : NaN;
+  return Number.isFinite(handle) ? handle : undefined;
+}
+//=============================================================================

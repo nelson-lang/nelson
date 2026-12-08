@@ -55,6 +55,10 @@ const GRID_COMMON = `
     ivec2 p = ivec2(min(col, colorSize.x - 1), min(row, colorSize.y - 1));
     return texelFetch(texC, p, 0).r;
   }
+  // A colour that is not a number leaves out what it colours.
+  bool colorIsHole(int row, int col) {
+    return gridColor(row, col) > HOLE;
+  }
   // Central differences over the grid neighbours, clamped on the border.
   vec3 gridNormal(int row, int col) {
     vec3 left = gridPoint(row, max(col - 1, 0));
@@ -147,9 +151,10 @@ const FILL_VERTEX = `#version 300 es
   out vec3 vSpecular;
   centroid out vec3 vData;
   out vec2 vImage;
-  // Two triangles per cell: (v00, v10, v11) and (v00, v11, v01).
+  // Two triangles per cell, cut along the v10-v01 diagonal: (v00, v10, v01) and
+  // (v10, v11, v01).
   const ivec2 CORNERS[6] = ivec2[6](
-    ivec2(0, 0), ivec2(1, 0), ivec2(1, 1), ivec2(0, 0), ivec2(1, 1), ivec2(0, 1));
+    ivec2(0, 0), ivec2(1, 0), ivec2(0, 1), ivec2(1, 0), ivec2(1, 1), ivec2(0, 1));
   void main() {
     int cellsPerRow = gridSize.x - 1;
     int cell = gl_VertexID / 6;
@@ -161,7 +166,11 @@ const FILL_VERTEX = `#version 300 es
     vColor = 0.0;
     vData = vec3(0.0);
     vImage = vec2(0.0);
-    if (!cellIsWhole(row, col)) {
+    // A flat cell takes out its own colour; an interpolated one any of its corners.
+    bool colorHole = colorMode == 1 ? colorIsHole(row, col)
+      : colorMode == 2 && (colorIsHole(row, col) || colorIsHole(row + 1, col) ||
+        colorIsHole(row, col + 1) || colorIsHole(row + 1, col + 1));
+    if (!cellIsWhole(row, col) || colorHole) {
       gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
       return;
     }
@@ -222,7 +231,10 @@ const LINE_VERTEX = `#version 300 es
     bool bordered = direction == 0
       ? (cellIsWhole(row0, col0 - 1) || cellIsWhole(row0, col0))
       : (cellIsWhole(row0 - 1, col0) || cellIsWhole(row0, col0));
-    if (!bordered) {
+    // A flat edge takes out the colour of its start; an interpolated one either end.
+    bool colorHole = colorMode == 1 ? colorIsHole(row0, col0)
+      : colorMode == 2 && (colorIsHole(row0, col0) || colorIsHole(row1, col1));
+    if (!bordered || colorHole) {
       gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
       return;
     }

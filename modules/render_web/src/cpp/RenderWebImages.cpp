@@ -101,10 +101,11 @@ namespace {
     storeWireframeGeometry(uint64_t geometryToken, CachedWireframeGeometry&& geometry)
     {
         WireframeGeometryCache& cache = wireframeGeometryCache();
-        while (cache.size() >= MAX_WIREFRAME_GEOMETRY_CACHE_SIZE) {
+        while (cache.size() >= MAX_WIREFRAME_GEOMETRY_CACHE_SIZE
+            && cache.find(geometryToken) == cache.end()) {
             cache.erase(cache.begin());
         }
-        cache.emplace(geometryToken, std::move(geometry));
+        cache.insert_or_assign(geometryToken, std::move(geometry));
     }
     //=============================================================================
     void
@@ -352,8 +353,9 @@ RenderWeb::tryPushWebGlPatch(const FaceList& faces, const PatchRenderOptions& op
     }
     const Face& first = faces.front();
     const bool drawFaces = first.FaceColorMode != ColorMode::None;
-    const bool drawEdges = options.lineStyle == L"-" && options.lineWidth > 0.0
-        && first.EdgeColorMode != ColorMode::None;
+    // Dashed edges go to the line program with the same dash pattern as a line.
+    const bool drawEdges = options.lineStyle != GO_PROPERTY_VALUE_NONE_STR
+        && options.lineWidth > 0.0 && first.EdgeColorMode != ColorMode::None;
     if (!drawFaces && !drawEdges) {
         return false;
     }
@@ -407,6 +409,9 @@ RenderWeb::tryPushWebGlPatch(const FaceList& faces, const PatchRenderOptions& op
     mesh.lineColor = { static_cast<float>(edge.r), static_cast<float>(edge.g),
         static_cast<float>(edge.b), static_cast<float>(edge.a) };
     mesh.lineWidth = pointsToPixels(options.lineWidth);
+    if (drawEdges) {
+        mesh.lineDash = dashFor(options.lineStyle, mesh.lineWidth);
+    }
     setMeshClip(mesh);
     std::copy(model, model + 16, mesh.model.begin());
     copyWebGlProjection(mesh.projection);
@@ -441,7 +446,10 @@ RenderWeb::tryPushWebGlPatch(const FaceList& faces, const PatchRenderOptions& op
 
     if (useGeometryCache && options.geometryToken != 0) {
         const auto cached = wireframeGeometryCache().find(options.geometryToken);
-        if (cached != wireframeGeometryCache().end()) {
+        // LineStyle and the colors do not take a new token: an entry built with
+        // other edges or faces is rebuilt.
+        if (cached != wireframeGeometryCache().end() && cached->second.drawFaces == drawFaces
+            && cached->second.lineIndices.empty() != drawEdges) {
             updateMeshBufferLengths(mesh, cached->second);
             mesh.positions = cached->second.positions;
             mesh.vertexColors = cached->second.vertexColors;

@@ -125,7 +125,7 @@ it('waits for the final coalesced rotation before restoring or zooming the view'
   expect(rpc).toHaveBeenCalledTimes(2);
   expect(rpc).toHaveBeenLastCalledWith(
     'figure.setView',
-    expect.objectContaining({ compactView: false, azimuth: -57.5, elevation: 40 })
+    expect.objectContaining({ compactView: false, azimuth: -57.5, elevation: 50 })
   );
   expect(w.action).not.toHaveBeenCalled();
   await w.complete();
@@ -133,7 +133,7 @@ it('waits for the final coalesced rotation before restoring or zooming the view'
   expect(w.action).toHaveBeenCalledOnce();
   expect(w.apply).toHaveBeenCalledTimes(2);
   // The page shows each step at once; only the frame that ends the drag is settled.
-  expect(w.viewLocally).toHaveBeenLastCalledWith({ axesHandle: 0, azimuth: -57.5, elevation: 40 });
+  expect(w.viewLocally).toHaveBeenLastCalledWith({ axesHandle: 0, azimuth: -57.5, elevation: 50 });
   expect(w.apply.mock.calls.map((call) => call[1])).toEqual([false, true]);
 });
 //=============================================================================

@@ -10,11 +10,17 @@
 #pragma once
 //=============================================================================
 #include <nlohmann/json.hpp>
+#include "ArrayOf.hpp"
 //=============================================================================
 namespace Nelson {
 class GOFigure;
+class GraphicsObject;
 void
 appendWebFigureAxesMetadata(GOFigure* figure, int width, int height, nlohmann::json& result);
+// A field of the InteractionOptions value of an axes (an on/off value as its name),
+// empty when it has none.
+ArrayOf
+axesInteractionOption(GraphicsObject* axis, const char* name);
 //=============================================================================
 } // namespace Nelson
 //=============================================================================

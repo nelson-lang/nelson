@@ -8,7 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 import { describe, expect, it } from 'vitest';
-import { figureKeyEventPayload } from '../../src/panels/figureKeyEvents';
+import { figureKeyEventPayload, focusedControlHandle } from '../../src/panels/figureKeyEvents';
 //=============================================================================
 function keyboardEvent(key: string, modifiers: Partial<KeyboardEvent> = {}): KeyboardEvent {
   return new KeyboardEvent('keydown', { key, ...modifiers });
@@ -42,6 +42,22 @@ describe('figure key events', () => {
       shift: true,
       control: true,
     });
+  });
+});
+//=============================================================================
+describe('focused control of a key event', () => {
+  it('finds the control that holds the focus, even from a cell inside it', () => {
+    const table = document.createElement('div');
+    table.setAttribute('data-control-handle', '2147483650');
+    const cell = document.createElement('div');
+    table.appendChild(cell);
+    expect(focusedControlHandle(cell)).toBe(2147483650);
+    expect(focusedControlHandle(table)).toBe(2147483650);
+  });
+
+  it('leaves the keys to the figure outside any control', () => {
+    expect(focusedControlHandle(document.createElement('canvas'))).toBeUndefined();
+    expect(focusedControlHandle(null)).toBeUndefined();
   });
 });
 //=============================================================================

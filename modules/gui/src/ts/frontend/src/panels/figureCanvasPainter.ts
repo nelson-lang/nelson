@@ -362,11 +362,13 @@ export function paintFigure2D(
         if (p.stroke) {
           ctx.strokeStyle = p.stroke;
           ctx.lineWidth = p.width || 1;
+          ctx.setLineDash(p.dash ?? []);
         }
         for (const [x, y, w, h] of rects) {
           if (p.fill) ctx.fillRect(x, y, w, h);
           if (p.stroke) ctx.strokeRect(x, y, w, h);
         }
+        if (p.stroke) ctx.setLineDash([]);
         break;
       }
       case 'clip':

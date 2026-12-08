@@ -15,6 +15,7 @@
 // own callGuiSync would deadlock in web mode, where the main thread does not
 // spin a Qt event loop).
 //=============================================================================
+#include "GOContextMenu.hpp"
 #include "GOFiguresManager.hpp"
 #include "GOFigureHost.hpp"
 #include "GOFigure.hpp"
@@ -24,9 +25,15 @@
 #include "GOUIComponent.h"
 #include "GOGObjectsProperty.hpp"
 #include "GOVectorFourDoubleProperty.hpp"
+#include "GOVectorProperty.hpp"
 #include "GOCallbackProperty.hpp"
 #include "GOMenu.hpp"
+#include "GOUIComponent.h"
+#include "GOUIImage.h"
+#include "GOUIToolbar.hpp"
 #include "GOHelpers.hpp"
+#include "GOFigureMouseEvents.hpp"
+#include "GOUIWebChildren.hpp"
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
 #include "RenderWeb.hpp"
@@ -69,6 +76,8 @@ webFigureRenderMutex()
 //=============================================================================
 static nlohmann::json
 buildMenuChildren(Nelson::GraphicsObject* parent);
+static nlohmann::json
+buildToolbarsJson(Nelson::GraphicsObject* figure);
 static const std::vector<Nelson::WebDrawPrimitive>&
 batchLineRuns(const std::vector<Nelson::WebDrawPrimitive>& primitives,
     std::vector<Nelson::WebDrawPrimitive>& batched);
@@ -216,6 +225,129 @@ buildContextMenuJson(Nelson::GraphicsObject* object)
         return nlohmann::json::array();
     }
     return buildMenuChildren(contextMenu);
+}
+//=============================================================================
+// Handle of the uicontextmenu `object` shows on a right click, or -1 if none.
+static Nelson::int64
+contextMenuHandleOf(Nelson::GraphicsObject* object)
+{
+    auto* contextProperty = dynamic_cast<Nelson::GOGObjectsProperty*>(
+        object->findProperty(GO_CONTEXT_MENU_PROPERTY_NAME_STR, false));
+    if (contextProperty == nullptr || contextProperty->data().empty()) {
+        return -1;
+    }
+    Nelson::GraphicsObject* contextMenu
+        = Nelson::findGraphicsObject(contextProperty->data()[0], false);
+    if (contextMenu == nullptr || contextMenu->getType() != GO_PROPERTY_VALUE_UICONTEXTMENU_STR) {
+        return -1;
+    }
+    return contextProperty->data()[0];
+}
+//=============================================================================
+// The axes of `object` (in shown containers) that have a context menu:
+// {handle,rect,contextMenu,contextMenuHandle}, rect as in rotatableAxes.
+static void
+collectAxesContextMenus(
+    Nelson::GraphicsObject* object, int width, int height, nlohmann::json& entries)
+{
+    if (auto* axis = dynamic_cast<Nelson::GOAxis*>(object)) {
+        const Nelson::int64 menuHandle = contextMenuHandleOf(axis);
+        const auto box = axis->getClientAreaAsPixels();
+        if (menuHandle >= 0 && box.size() == 4 && width > 0 && height > 0) {
+            entries.push_back({ { "handle", Nelson::findGraphicsObjectHandle(axis) },
+                { "rect",
+                    { box[0] / width, 1.0 - (box[1] + box[3]) / height, box[2] / width,
+                        box[3] / height } },
+                { "contextMenu", buildContextMenuJson(axis) },
+                { "contextMenuHandle", menuHandle } });
+        }
+        return;
+    }
+    auto* children = dynamic_cast<Nelson::GOGObjectsProperty*>(
+        object->findProperty(GO_CHILDREN_PROPERTY_NAME_STR, false));
+    if (children == nullptr) {
+        return;
+    }
+    for (auto handle : children->data()) {
+        auto* child = Nelson::findGraphicsObject(handle, false);
+        if (child && !Nelson::isHiddenUIContainer(child)) {
+            collectAxesContextMenus(child, width, height, entries);
+        }
+    }
+}
+//=============================================================================
+// The visible uitoolbar children of a figure, top to bottom in creation order,
+// each with its tools left to right: {handle,background,tools:[{handle,toggle,
+// state,tooltip,enabled,separator,icon|iconUrl}]}.
+static nlohmann::json
+buildToolbarsJson(Nelson::GraphicsObject* figure)
+{
+    nlohmann::json toolbars = nlohmann::json::array();
+    auto visibleChildren = [](Nelson::GraphicsObject* parent, const std::wstring& type,
+                               const std::wstring& otherType) {
+        std::vector<Nelson::GraphicsObject*> found;
+        auto* children = dynamic_cast<Nelson::GOGObjectsProperty*>(
+            parent->findProperty(GO_CHILDREN_PROPERTY_NAME_STR, false));
+        if (children == nullptr) {
+            return found;
+        }
+        const std::vector<Nelson::int64> handles(children->data());
+        for (auto it = handles.rbegin(); it != handles.rend(); ++it) {
+            Nelson::GraphicsObject* child = Nelson::findGraphicsObject(*it, false);
+            if (child != nullptr && (child->isType(type) || child->isType(otherType))
+                && child->stringCheck(GO_VISIBLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR)) {
+                found.push_back(child);
+            }
+        }
+        return found;
+    };
+    for (Nelson::GraphicsObject* toolbar :
+        visibleChildren(figure, GO_PROPERTY_VALUE_UITOOLBAR_STR, GO_PROPERTY_VALUE_UITOOLBAR_STR)) {
+        nlohmann::json entry;
+        entry["handle"] = static_cast<long long>(Nelson::findGraphicsObjectHandle(toolbar));
+        std::vector<double> rgb
+            = toolbar->findVectorDoubleProperty(GO_BACKGROUND_COLOR_PROPERTY_NAME_STR);
+        if (rgb.size() >= 3) {
+            auto to255 = [](double v) { return static_cast<int>(std::lround(v * 255.0)); };
+            entry["background"] = "rgb(" + std::to_string(to255(rgb[0])) + ","
+                + std::to_string(to255(rgb[1])) + "," + std::to_string(to255(rgb[2])) + ")";
+        }
+        nlohmann::json tools = nlohmann::json::array();
+        for (Nelson::GraphicsObject* tool : visibleChildren(
+                 toolbar, GO_PROPERTY_VALUE_UIPUSHTOOL_STR, GO_PROPERTY_VALUE_UITOGGLETOOL_STR)) {
+            nlohmann::json item;
+            item["handle"] = static_cast<long long>(Nelson::findGraphicsObjectHandle(tool));
+            const bool toggle = tool->isType(GO_PROPERTY_VALUE_UITOGGLETOOL_STR);
+            item["toggle"] = toggle;
+            item["state"]
+                = toggle && tool->stringCheck(GO_STATE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR);
+            item["tooltip"]
+                = Nelson::wstring_to_utf8(tool->findStringProperty(GO_TOOLTIP_PROPERTY_NAME_STR));
+            item["enabled"]
+                = tool->stringCheck(GO_ENABLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR);
+            item["separator"]
+                = tool->stringCheck(GO_SEPARATOR_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR);
+            // Icon wins over CData, as in the reference.
+            std::vector<unsigned char> rgba;
+            int width = 0;
+            int height = 0;
+            Nelson::ArrayOf icon = tool->findArrayOfProperty(GO_ICON_PROPERTY_NAME_STR);
+            if ((icon.isRowVectorCharacterArray() || icon.isScalarStringArray())
+                && !icon.isEmpty()) {
+                item["iconUrl"] = Nelson::imageFileDataUrl(icon.asWideString());
+            } else if (Nelson::uiComponentImagePixels(
+                           tool, GO_ICON_PROPERTY_NAME_STR, rgba, width, height)
+                || Nelson::uiComponentImagePixels(
+                    tool, GO_C_DATA_PROPERTY_NAME_STR, rgba, width, height)) {
+                item["icon"] = { { "width", width }, { "height", height },
+                    { "rgba", Nelson::webFigureBase64Encode(rgba.data(), rgba.size()) } };
+            }
+            tools.push_back(item);
+        }
+        entry["tools"] = tools;
+        toolbars.push_back(entry);
+    }
+    return toolbars;
 }
 //=============================================================================
 // Internal binary-encoding helpers. These have C++ linkage on purpose (they
@@ -382,8 +514,11 @@ public:
         for (size_t k = m_first; m_tag.part != 0 && k < m_primitives.size(); ++k) {
             m_primitives[k]["axes"] = m_tag.axes;
             m_primitives[k]["part"] = m_tag.part;
-            // Data drawn after GPU geometry says so: the page then paints it over.
-            if (m_tag.part == AxesPartChildren && m_tag.scene > 0) {
+            // Data, axis lines and ticks drawn after GPU geometry say so: the page then
+            // paints them over.
+            if ((m_tag.part == AxesPartChildren
+                    || (m_tag.part >= AxesPartLines && m_tag.part <= AxesPartTicksZ))
+                && m_tag.scene > 0) {
                 m_primitives[k]["after"] = m_tag.scene;
             }
         }
@@ -406,7 +541,8 @@ axesDecorationsJson(const Nelson::WebAxesDecorations& decorations)
             { "grid", ruler.grid }, { "minorGrid", ruler.minorGrid },
             { "minorTick", ruler.minorTick }, { "hasLabel", ruler.hasLabel },
             { "labelRotation", ruler.labelRotation }, { "labelPlain", ruler.labelPlain },
-            { "labelHeight", ruler.labelHeight }, { "labelDescent", ruler.labelDescent },
+            { "labelHeight", ruler.labelHeight }, { "labelAscent", ruler.labelAscent },
+            { "labelDescent", ruler.labelDescent },
             { "labelHorizontalAlignment", ruler.labelHorizontalAlignment },
             { "labelHorizontalAuto", ruler.labelHorizontalAuto } });
     }
@@ -421,7 +557,7 @@ axesDecorationsJson(const Nelson::WebAxesDecorations& decorations)
         { "tickLength", decorations.tickLength }, { "tickDirection", decorations.tickDirection },
         { "fontFamily", decorations.fontFamily }, { "fontSize", decorations.fontSize },
         { "fontBold", decorations.fontBold }, { "fontItalic", decorations.fontItalic },
-        { "fontDescent", decorations.fontDescent },
+        { "fontAscent", decorations.fontAscent }, { "fontDescent", decorations.fontDescent },
         { "outerPosition", decorations.outerPosition } };
 }
 //=============================================================================
@@ -449,6 +585,7 @@ axesCameraJson(const Nelson::WebAxesCamera& camera)
         { "plotBoxAspectRatioAuto", state.plotBoxAspectRatioAuto },
         { "perspective", state.perspective },
         { "reverse", { state.reverse[0], state.reverse[1], state.reverse[2] } },
+        { "logScale", { state.logScale[0], state.logScale[1], state.logScale[2] } },
         { "clipping", state.clipping }, { "flat", state.flat }, { "model", camera.model },
         { "projection", camera.projection }, { "viewport", camera.viewport },
         { "frame", { camera.frameWidth, camera.frameHeight } },
@@ -803,6 +940,7 @@ extern "C"
             renderer.beginAxes3dCapture();
         }
         fig->paintMe(renderer);
+        Nelson::uiAddFigureScrollbars(fig, renderer);
         renderer.flush3d(); // emit any 3D primitives still buffered after the paint
         const auto profilePaintDone = WebProfileClock::now();
 
@@ -972,6 +1110,9 @@ extern "C"
                     if (!p.stroke.empty()) {
                         rectPrim["stroke"] = p.stroke;
                         rectPrim["width"] = std::max(1.0, p.width);
+                        if (!p.dash.empty()) {
+                            rectPrim["dash"] = p.dash;
+                        }
                     }
                     prims.push_back(std::move(rectPrim));
                 }
@@ -1006,6 +1147,9 @@ extern "C"
                     { "hAlign", c.horizontalAlignment }, { "vAlign", c.verticalAlignment } };
                 if (c.inactive) {
                     item["inactive"] = true;
+                }
+                if (!c.clipInset.empty()) {
+                    item["clipInset"] = c.clipInset;
                 }
                 if (c.bold) {
                     item["bold"] = true;
@@ -1047,6 +1191,9 @@ extern "C"
                     nlohmann::json contextMenu = buildContextMenuJson(controlObject);
                     if (!contextMenu.empty()) {
                         item["contextMenu"] = contextMenu;
+                        auto* contextProperty = dynamic_cast<Nelson::GOGObjectsProperty*>(
+                            controlObject->findProperty(GO_CONTEXT_MENU_PROPERTY_NAME_STR, false));
+                        item["contextMenuHandle"] = contextProperty->data()[0];
                     }
                 }
                 controls.push_back(item);
@@ -1251,10 +1398,24 @@ extern "C"
             if (!menus.empty()) {
                 result["menus"] = menus;
             }
+            nlohmann::json toolbars = buildToolbarsJson(fig);
+            if (!toolbars.empty()) {
+                result["toolbars"] = toolbars;
+            }
             // Figure-level context menu (right-click the canvas).
             nlohmann::json figureContext = buildContextMenuJson(fig);
             if (!figureContext.empty()) {
                 result["contextMenu"] = figureContext;
+            }
+            // Its opening runs ContextMenuOpeningFcn, items or not.
+            const Nelson::int64 figureMenu = contextMenuHandleOf(fig);
+            if (figureMenu >= 0) {
+                result["contextMenuHandle"] = figureMenu;
+            }
+            nlohmann::json axesMenus = nlohmann::json::array();
+            collectAxesContextMenus(fig, rw, rh, axesMenus);
+            if (!axesMenus.empty()) {
+                result["axesContextMenus"] = std::move(axesMenus);
             }
         }
 
@@ -1555,12 +1716,58 @@ extern "C"
         Nelson::GraphicsObject* object
             = Nelson::findGraphicsObject(static_cast<Nelson::int64>(handle), false);
         const std::string actionText = text != nullptr ? std::string(text) : std::string();
+        // the user scrolls a scrollable container: text is {"scroll":[x,y]}
+        if (object != nullptr && actionText.rfind("{\"scroll\"", 0) == 0
+            && object->haveProperty(GO_SCROLLABLE_VIEWPORT_LOCATION_PROPERTY_NAME_STR)) {
+            nlohmann::json action = nlohmann::json::parse(actionText, nullptr, false);
+            if (action.is_object() && action["scroll"].is_array() && action["scroll"].size() == 2
+                && action["scroll"][0].is_number() && action["scroll"][1].is_number()) {
+                auto* location = dynamic_cast<Nelson::GOVectorProperty*>(
+                    object->findProperty(GO_SCROLLABLE_VIEWPORT_LOCATION_PROPERTY_NAME_STR, false));
+                if (location != nullptr) {
+                    location->data(
+                        { action["scroll"][0].get<double>(), action["scroll"][1].get<double>() });
+                    if (auto* mode = object->findProperty(
+                            GO_SCROLLABLE_VIEWPORT_LOCATION_MODE_PROPERTY_NAME_STR, false)) {
+                        mode->set(Nelson::ArrayOf::characterArray(GO_PROPERTY_VALUE_MANUAL_STR));
+                    }
+                }
+            }
+            return true;
+        }
         if (auto* control = dynamic_cast<Nelson::GOUIControl*>(object)) {
             control->applyWebAction(value, actionText);
             return true;
         }
         if (auto* component = dynamic_cast<Nelson::GOUIComponent*>(object)) {
             return component->applyWebAction(value, actionText);
+        }
+        if (auto* tool = dynamic_cast<Nelson::GOUIToolButton*>(object)) {
+            tool->onUserClick();
+            return true;
+        }
+        // a uicontextmenu opens: text is the handle of the object it was opened on
+        if (auto* contextMenu = dynamic_cast<Nelson::GOContextMenu*>(object)) {
+            auto* callback = dynamic_cast<Nelson::GOCallbackProperty*>(
+                contextMenu->findProperty(GO_CONTEXT_MENU_OPENING_FCN_PROPERTY_NAME_STR, false));
+            if (callback == nullptr || callback->get().isEmpty()) {
+                return true;
+            }
+            Nelson::int64 contextHandle = -1;
+            try {
+                contextHandle = actionText.empty() ? -1 : std::stoll(actionText);
+            } catch (...) {
+                contextHandle = -1;
+            }
+            Nelson::ArrayOf contextObject
+                = contextHandle >= 0 && !Nelson::isDeletedGraphicsObject(contextHandle)
+                ? Nelson::graphicsObjectHandle(contextHandle)
+                : Nelson::GOGObjectsProperty().get();
+            Nelson::ArrayOfVector fieldValues;
+            fieldValues.push_back(contextObject);
+            callback->pushEvent(contextMenu, L"ContextMenuOpeningData", L"ContextMenuOpening",
+                { L"ContextObject" }, fieldValues);
+            return true;
         }
         // uimenu / uicontextmenu items: enqueue MenuSelectedFcn like the Qt QAction
         // trigger does (executeMenuCallback in GOMenuQt).

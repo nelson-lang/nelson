@@ -89,6 +89,10 @@ extern "C"
     NLSGRAPHICS_IMPEXP bool
     nlsWebGuiIsFigureSize(int64_t handle, int width, int height);
     //=============================================================================
+    // False when the figure's Visible property is 'off'.
+    NLSGRAPHICS_IMPEXP bool
+    nlsWebGuiIsFigureVisible(int64_t handle);
+    //=============================================================================
     NLSGRAPHICS_IMPEXP bool
     nlsWebGuiSetFigurePosition(int64_t handle, int x, int y, int width, int height);
     //=============================================================================

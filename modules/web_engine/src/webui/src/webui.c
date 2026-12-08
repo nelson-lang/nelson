@@ -580,6 +580,9 @@ typedef struct _webui_window_t
     // NELSON PATCH: detached WS event threads still referencing this window.
     // webui_destroy() must not free the window while this is non-zero.
     webui_atomic_long_t ws_inflight;
+    // NELSON PATCH: set under mutex_client once the server of this window stops
+    // taking clients, cleared when it starts again. See _webui_connection_save().
+    bool clients_closed;
     // WebView
     bool allow_webview;
     bool allow_browser;
@@ -13124,6 +13127,11 @@ static WEBUI_THREAD_SERVER_START
     http_callbacks.log_message = _webui_http_log;
 #endif
 
+    // NELSON PATCH: a new server takes clients again
+    _webui_mutex_lock(&_webui.mutex_client);
+    win->clients_closed = false;
+    _webui_mutex_unlock(&_webui.mutex_client);
+
     // Start Server
     http_ctx = mg_start(&http_callbacks, 0, http_options);
     mg_set_request_handler(http_ctx, "/", _webui_http_handler, (void*)win);
@@ -13746,6 +13754,13 @@ _webui_connection_save(_webui_window_t* win, struct mg_connection* client, size_
 
     // Save new ws client
     _webui_mutex_lock(&_webui.mutex_client);
+    // NELSON PATCH: the server is stopping. A client registered now would stay
+    // listed after mg_stop() destroyed its connection, and the next send to this
+    // window would lock that destroyed mutex (0xC0000005 in mg_websocket_write).
+    if (win->clients_closed) {
+        _webui_mutex_unlock(&_webui.mutex_client);
+        return false;
+    }
     for (size_t i = 0; i < WEBUI_MAX_IDS; i++) {
         if (_webui.clients[i] == NULL) {
 #ifdef WEBUI_LOG
@@ -13830,6 +13845,11 @@ _webui_connection_forget_all(_webui_window_t* win)
 ", win->num);
 #endif
 
+    // No client registers from now on: a client connecting between here and
+    // mg_stop() would otherwise be kept with a connection mg_stop() destroys.
+    _webui_mutex_lock(&_webui.mutex_client);
+    win->clients_closed = true;
+    _webui_mutex_unlock(&_webui.mutex_client);
     for (size_t i = 0; i < WEBUI_MAX_IDS; i++) {
         _webui_mutex_lock(&_webui.mutex_client);
         struct mg_connection* client = NULL;

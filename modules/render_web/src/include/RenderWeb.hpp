@@ -151,6 +151,7 @@ struct WebAxesRuler
     // Axis label drawn as one plain line: its height and descent, and its anchoring.
     bool labelPlain = false;
     double labelHeight = 0.0;
+    double labelAscent = 0.0;
     double labelDescent = 0.0;
     int labelHorizontalAlignment = 1;
     bool labelHorizontalAuto = true;
@@ -178,6 +179,7 @@ struct WebAxesDecorations
     double fontSize = 12.0;
     bool fontBold = false;
     bool fontItalic = false;
+    double fontAscent = 0.0;
     double fontDescent = 0.0;
     std::array<double, 4> outerPosition { 0.0, 0.0, 1.0, 1.0 };
 };
@@ -316,6 +318,9 @@ struct WebUIControl
     std::vector<unsigned char> iconRgba;
     int iconWidth = 0;
     int iconHeight = 0;
+    // What the viewport of a scrollable container cuts off the control: top, right,
+    // bottom and left, in pixels like w and h. Empty when the control is whole.
+    std::vector<double> clipInset;
 };
 //=============================================================================
 class NLSRENDERWEB_IMPEXP RenderWeb : public RenderInterface
@@ -348,6 +353,15 @@ public:
     {
         m_controls.push_back(control);
     }
+    // Area the controls described next are cut to: {x, y, w, h}, bottom-left origin, in
+    // figure pixels. A nested area is cut to the enclosing one; pop restores it.
+    void
+    pushControlClip(const std::vector<double>& area);
+    void
+    popControlClip();
+    // The current area, empty when nothing cuts the controls.
+    const std::vector<double>&
+    controlClip() const;
 
     const std::vector<WebDrawPrimitive>&
     primitives() const
@@ -510,6 +524,8 @@ public:
     void clear(std::vector<double>) override;
     bool
     pushRegion(double x, double y, double width, double height) override;
+    bool
+    pushOffsetRegion(double x, double y, double width, double height) override;
     void
     popRegion() override;
 
@@ -684,8 +700,20 @@ private:
         size_t primitiveMark, meshMark, gridMark, cameraMark;
         double x1, y1, width, height;
         double offsetX, offsetTop, offsetBottom;
+        bool clipped;
     };
     std::vector<SavedRegion> m_regions;
+    bool
+    beginRegion(double x, double y, double width, double height, bool clipped);
+    // Inside offset regions, which do not clip, the frame of the region holding them:
+    // {x, y, w, h} in the top-origin pixels of the current frame. False elsewhere.
+    bool
+    enclosingFrame(std::vector<double>& frame) const;
+    // Cuts the clip primitive `clip` to the enclosing frame, or widens it to that frame
+    // when `entireFrame`: a clip replaces the one before it, so it must not reach past
+    // what the enclosing region shows.
+    void
+    keepClipInEnclosingFrame(WebDrawPrimitive& clip, bool entireFrame) const;
     // Modelview matrices saved by pushModelMatrix for the hgtransform stack;
     // popModelMatrix restores the top.
     std::vector<std::array<double, 16>> m_modelStack;
@@ -715,6 +743,7 @@ private:
     }
     std::vector<WebDrawPrimitive> m_prims;
     std::vector<WebUIControl> m_controls;
+    std::vector<std::vector<double>> m_controlClips;
     std::vector<WebGlMesh> m_webglMeshes;
     std::vector<WebSurfaceGrid> m_surfaceGrids;
     std::vector<WebAxesCamera> m_axesCameras;

@@ -39,6 +39,11 @@ interface Options {
 // data-tip pick.
 const DRAG_THRESHOLD = 4;
 type Rect = { left: number; top: number; width: number; height: number };
+// The view of a turning axes.
+export interface RotationReadout {
+  azimuth: number;
+  elevation: number;
+}
 export function useFigureNavigation(options: Options) {
   const { dl, handle, action, selectAxes } = options;
   const [tool, setTool] = useState<FigureTool>('inspect');
@@ -49,6 +54,8 @@ export function useFigureNavigation(options: Options) {
   }, [handle]);
   const ordered = useRef(createResponseOrder()).current;
   const rotating = useRef(false);
+  // Azimuth and elevation shown while an axes with RotateIndicator 'azimuthelevation' turns.
+  const [rotationReadout, setRotationReadout] = useState<RotationReadout | null>(null);
   const rotationWaiters = useRef<((active: boolean) => void)[]>([]);
   const generation = useRef(0);
   const queued = useRef<Record<string, unknown> | null>(null);
@@ -145,9 +152,11 @@ export function useFigureNavigation(options: Options) {
       });
     };
     const move = (next: MouseEvent) => {
+      // as the reference: half a degree of azimuth and a degree of elevation per pixel
       azimuth = view[0] - (next.clientX - originX) * 0.5;
-      elevation = Math.max(-90, Math.min(90, view[1] + (next.clientY - originY) * 0.5));
+      elevation = Math.max(-90, Math.min(90, view[1] + (next.clientY - originY)));
       moved = true;
+      if (picked?.rotateIndicator) setRotationReadout({ azimuth, elevation });
       if (frame === null)
         frame = requestAnimationFrame(() => {
           frame = null;
@@ -163,6 +172,7 @@ export function useFigureNavigation(options: Options) {
       if (frame !== null) cancelAnimationFrame(frame);
       cancelDrag.current = null;
       rotationEnd.current = null;
+      if (alive.current) setRotationReadout(null);
     };
     const up = () => {
       cleanup();
@@ -224,12 +234,15 @@ export function useFigureNavigation(options: Options) {
         return;
       started = true;
       detach();
-      if (dl.is3d) startRotateAt(rect, originX, originY);
-      else startPanAt(rect, originX, originY);
+      // InteractionOptions may turn the drag gesture of this axes off
+      if (dl.is3d) {
+        if (originAxis?.rotate !== false) startRotateAt(rect, originX, originY);
+      } else if (originAxis?.pan !== false) startPanAt(rect, originX, originY);
     };
     const onUp = () => {
       detach();
       if (started || !alive.current || rect.width <= 0 || rect.height <= 0) return;
+      if (originAxis?.datatips === false) return;
       pick((originX - rect.left) / rect.width, (originY - rect.top) / rect.height);
     };
     const detach = () => {
@@ -250,6 +263,7 @@ export function useFigureNavigation(options: Options) {
     beginModeless,
     cancelDrag,
     finishRotation,
+    rotationReadout,
   };
 }
 //=============================================================================

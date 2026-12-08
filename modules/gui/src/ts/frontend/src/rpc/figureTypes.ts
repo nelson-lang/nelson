@@ -101,8 +101,12 @@ export interface FigureDataPoint {
   axesHandle?: number;
   index?: number;
   count?: number;
-  position?: [number, number, number];
+  position?: number[];
+  // names of the position values: X, Y, Z unless given (Theta and R on a polar axes)
+  labels?: string[];
   pixel?: [number, number];
+  // the rows of the series DataTipTemplate, when they were set
+  rows?: { label: string; value: string }[];
 }
 //=============================================================================
 export interface FigureActionResult {

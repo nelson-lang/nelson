@@ -7,7 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-import type { RotatableAxes } from '../rpc/types';
+import type { FigureDisplayListResult, MenuNode, RotatableAxes } from '../rpc/types';
 //=============================================================================
 export function pickRotatableAxes(
   axes: RotatableAxes[] | undefined,
@@ -18,12 +18,12 @@ export function pickRotatableAxes(
   return hitFigureAxes(axes, overlay, clientX, clientY) ?? axes?.[0] ?? null;
 }
 //=============================================================================
-export function hitFigureAxes(
-  axes: RotatableAxes[] | undefined,
+export function hitFigureAxes<T extends { rect: [number, number, number, number] }>(
+  axes: T[] | undefined,
   overlay: { left: number; top: number; width: number; height: number },
   clientX: number,
   clientY: number
-): RotatableAxes | null {
+): T | null {
   if (!axes || axes.length === 0) {
     return null;
   }
@@ -39,5 +39,33 @@ export function hitFigureAxes(
     }
   }
   return null;
+}
+//=============================================================================
+// What a right click on the figure canvas opens: the context menu of the axes
+// under the pointer, else the figure one. `menuHandle` is the uicontextmenu
+// whose opening runs ContextMenuOpeningFcn, `objectHandle` the object it opens on.
+export function canvasContextMenu(
+  dl: Pick<FigureDisplayListResult, 'contextMenu' | 'contextMenuHandle' | 'axesContextMenus'>,
+  figureHandle: number,
+  overlay: { left: number; top: number; width: number; height: number },
+  clientX: number,
+  clientY: number
+): { items: MenuNode[]; menuHandle?: number; objectHandle: number } | null {
+  const axis = hitFigureAxes(dl.axesContextMenus, overlay, clientX, clientY);
+  if (axis) {
+    return {
+      items: axis.contextMenu,
+      menuHandle: axis.contextMenuHandle,
+      objectHandle: axis.handle,
+    };
+  }
+  if (dl.contextMenuHandle === undefined && !dl.contextMenu?.length) {
+    return null;
+  }
+  return {
+    items: dl.contextMenu ?? [],
+    menuHandle: dl.contextMenuHandle,
+    objectHandle: figureHandle,
+  };
 }
 //=============================================================================

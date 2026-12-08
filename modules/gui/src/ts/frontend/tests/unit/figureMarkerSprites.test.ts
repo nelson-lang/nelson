@@ -84,5 +84,15 @@ describe('markerShapeUniforms', () => {
     // Unit geometry: the first stroke of a star runs from -1 to 1 along x.
     expect(Array.from(star.segments.slice(0, 4))).toEqual([-1, 0, 1, 0]);
   });
+  it('describes the horizontal and vertical line markers as one stroke', () => {
+    const horizontal = markerShapeUniforms(SYMBOL.HorizontalLine);
+    expect(horizontal.kind).toBe(2);
+    expect(horizontal.count).toBe(1);
+    expect(Array.from(horizontal.segments.slice(0, 4))).toEqual([-1, 0, 1, 0]);
+    const vertical = markerShapeUniforms(SYMBOL.VerticalLine);
+    expect(vertical.kind).toBe(2);
+    expect(vertical.count).toBe(1);
+    expect(Array.from(vertical.segments.slice(0, 4))).toEqual([0, -1, 0, 1]);
+  });
 });
 //=============================================================================

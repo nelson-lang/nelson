@@ -77,6 +77,12 @@ markerShapeGeometry(int shape, double cx, double cy, double r,
     case RenderInterface::Plus:
         segs = { { cx - r, cy, cx + r, cy }, { cx, cy - r, cx, cy + r } };
         return MarkerGeom::Strokes;
+    case RenderInterface::HorizontalLine:
+        segs = { { cx - r, cy, cx + r, cy } };
+        return MarkerGeom::Strokes;
+    case RenderInterface::VerticalLine:
+        segs = { { cx, cy - r, cx, cy + r } };
+        return MarkerGeom::Strokes;
     case RenderInterface::Times: {
         segs = { { cx - r, cy - r, cx + r, cy + r }, { cx + r, cy - r, cx - r, cy + r } };
         return MarkerGeom::Strokes;

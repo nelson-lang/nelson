@@ -9,6 +9,7 @@
 //=============================================================================
 import type { DrawPrimitive, TreeNode, UIControl } from '../rpc/types';
 import { buttonIconUrl } from './buttonIcon';
+import { tableCheckBoxOffset, tableCheckBoxSvg } from './tableCheckBox';
 import { buttonLabelAnchor } from './buttonLabelPlacement';
 import {
   autoTicks,
@@ -136,7 +137,10 @@ function primitiveToSvg(p: DrawPrimitive): string {
         return '';
       }
       const fillAttr = p.fill ? `fill="${p.fill}"` : 'fill="none"';
-      const strokeAttr = p.stroke ? ` stroke="${p.stroke}" stroke-width="${p.width || 1}"` : '';
+      const dash = p.dash && p.dash.length ? ` stroke-dasharray="${p.dash.join(',')}"` : '';
+      const strokeAttr = p.stroke
+        ? ` stroke="${p.stroke}" stroke-width="${p.width || 1}"${dash}`
+        : '';
       let out = '';
       for (const [x, y, w, h] of rects) {
         out += `<rect x="${x}" y="${y}" width="${w}" height="${h}" ${fillAttr}${strokeAttr}/>`;
@@ -233,12 +237,20 @@ function tableToSvg(c: UIControl, columnCount: number, font: string): string {
     height: number,
     rightBorder: boolean,
     label: string,
-    style: { background: string; font: string; color: string; align: 'left' | 'center' | 'right' }
+    style: { background: string; font: string; color: string; align: 'left' | 'center' | 'right' },
+    check?: { checked: boolean; editable: boolean }
   ) => {
     if (width <= 0 || height <= 0 || left >= w - 2) return;
     out.push(rect(left, top, width, height, style.background));
     out.push(rect(left, top + height - 1, width, 1, grid));
     if (rightBorder) out.push(rect(left + width - 1, top, 1, height, grid));
+    if (check) {
+      const offset = tableCheckBoxOffset(width - Number(rightBorder), height - 1);
+      out.push(
+        tableCheckBoxSvg(left + offset.left, top + offset.top, check.checked, check.editable)
+      );
+      return;
+    }
     if (label && width > 8 && height > 7) {
       const tx = style.align === 'left' ? 4 : style.align === 'right' ? width - 5 : width / 2;
       const cellX = x + 1 + left;
@@ -290,12 +302,24 @@ function tableToSvg(c: UIControl, columnCount: number, font: string): string {
               c.fontSize || 12
             )
           : font;
-        cell(left, top, width, height, !lastColumnAtFrame, rows[row][col] ?? '', {
-          background: look?.background || rowColors[row % rowColors.length],
-          font: cellFont,
-          color: look?.color || c.foreground || '#000',
-          align,
-        });
+        const checkState = data?.checks?.[row]?.[col] ?? -1;
+        cell(
+          left,
+          top,
+          width,
+          height,
+          !lastColumnAtFrame,
+          rows[row][col] ?? '',
+          {
+            background: look?.background || rowColors[row % rowColors.length],
+            font: cellFont,
+            color: look?.color || c.foreground || '#000',
+            align,
+          },
+          checkState >= 0
+            ? { checked: checkState === 1, editable: data?.editable?.[col] ?? false }
+            : undefined
+        );
       }
       left += widths[col];
     }
@@ -833,6 +857,41 @@ export function controlToSvg(c: UIControl): string {
       const [nx, ny] = dialPoint(cxg, cyg, radius - 24, va);
       out.push(line(cxg, cyg, nx, ny, GAUGE_NEEDLE, 2));
       return out.join('');
+    }
+    case 'image': {
+      const src = c.data?.src || buttonIconUrl(c.icon);
+      if (!src) return '';
+      const ax = c.hAlign === 'left' ? 'xMin' : c.hAlign === 'right' ? 'xMax' : 'xMid';
+      const ay = c.vAlign === 'top' ? 'YMin' : c.vAlign === 'bottom' ? 'YMax' : 'YMid';
+      const method = c.data?.scaleMethod ?? 'fit';
+      const aspect =
+        method === 'stretch' ? 'none' : `${ax}${ay} ${method === 'fill' ? 'slice' : 'meet'}`;
+      return (
+        `<image x="${x}" y="${y}" width="${w}" height="${h}" ` +
+        `href="${escapeXml(src)}" preserveAspectRatio="${aspect}"/>`
+      );
+    }
+    case 'hyperlink': {
+      // always underlined, 1 px under the baseline
+      const anchor = c.hAlign === 'right' ? 'end' : c.hAlign === 'center' ? 'middle' : 'start';
+      const tx = c.hAlign === 'right' ? x + w : c.hAlign === 'center' ? cx : x;
+      return label(tx, anchor, c.text).replace('<text ', '<text text-decoration="underline" ');
+    }
+    case 'colorpicker': {
+      // rounded frame, an inset swatch and the drop-down arrow
+      const side = Math.max(0, h - 4);
+      const ay = y + h / 2;
+      const ax = x + w - 10;
+      return (
+        `<rect x="${x + 0.5}" y="${y + 0.5}" width="${Math.max(0, w - 1)}" ` +
+        `height="${Math.max(0, h - 1)}" rx="3" fill="${c.background || '#f5f5f5'}" ` +
+        `stroke="rgb(125,125,125)"/>` +
+        `<rect x="${x + 3.5}" y="${y + 3.5}" width="${Math.max(0, side - 1)}" ` +
+        `height="${Math.max(0, side - 1)}" fill="${
+          c.text || '#ff0000'
+        }" stroke="rgb(125,125,125)"/>` +
+        `<path d="M${ax} ${ay - 1.5}h6l-3 3z" fill="rgb(97,97,97)"/>`
+      );
     }
     case 'lamp':
       // Only the disc is painted: the corners keep the parent colour.

@@ -141,17 +141,15 @@ it('keeps the gesture in place over a frame the engine paints meanwhile', async 
   expect(shows[shows.length - 1]).toBeNull();
 });
 //=============================================================================
-it('narrows the view angle of a 3-D axes and merges the zoom factors', async () => {
+it('narrows the limits of a 3-D axes and merges the zoom factors', async () => {
   const { session, action, view, camera, answer } = setup(find('surf', 'zoom').before);
   session.zoom(1.2);
   session.zoom(1.2);
   session.zoom(1.25);
-  const first = zoomAxesCamera(camera, 1.2)!;
-  const angle = (value: number) => Math.tan((value * Math.PI) / 360);
-  expect(angle(view()!.camera!.cameraViewAngle!)).toBeCloseTo(
-    angle(first.cameraViewAngle!) / 1.5,
-    12
-  );
+  // Zooms about the centre of the limits compose: 1.2, then 1.2 * 1.25.
+  const reached = zoomAxesCamera(camera, 1.2 * 1.5)!.limits!;
+  view()!.camera!.limits!.forEach((value, k) => expect(value).toBeCloseTo(reached[k], 10));
+  expect(view()!.camera!.cameraViewAngle).toBeUndefined();
   expect(action).toHaveBeenCalledOnce();
   await answer();
   vi.advanceTimersByTime(FOLLOW_INTERVAL_MS);
