@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>uicolorpicker</keyword>
+  <short_description>Cree un composant selecteur de couleur.</short_description>
+  <syntax>
+    <syntax_item>h = uicolorpicker()</syntax_item>
+    <syntax_item>h = uicolorpicker(parent)</syntax_item>
+    <syntax_item>h = uicolorpicker(..., propertyName, propertyValue)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>parent</param_name>
+      <param_description>conteneur parent: uifigure, panneau, onglet ou grille.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>propertyName, propertyValue</param_name>
+      <param_description>paires nom-valeur.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>h</param_name>
+      <param_description>objet selecteur de couleur UI.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>cp = uicolorpicker</b> cree un selecteur de couleur dans une nouvelle uifigure. <b>cp = uicolorpicker(parent)</b> le place dans <b>parent</b>.</p>
+    <p><b>Value</b> est la couleur choisie, en triplet RGB dans [0, 1] (defaut [1 0 0]). Un nom de couleur ou une couleur hexadecimale est converti en triplet.</p>
+    <p>Au choix d'une couleur, <b>Value</b> est mise a jour et <b>ValueChangedFcn</b> s'execute avec les champs <b>Value</b> et <b>PreviousValue</b>.</p>
+    <p>Une <b>Icon</b> remplace la pastille de couleur. La <b>Position</b> par defaut est [100 100 38 22].</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>uicolorpicker</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[
+f = uifigure();
+cp = uicolorpicker(f, 'Value', 'blue');
+cp.ValueChangedFcn = @(src, event) disp(event.Value);
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${gui}uifigure">uifigure</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}uibutton">uibutton</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

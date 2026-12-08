@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>uicolorpicker</keyword>
+  <short_description>Create color picker component.</short_description>
+  <syntax>
+    <syntax_item>h = uicolorpicker()</syntax_item>
+    <syntax_item>h = uicolorpicker(parent)</syntax_item>
+    <syntax_item>h = uicolorpicker(..., propertyName, propertyValue)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>parent</param_name>
+      <param_description>parent container: a uifigure, panel, tab or grid layout.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>propertyName, propertyValue</param_name>
+      <param_description>name-value pairs.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>h</param_name>
+      <param_description>UI color picker object.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>cp = uicolorpicker</b> creates a color picker in a new uifigure. <b>cp = uicolorpicker(parent)</b> places it in <b>parent</b>.</p>
+    <p><b>Value</b> is the selected color as an RGB triplet in [0, 1] (default [1 0 0]). A color name or a hexadecimal color is converted to a triplet.</p>
+    <p>When a color is picked, <b>Value</b> is updated and <b>ValueChangedFcn</b> runs with the <b>Value</b> and <b>PreviousValue</b> fields.</p>
+    <p>An <b>Icon</b> replaces the color swatch. The default <b>Position</b> is [100 100 38 22].</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>uicolorpicker</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[
+f = uifigure();
+cp = uicolorpicker(f, 'Value', 'blue');
+cp.ValueChangedFcn = @(src, event) disp(event.Value);
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${gui}uifigure">uifigure</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}uibutton">uibutton</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

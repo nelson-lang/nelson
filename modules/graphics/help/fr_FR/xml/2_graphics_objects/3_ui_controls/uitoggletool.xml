@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>uitoggletool</keyword>
+  <short_description>Cree un bouton bascule dans une barre d'outils.</short_description>
+  <syntax>
+    <syntax_item>h = uitoggletool()</syntax_item>
+    <syntax_item>h = uitoggletool(parent)</syntax_item>
+    <syntax_item>h = uitoggletool(..., propertyName, propertyValue)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>parent</param_name>
+      <param_description>barre d'outils. Defaut: la premiere barre de la figure courante, creee si besoin.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>propertyName, propertyValue</param_name>
+      <param_description>paires nom-valeur.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>h</param_name>
+      <param_description>objet bouton bascule.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>tt = uitoggletool(tb)</b> ajoute un bouton a deux etats a la barre <b>tb</b>.</p>
+    <p><b>State</b> vaut 'off' par defaut. Un clic l'inverse, execute <b>OnCallback</b> ou <b>OffCallback</b>, puis <b>ClickedCallback</b>. Modifier <b>State</b> par programme execute seulement <b>OnCallback</b> ou <b>OffCallback</b>.</p>
+    <p><b>Icon</b>, <b>CData</b>, <b>Tooltip</b>, <b>Enable</b> et <b>Separator</b> se comportent comme pour <b>uipushtool</b>. Un bouton enfonce est dessine en creux.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>uitoggletool</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[
+f = figure();
+tb = uitoolbar(f);
+tt = uitoggletool(tb, 'CData', rand(16, 16, 3));
+tt.OnCallback = 'disp(''on'')';
+tt.State = 'on';
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}uitoolbar">uitoolbar</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}uipushtool">uipushtool</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>
