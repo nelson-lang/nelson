@@ -9,13 +9,17 @@
 %=============================================================================
 function camdolly(varargin)
   % camdolly(dx, dy, dz), camdolly(ax, dx, dy, dz)
-  % camdolly(..., coordsys) coordsys 'camera' (default) or 'data'.
-  % camdolly(..., coordsys, units) units 'normalized' (default) or 'data'.
-  % Moves both the camera position and the camera target.
+  % camdolly(..., targetmode) targetmode 'movetarget' (default) or 'fixtarget'.
+  % camdolly(..., targetmode, coordsys) coordsys 'camera' (default), 'pixels' or 'data'.
+  % 'camera': dx and dy are fractions of the half height of the view at the target,
+  % dz a fraction of the distance to the target, in aspect-scaled units.
+  % 'pixels': dx and dy are pixels of the axes, dz as for 'camera'.
+  % 'data': dx, dy and dz are data units.
+  % The camera position, the camera target ('movetarget') and the up vector become manual.
   narginchk(3, 6);
   nargoutchk(0, 0);
   [ax, args] = camAxesArgs(varargin);
-  if (numel(args) < 3)
+  if (numel(args) < 3 || numel(args) > 5)
     error('Nelson:camdolly:offsetsExpected', 'dx, dy and dz expected.');
   end
   dx = args{1};
@@ -24,31 +28,30 @@ function camdolly(varargin)
   if (~isDollyScalar(dx) || ~isDollyScalar(dy) || ~isDollyScalar(dz))
     error('Nelson:graphics:invalidCamOffset', 'dx, dy and dz must be real scalars.');
   end
-  coordsys = 'camera';
+  targetMode = 'movetarget';
   if (numel(args) >= 4)
-    coordsys = lower(char(args{4}));
+    targetMode = lower(char(args{4}));
+    if (~any(strcmp(targetMode, {'movetarget', 'fixtarget'})))
+      error('Nelson:camdolly:invalidTargetMode', 'Target mode must be ''movetarget'' or ''fixtarget''.');
+    end
   end
-  units = 'normalized';
+  coordsys = 'camera';
   if (numel(args) >= 5)
-    units = lower(char(args{5}));
+    coordsys = lower(char(args{5}));
+    if (~any(strcmp(coordsys, {'camera', 'pixels', 'data'})))
+      error('Nelson:camdolly:invalidCoordSys', 'Coordinate system must be ''camera'', ''pixels'' or ''data''.');
+    end
   end
-  pos = get(ax, 'CameraPosition');
-  tgt = get(ax, 'CameraTarget');
-  up = get(ax, 'CameraUpVector');
-  viewDir = tgt - pos;
-  distance = norm(viewDir);
-  if (distance == 0 || ~isfinite(distance))
-    distance = 1;
-  end
-  if (strcmp(units, 'normalized'))
-    scale = distance;
-  else
-    scale = 1;
-  end
+  [aspect, pos, tgt, offset, up] = camScaledFrame(ax);
+  upVector = get(ax, 'CameraUpVector');
   if (strcmp(coordsys, 'data'))
-    delta = scale * [dx, dy, dz];
+    delta = double([dx, dy, dz]);
   else
-    forward = viewDir / distance;
+    distance = norm(offset);
+    if (distance == 0 || ~isfinite(distance))
+      distance = 1;
+    end
+    forward = -offset / distance;
     right = cross(forward, up);
     rn = norm(right);
     if (rn == 0 || ~isfinite(rn))
@@ -56,11 +59,21 @@ function camdolly(varargin)
     else
       right = right / rn;
     end
-    realUp = cross(right, forward);
-    delta = scale * (dx * right + dy * realUp + dz * forward);
+    viewUp = cross(right, forward);
+    halfHeight = distance * tan(get(ax, 'CameraViewAngle') * pi / 360);
+    if (strcmp(coordsys, 'pixels'))
+      box = getpixelposition(ax);
+      halfPixels = max(min(box(3), box(4)) / 2, 1);
+      dx = dx / halfPixels;
+      dy = dy / halfPixels;
+    end
+    delta = (dx * halfHeight * right + dy * halfHeight * viewUp + dz * distance * forward) .* aspect;
   end
-  set(ax, 'CameraPosition', pos + delta);
-  set(ax, 'CameraTarget', tgt + delta);
+  if (strcmp(targetMode, 'movetarget'))
+    set(ax, 'CameraPosition', pos + delta, 'CameraTarget', tgt + delta, 'CameraUpVector', upVector);
+  else
+    set(ax, 'CameraPosition', pos + delta, 'CameraUpVector', upVector);
+  end
 end
 %=============================================================================
 function tf = isDollyScalar(v)

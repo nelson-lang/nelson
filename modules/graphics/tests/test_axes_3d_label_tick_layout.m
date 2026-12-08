@@ -58,15 +58,15 @@ for k = 1:numel(fontSizes)
   close(f);
 end
 %=============================================================================
-% a projected ruler spans whole pixels: 215.22 pixels for 8 intervals do not hold them
-f = figure('Visible', 'off', 'Position', [100 100 800 400]);
+% a projected ruler spans whole pixels: 218.5 pixels for 8 intervals do not hold them
+f = figure('Visible', 'off', 'Position', [100 100 800 407]);
 ax = axes('Parent', f);
 surf(ax, peaks(10));
 view(ax, 45, 20);
 drawnow();
 asserts.isapprox(ax.ZLim, [-6.4100760297833804 10], 1e-12);
 asserts.isequal(ax.ZTick, [-5 0 5 10]);
-f.Position = [100 100 800 401];
+f.Position = [100 100 800 408];
 drawnow();
 asserts.isequal(ax.ZLim, [-8 8]);
 asserts.isequal(ax.ZTick, -8:2:8);

@@ -20,9 +20,14 @@
     </param_input_item>
   </param_input>
   <description>
-    <p><b>camlookat</b> sets the camera target to the center of the object and
-    moves the camera along the current viewing direction so the object fills
-    the view. With no argument it frames the current axes.</p>
+    <p><b>camlookat</b> sets the camera target to the center of the data of the
+    object and moves the camera along the current viewing direction so the
+    object fills the view. With no argument or with an axes it frames the data
+    of all the objects the axes holds.</p>
+    <p>In the axes scaled by <b>DataAspectRatio</b>, the camera backs off until
+    the sphere around the data fits the current view angle.
+    <b>CameraPosition</b>, <b>CameraTarget</b> and <b>CameraViewAngle</b>
+    become manual.</p>
   </description>
   <used_function />
   <bibliography />

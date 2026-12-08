@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>viewmtx</keyword>
+  <short_description>Matrice de transformation de vue.</short_description>
+  <syntax>
+    <syntax_item>T = viewmtx(az, el)</syntax_item>
+    <syntax_item>T = viewmtx(az, el, phi)</syntax_item>
+    <syntax_item>T = viewmtx(az, el, phi, xc)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>az</param_name>
+      <param_description>Azimut en degrés.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>el</param_name>
+      <param_description>Élévation en degrés.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>phi</param_name>
+      <param_description>Angle de vue en degrés d'une projection en perspective ; 0 (par défaut) donne une projection orthographique.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>xc</param_name>
+      <param_description>Avec phi, le point [xc yc zc] autour duquel la perspective est prise, dans le cube unité.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>T</param_name>
+      <param_description>Une matrice de transformation 4 x 4.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>viewmtx</b> retourne la matrice 4 x 4 qui projette sur l'écran les
+    points vus depuis l'azimut <b>az</b> et l'élévation <b>el</b> (les angles de
+    <b>view</b>) : <b>T * [x; y; z; 1]</b> donne les coordonnées d'écran d'un
+    point dans ses deux premières lignes.</p>
+    <p>Avec un angle de vue <b>phi</b>, la matrice est une projection en
+    perspective. Elle est prise autour de <b>xc</b> s'il est donné, sinon autour
+    du centre du cube unité reculé le long de la vue de la moitié de sa
+    diagonale. Diviser les deux premières lignes par la quatrième donne les
+    coordonnées d'écran.</p>
+    <p>Le résultat est single quand une entrée est single.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Projeter les sommets du cube unité</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[[x, y, z] = meshgrid([0 1], [0 1], [0 1]);
+P = [x(:)'; y(:)'; z(:)'; ones(1, 8)];
+T = viewmtx(-37.5, 30);
+S = T * P;
+f = figure();
+plot(S(1, :), S(2, :), 'o');
+axis equal;]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/view">view</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/1_object_management/makehgtform">makehgtform</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>Version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

@@ -30,5 +30,16 @@ namespace Nelson {
 NLSGRAPHICS_IMPEXP const wstringVector*
 referenceSurfaceHiddenProperties(const std::wstring& type);
 //=============================================================================
+// True for a hidden property that only Nelson uses (rendering state, links between
+// objects, the Children of a component that holds none): isprop does not see it,
+// unlike a hidden property of the reference surface.
+NLSGRAPHICS_IMPEXP bool
+isInternalHiddenProperty(const std::wstring& name);
+//=============================================================================
+// True for a property of this object type that the reference keeps hidden, while
+// Nelson leaves it out of the type's visible list: isprop sees it.
+NLSGRAPHICS_IMPEXP bool
+isReferenceHiddenProperty(const std::wstring& type, const std::wstring& name);
+//=============================================================================
 } // namespace Nelson
 //=============================================================================

@@ -14,7 +14,7 @@
       </tr>
       <tr>
         <td><b>AlignVertexCenters</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
+        <td>'on' moves the vertices to pixel centers in a 2-D view, so horizontal and vertical edges are drawn sharp. Default: 'off'.</td>
         <td>Type: on/off value. Supported values: 'on', 'off', true, or false.</td>
       </tr>
       <tr>
@@ -69,12 +69,12 @@
       </tr>
       <tr>
         <td><b>CDataMode</b></td>
-        <td>'auto' lets Nelson recompute the paired property; 'manual' preserves the assigned value.</td>
+        <td>'auto': CData follows ZData; 'manual' preserves the assigned value. surface called with data and pcolor set 'manual'; surf, mesh and meshc keep 'auto'.</td>
         <td>Type: text scalar or character row vector. Supported values: 'auto', 'manual'.</td>
       </tr>
       <tr>
         <td><b>CDataSource</b></td>
-        <td>updates the stored object state.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
@@ -120,7 +120,7 @@
       <tr>
         <td><b>EdgeAlpha</b></td>
         <td>updates rendered output on the next graphics refresh.</td>
-        <td>Type: numeric scalar or numeric array. Supported values: values in [0,1]; data arrays must match the related rendered data.</td>
+        <td>Type: numeric scalar or numeric array. Supported values: a scalar in [0, 1] (default 1), 'flat', 'interp', or 'texturemap' (the AlphaData mapped along the edges).</td>
       </tr>
       <tr>
         <td><b>EdgeColor</b></td>
@@ -139,7 +139,7 @@
       </tr>
       <tr>
         <td><b>FaceColor</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
+        <td>'flat' colors each face by the CData value of its first corner, 'interp' interpolates the corner values over two triangles cut along the diagonal from (row + 1, column) to (row, column + 1). A face whose color is NaN is not drawn ('flat': its own value; 'interp': any of its corners), and neither are 'flat' edges starting at a NaN value or 'interp' edges touching one. Updates rendered output on the next graphics refresh.</td>
         <td>Type: color value or color mode keyword. Supported values: 'red'/'r', 'green'/'g', 'blue'/'b', 'cyan'/'c', 'magenta'/'m', 'yellow'/'y', 'black'/'k', 'white'/'w', RGB triplet [r g b] with values in [0,1], or hexadecimal color '#RRGGBB'/'#RGB', 'none', 'flat', 'interp'.</td>
       </tr>
       <tr>
@@ -189,7 +189,7 @@
       </tr>
       <tr>
         <td><b>Marker</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
+        <td>draws a marker at each grid vertex; an automatic marker edge takes EdgeColor, an automatic marker face takes the axes color.</td>
         <td>Type: text scalar or character row vector. Supported values: 'o', '+', '*', '.', 'x', '_', '|', 'square', 'diamond', '^', 'v', '&gt;', '&lt;', 'pentagram', 'hexagram', 'none'.</td>
       </tr>
       <tr>
@@ -209,7 +209,7 @@
       </tr>
       <tr>
         <td><b>MaxRenderedResolution</b></td>
-        <td>updates the stored object state.</td>
+        <td>kept for compatibility; it has no effect: the data is drawn at full resolution.</td>
         <td>Type: integer scalar or numeric vector. Supported values: finite integer value, finite numeric value, or vector required by the property.</td>
       </tr>
       <tr>
@@ -289,12 +289,12 @@
       </tr>
       <tr>
         <td><b>XDataMode</b></td>
-        <td>'auto' lets Nelson recompute the paired property; 'manual' preserves the assigned value.</td>
+        <td>'auto': XData follows the size of ZData; 'manual' preserves the assigned value. surface called with data and pcolor set 'manual'; surf and mesh keep 'auto'; meshc sets XDataMode and YDataMode to 'manual'.</td>
         <td>Type: text scalar or character row vector. Supported values: 'auto', 'manual'.</td>
       </tr>
       <tr>
         <td><b>XDataSource</b></td>
-        <td>updates the stored object state.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
@@ -304,12 +304,12 @@
       </tr>
       <tr>
         <td><b>YDataMode</b></td>
-        <td>'auto' lets Nelson recompute the paired property; 'manual' preserves the assigned value.</td>
+        <td>'auto': YData follows the size of ZData; 'manual' preserves the assigned value. surface called with data and pcolor set 'manual'; surf and mesh keep 'auto'; meshc sets XDataMode and YDataMode to 'manual'.</td>
         <td>Type: text scalar or character row vector. Supported values: 'auto', 'manual'.</td>
       </tr>
       <tr>
         <td><b>YDataSource</b></td>
-        <td>updates the stored object state.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
@@ -319,7 +319,7 @@
       </tr>
       <tr>
         <td><b>ZDataSource</b></td>
-        <td>updates the stored object state.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
     </table>

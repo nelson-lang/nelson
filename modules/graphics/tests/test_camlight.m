@@ -17,6 +17,7 @@ close all
 f = figure('Visible', 'off');
 ax = axes('Parent', f);
 surf(ax, peaks());
+axis(ax, [0 50 0 50 -10 10]);
 set(ax, 'CameraPosition', [2 0 0], 'CameraTarget', [10 0 0], 'CameraUpVector', [0 0 1]);
 %=============================================================================
 h = camlight(ax, 'headlight');
@@ -27,18 +28,23 @@ delete(h);
 %=============================================================================
 h = camlight(ax, 'right');
 asserts.isequal(char(string(h.Style)), 'local');
-asserts.isapprox(h.Position, [4 -3.4641 4], 1e-3);
+asserts.isapprox(h.Position, [4 -3.46410161513775 1.6], 1e-9);
 delete(h);
 %=============================================================================
 h = camlight(ax, 'left');
 asserts.istrue(isgraphics(h, 'light'));
 asserts.isequal(char(string(h.Style)), 'local');
-asserts.isapprox(h.Position, [4 3.4641 4], 1e-3);
+asserts.isapprox(h.Position, [4 3.46410161513775 1.6], 1e-9);
 delete(h);
 %=============================================================================
 % the no-argument form defaults to 'right'.
 h = camlight(ax);
-asserts.isapprox(h.Position, [4 -3.4641 4], 1e-3);
+asserts.isapprox(h.Position, [4 -3.46410161513775 1.6], 1e-9);
+delete(h);
+% an infinite light points along the unit direction to the turned camera
+h = camlight(ax, 20, -10, 'infinite');
+asserts.isequal(h.Style, 'infinite');
+asserts.isapprox(h.Position, [-0.937364011099693 -0.341172598712662 -0.070356013124271], 1e-9);
 close all
 %=============================================================================
 % a trailing 'local' or 'infinite' selects the light style, with any position

@@ -9,7 +9,8 @@
 %=============================================================================
 function camroll(varargin)
   % camroll(dtheta), camroll(ax, dtheta)
-  % Rotates the camera up vector about the viewing axis by dtheta degrees.
+  % Turns the camera up vector about the viewing axis by dtheta degrees, in
+  % aspect-scaled units. The up vector is stored with length 1 and becomes manual.
   narginchk(1, 2);
   nargoutchk(0, 0);
   [ax, args] = camAxesArgs(varargin);
@@ -20,10 +21,8 @@ function camroll(varargin)
   if (~(isnumeric(dtheta) && isscalar(dtheta) && isreal(dtheta) && isfinite(dtheta)))
     error('Nelson:graphics:invalidRollAngle', 'Roll angle must be a real scalar.');
   end
-  pos = get(ax, 'CameraPosition');
-  tgt = get(ax, 'CameraTarget');
-  up = get(ax, 'CameraUpVector');
-  viewAxis = tgt - pos;
-  set(ax, 'CameraUpVector', camRotateVector(up, viewAxis, dtheta));
+  [aspect, ~, ~, offset, up] = camScaledFrame(ax);
+  up = camRotateVector(camOrthoUnit(up, offset), offset, -dtheta) .* aspect;
+  set(ax, 'CameraUpVector', up / norm(up));
 end
 %=============================================================================

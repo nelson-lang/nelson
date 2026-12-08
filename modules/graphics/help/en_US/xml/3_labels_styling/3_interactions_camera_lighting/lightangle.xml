@@ -9,9 +9,30 @@
     <syntax_item>lightangle(ax, az, el)</syntax_item>
     <syntax_item>lightangle(go, az, el)</syntax_item>
     <syntax_item>go = lightangle(...)</syntax_item>
+    <syntax_item>[az, el] = lightangle(go)</syntax_item>
   </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>ax</param_name>
+      <param_description>an axes.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>go</param_name>
+      <param_description>a light.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>az, el</param_name>
+      <param_description>azimuth and elevation in degrees.</param_description>
+    </param_input_item>
+  </param_input>
   <description>
-    <p><b>lightangle</b> converts azimuth and elevation angles to a light position. If no light handle is supplied, it creates one.</p>
+    <p><b>lightangle</b> converts azimuth and elevation angles to a light position. If no light handle is supplied, it creates an infinite light.</p>
+    <p>The direction <b>[cosd(el)*sind(az), -cosd(el)*cosd(az), sind(el)]</b> is
+    multiplied by <b>DataAspectRatio</b> and by <b>hypot(1/dx, 1/dz)</b>, where
+    <b>dx</b> and <b>dz</b> are the first and last data aspect ratios. When the
+    cosine of the elevation is exactly zero, the vertical component is
+    <b>sin(el)</b> of the raw value, as in the reference.</p>
+    <p><b>[az, el] = lightangle(go)</b> reads the angles back from the position of a light.</p>
   </description>
   <examples>
     <example_item>

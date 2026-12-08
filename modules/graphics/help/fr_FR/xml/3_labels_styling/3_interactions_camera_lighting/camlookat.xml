@@ -20,9 +20,14 @@
     </param_input_item>
   </param_input>
   <description>
-    <p><b>camlookat</b> définit la cible de la caméra au centre de l'objet et
-    déplace la caméra le long de la direction de visée actuelle de sorte que
-    l'objet remplisse la vue. Sans argument, elle cadre les axes courants.</p>
+    <p><b>camlookat</b> définit la cible de la caméra au centre des données de
+    l'objet et déplace la caméra le long de la direction de visée actuelle de
+    sorte que l'objet remplisse la vue. Sans argument ou avec des axes, elle
+    cadre les données de tous les objets contenus dans les axes.</p>
+    <p>Dans les axes mis à l'échelle par <b>DataAspectRatio</b>, la caméra recule
+    jusqu'à ce que la sphère englobant les données tienne dans l'angle de vue
+    courant. <b>CameraPosition</b>, <b>CameraTarget</b> et
+    <b>CameraViewAngle</b> passent en mode manuel.</p>
   </description>
   <used_function />
   <bibliography />

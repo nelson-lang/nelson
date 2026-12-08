@@ -23,7 +23,9 @@ function varargout = meshc(varargin)
   % The defaults come before the caller properties so that a property set by
   % the caller wins over the meshc default.
   surfaceArgs = [args(1:firstProperty - 1), defaultProperties, args(firstProperty:end)];
-  s = surface(ax, surfaceArgs{:});
+  % the color follows ZData; X and Y are fixed with the contour drawn under them
+  s = surfaceCreate(ax, surfaceArgs{:});
+  set(s, 'XDataMode', 'manual', 'YDataMode', 'manual');
   hold(ax, 'on');
   [~, c] = contour(ax, s.XData, s.YData, s.ZData, 'ZLocation', 'zmin');
   applyMeshXYTicks(ax, s.XData, s.YData);

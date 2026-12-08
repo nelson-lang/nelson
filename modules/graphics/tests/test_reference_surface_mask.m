@@ -14,15 +14,19 @@
 % for the equivalent object. Those properties must be absent from the user-facing
 % introspection surface (isprop / get(h) struct / properties), while remaining
 % reachable through dotted access and get(h, name), which back the rendering path.
+% A few of them are hidden properties of the reference: isprop sees those, the
+% get(h) struct and properties still leave them out.
 %=============================================================================
 % area: patch/surface properties are hidden, but the object still works and the
 % hidden property remains reachable through dotted access.
 f = figure('Visible', 'off');
 h = area([1 3 2]);
 asserts.isfalse(isprop(h, 'Vertices'));
-asserts.isfalse(isprop(h, 'CData'));
+asserts.istrue(isprop(h, 'CData'));
 asserts.isfalse(isprop(h, 'FaceLighting'));
-asserts.isfalse(isprop(h, 'YDataMode'));
+asserts.istrue(isprop(h, 'YDataMode'));
+asserts.isfalse(any(strcmp(properties(h), 'CData')));
+asserts.isfalse(any(strcmp(properties(h), 'YDataMode')));
 g = get(h);
 asserts.isfalse(isfield(g, 'Vertices'));
 asserts.isfalse(isfield(g, 'CData'));
@@ -33,23 +37,27 @@ asserts.isequal(size(v), [6 3]);
 close(f);
 %=============================================================================
 % Base/derived scoping: patch hides XDataMode and YDataMode; its derived area
-% keeps XDataMode (only YDataMode is masked there).
+% keeps XDataMode (only YDataMode is masked there). Both stay hidden properties.
 f = figure('Visible', 'off');
 hp = patch([0 1 1], [0 0 1], [1 0 0]);
-asserts.isfalse(isprop(hp, 'XDataMode'));
-asserts.isfalse(isprop(hp, 'YDataMode'));
+asserts.istrue(isprop(hp, 'XDataMode'));
+asserts.istrue(isprop(hp, 'YDataMode'));
+asserts.isfalse(any(strcmp(properties(hp), 'XDataMode')));
+asserts.isfalse(any(strcmp(properties(hp), 'YDataMode')));
 close(f);
 f = figure('Visible', 'off');
 ha = area([1 3 2]);
 asserts.istrue(isprop(ha, 'XDataMode'));
-asserts.isfalse(isprop(ha, 'YDataMode'));
+asserts.istrue(any(strcmp(properties(ha), 'XDataMode')));
+asserts.isfalse(any(strcmp(properties(ha), 'YDataMode')));
 close(f);
 %=============================================================================
 % Cartesian axes: reference-absent properties are hidden.
 f = figure('Visible', 'off');
 ax = axes();
 asserts.isfalse(isprop(ax, 'DataLimits'));
-asserts.isfalse(isprop(ax, 'PositionMode'));
+asserts.istrue(isprop(ax, 'PositionMode'));
+asserts.isfalse(any(strcmp(properties(ax), 'PositionMode')));
 asserts.isfalse(isprop(ax, 'TextHeight'));
 asserts.isfalse(isprop(ax, 'XTickLabelFormat'));
 % legitimate cartesian properties stay visible
@@ -62,7 +70,8 @@ close(f);
 f = figure('Visible', 'off');
 pax = polaraxes();
 asserts.isfalse(isprop(pax, 'CameraPosition'));
-asserts.isfalse(isprop(pax, 'View'));
+asserts.istrue(isprop(pax, 'View'));
+asserts.isfalse(any(strcmp(properties(pax), 'View')));
 asserts.isfalse(isprop(pax, 'XAxis'));
 asserts.isfalse(isprop(pax, 'DataAspectRatio'));
 asserts.isfalse(isprop(pax, 'DataLimits'));
@@ -99,29 +108,36 @@ asserts.isfalse(isprop(hs, 'ThetaData'));
 asserts.isfalse(isprop(hs, 'ZData'));
 close(f);
 %=============================================================================
-% contour: Fill / Floating / LineColor are hidden.
+% contour: Fill / Floating / LineColor are hidden; Fill and LineColor are hidden
+% properties (isprop sees them).
 f = figure('Visible', 'off');
 [~, hc] = contour(peaks(20));
-asserts.isfalse(isprop(hc, 'Fill'));
+asserts.istrue(isprop(hc, 'Fill'));
 asserts.isfalse(isprop(hc, 'Floating'));
-asserts.isfalse(isprop(hc, 'LineColor'));
+asserts.istrue(isprop(hc, 'LineColor'));
+asserts.isfalse(any(strcmp(properties(hc), 'Fill')));
+asserts.isfalse(any(strcmp(properties(hc), 'LineColor')));
 close(f);
 %=============================================================================
-% bubblechart: RData/ThetaData family and jitter-width modes are hidden.
+% bubblechart: RData/ThetaData family hidden; jitter-width modes are hidden
+% properties (isprop sees them).
 f = figure('Visible', 'off');
 hb = bubblechart(1:5, 1:5, 1:5);
 asserts.isfalse(isprop(hb, 'RData'));
 asserts.isfalse(isprop(hb, 'ThetaJitter'));
-asserts.isfalse(isprop(hb, 'XJitterWidthMode'));
+asserts.istrue(isprop(hb, 'XJitterWidthMode'));
+asserts.isfalse(any(strcmp(properties(hb), 'XJitterWidthMode')));
 close(f);
 %=============================================================================
-% Cartesian scatter: RData/ThetaData family and jitter-width modes hidden.
+% Cartesian scatter: RData/ThetaData family hidden; jitter-width modes are
+% hidden properties (isprop sees them).
 f = figure('Visible', 'off');
 hsc = scatter(1:5, 1:5);
 asserts.isfalse(isprop(hsc, 'RData'));
 asserts.isfalse(isprop(hsc, 'ThetaData'));
 asserts.isfalse(isprop(hsc, 'RJitter'));
-asserts.isfalse(isprop(hsc, 'XJitterWidthMode'));
+asserts.istrue(isprop(hsc, 'XJitterWidthMode'));
+asserts.isfalse(any(strcmp(properties(hsc), 'XJitterWidthMode')));
 asserts.istrue(isprop(hsc, 'XData'));
 close(f);
 %=============================================================================
@@ -134,10 +150,12 @@ asserts.istrue(isprop(hps, 'ThetaData'));
 close(f);
 %=============================================================================
 % Chart objects expose only a minimal surface: heatmap hides Type/Children/etc.
-% from introspection, but dotted access still resolves them.
+% from introspection, but dotted access still resolves them. Type is a hidden
+% property (isprop sees it).
 f = figure('Visible', 'off');
 hh = heatmap(magic(4));
-asserts.isfalse(isprop(hh, 'Type'));
+asserts.istrue(isprop(hh, 'Type'));
+asserts.isfalse(any(strcmp(properties(hh), 'Type')));
 asserts.isfalse(isprop(hh, 'Children'));
 asserts.isfalse(isprop(hh, 'UserData'));
 asserts.isequal(hh.Type, 'heatmap');

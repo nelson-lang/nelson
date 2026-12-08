@@ -53,14 +53,9 @@ pushLimitedWebViewFrame(int64_t handle)
 static void
 xyzToAzimuthElevation(double x, double y, double z, double& azimuth, double& elevation)
 {
-    double hypotxy = hypot(x, y);
-    elevation = atan2(z, hypotxy);
-    azimuth = atan2(y, x);
-    azimuth *= (180.0 / M_PI);
-    if (azimuth != 0.) {
-        azimuth += 90;
-    }
-    elevation *= (180.0 / M_PI);
+    // azimuth in (-180, 180], 0 looking from -y; 0.0 - y keeps a straight vertical at 0
+    elevation = atan2(z, hypot(x, y)) * (180.0 / M_PI);
+    azimuth = atan2(x, 0.0 - y) * (180.0 / M_PI);
 }
 //=============================================================================
 ArrayOfVector
@@ -79,6 +74,9 @@ __view__Builtin(int nLhs, const ArrayOfVector& argIn)
 
     double azimuth = std::nan("");
     double elevation = std::nan("");
+    // view(2) gives the whole camera back to the view; another view does so only for a camera
+    // placed by hand, and otherwise keeps a target or an up vector set by hand
+    bool topView = false;
 
     if (!argIn[0].isGraphicsObject()) {
         Error(L"Nelson:graphics:expectedGraphicsObject:expectedGraphicsObjectS",
@@ -105,6 +103,7 @@ __view__Builtin(int nLhs, const ArrayOfVector& argIn)
             if (dim == 2) {
                 azimuth = 0;
                 elevation = 90;
+                topView = true;
             } else if (dim == 3) {
                 azimuth = -37.5;
                 elevation = 30;
@@ -139,6 +138,13 @@ __view__Builtin(int nLhs, const ArrayOfVector& argIn)
     }
 
     GOAxis* axis = (GOAxis*)fp;
+    // a view sets the whole camera again: its position, target and up vector follow it
+    if (argIn.size() >= 2
+        && (topView || !axis->isAuto(GO_CAMERA_POSITION_MODE_PROPERTY_NAME_STR)
+            || !axis->isAuto(GO_CAMERA_TARGET_MODE_PROPERTY_NAME_STR)
+            || !axis->isAuto(GO_CAMERA_UP_VECTOR_MODE_PROPERTY_NAME_STR))) {
+        axis->resetCameraModes();
+    }
     if (argIn.size() >= 2) {
         WebDesktopBridge* bridge = WebDesktopBridge::getInstance();
         if (bridge->hasWebFigureFrameHook()) {

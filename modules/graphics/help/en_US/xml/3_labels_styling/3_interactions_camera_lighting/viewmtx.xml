@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>viewmtx</keyword>
+  <short_description>View transformation matrix.</short_description>
+  <syntax>
+    <syntax_item>T = viewmtx(az, el)</syntax_item>
+    <syntax_item>T = viewmtx(az, el, phi)</syntax_item>
+    <syntax_item>T = viewmtx(az, el, phi, xc)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>az</param_name>
+      <param_description>azimuth in degrees.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>el</param_name>
+      <param_description>elevation in degrees.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>phi</param_name>
+      <param_description>view angle in degrees of a perspective projection; 0 (default) gives an orthographic one.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>xc</param_name>
+      <param_description>with phi, the point [xc yc zc] the perspective is taken about, in the unit cube.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>T</param_name>
+      <param_description>a 4-by-4 transformation matrix.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>viewmtx</b> returns the 4-by-4 matrix that projects points seen
+    from the azimuth <b>az</b> and the elevation <b>el</b> (the angles of
+    <b>view</b>) onto the screen: <b>T * [x; y; z; 1]</b> gives the screen
+    coordinates of a point in its first two rows.</p>
+    <p>With a view angle <b>phi</b> the matrix is a perspective projection. It is
+    taken about <b>xc</b> when given, otherwise about the centre of the unit
+    cube moved back along the view by half its diagonal. Divide the first two
+    rows by the fourth to get the screen coordinates.</p>
+    <p>The result is single when an input is single.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Project the corners of the unit cube</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[[x, y, z] = meshgrid([0 1], [0 1], [0 1]);
+P = [x(:)'; y(:)'; z(:)'; ones(1, 8)];
+T = viewmtx(-37.5, 30);
+S = T * P;
+f = figure();
+plot(S(1, :), S(2, :), 'o');
+axis equal;]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/view">view</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/1_object_management/makehgtform">makehgtform</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

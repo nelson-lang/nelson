@@ -10,12 +10,15 @@
 function campan(varargin)
   % campan(dtheta, dphi), campan(ax, dtheta, dphi)
   % campan(..., coordsys) with coordsys 'data' (default) or 'camera'.
-  % Rotates the camera target around the camera position: dtheta is the
-  % horizontal rotation and dphi the vertical rotation, both in degrees.
-  narginchk(2, 4);
+  % campan(..., 'data', direction) with direction 'x', 'y', 'z' (default) or [x y z].
+  % Turns the camera target around the camera position, in aspect-scaled units:
+  % dtheta turns about the direction ('data') or the camera up vector ('camera'),
+  % then dphi turns about the camera right axis. Both angles are in degrees.
+  % The camera target and up vector become manual.
+  narginchk(2, 5);
   nargoutchk(0, 0);
   [ax, args] = camAxesArgs(varargin);
-  if (numel(args) < 2)
+  if (numel(args) < 2 || numel(args) > 4)
     error('Nelson:campan:anglesExpected', 'Horizontal and vertical angles expected.');
   end
   dtheta = args{1};
@@ -27,21 +30,27 @@ function campan(varargin)
   coordsys = 'data';
   if (numel(args) >= 3)
     coordsys = lower(char(args{3}));
+    if (~any(strcmp(coordsys, {'data', 'camera'})))
+      error('Nelson:campan:invalidCoordSys', 'Coordinate system must be ''data'' or ''camera''.');
+    end
   end
-  pos = get(ax, 'CameraPosition');
-  tgt = get(ax, 'CameraTarget');
-  up = get(ax, 'CameraUpVector');
-  viewDir = tgt - pos;
-  right = cross(viewDir, up);
+  direction = [0, 0, 1];
+  if (numel(args) >= 4)
+    direction = camDirection(args{4});
+  end
+  [aspect, pos, ~, offset, up] = camScaledFrame(ax);
+  forward = -offset;
   if (strcmp(coordsys, 'camera'))
-    horizontalAxis = up;
+    turnAxis = camOrthoUnit(up, forward);
   else
-    horizontalAxis = [0, 0, 1];
+    turnAxis = direction ./ aspect;
   end
-  offset = tgt - pos;
-  offset = camRotateVector(offset, horizontalAxis, dtheta);
-  right = camRotateVector(right, horizontalAxis, dtheta);
-  offset = camRotateVector(offset, right, dphi);
-  set(ax, 'CameraTarget', pos + offset);
+  forward = camRotateVector(forward, turnAxis, -dtheta);
+  up = camRotateVector(up, turnAxis, -dtheta);
+  right = cross(forward, up);
+  forward = camRotateVector(forward, right, dphi);
+  up = camRotateVector(up, right, dphi);
+  set(ax, 'CameraTarget', pos + forward .* aspect, ...
+    'CameraUpVector', camOrthoUnit(up, forward) .* aspect);
 end
 %=============================================================================

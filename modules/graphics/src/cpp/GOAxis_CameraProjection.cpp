@@ -27,6 +27,7 @@
 #include "GOPropertyValues.hpp"
 #include "GOAxesToolbar.hpp"
 #include "GOAxis.hpp"
+#include "GOVectorTwoDoubleProperty.hpp"
 #include "GOAxisInternal.hpp"
 #include "GOFigureHost.hpp"
 #include "RenderWeb.hpp"
@@ -192,7 +193,7 @@ static double
 computeAutoCameraViewAngle(const std::vector<double>& limits,
     const std::vector<double>& cameraPosition, const std::vector<double>& cameraTarget,
     const std::vector<double>& cameraUp, const std::vector<double>& dataAspectRatio,
-    const std::vector<double>& axisPosition)
+    const std::vector<double>& axisPosition, bool perspective)
 {
     std::vector<double> dar = dataAspectRatio;
     if (dar.size() < 3 || !std::isfinite(dar[0]) || !std::isfinite(dar[1]) || !std::isfinite(dar[2])
@@ -224,10 +225,10 @@ computeAutoCameraViewAngle(const std::vector<double>& limits,
         return DEFAULT_CAMERA_VIEW_ANGLE;
     }
 
-    double xMin = std::numeric_limits<double>::infinity();
-    double xMax = -std::numeric_limits<double>::infinity();
-    double yMin = std::numeric_limits<double>::infinity();
-    double yMax = -std::numeric_limits<double>::infinity();
+    // The view is centred on the camera axis: it reaches the farthest corner of the box on
+    // each side, as an offset (orthographic) or as a slope from the camera (perspective).
+    double xReach = 0.0;
+    double yReach = 0.0;
     for (int ix = 0; ix < 2; ++ix) {
         for (int iy = 0; iy < 2; ++iy) {
             for (int iz = 0; iz < 2; ++iz) {
@@ -236,17 +237,23 @@ computeAutoCameraViewAngle(const std::vector<double>& limits,
                     iz == 0 ? scaledLimits[4] : scaledLimits[5] };
                 std::vector<double> relative = { point[0] - scaledCameraPosition[0],
                     point[1] - scaledCameraPosition[1], point[2] - scaledCameraPosition[2] };
-                double x = dot3(relative, right);
-                double y = dot3(relative, up);
-                xMin = std::min(xMin, x);
-                xMax = std::max(xMax, x);
-                yMin = std::min(yMin, y);
-                yMax = std::max(yMax, y);
+                double x = std::abs(dot3(relative, right));
+                double y = std::abs(dot3(relative, up));
+                if (perspective) {
+                    const double depth = dot3(relative, forward);
+                    if (!(depth > 0)) {
+                        continue;
+                    }
+                    x *= distance / depth;
+                    y *= distance / depth;
+                }
+                xReach = std::max(xReach, x);
+                yReach = std::max(yReach, y);
             }
         }
     }
-    double xSpan = xMax - xMin;
-    double ySpan = yMax - yMin;
+    double xSpan = 2.0 * xReach;
+    double ySpan = 2.0 * yReach;
     double width = 1.0;
     double height = 1.0;
     if (axisPosition.size() >= 4 && std::isfinite(axisPosition[2]) && std::isfinite(axisPosition[3])
@@ -276,10 +283,15 @@ GOAxis::setupProjection(RenderInterface& gc, bool updateLimits)
     std::vector<double> scale = { 1.0 / dar[0], 1.0 / dar[1], 1.0 / dar[2] };
 
     if (renderedAs2D()) {
-        gc.lookAt(cameraPositionVector->data()[0] * scale[0],
-            cameraPositionVector->data()[1] * scale[1], cameraPositionVector->data()[2] * scale[2],
-            cameraTargetVector->data()[0] * scale[0], cameraTargetVector->data()[1] * scale[1],
-            cameraTargetVector->data()[2] * scale[2], cameraUpVector->data()[0] * scale[0],
+        std::vector<double> cameraPosition = cameraPositionVector->data();
+        const std::vector<double>& cameraTarget = cameraTargetVector->data();
+        // a reversed z puts the camera below the data: the view itself stays the same
+        if (stringCheck(GO_Z_DIR_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_REVERSE_STR)) {
+            cameraPosition[2] = 2 * cameraTarget[2] - cameraPosition[2];
+        }
+        gc.lookAt(cameraPosition[0] * scale[0], cameraPosition[1] * scale[1],
+            cameraPosition[2] * scale[2], cameraTarget[0] * scale[0], cameraTarget[1] * scale[1],
+            cameraTarget[2] * scale[2], cameraUpVector->data()[0] * scale[0],
             cameraUpVector->data()[1] * scale[1], cameraUpVector->data()[2] * scale[2]);
     } else {
         std::vector<double> cameraPosition = cameraPositionVector->data();
@@ -354,10 +366,15 @@ GOAxis::setupProjection(RenderInterface& gc, bool updateLimits)
             setAxisLimits(limits);
         }
     }
+    // An automatic aspect and view angle stretch the view to the axes box: in perspective too,
+    // its width and height scale apart, as the box seen orthographically fills it.
+    const double stretch = (manualAspect || manualViewAngle || !(ymax - ymin > 0))
+        ? 0.0
+        : (xmax - xmin) / (ymax - ymin);
     if (!renderedAs2D()
         && stringCheck(GO_PROJECTION_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_PERSPECTIVE_STR)
         && setupPerspectiveProjection(
-            gc, zMappedMinRaw, zMappedMaxRaw, angleSpansWidth, position)) {
+            gc, zMappedMinRaw, zMappedMaxRaw, angleSpansWidth, position, stretch)) {
         return;
     }
     // The depth range must still hold the whole data box: the aspect rerange above may
@@ -405,11 +422,86 @@ GOAxis::reportCamera(RenderInterface& gc)
     camera.reverse[0] = stringCheck(GO_X_DIR_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_REVERSE_STR);
     camera.reverse[1] = stringCheck(GO_Y_DIR_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_REVERSE_STR);
     camera.reverse[2] = stringCheck(GO_Z_DIR_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_REVERSE_STR);
+    camera.logScale[0] = stringCheck(GO_X_SCALE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_LOG_STR);
+    camera.logScale[1] = stringCheck(GO_Y_SCALE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_LOG_STR);
+    camera.logScale[2] = stringCheck(GO_Z_SCALE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_LOG_STR);
     camera.clipping = !stringCheck(GO_CLIPPING_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR);
     camera.flat = renderedAs2D();
     gc.axesCamera(camera);
 }
 
+double
+GOAxis::rulerZoomForCamera(const std::vector<double>& limits)
+{
+    // an automatic view angle frames the box: the rulers keep their length
+    if (isAuto(GO_CAMERA_VIEW_ANGLE_MODE_PROPERTY_NAME_STR) || limits.size() < 6) {
+        return 1.0;
+    }
+    std::vector<double> position = findVectorDoubleProperty(GO_CAMERA_POSITION_PROPERTY_NAME_STR);
+    std::vector<double> target = findVectorDoubleProperty(GO_CAMERA_TARGET_PROPERTY_NAME_STR);
+    std::vector<double> up = findVectorDoubleProperty(GO_CAMERA_UP_VECTOR_PROPERTY_NAME_STR);
+    std::vector<double> dar = findVectorDoubleProperty(GO_DATA_ASPECT_RATIO_PROPERTY_NAME_STR);
+    std::vector<double> axisPosition(getPropertyVectorAsPixels(GO_POSITION_PROPERTY_NAME_STR));
+    if (position.size() < 3 || target.size() < 3 || up.size() < 3) {
+        return 1.0;
+    }
+    const bool perspective
+        = stringCheck(GO_PROJECTION_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_PERSPECTIVE_STR);
+    // the same camera moved so that it looks at the centre of the box
+    std::vector<double> center = { (limits[0] + limits[1]) / 2.0, (limits[2] + limits[3]) / 2.0,
+        (limits[4] + limits[5]) / 2.0 };
+    std::vector<double> centered = { center[0] + position[0] - target[0],
+        center[1] + position[1] - target[1], center[2] + position[2] - target[2] };
+    const double fitAngle
+        = computeAutoCameraViewAngle(limits, centered, center, up, dar, axisPosition, perspective);
+    const double angle = findScalarDoubleProperty(GO_CAMERA_VIEW_ANGLE_PROPERTY_NAME_STR);
+    const double zoom = std::tan(fitAngle * M_PI / 360.0) / std::tan(angle * M_PI / 360.0);
+    return std::isfinite(zoom) && zoom > 0 ? zoom : 1.0;
+}
+//=============================================================================
+double
+GOAxis::fittingCameraViewAngle()
+{
+    std::vector<double> axisPosition(getPropertyVectorAsPixels(GO_POSITION_PROPERTY_NAME_STR));
+    return computeAutoCameraViewAngle(getAxisLimits(),
+        findVectorDoubleProperty(GO_CAMERA_POSITION_PROPERTY_NAME_STR),
+        findVectorDoubleProperty(GO_CAMERA_TARGET_PROPERTY_NAME_STR),
+        findVectorDoubleProperty(GO_CAMERA_UP_VECTOR_PROPERTY_NAME_STR),
+        findVectorDoubleProperty(GO_DATA_ASPECT_RATIO_PROPERTY_NAME_STR), axisPosition, false);
+}
+//=============================================================================
+void
+GOAxis::deriveViewFromCamera(
+    const std::vector<double>& cameraTarget, double& azimuth, double& elevation)
+{
+    std::vector<double> position = findVectorDoubleProperty(GO_CAMERA_POSITION_PROPERTY_NAME_STR);
+    std::vector<double> dar(findVectorDoubleProperty(GO_DATA_ASPECT_RATIO_PROPERTY_NAME_STR));
+    if (position.size() < 3 || cameraTarget.size() < 3 || dar.size() < 3 || dar[0] <= 0
+        || dar[1] <= 0 || dar[2] <= 0) {
+        return;
+    }
+    double offset[3];
+    const wchar_t* directions[3]
+        = { GO_X_DIR_PROPERTY_NAME_STR, GO_Y_DIR_PROPERTY_NAME_STR, GO_Z_DIR_PROPERTY_NAME_STR };
+    for (int k = 0; k < 3; ++k) {
+        offset[k] = (position[k] - cameraTarget[k]) / dar[k];
+        if (stringCheck(directions[k], GO_PROPERTY_VALUE_REVERSE_STR)) {
+            offset[k] = -offset[k];
+        }
+    }
+    if (!std::isfinite(offset[0]) || !std::isfinite(offset[1]) || !std::isfinite(offset[2])
+        || (offset[0] == 0 && offset[1] == 0 && offset[2] == 0)) {
+        return;
+    }
+    constexpr double step = 1024.0;
+    azimuth = std::round(std::atan2(offset[0], 0.0 - offset[1]) * 180.0 / M_PI * step) / step;
+    elevation
+        = std::round(std::atan2(offset[2], std::hypot(offset[0], offset[1])) * 180.0 / M_PI * step)
+        / step;
+    static_cast<GOTwoVectorProperty*>(findProperty(GO_VIEW_PROPERTY_NAME_STR))
+        ->value(azimuth, elevation);
+}
+//=============================================================================
 void
 GOAxis::updateCamera()
 {
@@ -446,14 +538,17 @@ GOAxis::updateCamera()
     if (hasChanged(GO_CAMERA_POSITION_PROPERTY_NAME_STR)) {
         toManual(GO_CAMERA_POSITION_MODE_PROPERTY_NAME_STR);
     }
+    // The automatic position looks at the centre of the box, wherever a manual target is.
+    const std::vector<double> boxCenter = { (limits[0] + limits[1]) / 2.0,
+        (limits[2] + limits[3]) / 2.0, (limits[4] + limits[5]) / 2.0 };
     if (isAuto(GO_CAMERA_POSITION_MODE_PROPERTY_NAME_STR)) {
         std::vector<double> cameraPosition(3);
-        double xmax = std::max(
-            std::abs(limits[0] - cameraCenter[0]), std::abs(limits[1] - cameraCenter[0]));
-        double ymax = std::max(
-            std::abs(limits[2] - cameraCenter[1]), std::abs(limits[3] - cameraCenter[1]));
-        double zmax = std::max(
-            std::abs(limits[4] - cameraCenter[2]), std::abs(limits[5] - cameraCenter[2]));
+        double xmax
+            = std::max(std::abs(limits[0] - boxCenter[0]), std::abs(limits[1] - boxCenter[0]));
+        double ymax
+            = std::max(std::abs(limits[2] - boxCenter[1]), std::abs(limits[3] - boxCenter[1]));
+        double zmax
+            = std::max(std::abs(limits[4] - boxCenter[2]), std::abs(limits[5] - boxCenter[2]));
         std::vector<double> dar(findVectorDoubleProperty(GO_DATA_ASPECT_RATIO_PROPERTY_NAME_STR));
         if (dar.size() < 3 || !std::isfinite(dar[0]) || !std::isfinite(dar[1])
             || !std::isfinite(dar[2]) || dar[0] <= 0 || dar[1] <= 0 || dar[2] <= 0) {
@@ -468,27 +563,33 @@ GOAxis::updateCamera()
         if (azimuth == 0. && (elevation == 90. || elevation == -90.)) {
             cameraPosition[0] = (limits[0] + limits[1]) / 2.0;
             cameraPosition[1] = (limits[2] + limits[3]) / 2.0;
-            cameraPosition[2] = cameraCenter[2] + ((elevation > 0) ? 1.0 : -1.0) * r * dar[2];
+            cameraPosition[2] = boxCenter[2] + ((elevation > 0) ? 1.0 : -1.0) * r * dar[2];
         } else {
-            cameraPosition[0] = std::cos(elevationRadians) * std::sin(azimuthRadians) * r * dar[0]
-                + cameraCenter[0];
+            cameraPosition[0]
+                = std::cos(elevationRadians) * std::sin(azimuthRadians) * r * dar[0] + boxCenter[0];
             cameraPosition[1] = -std::cos(elevationRadians) * std::cos(azimuthRadians) * r * dar[1]
-                + cameraCenter[1];
-            cameraPosition[2] = std::sin(elevationRadians) * r * dar[2] + cameraCenter[2];
+                + boxCenter[1];
+            cameraPosition[2] = std::sin(elevationRadians) * r * dar[2] + boxCenter[2];
         }
         if (stringCheck(GO_X_DIR_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_REVERSE_STR)) {
-            cameraPosition[0] = 2 * cameraCenter[0] - cameraPosition[0];
+            cameraPosition[0] = 2 * boxCenter[0] - cameraPosition[0];
         }
         if (stringCheck(GO_Y_DIR_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_REVERSE_STR)) {
-            cameraPosition[1] = 2 * cameraCenter[1] - cameraPosition[1];
+            cameraPosition[1] = 2 * boxCenter[1] - cameraPosition[1];
         }
         if (stringCheck(GO_Z_DIR_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_REVERSE_STR)) {
-            cameraPosition[2] = 2 * cameraCenter[2] - cameraPosition[2];
+            cameraPosition[2] = 2 * boxCenter[2] - cameraPosition[2];
         }
 
         GOThreeVectorProperty* cameraPositionProperty = static_cast<GOThreeVectorProperty*>(
             findProperty(GO_CAMERA_POSITION_PROPERTY_NAME_STR));
         cameraPositionProperty->value(cameraPosition[0], cameraPosition[1], cameraPosition[2]);
+    } else {
+        // A camera posed by hand sets the view: the direction to the camera in
+        // aspect-scaled units, kept to the 1/1024 degree.
+        deriveViewFromCamera(cameraCenter, azimuth, elevation);
+        azimuthRadians = azimuth * M_PI / 180.;
+        elevationRadians = elevation * M_PI / 180.;
     }
 
     if (hasChanged(GO_CAMERA_UP_VECTOR_PROPERTY_NAME_STR)) {
@@ -511,9 +612,11 @@ GOAxis::updateCamera()
                     * (limits[3] - limits[2]) / plotBoxAspectRatio->data()[1];
             }
         } else {
+            // up in data units: a reversed z points it down, the drawing keeps z up
             cameraUp[0] = 0;
             cameraUp[1] = 0;
-            cameraUp[2] = 1;
+            cameraUp[2]
+                = stringCheck(GO_Z_DIR_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_REVERSE_STR) ? -1 : 1;
         }
 
         GOThreeVectorProperty* cameraPositionProperty = static_cast<GOThreeVectorProperty*>(
@@ -540,7 +643,8 @@ GOAxis::updateCamera()
         std::vector<double> axisPosition(getPropertyVectorAsPixels(GO_POSITION_PROPERTY_NAME_STR));
         cameraViewAngleProperty->data(computeAutoCameraViewAngle(limits,
             cameraPositionProperty->data(), cameraTargetProperty->data(), cameraUpProperty->data(),
-            findVectorDoubleProperty(GO_DATA_ASPECT_RATIO_PROPERTY_NAME_STR), axisPosition));
+            findVectorDoubleProperty(GO_DATA_ASPECT_RATIO_PROPERTY_NAME_STR), axisPosition,
+            stringCheck(GO_PROJECTION_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_PERSPECTIVE_STR)));
         clearChanged(GO_CAMERA_VIEW_ANGLE_PROPERTY_NAME_STR);
     }
 }

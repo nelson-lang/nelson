@@ -39,6 +39,9 @@ class NLSGRAPHICS_IMPEXP GOSurface : public GOImage
     bool
     paintAsGrid(
         RenderInterface& gc, meshStyle meshstyle, const std::wstring& lineStyle, bool textured);
+    // Markers drawn at the grid vertices (Marker, MarkerSize, Marker*Color).
+    void
+    paintMarkers(RenderInterface& gc);
     void
     constructProperties() override;
     void
@@ -68,6 +71,10 @@ private:
     uint64_t m_yRevision { 0 };
     uint64_t m_zRevision { 0 };
     uint64_t m_colorRevision { 0 };
+    // Color data on a 'log' color scale, and the revisions it was built from and sent as.
+    std::vector<double> m_logColor;
+    uint64_t m_logColorSource { 0 };
+    uint64_t m_logColorRevision { 0 };
     // Signature of the axis coordinate map (reversed or log axes) the cached geometry used.
     uint64_t m_coordinateMapSignature { 0 };
     size_t m_gridRows { 0 };
@@ -89,6 +96,9 @@ public:
     paintMe(RenderInterface& gc) override;
     std::vector<double>
     getLimits() override;
+    // Grid data replaced without a changed flag: the cached geometry is built again.
+    void
+    invalidateGeometry();
 };
 //=============================================================================
 } // namespace Nelson

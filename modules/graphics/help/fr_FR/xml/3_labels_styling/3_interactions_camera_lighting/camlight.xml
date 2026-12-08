@@ -10,10 +10,40 @@
     <syntax_item>camlight('left')</syntax_item>
     <syntax_item>camlight('right')</syntax_item>
     <syntax_item>camlight(az, el)</syntax_item>
+    <syntax_item>camlight(..., style)</syntax_item>
+    <syntax_item>camlight(ax, ...)</syntax_item>
+    <syntax_item>camlight(go, ...)</syntax_item>
     <syntax_item>go = camlight(...)</syntax_item>
   </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>ax</param_name>
+      <param_description>Des axes.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>go</param_name>
+      <param_description>Une lumière existante à déplacer.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>az, el</param_name>
+      <param_description>Décalages d'azimut et d'élévation en degrés par rapport à la caméra.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>style</param_name>
+      <param_description>'local' (par défaut) ou 'infinite'.</param_description>
+    </param_input_item>
+  </param_input>
   <description>
-    <p><b>camlight</b> place une lumière infinie depuis la caméra courante ou une position angulaire.</p>
+    <p><b>camlight</b> crée ou déplace une lumière placée par rapport à la caméra.</p>
+    <p>La position de la caméra est tournée autour de sa cible, dans les axes mis
+    à l'échelle par <b>DataAspectRatio</b> : d'abord de <b>el</b> degrés autour
+    de l'axe droit de la caméra, puis de <b>az</b> degrés autour de son axe haut.
+    <b>'right'</b> (par défaut) équivaut à <b>camlight(30, 30)</b>, <b>'left'</b>
+    à <b>camlight(-30, 30)</b> et <b>'headlight'</b> se place à la position de
+    la caméra.</p>
+    <p>La lumière est <b>'local'</b> par défaut et se place à la position tournée.
+    Avec le style <b>'infinite'</b>, sa <b>Position</b> est la direction unitaire
+    allant de la cible vers cette position.</p>
   </description>
   <examples>
     <example_item>

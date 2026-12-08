@@ -8,8 +8,22 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function varargout = lightangle(varargin)
-  nargoutchk(0, 1);
+  % h = lightangle(az, el), lightangle(ax, az, el), lightangle(h, az, el)
+  % [az, el] = lightangle(h)
   inputArguments = convertStringToCharArgs(varargin);
+  if (numel(inputArguments) == 1 && isscalar(inputArguments{1}) && isgraphics(inputArguments{1}, 'light'))
+    nargoutchk(0, 2);
+    h = inputArguments{1};
+    [az, el] = positionToAngle(ancestor(h, 'axes'), double(h.Position));
+    if nargout < 2
+      varargout{1} = [az, el];
+    else
+      varargout{1} = az;
+      varargout{2} = el;
+    end
+    return
+  end
+  nargoutchk(0, 1);
   [ax, h, az, el] = parseLightAngleInputs(inputArguments);
   pos = angleToPosition(ax, az, el);
   if isempty(h)
@@ -37,20 +51,33 @@ function [ax, h, az, el] = parseLightAngleInputs(args)
       || ~isnumeric(args{2}) || ~isscalar(args{2})
     error('Nelson:lightangle:azimuthAndElevationExpected', 'Azimuth and elevation expected.');
   end
-  az = args{1};
-  el = args{2};
+  az = double(args{1});
+  el = double(args{2});
+end
+%=============================================================================
+function scale = lightScale(ax)
+  % The direction is stretched by DataAspectRatio, then by hypot(1/dx, 1/dz).
+  aspect = double(ax.DataAspectRatio);
+  if numel(aspect) ~= 3 || any(~isfinite(aspect)) || any(aspect <= 0)
+    aspect = [1 1 1];
+  end
+  scale = aspect * hypot(1 / aspect(1), 1 / aspect(3));
 end
 %=============================================================================
 function pos = angleToPosition(ax, az, el)
-  az = az * pi / 180;
-  el = el * pi / 180;
-  dataAspectRatio = ax.DataAspectRatio;
-  if numel(dataAspectRatio) ~= 3 || any(~isfinite(dataAspectRatio)) || any(dataAspectRatio <= 0)
-    dataAspectRatio = [1 1 1];
+  c = cosd(el);
+  if c == 0
+    % the reference takes the sine of the raw value when the cosine is exactly zero
+    z = sin(el);
+  else
+    z = sind(el);
   end
-  xScale = hypot(dataAspectRatio(1), dataAspectRatio(3));
-  yScale = hypot(dataAspectRatio(2), dataAspectRatio(3));
-  zScale = xScale / dataAspectRatio(1);
-  pos = [xScale * cos(el) * sin(az), -yScale * cos(el) * cos(az), zScale * sin(el)];
+  pos = [c * sind(az), -c * cosd(az), z] .* lightScale(ax);
+end
+%=============================================================================
+function [az, el] = positionToAngle(ax, pos)
+  d = pos ./ lightScale(ax);
+  az = atan2(d(2), d(1)) * 180 / pi + 90;
+  el = atan2(d(3), hypot(d(1), d(2))) * 180 / pi;
 end
 %=============================================================================
