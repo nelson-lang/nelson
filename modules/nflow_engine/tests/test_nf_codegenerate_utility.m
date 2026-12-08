@@ -7,5 +7,5 @@
 % SPDX-License-Identifier: LGPL-3.0-or-later
 % LICENCE_BLOCK_END
 %=============================================================================
-nflow_codegen_check_golden('utility', {'test_switch', 'test_multiportSwitch'});
+nflow_codegen_check_golden('utility', {'test_Switch', 'test_MultiPortSwitch'});
 %=============================================================================

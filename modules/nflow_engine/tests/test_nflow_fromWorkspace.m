@@ -7,13 +7,13 @@
 % SPDX-License-Identifier: LGPL-3.0-or-later
 % LICENCE_BLOCK_END
 %=============================================================================
-% fromWorkspace block: matrix/struct formats, interpolation, extrapolation,
+% FromWorkspace block: matrix/struct formats, interpolation, extrapolation,
 % duplicated-time discontinuities, and error handling. Expected values are
 % analytic (ramps and steps with closed-form interpolants).
 % Note: the engine enforces duration >= 10*sampleTime, so grids use >= 10 steps.
 %=============================================================================
 % Linear interpolation of a ramp valued 3*t, grid t = 0:0.1:1.
-% The fromWorkspace block reads the BASE workspace, so the
+% The FromWorkspace block reads the BASE workspace, so the
 % input variables must be assigned there for the test to pass under test_run.
 assignin('base', 'simin', [(0:0.1:1)', (0:0.1:1)' * 3]);
 r = run_fw('simin', 'on', 'Holding final value', 0.1, 1.0);
@@ -66,10 +66,10 @@ asserts.istrue(~isempty(strfind(r.reason, 'non-decreasing')));
 %=============================================================================
 function r = run_fw(varName, interpolate, afterFinal, dt, dur)
   d = struct();
-  d.blocks = {struct('id', 'fw', 'type', 'fromWorkspace', 'inputs', 0, 'outputs', 1, ...
+  d.blocks = {struct('id', 'fw', 'type', 'FromWorkspace', 'inputs', 0, 'outputs', 1, ...
       'params', struct('VariableName', varName, 'Interpolate', interpolate, ...
       'OutputAfterFinalValue', afterFinal)), ...
-    struct('id', 'sc', 'type', 'scope', 'inputs', 1, 'outputs', 0, 'params', struct())};
+    struct('id', 'sc', 'type', 'Scope', 'inputs', 1, 'outputs', 0, 'params', struct())};
   d.connections = {struct('from', 'fw', 'to', 'sc', 'fromIndex', 0, 'toIndex', 0)};
   d.sampleTime = dt; d.duration = dur; d.variables = struct();
   r = jsondecode(__nflow_simulate__(jsonencode(d)));

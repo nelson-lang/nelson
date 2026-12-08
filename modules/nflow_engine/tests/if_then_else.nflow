@@ -11,7 +11,7 @@
   "blocks": [
     {
       "id": "src",
-      "type": "sine",
+      "type": "Sin",
       "x": 40,
       "y": 160,
       "rotation": 0,
@@ -23,7 +23,7 @@
     },
     {
       "id": "tw",
-      "type": "toWorkspace",
+      "type": "ToWorkspace",
       "x": 280,
       "y": 160,
       "rotation": 0,
@@ -36,9 +36,7 @@
       }
     }
   ],
-  "connections": [
-    { "from": "src", "to": "tw", "fromIndex": 0, "toIndex": 0 }
-  ],
+  "connections": [{ "from": "src", "to": "tw", "fromIndex": 0, "toIndex": 0 }],
   "variables": "",
   "runtime": 30,
   "sampleTime": 0.1,

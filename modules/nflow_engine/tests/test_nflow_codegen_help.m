@@ -44,7 +44,7 @@ for li = 1:numel(langs)
       fid = fopen(f, 'rb'); b = fread(fid, inf, 'uint8')'; fclose(fid);
       raw = char(b);
       % Language-neutral / translated block-type label.
-      tok = regexp(raw, '(?:Block type|Type de bloc)\s*:\s*([A-Za-z0-9_]+)', 'tokens', 'once');
+      tok = regexp(raw, '(?:Block type|Type de bloc)\s*:\s*([A-Za-z0-9_][A-Za-z0-9_-]*)', 'tokens', 'once');
       if isempty(tok)
         continue;
       end

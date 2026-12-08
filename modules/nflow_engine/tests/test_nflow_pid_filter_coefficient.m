@@ -14,7 +14,8 @@
 % than on the model. A filter coefficient N makes that term D N s / (s + N),
 % so a step produces D N exp(-N (t - t0)) - an answer the model owns.
 %
-% N is optional: without it the block keeps the ideal derivative it always had.
+% N = 0 keeps the ideal derivative the block always had; without N the block
+% takes the filter coefficient of the de facto standard, N = 100.
 %=============================================================================
 function d = pid_doc(D, N, solver, dt)
   d = struct();
@@ -26,16 +27,13 @@ function d = pid_doc(D, N, solver, dt)
   if ~isempty(solver)
     d.solver = solver;
   end
-  p = struct('P', 0, 'I', 0, 'D', D);
-  if N > 0
-    p.N = N;
-  end
+  p = struct('P', 0, 'I', 0, 'D', D, 'N', N);
   d.blocks = {...
-    struct('id', 'u', 'type', 'step', 'x', 40, 'y', 100, 'rotation', 0, ...
+    struct('id', 'u', 'type', 'Step', 'x', 40, 'y', 100, 'rotation', 0, ...
       'params', struct('Time', 0.5)), ...
-    struct('id', 'c', 'type', 'pid', 'x', 240, 'y', 100, 'rotation', 0, ...
+    struct('id', 'c', 'type', 'PID1dof', 'x', 240, 'y', 100, 'rotation', 0, ...
       'params', p), ...
-    struct('id', 'tw', 'type', 'toWorkspace', 'x', 440, 'y', 100, 'rotation', 0, ...
+    struct('id', 'tw', 'type', 'ToWorkspace', 'x', 440, 'y', 100, 'rotation', 0, ...
       'params', struct('VariableName', 'y_pf', 'SaveFormat', 'Array', ...
       'Decimation', 1, 'MaxDataPoints', 'inf'))};
   d.connections = {...
@@ -91,21 +89,37 @@ for tt = [0.6, 0.8]
     D * N * exp(-N * (tt - 0.5)), 2e-2, 2e-2);
 end
 %=============================================================================
-% Without N the block is exactly what it was: one sample of D/dt on the step.
+% With N = 0 the block is exactly what it was: one sample of D/dt on the step.
 yi = pid_run(pid_doc(D, 0, 'ode4', 0.01));
 ti = yi(:, 1);
 vi = yi(:, 2);
 assert_isapprox(vi(find(abs(ti - 0.5) < 1e-9, 1)), D / 0.01, 1e-6, 1e-6);
 assert_istrue(abs(vi(find(abs(ti - 0.6) < 1e-9, 1))) < 1e-9);
 %=============================================================================
-% A filter coefficient that is not a coefficient (zero, negative, infinite)
-% leaves the ideal derivative in place rather than inventing a filter.
-for bad = [0, -3, Inf]
+% A zero or infinite filter coefficient leaves the ideal derivative in place
+% (Inf is given as text: jsonencode writes it as null).
+for bad = {0, 'inf'}
   db = pid_doc(D, 1, 'ode4', 0.01);
-  db.blocks{2}.params.N = bad;
+  db.blocks{2}.params.N = bad{1};
   yb = pid_run(db);
   tb = yb(:, 1);
   vb = yb(:, 2);
   assert_isapprox(vb(find(abs(tb - 0.5) < 1e-9, 1)), D / 0.01, 1e-6, 1e-6);
 end
+%=============================================================================
+% A negative one is an error, never read as something else.
+dn = pid_doc(D, 1, 'ode4', 0.01);
+dn.blocks{2}.params.N = -3;
+model = [tempname(), '.nflow'];
+fid = fopen(model, 'wt');
+fwrite(fid, jsonencode(dn));
+fclose(fid);
+failed = false;
+try
+  sim(model);
+catch
+  failed = true;
+end
+assert_istrue(failed);
+rmfile(model);
 %=============================================================================

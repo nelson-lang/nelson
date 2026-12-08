@@ -9,9 +9,9 @@
 %=============================================================================
 % <--ENGLISH IMPOSED-->
 %=============================================================================
-% A vector fromWorkspace (width > 1, values baked column-major as
+% A vector FromWorkspace (width > 1, values baked column-major as
 % values[k*width + i] over a shared times vector) code-generates: the vector-
-% expand pass slices it into one scalar fromWorkspace per channel, each with its
+% expand pass slices it into one scalar FromWorkspace per channel, each with its
 % own column of data, and the scalar generator emits a per-channel static table +
 % lookup. This must NOT hit the "no baked data" 0.0 fallback (which is reserved
 % for a genuinely unbaked live-workspace-variable reference).
@@ -20,9 +20,9 @@
 tv = struct('times', [0, 0.5, 1.0], 'values', [10, 1, 20, 2, 30, 3], 'width', 2);
 d = struct();
 d.blocks = {...
-  struct('id', 'fw', 'type', 'fromWorkspace', 'inputs', 0, 'outputs', 1, 'params', tv), ...
-  struct('id', 'o', 'type', 'labelSink', 'inputs', 1, 'outputs', 1, ...
-    'params', struct('GotoTag', 'y', 'isExternalPort', true))};
+  struct('id', 'fw', 'type', 'FromWorkspace', 'inputs', 0, 'outputs', 1, 'params', tv), ...
+  struct('id', 'o', 'type', 'Outport', 'inputs', 1, 'outputs', 0, ...
+    'params', struct('name', 'y'))};
 d.connections = {struct('from', 'fw', 'to', 'o', 'fromIndex', 0, 'toIndex', 0)};
 d.sampleTime = 0.25; d.duration = 0.75; d.variables = struct();
 model = [tempname(), '.nflow'];
@@ -36,7 +36,7 @@ end
 mkdir(outDir);
 nflow_codegenerate(model, outDir, false, 'C');
 txt = fileread([outDir, filesep, modelstem, filesep, 'model.c']);
-% The vector-expand pass sliced fromWorkspace into per-channel blocks (fw__e...)
+% The vector-expand pass sliced FromWorkspace into per-channel blocks (fw__e...)
 % and the scalar generator emitted the shared workspace lookup helper -- i.e. it
 % lowered the baked table, NOT the silent no-baked-data 0.0 fallback. (An unused
 % channel may be dead-code eliminated, so we assert on the mechanism, not on a

@@ -13,8 +13,8 @@
 %=============================================================================
 bdclose('all');
 new_system('m');
-add_block('nflow/source/sine', 'm/Sine');
-add_block('nflow/math/gain', 'm/Gain');
+add_block('nflow/source/Sin', 'm/Sine');
+add_block('nflow/math/Gain', 'm/Gain');
 %=============================================================================
 % PortHandles reports 1-based Inport/Outport indices from the catalog.
 ph = get_param('m/Gain', 'PortHandles');

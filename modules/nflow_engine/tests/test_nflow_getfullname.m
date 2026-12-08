@@ -16,8 +16,8 @@
 %=============================================================================
 bdclose('all');
 new_system('nfd');
-add_block('nflow/math/gain', 'nfd/G1');
-add_block('nflow/math/gain', 'nfd/G2');
+add_block('nflow/math/Gain', 'nfd/G1');
+add_block('nflow/math/Gain', 'nfd/G2');
 %=============================================================================
 % A block handle maps back to its full path.
 h1 = getNFlowBlockHandle('nfd/G1');

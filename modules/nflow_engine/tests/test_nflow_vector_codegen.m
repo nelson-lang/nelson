@@ -13,9 +13,9 @@
 %=============================================================================
 % Expansion equivalence: constant [1 2 3] -> gain 2 -> scope.
 d = struct();
-d.blocks = {struct('id', 'c', 'type', 'constant', 'inputs', 0, 'outputs', 1, 'params', struct('Value', [1 2 3])), ...
-  struct('id', 'g', 'type', 'gain', 'inputs', 1, 'outputs', 1, 'params', struct('Gain', 2)), ...
-  struct('id', 's', 'type', 'scope', 'inputs', 1, 'outputs', 0, 'params', struct())};
+d.blocks = {struct('id', 'c', 'type', 'Constant', 'inputs', 0, 'outputs', 1, 'params', struct('Value', [1 2 3])), ...
+  struct('id', 'g', 'type', 'Gain', 'inputs', 1, 'outputs', 1, 'params', struct('Gain', 2)), ...
+  struct('id', 's', 'type', 'Scope', 'inputs', 1, 'outputs', 0, 'params', struct())};
 d.connections = {struct('from', 'c', 'to', 'g', 'fromIndex', 0, 'toIndex', 0), ...
   struct('from', 'g', 'to', 's', 'fromIndex', 0, 'toIndex', 0)};
 d.sampleTime = 0.01; d.duration = 0.05; d.variables = struct();
@@ -36,7 +36,7 @@ if isdir(outdir)
   rmdir(outdir, 's');
 end
 mkdir(outdir);
-d.blocks{end + 1} = struct('id', 'y', 'type', 'labelSink', 'inputs', 1, 'outputs', 0, 'params', struct('GotoTag', 'y'));
+d.blocks{end + 1} = struct('id', 'y', 'type', 'Outport', 'inputs', 1, 'outputs', 0, 'params', struct());
 d.connections{end + 1} = struct('from', 'g', 'to', 'y', 'fromIndex', 0, 'toIndex', 0);
 model = [outdir, filesep, 'vec.nflow'];
 fid = fopen(model, 'wt');
@@ -48,13 +48,13 @@ assert_istrue(~isempty(strfind(gen, 'out_g__e0')));
 assert_istrue(~isempty(strfind(gen, 'out_g__e2')));
 assert_istrue(~isempty(strfind(gen, 'y_e0')));
 %=============================================================================
-% matmul (element-wise): [1 2] .* [3 4] = [3 8]; expansion emits scalar mult
-% blocks and simulates identically to the vector matmul.
+% Product (element-wise): [1 2] .* [3 4] = [3 8]; expansion emits scalar Product
+% blocks and simulates identically to the vector Product.
 d2 = struct();
-d2.blocks = {struct('id', 'a', 'type', 'constant', 'inputs', 0, 'outputs', 1, 'params', struct('Value', [1 2])), ...
-  struct('id', 'b', 'type', 'constant', 'inputs', 0, 'outputs', 1, 'params', struct('Value', [3 4])), ...
-  struct('id', 'mm', 'type', 'matmul', 'inputs', 2, 'outputs', 1, 'params', struct('MultiplicationRule', 'elementwise')), ...
-  struct('id', 's', 'type', 'scope', 'inputs', 1, 'outputs', 0, 'params', struct())};
+d2.blocks = {struct('id', 'a', 'type', 'Constant', 'inputs', 0, 'outputs', 1, 'params', struct('Value', [1 2])), ...
+  struct('id', 'b', 'type', 'Constant', 'inputs', 0, 'outputs', 1, 'params', struct('Value', [3 4])), ...
+  struct('id', 'mm', 'type', 'Product', 'inputs', 2, 'outputs', 1, 'params', struct('Inputs', '**', 'Multiplication', 'Element-wise(.*)')), ...
+  struct('id', 's', 'type', 'Scope', 'inputs', 1, 'outputs', 0, 'params', struct())};
 d2.connections = {struct('from', 'a', 'to', 'mm', 'fromIndex', 0, 'toIndex', 0), ...
   struct('from', 'b', 'to', 'mm', 'fromIndex', 0, 'toIndex', 1), ...
   struct('from', 'mm', 'to', 's', 'fromIndex', 0, 'toIndex', 0)};
@@ -64,20 +64,20 @@ assert_isequal(nflow_test_sig(rv2, 'mm'), [3 8]);
 ex2 = __nflow_expand_vector__(jsonencode(d2));
 assert_isfalse(isfield(jsondecode(ex2), 'error'));
 re2 = jsondecode(__nflow_simulate__(ex2));
-assert_isequal(nflow_test_sig(re2, 'mm__mme0'), 3);
-assert_isequal(nflow_test_sig(re2, 'mm__mme1'), 8);
+assert_isequal(nflow_test_sig(re2, 'mm__e0'), 3);
+assert_isequal(nflow_test_sig(re2, 'mm__e1'), 8);
 %=============================================================================
-% matmul (matrix rule) with a vector operand: A[2x2] * x[2x1] -> y[2x1].
+% Product (matrix multiplication) with a vector operand: A[2x2] * x[2x1] -> y[2x1].
 % A = [1 3; 2 4] (col-major reshape of [1 2 3 4]), x = [5; 6], y = [23; 34].
-% Expansion lowers each output element to K mult blocks feeding a sum, and
+% Expansion lowers each output element to Product blocks feeding a Sum, and
 % code generation emits the per-element scalar variables.
 d3 = struct();
-d3.blocks = {struct('id', 'a', 'type', 'constant', 'inputs', 0, 'outputs', 1, 'params', struct('Value', [1 2 3 4])), ...
-  struct('id', 'ra', 'type', 'reshape', 'inputs', 1, 'outputs', 1, 'params', struct('OutputDimensions', [2 2])), ...
-  struct('id', 'x', 'type', 'constant', 'inputs', 0, 'outputs', 1, 'params', struct('Value', [5 6])), ...
-  struct('id', 'mm', 'type', 'matmul', 'inputs', 2, 'outputs', 1, 'params', struct('MultiplicationRule', 'matrix')), ...
-  struct('id', 's', 'type', 'scope', 'inputs', 1, 'outputs', 0, 'params', struct()), ...
-  struct('id', 'y', 'type', 'labelSink', 'inputs', 1, 'outputs', 1, 'params', struct('GotoTag', 'y'))};
+d3.blocks = {struct('id', 'a', 'type', 'Constant', 'inputs', 0, 'outputs', 1, 'params', struct('Value', [1 2 3 4])), ...
+  struct('id', 'ra', 'type', 'Reshape', 'inputs', 1, 'outputs', 1, 'params', struct('OutputDimensions', [2 2])), ...
+  struct('id', 'x', 'type', 'Constant', 'inputs', 0, 'outputs', 1, 'params', struct('Value', [5 6])), ...
+  struct('id', 'mm', 'type', 'Product', 'inputs', 2, 'outputs', 1, 'params', struct('Inputs', '**', 'Multiplication', 'Matrix(*)')), ...
+  struct('id', 's', 'type', 'Scope', 'inputs', 1, 'outputs', 0, 'params', struct()), ...
+  struct('id', 'y', 'type', 'Outport', 'inputs', 1, 'outputs', 0, 'params', struct())};
 d3.connections = {struct('from', 'a', 'to', 'ra', 'fromIndex', 0, 'toIndex', 0), ...
   struct('from', 'ra', 'to', 'mm', 'fromIndex', 0, 'toIndex', 0), ...
   struct('from', 'x', 'to', 'mm', 'fromIndex', 0, 'toIndex', 1), ...
@@ -89,16 +89,16 @@ assert_isequal(nflow_test_sig(rv3, 'mm'), [23 34]);
 ex3 = __nflow_expand_vector__(jsonencode(d3));
 assert_isfalse(isfield(jsondecode(ex3), 'error'));
 re3 = jsondecode(__nflow_simulate__(ex3));
-assert_isequal(nflow_test_sig(re3, 'mm__mme0'), 23);
-assert_isequal(nflow_test_sig(re3, 'mm__mme1'), 34);
+assert_isequal(nflow_test_sig(re3, 'mm__pm0'), 23);
+assert_isequal(nflow_test_sig(re3, 'mm__pm1'), 34);
 model3 = [outdir, filesep, 'mmvec.nflow'];
 fid = fopen(model3, 'wt');
 fwrite(fid, jsonencode(d3));
 fclose(fid);
 nflow_codegenerate(model3, outdir, false, 'C');
 gen3 = fileread([outdir, filesep, 'mmvec', filesep, 'model.c']);
-assert_istrue(~isempty(strfind(gen3, 'mm__mme0')));
-assert_istrue(~isempty(strfind(gen3, 'mm__mme1')));
+assert_istrue(~isempty(strfind(gen3, 'mm__pm0')));
+assert_istrue(~isempty(strfind(gen3, 'mm__pm1')));
 %=============================================================================
 function v = nflow_test_sig(r, id)
   v = r.signals.(id);

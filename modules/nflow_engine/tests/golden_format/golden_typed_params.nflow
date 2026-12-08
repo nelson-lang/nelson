@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "format": "nflow-2",
+  "format": "nflow-3",
   "metadata": {
     "author": "Nelson nflow team",
     "created": "2026-08-13T00:00:00.000Z",
@@ -12,7 +12,7 @@
   "blocks": [
     {
       "id": "src",
-      "type": "step",
+      "type": "Step",
       "x": 100,
       "y": 100,
       "rotation": 0,
@@ -22,7 +22,7 @@
     },
     {
       "id": "ss",
-      "type": "stateSpace",
+      "type": "StateSpace",
       "x": 300,
       "y": 100,
       "rotation": 0,
@@ -31,19 +31,14 @@
           [0, 1],
           [-4, -2]
         ],
-        "B": [
-          [0],
-          [1]
-        ],
-        "C": [
-          [1, 0]
-        ],
+        "B": [[0], [1]],
+        "C": [[1, 0]],
         "D": 0
       }
     },
     {
       "id": "lut",
-      "type": "lookup1D",
+      "type": "Lookup_n-D",
       "x": 300,
       "y": 280,
       "rotation": 0,
@@ -51,12 +46,13 @@
         "BreakpointsForDimension1": [0, 1, 2, 3, 4],
         "Table": [0, 1, 4, 9, 16],
         "InterpMethod": "Linear point-slope",
-        "ExtrapMethod": "Linear"
+        "ExtrapMethod": "Linear",
+        "NumberOfTableDimensions": "1"
       }
     },
     {
       "id": "sc",
-      "type": "scope",
+      "type": "Scope",
       "x": 520,
       "y": 100,
       "rotation": 0,

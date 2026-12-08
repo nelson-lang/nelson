@@ -11,7 +11,7 @@
   "blocks": [
     {
       "id": "r1",
-      "type": "ramp",
+      "type": "Ramp",
       "x": 40,
       "y": 180,
       "rotation": 0,
@@ -22,7 +22,7 @@
     },
     {
       "id": "g1",
-      "type": "gain",
+      "type": "Gain",
       "x": 220,
       "y": 180,
       "rotation": 0,
@@ -32,7 +32,7 @@
     },
     {
       "id": "b1",
-      "type": "bias",
+      "type": "Bias",
       "x": 400,
       "y": 180,
       "rotation": 0,
@@ -42,7 +42,7 @@
     },
     {
       "id": "tw",
-      "type": "toWorkspace",
+      "type": "ToWorkspace",
       "x": 580,
       "y": 180,
       "rotation": 0,

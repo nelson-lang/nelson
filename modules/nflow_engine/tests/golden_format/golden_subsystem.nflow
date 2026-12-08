@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "format": "nflow-2",
+  "format": "nflow-3",
   "metadata": {
     "author": "Nelson nflow team",
     "created": "2026-08-13T00:00:00.000Z",
@@ -12,19 +12,19 @@
   "blocks": [
     {
       "id": "src",
-      "type": "sine",
+      "type": "Sin",
       "x": 100,
       "y": 100,
       "rotation": 0,
       "params": {
         "Amplitude": 2,
-        "Frequency": 1,
+        "Frequency": 6.283185307179586,
         "Phase": 0
       }
     },
     {
       "id": "sub",
-      "type": "subsystem",
+      "type": "SubSystem",
       "x": 300,
       "y": 100,
       "rotation": 0,
@@ -34,17 +34,17 @@
           "blocks": [
             {
               "id": "in1",
-              "type": "labelSource",
+              "type": "Inport",
               "x": 60,
               "y": 60,
               "rotation": 0,
               "params": {
-                "label": "in1"
+                "Port": 1
               }
             },
             {
               "id": "g",
-              "type": "gain",
+              "type": "Gain",
               "x": 220,
               "y": 60,
               "rotation": 0,
@@ -54,7 +54,7 @@
             },
             {
               "id": "ud",
-              "type": "unitDelay",
+              "type": "UnitDelay",
               "x": 380,
               "y": 60,
               "rotation": 0,
@@ -64,12 +64,12 @@
             },
             {
               "id": "out1",
-              "type": "labelSink",
+              "type": "Outport",
               "x": 540,
               "y": 60,
               "rotation": 0,
               "params": {
-                "label": "out1"
+                "Port": 1
               }
             }
           ],
@@ -92,25 +92,13 @@
               "fromIndex": 0,
               "toIndex": 0
             }
-          ],
-          "externalInputs": [
-            {
-              "id": "in1",
-              "name": "in1"
-            }
-          ],
-          "externalOutputs": [
-            {
-              "id": "out1",
-              "name": "out1"
-            }
           ]
         }
       }
     },
     {
       "id": "tw",
-      "type": "toWorkspace",
+      "type": "ToWorkspace",
       "x": 520,
       "y": 100,
       "rotation": 0,

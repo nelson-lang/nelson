@@ -15,7 +15,7 @@
 % which then surfaced as a confusing 'unknown type: subsystem' error. It must
 % now fail CLOSED with a clear non-convergence message.
 %=============================================================================
-one = '{"id":"sK","type":"subsystem","inputs":0,"outputs":0,"params":{"subsystem":{"blocks":[],"connections":[]}}}';
+one = '{"id":"sK","type":"SubSystem","inputs":0,"outputs":0,"params":{"subsystem":{"blocks":[],"connections":[]}}}';
 parts = cell(1, 1001);
 for k = 1:1001
   parts{k} = strrep(one, 'sK', ['s', int2str(k)]);

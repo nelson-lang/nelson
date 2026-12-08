@@ -18,14 +18,14 @@ bdclose('all');
 %=============================================================================
 % First version of model 'rl': Gain = 5.
 new_system('rl');
-add_block('nflow/math/gain', 'rl/Gain', 'Gain', 5);
+add_block('nflow/math/Gain', 'rl/Gain', 'Gain', 5);
 f1 = [tempname(), '.nflow'];
 save_system('rl', f1);
 bdclose('rl');
 %=============================================================================
 % Second version of the same-named model 'rl': Gain = 9.
 new_system('rl');
-add_block('nflow/math/gain', 'rl/Gain', 'Gain', 9);
+add_block('nflow/math/Gain', 'rl/Gain', 'Gain', 9);
 f2 = [tempname(), '.nflow'];
 save_system('rl', f2);
 bdclose('rl');

@@ -11,8 +11,8 @@
 %=============================================================================
 bdclose('all');
 new_system('m');
-add_block('nflow/math/gain', 'm/A');
-add_block('nflow/math/gain', 'm/B');
+add_block('nflow/math/Gain', 'm/A');
+add_block('nflow/math/Gain', 'm/B');
 add_line('m', 'A/1', 'B/1');
 %=============================================================================
 % deleting an existing connection succeeds

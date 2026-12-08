@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "format": "nflow-2",
+  "format": "nflow-3",
   "metadata": {
     "author": "Nelson nflow team",
     "createdBy": "Nelson nflow team",
@@ -15,7 +15,7 @@
   "blocks": [
     {
       "id": "src",
-      "type": "step",
+      "type": "Step",
       "x": 100,
       "y": 100,
       "rotation": 0,
@@ -25,7 +25,7 @@
     },
     {
       "id": "g",
-      "type": "gain",
+      "type": "Gain",
       "x": 280,
       "y": 100,
       "rotation": 0,
@@ -35,7 +35,7 @@
     },
     {
       "id": "sum",
-      "type": "sum",
+      "type": "Sum",
       "x": 460,
       "y": 100,
       "rotation": 0,
@@ -45,7 +45,7 @@
     },
     {
       "id": "integ",
-      "type": "integrator",
+      "type": "Integrator",
       "x": 640,
       "y": 100,
       "rotation": 0,
@@ -55,7 +55,7 @@
     },
     {
       "id": "sc",
-      "type": "scope",
+      "type": "Scope",
       "x": 820,
       "y": 60,
       "rotation": 0,
@@ -71,7 +71,7 @@
     },
     {
       "id": "tw",
-      "type": "toWorkspace",
+      "type": "ToWorkspace",
       "x": 820,
       "y": 240,
       "rotation": 0,

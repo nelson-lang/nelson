@@ -10,6 +10,7 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include "doctest.h"
 #include "NFlowBlockCatalog.hpp"
+#include "NFlowFormatMigration.hpp"
 #include "NFlowModelDocument.hpp"
 #include "NFlowModelRegistry.hpp"
 #include <string>
@@ -34,21 +35,21 @@ TEST_CASE("catalog resolves the built-in block types and source forms")
 {
     loadCatalog();
     auto& cat = NFlowBlockCatalog::instance();
-    CHECK(cat.hasType("gain"));
-    CHECK(cat.hasType("sine"));
-    CHECK(cat.hasType("scope"));
+    CHECK(cat.hasType("Gain"));
+    CHECK(cat.hasType("Sin"));
+    CHECK(cat.hasType("Scope"));
 
     std::string t;
     bool amb = false;
-    CHECK(cat.resolveType("gain", t, amb));
-    CHECK(t == "gain");
-    CHECK(cat.resolveType("nflow/math/gain", t, amb));
-    CHECK(t == "gain");
-    CHECK(cat.resolveType("nflow.builtin.math.gain", t, amb));
-    CHECK(t == "gain");
+    CHECK(cat.resolveType("Gain", t, amb));
+    CHECK(t == "Gain");
+    CHECK(cat.resolveType("nflow/math/Gain", t, amb));
+    CHECK(t == "Gain");
+    CHECK(cat.resolveType("nflow.builtin.math.Gain", t, amb));
+    CHECK(t == "Gain");
     CHECK_FALSE(cat.resolveType("does_not_exist", t, amb));
 
-    const BlockCatalogEntry* gain = cat.find("gain");
+    const BlockCatalogEntry* gain = cat.find("Gain");
     REQUIRE(gain != nullptr);
     CHECK(gain->inputCount == 1);
     CHECK(gain->outputCount == 1);
@@ -61,10 +62,10 @@ TEST_CASE("document builds the target diagram and round-trips")
     NFlowModelDocument doc("demo");
     std::string name, err;
 
-    REQUIRE(doc.addBlock("nflow/source/sine", "Sine", false, name, err));
+    REQUIRE(doc.addBlock("nflow/source/Sin", "Sine", false, name, err));
     CHECK(name == "Sine");
-    REQUIRE(doc.addBlock("nflow/math/gain", "Gain", false, name, err));
-    REQUIRE(doc.addBlock("nflow/sink/scope", "Scope", false, name, err));
+    REQUIRE(doc.addBlock("nflow/math/Gain", "Gain", false, name, err));
+    REQUIRE(doc.addBlock("nflow/sink/Scope", "Scope", false, name, err));
 
     REQUIRE(doc.setBlockParam("Gain", "Gain", "2", err));
     std::string v;
@@ -88,41 +89,69 @@ TEST_CASE("document builds the target diagram and round-trips")
     CHECK(v == "2");
 }
 //=============================================================================
-TEST_CASE("an nflow-2 model reads its frequencies given in Hz")
+TEST_CASE("only the nflow-3 format is read; a document without format is nflow-3")
 {
-    const double twoPi = 2.0 * 3.14159265358979323846;
-    const std::string v2 = R"({"format":"nflow-2","blocks":[
-        {"id":"s","type":"sine","params":{"Amplitude":1,"Frequency":0.5,"Phase":0}},
-        {"id":"g","type":"gain","params":{"Gain":0.5}},
-        {"id":"sg","type":"signalGenerator","params":{"Waveform":"sine","Frequency":2}},
-        {"id":"sub","type":"subsystem","params":{"subsystem":{"blocks":[
-            {"id":"s2","type":"sine","params":{"Frequency":"f"}}],"connections":[]}}}],
-        "connections":[]})";
     NFlowModelDocument doc("m");
     std::string err;
-    REQUIRE(NFlowModelDocument::fromJsonString(v2, "m", doc, err));
-    const nlohmann::json& d = doc.diagram();
-    CHECK(d["format"] == "nflow-3");
-    CHECK(d["blocks"][0]["params"]["Frequency"].get<double>() == doctest::Approx(0.5 * twoPi));
-    CHECK(d["blocks"][1]["params"]["Gain"].get<double>() == doctest::Approx(0.5));
-    // A Signal Generator keeps its value and states its unit.
-    CHECK(d["blocks"][2]["params"]["Frequency"].get<double>() == doctest::Approx(2.0));
-    CHECK(d["blocks"][2]["params"]["Units"] == "Hertz");
-    CHECK(d["blocks"][3]["params"]["subsystem"]["blocks"][0]["params"]["Frequency"] == "2*pi*(f)");
-    // A model without format is an nflow-2 model.
-    NFlowModelDocument noFormat("m2");
-    REQUIRE(NFlowModelDocument::fromJsonString(
-        R"({"blocks":[{"id":"s","type":"sine","params":{"Frequency":1}}],"connections":[]})", "m2",
-        noFormat, err));
-    CHECK(noFormat.diagram()["blocks"][0]["params"]["Frequency"].get<double>()
-        == doctest::Approx(twoPi));
-    // An nflow-3 model is already in rad/s.
+    // The development formats are refused, with a message naming the format.
+    for (const char* retired : { "nflow-1", "nflow-2", "nblock-1" }) {
+        const std::string text = std::string(R"({"format":")") + retired
+            + R"(","blocks":[{"id":"s","type":"sine","params":{"Frequency":1}}],"connections":[]})";
+        err.clear();
+        CHECK_FALSE(NFlowModelDocument::fromJsonString(text, "m", doc, err));
+        CHECK(err
+            == std::string("Format '") + retired
+                + "' is no longer read: NFlow reads nflow-3 files.");
+    }
+    err.clear();
+    CHECK_FALSE(NFlowModelDocument::fromJsonString(
+        R"({"format":"nflow-99","blocks":[],"connections":[]})", "m", doc, err));
+    CHECK(err.find("newer version") != std::string::npos);
+    err.clear();
+    CHECK_FALSE(NFlowModelDocument::fromJsonString(
+        R"({"format":"nblock-2","blocks":[],"connections":[]})", "m", doc, err));
+    CHECK(err.find("reusable block") != std::string::npos);
+    // nflow-3 values are read as they are: the sine Frequency is in rad/s.
     NFlowModelDocument v3doc("m3");
     REQUIRE(NFlowModelDocument::fromJsonString(
-        R"({"format":"nflow-3","blocks":[{"id":"s","type":"sine","params":{"Frequency":3}}],"connections":[]})",
+        R"({"format":"nflow-3","blocks":[{"id":"s","type":"Sin","params":{"Frequency":3}}],"connections":[]})",
         "m3", v3doc, err));
     CHECK(
         v3doc.diagram()["blocks"][0]["params"]["Frequency"].get<double>() == doctest::Approx(3.0));
+    // A document without format is an nflow-3 document, left as it is.
+    NFlowModelDocument noFormat("m2");
+    REQUIRE(NFlowModelDocument::fromJsonString(
+        R"({"blocks":[{"id":"s","type":"Sin","params":{"Frequency":1}}],"connections":[]})", "m2",
+        noFormat, err));
+    CHECK(noFormat.diagram()["format"] == "nflow-3");
+    CHECK(noFormat.diagram()["blocks"][0]["params"]["Frequency"].get<double>()
+        == doctest::Approx(1.0));
+    // replaceDiagram refuses a retired format too.
+    err.clear();
+    CHECK_FALSE(noFormat.replaceDiagram(
+        nlohmann::json::parse(R"({"format":"nflow-2","blocks":[],"connections":[]})"),
+        ChangeOrigin::Script, err));
+    CHECK(err.find("no longer read") != std::string::npos);
+}
+//=============================================================================
+TEST_CASE("migrateDiagram is the single format entry point")
+{
+    std::string err;
+    nlohmann::json current = nlohmann::json::parse(R"({"format":"nflow-3","blocks":[]})");
+    CHECK(migrateDiagram(current, err));
+    CHECK(current["format"] == "nflow-3");
+    nlohmann::json none = nlohmann::json::parse(R"({"blocks":[]})");
+    CHECK(migrateDiagram(none, err));
+    CHECK_FALSE(none.contains("format"));
+    nlohmann::json retired = nlohmann::json::parse(R"({"format":"nflow-2","blocks":[]})");
+    std::string format;
+    CHECK(diagramFormatRefusal(retired, format) == DiagramFormatRefusal::Retired);
+    CHECK(format == "nflow-2");
+    CHECK_FALSE(migrateDiagram(retired, err));
+    CHECK(retired["format"] == "nflow-2");
+    nlohmann::json numeric = nlohmann::json::parse(R"({"format":3,"blocks":[]})");
+    CHECK(diagramFormatRefusal(numeric, format) == DiagramFormatRefusal::Unknown);
+    CHECK(format == "3");
 }
 //=============================================================================
 TEST_CASE("document validates connections and rename rewires")
@@ -130,9 +159,9 @@ TEST_CASE("document validates connections and rename rewires")
     loadCatalog();
     NFlowModelDocument doc("m");
     std::string name, err;
-    doc.addBlock("gain", "A", false, name, err);
-    doc.addBlock("gain", "B", false, name, err);
-    doc.addBlock("gain", "C", false, name, err);
+    doc.addBlock("Gain", "A", false, name, err);
+    doc.addBlock("Gain", "B", false, name, err);
+    doc.addBlock("Gain", "C", false, name, err);
 
     REQUIRE(doc.addLine("A", 1, "B", 1, true, err));
     // Input already occupied.
@@ -159,21 +188,33 @@ TEST_CASE("document validates connections and rename rewires")
     CHECK(doc.diagram()["connections"].empty());
 }
 //=============================================================================
+TEST_CASE("an old block type name in addBlock gives the new name")
+{
+    loadCatalog();
+    NFlowModelDocument doc("m");
+    std::string name, err;
+    CHECK_FALSE(doc.addBlock("gain", "G", false, name, err));
+    CHECK(err.find("Block type 'gain' was renamed to 'Gain'.") != std::string::npos);
+    CHECK_FALSE(doc.addBlock("nflow/math/gain", "G", false, name, err));
+    CHECK(err.find("'Gain'") != std::string::npos);
+    REQUIRE(doc.addBlock("nflow/math/Gain", "G", false, name, err));
+}
+//=============================================================================
 TEST_CASE("MakeNameUnique and connectBlocks")
 {
     loadCatalog();
     NFlowModelDocument doc("m");
     std::string name, err;
-    REQUIRE(doc.addBlock("gain", "Gain", false, name, err));
+    REQUIRE(doc.addBlock("Gain", "Gain", false, name, err));
     CHECK(name == "Gain");
-    REQUIRE(doc.addBlock("gain", "Gain", true, name, err));
+    REQUIRE(doc.addBlock("Gain", "Gain", true, name, err));
     CHECK(name == "Gain1");
-    CHECK_FALSE(doc.addBlock("gain", "Gain", false, name, err));
+    CHECK_FALSE(doc.addBlock("Gain", "Gain", false, name, err));
 
-    doc.addBlock("sine", "Src", false, name, err);
+    doc.addBlock("Sin", "Src", false, name, err);
     REQUIRE(doc.connectBlocks("Src", "Gain", err));
     // Second connectBlocks to the same one-input block fails (no free input).
-    doc.addBlock("sine", "Src2", false, name, err);
+    doc.addBlock("Sin", "Src2", false, name, err);
     CHECK_FALSE(doc.connectBlocks("Src2", "Gain", err));
 }
 //=============================================================================
@@ -189,7 +230,7 @@ TEST_CASE("document tracks revision and change origin; replaceDiagram is atomic"
     CHECK_FALSE(doc.dirty());
 
     // Each scripted mutation bumps the revision and records the Script origin.
-    REQUIRE(doc.addBlock("gain", "G", false, name, err));
+    REQUIRE(doc.addBlock("Gain", "G", false, name, err));
     std::uint64_t r1 = doc.revision();
     CHECK(r1 > 0);
     CHECK(doc.lastOrigin() == ChangeOrigin::Script);
@@ -203,7 +244,7 @@ TEST_CASE("document tracks revision and change origin; replaceDiagram is atomic"
     // with a different payload name to prove identity is document-owned.
     NFlowModelDocument builder("m");
     REQUIRE(NFlowModelDocument::fromJsonString(doc.toJsonString(), "m", builder, err));
-    REQUIRE(builder.addBlock("sine", "S", false, name, err));
+    REQUIRE(builder.addBlock("Sin", "S", false, name, err));
     nlohmann::json edited = builder.diagram();
     edited["name"] = "payload_name_should_be_ignored";
 
@@ -241,7 +282,7 @@ TEST_CASE("document change listener fires on every mutation with origin")
         lastOrigin = origin;
     });
 
-    REQUIRE(doc.addBlock("gain", "G", false, name, err));
+    REQUIRE(doc.addBlock("Gain", "G", false, name, err));
     CHECK(calls == 1);
     CHECK(lastRev == doc.revision());
     CHECK(lastOrigin == ChangeOrigin::Script);
@@ -249,7 +290,7 @@ TEST_CASE("document change listener fires on every mutation with origin")
     // A GUI commit reports the Gui origin (so the host can skip echoing it back).
     NFlowModelDocument builder("m");
     REQUIRE(NFlowModelDocument::fromJsonString(doc.toJsonString(), "m", builder, err));
-    REQUIRE(builder.addBlock("sine", "S", false, name, err));
+    REQUIRE(builder.addBlock("Sin", "S", false, name, err));
     REQUIRE(doc.replaceDiagram(builder.diagram(), ChangeOrigin::Gui, err));
     CHECK(calls == 2);
     CHECK(lastOrigin == ChangeOrigin::Gui);
@@ -265,7 +306,7 @@ TEST_CASE("document typed parameters and geometry")
     loadCatalog();
     NFlowModelDocument doc("m");
     std::string name, err;
-    REQUIRE(doc.addBlock("gain", "G", false, name, err));
+    REQUIRE(doc.addBlock("Gain", "G", false, name, err));
 
     // A vector parameter round-trips as a JSON array.
     nlohmann::json vec = nlohmann::json::array({ 1.0, 2.0, 3.0 });
@@ -305,11 +346,11 @@ TEST_CASE("hierarchical editing by paths")
     NFlowModelDocument doc("m");
     std::string name, err;
 
-    REQUIRE(doc.addBlock("subsystem", "Sub", false, name, err));
+    REQUIRE(doc.addBlock("SubSystem", "Sub", false, name, err));
     CHECK(name == "Sub");
 
     // A nested block is addressed by its "Sub/leaf" path.
-    REQUIRE(doc.addBlock("gain", "Sub/G", false, name, err));
+    REQUIRE(doc.addBlock("Gain", "Sub/G", false, name, err));
     CHECK(name == "Sub/G");
     CHECK(doc.hasBlock("Sub/G"));
     CHECK_FALSE(doc.hasBlock("G")); // not at the root
@@ -325,11 +366,11 @@ TEST_CASE("hierarchical editing by paths")
     CHECK(x2 == 11.0);
 
     // A line inside the subsystem is stored with leaf names in Sub's diagram.
-    REQUIRE(doc.addBlock("sine", "Sub/S", false, name, err));
+    REQUIRE(doc.addBlock("Sin", "Sub/S", false, name, err));
     REQUIRE(doc.addLine("Sub/S", 1, "Sub/G", 1, true, err));
 
     // A cross-container line is rejected.
-    REQUIRE(doc.addBlock("gain", "Top", false, name, err));
+    REQUIRE(doc.addBlock("Gain", "Top", false, name, err));
     CHECK_FALSE(doc.addLine("Sub/S", 1, "Top", 1, true, err));
 
     // A nested delete removes only the nested block, not a root sibling.
@@ -344,14 +385,52 @@ TEST_CASE("hierarchical editing by paths")
     CHECK(copy.hasBlock("Sub/S"));
 }
 //=============================================================================
+TEST_CASE("port blocks are numbered and give the port count of their subsystem")
+{
+    loadCatalog();
+    NFlowModelDocument doc("m");
+    std::string name, err, v;
+    REQUIRE(doc.addBlock("SubSystem", "Sub", false, name, err));
+    // An added Inport / Outport takes the next Port of its level.
+    REQUIRE(doc.addBlock("Inport", "Sub/In1", false, name, err));
+    REQUIRE(doc.addBlock("Inport", "Sub/In2", false, name, err));
+    REQUIRE(doc.addBlock("Inport", "Sub/In3", false, name, err));
+    REQUIRE(doc.addBlock("Outport", "Sub/Out1", false, name, err));
+    REQUIRE(doc.getBlockParam("Sub/In3", "Port", v, err));
+    CHECK(v == "3");
+    REQUIRE(doc.getBlockParam("Sub/Out1", "Port", v, err));
+    CHECK(v == "1");
+    int nin = 0, nout = 0;
+    REQUIRE(doc.blockPortCounts("Sub", nin, nout));
+    CHECK(nin == 3);
+    CHECK(nout == 1);
+
+    // The third input of the subsystem accepts a line.
+    REQUIRE(doc.addBlock("Constant", "C", false, name, err));
+    REQUIRE(doc.addBlock("Gain", "G", false, name, err));
+    CHECK(doc.addLine("C", 1, "Sub", 3, true, err));
+    CHECK(doc.addLine("Sub", 1, "G", 1, true, err));
+    CHECK_FALSE(doc.addLine("C", 1, "Sub", 4, true, err));
+
+    // Deleting a port renumbers the others of its side.
+    REQUIRE(doc.deleteBlock("Sub/In1", err));
+    REQUIRE(doc.getBlockParam("Sub/In2", "Port", v, err));
+    CHECK(v == "1");
+    REQUIRE(doc.getBlockParam("Sub/In3", "Port", v, err));
+    CHECK(v == "2");
+    REQUIRE(doc.blockPortCounts("Sub", nin, nout));
+    CHECK(nin == 2);
+    CHECK_FALSE(doc.blockPortCounts("Missing", nin, nout));
+}
+//=============================================================================
 TEST_CASE("document layoutSystem arranges blocks into layers")
 {
     loadCatalog();
     NFlowModelDocument doc("m");
     std::string name, err;
-    REQUIRE(doc.addBlock("sine", "S", false, name, err));
-    REQUIRE(doc.addBlock("gain", "G", false, name, err));
-    REQUIRE(doc.addBlock("scope", "Sc", false, name, err));
+    REQUIRE(doc.addBlock("Sin", "S", false, name, err));
+    REQUIRE(doc.addBlock("Gain", "G", false, name, err));
+    REQUIRE(doc.addBlock("Scope", "Sc", false, name, err));
     REQUIRE(doc.addLine("S", 1, "G", 1, true, err));
     REQUIRE(doc.addLine("G", 1, "Sc", 1, true, err));
 
@@ -451,5 +530,39 @@ TEST_CASE("registry: block handles allocate, resolve and invalidate (gcbh)")
     // Closing the model invalidates the remaining block handles under it.
     REQUIRE(reg.close("m"));
     CHECK_FALSE(reg.resolveBlockHandle(h2, path));
+}
+//=============================================================================
+TEST_CASE("document keeps the key order of the loaded text")
+{
+    loadCatalog();
+    const std::string text = R"({"format":"nflow-3","version":"1.0.0","name":"m",)"
+                             R"("runtime":2,"blocks":[{"type":"Gain","id":"G","y":5,"x":4,)"
+                             R"("params":{"Gain":2,"Alpha":1}}],"connections":[],"zeta":1})";
+    NFlowModelDocument doc("m");
+    std::string err;
+    REQUIRE(NFlowModelDocument::fromJsonString(text, "m", doc, err));
+    const std::string out = doc.toJsonString();
+    // Root and block keys keep the text order, nested params too.
+    CHECK(out.find("\"format\"") < out.find("\"version\""));
+    CHECK(out.find("\"runtime\"") < out.find("\"blocks\""));
+    CHECK(out.find("\"type\"") < out.find("\"id\""));
+    CHECK(out.find("\"y\"") < out.find("\"x\""));
+    CHECK(out.find("\"Gain\"") < out.find("\"Alpha\""));
+    // A key the text does not have takes its canonical place, after the known ones.
+    std::string name;
+    REQUIRE(doc.addBlock("Sin", "S", false, name, err));
+    const std::string out2 = doc.toJsonString();
+    const size_t sine = out2.find("\"S\"");
+    REQUIRE(sine != std::string::npos);
+    CHECK(out2.find("\"type\"", sine) < out2.find("\"x\"", sine));
+    // Saving twice gives the same text.
+    CHECK(doc.toJsonString() == out2);
+    // A GUI commit carries its own order.
+    REQUIRE(doc.replaceDiagramText(
+        R"({"version":"1.0.0","format":"nflow-3","blocks":[],"connections":[],"runtime":3})",
+        ChangeOrigin::Gui, err));
+    const std::string out3 = doc.toJsonString();
+    CHECK(out3.find("\"version\"") < out3.find("\"format\""));
+    CHECK(out3.find("\"connections\"") < out3.find("\"runtime\""));
 }
 //=============================================================================

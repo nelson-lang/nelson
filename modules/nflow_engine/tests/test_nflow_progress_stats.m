@@ -14,8 +14,8 @@
 %=============================================================================
 % A small feedback-free diagram with one scope.
 d = struct();
-d.blocks = {struct('id', 'src', 'type', 'sine', 'params', struct()), ...
-            struct('id', 'sc', 'type', 'scope', 'params', struct())};
+d.blocks = {struct('id', 'src', 'type', 'Sin', 'params', struct()), ...
+            struct('id', 'sc', 'type', 'Scope', 'params', struct())};
 d.connections = {struct('from', 'src', 'to', 'sc', 'fromIndex', 0, 'toIndex', 0)};
 d.duration = 10;
 d.dt = 0.001;

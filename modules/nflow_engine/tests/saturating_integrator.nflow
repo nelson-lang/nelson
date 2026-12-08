@@ -11,7 +11,7 @@
   "blocks": [
     {
       "id": "c1",
-      "type": "constant",
+      "type": "Constant",
       "x": 40,
       "y": 180,
       "rotation": 0,
@@ -21,7 +21,7 @@
     },
     {
       "id": "i1",
-      "type": "integrator",
+      "type": "Integrator",
       "x": 220,
       "y": 180,
       "rotation": 0,
@@ -33,7 +33,7 @@
     },
     {
       "id": "tw",
-      "type": "toWorkspace",
+      "type": "ToWorkspace",
       "x": 400,
       "y": 180,
       "rotation": 0,

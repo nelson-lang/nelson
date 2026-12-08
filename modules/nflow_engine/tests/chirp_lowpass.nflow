@@ -24,23 +24,18 @@
     },
     {
       "id": "p1",
-      "type": "tf",
+      "type": "TransferFcn",
       "x": 220,
       "y": 180,
       "rotation": 0,
       "params": {
-        "Numerator": [
-          1
-        ],
-        "Denominator": [
-          0.2,
-          1
-        ]
+        "Numerator": [1],
+        "Denominator": [0.2, 1]
       }
     },
     {
       "id": "tw",
-      "type": "toWorkspace",
+      "type": "ToWorkspace",
       "x": 400,
       "y": 180,
       "rotation": 0,

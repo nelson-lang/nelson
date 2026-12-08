@@ -15,13 +15,13 @@
 % help indicator (NFlow.internal.generateCodegenHelp).
 %=============================================================================
 % A continuous block with both C and Rust seams.
-[c, r] = __nflow_codegen_support__('integrator');
+[c, r] = __nflow_codegen_support__('Integrator');
 assert_istrue(islogical(c) && islogical(r));
 assert_istrue(c);
 assert_istrue(r);
 %=============================================================================
 % Single-output form returns the C support only.
-c = __nflow_codegen_support__('integrator');
+c = __nflow_codegen_support__('Integrator');
 assert_istrue(c);
 %=============================================================================
 % A block with no code-generation lowering (FMU wraps a precompiled binary).
@@ -37,11 +37,10 @@ assert_isfalse(r);
 % Native / pass-lowered paths (no registered template, or an unimplemented
 % placeholder) generate code and must report support: subsystems are
 % flattened, expression has a native AST emitter, mux/demux/selector are
-% erased by the vector expansion, matmul lowers to scalar blocks, the complex
-% bridge blocks are erased by the re/im lowering, dashboards become tunable
-% state fields.
-for t = {'subsystem', 'expression', 'mux', 'demux', 'selector', 'matmul', ...
-         'conjugate', 'complexToRealImag', 'dashboardSlider', 'labelSource', 'labelSink'}
+% erased by the vector expansion, the complex bridge blocks are erased by the
+% re/im lowering, dashboards become tunable state fields.
+for t = {'SubSystem', 'Fcn', 'Mux', 'Demux', 'Selector', ...
+         'ComplexToRealImag', 'Slider', 'From', 'Goto', 'Inport', 'Outport'}
   [c, r] = __nflow_codegen_support__(t{1});
   assert_istrue(c, t{1});
   assert_istrue(r, t{1});
@@ -55,15 +54,15 @@ for t = {'luScalar'}
   assert_isfalse(r, t{1});
 end
 %=============================================================================
-% fileSink gained both halves: a streaming CSV simulation handler and a
-% codegen lowering (the pipeline rewrites it into an external labelSink).
-[c, r] = __nflow_codegen_support__('fileSink');
+% ToFile gained both halves: a streaming CSV simulation handler and a
+% codegen lowering (the pipeline rewrites it into a root Outport).
+[c, r] = __nflow_codegen_support__('ToFile');
 assert_istrue(c);
 assert_istrue(r);
 %=============================================================================
 % Registry symmetry: every block type registered for one codegen target must
 % be registered for the other (a one-sided registration is a class of bug;
-% the fileSink alias once shipped that way). Always empty when healthy.
+% the ToFile alias once shipped that way). Always empty when healthy.
 asym = __nflow_codegen_asymmetries__();
 assert_istrue(iscell(asym));
 assert_isequal(numel(asym), 0);
@@ -85,11 +84,11 @@ assert_istrue(r);
 % diagram of a native-path type must produce clean code (no unknown marker).
 d = struct();
 d.blocks = {...
-  struct('id', 'k', 'type', 'constant', 'inputs', 0, 'outputs', 1, 'params', struct('Value', 2)), ...
-  struct('id', 'e', 'type', 'expression', 'inputs', 1, 'outputs', 1, ...
+  struct('id', 'k', 'type', 'Constant', 'inputs', 0, 'outputs', 1, 'params', struct('Value', 2)), ...
+  struct('id', 'e', 'type', 'Fcn', 'inputs', 1, 'outputs', 1, ...
     'params', struct('Expr', 'u * 3')), ...
-  struct('id', 'y', 'type', 'labelSink', 'inputs', 1, 'outputs', 1, ...
-    'params', struct('GotoTag', 'y', 'isExternalPort', true))};
+  struct('id', 'y', 'type', 'Outport', 'inputs', 1, 'outputs', 0, ...
+    'params', struct())};
 d.connections = {...
   struct('from', 'k', 'to', 'e', 'fromIndex', 0, 'toIndex', 0), ...
   struct('from', 'e', 'to', 'y', 'fromIndex', 0, 'toIndex', 0)};

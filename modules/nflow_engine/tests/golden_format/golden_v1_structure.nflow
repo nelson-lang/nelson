@@ -1,0 +1,402 @@
+{
+  "version": "1.0.0",
+  "format": "nflow-3",
+  "metadata": {
+    "author": "Nelson nflow team",
+    "created": "2026-12-08T00:00:00.000Z",
+    "tool": "Nelson nflow"
+  },
+  "license": "LGPL-3.0",
+  "comments": "Frozen nflow-3 golden (Nelson 2.0.0): subsystem ports numbered by Port and named, a mask, a variant subsystem, block sample times given as text and as inf, a start time, model variables and typed model parameters.",
+  "name": "golden_v1_structure",
+  "blocks": [
+    {
+      "id": "c1",
+      "type": "Constant",
+      "x": 100,
+      "y": 100,
+      "rotation": 0,
+      "params": {
+        "Value": "offset"
+      }
+    },
+    {
+      "id": "clk",
+      "type": "Clock",
+      "x": 100,
+      "y": 220,
+      "rotation": 0,
+      "params": {}
+    },
+    {
+      "id": "sub",
+      "type": "SubSystem",
+      "x": 300,
+      "y": 140,
+      "rotation": 0,
+      "params": {
+        "name": "Weighted sum",
+        "mask": {
+          "type": "Weighted sum",
+          "description": "y = G*a + b",
+          "parameters": [
+            {
+              "name": "G",
+              "prompt": "Gain",
+              "type": "edit",
+              "evaluate": true,
+              "tunable": true,
+              "value": 3
+            }
+          ]
+        },
+        "subsystem": {
+          "blocks": [
+            {
+              "id": "b",
+              "type": "Inport",
+              "x": 60,
+              "y": 160,
+              "rotation": 0,
+              "params": {
+                "Port": 2,
+                "name": "b"
+              }
+            },
+            {
+              "id": "a",
+              "type": "Inport",
+              "x": 60,
+              "y": 60,
+              "rotation": 0,
+              "params": {
+                "Port": 1,
+                "name": "a"
+              }
+            },
+            {
+              "id": "g",
+              "type": "Gain",
+              "x": 200,
+              "y": 60,
+              "rotation": 0,
+              "params": {
+                "Gain": "G"
+              }
+            },
+            {
+              "id": "s",
+              "type": "Sum",
+              "x": 340,
+              "y": 100,
+              "rotation": 0,
+              "params": {
+                "Inputs": "++"
+              }
+            },
+            {
+              "id": "y",
+              "type": "Outport",
+              "x": 480,
+              "y": 100,
+              "rotation": 0,
+              "params": {
+                "Port": 1,
+                "name": "y"
+              }
+            }
+          ],
+          "connections": [
+            {
+              "from": "a",
+              "to": "g",
+              "fromIndex": 0,
+              "toIndex": 0
+            },
+            {
+              "from": "g",
+              "to": "s",
+              "fromIndex": 0,
+              "toIndex": 0
+            },
+            {
+              "from": "b",
+              "to": "s",
+              "fromIndex": 0,
+              "toIndex": 1
+            },
+            {
+              "from": "s",
+              "to": "y",
+              "fromIndex": 0,
+              "toIndex": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ud",
+      "type": "UnitDelay",
+      "x": 520,
+      "y": 60,
+      "rotation": 0,
+      "params": {
+        "InitialCondition": 0,
+        "SampleTime": "2*Ts"
+      }
+    },
+    {
+      "id": "var",
+      "type": "variantSubsystem",
+      "x": 520,
+      "y": 220,
+      "rotation": 0,
+      "params": {
+        "name": "Scale",
+        "Variants": [
+          {
+            "name": "double",
+            "condition": "K == 2",
+            "subsystem": {
+              "blocks": [
+                {
+                  "id": "u",
+                  "type": "Inport",
+                  "x": 60,
+                  "y": 60,
+                  "rotation": 0,
+                  "params": {
+                    "Port": 1
+                  }
+                },
+                {
+                  "id": "g",
+                  "type": "Gain",
+                  "x": 200,
+                  "y": 60,
+                  "rotation": 0,
+                  "params": {
+                    "Gain": 2
+                  }
+                },
+                {
+                  "id": "y",
+                  "type": "Outport",
+                  "x": 340,
+                  "y": 60,
+                  "rotation": 0,
+                  "params": {
+                    "Port": 1
+                  }
+                }
+              ],
+              "connections": [
+                {
+                  "from": "u",
+                  "to": "g",
+                  "fromIndex": 0,
+                  "toIndex": 0
+                },
+                {
+                  "from": "g",
+                  "to": "y",
+                  "fromIndex": 0,
+                  "toIndex": 0
+                }
+              ]
+            }
+          },
+          {
+            "name": "unit",
+            "condition": "(default)",
+            "subsystem": {
+              "blocks": [
+                {
+                  "id": "u",
+                  "type": "Inport",
+                  "x": 60,
+                  "y": 60,
+                  "rotation": 0,
+                  "params": {
+                    "Port": 1
+                  }
+                },
+                {
+                  "id": "g",
+                  "type": "Gain",
+                  "x": 200,
+                  "y": 60,
+                  "rotation": 0,
+                  "params": {
+                    "Gain": 1
+                  }
+                },
+                {
+                  "id": "y",
+                  "type": "Outport",
+                  "x": 340,
+                  "y": 60,
+                  "rotation": 0,
+                  "params": {
+                    "Port": 1
+                  }
+                }
+              ],
+              "connections": [
+                {
+                  "from": "u",
+                  "to": "g",
+                  "fromIndex": 0,
+                  "toIndex": 0
+                },
+                {
+                  "from": "g",
+                  "to": "y",
+                  "fromIndex": 0,
+                  "toIndex": 0
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "zoh",
+      "type": "ZeroOrderHold",
+      "x": 300,
+      "y": 320,
+      "rotation": 0,
+      "params": {
+        "SampleTime": "inf"
+      }
+    },
+    {
+      "id": "tw1",
+      "type": "ToWorkspace",
+      "x": 740,
+      "y": 140,
+      "rotation": 0,
+      "params": {
+        "VariableName": "y_v1_sub",
+        "SaveFormat": "Array",
+        "Decimation": 1,
+        "MaxDataPoints": "inf"
+      }
+    },
+    {
+      "id": "tw2",
+      "type": "ToWorkspace",
+      "x": 740,
+      "y": 60,
+      "rotation": 0,
+      "params": {
+        "VariableName": "y_v1_delay",
+        "SaveFormat": "Array",
+        "Decimation": 1,
+        "MaxDataPoints": "inf"
+      }
+    },
+    {
+      "id": "tw3",
+      "type": "ToWorkspace",
+      "x": 740,
+      "y": 220,
+      "rotation": 0,
+      "params": {
+        "VariableName": "y_v1_variant",
+        "SaveFormat": "Array",
+        "Decimation": 1,
+        "MaxDataPoints": "inf"
+      }
+    },
+    {
+      "id": "tw4",
+      "type": "ToWorkspace",
+      "x": 740,
+      "y": 320,
+      "rotation": 0,
+      "params": {
+        "VariableName": "y_v1_hold",
+        "SaveFormat": "Array",
+        "Decimation": 1,
+        "MaxDataPoints": "inf"
+      }
+    }
+  ],
+  "connections": [
+    {
+      "from": "c1",
+      "to": "sub",
+      "fromIndex": 0,
+      "toIndex": 0
+    },
+    {
+      "from": "clk",
+      "to": "sub",
+      "fromIndex": 0,
+      "toIndex": 1
+    },
+    {
+      "from": "sub",
+      "to": "tw1",
+      "fromIndex": 0,
+      "toIndex": 0
+    },
+    {
+      "from": "sub",
+      "to": "ud",
+      "fromIndex": 0,
+      "toIndex": 0
+    },
+    {
+      "from": "ud",
+      "to": "tw2",
+      "fromIndex": 0,
+      "toIndex": 0
+    },
+    {
+      "from": "sub",
+      "to": "var",
+      "fromIndex": 0,
+      "toIndex": 0
+    },
+    {
+      "from": "var",
+      "to": "tw3",
+      "fromIndex": 0,
+      "toIndex": 0
+    },
+    {
+      "from": "clk",
+      "to": "zoh",
+      "fromIndex": 0,
+      "toIndex": 0
+    },
+    {
+      "from": "zoh",
+      "to": "tw4",
+      "fromIndex": 0,
+      "toIndex": 0
+    }
+  ],
+  "variables": "offset = 1;\nTs = 0.1;",
+  "parameters": [
+    {
+      "name": "K",
+      "value": 2,
+      "dataType": "double",
+      "unit": "1",
+      "min": 0,
+      "max": 10,
+      "description": "Selects the variant choice."
+    }
+  ],
+  "startTime": 0.5,
+  "runtime": 2,
+  "sampleTime": 0.1,
+  "solver": "ode4",
+  "autoRoute": true,
+  "locked": false
+}

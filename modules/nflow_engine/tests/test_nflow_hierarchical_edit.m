@@ -15,17 +15,17 @@
 %=============================================================================
 bdclose('all');
 new_system('m');
-add_block('subsystem', 'm/Sub');
+add_block('SubSystem', 'm/Sub');
 %=============================================================================
 % Add and configure a block inside the subsystem via its path.
-p = add_block('nflow/math/gain', 'm/Sub/G', 'Gain', 5);
+p = add_block('nflow/math/Gain', 'm/Sub/G', 'Gain', 5);
 assert_isequal(p, 'm/Sub/G');
 assert_isequal(get_param('m/Sub/G', 'Gain'), '5');
 % The nested block is not visible at the root.
 assert_isfalse(any(strcmp(get_param('m', 'Blocks'), 'G')));
 %=============================================================================
 % A line between two nested blocks in the same subsystem.
-add_block('nflow/source/sine', 'm/Sub/S');
+add_block('nflow/source/Sin', 'm/Sub/S');
 add_line('m', 'Sub/S/1', 'Sub/G/1');
 %=============================================================================
 % Geometry resolves through the path.
@@ -33,7 +33,7 @@ set_param('m/Sub/G', 'Position', [10 20 90 100]);
 assert_isequal(get_param('m/Sub/G', 'Position'), [10 20 90 100]);
 %=============================================================================
 % A cross-subsystem line is rejected.
-add_block('nflow/math/gain', 'm/Top');
+add_block('nflow/math/Gain', 'm/Top');
 assert_checkerror('add_line(''m'', ''Sub/S/1'', ''Top/1'')', ...
   _('A connection must be between two blocks of the same (sub)system.'));
 %=============================================================================

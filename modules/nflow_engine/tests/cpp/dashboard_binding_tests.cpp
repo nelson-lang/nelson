@@ -36,15 +36,15 @@ TEST_CASE("dashboard variables preserve scalar composite elements")
 TEST_CASE("dashboard binding validation resolves nested paths")
 {
     std::vector<Block> blocks;
-    blocks.push_back(makeBlock("sub", "subsystem", 0));
-    blocks.push_back(makeBlock("view", "dashboardDisplay", 1,
+    blocks.push_back(makeBlock("sub", "SubSystem", 0));
+    blocks.push_back(makeBlock("view", "DashboardDisplay", 1,
         { { "Binding",
             { { "kind", "signal" }, { "blockPath", { "sub", "gain" } },
                 { "outputPortIndex", 1 } } } }));
     blocks[0].outputs = 1;
     std::vector<BlockState> states(2);
     states[0].subsystem = std::make_unique<BlockState::SubsystemState>();
-    Block inner = makeBlock("gain", "gain", 0, { { "Gain", 2.0 } });
+    Block inner = makeBlock("gain", "Gain", 0, { { "Gain", 2.0 } });
     inner.outputs = 1;
     inner.outWidths = { 1 };
     states[0].subsystem->blocks.push_back(std::move(inner));
@@ -61,8 +61,8 @@ TEST_CASE("dashboard binding validation resolves nested paths")
 TEST_CASE("dashboard controls validate and update composite targets")
 {
     std::vector<Block> blocks;
-    blocks.push_back(makeBlock("gain", "gain", 0, { { "Vector", { 1.0, 2.0 } } }));
-    blocks.push_back(makeBlock("control", "dashboardSlider", 1,
+    blocks.push_back(makeBlock("gain", "Gain", 0, { { "Vector", { 1.0, 2.0 } } }));
+    blocks.push_back(makeBlock("control", "Slider", 1,
         { { "Binding",
             { { "kind", "parameter" }, { "blockPath", { "gain" } }, { "paramName", "Vector" },
                 { "element", "(2)" } } } }));
@@ -81,7 +81,7 @@ TEST_CASE("dashboard controls validate and update composite targets")
 TEST_CASE("dashboard variable events update the flattened runtime value")
 {
     std::vector<Block> blocks;
-    blocks.push_back(makeBlock("control", "dashboardEdit", 0,
+    blocks.push_back(makeBlock("control", "Edit", 0,
         { { "Binding",
             { { "kind", "variable" }, { "varName", "matrix" }, { "workspace", "diagram" },
                 { "element", "(2,1)" } } } }));
@@ -97,12 +97,12 @@ TEST_CASE("dashboard variable events update the flattened runtime value")
 TEST_CASE("dashboard controls inside subsystems update their own runtime state")
 {
     std::vector<Block> blocks;
-    blocks.push_back(makeBlock("gain", "gain", 0, { { "Gain", 2.0 } }));
-    blocks.push_back(makeBlock("sub", "subsystem", 1));
+    blocks.push_back(makeBlock("gain", "Gain", 0, { { "Gain", 2.0 } }));
+    blocks.push_back(makeBlock("sub", "SubSystem", 1));
     std::vector<BlockState> states(2);
     states[1].subsystem = std::make_unique<BlockState::SubsystemState>();
     auto& subsystem = *states[1].subsystem;
-    subsystem.blocks.push_back(makeBlock("nested-control", "dashboardSlider", 0,
+    subsystem.blocks.push_back(makeBlock("nested-control", "Slider", 0,
         { { "Binding",
             { { "kind", "parameter" }, { "blockPath", { "gain" } }, { "paramName", "Gain" } } } }));
     subsystem.blockStateVec.resize(1);
@@ -129,9 +129,8 @@ TEST_CASE("dashboard binding tolerates a non-object Binding")
     // a dashboard widget with a physical island (the only path that re-encodes).
     for (const json& unboundBinding : { json(nullptr), json::array() }) {
         std::vector<Block> blocks;
-        blocks.push_back(makeBlock("gain", "gain", 0, { { "Gain", 2.0 } }));
-        blocks.push_back(
-            makeBlock("control", "dashboardSlider", 1, { { "Binding", unboundBinding } }));
+        blocks.push_back(makeBlock("gain", "Gain", 0, { { "Gain", 2.0 } }));
+        blocks.push_back(makeBlock("control", "Slider", 1, { { "Binding", unboundBinding } }));
         std::vector<BlockState> states(2);
         CHECK(validateDashboardBindings(blocks, states, {}).empty());
 

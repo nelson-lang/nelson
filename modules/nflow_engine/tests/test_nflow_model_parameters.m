@@ -21,8 +21,8 @@ function p = mp_write(doc)
 end
 %=============================================================================
 function doc = mp_doc(params, variables)
-  c = struct('id', 'c', 'type', 'constant', 'inputs', 0, 'outputs', 1, 'params', struct('Value', 'k * 2'));
-  tw = struct('id', 'tw', 'type', 'toWorkspace', 'inputs', 1, 'outputs', 0, 'params', struct('VariableName', 'y'));
+  c = struct('id', 'c', 'type', 'Constant', 'inputs', 0, 'outputs', 1, 'params', struct('Value', 'k * 2'));
+  tw = struct('id', 'tw', 'type', 'ToWorkspace', 'inputs', 1, 'outputs', 0, 'params', struct('VariableName', 'y'));
   conns = {struct('from', 'c', 'to', 'tw', 'fromIndex', 0, 'toIndex', 0)};
   doc = struct('format', 'nflow-3', 'name', 'mp', 'blocks', {{c, tw}}, 'connections', {conns}, ...
     'runtime', 0.1, 'sampleTime', 0.05, 'variables', variables, 'parameters', {params});

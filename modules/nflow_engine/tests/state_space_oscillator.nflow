@@ -11,7 +11,7 @@
   "blocks": [
     {
       "id": "f1",
-      "type": "step",
+      "type": "Step",
       "x": 40,
       "y": 180,
       "rotation": 0,
@@ -21,31 +21,20 @@
     },
     {
       "id": "p1",
-      "type": "stateSpace",
+      "type": "StateSpace",
       "x": 220,
       "y": 180,
       "rotation": 0,
       "params": {
-        "A": [
-          0,
-          1,
-          -1,
-          -0.4
-        ],
-        "B": [
-          0,
-          1
-        ],
-        "C": [
-          1,
-          0
-        ],
+        "A": [0, 1, -1, -0.4],
+        "B": [0, 1],
+        "C": [1, 0],
         "D": 0
       }
     },
     {
       "id": "tw",
-      "type": "toWorkspace",
+      "type": "ToWorkspace",
       "x": 400,
       "y": 180,
       "rotation": 0,

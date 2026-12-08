@@ -15,7 +15,7 @@
 % category       subdirectory of modules/nflow_gui/tests holding the .nflow
 %                fixtures (e.g. 'math'); the goldens live apart from the
 %                fixtures, in <category>/golden/<stem>.c.
-% diagram_names  cell of fixture stems (e.g. {'test_abs', 'test_gain'}).
+% diagram_names  cell of fixture stems (e.g. {'test_Abs', 'test_Gain'}).
 %
 % Each fixture is regenerated with nflow_codegenerate (C, includeMain) into
 % tempdir and its model.c is compared to the golden after normalization:

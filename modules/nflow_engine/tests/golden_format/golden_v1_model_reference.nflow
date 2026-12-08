@@ -1,0 +1,122 @@
+{
+  "version": "1.0.0",
+  "format": "nflow-3",
+  "metadata": {
+    "author": "Nelson nflow team",
+    "created": "2026-12-08T00:00:00.000Z",
+    "tool": "Nelson nflow"
+  },
+  "license": "LGPL-3.0",
+  "comments": "Frozen nflow-3 golden (Nelson 2.0.0): two ModelReference blocks run golden_v1_referenced_gain, one with its own k and one with the instance value of ParameterArguments; a block commented through.",
+  "name": "golden_v1_model_reference",
+  "blocks": [
+    {
+      "id": "src",
+      "type": "Sin",
+      "x": 100,
+      "y": 120,
+      "rotation": 0,
+      "params": {
+        "Amplitude": 1,
+        "Frequency": 3.141592653589793,
+        "Phase": 0
+      }
+    },
+    {
+      "id": "m1",
+      "type": "ModelReference",
+      "x": 300,
+      "y": 60,
+      "rotation": 0,
+      "params": {
+        "ModelName": "golden_v1_referenced_gain"
+      }
+    },
+    {
+      "id": "m2",
+      "type": "ModelReference",
+      "x": 300,
+      "y": 180,
+      "rotation": 0,
+      "params": {
+        "ModelName": "golden_v1_referenced_gain.nflow",
+        "ParameterArguments": {
+          "k": 5
+        }
+      }
+    },
+    {
+      "id": "ct",
+      "type": "Gain",
+      "x": 480,
+      "y": 180,
+      "rotation": 0,
+      "params": {
+        "Gain": 100,
+        "Commented": "through"
+      }
+    },
+    {
+      "id": "tw1",
+      "type": "ToWorkspace",
+      "x": 660,
+      "y": 60,
+      "rotation": 0,
+      "params": {
+        "VariableName": "y_v1_ref_own",
+        "SaveFormat": "Array",
+        "Decimation": 1,
+        "MaxDataPoints": "inf"
+      }
+    },
+    {
+      "id": "tw2",
+      "type": "ToWorkspace",
+      "x": 660,
+      "y": 180,
+      "rotation": 0,
+      "params": {
+        "VariableName": "y_v1_ref_arg",
+        "SaveFormat": "Array",
+        "Decimation": 1,
+        "MaxDataPoints": "inf"
+      }
+    }
+  ],
+  "connections": [
+    {
+      "from": "src",
+      "to": "m1",
+      "fromIndex": 0,
+      "toIndex": 0
+    },
+    {
+      "from": "src",
+      "to": "m2",
+      "fromIndex": 0,
+      "toIndex": 0
+    },
+    {
+      "from": "m1",
+      "to": "tw1",
+      "fromIndex": 0,
+      "toIndex": 0
+    },
+    {
+      "from": "m2",
+      "to": "ct",
+      "fromIndex": 0,
+      "toIndex": 0
+    },
+    {
+      "from": "ct",
+      "to": "tw2",
+      "fromIndex": 0,
+      "toIndex": 0
+    }
+  ],
+  "variables": "",
+  "runtime": 2,
+  "sampleTime": 0.05,
+  "solver": "ode4"
+}

@@ -13,8 +13,8 @@
 %=============================================================================
 % Reset gate (V2b): the subsystem ALWAYS runs; on the reset edge its member
 % states re-seed to their initial values before that step's run. The inner
-% unitDelay accumulates the constant 1 (via a feedback-free chain: delay of
-% gain 2 of the sine); cleanest observable: the unitDelay state snaps back
+% UnitDelay accumulates the constant 1 (via a feedback-free chain: delay of
+% gain 2 of the sine); cleanest observable: the UnitDelay state snaps back
 % to InitialCondition 0 on the edge at t = 0.4, so y drops to 2*sine(0.3)'s
 % replacement... simpler: y(t=0.4) equals 0 exactly ONLY if reset preceded
 % the run, which it does NOT for the delay chain; instead assert sim/gen
@@ -23,7 +23,7 @@
 dr = nflow_cond_enable_base_diagram('nfcr_y');
 dr.blocks{4}.params.controlPort = struct('kind', 'reset', 'resetTriggerType', 'rising');
 dr.blocks{4}.params.subsystem.controlPort = struct('kind', 'reset');
-dr.blocks{3}.params = struct('relop', 'ge', 'const', 0.35);
+dr.blocks{3}.params = struct('relop', '>=', 'const', 0.35);
 %=============================================================================
 r3 = jsondecode(__nflow_simulate__(jsonencode(dr)));
 assert_isequal(r3.status, 'done');

@@ -7,5 +7,5 @@
 % SPDX-License-Identifier: LGPL-3.0-or-later
 % LICENCE_BLOCK_END
 %=============================================================================
-nflow_codegen_check_golden('userdefined', {'test_expression'});
+nflow_codegen_check_golden('userdefined', {'test_Fcn'});
 %=============================================================================

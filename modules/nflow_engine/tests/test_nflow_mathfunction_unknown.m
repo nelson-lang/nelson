@@ -9,11 +9,10 @@
 %=============================================================================
 % <--ENGLISH IMPOSED-->
 %=============================================================================
-% Regression: a Function name mathFunction does not implement fell through to an
+% Regression: a Function name Math does not implement fell through to an
 % identity fallback, so the block became a plain wire and answered with its own
-% input - a wrong result with nothing to see. Its siblings (trigFunction,
-% roundingFunction, sqrt) fall back to a real default operation; 'Math Function'
-% has none to fall back on, so an unknown name is reported.
+% input - a wrong result with nothing to see. A name that is not one of the
+% Math functions of the de facto standard is refused before the run.
 %=============================================================================
 doc = struct();
 doc.version = '1.0.0';
@@ -22,11 +21,11 @@ doc.name = 'mathfunction_unknown';
 doc.runtime = 0.05;
 doc.sampleTime = 0.01;
 doc.blocks = {...
-  struct('id', 'c', 'type', 'constant', 'x', 40, 'y', 100, 'rotation', 0, ...
+  struct('id', 'c', 'type', 'Constant', 'x', 40, 'y', 100, 'rotation', 0, ...
     'params', struct('Value', 3)), ...
-  struct('id', 'f', 'type', 'mathFunction', 'x', 240, 'y', 100, 'rotation', 0, ...
+  struct('id', 'f', 'type', 'Math', 'x', 240, 'y', 100, 'rotation', 0, ...
     'params', struct('Function', 'no_such_function')), ...
-  struct('id', 'tw', 'type', 'toWorkspace', 'x', 440, 'y', 100, 'rotation', 0, ...
+  struct('id', 'tw', 'type', 'ToWorkspace', 'x', 440, 'y', 100, 'rotation', 0, ...
     'params', struct('VariableName', 'y_mf', 'SaveFormat', 'Array', ...
     'Decimation', 1, 'MaxDataPoints', 'inf'))};
 doc.connections = {...
@@ -43,12 +42,12 @@ try
 catch e
   msg = e.message;
 end
-asserts.istrue(~isempty(strfind(msg, 'mathFunction')));
+asserts.istrue(~isempty(strfind(msg, '(Math)')));
 asserts.istrue(~isempty(strfind(msg, 'no_such_function')));
 rmfile(model);
 %=============================================================================
-% 'magnitude^2' is what diagrams from other tools carry for 'square'; it is
-% accepted and squares its input rather than passing it through.
+% 'magnitude^2' is a Math function of the standard; on a real signal it
+% squares its input rather than passing it through.
 doc.blocks{2}.params.Function = 'magnitude^2';
 model2 = [tempname(), '.nflow'];
 fid = fopen(model2, 'wt');

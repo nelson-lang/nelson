@@ -1,0 +1,90 @@
+{
+  "version": "1.0.0",
+  "format": "nflow-3",
+  "metadata": {
+    "author": "Nelson nflow team",
+    "created": "2026-12-08T00:00:00.000Z",
+    "tool": "Nelson nflow"
+  },
+  "license": "LGPL-3.0",
+  "comments": "Frozen nflow-3 golden (Nelson 2.0.0): the model referenced by golden_v1_model_reference, one root Inport and one root Outport around a gain of its own model parameter k.",
+  "name": "golden_v1_referenced_gain",
+  "blocks": [
+    {
+      "id": "u",
+      "type": "Inport",
+      "x": 100,
+      "y": 100,
+      "rotation": 0,
+      "params": {
+        "Port": 1,
+        "name": "u"
+      }
+    },
+    {
+      "id": "g",
+      "type": "Gain",
+      "x": 260,
+      "y": 100,
+      "rotation": 0,
+      "params": {
+        "Gain": "k"
+      }
+    },
+    {
+      "id": "y",
+      "type": "Outport",
+      "x": 420,
+      "y": 100,
+      "rotation": 0,
+      "params": {
+        "Port": 1,
+        "name": "y"
+      }
+    },
+    {
+      "id": "tw",
+      "type": "ToWorkspace",
+      "x": 420,
+      "y": 200,
+      "rotation": 0,
+      "params": {
+        "VariableName": "y_v1_referenced",
+        "SaveFormat": "Array",
+        "Decimation": 1,
+        "MaxDataPoints": "inf"
+      }
+    }
+  ],
+  "connections": [
+    {
+      "from": "u",
+      "to": "g",
+      "fromIndex": 0,
+      "toIndex": 0
+    },
+    {
+      "from": "g",
+      "to": "y",
+      "fromIndex": 0,
+      "toIndex": 0
+    },
+    {
+      "from": "g",
+      "to": "tw",
+      "fromIndex": 0,
+      "toIndex": 0
+    }
+  ],
+  "variables": "",
+  "parameters": [
+    {
+      "name": "k",
+      "value": 4,
+      "description": "Gain of the referenced model."
+    }
+  ],
+  "runtime": 1,
+  "sampleTime": 0.1,
+  "solver": "FixedStepDiscrete"
+}

@@ -16,8 +16,8 @@
 % d        diagram struct (jsonencode-able), or a raw JSON char vector when
 %          the diagram needs shapes jsonencode cannot express (1-element JSON
 %          arrays like forEach partition). Every external output k must go
-%          BOTH to a labelSink (isExternalPort, GotoTag = outNames{k} -- the
-%          generated CSV column) and to a toWorkspace block (VariableName =
+%          BOTH to a root Outport (named outNames{k} by its params.name, else
+%          its id -- the generated CSV column) and to a ToWorkspace block (VariableName =
 %          refVars{k} -- the simulator reference). d.sampleTime, d.duration set.
 % stem     unique model stem (tempdir file/crate names derive from it).
 % lang     'C' or 'rust'.
@@ -47,7 +47,7 @@ function nflow_codegen_check_numeric(d, stem, lang, outNames, refVars, atol, rto
   fwrite(fid, dj);
   fclose(fid);
 
-  % --- Reference: interpreter trajectories via toWorkspace ------------------
+  % --- Reference: interpreter trajectories via ToWorkspace ------------------
   % Overrides are patched TEXTUALLY (a jsondecode/jsonencode round-trip of
   % the diagram would reshape heterogeneous arrays like island components).
   simDj = dj;

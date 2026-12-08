@@ -10,7 +10,7 @@
 % <--ENGLISH IMPOSED-->
 %=============================================================================
 new_system('brmodel');
-add_block('nflow/math/gain', 'brmodel/Gain');
+add_block('nflow/math/Gain', 'brmodel/Gain');
 %=============================================================================
 % bdroot returns the top-level model name of a path.
 asserts.isequal(bdroot('brmodel'), 'brmodel');

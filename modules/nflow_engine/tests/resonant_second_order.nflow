@@ -11,7 +11,7 @@
   "blocks": [
     {
       "id": "f1",
-      "type": "step",
+      "type": "Step",
       "x": 40,
       "y": 180,
       "rotation": 0,
@@ -21,24 +21,18 @@
     },
     {
       "id": "p1",
-      "type": "tf",
+      "type": "TransferFcn",
       "x": 220,
       "y": 180,
       "rotation": 0,
       "params": {
-        "Numerator": [
-          4
-        ],
-        "Denominator": [
-          1,
-          0.5,
-          4
-        ]
+        "Numerator": [4],
+        "Denominator": [1, 0.5, 4]
       }
     },
     {
       "id": "tw",
-      "type": "toWorkspace",
+      "type": "ToWorkspace",
       "x": 400,
       "y": 180,
       "rotation": 0,

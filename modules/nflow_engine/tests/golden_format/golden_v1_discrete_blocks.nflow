@@ -1,0 +1,282 @@
+{
+  "version": "1.0.0",
+  "format": "nflow-3",
+  "metadata": {
+    "author": "Nelson nflow team",
+    "created": "2026-12-08T00:00:00.000Z",
+    "tool": "Nelson nflow"
+  },
+  "license": "LGPL-3.0",
+  "comments": "Frozen nflow-3 golden (Nelson 2.0.0): the discrete blocks of the de facto standard added for 2.0.0 (PID1dof in discrete time, DiscreteIntegrator, Delay with its length on an input port, DiscreteFilter) and string signals.",
+  "name": "golden_v1_discrete_blocks",
+  "blocks": [
+    {
+      "id": "st",
+      "type": "Step",
+      "x": 100,
+      "y": 60,
+      "rotation": 0,
+      "params": {
+        "Time": 0.2,
+        "Before": 0,
+        "After": 1
+      }
+    },
+    {
+      "id": "pid",
+      "type": "PID1dof",
+      "x": 300,
+      "y": 60,
+      "rotation": 0,
+      "params": {
+        "Controller": "PID",
+        "TimeDomain": "Discrete-time",
+        "SampleTime": 0.1,
+        "P": 2,
+        "I": 1,
+        "D": 0.1,
+        "N": 5
+      }
+    },
+    {
+      "id": "di",
+      "type": "DiscreteIntegrator",
+      "x": 300,
+      "y": 160,
+      "rotation": 0,
+      "params": {
+        "IntegratorMethod": "Integration: Forward Euler",
+        "InitialCondition": 0,
+        "SampleTime": 0.1
+      }
+    },
+    {
+      "id": "len",
+      "type": "Constant",
+      "x": 100,
+      "y": 260,
+      "rotation": 0,
+      "params": {
+        "Value": 2
+      }
+    },
+    {
+      "id": "dl",
+      "type": "Delay",
+      "x": 300,
+      "y": 260,
+      "rotation": 0,
+      "params": {
+        "DelayLengthSource": "Input port",
+        "DelayLengthUpperLimit": 5,
+        "InitialCondition": -1,
+        "SampleTime": 0.1
+      }
+    },
+    {
+      "id": "df",
+      "type": "DiscreteFilter",
+      "x": 300,
+      "y": 360,
+      "rotation": 0,
+      "params": {
+        "Numerator": [1],
+        "Denominator": [1, -0.5],
+        "SampleTime": 0.1
+      }
+    },
+    {
+      "id": "txt",
+      "type": "stringConstant",
+      "x": 100,
+      "y": 460,
+      "rotation": 0,
+      "params": {
+        "String": "u = "
+      }
+    },
+    {
+      "id": "ts",
+      "type": "toString",
+      "x": 300,
+      "y": 500,
+      "rotation": 0,
+      "params": {
+        "Format": "%.1f"
+      }
+    },
+    {
+      "id": "cat",
+      "type": "stringConcatenate",
+      "x": 480,
+      "y": 480,
+      "rotation": 0,
+      "params": {
+        "Inputs": 2
+      }
+    },
+    {
+      "id": "disp",
+      "type": "Display",
+      "x": 660,
+      "y": 480,
+      "rotation": 0,
+      "params": {}
+    },
+    {
+      "id": "tw1",
+      "type": "ToWorkspace",
+      "x": 660,
+      "y": 60,
+      "rotation": 0,
+      "params": {
+        "VariableName": "y_v1_pid",
+        "SaveFormat": "Array",
+        "Decimation": 1,
+        "MaxDataPoints": "inf"
+      }
+    },
+    {
+      "id": "tw2",
+      "type": "ToWorkspace",
+      "x": 660,
+      "y": 160,
+      "rotation": 0,
+      "params": {
+        "VariableName": "y_v1_dint",
+        "SaveFormat": "Array",
+        "Decimation": 1,
+        "MaxDataPoints": "inf"
+      }
+    },
+    {
+      "id": "tw3",
+      "type": "ToWorkspace",
+      "x": 660,
+      "y": 260,
+      "rotation": 0,
+      "params": {
+        "VariableName": "y_v1_delay",
+        "SaveFormat": "Array",
+        "Decimation": 1,
+        "MaxDataPoints": "inf"
+      }
+    },
+    {
+      "id": "tw4",
+      "type": "ToWorkspace",
+      "x": 660,
+      "y": 360,
+      "rotation": 0,
+      "params": {
+        "VariableName": "y_v1_filter",
+        "SaveFormat": "Array",
+        "Decimation": 1,
+        "MaxDataPoints": "inf"
+      }
+    },
+    {
+      "id": "tw5",
+      "type": "ToWorkspace",
+      "x": 660,
+      "y": 560,
+      "rotation": 0,
+      "params": {
+        "VariableName": "y_v1_text",
+        "SaveFormat": "Array",
+        "Decimation": 1,
+        "MaxDataPoints": "inf"
+      }
+    }
+  ],
+  "connections": [
+    {
+      "from": "st",
+      "to": "pid",
+      "fromIndex": 0,
+      "toIndex": 0
+    },
+    {
+      "from": "pid",
+      "to": "tw1",
+      "fromIndex": 0,
+      "toIndex": 0
+    },
+    {
+      "from": "st",
+      "to": "di",
+      "fromIndex": 0,
+      "toIndex": 0
+    },
+    {
+      "from": "di",
+      "to": "tw2",
+      "fromIndex": 0,
+      "toIndex": 0
+    },
+    {
+      "from": "st",
+      "to": "dl",
+      "fromIndex": 0,
+      "toIndex": 0
+    },
+    {
+      "from": "len",
+      "to": "dl",
+      "fromIndex": 0,
+      "toIndex": 1
+    },
+    {
+      "from": "dl",
+      "to": "tw3",
+      "fromIndex": 0,
+      "toIndex": 0
+    },
+    {
+      "from": "st",
+      "to": "df",
+      "fromIndex": 0,
+      "toIndex": 0
+    },
+    {
+      "from": "df",
+      "to": "tw4",
+      "fromIndex": 0,
+      "toIndex": 0
+    },
+    {
+      "from": "txt",
+      "to": "cat",
+      "fromIndex": 0,
+      "toIndex": 0
+    },
+    {
+      "from": "st",
+      "to": "ts",
+      "fromIndex": 0,
+      "toIndex": 0
+    },
+    {
+      "from": "ts",
+      "to": "cat",
+      "fromIndex": 0,
+      "toIndex": 1
+    },
+    {
+      "from": "cat",
+      "to": "disp",
+      "fromIndex": 0,
+      "toIndex": 0
+    },
+    {
+      "from": "cat",
+      "to": "tw5",
+      "fromIndex": 0,
+      "toIndex": 0
+    }
+  ],
+  "variables": "",
+  "runtime": 2,
+  "sampleTime": 0.1,
+  "solver": "FixedStepDiscrete"
+}

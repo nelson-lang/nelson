@@ -16,6 +16,8 @@ add_executable(nflow_model_document_tests
   "${NFLOW_ENGINE_DIR}/src/cpp/NFlowModelDocument.cpp"
   "${NFLOW_ENGINE_DIR}/src/cpp/NFlowFormatMigration.cpp"
   "${NFLOW_ENGINE_DIR}/src/cpp/NFlowModelRegistry.cpp"
+  # An old block type name in addBlock gives the new one.
+  "${NFLOW_BLOCKS_DIR}/src/cpp/BlockTypeRenames.cpp"
   # NFlowModelDocument::rerouteSystem calls the wire router.
   "${NFLOW_ENGINE_DIR}/src/cpp/RouterGrid.cpp"
   "${NFLOW_ENGINE_DIR}/src/cpp/RouterCost.cpp"

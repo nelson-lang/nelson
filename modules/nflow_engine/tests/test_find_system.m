@@ -10,10 +10,10 @@
 % <--ENGLISH IMPOSED-->
 %=============================================================================
 new_system('fsmodel');
-add_block('nflow/source/sine', 'fsmodel/Sine');
-add_block('nflow/math/gain', 'fsmodel/Gain', 'Gain', 2);
-add_block('nflow/math/gain', 'fsmodel/Gain2', 'Gain', 3);
-add_block('nflow/sink/toWorkspace', 'fsmodel/Out', 'VariableName', 'y');
+add_block('nflow/source/Sin', 'fsmodel/Sine');
+add_block('nflow/math/Gain', 'fsmodel/Gain', 'Gain', 2);
+add_block('nflow/math/Gain', 'fsmodel/Gain2', 'Gain', 3);
+add_block('nflow/sink/ToWorkspace', 'fsmodel/Out', 'VariableName', 'y');
 %=============================================================================
 % find_system(sys) returns the system and every block path under it.
 all = find_system('fsmodel');
@@ -26,7 +26,7 @@ asserts.istrue(any(strcmp(all, 'fsmodel/Out')));
 asserts.isequal(numel(all), 5);
 %=============================================================================
 % find_system(sys, 'BlockType', T) returns only the matching blocks.
-gains = find_system('fsmodel', 'BlockType', 'gain');
+gains = find_system('fsmodel', 'BlockType', 'Gain');
 asserts.istrue(iscell(gains));
 asserts.isequal(numel(gains), 2);
 asserts.istrue(any(strcmp(gains, 'fsmodel/Gain')));
@@ -42,9 +42,9 @@ asserts.isequal(numel(none), 0);
 asserts.checkerror('find_system(''fsmodel'', ''Nope'', 1)', _('Unknown find_system property ''Nope''.'));
 %=============================================================================
 % Hierarchical search: a subsystem with nested blocks.
-add_block('subsystem', 'fsmodel/Nest');
-add_block('nflow/math/gain', 'fsmodel/Nest/InnerA', 'Gain', 4);
-add_block('nflow/source/sine', 'fsmodel/Nest/InnerB');
+add_block('SubSystem', 'fsmodel/Nest');
+add_block('nflow/math/Gain', 'fsmodel/Nest/InnerA', 'Gain', 4);
+add_block('nflow/source/Sin', 'fsmodel/Nest/InnerB');
 % Unlimited search reaches nested paths.
 allh = find_system('fsmodel');
 asserts.istrue(any(strcmp(allh, 'fsmodel/Nest')));
@@ -61,7 +61,7 @@ asserts.isfalse(any(strcmp(d1, 'fsmodel/Nest/InnerA')));
 d2 = find_system('fsmodel', 'SearchDepth', 2);
 asserts.istrue(any(strcmp(d2, 'fsmodel/Nest/InnerA')));
 % A BlockType filter still searches every level.
-gains2 = find_system('fsmodel', 'BlockType', 'gain');
+gains2 = find_system('fsmodel', 'BlockType', 'Gain');
 asserts.isequal(numel(gains2), 3); % Gain, Gain2, Nest/InnerA
 asserts.istrue(any(strcmp(gains2, 'fsmodel/Nest/InnerA')));
 % Depth-first order is deterministic: a nested child follows its parent.

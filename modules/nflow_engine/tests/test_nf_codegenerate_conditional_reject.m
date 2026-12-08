@@ -13,7 +13,7 @@
 % been answered. Every control kind lowers - enable, action, trigger,
 % enableTrigger, reset - at any nesting depth, from wherever the spec keeps its
 % control port, and under the fixed-step RK4 seam as well; so does the
-% if / switchCase / merge action-selector family. See
+% if / SwitchCase / merge action-selector family. See
 % test_nf_codegenerate_cond_enable.m, _cond_enable_ode4.m, _cond_reset_ode4.m,
 % _cond_nested.m, _cond_enabletrigger.m and _cond_selector.m.
 %
@@ -37,8 +37,8 @@ end
 % calls are a loop within the step; one call per step lowers. ---------------
 d1 = struct();
 d1.blocks = {...
-  struct('id', 'clk', 'type', 'clock', 'inputs', 0, 'outputs', 1, 'params', struct()), ...
-  struct('id', 'sel', 'type', 'functionCallGenerator', 'inputs', 1, 'outputs', 1, ...
+  struct('id', 'clk', 'type', 'Clock', 'inputs', 0, 'outputs', 1, 'params', struct()), ...
+  struct('id', 'sel', 'type', 'Function-CallGenerator', 'inputs', 1, 'outputs', 1, ...
     'params', struct('NumberOfIterations', 3))};
 d1.connections = {struct('from', 'clk', 'to', 'sel', 'fromIndex', 0, 'toIndex', 0)};
 f1 = [tempname(), '.nflow'];

@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "format": "nflow-2",
+  "format": "nflow-3",
   "metadata": {
     "author": "Nelson nflow team",
     "created": "2026-08-13T00:00:00.000Z",
@@ -12,19 +12,19 @@
   "blocks": [
     {
       "id": "src",
-      "type": "sine",
+      "type": "Sin",
       "x": 100,
       "y": 100,
       "rotation": 0,
       "params": {
         "Amplitude": 1,
-        "Frequency": 2,
+        "Frequency": 12.566370614359172,
         "Phase": 0
       }
     },
     {
       "id": "integ",
-      "type": "integrator",
+      "type": "Integrator",
       "x": 300,
       "y": 100,
       "rotation": 0,
@@ -34,7 +34,7 @@
     },
     {
       "id": "tw",
-      "type": "toWorkspace",
+      "type": "ToWorkspace",
       "x": 500,
       "y": 100,
       "rotation": 0,
@@ -66,8 +66,8 @@
   "autoRoute": true,
   "locked": false,
   "solver": "variableStiff",
-  "relTol": 1e-06,
-  "absTol": 1e-08,
+  "relTol": 1e-6,
+  "absTol": 1e-8,
   "maxStep": 0.1,
   "realTime": false
 }

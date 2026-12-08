@@ -7,5 +7,5 @@
 % SPDX-License-Identifier: LGPL-3.0-or-later
 % LICENCE_BLOCK_END
 %=============================================================================
-nflow_codegen_check_golden('non-linear', {'test_backslash', 'test_rate', 'test_saturation'});
+nflow_codegen_check_golden('non-linear', {'test_backslash', 'test_RateLimiter', 'test_Saturate'});
 %=============================================================================

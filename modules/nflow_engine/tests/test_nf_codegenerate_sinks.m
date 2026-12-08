@@ -7,5 +7,5 @@
 % SPDX-License-Identifier: LGPL-3.0-or-later
 % LICENCE_BLOCK_END
 %=============================================================================
-nflow_codegen_check_golden('sinks', {'test_fileSink', 'test_labelSink', 'test_xyScope'});
+nflow_codegen_check_golden('sinks', {'test_ToFile', 'test_Goto', 'test_xyScope'});
 %=============================================================================

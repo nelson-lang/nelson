@@ -1,0 +1,114 @@
+{
+  "version": "1.0.0",
+  "format": "nflow-3",
+  "metadata": {
+    "author": "Nelson nflow team",
+    "created": "2026-12-08T00:00:00.000Z",
+    "tool": "Nelson nflow"
+  },
+  "license": "LGPL-3.0",
+  "comments": "Frozen nflow-3 golden (Nelson 2.0.0): a continuous PI loop around a first-order plant with the solver configuration keys (solver, relTol, absTol, maxStep, minStep, initialStep, zeroCrossControl).",
+  "name": "golden_v1_solver_config",
+  "blocks": [
+    {
+      "id": "ref",
+      "type": "Step",
+      "x": 100,
+      "y": 100,
+      "rotation": 0,
+      "params": {
+        "Time": 0.5,
+        "Before": 0,
+        "After": 1
+      }
+    },
+    {
+      "id": "err",
+      "type": "Sum",
+      "x": 260,
+      "y": 100,
+      "rotation": 0,
+      "params": {
+        "Inputs": "+-"
+      }
+    },
+    {
+      "id": "pid",
+      "type": "PID1dof",
+      "x": 420,
+      "y": 100,
+      "rotation": 0,
+      "params": {
+        "Controller": "PI",
+        "P": 1.5,
+        "I": 2
+      }
+    },
+    {
+      "id": "plant",
+      "type": "TransferFcn",
+      "x": 600,
+      "y": 100,
+      "rotation": 0,
+      "params": {
+        "Numerator": [1],
+        "Denominator": [0.5, 1]
+      }
+    },
+    {
+      "id": "tw",
+      "type": "ToWorkspace",
+      "x": 780,
+      "y": 100,
+      "rotation": 0,
+      "params": {
+        "VariableName": "y_v1_loop",
+        "SaveFormat": "Array",
+        "Decimation": 1,
+        "MaxDataPoints": "inf"
+      }
+    }
+  ],
+  "connections": [
+    {
+      "from": "ref",
+      "to": "err",
+      "fromIndex": 0,
+      "toIndex": 0
+    },
+    {
+      "from": "err",
+      "to": "pid",
+      "fromIndex": 0,
+      "toIndex": 0
+    },
+    {
+      "from": "pid",
+      "to": "plant",
+      "fromIndex": 0,
+      "toIndex": 0
+    },
+    {
+      "from": "plant",
+      "to": "tw",
+      "fromIndex": 0,
+      "toIndex": 0
+    },
+    {
+      "from": "plant",
+      "to": "err",
+      "fromIndex": 0,
+      "toIndex": 1
+    }
+  ],
+  "variables": "",
+  "runtime": 5,
+  "sampleTime": 0.01,
+  "solver": "ode45",
+  "relTol": 1e-6,
+  "absTol": 1e-8,
+  "maxStep": 0.05,
+  "minStep": 0,
+  "initialStep": 0.001,
+  "zeroCrossControl": "EnableAll"
+}

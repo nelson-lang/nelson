@@ -25,7 +25,7 @@ new_system('ctxb');
 assert_isequal(gcs(), 'ctxb');
 %=============================================================================
 % Loading a system from disk makes it current.
-add_block('nflow/math/gain', 'ctxb/G');
+add_block('nflow/math/Gain', 'ctxb/G');
 f = [tempname(), '.nflow'];
 save_system('ctxb', f);
 bdclose('ctxb');

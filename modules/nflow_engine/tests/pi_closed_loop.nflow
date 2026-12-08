@@ -11,7 +11,7 @@
   "blocks": [
     {
       "id": "r1",
-      "type": "step",
+      "type": "Step",
       "x": 40,
       "y": 180,
       "rotation": 0,
@@ -21,7 +21,7 @@
     },
     {
       "id": "er",
-      "type": "sum",
+      "type": "Sum",
       "x": 220,
       "y": 180,
       "rotation": 0,
@@ -31,35 +31,31 @@
     },
     {
       "id": "pi",
-      "type": "pid",
+      "type": "PID1dof",
       "x": 400,
       "y": 180,
       "rotation": 0,
       "params": {
         "P": 2,
         "I": 1,
-        "D": 0
+        "D": 0,
+        "N": 0
       }
     },
     {
       "id": "pl",
-      "type": "tf",
+      "type": "TransferFcn",
       "x": 580,
       "y": 180,
       "rotation": 0,
       "params": {
-        "Numerator": [
-          1
-        ],
-        "Denominator": [
-          1,
-          1
-        ]
+        "Numerator": [1],
+        "Denominator": [1, 1]
       }
     },
     {
       "id": "tw",
-      "type": "toWorkspace",
+      "type": "ToWorkspace",
       "x": 760,
       "y": 180,
       "rotation": 0,

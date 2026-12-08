@@ -14,9 +14,9 @@
 %=============================================================================
 bdclose('all');
 new_system('m');
-add_block('nflow/source/sine', 'm/S');
-add_block('nflow/math/gain', 'm/G1');
-add_block('nflow/math/gain', 'm/G2');
+add_block('nflow/source/Sin', 'm/S');
+add_block('nflow/math/Gain', 'm/G1');
+add_block('nflow/math/Gain', 'm/G2');
 add_line('m', 'S/1', 'G1/1');
 add_line('m', 'S/1', 'G2/1'); % fan-out: G1 and G2 share layer 1
 %=============================================================================
@@ -37,9 +37,9 @@ assert_isequal(get_param('m/G1', 'Position'), pG1);
 assert_isequal(get_param('m/G2', 'Position'), pG2);
 %=============================================================================
 % Layout targets a single depth: a nested subsystem is arranged independently.
-add_block('subsystem', 'm/Sub');
-add_block('nflow/source/sine', 'm/Sub/IS');
-add_block('nflow/math/gain', 'm/Sub/IG');
+add_block('SubSystem', 'm/Sub');
+add_block('nflow/source/Sin', 'm/Sub/IS');
+add_block('nflow/math/Gain', 'm/Sub/IG');
 add_line('m', 'Sub/IS/1', 'Sub/IG/1');
 nflow_layout('m/Sub');
 piS = get_param('m/Sub/IS', 'Position');

@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "format": "nflow-2",
+  "format": "nflow-3",
   "metadata": {
     "author": "Allan CORNET",
     "created": "2026-08-05",
@@ -62,7 +62,7 @@
     },
     {
       "id": "tw",
-      "type": "toWorkspace",
+      "type": "ToWorkspace",
       "params": {
         "VariableName": "s"
       },
@@ -74,7 +74,7 @@
     },
     {
       "id": "sc",
-      "type": "scope",
+      "type": "Scope",
       "params": {
         "TMin": "",
         "TMax": "",
@@ -108,19 +108,10 @@
   "sampleTime": 0.02,
   "physicalWires": [
     {
-      "pins": [
-        "M1.flange",
-        "K1.a",
-        "D1.a",
-        "PS.flange"
-      ]
+      "pins": ["M1.flange", "K1.a", "D1.a", "PS.flange"]
     },
     {
-      "pins": [
-        "K1.b",
-        "D1.b",
-        "W.flange"
-      ]
+      "pins": ["K1.b", "D1.b", "W.flange"]
     }
   ]
 }

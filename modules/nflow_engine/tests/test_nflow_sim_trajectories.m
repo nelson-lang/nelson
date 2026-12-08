@@ -38,7 +38,7 @@ manifest = {...
   'Threshold_ZeroCrossing', 'threshold_out', 5e-3, 'max'; ... % IC oscillator drift, ~1.3e-3
   'if_then_else', 'if_then_else_out', 1e-6, 'max'; ... % pure sine, exact
   'Simple_Demo_square', 'square_out', 1e-6, 'frac'; ... % +/-1 square, exact but at transitions; recorded before the polarity fix, see below
-  'Table_Lookup', 'table_lookup_out', 1e-6, 'frac'; ... % sawtooth->lookup1D, exact off sawtooth wraps
+  'Table_Lookup', 'table_lookup_out', 1e-6, 'frac'; ... % sawtooth->Lookup_n-D, exact off sawtooth wraps
   'Multi_Frequency', 'multi_frequency_out', 100, 'run' ... % 3-input scope, no single trajectory; min 100 samples
 };
 %=============================================================================

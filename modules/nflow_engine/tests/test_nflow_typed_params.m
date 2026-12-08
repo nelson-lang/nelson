@@ -17,7 +17,7 @@ bdclose('all');
 % The keys below are free-form, not parameters the gain block declares.
 warning('off', 'Nelson:nflow_engine:unknownBlockParameter');
 new_system('m');
-add_block('nflow/math/gain', 'm/G');
+add_block('nflow/math/Gain', 'm/G');
 %=============================================================================
 % Row vector.
 set_param('m/G', 'Table', [1 2 3 4]);
@@ -46,7 +46,7 @@ set_param('m/G', 'Position', [100 200 180 260]);
 assert_isequal(get_param('m/G', 'Position'), [100 200 180 260]);
 %=============================================================================
 % add_block accepts typed parameter values too.
-add_block('nflow/math/gain', 'm/H', 'Gain', [5 6 7]);
+add_block('nflow/math/Gain', 'm/H', 'Gain', [5 6 7]);
 assert_isequal(get_param('m/H', 'Gain'), [5 6 7]);
 %=============================================================================
 % A malformed Position is rejected and leaves the model unchanged (atomic).

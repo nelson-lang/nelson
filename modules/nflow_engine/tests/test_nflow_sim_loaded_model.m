@@ -15,8 +15,8 @@
 bdclose('all');
 new_system('nfsl');
 assert_isequal(get_param('nfsl', 'FileName'), '');
-add_block('nflow/source/constant', 'nfsl/C', 'Value', 3);
-add_block('nflow/sink/toWorkspace', 'nfsl/T', 'VariableName', 'nfsl_y');
+add_block('nflow/source/Constant', 'nfsl/C', 'Value', 3);
+add_block('nflow/sink/ToWorkspace', 'nfsl/T', 'VariableName', 'nfsl_y');
 add_line('nfsl', 'C/1', 'T/1');
 set_param('nfsl', 'StopTime', '1');
 f = [tempname(), '.nflow'];

@@ -153,14 +153,14 @@
     {
       "id": "ls_p_ctrl",
       "x": 360,
-      "y": 40,
+      "y": 38,
       "width": 40,
-      "height": 40,
+      "height": 24,
       "rotation": 0,
       "ports": [
         {
           "x": 0,
-          "y": 20,
+          "y": 12,
           "type": "in",
           "index": 0
         }
@@ -169,14 +169,14 @@
     {
       "id": "ls_p_out",
       "x": 720,
-      "y": 120,
+      "y": 118,
       "width": 40,
-      "height": 40,
+      "height": 24,
       "rotation": 0,
       "ports": [
         {
           "x": 0,
-          "y": 20,
+          "y": 12,
           "type": "in",
           "index": 0
         }
@@ -185,14 +185,14 @@
     {
       "id": "ls_pi_ctrl",
       "x": 360,
-      "y": 260,
+      "y": 258,
       "width": 40,
-      "height": 40,
+      "height": 24,
       "rotation": 0,
       "ports": [
         {
           "x": 0,
-          "y": 20,
+          "y": 12,
           "type": "in",
           "index": 0
         }
@@ -201,14 +201,14 @@
     {
       "id": "ls_pi_out",
       "x": 720,
-      "y": 340,
+      "y": 338,
       "width": 40,
-      "height": 40,
+      "height": 24,
       "rotation": 0,
       "ports": [
         {
           "x": 0,
-          "y": 20,
+          "y": 12,
           "type": "in",
           "index": 0
         }
@@ -217,14 +217,14 @@
     {
       "id": "ls_pid_ctrl",
       "x": 360,
-      "y": 480,
+      "y": 478,
       "width": 40,
-      "height": 40,
+      "height": 24,
       "rotation": 0,
       "ports": [
         {
           "x": 0,
-          "y": 20,
+          "y": 12,
           "type": "in",
           "index": 0
         }
@@ -233,14 +233,14 @@
     {
       "id": "ls_pid_out",
       "x": 720,
-      "y": 560,
+      "y": 558,
       "width": 40,
-      "height": 40,
+      "height": 24,
       "rotation": 0,
       "ports": [
         {
           "x": 0,
-          "y": 20,
+          "y": 12,
           "type": "in",
           "index": 0
         }

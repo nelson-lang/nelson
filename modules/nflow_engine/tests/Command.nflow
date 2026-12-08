@@ -11,7 +11,7 @@
   "blocks": [
     {
       "id": "r1",
-      "type": "step",
+      "type": "Step",
       "x": 40,
       "y": 180,
       "rotation": 0,
@@ -21,7 +21,7 @@
     },
     {
       "id": "e1",
-      "type": "sum",
+      "type": "Sum",
       "x": 180,
       "y": 190,
       "rotation": 0,
@@ -31,7 +31,7 @@
     },
     {
       "id": "p1",
-      "type": "tf",
+      "type": "TransferFcn",
       "x": 320,
       "y": 180,
       "rotation": 0,
@@ -42,7 +42,7 @@
     },
     {
       "id": "tw",
-      "type": "toWorkspace",
+      "type": "ToWorkspace",
       "x": 520,
       "y": 180,
       "rotation": 0,

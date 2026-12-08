@@ -11,7 +11,7 @@
   "blocks": [
     {
       "id": "s1",
-      "type": "sine",
+      "type": "Sin",
       "x": 40,
       "y": 180,
       "rotation": 0,
@@ -23,7 +23,7 @@
     },
     {
       "id": "a1",
-      "type": "abs",
+      "type": "Abs",
       "x": 220,
       "y": 180,
       "rotation": 0,
@@ -31,7 +31,7 @@
     },
     {
       "id": "tw",
-      "type": "toWorkspace",
+      "type": "ToWorkspace",
       "x": 400,
       "y": 180,
       "rotation": 0,

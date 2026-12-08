@@ -22,7 +22,7 @@ assert_isequal(gcbh(), []);
 assert_istrue(isempty(gcbh()));
 %=============================================================================
 new_system('demo');
-add_block('nflow/math/gain', 'demo/Gain');
+add_block('nflow/math/Gain', 'demo/Gain');
 set_param('demo/Gain', 'Gain', '2');
 %=============================================================================
 % A block handle by path is a non-empty numeric scalar.
@@ -52,7 +52,7 @@ delete_block('demo/Gain');
 assert_checkerror('get_param(h, ''Gain'')', _('Invalid nflow model handle.'));
 %=============================================================================
 % Closing the model invalidates handles belonging to it.
-add_block('nflow/math/gain', 'demo/G2');
+add_block('nflow/math/Gain', 'demo/G2');
 h2 = get_param('demo/G2', 'Handle');
 assert_isfalse(isempty(h2));
 bdclose('demo');

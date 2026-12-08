@@ -9,22 +9,24 @@
 %=============================================================================
 % <--ENGLISH IMPOSED-->
 %=============================================================================
-% Retro-read contract (format freeze, 1.0.0-beta.1): every frozen golden
-% .nflow committed under tests/golden_format must keep loading in all later
-% versions. Each golden is loaded, saved, reloaded and saved again:
-%   - the first save must preserve the golden content (no field lost),
-%   - load -> save must be idempotent (second save identical to the first).
-% The goldens are frozen files: never regenerate them; when the format
-% evolves, new readers must keep reading these exact bytes (migrating if
-% needed).
+% Retro-read contract (nflow-3 frozen with Nelson 2.0.0): every frozen golden
+% .nflow under tests/golden_format keeps loading. Each golden is loaded,
+% saved, reloaded and saved again:
+%   - the first save preserves the golden content (no field lost; only the
+%     default start time is added when the file has none),
+%   - load -> save is idempotent (second save identical to the first).
+% The goldens are frozen (test_nflow_frozen_goldens): never regenerate them.
+% Only nflow-3 is read: the development formats and the formats of a later
+% version are refused with Nelson:nflow_engine:unsupportedFormatVersion.
 %=============================================================================
 golden_dir = [modulepath('nflow_engine', 'tests'), filesep, 'golden_format'];
 files = dir([golden_dir, filesep, '*.nflow']);
-assert_isequal(numel(files), 5);
+assert_isequal(numel(files), 10);
 bdclose('all');
 for i = 1:numel(files)
   src = [golden_dir, filesep, files(i).name];
   golden = jsondecode(fileread(src));
+  assert_isequal(golden.format, 'nflow-3');
   h = load_system(src);
   name = get_param(h, 'Name');
   f1 = [tempname(), '.nflow'];
@@ -38,14 +40,8 @@ for i = 1:numel(files)
   b = jsondecode(fileread(f2));
   % Idempotent round-trip: save -> load -> save is stable.
   assert_istrue(isequal(a, b));
-  % The goldens are nflow-2 files: a save migrates them to nflow-3, which
-  % changes the format identifier, adds the default start time and gives the
-  % sine Frequency in rad/s instead of Hz.
-  assert_isequal(a.format, 'nflow-3');
-  assert_isequal(a.startTime, 0);
-  a.blocks = retroread_sine_to_hz(a.blocks, golden.blocks);
-  % Nothing else from the frozen golden is lost or altered by load -> save.
-  a.format = golden.format;
+  % Nothing from the frozen golden is lost or altered by load -> save.
+  assert_isequal(a.startTime, retroread_start_time(golden));
   if ~isfield(golden, 'startTime')
     a = rmfield(a, 'startTime');
   end
@@ -55,43 +51,36 @@ for i = 1:numel(files)
 end
 %=============================================================================
 % A file written by a newer format generation is rejected with a clear error.
-f = [tempname(), '.nflow'];
-fid = fopen(f, 'wt');
-fwrite(fid, '{"format":"nflow-99","name":"future","blocks":[],"connections":[]}');
-fclose(fid);
-msg = '';
-try
-  load_system(f);
-catch e
-  msg = e.message;
-end
-assert_istrue(~isempty(strfind(msg, 'nflow-99')));
-assert_istrue(~isempty(strfind(msg, 'newer version')));
-rmfile(f);
+[id, msg] = retroread_load_error('{"format":"nflow-99","name":"future","blocks":[],"connections":[]}');
+assert_isequal(id, 'Nelson:nflow_engine:unsupportedFormatVersion:newer');
+assert_istrue(contains(msg, 'nflow-99'));
+assert_istrue(contains(msg, 'newer version'));
 %=============================================================================
-% The pre-2 legacy layout stays rejected.
-f = [tempname(), '.nflow'];
-fid = fopen(f, 'wt');
-fwrite(fid, '{"format":"nflow-1","name":"legacy","blocks":[],"connections":[]}');
-fclose(fid);
-msg = '';
-try
-  load_system(f);
-catch e
-  msg = e.message;
+% The development formats are no longer read.
+for fmt = {'nflow-1', 'nflow-2', 'nblock-1'}
+  [id, msg] = retroread_load_error(['{"format":"', fmt{1}, '","name":"legacy","blocks":[],"connections":[]}']);
+  assert_isequal(id, 'Nelson:nflow_engine:unsupportedFormatVersion');
+  assert_isequal(msg, ['Format ''', fmt{1}, ''' is no longer read: NFlow reads nflow-3 files.']);
 end
-assert_istrue(~isempty(strfind(msg, 'legacy format ''nflow-1''')));
-rmfile(f);
+% A reusable block file is not a model.
+[id, msg] = retroread_load_error('{"format":"nblock-2","name":"blk","blocks":[],"connections":[]}');
+assert_isequal(id, 'Nelson:nflow_engine:unsupportedFormatVersion:reusableBlock');
+assert_istrue(contains(msg, 'reusable block'));
 %=============================================================================
-% A missing "format" field keeps loading (files predating the identifier),
-% and a saved document carries the current format identifier.
+% A document without "format" field is an nflow-3 document, and a saved
+% document carries the format identifier.
 f = [tempname(), '.nflow'];
 fid = fopen(f, 'wt');
 fwrite(fid, '{"name":"noformat","blocks":[],"connections":[],"sampleTime":0.1,"runtime":1}');
 fclose(fid);
 load_system(f);
+g = [tempname(), '.nflow'];
+save_system('noformat', g);
 bdclose('all');
+d = jsondecode(fileread(g));
+assert_isequal(d.format, 'nflow-3');
 rmfile(f);
+rmfile(g);
 new_system('nf_retro_fmt');
 f = [tempname(), '.nflow'];
 save_system('nf_retro_fmt', f);
@@ -100,30 +89,26 @@ d = jsondecode(fileread(f));
 assert_isequal(d.format, 'nflow-3');
 rmfile(f);
 %=============================================================================
-function saved = retroread_sine_to_hz(saved, frozen)
-  % Checks that each sine Frequency of the saved model is the frozen nflow-2
-  % value (Hz) times 2*pi, then puts the frozen value back for the comparison.
-  for k = 1:numel(saved)
-    if iscell(saved)
-      b = saved{k};
-      g = frozen{k};
-    else
-      b = saved(k);
-      g = frozen(k);
-    end
-    if strcmp(b.type, 'sine')
-      assert_isapprox(b.params.Frequency, 2 * pi * g.params.Frequency, 1e-12);
-      b.params.Frequency = g.params.Frequency;
-    end
-    if isfield(b, 'params') && isstruct(b.params) && isfield(b.params, 'subsystem')
-      b.params.subsystem.blocks = retroread_sine_to_hz(b.params.subsystem.blocks, ...
-        g.params.subsystem.blocks);
-    end
-    if iscell(saved)
-      saved{k} = b;
-    else
-      saved(k) = b;
-    end
+function t = retroread_start_time(golden)
+  t = 0;
+  if isfield(golden, 'startTime')
+    t = golden.startTime;
   end
+end
+%=============================================================================
+function [id, msg] = retroread_load_error(text)
+  f = [tempname(), '.nflow'];
+  fid = fopen(f, 'wt');
+  fwrite(fid, text);
+  fclose(fid);
+  id = '';
+  msg = '';
+  try
+    load_system(f);
+  catch e
+    id = e.identifier;
+    msg = e.message;
+  end
+  rmfile(f);
 end
 %=============================================================================
