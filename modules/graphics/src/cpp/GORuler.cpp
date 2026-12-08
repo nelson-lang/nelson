@@ -9,6 +9,9 @@
 //=============================================================================
 #include "GORuler.hpp"
 #include "GOAxis.hpp"
+#include "GOPolarAxes.hpp"
+#include "Error.hpp"
+#include "ErrorID.hpp"
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
 #include "GOHelpers.hpp"
@@ -27,27 +30,41 @@
 #include "GOFontAngleProperty.hpp"
 #include "GOFontWeightProperty.hpp"
 #include "GOFontUnitsProperty.hpp"
-#include "GOInOutProperty.hpp"
+#include "GOTickDirectionProperty.hpp"
 #include "GOUnitsProperty.hpp"
 #include "GOCommonProperties.hpp"
+#include "GOTextInterpreterProperty.hpp"
+#include "GOAlignHorizProperty.hpp"
+#include "GOCallbackProperty.hpp"
 //=============================================================================
 namespace Nelson {
 //=============================================================================
-// Ruler properties that mirror a side's Y state, paired with the writer the
-// axes uses to push an edit back. Label is intentionally excluded: it shares the
-// side's YLabel text object handle, so editing it edits the axes directly.
-static const wchar_t* RULER_MAPPED_PROPERTIES[] = { GO_LIMITS_PROPERTY_NAME_STR,
-    GO_LIMITS_MODE_PROPERTY_NAME_STR, GO_COLOR_PROPERTY_NAME_STR, GO_SCALE_PROPERTY_NAME_STR,
-    GO_DIRECTION_PROPERTY_NAME_STR, GO_TICK_VALUES_PROPERTY_NAME_STR,
-    GO_TICK_VALUES_MODE_PROPERTY_NAME_STR, GO_TICK_LABELS_PROPERTY_NAME_STR,
-    GO_TICK_LABELS_MODE_PROPERTY_NAME_STR, GO_FONT_SIZE_PROPERTY_NAME_STR,
-    GO_FONT_NAME_PROPERTY_NAME_STR, GO_FONT_WEIGHT_PROPERTY_NAME_STR,
-    GO_FONT_ANGLE_PROPERTY_NAME_STR, GO_TICK_DIRECTION_PROPERTY_NAME_STR,
-    GO_TICK_LENGTH_PROPERTY_NAME_STR, GO_FONT_UNITS_PROPERTY_NAME_STR,
-    GO_LINE_WIDTH_PROPERTY_NAME_STR, GO_TICK_DIR_PROPERTY_NAME_STR, GO_GRID_COLOR_PROPERTY_NAME_STR,
-    GO_GRID_ALPHA_PROPERTY_NAME_STR, GO_BOX_PROPERTY_NAME_STR, GO_UNITS_PROPERTY_NAME_STR,
-    GO_TICK_LABEL_FORMAT_PROPERTY_NAME_STR, GO_EXPONENT_PROPERTY_NAME_STR,
-    GO_EXPONENT_MODE_PROPERTY_NAME_STR };
+const std::vector<const wchar_t*>&
+rulerMappedPropertyNames()
+{
+    // Each one is paired with the axes property it mirrors in
+    // GOAxis::axesPropertyForRulerProperty, which also pushes an edit back.
+    static const std::vector<const wchar_t*> names = { GO_LIMITS_PROPERTY_NAME_STR,
+        GO_LIMITS_MODE_PROPERTY_NAME_STR, GO_COLOR_PROPERTY_NAME_STR, GO_SCALE_PROPERTY_NAME_STR,
+        GO_DIRECTION_PROPERTY_NAME_STR, GO_TICK_VALUES_PROPERTY_NAME_STR,
+        GO_TICK_VALUES_MODE_PROPERTY_NAME_STR, GO_TICK_LABELS_PROPERTY_NAME_STR,
+        GO_TICK_LABELS_MODE_PROPERTY_NAME_STR, GO_FONT_SIZE_PROPERTY_NAME_STR,
+        GO_FONT_NAME_PROPERTY_NAME_STR, GO_FONT_WEIGHT_PROPERTY_NAME_STR,
+        GO_FONT_ANGLE_PROPERTY_NAME_STR, GO_TICK_DIRECTION_PROPERTY_NAME_STR,
+        GO_TICK_DIRECTION_MODE_PROPERTY_NAME_STR, GO_TICK_LENGTH_PROPERTY_NAME_STR,
+        GO_FONT_UNITS_PROPERTY_NAME_STR, GO_LINE_WIDTH_PROPERTY_NAME_STR,
+        GO_TICK_DIR_PROPERTY_NAME_STR, GO_GRID_COLOR_PROPERTY_NAME_STR,
+        GO_GRID_ALPHA_PROPERTY_NAME_STR, GO_BOX_PROPERTY_NAME_STR, GO_UNITS_PROPERTY_NAME_STR,
+        GO_TICK_LABEL_FORMAT_PROPERTY_NAME_STR, GO_EXPONENT_PROPERTY_NAME_STR,
+        GO_EXPONENT_MODE_PROPERTY_NAME_STR, GO_TICK_LABEL_ROTATION_PROPERTY_NAME_STR,
+        GO_TICK_LABEL_ROTATION_MODE_PROPERTY_NAME_STR, GO_TICK_LABEL_COLOR_PROPERTY_NAME_STR,
+        GO_MINOR_TICK_PROPERTY_NAME_STR, GO_MINOR_TICK_VALUES_PROPERTY_NAME_STR,
+        GO_MINOR_TICK_VALUES_MODE_PROPERTY_NAME_STR, GO_TICK_LABEL_INTERPRETER_PROPERTY_NAME_STR,
+        GO_LABEL_HORIZONTAL_ALIGNMENT_PROPERTY_NAME_STR,
+        GO_TICK_LABEL_FORMAT_MODE_PROPERTY_NAME_STR, GO_SECONDARY_LABEL_FORMAT_PROPERTY_NAME_STR,
+        GO_SECONDARY_LABEL_FORMAT_MODE_PROPERTY_NAME_STR };
+    return names;
+}
 //=============================================================================
 GORuler::GORuler()
 {
@@ -60,21 +77,40 @@ GORuler::~GORuler() = default;
 std::wstring
 GORuler::getType()
 {
-    return (m_valueKind == RULER_VALUE_DATETIME) ? GO_PROPERTY_VALUE_DATETIME_RULER_STR
-                                                 : GO_PROPERTY_VALUE_NUMERIC_RULER_STR;
+    if (m_valueKind == RULER_VALUE_DATETIME) {
+        return GO_PROPERTY_VALUE_DATETIME_RULER_STR;
+    }
+    if (m_valueKind == RULER_VALUE_DURATION) {
+        return GO_PROPERTY_VALUE_DURATION_RULER_STR;
+    }
+    if (m_valueKind == RULER_VALUE_CATEGORICAL) {
+        return GO_PROPERTY_VALUE_CATEGORICAL_RULER_STR;
+    }
+    return GO_PROPERTY_VALUE_NUMERIC_RULER_STR;
 }
 //=============================================================================
 std::string
 GORuler::getClassName()
 {
-    return (m_valueKind == RULER_VALUE_DATETIME) ? GO_CLASS_NAME_DATETIME_RULER_STR
-                                                 : GO_CLASS_NAME_NUMERIC_RULER_STR;
+    if (m_valueKind == RULER_VALUE_DATETIME) {
+        return GO_CLASS_NAME_DATETIME_RULER_STR;
+    }
+    if (m_valueKind == RULER_VALUE_DURATION) {
+        return GO_CLASS_NAME_DURATION_RULER_STR;
+    }
+    if (m_valueKind == RULER_VALUE_CATEGORICAL) {
+        return GO_CLASS_NAME_CATEGORICAL_RULER_STR;
+    }
+    return GO_CLASS_NAME_NUMERIC_RULER_STR;
 }
 //=============================================================================
 void
 GORuler::setValueKind(int valueKind)
 {
-    m_valueKind = (valueKind == RULER_VALUE_DATETIME) ? RULER_VALUE_DATETIME : RULER_VALUE_NUMERIC;
+    m_valueKind = (valueKind == RULER_VALUE_DATETIME || valueKind == RULER_VALUE_DURATION
+                      || valueKind == RULER_VALUE_CATEGORICAL)
+        ? valueKind
+        : RULER_VALUE_NUMERIC;
     // Keeps Type in step with getType() so get(ruler,'Type') reports the current kind.
     GOStringProperty* typeProperty
         = static_cast<GOStringProperty*>(findProperty(GO_TYPE_PROPERTY_NAME_STR, false));
@@ -107,12 +143,12 @@ GORuler::constructProperties()
     registerProperty(new GOStringProperty, GO_FONT_NAME_PROPERTY_NAME_STR);
     registerProperty(new GOFontWeightProperty, GO_FONT_WEIGHT_PROPERTY_NAME_STR);
     registerProperty(new GOFontAngleProperty, GO_FONT_ANGLE_PROPERTY_NAME_STR);
-    registerProperty(new GOInOutProperty, GO_TICK_DIRECTION_PROPERTY_NAME_STR);
+    registerProperty(new GOTickDirectionProperty, GO_TICK_DIRECTION_PROPERTY_NAME_STR);
     registerProperty(new GOTwoVectorProperty, GO_TICK_LENGTH_PROPERTY_NAME_STR);
     // Shared parent axes state. The plotly export reads it from the ruler on the yyaxis path.
     registerProperty(new GOFontUnitsProperty, GO_FONT_UNITS_PROPERTY_NAME_STR);
     registerProperty(new GOScalarProperty, GO_LINE_WIDTH_PROPERTY_NAME_STR);
-    registerProperty(new GOInOutProperty, GO_TICK_DIR_PROPERTY_NAME_STR);
+    registerProperty(new GOTickDirectionProperty, GO_TICK_DIR_PROPERTY_NAME_STR);
     registerProperty(new GOColorProperty, GO_GRID_COLOR_PROPERTY_NAME_STR);
     registerProperty(new GOScalarProperty(0, 1), GO_GRID_ALPHA_PROPERTY_NAME_STR);
     registerProperty(new GOOnOffProperty, GO_BOX_PROPERTY_NAME_STR);
@@ -127,6 +163,25 @@ GORuler::constructProperties()
     // Power of ten shared by the tick labels: chosen by the axes, or given by the user.
     registerProperty(new GOScalarProperty, GO_EXPONENT_PROPERTY_NAME_STR);
     registerProperty(new GOAutoManualProperty, GO_EXPONENT_MODE_PROPERTY_NAME_STR);
+    registerProperty(new GOScalarProperty, GO_TICK_LABEL_ROTATION_PROPERTY_NAME_STR);
+    registerProperty(new GOAutoManualProperty, GO_TICK_LABEL_ROTATION_MODE_PROPERTY_NAME_STR);
+    registerProperty(new GOColorProperty, GO_TICK_LABEL_COLOR_PROPERTY_NAME_STR);
+    registerProperty(new GOOnOffProperty, GO_MINOR_TICK_PROPERTY_NAME_STR);
+    registerProperty(new GOVectorProperty, GO_MINOR_TICK_VALUES_PROPERTY_NAME_STR);
+    registerProperty(new GOAutoManualProperty, GO_MINOR_TICK_VALUES_MODE_PROPERTY_NAME_STR);
+    registerProperty(new GOAutoManualProperty, GO_TICK_DIRECTION_MODE_PROPERTY_NAME_STR);
+    registerProperty(new GOTextInterpreterProperty, GO_TICK_LABEL_INTERPRETER_PROPERTY_NAME_STR);
+    registerProperty(new GOAlignHorizProperty, GO_LABEL_HORIZONTAL_ALIGNMENT_PROPERTY_NAME_STR);
+    registerProperty(new GOOnOffProperty, GO_FONT_SMOOTHING_PROPERTY_NAME_STR);
+    registerProperty(new GOCallbackProperty, GO_LIMITS_CHANGED_FCN_PROPERTY_NAME_STR);
+    registerProperty(new GOHandleVisibilityProperty, GO_HANDLE_VISIBILITY_PROPERTY_NAME_STR);
+    registerProperty(new GOAutoManualProperty, GO_TICK_LABEL_FORMAT_MODE_PROPERTY_NAME_STR);
+    registerProperty(new GOStringProperty, GO_SECONDARY_LABEL_FORMAT_PROPERTY_NAME_STR);
+    registerProperty(new GOAutoManualProperty, GO_SECONDARY_LABEL_FORMAT_MODE_PROPERTY_NAME_STR);
+    // a serial day number, shown as a datetime by get
+    registerProperty(new GOArrayOfProperty, GO_REFERENCE_DATE_PROPERTY_NAME_STR);
+    // names of the categories a categorical ruler shows, from its parent axes
+    registerProperty(new GOStringVectorProperty(true), GO_CATEGORIES_PROPERTY_NAME_STR, false);
     sortProperties();
 }
 //=============================================================================
@@ -159,6 +214,27 @@ GORuler::setupDefaults()
     setStringDefault(GO_TICK_LABEL_FORMAT_PROPERTY_NAME_STR, L"");
     setScalarDoubleDefault(GO_EXPONENT_PROPERTY_NAME_STR, 0);
     setRestrictedStringDefault(GO_EXPONENT_MODE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_AUTO_STR);
+    setScalarDoubleDefault(GO_TICK_LABEL_ROTATION_PROPERTY_NAME_STR, 0);
+    setRestrictedStringDefault(
+        GO_TICK_LABEL_ROTATION_MODE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_AUTO_STR);
+    setThreeVectorDefault(GO_TICK_LABEL_COLOR_PROPERTY_NAME_STR, 0.129411764705882,
+        0.129411764705882, 0.129411764705882);
+    setRestrictedStringDefault(GO_MINOR_TICK_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR);
+    setRestrictedStringDefault(
+        GO_MINOR_TICK_VALUES_MODE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_AUTO_STR);
+    setRestrictedStringDefault(
+        GO_TICK_DIRECTION_MODE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_AUTO_STR);
+    setRestrictedStringDefault(
+        GO_TICK_LABEL_INTERPRETER_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_TEX_STR);
+    setRestrictedStringDefault(
+        GO_LABEL_HORIZONTAL_ALIGNMENT_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_CENTER_STR);
+    setRestrictedStringDefault(GO_FONT_SMOOTHING_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR);
+    setRestrictedStringDefault(GO_HANDLE_VISIBILITY_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR);
+    setRestrictedStringDefault(
+        GO_TICK_LABEL_FORMAT_MODE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_AUTO_STR);
+    setStringDefault(GO_SECONDARY_LABEL_FORMAT_PROPERTY_NAME_STR, L"");
+    setRestrictedStringDefault(
+        GO_SECONDARY_LABEL_FORMAT_MODE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_AUTO_STR);
 }
 //=============================================================================
 void
@@ -175,6 +251,8 @@ GORuler::linkToAxis(int64 axisHandle, int side, int axisKind)
     m_axisKind = axisKind;
     std::vector<int64> parent = { axisHandle };
     static_cast<GOGObjectsProperty*>(findProperty(GO_PARENT_PROPERTY_NAME_STR))->data(parent);
+    // the construction default is no user choice: a first TickLabelFormat set must see it unset
+    clearChanged(GO_TICK_LABEL_FORMAT_MODE_PROPERTY_NAME_STR);
 }
 //=============================================================================
 void
@@ -187,13 +265,46 @@ GORuler::updateState()
     if (!axis) {
         return;
     }
+    GOPolarAxes* polar = dynamic_cast<GOPolarAxes*>(axis);
+    // datetime, categorical and polar rulers are linear only
+    if (hasChanged(GO_SCALE_PROPERTY_NAME_STR)
+        && stringCheck(GO_SCALE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_LOG_STR)
+        && (m_valueKind == RULER_VALUE_DATETIME || m_valueKind == RULER_VALUE_CATEGORICAL
+            || (polar && (m_axisKind == RULER_AXIS_THETA || m_axisKind == RULER_AXIS_R)))) {
+        setRestrictedStringDefault(GO_SCALE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_LINEAR_STR);
+        clearChanged(GO_SCALE_PROPERTY_NAME_STR);
+        Error(L"Nelson:graphics:rulerLogScale", L"This ruler does not support a log scale.");
+    }
     bool changed = false;
-    for (const wchar_t* name : RULER_MAPPED_PROPERTIES) {
+    for (const wchar_t* name : rulerMappedPropertyNames()) {
         if (hasChanged(name)) {
-            axis->applyRulerSideProperty(m_axisKind, m_side, name, findProperty(name)->get());
+            if (polar && (m_axisKind == RULER_AXIS_THETA || m_axisKind == RULER_AXIS_R)) {
+                // a format given to a polar ruler replaces its automatic one
+                if (std::wstring(name) == GO_TICK_LABEL_FORMAT_PROPERTY_NAME_STR
+                    && !hasChanged(GO_TICK_LABEL_FORMAT_MODE_PROPERTY_NAME_STR)) {
+                    setRestrictedStringDefault(
+                        GO_TICK_LABEL_FORMAT_MODE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_MANUAL_STR);
+                }
+                polar->applyPolarRulerProperty(m_axisKind, name, findProperty(name)->get());
+            } else {
+                axis->applyRulerSideProperty(m_axisKind, m_side, name, findProperty(name)->get());
+            }
             clearChanged(name);
             changed = true;
         }
+    }
+    if (hasChanged(GO_VISIBLE_PROPERTY_NAME_STR)) {
+        // the label of a ruler follows its visibility
+        GOGObjectsProperty* lp
+            = static_cast<GOGObjectsProperty*>(findProperty(GO_LABEL_PROPERTY_NAME_STR, false));
+        GraphicsObject* label
+            = (lp && !lp->data().empty()) ? findGraphicsObject(lp->data()[0], false) : nullptr;
+        if (label) {
+            label->setRestrictedStringDefault(
+                GO_VISIBLE_PROPERTY_NAME_STR, findStringProperty(GO_VISIBLE_PROPERTY_NAME_STR));
+        }
+        clearChanged(GO_VISIBLE_PROPERTY_NAME_STR);
+        changed = true;
     }
     if (changed) {
         axis->updateState();
@@ -205,6 +316,26 @@ GORuler::updateState()
             }
         }
     }
+}
+//=============================================================================
+void
+GORuler::notifyLimitsChanged(
+    const std::vector<double>& oldLimits, const std::vector<double>& newLimits)
+{
+    GOCallbackProperty* callback = dynamic_cast<GOCallbackProperty*>(
+        findProperty(GO_LIMITS_CHANGED_FCN_PROPERTY_NAME_STR, false));
+    if (!callback || oldLimits == newLimits) {
+        return;
+    }
+    ArrayOf current = callback->get();
+    if (current.isEmpty()) {
+        return;
+    }
+    wstringVector fieldNames = { L"OldLimits", L"NewLimits" };
+    ArrayOfVector fieldValues;
+    fieldValues << ArrayOf::doubleRowVector(oldLimits);
+    fieldValues << ArrayOf::doubleRowVector(newLimits);
+    callback->pushEvent(this, L"LimitsChanged", L"LimitsChanged", fieldNames, fieldValues);
 }
 //=============================================================================
 } // namespace Nelson

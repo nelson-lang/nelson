@@ -21,12 +21,15 @@ xt = get(ax, 'XTick');
 assert_istrue(~isempty(xt));
 assert_istrue(all(diff(xt) > 0));
 xl = get(ax, 'XLim');
-assert_istrue(all(xt >= xl(1) - eps) & all(xt <= xl(2) + eps));
+assert_istrue(all(xt >= xl(1)) & all(xt <= xl(2)));
 labels = get(ax, 'XTickLabel');
 assert_isequal(class(labels), 'cell');
 assert_istrue(~isempty(labels));
-% converted serial numbers must match datenum of the datetime range
-assert_isequal(min(xt) >= datenum(2020, 1, 1) - 1, true);
+% ticks, limits and data read as datetime values
+assert_isequal(class(xt), 'datetime');
+assert_isequal(class(xl), 'datetime');
+assert_isequal(h.XData, t);
+assert_istrue(min(xt) >= datetime(2019, 12, 31));
 close(f);
 %=============================================================================
 % plot with datetime on the Y axis

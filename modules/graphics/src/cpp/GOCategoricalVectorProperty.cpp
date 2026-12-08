@@ -62,6 +62,16 @@ GOCategoricalVectorProperty::data(const std::vector<double>& m)
     GOVectorProperty::data(m);
 }
 //=============================================================================
+wstringVector
+GOCategoricalVectorProperty::categoryNames() const
+{
+    if (!_hasCategoricalValue || !isCategoricalValue(_categoricalValue)) {
+        return {};
+    }
+    ArrayOf names = _categoricalValue.field("categoryNames");
+    return names.isCell() ? names.asWideStringVector(false) : wstringVector();
+}
+//=============================================================================
 void
 GOCategoricalVectorProperty::categoricalValue(const ArrayOf& value)
 {
