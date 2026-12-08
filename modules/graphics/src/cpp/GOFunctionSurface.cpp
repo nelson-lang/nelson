@@ -27,8 +27,8 @@
 //=============================================================================
 namespace Nelson {
 //=============================================================================
-static ArrayOf
-makeGridData(indexType density, const std::vector<double>& range, bool xData)
+ArrayOf
+functionSurfaceGrid(indexType density, const std::vector<double>& range, bool xData)
 {
     double* dp = static_cast<double*>(ArrayOf::allocateArrayOf(NLS_DOUBLE, density * density));
     ArrayOf data(NLS_DOUBLE, Dimensions(density, density), dp);
@@ -41,6 +41,20 @@ makeGridData(indexType density, const std::vector<double>& range, bool xData)
         }
     }
     return data;
+}
+//=============================================================================
+ArrayOf
+singlePrecisionValues(const ArrayOf& values)
+{
+    ArrayOf source(values);
+    source.promoteType(NLS_DOUBLE);
+    const double* sp = static_cast<const double*>(source.dataPointer());
+    indexType count = source.elementCount();
+    double* dp = static_cast<double*>(ArrayOf::allocateArrayOf(NLS_DOUBLE, count));
+    for (indexType k = 0; k < count; ++k) {
+        dp[k] = static_cast<double>(static_cast<float>(sp[k]));
+    }
+    return ArrayOf(NLS_DOUBLE, source.dimensions(), dp);
 }
 //=============================================================================
 static void
@@ -120,8 +134,8 @@ evaluateSurfaceFunctionByPoint(FunctionDef* funcDef, const ArrayOf& xData, const
     return zData;
 }
 //=============================================================================
-static ArrayOf
-sampleSurfaceFunction(const ArrayOf& functionValue, const ArrayOf& xData, const ArrayOf& yData)
+ArrayOf
+sampleFunctionSurface(const ArrayOf& functionValue, const ArrayOf& xData, const ArrayOf& yData)
 {
     FunctionDef* funcDef = functionDefinitionFromProperty(functionValue);
     ArrayOf zData;
@@ -196,14 +210,22 @@ GOFunctionSurface::updateState()
         std::vector<double> xrange = findVectorDoubleProperty(GO_X_RANGE_PROPERTY_NAME_STR);
         std::vector<double> yrange = findVectorDoubleProperty(GO_Y_RANGE_PROPERTY_NAME_STR);
         if (density >= 2 && xrange.size() == 2 && yrange.size() == 2) {
-            ArrayOf xData = makeGridData(density, xrange, true);
-            ArrayOf yData = makeGridData(density, yrange, false);
-            ArrayOf zData = sampleSurfaceFunction(
+            ArrayOf xData = functionSurfaceGrid(density, xrange, true);
+            ArrayOf yData = functionSurfaceGrid(density, yrange, false);
+            ArrayOf zData = sampleFunctionSurface(
                 findArrayOfProperty(GO_FUNCTION_PROPERTY_NAME_STR), xData, yData);
             if (!zData.isEmpty()) {
+                xData = singlePrecisionValues(xData);
+                yData = singlePrecisionValues(yData);
+                zData = singlePrecisionValues(zData);
                 setArrayData(this, GO_X_DATA_PROPERTY_NAME_STR, xData);
                 setArrayData(this, GO_Y_DATA_PROPERTY_NAME_STR, yData);
                 setArrayData(this, GO_Z_DATA_PROPERTY_NAME_STR, zData);
+                // Automatic colours follow the new heights.
+                if (isAuto(GO_C_DATA_MODE_PROPERTY_NAME_STR)) {
+                    setArrayData(this, GO_C_DATA_PROPERTY_NAME_STR, zData);
+                }
+                invalidateGeometry();
             }
         }
     }
@@ -248,22 +270,28 @@ void
 GOFunctionSurface::paintMe(RenderInterface& gc)
 {
     GOSurface::paintMe(gc);
-    if (!stringCheck(GO_SHOW_CONTOURS_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR)) {
+    paintFunctionSurfaceContours(this, gc);
+}
+//=============================================================================
+void
+paintFunctionSurfaceContours(GraphicsObject* object, RenderInterface& gc)
+{
+    if (!object->stringCheck(GO_SHOW_CONTOURS_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR)) {
         return;
     }
-    ArrayOf zData(findArrayOfProperty(GO_Z_DATA_PROPERTY_NAME_STR));
+    ArrayOf zData(object->findArrayOfProperty(GO_Z_DATA_PROPERTY_NAME_STR));
     if (!zData.isNumeric() || zData.isEmpty()) {
         return;
     }
-    ArrayOf xData(findArrayOfProperty(GO_X_DATA_PROPERTY_NAME_STR));
-    ArrayOf yData(findArrayOfProperty(GO_Y_DATA_PROPERTY_NAME_STR));
+    ArrayOf xData(object->findArrayOfProperty(GO_X_DATA_PROPERTY_NAME_STR));
+    ArrayOf yData(object->findArrayOfProperty(GO_Y_DATA_PROPERTY_NAME_STR));
     xData.promoteType(NLS_DOUBLE);
     yData.promoteType(NLS_DOUBLE);
     zData.promoteType(NLS_DOUBLE);
     std::vector<double> levels = defaultContourLevels(zData);
     double zMin = ArrayOfMin(zData);
     for (double level : levels) {
-        selectContourLevelColor(this, gc, level);
+        selectContourLevelColor(object, gc, level);
         contourLineSet lines = generateContourLines(zData, level, xData, yData);
         for (const contourLine& line : lines) {
             for (size_t k = 1; k < line.size(); ++k) {

@@ -36,10 +36,11 @@ function varargout = fcontour(varargin)
   end
   h = gobjects(numel(functions), 1);
   for k = 1:numel(functions)
-    h(k) = __fcontour__('Parent', ax, 'Function', functions{k}, rangeProperties{:}, ...
+    h(k) = __fcontour__('Parent', ax, 'Function', functions{k}, ...
+      'DisplayName', graphicsFunctionDisplayName(functions{k}), rangeProperties{:}, ...
       styleProperties{:}, objectProperties{:});
   end
-  axis(ax, 'tight');
+  applyFunctionPlotLimitMethods(ax);
   if any(strcmp(nextPlot, {'replace', 'replaceall'}))
     ax.Box = 'on';
   end

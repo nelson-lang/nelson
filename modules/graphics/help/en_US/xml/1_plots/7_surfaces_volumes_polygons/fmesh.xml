@@ -15,9 +15,10 @@
   </syntax>
   <description>
     <p><b>fmesh</b> creates a <b>functionsurface</b> graphics object and displays a mesh for a function of two variables.</p>
-    <p>The function can be specified as <b>fun(x,y)</b>. A parametric surface can be specified with <b>funx(u,v)</b>, <b>funy(u,v)</b>, and <b>funz(u,v)</b>.</p>
+    <p>The function can be specified as <b>fun(x,y)</b>. A parametric surface can be specified with <b>funx(u,v)</b>, <b>funy(u,v)</b>, and <b>funz(u,v)</b>: it creates a <b>parameterizedfunctionsurface</b> object whose interval sets <b>URange</b> and <b>VRange</b> (see <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.parameterizedfunctionsurface.properties">parameterizedfunctionsurface properties</link>).</p>
     <p>The default range is <b>[-5 5 -5 5]</b>. A two-element interval applies to both x and y ranges.</p>
     <p>See <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.functionsurface.properties">functionsurface properties</link> for the complete property list.</p>
+    <p>The function is evaluated in double precision; the stored <b>XData</b>, <b>YData</b> and <b>ZData</b> are then rounded to single precision and kept as double values, so 0.098*x on [-5 5] gives a largest height of double(single(0.49)) and z limits of [-0.5 0.5].</p>
   </description>
   <examples>
     <example_item>
@@ -42,6 +43,9 @@
   <see_also>
     <see_also_item>
       <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.functionsurface.properties">functionsurface properties</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.parameterizedfunctionsurface.properties">parameterizedfunctionsurface properties</link>
     </see_also_item>
     <see_also_item><link linkend="${graphics}1_plots/7_surfaces_volumes_polygons/mesh">mesh</link></see_also_item>
     <see_also_item><link linkend="${graphics}1_plots/7_surfaces_volumes_polygons/fsurf">fsurf</link></see_also_item>

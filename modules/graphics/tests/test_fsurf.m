@@ -23,8 +23,8 @@ asserts.isequal(ax.XLim, [-2 2]);
 asserts.isequal(ax.YLim, [-3 3]);
 asserts.isequal(h.XRangeMode, 'manual');
 asserts.isequal(h.YRangeMode, 'manual');
-asserts.isequal(size(h.XData), [17 17]);
-asserts.isequal(size(h.YData), [17 17]);
-asserts.isequal(size(h.ZData), [17 17]);
+asserts.isequal(size(h.XData), [1 289]);
+asserts.isequal(size(h.YData), [1 289]);
+asserts.isequal(size(h.ZData), [1 289]);
 asserts.isequal(h.FaceColor, 'interp');
 %=============================================================================

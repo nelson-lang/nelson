@@ -29,6 +29,23 @@ public:
     updateState() override;
     std::vector<double>
     getLimits() override;
+    void
+    paintMe(RenderInterface& gc) override;
+    // The vertices of the curve drawn, its pieces separated by NaN: XData and YData as
+    // get reports them.
+    void
+    curveVertices(std::vector<double>& xs, std::vector<double>& ys) const;
+
+protected:
+    bool
+    resamplesCurveExtent() const override
+    {
+        return true;
+    }
+
+private:
+    void
+    fitAutomaticRanges();
 };
 //=============================================================================
 } // namespace Nelson

@@ -30,6 +30,15 @@ public:
     updateState() override;
     std::vector<double>
     getLimits() override;
+
+protected:
+    // True when the grids are sampled again over the extent of the zero level found on
+    // the first ones, along each dimension whose range is automatic.
+    virtual bool
+    resamplesCurveExtent() const
+    {
+        return false;
+    }
 };
 //=============================================================================
 } // namespace Nelson

@@ -18,6 +18,7 @@
     <p><b>fimplicit</b> échantillonne <b>fun(x,y)</b> et trace le contour de niveau zéro comme objet graphique <b>implicitfunctionline</b>.</p>
     <p>Quand un tableau de cellules de fonctions est fourni, un objet <b>implicitfunctionline</b> est créé pour chaque fonction et le tableau de handles retourne est un vecteur colonne.</p>
     <p>Voir <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.implicitfunctionline.properties">proprietes de implicitfunctionline</link> pour la liste complète des propriétés.</p>
+    <p>Les traces de fonctions gardent des limites d&apos;axes automatiques avec la methode &apos;tight&apos; : un nouvel intervalle deplace les limites ; un bout des limites serrees proche d&apos;une valeur ronde juste au-dela passe a cette valeur, comme pour fplot (y - sin(x) donne YLim [-1 1]). Les marqueurs sont dessines le long de chaque morceau de la courbe, jamais a moins de 1,6 fois MarkerSize : le premier point, puis chaque point au moins aussi loin du dernier marqueur, et le dernier point. MarkerSize, MarkerEdgeColor, MarkerFaceColor, MarkerMode, ColorMode, LineStyleMode et SeriesIndex sont acceptes en arguments nom-valeur.</p>
   </description>
   <examples>
     <example_item>

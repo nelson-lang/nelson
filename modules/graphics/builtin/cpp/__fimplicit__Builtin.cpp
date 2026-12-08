@@ -9,6 +9,7 @@
 //=============================================================================
 #include "__fimplicit__Builtin.hpp"
 #include "GOHelpers.hpp"
+#include "GOPropertyNames.hpp"
 #include "GOConstructorHelpers.hpp"
 #include "GOImplicitFunctionLine.hpp"
 //=============================================================================
@@ -20,7 +21,8 @@ ArrayOfVector
 __fimplicit__Builtin(int nLhs, const ArrayOfVector& argIn)
 {
     ArrayOfVector retval;
-    retval << graphicsObjectHandle(GOCommonConstructorHelper(new GOImplicitFunctionLine, argIn));
+    retval << graphicsObjectHandle(GOCommonConstructorHelper(new GOImplicitFunctionLine, argIn,
+        { GO_X_DATA_PROPERTY_NAME_STR, GO_Y_DATA_PROPERTY_NAME_STR, GO_Z_DATA_PROPERTY_NAME_STR }));
     return retval;
 }
 //=============================================================================

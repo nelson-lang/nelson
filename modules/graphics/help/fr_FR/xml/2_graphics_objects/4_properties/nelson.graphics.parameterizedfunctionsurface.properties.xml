@@ -1,0 +1,289 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>parameterizedfunctionsurface properties</keyword>
+  <short_description>Proprietes de l'objet graphique parameterizedfunctionsurface.</short_description>
+  <description>
+    <p>Cette page documente les propriétés visibles retournées par properties pour un objet graphique parameterizedfunctionsurface, cree par fsurf ou fmesh avec trois fonctions x(u, v), y(u, v) et z(u, v).</p>
+    <table>
+      <tr>
+        <th>Propriete</th>
+        <th>Action</th>
+        <th>Type et valeurs prises en charge</th>
+      </tr>
+      <tr>
+        <td><b>AmbientStrength</b></td>
+        <td>change la contribution de lumière ambiante utilisée pour les faces rendues.</td>
+        <td>Type: scalaire numérique. Valeurs prises en charge: scalaire fini de 0 a 1.</td>
+      </tr>
+      <tr>
+        <td><b>Annotation</b></td>
+        <td>met à jour les métadonnées d&apos;annotation utilisées par les outils interactifs et l&apos;inspection d&apos;objet.</td>
+        <td>Type: objet d&apos;annotation graphique ou handle vide. Valeurs prises en charge: objet d&apos;annotation associée à l&apos;objet graphique, ou handle graphique vide si aucune annotation n&apos;est attachée.</td>
+      </tr>
+      <tr>
+        <td><b>BeingDeleted</b></td>
+        <td>valeur calculée par Nelson; les opérations graphiques la mettent à jour.</td>
+        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'off', 'on'.</td>
+      </tr>
+      <tr>
+        <td><b>BusyAction</b></td>
+        <td>contrôle si un callback interrompant est mis en file ou annule.</td>
+        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'queue', 'cancel'.</td>
+      </tr>
+      <tr>
+        <td><b>ButtonDownFcn</b></td>
+        <td>s&apos;exécute quand l&apos;objet reçoit un événement bouton souris.</td>
+        <td>Type: callback value. Valeurs prises en charge: [], handle de fonction, vecteur de caractères, chaîne scalaire ou cellule callback.</td>
+      </tr>
+      <tr>
+        <td><b>Children</b></td>
+        <td>les opérations de parentage mettent le vecteur à jour.</td>
+        <td>Type: graphics object handle vector. Valeurs prises en charge: vecteur vide ou handles enfants.</td>
+      </tr>
+      <tr>
+        <td><b>ContextMenu</b></td>
+        <td>attache le menu utilisé par les actions de clic contextuel.</td>
+        <td>Type: graphics object handle scalar. Valeurs prises en charge: [] ou handle uicontextmenu.</td>
+      </tr>
+      <tr>
+        <td><b>CreateFcn</b></td>
+        <td>s&apos;exécute lors de la création de l&apos;objet.</td>
+        <td>Type: callback value. Valeurs prises en charge: [], handle de fonction, vecteur de caractères, chaîne scalaire ou cellule callback.</td>
+      </tr>
+      <tr>
+        <td><b>DataTipTemplate</b></td>
+        <td>met à jour le contenu utilisé par les bulles de données interactives.</td>
+        <td>Type: objet modèle de bulle de données ou handle vide. Valeurs prises en charge: objet modèle de bulle de données possédé par l&apos;objet graphique, ou handle graphique vide si les bulles ne sont pas configurées.</td>
+      </tr>
+      <tr>
+        <td><b>DeleteFcn</b></td>
+        <td>s&apos;exécute lors de la suppression de l&apos;objet.</td>
+        <td>Type: callback value. Valeurs prises en charge: [], handle de fonction, vecteur de caractères, chaîne scalaire ou cellule callback.</td>
+      </tr>
+      <tr>
+        <td><b>DiffuseStrength</b></td>
+        <td>change la contribution de lumière diffuse utilisée pour les faces rendues.</td>
+        <td>Type: scalaire numérique. Valeurs prises en charge: scalaire fini de 0 a 1.</td>
+      </tr>
+      <tr>
+        <td><b>DisplayName</b></td>
+        <td>Libelle de legende. fplot, fplot3, fimplicit, fcontour, fsurf, fmesh et fimplicit3 le definissent a la forme TeX de la fonction : noms et nombres entre accolades, * en espace, .^(...) en ^{...}, pi en {\pi}.</td>
+        <td>Type: valeur texte. Valeurs prises en charge: vecteur ligne de caractères ou chaîne scalaire.</td>
+      </tr>
+      <tr>
+        <td><b>EdgeColor</b></td>
+        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>Type: color value or color mode keyword. Valeurs prises en charge: 'red'/'r', 'green'/'g', 'blue'/'b', 'cyan'/'c', 'magenta'/'m', 'yellow'/'y', 'black'/'k', 'white'/'w', triplet RGB [r g b] avec valeurs dans [0,1], ou couleur hexadécimale '#RRGGBB'/'#RGB', 'none', 'flat', 'interp'.</td>
+      </tr>
+      <tr>
+        <td><b>FaceAlpha</b></td>
+        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>Type: numeric scalar or numeric array. Valeurs prises en charge: valeurs dans [0,1]; les tableaux doivent correspondre aux données rendues associées.</td>
+      </tr>
+      <tr>
+        <td><b>FaceColor</b></td>
+        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>Type: color value or color mode keyword. Valeurs prises en charge: 'red'/'r', 'green'/'g', 'blue'/'b', 'cyan'/'c', 'magenta'/'m', 'yellow'/'y', 'black'/'k', 'white'/'w', triplet RGB [r g b] avec valeurs dans [0,1], ou couleur hexadécimale '#RRGGBB'/'#RGB', 'none', 'flat', 'interp'.</td>
+      </tr>
+      <tr>
+        <td><b>HandleVisibility</b></td>
+        <td>contrôle si les fonctions de recherche de handles peuvent trouver l&apos;objet.</td>
+        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'on', 'off', 'callback'.</td>
+      </tr>
+      <tr>
+        <td><b>HitTest</b></td>
+        <td>inclut ou exclut l&apos;objet des tests de sélection souris.</td>
+        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'on', 'off'.</td>
+      </tr>
+      <tr>
+        <td><b>Interruptible</b></td>
+        <td>contrôle si un callback en cours peut être interrompu.</td>
+        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'on', 'off'.</td>
+      </tr>
+      <tr>
+        <td><b>LineStyle</b></td>
+        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: '-', '--', ':', '-.', 'none'.</td>
+      </tr>
+      <tr>
+        <td><b>LineWidth</b></td>
+        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>Type: scalaire numérique fini. Valeurs prises en charge: valeur supérieure ou égale à 0.</td>
+      </tr>
+      <tr>
+        <td><b>Marker</b></td>
+        <td>dessine un marqueur a chaque sommet de la grille.</td>
+        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'o', '+', '*', '.', 'x', '_', '|', 'square', 'diamond', '^', 'v', '&gt;', '&lt;', 'pentagram', 'hexagram', 'none'.</td>
+      </tr>
+      <tr>
+        <td><b>MarkerEdgeColor</b></td>
+        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>Type: valeur de couleur ou mot-clé de couleur de marqueur. Valeurs prises en charge: 'red'/'r', 'green'/'g', 'blue'/'b', 'cyan'/'c', 'magenta'/'m', 'yellow'/'y', 'black'/'k', 'white'/'w', triplet RGB [r g b] avec valeurs dans [0,1], ou couleur hexadécimale '#RRGGBB'/'#RGB', 'auto', 'none', 'flat'.</td>
+      </tr>
+      <tr>
+        <td><b>MarkerFaceColor</b></td>
+        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>Type: valeur de couleur ou mot-clé de couleur de marqueur. Valeurs prises en charge: 'red'/'r', 'green'/'g', 'blue'/'b', 'cyan'/'c', 'magenta'/'m', 'yellow'/'y', 'black'/'k', 'white'/'w', triplet RGB [r g b] avec valeurs dans [0,1], ou couleur hexadécimale '#RRGGBB'/'#RGB', 'auto', 'none', 'flat'.</td>
+      </tr>
+      <tr>
+        <td><b>MarkerSize</b></td>
+        <td>recalcule la géométrie, les limites ou la disposition.</td>
+        <td>Type: scalaire numérique fini. Valeurs prises en charge: valeur scalaire finie.</td>
+      </tr>
+      <tr>
+        <td><b>MeshDensity</b></td>
+        <td>change le nombre d'echantillons en u et en v et echantillonne de nouveau la surface.</td>
+        <td>Type: entier positif scalaire. Valeurs prises en charge: entier fini superieur ou egal a 2, 35 par defaut.</td>
+      </tr>
+      <tr>
+        <td><b>Parent</b></td>
+        <td>change le parent et met à jour Children sur les anciens et nouveaux parents.</td>
+        <td>Type: graphics object handle scalar. Valeurs prises en charge: handle parent valide pour la classe de l&apos;objet.</td>
+      </tr>
+      <tr>
+        <td><b>PickableParts</b></td>
+        <td>choisit quelles parties visibles ou invisibles peuvent recevoir les clics.</td>
+        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'visible', 'all', 'none'.</td>
+      </tr>
+      <tr>
+        <td><b>Selected</b></td>
+        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'on', 'off'.</td>
+      </tr>
+      <tr>
+        <td><b>SelectionHighlight</b></td>
+        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'on', 'off'.</td>
+      </tr>
+      <tr>
+        <td><b>ShowContours</b></td>
+        <td>affiche ou masque les lignes de contour associées à la surface fonctionnelle.</td>
+        <td>Type: valeur on/off. Valeurs prises en charge: 'on', 'off', true ou false.</td>
+      </tr>
+      <tr>
+        <td><b>SpecularColorReflectance</b></td>
+        <td>change la contribution de la couleur de l&apos;objet aux reflets spéculaires.</td>
+        <td>Type: scalaire numérique. Valeurs prises en charge: scalaire fini de 0 a 1.</td>
+      </tr>
+      <tr>
+        <td><b>SpecularExponent</b></td>
+        <td>change la netteté des reflets spéculaires dans les calculs d&apos;éclairage.</td>
+        <td>Type: scalaire numérique. Valeurs prises en charge: scalaire positif fini contrôlant la taille des reflets.</td>
+      </tr>
+      <tr>
+        <td><b>SpecularStrength</b></td>
+        <td>change l&apos;intensité des reflets spéculaires dans les calculs d&apos;éclairage.</td>
+        <td>Type: scalaire numérique. Valeurs prises en charge: scalaire fini de 0 a 1.</td>
+      </tr>
+      <tr>
+        <td><b>Tag</b></td>
+        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou identifiant d&apos;objet.</td>
+      </tr>
+      <tr>
+        <td><b>Type</b></td>
+        <td>Nelson calcule cette valeur; les operations graphiques la mettent a jour.</td>
+        <td>Type: texte en lecture seule. Valeurs prises en charge: 'parameterizedfunctionsurface'.</td>
+      </tr>
+      <tr>
+        <td><b>URange</b></td>
+        <td>definit l'intervalle d'echantillonnage en u et echantillonne de nouveau la surface; URangeMode passe a 'manual'.</td>
+        <td>Type: vecteur numerique a deux elements. Valeurs prises en charge: vecteur fini croissant [min max], [-5 5] par defaut.</td>
+      </tr>
+      <tr>
+        <td><b>URangeMode</b></td>
+        <td>'auto' utilise l'intervalle par defaut [-5 5]; 'manual' conserve l'intervalle affecte.</td>
+        <td>Type: mot-cle texte. Valeurs prises en charge: 'auto' ou 'manual'.</td>
+      </tr>
+      <tr>
+        <td><b>UserData</b></td>
+        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>Type: tableau Nelson. Valeurs prises en charge: toute valeur Nelson: [], tableaux numériques, texte, cellules, structures ou handles.</td>
+      </tr>
+      <tr>
+        <td><b>VRange</b></td>
+        <td>definit l'intervalle d'echantillonnage en v et echantillonne de nouveau la surface; VRangeMode passe a 'manual'.</td>
+        <td>Type: vecteur numerique a deux elements. Valeurs prises en charge: vecteur fini croissant [min max], [-5 5] par defaut.</td>
+      </tr>
+      <tr>
+        <td><b>VRangeMode</b></td>
+        <td>'auto' utilise l'intervalle par defaut [-5 5]; 'manual' conserve l'intervalle affecte.</td>
+        <td>Type: mot-cle texte. Valeurs prises en charge: 'auto' ou 'manual'.</td>
+      </tr>
+      <tr>
+        <td><b>Visible</b></td>
+        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'on', 'off'.</td>
+      </tr>
+      <tr>
+        <td><b>XData</b></td>
+        <td>Nelson la calcule a partir de XFunction sur la grille d'echantillonnage.</td>
+        <td>Type: vecteur ligne numerique. Valeurs prises en charge: les sommets echantillonnes, u variant le plus lentement et v le plus vite (MeshDensity^2 valeurs).</td>
+      </tr>
+      <tr>
+        <td><b>XFunction</b></td>
+        <td>echantillonne de nouveau la surface et rafraichit XData, YData et ZData.</td>
+        <td>Type: handle de fonction. Valeurs prises en charge: handle de fonction x = XFunction(u, v) evalue sur la grille d'echantillonnage u-v.</td>
+      </tr>
+      <tr>
+        <td><b>YData</b></td>
+        <td>Nelson la calcule a partir de YFunction sur la grille d'echantillonnage.</td>
+        <td>Type: vecteur ligne numerique. Valeurs prises en charge: les sommets echantillonnes, u variant le plus lentement et v le plus vite (MeshDensity^2 valeurs).</td>
+      </tr>
+      <tr>
+        <td><b>YFunction</b></td>
+        <td>echantillonne de nouveau la surface et rafraichit XData, YData et ZData.</td>
+        <td>Type: handle de fonction. Valeurs prises en charge: handle de fonction y = YFunction(u, v) evalue sur la grille d'echantillonnage u-v.</td>
+      </tr>
+      <tr>
+        <td><b>ZData</b></td>
+        <td>Nelson la calcule a partir de ZFunction sur la grille d'echantillonnage.</td>
+        <td>Type: vecteur ligne numerique. Valeurs prises en charge: les sommets echantillonnes, u variant le plus lentement et v le plus vite (MeshDensity^2 valeurs).</td>
+      </tr>
+      <tr>
+        <td><b>ZFunction</b></td>
+        <td>echantillonne de nouveau la surface et rafraichit XData, YData et ZData; les couleurs automatiques suivent les nouvelles hauteurs.</td>
+        <td>Type: handle de fonction. Valeurs prises en charge: handle de fonction z = ZFunction(u, v) evalue sur la grille d'echantillonnage u-v.</td>
+      </tr>
+    </table>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Créer l'objet graphique et lister ses propriétés.</example_item_description>
+      <example_item_data><![CDATA[f = figure('Visible', 'off');
+ax = axes('Parent', f);
+h = fsurf(ax, @(u, v) u .* cos(v), @(u, v) u .* sin(v), @(u, v) v);
+names = properties(h);
+close(f)]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}1_plots/7_surfaces_volumes_polygons/fsurf">fsurf</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}1_plots/7_surfaces_volumes_polygons/fmesh">fmesh</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}1_plots/3_contour_plots/fcontour">fcontour</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}1_plots/7_surfaces_volumes_polygons/fimplicit">fimplicit</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}1_plots/7_surfaces_volumes_polygons/fimplicit3">fimplicit3</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${handle}properties">properties</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${handle}get">get</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${handle}set">set</link>
+    </see_also_item>
+  </see_also>
+</xmldoc>

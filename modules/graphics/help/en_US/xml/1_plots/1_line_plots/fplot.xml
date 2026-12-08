@@ -54,6 +54,8 @@
     <p><b>fplot</b> samples functions over a finite range and plots the result as a function graphics object. The default range is [-5 5].</p>
     <p>For y = f(x), <b>fplot</b> returns a <b>functionline</b> object. For parametric curves, it returns a <b>parameterizedfunctionline</b> object.</p>
     <p>See <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.functionline.properties">functionline properties</link> and <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.parameterizedfunctionline.properties">parameterizedfunctionline properties</link> for the complete property lists.</p>
+    <p>The function plots keep automatic axes limits with the &apos;tight&apos; limit method: a new range moves the limits. An end of the tight limits that lies within 1 % of the extent from the next round value outside (the extent aligned on the power of ten below it) moves to that value: sin(2x) gets [-1 1], 0.98x over [-5 5] gets [-5 5]. Setting MeshDensity or the range samples the function again.</p>
+    <p>A function of x is sampled at MeshDensity evenly spaced points plus one point inside each interval, slightly off its middle; then the two intervals around each vertex where the curve turns by more than 0.1 radian (range and span of the values scaled to 1) are halved, up to ten times. Straight parts keep 2*MeshDensity-1 points, bends and corners get more.</p>
   </description>
   <examples>
     <example_item>

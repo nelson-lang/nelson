@@ -18,6 +18,7 @@
     <p><b>fimplicit</b> samples <b>fun(x,y)</b> and plots the zero contour as an <b>implicitfunctionline</b> graphics object.</p>
     <p>When a cell array of function handles is specified, one <b>implicitfunctionline</b> object is created for each function and the returned handle array is a column vector.</p>
     <p>See <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.implicitfunctionline.properties">implicitfunctionline properties</link> for the complete property list.</p>
+    <p>The function plots keep automatic axes limits with the &apos;tight&apos; limit method: a new range moves the limits; an end of the tight limits close to a round value just outside moves to it, as for fplot (y - sin(x) gives YLim [-1 1]). Markers are drawn along each piece of the curve no closer than 1.6 times MarkerSize: the first point, then each point at least that far from the last marker, and the last point. MarkerSize, MarkerEdgeColor, MarkerFaceColor, MarkerMode, ColorMode, LineStyleMode and SeriesIndex are accepted as name-value arguments.</p>
   </description>
   <examples>
     <example_item>

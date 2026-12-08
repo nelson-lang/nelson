@@ -74,7 +74,7 @@
       </tr>
       <tr>
         <td><b>CDataSource</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>stocke l'expression de l'espace de travail des donnees; conservee pour compatibilite, elle est sans effet (la liaison de donnees n'est pas prise en charge).</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
@@ -114,7 +114,7 @@
       </tr>
       <tr>
         <td><b>DisplayName</b></td>
-        <td>met à jour le libellé utilisé par les entrées de légende et l&apos;identification de l&apos;objet.</td>
+        <td>Libelle de legende. fplot, fplot3, fimplicit, fcontour, fsurf, fmesh et fimplicit3 le definissent a la forme TeX de la fonction : noms et nombres entre accolades, * en espace, .^(...) en ^{...}, pi en {\pi}.</td>
         <td>Type: valeur texte. Valeurs prises en charge: vecteur ligne de caractères ou chaîne scalaire.</td>
       </tr>
       <tr>
@@ -194,7 +194,7 @@
       </tr>
       <tr>
         <td><b>Marker</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>dessine un marqueur a chaque sommet de la grille.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'o', '+', '*', '.', 'x', '_', '|', 'square', 'diamond', '^', 'v', '&gt;', '&lt;', 'pentagram', 'hexagram', 'none'.</td>
       </tr>
       <tr>
@@ -214,7 +214,7 @@
       </tr>
       <tr>
         <td><b>MaxRenderedResolution</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>conservee pour compatibilite; elle est sans effet: les donnees sont dessinees en pleine resolution.</td>
         <td>Type: integer scalar or numeric vector. Valeurs prises en charge: entier fini, valeur numérique finie ou vecteur requis par la propriété.</td>
       </tr>
       <tr>
@@ -299,8 +299,8 @@
       </tr>
       <tr>
         <td><b>XData</b></td>
-        <td>remplace les données et recalcule les limites automatiques qui en dépendent.</td>
-        <td>Type: numeric, logical, categorical, string, vector, matrix, or table-derived data. Valeurs prises en charge: [] ou données de dimensions compatibles avec l&apos;objet rendu.</td>
+        <td>Nelson la calcule sur la grille d'echantillonnage; get renvoie les sommets sur une ligne.</td>
+        <td>Type: vecteur ligne numerique. Valeurs prises en charge: les sommets echantillonnes colonne par colonne, y variant le plus vite (MeshDensity^2 valeurs).</td>
       </tr>
       <tr>
         <td><b>XDataMode</b></td>
@@ -309,12 +309,12 @@
       </tr>
       <tr>
         <td><b>XDataSource</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>stocke l'expression de l'espace de travail des donnees; conservee pour compatibilite, elle est sans effet (la liaison de donnees n'est pas prise en charge).</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
         <td><b>XRange</b></td>
-        <td>change la plage d'échantillonnage et rééchantillonne la surface fonctionnelle.</td>
+        <td>definit l'intervalle d'echantillonnage en x ; un nouvel intervalle echantillonne de nouveau la fonction, couleurs comprises, et les limites automatiques des axes le suivent.</td>
         <td>Type: vecteur numérique à deux éléments. Valeurs prises en charge: vecteur fini croissant [min max].</td>
       </tr>
       <tr>
@@ -324,8 +324,8 @@
       </tr>
       <tr>
         <td><b>YData</b></td>
-        <td>remplace les données et recalcule les limites automatiques qui en dépendent.</td>
-        <td>Type: numeric, logical, categorical, string, vector, matrix, or table-derived data. Valeurs prises en charge: [] ou données de dimensions compatibles avec l&apos;objet rendu.</td>
+        <td>Nelson la calcule sur la grille d'echantillonnage; get renvoie les sommets sur une ligne.</td>
+        <td>Type: vecteur ligne numerique. Valeurs prises en charge: les sommets echantillonnes colonne par colonne, y variant le plus vite (MeshDensity^2 valeurs).</td>
       </tr>
       <tr>
         <td><b>YDataMode</b></td>
@@ -334,7 +334,7 @@
       </tr>
       <tr>
         <td><b>YDataSource</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>stocke l'expression de l'espace de travail des donnees; conservee pour compatibilite, elle est sans effet (la liaison de donnees n'est pas prise en charge).</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
@@ -349,12 +349,12 @@
       </tr>
       <tr>
         <td><b>ZData</b></td>
-        <td>remplace les données et recalcule les limites automatiques qui en dépendent.</td>
-        <td>Type: numeric, logical, categorical, string, vector, matrix, or table-derived data. Valeurs prises en charge: [] ou données de dimensions compatibles avec l&apos;objet rendu.</td>
+        <td>Nelson la calcule sur la grille d'echantillonnage; get renvoie les sommets sur une ligne.</td>
+        <td>Type: vecteur ligne numerique. Valeurs prises en charge: les sommets echantillonnes colonne par colonne, y variant le plus vite (MeshDensity^2 valeurs).</td>
       </tr>
       <tr>
         <td><b>ZDataSource</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>stocke l'expression de l'espace de travail des donnees; conservee pour compatibilite, elle est sans effet (la liaison de donnees n'est pas prise en charge).</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
     </table>

@@ -21,10 +21,21 @@ function varargout = fsurf(varargin)
   if ~isnumeric(meshDensity) || ~isscalar(meshDensity) || meshDensity < 2 || meshDensity ~= fix(meshDensity)
     error('Nelson:graphics:invalidMeshDensity', 'MeshDensity must be a positive integer greater than one.');
   end
+  if iscell(fun)
+    h = parameterizedFunctionSurface(ax, fun, xrange, yrange, xrangeSet, yrangeSet, meshDensity, propertiesList);
+    if nargout > 0
+      varargout{1} = h;
+    end
+    return
+  end
   x = linspace(xrange(1), xrange(2), meshDensity);
   y = linspace(yrange(1), yrange(2), meshDensity);
   [X, Y] = meshgrid(x, y);
   Z = evaluateFunctionSurface(fun, X, Y);
+  % sampled in double, stored rounded to single precision
+  X = double(single(X));
+  Y = double(single(Y));
+  Z = double(single(Z));
   rangeProperties = {};
   if xrangeSet
     rangeProperties = [rangeProperties, {'XRange', xrange}];
@@ -32,11 +43,11 @@ function varargout = fsurf(varargin)
   if yrangeSet
     rangeProperties = [rangeProperties, {'YRange', yrange}];
   end
-  h = __fsurf__('Parent', ax, 'Function', fun, rangeProperties{:}, 'MeshDensity', ...
+  h = __fsurf__('Parent', ax, 'Function', fun, 'DisplayName', graphicsFunctionDisplayName(fun), ...
+    rangeProperties{:}, 'MeshDensity', ...
     meshDensity, 'XData', X, 'YData', Y, 'ZData', Z, propertiesList{:});
   view(ax, 3);
-  xlim(ax, xrange);
-  ylim(ax, yrange);
+  applyFunctionPlotLimitMethods(ax);
   grid(ax, 'on');
   if nargout > 0
     varargout{1} = h;
@@ -49,6 +60,11 @@ function [fun, xrange, yrange, meshDensity, xrangeSet, yrangeSet, propertiesList
   end
   fun = args{1};
   args = args(2:end);
+  if numel(args) >= 2 && isa(fun, 'function_handle') && isa(args{1}, 'function_handle') && isa(args{2}, 'function_handle')
+    % x(u, v), y(u, v), z(u, v)
+    fun = {fun, args{1}, args{2}};
+    args = args(3:end);
+  end
   xrange = [-5 5];
   yrange = [-5 5];
   xrangeSet = false;
@@ -93,6 +109,23 @@ function [fun, xrange, yrange, meshDensity, xrangeSet, yrangeSet, propertiesList
     end
   end
   propertiesList = args;
+end
+%=============================================================================
+function h = parameterizedFunctionSurface(ax, functions, urange, vrange, urangeSet, vrangeSet, meshDensity, propertiesList)
+  rangeProperties = {};
+  if urangeSet
+    rangeProperties = [rangeProperties, {'URange', urange}];
+  end
+  if vrangeSet
+    rangeProperties = [rangeProperties, {'VRange', vrange}];
+  end
+  h = __parameterizedfunctionsurface__('Parent', ax, 'XFunction', functions{1}, ...
+    'YFunction', functions{2}, 'ZFunction', functions{3}, ...
+    'DisplayName', graphicsFunctionDisplayName(functions, false), rangeProperties{:}, ...
+    'MeshDensity', meshDensity, propertiesList{:});
+  view(ax, 3);
+  applyFunctionPlotLimitMethods(ax);
+  grid(ax, 'on');
 end
 %=============================================================================
 function Z = evaluateFunctionSurface(fun, X, Y)

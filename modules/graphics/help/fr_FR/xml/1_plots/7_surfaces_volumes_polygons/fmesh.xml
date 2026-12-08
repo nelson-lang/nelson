@@ -15,9 +15,10 @@
   </syntax>
   <description>
     <p><b>fmesh</b> crée un objet graphique <b>functionsurface</b> et affiche un maillage pour une fonction de deux variables.</p>
-    <p>La fonction peut être indiquée sous la forme <b>fun(x,y)</b>. Une surface paramétrique peut être indiquée avec <b>funx(u,v)</b>, <b>funy(u,v)</b> et <b>funz(u,v)</b>.</p>
+    <p>La fonction peut être indiquée sous la forme <b>fun(x,y)</b>. Une surface paramétrique peut être indiquée avec <b>funx(u,v)</b>, <b>funy(u,v)</b> et <b>funz(u,v)</b>: elle cree un objet <b>parameterizedfunctionsurface</b> dont l'intervalle definit <b>URange</b> et <b>VRange</b> (voir <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.parameterizedfunctionsurface.properties">proprietes de parameterizedfunctionsurface</link>).</p>
     <p>L'intervalle par défaut est <b>[-5 5 -5 5]</b>. Un intervalle a deux éléments s'applique aux plages x et y.</p>
     <p>Voir <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.functionsurface.properties">proprietes de functionsurface</link> pour la liste complète des propriétés.</p>
+    <p>La fonction est evaluee en double precision; les valeurs <b>XData</b>, <b>YData</b> et <b>ZData</b> stockees sont ensuite arrondies en simple precision et gardees en double: 0.098*x sur [-5 5] donne une hauteur maximale de double(single(0.49)) et des limites z de [-0.5 0.5].</p>
   </description>
   <examples>
     <example_item>
@@ -42,6 +43,9 @@
   <see_also>
     <see_also_item>
       <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.functionsurface.properties">proprietes de functionsurface</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.parameterizedfunctionsurface.properties">proprietes de parameterizedfunctionsurface</link>
     </see_also_item>
     <see_also_item><link linkend="${graphics}1_plots/7_surfaces_volumes_polygons/mesh">mesh</link></see_also_item>
     <see_also_item><link linkend="${graphics}1_plots/7_surfaces_volumes_polygons/fsurf">fsurf</link></see_also_item>
