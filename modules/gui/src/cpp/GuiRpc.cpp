@@ -649,6 +649,8 @@ GuiRpc::ensureGraphicsBridge()
         = reinterpret_cast<SetFigureSizeFn>(get_function(handle, "nlsWebGuiSetFigureSize"));
     m_isFigureSizeFn
         = reinterpret_cast<IsFigureSizeFn>(get_function(handle, "nlsWebGuiIsFigureSize"));
+    m_isFigureVisibleFn
+        = reinterpret_cast<IsFigureVisibleFn>(get_function(handle, "nlsWebGuiIsFigureVisible"));
     m_setRendererInfoFn
         = reinterpret_cast<SetRendererInfoFn>(get_function(handle, "nlsWebGuiSetRendererInfo"));
     m_uiControlActionFn

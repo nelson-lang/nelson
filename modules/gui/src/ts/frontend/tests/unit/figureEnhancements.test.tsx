@@ -82,6 +82,32 @@ it('places an accessible data tip beside the selected sample without adding it t
     root.render(<FigureInspection objects={objects} width={400} height={300} point={null} />)
   );
   expect(host.childElementCount).toBe(0);
+  // rows set on the DataTipTemplate replace the X/Y/Z line
+  const rows = [
+    { label: 'X', value: '5.00' },
+    { label: 'Speed', value: '2.25' },
+  ];
+  act(() =>
+    root.render(
+      <FigureInspection
+        objects={objects}
+        width={400}
+        height={300}
+        point={{
+          found: true,
+          objectHandle: 10,
+          index: 2,
+          position: [5, 6, 7],
+          pixel: [50, 50],
+          rows,
+        }}
+      />
+    )
+  );
+  const rowsTip = host.querySelector<HTMLElement>('[role=status]')!;
+  expect(rowsTip.textContent).toContain('X 5.00');
+  expect(rowsTip.textContent).toContain('Speed 2.25');
+  expect(rowsTip.textContent).not.toContain('Y 6');
 });
 //=============================================================================
 it('distinguishes a single legend click from isolation and cancels pending clicks on unmount', () => {

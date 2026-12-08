@@ -15,10 +15,72 @@
 #include "GOHelpers.hpp"
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
+#include "characters_encoding.hpp"
+#include <cmath>
+#include <utility>
 //=============================================================================
 namespace Nelson {
 //=============================================================================
 namespace {
+    // [xmin xmax ymin ymax] a bounded pan or zoom keeps the view in (NaN when not set),
+    // or nothing when the gesture is not bounded.
+    nlohmann::json
+    navigationBounds(GraphicsObject* axis, const char* boundedOption)
+    {
+        ArrayOf bounded = axesInteractionOption(axis, boundedOption);
+        if (!bounded.isRowVectorCharacterArray() || bounded.asWideString() != L"on") {
+            return nullptr;
+        }
+        nlohmann::json bounds = nlohmann::json::array();
+        bool any = false;
+        for (const char* name : { "OuterXLimits", "OuterYLimits" }) {
+            ArrayOf limits = axesInteractionOption(axis, name);
+            std::vector<double> values;
+            if (limits.isNumeric() && limits.elementCount() == 2) {
+                limits.promoteType(NLS_DOUBLE);
+                const auto* data = static_cast<const double*>(limits.dataPointer());
+                values = { data[0], data[1] };
+            }
+            const bool set = values.size() == 2 && values[1] > values[0];
+            any = any || set;
+            bounds.push_back(set ? values[0] : std::nan(""));
+            bounds.push_back(set ? values[1] : std::nan(""));
+        }
+        return any ? bounds : nlohmann::json(nullptr);
+    }
+    //=============================================================================
+    // Dimensions a pan or zoom changes and the outer limits that bound them, when they
+    // differ from a free navigation in x, y and z.
+    nlohmann::json
+    axesNavigationJson(GraphicsObject* axis)
+    {
+        nlohmann::json navigation = nlohmann::json::object();
+        ArrayOf dimensions = axesInteractionOption(axis, "LimitsDimensions");
+        std::wstring text = L"xyz";
+        if (dimensions.isRowVectorCharacterArray() || dimensions.isScalarStringArray()) {
+            text = dimensions.asWideString();
+        }
+        if (text.find(L'x') == std::wstring::npos || text.find(L'y') == std::wstring::npos
+            || text.find(L'z') == std::wstring::npos) {
+            navigation["dimensions"] = wstring_to_utf8(text);
+        }
+        nlohmann::json pan = navigationBounds(axis, "PanLimitsBounded");
+        if (!pan.is_null()) {
+            navigation["panBounds"] = pan;
+        }
+        nlohmann::json zoom = navigationBounds(axis, "ZoomLimitsBounded");
+        if (!zoom.is_null()) {
+            navigation["zoomBounds"] = zoom;
+        }
+        if (navigation.empty()) {
+            return nullptr;
+        }
+        if (!navigation.contains("dimensions")) {
+            navigation["dimensions"] = wstring_to_utf8(text);
+        }
+        return navigation;
+    }
+    //=============================================================================
     // True when the first `count` doubles from `values` are not all equal. A
     // plot whose z coordinates are constant lies in a single plane, so it is 2D
     // (e.g. area/fill draw a flat patch with a constant z) and not rotatable.
@@ -97,6 +159,25 @@ namespace {
                 if (axisDefaultInteractivityOff(axis)) {
                     entry["interactive"] = false;
                 }
+                // InteractionOptions turn single gestures off.
+                for (const auto& [option, key] :
+                    { std::pair<const char*, const char*> { "PanSupported", "pan" },
+                        { "ZoomSupported", "zoom" }, { "RotateSupported", "rotate" },
+                        { "DatatipsSupported", "datatips" } }) {
+                    if (!axisInteractionSupported(axis, option)) {
+                        entry[key] = false;
+                    }
+                }
+                // RotateIndicator 'azimuthelevation': the view is shown while rotating.
+                const ArrayOf indicator = axesInteractionOption(axis, "RotateIndicator");
+                if ((indicator.isRowVectorCharacterArray() || indicator.isScalarStringArray())
+                    && indicator.asWideString() == L"azimuthelevation") {
+                    entry["rotateIndicator"] = true;
+                }
+                nlohmann::json navigation = axesNavigationJson(axis);
+                if (!navigation.is_null()) {
+                    entry["navigation"] = std::move(navigation);
+                }
                 axes.push_back(std::move(entry));
             }
             return;
@@ -160,6 +241,29 @@ appendWebFigureAxesMetadata(GOFigure* figure, int width, int height, nlohmann::j
     if (callback && !callback->get().isEmpty()) {
         result["hasScrollWheelCallback"] = true;
     }
+}
+//=============================================================================
+ArrayOf
+axesInteractionOption(GraphicsObject* axis, const char* name)
+{
+    GOGenericProperty* property
+        = axis ? axis->findProperty(GO_INTERACTION_OPTIONS_PROPERTY_NAME_STR, false) : nullptr;
+    if (property == nullptr) {
+        return {};
+    }
+    try {
+        ArrayOf options = property->get();
+        if (options.isClassType() && options.isScalar()) {
+            ArrayOf value = options.field(name);
+            if (value.isClassType() && value.classType() == "nelson.lang.OnOffSwitchState") {
+                value = value.field("Name");
+            }
+            return value;
+        }
+    } catch (...) {
+        // an option this kind of axes does not have
+    }
+    return {};
 }
 //=============================================================================
 } // namespace Nelson

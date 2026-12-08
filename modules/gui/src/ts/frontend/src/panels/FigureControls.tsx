@@ -7,13 +7,23 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-import { memo, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { memo, useEffect, useRef, useState, type CSSProperties, type HTMLAttributes } from 'react';
 import type { MenuNode, TreeNode, UIControl } from '../rpc/types';
 import { ContextMenuPopup } from './FigureMenuBar';
 import { buttonIconUrl } from './buttonIcon';
 import { buttonLabelPlacement } from './buttonLabelPlacement';
 import { controlToSvg } from './figureSvg';
+import { TABLE_CHECK_BOX_SIZE, tableCheckBoxOffset, tableCheckBoxSvg } from './tableCheckBox';
 import { FigureSliderControl } from './FigureSliderControl';
+import {
+  controlClipPath,
+  scrollBarLayout,
+  scrollBarsAtRest,
+  scrollBarsSvg,
+  scrollTargetAt,
+  scrolledLocation,
+  type ScrollRect,
+} from './figureScroll';
 //=============================================================================
 type ContextState = { items: MenuNode[]; x: number; y: number };
 function TreeNodes({
@@ -21,27 +31,34 @@ function TreeNodes({
   selected,
   onSelect,
   onToggle,
+  onCheck,
+  onRename,
 }: {
   nodes: TreeNode[];
   selected: number | null;
   onSelect: (handle: number) => void;
   onToggle: (handle: number, expanded: boolean) => void;
+  // checkbox tree only: the user checked or unchecked the box of a node
+  onCheck?: (handle: number, checked: boolean) => void;
+  // Editable tree only: the user typed a new text for a node
+  onRename?: (handle: number, text: string) => void;
 }): JSX.Element {
+  const checkBox = (n: TreeNode): JSX.Element | null =>
+    onCheck && n.handle != null ? (
+      <input
+        type="checkbox"
+        aria-label={n.text}
+        checked={n.checked === true}
+        ref={(el) => {
+          if (el) el.indeterminate = n.checked === 'mixed';
+        }}
+        style={{ margin: '0 2px 0 0', verticalAlign: 'middle' }}
+        onClick={(e) => e.stopPropagation()}
+        onChange={(e) => onCheck(n.handle as number, e.target.checked)}
+      />
+    ) : null;
   const label = (n: TreeNode): JSX.Element => (
-    <span
-      style={{
-        cursor: 'pointer',
-        padding: '0 4px',
-        borderRadius: 2,
-        background: n.handle != null && n.handle === selected ? '#cde3ff' : 'transparent',
-      }}
-      onClick={(e) => {
-        e.stopPropagation();
-        if (n.handle != null) onSelect(n.handle);
-      }}
-    >
-      {n.text}
-    </span>
+    <TreeNodeLabel node={n} selected={selected} onSelect={onSelect} onRename={onRename} />
   );
   return (
     <ul style={{ listStyle: 'none', margin: 0, paddingLeft: 16 }}>
@@ -56,20 +73,88 @@ function TreeNodes({
                 if (n.handle != null && open !== (n.expanded === true)) onToggle(n.handle, open);
               }}
             >
-              <summary style={{ cursor: 'pointer' }}>{label(n)}</summary>
+              <summary style={{ cursor: 'pointer' }}>
+                {checkBox(n)}
+                {label(n)}
+              </summary>
               <TreeNodes
                 nodes={n.children}
                 selected={selected}
                 onSelect={onSelect}
                 onToggle={onToggle}
+                onCheck={onCheck}
+                onRename={onRename}
               />
             </details>
           ) : (
-            label(n)
+            <>
+              {checkBox(n)}
+              {label(n)}
+            </>
           )}
         </li>
       ))}
     </ul>
+  );
+}
+//=============================================================================
+// The text of a tree node; in an Editable tree a double-click opens it for typing,
+// Enter (or leaving the box) keeps the new text and Escape drops it.
+function TreeNodeLabel({
+  node,
+  selected,
+  onSelect,
+  onRename,
+}: {
+  node: TreeNode;
+  selected: number | null;
+  onSelect: (handle: number) => void;
+  onRename?: (handle: number, text: string) => void;
+}): JSX.Element {
+  const [editing, setEditing] = useState(false);
+  const handle = node.handle;
+  if (editing && onRename && handle != null) {
+    const finish = (text: string | null) => {
+      setEditing(false);
+      if (text !== null && text !== node.text) onRename(handle, text);
+    };
+    return (
+      <input
+        aria-label={node.text}
+        defaultValue={node.text}
+        autoFocus
+        style={{ font: 'inherit', padding: '0 3px', width: '70%' }}
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => {
+          e.stopPropagation();
+          if (e.key === 'Enter') finish(e.currentTarget.value);
+          else if (e.key === 'Escape') finish(null);
+        }}
+        onBlur={(e) => finish(e.currentTarget.value)}
+      />
+    );
+  }
+  return (
+    <span
+      style={{
+        cursor: 'pointer',
+        padding: '0 4px',
+        borderRadius: 2,
+        background: handle != null && handle === selected ? '#cde3ff' : 'transparent',
+      }}
+      onClick={(e) => {
+        e.stopPropagation();
+        if (handle != null) onSelect(handle);
+      }}
+      onDoubleClick={(e) => {
+        if (!onRename || handle == null) return;
+        e.preventDefault();
+        e.stopPropagation();
+        setEditing(true);
+      }}
+    >
+      {node.text}
+    </span>
   );
 }
 //=============================================================================
@@ -99,6 +184,16 @@ function TreeControl({
           onAction(c, 0, String(handle));
         }}
         onToggle={(handle, expanded) => onAction(c, expanded ? 1 : -1, String(handle))}
+        onCheck={
+          c.data?.checkbox
+            ? (handle, checked) => onAction(c, checked ? 2 : -2, String(handle))
+            : undefined
+        }
+        onRename={
+          c.data?.editableNodes && c.enabled
+            ? (handle, text) => onAction(c, 3, JSON.stringify({ node: handle, text }))
+            : undefined
+        }
       />
     </div>
   );
@@ -113,6 +208,192 @@ function buttonIconBackground(c: UIControl): CSSProperties {
 }
 //=============================================================================
 type ActionHandler = (control: UIControl, value: number, text: string) => void;
+//=============================================================================
+// uiimage ScaleMethod as CSS object-fit
+const IMAGE_FIT: Record<string, CSSProperties['objectFit']> = {
+  fit: 'contain',
+  fill: 'cover',
+  none: 'none',
+  scaledown: 'scale-down',
+  scaleup: 'contain',
+  stretch: 'fill',
+};
+//=============================================================================
+// Opens the URL of a uiimage / uihyperlink in a new browser tab.
+function openControlUrl(url: string | undefined): void {
+  if (url) window.open(url, '_blank', 'noopener');
+}
+//=============================================================================
+function ImageControl({
+  c,
+  box,
+  onAction,
+}: {
+  c: UIControl;
+  box: CSSProperties;
+  onAction: ActionHandler;
+}): JSX.Element {
+  const src = c.data?.src || buttonIconUrl(c.icon) || '';
+  const x = c.hAlign === 'left' ? 'left' : c.hAlign === 'right' ? 'right' : 'center';
+  const y = c.vAlign === 'top' ? 'top' : c.vAlign === 'bottom' ? 'bottom' : 'center';
+  return (
+    <div
+      title={c.tooltip || undefined}
+      style={{ ...box, cursor: c.data?.url ? 'pointer' : undefined }}
+      onClick={() => {
+        if (!c.enabled) return;
+        openControlUrl(c.data?.url);
+        onAction(c, 0, '');
+      }}
+    >
+      {src ? (
+        <img
+          src={src}
+          alt={c.text}
+          draggable={false}
+          style={{
+            display: 'block',
+            width: '100%',
+            height: '100%',
+            objectFit: IMAGE_FIT[c.data?.scaleMethod ?? 'fit'] ?? 'contain',
+            objectPosition: `${x} ${y}`,
+            opacity: c.enabled ? 1 : 0.5,
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}
+//=============================================================================
+function HyperlinkControl({
+  c,
+  box,
+  onAction,
+}: {
+  c: UIControl;
+  box: CSSProperties;
+  onAction: ActionHandler;
+}): JSX.Element {
+  return (
+    <div
+      title={c.tooltip || undefined}
+      style={{
+        ...box,
+        display: 'flex',
+        alignItems:
+          c.vAlign === 'top' ? 'flex-start' : c.vAlign === 'bottom' ? 'flex-end' : 'center',
+        justifyContent: flexAlign(c.hAlign),
+        textAlign: textAlign(c.hAlign),
+        whiteSpace: c.data?.wordWrap ? 'normal' : 'nowrap',
+        overflow: 'hidden',
+        cursor: c.enabled ? 'pointer' : 'default',
+        opacity: c.enabled ? 1 : 0.5,
+      }}
+      onClick={() => {
+        if (!c.enabled) return;
+        openControlUrl(c.data?.url);
+        onAction(c, 0, '');
+      }}
+    >
+      <span style={{ textDecoration: 'underline' }}>{c.text}</span>
+    </div>
+  );
+}
+//=============================================================================
+// 'rgb(r,g,b)' as '#rrggbb', the format of an <input type="color">
+function cssColorToHex(css: string): string {
+  const m = /rgb\((\d+),(\d+),(\d+)\)/.exec(css.replace(/\s+/g, ''));
+  if (!m) return '#000000';
+  return (
+    '#' +
+    [m[1], m[2], m[3]].map((v) => Math.min(255, Number(v)).toString(16).padStart(2, '0')).join('')
+  );
+}
+//=============================================================================
+// uicolorpicker: a swatch over a native color input. The value is sent once the
+// picker commits it ('change'), not while it is dragged.
+function ColorPickerControl({
+  c,
+  box,
+  onAction,
+}: {
+  c: UIControl;
+  box: CSSProperties;
+  onAction: ActionHandler;
+}): JSX.Element {
+  const input = useRef<HTMLInputElement>(null);
+  const latest = useRef({ c, onAction });
+  latest.current = { c, onAction };
+  useEffect(() => {
+    const element = input.current;
+    if (!element) return undefined;
+    const commit = () => latest.current.onAction(latest.current.c, 0, element.value);
+    element.addEventListener('change', commit);
+    return () => element.removeEventListener('change', commit);
+  }, []);
+  useEffect(() => {
+    if (input.current) input.current.value = cssColorToHex(c.text);
+  }, [c.text]);
+  const iconUrl = buttonIconUrl(c.icon);
+  const side = Math.max(0, c.h - 4);
+  return (
+    <label
+      title={c.tooltip || undefined}
+      style={{
+        ...box,
+        border: '1px solid rgb(125,125,125)',
+        borderRadius: 3,
+        cursor: c.enabled ? 'pointer' : 'default',
+        opacity: c.enabled ? 1 : 0.5,
+      }}
+    >
+      {iconUrl ? (
+        <img
+          src={iconUrl}
+          alt=""
+          draggable={false}
+          style={{ position: 'absolute', left: 2, top: 2, width: side, height: side }}
+        />
+      ) : (
+        <span
+          style={{
+            position: 'absolute',
+            left: 2,
+            top: 2,
+            width: side,
+            height: side,
+            background: c.text,
+            border: '1px solid rgb(125,125,125)',
+            boxSizing: 'border-box',
+          }}
+        />
+      )}
+      <svg
+        width="6"
+        height="3"
+        style={{ position: 'absolute', left: c.w - 11, top: c.h / 2 - 2.5 }}
+        aria-hidden="true"
+      >
+        <path d="M0 0h6l-3 3z" fill="rgb(97,97,97)" />
+      </svg>
+      <input
+        ref={input}
+        type="color"
+        defaultValue={cssColorToHex(c.text)}
+        disabled={!c.enabled}
+        style={{
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          width: '100%',
+          height: '100%',
+          opacity: 0,
+          cursor: c.enabled ? 'pointer' : 'default',
+        }}
+      />
+    </label>
+  );
+}
 function KnobControl({
   c,
   box,
@@ -194,6 +475,7 @@ function TableControl({
   const numberedRows = c.data?.numberedRows ?? false;
   const styles = c.data?.styles ?? [];
   const cellStyles = c.data?.cellStyles ?? [];
+  const checks = c.data?.checks ?? [];
   // Headers follow the figure theme; the empty area takes the first row color.
   const headerColor = c.data?.headerColor || 'rgb(245,245,245)';
   const headerTextColor = c.data?.headerTextColor || 'rgb(33,33,33)';
@@ -247,12 +529,53 @@ function TableControl({
   // A cell edit carries its coordinates through the text channel as JSON.
   const sendEdit = (row: number, col: number, value: string) =>
     onAction(c, 0, JSON.stringify({ row, col, value }));
+  // ColumnSortable: a click on a header sorts the rows by its column, then reverses them.
+  const sortable = c.data?.sortable ?? [];
+  const sortColumn = c.data?.sortColumn ?? -1;
+  const sortArrow = c.data?.sortAscending === false ? '\u25BC' : '\u25B2';
+  const headerSort = (i: number): HTMLAttributes<HTMLDivElement> =>
+    c.enabled && sortable[i] ? { onClick: () => onAction(c, 0, JSON.stringify({ sort: i })) } : {};
+  // ColumnRearrangeable: a header dropped on another one moves its column there.
+  const rearrangeable = (c.data?.rearrangeable ?? false) && c.enabled;
+  const order = c.data?.columnOrder ?? [];
+  const dragged = useRef<number | null>(null);
+  const headerDrag = (i: number): HTMLAttributes<HTMLDivElement> =>
+    rearrangeable && i < order.length
+      ? {
+          draggable: true,
+          onDragStart: (e) => {
+            dragged.current = i;
+            if (e.dataTransfer) {
+              e.dataTransfer.effectAllowed = 'move';
+              // some engines only start a drag that carries data
+              e.dataTransfer.setData('text/plain', String(i));
+            }
+          },
+          onDragOver: (e) => {
+            if (dragged.current !== null) e.preventDefault();
+          },
+          onDrop: (e) => {
+            e.preventDefault();
+            const from = dragged.current;
+            dragged.current = null;
+            if (from !== null && from !== i) {
+              onAction(c, 0, JSON.stringify({ rearrange: [from, i] }));
+            }
+          },
+          onDragEnd: () => {
+            dragged.current = null;
+          },
+        }
+      : {};
   return (
     <div
       key={c.handle}
       title={c.tooltip || undefined}
       className="figure-uicontrol"
       role="grid"
+      // focusable, so its KeyPressFcn gets the keys typed while it holds the focus
+      tabIndex={c.enabled ? 0 : -1}
+      data-control-handle={c.handle}
       style={{
         ...box,
         overflow: 'auto',
@@ -266,17 +589,29 @@ function TableControl({
           {rowHeaderWidth > 0 && <div style={rowHeaderStyle} />}
           {columns.map((h, i) => (
             <div
-              key={i}
+              key={order[i] ?? i}
               role="columnheader"
+              {...headerDrag(i)}
+              {...headerSort(i)}
               style={{
                 ...columnStyle(i),
                 ...headerFont,
                 display: 'flex',
                 alignItems: 'center',
                 background: headerColor,
+                cursor:
+                  rearrangeable && i < order.length ? 'grab' : sortable[i] ? 'pointer' : undefined,
               }}
             >
               {h}
+              {i === sortColumn && (
+                <span
+                  aria-hidden="true"
+                  style={{ marginLeft: 'auto', paddingLeft: 4, fontSize: 8 }}
+                >
+                  {sortArrow}
+                </span>
+              )}
             </div>
           ))}
         </div>
@@ -319,8 +654,43 @@ function TableControl({
                 textAlign: look.align === 'center' || look.align === 'right' ? look.align : 'left',
               }),
             };
+            // keyed by Data column, so a moved column keeps its own edit box
+            const cellKey = order[ci] ?? ci;
+            const checkState = checks[ri]?.[ci] ?? -1;
+            if (checkState >= 0) {
+              // a logical value: a click in an editable column sends the other value
+              const offset = tableCheckBoxOffset(
+                (framed(ci) ? widths[ci] - 1 : widths[ci]) - Number(!framed(ci)),
+                rowHeight - 1
+              );
+              const checked = checkState === 1;
+              const canEdit = Boolean(editable[ci]) && c.enabled;
+              return (
+                <div
+                  key={cellKey}
+                  role="gridcell"
+                  aria-checked={checked}
+                  style={{ ...style, padding: 0, position: 'relative' }}
+                  onClick={canEdit ? () => sendEdit(ri, ci, checked ? 'false' : 'true') : undefined}
+                >
+                  <svg
+                    width={TABLE_CHECK_BOX_SIZE}
+                    height={TABLE_CHECK_BOX_SIZE}
+                    style={{
+                      position: 'absolute',
+                      left: offset.left,
+                      top: offset.top,
+                      cursor: canEdit ? 'pointer' : undefined,
+                    }}
+                    dangerouslySetInnerHTML={{
+                      __html: tableCheckBoxSvg(0, 0, checked, Boolean(editable[ci])),
+                    }}
+                  />
+                </div>
+              );
+            }
             return editable[ci] ? (
-              <div key={ci} role="gridcell" style={{ ...style, padding: 0 }}>
+              <div key={cellKey} role="gridcell" style={{ ...style, padding: 0 }}>
                 <input
                   defaultValue={v}
                   style={{
@@ -343,13 +713,157 @@ function TableControl({
                 />
               </div>
             ) : (
-              <div key={ci} role="gridcell" style={style}>
+              <div key={cellKey} role="gridcell" style={style}>
                 {v}
               </div>
             );
           })}
         </div>
       ))}
+    </div>
+  );
+}
+//=============================================================================
+// Scroll bars of a scrollable container, over the edges of its viewport. The bars are
+// drawn as in a picture of the figure; dragging a thumb or pressing an arrow scrolls.
+// Scrolled away from its rest location, the container shows only the empty place of
+// its bars until the pointer comes over it.
+function ScrollbarsControl({
+  c,
+  box,
+  onAction,
+}: {
+  c: UIControl;
+  box: CSSProperties;
+  onAction: ActionHandler;
+}): JSX.Element | null {
+  const state = c.data?.scroll;
+  const drag = useRef<{ axis: 'x' | 'y'; start: number; x: number; y: number } | null>(null);
+  const [hovered, setHovered] = useState(false);
+  if (!state) return null;
+  const layout = scrollBarLayout(state, c.w, c.h);
+  const revealed = hovered || drag.current !== null || scrollBarsAtRest(state);
+  const send = (x: number, y: number) => {
+    if (x !== state.x || y !== state.y) onAction(c, 0, JSON.stringify({ scroll: [x, y] }));
+  };
+  // a press on an arrow moves the content by one step of 16 pixels
+  const step = (dx: number, dy: number) => () => send(...scrolledLocation(state, dx, dy));
+  const startDrag = (axis: 'x' | 'y') => (event: React.PointerEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    drag.current = {
+      axis,
+      start: axis === 'x' ? event.clientX : event.clientY,
+      x: state.x,
+      y: state.y,
+    };
+  };
+  const moveDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+    const current = drag.current;
+    if (!current) return;
+    const vertical = current.axis === 'y';
+    const bar = vertical ? layout.vertical : layout.horizontal;
+    if (!bar || bar.travel <= 0) return;
+    const range = vertical ? state.maxY - state.minY : state.maxX - 1;
+    const moved =
+      (((vertical ? event.clientY : event.clientX) - current.start) * range) / bar.travel;
+    send(
+      ...scrolledLocation(
+        { ...state, x: current.x, y: current.y },
+        vertical ? 0 : moved,
+        vertical ? moved : 0
+      )
+    );
+  };
+  const endDrag = () => {
+    drag.current = null;
+  };
+  // a rectangle of the bars, its position taken from `origin` (a track holds its buttons)
+  const hit = (r: ScrollRect, origin: ScrollRect = { x: 0, y: 0, w: 0, h: 0 }): CSSProperties => ({
+    position: 'absolute',
+    left: r.x - origin.x,
+    top: r.y - origin.y,
+    width: r.w,
+    height: r.h,
+    pointerEvents: 'auto',
+  });
+  // the pointer over a track shows the bars
+  const track = (r: ScrollRect, children: JSX.Element) => (
+    <div
+      style={hit(r)}
+      onPointerEnter={() => setHovered(true)}
+      onPointerLeave={() => setHovered(false)}
+    >
+      {revealed && children}
+    </div>
+  );
+  const thumb = (
+    r: ScrollRect,
+    origin: ScrollRect,
+    axis: 'x' | 'y',
+    label: string,
+    value: number
+  ) => (
+    <div
+      role="scrollbar"
+      aria-label={label}
+      aria-orientation={axis === 'y' ? 'vertical' : 'horizontal'}
+      aria-valuenow={value}
+      style={hit(r, origin)}
+      onPointerDown={startDrag(axis)}
+      onPointerMove={moveDrag}
+      onPointerUp={endDrag}
+      onPointerCancel={endDrag}
+    />
+  );
+  return (
+    <div
+      className="figure-uicontrol figure-uicontrol--scrollbars"
+      data-control-handle={c.handle}
+      style={{ ...box, background: undefined, pointerEvents: 'none' }}
+    >
+      <svg
+        width={c.w}
+        height={c.h}
+        style={{ position: 'absolute', left: 0, top: 0, overflow: 'visible' }}
+        dangerouslySetInnerHTML={{ __html: scrollBarsSvg(c, 0, 0, revealed) }}
+      />
+      {layout.vertical &&
+        track(
+          layout.vertical.track,
+          <>
+            <div
+              style={hit(layout.vertical.back, layout.vertical.track)}
+              onPointerDown={step(0, -16)}
+            />
+            <div
+              style={hit(layout.vertical.forward, layout.vertical.track)}
+              onPointerDown={step(0, 16)}
+            />
+            {thumb(layout.vertical.thumb, layout.vertical.track, 'y', 'vertical scroll', state.y)}
+          </>
+        )}
+      {layout.horizontal &&
+        track(
+          layout.horizontal.track,
+          <>
+            <div
+              style={hit(layout.horizontal.back, layout.horizontal.track)}
+              onPointerDown={step(-16, 0)}
+            />
+            <div
+              style={hit(layout.horizontal.forward, layout.horizontal.track)}
+              onPointerDown={step(16, 0)}
+            />
+            {thumb(
+              layout.horizontal.thumb,
+              layout.horizontal.track,
+              'x',
+              'horizontal scroll',
+              state.x
+            )}
+          </>
+        )}
     </div>
   );
 }
@@ -467,6 +981,7 @@ function FigureControlsImpl({
   controls,
   onAction,
   onMenuSelect,
+  onContextMenuOpen,
   theme,
 }: {
   controls: UIControl[];
@@ -476,6 +991,8 @@ function FigureControlsImpl({
   onAction: (control: UIControl, value: number, text: string) => void;
   // a uicontextmenu item was chosen: run its MenuSelectedFcn by handle.
   onMenuSelect: (handle: number) => void;
+  // a uicontextmenu opens on a control: run its ContextMenuOpeningFcn.
+  onContextMenuOpen?: (menuHandle: number, controlHandle: number) => void;
 }): JSX.Element {
   const [ctx, setCtx] = useState<ContextState | null>(null);
   const [pendingActionHandle, setPendingActionHandle] = useState<number | null>(null);
@@ -524,12 +1041,47 @@ function FigureControlsImpl({
         // Don't also let the canvas open the figure-level context menu.
         e.stopPropagation();
         setCtx({ items: c.contextMenu, x: e.clientX, y: e.clientY });
+        if (c.contextMenuHandle != null) onContextMenuOpen?.(c.contextMenuHandle, c.handle);
         return;
       }
     }
   };
+  // The wheel scrolls the innermost scrollable container under the pointer. A native
+  // listener, as a passive React one cannot keep the page from scrolling.
+  const overlay = useRef<HTMLDivElement>(null);
+  const latest = useRef({ controls, onAction });
+  latest.current = { controls, onAction };
+  useEffect(() => {
+    const element = overlay.current;
+    if (!element) return undefined;
+    const wheel = (event: WheelEvent) => {
+      const rect = element.getBoundingClientRect();
+      const target = scrollTargetAt(
+        latest.current.controls,
+        event.clientX - rect.left,
+        event.clientY - rect.top
+      );
+      const state = target?.data?.scroll;
+      if (!target || !state || target.w <= 0 || target.h <= 0) return;
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? target.h : 1;
+      const dx = (event.shiftKey ? event.deltaY : event.deltaX) * unit;
+      const dy = event.shiftKey ? 0 : event.deltaY * unit;
+      const [x, y] = scrolledLocation(
+        state,
+        (dx * state.viewWidth) / target.w,
+        (dy * state.viewHeight) / target.h
+      );
+      if (x === state.x && y === state.y) return;
+      event.preventDefault();
+      event.stopPropagation();
+      latest.current.onAction(target, 0, JSON.stringify({ scroll: [x, y] }));
+    };
+    element.addEventListener('wheel', wheel, { passive: false });
+    return () => element.removeEventListener('wheel', wheel);
+  }, []);
   return (
     <div
+      ref={overlay}
       style={{
         position: 'absolute',
         inset: 0,
@@ -555,9 +1107,12 @@ function FigureControlsImpl({
           // Enable === 'inactive': keep the normal (non-greyed) look but ignore
           // pointer input, so the control is visible yet not clickable/editable.
           pointerEvents: c.inactive ? 'none' : 'auto',
+          // the part out of the viewport of a scrollable container is not shown
+          clipPath: controlClipPath(c.clipInset),
         };
         const common = {
           key: c.handle,
+          'data-control-handle': c.handle,
           title: c.tooltip || undefined,
           disabled: !c.enabled,
           style: box,
@@ -572,9 +1127,10 @@ function FigureControlsImpl({
                 style={{
                   ...box,
                   display: 'flex',
-                  // text sits at the top and keeps repeated spaces, as in the native window
+                  // text sits at the top and keeps repeated spaces, as in the native window;
+                  // a uilabel with WordWrap 'off' keeps each line whole
                   alignItems: 'flex-start',
-                  whiteSpace: 'pre-wrap',
+                  whiteSpace: c.data?.wordWrap === false ? 'pre' : 'pre-wrap',
                   justifyContent: flexAlign(c.hAlign),
                   textAlign: textAlign(c.hAlign),
                 }}
@@ -590,6 +1146,7 @@ function FigureControlsImpl({
                 style={{ ...box, textAlign: textAlign(c.hAlign) }}
                 type="text"
                 defaultValue={c.text}
+                placeholder={c.data?.placeholder}
                 onBlur={(e) => onAction(c, c.value, e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') onAction(c, c.value, e.currentTarget.value);
@@ -602,6 +1159,7 @@ function FigureControlsImpl({
                 {...common}
                 type="number"
                 defaultValue={c.text}
+                placeholder={c.data?.placeholder}
                 min={Number.isFinite(c.min) ? c.min : undefined}
                 max={Number.isFinite(c.max) ? c.max : undefined}
                 onBlur={(e) => onAction(c, 0, e.target.value)}
@@ -625,7 +1183,7 @@ function FigureControlsImpl({
                   disabled={!c.enabled}
                   onChange={(e) => onAction(c, e.target.checked ? c.max : c.min, c.text)}
                 />
-                {c.text}
+                <span style={{ whiteSpace: c.data?.wordWrap ? 'pre-wrap' : 'pre' }}>{c.text}</span>
               </label>
             );
           case 'slider':
@@ -640,12 +1198,29 @@ function FigureControlsImpl({
                 type="range"
                 min={c.min}
                 max={c.max}
-                step={(c.max - c.min) / 100 || 1}
+                step={c.data?.sliderStep ? 'any' : (c.max - c.min) / 100 || 1}
                 defaultValue={c.value}
                 onChange={(e) => onAction(c, Number(e.target.value), c.text)}
+                onKeyDown={(e) => {
+                  const next = sliderKeyValue(c, Number(e.currentTarget.value), e.key);
+                  if (next === null) return;
+                  e.preventDefault();
+                  e.currentTarget.value = String(next);
+                  onAction(c, next, c.text);
+                }}
               />
             );
           case 'popupmenu':
+            if (c.data?.placeholder && (c.items?.length ?? 0) === 0) {
+              // a drop-down without items shows its placeholder
+              return (
+                <select {...common} value="0" onChange={() => undefined}>
+                  <option value="0" disabled>
+                    {c.data.placeholder}
+                  </option>
+                </select>
+              );
+            }
             return (
               <select
                 {...common}
@@ -673,6 +1248,7 @@ function FigureControlsImpl({
             return (
               <select
                 {...common}
+                ref={(el) => scrollListboxTop(el, c.data?.listboxTop ?? 1, c.items?.length ?? 0)}
                 multiple={multi}
                 size={Math.max(2, Math.floor(c.h / 18))}
                 value={multi ? selected.map(String) : String(selected[0] ?? 1)}
@@ -687,11 +1263,16 @@ function FigureControlsImpl({
             );
           }
           case 'date':
+            // an empty date shows its placeholder until the field is focused
             return (
               <input
                 {...common}
-                type="date"
+                type={c.text || !c.data?.placeholder ? 'date' : 'text'}
                 defaultValue={c.text}
+                placeholder={c.data?.placeholder}
+                onFocus={(e) => {
+                  e.currentTarget.type = 'date';
+                }}
                 onChange={(e) => onAction(c, 0, e.target.value)}
               />
             );
@@ -720,6 +1301,12 @@ function FigureControlsImpl({
               </span>
             );
           }
+          case 'image':
+            return <ImageControl key={c.handle} c={c} box={box} onAction={onAction} />;
+          case 'hyperlink':
+            return <HyperlinkControl key={c.handle} c={c} box={box} onAction={onAction} />;
+          case 'colorpicker':
+            return <ColorPickerControl key={c.handle} c={c} box={box} onAction={onAction} />;
           case 'knob':
             return <KnobControl key={c.handle} c={c} box={box} onAction={onAction} />;
           case 'gauge':
@@ -728,6 +1315,10 @@ function FigureControlsImpl({
             return <TableControl key={c.handle} c={c} box={box} onAction={onAction} />;
           case 'tree':
             return <TreeControl key={c.handle} c={c} box={box} onAction={onAction} />;
+          case 'scrollbars':
+            return (
+              <ScrollbarsControl key={`scroll-${c.handle}`} c={c} box={box} onAction={onAction} />
+            );
           case 'tabgroup': {
             const tabs = c.items ?? [];
             const sel = Math.round(c.value);
@@ -908,5 +1499,48 @@ function flexAlign(align: string | undefined): CSSProperties['justifyContent'] {
 }
 function textAlign(align: string | undefined): CSSProperties['textAlign'] {
   return align === 'left' ? 'left' : align === 'right' ? 'right' : 'center';
+}
+//=============================================================================
+//=============================================================================
+// Value after a key on a uicontrol slider: an arrow moves by SliderStep(1) of the range,
+// Page Up / Page Down by SliderStep(2), Home / End to Min / Max. null leaves the key to
+// the browser.
+export function sliderKeyValue(c: UIControl, value: number, key: string): number | null {
+  const steps = c.data?.sliderStep;
+  if (!steps) return null;
+  const span = c.max - c.min;
+  let next: number;
+  switch (key) {
+    case 'ArrowUp':
+    case 'ArrowRight':
+      next = value + steps[0] * span;
+      break;
+    case 'ArrowDown':
+    case 'ArrowLeft':
+      next = value - steps[0] * span;
+      break;
+    case 'PageUp':
+      next = value + steps[1] * span;
+      break;
+    case 'PageDown':
+      next = value - steps[1] * span;
+      break;
+    case 'Home':
+      next = c.min;
+      break;
+    case 'End':
+      next = c.max;
+      break;
+    default:
+      return null;
+  }
+  return Math.max(c.min, Math.min(c.max, next));
+}
+//=============================================================================
+// Scrolls a listbox so that item 'top' (1-based) is the first one shown, once per new value.
+function scrollListboxTop(el: HTMLSelectElement | null, top: number, count: number): void {
+  if (!el || count < 1 || el.dataset.listboxTop === String(top)) return;
+  el.dataset.listboxTop = String(top);
+  el.scrollTop = ((Math.min(top, count) - 1) * el.scrollHeight) / count;
 }
 //=============================================================================

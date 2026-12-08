@@ -100,11 +100,18 @@ function cameraViewAngleForSpan(span: number, distance: number, fallback: number
 }
 //=============================================================================
 // An automatic up vector collinear with the viewing direction is replaced by a world axis.
-function resolveDegenerateUpVector(up: Vec3, target: Vec3, position: Vec3): void {
+function resolveDegenerateUpVector(
+  up: Vec3,
+  target: Vec3,
+  position: Vec3,
+  dataAspectRatio: number[]
+): void {
+  // the angle is the one shown: the data box scaled by its aspect ratio
+  const aspect = aspectScale(dataAspectRatio);
   const forward = normalized3([
-    target[0] - position[0],
-    target[1] - position[1],
-    target[2] - position[2],
+    (target[0] - position[0]) / aspect[0],
+    (target[1] - position[1]) / aspect[1],
+    (target[2] - position[2]) / aspect[2],
   ]);
   if (!forward) return;
   const upNorm = norm3(up);
@@ -132,7 +139,8 @@ function autoCameraViewAngle(
   target: Vec3,
   up: Vec3,
   dataAspectRatio: number[],
-  axisPosition: number[]
+  axisPosition: number[],
+  perspective: boolean
 ): number {
   const dar = aspectScale(dataAspectRatio);
   const scaled = (v: Vec3): Vec3 => [v[0] / dar[0], v[1] / dar[1], v[2] / dar[2]];
@@ -146,25 +154,29 @@ function autoCameraViewAngle(
   if (!right) return DEFAULT_CAMERA_VIEW_ANGLE;
   const trueUp = normalized3(cross3(right, forward));
   if (!trueUp) return DEFAULT_CAMERA_VIEW_ANGLE;
-  let xMin = Infinity;
-  let xMax = -Infinity;
-  let yMin = Infinity;
-  let yMax = -Infinity;
+  // The view is centred on the camera axis: it reaches the farthest corner of the box on each
+  // side, as an offset (orthographic) or as a slope from the camera (perspective).
+  let xReach = 0;
+  let yReach = 0;
   for (let corner = 0; corner < 8; corner++) {
     const relative: Vec3 = [
       limits[corner & 4 ? 1 : 0] / dar[0] - eye[0],
       limits[corner & 2 ? 3 : 2] / dar[1] - eye[1],
       limits[corner & 1 ? 5 : 4] / dar[2] - eye[2],
     ];
-    const x = dot3(relative, right);
-    const y = dot3(relative, trueUp);
-    xMin = Math.min(xMin, x);
-    xMax = Math.max(xMax, x);
-    yMin = Math.min(yMin, y);
-    yMax = Math.max(yMax, y);
+    let x = Math.abs(dot3(relative, right));
+    let y = Math.abs(dot3(relative, trueUp));
+    if (perspective) {
+      const depth = dot3(relative, forward);
+      if (!(depth > 0)) continue;
+      x *= distance / depth;
+      y *= distance / depth;
+    }
+    xReach = Math.max(xReach, x);
+    yReach = Math.max(yReach, y);
   }
-  const xSpan = xMax - xMin;
-  const ySpan = yMax - yMin;
+  const xSpan = 2 * xReach;
+  const ySpan = 2 * yReach;
   let width = 1.0;
   let height = 1.0;
   if (
@@ -199,14 +211,20 @@ function solveCamera(
   const azimuthRadians = (azimuth * Math.PI) / 180.0;
   const elevationRadians = (elevation * Math.PI) / 180.0;
   const limits = state.limits;
+  // The automatic position looks at the centre of the box, wherever a manual target is.
+  const center: Vec3 = [
+    (limits[0] + limits[1]) / 2.0,
+    (limits[2] + limits[3]) / 2.0,
+    (limits[4] + limits[5]) / 2.0,
+  ];
   const target: Vec3 = state.cameraTargetAuto
-    ? [(limits[0] + limits[1]) / 2.0, (limits[2] + limits[3]) / 2.0, (limits[4] + limits[5]) / 2.0]
+    ? center
     : [state.cameraTarget[0], state.cameraTarget[1], state.cameraTarget[2]];
   let position: Vec3 = [state.cameraPosition[0], state.cameraPosition[1], state.cameraPosition[2]];
   if (state.cameraPositionAuto) {
-    const xmax = Math.max(Math.abs(limits[0] - target[0]), Math.abs(limits[1] - target[0]));
-    const ymax = Math.max(Math.abs(limits[2] - target[1]), Math.abs(limits[3] - target[1]));
-    const zmax = Math.max(Math.abs(limits[4] - target[2]), Math.abs(limits[5] - target[2]));
+    const xmax = Math.max(Math.abs(limits[0] - center[0]), Math.abs(limits[1] - center[0]));
+    const ymax = Math.max(Math.abs(limits[2] - center[1]), Math.abs(limits[3] - center[1]));
+    const zmax = Math.max(Math.abs(limits[4] - center[2]), Math.abs(limits[5] - center[2]));
     const dar = aspectScale(dataAspectRatio);
     // Ten times the half diagonal of the data box in aspect-scaled units.
     const r =
@@ -218,17 +236,17 @@ function solveCamera(
       position = [
         (limits[0] + limits[1]) / 2.0,
         (limits[2] + limits[3]) / 2.0,
-        target[2] + (elevation > 0 ? 1.0 : -1.0) * r * dar[2],
+        center[2] + (elevation > 0 ? 1.0 : -1.0) * r * dar[2],
       ];
     } else {
       position = [
-        Math.cos(elevationRadians) * Math.sin(azimuthRadians) * r * dar[0] + target[0],
-        -Math.cos(elevationRadians) * Math.cos(azimuthRadians) * r * dar[1] + target[1],
-        Math.sin(elevationRadians) * r * dar[2] + target[2],
+        Math.cos(elevationRadians) * Math.sin(azimuthRadians) * r * dar[0] + center[0],
+        -Math.cos(elevationRadians) * Math.cos(azimuthRadians) * r * dar[1] + center[1],
+        Math.sin(elevationRadians) * r * dar[2] + center[2],
       ];
     }
     for (let k = 0; k < 3; k++) {
-      if (state.reverse[k]) position[k] = 2 * target[k] - position[k];
+      if (state.reverse[k]) position[k] = 2 * center[k] - position[k];
     }
   }
   let up: Vec3 = [state.cameraUpVector[0], state.cameraUpVector[1], state.cameraUpVector[2]];
@@ -245,12 +263,21 @@ function solveCamera(
         ];
       }
     } else {
-      up = [0, 0, 1];
+      // up in data units: a reversed z points it down, the drawing keeps z up
+      up = [0, 0, state.reverse[2] ? -1 : 1];
     }
-    resolveDegenerateUpVector(up, target, position);
+    resolveDegenerateUpVector(up, target, position, dataAspectRatio);
   }
   const viewAngle = state.cameraViewAngleAuto
-    ? autoCameraViewAngle(limits, position, target, up, dataAspectRatio, state.layoutPosition)
+    ? autoCameraViewAngle(
+        limits,
+        position,
+        target,
+        up,
+        dataAspectRatio,
+        state.layoutPosition,
+        state.perspective
+      )
     : state.cameraViewAngle;
   return { position, target, up, viewAngle };
 }
@@ -272,6 +299,9 @@ function lookAt(eye: Vec3, center: Vec3, upVector: Vec3): Mat4 {
     }
     s = cross3(f, aux);
   }
+  // A unit side vector: an oblique up vector must not shrink the view across it.
+  const snorm = norm3(s);
+  s = [s[0] / snorm, s[1] / snorm, s[2] / snorm];
   const u = cross3(s, f);
   const model = new Array<number>(16).fill(0);
   model[0] = s[0];
@@ -340,26 +370,49 @@ export function projectToPixels(
   ];
 }
 //=============================================================================
+function wholePixel(value: number): number {
+  return Math.floor(value + 0.5 + 1e-9);
+}
+//=============================================================================
+// Box between the whole pixels nearest to its edges, a half going away from zero.
+function pixelBox(
+  x: number,
+  y: number,
+  width: number,
+  height: number
+): [number, number, number, number] {
+  const nearest = (value: number): number => Math.sign(value) * Math.round(Math.abs(value));
+  const left = nearest(x);
+  const bottom = nearest(y);
+  return [left, bottom, nearest(x + width) - left, nearest(y + height) - bottom];
+}
+//=============================================================================
 // Installs the projection on the axes box, widened to the overflow a zoomed camera shows.
 function finishViewport(
   state: FigureAxesCamera,
   model: Mat4,
   bounds: number[],
-  perspective: boolean
+  perspective: boolean,
+  renderedAs2D: boolean
 ): {
   projection: Mat4;
   viewport: [number, number, number, number];
   frameViewport: [number, number, number, number];
 } {
-  const position = state.position;
+  // A 3-D box fills the axes between whole pixels, a half rounding up; the edges of every
+  // viewport then go to the nearest whole pixel, as the engine draws them.
+  const p = state.position;
+  const position = renderedAs2D
+    ? p
+    : [
+        wholePixel(p[0]),
+        wholePixel(p[1]),
+        wholePixel(p[0] + p[2]) - wholePixel(p[0]),
+        wholePixel(p[1] + p[3]) - wholePixel(p[1]),
+      ];
   const install = (): Mat4 => (perspective ? frustum(bounds) : orthographic(bounds));
   let projection = install();
-  let viewport: [number, number, number, number] = [
-    Math.trunc(position[0]),
-    Math.trunc(position[1]),
-    Math.trunc(position[2]),
-    Math.trunc(position[3]),
-  ];
+  let viewport = pixelBox(position[0], position[1], position[2], position[3]);
   const limits = state.limits;
   let bx0 = Infinity;
   let by0 = Infinity;
@@ -404,7 +457,7 @@ function finishViewport(
     [bounds[0], bounds[1]] = remap(bounds[0], bounds[1], x0, position[2], vx0, vx1 - vx0);
     [bounds[2], bounds[3]] = remap(bounds[2], bounds[3], y0, position[3], vy0, vy1 - vy0);
     projection = install();
-    viewport = [Math.trunc(vx0), Math.trunc(vy0), Math.trunc(vx1 - vx0), Math.trunc(vy1 - vy0)];
+    viewport = pixelBox(vx0, vy0, vx1 - vx0, vy1 - vy0);
   }
   return {
     projection,
@@ -439,7 +492,10 @@ export function solveAxesProjection(
   const scaled = (v: Vec3): Vec3 => [v[0] * scale[0], v[1] * scale[1], v[2] * scale[2]];
   let model: Mat4;
   if (renderedAs2D) {
-    model = lookAt(scaled(camera.position), scaled(camera.target), scaled(camera.up));
+    // a reversed z puts the camera below the data: the view itself stays the same
+    const position: Vec3 = [camera.position[0], camera.position[1], camera.position[2]];
+    if (state.reverse[2]) position[2] = 2 * camera.target[2] - position[2];
+    model = lookAt(scaled(position), scaled(camera.target), scaled(camera.up));
   } else {
     // Camera properties are in axes coordinates: only reversed directions are mirrored.
     const mirrored = (point: Vec3): Vec3 =>
@@ -500,7 +556,8 @@ export function solveAxesProjection(
       state,
       model,
       bounds,
-      perspective
+      perspective,
+      renderedAs2D
     );
     const depthProjection = projection.slice();
     for (let column = 0; column < 4; column++) depthProjection[column * 4 + 2] *= DEPTH_SHRINK;
@@ -518,12 +575,20 @@ export function solveAxesProjection(
     };
   };
   if (!renderedAs2D && state.perspective) {
-    const bounds = perspectiveBounds(camera.viewAngle, zRawMin, zRawMax, angleSpansWidth, state);
+    // An automatic aspect and view angle stretch the view to the axes box, in perspective too.
+    const stretch =
+      manualAspect || manualViewAngle || !(yRange[1] - yRange[0] > 0)
+        ? 0
+        : (xRange[1] - xRange[0]) / (yRange[1] - yRange[0]);
+    const bounds = perspectiveBounds(
+      camera.viewAngle,
+      zRawMin,
+      zRawMax,
+      angleSpansWidth,
+      state,
+      stretch
+    );
     if (bounds) return finish(bounds, true);
-  }
-  if (!renderedAs2D) {
-    expandRange(xRange, 1.0 + PROJECTION_CLIP_MARGIN);
-    expandRange(yRange, 1.0 + PROJECTION_CLIP_MARGIN);
   }
   // The depth range must still hold the whole data box after the aspect refit.
   zRange[0] = Math.min(zRange[0], zRawMin);
@@ -537,14 +602,17 @@ export function solveAxesProjection(
     yRange[0] = -yRange[1];
   }
   if (manualViewAngle) {
-    // A manual angle zooms relative to the angle that would fit the box.
-    const distance = norm3([
-      (camera.position[0] - camera.target[0]) * scale[0],
-      (camera.position[1] - camera.target[1]) * scale[1],
-      (camera.position[2] - camera.target[2]) * scale[2],
-    ]);
-    const boxSpan = angleSpansWidth ? xRange[1] - xRange[0] : yRange[1] - yRange[0];
-    const autoAngle = cameraViewAngleForSpan(boxSpan, distance, DEFAULT_CAMERA_VIEW_ANGLE);
+    // A manual angle zooms relative to the angle an automatic one would take for this camera,
+    // which frames the box as the fitted ranges above do.
+    const autoAngle = autoCameraViewAngle(
+      limits,
+      camera.position,
+      camera.target,
+      camera.up,
+      dataAspectRatio,
+      state.layoutPosition,
+      false
+    );
     const manualAngle = camera.viewAngle;
     if (
       Number.isFinite(manualAngle) &&
@@ -577,7 +645,8 @@ function perspectiveBounds(
   zMappedMin: number,
   zMappedMax: number,
   angleSpansWidth: boolean,
-  state: FigureAxesCamera
+  state: FigureAxesCamera,
+  stretch: number
 ): number[] | null {
   let viewAngle = cameraViewAngle;
   if (!Number.isFinite(viewAngle) || viewAngle <= 0 || viewAngle >= 180) {
@@ -600,8 +669,14 @@ function perspectiveBounds(
   let tanHalfAngle = Math.tan((viewAngle * Math.PI) / 360.0);
   // The automatic angle spans the limiting extent; the frustum is defined by its height.
   if (angleSpansWidth && state.cameraViewAngleAuto) tanHalfAngle /= aspect;
-  const halfHeight = nearDist * tanHalfAngle;
-  const halfWidth = halfHeight * aspect;
+  let halfHeight = nearDist * tanHalfAngle;
+  let halfWidth = halfHeight * aspect;
+  if (stretch > 0 && Number.isFinite(stretch)) {
+    // The angle spans one side; the other keeps the ratio of the box seen orthographically.
+    tanHalfAngle = Math.tan((viewAngle * Math.PI) / 360.0);
+    halfHeight = nearDist * tanHalfAngle * (angleSpansWidth ? 1.0 / stretch : 1.0);
+    halfWidth = nearDist * tanHalfAngle * (angleSpansWidth ? 1.0 : stretch);
+  }
   if (
     !Number.isFinite(halfHeight) ||
     halfHeight <= 0 ||

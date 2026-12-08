@@ -28,6 +28,8 @@ export const SYMBOL = {
   Pentagram: 11,
   Hexagram: 12,
   None: 13,
+  HorizontalLine: 14,
+  VerticalLine: 15,
 } as const;
 //=============================================================================
 export type MarkerGeometry =
@@ -155,6 +157,10 @@ export function markerGeometry(shape: number, cx: number, cy: number, r: number)
           [cx + r, cy - r, cx - r, cy + r],
         ],
       };
+    case SYMBOL.HorizontalLine:
+      return { kind: 'strokes', segments: [[cx - r, cy, cx + r, cy]] };
+    case SYMBOL.VerticalLine:
+      return { kind: 'strokes', segments: [[cx, cy - r, cx, cy + r]] };
     case SYMBOL.Star: {
       const d = r / Math.SQRT2;
       return {

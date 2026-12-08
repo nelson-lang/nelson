@@ -78,6 +78,9 @@ export function createFigureNavigationSession(options: Options): FigureNavigatio
     cancelled = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
+  // InteractionOptions of the axes in the frame painted last
+  const navigation = () =>
+    host?.painted()?.rotatableAxes?.find((axes) => axes.handle === axesHandle)?.navigation;
   const pending = () =>
     !!panX || !!panY || Math.abs(exponent) > 1e-10 || hasLimitsPending(sentLimits, targetLimits);
   const clearTimer = () => {
@@ -199,7 +202,7 @@ export function createFigureNavigationSession(options: Options): FigureNavigatio
       panY += dy;
       panWidth = width;
       panHeight = height;
-      step((camera) => panAxesCamera(camera, dx / width, dy / height));
+      step((camera) => panAxesCamera(camera, dx / width, dy / height, navigation()));
       schedule();
     },
     zoom: (factor, focusXFrac, focusYFrac) => {
@@ -207,8 +210,11 @@ export function createFigureNavigationSession(options: Options): FigureNavigatio
       claim();
       let byLimits = false;
       step((camera) => {
-        const change = zoomAxesCamera(camera, factor, focusXFrac, focusYFrac);
-        byLimits = navigatesByLimits(camera) && !!change?.limits;
+        const options = navigation();
+        const change = zoomAxesCamera(camera, factor, focusXFrac, focusYFrac, options);
+        // A zoom changing one dimension or bounded is sent as a zoom: the engine applies
+        // the same rules.
+        byLimits = navigatesByLimits(camera) && !!change?.limits && !options;
         if (!byLimits) return change;
         // Seen from above, the engine is asked for the limits the page shows.
         if (!sentLimits) {

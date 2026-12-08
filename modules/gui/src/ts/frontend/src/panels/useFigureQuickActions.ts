@@ -13,7 +13,7 @@ import { rpc } from '../rpc/client';
 import type { FigureDisplayListResult } from '../rpc/types';
 import type { FigureAxesState, FigureTool, FigureDataPoint } from '../rpc/figureTypes';
 import { hitFigureAxes } from './figureAxes';
-import { figureKeyEventPayload } from './figureKeyEvents';
+import { figureKeyEventPayload, focusedControlHandle } from './figureKeyEvents';
 import { figureShortcut, isFigureDrawingTarget, isFigureFormTarget } from './figureShortcuts';
 //=============================================================================
 interface Options {
@@ -100,13 +100,18 @@ export function useFigureQuickActions(options: Options) {
     // forwarded. See callbackOwnsKeys above.
     if (pressed && event.nativeEvent.repeat && callbackOwnsKeys.current) return;
     const root = event.currentTarget;
-    const shortcut = pressed ? figureShortcut(event.nativeEvent, !!options.dl?.is3d) : null;
+    // A focused control owns its keys: no figure shortcut then.
+    const control = focusedControlHandle(event.target);
+    const shortcut =
+      pressed && control === undefined
+        ? figureShortcut(event.nativeEvent, !!options.dl?.is3d)
+        : null;
     const ticket = generation.current;
     if (shortcut) event.preventDefault();
     // The engine reports whether a figure callback owns the key. Keep its priority.
     void rpc<{ ok: boolean }>(
       'figure.keyEvent',
-      figureKeyEventPayload(options.handle, event.nativeEvent, pressed)
+      figureKeyEventPayload(control ?? options.handle, event.nativeEvent, pressed)
     )
       .then((result) => {
         if (pressed) callbackOwnsKeys.current = result.ok;

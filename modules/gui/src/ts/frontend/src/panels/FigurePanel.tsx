@@ -19,6 +19,7 @@ import { useFigureNavigation } from './useFigureNavigation';
 import { startFigureZoomRegion } from './figureZoomRegion';
 import { useFigureQuickActions } from './useFigureQuickActions';
 import { FigureAxesIndicator } from './FigureAxesIndicator';
+import { canvasContextMenu } from './figureAxes';
 import { useFigureWheelZoom } from './useFigureWheelZoom';
 import { useFigurePinch } from './useFigurePinch';
 import { FigureToolbar } from './FigureToolbar';
@@ -39,6 +40,7 @@ import {
 } from './uihtmlHost';
 import type { UiHtmlBridge } from './uihtmlHost';
 import { FigureMenuBar, ContextMenuPopup } from './FigureMenuBar';
+import { FigureToolbars } from './FigureToolbars';
 import { figureWindowNeedsResize, positionFigureControl } from './figureControlLayout';
 import type { MenuNode } from '../rpc/types';
 import { createResponseOrder, fetchDisplayList, withFigureSlot } from '../desktop/figureQueue';
@@ -71,7 +73,10 @@ function hasNonEmptyStableParts(displayList: FigureDisplayListResult | null): bo
   return (
     (displayList.controls?.length ?? 0) > 0 ||
     (displayList.menus?.length ?? 0) > 0 ||
-    (displayList.contextMenu?.length ?? 0) > 0
+    (displayList.toolbars?.length ?? 0) > 0 ||
+    (displayList.contextMenu?.length ?? 0) > 0 ||
+    displayList.contextMenuHandle !== undefined ||
+    (displayList.axesContextMenus?.length ?? 0) > 0
   );
 }
 //=============================================================================
@@ -532,7 +537,8 @@ export function FigurePanel({
     refreshProperties: inspector.refresh,
     localHost,
   });
-  const { tool, setTool, startDrag, startPan, beginModeless, cancelDrag } = navigation;
+  const { tool, setTool, startDrag, startPan, beginModeless, cancelDrag, rotationReadout } =
+    navigation;
   useEffect(() => {
     setQuickToolActive(tool === 'pan' || tool === 'rotate');
   }, [tool]);
@@ -798,6 +804,11 @@ export function FigurePanel({
 
   // A uimenu selection uses the same action RPC; the bridge dispatches by handle
   // to the GOMenu and enqueues its MenuSelectedFcn.
+  const contextMenuOpen = useCallback((menuHandle: number, controlHandle: number) => {
+    withFigureSlot(() =>
+      rpc('uicontrol.action', { handle: menuHandle, value: 1, text: String(controlHandle) })
+    ).catch(() => undefined);
+  }, []);
   const menuSelect = useCallback((menuHandle: number) => {
     withFigureSlot(() => rpc('uicontrol.action', { handle: menuHandle, value: 0, text: '' }))
       .then(() => refreshRef.current())
@@ -1037,14 +1048,30 @@ export function FigurePanel({
         }}
       />
       {dl?.menus && dl.menus.length > 0 && <FigureMenuBar menus={dl.menus} onSelect={menuSelect} />}
+      {dl?.toolbars && dl.toolbars.length > 0 && (
+        <FigureToolbars toolbars={dl.toolbars} onSelect={menuSelect} />
+      )}
       <div className="figure-workspace-content">
         <div
           className="figure-panel__canvas"
           ref={canvasBox}
           onContextMenu={(e) => {
-            if (dl?.contextMenu && dl.contextMenu.length > 0) {
-              e.preventDefault();
-              setFigCtx({ items: dl.contextMenu, x: e.clientX, y: e.clientY });
+            const stage = uihtmlAnchorRef.current;
+            if (!dl || !stage) return;
+            const target = canvasContextMenu(
+              dl,
+              handle,
+              stage.getBoundingClientRect(),
+              e.clientX,
+              e.clientY
+            );
+            if (!target) return;
+            e.preventDefault();
+            if (target.menuHandle !== undefined) {
+              contextMenuOpen(target.menuHandle, target.objectHandle);
+            }
+            if (target.items.length > 0) {
+              setFigCtx({ items: target.items, x: e.clientX, y: e.clientY });
             }
           }}
         >
@@ -1116,11 +1143,21 @@ export function FigurePanel({
                   height={dl.height}
                 />
               )}
+              {rotationReadout && (
+                <div className="figure-rotate-readout" role="status">
+                  {tf(
+                    'Az: %1, El: %2',
+                    Math.round(rotationReadout.azimuth),
+                    Math.round(rotationReadout.elevation)
+                  )}
+                </div>
+              )}
               {displayedControls.length > 0 && (
                 <FigureControls
                   controls={displayedControls}
                   onAction={controlAction}
                   onMenuSelect={menuSelect}
+                  onContextMenuOpen={contextMenuOpen}
                   theme={dl.theme}
                 />
               )}
@@ -1214,7 +1251,10 @@ export function FigurePanel({
                     'Point %1 · %2',
                     inspector.point.index,
                     inspector.point.position
-                      .map((v, i) => `${'XYZ'[i]} ${Number(v.toPrecision(6))}`)
+                      .map(
+                        (v, i) =>
+                          `${inspector.point?.labels?.[i] ?? 'XYZ'[i]} ${Number(v.toPrecision(6))}`
+                      )
                       .join(' · ')
                   )
                 : inspector.axes

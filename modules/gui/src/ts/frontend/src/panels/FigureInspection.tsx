@@ -34,15 +34,29 @@ export function FigureInspection({
         role="status"
         style={{
           left: Math.max(0, Math.min(left + 14, width - 230)),
-          top: Math.max(0, Math.min(top - 65, height - 60)),
+          top: Math.max(
+            0,
+            Math.min(top - 65, height - 60 - 18 * Math.max(0, (point.rows?.length ?? 1) - 1))
+          ),
         }}
       >
         <strong>{tf('%1 · Point %2', name, point.index)}</strong>
-        <div>
-          {point.position
-            .map((value, index) => `${'XYZ'[index]} ${Number(value.toPrecision(7))}`)
-            .join(' · ')}
-        </div>
+        {point.rows?.length ? (
+          point.rows.map((row, index) => (
+            <div key={index}>
+              {row.label} {row.value}
+            </div>
+          ))
+        ) : (
+          <div>
+            {point.position
+              .map(
+                (value, index) =>
+                  `${point.labels?.[index] ?? 'XYZ'[index]} ${Number(value.toPrecision(7))}`
+              )
+              .join(' · ')}
+          </div>
+        )}
       </div>
     </>
   );

@@ -57,6 +57,15 @@ nlsWebGuiIsFigureSize(int64_t handle, int width, int height)
 }
 //=============================================================================
 extern "C" NLSGRAPHICS_IMPEXP bool
+nlsWebGuiIsFigureVisible(int64_t handle)
+{
+    auto* host = Nelson::getFigure(static_cast<Nelson::int64>(handle));
+    auto* figure = host ? host->hostFigure() : nullptr;
+    return figure != nullptr
+        && figure->findStringProperty(GO_VISIBLE_PROPERTY_NAME_STR) != GO_PROPERTY_VALUE_OFF_STR;
+}
+//=============================================================================
+extern "C" NLSGRAPHICS_IMPEXP bool
 nlsWebGuiSetFigureSize(int64_t handle, int width, int height)
 {
     if (width <= 0 || height <= 0) {

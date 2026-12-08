@@ -12,6 +12,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   limitsRequests,
+  navigationLimits,
   panAxesCamera,
   zoomAxesCamera,
 } from '../../src/panels/figureLocalNavigation';
@@ -235,3 +236,76 @@ describe('limitsRequests', () => {
   });
 });
 //=============================================================================
+//=============================================================================
+describe('navigationLimits', () => {
+  const before = [0, 10, 0, 10];
+  it('keeps the limits computed without InteractionOptions', () => {
+    expect(navigationLimits(before, [2, 8, 2, 8], undefined, undefined)).toEqual([2, 8, 2, 8]);
+  });
+  it('keeps a dimension left out of LimitsDimensions', () => {
+    const navigation = { dimensions: 'x' };
+    expect(navigationLimits(before, [2, 8, 2, 8], navigation, undefined)).toEqual([2, 8, 0, 10]);
+  });
+  it('slides a bounded view back inside the outer limits', () => {
+    const navigation = { dimensions: 'xy', panBounds: [-2, 12, null, null] };
+    expect(navigationLimits(before, [5, 15, 5, 15], navigation, navigation.panBounds)).toEqual([
+      2, 12, 5, 15,
+    ]);
+    expect(navigationLimits(before, [-6, 4, 0, 10], navigation, navigation.panBounds)).toEqual([
+      -2, 8, 0, 10,
+    ]);
+  });
+  it('gives the outer limits to a view as wide or wider', () => {
+    const navigation = { dimensions: 'xy', zoomBounds: [-2, 12, 0, 20] };
+    expect(navigationLimits(before, [-5, 15, -5, 15], navigation, navigation.zoomBounds)).toEqual([
+      -2, 12, 0, 20,
+    ]);
+  });
+  it('pans and zooms a 2-D camera inside the bounds', () => {
+    const camera = {
+      handle: 1,
+      view: [0, 90],
+      limits: [0, 10, 0, 10, -1, 1],
+      reverse: [false, false, false],
+    } as unknown as Parameters<typeof panAxesCamera>[0];
+    const navigation = {
+      dimensions: 'xy',
+      panBounds: [-2, 12, null, null],
+      zoomBounds: [-2, 12, null, null],
+    };
+    expect(panAxesCamera(camera, -0.5, 0, navigation)?.limits?.slice(0, 2)).toEqual([2, 12]);
+    expect(
+      zoomAxesCamera(camera, 0.5, undefined, undefined, navigation)?.limits?.slice(0, 4)
+    ).toEqual([-2, 12, -5, 15]);
+  });
+  it('keeps the limits of a dimension left out of a 3-D pan or zoom', () => {
+    const camera = cases.find((entry) => entry.scene === 'surf' && entry.request.action === 'pan')!
+      .before.axesCameras![0];
+    const free = panAxesCamera(camera, 0.1, -0.05)!;
+    const panned = panAxesCamera(camera, 0.1, -0.05, { dimensions: 'x' })!;
+    expect(panned.limits![0]).toBeCloseTo(free.limits![0], 12);
+    expect(panned.limits!.slice(2)).toEqual(camera.limits.slice(2));
+    expect(panned.cameraTarget![1]).toBe(camera.cameraTarget[1]);
+    const zoomed = zoomAxesCamera(camera, 2, undefined, undefined, { dimensions: 'xy' })!;
+    expect(zoomed.cameraViewAngle).toBeUndefined();
+    const [x0, x1] = camera.limits;
+    expect(zoomed.limits!.slice(0, 2)).toEqual([x0 + (x1 - x0) / 4, x1 - (x1 - x0) / 4]);
+    expect(zoomed.limits!.slice(4)).toEqual(camera.limits.slice(4));
+    // With every dimension free, the zoom narrows all the limits and keeps the view angle.
+    const full = zoomAxesCamera(camera, 2)!;
+    expect(full.cameraViewAngle).toBeUndefined();
+    const [z0, z1] = camera.limits.slice(4);
+    expect(full.limits![4]).toBeCloseTo(z0 + (z1 - z0) / 4, 12);
+    expect(full.limits![5]).toBeCloseTo(z1 - (z1 - z0) / 4, 12);
+  });
+
+  it('zooms a logarithmic 3-D axes about the centre of its limits, as the engine does', () => {
+    const camera = cases.find((entry) => entry.scene === 'surf' && entry.request.action === 'pan')!
+      .before.axesCameras![0];
+    const centred = zoomAxesCamera(camera, 2)!.limits!;
+    const linear = zoomAxesCamera(camera, 2, 0.2, 0.3)!.limits!;
+    expect(linear).not.toEqual(centred);
+    const logarithmic = { ...camera, logScale: [false, false, true] };
+    expect(zoomAxesCamera(logarithmic, 2, 0.2, 0.3)!.limits).toEqual(centred);
+  });
+});

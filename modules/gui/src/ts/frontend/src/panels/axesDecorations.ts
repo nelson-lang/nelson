@@ -51,6 +51,24 @@ export interface AxesDecorationLayout {
   labels: Map<number, AxesLabelPlacement>;
 }
 const ALIGNMENTS = ['left', 'center', 'right'] as const;
+// Rules of the engine for the rulers of a 3-D view, in pixels unless named otherwise.
+// A projected length under this is an edge-on view.
+const EDGE_ON_PIXEL_LENGTH = 0.5;
+// Gap between a ruler and its tick labels, in em of the axes font, before its growth.
+const TICK_LABEL_GAP_EM = 0.2;
+// Below this angle from level the ticks of a flat ruler count as pointing down (or up).
+const FLAT_TICK_LABEL_ANGLE = 10.5;
+// Ticks closer than this angle to their ruler put the labels across the ruler.
+const ACROSS_TICK_LABEL_ANGLE = 11.0;
+// Gap past the tick labels of the x and y rulers, and of the vertical one in points.
+const XY_LABEL_GAP_3D = 3.5;
+const Z_LABEL_GAP_POINTS_3D = 1.0;
+// Anchor of a flat x or y label aligned to a side: a quarter of the ruler from its lower end,
+// moved sideways and down by these font shares.
+const XY_LABEL_ALONG_3D = 0.25;
+const XY_LABEL_SIDE_EM_3D = 1.2;
+const XY_LABEL_DROP_EM_3D = 1.425;
+const XY_LABEL_DROP_BASE_3D = 3.0;
 type Point = [number, number];
 type Triple = [number, number, number];
 //=============================================================================
@@ -415,9 +433,32 @@ export function layoutAxesDecorations(
   parts.set(AXES_PART.lines, kept(lines));
 
   // Tick marks and tick labels of each ruler.
-  const maxLength = Math.max(camera.position[2], camera.position[3]);
-  const tickLength = Math.max(1, Math.round(maxLength * decorations.tickLength[1]));
-  const tickDirection = decorations.tickDirection === 0 ? -1 : decorations.tickDirection;
+  // A share of the longest of the projected axis lines, not of the axes rectangle, kept
+  // fractional: the tick labels and the labels follow it.
+  const corner = toPixels(limits[0], limits[2], limits[4]);
+  const longest = Math.max(
+    ...[
+      toPixels(limits[1], limits[2], limits[4]),
+      toPixels(limits[0], limits[3], limits[4]),
+      toPixels(limits[0], limits[2], limits[5]),
+    ].map((end) => Math.hypot(end[0] - corner[0], end[1] - corner[1]))
+  );
+  const tickLength = Math.max(1, longest * decorations.tickLength[1]);
+  const fontPixels = decorations.fontSize;
+  // The gaps of the rulers grow by up to two points from 8 to 10 points.
+  const gapGrowth = (Math.min(Math.max((fontPixels * 72) / 96 - 8, 0), 2) * 96) / 72;
+  const tickLabelGap = TICK_LABEL_GAP_EM * fontPixels + gapGrowth;
+  // A view along a data axis draws its rulers as 2-D ones: their ticks point into the box.
+  const edgeOn = [
+    toPixels(limits[1], limits[2], limits[4]),
+    toPixels(limits[0], limits[3], limits[4]),
+    toPixels(limits[0], limits[2], limits[5]),
+  ].some((end) => Math.hypot(end[0] - corner[0], end[1] - corner[1]) <= EDGE_ON_PIXEL_LENGTH);
+  const tickDirection = edgeOn
+    ? 1
+    : decorations.tickDirection === 0
+    ? -1
+    : decorations.tickDirection;
   const rulerEdges: [Triple, Triple, Triple][] = [
     [
       [0, edges.x1[1], edges.x1[2]],
@@ -450,13 +491,14 @@ export function layoutAxesDecorations(
     let delx = opposite[0] - start[0];
     let dely = opposite[1] - start[1];
     let norm = Math.sqrt(delx * delx + dely * dely);
-    if (norm <= 1e-6) {
+    if (norm <= EDGE_ON_PIXEL_LENGTH) {
+      norm = 0;
       // Edge-on view: push the labels along the screen normal of the axis itself.
       const end = along(high, p1);
       let axisdx = end[0] - start[0];
       let axisdy = end[1] - start[1];
       const length = Math.sqrt(axisdx * axisdx + axisdy * axisdy);
-      if (length > 0) {
+      if (length > EDGE_ON_PIXEL_LENGTH) {
         axisdx /= length;
         axisdy /= length;
         delx = axisdy;
@@ -471,6 +513,40 @@ export function layoutAxesDecorations(
     if (!(norm > 0)) return;
     delx /= norm;
     dely /= norm;
+    // Ticks running almost along their ruler put their labels across it: centred under (or
+    // over) the tick, off the ruler by the label gap.
+    const rulerStart = along(low, p1);
+    const rulerEnd = along(high, p1);
+    const rulerLength = Math.hypot(rulerEnd[0] - rulerStart[0], rulerEnd[1] - rulerStart[1]);
+    let labelsAcross = false;
+    let acrossX = 0;
+    let acrossY = 0;
+    if (rulerLength > EDGE_ON_PIXEL_LENGTH) {
+      const rdx = (rulerEnd[0] - rulerStart[0]) / rulerLength;
+      const rdy = (rulerEnd[1] - rulerStart[1]) / rulerLength;
+      if (Math.abs(rdx * delx + rdy * dely) > Math.cos((ACROSS_TICK_LABEL_ANGLE * Math.PI) / 180)) {
+        labelsAcross = true;
+        acrossX = -rdy;
+        acrossY = rdx;
+        if (acrossY > 0 !== -dely > 0) {
+          acrossX = -acrossX;
+          acrossY = -acrossY;
+        }
+      }
+    }
+    // A ruler lying flatter than 45 degrees hangs its tick labels under or over their ticks,
+    // never level with them; across the ruler, a label reaches out on the side its tick points.
+    const labelDx = labelsAcross ? (-delx >= 0 ? 1 : -1) : -delx;
+    let labelDy = labelsAcross ? (acrossY >= 0 ? 1 : -1) : -dely;
+    if (!labelsAcross) {
+      const flatTicks = Math.tan((FLAT_TICK_LABEL_ANGLE * Math.PI) / 180);
+      if (Math.abs(rulerEnd[0] - rulerStart[0]) < Math.abs(rulerEnd[1] - rulerStart[1])) {
+        // The upright z ruler centres its tick labels on the ends of the ticks.
+        if (axis === 2) labelDy = 0;
+      } else if (Math.abs(labelDy) < Math.abs(labelDx) * flatTicks) {
+        labelDy = (labelDy > 0 ? 1 : -1) * Math.abs(labelDx) * flatTicks;
+      }
+    }
     const marks: number[] = [];
     const pushMark = (a: Point, b: Point) => {
       const pa = toPage(a);
@@ -493,13 +569,20 @@ export function layoutAxesDecorations(
       ];
       pushMark(a, b);
       if (!ruler.labels.length) return;
-      const from = tickDirection > 0 ? a : b;
-      const anchor: Point = [-delx * 0.015 * norm + from[0], -dely * 0.015 * norm + from[1]];
+      let anchor: Point;
+      if (labelsAcross) {
+        const off = tickLabelGap + (tickDirection > 0 ? 0 : tickLength);
+        anchor = [acrossX * off + a[0], acrossY * off + a[1]];
+      } else {
+        const from = tickDirection > 0 ? a : b;
+        anchor = [-delx * tickLabelGap + from[0], -dely * tickLabelGap + from[1]];
+      }
       const which = index % ruler.labels.length;
       const rotation = ruler.labelRotation;
-      const [xalign, yalign] = labelAlignment(-delx, -dely, rotation);
+      const [xalign, yalign] = labelAlignment(labelDx, labelDy, rotation);
       // The page aligns the text horizontally; the baseline offset is the engine's.
-      const height = ruler.labelHeights[which] ?? 0;
+      // The engine aligns a text by its line box, the ascent and descent of its font.
+      const height = (decorations.fontAscent ?? 0) + decorations.fontDescent;
       const ydelta =
         (yalign === 1 ? -height / 2.0 : yalign === 2 ? -height : 0.0) + decorations.fontDescent;
       const cos = Math.cos((rotation * Math.PI) / 180.0);
@@ -540,8 +623,8 @@ export function layoutAxesDecorations(
       dely * tickLength * tickDirection + middle[1],
     ];
     const from = tickDirection > 0 ? middle : tip;
-    const x3 = -delx * 0.015 * norm + from[0];
-    const y3 = -dely * 0.015 * norm + from[1];
+    const x3 = -delx * tickLabelGap + from[0];
+    const y3 = -dely * tickLabelGap + from[1];
     const reach = Math.min(
       delx !== 0 ? Math.abs(maxWidth / delx) : 1e10,
       dely !== 0 ? Math.abs(maxHeight / dely) : 1e10
@@ -562,22 +645,52 @@ export function layoutAxesDecorations(
     const anchoredAtTop = angle2 < 0 && Math.abs(angle) !== 90;
     if (angle === -90 && angle2 === -180) angle = 90;
     if (axis === 2 && angle === -90) angle = 90;
-    const push = axis === 2 ? 0.12 : 0.04;
-    const xl = x3 - reach * delx + (x3 - center[0]) * push;
-    const yl = y3 - reach * dely + (y3 - center[1]) * push;
-    // The engine keeps the position in units of the outer box, then paints from whole pixels.
-    const outer = decorations.outerPosition;
-    const xnorm = (xl - outer[0]) / outer[2];
-    const ynorm = (yl - outer[1]) / outer[3] - (axis === 2 ? 0.04 : 0);
-    const anchorX = Math.trunc(Math.trunc(outer[0]) + xnorm * Math.trunc(outer[2]));
-    const anchorY = Math.trunc(Math.trunc(outer[1]) + ynorm * Math.trunc(outer[3]));
-    const ydelta = (anchoredAtTop ? -ruler.labelHeight : 0.0) + ruler.labelDescent;
-    const cos = Math.cos((angle * Math.PI) / 180.0);
-    const sin = Math.sin((angle * Math.PI) / 180.0);
-    const position = toPage([anchorX - ydelta * sin, anchorY + ydelta * cos]);
     const alignment = ruler.labelHorizontalAuto
       ? viewAlignment[axis]
       : ruler.labelHorizontalAlignment;
+    let xl = x3 - reach * delx;
+    let yl = y3 - reach * dely;
+    // A fixed gap past the tick labels, away from the middle of the box face.
+    const away = Math.hypot(x3 - center[0], y3 - center[1]);
+    if (away > EDGE_ON_PIXEL_LENGTH) {
+      xl += ((x3 - center[0]) / away) * XY_LABEL_GAP_3D;
+      yl += ((y3 - center[1]) / away) * XY_LABEL_GAP_3D;
+    }
+    if (axis === 2) {
+      // The label of the vertical ruler stays level with its middle, past its widest tick
+      // label as if the ticks were level.
+      const widest = Math.max(0, ...ruler.labelWidths);
+      const side = x3 < middle[0] ? -1 : 1;
+      xl =
+        middle[0] +
+        side *
+          (Math.hypot(x3 - middle[0], y3 - middle[1]) +
+            widest +
+            (Z_LABEL_GAP_POINTS_3D * 96) / 72 +
+            gapGrowth);
+      yl = middle[1];
+    } else if (alignment !== 1) {
+      // A flat label aligned to a side hangs from the ruler point a quarter of its length
+      // from its lower end, moved sideways by the tick and the tick labels, down by the tick.
+      const side = alignment === 0 ? 1 : -1;
+      const minLow = rulerStart[1] <= rulerEnd[1] + EDGE_ON_PIXEL_LENGTH;
+      const lowEnd = minLow ? low : high;
+      const highEnd = minLow ? high : low;
+      const hang = along((low + high) / 2 + XY_LABEL_ALONG_3D * (lowEnd - highEnd), p1);
+      xl = hang[0] + side * (tickLength + maxWidth + XY_LABEL_SIDE_EM_3D * fontPixels);
+      yl = hang[1] - (tickLength + XY_LABEL_DROP_EM_3D * fontPixels - XY_LABEL_DROP_BASE_3D);
+    }
+    // The engine keeps the position in units of the outer box, then paints from whole pixels.
+    const outer = decorations.outerPosition;
+    const xnorm = (xl - outer[0]) / outer[2];
+    const ynorm = (yl - outer[1]) / outer[3];
+    const anchorX = Math.trunc(Math.trunc(outer[0]) + xnorm * Math.trunc(outer[2]));
+    const anchorY = Math.trunc(Math.trunc(outer[1]) + ynorm * Math.trunc(outer[3]));
+    const ydelta =
+      (anchoredAtTop ? -((ruler.labelAscent ?? 0) + ruler.labelDescent) : 0.0) + ruler.labelDescent;
+    const cos = Math.cos((angle * Math.PI) / 180.0);
+    const sin = Math.sin((angle * Math.PI) / 180.0);
+    const position = toPage([anchorX - ydelta * sin, anchorY + ydelta * cos]);
     labels.set(AXES_PART.labelX + axis, {
       x: position[0],
       y: position[1],

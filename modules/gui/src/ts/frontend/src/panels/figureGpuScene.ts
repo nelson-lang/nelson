@@ -131,6 +131,17 @@ function overlapsAxesViewport(
   );
 }
 //=============================================================================
+// Axis lines and ticks of a flat axes painted before its GPU data (Layer 'bottom') lie
+// under the scene.
+function beforeFlatScene(flatStart: Map<number, number>, primitive: DrawPrimitive): boolean {
+  const start = flatStart.get(primitive.axes ?? 0);
+  return (
+    start !== undefined &&
+    (primitive.part ?? 0) <= AXES_PART.ticksZ &&
+    (primitive.after ?? 0) <= start
+  );
+}
+//=============================================================================
 // Splits the display list around the GPU scene. A 3-D axes whose data the GPU draws has
 // its grid, box and ruler lines drawn by the GPU too; everything painted after the data
 // of such an axes (ticks, labels, legends, colorbars) goes over the scene.
@@ -205,7 +216,11 @@ export function composeFigureGpuLayers(
       primitive.kind === 'segments'
     ) {
       // Drawn by the GPU, in depth.
-    } else if (part >= AXES_PART.lines || dataPainted.has(axes)) {
+    } else if (
+      dataPainted.has(axes) ||
+      part >= AXES_PART.labelX ||
+      (part >= AXES_PART.lines && !beforeFlatScene(flatStart, primitive))
+    ) {
       coveredAxes.add(axes);
       over.push(primitive);
     } else {

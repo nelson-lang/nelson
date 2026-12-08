@@ -328,8 +328,8 @@ function gridShape(grid: FigureSurfaceGrid): {
     for (let c = 0; c + 1 < cols.length; c++) {
       const v00 = r * cols.length + c;
       const v10 = v00 + cols.length;
-      // Same winding as the grid faces: (v00, v10, v11) and (v00, v11, v01).
-      triangles.push(v00, v10, v10 + 1, v00, v10 + 1, v00 + 1);
+      // Same cut and winding as the grid faces: (v00, v10, v01) and (v10, v11, v01).
+      triangles.push(v00, v10, v00 + 1, v10, v10 + 1, v00 + 1);
     }
   }
   const shape = meshShape(positions, triangles);

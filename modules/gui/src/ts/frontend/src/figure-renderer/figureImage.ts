@@ -26,6 +26,7 @@ import {
 import { planFigureScene } from '../panels/figureGpuScene';
 import { buttonIconUrl } from '../panels/buttonIcon';
 import { controlToSvg } from '../panels/figureSvg';
+import { clippedControlSvg, scrollBarsSvg } from '../panels/figureScroll';
 import { retainFigureSurfaceGrids } from '../panels/figureSurfaceGrids';
 import { retainFigureWebGlGeometry } from '../panels/figureWebGlGeometry';
 import {
@@ -115,16 +116,25 @@ async function drawControls(
   // drawn by the canvas, between the face and the label of its button.
   let body: string[] = [];
   for (const c of faces) {
-    const iconUrl = buttonIconUrl(c.icon);
-    if (!iconUrl || !c.icon) {
-      body.push(controlToSvg(c));
+    if (c.style === 'scrollbars') {
+      body.push(clippedControlSvg(c, scrollBarsSvg(c, c.x, c.y)));
       continue;
     }
-    body.push(controlToSvg({ ...c, icon: undefined, text: '' }));
+    const iconUrl = buttonIconUrl(c.icon);
+    if (!iconUrl || !c.icon) {
+      body.push(clippedControlSvg(c, controlToSvg(c)));
+      continue;
+    }
+    body.push(clippedControlSvg(c, controlToSvg({ ...c, icon: undefined, text: '' })));
     await drawSvg(body);
     body = [];
     await drawButtonIcon(target, iconUrl, c, c.icon, pixelRatio);
-    body.push(controlToSvg({ ...c, style: 'pushbutton', icon: undefined, background: 'none' }));
+    body.push(
+      clippedControlSvg(
+        c,
+        controlToSvg({ ...c, style: 'pushbutton', icon: undefined, background: 'none' })
+      )
+    );
   }
   await drawSvg(body);
 }

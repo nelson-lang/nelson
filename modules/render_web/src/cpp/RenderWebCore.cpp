@@ -8,6 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #include "RenderWeb.hpp"
+#include <algorithm>
 //=============================================================================
 namespace Nelson {
 //=============================================================================
@@ -119,6 +120,36 @@ RenderWeb::RenderWeb(double x1, double y1, double width, double height, bool enc
 }
 //=============================================================================
 RenderWeb::~RenderWeb() { currentWebPrimitiveTag() = m_enclosingTag; }
+//=============================================================================
+void
+RenderWeb::pushControlClip(const std::vector<double>& area)
+{
+    std::vector<double> clip(area);
+    if (!m_controlClips.empty() && !m_controlClips.back().empty() && clip.size() == 4) {
+        const std::vector<double>& outer = m_controlClips.back();
+        const double left = std::max(clip[0], outer[0]);
+        const double bottom = std::max(clip[1], outer[1]);
+        const double right = std::min(clip[0] + clip[2], outer[0] + outer[2]);
+        const double top = std::min(clip[1] + clip[3], outer[1] + outer[3]);
+        clip = { left, bottom, std::max(0.0, right - left), std::max(0.0, top - bottom) };
+    }
+    m_controlClips.push_back(std::move(clip));
+}
+//=============================================================================
+void
+RenderWeb::popControlClip()
+{
+    if (!m_controlClips.empty()) {
+        m_controlClips.pop_back();
+    }
+}
+//=============================================================================
+const std::vector<double>&
+RenderWeb::controlClip() const
+{
+    static const std::vector<double> none;
+    return m_controlClips.empty() ? none : m_controlClips.back();
+}
 //=============================================================================
 uint64_t
 RenderWeb::displaySignature(bool includeImagePayload) const

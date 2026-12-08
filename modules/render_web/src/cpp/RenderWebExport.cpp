@@ -286,7 +286,7 @@ webPrimitivesToSvgFile(const std::vector<WebDrawPrimitive>& primitives, int widt
                 svg << "<g fill=\"" << (p.color.empty() ? std::string("none") : p.color) << "\"";
                 if (!p.stroke.empty()) {
                     svg << " stroke=\"" << p.stroke << "\" stroke-width=\""
-                        << std::max(1.0, p.width) << "\"";
+                        << std::max(1.0, p.width) << "\"" << dashAttr(p.dash);
                 }
                 svg << ">\n";
                 for (size_t i = 0; i < rectCount; ++i) {
@@ -336,6 +336,20 @@ namespace {
         output << color.r / 255.0 << " " << color.g / 255.0 << " " << color.b / 255.0 << " "
                << operation << "\n";
         return output.str();
+    }
+    //=============================================================================
+    // Sets the dash pattern of the next strokes; a solid pattern writes nothing.
+    void
+    appendPdfDash(std::ostream& output, const std::vector<double>& dash)
+    {
+        if (dash.empty()) {
+            return;
+        }
+        output << "[";
+        for (double distance : dash) {
+            output << distance << " ";
+        }
+        output << "] 0 d\n";
     }
     //=============================================================================
     std::string
@@ -404,6 +418,7 @@ namespace {
             if (hasStroke) {
                 output << pdfColor(parseCssColor(primitive.stroke), "RG")
                        << std::max(0.25, primitive.width) << " w\n";
+                appendPdfDash(output, primitive.dash);
             }
             const char* op = (hasFill && hasStroke) ? "B" : (hasFill ? "f" : "S");
             for (size_t i = 0; i < rectCount; ++i) {
@@ -413,6 +428,9 @@ namespace {
                 const double h = primitive.rectXYWH[i * 4 + 3];
                 output << x << " " << scene.height - y - h << " " << w << " " << h << " re " << op
                        << "\n";
+            }
+            if (hasStroke && !primitive.dash.empty()) {
+                output << "[] 0 d\n";
             }
             return true;
         }
@@ -441,13 +459,7 @@ namespace {
         }
         output << pdfColor(parseCssColor(primitive.color), "RG") << std::max(0.25, primitive.width)
                << " w\n";
-        if (!primitive.dash.empty()) {
-            output << "[";
-            for (double distance : primitive.dash) {
-                output << distance << " ";
-            }
-            output << "] 0 d\n";
-        }
+        appendPdfDash(output, primitive.dash);
         if (primitive.kind == "line") {
             output << primitive.x1 << " " << scene.height - primitive.y1 << " m " << primitive.x2
                    << " " << scene.height - primitive.y2 << " l S\n";

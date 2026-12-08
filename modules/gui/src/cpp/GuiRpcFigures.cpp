@@ -285,11 +285,17 @@ GuiRpc::figureSetSize(const nlohmann::json& params)
     // A hidden figure has no window on screen: what its page measures there says nothing
     // about the figure, which keeps the size its script gave it.
     const bool hidden = m_server != nullptr && m_server->figureEngineHidden(handle);
+    // The window learns that the figure is hidden through a queued task: the page can
+    // report its size first, so the figure's own Visible decides too. A notebook figure
+    // is drawn inline whatever its Visible.
+    const bool checkVisible = m_isFigureVisibleFn != nullptr
+        && (m_server == nullptr || !m_server->isNotebookFigure(handle));
     bool ok = false;
     runOnInterpreterThread([&] {
         const bool stale = baseWidth > 0 && baseHeight > 0 && m_isFigureSizeFn != nullptr
             && !m_isFigureSizeFn(handle, baseWidth, baseHeight);
-        ok = hidden || stale || m_setFigureSizeFn(handle, width, height);
+        const bool engineHidden = checkVisible && !m_isFigureVisibleFn(handle);
+        ok = hidden || engineHidden || stale || m_setFigureSizeFn(handle, width, height);
     });
     if (!ok) {
         throw std::runtime_error("figure " + std::to_string(handle) + " could not be resized");

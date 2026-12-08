@@ -76,7 +76,14 @@ describe('solveAxesProjection', () => {
         for (const entry of entries) {
           // A top view follows other limit and aspect rules: the engine frame takes over.
           if (entry.view[1] === 90) continue;
-          const state = { ...base.camera, limits: entry.camera.limits };
+          // The layout of the axes comes with the frame: a camera aimed off the centre of the
+          // box moves its decorations, and the axes then refit around them.
+          const state = {
+            ...base.camera,
+            limits: entry.camera.limits,
+            position: entry.camera.position,
+            layoutPosition: entry.camera.layoutPosition,
+          };
           const solved = solveAxesProjection(state, entry.view[0], entry.view[1]);
           const error = cornerError(entry.camera, solved.model, solved.projection, solved.viewport);
           expect(error, `${scene} ${base.view} -> ${entry.view}`).toBeLessThan(0.5);

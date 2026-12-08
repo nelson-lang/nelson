@@ -53,10 +53,12 @@ __web_figure_action__(fh, jsonencode(request));
 asserts.isequal(ax.View, [45 35]);
 asserts.isequal(ax.CameraPositionMode, 'auto');
 camva(ax, 20);
+ranges = [diff(ax.XLim), diff(ax.YLim), diff(ax.ZLim)];
 __web_figure_action__(fh, jsonencode(struct('action', 'zoom', 'axesHandle', ah, 'factor', 2)));
-% A factor-2 zoom scales the camera view angle (camzoom semantics); for this
-% 3-D view that is not an exact halving of 20 degrees.
-asserts.isapprox(camva(ax), 10.076737546594986, 1e-6);
+% A factor-2 zoom halves the limits of a 3-D view about their centre; the box and
+% the view angle stay.
+asserts.isapprox([diff(ax.XLim), diff(ax.YLim), diff(ax.ZLim)], ranges / 2, 1e-12);
+asserts.isequal(camva(ax), 20);
 p0 = campos(ax); t0 = camtarget(ax);
 __web_figure_action__(fh, jsonencode(struct('action', 'pan', 'axesHandle', ah, ...
   'dxFrac', 0.1, 'dyFrac', 0.2)));

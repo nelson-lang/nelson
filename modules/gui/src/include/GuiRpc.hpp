@@ -276,6 +276,7 @@ private:
     using SetRendererInfoFn
         = void (*)(const char*, const char*, const char*, const char*, const char*, bool, int, int);
     using IsFigureSizeFn = bool (*)(long long, int, int);
+    using IsFigureVisibleFn = bool (*)(long long);
     using UIControlActionFn = bool (*)(long long, double, const char*);
     using UiHtmlPullFn = bool (*)(long long, void (*)(void*, const char*, int), void*);
     using FigureKeyEventFn
@@ -307,6 +308,7 @@ private:
     SetFigureSizeFn m_setFigureSizeFn { nullptr };
     SetRendererInfoFn m_setRendererInfoFn { nullptr };
     IsFigureSizeFn m_isFigureSizeFn { nullptr };
+    IsFigureVisibleFn m_isFigureVisibleFn { nullptr };
     UIControlActionFn m_uiControlActionFn { nullptr };
     UiHtmlPullFn m_uiHtmlPullFn { nullptr };
     FigureKeyEventFn m_figureKeyEventFn { nullptr };

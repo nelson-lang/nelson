@@ -81,6 +81,25 @@ describe('displayListToSvg: primitives', () => {
     expect(svg).toContain('stroke-dasharray="4,2"');
   });
 
+  it('maps a rectangle batch with its outline dash array', () => {
+    const rect = Buffer.alloc(16);
+    [1, 2, 3, 4].forEach((value, i) => rect.writeFloatLE(value, i * 4));
+    const p: DrawPrimitive = {
+      kind: 'rects',
+      count: 1,
+      data: rect.toString('base64'),
+      fill: 'rgba(0,0,255,1)',
+      stroke: 'rgba(0,0,0,1)',
+      width: 1,
+      dash: [8, 4],
+    };
+    const svg = displayListToSvg([p], 10, 10);
+    expect(svg).toContain('<rect x="1" y="2" width="3" height="4"');
+    expect(svg).toContain('stroke-dasharray="8,4"');
+    const solid = displayListToSvg([{ ...p, dash: undefined }], 10, 10);
+    expect(solid).not.toContain('stroke-dasharray');
+  });
+
   it('maps polyline as an unfilled stroke', () => {
     const p: DrawPrimitive = {
       kind: 'polyline',
@@ -537,6 +556,41 @@ describe('displayListToSvg: uicontrols', () => {
     ]);
     // The second cell starts at 105.5 inside the frame; its text is snapped to a pixel.
     expect(svg).toMatch(/<svg x="104\.5" y="0"[^>]*><text x="4\.5" [^>]*>B</);
+  });
+
+  it('table: a logical value is a check box centred in its cell', () => {
+    const svg = displayListToSvg([], 400, 300, [
+      control({
+        style: 'table',
+        x: 0,
+        y: 0,
+        w: 200,
+        h: 100,
+        data: {
+          columns: ['A', 'B'],
+          columnWidths: [80, 80],
+          rowHeight: 23,
+          headerHeight: 27,
+          rowHeaderWidth: 0,
+          rows: [['true', 'false']],
+          editable: [true, false],
+          checks: [[1, 0]],
+        },
+      }),
+    ]);
+    // no text for a logical value
+    expect(svg).not.toContain('>true<');
+    // checked box of the editable column: dark frame and mark; 79 pixels of content
+    expect(svg).toContain(
+      '<rect x="33.5" y="30.5" width="13" height="13" fill="rgb(255,255,255)" ' +
+        'stroke="rgb(97,97,97)" stroke-width="1"/><polyline'
+    );
+    // unchecked box of the read-only column: greyed frame, no mark
+    expect(svg).toContain(
+      '<rect x="113.5" y="30.5" width="13" height="13" fill="rgb(255,255,255)" ' +
+        'stroke="rgb(200,200,200)" stroke-width="1"/>'
+    );
+    expect(svg.match(/<polyline/g)?.length).toBe(1);
   });
 
   it('tabgroup: only the tab bar, the selected tab standing out', () => {

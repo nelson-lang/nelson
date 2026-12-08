@@ -97,6 +97,18 @@ RenderWeb::clear(std::vector<double> col)
 bool
 RenderWeb::pushRegion(double x, double y, double width, double height)
 {
+    return beginRegion(x, y, width, height, true);
+}
+//=============================================================================
+bool
+RenderWeb::pushOffsetRegion(double x, double y, double width, double height)
+{
+    return beginRegion(x, y, width, height, false);
+}
+//=============================================================================
+bool
+RenderWeb::beginRegion(double x, double y, double width, double height, bool clipped)
+{
     if (width <= 0 || height <= 0) {
         return false;
     }
@@ -115,22 +127,69 @@ RenderWeb::pushRegion(double x, double y, double width, double height)
     region.offsetX = x;
     region.offsetTop = m_height - (y + height);
     region.offsetBottom = y;
+    region.clipped = clipped;
+    // the clip of the region, cut to what the frame around it shows
+    WebDrawPrimitive clip;
+    clip.kind = "clip";
+    clip.x = x;
+    clip.y = region.offsetTop;
+    clip.w = width;
+    clip.h = height;
+    keepClipInEnclosingFrame(clip, false);
+    clip.x -= x;
+    clip.y -= region.offsetTop;
     m_regions.push_back(region);
     m_x1 = 0;
     m_y1 = 0;
     m_width = width;
     m_height = height;
+    if (!clipped) {
+        return true;
+    }
     WebDrawPrimitive save;
     save.kind = "clipSave";
     m_prims.push_back(save);
-    WebDrawPrimitive clip;
-    clip.kind = "clip";
-    clip.x = 0;
-    clip.y = 0;
-    clip.w = width;
-    clip.h = height;
     m_prims.push_back(clip);
     return true;
+}
+//=============================================================================
+bool
+RenderWeb::enclosingFrame(std::vector<double>& frame) const
+{
+    double offsetX = 0;
+    double offsetTop = 0;
+    bool offset = false;
+    for (auto it = m_regions.rbegin(); it != m_regions.rend() && !it->clipped; ++it) {
+        offsetX += it->offsetX;
+        offsetTop += it->offsetTop;
+        frame = { -offsetX, -offsetTop, it->width, it->height };
+        offset = true;
+    }
+    return offset;
+}
+//=============================================================================
+void
+RenderWeb::keepClipInEnclosingFrame(WebDrawPrimitive& clip, bool entireFrame) const
+{
+    std::vector<double> frame;
+    if (!enclosingFrame(frame)) {
+        return;
+    }
+    if (entireFrame) {
+        clip.x = frame[0];
+        clip.y = frame[1];
+        clip.w = frame[2];
+        clip.h = frame[3];
+        return;
+    }
+    const double left = std::max(clip.x, frame[0]);
+    const double top = std::max(clip.y, frame[1]);
+    const double right = std::min(clip.x + clip.w, frame[0] + frame[2]);
+    const double bottom = std::min(clip.y + clip.h, frame[1] + frame[3]);
+    clip.x = left;
+    clip.y = top;
+    clip.w = std::max(0.0, right - left);
+    clip.h = std::max(0.0, bottom - top);
 }
 //=============================================================================
 void
@@ -164,6 +223,9 @@ RenderWeb::popRegion()
     m_y1 = region.y1;
     m_width = region.width;
     m_height = region.height;
+    if (!region.clipped) {
+        return;
+    }
     WebDrawPrimitive restore;
     restore.kind = "clipRestore";
     m_prims.push_back(restore);
@@ -409,6 +471,11 @@ RenderWeb::lookAt(double eyex, double eyey, double eyez, double centerx, double 
         }
         crossp(fx, fy, fz, auxx, auxy, auxz, sx, sy, sz);
     }
+    // a unit side vector: an oblique up vector must not shrink the view across it
+    const double snorm = std::sqrt(sx * sx + sy * sy + sz * sz);
+    sx /= snorm;
+    sy /= snorm;
+    sz /= snorm;
     double ux, uy, uz;
     crossp(sx, sy, sz, fx, fy, fz, ux, uy, uz);
     model[0] = sx;
@@ -484,6 +551,7 @@ RenderWeb::viewport(double x0, double y0, double width, double height)
     p.y = m_height - (y0 + height);
     p.w = width;
     p.h = height;
+    keepClipInEnclosingFrame(p, false);
     m_prims.push_back(p);
 }
 //=============================================================================
@@ -500,6 +568,7 @@ RenderWeb::clipToEntireFrame()
     p.y = m_height - (m_y1 + m_height);
     p.w = m_width;
     p.h = m_height;
+    keepClipInEnclosingFrame(p, true);
     m_prims.push_back(p);
     m_frameOverflow = true;
 }
@@ -561,6 +630,8 @@ RenderWeb::axesDecorations(const RenderAxesDecorations& decorations)
             const double labelSize = webFontPixelSize(labelFont);
             to.labelHeight = FontMetrics::textHeightPixels(
                 from.labelText, labelFont.family, labelSize, labelFont.bold, labelFont.italic);
+            to.labelAscent = FontMetrics::ascentPixels(
+                labelFont.family, labelSize, labelFont.bold, labelFont.italic);
             to.labelDescent = FontMetrics::descentPixels(
                 labelFont.family, labelSize, labelFont.bold, labelFont.italic);
         }
@@ -584,6 +655,7 @@ RenderWeb::axesDecorations(const RenderAxesDecorations& decorations)
     web.fontSize = pixelSize;
     web.fontBold = font.bold;
     web.fontItalic = font.italic;
+    web.fontAscent = FontMetrics::ascentPixels(font.family, pixelSize, font.bold, font.italic);
     web.fontDescent = FontMetrics::descentPixels(font.family, pixelSize, font.bold, font.italic);
     for (int k = 0; k < 4; ++k) {
         web.outerPosition[k] = decorations.outerPosition[k];
@@ -760,7 +832,9 @@ RenderWeb::colorString(const std::vector<double>& col) const
     if (col[0] < 0 || col[1] < 0 || col[2] < 0) {
         return "rgba(0,0,0,0.000000)";
     }
-    int r = (int)(col[0] * 255), g = (int)(col[1] * 255), b = (int)(col[2] * 255);
+    // rounded, so 245/255 stays 245
+    auto to255 = [](double v) { return static_cast<int>(std::lround(v * 255.0)); };
+    int r = to255(col[0]), g = to255(col[1]), b = to255(col[2]);
     double a = col.size() >= 4 ? col[3] : 1.0;
     return "rgba(" + std::to_string(r) + "," + std::to_string(g) + "," + std::to_string(b) + ","
         + std::to_string(a) + ")";
@@ -1331,6 +1405,9 @@ RenderWeb::rectFill(double x1, double y1, double x2, double y2)
     quad(x1, y1, 0, x2, y1, 0, x2, y2, 0, x1, y2, 0);
 }
 //=============================================================================
+static int
+circleSegmentCount(double radius, int minimum);
+//=============================================================================
 void
 RenderWeb::circle(double x1, double y1, double radius)
 {
@@ -1338,7 +1415,7 @@ RenderWeb::circle(double x1, double y1, double radius)
     p.kind = "polyline";
     p.color = m_color;
     p.width = m_lineWidth;
-    constexpr int seg = 20;
+    const int seg = circleSegmentCount(radius, 20);
     constexpr double twoPi = 6.28318530717958647692;
     for (int i = 0; i <= seg; i++) {
         double ang = twoPi * i / seg;
@@ -1356,7 +1433,7 @@ RenderWeb::circleFill(double x1, double y1, double radius)
     WebDrawPrimitive p;
     p.kind = "polygon";
     p.color = m_color;
-    constexpr int seg = 24;
+    const int seg = circleSegmentCount(radius, 24);
     constexpr double twoPi = 6.28318530717958647692;
     double depthSum = 0.0;
     for (int i = 0; i < seg; i++) {
@@ -1470,8 +1547,10 @@ RenderWeb::rectBatch(const std::vector<double>& corners, const std::vector<doubl
     if (n == 0 || corners.size() != n * 4) {
         return false;
     }
+    // The caller sets the LineStyle of the series before the batch.
     const bool hasFace = faceColor.size() >= 3 && faceColor[0] != -1;
-    const bool hasEdge = edgeColor.size() >= 3 && edgeColor[0] != -1;
+    const bool hasEdge = edgeColor.size() >= 3 && edgeColor[0] != -1
+        && m_lineStyle != GO_PROPERTY_VALUE_NONE_STR && edgeWidth > 0.;
     if (!hasFace && !hasEdge) {
         return false;
     }
@@ -1483,6 +1562,7 @@ RenderWeb::rectBatch(const std::vector<double>& corners, const std::vector<doubl
     if (hasEdge) {
         p.stroke = colorString(edgeColor);
         p.width = pointsToPixels(edgeWidth);
+        p.dash = dashPattern(m_lineStyle, p.width);
     }
     p.rectXYWH.reserve(n * 4);
     for (size_t i = 0; i < n; i++) {
@@ -1571,6 +1651,8 @@ RenderWeb::setupDirectDraw()
     // titles far off-canvas.
     model[0] = model[5] = model[10] = model[15] = 1;
     viewport(m_x1, m_y1, m_width, m_height);
+    // ticks and labels may reach anywhere the enclosing region shows
+    keepClipInEnclosingFrame(m_prims.back(), true);
     project(m_x1, m_x1 + m_width, m_y1, m_y1 + m_height, -1, 1);
 }
 //=============================================================================
@@ -1991,6 +2073,19 @@ LineColumnRun::flush(std::vector<Point>& out)
         out.push_back(high);
     }
     out.push_back(last);
+}
+//=============================================================================
+// Segments of a circle of the given radius (pixels): about one per 4 pixels of perimeter,
+// so a large bubble stays round.
+static int
+circleSegmentCount(double radius, int minimum)
+{
+    if (!std::isfinite(radius) || radius <= 0.) {
+        return minimum;
+    }
+    constexpr double twoPi = 6.28318530717958647692;
+    const double wanted = std::ceil(twoPi * radius / 4.0);
+    return static_cast<int>(std::clamp(wanted, static_cast<double>(minimum), 128.0));
 }
 //=============================================================================
 } // namespace Nelson

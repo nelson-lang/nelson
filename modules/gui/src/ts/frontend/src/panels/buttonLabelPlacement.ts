@@ -14,7 +14,7 @@ import type { UIControl } from '../rpc/types';
 // VerticalAlignment of uibutton, the state button and uitogglebutton. The same
 // placement serves the live HTML button and the static SVG export.
 export const BUTTON_LABEL_MARGIN = 4;
-// Multi-line text keeps its line breaks.
+// Multi-line text keeps its line breaks; WordWrap 'off' (uibutton) keeps each line whole.
 export function buttonLabelPlacement(c: UIControl): CSSProperties {
   const justify = c.hAlign === 'left' ? 'flex-start' : c.hAlign === 'right' ? 'flex-end' : 'center';
   const align = c.vAlign === 'top' ? 'flex-start' : c.vAlign === 'bottom' ? 'flex-end' : 'center';
@@ -23,7 +23,7 @@ export function buttonLabelPlacement(c: UIControl): CSSProperties {
     justifyContent: justify,
     alignItems: align,
     textAlign: c.hAlign === 'left' || c.hAlign === 'right' ? c.hAlign : 'center',
-    whiteSpace: 'pre-line',
+    whiteSpace: c.data?.wordWrap === false ? 'pre' : 'pre-line',
     padding: BUTTON_LABEL_MARGIN,
   };
 }

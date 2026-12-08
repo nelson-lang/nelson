@@ -331,6 +331,8 @@ type DrawPrimitiveShape =
       fill?: string;
       stroke?: string;
       width?: number;
+      // Outline dash pattern in pixels; absent when solid.
+      dash?: number[];
     }
   | {
       kind: 'text';
@@ -469,15 +471,35 @@ export interface UIControl {
   icon?: { width: number; height: number; rgba: string };
   // Right-click context menu (uicontextmenu) attached to this control.
   contextMenu?: MenuNode[];
+  // handle of that uicontextmenu: its opening runs ContextMenuOpeningFcn
+  contextMenuHandle?: number;
+  // What the viewport of a scrollable container cuts off: top, right, bottom, left.
+  clipInset?: number[];
   // Rich payload for widgets that don't fit the flat descriptor (uitable,
   // uitree, uigauge/uiknob/uislider scale). Present only for those styles.
   data?: {
+    // 'scrollbars' entry of a scrollable container (its handle): what it shows.
+    scroll?: ScrollState;
     // uitable: labels and sizes in pixels, resolved by the engine. An empty
     // columns list or a zero rowHeaderWidth hides that header.
     columns?: string[];
     columnWidths?: Array<number | null>;
+    // Data column (0-based) shown at each display position; edits name display columns.
+    columnOrder?: number[];
+    // the user may drag a column header to another position
+    rearrangeable?: boolean;
+    // rows in the order of the last sort; rows and edits name drawn rows
     rows?: string[][];
     editable?: boolean[];
+    // ColumnSortable per display position: a click on the header sorts the rows by it
+    sortable?: boolean[];
+    // display position the rows are sorted by (-1: none), and the direction
+    sortColumn?: number;
+    sortAscending?: boolean;
+    // logical values drawn as check boxes, per drawn row: 1 or 0, -1 for another cell
+    checks?: number[][];
+    // uitree: Editable is on, a double-click renames a node
+    editableNodes?: boolean;
     headerHeight?: number;
     rowHeight?: number;
     rowHeaderWidth?: number;
@@ -497,8 +519,14 @@ export interface UIControl {
     emptyColor?: string;
     dark?: boolean;
     nodes?: TreeNode[];
+    // uitree 'checkbox': each node shows a check box
+    checkbox?: boolean;
     multiselect?: boolean;
     selected?: number[];
+    // uicontrol slider: [minor major] fractions of the range for the arrow and page keys
+    sliderStep?: [number, number];
+    // uicontrol listbox: 1-based index of the item shown at the top
+    listboxTop?: number;
     // uigauge / uiknob / uislider scale, aligned on the Qt widgets.
     shape?: 'circular' | 'linear' | 'semicircular' | 'ninetydegree' | string;
     vertical?: boolean;
@@ -519,6 +547,16 @@ export interface UIControl {
     tabBackgrounds?: string[];
     // CSS color of the page of the selected tab: its label stands out on it
     pageColor?: string;
+    // uiimage: image address (data URL or web address), ScaleMethod, and the URL
+    // opened on click (uiimage, uihyperlink)
+    src?: string;
+    scaleMethod?: string;
+    url?: string;
+    // WordWrap of uilabel, uibutton, uicheckbox, uiradiobutton and uihyperlink
+    wordWrap?: boolean;
+    // Placeholder of uieditfield, uispinner, uidropdown, uidatepicker and uitextarea:
+    // the hint shown while the field is empty
+    placeholder?: string;
   };
 }
 //=============================================================================
@@ -527,6 +565,9 @@ export interface TreeNode {
   handle?: number;
   // nodes start collapsed; set by expand/collapse
   expanded?: boolean;
+  // checkbox tree: true when the node is in CheckedNodes, 'mixed' when only some of its
+  // descendants are
+  checked?: boolean | 'mixed';
   children?: TreeNode[];
 }
 //=============================================================================
@@ -582,10 +623,12 @@ export interface FigureAxesRuler {
   minorTick: boolean;
   hasLabel: boolean;
   labelRotation: number;
-  // Axis label drawn as one plain line: height and descent of its text, then its
-  // horizontal anchoring (0 left, 1 center, 2 right), automatic when it follows the view.
+  // Axis label drawn as one plain line: height of its text, ascent and descent of its font
+  // (the text is aligned by its line box), then its horizontal anchoring (0 left, 1 center,
+  // 2 right), automatic when it follows the view.
   labelPlain: boolean;
   labelHeight: number;
+  labelAscent: number;
   labelDescent: number;
   labelHorizontalAlignment: number;
   labelHorizontalAuto: boolean;
@@ -614,6 +657,8 @@ export interface FigureAxesDecorations {
   fontSize: number;
   fontBold: boolean;
   fontItalic: boolean;
+  // A text is aligned by its line box: the ascent and descent of the font.
+  fontAscent: number;
   fontDescent: number;
   outerPosition: number[];
 }
@@ -640,6 +685,8 @@ export interface FigureAxesCamera {
   plotBoxAspectRatioAuto: boolean;
   perspective: boolean;
   reverse: boolean[];
+  // Logarithmic rulers, whose limits are powers of ten; absent from older frames.
+  logScale?: boolean[];
   clipping: boolean;
   // Seen straight from above: drawn as a 2-D plot.
   flat?: boolean;
@@ -712,6 +759,12 @@ export interface FigureDisplayListResult {
   menus?: MenuNode[];
   // Figure-level context menu (right-click the canvas).
   contextMenu?: MenuNode[];
+  // handle of that uicontextmenu: its opening runs ContextMenuOpeningFcn
+  contextMenuHandle?: number;
+  // Axes with a context menu of their own, which wins over the figure one.
+  axesContextMenus?: AxesContextMenu[];
+  // uitoolbar rows of the figure, top to bottom.
+  toolbars?: ToolbarNode[];
   // 3D axes: the surface is baked into `primitives` (Nelson's own projection).
   // `is3d` flags the figure as rotatable; `view` is the current [az, el] (deg).
   is3d?: boolean;
@@ -728,6 +781,30 @@ export interface FigureDisplayListResult {
   toolbarHidden?: boolean;
 }
 //=============================================================================
+// What a scrollable container shows: its ScrollableViewportLocation (lower-left
+// corner of the visible area in the content) and the range it can take, the size
+// of the visible area and the bars, in pixels of the engine.
+export interface ScrollState {
+  x: number;
+  y: number;
+  minY: number;
+  maxX: number;
+  maxY: number;
+  viewWidth: number;
+  viewHeight: number;
+  bar: number;
+  vertical: boolean;
+  horizontal: boolean;
+}
+//=============================================================================
+export interface AxesContextMenu {
+  handle: number;
+  // [left, top, width, height] in normalized top-origin figure fractions.
+  rect: [number, number, number, number];
+  contextMenu: MenuNode[];
+  contextMenuHandle: number;
+}
+//=============================================================================
 export interface RotatableAxes {
   handle: number;
   rect: [number, number, number, number];
@@ -735,6 +812,38 @@ export interface RotatableAxes {
   highlight?: boolean;
   // Set to false by disableDefaultInteractivity: no modeless drag-pan/rotate or wheel zoom.
   interactive?: boolean;
+  // Set to false by the axes InteractionOptions: that single gesture is off.
+  pan?: boolean;
+  zoom?: boolean;
+  rotate?: boolean;
+  datatips?: boolean;
+  // InteractionOptions RotateIndicator 'azimuthelevation': the view is shown while rotating.
+  rotateIndicator?: boolean;
+  // InteractionOptions that change a pan or zoom; absent for a free navigation in x and y.
+  navigation?: AxesNavigation;
+}
+// The dimensions ('x', 'y', 'z' letters) a pan or zoom changes, and the outer limits
+// [xmin xmax ymin ymax] a bounded pan or zoom keeps the view in (null when not set).
+export interface AxesNavigation {
+  dimensions: string;
+  panBounds?: (number | null)[];
+  zoomBounds?: (number | null)[];
+}
+//=============================================================================
+export interface ToolNode {
+  handle: number;
+  toggle: boolean;
+  state: boolean;
+  tooltip: string;
+  enabled: boolean;
+  separator: boolean;
+  icon?: { width: number; height: number; rgba: string };
+  iconUrl?: string;
+}
+export interface ToolbarNode {
+  handle: number;
+  background?: string;
+  tools: ToolNode[];
 }
 //=============================================================================
 export interface MenuNode {

@@ -134,15 +134,25 @@ describe('composeFigureGpuLayers', () => {
     }
   });
 
-  it('leaves a flat axes to the 2-D canvas, its box drawn over the data', () => {
+  it('leaves a flat axes to the 2-D canvas, its box under the data for Layer bottom', () => {
     const flat = { ...camera, flat: true };
     const child = { kind: 'rect', x: 1, y: 2, w: 3, h: 4, fill: 'red', axes: handle, part: 11 };
     const primitives = [...enginePrimitives(), child as DrawPrimitive];
     const layers = composeFigureGpuLayers(primitives, [flat], new Set([handle]));
     expect(layers.decorationMeshes).toEqual([]);
     expect(layers.under.some((primitive) => primitive.part === 2)).toBe(true);
-    expect(layers.over.some((primitive) => primitive.part === 3)).toBe(true);
+    expect(layers.over.some((primitive) => primitive.part === 3)).toBe(false);
+    expect(layers.under.some((primitive) => primitive.part === 3)).toBe(true);
     expect(layers.under).toContain(child);
+  });
+  it('draws the box of a flat axes over the scene when it follows the GPU data', () => {
+    const flat = { ...camera, flat: true };
+    const lines = enginePrimitives()
+      .filter((primitive) => primitive.part === 3)
+      .map((primitive) => ({ ...primitive, after: 1 } as DrawPrimitive));
+    const layers = composeFigureGpuLayers(lines, [flat], new Set([handle]), 1);
+    expect(lines.length).toBeGreaterThan(0);
+    expect(layers.over).toEqual(lines);
   });
 
   it('keeps everything under when no axes is drawn by the GPU', () => {
