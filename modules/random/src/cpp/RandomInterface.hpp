@@ -36,31 +36,40 @@ public:
     virtual ~RandomInterface();
 
     virtual std::wstring
-    getGeneratorName() = 0;
+    getGeneratorName()
+        = 0;
 
     virtual void
     getValuesAsDouble(double* ar, indexType nbElements, indexType lastDim,
-        RNG_DISTRIBUTION_TYPE _type = RNG_DISTRIBUTION_UNIFORM_REAL) = 0;
+        RNG_DISTRIBUTION_TYPE _type = RNG_DISTRIBUTION_UNIFORM_REAL)
+        = 0;
     virtual void
     getValuesAsSingle(single* ar, indexType nbElements, indexType lastDim,
-        RNG_DISTRIBUTION_TYPE _type = RNG_DISTRIBUTION_UNIFORM_REAL) = 0;
+        RNG_DISTRIBUTION_TYPE _type = RNG_DISTRIBUTION_UNIFORM_REAL)
+        = 0;
 
     virtual void
-    setMinMaxUniformIntDistribution(int64 _min, int64 _max) = 0;
+    setMinMaxUniformIntDistribution(int64 _min, int64 _max)
+        = 0;
     virtual void
-    getMinMaxUniformIntDistribution(int64& _min, int64& _max) = 0;
+    getMinMaxUniformIntDistribution(int64& _min, int64& _max)
+        = 0;
 
     virtual size_t
-    getStateSize() = 0;
+    getStateSize()
+        = 0;
 
     virtual void
-    setState(const uint32* _state, size_t len) = 0;
+    setState(const uint32* _state, size_t len)
+        = 0;
 
     virtual void
-    setSeed(uint32 _seed) = 0;
+    setSeed(uint32 _seed)
+        = 0;
 
     virtual uint32
-    getSeed() = 0;
+    getSeed()
+        = 0;
 
     // Engines that choose how normal values are made from uniform values
     // return true; the others keep their own method and return false.

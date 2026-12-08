@@ -1436,8 +1436,8 @@ GOText::updateState()
                 || isDeletedGraphicsObject(parent->data()[0])) {
                 return;
             }
-            if (auto* legend = dynamic_cast<GOBubbleLegend*>(
-                    findGraphicsObject(parent->data()[0], false))) {
+            if (auto* legend
+                = dynamic_cast<GOBubbleLegend*>(findGraphicsObject(parent->data()[0], false))) {
                 try {
                     legend->updateState();
                 } catch (...) {

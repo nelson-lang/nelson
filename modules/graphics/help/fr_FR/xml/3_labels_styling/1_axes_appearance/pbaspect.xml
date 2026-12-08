@@ -89,6 +89,10 @@
       <b>pbaspect(ax, ...)</b> agit sur les axes spécifiés par <b>ax</b> au lieu des axes actuels.</p>
     <p
     >Définir le rapport d&apos;aspect de la boîte de tracé désactive le comportement d&apos;étirement pour remplir les axes.</p>
+    <p
+    >Une fois les axes dessinés, un rapport donné se lit avec sa plus petite valeur ramenée à 1 : après <b>pbaspect([10 20 5])</b>, <b>pbaspect()</b> renvoie [2 4 1].</p>
+    <p
+    >Tant qu&apos;une boîte 3D s&apos;étire pour remplir ses axes, le rapport qu&apos;elle donne mesure le cube unité à l&apos;écran : la largeur de la boîte de tracé le long de l&apos;écran, sa hauteur vers le haut et la plus petite des deux en profondeur. En perspective, cette largeur et cette hauteur grandissent d&apos;autant que la caméra voit le cube plus large et plus haut qu&apos;une vue orthographique : une même vue donne un rapport différent dans chaque projection, sans que la caméra bouge.</p>
   </description>
   <examples>
     <example_item>

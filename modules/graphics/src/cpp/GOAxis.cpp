@@ -409,8 +409,68 @@ stretchedPlotBoxAspect(const double right[3], const double up[3], const double d
     return aspect;
 }
 //=============================================================================
+// How much wider and taller a perspective camera shows the unit cube than an orthographic one
+// along its screen axes: a box seen in perspective stretches by these factors before it fills
+// its axes. The camera stands at the given point, in sides of the cube from its centre, and
+// looks along forward. False when the camera stands inside the cube.
+static bool
+perspectiveCubeSpread(const double right[3], const double up[3], const double forward[3],
+    const double camera[3], double& widthFactor, double& heightFactor)
+{
+    const double inf = std::numeric_limits<double>::infinity();
+    double orthoX[2] = { inf, -inf };
+    double orthoY[2] = { inf, -inf };
+    double perspectiveX[2] = { inf, -inf };
+    double perspectiveY[2] = { inf, -inf };
+    auto widen = [](double range[2], double value) {
+        range[0] = std::min(range[0], value);
+        range[1] = std::max(range[1], value);
+    };
+    for (int corner = 0; corner < 8; ++corner) {
+        const double point[3]
+            = { (corner & 1) ? 0.5 : -0.5, (corner & 2) ? 0.5 : -0.5, (corner & 4) ? 0.5 : -0.5 };
+        double x = 0.;
+        double y = 0.;
+        double depth = 0.;
+        double cameraX = 0.;
+        double cameraY = 0.;
+        for (int k = 0; k < 3; ++k) {
+            x += point[k] * right[k];
+            y += point[k] * up[k];
+            depth += (point[k] - camera[k]) * forward[k];
+            cameraX += camera[k] * right[k];
+            cameraY += camera[k] * up[k];
+        }
+        if (!(depth > 0.)) {
+            return false;
+        }
+        widen(orthoX, x);
+        widen(orthoY, y);
+        widen(perspectiveX, (x - cameraX) / depth);
+        widen(perspectiveY, (y - cameraY) / depth);
+    }
+    widthFactor = (perspectiveX[1] - perspectiveX[0]) / (orthoX[1] - orthoX[0]);
+    heightFactor = (perspectiveY[1] - perspectiveY[0]) / (orthoY[1] - orthoY[0]);
+    return std::isfinite(widthFactor) && std::isfinite(heightFactor) && widthFactor > 0.
+        && heightFactor > 0.;
+}
+//=============================================================================
+// The stretch of a perspective view measures the plot box as the camera shows the unit cube.
+static void
+spreadPerspectivePixels(const double right[3], const double up[3], const double forward[3],
+    const double camera[3], double& widthPixels, double& heightPixels)
+{
+    double widthFactor = 1.;
+    double heightFactor = 1.;
+    if (perspectiveCubeSpread(right, up, forward, camera, widthFactor, heightFactor)) {
+        widthPixels *= widthFactor;
+        heightPixels *= heightFactor;
+    }
+}
+//=============================================================================
 static std::vector<double>
-default3DPlotBoxAspect(double azimuth, double elevation, double widthPixels, double heightPixels)
+default3DPlotBoxAspect(
+    double azimuth, double elevation, double widthPixels, double heightPixels, bool perspective)
 {
     const double az = azimuth * M_PI / 180.;
     const double el = elevation * M_PI / 180.;
@@ -419,17 +479,25 @@ default3DPlotBoxAspect(double azimuth, double elevation, double widthPixels, dou
         = { -std::sin(el) * std::sin(az), std::sin(el) * std::cos(az), std::cos(el) };
     const double depth[3]
         = { std::cos(el) * std::sin(az), -std::cos(el) * std::cos(az), std::sin(el) };
+    if (perspective) {
+        // the automatic camera stands ten half diagonals of the cube away, looking at its centre
+        const double distance = 5. * std::sqrt(3.);
+        const double forward[3] = { -depth[0], -depth[1], -depth[2] };
+        const double camera[3] = { distance * depth[0], distance * depth[1], distance * depth[2] };
+        spreadPerspectivePixels(right, up, forward, camera, widthPixels, heightPixels);
+    }
     return stretchedPlotBoxAspect(right, up, depth, widthPixels, heightPixels);
 }
 //=============================================================================
 // The same stretch for a camera posed by hand, in the axes scaled by the data aspect: its
 // screen right and up and its viewing direction come from the position, target and up vector,
-// so a rolled camera stretches the box along its own screen axes. False when the frame is
-// degenerate.
+// so a rolled camera stretches the box along its own screen axes; in perspective, from where it
+// stands relative to the box. False when the frame is degenerate.
 static bool
 cameraPlotBoxAspect(const std::vector<double>& position, const std::vector<double>& target,
-    const std::vector<double>& upVector, const std::vector<double>& dataAspect, double widthPixels,
-    double heightPixels, std::vector<double>& aspect)
+    const std::vector<double>& upVector, const std::vector<double>& dataAspect,
+    const std::vector<double>& limits, bool perspective, double widthPixels, double heightPixels,
+    std::vector<double>& aspect)
 {
     if (position.size() < 3 || target.size() < 3 || upVector.size() < 3 || dataAspect.size() < 3) {
         return false;
@@ -460,6 +528,18 @@ cameraPlotBoxAspect(const std::vector<double>& position, const std::vector<doubl
     const double screenUp[3] = { right[1] * forward[2] - right[2] * forward[1],
         right[2] * forward[0] - right[0] * forward[2],
         right[0] * forward[1] - right[1] * forward[0] };
+    double side = 0.;
+    for (int k = 0; perspective && limits.size() >= 6 && k < 3; ++k) {
+        side = std::max(side, (limits[2 * k + 1] - limits[2 * k]) / dataAspect[k]);
+    }
+    if (side > 0. && std::isfinite(side)) {
+        double camera[3];
+        for (int k = 0; k < 3; ++k) {
+            camera[k]
+                = (position[k] - (limits[2 * k] + limits[2 * k + 1]) / 2.) / dataAspect[k] / side;
+        }
+        spreadPerspectivePixels(right, screenUp, forward, camera, widthPixels, heightPixels);
+    }
     aspect = stretchedPlotBoxAspect(right, screenUp, forward, widthPixels, heightPixels);
     return true;
 }
@@ -6732,13 +6812,16 @@ GOAxis::handlePlotBoxFlags()
                     const bool posedCamera = !isAuto(GO_CAMERA_POSITION_MODE_PROPERTY_NAME_STR)
                         || !isAuto(GO_CAMERA_TARGET_MODE_PROPERTY_NAME_STR)
                         || !isAuto(GO_CAMERA_UP_VECTOR_MODE_PROPERTY_NAME_STR);
+                    const bool perspective = stringCheck(
+                        GO_PROJECTION_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_PERSPECTIVE_STR);
                     if (!posedCamera
                         || !cameraPlotBoxAspect(
                             findVectorDoubleProperty(GO_CAMERA_POSITION_PROPERTY_NAME_STR),
                             findVectorDoubleProperty(GO_CAMERA_TARGET_PROPERTY_NAME_STR),
                             findVectorDoubleProperty(GO_CAMERA_UP_VECTOR_PROPERTY_NAME_STR),
-                            autoDar, width, height, defaultPba)) {
-                        defaultPba = default3DPlotBoxAspect(azimuth, elevation, width, height);
+                            autoDar, limits, perspective, width, height, defaultPba)) {
+                        defaultPba = default3DPlotBoxAspect(
+                            azimuth, elevation, width, height, perspective);
                     }
                 }
                 setThreeVectorDefault(GO_PLOT_BOX_ASPECT_RATIO_PROPERTY_NAME_STR, defaultPba[0],
@@ -6747,7 +6830,10 @@ GOAxis::handlePlotBoxFlags()
                     GO_DATA_ASPECT_RATIO_PROPERTY_NAME_STR, autoDar[0], autoDar[1], autoDar[2]);
                 return;
             }
+            // a given plot box reads, once drawn, with its smallest side set to 1
             normalizeAspectRatio(pba);
+            setThreeVectorDefault(
+                GO_PLOT_BOX_ASPECT_RATIO_PROPERTY_NAME_STR, pba[0], pba[1], pba[2]);
             dar[0] = dx / pba[0];
             dar[1] = dy / pba[1];
             dar[2] = dz / pba[2];
@@ -6769,6 +6855,7 @@ GOAxis::handlePlotBoxFlags()
 
         normalizeAspectRatio(dar);
         normalizeAspectRatio(pba);
+        setThreeVectorDefault(GO_PLOT_BOX_ASPECT_RATIO_PROPERTY_NAME_STR, pba[0], pba[1], pba[2]);
 
         int autoCount = (xflag ? 1 : 0) + (yflag ? 1 : 0) + (zflag ? 1 : 0);
 

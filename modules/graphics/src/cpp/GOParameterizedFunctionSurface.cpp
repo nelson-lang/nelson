@@ -63,11 +63,11 @@ GOParameterizedFunctionSurface::updateState()
     if (hasChanged(GO_V_RANGE_PROPERTY_NAME_STR)) {
         toManual(GO_V_RANGE_MODE_PROPERTY_NAME_STR);
     }
-    std::vector<std::wstring> samplingProperties = { GO_X_FUNCTION_PROPERTY_NAME_STR,
-        GO_Y_FUNCTION_PROPERTY_NAME_STR, GO_Z_FUNCTION_PROPERTY_NAME_STR,
-        GO_U_RANGE_PROPERTY_NAME_STR, GO_U_RANGE_MODE_PROPERTY_NAME_STR,
-        GO_V_RANGE_PROPERTY_NAME_STR, GO_V_RANGE_MODE_PROPERTY_NAME_STR,
-        GO_MESH_DENSITY_PROPERTY_NAME_STR };
+    std::vector<std::wstring> samplingProperties
+        = { GO_X_FUNCTION_PROPERTY_NAME_STR, GO_Y_FUNCTION_PROPERTY_NAME_STR,
+              GO_Z_FUNCTION_PROPERTY_NAME_STR, GO_U_RANGE_PROPERTY_NAME_STR,
+              GO_U_RANGE_MODE_PROPERTY_NAME_STR, GO_V_RANGE_PROPERTY_NAME_STR,
+              GO_V_RANGE_MODE_PROPERTY_NAME_STR, GO_MESH_DENSITY_PROPERTY_NAME_STR };
     if (hasChanged(samplingProperties)) {
         auto* densityProperty = static_cast<GOScalarPositiveIntegerValueProperty*>(
             findProperty(GO_MESH_DENSITY_PROPERTY_NAME_STR));

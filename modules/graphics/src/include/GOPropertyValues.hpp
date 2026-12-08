@@ -318,7 +318,7 @@
 #define GO_CLASS_NAME_PARALLEL_PLOT_STR "nelson.graphics.chart.ParallelCoordinatesPlot"
 #define GO_CLASS_NAME_PARAMETERIZED_FUNCTION_LINE_STR                                              \
     "nelson.graphics.function.ParameterizedFunctionLine"
-#define GO_CLASS_NAME_PARAMETERIZED_FUNCTION_SURFACE_STR                           \
+#define GO_CLASS_NAME_PARAMETERIZED_FUNCTION_SURFACE_STR                                           \
     "nelson.graphics.function.ParameterizedFunctionSurface"
 #define GO_CLASS_NAME_PATCH_STR "nelson.graphics.primitive.Patch"
 #define GO_CLASS_NAME_RECTANGLE_STR "nelson.graphics.primitive.Rectangle"

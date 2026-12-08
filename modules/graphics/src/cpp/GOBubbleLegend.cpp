@@ -863,8 +863,8 @@ GOBubbleLegend::updateState()
         // {smallest; largest} of the size data
         if (!m_userLimitLabels) {
             auto [minValue, maxValue] = bubbleValueRange(peerAxes());
-            limitLabels->data(
-                std::vector<std::wstring> { formatLimitLabel(minValue), formatLimitLabel(maxValue) });
+            limitLabels->data(std::vector<std::wstring> {
+                formatLimitLabel(minValue), formatLimitLabel(maxValue) });
         }
     }
     updateAutoLayout();

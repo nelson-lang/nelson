@@ -86,6 +86,10 @@
       <b>pbaspect(ax, ...)</b> operates on the axes specified by <b>ax</b> instead of the current axes.</p>
     <p
     >Setting the plot box aspect ratio disables the stretch-to-fill behavior of the axes.</p>
+    <p
+    >Once the axes are drawn, a given ratio reads with its smallest value set to 1: after <b>pbaspect([10 20 5])</b>, <b>pbaspect()</b> returns [2 4 1].</p>
+    <p
+    >While a 3D box stretches to fill its axes, the ratio it reports measures the unit cube on the screen: the plot box width along the screen, its height upward and the smaller of the two in depth. In perspective, that width and height grow by how much wider and taller the camera sees the cube than an orthographic view does: the same view reports a different ratio in each projection, without moving the camera.</p>
   </description>
   <examples>
     <example_item>

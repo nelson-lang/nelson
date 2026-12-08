@@ -871,7 +871,7 @@ chartRefreshFunctionName(GraphicsObject* fp, const std::wstring& propname)
     }
     GOAxis* axis = fp->getParentAxis();
     if (!axis || !axis->isPolarAxes()) {
-        return { };
+        return {};
     }
     if (fp->isType(GO_PROPERTY_VALUE_HISTOGRAM_STR) && isPolarHistogramChartProperty(propname)) {
         return "polarhistogramRefresh";
@@ -879,7 +879,7 @@ chartRefreshFunctionName(GraphicsObject* fp, const std::wstring& propname)
     if (fp->isType(GO_PROPERTY_VALUE_SCATTER_STR) && isPolarScatterChartProperty(propname)) {
         return "polarscatterRefresh";
     }
-    return { };
+    return {};
 }
 //=============================================================================
 // A chart drawn by .m code is drawn again by its private refresh function, called with the
@@ -887,7 +887,7 @@ chartRefreshFunctionName(GraphicsObject* fp, const std::wstring& propname)
 static void
 refreshChartByFunction(GraphicsObject* chartObject, const std::string& functionName)
 {
-    refreshChartByPrivateFunction(chartObject, functionName, { });
+    refreshChartByPrivateFunction(chartObject, functionName, {});
 }
 //=============================================================================
 void

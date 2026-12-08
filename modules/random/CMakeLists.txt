@@ -31,7 +31,8 @@ include(CheckCSourceCompiles)
 check_c_source_compiles(
   "#include <emmintrin.h>
 int main(void) { __m128i a = _mm_setzero_si128(); (void)a; return 0; }"
-  NELSON_RANDOM_HAVE_SSE2)
+  NELSON_RANDOM_HAVE_SSE2
+)
 if(NELSON_RANDOM_HAVE_SSE2)
   target_compile_definitions(${module_library_name} PRIVATE HAVE_SSE2)
 endif()

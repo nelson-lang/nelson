@@ -22,8 +22,8 @@ __parameterizedfunctionsurface__Builtin(int nLhs, const ArrayOfVector& argIn)
 {
     ArrayOfVector retval;
     retval << graphicsObjectHandle(GOCommonConstructorHelper(new GOParameterizedFunctionSurface,
-        argIn, { GO_X_DATA_PROPERTY_NAME_STR, GO_Y_DATA_PROPERTY_NAME_STR,
-                   GO_Z_DATA_PROPERTY_NAME_STR }));
+        argIn,
+        { GO_X_DATA_PROPERTY_NAME_STR, GO_Y_DATA_PROPERTY_NAME_STR, GO_Z_DATA_PROPERTY_NAME_STR }));
     return retval;
 }
 //=============================================================================
