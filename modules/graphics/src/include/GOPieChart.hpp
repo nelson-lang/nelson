@@ -62,6 +62,9 @@ protected:
 private:
     std::vector<PieDisplayWedge> m_wedges;
     FontSpec m_font;
+    // figure size the Position was laid out for
+    int m_layoutFigureWidth = 0;
+    int m_layoutFigureHeight = 0;
 
     void
     constructProperties();

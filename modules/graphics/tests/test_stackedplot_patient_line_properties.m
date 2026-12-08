@@ -13,7 +13,7 @@ skip_if_portable_graphics_backend('stackedplot text table import is not stable y
 testsPath = [modulepath('graphics'), '/tests'];
 patients = readtable([testsPath, '/fixtures/stackedplot_patients.csv']);
 s = stackedplot(patients, {{'Systolic', 'Diastolic'}, 'Weight'});
-asserts.isequal(s.DisplayLabels, {'Systolic, Diastolic'; 'Weight'});
+asserts.isequal(s.DisplayLabels, {{'Systolic'; 'Diastolic'}; 'Weight'});
 asserts.isequal(s.AxesProperties(1).LegendLabels, {'Systolic', 'Diastolic'});
 asserts.isequal(length(graphics_stackedplot_line_handles(s.Children(1))), 2);
 s.LineProperties(1).Color = [1 0 1; 0 0.5 0];

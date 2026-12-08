@@ -24,7 +24,7 @@
       </tr>
       <tr>
         <td><b>Box</b></td>
-        <td>controls whether the chart frame is displayed.</td>
+        <td>controls whether the chart frame is displayed: 'on' draws a black frame around the chart.</td>
         <td>Type: text scalar or character row vector. Supported values: 'off', 'on'.</td>
       </tr>
       <tr>
@@ -44,7 +44,7 @@
       </tr>
       <tr>
         <td><b>Color</b></td>
-        <td>sets the default color used for rendered words.</td>
+        <td>sets the default color used for rendered words. From the largest word, the k-th word moves toward mid gray by (k - 1) / 99 of the way. A matrix with one RGB row per word gives each word its own color, which follows the word whatever its rank, and no word is highlighted.</td>
         <td>Type: color value or color matrix. Supported values: short color names, RGB triplet with values in [0,1], hexadecimal color, or an n-by-3 color matrix.</td>
       </tr>
       <tr>
@@ -79,7 +79,7 @@
       </tr>
       <tr>
         <td><b>HighlightColor</b></td>
-        <td>sets the color used by highlighted words.</td>
+        <td>sets the color used by highlighted words: the largest words, those whose size raised to SizePower is above half of the size range of the displayed words, five words at most. When every word has the same size, only the first one is highlighted.</td>
         <td>Type: color value. Supported values: short color names, RGB triplet with values in [0,1], or hexadecimal color.</td>
       </tr>
       <tr>
@@ -104,12 +104,12 @@
       </tr>
       <tr>
         <td><b>LayoutNum</b></td>
-        <td>selects the deterministic layout variant.</td>
+        <td>selects the deterministic layout variant: 1 places each word at the free place nearest the center, another number leans each word toward a direction of its own. Font sizes do not change.</td>
         <td>Type: finite numeric scalar. Supported values: positive integer values.</td>
       </tr>
       <tr>
         <td><b>MaxDisplayWords</b></td>
-        <td>sets the maximum number of displayed words.</td>
+        <td>sets the maximum number of displayed words; the hidden words still count in the font size scale, so the displayed words keep their size. Only the 100 largest words count at all: beyond them, the words are neither shown nor in the font size scale.</td>
         <td>Type: finite numeric scalar. Supported values: nonnegative integer values.</td>
       </tr>
       <tr>
@@ -149,22 +149,22 @@
       </tr>
       <tr>
         <td><b>Shape</b></td>
-        <td>sets the layout envelope for word placement.</td>
+        <td>sets the layout envelope for word placement: the words are packed, largest first, without meeting, inside the rectangle of the layout (the figure less 3 pixels, less a 21-pixel band for a title); with 'oval', the center of each word also stays inside the oval inscribed in that rectangle, its ends may go past the oval.</td>
         <td>Type: text scalar or character row vector. Supported values: 'oval', 'rectangle'.</td>
       </tr>
       <tr>
         <td><b>SizeData</b></td>
-        <td>sets the numeric weights used to size words.</td>
+        <td>sets the numeric weights used to size words. New sizes or words lay the cloud out again.</td>
         <td>Type: real numeric vector. Supported values: finite numeric values.</td>
       </tr>
       <tr>
         <td><b>SizeVariable</b></td>
-        <td>stores the table variable used for word sizes.</td>
+        <td>stores the table variable used for word sizes. Without a SourceTable it has no effect.</td>
         <td>Type: text value. Supported values: [] or a variable name from the source table.</td>
       </tr>
       <tr>
         <td><b>SizePower</b></td>
-        <td>sets the exponent used when mapping word weights to font sizes.</td>
+        <td>sets the exponent used when mapping word weights to font sizes: font sizes are in pixels; the largest word is 0.1562 of the layout width or 0.199 of its height, whichever is larger, the smallest 0.092 of the largest (0.149 for 'rectangle'), the others in between by their size raised to SizePower. All shrink together, by steps of 1/1.1, until every word fits. A resized figure lays the cloud out again.</td>
         <td>Type: finite numeric scalar. Supported values: positive numeric scalar values.</td>
       </tr>
       <tr>
@@ -214,7 +214,7 @@
       </tr>
       <tr>
         <td><b>WordVariable</b></td>
-        <td>stores the table variable used for displayed words.</td>
+        <td>stores the table variable used for displayed words. Without a SourceTable it has no effect.</td>
         <td>Type: text value. Supported values: [] or a variable name from the source table.</td>
       </tr>
     </table>

@@ -74,7 +74,7 @@
       </tr>
       <tr>
         <td><b>FontSize</b></td>
-        <td>définit la taille du texte.</td>
+        <td>definit la taille du texte ; la mise en page laisse la place aux etiquettes de graduation de cette taille. Tant qu'elle n'est pas donnee, elle suit la taille de la figure comme la police d'un axes (10 points a la taille par defaut, jusqu'a 8 pour une petite figure).</td>
         <td>Type: scalaire numérique fini. Valeurs prises en charge: valeurs finies positives.</td>
       </tr>
       <tr>
@@ -84,7 +84,7 @@
       </tr>
       <tr>
         <td><b>GroupVariable</b></td>
-        <td>stocke la variable de table utilisée pour le groupement.</td>
+        <td>stocke la variable de table utilisée pour le groupement. Sans SourceTable elle est sans effet.</td>
         <td>Type: texte, numérique ou sélecteur de table. Valeurs prises en charge: [] ou sélecteur de variable de la table source.</td>
       </tr>
       <tr>
@@ -94,8 +94,8 @@
       </tr>
       <tr>
         <td><b>HistogramDisplayStyle</b></td>
-        <td>définit le style des histogrammes marginaux.</td>
-        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'bar', 'stairs'.</td>
+        <td>definit le style des histogrammes marginaux : 'stairs' trace le contour dans la couleur de la serie, 'bar' remplit les barres de cette couleur (transparence 0.6) avec un contour gris fonce. Les histogrammes affichent des probabilites, leur axe des effectifs etant ajuste aux classes tracees. 'smooth' trace une densite a noyau normal de chaque groupe, de largeur tiree de l'ecart absolu median du groupe (son etendue s'il est nul), en 1201 points sur l'etendue des donnees elargie d'un dixieme de chaque cote; son axe des effectifs prend les limites automatiques de la partie comprise dans les limites des donnees. Passer de 'smooth' a un autre style, ou l'inverse, redessine les distributions.</td>
+        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'bar', 'stairs', 'smooth'.</td>
       </tr>
       <tr>
         <td><b>HitTest</b></td>
@@ -159,7 +159,7 @@
       </tr>
       <tr>
         <td><b>NumBins</b></td>
-        <td>définit le nombre de classes dans les deux histogrammes marginaux.</td>
+        <td>definit le nombre de classes dans les deux histogrammes marginaux. S'il n'est pas donne, le decoupage automatique de histogram le choisit et NumBins renvoie les nombres choisis.</td>
         <td>Type: entier positif scalaire ou vecteur numérique à deux éléments. Valeurs prises en charge: entiers finis positifs.</td>
       </tr>
       <tr>
@@ -179,22 +179,22 @@
       </tr>
       <tr>
         <td><b>Position</b></td>
-        <td>stocke le rectangle de position du graphique.</td>
+        <td>stocke le rectangle de position du graphique, qui est celui des axes du nuage. Une figure redimensionnee redispose les axes pour sa nouvelle taille.</td>
         <td>Type: vecteur ligne numérique. Valeurs prises en charge: quatre valeurs finies [left bottom width height].</td>
       </tr>
       <tr>
         <td><b>PositionConstraint</b></td>
-        <td>choisit le rectangle de position conserve pendant la mise en page.</td>
+        <td>choisit le rectangle de position conserve pendant la mise en page. Avec 'outerposition' le nuage et les histogrammes se partagent le rectangle exterieur ; avec 'innerposition' le nuage garde son rectangle interieur et les histogrammes sont places contre lui, d'une epaisseur egale au tiers de son plus petit cote (pour la proportion par defaut).</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'outerposition', 'innerposition'.</td>
       </tr>
       <tr>
         <td><b>ScatterPlotLocation</b></td>
-        <td>définit l&apos;emplacement du nuage dans le graphique.</td>
+        <td>definit l'emplacement du nuage dans le graphique ; l'histogramme x est au-dessus pour 'southwest' et 'southeast', au-dessous sinon, et l'histogramme y est du cote oppose a l'emplacement.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'southwest', 'southeast', 'northwest', 'northeast'.</td>
       </tr>
       <tr>
         <td><b>ScatterPlotProportion</b></td>
-        <td>définit la proportion de surface du nuage.</td>
+        <td>definit la proportion de surface du nuage : les deux histogrammes ont une epaisseur de (1 - proportion) du plus petit cote disponible.</td>
         <td>Type: scalaire numérique fini. Valeurs prises en charge: valeurs de 0 a 1.</td>
       </tr>
       <tr>
@@ -249,7 +249,7 @@
       </tr>
       <tr>
         <td><b>XHistogramDirection</b></td>
-        <td>définit la direction de l&apos;histogramme x.</td>
+        <td>definit la direction de l'histogramme x : 'up' fait monter les barres depuis une ligne de base en bas, 'down' les fait pendre depuis une ligne de base en haut.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'up', 'down'.</td>
       </tr>
       <tr>
@@ -259,12 +259,12 @@
       </tr>
       <tr>
         <td><b>XLimits</b></td>
-        <td>stocke les limites de l&apos;axe x.</td>
+        <td>limites de l'axe x du nuage et de l'histogramme x. Par defaut, ce sont le minimum et le maximum des donnees.</td>
         <td>Type: vecteur ligne numérique. Valeurs prises en charge: deux valeurs finies croissantes [min max].</td>
       </tr>
       <tr>
         <td><b>XVariable</b></td>
-        <td>stocke la variable de table utilisée pour les données x.</td>
+        <td>stocke la variable de table utilisée pour les données x. Sans SourceTable elle est sans effet.</td>
         <td>Type: texte, numérique ou sélecteur de table. Valeurs prises en charge: [] ou sélecteur de variable de la table source.</td>
       </tr>
       <tr>
@@ -274,7 +274,7 @@
       </tr>
       <tr>
         <td><b>YHistogramDirection</b></td>
-        <td>définit la direction de l&apos;histogramme y.</td>
+        <td>definit la direction de l'histogramme y : 'left' (par defaut) fait partir les barres d'une ligne de base a gauche, 'right' d'une ligne de base a droite.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'left', 'right'.</td>
       </tr>
       <tr>
@@ -284,12 +284,12 @@
       </tr>
       <tr>
         <td><b>YLimits</b></td>
-        <td>stocke les limites de l&apos;axe y.</td>
+        <td>limites de l'axe y du nuage et de l'histogramme y. Par defaut, ce sont le minimum et le maximum des donnees.</td>
         <td>Type: vecteur ligne numérique. Valeurs prises en charge: deux valeurs finies croissantes [min max].</td>
       </tr>
       <tr>
         <td><b>YVariable</b></td>
-        <td>stocke la variable de table utilisée pour les données y.</td>
+        <td>stocke la variable de table utilisée pour les données y. Sans SourceTable elle est sans effet.</td>
         <td>Type: texte, numérique ou sélecteur de table. Valeurs prises en charge: [] ou sélecteur de variable de la table source.</td>
       </tr>
     </table>

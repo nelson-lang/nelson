@@ -10,6 +10,7 @@
 #include "nlsBuildConfig.h"
 #include "omp_for_loop.hpp"
 #include "GOBubbleChart.hpp"
+#include "GOScatterSeries.hpp"
 #include "GOArrayOfProperty.hpp"
 #include "GOAutoFlatColorProperty.hpp"
 #include "GOAxis.hpp"
@@ -162,7 +163,9 @@ namespace {
         }
         double normalized = (std::max(0., sizeValue) - minValue) / (maxValue - minValue);
         normalized = std::clamp(normalized, 0., 1.);
-        return minDiameter + std::sqrt(normalized) * (maxDiameter - minDiameter);
+        // the bubble area grows linearly with the size value
+        return std::sqrt(minDiameter * minDiameter
+            + normalized * (maxDiameter * maxDiameter - minDiameter * minDiameter));
     }
     //=============================================================================
     std::vector<double>
@@ -399,7 +402,8 @@ GOBubbleChart::updateState()
     }
     if (hasChanged(GO_X_DATA_PROPERTY_NAME_STR) || hasChanged(GO_Y_DATA_PROPERTY_NAME_STR)
         || hasChanged(GO_Z_DATA_PROPERTY_NAME_STR) || hasChanged(GO_THETA_DATA_PROPERTY_NAME_STR)
-        || hasChanged(GO_R_DATA_PROPERTY_NAME_STR)) {
+        || hasChanged(GO_R_DATA_PROPERTY_NAME_STR)
+        || GOScatterSeries::jitterPropertiesChanged(this)) {
         limitsDirty = true;
     }
     // X is handled by the auto-index generation below.
@@ -443,6 +447,7 @@ GOBubbleChart::paintMe(RenderInterface& gc)
     if (!((xs.size() == ys.size()) && (ys.size() == zs.size()))) {
         return;
     }
+    GOScatterSeries::applyJitterProperties(this, xs, ys, zs);
     std::vector<double> mxs, mys, mzs;
     GOAxis* parent = static_cast<GOAxis*>(getParentAxis());
     if (parent) {
@@ -473,6 +478,7 @@ GOBubbleChart::paintMe(RenderInterface& gc)
         colorMapData = colorMap->data();
     }
     std::vector<double> clim(parent->findVectorDoubleProperty(GO_C_LIM_PROPERTY_NAME_STR));
+    const bool logScale = AxisColorScaleIsLog(parent);
     bool clippingOn = stringCheck(GO_CLIPPING_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR);
     std::vector<double> clipBox = clippingOn
         ? parent->getPropertyVectorAsPixels(gc, GO_POSITION_PROPERTY_NAME_STR)
@@ -506,7 +512,7 @@ GOBubbleChart::paintMe(RenderInterface& gc)
             sizeDataAt(sizeData, pointIndex), minSize, maxSize, diameterRange[0], diameterRange[1]);
         markerSize *= BUBBLE_RENDER_DIAMETER_SCALE;
         std::vector<double> cdataColor
-            = MarkerCDataColor(cdata, mxs.size(), pointIndex, colorMapData, clim);
+            = MarkerCDataColor(cdata, mxs.size(), pointIndex, colorMapData, clim, logScale);
         std::vector<double> edgeColor
             = ec->isEqual(GO_PROPERTY_VALUE_FLAT_STR) ? cdataColor : ec->colorSpec();
         std::vector<double> faceColor
@@ -558,9 +564,20 @@ GOBubbleChart::paintMe(RenderInterface& gc)
 std::vector<double>
 GOBubbleChart::getLimits()
 {
-    if (!limitsDirty) {
+    // the padding follows the plot box, BubbleSizeRange and LineWidth
+    std::vector<double> paddingKey;
+    if (GOAxis* axis = static_cast<GOAxis*>(getParentAxis())) {
+        std::vector<double> box = axesPositionInPixels(axis);
+        std::vector<double> diameterRange = bubbleDiameterRange(axis);
+        if (box.size() >= 4) {
+            paddingKey = { box[2], box[3], diameterRange[1],
+                findScalarDoubleProperty(GO_LINE_WIDTH_PROPERTY_NAME_STR) };
+        }
+    }
+    if (!limitsDirty && paddingKey == limitsPaddingKey) {
         return limits;
     }
+    limitsPaddingKey = paddingKey;
     std::vector<double> xs(findVectorDoubleProperty(GO_X_DATA_PROPERTY_NAME_STR));
     std::vector<double> ys(findVectorDoubleProperty(GO_Y_DATA_PROPERTY_NAME_STR));
     std::vector<double> zs(findVectorDoubleProperty(GO_Z_DATA_PROPERTY_NAME_STR));
@@ -574,6 +591,24 @@ GOBubbleChart::getLimits()
     bool hasZ = !zs.empty();
     double zMin = hasZ ? findVectorMin(zs) : 0.;
     double zMax = hasZ ? findVectorMax(zs) : 0.;
+    // the jittered bubbles stay inside the automatic limits
+    double below = 0.;
+    double above = 0.;
+    if (GOScatterSeries::jitterLimitMargins(this, 0, below, above)) {
+        xMin -= below;
+        xMax += above;
+    }
+    if (GOScatterSeries::jitterLimitMargins(this, 1, below, above)) {
+        yMin -= below;
+        yMax += above;
+    }
+    double zJitterBelow = 0.;
+    double zJitterAbove = 0.;
+    bool zJitter = GOScatterSeries::jitterLimitMargins(this, 2, zJitterBelow, zJitterAbove);
+    if (zJitter && hasZ) {
+        zMin -= zJitterBelow;
+        zMax += zJitterAbove;
+    }
     GOAxis* parent = static_cast<GOAxis*>(getParentAxis());
     double xSpan = 0., ySpan = 0., zSpan = 0.;
     bubbleAxisDataSpan(parent, xSpan, ySpan, zSpan);
@@ -586,7 +621,8 @@ GOBubbleChart::getLimits()
     if (zSpan <= 0. && hasZ && std::isfinite(zMin) && std::isfinite(zMax)) {
         zSpan = zMax - zMin;
     }
-    // Default margin keeps whitespace around edge bubbles before the pixel geometry is known.
+    // Default margin keeps whitespace around edge bubbles before the pixel geometry is known;
+    // once it is, the margin is the largest bubble radius alone.
     double xPad = xSpan > 0. ? xSpan * 0.025 : 0.;
     double yPad = ySpan > 0. ? ySpan * 0.025 : 0.;
     double zPad = zSpan > 0. ? zSpan * 0.025 : 0.;
@@ -594,11 +630,14 @@ GOBubbleChart::getLimits()
         && std::isfinite(yMax)) {
         std::vector<double> position = axesPositionInPixels(parent);
         if (position.size() >= 4 && position[2] > 0. && position[3] > 0.) {
+            xPad = 0.;
+            yPad = 0.;
+            zPad = 0.;
             std::vector<double> diameterRange = bubbleDiameterRange(parent);
             double lineWidth = findScalarDoubleProperty(GO_LINE_WIDTH_PROPERTY_NAME_STR);
             double radiusPixels
                 = pointsToPixels(diameterRange[1] * BUBBLE_RENDER_DIAMETER_SCALE + lineWidth) / 2.;
-            // Extend by the largest bubble radius in data units, on top of the default margin.
+            // Extend by the largest bubble radius in data units.
             xPad += bubbleDataPadding(xSpan, position[2], radiusPixels);
             yPad += bubbleDataPadding(ySpan, position[3], radiusPixels);
             if (hasZ && std::isfinite(zMin) && std::isfinite(zMax)) {
@@ -613,6 +652,10 @@ GOBubbleChart::getLimits()
     if (hasZ) {
         limits.push_back(zMin - zPad);
         limits.push_back(zMax + zPad);
+    } else if (zJitter) {
+        // 2D chart with a z jitter: the jittered depths span the Z range
+        limits.push_back(-zJitterBelow);
+        limits.push_back(zJitterAbove);
     } else {
         // 2D chart: report a non-degenerate Z range so GOAxis preserveChildAutoLimits keeps
         // the padded X/Y auto-limits. A [0 0] Z range disables that path and tick rounding

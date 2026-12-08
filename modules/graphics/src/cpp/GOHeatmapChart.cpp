@@ -11,6 +11,7 @@
 #include "GOChartDecorators.hpp"
 #include "GOArrayOfProperty.hpp"
 #include "GOAutoFlatColorProperty.hpp"
+#include "GOStringAutoManualProperty.hpp"
 #include "GOColorProperty.hpp"
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
@@ -19,6 +20,7 @@
 #include "GOStringOnOffProperty.hpp"
 #include "GOStringProperty.hpp"
 #include "GOTextInterpreterProperty.hpp"
+#include <algorithm>
 #include <limits>
 #include "Error.hpp"
 #include "ErrorID.hpp"
@@ -183,6 +185,100 @@ public:
     }
 };
 //=============================================================================
+// Texts of a category list (cell of text, string array or numeric vector).
+static std::vector<std::wstring>
+categoryTexts(const ArrayOf& value)
+{
+    std::vector<std::wstring> texts;
+    if (value.isEmpty()) {
+        return texts;
+    }
+    if (value.isCell()) {
+        const ArrayOf* elements = static_cast<const ArrayOf*>(value.dataPointer());
+        for (indexType k = 0; k < value.elementCount(); ++k) {
+            const ArrayOf& element = elements[k];
+            if (element.isNumeric() && element.isScalar()) {
+                ArrayOf number(element);
+                number.promoteType(NLS_DOUBLE);
+                texts.push_back(numberToText(static_cast<const double*>(number.dataPointer())[0]));
+            } else if (element.isRowVectorCharacterArray() || element.isScalarStringArray()
+                || element.isEmpty()) {
+                texts.push_back(element.isEmpty() ? std::wstring() : element.asWideString());
+            } else {
+                return {};
+            }
+        }
+        return texts;
+    }
+    if (value.isStringArray()) {
+        return value.asWideStringVector(false);
+    }
+    if (value.isNumeric()) {
+        ArrayOf numbers(value);
+        numbers.promoteType(NLS_DOUBLE);
+        const double* data = static_cast<const double*>(numbers.dataPointer());
+        for (indexType k = 0; k < numbers.elementCount(); ++k) {
+            texts.push_back(numberToText(data[k]));
+        }
+    }
+    return texts;
+}
+//=============================================================================
+// XLimits / YLimits: two categories of the displayed data, in display order. They are
+// stored as a 1x2 cell of text.
+class GOHeatmapLimitsProperty : public GOArrayOfProperty
+{
+    GraphicsObject* _owner;
+    std::wstring _displayName;
+    std::wstring _dataName;
+    std::wstring _limitsName;
+
+public:
+    GOHeatmapLimitsProperty(GraphicsObject* owner, const std::wstring& displayName,
+        const std::wstring& dataName, const std::wstring& limitsName)
+        : _owner(owner), _displayName(displayName), _dataName(dataName), _limitsName(limitsName)
+    {
+    }
+    std::vector<std::wstring>
+    displayTexts()
+    {
+        std::vector<std::wstring> texts = categoryTexts(_owner->findArrayOfProperty(_displayName));
+        if (texts.empty()) {
+            texts = categoryTexts(_owner->findArrayOfProperty(_dataName));
+        }
+        return texts;
+    }
+    void
+    set(ArrayOf arg) override
+    {
+        if (arg.isCell() && arg.isEmpty()) {
+            GOArrayOfProperty::set(arg);
+            return;
+        }
+        std::vector<std::wstring> wanted = categoryTexts(arg);
+        if (wanted.size() != 2) {
+            Error(L"Nelson:graphics:heatmapLimits",
+                _limitsName + L" must be a 2-element vector of values of the displayed data.");
+        }
+        std::vector<std::wstring> display = displayTexts();
+        auto first = std::find(display.begin(), display.end(), wanted[0]);
+        auto last = std::find(display.begin(), display.end(), wanted[1]);
+        if (!display.empty() && (first == display.end() || last == display.end())) {
+            Error(L"Nelson:graphics:heatmapLimitsNotDisplayed",
+                L"Both elements of " + _limitsName + L" must be values of " + _displayName + L".");
+        }
+        if (!display.empty() && first > last) {
+            Error(L"Nelson:graphics:heatmapLimitsOrder",
+                _limitsName + L" must list two values in the order they appear in " + _displayName
+                    + L".");
+        }
+        ArrayOf* cells = static_cast<ArrayOf*>(ArrayOf::allocateArrayOf(NLS_CELL_ARRAY, 2));
+        cells[0] = ArrayOf::characterArray(wanted[0]);
+        cells[1] = ArrayOf::characterArray(wanted[1]);
+        GOArrayOfProperty::set(ArrayOf(NLS_CELL_ARRAY, Dimensions(1, 2), cells));
+    }
+};
+//=============================================================================
 GOHeatmapChart::GOHeatmapChart() : GOGroup()
 {
     registerProperty(new GOArrayOfProperty, GO_COLOR_DATA_PROPERTY_NAME_STR);
@@ -221,17 +317,24 @@ GOHeatmapChart::GOHeatmapChart() : GOGroup()
     registerProperty(new GORectanglePositionProperty, GO_POSITION_PROPERTY_NAME_STR);
     registerProperty(new GORectanglePositionProperty, GO_INNER_POSITION_PROPERTY_NAME_STR);
     registerProperty(new GORectanglePositionProperty, GO_OUTER_POSITION_PROPERTY_NAME_STR);
-    registerProperty(new GORestrictedStringProperty({ GO_PROPERTY_VALUE_SCALED_STR,
-                         GO_PROPERTY_VALUE_LOG_STR, GO_PROPERTY_VALUE_DIRECT_STR }),
+    registerProperty(
+        new GORestrictedStringProperty({ GO_PROPERTY_VALUE_SCALED_STR, L"scaledcolumns",
+            L"scaledrows", GO_PROPERTY_VALUE_LOG_STR, GO_PROPERTY_VALUE_DIRECT_STR }),
         GO_COLOR_SCALING_PROPERTY_NAME_STR);
+    // Hidden: ColorLimits follow the data and the scaling until the user sets them.
+    registerProperty(new GOAutoManualProperty, GO_COLOR_LIMITS_MODE_PROPERTY_NAME_STR, true, false);
     registerProperty(new GOTextInterpreterProperty, GO_INTERPRETER_PROPERTY_NAME_STR);
     registerProperty(new GOLayoutOptionsProperty, GO_LAYOUT_PROPERTY_NAME_STR);
     registerProperty(new GOColorProperty, GO_MISSING_DATA_COLOR_PROPERTY_NAME_STR);
     registerProperty(new GORestrictedStringProperty({ GO_PROPERTY_VALUE_OUTERPOSITION_STR,
                          GO_PROPERTY_VALUE_INNERPOSITION_STR }),
         GO_POSITION_CONSTRAINT_PROPERTY_NAME_STR);
-    registerProperty(new GOArrayOfProperty, GO_X_LIMITS_PROPERTY_NAME_STR, false);
-    registerProperty(new GOArrayOfProperty, GO_Y_LIMITS_PROPERTY_NAME_STR, false);
+    registerProperty(new GOHeatmapLimitsProperty(this, GO_X_DISPLAY_DATA_PROPERTY_NAME_STR,
+                         GO_X_DATA_PROPERTY_NAME_STR, GO_X_LIMITS_PROPERTY_NAME_STR),
+        GO_X_LIMITS_PROPERTY_NAME_STR);
+    registerProperty(new GOHeatmapLimitsProperty(this, GO_Y_DISPLAY_DATA_PROPERTY_NAME_STR,
+                         GO_Y_DATA_PROPERTY_NAME_STR, GO_Y_LIMITS_PROPERTY_NAME_STR),
+        GO_Y_LIMITS_PROPERTY_NAME_STR);
     sortProperties();
 
     setStringDefault(GO_TYPE_PROPERTY_NAME_STR, getType());
@@ -268,6 +371,7 @@ GOHeatmapChart::GOHeatmapChart() : GOGroup()
     setFourVectorDefault(GO_INNER_POSITION_PROPERTY_NAME_STR, 0.13, 0.11, 0.775, 0.815);
     setFourVectorDefault(GO_OUTER_POSITION_PROPERTY_NAME_STR, 0, 0, 1, 1);
     setRestrictedStringDefault(GO_COLOR_SCALING_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_SCALED_STR);
+    setRestrictedStringDefault(GO_COLOR_LIMITS_MODE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_AUTO_STR);
     setStringDefault(GO_INTERPRETER_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_TEX_STR);
     setThreeVectorDefault(GO_MISSING_DATA_COLOR_PROPERTY_NAME_STR, 0.129411764705882,
         0.129411764705882, 0.129411764705882);
@@ -300,14 +404,114 @@ firstLastCell(const ArrayOf& data)
     return ArrayOf(NLS_CELL_ARRAY, Dimensions(1, 2), limits);
 }
 //=============================================================================
+// Positions in data of the displayed categories (0-based); empty when they do not match.
+static std::vector<indexType>
+displayedIndices(const ArrayOf& data, const ArrayOf& display)
+{
+    std::vector<std::wstring> dataTexts = categoryTexts(data);
+    std::vector<std::wstring> displayTexts = categoryTexts(display);
+    std::vector<indexType> indices;
+    for (const std::wstring& text : displayTexts) {
+        auto found = std::find(dataTexts.begin(), dataTexts.end(), text);
+        if (found == dataTexts.end()) {
+            return {};
+        }
+        indices.push_back(static_cast<indexType>(found - dataTexts.begin()));
+    }
+    return indices;
+}
+//=============================================================================
+// ColorDisplayData: ColorData in the order of YDisplayData (rows) and XDisplayData (columns).
+static ArrayOf
+colorDisplayData(GraphicsObject* chart)
+{
+    ArrayOf colorData(chart->findArrayOfProperty(GO_COLOR_DATA_PROPERTY_NAME_STR));
+    if (colorData.isEmpty() || !colorData.isNumeric() || !colorData.is2D()) {
+        return colorData;
+    }
+    std::vector<indexType> rows
+        = displayedIndices(chart->findArrayOfProperty(GO_Y_DATA_PROPERTY_NAME_STR),
+            chart->findArrayOfProperty(GO_Y_DISPLAY_DATA_PROPERTY_NAME_STR));
+    std::vector<indexType> cols
+        = displayedIndices(chart->findArrayOfProperty(GO_X_DATA_PROPERTY_NAME_STR),
+            chart->findArrayOfProperty(GO_X_DISPLAY_DATA_PROPERTY_NAME_STR));
+    colorData.promoteType(NLS_DOUBLE);
+    const indexType nRows = colorData.rows();
+    const indexType nCols = colorData.columns();
+    if (rows.empty()) {
+        for (indexType k = 0; k < nRows; ++k) {
+            rows.push_back(k);
+        }
+    }
+    if (cols.empty()) {
+        for (indexType k = 0; k < nCols; ++k) {
+            cols.push_back(k);
+        }
+    }
+    for (indexType r : rows) {
+        if (r >= nRows) {
+            return colorData;
+        }
+    }
+    for (indexType c : cols) {
+        if (c >= nCols) {
+            return colorData;
+        }
+    }
+    const double* source = static_cast<const double*>(colorData.dataPointer());
+    double* target = static_cast<double*>(
+        ArrayOf::allocateArrayOf(NLS_DOUBLE, static_cast<indexType>(rows.size() * cols.size())));
+    for (size_t j = 0; j < cols.size(); ++j) {
+        for (size_t i = 0; i < rows.size(); ++i) {
+            target[j * rows.size() + i] = source[cols[j] * nRows + rows[i]];
+        }
+    }
+    return ArrayOf(NLS_DOUBLE,
+        Dimensions(static_cast<indexType>(rows.size()), static_cast<indexType>(cols.size())),
+        target);
+}
+//=============================================================================
 void
 GOHeatmapChart::updateState()
 {
     syncChartPositionUnits(this);
-    findProperty(GO_X_LIMITS_PROPERTY_NAME_STR)
-        ->set(firstLastCell(findProperty(GO_X_DATA_PROPERTY_NAME_STR)->get()));
-    findProperty(GO_Y_LIMITS_PROPERTY_NAME_STR)
-        ->set(firstLastCell(findProperty(GO_Y_DATA_PROPERTY_NAME_STR)->get()));
+    // The limits go back to the whole displayed range when the displayed data change.
+    const bool xDisplayChanged = hasChanged(GO_X_DATA_PROPERTY_NAME_STR)
+        || hasChanged(GO_X_DISPLAY_DATA_PROPERTY_NAME_STR);
+    const bool yDisplayChanged = hasChanged(GO_Y_DATA_PROPERTY_NAME_STR)
+        || hasChanged(GO_Y_DISPLAY_DATA_PROPERTY_NAME_STR);
+    if (xDisplayChanged || !hasChanged(GO_X_LIMITS_PROPERTY_NAME_STR)) {
+        ArrayOf display(findArrayOfProperty(GO_X_DISPLAY_DATA_PROPERTY_NAME_STR));
+        if (xDisplayChanged || findArrayOfProperty(GO_X_LIMITS_PROPERTY_NAME_STR).isEmpty()) {
+            findProperty(GO_X_LIMITS_PROPERTY_NAME_STR)
+                ->set(firstLastCell(display.isEmpty()
+                        ? findProperty(GO_X_DATA_PROPERTY_NAME_STR)->get()
+                        : display));
+        }
+    }
+    if (yDisplayChanged || !hasChanged(GO_Y_LIMITS_PROPERTY_NAME_STR)) {
+        ArrayOf display(findArrayOfProperty(GO_Y_DISPLAY_DATA_PROPERTY_NAME_STR));
+        if (yDisplayChanged || findArrayOfProperty(GO_Y_LIMITS_PROPERTY_NAME_STR).isEmpty()) {
+            findProperty(GO_Y_LIMITS_PROPERTY_NAME_STR)
+                ->set(firstLastCell(display.isEmpty()
+                        ? findProperty(GO_Y_DATA_PROPERTY_NAME_STR)->get()
+                        : display));
+        }
+    }
+    if (xDisplayChanged || yDisplayChanged || hasChanged(GO_COLOR_DATA_PROPERTY_NAME_STR)) {
+        findProperty(GO_COLOR_DISPLAY_DATA_PROPERTY_NAME_STR)->set(colorDisplayData(this));
+    }
+    if (hasChanged(GO_COLOR_LIMITS_PROPERTY_NAME_STR)
+        && !hasChanged(GO_COLOR_LIMITS_MODE_PROPERTY_NAME_STR)) {
+        toManual(GO_COLOR_LIMITS_MODE_PROPERTY_NAME_STR);
+    }
+    for (const wchar_t* name : { GO_X_DATA_PROPERTY_NAME_STR, GO_Y_DATA_PROPERTY_NAME_STR,
+             GO_X_DISPLAY_DATA_PROPERTY_NAME_STR, GO_Y_DISPLAY_DATA_PROPERTY_NAME_STR,
+             GO_X_LIMITS_PROPERTY_NAME_STR, GO_Y_LIMITS_PROPERTY_NAME_STR,
+             GO_COLOR_DATA_PROPERTY_NAME_STR, GO_COLOR_LIMITS_PROPERTY_NAME_STR,
+             GO_COLOR_LIMITS_MODE_PROPERTY_NAME_STR }) {
+        clearChanged(name);
+    }
     GOGroup::updateState();
 }
 //=============================================================================

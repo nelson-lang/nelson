@@ -28,6 +28,19 @@ public:
     {
         return GO_CLASS_NAME_PARALLEL_PLOT_STR;
     }
+
+private:
+    void
+    syncLegendVisibility();
+    void
+    syncCoordinateTickLabels();
+    void
+    syncLegendFontSize(double fontPoints);
+    // figure size the Position was laid out for
+    // FontSize given to the chart: its decorations no longer follow the figure size
+    bool m_fontSizeManual = false;
+    int m_layoutFigureWidth = 0;
+    int m_layoutFigureHeight = 0;
 };
 //=============================================================================
 } // namespace Nelson

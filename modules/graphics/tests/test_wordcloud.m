@@ -95,27 +95,28 @@ modelText = texts(strcmp({texts.String}, 'model'));
 testsText = texts(strcmp({texts.String}, 'tests'));
 dataText = texts(strcmp({texts.String}, 'data'));
 titleText = texts(strcmp({texts.String}, 'Count'));
-asserts.isapprox(solverText.Position, [-50 105 0], 1e-12);
-asserts.isapprox(solverText.FontSize, 87.9953188427153, 1e-9);
-asserts.isapprox(matrixText.Position, [-321 -97 0], 1e-12);
-asserts.isapprox(matrixText.FontSize, 79.6148122862662, 1e-9);
-asserts.isapprox(plotText.Position, [-298 -226 0], 1e-12);
-asserts.isapprox(graphicsText.Position, [-245 250 0], 1e-12);
-asserts.isapprox(signalText.Position, [151 249 0], 1e-12);
-asserts.isapprox(modelText.Position, [414 135 0], 1e-12);
-asserts.isapprox(testsText.Position, [-200 2 0], 1e-12);
-asserts.isapprox(dataText.Position, [-352 108 0], 1e-12);
-asserts.isapprox(titleText.Position, [0.000510976140504 302.892529623905 0.5], 1e-9);
+% the largest word is 0.1562 of the layout width or 0.199 of its height, in
+% pixels, unless the words need less to fit; the smallest is 0.149 of it
+words = [solverText, matrixText, plotText, graphicsText, signalText, modelText, testsText, dataText];
+asserts.isequal(char(solverText.FontUnits), 'pixels');
+asserts.istrue(solverText.FontSize <= max(0.1562 * 1071, 0.199 * 623));
+asserts.istrue(solverText.FontSize > 0.85 * max(0.1562 * 1071, 0.199 * 623));
+asserts.istrue(issorted(-[words.FontSize]));
+assert_words_apart(words);
+ax = findall(f, 'Type', 'axes');
+asserts.isapprox(ax(1).YLim, [-311.5 311.5], 1e-12);
+asserts.isapprox(titleText.Position, [0 313.68 0.5], 1e-9);
 asserts.isequal(titleText.FontSize, 11);
 asserts.isfalse(isempty(f.SizeChangedFcn));
+largest = solverText.FontSize;
 figPosition = f.Position;
 f.Position = [figPosition(1), figPosition(2), 1000, 360];
 feval(f.SizeChangedFcn, f, []);
-asserts.isapprox(solverText.Position, [-46.5 44 0], 1e-12);
-asserts.isapprox(solverText.FontSize, 107.316363320265, 1e-9);
-asserts.isapprox(testsText.Position, [-444.5 191 0], 1e-12);
-asserts.isapprox(dataText.Position, [495.5 116 0], 1e-12);
-asserts.isapprox(titleText.Position, [0.000637596130446 214.458333333333 0.5], 1e-9);
+% laid out again for the new size
+asserts.istrue(solverText.FontSize < largest);
+assert_words_apart(words);
+asserts.isapprox(ax(1).YLim, [-168 168], 1e-12);
+asserts.isapprox(titleText.Position, [0 170.18 0.5], 1e-9);
 asserts.isequal(titleText.FontSize, 11);
 close(f);
 %=============================================================================
@@ -145,4 +146,19 @@ asserts.checkerror('wordcloud({''a''}, {1});', getString(message('Nelson:validat
 asserts.checkerror('wordcloud({''a'', ''b''}, [1]);', getString(message('Nelson:dimagree:wordsSizesNumberElements')));
 asserts.checkerror('wordcloud({''a''}, [1], ''BadName'', 1);', ...
   getString(message('Nelson:graphics:unsupportedProperty', 'wordcloud')));
+%=============================================================================
+function assert_words_apart(words)
+  % the glyphs of two words never meet: their boxes, less the line spacing
+  % above and below, do not overlap
+  boxes = reshape(cell2mat(get(words, {'Extent'})), [], 4);
+  low = boxes(:, 2) + 0.2 * boxes(:, 4);
+  high = boxes(:, 2) + 0.8 * boxes(:, 4);
+  for i = 1:numel(words)
+    for j = i + 1:numel(words)
+      apart = boxes(i, 1) + boxes(i, 3) <= boxes(j, 1) || boxes(j, 1) + boxes(j, 3) <= boxes(i, 1) ...
+        || high(i) <= low(j) || high(j) <= low(i);
+      asserts.istrue(apart);
+    end
+  end
+end
 %=============================================================================

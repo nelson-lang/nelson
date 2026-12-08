@@ -15,7 +15,7 @@
       <tr>
         <td><b>AxesProperties</b></td>
         <td>updates rendered output on the next graphics refresh.</td>
-        <td>Type: structure array. Supported values: [] or structure fields for composed axes or lines, such as limits, scale, labels, color, line style, line width, marker, and marker size.</td>
+        <td>Type: structure array. Supported values: [] or structure fields for composed axes or lines, such as limits, scale, labels, color, line style, line width, marker, and marker size. A panel of several lines shows its legend by default (LegendVisible 'on'). The panel legend has the font size of its axes; LegendLocation 'northeast', 'northwest', 'north', 'southeast', 'southwest', 'south', 'east' or 'west' places its lower-left corner at 0.05 of the panel from the left or bottom edge, 0.40 for the middle, 0.75 toward the right or top. The legend keeps its size when the figure is resized.</td>
       </tr>
       <tr>
         <td><b>BeingDeleted</b></td>
@@ -55,12 +55,12 @@
       <tr>
         <td><b>DisplayLabels</b></td>
         <td>updates rendered output on the next graphics refresh.</td>
-        <td>Type: text scalar, string array, or cell array of text. Supported values: empty text or labels matching the related ticks, categories, variables, lines, or displayed values.</td>
+        <td>Type: text scalar, string array, or cell array of text. Supported values: empty text or labels matching the related ticks, categories, variables, lines, or displayed values. A panel of grouped variables is labeled by their names, one per line: the element is a cell column such as {'A';'B'}, and a label given as a row is stored as a column.</td>
       </tr>
       <tr>
         <td><b>DisplayVariables</b></td>
         <td>changes which variables are displayed by the chart.</td>
-        <td>Type: variable name list. Supported values: string array, cell array of character row vectors, numeric indices, logical vector, or empty value.</td>
+        <td>Type: variable name list. Supported values: string array, cell array of character row vectors, numeric indices, logical vector, or empty value. A group keeps the form it was given; a group of one name is stored as a character vector.</td>
       </tr>
       <tr>
         <td><b>EventsVisible</b></td>
@@ -79,7 +79,7 @@
       </tr>
       <tr>
         <td><b>GridVisible</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
+        <td>shows the grid lines of every panel; grid(s, 'on'), grid(s, 'off') and grid(s) set or toggle it. The vertical grid lines span every panel: the upper panels keep their automatic x-ticks and hide their x ruler.</td>
         <td>Type: on/off value. Supported values: 'on', 'off', true, or false.</td>
       </tr>
       <tr>
@@ -89,7 +89,7 @@
       </tr>
       <tr>
         <td><b>LegendLabels</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
+        <td>labels of the chart legend, one per input source. By default, the variable name of each input, or its class ('double', 'table') numbered when there are several inputs.</td>
         <td>Type: text scalar, string array, or cell array of text. Supported values: empty text or labels matching the related ticks, categories, variables, lines, or displayed values.</td>
       </tr>
       <tr>
@@ -99,7 +99,7 @@
       </tr>
       <tr>
         <td><b>LegendVisible</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
+        <td>shows a single chart legend above the first panel ('on'); the panels share the height left below it, and take the whole height back when it is hidden.</td>
         <td>Type: on/off value. Supported values: 'on', 'off', true, or false.</td>
       </tr>
       <tr>
@@ -184,12 +184,12 @@
       </tr>
       <tr>
         <td><b>XLimits</b></td>
-        <td>recomputes geometry, limits, or layout.</td>
+        <td>[xmin xmax] range of the shared x-axis. It defaults to the extent of the x values (row times of a timetable, 1 to n otherwise).</td>
         <td>Type: finite numeric vector. Supported values: two finite increasing values [min max].</td>
       </tr>
       <tr>
         <td><b>XVariable</b></td>
-        <td>updates the stored object state.</td>
+        <td>names the variable of SourceTable that holds these data; without a SourceTable it has no effect.</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
@@ -219,7 +219,7 @@
       </tr>
       <tr>
         <td><b>Position</b></td>
-        <td>recomputes geometry, limits, or layout.</td>
+        <td>box of the panels, from the bottom of the lowest to the top of the highest, in normalized units: [left 0.11 width 0.815]. The panels start at 0.13 of the figure width, or further right when the widest display label, the widest y-tick label shown and 2.6 points do not fit there; they end at 0.905. Each display label ends just left of the y-tick labels of its own panel. A y-tick label closer to the top or the bottom of its panel than half the font size is left blank, and the power of ten written above the panel follows the labels shown.</td>
         <td>Type: finite numeric vector. Supported values: finite vector with the documented size, such as [left bottom width height], [x y z], [azimuth elevation], or [minor major].</td>
       </tr>
       <tr>

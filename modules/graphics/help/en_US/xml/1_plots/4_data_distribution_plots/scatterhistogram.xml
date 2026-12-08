@@ -12,6 +12,7 @@
   </syntax>
   <description>
     <p><b>scatterhistogram</b> creates a scatter plot and displays histograms for the x and y data distributions.</p>
+    <p>Without a parent figure, the chart is drawn in the current figure and takes the place of its current axes (or of the chart created before). The scatter limits are the data minimum and maximum, the marginal histograms show probabilities with automatic bins unless <b>NumBins</b> or <b>BinWidths</b> is given.</p>
     <p>The returned object has type <b>scatterhistogram</b>. See <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.scatterhistogram.properties">scatterhistogram properties</link> for the complete property list.</p>
   </description>
   <examples>

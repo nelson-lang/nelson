@@ -19,6 +19,8 @@ class NLSGRAPHICS_IMPEXP GOBubbleChart : public GraphicsObject
 private:
     std::vector<double> limits;
     mutable bool limitsDirty = true;
+    // plot box size (pixels), largest diameter and line width the limits were padded for
+    mutable std::vector<double> limitsPaddingKey;
 
 public:
     GOBubbleChart();

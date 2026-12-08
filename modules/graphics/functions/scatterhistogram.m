@@ -20,8 +20,10 @@ function varargout = scatterhistogram(varargin)
   set(chart, 'Children', [axScatter, axTop, axRight]);
   state = renderScatterHistogram(chart, data, opts, axScatter, axTop, axRight);
   chart.UserData = state;
-  setCurrentAxes(axScatter);
+  scatterhistogramLayout(chart);
   removeScatterHistogramAxesFromFigure(parent, [axScatter, axTop, axRight]);
+  % the chart becomes the current axes of its figure, so a next chart replaces it
+  setCurrentAxes(chart);
   if nargout == 1
     varargout{1} = chart;
   end
@@ -39,8 +41,20 @@ function [parent, args] = parseParent(args)
 end
 %=============================================================================
 function parent = scatterHistogramParent(parent)
-  if isempty(parent)
-    parent = figure();
+  if ~isempty(parent)
+    return
+  end
+  % the chart takes the place of the current axes (or chart) of the current figure
+  parent = gcf();
+  current = parent.CurrentAxes;
+  if isempty(current) || ~isgraphics(current)
+    return
+  end
+  holder = current.Parent;
+  if isgraphics(holder) && strcmp(holder.Type, 'scatterhistogram')
+    delete(holder);
+  else
+    delete(current);
   end
 end
 %=============================================================================
@@ -189,13 +203,13 @@ function opts = parseScatterHistogramOptions(args, data)
 end
 %=============================================================================
 function opts = defaultScatterHistogramOptions()
-  opts = struct('NumBins', [10; 10], 'BinWidths', [], 'MarkerStyle', {{'o'}}, ...
+  opts = struct('NumBins', [], 'BinWidths', [], 'MarkerStyle', {{'o'}}, ...
     'MarkerSize', 36, 'MarkerAlpha', 1, 'Color', [0.066 0.443 0.745], ...
     'HistogramDisplayStyle', 'stairs', 'MarkerFilled', 'on', 'GroupData', [], ...
     'GroupVariable', [], 'LegendVisible', 'off', 'LegendTitle', '', 'Title', '', ...
     'XLabel', '', 'YLabel', '', 'LineWidth', 0.5, 'LineStyle', {{'-'}}, ...
     'ScatterPlotLocation', 'SouthWest', 'ScatterPlotProportion', 0.75, ...
-    'XHistogramDirection', 'up', 'YHistogramDirection', 'right', ...
+    'XHistogramDirection', 'up', 'YHistogramDirection', 'left', ...
     'XLimits', [], 'YLimits', []);
 end
 %=============================================================================
@@ -203,7 +217,7 @@ function chart = createScatterHistogramChart(parent, data, opts)
   color = firstColor(opts.Color);
   chartArgs = {'AutoParent', 'off', 'Parent', parent, ...
     'XData', data.XOriginal, 'YData', data.YOriginal, 'Color', color, ...
-    'NumBins', opts.NumBins, 'HistogramDisplayStyle', opts.HistogramDisplayStyle, ...
+    'HistogramDisplayStyle', opts.HistogramDisplayStyle, ...
     'MarkerStyle', firstCellValue(opts.MarkerStyle), ...
     'MarkerSize', firstNumericValue(opts.MarkerSize), ...
     'MarkerFilled', opts.MarkerFilled, ...
@@ -232,6 +246,9 @@ function chart = createScatterHistogramChart(parent, data, opts)
   if ~isempty(opts.GroupVariable)
     chartArgs = [chartArgs, {'GroupVariable', opts.GroupVariable}];
   end
+  if ~isempty(opts.NumBins)
+    chartArgs = [chartArgs, {'NumBins', opts.NumBins}];
+  end
   if ~isempty(opts.XLimits)
     chartArgs = [chartArgs, {'XLimits', opts.XLimits}];
   end
@@ -242,10 +259,10 @@ function chart = createScatterHistogramChart(parent, data, opts)
 end
 %=============================================================================
 function [axScatter, axTop, axRight] = createScatterHistogramAxes(parent, opts)
-  positions = scatterHistogramAxesPositions(opts);
-  axScatter = axes(parent, 'Position', positions.Scatter);
-  axTop = axes(parent, 'Position', positions.XHistogram);
-  axRight = axes(parent, 'Position', positions.YHistogram);
+  % scatterhistogramLayout places the three axes once the chart is drawn
+  axScatter = axes(parent);
+  axTop = axes(parent);
+  axRight = axes(parent);
 end
 %=============================================================================
 function removeScatterHistogramAxesFromFigure(parent, axesHandles)
@@ -266,69 +283,30 @@ function removeScatterHistogramAxesFromFigure(parent, axesHandles)
       keptChildren = [keptChildren children(k)];
     end
   end
-  set(parent, 'Children', keptChildren);
-end
-%=============================================================================
-function positions = scatterHistogramAxesPositions(opts)
-  left = 0.10;
-  bottom = 0.10;
-  width = 0.84;
-  height = 0.80;
-  gap = 0.012;
-  scatterRatio = opts.ScatterPlotProportion;
-  histRatio = 1 - scatterRatio;
-  scatterW = width * scatterRatio;
-  scatterH = height * scatterRatio;
-  histW = max(width * histRatio - gap, 0.05);
-  histH = max(height * histRatio - gap, 0.05);
-  switch lower(opts.ScatterPlotLocation)
-    case 'southwest'
-      scatter = [left bottom scatterW scatterH];
-      xhist = [left bottom + scatterH + gap scatterW histH];
-      yhist = [left + scatterW + gap bottom histW scatterH];
-    case 'southeast'
-      scatter = [left + histW + gap bottom scatterW scatterH];
-      xhist = [left + histW + gap bottom + scatterH + gap scatterW histH];
-      yhist = [left bottom histW scatterH];
-    case 'northeast'
-      scatter = [left + histW + gap bottom + histH + gap scatterW scatterH];
-      xhist = [left + histW + gap bottom scatterW histH];
-      yhist = [left bottom + histH + gap histW scatterH];
-    otherwise
-      scatter = [left bottom + histH + gap scatterW scatterH];
-      xhist = [left bottom scatterW histH];
-      yhist = [left + scatterW + gap bottom + histH + gap histW scatterH];
+  if isempty(keptChildren)
+    keptChildren = gobjects(0);
   end
-  positions = struct('Scatter', scatter, 'XHistogram', xhist, 'YHistogram', yhist);
+  set(parent, 'Children', keptChildren);
 end
 %=============================================================================
 function state = renderScatterHistogram(chart, data, opts, axScatter, axTop, axRight)
   groups = scatterHistogramGroups(opts.GroupData, numel(data.XRender));
   colors = colorCycle(opts.Color, groups.Count);
   scatterHandles = [];
-  xHistogramHandles = [];
-  yHistogramHandles = [];
-  % Every group adds one more series to each of the three axes, so they are held
-  % for the whole loop: left on 'replace' they would drop the previous group.
+  % Every group adds one more series to the axes, so it is held for the whole
+  % loop: left on 'replace' it would drop the previous group.
   savedScatterNextPlot = axScatter.NextPlot;
-  savedTopNextPlot = axTop.NextPlot;
-  savedRightNextPlot = axRight.NextPlot;
   axScatter.NextPlot = 'add';
-  axTop.NextPlot = 'add';
-  axRight.NextPlot = 'add';
   for k = 1:groups.Count
     indices = groups.Index == k;
-    color = colors(k, :);
-    scatterHandles = [scatterHandles, renderScatterGroup(axScatter, data, opts, indices, color, k, groups)];
-    xHistogramHandles = [xHistogramHandles, renderXHistogram(axTop, data.XRender(indices), opts, color, k, groups)];
-    yHistogramHandles = [yHistogramHandles, renderYHistogram(axRight, data.YRender(indices), opts, color, k, groups)];
+    scatterHandles = [scatterHandles, renderScatterGroup(axScatter, data, opts, indices, colors(k, :), k, groups)];
   end
   axScatter.NextPlot = savedScatterNextPlot;
-  axTop.NextPlot = savedTopNextPlot;
-  axRight.NextPlot = savedRightNextPlot;
+  [xHistogramHandles, yHistogramHandles] = scatterhistogramDistributions(axTop, axRight, ...
+    data.XRender, data.YRender, opts, groups, colors);
   applyScatterHistogramAxesState(axScatter, axTop, axRight, data, opts, xHistogramHandles, yHistogramHandles);
   updateChartComputedProperties(chart, axScatter, xHistogramHandles, yHistogramHandles, opts);
-  applyLabels(axScatter, chart, opts, data);
+  storeChartLabels(chart, opts, data);
   applyLegend(axScatter, opts, groups);
   state = scatterHistogramState(chart, data, opts, groups, scatterHandles, ...
     xHistogramHandles, yHistogramHandles, axScatter, axTop, axRight);
@@ -349,74 +327,14 @@ function h = renderScatterGroup(ax, data, opts, indices, color, groupIndex, grou
   h = scatter(ax, data.XRender(indices), data.YRender(indices), scatterArgs{:});
 end
 %=============================================================================
-function h = renderXHistogram(ax, values, opts, color, groupIndex, groups)
-  setCurrentAxes(ax);
-  if strcmp(opts.HistogramDisplayStyle, 'smooth')
-    h = renderSmoothHistogram(ax, values, opts, color, groupIndex, false, groups);
-  else
-    binArgs = histogramBinArguments(opts, groupIndex, false);
-    h = histogram(ax, finiteValues(values), binArgs{:}, ...
-      'DisplayStyle', opts.HistogramDisplayStyle, 'EdgeColor', markerMatchedColor(color), ...
-      'LineWidth', cycledNumericValue(opts.LineWidth, groupIndex), ...
-      'LineStyle', cycledCellValue(opts.LineStyle, groupIndex), ...
-      'DisplayName', groups.Labels{groupIndex});
-  end
-end
-%=============================================================================
-function h = renderYHistogram(ax, values, opts, color, groupIndex, groups)
-  setCurrentAxes(ax);
-  if strcmp(opts.HistogramDisplayStyle, 'smooth')
-    h = renderSmoothHistogram(ax, values, opts, color, groupIndex, true, groups);
-  else
-    binArgs = histogramBinArguments(opts, groupIndex, true);
-    h = histogram(ax, finiteValues(values), binArgs{:}, ...
-      'DisplayStyle', opts.HistogramDisplayStyle, 'Orientation', 'horizontal', ...
-      'EdgeColor', markerMatchedColor(color), 'LineWidth', cycledNumericValue(opts.LineWidth, groupIndex), ...
-      'LineStyle', cycledCellValue(opts.LineStyle, groupIndex), ...
-      'DisplayName', groups.Labels{groupIndex});
-  end
-end
-%=============================================================================
-function h = renderSmoothHistogram(ax, values, opts, color, groupIndex, horizontal, groups)
-  [centers, widths] = distributionDensityShape(values, 1, cycledNumBins(opts.NumBins, groupIndex, horizontal));
-  if horizontal
-    h = line(ax, widths, centers, 'Color', color, ...
-      'LineWidth', cycledNumericValue(opts.LineWidth, groupIndex), ...
-      'LineStyle', cycledCellValue(opts.LineStyle, groupIndex), ...
-      'DisplayName', groups.Labels{groupIndex});
-  else
-    h = line(ax, centers, widths, 'Color', color, ...
-      'LineWidth', cycledNumericValue(opts.LineWidth, groupIndex), ...
-      'LineStyle', cycledCellValue(opts.LineStyle, groupIndex), ...
-      'DisplayName', groups.Labels{groupIndex});
-  end
-end
-%=============================================================================
-function args = histogramBinArguments(opts, groupIndex, horizontal)
-  if isempty(opts.BinWidths)
-    args = {cycledNumBins(opts.NumBins, groupIndex, horizontal)};
-  else
-    row = 1 + horizontal;
-    widths = opts.BinWidths;
-    if isscalar(widths)
-      width = widths;
-    elseif isvector(widths)
-      width = widths(min(row, numel(widths)));
-    else
-      width = widths(row, 1 + mod(groupIndex - 1, size(widths, 2)));
-    end
-    args = {'BinWidth', width};
-  end
-end
-%=============================================================================
 function applyScatterHistogramAxesState(axScatter, axTop, axRight, data, opts, xHist, yHist)
   xLimits = opts.XLimits;
   yLimits = opts.YLimits;
   if isempty(xLimits)
-    xLimits = paddedLimits(data.XRender);
+    xLimits = dataLimits(data.XRender);
   end
   if isempty(yLimits)
-    yLimits = paddedLimits(data.YRender);
+    yLimits = dataLimits(data.YRender);
   end
   if ~isempty(xLimits)
     axScatter.XLim = xLimits;
@@ -426,10 +344,7 @@ function applyScatterHistogramAxesState(axScatter, axTop, axRight, data, opts, x
     axScatter.YLim = yLimits;
     axRight.YLim = yLimits;
   end
-  applyNumericTicks(axScatter, axTop, axRight, data);
-  applyCategoricalTicks(axScatter, axTop, axRight, data);
-  hideMarginalAxisLabels(axTop, axRight);
-  applyHistogramCountLimits(axTop, axRight, xHist, yHist, opts);
+  applyCategoricalTicks(axScatter, data);
 end
 %=============================================================================
 function updateChartComputedProperties(chart, axScatter, xHist, yHist, opts)
@@ -437,97 +352,28 @@ function updateChartComputedProperties(chart, axScatter, xHist, yHist, opts)
   chart.YLimits = axScatter.YLim;
   if isempty(opts.BinWidths) && ~strcmp(opts.HistogramDisplayStyle, 'smooth') ...
       && ~isempty(xHist) && ~isempty(yHist)
+    if isempty(opts.NumBins)
+      chart.NumBins = [xHist(1).NumBins; yHist(1).NumBins];
+    end
     chart.BinWidths = [xHist(1).BinWidth yHist(1).BinWidth];
   elseif ~isempty(opts.BinWidths)
     chart.BinWidths = opts.BinWidths(:).';
   end
 end
 %=============================================================================
-function applyCategoricalTicks(axScatter, axTop, axRight, data)
+function applyCategoricalTicks(axScatter, data)
   if ~isempty(data.XCategories)
-    ticks = 1:numel(data.XCategories);
-    axScatter.XTick = ticks;
+    axScatter.XTick = 1:numel(data.XCategories);
     axScatter.XTickLabel = data.XCategories;
-    axTop.XTick = ticks;
   end
   if ~isempty(data.YCategories)
-    ticks = 1:numel(data.YCategories);
-    axScatter.YTick = ticks;
+    axScatter.YTick = 1:numel(data.YCategories);
     axScatter.YTickLabel = data.YCategories;
-    axRight.YTick = ticks;
   end
 end
 %=============================================================================
-function applyNumericTicks(axScatter, axTop, axRight, data)
-  if isempty(data.XCategories)
-    ticks = niceLinearTicks(axScatter.XLim);
-    axScatter.XTick = ticks;
-    axTop.XTick = ticks;
-  end
-  if isempty(data.YCategories)
-    ticks = niceLinearTicks(axScatter.YLim);
-    axScatter.YTick = ticks;
-    axRight.YTick = ticks;
-  end
-end
-%=============================================================================
-function ticks = niceLinearTicks(limits)
-  if numel(limits) ~= 2 || any(~isfinite(limits)) || limits(1) >= limits(2)
-    ticks = [];
-    return
-  end
-  span = limits(2) - limits(1);
-  rawStep = span / 6;
-  magnitude = 10 ^ floor(log10(rawStep));
-  residual = rawStep / magnitude;
-  if residual <= 1.5
-    step = magnitude;
-  elseif residual <= 3
-    step = 2 * magnitude;
-  elseif residual <= 7
-    step = 5 * magnitude;
-  else
-    step = 10 * magnitude;
-  end
-  ticks = ceil(limits(1) / step) * step:step:floor(limits(2) / step) * step;
-  if numel(ticks) < 2
-    ticks = linspace(limits(1), limits(2), 5);
-  elseif numel(ticks) > 8
-    step = step * ceil(numel(ticks) / 8);
-    ticks = ceil(limits(1) / step) * step:step:floor(limits(2) / step) * step;
-  end
-  ticks(abs(ticks) < step * 1e-10) = 0;
-end
-%=============================================================================
-function hideMarginalAxisLabels(axTop, axRight)
-  axTop.XTickLabel = {};
-  axTop.YTick = [];
-  axTop.YTickLabel = {};
-  axRight.XTick = [];
-  axRight.XTickLabel = {};
-  axRight.YTickLabel = {};
-end
-%=============================================================================
-function applyHistogramCountLimits(axTop, axRight, xHist, yHist, opts)
-  if strcmp(opts.HistogramDisplayStyle, 'smooth')
-    axTop.YLim = [0 1];
-    axRight.XLim = [0 1];
-    return
-  end
-  xMax = maxHistogramCounts(xHist);
-  yMax = maxHistogramCounts(yHist);
-  if xMax > 0
-    axTop.YLim = [0 xMax];
-  end
-  if yMax > 0
-    axRight.XLim = [0 yMax];
-  end
-end
-%=============================================================================
-function applyLabels(ax, chart, opts, data)
-  if ~isempty(opts.Title)
-    title(ax, opts.Title);
-  end
+function storeChartLabels(chart, opts, data)
+  % the axis labels default to the table variable names; scatterhistogramLayout draws them
   xText = opts.XLabel;
   yText = opts.YLabel;
   if isempty(xText) && ~isempty(data.XVariable)
@@ -537,11 +383,9 @@ function applyLabels(ax, chart, opts, data)
     yText = data.YVariable;
   end
   if ~isempty(xText)
-    xlabel(ax, xText);
     chart.XLabel = xText;
   end
   if ~isempty(yText)
-    ylabel(ax, yText);
     chart.YLabel = yText;
   end
 end
@@ -556,7 +400,8 @@ function applyLegend(ax, opts, groups)
   end
 end
 %=============================================================================
-function state = scatterHistogramState(chart, data, opts, groups, scatterHandles, xHist, yHist, axScatter, axTop, axRight)
+function state = scatterHistogramState(chart, data, opts, groups, scatterHandles, xHist, yHist, ...
+    axScatter, axTop, axRight)
   state = struct();
   state.ChartType = 'scatterhistogram';
   state.Chart = chart;
@@ -624,7 +469,8 @@ function values = finiteValues(values)
   values = values(isfinite(values));
 end
 %=============================================================================
-function limits = paddedLimits(values)
+function limits = dataLimits(values)
+  % the scatter axes are tight to the data
   values = finiteValues(values);
   if isempty(values)
     limits = [0 1];
@@ -635,17 +481,7 @@ function limits = paddedLimits(values)
   if low == high
     limits = [low - 0.5 high + 0.5];
   else
-    pad = (high - low) * 0.05;
-    limits = [low - pad high + pad];
-  end
-end
-%=============================================================================
-function count = maxHistogramCounts(handles)
-  count = 0;
-  for k = 1:numel(handles)
-    if isprop(handles(k), 'BinCounts')
-      count = max(count, max(handles(k).BinCounts));
-    end
+    limits = [low high];
   end
 end
 %=============================================================================
@@ -795,21 +631,6 @@ function value = firstColor(colors)
   end
 end
 %=============================================================================
-function value = markerMatchedColor(color)
-  % The SVG export rounds marker colours but truncates stroke colours, so a
-  % marginal histogram stroke set to the exact series colour renders up to one
-  % 8-bit level darker per channel than the scatter markers of the same colour.
-  % Snapping each channel to the centre of its 8-bit cell makes the truncated
-  % stroke land on the same byte the rounded markers use, keeping the marginal
-  % histograms colour-matched to the scatter series.
-  value = color;
-  if ~isnumeric(value) || numel(value) < 3
-    return
-  end
-  value = double(value);
-  value(:) = min(1, max(0, (round(value(:) * 255) + 0.5) / 255));
-end
-%=============================================================================
 function value = firstCellValue(values)
   value = values{1};
 end
@@ -824,15 +645,6 @@ end
 %=============================================================================
 function value = cycledNumericValue(values, index)
   value = values(1 + mod(index - 1, numel(values)));
-end
-%=============================================================================
-function value = cycledNumBins(numBins, index, horizontal)
-  row = 1 + horizontal;
-  if size(numBins, 2) == 1
-    value = numBins(row);
-  else
-    value = numBins(row, 1 + mod(index - 1, size(numBins, 2)));
-  end
 end
 %=============================================================================
 function value = canonicalChoice(value, allowed)

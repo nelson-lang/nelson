@@ -16,7 +16,8 @@
   <description>
     <p><b>bubblecloud</b> crée un objet graphique <b>bubblecloud</b> à partir de tailles de bulles numériques. Les étiquettes et les groupes peuvent être fournis sous forme de vecteurs ayant le même nombre d'éléments que les tailles.</p>
     <p>Une table peut être utilisée en indiquant les variables de taille, d'étiquette et de groupe.</p>
-    <p>L'objet retourne expose les données avec <b>SizeData</b>, <b>LabelData</b> et <b>GroupData</b>. Les propriétés d'apparence prises en charge incluent <b>Title</b>, <b>LegendTitle</b>, <b>FaceColor</b> et <b>EdgeColor</b>.</p>
+    <p>L'objet retourne expose les données avec <b>SizeData</b>, <b>LabelData</b> et <b>GroupData</b>. Les propriétés d'apparence prises en charge incluent <b>Title</b>, <b>LegendTitle</b>, <b>FaceColor</b>, <b>FaceAlpha</b>, <b>EdgeColor</b>, <b>ColorOrder</b>, <b>FontColor</b>, <b>FontName</b>, <b>FontSize</b>, <b>LegendVisible</b> et <b>MaxDisplayBubbles</b>. Modifier l'une d'elles redessine le nuage.</p>
+    <p>Les bulles sont remplies avec la couleur de leur groupe a <b>FaceAlpha</b> 0.6 sur un fond blanc, dans un cadre dessine a <b>Position</b>. Les bulles groupees affichent une legende par defaut. Quand <b>MaxDisplayBubbles</b> est inferieur au nombre de bulles, seules les plus grandes sont dessinees.</p>
     <p>La page <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.bubblecloud.properties">proprietes de bubblecloud</link> liste les propriétés d'objet prises en charge.</p>
   </description>
   <examples>

@@ -28,6 +28,13 @@ public:
     }
     void
     updateState() override;
+
+private:
+    // a FontSize given to the chart holds; else it follows the size of the figure
+    bool m_fontSizeManual = false;
+    // figure size of the last layout: a new one lays the chart out again
+    int m_layoutFigureWidth = 0;
+    int m_layoutFigureHeight = 0;
 };
 //=============================================================================
 } // namespace Nelson

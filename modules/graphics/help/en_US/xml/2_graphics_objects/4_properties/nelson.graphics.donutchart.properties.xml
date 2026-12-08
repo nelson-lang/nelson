@@ -49,7 +49,7 @@
       </tr>
       <tr>
         <td><b>DataVariable</b></td>
-        <td>updates the stored object state.</td>
+        <td>names the variable of SourceTable that holds these data; without a SourceTable it has no effect.</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
@@ -65,7 +65,7 @@
       <tr>
         <td><b>EdgeColor</b></td>
         <td>updates rendered output on the next graphics refresh.</td>
-        <td>Type: color value or color mode keyword. Supported values: 'red'/'r', 'green'/'g', 'blue'/'b', 'cyan'/'c', 'magenta'/'m', 'yellow'/'y', 'black'/'k', 'white'/'w', RGB triplet [r g b] with values in [0,1], or hexadecimal color '#RRGGBB'/'#RGB', 'none', 'flat', 'interp'.</td>
+        <td>Type: color value or color mode keyword. Supported values: 'red'/'r', 'green'/'g', 'blue'/'b', 'cyan'/'c', 'magenta'/'m', 'yellow'/'y', 'black'/'k', 'white'/'w', RGB triplet [r g b] with values in [0,1], or hexadecimal color '#RRGGBB'/'#RGB', 'none', or 'flat' (each wedge edge takes the color of its wedge).</td>
       </tr>
       <tr>
         <td><b>ExplodedWedges</b></td>
@@ -125,7 +125,7 @@
       <tr>
         <td><b>LabelStyle</b></td>
         <td>updates rendered output on the next graphics refresh.</td>
-        <td>Type: text scalar or character row vector. Supported values: style names defined by this object, such as UI styles, light styles, chart styles, or line styles.</td>
+        <td>Type: text scalar or character row vector. Supported values: 'percent', 'data', 'none', 'name', 'namedata' ("name (value)"), 'namepercent' ("name (percent)"). While LabelStyleMode is 'auto', the style is 'namepercent' once Names are given, else 'percent'.</td>
       </tr>
       <tr>
         <td><b>LabelStyleMode</b></td>
@@ -174,7 +174,7 @@
       </tr>
       <tr>
         <td><b>NamesVariable</b></td>
-        <td>updates the stored object state.</td>
+        <td>names the variable of SourceTable that holds these data; without a SourceTable it has no effect.</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
@@ -194,7 +194,7 @@
       </tr>
       <tr>
         <td><b>Position</b></td>
-        <td>recomputes geometry, limits, or layout.</td>
+        <td>Inner box, [left bottom width height]. With PositionConstraint 'outerposition', it is the OuterPosition box less margins of 13%, 11%, 9.5% and 7.5% of that box (left, bottom, right, top); on a figure, each margin is at most 133.3 pixels.</td>
         <td>Type: finite numeric vector. Supported values: finite vector with the documented size, such as [left bottom width height], [x y z], [azimuth elevation], or [minor major].</td>
       </tr>
       <tr>

@@ -14,14 +14,20 @@ function varargout = bubblechart(varargin)
   [parent, args] = parseParent(args);
   if ~isempty(args) && (istable(args{1}) || istimetable(args{1}))
     [x, y, sizes, colorData, args, tableArgs] = parseTableBubbleData(args);
+    typedAxes = [];
   else
     tableArgs = {};
+    typedAxes = [];
+    if numel(args) >= 2
+      [args(1:2), typedAxes] = typedAxisInputs(parent, args(1:2), {'x', 'y'});
+    end
     [x, y, sizes, args] = parseNumericBubbleData(args);
     [colorData, args] = parseColorData(args);
   end
   validateBubbleData(x, y, sizes);
   chartArgs = parseBubbleOptions(args);
   h = createBubbleChart(parent, x, y, sizes, colorData, chartArgs, tableArgs);
+  applyTypedAxes(h, typedAxes);
   if nargout == 1
     varargout{1} = h;
   end
@@ -298,7 +304,8 @@ function h = createBubbleChartObject(parent, x, y, sizes, colorData, chartArgs, 
   if nargin < 7
     autoColor = false;
   end
-  args = {'Parent', parent, 'XData', x, 'YData', y, 'SizeData', sizes};
+  % the bubble sizes always come from the caller
+  args = {'Parent', parent, 'XData', x, 'YData', y, 'SizeData', sizes, 'SizeDataMode', 'manual'};
   if ~isempty(colorData)
     args = [args, {'CData', colorData}];
   end

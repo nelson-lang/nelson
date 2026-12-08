@@ -1,13 +1,13 @@
 <svg width="800" height="600.32" viewBox="0 0 1250 938" xmlns="http://www.w3.org/2000/svg">
 <rect x="0" y="0" width="1250" height="938" fill="#ffffff"/>
 <rect x="0" y="0" width="1250" height="937.5" fill="rgba(255,255,255,1.000000)"/>
-<text x="565.625" y="359.859" fill="rgba(191,76,11,1.000000)" font-size="146.737" font-family="sans-serif" text-anchor="middle">solver</text>
-<text x="250" y="659.738" fill="rgba(191,76,11,1.000000)" font-size="132.762" font-family="sans-serif" text-anchor="middle">matrix</text>
-<text x="276.562" y="849.041" fill="rgba(191,76,11,1.000000)" font-size="115.293" font-family="sans-serif" text-anchor="middle">plot</text>
-<text x="337.5" y="128.187" fill="rgba(191,76,11,1.000000)" font-size="109.179" font-family="sans-serif" text-anchor="middle">graphics</text>
-<text x="800" y="121.636" fill="rgba(21,113,187,1.000000)" font-size="85.5966" font-family="sans-serif" text-anchor="middle">signal</text>
-<text x="1107.81" y="288.102" fill="rgba(23,113,186,1.000000)" font-size="69.8748" font-family="sans-serif" text-anchor="middle">model</text>
-<text x="390.625" y="486.96" fill="rgba(24,113,186,1.000000)" font-size="62.0138" font-family="sans-serif" text-anchor="middle">tests</text>
-<text x="212.5" y="321.215" fill="rgba(25,113,185,1.000000)" font-size="48.0389" font-family="sans-serif" text-anchor="middle">data</text>
-<text x="625" y="20.3843" fill="rgba(0,0,0,1.000000)" font-size="22.9167" font-family="sans-serif" font-weight="bold" text-anchor="middle">Count</text>
+<text x="625" y="554.158" fill="rgba(192,76,11,1.000000)" font-size="193.75" font-family="sans-serif" text-anchor="middle">solver</text>
+<text x="407.812" y="390.433" fill="rgba(192,76,11,1.000000)" font-size="176.562" font-family="sans-serif" text-anchor="middle">matrix</text>
+<text x="400" y="687.057" fill="rgba(192,76,11,1.000000)" font-size="153.125" font-family="sans-serif" text-anchor="middle">plot</text>
+<text x="820.312" y="679.681" fill="rgba(192,76,11,1.000000)" font-size="145.312" font-family="sans-serif" text-anchor="middle">graphics</text>
+<text x="818.75" y="370.492" fill="rgba(21,114,187,1.000000)" font-size="114.062" font-family="sans-serif" text-anchor="middle">signal</text>
+<text x="796.875" y="272.879" fill="rgba(22,114,187,1.000000)" font-size="93.75" font-family="sans-serif" text-anchor="middle">model</text>
+<text x="257.813" y="470.679" fill="rgba(24,114,186,1.000000)" font-size="82.8125" font-family="sans-serif" text-anchor="middle">tests</text>
+<text x="284.375" y="531.415" fill="rgba(25,114,186,1.000000)" font-size="64.0625" font-family="sans-serif" text-anchor="middle">data</text>
+<text x="625" y="23.2686" fill="rgba(0,0,0,1.000000)" font-size="22.9167" font-family="sans-serif" font-weight="bold" text-anchor="middle">Count</text>
 </svg>

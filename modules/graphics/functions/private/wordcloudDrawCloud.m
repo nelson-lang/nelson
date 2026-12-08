@@ -9,20 +9,37 @@
 %=============================================================================
 % Draws (or redraws) a word cloud into its axes from words + sizes + opts, and
 % installs the resize handler. Shared by wordcloud.m (creation) and
-% __wordcloud_refresh__.m (a property dot-set), so the cloud reacts in place.
+% wordcloudRefresh.m (a property dot-set), so the cloud reacts in place.
 function textHandles = wordcloudDrawCloud(ax, words, sizes, opts)
-  [displayWords, displaySizes] = displayedWords(words, sizes, opts.MaxDisplayWords);
-  [textHandles, layout] = drawWords(ax, displayWords, displaySizes, opts);
+  % only the 100 largest words count, for the font scale as for the display;
+  % a color per word follows its word through the sort and the selection
+  perWordColor = isnumeric(opts.Color) && size(opts.Color, 2) == 3 && ...
+    size(opts.Color, 1) == numel(words) && numel(words) > 1;
+  [keptWords, keptSizes, order] = displayedWords(words, sizes, 100);
+  nDisplayed = min(numel(keptWords), max(0, opts.MaxDisplayWords));
+  drawOptions = opts;
+  if perWordColor
+    drawOptions.Color = opts.Color(order(1:nDisplayed), :);
+  end
+  % the font scale spans the words kept, so hiding words keeps the size of the others
+  drawOptions.SizeScale = double(keptSizes(:));
+  [textHandles, layout] = drawWords(ax, keptWords(1:nDisplayed), keptSizes(1:nDisplayed), drawOptions);
   axis(ax, 'off');
+  % Box 'on' outlines the chart with the frame of its axes
+  if strcmp(char(opts.Box), 'on')
+    set(ax, 'Visible', 'on', 'Box', 'on', 'XTick', [], 'YTick', [], ...
+      'XColor', [0 0 0], 'YColor', [0 0 0], 'Color', 'none');
+  end
   fig = ancestor(ax, 'figure');
   installWordCloudResizeFcn(fig, ax, textHandles, layout);
 end
 %=============================================================================
-function [words, sizes] = displayedWords(words, sizes, maxWords)
+function [words, sizes, order] = displayedWords(words, sizes, maxWords)
+  % the maxWords largest words, largest first, and their indices
   [sizes, order] = sort(sizes(:), 'descend');
-  words = words(order);
   n = min(numel(words), max(0, maxWords));
-  words = words(1:n);
+  order = order(1:n);
+  words = words(order);
   sizes = sizes(1:n);
 end
 %=============================================================================
@@ -32,58 +49,41 @@ function [textHandles, layout] = drawWords(parent, words, sizes, opts)
   if isempty(words)
     return
   end
-  [x, y, fontSizes, useReferenceFrame, frame] = cloudLayout(parent, words, sizes, opts, 'initial');
-  colors = wordColors(opts.Color, numel(words));
-  nHighlighted = min(3 + strcmp(opts.Shape, 'rectangle'), numel(words));
-  colors(1:nHighlighted, :) = repmat(validatecolor(opts.HighlightColor), nHighlighted, 1);
+  [x, y, fontSizes, frame] = packedLayout(parent, words, sizes, opts);
+  [colors, perWordColor] = wordColors(opts.Color, numel(words));
+  % a color per word leaves no word to highlight
+  if ~perWordColor
+    nHighlighted = highlightedCount(sizes, opts.SizePower);
+    colors(1:nHighlighted, :) = repmat(validatecolor(opts.HighlightColor), nHighlighted, 1);
+  end
+  % word sizes are in pixels
   for k = 1:numel(words)
-    textHandles(end + 1, 1) = text(parent, x(k), y(k), words{k}, 'FontSize', fontSizes(k), ...
+    textHandles(end + 1, 1) = text(parent, x(k), y(k), words{k}, ...
+      'FontUnits', 'pixels', 'FontSize', fontSizes(k), ...
       'HorizontalAlignment', 'center', 'VerticalAlignment', 'middle', ...
       'FontName', opts.FontName, 'Color', colors(k, :));
   end
-  if useReferenceFrame
-    parent.Position = [0 0 1 1];
-    xlim(parent, frame.XLim);
-    ylim(parent, frame.YLim);
-    if ~isempty(opts.Title)
-      textHandles(end + 1, 1) = text(parent, frame.TitleX, frame.TitleY, 0.5, opts.Title, 'FontSize', frame.TitleFontSize, 'FontWeight', 'bold', ...
-        'HorizontalAlignment', 'center', 'VerticalAlignment', 'middle', ...
-        'FontName', opts.FontName, 'Color', [0 0 0]);
-    end
-  else
-    pad = 0.35;
-    xlim(parent, [min(x) - pad, max(x) + pad]);
-    ylim(parent, [min(y) - pad, max(y) + pad]);
+  parent.Position = frame.AxesPosition;
+  xlim(parent, frame.XLim);
+  ylim(parent, frame.YLim);
+  if ~isempty(opts.Title)
+    textHandles(end + 1, 1) = text(parent, frame.TitleX, frame.TitleY, 0.5, opts.Title, ...
+      'FontSize', frame.TitleFontSize, 'FontWeight', 'bold', ...
+      'HorizontalAlignment', 'center', 'VerticalAlignment', 'bottom', ...
+      'FontName', opts.FontName, 'Color', [0 0 0], 'Clipping', 'off');
   end
-  layout = wordCloudLayoutState(parent, textHandles, useReferenceFrame, words, sizes, opts);
+  layout = wordCloudLayoutState(parent, textHandles, words, sizes, opts);
 end
 %=============================================================================
-function layout = wordCloudLayoutState(ax, textHandles, useReferenceFrame, words, sizes, opts)
+function layout = wordCloudLayoutState(ax, textHandles, words, sizes, opts)
   layout = struct();
   fig = ancestor(ax, 'figure');
   if isempty(fig) || ~isgraphics(fig) || isempty(textHandles)
     return
   end
-  figPosition = fig.Position;
-  if numel(figPosition) < 4 || figPosition(3) <= 0 || figPosition(4) <= 0
-    return
-  end
-  if useReferenceFrame
-    layout.FigureSize = figPosition(3:4);
-    layout.Words = words;
-    layout.Sizes = sizes;
-    layout.Options = opts;
-  else
-    layout.FigureSize = figPosition(3:4);
-  end
-  layout.XLim = ax.XLim;
-  layout.YLim = ax.YLim;
-  layout.TextPositions = zeros(numel(textHandles), 3);
-  layout.FontSizes = zeros(numel(textHandles), 1);
-  for k = 1:numel(textHandles)
-    layout.TextPositions(k, :) = textHandles(k).Position;
-    layout.FontSizes(k) = textHandles(k).FontSize;
-  end
+  layout.Words = words;
+  layout.Sizes = sizes;
+  layout.Options = opts;
 end
 %=============================================================================
 function installWordCloudResizeFcn(parent, ax, textHandles, layout)
@@ -98,154 +98,187 @@ function installWordCloudResizeFcn(parent, ax, textHandles, layout)
 end
 %=============================================================================
 function resizeWordCloud(fig, ax, textHandles, layout)
+  % the words are laid out again for the new figure size
   if isempty(fig) || ~isgraphics(fig) || isempty(ax) || ~isgraphics(ax)
     return
   end
-  figPosition = fig.Position;
-  if numel(figPosition) < 4 || any(layout.FigureSize <= 0)
-    return
-  end
-  if isfield(layout, 'Words') && isfield(layout, 'Sizes') && isfield(layout, 'Options')
-    [x, y, fontSizes, useReferenceFrame, frame] = cloudLayout(ax, layout.Words, ...
-      layout.Sizes, layout.Options, 'resize');
-    if useReferenceFrame
-      ax.XLim = frame.XLim;
-      ax.YLim = frame.YLim;
-      nWords = numel(layout.Words);
-      for k = 1:min(nWords, numel(textHandles))
-        if isgraphics(textHandles(k))
-          textHandles(k).Position = [x(k), y(k), 0];
-          textHandles(k).FontSize = fontSizes(k);
-        end
-      end
-      if numel(textHandles) > nWords && isgraphics(textHandles(nWords + 1))
-        textHandles(nWords + 1).Position = [frame.TitleX, frame.TitleY, 0.5];
-        textHandles(nWords + 1).FontSize = frame.TitleFontSize;
-      end
-      return
-    end
-  end
-  scaleX = figPosition(3) / layout.FigureSize(1);
-  scaleY = figPosition(4) / layout.FigureSize(2);
-  ax.XLim = layout.XLim * scaleX;
-  ax.YLim = layout.YLim * scaleY;
-  for k = 1:numel(textHandles)
+  [x, y, fontSizes, frame] = packedLayout(ax, layout.Words, layout.Sizes, layout.Options);
+  ax.Position = frame.AxesPosition;
+  ax.XLim = frame.XLim;
+  ax.YLim = frame.YLim;
+  nWords = numel(layout.Words);
+  for k = 1:min(nWords, numel(textHandles))
     if isgraphics(textHandles(k))
-      pos = layout.TextPositions(k, :);
-      pos(1) = pos(1) * scaleX;
-      pos(2) = pos(2) * scaleY;
-      textHandles(k).Position = pos;
-      textHandles(k).FontSize = max(1, layout.FontSizes(k) * min(scaleX, scaleY));
+      set(textHandles(k), 'Position', [x(k), y(k), 0], 'FontSize', fontSizes(k));
     end
+  end
+  if numel(textHandles) > nWords && isgraphics(textHandles(nWords + 1))
+    textHandles(nWords + 1).Position = [frame.TitleX, frame.TitleY, 0.5];
   end
 end
 %=============================================================================
-function [x, y, fontSizes, useReferenceFrame, frame] = cloudLayout(parent, words, sizes, opts, layoutMode)
-  n = numel(words);
-  useReferenceFrame = false;
-  frame = struct('XLim', [-1 1], 'YLim', [-1 1], 'TitleX', 0, 'TitleY', 0.95, 'TitleFontSize', 11);
-  if n <= 8 && strcmp(opts.Shape, 'oval') && opts.LayoutNum == 1
-    xTemplate = [1.10014997541214; 78.7692172533609; -25.7052404854014; -123.136124019849; ...
-      -76.2725006964986; -53.6077445387689; 55.238349296669; 8.23005347930211];
-    yTemplate = [8.36788729078359; -66.3826152561473; 105.898739466044; -50.9129471351014; ...
-      -99.8343644766049; 66.4611486517226; 43.3446370993171; 55.1397396241978];
-    rankSizes = [72; 60.3; 47.7; 37.8; 28.8; 22.5; 15.3; 7.2];
-    x = xTemplate(1:n);
-    y = yTemplate(1:n);
-    fontSizes = rankSizes(1:n);
-    if all(sizes == sizes(1))
-      fontSizes = repmat(rankSizes(1), n, 1);
-    end
-    frame = struct('XLim', [-318.5 318.5], 'YLim', [-238.5 238.5], ...
-      'TitleX', 0, 'TitleY', 232, 'TitleFontSize', 11);
-    [fontSizes, frame] = fitFrameToAxes(parent, words, x, y, fontSizes, frame);
-    useReferenceFrame = true;
-    return
-  end
-  if n <= 8 && strcmp(opts.Shape, 'rectangle') && opts.LayoutNum == 1
-    frame = rectangleReferenceFrame(parent, layoutMode);
-    xTemplate = frame.X(:);
-    yTemplate = frame.Y(:);
-    rankSizes = frame.FontSize(:);
-    x = xTemplate(1:n);
-    y = yTemplate(1:n);
-    fontSizes = rankSizes(1:n);
-    if all(sizes == sizes(1))
-      fontSizes = repmat(rankSizes(1), n, 1);
-    end
-    [fontSizes, frame] = fitFrameToAxes(parent, words, x, y, fontSizes, frame);
-    useReferenceFrame = true;
-    return
-  end
-  fontSizes = scaledSizes(sizes, 10, 100, opts.SizePower);
-  [x, y] = cloudPositions(n, opts.Shape);
-end
-%=============================================================================
-function [fontSizes, frame] = fitFrameToAxes(parent, words, x, y, fontSizes, frame)
-  % Shrink the reference-frame font sizes so that the estimated data-space
-  % extent of the words stays inside the layout frame for the actual figure
-  % size. Font sizes are absolute (points) while the frame is expressed in
-  % data units, so the largest words overflow the axes whenever the figure is
-  % smaller than the size the frame template was captured at. The word extents
-  % are estimated from the character count and the axes data-per-point ratio,
-  % then all font sizes are scaled by a single factor (never enlarged) so the
-  % cloud is bounded by the frame. This keeps the layout generic: it adapts to
-  % the data (word lengths and counts) and to the axes/figure extent instead of
-  % relying on a fixed shrink tuned for one example.
-  if isempty(fontSizes)
-    return
-  end
+function [x, y, fontSizes, frame] = packedLayout(parent, words, sizes, opts)
+  % Words go one by one, largest first, to the free place nearest the center
+  % of the layout (an oval, or the whole box for 'rectangle'): the layout is
+  % the figure less 3 pixels, less a 21-pixel band for a title. Font sizes run
+  % from the smallest to the largest by size raised to SizePower; all
+  % shrink together, by steps of 1/1.1, until every word has a place.
   figSize = wordCloudFigureSize(parent);
-  frameWidth = frame.XLim(2) - frame.XLim(1);
-  frameHeight = frame.YLim(2) - frame.YLim(1);
-  if figSize(1) <= 0 || figSize(2) <= 0 || frameWidth <= 0 || frameHeight <= 0
-    return
+  titleBand = 0;
+  if ~isempty(opts.Title)
+    titleBand = 21;
   end
-  pointsToPixels = 96 / 72;
-  dataPerPointX = (frameWidth / figSize(1)) * pointsToPixels;
-  dataPerPointY = (frameHeight / figSize(2)) * pointsToPixels;
-  charWidthFactor = 0.5;
-  marginX = 0.9;
-  marginY = 0.88;
-  nChars = cellfun(@(w) max(1, numel(char(w))), words(:));
-  fontSizes = fontSizes(:);
-  halfWidthUnit = 0.5 * charWidthFactor * nChars * dataPerPointX;
-  halfHeightUnit = 0.5 * dataPerPointY;
-  scale = 1;
-  for iter = 1:8
-    hw = scale * halfWidthUnit .* fontSizes;
-    hh = scale * halfHeightUnit .* fontSizes;
-    boxWidth = max(x(:) + hw) - min(x(:) - hw);
-    boxHeight = max(y(:) + hh) - min(y(:) - hh);
-    fitX = marginX * frameWidth / boxWidth;
-    fitY = marginY * frameHeight / boxHeight;
-    needed = min(fitX, fitY);
-    if needed >= 1
+  layoutWidth = max(figSize(1) - 3, 16);
+  layoutHeight = max(figSize(2) - 3 - titleBand, 16);
+  % with a title, the axes stop 3.5 pixels above the layout and the title sits on them
+  axesHeight = 1;
+  if titleBand > 0
+    axesHeight = min(1, (layoutHeight + 3.5) / figSize(2));
+  end
+  frame = struct('XLim', [-layoutWidth, layoutWidth] / 2, ...
+    'YLim', [-layoutHeight, layoutHeight] / 2, ...
+    'TitleX', 0, 'TitleY', layoutHeight / 2 + 2.18, 'TitleFontSize', 11, ...
+    'AxesPosition', [0, 0, 1, axesHeight]);
+  n = numel(words);
+  weights = normalizedSizes(sizes, opts.SizePower, sizeScale(sizes, opts));
+  [widths, tops, bottoms] = wordBoxes(parent, words, opts.FontName);
+  % the largest word is 0.1562 of the layout width or 0.199 of its height,
+  % whichever is larger, in pixels
+  largest = max(0.1562 * layoutWidth, 0.199 * layoutHeight);
+  % the smallest is 0.092 of the largest in an oval, 0.149 in a rectangle
+  smallest = 0.092;
+  if strcmp(opts.Shape, 'rectangle')
+    smallest = 0.149;
+  end
+  for attempt = 1:60
+    fontSizes = round(largest * (smallest + (1 - smallest) * weights));
+    fontSizes = max(fontSizes, 1);
+    [x, y, placed] = placeWords(widths, tops, bottoms, fontSizes, ...
+      layoutWidth, layoutHeight, opts);
+    if placed || largest < 2
       break
     end
-    scale = scale * needed;
+    largest = largest / 1.1;
   end
-  if scale < 1
-    fontSizes = fontSizes * scale;
-  end
-  titleHalfHeight = 0.5 * frame.TitleFontSize * dataPerPointY;
-  maxTitleY = frame.YLim(2) - 1.15 * titleHalfHeight;
-  if frame.TitleY > maxTitleY
-    frame.TitleY = maxTitleY;
+  fontSizes = fontSizes(:);
+  x = x(:);
+  y = y(:);
+  if numel(x) < n
+    x(end + 1:n) = 0;
+    y(end + 1:n) = 0;
   end
 end
 %=============================================================================
-function frame = rectangleReferenceFrame(parent, layoutMode)
-  figSize = wordCloudFigureSize(parent);
-  if figSize(2) > figSize(1) * 1.45
-    frame = rectangleTallFrame(layoutMode);
-  elseif figSize(1) > figSize(2) * 2.05
-    frame = rectangleWideFrame(layoutMode);
-  elseif figSize(1) < 700 && figSize(2) < 500
-    frame = rectangleSmallFrame();
-  else
-    frame = rectangleBaseFrame();
+function [x, y, placed] = placeWords(widths, tops, bottoms, fontSizes, layoutWidth, layoutHeight, opts)
+  % a grid of 2-pixel cells whose cumulative sums give the free boxes in a few
+  % operations; a box stays in the layout box and, for an oval, its center
+  % stays in the oval inscribed in the layout box
+  cell = 2;
+  cols = floor(layoutWidth / cell);
+  rows = floor(layoutHeight / cell);
+  a = layoutWidth / 2;
+  b = layoutHeight / 2;
+  isOval = ~strcmp(opts.Shape, 'rectangle');
+  taken = false(rows, cols);
+  phase = layoutPhases(numel(fontSizes), opts.LayoutNum);
+  n = numel(fontSizes);
+  x = zeros(n, 1);
+  y = zeros(n, 1);
+  placed = true;
+  for k = 1:n
+    fontPixels = fontSizes(k);
+    % a margin of 2 pixels and 4 % of the font size on each side
+    margin = 2 + 0.04 * fontPixels;
+    boxCols = ceil((widths(k) * fontPixels + 2 * margin) / cell);
+    boxRows = ceil(((tops(k) - bottoms(k)) * fontPixels + 2 * margin) / cell);
+    if boxCols > cols || boxRows > rows
+      placed = false;
+      return
+    end
+    summed = zeros(rows + 1, cols + 1);
+    summed(2:end, 2:end) = cumsum(cumsum(double(taken), 1), 2);
+    lastRow = rows - boxRows + 1;
+    lastCol = cols - boxCols + 1;
+    count = summed(1 + boxRows:end, 1 + boxCols:end) - summed(1:lastRow, 1 + boxCols:end) ...
+      - summed(1 + boxRows:end, 1:lastCol) + summed(1:lastRow, 1:lastCol);
+    [freeRows, freeCols] = find(count == 0);
+    % box centers, nearest the center first: by the oval, or by the rectangle
+    centerX = ((freeCols - 1) + boxCols / 2) * cell - layoutWidth / 2;
+    centerY = layoutHeight / 2 - ((freeRows - 1) + boxRows / 2) * cell;
+    [distance, inside] = centerDistances(centerX / a, centerY / b, isOval);
+    freeRows = freeRows(inside);
+    freeCols = freeCols(inside);
+    centerX = centerX(inside);
+    centerY = centerY(inside);
+    distance = distance(inside);
+    if isempty(freeRows)
+      placed = false;
+      return
+    end
+    if phase(k) ~= 0
+      distance = distance .* (1 + 0.35 * cos(atan2(centerY / b, centerX / a) - phase(k)));
+    end
+    [~, best] = min(distance);
+    r0 = freeRows(best);
+    c0 = freeCols(best);
+    taken(r0:r0 + boxRows - 1, c0:c0 + boxCols - 1) = true;
+    x(k) = centerX(best);
+    % the text is centered on its full line, the box on its glyphs
+    y(k) = centerY(best) - 0.5 * (tops(k) + bottoms(k)) * fontPixels;
   end
+end
+%=============================================================================
+function [distance, inside] = centerDistances(u, v, isOval)
+  % distance of box centers from the middle, in half widths and half heights:
+  % elliptic for an oval, whose centers must stay inside it, else by the rectangle
+  if isOval
+    distance = u.^2 + v.^2;
+    inside = distance <= 1;
+  else
+    distance = max(abs(u), abs(v)).^2;
+    inside = true(size(distance));
+  end
+end
+%=============================================================================
+function phase = layoutPhases(n, layoutNum)
+  % LayoutNum 1 places each word at the nearest free place; another number
+  % leans each word toward a direction of its own
+  phase = zeros(n, 1);
+  if layoutNum == 1
+    return
+  end
+  k = (1:n)';
+  value = sin(k * 12.9898 + layoutNum * 78.233) * 43758.5453;
+  phase = 2 * pi * (value - floor(value));
+end
+%=============================================================================
+function [widths, tops, bottoms] = wordBoxes(parent, words, fontName)
+  % width per pixel of font size; top and bottom of the glyphs from
+  % the middle of the line, in font sizes: ascenders reach 0.37, lowercase
+  % 0.17, the baseline lies at -0.3465 and descenders reach -0.557
+  n = numel(words);
+  widths = zeros(n, 1);
+  tops = zeros(n, 1);
+  bottoms = zeros(n, 1);
+  probe = text(parent, 0, 0, '', 'Units', 'pixels', 'FontUnits', 'pixels', 'FontSize', 100, ...
+    'FontName', fontName, 'Visible', 'off');
+  for k = 1:n
+    word = char(words{k});
+    set(probe, 'String', word);
+    extent = get(probe, 'Extent');
+    widths(k) = extent(3) / 100;
+    if any(ismember(word, ['bdfhijklt', 'A':'Z', '0':'9', '''"!?/\()[]{}|#$%&@^']))
+      tops(k) = 0.37;
+    else
+      tops(k) = 0.17;
+    end
+    if any(ismember(word, 'gjpqyQ,;()[]{}|@$'))
+      bottoms(k) = -0.557;
+    else
+      bottoms(k) = -0.3465;
+    end
+  end
+  delete(probe);
 end
 %=============================================================================
 function figSize = wordCloudFigureSize(parent)
@@ -260,92 +293,49 @@ function figSize = wordCloudFigureSize(parent)
   end
 end
 %=============================================================================
-function frame = rectangleBaseFrame()
-  frame = makeRectangleFrame([-50; -321; -298; -245; 151; 414; -200; -352], ...
-    [105; -97; -226; 250; 249; 135; 2; 108], ...
-    [168; 152; 132; 125; 98; 80; 71; 55], [1070 622], 0.000510976140504, 313.187340153, 11);
-end
-%=============================================================================
-function frame = rectangleSmallFrame()
-  frame = makeRectangleFrame([-26.5; -166.5; -154.5; -96.5; -150.5; 205.5; 90.5; 194.5], ...
-    [70; -64; -130; 8; 150; -66; 135; -150], ...
-    [87; 79; 69; 65; 51; 42; 37; 29], [557 396], 0.000266357149428, 200.182364729, 11);
-end
-%=============================================================================
-function frame = rectangleWideFrame(layoutMode)
-  if strcmp(layoutMode, 'resize')
-    frame = makeRectangleFrame([-46.5; -299.5; 145.5; 218.5; 330.5; -521.5; -444.5; 495.5], ...
-      [44; -83; -98; 151; 48; 102; 191; 116], ...
-      [117; 106; 92; 87; 68; 56; 49; 38], [1335 450], 0.000637596130446, 227.918632075, 11);
-  else
-    frame = makeRectangleFrame([-47.5; -301.5; 145.5; 218.5; 331.5; -522.5; -444.5; 553.5], ...
-      [45; -83; -98; 153; 53; 104; -200; 161], ...
-      [117; 106; 92; 87; 68; 56; 49; 38], [1335 450], 0.000637596130446, 227.918632075, 11);
-  end
-end
-%=============================================================================
-function frame = rectangleTallFrame(layoutMode)
-  if strcmp(layoutMode, 'resize')
-    frame = makeRectangleFrame([-7.5; -60.5; -99.5; 3.5; -106.5; 10.5; -36.5; 86.5], ...
-      [168; -153; -311; 407; -408; 319; 262; 236], ...
-      [100; 91; 79; 74; 58; 48; 42; 33], [481 908], 0.000230378044961, 456.941107185, 11);
-  else
-    frame = makeRectangleFrame([-7.5; -61.5; -100.5; 18.5; -120.5; 10.5; -117.5; 165.5], ...
-      [168; -153; -311; 41; -408; -71; 363; 89], ...
-      [100; 91; 79; 74; 58; 48; 42; 33], [481 908], 0.000230378044961, 456.941107185, 11);
-  end
-end
-%=============================================================================
-function frame = makeRectangleFrame(x, y, fontSize, layoutSize, titleX, titleY, titleFontSize)
-  frame = struct();
-  frame.X = x;
-  frame.Y = y;
-  frame.FontSize = fontSize;
-  frame.XLim = [-layoutSize(1) / 2, layoutSize(1) / 2];
-  frame.YLim = [-layoutSize(2) / 2, layoutSize(2) / 2];
-  frame.TitleX = titleX;
-  frame.TitleY = titleY;
-  frame.TitleFontSize = titleFontSize;
-end
-%=============================================================================
-function values = scaledSizes(sizes, lo, hi, sizePower)
-  sizes = double(sizes(:));
-  if max(sizes) == min(sizes)
-    values = repmat((lo + hi) / 2, size(sizes));
-  else
-    values = lo + ((sizes - min(sizes)) ./ (max(sizes) - min(sizes))) .^ sizePower * (hi - lo);
-  end
-end
-%=============================================================================
-function [x, y] = cloudPositions(n, shape)
-  if n <= 8
-    xTemplate = [-0.12; 0.20; -0.25; -0.48; -0.31; -0.22; 0.08; -0.07];
-    yTemplate = [-0.03; -0.29; 0.41; -0.25; -0.47; 0.23; 0.14; 0.16];
-    x = xTemplate(1:n);
-    y = yTemplate(1:n);
-    return
-  end
-  angle = (0:n - 1)' * pi * (3 - sqrt(5));
-  radius = sqrt((0:n - 1)' / max(1, n - 1));
-  if strcmp(shape, 'rectangle')
-    x = 2 * radius .* cos(angle);
-    y = radius .* sin(angle);
-  else
-    x = 1.5 * radius .* cos(angle);
-    y = radius .* sin(angle);
-  end
-end
-%=============================================================================
-function colors = wordColors(color, n)
-  if isnumeric(color) && size(color, 2) == 3 && size(color, 1) == n
+function [colors, perWordColor] = wordColors(color, n)
+  perWordColor = isnumeric(color) && size(color, 2) == 3 && size(color, 1) == n && n > 1;
+  if perWordColor
     colors = color;
   else
+    % the k-th word moves toward mid gray by (k - 1) / 99
     baseColor = validatecolor(color);
-    colors = repmat(baseColor, n, 1);
-    for k = 4:n
-      mix = (k - 1) / 198;
-      colors(k, :) = min(max(baseColor + mix * [1 0.106 -0.482], 0), 1);
-    end
+    mix = (0:n - 1)' / 99;
+    colors = min(max(baseColor + mix * (0.5 - baseColor), 0), 1);
   end
+end
+%=============================================================================
+function values = normalizedSizes(sizes, sizePower, scaleSizes)
+  % sizes raised to sizePower, mapped to [0 1] over the range of scaleSizes
+  % (sizes itself by default); an empty range maps every size to 1
+  if nargin < 3
+    scaleSizes = sizes;
+  end
+  values = double(sizes(:)) .^ sizePower;
+  scaleValues = double(scaleSizes(:)) .^ sizePower;
+  low = min(scaleValues);
+  span = max(scaleValues) - low;
+  if span > 0
+    values = (values - low) ./ span;
+  else
+    values = ones(size(values));
+  end
+end
+%=============================================================================
+function scaleSizes = sizeScale(sizes, opts)
+  scaleSizes = sizes;
+  if isfield(opts, 'SizeScale') && ~isempty(opts.SizeScale)
+    scaleSizes = opts.SizeScale;
+  end
+end
+%=============================================================================
+function n = highlightedCount(sizes, sizePower)
+  % the words above half of the size range take the highlight color, five at
+  % most; words of one size highlight the first one
+  if max(sizes) == min(sizes)
+    n = min(1, numel(sizes));
+    return
+  end
+  n = min(5, sum(normalizedSizes(sizes, sizePower) > 0.5));
 end
 %=============================================================================

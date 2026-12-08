@@ -9,8 +9,11 @@
 //=============================================================================
 #include "__heatmapchart__Builtin.hpp"
 #include "GOHelpers.hpp"
+#include "GOPropertyNames.hpp"
 #include "GOConstructorHelpers.hpp"
 #include "GOHeatmapChart.hpp"
+#include "GOStringProperty.hpp"
+#include "StringHelpers.hpp"
 //=============================================================================
 using namespace Nelson;
 //=============================================================================
@@ -20,7 +23,22 @@ ArrayOfVector
 __heatmapchart__Builtin(int nLhs, const ArrayOfVector& argIn)
 {
     ArrayOfVector retval;
-    retval << graphicsObjectHandle(GOCommonConstructorHelper(new GOHeatmapChart, argIn));
+    auto* chart = new GOHeatmapChart;
+    go_handle handle
+        = GOCommonConstructorHelper(chart, argIn, { GO_COLOR_DISPLAY_DATA_PROPERTY_NAME_STR });
+    // The constructor gives ColorLimits with the mode it was chosen in: keep that mode
+    // (giving the limits alone would make them manual).
+    for (size_t k = 0; k + 1 < argIn.size(); k += 2) {
+        if (argIn[k].isRowVectorCharacterArray()
+            && StringHelpers::iequals(
+                argIn[k].asWideString(), std::wstring(GO_COLOR_LIMITS_MODE_PROPERTY_NAME_STR))) {
+            auto* mode = static_cast<GOStringProperty*>(
+                chart->findProperty(GO_COLOR_LIMITS_MODE_PROPERTY_NAME_STR));
+            mode->data(argIn[k + 1].asWideString());
+            chart->clearChanged(GO_COLOR_LIMITS_MODE_PROPERTY_NAME_STR);
+        }
+    }
+    retval << graphicsObjectHandle(handle);
     return retval;
 }
 //=============================================================================

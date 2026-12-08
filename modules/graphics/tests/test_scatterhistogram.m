@@ -29,7 +29,7 @@ asserts.isequal(h.HistogramDisplayStyle, 'stairs');
 asserts.isequal(h.ScatterPlotLocation, 'SouthWest');
 asserts.isequal(h.ScatterPlotProportion, 0.75);
 asserts.isequal(h.XHistogramDirection, 'up');
-asserts.isequal(h.YHistogramDirection, 'right');
+asserts.isequal(h.YHistogramDirection, 'left');
 asserts.isequal(char(h.MarkerFilled), 'on');
 asserts.isequal(length(h.Children), 3);
 state = h.UserData;

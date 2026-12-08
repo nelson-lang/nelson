@@ -37,9 +37,12 @@ function varargout = heatmap(varargin)
 
   % heatmapDrawContents builds the image, grid, missing-data overlay and cell
   % labels as internal primitives (HandleVisibility 'off'); a later dot-set of a
-  % heatmap property re-runs it through __heatmap_refresh__ to rebuild in place.
+  % heatmap property re-runs it through heatmapRefresh to rebuild in place.
   opts.ImageArgs = imageArgs;
   heatmapDrawContents(ax, group, colorData, xLabels, yLabels, opts);
+  if ~isempty(opts.PostSet)
+    set(group, opts.PostSet{:});
+  end
 
   if nargout == 1
     varargout{1} = group;
@@ -217,6 +220,8 @@ function opts = defaultHeatmapOptions(source)
   opts.XDisplayLabels = [];
   opts.YDisplayLabels = [];
   opts.ColorLimits = [];
+  opts.ColorLimitsMode = 'auto';
+  opts.PostSet = {};
   opts.Colormap = defaultHeatmapColormap();
   opts.ColorbarVisible = 'on';
   opts.GridVisible = 'on';
@@ -293,6 +298,10 @@ function [opts, imageArgs] = parseHeatmapOptions(opts, args)
         error('Nelson:heatmap:colorDataPositional', 'ColorData must be specified as a positional argument.');
       case 'colorlimits'
         opts.ColorLimits = validateColorLimits(value);
+        opts.ColorLimitsMode = 'manual';
+      case {'colorscaling', 'xdisplaydata', 'ydisplaydata', 'xlimits', 'ylimits'}
+        % applied to the built chart, which validates them against its data
+        opts.PostSet = [opts.PostSet, {args{k}, value}];
       case 'colormap'
         opts.Colormap = value;
       case 'colorbarvisible'
@@ -440,7 +449,7 @@ function args = heatmapChartProperties(xLabels, yLabels, colorData, opts)
     'SourceTable', opts.SourceTable, ...
     'XVariable', opts.XVariable, 'YVariable', opts.YVariable, ...
     'ColorVariable', opts.ColorVariable, 'ColorMethod', opts.ColorMethod, ...
-    'ColorLimits', opts.ColorLimits, ...
+    'ColorLimits', opts.ColorLimits, 'ColorLimitsMode', opts.ColorLimitsMode, ...
     'ColorbarVisible', opts.ColorbarVisible, 'GridVisible', opts.GridVisible, ...
     'CellLabelFormat', opts.CellLabelFormat, 'CellLabelColor', opts.CellLabelColor, ...
     'MissingDataLabel', opts.MissingDataLabel, ...

@@ -20,6 +20,8 @@ class NLSGRAPHICS_IMPEXP GOStackedLineChart : public GraphicsObject
 {
 private:
     std::unordered_map<GraphicsObject*, std::pair<ArrayOf, ArrayOf>> m_originalLineData;
+    int m_layoutFigureWidth = 0;
+    int m_layoutFigureHeight = 0;
 
 public:
     GOStackedLineChart();

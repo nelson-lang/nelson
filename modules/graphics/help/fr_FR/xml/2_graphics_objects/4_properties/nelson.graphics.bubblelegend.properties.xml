@@ -119,7 +119,7 @@
       </tr>
       <tr>
         <td><b>LimitLabels</b></td>
-        <td>met à jour les libellés minimum et maximum affichés par la légende de bulles.</td>
+        <td>Libelles {plus petite; plus grande} dessines a cote de la plus petite et de la plus grande bulle. Tant qu'ils ne sont pas fixes, ils suivent les donnees de taille (par exemple {'1'; '10'}); une valeur vide y revient.</td>
         <td>Type: valeur texte, tableau de chaînes ou tableau de cellules de vecteurs ligne de caractères. Valeurs prises en charge: deux libellés, ou valeur vide pour les libellés automatiques.</td>
       </tr>
       <tr>
@@ -129,13 +129,13 @@
       </tr>
       <tr>
         <td><b>Location</b></td>
-        <td>recalcule la géométrie, les limites ou la disposition.</td>
+        <td>Placement de la legende. La valeur par defaut 'northeast' la dessine dans le coin superieur droit de ses axes ; une valeur 'outside' la place a cote des axes, qui retrecissent pour lui faire place ; 'none' garde Position.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'north', 'south', 'east', 'west', 'northoutside', 'southoutside', 'eastoutside', 'westoutside', 'best', 'none', 'layout', 'manual'.</td>
       </tr>
       <tr>
         <td><b>NumBubbles</b></td>
-        <td>change le nombre de bulles de référence affichées dans la légende de bulles.</td>
-        <td>Type: scalaire entier positif. Valeurs prises en charge: entier fini supérieur ou égal à 1.</td>
+        <td>Nombre de bulles dessinees: la plus grande et la plus petite de la plage de tailles, et avec 3 celle a mi-chemin en aire.</td>
+        <td>Type: scalaire entier positif. Valeurs prises en charge: 2 ou 3 (defaut).</td>
       </tr>
       <tr>
         <td><b>Parent</b></td>
@@ -149,7 +149,7 @@
       </tr>
       <tr>
         <td><b>Position</b></td>
-        <td>recalcule la géométrie, les limites ou la disposition.</td>
+        <td>Boite de la legende, a la taille de son contenu (pixels; un point vaut 4/3 pixel): 'vertical' est une colonne de bulles (8 points d'ecart) avec un crochet 10 points a sa droite (tirets de 5 points) et les libelles 5 points plus loin, dans des marges de 8 points (cotes) et 10 points (haut, bas); 'horizontal' est une ligne: premier libelle, bulles, dernier libelle, a 8 points d'ecart; 'telescopic' emboite les bulles sur un bas commun, les libelles 8 points a leur droite. Un titre ajoute une bande de 1.5 fois la taille de police (en points), au-dessus d'un trait de separation. Les diametres viennent de BubbleSizeRange (points), l'aire croissant lineairement avec la valeur de taille.</td>
         <td>Type: vecteur numérique fini. Valeurs prises en charge: vecteur fini de taille documentée, par exemple [left bottom width height], [x y z], [azimuth élévation] ou [minor major].</td>
       </tr>
       <tr>
@@ -164,8 +164,8 @@
       </tr>
       <tr>
         <td><b>Style</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
-        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: noms de style définis par cet objet: styles UI, styles de lumière, styles de graphique ou styles de ligne.</td>
+        <td>Disposition des bulles: 'vertical' (colonne avec crochet), 'horizontal' (ligne entre les deux libelles) ou 'telescopic' (emboitees, seule la plus grande remplie). Voir Position.</td>
+        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'vertical' (defaut), 'horizontal', 'telescopic'.</td>
       </tr>
       <tr>
         <td><b>Tag</b></td>
@@ -179,7 +179,7 @@
       </tr>
       <tr>
         <td><b>Title</b></td>
-        <td>met à jour le titre affiche ou l&apos;objet titre associe à l&apos;objet graphique.</td>
+        <td>met à jour le titre affiche ou l&apos;objet titre associe à l&apos;objet graphique. Un titre plus large que les bulles rend la legende aussi large que le titre plus 4,5 points.</td>
         <td>Type: objet texte graphique ou valeur texte, selon la classe d&apos;objet. Valeurs prises en charge: objet texte de titre, vecteur ligne de caractères, chaîne scalaire ou texte vide.</td>
       </tr>
       <tr>
@@ -189,7 +189,7 @@
       </tr>
       <tr>
         <td><b>Units</b></td>
-        <td>recalcule la géométrie, les limites ou la disposition.</td>
+        <td>unites de Position; donner Units convertit Position dans les nouvelles unites (les pixels commencent a 1).</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'pixels', 'normalized', 'inches', 'centimeters', 'points', 'characters', 'data'.</td>
       </tr>
       <tr>
