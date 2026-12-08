@@ -510,6 +510,9 @@ namespace OdeCore {
             if (opts.maxStep > 0.0) {
                 IDASetMaxStep(res.mem, opts.maxStep);
             }
+            if (opts.minStep > 0.0) {
+                IDASetMinStep(res.mem, opts.minStep);
+            }
 
             // Consistent initial conditions: with an id vector (1 = differential,
             // 0 = algebraic) IDACalcIC(IDA_YA_YDP_INIT) solves for the algebraic y

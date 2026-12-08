@@ -127,6 +127,7 @@ namespace OdeCore {
         std::vector<double> id; // per-state 1.0 differential / 0.0 algebraic
         double initStep = 0.0;
         double maxStep = 0.0;
+        double minStep = 0.0;
         long maxNumSteps = 0;
         int numRoots = 0;
         std::vector<int> rootDirection;

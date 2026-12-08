@@ -47,6 +47,7 @@ namespace NFlow {
                 co.absTol = opts.absTol;
                 co.initStep = opts.initStep;
                 co.maxStep = opts.maxStep;
+                co.minStep = opts.minStep;
                 co.maxOrder = opts.maxOrder;
                 co.numRoots = problem.ng;
                 co.rootDirection = problem.rootDirection;
