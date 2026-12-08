@@ -19,8 +19,8 @@ exdir = [modulepath('nflow_fmi'), '/examples/modelica'];
 mo2 = [exdir, '/RLC_MultiOutput.mo'];
 m2 = struct('id', 'phys', 'type', 'modelica', 'inputs', 0, 'outputs', 2, ...
              'params', struct('file', mo2, 'modelName', 'RLC_MultiOutput'));
-w1 = struct('id', 'w1', 'type', 'toWorkspace', 'inputs', 1, 'outputs', 0, 'params', struct('VariableName', 'p0'));
-w2 = struct('id', 'w2', 'type', 'toWorkspace', 'inputs', 1, 'outputs', 0, 'params', struct('VariableName', 'p1'));
+w1 = struct('id', 'w1', 'type', 'ToWorkspace', 'inputs', 1, 'outputs', 0, 'params', struct('VariableName', 'p0'));
+w2 = struct('id', 'w2', 'type', 'ToWorkspace', 'inputs', 1, 'outputs', 0, 'params', struct('VariableName', 'p1'));
 e1 = struct('from', 'phys', 'to', 'w1', 'fromIndex', 0, 'toIndex', 0);
 e2 = struct('from', 'phys', 'to', 'w2', 'fromIndex', 1, 'toIndex', 0);
 d2 = struct('blocks', {{m2, w1, w2}}, 'connections', {{e1, e2}}, 'runtime', 12.0, 'sampleTime', 0.05);

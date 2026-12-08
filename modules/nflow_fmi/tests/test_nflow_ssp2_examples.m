@@ -65,9 +65,9 @@ if ~iscell(blocks)
   blocks = num2cell(blocks);
 end
 types = cellfun(@(b) b.type, blocks, 'UniformOutput', false);
-assert_istrue(any(strcmp(types, 'unitConversion')));
-assert_istrue(any(strcmp(types, 'gain')));
-assert_istrue(any(strcmp(types, 'bias')));
+assert_istrue(any(strcmp(types, 'UnitConversion')));
+assert_istrue(any(strcmp(types, 'Gain')));
+assert_istrue(any(strcmp(types, 'Bias')));
 ids = cellfun(@(b) b.id, blocks, 'UniformOutput', false);
 gauge = blocks{strcmp(ids, 'Gauge')};
 assert_isequal(gauge.params.numInputs, 2);

@@ -62,7 +62,7 @@ end
 assert_isequal(bl{1}.type, 'fmu');
 %=============================================================================
 % Simulate: the FMI 2.0 state x decays from 1.
-bl{end + 1} = struct('id', 'tw', 'type', 'toWorkspace', 'inputs', 1, 'outputs', 0, ...
+bl{end + 1} = struct('id', 'tw', 'type', 'ToWorkspace', 'inputs', 1, 'outputs', 0, ...
   'params', struct('VariableName', 'ssp2_x', 'SaveFormat', 'Array', 'Decimation', 1, 'MaxDataPoints', 'inf'));
 cs = d.connections;
 if ~iscell(cs)

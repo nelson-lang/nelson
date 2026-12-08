@@ -21,7 +21,7 @@ d.duration = 20;
 d.solver = 'discrete';
 fmublock = struct('id', 'fmu1', 'type', 'fmu', 'inputs', 0, 'outputs', 1, ...
   'params', struct('path', 'D:/nflow_fmi/does_not_exist.fmu'));
-scope = struct('id', 'sc1', 'type', 'scope', 'inputs', 1, 'outputs', 0, 'params', struct());
+scope = struct('id', 'sc1', 'type', 'Scope', 'inputs', 1, 'outputs', 0, 'params', struct());
 d.blocks = {fmublock, scope};
 d.connections = {struct('from', 'fmu1', 'fromIndex', 0, 'to', 'sc1', 'toIndex', 0)};
 res = jsondecode(__nflow_simulate__(jsonencode(d)));
@@ -60,7 +60,7 @@ bb = [modulepath('nflow_fmi', 'root'), '/examples/BouncingBall.fmu'];
 if isfile(bb)
   fmuBlk = struct('id', 'f1', 'type', 'fmu', 'inputs', 0, 'outputs', 2, ...
     'params', struct('path', 'BouncingBall.fmu'));
-  scp = struct('id', 's1', 'type', 'scope', 'inputs', 1, 'outputs', 0, 'params', struct());
+  scp = struct('id', 's1', 'type', 'Scope', 'inputs', 1, 'outputs', 0, 'params', struct());
   base = struct('sampleTime', 0.02, 'duration', 0.4, 'solver', 'discrete', ...
     'baseDir', [modulepath('nflow_fmi', 'root'), '/examples'], ...
     'blocks', {{fmuBlk, scp}}, ...

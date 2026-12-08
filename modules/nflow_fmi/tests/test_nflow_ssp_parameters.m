@@ -80,7 +80,7 @@ assert_isequal(fmu.params.parameterValues.k, 3);
 %=============================================================================
 % Functional check: with k = 3 the state decays much faster than the k = 1
 % default (x(1) would be exp(-1) = 0.368), so x(1) must be well below that.
-bl{end + 1} = struct('id', 'tw', 'type', 'toWorkspace', 'inputs', 1, 'outputs', 0, ...
+bl{end + 1} = struct('id', 'tw', 'type', 'ToWorkspace', 'inputs', 1, 'outputs', 0, ...
   'params', struct('VariableName', 'ssv_x', 'SaveFormat', 'Array', 'Decimation', 1, 'MaxDataPoints', 'inf'));
 cs = d.connections;
 if ~iscell(cs)
