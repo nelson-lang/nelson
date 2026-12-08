@@ -9,8 +9,8 @@
 //=============================================================================
 // Shared 1-D spline math (cubic not-a-knot + Akima) and a single-axis evaluator
 // used by the multi-dimensional lookup blocks to build separable tensor-product
-// splines. lookup1D keeps its own copies (frozen / validated); this header is
-// the reusable form for lookup2D / lookupND.
+// splines. the 1-D Lookup_n-D path keeps its own copies (frozen / validated); this header is
+// the reusable form for the 2-D and n-D paths.
 //=============================================================================
 #pragma once
 //=============================================================================

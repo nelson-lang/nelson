@@ -19,10 +19,10 @@ function p = uc_write(doc)
 end
 %=============================================================================
 function y = uc_run(value, inUnit, outUnit)
-  c = struct('id', 'c', 'type', 'constant', 'inputs', 0, 'outputs', 1, 'params', struct('Value', value));
-  u = struct('id', 'u', 'type', 'unitConversion', 'inputs', 1, 'outputs', 1, ...
+  c = struct('id', 'c', 'type', 'Constant', 'inputs', 0, 'outputs', 1, 'params', struct('Value', value));
+  u = struct('id', 'u', 'type', 'UnitConversion', 'inputs', 1, 'outputs', 1, ...
     'params', struct('InputUnit', inUnit, 'OutputUnit', outUnit));
-  tw = struct('id', 'tw', 'type', 'toWorkspace', 'inputs', 1, 'outputs', 0, 'params', struct('VariableName', 'y'));
+  tw = struct('id', 'tw', 'type', 'ToWorkspace', 'inputs', 1, 'outputs', 0, 'params', struct('VariableName', 'y'));
   conns = {struct('from', 'c', 'to', 'u', 'fromIndex', 0, 'toIndex', 0), ...
     struct('from', 'u', 'to', 'tw', 'fromIndex', 0, 'toIndex', 0)};
   doc = struct('blocks', {{c, u, tw}}, 'connections', {conns}, 'runtime', 0.1, 'sampleTime', 0.05);

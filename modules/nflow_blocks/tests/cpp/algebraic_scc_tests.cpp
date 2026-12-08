@@ -27,8 +27,8 @@ TEST_CASE("computeAlgebraicSCCs: an acyclic chain yields singleton components in
 {
     Harness h;
     BlockId in = h.addInput(1.0);
-    BlockId g1 = h.addBlock("g1", "gain", 1, 1, json { { "gain", 2.0 } });
-    BlockId g2 = h.addBlock("g2", "gain", 1, 1, json { { "gain", 3.0 } });
+    BlockId g1 = h.addBlock("g1", "Gain", 1, 1, json { { "gain", 2.0 } });
+    BlockId g2 = h.addBlock("g2", "Gain", 1, 1, json { { "gain", 3.0 } });
     h.connect(in, g1);
     h.connect(g1, g2);
 
@@ -45,8 +45,8 @@ TEST_CASE("computeAlgebraicSCCs: a two-block feedback loop is one cyclic compone
 {
     Harness h;
     BlockId in = h.addInput(1.0);
-    BlockId s1 = h.addBlock("s1", "sum", 2, 1, json::object());
-    BlockId g1 = h.addBlock("g1", "gain", 1, 1, json { { "gain", 0.5 } });
+    BlockId s1 = h.addBlock("s1", "Sum", 2, 1, json::object());
+    BlockId g1 = h.addBlock("g1", "Gain", 1, 1, json { { "gain", 0.5 } });
     h.connect(in, s1, 0); // s1.in0 = external
     h.connect(g1, s1, 1); // s1.in1 = g1  (feedback)
     h.connect(s1, g1, 0); // g1.in0 = s1
@@ -68,9 +68,9 @@ TEST_CASE("computeAlgebraicSCCs: an acyclic block feeding a loop comes before th
 {
     Harness h;
     BlockId in = h.addInput(1.0);
-    BlockId pre = h.addBlock("pre", "gain", 1, 1, json { { "gain", 2.0 } }); // acyclic feeder
-    BlockId s1 = h.addBlock("s1", "sum", 2, 1, json::object());
-    BlockId g1 = h.addBlock("g1", "gain", 1, 1, json { { "gain", 0.5 } });
+    BlockId pre = h.addBlock("pre", "Gain", 1, 1, json { { "gain", 2.0 } }); // acyclic feeder
+    BlockId s1 = h.addBlock("s1", "Sum", 2, 1, json::object());
+    BlockId g1 = h.addBlock("g1", "Gain", 1, 1, json { { "gain", 0.5 } });
     h.connect(in, pre);
     h.connect(pre, s1, 0);
     h.connect(g1, s1, 1); // feedback
@@ -88,7 +88,7 @@ TEST_CASE("computeAlgebraicSCCs: an acyclic block feeding a loop comes before th
 TEST_CASE("computeAlgebraicSCCs: a single block wired to itself is a cyclic component")
 {
     Harness h;
-    BlockId g1 = h.addBlock("g1", "gain", 1, 1, json { { "gain", 0.5 } });
+    BlockId g1 = h.addBlock("g1", "Gain", 1, 1, json { { "gain", 0.5 } });
     h.connect(g1, g1);
 
     auto comps = decompose(h, { (int)g1 });

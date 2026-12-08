@@ -115,7 +115,7 @@ TEST_CASE("A2.2: a limited integrator stops the solver exactly at the saturation
     json p;
     p[nflow::kInitial] = 0.0;
     p[nflow::kMax] = 1.0; // lower limit left at -inf
-    Nelson::NFlow::BlockId integ = h.addBlock("i", "integrator", 1, 1, p);
+    Nelson::NFlow::BlockId integ = h.addBlock("i", "Integrator", 1, 1, p);
     h.connect(h.addInput(1.0), integ);
     h.run(integ, Phase::INIT);
     h.blockState[integ].xOffset = 0;

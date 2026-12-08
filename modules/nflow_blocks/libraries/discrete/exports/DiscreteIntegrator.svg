@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" width="72" height="72">
+  <rect width="72" height="72" rx="14" fill="#E6F1FB" stroke="#B5D4F4" stroke-width="1" stroke-dasharray="5,3"/>
+  <text x="36" y="28" text-anchor="middle" dominant-baseline="middle" font-family="Georgia,serif" font-size="13" font-style="italic" fill="#0C447C">K T</text>
+  <line x1="14" y1="38" x2="58" y2="38" stroke="#0C447C" stroke-width="1"/>
+  <text x="36" y="50" text-anchor="middle" dominant-baseline="middle" font-family="Georgia,serif" font-size="12" font-style="italic" fill="#0C447C">z - 1</text>
+</svg>

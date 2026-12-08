@@ -26,13 +26,14 @@ namespace NFlow {
     //=============================================================================
     struct SolverOptions
     {
-        std::string name = "ode1"; // ode1 (Euler), ode4 (RK4), variableStiff, ...
+        std::string name = "ode1"; // ode1 (Euler) .. ode5, ode23, ode45, variableStiff, ...
         double relTol = 1e-6;
         std::vector<double> absTol; // size 1 or nx (empty = default)
         double maxStep = 0.0; // 0 = unbounded
         double initStep = 0.0; // 0 = solver default
         double fixedStep = 0.0; // fixed-step size (0 = fall back to maxStep)
         int maxOrder = 0; // 0 = solver default
+        double minStep = 0.0; // 0 = solver default (variable-step only)
     };
     //=============================================================================
     struct SolverStats
@@ -149,7 +150,8 @@ namespace NFlow {
     // unregister their factories before their library is unloaded. Thread-safe.
     NLSNFLOW_BLOCKS_IMPEXP void
     unregisterSolverBackend(const std::string& name);
-    // Factory. Returns a native fixed-step backend for ode1/ode4/discrete;
+    // Factory. Returns a native backend for ode1..ode5/discrete (fixed step) and
+    // ode23/ode45 (variable step);
     // otherwise consults the registered factories (e.g. variableStiff via
     // CVODES); returns nullptr with a BackendUnavailable diagnostic when no
     // backend matches.

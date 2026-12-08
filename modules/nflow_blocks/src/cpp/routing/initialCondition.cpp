@@ -15,7 +15,7 @@
 #include <cmath>
 #include "routing_blocks.hpp"
 //=============================================================================
-// initialCondition (IC): outputs InitialValue at the first step (t == 0) and
+// InitialCondition (IC): outputs InitialValue at the first step (t == 0) and
 // passes the input through for t > 0. Useful to seed a signal (e.g. to break an
 // algebraic loop's initial value). Pure feedthrough after t = 0, element-wise.
 //=============================================================================

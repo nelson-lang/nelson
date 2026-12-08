@@ -16,7 +16,7 @@
 #include <algorithm>
 #include "sink_blocks.hpp"
 //=============================================================================
-// toWorkspace: accumulates its input signal at major steps; the collected
+// ToWorkspace: accumulates its input signal at major steps; the collected
 // samples are written into the Nelson workspace AFTER the simulation by the
 // builtin layer (see NFlowWorkspaceIO / NelsonWorkspaceBridge), according to
 // the SaveFormat parameter.
@@ -123,7 +123,7 @@ Nelson::NFlow::getCodeGenCToWorkspace()
 {
     // Workspace logging has no meaning in generated code: intentional no-op.
     BlockCodegenTemplate t;
-    t.step = "out_{id} = {in0}; /* toWorkspace: no-op in generated code */";
+    t.step = "out_{id} = {in0}; /* ToWorkspace: no-op in generated code */";
     t.observesInputs = true;
     return t;
 }
@@ -132,7 +132,7 @@ Nelson::NFlow::BlockCodegenTemplate
 Nelson::NFlow::getCodeGenRustToWorkspace()
 {
     BlockCodegenTemplate t;
-    t.step = "out_{id} = {in0}; // toWorkspace: no-op in generated code";
+    t.step = "out_{id} = {in0}; // ToWorkspace: no-op in generated code";
     t.observesInputs = true;
     return t;
 }

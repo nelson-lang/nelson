@@ -13,9 +13,9 @@
   "builtin": true,
   "blocks": [
     {
-      "type": "integrator",
+      "type": "Integrator",
       "label": "Integrator",
-      "icon": "integrator.svg",
+      "icon": "Integrator.svg",
       "phases": [
         "INIT",
         "OUTPUT",
@@ -44,6 +44,34 @@
         "LowerSaturationLimit": "-inf",
         "UpperSaturationLimit": "inf"
       },
+      "paramSpecs": {
+        "InitialCondition": {
+          "kind": "expression"
+        },
+        "ExternalReset": {
+          "kind": "enum",
+          "values": [
+            "none",
+            "rising",
+            "falling",
+            "either",
+            "level"
+          ]
+        },
+        "InitialConditionSource": {
+          "kind": "enum",
+          "values": [
+            "internal",
+            "external"
+          ]
+        },
+        "LowerSaturationLimit": {
+          "kind": "expression"
+        },
+        "UpperSaturationLimit": {
+          "kind": "expression"
+        }
+      },
       "render": {
         "type": "math",
         "useRectElement": true,
@@ -53,9 +81,9 @@
       }
     },
     {
-      "type": "tf",
+      "type": "TransferFcn",
       "label": "Transfer Fn",
-      "icon": "tf.svg",
+      "icon": "TransferFcn.svg",
       "phases": [
         "INIT",
         "OUTPUT",
@@ -87,6 +115,14 @@
           1
         ]
       },
+      "paramSpecs": {
+        "Numerator": {
+          "kind": "expression"
+        },
+        "Denominator": {
+          "kind": "expression"
+        }
+      },
       "render": {
         "type": "math",
         "bodyClass": "nf-block",
@@ -95,9 +131,9 @@
       }
     },
     {
-      "type": "delay",
+      "type": "TransportDelay",
       "label": "Delay",
-      "icon": "delay.svg",
+      "icon": "TransportDelay.svg",
       "phases": [
         "INIT",
         "OUTPUT",
@@ -122,6 +158,11 @@
       "defaultParams": {
         "DelayTime": 1
       },
+      "paramSpecs": {
+        "DelayTime": {
+          "kind": "expression"
+        }
+      },
       "render": {
         "type": "math",
         "bodyClass": "nf-block",
@@ -130,9 +171,9 @@
       }
     },
     {
-      "type": "stateSpace",
+      "type": "StateSpace",
       "label": "State-Space",
-      "icon": "stateSpace.svg",
+      "icon": "StateSpace.svg",
       "phases": [
         "INIT",
         "OUTPUT",
@@ -160,6 +201,23 @@
         "C": 1,
         "D": 1,
         "InitialCondition": 0
+      },
+      "paramSpecs": {
+        "A": {
+          "kind": "expression"
+        },
+        "B": {
+          "kind": "expression"
+        },
+        "C": {
+          "kind": "expression"
+        },
+        "D": {
+          "kind": "expression"
+        },
+        "InitialCondition": {
+          "kind": "expression"
+        }
       },
       "render": {
         "type": "math",
@@ -197,6 +255,11 @@
       "defaultParams": {
         "Cutoff": 1
       },
+      "paramSpecs": {
+        "Cutoff": {
+          "kind": "expression"
+        }
+      },
       "render": {
         "src": "lpf.svg",
         "type": "image"
@@ -230,15 +293,20 @@
       "defaultParams": {
         "Cutoff": 1
       },
+      "paramSpecs": {
+        "Cutoff": {
+          "kind": "expression"
+        }
+      },
       "render": {
         "src": "hpf.svg",
         "type": "image"
       }
     },
     {
-      "type": "derivative",
+      "type": "Derivative",
       "label": "Derivative",
-      "icon": "derivative.svg",
+      "icon": "Derivative.svg",
       "phases": [
         "INIT",
         "OUTPUT",
@@ -261,6 +329,7 @@
         }
       ],
       "defaultParams": {},
+      "paramSpecs": {},
       "render": {
         "type": "math",
         "useRectElement": true,
@@ -270,13 +339,15 @@
       }
     },
     {
-      "type": "pid",
+      "type": "PID1dof",
       "label": "PID",
-      "icon": "pid.svg",
+      "icon": "PID1dof.svg",
       "phases": [
         "INIT",
         "OUTPUT",
-        "UPDATE"
+        "ALGEBRAIC",
+        "UPDATE",
+        "DERIVATIVE"
       ],
       "width": 80,
       "height": 80,
@@ -295,12 +366,106 @@
         }
       ],
       "defaultParams": {
+        "Controller": "PID",
+        "Form": "Parallel",
+        "TimeDomain": "Continuous-time",
+        "SampleTime": -1,
+        "IntegratorMethod": "Forward Euler",
+        "FilterMethod": "Forward Euler",
         "P": 1,
         "I": 1,
         "D": 0,
-        "N": 0,
+        "N": 100,
+        "InitialConditionForIntegrator": 0,
+        "InitialConditionForFilter": 0,
+        "LimitOutput": false,
+        "UpperSaturationLimit": "inf",
         "LowerSaturationLimit": "-inf",
-        "UpperSaturationLimit": "inf"
+        "AntiWindupMode": "none",
+        "Kb": 1
+      },
+      "paramSpecs": {
+        "Controller": {
+          "kind": "enum",
+          "values": [
+            "PID",
+            "PI",
+            "PD",
+            "P",
+            "I"
+          ]
+        },
+        "Form": {
+          "kind": "enum",
+          "values": [
+            "Parallel",
+            "Ideal"
+          ]
+        },
+        "TimeDomain": {
+          "kind": "enum",
+          "values": [
+            "Continuous-time",
+            "Discrete-time"
+          ]
+        },
+        "SampleTime": {
+          "kind": "expression"
+        },
+        "IntegratorMethod": {
+          "kind": "enum",
+          "values": [
+            "Forward Euler",
+            "Backward Euler",
+            "Trapezoidal"
+          ]
+        },
+        "FilterMethod": {
+          "kind": "enum",
+          "values": [
+            "Forward Euler",
+            "Backward Euler",
+            "Trapezoidal"
+          ]
+        },
+        "P": {
+          "kind": "expression"
+        },
+        "I": {
+          "kind": "expression"
+        },
+        "D": {
+          "kind": "expression"
+        },
+        "N": {
+          "kind": "expression"
+        },
+        "InitialConditionForIntegrator": {
+          "kind": "expression"
+        },
+        "InitialConditionForFilter": {
+          "kind": "expression"
+        },
+        "LimitOutput": {
+          "kind": "boolean"
+        },
+        "UpperSaturationLimit": {
+          "kind": "expression"
+        },
+        "LowerSaturationLimit": {
+          "kind": "expression"
+        },
+        "AntiWindupMode": {
+          "kind": "enum",
+          "values": [
+            "none",
+            "back-calculation",
+            "clamping"
+          ]
+        },
+        "Kb": {
+          "kind": "expression"
+        }
       },
       "render": {
         "type": "math",
@@ -337,11 +502,74 @@
       "defaultParams": {
         "InitialCondition": 0
       },
+      "paramSpecs": {
+        "InitialCondition": {
+          "kind": "expression"
+        }
+      },
       "render": {
         "type": "math",
         "bodyClass": "nf-block",
         "mathGroupClass": "nf-constraint-formula",
         "formula": "g=0"
+      }
+    },
+    {
+      "type": "ZeroPole",
+      "label": "Zero-Pole",
+      "icon": "ZeroPole.svg",
+      "phases": [
+        "INIT",
+        "OUTPUT",
+        "ALGEBRAIC",
+        "UPDATE"
+      ],
+      "width": 80,
+      "height": 80,
+      "inputs": [
+        {
+          "x": 0,
+          "y": 40,
+          "side": "left"
+        }
+      ],
+      "outputs": [
+        {
+          "x": 80,
+          "y": 40,
+          "side": "right"
+        }
+      ],
+      "defaultParams": {
+        "Zeros": [
+          1
+        ],
+        "Poles": [
+          0,
+          -1
+        ],
+        "Gain": 1
+      },
+      "paramSpecs": {
+        "Zeros": {
+          "kind": "expression"
+        },
+        "Poles": {
+          "kind": "expression"
+        },
+        "Gain": {
+          "kind": "expression"
+        }
+      },
+      "render": {
+        "type": "image",
+        "src": "exports/ZeroPole.svg",
+        "svgMode": "element",
+        "preserveAspectRatio": "none",
+        "x": 0,
+        "y": 0,
+        "width": 80,
+        "height": 80
       }
     }
   ]

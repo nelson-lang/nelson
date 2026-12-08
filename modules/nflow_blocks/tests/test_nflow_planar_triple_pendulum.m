@@ -19,15 +19,15 @@ if ~iscell(blocks)
 end
 blockTypes = cellfun(@(block) block.type, blocks, ...
   'UniformOutput', false);
-assert_isequal(sum(strcmp(blockTypes, 'subsystem')), 1);
-assert_isequal(sum(strcmp(blockTypes, 'scope')), 1);
+assert_isequal(sum(strcmp(blockTypes, 'SubSystem')), 1);
+assert_isequal(sum(strcmp(blockTypes, 'Scope')), 1);
 assert_isequal(sum(strcmp(blockTypes, 'xyScope')), 1);
-assert_isequal(sum(strcmp(blockTypes, 'toWorkspace')), 0);
+assert_isequal(sum(strcmp(blockTypes, 'ToWorkspace')), 0);
 assert_isequal(document.solver, 'dae');
 assert_istrue(document.realTime);
 assert_isfalse(isfield(document, 'physicalWires'));
 
-mechanismIndex = find(strcmp(blockTypes, 'subsystem'), 1);
+mechanismIndex = find(strcmp(blockTypes, 'SubSystem'), 1);
 mechanism = blocks{mechanismIndex};
 assert_isequal(mechanism.outputs, 5);
 inner = mechanism.params.subsystem;
@@ -62,7 +62,7 @@ end
 scopeTypes = cellfun(@(scope) scope.type, scopes, ...
   'UniformOutput', false);
 
-angleScope = scopes{find(strcmp(scopeTypes, 'scope'), 1)};
+angleScope = scopes{find(strcmp(scopeTypes, 'Scope'), 1)};
 assert_istrue(numel(angleScope.times) > 100);
 assert_isequal(size(angleScope.series, 1), 3);
 assert_istrue(all(isfinite(angleScope.series(:))));

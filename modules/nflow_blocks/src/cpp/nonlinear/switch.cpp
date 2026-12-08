@@ -18,6 +18,14 @@
 #include <algorithm>
 #include "nonlinear_blocks.hpp"
 //=============================================================================
+// Criteria 'u2 ~= 0': the control input is compared with 0 (Threshold unused).
+static bool
+switchComparesWithZero(const nlohmann::json& j)
+{
+    return j.contains(nflow::kCondition) && j[nflow::kCondition].is_string()
+        && j[nflow::kCondition].get<std::string>() == nflow::kCriteriaNe;
+}
+//=============================================================================
 bool
 Nelson::NFlow::handleSwitch(SimCtx& ctx, const Block& b, Phase phase)
 {
@@ -27,7 +35,10 @@ Nelson::NFlow::handleSwitch(SimCtx& ctx, const Block& b, Phase phase)
         double* g = blockG(ctx, b.nid);
         if (g) {
             nflow::BlockDescriptor zbd(b, ctx.variables);
-            double thr = zbd.paramDouble(nflow::kThreshold, 0.0);
+            // 'u2 ~= 0' compares the control input with 0, not with Threshold.
+            const double thr = switchComparesWithZero(asJson(b.params))
+                ? 0.0
+                : zbd.paramDouble(nflow::kThreshold, 0.0);
             SigView cond = getInputSig(ctx, b.nid, 1);
             const int w = std::max(1, outputWidth(ctx, b.nid, 0));
             for (int i = 0; i < w; ++i) {
@@ -39,7 +50,7 @@ Nelson::NFlow::handleSwitch(SimCtx& ctx, const Block& b, Phase phase)
     if (phase != Phase::ALGEBRAIC) {
         return false;
     }
-    std::string condition = nflow::kGe;
+    std::string condition = nflow::kCriteriaGe;
     if (asJson(b.params).contains(nflow::kCondition)
         && asJson(b.params)[nflow::kCondition].is_string()) {
         condition = asJson(b.params)[nflow::kCondition].get<std::string>();
@@ -52,11 +63,11 @@ Nelson::NFlow::handleSwitch(SimCtx& ctx, const Block& b, Phase phase)
     SigView bottom = getInputSig(ctx, b.nid, 2);
     auto takeTopAt = [&](int i) {
         const double condV = sigAt(cond, i);
-        if (condition == nflow::kGt) {
+        if (condition == nflow::kCriteriaGt) {
             return condV > threshold;
         }
-        if (condition == nflow::kNe) {
-            return condV != threshold;
+        if (condition == nflow::kCriteriaNe) {
+            return condV != 0.0;
         }
         return condV >= threshold;
     };
@@ -83,13 +94,16 @@ makeSwitchCodegen(Nelson::NFlow::CodegenLang L)
     BlockCodegenTemplate t;
     t.emitStep = [L](const BlockCodegenArgs& a) {
         nflow::BlockDescriptor bd(*a.block, *a.variables);
-        std::string condition = nflow::jstr(*asJson(a.params), nflow::kCondition, nflow::kGe);
+        std::string condition
+            = nflow::jstr(*asJson(a.params), nflow::kCondition, nflow::kCriteriaGe);
         std::string threshold = nflow::formatNumber(bd.paramDouble(nflow::kThreshold, 0.0));
         std::string op = " >= ";
-        if (condition == nflow::kGt) {
+        if (condition == nflow::kCriteriaGt) {
             op = " > ";
-        } else if (condition == nflow::kNe) {
+        } else if (condition == nflow::kCriteriaNe) {
+            // 'u2 ~= 0' compares the control input with 0, not with Threshold.
             op = " != ";
+            threshold = "0";
         }
         std::string cond = a.in[1];
         const std::string condType = a.inTypes.size() > 1 ? a.inTypes[1] : "double";
@@ -114,8 +128,10 @@ makeSwitchCodegen(Nelson::NFlow::CodegenLang L)
             return;
         }
         nflow::BlockDescriptor bd(*a.block, *a.variables);
+        const double thr
+            = switchComparesWithZero(*a.params) ? 0.0 : bd.paramDouble(nflow::kThreshold, 0.0);
         a.line(a.rk4Arr + "[" + std::to_string(a.crossingOffset) + "] = (" + a.in[1] + ") - "
-            + a.fmt(bd.paramDouble(nflow::kThreshold, 0.0)) + ";");
+            + a.fmt(thr) + ";");
     };
     t.crossingCount = [](const BlockCodegenArgs&) -> int { return 1; };
     return t;

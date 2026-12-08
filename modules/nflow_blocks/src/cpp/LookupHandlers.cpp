@@ -23,37 +23,28 @@ namespace NFlow {
         ft.acceptsVectorInputs = true;
         ft.requiresDoubleInputs = true;
 
-        reg.registerHandler("lookup1D", handleLookup1D, { Phase::ALGEBRAIC }, "builtin.lookup", ft);
-        reg.setDimsMetadata("lookup1D", true, resolveLookup1DDims);
-        reg.registerCodegen("lookup1D", "c", getCodeGenCLookup1D());
-        reg.registerCodegen("lookup1D", "rust", getCodeGenRustLookup1D());
-
-        reg.registerHandler("lookup2D", handleLookup2D, { Phase::ALGEBRAIC }, "builtin.lookup", ft);
-        reg.setDimsMetadata("lookup2D", true, resolveLookup2DDims);
-        reg.registerCodegen("lookup2D", "c", getCodeGenCLookup2D());
-        reg.registerCodegen("lookup2D", "rust", getCodeGenRustLookup2D());
-
-        reg.registerHandler("lookupND", handleLookupND, { Phase::ALGEBRAIC }, "builtin.lookup", ft);
-        reg.setDimsMetadata("lookupND", true, resolveLookupNDDims);
-        reg.registerCodegen("lookupND", "c", getCodeGenCLookupND());
-        reg.registerCodegen("lookupND", "rust", getCodeGenRustLookupND());
+        reg.registerHandler(
+            "Lookup_n-D", handleLookupTable, { Phase::ALGEBRAIC }, "builtin.lookup", ft);
+        reg.setDimsMetadata("Lookup_n-D", true, resolveLookupTableDims);
+        reg.registerCodegen("Lookup_n-D", "c", getCodeGenCLookupTable());
+        reg.registerCodegen("Lookup_n-D", "rust", getCodeGenRustLookupTable());
 
         reg.registerHandler(
-            "directLookup", handleDirectLookup, { Phase::ALGEBRAIC }, "builtin.lookup", ft);
-        reg.setDimsMetadata("directLookup", true, resolveDirectLookupDims);
-        reg.registerCodegen("directLookup", "c", getCodeGenCDirectLookup());
-        reg.registerCodegen("directLookup", "rust", getCodeGenRustDirectLookup());
+            "LookupNDDirect", handleDirectLookup, { Phase::ALGEBRAIC }, "builtin.lookup", ft);
+        reg.setDimsMetadata("LookupNDDirect", true, resolveDirectLookupDims);
+        reg.registerCodegen("LookupNDDirect", "c", getCodeGenCDirectLookup());
+        reg.registerCodegen("LookupNDDirect", "rust", getCodeGenRustDirectLookup());
 
         // Prelookup family + dynamic lookup (native only, no code generation).
         reg.registerHandler(
-            "prelookup", handlePrelookup, { Phase::ALGEBRAIC }, "builtin.lookup", ft);
-        reg.setDimsMetadata("prelookup", true, resolvePrelookupDims);
-        reg.registerHandler("interpolationPrelookup", handleInterpolationPrelookup,
-            { Phase::ALGEBRAIC }, "builtin.lookup", ft);
-        reg.setDimsMetadata("interpolationPrelookup", true, resolveInterpolationPrelookupDims);
+            "PreLookup", handlePrelookup, { Phase::ALGEBRAIC }, "builtin.lookup", ft);
+        reg.setDimsMetadata("PreLookup", true, resolvePrelookupDims);
+        reg.registerHandler("Interpolation_n-D", handleInterpolationPrelookup, { Phase::ALGEBRAIC },
+            "builtin.lookup", ft);
+        reg.setDimsMetadata("Interpolation_n-D", true, resolveInterpolationPrelookupDims);
         reg.registerHandler(
-            "lookupDynamic", handleLookupDynamic, { Phase::ALGEBRAIC }, "builtin.lookup", ft);
-        reg.setDimsMetadata("lookupDynamic", true, resolveLookupDynamicDims);
+            "LookupTableDynamic", handleLookupDynamic, { Phase::ALGEBRAIC }, "builtin.lookup", ft);
+        reg.setDimsMetadata("LookupTableDynamic", true, resolveLookupDynamicDims);
 
         // luScalar is code-generation-only (produced by the vector-expansion
         // pass); it has no interpreter handler, only C / Rust templates.

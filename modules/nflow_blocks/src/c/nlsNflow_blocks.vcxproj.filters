@@ -33,25 +33,28 @@
     <ClCompile Include="..\cpp\LookupHandlers.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\lookup\lookup1D.cpp">
+    <ClCompile Include="..\cpp\lookup\LookupTable1D.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\lookup\lookup2D.cpp">
+    <ClCompile Include="..\cpp\lookup\Lookup_n-D.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\lookup\lookupND.cpp">
+    <ClCompile Include="..\cpp\lookup\LookupTable2D.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\lookup\directLookup.cpp">
+    <ClCompile Include="..\cpp\lookup\LookupTableND.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\lookup\prelookup.cpp">
+    <ClCompile Include="..\cpp\lookup\LookupNDDirect.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\lookup\interpolationPrelookup.cpp">
+    <ClCompile Include="..\cpp\lookup\PreLookup.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\lookup\lookupDynamic.cpp">
+    <ClCompile Include="..\cpp\lookup\Interpolation_n-D.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\cpp\lookup\LookupTableDynamic.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\cpp\lookup\luScalar.cpp">
@@ -63,127 +66,121 @@
     <ClCompile Include="..\cpp\math\complexOps.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\math\gain.cpp">
+    <ClCompile Include="..\cpp\math\Gain.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\math\sum.cpp">
+    <ClCompile Include="..\cpp\math\Sum.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\math\mult.cpp">
+    <ClCompile Include="..\cpp\math\Product.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\math\atan2.cpp">
+    <ClCompile Include="..\cpp\math\Math.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\math\mathFunction.cpp">
+    <ClCompile Include="..\cpp\math\Rounding.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\math\roundingFunction.cpp">
+    <ClCompile Include="..\cpp\math\Signum.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\math\sign.cpp">
+    <ClCompile Include="..\cpp\math\Sqrt.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\math\sqrt.cpp">
+    <ClCompile Include="..\cpp\math\Trigonometry.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\math\trigFunction.cpp">
+    <ClCompile Include="..\cpp\math\Abs.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\math\abs.cpp">
+    <ClCompile Include="..\cpp\math\ProductDivision.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\math\divide.cpp">
+    <ClCompile Include="..\cpp\math\UnaryMinus.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\math\negate.cpp">
+    <ClCompile Include="..\cpp\math\Bias.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\math\bias.cpp">
+    <ClCompile Include="..\cpp\math\UnitConversion.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\math\unitConversion.cpp">
+    <ClCompile Include="..\cpp\math\WrapToZero.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\math\wrapToZero.cpp">
+    <ClCompile Include="..\cpp\math\Polyval.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\math\polynomial.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="..\cpp\math\min.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="..\cpp\math\max.cpp">
+    <ClCompile Include="..\cpp\math\MinMax.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\cpp\source\chirp.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\source\clock.cpp">
+    <ClCompile Include="..\cpp\source\Clock.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\source\constant.cpp">
+    <ClCompile Include="..\cpp\source\Constant.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\source\fileSource.cpp">
+    <ClCompile Include="..\cpp\source\FromFile.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\source\fromWorkspace.cpp">
+    <ClCompile Include="..\cpp\source\FromWorkspace.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\cpp\source\impulse.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\source\labelSource.cpp">
+    <ClCompile Include="..\cpp\source\From.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\source\noise.cpp">
+    <ClCompile Include="..\cpp\source\UniformRandomNumber.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\source\ramp.cpp">
+    <ClCompile Include="..\cpp\source\Ramp.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\source\counterFreeRunning.cpp">
+    <ClCompile Include="..\cpp\source\CounterFree-Running.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\source\counterLimited.cpp">
+    <ClCompile Include="..\cpp\source\CounterLimited.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\source\repeatingSequenceStair.cpp">
+    <ClCompile Include="..\cpp\source\RepeatingSequenceStair.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\source\repeatingSequenceInterpolated.cpp">
+    <ClCompile Include="..\cpp\source\RepeatingSequenceInterpolated.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\source\signalGenerator.cpp">
+    <ClCompile Include="..\cpp\source\SignalGenerator.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\source\sine.cpp">
+    <ClCompile Include="..\cpp\source\Sin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\cpp\source\periodic.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\source\step.cpp">
+    <ClCompile Include="..\cpp\source\Step.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\source\enumeratedConstant.cpp">
+    <ClCompile Include="..\cpp\source\EnumeratedConstant.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\source\toggleSwitch.cpp">
+    <ClCompile Include="..\cpp\source\ManualSwitch.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\continuous\delay.cpp">
+    <ClCompile Include="..\cpp\continuous\TransportDelay.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\continuous\derivative.cpp">
+    <ClCompile Include="..\cpp\continuous\Derivative.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\cpp\continuous\hpf.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\continuous\integrator.cpp">
+    <ClCompile Include="..\cpp\continuous\Integrator.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\cpp\continuous\mechanicalIsland.cpp">
@@ -210,145 +207,166 @@
     <ClCompile Include="..\cpp\continuous\lpf.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\continuous\pid.cpp">
+    <ClCompile Include="..\cpp\continuous\PID1dof.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\continuous\stateSpace.cpp">
+    <ClCompile Include="..\cpp\continuous\StateSpace.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\continuous\tf.cpp">
+    <ClCompile Include="..\cpp\continuous\TransferFcn.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\discrete\ddelay.cpp">
+    <ClCompile Include="..\cpp\continuous\ZeroPole.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\discrete\difference.cpp">
+    <ClCompile Include="..\cpp\discrete\Delay.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\discrete\detectChange.cpp">
+    <ClCompile Include="..\cpp\discrete\Difference.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\discrete\detectIncrease.cpp">
+    <ClCompile Include="..\cpp\discrete\DetectChange.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\discrete\detectDecrease.cpp">
+    <ClCompile Include="..\cpp\discrete\DetectIncrease.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\discrete\risingEdge.cpp">
+    <ClCompile Include="..\cpp\discrete\DetectDecrease.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\discrete\fallingEdge.cpp">
+    <ClCompile Include="..\cpp\discrete\DetectRisePositive.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\discrete\dstateSpace.cpp">
+    <ClCompile Include="..\cpp\discrete\DetectFallNegative.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\discrete\dtf.cpp">
+    <ClCompile Include="..\cpp\discrete\DiscreteStateSpace.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\cpp\discrete\DiscreteTransferFcn.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\cpp\discrete\foh.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\discrete\unitDelay.cpp">
+    <ClCompile Include="..\cpp\discrete\UnitDelay.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\discrete\zoh.cpp">
+    <ClCompile Include="..\cpp\discrete\ZeroOrderHold.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\logic\and.cpp">
+    <ClCompile Include="..\cpp\discrete\Memory.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\logic\compareToConstant.cpp">
+    <ClCompile Include="..\cpp\discrete\DiscreteIntegrator.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\logic\intervalTest.cpp">
+    <ClCompile Include="..\cpp\discrete\DiscreteDerivative.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\logic\intervalTestDynamic.cpp">
+    <ClCompile Include="..\cpp\logic\CompareToConstant.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\logic\bitwiseOperator.cpp">
+    <ClCompile Include="..\cpp\logic\IntervalTest.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\logic\bitSet.cpp">
+    <ClCompile Include="..\cpp\logic\IntervalTestDynamic.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\logic\bitClear.cpp">
+    <ClCompile Include="..\cpp\logic\BitwiseOperator.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\logic\extractBits.cpp">
+    <ClCompile Include="..\cpp\logic\BitSet.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\logic\shiftArithmetic.cpp">
+    <ClCompile Include="..\cpp\logic\BitClear.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\logic\logicalOperator.cpp">
+    <ClCompile Include="..\cpp\logic\ExtractBits.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\logic\combinatorialLogic.cpp">
+    <ClCompile Include="..\cpp\logic\ArithShift.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\logic\compareToZero.cpp">
+    <ClCompile Include="..\cpp\logic\Logic.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\logic\not.cpp">
+    <ClCompile Include="..\cpp\logic\CombinatorialLogic.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\logic\or.cpp">
+    <ClCompile Include="..\cpp\logic\CompareToZero.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\logic\relationalOperator.cpp">
+    <ClCompile Include="..\cpp\logic\RelationalOperator.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\logic\xor.cpp">
+    <ClCompile Include="..\cpp\nonlinear\Backlash.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\nonlinear\backlash.cpp">
+    <ClCompile Include="..\cpp\nonlinear\Relay.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\nonlinear\hysteresis.cpp">
+    <ClCompile Include="..\cpp\nonlinear\HitCross.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\nonlinear\hitCrossing.cpp">
+    <ClCompile Include="..\cpp\nonlinear\DeadZone.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\nonlinear\deadZone.cpp">
+    <ClCompile Include="..\cpp\nonlinear\CoulombicandViscousFriction.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\nonlinear\coulombViscousFriction.cpp">
+    <ClCompile Include="..\cpp\nonlinear\Quantizer.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\nonlinear\quantizer.cpp">
+    <ClCompile Include="..\cpp\nonlinear\RateLimiter.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\nonlinear\rate.cpp">
+    <ClCompile Include="..\cpp\nonlinear\Saturate.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\nonlinear\saturation.cpp">
+    <ClCompile Include="..\cpp\nonlinear\Switch.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\nonlinear\switch.cpp">
+    <ClCompile Include="..\cpp\nonlinear\SaturationDynamic.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\sink\display.cpp">
+    <ClCompile Include="..\cpp\nonlinear\DeadZoneDynamic.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\sink\labelSink.cpp">
+    <ClCompile Include="..\cpp\nonlinear\RateLimiterDynamic.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\sink\scope.cpp">
+    <ClCompile Include="..\cpp\math\Polar2Cart.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\sink\toWorkspace.cpp">
+    <ClCompile Include="..\cpp\math\Cart2Polar.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\sink\stopSimulation.cpp">
+    <ClCompile Include="..\cpp\discrete\TappedDelayLine.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\sink\fileSink.cpp">
+    <ClCompile Include="..\cpp\sink\Assertion.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\sink\terminator.cpp">
+    <ClCompile Include="..\cpp\sink\Display.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\cpp\sink\Goto.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\cpp\sink\Scope.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\cpp\sink\ToWorkspace.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\cpp\sink\Stop.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\cpp\sink\ToFile.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\cpp\sink\Terminator.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\cpp\sink\xyScope.cpp">
@@ -378,7 +396,7 @@
     <ClCompile Include="..\cpp\userdefined\nelsonFunction.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\userdefined\expression.cpp">
+    <ClCompile Include="..\cpp\userdefined\Fcn.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\cpp\NFlowComplexLower.cpp">
@@ -393,43 +411,43 @@
     <ClCompile Include="..\cpp\RoutingHandlers.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\routing\mux.cpp">
+    <ClCompile Include="..\cpp\routing\Mux.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\routing\demux.cpp">
+    <ClCompile Include="..\cpp\routing\Demux.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\routing\selector.cpp">
+    <ClCompile Include="..\cpp\routing\Selector.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\routing\reshape.cpp">
+    <ClCompile Include="..\cpp\routing\Reshape.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\routing\concatenate.cpp">
+    <ClCompile Include="..\cpp\routing\Concatenate.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\routing\busCreator.cpp">
+    <ClCompile Include="..\cpp\routing\BusCreator.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\routing\busSelector.cpp">
+    <ClCompile Include="..\cpp\routing\BusSelector.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\routing\busAssignment.cpp">
+    <ClCompile Include="..\cpp\routing\BusAssignment.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\routing\convert.cpp">
+    <ClCompile Include="..\cpp\routing\DataTypeConversion.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\routing\initialCondition.cpp">
+    <ClCompile Include="..\cpp\routing\InitialCondition.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\routing\width.cpp">
+    <ClCompile Include="..\cpp\routing\Width.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\routing\signalConversion.cpp">
+    <ClCompile Include="..\cpp\routing\SignalConversion.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\routing\assignment.cpp">
+    <ClCompile Include="..\cpp\routing\Assignment.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\cpp\routing\dataStore.cpp">
@@ -438,10 +456,7 @@
     <ClCompile Include="..\cpp\routing\iterator.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\routing\multiportSwitch.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="..\cpp\matrix\matmul.cpp">
+    <ClCompile Include="..\cpp\routing\MultiPortSwitch.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\cpp\matrix\vectorMath.cpp">
@@ -477,6 +492,9 @@
     <ClCompile Include="..\cpp\ExprEngine.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\cpp\BlockTypeRenames.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="..\cpp\dllMain.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -497,7 +515,16 @@
     <ClInclude Include="..\include\ExprEngine.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\BlockTypeRenames.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\FieldNames.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\NFlowMask.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\NFlowPortBlocks.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\include\NFlowBlockDescriptor.hpp">

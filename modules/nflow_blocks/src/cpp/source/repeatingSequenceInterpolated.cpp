@@ -7,7 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-// repeatingSequenceInterpolated: a periodic, piecewise-linear source (Repeating
+// RepeatingSequenceInterpolated: a periodic, piecewise-linear source (Repeating
 // Sequence Interpolated). The (TimeValues, OutValues) table defines one period
 // (period = last TimeValues entry); the output linearly interpolates the table
 // at t wrapped into [0, period) and repeats. No input; scalar output; stateless

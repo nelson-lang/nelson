@@ -22,21 +22,22 @@ namespace NFlow {
     inline bool
     compareValues(double lhs, double rhs, const std::string& op)
     {
-        if (op == "gt" || op == ">") {
+        // The operators of the de facto standard; a historic spelling is refused
+        // before the run (NFlowStandardSpelling.hpp), '>=' is only the default
+        // of an absent operator.
+        if (op == ">") {
             return lhs > rhs;
         }
-        if (op == "le" || op == "<=") {
+        if (op == "<=") {
             return lhs <= rhs;
         }
-        if (op == "lt" || op == "<") {
+        if (op == "<") {
             return lhs < rhs;
         }
-        if (op == "eq" || op == "==") {
+        if (op == "==") {
             return lhs == rhs;
         }
-        if (op == "ne" || op == "!=" || op == "~=") {
-            // '~=' is how Nelson spells inequality; without it the operator falls
-            // through to the '>=' default.
+        if (op == "~=") {
             return lhs != rhs;
         }
         return lhs >= rhs;
@@ -47,10 +48,6 @@ namespace NFlow {
     {
         if (asJson(b.params).contains(key) && asJson(b.params)[key].is_string()) {
             return asJson(b.params)[key].get<std::string>();
-        }
-        if (asJson(b.params).contains(nflow::kCondition)
-            && asJson(b.params)[nflow::kCondition].is_string()) {
-            return asJson(b.params)[nflow::kCondition].get<std::string>();
         }
         return fallback;
     }

@@ -7,7 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-// bitClear: clears the bit at position BitIndex in the (integer-valued) input
+// BitClear: clears the bit at position BitIndex in the (integer-valued) input
 // to 0 (Bit Clear). BitIndex is 0-based; values are reinterpreted as NumBits-
 // wide unsigned integers (default 32). Pure algebraic feedthrough, element-wise
 // over the input width. C / Rust code generation.

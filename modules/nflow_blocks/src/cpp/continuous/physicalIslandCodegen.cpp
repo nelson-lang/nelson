@@ -19,6 +19,7 @@
 #include "physicalIslandShared.hpp"
 #include "BlockRegistry.hpp"
 #include "continuous_blocks.hpp"
+#include <cmath>
 #include <functional>
 #include <string>
 #include <vector>
@@ -40,6 +41,18 @@ namespace NFlow {
             }
             const int si = L.eIndex[static_cast<size_t>(node)];
             return si < 0 ? std::string("0.0") : ("x[" + std::to_string(si) + "]");
+        }
+        //=============================================================================
+        // The resistance the residual divides by, floored like handlePhysicalIsland
+        // does: an ideal jumper (R -> 0) becomes +/-1e-12 instead of a division by
+        // zero, so the generated code matches the simulation.
+        static double
+        flooredResistance(double R)
+        {
+            if (std::fabs(R) < 1e-12) {
+                return (R < 0.0) ? -1e-12 : 1e-12;
+            }
+            return R;
         }
         //=============================================================================
         // Emit the residual helper body. It first assembles the raw DAE output G
@@ -67,7 +80,8 @@ namespace NFlow {
                 const std::string si1 = std::to_string(c.stateIndex + 1);
                 switch (c.kind) {
                 case Kind::Resistor:
-                    line("  { double nf_i = ((" + ea + ") - (" + eb + ")) / " + fmt(c.value) + ";"
+                    line("  { double nf_i = ((" + ea + ") - (" + eb + ")) / "
+                        + fmt(flooredResistance(c.value)) + ";"
                         + " kcl[" + a + "] += nf_i; kcl[" + b + "] -= nf_i; }");
                     break;
                 case Kind::Conductor:
@@ -384,7 +398,8 @@ namespace NFlow {
                 const std::string si1 = std::to_string(c.stateIndex + 1);
                 switch (c.kind) {
                 case Kind::Resistor:
-                    line("  { let nf_i = ((" + ea + ") - (" + eb + ")) / " + fmt(c.value) + ";"
+                    line("  { let nf_i = ((" + ea + ") - (" + eb + ")) / "
+                        + fmt(flooredResistance(c.value)) + ";"
                         + " kcl[" + a + "] += nf_i; kcl[" + b + "] -= nf_i; }");
                     break;
                 case Kind::Conductor:
@@ -750,6 +765,9 @@ namespace NFlow {
             }
             a.addHelper("fn nflow_isl_res_" + a.id
                 + "(x: &[f64], xprev: &[f64], u: &[f64], dt: f64, fout: &mut [f64]) {");
+            // Like the C helper's (void) casts: an island without inputs or
+            // storage elements does not read u, xprev or dt.
+            a.addHelper("  let _ = (xprev, u, dt);");
             emitIslandResidualBodyRust(L, a.fmt, [&](const std::string& l) { a.addHelper(l); });
             a.addHelper("}");
         };

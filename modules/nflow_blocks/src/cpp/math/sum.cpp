@@ -14,6 +14,8 @@
 #include "NFlowCodegenHelpers.hpp"
 #include "NFlowCodegenTyped.hpp"
 #include "math_blocks.hpp"
+#include "NFlowElementReduction.hpp"
+#include <complex>
 #include <cmath>
 #include <algorithm>
 //=============================================================================
@@ -27,7 +29,7 @@ sumTypedEmitter(bool cLang)
     return [cLang](const BlockCodegenArgs& a) {
         const bool uns = codegenIsU64(a.outType);
         const bool sat = codegenSaturates(a);
-        std::string signs = nflow::jstr(*asJson(a.params), nflow::kSumInputs, "");
+        std::string signs = nflow::operatorList(*asJson(a.params));
         std::string acc;
         bool first = true;
         for (int i = 0; i < static_cast<int>(a.inputIds.size()); ++i) {
@@ -64,13 +66,35 @@ Nelson::NFlow::handleSum(SimCtx& ctx, const Block& b, Phase phase)
     if (phase != Phase::ALGEBRAIC) {
         return false;
     }
+    if (nflow::isElementReduction(b.type, asJson(b.params))) {
+        // One input: the sum of its elements.
+        SigView u = getInputSig(ctx, b.nid, 0);
+        if (const PortSig* ps = exact64OutPort(ctx, b.nid)) {
+            const SigType ty = ps->type;
+            const bool sat = blockSaturates(ctx, b.nid);
+            long long acc = 0;
+            for (int i = 0; i < u.width; ++i) {
+                acc = i64ApplyAdd(acc, sigAtI64(u, i, ty), ty, sat);
+            }
+            return emitElementwiseI64(ctx, b.nid, [&](int) { return acc; });
+        }
+        if (complexOutPort(ctx, b.nid)) {
+            std::complex<double> acc { 0.0, 0.0 };
+            for (int i = 0; i < u.width; ++i) {
+                acc += sigAtC(u, i);
+            }
+            return emitElementwiseComplex(ctx, b.nid, [&](int) { return acc; });
+        }
+        double acc = 0.0;
+        for (int i = 0; i < u.width; ++i) {
+            acc += sigAt(u, i);
+        }
+        return emitElementwise(ctx, b.nid, [&](int) { return acc; });
+    }
     int n = numInputs(ctx, b.nid);
 
     std::string signs;
-    if (asJson(b.params).contains(nflow::kSumInputs)
-        && asJson(b.params)[nflow::kSumInputs].is_string()) {
-        signs = asJson(b.params)[nflow::kSumInputs].get<std::string>();
-    }
+    signs = nflow::operatorList(asJson(b.params));
 
     std::vector<SigView> ins(n);
     for (int i = 0; i < n; ++i) {
@@ -115,7 +139,7 @@ Nelson::NFlow::getCodeGenCSum()
     BlockCodegenTemplate t;
     // Variable-arity emission with per-input signs: needs a native emitter.
     t.emitStep = [](const BlockCodegenArgs& a) {
-        std::string signs = nflow::jstr(*asJson(a.params), nflow::kSumInputs, "");
+        std::string signs = nflow::operatorList(*asJson(a.params));
         std::vector<std::string> terms;
         for (int i = 0; i < static_cast<int>(a.inputIds.size()); ++i) {
             if (a.inputIds[i].empty()) {
@@ -153,7 +177,7 @@ Nelson::NFlow::getCodeGenRustSum()
             inList.push_back(a.inputIds[i].empty() || i >= a.in.size() ? "0.0_f64" : a.in[i]);
         }
         std::string expr = "0.0_f64";
-        std::string signs = nflow::jstr(*asJson(a.params), nflow::kSumInputs, "");
+        std::string signs = nflow::operatorList(*asJson(a.params));
         for (int i = 0; i < static_cast<int>(inList.size()); ++i) {
             char sign = (i < static_cast<int>(signs.size()) && signs[i] == '-') ? '-' : '+';
             expr = (i == 0 && sign == '+') ? inList[i] : expr + " " + sign + " " + inList[i];

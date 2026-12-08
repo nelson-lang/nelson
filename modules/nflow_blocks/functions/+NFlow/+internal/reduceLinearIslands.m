@@ -12,9 +12,9 @@
 % Code-generation pre-pass (acausal): replace every LINEAR, single-
 % input / single-output electrical or thermal `physicalIsland` block by the
 % equivalent explicit state-space block, so the (multi-state, scalar-I/O)
-% stateSpace code generator can lower it. Each such island is linearised in
+% StateSpace code generator can lower it. Each such island is linearised in
 % isolation (linmod), its algebraic node/branch states Schur-eliminated
-% (NFlow.internal.reduceDescriptor) and the block swapped for a `stateSpace` carrying
+% (NFlow.internal.reduceDescriptor) and the block swapped for a `StateSpace` carrying
 % the reduced (A, B, C, D). A non-linear island (diode, radiation, switch,
 % signal-modulated component), a multi-port island, or one whose algebraic
 % block is singular is left untouched (code generation then rejects it).
@@ -58,7 +58,7 @@ function nb = ph_try_reduce(objStr)
   ni = ph_field(b, 'inputs', 0);
   no = ph_field(b, 'outputs', 0);
   if ni ~= 1 || no ~= 1
-    return % SISO scope only (matches the scalar-I/O stateSpace codegen)
+    return % SISO scope only (matches the scalar-I/O StateSpace codegen)
   end
   if ~isfield(b, 'params') || ~isfield(b.params, 'components')
     return
@@ -70,11 +70,9 @@ function nb = ph_try_reduce(objStr)
   bIso = b;
   bIso.id = 'isl';
   lin = ['{"version":"1.0.0","format":"nflow-3","name":"L","blocks":[', ...
-    '{"id":"u","type":"labelSource","inputs":0,"outputs":1,', ...
-    '"params":{"GotoTag":"u","isExternalPort":true}},', ...
+    '{"id":"u","type":"Inport","inputs":0,"outputs":1,"params":{"Port":1}},', ...
     jsonencode(bIso), ...
-    ',{"id":"y","type":"labelSink","inputs":1,"outputs":1,', ...
-    '"params":{"GotoTag":"y","isExternalPort":true}}],', ...
+    ',{"id":"y","type":"Outport","inputs":1,"outputs":0,"params":{"Port":1}}],', ...
     '"connections":[{"from":"u","to":"isl","fromIndex":0,"toIndex":0},', ...
     '{"from":"isl","to":"y","fromIndex":0,"toIndex":0}],', ...
     '"solver":"dae","runtime":1,"sampleTime":0.1}'];
@@ -123,14 +121,14 @@ function tf = ph_all_linear(components)
 end
 %=============================================================================
 function s = ph_build_ss(b, Ar, Br, Cr, Dr)
-  Astr = jsonencode(reshape(Ar.', 1, [])); % row-major, as stateSpace expects
+  Astr = jsonencode(reshape(Ar.', 1, [])); % row-major, as StateSpace expects
   Bstr = jsonencode(Br(:).');
   Cstr = jsonencode(Cr(:).');
   Dstr = jsonencode(Dr);
   x = ph_field(b, 'x', 0);
   y = ph_field(b, 'y', 0);
   rot = ph_field(b, 'rotation', 0);
-  s = sprintf(['{"id":"%s","type":"stateSpace","inputs":1,"outputs":1,', ...
+  s = sprintf(['{"id":"%s","type":"StateSpace","inputs":1,"outputs":1,', ...
     '"x":%.10g,"y":%.10g,"rotation":%.10g,', ...
     '"params":{"A":%s,"B":%s,"C":%s,"D":%s}}'], ...
     b.id, x, y, rot, Astr, Bstr, Cstr, Dstr);

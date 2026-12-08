@@ -28,12 +28,13 @@ for k = 1:numel(data.blocks)
   assert_istrue(~isempty(strfind(svg, '</svg>')));
   n = n + 1;
 end
-assert_istrue(n >= 60);
+% (The merged types, such as Logic or MinMax, have no single Modelica icon.)
+assert_istrue(n >= 50);
 % The label of the manifest replaces the Modelica instance name.
-svg = NFlow.internal.causalGenerateIcon('continuous', 'tf');
+svg = NFlow.internal.causalGenerateIcon('continuous', 'TransferFcn');
 assert_istrue(~isempty(strfind(svg, '>Transfer Fn</text>')));
 % The discrete library keeps its dashed card.
-svg = NFlow.internal.causalGenerateIcon('discrete', 'zoh');
+svg = NFlow.internal.causalGenerateIcon('discrete', 'ZeroOrderHold');
 assert_istrue(~isempty(strfind(svg, 'stroke-dasharray')));
 % Unknown block errors with the documented identifier.
 msg = '';

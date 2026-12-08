@@ -303,7 +303,7 @@ handleUnitConversion(SimCtx& ctx, const Block& b, Phase phase)
             SimDiagnostic d;
             d.code = "unit_conversion_invalid";
             d.blockId = b.id;
-            d.message = std::string("block '") + b.id + "' (unitConversion): " + c.message + ".";
+            d.message = std::string("block '") + b.id + "' (UnitConversion): " + c.message + ".";
             d.time = ctx.t;
             ctx.diag->fail(d);
         }

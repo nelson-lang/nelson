@@ -8,11 +8,11 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 // Vector math blocks (Coselica Blocks.Math.Vectors parity):
-//   sumElements:       y = sum_i u[i]         (one vector -> scalar)
-//   productOfElements: y = prod_i u[i]        (one vector -> scalar)
-//   dotProduct:        y = sum_i a[i] b[i]    (two vectors -> scalar)
+//   DotProduct:        y = sum_i a[i] b[i]    (two vectors -> scalar)
 //   crossProduct:      y = a x b              (two 3-vectors -> 3-vector)
-// All feedthrough (ALGEBRAIC), real double; dims set via resolveDims.
+// All feedthrough (ALGEBRAIC), real double; dims set via resolveDims. The sum
+// and the product of the elements of one vector are Sum and Product with one
+// input (NFlowElementReduction.hpp).
 //=============================================================================
 #include "SimEngineTypes.hpp"
 #include "BlockRegistry.hpp"
@@ -23,36 +23,6 @@
 namespace Nelson {
 //=============================================================================
 namespace NFlow {
-    //=============================================================================
-    static bool
-    handleSumElements(SimCtx& ctx, const Block& b, Phase phase)
-    {
-        if (phase != Phase::ALGEBRAIC) {
-            return false;
-        }
-        SigView u = getInputSig(ctx, b.nid, 0);
-        double acc = 0.0;
-        for (int i = 0; i < u.width; ++i) {
-            acc += sigAt(u, i);
-        }
-        setOutput(ctx, b.nid, acc);
-        return false;
-    }
-    //=============================================================================
-    static bool
-    handleProductOfElements(SimCtx& ctx, const Block& b, Phase phase)
-    {
-        if (phase != Phase::ALGEBRAIC) {
-            return false;
-        }
-        SigView u = getInputSig(ctx, b.nid, 0);
-        double acc = 1.0;
-        for (int i = 0; i < u.width; ++i) {
-            acc *= sigAt(u, i);
-        }
-        setOutput(ctx, b.nid, acc);
-        return false;
-    }
     //=============================================================================
     static bool
     handleDotProduct(SimCtx& ctx, const Block& b, Phase phase)
@@ -99,28 +69,8 @@ namespace NFlow {
         ft.requiresDoubleInputs = true;
 
         reg.registerHandler(
-            "sumElements", handleSumElements, { Phase::ALGEBRAIC }, "builtin.math", ft);
-        reg.setDimsMetadata("sumElements", true,
-            [](const Block&, const ValMap&, const std::vector<PortSig>&,
-                std::vector<PortSig>& outSigs, std::string&) {
-                outSigs[0].setScalar();
-                outSigs[0].type = SigType::Double;
-                return true;
-            });
-
-        reg.registerHandler(
-            "productOfElements", handleProductOfElements, { Phase::ALGEBRAIC }, "builtin.math", ft);
-        reg.setDimsMetadata("productOfElements", true,
-            [](const Block&, const ValMap&, const std::vector<PortSig>&,
-                std::vector<PortSig>& outSigs, std::string&) {
-                outSigs[0].setScalar();
-                outSigs[0].type = SigType::Double;
-                return true;
-            });
-
-        reg.registerHandler(
-            "dotProduct", handleDotProduct, { Phase::ALGEBRAIC }, "builtin.math", ft);
-        reg.setDimsMetadata("dotProduct", true,
+            "DotProduct", handleDotProduct, { Phase::ALGEBRAIC }, "builtin.math", ft);
+        reg.setDimsMetadata("DotProduct", true,
             [](const Block&, const ValMap&, const std::vector<PortSig>&,
                 std::vector<PortSig>& outSigs, std::string&) {
                 outSigs[0].setScalar();
@@ -143,6 +93,15 @@ namespace NFlow {
                 outSigs[0].type = SigType::Double;
                 return true;
             });
+    }
+    //=============================================================================
+    // The matrix / vector-math built-ins of builtin.math (DotProduct,
+    // crossProduct); the matrix product itself is Product with Multiplication
+    // 'Matrix(*)'.
+    void
+    registerMatrixHandlers(BlockRegistry& reg)
+    {
+        registerVectorMathHandlers(reg);
     }
     //=============================================================================
 } // namespace NFlow

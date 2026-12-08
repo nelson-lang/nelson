@@ -7,7 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-// combinatorialLogic: a truth-table lookup (Combinatorial Logic). The single
+// CombinatorialLogic: a truth-table lookup (Combinatorial Logic). The single
 // input is a vector of N boolean elements forming a binary index (element 0 is
 // the most-significant bit); the output is TruthTable[index], where TruthTable
 // is a 2^N-entry column read from the parameter list. Non-zero inputs count as

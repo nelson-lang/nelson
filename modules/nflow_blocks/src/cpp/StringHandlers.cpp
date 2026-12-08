@@ -55,8 +55,8 @@ namespace NFlow {
             { Phase::INIT, Phase::ALGEBRAIC }, "builtin.string", scalarMeta(SigType::Double, true));
         // Text-aware built-ins: lane-preserving routing (labels, subsystem
         // ports), the FMU block and the sinks that log or show text.
-        for (const char* t :
-            { "labelSource", "labelSink", "subsystem", "display", "toWorkspace", "terminator" }) {
+        for (const char* t : { "From", "Goto", "Inport", "Outport", "SubSystem", "Display",
+                 "ToWorkspace", "Terminator" }) {
             reg.setStringSupport(t);
         }
     }

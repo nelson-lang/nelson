@@ -20,6 +20,7 @@
 // The existing (golden-tested) scalar generator then emits correct code.
 //=============================================================================
 #include "NFlowCodegenHelpers.hpp"
+#include "NFlowElementReduction.hpp"
 #include "FieldNames.hpp"
 #include "SimEngineBusTypes.hpp"
 #include <algorithm>
@@ -28,27 +29,33 @@
 #include <map>
 #include <set>
 #include <unordered_map>
+#ifndef M_PI
+#define M_PI 3.14159265358979323846
+#endif
+#ifndef M_E
+#define M_E 2.71828182845904523536
+#endif
 //=============================================================================
 namespace nflow {
 //=============================================================================
 namespace {
-    const std::set<std::string> kRouting = { "mux", "demux", "selector", "reshape", "concatenate",
-        "busCreator", "busSelector", "busAssignment", "assignment" };
+    const std::set<std::string> kRouting = { "Mux", "Demux", "Selector", "Reshape", "Concatenate",
+        "BusCreator", "BusSelector", "BusAssignment", "Assignment" };
     //=============================================================================
     // Vector-math reductions carry no codegen template of their own; the
-    // expansion below (see resolveImpl / emitReduction) lowers each into scalar
-    // "sum" / "mult" primitive blocks, which the scalar generator emits for both
+    // expansion below (see resolveImpl / emitReduction) lowers each, and the
+    // one-input Sum / Product / MinMax, into scalar "Sum" / "Product" / "MinMax"
+    // primitive blocks, which the scalar generator emits for both
     // C and Rust. Keep this set in sync with the reduction handling in
     // resolveImpl; expandsToGeneratableCode() consults it so
     // __nflow_codegen_support__ reports these blocks as supported.
-    const std::set<std::string> kExpansionLoweredReductions
-        = { "sumElements", "productOfElements", "dotProduct", "crossProduct" };
+    const std::set<std::string> kExpansionLoweredReductions = { "DotProduct", "crossProduct" };
     // L5+ lookup blocks lowered to luScalar helpers (C + Rust templates).
     const std::set<std::string> kExpansionLoweredLookups
-        = { "prelookup", "interpolationPrelookup", "lookupDynamic" };
+        = { "PreLookup", "Interpolation_n-D", "LookupTableDynamic" };
     // Sinks kept as a single block whose input ports are expanded per element
     // (as opposed to label sinks, which become distinct per-element copies).
-    const std::set<std::string> kMultiPortSinks = { "scope", "xyScope", "xyzScope", "display" };
+    const std::set<std::string> kMultiPortSinks = { "Scope", "xyScope", "xyzScope", "Display" };
     std::string
     elemId(const std::string& id, int e)
     {
@@ -163,6 +170,15 @@ namespace {
             return (it != byId.end()) ? jstr(it->second, kType) : std::string {};
         }
 
+        // Sum / Product / MinMax with one input (NFlowElementReduction.hpp).
+        bool
+        isReduction(const std::string& id) const
+        {
+            auto it = byId.find(id);
+            return it != byId.end()
+                && nflow::isElementReduction(jstr(it->second, kType), jval(it->second, kParams));
+        }
+
         // The zero scalar constant, created lazily for unconnected routing inputs.
         ScalarRef
         zeroRef()
@@ -205,7 +221,7 @@ namespace {
         {
             const std::string type = typeOf(id);
             if (kRouting.count(type)) {
-                if (type == "mux" || type == "busCreator") {
+                if (type == "Mux" || type == "BusCreator") {
                     // A bus packs its members in port order.
                     int acc = 0;
                     const int nIn = numInputs(id);
@@ -222,7 +238,7 @@ namespace {
                     }
                     return zeroRef();
                 }
-                if (type == "busSelector") {
+                if (type == "BusSelector") {
                     // Output port `outPort` starts at the resolved member
                     // offset inside the packed bus wired to input 0.
                     auto it = widths.busSelectorOffsets.find(id);
@@ -236,7 +252,7 @@ namespace {
                     }
                     return resolve(s.first, s.second, it->second[outPort] + elem);
                 }
-                if (type == "demux") {
+                if (type == "Demux") {
                     int off = 0;
                     for (int q = 0; q < outPort; ++q) {
                         off += outW(id, q);
@@ -247,9 +263,9 @@ namespace {
                     }
                     return resolve(s.first, s.second, off + elem);
                 }
-                if (type == "selector") {
+                if (type == "Selector") {
                     // 1-based Indices; clamp into the input range.
-                    nflow::VarMap vm; // params already resolved by flatten
+                    const nflow::VarMap vm = paramVars();
                     auto it = byId.find(id);
                     std::vector<double> idx;
                     if (it != byId.end()) {
@@ -264,10 +280,10 @@ namespace {
                     k = std::min(std::max(k, 1), std::max(1, inWidth));
                     return resolve(s.first, s.second, k - 1);
                 }
-                if (type == "assignment") {
+                if (type == "Assignment") {
                     // 1-based Indices route replacement elements (port 1) over
                     // the base signal (port 0). The first matching index wins.
-                    nflow::VarMap vm; // params already resolved by flatten
+                    const nflow::VarMap vm = paramVars();
                     auto it = byId.find(id);
                     std::vector<double> idx;
                     if (it != byId.end()) {
@@ -288,7 +304,7 @@ namespace {
                     }
                     return resolve(s.first, s.second, elem);
                 }
-                if (type == "busAssignment") {
+                if (type == "BusAssignment") {
                     // Replacement port k+1 overwrites the packed region of
                     // assigned path k over the base bus (port 0). The runtime
                     // applies the paths in order, so the last path wins on
@@ -316,21 +332,21 @@ namespace {
                     }
                     return resolve(s.first, s.second, elem);
                 }
-                if (type == "reshape") {
+                if (type == "Reshape") {
                     auto s = srcOf(id, 0);
                     if (s.first.empty()) {
                         return zeroRef();
                     }
                     return resolve(s.first, s.second, elem);
                 }
-                if (type == "concatenate") {
+                if (type == "Concatenate") {
                     // N-D column-major concatenation along ConcatenateDimension.
                     // prefix = product of the output dims before the concat dim,
                     // slice = prefix * output extent along it. Split the output
                     // index into (outer o, position along, offset kIn), find the
                     // input owning `along` and map back.
                     auto it = byId.find(id);
-                    nflow::VarMap vm;
+                    const nflow::VarMap vm = paramVars();
                     double dimv = 1.0;
                     if (it != byId.end()) {
                         dimv = resolveNumeric(jval(jval(it->second, kParams), kConcatDim), vm);
@@ -376,48 +392,59 @@ namespace {
                     return zeroRef();
                 }
             }
-            if (type == "mult"
+            if (type == "Product"
                 && (jstr(jval(byId.at(id), kParams), "Multiplication") == "Matrix(*)"
                     || jstr(jval(byId.at(id), kParams), "Multiplication") == "matrix")) {
                 return { id + "__pm" + std::to_string(elem), 0 };
             }
-            if (type == "matmul") {
-                // Each output element is produced by an emitted scalar sum
-                // block (matrix rule) or mult block (element-wise / scalar).
-                const int w = outW(id, 0);
-                if (w <= 1) {
-                    return { id + "__mm0", 0 };
-                }
-                return { id + "__mme" + std::to_string(elem), 0 };
-            }
-            if (type == "sumElements" || type == "productOfElements" || type == "dotProduct") {
+            if (type == "DotProduct" || isReduction(id)) {
                 return { id + "__red", 0 };
             }
             if (type == "crossProduct") {
                 return { id + "__cr" + std::to_string(elem), 0 };
             }
             // Lookup L5+ lowered to luScalar helper blocks (see emitLookupLowered).
-            if (type == "prelookup") {
+            if (type == "PreLookup") {
                 // Output element 0 -> index, element 1 -> fraction.
                 return { id + (elem == 0 ? "__plK" : "__plF"), 0 };
             }
-            if (type == "interpolationPrelookup") {
+            if (type == "Interpolation_n-D") {
                 return { id + "__ip", 0 };
             }
-            if (type == "lookupDynamic") {
+            if (type == "LookupTableDynamic") {
                 return { id + "__ld", 0 };
             }
-            if (type == "stateSpace" && outW(id, outPort) > 1) {
+            if (type == "StateSpace" && outW(id, outPort) > 1) {
                 // Kept as ONE multi-port block (coupled states): output
                 // element e is generated output port e.
                 return { id, elem };
             }
+            if (type == "TappedDelayLine" && outW(id, outPort) > 1) {
+                // Kept as ONE block (a shared delay history): output element
+                // e is generated output port e.
+                return { id, elem };
+            }
             // One scalar copy per element. A width-1 block keeps its original id.
+            // Each copy keeps the port layout of the original block.
             const int w = outW(id, outPort);
             if (w <= 1) {
                 return { id, outPort };
             }
-            return { elemId(id, elem), 0 };
+            return { elemId(id, elem), outPort };
+        }
+
+        // The diagram variables as computeCodegenWidths reads them: the
+        // numbers, and the arrays element by element.
+        VarMap
+        paramVars() const
+        {
+            VarMap vm = { { "pi", M_PI }, { "e", M_E } };
+            if (diagram.contains(kVariables) && diagram[kVariables].is_object()) {
+                for (const auto& [name, value] : diagram[kVariables].items()) {
+                    addDiagramVariable(name, value, vm);
+                }
+            }
+            return vm;
         }
 
         // Copy a block's params, slicing any list-valued param of length == W
@@ -426,10 +453,10 @@ namespace {
         elemParams(const json& params, int e, int w, const std::string& type = "") const
         {
             json p = params.is_object() ? params : json::object();
-            // fromWorkspace bakes samples column-major as values[k*width + i]
+            // FromWorkspace bakes samples column-major as values[k*width + i]
             // with a shared 'times' vector; element e needs the strided column
             // e (stride = width) and width 1, not the generic v[e] slice.
-            if (type == "fromWorkspace" && w > 1) {
+            if (type == "FromWorkspace" && w > 1) {
                 int width = w;
                 if (p.contains(kWidth) && p[kWidth].is_number()) {
                     width = std::max(1, p[kWidth].get<int>());
@@ -444,6 +471,25 @@ namespace {
                 }
                 p[kWidth] = 1;
                 return p;
+            }
+            // Gain: element e of a vector gain whatever its notation (nested
+            // literal, expression text), with the variables the width analysis
+            // used; a scalar gain is shared by every copy.
+            if (type == "Gain" && w > 1 && p.contains(kGain)
+                && (p[kGain].is_array() || p[kGain].is_string())) {
+                const std::vector<double> k = parseList(p[kGain], paramVars());
+                if ((int)k.size() == w) {
+                    p[kGain] = k[(size_t)e];
+                }
+            }
+            // Constant: a matrix value (rows of numbers) gives its elements in
+            // the order the simulator reads it (row by row, parseList).
+            if (type == "Constant" && w > 1 && p.contains(kValue) && p[kValue].is_array()
+                && !p[kValue].empty() && p[kValue][0].is_array() && (int)p[kValue].size() != w) {
+                const std::vector<double> v = parseList(p[kValue], paramVars());
+                if ((int)v.size() == w) {
+                    p[kValue] = v[(size_t)e];
+                }
             }
             for (auto& [k, v] : p.items()) {
                 // Lowering bookkeeping (__nfgGates chain, ...) is an array by
@@ -500,7 +546,7 @@ namespace {
                     p[kOutDataType] = type;
                 }
             }
-            addBlock(node, "constant", 0, 1, p);
+            addBlock(node, "Constant", 0, 1, p);
             return { node, 0 };
         }
         ScalarRef
@@ -533,7 +579,7 @@ namespace {
                 out = a.values.size() == 1 ? b : a;
                 const auto scalar = a.values.size() == 1 ? a.values[0] : b.values[0];
                 for (auto& v : out.values) {
-                    v = matrixOp(id, "mult", "**", { v, scalar });
+                    v = matrixOp(id, "Product", "**", { v, scalar });
                 }
                 return out;
             }
@@ -543,12 +589,12 @@ namespace {
                 for (int r = 0; r < a.rows; ++r) {
                     std::vector<ScalarRef> terms;
                     for (int k = 0; k < a.cols; ++k) {
-                        terms.push_back(matrixOp(id, "mult", "**",
+                        terms.push_back(matrixOp(id, "Product", "**",
                             { a.values[k * a.rows + r], b.values[c * b.rows + k] }));
                     }
                     ScalarRef total = terms.front();
                     for (size_t k = 1; k < terms.size(); ++k) {
-                        total = matrixOp(id, "sum", "++", { total, terms[k] });
+                        total = matrixOp(id, "Sum", "++", { total, terms[k] });
                     }
                     out.values.push_back(total);
                 }
@@ -572,28 +618,28 @@ namespace {
             for (int pivot = 0; pivot < n; ++pivot) {
                 for (int candidate = pivot + 1; candidate < n; ++candidate) {
                     const auto oldMagnitude
-                        = matrixOp(id, "abs", "", { a.values[pivot * n + pivot] });
+                        = matrixOp(id, "Abs", "", { a.values[pivot * n + pivot] });
                     const auto newMagnitude
-                        = matrixOp(id, "abs", "", { a.values[pivot * n + candidate] });
+                        = matrixOp(id, "Abs", "", { a.values[pivot * n + candidate] });
                     const auto condition
-                        = matrixOp(id, "sum", "+-", { newMagnitude, oldMagnitude });
+                        = matrixOp(id, "Sum", "+-", { newMagnitude, oldMagnitude });
                     for (int col = 0; col < n; ++col) {
                         for (auto* matrix : { &a, &inverse }) {
                             auto oldValue = matrix->values[col * n + pivot];
                             auto newValue = matrix->values[col * n + candidate];
                             matrix->values[col * n + pivot]
-                                = matrixOp(id, "switch", "", { newValue, condition, oldValue });
+                                = matrixOp(id, "Switch", "", { newValue, condition, oldValue });
                             matrix->values[col * n + candidate]
-                                = matrixOp(id, "switch", "", { oldValue, condition, newValue });
+                                = matrixOp(id, "Switch", "", { oldValue, condition, newValue });
                         }
                     }
                 }
                 const auto divisor = a.values[pivot * n + pivot];
                 for (int col = 0; col < n; ++col) {
-                    a.values[col * n + pivot]
-                        = matrixOp(id, "mult", "*/", { a.values[col * n + pivot], divisor }, true);
+                    a.values[col * n + pivot] = matrixOp(
+                        id, "Product", "*/", { a.values[col * n + pivot], divisor }, true);
                     inverse.values[col * n + pivot] = matrixOp(
-                        id, "mult", "*/", { inverse.values[col * n + pivot], divisor }, true);
+                        id, "Product", "*/", { inverse.values[col * n + pivot], divisor }, true);
                 }
                 for (int row = 0; row < n; ++row) {
                     if (row == pivot) {
@@ -603,9 +649,9 @@ namespace {
                     for (int col = 0; col < n; ++col) {
                         for (auto* matrix : { &a, &inverse }) {
                             const auto term = matrixOp(
-                                id, "mult", "**", { factor, matrix->values[col * n + pivot] });
+                                id, "Product", "**", { factor, matrix->values[col * n + pivot] });
                             matrix->values[col * n + row] = matrixOp(
-                                id, "sum", "+-", { matrix->values[col * n + row], term });
+                                id, "Sum", "+-", { matrix->values[col * n + row], term });
                         }
                     }
                 }
@@ -615,9 +661,9 @@ namespace {
         void
         emitMatrixProduct(const std::string& id, const json& params)
         {
-            const std::string operations = jstr(params, kSumInputs);
-            ScalarMatrix result;
-            result.values = { matrixConstant(id, 1) };
+            const std::string operations = operatorList(params);
+            ScalarMatrix product;
+            product.values = { matrixConstant(id, 1) };
             for (int p = 0; p < numInputs(id); ++p) {
                 const auto source = srcOf(id, p);
                 if (source.first.empty()) {
@@ -636,81 +682,22 @@ namespace {
                         const bool floating = typeIt == widths.outTypes.end()
                             || typeIt->second.empty() || typeIt->second[0] == "double"
                             || typeIt->second[0] == "single";
-                        for (auto& value : result.values) {
-                            value = matrixOp(id, "mult", "*/", { value, next.values[0] }, floating);
+                        for (auto& value : product.values) {
+                            value = matrixOp(
+                                id, "Product", "*/", { value, next.values[0] }, floating);
                         }
                         continue;
                     }
                     next = matrixInverse(id, next);
                 }
-                result = matrixProduct(id, result, next);
+                product = matrixProduct(id, product, next);
             }
-            for (size_t i = 0; i < result.values.size(); ++i) {
+            for (size_t i = 0; i < product.values.size(); ++i) {
                 const std::string node = id + "__pm" + std::to_string(i);
-                addBlock(node, "sum", 1, 1, json::object());
-                addConn(result.values[i], node, 0);
+                addBlock(node, "Sum", 1, 1, json::object());
+                addConn(product.values[i], node, 0);
             }
         }
-        // Expand a matmul block into scalar mult/sum blocks. resolve(matmul,
-        // 0, elem) points at the emitted per-element block (see resolveImpl).
-        void
-        emitMatmul(const std::string& id, const json& params)
-        {
-            std::string rule = jstr(params, "MultiplicationRule", "matrix");
-            const int nOutElem = std::max(1, outW(id, 0));
-            const std::pair<int, int> outD = outDim(id, 0);
-            const auto srcA = srcOf(id, 0);
-            const auto srcB = srcOf(id, 1);
-            auto emitProduct = [&](const std::string& cid, const ScalarRef& x, const ScalarRef& y) {
-                json p = json::object();
-                addBlock(cid, "mult", 2, 1, p);
-                addConn(x, cid, 0);
-                addConn(y, cid, 1);
-            };
-            if (rule == "elementwise" || rule == "scalar") {
-                // Element-wise product (scalar rule broadcasts a width-1 side).
-                const int wA = inW(id, 0), wB = inW(id, 1);
-                for (int e = 0; e < nOutElem; ++e) {
-                    const int ea = (wA <= 1) ? 0 : e;
-                    const int eb = (wB <= 1) ? 0 : e;
-                    ScalarRef x
-                        = srcA.first.empty() ? zeroRef() : resolve(srcA.first, srcA.second, ea);
-                    ScalarRef y
-                        = srcB.first.empty() ? zeroRef() : resolve(srcB.first, srcB.second, eb);
-                    emitProduct(id + (nOutElem <= 1 ? "__mm0" : "__mme" + std::to_string(e)), x, y);
-                }
-                return;
-            }
-            // Matrix product: out(i,j) = sum_k A(i,k) * B(k,j). Column-major.
-            const int ra = std::max(1, outD.first);
-            const int cb = std::max(1, outD.second);
-            const int ca = std::max(1, inDim(id, 0).second); // == rows(B)
-            for (int j = 0; j < cb; ++j) {
-                for (int i = 0; i < ra; ++i) {
-                    const int idx = j * ra + i;
-                    const std::string base
-                        = id + (nOutElem <= 1 ? "__mm0" : "__mme" + std::to_string(idx));
-                    std::vector<std::string> terms;
-                    for (int k = 0; k < ca; ++k) {
-                        const int aElem = k * ra + i; // A(i,k) col-major (ra x ca)
-                        const int bElem = j * ca + k; // B(k,j) col-major (ca x cb)
-                        ScalarRef x = srcA.first.empty() ? zeroRef()
-                                                         : resolve(srcA.first, srcA.second, aElem);
-                        ScalarRef y = srcB.first.empty() ? zeroRef()
-                                                         : resolve(srcB.first, srcB.second, bElem);
-                        const std::string mid = base + "_k" + std::to_string(k);
-                        emitProduct(mid, x, y);
-                        terms.push_back(mid);
-                    }
-                    json sp = json::object();
-                    addBlock(base, "sum", (int)terms.size(), 1, sp);
-                    for (int t = 0; t < (int)terms.size(); ++t) {
-                        addConn({ terms[t], 0 }, base, t);
-                    }
-                }
-            }
-        }
-
         // Expand a vector reduction into scalar sum/mult blocks. resolve() maps
         // the scalar output to "<id>__red" ("<id>__cr<c>" for crossProduct).
         void
@@ -732,43 +719,49 @@ namespace {
                     const std::string cs = std::to_string(c);
                     const std::string p1 = id + "__cr" + cs + "_p1";
                     const std::string p2 = id + "__cr" + cs + "_p2";
-                    addBlock(p1, "mult", 2, 1, json::object());
+                    addBlock(p1, "Product", 2, 1, json::object());
                     addConn(a(J[c]), p1, 0);
                     addConn(bb(K[c]), p1, 1);
-                    addBlock(p2, "mult", 2, 1, json::object());
+                    addBlock(p2, "Product", 2, 1, json::object());
                     addConn(a(K[c]), p2, 0);
                     addConn(bb(J[c]), p2, 1);
                     json sp;
                     sp[kSumInputs] = "+-";
-                    addBlock(id + "__cr" + cs, "sum", 2, 1, sp);
+                    addBlock(id + "__cr" + cs, "Sum", 2, 1, sp);
                     addConn({ p1, 0 }, id + "__cr" + cs, 0);
                     addConn({ p2, 0 }, id + "__cr" + cs, 1);
                 }
                 return;
             }
             const int W = std::max(1, inW(id, 0));
-            if (type == "dotProduct") {
+            if (type == "DotProduct") {
                 const auto srcA = srcOf(id, 0);
                 const auto srcB = srcOf(id, 1);
                 for (int e = 0; e < W; ++e) {
                     const std::string pid = id + "__dp" + std::to_string(e);
-                    addBlock(pid, "mult", 2, 1, json::object());
+                    addBlock(pid, "Product", 2, 1, json::object());
                     addConn(srcA.first.empty() ? zeroRef() : resolve(srcA.first, srcA.second, e),
                         pid, 0);
                     addConn(srcB.first.empty() ? zeroRef() : resolve(srcB.first, srcB.second, e),
                         pid, 1);
                 }
                 json sp = json::object();
-                addBlock(id + "__red", "sum", W, 1, sp);
+                addBlock(id + "__red", "Sum", W, 1, sp);
                 for (int e = 0; e < W; ++e) {
                     addConn({ id + "__dp" + std::to_string(e), 0 }, id + "__red", e);
                 }
                 return;
             }
-            // sumElements / productOfElements over the W elements of input 0.
+            // Sum / Product / MinMax with one input: a scalar block of the same
+            // type over the W elements of input 0.
             const auto src = srcOf(id, 0);
-            const std::string acc = (type == "sumElements") ? "sum" : "mult";
-            addBlock(id + "__red", acc, W, 1, json::object());
+            json rp = json::object();
+            if (type == "MinMax") {
+                const json params = jval(byId.at(id), kParams);
+                rp["Function"] = jstr(params, "Function").empty() ? std::string("min")
+                                                                  : jstr(params, "Function");
+            }
+            addBlock(id + "__red", type, W, 1, rp);
             for (int e = 0; e < W; ++e) {
                 addConn(src.first.empty() ? zeroRef() : resolve(src.first, src.second, e),
                     id + "__red", e);
@@ -781,10 +774,10 @@ namespace {
         void
         emitLookupLowered(const std::string& id, const std::string& type)
         {
-            nflow::VarMap vm;
+            const nflow::VarMap vm = paramVars();
             auto it = byId.find(id);
             const json params = (it != byId.end()) ? jval(it->second, kParams) : json::object();
-            if (type == "prelookup") {
+            if (type == "PreLookup") {
                 std::vector<double> bp = parseList(jval(params, "BreakpointsForDimension1"), vm);
                 json bpArr = json::array();
                 for (double x : bp) {
@@ -804,7 +797,7 @@ namespace {
                 addConn(u, id + "__plF", 0);
                 return;
             }
-            if (type == "interpolationPrelookup") {
+            if (type == "Interpolation_n-D") {
                 std::vector<double> tbl = parseList(jval(params, "Table"), vm);
                 json tArr = json::array();
                 for (double x : tbl) {
@@ -821,7 +814,7 @@ namespace {
                 addConn(ff, id + "__ip", 1);
                 return;
             }
-            if (type == "lookupDynamic") {
+            if (type == "LookupTableDynamic") {
                 const int W = std::max(1, inW(id, 1));
                 auto sx = srcOf(id, 0);
                 auto sb = srcOf(id, 1);
@@ -881,15 +874,15 @@ namespace {
                 if (kRouting.count(type)) {
                     continue; // routing vanishes (resolved through)
                 }
-                if (type == "width") {
+                if (type == "Width") {
                     // The scalar generators see an all-scalar diagram, so the
                     // input width is only known here: lower to a constant.
                     json p = json::object();
                     p["Value"] = inW(id, 0);
-                    addBlock(id, "constant", 0, 1, p);
+                    addBlock(id, "Constant", 0, 1, p);
                     continue;
                 }
-                if (type == "mult"
+                if (type == "Product"
                     && (jstr(jval(b, kParams), "Multiplication") == "Matrix(*)"
                         || jstr(jval(b, kParams), "Multiplication") == "matrix")) {
                     const auto typeIt = widths.outTypes.find(id);
@@ -910,17 +903,13 @@ namespace {
                     emitMatrixProduct(id, jval(b, kParams));
                     continue;
                 }
-                if (type == "matmul") {
-                    emitMatmul(id, jval(b, kParams));
-                    continue;
-                }
-                if (type == "sumElements" || type == "productOfElements" || type == "dotProduct"
-                    || type == "crossProduct") {
+                if (type == "DotProduct" || type == "crossProduct"
+                    || nflow::isElementReduction(type, jval(b, kParams))) {
                     emitReduction(id, type);
                     continue;
                 }
-                if (type == "prelookup" || type == "interpolationPrelookup"
-                    || type == "lookupDynamic") {
+                if (type == "PreLookup" || type == "Interpolation_n-D"
+                    || type == "LookupTableDynamic") {
                     emitLookupLowered(id, type);
                     continue;
                 }
@@ -939,10 +928,11 @@ namespace {
                     return result;
                 }
 
-                if (type == nflow::kLabelSource) {
-                    // One scalar label source per element, tags "<tag>_e<k>".
-                    // The labelSink renaming matches, so a goto/from pair stays
-                    // paired per element.
+                if (nflow::isLabelSourceType(type)) {
+                    // One scalar From (or Inport) per element, tags (port
+                    // names) "<tag>_e<k>". The Goto renaming matches, so a
+                    // Goto/From pair stays paired per element.
+                    const char* tagKey = nflow::isPortBlockType(type) ? kName : kGotoTag;
                     const int w = (nOut > 0) ? outW(id, 0) : 1;
                     int busId = -1;
                     auto bt = widths.outBusIds.find(id);
@@ -984,14 +974,14 @@ namespace {
                         }
                     }
                     json elemTags = json::array();
-                    const std::string baseTag = jstr(params, kGotoTag, id);
+                    const std::string baseTag = jstr(params, tagKey, id);
                     for (int e = 0; e < w; ++e) {
                         json p = elemParams(params, e, w, type);
                         std::string tag = baseTag;
                         if (w > 1) {
                             tag += "_e" + std::to_string(e);
                         }
-                        p[kGotoTag] = tag;
+                        p[tagKey] = tag;
                         elemTags.push_back(tag);
                         // The element sources are scalar leaves: drop the bus
                         // declaration and stamp the exact-64 leaf type so the
@@ -1000,7 +990,8 @@ namespace {
                         if (busId >= 0 && e < (int)leaves.size()
                             && (leaves[(size_t)e].first == "int64"
                                 || leaves[(size_t)e].first == "uint64")) {
-                            p[kOutDataType] = leaves[(size_t)e].first;
+                            p[nflow::isPortBlockType(type) ? kOutDataTypeStr : kOutDataType]
+                                = leaves[(size_t)e].first;
                         }
                         const std::string cid = (w > 1) ? elemId(id, e) : id;
                         addBlock(cid, type, 0, 1, p);
@@ -1016,19 +1007,20 @@ namespace {
                     continue;
                 }
 
-                if (type == nflow::kLabelSink) {
+                if (nflow::isLabelSinkType(type)) {
                     const int w = (nIn > 0) ? inW(id, 0) : 1;
+                    const char* tagKey = nflow::isPortBlockType(type) ? kName : kGotoTag;
                     json elemTags = json::array();
                     for (int e = 0; e < w; ++e) {
                         json p = params.is_object() ? params : json::object();
-                        std::string tag = jstr(params, kGotoTag, id);
+                        std::string tag = jstr(params, tagKey, id);
                         if (w > 1) {
                             tag += "_e" + std::to_string(e);
                         }
-                        p[kGotoTag] = tag;
+                        p[tagKey] = tag;
                         elemTags.push_back(tag);
                         const std::string cid = (w > 1) ? elemId(id, e) : id;
-                        // outputs:1 like an original labelSink so the layout
+                        // outputs:1 like an original Goto so the layout
                         // types the sink's pass-through port (an exact-64
                         // element keeps its integer lane to the struct field).
                         addBlock(cid, type, 1, 1, p);
@@ -1051,7 +1043,7 @@ namespace {
                         const Nelson::NFlow::BusType* t = namedBusReg.get(busId);
                         if (t && t->nonvirtual && !t->name.empty()) {
                             json m;
-                            m[kName] = jstr(params, kGotoTag, id);
+                            m[kName] = jstr(params, tagKey, id);
                             m[kBus] = t->name;
                             m[kElements] = std::move(elemTags);
                             busOutputsMeta.push_back(std::move(m));
@@ -1060,7 +1052,7 @@ namespace {
                     continue;
                 }
 
-                if (type == "combinatorialLogic") {
+                if (type == "CombinatorialLogic") {
                     // One block: the vector input becomes N scalar input ports,
                     // in MSB-first bit order of the runtime's index fold.
                     const int w = std::max(1, inW(id, 0));
@@ -1074,7 +1066,7 @@ namespace {
                     continue;
                 }
 
-                if (type == "stateSpace"
+                if (type == "StateSpace"
                     && (((nIn > 0) ? inW(id, 0) : 1) > 1 || ((nOut > 0) ? outW(id, 0) : 1) > 1)) {
                     // MIMO: the coupled states cannot be cloned per element.
                     // The nu-wide input becomes nu scalar input ports and the
@@ -1087,6 +1079,46 @@ namespace {
                     for (int e = 0; e < nu; ++e) {
                         if (!s.first.empty()) {
                             addConn(resolve(s.first, s.second, e), id, e);
+                        }
+                    }
+                    continue;
+                }
+
+                if (type == "TappedDelayLine" && ((nOut > 0) ? outW(id, 0) : 1) > 1) {
+                    // One block: its delay history is shared, so the N-wide
+                    // output becomes N scalar output ports (out_<id>,
+                    // out_<id>_p1, ...). The input is a scalar.
+                    const int ny = std::max(1, outW(id, 0));
+                    addBlock(id, type, nIn, ny, params);
+                    auto s = srcOf(id, 0);
+                    if (nIn > 0 && !s.first.empty()) {
+                        addConn(resolve(s.first, s.second, 0), id, 0);
+                    }
+                    continue;
+                }
+
+                if (type == "DataStoreMemory" || type == "DataStoreRead"
+                    || type == "DataStoreWrite") {
+                    // A vector store (resolved width = size of __dsInit) becomes
+                    // one scalar store per element: field__e<k>, key__e<k>.
+                    const json init = jval(params, "__dsInit");
+                    const int w = init.is_array() ? std::max(1, (int)init.size()) : 1;
+                    for (int e = 0; e < w; ++e) {
+                        const std::string cid = (w > 1) ? elemId(id, e) : id;
+                        json p = params.is_object() ? params : json::object();
+                        if (w > 1) {
+                            const std::string suffix = "__e" + std::to_string(e);
+                            p["__dsInit"] = init[(size_t)e];
+                            p["__dsKey"] = jstr(params, "__dsKey", "A") + suffix;
+                            p["__dsField"] = jstr(params, "__dsField", "ds_A") + suffix;
+                        }
+                        addBlock(cid, type, nIn, std::max(0, nOut), p);
+                        for (int ip = 0; ip < nIn; ++ip) {
+                            auto s = srcOf(id, ip);
+                            if (!s.first.empty()) {
+                                addConn(resolve(s.first, s.second, (inW(id, ip) <= 1) ? 0 : e), cid,
+                                    ip);
+                            }
                         }
                     }
                     continue;
@@ -1137,7 +1169,7 @@ namespace {
             if (needZero) {
                 json p;
                 p[kValue] = 0;
-                addBlock("nflow_zero__c", "constant", 0, 1, p);
+                addBlock("nflow_zero__c", "Constant", 0, 1, p);
             }
 
             // Top-level fields are kept; blocks and connections are replaced.

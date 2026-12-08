@@ -9,7 +9,7 @@
 //=============================================================================
 // luScalar: a code-generation-only scalar helper block. It never exists in a
 // user diagram and has no interpreter handler; the vector-expansion pass
-// (NFlowVectorExpand) lowers prelookup / interpolationPrelookup / lookupDynamic
+// (NFlowVectorExpand) lowers prelookup / Interpolation_n-D / LookupTableDynamic
 // into luScalar blocks so their scalar output participates in ordinary scalar
 // code generation. The "mode" parameter selects the emitted body:
 //   prelookupK : in[0]=u; param Breakpoints  -> interval index k (as double)

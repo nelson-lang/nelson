@@ -18,14 +18,24 @@ namespace NFlow {
     //=============================================================================
     bool
     handleGain(SimCtx& ctx, const Block& b, Phase phase);
+    // Gain parameter as the element-wise K of K.*u: one value for a scalar
+    // (unity when absent), the elements of a vector (JSON list or expression
+    // text). A matrix gain is refused (false, err set).
+    bool
+    gainParameterValues(
+        const Block& b, const ValMap& vars, std::vector<double>& k, std::string& err);
+    // Output shape of a Gain: the input shape for a scalar gain, the gain
+    // length for a scalar input, the input shape when both lengths match;
+    // any other combination is refused (false, err names both sizes).
+    bool
+    gainOutputDims(
+        const Block& b, const ValMap& vars, const PortSig& in, PortSig& out, std::string& err);
     bool
     handleSum(SimCtx& ctx, const Block& b, Phase phase);
     bool
     handleMult(SimCtx& ctx, const Block& b, Phase phase);
     bool
     handleAbs(SimCtx& ctx, const Block& b, Phase phase);
-    bool
-    handleDivide(SimCtx& ctx, const Block& b, Phase phase);
     bool
     handleNegate(SimCtx& ctx, const Block& b, Phase phase);
     bool
@@ -37,19 +47,15 @@ namespace NFlow {
     bool
     handlePolynomial(SimCtx& ctx, const Block& b, Phase phase);
     bool
-    handleMin(SimCtx& ctx, const Block& b, Phase phase);
-    bool
-    handleMax(SimCtx& ctx, const Block& b, Phase phase);
-    bool
-    handleAtan2(SimCtx& ctx, const Block& b, Phase phase);
-    // mathFunction: elementwise sin/cos/.../sqrt/sign via a Function param.
+    handleMinMax(SimCtx& ctx, const Block& b, Phase phase);
+    // Math: elementwise sin/cos/.../sqrt/sign via a Function param.
     bool
     handleMathFunction(SimCtx& ctx, const Block& b, Phase phase);
     BlockCodegenTemplate
     getCodeGenCMathFunction();
     BlockCodegenTemplate
     getCodeGenRustMathFunction();
-    // roundingFunction: elementwise floor/ceil/round/fix via an Operator param.
+    // Rounding: elementwise floor/ceil/round/fix via an Operator param.
     bool
     handleRoundingFunction(SimCtx& ctx, const Block& b, Phase phase);
     BlockCodegenTemplate
@@ -70,7 +76,7 @@ namespace NFlow {
     getCodeGenCSqrt();
     BlockCodegenTemplate
     getCodeGenRustSqrt();
-    // trigFunction: elementwise sin/cos/.../atanh via a Function param.
+    // Trigonometry: elementwise sin/cos/.../atanh via a Function param.
     bool
     handleTrigFunction(SimCtx& ctx, const Block& b, Phase phase);
     BlockCodegenTemplate
@@ -117,17 +123,25 @@ namespace NFlow {
     BlockCodegenTemplate
     getCodeGenRustBias();
     BlockCodegenTemplate
-    getCodeGenCMin();
+    getCodeGenCMinMax();
     BlockCodegenTemplate
-    getCodeGenRustMin();
+    getCodeGenRustMinMax();
+    //=============================================================================
+    // Polar2Cart
+    bool
+    handlePolar2Cart(SimCtx& ctx, const Block& b, Phase phase);
     BlockCodegenTemplate
-    getCodeGenCMax();
+    getCodeGenCPolar2Cart();
     BlockCodegenTemplate
-    getCodeGenRustMax();
+    getCodeGenRustPolar2Cart();
+    //=============================================================================
+    // Cart2Polar
+    bool
+    handleCart2Polar(SimCtx& ctx, const Block& b, Phase phase);
     BlockCodegenTemplate
-    getCodeGenCAtan2();
+    getCodeGenCCart2Polar();
     BlockCodegenTemplate
-    getCodeGenRustAtan2();
+    getCodeGenRustCart2Polar();
     //=============================================================================
 } // namespace NFlow
 //=============================================================================

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" width="72" height="72">
+  <rect width="72" height="72" rx="14" fill="#F1EFE8" stroke="#B4B2A9" stroke-width="1.5"/>
+  <circle cx="36" cy="34" r="16" fill="#FFFFFF" stroke="#444441" stroke-width="2"/>
+  <polyline points="28,34 34,40 45,27" fill="none" stroke="#2F7D3A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="36" y="62" text-anchor="middle" dominant-baseline="middle" font-family="sans-serif" font-size="8" font-weight="400" fill="#444441">Assertion</text>
+</svg>

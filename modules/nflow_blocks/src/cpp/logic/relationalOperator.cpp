@@ -39,7 +39,7 @@ Nelson::NFlow::handleRelationalOperator(SimCtx& ctx, const Block& b, Phase phase
     if (!hasInput(ctx, b.nid, 0) || !hasInput(ctx, b.nid, 1)) {
         return false;
     }
-    const std::string op = operatorParam(b, nflow::kOperator, nflow::kGe);
+    const std::string op = operatorParam(b, nflow::kOperator, nflow::kRelopGe);
     SigView a = getInputSig(ctx, b.nid, 0);
     SigView c = getInputSig(ctx, b.nid, 1);
     if (a.idata || c.idata) {
@@ -63,11 +63,11 @@ makeRelationalOperatorCodegen(Nelson::NFlow::CodegenLang L)
     using namespace Nelson::NFlow;
     BlockCodegenTemplate t;
     t.emitStep = [L](const BlockCodegenArgs& a) {
-        const std::string op = nflow::jstr(*asJson(a.params), nflow::kOperator, nflow::kGe);
+        const std::string op = nflow::jstr(*asJson(a.params), nflow::kOperator, nflow::kRelopGe);
         codegenEmitTypedCompare(a, op, a.in[0], a.in[1], !L.rust);
     };
     t.emitStepTyped = [L](const BlockCodegenArgs& a) {
-        const std::string op = nflow::jstr(*asJson(a.params), nflow::kOperator, nflow::kGe);
+        const std::string op = nflow::jstr(*asJson(a.params), nflow::kOperator, nflow::kRelopGe);
         const std::string t0 = a.inTypes.size() > 0 ? a.inTypes[0] : "double";
         const std::string t1 = a.inTypes.size() > 1 ? a.inTypes[1] : "double";
         if (codegenIsExact64(t0) && t0 == t1) {

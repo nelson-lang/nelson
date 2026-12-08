@@ -45,7 +45,7 @@ namespace NFlow {
         };
         // ALGEBRAIC carries the external reset only, the phase where the reset
         // input is settled. The output is the state, so no direct feedthrough.
-        reg.registerHandler("integrator", handleIntegrator,
+        reg.registerHandler("Integrator", handleIntegrator,
             { Phase::INIT, Phase::OUTPUT, Phase::ALGEBRAIC, Phase::UPDATE, Phase::DERIVATIVE,
                 Phase::ZERO_CROSSING },
             lib, integMeta);
@@ -66,7 +66,7 @@ namespace NFlow {
                 vars);
             return n * std::max(1, blk.outWidth(0));
         };
-        reg.registerHandler("tf", handleTf,
+        reg.registerHandler("TransferFcn", handleTf,
             { Phase::INIT, Phase::OUTPUT, Phase::ALGEBRAIC, Phase::UPDATE, Phase::DERIVATIVE }, lib,
             tfMeta);
 
@@ -75,10 +75,10 @@ namespace NFlow {
         BlockMetadata delayMeta;
         delayMeta.sampleTime = SampleTimeClass::Discrete;
         delayMeta.acceptsVectorInputs = true;
-        reg.registerHandler(
-            "delay", handleDelay, { Phase::INIT, Phase::OUTPUT, Phase::UPDATE }, lib, delayMeta);
+        reg.registerHandler("TransportDelay", handleDelay,
+            { Phase::INIT, Phase::OUTPUT, Phase::UPDATE }, lib, delayMeta);
 
-        // stateSpace: MIMO. State count = nx (A is nx x nx), output width = ny
+        // StateSpace: MIMO. State count = nx (A is nx x nx), output width = ny
         // (rows of C). D makes it feed through, but the fixed-step engine latches
         // the state, so directFeedthrough stays false for scheduling.
         BlockMetadata ssMeta;
@@ -105,7 +105,7 @@ namespace NFlow {
         ssMeta.requiresDoubleInputs = true;
         // ALGEBRAIC re-emits y with the CURRENT inputs for the D != 0 feedthrough
         // (no-op when D is zero).
-        reg.registerHandler("stateSpace", handleStateSpace,
+        reg.registerHandler("StateSpace", handleStateSpace,
             { Phase::INIT, Phase::OUTPUT, Phase::ALGEBRAIC, Phase::UPDATE, Phase::DERIVATIVE }, lib,
             ssMeta);
 
@@ -139,29 +139,34 @@ namespace NFlow {
         derivMeta.sampleTime = SampleTimeClass::Discrete;
         derivMeta.directFeedthrough = true;
         derivMeta.acceptsVectorInputs = true;
-        reg.registerHandler("derivative", handleDerivative,
+        reg.registerHandler("Derivative", handleDerivative,
             { Phase::INIT, Phase::ALGEBRAIC, Phase::UPDATE }, lib, derivMeta);
 
-        // pid: one continuous integral state per element plus a discrete
-        // derivative term.
+        // PID1dof: continuous-time, one integral state per element plus the
+        // derivative filter state when active; discrete-time, no continuous
+        // state (self-clocked on its SampleTime). A continuous instance answers
+        // in the ALGEBRAIC phase as before; a discrete one joins it only when it
+        // feeds its input through (nflow::pidHasFeedthrough), otherwise OUTPUT
+        // answers from its states and a loop through it is not algebraic.
         BlockMetadata pidMeta;
         pidMeta.numContinuousStates = 1;
         pidMeta.numDiscreteStates = 1;
         pidMeta.sampleTime = SampleTimeClass::Continuous;
-        // The output answers the CURRENT input (kp*u), so it is produced in the
-        // ALGEBRAIC phase; emitting what UPDATE latched would lag by one step.
         pidMeta.directFeedthrough = true;
         pidMeta.acceptsVectorInputs = true;
-        // A filtered derivative (N > 0) adds a second state per element, after
-        // the integral.
         pidMeta.continuousStateCount = [](const Block& blk, const ValMap& vars) {
-            const int w = std::max(1, blk.outWidth(0));
-            nflow::BlockDescriptor bd(blk, vars);
-            const double n = bd.paramDouble(nflow::kPidN, 0.0);
-            return ((n > 0.0) && std::isfinite(n)) ? 2 * w : w;
+            return pidContinuousStateCount(blk, vars);
         };
-        reg.registerHandler("pid", handlePid,
-            { Phase::INIT, Phase::ALGEBRAIC, Phase::UPDATE, Phase::DERIVATIVE }, lib, pidMeta);
+        pidMeta.algebraicInstance = [](const Block& blk) {
+            const json& params = asJson(blk.params);
+            if (nflow::paramText(params, "TimeDomain", "Continuous-time") != "Discrete-time") {
+                return true;
+            }
+            return nflow::pidHasFeedthrough(params, nflow::literalNonZero(params));
+        };
+        reg.registerHandler("PID1dof", handlePid,
+            { Phase::INIT, Phase::OUTPUT, Phase::ALGEBRAIC, Phase::UPDATE, Phase::DERIVATIVE }, lib,
+            pidMeta);
 
         // constraint: one algebraic state whose residual g(x)=0 is the block
         // input; only meaningful under the `dae` solver.
@@ -247,23 +252,23 @@ namespace NFlow {
             BlockRegistry::BlockCodegenPair {
                 getCodeGenCPlanarIsland(), getCodeGenRustPlanarIsland() });
 
-        reg.registerCodegen("derivative", "c", getCodeGenCDerivative());
-        reg.registerCodegen("derivative", "rust", getCodeGenRustDerivative());
+        reg.registerCodegen("Derivative", "c", getCodeGenCDerivative());
+        reg.registerCodegen("Derivative", "rust", getCodeGenRustDerivative());
 
-        reg.registerCodegen("integrator", "c", getCodeGenCIntegrator());
-        reg.registerCodegen("integrator", "rust", getCodeGenRustIntegrator());
-        reg.registerCodegen("tf", "c", getCodeGenCTf());
-        reg.registerCodegen("tf", "rust", getCodeGenRustTf());
+        reg.registerCodegen("Integrator", "c", getCodeGenCIntegrator());
+        reg.registerCodegen("Integrator", "rust", getCodeGenRustIntegrator());
+        reg.registerCodegen("TransferFcn", "c", getCodeGenCTf());
+        reg.registerCodegen("TransferFcn", "rust", getCodeGenRustTf());
         reg.registerCodegen("lpf", "c", getCodeGenCLpf());
         reg.registerCodegen("lpf", "rust", getCodeGenRustLpf());
         reg.registerCodegen("hpf", "c", getCodeGenCHpf());
         reg.registerCodegen("hpf", "rust", getCodeGenRustHpf());
-        reg.registerCodegen("pid", "c", getCodeGenCPid());
-        reg.registerCodegen("pid", "rust", getCodeGenRustPid());
-        reg.registerCodegen("delay", "c", getCodeGenCDelay());
-        reg.registerCodegen("delay", "rust", getCodeGenRustDelay());
-        reg.registerCodegen("stateSpace", "c", getCodeGenCStateSpace());
-        reg.registerCodegen("stateSpace", "rust", getCodeGenRustStateSpace());
+        reg.registerCodegen("PID1dof", "c", getCodeGenCPid());
+        reg.registerCodegen("PID1dof", "rust", getCodeGenRustPid());
+        reg.registerCodegen("TransportDelay", "c", getCodeGenCDelay());
+        reg.registerCodegen("TransportDelay", "rust", getCodeGenRustDelay());
+        reg.registerCodegen("StateSpace", "c", getCodeGenCStateSpace());
+        reg.registerCodegen("StateSpace", "rust", getCodeGenRustStateSpace());
         // mechanicalTranslationalIsland: a pure ODE, so it joins the RK4 seam
         // (ode4) and emits forward Euler otherwise.
         reg.registerCodegen("mechanicalTranslationalIsland", "c", getCodeGenCMechanicalIsland());
@@ -274,6 +279,10 @@ namespace NFlow {
         // in C and Rust; an unsupported kind emits a typed marker.
         reg.registerCodegen("physicalIsland", "c", getCodeGenCPhysicalIsland());
         reg.registerCodegen("physicalIsland", "rust", getCodeGenRustPhysicalIsland());
+        // ZeroPole (new_block.m): the structural pass of the engine
+        // expands it into a TransferFcn (zeroPolePolynomials) before a
+        // simulation, a linearization or a code generation.
+        reg.registerHandler("ZeroPole", handleZeroPole, { Phase::INIT }, lib);
     }
     //=============================================================================
 } // namespace NFlow

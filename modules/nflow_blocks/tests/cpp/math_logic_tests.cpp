@@ -10,6 +10,7 @@
 #include "test_helpers.hpp"
 #include "NFlowUnits.hpp"
 #include <cmath>
+#include <limits>
 //=============================================================================
 using namespace nflow_tests;
 //=============================================================================
@@ -28,199 +29,202 @@ blockWithInputs(const std::string& type, json params, const std::vector<double>&
 TEST_CASE("math handlers compute direct algebraic outputs")
 {
     {
-        auto h = blockWithInputs("gain", { { nflow::kGain, 4.0 } }, { 2.5 });
+        auto h = blockWithInputs("Gain", { { nflow::kGain, 4.0 } }, { 2.5 });
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), 10.0);
     }
     {
-        auto h = blockWithInputs("sum", { { nflow::kSumInputs, "+-+" } }, { 10.0, 3.0, 2.0 });
+        auto h = blockWithInputs("Sum", { { nflow::kSumInputs, "+-+" } }, { 10.0, 3.0, 2.0 });
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), 9.0);
     }
     {
-        auto h = blockWithInputs("mult", json::object(), { 2.0, 3.0, 4.0 });
+        auto h = blockWithInputs("Product", json::object(), { 2.0, 3.0, 4.0 });
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), 24.0);
     }
     {
-        auto h = blockWithInputs("abs", json::object(), { -4.0 });
+        auto h = blockWithInputs("Abs", json::object(), { -4.0 });
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), 4.0);
     }
     {
-        auto h = blockWithInputs("divide", json::object(), { 9.0, 3.0 });
+        auto h = blockWithInputs("Product", { { "Inputs", "*/" } }, { 9.0, 3.0 });
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), 3.0);
     }
     {
-        auto h = blockWithInputs("negate", json::object(), { 5.0 });
+        auto h = blockWithInputs("UnaryMinus", json::object(), { 5.0 });
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), -5.0);
     }
     {
-        auto h = blockWithInputs("bias", { { nflow::kBias, 1.25 } }, { 2.0 });
+        auto h = blockWithInputs("Bias", { { nflow::kBias, 1.25 } }, { 2.0 });
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), 3.25);
     }
     {
-        auto h = blockWithInputs("min", json::object(), { 2.0, -3.0 });
+        auto h = blockWithInputs(
+            "MinMax", { { "Function", "min" }, { "Inputs", "2" } }, { 2.0, -3.0 });
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), -3.0);
     }
     {
-        auto h = blockWithInputs("max", json::object(), { 2.0, -3.0 });
+        auto h = blockWithInputs(
+            "MinMax", { { "Function", "max" }, { "Inputs", "2" } }, { 2.0, -3.0 });
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), 2.0);
     }
     {
-        auto h = blockWithInputs("mathFunction", { { "Function", "sqrt" } }, { 9.0 });
+        auto h = blockWithInputs("Math", { { "Function", "log10" } }, { 1000.0 });
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), 3.0);
     }
     {
-        auto h = blockWithInputs("mathFunction", { { "Function", "exp" } }, { 0.0 });
+        auto h = blockWithInputs("Math", { { "Function", "exp" } }, { 0.0 });
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), 1.0);
     }
     {
-        auto h = blockWithInputs("mathFunction", { { "Function", "sign" } }, { -7.0 });
-        h.run(0, Phase::ALGEBRAIC);
-        checkClose(h.output(0), -1.0);
-    }
-    {
-        auto h = blockWithInputs("mathFunction", { { "Function", "sin" } }, { 0.0 });
+        auto h = blockWithInputs("Math", { { "Function", "log" } }, { 1.0 });
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), 0.0);
     }
     {
+        // conj of a real signal is the identity.
+        auto h = blockWithInputs("Math", { { "Function", "conj" } }, { -2.5 });
+        h.run(0, Phase::ALGEBRAIC);
+        checkClose(h.output(0), -2.5);
+    }
+    {
         // 10^u at u=2 -> 100
-        auto h = blockWithInputs("mathFunction", { { "Function", "10^u" } }, { 2.0 });
+        auto h = blockWithInputs("Math", { { "Function", "10^u" } }, { 2.0 });
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), 100.0);
     }
     {
-        auto h = blockWithInputs("mathFunction", { { "Function", "square" } }, { -3.0 });
+        auto h = blockWithInputs("Math", { { "Function", "square" } }, { -3.0 });
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), 9.0);
     }
     {
         // 'magnitude^2' is another tool's name for the same thing on a real signal.
         // It must not fall through to the identity.
-        auto h = blockWithInputs("mathFunction", { { "Function", "magnitude^2" } }, { -3.0 });
+        auto h = blockWithInputs("Math", { { "Function", "magnitude^2" } }, { -3.0 });
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), 9.0);
     }
     {
-        auto h = blockWithInputs("mathFunction", { { "Function", "reciprocal" } }, { 4.0 });
+        auto h = blockWithInputs("Math", { { "Function", "reciprocal" } }, { 4.0 });
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), 0.25);
     }
     {
-        auto h = blockWithInputs("roundingFunction", { { "Operator", "floor" } }, { 2.7 });
+        auto h = blockWithInputs("Rounding", { { "Operator", "floor" } }, { 2.7 });
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), 2.0);
     }
     {
-        auto h = blockWithInputs("roundingFunction", { { "Operator", "ceil" } }, { 2.1 });
+        auto h = blockWithInputs("Rounding", { { "Operator", "ceil" } }, { 2.1 });
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), 3.0);
     }
     {
         // ties away from zero: -2.5 -> -3
-        auto h = blockWithInputs("roundingFunction", { { "Operator", "round" } }, { -2.5 });
+        auto h = blockWithInputs("Rounding", { { "Operator", "round" } }, { -2.5 });
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), -3.0);
     }
     {
         // truncate toward zero: -2.7 -> -2
-        auto h = blockWithInputs("roundingFunction", { { "Operator", "fix" } }, { -2.7 });
+        auto h = blockWithInputs("Rounding", { { "Operator", "fix" } }, { -2.7 });
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), -2.0);
     }
     {
-        auto h = blockWithInputs("sign", json::object(), { -7.0 });
+        auto h = blockWithInputs("Signum", json::object(), { -7.0 });
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), -1.0);
     }
     {
-        auto h = blockWithInputs("sign", json::object(), { 0.0 });
+        auto h = blockWithInputs("Signum", json::object(), { 0.0 });
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), 0.0);
     }
     {
-        auto h = blockWithInputs("sqrt", { { "Function", "sqrt" } }, { 9.0 });
+        auto h = blockWithInputs("Sqrt", { { "Function", "sqrt" } }, { 9.0 });
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), 3.0);
     }
     {
-        auto h = blockWithInputs("sqrt", { { "Function", "signedSqrt" } }, { -16.0 });
+        auto h = blockWithInputs("Sqrt", { { "Function", "signedSqrt" } }, { -16.0 });
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), -4.0);
     }
     {
-        auto h = blockWithInputs("sqrt", { { "Function", "rSqrt" } }, { 4.0 });
+        auto h = blockWithInputs("Sqrt", { { "Function", "rSqrt" } }, { 4.0 });
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), 0.5);
     }
     {
-        auto h = blockWithInputs("trigFunction", { { "Function", "sin" } }, { 0.0 });
+        auto h = blockWithInputs("Trigonometry", { { "Function", "sin" } }, { 0.0 });
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), 0.0);
     }
     {
-        auto h = blockWithInputs("trigFunction", { { "Function", "cos" } }, { 0.0 });
+        auto h = blockWithInputs("Trigonometry", { { "Function", "cos" } }, { 0.0 });
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), 1.0);
     }
     {
-        auto h = blockWithInputs("trigFunction", { { "Function", "tanh" } }, { 0.0 });
+        auto h = blockWithInputs("Trigonometry", { { "Function", "tanh" } }, { 0.0 });
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), 0.0);
     }
     {
-        auto h = blockWithInputs("trigFunction", { { "Function", "acosh" } }, { 1.0 });
+        auto h = blockWithInputs("Trigonometry", { { "Function", "acosh" } }, { 1.0 });
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), 0.0);
     }
     {
-        // trigFunction atan2(1, 1) = pi/4 (u1 = y on port 0, u2 = x on port 1)
-        auto h = blockWithInputs("trigFunction", { { "Function", "atan2" } }, { 1.0, 1.0 });
+        // Trigonometry atan2(1, 1) = pi/4 (u1 = y on port 0, u2 = x on port 1)
+        auto h = blockWithInputs("Trigonometry", { { "Function", "atan2" } }, { 1.0, 1.0 });
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), std::atan(1.0));
     }
     {
-        // trigFunction sincos: sin on port 0, cos on port 1
+        // Trigonometry sincos: sin on port 0, cos on port 1
         Harness h;
-        auto b = h.addBlock("b", "trigFunction", 1, 2, { { "Function", "sincos" } });
+        auto b = h.addBlock("b", "Trigonometry", 1, 2, { { "Function", "sincos" } });
         h.connect(h.addInput(0.0), b);
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(b, 0), 0.0);
         checkClose(h.output(b, 1), 1.0);
     }
     {
-        auto h = blockWithInputs("mathFunction", { { "Function", "pow" } }, { 2.0, 3.0 });
+        auto h = blockWithInputs("Math", { { "Function", "pow" } }, { 2.0, 3.0 });
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), 8.0);
     }
     {
-        auto h = blockWithInputs("mathFunction", { { "Function", "hypot" } }, { 3.0, 4.0 });
+        auto h = blockWithInputs("Math", { { "Function", "hypot" } }, { 3.0, 4.0 });
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), 5.0);
     }
     {
         // rem keeps the sign of the dividend: rem(-7, 3) = -1
-        auto h = blockWithInputs("mathFunction", { { "Function", "rem" } }, { -7.0, 3.0 });
+        auto h = blockWithInputs("Math", { { "Function", "rem" } }, { -7.0, 3.0 });
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), -1.0);
     }
     {
         // mod keeps the sign of the divisor: mod(-7, 3) = 2
-        auto h = blockWithInputs("mathFunction", { { "Function", "mod" } }, { -7.0, 3.0 });
+        auto h = blockWithInputs("Math", { { "Function", "mod" } }, { -7.0, 3.0 });
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), 2.0);
     }
     {
-        auto h = blockWithInputs("mathFunction", { { "Function", "mod" } }, { 7.0, -3.0 });
+        auto h = blockWithInputs("Math", { { "Function", "mod" } }, { 7.0, -3.0 });
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), -2.0);
     }
@@ -230,13 +234,13 @@ TEST_CASE("unitConversion converts between compatible units")
 {
     {
         auto h = blockWithInputs(
-            "unitConversion", { { "InputUnit", "km/h" }, { "OutputUnit", "m/s" } }, { 36.0 });
+            "UnitConversion", { { "InputUnit", "km/h" }, { "OutputUnit", "m/s" } }, { 36.0 });
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), 10.0);
     }
     {
         auto h = blockWithInputs(
-            "unitConversion", { { "InputUnit", "degC" }, { "OutputUnit", "degF" } }, { 100.0 });
+            "UnitConversion", { { "InputUnit", "degC" }, { "OutputUnit", "degF" } }, { 100.0 });
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), 212.0);
     }
@@ -257,7 +261,7 @@ TEST_CASE("multiportSwitch routes the control-selected data input")
 {
     // Port 0 = control (one-based), ports 1..3 = data.
     auto run = [](double ctrl) {
-        auto h = blockWithInputs("multiportSwitch", json::object(), { ctrl, 10.0, 20.0, 30.0 });
+        auto h = blockWithInputs("MultiPortSwitch", json::object(), { ctrl, 10.0, 20.0, 30.0 });
         h.run(0, Phase::ALGEBRAIC);
         return h.output(0);
     };
@@ -273,45 +277,52 @@ TEST_CASE("multiportSwitch routes the control-selected data input")
 TEST_CASE("logic handlers compute boolean outputs")
 {
     {
-        auto h = blockWithInputs("and", json::object(), { 1.0, 1.0, 0.0 });
+        auto h = blockWithInputs("Logic", { { "Operator", "AND" } }, { 1.0, 1.0, 0.0 });
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), 0.0);
     }
     {
-        auto h = blockWithInputs("or", json::object(), { 0.0, 1.0 });
+        auto h = blockWithInputs("Logic", { { "Operator", "OR" } }, { 0.0, 1.0 });
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), 1.0);
     }
     {
-        auto h = blockWithInputs("xor", json::object(), { 1.0, 1.0, 1.0 });
+        auto h = blockWithInputs("Logic", { { "Operator", "XOR" } }, { 1.0, 1.0, 1.0 });
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), 1.0);
     }
     {
-        auto h = blockWithInputs("not", json::object(), { 0.0 });
+        auto h = blockWithInputs("Logic", { { "Operator", "NOT" } }, { 0.0 });
+        h.run(0, Phase::ALGEBRAIC);
+        checkClose(h.output(0), 1.0);
+    }
+    {
+        // A NaN input is false for every operator, NOT included.
+        auto h = blockWithInputs(
+            "Logic", { { "Operator", "NOT" } }, { std::numeric_limits<double>::quiet_NaN() });
+        h.run(0, Phase::ALGEBRAIC);
+        checkClose(h.output(0), 1.0);
+    }
+    {
+        auto h = blockWithInputs("CompareToConstant",
+            { { nflow::kConst, 3.0 }, { nflow::kRelop, nflow::kRelopGt } }, { 4.0 });
+        h.run(0, Phase::ALGEBRAIC);
+        checkClose(h.output(0), 1.0);
+    }
+    {
+        auto h = blockWithInputs("CompareToZero", { { nflow::kRelop, nflow::kRelopEq } }, { 0.0 });
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), 1.0);
     }
     {
         auto h = blockWithInputs(
-            "compareToConstant", { { nflow::kConst, 3.0 }, { nflow::kRelop, "gt" } }, { 4.0 });
-        h.run(0, Phase::ALGEBRAIC);
-        checkClose(h.output(0), 1.0);
-    }
-    {
-        auto h = blockWithInputs("compareToZero", { { nflow::kRelop, "eq" } }, { 0.0 });
-        h.run(0, Phase::ALGEBRAIC);
-        checkClose(h.output(0), 1.0);
-    }
-    {
-        auto h
-            = blockWithInputs("relationalOperator", { { nflow::kOperator, "le" } }, { 2.0, 3.0 });
+            "RelationalOperator", { { nflow::kOperator, nflow::kRelopLe } }, { 2.0, 3.0 });
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), 1.0);
     }
 }
 //=============================================================================
-// L3: switchCase: integer control routes to the matching case's output port.
+// L3: SwitchCase: integer control routes to the matching case's output port.
 //=============================================================================
 TEST_CASE("switchCase routes control to the matching case output")
 {
@@ -322,7 +333,7 @@ TEST_CASE("switchCase routes control to the matching case output")
 
     auto check = [&](double u, double e0, double e1, double e2) {
         Harness h;
-        BlockId sw = h.addBlock("sw", "switchCase", 1, 3, p);
+        BlockId sw = h.addBlock("sw", "SwitchCase", 1, 3, p);
         h.connect(h.addInput(u), sw);
         h.run(sw, Phase::ALGEBRAIC);
         checkClose(h.output(sw, 0), e0);
@@ -343,7 +354,7 @@ TEST_CASE("switchCase without a default leaves all outputs 0 on no match")
     p["CaseConditions"] = "{1, 2}";
     p["ShowDefaultCase"] = "off";
     Harness h;
-    BlockId sw = h.addBlock("sw", "switchCase", 1, 2, p);
+    BlockId sw = h.addBlock("sw", "SwitchCase", 1, 2, p);
     h.connect(h.addInput(5.0), sw); // no match, no default
     h.run(sw, Phase::ALGEBRAIC);
     checkClose(h.output(sw, 0), 0.0);
@@ -362,7 +373,7 @@ TEST_CASE("if block selects the first true clause")
 
     auto sel = [&](double u1, double u2) {
         Harness h;
-        BlockId iff = h.addBlock("if", "if", 2, 3, p);
+        BlockId iff = h.addBlock("if", "If", 2, 3, p);
         h.connect(h.addInput(u1), iff, 0);
         h.connect(h.addInput(u2), iff, 1);
         h.run(iff, Phase::ALGEBRAIC);
@@ -387,7 +398,7 @@ TEST_CASE("if condition parser handles comparisons, logic and unary minus")
         p["IfExpression"] = expr;
         p["ShowElse"] = "on"; // 2 outputs: if, else
         Harness h;
-        BlockId iff = h.addBlock("if", "if", 2, 2, p);
+        BlockId iff = h.addBlock("if", "If", 2, 2, p);
         h.connect(h.addInput(u1), iff, 0);
         h.connect(h.addInput(u2), iff, 1);
         h.run(iff, Phase::ALGEBRAIC);

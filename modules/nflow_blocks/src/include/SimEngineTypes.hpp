@@ -298,13 +298,13 @@ namespace NFlow {
         std::vector<double> queue;
 
         std::vector<std::vector<double>> scopeSeries;
-        // Typed logging (toWorkspace): imaginary parts of a complex input and exact
+        // Typed logging (ToWorkspace): imaginary parts of a complex input and exact
         // 64-bit samples of an int64/uint64 input. scopeExactType latches the SigType
         // id (0 = none).
         std::vector<std::vector<double>> scopeSeriesImag;
         std::vector<std::vector<long long>> scopeSeriesI64;
         int scopeExactType = 0;
-        // Imaginary parts of a complex fromWorkspace source (parallel to
+        // Imaginary parts of a complex FromWorkspace source (parallel to
         // fsrcValues).
         std::vector<double> fsrcValuesImag;
         std::vector<double> xSeries;
@@ -315,9 +315,6 @@ namespace NFlow {
         std::vector<double> fsrcTimes;
         std::vector<double> fsrcValues;
         int fsrcIdx = 0;
-
-        double pidIntegral = 0.0;
-        double pidPrev = 0.0;
 
         struct SubsystemState
         {
@@ -335,6 +332,11 @@ namespace NFlow {
             std::unordered_map<std::string, int> outputLookup; // blockId --> outerOutputIndex
             std::unordered_map<std::string, std::string> labelSourceBlocks;
             std::vector<double> lastValues;
+            // Outport parameters, per outer output: the value before the first
+            // run (InitialOutput) and whether a disabled subsystem puts the
+            // output back to it (OutputWhenDisabled = "reset") or holds it.
+            std::vector<double> extOutInitial;
+            std::vector<char> extOutResetWhenDisabled;
             // Scheduling:
             std::vector<int> initIdx, outputIdx, algIdx, algOrdered, afterStepIdx, updateIdx;
             bool algHasCycle = false;
@@ -468,7 +470,7 @@ namespace NFlow {
         // ALGEBRAIC can read each source's SubsystemState::lastActiveStamp and copy the
         // branch that ran this step (holding outLatch otherwise).
         std::vector<int> mergeSourceNids;
-        // functionCallGenerator: nids of the callee subsystems it drives (event output
+        // Function-CallGenerator: nids of the callee subsystems it drives (event output
         // wired to their control port), resolved after INIT.
         std::vector<int> functionCallCallees;
         // Last major step at which this generator fired its callees, so repeated
@@ -527,7 +529,7 @@ namespace NFlow {
         std::vector<double>* outputsImag = nullptr;
         std::vector<long long>* outputsI64 = nullptr;
         // Bus type registry of the running diagram (nullptr = no bus types). Read-only
-        // at runtime (busSelector member offsets, result serialization).
+        // at runtime (BusSelector member offsets, result serialization).
         const BusRegistry* busRegistry = nullptr;
         // Set by a block (an FMU returning terminateRequested) to ask the engine
         // to stop the run early and keep the results collected so far.
@@ -541,7 +543,7 @@ namespace NFlow {
         // Merge block can tell which source ran this step. Stable across a step's
         // Gauss-Seidel iterations.
         long long stepIndex = 0;
-        // Function-call hook installed by the sim loop. A functionCallGenerator calls
+        // Function-call hook installed by the sim loop. A Function-CallGenerator calls
         // invokeSubsystem(calleeNid, iterations) to run a functionCall subsystem
         // (ALGEBRAIC + UPDATE) outside the topological schedule. Left empty during the
         // solver's recordAt / rhs / roots passes so those evaluations never fire
@@ -549,7 +551,7 @@ namespace NFlow {
         std::function<void(int, int)> invokeSubsystem;
         // Set by the solver loop around its side-effect-free evaluations (RK/CVODES rhs
         // and zero-crossing roots), false during recordAt and the discrete update.
-        // invokeSubsystem checks it so a functionCallGenerator fires its callees once
+        // invokeSubsystem checks it so a Function-CallGenerator fires its callees once
         // per major step (in recordAt) and never during a sub-stage evaluation.
         bool sideEffectFree = false;
         // Set on the inner SimCtx by an iterator subsystem before each pass over its
@@ -1014,22 +1016,22 @@ namespace NFlow {
     inline bool
     i64CompareOp(long long a, long long b, SigType t, const std::string& op)
     {
-        if (op == "gt" || op == ">") {
+        if (op == ">") {
             return i64Less(b, a, t);
         }
-        if (op == "le" || op == "<=") {
+        if (op == "<=") {
             return !i64Less(b, a, t);
         }
-        if (op == "lt" || op == "<") {
+        if (op == "<") {
             return i64Less(a, b, t);
         }
-        if (op == "eq" || op == "==") {
+        if (op == "==") {
             return a == b;
         }
-        if (op == "ne" || op == "!=" || op == "~=") {
+        if (op == "~=") {
             return a != b;
         }
-        return !i64Less(a, b, t); // ge (default)
+        return !i64Less(a, b, t); // '>=' (default)
     }
     //=============================================================================
     // Exact cast between the two 64-bit types (bit pattern preserved on
@@ -1205,7 +1207,7 @@ namespace NFlow {
         bool directFeedthrough = false;
         SampleTimeClass sampleTime = SampleTimeClass::Inherited;
         // Blocks whose state / zero-crossing counts depend on parameters (tf order,
-        // stateSpace size) resolve them after INIT through these callbacks. When null
+        // StateSpace size) resolve them after INIT through these callbacks. When null
         // the static counts above apply. Width-scaled counts (vector integrator) read
         // the Block's inWidth/outWidth.
         std::function<int(const Block&, const ValMap&)> continuousStateCount;
@@ -1254,13 +1256,13 @@ namespace NFlow {
         // resolveDims sets the flag itself, e.g. subsystem adopting its
         // inner sink's descriptor).
         int forcesComplexOut = -1;
-        // Whether the block accepts bus-typed inputs (busCreator nesting,
-        // busSelector, bus-aware sinks). When false, a bus wired to this
-        // block is a compile error prompting for a busSelector.
+        // Whether the block accepts bus-typed inputs (BusCreator nesting,
+        // BusSelector, bus-aware sinks). When false, a bus wired to this
+        // block is a compile error prompting for a BusSelector.
         bool acceptsBusInputs = false;
         // Bus-aware dimension rule: like resolveDims but with access to the
-        // (mutable) bus registry so busCreator can register inferred types
-        // and busSelector can resolve member paths. Takes precedence over
+        // (mutable) bus registry so BusCreator can register inferred types
+        // and BusSelector can resolve member paths. Takes precedence over
         // resolveDims when a registry is active.
         ResolveBusDimsFn resolveBusDims;
         // A block whose continuous states mix differential and algebraic entries (a
@@ -1299,6 +1301,14 @@ namespace NFlow {
         // SimCtx::initialEvent set, before the first output point is recorded and
         // before the solver starts, so the event is seen at the start time.
         bool initialEvent = false;
+        // A block whose feedthrough depends on its parameters (a Delay with an
+        // external reset, a DiscreteIntegrator with a backward method...). When
+        // set, an instance joins the topologically ordered ALGEBRAIC phase only
+        // when this answers true; otherwise its OUTPUT phase answers from its
+        // state, as for a block registered without ALGEBRAIC, so a feedback loop
+        // through it is not an algebraic loop. When null, every instance of a
+        // type registered with ALGEBRAIC joins it.
+        std::function<bool(const Block&)> algebraicInstance;
     };
     //=============================================================================
     // Block handler function signature (std::function to support capturing wrappers)
@@ -2040,17 +2050,17 @@ namespace NFlow {
     // cumulative volume of all partials stays O(N) instead of O(N^2):
     //   {"version":2,"sequence":S,"status":"running","progress":p,
     //    "currentTime":t,"fromSample":a,"toSample":b,
-    //    "scopes":[{"id","type":"scope","timesDelta":[...],
+    //    "scopes":[{"id","type":"Scope","timesDelta":[...],
     //               "seriesDelta":[[...],...],"connected":[...]},
     //              {"id","type":"xyScope","xDelta":[...],"yDelta":[...],...},
     //              {"id","type":"xyzScope","xDelta","yDelta","zDelta",...},
-    //              {"id","type":"display","value":<latest>}],
+    //              {"id","type":"Display","value":<latest>}],
     //    "dashboardUpdates":[...]}
-    // toWorkspace blocks are final-result-only and never appear here. Non-finite
+    // ToWorkspace blocks are final-result-only and never appear here. Non-finite
     // values follow the final-result policy (NaN -> null, +/-inf -> +/-1e308).
     // A frame with an empty range updates only progress/currentTime.
     // `dashboardPublishedLen` (nid-indexed, resized on demand) tracks how many
-    // dashboardScope samples were already published so dashboard streams are
+    // DashboardScope samples were already published so dashboard streams are
     // also delta-encoded ("delta":true on their update entries); pass nullptr
     // to omit dashboard updates entirely.
     NLSNFLOW_BLOCKS_IMPEXP std::string

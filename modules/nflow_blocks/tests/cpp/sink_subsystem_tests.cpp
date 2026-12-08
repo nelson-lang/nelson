@@ -18,7 +18,7 @@ TEST_CASE("sink handlers collect samples and tolerate passive blocks")
     {
         Harness h;
         auto source = h.addInput(2.0);
-        auto scope = h.addBlock("scope", "scope", 1, 1, json::object());
+        auto scope = h.addBlock("scope", "Scope", 1, 1, json::object());
         h.connect(source, scope);
         h.run(scope, Phase::INIT);
         h.run(scope, Phase::AFTER_STEP);
@@ -62,9 +62,9 @@ TEST_CASE("sink handlers collect samples and tolerate passive blocks")
         checkClose(h.blockState[display].scalar, 9.0);
     }
     {
-        auto labelSink = oneBlock(nflow::kLabelSink);
-        CHECK_FALSE(labelSink.run(0, Phase::OUTPUT));
-        auto terminator = oneBlock("terminator");
+        auto gotoBlock = oneBlock(nflow::kLabelSink);
+        CHECK_FALSE(gotoBlock.run(0, Phase::OUTPUT));
+        auto terminator = oneBlock("Terminator");
         CHECK_FALSE(terminator.run(0, Phase::OUTPUT));
     }
 }
@@ -74,19 +74,17 @@ TEST_CASE("subsystem handler runs a minimal inner diagram")
     json spec = {
         { nflow::kBlocks,
             json::array({
-                { { nflow::kId, "c" }, { nflow::kType, "constant" }, { nflow::kInputs, 0 },
+                { { nflow::kId, "c" }, { nflow::kType, "Constant" }, { nflow::kInputs, 0 },
                     { nflow::kOutputs, 1 }, { nflow::kParams, { { nflow::kValue, 3.0 } } } },
-                { { nflow::kId, "out" }, { nflow::kType, nflow::kLabelSink }, { nflow::kInputs, 1 },
-                    { nflow::kOutputs, 1 }, { nflow::kParams, { { nflow::kGotoTag, "out" } } } },
+                { { nflow::kId, "out" }, { nflow::kType, nflow::kOutport }, { nflow::kInputs, 1 },
+                    { nflow::kOutputs, 1 }, { nflow::kParams, { { nflow::kPort, 1 } } } },
             }) },
         { nflow::kConnections,
             json::array({ { { nflow::kFrom, "c" }, { nflow::kTo, "out" }, { nflow::kFromIndex, 0 },
                 { nflow::kToIndex, 0 } } }) },
-        { nflow::kExternalOutputs,
-            json::array({ { { nflow::kId, "out" }, { nflow::kName, "out" } } }) },
     };
 
-    auto h = oneBlock("subsystem", { { nflow::kSubsystem, spec } }, 0, 1);
+    auto h = oneBlock("SubSystem", { { nflow::kSubsystem, spec } }, 0, 1);
     h.run(0, Phase::INIT);
     h.run(0, Phase::ALGEBRAIC);
     checkClose(h.output(0), 3.0);

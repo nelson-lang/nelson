@@ -6,148 +6,9 @@
   "builtin": true,
   "blocks": [
     {
-      "type": "and",
-      "label": "AND",
-      "icon": "and.svg",
-      "phases": [
-        "ALGEBRAIC"
-      ],
-      "width": 80,
-      "height": 80,
-      "inputs": [
-        {
-          "x": 0,
-          "y": 20,
-          "side": "left"
-        },
-        {
-          "x": 0,
-          "y": 60,
-          "side": "left"
-        }
-      ],
-      "outputs": [
-        {
-          "x": 80,
-          "y": 40,
-          "side": "right"
-        }
-      ],
-      "render": {
-        "type": "math",
-        "bodyClass": "nf-block",
-        "mathGroupClass": "nf-and-formula",
-        "formula": "\\text{AND}",
-        "textSize": "16px"
-      }
-    },
-    {
-      "type": "or",
-      "label": "OR",
-      "icon": "or.svg",
-      "phases": [
-        "ALGEBRAIC"
-      ],
-      "width": 80,
-      "height": 80,
-      "inputs": [
-        {
-          "x": 0,
-          "y": 20,
-          "side": "left"
-        },
-        {
-          "x": 0,
-          "y": 60,
-          "side": "left"
-        }
-      ],
-      "outputs": [
-        {
-          "x": 80,
-          "y": 40,
-          "side": "right"
-        }
-      ],
-      "render": {
-        "type": "math",
-        "bodyClass": "nf-block",
-        "mathGroupClass": "nf-or-formula",
-        "formula": "\\text{OR}",
-        "textSize": "16px"
-      }
-    },
-    {
-      "type": "xor",
-      "label": "XOR",
-      "icon": "xor.svg",
-      "phases": [
-        "ALGEBRAIC"
-      ],
-      "width": 80,
-      "height": 80,
-      "inputs": [
-        {
-          "x": 0,
-          "y": 20,
-          "side": "left"
-        },
-        {
-          "x": 0,
-          "y": 60,
-          "side": "left"
-        }
-      ],
-      "outputs": [
-        {
-          "x": 80,
-          "y": 40,
-          "side": "right"
-        }
-      ],
-      "render": {
-        "type": "math",
-        "bodyClass": "nf-block",
-        "mathGroupClass": "nf-xor-formula",
-        "formula": "\\text{XOR}",
-        "textSize": "16px"
-      }
-    },
-    {
-      "type": "not",
-      "label": "NOT",
-      "icon": "not.svg",
-      "phases": [
-        "ALGEBRAIC"
-      ],
-      "width": 80,
-      "height": 80,
-      "inputs": [
-        {
-          "x": 0,
-          "y": 40,
-          "side": "left"
-        }
-      ],
-      "outputs": [
-        {
-          "x": 80,
-          "y": 40,
-          "side": "right"
-        }
-      ],
-      "render": {
-        "type": "math",
-        "bodyClass": "nf-block",
-        "mathGroupClass": "nf-not-formula",
-        "formula": "\\text{NOT}",
-        "textSize": "16px"
-      }
-    },
-    {
-      "type": "compareToConstant",
+      "type": "CompareToConstant",
       "label": "Compare Const",
-      "icon": "compareToConstant.svg",
+      "icon": "CompareToConstant.svg",
       "phases": [
         "ALGEBRAIC"
       ],
@@ -168,12 +29,28 @@
         }
       ],
       "defaultParams": {
-        "relop": "ge",
+        "relop": ">=",
         "const": 0
+      },
+      "paramSpecs": {
+        "relop": {
+          "kind": "enum",
+          "values": [
+            "==",
+            "~=",
+            "<",
+            "<=",
+            ">=",
+            ">"
+          ]
+        },
+        "const": {
+          "kind": "expression"
+        }
       },
       "render": {
         "type": "image",
-        "src": "exports/compareToConstant.svg",
+        "src": "exports/CompareToConstant.svg",
         "svgMode": "element",
         "preserveAspectRatio": "none",
         "x": 0,
@@ -183,9 +60,9 @@
       }
     },
     {
-      "type": "intervalTest",
+      "type": "IntervalTest",
       "label": "Interval Test",
-      "icon": "intervalTest.svg",
+      "icon": "IntervalTest.svg",
       "phases": [
         "ALGEBRAIC"
       ],
@@ -211,9 +88,23 @@
         "IntervalClosedLeft": 1,
         "IntervalClosedRight": 1
       },
+      "paramSpecs": {
+        "LowerLimit": {
+          "kind": "expression"
+        },
+        "UpperLimit": {
+          "kind": "expression"
+        },
+        "IntervalClosedLeft": {
+          "kind": "expression"
+        },
+        "IntervalClosedRight": {
+          "kind": "expression"
+        }
+      },
       "render": {
         "type": "image",
-        "src": "exports/intervalTest.svg",
+        "src": "exports/IntervalTest.svg",
         "svgMode": "element",
         "preserveAspectRatio": "none",
         "x": 0,
@@ -223,9 +114,9 @@
       }
     },
     {
-      "type": "intervalTestDynamic",
+      "type": "IntervalTestDynamic",
       "label": "Interval Test Dynamic",
-      "icon": "intervalTestDynamic.svg",
+      "icon": "IntervalTestDynamic.svg",
       "phases": [
         "ALGEBRAIC"
       ],
@@ -259,9 +150,17 @@
         "IntervalClosedLeft": 1,
         "IntervalClosedRight": 1
       },
+      "paramSpecs": {
+        "IntervalClosedLeft": {
+          "kind": "expression"
+        },
+        "IntervalClosedRight": {
+          "kind": "expression"
+        }
+      },
       "render": {
         "type": "image",
-        "src": "exports/intervalTestDynamic.svg",
+        "src": "exports/IntervalTestDynamic.svg",
         "svgMode": "element",
         "preserveAspectRatio": "none",
         "x": 0,
@@ -271,9 +170,9 @@
       }
     },
     {
-      "type": "bitwiseOperator",
+      "type": "BitwiseOperator",
       "label": "Bitwise Operator",
-      "icon": "bitwiseOperator.svg",
+      "icon": "BitwiseOperator.svg",
       "phases": [
         "ALGEBRAIC"
       ],
@@ -298,9 +197,28 @@
         "BitMask": 0,
         "NumBits": 32
       },
+      "paramSpecs": {
+        "Operation": {
+          "kind": "enum",
+          "values": [
+            "AND",
+            "OR",
+            "XOR",
+            "NAND",
+            "NOR",
+            "NOT"
+          ]
+        },
+        "BitMask": {
+          "kind": "expression"
+        },
+        "NumBits": {
+          "kind": "expression"
+        }
+      },
       "render": {
         "type": "image",
-        "src": "exports/bitwiseOperator.svg",
+        "src": "exports/BitwiseOperator.svg",
         "svgMode": "element",
         "preserveAspectRatio": "none",
         "x": 0,
@@ -310,9 +228,9 @@
       }
     },
     {
-      "type": "bitSet",
+      "type": "BitSet",
       "label": "Bit Set",
-      "icon": "bitSet.svg",
+      "icon": "BitSet.svg",
       "phases": [
         "ALGEBRAIC"
       ],
@@ -336,9 +254,17 @@
         "BitIndex": 0,
         "NumBits": 32
       },
+      "paramSpecs": {
+        "BitIndex": {
+          "kind": "expression"
+        },
+        "NumBits": {
+          "kind": "expression"
+        }
+      },
       "render": {
         "type": "image",
-        "src": "exports/bitSet.svg",
+        "src": "exports/BitSet.svg",
         "svgMode": "element",
         "preserveAspectRatio": "none",
         "x": 0,
@@ -348,9 +274,9 @@
       }
     },
     {
-      "type": "bitClear",
+      "type": "BitClear",
       "label": "Bit Clear",
-      "icon": "bitClear.svg",
+      "icon": "BitClear.svg",
       "phases": [
         "ALGEBRAIC"
       ],
@@ -374,9 +300,17 @@
         "BitIndex": 0,
         "NumBits": 32
       },
+      "paramSpecs": {
+        "BitIndex": {
+          "kind": "expression"
+        },
+        "NumBits": {
+          "kind": "expression"
+        }
+      },
       "render": {
         "type": "image",
-        "src": "exports/bitClear.svg",
+        "src": "exports/BitClear.svg",
         "svgMode": "element",
         "preserveAspectRatio": "none",
         "x": 0,
@@ -386,9 +320,9 @@
       }
     },
     {
-      "type": "extractBits",
+      "type": "ExtractBits",
       "label": "Extract Bits",
-      "icon": "extractBits.svg",
+      "icon": "ExtractBits.svg",
       "phases": [
         "ALGEBRAIC"
       ],
@@ -414,9 +348,27 @@
         "NumBits": 32,
         "OutputScaling": "keepWeight"
       },
+      "paramSpecs": {
+        "StartBit": {
+          "kind": "expression"
+        },
+        "NumBitsToExtract": {
+          "kind": "expression"
+        },
+        "NumBits": {
+          "kind": "expression"
+        },
+        "OutputScaling": {
+          "kind": "enum",
+          "values": [
+            "keepWeight",
+            "rightAligned"
+          ]
+        }
+      },
       "render": {
         "type": "image",
-        "src": "exports/extractBits.svg",
+        "src": "exports/ExtractBits.svg",
         "svgMode": "element",
         "preserveAspectRatio": "none",
         "x": 0,
@@ -426,9 +378,9 @@
       }
     },
     {
-      "type": "shiftArithmetic",
+      "type": "ArithShift",
       "label": "Shift Arithmetic",
-      "icon": "shiftArithmetic.svg",
+      "icon": "ArithShift.svg",
       "phases": [
         "ALGEBRAIC"
       ],
@@ -452,9 +404,21 @@
         "ShiftDirection": "Left",
         "ShiftNumber": 1
       },
+      "paramSpecs": {
+        "ShiftDirection": {
+          "kind": "enum",
+          "values": [
+            "Left",
+            "Right"
+          ]
+        },
+        "ShiftNumber": {
+          "kind": "expression"
+        }
+      },
       "render": {
         "type": "image",
-        "src": "exports/shiftArithmetic.svg",
+        "src": "exports/ArithShift.svg",
         "svgMode": "element",
         "preserveAspectRatio": "none",
         "x": 0,
@@ -464,9 +428,9 @@
       }
     },
     {
-      "type": "combinatorialLogic",
+      "type": "CombinatorialLogic",
       "label": "Combinatorial Logic",
-      "icon": "combinatorialLogic.svg",
+      "icon": "CombinatorialLogic.svg",
       "phases": [
         "ALGEBRAIC"
       ],
@@ -494,9 +458,14 @@
           0
         ]
       },
+      "paramSpecs": {
+        "TruthTable": {
+          "kind": "expression"
+        }
+      },
       "render": {
         "type": "image",
-        "src": "exports/combinatorialLogic.svg",
+        "src": "exports/CombinatorialLogic.svg",
         "svgMode": "element",
         "preserveAspectRatio": "none",
         "x": 0,
@@ -506,9 +475,9 @@
       }
     },
     {
-      "type": "compareToZero",
+      "type": "CompareToZero",
       "label": "Compare Zero",
-      "icon": "compareToZero.svg",
+      "icon": "CompareToZero.svg",
       "phases": [
         "ALGEBRAIC"
       ],
@@ -529,11 +498,24 @@
         }
       ],
       "defaultParams": {
-        "relop": "ne"
+        "relop": "~="
+      },
+      "paramSpecs": {
+        "relop": {
+          "kind": "enum",
+          "values": [
+            "==",
+            "~=",
+            "<",
+            "<=",
+            ">=",
+            ">"
+          ]
+        }
       },
       "render": {
         "type": "image",
-        "src": "exports/compareToZero.svg",
+        "src": "exports/CompareToZero.svg",
         "svgMode": "element",
         "preserveAspectRatio": "none",
         "x": 0,
@@ -543,9 +525,9 @@
       }
     },
     {
-      "type": "relationalOperator",
+      "type": "RelationalOperator",
       "label": "Relational",
-      "icon": "relationalOperator.svg",
+      "icon": "RelationalOperator.svg",
       "phases": [
         "ALGEBRAIC"
       ],
@@ -571,11 +553,24 @@
         }
       ],
       "defaultParams": {
-        "Operator": "ge"
+        "Operator": ">="
+      },
+      "paramSpecs": {
+        "Operator": {
+          "kind": "enum",
+          "values": [
+            "==",
+            "~=",
+            "<",
+            "<=",
+            ">=",
+            ">"
+          ]
+        }
       },
       "render": {
         "type": "image",
-        "src": "exports/relationalOperator.svg",
+        "src": "exports/RelationalOperator.svg",
         "svgMode": "element",
         "preserveAspectRatio": "none",
         "x": 0,
@@ -585,9 +580,9 @@
       }
     },
     {
-      "type": "switchCase",
+      "type": "SwitchCase",
       "label": "Switch Case",
-      "icon": "switchCase.svg",
+      "icon": "SwitchCase.svg",
       "phases": [
         "ALGEBRAIC"
       ],
@@ -616,9 +611,25 @@
         "CaseConditions": "{1}",
         "ShowDefaultCase": "on"
       },
+      "paramSpecs": {
+        "CaseConditions": {
+          "kind": "string"
+        },
+        "ShowDefaultCase": {
+          "kind": "enum",
+          "values": [
+            "on",
+            "off",
+            "true",
+            "false",
+            "1",
+            "0"
+          ]
+        }
+      },
       "render": {
         "type": "image",
-        "src": "exports/switchCase.svg",
+        "src": "exports/SwitchCase.svg",
         "svgMode": "element",
         "preserveAspectRatio": "none",
         "x": 0,
@@ -628,9 +639,9 @@
       }
     },
     {
-      "type": "if",
+      "type": "If",
       "label": "If",
-      "icon": "if.svg",
+      "icon": "If.svg",
       "phases": [
         "ALGEBRAIC"
       ],
@@ -665,9 +676,28 @@
         "ElseIfExpressions": "",
         "ShowElse": "on"
       },
+      "paramSpecs": {
+        "IfExpression": {
+          "kind": "string"
+        },
+        "ElseIfExpressions": {
+          "kind": "string"
+        },
+        "ShowElse": {
+          "kind": "enum",
+          "values": [
+            "on",
+            "off",
+            "true",
+            "false",
+            "1",
+            "0"
+          ]
+        }
+      },
       "render": {
         "type": "image",
-        "src": "exports/if.svg",
+        "src": "exports/If.svg",
         "svgMode": "element",
         "preserveAspectRatio": "none",
         "x": 0,
@@ -677,9 +707,9 @@
       }
     },
     {
-      "type": "logicalOperator",
+      "type": "Logic",
       "label": "Logical Operator",
-      "icon": "logicalOperator.svg",
+      "icon": "Logic.svg",
       "phases": [
         "ALGEBRAIC"
       ],
@@ -705,11 +735,29 @@
         }
       ],
       "defaultParams": {
-        "Operator": "AND"
+        "Operator": "AND",
+        "Inputs": "2"
+      },
+      "paramSpecs": {
+        "Operator": {
+          "kind": "enum",
+          "values": [
+            "AND",
+            "OR",
+            "NAND",
+            "NOR",
+            "XOR",
+            "NXOR",
+            "NOT"
+          ]
+        },
+        "Inputs": {
+          "kind": "expression"
+        }
       },
       "render": {
         "type": "image",
-        "src": "exports/logicalOperator.svg",
+        "src": "exports/Logic.svg",
         "svgMode": "element",
         "preserveAspectRatio": "none",
         "x": 0,

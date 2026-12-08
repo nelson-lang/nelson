@@ -6,125 +6,9 @@
   "builtin": true,
   "blocks": [
     {
-      "type": "lookup1D",
-      "label": "1-D Lookup Table",
-      "icon": "lookup1D.svg",
-      "phases": [
-        "ALGEBRAIC"
-      ],
-      "width": 90,
-      "height": 80,
-      "inputs": [
-        {
-          "x": 0,
-          "y": 40,
-          "side": "left"
-        }
-      ],
-      "outputs": [
-        {
-          "x": 90,
-          "y": 40,
-          "side": "right"
-        }
-      ],
-      "defaultParams": {
-        "BreakpointsForDimension1": [
-          0,
-          1,
-          2,
-          3,
-          4
-        ],
-        "Table": [
-          0,
-          1,
-          4,
-          9,
-          16
-        ],
-        "InterpMethod": "Linear point-slope",
-        "ExtrapMethod": "Linear"
-      },
-      "render": {
-        "type": "image",
-        "src": "exports/lookup1D.svg",
-        "svgMode": "element",
-        "preserveAspectRatio": "none",
-        "x": 0,
-        "y": 0,
-        "width": 90,
-        "height": 80
-      }
-    },
-    {
-      "type": "lookup2D",
-      "label": "2-D Lookup Table",
-      "icon": "lookup2D.svg",
-      "phases": [
-        "ALGEBRAIC"
-      ],
-      "width": 90,
-      "height": 80,
-      "inputs": [
-        {
-          "x": 0,
-          "y": 30,
-          "side": "left"
-        },
-        {
-          "x": 0,
-          "y": 50,
-          "side": "left"
-        }
-      ],
-      "outputs": [
-        {
-          "x": 90,
-          "y": 40,
-          "side": "right"
-        }
-      ],
-      "defaultParams": {
-        "BreakpointsForDimension1": [
-          1,
-          2,
-          3
-        ],
-        "BreakpointsForDimension2": [
-          1,
-          2,
-          3
-        ],
-        "Table": [
-          4,
-          5,
-          6,
-          5,
-          7,
-          8,
-          6,
-          8,
-          10
-        ],
-        "InterpMethod": "Linear point-slope",
-        "ExtrapMethod": "Linear"
-      },
-      "render": {
-        "type": "image",
-        "src": "exports/lookup2D.svg",
-        "svgMode": "element",
-        "preserveAspectRatio": "none",
-        "x": 0,
-        "y": 0,
-        "width": 90,
-        "height": 80
-      }
-    },
-    {
-      "type": "lookupND",
+      "type": "Lookup_n-D",
       "label": "n-D Lookup Table",
-      "icon": "lookupND.svg",
+      "icon": "Lookup_n-D.svg",
       "phases": [
         "ALGEBRAIC"
       ],
@@ -175,9 +59,43 @@
         "InterpMethod": "Linear point-slope",
         "ExtrapMethod": "Linear"
       },
+      "paramSpecs": {
+        "NumberOfTableDimensions": {
+          "kind": "expression"
+        },
+        "BreakpointsForDimension1": {
+          "kind": "expression"
+        },
+        "BreakpointsForDimension2": {
+          "kind": "expression"
+        },
+        "Table": {
+          "kind": "expression"
+        },
+        "InterpMethod": {
+          "kind": "enum",
+          "values": [
+            "Flat",
+            "Nearest",
+            "Linear point-slope",
+            "Linear Lagrange",
+            "Cubic spline",
+            "Akima spline"
+          ]
+        },
+        "ExtrapMethod": {
+          "kind": "enum",
+          "values": [
+            "Clip",
+            "Linear",
+            "Cubic spline",
+            "Akima spline"
+          ]
+        }
+      },
       "render": {
         "type": "image",
-        "src": "exports/lookupND.svg",
+        "src": "exports/Lookup_n-D.svg",
         "svgMode": "element",
         "preserveAspectRatio": "none",
         "x": 0,
@@ -187,9 +105,9 @@
       }
     },
     {
-      "type": "directLookup",
+      "type": "LookupNDDirect",
       "label": "Direct Lookup Table (n-D)",
-      "icon": "directLookup.svg",
+      "icon": "LookupNDDirect.svg",
       "phases": [
         "ALGEBRAIC"
       ],
@@ -229,9 +147,20 @@
           21
         ]
       },
+      "paramSpecs": {
+        "NumberOfTableDimensions": {
+          "kind": "expression"
+        },
+        "TableDimensions": {
+          "kind": "expression"
+        },
+        "Table": {
+          "kind": "expression"
+        }
+      },
       "render": {
         "type": "image",
-        "src": "exports/directLookup.svg",
+        "src": "exports/LookupNDDirect.svg",
         "svgMode": "element",
         "preserveAspectRatio": "none",
         "x": 0,
@@ -241,9 +170,9 @@
       }
     },
     {
-      "type": "prelookup",
+      "type": "PreLookup",
       "label": "Prelookup",
-      "icon": "prelookup.svg",
+      "icon": "PreLookup.svg",
       "phases": [
         "ALGEBRAIC"
       ],
@@ -277,9 +206,14 @@
           4
         ]
       },
+      "paramSpecs": {
+        "BreakpointsForDimension1": {
+          "kind": "expression"
+        }
+      },
       "render": {
         "type": "image",
-        "src": "exports/prelookup.svg",
+        "src": "exports/PreLookup.svg",
         "svgMode": "element",
         "preserveAspectRatio": "none",
         "x": 0,
@@ -289,9 +223,9 @@
       }
     },
     {
-      "type": "interpolationPrelookup",
+      "type": "Interpolation_n-D",
       "label": "Interpolation Using Prelookup",
-      "icon": "interpolationPrelookup.svg",
+      "icon": "Interpolation_n-D.svg",
       "phases": [
         "ALGEBRAIC"
       ],
@@ -325,9 +259,14 @@
           16
         ]
       },
+      "paramSpecs": {
+        "Table": {
+          "kind": "expression"
+        }
+      },
       "render": {
         "type": "image",
-        "src": "exports/interpolationPrelookup.svg",
+        "src": "exports/Interpolation_n-D.svg",
         "svgMode": "element",
         "preserveAspectRatio": "none",
         "x": 0,
@@ -337,9 +276,9 @@
       }
     },
     {
-      "type": "lookupDynamic",
+      "type": "LookupTableDynamic",
       "label": "Lookup Table Dynamic",
-      "icon": "lookupDynamic.svg",
+      "icon": "LookupTableDynamic.svg",
       "phases": [
         "ALGEBRAIC"
       ],
@@ -370,9 +309,10 @@
         }
       ],
       "defaultParams": {},
+      "paramSpecs": {},
       "render": {
         "type": "image",
-        "src": "exports/lookupDynamic.svg",
+        "src": "exports/LookupTableDynamic.svg",
         "svgMode": "element",
         "preserveAspectRatio": "none",
         "x": 0,

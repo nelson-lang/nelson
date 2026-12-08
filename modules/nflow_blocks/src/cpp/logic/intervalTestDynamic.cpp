@@ -15,7 +15,7 @@
 #include <cmath>
 #include "logic_blocks.hpp"
 //=============================================================================
-// intervalTestDynamic: like intervalTest but the bounds come from input signals
+// IntervalTestDynamic: like IntervalTest but the bounds come from input signals
 // instead of parameters. Port 0 = lower limit (lo), port 1 = value (u), port 2
 // = upper limit (up); output is 1.0 when lo <= u <= up, else 0.0. The interval
 // is closed on the left/right per IntervalClosedLeft / IntervalClosedRight (both

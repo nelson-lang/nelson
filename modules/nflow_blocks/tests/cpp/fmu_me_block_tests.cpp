@@ -421,7 +421,7 @@ TEST_CASE("fmuMe joins the global continuous-state and zero-crossing layout")
     ensureHandlersRegistered();
     installMockMeFactory();
     Harness h;
-    BlockId integ = h.addBlock("i1", "integrator", 1, 1, json::object());
+    BlockId integ = h.addBlock("i1", "Integrator", 1, 1, json::object());
     BlockId fmu = h.addBlock("me1", nflow::kFmuMe, 0, 2, fmuMeParams());
     h.run(fmu, Phase::INIT);
 

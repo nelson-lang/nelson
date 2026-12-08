@@ -18,7 +18,7 @@
 #include <vector>
 #include "logic_blocks.hpp"
 //=============================================================================
-// switchCase: routes control to one of several action ports. The scalar input
+// SwitchCase: routes control to one of several action ports. The scalar input
 // is truncated toward zero to an integer and matched against CaseConditions (a
 // cell literal such as "{1, [7 9 4]}"); the first matching case drives its
 // output to 1.0 and every other output to 0.0. With ShowDefaultCase on, an

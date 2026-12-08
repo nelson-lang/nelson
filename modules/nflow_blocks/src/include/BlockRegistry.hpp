@@ -54,6 +54,12 @@ namespace NFlow {
         std::function<std::string(const std::string&)> wrap; // parenthesize an expression
         std::function<std::string(const std::string&)> sanitize; // sanitize a block id
         std::function<void(const std::string&)> line; // emit one step line (indent added)
+        // A numeric parameter as generated text: the field of a dashboard
+        // tunable bound to it, else its value as a literal. Set by the step
+        // emission of the generators; may be empty elsewhere (see codegenParam).
+        // The parameters an emitter reads this way are listed in
+        // BlockCodegenTemplate::tunableParams.
+        std::function<std::string(const std::string& name, double fallback)> param;
         // RK4 codegen. The generator sets these before invoking emitRk4 on a
         // continuous block: stateOffset is the
         // block's base index in the packed global continuous-state vector, rk4Op
@@ -150,6 +156,10 @@ namespace NFlow {
         BlockCodegenEmitFn emitStepTyped;
         // Native state emitter; takes precedence over `state` when set.
         BlockCodegenStateFn emitState;
+        // Parameters a native emitStep reads through BlockCodegenArgs::param, so
+        // a dashboard binding may tune them in generated code (for a declarative
+        // template, a {param:name} token says the same).
+        std::vector<std::string> tunableParams;
         // Native emitter for shared/grouped sections (typedefs, const tables and
         // helper functions), run in a deferred pass AFTER the state loop so their
         // byte order is grouped by type rather than interleaved by block. Blocks
@@ -195,7 +205,7 @@ namespace NFlow {
         instance();
 
         // Both language templates of one block, registered together so a
-        // C/Rust asymmetry cannot slip in (the historical fileSink bug class).
+        // C/Rust asymmetry cannot slip in (the historical ToFile bug class).
         struct BlockCodegenPair
         {
             BlockCodegenTemplate c;
@@ -348,6 +358,29 @@ namespace NFlow {
         struct Impl;
         Impl* impl_;
     };
+    //=============================================================================
+    // A numeric parameter as generated text through BlockCodegenArgs::param when
+    // the generator set it (dashboard tunables), else as a literal.
+    //=============================================================================
+    inline std::string
+    codegenParam(const BlockCodegenArgs& a, const std::string& name, double value, double fallback)
+    {
+        return a.param ? a.param(name, fallback) : a.fmt(value);
+    }
+    //=============================================================================
+    // Whether block `b` takes part in the topologically ordered ALGEBRAIC phase:
+    // its type registers ALGEBRAIC and, for a type whose feedthrough depends on
+    // its parameters (BlockMetadata::algebraicInstance), this instance asks for it.
+    //=============================================================================
+    inline bool
+    joinsAlgebraicPhase(const BlockRegistry& reg, const Block& b)
+    {
+        if (!reg.hasPhase(b.type, Phase::ALGEBRAIC)) {
+            return false;
+        }
+        const BlockMetadata meta = reg.metadataOf(b.type);
+        return !meta.algebraicInstance || meta.algebraicInstance(b);
+    }
     //=============================================================================
     // Built-in handler registration functions (called at startup).
     // Each is defined in the corresponding *Handlers.cpp file.

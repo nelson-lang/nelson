@@ -22,12 +22,12 @@ TEST_CASE("buildStateLayout assigns contiguous continuous-state offsets")
 {
     ensureHandlersRegistered();
     Harness h;
-    BlockId integ = h.addBlock("i1", "integrator", 1, 1, json::object());
+    BlockId integ = h.addBlock("i1", "Integrator", 1, 1, json::object());
     json tfParams;
     tfParams[nflow::kNum] = json::array({ 1.0 });
     tfParams[nflow::kDen] = json::array({ 1.0, 2.0, 3.0 });
-    BlockId tf = h.addBlock("t1", "tf", 1, 1, tfParams);
-    BlockId gain = h.addBlock("g1", "gain", 1, 1, json { { "gain", 2.0 } });
+    BlockId tf = h.addBlock("t1", "TransferFcn", 1, 1, tfParams);
+    BlockId gain = h.addBlock("g1", "Gain", 1, 1, json { { "gain", 2.0 } });
 
     StateLayout layout
         = buildStateLayout(h.blocks, h.blockState, BlockRegistry::instance(), h.variables);
@@ -48,7 +48,7 @@ TEST_CASE("buildStateLayout: only a limited integrator allocates zero-crossings"
         // Unbounded integrator (default params): no saturation surfaces, so the
         // global root layout of existing models is left unchanged.
         Harness h;
-        BlockId integ = h.addBlock("i1", "integrator", 1, 1, json::object());
+        BlockId integ = h.addBlock("i1", "Integrator", 1, 1, json::object());
         StateLayout layout
             = buildStateLayout(h.blocks, h.blockState, BlockRegistry::instance(), h.variables);
         CHECK(layout.totalZeroCrossings == 0);
@@ -59,7 +59,7 @@ TEST_CASE("buildStateLayout: only a limited integrator allocates zero-crossings"
         json p;
         p[nflow::kMin] = -1.0;
         p[nflow::kMax] = 1.0;
-        BlockId integ = h.addBlock("i1", "integrator", 1, 1, p);
+        BlockId integ = h.addBlock("i1", "Integrator", 1, 1, p);
         StateLayout layout
             = buildStateLayout(h.blocks, h.blockState, BlockRegistry::instance(), h.variables);
         CHECK(layout.totalZeroCrossings == 2);
@@ -72,19 +72,19 @@ TEST_CASE("A2.1: a subsystem's inner integrator is driven through the global sol
 {
     ensureHandlersRegistered();
     // Subsystem wrapping a single integrator: external input u -> integrator ->
-    // labelSink (external output y). Under the global solver its inner state must
+    // Outport (output y). Under the global solver its inner state must
     // join the global vector and its DERIVATIVE must write xdot = u.
     json spec = {
         { nflow::kBlocks,
             json::array({
-                // "u_in" is the external-input port (its output slot carries u);
-                // it feeds the integrator, whose output goes to the labelSink.
-                { { nflow::kId, "u_in" }, { nflow::kType, "constant" }, { nflow::kInputs, 0 },
-                    { nflow::kOutputs, 1 }, { nflow::kParams, { { nflow::kValue, 0.0 } } } },
-                { { nflow::kId, "int" }, { nflow::kType, "integrator" }, { nflow::kInputs, 1 },
+                // "u_in" is the Inport (its output slot carries u); it feeds
+                // the integrator, whose output goes to the Outport.
+                { { nflow::kId, "u_in" }, { nflow::kType, nflow::kInport }, { nflow::kInputs, 0 },
+                    { nflow::kOutputs, 1 }, { nflow::kParams, { { nflow::kPort, 1 } } } },
+                { { nflow::kId, "int" }, { nflow::kType, "Integrator" }, { nflow::kInputs, 1 },
                     { nflow::kOutputs, 1 }, { nflow::kParams, { { nflow::kInitial, 0.0 } } } },
-                { { nflow::kId, "out" }, { nflow::kType, nflow::kLabelSink }, { nflow::kInputs, 1 },
-                    { nflow::kOutputs, 1 }, { nflow::kParams, { { nflow::kGotoTag, "y" } } } },
+                { { nflow::kId, "out" }, { nflow::kType, nflow::kOutport }, { nflow::kInputs, 1 },
+                    { nflow::kOutputs, 1 }, { nflow::kParams, { { nflow::kPort, 1 } } } },
             }) },
         { nflow::kConnections,
             json::array({
@@ -93,14 +93,10 @@ TEST_CASE("A2.1: a subsystem's inner integrator is driven through the global sol
                 { { nflow::kFrom, "int" }, { nflow::kTo, "out" }, { nflow::kFromIndex, 0 },
                     { nflow::kToIndex, 0 } },
             }) },
-        { nflow::kExternalInputs,
-            json::array({ { { nflow::kId, "u_in" }, { nflow::kName, "u" } } }) },
-        { nflow::kExternalOutputs,
-            json::array({ { { nflow::kId, "out" }, { nflow::kName, "y" } } }) },
     };
 
     Harness h;
-    BlockId sub = h.addBlock("sub", "subsystem", 1, 1, { { nflow::kSubsystem, spec } });
+    BlockId sub = h.addBlock("sub", "SubSystem", 1, 1, { { nflow::kSubsystem, spec } });
     h.connect(h.addInput(3.0), sub);
     h.run(sub, Phase::INIT);
 
@@ -138,7 +134,7 @@ TEST_CASE("N0.1: fillDaeIds, per-state mask over whole-slice algebraicState")
     }
 
     Harness h;
-    BlockId integ = h.addBlock("i1", "integrator", 1, 1, json::object());
+    BlockId integ = h.addBlock("i1", "Integrator", 1, 1, json::object());
     BlockId mixed = h.addBlock("m1", "testMixedDae", 0, 0, json::object());
     BlockId cons = h.addBlock("c1", "constraint", 1, 1, json::object());
     StateLayout layout
@@ -167,12 +163,12 @@ TEST_CASE("N0.1: fillDaeIds recurses into a subsystem's inner constraint")
     json spec = {
         { nflow::kBlocks,
             json::array({
-                { { nflow::kId, "u_in" }, { nflow::kType, "constant" }, { nflow::kInputs, 0 },
-                    { nflow::kOutputs, 1 }, { nflow::kParams, { { nflow::kValue, 0.0 } } } },
+                { { nflow::kId, "u_in" }, { nflow::kType, nflow::kInport }, { nflow::kInputs, 0 },
+                    { nflow::kOutputs, 1 }, { nflow::kParams, { { nflow::kPort, 1 } } } },
                 { { nflow::kId, "cons" }, { nflow::kType, "constraint" }, { nflow::kInputs, 1 },
                     { nflow::kOutputs, 1 }, { nflow::kParams, json::object() } },
-                { { nflow::kId, "out" }, { nflow::kType, nflow::kLabelSink }, { nflow::kInputs, 1 },
-                    { nflow::kOutputs, 1 }, { nflow::kParams, { { nflow::kGotoTag, "y" } } } },
+                { { nflow::kId, "out" }, { nflow::kType, nflow::kOutport }, { nflow::kInputs, 1 },
+                    { nflow::kOutputs, 1 }, { nflow::kParams, { { nflow::kPort, 1 } } } },
             }) },
         { nflow::kConnections,
             json::array({
@@ -181,15 +177,11 @@ TEST_CASE("N0.1: fillDaeIds recurses into a subsystem's inner constraint")
                 { { nflow::kFrom, "cons" }, { nflow::kTo, "out" }, { nflow::kFromIndex, 0 },
                     { nflow::kToIndex, 0 } },
             }) },
-        { nflow::kExternalInputs,
-            json::array({ { { nflow::kId, "u_in" }, { nflow::kName, "u" } } }) },
-        { nflow::kExternalOutputs,
-            json::array({ { { nflow::kId, "out" }, { nflow::kName, "y" } } }) },
     };
 
     Harness h;
-    BlockId integ = h.addBlock("i1", "integrator", 1, 1, json::object());
-    BlockId sub = h.addBlock("sub", "subsystem", 1, 1, { { nflow::kSubsystem, spec } });
+    BlockId integ = h.addBlock("i1", "Integrator", 1, 1, json::object());
+    BlockId sub = h.addBlock("sub", "SubSystem", 1, 1, { { nflow::kSubsystem, spec } });
     h.connect(h.addInput(0.0), sub);
     h.run(sub, Phase::INIT);
 
@@ -209,7 +201,7 @@ TEST_CASE("integrator DERIVATIVE writes xdot = input")
 {
     ensureHandlersRegistered();
     Harness h;
-    BlockId integ = h.addBlock("b", "integrator", 1, 1, json::object());
+    BlockId integ = h.addBlock("b", "Integrator", 1, 1, json::object());
     h.connect(h.addInput(3.0), integ);
     h.blockState[integ].xOffset = 0;
     h.blockState[integ].xLength = 1;
@@ -239,7 +231,7 @@ TEST_CASE("stateSpace DERIVATIVE writes xdot = A*x + B*u")
 {
     ensureHandlersRegistered();
     Harness h;
-    BlockId ss = h.addBlock("b", "stateSpace", 1, 1,
+    BlockId ss = h.addBlock("b", "StateSpace", 1, 1,
         json { { nflow::kA, 2.0 }, { nflow::kB, 3.0 }, { nflow::kC, 1.0 }, { nflow::kD, 0.0 } });
     h.connect(h.addInput(4.0), ss);
     h.blockState[ss].xOffset = 0;

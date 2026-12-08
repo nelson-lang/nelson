@@ -7,7 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-// signalConversion: a pass-through that copies its input to its output
+// SignalConversion: a pass-through that copies its input to its output
 // unchanged. It marks an explicit signal-conversion point in a diagram (a
 // contiguous copy / signal specification boundary); the value is identical, so
 // it is a plain element-wise identity. Scalar or vector; C / Rust codegen.

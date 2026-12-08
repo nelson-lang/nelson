@@ -7,7 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-// multiportSwitch: route one of N data inputs to the output, selected by a
+// MultiPortSwitch: route one of N data inputs to the output, selected by a
 // control input. Input port 0 is the control; ports 1..N are the data ports.
 // The control is truncated to an integer and clamped to [1, N] (one-based); the
 // selected data input is copied to the output, element-wise. ALGEBRAIC
@@ -65,7 +65,7 @@ namespace NFlow {
         (void)b;
         (void)vars;
         if (inSigs.size() < 2) {
-            err = "multiportSwitch requires a control input and at least one data input";
+            err = "MultiPortSwitch requires a control input and at least one data input";
             return false;
         }
         int w = 1;
@@ -74,9 +74,9 @@ namespace NFlow {
         for (size_t k = 1; k < inSigs.size(); ++k) {
             w = std::max(w, inSigs[k].width());
             if (inSigs[k].type != dataType || inSigs[k].isComplex != isComplex) {
-                err = std::string("multiportSwitch data inputs mix signal types (")
+                err = std::string("MultiPortSwitch data inputs mix signal types (")
                     + sigTypeName(dataType) + " vs " + sigTypeName(inSigs[k].type)
-                    + "); insert a convert block";
+                    + "); insert a DataTypeConversion block";
                 return false;
             }
         }
@@ -92,11 +92,11 @@ namespace NFlow {
         BlockMetadata feedthrough;
         feedthrough.directFeedthrough = true;
         feedthrough.acceptsVectorInputs = true;
-        reg.registerHandler("multiportSwitch", handleMultiportSwitch, { Phase::ALGEBRAIC },
+        reg.registerHandler("MultiPortSwitch", handleMultiportSwitch, { Phase::ALGEBRAIC },
             "builtin.utility", feedthrough);
-        reg.setDimsMetadata("multiportSwitch", true, resolveMultiportSwitchDims);
-        reg.registerCodegen("multiportSwitch", "c", getCodeGenCMultiportSwitch());
-        reg.registerCodegen("multiportSwitch", "rust", getCodeGenRustMultiportSwitch());
+        reg.setDimsMetadata("MultiPortSwitch", true, resolveMultiportSwitchDims);
+        reg.registerCodegen("MultiPortSwitch", "c", getCodeGenCMultiportSwitch());
+        reg.registerCodegen("MultiPortSwitch", "rust", getCodeGenRustMultiportSwitch());
     }
     //=============================================================================
     namespace {

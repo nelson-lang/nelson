@@ -193,12 +193,10 @@ namespace NFlow {
                 }
             };
             if (st.xOffset >= 0) {
-                if (blocks[i].type == "tf") {
+                if (blocks[i].type == "TransferFcn") {
                     for (int k = 0; k < st.xLength && k < (int)st.tfState.size(); ++k) {
                         put(k, st.tfState[k]);
                     }
-                } else if (blocks[i].type == "pid") {
-                    put(0, st.pidIntegral);
                 } else if (!st.vec.empty()) {
                     for (int k = 0; k < st.xLength && k < (int)st.vec.size(); ++k) {
                         put(k, st.vec[k]);

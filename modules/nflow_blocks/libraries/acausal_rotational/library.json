@@ -47,6 +47,11 @@
       "defaultParams": {
         "k": 1
       },
+      "paramSpecs": {
+        "k": {
+          "kind": "expression"
+        }
+      },
       "icon": "EMF.svg",
       "render": {
         "type": "image",
@@ -76,6 +81,17 @@
         "J": 1,
         "phi0": 0,
         "w0": 0
+      },
+      "paramSpecs": {
+        "J": {
+          "kind": "expression"
+        },
+        "phi0": {
+          "kind": "expression"
+        },
+        "w0": {
+          "kind": "expression"
+        }
       },
       "icon": "Inertia.svg",
       "render": {
@@ -112,6 +128,11 @@
       "defaultParams": {
         "c": 1
       },
+      "paramSpecs": {
+        "c": {
+          "kind": "expression"
+        }
+      },
       "icon": "RotSpring.svg",
       "render": {
         "type": "image",
@@ -146,6 +167,11 @@
       "outputs": [],
       "defaultParams": {
         "d": 1
+      },
+      "paramSpecs": {
+        "d": {
+          "kind": "expression"
+        }
       },
       "icon": "RotDamper.svg",
       "render": {
@@ -183,6 +209,14 @@
         "c": 1,
         "b": 0
       },
+      "paramSpecs": {
+        "c": {
+          "kind": "expression"
+        },
+        "b": {
+          "kind": "expression"
+        }
+      },
       "icon": "ElastoBacklash.svg",
       "render": {
         "type": "image",
@@ -219,6 +253,14 @@
         "c": 1,
         "d": 1
       },
+      "paramSpecs": {
+        "c": {
+          "kind": "expression"
+        },
+        "d": {
+          "kind": "expression"
+        }
+      },
       "icon": "RotSpringDamper.svg",
       "render": {
         "type": "image",
@@ -254,6 +296,11 @@
       "defaultParams": {
         "w_eps": 0.001
       },
+      "paramSpecs": {
+        "w_eps": {
+          "kind": "expression"
+        }
+      },
       "icon": "RotBrake.svg",
       "render": {
         "type": "image",
@@ -283,6 +330,14 @@
         "tau_c": 1,
         "w_eps": 0.001
       },
+      "paramSpecs": {
+        "tau_c": {
+          "kind": "expression"
+        },
+        "w_eps": {
+          "kind": "expression"
+        }
+      },
       "icon": "BearingFriction.svg",
       "render": {
         "type": "image",
@@ -311,6 +366,11 @@
       "defaultParams": {
         "d": 1
       },
+      "paramSpecs": {
+        "d": {
+          "kind": "expression"
+        }
+      },
       "icon": "LinearSpeedDependentTorque.svg",
       "render": {
         "type": "image",
@@ -338,6 +398,11 @@
       "outputs": [],
       "defaultParams": {
         "d": 1
+      },
+      "paramSpecs": {
+        "d": {
+          "kind": "expression"
+        }
       },
       "icon": "QuadraticSpeedDependentTorque.svg",
       "render": {
@@ -375,6 +440,14 @@
         "d": 100,
         "w_eps": 0.001
       },
+      "paramSpecs": {
+        "d": {
+          "kind": "expression"
+        },
+        "w_eps": {
+          "kind": "expression"
+        }
+      },
       "icon": "Freewheel.svg",
       "render": {
         "type": "image",
@@ -411,6 +484,14 @@
         "tau_max": 1,
         "w_eps": 0.001
       },
+      "paramSpecs": {
+        "tau_max": {
+          "kind": "expression"
+        },
+        "w_eps": {
+          "kind": "expression"
+        }
+      },
       "icon": "Clutch.svg",
       "render": {
         "type": "image",
@@ -438,6 +519,11 @@
       "outputs": [],
       "defaultParams": {
         "phi0": 0
+      },
+      "paramSpecs": {
+        "phi0": {
+          "kind": "expression"
+        }
       },
       "icon": "RotFixed.svg",
       "render": {
@@ -474,6 +560,11 @@
       "defaultParams": {
         "ratio": 1
       },
+      "paramSpecs": {
+        "ratio": {
+          "kind": "expression"
+        }
+      },
       "icon": "IdealGear.svg",
       "render": {
         "type": "image",
@@ -507,6 +598,7 @@
       ],
       "outputs": [],
       "defaultParams": {},
+      "paramSpecs": {},
       "icon": "Torque.svg",
       "render": {
         "type": "image",
@@ -547,6 +639,7 @@
       ],
       "outputs": [],
       "defaultParams": {},
+      "paramSpecs": {},
       "icon": "Torque2.svg",
       "render": {
         "type": "image",
@@ -574,6 +667,11 @@
       "outputs": [],
       "defaultParams": {
         "tau": 0
+      },
+      "paramSpecs": {
+        "tau": {
+          "kind": "expression"
+        }
       },
       "icon": "ConstantTorque.svg",
       "render": {
@@ -605,6 +703,17 @@
         "Frequency": 1,
         "Phase": 0
       },
+      "paramSpecs": {
+        "Amplitude": {
+          "kind": "expression"
+        },
+        "Frequency": {
+          "kind": "expression"
+        },
+        "Phase": {
+          "kind": "expression"
+        }
+      },
       "icon": "SineTorque.svg",
       "render": {
         "type": "image",
@@ -633,6 +742,14 @@
       "defaultParams": {
         "Slope": 1,
         "StartTime": 0
+      },
+      "paramSpecs": {
+        "Slope": {
+          "kind": "expression"
+        },
+        "StartTime": {
+          "kind": "expression"
+        }
       },
       "icon": "RampTorque.svg",
       "render": {
@@ -665,6 +782,20 @@
         "Damping": 0.5,
         "Phase": 0
       },
+      "paramSpecs": {
+        "Amplitude": {
+          "kind": "expression"
+        },
+        "Frequency": {
+          "kind": "expression"
+        },
+        "Damping": {
+          "kind": "expression"
+        },
+        "Phase": {
+          "kind": "expression"
+        }
+      },
       "icon": "ExpSineTorque.svg",
       "render": {
         "type": "image",
@@ -696,6 +827,23 @@
         "Width": 0.3,
         "Falling": 0.2,
         "Period": 1
+      },
+      "paramSpecs": {
+        "Amplitude": {
+          "kind": "expression"
+        },
+        "Rising": {
+          "kind": "expression"
+        },
+        "Width": {
+          "kind": "expression"
+        },
+        "Falling": {
+          "kind": "expression"
+        },
+        "Period": {
+          "kind": "expression"
+        }
       },
       "icon": "TrapezoidTorque.svg",
       "render": {
@@ -733,6 +881,14 @@
         "phi0": 0,
         "w0": 0
       },
+      "paramSpecs": {
+        "phi0": {
+          "kind": "expression"
+        },
+        "w0": {
+          "kind": "expression"
+        }
+      },
       "icon": "RotAccelerate.svg",
       "render": {
         "type": "image",
@@ -768,6 +924,11 @@
       "defaultParams": {
         "phi0": 0
       },
+      "paramSpecs": {
+        "phi0": {
+          "kind": "expression"
+        }
+      },
       "icon": "RotSpeed.svg",
       "render": {
         "type": "image",
@@ -796,6 +957,14 @@
       "defaultParams": {
         "w": 1,
         "phi0": 0
+      },
+      "paramSpecs": {
+        "w": {
+          "kind": "expression"
+        },
+        "phi0": {
+          "kind": "expression"
+        }
       },
       "icon": "ConstantRotSpeed.svg",
       "render": {
@@ -830,6 +999,7 @@
         }
       ],
       "defaultParams": {},
+      "paramSpecs": {},
       "icon": "AngleSensor.svg",
       "render": {
         "type": "image",
@@ -863,6 +1033,7 @@
         }
       ],
       "defaultParams": {},
+      "paramSpecs": {},
       "icon": "RotSpeedSensor.svg",
       "render": {
         "type": "image",
@@ -903,6 +1074,7 @@
         }
       ],
       "defaultParams": {},
+      "paramSpecs": {},
       "icon": "RelAngleSensor.svg",
       "render": {
         "type": "image",
@@ -943,6 +1115,7 @@
         }
       ],
       "defaultParams": {},
+      "paramSpecs": {},
       "icon": "RelRotSpeedSensor.svg",
       "render": {
         "type": "image",

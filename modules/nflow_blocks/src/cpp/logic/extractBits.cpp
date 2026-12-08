@@ -7,7 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-// extractBits: extracts a contiguous range of NumBitsToExtract bits starting at
+// ExtractBits: extracts a contiguous range of NumBitsToExtract bits starting at
 // bit StartBit (0-based, LSB) from the (integer-valued) input, right-aligned in
 // the output (Extract Bits, range form): out = (x >> StartBit) & ((1 <<
 // NumBitsToExtract) - 1). Input values are reinterpreted as NumBits-wide

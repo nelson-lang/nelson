@@ -7,8 +7,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-// Complex conversion blocks: realImagToComplex, complexToRealImag,
-// magnitudeAngleToComplex, complexToMagnitudeAngle, conjugate. Element-wise;
+// Complex conversion blocks: RealImagToComplex, ComplexToRealImag,
+// MagnitudeAngleToComplex, ComplexToMagnitudeAngle. Element-wise;
 // complexity of the outputs is fixed by forcesComplexOut metadata (the
 // two-output extractors write both ports directly, demux-style).
 //=============================================================================
@@ -101,52 +101,33 @@ namespace NFlow {
         });
     }
     //=============================================================================
-    static bool
-    handleConjugate(SimCtx& ctx, const Block& b, Phase phase)
-    {
-        if (phase != Phase::ALGEBRAIC) {
-            return false;
-        }
-        SigView u = getInputSig(ctx, b.nid, 0);
-        if (complexOutPort(ctx, b.nid)) {
-            return emitElementwiseComplex(
-                ctx, b.nid, [&](int i) { return std::conj(sigAtC(u, i)); });
-        }
-        // Real input: conj is the identity.
-        return emitElementwise(ctx, b.nid, [&](int i) { return sigAt(u, i); });
-    }
-    //=============================================================================
     void
     registerComplexHandlers(BlockRegistry& reg)
     {
         BlockMetadata feedthrough;
         feedthrough.directFeedthrough = true;
-        reg.registerHandler("realImagToComplex", handleRealImagToComplex, { Phase::ALGEBRAIC },
+        reg.registerHandler("RealImagToComplex", handleRealImagToComplex, { Phase::ALGEBRAIC },
             "builtin.math", feedthrough);
-        reg.registerHandler("complexToRealImag", handleComplexToRealImag, { Phase::ALGEBRAIC },
+        reg.registerHandler("ComplexToRealImag", handleComplexToRealImag, { Phase::ALGEBRAIC },
             "builtin.math", feedthrough);
-        reg.registerHandler("magnitudeAngleToComplex", handleMagnitudeAngleToComplex,
+        reg.registerHandler("MagnitudeAngleToComplex", handleMagnitudeAngleToComplex,
             { Phase::ALGEBRAIC }, "builtin.math", feedthrough);
-        reg.registerHandler("complexToMagnitudeAngle", handleComplexToMagnitudeAngle,
+        reg.registerHandler("ComplexToMagnitudeAngle", handleComplexToMagnitudeAngle,
             { Phase::ALGEBRAIC }, "builtin.math", feedthrough);
-        reg.registerHandler(
-            "conjugate", handleConjugate, { Phase::ALGEBRAIC }, "builtin.math", feedthrough);
 
         // Width-generalized, default dims rule (outputs adopt the input
         // shape; the two-output extractors get it on both ports).
-        for (const char* t : { "realImagToComplex", "complexToRealImag", "magnitudeAngleToComplex",
-                 "complexToMagnitudeAngle", "conjugate" }) {
+        for (const char* t : { "RealImagToComplex", "ComplexToRealImag", "MagnitudeAngleToComplex",
+                 "ComplexToMagnitudeAngle" }) {
             reg.setDimsMetadata(t, true);
         }
         // Complexity contracts:
         // - builders emit complex from real parts;
         // - extractors consume complex, emit real;
-        // - conjugate passes complexity through (real conj == identity).
-        reg.setComplexSupport("realImagToComplex", false, 1);
-        reg.setComplexSupport("magnitudeAngleToComplex", false, 1);
-        reg.setComplexSupport("complexToRealImag", true, 0);
-        reg.setComplexSupport("complexToMagnitudeAngle", true, 0);
-        reg.setComplexSupport("conjugate", true, -1);
+        reg.setComplexSupport("RealImagToComplex", false, 1);
+        reg.setComplexSupport("MagnitudeAngleToComplex", false, 1);
+        reg.setComplexSupport("ComplexToRealImag", true, 0);
+        reg.setComplexSupport("ComplexToMagnitudeAngle", true, 0);
     }
     //=============================================================================
 } // namespace NFlow

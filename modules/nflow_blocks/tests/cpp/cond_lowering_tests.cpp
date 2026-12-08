@@ -157,19 +157,19 @@ TEST_CASE("crossingCount mirrors the runtime's surface rules")
         return t.crossingCount(a);
     };
     // switch: always one surface (control - threshold).
-    CHECK(countOf("switch", nlohmann::json::object()) == 1);
-    // deadZone: the two zone edges.
-    CHECK(countOf("deadZone", { { "Start", -1.0 }, { "End", 1.0 } }) == 2);
+    CHECK(countOf("Switch", nlohmann::json::object()) == 1);
+    // DeadZone: the two zone edges.
+    CHECK(countOf("DeadZone", { { "Start", -1.0 }, { "End", 1.0 } }) == 2);
     // saturation: 2 when any bound is finite, none when both are infinite.
-    CHECK(countOf("saturation", { { "LowerLimit", -1.0 }, { "UpperLimit", 1.0 } }) == 2);
-    CHECK(countOf("saturation", nlohmann::json::object()) == 0);
+    CHECK(countOf("Saturate", { { "LowerLimit", -1.0 }, { "UpperLimit", 1.0 } }) == 2);
+    CHECK(countOf("Saturate", nlohmann::json::object()) == 0);
     // integrator: bounded -> 2, unbounded -> 0 (the runtime's rule).
     CHECK(
-        countOf("integrator", { { "LowerSaturationLimit", 0.0 }, { "UpperSaturationLimit", 1.35 } })
+        countOf("Integrator", { { "LowerSaturationLimit", 0.0 }, { "UpperSaturationLimit", 1.35 } })
         == 2);
-    CHECK(countOf("integrator", nlohmann::json::object()) == 0);
+    CHECK(countOf("Integrator", nlohmann::json::object()) == 0);
     // step: the t - Time discontinuity surface.
-    CHECK(countOf("step", { { "Time", 0.37 } }) == 1);
+    CHECK(countOf("Step", { { "Time", 0.37 } }) == 1);
 }
 //=============================================================================
 TEST_CASE("codegen registrations are language-symmetric")

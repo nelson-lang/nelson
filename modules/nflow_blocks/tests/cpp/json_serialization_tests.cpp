@@ -64,7 +64,7 @@ TEST_CASE("simulation JSON numbers ignore the process numeric locale")
 
     Block scope;
     scope.id = "scope";
-    scope.type = "scope";
+    scope.type = "Scope";
     scope.nid = 0;
     scope.inputs = 1;
 

@@ -89,7 +89,7 @@ namespace NFlow {
     //                           the next delta serializes [lastPublishedSample,
     //                           time.size()), so each sample is serialized at
     //                           most once across the whole run;
-    //   - dashboardPublishedLen: per-block (nid-indexed) count of dashboardScope
+    //   - dashboardPublishedLen: per-block (nid-indexed) count of DashboardScope
     //                           samples already published, giving dashboard
     //                           streams the same at-most-once guarantee.
     struct ProgressDeltaSession

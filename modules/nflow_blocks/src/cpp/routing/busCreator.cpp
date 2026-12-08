@@ -7,7 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-// busCreator: group input signals (or nested buses) into one bus. The output
+// BusCreator: group input signals (or nested buses) into one bus. The output
 // port owns a packed contiguous region; member p starts at the sum of the
 // widths of members 0..p-1 (the registry layout mirrors the port order), so
 // the runtime copy needs no registry lookup. All storage lanes are

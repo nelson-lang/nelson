@@ -28,7 +28,7 @@ Nelson::NFlow::handleCompareToConstant(SimCtx& ctx, const Block& b, Phase phase)
     }
     nflow::BlockDescriptor bd(b, ctx.variables);
     const double cst = bd.paramDouble(nflow::kConst, 0.0);
-    const std::string op = operatorParam(b, nflow::kRelop, nflow::kGe);
+    const std::string op = operatorParam(b, nflow::kRelop, nflow::kRelopGe);
     SigView u = getInputSig(ctx, b.nid, 0);
     if (u.idata) {
         const long long icst = quantizeDoubleToI64(cst, u.type);
@@ -47,28 +47,16 @@ Nelson::NFlow::getCodeGenCCompareToConstant()
     // The comparison operator comes from the operator parameter: native emitter.
     t.emitStep = [](const BlockCodegenArgs& a) {
         nflow::BlockDescriptor bd(*a.block, *a.variables);
-        std::string op = nflow::jstr(*asJson(a.params), nflow::kRelop, nflow::kGe);
+        std::string op = nflow::jstr(*asJson(a.params), nflow::kRelop, nflow::kRelopGe);
         std::string lhs = a.in[0];
         std::string rhs = a.fmt(bd.paramDouble(nflow::kConst, 0.0));
         std::string cmp;
-        if (op == "gt" || op == ">") {
-            cmp = lhs + " > " + rhs;
-        } else if (op == "le" || op == "<=") {
-            cmp = lhs + " <= " + rhs;
-        } else if (op == "lt" || op == "<") {
-            cmp = lhs + " < " + rhs;
-        } else if (op == "eq" || op == "==") {
-            cmp = lhs + " == " + rhs;
-        } else if (op == "ne" || op == "!=" || op == "~=") {
-            cmp = lhs + " != " + rhs;
-        } else {
-            cmp = lhs + " >= " + rhs;
-        }
+        cmp = lhs + " " + codegenCompareToken(op) + " " + rhs;
         a.line("out_" + a.id + " = (" + cmp + ") ? 1.0 : 0.0;");
     };
     t.emitStepTyped = [](const BlockCodegenArgs& a) {
         nflow::BlockDescriptor bd(*a.block, *a.variables);
-        const std::string op = nflow::jstr(*asJson(a.params), nflow::kRelop, nflow::kGe);
+        const std::string op = nflow::jstr(*asJson(a.params), nflow::kRelop, nflow::kRelopGe);
         const std::string srcName = a.inTypes.empty() ? "double" : a.inTypes[0];
         const bool uns = codegenIsU64(srcName);
         const long long k = quantizeDoubleToI64(
@@ -84,28 +72,16 @@ Nelson::NFlow::getCodeGenRustCompareToConstant()
     BlockCodegenTemplate t;
     t.emitStep = [](const BlockCodegenArgs& a) {
         nflow::BlockDescriptor bd(*a.block, *a.variables);
-        std::string op = nflow::jstr(*asJson(a.params), nflow::kRelop, nflow::kGe);
+        std::string op = nflow::jstr(*asJson(a.params), nflow::kRelop, nflow::kRelopGe);
         std::string lhs = a.in[0];
         std::string rhs = a.fmt(bd.paramDouble(nflow::kConst, 0.0));
         std::string cmp;
-        if (op == "gt" || op == ">") {
-            cmp = lhs + " > " + rhs;
-        } else if (op == "le" || op == "<=") {
-            cmp = lhs + " <= " + rhs;
-        } else if (op == "lt" || op == "<") {
-            cmp = lhs + " < " + rhs;
-        } else if (op == "eq" || op == "==") {
-            cmp = lhs + " == " + rhs;
-        } else if (op == "ne" || op == "!=" || op == "~=") {
-            cmp = lhs + " != " + rhs;
-        } else {
-            cmp = lhs + " >= " + rhs;
-        }
+        cmp = lhs + " " + codegenCompareToken(op) + " " + rhs;
         a.line("out_" + a.id + " = if " + cmp + " { 1.0_f64 } else { 0.0_f64 };");
     };
     t.emitStepTyped = [](const BlockCodegenArgs& a) {
         nflow::BlockDescriptor bd(*a.block, *a.variables);
-        const std::string op = nflow::jstr(*asJson(a.params), nflow::kRelop, nflow::kGe);
+        const std::string op = nflow::jstr(*asJson(a.params), nflow::kRelop, nflow::kRelopGe);
         const std::string srcName = a.inTypes.empty() ? "double" : a.inTypes[0];
         const bool uns = codegenIsU64(srcName);
         const long long k = quantizeDoubleToI64(

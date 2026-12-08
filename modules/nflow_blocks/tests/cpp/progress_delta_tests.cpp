@@ -13,7 +13,7 @@
 //   - concatenating every delta reconstructs the final series exactly, with no
 //     overlap and no gap;
 //   - numbers are locale-independent; NaN/inf follow the final-result policy;
-//   - display carries only its latest value; toWorkspace never appears.
+//   - display carries only its latest value; ToWorkspace never appears.
 //=============================================================================
 #include "test_helpers.hpp"
 #include "NFlowCodegenHelpers.hpp"
@@ -117,7 +117,7 @@ TEST_CASE("progress scheduler: simulated 10 Hz cadence over one second")
 TEST_CASE("progress delta: concatenated deltas reconstruct the final series exactly")
 {
     // A scope with two series over 10 samples, published in uneven windows.
-    std::vector<Block> blocks { makeBlock("scope1", "scope", 0, 2) };
+    std::vector<Block> blocks { makeBlock("scope1", "Scope", 0, 2) };
     std::vector<BlockState> states(1);
     std::vector<double> time;
     states[0].scopeSeries.assign(2, {});
@@ -142,7 +142,7 @@ TEST_CASE("progress delta: concatenated deltas reconstruct the final series exac
         CHECK(parsed["fromSample"] == cuts[w]);
         CHECK(parsed["toSample"] == cuts[w + 1]);
         const auto& sc = parsed["scopes"][0];
-        CHECK(sc["type"] == "scope");
+        CHECK(sc["type"] == "Scope");
         for (const auto& v : sc["timesDelta"]) {
             gotTimes.push_back(v.get<double>());
         }
@@ -174,7 +174,7 @@ TEST_CASE("progress delta: concatenated deltas reconstruct the final series exac
 //=============================================================================
 TEST_CASE("progress delta: empty window is a progress-only frame")
 {
-    std::vector<Block> blocks { makeBlock("scope1", "scope", 0, 1) };
+    std::vector<Block> blocks { makeBlock("scope1", "Scope", 0, 1) };
     std::vector<BlockState> states(1);
     states[0].scopeSeries = { { 1.0, 2.0 } };
     const std::vector<double> time { 0.0, 0.1 };
@@ -221,8 +221,8 @@ TEST_CASE("progress delta: xy and xyz scopes carry parallel delta arrays")
 //=============================================================================
 TEST_CASE("progress delta: display carries only its latest value; toWorkspace is absent")
 {
-    std::vector<Block> blocks { makeBlock("disp", "display", 0, 1),
-        makeBlock("tw", "toWorkspace", 1, 1) };
+    std::vector<Block> blocks { makeBlock("disp", "Display", 0, 1),
+        makeBlock("tw", "ToWorkspace", 1, 1) };
     std::vector<BlockState> states(2);
     states[0].scalar = 42.5;
     states[1].scopeSeries = { { 1.0, 2.0, 3.0 } };
@@ -233,7 +233,7 @@ TEST_CASE("progress delta: display carries only its latest value; toWorkspace is
     const json parsed = json::parse(
         buildProgressJson(3, 1.0, 0.2, 0, 3, time, blocks, states, inputIds, nullptr));
     REQUIRE(parsed["scopes"].size() == 1);
-    CHECK(parsed["scopes"][0]["type"] == "display");
+    CHECK(parsed["scopes"][0]["type"] == "Display");
     CHECK(parsed["scopes"][0]["value"] == doctest::Approx(42.5));
 }
 //=============================================================================
@@ -247,7 +247,7 @@ TEST_CASE("progress delta: numbers ignore the process numeric locale")
         }
     }
 
-    std::vector<Block> blocks { makeBlock("scope1", "scope", 0, 1) };
+    std::vector<Block> blocks { makeBlock("scope1", "Scope", 0, 1) };
     std::vector<BlockState> states(1);
     states[0].scopeSeries = { { 0.005, 0.25 } };
     const std::vector<double> time { 0.005, 0.05 };
@@ -271,7 +271,7 @@ TEST_CASE("progress delta: numbers ignore the process numeric locale")
 //=============================================================================
 TEST_CASE("progress delta: NaN and infinities follow the final-result policy")
 {
-    std::vector<Block> blocks { makeBlock("scope1", "scope", 0, 1) };
+    std::vector<Block> blocks { makeBlock("scope1", "Scope", 0, 1) };
     std::vector<BlockState> states(1);
     const double nan = std::numeric_limits<double>::quiet_NaN();
     const double inf = std::numeric_limits<double>::infinity();
@@ -289,7 +289,7 @@ TEST_CASE("progress delta: NaN and infinities follow the final-result policy")
 //=============================================================================
 TEST_CASE("progress delta: window clamped to the recorded samples")
 {
-    std::vector<Block> blocks { makeBlock("scope1", "scope", 0, 1) };
+    std::vector<Block> blocks { makeBlock("scope1", "Scope", 0, 1) };
     std::vector<BlockState> states(1);
     states[0].scopeSeries = { { 1.0, 2.0 } };
     const std::vector<double> time { 0.0, 0.1 };
@@ -305,7 +305,7 @@ TEST_CASE("progress delta: window clamped to the recorded samples")
 TEST_CASE("progress delta: series shorter than the time vector are clamped per series")
 {
     // A disconnected/width-mismatched scope may hold fewer samples than time.
-    std::vector<Block> blocks { makeBlock("scope1", "scope", 0, 1) };
+    std::vector<Block> blocks { makeBlock("scope1", "Scope", 0, 1) };
     std::vector<BlockState> states(1);
     states[0].scopeSeries = { { 1.0 } };
     const std::vector<double> time { 0.0, 0.1, 0.2 };
@@ -319,7 +319,7 @@ TEST_CASE("progress delta: series shorter than the time vector are clamped per s
 //=============================================================================
 TEST_CASE("progress delta: dashboardScope stream is delta-encoded per block")
 {
-    std::vector<Block> blocks { makeBlock("dash", "dashboardScope", 0, 1) };
+    std::vector<Block> blocks { makeBlock("dash", "DashboardScope", 0, 1) };
     std::vector<BlockState> states(1);
     states[0].scalar2 = 1.0;
     states[0].scopeSeries = { { 1.0, 2.0, 3.0, 4.0 } };
@@ -350,7 +350,7 @@ TEST_CASE("progress delta: dashboardScope stream is delta-encoded per block")
 //=============================================================================
 TEST_CASE("final result: dashboardScope stream is bounded to its TimeSpan window")
 {
-    Block dash = makeBlock("dash", "dashboardScope", 0, 1);
+    Block dash = makeBlock("dash", "DashboardScope", 0, 1);
     asJson(dash.params) = json { { "TimeSpan", 2.0 } };
     std::vector<Block> blocks { dash };
     std::vector<BlockState> states(1);

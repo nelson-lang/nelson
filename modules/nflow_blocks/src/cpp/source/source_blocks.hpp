@@ -23,12 +23,33 @@ namespace NFlow {
     handleEnumeratedConstant(SimCtx& ctx, const Block& b, Phase phase);
     bool
     handleStep(SimCtx& ctx, const Block& b, Phase phase);
+    // The instant a Step switches from Before to After: Time, or the first
+    // sample hit at or after it (inf: never, the step is sampled once).
+    double
+    stepSwitchInstant(const nflow::BlockDescriptor& bd, double tStart);
     bool
     handleRamp(SimCtx& ctx, const Block& b, Phase phase);
     bool
     handleImpulse(SimCtx& ctx, const Block& b, Phase phase);
     bool
     handleSine(SimCtx& ctx, const Block& b, Phase phase);
+    // DiscretePulseGenerator (periodic.cpp): its parameters and its output at
+    // time t (tStart: the start of the run, dt: the model step).
+    struct PulseParams
+    {
+        double amp = 1.0;
+        double period = 1.0;
+        double width = 50.0; // percent of the period (time based) or samples
+        double start = 0.0;
+        double offset = 0.0;
+        double phaseDelay = 0.0; // seconds (time based) or samples
+        double ts = 0.0; // SampleTime as written
+        bool sampleBased = false;
+    };
+    PulseParams
+    readPulse(const nflow::BlockDescriptor& bd, std::string& error);
+    double
+    pulseValue(const PulseParams& p, double t, double tStart, double dt);
     bool
     handleChirp(SimCtx& ctx, const Block& b, Phase phase);
     bool

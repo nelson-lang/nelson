@@ -7,7 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-// repeatingSequenceStair: a periodic staircase source (Repeating Sequence
+// RepeatingSequenceStair: a periodic staircase source (Repeating Sequence
 // Stair). Steps through the OutValues vector one entry per sample, holding each
 // value for a step, and repeats from the start once the end is reached. No
 // input; scalar output. If OutValues is empty the output is 0.

@@ -13,9 +13,9 @@
   "builtin": true,
   "blocks": [
     {
-      "type": "constant",
+      "type": "Constant",
       "label": "Constant",
-      "icon": "constant.svg",
+      "icon": "Constant.svg",
       "phases": [
         "OUTPUT"
       ],
@@ -33,6 +33,31 @@
         "Value": 1,
         "OutDataType": "double"
       },
+      "paramSpecs": {
+        "Value": {
+          "kind": "expression"
+        },
+        "OutDataType": {
+          "kind": "enum",
+          "values": [
+            "double",
+            "single",
+            "float",
+            "int8",
+            "uint8",
+            "int16",
+            "uint16",
+            "int32",
+            "uint32",
+            "int64",
+            "uint64",
+            "boolean",
+            "logical",
+            "bool",
+            ""
+          ]
+        }
+      },
       "render": {
         "type": "math",
         "bodyClass": "nf-block",
@@ -41,9 +66,9 @@
       }
     },
     {
-      "type": "step",
+      "type": "Step",
       "label": "Step",
-      "icon": "step.svg",
+      "icon": "Step.svg",
       "phases": [
         "OUTPUT"
       ],
@@ -58,17 +83,34 @@
         }
       ],
       "defaultParams": {
-        "Time": 0
+        "Time": 0,
+        "Before": 0,
+        "After": 1,
+        "SampleTime": 0
+      },
+      "paramSpecs": {
+        "Time": {
+          "kind": "expression"
+        },
+        "Before": {
+          "kind": "expression"
+        },
+        "After": {
+          "kind": "expression"
+        },
+        "SampleTime": {
+          "kind": "expression"
+        }
       },
       "render": {
         "type": "image",
-        "src": "step.svg"
+        "src": "Step.svg"
       }
     },
     {
-      "type": "ramp",
+      "type": "Ramp",
       "label": "Ramp",
-      "icon": "ramp.svg",
+      "icon": "Ramp.svg",
       "phases": [
         "OUTPUT"
       ],
@@ -86,15 +128,23 @@
         "slope": 1,
         "start": 0
       },
+      "paramSpecs": {
+        "slope": {
+          "kind": "expression"
+        },
+        "start": {
+          "kind": "expression"
+        }
+      },
       "render": {
         "type": "image",
-        "src": "ramp.svg"
+        "src": "Ramp.svg"
       }
     },
     {
-      "type": "counterFreeRunning",
+      "type": "CounterFree-Running",
       "label": "Counter Free-Running",
-      "icon": "counterFreeRunning.svg",
+      "icon": "CounterFree-Running.svg",
       "phases": [
         "INIT",
         "OUTPUT",
@@ -113,15 +163,20 @@
       "defaultParams": {
         "NumBits": 16
       },
+      "paramSpecs": {
+        "NumBits": {
+          "kind": "expression"
+        }
+      },
       "render": {
         "type": "image",
-        "src": "counterFreeRunning.svg"
+        "src": "CounterFree-Running.svg"
       }
     },
     {
-      "type": "counterLimited",
+      "type": "CounterLimited",
       "label": "Counter Limited",
-      "icon": "counterLimited.svg",
+      "icon": "CounterLimited.svg",
       "phases": [
         "INIT",
         "OUTPUT",
@@ -140,15 +195,20 @@
       "defaultParams": {
         "UpperLimit": 7
       },
+      "paramSpecs": {
+        "UpperLimit": {
+          "kind": "expression"
+        }
+      },
       "render": {
         "type": "image",
-        "src": "counterLimited.svg"
+        "src": "CounterLimited.svg"
       }
     },
     {
-      "type": "repeatingSequenceStair",
+      "type": "RepeatingSequenceStair",
       "label": "Repeating Sequence Stair",
-      "icon": "repeatingSequenceStair.svg",
+      "icon": "RepeatingSequenceStair.svg",
       "phases": [
         "INIT",
         "OUTPUT",
@@ -174,15 +234,20 @@
           1
         ]
       },
+      "paramSpecs": {
+        "OutValues": {
+          "kind": "expression"
+        }
+      },
       "render": {
         "type": "image",
-        "src": "repeatingSequenceStair.svg"
+        "src": "RepeatingSequenceStair.svg"
       }
     },
     {
-      "type": "repeatingSequenceInterpolated",
+      "type": "RepeatingSequenceInterpolated",
       "label": "Repeating Sequence Interpolated",
-      "icon": "repeatingSequenceInterpolated.svg",
+      "icon": "RepeatingSequenceInterpolated.svg",
       "phases": [
         "OUTPUT"
       ],
@@ -208,15 +273,23 @@
           0
         ]
       },
+      "paramSpecs": {
+        "TimeValues": {
+          "kind": "expression"
+        },
+        "OutValues": {
+          "kind": "expression"
+        }
+      },
       "render": {
         "type": "image",
-        "src": "repeatingSequenceInterpolated.svg"
+        "src": "RepeatingSequenceInterpolated.svg"
       }
     },
     {
-      "type": "signalGenerator",
+      "type": "SignalGenerator",
       "label": "Signal Generator",
-      "icon": "signalGenerator.svg",
+      "icon": "SignalGenerator.svg",
       "phases": [
         "OUTPUT"
       ],
@@ -236,15 +309,38 @@
         "Frequency": 1,
         "Units": "rad/sec"
       },
+      "paramSpecs": {
+        "Waveform": {
+          "kind": "enum",
+          "values": [
+            "sine",
+            "square",
+            "sawtooth"
+          ]
+        },
+        "Amplitude": {
+          "kind": "expression"
+        },
+        "Frequency": {
+          "kind": "expression"
+        },
+        "Units": {
+          "kind": "enum",
+          "values": [
+            "rad/sec",
+            "Hertz"
+          ]
+        }
+      },
       "render": {
         "type": "image",
-        "src": "signalGenerator.svg"
+        "src": "SignalGenerator.svg"
       }
     },
     {
-      "type": "pulse",
+      "type": "DiscretePulseGenerator",
       "label": "Pulse Generator",
-      "icon": "pulse.svg",
+      "icon": "DiscretePulseGenerator.svg",
       "phases": [
         "OUTPUT"
       ],
@@ -263,11 +359,44 @@
         "Period": 1,
         "Width": 50,
         "StartTime": 0,
-        "Offset": 0
+        "Offset": 0,
+        "PulseType": "Time based",
+        "PhaseDelay": 0,
+        "SampleTime": 0
+      },
+      "paramSpecs": {
+        "Amplitude": {
+          "kind": "expression"
+        },
+        "Period": {
+          "kind": "expression"
+        },
+        "Width": {
+          "kind": "expression"
+        },
+        "StartTime": {
+          "kind": "expression"
+        },
+        "Offset": {
+          "kind": "expression"
+        },
+        "PulseType": {
+          "kind": "enum",
+          "values": [
+            "Time based",
+            "Sample based"
+          ]
+        },
+        "PhaseDelay": {
+          "kind": "expression"
+        },
+        "SampleTime": {
+          "kind": "expression"
+        }
       },
       "render": {
         "type": "image",
-        "src": "pulse.svg"
+        "src": "DiscretePulseGenerator.svg"
       }
     },
     {
@@ -291,15 +420,23 @@
         "Time": 0,
         "Amplitude": 1
       },
+      "paramSpecs": {
+        "Time": {
+          "kind": "expression"
+        },
+        "Amplitude": {
+          "kind": "expression"
+        }
+      },
       "render": {
         "type": "image",
         "src": "impulse.svg"
       }
     },
     {
-      "type": "sine",
+      "type": "Sin",
       "label": "Sine",
-      "icon": "sine.svg",
+      "icon": "Sin.svg",
       "phases": [
         "OUTPUT"
       ],
@@ -316,11 +453,46 @@
       "defaultParams": {
         "Amplitude": 1,
         "Frequency": 1,
-        "Phase": 0
+        "Phase": 0,
+        "Bias": 0,
+        "SineType": "Time based",
+        "Samples": 10,
+        "Offset": 0,
+        "SampleTime": 0
+      },
+      "paramSpecs": {
+        "Amplitude": {
+          "kind": "expression"
+        },
+        "Frequency": {
+          "kind": "expression"
+        },
+        "Phase": {
+          "kind": "expression"
+        },
+        "Bias": {
+          "kind": "expression"
+        },
+        "SineType": {
+          "kind": "enum",
+          "values": [
+            "Time based",
+            "Sample based"
+          ]
+        },
+        "Samples": {
+          "kind": "expression"
+        },
+        "Offset": {
+          "kind": "expression"
+        },
+        "SampleTime": {
+          "kind": "expression"
+        }
       },
       "render": {
         "type": "image",
-        "src": "sine.svg"
+        "src": "Sin.svg"
       }
     },
     {
@@ -346,15 +518,29 @@
         "f2": 10,
         "T": 10
       },
+      "paramSpecs": {
+        "Amplitude": {
+          "kind": "expression"
+        },
+        "f1": {
+          "kind": "expression"
+        },
+        "f2": {
+          "kind": "expression"
+        },
+        "T": {
+          "kind": "expression"
+        }
+      },
       "render": {
         "type": "image",
         "src": "chirp.svg"
       }
     },
     {
-      "type": "fileSource",
+      "type": "FromFile",
       "label": "File",
-      "icon": "fileSource.svg",
+      "icon": "FromFile.svg",
       "phases": [
         "OUTPUT"
       ],
@@ -371,15 +557,20 @@
       "defaultParams": {
         "FileName": ""
       },
+      "paramSpecs": {
+        "FileName": {
+          "kind": "string"
+        }
+      },
       "render": {
         "type": "image",
-        "src": "fileSource.svg"
+        "src": "FromFile.svg"
       }
     },
     {
-      "type": "fromWorkspace",
+      "type": "FromWorkspace",
       "label": "From Workspace",
-      "icon": "fromWorkspace.svg",
+      "icon": "FromWorkspace.svg",
       "phases": [
         "OUTPUT"
       ],
@@ -399,6 +590,29 @@
         "Interpolate": "on",
         "OutputAfterFinalValue": "Extrapolation"
       },
+      "paramSpecs": {
+        "VariableName": {
+          "kind": "string"
+        },
+        "SampleTime": {
+          "kind": "expression"
+        },
+        "Interpolate": {
+          "kind": "enum",
+          "values": [
+            "on",
+            "off"
+          ]
+        },
+        "OutputAfterFinalValue": {
+          "kind": "enum",
+          "values": [
+            "Extrapolation",
+            "Setting to zero",
+            "Holding final value"
+          ]
+        }
+      },
       "render": {
         "type": "math",
         "formula": "\\mathtt{{params.VariableName}}",
@@ -406,9 +620,9 @@
       }
     },
     {
-      "type": "labelSource",
-      "label": "Label",
-      "icon": "labelSource.svg",
+      "type": "From",
+      "label": "From",
+      "icon": "From.svg",
       "phases": [
         "OUTPUT"
       ],
@@ -423,17 +637,70 @@
         }
       ],
       "defaultParams": {
-        "GotoTag": "x"
+        "GotoTag": "A"
+      },
+      "paramSpecs": {
+        "GotoTag": {
+          "kind": "string"
+        }
       },
       "render": {
         "type": "image",
-        "src": "labelSource.svg"
+        "src": "From.svg"
       }
     },
     {
-      "type": "noise",
+      "type": "Inport",
+      "label": "In",
+      "icon": "Inport.svg",
+      "phases": [
+        "OUTPUT"
+      ],
+      "width": 40,
+      "height": 24,
+      "inputs": [],
+      "outputs": [
+        {
+          "x": 40,
+          "y": 12,
+          "side": "right"
+        }
+      ],
+      "defaultParams": {
+        "Port": 1,
+        "PortDimensions": -1,
+        "OutDataTypeStr": "Inherit: auto",
+        "SampleTime": -1,
+        "Unit": "inherit"
+      },
+      "paramSpecs": {
+        "Port": {
+          "kind": "expression"
+        },
+        "PortDimensions": {
+          "kind": "expression"
+        },
+        "OutDataTypeStr": {
+          "kind": "string"
+        },
+        "SampleTime": {
+          "kind": "expression"
+        },
+        "Unit": {
+          "kind": "string"
+        }
+      },
+      "render": {
+        "type": "math",
+        "bodyClass": "nf-block",
+        "mathGroupClass": "nf-port-formula",
+        "formula": "{params.Port}"
+      }
+    },
+    {
+      "type": "UniformRandomNumber",
       "label": "Noise",
-      "icon": "noise.svg",
+      "icon": "UniformRandomNumber.svg",
       "phases": [
         "OUTPUT"
       ],
@@ -450,15 +717,20 @@
       "defaultParams": {
         "Amplitude": 1
       },
+      "paramSpecs": {
+        "Amplitude": {
+          "kind": "expression"
+        }
+      },
       "render": {
         "type": "image",
-        "src": "noise.svg"
+        "src": "UniformRandomNumber.svg"
       }
     },
     {
-      "type": "clock",
+      "type": "Clock",
       "label": "Clock",
-      "icon": "clock.svg",
+      "icon": "Clock.svg",
       "phases": [
         "OUTPUT"
       ],
@@ -476,9 +748,17 @@
         "DisplayTime": false,
         "Decimation": 10
       },
+      "paramSpecs": {
+        "DisplayTime": {
+          "kind": "boolean"
+        },
+        "Decimation": {
+          "kind": "expression"
+        }
+      },
       "render": {
         "type": "image",
-        "src": "clock.svg",
+        "src": "Clock.svg",
         "svgMode": "element",
         "preserveAspectRatio": "none",
         "x": 0,
@@ -488,9 +768,9 @@
       }
     },
     {
-      "type": "enumeratedConstant",
+      "type": "EnumeratedConstant",
       "label": "Enumerated Constant",
-      "icon": "enumeratedConstant.svg",
+      "icon": "EnumeratedConstant.svg",
       "phases": [
         "OUTPUT"
       ],
@@ -507,6 +787,14 @@
       "defaultParams": {
         "EnumClass": "",
         "Value": 0
+      },
+      "paramSpecs": {
+        "EnumClass": {
+          "kind": "string"
+        },
+        "Value": {
+          "kind": "expression"
+        }
       }
     }
   ]

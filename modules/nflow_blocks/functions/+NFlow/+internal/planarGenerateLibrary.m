@@ -64,23 +64,31 @@ function s = pl_gen_block(c)
     outputs = sprintf('[{"x":%d,"y":%d,"side":"bottom","name":"out"}]', round(W / 2), H);
   end
   % Default params.
+  % A numeric parameter is an expression, a text one a choice among the
+  % values of the catalog (paramSpecs).
   dp = {};
+  ps = {};
   for qq = 1:numel(c.params)
     pm = c.params{qq};
     if isnumeric(pm{2})
       dp{end + 1} = sprintf('"%s":%.15g', pm{1}, pm{2}); %#ok<NLS0039>
+      ps{end + 1} = sprintf('"%s":{"kind":"expression"}', pm{1}); %#ok<NLS0039>
     else
       dp{end + 1} = sprintf('"%s":"%s"', pm{1}, pm{2}); %#ok<NLS0039>
+      values = strsplit(pm{3}, '|');
+      ps{end + 1} = sprintf('"%s":{"kind":"enum","values":["%s"]}', ...
+        pm{1}, strjoin(values, '","')); %#ok<NLS0039>
     end
   end
   defaultParams = ['{', strjoin(dp, ','), '}'];
+  paramSpecs = ['{', strjoin(ps, ','), '}'];
   iconName = [c.name, '.svg'];
   s = sprintf(['{"type":"%s","label":"%s","acausal":true,"domain":"planar",', ...
     '"width":%d,"height":%d,"physicalPins":[%s],"inputs":[],"outputs":%s,', ...
-    '"defaultParams":%s,"icon":"%s",', ...
+    '"defaultParams":%s,"paramSpecs":%s,"icon":"%s",', ...
     '"render":{"type":"image","src":"%s"},"help":"%s"}'], ...
     c.name, c.name, W, H, strjoin(pins, ','), outputs, ...
-    defaultParams, iconName, iconName, pl_esc(c.desc));
+    defaultParams, paramSpecs, iconName, iconName, pl_esc(c.desc));
 end
 %=============================================================================
 function o = pl_esc(s)

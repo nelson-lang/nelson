@@ -183,7 +183,7 @@ handleDashboardObserver(SimCtx& ctx, const Block& block, Phase phase)
     state.displayValuesImag = valuesImag;
     state.displayValuesI64 = valuesI64;
     state.dashboardTouched = true;
-    if (block.type == "dashboardScope") {
+    if (block.type == "DashboardScope") {
         if (state.scopeSeries.size() != values.size()) {
             state.scopeSeries.assign(values.size(), std::vector<double> {});
         }
@@ -216,18 +216,16 @@ handleDashboardControl(SimCtx&, const Block&, Phase)
 void
 registerDashboardHandlers(BlockRegistry& registry)
 {
-    const char* observers[] = { "dashboardScope", "dashboardDisplay", "dashboardGauge",
-        "dashboardHalfGauge", "dashboardQuarterGauge", "dashboardLinearGauge", "dashboardLamp",
-        "dashboardMultiStateImage" };
+    const char* observers[] = { "DashboardScope", "DashboardDisplay", "Gauge", "HalfGauge",
+        "QuarterGauge", "LinearGauge", "Lamp", "MultiStateImage" };
     for (const char* type : observers) {
         registry.registerHandler(
             type, handleDashboardObserver, { Phase::INIT, Phase::AFTER_STEP }, "builtin.dashboard");
     }
 
-    const char* controls[] = { "dashboardEdit", "dashboardKnob", "dashboardSlider",
-        "dashboardPushButton", "dashboardRotarySwitch", "dashboardRadioButton", "dashboardComboBox",
-        "dashboardCheckBox", "dashboardRockerSwitch", "dashboardSliderSwitch",
-        "dashboardToggleSwitch", "dashboardCallbackButton" };
+    const char* controls[]
+        = { "Edit", "Knob", "Slider", "PushButton", "RotarySwitch", "RadioButton", "ComboBox",
+              "CheckBox", "RockerSwitch", "SliderSwitch", "ToggleSwitch", "CallbackButton" };
     BlockMetadata metadata;
     metadata.interactive = true;
     for (const char* type : controls) {

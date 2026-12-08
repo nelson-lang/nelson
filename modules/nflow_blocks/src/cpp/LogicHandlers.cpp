@@ -18,26 +18,22 @@ namespace NFlow {
     void
     registerLogicHandlers(BlockRegistry& reg)
     {
-        reg.registerHandler("and", handleAnd, { Phase::ALGEBRAIC }, "builtin.logic");
-        reg.registerHandler("or", handleOr, { Phase::ALGEBRAIC }, "builtin.logic");
-        reg.registerHandler("xor", handleXor, { Phase::ALGEBRAIC }, "builtin.logic");
-        reg.registerHandler("not", handleNot, { Phase::ALGEBRAIC }, "builtin.logic");
         reg.registerHandler(
-            "compareToConstant", handleCompareToConstant, { Phase::ALGEBRAIC }, "builtin.logic");
+            "CompareToConstant", handleCompareToConstant, { Phase::ALGEBRAIC }, "builtin.logic");
         reg.registerHandler(
-            "compareToZero", handleCompareToZero, { Phase::ALGEBRAIC }, "builtin.logic");
+            "CompareToZero", handleCompareToZero, { Phase::ALGEBRAIC }, "builtin.logic");
         reg.registerHandler(
-            "intervalTest", handleIntervalTest, { Phase::ALGEBRAIC }, "builtin.logic");
-        reg.registerHandler("intervalTestDynamic", handleIntervalTestDynamic, { Phase::ALGEBRAIC },
+            "IntervalTest", handleIntervalTest, { Phase::ALGEBRAIC }, "builtin.logic");
+        reg.registerHandler("IntervalTestDynamic", handleIntervalTestDynamic, { Phase::ALGEBRAIC },
             "builtin.logic");
         reg.registerHandler(
-            "bitwiseOperator", handleBitwiseOperator, { Phase::ALGEBRAIC }, "builtin.logic");
-        reg.registerHandler("bitSet", handleBitSet, { Phase::ALGEBRAIC }, "builtin.logic");
-        reg.registerHandler("bitClear", handleBitClear, { Phase::ALGEBRAIC }, "builtin.logic");
+            "BitwiseOperator", handleBitwiseOperator, { Phase::ALGEBRAIC }, "builtin.logic");
+        reg.registerHandler("BitSet", handleBitSet, { Phase::ALGEBRAIC }, "builtin.logic");
+        reg.registerHandler("BitClear", handleBitClear, { Phase::ALGEBRAIC }, "builtin.logic");
         reg.registerHandler(
-            "extractBits", handleExtractBits, { Phase::ALGEBRAIC }, "builtin.logic");
+            "ExtractBits", handleExtractBits, { Phase::ALGEBRAIC }, "builtin.logic");
         reg.registerHandler(
-            "shiftArithmetic", handleShiftArithmetic, { Phase::ALGEBRAIC }, "builtin.logic");
+            "ArithShift", handleShiftArithmetic, { Phase::ALGEBRAIC }, "builtin.logic");
         BlockMetadata combLogicMeta;
         combLogicMeta.directFeedthrough = true;
         combLogicMeta.acceptsVectorInputs = true; // the N-bit index is a vector input
@@ -47,55 +43,46 @@ namespace NFlow {
             outSigs[0].type = SigType::Double;
             return true;
         };
-        reg.registerHandler("combinatorialLogic", handleCombinatorialLogic, { Phase::ALGEBRAIC },
+        reg.registerHandler("CombinatorialLogic", handleCombinatorialLogic, { Phase::ALGEBRAIC },
             "builtin.logic", combLogicMeta);
-        reg.registerCodegen("combinatorialLogic",
+        reg.registerCodegen("CombinatorialLogic",
             BlockRegistry::BlockCodegenPair {
                 getCodeGenCCombinatorialLogic(), getCodeGenRustCombinatorialLogic() });
         BlockMetadata relMeta;
         relMeta.numZeroCrossings = 1; // operand-difference crossing surface (lhs - rhs)
-        reg.registerHandler("relationalOperator", handleRelationalOperator,
+        reg.registerHandler("RelationalOperator", handleRelationalOperator,
             { Phase::ALGEBRAIC, Phase::ZERO_CROSSING }, "builtin.logic", relMeta);
-        reg.registerHandler(
-            "logicalOperator", handleLogicalOperator, { Phase::ALGEBRAIC }, "builtin.logic");
-        reg.registerHandler("switchCase", handleSwitchCase, { Phase::ALGEBRAIC }, "builtin.logic");
-        reg.registerHandler("if", handleIf, { Phase::ALGEBRAIC }, "builtin.logic");
+        reg.registerHandler("Logic", handleLogicalOperator, { Phase::ALGEBRAIC }, "builtin.logic");
+        reg.registerHandler("SwitchCase", handleSwitchCase, { Phase::ALGEBRAIC }, "builtin.logic");
+        reg.registerHandler("If", handleIf, { Phase::ALGEBRAIC }, "builtin.logic");
 
         // Code-generation templates (other blocks keep native emission paths).
-        reg.registerCodegen("compareToConstant", "c", getCodeGenCCompareToConstant());
-        reg.registerCodegen("compareToConstant", "rust", getCodeGenRustCompareToConstant());
-        reg.registerCodegen("compareToZero", "c", getCodeGenCCompareToZero());
-        reg.registerCodegen("compareToZero", "rust", getCodeGenRustCompareToZero());
-        reg.registerCodegen("intervalTest", "c", getCodeGenCIntervalTest());
-        reg.registerCodegen("intervalTest", "rust", getCodeGenRustIntervalTest());
-        reg.registerCodegen("intervalTestDynamic", "c", getCodeGenCIntervalTestDynamic());
-        reg.registerCodegen("intervalTestDynamic", "rust", getCodeGenRustIntervalTestDynamic());
-        reg.registerCodegen("bitwiseOperator", "c", getCodeGenCBitwiseOperator());
-        reg.registerCodegen("bitwiseOperator", "rust", getCodeGenRustBitwiseOperator());
-        reg.registerCodegen("bitSet", "c", getCodeGenCBitSet());
-        reg.registerCodegen("bitSet", "rust", getCodeGenRustBitSet());
-        reg.registerCodegen("bitClear", "c", getCodeGenCBitClear());
-        reg.registerCodegen("bitClear", "rust", getCodeGenRustBitClear());
-        reg.registerCodegen("switchCase", "c", getCodeGenCSwitchCase());
-        reg.registerCodegen("switchCase", "rust", getCodeGenRustSwitchCase());
-        reg.registerCodegen("if", "c", getCodeGenCIf());
-        reg.registerCodegen("if", "rust", getCodeGenRustIf());
-        reg.registerCodegen("extractBits", "c", getCodeGenCExtractBits());
-        reg.registerCodegen("extractBits", "rust", getCodeGenRustExtractBits());
-        reg.registerCodegen("shiftArithmetic", "c", getCodeGenCShiftArithmetic());
-        reg.registerCodegen("shiftArithmetic", "rust", getCodeGenRustShiftArithmetic());
-        reg.registerCodegen("relationalOperator", "c", getCodeGenCRelationalOperator());
-        reg.registerCodegen("relationalOperator", "rust", getCodeGenRustRelationalOperator());
-        reg.registerCodegen("logicalOperator", "c", getCodeGenCLogicalOperator());
-        reg.registerCodegen("logicalOperator", "rust", getCodeGenRustLogicalOperator());
-        reg.registerCodegen("and", "c", getCodeGenCAnd());
-        reg.registerCodegen("and", "rust", getCodeGenRustAnd());
-        reg.registerCodegen("or", "c", getCodeGenCOr());
-        reg.registerCodegen("or", "rust", getCodeGenRustOr());
-        reg.registerCodegen("xor", "c", getCodeGenCXor());
-        reg.registerCodegen("xor", "rust", getCodeGenRustXor());
-        reg.registerCodegen("not", "c", getCodeGenCNot());
-        reg.registerCodegen("not", "rust", getCodeGenRustNot());
+        reg.registerCodegen("CompareToConstant", "c", getCodeGenCCompareToConstant());
+        reg.registerCodegen("CompareToConstant", "rust", getCodeGenRustCompareToConstant());
+        reg.registerCodegen("CompareToZero", "c", getCodeGenCCompareToZero());
+        reg.registerCodegen("CompareToZero", "rust", getCodeGenRustCompareToZero());
+        reg.registerCodegen("IntervalTest", "c", getCodeGenCIntervalTest());
+        reg.registerCodegen("IntervalTest", "rust", getCodeGenRustIntervalTest());
+        reg.registerCodegen("IntervalTestDynamic", "c", getCodeGenCIntervalTestDynamic());
+        reg.registerCodegen("IntervalTestDynamic", "rust", getCodeGenRustIntervalTestDynamic());
+        reg.registerCodegen("BitwiseOperator", "c", getCodeGenCBitwiseOperator());
+        reg.registerCodegen("BitwiseOperator", "rust", getCodeGenRustBitwiseOperator());
+        reg.registerCodegen("BitSet", "c", getCodeGenCBitSet());
+        reg.registerCodegen("BitSet", "rust", getCodeGenRustBitSet());
+        reg.registerCodegen("BitClear", "c", getCodeGenCBitClear());
+        reg.registerCodegen("BitClear", "rust", getCodeGenRustBitClear());
+        reg.registerCodegen("SwitchCase", "c", getCodeGenCSwitchCase());
+        reg.registerCodegen("SwitchCase", "rust", getCodeGenRustSwitchCase());
+        reg.registerCodegen("If", "c", getCodeGenCIf());
+        reg.registerCodegen("If", "rust", getCodeGenRustIf());
+        reg.registerCodegen("ExtractBits", "c", getCodeGenCExtractBits());
+        reg.registerCodegen("ExtractBits", "rust", getCodeGenRustExtractBits());
+        reg.registerCodegen("ArithShift", "c", getCodeGenCShiftArithmetic());
+        reg.registerCodegen("ArithShift", "rust", getCodeGenRustShiftArithmetic());
+        reg.registerCodegen("RelationalOperator", "c", getCodeGenCRelationalOperator());
+        reg.registerCodegen("RelationalOperator", "rust", getCodeGenRustRelationalOperator());
+        reg.registerCodegen("Logic", "c", getCodeGenCLogicalOperator());
+        reg.registerCodegen("Logic", "rust", getCodeGenRustLogicalOperator());
     }
     //=============================================================================
 } // namespace NFlow

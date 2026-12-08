@@ -11,11 +11,11 @@
 //   - quantizeToType (saturate / wrap / rounding / boolean / single);
 //   - buildSignalLayout dimension + type propagation;
 //   - the routing and matrix blocks (mux/demux/reshape/concatenate/convert/
-//     matmul) and MIMO state-space output widths;
+//     matrix Product) and MIMO state-space output widths;
 //   - the documented compile-time rejections (vector into a scalar-only block,
 //     non-double into a continuous-dynamics block, type/width mismatch, and the
 //     code-generation vector guard);
-//   - element-wise vectorization of the discrete filters (dtf/ddelay/dstateSpace);
+//   - element-wise vectorization of the discrete filters (DiscreteTransferFcn/ddelay/dstateSpace);
 //   - vector signals crossing subsystem boundaries (both directions);
 //   - FMU array-valued output ports.
 //=============================================================================
@@ -24,6 +24,7 @@
 #include "SimEngineBusTypes.hpp"
 #include <cmath>
 #include <limits>
+#include <map>
 #include <string>
 #include <cstdio>
 //=============================================================================
@@ -81,7 +82,7 @@ struct LayoutBuilder
         json p;
         p[nflow::kValue] = std::move(valueList);
         p[nflow::kOutDataType] = outType;
-        return add(id, "constant", 0, 1, std::move(p));
+        return add(id, "Constant", 0, 1, std::move(p));
     }
 
     void
@@ -183,7 +184,7 @@ TEST_CASE("buildSignalLayout: scalar signals stay width 1")
     ensureHandlersRegistered();
     LayoutBuilder b;
     BlockId c = b.constVec("c", 3.0);
-    BlockId g = b.add("g", "gain", 1, 1, json { { "gain", 2.0 } });
+    BlockId g = b.add("g", "Gain", 1, 1, json { { "gain", 2.0 } });
     b.wire(c, g);
     SignalLayout l = b.build();
     REQUIRE(l.ok);
@@ -197,7 +198,7 @@ TEST_CASE("buildSignalLayout: a vector constant propagates its width downstream"
     ensureHandlersRegistered();
     LayoutBuilder b;
     BlockId c = b.constVec("c", json::array({ 1.0, 2.0, 3.0 }));
-    BlockId g = b.add("g", "gain", 1, 1, json { { "gain", 2.0 } });
+    BlockId g = b.add("g", "Gain", 1, 1, json { { "gain", 2.0 } });
     b.wire(c, g);
     SignalLayout l = b.build();
     REQUIRE(l.ok);
@@ -215,7 +216,7 @@ TEST_CASE("buildSignalLayout: scalar broadcasts against a vector (element-wise m
     LayoutBuilder b;
     BlockId s = b.constVec("s", 10.0); // scalar
     BlockId v = b.constVec("v", json::array({ 1.0, 2.0, 3.0 })); // width 3
-    BlockId sum = b.add("sum", "sum", 2, 1, json::object());
+    BlockId sum = b.add("sum", "Sum", 2, 1, json::object());
     b.wire(s, sum, 0);
     b.wire(v, sum, 1);
     SignalLayout l = b.build();
@@ -229,7 +230,7 @@ TEST_CASE("buildSignalLayout: two different non-scalar widths are a compile erro
     LayoutBuilder b;
     BlockId a = b.constVec("a", json::array({ 1.0, 2.0 })); // width 2
     BlockId c = b.constVec("c", json::array({ 1.0, 2.0, 3.0 })); // width 3
-    BlockId sum = b.add("sum", "sum", 2, 1, json::object());
+    BlockId sum = b.add("sum", "Sum", 2, 1, json::object());
     b.wire(a, sum, 0);
     b.wire(c, sum, 1);
     SignalLayout l = b.build();
@@ -256,7 +257,7 @@ TEST_CASE("buildSignalLayout: a comparison block forces a Boolean output")
     LayoutBuilder b;
     BlockId a = b.constVec("a", 1.0, "int16");
     BlockId c = b.constVec("c", 2.0); // double
-    BlockId rel = b.add("rel", "relationalOperator", 2, 1, json::object());
+    BlockId rel = b.add("rel", "RelationalOperator", 2, 1, json::object());
     b.wire(a, rel, 0);
     b.wire(c, rel, 1);
     SignalLayout l = b.build();
@@ -271,13 +272,13 @@ TEST_CASE("buildSignalLayout: mixed input types on a same-type block are rejecte
     LayoutBuilder b;
     BlockId a = b.constVec("a", 1.0); // double
     BlockId c = b.constVec("c", 2.0, "int8"); // int8
-    BlockId sum = b.add("sum", "sum", 2, 1, json::object());
+    BlockId sum = b.add("sum", "Sum", 2, 1, json::object());
     b.wire(a, sum, 0);
     b.wire(c, sum, 1);
     SignalLayout l = b.build();
     CHECK_FALSE(l.ok);
     CHECK(l.error.find("type mismatch") != std::string::npos);
-    CHECK(l.error.find("convert") != std::string::npos);
+    CHECK(l.error.find("DataTypeConversion") != std::string::npos);
 }
 //=============================================================================
 TEST_CASE("buildSignalLayout: a switch accepts mixed input types")
@@ -287,7 +288,7 @@ TEST_CASE("buildSignalLayout: a switch accepts mixed input types")
     BlockId a = b.constVec("a", 1.0); // double data
     BlockId ctrl = b.constVec("ctrl", 1.0); // control
     BlockId c = b.constVec("c", 2.0, "int8"); // int8 data
-    BlockId sw = b.add("sw", "switch", 3, 1, json::object());
+    BlockId sw = b.add("sw", "Switch", 3, 1, json::object());
     b.wire(a, sw, 0);
     b.wire(ctrl, sw, 1);
     b.wire(c, sw, 2);
@@ -302,7 +303,7 @@ TEST_CASE("mux concatenates input widths; mixed types are rejected")
         LayoutBuilder b;
         BlockId a = b.constVec("a", json::array({ 1.0, 2.0 })); // width 2
         BlockId c = b.constVec("c", json::array({ 3.0, 4.0, 5.0 })); // width 3
-        BlockId mux = b.add("mux", "mux", 2, 1, json::object());
+        BlockId mux = b.add("mux", "Mux", 2, 1, json::object());
         b.wire(a, mux, 0);
         b.wire(c, mux, 1);
         SignalLayout l = b.build();
@@ -313,7 +314,7 @@ TEST_CASE("mux concatenates input widths; mixed types are rejected")
         LayoutBuilder b;
         BlockId a = b.constVec("a", 1.0); // double
         BlockId c = b.constVec("c", 2.0, "int8"); // int8
-        BlockId mux = b.add("mux", "mux", 2, 1, json::object());
+        BlockId mux = b.add("mux", "Mux", 2, 1, json::object());
         b.wire(a, mux, 0);
         b.wire(c, mux, 1);
         SignalLayout l = b.build();
@@ -328,7 +329,7 @@ TEST_CASE("demux splits width evenly; a non-divisible width is rejected")
     {
         LayoutBuilder b;
         BlockId c = b.constVec("c", json::array({ 1.0, 2.0, 3.0, 4.0, 5.0, 6.0 })); // width 6
-        BlockId dem = b.add("dem", "demux", 1, 3, json::object());
+        BlockId dem = b.add("dem", "Demux", 1, 3, json::object());
         b.wire(c, dem);
         SignalLayout l = b.build();
         REQUIRE(l.ok);
@@ -339,7 +340,7 @@ TEST_CASE("demux splits width evenly; a non-divisible width is rejected")
     {
         LayoutBuilder b;
         BlockId c = b.constVec("c", json::array({ 1.0, 2.0, 3.0, 4.0, 5.0 })); // width 5
-        BlockId dem = b.add("dem", "demux", 1, 2, json::object());
+        BlockId dem = b.add("dem", "Demux", 1, 2, json::object());
         b.wire(c, dem);
         SignalLayout l = b.build();
         CHECK_FALSE(l.ok);
@@ -355,7 +356,7 @@ TEST_CASE("reshape reorients; an element-count change is rejected")
         BlockId c = b.constVec("c", json::array({ 1.0, 2.0, 3.0, 4.0, 5.0, 6.0 }));
         json p;
         p[nflow::kOutputDims] = json::array({ 2.0, 3.0 });
-        BlockId rs = b.add("rs", "reshape", 1, 1, p);
+        BlockId rs = b.add("rs", "Reshape", 1, 1, p);
         b.wire(c, rs);
         SignalLayout l = b.build();
         REQUIRE(l.ok);
@@ -368,7 +369,7 @@ TEST_CASE("reshape reorients; an element-count change is rejected")
         BlockId c = b.constVec("c", json::array({ 1.0, 2.0, 3.0, 4.0, 5.0, 6.0 }));
         json p;
         p[nflow::kOutputDims] = json::array({ 2.0, 2.0 }); // 4 != 6
-        BlockId rs = b.add("rs", "reshape", 1, 1, p);
+        BlockId rs = b.add("rs", "Reshape", 1, 1, p);
         b.wire(c, rs);
         SignalLayout l = b.build();
         CHECK_FALSE(l.ok);
@@ -384,7 +385,7 @@ TEST_CASE("concatenate stacks along the requested dimension")
     BlockId c = b.constVec("c", json::array({ 3.0, 4.0, 5.0 })); // [3x1]
     json p;
     p[nflow::kConcatDim] = 1.0; // vertical
-    BlockId cat = b.add("cat", "concatenate", 2, 1, p);
+    BlockId cat = b.add("cat", "Concatenate", 2, 1, p);
     b.wire(a, cat, 0);
     b.wire(c, cat, 1);
     SignalLayout l = b.build();
@@ -404,8 +405,8 @@ TEST_CASE("reshape produces an N-D shape that element-wise blocks adopt")
         "c", json::array({ 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0 }));
     json p;
     p[nflow::kOutputDims] = json::array({ 2.0, 3.0, 2.0 });
-    BlockId rs = b.add("rs", "reshape", 1, 1, p);
-    BlockId g = b.add("g", "gain", 1, 1, json { { "gain", 2.0 } });
+    BlockId rs = b.add("rs", "Reshape", 1, 1, p);
+    BlockId g = b.add("g", "Gain", 1, 1, json { { "gain", 2.0 } });
     b.wire(c, rs);
     b.wire(rs, g);
     SignalLayout l = b.build();
@@ -425,7 +426,7 @@ TEST_CASE("trailing singleton dimensions normalize away")
     BlockId c = b.constVec("c", json::array({ 1.0, 2.0, 3.0, 4.0, 5.0, 6.0 }));
     json p;
     p[nflow::kOutputDims] = json::array({ 2.0, 3.0, 1.0 }); // [2x3x1] == [2x3]
-    BlockId rs = b.add("rs", "reshape", 1, 1, p);
+    BlockId rs = b.add("rs", "Reshape", 1, 1, p);
     b.wire(c, rs);
     SignalLayout l = b.build();
     REQUIRE(l.ok);
@@ -441,11 +442,11 @@ TEST_CASE("concatenate stacks along dimension 3")
     BlockId cb = b.constVec("cb", json::array({ 7.0, 8.0, 9.0, 10.0, 11.0, 12.0 }));
     json pr;
     pr[nflow::kOutputDims] = json::array({ 2.0, 3.0 });
-    BlockId ra = b.add("ra", "reshape", 1, 1, pr);
-    BlockId rb = b.add("rb", "reshape", 1, 1, pr);
+    BlockId ra = b.add("ra", "Reshape", 1, 1, pr);
+    BlockId rb = b.add("rb", "Reshape", 1, 1, pr);
     json pc;
     pc[nflow::kConcatDim] = 3.0;
-    BlockId cat = b.add("cat", "concatenate", 2, 1, pc);
+    BlockId cat = b.add("cat", "Concatenate", 2, 1, pc);
     b.wire(ca, ra);
     b.wire(cb, rb);
     b.wire(ra, cat, 0);
@@ -466,11 +467,11 @@ TEST_CASE("mismatched N-D shapes into an element-wise block are rejected")
         "cb", json::array({ 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0 }));
     json pa;
     pa[nflow::kOutputDims] = json::array({ 2.0, 3.0, 2.0 });
-    BlockId ra = b.add("ra", "reshape", 1, 1, pa);
+    BlockId ra = b.add("ra", "Reshape", 1, 1, pa);
     json pb;
     pb[nflow::kOutputDims] = json::array({ 3.0, 2.0, 2.0 });
-    BlockId rb = b.add("rb", "reshape", 1, 1, pb);
-    BlockId s = b.add("s", "sum", 2, 1, json::object());
+    BlockId rb = b.add("rb", "Reshape", 1, 1, pb);
+    BlockId s = b.add("s", "Sum", 2, 1, json::object());
     b.wire(ca, ra);
     b.wire(cb, rb);
     b.wire(ra, s, 0);
@@ -478,6 +479,13 @@ TEST_CASE("mismatched N-D shapes into an element-wise block are rejected")
     SignalLayout l = b.build();
     CHECK_FALSE(l.ok);
     CHECK(l.error.find("mismatch") != std::string::npos);
+}
+//=============================================================================
+// Two-input Product in matrix mode.
+static json
+matrixProductParams()
+{
+    return json { { "Inputs", "**" }, { "Multiplication", "Matrix(*)" } };
 }
 //=============================================================================
 TEST_CASE("matrix product rejects N-D inputs")
@@ -489,8 +497,8 @@ TEST_CASE("matrix product rejects N-D inputs")
     BlockId cb = b.constVec("cb", json::array({ 1.0, 2.0 }));
     json pa;
     pa[nflow::kOutputDims] = json::array({ 2.0, 3.0, 2.0 });
-    BlockId ra = b.add("ra", "reshape", 1, 1, pa);
-    BlockId mm = b.add("mm", "matmul", 2, 1, json::object());
+    BlockId ra = b.add("ra", "Reshape", 1, 1, pa);
+    BlockId mm = b.add("mm", "Product", 2, 1, matrixProductParams());
     b.wire(ca, ra);
     b.wire(cb, mm, 1);
     b.wire(ra, mm, 0);
@@ -511,14 +519,14 @@ TEST_CASE("a reshape beyond the dimension cap is rejected")
     }
     dims[0] = 2.0;
     p[nflow::kOutputDims] = dims;
-    BlockId rs = b.add("rs", "reshape", 1, 1, p);
+    BlockId rs = b.add("rs", "Reshape", 1, 1, p);
     b.wire(c, rs);
     SignalLayout l = b.build();
     CHECK_FALSE(l.ok);
     CHECK(l.error.find("dimensions") != std::string::npos);
 }
 //=============================================================================
-TEST_CASE("matmul resolves the matrix-product output shape")
+TEST_CASE("matrix Product resolves the matrix-product output shape")
 {
     ensureHandlersRegistered();
     LayoutBuilder b;
@@ -526,11 +534,11 @@ TEST_CASE("matmul resolves the matrix-product output shape")
     BlockId cb = b.constVec("cb", json::array({ 1.0, 2.0, 3.0, 4.0, 5.0, 6.0 }));
     json pa;
     pa[nflow::kOutputDims] = json::array({ 2.0, 3.0 });
-    BlockId ra = b.add("ra", "reshape", 1, 1, pa);
+    BlockId ra = b.add("ra", "Reshape", 1, 1, pa);
     json pb;
     pb[nflow::kOutputDims] = json::array({ 3.0, 2.0 });
-    BlockId rb = b.add("rb", "reshape", 1, 1, pb);
-    BlockId mm = b.add("mm", "matmul", 2, 1, json::object());
+    BlockId rb = b.add("rb", "Reshape", 1, 1, pb);
+    BlockId mm = b.add("mm", "Product", 2, 1, matrixProductParams());
     b.wire(ca, ra);
     b.wire(cb, rb);
     b.wire(ra, mm, 0);
@@ -542,7 +550,7 @@ TEST_CASE("matmul resolves the matrix-product output shape")
     CHECK(b.sig(l, mm).numDims() == 2);
 }
 //=============================================================================
-TEST_CASE("matmul rejects an inner-dimension mismatch")
+TEST_CASE("matrix Product rejects an inner-dimension mismatch")
 {
     ensureHandlersRegistered();
     LayoutBuilder b;
@@ -550,11 +558,11 @@ TEST_CASE("matmul rejects an inner-dimension mismatch")
     BlockId cb = b.constVec("cb", json::array({ 1.0, 2.0, 3.0, 4.0 }));
     json pa;
     pa[nflow::kOutputDims] = json::array({ 2.0, 3.0 });
-    BlockId ra = b.add("ra", "reshape", 1, 1, pa);
+    BlockId ra = b.add("ra", "Reshape", 1, 1, pa);
     json pb;
     pb[nflow::kOutputDims] = json::array({ 2.0, 2.0 });
-    BlockId rb = b.add("rb", "reshape", 1, 1, pb);
-    BlockId mm = b.add("mm", "matmul", 2, 1, json::object());
+    BlockId rb = b.add("rb", "Reshape", 1, 1, pb);
+    BlockId mm = b.add("mm", "Product", 2, 1, matrixProductParams());
     b.wire(ca, ra);
     b.wire(cb, rb);
     b.wire(ra, mm, 0);
@@ -564,16 +572,15 @@ TEST_CASE("matmul rejects an inner-dimension mismatch")
     CHECK(l.error.find("dimension mismatch") != std::string::npos);
 }
 //=============================================================================
-TEST_CASE("matmul element-wise rule requires equal input dimensions")
+TEST_CASE("element-wise Product requires equal input dimensions")
 {
     ensureHandlersRegistered();
     {
         LayoutBuilder b;
         BlockId a = b.constVec("a", json::array({ 1.0, 2.0, 3.0 }));
         BlockId c = b.constVec("c", json::array({ 4.0, 5.0, 6.0 }));
-        json p;
-        p[nflow::kMulRule] = "elementwise";
-        BlockId mm = b.add("mm", "matmul", 2, 1, p);
+        json p = { { "Inputs", "**" }, { "Multiplication", "Element-wise(.*)" } };
+        BlockId mm = b.add("mm", "Product", 2, 1, p);
         b.wire(a, mm, 0);
         b.wire(c, mm, 1);
         SignalLayout l = b.build();
@@ -584,14 +591,13 @@ TEST_CASE("matmul element-wise rule requires equal input dimensions")
         LayoutBuilder b;
         BlockId a = b.constVec("a", json::array({ 1.0, 2.0 }));
         BlockId c = b.constVec("c", json::array({ 4.0, 5.0, 6.0 }));
-        json p;
-        p[nflow::kMulRule] = "elementwise";
-        BlockId mm = b.add("mm", "matmul", 2, 1, p);
+        json p = { { "Inputs", "**" }, { "Multiplication", "Element-wise(.*)" } };
+        BlockId mm = b.add("mm", "Product", 2, 1, p);
         b.wire(a, mm, 0);
         b.wire(c, mm, 1);
         SignalLayout l = b.build();
         CHECK_FALSE(l.ok);
-        CHECK(l.error.find("equal input dimensions") != std::string::npos);
+        CHECK(l.error.find("width mismatch") != std::string::npos);
     }
 }
 //=============================================================================
@@ -602,7 +608,7 @@ TEST_CASE("convert casts the type and preserves dimensions")
     BlockId c = b.constVec("c", json::array({ 1.0, 2.0, 3.0 })); // double, width 3
     json p;
     p[nflow::kOutDataType] = "int16";
-    BlockId cv = b.add("cv", "convert", 1, 1, p);
+    BlockId cv = b.add("cv", "DataTypeConversion", 1, 1, p);
     b.wire(c, cv);
     SignalLayout l = b.build();
     REQUIRE(l.ok);
@@ -620,7 +626,7 @@ TEST_CASE("state-space output width is the number of C rows (MIMO)")
     p[nflow::kB] = json::array({ 0.0, 0.0, 1.0, 1.0 }); // 2x2
     p[nflow::kC] = json::array({ 1.0, 0.0, 0.0, 1.0 }); // 2x2 -> ny = 2
     p[nflow::kD] = json::array({ 0.0, 0.0, 0.0, 0.0 });
-    BlockId ss = b.add("ss", "stateSpace", 1, 1, p);
+    BlockId ss = b.add("ss", "StateSpace", 1, 1, p);
     b.wire(u, ss);
     SignalLayout l = b.build();
     REQUIRE(l.ok);
@@ -646,7 +652,7 @@ TEST_CASE("the discrete filters vectorize element-wise (n independent channels)"
     ensureHandlersRegistered();
     // Like tf, these accept a vector wire: each element is an independent
     // SISO channel.
-    for (const char* type : { "dtf", "ddelay", "dstateSpace" }) {
+    for (const char* type : { "DiscreteTransferFcn", "Delay", "DiscreteStateSpace" }) {
         LayoutBuilder b;
         BlockId c = b.constVec("c", json::array({ 1.0, 2.0, 3.0 }));
         BlockId d = b.add("d", type, 1, 1, json::object());
@@ -662,12 +668,12 @@ TEST_CASE("a non-double signal into a continuous-dynamics block is rejected")
     ensureHandlersRegistered();
     LayoutBuilder b;
     BlockId c = b.constVec("c", 5.0, "int8"); // scalar int8
-    BlockId integ = b.add("i", "integrator", 1, 1, json::object());
+    BlockId integ = b.add("i", "Integrator", 1, 1, json::object());
     b.wire(c, integ);
     SignalLayout l = b.build();
     CHECK_FALSE(l.ok);
     CHECK(l.error.find("requires real double signals") != std::string::npos);
-    CHECK(l.error.find("convert") != std::string::npos);
+    CHECK(l.error.find("DataTypeConversion") != std::string::npos);
 }
 //=============================================================================
 // Subsystem boundary crossing, in both directions.
@@ -678,20 +684,18 @@ TEST_CASE("a vector produced inside a subsystem crosses to its output port")
     json spec = {
         { nflow::kBlocks,
             json::array({
-                { { nflow::kId, "c" }, { nflow::kType, "constant" }, { nflow::kInputs, 0 },
+                { { nflow::kId, "c" }, { nflow::kType, "Constant" }, { nflow::kInputs, 0 },
                     { nflow::kOutputs, 1 },
                     { nflow::kParams, { { nflow::kValue, json::array({ 1.0, 2.0, 3.0 }) } } } },
-                { { nflow::kId, "out" }, { nflow::kType, nflow::kLabelSink }, { nflow::kInputs, 1 },
-                    { nflow::kOutputs, 1 }, { nflow::kParams, { { nflow::kGotoTag, "out" } } } },
+                { { nflow::kId, "out" }, { nflow::kType, nflow::kOutport }, { nflow::kInputs, 1 },
+                    { nflow::kOutputs, 1 }, { nflow::kParams, { { nflow::kPort, 1 } } } },
             }) },
         { nflow::kConnections,
             json::array({ { { nflow::kFrom, "c" }, { nflow::kTo, "out" }, { nflow::kFromIndex, 0 },
                 { nflow::kToIndex, 0 } } }) },
-        { nflow::kExternalOutputs,
-            json::array({ { { nflow::kId, "out" }, { nflow::kName, "out" } } }) },
     };
     LayoutBuilder b;
-    BlockId sub = b.add("sub", "subsystem", 0, 1, json { { nflow::kSubsystem, spec } });
+    BlockId sub = b.add("sub", "SubSystem", 0, 1, json { { nflow::kSubsystem, spec } });
     SignalLayout l = b.build();
     REQUIRE(l.ok);
     CHECK(b.sig(l, sub).width() == 3);
@@ -703,13 +707,12 @@ TEST_CASE("a vector wired into a subsystem crosses in and back out")
     json spec = {
         { nflow::kBlocks,
             json::array({
-                { { nflow::kId, "in" }, { nflow::kType, nflow::kLabelSource },
-                    { nflow::kInputs, 0 }, { nflow::kOutputs, 1 },
-                    { nflow::kParams, json::object() } },
-                { { nflow::kId, "g" }, { nflow::kType, "gain" }, { nflow::kInputs, 1 },
+                { { nflow::kId, "in" }, { nflow::kType, nflow::kInport }, { nflow::kInputs, 0 },
+                    { nflow::kOutputs, 1 }, { nflow::kParams, { { nflow::kPort, 1 } } } },
+                { { nflow::kId, "g" }, { nflow::kType, "Gain" }, { nflow::kInputs, 1 },
                     { nflow::kOutputs, 1 }, { nflow::kParams, { { "gain", 2.0 } } } },
-                { { nflow::kId, "out" }, { nflow::kType, nflow::kLabelSink }, { nflow::kInputs, 1 },
-                    { nflow::kOutputs, 1 }, { nflow::kParams, { { nflow::kGotoTag, "out" } } } },
+                { { nflow::kId, "out" }, { nflow::kType, nflow::kOutport }, { nflow::kInputs, 1 },
+                    { nflow::kOutputs, 1 }, { nflow::kParams, { { nflow::kPort, 1 } } } },
             }) },
         { nflow::kConnections,
             json::array({
@@ -718,14 +721,10 @@ TEST_CASE("a vector wired into a subsystem crosses in and back out")
                 { { nflow::kFrom, "g" }, { nflow::kTo, "out" }, { nflow::kFromIndex, 0 },
                     { nflow::kToIndex, 0 } },
             }) },
-        { nflow::kExternalInputs,
-            json::array({ { { nflow::kId, "in" }, { nflow::kName, "in" } } }) },
-        { nflow::kExternalOutputs,
-            json::array({ { { nflow::kId, "out" }, { nflow::kName, "out" } } }) },
     };
     LayoutBuilder b;
     BlockId drive = b.constVec("drive", json::array({ 1.0, 2.0, 3.0 })); // width 3
-    BlockId sub = b.add("sub", "subsystem", 1, 1, json { { nflow::kSubsystem, spec } });
+    BlockId sub = b.add("sub", "SubSystem", 1, 1, json { { nflow::kSubsystem, spec } });
     b.wire(drive, sub);
     SignalLayout l = b.build();
     REQUIRE(l.ok);
@@ -764,9 +763,9 @@ TEST_CASE("width analysis: an all-scalar diagram reports no vector port")
     json diagram = {
         { nflow::kBlocks,
             json::array({
-                { { nflow::kId, "c" }, { nflow::kType, "constant" }, { nflow::kInputs, 0 },
+                { { nflow::kId, "c" }, { nflow::kType, "Constant" }, { nflow::kInputs, 0 },
                     { nflow::kOutputs, 1 }, { nflow::kParams, { { nflow::kValue, 1.0 } } } },
-                { { nflow::kId, "g" }, { nflow::kType, "gain" }, { nflow::kInputs, 1 },
+                { { nflow::kId, "g" }, { nflow::kType, "Gain" }, { nflow::kInputs, 1 },
                     { nflow::kOutputs, 1 }, { nflow::kParams, { { "gain", 2.0 } } } },
             }) },
         { nflow::kConnections,
@@ -782,10 +781,10 @@ TEST_CASE("width analysis: a vector diagram names the first wide block")
     json diagram = {
         { nflow::kBlocks,
             json::array({
-                { { nflow::kId, "c" }, { nflow::kType, "constant" }, { nflow::kInputs, 0 },
+                { { nflow::kId, "c" }, { nflow::kType, "Constant" }, { nflow::kInputs, 0 },
                     { nflow::kOutputs, 1 },
                     { nflow::kParams, { { nflow::kValue, json::array({ 1.0, 2.0, 3.0 }) } } } },
-                { { nflow::kId, "g" }, { nflow::kType, "gain" }, { nflow::kInputs, 1 },
+                { { nflow::kId, "g" }, { nflow::kType, "Gain" }, { nflow::kInputs, 1 },
                     { nflow::kOutputs, 1 }, { nflow::kParams, { { "gain", 2.0 } } } },
             }) },
         { nflow::kConnections,
@@ -857,7 +856,7 @@ TEST_CASE("an int64 constant demands the 64-bit lane and feeds exact math")
     ensureHandlersRegistered();
     LayoutBuilder b;
     BlockId c = b.constVec("c", json::array({ 1.0, 2.0 }), "int64");
-    BlockId g = b.add("g", "gain", 1, 1, json { { "gain", 3.0 } });
+    BlockId g = b.add("g", "Gain", 1, 1, json { { "gain", 3.0 } });
     b.wire(c, g);
     SignalLayout l = b.build();
     REQUIRE(l.ok);
@@ -872,12 +871,12 @@ TEST_CASE("an exact-64 signal into a block without an exact path is rejected")
     ensureHandlersRegistered();
     LayoutBuilder b;
     BlockId c = b.constVec("c", json::array({ 1.0 }), "uint64");
-    BlockId u = b.add("u", "unitDelay", 1, 1, json::object());
+    BlockId u = b.add("u", "UnitDelay", 1, 1, json::object());
     b.wire(c, u);
     SignalLayout l = b.build();
     CHECK_FALSE(l.ok);
     CHECK(l.error.find("uint64") != std::string::npos);
-    CHECK(l.error.find("convert") != std::string::npos);
+    CHECK(l.error.find("DataTypeConversion") != std::string::npos);
 }
 //=============================================================================
 // Complex signals: builders force complexity on, extractors force it off, and
@@ -889,9 +888,9 @@ TEST_CASE("realImagToComplex forces a complex output that propagates through mat
     LayoutBuilder b;
     BlockId re = b.constVec("re", json::array({ 1.0, 2.0 }));
     BlockId im = b.constVec("im", json::array({ 3.0, 4.0 }));
-    BlockId cplx = b.add("cplx", "realImagToComplex", 2, 1, json::object());
-    BlockId g = b.add("g", "gain", 1, 1, json { { "gain", 2.0 } });
-    BlockId mag = b.add("mag", "abs", 1, 1, json::object());
+    BlockId cplx = b.add("cplx", "RealImagToComplex", 2, 1, json::object());
+    BlockId g = b.add("g", "Gain", 1, 1, json { { "gain", 2.0 } });
+    BlockId mag = b.add("mag", "Abs", 1, 1, json::object());
     b.wire(re, cplx, 0);
     b.wire(im, cplx, 1);
     b.wire(cplx, g);
@@ -911,8 +910,8 @@ TEST_CASE("complexToRealImag emits two real ports of the input shape")
     ensureHandlersRegistered();
     LayoutBuilder b;
     BlockId re = b.constVec("re", json::array({ 1.0, 2.0, 3.0 }));
-    BlockId cplx = b.add("cplx", "realImagToComplex", 2, 1, json::object());
-    BlockId split = b.add("split", "complexToRealImag", 1, 2, json::object());
+    BlockId cplx = b.add("cplx", "RealImagToComplex", 2, 1, json::object());
+    BlockId split = b.add("split", "ComplexToRealImag", 1, 2, json::object());
     b.wire(re, cplx, 0);
     b.wire(cplx, split);
     SignalLayout l = b.build();
@@ -928,14 +927,14 @@ TEST_CASE("a complex signal into a block without a complex path is rejected")
     ensureHandlersRegistered();
     LayoutBuilder b;
     BlockId re = b.constVec("re", json::array({ 1.0 }));
-    BlockId cplx = b.add("cplx", "realImagToComplex", 2, 1, json::object());
-    BlockId u = b.add("u", "unitDelay", 1, 1, json::object());
+    BlockId cplx = b.add("cplx", "RealImagToComplex", 2, 1, json::object());
+    BlockId u = b.add("u", "UnitDelay", 1, 1, json::object());
     b.wire(re, cplx, 0);
     b.wire(cplx, u);
     SignalLayout l = b.build();
     CHECK_FALSE(l.ok);
     CHECK(l.error.find("complex") != std::string::npos);
-    CHECK(l.error.find("complexToRealImag") != std::string::npos);
+    CHECK(l.error.find("ComplexToRealImag") != std::string::npos);
 }
 //=============================================================================
 TEST_CASE("a complex signal into a continuous-dynamics block is rejected")
@@ -943,8 +942,8 @@ TEST_CASE("a complex signal into a continuous-dynamics block is rejected")
     ensureHandlersRegistered();
     LayoutBuilder b;
     BlockId re = b.constVec("re", json::array({ 1.0 }));
-    BlockId cplx = b.add("cplx", "realImagToComplex", 2, 1, json::object());
-    BlockId ig = b.add("ig", "integrator", 1, 1, json::object());
+    BlockId cplx = b.add("cplx", "RealImagToComplex", 2, 1, json::object());
+    BlockId ig = b.add("ig", "Integrator", 1, 1, json::object());
     b.wire(re, cplx, 0);
     b.wire(cplx, ig);
     SignalLayout l = b.build();
@@ -1079,10 +1078,10 @@ TEST_CASE("busCreator infers a packed bus and busSelector extracts members")
     BlockId k = b.constVec("k", json::array({ 7.0 }), "int64");
     json pc;
     pc[nflow::kMemberNames] = json::array({ "pos", "count" });
-    BlockId bc = b.add("bc", "busCreator", 2, 1, pc);
+    BlockId bc = b.add("bc", "BusCreator", 2, 1, pc);
     json psel;
     psel[nflow::kSelectedSignals] = json::array({ "count", "pos" });
-    BlockId sel = b.add("sel", "busSelector", 1, 2, psel);
+    BlockId sel = b.add("sel", "BusSelector", 1, 2, psel);
     b.wire(v, bc, 0);
     b.wire(k, bc, 1);
     b.wire(bc, sel);
@@ -1106,11 +1105,11 @@ TEST_CASE("busSelector can return the selected members as one bus")
     BlockId k = b.constVec("k", json::array({ 7.0 }), "int64");
     json pc;
     pc[nflow::kMemberNames] = json::array({ "pos", "count" });
-    BlockId bc = b.add("bc", "busCreator", 2, 1, pc);
+    BlockId bc = b.add("bc", "BusCreator", 2, 1, pc);
     json psel;
     psel[nflow::kSelectedSignals] = json::array({ "count", "pos" });
     psel[nflow::kOutputAsBus] = true;
-    BlockId sel = b.add("sel", "busSelector", 1, 1, psel);
+    BlockId sel = b.add("sel", "BusSelector", 1, 1, psel);
     b.wire(v, bc, 0);
     b.wire(k, bc, 1);
     b.wire(bc, sel);
@@ -1135,7 +1134,7 @@ TEST_CASE("multiportSwitch preserves homogeneous data input type")
     BlockId ctrl = b.constVec("ctrl", json::array({ 2.0 }));
     BlockId a = b.constVec("a", json::array({ 1.0 }), "int16");
     BlockId c = b.constVec("c", json::array({ 2.0 }), "int16");
-    BlockId sw = b.add("sw", "multiportSwitch", 3, 1, json::object());
+    BlockId sw = b.add("sw", "MultiPortSwitch", 3, 1, json::object());
     b.wire(ctrl, sw, 0);
     b.wire(a, sw, 1);
     b.wire(c, sw, 2);
@@ -1151,14 +1150,14 @@ TEST_CASE("multiportSwitch rejects mixed data input types")
     BlockId ctrl = b.constVec("ctrl", json::array({ 1.0 }));
     BlockId a = b.constVec("a", json::array({ 1.0 }), "int16");
     BlockId c = b.constVec("c", json::array({ 2.0 }), "single");
-    BlockId sw = b.add("sw", "multiportSwitch", 3, 1, json::object());
+    BlockId sw = b.add("sw", "MultiPortSwitch", 3, 1, json::object());
     b.wire(ctrl, sw, 0);
     b.wire(a, sw, 1);
     b.wire(c, sw, 2);
     SignalLayout l = b.build();
     CHECK_FALSE(l.ok);
-    CHECK(l.error.find("multiportSwitch") != std::string::npos);
-    CHECK(l.error.find("convert") != std::string::npos);
+    CHECK(l.error.find("MultiPortSwitch") != std::string::npos);
+    CHECK(l.error.find("DataTypeConversion") != std::string::npos);
 }
 //=============================================================================
 TEST_CASE("busSelector rejects an unknown member path naming the members")
@@ -1166,10 +1165,10 @@ TEST_CASE("busSelector rejects an unknown member path naming the members")
     ensureHandlersRegistered();
     LayoutBuilder b;
     BlockId v = b.constVec("v", json::array({ 1.0 }));
-    BlockId bc = b.add("bc", "busCreator", 1, 1, json::object());
+    BlockId bc = b.add("bc", "BusCreator", 1, 1, json::object());
     json psel;
     psel[nflow::kSelectedSignals] = json::array({ "nope" });
-    BlockId sel = b.add("sel", "busSelector", 1, 1, psel);
+    BlockId sel = b.add("sel", "BusSelector", 1, 1, psel);
     b.wire(v, bc, 0);
     b.wire(bc, sel);
     Nelson::NFlow::BusRegistry reg;
@@ -1184,14 +1183,14 @@ TEST_CASE("a bus into a non-bus-aware block is rejected")
     ensureHandlersRegistered();
     LayoutBuilder b;
     BlockId v = b.constVec("v", json::array({ 1.0 }));
-    BlockId bc = b.add("bc", "busCreator", 1, 1, json::object());
-    BlockId g = b.add("g", "gain", 1, 1, json { { "gain", 2.0 } });
+    BlockId bc = b.add("bc", "BusCreator", 1, 1, json::object());
+    BlockId g = b.add("g", "Gain", 1, 1, json { { "gain", 2.0 } });
     b.wire(v, bc, 0);
     b.wire(bc, g);
     Nelson::NFlow::BusRegistry reg;
     SignalLayout l = b.buildWithBus(reg);
     CHECK_FALSE(l.ok);
-    CHECK(l.error.find("busSelector") != std::string::npos);
+    CHECK(l.error.find("BusSelector") != std::string::npos);
 }
 //=============================================================================
 TEST_CASE("a busSelector fed by a plain signal is rejected")
@@ -1201,7 +1200,7 @@ TEST_CASE("a busSelector fed by a plain signal is rejected")
     BlockId v = b.constVec("v", json::array({ 1.0 }));
     json psel;
     psel[nflow::kSelectedSignals] = json::array({ "x" });
-    BlockId sel = b.add("sel", "busSelector", 1, 1, psel);
+    BlockId sel = b.add("sel", "BusSelector", 1, 1, psel);
     b.wire(v, sel);
     Nelson::NFlow::BusRegistry reg;
     SignalLayout l = b.buildWithBus(reg);
@@ -1216,14 +1215,14 @@ TEST_CASE("nested buses pack recursively and resolve dotted paths")
     BlockId x = b.constVec("x", json::array({ 1.0, 2.0 }));
     json pInner;
     pInner[nflow::kMemberNames] = json::array({ "a" });
-    BlockId inner = b.add("inner", "busCreator", 1, 1, pInner);
+    BlockId inner = b.add("inner", "BusCreator", 1, 1, pInner);
     BlockId y = b.constVec("y", json::array({ 9.0 }));
     json pOuter;
     pOuter[nflow::kMemberNames] = json::array({ "sub", "flag" });
-    BlockId outer = b.add("outer", "busCreator", 2, 1, pOuter);
+    BlockId outer = b.add("outer", "BusCreator", 2, 1, pOuter);
     json psel;
     psel[nflow::kSelectedSignals] = json::array({ "sub.a" });
-    BlockId sel = b.add("sel", "busSelector", 1, 1, psel);
+    BlockId sel = b.add("sel", "BusSelector", 1, 1, psel);
     b.wire(x, inner, 0);
     b.wire(inner, outer, 0);
     b.wire(y, outer, 1);
@@ -1240,7 +1239,7 @@ TEST_CASE("a plain diagram demands no sibling storage lane")
     ensureHandlersRegistered();
     LayoutBuilder b;
     BlockId c = b.constVec("c", json::array({ 1.0, 2.0, 3.0 }), "int16");
-    BlockId g = b.add("g", "gain", 1, 1, json { { "gain", 2.0 } });
+    BlockId g = b.add("g", "Gain", 1, 1, json { { "gain", 2.0 } });
     b.wire(c, g);
     SignalLayout l = b.build();
     REQUIRE(l.ok);
@@ -1264,13 +1263,13 @@ TEST_CASE("width analysis: an N-D port resolves its full shape")
     json diagram = {
         { nflow::kBlocks,
             json::array({
-                { { nflow::kId, "c" }, { nflow::kType, "constant" }, { nflow::kInputs, 0 },
+                { { nflow::kId, "c" }, { nflow::kType, "Constant" }, { nflow::kInputs, 0 },
                     { nflow::kOutputs, 1 },
                     { nflow::kParams,
                         { { nflow::kValue,
                             json::array({ 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0,
                                 12.0 }) } } } },
-                { { nflow::kId, "rs" }, { nflow::kType, "reshape" }, { nflow::kInputs, 1 },
+                { { nflow::kId, "rs" }, { nflow::kType, "Reshape" }, { nflow::kInputs, 1 },
                     { nflow::kOutputs, 1 },
                     { nflow::kParams,
                         { { nflow::kOutputDims, json::array({ 2.0, 3.0, 2.0 }) } } } },
@@ -1286,5 +1285,91 @@ TEST_CASE("width analysis: an N-D port resolves its full shape")
     CHECK((w.outDimsN["rs"][0] == std::vector<int> { 2, 3, 2 }));
     REQUIRE(w.outTypes.count("rs") == 1);
     CHECK(w.outTypes["rs"][0] == "double");
+}
+//=============================================================================
+TEST_CASE("codegen variables: an array variable is read element by element")
+{
+    const json variables = { { "N", json::array({ 1.0, -2.0, 0.5 }) },
+        { "A", json::array({ json::array({ 1.0, 2.0 }), json::array({ 3.0, 4.0 }) }) },
+        { "k", 4.0 }, { "s", "2.5" }, { "t", "abc" }, { "b", true } };
+    const nflow::VarMap vars = nflow::buildVarMap(variables);
+    CHECK(vars.at("N(1)") == 1.0);
+    CHECK(vars.at("N(2)") == -2.0);
+    CHECK(vars.at("N(3)") == 0.5);
+    CHECK(vars.at("A(1,2)") == 2.0);
+    CHECK(vars.at("A(2,1)") == 3.0);
+    CHECK(vars.at("k") == 4.0);
+    CHECK(vars.at("s") == 2.5);
+    // An array has no scalar value, and a text or a boolean defines nothing:
+    // an expression naming them fails instead of reading 0.
+    CHECK(vars.count("N") == 0);
+    CHECK(vars.count("A") == 0);
+    CHECK(vars.count("t") == 0);
+    CHECK(vars.count("b") == 0);
+    CHECK((nflow::parseList(json("2 * N"), vars) == std::vector<double> { 2.0, -4.0, 1.0 }));
+    CHECK(nflow::resolveNumeric(json("N(2)"), vars) == -2.0);
+    CHECK_FALSE(nflow::resolvesNumeric(json("t + 1"), vars));
+}
+//=============================================================================
+TEST_CASE("width analysis: a parameter naming an array variable has its width")
+{
+    ensureHandlersRegistered();
+    json diagram = {
+        { nflow::kBlocks,
+            json::array({
+                { { nflow::kId, "c" }, { nflow::kType, "Constant" }, { nflow::kInputs, 0 },
+                    { nflow::kOutputs, 1 }, { nflow::kParams, { { nflow::kValue, "N" } } } },
+                { { nflow::kId, "g" }, { nflow::kType, "Gain" }, { nflow::kInputs, 1 },
+                    { nflow::kOutputs, 1 }, { nflow::kParams, { { nflow::kGain, "2 * M" } } } },
+            }) },
+        { nflow::kConnections,
+            json::array({ { { nflow::kFrom, "c" }, { nflow::kTo, "g" }, { nflow::kFromIndex, 0 },
+                { nflow::kToIndex, 0 } } }) },
+        { nflow::kVariables,
+            { { "N", json::array({ 1.0, 2.0, 3.0 }) }, { "M", json::array({ 1.0, -1.0, 2.0 }) } } },
+    };
+    auto w = nflow::computeCodegenWidths(diagram);
+    REQUIRE(w.ok);
+    CHECK_FALSE(w.allScalar);
+    CHECK(w.outWidths["c"][0] == 3);
+    CHECK(w.outWidths["g"][0] == 3);
+}
+//=============================================================================
+TEST_CASE("vector expansion: array variables and matrix values reach each element")
+{
+    ensureHandlersRegistered();
+    json diagram = {
+        { nflow::kBlocks,
+            json::array({
+                { { nflow::kId, "r" }, { nflow::kType, "Ramp" }, { nflow::kInputs, 0 },
+                    { nflow::kOutputs, 1 }, { nflow::kParams, json::object() } },
+                { { nflow::kId, "g" }, { nflow::kType, "Gain" }, { nflow::kInputs, 1 },
+                    { nflow::kOutputs, 1 }, { nflow::kParams, { { nflow::kGain, "2 * N" } } } },
+                { { nflow::kId, "cm" }, { nflow::kType, "Constant" }, { nflow::kInputs, 0 },
+                    { nflow::kOutputs, 1 },
+                    { nflow::kParams,
+                        { { nflow::kValue,
+                            json::array(
+                                { json::array({ 1.0, 2.0 }), json::array({ 3.0, 4.0 }) }) } } } },
+            }) },
+        { nflow::kConnections,
+            json::array({ { { nflow::kFrom, "r" }, { nflow::kTo, "g" }, { nflow::kFromIndex, 0 },
+                { nflow::kToIndex, 0 } } }) },
+        { nflow::kVariables, { { "N", json::array({ 1.0, -2.0, 0.5 }) } } },
+    };
+    const nflow::VectorExpandResult xr = nflow::expandVectorDiagram(diagram);
+    REQUIRE(xr.ok);
+    std::map<std::string, json> byId;
+    for (const auto& b : xr.diagram[nflow::kBlocks]) {
+        byId[b[nflow::kId].get<std::string>()] = b;
+    }
+    REQUIRE(byId.count("g__e2") == 1);
+    CHECK(byId["g__e0"][nflow::kParams][nflow::kGain].get<double>() == 2.0);
+    CHECK(byId["g__e1"][nflow::kParams][nflow::kGain].get<double>() == -4.0);
+    CHECK(byId["g__e2"][nflow::kParams][nflow::kGain].get<double>() == 1.0);
+    // The matrix elements in the simulator's reading order (row by row).
+    REQUIRE(byId.count("cm__e3") == 1);
+    CHECK(byId["cm__e1"][nflow::kParams][nflow::kValue].get<double>() == 2.0);
+    CHECK(byId["cm__e2"][nflow::kParams][nflow::kValue].get<double>() == 3.0);
 }
 //=============================================================================

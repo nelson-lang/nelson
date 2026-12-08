@@ -37,7 +37,7 @@ namespace NFlow {
     // continuous state get xOffset = -1.
     //
     // Must run AFTER the INIT phase, because parameter-sized blocks (tf order,
-    // stateSpace) only know their state count once initialised.
+    // StateSpace) only know their state count once initialised.
     NLSNFLOW_BLOCKS_IMPEXP StateLayout
     buildStateLayout(const std::vector<Block>& blocks, std::vector<BlockState>& blockState,
         const BlockRegistry& reg, const ValMap& vars);

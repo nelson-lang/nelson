@@ -19,41 +19,54 @@ namespace NFlow {
     registerSinkHandlers(BlockRegistry& reg)
     {
         reg.registerHandler(
-            "scope", handleScope, { Phase::INIT, Phase::AFTER_STEP }, "builtin.sink");
+            "Scope", handleScope, { Phase::INIT, Phase::AFTER_STEP }, "builtin.sink");
         reg.registerHandler(
             "xyScope", handleXyScope, { Phase::INIT, Phase::AFTER_STEP }, "builtin.sink");
         reg.registerHandler(
             "xyzScope", handleXyzScope, { Phase::INIT, Phase::AFTER_STEP }, "builtin.sink");
         reg.registerHandler(nflow::kLabelSink, handleLabelSink, {}, "builtin.sink");
-        reg.registerHandler("terminator", handleTerminator, {}, "builtin.sink");
+        reg.registerHandler(nflow::kOutport, handleLabelSink, {}, "builtin.sink");
+        reg.registerHandler("Terminator", handleTerminator, {}, "builtin.sink");
         reg.registerHandler(
-            "display", handleDisplay, { Phase::INIT, Phase::AFTER_STEP }, "builtin.sink");
+            "Display", handleDisplay, { Phase::INIT, Phase::AFTER_STEP }, "builtin.sink");
         reg.registerHandler(
-            "toWorkspace", handleToWorkspace, { Phase::INIT, Phase::AFTER_STEP }, "builtin.sink");
+            "ToWorkspace", handleToWorkspace, { Phase::INIT, Phase::AFTER_STEP }, "builtin.sink");
+        reg.registerHandler("Stop", handleStopSimulation, { Phase::AFTER_STEP }, "builtin.sink");
+        // Assertion: checks its input at the end of each step (INIT validates the
+        // parameters).
+        {
+            BlockMetadata assertionMeta;
+            assertionMeta.acceptsVectorInputs = true;
+            assertionMeta.allowMixedInputTypes = true;
+            reg.registerHandler("Assertion", handleAssertion, { Phase::INIT, Phase::AFTER_STEP },
+                "builtin.sink", assertionMeta);
+        }
         reg.registerHandler(
-            "stopSimulation", handleStopSimulation, { Phase::AFTER_STEP }, "builtin.sink");
-        reg.registerHandler(
-            "fileSink", handleFileSink, { Phase::INIT, Phase::AFTER_STEP }, "builtin.sink");
+            "ToFile", handleFileSink, { Phase::INIT, Phase::AFTER_STEP }, "builtin.sink");
 
         // Code-generation templates (other blocks keep native emission paths).
-        reg.registerCodegen("scope", "c", getCodeGenCScope());
-        reg.registerCodegen("scope", "rust", getCodeGenRustScope());
+        reg.registerCodegen("Scope", "c", getCodeGenCScope());
+        reg.registerCodegen("Scope", "rust", getCodeGenRustScope());
         reg.registerCodegen("xyScope", "c", getCodeGenCXyScope());
         reg.registerCodegen("xyScope", "rust", getCodeGenRustXyScope());
         reg.registerCodegen("xyzScope", "c", getCodeGenCXyzScope());
         reg.registerCodegen("xyzScope", "rust", getCodeGenRustXyzScope());
-        reg.registerCodegen("display", "c", getCodeGenCDisplay());
-        reg.registerCodegen("display", "rust", getCodeGenRustDisplay());
-        reg.registerCodegen("toWorkspace", "c", getCodeGenCToWorkspace());
-        reg.registerCodegen("toWorkspace", "rust", getCodeGenRustToWorkspace());
-        // fileSink has no template: the codegen pipeline rewrites it into an external
-        // labelSink (a CSV column of the runner).
+        reg.registerCodegen("Display", "c", getCodeGenCDisplay());
+        reg.registerCodegen("Display", "rust", getCodeGenRustDisplay());
+        reg.registerCodegen("ToWorkspace", "c", getCodeGenCToWorkspace());
+        reg.registerCodegen("ToWorkspace", "rust", getCodeGenRustToWorkspace());
+        // ToFile has no template: the codegen pipeline rewrites it into an Outport
+        // (a CSV column of the runner).
 
-        reg.registerCodegen("labelSink", "c", getCodeGenCLabelSink());
-        reg.registerCodegen("labelSink", "rust", getCodeGenRustLabelSink());
-        reg.registerCodegen("terminator", "c", getCodeGenCTerminator());
-        reg.registerCodegen("terminator", "rust", getCodeGenRustTerminator());
-        reg.registerCodegen("stopSimulation",
+        for (const char* t : { nflow::kLabelSink, nflow::kOutport }) {
+            reg.registerCodegen(t, "c", getCodeGenCLabelSink());
+            reg.registerCodegen(t, "rust", getCodeGenRustLabelSink());
+        }
+        reg.registerCodegen("Terminator", "c", getCodeGenCTerminator());
+        reg.registerCodegen("Terminator", "rust", getCodeGenRustTerminator());
+        reg.registerCodegen("Assertion",
+            BlockRegistry::BlockCodegenPair { getCodeGenCAssertion(), getCodeGenRustAssertion() });
+        reg.registerCodegen("Stop",
             BlockRegistry::BlockCodegenPair {
                 getCodeGenCStopSimulation(), getCodeGenRustStopSimulation() });
     }

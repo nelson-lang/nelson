@@ -98,20 +98,24 @@ function s = gen_block(c)
     outputs = sprintf('[{"x":%d,"y":%d,"side":"bottom","name":"%s"}]', round(W / 2), H, c.signalOut);
   end
   % Default params from the catalog param map.
+  % Every parameter is a numeric expression (paramSpecs).
   dp = {};
+  ps = {};
   for qq = 1:numel(c.params)
     pm = c.params{qq};
     dp{end + 1} = sprintf('"%s":%.15g', pm{1}, pm{3}); %#ok<NLS0039>
+    ps{end + 1} = sprintf('"%s":{"kind":"expression"}', pm{1}); %#ok<NLS0039>
   end
   defaultParams = ['{', strjoin(dp, ','), '}'];
+  paramSpecs = ['{', strjoin(ps, ','), '}'];
   % Icon file name matches NFlow.internal.acausalGenerateIcon / the catalog name.
   iconName = [c.name, '.svg'];
   s = sprintf(['{"type":"%s","label":"%s","acausal":true,"domain":"%s",', ...
     '"width":%d,"height":%d,"physicalPins":[%s],"inputs":%s,"outputs":%s,', ...
-    '"defaultParams":%s,"icon":"%s",', ...
+    '"defaultParams":%s,"paramSpecs":%s,"icon":"%s",', ...
     '"render":{"type":"image","src":"%s"},"help":"%s"}'], ...
     c.name, c.name, c.domain, W, H, strjoin(pins, ','), inputs, outputs, ...
-    defaultParams, iconName, iconName, esc(c.desc));
+    defaultParams, paramSpecs, iconName, iconName, esc(c.desc));
 end
 %=============================================================================
 function o = esc(s)

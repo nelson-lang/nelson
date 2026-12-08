@@ -67,6 +67,18 @@ jstr(const json& obj, std::string_view key, std::string_view def)
     return std::string(def);
 }
 //=============================================================================
+std::string
+operatorList(const json& params)
+{
+    std::string ops;
+    for (char c : jstr(params, kSumInputs)) {
+        if (c != '|' && c != ' ' && c != '\t') {
+            ops.push_back(c);
+        }
+    }
+    return ops;
+}
+//=============================================================================
 int
 jint(const json& obj, std::string_view key, int def)
 {
@@ -226,8 +238,15 @@ evalExpression(const std::string& expr, const VarMap& vars)
 std::string
 getLabelName(const json& block)
 {
+    // An Inport / Outport is named by params.name (the port name, as for the
+    // ports of a subsystem), a Goto/From by its tag; else the block id.
     json params = jval(block, nflow::kParams);
-    std::string name = jstr(params, nflow::kGotoTag);
+    std::string name;
+    if (nflow::isPortBlockType(jstr(block, nflow::kType))) {
+        name = jstr(params, nflow::kName);
+    } else {
+        name = jstr(params, nflow::kGotoTag);
+    }
     if (name.empty()) {
         name = jstr(block, nflow::kId);
     }
@@ -417,6 +436,22 @@ parseList(const json& value, const VarMap& vars)
     if (value.is_string()) {
         std::vector<double> result;
         std::string s = trimStr(value.get<std::string>());
+        // An expression text ("[1 2 1]", "[1 2; 3 4]", "K", "2*[1 -3]") is read
+        // by the evaluator, its elements row-major like a nested JSON matrix.
+        if (!s.empty()) {
+            try {
+                const Nelson::NFlow::ExprArray a = Nelson::NFlow::evalExpressionArray(s, vars);
+                result.reserve(a.data.size());
+                for (std::size_t r = 0; r < a.rows; ++r) {
+                    for (std::size_t c = 0; c < a.cols; ++c) {
+                        result.push_back(a.data[r + c * a.rows]);
+                    }
+                }
+                return result;
+            } catch (const std::exception&) {
+                // Not an expression: the list notations below ("1 2 3", "1;2").
+            }
+        }
         // Tolerate a bracketed literal ("[1 2 3]") and ';' separators so the
         // usual vector notations parse as lists.
         if (!s.empty() && s.front() == '[' && s.back() == ']') {
@@ -464,7 +499,7 @@ blockHasCodegenFeedthrough(const json& block, const VarMap& vars)
     const json params = jval(block, nflow::kParams);
     // Parameter-aware refinements for the stateful blocks whose static
     // directFeedthrough flag is a coarse approximation (see the header note).
-    if (type == "tf") {
+    if (type == "TransferFcn") {
         // Feeds through only when the tf is not strictly proper (nonzero direct
         // term D); a strictly proper tf reads purely from its continuous state.
         std::vector<double> aLast, cVec, initS;
@@ -474,13 +509,16 @@ blockHasCodegenFeedthrough(const json& block, const VarMap& vars)
             jval(params, nflow::kNum), jval(params, nflow::kDen), aLast, cVec, d, initS, n, vars);
         return d != 0.0;
     }
-    if (type == "pid") {
-        // The proportional and derivative terms are direct feedthrough; a pure
-        // integral controller (P == 0 and D == 0) reads purely from its state.
+    if (type == "PID1dof") {
+        // The proportional and derivative terms (and a discrete-time backward
+        // Euler or trapezoidal integrator) are direct feedthrough; an integral
+        // otherwise reads purely from its state.
         BlockDescriptor bd(block, vars);
-        return bd.paramDouble(nflow::kKp, 0.0) != 0.0 || bd.paramDouble(nflow::kKd, 0.0) != 0.0;
+        return pidHasFeedthrough(params, [&bd](const char* name, double fallback) {
+            return bd.paramDouble(name, fallback) != 0.0;
+        });
     }
-    if (type == "stateSpace") {
+    if (type == "StateSpace") {
         // Feeds through iff the D matrix (y = C x + D u) is nonzero.
         BlockDescriptor bd(block, vars);
         for (double v : bd.paramList(nflow::kD)) {
@@ -489,6 +527,15 @@ blockHasCodegenFeedthrough(const json& block, const VarMap& vars)
             }
         }
         return false;
+    }
+    if (type == "Delay") {
+        return delayHasFeedthrough(params);
+    }
+    if (type == "DiscreteIntegrator") {
+        return discreteIntegratorHasFeedthrough(params);
+    }
+    if (type == "TappedDelayLine") {
+        return tappedDelayLineHasFeedthrough(params);
     }
     return Nelson::NFlow::BlockRegistry::instance().metadataOf(type).directFeedthrough;
 }
@@ -702,17 +749,9 @@ buildTfState(const json& numJ, const json& denJ, std::vector<double>& A_last_row
     std::vector<double>& C_vec, double& D, std::vector<double>& initState, int& n,
     const VarMap& vars)
 {
-    auto toPoly = [&](const json& j) -> std::vector<double> {
-        std::vector<double> v;
-        if (j.is_array()) {
-            for (const auto& el : j) {
-                v.push_back(resolveNumeric(el, vars));
-            }
-        } else {
-            v.push_back(resolveNumeric(j, vars));
-        }
-        return v;
-    };
+    // A polynomial is a list: an array, a number or an expression text
+    // ("[1 2 1]"), read as the state order is (parseList).
+    auto toPoly = [&](const json& j) -> std::vector<double> { return parseList(j, vars); };
     auto trimLeading = [](std::vector<double> v) -> std::vector<double> {
         size_t i = 0;
         while (i + 1 < v.size() && std::abs(v[i]) < 1e-12) {
@@ -964,6 +1003,42 @@ wrapExpr(const std::string& expr)
 //=============================================================================
 // Variable map builder
 //=============================================================================
+static void
+addDiagramVariableAt(
+    const std::string& name, const json& value, VarMap& vars, std::vector<size_t>& path)
+{
+    if (value.is_number()) {
+        std::string key = name;
+        if (!path.empty()) {
+            key += "(";
+            for (size_t i = 0; i < path.size(); ++i) {
+                if (i > 0) {
+                    key += ",";
+                }
+                key += std::to_string(path[i] + 1);
+            }
+            key += ")";
+        }
+        vars[key] = value.get<double>();
+        return;
+    }
+    if (!value.is_array()) {
+        return;
+    }
+    for (size_t i = 0; i < value.size(); ++i) {
+        path.push_back(i);
+        addDiagramVariableAt(name, value[i], vars, path);
+        path.pop_back();
+    }
+}
+//=============================================================================
+void
+addDiagramVariable(const std::string& name, const json& value, VarMap& vars)
+{
+    std::vector<size_t> path;
+    addDiagramVariableAt(name, value, vars, path);
+}
+//=============================================================================
 VarMap
 buildVarMap(const json& variables)
 {
@@ -974,19 +1049,18 @@ buildVarMap(const json& variables)
     for (auto it = variables.begin(); it != variables.end(); ++it) {
         const std::string& key = it.key();
         const json& val = it.value();
-        if (val.is_number()) {
-            vars[key] = val.get<double>();
-        } else if (val.is_string()) {
+        if (val.is_string()) {
+            const std::string text = val.get<std::string>();
             char* end = nullptr;
-            double d = std::strtod(val.get<std::string>().c_str(), &end);
-            if (end && *end == '\0' && !std::isnan(d)) {
+            const double d = std::strtod(text.c_str(), &end);
+            if (end != text.c_str() && *end == '\0' && !std::isnan(d)) {
                 vars[key] = d;
-            } else {
-                vars[key] = 0.0;
             }
-        } else {
-            vars[key] = 0.0;
+            continue;
         }
+        // A number, or an array element by element: an array read as 0 made
+        // every parameter naming it generate 0 while the simulation read it.
+        addDiagramVariable(key, val, vars);
     }
     return vars;
 }
@@ -1083,7 +1157,7 @@ firstNonGeneratableBlockId(const json& diagram, std::string* outType, std::strin
             // is a discrete event on a continuous state, which the emitters have
             // no lowering for. Emitting an integrator that never resets would be
             // code that does not match the model, so name it instead.
-            if (type == "integrator") {
+            if (type == "Integrator") {
                 const json params = jval(b, kParams);
                 const std::string extReset = (!params.is_null() && params.contains("ExternalReset")
                                                  && params["ExternalReset"].is_string())
@@ -1135,7 +1209,7 @@ firstConditionalBlockIdImpl(
     for (const auto& b : diagram[kBlocks]) {
         const std::string type = jstr(b, kType);
         // Function-call routing blocks: a caller-driven schedule has no
-        // straight-line C/Rust lowering. The action selectors (if, switchCase)
+        // straight-line C/Rust lowering. The action selectors (if, SwitchCase)
         // and Merge do: a selector is a chain of comparisons driving one port at
         // a time, and a Merge takes the input whose gate is open.
         // A function-call generator that fires ONCE per step is a subsystem run
@@ -1144,7 +1218,7 @@ firstConditionalBlockIdImpl(
         // and the flattener inlines a body once (a three-call accumulator added
         // 1 per step in generated code where the simulation added 3). So the
         // count decides.
-        if (type == "functionCallGenerator" || type == "functionCallSplit") {
+        if (type == "Function-CallGenerator" || type == "functionCallSplit") {
             long long calls = 1;
             if (b.contains(kParams) && b[kParams].is_object()) {
                 const json& fp = b[kParams];
@@ -1284,11 +1358,11 @@ computeCodegenWidths(const json& diagram)
     Nelson::NFlow::ValMap variables;
     variables["pi"] = M_PI;
     variables["e"] = M_E;
+    // The array variables too, element by element as the simulator reads them:
+    // a parameter naming one has the width of the array.
     if (diagram.contains(kVariables) && diagram[kVariables].is_object()) {
         for (const auto& [k, v] : diagram[kVariables].items()) {
-            if (v.is_number()) {
-                variables[k] = v.get<double>();
-            }
+            addDiagramVariable(k, v, variables);
         }
     }
 
@@ -1343,8 +1417,14 @@ computeCodegenWidths(const json& diagram)
         std::vector<std::vector<int>>& odN = out.outDimsN[b.id];
         std::vector<char>& ocx = out.outComplex[b.id];
         std::vector<int>& obus = out.outBusIds[b.id];
-        for (int p = 0; p < nOut; ++p) {
-            const auto& ps = layout.sigs[layout.portBase[i] + p];
+        // A Goto / Outport without an output port reports its input signal
+        // as its port 0, so the type, width and complexity of a model output
+        // reach the code generators whatever port count the block declares.
+        const bool sinkMirror = nOut == 0 && nflow::isLabelSinkType(b.type)
+            && !layout.inputSigs[i].empty() && layout.inputSigs[i][0] >= 0;
+        for (int p = 0; p < (sinkMirror ? 1 : nOut); ++p) {
+            const auto& ps = sinkMirror ? layout.sigs[layout.inputSigs[i][0]]
+                                        : layout.sigs[layout.portBase[i] + p];
             ow.push_back(ps.width());
             ot.push_back(Nelson::NFlow::sigTypeName(ps.type));
             od.push_back({ ps.rows(), ps.cols() });
@@ -1357,9 +1437,9 @@ computeCodegenWidths(const json& diagram)
                 out.allScalar = false;
             }
         }
-        // Resolved member offsets for the busSelector outputs (the vector
+        // Resolved member offsets for the BusSelector outputs (the vector
         // expansion collapses the selector to direct element wires).
-        if (b.type == "busSelector") {
+        if (b.type == "BusSelector") {
             std::vector<int>& offs = out.busSelectorOffsets[b.id];
             int busId = -1;
             if (!layout.inputSigs[i].empty() && layout.inputSigs[i][0] >= 0) {
@@ -1382,10 +1462,10 @@ computeCodegenWidths(const json& diagram)
                 offs.push_back(off);
             }
         }
-        // Resolved member regions for busAssignment (replacement port k+1
+        // Resolved member regions for BusAssignment (replacement port k+1
         // overwrites the packed region of assigned path k; the vector
         // expansion rewires covered elements to the replacement sources).
-        if (b.type == "busAssignment") {
+        if (b.type == "BusAssignment") {
             std::vector<std::pair<int, int>>& regs = out.busAssignmentRegions[b.id];
             int busId = -1;
             if (!layout.inputSigs[i].empty() && layout.inputSigs[i][0] >= 0) {

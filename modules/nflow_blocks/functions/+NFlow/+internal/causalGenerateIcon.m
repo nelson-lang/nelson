@@ -18,7 +18,7 @@
 % of the library manifest.
 %
 % lib:  builtin library directory name (e.g. 'continuous')
-% type: block type in that library (e.g. 'integrator')
+% type: block type in that library (e.g. 'Integrator')
 %=============================================================================
 function svg = causalGenerateIcon(lib, type)
   data = jsondecode(fileread([modulepath('nflow_blocks', 'root'), '/libraries/msl-icons.json']));

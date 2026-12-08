@@ -7,44 +7,115 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-// Data Store Memory / Read / Write: a named scalar memory shared between blocks
-// of a model without a wire (Data Store Memory declares it with an initial
-// value; Data Store Write updates it; Data Store Read outputs it). The store is
-// a per-thread map keyed by DataStoreName, so it persists across steps within a
-// run and is re-seeded each run by the Memory block's INIT. Read observes the
-// value as of the previous step's Write (Read runs in OUTPUT, Write in UPDATE),
-// i.e. one-step latency, matching a unit delay. Scalar only; native (the
-// cross-block store is outside the code-generation model).
+// Data Store Memory / Read / Write: a named memory shared between blocks of a
+// model without a wire. A DataStoreMemory declares it with its initial value
+// (InitialValue: a scalar or a vector, which sets the width of the store); a
+// DataStoreWrite replaces it with its input; a DataStoreRead outputs it.
+//
+// Scope: a memory is visible in its level and in the levels below it; a read
+// or a write uses the nearest memory of its name up its hierarchy. The
+// structural pass of the engine (resolveDiagramStructure) resolves it before
+// the run: it reports two memories of one name at one level and a read or a
+// write without a memory, and gives each block the hidden parameters __dsKey
+// (the identity of its memory), __dsInit (its initial value as a list) and
+// __dsField (the base name of its generated state field). Without them (a
+// block run outside the engine) the name and InitialValue are used.
+//
+// Every write of a store runs before every read of it within a level (the
+// schedules add the ordering edges), so a read answers with the value written
+// in the same step. The store is a per-thread map, re-seeded at each run by
+// the INIT of its memory.
 //=============================================================================
 #include "SimEngineTypes.hpp"
 #include "BlockRegistry.hpp"
 #include "FieldNames.hpp"
 #include "NFlowBlockDescriptor.hpp"
+#include "NFlowCodegenHelpers.hpp"
 #include "NFlowCodegenLang.hpp"
+#include <algorithm>
 #include <cctype>
 #include <string>
 #include <unordered_map>
+#include <vector>
 #include "routing_blocks.hpp"
 //=============================================================================
 namespace Nelson {
 //=============================================================================
 namespace NFlow {
     //=============================================================================
-    // Per-thread named store. A sim run is synchronous on one thread, so this
-    // persists across that run's steps; concurrent runs on other threads get
-    // their own map. Each entry is (re)seeded by the owning Memory block's INIT.
-    static std::unordered_map<std::string, double>&
+    // Per-thread store. A sim run is synchronous on one thread, so this persists
+    // across that run's steps; concurrent runs on other threads get their own
+    // map. Each entry is (re)seeded by the INIT of its memory.
+    static std::unordered_map<std::string, std::vector<double>>&
     dataStoreMap()
     {
-        static thread_local std::unordered_map<std::string, double> store;
+        static thread_local std::unordered_map<std::string, std::vector<double>> store;
         return store;
     }
     //=============================================================================
+    // The key of the store a block uses: __dsKey when the structural pass
+    // resolved it, else its DataStoreName.
     static std::string
-    dataStoreName(const Block& b, const SimCtx& ctx)
+    dataStoreKey(const nlohmann::json& params)
     {
+        if (params.is_object()) {
+            auto it = params.find("__dsKey");
+            if (it != params.end() && it->is_string()) {
+                return it->get<std::string>();
+            }
+            it = params.find("DataStoreName");
+            if (it != params.end() && it->is_string()) {
+                return it->get<std::string>();
+            }
+        }
+        return "A";
+    }
+    //=============================================================================
+    // The initial value of the memory a block uses: __dsInit when the
+    // structural pass resolved it, else the block's own InitialValue (scalar).
+    static std::vector<double>
+    dataStoreInitial(const Block& b, const SimCtx& ctx)
+    {
+        const nlohmann::json& params = asJson(b.params);
+        if (params.is_object()) {
+            auto it = params.find("__dsInit");
+            if (it != params.end() && it->is_array() && !it->empty()) {
+                std::vector<double> values;
+                for (const auto& v : *it) {
+                    values.push_back(v.is_number() ? v.get<double>() : 0.0);
+                }
+                return values;
+            }
+        }
         nflow::BlockDescriptor bd(b, ctx.variables);
-        return bd.paramStr("DataStoreName", "A");
+        std::vector<double> list = bd.paramList("InitialValue");
+        if (list.empty()) {
+            list.push_back(bd.paramDouble("InitialValue", 0.0));
+        }
+        return list;
+    }
+    //=============================================================================
+    // Width of the store a block uses (1 when unresolved).
+    static int
+    dataStoreWidth(const Block& b)
+    {
+        const nlohmann::json& params = asJson(b.params);
+        if (params.is_object()) {
+            auto it = params.find("__dsInit");
+            if (it != params.end() && it->is_array() && !it->empty()) {
+                return static_cast<int>(it->size());
+            }
+        }
+        return 1;
+    }
+    //=============================================================================
+    bool
+    resolveDataStoreReadDims(const Block& b, const ValMap&, const std::vector<PortSig>&,
+        std::vector<PortSig>& outSigs, std::string&)
+    {
+        outSigs[0].setVector(dataStoreWidth(b));
+        outSigs[0].type = SigType::Double;
+        return true;
     }
     //=============================================================================
     bool
@@ -53,20 +124,34 @@ namespace NFlow {
         if (phase != Phase::INIT) {
             return false;
         }
-        nflow::BlockDescriptor bd(b, ctx.variables);
-        const std::string name = bd.paramStr("DataStoreName", "A");
-        dataStoreMap()[name] = bd.paramDouble("InitialValue", 0.0);
+        dataStoreMap()[dataStoreKey(asJson(b.params))] = dataStoreInitial(b, ctx);
         return false;
     }
     //=============================================================================
     bool
     handleDataStoreWrite(SimCtx& ctx, const Block& b, Phase phase)
     {
+        const std::string key = dataStoreKey(asJson(b.params));
         if (phase == Phase::INIT) {
-            // Seed the entry if no Memory block declared it, so a lone
-            // Write/Read pair still starts from a defined value.
-            const std::string name = dataStoreName(b, ctx);
-            dataStoreMap().emplace(name, 0.0);
+            // A store the structural pass did not resolve (a block run outside
+            // the engine) starts from its defined value.
+            dataStoreMap().emplace(key, dataStoreInitial(b, ctx));
+            // The input replaces the whole store: same width.
+            const int w = dataStoreWidth(b);
+            if (hasInput(ctx, b.nid, 0) && ctx.diag != nullptr) {
+                const SigView u = getInputSig(ctx, b.nid, 0);
+                if (u.width > 0 && u.width != w) {
+                    SimDiagnostic d;
+                    d.code = "dataStoreWidth";
+                    d.blockId = b.id;
+                    d.time = ctx.t;
+                    d.message = "block '" + b.id + "' (DataStoreWrite): the input has "
+                        + std::to_string(u.width) + " element(s); the data store '"
+                        + nflow::BlockDescriptor(b, ctx.variables).paramStr("DataStoreName", "A")
+                        + "' has " + std::to_string(w);
+                    ctx.diag->fail(d);
+                }
+            }
             return false;
         }
         // The write lands in the topologically ordered phase, not at the end
@@ -78,7 +163,13 @@ namespace NFlow {
         if (!hasInput(ctx, b.nid, 0)) {
             return false;
         }
-        dataStoreMap()[dataStoreName(b, ctx)] = getInput(ctx, b.nid, 0, 0.0);
+        std::vector<double>& value = dataStoreMap()[key];
+        const SigView u = getInputSig(ctx, b.nid, 0);
+        const int w = std::max(1, u.width);
+        value.resize(w);
+        for (int i = 0; i < w; ++i) {
+            value[i] = sigAt(u, i);
+        }
         return false;
     }
     //=============================================================================
@@ -88,35 +179,35 @@ namespace NFlow {
         if (phase != Phase::ALGEBRAIC) {
             return false;
         }
-        const std::string name = dataStoreName(b, ctx);
         const auto& store = dataStoreMap();
-        auto it = store.find(name);
-        setOutput(ctx, b.nid, (it != store.end()) ? it->second : 0.0);
+        auto it = store.find(dataStoreKey(asJson(b.params)));
+        const int w = std::max(1, outputWidth(ctx, b.nid, 0));
+        if (w == 1) {
+            setOutput(ctx, b.nid, (it != store.end() && !it->second.empty()) ? it->second[0] : 0.0);
+            return false;
+        }
+        double* y = outputSlice(ctx, b.nid, 0);
+        for (int i = 0; i < w; ++i) {
+            y[i] = (it != store.end() && i < (int)it->second.size()) ? it->second[i] : 0.0;
+        }
         return false;
     }
     //=============================================================================
-    // The named store becomes ONE shared ModelState field ds_<name> per DataStoreName.
-    // A Read has no wired input, so the topological sort emits it in the first wave,
-    // before any Write. That gives the simulator's one-step latency without synthetic
-    // edges. The field is declared once (seeded 0.0); a Memory block appends its
-    // InitialValue init after the seed, so it wins whatever the block order.
+    // Generated code: the store is ONE shared ModelState field per memory,
+    // __dsField (ds_<name> for a memory of the model level). A vector store has
+    // been split per element by NFlowVectorExpand (__dsField <field>__e<k>,
+    // __dsInit a scalar). The field is declared once (seeded 0.0); the memory
+    // appends its initial value after the seed, so it wins whatever the block
+    // order. Every write of a store is emitted before every read of it.
     //=============================================================================
     static std::string
-    dataStoreField(const BlockCodegenStateArgs& a)
+    dataStoreFieldOf(const nlohmann::json& block, const nflow::VarMap& vars)
     {
-        nflow::BlockDescriptor bd(*a.block, *a.variables);
-        const std::string name = bd.paramStr("DataStoreName", "A");
-        std::string field = "ds_";
-        for (char c : name) {
-            field += (std::isalnum(static_cast<unsigned char>(c)) != 0) ? c : '_';
+        const nlohmann::json params = nflow::jval(block, nflow::kParams);
+        if (params.is_object() && params.contains("__dsField") && params["__dsField"].is_string()) {
+            return params["__dsField"].get<std::string>();
         }
-        return field;
-    }
-    //=============================================================================
-    static std::string
-    dataStoreFieldStep(const BlockCodegenArgs& a)
-    {
-        nflow::BlockDescriptor bd(*a.block, *a.variables);
+        nflow::BlockDescriptor bd(block, vars);
         const std::string name = bd.paramStr("DataStoreName", "A");
         std::string field = "ds_";
         for (char c : name) {
@@ -128,7 +219,7 @@ namespace NFlow {
     static void
     ensureDataStoreField(const BlockCodegenStateArgs& a, CodegenLang L)
     {
-        const std::string field = dataStoreField(a);
+        const std::string field = dataStoreFieldOf(*a.block, *a.variables);
         if (!a.once("dsdecl:" + field)) {
             return;
         }
@@ -147,9 +238,21 @@ namespace NFlow {
         BlockCodegenTemplate t;
         t.emitState = [L](const BlockCodegenStateArgs& a) {
             ensureDataStoreField(a, L);
-            nflow::BlockDescriptor bd(*a.block, *a.variables);
-            const std::string field = dataStoreField(a);
-            const std::string init = a.fmt(bd.paramDouble("InitialValue", 0.0));
+            const std::string field = dataStoreFieldOf(*a.block, *a.variables);
+            const nlohmann::json params = nflow::jval(*a.block, nflow::kParams);
+            double initial = 0.0;
+            if (params.is_object() && params.contains("__dsInit")) {
+                const nlohmann::json& v = params["__dsInit"];
+                if (v.is_number()) {
+                    initial = v.get<double>();
+                } else if (v.is_array() && !v.empty() && v[0].is_number()) {
+                    initial = v[0].get<double>();
+                }
+            } else {
+                nflow::BlockDescriptor bd(*a.block, *a.variables);
+                initial = bd.paramDouble("InitialValue", 0.0);
+            }
+            const std::string init = a.fmt(initial);
             if (L.rust) {
                 a.addInit("    s." + field + " = " + init + ";");
             } else {
@@ -157,7 +260,7 @@ namespace NFlow {
             }
         };
         t.emitStep = [L](const BlockCodegenArgs& a) {
-            a.line("out_" + a.id + " = " + L.sref(dataStoreFieldStep(a)) + ";");
+            a.line("out_" + a.id + " = " + L.sref(dataStoreFieldOf(*a.block, *a.variables)) + ";");
         };
         return t;
     }
@@ -169,7 +272,7 @@ namespace NFlow {
         t.emitState = [L](const BlockCodegenStateArgs& a) { ensureDataStoreField(a, L); };
         t.emitStep = [L](const BlockCodegenArgs& a) {
             a.line("out_" + a.id + " = " + a.in[0] + ";");
-            a.line(L.sref(dataStoreFieldStep(a)) + " = out_" + a.id + ";");
+            a.line(L.sref(dataStoreFieldOf(*a.block, *a.variables)) + " = out_" + a.id + ";");
         };
         return t;
     }
@@ -180,7 +283,7 @@ namespace NFlow {
         BlockCodegenTemplate t;
         t.emitState = [L](const BlockCodegenStateArgs& a) { ensureDataStoreField(a, L); };
         t.emitStep = [L](const BlockCodegenArgs& a) {
-            a.line("out_" + a.id + " = " + L.sref(dataStoreFieldStep(a)) + ";");
+            a.line("out_" + a.id + " = " + L.sref(dataStoreFieldOf(*a.block, *a.variables)) + ";");
         };
         return t;
     }

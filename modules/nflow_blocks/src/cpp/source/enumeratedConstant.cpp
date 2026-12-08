@@ -7,7 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-// enumeratedConstant: outputs a fixed enumeration value. EnumClass names the
+// EnumeratedConstant: outputs a fixed enumeration value. EnumClass names the
 // enumeration (documentation only) and Value is the underlying numeric value of
 // the selected member. Behaves like a constant carrying an enumerated meaning;
 // scalar output. C / Rust code generation.

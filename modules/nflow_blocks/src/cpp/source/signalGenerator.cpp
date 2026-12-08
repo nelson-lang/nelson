@@ -7,7 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-// signalGenerator: a configurable periodic source (Signal Generator). Waveform
+// SignalGenerator: a configurable periodic source (Signal Generator). Waveform
 // is "sine", "square" or "sawtooth"; Amplitude scales it. Units says how
 // Frequency is given: "rad/sec" (default) or "Hertz"; f below is in Hz.
 // sine = A*sin(2*pi*f*t); square starts LOW, i.e. -A*sign(sin(2*pi*f*t));

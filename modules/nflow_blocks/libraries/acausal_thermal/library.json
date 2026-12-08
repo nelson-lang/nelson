@@ -34,6 +34,14 @@
         "C": 1,
         "T0": 293.15
       },
+      "paramSpecs": {
+        "C": {
+          "kind": "expression"
+        },
+        "T0": {
+          "kind": "expression"
+        }
+      },
       "icon": "HeatCapacitor.svg",
       "render": {
         "type": "image",
@@ -69,6 +77,11 @@
       "defaultParams": {
         "G": 1
       },
+      "paramSpecs": {
+        "G": {
+          "kind": "expression"
+        }
+      },
       "icon": "ThermalConductor.svg",
       "render": {
         "type": "image",
@@ -103,6 +116,11 @@
       "outputs": [],
       "defaultParams": {
         "R": 1
+      },
+      "paramSpecs": {
+        "R": {
+          "kind": "expression"
+        }
       },
       "icon": "ThermalResistor.svg",
       "render": {
@@ -144,6 +162,7 @@
       ],
       "outputs": [],
       "defaultParams": {},
+      "paramSpecs": {},
       "icon": "ConvectiveResistor.svg",
       "render": {
         "type": "image",
@@ -184,6 +203,7 @@
       ],
       "outputs": [],
       "defaultParams": {},
+      "paramSpecs": {},
       "icon": "Convection.svg",
       "render": {
         "type": "image",
@@ -219,6 +239,11 @@
       "defaultParams": {
         "Gr": 1
       },
+      "paramSpecs": {
+        "Gr": {
+          "kind": "expression"
+        }
+      },
       "icon": "BodyRadiation.svg",
       "render": {
         "type": "image",
@@ -246,6 +271,11 @@
       "outputs": [],
       "defaultParams": {
         "T": 293.15
+      },
+      "paramSpecs": {
+        "T": {
+          "kind": "expression"
+        }
       },
       "icon": "FixedTemperature.svg",
       "render": {
@@ -280,6 +310,7 @@
       ],
       "outputs": [],
       "defaultParams": {},
+      "paramSpecs": {},
       "icon": "PrescribedTemperature.svg",
       "render": {
         "type": "image",
@@ -307,6 +338,11 @@
       "outputs": [],
       "defaultParams": {
         "Q": 0
+      },
+      "paramSpecs": {
+        "Q": {
+          "kind": "expression"
+        }
       },
       "icon": "FixedHeatFlow.svg",
       "render": {
@@ -341,6 +377,7 @@
       ],
       "outputs": [],
       "defaultParams": {},
+      "paramSpecs": {},
       "icon": "PrescribedHeatFlow.svg",
       "render": {
         "type": "image",
@@ -374,6 +411,7 @@
         }
       ],
       "defaultParams": {},
+      "paramSpecs": {},
       "icon": "TemperatureSensor.svg",
       "render": {
         "type": "image",
@@ -414,6 +452,7 @@
         }
       ],
       "defaultParams": {},
+      "paramSpecs": {},
       "icon": "RelTemperatureSensor.svg",
       "render": {
         "type": "image",
@@ -454,6 +493,7 @@
         }
       ],
       "defaultParams": {},
+      "paramSpecs": {},
       "icon": "HeatFlowSensor.svg",
       "render": {
         "type": "image",

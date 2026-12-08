@@ -796,6 +796,20 @@ namespace NFlow {
                         "Reserved library identifier ignored: " + libId);
                     continue;
                 }
+                // One manifest generation is read: a library written for
+                // another one is reported and ignored, never half-loaded.
+                if (manifest.contains("format")) {
+                    const json& format = manifest["format"];
+                    const std::string formatText
+                        = format.is_string() ? format.get<std::string>() : format.dump();
+                    if (formatText != "nflow-3") {
+                        std::lock_guard<std::mutex> lk(impl_->mutex);
+                        impl_->discoveryMessages.push_back("Library ignored: " + libId
+                            + " uses the manifest format '" + formatText
+                            + "'; NFlow reads 'nflow-3' (" + entry.path().string() + ")");
+                        continue;
+                    }
+                }
 
                 // The first search path wins. Record duplicates for diagnostics.
                 {

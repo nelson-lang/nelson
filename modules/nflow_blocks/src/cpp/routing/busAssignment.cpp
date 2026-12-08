@@ -7,12 +7,12 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-// busAssignment: replaces selected members of a bus and passes the rest
+// BusAssignment: replaces selected members of a bus and passes the rest
 // through. Port 0 is the base bus (its type sets the output bus type); ports
 // 1..N carry replacement signals, one per path in AssignedSignals. The output
 // is a bus of the same type: a full copy of the base, with each assigned
 // member's packed region overwritten by the matching replacement input. The
-// mirror image of busSelector; member offsets come from SimCtx::busRegistry and
+// mirror image of BusSelector; member offsets come from SimCtx::busRegistry and
 // all storage lanes (real / imaginary / int64) are preserved.
 //=============================================================================
 #include "routing_blocks.hpp"

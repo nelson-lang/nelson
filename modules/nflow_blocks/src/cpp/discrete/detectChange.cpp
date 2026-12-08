@@ -15,7 +15,7 @@
 #include <algorithm>
 #include "discrete_blocks.hpp"
 //=============================================================================
-// detectChange: output 1.0 on any step where the input differs from its value
+// DetectChange: output 1.0 on any step where the input differs from its value
 // at the previous step, else 0.0 (Detect Change behavior). Stateful: the
 // previous input is held in the block state; InitialCondition seeds the "value
 // before the first step". Element-wise for a vector input.

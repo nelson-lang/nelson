@@ -29,7 +29,7 @@ namespace NFlow {
     bool
     handleBacklash(SimCtx& ctx, const Block& b, Phase phase);
     bool
-    handleHysteresis(SimCtx& ctx, const Block& b, Phase phase);
+    handleRelay(SimCtx& ctx, const Block& b, Phase phase);
     bool
     handleHitCrossing(SimCtx& ctx, const Block& b, Phase phase);
     bool
@@ -39,9 +39,9 @@ namespace NFlow {
     BlockCodegenTemplate
     getCodeGenRustCoulombViscousFriction();
     BlockCodegenTemplate
-    getCodeGenCHysteresis();
+    getCodeGenCRelay();
     BlockCodegenTemplate
-    getCodeGenRustHysteresis();
+    getCodeGenRustRelay();
     BlockCodegenTemplate
     getCodeGenCHitCrossing();
     BlockCodegenTemplate
@@ -71,6 +71,30 @@ namespace NFlow {
     getCodeGenCBacklash();
     BlockCodegenTemplate
     getCodeGenRustBacklash();
+    //=============================================================================
+    // SaturationDynamic (new_block.m)
+    bool
+    handleSaturationDynamic(SimCtx& ctx, const Block& b, Phase phase);
+    BlockCodegenTemplate
+    getCodeGenCSaturationDynamic();
+    BlockCodegenTemplate
+    getCodeGenRustSaturationDynamic();
+    //=============================================================================
+    // RateLimiterDynamic
+    bool
+    handleRateLimiterDynamic(SimCtx& ctx, const Block& b, Phase phase);
+    BlockCodegenTemplate
+    getCodeGenCRateLimiterDynamic();
+    BlockCodegenTemplate
+    getCodeGenRustRateLimiterDynamic();
+    //=============================================================================
+    // DeadZoneDynamic (new_block.m)
+    bool
+    handleDeadZoneDynamic(SimCtx& ctx, const Block& b, Phase phase);
+    BlockCodegenTemplate
+    getCodeGenCDeadZoneDynamic();
+    BlockCodegenTemplate
+    getCodeGenRustDeadZoneDynamic();
     //=============================================================================
 } // namespace NFlow
 //=============================================================================

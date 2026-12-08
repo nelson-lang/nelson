@@ -10,6 +10,7 @@
 #pragma once
 //=============================================================================
 #include <set>
+#include <limits>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -47,18 +48,131 @@ struct LabelList
     std::unordered_map<std::string, int> map;
 };
 //=============================================================================
+// The update rate of a block whose SampleTime is inf (a constant sample time):
+// it is sampled at the first step, then holds its value.
+inline constexpr int kConstantSampleRate = (std::numeric_limits<int>::max)();
+//=============================================================================
 NLSNFLOW_BLOCKS_IMPEXP LabelList
 buildUniqueLabelList(const std::vector<json>& blocks);
-// True for the blocks that name their own sample time 'SampleTime' and gate
+// True for the blocks that name their own sample time 'SampleTime' (samptime
+// for TappedDelayLine, as the de facto standard names it) and gate
 // their own advance on it (zoh_next_<id> and friends), in the runtime and in
 // the emitted code alike. They need no schedule from the engine, which is why
 // they also work at a slower rate INSIDE a subsystem, where the generic
-// multi-rate schedule does not reach.
+// multi-rate schedule does not reach. Step is stateless: a discrete step
+// changes at the first of its sample hits at or after its Time. Sin and
+// DiscretePulseGenerator are stateless too: a sampled sine or pulse holds the
+// value of its last sample hit, computed from the time.
 inline bool
 blockSelfSchedulesRate(const std::string& type)
 {
-    return type == "zoh" || type == "ddelay" || type == "foh" || type == "dtf"
-        || type == "dstateSpace";
+    return type == "ZeroOrderHold" || type == "Delay" || type == "foh"
+        || type == "DiscreteTransferFcn" || type == "DiscreteStateSpace" || type == "Memory"
+        || type == "DiscreteIntegrator" || type == "Step" || type == "DiscreteDerivative"
+        || type == "DiscreteFilter" || type == "DiscreteFir" || type == "DiscreteZeroPole"
+        || type == "Sin" || type == "DiscretePulseGenerator" || type == "PID1dof"
+        || type == "TappedDelayLine";
+}
+//=============================================================================
+// Text parameter of a block's params object, or `fallback` when absent.
+inline std::string
+paramText(const json& params, const char* key, const char* fallback)
+{
+    if (params.is_object()) {
+        auto it = params.find(key);
+        if (it != params.end() && it->is_string()) {
+            return it->get<std::string>();
+        }
+    }
+    return fallback;
+}
+//=============================================================================
+// A Delay feeds its current inputs through when its output at a step depends
+// on them: an external reset, an enable port, an initial condition or a delay
+// length read from an input port. Otherwise it answers from its buffer.
+inline bool
+delayHasFeedthrough(const json& params)
+{
+    bool enable = false;
+    if (params.is_object() && params.contains("ShowEnablePort")) {
+        const json& e = params["ShowEnablePort"];
+        enable = (e.is_boolean() && e.get<bool>()) || (e.is_number() && e.get<double>() != 0.0)
+            || (e.is_string() && (e.get<std::string>() == "on" || e.get<std::string>() == "true"));
+    }
+    return enable || paramText(params, "ExternalReset", "None") != "None"
+        || paramText(params, "InitialConditionSource", "Dialog") == "Input port"
+        || paramText(params, "DelayLengthSource", "Dialog") == "Input port";
+}
+//=============================================================================
+// A TappedDelayLine reads its current input when includeCurrent is on (the
+// current sample is an element of its output); otherwise it answers from its
+// history.
+inline bool
+tappedDelayLineHasFeedthrough(const json& params)
+{
+    if (!params.is_object() || !params.contains("includeCurrent")) {
+        return false;
+    }
+    const json& v = params["includeCurrent"];
+    return (v.is_boolean() && v.get<bool>()) || (v.is_number() && v.get<double>() == 1.0)
+        || (v.is_string() && (v.get<std::string>() == "on" || v.get<std::string>() == "true"));
+}
+//=============================================================================
+// A DiscreteIntegrator answers from its state with a forward Euler method, no
+// external reset and an internal initial condition; the backward and
+// trapezoidal methods, a reset and an external initial condition read the
+// current inputs.
+inline bool
+discreteIntegratorHasFeedthrough(const json& params)
+{
+    const std::string method = paramText(params, "IntegratorMethod", "Integration: Forward Euler");
+    const bool forward
+        = method == "Integration: Forward Euler" || method == "Accumulation: Forward Euler";
+    return !forward || paramText(params, "ExternalReset", "none") != "none"
+        || paramText(params, "InitialConditionSource", "internal") == "external";
+}
+//=============================================================================
+// A PID1dof feeds its current input through with a proportional or a
+// derivative term; a discrete-time one also with a Backward Euler or
+// trapezoidal integrator. A continuous-time integral is a state, and a
+// discrete-time forward Euler integral reads only its state. nonZero(name,
+// fallback) tells whether a gain is nonzero (fallback when absent).
+inline bool
+pidHasFeedthrough(const json& params, const std::function<bool(const char*, double)>& nonZero)
+{
+    const std::string controller = paramText(params, "Controller", "PID");
+    const bool p = controller.find('P') != std::string::npos && nonZero("P", 1.0);
+    const bool d = controller.find('D') != std::string::npos && nonZero("D", 0.0);
+    if (p || d) {
+        return true;
+    }
+    if (paramText(params, "TimeDomain", "Continuous-time") != "Discrete-time") {
+        return false;
+    }
+    return controller.find('I') != std::string::npos && nonZero("I", 1.0)
+        && paramText(params, "IntegratorMethod", "Forward Euler") != "Forward Euler";
+}
+//=============================================================================
+// Whether a gain is nonzero when only the parameters are known: a number is
+// read, anything else (an expression of the model variables) counts as
+// nonzero.
+inline std::function<bool(const char*, double)>
+literalNonZero(const json& params)
+{
+    return [&params](const char* name, double fallback) {
+        if (!params.is_object() || !params.contains(name) || params[name].is_null()) {
+            return fallback != 0.0;
+        }
+        const json& v = params[name];
+        if (v.is_number()) {
+            return v.get<double>() != 0.0;
+        }
+        if (v.is_string()) {
+            const std::string text = v.get<std::string>();
+            return !(text == "0" || text == "0.0");
+        }
+        return true;
+    };
 }
 //=============================================================================
 NLSNFLOW_BLOCKS_IMPEXP double
@@ -102,7 +216,7 @@ buildExecutionOrder(const std::vector<json>& blocks, const std::vector<json>& co
 //   - pid: proportional and derivative terms feed through. A pure integral
 //     controller (P == 0 and D == 0) reads from state. The static flag marks
 //     every pid as non-feedthrough.
-//   - stateSpace: feeds through iff the D matrix is nonzero.
+//   - StateSpace: feeds through iff the D matrix is nonzero.
 // Every other block type uses the static metadata flag.
 NLSNFLOW_BLOCKS_IMPEXP bool
 blockHasCodegenFeedthrough(const json& block, const VarMap& vars);
@@ -114,6 +228,16 @@ struct DiscreteTf
 //=============================================================================
 NLSNFLOW_BLOCKS_IMPEXP DiscreteTf
 buildDiscreteTf(const std::vector<double>& numArr, const std::vector<double>& denArr);
+// Zero-pole-gain form (ZeroPole, DiscreteZeroPole): num = Gain * prod(x - Zeros)
+// and den = prod(x - Poles), in descending powers of x (s or z). Zeros and Poles
+// are lists of real or complex values: a number, an array, or a text such as
+// "[-1+2i, -1-2i]" (i or j, after a literal or alone); the complex values come
+// in conjugate pairs. An absent parameter takes the default of the block
+// (`discrete`: DiscreteZeroPole). Returns false with `error` set on an invalid
+// value (and never fills num / den with something else).
+NLSNFLOW_BLOCKS_IMPEXP bool
+zeroPolePolynomials(const json& params, const VarMap& vars, bool discrete, std::vector<double>& num,
+    std::vector<double>& den, std::string& error);
 struct TustinResult
 {
     std::vector<double> b;
@@ -160,6 +284,16 @@ NLSNFLOW_BLOCKS_IMPEXP bool
 isSimpleExpr(const std::string& expr);
 NLSNFLOW_BLOCKS_IMPEXP std::string
 wrapExpr(const std::string& expr);
+// One diagram variable into the evaluator's map, as the simulator reads it: a
+// number under its name, an array element by element under "K(i)" (a vector)
+// or "K(i,j)" (a matrix), so the bare name K gives the whole array. Anything
+// else (a text, a boolean) defines nothing.
+NLSNFLOW_BLOCKS_IMPEXP void
+addDiagramVariable(const std::string& name, const json& value, VarMap& vars);
+// The diagram variables for the generators: the numbers and the arrays as
+// addDiagramVariable reads them, and the texts that are numbers. A variable
+// that is none of these defines nothing (an expression naming it fails
+// instead of reading 0).
 NLSNFLOW_BLOCKS_IMPEXP VarMap
 buildVarMap(const json& variables);
 // Replace every "{token}" in tpl with resolve(token). Unknown tokens should be
@@ -169,6 +303,12 @@ expandBlockTemplate(
     const std::string& tpl, const std::function<std::string(const std::string&)>& resolve);
 NLSNFLOW_BLOCKS_IMPEXP std::string
 jstr(const json& obj, std::string_view key, std::string_view def = "");
+// The operator list of a Sum or Product block's 'Inputs' parameter ("+-",
+// "|+-", "*/"). The spacer '|' and blanks only place the ports on the icon:
+// they are dropped. A numeric 'Inputs' (a port count) gives an empty list,
+// read as all '+' (Sum) or all '*' (Product).
+NLSNFLOW_BLOCKS_IMPEXP std::string
+operatorList(const json& params);
 NLSNFLOW_BLOCKS_IMPEXP int
 jint(const json& obj, std::string_view key, int def = 0);
 NLSNFLOW_BLOCKS_IMPEXP json
@@ -185,7 +325,7 @@ NLSNFLOW_BLOCKS_IMPEXP std::string
 firstNonGeneratableBlockId(
     const json& diagram, std::string* outType = nullptr, std::string* outDetail = nullptr);
 // Returns the id of the first conditional-execution construct that cannot yet be
-// lowered to standalone generated code: a leaf if / switchCase / merge block, or
+// lowered to standalone generated code: a leaf if / SwitchCase / merge block, or
 // a subsystem carrying a controlPort (enabled / triggered / action / reset). Runs
 // on the ORIGINAL (unflattened) diagram (the flattener drops the control-port
 // gate) and recurses into nested subsystem specs. Empty string when none.
@@ -202,11 +342,11 @@ struct CodegenWidths
     // Per block id: signal type name of each output port ("double", "int8"...).
     std::unordered_map<std::string, std::vector<std::string>> outTypes;
     // Per block id: 2-D shape (rows, cols) of each output / input port. Used by
-    // vector code generation to expand the matmul matrix product.
+    // vector code generation to expand the matrix Product.
     std::unordered_map<std::string, std::vector<std::pair<int, int>>> outDims;
     std::unordered_map<std::string, std::vector<std::pair<int, int>>> inDims;
     // Full N-D shapes (outDims/inDims above stay the 2-D projection for the
-    // matmul expansion): one dims vector per port.
+    // matrix Product expansion): one dims vector per port.
     std::unordered_map<std::string, std::vector<std::vector<int>>> outDimsN;
     std::unordered_map<std::string, std::vector<std::vector<int>>> inDimsN;
     // Per-port complexity flags (char: 0 = real, 1 = complex), parallel to
@@ -214,12 +354,12 @@ struct CodegenWidths
     std::unordered_map<std::string, std::vector<char>> outComplex;
     bool anyComplex = false;
     // Bus analysis: per-port bus ids (-1 = plain), the resolved packed
-    // element offset of each busSelector output port, and whether any
-    // nonvirtual bus feeds a labelSink (struct emission). Consumed by the
+    // element offset of each BusSelector output port, and whether any
+    // nonvirtual bus feeds a Goto / Outport (struct emission). Consumed by the
     // vector expansion (bus collapse) and the generators.
     std::unordered_map<std::string, std::vector<int>> outBusIds;
     std::unordered_map<std::string, std::vector<int>> busSelectorOffsets;
-    // Per busAssignment id: one (packed offset, member width) region per
+    // Per BusAssignment id: one (packed offset, member width) region per
     // assigned path; replacement port k+1 overwrites region k of the base
     // bus. Offset -1 marks an unresolved path (skipped, like the runtime).
     std::unordered_map<std::string, std::vector<std::pair<int, int>>> busAssignmentRegions;
@@ -307,8 +447,8 @@ NLSNFLOW_BLOCKS_IMPEXP VectorExpandResult
 expandVectorDiagram(const json& diagram);
 // True when `type` has no codegen template of its own but expandVectorDiagram
 // lowers it into scalar primitive blocks that the generator emits for `lang`
-// ("c" or "rust"): the vector-math reductions (sumElements / productOfElements /
-// dotProduct / crossProduct). Used by __nflow_codegen_support__.
+// ("c" or "rust"): the vector-math reductions (DotProduct /
+// crossProduct). Used by __nflow_codegen_support__.
 NLSNFLOW_BLOCKS_IMPEXP bool
 expandsToGeneratableCode(const std::string& type, const std::string& lang);
 //=============================================================================

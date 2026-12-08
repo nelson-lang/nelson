@@ -14,6 +14,7 @@
 #include "SubsystemInternal.hpp"
 #include "StateLayout.hpp"
 #include "EdgeDetect.hpp"
+#include "NFlowMask.hpp"
 #include <cmath>
 #include <algorithm>
 #include <limits>
@@ -27,20 +28,16 @@ namespace NFlow {
     BlockCodegenTemplate
     getCodeGenRustSubsystem();
     //=============================================================================
-    // Overlay params.maskParameters (name -> numeric value) onto the parent variables,
-    // so a masked subsystem resolves its inner block params to its own values.
-    // Non-numeric values are ignored.
+    // Overlay the mask parameters (params.mask) onto the parent variables, so a
+    // masked subsystem resolves its inner block params to its own values. The
+    // structural check has already refused a mask the engine does not handle.
     static std::unordered_map<std::string, double>
     mergeMaskParameters(
         const std::unordered_map<std::string, double>& parentVars, const nlohmann::json& params)
     {
         std::unordered_map<std::string, double> merged = parentVars;
-        if (params.contains("maskParameters") && params["maskParameters"].is_object()) {
-            for (const auto& [key, value] : params["maskParameters"].items()) {
-                if (value.is_number()) {
-                    merged[key] = value.get<double>();
-                }
-            }
+        for (const auto& [key, value] : nflow::maskValues(params)) {
+            merged[key] = value;
         }
         return merged;
     }
@@ -105,7 +102,7 @@ namespace NFlow {
         auto& reg = BlockRegistry::instance();
         hasState = false;
         for (const Block& ib : ss.blocks) {
-            if (ib.type == "subsystem") {
+            if (ib.type == "SubSystem") {
                 err = "for-each: a nested subsystem in the body is not supported yet";
                 return false;
             }
@@ -401,6 +398,33 @@ namespace NFlow {
         }
     }
     //=============================================================================
+    // A disabled enabled / action subsystem: the outputs whose Outport has
+    // OutputWhenDisabled = "reset" take their InitialOutput.
+    static void
+    resetDisabledOutputs(BlockState::SubsystemState& ss)
+    {
+        for (size_t o = 0; o < ss.extOutResetWhenDisabled.size() && o < ss.extOutOffset.size();
+            ++o) {
+            if (!ss.extOutResetWhenDisabled[o]) {
+                continue;
+            }
+            const double v = o < ss.extOutInitial.size() ? ss.extOutInitial[o] : 0.0;
+            const int off = ss.extOutOffset[o];
+            for (int k = 0; k < ss.extOutWidth[o]; ++k) {
+                const size_t i = (size_t)(off + k);
+                if (i < ss.lastValues.size()) {
+                    ss.lastValues[i] = v;
+                }
+                if (i < ss.lastValuesImag.size()) {
+                    ss.lastValuesImag[i] = 0.0;
+                }
+                if (i < ss.lastValuesI64.size()) {
+                    ss.lastValuesI64[i] = (long long)v;
+                }
+            }
+        }
+    }
+    //=============================================================================
     static void
     advanceSubsystemState(BlockState::SubsystemState& ss,
         const std::unordered_map<std::string, double>& vars, double dt, double t,
@@ -452,9 +476,9 @@ namespace NFlow {
             // gate level of a conditional subsystem, the control value an edge is measured
             // against), so it must still run under a solver. The top-level loop makes the same
             // exception.
-            const bool innerBookkeeping = ss.blocks[i].type == "subsystem"
-                || ss.blocks[i].type == "pid"
-                || (ss.blocks[i].type == "integrator"
+            const bool innerBookkeeping = ss.blocks[i].type == "SubSystem"
+                || ss.blocks[i].type == "PID1dof"
+                || (ss.blocks[i].type == "Integrator"
                     && asJson(ss.blocks[i].params).contains("ExternalReset")
                     && asJson(ss.blocks[i].params)["ExternalReset"].is_string()
                     && asJson(ss.blocks[i].params)["ExternalReset"].get<std::string>() != "none");
@@ -758,8 +782,8 @@ namespace NFlow {
                     st.subsystem->ctrlPortIdx = nData;
                 } else if (kind == "functionCall") {
                     // Function-call subsystem: not scheduled in topological order. It runs only
-                    // when a functionCallGenerator invokes it through SimCtx::invokeSubsystem (0..n
-                    // times per step). The control port carries the event wire.
+                    // when a Function-CallGenerator invokes it through SimCtx::invokeSubsystem
+                    // (0..n times per step). The control port carries the event wire.
                     st.subsystem->ctrlKind = 6;
                     st.subsystem->ctrlPortIdx = nData;
                 } else if (kind == "forIterator") {
@@ -1003,8 +1027,12 @@ namespace NFlow {
                 return changed;
             }
             if (!subsystemActive()) {
-                // Disabled: hold the external outputs at their last value and do
-                // not run/advance the inner diagram.
+                // Disabled: hold the external outputs at their last value (an
+                // Outport with OutputWhenDisabled = "reset" goes back to its
+                // InitialOutput) and do not run/advance the inner diagram.
+                if (ss.ctrlKind == 1 || ss.ctrlKind == 3 || ss.ctrlKind == 5) {
+                    resetDisabledOutputs(ss);
+                }
                 scatterOutputs();
                 return false;
             }
@@ -1327,9 +1355,12 @@ namespace NFlow {
                   if (feN < 0) {
                       return false; // configuration error (err set)
                   }
+                  // The mask parameters scope the inner expressions, as at run time:
+                  // a value "a * [1 2]" sets the width of an inner signal.
                   std::string innerLayoutErr;
-                  auto ss = buildSubsystemInnerState(asJson(b.params)[nflow::kSubsystem], vars,
-                      0.01, inW, &inSigsMut, &innerLayoutErr);
+                  auto ss = buildSubsystemInnerState(asJson(b.params)[nflow::kSubsystem],
+                      mergeMaskParameters(vars, asJson(b.params)), 0.01, inW, &inSigsMut,
+                      &innerLayoutErr);
                   if (!innerLayoutErr.empty()) {
                       // The inner layout is invalid (a width conflict, say). Refuse it, as the top
                       // level does.
@@ -1387,16 +1418,16 @@ namespace NFlow {
                       = asJson(b.params)["controlPort"].value("triggerType", std::string("rising"));
                   dirs[0] = (tt == "falling") ? -1 : ((tt == "either") ? 0 : 1);
               };
-        reg.registerHandler("subsystem", handleSubsystem,
+        reg.registerHandler("SubSystem", handleSubsystem,
             { Phase::INIT, Phase::OUTPUT, Phase::ALGEBRAIC, Phase::UPDATE, Phase::DERIVATIVE,
                 Phase::ZERO_CROSSING, Phase::EVENT },
             "builtin.utility", ssMeta);
-        reg.registerCodegen("subsystem", "c", getCodeGenCSubsystem());
-        reg.registerCodegen("subsystem", "rust", getCodeGenRustSubsystem());
+        reg.registerCodegen("SubSystem", "c", getCodeGenCSubsystem());
+        reg.registerCodegen("SubSystem", "rust", getCodeGenRustSubsystem());
 
         BlockMetadata fcgMeta;
         fcgMeta.directFeedthrough = false;
-        reg.registerHandler("functionCallGenerator", handleFunctionCallGenerator,
+        reg.registerHandler("Function-CallGenerator", handleFunctionCallGenerator,
             { Phase::ALGEBRAIC }, "builtin.utility", fcgMeta);
 
         // Compile-time router: registered (so it is not an unknown block) with no
@@ -1410,7 +1441,7 @@ namespace NFlow {
             BlockCodegenTemplate fcg;
             fcg.step = "out_{id} = 1.0;";
             reg.registerCodegen(
-                "functionCallGenerator", BlockRegistry::BlockCodegenPair { fcg, fcg });
+                "Function-CallGenerator", BlockRegistry::BlockCodegenPair { fcg, fcg });
             reg.registerCodegen("functionCallSplit", BlockRegistry::BlockCodegenPair { fcg, fcg });
         }
     }

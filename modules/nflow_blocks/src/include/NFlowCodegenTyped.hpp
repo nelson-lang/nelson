@@ -114,6 +114,21 @@ namespace NFlow {
         return lhs + "." + method + "(" + rhs + ")";
     }
     //=============================================================================
+    // The C / Rust token of a comparison operator of the de facto standard
+    // ('==', '~=', '<', '<=', '>=', '>'); anything else is refused before code
+    // generation, '>=' is only the fallback of an absent operator.
+    inline std::string
+    codegenCompareToken(const std::string& op)
+    {
+        if (op == ">" || op == "<=" || op == "<" || op == "==") {
+            return op;
+        }
+        if (op == "~=") {
+            return "!=";
+        }
+        return ">=";
+    }
+    //=============================================================================
     // Boolean comparison emission shared by the comparison blocks (the
     // output stays a double-backed boolean; only the operand types differ).
     inline void
@@ -121,19 +136,7 @@ namespace NFlow {
         const std::string& lhs, const std::string& rhs, bool cLang)
     {
         std::string cmp;
-        if (op == "gt" || op == ">") {
-            cmp = lhs + " > " + rhs;
-        } else if (op == "le" || op == "<=") {
-            cmp = lhs + " <= " + rhs;
-        } else if (op == "lt" || op == "<") {
-            cmp = lhs + " < " + rhs;
-        } else if (op == "eq" || op == "==") {
-            cmp = lhs + " == " + rhs;
-        } else if (op == "ne" || op == "!=" || op == "~=") {
-            cmp = lhs + " != " + rhs;
-        } else {
-            cmp = lhs + " >= " + rhs;
-        }
+        cmp = lhs + " " + codegenCompareToken(op) + " " + rhs;
         if (cLang) {
             a.line("out_" + a.id + " = (" + cmp + ") ? 1.0 : 0.0;");
         } else {

@@ -16,7 +16,7 @@
 #include "source_blocks.hpp"
 #include "../discrete/discrete_blocks.hpp" // codegenSampleRate (shared inline helper)
 //=============================================================================
-// counterLimited: an up-counter that wraps at a configurable ceiling (Counter
+// CounterLimited: an up-counter that wraps at a configurable ceiling (Counter
 // Limited). Starts at 0 and increments by 1 at every sample step; once it
 // reaches UpperLimit it wraps back to 0 on the next step. No input; the current
 // count is emitted before the step's increment, so the output sweeps the range

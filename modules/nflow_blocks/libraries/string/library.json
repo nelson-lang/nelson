@@ -25,6 +25,11 @@
       "defaultParams": {
         "String": "Hello"
       },
+      "paramSpecs": {
+        "String": {
+          "kind": "string"
+        }
+      },
       "render": {
         "type": "image",
         "src": "exports/stringConstant.svg",
@@ -69,6 +74,14 @@
         "CaseSensitive": true,
         "NumCharacters": 0
       },
+      "paramSpecs": {
+        "CaseSensitive": {
+          "kind": "boolean"
+        },
+        "NumCharacters": {
+          "kind": "expression"
+        }
+      },
       "render": {
         "type": "image",
         "src": "exports/stringCompare.svg",
@@ -112,6 +125,11 @@
       "defaultParams": {
         "Inputs": 2
       },
+      "paramSpecs": {
+        "Inputs": {
+          "kind": "expression"
+        }
+      },
       "render": {
         "type": "image",
         "src": "exports/stringConcatenate.svg",
@@ -148,6 +166,7 @@
         }
       ],
       "defaultParams": {},
+      "paramSpecs": {},
       "render": {
         "type": "image",
         "src": "exports/stringLength.svg",
@@ -186,6 +205,11 @@
       "defaultParams": {
         "Format": "%g"
       },
+      "paramSpecs": {
+        "Format": {
+          "kind": "string"
+        }
+      },
       "render": {
         "type": "image",
         "src": "exports/toString.svg",
@@ -222,6 +246,7 @@
         }
       ],
       "defaultParams": {},
+      "paramSpecs": {},
       "render": {
         "type": "image",
         "src": "exports/stringToDouble.svg",

@@ -7,7 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-// wrapToZero: outputs 0 when the input is at or above Threshold, else passes the
+// WrapToZero: outputs 0 when the input is at or above Threshold, else passes the
 // input through unchanged (Wrap To Zero). Pure algebraic feedthrough, element-
 // wise over the input width; C / Rust code generation.
 //=============================================================================

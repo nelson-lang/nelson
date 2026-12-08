@@ -15,7 +15,7 @@
 #include <cmath>
 #include "logic_blocks.hpp"
 //=============================================================================
-// intervalTest: output 1.0 when the input lies between LowerLimit and
+// IntervalTest: output 1.0 when the input lies between LowerLimit and
 // UpperLimit, else 0.0. The interval is closed on the left/right according to
 // IntervalClosedLeft / IntervalClosedRight (both closed by default). Pure
 // algebraic feedthrough, element-wise over the input width.

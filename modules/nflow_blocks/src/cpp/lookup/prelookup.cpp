@@ -9,7 +9,7 @@
 //=============================================================================
 // prelookup (Prelookup): computes the interval index k and the fraction f for a
 // scalar input over a strictly increasing breakpoint vector, so several tables
-// can share one interval search via interpolationPrelookup. The index k leaves
+// can share one interval search via Interpolation_n-D. The index k leaves
 // on port 0 and the fraction f on port 1, where bp[k] <= u < bp[k+1] and
 // f = (u - bp[k]) / (bp[k+1] - bp[k]). Out-of-range inputs are clipped: below
 // the first breakpoint -> [0, 0]; at/above the last -> [N-2, 1]. Feedthrough

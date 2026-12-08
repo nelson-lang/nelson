@@ -13,9 +13,9 @@
   "builtin": true,
   "blocks": [
     {
-      "type": "scope",
+      "type": "Scope",
       "label": "Scope",
-      "icon": "scope.svg",
+      "icon": "Scope.svg",
       "phases": [
         "INIT",
         "AFTER_STEP"
@@ -48,6 +48,29 @@
         "width": 220,
         "height": 160,
         "ShowTickLabels": false
+      },
+      "paramSpecs": {
+        "TMin": {
+          "kind": "expression"
+        },
+        "TMax": {
+          "kind": "expression"
+        },
+        "YMin": {
+          "kind": "expression"
+        },
+        "YMax": {
+          "kind": "expression"
+        },
+        "width": {
+          "kind": "expression"
+        },
+        "height": {
+          "kind": "expression"
+        },
+        "ShowTickLabels": {
+          "kind": "boolean"
+        }
       },
       "render": {
         "type": "plot",
@@ -85,6 +108,29 @@
         "width": 220,
         "height": 160,
         "ShowTickLabels": false
+      },
+      "paramSpecs": {
+        "XMin": {
+          "kind": "expression"
+        },
+        "XMax": {
+          "kind": "expression"
+        },
+        "YMin": {
+          "kind": "expression"
+        },
+        "YMax": {
+          "kind": "expression"
+        },
+        "width": {
+          "kind": "expression"
+        },
+        "height": {
+          "kind": "expression"
+        },
+        "ShowTickLabels": {
+          "kind": "boolean"
+        }
       },
       "render": {
         "type": "plot",
@@ -131,14 +177,46 @@
         "RotationX": 30,
         "RotationY": 45
       },
+      "paramSpecs": {
+        "XMin": {
+          "kind": "expression"
+        },
+        "XMax": {
+          "kind": "expression"
+        },
+        "YMin": {
+          "kind": "expression"
+        },
+        "YMax": {
+          "kind": "expression"
+        },
+        "ZMin": {
+          "kind": "expression"
+        },
+        "ZMax": {
+          "kind": "expression"
+        },
+        "width": {
+          "kind": "expression"
+        },
+        "height": {
+          "kind": "expression"
+        },
+        "RotationX": {
+          "kind": "expression"
+        },
+        "RotationY": {
+          "kind": "expression"
+        }
+      },
       "render": {
         "type": "plot",
         "path": "M{axisX} {axisY} L{axisRight-2} {axisY-20}"
       }
     },
     {
-      "type": "fileSink",
-      "icon": "fileSink.svg",
+      "type": "ToFile",
+      "icon": "ToFile.svg",
       "label": "Output File",
       "phases": [],
       "width": 80,
@@ -154,15 +232,20 @@
       "defaultParams": {
         "FileName": "output.csv"
       },
+      "paramSpecs": {
+        "FileName": {
+          "kind": "string"
+        }
+      },
       "render": {
         "type": "image",
-        "src": "fileSink.svg"
+        "src": "ToFile.svg"
       }
     },
     {
-      "type": "labelSink",
-      "icon": "labelSink.svg",
-      "label": "Label Sink",
+      "type": "Goto",
+      "icon": "Goto.svg",
+      "label": "Goto",
       "phases": [],
       "width": 40,
       "height": 40,
@@ -175,8 +258,16 @@
       ],
       "outputs": [],
       "defaultParams": {
-        "GotoTag": "x",
+        "GotoTag": "A",
         "ShowNode": true
+      },
+      "paramSpecs": {
+        "GotoTag": {
+          "kind": "string"
+        },
+        "ShowNode": {
+          "kind": "boolean"
+        }
       },
       "render": {
         "type": "math",
@@ -186,8 +277,66 @@
       }
     },
     {
-      "type": "display",
-      "icon": "display.svg",
+      "type": "Outport",
+      "label": "Out",
+      "icon": "Outport.svg",
+      "phases": [],
+      "width": 40,
+      "height": 24,
+      "inputs": [
+        {
+          "x": 0,
+          "y": 12,
+          "side": "left"
+        }
+      ],
+      "outputs": [],
+      "defaultParams": {
+        "Port": 1,
+        "PortDimensions": -1,
+        "OutDataTypeStr": "Inherit: auto",
+        "SampleTime": -1,
+        "Unit": "inherit",
+        "InitialOutput": "[]",
+        "OutputWhenDisabled": "held"
+      },
+      "paramSpecs": {
+        "Port": {
+          "kind": "expression"
+        },
+        "PortDimensions": {
+          "kind": "expression"
+        },
+        "OutDataTypeStr": {
+          "kind": "string"
+        },
+        "SampleTime": {
+          "kind": "expression"
+        },
+        "Unit": {
+          "kind": "string"
+        },
+        "InitialOutput": {
+          "kind": "expression"
+        },
+        "OutputWhenDisabled": {
+          "kind": "enum",
+          "values": [
+            "held",
+            "reset"
+          ]
+        }
+      },
+      "render": {
+        "type": "math",
+        "bodyClass": "nf-block",
+        "mathGroupClass": "nf-port-formula",
+        "formula": "{params.Port}"
+      }
+    },
+    {
+      "type": "Display",
+      "icon": "Display.svg",
       "label": "Display",
       "phases": [
         "INIT",
@@ -209,6 +358,31 @@
         "Decimation": 1,
         "Floating": false
       },
+      "paramSpecs": {
+        "Label": {
+          "kind": "string"
+        },
+        "Format": {
+          "kind": "enum",
+          "values": [
+            "short",
+            "long",
+            "short_e",
+            "long_e",
+            "bank",
+            "hex",
+            "binary",
+            "decimal",
+            "octal"
+          ]
+        },
+        "Decimation": {
+          "kind": "expression"
+        },
+        "Floating": {
+          "kind": "boolean"
+        }
+      },
       "render": {
         "type": "math",
         "bodyClass": "nf-block",
@@ -217,9 +391,9 @@
       }
     },
     {
-      "type": "toWorkspace",
+      "type": "ToWorkspace",
       "label": "To Workspace",
-      "icon": "toWorkspace.svg",
+      "icon": "ToWorkspace.svg",
       "phases": [
         "INIT",
         "AFTER_STEP"
@@ -241,6 +415,28 @@
         "SaveFormat": "Structure With Time",
         "SampleTime": "-1"
       },
+      "paramSpecs": {
+        "VariableName": {
+          "kind": "string"
+        },
+        "MaxDataPoints": {
+          "kind": "expression"
+        },
+        "Decimation": {
+          "kind": "expression"
+        },
+        "SaveFormat": {
+          "kind": "enum",
+          "values": [
+            "Structure With Time",
+            "Structure",
+            "Array"
+          ]
+        },
+        "SampleTime": {
+          "kind": "expression"
+        }
+      },
       "render": {
         "type": "math",
         "formula": "\\mathtt{{params.VariableName}}",
@@ -248,9 +444,9 @@
       }
     },
     {
-      "type": "terminator",
+      "type": "Terminator",
       "label": "Terminator",
-      "icon": "terminator.svg",
+      "icon": "Terminator.svg",
       "phases": [],
       "width": 40,
       "height": 40,
@@ -263,9 +459,10 @@
       ],
       "outputs": [],
       "defaultParams": {},
+      "paramSpecs": {},
       "render": {
         "type": "image",
-        "src": "exports/terminator.svg",
+        "src": "exports/Terminator.svg",
         "svgMode": "element",
         "preserveAspectRatio": "none",
         "x": 0,
@@ -275,9 +472,9 @@
       }
     },
     {
-      "type": "stopSimulation",
+      "type": "Stop",
       "label": "Stop",
-      "icon": "stopSimulation.svg",
+      "icon": "Stop.svg",
       "phases": [
         "AFTER_STEP"
       ],
@@ -291,7 +488,39 @@
         }
       ],
       "outputs": [],
-      "defaultParams": {}
+      "defaultParams": {},
+      "paramSpecs": {}
+    },
+    {
+      "type": "Assertion",
+      "label": "Assertion",
+      "icon": "Assertion.svg",
+      "phases": [
+        "INIT",
+        "AFTER_STEP"
+      ],
+      "width": 60,
+      "height": 60,
+      "inputs": [
+        {
+          "x": 0,
+          "y": 30,
+          "side": "left"
+        }
+      ],
+      "outputs": [],
+      "defaultParams": {
+        "Enabled": true,
+        "StopWhenAssertionFail": true
+      },
+      "paramSpecs": {
+        "Enabled": {
+          "kind": "boolean"
+        },
+        "StopWhenAssertionFail": {
+          "kind": "boolean"
+        }
+      }
     }
   ]
 }

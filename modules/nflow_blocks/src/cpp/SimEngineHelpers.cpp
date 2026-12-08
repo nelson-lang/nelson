@@ -10,9 +10,11 @@
 #include "SimEngineTypes.hpp"
 #include "SimEngineBusTypes.hpp"
 #include "NFlowMatrixProduct.hpp"
+#include "NFlowElementReduction.hpp"
 #include "NFlowCodegenHelpers.hpp"
 #include "BlockRegistry.hpp"
 #include "FieldNames.hpp"
+#include "DashboardTypes.hpp"
 #include "SimEngineStrings.hpp"
 #include "JsonStringEscape.hpp"
 #include <cstdio>
@@ -131,7 +133,7 @@ namespace NFlow {
     {
         for (int i = 0; i < (int)blocks.size(); ++i) {
             const Block& b = blocks[i];
-            if (b.type != "subsystem" || !asJson(b.params).contains("controlPort")) {
+            if (b.type != "SubSystem" || !asJson(b.params).contains("controlPort")) {
                 continue;
             }
             const auto& cp = asJson(b.params)["controlPort"];
@@ -235,17 +237,21 @@ namespace NFlow {
         {
             auto storeName = [&](int pos) -> std::string {
                 const Block& blk = blocks[algIndices[pos]];
-                auto it = asJson(blk.params).find("DataStoreName");
+                // __dsKey: the memory the structural pass resolved (scoped).
+                auto it = asJson(blk.params).find("__dsKey");
+                if (it == asJson(blk.params).end() || !it->is_string()) {
+                    it = asJson(blk.params).find("DataStoreName");
+                }
                 return (it != asJson(blk.params).end() && it->is_string()) ? it->get<std::string>()
                                                                            : std::string("A");
             };
             for (int w = 0; w < (int)algIndices.size(); ++w) {
-                if (blocks[algIndices[w]].type != "dataStoreWrite") {
+                if (blocks[algIndices[w]].type != "DataStoreWrite") {
                     continue;
                 }
                 const std::string wname = storeName(w);
                 for (int r = 0; r < (int)algIndices.size(); ++r) {
-                    if (r == w || blocks[algIndices[r]].type != "dataStoreRead"
+                    if (r == w || blocks[algIndices[r]].type != "DataStoreRead"
                         || storeName(r) != wname) {
                         continue;
                     }
@@ -372,17 +378,21 @@ namespace NFlow {
         {
             auto storeName = [&](int pos) -> std::string {
                 const Block& blk = blocks[algIndices[pos]];
-                auto it = asJson(blk.params).find("DataStoreName");
+                // __dsKey: the memory the structural pass resolved (scoped).
+                auto it = asJson(blk.params).find("__dsKey");
+                if (it == asJson(blk.params).end() || !it->is_string()) {
+                    it = asJson(blk.params).find("DataStoreName");
+                }
                 return (it != asJson(blk.params).end() && it->is_string()) ? it->get<std::string>()
                                                                            : std::string("A");
             };
             for (int w = 0; w < N; ++w) {
-                if (blocks[algIndices[w]].type != "dataStoreWrite") {
+                if (blocks[algIndices[w]].type != "DataStoreWrite") {
                     continue;
                 }
                 const std::string wname = storeName(w);
                 for (int r = 0; r < N; ++r) {
-                    if (r == w || blocks[algIndices[r]].type != "dataStoreRead"
+                    if (r == w || blocks[algIndices[r]].type != "DataStoreRead"
                         || storeName(r) != wname) {
                         continue;
                     }
@@ -591,12 +601,10 @@ namespace NFlow {
             }
         };
 
-        // Resolve the goto/from short-circuit: labelSource dims = the dims of
-        // whatever feeds the matching labelSink. Returns gpi or -1.
+        // Resolve the goto/from short-circuit: From dims = the dims of whatever
+        // feeds the matching Goto. Returns gpi or -1 (an Inport has no Goto).
         auto labelSourceFeedGpi = [&](const Block& b) -> int {
-            if (asJson(b.params).contains(nflow::kIsExternalPort)
-                && asJson(b.params)[nflow::kIsExternalPort].is_boolean()
-                && asJson(b.params)[nflow::kIsExternalPort].get<bool>()) {
+            if (b.type == nflow::kInport) {
                 return -1;
             }
             if (!asJson(b.params).contains(nflow::kGotoTag)
@@ -638,8 +646,8 @@ namespace NFlow {
                     outSigs[p] = out.sigs[out.portBase[i] + p];
                 }
 
-                if (b.type == nflow::kLabelSource) {
-                    // External-input port: width pinned by the outer signal.
+                if (nflow::isLabelSourceType(b.type)) {
+                    // Inport (or From): width pinned by the outer signal.
                     if (seedOutSigs) {
                         // Full-descriptor seed at a subsystem boundary.
                         auto sit2 = seedOutSigs->find(i);
@@ -661,7 +669,7 @@ namespace NFlow {
                         outSigs[0].type = src.type;
                         outSigs[0].isComplex = src.isComplex;
                         // goto/from carries the bus flavor of its feed so a
-                        // busSelector can read members after the label hop.
+                        // BusSelector can read members after the label hop.
                         outSigs[0].busTypeId = src.busTypeId;
                     } else {
                         // Declared type: a named bus (struct-typed input at the
@@ -682,12 +690,18 @@ namespace NFlow {
                             }
                             outSigs[0].busTypeId = busId;
                             outSigs[0].setVector(std::max(1, busRegistry->packedWidth(busId)));
-                        } else if (asJson(b.params).contains(nflow::kOutDataType)
-                            && asJson(b.params)[nflow::kOutDataType].is_string()) {
-                            SigType st;
-                            if (sigTypeFromString(
-                                    asJson(b.params)[nflow::kOutDataType].get<std::string>(), st)) {
-                                outSigs[0].type = st;
+                        } else {
+                            // An Inport states its type in OutDataTypeStr
+                            // ("Inherit: auto" keeps the default).
+                            const char* typeKey = b.type == nflow::kInport ? nflow::kOutDataTypeStr
+                                                                           : nflow::kOutDataType;
+                            if (asJson(b.params).contains(typeKey)
+                                && asJson(b.params)[typeKey].is_string()) {
+                                SigType st;
+                                if (sigTypeFromString(
+                                        asJson(b.params)[typeKey].get<std::string>(), st)) {
+                                    outSigs[0].type = st;
+                                }
                             }
                         }
                     }
@@ -699,7 +713,11 @@ namespace NFlow {
                         out.errorBlocks = { b.id };
                         return out;
                     }
-                } else if (b.type == "mult" && isMatrixProduct(b)) {
+                } else if (nflow::isElementReduction(b.type, asJson(b.params))) {
+                    // One input reduced over its elements: a scalar of its type.
+                    outSigs[0].setScalar();
+                    outSigs[0].type = inSigs.empty() ? SigType::Double : inSigs[0].type;
+                } else if (b.type == "Product" && isMatrixProduct(b)) {
                     std::string err;
                     if (!resolveMatrixProduct(b, inSigs, out.inputSigs[i], outSigs[0], err)) {
                         out.ok = false;
@@ -772,7 +790,7 @@ namespace NFlow {
                 // (conversion blocks, abs). The goto/from short-circuit already
                 // copied its source's flag, and the bus-aware rules own the
                 // complexity of their outputs.
-                if (b.type != nflow::kLabelSource && meta[i].forcesComplexOut != 2
+                if (!nflow::isLabelSourceType(b.type) && meta[i].forcesComplexOut != 2
                     && !(meta[i].resolveBusDims && busRegistry)) {
                     bool cx = false;
                     if (meta[i].forcesComplexOut == 1) {
@@ -848,20 +866,21 @@ namespace NFlow {
                             + " receives "
                             + (in.isComplex ? std::string("complex ") : std::string())
                             + sigTypeName(in.type) + " from '" + srcId + "' (insert a "
-                            + (in.isComplex ? "complexToRealImag" : "convert") + " block)";
+                            + (in.isComplex ? "ComplexToRealImag" : "DataTypeConversion")
+                            + " block)";
                         out.errorBlocks = { blocks[i].id, srcId };
                         return out;
                     }
                 }
             }
-            if (blocks[i].type == "busSelector" && busRegistry) {
+            if (blocks[i].type == "BusSelector" && busRegistry) {
                 // A selector fed by a non-bus signal would silently emit
                 // zeros: reject with the actual source named.
                 if (!row.empty() && row[0] >= 0 && out.sigs[row[0]].busTypeId < 0) {
                     const std::string srcId = blocks[portOwner[row[0]]].id;
                     out.ok = false;
                     out.error = "block '" + blocks[i].id
-                        + "': busSelector input is not a bus (receives a plain signal from '"
+                        + "': BusSelector input is not a bus (receives a plain signal from '"
                         + srcId + "')";
                     out.errorBlocks = { blocks[i].id, srcId };
                     return out;
@@ -880,7 +899,7 @@ namespace NFlow {
                         out.ok = false;
                         out.error = "block '" + blocks[i].id + "' (" + blocks[i].type
                             + ") does not support bus signals: input " + std::to_string(p + 1)
-                            + " receives a bus from '" + srcId + "' (insert a busSelector block)";
+                            + " receives a bus from '" + srcId + "' (insert a BusSelector block)";
                         out.errorBlocks = { blocks[i].id, srcId };
                         return out;
                     }
@@ -900,7 +919,7 @@ namespace NFlow {
                         out.error = "block '" + blocks[i].id + "' (" + blocks[i].type
                             + ") does not support complex signals: input " + std::to_string(p + 1)
                             + " receives a complex signal from '" + srcId
-                            + "' (insert a complexToRealImag block)";
+                            + "' (insert a ComplexToRealImag block)";
                         out.errorBlocks = { blocks[i].id, srcId };
                         return out;
                     }
@@ -941,14 +960,14 @@ namespace NFlow {
                         out.error = "block '" + blocks[i].id + "' (" + blocks[i].type
                             + ") does not support " + sigTypeName(in.type) + " signals: input "
                             + std::to_string(p + 1) + " receives " + sigTypeName(in.type)
-                            + " from '" + srcId + "' (insert a convert block)";
+                            + " from '" + srcId + "' (insert a DataTypeConversion block)";
                         out.errorBlocks = { blocks[i].id, srcId };
                         return out;
                     }
                 }
             }
             if (!meta[i].allowMixedInputTypes && !meta[i].resolveDims
-                && blocks[i].type != nflow::kLabelSource) {
+                && !nflow::isLabelSourceType(blocks[i].type)) {
                 // Default-rule blocks: all connected inputs must share one type.
                 int firstPort = -1;
                 for (size_t p = 0; p < row.size(); ++p) {
@@ -968,7 +987,8 @@ namespace NFlow {
                         out.error = "signal type mismatch at block '" + blocks[i].id + "': input "
                             + std::to_string(firstPort + 1) + " is " + sigTypeName(tA) + " (from '"
                             + srcA + "') but input " + std::to_string(p + 1) + " is "
-                            + sigTypeName(tB) + " (from '" + srcB + "'); insert a convert block";
+                            + sigTypeName(tB) + " (from '" + srcB
+                            + "'); insert a DataTypeConversion block";
                         out.errorBlocks = { blocks[i].id, srcA, srcB };
                         return out;
                     }
@@ -1047,14 +1067,14 @@ namespace NFlow {
             }
             const BlockState& st = blockState[b.nid];
 
-            if (b.type == "scope") {
+            if (b.type == "Scope") {
                 if (!firstScope) {
                     out += ",";
                 }
                 firstScope = false;
                 out += "{\"id\":\"";
                 out += b.id;
-                out += "\",\"type\":\"scope\"";
+                out += "\",\"type\":\"Scope\"";
                 out += ",\"times\":[";
                 for (int i = 0; i < (int)time.size(); ++i) {
                     if (i > 0) {
@@ -1100,7 +1120,7 @@ namespace NFlow {
                 }
                 out += "]";
                 out += "}";
-            } else if (b.type == "toWorkspace") {
+            } else if (b.type == "ToWorkspace") {
                 if (!firstScope) {
                     out += ",";
                 }
@@ -1130,7 +1150,7 @@ namespace NFlow {
                 }
                 out += "{\"id\":\"";
                 appendEscaped(b.id);
-                out += "\",\"type\":\"toWorkspace\",\"name\":\"";
+                out += "\",\"type\":\"ToWorkspace\",\"name\":\"";
                 appendEscaped(varName);
                 out += "\",\"saveFormat\":\"";
                 appendEscaped(saveFormat);
@@ -1296,14 +1316,14 @@ namespace NFlow {
                 }
                 out += "]";
                 out += "}";
-            } else if (b.type == "display") {
+            } else if (b.type == "Display") {
                 if (!firstScope) {
                     out += ",";
                 }
                 firstScope = false;
                 out += "{\"id\":\"";
                 out += b.id;
-                out += "\",\"type\":\"display\"";
+                out += "\",\"type\":\"Display\"";
                 out += ",\"value\":";
                 if (st.scopeExactType == (int)SigType::String) {
                     out += "\"" + escapeJsonString(stringOf(st.scalar))
@@ -1329,7 +1349,7 @@ namespace NFlow {
         bool firstDashboard = true;
         for (const Block& b : blocks) {
             if (b.nid < 0 || b.nid >= static_cast<int>(blockState.size())
-                || b.type.rfind("dashboard", 0) != 0 || b.type == "dashboardCallbackButton") {
+                || !isDashboardType(b.type) || b.type == "CallbackButton") {
                 continue;
             }
             const BlockState& state = blockState[b.nid];
@@ -1337,10 +1357,9 @@ namespace NFlow {
                 out += ",";
             }
             firstDashboard = false;
-            const bool observer = b.type == "dashboardScope" || b.type == "dashboardDisplay"
-                || b.type == "dashboardGauge" || b.type == "dashboardHalfGauge"
-                || b.type == "dashboardQuarterGauge" || b.type == "dashboardLinearGauge"
-                || b.type == "dashboardLamp" || b.type == "dashboardMultiStateImage";
+            const bool observer = b.type == "DashboardScope" || b.type == "DashboardDisplay"
+                || b.type == "Gauge" || b.type == "HalfGauge" || b.type == "QuarterGauge"
+                || b.type == "LinearGauge" || b.type == "Lamp" || b.type == "MultiStateImage";
             json update = { { "id", b.id }, { "type", b.type },
                 { "time", time.empty() ? 0.0 : time.back() },
                 { "connected", observer ? state.scalar2 != 0.0 : state.dashboardTouched },
@@ -1368,7 +1387,7 @@ namespace NFlow {
                     ? json(state.displayValuesImag[0])
                     : json(state.displayValuesImag);
             }
-            if (b.type == "dashboardScope") {
+            if (b.type == "DashboardScope") {
                 // A dashboard scope only displays its TimeSpan window and its
                 // history is not exported, so the final payload is bounded to
                 // that window when TimeSpan > 0. The trim happens at
@@ -1485,14 +1504,14 @@ namespace NFlow {
             }
             const BlockState& st = blockState[b.nid];
 
-            if (b.type == "scope") {
+            if (b.type == "Scope") {
                 if (!firstScope) {
                     out += ",";
                 }
                 firstScope = false;
                 out += "{\"id\":\"";
                 out += b.id;
-                out += "\",\"type\":\"scope\",\"timesDelta\":";
+                out += "\",\"type\":\"Scope\",\"timesDelta\":";
                 appendSlice(time, fromSample, toSample);
                 out += ",\"seriesDelta\":[";
                 for (int s = 0; s < (int)st.scopeSeries.size(); ++s) {
@@ -1551,7 +1570,7 @@ namespace NFlow {
                     out += (i < (int)ins.size() && ins[i] >= 0) ? "true" : "false";
                 }
                 out += "]}";
-            } else if (b.type == "display") {
+            } else if (b.type == "Display") {
                 // Latest value only: a display never carries history.
                 if (!firstScope) {
                     out += ",";
@@ -1559,7 +1578,7 @@ namespace NFlow {
                 firstScope = false;
                 out += "{\"id\":\"";
                 out += b.id;
-                out += "\",\"type\":\"display\",\"value\":";
+                out += "\",\"type\":\"Display\",\"value\":";
                 if (st.scopeExactType == (int)SigType::String) {
                     out += "\"" + escapeJsonString(stringOf(st.scalar))
                         + "\",\"valueType\":\"string\"";
@@ -1577,7 +1596,7 @@ namespace NFlow {
                 }
                 out += "}";
             }
-            // toWorkspace: final result only, never in a progress frame.
+            // ToWorkspace: final result only, never in a progress frame.
         }
         out += "]";
 
@@ -1586,7 +1605,7 @@ namespace NFlow {
             bool firstDashboard = true;
             for (const Block& b : blocks) {
                 if (b.nid < 0 || b.nid >= static_cast<int>(blockState.size())
-                    || b.type.rfind("dashboard", 0) != 0 || b.type == "dashboardCallbackButton") {
+                    || !isDashboardType(b.type) || b.type == "CallbackButton") {
                     continue;
                 }
                 const BlockState& state = blockState[b.nid];
@@ -1594,10 +1613,9 @@ namespace NFlow {
                     out += ",";
                 }
                 firstDashboard = false;
-                const bool observer = b.type == "dashboardScope" || b.type == "dashboardDisplay"
-                    || b.type == "dashboardGauge" || b.type == "dashboardHalfGauge"
-                    || b.type == "dashboardQuarterGauge" || b.type == "dashboardLinearGauge"
-                    || b.type == "dashboardLamp" || b.type == "dashboardMultiStateImage";
+                const bool observer = b.type == "DashboardScope" || b.type == "DashboardDisplay"
+                    || b.type == "Gauge" || b.type == "HalfGauge" || b.type == "QuarterGauge"
+                    || b.type == "LinearGauge" || b.type == "Lamp" || b.type == "MultiStateImage";
                 json update = { { "id", b.id }, { "type", b.type },
                     { "time", time.empty() ? 0.0 : time.back() },
                     { "connected", observer ? state.scalar2 != 0.0 : state.dashboardTouched },
@@ -1626,7 +1644,7 @@ namespace NFlow {
                         ? json(state.displayValuesImag[0])
                         : json(state.displayValuesImag);
                 }
-                if (b.type == "dashboardScope") {
+                if (b.type == "DashboardScope") {
                     // Delta-encode the dashboard stream too: only the samples
                     // recorded since the previous publish, tracked per block.
                     if ((int)dashboardPublishedLen->size() <= b.nid) {

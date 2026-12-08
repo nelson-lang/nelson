@@ -16,12 +16,12 @@ using Nelson::NFlow::Phase;
 TEST_CASE("source handlers compute scalar outputs")
 {
     {
-        auto h = oneBlock("constant", { { nflow::kValue, "2*pi" } });
+        auto h = oneBlock("Constant", { { nflow::kValue, "2*pi" } });
         h.run(0, Phase::OUTPUT);
         checkClose(h.output(0), 2.0 * M_PI);
     }
     {
-        auto h = oneBlock("step", { { nflow::kStepTime, 1.5 } });
+        auto h = oneBlock("Step", { { nflow::kStepTime, 1.5 } });
         h.t = 1.0;
         h.run(0, Phase::OUTPUT);
         checkClose(h.output(0), 0.0);
@@ -30,7 +30,7 @@ TEST_CASE("source handlers compute scalar outputs")
         checkClose(h.output(0), 1.0);
     }
     {
-        auto h = oneBlock("ramp", { { nflow::kSlope, 3.0 }, { nflow::kStart, 2.0 } });
+        auto h = oneBlock("Ramp", { { nflow::kSlope, 3.0 }, { nflow::kStart, 2.0 } });
         h.t = 2.5;
         h.run(0, Phase::OUTPUT);
         checkClose(h.output(0), 1.5);
@@ -45,31 +45,31 @@ TEST_CASE("source handlers compute scalar outputs")
     {
         // sine: Frequency in rad/s. 2*pi rad/s at t = 0.25 gives sin(pi/2) = 1.
         auto h = oneBlock(
-            "sine", { { nflow::kAmp, 2.0 }, { nflow::kFreq, 2.0 * M_PI }, { nflow::kPhase, 0.0 } });
+            "Sin", { { nflow::kAmp, 2.0 }, { nflow::kFreq, 2.0 * M_PI }, { nflow::kPhase, 0.0 } });
         h.t = 0.25;
         h.run(0, Phase::OUTPUT);
         checkClose(h.output(0), 2.0);
     }
     {
         // Phase in rad: 3 rad/s at t = 0.5 with phase pi/2 - 1.5 gives sin(pi/2).
-        auto h = oneBlock("sine",
+        auto h = oneBlock("Sin",
             { { nflow::kAmp, 1.0 }, { nflow::kFreq, 3.0 }, { nflow::kPhase, M_PI / 2.0 - 1.5 } });
         h.t = 0.5;
         h.run(0, Phase::OUTPUT);
         checkClose(h.output(0), 1.0);
     }
     {
-        // signalGenerator: Units "rad/sec" by default; 2*pi rad/s at t = 0.25
+        // SignalGenerator: Units "rad/sec" by default; 2*pi rad/s at t = 0.25
         // gives sin(pi/2).
-        auto h = oneBlock("signalGenerator",
+        auto h = oneBlock("SignalGenerator",
             { { "Waveform", "sine" }, { nflow::kAmp, 3.0 }, { nflow::kFreq, 2.0 * M_PI } });
         h.t = 0.25;
         h.run(0, Phase::OUTPUT);
         checkClose(h.output(0), 3.0);
     }
     {
-        // signalGenerator with Units "Hertz": 1 Hz at t = 0.25 gives sin(pi/2).
-        auto h = oneBlock("signalGenerator",
+        // SignalGenerator with Units "Hertz": 1 Hz at t = 0.25 gives sin(pi/2).
+        auto h = oneBlock("SignalGenerator",
             { { "Waveform", "sine" }, { nflow::kAmp, 3.0 }, { nflow::kFreq, 1.0 },
                 { "Units", "Hertz" } });
         h.t = 0.25;
@@ -85,14 +85,15 @@ TEST_CASE("source handlers compute scalar outputs")
         checkClose(h.output(0), 0.0);
     }
     {
-        auto h = oneBlock("clock");
+        auto h = oneBlock("Clock");
         h.t = 3.25;
         h.run(0, Phase::OUTPUT);
         checkClose(h.output(0), 3.25);
     }
     {
         // pulse: amplitude 2, period 1, width 25% -> high on [0,0.25) of each period.
-        auto h = oneBlock("pulse", { { nflow::kAmp, 2.0 }, { "Period", 1.0 }, { "Width", 25.0 } });
+        auto h = oneBlock("DiscretePulseGenerator",
+            { { nflow::kAmp, 2.0 }, { "Period", 1.0 }, { "Width", 25.0 } });
         h.t = 0.1;
         h.run(0, Phase::OUTPUT);
         checkClose(h.output(0), 2.0);
@@ -155,10 +156,10 @@ TEST_CASE("source handlers compute scalar outputs")
     }
 }
 //=============================================================================
-TEST_CASE("fileSource and labelSource read runtime data")
+TEST_CASE("FromFile and From read runtime data")
 {
     {
-        auto h = oneBlock("fileSource",
+        auto h = oneBlock("FromFile",
             { { nflow::kTimes, json::array({ 0.0, 1.0, 2.0 }) },
                 { nflow::kValues, json::array({ 4.0, 5.0, 6.0 }) } });
         h.run(0, Phase::INIT);
@@ -170,19 +171,18 @@ TEST_CASE("fileSource and labelSource read runtime data")
         Harness h;
         auto source = h.addInput(7.0);
         auto sink = h.addBlock("sink", nflow::kLabelSink, 1, 1, { { nflow::kGotoTag, "x" } });
-        auto labelSource
-            = h.addBlock("src", nflow::kLabelSource, 0, 1, { { nflow::kGotoTag, "x" } });
+        auto from = h.addBlock("src", nflow::kLabelSource, 0, 1, { { nflow::kGotoTag, "x" } });
         h.connect(source, sink);
         h.labelSinks["x"] = "sink";
-        h.run(labelSource, Phase::OUTPUT);
-        checkClose(h.output(labelSource), 7.0);
+        h.run(from, Phase::OUTPUT);
+        checkClose(h.output(from), 7.0);
     }
 }
 //=============================================================================
 TEST_CASE("noise and toggleSwitch stay within expected output contracts")
 {
     {
-        auto h = oneBlock("noise", { { nflow::kAmp, 3.0 } });
+        auto h = oneBlock("UniformRandomNumber", { { nflow::kAmp, 3.0 } });
         h.run(0, Phase::OUTPUT);
         const double first = h.output(0);
         CHECK(first >= -3.0);
@@ -190,12 +190,12 @@ TEST_CASE("noise and toggleSwitch stay within expected output contracts")
         h.run(0, Phase::OUTPUT);
         CHECK(h.output(0) != first);
 
-        auto h2 = oneBlock("noise", { { nflow::kAmp, 3.0 } });
+        auto h2 = oneBlock("UniformRandomNumber", { { nflow::kAmp, 3.0 } });
         h2.run(0, Phase::OUTPUT);
         checkClose(h2.output(0), first);
     }
     {
-        auto h = oneBlock("toggleSwitch",
+        auto h = oneBlock("ManualSwitch",
             { { nflow::kState, 1.0 }, { nflow::kOnValue, 10.0 }, { nflow::kOffValue, -2.0 } });
         h.run(0, Phase::OUTPUT);
         checkClose(h.output(0), 10.0);

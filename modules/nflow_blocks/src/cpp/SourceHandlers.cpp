@@ -11,6 +11,7 @@
 #include "FieldNames.hpp"
 #include "NFlowBlockDescriptor.hpp"
 #include "source/source_blocks.hpp"
+#include <algorithm>
 #include <cmath>
 //=============================================================================
 namespace Nelson {
@@ -20,42 +21,71 @@ namespace NFlow {
     void
     registerSourceHandlers(BlockRegistry& reg)
     {
-        reg.registerHandler("constant", handleConstant, { Phase::OUTPUT }, "builtin.source");
+        reg.registerHandler("Constant", handleConstant, { Phase::OUTPUT }, "builtin.source");
         reg.registerHandler(
-            "enumeratedConstant", handleEnumeratedConstant, { Phase::OUTPUT }, "builtin.source");
+            "EnumeratedConstant", handleEnumeratedConstant, { Phase::OUTPUT }, "builtin.source");
         {
             BlockMetadata stepMeta;
-            stepMeta.numZeroCrossings = 1; // step discontinuity surface (t - stepTime)
+            stepMeta.numZeroCrossings = 1; // step discontinuity surface (t - switching instant)
             stepMeta.directFeedthrough = true;
             stepMeta.discontinuityInstants = [](const Block& b, const ValMap& vars, double t0,
                                                  double t1, std::vector<double>& out) {
                 nflow::BlockDescriptor bd(b, vars);
-                const double td = bd.paramDouble(nflow::kStepTime, 0.0);
+                // A discrete step switches at a sample hit. This callback does not
+                // know the start time, so the hits are counted from t = 0 (the
+                // zero-crossing surface, which knows it, still locates the jump).
+                const double td = stepSwitchInstant(bd, 0.0);
                 if (td > t0 + 1e-12 && td <= t1 + 1e-12) {
                     out.push_back(td);
                 }
             };
-            reg.registerHandler("step", handleStep, { Phase::OUTPUT, Phase::ZERO_CROSSING },
+            reg.registerHandler("Step", handleStep, { Phase::OUTPUT, Phase::ZERO_CROSSING },
                 "builtin.source", stepMeta);
         }
-        reg.registerHandler("ramp", handleRamp, { Phase::OUTPUT }, "builtin.source");
+        reg.registerHandler("Ramp", handleRamp, { Phase::OUTPUT }, "builtin.source");
         reg.registerHandler("impulse", handleImpulse, { Phase::OUTPUT }, "builtin.source");
-        reg.registerHandler("sine", handleSine, { Phase::OUTPUT }, "builtin.source");
+        reg.registerHandler("Sin", handleSine, { Phase::OUTPUT }, "builtin.source");
         reg.registerHandler("chirp", handleChirp, { Phase::OUTPUT }, "builtin.source");
-        reg.registerHandler("noise", handleNoise, { Phase::OUTPUT }, "builtin.source");
-        reg.registerHandler("clock", handleClock, { Phase::OUTPUT }, "builtin.source");
+        reg.registerHandler(
+            "UniformRandomNumber", handleNoise, { Phase::OUTPUT }, "builtin.source");
+        reg.registerHandler("Clock", handleClock, { Phase::OUTPUT }, "builtin.source");
         {
             // A pulse jumps up at each period start (t = start + k*period) and
             // back down after its duty window (+ width%*period). List those hard
             // edges so the DAE solver stops just before each and restarts there.
+            // A sampled pulse (SampleTime > 0, or sample based) changes only on
+            // its sample hits (k*Ts from t = 0): the hits where it changes.
             BlockMetadata pulseMeta;
             pulseMeta.directFeedthrough = true;
             pulseMeta.discontinuityInstants = [](const Block& b, const ValMap& vars, double t0,
                                                   double t1, std::vector<double>& out) {
                 nflow::BlockDescriptor bd(b, vars);
-                const double period = bd.paramDouble("Period", 1.0);
-                const double width = bd.paramDouble("Width", 50.0);
-                const double start = bd.paramDouble("StartTime", 0.0);
+                std::string error;
+                const PulseParams p = readPulse(bd, error);
+                if (!error.empty()) {
+                    return;
+                }
+                if (p.sampleBased || p.ts > 0.0) {
+                    const double ts = p.ts;
+                    if (!(ts > 0.0) || std::isinf(ts)) {
+                        return;
+                    }
+                    long k = std::max(0L, static_cast<long>(std::floor(t0 / ts)));
+                    for (;; ++k) {
+                        const double hit = k * ts;
+                        if (hit > t1 + 1e-12) {
+                            break;
+                        }
+                        if (hit > t0 + 1e-12 && k > 0
+                            && pulseValue(p, hit, 0.0, ts) != pulseValue(p, hit - ts, 0.0, ts)) {
+                            out.push_back(hit);
+                        }
+                    }
+                    return;
+                }
+                const double period = p.period;
+                const double width = p.width;
+                const double start = p.start + p.phaseDelay;
                 if (period <= 0.0) {
                     return;
                 }
@@ -80,8 +110,8 @@ namespace NFlow {
                     }
                 }
             };
-            reg.registerHandler(
-                "pulse", handlePulse, { Phase::OUTPUT }, "builtin.source", pulseMeta);
+            reg.registerHandler("DiscretePulseGenerator", handlePulse, { Phase::OUTPUT },
+                "builtin.source", pulseMeta);
         }
         {
             // A sawtooth ramps up then jumps back to its offset at every period
@@ -117,11 +147,11 @@ namespace NFlow {
         reg.registerHandler("trapezoid", handleTrapezoid, { Phase::OUTPUT }, "builtin.source");
         reg.registerHandler(
             "exponentials", handleExponentials, { Phase::OUTPUT }, "builtin.source");
-        reg.registerHandler("counterFreeRunning", handleCounterFreeRunning,
+        reg.registerHandler("CounterFree-Running", handleCounterFreeRunning,
             { Phase::INIT, Phase::OUTPUT, Phase::UPDATE }, "builtin.source");
-        reg.registerHandler("counterLimited", handleCounterLimited,
+        reg.registerHandler("CounterLimited", handleCounterLimited,
             { Phase::INIT, Phase::OUTPUT, Phase::UPDATE }, "builtin.source");
-        reg.registerHandler("repeatingSequenceStair", handleRepeatingSequenceStair,
+        reg.registerHandler("RepeatingSequenceStair", handleRepeatingSequenceStair,
             { Phase::INIT, Phase::OUTPUT, Phase::UPDATE }, "builtin.source");
         {
             // The (TimeValues, OutValues) table wraps from its last entry back to
@@ -158,7 +188,7 @@ namespace NFlow {
                     }
                 }
             };
-            reg.registerHandler("repeatingSequenceInterpolated",
+            reg.registerHandler("RepeatingSequenceInterpolated",
                 handleRepeatingSequenceInterpolated, { Phase::OUTPUT }, "builtin.source", rsiMeta);
         }
         {
@@ -194,36 +224,37 @@ namespace NFlow {
                     }
                 }
             };
-            reg.registerHandler("signalGenerator", handleSignalGenerator, { Phase::OUTPUT },
+            reg.registerHandler("SignalGenerator", handleSignalGenerator, { Phase::OUTPUT },
                 "builtin.source", sigGenMeta);
         }
         reg.registerHandler(
-            "fileSource", handleFileSource, { Phase::INIT, Phase::OUTPUT }, "builtin.source");
+            "FromFile", handleFileSource, { Phase::INIT, Phase::OUTPUT }, "builtin.source");
         reg.registerHandler(
-            "fromWorkspace", handleFromWorkspace, { Phase::INIT, Phase::OUTPUT }, "builtin.source");
+            "FromWorkspace", handleFromWorkspace, { Phase::INIT, Phase::OUTPUT }, "builtin.source");
         reg.registerHandler(
             nflow::kLabelSource, handleLabelSource, { Phase::OUTPUT }, "builtin.source");
+        reg.registerHandler(nflow::kInport, handleLabelSource, { Phase::OUTPUT }, "builtin.source");
         reg.registerHandler(
-            "toggleSwitch", handleToggleSwitch, { Phase::OUTPUT }, "builtin.utility");
+            "ManualSwitch", handleToggleSwitch, { Phase::OUTPUT }, "builtin.utility");
 
         reg.registerCodegen("chirp", "c", getCodeGenCChirp());
         reg.registerCodegen("chirp", "rust", getCodeGenRustChirp());
-        reg.registerCodegen("constant", "c", getCodeGenCConstant());
-        reg.registerCodegen("constant", "rust", getCodeGenRustConstant());
-        reg.registerCodegen("enumeratedConstant", "c", getCodeGenCEnumeratedConstant());
-        reg.registerCodegen("enumeratedConstant", "rust", getCodeGenRustEnumeratedConstant());
-        reg.registerCodegen("clock", "c", getCodeGenCClock());
-        reg.registerCodegen("clock", "rust", getCodeGenRustClock());
-        reg.registerCodegen("step", "c", getCodeGenCStep());
-        reg.registerCodegen("step", "rust", getCodeGenRustStep());
-        reg.registerCodegen("ramp", "c", getCodeGenCRamp());
-        reg.registerCodegen("ramp", "rust", getCodeGenRustRamp());
+        reg.registerCodegen("Constant", "c", getCodeGenCConstant());
+        reg.registerCodegen("Constant", "rust", getCodeGenRustConstant());
+        reg.registerCodegen("EnumeratedConstant", "c", getCodeGenCEnumeratedConstant());
+        reg.registerCodegen("EnumeratedConstant", "rust", getCodeGenRustEnumeratedConstant());
+        reg.registerCodegen("Clock", "c", getCodeGenCClock());
+        reg.registerCodegen("Clock", "rust", getCodeGenRustClock());
+        reg.registerCodegen("Step", "c", getCodeGenCStep());
+        reg.registerCodegen("Step", "rust", getCodeGenRustStep());
+        reg.registerCodegen("Ramp", "c", getCodeGenCRamp());
+        reg.registerCodegen("Ramp", "rust", getCodeGenRustRamp());
         reg.registerCodegen("impulse", "c", getCodeGenCImpulse());
         reg.registerCodegen("impulse", "rust", getCodeGenRustImpulse());
-        reg.registerCodegen("sine", "c", getCodeGenCSine());
-        reg.registerCodegen("sine", "rust", getCodeGenRustSine());
-        reg.registerCodegen("pulse", "c", getCodeGenCPulse());
-        reg.registerCodegen("pulse", "rust", getCodeGenRustPulse());
+        reg.registerCodegen("Sin", "c", getCodeGenCSine());
+        reg.registerCodegen("Sin", "rust", getCodeGenRustSine());
+        reg.registerCodegen("DiscretePulseGenerator", "c", getCodeGenCPulse());
+        reg.registerCodegen("DiscretePulseGenerator", "rust", getCodeGenRustPulse());
         reg.registerCodegen("sawTooth", "c", getCodeGenCSawTooth());
         reg.registerCodegen("sawTooth", "rust", getCodeGenRustSawTooth());
         reg.registerCodegen("expSine", "c", getCodeGenCExpSine());
@@ -232,37 +263,39 @@ namespace NFlow {
         reg.registerCodegen("trapezoid", "rust", getCodeGenRustTrapezoid());
         reg.registerCodegen("exponentials", "c", getCodeGenCExponentials());
         reg.registerCodegen("exponentials", "rust", getCodeGenRustExponentials());
-        reg.registerCodegen("toggleSwitch", "c", getCodeGenCToggleSwitch());
-        reg.registerCodegen("toggleSwitch", "rust", getCodeGenRustToggleSwitch());
-        reg.registerCodegen("fileSource", "c", getCodeGenCFileSource());
-        reg.registerCodegen("fileSource", "rust", getCodeGenRustFileSource());
-        reg.registerCodegen("fromWorkspace", "c", getCodeGenCFromWorkspace());
-        reg.registerCodegen("fromWorkspace", "rust", getCodeGenRustFromWorkspace());
+        reg.registerCodegen("ManualSwitch", "c", getCodeGenCToggleSwitch());
+        reg.registerCodegen("ManualSwitch", "rust", getCodeGenRustToggleSwitch());
+        reg.registerCodegen("FromFile", "c", getCodeGenCFileSource());
+        reg.registerCodegen("FromFile", "rust", getCodeGenRustFileSource());
+        reg.registerCodegen("FromWorkspace", "c", getCodeGenCFromWorkspace());
+        reg.registerCodegen("FromWorkspace", "rust", getCodeGenRustFromWorkspace());
 
-        reg.registerCodegen("noise", "c", getCodeGenCNoise());
-        reg.registerCodegen("noise", "rust", getCodeGenRustNoise());
+        reg.registerCodegen("UniformRandomNumber", "c", getCodeGenCNoise());
+        reg.registerCodegen("UniformRandomNumber", "rust", getCodeGenRustNoise());
         // Counters gate their state advance through codegenSampleRate, so a
         // slower per-block SampleTime is honored in generated code.
         auto multirate = [](BlockCodegenTemplate t) {
             t.multirateCapable = true;
             return t;
         };
-        reg.registerCodegen("counterFreeRunning", "c", multirate(getCodeGenCCounterFreeRunning()));
+        reg.registerCodegen("CounterFree-Running", "c", multirate(getCodeGenCCounterFreeRunning()));
         reg.registerCodegen(
-            "counterFreeRunning", "rust", multirate(getCodeGenRustCounterFreeRunning()));
-        reg.registerCodegen("counterLimited", "c", multirate(getCodeGenCCounterLimited()));
-        reg.registerCodegen("counterLimited", "rust", multirate(getCodeGenRustCounterLimited()));
-        reg.registerCodegen("repeatingSequenceStair", "c", getCodeGenCRepeatingSequenceStair());
+            "CounterFree-Running", "rust", multirate(getCodeGenRustCounterFreeRunning()));
+        reg.registerCodegen("CounterLimited", "c", multirate(getCodeGenCCounterLimited()));
+        reg.registerCodegen("CounterLimited", "rust", multirate(getCodeGenRustCounterLimited()));
+        reg.registerCodegen("RepeatingSequenceStair", "c", getCodeGenCRepeatingSequenceStair());
         reg.registerCodegen(
-            "repeatingSequenceStair", "rust", getCodeGenRustRepeatingSequenceStair());
+            "RepeatingSequenceStair", "rust", getCodeGenRustRepeatingSequenceStair());
         reg.registerCodegen(
-            "repeatingSequenceInterpolated", "c", getCodeGenCRepeatingSequenceInterpolated());
+            "RepeatingSequenceInterpolated", "c", getCodeGenCRepeatingSequenceInterpolated());
         reg.registerCodegen(
-            "repeatingSequenceInterpolated", "rust", getCodeGenRustRepeatingSequenceInterpolated());
-        reg.registerCodegen("signalGenerator", "c", getCodeGenCSignalGenerator());
-        reg.registerCodegen("signalGenerator", "rust", getCodeGenRustSignalGenerator());
-        reg.registerCodegen("labelSource", "c", getCodeGenCLabelSource());
-        reg.registerCodegen("labelSource", "rust", getCodeGenRustLabelSource());
+            "RepeatingSequenceInterpolated", "rust", getCodeGenRustRepeatingSequenceInterpolated());
+        reg.registerCodegen("SignalGenerator", "c", getCodeGenCSignalGenerator());
+        reg.registerCodegen("SignalGenerator", "rust", getCodeGenRustSignalGenerator());
+        for (const char* t : { nflow::kLabelSource, nflow::kInport }) {
+            reg.registerCodegen(t, "c", getCodeGenCLabelSource());
+            reg.registerCodegen(t, "rust", getCodeGenRustLabelSource());
+        }
     }
     //=============================================================================
 } // namespace NFlow

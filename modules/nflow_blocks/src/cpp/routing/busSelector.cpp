@@ -7,7 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-// busSelector: extract members (or nested sub-buses) from a bus by path
+// BusSelector: extract members (or nested sub-buses) from a bus by path
 // ("a" or "a.b.c"), one output port per selected path. Member offsets come
 // from the registry (SimCtx::busRegistry); all storage lanes are preserved.
 //=============================================================================
@@ -180,7 +180,7 @@ Nelson::NFlow::resolveBusSelectorDims(const Block& b, const ValMap& /*vars*/,
     }
     const std::vector<std::string> paths = selectedPaths(b);
     if (paths.empty()) {
-        err = "busSelector requires a non-empty SelectedSignals list";
+        err = "BusSelector requires a non-empty SelectedSignals list";
         return false;
     }
     if (outputAsBus(b)) {

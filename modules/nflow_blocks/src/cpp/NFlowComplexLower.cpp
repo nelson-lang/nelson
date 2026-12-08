@@ -14,19 +14,19 @@
 // complex signal.
 //
 // Lowering rules (one real block group per complex producer):
-//   realImagToComplex        -> pure wiring (re = input 0, im = input 1)
-//   complexToRealImag        -> pure wiring (port 0 = re, port 1 = im)
+//   RealImagToComplex        -> pure wiring (re = input 0, im = input 1)
+//   ComplexToRealImag        -> pure wiring (port 0 = re, port 1 = im)
 //   conjugate                -> re passthrough, im = negate
 //   gain / sum / negate      -> the same block duplicated per lane
-//   mult (a*b)               -> re = ar*br - ai*bi, im = ai*br + ar*bi
+//   Product (a*b)               -> re = ar*br - ai*bi, im = ai*br + ar*bi
 //   divide (a/b)             -> re = (ar*br + ai*bi)/d, im = (ai*br - ar*bi)/d
 //                               with d = br*br + bi*bi
 //   abs                      -> sqrt(re*re + im*im)  (expression block)
-//   magnitudeAngleToComplex  -> re = m*cos(a), im = m*sin(a) (expression)
-//   complexToMagnitudeAngle  -> magnitude ok; a CONNECTED angle port is a
+//   MagnitudeAngleToComplex  -> re = m*cos(a), im = m*sin(a) (expression)
+//   ComplexToMagnitudeAngle  -> magnitude ok; a CONNECTED angle port is a
 //                               clean error (needs a two-input atan2)
 //   switch / routing blocks  -> duplicated per lane (real condition shared)
-//   labelSink (complex)      -> <tag>__re + <tag>__im sinks
+//   Goto/Outport (complex)   -> <tag>__re + <tag>__im sinks
 //   scope/display/terminator -> consume the re lane
 //=============================================================================
 #include "NFlowCodegenHelpers.hpp"
@@ -86,6 +86,18 @@ namespace {
             return (it != byId.end()) ? jstr(it->second, nflow::kType) : std::string {};
         }
 
+        // A Math block with Function = 'conj': the complex conjugate.
+        bool
+        isConjugate(const std::string& id) const
+        {
+            auto it = byId.find(id);
+            if (it == byId.end() || jstr(it->second, nflow::kType) != "Math") {
+                return false;
+            }
+            const json& p = jval(it->second, nflow::kParams);
+            return p.is_object() && jstr(p, "Function") == "conj";
+        }
+
         // Resolve the real wire feeding lane (0 = re, 1 = im) of complex
         // producer (id, port). Pure-wiring blocks forward to their sources;
         // arithmetic producers point at their emitted lane block.
@@ -95,20 +107,20 @@ namespace {
             const std::string type = typeOf(id);
             // Real-output conversion blocks vanish or split: map their ports
             // onto the lowered graph before the generic real-source path.
-            if (type == "complexToRealImag") {
+            if (type == "ComplexToRealImag") {
                 WireRef s = srcOf(id, 0);
                 if (s.id.empty()) {
                     return zeroRefFor(id, port);
                 }
                 return laneOf(s.id, s.port, (port == 1) ? 1 : 0);
             }
-            if (type == "complexToMagnitudeAngle") {
+            if (type == "ComplexToMagnitudeAngle") {
                 if (port == 1) {
                     return { id + "__ang", 0 }; // emitted atan2 block
                 }
                 return { id, 0 }; // emitted sqrt expression block
             }
-            if (type == "busSelector") {
+            if (type == "BusSelector") {
                 auto mit = selectorPortMap.find(id);
                 if (mit != selectorPortMap.end() && port >= 0 && port < (int)mit->second.size()) {
                     const SelPorts& sp = mit->second[(size_t)port];
@@ -131,14 +143,14 @@ namespace {
                 }
                 return { id, port };
             }
-            if (type == "realImagToComplex") {
+            if (type == "RealImagToComplex") {
                 WireRef s = srcOf(id, lane); // lane 0 <- input 0, lane 1 <- input 1
                 if (s.id.empty()) {
                     return zeroRefFor(id, port);
                 }
                 return s;
             }
-            if (type == "conjugate") {
+            if (isConjugate(id)) {
                 WireRef s = srcOf(id, 0);
                 if (s.id.empty()) {
                     return zeroRefFor(id, port);
@@ -148,7 +160,7 @@ namespace {
                 }
                 return { id + "__im", 0 }; // emitted negate block
             }
-            if (type == "labelSource") {
+            if (nflow::isLabelSourceType(type)) {
                 return { id + (lane == 0 ? "__re" : "__im"), 0 };
             }
             // Arithmetic / duplicated-per-lane producers emit <id>__re/__im.
@@ -178,7 +190,7 @@ namespace {
             zeroTypes.insert("double");
             return { "nflow_czero__c", 0 };
         }
-        // Lowered busSelector port mapping: origPort -> {rePort, imPort}
+        // Lowered BusSelector port mapping: origPort -> {rePort, imPort}
         // (imPort = -1 for a real member). Precomputed before emission so
         // consumers resolve regardless of block order.
         struct SelPorts
@@ -193,7 +205,7 @@ namespace {
         {
             for (const auto& kv : byId) {
                 const json& b = kv.second;
-                if (jstr(b, nflow::kType) != "busSelector") {
+                if (jstr(b, nflow::kType) != "BusSelector") {
                     continue;
                 }
                 const std::string id = kv.first;
@@ -255,14 +267,14 @@ namespace {
         {
             json p;
             p[nflow::kExpr] = expr;
-            addBlock(id, "expression", 1, 1, std::move(p));
+            addBlock(id, "Fcn", 1, 1, std::move(p));
             addConn(in, id, 0);
         }
 
         void
         emitMult(const std::string& id, const WireRef& a, const WireRef& b)
         {
-            addBlock(id, "mult", 2, 1, json::object());
+            addBlock(id, "Product", 2, 1, json::object());
             addConn(a, id, 0);
             addConn(b, id, 1);
         }
@@ -273,7 +285,7 @@ namespace {
         {
             json p;
             p[nflow::kSumInputs] = signs;
-            addBlock(id, "sum", 2, 1, std::move(p));
+            addBlock(id, "Sum", 2, 1, std::move(p));
             addConn(a, id, 0);
             addConn(b, id, 1);
         }
@@ -297,13 +309,14 @@ namespace {
             emitSum(id + "__ren", { id + "__rr", 0 }, { id + "__ii", 0 }, "++");
             emitSum(id + "__imn", { id + "__ir", 0 }, { id + "__ri", 0 }, "+-");
             json divideParams = json::object();
+            divideParams["Inputs"] = "*/";
             if (matrixPivot) {
                 divideParams["MatrixInversePivot"] = true;
             }
-            addBlock(id + "__re", "divide", 2, 1, divideParams);
+            addBlock(id + "__re", "Product", 2, 1, divideParams);
             addConn({ id + "__ren", 0 }, id + "__re", 0);
             addConn({ id + "__den", 0 }, id + "__re", 1);
-            addBlock(id + "__im", "divide", 2, 1, divideParams);
+            addBlock(id + "__im", "Product", 2, 1, divideParams);
             addConn({ id + "__imn", 0 }, id + "__im", 0);
             addConn({ id + "__den", 0 }, id + "__im", 1);
         }
@@ -312,8 +325,7 @@ namespace {
         emitComplexProduct(const json& block, const std::string& id)
         {
             const json& params = jval(block, nflow::kParams);
-            const std::string operations
-                = params.is_object() ? jstr(params, nflow::kSumInputs) : "";
+            const std::string operations = params.is_object() ? operatorList(params) : "";
             const int count = jint(block, nflow::kInputs, 1);
             WireRef real;
             WireRef imag;
@@ -337,7 +349,7 @@ namespace {
                     json one;
                     one[nflow::kValue] = 1.0;
                     one[nflow::kOutDataType] = outputType(id);
-                    addBlock(id + "__one", "constant", 0, 1, std::move(one));
+                    addBlock(id + "__one", "Constant", 0, 1, std::move(one));
                     real = { id + "__one", 0 };
                     imag = zeroRefFor(id);
                     initialized = true;
@@ -357,7 +369,7 @@ namespace {
                 json one;
                 one[nflow::kValue] = 1.0;
                 one[nflow::kOutDataType] = outputType(id);
-                addBlock(id + "__one", "constant", 0, 1, std::move(one));
+                addBlock(id + "__one", "Constant", 0, 1, std::move(one));
                 real = { id + "__one", 0 };
                 imag = zeroRefFor(id);
             }
@@ -385,7 +397,7 @@ namespace {
                     continue;
                 }
                 // The switch condition (port 1) stays the real signal.
-                const bool realPort = (type == "switch" && p == 1);
+                const bool realPort = (type == "Switch" && p == 1);
                 WireRef lref = realPort ? laneOf(s.id, s.port, 0) : laneOf(s.id, s.port, lane);
                 addConn(lref, newId, p);
             }
@@ -426,10 +438,10 @@ namespace {
                 const std::string id = jstr(b, nflow::kId);
                 const std::string type = jstr(b, nflow::kType);
                 const bool cxOut = isComplexOut(id, 0);
-                if (type == "busCreator") {
+                if (type == "BusCreator") {
                     // Complex members split into two real members (m__re /
                     // m__im); the lowered bus is all-real, and the matching
-                    // busSelector rewrite keeps the paths consistent.
+                    // BusSelector rewrite keeps the paths consistent.
                     bool anyCxIn = false;
                     auto iit = inputSrc.find(id);
                     const int nIn = jint(b, nflow::kInputs, 1);
@@ -498,7 +510,7 @@ namespace {
                         continue;
                     }
                 }
-                if (type == "busSelector") {
+                if (type == "BusSelector") {
                     auto mit = selectorPortMap.find(id);
                     if (mit != selectorPortMap.end()) {
                         // Rewrite the selected paths: a complex member's last
@@ -539,13 +551,13 @@ namespace {
                         continue;
                     }
                 }
-                if (type == "realImagToComplex") {
+                if (type == "RealImagToComplex") {
                     continue;
                 }
-                if (type == "complexToRealImag") {
+                if (type == "ComplexToRealImag") {
                     continue; // consumers resolve through laneOf of its source
                 }
-                if (type == "complexToMagnitudeAngle") {
+                if (type == "ComplexToMagnitudeAngle") {
                     WireRef s = srcOf(id, 0);
                     const WireRef re = s.id.empty() ? zeroRef() : laneOf(s.id, s.port, 0);
                     const WireRef im = s.id.empty() ? zeroRef() : laneOf(s.id, s.port, 1);
@@ -563,13 +575,15 @@ namespace {
                         }
                     }
                     if (angleUsed) {
-                        addBlock(id + "__ang", "atan2", 2, 1, json::object());
+                        json trig = json::object();
+                        trig["Function"] = "atan2";
+                        addBlock(id + "__ang", "Trigonometry", 2, 1, trig);
                         addConn(im, id + "__ang", 0);
                         addConn(re, id + "__ang", 1);
                     }
                     continue;
                 }
-                if (type == "abs" && !cxOut) {
+                if (type == "Abs" && !cxOut) {
                     WireRef s = srcOf(id, 0);
                     if (!s.id.empty() && isComplexOut(s.id, s.port)) {
                         // |z| = sqrt(re^2 + im^2)
@@ -599,7 +613,7 @@ namespace {
                     }
                     continue;
                 }
-                if (type == "magnitudeAngleToComplex") {
+                if (type == "MagnitudeAngleToComplex") {
                     WireRef m = srcOf(id, 0);
                     WireRef a = srcOf(id, 1);
                     const WireRef mr = m.id.empty() ? zeroRef() : laneOf(m.id, m.port, 0);
@@ -610,20 +624,34 @@ namespace {
                     emitMult(id + "__im", mr, { id + "__sin", 0 });
                     continue;
                 }
-                if (type == "conjugate") {
+                if (isConjugate(id)) {
                     // re lane resolves through laneOf; emit the im negate.
                     WireRef s = srcOf(id, 0);
                     const WireRef im = s.id.empty() ? zeroRef() : laneOf(s.id, s.port, 1);
-                    addBlock(id + "__im", "negate", 1, 1, json::object());
+                    addBlock(id + "__im", "UnaryMinus", 1, 1, json::object());
                     addConn(im, id + "__im", 0);
                     continue;
                 }
-                if (type == "mult") {
+                if (type == "Product") {
                     const json& params = jval(b, nflow::kParams);
-                    const std::string operations
-                        = params.is_object() ? jstr(params, nflow::kSumInputs) : "";
-                    if (jint(b, nflow::kInputs, 1) == 2 && operations.find('/') == std::string::npos
-                        && !srcOf(id, 0).id.empty() && !srcOf(id, 1).id.empty()) {
+                    const std::string operations = params.is_object() ? operatorList(params) : "";
+                    const bool binary = jint(b, nflow::kInputs, 1) == 2 && !srcOf(id, 0).id.empty()
+                        && !srcOf(id, 1).id.empty();
+                    if (binary && operations == "*/") {
+                        // a / b
+                        const WireRef a = srcOf(id, 0);
+                        const WireRef divisor = srcOf(id, 1);
+                        const WireRef ar = laneOf(a.id, a.port, 0);
+                        const WireRef ai = laneOf(a.id, a.port, 1);
+                        const WireRef br = laneOf(divisor.id, divisor.port, 0);
+                        const WireRef bi = laneOf(divisor.id, divisor.port, 1);
+                        // A matrix-inverse pivot keeps its NaN on a zero
+                        // divisor through the complex lowering.
+                        emitComplexBinary(id, ar, ai, br, bi, true,
+                            params.is_object() && params.value("MatrixInversePivot", false));
+                        continue;
+                    }
+                    if (binary && operations.find('/') == std::string::npos) {
                         const WireRef a = srcOf(id, 0);
                         const WireRef bsrc = srcOf(id, 1);
                         const WireRef ar = a.id.empty() ? zeroRef() : laneOf(a.id, a.port, 0);
@@ -638,36 +666,29 @@ namespace {
                     }
                     continue;
                 }
-                if (type == "divide") {
-                    const WireRef a = srcOf(id, 0);
-                    const WireRef divisor = srcOf(id, 1);
-                    const WireRef ar = a.id.empty() ? zeroRef() : laneOf(a.id, a.port, 0);
-                    const WireRef ai = a.id.empty() ? zeroRef() : laneOf(a.id, a.port, 1);
-                    const WireRef br
-                        = divisor.id.empty() ? zeroRef() : laneOf(divisor.id, divisor.port, 0);
-                    const WireRef bi
-                        = divisor.id.empty() ? zeroRef() : laneOf(divisor.id, divisor.port, 1);
-                    emitComplexBinary(id, ar, ai, br, bi, true);
-                    continue;
-                }
-                if (type == nflow::kLabelSink) {
-                    // Complex model output: <tag>__re / <tag>__im sinks.
+                if (nflow::isLabelSinkType(type)) {
+                    // Complex model output: <tag>__re / <tag>__im sinks (an
+                    // Outport is named by params.name, a Goto by its GotoTag).
                     WireRef s = srcOf(id, 0);
                     const WireRef re = s.id.empty() ? zeroRef() : laneOf(s.id, s.port, 0);
                     const WireRef im = s.id.empty() ? zeroRef() : laneOf(s.id, s.port, 1);
+                    const char* tagKey
+                        = nflow::isPortBlockType(type) ? nflow::kName : nflow::kGotoTag;
                     std::string tag;
                     const json& p = jval(b, nflow::kParams);
-                    if (p.is_object() && p.contains(nflow::kGotoTag)
-                        && p[nflow::kGotoTag].is_string()) {
-                        tag = p[nflow::kGotoTag].get<std::string>();
+                    if (p.is_object() && p.contains(tagKey) && p[tagKey].is_string()) {
+                        tag = p[tagKey].get<std::string>();
                     }
-                    json pre;
-                    pre[nflow::kGotoTag] = tag + "__re";
-                    addBlock(id + "__re", nflow::kLabelSink, 1, 1, std::move(pre));
+                    if (tag.empty() && nflow::isPortBlockType(type)) {
+                        tag = id;
+                    }
+                    json pre = p.is_object() ? p : json::object();
+                    pre[tagKey] = tag + "__re";
+                    addBlock(id + "__re", type, 1, 1, std::move(pre));
                     addConn(re, id + "__re", 0);
-                    json pim;
-                    pim[nflow::kGotoTag] = tag + "__im";
-                    addBlock(id + "__im", nflow::kLabelSink, 1, 1, std::move(pim));
+                    json pim = p.is_object() ? p : json::object();
+                    pim[tagKey] = tag + "__im";
+                    addBlock(id + "__im", type, 1, 1, std::move(pim));
                     addConn(im, id + "__im", 0);
                     continue;
                 }
@@ -685,7 +706,7 @@ namespace {
                 }
                 const std::string id
                     = type == "double" ? "nflow_czero__c" : "nflow_czero_" + type + "__c";
-                addBlock(id, "constant", 0, 1, std::move(p));
+                addBlock(id, "Constant", 0, 1, std::move(p));
             }
 
             json lowered = diagram;

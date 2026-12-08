@@ -103,7 +103,7 @@ Nelson::NFlow::handleRateTransition(SimCtx& ctx, const Block& b, Phase phase)
     return false;
 }
 //=============================================================================
-// Single language-parameterized emitter (CodegenLang), the zoh shape: a held
+// Single language-parameterized emitter (CodegenLang), the ZeroOrderHold shape: a held
 // sample with time-based self-scheduling on OutPortSampleTime. The tick samples
 // FIRST and the output answers with what it just sampled, as in the simulator.
 // OutPortSampleTime <= the base step (or the default -1 = inherit) samples every

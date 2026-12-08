@@ -24,16 +24,16 @@ TEST_CASE("BlockRegistry registers every builtin runtime handler")
     ensureHandlersRegistered();
     auto& reg = BlockRegistry::instance();
 
-    const std::vector<std::string> expected = { "constant", "step", "ramp", "impulse", "sine",
-        "chirp", "noise", "clock", "fileSource", nflow::kLabelSource, "toggleSwitch", "gain", "sum",
-        "mult", "abs", "divide", "negate", "bias", "min", "max", "mathFunction", "roundingFunction",
-        "sign", "sqrt", "trigFunction", "sumElements", "productOfElements", "dotProduct",
-        "crossProduct", "lookup1D", "lookup2D", "lookupND", "directLookup", "and", "or", "xor",
-        "not", "compareToConstant", "compareToZero", "relationalOperator", "multiportSwitch",
-        "saturation", "deadZone", "quantizer", "switch", "rate", "backlash", "integrator", "tf",
-        "delay", "stateSpace", "lpf", "hpf", "derivative", "pid", "zoh", "foh", "dtf", "ddelay",
-        "dstateSpace", "unitDelay", "difference", "scope", "xyScope", "xyzScope", nflow::kLabelSink,
-        "terminator", nflow::kDisplay, "subsystem" };
+    const std::vector<std::string> expected = { "Constant", "Step", "Ramp", "impulse", "Sin",
+        "chirp", "UniformRandomNumber", "Clock", "FromFile", nflow::kLabelSource, "ManualSwitch",
+        "Gain", "Sum", "Product", "Abs", "UnaryMinus", "Bias", "MinMax", "Math", "Rounding",
+        "Signum", "Sqrt", "Trigonometry", "DotProduct", "crossProduct", "Lookup_n-D",
+        "LookupNDDirect", "Logic", "CompareToConstant", "CompareToZero", "RelationalOperator",
+        "MultiPortSwitch", "Saturate", "DeadZone", "Quantizer", "Switch", "RateLimiter", "Backlash",
+        "Integrator", "TransferFcn", "TransportDelay", "StateSpace", "lpf", "hpf", "Derivative",
+        "PID1dof", "ZeroOrderHold", "foh", "DiscreteTransferFcn", "Delay", "DiscreteStateSpace",
+        "UnitDelay", "Difference", "Scope", "xyScope", "xyzScope", nflow::kLabelSink, "Terminator",
+        nflow::kDisplay, "SubSystem" };
 
     for (const auto& type : expected) {
         CHECK(static_cast<bool>(reg.getHandler(type)));
@@ -45,24 +45,23 @@ TEST_CASE("BlockRegistry exposes expected handler phases")
     ensureHandlersRegistered();
     auto& reg = BlockRegistry::instance();
 
-    const std::vector<std::string> outputOnly = { "constant", "step", "ramp", "impulse", "sine",
-        "chirp", "noise", "clock", nflow::kLabelSource, "toggleSwitch" };
+    const std::vector<std::string> outputOnly = { "Constant", "Step", "Ramp", "impulse", "Sin",
+        "chirp", "UniformRandomNumber", "Clock", nflow::kLabelSource, "ManualSwitch" };
     for (const auto& type : outputOnly) {
         CHECK(reg.hasPhase(type, Phase::OUTPUT));
         CHECK_FALSE(reg.hasPhase(type, Phase::ALGEBRAIC));
     }
 
-    const std::vector<std::string> algebraic = { "gain", "sum", "mult", "abs", "divide", "negate",
-        "bias", "min", "max", "mathFunction", "roundingFunction", "sign", "sqrt", "trigFunction",
-        "lookup1D", "lookup2D", "lookupND", "directLookup", "and", "or", "xor", "not",
-        "compareToConstant", "compareToZero", "relationalOperator", "multiportSwitch", "saturation",
-        "deadZone", "quantizer", "switch" };
+    const std::vector<std::string> algebraic = { "Gain", "Sum", "Product", "Abs", "UnaryMinus",
+        "Bias", "MinMax", "Math", "Rounding", "Signum", "Sqrt", "Trigonometry", "Lookup_n-D",
+        "LookupNDDirect", "Logic", "CompareToConstant", "CompareToZero", "RelationalOperator",
+        "MultiPortSwitch", "Saturate", "DeadZone", "Quantizer", "Switch" };
     for (const auto& type : algebraic) {
         CHECK(reg.hasPhase(type, Phase::ALGEBRAIC));
     }
 
-    const std::vector<std::string> stateful = { "fileSource", "integrator", "tf", "delay",
-        "stateSpace", "lpf", "hpf", "ddelay", "unitDelay", "subsystem" };
+    const std::vector<std::string> stateful = { "FromFile", "Integrator", "TransferFcn",
+        "TransportDelay", "StateSpace", "lpf", "hpf", "Delay", "UnitDelay", "SubSystem" };
     for (const auto& type : stateful) {
         CHECK(reg.hasPhase(type, Phase::INIT));
         CHECK(reg.hasPhase(type, Phase::OUTPUT));
@@ -72,14 +71,17 @@ TEST_CASE("BlockRegistry exposes expected handler phases")
     // DIRECT-FEEDTHROUGH blocks: their output reads the current input, so it is
     // produced in the topologically ordered ALGEBRAIC phase (UPDATE advances the
     // stored previous input), NOT the declaration-ordered OUTPUT phase.
-    // rate / backlash / hysteresis answer the current input and only carry the
-    // committed value as memory, and a zoh takes its sample AT the hit instant;
+    // rate / backlash / Relay answer the current input and only carry the
+    // committed value as memory, and a ZeroOrderHold takes its sample AT the hit instant;
     // reading their committed state back as the output would delay each of them
     // by a step.
-    // pid, dtf, foh and dstateSpace answer the current input the same way.
-    const std::vector<std::string> feedthroughInAlgebraic = { "derivative", "difference",
-        "detectChange", "risingEdge", "fallingEdge", "detectIncrease", "detectDecrease", "rate",
-        "backlash", "hysteresis", "zoh", "pid", "dtf", "foh", "dstateSpace" };
+    // DiscreteTransferFcn, foh and DiscreteStateSpace answer the current input the same way.
+    // (PID1dof also registers OUTPUT: a discrete-time PID without feedthrough
+    // answers from its states there, see BlockMetadata::algebraicInstance.)
+    const std::vector<std::string> feedthroughInAlgebraic
+        = { "Derivative", "Difference", "DetectChange", "DetectRisePositive", "DetectFallNegative",
+              "DetectIncrease", "DetectDecrease", "RateLimiter", "Backlash", "Relay",
+              "ZeroOrderHold", "DiscreteTransferFcn", "foh", "DiscreteStateSpace" };
     for (const auto& type : feedthroughInAlgebraic) {
         CHECK(reg.hasPhase(type, Phase::INIT));
         CHECK(reg.hasPhase(type, Phase::ALGEBRAIC));
@@ -87,7 +89,7 @@ TEST_CASE("BlockRegistry exposes expected handler phases")
         CHECK_FALSE(reg.hasPhase(type, Phase::OUTPUT));
     }
 
-    CHECK(reg.hasPhase("scope", Phase::AFTER_STEP));
+    CHECK(reg.hasPhase("Scope", Phase::AFTER_STEP));
     CHECK(reg.hasPhase("xyScope", Phase::AFTER_STEP));
     CHECK(reg.hasPhase("xyzScope", Phase::AFTER_STEP));
     CHECK(reg.hasPhase(nflow::kDisplay, Phase::AFTER_STEP));
@@ -148,6 +150,20 @@ TEST_CASE("BlockRegistry search paths are ordered and idempotent")
     reg.setSearchPaths({ (tempRoot / "invalid").string() });
     CHECK(reg.discoveredManifests().empty());
     CHECK(reg.discoveryMessages().size() == 1);
+
+    // A manifest of another format generation is reported and ignored.
+    fs::create_directories(tempRoot / "formats" / "old");
+    fs::create_directories(tempRoot / "formats" / "current");
+    std::ofstream(tempRoot / "formats" / "old" / "library.json")
+        << R"({"id":"custom.old","title":"Old","format":"nflow-1","blocks":[]})";
+    std::ofstream(tempRoot / "formats" / "current" / "library.json")
+        << R"({"id":"custom.current","title":"Current","format":"nflow-3","blocks":[]})";
+    reg.setSearchPaths({ (tempRoot / "formats").string() });
+    REQUIRE(reg.discoveredManifests().size() == 1);
+    CHECK(nlohmann::json::parse(reg.discoveredManifests().front()).value("id", "")
+        == "custom.current");
+    REQUIRE(reg.discoveryMessages().size() == 1);
+    CHECK(reg.discoveryMessages().front().find("'nflow-1'") != std::string::npos);
 
     reg.setSearchPaths({});
     CHECK(reg.searchPaths().empty());

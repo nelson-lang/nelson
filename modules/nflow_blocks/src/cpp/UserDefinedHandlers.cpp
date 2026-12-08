@@ -25,7 +25,7 @@ namespace NFlow {
         // No codegen registration: nelsonFunction is interpreter-only and the
         // generators reject it up front (same policy as FMU blocks).
 
-        reg.registerHandler("expression", handleExpression, { Phase::INIT, Phase::ALGEBRAIC },
+        reg.registerHandler("Fcn", handleExpression, { Phase::INIT, Phase::ALGEBRAIC },
             "builtin.userdefined", meta);
         // expression codegen stays native in the generators (AST-based
         // reconstruction shared with the sanitizer), not template-driven.

@@ -36,6 +36,17 @@
         "file": "",
         "modelName": ""
       },
+      "paramSpecs": {
+        "source": {
+          "kind": "string"
+        },
+        "file": {
+          "kind": "string"
+        },
+        "modelName": {
+          "kind": "string"
+        }
+      },
       "render": {
         "type": "image",
         "src": "modelica.svg"
@@ -63,6 +74,14 @@
       "defaultParams": {
         "path": "",
         "SampleTime": -1
+      },
+      "paramSpecs": {
+        "path": {
+          "kind": "string"
+        },
+        "SampleTime": {
+          "kind": "expression"
+        }
       },
       "render": {
         "type": "image",
@@ -92,6 +111,11 @@
       ],
       "defaultParams": {
         "path": ""
+      },
+      "paramSpecs": {
+        "path": {
+          "kind": "string"
+        }
       },
       "render": {
         "type": "image",

@@ -8,7 +8,15 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 // Periodic waveform sources: pulse and sawTooth.
-//   pulse:    offset + (mod(t-start, period) < width%*period ? amplitude : 0)
+//   pulse (DiscretePulseGenerator), PulseType 'Time based' (default):
+//     offset + (t >= start && mod(t-start, period) < width%*period ? amplitude : 0)
+//     with start = StartTime + PhaseDelay (seconds). SampleTime <= 0: t is the
+//     time; SampleTime > 0: t is the last sample hit (held between the hits);
+//     inf: sampled once at the start.
+//   pulse, PulseType 'Sample based': Period, Width and PhaseDelay count samples
+//     of the sample clock (Ts = SampleTime, or the model step when <= 0):
+//     offset + (k >= delay && mod(k - delay, period) < width ? amplitude : 0),
+//     k the index of the sample hit. StartTime must stay 0 (PhaseDelay delays).
 //   sawTooth: offset + amplitude * mod(t-start, period) / period
 // Both feedthrough (OUTPUT phase) and codegen-eligible (plain time expressions).
 //=============================================================================
@@ -18,10 +26,65 @@
 #include "NFlowBlockDescriptor.hpp"
 #include <cmath>
 #include "source_blocks.hpp"
+#include "../discrete/discrete_blocks.hpp" // choiceParam, failBlock, codegenError
 //=============================================================================
 namespace Nelson {
 //=============================================================================
 namespace NFlow {
+    //=============================================================================
+    PulseParams
+    readPulse(const nflow::BlockDescriptor& bd, std::string& error)
+    {
+        PulseParams p;
+        p.amp = bd.paramDouble(nflow::kAmp, 1.0);
+        p.period = bd.paramDouble("Period", 1.0);
+        p.width = bd.paramDouble("Width", 50.0);
+        p.start = bd.paramDouble("StartTime", 0.0);
+        p.offset = bd.paramDouble("Offset", 0.0);
+        p.phaseDelay = bd.paramDouble("PhaseDelay", 0.0);
+        p.ts = bd.paramDouble(nflow::kTs, 0.0);
+        p.sampleBased
+            = choiceParam(bd, "PulseType", "Time based", { "Time based", "Sample based" }, error)
+            == "Sample based";
+        if (error.empty() && p.sampleBased && p.start != 0.0) {
+            error = "StartTime applies to the time-based pulse; with PulseType 'Sample based' "
+                    "PhaseDelay gives the delay, in samples";
+        }
+        return p;
+    }
+    //=============================================================================
+    double
+    pulseValue(const PulseParams& p, double t, double tStart, double dt)
+    {
+        double out = p.offset;
+        if (p.sampleBased) {
+            const double ts = p.ts > 0.0 ? p.ts : dt;
+            const double k = std::isinf(ts) ? 0.0 : std::floor((t - tStart) / ts + 1e-9);
+            if (p.period > 0.0 && k >= p.phaseDelay
+                && std::fmod(k - p.phaseDelay, p.period) < p.width) {
+                out += p.amp;
+            }
+            return out;
+        }
+        double tk = t;
+        if (p.ts > 0.0) {
+            tk = std::isinf(p.ts) ? tStart : tStart + std::floor((t - tStart) / p.ts + 1e-9) * p.ts;
+        }
+        const double start = p.phaseDelay != 0.0 ? p.start + p.phaseDelay : p.start;
+        if (tk >= start && p.period > 0.0) {
+            const double tau = std::fmod(tk - start, p.period);
+            // (width * period) / 100 keeps the boundary exact when the duty cycle lands
+            // on a sample: width/100 first rounds up (40/100*1.5 exceeds 0.6) and
+            // stretches the pulse by one sample. The epsilon covers the other side:
+            // 'tau' loses a few ulps in (t - start) and fmod, so a sample exactly on
+            // the falling edge would read as inside the pulse. It is well below any
+            // usable step size.
+            if (tau < (p.width * p.period) / 100.0 - 1e-12 * p.period) {
+                out += p.amp;
+            }
+        }
+        return out;
+    }
     //=============================================================================
     bool
     handlePulse(SimCtx& ctx, const Block& b, Phase phase)
@@ -30,25 +93,14 @@ namespace NFlow {
             return false;
         }
         nflow::BlockDescriptor bd(b, ctx.variables);
-        const double amp = bd.paramDouble(nflow::kAmp, 1.0);
-        const double period = bd.paramDouble("Period", 1.0);
-        const double width = bd.paramDouble("Width", 50.0); // percent of period
-        const double start = bd.paramDouble("StartTime", 0.0);
-        const double offset = bd.paramDouble("Offset", 0.0);
-        double out = offset;
-        if (ctx.t >= start && period > 0.0) {
-            const double tau = std::fmod(ctx.t - start, period);
-            // (width * period) / 100 keeps the boundary exact when the duty cycle lands
-            // on a sample: width/100 first rounds up (40/100*1.5 exceeds 0.6) and
-            // stretches the pulse by one sample. The epsilon covers the other side:
-            // 'tau' loses a few ulps in (t - start) and fmod, so a sample exactly on
-            // the falling edge would read as inside the pulse. It is well below any
-            // usable step size.
-            if (tau < (width * period) / 100.0 - 1e-12 * period) {
-                out += amp;
-            }
+        std::string error;
+        const PulseParams p = readPulse(bd, error);
+        if (!error.empty()) {
+            failBlock(ctx, b, "invalid_parameter", error);
+            setOutput(ctx, b.nid, 0.0);
+            return false;
         }
-        setOutput(ctx, b.nid, out);
+        setOutput(ctx, b.nid, pulseValue(p, ctx.t, ctx.tStart, ctx.dt));
         return false;
     }
     //=============================================================================
@@ -126,28 +178,75 @@ namespace NFlow {
         return false;
     }
     //=============================================================================
+    // The generated code (it starts at t = 0) computes the same expression. The
+    // default pulse (time based, continuous, no PhaseDelay) keeps its
+    // historical text.
+    static BlockCodegenTemplate
+    pulseTemplate(bool rust)
+    {
+        BlockCodegenTemplate t;
+        t.emitStep = [rust](const BlockCodegenArgs& a) {
+            nflow::BlockDescriptor bd(*a.block, *a.variables);
+            std::string error;
+            const PulseParams p = readPulse(bd, error);
+            if (!error.empty()) {
+                codegenError(a, rust, error);
+                return;
+            }
+            const std::string fmodFn = rust ? "libm::fmod" : "fmod";
+            const std::string floorFn = rust ? "libm::floor" : "floor";
+            const std::string offset = codegenParam(a, "Offset", p.offset, 0.0);
+            const std::string period = codegenParam(a, "Period", p.period, 1.0);
+            const std::string width = codegenParam(a, "Width", p.width, 50.0);
+            const std::string amp = codegenParam(a, nflow::kAmp, p.amp, 1.0);
+            const std::string delay = codegenParam(a, "PhaseDelay", p.phaseDelay, 0.0);
+            const bool withDelay = p.phaseDelay != 0.0 || delay != a.fmt(p.phaseDelay);
+            std::string condition;
+            if (p.sampleBased) {
+                const double ts = p.ts > 0.0 ? p.ts : a.dt;
+                const std::string k = std::isinf(ts)
+                    ? std::string(rust ? "0.0_f64" : "0.0")
+                    : "(" + floorFn + "(t / " + a.fmt(ts) + " + 1e-9))";
+                condition = "(" + period + " > 0.0) && (" + k + " >= " + delay + ") && (" + fmodFn
+                    + "(" + k + " - " + delay + ", " + period + ") < " + width + ")";
+            } else {
+                std::string tk = "t";
+                if (p.ts > 0.0) {
+                    tk = std::isinf(p.ts)
+                        ? std::string(rust ? "0.0_f64" : "0.0")
+                        : "(" + floorFn + "(t / " + a.fmt(p.ts) + " + 1e-9) * " + a.fmt(p.ts) + ")";
+                }
+                std::string start = codegenParam(a, "StartTime", p.start, 0.0);
+                if (withDelay) {
+                    start = "(" + start + " + " + delay + ")";
+                }
+                condition = "(" + tk + " >= " + start + ") && (" + fmodFn + "(" + tk + " - " + start
+                    + ", " + period + ") < (" + width + " * " + period + ") / 100.0 - 1e-12 * "
+                    + period + ")";
+            }
+            if (rust) {
+                a.line("out_" + a.id + " = " + offset + " + if " + condition + " { " + amp
+                    + " } else { 0.0 };");
+            } else {
+                a.line("out_" + a.id + " = " + offset + " + ((" + condition + ") ? " + amp
+                    + " : 0.0);");
+            }
+        };
+        // Read at run time, so a dashboard may tune them.
+        t.tunableParams = { "Offset", "StartTime", "Period", "Width", nflow::kAmp, "PhaseDelay" };
+        return t;
+    }
+    //=============================================================================
     BlockCodegenTemplate
     getCodeGenCPulse()
     {
-        BlockCodegenTemplate t;
-        t.step = "out_{id} = {param:Offset:0.0} + (((t >= {param:StartTime:0.0}) && "
-                 "(fmod(t - {param:StartTime:0.0}, {param:Period:1.0}) < "
-                 "({param:Width:50.0} * {param:Period:1.0}) / 100.0 - 1e-12 * {param:Period:1.0})) "
-                 "? {param:Amplitude:1.0} "
-                 ": 0.0);";
-        return t;
+        return pulseTemplate(false);
     }
     //=============================================================================
     BlockCodegenTemplate
     getCodeGenRustPulse()
     {
-        BlockCodegenTemplate t;
-        t.step = "out_{id} = {param:Offset:0.0} + if (t >= {param:StartTime:0.0}) && "
-                 "(libm::fmod(t - {param:StartTime:0.0}, {param:Period:1.0}) < "
-                 "({param:Width:50.0} * {param:Period:1.0}) / 100.0 - 1e-12 * {param:Period:1.0}) "
-                 "{ {param:Amplitude:1.0} } "
-                 "else { 0.0 };";
-        return t;
+        return pulseTemplate(true);
     }
     //=============================================================================
     BlockCodegenTemplate

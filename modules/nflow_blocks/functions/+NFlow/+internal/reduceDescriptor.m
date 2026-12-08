@@ -19,7 +19,7 @@
 % algebraic rows are the constraint 0 = Aad*xd + Aaa*xa + Ba*u, so
 %       xa = -Aaa \ (Aad*xd + Ba*u)
 % and substituting back yields the reduced system over the differential states
-% xd only, which the (multi-state, scalar-I/O) stateSpace code generator emits:
+% xd only, which the (multi-state, scalar-I/O) StateSpace code generator emits:
 %       Ar = Add - Ada*(Aaa\Aad)
 %       Br = Bd  - Ada*(Aaa\Ba)
 %       Cr = Cd  - Ca *(Aaa\Aad)

@@ -10,7 +10,9 @@
 #include "SubsystemInternal.hpp"
 #include "BlockRegistry.hpp"
 #include "FieldNames.hpp"
+#include "NFlowPortBlocks.hpp"
 #include "NFlowBlockDescriptor.hpp"
+#include "ExprEngine.hpp"
 #include <cmath>
 #include <algorithm>
 #include <memory>
@@ -18,6 +20,73 @@
 namespace Nelson {
 //=============================================================================
 namespace NFlow {
+    //=============================================================================
+    // The value of an expression text with its shape (a number, a list for a
+    // row vector, one list per row otherwise), or false when the text is not
+    // an expression of the given variables or an element is not finite.
+    static bool
+    shapedExpressionValue(
+        const std::string& text, const std::unordered_map<std::string, double>& vars, json& out)
+    {
+        if (text.find_first_not_of(" \t\r\n") == std::string::npos) {
+            return false;
+        }
+        ExprArray a;
+        try {
+            a = evalExpressionArray(text, vars);
+        } catch (const std::exception&) {
+            return false;
+        }
+        for (double v : a.data) {
+            if (!std::isfinite(v)) {
+                return false;
+            }
+        }
+        if (a.data.size() == 1) {
+            out = a.data[0];
+        } else if (a.rows == 1) {
+            out = json(a.data);
+        } else {
+            out = json::array();
+            for (std::size_t r = 0; r < a.rows; ++r) {
+                json row = json::array();
+                for (std::size_t c = 0; c < a.cols; ++c) {
+                    row.push_back(a.data[r + c * a.rows]); // column-major storage
+                }
+                out.push_back(std::move(row));
+            }
+        }
+        return true;
+    }
+    //=============================================================================
+    // The text elements of a numeric array that are scalar expressions become
+    // numbers; the nesting (rows of a matrix) is kept.
+    static void
+    resolveArrayElements(json& value, const std::unordered_map<std::string, double>& vars)
+    {
+        for (json& el : value) {
+            if (el.is_array()) {
+                resolveArrayElements(el, vars);
+            } else if (el.is_string()) {
+                json resolved;
+                if (shapedExpressionValue(el.get<std::string>(), vars, resolved)
+                    && resolved.is_number()) {
+                    el = resolved;
+                }
+            }
+        }
+    }
+    //=============================================================================
+    static bool
+    holdsObject(const json& value)
+    {
+        for (const auto& el : value) {
+            if (el.is_object() || (el.is_array() && holdsObject(el))) {
+                return true;
+            }
+        }
+        return false;
+    }
     //=============================================================================
     std::unique_ptr<BlockState::SubsystemState>
     buildSubsystemInnerState(const json& spec,
@@ -94,86 +163,50 @@ namespace NFlow {
             }
         }
 
-        if (spec.contains(nflow::kExternalInputs) && spec[nflow::kExternalInputs].is_array()) {
+        // The ports of the subsystem are its Inport / Outport blocks, in Port order.
+        {
             int idx = 0;
-            for (const auto& entry : spec[nflow::kExternalInputs]) {
-                std::string eid = entry.value(nflow::kId, "");
-                if (!eid.empty()) {
-                    ss->inputLookup[eid] = idx;
-                    if (entry.contains(nflow::kName) && entry[nflow::kName].is_string()) {
-                        ss->labelSourceBlocks[eid] = entry[nflow::kName].get<std::string>();
-                    }
+            for (const nflow::PortBlockRef& port : nflow::portBlocks(spec, true)) {
+                if (!port.id.empty()) {
+                    ss->inputLookup[port.id] = idx;
+                    ss->labelSourceBlocks[port.id] = port.name;
                 }
                 ++idx;
             }
-        }
-        if (spec.contains(nflow::kExternalOutputs) && spec[nflow::kExternalOutputs].is_array()) {
-            int idx = 0;
-            for (const auto& entry : spec[nflow::kExternalOutputs]) {
-                std::string eid = entry.value(nflow::kId, "");
-                if (!eid.empty()) {
-                    ss->outputLookup[eid] = idx;
+            idx = 0;
+            for (const nflow::PortBlockRef& port : nflow::portBlocks(spec, false)) {
+                if (!port.id.empty()) {
+                    ss->outputLookup[port.id] = idx;
                 }
                 ++idx;
             }
         }
 
         for (Block& b : ss->blocks) {
-            if (b.type == nflow::kSubsystem || b.type == nflow::kLabelSource
-                || b.type == nflow::kLabelSink) {
+            if (b.type == nflow::kSubSystemType || nflow::isLabelSourceType(b.type)
+                || nflow::isLabelSinkType(b.type)) {
                 continue;
             }
-            nflow::BlockDescriptor bd(b, outerVars);
+            // Parameters are evaluated in the scope of the subsystem (its mask
+            // parameters over the parent variables), their shape kept: a text
+            // "[1 2; 3 4]" gives a 2x2 matrix, never a scalar.
             for (auto& [key, val] : asJson(b.params).items()) {
                 if (key == nflow::kSumInputs || key == nflow::kCondition || key == nflow::kExpr) {
                     continue;
                 }
                 if (val.is_string()) {
-                    // Bake in a numeric result only when the string is a number,
-                    // known constant, outer variable or math expression.
-                    // resolveDouble returns NaN for a non-numeric string (an operator
-                    // keyword like "lt"), whereas paramDouble would collapse it to 0.0
-                    // and clobber string params such as `relop` and `operator`.
+                    // A text that is not an expression of these variables (an
+                    // operator like "<", a name) stays as it is.
                     // See test_nflow_subsystem_relop.
-                    double resolved
-                        = resolveDouble(val, outerVars, std::numeric_limits<double>::quiet_NaN());
-                    if (std::isfinite(resolved)) {
-                        val = resolved;
+                    json resolved;
+                    if (shapedExpressionValue(val.get<std::string>(), outerVars, resolved)) {
+                        val = std::move(resolved);
                     }
-                } else if (val.is_array()) {
-                    // Only numeric-ish arrays are resolved to a double vector. A
-                    // structured array (objects or nested arrays, e.g. a
-                    // physicalIsland `components` netlist) must pass through
-                    // untouched: coercing it would strip every component and leave
-                    // a singular island. See test_nflow_island_solver_modes.
-                    bool structured = false;
-                    for (const auto& el : val) {
-                        if (el.is_object() || el.is_array()) {
-                            structured = true;
-                            break;
-                        }
-                    }
-                    if (structured) {
-                        continue;
-                    }
-                    std::vector<double> lst = bd.paramList(key);
-                    if (!lst.empty()) {
-                        json arr = json::array();
-                        for (double x : lst) {
-                            arr.push_back(x);
-                        }
-                        val = arr;
-                    } else {
-                        for (auto& el : val) {
-                            if (el.is_string()) {
-                                double r = resolveDouble(
-                                    el, outerVars, std::numeric_limits<double>::quiet_NaN());
-                                if (std::isfinite(r)) {
-                                    el = r;
-                                }
-                            }
-                        }
-                    }
+                } else if (val.is_array() && !holdsObject(val)) {
+                    // A structured array (objects, e.g. a physicalIsland
+                    // `components` netlist) passes through untouched: see
+                    // test_nflow_island_solver_modes.
+                    resolveArrayElements(val, outerVars);
                 }
             }
         }
@@ -285,6 +318,50 @@ namespace NFlow {
             ss->lastValues.assign(std::max(1, lvTotal), 0.0);
             ss->lastValuesImag.assign(ss->outputsImagVec.empty() ? 0 : std::max(1, lvTotal), 0.0);
             ss->lastValuesI64.assign(ss->outputsI64Vec.empty() ? 0 : std::max(1, lvTotal), 0);
+            // Outport InitialOutput / OutputWhenDisabled.
+            ss->extOutInitial.assign((size_t)nExtOut, 0.0);
+            ss->extOutResetWhenDisabled.assign((size_t)nExtOut, 0);
+            for (const auto& [sinkId, outIdx] : ss->outputLookup) {
+                auto nit = ss->nameToId.find(sinkId);
+                if (nit == ss->nameToId.end() || outIdx < 0 || outIdx >= nExtOut) {
+                    continue;
+                }
+                const json& params = asJson(ss->blocks[(size_t)nit->second].params);
+                double initial = 0.0;
+                if (params.contains(nflow::kInitialOutput)) {
+                    const json& v = params[nflow::kInitialOutput];
+                    if (v.is_number()) {
+                        initial = v.get<double>();
+                    } else if (v.is_string()) {
+                        try {
+                            const ExprArray a
+                                = evalExpressionArray(v.get<std::string>(), outerVars);
+                            if (!a.data.empty() && a.rows * a.cols > 0) {
+                                initial = a.data[0];
+                            }
+                        } catch (const std::exception&) {
+                            initial = 0.0;
+                        }
+                    }
+                }
+                ss->extOutInitial[(size_t)outIdx] = initial;
+                std::string when = params.contains(nflow::kOutputWhenDisabled)
+                        && params[nflow::kOutputWhenDisabled].is_string()
+                    ? params[nflow::kOutputWhenDisabled].get<std::string>()
+                    : std::string();
+                std::transform(when.begin(), when.end(), when.begin(),
+                    [](unsigned char c) { return (char)std::tolower(c); });
+                ss->extOutResetWhenDisabled[(size_t)outIdx] = when == "reset" ? 1 : 0;
+                const int off = ss->extOutOffset[outIdx];
+                for (int k = 0; k < ss->extOutWidth[outIdx]; ++k) {
+                    if (off + k < (int)ss->lastValues.size()) {
+                        ss->lastValues[(size_t)(off + k)] = initial;
+                    }
+                    if (off + k < (int)ss->lastValuesI64.size()) {
+                        ss->lastValuesI64[(size_t)(off + k)] = (long long)initial;
+                    }
+                }
+            }
         }
 
         for (int i = 0; i < (int)ss->blocks.size(); ++i) {
@@ -299,7 +376,7 @@ namespace NFlow {
             if (!isExtIn && reg.hasPhase(type, Phase::OUTPUT)) {
                 ss->outputIdx.push_back(i);
             }
-            if (!isExtIn && reg.hasPhase(type, Phase::ALGEBRAIC)) {
+            if (!isExtIn && joinsAlgebraicPhase(reg, ss->blocks[i])) {
                 ss->algIdx.push_back(i);
             }
             if (reg.hasPhase(type, Phase::AFTER_STEP)) {
@@ -308,7 +385,7 @@ namespace NFlow {
             if (reg.hasPhase(type, Phase::UPDATE)) {
                 ss->updateIdx.push_back(i);
             }
-            if (type == nflow::kLabelSource || type == nflow::kLabelSink) {
+            if (nflow::isLabelSourceType(type) || nflow::isLabelSinkType(type)) {
                 ss->hasLabelBlocks = true;
             }
         }

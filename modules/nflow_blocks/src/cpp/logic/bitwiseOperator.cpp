@@ -7,7 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-// bitwiseOperator: bit-wise logic between the (integer-valued) input and a
+// BitwiseOperator: bit-wise logic between the (integer-valued) input and a
 // constant BitMask (Bitwise Operator, mask form). Operation is one of AND, OR,
 // XOR, NAND, NOR, NOT (NOT ignores the mask). Values are reinterpreted as
 // unsigned integers of NumBits width (default 32); the result is masked back to

@@ -68,6 +68,14 @@ namespace NFlow {
     BlockCodegenTemplate
     getCodeGenRustStopSimulation();
     //=============================================================================
+    // Assertion
+    bool
+    handleAssertion(SimCtx& ctx, const Block& b, Phase phase);
+    BlockCodegenTemplate
+    getCodeGenCAssertion();
+    BlockCodegenTemplate
+    getCodeGenRustAssertion();
+    //=============================================================================
 } // namespace NFlow
 //=============================================================================
 } // namespace Nelson

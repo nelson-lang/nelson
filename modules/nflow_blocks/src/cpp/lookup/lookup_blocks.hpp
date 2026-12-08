@@ -18,7 +18,18 @@ namespace Nelson {
 //=============================================================================
 namespace NFlow {
     //=============================================================================
-    // lookup1D: 1-D interpolated lookup table (see lookup1D.cpp).
+    // Lookup_n-D: dispatches on NumberOfTableDimensions (see Lookup_n-D.cpp).
+    bool
+    handleLookupTable(SimCtx& ctx, const Block& b, Phase phase);
+    bool
+    resolveLookupTableDims(const Block& b, const ValMap& vars, const std::vector<PortSig>& inSigs,
+        std::vector<PortSig>& outSigs, std::string& err);
+    BlockCodegenTemplate
+    getCodeGenCLookupTable();
+    BlockCodegenTemplate
+    getCodeGenRustLookupTable();
+    //=============================================================================
+    // Lookup_n-D, 1-D path (see LookupTable1D.cpp).
     bool
     handleLookup1D(SimCtx& ctx, const Block& b, Phase phase);
     bool
@@ -29,7 +40,7 @@ namespace NFlow {
     BlockCodegenTemplate
     getCodeGenRustLookup1D();
     //=============================================================================
-    // lookup2D: 2-D interpolated lookup table (see lookup2D.cpp).
+    // Lookup_n-D, 2-D path (see LookupTable2D.cpp).
     bool
     handleLookup2D(SimCtx& ctx, const Block& b, Phase phase);
     bool
@@ -40,7 +51,7 @@ namespace NFlow {
     BlockCodegenTemplate
     getCodeGenRustLookup2D();
     //=============================================================================
-    // lookupND: n-D interpolated lookup table (see lookupND.cpp).
+    // Lookup_n-D, n-D path (see LookupTableND.cpp).
     bool
     handleLookupND(SimCtx& ctx, const Block& b, Phase phase);
     bool
@@ -51,7 +62,7 @@ namespace NFlow {
     BlockCodegenTemplate
     getCodeGenRustLookupND();
     //=============================================================================
-    // directLookup: Direct Lookup Table (n-D), Element mode (see directLookup.cpp).
+    // LookupNDDirect: Direct Lookup Table (n-D), Element mode (see LookupNDDirect.cpp).
     bool
     handleDirectLookup(SimCtx& ctx, const Block& b, Phase phase);
     bool
@@ -63,23 +74,23 @@ namespace NFlow {
     getCodeGenRustDirectLookup();
     //=============================================================================
     // prelookup: interval index + fraction for a shared breakpoint search
-    // (see prelookup.cpp). Native only.
+    // (see PreLookup.cpp). Native only.
     bool
     handlePrelookup(SimCtx& ctx, const Block& b, Phase phase);
     bool
     resolvePrelookupDims(const Block& b, const ValMap& vars, const std::vector<PortSig>& inSigs,
         std::vector<PortSig>& outSigs, std::string& err);
     //=============================================================================
-    // interpolationPrelookup: interpolate a static Table from a prelookup
-    // [k, f] pair (see interpolationPrelookup.cpp). Native only.
+    // Interpolation_n-D: interpolate a static Table from a prelookup
+    // [k, f] pair (see Interpolation_n-D.cpp). Native only.
     bool
     handleInterpolationPrelookup(SimCtx& ctx, const Block& b, Phase phase);
     bool
     resolveInterpolationPrelookupDims(const Block& b, const ValMap& vars,
         const std::vector<PortSig>& inSigs, std::vector<PortSig>& outSigs, std::string& err);
     //=============================================================================
-    // lookupDynamic: 1-D interpolated lookup with breakpoints/table from input
-    // ports (see lookupDynamic.cpp). Native only.
+    // LookupTableDynamic: 1-D interpolated lookup with breakpoints/table from input
+    // ports (see LookupTableDynamic.cpp). Native only.
     bool
     handleLookupDynamic(SimCtx& ctx, const Block& b, Phase phase);
     bool
@@ -87,7 +98,7 @@ namespace NFlow {
         std::vector<PortSig>& outSigs, std::string& err);
     //=============================================================================
     // luScalar: code-generation-only scalar helper the vector-expansion pass
-    // lowers prelookup / interpolationPrelookup / lookupDynamic into (see
+    // lowers prelookup / Interpolation_n-D / LookupTableDynamic into (see
     // luScalar.cpp). No interpreter handler.
     BlockCodegenTemplate
     getCodeGenCLuScalar();

@@ -31,6 +31,7 @@
       "inputs": [],
       "outputs": [],
       "defaultParams": {},
+      "paramSpecs": {},
       "icon": "Ground.svg",
       "render": {
         "type": "image",
@@ -65,6 +66,11 @@
       "outputs": [],
       "defaultParams": {
         "R": 1000
+      },
+      "paramSpecs": {
+        "R": {
+          "kind": "expression"
+        }
       },
       "icon": "Resistor.svg",
       "render": {
@@ -108,6 +114,11 @@
       "defaultParams": {
         "R": 1000
       },
+      "paramSpecs": {
+        "R": {
+          "kind": "expression"
+        }
+      },
       "icon": "HeatingResistor.svg",
       "render": {
         "type": "image",
@@ -142,6 +153,11 @@
       "outputs": [],
       "defaultParams": {
         "G": 0.001
+      },
+      "paramSpecs": {
+        "G": {
+          "kind": "expression"
+        }
       },
       "icon": "Conductor.svg",
       "render": {
@@ -183,6 +199,7 @@
       ],
       "outputs": [],
       "defaultParams": {},
+      "paramSpecs": {},
       "icon": "VariableResistor.svg",
       "render": {
         "type": "image",
@@ -223,6 +240,7 @@
       ],
       "outputs": [],
       "defaultParams": {},
+      "paramSpecs": {},
       "icon": "VariableConductor.svg",
       "render": {
         "type": "image",
@@ -264,6 +282,11 @@
       "outputs": [],
       "defaultParams": {
         "q0": 0
+      },
+      "paramSpecs": {
+        "q0": {
+          "kind": "expression"
+        }
       },
       "icon": "VariableCapacitor.svg",
       "render": {
@@ -307,6 +330,11 @@
       "defaultParams": {
         "phi0": 0
       },
+      "paramSpecs": {
+        "phi0": {
+          "kind": "expression"
+        }
+      },
       "icon": "VariableInductor.svg",
       "render": {
         "type": "image",
@@ -342,6 +370,14 @@
       "defaultParams": {
         "C": 1e-6,
         "v0": 0
+      },
+      "paramSpecs": {
+        "C": {
+          "kind": "expression"
+        },
+        "v0": {
+          "kind": "expression"
+        }
       },
       "icon": "Capacitor.svg",
       "render": {
@@ -379,6 +415,14 @@
         "L": 0.001,
         "i0": 0
       },
+      "paramSpecs": {
+        "L": {
+          "kind": "expression"
+        },
+        "i0": {
+          "kind": "expression"
+        }
+      },
       "icon": "Inductor.svg",
       "render": {
         "type": "image",
@@ -413,6 +457,11 @@
       "outputs": [],
       "defaultParams": {
         "V": 1
+      },
+      "paramSpecs": {
+        "V": {
+          "kind": "expression"
+        }
       },
       "icon": "ConstantVoltage.svg",
       "render": {
@@ -454,6 +503,7 @@
       ],
       "outputs": [],
       "defaultParams": {},
+      "paramSpecs": {},
       "icon": "SignalVoltage.svg",
       "render": {
         "type": "image",
@@ -488,6 +538,11 @@
       "outputs": [],
       "defaultParams": {
         "I": 1
+      },
+      "paramSpecs": {
+        "I": {
+          "kind": "expression"
+        }
       },
       "icon": "ConstantCurrent.svg",
       "render": {
@@ -529,6 +584,7 @@
       ],
       "outputs": [],
       "defaultParams": {},
+      "paramSpecs": {},
       "icon": "SignalCurrent.svg",
       "render": {
         "type": "image",
@@ -566,6 +622,17 @@
         "Frequency": 1,
         "Phase": 0
       },
+      "paramSpecs": {
+        "Amplitude": {
+          "kind": "expression"
+        },
+        "Frequency": {
+          "kind": "expression"
+        },
+        "Phase": {
+          "kind": "expression"
+        }
+      },
       "icon": "SineVoltage.svg",
       "render": {
         "type": "image",
@@ -602,6 +669,17 @@
         "Amplitude": 1,
         "Frequency": 1,
         "Phase": 0
+      },
+      "paramSpecs": {
+        "Amplitude": {
+          "kind": "expression"
+        },
+        "Frequency": {
+          "kind": "expression"
+        },
+        "Phase": {
+          "kind": "expression"
+        }
       },
       "icon": "SineCurrent.svg",
       "render": {
@@ -641,6 +719,20 @@
         "Damping": 0.5,
         "Phase": 0
       },
+      "paramSpecs": {
+        "Amplitude": {
+          "kind": "expression"
+        },
+        "Frequency": {
+          "kind": "expression"
+        },
+        "Damping": {
+          "kind": "expression"
+        },
+        "Phase": {
+          "kind": "expression"
+        }
+      },
       "icon": "ExpSineVoltage.svg",
       "render": {
         "type": "image",
@@ -678,6 +770,20 @@
         "Frequency": 2,
         "Damping": 0.5,
         "Phase": 0
+      },
+      "paramSpecs": {
+        "Amplitude": {
+          "kind": "expression"
+        },
+        "Frequency": {
+          "kind": "expression"
+        },
+        "Damping": {
+          "kind": "expression"
+        },
+        "Phase": {
+          "kind": "expression"
+        }
       },
       "icon": "ExpSineCurrent.svg",
       "render": {
@@ -718,6 +824,23 @@
         "Falling": 0.2,
         "Period": 1
       },
+      "paramSpecs": {
+        "Amplitude": {
+          "kind": "expression"
+        },
+        "Rising": {
+          "kind": "expression"
+        },
+        "Width": {
+          "kind": "expression"
+        },
+        "Falling": {
+          "kind": "expression"
+        },
+        "Period": {
+          "kind": "expression"
+        }
+      },
       "icon": "TrapezoidVoltage.svg",
       "render": {
         "type": "image",
@@ -756,6 +879,23 @@
         "Width": 0.3,
         "Falling": 0.2,
         "Period": 1
+      },
+      "paramSpecs": {
+        "Amplitude": {
+          "kind": "expression"
+        },
+        "Rising": {
+          "kind": "expression"
+        },
+        "Width": {
+          "kind": "expression"
+        },
+        "Falling": {
+          "kind": "expression"
+        },
+        "Period": {
+          "kind": "expression"
+        }
       },
       "icon": "TrapezoidCurrent.svg",
       "render": {
@@ -806,6 +946,11 @@
       "defaultParams": {
         "gain": 1
       },
+      "paramSpecs": {
+        "gain": {
+          "kind": "expression"
+        }
+      },
       "icon": "VCV.svg",
       "render": {
         "type": "image",
@@ -854,6 +999,11 @@
       "outputs": [],
       "defaultParams": {
         "gain": 1
+      },
+      "paramSpecs": {
+        "gain": {
+          "kind": "expression"
+        }
       },
       "icon": "VCC.svg",
       "render": {
@@ -904,6 +1054,11 @@
       "defaultParams": {
         "gain": 1
       },
+      "paramSpecs": {
+        "gain": {
+          "kind": "expression"
+        }
+      },
       "icon": "CCV.svg",
       "render": {
         "type": "image",
@@ -953,6 +1108,11 @@
       "defaultParams": {
         "gain": 1
       },
+      "paramSpecs": {
+        "gain": {
+          "kind": "expression"
+        }
+      },
       "icon": "CCC.svg",
       "render": {
         "type": "image",
@@ -988,6 +1148,14 @@
       "defaultParams": {
         "Is": 1e-9,
         "Vt": 0.025
+      },
+      "paramSpecs": {
+        "Is": {
+          "kind": "expression"
+        },
+        "Vt": {
+          "kind": "expression"
+        }
       },
       "icon": "Diode.svg",
       "render": {
@@ -1026,6 +1194,17 @@
         "Vt": 0.04,
         "Vz": 5
       },
+      "paramSpecs": {
+        "Is": {
+          "kind": "expression"
+        },
+        "Vt": {
+          "kind": "expression"
+        },
+        "Vz": {
+          "kind": "expression"
+        }
+      },
       "icon": "ZDiode.svg",
       "render": {
         "type": "image",
@@ -1063,6 +1242,17 @@
         "Goff": 1e-6,
         "Vknee": 0
       },
+      "paramSpecs": {
+        "Ron": {
+          "kind": "expression"
+        },
+        "Goff": {
+          "kind": "expression"
+        },
+        "Vknee": {
+          "kind": "expression"
+        }
+      },
       "icon": "IdealDiode.svg",
       "render": {
         "type": "image",
@@ -1099,6 +1289,14 @@
         "Slope": 1,
         "StartTime": 0
       },
+      "paramSpecs": {
+        "Slope": {
+          "kind": "expression"
+        },
+        "StartTime": {
+          "kind": "expression"
+        }
+      },
       "icon": "RampVoltage.svg",
       "render": {
         "type": "image",
@@ -1134,6 +1332,14 @@
       "defaultParams": {
         "Slope": 1,
         "StartTime": 0
+      },
+      "paramSpecs": {
+        "Slope": {
+          "kind": "expression"
+        },
+        "StartTime": {
+          "kind": "expression"
+        }
       },
       "icon": "RampCurrent.svg",
       "render": {
@@ -1180,6 +1386,20 @@
         "Bf": 100,
         "Br": 1
       },
+      "paramSpecs": {
+        "Is": {
+          "kind": "expression"
+        },
+        "Vt": {
+          "kind": "expression"
+        },
+        "Bf": {
+          "kind": "expression"
+        },
+        "Br": {
+          "kind": "expression"
+        }
+      },
       "icon": "NPN.svg",
       "render": {
         "type": "image",
@@ -1225,6 +1445,20 @@
         "Bf": 100,
         "Br": 1
       },
+      "paramSpecs": {
+        "Is": {
+          "kind": "expression"
+        },
+        "Vt": {
+          "kind": "expression"
+        },
+        "Bf": {
+          "kind": "expression"
+        },
+        "Br": {
+          "kind": "expression"
+        }
+      },
       "icon": "PNP.svg",
       "render": {
         "type": "image",
@@ -1268,6 +1502,14 @@
         "Beta": 0.001,
         "Vt": 1
       },
+      "paramSpecs": {
+        "Beta": {
+          "kind": "expression"
+        },
+        "Vt": {
+          "kind": "expression"
+        }
+      },
       "icon": "NMOS.svg",
       "render": {
         "type": "image",
@@ -1310,6 +1552,14 @@
       "defaultParams": {
         "Beta": 0.001,
         "Vt": 1
+      },
+      "paramSpecs": {
+        "Beta": {
+          "kind": "expression"
+        },
+        "Vt": {
+          "kind": "expression"
+        }
       },
       "icon": "PMOS.svg",
       "render": {
@@ -1359,6 +1609,11 @@
       "outputs": [],
       "defaultParams": {
         "n": 1
+      },
+      "paramSpecs": {
+        "n": {
+          "kind": "expression"
+        }
       },
       "icon": "IdealTransformer.svg",
       "render": {
@@ -1410,6 +1665,14 @@
         "G1": 1,
         "G2": 1
       },
+      "paramSpecs": {
+        "G1": {
+          "kind": "expression"
+        },
+        "G2": {
+          "kind": "expression"
+        }
+      },
       "icon": "Gyrator.svg",
       "render": {
         "type": "image",
@@ -1450,6 +1713,7 @@
       "inputs": [],
       "outputs": [],
       "defaultParams": {},
+      "paramSpecs": {},
       "icon": "IdealOpAmp.svg",
       "render": {
         "type": "image",
@@ -1483,6 +1747,7 @@
       "inputs": [],
       "outputs": [],
       "defaultParams": {},
+      "paramSpecs": {},
       "icon": "Short.svg",
       "render": {
         "type": "image",
@@ -1516,6 +1781,7 @@
       "inputs": [],
       "outputs": [],
       "defaultParams": {},
+      "paramSpecs": {},
       "icon": "Idle.svg",
       "render": {
         "type": "image",
@@ -1556,6 +1822,7 @@
       ],
       "outputs": [],
       "defaultParams": {},
+      "paramSpecs": {},
       "icon": "IdealSwitch.svg",
       "render": {
         "type": "image",
@@ -1596,6 +1863,7 @@
         }
       ],
       "defaultParams": {},
+      "paramSpecs": {},
       "icon": "VoltageSensor.svg",
       "render": {
         "type": "image",
@@ -1636,6 +1904,7 @@
         }
       ],
       "defaultParams": {},
+      "paramSpecs": {},
       "icon": "CurrentSensor.svg",
       "render": {
         "type": "image",
@@ -1669,6 +1938,7 @@
         }
       ],
       "defaultParams": {},
+      "paramSpecs": {},
       "icon": "PotentialSensor.svg",
       "render": {
         "type": "image",

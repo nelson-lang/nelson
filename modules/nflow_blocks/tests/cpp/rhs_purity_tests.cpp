@@ -46,21 +46,21 @@ TEST_CASE("OUTPUT is a pure function of (t, x) for representative blocks")
     ensureHandlersRegistered();
 
     // Stateless math / logic.
-    checkPure("gain", json { { "gain", 3.0 } }, 2.0);
-    checkPure("constant", json { { nflow::kValue, 4.0 } }, 0.0, 0);
-    checkPure("saturation", json { { nflow::kMin, -1.0 }, { nflow::kMax, 1.0 } }, 5.0);
+    checkPure("Gain", json { { "Gain", 3.0 } }, 2.0);
+    checkPure("Constant", json { { nflow::kValue, 4.0 } }, 0.0, 0);
+    checkPure("Saturate", json { { nflow::kMin, -1.0 }, { nflow::kMax, 1.0 } }, 5.0);
 
     // Stateful continuous blocks: OUTPUT reads latched state only.
-    checkPure("integrator", json { { nflow::kInitial, 2.0 } }, 3.0);
+    checkPure("Integrator", json { { nflow::kInitial, 2.0 } }, 3.0);
     checkPure("lpf", json { { nflow::kCutoff, 1.0 } }, 1.0);
     checkPure("hpf", json { { nflow::kCutoff, 1.0 } }, 1.0);
 
-    // fileSource is stateless (upper_bound on ctx.t): no cursor advances in OUTPUT.
+    // FromFile is stateless (upper_bound on ctx.t): no cursor advances in OUTPUT.
     {
         json p;
         p[nflow::kTimes] = json::array({ 0.0, 1.0, 2.0 });
         p[nflow::kValues] = json::array({ 5.0, 10.0, 15.0 });
-        checkPure("fileSource", p, 0.0, 0);
+        checkPure("FromFile", p, 0.0, 0);
     }
 }
 //=============================================================================
@@ -71,14 +71,14 @@ TEST_CASE("tf ALGEBRAIC feedthrough is idempotent")
     json p;
     p[nflow::kNum] = json::array({ 2.0 });
     p[nflow::kDen] = json::array({ 1.0 });
-    checkPure("tf", p, 3.0, 1, Phase::ALGEBRAIC);
+    checkPure("TransferFcn", p, 3.0, 1, Phase::ALGEBRAIC);
 }
 //=============================================================================
 TEST_CASE("noise OUTPUT is intentionally stochastic (documented purity exemption)")
 {
     ensureHandlersRegistered();
     Harness h;
-    BlockId b = h.addBlock("b", "noise", 0, 1, json { { nflow::kAmp, 1.0 } });
+    BlockId b = h.addBlock("b", "UniformRandomNumber", 0, 1, json { { nflow::kAmp, 1.0 } });
     h.run(b, Phase::INIT);
     h.run(b, Phase::OUTPUT);
     const double out1 = h.output(b);

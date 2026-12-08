@@ -37,6 +37,10 @@ namespace NFlow {
     handleDerivative(SimCtx& ctx, const Block& b, Phase phase);
     bool
     handlePid(SimCtx& ctx, const Block& b, Phase phase);
+    // Continuous states of a PID1dof: 0 discrete-time, else the integral per
+    // element, plus the derivative filter state per element when it is active.
+    int
+    pidContinuousStateCount(const Block& b, const ValMap& vars);
     bool
     handleConstraint(SimCtx& ctx, const Block& b, Phase phase);
     // physicalIsland (acausal): assembled electrical netlist -> MNA DAE
@@ -115,6 +119,12 @@ namespace NFlow {
     getCodeGenCPhysicalIsland();
     BlockCodegenTemplate
     getCodeGenRustPhysicalIsland();
+    //=============================================================================
+    // ZeroPole (new_block.m): expanded into a TransferFcn by the
+    // structural pass of the engine, so the handler only reports a block that
+    // was not.
+    bool
+    handleZeroPole(SimCtx& ctx, const Block& b, Phase phase);
     //=============================================================================
 } // namespace NFlow
 //=============================================================================

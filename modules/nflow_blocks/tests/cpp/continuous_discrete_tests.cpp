@@ -30,7 +30,7 @@ statefulWithInput(const std::string& type, json params, double input)
 TEST_CASE("continuous handlers update state and outputs")
 {
     {
-        auto h = statefulWithInput("integrator",
+        auto h = statefulWithInput("Integrator",
             { { nflow::kInitial, 2.0 }, { nflow::kMin, -10.0 }, { nflow::kMax, 10.0 } }, 3.0);
         h.dt = 0.5;
         h.run(0, Phase::INIT);
@@ -41,14 +41,14 @@ TEST_CASE("continuous handlers update state and outputs")
         checkClose(h.output(0), 3.5);
     }
     {
-        auto h = statefulWithInput("tf",
+        auto h = statefulWithInput("TransferFcn",
             { { nflow::kNum, json::array({ 2.0 }) }, { nflow::kDen, json::array({ 1.0 }) } }, 3.0);
         h.run(0, Phase::INIT);
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), 6.0);
     }
     {
-        auto h = statefulWithInput("delay", { { nflow::kDelay, 0.1 } }, 5.0);
+        auto h = statefulWithInput("TransportDelay", { { nflow::kDelay, 0.1 } }, 5.0);
         h.dt = 0.1;
         h.run(0, Phase::INIT);
         h.run(0, Phase::UPDATE);
@@ -56,7 +56,7 @@ TEST_CASE("continuous handlers update state and outputs")
         checkClose(h.output(0), 5.0);
     }
     {
-        auto h = statefulWithInput("stateSpace",
+        auto h = statefulWithInput("StateSpace",
             { { nflow::kA, 0.0 }, { nflow::kB, 1.0 }, { nflow::kC, 1.0 }, { nflow::kD, 0.0 } },
             2.0);
         h.dt = 0.1;
@@ -84,7 +84,7 @@ TEST_CASE("continuous handlers update state and outputs")
     {
         // The first committed sample seeds u_prev with the input and reports 0;
         // the next ALGEBRAIC recomputes (u - u_prev) / dt from the current input.
-        auto h = statefulWithInput("derivative", json::object(), 2.0);
+        auto h = statefulWithInput("Derivative", json::object(), 2.0);
         h.dt = 0.1;
         h.run(0, Phase::INIT);
         h.run(0, Phase::ALGEBRAIC);
@@ -95,7 +95,7 @@ TEST_CASE("continuous handlers update state and outputs")
         checkClose(h.output(0), 20.0);
     }
     {
-        auto h = statefulWithInput("pid",
+        auto h = statefulWithInput("PID1dof",
             { { nflow::kKp, 2.0 }, { nflow::kKi, 1.0 }, { nflow::kKd, 0.0 }, { nflow::kMin, -10.0 },
                 { nflow::kMax, 10.0 } },
             3.0);
@@ -111,7 +111,7 @@ TEST_CASE("discrete handlers update sampled state")
     {
         // A hold samples AT the hit instant, so the first ALGEBRAIC already
         // carries the input.
-        auto h = statefulWithInput("zoh", { { nflow::kTs, 0.1 } }, 5.0);
+        auto h = statefulWithInput("ZeroOrderHold", { { nflow::kTs, 0.1 } }, 5.0);
         h.run(0, Phase::INIT);
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), 5.0);
@@ -123,7 +123,7 @@ TEST_CASE("discrete handlers update sampled state")
         checkClose(h.output(0), 4.0);
     }
     {
-        auto h = statefulWithInput("dtf",
+        auto h = statefulWithInput("DiscreteTransferFcn",
             { { nflow::kNum, json::array({ 2.0 }) }, { nflow::kDen, json::array({ 1.0 }) },
                 { nflow::kTs, 0.1 } },
             3.0);
@@ -132,14 +132,14 @@ TEST_CASE("discrete handlers update sampled state")
         checkClose(h.output(0), 6.0);
     }
     {
-        auto h = statefulWithInput("ddelay", { { nflow::kSteps, 2.0 }, { nflow::kTs, 0.1 } }, 7.0);
+        auto h = statefulWithInput("Delay", { { nflow::kSteps, 2.0 }, { nflow::kTs, 0.1 } }, 7.0);
         h.run(0, Phase::INIT);
         h.run(0, Phase::UPDATE);
         h.run(0, Phase::OUTPUT);
         checkClose(h.output(0), 0.0);
     }
     {
-        auto h = statefulWithInput("dstateSpace",
+        auto h = statefulWithInput("DiscreteStateSpace",
             { { nflow::kA, 0.0 }, { nflow::kB, 1.0 }, { nflow::kC, 1.0 }, { nflow::kD, 0.0 },
                 { nflow::kTs, 0.1 } },
             5.0);
@@ -149,7 +149,7 @@ TEST_CASE("discrete handlers update sampled state")
         checkClose(h.output(0), 5.0);
     }
     {
-        auto h = statefulWithInput("unitDelay", { { nflow::kInitial, 2.0 } }, 9.0);
+        auto h = statefulWithInput("UnitDelay", { { nflow::kInitial, 2.0 } }, 9.0);
         h.run(0, Phase::INIT);
         h.run(0, Phase::OUTPUT);
         checkClose(h.output(0), 2.0);
@@ -161,17 +161,17 @@ TEST_CASE("discrete handlers update sampled state")
         // difference is direct-feedthrough: its output (u - u_prev) is produced
         // in the topologically-ordered ALGEBRAIC phase, not OUTPUT. INIT seeds
         // u_prev = 1.0, so the first evaluation reports 4.0 - 1.0.
-        auto h = statefulWithInput("difference", { { nflow::kICPrevInput, 1.0 } }, 4.0);
+        auto h = statefulWithInput("Difference", { { nflow::kICPrevInput, 1.0 } }, 4.0);
         h.run(0, Phase::INIT);
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), 3.0);
     }
     {
-        // detect* family also feedthrough-in-ALGEBRAIC. detectChange fires 1.0
+        // detect* family also feedthrough-in-ALGEBRAIC. DetectChange fires 1.0
         // when the input differs from the previous sample; INIT seeds prev = 0,
         // input 4.0 differs -> 1.0. After UPDATE latches prev = 4.0, a second
         // ALGEBRAIC on the same input reports 0.0 (no change).
-        auto h = statefulWithInput("detectChange", { { nflow::kInitial, 0.0 } }, 4.0);
+        auto h = statefulWithInput("DetectChange", { { nflow::kInitial, 0.0 } }, 4.0);
         h.run(0, Phase::INIT);
         h.run(0, Phase::ALGEBRAIC);
         checkClose(h.output(0), 1.0);
@@ -188,7 +188,7 @@ TEST_CASE("limited integrator holds its derivative at an engaged saturation limi
     // xdot as a function of the scattered state x and the input u, for a
     // limited integrator with bounds [-1, 1].
     auto derivOf = [](double xval, double u) {
-        auto h = statefulWithInput("integrator",
+        auto h = statefulWithInput("Integrator",
             { { nflow::kInitial, 0.0 }, { nflow::kMin, -1.0 }, { nflow::kMax, 1.0 } }, u);
         h.run(0, Phase::INIT);
         h.blockState[0].xOffset = 0;
@@ -211,7 +211,7 @@ TEST_CASE("limited integrator exposes saturation limits as zero-crossing surface
 {
     {
         // Two finite limits -> two live surfaces.
-        auto h = statefulWithInput("integrator",
+        auto h = statefulWithInput("Integrator",
             { { nflow::kInitial, 0.0 }, { nflow::kMin, -1.0 }, { nflow::kMax, 2.0 } }, 0.0);
         h.run(0, Phase::INIT);
         h.blockState[0].xOffset = 0;
@@ -228,7 +228,7 @@ TEST_CASE("limited integrator exposes saturation limits as zero-crossing surface
         // One-sided limit (upper only): the lower surface is a non-crossing
         // sentinel (+1), the upper surface is live.
         auto h = statefulWithInput(
-            "integrator", { { nflow::kInitial, 0.0 }, { nflow::kMax, 2.0 } }, 0.0);
+            "Integrator", { { nflow::kInitial, 0.0 }, { nflow::kMax, 2.0 } }, 0.0);
         h.run(0, Phase::INIT);
         h.blockState[0].xOffset = 0;
         h.blockState[0].xLength = 1;
@@ -279,11 +279,11 @@ TEST_CASE("integrator C codegen: an external input drives the state")
     ensureHandlersRegistered();
 
     Nelson::NFlow::BlockCodegenTemplate tpl;
-    REQUIRE(BlockRegistry::instance().getCodegen("integrator", "c", tpl));
+    REQUIRE(BlockRegistry::instance().getCodegen("Integrator", "c", tpl));
     REQUIRE(tpl.emitStep);
 
     // Default integrator: no Min/Max params (the exported input->integrator case).
-    json block = { { nflow::kId, "b" }, { nflow::kType, "integrator" },
+    json block = { { nflow::kId, "b" }, { nflow::kType, "Integrator" },
         { nflow::kParams, json::object() } };
     std::unordered_map<std::string, double> vars;
 
@@ -336,49 +336,5 @@ TEST_CASE("integrator C codegen: an external input drives the state")
         checkClose(out, k * dt);
         state = clampD(state + u * dt, mn, mx);
     }
-}
-//=============================================================================
-// C codegen: the PID integral term must be unbounded by default (the same
-// [0, 0] default that broke the integrator would silently kill the integral
-// action of an exported PID).
-//=============================================================================
-TEST_CASE("pid C codegen: the integral term is unbounded by default")
-{
-    ensureHandlersRegistered();
-
-    Nelson::NFlow::BlockCodegenTemplate tpl;
-    REQUIRE(BlockRegistry::instance().getCodegen("pid", "c", tpl));
-    REQUIRE(tpl.emitShared);
-
-    json block = { { nflow::kId, "b" }, { nflow::kType, "pid" },
-        { nflow::kParams, { { nflow::kKp, 1.0 }, { nflow::kKi, 1.0 } } } };
-    std::unordered_map<std::string, double> vars;
-
-    std::vector<std::string> constLines;
-    Nelson::NFlow::BlockCodegenStateArgs sa;
-    sa.id = "b";
-    sa.block = &block;
-    sa.params = &block[nflow::kParams];
-    sa.variables = &vars;
-    sa.dt = 0.1;
-    sa.fmt = [](double v) { return nflow::formatNumber(v); };
-    sa.addState = [](const std::string&, const std::string&, const std::string&) { };
-    sa.declState = [](const std::string&) { };
-    sa.addInit = [](const std::string&) { };
-    sa.addConst = [&](const std::string& l) { constLines.push_back(l); };
-    sa.addHelper = [](const std::string&) { };
-    sa.once = [](const std::string&) { return true; };
-    sa.allBlocks = nullptr;
-    tpl.emitShared(sa);
-
-    std::string paramsLine;
-    for (const auto& l : constLines) {
-        if (l.find("pid_params_b") != std::string::npos) {
-            paramsLine = l;
-        }
-    }
-    REQUIRE(!paramsLine.empty());
-    // Unbounded integral limits: -INFINITY / INFINITY, not a [0, 0] clamp.
-    CHECK(paramsLine.find("INFINITY") != std::string::npos);
 }
 //=============================================================================

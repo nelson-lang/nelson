@@ -12,7 +12,7 @@
 % Acausal palette N1 (POC / executable specification for the C++ island
 % block): lower an electrical netlist to an nflow DAE diagram built from the
 % existing blocks (constraint / integrator / gain / sum / constant /
-% toWorkspace), simulated with solver "dae" (IDAS).
+% ToWorkspace), simulated with solver "dae" (IDAS).
 %
 % components: cell array of structs {id, type, params}:
 %   'ground'          pins {p}          node reference (0 V)
@@ -281,11 +281,11 @@ function [json, info] = acausalLower(components, connections, opts)
         vcId = ['vc_', bid];
         icId = ['ic_', bid];
         E = emit_block(E, icId, 'constraint', 1, 1, '{"InitialCondition":0}');
-        E = emit_block(E, vcId, 'integrator', 1, 1, ...
+        E = emit_block(E, vcId, 'Integrator', 1, 1, ...
           sprintf('{"InitialCondition":%.15g}', ic0));
         % x' = i_C / C
         gId = ['gc_', bid];
-        E = emit_block(E, gId, 'gain', 1, 1, sprintf('{"Gain":%.15g}', 1.0 / Cv));
+        E = emit_block(E, gId, 'Gain', 1, 1, sprintf('{"Gain":%.15g}', 1.0 / Cv));
         E = emit_conn(E, icId, gId, 0, 0);
         E = emit_conn(E, gId, vcId, 0, 0);
         % g(i_C) = v_C - (e_a - e_b)
@@ -298,7 +298,7 @@ function [json, info] = acausalLower(components, connections, opts)
         ic0 = 0.0;
         if isfield(c, 'params') && isfield(c.params, 'ic'); ic0 = c.params.ic; end
         ilId = ['il_', bid];
-        E = emit_block(E, ilId, 'integrator', 1, 1, ...
+        E = emit_block(E, ilId, 'Integrator', 1, 1, ...
           sprintf('{"InitialCondition":%.15g}', ic0));
         [E, dsig] = emit_lincomb(E, ['gl_', bid], ...
           {{esig(na), 1.0}, {esig(nb), -1.0}}, 0.0, 1.0 / L);
@@ -316,7 +316,7 @@ function [json, info] = acausalLower(components, connections, opts)
       case 'isource'
         I = required_param(c, 'I');
         iiId = ['ii_', bid];
-        E = emit_block(E, iiId, 'constant', 0, 1, sprintf('{"Value":%.15g}', I));
+        E = emit_block(E, iiId, 'Constant', 0, 1, sprintf('{"Value":%.15g}', I));
         cur = iiId;
       otherwise
         error('Nelson:nflow:acausalUnreachable', 'unreachable');
@@ -377,7 +377,7 @@ function [json, info] = acausalLower(components, connections, opts)
 end
 %=============================================================================
 % Native physicalIsland emission: one physicalIsland block per connected island
-% (islandRootOfNode groups nodes), each with its sensors wired to toWorkspace.
+% (islandRootOfNode groups nodes), each with its sensors wired to ToWorkspace.
 % Node numbering is per-island: ground -> 0, other nodes -> 1..K in first-seen
 % order. Component node indices (a/b) are remapped accordingly.
 function [json, info] = emit_island_vehicle(components, pinNames, nodeOf, ...
@@ -470,7 +470,7 @@ function [json, info] = emit_island_vehicle(components, pinNames, nodeOf, ...
       port = islandLogs{li}{1};
       nm = islandLogs{li}{2};
       twId = sprintf('tw_%d_%d', islandCount, port);
-      blocks{end + 1} = sprintf('{"id":"%s","type":"toWorkspace","inputs":1,"outputs":0,"params":{"VariableName":"%s"}}', twId, nm); %#ok<NLS0039>
+      blocks{end + 1} = sprintf('{"id":"%s","type":"ToWorkspace","inputs":1,"outputs":0,"params":{"VariableName":"%s"}}', twId, nm); %#ok<NLS0039>
       conns{end + 1} = sprintf('{"from":"%s","to":"%s","fromIndex":%d,"toIndex":0}', islId, twId, port); %#ok<NLS0039>
     end
   end
@@ -552,7 +552,7 @@ function E = emit_conn(E, from, to, fi, ti)
 end
 %=============================================================================
 function E = emit_log(E, id, src, name)
-  E = emit_block(E, id, 'toWorkspace', 1, 0, ...
+  E = emit_block(E, id, 'ToWorkspace', 1, 0, ...
     sprintf('{"VariableName":"%s"}', name));
   E = emit_conn(E, src, id, 0, 0);
 end
@@ -577,33 +577,33 @@ function [E, outId] = emit_lincomb(E, prefix, entries, constTerm, scale)
       inputs{end + 1} = src; %#ok<NLS0039>
     else
       gid = sprintf('%s_g%d', prefix, j);
-      E = emit_block(E, gid, 'gain', 1, 1, sprintf('{"Gain":%.15g}', coeff));
+      E = emit_block(E, gid, 'Gain', 1, 1, sprintf('{"Gain":%.15g}', coeff));
       E = emit_conn(E, src, gid, 0, 0);
       inputs{end + 1} = gid; %#ok<NLS0039>
     end
   end
   if constTerm ~= 0.0
     cid = [prefix, '_c'];
-    E = emit_block(E, cid, 'constant', 0, 1, sprintf('{"Value":%.15g}', constTerm));
+    E = emit_block(E, cid, 'Constant', 0, 1, sprintf('{"Value":%.15g}', constTerm));
     inputs{end + 1} = cid;
   end
   if isempty(inputs)
     outId = [prefix, '_z'];
-    E = emit_block(E, outId, 'constant', 0, 1, '{"Value":0}');
+    E = emit_block(E, outId, 'Constant', 0, 1, '{"Value":0}');
     return
   end
   if numel(inputs) == 1
     outId = inputs{1};
   else
     outId = [prefix, '_s'];
-    E = emit_block(E, outId, 'sum', numel(inputs), 1, '{}');
+    E = emit_block(E, outId, 'Sum', numel(inputs), 1, '{}');
     for j = 1:numel(inputs)
       E = emit_conn(E, inputs{j}, outId, 0, j - 1);
     end
   end
   if abs(scale - 1.0) >= eps
     sid = [prefix, '_k'];
-    E = emit_block(E, sid, 'gain', 1, 1, sprintf('{"Gain":%.15g}', scale));
+    E = emit_block(E, sid, 'Gain', 1, 1, sprintf('{"Gain":%.15g}', scale));
     E = emit_conn(E, outId, sid, 0, 0);
     outId = sid;
   end

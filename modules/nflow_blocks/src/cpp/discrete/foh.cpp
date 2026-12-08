@@ -40,7 +40,7 @@ Nelson::NFlow::handleFoh(SimCtx& ctx, const Block& b, Phase phase)
         // instant is the current input; between hits it rides the slope built
         // from the last two samples. Pure: UPDATE owns the state.
         nflow::BlockDescriptor bd(b, ctx.variables);
-        const double ts = std::max(0.001, bd.paramDouble(nflow::kTs, ctx.dt));
+        const double ts = selfClockPeriod(bd, ctx.dt);
         const bool hit = (ctx.t + 1e-6 >= st.dNextTime);
         SigView u = getInputSig(ctx, b.nid, 0);
         return emitElementwise(ctx, b.nid, [&](int i) {
@@ -55,7 +55,7 @@ Nelson::NFlow::handleFoh(SimCtx& ctx, const Block& b, Phase phase)
     }
     if (phase == Phase::UPDATE) {
         nflow::BlockDescriptor bd(b, ctx.variables);
-        double ts = std::max(0.001, bd.paramDouble(nflow::kTs, ctx.dt));
+        double ts = selfClockPeriod(bd, ctx.dt);
         if (w <= 1) {
             double inp = getInput(ctx, b.nid, 0, 0.0);
             if (ctx.t + 1e-6 >= st.dNextTime) {
@@ -111,18 +111,15 @@ Nelson::NFlow::getCodeGenCFoh()
     // has to be taken before the output is formed.
     t.emitStep = [](const BlockCodegenArgs& a) {
         nflow::BlockDescriptor bd(*a.block, *a.variables);
-        double ts = std::fmax(0.001, bd.paramDouble(nflow::kTs, 0.0));
-        if (ts == 0) {
-            ts = a.dt;
-        }
+        double ts = selfClockPeriod(bd, a.dt);
         a.line("if (t + 1e-6 >= s->foh_next_" + a.id + ") {");
         a.line("  s->foh_prev_" + a.id + " = s->foh_last_" + a.id + ";");
         a.line("  s->foh_last_" + a.id + " = " + a.in[0] + ";");
         a.line("  s->foh_last_t_" + a.id + " = t;");
-        a.line("  s->foh_next_" + a.id + " = t + " + a.fmt(ts) + ";");
+        a.line("  s->foh_next_" + a.id + " = t + " + clockPeriodLiteral(ts, a.fmt, false) + ";");
         a.line("}");
         a.line("{ double slope = (s->foh_last_" + a.id + " - s->foh_prev_" + a.id + ") / "
-            + a.fmt(ts) + ";");
+            + clockPeriodLiteral(ts, a.fmt, false) + ";");
         a.line("  s->foh_out_" + a.id + " = s->foh_last_" + a.id + " + slope * (t - s->foh_last_t_"
             + a.id + "); }");
         a.line("out_" + a.id + " = s->foh_out_" + a.id + ";");
@@ -144,19 +141,16 @@ Nelson::NFlow::getCodeGenRustFoh()
     // Same reordering as the C template: sample, then form the output.
     t.emitStep = [](const BlockCodegenArgs& a) {
         nflow::BlockDescriptor bd(*a.block, *a.variables);
-        double ts = std::fmax(0.001, bd.paramDouble(nflow::kTs, 0.0));
-        if (ts == 0) {
-            ts = a.dt;
-        }
+        double ts = selfClockPeriod(bd, a.dt);
         a.line("if t + 1e-6 >= s.foh_next_" + a.id + " {");
         a.line("    s.foh_prev_" + a.id + " = s.foh_last_" + a.id + ";");
         a.line("    s.foh_last_" + a.id + " = " + a.in[0] + ";");
         a.line("    s.foh_last_t_" + a.id + " = t;");
-        a.line("    s.foh_next_" + a.id + " = t + " + a.fmt(ts) + ";");
+        a.line("    s.foh_next_" + a.id + " = t + " + clockPeriodLiteral(ts, a.fmt, true) + ";");
         a.line("}");
         a.line("{");
-        a.line("    let slope = (s.foh_last_" + a.id + " - s.foh_prev_" + a.id + ") / " + a.fmt(ts)
-            + ";");
+        a.line("    let slope = (s.foh_last_" + a.id + " - s.foh_prev_" + a.id + ") / "
+            + clockPeriodLiteral(ts, a.fmt, true) + ";");
         a.line("    s.foh_out_" + a.id + " = s.foh_last_" + a.id + " + slope * (t - s.foh_last_t_"
             + a.id + ");");
         a.line("}");

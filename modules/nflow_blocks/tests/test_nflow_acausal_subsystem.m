@@ -18,29 +18,28 @@ function b = ac(id, type, params)
   b = struct('id', id, 'type', type, 'x', 0, 'y', 0, 'rotation', 0, 'params', params);
 end
 %=============================================================================
-function sk = labelsink(id, tag)
-  sk = struct('id', id, 'type', 'labelSink', 'inputs', 1, 'outputs', 1, ...
-    'x', 0, 'y', 0, 'rotation', 0, 'params', struct('gotoTag', tag));
+function sk = outport(id, name)
+  sk = struct('id', id, 'type', 'Outport', 'inputs', 1, 'outputs', 0, ...
+    'x', 0, 'y', 0, 'rotation', 0, 'params', struct('name', name, 'Port', 1));
 end
 %=============================================================================
 function tw = toworkspace(id, name)
-  tw = struct('id', id, 'type', 'toWorkspace', 'x', 0, 'y', 0, 'rotation', 0, ...
+  tw = struct('id', id, 'type', 'ToWorkspace', 'x', 0, 'y', 0, 'rotation', 0, ...
     'inputs', 1, 'outputs', 0, 'params', struct('VariableName', name, ...
     'SaveFormat', 'Array', 'Decimation', 1, 'MaxDataPoints', 'inf'));
 end
 %=============================================================================
 function sub = plainsub(id, inner)
-  sub = struct('id', id, 'type', 'subsystem', 'inputs', 0, 'outputs', 1, ...
+  sub = struct('id', id, 'type', 'SubSystem', 'inputs', 0, 'outputs', 1, ...
     'x', 200, 'y', 120, 'rotation', 0, 'params', struct('subsystem', inner));
 end
 %=============================================================================
 function y = sim_var(doc, sensorId, sensorTag, outName)
-  % Wire the (already-built) inner diagram's sensor to a labelSink external
-  % output, wrap it in a plain subsystem feeding a toWorkspace, simulate, and
-  % return the recorded trace.
+  % Wire the (already-built) inner diagram's sensor to an Outport, wrap it in
+  % a plain subsystem feeding a ToWorkspace, simulate, and return the
+  % recorded trace.
   doc.connections = {struct('from', sensorId, 'to', 'yo', 'fromIndex', 0, 'toIndex', 0)};
-  doc.blocks{end + 1} = labelsink('yo', sensorTag);
-  doc.externalOutputs = {struct('id', 'yo', 'name', sensorTag)};
+  doc.blocks{end + 1} = outport('yo', sensorTag);
   top = struct();
   top.version = '1.0.0';
   top.format = 'nflow-3';
@@ -90,14 +89,13 @@ lvl2 = struct();
 lvl2.blocks = { ...
   ac('V1', 'ConstantVoltage', struct('V', 1)), ac('R1', 'Resistor', struct('R', 100)), ...
   ac('C1', 'Capacitor', struct('C', 0.001, 'v0', 0)), ac('G', 'Ground', struct()), ...
-  ac('VS', 'VoltageSensor', struct()), labelsink('yo2', 'y2')};
+  ac('VS', 'VoltageSensor', struct()), outport('yo2', 'y2')};
 lvl2.connections = {struct('from', 'VS', 'to', 'yo2', 'fromIndex', 0, 'toIndex', 0)};
 lvl2.physicalWires = {struct('pins', {{'V1.p', 'R1.p'}}), ...
   struct('pins', {{'R1.n', 'C1.p', 'VS.p'}}), struct('pins', {{'V1.n', 'C1.n', 'VS.n', 'G.p'}})};
-lvl2.externalOutputs = {struct('id', 'yo2', 'name', 'y2')};
 lvl1 = struct();
 lvl1.blocks = {plainsub('sub2', lvl2)};
-% (sim_var appends the labelSink 'yo' + external output and wires 'sub2' to it.)
+% (sim_var appends the Outport 'yo' and wires 'sub2' to it.)
 y2 = sim_var(lvl1, 'sub2', 'y1', 'nfsub_nested');
 t = (0:numel(y2) - 1)' * 0.01;
 yref2 = 1 - exp(-t / 0.1);

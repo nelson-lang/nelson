@@ -35,7 +35,7 @@ namespace NFlow {
     //=============================================================================
     struct BusType
     {
-        std::string name; // "" = anonymous (inferred by a busCreator)
+        std::string name; // "" = anonymous (inferred by a BusCreator)
         bool nonvirtual = false;
         std::vector<BusMember> members;
     };

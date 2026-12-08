@@ -9,7 +9,7 @@
 %=============================================================================
 % <--ENGLISH IMPOSED-->
 %=============================================================================
-% lookup1D: Cubic spline (not-a-knot) interpolation + out-of-range
+% Lookup_n-D (1-D): Cubic spline (not-a-knot) interpolation + out-of-range
 % diagnostics. The not-a-knot spline reproduces a cubic exactly, so the spline
 % through y = x^3 on [0..4] returns x^3 at any point and its cubic extrapolation.
 % Compact (low-whitespace) form on purpose.
@@ -23,7 +23,7 @@ for k = 1:numel(cases)
   c = cases{k}; u = c{1}; interp = c{2}; extrap = c{3}; exq = c{4};
   vn = sprintf('sp%d', k); evalin('base', ['clear(''' vn ''')']);
   d = struct();
-  d.blocks = {struct('id', 'c', 'type', 'constant', 'inputs', 0, 'outputs', 1, 'params', struct('Value', u)), struct('id', 'l', 'type', 'lookup1D', 'inputs', 1, 'outputs', 1, 'params', struct('BreakpointsForDimension1', bp, 'Table', tb, 'InterpMethod', interp, 'ExtrapMethod', extrap)), struct('id', 'w', 'type', 'toWorkspace', 'inputs', 1, 'outputs', 0, 'params', struct('VariableName', vn, 'SaveFormat', 'Array'))};
+  d.blocks = {struct('id', 'c', 'type', 'Constant', 'inputs', 0, 'outputs', 1, 'params', struct('Value', u)), struct('id', 'l', 'type', 'Lookup_n-D', 'inputs', 1, 'outputs', 1, 'params', struct('NumberOfTableDimensions', 1, 'BreakpointsForDimension1', bp, 'Table', tb, 'InterpMethod', interp, 'ExtrapMethod', extrap)), struct('id', 'w', 'type', 'ToWorkspace', 'inputs', 1, 'outputs', 0, 'params', struct('VariableName', vn, 'SaveFormat', 'Array'))};
   d.connections = {struct('from', 'c', 'to', 'l', 'fromIndex', 0, 'toIndex', 0), struct('from', 'l', 'to', 'w', ...
     'fromIndex', 0, 'toIndex', 0)};
   d.sampleTime = 0.1; d.duration = 0.1; d.solver = 'discrete'; d.variables = struct();
@@ -33,7 +33,7 @@ end
 % Akima reproduces a linear table exactly.
 evalin('base', 'clear(''akl'')');
 d = struct();
-d.blocks = {struct('id', 'c', 'type', 'constant', 'inputs', 0, 'outputs', 1, 'params', struct('Value', 2.5)), struct('id', 'l', 'type', 'lookup1D', 'inputs', 1, 'outputs', 1, 'params', struct('BreakpointsForDimension1', [0 1 2 3 4], 'Table', [0 2 4 6 8], 'InterpMethod', 'Akima spline', 'ExtrapMethod', 'Akima spline')), struct('id', 'w', 'type', 'toWorkspace', 'inputs', 1, 'outputs', 0, 'params', struct('VariableName', 'akl', 'SaveFormat', 'Array'))};
+d.blocks = {struct('id', 'c', 'type', 'Constant', 'inputs', 0, 'outputs', 1, 'params', struct('Value', 2.5)), struct('id', 'l', 'type', 'Lookup_n-D', 'inputs', 1, 'outputs', 1, 'params', struct('NumberOfTableDimensions', 1, 'BreakpointsForDimension1', [0 1 2 3 4], 'Table', [0 2 4 6 8], 'InterpMethod', 'Akima spline', 'ExtrapMethod', 'Akima spline')), struct('id', 'w', 'type', 'ToWorkspace', 'inputs', 1, 'outputs', 0, 'params', struct('VariableName', 'akl', 'SaveFormat', 'Array'))};
 d.connections = {struct('from', 'c', 'to', 'l', 'fromIndex', 0, 'toIndex', 0), struct('from', 'l', 'to', 'w', ...
   'fromIndex', 0, 'toIndex', 0)};
 d.sampleTime = 0.1; d.duration = 0.1; d.solver = 'discrete'; d.variables = struct();
@@ -47,7 +47,7 @@ dg = {{5.0, 'Error', 'error'}, {5.0, 'None', 'done'}, {5.0, 'Warning', 'done'}, 
 for k = 1:numel(dg)
   c = dg{k}; u = c{1}; act = c{2}; st = c{3};
   d = struct();
-  d.blocks = {struct('id', 'c', 'type', 'constant', 'inputs', 0, 'outputs', 1, 'params', struct('Value', u)), struct('id', 'l', 'type', 'lookup1D', 'inputs', 1, 'outputs', 1, 'params', struct('BreakpointsForDimension1', bp, 'Table', tb, 'InterpMethod', 'Linear point-slope', 'ExtrapMethod', 'Clip', 'DiagnosticForOutOfRangeInput', act)), struct('id', 'w', 'type', 'toWorkspace', 'inputs', 1, 'outputs', 0, 'params', struct('VariableName', 'dgo', 'SaveFormat', 'Array'))};
+  d.blocks = {struct('id', 'c', 'type', 'Constant', 'inputs', 0, 'outputs', 1, 'params', struct('Value', u)), struct('id', 'l', 'type', 'Lookup_n-D', 'inputs', 1, 'outputs', 1, 'params', struct('NumberOfTableDimensions', 1, 'BreakpointsForDimension1', bp, 'Table', tb, 'InterpMethod', 'Linear point-slope', 'ExtrapMethod', 'Clip', 'DiagnosticForOutOfRangeInput', act)), struct('id', 'w', 'type', 'ToWorkspace', 'inputs', 1, 'outputs', 0, 'params', struct('VariableName', 'dgo', 'SaveFormat', 'Array'))};
   d.connections = {struct('from', 'c', 'to', 'l', 'fromIndex', 0, 'toIndex', 0), struct('from', 'l', 'to', 'w', ...
     'fromIndex', 0, 'toIndex', 0)};
   d.sampleTime = 0.1; d.duration = 0.1; d.solver = 'discrete'; d.variables = struct();

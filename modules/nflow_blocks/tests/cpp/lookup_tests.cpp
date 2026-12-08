@@ -12,19 +12,20 @@
 using namespace nflow_tests;
 //=============================================================================
 using Nelson::NFlow::Phase;
-// Build a scalar lookup1D block with the given params and input, run the
+// Build a scalar one-dimensional Lookup_n-D block with the given params and input, run the
 // algebraic phase and return output port 0.
 static double
 lookup1d(json params, double u)
 {
+    params["NumberOfTableDimensions"] = 1;
     Harness h;
-    auto b = h.addBlock("b", "lookup1D", 1, 1, std::move(params));
+    auto b = h.addBlock("b", "Lookup_n-D", 1, 1, std::move(params));
     h.connect(h.addInput(u), b);
     h.run(0, Phase::ALGEBRAIC);
     return h.output(b, 0);
 }
 //=============================================================================
-TEST_CASE("lookup1D interpolates a 1-D table")
+TEST_CASE("Lookup_n-D interpolates a 1-D table")
 {
     const json bp = { 0.0, 1.0, 2.0, 3.0, 4.0 };
     const json tbl = { 0.0, 1.0, 4.0, 9.0, 16.0 };
@@ -48,15 +49,16 @@ TEST_CASE("lookup1D interpolates a 1-D table")
 static double
 lookup2d(json params, double u1, double u2)
 {
+    params["NumberOfTableDimensions"] = 2;
     Harness h;
-    auto b = h.addBlock("b", "lookup2D", 2, 1, std::move(params));
+    auto b = h.addBlock("b", "Lookup_n-D", 2, 1, std::move(params));
     h.connect(h.addInput(u1), b, 0);
     h.connect(h.addInput(u2), b, 1);
     h.run(0, Phase::ALGEBRAIC);
     return h.output(b, 0);
 }
 //=============================================================================
-TEST_CASE("lookup2D interpolates a 2-D table")
+TEST_CASE("Lookup_n-D interpolates a 2-D table")
 {
     // Column-major 2x2 table: T(0,0)=0, T(1,0)=10, T(0,1)=100, T(1,1)=110.
     const json bp1 = { 0.0, 1.0 };
@@ -82,7 +84,7 @@ static double
 lookupnd(json params, const std::vector<double>& u)
 {
     Harness h;
-    auto b = h.addBlock("b", "lookupND", (int)u.size(), 1, std::move(params));
+    auto b = h.addBlock("b", "Lookup_n-D", (int)u.size(), 1, std::move(params));
     for (int k = 0; k < (int)u.size(); ++k) {
         h.connect(h.addInput(u[(size_t)k]), b, k);
     }
@@ -90,7 +92,7 @@ lookupnd(json params, const std::vector<double>& u)
     return h.output(b, 0);
 }
 //=============================================================================
-TEST_CASE("lookupND interpolates an n-D table")
+TEST_CASE("Lookup_n-D interpolates an n-D table")
 {
     // 3-D 2x2x2 table, column-major: T(i,j,k) = i + 10j + 100k.
     const json bp = { 0.0, 1.0 };
@@ -107,7 +109,7 @@ TEST_CASE("lookupND interpolates an n-D table")
     checkClose(lookupnd(P("Linear point-slope"), { 0.5, 0.0, 0.0 }), 0.5);
     checkClose(lookupnd(P("Linear point-slope"), { 0.0, 0.5, 0.0 }), 5.0);
     checkClose(lookupnd(P("Linear point-slope"), { 0.0, 0.0, 0.5 }), 50.0);
-    // A 1-D lookupND matches a plain interpolation.
+    // A 1-D table matches a plain interpolation.
     const json bp4 = { 0.0, 1.0, 2.0 };
     const json tbl4 = { 0.0, 1.0, 4.0 };
     json p1 = { { "NumberOfTableDimensions", 1 }, { "BreakpointsForDimension1", bp4 },
@@ -119,7 +121,7 @@ static double
 directlookup(json params, const std::vector<double>& idx)
 {
     Harness h;
-    auto b = h.addBlock("b", "directLookup", (int)idx.size(), 1, std::move(params));
+    auto b = h.addBlock("b", "LookupNDDirect", (int)idx.size(), 1, std::move(params));
     for (int k = 0; k < (int)idx.size(); ++k) {
         h.connect(h.addInput(idx[(size_t)k]), b, k);
     }

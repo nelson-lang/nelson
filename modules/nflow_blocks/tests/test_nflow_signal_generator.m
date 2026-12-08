@@ -9,7 +9,7 @@
 %=============================================================================
 % <--ENGLISH IMPOSED-->
 %=============================================================================
-% signalGenerator: a configurable periodic source. Waveform is
+% SignalGenerator: a configurable periodic source. Waveform is
 % sine, square or sawtooth; Amplitude scales it; Units says how Frequency is
 % given: 'rad/sec' (default) or 'Hertz'. Sampled at 0.1 s over [0, 1].
 %=============================================================================
@@ -20,9 +20,9 @@ evalin('base', 'clear(''sg_out'')');
 d = struct();
 d.format = 'nflow-3';
 d.blocks = {...
-  struct('id', 'g', 'type', 'signalGenerator', 'inputs', 0, 'outputs', 1, ...
+  struct('id', 'g', 'type', 'SignalGenerator', 'inputs', 0, 'outputs', 1, ...
     'params', struct('Waveform', 'sine', 'Amplitude', 2, 'Frequency', 1, 'Units', 'Hertz')), ...
-  struct('id', 'w', 'type', 'toWorkspace', 'inputs', 1, 'outputs', 0, ...
+  struct('id', 'w', 'type', 'ToWorkspace', 'inputs', 1, 'outputs', 0, ...
     'params', struct('VariableName', 'sg_out', 'SaveFormat', 'Array', ...
     'Decimation', 1, 'MaxDataPoints', 'inf'))};
 d.connections = {struct('from', 'g', 'to', 'w', 'fromIndex', 0, 'toIndex', 0)};
@@ -76,13 +76,17 @@ y4 = evalin('base', 'sg_out'); y4 = y4(:)';
 assert_istrue(max(abs(y4 - sq)) < 1e-6);
 evalin('base', 'clear(''sg_out'')');
 
-% --- nflow-2 (or no format): the Frequency is in Hz ---
-d5 = d;
-d5.format = 'nflow-2';
+% --- a model without format is nflow-3: Frequency 1 without Units is 1 rad/s ---
+d5 = rmfield(d, 'format');
 d5.blocks{1}.params = rmfield(d5.blocks{1}.params, 'Units');
 r5 = jsondecode(__nflow_simulate__(jsonencode(d5)));
 assert_isequal(r5.status, 'done');
 y5 = evalin('base', 'sg_out'); y5 = y5(:)';
-assert_istrue(max(abs(y5 - 2 * sin(2 * pi * tvec))) < 1e-6);
+assert_istrue(max(abs(y5 - 2 * sin(tvec))) < 1e-6);
 evalin('base', 'clear(''sg_out'')');
+% --- nflow-2 is no longer read ---
+d5.format = 'nflow-2';
+r5 = jsondecode(__nflow_simulate__(jsonencode(d5)));
+assert_isequal(r5.status, 'error');
+assert_istrue(contains(r5.reason, 'Format ''nflow-2'' is no longer read'));
 %=============================================================================

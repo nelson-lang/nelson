@@ -13,9 +13,9 @@
   "license": "LGPL-3.0",
   "blocks": [
     {
-      "type": "expression",
+      "type": "Fcn",
       "label": "Expression",
-      "icon": "expression.svg",
+      "icon": "Fcn.svg",
       "phases": [
         "INIT",
         "ALGEBRAIC"
@@ -38,6 +38,11 @@
       ],
       "defaultParams": {
         "Expr": "u"
+      },
+      "paramSpecs": {
+        "Expr": {
+          "kind": "string"
+        }
       },
       "render": {
         "type": "math",
@@ -76,6 +81,17 @@
         "Fcn": "sin",
         "OutputDimensions": "-1",
         "SampleTime": "-1"
+      },
+      "paramSpecs": {
+        "Fcn": {
+          "kind": "string"
+        },
+        "OutputDimensions": {
+          "kind": "expression"
+        },
+        "SampleTime": {
+          "kind": "expression"
+        }
       },
       "render": {
         "type": "math",

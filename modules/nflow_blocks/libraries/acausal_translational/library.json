@@ -47,6 +47,11 @@
       "defaultParams": {
         "k": 1
       },
+      "paramSpecs": {
+        "k": {
+          "kind": "expression"
+        }
+      },
       "icon": "TranslationalEMF.svg",
       "render": {
         "type": "image",
@@ -76,6 +81,17 @@
         "m": 1,
         "s0": 0,
         "v0": 0
+      },
+      "paramSpecs": {
+        "m": {
+          "kind": "expression"
+        },
+        "s0": {
+          "kind": "expression"
+        },
+        "v0": {
+          "kind": "expression"
+        }
       },
       "icon": "Mass.svg",
       "render": {
@@ -108,6 +124,20 @@
         "s0": 0,
         "v0": 0
       },
+      "paramSpecs": {
+        "m": {
+          "kind": "expression"
+        },
+        "L": {
+          "kind": "expression"
+        },
+        "s0": {
+          "kind": "expression"
+        },
+        "v0": {
+          "kind": "expression"
+        }
+      },
       "icon": "SlidingMass.svg",
       "render": {
         "type": "image",
@@ -138,6 +168,20 @@
         "g": 9.81,
         "s0": 0,
         "v0": 0
+      },
+      "paramSpecs": {
+        "m": {
+          "kind": "expression"
+        },
+        "g": {
+          "kind": "expression"
+        },
+        "s0": {
+          "kind": "expression"
+        },
+        "v0": {
+          "kind": "expression"
+        }
       },
       "icon": "MassWithWeight.svg",
       "render": {
@@ -173,6 +217,11 @@
       "outputs": [],
       "defaultParams": {
         "k": 1
+      },
+      "paramSpecs": {
+        "k": {
+          "kind": "expression"
+        }
       },
       "icon": "Spring.svg",
       "render": {
@@ -211,6 +260,17 @@
         "d": 1,
         "s_rel0": 0
       },
+      "paramSpecs": {
+        "c": {
+          "kind": "expression"
+        },
+        "d": {
+          "kind": "expression"
+        },
+        "s_rel0": {
+          "kind": "expression"
+        }
+      },
       "icon": "ElastoGap.svg",
       "render": {
         "type": "image",
@@ -245,6 +305,11 @@
       "outputs": [],
       "defaultParams": {
         "d": 1
+      },
+      "paramSpecs": {
+        "d": {
+          "kind": "expression"
+        }
       },
       "icon": "Damper.svg",
       "render": {
@@ -282,6 +347,14 @@
         "k": 1,
         "d": 1
       },
+      "paramSpecs": {
+        "k": {
+          "kind": "expression"
+        },
+        "d": {
+          "kind": "expression"
+        }
+      },
       "icon": "SpringDamper.svg",
       "render": {
         "type": "image",
@@ -317,6 +390,11 @@
       "defaultParams": {
         "vEps": 0.001
       },
+      "paramSpecs": {
+        "vEps": {
+          "kind": "expression"
+        }
+      },
       "icon": "Brake.svg",
       "render": {
         "type": "image",
@@ -346,6 +424,14 @@
         "Fc": 1,
         "vEps": 0.001
       },
+      "paramSpecs": {
+        "Fc": {
+          "kind": "expression"
+        },
+        "vEps": {
+          "kind": "expression"
+        }
+      },
       "icon": "Friction.svg",
       "render": {
         "type": "image",
@@ -373,6 +459,11 @@
       "outputs": [],
       "defaultParams": {
         "d": 1
+      },
+      "paramSpecs": {
+        "d": {
+          "kind": "expression"
+        }
       },
       "icon": "LinearSpeedDependentForce.svg",
       "render": {
@@ -402,6 +493,11 @@
       "defaultParams": {
         "d": 1
       },
+      "paramSpecs": {
+        "d": {
+          "kind": "expression"
+        }
+      },
       "icon": "QuadraticSpeedDependentForce.svg",
       "render": {
         "type": "image",
@@ -429,6 +525,11 @@
       "outputs": [],
       "defaultParams": {
         "s0": 0
+      },
+      "paramSpecs": {
+        "s0": {
+          "kind": "expression"
+        }
       },
       "icon": "Fixed.svg",
       "render": {
@@ -463,6 +564,7 @@
       ],
       "outputs": [],
       "defaultParams": {},
+      "paramSpecs": {},
       "icon": "Force.svg",
       "render": {
         "type": "image",
@@ -490,6 +592,11 @@
       "outputs": [],
       "defaultParams": {
         "F": 0
+      },
+      "paramSpecs": {
+        "F": {
+          "kind": "expression"
+        }
       },
       "icon": "ConstantForce.svg",
       "render": {
@@ -521,6 +628,17 @@
         "Frequency": 1,
         "Phase": 0
       },
+      "paramSpecs": {
+        "Amplitude": {
+          "kind": "expression"
+        },
+        "Frequency": {
+          "kind": "expression"
+        },
+        "Phase": {
+          "kind": "expression"
+        }
+      },
       "icon": "SineForce.svg",
       "render": {
         "type": "image",
@@ -549,6 +667,14 @@
       "defaultParams": {
         "Slope": 1,
         "StartTime": 0
+      },
+      "paramSpecs": {
+        "Slope": {
+          "kind": "expression"
+        },
+        "StartTime": {
+          "kind": "expression"
+        }
       },
       "icon": "RampForce.svg",
       "render": {
@@ -581,6 +707,20 @@
         "Damping": 0.5,
         "Phase": 0
       },
+      "paramSpecs": {
+        "Amplitude": {
+          "kind": "expression"
+        },
+        "Frequency": {
+          "kind": "expression"
+        },
+        "Damping": {
+          "kind": "expression"
+        },
+        "Phase": {
+          "kind": "expression"
+        }
+      },
       "icon": "ExpSineForce.svg",
       "render": {
         "type": "image",
@@ -612,6 +752,23 @@
         "Width": 0.3,
         "Falling": 0.2,
         "Period": 1
+      },
+      "paramSpecs": {
+        "Amplitude": {
+          "kind": "expression"
+        },
+        "Rising": {
+          "kind": "expression"
+        },
+        "Width": {
+          "kind": "expression"
+        },
+        "Falling": {
+          "kind": "expression"
+        },
+        "Period": {
+          "kind": "expression"
+        }
       },
       "icon": "TrapezoidForce.svg",
       "render": {
@@ -653,6 +810,7 @@
       ],
       "outputs": [],
       "defaultParams": {},
+      "paramSpecs": {},
       "icon": "Force2.svg",
       "render": {
         "type": "image",
@@ -689,6 +847,14 @@
         "s0": 0,
         "v0": 0
       },
+      "paramSpecs": {
+        "s0": {
+          "kind": "expression"
+        },
+        "v0": {
+          "kind": "expression"
+        }
+      },
       "icon": "Accelerate.svg",
       "render": {
         "type": "image",
@@ -724,6 +890,11 @@
       "defaultParams": {
         "s0": 0
       },
+      "paramSpecs": {
+        "s0": {
+          "kind": "expression"
+        }
+      },
       "icon": "Speed.svg",
       "render": {
         "type": "image",
@@ -752,6 +923,14 @@
       "defaultParams": {
         "v": 1,
         "s0": 0
+      },
+      "paramSpecs": {
+        "v": {
+          "kind": "expression"
+        },
+        "s0": {
+          "kind": "expression"
+        }
       },
       "icon": "ConstantSpeed.svg",
       "render": {
@@ -786,6 +965,7 @@
         }
       ],
       "defaultParams": {},
+      "paramSpecs": {},
       "icon": "PositionSensor.svg",
       "render": {
         "type": "image",
@@ -819,6 +999,7 @@
         }
       ],
       "defaultParams": {},
+      "paramSpecs": {},
       "icon": "SpeedSensor.svg",
       "render": {
         "type": "image",
@@ -859,6 +1040,7 @@
         }
       ],
       "defaultParams": {},
+      "paramSpecs": {},
       "icon": "RelPositionSensor.svg",
       "render": {
         "type": "image",
@@ -899,6 +1081,7 @@
         }
       ],
       "defaultParams": {},
+      "paramSpecs": {},
       "icon": "RelSpeedSensor.svg",
       "render": {
         "type": "image",
@@ -933,6 +1116,11 @@
       "outputs": [],
       "defaultParams": {
         "ratio": 1
+      },
+      "paramSpecs": {
+        "ratio": {
+          "kind": "expression"
+        }
       },
       "icon": "Rod.svg",
       "render": {
@@ -969,6 +1157,11 @@
       "defaultParams": {
         "ratio": 1
       },
+      "paramSpecs": {
+        "ratio": {
+          "kind": "expression"
+        }
+      },
       "icon": "Lever.svg",
       "render": {
         "type": "image",
@@ -1003,6 +1196,11 @@
       "outputs": [],
       "defaultParams": {
         "ratio": 1
+      },
+      "paramSpecs": {
+        "ratio": {
+          "kind": "expression"
+        }
       },
       "icon": "Pulley.svg",
       "render": {

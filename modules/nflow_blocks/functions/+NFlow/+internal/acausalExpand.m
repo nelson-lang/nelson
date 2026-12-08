@@ -47,13 +47,10 @@ function documentJson = acausalExpand(documentJson)
   % trigger / reset / action / iterator / for-each) cannot host a DAE island - it
   % would be conditionally gated - and is rejected with a clear message. Physical
   % wires that CROSS a subsystem boundary remain a post-2.0 feature.
-  % An nflow-2 model (or one without format) gives the sine sources in Hz and
-  % keeps them so: the engine converts every sine block of such a model.
-  legacy = ax_is_legacy_format(doc);
-  [doc, subChanged] = ax_expand_subsystems(doc, catalog, catNames, legacy);
+  [doc, subChanged] = ax_expand_subsystems(doc, catalog, catNames);
   hasTop = isfield(doc, 'physicalWires') && ~isempty(doc.physicalWires);
   if hasTop
-    doc = ax_lower_diagram(doc, catalog, catNames, legacy);
+    doc = ax_lower_diagram(doc, catalog, catNames);
   end
   if hasTop || subChanged
     % jsondecode turned any 1-element list into a scalar struct; keep the doc's
@@ -63,7 +60,7 @@ function documentJson = acausalExpand(documentJson)
   end
 end
 %=============================================================================
-function doc = ax_lower_diagram(doc, catalog, catNames, legacy)
+function doc = ax_lower_diagram(doc, catalog, catNames)
   % Lower ONE diagram's physical wires into native island blocks. Operates on a
   % struct with .blocks (+ optional .connections, .physicalWires) and returns it
   % with each physical island rewritten to a single island block and the
@@ -71,7 +68,7 @@ function doc = ax_lower_diagram(doc, catalog, catNames, legacy)
   % Waveform-source pre-pass: split each SineVoltage / PulseVoltage / ... into a
   % causal generator feeding a SignalVoltage / SignalCurrent, then let the island
   % grouping below wire the generator into the source's input port.
-  doc = ax_expand_waveforms(doc, legacy);
+  doc = ax_expand_waveforms(doc);
   % Composite pre-pass: split each SpringDamper into a parallel Spring + Damper
   % (both on the same physical net), rewriting the physicalWires accordingly.
   doc = ax_expand_composites(doc);
@@ -291,7 +288,7 @@ function c = ax_cellrow(x)
   if iscell(x); c = x(:)'; else; c = num2cell(x(:)'); end
 end
 %=============================================================================
-function doc = ax_expand_waveforms(doc, legacy)
+function doc = ax_expand_waveforms(doc)
   % Split each waveform-source block into a causal generator + a signal-driven
   % SignalVoltage / SignalCurrent, adding the feeding connection. The type map is
   % { catalog block type, causal source type, acausal signal-source type }.
@@ -299,20 +296,20 @@ function doc = ax_expand_waveforms(doc, legacy)
   % smooth (continuous) generators are listed: a discontinuous source (pulse /
   % sawtooth / step) makes the variable-step DAE solver fail at its edges, so
   % those await the solver's source-edge event handling.
-  map = {'SineVoltage', 'sine', 'SignalVoltage'; ...
-    'SineCurrent', 'sine', 'SignalCurrent'; ...
+  map = {'SineVoltage', 'Sin', 'SignalVoltage'; ...
+    'SineCurrent', 'Sin', 'SignalCurrent'; ...
     'ExpSineVoltage', 'expSine', 'SignalVoltage'; ...
     'ExpSineCurrent', 'expSine', 'SignalCurrent'; ...
     'TrapezoidVoltage', 'trapezoid', 'SignalVoltage'; ...
     'TrapezoidCurrent', 'trapezoid', 'SignalCurrent'; ...
-    'RampVoltage', 'ramp', 'SignalVoltage'; ...
-    'RampCurrent', 'ramp', 'SignalCurrent'; ...
-    'SineForce', 'sine', 'Force'; ...
-    'RampForce', 'ramp', 'Force'; ...
+    'RampVoltage', 'Ramp', 'SignalVoltage'; ...
+    'RampCurrent', 'Ramp', 'SignalCurrent'; ...
+    'SineForce', 'Sin', 'Force'; ...
+    'RampForce', 'Ramp', 'Force'; ...
     'ExpSineForce', 'expSine', 'Force'; ...
     'TrapezoidForce', 'trapezoid', 'Force'; ...
-    'SineTorque', 'sine', 'Torque'; ...
-    'RampTorque', 'ramp', 'Torque'; ...
+    'SineTorque', 'Sin', 'Torque'; ...
+    'RampTorque', 'Ramp', 'Torque'; ...
     'ExpSineTorque', 'expSine', 'Torque'; ...
     'TrapezoidTorque', 'trapezoid', 'Torque'};
   blocks = ax_cellrow(doc.blocks);
@@ -335,9 +332,8 @@ function doc = ax_expand_waveforms(doc, legacy)
     if isfield(b, 'params')
       src.params = ax_runtime_source_params(b.params);
       % The physical sine sources give Frequency in Hz; the sine block takes
-      % it in rad/s (an nflow-2 model keeps the value, see acausalExpand).
-      if strcmp(map{row, 2}, 'sine') && isfield(src.params, 'Frequency') ...
-          && ~legacy
+      % it in rad/s.
+      if strcmp(map{row, 2}, 'Sin') && isfield(src.params, 'Frequency')
         src.params.Frequency = ax_hertz_to_rad(src.params.Frequency);
       end
     end
@@ -387,12 +383,6 @@ function ax_validate_acausal_wire_pins(doc, catalog, blocks, isAc, catOf)
       end
     end
   end
-end
-%=============================================================================
-function tf = ax_is_legacy_format(doc)
-  % true for an nflow-2 model or one without format.
-  fmt = ax_field(doc, 'format', '');
-  tf = isempty(fmt) || strcmp(fmt, 'nflow-2');
 end
 %=============================================================================
 function f = ax_hertz_to_rad(f)
@@ -505,9 +495,9 @@ function doc = ax_expand_heating(doc)
     sqId = [b.id, '_sq']; gId = [b.id, '_g']; hfId = [b.id, '_hf'];
     addBlocks{end + 1} = struct('id', rId, 'type', 'Resistor', 'params', struct('R', R)); %#ok<NLS0039>
     addBlocks{end + 1} = struct('id', vsId, 'type', 'VoltageSensor', 'params', struct()); %#ok<NLS0039>
-    addBlocks{end + 1} = struct('id', sqId, 'type', 'mathFunction', ...
+    addBlocks{end + 1} = struct('id', sqId, 'type', 'Math', ...
       'inputs', 1, 'outputs', 1, 'params', struct('Function', 'square')); %#ok<NLS0039>
-    addBlocks{end + 1} = struct('id', gId, 'type', 'gain', ...
+    addBlocks{end + 1} = struct('id', gId, 'type', 'Gain', ...
       'inputs', 1, 'outputs', 1, 'params', struct('Gain', 1 / R)); %#ok<NLS0039>
     addBlocks{end + 1} = struct('id', hfId, 'type', 'PrescribedHeatFlow', 'params', struct()); %#ok<NLS0039>
     addConns{end + 1} = struct('from', vsId, 'to', sqId, 'fromIndex', 0, 'toIndex', 0); %#ok<NLS0039>
@@ -587,9 +577,9 @@ function doc = ax_expand_emf(doc)
     addBlocks{end + 1} = struct('id', csId, 'type', 'CurrentSensor', 'params', struct()); %#ok<NLS0039>
     addBlocks{end + 1} = struct('id', wsId, 'type', map{row, 3}, 'params', struct()); %#ok<NLS0039>
     addBlocks{end + 1} = struct('id', tqId, 'type', map{row, 2}, 'params', struct()); %#ok<NLS0039>
-    addBlocks{end + 1} = struct('id', gvId, 'type', 'gain', ...
+    addBlocks{end + 1} = struct('id', gvId, 'type', 'Gain', ...
       'inputs', 1, 'outputs', 1, 'params', struct('Gain', k)); %#ok<NLS0039>
-    addBlocks{end + 1} = struct('id', gtId, 'type', 'gain', ...
+    addBlocks{end + 1} = struct('id', gtId, 'type', 'Gain', ...
       'inputs', 1, 'outputs', 1, 'params', struct('Gain', k)); %#ok<NLS0039>
     % w -> gain k -> back-emf source ; i -> gain k -> torque
     addConns{end + 1} = struct('from', wsId, 'to', gvId, 'fromIndex', 0, 'toIndex', 0); %#ok<NLS0039>
@@ -631,7 +621,7 @@ function doc = ax_expand_emf(doc)
   doc.physicalWires = [pw, addWires];
 end
 %=============================================================================
-function [doc, changed] = ax_expand_subsystems(doc, catalog, catNames, legacy)
+function [doc, changed] = ax_expand_subsystems(doc, catalog, catNames)
   % Depth-first Tier-1 recursion: lower the inner acausal diagram of every PLAIN
   % subsystem in place. A controlled subsystem that (recursively) contains an
   % acausal component is rejected - a physical (DAE) island cannot be gated.
@@ -643,7 +633,7 @@ function [doc, changed] = ax_expand_subsystems(doc, catalog, catNames, legacy)
   anyChange = false;
   for i = 1:numel(blocks)
     b = blocks{i};
-    if ~strcmp(ax_field(b, 'type', ''), 'subsystem') || ~isfield(b, 'params')
+    if ~strcmp(ax_field(b, 'type', ''), 'SubSystem') || ~isfield(b, 'params')
       continue
     end
     if ~isfield(b.params, 'subsystem') || ~isstruct(b.params.subsystem) ...
@@ -663,9 +653,9 @@ function [doc, changed] = ax_expand_subsystems(doc, catalog, catNames, legacy)
         ax_field(b, 'id', '?'));
     end
     % Lower nested plain subsystems first, then this level's own physical wires.
-    [inner, innerChanged] = ax_expand_subsystems(inner, catalog, catNames, legacy);
+    [inner, innerChanged] = ax_expand_subsystems(inner, catalog, catNames);
     if isfield(inner, 'physicalWires') && ~isempty(inner.physicalWires)
-      inner = ax_lower_diagram(inner, catalog, catNames, legacy);
+      inner = ax_lower_diagram(inner, catalog, catNames);
       innerChanged = true;
     end
     if innerChanged
@@ -694,7 +684,7 @@ function tf = ax_inner_has_acausal(inner, catNames)
       tf = true;
       return
     end
-    if strcmp(ax_field(ib, 'type', ''), 'subsystem') && isfield(ib, 'params') ...
+    if strcmp(ax_field(ib, 'type', ''), 'SubSystem') && isfield(ib, 'params') ...
         && isfield(ib.params, 'subsystem') ...
         && ax_inner_has_acausal(ib.params.subsystem, catNames)
       tf = true;
@@ -738,12 +728,12 @@ end
 %=============================================================================
 function s = ax_force_list_arrays(s)
   % jsondecode turns a 1-element JSON array into a scalar struct, and jsonencode
-  % then re-emits it as a JSON object; but the parsers read blocks / connections /
-  % externalInputs / externalOutputs only when they are JSON arrays. Force those
-  % fields to cell arrays so the round-trip keeps them as arrays (a scalar struct
-  % would otherwise silently drop a single connection, giving an all-zero trace).
-  % Applied both to a subsystem's inner spec and to the top-level document.
-  arrFields = {'blocks', 'connections', 'externalInputs', 'externalOutputs'};
+  % then re-emits it as a JSON object; but the parsers read blocks / connections
+  % only when they are JSON arrays. Force those fields to cell arrays so the
+  % round-trip keeps them as arrays (a scalar struct would otherwise silently
+  % drop a single connection, giving an all-zero trace). Applied both to a
+  % subsystem's inner spec and to the top-level document.
+  arrFields = {'blocks', 'connections'};
   for k = 1:numel(arrFields)
     f = arrFields{k};
     if isfield(s, f) && ~isempty(s.(f)) && ~iscell(s.(f))

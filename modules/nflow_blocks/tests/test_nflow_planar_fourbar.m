@@ -60,7 +60,7 @@ for k = 1:size(vchans, 1)
   doc.blocks{end + 1} = struct('id', ['sv', vchans{k, 3}], 'type', 'PlanarVelocitySensor', ...
     'params', struct('axis', vchans{k, 2}));
 end
-% toWorkspace per logged channel.
+% ToWorkspace per logged channel.
 allch = {};
 for k = 1:size(chans, 1)
   if strcmp(chans{k, 3}, 'na1'); continue; end
@@ -70,7 +70,7 @@ for k = 1:size(vchans, 1)
   allch{end + 1} = {['sv', vchans{k, 3}], vchans{k, 3}}; %#ok<NLS0039>
 end
 for k = 1:numel(allch)
-  doc.blocks{end + 1} = struct('id', ['tw', allch{k}{2}], 'type', 'toWorkspace', ...
+  doc.blocks{end + 1} = struct('id', ['tw', allch{k}{2}], 'type', 'ToWorkspace', ...
     'inputs', 1, 'outputs', 0, 'params', struct('VariableName', allch{k}{2}));
 end
 % Frame wires: the four revolutes closing the loop A-crank-B-coupler-C-rocker-D.
@@ -99,7 +99,7 @@ for b = 1:numel(bnames)
   end
   doc.physicalWires{end + 1} = struct('pins', {pins});
 end
-% Connections: each sensor block -> its toWorkspace.
+% Connections: each sensor block -> its ToWorkspace.
 doc.connections = {};
 for k = 1:numel(allch)
   doc.connections{end + 1} = struct('from', allch{k}{1}, 'to', ['tw', allch{k}{2}], ...

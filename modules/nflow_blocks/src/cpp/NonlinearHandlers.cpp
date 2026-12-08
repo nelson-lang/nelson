@@ -24,7 +24,7 @@ namespace NFlow {
             satMeta.directFeedthrough = true;
             satMeta.zeroCrossingCount
                 = [](const Block& blk, const ValMap&) { return 2 * std::max(1, blk.outWidth(0)); };
-            reg.registerHandler("saturation", handleSaturation,
+            reg.registerHandler("Saturate", handleSaturation,
                 { Phase::ALGEBRAIC, Phase::ZERO_CROSSING }, "builtin.nonlinear", satMeta);
         }
         {
@@ -33,18 +33,18 @@ namespace NFlow {
             dzMeta.directFeedthrough = true;
             dzMeta.zeroCrossingCount
                 = [](const Block& blk, const ValMap&) { return 2 * std::max(1, blk.outWidth(0)); };
-            reg.registerHandler("deadZone", handleDeadZone,
+            reg.registerHandler("DeadZone", handleDeadZone,
                 { Phase::ALGEBRAIC, Phase::ZERO_CROSSING }, "builtin.nonlinear", dzMeta);
         }
         reg.registerHandler(
-            "quantizer", handleQuantizer, { Phase::ALGEBRAIC }, "builtin.nonlinear");
+            "Quantizer", handleQuantizer, { Phase::ALGEBRAIC }, "builtin.nonlinear");
         {
             BlockMetadata swMeta;
             swMeta.numZeroCrossings = 1; // control crossing the threshold
             swMeta.directFeedthrough = true;
             swMeta.zeroCrossingCount
                 = [](const Block& blk, const ValMap&) { return std::max(1, blk.outWidth(0)); };
-            reg.registerHandler("switch", handleSwitch, { Phase::ALGEBRAIC, Phase::ZERO_CROSSING },
+            reg.registerHandler("Switch", handleSwitch, { Phase::ALGEBRAIC, Phase::ZERO_CROSSING },
                 "builtin.nonlinear", swMeta);
         }
         {
@@ -53,43 +53,68 @@ namespace NFlow {
             BlockMetadata rbMeta;
             rbMeta.acceptsVectorInputs = true;
             rbMeta.directFeedthrough = true;
-            reg.registerHandler("rate", handleRate,
+            reg.registerHandler("RateLimiter", handleRate,
                 { Phase::INIT, Phase::ALGEBRAIC, Phase::UPDATE }, "builtin.nonlinear", rbMeta);
-            reg.registerHandler("backlash", handleBacklash,
+            reg.registerHandler("Backlash", handleBacklash,
                 { Phase::INIT, Phase::ALGEBRAIC, Phase::UPDATE }, "builtin.nonlinear", rbMeta);
         }
         {
             BlockMetadata hyMeta;
             hyMeta.directFeedthrough = true;
-            reg.registerHandler("hysteresis", handleHysteresis,
+            reg.registerHandler("Relay", handleRelay,
                 { Phase::INIT, Phase::ALGEBRAIC, Phase::UPDATE }, "builtin.nonlinear", hyMeta);
         }
-        reg.registerHandler("hitCrossing", handleHitCrossing,
+        reg.registerHandler("HitCross", handleHitCrossing,
             { Phase::INIT, Phase::OUTPUT, Phase::UPDATE }, "builtin.nonlinear");
-        reg.registerHandler("coulombViscousFriction", handleCoulombViscousFriction,
+        reg.registerHandler("CoulombicandViscousFriction", handleCoulombViscousFriction,
             { Phase::ALGEBRAIC }, "builtin.nonlinear");
 
         // Code-generation templates (other blocks keep native emission paths).
-        reg.registerCodegen("quantizer", "c", getCodeGenCQuantizer());
-        reg.registerCodegen("quantizer", "rust", getCodeGenRustQuantizer());
-        reg.registerCodegen("switch", "c", getCodeGenCSwitch());
-        reg.registerCodegen("switch", "rust", getCodeGenRustSwitch());
-        reg.registerCodegen("saturation", "c", getCodeGenCSaturation());
-        reg.registerCodegen("saturation", "rust", getCodeGenRustSaturation());
-        reg.registerCodegen("deadZone", "c", getCodeGenCDeadZone());
-        reg.registerCodegen("deadZone", "rust", getCodeGenRustDeadZone());
+        reg.registerCodegen("Quantizer", "c", getCodeGenCQuantizer());
+        reg.registerCodegen("Quantizer", "rust", getCodeGenRustQuantizer());
+        reg.registerCodegen("Switch", "c", getCodeGenCSwitch());
+        reg.registerCodegen("Switch", "rust", getCodeGenRustSwitch());
+        reg.registerCodegen("Saturate", "c", getCodeGenCSaturation());
+        reg.registerCodegen("Saturate", "rust", getCodeGenRustSaturation());
+        reg.registerCodegen("DeadZone", "c", getCodeGenCDeadZone());
+        reg.registerCodegen("DeadZone", "rust", getCodeGenRustDeadZone());
 
-        reg.registerCodegen("rate", "c", getCodeGenCRate());
-        reg.registerCodegen("rate", "rust", getCodeGenRustRate());
-        reg.registerCodegen("backlash", "c", getCodeGenCBacklash());
-        reg.registerCodegen("backlash", "rust", getCodeGenRustBacklash());
-        reg.registerCodegen("hysteresis", "c", getCodeGenCHysteresis());
-        reg.registerCodegen("hysteresis", "rust", getCodeGenRustHysteresis());
-        reg.registerCodegen("hitCrossing", "c", getCodeGenCHitCrossing());
-        reg.registerCodegen("hitCrossing", "rust", getCodeGenRustHitCrossing());
-        reg.registerCodegen("coulombViscousFriction", "c", getCodeGenCCoulombViscousFriction());
+        reg.registerCodegen("RateLimiter", "c", getCodeGenCRate());
+        reg.registerCodegen("RateLimiter", "rust", getCodeGenRustRate());
+        reg.registerCodegen("Backlash", "c", getCodeGenCBacklash());
+        reg.registerCodegen("Backlash", "rust", getCodeGenRustBacklash());
+        reg.registerCodegen("Relay", "c", getCodeGenCRelay());
+        reg.registerCodegen("Relay", "rust", getCodeGenRustRelay());
+        reg.registerCodegen("HitCross", "c", getCodeGenCHitCrossing());
+        reg.registerCodegen("HitCross", "rust", getCodeGenRustHitCrossing());
         reg.registerCodegen(
-            "coulombViscousFriction", "rust", getCodeGenRustCoulombViscousFriction());
+            "CoulombicandViscousFriction", "c", getCodeGenCCoulombViscousFriction());
+        reg.registerCodegen(
+            "CoulombicandViscousFriction", "rust", getCodeGenRustCoulombViscousFriction());
+        // SaturationDynamic (new_block.m)
+        reg.registerHandler("SaturationDynamic", handleSaturationDynamic, { Phase::ALGEBRAIC },
+            "builtin.nonlinear");
+        reg.setDimsMetadata("SaturationDynamic", true);
+        reg.registerCodegen("SaturationDynamic", "c", getCodeGenCSaturationDynamic());
+        reg.registerCodegen("SaturationDynamic", "rust", getCodeGenRustSaturationDynamic());
+        // RateLimiterDynamic: answers the current input (ALGEBRAIC) from the
+        // state committed in UPDATE, as the generated step does.
+        {
+            BlockMetadata rldMeta;
+            rldMeta.acceptsVectorInputs = true;
+            rldMeta.directFeedthrough = true;
+            rldMeta.requiresDoubleInputs = true;
+            reg.registerHandler("RateLimiterDynamic", handleRateLimiterDynamic,
+                { Phase::INIT, Phase::ALGEBRAIC, Phase::UPDATE }, "builtin.nonlinear", rldMeta);
+        }
+        reg.registerCodegen("RateLimiterDynamic", "c", getCodeGenCRateLimiterDynamic());
+        reg.registerCodegen("RateLimiterDynamic", "rust", getCodeGenRustRateLimiterDynamic());
+        // DeadZoneDynamic (new_block.m)
+        reg.registerHandler(
+            "DeadZoneDynamic", handleDeadZoneDynamic, { Phase::ALGEBRAIC }, "builtin.nonlinear");
+        reg.setDimsMetadata("DeadZoneDynamic", true);
+        reg.registerCodegen("DeadZoneDynamic", "c", getCodeGenCDeadZoneDynamic());
+        reg.registerCodegen("DeadZoneDynamic", "rust", getCodeGenRustDeadZoneDynamic());
     }
     //=============================================================================
 } // namespace NFlow

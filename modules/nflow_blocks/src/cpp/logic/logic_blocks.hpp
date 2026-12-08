@@ -18,14 +18,6 @@ namespace Nelson {
 namespace NFlow {
     //=============================================================================
     bool
-    handleAnd(SimCtx& ctx, const Block& b, Phase phase);
-    bool
-    handleOr(SimCtx& ctx, const Block& b, Phase phase);
-    bool
-    handleXor(SimCtx& ctx, const Block& b, Phase phase);
-    bool
-    handleNot(SimCtx& ctx, const Block& b, Phase phase);
-    bool
     handleCompareToConstant(SimCtx& ctx, const Block& b, Phase phase);
     bool
     handleCompareToZero(SimCtx& ctx, const Block& b, Phase phase);
@@ -110,22 +102,6 @@ namespace NFlow {
     getCodeGenCLogicalOperator();
     BlockCodegenTemplate
     getCodeGenRustLogicalOperator();
-    BlockCodegenTemplate
-    getCodeGenCAnd();
-    BlockCodegenTemplate
-    getCodeGenRustAnd();
-    BlockCodegenTemplate
-    getCodeGenCOr();
-    BlockCodegenTemplate
-    getCodeGenRustOr();
-    BlockCodegenTemplate
-    getCodeGenCXor();
-    BlockCodegenTemplate
-    getCodeGenRustXor();
-    BlockCodegenTemplate
-    getCodeGenCNot();
-    BlockCodegenTemplate
-    getCodeGenRustNot();
     //=============================================================================
 } // namespace NFlow
 //=============================================================================

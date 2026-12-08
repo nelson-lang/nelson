@@ -16,12 +16,12 @@
 #include <algorithm>
 #include "source_blocks.hpp"
 //=============================================================================
-// fromWorkspace: emits a signal read from a Nelson workspace variable.
+// FromWorkspace: emits a signal read from a Nelson workspace variable.
 //
 // The variable is resolved on the interpreter thread before the simulation
 // starts (nflow_simulateBuiltin / the GUI launch path): its samples are
 // injected into the block params as 'times' (N entries), 'values' (N*width
-// entries, per-sample layout) and 'width', like fileSource. The handler never
+// entries, per-sample layout) and 'width', like FromFile. The handler never
 // touches the workspace, so OUTPUT stays a pure function of ctx.t (variable-step
 // safe).
 //
@@ -91,7 +91,7 @@ Nelson::NFlow::handleFromWorkspace(SimCtx& ctx, const Block& b, Phase phase)
                 SimDiagnostic d;
                 d.code = "fromworkspace_no_data";
                 d.blockId = b.id;
-                d.message = "fromWorkspace block: variable '"
+                d.message = "FromWorkspace block: variable '"
                     + nflow::BlockDescriptor(b, ctx.variables)
                           .paramStr(nflow::kVariableName, "simin")
                     + "' was not resolved before the simulation started.";
@@ -105,7 +105,7 @@ Nelson::NFlow::handleFromWorkspace(SimCtx& ctx, const Block& b, Phase phase)
                 SimDiagnostic d;
                 d.code = "fromworkspace_extrap_without_interp";
                 d.blockId = b.id;
-                d.message = "fromWorkspace block: unable to extrapolate output values after "
+                d.message = "FromWorkspace block: unable to extrapolate output values after "
                             "the final data value because interpolation is not enabled.";
                 d.time = ctx.t;
                 ctx.diag->fail(d);
@@ -334,7 +334,7 @@ Nelson::NFlow::getCodeGenCFromWorkspace()
         BakedData d = bakedDataOf(*asJson(a.params));
         if (!d.scalar) {
             a.line("out_" + a.id
-                + " = 0.0; /* fromWorkspace: no baked data (vector or "
+                + " = 0.0; /* FromWorkspace: no baked data (vector or "
                   "unresolved variable) */");
             return;
         }
@@ -394,7 +394,7 @@ Nelson::NFlow::getCodeGenRustFromWorkspace()
         BakedData d = bakedDataOf(*asJson(a.params));
         if (!d.scalar) {
             a.line("out_" + a.id
-                + " = 0.0_f64; // fromWorkspace: no baked data (vector or unresolved "
+                + " = 0.0_f64; // FromWorkspace: no baked data (vector or unresolved "
                   "variable)");
             return;
         }

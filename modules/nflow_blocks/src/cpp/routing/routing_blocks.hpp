@@ -52,6 +52,10 @@ namespace NFlow {
     handleDataStoreWrite(SimCtx& ctx, const Block& b, Phase phase);
     bool
     handleDataStoreRead(SimCtx& ctx, const Block& b, Phase phase);
+    // Output width of a DataStoreRead: the width of its memory (__dsInit).
+    bool
+    resolveDataStoreReadDims(const Block& b, const ValMap& vars, const std::vector<PortSig>& inSigs,
+        std::vector<PortSig>& outSigs, std::string& err);
     // Iterator-subsystem helper blocks (see docs/iterator_subsystems.md):
     // iteratorNumber outputs the current 1-based iteration index inside a
     // For/While iterator body; iteratorCondition is a pass-through probe whose
@@ -60,7 +64,7 @@ namespace NFlow {
     handleIteratorNumber(SimCtx& ctx, const Block& b, Phase phase);
     bool
     handleIteratorCondition(SimCtx& ctx, const Block& b, Phase phase);
-    // Bus grouping (busCreator / busSelector); the bus-aware dimension rules
+    // Bus grouping (BusCreator / BusSelector); the bus-aware dimension rules
     // need the registry, hence the ResolveBusDimsFn signature.
     bool
     handleBusCreator(SimCtx& ctx, const Block& b, Phase phase);
@@ -105,7 +109,7 @@ namespace NFlow {
     BlockCodegenTemplate
     getCodeGenRustSignalConversion();
     //=============================================================================
-    // multiportSwitch: route 1-of-N data inputs by a control index.
+    // MultiPortSwitch: route 1-of-N data inputs by a control index.
     bool
     handleMultiportSwitch(SimCtx& ctx, const Block& b, Phase phase);
     void

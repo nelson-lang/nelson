@@ -15,7 +15,7 @@
 #include <algorithm>
 #include "discrete_blocks.hpp"
 //=============================================================================
-// detectIncrease: output 1.0 on any step where the input is strictly greater than its value at the
+// DetectIncrease: output 1.0 on any step where the input is strictly greater than its value at the
 // previous step, else 0.0 (Detect Increase). Stateful: the previous input is held in the block
 // state; InitialCondition seeds the "value before the first step". Element-wise for a vector input.
 //=============================================================================
