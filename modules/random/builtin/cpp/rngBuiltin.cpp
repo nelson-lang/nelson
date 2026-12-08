@@ -44,11 +44,9 @@ Nelson::RandomGateway::rngBuiltin(int nLhs, const ArrayOfVector& argInRaw)
             argIn[k] = ArrayOf::characterArray(argIn[k].asWideString());
         }
     }
+    RngEnsureEngine();
     switch (argIn.size()) {
     case 0: {
-        if (!haveRandomEngine()) {
-            Error(L"Nelson:rng:engineNotInitialized", L"random engine not initialized.");
-        }
         retval << RngGetSettings();
     } break;
     case 1: {

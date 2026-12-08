@@ -11,6 +11,7 @@
 #include "Error.hpp"
 #include "ErrorID.hpp"
 #include "i18n.hpp"
+#include "Rng.hpp"
 #include "RandomInterface.hpp"
 #include "NelsonConfiguration.hpp"
 //=============================================================================
@@ -32,6 +33,7 @@ Rand(Dimensions& dims, NelsonType cl)
         res.promoteType(cl);
         return res;
     }
+    RngEnsureEngine();
     auto* randEngine
         = static_cast<RandomInterface*>(NelsonConfiguration::getInstance()->getRandomEngine());
     if (randEngine == nullptr) {

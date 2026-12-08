@@ -7,6 +7,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+#include <algorithm>
+#include <cwctype>
 #include "Rng_helpers.hpp"
 #include "NelsonConfiguration.hpp"
 //=============================================================================
@@ -71,35 +73,37 @@ getRngTypeAsString(RNG_TYPE rngType)
 RNG_TYPE
 getRngType(const std::wstring& enginename)
 {
-    RNG_TYPE res = RNG_ERROR;
-    if (enginename == L"twister") {
+    // generator names are matched whatever their case
+    std::wstring name(enginename);
+    std::transform(name.begin(), name.end(), name.begin(), ::towlower);
+    if (name == L"twister") {
         return RNG_TWISTER;
     }
-    if (enginename == L"twister64") {
+    if (name == L"twister64") {
         return RNG_TWISTER64;
     }
-    if (enginename == L"simdTwister") {
+    if (name == L"simdtwister") {
         return RNG_DSFMT19937;
     }
-    if (enginename == L"combRecursive") {
+    if (name == L"combrecursive") {
         return RNG_MRG32K3A;
     }
-    if (enginename == L"laggedfibonacci607") {
+    if (name == L"laggedfibonacci607") {
         return RNG_LAGGED_FIBONACCI_607;
     }
-    if (enginename == L"philox") {
+    if (name == L"philox") {
         return RNG_PHILOX;
     }
-    if (enginename == L"threefry") {
+    if (name == L"threefry") {
         return RNG_THREEFRY;
     }
-    if (enginename == L"pcg" || enginename == L"pcg64dxsm") {
+    if (name == L"pcg" || name == L"pcg64dxsm") {
         return RNG_PCG64DXSM;
     }
-    if (enginename == L"xoshiro" || enginename == L"xoshiro256pp") {
+    if (name == L"xoshiro" || name == L"xoshiro256pp") {
         return RNG_XOSHIRO256PP;
     }
-    return res;
+    return RNG_ERROR;
 }
 //=============================================================================
 bool

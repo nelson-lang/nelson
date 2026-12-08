@@ -41,7 +41,11 @@
   <description>
     <p>
       <b>randn</b> renvoie une matrice dont les éléments sont distribués normalement avec une moyenne nulle et une variance unitaire.</p>
-    <p>Par défaut, <b>randn</b> utilise l&apos;algorithme ziggurat.</p>
+    <p>Par défaut, <b>randn</b> utilise l&apos;algorithme ziggurat. Avec le generateur 'simdTwister', chaque valeur prend deux tirages uniformes: les bits 24 a 31 du premier choisissent la couche du ziggurat, le second donne l'abscisse.</p>
+    <p>Avec le generateur 'combRecursive', chaque essai du ziggurat prend aussi deux valeurs uniformes: 256 fois la premiere, arrondie vers le bas, choisit la couche, et la seconde donne l'abscisse.</p>
+    <p>Les generateurs 'philox', 'threefry', 'pcg' et 'xoshiro' utilisent a la place la methode d'inversion: chaque valeur est l'inverse de la fonction de repartition normale appliquee a une valeur uniforme.</p>
+    <p>Un flux 'philox', 'threefry' ou 'combRecursive' cree par <b>RandStream</b> peut choisir la methode ziggurat, polaire ou d'inversion avec sa propriete <b>NormalTransform</b>.</p>
+    <p>Une valeur complexe ('like' une variable complexe) a une variance de un: ses parties reelle et imaginaire sont chacune divisees par sqrt(2).</p>
     <p>La graine (seed) peut être modifiée en utilisant <b>rng</b>.</p>
   </description>
   <used_function />

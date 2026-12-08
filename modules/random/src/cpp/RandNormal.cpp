@@ -14,8 +14,13 @@
 #include "RandomInterface.hpp"
 #include "NelsonConfiguration.hpp"
 #include "Rng.hpp"
+#include <vector>
 //=============================================================================
 namespace Nelson {
+//=============================================================================
+// a complex normal value has unit variance: each part is divided by sqrt(2),
+// a division rather than a product by 1/sqrt(2), as the reference rounds it.
+static constexpr double complexNormalDivisor = 1.41421356237309504880;
 //=============================================================================
 ArrayOf
 RandNormal(NelsonType cl)
@@ -33,12 +38,10 @@ RandNormal(Dimensions& dims, NelsonType cl)
         res.promoteType(cl);
         return res;
     }
-    if (NelsonConfiguration::getInstance()->getRandomEngine() == nullptr) {
-        // Initialize the default engine on first use, so a caller that reaches
-        // the random generator without the random module having been loaded
-        // (e.g. statistics' normrnd) works like rand/randn rather than erroring.
-        RngSetDefault();
-    }
+    // Initialize the default engine on first use, so a caller that reaches
+    // the random generator without the random module having been loaded
+    // (e.g. statistics' normrnd) works like rand/randn rather than erroring.
+    RngEnsureEngine();
     auto* randEngine
         = static_cast<RandomInterface*>(NelsonConfiguration::getInstance()->getRandomEngine());
     if (randEngine == nullptr) {
@@ -49,7 +52,12 @@ RandNormal(Dimensions& dims, NelsonType cl)
         indexType nbElements = dims.elementCount();
         single* mat = static_cast<single*>(
             ArrayOf::allocateArrayOf(cl, nbElements, Nelson::stringVector(), false));
-        randEngine->getValuesAsSingle(mat, nbElements * 2, dims.columns(), RNG_DISTRIBUTION_NORMAL);
+        std::vector<double> values(static_cast<size_t>(nbElements) * 2);
+        randEngine->getValuesAsDouble(
+            values.data(), nbElements * 2, dims.columns(), RNG_DISTRIBUTION_NORMAL);
+        for (size_t k = 0; k < values.size(); ++k) {
+            mat[k] = static_cast<single>(values[k] / complexNormalDivisor);
+        }
         return ArrayOf(cl, dims, mat, false);
     } break;
     case NLS_SINGLE: {
@@ -64,6 +72,9 @@ RandNormal(Dimensions& dims, NelsonType cl)
         double* mat = static_cast<double*>(
             ArrayOf::allocateArrayOf(cl, nbElements, Nelson::stringVector(), false));
         randEngine->getValuesAsDouble(mat, nbElements * 2, dims.columns(), RNG_DISTRIBUTION_NORMAL);
+        for (indexType k = 0; k < nbElements * 2; ++k) {
+            mat[k] /= complexNormalDivisor;
+        }
         return ArrayOf(cl, dims, mat, false);
     } break;
     case NLS_DOUBLE: {

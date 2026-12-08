@@ -119,6 +119,13 @@
       </tr>
       <tr>
         <td>
+          &quot;threefry&quot;
+        </td>
+        <td>Threefry 4x64 generator with 20 rounds</td>
+        <td>threefry4x64_20</td>
+      </tr>
+      <tr>
+        <td>
           &quot;pcg&quot;
         </td>
         <td>Générateur congruentiel permuté 64 bits avec double xor-shift et multiplication</td>
@@ -133,6 +140,9 @@
       </tr>
     </table>
     <p>Les générateurs &quot;pcg&quot; et &quot;xoshiro&quot; produisent des sorties de 64 bits : chaque double utilise 53 bits aléatoires et <b>randn</b> utilise la méthode d&apos;inversion (inverse de la fonction de répartition normale appliquée à une valeur uniforme). Leur état (<b>s.State</b>) est un vecteur colonne uint64 : les mots du moteur (état et incrément de 128 bits pour &quot;pcg&quot;, état de 256 bits pour &quot;xoshiro&quot;), le mode de précision (0 : pleine précision, 1 : précision réduite fixée par la propriété <b>FullPrecision</b> de <b>RandStream</b>) et une demi-sortie de 32 bits en cache utilisée par le mode de précision réduite. La graine est étendue en état du moteur par le générateur SplitMix64.</p>
+    <p>Les generateurs &quot;philox&quot; et &quot;threefry&quot; sont a compteur: une graine s fixe les mots de 32 bits du compteur a s, s+1, s+2, ... et la cle a zero. Chaque bloc de sortie donne deux doubles (&quot;philox&quot;) ou quatre doubles (&quot;threefry&quot;), chacun avec 53 bits aleatoires, et <b>randn</b> utilise la methode d'inversion. Leur etat est un vecteur colonne uint32: la cle, le compteur et le nombre de valeurs deja prises dans le bloc courant (7 mots pour &quot;philox&quot;; 17 mots pour &quot;threefry&quot;, ou chaque mot de 64 bits est range en moitie haute puis moitie basse).</p>
+    <p>L'etat de &quot;combRecursive&quot; est un vecteur colonne uint32 de 12 mots: les 6 mots courants du generateur, puis les 6 mots du debut du sous-flux courant (les mots fixes par la graine, sauf si un <b>RandStream</b> est passe a un autre flux ou sous-flux).</p>
+    <p>Chaque worker de <b>backgroundPool</b> a son propre generateur: des sa premiere tache, il part du flux 2k du generateur &quot;threefry&quot; de graine 0 (k est le numero du worker, parmi 2^32 flux; <b>randn</b> utilise la methode d'inversion). Ces flux ne se chevauchent pas. Le generateur de la session n'est pas partage avec les workers: <b>rng</b> dans la session ne change pas les valeurs tirees par les workers, et leurs tirages ne font pas avancer le generateur de la session. <b>rng</b> appele dans une tache change le generateur de ce worker seulement, qui le garde pour ses taches suivantes; <b>rng('default')</b> dans une tache remet le worker au debut de son propre flux.</p>
     <p>Le générateur par défaut est &quot;twister&quot;.</p>
   </description>
   <used_function />
