@@ -21,21 +21,35 @@ function varargout = fmesh(varargin)
   else
     ax = newplot(ax);
   end
-  [xData, yData, zData] = sampleMesh(functions, range, meshDensity);
-  rangeProperties = {};
-  if rangeSet
-    rangeProperties = {'XRange', range(1:2), 'YRange', range(3:4)};
-  end
-  h = __fsurf__('Parent', ax, 'Function', functions{end}, rangeProperties{:}, ...
-    'MeshDensity', meshDensity, 'XData', xData, 'YData', yData, 'ZData', zData, ...
-    'FaceColor', [1 1 1], 'EdgeColor', 'interp', args{:});
-  view(ax, 3);
-  grid(ax, 'on');
-  if range(1) < range(2)
-    xlim(ax, range(1:2));
-  end
-  if range(3) < range(4)
-    ylim(ax, range(3:4));
+  if numel(functions) == 3
+    rangeProperties = {};
+    if rangeSet
+      rangeProperties = {'URange', range(1:2), 'VRange', range(3:4)};
+    end
+    h = __parameterizedfunctionsurface__('Parent', ax, 'XFunction', functions{1}, ...
+      'YFunction', functions{2}, 'ZFunction', functions{3}, ...
+      'DisplayName', graphicsFunctionDisplayName(functions, false), rangeProperties{:}, ...
+      'MeshDensity', meshDensity, 'FaceColor', [1 1 1], 'EdgeColor', 'interp', args{:});
+    view(ax, 3);
+    grid(ax, 'on');
+  else
+    [xData, yData, zData] = sampleMesh(functions, range, meshDensity);
+    rangeProperties = {};
+    if rangeSet
+      rangeProperties = {'XRange', range(1:2), 'YRange', range(3:4)};
+    end
+    h = __fsurf__('Parent', ax, 'Function', functions{end}, ...
+      'DisplayName', graphicsFunctionDisplayName(functions, false), rangeProperties{:}, ...
+      'MeshDensity', meshDensity, 'XData', xData, 'YData', yData, 'ZData', zData, ...
+      'FaceColor', [1 1 1], 'EdgeColor', 'interp', args{:});
+    view(ax, 3);
+    grid(ax, 'on');
+    if range(1) < range(2)
+      xlim(ax, range(1:2));
+    end
+    if range(3) < range(4)
+      ylim(ax, range(3:4));
+    end
   end
   if nargout == 1
     varargout{1} = h;
@@ -150,7 +164,8 @@ function tf = isFmeshPropertyName(value)
     'specularexponent', 'specularstrength', 'tag', 'type', 'userdata', ...
     'vertexnormals', 'vertexnormalsmode', 'visible', 'xdata', 'xdatamode', ...
     'xdatasource', 'xrange', 'xrangemode', 'ydata', 'ydatamode', 'ydatasource', ...
-    'yrange', 'yrangemode', 'zdata', 'zdatasource'};
+    'yrange', 'yrangemode', 'zdata', 'zdatasource', 'urange', 'urangemode', 'vrange', ...
+    'vrangemode', 'xfunction', 'yfunction', 'zfunction'};
   tf = any(strcmp(name, names));
 end
 %=============================================================================
@@ -187,6 +202,10 @@ function [xData, yData, zData] = sampleMesh(functions, range, meshDensity)
     yData = evaluateFunction(functions{2}, uData, vData);
     zData = evaluateFunction(functions{3}, uData, vData);
   end
+  % sampled in double, stored rounded to single precision
+  xData = double(single(xData));
+  yData = double(single(yData));
+  zData = double(single(zData));
 end
 %=============================================================================
 function values = evaluateFunction(fun, xData, yData)

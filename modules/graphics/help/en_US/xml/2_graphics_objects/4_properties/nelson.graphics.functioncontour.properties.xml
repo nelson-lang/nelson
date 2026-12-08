@@ -69,7 +69,7 @@
       </tr>
       <tr>
         <td><b>DisplayName</b></td>
-        <td>sets the label used by legends and object identification.</td>
+        <td>Legend label. fplot, fplot3, fimplicit, fcontour, fsurf, fmesh and fimplicit3 set it to the TeX form of the function: names and numbers in braces, * as a space, .^(...) as ^{...}, pi as {\pi}.</td>
         <td>Type: text value. Supported values: character row vector or string scalar.</td>
       </tr>
       <tr>
@@ -149,7 +149,7 @@
       </tr>
       <tr>
         <td><b>LevelStep</b></td>
-        <td>sets spacing between generated contour levels.</td>
+        <td>sets the spacing between contour levels; the levels are the multiples of the step above the data minimum, up to the maximum.</td>
         <td>Type: numeric scalar. Supported values: finite positive values.</td>
       </tr>
       <tr>
@@ -160,7 +160,7 @@
       <tr>
         <td><b>LineColor</b></td>
         <td>sets contour line color.</td>
-        <td>Type: color value. Supported values: RGB triplet, short or long color name, 'flat', 'interp', or 'none'.</td>
+        <td>Type: color value. Supported values: 'flat' (default), 'interp', 'auto' (drawn as 'flat'), 'none', or an RGB triplet / color name.</td>
       </tr>
       <tr>
         <td><b>LineStyle</b></td>
@@ -254,7 +254,7 @@
       </tr>
       <tr>
         <td><b>XDataSource</b></td>
-        <td>stores the x-data source expression.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text value. Supported values: character row vector or string scalar.</td>
       </tr>
       <tr>
@@ -279,7 +279,7 @@
       </tr>
       <tr>
         <td><b>YDataSource</b></td>
-        <td>stores the y-data source expression.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text value. Supported values: character row vector or string scalar.</td>
       </tr>
       <tr>
@@ -299,7 +299,7 @@
       </tr>
       <tr>
         <td><b>ZDataSource</b></td>
-        <td>stores the z-data source expression.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text value. Supported values: character row vector or string scalar.</td>
       </tr>
       <tr>

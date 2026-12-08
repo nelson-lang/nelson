@@ -56,8 +56,13 @@ close(f);
 %=============================================================================
 f = figure('Visible', 'off');
 h = fmesh(@(x, y) x, @(x, y) y, @(x, y) x + y, [-1 1 -2 2], 'MeshDensity', 9);
-asserts.isequal(h.Type, 'functionsurface');
+asserts.isequal(h.Type, 'parameterizedfunctionsurface');
+asserts.isequal(h.URange, [-1 1]);
+asserts.isequal(h.VRange, [-2 2]);
+asserts.isequal(h.FaceColor, [1 1 1]);
+asserts.isequal(h.EdgeColor, 'interp');
 asserts.isequal(h.MeshDensity, 9);
+asserts.isequal(size(h.XData), [1 81]);
 asserts.isapprox(h.XData(1, 1), -1, 1e-12);
 asserts.isapprox(h.YData(1, 1), -2, 1e-12);
 asserts.isapprox(h.ZData(1, 1), -3, 1e-12);

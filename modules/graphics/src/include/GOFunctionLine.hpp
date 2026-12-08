@@ -10,6 +10,8 @@
 #pragma once
 //=============================================================================
 #include "GOLineSeries.hpp"
+#include "ArrayOf.hpp"
+#include <vector>
 #include "nlsGraphics_exports.h"
 //=============================================================================
 namespace Nelson {
@@ -29,6 +31,11 @@ public:
     void
     updateState() override;
 };
+//=============================================================================
+// Samples the curve of fplot (one function, or two for a parametric curve) over range.
+NLSGRAPHICS_IMPEXP bool
+sampleFunctionLineData(const ArrayOfVector& functions, const std::vector<double>& range,
+    double meshDensity, ArrayOf& xData, ArrayOf& yData);
 //=============================================================================
 } // namespace Nelson
 //=============================================================================

@@ -21,9 +21,16 @@
 #include "GOVectorTwoDoubleProperty.hpp"
 #include "ContourGenerator.hpp"
 #include "NelsonConfiguration.hpp"
+#include <algorithm>
 #include <cmath>
+#include <limits>
+#include <vector>
 //=============================================================================
 namespace Nelson {
+//=============================================================================
+static void
+resampleOverCurveExtent(const ArrayOf& functionValue, indexType density, bool autoX, bool autoY,
+    ArrayOf& xData, ArrayOf& yData, ArrayOf& zData);
 //=============================================================================
 static ArrayOf
 makeGridData(indexType density, const std::vector<double>& range, bool xData)
@@ -149,7 +156,7 @@ GOFunctionContour::GOFunctionContour() : GOContour()
 {
     registerProperty(new GOArrayOfProperty, GO_FUNCTION_PROPERTY_NAME_STR);
     registerProperty(new GOOnOffProperty, GO_FILL_PROPERTY_NAME_STR);
-    registerProperty(new GOColorInterpProperty, GO_LINE_COLOR_PROPERTY_NAME_STR);
+    registerProperty(new GOColorInterpProperty(true), GO_LINE_COLOR_PROPERTY_NAME_STR);
     registerProperty(new GOScalarPositiveIntegerValueProperty, GO_MESH_DENSITY_PROPERTY_NAME_STR);
     registerProperty(new GOTwoVectorProperty, GO_X_RANGE_PROPERTY_NAME_STR);
     registerProperty(new GOAutoManualProperty, GO_X_RANGE_MODE_PROPERTY_NAME_STR);
@@ -209,13 +216,23 @@ GOFunctionContour::updateState()
         auto* densityProperty = static_cast<GOScalarPositiveIntegerValueProperty*>(
             findProperty(GO_MESH_DENSITY_PROPERTY_NAME_STR));
         indexType density = static_cast<indexType>(densityProperty->data());
-        std::vector<double> xrange = findVectorDoubleProperty(GO_X_RANGE_PROPERTY_NAME_STR);
-        std::vector<double> yrange = findVectorDoubleProperty(GO_Y_RANGE_PROPERTY_NAME_STR);
+        // an automatic range samples the default interval, whatever range it reports
+        std::vector<double> xrange = isAuto(GO_X_RANGE_MODE_PROPERTY_NAME_STR)
+            ? std::vector<double> { -5., 5. }
+            : findVectorDoubleProperty(GO_X_RANGE_PROPERTY_NAME_STR);
+        std::vector<double> yrange = isAuto(GO_Y_RANGE_MODE_PROPERTY_NAME_STR)
+            ? std::vector<double> { -5., 5. }
+            : findVectorDoubleProperty(GO_Y_RANGE_PROPERTY_NAME_STR);
         if (density >= 2 && xrange.size() == 2 && yrange.size() == 2) {
             ArrayOf xData = makeGridData(density, xrange, true);
             ArrayOf yData = makeGridData(density, yrange, false);
-            ArrayOf zData = sampleContourFunction(
-                findArrayOfProperty(GO_FUNCTION_PROPERTY_NAME_STR), xData, yData);
+            ArrayOf functionValue = findArrayOfProperty(GO_FUNCTION_PROPERTY_NAME_STR);
+            ArrayOf zData = sampleContourFunction(functionValue, xData, yData);
+            const bool autoX = isAuto(GO_X_RANGE_MODE_PROPERTY_NAME_STR);
+            const bool autoY = isAuto(GO_Y_RANGE_MODE_PROPERTY_NAME_STR);
+            if (!zData.isEmpty() && resamplesCurveExtent() && (autoX || autoY)) {
+                resampleOverCurveExtent(functionValue, density, autoX, autoY, xData, yData, zData);
+            }
             if (!zData.isEmpty()) {
                 setArrayData(this, GO_X_DATA_PROPERTY_NAME_STR, xData);
                 setArrayData(this, GO_Y_DATA_PROPERTY_NAME_STR, yData);
@@ -228,9 +245,12 @@ GOFunctionContour::updateState()
     if (samplingChanged) {
         clearChanged(samplingProperties);
     }
+    // A LevelStep given by the user spaces the levels itself (see GOContour).
+    const bool manualLevelStep = hasChanged(GO_LEVEL_STEP_PROPERTY_NAME_STR)
+        || stringCheck(GO_LEVEL_STEP_MODE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_MANUAL_STR);
     bool autoLevelList
         = stringCheck(GO_LEVEL_LIST_MODE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_AUTO_STR)
-        && !hasChanged(GO_LEVEL_LIST_PROPERTY_NAME_STR);
+        && !hasChanged(GO_LEVEL_LIST_PROPERTY_NAME_STR) && !manualLevelStep;
     if (autoLevelList) {
         std::vector<double> levels
             = defaultContourLevels(findArrayOfProperty(GO_Z_DATA_PROPERTY_NAME_STR));
@@ -268,6 +288,43 @@ GOFunctionContour::getLimits()
         limits[3] = yRange[1];
     }
     return limits;
+}
+//=============================================================================
+// The zero level traced on the grids gives the extent of the curve; along each
+// automatic dimension where it is not flat, the grids are sampled again over it, with
+// the same density. The grids are kept without a curve or when that sampling fails.
+static void
+resampleOverCurveExtent(const ArrayOf& functionValue, indexType density, bool autoX, bool autoY,
+    ArrayOf& xData, ArrayOf& yData, ArrayOf& zData)
+{
+    double xMin = std::numeric_limits<double>::infinity();
+    double xMax = -xMin;
+    double yMin = xMin;
+    double yMax = -xMin;
+    for (const contourLine& line : generateContourLines(zData, 0., xData, yData, true)) {
+        for (const auto& point : line) {
+            if (std::isfinite(point.x) && std::isfinite(point.y)) {
+                xMin = std::min(xMin, point.x);
+                xMax = std::max(xMax, point.x);
+                yMin = std::min(yMin, point.y);
+                yMax = std::max(yMax, point.y);
+            }
+        }
+    }
+    const bool newX = autoX && xMin < xMax;
+    const bool newY = autoY && yMin < yMax;
+    if (!newX && !newY) {
+        return;
+    }
+    ArrayOf xGrid = newX ? makeGridData(density, { xMin, xMax }, true) : xData;
+    ArrayOf yGrid = newY ? makeGridData(density, { yMin, yMax }, false) : yData;
+    ArrayOf values = sampleContourFunction(functionValue, xGrid, yGrid);
+    if (values.isEmpty()) {
+        return;
+    }
+    xData = xGrid;
+    yData = yGrid;
+    zData = values;
 }
 //=============================================================================
 } // namespace Nelson

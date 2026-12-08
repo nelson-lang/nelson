@@ -7,6 +7,8 @@
   <syntax>
     <syntax_item>fsurf(fun)</syntax_item>
     <syntax_item>fsurf(fun, range)</syntax_item>
+    <syntax_item>fsurf(funx, funy, funz)</syntax_item>
+    <syntax_item>fsurf(funx, funy, funz, uvrange)</syntax_item>
     <syntax_item>fsurf(ax, ...)</syntax_item>
     <syntax_item>fsurf(..., propertyName, propertyValue)</syntax_item>
     <syntax_item>go = fsurf(...)</syntax_item>
@@ -15,6 +17,14 @@
     <param_input_item>
       <param_name>fun</param_name>
       <param_description>fonction évaluée sous la forme fun(X, Y).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>funx, funy, funz</param_name>
+      <param_description>fonctions evaluees sous la forme funx(U, V), funy(U, V) et funz(U, V) pour une surface parametrique.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>uvrange</param_name>
+      <param_description>intervalle a deux elements pour u et v ou [umin umax vmin vmax]; definit URange et VRange.</param_description>
     </param_input_item>
     <param_input_item>
       <param_name>range</param_name>
@@ -40,12 +50,15 @@
   <param_output>
     <param_output_item>
       <param_name>go</param_name>
-      <param_description>Un objet graphique : type functionsurface.</param_description>
+      <param_description>Un objet graphique : type functionsurface, ou type parameterizedfunctionsurface avec trois fonctions.</param_description>
     </param_output_item>
   </param_output>
   <description>
     <p><b>fsurf</b> échantillonne une fonction sur une grille rectangulaire et affiche une surface de type functionsurface. La grille est réévaluée quand <b>Function</b>, <b>XRange</b>, <b>YRange</b> ou <b>MeshDensity</b> change.</p>
     <p>Voir <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.functionsurface.properties">proprietes de functionsurface</link> pour la liste complète des propriétés.</p>
+    <p>Avec trois fonctions, <b>fsurf</b> trace la surface parametrique x = funx(u, v), y = funy(u, v), z = funz(u, v) sous la forme d'un objet parameterizedfunctionsurface, echantillonne sur une grille MeshDensity x MeshDensity couvrant <b>URange</b> et <b>VRange</b>. Changer une fonction, <b>URange</b>, <b>VRange</b> ou <b>MeshDensity</b> l'echantillonne de nouveau. Voir <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.parameterizedfunctionsurface.properties">proprietes de parameterizedfunctionsurface</link>.</p>
+    <p>Les traces de fonctions gardent des limites d&apos;axes automatiques avec la methode &apos;tight&apos; : un nouvel intervalle deplace les limites. Une extremite des limites serrees situee a moins de 1 % de l&apos;etendue de la valeur ronde suivante vers l&apos;exterieur (etendue alignee sur la puissance de dix inferieure) passe a cette valeur: sin(x)+cos(y) donne une plage z de [-2 2]. Changer MeshDensity ou l&apos;intervalle echantillonne de nouveau la fonction. Les couleurs automatiques suivent les nouvelles hauteurs.</p>
+    <p>La fonction est evaluee en double precision; les valeurs <b>XData</b>, <b>YData</b> et <b>ZData</b> stockees sont ensuite arrondies en simple precision et gardees en double: 0.098*x sur [-5 5] donne une hauteur maximale de double(single(0.49)) et des limites z de [-0.5 0.5].</p>
   </description>
   <examples>
     <example_item>
@@ -62,6 +75,9 @@ lighting gouraud;
   <see_also>
     <see_also_item>
       <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.functionsurface.properties">proprietes de functionsurface</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.parameterizedfunctionsurface.properties">proprietes de parameterizedfunctionsurface</link>
     </see_also_item>
     <see_also_item>
       <link linkend="${graphics}1_plots/7_surfaces_volumes_polygons/surf">surf</link>

@@ -17,5 +17,5 @@ asserts.isequal(ax.XLim, [-1 1]);
 asserts.isequal(ax.YLim, [-1 1]);
 asserts.isequal(h.XRangeMode, 'manual');
 asserts.isequal(h.YRangeMode, 'manual');
-asserts.isequal(size(h.ZData), [9 9]);
+asserts.isequal(size(h.ZData), [1 81]);
 %=============================================================================

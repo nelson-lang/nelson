@@ -54,6 +54,8 @@
     <p><b>fplot</b> échantillonne des fonctions sur un intervalle fini et trace le résultat comme un objet graphique de fonction. L'intervalle par défaut est [-5 5].</p>
     <p>Pour y = f(x), <b>fplot</b> retourne un objet <b>functionline</b>. Pour les courbes paramétriques, il retourne un objet <b>parameterizedfunctionline</b>.</p>
     <p>Voir <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.functionline.properties">proprietes de functionline</link> et <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.parameterizedfunctionline.properties">proprietes de parameterizedfunctionline</link> pour les listes complètes des propriétés.</p>
+    <p>Les traces de fonctions gardent des limites d&apos;axes automatiques avec la methode &apos;tight&apos; : un nouvel intervalle deplace les limites. Une extremite des limites serrees situee a moins de 1 % de l&apos;etendue de la valeur ronde suivante vers l&apos;exterieur (etendue alignee sur la puissance de dix inferieure) passe a cette valeur: sin(2x) donne [-1 1], 0.98x sur [-5 5] donne [-5 5]. Changer MeshDensity ou l&apos;intervalle echantillonne de nouveau la fonction.</p>
+    <p>Une fonction de x est echantillonnee en MeshDensity points regulierement espaces, plus un point dans chaque intervalle, un peu decale de son milieu; puis les deux intervalles autour de chaque sommet ou la courbe tourne de plus de 0,1 radian (intervalle et etendue des valeurs ramenes a 1) sont coupes en deux, jusqu&apos;a dix fois. Les parties droites gardent 2*MeshDensity-1 points, les courbures et les coins en recoivent davantage.</p>
   </description>
   <examples>
     <example_item>

@@ -15,8 +15,16 @@
 #include "GOStringAutoManualProperty.hpp"
 #include "GOStringOnOffProperty.hpp"
 #include "GOVectorTwoDoubleProperty.hpp"
+#include "Evaluator.hpp"
+#include "FunctionDef.hpp"
+#include "NelsonConfiguration.hpp"
+#include "GOPrivateFunctions.hpp"
 //=============================================================================
 namespace Nelson {
+//=============================================================================
+static void
+resampleFunctionLine(
+    GraphicsObject* object, const ArrayOfVector& functions, const std::wstring& rangeName);
 //=============================================================================
 GOFunctionLine::GOFunctionLine() : GOLineSeries()
 {
@@ -47,7 +55,65 @@ GOFunctionLine::updateState()
     if (hasChanged(GO_X_RANGE_PROPERTY_NAME_STR)) {
         toManual(GO_X_RANGE_MODE_PROPERTY_NAME_STR);
     }
+    // A new range or density samples the function again, unless the data is given too.
+    if ((hasChanged(GO_X_RANGE_PROPERTY_NAME_STR) || hasChanged(GO_MESH_DENSITY_PROPERTY_NAME_STR))
+        && !hasChanged(GO_X_DATA_PROPERTY_NAME_STR)) {
+        ArrayOfVector functions;
+        functions << findArrayOfProperty(GO_FUNCTION_PROPERTY_NAME_STR);
+        resampleFunctionLine(this, functions, GO_X_RANGE_PROPERTY_NAME_STR);
+    }
     GOLineSeries::updateState();
+    // Line series keep their changed flags: the sampling inputs are consumed here so that
+    // a later range or density change is told apart from the data given at creation.
+    clearChanged({ GO_X_RANGE_PROPERTY_NAME_STR, GO_MESH_DENSITY_PROPERTY_NAME_STR,
+        GO_X_DATA_PROPERTY_NAME_STR, GO_Y_DATA_PROPERTY_NAME_STR });
+}
+//=============================================================================
+bool
+sampleFunctionLineData(const ArrayOfVector& functions, const std::vector<double>& range,
+    double meshDensity, ArrayOf& xData, ArrayOf& yData)
+{
+    auto* eval = static_cast<Evaluator*>(NelsonConfiguration::getInstance()->getMainEvaluator());
+    FunctionDefPtr funcDef = nullptr;
+    if (range.size() != 2 || !lookupGraphicsPrivateFunction(eval, "fplotSample", funcDef)) {
+        return false;
+    }
+    try {
+        ArrayOf* cells
+            = static_cast<ArrayOf*>(ArrayOf::allocateArrayOf(NLS_CELL_ARRAY, functions.size()));
+        for (size_t k = 0; k < functions.size(); ++k) {
+            cells[k] = functions[k];
+        }
+        ArrayOfVector inputs;
+        inputs << ArrayOf(NLS_CELL_ARRAY, Dimensions(1, functions.size()), cells);
+        inputs << ArrayOf::doubleRowVector(range);
+        inputs << ArrayOf::doubleScalar(meshDensity);
+        ArrayOfVector outputs = funcDef->evaluateFunction(eval, inputs, 2);
+        if (outputs.size() < 2) {
+            return false;
+        }
+        xData = outputs[0];
+        yData = outputs[1];
+        return true;
+    } catch (...) {
+        return false;
+    }
+}
+//=============================================================================
+static void
+resampleFunctionLine(
+    GraphicsObject* object, const ArrayOfVector& functions, const std::wstring& rangeName)
+{
+    auto* densityProperty = static_cast<GOScalarPositiveIntegerValueProperty*>(
+        object->findProperty(GO_MESH_DENSITY_PROPERTY_NAME_STR));
+    ArrayOf xData;
+    ArrayOf yData;
+    if (!sampleFunctionLineData(functions, object->findVectorDoubleProperty(rangeName),
+            densityProperty->data(), xData, yData)) {
+        return;
+    }
+    object->findProperty(GO_X_DATA_PROPERTY_NAME_STR)->set(xData);
+    object->findProperty(GO_Y_DATA_PROPERTY_NAME_STR)->set(yData);
 }
 //=============================================================================
 } // namespace Nelson

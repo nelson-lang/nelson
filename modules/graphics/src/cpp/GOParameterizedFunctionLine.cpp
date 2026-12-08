@@ -8,6 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #include "GOParameterizedFunctionLine.hpp"
+#include "GOFunctionLine.hpp"
 #include "GOArrayOfProperty.hpp"
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
@@ -46,7 +47,28 @@ GOParameterizedFunctionLine::updateState()
     if (hasChanged(GO_T_RANGE_PROPERTY_NAME_STR)) {
         toManual(GO_T_RANGE_MODE_PROPERTY_NAME_STR);
     }
+    // A new range or density samples the curve again, unless the data is given too.
+    if ((hasChanged(GO_T_RANGE_PROPERTY_NAME_STR) || hasChanged(GO_MESH_DENSITY_PROPERTY_NAME_STR))
+        && !hasChanged(GO_X_DATA_PROPERTY_NAME_STR)) {
+        ArrayOfVector functions;
+        functions << findArrayOfProperty(GO_X_FUNCTION_PROPERTY_NAME_STR);
+        functions << findArrayOfProperty(GO_Y_FUNCTION_PROPERTY_NAME_STR);
+        ArrayOf xData;
+        ArrayOf yData;
+        auto* densityProperty = static_cast<GOScalarPositiveIntegerValueProperty*>(
+            findProperty(GO_MESH_DENSITY_PROPERTY_NAME_STR));
+        if (sampleFunctionLineData(functions,
+                findVectorDoubleProperty(GO_T_RANGE_PROPERTY_NAME_STR), densityProperty->data(),
+                xData, yData)) {
+            findProperty(GO_X_DATA_PROPERTY_NAME_STR)->set(xData);
+            findProperty(GO_Y_DATA_PROPERTY_NAME_STR)->set(yData);
+        }
+    }
     GOLineSeries::updateState();
+    // Line series keep their changed flags: the sampling inputs are consumed here so that
+    // a later range or density change is told apart from the data given at creation.
+    clearChanged({ GO_T_RANGE_PROPERTY_NAME_STR, GO_MESH_DENSITY_PROPERTY_NAME_STR,
+        GO_X_DATA_PROPERTY_NAME_STR, GO_Y_DATA_PROPERTY_NAME_STR });
 }
 //=============================================================================
 } // namespace Nelson

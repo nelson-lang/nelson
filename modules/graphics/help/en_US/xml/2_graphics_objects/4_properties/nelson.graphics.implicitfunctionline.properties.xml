@@ -79,7 +79,7 @@
       </tr>
       <tr>
         <td><b>DisplayName</b></td>
-        <td>sets the label used by legends and object identification.</td>
+        <td>Legend label. fplot, fplot3, fimplicit, fcontour, fsurf, fmesh and fimplicit3 set it to the TeX form of the function: names and numbers in braces, * as a space, .^(...) as ^{...}, pi as {\pi}.</td>
         <td>Type: text value. Supported values: character row vector or string scalar.</td>
       </tr>
       <tr>
@@ -189,7 +189,7 @@
       </tr>
       <tr>
         <td><b>Marker</b></td>
-        <td>sets the implicit curve marker.</td>
+        <td>draws markers along each piece of the curve, no closer than 1.6 times MarkerSize, from its first point to its last.</td>
         <td>Type: text scalar or character row vector. Supported values: marker names such as 'none', 'o', '+', '*', '.', 'x', 'square', or 'diamond'.</td>
       </tr>
       <tr>
@@ -214,7 +214,7 @@
       </tr>
       <tr>
         <td><b>MeshDensity</b></td>
-        <td>sets the number of sample points in each direction.</td>
+        <td>sets the number of sample points in each direction, for both samplings: the range first, then, along each automatic range, the extent of the curve found.</td>
         <td>Type: positive integer scalar. Supported values: integers greater than one.</td>
       </tr>
       <tr>
@@ -294,8 +294,8 @@
       </tr>
       <tr>
         <td><b>XData</b></td>
-        <td>stores sampled x-coordinates.</td>
-        <td>Type: numeric matrix. Supported values: real numeric matrix matching YData and ZData.</td>
+        <td>x-coordinates of the vertices of the curve drawn, its pieces separated by NaN. A vertex where the curve goes through a grid point is listed twice.</td>
+        <td>Type: numeric row vector. Supported values: real numeric row vector matching YData and ZData.</td>
       </tr>
       <tr>
         <td><b>XDataMode</b></td>
@@ -304,12 +304,12 @@
       </tr>
       <tr>
         <td><b>XDataSource</b></td>
-        <td>stores the x-data source expression.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text value. Supported values: character row vector or string scalar.</td>
       </tr>
       <tr>
         <td><b>XRange</b></td>
-        <td>sets the sampled x-interval.</td>
+        <td>Sampled x-interval. In 'auto' mode, the function is sampled on [-5 5], then again over the x-extent of the curve found; XRange reports that extent ([0 1] when there is no curve), and the axes limits follow it. A curve that reaches past it there (a small closed curve) is clipped.</td>
         <td>Type: two-element numeric vector. Supported values: finite increasing limits.</td>
       </tr>
       <tr>
@@ -319,13 +319,13 @@
       </tr>
       <tr>
         <td><b>XVariable</b></td>
-        <td>updates the stored object state.</td>
+        <td>names the variable of SourceTable that holds these data; without a SourceTable it has no effect.</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
         <td><b>YData</b></td>
-        <td>stores sampled y-coordinates.</td>
-        <td>Type: numeric matrix. Supported values: real numeric matrix matching XData and ZData.</td>
+        <td>y-coordinates of the vertices of the curve drawn, its pieces separated by NaN.</td>
+        <td>Type: numeric row vector. Supported values: real numeric row vector matching XData and ZData.</td>
       </tr>
       <tr>
         <td><b>YDataMode</b></td>
@@ -334,12 +334,12 @@
       </tr>
       <tr>
         <td><b>YDataSource</b></td>
-        <td>stores the y-data source expression.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text value. Supported values: character row vector or string scalar.</td>
       </tr>
       <tr>
         <td><b>YRange</b></td>
-        <td>sets the sampled y-interval.</td>
+        <td>Sampled y-interval. In 'auto' mode, the function is sampled on [-5 5], then again over the y-extent of the curve found; YRange reports that extent ([0 1] when there is no curve), and the axes limits follow it.</td>
         <td>Type: two-element numeric vector. Supported values: finite increasing limits.</td>
       </tr>
       <tr>
@@ -349,13 +349,13 @@
       </tr>
       <tr>
         <td><b>YVariable</b></td>
-        <td>updates the stored object state.</td>
+        <td>names the variable of SourceTable that holds these data; without a SourceTable it has no effect.</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
         <td><b>ZData</b></td>
-        <td>stores sampled function values.</td>
-        <td>Type: numeric matrix. Supported values: real numeric matrix matching XData and YData.</td>
+        <td>z-coordinates of the vertices of the curve drawn: zero, NaN between its pieces.</td>
+        <td>Type: numeric row vector. Supported values: real numeric row vector matching XData and YData.</td>
       </tr>
       <tr>
         <td><b>ZDataMode</b></td>
@@ -364,7 +364,7 @@
       </tr>
       <tr>
         <td><b>ZDataSource</b></td>
-        <td>stores the z-data source expression.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text value. Supported values: character row vector or string scalar.</td>
       </tr>
       <tr>
@@ -374,7 +374,7 @@
       </tr>
       <tr>
         <td><b>ZVariable</b></td>
-        <td>updates the stored object state.</td>
+        <td>names the variable of SourceTable that holds these data; without a SourceTable it has no effect.</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
     </table>

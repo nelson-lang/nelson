@@ -79,7 +79,7 @@
       </tr>
       <tr>
         <td><b>DisplayName</b></td>
-        <td>définit le libellé utilisé par les légendes et l'identification d'objet.</td>
+        <td>Libelle de legende. fplot, fplot3, fimplicit, fcontour, fsurf, fmesh et fimplicit3 le definissent a la forme TeX de la fonction : noms et nombres entre accolades, * en espace, .^(...) en ^{...}, pi en {\pi}.</td>
         <td>Type: valeur texte. Valeurs prises en charge: vecteur ligne de caractères ou string scalaire.</td>
       </tr>
       <tr>
@@ -189,7 +189,7 @@
       </tr>
       <tr>
         <td><b>Marker</b></td>
-        <td>définit le marqueur de la courbe implicite.</td>
+        <td>dessine des marqueurs le long de chaque morceau de la courbe, jamais a moins de 1,6 fois MarkerSize, du premier point au dernier.</td>
         <td>Type: texte scalaire ou vecteur ligne de caractères. Valeurs prises en charge: noms de marqueurs comme 'none', 'o', '+', '*', '.', 'x', 'square' ou 'diamond'.</td>
       </tr>
       <tr>
@@ -214,7 +214,7 @@
       </tr>
       <tr>
         <td><b>MeshDensity</b></td>
-        <td>définit le nombre de points d'échantillonnage dans chaque direction.</td>
+        <td>definit le nombre de points d'echantillonnage dans chaque direction, pour les deux echantillonnages : l'intervalle d'abord, puis, le long de chaque intervalle automatique, l'etendue de la courbe trouvee.</td>
         <td>Type: entier positif scalaire. Valeurs prises en charge: entiers supérieurs à un.</td>
       </tr>
       <tr>
@@ -294,8 +294,8 @@
       </tr>
       <tr>
         <td><b>XData</b></td>
-        <td>stocke les coordonnées x échantillonnées.</td>
-        <td>Type: matrice numérique. Valeurs prises en charge: matrice numérique réelle compatible avec YData et ZData.</td>
+        <td>coordonnees x des sommets de la courbe tracee, ses morceaux separes par NaN. Un sommet ou la courbe passe par un point de la grille figure deux fois.</td>
+        <td>Type: vecteur ligne numerique. Valeurs prises en charge: vecteur ligne numerique reel compatible avec YData et ZData.</td>
       </tr>
       <tr>
         <td><b>XDataMode</b></td>
@@ -304,12 +304,12 @@
       </tr>
       <tr>
         <td><b>XDataSource</b></td>
-        <td>stocke l'expression source des données x.</td>
+        <td>stocke l'expression de l'espace de travail des donnees; conservee pour compatibilite, elle est sans effet (la liaison de donnees n'est pas prise en charge).</td>
         <td>Type: valeur texte. Valeurs prises en charge: vecteur ligne de caractères ou string scalaire.</td>
       </tr>
       <tr>
         <td><b>XRange</b></td>
-        <td>définit l'intervalle x échantillonne.</td>
+        <td>Intervalle x echantillonne. En mode 'auto', la fonction est echantillonnee sur [-5 5], puis de nouveau sur l'etendue en x de la courbe trouvee ; XRange donne cette etendue ([0 1] sans courbe) et les limites des axes la suivent. Une courbe qui la depasse alors (une petite courbe fermee) est coupee.</td>
         <td>Type: vecteur numérique à deux éléments. Valeurs prises en charge: limites finies croissantes.</td>
       </tr>
       <tr>
@@ -319,13 +319,13 @@
       </tr>
       <tr>
         <td><b>XVariable</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>nomme la variable de SourceTable qui porte ces donnees; sans SourceTable elle est sans effet.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
         <td><b>YData</b></td>
-        <td>stocke les coordonnées y échantillonnées.</td>
-        <td>Type: matrice numérique. Valeurs prises en charge: matrice numérique réelle compatible avec XData et ZData.</td>
+        <td>coordonnees y des sommets de la courbe tracee, ses morceaux separes par NaN.</td>
+        <td>Type: vecteur ligne numerique. Valeurs prises en charge: vecteur ligne numerique reel compatible avec XData et ZData.</td>
       </tr>
       <tr>
         <td><b>YDataMode</b></td>
@@ -334,12 +334,12 @@
       </tr>
       <tr>
         <td><b>YDataSource</b></td>
-        <td>stocke l'expression source des données y.</td>
+        <td>stocke l'expression de l'espace de travail des donnees; conservee pour compatibilite, elle est sans effet (la liaison de donnees n'est pas prise en charge).</td>
         <td>Type: valeur texte. Valeurs prises en charge: vecteur ligne de caractères ou string scalaire.</td>
       </tr>
       <tr>
         <td><b>YRange</b></td>
-        <td>définit l'intervalle y échantillonne.</td>
+        <td>Intervalle y echantillonne. En mode 'auto', la fonction est echantillonnee sur [-5 5], puis de nouveau sur l'etendue en y de la courbe trouvee ; YRange donne cette etendue ([0 1] sans courbe) et les limites des axes la suivent.</td>
         <td>Type: vecteur numérique à deux éléments. Valeurs prises en charge: limites finies croissantes.</td>
       </tr>
       <tr>
@@ -349,13 +349,13 @@
       </tr>
       <tr>
         <td><b>YVariable</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>nomme la variable de SourceTable qui porte ces donnees; sans SourceTable elle est sans effet.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
         <td><b>ZData</b></td>
-        <td>stocke les valeurs de fonction échantillonnées.</td>
-        <td>Type: matrice numérique. Valeurs prises en charge: matrice numérique réelle compatible avec XData et YData.</td>
+        <td>coordonnees z des sommets de la courbe tracee : zero, NaN entre ses morceaux.</td>
+        <td>Type: vecteur ligne numerique. Valeurs prises en charge: vecteur ligne numerique reel compatible avec XData et YData.</td>
       </tr>
       <tr>
         <td><b>ZDataMode</b></td>
@@ -364,7 +364,7 @@
       </tr>
       <tr>
         <td><b>ZDataSource</b></td>
-        <td>stocke l'expression source des données z.</td>
+        <td>stocke l'expression de l'espace de travail des donnees; conservee pour compatibilite, elle est sans effet (la liaison de donnees n'est pas prise en charge).</td>
         <td>Type: valeur texte. Valeurs prises en charge: vecteur ligne de caractères ou string scalaire.</td>
       </tr>
       <tr>
@@ -374,7 +374,7 @@
       </tr>
       <tr>
         <td><b>ZVariable</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>nomme la variable de SourceTable qui porte ces donnees; sans SourceTable elle est sans effet.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
     </table>

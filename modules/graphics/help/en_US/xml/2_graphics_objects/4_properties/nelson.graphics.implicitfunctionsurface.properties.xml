@@ -74,7 +74,7 @@
       </tr>
       <tr>
         <td><b>CDataSource</b></td>
-        <td>updates the stored object state.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
@@ -114,7 +114,7 @@
       </tr>
       <tr>
         <td><b>DisplayName</b></td>
-        <td>updates the label used by legend entries and object identification.</td>
+        <td>Legend label. fplot, fplot3, fimplicit, fcontour, fsurf, fmesh and fimplicit3 set it to the TeX form of the function: names and numbers in braces, * as a space, .^(...) as ^{...}, pi as {\pi}.</td>
         <td>Type: text value. Supported values: character row vector or string scalar.</td>
       </tr>
       <tr>
@@ -239,7 +239,7 @@
       </tr>
       <tr>
         <td><b>MaxRenderedResolution</b></td>
-        <td>updates the stored object state.</td>
+        <td>kept for compatibility; it has no effect: the data is drawn at full resolution.</td>
         <td>Type: integer scalar or numeric vector. Supported values: finite integer value, finite numeric value, or vector required by the property.</td>
       </tr>
       <tr>
@@ -339,7 +339,7 @@
       </tr>
       <tr>
         <td><b>XDataSource</b></td>
-        <td>updates the stored object state.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
@@ -364,7 +364,7 @@
       </tr>
       <tr>
         <td><b>YDataSource</b></td>
-        <td>updates the stored object state.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
@@ -384,7 +384,7 @@
       </tr>
       <tr>
         <td><b>ZDataSource</b></td>
-        <td>updates the stored object state.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>

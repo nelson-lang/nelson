@@ -74,7 +74,7 @@
       </tr>
       <tr>
         <td><b>CDataSource</b></td>
-        <td>updates the stored object state.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
@@ -114,7 +114,7 @@
       </tr>
       <tr>
         <td><b>DisplayName</b></td>
-        <td>updates the label used by legend entries and object identification.</td>
+        <td>Legend label. fplot, fplot3, fimplicit, fcontour, fsurf, fmesh and fimplicit3 set it to the TeX form of the function: names and numbers in braces, * as a space, .^(...) as ^{...}, pi as {\pi}.</td>
         <td>Type: text value. Supported values: character row vector or string scalar.</td>
       </tr>
       <tr>
@@ -194,7 +194,7 @@
       </tr>
       <tr>
         <td><b>Marker</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
+        <td>draws a marker at each grid vertex.</td>
         <td>Type: text scalar or character row vector. Supported values: 'o', '+', '*', '.', 'x', '_', '|', 'square', 'diamond', '^', 'v', '&gt;', '&lt;', 'pentagram', 'hexagram', 'none'.</td>
       </tr>
       <tr>
@@ -214,7 +214,7 @@
       </tr>
       <tr>
         <td><b>MaxRenderedResolution</b></td>
-        <td>updates the stored object state.</td>
+        <td>kept for compatibility; it has no effect: the data is drawn at full resolution.</td>
         <td>Type: integer scalar or numeric vector. Supported values: finite integer value, finite numeric value, or vector required by the property.</td>
       </tr>
       <tr>
@@ -299,8 +299,8 @@
       </tr>
       <tr>
         <td><b>XData</b></td>
-        <td>replaces data and recomputes automatic limits that depend on it.</td>
-        <td>Type: numeric, logical, categorical, string, vector, matrix, or table-derived data. Supported values: [] or data with dimensions compatible with the rendered object.</td>
+        <td>Nelson computes it on the sample grid; get returns the vertices as one row.</td>
+        <td>Type: numeric row vector. Supported values: the sampled vertices listed column by column, y varying fastest (MeshDensity^2 values).</td>
       </tr>
       <tr>
         <td><b>XDataMode</b></td>
@@ -309,12 +309,12 @@
       </tr>
       <tr>
         <td><b>XDataSource</b></td>
-        <td>updates the stored object state.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
         <td><b>XRange</b></td>
-        <td>changes the sampling range and resamples the function surface.</td>
+        <td>sets the x sampling interval; a new interval samples the function again, colors included, and the automatic axes limits follow it.</td>
         <td>Type: two-element numeric vector. Supported values: finite increasing vector [min max].</td>
       </tr>
       <tr>
@@ -324,8 +324,8 @@
       </tr>
       <tr>
         <td><b>YData</b></td>
-        <td>replaces data and recomputes automatic limits that depend on it.</td>
-        <td>Type: numeric, logical, categorical, string, vector, matrix, or table-derived data. Supported values: [] or data with dimensions compatible with the rendered object.</td>
+        <td>Nelson computes it on the sample grid; get returns the vertices as one row.</td>
+        <td>Type: numeric row vector. Supported values: the sampled vertices listed column by column, y varying fastest (MeshDensity^2 values).</td>
       </tr>
       <tr>
         <td><b>YDataMode</b></td>
@@ -334,7 +334,7 @@
       </tr>
       <tr>
         <td><b>YDataSource</b></td>
-        <td>updates the stored object state.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
@@ -349,12 +349,12 @@
       </tr>
       <tr>
         <td><b>ZData</b></td>
-        <td>replaces data and recomputes automatic limits that depend on it.</td>
-        <td>Type: numeric, logical, categorical, string, vector, matrix, or table-derived data. Supported values: [] or data with dimensions compatible with the rendered object.</td>
+        <td>Nelson computes it on the sample grid; get returns the vertices as one row.</td>
+        <td>Type: numeric row vector. Supported values: the sampled vertices listed column by column, y varying fastest (MeshDensity^2 values).</td>
       </tr>
       <tr>
         <td><b>ZDataSource</b></td>
-        <td>updates the stored object state.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
     </table>

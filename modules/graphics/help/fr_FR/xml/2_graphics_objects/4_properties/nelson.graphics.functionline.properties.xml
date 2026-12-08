@@ -84,7 +84,7 @@
       </tr>
       <tr>
         <td><b>DisplayName</b></td>
-        <td>définit le libellé de légende.</td>
+        <td>Libelle de legende. fplot, fplot3, fimplicit, fcontour, fsurf, fmesh et fimplicit3 le definissent a la forme TeX de la fonction : noms et nombres entre accolades, * en espace, .^(...) en ^{...}, pi en {\pi}.</td>
         <td>Type: valeur texte. Valeurs prises en charge: vecteur ligne de caractères ou chaîne scalaire.</td>
       </tr>
       <tr>
@@ -159,7 +159,7 @@
       </tr>
       <tr>
         <td><b>MeshDensity</b></td>
-        <td>contrôle la densité d'échantillonnage.</td>
+        <td>definit la densite d'echantillonnage ; une nouvelle valeur echantillonne de nouveau la fonction.</td>
         <td>Type: entier positif scalaire. Valeurs prises en charge: entier supérieur à 1.</td>
       </tr>
       <tr>
@@ -184,12 +184,12 @@
       </tr>
       <tr>
         <td><b>RDataSource</b></td>
-        <td>stocke le texte source radial.</td>
+        <td>stocke l'expression de l'espace de travail des donnees; conservee pour compatibilite, elle est sans effet (la liaison de donnees n'est pas prise en charge).</td>
         <td>Type: valeur texte. Valeurs prises en charge: texte vide ou nom de variable.</td>
       </tr>
       <tr>
         <td><b>RVariable</b></td>
-        <td>stocke le texte de variable radiale.</td>
+        <td>stocke le texte de variable radiale. Sans SourceTable elle est sans effet.</td>
         <td>Type: valeur texte. Valeurs prises en charge: texte vide ou nom de variable.</td>
       </tr>
       <tr>
@@ -209,7 +209,7 @@
       </tr>
       <tr>
         <td><b>ShowPoles</b></td>
-        <td>active le trace des asymptotes verticales aux pôles détectés.</td>
+        <td>conservee pour compatibilite; elle est sans effet: aucune asymptote n'est dessinee aux poles.</td>
         <td>Type: valeur logique on/off. Valeurs prises en charge: 'on', 'off'.</td>
       </tr>
       <tr>
@@ -234,12 +234,12 @@
       </tr>
       <tr>
         <td><b>ThetaDataSource</b></td>
-        <td>stocke le texte source angulaire.</td>
+        <td>stocke l'expression de l'espace de travail des donnees; conservee pour compatibilite, elle est sans effet (la liaison de donnees n'est pas prise en charge).</td>
         <td>Type: valeur texte. Valeurs prises en charge: texte vide ou nom de variable.</td>
       </tr>
       <tr>
         <td><b>ThetaVariable</b></td>
-        <td>stocke le texte de variable angulaire.</td>
+        <td>stocke le texte de variable angulaire. Sans SourceTable elle est sans effet.</td>
         <td>Type: valeur texte. Valeurs prises en charge: texte vide ou nom de variable.</td>
       </tr>
       <tr>
@@ -269,12 +269,12 @@
       </tr>
       <tr>
         <td><b>XDataSource</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>stocke l'expression de l'espace de travail des donnees; conservee pour compatibilite, elle est sans effet (la liaison de donnees n'est pas prise en charge).</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
         <td><b>XRange</b></td>
-        <td>définit l'intervalle d'échantillonnage x.</td>
+        <td>definit l'intervalle d'echantillonnage ; un nouvel intervalle echantillonne de nouveau la fonction et les limites automatiques des axes le suivent.</td>
         <td>Type: vecteur ligne numérique à deux éléments. Valeurs prises en charge: intervalle fini croissant [xmin xmax].</td>
       </tr>
       <tr>
@@ -284,7 +284,7 @@
       </tr>
       <tr>
         <td><b>XVariable</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>nomme la variable de SourceTable qui porte ces donnees; sans SourceTable elle est sans effet.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
@@ -299,12 +299,12 @@
       </tr>
       <tr>
         <td><b>YDataSource</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>stocke l'expression de l'espace de travail des donnees; conservee pour compatibilite, elle est sans effet (la liaison de donnees n'est pas prise en charge).</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
         <td><b>YVariable</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>nomme la variable de SourceTable qui porte ces donnees; sans SourceTable elle est sans effet.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
@@ -319,12 +319,12 @@
       </tr>
       <tr>
         <td><b>ZDataSource</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>stocke l'expression de l'espace de travail des donnees; conservee pour compatibilite, elle est sans effet (la liaison de donnees n'est pas prise en charge).</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
         <td><b>ZVariable</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>nomme la variable de SourceTable qui porte ces donnees; sans SourceTable elle est sans effet.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
     </table>

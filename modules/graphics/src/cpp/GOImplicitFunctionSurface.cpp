@@ -9,6 +9,7 @@
 //=============================================================================
 #include "GOImplicitFunctionSurface.hpp"
 #include "GOArrayOfProperty.hpp"
+#include "GOChartDecorators.hpp"
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
 #include "GOScalarPositiveIntegerValueProperty.hpp"
@@ -29,6 +30,10 @@ GOImplicitFunctionSurface::GOImplicitFunctionSurface() : GOPatch()
     registerProperty(new GOAutoManualProperty, GO_Y_RANGE_MODE_PROPERTY_NAME_STR);
     registerProperty(new GOTwoVectorProperty, GO_Z_RANGE_PROPERTY_NAME_STR);
     registerProperty(new GOAutoManualProperty, GO_Z_RANGE_MODE_PROPERTY_NAME_STR);
+    if (!haveProperty(GO_DATA_TIP_TEMPLATE_PROPERTY_NAME_STR)) {
+        registerProperty(new GOLazyDecoratorProperty(GODecoratorKind::DataTipTemplate),
+            GO_DATA_TIP_TEMPLATE_PROPERTY_NAME_STR, false);
+    }
     setScalarPositiveIntegerValueDefault(GO_MESH_DENSITY_PROPERTY_NAME_STR, 35);
     setTwoVectorDefault(GO_X_RANGE_PROPERTY_NAME_STR, -5, 5);
     setStringDefault(GO_X_RANGE_MODE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_AUTO_STR);

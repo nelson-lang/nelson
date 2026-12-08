@@ -20,7 +20,10 @@ asserts.isequal(h.Type, 'functionline');
 asserts.isequal(h.XRange, [0 pi]);
 asserts.isequal(h.XRangeMode, 'manual');
 asserts.isequal(h.MeshDensity, 23);
-asserts.isequal(size(h.XData), [1 57]);
+% MeshDensity points, one point inside each interval, then halving where the curve turns
+asserts.isequal(size(h.XData, 1), 1);
+asserts.istrue(numel(h.XData) > 45);
+asserts.isapprox(max(h.YData), 1, 1e-4);
 asserts.isapprox(h.XData(1), 0, 1e-12);
 asserts.isapprox(h.XData(end), pi, 1e-12);
 asserts.isequal(h.Color, [1 0 0]);

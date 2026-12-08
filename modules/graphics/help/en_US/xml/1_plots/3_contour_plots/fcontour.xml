@@ -16,6 +16,7 @@
   <description>
     <p><b>fcontour</b> samples <b>fun(x,y)</b> on a regular grid and displays contour lines as a <b>functioncontour</b> graphics object.</p>
     <p>See <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.functioncontour.properties">functioncontour properties</link> for the complete property list.</p>
+    <p>The function plots keep automatic axes limits with the &apos;tight&apos; limit method: a new range moves the limits. Setting MeshDensity or the range samples the function again. With a LevelStep, the levels are the multiples of the step above the data minimum and the color limits span them.</p>
   </description>
   <examples>
     <example_item>

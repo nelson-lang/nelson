@@ -9,6 +9,7 @@
 //=============================================================================
 #include "__functionline__Builtin.hpp"
 #include "GOHelpers.hpp"
+#include "GOPropertyNames.hpp"
 #include "GOConstructorHelpers.hpp"
 #include "GOFunctionLine.hpp"
 //=============================================================================
@@ -20,7 +21,8 @@ ArrayOfVector
 __functionline__Builtin(int nLhs, const ArrayOfVector& argIn)
 {
     ArrayOfVector retval;
-    retval << graphicsObjectHandle(GOCommonConstructorHelper(new GOFunctionLine, argIn));
+    retval << graphicsObjectHandle(GOCommonConstructorHelper(new GOFunctionLine, argIn,
+        { GO_X_DATA_PROPERTY_NAME_STR, GO_Y_DATA_PROPERTY_NAME_STR, GO_Z_DATA_PROPERTY_NAME_STR }));
     return retval;
 }
 //=============================================================================

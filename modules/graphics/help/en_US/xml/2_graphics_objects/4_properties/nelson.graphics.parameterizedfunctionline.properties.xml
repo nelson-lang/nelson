@@ -84,7 +84,7 @@
       </tr>
       <tr>
         <td><b>DisplayName</b></td>
-        <td>sets the legend label.</td>
+        <td>Legend label. fplot, fplot3, fimplicit, fcontour, fsurf, fmesh and fimplicit3 set it to the TeX form of the function: names and numbers in braces, * as a space, .^(...) as ^{...}, pi as {\pi}.</td>
         <td>Type: text value. Supported values: character row vector or string scalar.</td>
       </tr>
       <tr>
@@ -154,7 +154,7 @@
       </tr>
       <tr>
         <td><b>MeshDensity</b></td>
-        <td>controls function sampling density.</td>
+        <td>sets the sampling density; a new value samples the function again.</td>
         <td>Type: positive integer scalar. Supported values: integer greater than 1.</td>
       </tr>
       <tr>
@@ -179,12 +179,12 @@
       </tr>
       <tr>
         <td><b>RDataSource</b></td>
-        <td>stores radius data source text.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text value. Supported values: empty text or variable name.</td>
       </tr>
       <tr>
         <td><b>RVariable</b></td>
-        <td>stores radius variable text.</td>
+        <td>stores radius variable text. Without a SourceTable it has no effect.</td>
         <td>Type: text value. Supported values: empty text or variable name.</td>
       </tr>
       <tr>
@@ -209,7 +209,7 @@
       </tr>
       <tr>
         <td><b>TRange</b></td>
-        <td>sets the parameter sampling interval.</td>
+        <td>sets the parameter interval; a new interval samples the curve again.</td>
         <td>Type: two-element numeric row vector. Supported values: increasing finite interval [tmin tmax].</td>
       </tr>
       <tr>
@@ -234,12 +234,12 @@
       </tr>
       <tr>
         <td><b>ThetaDataSource</b></td>
-        <td>stores angle data source text.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text value. Supported values: empty text or variable name.</td>
       </tr>
       <tr>
         <td><b>ThetaVariable</b></td>
-        <td>stores angle variable text.</td>
+        <td>stores angle variable text. Without a SourceTable it has no effect.</td>
         <td>Type: text value. Supported values: empty text or variable name.</td>
       </tr>
       <tr>
@@ -269,7 +269,7 @@
       </tr>
       <tr>
         <td><b>XDataSource</b></td>
-        <td>updates the stored object state.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
@@ -279,7 +279,7 @@
       </tr>
       <tr>
         <td><b>XVariable</b></td>
-        <td>updates the stored object state.</td>
+        <td>names the variable of SourceTable that holds these data; without a SourceTable it has no effect.</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
@@ -294,7 +294,7 @@
       </tr>
       <tr>
         <td><b>YDataSource</b></td>
-        <td>updates the stored object state.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
@@ -304,7 +304,7 @@
       </tr>
       <tr>
         <td><b>YVariable</b></td>
-        <td>updates the stored object state.</td>
+        <td>names the variable of SourceTable that holds these data; without a SourceTable it has no effect.</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
@@ -319,7 +319,7 @@
       </tr>
       <tr>
         <td><b>ZDataSource</b></td>
-        <td>updates the stored object state.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
@@ -329,7 +329,7 @@
       </tr>
       <tr>
         <td><b>ZVariable</b></td>
-        <td>updates the stored object state.</td>
+        <td>names the variable of SourceTable that holds these data; without a SourceTable it has no effect.</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
     </table>
