@@ -6,8 +6,8 @@
   <short_description>Déplace la position et la cible de la caméra.</short_description>
   <syntax>
     <syntax_item>camdolly(dx, dy, dz)</syntax_item>
-    <syntax_item>camdolly(dx, dy, dz, coordsys)</syntax_item>
-    <syntax_item>camdolly(dx, dy, dz, coordsys, units)</syntax_item>
+    <syntax_item>camdolly(dx, dy, dz, targetmode)</syntax_item>
+    <syntax_item>camdolly(dx, dy, dz, targetmode, coordsys)</syntax_item>
     <syntax_item>camdolly(ax, ...)</syntax_item>
   </syntax>
   <param_input>
@@ -17,20 +17,24 @@
     </param_input_item>
     <param_input_item>
       <param_name>dx, dy, dz</param_name>
-      <param_description>Le déplacement le long de chaque axe du système de coordonnées choisi.</param_description>
+      <param_description>Le déplacement : vers la droite, vers le haut et le long de la direction de visée pour 'camera' et 'pixels', le long des axes x, y et z pour 'data'.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>targetmode</param_name>
+      <param_description>'movetarget' (par défaut) : la position et la cible de la caméra se déplacent ensemble. 'fixtarget' : seule la position se déplace, la caméra continue de viser la cible.</param_description>
     </param_input_item>
     <param_input_item>
       <param_name>coordsys</param_name>
-      <param_description>'camera' (par défaut : dx vers la droite, dy vers le haut, dz le long de la direction de visée) ou 'data' (axes du monde).</param_description>
-    </param_input_item>
-    <param_input_item>
-      <param_name>units</param_name>
-      <param_description>'normalized' (par défaut : relatif à la distance caméra-cible) ou 'data'.</param_description>
+      <param_description>'camera' (par défaut) : dx et dy sont des fractions de la demi-hauteur de la vue au niveau de la cible et dz une fraction de la distance à la cible, mesurées dans les axes mis à l'échelle par DataAspectRatio. 'pixels' : dx et dy sont des pixels des axes, dz comme pour 'camera'. 'data' : dx, dy et dz sont en unités de données.</param_description>
     </param_input_item>
   </param_input>
   <description>
-    <p><b>camdolly</b> déplace la position et la cible de la caméra de la même
-    quantité, faisant glisser la vue à travers la scène.</p>
+    <p><b>camdolly</b> déplace la position de la caméra et, par défaut, sa cible
+    de la même quantité, faisant glisser la vue à travers la scène.</p>
+    <p>Avec <b>'fixtarget'</b>, la caméra continue de viser la même cible : un
+    <b>dz</b> positif la rapproche de la cible (0.5 divise la distance par deux).</p>
+    <p><b>CameraPosition</b>, <b>CameraUpVector</b> et, avec <b>'movetarget'</b>,
+    <b>CameraTarget</b> passent en mode manuel.</p>
   </description>
   <used_function />
   <bibliography />

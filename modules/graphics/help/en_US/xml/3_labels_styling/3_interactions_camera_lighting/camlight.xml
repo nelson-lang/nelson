@@ -10,10 +10,40 @@
     <syntax_item>camlight('left')</syntax_item>
     <syntax_item>camlight('right')</syntax_item>
     <syntax_item>camlight(az, el)</syntax_item>
+    <syntax_item>camlight(..., style)</syntax_item>
+    <syntax_item>camlight(ax, ...)</syntax_item>
+    <syntax_item>camlight(go, ...)</syntax_item>
     <syntax_item>go = camlight(...)</syntax_item>
   </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>ax</param_name>
+      <param_description>an axes.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>go</param_name>
+      <param_description>an existing light to move.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>az, el</param_name>
+      <param_description>azimuth and elevation offsets in degrees from the camera.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>style</param_name>
+      <param_description>'local' (default) or 'infinite'.</param_description>
+    </param_input_item>
+  </param_input>
   <description>
-    <p><b>camlight</b> creates or repositions an infinite light using the current axes camera or a relative angular position.</p>
+    <p><b>camlight</b> creates or moves a light placed relative to the camera.</p>
+    <p>The camera position is turned about the camera target, in the axes scaled
+    by <b>DataAspectRatio</b>: first by <b>el</b> degrees about the camera right
+    axis, then by <b>az</b> degrees about the camera up axis. <b>'right'</b>
+    (the default) is <b>camlight(30, 30)</b>, <b>'left'</b> is
+    <b>camlight(-30, 30)</b> and <b>'headlight'</b> sits at the camera
+    position.</p>
+    <p>The light is <b>'local'</b> by default and sits at the turned position.
+    With the style <b>'infinite'</b> its <b>Position</b> is the unit direction
+    from the target to that position.</p>
   </description>
   <examples>
     <example_item>

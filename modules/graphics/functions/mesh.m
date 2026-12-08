@@ -32,7 +32,7 @@ function varargout = mesh(varargin)
   % soon as a name/value pair is given. The defaults come before the caller
   % properties so that a property set by the caller wins over the mesh default.
   args = [dataArguments, defaultProperties, propertiesList];
-  h = surface(go, args{:});
+  h = surfaceCreate(go, args{:});
 
   % Adding to a group leaves the axes untouched: newplot did not start it anew,
   % so the 3-D framing is not applied either.

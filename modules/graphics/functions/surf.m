@@ -49,7 +49,7 @@ function varargout = surf(varargin)
   end
   nextplot = ax.NextPlot;
 
-  h = surface(inputArguments{:});
+  h = surfaceCreate(inputArguments{:});
 
   if strcmp(nextplot, 'replaceall') || strcmp(nextplot, 'replace')
     view(ax, 3);

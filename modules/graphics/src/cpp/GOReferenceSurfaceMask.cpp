@@ -7,9 +7,13 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+#include <algorithm>
+#include <utility>
+#include <vector>
 #include "GOReferenceSurfaceMask.hpp"
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
+#include "StringHelpers.hpp"
 //=============================================================================
 namespace Nelson {
 //=============================================================================
@@ -71,7 +75,8 @@ referenceSurfaceHiddenProperties(const std::wstring& type)
                   GO_Z_DATA_SOURCE_PROPERTY_NAME_STR, GO_Z_LOCATION_PROPERTY_NAME_STR };
         return &hidden;
     }
-    if (type == GO_PROPERTY_VALUE_FUNCTION_SURFACE_STR) {
+    if (type == GO_PROPERTY_VALUE_FUNCTION_SURFACE_STR
+        || type == GO_PROPERTY_VALUE_PARAMETERIZED_FUNCTION_SURFACE_STR) {
         static const wstringVector hidden
             = { GO_ALIGN_VERTEX_CENTERS_PROPERTY_NAME_STR, GO_ALPHA_DATA_PROPERTY_NAME_STR,
                   GO_ALPHA_DATA_MAPPING_PROPERTY_NAME_STR, GO_BACK_FACE_LIGHTING_PROPERTY_NAME_STR,
@@ -193,7 +198,9 @@ referenceSurfaceHiddenProperties(const std::wstring& type)
         || type == GO_PROPERTY_VALUE_UISPINNER_STR || type == GO_PROPERTY_VALUE_UISWITCH_STR
         || type == GO_PROPERTY_VALUE_UIROCKERSWITCH_STR
         || type == GO_PROPERTY_VALUE_UITOGGLESWITCH_STR || type == GO_PROPERTY_VALUE_UITEXTAREA_STR
-        || type == GO_PROPERTY_VALUE_UITREE_STR) {
+        || type == GO_PROPERTY_VALUE_UITREE_STR || type == GO_PROPERTY_VALUE_UIIMAGE_STR
+        || type == GO_PROPERTY_VALUE_UIHYPERLINK_STR
+        || type == GO_PROPERTY_VALUE_UICOLORPICKER_STR) {
         static const wstringVector hidden = { GO_UNITS_PROPERTY_NAME_STR };
         return &hidden;
     }
@@ -226,6 +233,68 @@ referenceSurfaceHiddenProperties(const std::wstring& type)
         return &hidden;
     }
     return nullptr;
+}
+//=============================================================================
+bool
+isInternalHiddenProperty(const std::wstring& name)
+{
+    static const wstringVector internal = { GO_BAR_BASE_DATA_PROPERTY_NAME_STR,
+        GO_CALLBACK_PROPERTY_NAME_STR, GO_CHART_PANEL_PROPERTY_NAME_STR,
+        GO_CHILDREN_PROPERTY_NAME_STR, GO_COMMAND_WINDOW_SIZE_PROPERTY_NAME_STR,
+        GO_COORDINATE_RULER_LENGTH_PROPERTY_NAME_STR, GO_DEFAULT_FIGURE_ALPHAMAP_PROPERTY_NAME_STR,
+        GO_DEFAULT_FIGURE_COLORMAP_PROPERTY_NAME_STR, GO_DEVICE_PIXEL_RATIO_PROPERTY_NAME_STR,
+        GO_DRAW_LATER_PROPERTY_NAME_STR, GO_FORMAT_PROPERTY_NAME_STR,
+        GO_LEGEND_ROOM_PROPERTY_NAME_STR, GO_FORMAT_SPACING_PROPERTY_NAME_STR,
+        GO_PEER_INDEX_PROPERTY_NAME_STR, GO_POLAR_AXES_PROPERTY_NAME_STR,
+        GO_SCROLLABLE_VIEWPORT_LOCATION_MODE_PROPERTY_NAME_STR,
+        GO_X_AXIS_DURATION_UNIT_PROPERTY_NAME_STR, GO_X_AXIS_SCALE_KIND_PROPERTY_NAME_STR,
+        GO_Y_AXIS_DURATION_UNIT_PROPERTY_NAME_STR, GO_Y_AXIS_SCALE_KIND_PROPERTY_NAME_STR,
+        GO_YY_AXIS_PROPERTY_NAME_STR, GO_Z_AXIS_DURATION_UNIT_PROPERTY_NAME_STR,
+        GO_Z_AXIS_SCALE_KIND_PROPERTY_NAME_STR };
+    return std::any_of(internal.begin(), internal.end(),
+        [&name](const std::wstring& element) { return StringHelpers::iequals(element, name); });
+}
+//=============================================================================
+bool
+isReferenceHiddenProperty(const std::wstring& type, const std::wstring& name)
+{
+    static const std::vector<std::pair<std::wstring, wstringVector>> hidden = {
+        { GO_PROPERTY_VALUE_FIGURE_STR, { GO_SELECTION_HIGHLIGHT_PROPERTY_NAME_STR } },
+        { GO_PROPERTY_VALUE_AXES_STR, { GO_POSITION_MODE_PROPERTY_NAME_STR } },
+        { GO_PROPERTY_VALUE_POLAR_AXES_STR,
+            { GO_AMBIENT_LIGHT_COLOR_PROPERTY_NAME_STR, GO_CLIPPING_STYLE_PROPERTY_NAME_STR,
+                GO_POSITION_MODE_PROPERTY_NAME_STR, GO_VIEW_PROPERTY_NAME_STR } },
+        { GO_PROPERTY_VALUE_LINE_STR,
+            { GO_X_DATA_MODE_PROPERTY_NAME_STR, GO_Y_DATA_MODE_PROPERTY_NAME_STR,
+                GO_Z_DATA_MODE_PROPERTY_NAME_STR } },
+        { GO_PROPERTY_VALUE_PATCH_STR,
+            { GO_X_DATA_MODE_PROPERTY_NAME_STR, GO_Y_DATA_MODE_PROPERTY_NAME_STR } },
+        { GO_PROPERTY_VALUE_SCATTER_STR,
+            { GO_X_JITTER_WIDTH_MODE_PROPERTY_NAME_STR, GO_Y_JITTER_WIDTH_MODE_PROPERTY_NAME_STR,
+                GO_Z_JITTER_WIDTH_MODE_PROPERTY_NAME_STR } },
+        { GO_PROPERTY_VALUE_AREA_STR,
+            { GO_C_DATA_PROPERTY_NAME_STR, GO_C_DATA_MAPPING_PROPERTY_NAME_STR,
+                GO_C_DATA_MODE_PROPERTY_NAME_STR, GO_Y_DATA_MODE_PROPERTY_NAME_STR } },
+        { GO_PROPERTY_VALUE_LEGEND_STR,
+            { GO_FONT_SIZE_MODE_PROPERTY_NAME_STR, GO_ITEM_TOKEN_SIZE_PROPERTY_NAME_STR } },
+        { GO_PROPERTY_VALUE_COLORBAR_STR, { GO_FONT_SIZE_MODE_PROPERTY_NAME_STR } },
+        { GO_PROPERTY_VALUE_UIBUTTONGROUP_STR, { GO_SELECTED_PROPERTY_NAME_STR } },
+        { GO_PROPERTY_VALUE_CONTOUR_STR,
+            { GO_FILL_PROPERTY_NAME_STR, GO_LINE_COLOR_PROPERTY_NAME_STR } },
+        { GO_PROPERTY_VALUE_BUBBLE_CHART_STR,
+            { GO_X_JITTER_WIDTH_MODE_PROPERTY_NAME_STR, GO_Y_JITTER_WIDTH_MODE_PROPERTY_NAME_STR,
+                GO_Z_JITTER_WIDTH_MODE_PROPERTY_NAME_STR } },
+        { GO_PROPERTY_VALUE_HEATMAP_STR, { GO_TYPE_PROPERTY_NAME_STR } },
+    };
+    for (const auto& entry : hidden) {
+        if (entry.first == type) {
+            return std::any_of(
+                entry.second.begin(), entry.second.end(), [&name](const std::wstring& element) {
+                    return StringHelpers::iequals(element, name);
+                });
+        }
+    }
+    return false;
 }
 //=============================================================================
 } // namespace Nelson

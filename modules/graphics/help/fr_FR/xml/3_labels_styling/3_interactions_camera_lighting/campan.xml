@@ -7,6 +7,7 @@
   <syntax>
     <syntax_item>campan(dtheta, dphi)</syntax_item>
     <syntax_item>campan(dtheta, dphi, coordsys)</syntax_item>
+    <syntax_item>campan(dtheta, dphi, 'data', direction)</syntax_item>
     <syntax_item>campan(ax, ...)</syntax_item>
   </syntax>
   <param_input>
@@ -24,13 +25,21 @@
     </param_input_item>
     <param_input_item>
       <param_name>coordsys</param_name>
-      <param_description>'data' (par défaut, rotation horizontale autour de l'axe z) ou 'camera' (rotation horizontale autour du vecteur vertical de la caméra).</param_description>
+      <param_description>'data' (par défaut) : la rotation horizontale se fait autour de la direction. 'camera' : autour du vecteur haut de la caméra.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>direction</param_name>
+      <param_description>Avec 'data', l'axe de la rotation horizontale : 'x', 'y', 'z' (par défaut) ou un vecteur à trois éléments.</param_description>
     </param_input_item>
   </param_input>
   <description>
     <p><b>campan</b> fait tourner la cible de la caméra autour de la position de
     la caméra, en conservant la distance caméra-cible constante. Cela change la
     direction visée par la caméra sans déplacer la caméra elle-même.</p>
+    <p>La rotation se fait dans les axes mis à l'échelle par
+    <b>DataAspectRatio</b> : d'abord <b>dtheta</b> autour de la direction ou du
+    vecteur haut de la caméra, puis <b>dphi</b> autour de l'axe droit de la
+    caméra. <b>CameraTarget</b> et <b>CameraUpVector</b> passent en mode manuel.</p>
   </description>
   <used_function />
   <bibliography />

@@ -16,25 +16,32 @@ ax = gca();
 camtarget(ax, [0 0 0]);
 campos(ax, [0 0 30]);
 camup(ax, [0 1 0]);
-%=============================================================================
-% Dollying moves the camera position and target by the same amount: the
-% distance between them is preserved.
-p0 = campos(ax);
-t0 = camtarget(ax);
 camdolly(ax, 0.2, 0.1, 0);
-p1 = campos(ax);
-t1 = camtarget(ax);
-asserts.isapprox(norm(p1 - t1), norm(p0 - t0), 1e-6);
-asserts.isapprox(p1 - p0, t1 - t0, 1e-9);
-asserts.istrue(norm(p1 - p0) > 0);
+asserts.isapprox(campos(ax), [4 2 30], 1e-9);
+asserts.isapprox(camtarget(ax), [4 2 0], 1e-9);
+asserts.isapprox(camup(ax), [0 1 0], 1e-12);
+asserts.isequal(ax.CameraUpVectorMode, 'manual');
 %=============================================================================
-% 'data' coordinate system with explicit units moves along world axes.
 campos(ax, [0 0 30]);
 camtarget(ax, [0 0 0]);
-camdolly(ax, 1, 2, 3, 'data', 'data');
+camdolly(ax, 1, 2, 3, 'movetarget', 'data');
+asserts.isapprox(campos(ax), [1 2 33], 1e-9);
 asserts.isapprox(camtarget(ax), [1 2 3], 1e-9);
 %=============================================================================
+campos(ax, [0 0 30]);
+camtarget(ax, [0 0 0]);
+camdolly(ax, 0.1, 0.2, 0.5, 'fixtarget');
+asserts.isapprox(campos(ax), [2 4 15], 1e-9);
+asserts.isapprox(camtarget(ax), [0 0 0], 1e-12);
+%=============================================================================
+campos(ax, [0 0 30]);
+camtarget(ax, [0 0 0]);
+camdolly(ax, 0, 0, 0.5);
+asserts.isapprox(campos(ax), [0 0 15], 1e-9);
+asserts.isapprox(camtarget(ax), [0 0 -15], 1e-9);
+%=============================================================================
 asserts.checkerror('camdolly(gca(), ''a'', 0, 0)', getString(message('Nelson:graphics:invalidCamOffset')));
-%=============================================================================
+asserts.checkerror('camdolly(gca(), 1, 0, 0, ''bad'')', getString(message('Nelson:camdolly:invalidTargetMode')));
+msg = getString(message('Nelson:camdolly:invalidCoordSys'));
+asserts.checkerror('camdolly(gca(), 1, 0, 0, ''fixtarget'', ''bad'')', msg);
 close all;
-%=============================================================================

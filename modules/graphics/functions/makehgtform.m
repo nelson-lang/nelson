@@ -12,6 +12,7 @@ function M = makehgtform(varargin)
   % M = makehgtform('translate', [tx ty tz])
   % M = makehgtform('scale', s) | ('scale', [sx sy sz])
   % M = makehgtform('xrotate', r) | ('yrotate', r) | ('zrotate', r)
+  % M = makehgtform('axisrotate', [ax ay az], r)
   % Transforms given in sequence are multiplied left to right, so the first
   % listed transform is applied last to a point.
   M = eye(4);
@@ -26,15 +27,48 @@ function M = makehgtform(varargin)
       error('Nelson:makehgtform:missingValue', ...
         'Missing value for transformation ''%s''.', name);
     end
-    value = varargin{k + 1};
-    if ~isnumeric(value) || ~isreal(value)
-      error('Nelson:makehgtform:invalidValue', ...
-        'Transformation value must be real and numeric.');
+    value = checkedValue(varargin{k + 1});
+    if strcmp(name, 'axisrotate')
+      if k + 2 > nargin
+        error('Nelson:makehgtform:missingValue', ...
+          'Missing value for transformation ''%s''.', name);
+      end
+      T = axisRotationMatrix(value, checkedValue(varargin{k + 2}));
+      k = k + 3;
+    else
+      T = transformMatrix(name, value);
+      k = k + 2;
     end
-    T = transformMatrix(name, value);
     M = M * T;
-    k = k + 2;
   end
+end
+%=============================================================================
+function value = checkedValue(value)
+  if ~isnumeric(value) || ~isreal(value)
+    error('Nelson:makehgtform:invalidValue', ...
+      'Transformation value must be real and numeric.');
+  end
+end
+%=============================================================================
+function T = axisRotationMatrix(axisVector, value)
+  % right-handed turn by value radians about axisVector, through the origin
+  if numel(axisVector) ~= 3
+    error('Nelson:makehgtform:invalidAxis', ...
+      'Rotation axis must be a nonzero three-element vector.');
+  end
+  n = double(axisVector(:).');
+  len = norm(n);
+  if len == 0 || ~isfinite(len)
+    error('Nelson:makehgtform:invalidAxis', ...
+      'Rotation axis must be a nonzero three-element vector.');
+  end
+  n = n / len;
+  angle = scalarAngle(value);
+  c = cos(angle);
+  s = sin(angle);
+  K = [0, -n(3), n(2); n(3), 0, -n(1); -n(2), n(1), 0];
+  T = eye(4);
+  T(1:3, 1:3) = c * eye(3) + s * K + (1 - c) * (n.' * n);
 end
 %=============================================================================
 function T = transformMatrix(name, value)

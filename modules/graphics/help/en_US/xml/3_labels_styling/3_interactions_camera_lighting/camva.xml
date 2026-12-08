@@ -35,6 +35,8 @@
     the scene appear smaller. With a perspective projection it controls the
     strength of the foreshortening. Specifying an angle switches
     <b>CameraViewAngleMode</b> to <b>manual</b>.</p>
+    <p>With a view angle set by hand the plot box no longer stretches to fill
+    the axes: an automatic <b>PlotBoxAspectRatio</b> is <b>[1 1 1]</b>.</p>
   </description>
   <used_function />
   <bibliography />

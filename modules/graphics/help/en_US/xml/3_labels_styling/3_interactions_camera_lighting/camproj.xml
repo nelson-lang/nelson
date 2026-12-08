@@ -32,6 +32,13 @@
     <p>An <b>orthographic</b> projection keeps parallel lines parallel and the
     apparent size independent of distance. A <b>perspective</b> projection adds
     foreshortening, so objects farther from the camera appear smaller.</p>
+    <p>With an automatic view angle and aspect, a perspective view stretches to the
+    axes box as an orthographic one does: the view angle spans the height of the
+    box (or its width when the box is the wider), and the other side keeps the
+    ratio of the box seen orthographically.</p>
+    <p>The ticks of a perspective view are chosen for the length of each ruler as
+    seen from the corner of the lower limits, whichever edge the ruler is drawn on:
+    a nearer edge looks longer, a farther one shorter.</p>
   </description>
   <used_function />
   <bibliography />

@@ -37,6 +37,7 @@
 #include "GOCallbackProperty.hpp"
 #include "GOBusyActionProperty.hpp"
 #include "GOCommonProperties.hpp"
+#include "RenderHelpers.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -49,6 +50,9 @@ appendSurfaceExtent(
     std::vector<double>& limits, const ArrayOf& xdata, const ArrayOf& ydata, const ArrayOf& zdata);
 //=============================================================================
 namespace {
+    // Log color of a value <= 0: below any low limit, yet finite.
+    constexpr double SURFACE_LOG_COLOR_FLOOR = 1.0e30;
+    //=============================================================================
     struct SurfaceRgba
     {
         unsigned char r;
@@ -395,7 +399,7 @@ GOSurface::constructProperties()
     registerProperty(new GODataMappingModeProperty, GO_C_DATA_MAPPING_PROPERTY_NAME_STR);
     registerProperty(new GOAutoManualProperty, GO_C_DATA_MODE_PROPERTY_NAME_STR);
     registerProperty(new GOScalarProperty, GO_DIFFUSE_STRENGTH_PROPERTY_NAME_STR);
-    registerProperty(new GOEdgeAlphaProperty, GO_EDGE_ALPHA_PROPERTY_NAME_STR);
+    registerProperty(new GOEdgeAlphaProperty(true), GO_EDGE_ALPHA_PROPERTY_NAME_STR);
     registerProperty(new GOSurfaceColorProperty, GO_EDGE_COLOR_PROPERTY_NAME_STR);
     registerProperty(new GOLightingModeProperty, GO_EDGE_LIGHTING_PROPERTY_NAME_STR);
     registerProperty(new GOFaceAlphaProperty, GO_FACE_ALPHA_PROPERTY_NAME_STR);
@@ -555,6 +559,35 @@ GOSurface::buildQuadsNoTexMap(
     }
     bool faceFlat = cp->isEqual(GO_PROPERTY_VALUE_FLAT_STR);
     bool alphaFlat = ap->isEqual(GO_PROPERTY_VALUE_FLAT_STR);
+    // A face whose colour is not a number is not drawn: a flat face by its own value, an
+    // interpolated face by any of its corners.
+    const bool faceColorInterp = cp->isEqual(GO_PROPERTY_VALUE_INTERP_STR);
+    ArrayOf colorData;
+    const double* colorValues = nullptr;
+    indexType colorRows = 0;
+    indexType colorCols = 0;
+    if ((faceFlat || faceColorInterp) && cp == findProperty(GO_FACE_COLOR_PROPERTY_NAME_STR)) {
+        colorData = findArrayOfProperty(GO_C_DATA_PROPERTY_NAME_STR);
+        if (colorData.is2D() && colorData.isNumeric() && !colorData.isEmpty()
+            && !colorData.isIntegerType()) {
+            colorData.promoteType(NLS_DOUBLE);
+            colorValues = static_cast<const double*>(colorData.dataPointer());
+            colorRows = colorData.rows();
+            colorCols = colorData.columns();
+        }
+    }
+    auto colorHole = [&](indexType row, indexType col) {
+        return colorValues != nullptr && row < colorRows && col < colorCols
+            && std::isnan(colorValues[row + col * colorRows]);
+    };
+    auto faceColorHole = [&](indexType row, indexType col) {
+        if (faceFlat) {
+            return colorHole(row, col);
+        }
+        return faceColorInterp
+            && (colorHole(row, col) || colorHole(row + 1, col) || colorHole(row, col + 1)
+                || colorHole(row + 1, col + 1));
+    };
     bool hasVisibleEdges = !stringCheck(GO_EDGE_COLOR_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_NONE_STR)
         && !stringCheck(GO_LINE_STYLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_NONE_STR);
     bool surfaceUsesCellQuads
@@ -604,7 +637,7 @@ GOSurface::buildQuadsNoTexMap(
                 if (!surfaceFinitePoint(xdp, ydp, zdp, idx00)
                     || !surfaceFinitePoint(xdp, ydp, zdp, idx10)
                     || !surfaceFinitePoint(xdp, ydp, zdp, idx01)
-                    || !surfaceFinitePoint(xdp, ydp, zdp, idx11)) {
+                    || !surfaceFinitePoint(xdp, ydp, zdp, idx11) || faceColorHole(i, j)) {
                     continue;
                 }
                 SurfaceRgba color00 = vertexColor(i, j, i, j);
@@ -699,7 +732,8 @@ GOSurface::buildQuadsNoTexMap(
                 indexType idx1 = i + j * rows;
                 indexType idx2 = i + 1 + j * rows;
                 if (!surfaceFinitePoint(xdp, ydp, zdp, idx1)
-                    || !surfaceFinitePoint(xdp, ydp, zdp, idx2)) {
+                    || !surfaceFinitePoint(xdp, ydp, zdp, idx2)
+                    || (faceColorInterp && (colorHole(i, j) || colorHole(i + 1, j)))) {
                     flushLineQuads(linequads);
                     continue;
                 }
@@ -953,6 +987,7 @@ GOSurface::updateState()
         || hasChanged(GO_ALPHA_DATA_PROPERTY_NAME_STR);
     if (ax) {
         updateImage = updateImage || ax->hasChanged(GO_C_LIM_PROPERTY_NAME_STR)
+            || ax->hasChanged(GO_COLOR_SCALE_PROPERTY_NAME_STR)
             || ax->hasChanged(GO_COLOR_MAP_PROPERTY_NAME_STR);
     }
     if (fig) {
@@ -1105,6 +1140,7 @@ GOSurface::paintMe(RenderInterface& gc)
     gc.setLightingMaterial(material);
     // A backend that draws the grid itself needs no quads: they stay dirty until needed.
     if (paintAsGrid(gc, meshstyle, lineStyle, textured)) {
+        paintMarkers(gc);
         return;
     }
     if (m_quadsDirty) {
@@ -1136,6 +1172,62 @@ GOSurface::paintMe(RenderInterface& gc)
         stringCheck(GO_EDGE_COLOR_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_FLAT_STR), meshstyle,
         lineWidth, lineStyle, surfaceLightingMode(this, GO_FACE_LIGHTING_PROPERTY_NAME_STR),
         surfaceLightingMode(this, GO_EDGE_LIGHTING_PROPERTY_NAME_STR), m_geometryToken);
+    paintMarkers(gc);
+}
+//=============================================================================
+void
+GOSurface::paintMarkers(RenderInterface& gc)
+{
+    RenderInterface::SymbolType symbol
+        = StringToSymbol(findStringProperty(GO_MARKER_PROPERTY_NAME_STR));
+    GOAxis* axis = getParentAxis();
+    if (symbol == RenderInterface::None || !axis) {
+        return;
+    }
+    // An automatic edge takes EdgeColor; flat or interpolated edges fall back to black.
+    std::vector<double> edgeLineColor { 0, 0, 0 };
+    auto* edgeProperty = static_cast<GORestrictedStringColorProperty*>(
+        findProperty(GO_EDGE_COLOR_PROPERTY_NAME_STR));
+    if (edgeProperty->isEqual(GO_PROPERTY_VALUE_COLORSPEC_STR)) {
+        edgeLineColor = edgeProperty->colorSpec();
+    }
+    auto resolved = [&](const std::wstring& name, const std::vector<double>& automatic) {
+        auto* property = static_cast<GOAutoFlatColorProperty*>(findProperty(name));
+        if (property->isEqual(GO_PROPERTY_VALUE_NONE_STR)) {
+            return std::vector<double> { -1, -1, -1 };
+        }
+        if (property->isEqual(GO_PROPERTY_VALUE_AUTO_STR)
+            || property->isEqual(GO_PROPERTY_VALUE_FLAT_STR)) {
+            return automatic;
+        }
+        return property->colorSpec();
+    };
+    std::vector<double> edgeColor = resolved(GO_MARKER_EDGE_COLOR_PROPERTY_NAME_STR, edgeLineColor);
+    // An automatic marker face takes the axes background.
+    std::vector<double> axesColor = axis->findVectorDoubleProperty(GO_COLOR_PROPERTY_NAME_STR);
+    std::vector<double> faceColor = resolved(GO_MARKER_FACE_COLOR_PROPERTY_NAME_STR,
+        axesColor.size() >= 3 ? axesColor : std::vector<double> { 1, 1, 1 });
+    ArrayOf xdata(getCoordinateMatrix(GO_X_DATA_PROPERTY_NAME_STR, true));
+    ArrayOf ydata(getCoordinateMatrix(GO_Y_DATA_PROPERTY_NAME_STR, false));
+    ArrayOf zdata(findArrayOfProperty(GO_Z_DATA_PROPERTY_NAME_STR));
+    xdata.promoteType(NLS_DOUBLE);
+    ydata.promoteType(NLS_DOUBLE);
+    zdata.promoteType(NLS_DOUBLE);
+    const indexType count = zdata.elementCount();
+    if (xdata.elementCount() != count || ydata.elementCount() != count) {
+        return;
+    }
+    const double* xp = static_cast<const double*>(xdata.dataPointer());
+    const double* yp = static_cast<const double*>(ydata.dataPointer());
+    const double* zp = static_cast<const double*>(zdata.dataPointer());
+    std::vector<double> xs(xp, xp + count);
+    std::vector<double> ys(yp, yp + count);
+    std::vector<double> zs(zp, zp + count);
+    std::vector<double> mxs, mys, mzs;
+    axis->reMap(xs, ys, zs, mxs, mys, mzs);
+    DrawMarkersAtPoints(gc, symbol, mxs, mys, mzs,
+        findScalarDoubleProperty(GO_MARKER_SIZE_PROPERTY_NAME_STR), edgeColor, faceColor,
+        findScalarDoubleProperty(GO_LINE_WIDTH_PROPERTY_NAME_STR));
 }
 //=============================================================================
 bool
@@ -1224,12 +1316,29 @@ GOSurface::paintAsGrid(
         ydp = mappedY.data();
         zdp = mappedZ.data();
     }
+    // AlignVertexCenters moves the vertices of a 2D view to pixel centers: the aligned
+    // coordinates depend on the view, so they are sent again on every paint
+    const bool align = findProperty(GO_ALIGN_VERTEX_CENTERS_PROPERTY_NAME_STR, false)
+        && stringCheck(GO_ALIGN_VERTEX_CENTERS_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR) && axis
+        && axis->is2D();
+    if (align) {
+        if (!remapped) {
+            mappedX.assign(xdp, xdp + elementCount);
+            mappedY.assign(ydp, ydp + elementCount);
+            mappedZ.assign(zdp, zdp + elementCount);
+        }
+        AlignVerticesToPixelCenters(gc, mappedX, mappedY, mappedZ);
+        xdp = mappedX.data();
+        ydp = mappedY.data();
+        zdp = mappedZ.data();
+    }
     const bool indexedFace = grid.faceMode == ColorMode::Flat || grid.faceMode == ColorMode::Interp;
     const bool indexedEdge = grid.edgeMode == ColorMode::Flat || grid.edgeMode == ColorMode::Interp;
     const bool interpolated
         = grid.faceMode == ColorMode::Interp || grid.edgeMode == ColorMode::Interp;
     ArrayOf cdata;
     std::vector<double> colormap;
+    bool logColor = false;
     if (indexedFace || indexedEdge) {
         cdata = findArrayOfProperty(GO_C_DATA_PROPERTY_NAME_STR);
         // True colour data and colour arrays smaller than the grid keep the quad path.
@@ -1258,6 +1367,7 @@ GOSurface::paintAsGrid(
         grid.clim[0] = std::min(clim[0], clim[1]);
         grid.clim[1] = std::max(clim[0], clim[1]);
         grid.colormap = &colormap;
+        logColor = !grid.directMapping && AxisColorScaleIsLog(axis) && grid.clim[0] > 0;
     }
     // A new grid size changes every array, including the generated X and Y ones.
     if (static_cast<size_t>(rows) != m_gridRows || static_cast<size_t>(cols) != m_gridCols) {
@@ -1279,15 +1389,50 @@ GOSurface::paintAsGrid(
     grid.x = xdp;
     grid.y = ydp;
     grid.z = zdp;
-    grid.xRevision = m_xRevision;
-    grid.yRevision = m_yRevision;
+    grid.xRevision = align ? nextGeometryToken() : m_xRevision;
+    grid.yRevision = align ? nextGeometryToken() : m_yRevision;
     grid.zRevision = m_zRevision;
     grid.colorRevision = grid.colorIsZ ? m_zRevision : m_colorRevision;
+    if (logColor) {
+        // A 'log' color scale sends log10 of the color data with the limits in decades;
+        // a value <= 0 goes far below the low limit (first color), finite so that the page
+        // does not take it for a hole.
+        const double low = std::log10(grid.clim[0]);
+        if (m_logColorSource != grid.colorRevision || m_logColor.size() != cdata.elementCount()) {
+            const double* values = grid.color;
+            m_logColor.resize(cdata.elementCount());
+            OMP_PARALLEL_FOR_LOOP(m_logColor.size())
+            for (ompIndexType k = 0; k < static_cast<ompIndexType>(m_logColor.size()); ++k) {
+                const double value = ColorScaleValue(values[k], true);
+                m_logColor[k] = value < -SURFACE_LOG_COLOR_FLOOR ? -SURFACE_LOG_COLOR_FLOOR : value;
+            }
+            m_logColorSource = grid.colorRevision;
+            m_logColorRevision = nextGeometryToken();
+        }
+        grid.color = m_logColor.data();
+        grid.clim[0] = low;
+        grid.clim[1] = std::log10(grid.clim[1]);
+        grid.colorIsZ = false;
+        grid.colorIsFloat = true;
+        grid.colorRevision = m_logColorRevision;
+    }
     grid.meshstyle = meshstyle;
     grid.lineWidth = findScalarDoubleProperty(GO_LINE_WIDTH_PROPERTY_NAME_STR);
     grid.faceLighting = surfaceLightingMode(this, GO_FACE_LIGHTING_PROPERTY_NAME_STR);
     grid.edgeLighting = surfaceLightingMode(this, GO_EDGE_LIGHTING_PROPERTY_NAME_STR);
     return gc.surfaceGrid(grid);
+}
+//=============================================================================
+void
+GOSurface::invalidateGeometry()
+{
+    m_xRevision = 0;
+    m_yRevision = 0;
+    m_zRevision = 0;
+    m_colorRevision = 0;
+    m_quadsDirty = true;
+    limitsDirty = true;
+    m_geometryToken = nextGeometryToken();
 }
 //=============================================================================
 std::vector<double>

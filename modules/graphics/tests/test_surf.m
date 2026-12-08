@@ -87,7 +87,7 @@ close(f);
 f = figure('Visible', 'off', 'Position', [100 100 620 460]);
 [x, y, z] = peaks(24);
 surf(x, y, z);
-view(35, 28);
+view(35, 25);
 drawnow();
 ax = gca();
 asserts.isequal(ax.XLim, [-4 4]);

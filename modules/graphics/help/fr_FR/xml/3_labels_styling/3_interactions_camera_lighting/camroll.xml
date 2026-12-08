@@ -22,6 +22,10 @@
     <p><b>camroll</b> fait tourner le <b>CameraUpVector</b> autour de la droite
     joignant la position et la cible de la caméra, faisant rouler la vue de
     l'angle indiqué.</p>
+    <p>La rotation se fait dans les axes mis à l'échelle par
+    <b>DataAspectRatio</b>. Le vecteur haut est stocké avec une longueur de 1 et
+    passe en mode manuel. Une caméra tournée étire la boîte de tracé selon ses
+    propres axes d'écran.</p>
   </description>
   <used_function />
   <bibliography />

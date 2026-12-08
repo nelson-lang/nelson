@@ -29,8 +29,6 @@ GOAxis::setupOrthographicProjection(RenderInterface& gc, const std::vector<doubl
     double& ymin = bounds[2];
     double& ymax = bounds[3];
     const double zmin = bounds[4], zmax = bounds[5];
-    const auto cameraPosition = findVectorDoubleProperty(GO_CAMERA_POSITION_PROPERTY_NAME_STR);
-    const auto cameraTarget = findVectorDoubleProperty(GO_CAMERA_TARGET_PROPERTY_NAME_STR);
     // A manual target defines the screen center. Fitting the translated data
     // bounds around their own center would cancel a lateral camera pan.
     if (!isAuto(GO_CAMERA_TARGET_MODE_PROPERTY_NAME_STR)) {
@@ -44,16 +42,10 @@ GOAxis::setupOrthographicProjection(RenderInterface& gc, const std::vector<doubl
     // image). The perspective path returned above. Auto mode (the default) leaves the box intact.
     if (stringCheck(GO_CAMERA_VIEW_ANGLE_MODE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_MANUAL_STR)) {
         double manualAngle = findScalarDoubleProperty(GO_CAMERA_VIEW_ANGLE_PROPERTY_NAME_STR);
-        // Baseline auto angle from the box about to be projected (after the aspect-ratio rerange
-        // and the 3D range padding), so a manual angle equal to it leaves the view untouched (zoom
-        // == 1). The raw data span would not match the reranged box of an 'axis equal' image.
-        double distanceX = (cameraPosition[0] - cameraTarget[0]) * scale[0];
-        double distanceY = (cameraPosition[1] - cameraTarget[1]) * scale[1];
-        double distanceZ = (cameraPosition[2] - cameraTarget[2]) * scale[2];
-        double cameraDistance
-            = std::sqrt(distanceX * distanceX + distanceY * distanceY + distanceZ * distanceZ);
-        double boxSpan = angleSpansWidth ? (xmax - xmin) : (ymax - ymin);
-        double autoAngle = cameraViewAngleForSpan(boxSpan, cameraDistance, defaultViewAngle);
+        // Baseline: the angle an automatic view angle would take for this camera, which frames
+        // the box as the fitted bounds above do, so a manual angle equal to it leaves the view
+        // untouched (zoom == 1).
+        double autoAngle = fittingCameraViewAngle();
         if (std::isfinite(manualAngle) && manualAngle > 0 && manualAngle < 180
             && std::isfinite(autoAngle) && autoAngle > 0 && autoAngle < 180) {
             double zoom = std::tan(manualAngle * M_PI / 360.0) / std::tan(autoAngle * M_PI / 360.0);

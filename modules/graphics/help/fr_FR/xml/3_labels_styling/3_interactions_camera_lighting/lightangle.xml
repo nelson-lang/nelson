@@ -9,9 +9,30 @@
     <syntax_item>lightangle(ax, az, el)</syntax_item>
     <syntax_item>lightangle(go, az, el)</syntax_item>
     <syntax_item>go = lightangle(...)</syntax_item>
+    <syntax_item>[az, el] = lightangle(go)</syntax_item>
   </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>ax</param_name>
+      <param_description>Des axes.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>go</param_name>
+      <param_description>Une lumière.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>az, el</param_name>
+      <param_description>Azimut et élévation en degrés.</param_description>
+    </param_input_item>
+  </param_input>
   <description>
-    <p><b>lightangle</b> convertit un azimut et une élévation en position de lumière.</p>
+    <p><b>lightangle</b> convertit un azimut et une élévation en position de lumière. Sans lumière fournie, elle crée une lumière infinie.</p>
+    <p>La direction <b>[cosd(el)*sind(az), -cosd(el)*cosd(az), sind(el)]</b> est
+    multipliée par <b>DataAspectRatio</b> et par <b>hypot(1/dx, 1/dz)</b>, où
+    <b>dx</b> et <b>dz</b> sont le premier et le dernier rapport d'aspect des
+    données. Quand le cosinus de l'élévation vaut exactement zéro, la composante
+    verticale est <b>sin(el)</b> de la valeur brute, comme dans la référence.</p>
+    <p><b>[az, el] = lightangle(go)</b> relit les angles depuis la position d'une lumière.</p>
   </description>
   <examples>
     <example_item>

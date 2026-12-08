@@ -30,24 +30,25 @@ function camlookat(varargin)
     end
   end
   b = camObjectBounds(target);
+  % in the space scaled by DataAspectRatio the camera keeps its direction and
+  % backs off until the sphere around the bounds fits the view angle, which
+  % it then holds
+  [aspect, ~, ~, offset] = camScaledFrame(ax);
   center = [(b(1) + b(2)) / 2, (b(3) + b(4)) / 2, (b(5) + b(6)) / 2];
-  radius = 0.5 * norm([b(2) - b(1), b(4) - b(3), b(6) - b(5)]);
+  radius = 0.5 * norm([b(2) - b(1), b(4) - b(3), b(6) - b(5)] ./ aspect);
   if (radius == 0 || ~isfinite(radius))
     radius = 1;
   end
-  pos = get(ax, 'CameraPosition');
-  oldTarget = get(ax, 'CameraTarget');
-  viewDir = pos - oldTarget;
-  dist = norm(viewDir);
+  dist = norm(offset);
   if (dist == 0 || ~isfinite(dist))
     viewDir = [0, 0, 1];
   else
-    viewDir = viewDir / dist;
+    viewDir = offset / dist;
   end
   va = get(ax, 'CameraViewAngle');
   halfAngle = max(min(va, 179), 1) * pi / 360;
   newDistance = radius / sin(halfAngle);
-  set(ax, 'CameraTarget', center);
-  set(ax, 'CameraPosition', center + viewDir * newDistance);
+  set(ax, 'CameraTarget', center, 'CameraPosition', center + viewDir * newDistance .* aspect, ...
+    'CameraViewAngle', va);
 end
 %=============================================================================

@@ -6,8 +6,8 @@
   <short_description>Move the camera position and target.</short_description>
   <syntax>
     <syntax_item>camdolly(dx, dy, dz)</syntax_item>
-    <syntax_item>camdolly(dx, dy, dz, coordsys)</syntax_item>
-    <syntax_item>camdolly(dx, dy, dz, coordsys, units)</syntax_item>
+    <syntax_item>camdolly(dx, dy, dz, targetmode)</syntax_item>
+    <syntax_item>camdolly(dx, dy, dz, targetmode, coordsys)</syntax_item>
     <syntax_item>camdolly(ax, ...)</syntax_item>
   </syntax>
   <param_input>
@@ -17,20 +17,24 @@
     </param_input_item>
     <param_input_item>
       <param_name>dx, dy, dz</param_name>
-      <param_description>the displacement along each axis of the chosen coordinate system.</param_description>
+      <param_description>the displacement: right, up and along the viewing direction for 'camera' and 'pixels', along the x, y and z axes for 'data'.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>targetmode</param_name>
+      <param_description>'movetarget' (default): the camera position and the camera target move together. 'fixtarget': only the camera position moves, the camera turns to keep looking at the target.</param_description>
     </param_input_item>
     <param_input_item>
       <param_name>coordsys</param_name>
-      <param_description>'camera' (default: dx right, dy up, dz along the view direction) or 'data' (world axes).</param_description>
-    </param_input_item>
-    <param_input_item>
-      <param_name>units</param_name>
-      <param_description>'normalized' (default: relative to the camera-to-target distance) or 'data'.</param_description>
+      <param_description>'camera' (default): dx and dy are fractions of the half height of the view at the target and dz a fraction of the distance to the target, measured in the axes scaled by DataAspectRatio. 'pixels': dx and dy are pixels of the axes, dz as for 'camera'. 'data': dx, dy and dz are data units.</param_description>
     </param_input_item>
   </param_input>
   <description>
-    <p><b>camdolly</b> moves the camera position and the camera target by the
-    same amount, sliding the view across the scene.</p>
+    <p><b>camdolly</b> moves the camera position, and by default the camera
+    target by the same amount, sliding the view across the scene.</p>
+    <p>With <b>'fixtarget'</b> the camera keeps looking at the same target, so
+    a positive <b>dz</b> moves it toward the target (0.5 halves the distance).</p>
+    <p><b>CameraPosition</b>, <b>CameraUpVector</b> and, with <b>'movetarget'</b>,
+    <b>CameraTarget</b> become manual.</p>
   </description>
   <used_function />
   <bibliography />

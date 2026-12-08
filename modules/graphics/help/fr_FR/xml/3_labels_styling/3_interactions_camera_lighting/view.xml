@@ -35,6 +35,17 @@
   <description>
     <p>
       <b>view</b> définit la vue dans un tracé.</p>
+    <p>Un vecteur <b>[x, y, z]</b> donne la direction de la cible vers la
+    caméra, avec un azimut dans (-180, 180].</p>
+    <p><b>view(2)</b> rend toute la caméra à la vue : les modes de
+    <b>CameraPosition</b>, <b>CameraTarget</b> et <b>CameraUpVector</b> repassent
+    en <b>auto</b>. <b>view(az, el)</b> et <b>view(3)</b> le font pour une nouvelle
+    vue ; la vue que l'axes montre déjà ne change rien, pas même une caméra placée
+    à la main. Modifier la propriété <b>View</b> rend toujours la caméra. Un angle
+    de vue fixé à la main est conservé.</p>
+    <p>Quand la caméra est placée à la main, <b>View</b> la suit : la direction
+    <b>(CameraPosition - CameraTarget) ./ DataAspectRatio</b>, arrondie à 1/1024
+    de degré, à la prochaine mise à jour de la figure.</p>
   </description>
   <used_function />
   <bibliography />

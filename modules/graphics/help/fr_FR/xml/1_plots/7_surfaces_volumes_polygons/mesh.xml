@@ -57,6 +57,7 @@
       <b>mesh</b> crée un maillage 3D (wireframe).</p>
     <p
     >Vous pouvez personnaliser l&apos;apparence du tracé avec différentes options comme la couleur, l&apos;éclairage et l&apos;ombrage.          </p>
+    <p>Des coordonnees datetime, duration ou categorical mettent l'axe correspondant dans ce mode; les donnees de l'objet le long de cet axe se relisent alors en valeurs datetime, duration ou categorical.</p>
   </description>
   <used_function />
   <bibliography />

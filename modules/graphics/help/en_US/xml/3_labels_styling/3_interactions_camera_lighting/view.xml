@@ -35,6 +35,17 @@
   <description>
     <p>
       <b>view</b> sets the view into a plot.</p>
+    <p>A vector <b>[x, y, z]</b> gives the direction from the target to the
+    camera, with an azimuth in (-180, 180].</p>
+    <p><b>view(2)</b> gives the whole camera back to the view: the modes of
+    <b>CameraPosition</b>, <b>CameraTarget</b> and <b>CameraUpVector</b> return to
+    <b>auto</b>. <b>view(az, el)</b> and <b>view(3)</b> do so for a new view; the
+    view the axes already show changes nothing, not even a camera placed by hand.
+    Setting the <b>View</b> property always gives the camera back. A view angle set
+    by hand is kept.</p>
+    <p>When the camera is placed by hand, <b>View</b> follows it: the direction
+    <b>(CameraPosition - CameraTarget) ./ DataAspectRatio</b>, rounded to 1/1024
+    degree, at the next update of the figure.</p>
   </description>
   <used_function />
   <bibliography />

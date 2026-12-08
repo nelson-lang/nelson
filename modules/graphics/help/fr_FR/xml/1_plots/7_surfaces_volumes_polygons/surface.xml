@@ -59,6 +59,7 @@
     <p>La taille de Z doit correspondre à la taille de X et Y. La fonction surface offre également des options supplémentaires pour personnaliser l'apparence du tracé, telles que l'éclairage et la couleur.</p>
     <p>En résumé, les fonctions <b>surf</b> et<b>surface</b> sont utilisées pour des tracés de surface 3D, mais<b>surf</b> est utilisée pour une surface définie par une fonction de deux variables ou par un ensemble de points de données dispersés, tandis que <b>surface</b> est utilisée pour une surface définie par une matrice de données, et la taille de Z doit correspondre à celle de X et Y.</p>
     <p>Voir <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.surface.properties">proprietes de surface</link> pour la liste complète des propriétés.</p>
+    <p>Des coordonnees datetime, duration ou categorical mettent l'axe correspondant dans ce mode; les donnees de l'objet le long de cet axe se relisent alors en valeurs datetime, duration ou categorical.</p>
   </description>
   <used_function />
   <bibliography />

@@ -22,6 +22,9 @@
     <p><b>camroll</b> rotates the <b>CameraUpVector</b> about the line joining
     the camera position and the camera target, rolling the view by the given
     angle.</p>
+    <p>The rotation takes place in the axes scaled by <b>DataAspectRatio</b>.
+    The up vector is stored with length 1 and becomes manual. A rolled camera
+    stretches the plot box along its own screen axes.</p>
   </description>
   <used_function />
   <bibliography />

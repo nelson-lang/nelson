@@ -36,7 +36,7 @@ close(f);
 f = figure('Visible', 'off', 'Position', [100 100 620 460]);
 [x, y, z] = peaks(24);
 surf(x, y, z);
-view(35, 28);
+view(35, 25);
 drawnow();
 ax = gca();
 asserts.isequal(ax.ZLim, [-8 8]);
@@ -49,7 +49,7 @@ close(f);
 %=============================================================================
 % {figure size, plot, X limits, X ticks, Z limits, Z ticks}
 cases = { ...
-  [400 300], @(ax) plot3(ax, [0 1], [0 1], [0 1]), [0 1], [0 0.5 1], [0 1], 0:0.2:1; ...
+  [400 300], @(ax) plot3(ax, [0 1], [0 1], [0 1]), [0 1], [0 0.5 1], [0 1], [0 0.5 1]; ...
   [400 300], @(ax) scatter3(ax, [0.1 0.9 0.4 0.7], [0.2 0.8 0.5 0.3], [3 7 12 18]), ...
   [0 1], [0 0.5 1], [0 20], 0:5:20; ...
   [400 300], @(ax) surf(ax, ones(5) * 2), [0 6], 0:2:6, [1 3], 1:0.5:3; ...
@@ -65,3 +65,36 @@ for k = 1:size(cases, 1)
   asserts.isapprox(ax.ZTick, cases{k, 6}, 1e-12);
   close(f);
 end
+%=============================================================================
+% the ticks of a 3D view keep about 1.7 % more room upwards (27.38 pixels at 10 points): 8
+% intervals upwards need more than 219 pixels, 3 more than 81.2
+% {elevation, Z limits, Z tick count}
+f = figure('Visible', 'off', 'Position', [100 100 560 420]);
+ax = axes('Parent', f);
+z = peaks(20);
+surf(ax, z);
+cases = {21.5, [-8 8], 9; 22, [min(z(:)) 10], 4; 66, [min(z(:)) 10], 4; ...
+  66.5, [min(z(:)) max(z(:))], 3};
+for k = 1:size(cases, 1)
+  view(ax, -37.5, cases{k, 1});
+  drawnow();
+  asserts.isapprox(ax.ZLim, cases{k, 2}, 1e-12);
+  asserts.isequal(numel(ax.ZTick), cases{k, 3});
+end
+close(f);
+%=============================================================================
+% in perspective, each ruler is measured from the corner of the lower limits, whichever
+% edge it is drawn on
+views = [-60 70; 30 50; 45 50; 0 20; 90 20];
+tickCounts = [4 4 3; 4 7 5; 7 4 5; 7 4 10; 4 7 5];
+for k = 1:size(views, 1)
+  f = figure('Visible', 'off', 'Position', [100 100 560 420]);
+  ax = axes('Parent', f);
+  surf(ax, peaks(30));
+  set(ax, 'Projection', 'perspective');
+  view(ax, views(k, 1), views(k, 2));
+  drawnow();
+  asserts.isequal([numel(ax.XTick), numel(ax.YTick), numel(ax.ZTick)], tickCounts(k, :));
+  close(f);
+end
+%=============================================================================

@@ -298,6 +298,7 @@
       </tr>
     </table>
     <p>Some properties are available only for compatibility and have currently no effect on the surface.</p>
+    <p>Datetime, duration or categorical coordinates put the matching axis in datetime, duration or categorical mode; the data of the object along that axis then read back as datetime, duration or categorical values.</p>
   </description>
   <used_function />
   <bibliography />

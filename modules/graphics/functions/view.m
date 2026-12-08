@@ -14,6 +14,9 @@ function varargout = view(varargin)
 
   narginchk(0, 3);
   nargoutchk(0, 2);
+  if chartConvenience('view', varargin)
+    return
+  end
 
   if (nargin == 0)
     ax = gca();
@@ -36,12 +39,10 @@ function varargout = view(varargin)
   else
     args = varargin;
   end
-  if (nargout == 0 && numel(args) == 3 && isgraphics(args{1}, 'axes'))
-    currentView = args{1}.View;
-    if (isequal(currentView, [args{2}, args{3}]))
-      varargout = {};
-      return
-    end
+  % the same view changes nothing, not even a camera placed by hand
+  if (nargout == 0 && isgraphics(args{1}, 'axes') && isequal(args{1}.View, requestedView(args)))
+    varargout = {};
+    return
   end
   [azimuth, elevation] = __view__(args{:});
   if (nargout == 0)
@@ -51,6 +52,21 @@ function varargout = view(varargin)
   else
     varargout{1} = azimuth;
     varargout{2} = elevation;
+  end
+end
+%=============================================================================
+function v = requestedView(args)
+  % [az el] asked by view(ax, az, el), view(ax, [az el]), view(ax, 2) or view(ax, 3)
+  v = [];
+  if (numel(args) == 3)
+    v = [args{2}, args{3}];
+  elseif (numel(args) == 2 && isnumeric(args{2}))
+    v = reshape(args{2}, 1, []);
+    if (isequal(v, 2))
+      v = [0, 90];
+    elseif (isequal(v, 3))
+      v = [-37.5, 30];
+    end
   end
 end
 %=============================================================================

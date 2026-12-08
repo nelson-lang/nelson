@@ -35,6 +35,9 @@
     fait paraître la scène plus petite. Avec une projection en perspective, il
     contrôle l'intensité de l'effet de perspective. Spécifier un angle bascule
     <b>CameraViewAngleMode</b> en <b>manual</b>.</p>
+    <p>Avec un angle de vue fixé à la main, la boîte de tracé ne s'étire plus
+    pour remplir les axes : un <b>PlotBoxAspectRatio</b> automatique vaut
+    <b>[1 1 1]</b>.</p>
   </description>
   <used_function />
   <bibliography />

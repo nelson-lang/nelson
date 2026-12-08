@@ -16,21 +16,23 @@ ax = gca();
 camtarget(ax, [0 0 0]);
 campos(ax, [0 -30 0]);
 camup(ax, [0 0 1]);
-%=============================================================================
-% Orbiting rotates the camera around the target: the distance is preserved.
-d0 = norm(campos(ax) - camtarget(ax));
+% the orbit turns in the space scaled by the data aspect ratio
 camorbit(ax, 90, 0);
-d1 = norm(campos(ax) - camtarget(ax));
-asserts.isapprox(d0, d1, 1e-6);
-% A 90 degree horizontal orbit about +z moves [0 -30 0] to about [30 0 0].
-p = campos(ax);
-asserts.isapprox(p(1), 30, 1e-4);
-asserts.istrue(abs(p(2)) < 1e-4);
-%=============================================================================
+asserts.isapprox(ax.DataAspectRatio, [1.25 1.25 1], 1e-12);
+asserts.isapprox(campos(ax), [30 0 0], 1e-9);
+asserts.isapprox(camup(ax), [0 0 1], 1e-12);
 camorbit(ax, 0, 30);
-asserts.isapprox(norm(campos(ax) - camtarget(ax)), d0, 1e-6);
-%=============================================================================
+asserts.isapprox(campos(ax), [25.9807621135332 0 12], 1e-9);
+asserts.isapprox(camup(ax), [-0.625 0 0.866025403784439], 1e-9);
+camorbit(ax, 20, 10, 'camera');
+asserts.isapprox(campos(ax), [21.4383053142827 10.104722665004 14.7142085371103], 1e-9);
+asserts.isapprox(camup(ax), [-0.792147951077495 -0.0742389682673558 0.771280576369176], 1e-9);
+camorbit(ax, 15, 5, 'data', 'x');
+asserts.isapprox(campos(ax), [19.7306425822595 4.43103762146207 17.853261989675], 1e-9);
+asserts.isapprox(camup(ax), [-0.840411361971903 -0.325622350155413 0.675590871263201], 1e-9);
+asserts.isequal(ax.CameraPositionMode, 'manual');
+asserts.isequal(ax.CameraUpVectorMode, 'manual');
+asserts.isequal(ax.CameraTargetMode, 'manual');
 asserts.checkerror('camorbit(gca(), ''a'', ''b'')', getString(message('Nelson:graphics:invalidCamAngle')));
-%=============================================================================
+asserts.checkerror('camorbit(gca(), 1, 2, ''bad'')', getString(message('Nelson:camorbit:invalidCoordSys')));
 close all;
-%=============================================================================

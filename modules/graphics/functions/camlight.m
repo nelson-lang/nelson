@@ -20,11 +20,11 @@ function varargout = camlight(varargin)
   elseif ~strcmp(mode, 'angle')
     error('Nelson:graphics:invalidInputArguments', 'Invalid input arguments.');
   end
-  % camlight places a light near the camera, offset by az (azimuth) and el
-  % (elevation) from the camera-to-target direction, so it moves with the
-  % camera. The headlight sits exactly at the camera position. The light is
-  % local by default; an 'infinite' style makes it directional.
-  pos = camlightPosition(ax, az, el);
+  % camlight turns the camera position about the target, in the axes
+  % scaled by DataAspectRatio: first by el about the camera right axis,
+  % then by az about the camera up axis. A local light sits at that
+  % position; an infinite light points along the unit direction to it.
+  pos = camlightPosition(ax, az, el, strcmp(style, 'infinite'));
   if isempty(h)
     h = light(ax, 'Position', pos, 'Style', style);
   else
@@ -35,38 +35,16 @@ function varargout = camlight(varargin)
   end
 end
 %=============================================================================
-function pos = camlightPosition(ax, az, el)
-  cp = ax.CameraPosition(:)';
-  ct = ax.CameraTarget(:)';
-  up = ax.CameraUpVector(:)';
-  v = cp - ct;
-  forward = ct - cp;
-  if norm(forward) < eps
-    forward = [0 0 -1];
+function pos = camlightPosition(ax, az, el, infinite)
+  [aspect, ~, tgt, offset, up] = camScaledFrame(ax);
+  right = cross(-offset, up);
+  turned = camRotateVector(offset, right, -el);
+  turned = camRotateVector(turned, camOrthoUnit(up, offset), az) .* aspect;
+  if infinite
+    pos = turned / norm(turned);
+  else
+    pos = tgt + turned;
   end
-  forward = forward / norm(forward);
-  right = cross(forward, up);
-  if norm(right) < eps
-    right = cross(forward, [0 1 0]);
-    if norm(right) < eps
-      right = cross(forward, [1 0 0]);
-    end
-  end
-  right = right / norm(right);
-  upn = cross(right, forward);
-  v = (rotationAboutAxis(right, -el) * v')';
-  v = (rotationAboutAxis(upn, az) * v')';
-  pos = ct + v;
-end
-%=============================================================================
-function R = rotationAboutAxis(axisVec, degrees)
-  a = axisVec / norm(axisVec);
-  t = degrees * pi / 180;
-  c = cos(t); s = sin(t); C = 1 - c;
-  x = a(1); y = a(2); z = a(3);
-  R = [c + x*x*C,   x*y*C - z*s, x*z*C + y*s; ...
-       y*x*C + z*s, c + y*y*C,   y*z*C - x*s; ...
-       z*x*C - y*s, z*y*C + x*s, c + z*z*C];
 end
 %=============================================================================
 function [ax, h, mode, az, el, style] = parseCamlightInputs(args)

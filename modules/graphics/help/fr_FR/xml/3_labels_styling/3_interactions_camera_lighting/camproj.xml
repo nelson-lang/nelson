@@ -33,6 +33,14 @@
     parallèles et une taille apparente indépendante de la distance. Une projection
     <b>perspective</b> ajoute l'effet de perspective : les objets plus éloignés de
     la caméra paraissent plus petits.</p>
+    <p>Avec un angle de vue et un aspect automatiques, une vue en perspective
+    s'étire sur la boîte de l'axes comme une vue orthographique : l'angle de vue
+    couvre la hauteur de la boîte (ou sa largeur quand la boîte est la plus large),
+    et l'autre côté garde le rapport de la boîte vue en projection orthographique.</p>
+    <p>Les graduations d'une vue en perspective sont choisies pour la longueur de
+    chaque règle vue depuis le coin des limites inférieures, quelle que soit l'arête
+    où la règle est tracée : une arête plus proche paraît plus longue, une arête plus
+    lointaine plus courte.</p>
   </description>
   <used_function />
   <bibliography />
