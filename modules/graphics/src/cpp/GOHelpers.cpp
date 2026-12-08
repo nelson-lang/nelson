@@ -32,6 +32,8 @@
 #include "GOAxis.hpp"
 #include "GOUIContainer.h"
 #include "GOFontUnitsProperty.hpp"
+#include "GOUITree.h"
+#include "GOUITreeNode.h"
 //=============================================================================
 namespace Nelson {
 //=============================================================================
@@ -392,6 +394,14 @@ stacksChildren(GraphicsObject* object)
         || object->isType(GO_PROPERTY_VALUE_UIBUTTONGROUP_STR);
 }
 //=============================================================================
+bool
+isHostedChart(GraphicsObject* object)
+{
+    return object
+        && (object->isType(GO_PROPERTY_VALUE_HEATMAP_STR)
+            || object->isType(GO_PROPERTY_VALUE_PARALLEL_PLOT_STR));
+}
+//=============================================================================
 int64
 chartOfHostAxes(int64 axesHandle)
 {
@@ -408,8 +418,7 @@ chartOfHostAxes(int64 axesHandle)
         return -1;
     }
     for (int64 childHandle : children->data()) {
-        GraphicsObject* child = findGraphicsObject(childHandle, false);
-        if (child && child->isType(GO_PROPERTY_VALUE_HEATMAP_STR)) {
+        if (isHostedChart(findGraphicsObject(childHandle, false))) {
             return childHandle;
         }
     }
@@ -420,21 +429,23 @@ std::vector<int64>
 chartOwnedHandles(GraphicsObject* chart)
 {
     std::vector<int64> owned;
-    if (!chart || !chart->isType(GO_PROPERTY_VALUE_HEATMAP_STR)) {
+    if (!isHostedChart(chart)) {
         return owned;
     }
     GOAxis* host = chart->getParentAxis();
     if (!host) {
         return owned;
     }
-    // The drawing code records the colorbar it created in the chart state.
+    // The drawing code records the colorbar or the legend it created in the chart state.
+    const std::string decoration
+        = chart->isType(GO_PROPERTY_VALUE_HEATMAP_STR) ? "Colorbar" : "Legend";
     GOGenericProperty* userData = chart->findProperty(GO_USER_DATA_PROPERTY_NAME_STR, false);
     if (userData) {
         ArrayOf state = userData->get();
-        if (state.isStruct() && state.isScalar() && state.isField("Colorbar")) {
-            ArrayOf colorbar = state.field("Colorbar");
-            if (colorbar.isGraphicsObject() && colorbar.isScalar()) {
-                const int64 handle = *static_cast<const int64*>(colorbar.dataPointer());
+        if (state.isStruct() && state.isScalar() && state.isField(decoration)) {
+            ArrayOf value = state.field(decoration);
+            if (value.isGraphicsObject() && value.isScalar()) {
+                const int64 handle = *static_cast<const int64*>(value.dataPointer());
                 if (handle >= HANDLE_OFFSET_OBJECT && !isDeletedGraphicsObject(handle)) {
                     owned.push_back(handle);
                 }
@@ -457,7 +468,7 @@ targetedChart(const ArrayOfVector& argIn)
             return nullptr;
         }
         GraphicsObject* object = findGraphicsObject(handle, false);
-        return object && object->isType(GO_PROPERTY_VALUE_HEATMAP_STR) ? object : nullptr;
+        return isHostedChart(object) ? object : nullptr;
     }
     if (getCurrentFigure() == -1) {
         return nullptr;
@@ -518,7 +529,8 @@ reportedChildren(GraphicsObject* object)
     if (object->isType(GO_PROPERTY_VALUE_SCATTER_HISTOGRAM_STR)
         || object->isType(GO_PROPERTY_VALUE_STACKED_LINE_CHART_STR)
         || object->isType(GO_PROPERTY_VALUE_BUBBLE_CLOUD_STR)
-        || object->isType(GO_PROPERTY_VALUE_HEATMAP_STR)) {
+        || object->isType(GO_PROPERTY_VALUE_HEATMAP_STR)
+        || object->isType(GO_PROPERTY_VALUE_PARALLEL_PLOT_STR)) {
         return {};
     }
     auto* children = dynamic_cast<GOGObjectsProperty*>(
@@ -643,6 +655,18 @@ deleteGraphicsObject(int64 handle, bool repaintParentFigure, bool removeRefInPar
     restoreLegendPeerPosition(gp);
     clearLegendPeerReference(gp);
     clearParentInternalObjectReference(gp, handle);
+    if (auto* treeNode = dynamic_cast<GOUITreeNode*>(gp)) {
+        // a deleted node leaves the CheckedNodes of its tree
+        GOUITree* tree = treeNode->getOwningTree();
+        auto* checked = tree ? dynamic_cast<GOGObjectsProperty*>(
+                                   tree->findProperty(GO_CHECKED_NODES_PROPERTY_NAME_STR, false))
+                             : nullptr;
+        if (checked != nullptr) {
+            std::vector<int64> kept(checked->data());
+            kept.erase(std::remove(kept.begin(), kept.end(), handle), kept.end());
+            checked->data(kept);
+        }
+    }
     if (gp->isType(GO_PROPERTY_VALUE_AXES_STR) || gp->isType(GO_PROPERTY_VALUE_POLAR_AXES_STR)) {
         deleteDecorationsForPeer(handle, gp);
     }
@@ -680,7 +704,9 @@ highlightsSelection(GraphicsObject* object)
     return !property || !property->isEqual(GO_PROPERTY_VALUE_OFF_STR);
 }
 //=============================================================================
-// GOPolarAxes derives from GOAxis; a tiled layout can hold other tiled layouts.
+// GOPolarAxes derives from GOAxis; a tiled layout can hold other tiled layouts. A chart
+// that draws its own axes (stackedplot, piechart, donutchart, scatterhistogram,
+// bubblecloud) counts as an axes.
 static bool
 holdsAxes(GraphicsObject* parent, int depth)
 {
@@ -695,6 +721,14 @@ holdsAxes(GraphicsObject* parent, int depth)
     for (int64 handle : children->data()) {
         GraphicsObject* child = findGraphicsObject(handle, false);
         if (dynamic_cast<GOAxis*>(child) != nullptr) {
+            return true;
+        }
+        if (child
+            && (child->isType(GO_PROPERTY_VALUE_STACKED_LINE_CHART_STR)
+                || child->isType(GO_PROPERTY_VALUE_PIE_CHART_STR)
+                || child->isType(GO_PROPERTY_VALUE_DONUT_CHART_STR)
+                || child->isType(GO_PROPERTY_VALUE_SCATTER_HISTOGRAM_STR)
+                || child->isType(GO_PROPERTY_VALUE_BUBBLE_CLOUD_STR))) {
             return true;
         }
         if (child && child->isType(GO_PROPERTY_VALUE_TILED_LAYOUT_STR)
@@ -761,6 +795,64 @@ legendIconHidden(GraphicsObject* object)
 }
 //=============================================================================
 bool
+isLegendableChild(GraphicsObject* object)
+{
+    if (!object) {
+        return false;
+    }
+    if (object->haveProperty(GO_HANDLE_VISIBILITY_PROPERTY_NAME_STR)
+        && StringHelpers::iequals(
+            object->findStringProperty(GO_HANDLE_VISIBILITY_PROPERTY_NAME_STR),
+            std::wstring(GO_PROPERTY_VALUE_OFF_STR))) {
+        return false;
+    }
+    if (legendIconHidden(object)) {
+        return false;
+    }
+    static const std::unordered_set<std::wstring> legendableTypes = {
+        GO_PROPERTY_VALUE_LINE_STR,
+        GO_PROPERTY_VALUE_STAIR_STR,
+        GO_PROPERTY_VALUE_ANIMATED_LINE_STR,
+        GO_PROPERTY_VALUE_SCATTER_STR,
+        GO_PROPERTY_VALUE_COMPASS_PLOT_STR,
+        GO_PROPERTY_VALUE_PATCH_STR,
+        GO_PROPERTY_VALUE_SURFACE_STR,
+        GO_PROPERTY_VALUE_CONTOUR_STR,
+        GO_PROPERTY_VALUE_HGGROUP_STR,
+        GO_PROPERTY_VALUE_HGTRANSFORM_STR,
+        GO_PROPERTY_VALUE_IMAGE_STR,
+        GO_PROPERTY_VALUE_BAR_STR,
+        GO_PROPERTY_VALUE_HISTOGRAM_STR,
+        GO_PROPERTY_VALUE_AREA_STR,
+        GO_PROPERTY_VALUE_BUBBLE_CHART_STR,
+        GO_PROPERTY_VALUE_RAIN_CLOUD_PLOT_STR,
+        GO_PROPERTY_VALUE_ERRORBAR_STR,
+        GO_PROPERTY_VALUE_QUIVER_STR,
+        GO_PROPERTY_VALUE_STEM_STR,
+        // function plots (fplot, fplot3, fimplicit, fcontour, fsurf, fimplicit3)
+        GO_PROPERTY_VALUE_FUNCTION_LINE_STR,
+        GO_PROPERTY_VALUE_PARAMETERIZED_FUNCTION_LINE_STR,
+        GO_PROPERTY_VALUE_IMPLICIT_FUNCTION_LINE_STR,
+        GO_PROPERTY_VALUE_FUNCTION_CONTOUR_STR,
+        GO_PROPERTY_VALUE_FUNCTION_SURFACE_STR,
+        GO_PROPERTY_VALUE_PARAMETERIZED_FUNCTION_SURFACE_STR,
+        GO_PROPERTY_VALUE_IMPLICIT_FUNCTION_SURFACE_STR,
+    };
+    return legendableTypes.count(object->getType()) > 0;
+}
+//=============================================================================
+std::wstring
+takeGeneratedLegendLabel(std::set<std::wstring>& used)
+{
+    for (size_t index = 1;; ++index) {
+        std::wstring label = L"data" + std::to_wstring(index);
+        if (used.insert(label).second) {
+            return label;
+        }
+    }
+}
+//=============================================================================
+bool
 axisDefaultInteractivityOff(GraphicsObject* axis)
 {
     if (!axis) {
@@ -775,6 +867,35 @@ axisDefaultInteractivityOff(GraphicsObject* axis)
     // ax.Interactions = [] disables them too (a user-emptied, hence modified, property).
     GOGenericProperty* interactions = axis->findProperty(GO_INTERACTIONS_PROPERTY_NAME_STR, false);
     return interactions && interactions->isModified() && interactions->get().isEmpty();
+}
+//=============================================================================
+bool
+axisInteractionSupported(GraphicsObject* axis, const std::string& option)
+{
+    GOGenericProperty* property
+        = axis ? axis->findProperty(GO_INTERACTION_OPTIONS_PROPERTY_NAME_STR, false) : nullptr;
+    if (property == nullptr) {
+        return true;
+    }
+    ArrayOf options = property->get();
+    if (!options.isClassType() || !options.isScalar()) {
+        return true;
+    }
+    try {
+        ArrayOf state = options.field(option);
+        if (state.isClassType() && state.classType() == "nelson.lang.OnOffSwitchState") {
+            state = state.field("Name");
+        }
+        if (state.isRowVectorCharacterArray()) {
+            return state.asWideString() != GO_PROPERTY_VALUE_OFF_STR;
+        }
+        if (state.isLogical() && state.isScalar()) {
+            return state.asLogicalScalar();
+        }
+    } catch (...) {
+        // a polar axes has no pan, zoom or rotate options
+    }
+    return true;
 }
 //=============================================================================
 GOFigure*

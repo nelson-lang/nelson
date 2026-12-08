@@ -101,6 +101,8 @@ static void
 relayoutOtherDecorations(GraphicsObject* peer, GraphicsObject* decoration);
 static bool
 hostsHeatmap(GraphicsObject* peer);
+static bool
+hostsChartOfType(GraphicsObject* peer, const std::wstring& type);
 //=============================================================================
 AxesLayoutSide
 axesLayoutSideFromLocation(const std::wstring& location)
@@ -349,7 +351,11 @@ layoutDecorationAroundAxes(GraphicsObject* peer, GraphicsObject* decoration,
     double gapY = axesLayoutGapPixels() / figH;
     std::vector<double> base = { 0.13, 0.11, 0.775, 0.815 };
     AxesLayoutSide side = axesLayoutSideFromLocation(loc);
-    if (side != AxesLayoutSide::None && peer) {
+    // a parallel plot leaves the room of its legend itself: the legend only stands
+    // beside the box
+    const bool roomLeftByChart = side == AxesLayoutSide::East
+        && hostsChartOfType(peer, GO_PROPERTY_VALUE_PARALLEL_PLOT_STR);
+    if (side != AxesLayoutSide::None && peer && !roomLeftByChart) {
         bool horizontal = side == AxesLayoutSide::East || side == AxesLayoutSide::West;
         DecorationSlot slot;
         slot.decoration = decoration;
@@ -888,6 +894,12 @@ relayoutOtherDecorations(GraphicsObject* peer, GraphicsObject* decoration)
 static bool
 hostsHeatmap(GraphicsObject* peer)
 {
+    return hostsChartOfType(peer, GO_PROPERTY_VALUE_HEATMAP_STR);
+}
+//=============================================================================
+static bool
+hostsChartOfType(GraphicsObject* peer, const std::wstring& type)
+{
     auto* children = peer ? dynamic_cast<GOGObjectsProperty*>(
                                 peer->findProperty(GO_CHILDREN_PROPERTY_NAME_STR, false))
                           : nullptr;
@@ -896,7 +908,7 @@ hostsHeatmap(GraphicsObject* peer)
     }
     for (int64 handle : children->data()) {
         GraphicsObject* child = findGraphicsObject(handle, false);
-        if (child && child->isType(GO_PROPERTY_VALUE_HEATMAP_STR)) {
+        if (child && child->isType(type)) {
             return true;
         }
     }

@@ -52,6 +52,30 @@ GOFontUnitsProperty::getSetOrder()
 }
 //=============================================================================
 void
+convertPendingFontUnits(GraphicsObject* object)
+{
+    auto* units = dynamic_cast<GOFontUnitsProperty*>(
+        object->findProperty(GO_FONT_UNITS_PROPERTY_NAME_STR, false));
+    auto* size = dynamic_cast<GOScalarProperty*>(
+        object->findProperty(GO_FONT_SIZE_PROPERTY_NAME_STR, false));
+    if (!units || !size) {
+        return;
+    }
+    std::wstring from = units->takePendingFrom();
+    if (from.empty()) {
+        return;
+    }
+    // Without its set order, a FontSize changed with FontUnits is taken in the new units.
+    auto* orderedSize = dynamic_cast<GOFontSizeProperty*>(size);
+    bool sizeAfterUnits = orderedSize ? orderedSize->getSetOrder() > units->getSetOrder()
+                                      : object->hasChanged(GO_FONT_SIZE_PROPERTY_NAME_STR);
+    if (!sizeAfterUnits) {
+        double height = fontUnitsReferenceHeight(object);
+        size->data(convertFontSizeUnits(size->data(), from, units->data(), height));
+    }
+}
+//=============================================================================
+void
 GOFontSizeProperty::set(ArrayOf arg)
 {
     checkFixedLengthPropertyValue(arg, 1);

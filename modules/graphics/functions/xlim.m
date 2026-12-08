@@ -10,6 +10,14 @@
 function varargout = xlim(varargin)
   narginchk(0, 2);
   nargoutchk(0, 1);
+  [handled, chartOutput] = chartConvenience('xlim', varargin);
+  if handled
+    varargout = {};
+    if nargout > 0
+      varargout{1} = chartOutput;
+    end
+    return
+  end
   varargout = axisLimitsCommand('X', nargout, varargin);
 end
 %=============================================================================

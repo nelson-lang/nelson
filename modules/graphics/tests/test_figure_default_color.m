@@ -11,16 +11,16 @@
 %=============================================================================
 % A new figure has a light gray background, not white.
 f = figure('Visible', 'off', 'Position', [100 100 320 240]);
-asserts.isequal(get(f, 'Color'), [0.94 0.94 0.94]);
+asserts.isequal(get(f, 'Color'), [245 245 245] / 255);
 asserts.isequal(char(get(f, 'InvertHardcopy')), 'on');
 %=============================================================================
 % plot and surf keep the figure background.
 plot(1:3);
 drawnow();
-asserts.isequal(get(f, 'Color'), [0.94 0.94 0.94]);
+asserts.isequal(get(f, 'Color'), [245 245 245] / 255);
 surf(peaks());
 drawnow();
-asserts.isequal(get(f, 'Color'), [0.94 0.94 0.94]);
+asserts.isequal(get(f, 'Color'), [245 245 245] / 255);
 % the axes stay white on the gray figure.
 asserts.isequal(get(gca(), 'Color'), [1 1 1]);
 %=============================================================================
@@ -30,18 +30,18 @@ plot(1:3);
 drawnow();
 frame = getframe(f);
 corner = double(reshape(frame.cdata(3, 3, 1:3), 1, 3));
-asserts.istrue(all(abs(corner - 0.94 * 255) <= 2));
+asserts.istrue(all(abs(corner - 245) <= 2));
 %=============================================================================
 % reset restores the default gray after an explicit Color.
 set(f, 'Color', [1 0 0]);
 asserts.isequal(get(f, 'Color'), [1 0 0]);
 reset(f);
-asserts.isequal(get(f, 'Color'), [0.94 0.94 0.94]);
+asserts.isequal(get(f, 'Color'), [245 245 245] / 255);
 %=============================================================================
 % the dark theme replaces the default gray and the light theme brings it back.
 theme(f, 'dark');
 asserts.istrue(all(get(f, 'Color') < 0.5));
 theme(f, 'light');
-asserts.isequal(get(f, 'Color'), [0.94 0.94 0.94]);
+asserts.isequal(get(f, 'Color'), [245 245 245] / 255);
 close(f);
 %=============================================================================

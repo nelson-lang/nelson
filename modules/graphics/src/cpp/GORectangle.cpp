@@ -11,6 +11,8 @@
 #include <algorithm>
 #include <cmath>
 #include "GORectangle.hpp"
+#include "GOAxis.hpp"
+#include "RenderHelpers.hpp"
 #include "GOAxisDataMap.hpp"
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
@@ -159,8 +161,11 @@ GORectangle::paintMe(RenderInterface& gc)
     PatchRenderOptions options;
     options.lineWidth = findScalarDoubleProperty(GO_LINE_WIDTH_PROPERTY_NAME_STR);
     options.lineStyle = findStringProperty(GO_LINE_STYLE_PROPERTY_NAME_STR);
-    GOAxisDataMap dataMap(getParentAxis());
-    if (dataMap.isIdentity()) {
+    GOAxis* axis = getParentAxis();
+    GOAxisDataMap dataMap(axis);
+    bool align = stringCheck(GO_ALIGN_VERTEX_CENTERS_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR)
+        && axis && axis->is2D();
+    if (dataMap.isIdentity() && !align) {
         gc.drawPatch(m_faces, options);
         return;
     }
@@ -169,6 +174,9 @@ GORectangle::paintMe(RenderInterface& gc)
         for (point& vertex : face.vertices) {
             vertex = point(dataMap.x(vertex.x), dataMap.y(vertex.y), dataMap.z(vertex.z));
         }
+    }
+    if (align) {
+        AlignFacesToPixelCenters(gc, mappedFaces);
     }
     gc.drawPatch(mappedFaces, options);
 }

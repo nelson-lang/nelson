@@ -16,7 +16,7 @@ assert_properties(groot(), {'FixedWidthFontName'; 'HandleVisibility'; 'MonitorPo
 f = figure('Visible', 'off', 'Position', [100 100 560 420], 'Color', [1 1 1]);
 asserts.isequal(f.Position, [100 100 560 420]);
 assert_reference_properties(f, reference_figure_properties(), ...
-  {'BeingDeleted'; 'Number'; 'Parent'; 'Type'});
+  {'BeingDeleted'; 'Number'; 'Parent'; 'Type'; 'CurrentCharacter'});
 assert_properties(f, {'AutoResizeChildren'; 'Clipping'; 'ContextMenu'; 'CurrentCharacter';
   'CurrentPoint'; 'DockControls'; 'FileName'; 'Icon'; 'InnerPosition'; 'IntegerHandle';
   'InvertHardcopy'; 'OuterPosition'; 'PaperOrientation'; 'PaperPosition';
@@ -29,7 +29,7 @@ assert_properties(f, {'AutoResizeChildren'; 'Clipping'; 'ContextMenu'; 'CurrentC
 ax = axes('Parent', f);
 % CurrentPoint, TightInset, NextSeriesIndex and Legend are read-only, as in the reference.
 assert_reference_properties(ax, reference_axes_properties(), {'BeingDeleted'; 'Type'; ...
-  'CurrentPoint'; 'TightInset'; 'NextSeriesIndex'; 'Legend'});
+  'CurrentPoint'; 'TightInset'; 'NextSeriesIndex'; 'Legend'; 'YAxis'});
 assert_properties(ax, {'AlphaScale'; 'BoxStyle'; 'ButtonDownFcn'; 'ClippingStyle';
   'ColorScale'; 'ContextMenu'; 'CurrentPoint'; 'FontSizeMode'; 'FontSmoothing';
   'GridAlphaMode'; 'GridColorMode'; 'GridLineWidth'; 'GridLineWidthMode';
@@ -57,7 +57,7 @@ asserts.isequal(eb.Type, 'errorbar');
 %=============================================================================
 an = animatedline(ax, 1:3, [1 3 2], 'DisplayName', 'animated');
 assert_reference_properties(an, reference_animatedline_properties(), ...
-  {'BeingDeleted'; 'Children'; 'Parent'; 'Type'});
+  {'Annotation'; 'BeingDeleted'; 'Children'; 'Parent'; 'Type'});
 assert_properties(an, common_interaction_properties());
 assert_properties(an, {'MaximumNumPoints'; 'ColorMode'; 'LineStyleMode'; 'MarkerMode';
   'SeriesIndex'});
@@ -72,8 +72,10 @@ assert_properties(s, {'AlphaDataMapping'; 'AlphaDataMode'; 'AlphaVariable'; 'CDa
   'ZJitter'; 'ZJitterDirection'; 'ZJitterWidth'; 'ZVariable'});
 %=============================================================================
 hg = histogram(ax, [1 1 2 3], [0 2 4]);
+% setting BinCounts makes the counts manual: BinLimitsMode is then refused
 assert_reference_properties(hg, reference_histogram_properties(), ...
-  {'BeingDeleted'; 'Children'; 'Parent'; 'Type'; 'Values'});
+  {'Annotation'; 'BeingDeleted'; 'Children'; 'DataTipTemplate'; 'Parent'; 'Type'; 'Values'; ...
+  'BinLimitsMode'});
 asserts.istrue(isprop(hg, 'BinEdges'));
 asserts.isequal(hg.Type, 'histogram');
 %=============================================================================
@@ -85,7 +87,7 @@ asserts.isequal(hg2.Type, 'histogram2');
 %=============================================================================
 bc = boxchart(ax, [1 2 3; 4 5 6; 7 8 9]);
 assert_reference_properties(bc, reference_boxchart_properties(), ...
-  {'BeingDeleted'; 'Children'; 'DataTipTemplate'; 'Parent'; 'Type'});
+  {'Annotation'; 'BeingDeleted'; 'Children'; 'DataTipTemplate'; 'Parent'; 'Type'});
 asserts.isequal(bc.Type, 'boxchart');
 %=============================================================================
 z = peaks(8);

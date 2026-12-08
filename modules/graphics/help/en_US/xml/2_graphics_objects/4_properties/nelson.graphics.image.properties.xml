@@ -89,8 +89,8 @@
       </tr>
       <tr>
         <td><b>Interpolation</b></td>
-        <td>changes how colors or samples are interpolated between stored data values.</td>
-        <td>Type: text keyword. Supported values: &apos;nearest&apos;, &apos;linear&apos;, or &apos;none&apos;.</td>
+        <td>'bilinear' blends the colors between pixel centers of an enlarged image; 'nearest' draws each pixel as a flat block.</td>
+        <td>Type: text keyword. Supported values: 'nearest' (default), 'bilinear'.</td>
       </tr>
       <tr>
         <td><b>Interruptible</b></td>
@@ -99,7 +99,7 @@
       </tr>
       <tr>
         <td><b>MaxRenderedResolution</b></td>
-        <td>updates the stored object state.</td>
+        <td>kept for compatibility; it has no effect: the data is drawn at full resolution.</td>
         <td>Type: integer scalar or numeric vector. Supported values: finite integer value, finite numeric value, or vector required by the property.</td>
       </tr>
       <tr>

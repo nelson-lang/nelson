@@ -11,8 +11,12 @@
 #include <cmath>
 #include <utility>
 #include "graphics_object_setBuiltin.hpp"
+#include "GORulerTypedValues.hpp"
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
+#include "GOPropertyValueRules.hpp"
+#include "GOChartDecorators.hpp"
+#include "GOReferenceHiddenProperties.hpp"
 #include "GraphicsObject.hpp"
 #include "Error.hpp"
 #include "ErrorID.hpp"
@@ -31,6 +35,7 @@
 #include "GOFiguresManager.hpp"
 #include "GOTiledChartLayout.hpp"
 #include "GOColorBar.hpp"
+#include "GORuler.hpp"
 #include "GOLegend.hpp"
 #include "GOMenuBuilder.hpp"
 #include "GOScalarLogicalProperty.hpp"
@@ -42,6 +47,8 @@
 #include "Evaluator.hpp"
 #include "FunctionDef.hpp"
 #include "NelsonConfiguration.hpp"
+#include "ClassName.hpp"
+#include "GOPrivateFunctions.hpp"
 //=============================================================================
 namespace Nelson::GraphicsGateway {
 //=============================================================================
@@ -138,7 +145,12 @@ static bool
 isPolarGridProperty(const std::wstring& propname);
 //=============================================================================
 static void
-refreshPolarGrid(GraphicsObject* axisObject);
+refreshPolarGrid(
+    GraphicsObject* axisObject, bool onlyOnNewLimits = false, bool restyleOnly = false);
+static bool
+isPolarGridRestyleProperty(const std::wstring& propname);
+static bool
+movesPolarAutoLimits(GraphicsObject* fp, const std::wstring& propname);
 static bool
 isPolarStateSync(const std::wstring& propname, const ArrayOf& value);
 //=============================================================================
@@ -160,8 +172,17 @@ refreshHeatmapChart(GraphicsObject* chartObject);
 static bool
 isWordCloudChartProperty(const std::wstring& propname);
 //=============================================================================
+static bool
+isBubbleCloudChartProperty(const std::wstring& propname);
+static bool
+isParallelPlotChartProperty(const std::wstring& propname);
+static bool
+isScatterHistogramLayoutProperty(const std::wstring& propname);
+//=============================================================================
+static std::string
+chartRefreshFunctionName(GraphicsObject* fp, const std::wstring& propname);
 static void
-refreshWordCloudChart(GraphicsObject* chartObject);
+refreshChartByFunction(GraphicsObject* chartObject, const std::string& functionName);
 //=============================================================================
 static ArrayOf
 choicesCellFromProperty(GraphicsObject* fp, const std::wstring& propname);
@@ -178,6 +199,15 @@ appendCellPairs(
 //=============================================================================
 static bool
 isTextArgument(const ArrayOf& value);
+//=============================================================================
+static void
+repaintOrDefer(GOFigure* fig, bool defer, std::vector<int64>& figuresToRepaint);
+//=============================================================================
+static void
+checkTableChartGroupData(GraphicsObject* fp, const std::wstring& propname);
+//=============================================================================
+// True while a chart drawn by .m code is drawn again by its refresh function.
+static bool chartRefreshInProgress = false;
 //=============================================================================
 ArrayOfVector
 graphics_object_setBuiltin(int nLhs, const ArrayOfVector& argIn)
@@ -203,8 +233,12 @@ graphics_object_setBuiltin(int nLhs, const ArrayOfVector& argIn)
     SizeChangedScope sizeChangedScope;
     // Struct and name/value cell forms expand to one name/value list per handle.
     const std::vector<ArrayOfVector> pairsPerHandle = expandNameValueArguments(argIn, nbElements);
+    // Objects set together repaint their figure once, after the last of them: a repaint
+    // also lays out every legend of the figure.
+    const bool deferRepaint = nbElements > 1;
+    std::vector<int64> figuresToRepaint;
     for (indexType k = 0; k < nbElements; k++) {
-        const ArrayOfVector& pairs = pairsPerHandle[k];
+        ArrayOfVector pairs = pairsPerHandle[k];
         GraphicsObject* fp = nullptr;
         if (gobjects[k] == HANDLE_ROOT_OBJECT) {
             fp = getGraphicsRootObject();
@@ -216,13 +250,12 @@ graphics_object_setBuiltin(int nLhs, const ArrayOfVector& argIn)
         if (!fp) {
             Error(L"Nelson:graphics:invalidHandle", L"Invalid handle.");
         }
-        // UserData and the color/line-style cycling indexes never affect the object state.
+        // UserData never affects the object state. The cycling indexes do: set by the user,
+        // they stop the automatic series cycle of the axes.
         const std::wstring singlePropertyName = pairs.size() == 2
             ? canonicalObjectPropertyName(fp, pairs[0].asWideString())
             : std::wstring();
-        const bool userDataOnlyUpdate = singlePropertyName == GO_USER_DATA_PROPERTY_NAME_STR
-            || singlePropertyName == GO_COLOR_ORDER_INDEX_PROPERTY_NAME_STR
-            || singlePropertyName == GO_LINE_STYLE_ORDER_INDEX_PROPERTY_NAME_STR;
+        const bool userDataOnlyUpdate = singlePropertyName == GO_USER_DATA_PROPERTY_NAME_STR;
         size_t ptr = 0;
         bool objectChanged = false;
         std::vector<std::pair<GOGenericProperty*, ArrayOf>> savedPropertyValues;
@@ -231,9 +264,12 @@ graphics_object_setBuiltin(int nLhs, const ArrayOfVector& argIn)
         bool limitsAffected = false;
         bool autoLimitsRequested = false;
         bool polarGridRefreshNeeded = false;
+        // only colors, alphas and line styles of the grid lines changed
+        bool polarGridRestyleOnly = true;
+        bool polarLimitsRefreshNeeded = false;
         bool polarStateSync = false;
         bool heatmapRefreshNeeded = false;
-        bool wordcloudRefreshNeeded = false;
+        std::string chartRefreshFunction;
         std::wstring axesBoxPropertySet;
         bool axesOuterPositionSet = false;
         std::vector<std::wstring> namesSetInCall;
@@ -250,6 +286,12 @@ graphics_object_setBuiltin(int nLhs, const ArrayOfVector& argIn)
                 setHeldDefaultProperty(fp, propname, pairs[ptr + 1]);
             } else {
                 propname = canonicalObjectPropertyName(fp, propname);
+                // a datetime, duration or categorical value is stored as numbers
+                pairs[ptr + 1] = rulerNumericPropertyValue(
+                    static_cast<Evaluator*>(NelsonConfiguration::getInstance()->getMainEvaluator()),
+                    fp, propname, pairs[ptr + 1]);
+                checkPropertyValueRules(fp, propname, pairs[ptr + 1]);
+                checkTableChartGroupData(fp, propname);
                 if (fp->isType(GO_PROPERTY_VALUE_ROOT_STR)
                     && propname == GO_CURRENT_FIGURE_PROPERTY_NAME_STR) {
                     static_cast<GORoot*>(fp)->setCurrentFigureProperty(pairs[ptr + 1]);
@@ -312,16 +354,28 @@ graphics_object_setBuiltin(int nLhs, const ArrayOfVector& argIn)
                                 static_cast<GOFigure*>(fp)->setThemeMode(
                                     pairs[ptr + 1].asWideString());
                             } else if (!fp->isWritable(propname) && fp->haveProperty(propname)) {
-                                // A nested assignment such as l.Title.String = 'x' writes the
-                                // same handle back; that is not a change.
-                                auto* handles = dynamic_cast<GOGObjectsProperty*>(hp);
-                                if (handles && !handles->data().empty()
-                                    && sameObjectReferences(handles->data(), pairs[ptr + 1])) {
-                                    ptr += 2;
-                                    continue;
-                                }
+                                // A nested assignment such as l.Title.String = 'x' does not
+                                // write the handle back (the interpreter skips it), so any
+                                // set of a read-only property is an error.
                                 Error(L"Nelson:graphics:readOnlyProperty",
                                     L"Property is read-only: %s", propname);
+                            }
+                            if (propname == GO_INTERACTION_OPTIONS_PROPERTY_NAME_STR
+                                && dynamic_cast<GOAxis*>(fp) != nullptr) {
+                                const std::string optionsClass = ClassName(pairs[ptr + 1]);
+                                if (!pairs[ptr + 1].isScalar()
+                                    || (optionsClass != "CartesianAxesInteractionOptions"
+                                        && optionsClass != "PolarAxesInteractionOptions")) {
+                                    Error(L"Nelson:graphics:invalidInteractionOptions",
+                                        L"Interaction options object expected.");
+                                }
+                            }
+                            if (propname == GO_DATA_TIP_ROWS_PROPERTY_NAME_STR
+                                && !pairs[ptr + 1].isEmpty()
+                                && ClassName(pairs[ptr + 1])
+                                    != "nelson.graphics.datatip.DataTipTextRow") {
+                                Error(L"Nelson:graphics:invalidDataTipRows",
+                                    L"DataTipRows must be an array of dataTipTextRow values.");
                             }
                             if (propname == GO_CONTEXT_MENU_PROPERTY_NAME_STR) {
                                 setContextMenuProperty(fp, pairs[ptr + 1]);
@@ -351,15 +405,31 @@ graphics_object_setBuiltin(int nLhs, const ArrayOfVector& argIn)
                                     && fp->isAuto(modePropertyName);
                                 const bool valueAlreadySet
                                     = propertyValueAlreadySet(hp, pairs[ptr + 1]);
-                                const bool refreshesTitleLayout
-                                    = propname == GO_TITLE_HORIZONTAL_ALIGNMENT_PROPERTY_NAME_STR;
+                                // A bin count or width fixes the bins even at its current value;
+                                // a bin limits mode is checked against the bin counts mode.
+                                // A legend visibility given to a parallel plot stops it from
+                                // following the groups.
+                                const bool appliedAtSameValue
+                                    = propname == GO_TITLE_HORIZONTAL_ALIGNMENT_PROPERTY_NAME_STR
+                                    || (fp->isType(GO_PROPERTY_VALUE_PARALLEL_PLOT_STR)
+                                        && propname == GO_LEGEND_VISIBLE_PROPERTY_NAME_STR)
+                                    || (fp->isType(GO_PROPERTY_VALUE_HISTOGRAM_STR)
+                                        && (propname == GO_NUM_BINS_PROPERTY_NAME_STR
+                                            || propname == GO_BIN_WIDTH_PROPERTY_NAME_STR
+                                            || propname == GO_BIN_LIMITS_MODE_PROPERTY_NAME_STR));
                                 if (valueAlreadySet
                                     && isAutoLimitModeRequest(fp, propname, pairs[ptr + 1])) {
                                     autoLimitsRequested = true;
                                 }
-                                if (!valueAlreadySet || flipsAutoMode || refreshesTitleLayout) {
+                                if (!valueAlreadySet || flipsAutoMode || appliedAtSameValue) {
                                     savedPropertyValues.emplace_back(hp, hp->get());
                                     hp->set(pairs[ptr + 1]);
+                                    markReferenceHiddenModeManual(fp, propname);
+                                    if (propname == GO_VIEW_PROPERTY_NAME_STR
+                                        && dynamic_cast<GOAxis*>(fp)) {
+                                        // a View set by hand gives the camera back to the view
+                                        static_cast<GOAxis*>(fp)->resetCameraModes();
+                                    }
                                     if (propname == GO_POSITION_PROPERTY_NAME_STR
                                         || propname == GO_INNER_POSITION_PROPERTY_NAME_STR
                                         || propname == GO_OUTER_POSITION_PROPERTY_NAME_STR) {
@@ -367,16 +437,29 @@ graphics_object_setBuiltin(int nLhs, const ArrayOfVector& argIn)
                                         axesOuterPositionSet = axesOuterPositionSet
                                             || propname == GO_OUTER_POSITION_PROPERTY_NAME_STR;
                                     }
-                                    if (flipsAutoMode) {
+                                    if (flipsAutoMode || appliedAtSameValue) {
                                         // An equal enumerated value is not flagged by set().
                                         hp->setModified(true);
+                                    }
+                                    // a viewport placed by the user no longer follows the top
+                                    if (flipsAutoMode
+                                        && propname
+                                            == GO_SCROLLABLE_VIEWPORT_LOCATION_PROPERTY_NAME_STR) {
+                                        fp->findProperty(modePropertyName)
+                                            ->set(ArrayOf::characterArray(
+                                                GO_PROPERTY_VALUE_MANUAL_STR));
                                     }
                                     objectChanged = true;
                                     limitsAffected = limitsAffected
                                         || (limitsOwner && canMoveAutoLimits(propname));
-                                    if (isPolarGridProperty(propname)) {
+                                    if (isPolarGridProperty(propname) && dynamic_cast<GOAxis*>(fp)
+                                        && static_cast<GOAxis*>(fp)->isPolarAxes()) {
                                         polarGridRefreshNeeded = true;
+                                        polarGridRestyleOnly = polarGridRestyleOnly
+                                            && isPolarGridRestyleProperty(propname);
                                     }
+                                    polarLimitsRefreshNeeded = polarLimitsRefreshNeeded
+                                        || movesPolarAutoLimits(fp, propname);
                                     if (propname == GO_VISIBLE_PROPERTY_NAME_STR
                                         && dynamic_cast<GOAxis*>(fp)) {
                                         static_cast<GOAxis*>(fp)->syncPolarTitleVisibility();
@@ -385,9 +468,10 @@ graphics_object_setBuiltin(int nLhs, const ArrayOfVector& argIn)
                                         && isHeatmapChartProperty(propname)) {
                                         heatmapRefreshNeeded = true;
                                     }
-                                    if (fp->isType(GO_PROPERTY_VALUE_WORD_CLOUD_STR)
-                                        && isWordCloudChartProperty(propname)) {
-                                        wordcloudRefreshNeeded = true;
+                                    const std::string refreshFunction
+                                        = chartRefreshFunctionName(fp, propname);
+                                    if (!refreshFunction.empty()) {
+                                        chartRefreshFunction = refreshFunction;
                                     }
                                 }
                                 if (objectChanged && dynamic_cast<GOAnnotation*>(fp)) {
@@ -467,17 +551,29 @@ graphics_object_setBuiltin(int nLhs, const ArrayOfVector& argIn)
             // the plotted data share the new orientation and styling.
             // The polar .m code writing its own state rebuilds the grid itself.
             if (polarGridRefreshNeeded && !polarStateSync) {
-                refreshPolarGrid(fp);
+                refreshPolarGrid(fp, false, polarGridRestyleOnly);
+            }
+            // the data of a polar plot moves the automatic radial limits
+            if (polarLimitsRefreshNeeded) {
+                refreshPolarGrid(fp->getParentAxis(), true);
+            }
+            // an edit of the ThetaAxis or RAxis ruler rebuilds its polar axes grid too
+            if (GORuler* ruler = dynamic_cast<GORuler*>(fp)) {
+                if (objectChanged
+                    && (ruler->getAxisKind() == RULER_AXIS_THETA
+                        || ruler->getAxisKind() == RULER_AXIS_R)) {
+                    refreshPolarGrid(findGraphicsObject(ruler->getAxisHandle(), false));
+                }
             }
             // Rebuild the heatmap's internal primitives so a changed property
             // (colour limits, labels, grid...) takes effect.
             if (heatmapRefreshNeeded) {
                 refreshHeatmapChart(fp);
             }
-            // Re-lay out the word cloud so a changed property (colours, shape,
-            // word count...) takes effect.
-            if (wordcloudRefreshNeeded) {
-                refreshWordCloudChart(fp);
+            // A chart drawn by .m code (bubble cloud, word cloud, stem, polar
+            // histogram or scatter) is drawn again so a changed property takes effect.
+            if (!chartRefreshFunction.empty()) {
+                refreshChartByFunction(fp, chartRefreshFunction);
             }
             updateParentTiledLayoutIfNeeded(fp);
             if (!fp->isType(GO_PROPERTY_VALUE_FIGURE_STR) && !fp->isType(GO_PROPERTY_VALUE_ROOT_STR)
@@ -486,7 +582,7 @@ graphics_object_setBuiltin(int nLhs, const ArrayOfVector& argIn)
                 if (fig) {
                     fig->setRenderingStateInvalid(true);
                     if (!fig->isDrawLater()) {
-                        fig->repaint();
+                        repaintOrDefer(fig, deferRepaint, figuresToRepaint);
                     }
                 }
             }
@@ -499,12 +595,17 @@ graphics_object_setBuiltin(int nLhs, const ArrayOfVector& argIn)
             if (fig) {
                 fig->setRenderingStateInvalid(true);
                 if (!fig->isDrawLater()) {
-                    fig->repaint();
+                    repaintOrDefer(fig, deferRepaint, figuresToRepaint);
                 }
             }
         }
     }
-
+    for (int64 figureHandle : figuresToRepaint) {
+        GOFigure* fig = findGOFigure(figureHandle);
+        if (fig && !fig->isDrawLater()) {
+            fig->repaint();
+        }
+    }
     return ArrayOfVector();
 }
 //=============================================================================
@@ -524,7 +625,26 @@ isPolarGridProperty(const std::wstring& propname)
         GO_R_TICK_LABEL_MODE_PROPERTY_NAME_STR, GO_THETA_AXIS_UNITS_PROPERTY_NAME_STR,
         GO_THETA_LIM_PROPERTY_NAME_STR, GO_THETA_LIM_MODE_PROPERTY_NAME_STR,
         GO_THETA_TICK_PROPERTY_NAME_STR, GO_THETA_TICK_MODE_PROPERTY_NAME_STR,
-        GO_THETA_TICK_LABEL_PROPERTY_NAME_STR, GO_THETA_TICK_LABEL_MODE_PROPERTY_NAME_STR };
+        GO_THETA_TICK_LABEL_PROPERTY_NAME_STR, GO_THETA_TICK_LABEL_MODE_PROPERTY_NAME_STR,
+        GO_TICK_LENGTH_PROPERTY_NAME_STR, GO_GRID_COLOR_PROPERTY_NAME_STR,
+        GO_GRID_COLOR_MODE_PROPERTY_NAME_STR, GO_GRID_ALPHA_PROPERTY_NAME_STR,
+        GO_GRID_LINE_STYLE_PROPERTY_NAME_STR, GO_MINOR_GRID_COLOR_PROPERTY_NAME_STR,
+        GO_MINOR_GRID_COLOR_MODE_PROPERTY_NAME_STR, GO_MINOR_GRID_ALPHA_PROPERTY_NAME_STR,
+        GO_MINOR_GRID_LINE_STYLE_PROPERTY_NAME_STR, GO_LINE_WIDTH_PROPERTY_NAME_STR,
+        GO_FONT_ANGLE_PROPERTY_NAME_STR, GO_FONT_WEIGHT_PROPERTY_NAME_STR,
+        GO_R_TICK_LABEL_ROTATION_PROPERTY_NAME_STR };
+    return std::find(names.begin(), names.end(), propname) != names.end();
+}
+//=============================================================================
+// Grid properties that only restyle the grid lines already drawn.
+static bool
+isPolarGridRestyleProperty(const std::wstring& propname)
+{
+    static const wstringVector names
+        = { GO_GRID_COLOR_PROPERTY_NAME_STR, GO_GRID_COLOR_MODE_PROPERTY_NAME_STR,
+              GO_GRID_ALPHA_PROPERTY_NAME_STR, GO_GRID_LINE_STYLE_PROPERTY_NAME_STR,
+              GO_MINOR_GRID_COLOR_PROPERTY_NAME_STR, GO_MINOR_GRID_COLOR_MODE_PROPERTY_NAME_STR,
+              GO_MINOR_GRID_ALPHA_PROPERTY_NAME_STR, GO_MINOR_GRID_LINE_STYLE_PROPERTY_NAME_STR };
     return std::find(names.begin(), names.end(), propname) != names.end();
 }
 //=============================================================================
@@ -537,11 +657,11 @@ isPolarStateSync(const std::wstring& propname, const ArrayOf& value)
 }
 //=============================================================================
 // Grid lines and labels of a polar axes are static .m handles built once by
-// polarRefresh; a dot-set never touches them. Rebuild them through the public
-// __polar_refresh__ wrapper. The guard stops the rebuild, which sets axes
+// polarRefresh; a dot-set never touches them. Rebuild them through the private
+// polarGridRefresh wrapper. The guard stops the rebuild, which sets axes
 // properties itself, from re-entering this path.
 static void
-refreshPolarGrid(GraphicsObject* axisObject)
+refreshPolarGrid(GraphicsObject* axisObject, bool onlyOnNewLimits, bool restyleOnly)
 {
     static bool inProgress = false;
     if (inProgress || !axisObject) {
@@ -552,7 +672,7 @@ refreshPolarGrid(GraphicsObject* axisObject)
         return;
     }
     FunctionDefPtr funcDef;
-    if (!eval->lookupFunction("__polar_refresh__", funcDef) || !funcDef) {
+    if (!lookupGraphicsPrivateFunction(eval, "polarGridRefresh", funcDef)) {
         return;
     }
     inProgress = true;
@@ -560,6 +680,12 @@ refreshPolarGrid(GraphicsObject* axisObject)
         ArrayOfVector inputs;
         inputs << ArrayOf::graphicsObject(
             findGraphicsObjectHandle(axisObject), axisObject->getClassName());
+        if (onlyOnNewLimits || restyleOnly) {
+            inputs << ArrayOf::logicalScalar(onlyOnNewLimits);
+        }
+        if (restyleOnly) {
+            inputs << ArrayOf::logicalScalar(true);
+        }
         funcDef->evaluateFunction(eval, inputs, 0);
     } catch (...) {
     }
@@ -575,13 +701,18 @@ isHeatmapChartProperty(const std::wstring& propname)
         GO_CELL_LABEL_FORMAT_PROPERTY_NAME_STR, GO_CELL_LABEL_COLOR_PROPERTY_NAME_STR,
         GO_MISSING_DATA_LABEL_PROPERTY_NAME_STR, GO_COLOR_METHOD_PROPERTY_NAME_STR,
         GO_FONT_COLOR_PROPERTY_NAME_STR, GO_FONT_SIZE_PROPERTY_NAME_STR, GO_TITLE_PROPERTY_NAME_STR,
-        GO_X_LABEL_PROPERTY_NAME_STR, GO_Y_LABEL_PROPERTY_NAME_STR };
+        GO_X_LABEL_PROPERTY_NAME_STR, GO_Y_LABEL_PROPERTY_NAME_STR,
+        GO_COLOR_SCALING_PROPERTY_NAME_STR, GO_X_LIMITS_PROPERTY_NAME_STR,
+        GO_Y_LIMITS_PROPERTY_NAME_STR, GO_X_DISPLAY_DATA_PROPERTY_NAME_STR,
+        GO_Y_DISPLAY_DATA_PROPERTY_NAME_STR, GO_X_DISPLAY_LABELS_PROPERTY_NAME_STR,
+        GO_Y_DISPLAY_LABELS_PROPERTY_NAME_STR, GO_COLOR_MAP_PROPERTY_NAME_STR,
+        GO_MISSING_DATA_COLOR_PROPERTY_NAME_STR, GO_COLOR_DATA_PROPERTY_NAME_STR };
     return std::find(names.begin(), names.end(), propname) != names.end();
 }
 //=============================================================================
 // A heatmap chart draws its image, grid and cell labels as internal .m handles
-// built once; a dot-set never touches them. Rebuild them through the public
-// __heatmap_refresh__ wrapper. The guard stops re-entry from the rebuild.
+// built once; a dot-set never touches them. Rebuild them through the private
+// heatmapRefresh wrapper. The guard stops re-entry from the rebuild.
 static void
 refreshHeatmapChart(GraphicsObject* chartObject)
 {
@@ -594,7 +725,7 @@ refreshHeatmapChart(GraphicsObject* chartObject)
         return;
     }
     FunctionDefPtr funcDef;
-    if (!eval->lookupFunction("__heatmap_refresh__", funcDef) || !funcDef) {
+    if (!lookupGraphicsPrivateFunction(eval, "heatmapRefresh", funcDef)) {
         return;
     }
     inProgress = true;
@@ -616,18 +747,154 @@ isWordCloudChartProperty(const std::wstring& propname)
         GO_COLOR_PROPERTY_NAME_STR, GO_HIGHLIGHT_COLOR_PROPERTY_NAME_STR,
         GO_SHAPE_PROPERTY_NAME_STR, GO_LAYOUT_NUM_PROPERTY_NAME_STR,
         GO_SIZE_POWER_PROPERTY_NAME_STR, GO_FONT_NAME_PROPERTY_NAME_STR, GO_BOX_PROPERTY_NAME_STR,
-        GO_TITLE_PROPERTY_NAME_STR, GO_TITLE_FONT_NAME_PROPERTY_NAME_STR };
+        GO_TITLE_PROPERTY_NAME_STR, GO_TITLE_FONT_NAME_PROPERTY_NAME_STR,
+        GO_WORD_DATA_PROPERTY_NAME_STR, GO_SIZE_DATA_PROPERTY_NAME_STR };
     return std::find(names.begin(), names.end(), propname) != names.end();
 }
 //=============================================================================
-// A word cloud draws its words as .m text handles laid out once; a dot-set
-// never touches them. Rebuild them through the public __wordcloud_refresh__
-// wrapper. The guard stops re-entry from the rebuild.
-static void
-refreshWordCloudChart(GraphicsObject* chartObject)
+// Properties whose change must lay out the scatter histogram chart again (its
+// styles are synchronized in place by the chart itself).
+static bool
+isScatterHistogramLayoutProperty(const std::wstring& propname)
 {
-    static bool inProgress = false;
-    if (inProgress || !chartObject) {
+    static const wstringVector names = { GO_FONT_SIZE_PROPERTY_NAME_STR,
+        GO_FONT_NAME_PROPERTY_NAME_STR, GO_SCATTER_PLOT_LOCATION_PROPERTY_NAME_STR,
+        GO_SCATTER_PLOT_PROPORTION_PROPERTY_NAME_STR, GO_X_HISTOGRAM_DIRECTION_PROPERTY_NAME_STR,
+        GO_Y_HISTOGRAM_DIRECTION_PROPERTY_NAME_STR, GO_POSITION_CONSTRAINT_PROPERTY_NAME_STR,
+        GO_POSITION_PROPERTY_NAME_STR, GO_INNER_POSITION_PROPERTY_NAME_STR,
+        GO_OUTER_POSITION_PROPERTY_NAME_STR, GO_NUM_BINS_PROPERTY_NAME_STR,
+        GO_HISTOGRAM_DISPLAY_STYLE_PROPERTY_NAME_STR, GO_TITLE_PROPERTY_NAME_STR,
+        GO_X_LABEL_PROPERTY_NAME_STR, GO_Y_LABEL_PROPERTY_NAME_STR };
+    return std::find(names.begin(), names.end(), propname) != names.end();
+}
+//=============================================================================
+// Properties whose change must draw the parallel coordinates chart again.
+static bool
+isParallelPlotChartProperty(const std::wstring& propname)
+{
+    static const wstringVector names = { GO_DATA_PROPERTY_NAME_STR, GO_GROUP_DATA_PROPERTY_NAME_STR,
+        GO_COLOR_PROPERTY_NAME_STR, GO_FONT_SIZE_PROPERTY_NAME_STR, GO_FONT_NAME_PROPERTY_NAME_STR,
+        GO_COORDINATE_TICK_LABELS_PROPERTY_NAME_STR, GO_DATA_NORMALIZATION_PROPERTY_NAME_STR,
+        GO_LINE_WIDTH_PROPERTY_NAME_STR, GO_LINE_STYLE_PROPERTY_NAME_STR,
+        GO_LINE_ALPHA_PROPERTY_NAME_STR, GO_MARKER_STYLE_PROPERTY_NAME_STR,
+        GO_MARKER_SIZE_PROPERTY_NAME_STR, GO_LEGEND_TITLE_PROPERTY_NAME_STR,
+        GO_COORDINATE_LABEL_PROPERTY_NAME_STR, GO_DATA_LABEL_PROPERTY_NAME_STR,
+        GO_LEGEND_VISIBLE_PROPERTY_NAME_STR, GO_TITLE_PROPERTY_NAME_STR,
+        GO_JITTER_PROPERTY_NAME_STR, GO_GROUP_VARIABLE_PROPERTY_NAME_STR };
+    return std::find(names.begin(), names.end(), propname) != names.end();
+}
+//=============================================================================
+// Properties whose change must draw the bubble cloud again.
+static bool
+isBubbleCloudChartProperty(const std::wstring& propname)
+{
+    static const wstringVector names
+        = { GO_FONT_COLOR_PROPERTY_NAME_STR, GO_FONT_NAME_PROPERTY_NAME_STR,
+              GO_FONT_SIZE_PROPERTY_NAME_STR, GO_COLOR_ORDER_PROPERTY_NAME_STR,
+              GO_FACE_ALPHA_PROPERTY_NAME_STR, GO_FACE_COLOR_PROPERTY_NAME_STR,
+              GO_LEGEND_VISIBLE_PROPERTY_NAME_STR, GO_MAX_DISPLAY_BUBBLES_PROPERTY_NAME_STR };
+    return std::find(names.begin(), names.end(), propname) != names.end();
+}
+//=============================================================================
+// Properties whose change must draw a stem again.
+static bool
+isStemChartProperty(const std::wstring& propname)
+{
+    static const wstringVector names = { GO_COLOR_PROPERTY_NAME_STR,
+        GO_LINE_STYLE_PROPERTY_NAME_STR, GO_LINE_WIDTH_PROPERTY_NAME_STR,
+        GO_MARKER_PROPERTY_NAME_STR, GO_MARKER_SIZE_PROPERTY_NAME_STR,
+        GO_MARKER_EDGE_COLOR_PROPERTY_NAME_STR, GO_MARKER_FACE_COLOR_PROPERTY_NAME_STR,
+        GO_BASE_VALUE_PROPERTY_NAME_STR, GO_X_DATA_PROPERTY_NAME_STR, GO_Y_DATA_PROPERTY_NAME_STR };
+    return std::find(names.begin(), names.end(), propname) != names.end();
+}
+//=============================================================================
+// Properties whose change must draw a polar histogram again.
+static bool
+isPolarHistogramChartProperty(const std::wstring& propname)
+{
+    static const wstringVector names = { GO_BIN_WIDTH_PROPERTY_NAME_STR,
+        GO_BIN_EDGES_PROPERTY_NAME_STR, GO_NUM_BINS_PROPERTY_NAME_STR, GO_DATA_PROPERTY_NAME_STR,
+        GO_DISPLAY_STYLE_PROPERTY_NAME_STR, GO_EDGE_ALPHA_PROPERTY_NAME_STR,
+        GO_EDGE_COLOR_PROPERTY_NAME_STR, GO_FACE_ALPHA_PROPERTY_NAME_STR,
+        GO_FACE_COLOR_PROPERTY_NAME_STR, GO_LINE_STYLE_PROPERTY_NAME_STR,
+        GO_LINE_WIDTH_PROPERTY_NAME_STR, GO_NORMALIZATION_PROPERTY_NAME_STR,
+        GO_VISIBLE_PROPERTY_NAME_STR };
+    return std::find(names.begin(), names.end(), propname) != names.end();
+}
+//=============================================================================
+// Properties whose change must draw a polar scatter again.
+static bool
+isPolarScatterChartProperty(const std::wstring& propname)
+{
+    static const wstringVector names = { GO_LINE_WIDTH_PROPERTY_NAME_STR,
+        GO_MARKER_PROPERTY_NAME_STR, GO_MARKER_EDGE_COLOR_PROPERTY_NAME_STR,
+        GO_MARKER_FACE_COLOR_PROPERTY_NAME_STR, GO_MARKER_EDGE_ALPHA_PROPERTY_NAME_STR,
+        GO_MARKER_FACE_ALPHA_PROPERTY_NAME_STR, GO_SIZE_DATA_PROPERTY_NAME_STR,
+        GO_C_DATA_PROPERTY_NAME_STR, GO_THETA_DATA_PROPERTY_NAME_STR, GO_R_DATA_PROPERTY_NAME_STR,
+        GO_R_JITTER_PROPERTY_NAME_STR, GO_R_JITTER_WIDTH_PROPERTY_NAME_STR,
+        GO_THETA_JITTER_PROPERTY_NAME_STR, GO_THETA_JITTER_WIDTH_PROPERTY_NAME_STR,
+        GO_X_JITTER_PROPERTY_NAME_STR, GO_X_JITTER_WIDTH_PROPERTY_NAME_STR,
+        GO_Y_JITTER_PROPERTY_NAME_STR, GO_Y_JITTER_WIDTH_PROPERTY_NAME_STR,
+        GO_VISIBLE_PROPERTY_NAME_STR };
+    return std::find(names.begin(), names.end(), propname) != names.end();
+}
+//=============================================================================
+// The private .m function that draws the chart again after propname changed, or "".
+static std::string
+chartRefreshFunctionName(GraphicsObject* fp, const std::wstring& propname)
+{
+    if (fp->isType(GO_PROPERTY_VALUE_BUBBLE_CLOUD_STR) && isBubbleCloudChartProperty(propname)) {
+        return "bubblecloudRefresh";
+    }
+    if (fp->isType(GO_PROPERTY_VALUE_WORD_CLOUD_STR) && isWordCloudChartProperty(propname)) {
+        return "wordcloudRefresh";
+    }
+    if (fp->isType(GO_PROPERTY_VALUE_STEM_STR) && isStemChartProperty(propname)) {
+        return "stemRefresh";
+    }
+    if (fp->isType(GO_PROPERTY_VALUE_AREA_STR)
+        && (propname == GO_BASE_VALUE_PROPERTY_NAME_STR || propname == GO_X_DATA_PROPERTY_NAME_STR
+            || propname == GO_Y_DATA_PROPERTY_NAME_STR)) {
+        return "areaRefresh";
+    }
+    if (fp->isType(GO_PROPERTY_VALUE_PARALLEL_PLOT_STR) && isParallelPlotChartProperty(propname)) {
+        return "parallelplotRefresh";
+    }
+    if (fp->isType(GO_PROPERTY_VALUE_STACKED_LINE_CHART_STR)
+        && (propname == GO_LEGEND_VISIBLE_PROPERTY_NAME_STR
+            || propname == GO_AXES_PROPERTIES_PROPERTY_NAME_STR)) {
+        return "stackedplotRefresh";
+    }
+    if (fp->isType(GO_PROPERTY_VALUE_SCATTER_HISTOGRAM_STR)
+        && isScatterHistogramLayoutProperty(propname)) {
+        return "scatterhistogramRefresh";
+    }
+    GOAxis* axis = fp->getParentAxis();
+    if (!axis || !axis->isPolarAxes()) {
+        return { };
+    }
+    if (fp->isType(GO_PROPERTY_VALUE_HISTOGRAM_STR) && isPolarHistogramChartProperty(propname)) {
+        return "polarhistogramRefresh";
+    }
+    if (fp->isType(GO_PROPERTY_VALUE_SCATTER_STR) && isPolarScatterChartProperty(propname)) {
+        return "polarscatterRefresh";
+    }
+    return { };
+}
+//=============================================================================
+// A chart drawn by .m code is drawn again by its private refresh function, called with the
+// chart. The guard stops re-entry from the refresh.
+static void
+refreshChartByFunction(GraphicsObject* chartObject, const std::string& functionName)
+{
+    refreshChartByPrivateFunction(chartObject, functionName, { });
+}
+//=============================================================================
+void
+refreshChartByPrivateFunction(
+    GraphicsObject* chartObject, const std::string& functionName, const ArrayOfVector& extraInputs)
+{
+    if (chartRefreshInProgress || !chartObject) {
         return;
     }
     auto* eval = static_cast<Evaluator*>(NelsonConfiguration::getInstance()->getMainEvaluator());
@@ -635,18 +902,21 @@ refreshWordCloudChart(GraphicsObject* chartObject)
         return;
     }
     FunctionDefPtr funcDef;
-    if (!eval->lookupFunction("__wordcloud_refresh__", funcDef) || !funcDef) {
+    if (!lookupGraphicsPrivateFunction(eval, functionName, funcDef)) {
         return;
     }
-    inProgress = true;
+    chartRefreshInProgress = true;
     try {
         ArrayOfVector inputs;
         inputs << ArrayOf::graphicsObject(
             findGraphicsObjectHandle(chartObject), chartObject->getClassName());
+        for (const ArrayOf& input : extraInputs) {
+            inputs << input;
+        }
         funcDef->evaluateFunction(eval, inputs, 0);
     } catch (...) {
     }
-    inProgress = false;
+    chartRefreshInProgress = false;
 }
 //=============================================================================
 static bool
@@ -721,6 +991,27 @@ resolveGraphicsObject(nelson_handle handle)
     return fp;
 }
 //=============================================================================
+// Values kept for older code but not offered by set(h): 'oblique', 'light'/'demi',
+// 'phong', and Units 'data' outside text, where it is refused anyway.
+static bool
+isUnlistedLegacyChoice(GraphicsObject* fp, const std::wstring& propname, const std::wstring& choice)
+{
+    if (propname == GO_FONT_ANGLE_PROPERTY_NAME_STR) {
+        return choice == GO_PROPERTY_VALUE_OBLIQUE_STR;
+    }
+    if (propname == GO_FONT_WEIGHT_PROPERTY_NAME_STR) {
+        return choice == GO_PROPERTY_VALUE_LIGHT_STR || choice == GO_PROPERTY_VALUE_DEMI_STR;
+    }
+    if (propname == GO_EDGE_LIGHTING_PROPERTY_NAME_STR
+        || propname == GO_FACE_LIGHTING_PROPERTY_NAME_STR) {
+        return choice == GO_PROPERTY_VALUE_PHONG_STR;
+    }
+    if (propname == GO_UNITS_PROPERTY_NAME_STR) {
+        return choice == GO_PROPERTY_VALUE_DATA_STR && !fp->isType(GO_PROPERTY_VALUE_TEXT_STR);
+    }
+    return false;
+}
+//=============================================================================
 static ArrayOf
 choicesCellFromProperty(GraphicsObject* fp, const std::wstring& propname)
 {
@@ -729,6 +1020,11 @@ choicesCellFromProperty(GraphicsObject* fp, const std::wstring& propname)
     if (hp) {
         choices = hp->getDictionary();
     }
+    choices.erase(std::remove_if(choices.begin(), choices.end(),
+                      [&](const std::wstring& choice) {
+                          return isUnlistedLegacyChoice(fp, propname, choice);
+                      }),
+        choices.end());
     size_t nbChoices = choices.size();
     ArrayOf* elements = static_cast<ArrayOf*>(ArrayOf::allocateArrayOf(NLS_CELL_ARRAY, nbChoices));
     Dimensions dims(nbChoices, nbChoices == 0 ? 0 : 1);
@@ -779,7 +1075,8 @@ isGridModeSetAfterValue(const std::wstring& propname, const ArrayOf& value,
     static const std::vector<std::wstring> gridModes = { GO_GRID_ALPHA_MODE_PROPERTY_NAME_STR,
         GO_GRID_COLOR_MODE_PROPERTY_NAME_STR, GO_GRID_LINE_WIDTH_MODE_PROPERTY_NAME_STR,
         GO_MINOR_GRID_ALPHA_MODE_PROPERTY_NAME_STR, GO_MINOR_GRID_COLOR_MODE_PROPERTY_NAME_STR,
-        GO_MINOR_GRID_LINE_WIDTH_MODE_PROPERTY_NAME_STR };
+        GO_MINOR_GRID_LINE_WIDTH_MODE_PROPERTY_NAME_STR, GO_COLOR_MODE_PROPERTY_NAME_STR,
+        GO_LINE_STYLE_MODE_PROPERTY_NAME_STR };
     if (std::find(gridModes.begin(), gridModes.end(), propname) == gridModes.end()) {
         return false;
     }
@@ -1024,8 +1321,12 @@ lowerCopy(const std::wstring& value)
 static std::wstring
 canonicalObjectPropertyName(GraphicsObject* fp, const std::wstring& requested)
 {
-    if (!fp || fp->findProperty(requested, false)) {
+    if (!fp) {
         return requested;
+    }
+    if (fp->findProperty(requested, false)) {
+        // a hidden alias of the reference is set as the property it stands for
+        return referenceHiddenAliasTarget(fp->getType(), requested);
     }
     std::wstring lowered = lowerCopy(requested);
     for (const auto& fieldName : fp->fieldnames()) {
@@ -1172,7 +1473,14 @@ setParent(GraphicsObject* fp, ArrayOf newParent)
 {
 
     go_handle goNewParent = newParent.asGraphicsObjectScalar();
-    if (fp->isType(GO_PROPERTY_VALUE_HEATMAP_STR)) {
+    if (fp->isType(GO_PROPERTY_VALUE_FIGURE_STR)) {
+        // A figure always belongs to the root: setting the root again is accepted.
+        if (goNewParent != HANDLE_ROOT_OBJECT) {
+            Error(L"Nelson:graphics:figureParentRoot", L"The parent of a figure must be the root.");
+        }
+        return;
+    }
+    if (isHostedChart(fp)) {
         setHeatmapParent(fp, goNewParent, newParent);
         return;
     }
@@ -1262,7 +1570,8 @@ isChartHostProperty(GraphicsObject* fp, const std::wstring& propname)
         || propname == GO_POSITION_CONSTRAINT_PROPERTY_NAME_STR;
 }
 //=============================================================================
-// A heatmap moves with its host axes, and only to a figure, a ui container or a layout.
+// A hosted chart moves with its host axes, and only to a figure, a ui container or a
+// layout; the legend of a parallelplot goes with them.
 static void
 setHeatmapParent(GraphicsObject* fp, go_handle goNewParent, ArrayOf newParent)
 {
@@ -1285,9 +1594,12 @@ setHeatmapParent(GraphicsObject* fp, go_handle goNewParent, ArrayOf newParent)
         Error(L"Nelson:heatmap:invalidParent",
             L"Parent must be a figure, a ui container or a tiled layout.");
     }
-    GraphicsObject* host = fp->getParentAxis();
-    if (host) {
-        setParent(host, newParent);
+    std::vector<int64> owned = chartOwnedHandles(fp);
+    for (int64 handle : owned) {
+        GraphicsObject* object = findGraphicsObject(handle, false);
+        if (object && !object->isType(GO_PROPERTY_VALUE_COLORBAR_STR)) {
+            setParent(object, newParent);
+        }
     }
 }
 //=============================================================================
@@ -1524,6 +1836,58 @@ sameObjectReferences(const std::vector<int64>& handles, const ArrayOf& value)
     }
     const int64* dp = static_cast<const int64*>(value.dataPointer());
     return std::equal(handles.begin(), handles.end(), dp);
+}
+//=============================================================================
+// A change of the radial data of a plot, or of its share in the automatic
+// limits, moves the radial limits of its polar axes while they are automatic.
+static bool
+movesPolarAutoLimits(GraphicsObject* fp, const std::wstring& propname)
+{
+    if (propname != GO_R_DATA_PROPERTY_NAME_STR
+        && propname != GO_AFFECT_AUTO_LIMITS_PROPERTY_NAME_STR) {
+        return false;
+    }
+    GOAxis* axis = fp->getParentAxis();
+    if (!axis || !axis->isPolarAxes()) {
+        return false;
+    }
+    GOGenericProperty* mode = axis->findProperty(GO_R_LIM_MODE_PROPERTY_NAME_STR, false);
+    return !mode || axis->isAuto(GO_R_LIM_MODE_PROPERTY_NAME_STR);
+}
+//=============================================================================
+// The groups of a parallelplot drawn from a table come from its GroupVariable: only the
+// refresh that reads that variable sets GroupData.
+static void
+checkTableChartGroupData(GraphicsObject* fp, const std::wstring& propname)
+{
+    if (chartRefreshInProgress || propname != GO_GROUP_DATA_PROPERTY_NAME_STR
+        || !fp->isType(GO_PROPERTY_VALUE_PARALLEL_PLOT_STR)) {
+        return;
+    }
+    auto* source = dynamic_cast<GOSourceTableProperty*>(
+        fp->findProperty(GO_SOURCE_TABLE_PROPERTY_NAME_STR, false));
+    if (source && source->hasTable()) {
+        Error(L"Nelson:parallelplot:tableGroupData",
+            L"GroupData of a parallelplot drawn from a table is set through GroupVariable.");
+    }
+}
+//=============================================================================
+static void
+repaintOrDefer(GOFigure* fig, bool defer, std::vector<int64>& figuresToRepaint)
+{
+    if (!defer) {
+        fig->repaint();
+        return;
+    }
+    int64 handle = findGraphicsObjectHandle(fig);
+    if (handle == -1) {
+        fig->repaint();
+        return;
+    }
+    if (std::find(figuresToRepaint.begin(), figuresToRepaint.end(), handle)
+        == figuresToRepaint.end()) {
+        figuresToRepaint.push_back(handle);
+    }
 }
 //=============================================================================
 } // namespace Nelson::GraphicsGateway

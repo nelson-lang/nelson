@@ -92,6 +92,21 @@ goLayoutLineHeight(const FontSpec& font)
     return std::round(ascent) + std::round(descent);
 }
 //=============================================================================
+// The same line height on a screen with this device pixel ratio: the ascent and the descent
+// are rounded to whole device pixels, then given back in logical pixels.
+inline double
+goLayoutLineHeight(const FontSpec& font, double devicePixelRatio)
+{
+    if (!(devicePixelRatio > 0.0) || devicePixelRatio == 1.0) {
+        return goLayoutLineHeight(font);
+    }
+    const double px = fontSpecPixelSize(font) * devicePixelRatio;
+    const double descent = FontMetrics::descentPixels(font.family, px, font.bold, font.italic);
+    const double ascent
+        = FontMetrics::lineHeightPixels(font.family, px, font.bold, font.italic) - descent;
+    return (std::round(ascent) + std::round(descent)) / devicePixelRatio;
+}
+//=============================================================================
 // Width of a line as the reference lays its texts out: its advance, rounded up to a whole
 // pixel.
 inline double

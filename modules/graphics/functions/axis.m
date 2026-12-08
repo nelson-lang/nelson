@@ -95,7 +95,15 @@ end
 function axis3DMode(ax)
   % Freezing the camera view angle too keeps the scene at the same size when
   % the view changes afterwards (rotation, view(az, el), camzoom).
-  set(ax, 'PlotBoxAspectRatioMode', 'manual', 'DataAspectRatioMode', 'manual', 'CameraViewAngleMode', 'manual');
+  % The plot box is frozen as the data box in aspect-scaled units, not as the
+  % box stretched to fill the axes.
+  dar = ax.DataAspectRatio;
+  box = [diff(ax.XLim), diff(ax.YLim), diff(ax.ZLim)] ./ dar;
+  if (all(isfinite(box)) && all(box > 0))
+    set(ax, 'DataAspectRatio', dar, 'PlotBoxAspectRatio', box / max(box), 'CameraViewAngleMode', 'manual');
+  else
+    set(ax, 'PlotBoxAspectRatioMode', 'manual', 'DataAspectRatioMode', 'manual', 'CameraViewAngleMode', 'manual');
+  end
 end
 %=============================================================================
 function axisNormalMode(ax)

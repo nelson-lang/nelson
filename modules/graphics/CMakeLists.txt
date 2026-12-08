@@ -42,6 +42,7 @@ target_include_directories(${module_library_name}
     ${CMAKE_CURRENT_SOURCE_DIR}/../stream_manager/src/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../error_manager/src/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../json/src/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/../random/src/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../nelson_manager/src/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../characters_encoding/src/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../elementary_functions/src/include
@@ -69,6 +70,15 @@ target_link_libraries(${module_library_name}
 # Resolve the optional target at generation time, after all modules are configured.
 target_link_libraries(${module_library_name}
   PRIVATE "$<TARGET_NAME_IF_EXISTS:nlsJson>"
+)
+
+# scatter jitter draws from a 'simdTwister' stream of the random module; without
+# that module it falls back to a stream of the standard library.
+target_link_libraries(${module_library_name}
+  PRIVATE "$<TARGET_NAME_IF_EXISTS:nlsRandom>"
+)
+target_compile_definitions(${module_library_name}
+  PRIVATE "$<$<NOT:$<TARGET_EXISTS:nlsRandom>>:NELSON_WITHOUT_RANDOM_MODULE>"
 )
 
 if(NOT WITHOUT_TBB AND TBB_FOUND)

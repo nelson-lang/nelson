@@ -54,12 +54,12 @@
       </tr>
       <tr>
         <td><b>CData</b></td>
-        <td>replaces data and recomputes automatic limits that depend on it.</td>
+        <td>color data of the bars used by a 'flat' FaceColor or EdgeColor: one RGB row per bar, or one value per bar mapped through the colormap (such values drive CLim). While CDataMode is 'auto', each row repeats a color FaceColor.</td>
         <td>Type: numeric, logical, categorical, string, vector, matrix, or table-derived data. Supported values: [] or data with dimensions compatible with the rendered object.</td>
       </tr>
       <tr>
         <td><b>CDataMode</b></td>
-        <td>'auto' lets Nelson recompute the paired property; 'manual' preserves the assigned value.</td>
+        <td>'auto' keeps CData equal to the FaceColor color on each bar; setting CData switches it to 'manual'.</td>
         <td>Type: text scalar or character row vector. Supported values: 'auto', 'manual'.</td>
       </tr>
       <tr>
@@ -104,7 +104,7 @@
       </tr>
       <tr>
         <td><b>EdgeColor</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
+        <td>color of the bar edges; 'flat' colors the edge of each bar with its row of CData (an RGB row, or a value mapped through the colormap with CLim).</td>
         <td>Type: color value or color mode keyword. Supported values: 'red'/'r', 'green'/'g', 'blue'/'b', 'cyan'/'c', 'magenta'/'m', 'yellow'/'y', 'black'/'k', 'white'/'w', RGB triplet [r g b] with values in [0,1], or hexadecimal color '#RRGGBB'/'#RGB', 'none', 'flat', 'interp'.</td>
       </tr>
       <tr>
@@ -190,11 +190,11 @@
       <tr>
         <td><b>LabelLocation</b></td>
         <td>recomputes geometry, limits, or layout.</td>
-        <td>Type: text scalar or character row vector. Supported values: 'north', 'south', 'east', 'west', 'northoutside', 'southoutside', 'eastoutside', 'westoutside', 'best', 'none', 'layout', 'manual'.</td>
+        <td>Type: text scalar or character row vector. Supported values: 'end-outside' (default), 'end-inside' (white labels while LabelColorMode is 'auto').</td>
       </tr>
       <tr>
         <td><b>LabelLocationMode</b></td>
-        <td>'auto' lets Nelson recompute the paired property; 'manual' preserves the assigned value.</td>
+        <td>kept for compatibility; it has no effect: LabelLocation keeps the value given.</td>
         <td>Type: text scalar or character row vector. Supported values: 'auto', 'manual'.</td>
       </tr>
       <tr>
@@ -204,7 +204,7 @@
       </tr>
       <tr>
         <td><b>LineStyle</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
+        <td>sets the line style of the bar outlines; 'none' hides the outlines.</td>
         <td>Type: text scalar or character row vector. Supported values: '-', '--', ':', '-.', 'none'.</td>
       </tr>
       <tr>
@@ -274,7 +274,7 @@
       </tr>
       <tr>
         <td><b>XDataSource</b></td>
-        <td>updates the stored object state.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
@@ -289,7 +289,7 @@
       </tr>
       <tr>
         <td><b>YDataSource</b></td>
-        <td>updates the stored object state.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>

@@ -18,5 +18,11 @@ namespace Nelson::GraphicsGateway {
 go_handle
 GOCommonConstructorHelper(GraphicsObject* fp, const ArrayOfVector& arg);
 //=============================================================================
+// Builds the object like GOCommonConstructorHelper, then locks properties that only the
+// internal constructor may give (computed data of the function plots, for instance).
+go_handle
+GOCommonConstructorHelper(
+    GraphicsObject* fp, const ArrayOfVector& arg, const std::vector<std::wstring>& lockedAfter);
+//=============================================================================
 } // namespace Nelson::GraphicsGateway
 //=============================================================================

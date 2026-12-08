@@ -12,6 +12,7 @@
 #include <string>
 #include <vector>
 #include <map>
+#include <deque>
 #include <algorithm>
 #include "nlsGraphics_exports.h"
 #include "ArrayOf.hpp"
@@ -120,6 +121,14 @@ public:
     //=============================================================================
     std::vector<double>
     tightInsetPixels();
+    // Room in pixels [bottom top] the decorations of a chart drawn in this axes take: its
+    // coordinate tick labels at fontPoints (<= 0: the axes font), labelLines lines of label
+    // under them and titleLines lines of bold title above, at 1.1 times that size.
+    std::vector<double>
+    chartDecorationInsetPixels(double fontPoints, int labelLines, int titleLines);
+    // Automatic font size, from baseFontSize, of an axes laid in an outer box of that size.
+    static double
+    autoFontSizeForOuterBox(double baseFontSize, double outerWidth, double outerHeight);
     // TightInset of a 3D view, from the boxes of its tick labels, labels and title. With
     // atLayoutBox, a plot box that follows its decorations is measured where it starts, at
     // the default margins: the room is taken in one pass.
@@ -134,9 +143,29 @@ public:
     void
     formatRulerTickLabels(int axisKind, const std::vector<double>& ticks, bool logScale,
         std::vector<std::wstring>& labels);
+    void
+    blankChartPanelEdgeLabels(const std::vector<double>& ticks, double low, double high,
+        double pixelsPerUnit, std::vector<std::wstring>& labels);
     // Power of ten written beside the tick labels of a ruler; 0 for none.
     int
     rulerTickExponent(int axisKind);
+    // Color, interpreter and tick direction a ruler (0 x, 1 y, 2 z) draws with: its own once
+    // set on the ruler, else the axes one.
+    std::vector<double>
+    rulerTickLabelColor(int axisKind);
+    // False once the ruler object of that axis is set to Visible 'off'.
+    bool
+    rulerVisible(int axisKind);
+    TEXT_INTERPRETER_FORMAT
+    rulerTickLabelInterpreter(int axisKind);
+    std::wstring
+    rulerTickDirection(int axisKind);
+    bool
+    rulerTickDirectionManual(int axisKind);
+    // Minor tick values of a ruler, given its visible major ticks and limits.
+    std::vector<double>
+    rulerMinorTicks(
+        int axisKind, const std::vector<double>& ticks, double low, double high, bool logScale);
     // Tick labels of a 2D ruler, in pixels: their depth across the ruler, gap included, and
     // how far they pass each end of the plot box along it.
     void
@@ -262,6 +291,11 @@ public:
     void
     setView(double azimuth, double elevation);
     //=============================================================================
+    // CameraPosition, CameraTarget and CameraUpVector back to automatic, as a view set
+    // through view(az, el), view(2) or set(ax, 'View', v) leaves them.
+    void
+    resetCameraModes();
+    //=============================================================================
     void
     rotateCamera(
         double previousMouseX, double currentMouseX, double previousMouseY, double currentMouseY);
@@ -354,7 +388,55 @@ public:
     static double
     cameraViewAngleForSpan(double span, double distance, double fallback);
     //=============================================================================
+    // Series cycle. A new series takes NextSeriesIndex and moves ColorOrderIndex and
+    // LineStyleOrderIndex on as LineStyleCyclingMethod says. NextSeriesIndex is 0 once
+    // the user sets either index: the series then take SeriesIndex 0 and the colors
+    // follow ColorOrderIndex, until cla.
+    //=============================================================================
+    // Index the next series takes: 0 when the cycle indices were set by the user.
+    double
+    nextSeriesIndex();
+    //=============================================================================
+    // Reserves the next series index for an object about to be built, then moves the
+    // cycle indices on. Returns the index reserved.
+    double
+    claimSeriesIndex();
+    //=============================================================================
+    // Gives a series just built (not yet updated) its SeriesIndex: the one reserved
+    // for it, else the next one. A SeriesIndex given by the caller takes nothing and
+    // gives a pending reservation back.
+    void
+    assignSeriesIndex(GraphicsObject* series);
+    // Row of ColorOrder a SeriesIndex takes, cycling; empty for no ColorOrder or no index.
+    std::vector<double>
+    colorOrderColor(double seriesIndex);
+    //=============================================================================
+    // Restarts the cycle (cla): ColorOrderIndex colorIndex, LineStyleOrderIndex 1.
+    void
+    resetSeriesCycle(double colorIndex);
+    //=============================================================================
+    // True for the object types that take a SeriesIndex from the axes.
+    static bool
+    takesSeriesIndex(GraphicsObject* object);
+    //=============================================================================
 private:
+    struct SeriesClaim
+    {
+        double seriesIndex;
+        double colorIndex;
+        double styleIndex;
+    };
+    std::deque<SeriesClaim> m_pendingSeriesClaims;
+    bool m_seriesCycleManual = false;
+    // automatic datetime x ticks too close for their labels: every other label is left out
+    bool m_datetimeCrowdedXLabels = false;
+    //=============================================================================
+    void
+    refreshNextSeriesIndex();
+    //=============================================================================
+    void
+    setSeriesCycleIndices(double colorIndex, double styleIndex);
+    //=============================================================================
     ArrayOf m_navigationReferenceView;
     //=============================================================================
     void
@@ -373,6 +455,17 @@ private:
     // so its Type survives updateState re-runs.
     void
     propagateRulerValueKind(class GORuler* ruler, int axisKind);
+    //=============================================================================
+    // Copies the axes state of one ruler (0 x, 1 y, 2 z) to it, refreshing first the
+    // values that follow the axes while their mode is automatic.
+    void
+    copyAxesStateToRuler(class GORuler* ruler, int axisKind, int side);
+    //=============================================================================
+    void
+    refreshRulerAutoState(int axisKind);
+    //=============================================================================
+    void
+    syncRulerOverrides();
     //=============================================================================
     std::wstring
     axesPropertyForRulerProperty(int axisKind, int side, const std::wstring& rulerProperty);
@@ -415,6 +508,10 @@ private:
         double pz1, double unitx, double unity, double unitz, double anchorX, double anchorY);
     // Nesting depth of updateState: a layout request made while it runs is deferred.
     int m_updateDepth = 0;
+    // Orders the series were last colored and styled with: only a new value restyles them.
+    std::vector<double> m_appliedColorOrder;
+    wstringVector m_appliedLineStyleOrder;
+    bool m_seriesOrdersApplied = false;
     // The pending OuterPosition change came from a layout manager, not the user.
     bool m_layoutOuterPosition = false;
     FontSpec m_font;
@@ -445,6 +542,34 @@ private:
     void
     applyCustomTickLabelFormat(const std::wstring& formatPropertyName,
         const std::vector<double>& tickValues, std::vector<std::wstring>& labels);
+    //=============================================================================
+    bool
+    applyDurationTickLabelFormat(
+        int axisKind, const std::vector<double>& tickValues, std::vector<std::wstring>& labels);
+    //=============================================================================
+    bool
+    durationTicks(int axisKind, const std::vector<double>& limits, double pixelLength,
+        std::vector<double>& ticks);
+    //=============================================================================
+    // Datetime rulers: calendar ticks (when automatic), the label formats they call for
+    // (when automatic), and the labels.
+    // Day steps count from the day dayOrigin (the day the data start in).
+    bool
+    datetimeTicks(int axisKind, const std::vector<double>& limits, double pixelLength,
+        bool autoTicks, double dayOrigin, std::vector<double>& ticks);
+    bool
+    applyDatetimeTickLabelFormat(
+        int axisKind, const std::vector<double>& tickValues, std::vector<std::wstring>& labels);
+    bool
+    chooseDatetimeStep(int axisKind, double low, double high, double pixelLength, double dayOrigin,
+        struct DatetimeTickStep& step, bool& crowded);
+    // Date written once beside the tick labels of a datetime ruler; empty for none.
+    std::wstring
+    datetimeSecondaryLabel(int axisKind);
+    // True when a power of ten, a duration unit or a date is written past the end of the
+    // 2D ruler.
+    bool
+    rulerHasEndText(int axisKind);
     //=============================================================================
     void
     setupAxis(RenderInterface& gc);
@@ -522,10 +647,11 @@ private:
     // Returns false when the scene is degenerate for perspective, so the caller falls
     // back to the orthographic projection. zMappedMin/zMappedMax are the data-limit
     // depth bounds in view space; angleSpansWidth says which viewport dimension the
-    // camera view angle spans.
+    // camera view angle spans. stretch, when positive, is the width over the height of the
+    // box seen orthographically: the view fills the axes box as an orthographic one does.
     bool
     setupPerspectiveProjection(RenderInterface& gc, double zMappedMin, double zMappedMax,
-        bool angleSpansWidth, const std::vector<double>& position);
+        bool angleSpansWidth, const std::vector<double>& position, double stretch);
     //=============================================================================
     void
     drawBox(RenderInterface& gc);
@@ -546,11 +672,12 @@ private:
     drawTickMarks(RenderInterface& gc);
     //=============================================================================
     void
-    drawTickLabels(RenderInterface& gc, const std::vector<double>& color, double px1, double py1,
-        double pz1, double px2, double py2, double pz2, double limmin, double limmax, double unitx,
-        double unity, double unitz, const std::vector<double>& maptics,
-        const std::vector<double>& minortics, const std::vector<std::wstring>& labels,
-        const std::wstring& labelname, double ticlen, double ticdir);
+    drawTickLabels(RenderInterface& gc, const std::vector<double>& color,
+        const std::vector<double>& labelColor, double px1, double py1, double pz1, double px2,
+        double py2, double pz2, double limmin, double limmax, double unitx, double unity,
+        double unitz, const std::vector<double>& maptics, const std::vector<double>& minortics,
+        const std::vector<std::wstring>& labels, const std::wstring& labelname, double ticlen,
+        double ticdir, bool ticBoth = false);
     //=============================================================================
     void
     drawAxisLabels(RenderInterface& gc);
@@ -581,6 +708,20 @@ private:
     //=============================================================================
     void
     updateCamera();
+    //=============================================================================
+    // Size of the box on screen against a camera centred on it that just fits it: 1 for an
+    // automatic view angle, smaller for a wider manual one.
+    double
+    rulerZoomForCamera(const std::vector<double>& limits);
+    //=============================================================================
+    // The view angle an automatic CameraViewAngle would take for the camera as it stands
+    double
+    fittingCameraViewAngle();
+    //=============================================================================
+    // View from a CameraPosition posed by hand, toward cameraTarget
+    void
+    deriveViewFromCamera(
+        const std::vector<double>& cameraTarget, double& azimuth, double& elevation);
     //=============================================================================
     void
     updateUnits();

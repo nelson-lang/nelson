@@ -16,6 +16,9 @@
 #endif
 #include "RenderHelpers.hpp"
 #include "GOPropertyValues.hpp"
+#include "GOPropertyNames.hpp"
+#include "GraphicsObject.hpp"
+#include <limits>
 //=============================================================================
 // Logical pixels of the drawing model: 1/96 inch whatever the screen dpi.
 double
@@ -109,6 +112,20 @@ DrawSymbol(RenderInterface& gc, RenderInterface::SymbolType symb, double x, doub
             gc.color(edgecolor);
             gc.line(x - _sze, y - _sze, z, x + _sze, y + _sze, z);
             gc.line(x + _sze, y - _sze, z, x - _sze, y + _sze, z);
+        }
+        break;
+
+    case RenderInterface::HorizontalLine:
+        if (stroke) {
+            gc.color(edgecolor);
+            gc.line(x - _sze, y, z, x + _sze, y, z);
+        }
+        break;
+
+    case RenderInterface::VerticalLine:
+        if (stroke) {
+            gc.color(edgecolor);
+            gc.line(x, y - _sze, z, x, y + _sze, z);
         }
         break;
 
@@ -278,6 +295,8 @@ DrawSymbolBatch(RenderInterface& gc, RenderInterface::SymbolType symb,
     case RenderInterface::Plus:
     case RenderInterface::Times:
     case RenderInterface::Star:
+    case RenderInterface::HorizontalLine:
+    case RenderInterface::VerticalLine:
         // Stroke-only glyphs, drawn in the edge colour (see DrawSymbol).
         if (!stroke) {
             return true; // nothing to draw, as DrawSymbol would also draw nothing
@@ -346,6 +365,44 @@ DrawSymbolBatchUniform(RenderInterface& gc, RenderInterface::SymbolType symb,
     return DrawSymbolBatch(gc, symb, xs, ys, sizes, edgeFlat, faceFlat, width, depths);
 }
 //=============================================================================
+void
+DrawMarkersAtPoints(RenderInterface& gc, RenderInterface::SymbolType symb,
+    const std::vector<double>& mxs, const std::vector<double>& mys, const std::vector<double>& mzs,
+    double sze, const std::vector<double>& edgeColor, const std::vector<double>& faceColor,
+    double width)
+{
+    if (symb == RenderInterface::None || mxs.empty()) {
+        return;
+    }
+    std::vector<double> uc;
+    std::vector<double> vc;
+    std::vector<double> dc;
+    uc.reserve(mxs.size());
+    vc.reserve(mxs.size());
+    dc.reserve(mxs.size());
+    for (size_t i = 0; i < mxs.size(); i++) {
+        double u, v, d;
+        bool clipped;
+        // The clip-space z (d) lets markers be depth-tested against opaque surfaces in
+        // front of them.
+        gc.toPixels(mxs[i], mys[i], mzs[i], u, v, d, clipped);
+        if (!clipped) {
+            uc.push_back(u);
+            vc.push_back(v);
+            dc.push_back(d);
+        }
+    }
+    gc.setupDirectDraw();
+    // One batched primitive (RenderWeb) instead of a polygon set per marker. A backend
+    // that cannot batch (Qt/OpenGL) returns false and the per-point loop runs.
+    if (!DrawSymbolBatchUniform(gc, symb, uc, vc, sze, edgeColor, faceColor, width, dc)) {
+        for (size_t i = 0; i < uc.size(); i++) {
+            DrawSymbol(gc, symb, uc[i], vc[i], 0, sze, edgeColor, faceColor, width);
+        }
+    }
+    gc.releaseDirectDraw();
+}
+//=============================================================================
 RenderInterface::SymbolType
 StringToSymbol(const std::wstring& symbolName)
 {
@@ -363,6 +420,12 @@ StringToSymbol(const std::wstring& symbolName)
     }
     if (symbolName == L"x") {
         return RenderInterface::Times;
+    }
+    if (symbolName == L"_") {
+        return RenderInterface::HorizontalLine;
+    }
+    if (symbolName == L"|") {
+        return RenderInterface::VerticalLine;
     }
     if ((symbolName == GO_PROPERTY_VALUE_SQUARE_STR) || (symbolName == L"s")) {
         return RenderInterface::Square;
@@ -392,6 +455,68 @@ StringToSymbol(const std::wstring& symbolName)
     return RenderInterface::None;
 }
 //=============================================================================
+// The view maps the data plane to the screen by an affine transform, measured from three points
+// and inverted, so the moved vertices stay in data coordinates.
+void
+AlignVerticesToPixelCenters(RenderInterface& gc, std::vector<double>& xs, std::vector<double>& ys,
+    const std::vector<double>& zs)
+{
+    if (xs.empty() || xs.size() != ys.size() || ys.size() != zs.size()) {
+        return;
+    }
+    double u0, v0, ux, vx, uy, vy;
+    gc.toPixels(0, 0, 0, u0, v0);
+    gc.toPixels(1, 0, 0, ux, vx);
+    gc.toPixels(0, 1, 0, uy, vy);
+    const double a = ux - u0;
+    const double b = uy - u0;
+    const double c = vx - v0;
+    const double d = vy - v0;
+    const double det = a * d - b * c;
+    if (!std::isfinite(det) || det == 0) {
+        return;
+    }
+    for (size_t k = 0; k < xs.size(); ++k) {
+        if (!std::isfinite(xs[k]) || !std::isfinite(ys[k])) {
+            continue;
+        }
+        const double u = std::round(u0 + a * xs[k] + b * ys[k]) + 0.5 - u0;
+        const double v = std::round(v0 + c * xs[k] + d * ys[k]) + 0.5 - v0;
+        xs[k] = (d * u - b * v) / det;
+        ys[k] = (a * v - c * u) / det;
+    }
+}
+//=============================================================================
+void
+AlignFacesToPixelCenters(RenderInterface& gc, FaceList& faces)
+{
+    std::vector<double> xs;
+    std::vector<double> ys;
+    std::vector<double> zs;
+    for (const Face& face : faces) {
+        for (const point& vertex : face.vertices) {
+            xs.push_back(vertex.x);
+            ys.push_back(vertex.y);
+            zs.push_back(vertex.z);
+        }
+    }
+    AlignVerticesToPixelCenters(gc, xs, ys, zs);
+    size_t k = 0;
+    for (Face& face : faces) {
+        for (point& vertex : face.vertices) {
+            vertex.x = xs[k];
+            vertex.y = ys[k];
+            ++k;
+        }
+    }
+}
+//=============================================================================
+double
+PixelCenter(double pixel)
+{
+    return std::isfinite(pixel) ? std::round(pixel) + 0.5 : pixel;
+}
+//=============================================================================
 bool
 IsMarkerRGBCData(const Nelson::ArrayOf& cdata, size_t pointCount)
 {
@@ -404,7 +529,7 @@ IsMarkerRGBCData(const Nelson::ArrayOf& cdata, size_t pointCount)
 //=============================================================================
 std::vector<double>
 MarkerCDataColor(const Nelson::ArrayOf& cdata, size_t pointCount, size_t pointIndex,
-    const std::vector<double>& colorMap, const std::vector<double>& clim)
+    const std::vector<double>& colorMap, const std::vector<double>& clim, bool logScale)
 {
     const double* ptr = static_cast<const double*>(cdata.dataPointer());
     Nelson::indexType elementCount = cdata.elementCount();
@@ -420,18 +545,35 @@ MarkerCDataColor(const Nelson::ArrayOf& cdata, size_t pointCount, size_t pointIn
     if (length == 0) {
         return { 0, 0.4470, 0.7410 };
     }
-    double value = ptr[std::min(pointIndex, static_cast<size_t>(elementCount - 1))];
+    double value = ColorScaleValue(
+        ptr[std::min(pointIndex, static_cast<size_t>(elementCount - 1))], logScale);
     size_t index = 0;
     if (clim.size() >= 2) {
-        double low = std::min(clim[0], clim[1]);
-        double high = std::max(clim[0], clim[1]);
+        double low = ColorScaleValue(std::min(clim[0], clim[1]), logScale);
+        double high = ColorScaleValue(std::max(clim[0], clim[1]), logScale);
         // Same rule as patch/surface: equal slices of [low, high], clamped at both ends.
-        if (high > low && std::isfinite(value)) {
+        if (high > low && std::isfinite(low) && (std::isfinite(value) || (logScale && value < 0))) {
             double scaled = std::floor((value - low) / (high - low) * static_cast<double>(length));
             index = static_cast<size_t>(std::clamp(scaled, 0., static_cast<double>(length - 1)));
         }
     }
     size_t offset = index * 3;
     return { colorMap[offset], colorMap[offset + 1], colorMap[offset + 2] };
+}
+//=============================================================================
+bool
+AxisColorScaleIsLog(Nelson::GraphicsObject* axis)
+{
+    return axis && axis->findProperty(GO_COLOR_SCALE_PROPERTY_NAME_STR, false)
+        && axis->stringCheck(GO_COLOR_SCALE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_LOG_STR);
+}
+//=============================================================================
+double
+ColorScaleValue(double value, bool logScale)
+{
+    if (!logScale || std::isnan(value)) {
+        return value;
+    }
+    return value > 0 ? std::log10(value) : -std::numeric_limits<double>::infinity();
 }
 //=============================================================================

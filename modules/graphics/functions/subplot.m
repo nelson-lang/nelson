@@ -143,9 +143,9 @@ function [children, found, cellAx] = clearOverlappingCells(fig, position, reuseA
     if (~isempty(reuseAx) && isequal(children(i), reuseAx))
       continue;
     end
-    % a heatmap occupies the place of the axes that draws it
+    % a hosted chart occupies the place of the axes that draws it
     if (~(isgraphics(children(i), 'axes') || isgraphics(children(i), 'polaraxes') ...
-        || isgraphics(children(i), 'heatmap')))
+        || isgraphics(children(i), 'heatmap') || isgraphics(children(i), 'parallelplot')))
       continue;
     end
     currentPosition = children(i).Position;

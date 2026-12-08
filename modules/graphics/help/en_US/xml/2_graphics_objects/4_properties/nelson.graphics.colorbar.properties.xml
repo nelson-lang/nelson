@@ -228,6 +228,12 @@
         <td>Type: layout options object or empty value. Supported values: layout information stored by parent layout managers, including tile placement data where the object supports tiled layouts.</td>
       </tr>
     </table>
+    <p>The colorbar also has hidden properties, seen by <b>isprop</b> and read or set with <b>get</b> and <b>set</b> but not listed by <b>properties</b>:</p>
+    <p><b>Title</b> (read-only) is a text object drawn centered above the bar, 3.15 points above its top edge, with its <b>Position</b> in points from the lower-left corner of the bar. It is made with the colorbar font size and does not follow later changes of the colorbar font.</p>
+    <p><b>XLim</b>, <b>YLim</b>, <b>XLimMode</b>, <b>YLimMode</b>, <b>XTick</b>, <b>YTick</b>, <b>XTickMode</b>, <b>YTickMode</b>, <b>XTickLabel</b>, <b>YTickLabel</b>, <b>XTickLabelMode</b>, <b>YTickLabelMode</b>, <b>XDir</b>, <b>YDir</b>, <b>XColor</b>, <b>YColor</b>, <b>EdgeColor</b>, <b>XLabel</b> and <b>YLabel</b> stand for <b>Limits</b>, <b>LimitsMode</b>, <b>Ticks</b>, <b>TicksMode</b>, <b>TickLabels</b>, <b>TickLabelsMode</b>, <b>Direction</b>, <b>Color</b> and <b>Label</b>.</p>
+    <p><b>Orientation</b> is 'horizontal' for a north or south <b>Location</b> and 'vertical' otherwise. <b>XAxisLocation</b> and <b>YAxisLocation</b> give the side of the ruler: the outer side of <b>Location</b>, the other side when <b>AxisLocation</b> is 'in'. A side given moves the ruler until <b>Location</b> or <b>AxisLocation</b> changes, and sets <b>AxisLocation</b> to 'in' while it is automatic.</p>
+    <p><b>Colormap</b> is the colormap of the axes until a colormap is given to the colorbar itself. The bar shows one flat band per colormap entry.</p>
+    <p>Other hidden properties keep their values: <b>CDataMapping</b>, <b>ColorMode</b>, <b>DirectionMode</b>, <b>Editing</b> and <b>PositionMode</b>.</p>
   </description>
   <used_function />
   <bibliography />

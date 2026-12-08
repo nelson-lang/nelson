@@ -9,6 +9,7 @@
 //=============================================================================
 #include "AnonymousMacroFunctionDef.hpp"
 #include <algorithm>
+#include <set>
 #include "legendBuiltin.hpp"
 #include "axesBuiltin.hpp"
 #include "Error.hpp"
@@ -26,8 +27,12 @@
 #include "InputOutputArgumentsCheckers.hpp"
 #include "StringHelpers.hpp"
 #include "i18n.hpp"
+#include "graphics_object_setBuiltin.hpp"
 //=============================================================================
 namespace Nelson::GraphicsGateway {
+//=============================================================================
+static void
+parallelPlotLegend(GraphicsObject* chart, int nLhs, const ArrayOfVector& argIn);
 //=============================================================================
 static std::wstring
 lowerString(const std::wstring& value)
@@ -106,32 +111,6 @@ isAxesLike(GraphicsObject* object)
             || object->isType(GO_PROPERTY_VALUE_POLAR_AXES_STR));
 }
 //=============================================================================
-static bool
-isLegendableChild(GraphicsObject* child)
-{
-    if (!child) {
-        return false;
-    }
-    if (child->haveProperty(GO_HANDLE_VISIBILITY_PROPERTY_NAME_STR)
-        && lowerString(child->findStringProperty(GO_HANDLE_VISIBILITY_PROPERTY_NAME_STR))
-            == GO_PROPERTY_VALUE_OFF_STR) {
-        return false;
-    }
-    if (legendIconHidden(child)) {
-        return false;
-    }
-    const std::wstring type = child->getType();
-    return type == GO_PROPERTY_VALUE_LINE_STR || type == GO_PROPERTY_VALUE_STAIR_STR
-        || type == GO_PROPERTY_VALUE_ANIMATED_LINE_STR || type == GO_PROPERTY_VALUE_SCATTER_STR
-        || type == GO_PROPERTY_VALUE_COMPASS_PLOT_STR || type == GO_PROPERTY_VALUE_PATCH_STR
-        || type == GO_PROPERTY_VALUE_SURFACE_STR || type == GO_PROPERTY_VALUE_CONTOUR_STR
-        || type == GO_PROPERTY_VALUE_HGGROUP_STR || type == GO_PROPERTY_VALUE_HGTRANSFORM_STR
-        || type == GO_PROPERTY_VALUE_IMAGE_STR || type == GO_PROPERTY_VALUE_BAR_STR
-        || type == GO_PROPERTY_VALUE_HISTOGRAM_STR || type == GO_PROPERTY_VALUE_AREA_STR
-        || type == GO_PROPERTY_VALUE_BUBBLE_CHART_STR
-        || type == GO_PROPERTY_VALUE_RAIN_CLOUD_PLOT_STR;
-}
-//=============================================================================
 static std::vector<int64>
 legendableChildren(GraphicsObject* peer)
 {
@@ -153,33 +132,24 @@ legendableChildren(GraphicsObject* peer)
     return result;
 }
 //=============================================================================
-static std::wstring
-legendLabel(GraphicsObject* child, size_t index)
-{
-    std::wstring label;
-    if (child && child->haveProperty(GO_DISPLAY_NAME_PROPERTY_NAME_STR)) {
-        label = child->findStringProperty(GO_DISPLAY_NAME_PROPERTY_NAME_STR);
-    }
-    if (label.empty()) {
-        label = L"data" + std::to_wstring(index);
-    }
-    return label;
-}
-//=============================================================================
+// The DisplayName of each object, or the first free 'dataN' (names given later in
+// the list are kept free too).
 static std::vector<std::wstring>
 defaultLabels(const std::vector<int64>& plotHandles)
 {
     std::vector<std::wstring> labels;
     labels.reserve(plotHandles.size());
-    size_t unnamed = 0;
-    for (size_t k = 0; k < plotHandles.size(); ++k) {
-        GraphicsObject* child = findGraphicsObject(plotHandles[k], false);
-        const bool hasName = child && child->haveProperty(GO_DISPLAY_NAME_PROPERTY_NAME_STR)
-            && !child->findStringProperty(GO_DISPLAY_NAME_PROPERTY_NAME_STR).empty();
-        if (!hasName) {
-            ++unnamed;
+    for (int64 handle : plotHandles) {
+        GraphicsObject* child = findGraphicsObject(handle, false);
+        labels.push_back(child && child->haveProperty(GO_DISPLAY_NAME_PROPERTY_NAME_STR)
+                ? child->findStringProperty(GO_DISPLAY_NAME_PROPERTY_NAME_STR)
+                : std::wstring());
+    }
+    std::set<std::wstring> used(labels.begin(), labels.end());
+    for (std::wstring& label : labels) {
+        if (label.empty()) {
+            label = takeGeneratedLegendLabel(used);
         }
-        labels.push_back(legendLabel(child, unnamed));
     }
     return labels;
 }
@@ -207,17 +177,27 @@ parentAxesForPlot(int64 plotHandle)
     if (!plot) {
         Error(L"Nelson:graphics:invalidHandle", L"Invalid handle.");
     }
-    GOGObjectsProperty* parent
-        = static_cast<GOGObjectsProperty*>(plot->findProperty(GO_PARENT_PROPERTY_NAME_STR, false));
-    if (!parent || parent->data().empty()) {
-        Error(L"Nelson:legend:plotNotInAxes", L"Plot object must belong to an axes.");
+    // a plot held by a group or a chart belongs to the axes holding them
+    GraphicsObject* object = plot;
+    while (object) {
+        GOGObjectsProperty* parent = static_cast<GOGObjectsProperty*>(
+            object->findProperty(GO_PARENT_PROPERTY_NAME_STR, false));
+        if (!parent || parent->data().empty()) {
+            break;
+        }
+        int64 parentHandle = parent->data()[0];
+        GraphicsObject* parentObject = objectFromHandle(parentHandle);
+        if (isAxesLike(parentObject)) {
+            return parentHandle;
+        }
+        if (!parentObject || parentObject->isType(GO_PROPERTY_VALUE_FIGURE_STR)
+            || parentObject->isType(GO_PROPERTY_VALUE_ROOT_STR)) {
+            break;
+        }
+        object = parentObject;
     }
-    int64 parentHandle = parent->data()[0];
-    GraphicsObject* parentObject = objectFromHandle(parentHandle);
-    if (!isAxesLike(parentObject)) {
-        Error(L"Nelson:legend:plotNotInAxes", L"Plot object must belong to an axes.");
-    }
-    return parentHandle;
+    Error(L"Nelson:legend:plotNotInAxes", L"Plot object must belong to an axes.");
+    return -1;
 }
 //=============================================================================
 static std::wstring
@@ -432,6 +412,20 @@ applyProperties(GOLegend* legend, const ArrayOfVector& props)
         }
         values.pop_front();
         values.pop_front();
+    }
+}
+//=============================================================================
+// Labels, explicit or generated, are written to the DisplayName of the plotted objects.
+static void
+writeDisplayNames(const std::vector<int64>& plotHandles, const std::vector<std::wstring>& labels)
+{
+    for (size_t k = 0; k < plotHandles.size() && k < labels.size(); ++k) {
+        GraphicsObject* plot = findGraphicsObject(plotHandles[k], false);
+        GOGenericProperty* displayName
+            = plot ? plot->findProperty(GO_DISPLAY_NAME_PROPERTY_NAME_STR, false) : nullptr;
+        if (displayName) {
+            displayName->set(ArrayOf::characterArray(labels[k]));
+        }
     }
 }
 //=============================================================================
@@ -676,7 +670,11 @@ legendBuiltin(int nLhs, const ArrayOfVector& argIn)
 {
     nargincheck(argIn, 0);
     nargoutcheck(nLhs, 0, 4);
-    if (targetedChart(argIn)) {
+    if (GraphicsObject* chart = targetedChart(argIn)) {
+        if (chart->isType(GO_PROPERTY_VALUE_PARALLEL_PLOT_STR)) {
+            parallelPlotLegend(chart, nLhs, argIn);
+            return {};
+        }
         Error(L"Nelson:heatmap:unsupportedFunction", L"Using %s with heatmap is not supported.",
             std::wstring(L"legend"));
     }
@@ -693,7 +691,22 @@ legendBuiltin(int nLhs, const ArrayOfVector& argIn)
 
     if (index + 1 == argIn.size() && isStringScalar(argIn[index])
         && isCommand(stringValue(argIn[index]))) {
-        executeLegendCommand(peer, stringValue(argIn[index]));
+        // any command but 'off' first creates a missing legend, which a 'toggle' leaves
+        // shown
+        const std::wstring command = lowerString(stringValue(argIn[index]));
+        int64 existing = HANDLE_UNASSIGNED_OBJECT;
+        const bool create = command != GO_PROPERTY_VALUE_OFF_STR && command != L"delete"
+            && legendFromAxes(peer, existing) == nullptr;
+        if (create) {
+            std::vector<int64> plotHandles
+                = explicitPlots.empty() ? legendableChildren(peer) : explicitPlots;
+            std::vector<std::wstring> labels = defaultLabels(plotHandles);
+            writeDisplayNames(plotHandles, labels);
+            createOrUpdateLegend(peerHandle, plotHandles, labels, ArrayOfVector());
+        }
+        if (!create || command != L"toggle") {
+            executeLegendCommand(peer, command);
+        }
         ArrayOfVector retval;
         if (nLhs > 0) {
             int64 legendHandle = HANDLE_UNASSIGNED_OBJECT;
@@ -714,7 +727,6 @@ legendBuiltin(int nLhs, const ArrayOfVector& argIn)
 
     std::vector<int64> plotHandles
         = explicitPlots.empty() ? legendableChildren(peer) : explicitPlots;
-    const bool explicitLabels = !labels.empty();
     if (labels.empty()) {
         labels = defaultLabels(plotHandles);
     }
@@ -725,19 +737,48 @@ legendBuiltin(int nLhs, const ArrayOfVector& argIn)
     }
     filterEmptyLabels(plotHandles, labels);
 
-    // Explicit labels are written to the DisplayName of the plotted objects.
-    if (explicitLabels) {
-        for (size_t k = 0; k < plotHandles.size() && k < labels.size(); ++k) {
-            GraphicsObject* plot = findGraphicsObject(plotHandles[k], false);
-            GOGenericProperty* displayName
-                = plot ? plot->findProperty(GO_DISPLAY_NAME_PROPERTY_NAME_STR, false) : nullptr;
-            if (displayName) {
-                displayName->set(ArrayOf::characterArray(labels[k]));
-            }
-        }
-    }
+    writeDisplayNames(plotHandles, labels);
     int64 legendHandle = createOrUpdateLegend(peerHandle, plotHandles, labels, props);
     return legendReturn(nLhs, legendHandle, plotHandles, labels);
+}
+//=============================================================================
+// On a parallelplot the legend is the LegendVisible property of the chart: no option
+// or 'show' shows it, 'hide' or 'off' hides it, 'toggle' flips it.
+static void
+parallelPlotLegend(GraphicsObject* chart, int nLhs, const ArrayOfVector& argIn)
+{
+    if (nLhs > 0) {
+        Error(
+            L"Nelson:parallelplot:legendOutputs", L"legend returns no output for a parallelplot.");
+    }
+    const size_t first = !argIn.empty() && argIn[0].isGraphicsObject() ? 1 : 0;
+    if (argIn.size() > first + 1) {
+        Error(L"Nelson:parallelplot:legendTooManyInputs",
+            L"legend takes one option at most for a parallelplot.");
+    }
+    GOGenericProperty* visible = chart->findProperty(GO_LEGEND_VISIBLE_PROPERTY_NAME_STR, false);
+    const bool shown = visible
+        && StringHelpers::iequals(visible->get().asWideString(), GO_PROPERTY_VALUE_ON_STR);
+    bool show = true;
+    if (argIn.size() == first + 1) {
+        const std::wstring option
+            = isStringScalar(argIn[first]) ? stringValue(argIn[first]) : std::wstring();
+        if (StringHelpers::iequals(option, L"toggle")) {
+            show = !shown;
+        } else if (StringHelpers::iequals(option, L"hide")
+            || StringHelpers::iequals(option, GO_PROPERTY_VALUE_OFF_STR)) {
+            show = false;
+        } else if (!StringHelpers::iequals(option, L"show")) {
+            Error(L"Nelson:parallelplot:legendInvalidOption",
+                L"legend option for a parallelplot must be 'show', 'hide', 'off' or 'toggle'.");
+        }
+    }
+    ArrayOfVector setArguments;
+    setArguments << graphicsObjectHandle(findGraphicsObjectHandle(chart));
+    setArguments << ArrayOf::characterArray(std::wstring(GO_LEGEND_VISIBLE_PROPERTY_NAME_STR));
+    setArguments << ArrayOf::characterArray(
+        std::wstring(show ? GO_PROPERTY_VALUE_ON_STR : GO_PROPERTY_VALUE_OFF_STR));
+    graphics_object_setBuiltin(0, setArguments);
 }
 //=============================================================================
 } // namespace Nelson::GraphicsGateway

@@ -14,8 +14,8 @@
       </tr>
       <tr>
         <td><b>AffectAutoLimits</b></td>
-        <td>recomputes geometry, limits, or layout.</td>
-        <td>Type: finite numeric vector. Supported values: two finite increasing values [min max].</td>
+        <td>'on' puts the position of a text in data units in the automatic axes limits; 'off' (default) leaves the limits to the other objects.</td>
+        <td>Type: on/off value. Supported values: 'on', 'off', true, or false.</td>
       </tr>
       <tr>
         <td><b>BackgroundColor</b></td>
@@ -79,7 +79,7 @@
       </tr>
       <tr>
         <td><b>Editing</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
+        <td>kept for compatibility; it has no effect: the text is not edited in place.</td>
         <td>Type: on/off value. Supported values: 'on', 'off', true, or false.</td>
       </tr>
       <tr>
@@ -139,7 +139,7 @@
       </tr>
       <tr>
         <td><b>Interpreter</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
+        <td>'tex' (default): ^ and _ raise and lower the next character or {group}, \name gives a symbol, a bare brace only groups and is not drawn, \{ and \} draw a brace. 'none' draws the text as is.</td>
         <td>Type: text scalar or character row vector. Supported values: 'tex', 'latex', 'none'. 'latex' currently falls back to the 'tex' pipeline (a full LaTeX math layout engine is not yet implemented).</td>
       </tr>
       <tr>

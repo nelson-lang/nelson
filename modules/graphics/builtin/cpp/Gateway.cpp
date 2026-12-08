@@ -20,6 +20,7 @@
 #include "__line__Builtin.hpp"
 #include "__stair__Builtin.hpp"
 #include "__parameterizedfunctionline__Builtin.hpp"
+#include "__parameterizedfunctionsurface__Builtin.hpp"
 #include "__scatter__Builtin.hpp"
 #include "__subplottext__Builtin.hpp"
 #include "__text__Builtin.hpp"
@@ -65,6 +66,8 @@
 #include "__zoom__Builtin.hpp"
 #include "__pan__Builtin.hpp"
 #include "__default_interactivity__Builtin.hpp"
+#include "__series_cycle__Builtin.hpp"
+#include "__scrollable_extent__Builtin.hpp"
 #include "__rotate3d__Builtin.hpp"
 #include "__getframe__Builtin.hpp"
 #include "__web_display_list__Builtin.hpp"
@@ -78,6 +81,7 @@
 #include "__web_figure_pan__Builtin.hpp"
 #include "__web_figure_size__Builtin.hpp"
 #include "__size_changed_deferred__Builtin.hpp"
+#include "__chart_relayout__Builtin.hpp"
 #include "__web_flush_callbacks__Builtin.hpp"
 #include "__web_figure_reference__Builtin.hpp"
 #include "__web_raster_png__Builtin.hpp"
@@ -109,6 +113,12 @@
 #include "uigaugeBuiltin.hpp"
 #include "uiknobBuiltin.hpp"
 #include "uilampBuiltin.hpp"
+#include "uiimageBuiltin.hpp"
+#include "uihyperlinkBuiltin.hpp"
+#include "uicolorpickerBuiltin.hpp"
+#include "uitoolbarBuiltin.hpp"
+#include "uipushtoolBuiltin.hpp"
+#include "uitoggletoolBuiltin.hpp"
 #include "uisliderBuiltin.hpp"
 #include "uiswitchBuiltin.hpp"
 #include "uigridlayoutBuiltin.hpp"
@@ -203,6 +213,9 @@ static const nlsGateway gateway[] = {
     { "__parameterizedfunctionline__",
         (ptrBuiltin)Nelson::GraphicsGateway::__parameterizedfunctionline__Builtin, -1, 1,
         CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
+    { "__parameterizedfunctionsurface__",
+        (ptrBuiltin)Nelson::GraphicsGateway::__parameterizedfunctionsurface__Builtin, -1, 1,
+        CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
     { "__errorbar__", (ptrBuiltin)Nelson::GraphicsGateway::__errorbar__Builtin, -1, 1, CPP_BUILTIN,
         NLS_OVERLOAD_AUTO_OFF },
     { "__text__", (ptrBuiltin)Nelson::GraphicsGateway::__text__Builtin, -1, 1, CPP_BUILTIN,
@@ -294,6 +307,10 @@ static const nlsGateway gateway[] = {
     { "__default_interactivity__",
         (ptrBuiltin)Nelson::GraphicsGateway::__default_interactivity__Builtin, 0, 2, CPP_BUILTIN,
         NLS_OVERLOAD_AUTO_OFF },
+    { "__series_cycle__", (ptrBuiltin)Nelson::GraphicsGateway::__series_cycle__Builtin, 1, 2,
+        CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
+    { "__scrollable_extent__", (ptrBuiltin)Nelson::GraphicsGateway::__scrollable_extent__Builtin, 1,
+        1, CPP_BUILTIN },
     { "__rotate3d__", (ptrBuiltin)Nelson::GraphicsGateway::__rotate3d__Builtin, -1, 2, CPP_BUILTIN,
         NLS_OVERLOAD_AUTO_OFF },
     { "__getframe__", (ptrBuiltin)Nelson::GraphicsGateway::__getframe__Builtin, -1, 2, CPP_BUILTIN,
@@ -329,6 +346,8 @@ static const nlsGateway gateway[] = {
         NLS_OVERLOAD_AUTO_OFF },
     { "__size_changed_deferred__",
         (ptrBuiltin)Nelson::GraphicsGateway::__size_changed_deferred__Builtin, 0, 0, CPP_BUILTIN },
+    { "__chart_relayout__", (ptrBuiltin)Nelson::GraphicsGateway::__chart_relayout__Builtin, 0, 0,
+        CPP_BUILTIN },
     { "__web_figure_size__", (ptrBuiltin)Nelson::GraphicsGateway::__web_figure_size__Builtin, 1, 3,
         CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
     { "__web_flush_callbacks__",
@@ -467,6 +486,14 @@ static const nlsGateway gateway[] = {
     { "uigauge", (ptrBuiltin)Nelson::GraphicsGateway::uigaugeBuiltin, -1, -1, CPP_BUILTIN },
     { "uiknob", (ptrBuiltin)Nelson::GraphicsGateway::uiknobBuiltin, -1, -1, CPP_BUILTIN },
     { "uilamp", (ptrBuiltin)Nelson::GraphicsGateway::uilampBuiltin, -1, -1, CPP_BUILTIN },
+    { "uiimage", (ptrBuiltin)Nelson::GraphicsGateway::uiimageBuiltin, -1, -1, CPP_BUILTIN },
+    { "uihyperlink", (ptrBuiltin)Nelson::GraphicsGateway::uihyperlinkBuiltin, -1, -1, CPP_BUILTIN },
+    { "uicolorpicker", (ptrBuiltin)Nelson::GraphicsGateway::uicolorpickerBuiltin, -1, -1,
+        CPP_BUILTIN },
+    { "uitoolbar", (ptrBuiltin)Nelson::GraphicsGateway::uitoolbarBuiltin, -1, -1, CPP_BUILTIN },
+    { "uipushtool", (ptrBuiltin)Nelson::GraphicsGateway::uipushtoolBuiltin, -1, -1, CPP_BUILTIN },
+    { "uitoggletool", (ptrBuiltin)Nelson::GraphicsGateway::uitoggletoolBuiltin, -1, -1,
+        CPP_BUILTIN },
     { "uislider", (ptrBuiltin)Nelson::GraphicsGateway::uisliderBuiltin, -1, -1, CPP_BUILTIN },
     { "uiswitch", (ptrBuiltin)Nelson::GraphicsGateway::uiswitchBuiltin, -1, -1, CPP_BUILTIN },
     { "uieditfield", (ptrBuiltin)Nelson::GraphicsGateway::uieditfieldBuiltin, -1, -1, CPP_BUILTIN },

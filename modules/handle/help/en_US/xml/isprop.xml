@@ -39,6 +39,7 @@
       <b>isprop</b> returns logical 1 if the property is defined for the object or class and logical 0 otherwise.</p>
     <p>For classdef object arrays, the result has the same size as the object array.</p>
     <p>For classdef classes, <b>isprop</b> can report private and protected properties as existing. Use <b>properties</b> to list public properties.</p>
+    <p>For graphics objects, <b>isprop</b> also returns logical 1 for a hidden property, such as <b>ScrollableViewportLocation</b> of a figure or a panel, which <b>properties</b> does not list. A property that does not apply to the object type, such as <b>RLim</b> of cartesian axes, returns logical 0. The property name is not case sensitive. Other hidden properties include <b>ColorMode</b>, <b>HitTest</b>, <b>Selected</b> and <b>ScreenPixelsPerInch</b> of a figure, <b>Padding</b> of axes, and the ruler names of a colorbar (<b>YLim</b> stands for <b>Limits</b>). With <b>get</b> and <b>set</b>, an abbreviated name is matched first against the listed properties; a hidden property answers to its full name or to a prefix that no listed property has.</p>
   </description>
   <used_function />
   <bibliography />

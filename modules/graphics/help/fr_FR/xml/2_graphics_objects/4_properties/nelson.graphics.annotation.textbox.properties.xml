@@ -195,7 +195,7 @@
       <tr>
         <td><b>VerticalAlignment</b></td>
         <td>aligne verticalement le texte de l&apos;annotation.</td>
-        <td>Type: mot-clé texte. Valeurs prises en charge: 'top', 'middle' ou 'bottom'.</td>
+        <td>Type: mot-clé texte. Valeurs prises en charge: 'top' (defaut), 'cap' (place comme 'top'), 'middle', 'baseline' (place comme 'bottom'), 'bottom'.</td>
       </tr>
       <tr>
         <td><b>Visible</b></td>

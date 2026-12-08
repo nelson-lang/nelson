@@ -19,6 +19,7 @@
 #include "GOChartDecorators.hpp"
 #include "GOScalarDoubleProperty.hpp"
 #include "GOReferenceSurfaceMask.hpp"
+#include "GOReferenceHiddenProperties.hpp"
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
 #include "GOAxis.hpp"
@@ -281,7 +282,20 @@ GraphicsObject::resolvePartialPropertyName(const std::wstring& name)
     if (m_property_names_order.empty()) {
         return name;
     }
-    return partialGraphicsPropertyName(name, m_property_names_order);
+    std::wstring resolved = partialGraphicsPropertyName(name, m_property_names_order);
+    if (m_visible_property_names_order.size() == m_property_names_order.size()
+        || (resolved.size() == name.size() && m_properties.count(resolved) != 0)) {
+        return resolved;
+    }
+    // A hidden property answers to its full name, or to a prefix no visible property has.
+    for (const auto& visibleName : m_visible_property_names_order) {
+        if (visibleName.size() >= name.size()
+            && std::equal(name.begin(), name.end(), visibleName.begin(),
+                [](wchar_t a, wchar_t b) { return towlower(a) == towlower(b); })) {
+            return partialGraphicsPropertyName(name, m_visible_property_names_order);
+        }
+    }
+    return resolved;
 }
 //=============================================================================
 std::wstring
@@ -495,15 +509,54 @@ GraphicsObject::registerProperty(
         }
         m_properties_writable[name] = iwritable;
         m_properties_visible[name] = visible;
-    } else if (got->second != hp) {
-        delete got->second;
+    } else {
+        if (got->second != hp) {
+            delete got->second;
+        }
+        // a hidden name added for the reference becomes visible when the type lists it
+        auto extra
+            = std::find(m_reference_hidden_names.begin(), m_reference_hidden_names.end(), name);
+        if (extra != m_reference_hidden_names.end()) {
+            m_reference_hidden_names.erase(extra);
+            if (visible && !m_properties_visible[name]) {
+                m_properties_visible[name] = true;
+                m_visible_property_names_order.push_back(name);
+            }
+        }
     }
     m_properties[name] = hp;
+}
+//=============================================================================
+bool
+GraphicsObject::isReferenceHiddenExtra(const std::wstring& name)
+{
+    return std::find(m_reference_hidden_names.begin(), m_reference_hidden_names.end(), name)
+        != m_reference_hidden_names.end();
 }
 //=============================================================================
 void
 GraphicsObject::sortProperties()
 {
+    // A base class constructor sorts as its own type: the hidden names it added and the
+    // derived class did not register are dropped when the derived class sorts.
+    std::wstring type = getType();
+    if (type != m_reference_hidden_type) {
+        for (const auto& name : m_reference_hidden_names) {
+            auto found = m_properties.find(name);
+            if (found != m_properties.end()) {
+                delete found->second;
+                m_properties.erase(found);
+            }
+            m_properties_writable.erase(name);
+            m_properties_visible.erase(name);
+            m_property_names_order.erase(
+                std::remove(m_property_names_order.begin(), m_property_names_order.end(), name),
+                m_property_names_order.end());
+        }
+        m_reference_hidden_names.clear();
+        m_reference_hidden_type = type;
+        registerReferenceHiddenProperties(this, m_reference_hidden_names);
+    }
     parallelSort(m_visible_property_names_order);
     parallelSort(m_property_names_order);
 }

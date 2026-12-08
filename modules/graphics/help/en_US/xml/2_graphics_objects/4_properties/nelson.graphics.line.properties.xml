@@ -14,12 +14,12 @@
       </tr>
       <tr>
         <td><b>AffectAutoLimits</b></td>
-        <td>recomputes geometry, limits, or layout.</td>
-        <td>Type: finite numeric vector. Supported values: two finite increasing values [min max].</td>
+        <td>'off' leaves the line out of the automatic axis limits, the radial limits of a polar axes included.</td>
+        <td>Type: on/off value. Supported values: 'on', 'off', true, or false.</td>
       </tr>
       <tr>
         <td><b>AlignVertexCenters</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
+        <td>'on' moves each vertex to the center of its pixel in a 2-D view, so horizontal and vertical segments are drawn sharp.</td>
         <td>Type: on/off value. Supported values: 'on', 'off', true, or false.</td>
       </tr>
       <tr>
@@ -59,7 +59,7 @@
       </tr>
       <tr>
         <td><b>ColorMode</b></td>
-        <td>'auto' lets Nelson recompute the paired property; 'manual' preserves the assigned value.</td>
+        <td>'auto': the color follows the axes ColorOrder at SeriesIndex; setting Color makes it 'manual'.</td>
         <td>Type: text scalar or character row vector. Supported values: 'auto', 'manual'.</td>
       </tr>
       <tr>
@@ -74,7 +74,7 @@
       </tr>
       <tr>
         <td><b>DataTipTemplate</b></td>
-        <td>updates the data tip content shown by interactive data tips.</td>
+        <td>updates the data tip content shown by interactive data tips: its DataTipRows (an array of dataTipTextRow values) lists the lines of the tip.</td>
         <td>Type: data tip template object or empty value. Supported values: a data tip template object or an empty value.</td>
       </tr>
       <tr>
@@ -114,7 +114,7 @@
       </tr>
       <tr>
         <td><b>LineStyleMode</b></td>
-        <td>'auto' lets Nelson recompute the paired property; 'manual' preserves the assigned value.</td>
+        <td>'auto': the line style follows the axes LineStyleOrder; setting LineStyle makes it 'manual'.</td>
         <td>Type: text scalar or character row vector. Supported values: 'auto', 'manual'.</td>
       </tr>
       <tr>
@@ -139,7 +139,7 @@
       </tr>
       <tr>
         <td><b>MarkerIndices</b></td>
-        <td>changes which data points display marker symbols.</td>
+        <td>data points that display a marker: it follows the number of points (1:n) until it is set.</td>
         <td>Type: positive integer vector. Supported values: indices into plotted data points, or empty value for no markers.</td>
       </tr>
       <tr>
@@ -174,12 +174,12 @@
       </tr>
       <tr>
         <td><b>RDataSource</b></td>
-        <td>updates the stored object state.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
         <td><b>RVariable</b></td>
-        <td>updates the stored object state.</td>
+        <td>names the variable of SourceTable that holds these data; without a SourceTable it has no effect.</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
@@ -194,8 +194,8 @@
       </tr>
       <tr>
         <td><b>SeriesIndex</b></td>
-        <td>updates the stored object state.</td>
-        <td>Type: integer scalar or numeric vector. Supported values: finite integer value, finite numeric value, or vector required by the property.</td>
+        <td>position of the series in the axes color and line style cycles; plot numbers its lines in order.</td>
+        <td>Type: positive integer scalar or 'none'.</td>
       </tr>
       <tr>
         <td><b>SourceTable</b></td>
@@ -219,12 +219,12 @@
       </tr>
       <tr>
         <td><b>ThetaDataSource</b></td>
-        <td>updates the stored object state.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
         <td><b>ThetaVariable</b></td>
-        <td>updates the stored object state.</td>
+        <td>names the variable of SourceTable that holds these data; without a SourceTable it has no effect.</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
@@ -254,12 +254,12 @@
       </tr>
       <tr>
         <td><b>XDataSource</b></td>
-        <td>updates the stored object state.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
         <td><b>XVariable</b></td>
-        <td>updates the stored object state.</td>
+        <td>names the variable of SourceTable that holds these data; without a SourceTable it has no effect.</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
@@ -274,12 +274,12 @@
       </tr>
       <tr>
         <td><b>YDataSource</b></td>
-        <td>updates the stored object state.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
         <td><b>YVariable</b></td>
-        <td>updates the stored object state.</td>
+        <td>names the variable of SourceTable that holds these data; without a SourceTable it has no effect.</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
@@ -294,12 +294,12 @@
       </tr>
       <tr>
         <td><b>ZDataSource</b></td>
-        <td>updates the stored object state.</td>
+        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
         <td><b>ZVariable</b></td>
-        <td>updates the stored object state.</td>
+        <td>names the variable of SourceTable that holds these data; without a SourceTable it has no effect.</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
     </table>

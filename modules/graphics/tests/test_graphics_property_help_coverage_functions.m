@@ -19,6 +19,7 @@ check_properties_documented(helpRoot, 'surface', surf(ax, peaks(4)));
 check_properties_documented(helpRoot, 'functionline', fplot(ax, @sin));
 check_properties_documented(helpRoot, 'parameterizedfunctionline', fplot(ax, @cos, @sin));
 check_properties_documented(helpRoot, 'functionsurface', fsurf(ax, @(x, y) x + y));
+check_properties_documented(helpRoot, 'parameterizedfunctionsurface', fsurf(ax, @(u, v) u, @(u, v) v, @(u, v) u + v));
 check_properties_documented(helpRoot, 'functioncontour', fcontour(ax, @(x, y) x + y));
 check_properties_documented(helpRoot, 'implicitfunctionline', fimplicit(ax, @(x, y) x + y));
 check_properties_documented(helpRoot, 'implicitfunctionsurface', fimplicit3(ax, @(x, y, z) x + y + z));
@@ -133,7 +134,7 @@ function constructors = constructor_functions_for_object(objectName)
       constructors = {'bubblelegend'};
     case 'surface'
       constructors = {'surface', 'surf', 'mesh'};
-    case 'functionsurface'
+    case {'functionsurface', 'parameterizedfunctionsurface'}
       constructors = {'fsurf', 'fmesh'};
     case {'functionline', 'parameterizedfunctionline'}
       constructors = {'fplot'};
@@ -211,7 +212,7 @@ function helpPageName = primary_help_page_for_object(objectName)
   switch objectName
     case {'functionline', 'parameterizedfunctionline'}
       helpPageName = 'fplot';
-    case 'functionsurface'
+    case {'functionsurface', 'parameterizedfunctionsurface'}
       helpPageName = 'fsurf';
     case 'functioncontour'
       helpPageName = 'fcontour';

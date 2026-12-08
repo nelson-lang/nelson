@@ -152,17 +152,34 @@ function k = plotVector(go, x, y, lineProperties)
     ax = go;
   end
   lineStyle = getLineStyleAndUpdateIndex(ax);
+  % the line takes the series index reserved with its color
   color = getColorAndUpdateIndex(ax);
-  if (~any(strcmp(lineProperties, 'LineStyle')))
-    lineProperties = [lineProperties, {'LineStyle', lineStyle}];
+  autoProperties = {'Color', color};
+  if ~hasLineProperty(lineProperties, 'Color')
+    autoProperties = [autoProperties, {'ColorMode', 'auto'}];
   end
-  k = __line__('Parent', go, 'XData', x, 'YData', y, 'Color', color, 'Visible', 'off', lineProperties{:});
+  if ~hasLineProperty(lineProperties, 'LineStyle')
+    autoProperties = [autoProperties, {'LineStyle', lineStyle, 'LineStyleMode', 'auto'}];
+  end
+  k = __line__('Parent', go, 'XData', x, 'YData', y, autoProperties{:}, 'Visible', 'off', lineProperties{:});
+end
+%=============================================================================
+function tf = hasLineProperty(lineProperties, name)
+  tf = false;
+  for k = 1:2:numel(lineProperties)
+    if ischar(lineProperties{k}) && strcmpi(lineProperties{k}, name)
+      tf = true;
+      return
+    end
+  end
 end
 %=============================================================================
 function h = plot_XY(X, Y, go, lineProperties)
   h = [];
-  [X, xIsDate] = datetimeToSerial(X);
-  [Y, yIsDate] = datetimeToSerial(Y);
+  [X, xCategories] = categoricalAxisCodes(go, X, 'x');
+  [Y, yCategories] = categoricalAxisCodes(go, Y, 'y');
+  [X, xIsDate, xDurationFormat] = datetimeToSerial(X);
+  [Y, yIsDate, yDurationFormat] = datetimeToSerial(Y);
   [X, Y] = matchMatrix(X, Y);
   if (isvector(X))
     X = X(:);
@@ -177,10 +194,27 @@ function h = plot_XY(X, Y, go, lineProperties)
     showLinesBeforeDatetimeTicks(h, lineProperties);
   end
   if xIsDate
-    applyDatetimeAxis(go, 'x');
+    applyDatetimeAxis(go, 'x', xDurationFormat);
   end
   if yIsDate
-    applyDatetimeAxis(go, 'y');
+    applyDatetimeAxis(go, 'y', yDurationFormat);
+  end
+  applyCategoricalAxes(go, xCategories, yCategories);
+end
+%=============================================================================
+function applyCategoricalAxes(go, xCategories, yCategories)
+  if isempty(xCategories) && isempty(yCategories)
+    return
+  end
+  ax = go;
+  if ~isgraphics(ax, 'axes')
+    ax = ancestor(go, 'axes');
+  end
+  if ~isempty(xCategories)
+    __axis_categorical__(ax, 'x', xCategories);
+  end
+  if ~isempty(yCategories)
+    __axis_categorical__(ax, 'y', yCategories);
   end
 end
 %=============================================================================
@@ -222,7 +256,8 @@ end
 %=============================================================================
 function h = plot_Y(Y, go, lineProperties)
   h = [];
-  [Y, yIsDate] = datetimeToSerial(Y);
+  [Y, yCategories] = categoricalAxisCodes(go, Y, 'y');
+  [Y, yIsDate, yDurationFormat] = datetimeToSerial(Y);
   if (isvector(Y)) Y = Y(:); end;
   if (isreal(Y))
     n = 1:size(Y, 1);
@@ -237,7 +272,8 @@ function h = plot_Y(Y, go, lineProperties)
   end
   if yIsDate
     showLinesBeforeDatetimeTicks(h, lineProperties);
-    applyDatetimeAxis(go, 'y');
+    applyDatetimeAxis(go, 'y', yDurationFormat);
   end
+  applyCategoricalAxes(go, {}, yCategories);
 end
 %=============================================================================

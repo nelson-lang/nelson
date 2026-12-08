@@ -17,6 +17,7 @@
 #include "GOAnnotation.hpp"
 #include "GOAxis.hpp"
 #include "GOColorBar.hpp"
+#include "GOArrayOfProperty.hpp"
 #include "GOFiguresManager.hpp"
 #include "GOGObjectsProperty.hpp"
 #include "GOHelpers.hpp"
@@ -126,6 +127,21 @@ copyColorBarInternalState(GraphicsObject* source, GraphicsObject* target, int64 
         copyProperties(sourceLabel, targetLabel);
         targetLabel->setGoProperty(GO_PARENT_PROPERTY_NAME_STR, targetHandle);
         targetLabel->updateState();
+    }
+    GraphicsObject* sourceTitle = findGraphicsObject(sourceColorBar->getTitleHandle(), false);
+    GraphicsObject* targetTitle = findGraphicsObject(targetColorBar->getTitleHandle(), false);
+    if (sourceTitle && targetTitle) {
+        copyProperties(sourceTitle, targetTitle);
+        targetTitle->setGoProperty(GO_PARENT_PROPERTY_NAME_STR, targetHandle);
+        targetTitle->updateState();
+    }
+    // a colormap given to the colorbar itself (it follows its axes otherwise)
+    auto* sourceMap = dynamic_cast<GOArrayOfProperty*>(
+        sourceColorBar->findProperty(GO_COLOR_MAP_PROPERTY_NAME_STR, false));
+    auto* targetMap = dynamic_cast<GOArrayOfProperty*>(
+        targetColorBar->findProperty(GO_COLOR_MAP_PROPERTY_NAME_STR, false));
+    if (sourceMap && targetMap && !sourceMap->data().isEmpty()) {
+        targetMap->set(sourceMap->data());
     }
 }
 //=============================================================================

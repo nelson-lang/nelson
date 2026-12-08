@@ -481,6 +481,7 @@
       </tr>
     </table>
 
+    <p>A datetime, duration or categorical x or y puts the matching axis in that mode; the Position of the text stays in numbers.</p>
   </description>
   <used_function />
   <bibliography />

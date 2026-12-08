@@ -27,6 +27,10 @@ function varargout = grid(varargin)
   else
     ax = gca();
   end
+  if isChartWithGridVisible(ax)
+    chartGrid(ax, inputArguments);
+    return
+  end
 
   if length(inputArguments) == 0
     gridToggle(ax);
@@ -97,5 +101,24 @@ function minorGridToggle(go)
   else
     minorGridOn(go);
   end
+end
+%=============================================================================
+function tf = isChartWithGridVisible(h)
+  % a chart (stackedplot...) shows its grid through GridVisible
+  tf = isscalar(h) && ~isprop(h, 'XGrid') && isprop(h, 'GridVisible');
+end
+%=============================================================================
+function chartGrid(h, args)
+  if isempty(args)
+    state = 'on';
+    if strcmp(char(h.GridVisible), 'on')
+      state = 'off';
+    end
+  elseif ischar(args{1}) && any(strcmpi(args{1}, {'on', 'off'}))
+    state = lower(args{1});
+  else
+    error('Nelson:grid:unknownCommandOption', 'Unknown command option.');
+  end
+  h.GridVisible = state;
 end
 %=============================================================================

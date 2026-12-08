@@ -315,7 +315,7 @@ GOFigure::registerProperties()
     registerProperty(new GOGObjectsProperty, GO_PARENT_PROPERTY_NAME_STR, false);
     registerProperty(new GOPixelOriginPositionProperty(this), GO_POSITION_PROPERTY_NAME_STR);
     registerProperty(new GOStringProperty, GO_NAME_PROPERTY_NAME_STR);
-    registerProperty(new GONextPlotModeProperty, GO_NEXT_PLOT_PROPERTY_NAME_STR);
+    registerProperty(new GONextPlotModeProperty(true), GO_NEXT_PLOT_PROPERTY_NAME_STR);
     registerProperty(new GOOnOffProperty, GO_DRAW_LATER_PROPERTY_NAME_STR, true, false);
     registerProperty(new GOOnOffProperty, GO_VISIBLE_PROPERTY_NAME_STR);
     registerProperty(new GOOnOffProperty, GO_NUMBER_TITLE_PROPERTY_NAME_STR);
@@ -764,6 +764,32 @@ GOFigure::paintMe(RenderInterface& gc)
             }
         }
         settling.reset();
+        // A scrolled figure moves its axes and the content of its ui containers with
+        // its ui children, cut by its bars; the annotations stay in place.
+        std::vector<double> scrollVisible;
+        double scrollX = 0;
+        double scrollY = 0;
+        const bool scrolling
+            = uiScrollContentShift(this, gc.width(), gc.height(), scrollVisible, scrollX, scrollY);
+        const double frameWidth = gc.width();
+        const double frameHeight = gc.height();
+        int scrollRegions = 0;
+        auto beginScroll = [&]() {
+            if (scrolling
+                && gc.pushRegion(
+                    scrollVisible[0], scrollVisible[1], scrollVisible[2], scrollVisible[3])) {
+                scrollRegions = 1;
+                if (gc.pushOffsetRegion(scrollX, scrollY, frameWidth, frameHeight)) {
+                    scrollRegions = 2;
+                }
+            }
+        };
+        auto endScroll = [&]() {
+            for (; scrollRegions > 0; scrollRegions--) {
+                gc.popRegion();
+            }
+        };
+        beginScroll();
 
         for (ompIndexType i = 0; i < (ompIndexType)handlesChildren.size(); i++) {
             if (handlesCurrentAxes.empty()) {
@@ -837,6 +863,7 @@ GOFigure::paintMe(RenderInterface& gc)
                 }
             }
         }
+        endScroll();
         if (!annotationObjects.empty()) {
             for (auto annotation : annotationObjects) {
                 if (annotation && gc.getRenderName() != L"GL") {
@@ -844,6 +871,7 @@ GOFigure::paintMe(RenderInterface& gc)
                 }
             }
         }
+        beginScroll();
         if (!uiControlObjects.empty()) {
             for (auto uio : uiControlObjects) {
                 if (uio) {
@@ -851,6 +879,7 @@ GOFigure::paintMe(RenderInterface& gc)
                 }
             }
         }
+        endScroll();
 
         _resized = false;
         setRenderingStateInvalid(false);

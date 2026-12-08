@@ -54,6 +54,7 @@
       <b>plot(X, Y)</b> plots line defined by <b>X</b> versus<b>Y</b> pair.</p>
     <p>
       <b>go = plot(...)</b> returns a column vector of line graphics objects.</p>
+    <p><b>X</b> or <b>Y</b> can be categorical: the points sit at the codes of their categories on a categorical ruler, with one tick per category in category order and limits from the first to the last category (XLim and XTick read back as categorical arrays). With hold on, the categories of the new data that the axes does not have yet are appended after its categories. XData and YData hold the category codes.</p>
     <p />
     <p>
       <b>LineSpec</b> is a string used to change the characteristics of the line and is composed of three optional parts in any order:</p>

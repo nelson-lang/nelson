@@ -274,6 +274,8 @@ struct RenderAxesCamera
     bool plotBoxAspectRatioAuto = true;
     bool perspective = false;
     bool reverse[3] = { false, false, false };
+    // Logarithmic rulers: their limits are reported as powers of ten.
+    bool logScale[3] = { false, false, false };
     bool clipping = true;
     // Seen straight from above: drawn as a 2-D plot.
     bool flat = true;
@@ -367,7 +369,10 @@ public:
         Left,
         Pentagram,
         Hexagram,
-        None
+        None,
+        // Appended after None so the existing ids sent to the frontend keep their values.
+        HorizontalLine,
+        VerticalLine
     };
     //=============================================================================
     virtual std::wstring
@@ -455,6 +460,14 @@ public:
     // do it.
     virtual bool
     pushRegion(double x, double y, double width, double height)
+    {
+        return false;
+    }
+
+    // Like pushRegion, without the clip: what is drawn past the rectangle stays visible
+    // inside the enclosing region. A scrolled container moves its content with it.
+    virtual bool
+    pushOffsetRegion(double x, double y, double width, double height)
     {
         return false;
     }

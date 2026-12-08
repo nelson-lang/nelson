@@ -13,6 +13,7 @@
 #include <string>
 #include <vector>
 #include <map>
+#include <set>
 #include "nlsGraphics_exports.h"
 #include "Types.hpp"
 #include "GraphicsObject.hpp"
@@ -77,6 +78,14 @@ highlightsSelection(GraphicsObject* object);
 // stays out of an automatically built legend.
 NLSGRAPHICS_IMPEXP bool
 legendIconHidden(GraphicsObject* object);
+// True when an automatically built legend lists the object: a plot type whose
+// HandleVisibility is not 'off' and whose legend icon is not hidden.
+NLSGRAPHICS_IMPEXP bool
+isLegendableChild(GraphicsObject* object);
+// The name a legend gives an unnamed entry: the first 'dataN' not in used, which
+// takes it. The legend writes it to the DisplayName of the object.
+NLSGRAPHICS_IMPEXP std::wstring
+takeGeneratedLegendLabel(std::set<std::wstring>& used);
 //=============================================================================
 // True when getframe captures the figure at the device resolution (Position x
 // DevicePixelRatio): it shows axes, as its children or through tiled layouts, and no UI
@@ -90,6 +99,10 @@ figureFrameAtDeviceResolution(GOFigure* figure);
 // Interactions property (ax.Interactions = []).
 NLSGRAPHICS_IMPEXP bool
 axisDefaultInteractivityOff(GraphicsObject* axis);
+// False when the axes InteractionOptions turn this option ('PanSupported',
+// 'ZoomSupported', 'RotateSupported', 'DatatipsSupported') off.
+NLSGRAPHICS_IMPEXP bool
+axisInteractionSupported(GraphicsObject* axis, const std::string& option);
 //=============================================================================
 NLSGRAPHICS_IMPEXP bool
 isUnassignedGraphicsObject(int64 handle);
@@ -124,11 +137,16 @@ stacksChildren(GraphicsObject* object);
 NLSGRAPHICS_IMPEXP std::vector<int64>
 reportedChildren(GraphicsObject* object);
 //=============================================================================
-// The heatmap chart drawn by this axes, -1 when the axes hosts none.
+// True for a chart drawn in a host axes that it hides: heatmap, parallelplot.
+NLSGRAPHICS_IMPEXP bool
+isHostedChart(GraphicsObject* object);
+//=============================================================================
+// The hosted chart drawn by this axes, -1 when the axes hosts none.
 NLSGRAPHICS_IMPEXP int64
 chartOfHostAxes(int64 axesHandle);
 //=============================================================================
-// What a heatmap chart owns besides its own content: its colorbar, then its host axes.
+// What a hosted chart owns besides its own content: its colorbar or legend, then its
+// host axes.
 NLSGRAPHICS_IMPEXP std::vector<int64>
 chartOwnedHandles(GraphicsObject* chart);
 //=============================================================================
@@ -136,7 +154,7 @@ chartOwnedHandles(GraphicsObject* chart);
 NLSGRAPHICS_IMPEXP std::vector<int64>
 presentCharts(const std::vector<int64>& handles);
 //=============================================================================
-// Heatmap a convenience call acts on: its first argument when that is a heatmap, the chart
+// Chart a convenience call acts on: its first argument when that is a hosted chart, the chart
 // the current axes draws when no graphics object is given, nullptr otherwise.
 NLSGRAPHICS_IMPEXP GraphicsObject*
 targetedChart(const ArrayOfVector& argIn);

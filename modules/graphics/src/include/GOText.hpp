@@ -68,6 +68,9 @@ public:
     updateState() override;
     void
     paintMe(RenderInterface& gc) override;
+    // Position of a text in data units while AffectAutoLimits is on.
+    std::vector<double>
+    getLimits() override;
     int
     getTextHeightInPixels();
     // Font and string of a text painted as one plain line; false for any richer layout.

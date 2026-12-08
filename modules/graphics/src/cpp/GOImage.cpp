@@ -26,6 +26,7 @@
 #include "GOCallbackProperty.hpp"
 #include "GOBusyActionProperty.hpp"
 #include "GOCommonProperties.hpp"
+#include "RenderHelpers.hpp"
 //=============================================================================
 namespace Nelson {
 //=============================================================================
@@ -85,7 +86,9 @@ GOImage::getType()
     return GO_PROPERTY_VALUE_IMAGE_STR;
 }
 //=============================================================================
-GOImage::GOImage() : imageResourceKey(nextImageResourceKey.fetch_add(1))
+GOImage::GOImage()
+    : imageResourceKey(nextImageResourceKey.fetch_add(1))
+    , smoothResourceKey(nextImageResourceKey.fetch_add(1))
 {
     constructProperties();
     setupDefaults();
@@ -222,6 +225,7 @@ GOImage::updateState()
         || hasChanged(GO_ALPHA_DATA_MAPPING_PROPERTY_NAME_STR);
     if (ax) {
         updateImage = updateImage || ax->hasChanged(GO_C_LIM_PROPERTY_NAME_STR)
+            || ax->hasChanged(GO_COLOR_SCALE_PROPERTY_NAME_STR)
             || ax->hasChanged(GO_COLOR_MAP_PROPERTY_NAME_STR)
             || ax->hasChanged(GO_A_LIM_PROPERTY_NAME_STR);
     }
@@ -290,7 +294,93 @@ GOImage::paintMe(RenderInterface& gc)
     if (xSpan.size() < 2 || ySpan.size() < 2) {
         return;
     }
+    if (stringCheck(GO_INTERPOLATION_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_BILINEAR_STR)) {
+        // The image covers half a pixel beyond its first and last centers: the
+        // resampled copy keeps that rectangle with its own, finer, pixel spacing.
+        const double dx = imgWidth > 1 ? (xSpan[1] - xSpan[0]) / (imgWidth - 1) : 1.0;
+        const double dy = imgHeight > 1 ? (ySpan[1] - ySpan[0]) / (imgHeight - 1) : 1.0;
+        const double left = xSpan[0] - dx / 2, right = xSpan[1] + dx / 2;
+        const double bottom = ySpan[0] - dy / 2, top = ySpan[1] + dy / 2;
+        double px1 = 0, py1 = 0, px2 = 0, py2 = 0;
+        gc.toPixels(left, bottom, 0, px1, py1);
+        gc.toPixels(right, top, 0, px2, py2);
+        const int width = static_cast<int>(std::ceil(std::min(std::fabs(px2 - px1), 2048.0)));
+        const int height = static_cast<int>(std::ceil(std::min(std::fabs(py2 - py1), 2048.0)));
+        if (prepareSmoothRGBA(width, height)) {
+            view.width = smoothWidth;
+            view.height = smoothHeight;
+            view.bytesPerLine = smoothWidth * 4;
+            view.pixels = smoothRgba.data();
+            view.resourceKey = smoothResourceKey;
+            view.contentRevision = smoothRevision;
+            const double sx = (right - left) / smoothWidth;
+            const double sy = (top - bottom) / smoothHeight;
+            xSpan = { left + sx / 2, right - sx / 2 };
+            ySpan = { bottom + sy / 2, top - sy / 2 };
+        }
+    }
     gc.drawImage(xSpan, ySpan, xLim->data(), yLim->data(), xFlip, yFlip, view);
+}
+//=============================================================================
+bool
+GOImage::prepareSmoothRGBA(int width, int height)
+{
+    // Only an enlarged image shows the interpolation between pixel centers.
+    if (imgWidth <= 0 || imgHeight <= 0 || (width <= imgWidth && height <= imgHeight)) {
+        return false;
+    }
+    width = std::max(width, imgWidth);
+    height = std::max(height, imgHeight);
+    if (smoothWidth == width && smoothHeight == height && smoothSourceRevision == imageRevision
+        && !smoothRgba.empty()) {
+        return true;
+    }
+    // Each output pixel center maps back to the source grid; the borders hold the
+    // edge pixels (no blending with the outside).
+    auto sourceSamples
+        = [](int count, int sourceCount, std::vector<int>& low, std::vector<double>& weight) {
+              low.resize(count);
+              weight.resize(count);
+              for (int i = 0; i < count; ++i) {
+                  double u = (i + 0.5) * sourceCount / count - 0.5;
+                  u = std::clamp(u, 0.0, static_cast<double>(sourceCount - 1));
+                  low[i] = std::min(static_cast<int>(std::floor(u)), sourceCount - 1);
+                  weight[i] = u - low[i];
+              }
+          };
+    std::vector<int> col0, row0;
+    std::vector<double> colWeight, rowWeight;
+    sourceSamples(width, imgWidth, col0, colWeight);
+    sourceSamples(height, imgHeight, row0, rowWeight);
+    smoothRgba.resize(static_cast<size_t>(width) * static_cast<size_t>(height) * 4);
+    const unsigned char* src = imgRgba.data();
+    const size_t stride = static_cast<size_t>(imgWidth) * 4;
+    unsigned char* dst = smoothRgba.data();
+    OMP_PARALLEL_FOR_LOOP(height)
+    for (indexType r = 0; r < static_cast<indexType>(height); ++r) {
+        const int ra = row0[r];
+        const int rb = std::min(ra + 1, imgHeight - 1);
+        const double wr = rowWeight[r];
+        const unsigned char* lineA = src + static_cast<size_t>(ra) * stride;
+        const unsigned char* lineB = src + static_cast<size_t>(rb) * stride;
+        unsigned char* out = dst + static_cast<size_t>(r) * static_cast<size_t>(width) * 4;
+        for (int c = 0; c < width; ++c) {
+            const size_t ca = static_cast<size_t>(col0[c]) * 4;
+            const size_t cb = static_cast<size_t>(std::min(col0[c] + 1, imgWidth - 1)) * 4;
+            const double wc = colWeight[c];
+            for (int k = 0; k < 4; ++k) {
+                const double top = lineA[ca + k] + (lineA[cb + k] - lineA[ca + k]) * wc;
+                const double bottom = lineB[ca + k] + (lineB[cb + k] - lineB[ca + k]) * wc;
+                out[static_cast<size_t>(c) * 4 + k]
+                    = static_cast<unsigned char>(std::lround(top + (bottom - top) * wr));
+            }
+        }
+    }
+    smoothWidth = width;
+    smoothHeight = height;
+    smoothSourceRevision = imageRevision;
+    ++smoothRevision;
+    return true;
 }
 //=============================================================================
 std::vector<double>
@@ -421,6 +511,26 @@ GOImage::prepareMappedRGBA(const double* dp, indexType rows, indexType cols,
         for (indexType idx = 0; idx < elementCount; idx++) {
             const double colorIndex = floatData ? dp[idx] - 1.0 : dp[idx];
             const size_t ndx = clampedColorIndex(colorIndex, cmaplen - 1);
+            indexType row = idx % rows;
+            indexType col = idx / rows;
+            unsigned char* px = rgba + (static_cast<size_t>(row) * cols + col) * 4;
+            px[0] = byteFromUnit(cmap[3 * ndx]);
+            px[1] = byteFromUnit(cmap[3 * ndx + 1]);
+            px[2] = byteFromUnit(cmap[3 * ndx + 2]);
+            px[3] = alphaAt(alpha, idx);
+        }
+    } else if (AxisColorScaleIsLog(ap)) {
+        // ColorScale 'log': equal slices of [log10(low), log10(high)]; a value <= 0
+        // takes the first entry.
+        const double logMin = ColorScaleValue(clim_min, true);
+        const double logMax = ColorScaleValue(clim_max, true);
+        const bool usable = std::isfinite(logMin) && logMax > logMin;
+        OMP_PARALLEL_FOR_LOOP(elementCount)
+        for (indexType idx = 0; idx < elementCount; idx++) {
+            const double scaled = usable
+                ? (ColorScaleValue(dp[idx], true) - logMin) / (logMax - logMin)
+                : (dp[idx] - clim_min) / (clim_max - clim_min);
+            const size_t ndx = clampedColorIndex(scaled * cmaplen, cmaplen - 1);
             indexType row = idx % rows;
             indexType col = idx / rows;
             unsigned char* px = rgba + (static_cast<size_t>(row) * cols + col) * 4;

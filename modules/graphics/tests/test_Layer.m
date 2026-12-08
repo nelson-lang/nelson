@@ -19,7 +19,7 @@ assert_isequal(char(ax.Layer), 'bottom');
 % The primitives are in drawing order; the cameras before them also name the grid color.
 dl = char(__web_display_list__(f));
 dl = dl(strfind(dl, '"primitives"'):end);
-assert_istrue(min(strfind(dl, 'rgba(221,221,221')) < min(strfind(dl, 'rgba(16,112,189')));
+assert_istrue(min(strfind(dl, 'rgba(222,222,222')) < min(strfind(dl, 'rgba(17,113,190')));
 %=============================================================================
 % Layer 'top' draws the grid over the data line
 ax.Layer = 'top';
@@ -27,7 +27,7 @@ grid(ax, 'off');
 grid(ax, 'on');
 dl = char(__web_display_list__(f));
 dl = dl(strfind(dl, '"primitives"'):end);
-assert_istrue(min(strfind(dl, 'rgba(221,221,221')) > min(strfind(dl, 'rgba(16,112,189')));
+assert_istrue(min(strfind(dl, 'rgba(222,222,222')) > min(strfind(dl, 'rgba(17,113,190')));
 %=============================================================================
 close(f);
 %=============================================================================

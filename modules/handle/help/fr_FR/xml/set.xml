@@ -57,6 +57,10 @@
     >Les propriétés sont appliquées dans l'ordre donné : Position donnée avant Units est convertie dans les nouvelles unités.</p>
     <p
     >Les formes structure, cellules et nom/valeur peuvent être combinées dans un même appel.</p>
+    <p
+    >Pour un objet graphique, la liste renvoyee par set(h) omet les anciennes valeurs encore acceptees par compatibilite: FontAngle 'oblique', FontWeight 'light' et 'demi', EdgeLighting et FaceLighting 'phong', et Units 'data' hors des objets texte.</p>
+    <p
+    >Pour un objet graphique, une valeur que la propriete ne peut pas prendre provoque une erreur et la propriete garde sa valeur: un mot hors de la liste admise, une valeur logique ou entiere la ou un reel est attendu, un signe, une taille ou une classe incorrecte, une variable de table que le graphique n&apos;a pas. Children ne peut qu&apos;etre reordonne; un objet se retire avec delete.</p>
   </description>
   <used_function />
   <bibliography />

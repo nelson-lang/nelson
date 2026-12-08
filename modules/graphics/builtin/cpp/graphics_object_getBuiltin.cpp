@@ -8,19 +8,23 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #include "graphics_object_getBuiltin.hpp"
+#include "GOReferenceHiddenProperties.hpp"
 #include "Error.hpp"
 #include "ErrorID.hpp"
 #include "i18n.hpp"
 #include "GraphicsObject.hpp"
 #include "GOAxis.hpp"
+#include "GOImplicitFunctionLine.hpp"
 #include "GOText.hpp"
 #include "GOAxesLayoutManager.hpp"
 #include "GOHelpers.hpp"
+#include "GOGObjectsProperty.hpp"
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
 #include "GORoot.hpp"
 #include "GOHeldDefaultProperties.hpp"
 #include "GOStringOnOffProperty.hpp"
+#include "GORulerTypedValues.hpp"
 #include "FindObj.hpp"
 #include "StringHelpers.hpp"
 #include "InputOutputArgumentsCheckers.hpp"
@@ -28,6 +32,8 @@
 #include "FunctionDef.hpp"
 #include "Context.hpp"
 #include <algorithm>
+#include <cmath>
+#include <utility>
 #include <vector>
 //=============================================================================
 using namespace Nelson;
@@ -68,6 +74,99 @@ onOffPropertyValue(Evaluator* eval, GOGenericProperty* property, const ArrayOf& 
         return onOffSwitchStateValue(eval, false);
     }
     return value;
+}
+//=============================================================================
+static ArrayOf
+serialDayAsDatetime(Evaluator* eval, const ArrayOf& serialDay)
+{
+    FunctionDefPtr funcDef = nullptr;
+    if (eval != nullptr && eval->getContext()->lookupFunction("datetime", funcDef)
+        && funcDef != nullptr) {
+        ArrayOfVector args;
+        args << serialDay;
+        args << ArrayOf::characterArray(L"ConvertFrom");
+        args << ArrayOf::characterArray(L"datenum");
+        ArrayOfVector result = funcDef->evaluateFunction(eval, args, 1);
+        if (!result.empty()) {
+            return result[0];
+        }
+    }
+    return serialDay;
+}
+//=============================================================================
+// An axes that was never given interaction options reads the defaults of its kind.
+static ArrayOf
+defaultInteractionOptions(Evaluator* eval, GraphicsObject* fp, const ArrayOf& value)
+{
+    auto* axis = dynamic_cast<GOAxis*>(fp);
+    FunctionDefPtr funcDef = nullptr;
+    const std::string constructor = (axis != nullptr && axis->isPolarAxes())
+        ? "PolarAxesInteractionOptions"
+        : "CartesianAxesInteractionOptions";
+    if (eval != nullptr && eval->getContext()->lookupFunction(constructor, funcDef)
+        && funcDef != nullptr) {
+        ArrayOfVector result = funcDef->evaluateFunction(eval, ArrayOfVector(), 1);
+        if (!result.empty()) {
+            return result[0];
+        }
+    }
+    return value;
+}
+//=============================================================================
+// The rows of a data tip whose rows were never set: X and Y, and Z for a series with
+// Z data, each reading the data property of that name.
+static ArrayOf
+defaultDataTipRows(Evaluator* eval, GraphicsObject* tipTemplate, const ArrayOf& value)
+{
+    auto* parent = dynamic_cast<GOGObjectsProperty*>(
+        tipTemplate->findProperty(GO_PARENT_PROPERTY_NAME_STR, false));
+    GraphicsObject* series = (parent != nullptr && !parent->data().empty())
+        ? findGraphicsObject(parent->data()[0], false)
+        : nullptr;
+    FunctionDefPtr rowConstructor = nullptr;
+    FunctionDefPtr concatenate = nullptr;
+    if (eval == nullptr || series == nullptr
+        || !eval->getContext()->lookupFunction("dataTipTextRow", rowConstructor)
+        || !eval->getContext()->lookupFunction("vertcat", concatenate) || rowConstructor == nullptr
+        || concatenate == nullptr) {
+        return value;
+    }
+    std::vector<std::pair<std::wstring, std::wstring>> rows
+        = { { L"X", GO_X_DATA_PROPERTY_NAME_STR }, { L"Y", GO_Y_DATA_PROPERTY_NAME_STR } };
+    GOGenericProperty* zData = series->findProperty(GO_Z_DATA_PROPERTY_NAME_STR, false);
+    if (zData != nullptr && !zData->get().isEmpty()) {
+        rows.push_back({ L"Z", GO_Z_DATA_PROPERTY_NAME_STR });
+    }
+    ArrayOfVector items;
+    for (const auto& [label, name] : rows) {
+        ArrayOfVector args;
+        args << ArrayOf::characterArray(label);
+        args << ArrayOf::characterArray(name);
+        ArrayOfVector row = rowConstructor->evaluateFunction(eval, args, 1);
+        if (row.empty()) {
+            return value;
+        }
+        items << row[0];
+    }
+    ArrayOfVector result = concatenate->evaluateFunction(eval, items, 1);
+    return result.empty() ? value : result[0];
+}
+//=============================================================================
+// A data tip template knows the series it belongs to through its Parent.
+static void
+attachDataTipTemplate(GraphicsObject* series, const ArrayOf& value)
+{
+    if (!value.isGraphicsObject() || value.isEmpty()) {
+        return;
+    }
+    const auto* handles = static_cast<const nelson_handle*>(value.dataPointer());
+    GraphicsObject* tipTemplate = findGraphicsObject(handles[0], false);
+    auto* parent = tipTemplate ? dynamic_cast<GOGObjectsProperty*>(
+                                     tipTemplate->findProperty(GO_PARENT_PROPERTY_NAME_STR, false))
+                               : nullptr;
+    if (parent != nullptr && parent->data().empty()) {
+        parent->data(std::vector<int64> { findGraphicsObjectHandle(series) });
+    }
 }
 //=============================================================================
 static bool
@@ -180,14 +279,21 @@ static ArrayOf
 propertyValueForUser(
     Evaluator* eval, GraphicsObject* fp, GOGenericProperty* property, const std::wstring& propname)
 {
-    // A heatmap is drawn in a host axes: its Parent is the container of that axes.
-    if (fp->isType(GO_PROPERTY_VALUE_HEATMAP_STR)
-        && StringHelpers::iequals(propname, GO_PARENT_PROPERTY_NAME_STR)) {
+    // A hosted chart is drawn in an axes: its Parent is the container of that axes.
+    if (isHostedChart(fp) && StringHelpers::iequals(propname, GO_PARENT_PROPERTY_NAME_STR)) {
         GraphicsObject* host = fp->getParentAxis();
         GOGenericProperty* hostParent
             = host ? host->findProperty(GO_PARENT_PROPERTY_NAME_STR, false) : nullptr;
         if (hostParent) {
             return hostParent->get();
+        }
+    }
+    // InnerPosition of an axes names its Position, which the axes fits to its decorations;
+    // an app axes keeps its own plot box inside its Position.
+    if (StringHelpers::iequals(propname, GO_INNER_POSITION_PROPERTY_NAME_STR)) {
+        GOAxis* axis = dynamic_cast<GOAxis*>(fp);
+        if (axis && !axis->usesUiAxesLayout()) {
+            return axis->findProperty(GO_POSITION_PROPERTY_NAME_STR)->get();
         }
     }
     // The boxes of a heatmap are the boxes of the axes that draws it; the outer one is
@@ -209,7 +315,53 @@ propertyValueForUser(
             return host->findProperty(GO_OUTER_POSITION_PROPERTY_NAME_STR)->get();
         }
     }
+    // An implicit function line reports the vertices of its curve, not the grid it samples.
+    if (auto* implicitLine = dynamic_cast<GOImplicitFunctionLine*>(fp)) {
+        const bool isX = StringHelpers::iequals(propname, GO_X_DATA_PROPERTY_NAME_STR);
+        const bool isY = StringHelpers::iequals(propname, GO_Y_DATA_PROPERTY_NAME_STR);
+        const bool isZ = StringHelpers::iequals(propname, GO_Z_DATA_PROPERTY_NAME_STR);
+        if (isX || isY || isZ) {
+            std::vector<double> xs, ys;
+            implicitLine->curveVertices(xs, ys);
+            if (isZ) {
+                for (double& x : xs) {
+                    x = std::isnan(x) ? x : 0.;
+                }
+            }
+            return ArrayOf::doubleRowVector(isY ? ys : xs);
+        }
+    }
     ArrayOf value = property->get();
+    // A function surface reports its vertices as one row, listed column by column.
+    if ((fp->isType(GO_PROPERTY_VALUE_FUNCTION_SURFACE_STR)
+            || fp->isType(GO_PROPERTY_VALUE_PARAMETERIZED_FUNCTION_SURFACE_STR))
+        && (StringHelpers::iequals(propname, GO_X_DATA_PROPERTY_NAME_STR)
+            || StringHelpers::iequals(propname, GO_Y_DATA_PROPERTY_NAME_STR)
+            || StringHelpers::iequals(propname, GO_Z_DATA_PROPERTY_NAME_STR))
+        && !value.isEmpty()) {
+        ArrayOf row(value);
+        Dimensions rowDims(1, value.elementCount());
+        row.reshape(rowDims);
+        return row;
+    }
+    // A ruler keeps its ReferenceDate as a serial day number and shows it as a datetime.
+    if (StringHelpers::iequals(propname, GO_REFERENCE_DATE_PROPERTY_NAME_STR)
+        && value.isDoubleType() && value.isScalar()) {
+        return serialDayAsDatetime(eval, value);
+    }
+    // Data and limits along an axis of datetime, duration or categorical values.
+    value = GraphicsGateway::rulerTypedPropertyValue(eval, fp, propname, value);
+    if (StringHelpers::iequals(propname, GO_DATA_TIP_TEMPLATE_PROPERTY_NAME_STR)) {
+        attachDataTipTemplate(fp, value);
+    }
+    if (value.isEmpty() && fp->getType() == L"datatiptemplate"
+        && StringHelpers::iequals(propname, GO_DATA_TIP_ROWS_PROPERTY_NAME_STR)) {
+        return defaultDataTipRows(eval, fp, value);
+    }
+    if (value.isEmpty() && dynamic_cast<GOAxis*>(fp) != nullptr
+        && StringHelpers::iequals(propname, GO_INTERACTION_OPTIONS_PROPERTY_NAME_STR)) {
+        return defaultInteractionOptions(eval, fp, value);
+    }
     if (fp->isType(GO_PROPERTY_VALUE_FIGURE_STR)
         && StringHelpers::iequals(propname, GO_CURRENT_AXES_PROPERTY_NAME_STR)) {
         return presentChartsInArray(value);
@@ -264,6 +416,38 @@ noteUserRead(GraphicsObject* fp, const std::wstring& name)
     }
 }
 //=============================================================================
+// Value of a property of one graphics object as get returns it.
+static ArrayOf
+handlePropertyValue(Evaluator* eval, nelson_handle handle, const std::wstring& requestedPropname)
+{
+    GraphicsObject* fp = graphicsObjectFromHandle(handle, true);
+    if (GOAxis* axis = dynamic_cast<GOAxis*>(fp)) {
+        if (!isAxesStateIndependentProperty(requestedPropname)) {
+            axis->updateStateIfDirty();
+        }
+    }
+    if (handle == HANDLE_ROOT_OBJECT) {
+        GORoot* root = static_cast<GORoot*>(fp);
+        ArrayOf defaultValue;
+        if (root->getDefaultProperty(requestedPropname, defaultValue)) {
+            return defaultValue;
+        }
+    } else if (requestedPropname.rfind(L"Default", 0) == 0 && canHoldDefaultProperties(fp)
+        && !fp->haveProperty(requestedPropname)) {
+        ArrayOf defaultValue;
+        if (getHeldDefaultProperty(fp, requestedPropname, defaultValue)) {
+            return defaultValue;
+        }
+    }
+    // Resolves an abbreviated name (get(gcf,'Pos')) like set() does. Each object has its
+    // own property set, so this runs per handle.
+    std::wstring propname = referenceHiddenAliasTarget(
+        fp->getType(), fp->resolvePartialPropertyName(requestedPropname));
+    checkPropertyAppliesToObject(fp, propname);
+    noteUserRead(fp, propname);
+    return propertyValueForUser(eval, fp, fp->findProperty(propname), propname);
+}
+//=============================================================================
 ArrayOfVector
 Nelson::GraphicsGateway::graphics_object_getBuiltin(
     Evaluator* eval, int nLhs, const ArrayOfVector& argIn)
@@ -298,37 +482,37 @@ Nelson::GraphicsGateway::graphics_object_getBuiltin(
         retval << ArrayOf::structScalar(fieldnames, values);
         return retval;
     }
-    std::wstring requestedPropname = argIn[1].asWideString();
-    for (size_t k = 0; k < dims1.elementCount(); k++) {
-        auto handle = ptrGO1[k];
-        GraphicsObject* fp = graphicsObjectFromHandle(handle, true);
-        if (GOAxis* axis = dynamic_cast<GOAxis*>(fp)) {
-            if (!isAxesStateIndependentProperty(requestedPropname)) {
-                axis->updateStateIfDirty();
-            }
-        }
-        if (handle == HANDLE_ROOT_OBJECT) {
-            GORoot* root = static_cast<GORoot*>(fp);
-            ArrayOf defaultValue;
-            if (root->getDefaultProperty(requestedPropname, defaultValue)) {
-                retval << defaultValue;
-                continue;
-            }
-        } else if (requestedPropname.rfind(L"Default", 0) == 0 && canHoldDefaultProperties(fp)
-            && !fp->haveProperty(requestedPropname)) {
-            ArrayOf defaultValue;
-            if (getHeldDefaultProperty(fp, requestedPropname, defaultValue)) {
-                retval << defaultValue;
-                continue;
-            }
-        }
-        // Resolves an abbreviated name (get(gcf,'Pos')) like set() does. Each object has its
-        // own property set, so this runs per handle.
-        std::wstring propname = fp->resolvePartialPropertyName(requestedPropname);
-        checkPropertyAppliesToObject(fp, propname);
-        noteUserRead(fp, propname);
-        retval << propertyValueForUser(eval, fp, fp->findProperty(propname), propname);
+    // one name or a cell of names
+    wstringVector names;
+    const bool nameList = argIn[1].isCell();
+    if (nameList) {
+        names = argIn[1].asWideStringVector();
+    } else {
+        names.push_back(argIn[1].asWideString());
     }
+    const indexType count = dims1.elementCount();
+    if (!nameList && count == 1) {
+        retval << handlePropertyValue(eval, ptrGO1[0], names[0]);
+        return retval;
+    }
+    if (count == 0 && !nameList) {
+        retval << ArrayOf::empty();
+        return retval;
+    }
+    // a value per handle and name, handles down the rows
+    const indexType nbNames = static_cast<indexType>(names.size());
+    if (count == 0) {
+        retval << ArrayOf::emptyCell(Dimensions(0, nbNames));
+        return retval;
+    }
+    ArrayOf* elements
+        = static_cast<ArrayOf*>(ArrayOf::allocateArrayOf(NLS_CELL_ARRAY, count * nbNames));
+    for (indexType j = 0; j < nbNames; ++j) {
+        for (indexType k = 0; k < count; ++k) {
+            elements[k + j * count] = handlePropertyValue(eval, ptrGO1[k], names[j]);
+        }
+    }
+    retval << ArrayOf(NLS_CELL_ARRAY, Dimensions(count, nbNames), elements);
     return retval;
 }
 //=============================================================================

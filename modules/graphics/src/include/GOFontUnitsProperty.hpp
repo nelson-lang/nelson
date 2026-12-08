@@ -59,6 +59,11 @@ convertFontSizeUnits(
 double
 fontUnitsReferenceHeight(GraphicsObject* object);
 //=============================================================================
+// A FontUnits change of a UI component converts its FontSize to the new units, unless the
+// FontSize was given after FontUnits in the same set.
+void
+convertPendingFontUnits(GraphicsObject* object);
+//=============================================================================
 // FontSize of an object in points, whatever its FontUnits.
 double
 fontSizeInPoints(GraphicsObject* object);

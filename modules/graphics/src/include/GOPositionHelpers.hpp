@@ -37,6 +37,40 @@ reconcilePositionPixelOrigin(GraphicsObject* object);
 // Convert a chart Position triplet on a Units change; clearPositionChanged drops stale flags.
 NLSGRAPHICS_IMPEXP void
 syncChartPositionUnits(GraphicsObject* object, bool clearPositionChanged = true);
+// Margin cap, in pixels, of a chart laid out in its outer box with the 'loose' insets.
+constexpr double CHART_LOOSE_MARGIN_CAP_PIXELS = 400.0 / 3.0;
+// Inner box of a chart parented to a figure, from its normalized outer box: each margin
+// [left bottom right top] is a fraction of the outer box, no larger than capPixels on the
+// figure. Without a figure, the margins stay fractions. figureWidth and figureHeight
+// receive the figure size used (0 without a figure).
+NLSGRAPHICS_IMPEXP std::vector<double>
+chartInnerFromOuter(GraphicsObject* object, const std::vector<double>& outer,
+    const double margins[4], double capPixels, int& figureWidth, int& figureHeight);
+// Outer box shrunk by margins [left bottom right top] (fractions of the box), each no
+// larger than capPixels on a width x height area (no cap when the area is unknown).
+NLSGRAPHICS_IMPEXP std::vector<double>
+insetOuterBox(const std::vector<double>& outer, const double margins[4], double capPixels,
+    double width, double height);
+// Inverse of insetOuterBox: the outer box whose inset box is inner.
+NLSGRAPHICS_IMPEXP std::vector<double>
+outerBoxAroundInset(const std::vector<double>& inner, const double margins[4], double capPixels,
+    double width, double height);
+// Chart drawn in an axes it hosts: an outer-driven chart takes the 'loose' inner box with
+// margins capped in pixels, again after a figure resize, and the hosted axes takes the chart
+// Position; a given Position makes the chart inner-driven, its outer box laid around it.
+// layoutWidth and layoutHeight keep the figure size of the last layout. With a
+// decorationFontPoints, the bottom and top margins also leave 8 points of room around the
+// chart decorations (tick labels, CoordinateLabel, Title) written at that size;
+// relayoutNow lays an outer-driven chart again. rightRoomPixels keeps that much of the outer
+// box free at the right of the chart (a legend beside it).
+NLSGRAPHICS_IMPEXP void
+layoutHostedChartPosition(GraphicsObject* chart, GraphicsObject* hostedAxes, int& layoutWidth,
+    int& layoutHeight, double decorationFontPoints = 0., bool relayoutNow = false,
+    double rightRoomPixels = 0.);
+// Height in pixels the coordinate rulers of a hosted chart take their ticks from: that of
+// its box laid without CoordinateLabel and Title, or of its given Position; 0 when unknown.
+NLSGRAPHICS_IMPEXP double
+hostedChartRulerLength(GraphicsObject* chart, GraphicsObject* hostedAxes, double fontPoints);
 //=============================================================================
 } // namespace Nelson
 //=============================================================================

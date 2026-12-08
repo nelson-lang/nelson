@@ -47,6 +47,15 @@ protected:
 private:
     std::vector<double> limits;
     mutable bool limitsDirty = true;
+    // Interpolation 'bilinear' draws this copy of imgRgba resampled to the drawn size.
+    std::vector<unsigned char> smoothRgba;
+    int smoothWidth = 0;
+    int smoothHeight = 0;
+    uint64_t smoothResourceKey = 0;
+    uint64_t smoothSourceRevision = 0;
+    uint64_t smoothRevision = 0;
+    bool
+    prepareSmoothRGBA(int width, int height);
 
 public:
     virtual std::wstring

@@ -15,7 +15,7 @@ asserts.istrue(isobject(f));
 asserts.istrue(isa(f, 'nelson.ui.Figure'));
 asserts.istrue(isa(f, 'handle'));
 asserts.istrue(isa(f, 'graphics_object'));
-asserts.isequal(f.Color, [0.94 0.94 0.94]);
+asserts.isequal(f.Color, [245 245 245] / 255);
 asserts.istrue(f.AutoResizeChildren == 'off');
 asserts.isequal(f.NextPlot, 'add');
 p = properties(f);
@@ -57,12 +57,14 @@ asserts.istrue(all(ismember(REF, p)));
 f.Pointer = 'crosshair';
 drawnow();
 asserts.isequal(f.Pointer, 'crosshair');
-f.PointerShapeCData = [1 NaN; 2 1];
+shape = [ones(8, 16); 2 * ones(8, 16)];
+shape(1, 1) = NaN;
+f.PointerShapeCData = shape;
 f.PointerShapeHotSpot = [2 1];
 f.Pointer = 'custom';
 drawnow();
 asserts.isequal(f.Pointer, 'custom');
-asserts.isequal(f.PointerShapeCData, [1 NaN; 2 1]);
+asserts.isequal(f.PointerShapeCData, shape);
 asserts.isequal(f.PointerShapeHotSpot, [2 1]);
 %=============================================================================
 function position = expected_default_figure_position()

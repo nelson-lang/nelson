@@ -33,7 +33,7 @@
     </param_input_item>
     <param_input_item>
       <param_name>ax</param_name>
-      <param_description>Target object: axes.</param_description>
+      <param_description>Target object: axes, or a chart with a GridVisible property (stackedplot, heatmap...), whose GridVisible 'on', 'off' or toggle it sets; 'minor' is refused for such a chart.</param_description>
     </param_input_item>
   </param_input>
   <description>

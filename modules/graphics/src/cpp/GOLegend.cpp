@@ -156,9 +156,6 @@ public:
 };
 //=============================================================================
 static bool
-isLegendablePeerChild(GraphicsObject* child);
-//=============================================================================
-static bool
 hasText(const GraphicsObject* go, const std::wstring& name)
 {
     if (!go) {
@@ -326,7 +323,7 @@ GOLegend::setPlotHandles(const std::vector<int64>& handles)
     }
     for (int64 childHandle : children->data()) {
         GraphicsObject* child = findGraphicsObject(childHandle, false);
-        if (isLegendablePeerChild(child)) {
+        if (isLegendableChild(child)) {
             m_seenPeerChildren.insert(childHandle);
         }
     }
@@ -375,8 +372,8 @@ GOLegend::createTitle(int64 legendHandle)
         GO_FONT_SIZE_PROPERTY_NAME_STR, findScalarDoubleProperty(GO_FONT_SIZE_PROPERTY_NAME_STR));
     title->setRestrictedStringDefault(
         GO_FONT_ANGLE_PROPERTY_NAME_STR, findStringProperty(GO_FONT_ANGLE_PROPERTY_NAME_STR));
-    title->setRestrictedStringDefault(
-        GO_FONT_WEIGHT_PROPERTY_NAME_STR, findStringProperty(GO_FONT_WEIGHT_PROPERTY_NAME_STR));
+    // the title stands out in bold whatever the weight of the entries
+    title->setRestrictedStringDefault(GO_FONT_WEIGHT_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_BOLD_STR);
     std::vector<double> textColor = findVectorDoubleProperty(GO_TEXT_COLOR_PROPERTY_NAME_STR);
     if (textColor.size() >= 3) {
         title->setThreeVectorDefault(
@@ -508,6 +505,7 @@ GOLegend::layoutMetrics() const
         if (hasText(title, GO_STRING_PROPERTY_NAME_STR)) {
             int w = 0;
             int h = 0;
+            // the box is sized with the legend font, the title drawn in its own weight
             measureGOText(title->findStringProperty(GO_STRING_PROPERTY_NAME_STR), m_font, w, h);
             m.titleWidth = w;
             m.titleBand = textLineHeight(m_font) + 4.0;
@@ -531,6 +529,23 @@ GOLegend::layoutMetrics() const
     m_metrics = m;
     m_metricsValid = true;
     return m;
+}
+//=============================================================================
+FontSpec
+GOLegend::titleFont(GraphicsObject* title) const
+{
+    FontSpec font = m_font;
+    std::wstring weight = title->findStringProperty(GO_FONT_WEIGHT_PROPERTY_NAME_STR);
+    if (weight == GO_PROPERTY_VALUE_BOLD_STR) {
+        font.setWeight(FontSpec::WeightBold);
+    } else if (weight == GO_PROPERTY_VALUE_LIGHT_STR) {
+        font.setWeight(FontSpec::WeightLight);
+    } else if (weight == GO_PROPERTY_VALUE_DEMI_STR) {
+        font.setWeight(FontSpec::WeightDemiBold);
+    } else {
+        font.setWeight(FontSpec::WeightNormal);
+    }
+    return font;
 }
 //=============================================================================
 std::pair<double, double>
@@ -593,7 +608,6 @@ GOLegend::updateTitleDefaults()
           };
     followString(GO_FONT_NAME_PROPERTY_NAME_STR, GO_FONT_NAME_MODE_PROPERTY_NAME_STR, false);
     followString(GO_FONT_ANGLE_PROPERTY_NAME_STR, GO_FONT_ANGLE_MODE_PROPERTY_NAME_STR, true);
-    followString(GO_FONT_WEIGHT_PROPERTY_NAME_STR, GO_FONT_WEIGHT_MODE_PROPERTY_NAME_STR, true);
     double fontSize = findScalarDoubleProperty(GO_FONT_SIZE_PROPERTY_NAME_STR);
     if (title->isAuto(GO_FONT_SIZE_MODE_PROPERTY_NAME_STR)
         && title->findScalarDoubleProperty(GO_FONT_SIZE_PROPERTY_NAME_STR) != fontSize) {
@@ -791,56 +805,6 @@ GOLegend::updateState()
     clearAllChanged();
 }
 //=============================================================================
-static bool
-isLegendablePeerChild(GraphicsObject* child)
-{
-    if (!child) {
-        return false;
-    }
-    if (child->haveProperty(GO_HANDLE_VISIBILITY_PROPERTY_NAME_STR)
-        && lowerString(child->findStringProperty(GO_HANDLE_VISIBILITY_PROPERTY_NAME_STR))
-            == GO_PROPERTY_VALUE_OFF_STR) {
-        return false;
-    }
-    if (legendIconHidden(child)) {
-        return false;
-    }
-    const std::wstring type = child->getType();
-    return type == GO_PROPERTY_VALUE_LINE_STR || type == GO_PROPERTY_VALUE_STAIR_STR
-        || type == GO_PROPERTY_VALUE_ANIMATED_LINE_STR || type == GO_PROPERTY_VALUE_SCATTER_STR
-        || type == GO_PROPERTY_VALUE_COMPASS_PLOT_STR || type == GO_PROPERTY_VALUE_PATCH_STR
-        || type == GO_PROPERTY_VALUE_SURFACE_STR || type == GO_PROPERTY_VALUE_CONTOUR_STR
-        || type == GO_PROPERTY_VALUE_HGGROUP_STR || type == GO_PROPERTY_VALUE_HGTRANSFORM_STR
-        || type == GO_PROPERTY_VALUE_IMAGE_STR || type == GO_PROPERTY_VALUE_BAR_STR
-        || type == GO_PROPERTY_VALUE_HISTOGRAM_STR || type == GO_PROPERTY_VALUE_AREA_STR
-        || type == GO_PROPERTY_VALUE_BUBBLE_CHART_STR
-        || type == GO_PROPERTY_VALUE_RAIN_CLOUD_PLOT_STR;
-}
-//=============================================================================
-static std::wstring
-entryLabel(GraphicsObject* child, size_t index)
-{
-    std::wstring label;
-    if (child && child->haveProperty(GO_DISPLAY_NAME_PROPERTY_NAME_STR)) {
-        label = child->findStringProperty(GO_DISPLAY_NAME_PROPERTY_NAME_STR);
-    }
-    if (label.empty()) {
-        label = L"data" + std::to_wstring(index);
-    }
-    return label;
-}
-//=============================================================================
-// True for the generated 'data1', 'data2'... labels, which never overwrite a DisplayName.
-static bool
-isGeneratedLabel(const std::wstring& label)
-{
-    if (label.size() < 5 || label.compare(0, 4, L"data") != 0) {
-        return false;
-    }
-    return std::all_of(
-        label.begin() + 4, label.end(), [](wchar_t c) { return c >= L'0' && c <= L'9'; });
-}
-//=============================================================================
 static std::wstring
 displayNameOf(GraphicsObject* child)
 {
@@ -872,10 +836,9 @@ GOLegend::updateDynamicEntries()
             && !legendIconHidden(findGraphicsObject(handle, false))) {
             GraphicsObject* child = findGraphicsObject(handle, false);
             std::wstring label = labels[k];
-            // An explicit label is written to DisplayName, which then drives the
-            // entry.
-            if (stringChanged && !isGeneratedLabel(label) && child
-                && child->haveProperty(GO_DISPLAY_NAME_PROPERTY_NAME_STR)) {
+            // A label set through String is written to DisplayName, which then drives
+            // the entry.
+            if (stringChanged && child && child->haveProperty(GO_DISPLAY_NAME_PROPERTY_NAME_STR)) {
                 child->findProperty(GO_DISPLAY_NAME_PROPERTY_NAME_STR)
                     ->set(ArrayOf::characterArray(label));
             }
@@ -895,15 +858,19 @@ GOLegend::updateDynamicEntries()
                     continue;
                 }
                 GraphicsObject* child = findGraphicsObject(childHandle, false);
-                if (isLegendablePeerChild(child)) {
-                    handles.push_back(childHandle);
-                    size_t unnamed = 0;
-                    for (int64 existing : handles) {
-                        if (displayNameOf(findGraphicsObject(existing, false)).empty()) {
-                            ++unnamed;
+                if (isLegendableChild(child)) {
+                    // an unnamed series gets the first free 'dataN', kept in its DisplayName
+                    std::wstring label = displayNameOf(child);
+                    if (label.empty()) {
+                        std::set<std::wstring> used(refreshedLabels.begin(), refreshedLabels.end());
+                        label = takeGeneratedLegendLabel(used);
+                        if (GOGenericProperty* displayName
+                            = child->findProperty(GO_DISPLAY_NAME_PROPERTY_NAME_STR, false)) {
+                            displayName->set(ArrayOf::characterArray(label));
                         }
                     }
-                    refreshedLabels.push_back(entryLabel(child, unnamed));
+                    handles.push_back(childHandle);
+                    refreshedLabels.push_back(label);
                     known.insert(childHandle);
                     m_seenPeerChildren.insert(childHandle);
                 }

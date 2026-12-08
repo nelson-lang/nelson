@@ -228,6 +228,12 @@
         <td>Type: objet d&apos;options de layout ou valeur vide. Valeurs prises en charge: informations de layout stockées par les gestionnaires parents, y compris le placement en tuile quand l&apos;objet le prend en charge.</td>
       </tr>
     </table>
+    <p>La colorbar a aussi des proprietes cachees, vues par <b>isprop</b> et lues ou modifiees par <b>get</b> et <b>set</b>, mais non listees par <b>properties</b>:</p>
+    <p><b>Title</b> (lecture seule) est un objet texte dessine centre au-dessus de la barre, a 3.15 points de son bord superieur, avec sa <b>Position</b> en points depuis le coin inferieur gauche de la barre. Il est cree avec la taille de police de la colorbar et ne suit pas les changements ulterieurs de sa police.</p>
+    <p><b>XLim</b>, <b>YLim</b>, <b>XLimMode</b>, <b>YLimMode</b>, <b>XTick</b>, <b>YTick</b>, <b>XTickMode</b>, <b>YTickMode</b>, <b>XTickLabel</b>, <b>YTickLabel</b>, <b>XTickLabelMode</b>, <b>YTickLabelMode</b>, <b>XDir</b>, <b>YDir</b>, <b>XColor</b>, <b>YColor</b>, <b>EdgeColor</b>, <b>XLabel</b> et <b>YLabel</b> designent <b>Limits</b>, <b>LimitsMode</b>, <b>Ticks</b>, <b>TicksMode</b>, <b>TickLabels</b>, <b>TickLabelsMode</b>, <b>Direction</b>, <b>Color</b> et <b>Label</b>.</p>
+    <p><b>Orientation</b> vaut 'horizontal' pour une <b>Location</b> nord ou sud et 'vertical' sinon. <b>XAxisLocation</b> et <b>YAxisLocation</b> donnent le cote de la regle: le cote exterieur de <b>Location</b>, l'autre cote quand <b>AxisLocation</b> vaut 'in'. Un cote donne deplace la regle jusqu'au prochain changement de <b>Location</b> ou d'<b>AxisLocation</b>, et met <b>AxisLocation</b> a 'in' tant qu'il est automatique.</p>
+    <p><b>Colormap</b> est la carte de couleurs des axes tant qu'aucune carte n'est donnee a la colorbar elle-meme. La barre montre une bande unie par entree de la carte.</p>
+    <p>Les autres proprietes cachees gardent leur valeur: <b>CDataMapping</b>, <b>ColorMode</b>, <b>DirectionMode</b>, <b>Editing</b> et <b>PositionMode</b>.</p>
   </description>
   <used_function />
   <bibliography />

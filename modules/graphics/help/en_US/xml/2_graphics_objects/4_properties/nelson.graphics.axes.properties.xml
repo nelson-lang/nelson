@@ -64,7 +64,7 @@
       </tr>
       <tr>
         <td><b>CLim</b></td>
-        <td>recomputes geometry, limits, or layout.</td>
+        <td>recomputes geometry, limits, or layout. In 'auto' mode, CLim spans the indexed, scaled color data of the children (surfaces, patches, scaled images, scatter colors). One value v gives [v-1 v+1] ([v/10 10*v] with a 'log' ColorScale). RGB colors, direct indices and a contour without any drawn level do not count: without indexed data CLim is [0 1].</td>
         <td>Type: finite numeric vector. Supported values: two finite increasing values [min max].</td>
       </tr>
       <tr>
@@ -134,7 +134,7 @@
       </tr>
       <tr>
         <td><b>ColorOrder</b></td>
-        <td>changes automatically selected colors for subsequent plotted series.</td>
+        <td>colors of the series: a series whose ColorMode is 'auto' takes the row at its SeriesIndex (colors cycle before the line styles), and a new ColorOrder recolors those series.</td>
         <td>Type: finite numeric matrix. Supported values: m-by-3 RGB matrix with values in [0,1].</td>
       </tr>
       <tr>
@@ -144,8 +144,8 @@
       </tr>
       <tr>
         <td><b>ColorScale</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
-        <td>Type: color value. Supported values: 'red'/'r', 'green'/'g', 'blue'/'b', 'cyan'/'c', 'magenta'/'m', 'yellow'/'y', 'black'/'k', 'white'/'w', RGB triplet [r g b] with values in [0,1], or hexadecimal color '#RRGGBB'/'#RGB'.</td>
+        <td>scale of the colormap: 'log' maps log10 of the color data in equal slices of [log10(CLim(1)), log10(CLim(2))], values &lt;= 0 taking the first color. The automatic CLim then starts at the smallest positive value, within 4 decades of the largest one (5 decades, one decade below the smallest positive value, when values &lt;= 0 are present). The colorbar shows one tick per decade.</td>
+        <td>Type: text keyword. Supported values: 'linear' (default), 'log'.</td>
       </tr>
       <tr>
         <td><b>Colormap</b></td>
@@ -154,7 +154,7 @@
       </tr>
       <tr>
         <td><b>ContextMenu</b></td>
-        <td>attaches the menu used for context-click actions.</td>
+        <td>attaches the menu used for context-click actions: a right-click in the axes opens it (its ContextMenuOpeningFcn runs first).</td>
         <td>Type: graphics object handle scalar. Supported values: [] or a uicontextmenu handle.</td>
       </tr>
       <tr>
@@ -269,13 +269,13 @@
       </tr>
       <tr>
         <td><b>InnerPosition</b></td>
-        <td>recomputes geometry, limits, or layout.</td>
+        <td>recomputes geometry, limits, or layout. Reading it gives the Position of the axes, as fitted to its labels; an app axes (uiaxes) keeps its plot box inside its Position.</td>
         <td>Type: finite numeric vector. Supported values: finite vector with the documented size, such as [left bottom width height], [x y z], [azimuth elevation], or [minor major].</td>
       </tr>
       <tr>
         <td><b>InteractionOptions</b></td>
-        <td>updates the stored object state.</td>
-        <td>Type: interaction object, structure, cell array, or empty array. Supported values: [] or interaction definitions for axes and charts.</td>
+        <td>options of the default interactions: read the value, change it, then assign it back (ax.InteractionOptions = io). PanSupported, ZoomSupported, RotateSupported and DatatipsSupported 'off' turn off the drag pan, the wheel zoom, the drag rotation and the data-tip pick of this axes. A pan or a zoom changes only the limits of the LimitsDimensions ('x', 'y', 'xy', ...); in a 3-D view, a zoom narrows the limits of the dimensions listed about their center, or about the data point under the cursor for an orthographic view with automatic camera target and view angle, and keeps the box and the view angle. DatatipsPlacementMethod 'interpolate' places the data tip of a line on the nearest point of its segments, with interpolated values (in decades along a logarithmic axis) and the index of the start of the segment; 'vertex' keeps the nearest vertex. A drag rotates by half a degree of azimuth and one degree of elevation per pixel; RotateIndicator 'azimuthelevation' shows 'Az: a, El: e' (rounded degrees) in the lower-left corner of the figure while it rotates. BrushSupported is kept for compatibility: there is no brushing tool. With PanLimitsBounded or ZoomLimitsBounded 'on', the view stays inside OuterXLimits and OuterYLimits ([0 0] leaves a dimension free): a wider view takes the outer limits. The restore view of the toolbar takes RestoredXLimits, RestoredYLimits, RestoredZLimits and RestoredView when they are set.</td>
+        <td>Type: CartesianAxesInteractionOptions value (LimitsDimensions, OuterXLimits, OuterYLimits, OuterZLimits, PanSupported, ZoomSupported, RotateSupported, BrushSupported, RestoredXLimits, RestoredYLimits, RestoredZLimits, RestoredView, PanLimitsBounded, ZoomLimitsBounded, RotateIndicator, DatatipsSupported, DatatipsPlacementMethod).</td>
       </tr>
       <tr>
         <td><b>Interactions</b></td>
@@ -294,7 +294,7 @@
       </tr>
       <tr>
         <td><b>Layer</b></td>
-        <td>controls whether axes grid lines and ticks are drawn behind or in front of plotted children.</td>
+        <td>controls whether axes grid lines and ticks are drawn behind or in front of plotted children. In a 2-D axes, &apos;bottom&apos; also keeps the axis lines and tick marks under the data: a line drawn on a limit covers the frame, and an opaque surface (pcolor) hides the inner tick marks. &apos;top&apos; draws the grid, axis lines and tick marks over the data; image sets it.</td>
         <td>Type: text keyword. Supported values: &apos;bottom&apos; or &apos;top&apos;.</td>
       </tr>
       <tr>
@@ -309,12 +309,12 @@
       </tr>
       <tr>
         <td><b>LineStyleCyclingMethod</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
-        <td>Type: text scalar or character row vector. Supported values: '-', '--', ':', '-.', 'none'.</td>
+        <td>order in which new plots go through ColorOrder and LineStyleOrder: 'aftercolor' uses every color before moving to the next line style, 'beforecolor' every line style before moving to the next color, 'withcolor' moves both together. Changing it restyles the series already drawn.</td>
+        <td>Type: text scalar or character row vector. Supported values: 'aftercolor' (default), 'beforecolor', 'withcolor'.</td>
       </tr>
       <tr>
         <td><b>LineStyleOrder</b></td>
-        <td>changes automatically selected line styles for subsequent plotted series.</td>
+        <td>line styles of the series: a series whose LineStyleMode is 'auto' takes the style after each full cycle of ColorOrder, and a new order restyles those series.</td>
         <td>Type: text scalar, string array, or cell array of text. Supported values: '-', '--', ':', '-.', 'none'.</td>
       </tr>
       <tr>
@@ -365,12 +365,12 @@
       <tr>
         <td><b>NextPlot</b></td>
         <td>selects how the next plotting command reuses or resets existing children.</td>
-        <td>Type: text scalar or character row vector. Supported values: 'add', 'replace', 'replacechildren', 'replaceall', 'new'.</td>
+        <td>Type: text scalar or character row vector. Supported values: 'add', 'replace' (default), 'replacechildren', 'replaceall'.</td>
       </tr>
       <tr>
         <td><b>NextSeriesIndex</b></td>
-        <td>updates the stored object state.</td>
-        <td>Type: integer scalar or numeric vector. Supported values: finite integer value, finite numeric value, or vector required by the property.</td>
+        <td>SeriesIndex the next series drawn in the axes takes (read-only). Each series counts one, deleting a series gives no index back, a new plot without hold and cla start again at 1; it reads 0 after ColorOrderIndex or LineStyleOrderIndex was set. A figure reopened by openfig keeps it.</td>
+        <td>Type: nonnegative integer scalar.</td>
       </tr>
       <tr>
         <td><b>OuterPosition</b></td>
@@ -529,13 +529,13 @@
       </tr>
       <tr>
         <td><b>XAxis</b></td>
-        <td>exposes ruler state used for ticks, limits, scale, and labels. Its Exponent property is the power of ten shared by the tick labels, chosen by the axes (ExponentMode 'auto') or given (ExponentMode 'manual'); 0 writes the values in full.</td>
+        <td>exposes ruler state used for ticks, limits, scale, and labels. Its Exponent property is the power of ten shared by the tick labels, chosen by the axes (ExponentMode 'auto') or given (ExponentMode 'manual'); 0 writes the values in full. The ruler is a NumericRuler, a DatetimeRuler after datetime data, or a DurationRuler after duration data: its TickLabelFormat is then the duration format of the data ('y', 'd', 'h', 'm', 's' show plain numbers in that unit; 'dd:hh:mm:ss', 'hh:mm:ss', 'mm:ss', 'hh:mm' show clock fields). A duration ruler sets its automatic limits 2.5 % of the data range past the data, steps by round values of the unit it shows (whole clock units for clock fields) with at most ten non-overlapping labels, and a one-unit format writes its unit (sec, min, hr, days, yrs) past the end of the ruler. A datetime ruler steps by 1, 2, 10, 15 or 30 seconds or minutes, 1, 2, 6 or 12 hours, 1, 3, 7 or 14 days, 1, 3 or 6 months, 1, 2 or 5 times a power of ten of years, or 1, 2 or 5 times a power of ten of milliseconds under a second: it takes the finest step whose number of intervals stays within its limit and, along x, doubles that step (or takes a coarser one) when its labels, kept 1.2 times the widest label apart, would not fit, but never for a step leaving fewer than three ticks; when the labels then come closer than 1.04 times the widest label, every other label is left blank. The date or the unit written under the tick labels of an x ruler takes one more line. Its automatic limits reach out to the ticks around the data, except for steps under a second or of a year or more. Its labels carry no common power of ten (Exponent 0), and the date it writes once ends 0.9 of the font size short of the end of an x ruler, beyond the tick labels. TickLabelFormat and SecondaryLabelFormat follow the step ('HH:mm:ss', 'HH:mm', 'MMM dd, HH:mm', 'MMM dd', 'MMM', 'MMM u', 'u'; the secondary label writes the date or the year once at the end of the ruler) until they are given (TickLabelFormatMode and SecondaryLabelFormatMode 'manual'); an empty format gives the automatic one back. ReferenceDate is the first day of the data. Day steps count from the day the data start in, and day labels carry the year when the limits cross one ('MMM dd, u', with no secondary label). On a DatetimeRuler, a DurationRuler or a CategoricalRuler, the data drawn along it, its limits and its ticks read back as datetime, duration or categorical values (XData, XLim, XTick, Limits, TickValues, the end points of bars, the data, edges, limits and width of a histogram, the XData and XLimits of a stacked plot), except the end points of bars along a CategoricalRuler, which stay numbers; its limits and ticks refuse plain numbers, data given as numbers read back as numbers, and a value given in another unit or with a category the ruler does not show reads back as given. A CategoricalRuler follows categorical data: one tick per category at 1, 2, ..., labeled with the category names, which its read-only Categories property lists; its automatic limits reach half a category past the data, or past the outer bar edges. MinorTick, MinorTickValues and MinorTickValuesMode mirror the axes minor tick properties: automatic minor ticks cut each major interval of a linear ruler in steps of half a unit when its leading digits form a whole number from 2 to 4 (a step of 3 gives minor steps of 0.5), in steps of a unit from 5 to 9 (45 gives 9), and in five parts otherwise. Visible 'off' hides the line, ticks and tick labels of the ruler and its label (the label follows the Visible of the ruler); the grid lines stay and the tick labels keep their room in TightInset. TickLabelColor colors the labels apart from Color, TickLabelInterpreter belongs to the ruler alone, and giving TickLabelRotation or TickDirection sets TickLabelRotationMode or TickDirectionMode to 'manual'. Its Scale refuses 'log' on a DatetimeRuler or a CategoricalRuler.</td>
         <td>Type: axis ruler object. Supported values: an axis ruler object associated with the x direction.</td>
       </tr>
       <tr>
         <td><b>XAxisLocation</b></td>
         <td>recomputes geometry, limits, or layout.</td>
-        <td>Type: text scalar or character row vector. Supported values: 'north', 'south', 'east', 'west', 'northoutside', 'southoutside', 'eastoutside', 'westoutside', 'best', 'none', 'layout', 'manual'.</td>
+        <td>Type: text scalar or character row vector. Supported values: 'bottom' (default), 'top', 'origin' (the ruler runs through y = 0, or the nearest y limit).</td>
       </tr>
       <tr>
         <td><b>XColor</b></td>
@@ -624,18 +624,18 @@
       </tr>
       <tr>
         <td><b>XTickMode</b></td>
-        <td>'auto' lets Nelson recompute the paired property; 'manual' preserves the assigned value.</td>
+        <td>'auto' lets Nelson recompute the paired property; 'manual' preserves the assigned value. On a short ruler, two automatic ticks that are not on a limit give way to a finer step with at least three ticks when they cover at most half of the span or hold 0.</td>
         <td>Type: text scalar or character row vector. Supported values: 'auto', 'manual'.</td>
       </tr>
       <tr>
         <td><b>YAxis</b></td>
-        <td>exposes ruler state used for ticks, limits, scale, and labels. Its Exponent property is the power of ten shared by the tick labels, chosen by the axes (ExponentMode 'auto') or given (ExponentMode 'manual'); 0 writes the values in full.</td>
+        <td>exposes ruler state used for ticks, limits, scale, and labels. Its Exponent property is the power of ten shared by the tick labels, chosen by the axes (ExponentMode 'auto') or given (ExponentMode 'manual'); 0 writes the values in full. The ruler is a NumericRuler, a DatetimeRuler after datetime data, or a DurationRuler after duration data: its TickLabelFormat is then the duration format of the data ('y', 'd', 'h', 'm', 's' show plain numbers in that unit; 'dd:hh:mm:ss', 'hh:mm:ss', 'mm:ss', 'hh:mm' show clock fields). A duration ruler sets its automatic limits 2.5 % of the data range past the data, steps by round values of the unit it shows (whole clock units for clock fields) with at most ten non-overlapping labels, and a one-unit format writes its unit (sec, min, hr, days, yrs) past the end of the ruler. A datetime ruler steps by 1, 2, 10, 15 or 30 seconds or minutes, 1, 2, 6 or 12 hours, 1, 3, 7 or 14 days, 1, 3 or 6 months, 1, 2 or 5 times a power of ten of years, or 1, 2 or 5 times a power of ten of milliseconds under a second: it takes the finest step whose number of intervals stays within its limit and, along x, doubles that step (or takes a coarser one) when its labels, kept 1.2 times the widest label apart, would not fit, but never for a step leaving fewer than three ticks; when the labels then come closer than 1.04 times the widest label, every other label is left blank. The date or the unit written under the tick labels of an x ruler takes one more line. Its automatic limits reach out to the ticks around the data, except for steps under a second or of a year or more. Its labels carry no common power of ten (Exponent 0), and the date it writes once ends 0.9 of the font size short of the end of an x ruler, beyond the tick labels. TickLabelFormat and SecondaryLabelFormat follow the step ('HH:mm:ss', 'HH:mm', 'MMM dd, HH:mm', 'MMM dd', 'MMM', 'MMM u', 'u'; the secondary label writes the date or the year once at the end of the ruler) until they are given (TickLabelFormatMode and SecondaryLabelFormatMode 'manual'); an empty format gives the automatic one back. ReferenceDate is the first day of the data. Day steps count from the day the data start in, and day labels carry the year when the limits cross one ('MMM dd, u', with no secondary label). On a DatetimeRuler, a DurationRuler or a CategoricalRuler, the data drawn along it, its limits and its ticks read back as datetime, duration or categorical values (XData, XLim, XTick, Limits, TickValues, the end points of bars, the data, edges, limits and width of a histogram, the XData and XLimits of a stacked plot), except the end points of bars along a CategoricalRuler, which stay numbers; its limits and ticks refuse plain numbers, data given as numbers read back as numbers, and a value given in another unit or with a category the ruler does not show reads back as given. A CategoricalRuler follows categorical data: one tick per category at 1, 2, ..., labeled with the category names, which its read-only Categories property lists; its automatic limits reach half a category past the data, or past the outer bar edges. MinorTick, MinorTickValues and MinorTickValuesMode mirror the axes minor tick properties: automatic minor ticks cut each major interval of a linear ruler in steps of half a unit when its leading digits form a whole number from 2 to 4 (a step of 3 gives minor steps of 0.5), in steps of a unit from 5 to 9 (45 gives 9), and in five parts otherwise. Visible 'off' hides the line, ticks and tick labels of the ruler and its label (the label follows the Visible of the ruler); the grid lines stay and the tick labels keep their room in TightInset. TickLabelColor colors the labels apart from Color, TickLabelInterpreter belongs to the ruler alone, and giving TickLabelRotation or TickDirection sets TickLabelRotationMode or TickDirectionMode to 'manual'. Its Scale refuses 'log' on a DatetimeRuler or a CategoricalRuler.</td>
         <td>Type: axis ruler object. Supported values: an axis ruler object associated with the y direction.</td>
       </tr>
       <tr>
         <td><b>YAxisLocation</b></td>
         <td>recomputes geometry, limits, or layout.</td>
-        <td>Type: text scalar or character row vector. Supported values: 'north', 'south', 'east', 'west', 'northoutside', 'southoutside', 'eastoutside', 'westoutside', 'best', 'none', 'layout', 'manual'.</td>
+        <td>Type: text scalar or character row vector. Supported values: 'left' (default), 'right', 'origin' (the ruler runs through x = 0, or the nearest x limit).</td>
       </tr>
       <tr>
         <td><b>YColor</b></td>
@@ -724,12 +724,12 @@
       </tr>
       <tr>
         <td><b>YTickMode</b></td>
-        <td>'auto' lets Nelson recompute the paired property; 'manual' preserves the assigned value.</td>
+        <td>'auto' lets Nelson recompute the paired property; 'manual' preserves the assigned value. On a short ruler, two automatic ticks that are not on a limit give way to a finer step with at least three ticks when they cover at most half of the span or hold 0. Automatic tick labels of an upright 2D ruler stay 1.8 line heights apart, the ascent and the descent of the font each rounded to whole screen pixels: on a screen scaled to 125 % a 9 pt font takes 13.6 pixels a line, and the ruler offers half a pixel less than its length.</td>
         <td>Type: text scalar or character row vector. Supported values: 'auto', 'manual'.</td>
       </tr>
       <tr>
         <td><b>ZAxis</b></td>
-        <td>exposes ruler state used for ticks, limits, scale, and labels. Its Exponent property is the power of ten shared by the tick labels, chosen by the axes (ExponentMode 'auto') or given (ExponentMode 'manual'); 0 writes the values in full.</td>
+        <td>exposes ruler state used for ticks, limits, scale, and labels. Its Exponent property is the power of ten shared by the tick labels, chosen by the axes (ExponentMode 'auto') or given (ExponentMode 'manual'); 0 writes the values in full. The ruler is a NumericRuler, a DatetimeRuler after datetime data, or a DurationRuler after duration data: its TickLabelFormat is then the duration format of the data ('y', 'd', 'h', 'm', 's' show plain numbers in that unit; 'dd:hh:mm:ss', 'hh:mm:ss', 'mm:ss', 'hh:mm' show clock fields). A duration ruler sets its automatic limits 2.5 % of the data range past the data, steps by round values of the unit it shows (whole clock units for clock fields) with at most ten non-overlapping labels, and a one-unit format writes its unit (sec, min, hr, days, yrs) past the end of the ruler. A datetime ruler steps by 1, 2, 10, 15 or 30 seconds or minutes, 1, 2, 6 or 12 hours, 1, 3, 7 or 14 days, 1, 3 or 6 months, 1, 2 or 5 times a power of ten of years, or 1, 2 or 5 times a power of ten of milliseconds under a second: it takes the finest step whose number of intervals stays within its limit and, along x, doubles that step (or takes a coarser one) when its labels, kept 1.2 times the widest label apart, would not fit, but never for a step leaving fewer than three ticks; when the labels then come closer than 1.04 times the widest label, every other label is left blank. The date or the unit written under the tick labels of an x ruler takes one more line. Its automatic limits reach out to the ticks around the data, except for steps under a second or of a year or more. Its labels carry no common power of ten (Exponent 0), and the date it writes once ends 0.9 of the font size short of the end of an x ruler, beyond the tick labels. TickLabelFormat and SecondaryLabelFormat follow the step ('HH:mm:ss', 'HH:mm', 'MMM dd, HH:mm', 'MMM dd', 'MMM', 'MMM u', 'u'; the secondary label writes the date or the year once at the end of the ruler) until they are given (TickLabelFormatMode and SecondaryLabelFormatMode 'manual'); an empty format gives the automatic one back. ReferenceDate is the first day of the data. Day steps count from the day the data start in, and day labels carry the year when the limits cross one ('MMM dd, u', with no secondary label). On a DatetimeRuler, a DurationRuler or a CategoricalRuler, the data drawn along it, its limits and its ticks read back as datetime, duration or categorical values (XData, XLim, XTick, Limits, TickValues, the end points of bars, the data, edges, limits and width of a histogram, the XData and XLimits of a stacked plot), except the end points of bars along a CategoricalRuler, which stay numbers; its limits and ticks refuse plain numbers, data given as numbers read back as numbers, and a value given in another unit or with a category the ruler does not show reads back as given. A CategoricalRuler follows categorical data: one tick per category at 1, 2, ..., labeled with the category names, which its read-only Categories property lists; its automatic limits reach half a category past the data, or past the outer bar edges. MinorTick, MinorTickValues and MinorTickValuesMode mirror the axes minor tick properties: automatic minor ticks cut each major interval of a linear ruler in steps of half a unit when its leading digits form a whole number from 2 to 4 (a step of 3 gives minor steps of 0.5), in steps of a unit from 5 to 9 (45 gives 9), and in five parts otherwise. Visible 'off' hides the line, ticks and tick labels of the ruler and its label (the label follows the Visible of the ruler); the grid lines stay and the tick labels keep their room in TightInset. TickLabelColor colors the labels apart from Color, TickLabelInterpreter belongs to the ruler alone, and giving TickLabelRotation or TickDirection sets TickLabelRotationMode or TickDirectionMode to 'manual'.</td>
         <td>Type: axis ruler object. Supported values: an axis ruler object associated with the z direction.</td>
       </tr>
       <tr>
@@ -744,7 +744,7 @@
       </tr>
       <tr>
         <td><b>ZDir</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
+        <td>updates rendered output on the next graphics refresh. With 'reverse', the automatic CameraPosition is below the data and the automatic CameraUpVector of a 3-D view points down, so a 2-D view looks the same and only the z direction changes.</td>
         <td>Type: text scalar or character row vector. Supported values: 'normal', 'reverse'.</td>
       </tr>
       <tr>
@@ -819,7 +819,7 @@
       </tr>
       <tr>
         <td><b>ZTickMode</b></td>
-        <td>'auto' lets Nelson recompute the paired property; 'manual' preserves the assigned value.</td>
+        <td>'auto' lets Nelson recompute the paired property; 'manual' preserves the assigned value. On a short ruler, two automatic ticks that are not on a limit give way to a finer step with at least three ticks when they cover at most half of the span or hold 0.</td>
         <td>Type: text scalar or character row vector. Supported values: 'auto', 'manual'.</td>
       </tr>
     </table>

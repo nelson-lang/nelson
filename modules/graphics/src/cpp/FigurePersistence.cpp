@@ -47,7 +47,10 @@ makeCell(const ArrayOfVector& values)
 static bool
 isSerializableProperty(GraphicsObject* object, const std::wstring& name)
 {
-    return object->isWritable(name) && !isGraphicsTreeLinkProperty(name);
+    // NextSeriesIndex is read-only: it is saved only to tell a reopened axes
+    // whether the series cycle indices were set by the user
+    return (object->isWritable(name) && !isGraphicsTreeLinkProperty(name))
+        || name == GO_NEXT_SERIES_INDEX_PROPERTY_NAME_STR;
 }
 //=============================================================================
 static bool
@@ -379,6 +382,21 @@ applyProperties(GraphicsObject* target, const ArrayOf& properties)
                 property->set(value);
             }
         } catch (const NelsonException&) {
+        }
+    }
+    // the saved cycle indices are where the series cycle was: the reopened axes keep
+    // counting from them, unless the user had set them (NextSeriesIndex saved as 0)
+    if (target->findProperty(GO_NEXT_SERIES_INDEX_PROPERTY_NAME_STR, false) != nullptr) {
+        bool userSet = false;
+        if (properties.isField("NextSeriesIndex")) {
+            try {
+                userSet = properties.field("NextSeriesIndex").asDoubleScalar() == 0.;
+            } catch (const NelsonException&) {
+            }
+        }
+        if (!userSet) {
+            target->clearChanged(GO_COLOR_ORDER_INDEX_PROPERTY_NAME_STR);
+            target->clearChanged(GO_LINE_STYLE_ORDER_INDEX_PROPERTY_NAME_STR);
         }
     }
 }

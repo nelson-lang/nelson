@@ -24,7 +24,7 @@
       </tr>
       <tr>
         <td><b>CommandWindowSize</b></td>
-        <td>reports the command window size used to lay out displayed output.</td>
+        <td>reports the command window size; kept for compatibility, it does not change the displayed output.</td>
         <td>Type: read-only two-element numeric vector. Supported values: [columns rows] in characters.</td>
       </tr>
       <tr>

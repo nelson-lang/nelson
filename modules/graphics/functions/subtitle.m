@@ -10,6 +10,9 @@
 function varargout = subtitle(varargin)
   narginchk(1, 10000);
   nargoutchk(0, 1);
+  if chartConvenience('subtitle', varargin)
+    return
+  end
 
   if isSubtitleTarget(varargin{1})
     if nargin < 2

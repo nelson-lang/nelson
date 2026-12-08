@@ -14,8 +14,8 @@
       </tr>
       <tr>
         <td><b>AffectAutoLimits</b></td>
-        <td>recalcule la géométrie, les limites ou la disposition.</td>
-        <td>Type: vecteur numérique fini. Valeurs prises en charge: deux valeurs finies croissantes [min max].</td>
+        <td>'on' place la position d'un texte en unites de donnees dans les limites automatiques des axes ; 'off' (par defaut) laisse les limites aux autres objets.</td>
+        <td>Type: valeur on/off. Valeurs prises en charge: 'on', 'off', true ou false.</td>
       </tr>
       <tr>
         <td><b>BackgroundColor</b></td>
@@ -79,7 +79,7 @@
       </tr>
       <tr>
         <td><b>Editing</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>conserve pour compatibilite; il est sans effet: le texte n'est pas modifie sur place.</td>
         <td>Type: on/off value. Valeurs prises en charge: 'on', 'off', true ou false.</td>
       </tr>
       <tr>
@@ -139,7 +139,7 @@
       </tr>
       <tr>
         <td><b>Interpreter</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>'tex' (par defaut) : ^ et _ montent et descendent le caractere ou le {groupe} suivant, \nom donne un symbole, une accolade seule ne fait que grouper et n'est pas dessinee, \{ et \} dessinent une accolade. 'none' dessine le texte tel quel.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'tex', 'latex', 'none'. 'latex' se rabat actuellement sur le pipeline 'tex' (un moteur de mise en page LaTeX complet n'est pas encore implémenté).</td>
       </tr>
       <tr>

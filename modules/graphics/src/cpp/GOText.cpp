@@ -15,6 +15,7 @@
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
 #include "GOText.hpp"
+#include "GOBubbleLegend.hpp"
 #include "GOSubplotText.hpp"
 #include "GOFontSpecHelpers.hpp"
 #include "GOAxis.hpp"
@@ -1401,9 +1402,51 @@ GOText::plainPaint(FontSpec& font, std::wstring& string)
     return true;
 }
 //=============================================================================
+std::vector<double>
+GOText::getLimits()
+{
+    if (!stringCheck(GO_AFFECT_AUTO_LIMITS_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR)
+        || !stringCheck(GO_UNITS_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_DATA_STR)) {
+        return {};
+    }
+    std::vector<double> position(findVectorDoubleProperty(GO_POSITION_PROPERTY_NAME_STR));
+    if (position.size() < 2) {
+        return {};
+    }
+    double z = position.size() > 2 ? position[2] : 0.;
+    return { position[0], position[0], position[1], position[1], z, z, 0., 0., 0., 0. };
+}
+//=============================================================================
 void
 GOText::updateState()
 {
+    // the title of a bubble legend sizes its box: the legend lays out again
+    struct BubbleLegendTitleNotifier
+    {
+        GOText* text;
+        const bool changed;
+        ~BubbleLegendTitleNotifier()
+        {
+            if (!changed) {
+                return;
+            }
+            auto* parent = static_cast<GOGObjectsProperty*>(
+                text->findProperty(GO_PARENT_PROPERTY_NAME_STR, false));
+            if (!parent || parent->data().size() != 1
+                || isDeletedGraphicsObject(parent->data()[0])) {
+                return;
+            }
+            if (auto* legend = dynamic_cast<GOBubbleLegend*>(
+                    findGraphicsObject(parent->data()[0], false))) {
+                try {
+                    legend->updateState();
+                } catch (...) {
+                }
+            }
+        }
+    } bubbleLegendTitleNotifier { this,
+        hasChanged(GO_STRING_PROPERTY_NAME_STR) || hasChanged(GO_FONT_SIZE_PROPERTY_NAME_STR)
+            || hasChanged(GO_FONT_WEIGHT_PROPERTY_NAME_STR) };
     convertPositionOnUnitsChange();
     bool wasStateInitialized = stateInitialized;
     // A user change to Rotation / HorizontalAlignment / VerticalAlignment flips

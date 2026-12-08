@@ -13,7 +13,7 @@ function varargout = ylabel(varargin)
     error('Nelson:notEnoughInputs', 'Not enough input arguments.');
   end
   inputArguments = convertStringToCharArgs(varargin);
-  [handled, chartOutput] = chartConvenience('ylabel', inputArguments);
+  [handled, chartOutput] = chartConvenience('ylabel', inputArguments, nargout);
   if handled
     if nargout > 0
       varargout{1} = chartOutput;
@@ -41,6 +41,10 @@ function varargout = ylabel(varargin)
   end
   % Label stays visible independently of the axes 'Visible' state.
   visibility = 'on';
+  % a hidden ruler keeps its label hidden
+  if isprop(ax, 'YAxis') && ~isempty(ax.YAxis) && all(arrayfun(@(rr) strcmp(char(rr.Visible), 'off'), ax.YAxis))
+    visibility = 'off';
+  end
   h = ax.YLabel;
   if ~(isscalar(h) && isgraphics(h, 'text'))
     h = __text__('Parent', ax, 'AutoParent', 'off');

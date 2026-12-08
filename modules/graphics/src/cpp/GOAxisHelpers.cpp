@@ -658,7 +658,6 @@ getMinorTicks(
         std::swap(limMin, limMax);
     }
     constexpr size_t MAX_MINOR_TICKS = 1000;
-    int subdivisions = isLogarithmic ? 8 : 4;
     for (size_t i = 0; i + 1 < tickLocations.size() && minorTicks.size() < MAX_MINOR_TICKS; ++i) {
         double t1 = tickLocations[i];
         double t2 = tickLocations[i + 1];
@@ -696,16 +695,61 @@ getMinorTicks(
                 }
             }
         } else {
-            double step = (t2 - t1) / static_cast<double>(subdivisions + 1);
-            for (int n = 1; n <= subdivisions && minorTicks.size() < MAX_MINOR_TICKS; ++n) {
-                double value = t1 + step * n;
+            const double step = (t2 - t1) / linearMinorParts(t2 - t1);
+            for (double value = t1 + step;
+                value < t2 - step / 2. && minorTicks.size() < MAX_MINOR_TICKS; value += step) {
                 if (tickGreaterEqual(value, limMin, step) && tickLessEqual(value, limMax, step)) {
                     minorTicks.push_back(value);
                 }
             }
         }
     }
+    if (!isLogarithmic) {
+        // the minor ticks run on past the outer major ticks, up to the limits
+        const double first = tickLocations.front();
+        const double last = tickLocations.back();
+        const double lowStep
+            = (tickLocations[1] - first) / linearMinorParts(tickLocations[1] - first);
+        const double highStep = (last - tickLocations[tickLocations.size() - 2])
+            / linearMinorParts(last - tickLocations[tickLocations.size() - 2]);
+        std::vector<double> below;
+        if (lowStep > 0 && std::isfinite(lowStep)) {
+            for (int n = 1; below.size() < MAX_MINOR_TICKS; ++n) {
+                const double value = first - n * lowStep;
+                if (!tickGreaterEqual(value, limMin, lowStep)) {
+                    break;
+                }
+                below.push_back(value);
+            }
+        }
+        minorTicks.insert(minorTicks.begin(), below.rbegin(), below.rend());
+        if (highStep > 0 && std::isfinite(highStep)) {
+            for (int n = 1; minorTicks.size() < MAX_MINOR_TICKS; ++n) {
+                const double value = last + n * highStep;
+                if (!tickLessEqual(value, limMax, highStep)) {
+                    break;
+                }
+                minorTicks.push_back(value);
+            }
+        }
+    }
     return minorTicks;
+}
+//=============================================================================
+double
+linearMinorParts(double majorStep)
+{
+    // a major step whose leading digits form a whole number from 2 to 4 is cut in steps of
+    // half that unit, from 5 to 9 in steps of the unit; any other step is cut in five
+    if (!(majorStep > 0) || !std::isfinite(majorStep)) {
+        return 5.;
+    }
+    const double mantissa = majorStep / std::pow(10.0, std::floor(std::log10(majorStep)));
+    const double digit = std::round(mantissa);
+    if (std::fabs(mantissa - digit) > 1e-6 || digit < 2.) {
+        return 5.;
+    }
+    return digit < 5. ? 2. * digit : digit;
 }
 //=============================================================================
 void
@@ -866,7 +910,8 @@ refTicksFit(double axisLengthPx, double labelAngleDeg, long long n, const TickSp
         return intervals * spacing.flat <= flat + 1e-9
             || intervals * spacing.upright * REF_PROJECTED_UPRIGHT_SHARE <= upright + 1e-9;
     }
-    return intervals * spacing.flat <= flat + 1e-9 || intervals * spacing.upright <= upright + 1e-9;
+    return intervals * spacing.flat <= flat + 1e-9
+        || intervals * spacing.upright <= upright - spacing.uprightLengthTrim + 1e-9;
 }
 //=============================================================================
 // lo + count * step - hi, without the rounding of the product and of the sums.
@@ -907,6 +952,9 @@ refLinearAutoTicks(double lo, double hi, double axisLengthPx, double labelAngleD
     // best: the step whose fitting ticks span the most of the ruler; over / anyOver: the
     // finest step with one tick too many, with / without a tick on the upper limit.
     RefTickCandidate best, over, anyOver, bothTwo, loTwo, anyTwo, lastResort;
+    // finerThree: the coarsest step with three ticks or more under the step of anyTwo.
+    RefTickCandidate finerThree;
+    bool anyTwoOnLimit = false;
     bool overSeen = false;
     auto tickSpan
         = [](const RefTickCandidate& c) { return static_cast<double>(c.k1 - c.k0) * c.step; };
@@ -933,6 +981,9 @@ refLinearAutoTicks(double lo, double hi, double axisLengthPx, double labelAngleD
             cand.k0 = k0;
             cand.k1 = k1;
             cand.valid = true;
+            if (n >= 3 && !anyTwo.valid) {
+                finerThree = cand;
+            }
             if (shortRuler && m == 2.0 && n >= 3) {
                 // kept for a ruler no other step gives two ticks to
                 if (!lastResort.valid && n <= 4) {
@@ -976,8 +1027,17 @@ refLinearAutoTicks(double lo, double hi, double axisLengthPx, double labelAngleD
             }
             if (!anyTwo.valid) {
                 anyTwo = cand;
+                anyTwoOnLimit = loAl || hiAl;
             }
         }
+    }
+    // Two ticks with no end on a limit give way to the next finer step with three ticks or
+    // more, even when those do not fit, when they cover half of the limits or less, or when
+    // they hold 0: [2 14] on a short ruler shows 2:2:14, not 5 10; [3 12] keeps 5 10.
+    if (anyTwo.valid && !anyTwoOnLimit && finerThree.valid
+        && (tickSpan(anyTwo) <= 0.5 * span * (1.0 + REF_TICK_ALIGN_TOL)
+            || (anyTwo.k0 <= 0 && anyTwo.k1 >= 0))) {
+        anyTwo = finerThree;
     }
     // One tick more than what fits is shown when its ticks span one step more, at least,
     // than the ticks of the step that fits.
@@ -1028,6 +1088,76 @@ projectedReferenceRulers(double azimuthDeg, double elevationDeg, double widthPx,
         const double dy = scaleY * upwards[k];
         lengthPx[k] = std::hypot(dx, dy);
         angleDeg[k] = lengthPx[k] > 0 ? std::atan2(dy, dx) * 180.0 / M_PI : 0.0;
+    }
+}
+//=============================================================================
+void
+perspectiveReferenceRulers(double azimuthDeg, double elevationDeg, double widthPx, double heightPx,
+    double distance, double lengthPx[3], double angleDeg[3])
+{
+    const double az = azimuthDeg * M_PI / 180.0;
+    const double el = elevationDeg * M_PI / 180.0;
+    // towards the camera, then the screen axes
+    const double toward[3]
+        = { std::sin(az) * std::cos(el), -std::cos(az) * std::cos(el), std::sin(el) };
+    double right[3] = { -toward[1], toward[0], 0.0 };
+    double rightNorm = std::hypot(right[0], right[1]);
+    if (!(rightNorm > 1e-12)) {
+        right[0] = 1.0;
+        right[1] = 0.0;
+        rightNorm = 1.0;
+    }
+    right[0] /= rightNorm;
+    right[1] /= rightNorm;
+    const double up[3] = { toward[1] * right[2] - toward[2] * right[1],
+        toward[2] * right[0] - toward[0] * right[2], toward[0] * right[1] - toward[1] * right[0] };
+    auto project = [&](const double p[3], double& u, double& v, double& depth) {
+        u = p[0] * right[0] + p[1] * right[1] + p[2] * right[2];
+        v = p[0] * up[0] + p[1] * up[1] + p[2] * up[2];
+        depth = p[0] * toward[0] + p[1] * toward[1] + p[2] * toward[2];
+    };
+    double uMin = 0, uMax = 0, vMin = 0, vMax = 0, uReach = 0, vReach = 0;
+    for (int corner = 0; corner < 8; ++corner) {
+        const double p[3]
+            = { (corner & 1) ? 0.5 : -0.5, (corner & 2) ? 0.5 : -0.5, (corner & 4) ? 0.5 : -0.5 };
+        double u, v, depth;
+        project(p, u, v, depth);
+        uMin = corner == 0 ? u : std::min(uMin, u);
+        uMax = corner == 0 ? u : std::max(uMax, u);
+        vMin = corner == 0 ? v : std::min(vMin, v);
+        vMax = corner == 0 ? v : std::max(vMax, v);
+        const double grow = distance / (distance - depth);
+        uReach = std::max(uReach, std::fabs(u) * grow);
+        vReach = std::max(vReach, std::fabs(v) * grow);
+    }
+    const double wide = uMax - uMin;
+    const double tall = vMax - vMin;
+    // pixels per unit at the target plane: the angle spans one side of the box, the other
+    // side keeps the ratio of the box seen orthographically
+    double scaleX = 0.0;
+    double scaleY = 0.0;
+    if (wide * heightPx >= tall * widthPx * (1.0 - 5e-3)) {
+        scaleX = uReach > 0 ? widthPx / (2.0 * uReach) : 0.0;
+        scaleY = wide > 0 ? heightPx * wide / (2.0 * uReach * tall) : 0.0;
+    } else {
+        scaleY = vReach > 0 ? heightPx / (2.0 * vReach) : 0.0;
+        scaleX = wide > 0 ? widthPx * tall / (2.0 * vReach * wide) : 0.0;
+    }
+    // the edges from the corner of the lower limits
+    const double edges[3][2][3] = { { { -0.5, -0.5, -0.5 }, { 0.5, -0.5, -0.5 } },
+        { { -0.5, -0.5, -0.5 }, { -0.5, 0.5, -0.5 } },
+        { { -0.5, -0.5, -0.5 }, { -0.5, -0.5, 0.5 } } };
+    for (int k = 0; k < 3; ++k) {
+        double ua, va, da, ub, vb, db;
+        project(edges[k][0], ua, va, da);
+        project(edges[k][1], ub, vb, db);
+        const double dx
+            = scaleX * (ub * distance / (distance - db) - ua * distance / (distance - da));
+        const double dy
+            = scaleY * (vb * distance / (distance - db) - va * distance / (distance - da));
+        lengthPx[k] = std::hypot(dx, dy);
+        angleDeg[k]
+            = lengthPx[k] > 0 ? std::atan2(std::fabs(dy), std::fabs(dx)) * 180.0 / M_PI : 0.0;
     }
 }
 //=============================================================================

@@ -50,8 +50,18 @@ ax.Units = 'n';
 asserts.isequal(char(ax.Units), 'normalized');
 %=============================================================================
 % an ambiguous abbreviation is still rejected
-asserts.checkerror('set(axes(), ''Po'', [0 0 1 1]);', graphicsPropertyErrorMessage('Po', ...
-  'Nelson:graphics:unrecognizedPropertySClass', 'Po', 'axes'));
+asserts.checkerror('set(axes(), ''Co'', [0 0 1 1]);', graphicsPropertyErrorMessage('Co', ...
+  'Nelson:graphics:unrecognizedPropertySClass', 'Co', 'axes'));
+% visible names come first: 'Po' is Position, not the hidden PositionMode
+axPo = axes();
+set(axPo, 'Po', [0.2 0.2 0.5 0.5]);
+asserts.isequal(axPo.Position, [0.2 0.2 0.5 0.5]);
+% a hidden property answers to a prefix no visible property has
+asserts.isequal(size(get(axPo, 'colorm')), [256 3]);
+asserts.isequal(get(axPo, 'colormo'), 'auto');
+sPo = surf(axPo, peaks(3));
+asserts.isequal(get(sPo, 'facec'), 'flat');
+asserts.isequal(get(sPo, 'FaceColorM'), 'auto');
 %=============================================================================
 % property-name abbreviation in the .m plotting wrappers: an abbreviated name
 % must reach the same property the full name does, not be dropped by the

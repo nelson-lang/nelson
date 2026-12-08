@@ -14,7 +14,7 @@
       </tr>
       <tr>
         <td><b>Title</b></td>
-        <td>met à jour le titre affiche ou l&apos;objet titre associe à l&apos;objet graphique.</td>
+        <td>met à jour le titre affiche ou l&apos;objet titre associe à l&apos;objet graphique. Le titre est en gras quelle que soit la graisse des entrees et, quand Box vaut 'on', une ligne de couleur EdgeColor le separe des entrees.</td>
         <td>Type: objet texte graphique ou valeur texte, selon la classe d&apos;objet. Valeurs prises en charge: objet texte de titre, vecteur ligne de caractères, chaîne scalaire ou texte vide.</td>
       </tr>
       <tr>

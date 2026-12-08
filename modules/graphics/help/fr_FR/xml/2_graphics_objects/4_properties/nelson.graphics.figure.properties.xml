@@ -54,7 +54,7 @@
       </tr>
       <tr>
         <td><b>Color</b></td>
-        <td>couleur de fond de la figure. Par défaut : gris clair [0.94 0.94 0.94] (thème clair). Les exports (saveas) utilisent un fond blanc tant que InvertHardcopy vaut 'on'.</td>
+        <td>couleur de fond de la figure. Par défaut : gris clair [0.9608 0.9608 0.9608] (245/255) (thème clair). Les exports (saveas) utilisent un fond blanc tant que InvertHardcopy vaut 'on'.</td>
         <td>Type: color value. Valeurs prises en charge: 'red'/'r', 'green'/'g', 'blue'/'b', 'cyan'/'c', 'magenta'/'m', 'yellow'/'y', 'black'/'k', 'white'/'w', triplet RGB [r g b] avec valeurs dans [0,1], ou couleur hexadécimale '#RRGGBB'/'#RGB'.</td>
       </tr>
       <tr>
@@ -64,7 +64,7 @@
       </tr>
       <tr>
         <td><b>ContextMenu</b></td>
-        <td>attache le menu utilisé par les actions de clic contextuel.</td>
+        <td>attache le menu utilisé par les actions de clic contextuel: un clic droit sur le fond de la figure l'ouvre (son ContextMenuOpeningFcn s'execute d'abord).</td>
         <td>Type: graphics object handle scalar. Valeurs prises en charge: [] ou handle uicontextmenu.</td>
       </tr>
       <tr>
@@ -154,12 +154,12 @@
       </tr>
       <tr>
         <td><b>KeyPressFcn</b></td>
-        <td>le système d&apos;événements graphiques l&apos;invoque pour l&apos;événement associé.</td>
+        <td>s'execute quand une touche est pressee alors que la figure a le focus, apres WindowKeyPressFcn. Donnees d'evenement: Character, Modifier, Key (les fleches sont nommees 'uparrow', 'downarrow', 'leftarrow', 'rightarrow'). Quand un uicontrol ou une uitable a le focus, son propre KeyPressFcn s'execute a la place.</td>
         <td>Type: callback value. Valeurs prises en charge: [], handle de fonction, vecteur de caractères, chaîne scalaire ou cellule callback.</td>
       </tr>
       <tr>
         <td><b>KeyReleaseFcn</b></td>
-        <td>le système d&apos;événements graphiques l&apos;invoque pour l&apos;événement associé.</td>
+        <td>s'execute quand une touche est relachee alors que la figure a le focus, apres WindowKeyReleaseFcn. Donnees d'evenement: Character, Modifier, Key.</td>
         <td>Type: callback value. Valeurs prises en charge: [], handle de fonction, vecteur de caractères, chaîne scalaire ou cellule callback.</td>
       </tr>
       <tr>
@@ -175,7 +175,7 @@
       <tr>
         <td><b>NextPlot</b></td>
         <td>choisit comment la prochaine commande graphique réutilise ou réinitialise les enfants.</td>
-        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'add', 'replace', 'replacechildren', 'replaceall', 'new'.</td>
+        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'add' (defaut), 'new' (le prochain trace cree une nouvelle figure), 'replace', 'replacechildren', 'replaceall'.</td>
       </tr>
       <tr>
         <td><b>Number</b></td>
@@ -194,7 +194,7 @@
       </tr>
       <tr>
         <td><b>PaperOrientation</b></td>
-        <td>recalcule la géométrie, les limites ou la disposition.</td>
+        <td>reglage d'impression conserve pour compatibilite; il est sans effet: print et exportgraphics utilisent la taille de la figure.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'vertical', 'horizontal'.</td>
       </tr>
       <tr>
@@ -214,7 +214,7 @@
       </tr>
       <tr>
         <td><b>PaperType</b></td>
-        <td>recalcule la géométrie, les limites ou la disposition.</td>
+        <td>reglage d'impression conserve pour compatibilite; il est sans effet: print et exportgraphics utilisent la taille de la figure.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'usletter', 'a4', 'a3', 'a5', 'b4', 'b5', 'tabloid' ou 'legal'.</td>
       </tr>
       <tr>
@@ -249,12 +249,12 @@
       </tr>
       <tr>
         <td><b>Renderer</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>conserve pour compatibilite; il est sans effet: Nelson dessine chaque figure avec son propre moteur de rendu.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'opengl', 'painters'.</td>
       </tr>
       <tr>
         <td><b>RendererMode</b></td>
-        <td>'auto' laisse Nelson recalculer la propriété associée; 'manual' conserve la valeur affectée.</td>
+        <td>conserve pour compatibilite avec Renderer; il est sans effet.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'auto', 'manual'.</td>
       </tr>
       <tr>
@@ -269,7 +269,7 @@
       </tr>
       <tr>
         <td><b>Scrollable</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>'on' affiche des barres de defilement quand les composants ou les axes (par leur OuterPosition) depassent la figure; les axes defilent avec les composants; ScrollableViewportLocation (cachee, [x y] du coin inferieur gauche de la zone visible, a partir de 1) suit le haut du contenu tant qu'elle n'est pas fixee et que scroll n'est pas appele. Les barres sont dessinees tant que la zone visible est en haut a gauche du contenu; une fois defile, leur place reste vide jusqu'au passage du pointeur.</td>
         <td>Type: on/off value. Valeurs prises en charge: 'on', 'off', true ou false.</td>
       </tr>
       <tr>
@@ -344,12 +344,12 @@
       </tr>
       <tr>
         <td><b>WindowKeyPressFcn</b></td>
-        <td>le système d&apos;événements graphiques l&apos;invoque pour l&apos;événement associé.</td>
+        <td>s'execute quand une touche est pressee alors que la figure a le focus, avant KeyPressFcn. Donnees d'evenement: Character, Modifier, Key.</td>
         <td>Type: callback value. Valeurs prises en charge: [], handle de fonction, vecteur de caractères, chaîne scalaire ou cellule callback.</td>
       </tr>
       <tr>
         <td><b>WindowKeyReleaseFcn</b></td>
-        <td>le système d&apos;événements graphiques l&apos;invoque pour l&apos;événement associé.</td>
+        <td>s'execute quand une touche est relachee alors que la figure a le focus, avant KeyReleaseFcn. Donnees d'evenement: Character, Modifier, Key.</td>
         <td>Type: callback value. Valeurs prises en charge: [], handle de fonction, vecteur de caractères, chaîne scalaire ou cellule callback.</td>
       </tr>
       <tr>

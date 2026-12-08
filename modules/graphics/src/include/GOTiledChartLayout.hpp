@@ -130,6 +130,11 @@ public:
     bool
     isEdgeTileHandle(go_handle h) const;
 
+    // A tile axes calls this once its state is up to date: the layout is laid out again when
+    // the decorations of its tiles changed.
+    static void
+    tileStateUpdated(GraphicsObject* tile);
+
 private:
     // Occupancy map: tileIndex (1-based, row-major) --> child handle
     // (-1 = empty).  The vector is resized to GridSize(0)*GridSize(1).
@@ -139,11 +144,25 @@ private:
 
     int m_nextTileIndex = 1;
 
+    // figure size the tiles were laid out for (0: not laid out on a figure)
+    int m_layoutFigureWidth = 0;
+    int m_layoutFigureHeight = 0;
+
+    // tile decorations [left bottom right top] (pixels) the tiles were laid out with
+    std::vector<double> m_layoutDecorations;
+    bool m_layingOut = false;
+
     // Edge tiles: "north"/"south"/"east"/"west" --> handle.
     std::unordered_map<std::wstring, go_handle> m_edgeTiles;
 
     void
     rebuildOccupancy();
+
+    std::vector<double>
+    tileDecorationPixels(double& scaleX, double& scaleY);
+
+    void
+    settleTileDecorations();
 
     void
     addLayoutChild(go_handle childHandle);

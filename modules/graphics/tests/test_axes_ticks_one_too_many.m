@@ -9,6 +9,7 @@
 %=============================================================================
 % <--ADV-CLI MODE-->
 %=============================================================================
+skip_if_screen_scaled();
 % Limits with both ends on a tick show one tick more than what fits, when the last tick
 % lands on the upper limit without rounding and no coarser step nearly reaches both ends.
 %=============================================================================

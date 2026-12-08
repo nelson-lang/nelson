@@ -8,6 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #include "GraphicsObjectFactory.hpp"
+#include "GOReferenceHiddenProperties.hpp"
 #include "GOAnimatedLine.hpp"
 #include "GOAnnotation.hpp"
 #include "GOArea.hpp"
@@ -46,6 +47,7 @@
 #include "GOUIAxes.hpp"
 #include "GORectangle.hpp"
 #include "GOParameterizedFunctionLine.hpp"
+#include "GOParameterizedFunctionSurface.hpp"
 #include "GOParallelPlot.hpp"
 #include "GOPieChart.hpp"
 #include "GOPropertyNames.hpp"
@@ -150,6 +152,7 @@ canCreateGraphicsObjectForType(
         || isType(type, GO_PROPERTY_VALUE_FUNCTION_LINE_STR)
         || isType(type, GO_PROPERTY_VALUE_PARAMETERIZED_FUNCTION_LINE_STR)
         || isType(type, GO_PROPERTY_VALUE_FUNCTION_SURFACE_STR)
+        || isType(type, GO_PROPERTY_VALUE_PARAMETERIZED_FUNCTION_SURFACE_STR)
         || isType(type, GO_PROPERTY_VALUE_FUNCTION_CONTOUR_STR)
         || isType(type, GO_PROPERTY_VALUE_IMPLICIT_FUNCTION_LINE_STR)
         || isType(type, GO_PROPERTY_VALUE_IMPLICIT_FUNCTION_SURFACE_STR)
@@ -245,6 +248,9 @@ newGraphicsObjectForType(
     }
     if (isType(type, GO_PROPERTY_VALUE_FUNCTION_SURFACE_STR)) {
         return new GOFunctionSurface;
+    }
+    if (isType(type, GO_PROPERTY_VALUE_PARAMETERIZED_FUNCTION_SURFACE_STR)) {
+        return new GOParameterizedFunctionSurface;
     }
     if (isType(type, GO_PROPERTY_VALUE_FUNCTION_CONTOUR_STR)) {
         return new GOFunctionContour;
@@ -424,7 +430,7 @@ bool
 canCopyGraphicsProperty(GraphicsObject* source, GraphicsObject* target, const std::wstring& name)
 {
     if (!source || !target || isGraphicsTreeLinkProperty(name) || !target->haveProperty(name)
-        || !target->isWritable(name)) {
+        || !target->isWritable(name) || isReferenceHiddenDerivedProperty(source->getType(), name)) {
         return false;
     }
     GOGenericProperty* property = source->findProperty(name, false);

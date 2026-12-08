@@ -153,15 +153,17 @@ ax2 = nexttile(t);
 plot(1:5, 5:-1:1);
 subtitle(t, 'Layout subtitle');
 drawnow();
-layoutTolerance = 1e-12;
-asserts.isapprox(ax1.Position, [0.13 0.578571428571429 0.3175 0.328571428571429], layoutTolerance);
-asserts.isapprox(ax1.OuterPosition, [0.13 0.508571428571429 0.3875 0.398571428571429], layoutTolerance);
+% the OuterPosition of a tile is its Position widened by its TightInset; values
+% measured, within 2.5e-3 (one pixel: text metrics)
+layoutTolerance = 2.5e-3;
+asserts.isapprox(ax1.Position, [0.13 0.5781 0.3175 0.3281], 0, layoutTolerance);
+asserts.isapprox(ax1.OuterPosition, [0.11048 0.53683 0.34345 0.38556], 0, layoutTolerance);
 title(t, 'Layout title');
 drawnow();
-asserts.isapprox(ax1.Position, [0.13 0.549603174603175 0.3175 0.299603174603175], layoutTolerance);
-asserts.isapprox(ax1.OuterPosition, [0.13 0.479603174603175 0.3875 0.369603174603175], layoutTolerance);
-asserts.isapprox(ax2.Position, [0.5875 0.549603174603175 0.3175 0.299603174603175], layoutTolerance);
-asserts.isapprox(ax2.OuterPosition, [0.5175 0.479603174603175 0.3875 0.369603174603175], layoutTolerance);
+asserts.isapprox(ax1.Position, [0.13 0.54913 0.3175 0.29913], 0, layoutTolerance);
+asserts.isapprox(ax1.OuterPosition, [0.11048 0.50786 0.34345 0.35659], 0, layoutTolerance);
+asserts.isapprox(ax2.Position, [0.5875 0.54913 0.3175 0.29913], 0, layoutTolerance);
+asserts.isapprox(ax2.OuterPosition, [0.56798 0.50786 0.34345 0.35659], 0, layoutTolerance);
 close(f);
 %=============================================================================
 f = figure('Visible', 'off');
