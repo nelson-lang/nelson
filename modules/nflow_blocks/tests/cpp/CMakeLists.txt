@@ -34,6 +34,7 @@ add_executable(nflow_block_handlers_tests
   algebraic_scc_tests.cpp
   cond_lowering_tests.cpp
   solver_backend_tests.cpp
+  solver_methods_tests.cpp
   rhs_purity_tests.cpp
   sink_subsystem_tests.cpp
   workspace_bridge_tests.cpp
@@ -184,6 +185,9 @@ add_executable(nflow_block_handlers_tests
   "${NFLOW_BLOCKS_DIR}/src/cpp/string/stringBlocks.cpp"
   "${NFLOW_BLOCKS_DIR}/src/cpp/StateLayout.cpp"
   "${NFLOW_BLOCKS_DIR}/src/cpp/FixedStepBackend.cpp"
+  "${NFLOW_BLOCKS_DIR}/src/cpp/ImplicitSupport.cpp"
+  "${NFLOW_BLOCKS_DIR}/src/cpp/StiffBackends.cpp"
+  "${NFLOW_BLOCKS_DIR}/src/cpp/SparseFdJacobian.cpp"
   "${NFLOW_BLOCKS_DIR}/src/cpp/NFlowComplexLower.cpp"
   "${NFLOW_BLOCKS_DIR}/src/cpp/NFlowVectorExpand.cpp"
   "${NFLOW_BLOCKS_DIR}/src/cpp/NFlowCodegenHelpers.cpp"

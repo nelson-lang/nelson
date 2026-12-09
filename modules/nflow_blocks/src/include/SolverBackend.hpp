@@ -26,7 +26,7 @@ namespace NFlow {
     //=============================================================================
     struct SolverOptions
     {
-        std::string name = "ode1"; // ode1 (Euler) .. ode5, ode23, ode45, variableStiff, ...
+        std::string name = "ode1"; // ode1 (Euler) .. ode5, ode8, ode1be, ode23, ode45, ode23s, ...
         double relTol = 1e-6;
         std::vector<double> absTol; // size 1 or nx (empty = default)
         double maxStep = 0.0; // 0 = unbounded
@@ -34,6 +34,10 @@ namespace NFlow {
         double fixedStep = 0.0; // fixed-step size (0 = fall back to maxStep)
         int maxOrder = 0; // 0 = solver default
         double minStep = 0.0; // 0 = solver default (variable-step only)
+        // Native variable-step solvers: a step at MinStep that still fails the
+        // error test is a MinStep violation. The N-th violation in a row stops
+        // the run; the ones before it are accepted (1 = the first one stops).
+        int maxConsecutiveMinStep = 1;
     };
     //=============================================================================
     struct SolverStats
@@ -61,6 +65,9 @@ namespace NFlow {
         std::function<bool(double t, const double* x, double* g)> roots;
         std::vector<int> rootDirection; // per surface: -1 / 0 / +1 (0 = both)
         std::vector<double> x0; // initial state (size nx)
+        // Optional analytic Jacobian df/dx at (t, x), row-major nx x nx. Empty:
+        // the implicit solvers use finite differences on `rhs`.
+        std::function<bool(double t, const double* x, double* J)> jac;
         // Differential-algebraic form (IDAS backend). When `residual` is set the
         // DAE backend integrates F(t, x, x') = 0 instead of `rhs`. `id` marks each
         // state 1 = differential / 0 = algebraic (empty = all differential);
@@ -157,6 +164,13 @@ namespace NFlow {
     // backend matches.
     NLSNFLOW_BLOCKS_IMPEXP std::unique_ptr<ISolverBackend>
     makeSolverBackend(const SolverOptions& opts, SimDiagnostic& diag);
+    // Butcher tableau of a native explicit fixed-step method run by the generic
+    // stepper (ode2, ode3, ode5, ode8): c (stages), a (stages x stages,
+    // row-major, strictly lower triangular) and b (stages), the values the
+    // simulator uses. False for another name (ode1 and ode4 have dedicated code).
+    NLSNFLOW_BLOCKS_IMPEXP bool
+    fixedStepExplicitTableau(const std::string& name, int& stages, std::vector<double>& c,
+        std::vector<double>& a, std::vector<double>& b);
     //=============================================================================
 } // namespace NFlow
 //=============================================================================

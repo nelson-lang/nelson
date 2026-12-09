@@ -347,6 +347,9 @@
     <ClCompile Include="..\cpp\SimEngineHelpers.cpp" />
     <ClCompile Include="..\cpp\StateLayout.cpp" />
     <ClCompile Include="..\cpp\FixedStepBackend.cpp" />
+    <ClCompile Include="..\cpp\ImplicitSupport.cpp" />
+    <ClCompile Include="..\cpp\StiffBackends.cpp" />
+    <ClCompile Include="..\cpp\SparseFdJacobian.cpp" />
     <ClCompile Include="..\cpp\NFlowCodegenHelpers.cpp" />
     <ClCompile Include="..\cpp\ExprEngine.cpp" />
     <ClCompile Include="..\cpp\BlockTypeRenames.cpp" />
@@ -380,12 +383,15 @@
     <ClInclude Include="..\include\SimEngineTypes.hpp" />
     <ClInclude Include="..\include\StateLayout.hpp" />
     <ClInclude Include="..\include\SolverBackend.hpp" />
+    <ClInclude Include="..\include\SparseFdJacobian.hpp" />
     <ClInclude Include="..\include\FmuComponent.hpp" />
     <ClInclude Include="..\include\nlsNflow_blocks_exports.h" />
     <ClInclude Include="..\cpp\math\math_blocks.hpp" />
     <ClInclude Include="..\cpp\source\source_blocks.hpp" />
     <ClInclude Include="..\cpp\continuous\continuous_blocks.hpp" />
     <ClInclude Include="..\cpp\continuous\physicalIslandShared.hpp" />
+    <ClInclude Include="..\cpp\ImplicitSupport.hpp" />
+    <ClInclude Include="..\cpp\StiffBackends.hpp" />
     <ClInclude Include="..\cpp\discrete\discrete_blocks.hpp" />
     <ClInclude Include="..\cpp\logic\logic_blocks.hpp" />
     <ClInclude Include="..\cpp\nonlinear\nonlinear_blocks.hpp" />
