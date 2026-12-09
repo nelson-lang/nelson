@@ -12,11 +12,19 @@ set(ODE_DIR "${CMAKE_CURRENT_LIST_DIR}/../..")
 get_filename_component(REPO_ROOT "${ODE_DIR}/../.." ABSOLUTE)
 
 if(NOT DEFINED SUNDIALS_ROOT)
-  if(CMAKE_SIZEOF_VOID_P EQUAL 8)
-    set(SUNDIALS_ROOT "${REPO_ROOT}/../NelSon-thirdparty-x64/sundials")
+  # Windows: the thirdparty folder of the target platform (x64, ARM64,
+  # win32), always shipped with SUNDIALS. The Visual Studio platform names
+  # the target; a non-VS generator falls back to the pointer size.
+  if(CMAKE_VS_PLATFORM_NAME)
+    string(TOLOWER "${CMAKE_VS_PLATFORM_NAME}" _nls_platform)
+  elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^(ARM64|arm64|aarch64)$")
+    set(_nls_platform "arm64")
+  elseif(CMAKE_SIZEOF_VOID_P EQUAL 8)
+    set(_nls_platform "x64")
   else()
-    set(SUNDIALS_ROOT "${REPO_ROOT}/../NelSon-thirdparty-win32/sundials")
+    set(_nls_platform "win32")
   endif()
+  set(SUNDIALS_ROOT "${REPO_ROOT}/../NelSon-thirdparty-${_nls_platform}/sundials")
 endif()
 get_filename_component(SUNDIALS_ROOT "${SUNDIALS_ROOT}" ABSOLUTE)
 
