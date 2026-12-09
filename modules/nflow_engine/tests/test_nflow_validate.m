@@ -129,6 +129,8 @@ assert_isfalse(tf);
 assert_istrue(local_has(diagnostics, '', 'invalid JSON'));
 %=============================================================================
 % A schema keyword the validator does not implement is refused, never ignored.
+assert_checkerror('__nflow_validate__(''{}'', ''{"anyOf": []}'')', ...
+  'invalid schema: unsupported schema keyword ''anyOf''');
 assert_checkerror('__nflow_validate__(''{}'', ''{"oneOf": []}'')', ...
-  'invalid schema: unsupported schema keyword ''oneOf''');
+  'invalid schema: ''oneOf'' must be a non-empty array');
 %=============================================================================

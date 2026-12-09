@@ -23,6 +23,10 @@ dirs = NFlow.internal.acausalWriteLibraries(dst);
 assert_istrue(~isempty(dirs));
 assert_istrue(isfile([dst, '/acausal_electrical/library.json']));
 assert_istrue(isfile([dst, '/acausal_electrical/exports/Resistor.svg']));
+% The generated manifests conform to the nflow-3 library format.
+for k = 1:numel(dirs)
+  assert_istrue(NFlow.validateLibrary(dirs{k}), dirs{k});
+end
 %=============================================================================
 % NFlow.internal.planarGenerateLibrary: valid manifest, one icon per block, correct id.
 plib = jsondecode(NFlow.internal.planarGenerateLibrary());

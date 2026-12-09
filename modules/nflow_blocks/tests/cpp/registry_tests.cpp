@@ -171,3 +171,48 @@ TEST_CASE("BlockRegistry search paths are ordered and idempotent")
     fs::remove_all(tempRoot);
 }
 //=============================================================================
+//=============================================================================
+// A manifest the validator refuses is reported and not loaded.
+static std::vector<std::string>
+refuseRejectedLibrary(const nlohmann::json& manifest)
+{
+    if (manifest.value("id", "") == "custom.rejected") {
+        return { "/blocks/0: first problem", "/blocks/1: second problem" };
+    }
+    return {};
+}
+//=============================================================================
+TEST_CASE("BlockRegistry ignores a manifest its validator refuses")
+{
+    namespace fs = std::filesystem;
+    auto& reg = BlockRegistry::instance();
+    const auto suffix = std::chrono::steady_clock::now().time_since_epoch().count();
+    const fs::path tempRoot
+        = fs::current_path() / "temp" / ("nflow_registry_validator_" + std::to_string(suffix));
+    fs::create_directories(tempRoot / "accepted");
+    fs::create_directories(tempRoot / "rejected");
+    std::ofstream(tempRoot / "accepted" / "library.json")
+        << R"({"id":"custom.accepted","format":"nflow-3","blocks":[]})";
+    std::ofstream(tempRoot / "rejected" / "library.json")
+        << R"({"id":"custom.rejected","format":"nflow-3","blocks":[]})";
+
+    reg.setManifestValidator(&refuseRejectedLibrary);
+    reg.setSearchPaths({ tempRoot.string() });
+    REQUIRE(reg.discoveredManifests().size() == 1);
+    CHECK(nlohmann::json::parse(reg.discoveredManifests().front()).value("id", "")
+        == "custom.accepted");
+    REQUIRE(reg.discoveryMessages().size() == 1);
+    const std::string message = reg.discoveryMessages().front();
+    CHECK(message.rfind("Library ignored: custom.rejected", 0) == 0);
+    CHECK(message.find("/blocks/0: first problem; /blocks/1: second problem") != std::string::npos);
+
+    // Without a validator, every manifest of the current format loads.
+    reg.setManifestValidator(nullptr);
+    reg.setSearchPaths({ tempRoot.string() });
+    CHECK(reg.discoveredManifests().size() == 2);
+    CHECK(reg.discoveryMessages().empty());
+
+    reg.setSearchPaths({});
+    fs::remove_all(tempRoot);
+}
+//=============================================================================

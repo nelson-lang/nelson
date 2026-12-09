@@ -51,6 +51,8 @@ assert_istrue(isfile(libFile));
 lib = jsondecode(fileread(libFile));
 assert_istrue(isfield(lib, 'blocks'));
 assert_istrue(~isempty(lib.blocks));
+% The written manifest conforms to the nflow-3 library format.
+assert_istrue(NFlow.validateLibrary(libFile));
 %=============================================================================
 % The generated block, placed in a model with its preset path, simulates: the
 % Van der Pol oscillator returns a bounded, non-constant trajectory.
