@@ -31,6 +31,8 @@ namespace OdeCore {
         {
             const RhsFn* rhs = nullptr;
             const RootFn* roots = nullptr;
+            const JacFn* jac = nullptr;
+            std::vector<double>* jacWork = nullptr; // row-major n x n
         };
         //=============================================================================
         int
@@ -45,6 +47,30 @@ namespace OdeCore {
         {
             auto* c = static_cast<CallbackContext*>(user);
             return (*c->roots)(static_cast<double>(t), NV_DATA_S(y), gout) ? 0 : 1;
+        }
+        //=============================================================================
+        int
+        jacTrampoline(sunrealtype t, N_Vector y, N_Vector fy, SUNMatrix J, void* user,
+            N_Vector tmp1, N_Vector tmp2, N_Vector tmp3)
+        {
+            (void)fy;
+            (void)tmp1;
+            (void)tmp2;
+            (void)tmp3;
+            auto* c = static_cast<CallbackContext*>(user);
+            const sunindextype n = SM_ROWS_D(J);
+            std::vector<double>& w = *c->jacWork;
+            w.assign(static_cast<size_t>(n * n), 0.0);
+            if (!(*c->jac)(static_cast<double>(t), NV_DATA_S(y), w.data())) {
+                return 1; // recoverable
+            }
+            for (sunindextype j = 0; j < n; ++j) {
+                sunrealtype* col = SM_COLUMN_D(J, j);
+                for (sunindextype i = 0; i < n; ++i) {
+                    col[i] = w[static_cast<size_t>(i * n + j)];
+                }
+            }
+            return 0;
         }
         //=============================================================================
         struct Resources
@@ -183,6 +209,11 @@ namespace OdeCore {
                 err = "dense linear solver setup failed";
                 return false;
             }
+            // A Jacobian routine (NFlow's compressed finite differences on the
+            // sparsity pattern) replaces the CVODES difference quotients.
+            if (cb.jac != nullptr && *cb.jac && cb.jacWork != nullptr) {
+                CVodeSetJacFn(res.mem, jacTrampoline);
+            }
             if (opts.initStep > 0.0) {
                 CVodeSetInitStep(res.mem, opts.initStep);
             }
@@ -228,6 +259,9 @@ namespace OdeCore {
         CallbackContext cb;
         cb.rhs = &rhs;
         cb.roots = &roots;
+        std::vector<double> jacWork;
+        cb.jac = &opts.jac;
+        cb.jacWork = &jacWork;
         std::string err;
         if (!setup(res, cb, n, y0, tspan.front(), opts, err)) {
             return fail(CvodesStatus::Error, err);
@@ -276,6 +310,8 @@ namespace OdeCore {
         RhsFn rhs;
         RootFn roots;
         CallbackContext cb;
+        JacFn jac;
+        std::vector<double> jacWork;
         int n { 0 };
         int numRoots { 0 };
     };
@@ -298,6 +334,9 @@ namespace OdeCore {
         p.roots = std::move(roots);
         p.cb.rhs = &p.rhs;
         p.cb.roots = &p.roots;
+        p.jac = opts.jac;
+        p.cb.jac = &p.jac;
+        p.cb.jacWork = &p.jacWork;
         p.numRoots = opts.numRoots;
         return setup(p.res, p.cb, p.n, y0, t0, opts, err);
     }
@@ -512,6 +551,9 @@ namespace OdeCore {
             }
             if (opts.minStep > 0.0) {
                 IDASetMinStep(res.mem, opts.minStep);
+            }
+            if (opts.maxOrder > 0) {
+                IDASetMaxOrd(res.mem, opts.maxOrder);
             }
 
             // Consistent initial conditions: with an id vector (1 = differential,

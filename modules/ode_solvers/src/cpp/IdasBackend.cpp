@@ -57,6 +57,7 @@ namespace NFlow {
                 io.initStep = opts.initStep;
                 io.maxStep = opts.maxStep;
                 io.minStep = opts.minStep;
+                io.maxOrder = opts.maxOrder;
                 io.numRoots = problem.ng;
                 io.rootDirection = problem.rootDirection;
                 io.calcIC = !problem.id.empty();

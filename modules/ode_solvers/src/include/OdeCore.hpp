@@ -27,6 +27,9 @@ namespace OdeCore {
     // Differential-algebraic residual F(t, y, y') = r. Returns false on a
     // recoverable failure (retry with a smaller step). Used by IdasSession.
     using ResidualFn = std::function<bool(double t, const double* y, const double* yp, double* r)>;
+    // Jacobian df/dy at (t, y), row-major n x n. Returns false on a recoverable
+    // failure. Optional: empty = the difference quotients of CVODES.
+    using JacFn = std::function<bool(double t, const double* y, double* J)>;
     //=============================================================================
     struct CvodesOptions
     {
@@ -40,6 +43,7 @@ namespace OdeCore {
         long maxNumSteps = 0;
         int numRoots = 0;
         std::vector<int> rootDirection;
+        JacFn jac; // BDF (Newton) only; empty = CVODES difference quotients
     };
     //=============================================================================
     enum class CvodesStatus
@@ -128,6 +132,7 @@ namespace OdeCore {
         double initStep = 0.0;
         double maxStep = 0.0;
         double minStep = 0.0;
+        int maxOrder = 0; // 0 = IDAS default (5)
         long maxNumSteps = 0;
         int numRoots = 0;
         std::vector<int> rootDirection;

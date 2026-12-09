@@ -51,6 +51,9 @@ namespace NFlow {
                 co.maxOrder = opts.maxOrder;
                 co.numRoots = problem.ng;
                 co.rootDirection = problem.rootDirection;
+                if (co.method == "bdf") {
+                    co.jac = problem.jac; // empty = CVODES difference quotients
+                }
 
                 OdeCore::RhsFn rhs = problem.rhs;
                 OdeCore::RootFn roots = problem.roots;
