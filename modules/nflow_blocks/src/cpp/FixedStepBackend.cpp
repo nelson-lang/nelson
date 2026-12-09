@@ -60,8 +60,8 @@ namespace NFlow {
         //=============================================================================
         // ode8: Dormand-Prince RK8(7)13M, order 8 (the 8th-order solution of the
         // 8(7) pair), rational coefficients of P. J. Prince and J. R. Dormand,
-        // "High order embedded Runge-Kutta formulae", J. Comput. Appl. Math. 7(1),
-        // 1981, table 2.
+        // "High order embedded Runge-Kutta formulae", Journal of Computational and
+        // Applied Mathematics 7(1), 1981, table 2.
         const double kDp8C[] = { 0.0, 1.0 / 18, 1.0 / 12, 1.0 / 8, 5.0 / 16, 3.0 / 8, 59.0 / 400,
             93.0 / 200, 5490023248.0 / 9719169821, 13.0 / 20, 1201146811.0 / 1299019798, 1.0, 1.0 };
         const double kDp8B[] = { 14005451.0 / 335480064, 0.0, 0.0, 0.0, 0.0,
@@ -88,8 +88,8 @@ namespace NFlow {
                         22789713.0 / 633445777, 545815736.0 / 2771057229,
                         -180193667.0 / 1043307555 },
                     { 39632708.0 / 573591083, 0.0, 0.0, -433636366.0 / 683701615,
-                        -421739975.0 / 2616292301, 100302831.0 / 723423059,
-                        790204164.0 / 839813087, 800635310.0 / 3783071287 },
+                        -421739975.0 / 2616292301, 100302831.0 / 723423059, 790204164.0 / 839813087,
+                        800635310.0 / 3783071287 },
                     { 246121993.0 / 1340847787, 0.0, 0.0, -37695042795.0 / 15268766246,
                         -309121744.0 / 1061227803, -12992083.0 / 490766935,
                         6005943493.0 / 2108947869, 393006217.0 / 1396673457,
@@ -334,7 +334,8 @@ namespace NFlow {
                     if (count) {
                         ++stats_.jacEvals;
                     }
-                    if (!implicit::evalJacobian(problem_, tj, xj.data(), fj.data(), 1e-6, J, evals)) {
+                    if (!implicit::evalJacobian(
+                            problem_, tj, xj.data(), fj.data(), 1e-6, J, evals)) {
                         return false;
                     }
                     implicit::iterationMatrix(J, n, h, W);

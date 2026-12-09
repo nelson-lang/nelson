@@ -290,7 +290,8 @@ namespace NFlow {
             {
                 const std::string cfgErr = solverConfigError(diagram);
                 if (!cfgErr.empty()) {
-                    return buildOutputJson("error", cfgErr, noTime, blocks, blockState, inputIds, "");
+                    return buildOutputJson(
+                        "error", cfgErr, noTime, blocks, blockState, inputIds, "");
                 }
             }
             if (diagram.contains("zeroCrossControl") && !diagram["zeroCrossControl"].is_null()
@@ -468,7 +469,8 @@ namespace NFlow {
         {
             std::map<std::string, size_t> seen;
             for (const auto& d : diagnostics.all()) {
-                if (d.fatal || (d.code != "assertionFailed" && d.code != "consecutiveZeroCrossings")) {
+                if (d.fatal
+                    || (d.code != "assertionFailed" && d.code != "consecutiveZeroCrossings")) {
                     continue;
                 }
                 const std::string key = d.code + "|" + d.blockId;

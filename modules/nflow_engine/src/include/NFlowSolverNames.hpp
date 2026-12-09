@@ -142,7 +142,8 @@ namespace NFlow {
     inline const char*
     nativeSolverNamesText()
     {
-        return "'ode1' to 'ode5', 'ode8', 'ode1be', 'ode23', 'ode45', 'ode23s', 'ode23t', 'ode23tb'";
+        return "'ode1' to 'ode5', 'ode8', 'ode1be', 'ode23', 'ode45', 'ode23s', 'ode23t', "
+               "'ode23tb'";
     }
     // Variable-step ODE backends provided by the ode_solvers module (CVODES).
     inline bool

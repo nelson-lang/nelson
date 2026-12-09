@@ -24,7 +24,9 @@ if(NOT DEFINED SUNDIALS_ROOT)
   else()
     set(_nls_platform "win32")
   endif()
-  set(SUNDIALS_ROOT "${REPO_ROOT}/../NelSon-thirdparty-${_nls_platform}/sundials")
+  set(SUNDIALS_ROOT
+    "${REPO_ROOT}/../NelSon-thirdparty-${_nls_platform}/sundials"
+  )
 endif()
 get_filename_component(SUNDIALS_ROOT "${SUNDIALS_ROOT}" ABSOLUTE)
 

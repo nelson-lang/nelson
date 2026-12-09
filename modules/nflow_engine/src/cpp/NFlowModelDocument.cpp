@@ -66,14 +66,14 @@ enum class KeyOrderKind
 static const std::vector<std::string>&
 canonicalKeys(KeyOrderKind kind)
 {
-    static const std::vector<std::string> root = { "version", "format", "metadata", "license",
-        "comments", "name", "blocks", "connections", "variables", "runtime", "startTime",
-        "sampleTime", "autoRoute", "locked", "busTypes", "enumTypes", "parameters", "solver",
-        "relTol", "absTol", "maxStep", "minStep", "initialStep", "zeroCrossControl", "maxOrder",
-        "solverJacobianMethodControl", "maxConsecutiveZCs", "consecutiveZCsStepRelTol",
-        "maxConsecutiveZCsMsg", "maxConsecutiveMinStep", "enableFixedStepZeroCrossing",
-        "outputOption", "outputTimes", "refine", "realTime", "stopFcn", "canvasBackground",
-        "physicalWires" };
+    static const std::vector<std::string> root
+        = { "version", "format", "metadata", "license", "comments", "name", "blocks", "connections",
+              "variables", "runtime", "startTime", "sampleTime", "autoRoute", "locked", "busTypes",
+              "enumTypes", "parameters", "solver", "relTol", "absTol", "maxStep", "minStep",
+              "initialStep", "zeroCrossControl", "maxOrder", "solverJacobianMethodControl",
+              "maxConsecutiveZCs", "consecutiveZCsStepRelTol", "maxConsecutiveZCsMsg",
+              "maxConsecutiveMinStep", "enableFixedStepZeroCrossing", "outputOption", "outputTimes",
+              "refine", "realTime", "stopFcn", "canvasBackground", "physicalWires" };
     static const std::vector<std::string> block
         = { "id", "type", "x", "y", "rotation", "inputs", "outputs", "params" };
     static const std::vector<std::string> connection
@@ -879,7 +879,8 @@ modelKeyToJson(const std::string& key)
         return "zeroCrossControl";
     }
     // MaxOrder, OutputOption, Refine, ...: the solver configuration table.
-    if (const Nelson::NFlow::SolverConfigKey* cfg = Nelson::NFlow::findSolverConfigKeyByParam(key)) {
+    if (const Nelson::NFlow::SolverConfigKey* cfg
+        = Nelson::NFlow::findSolverConfigKeyByParam(key)) {
         return cfg->json;
     }
     // FixedStep is the base step of a fixed-step run: the model sample time.
@@ -1071,7 +1072,8 @@ NFlowModelDocument::getModelParam(
         outValue = "UseLocalSettings"; // the default when the field is absent
         return true;
     }
-    if (const Nelson::NFlow::SolverConfigKey* cfg = Nelson::NFlow::findSolverConfigKeyByParam(key)) {
+    if (const Nelson::NFlow::SolverConfigKey* cfg
+        = Nelson::NFlow::findSolverConfigKeyByParam(key)) {
         outValue = cfg->defaultText; // the default when the field is absent
         return true;
     }

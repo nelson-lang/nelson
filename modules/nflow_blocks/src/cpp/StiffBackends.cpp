@@ -9,8 +9,8 @@
 //=============================================================================
 // Native variable-step implicit one-step solvers over the shared OdeProblem RHS.
 //
-//   ode23s  - Rosenbrock 2(3) of L. F. Shampine and M. W. Reichelt, SIAM J. Sci.
-//             Comput. 18(1), 1997: d = 1/(2+sqrt(2)), one Jacobian and one
+//   ode23s  - Rosenbrock 2(3) of L. F. Shampine and M. W. Reichelt, SIAM Journal
+//             on Scientific Computing 18(1), 1997: d = 1/(2+sqrt(2)), one Jacobian and one
 //             LU per step, error estimate h/6 (k1 - 2 k2 + k3), the method's own
 //             continuous extension for dense output.
 //   ode23tb - TR-BDF2 of M. E. Hosea and L. F. Shampine, Appl. Numer. Math. 20,
@@ -124,7 +124,8 @@ namespace NFlow {
                     problem_.roots(t_, x_.data(), gPrev.data());
                 }
                 if (!ensureDerivative()) {
-                    return fail(res, x, "solver.rhs_failure", "RHS reported an unrecoverable failure");
+                    return fail(
+                        res, x, "solver.rhs_failure", "RHS reported an unrecoverable failure");
                 }
                 if (h_ <= 0.0) {
                     h_ = initialStep(tStop);
@@ -159,8 +160,8 @@ namespace NFlow {
                         }
                         const AttemptStatus st = attemptStep(h, xNew, fNew, err);
                         if (st == AttemptStatus::RhsFailure) {
-                            return fail(
-                                res, x, "solver.rhs_failure", "RHS reported an unrecoverable failure");
+                            return fail(res, x, "solver.rhs_failure",
+                                "RHS reported an unrecoverable failure");
                         }
                         double fac = 0.25;
                         if (st == AttemptStatus::Ok) {
@@ -194,8 +195,8 @@ namespace NFlow {
                             }
                             hNext = hMin_;
                         }
-                        const double hFloor
-                            = 16.0 * std::numeric_limits<double>::epsilon() * std::max(1.0, std::abs(t_));
+                        const double hFloor = 16.0 * std::numeric_limits<double>::epsilon()
+                            * std::max(1.0, std::abs(t_));
                         if (hNext < hFloor) {
                             if (st != AttemptStatus::Ok) {
                                 return fail(res, x, "solver.newton_failure",
@@ -233,7 +234,8 @@ namespace NFlow {
                         problem_.roots(tEnd, x_.data(), gNew.data());
                         const int crossed = firstCrossing(gPrev, gNew);
                         if (crossed >= 0) {
-                            const double tRoot = localizeRoot(crossed, gPrev[static_cast<size_t>(crossed)]);
+                            const double tRoot
+                                = localizeRoot(crossed, gPrev[static_cast<size_t>(crossed)]);
                             denseAt(tRoot, x_.data());
                             t_ = tRoot;
                             fValid_ = false;
@@ -405,8 +407,8 @@ namespace NFlow {
                     for (int i = 0; i < n_; ++i) {
                         z[static_cast<size_t>(i)] += r[static_cast<size_t>(i)];
                     }
-                    const double nrm
-                        = implicit::maxScaledNorm(n_, r.data(), z.data(), rtol_, absTol_, kDefaultAbsTol);
+                    const double nrm = implicit::maxScaledNorm(
+                        n_, r.data(), z.data(), rtol_, absTol_, kDefaultAbsTol);
                     if (!std::isfinite(nrm)) {
                         return AttemptStatus::NewtonFailure;
                     }
@@ -473,7 +475,8 @@ namespace NFlow {
                     return AttemptStatus::RhsFailure;
                 }
                 for (size_t i = 0; i < n; ++i) {
-                    k3[i] = fNew[i] - e32 * (k2[i] - f1[i]) - 2.0 * (k1[i] - fCur_[i]) + h * d * dfdt_[i];
+                    k3[i] = fNew[i] - e32 * (k2[i] - f1[i]) - 2.0 * (k1[i] - fCur_[i])
+                        + h * d * dfdt_[i];
                 }
                 lu_.solve(k3.data());
                 for (size_t i = 0; i < n; ++i) {
@@ -641,7 +644,7 @@ namespace NFlow {
                 double lo = tPrev_;
                 double hi = tPrev_ + hLast_;
                 for (int iter = 0; iter < 60 && (hi - lo) > 1e-12 * std::max(1.0, std::abs(hi));
-                     ++iter) {
+                    ++iter) {
                     const double mid = 0.5 * (lo + hi);
                     denseAt(mid, xm.data());
                     ++stats_.rootEvals;

@@ -729,15 +729,16 @@ findLibraryInconsistencies(const json& manifest, std::vector<ModelFinding>& out)
         const bool hasPins = block.contains("physicalPins") && block["physicalPins"].is_array()
             && !block["physicalPins"].empty();
         if (hasPins) {
-            findDuplicateNames(block["physicalPins"], blockPath + "/physicalPins", "physical pins", out);
+            findDuplicateNames(
+                block["physicalPins"], blockPath + "/physicalPins", "physical pins", out);
         }
         const bool acausal = block.contains("acausal") && block["acausal"].is_boolean()
             && block["acausal"].get<bool>();
         if (acausal && !hasPins) {
             out.push_back({ blockPath, "an acausal block declares its physicalPins" });
         } else if (hasPins && !acausal) {
-            out.push_back(
-                { blockPath + "/physicalPins", "physical pins belong to an acausal block (\"acausal\": true)" });
+            out.push_back({ blockPath + "/physicalPins",
+                "physical pins belong to an acausal block (\"acausal\": true)" });
         }
         if (block.contains("defaultParams") && block["defaultParams"].is_object()
             && block.contains("paramSpecs") && block["paramSpecs"].is_object()) {

@@ -28,8 +28,8 @@ namespace NFlow {
             for (double v : lu_) {
                 maxAbs = std::max(maxAbs, std::abs(v));
             }
-            const double tiny = std::numeric_limits<double>::epsilon() * (maxAbs > 0.0 ? maxAbs : 1.0)
-                * static_cast<double>(std::max(n, 1));
+            const double tiny = std::numeric_limits<double>::epsilon()
+                * (maxAbs > 0.0 ? maxAbs : 1.0) * static_cast<double>(std::max(n, 1));
             for (int k = 0; k < n; ++k) {
                 int p = k;
                 double best = std::abs(lu_[static_cast<size_t>(k * n + k)]);
@@ -46,7 +46,8 @@ namespace NFlow {
                 }
                 if (p != k) {
                     for (int j = 0; j < n; ++j) {
-                        std::swap(lu_[static_cast<size_t>(k * n + j)], lu_[static_cast<size_t>(p * n + j)]);
+                        std::swap(lu_[static_cast<size_t>(k * n + j)],
+                            lu_[static_cast<size_t>(p * n + j)]);
                     }
                 }
                 const double pivot = lu_[static_cast<size_t>(k * n + k)];
@@ -55,7 +56,8 @@ namespace NFlow {
                     lik /= pivot;
                     if (lik != 0.0) {
                         for (int j = k + 1; j < n; ++j) {
-                            lu_[static_cast<size_t>(i * n + j)] -= lik * lu_[static_cast<size_t>(k * n + j)];
+                            lu_[static_cast<size_t>(i * n + j)]
+                                -= lik * lu_[static_cast<size_t>(k * n + j)];
                         }
                     }
                 }
@@ -99,7 +101,7 @@ namespace NFlow {
                 return absTol[0] > 0.0 ? absTol[0] : defaultValue;
             }
             const double v = (i < static_cast<int>(absTol.size())) ? absTol[static_cast<size_t>(i)]
-                                                                     : absTol.back();
+                                                                   : absTol.back();
             return v > 0.0 ? v : defaultValue;
         }
         //=============================================================================

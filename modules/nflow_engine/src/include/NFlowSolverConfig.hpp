@@ -190,8 +190,8 @@ namespace NFlow {
     parseSolverConfigText(
         const SolverConfigKey& k, const std::string& text, nlohmann::json& out, std::string& err)
     {
-        const std::string invalid
-            = "Model parameter '" + std::string(k.param) + "' must be " + solverConfigExpectation(k) + ".";
+        const std::string invalid = "Model parameter '" + std::string(k.param) + "' must be "
+            + solverConfigExpectation(k) + ".";
         if (k.kind == SolverConfigKind::Choice) {
             out = text;
         } else if (k.kind == SolverConfigKind::TimeVector) {

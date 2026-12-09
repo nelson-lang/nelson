@@ -230,8 +230,8 @@ runSolverLoop(SolverLoopCtx& c)
                 || isDaeSolver(solverName))) {
             sopts.maxOrder = static_cast<int>(diagram["maxOrder"].get<double>());
         }
-        sopts.maxConsecutiveMinStep = static_cast<int>(
-            solverConfigNumber(diagram, "maxConsecutiveMinStep", 1.0));
+        sopts.maxConsecutiveMinStep
+            = static_cast<int>(solverConfigNumber(diagram, "maxConsecutiveMinStep", 1.0));
     }
 
     SimDiagnostic bdiag;
@@ -844,7 +844,8 @@ runSolverLoop(SolverLoopCtx& c)
                         + doubleToStr(ctx.tStart + ar.t)
                         + " (MaxConsecutiveZCs); the model may be chattering";
                     if (consecutiveZCsMsg == "error") {
-                        return buildOutputJson("error", msg, time, blocks, blockState, inputIds, "");
+                        return buildOutputJson(
+                            "error", msg, time, blocks, blockState, inputIds, "");
                     }
                     if (consecutiveZCsMsg == "warning" && !zcWarned && ctx.diag) {
                         SimDiagnostic w;

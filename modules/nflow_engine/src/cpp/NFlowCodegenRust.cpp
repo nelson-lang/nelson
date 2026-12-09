@@ -1054,8 +1054,8 @@ generateRust(const json& sourceDiagram, const CodegenOptions& opts)
     int rk4NX = 0;
     // ode2 / ode3 / ode5 / ode8: the generic explicit stepper of the simulator's
     // Butcher tableau, on the same packed state and seams as ode4.
-    const bool isGenericRk = (solverName == "ode2" || solverName == "ode3"
-        || solverName == "ode5" || solverName == "ode8" || solverName == "ode1be");
+    const bool isGenericRk = (solverName == "ode2" || solverName == "ode3" || solverName == "ode5"
+        || solverName == "ode8" || solverName == "ode1be");
     const bool rk4Requested = (solverName == "ode4" || isOde45 || isGenericRk);
     std::string rk4DowngradeReason;
     // A demotion is a real loss of the requested sub-stepping only when some

@@ -86,8 +86,7 @@ runError(const std::string& solver, double h, double tEnd, bool variable, bool l
 }
 //=============================================================================
 double
-observedOrder(
-    const std::string& solver, double h, double tEnd, bool variable, bool linear = false)
+observedOrder(const std::string& solver, double h, double tEnd, bool variable, bool linear = false)
 {
     const double e1 = runError(solver, h, tEnd, variable, linear);
     const double e2 = runError(solver, h / 2.0, tEnd, variable, linear);
@@ -139,8 +138,8 @@ TEST_CASE("finite-difference Jacobian matches the analytic one")
     long evals = 0;
     REQUIRE(Nelson::NFlow::implicit::evalJacobian(p, 0.0, y, f0, 1e-6, J, &evals));
     CHECK(evals == 3);
-    const double exact[9] = { -0.04, 1e4 * y[2], 1e4 * y[1], 0.04,
-        -1e4 * y[2] - 6e7 * y[1], -1e4 * y[1], 0.0, 6e7 * y[1], 0.0 };
+    const double exact[9] = { -0.04, 1e4 * y[2], 1e4 * y[1], 0.04, -1e4 * y[2] - 6e7 * y[1],
+        -1e4 * y[1], 0.0, 6e7 * y[1], 0.0 };
     for (int k = 0; k < 9; ++k) {
         CHECK(std::abs(J[static_cast<size_t>(k)] - exact[k]) <= 1e-5 * (1.0 + std::abs(exact[k])));
     }
