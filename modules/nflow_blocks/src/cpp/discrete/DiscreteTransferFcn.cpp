@@ -83,7 +83,11 @@ Nelson::NFlow::dtfKernelModel(const nflow::BlockDescriptor& bd, const nflow::Var
     }
     std::vector<double> w = listOr(bd, "InitialStates", { 0.0 });
     if (w.size() == 1) {
-        w.assign(n, w[0]);
+        // assign(n, t) requires t not to refer into the vector: copy the value
+        // first (libc++ frees the old storage before filling, so assign(n, w[0])
+        // spread freed memory over the states).
+        const double w0 = w[0];
+        w.assign(n, w0);
     } else if (w.size() != n) {
         m.error = "InitialStates has " + std::to_string(w.size()) + " values; expected 1 or "
             + std::to_string(n) + " (the number of states)";
