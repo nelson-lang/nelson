@@ -11,6 +11,7 @@
 //=============================================================================
 #include <string>
 #include <cstddef>
+#include <cstdlib>
 //=============================================================================
 // Solver names accepted by a model's "solver" field (and set_param 'Solver').
 //
@@ -19,7 +20,8 @@
 // that runs it (its canonical name):
 //   - the NFlow names name their own implementation;
 //   - the de facto standard names either name the same method (ode1..ode5,
-//     ode23, ode45, FixedStepDiscrete) or are SUBSTITUTED by the closest
+//     ode8, ode1be, ode23, ode45, ode23s, ode23t, ode23tb, FixedStepDiscrete)
+//     or are SUBSTITUTED by the closest
 //     implemented method; a substitution is never silent: the simulation and
 //     the code generation report a 'solverSubstituted' warning.
 // The solver type (Fixed-step / Variable-step) is the type of the requested
@@ -60,14 +62,15 @@ namespace NFlow {
             { "idas", "idas", false, false },
             // De facto standard names.
             { "FixedStepDiscrete", "discrete", true, false },
-            { "VariableStepDiscrete", "discrete", false, true },
-            { "ode8", "ode45", true, true },
-            { "ode14x", "ode45", true, true },
+            { "VariableStepDiscrete", "VariableStepDiscrete", false, false },
+            { "ode8", "ode8", true, false },
+            { "ode1be", "ode1be", true, false },
+            { "ode14x", "ode1be", true, true },
             { "ode113", "cvodesAdams", false, true },
             { "ode15s", "cvodesBdf", false, true },
-            { "ode23s", "cvodesBdf", false, true },
-            { "ode23tb", "cvodesBdf", false, true },
-            { "ode23t", "idas", false, true },
+            { "ode23s", "ode23s", false, false },
+            { "ode23tb", "ode23tb", false, false },
+            { "ode23t", "ode23t", false, false },
             { "daessc", "idas", false, true },
         };
         count = sizeof(table) / sizeof(table[0]);
@@ -118,18 +121,28 @@ namespace NFlow {
     }
     //=============================================================================
     // Canonical-name predicates (apply them to normalizeSolverName's result).
-    // Native explicit fixed-step Runge-Kutta steppers (FixedStepBackend).
+    // Native fixed-step steppers (FixedStepBackend): the explicit Runge-Kutta
+    // ode1 to ode5 and ode8, and the implicit backward Euler ode1be.
     inline bool
     isNativeFixedStepSolver(const std::string& canonical)
     {
         return canonical == "ode1" || canonical == "ode2" || canonical == "ode3"
-            || canonical == "ode4" || canonical == "ode5";
+            || canonical == "ode4" || canonical == "ode5" || canonical == "ode8"
+            || canonical == "ode1be";
     }
-    // Native explicit variable-step steppers with error control.
+    // Native variable-step steppers with error control: the explicit ode23 and
+    // ode45, and the implicit one-step ode23s, ode23t and ode23tb.
     inline bool
     isNativeVariableStepSolver(const std::string& canonical)
     {
-        return canonical == "ode23" || canonical == "ode45";
+        return canonical == "ode23" || canonical == "ode45" || canonical == "ode23s"
+            || canonical == "ode23t" || canonical == "ode23tb";
+    }
+    // The native solvers, for diagnostics that suggest one.
+    inline const char*
+    nativeSolverNamesText()
+    {
+        return "'ode1' to 'ode5', 'ode8', 'ode1be', 'ode23', 'ode45', 'ode23s', 'ode23t', 'ode23tb'";
     }
     // Variable-step ODE backends provided by the ode_solvers module (CVODES).
     inline bool
@@ -164,10 +177,13 @@ namespace NFlow {
     solverMethodDescription(const std::string& canonical)
     {
         if (canonical == "discrete") {
-            return "the fixed-step discrete solver, no variable-step discrete mode";
+            return "the fixed-step discrete solver";
         }
         if (canonical == "ode45") {
             return "the variable-step Dormand-Prince 5(4) method";
+        }
+        if (canonical == "ode1be") {
+            return "the fixed-step implicit backward Euler method";
         }
         if (canonical == "cvodesAdams") {
             return "the variable-step Adams-Moulton method of CVODES";
@@ -209,6 +225,27 @@ namespace NFlow {
             text += table[k].name;
         }
         return text;
+    }
+    //=============================================================================
+    // Development flag NFLOW_STANDARD_SOLVER_DEFAULTS=1: variable-step defaults
+    // of the de facto standard (RelTol 1e-3, MaxStep = span / 50). Off by
+    // default until the switch; removed with it.
+    inline bool
+    standardSolverDefaultsEnabled()
+    {
+#ifdef _MSC_VER
+        char* v = nullptr;
+        size_t len = 0;
+        if (_dupenv_s(&v, &len, "NFLOW_STANDARD_SOLVER_DEFAULTS") != 0 || v == nullptr) {
+            return false;
+        }
+        const bool on = (v[0] == '1');
+        free(v);
+        return on;
+#else
+        const char* v = std::getenv("NFLOW_STANDARD_SOLVER_DEFAULTS");
+        return v != nullptr && v[0] == '1';
+#endif
     }
     //=============================================================================
     // Accepted values of the model's "zeroCrossControl" field (ZeroCrossControl).

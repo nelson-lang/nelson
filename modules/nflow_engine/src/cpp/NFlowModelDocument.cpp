@@ -15,7 +15,9 @@
 #include "NFlowPortBlocks.hpp"
 #include "NFlowFormatMigration.hpp"
 #include "NFlowSolverNames.hpp"
+#include "NFlowSolverConfig.hpp"
 #include <algorithm>
+#include <cstdio>
 #include <cmath>
 #include <functional>
 #include <unordered_map>
@@ -67,8 +69,11 @@ canonicalKeys(KeyOrderKind kind)
     static const std::vector<std::string> root = { "version", "format", "metadata", "license",
         "comments", "name", "blocks", "connections", "variables", "runtime", "startTime",
         "sampleTime", "autoRoute", "locked", "busTypes", "enumTypes", "parameters", "solver",
-        "relTol", "absTol", "maxStep", "minStep", "initialStep", "zeroCrossControl", "realTime",
-        "stopFcn", "canvasBackground", "physicalWires" };
+        "relTol", "absTol", "maxStep", "minStep", "initialStep", "zeroCrossControl", "maxOrder",
+        "solverJacobianMethodControl", "maxConsecutiveZCs", "consecutiveZCsStepRelTol",
+        "maxConsecutiveZCsMsg", "maxConsecutiveMinStep", "enableFixedStepZeroCrossing",
+        "outputOption", "outputTimes", "refine", "realTime", "stopFcn", "canvasBackground",
+        "physicalWires" };
     static const std::vector<std::string> block
         = { "id", "type", "x", "y", "rotation", "inputs", "outputs", "params" };
     static const std::vector<std::string> connection
@@ -873,6 +878,10 @@ modelKeyToJson(const std::string& key)
     if (key == "ZeroCrossControl") {
         return "zeroCrossControl";
     }
+    // MaxOrder, OutputOption, Refine, ...: the solver configuration table.
+    if (const Nelson::NFlow::SolverConfigKey* cfg = Nelson::NFlow::findSolverConfigKeyByParam(key)) {
+        return cfg->json;
+    }
     // FixedStep is the base step of a fixed-step run: the model sample time.
     if (key == "FixedStep") {
         return nflow::kSampleTime;
@@ -947,6 +956,18 @@ NFlowModelDocument::setModelParam(
             return false;
         }
         m_diagram[jsonKey] = value;
+    } else if (const Nelson::NFlow::SolverConfigKey* cfg
+        = Nelson::NFlow::findSolverConfigKeyByParam(key)) {
+        // '' removes the field (default value).
+        if (value.empty()) {
+            m_diagram.erase(jsonKey);
+        } else {
+            json parsed;
+            if (!Nelson::NFlow::parseSolverConfigText(*cfg, value, parsed, err)) {
+                return false;
+            }
+            m_diagram[jsonKey] = parsed;
+        }
     } else if (key == "RelTol" || key == "AbsTol" || key == "MaxStep" || key == "MinStep"
         || key == "InitialStep") {
         // Numeric solver tolerances and step bounds: store as numbers so the engine
@@ -1031,11 +1052,27 @@ NFlowModelDocument::getModelParam(
         return true;
     }
     if (m_diagram.contains(jsonKey)) {
+        const Nelson::NFlow::SolverConfigKey* cfg = Nelson::NFlow::findSolverConfigKeyByParam(key);
+        if (cfg && cfg->kind == Nelson::NFlow::SolverConfigKind::TimeVector) {
+            // OutputTimes: "[0 0.5 1]", as set_param accepts it.
+            std::string text = "[";
+            for (double v : Nelson::NFlow::solverConfigTimes(m_diagram, jsonKey)) {
+                char buf[40];
+                std::snprintf(buf, sizeof(buf), "%.17g", v);
+                text += (text.size() > 1 ? " " : "") + std::string(buf);
+            }
+            outValue = text + "]";
+            return true;
+        }
         outValue = jsonScalarToString(m_diagram[jsonKey]);
         return true;
     }
     if (key == "ZeroCrossControl") {
         outValue = "UseLocalSettings"; // the default when the field is absent
+        return true;
+    }
+    if (const Nelson::NFlow::SolverConfigKey* cfg = Nelson::NFlow::findSolverConfigKeyByParam(key)) {
+        outValue = cfg->defaultText; // the default when the field is absent
         return true;
     }
     outValue = "";

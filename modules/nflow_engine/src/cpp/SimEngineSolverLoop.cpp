@@ -14,6 +14,8 @@
 #include "SimEngineAlgebraic.hpp"
 #include "SimEngineRuntime.hpp"
 #include "NFlowSolverNames.hpp"
+#include "NFlowSolverConfig.hpp"
+#include "SparseFdJacobian.hpp"
 #include <algorithm>
 #include <cmath>
 #include <chrono>
@@ -142,8 +144,8 @@ runSolverLoop(SolverLoopCtx& c)
                 + "' cannot integrate the algebraic (DAE) states of block '" + offenderId + "' ("
                 + offenderType + "); use solver 'dae'";
             if (offenderIsIsland) {
-                reason += ", or a native solver ('ode1' to 'ode5', 'ode23', 'ode45') which"
-                          " advances a physical island with an embedded implicit step";
+                reason += std::string(", or a native solver (") + nativeSolverNamesText()
+                    + ") which advances a physical island with an embedded implicit step";
             }
             return buildOutputJson("error", reason, time, blocks, blockState, inputIds, "");
         }
@@ -196,6 +198,22 @@ runSolverLoop(SolverLoopCtx& c)
     if (diagram.contains("maxStep") && diagram["maxStep"].is_number()) {
         sopts.maxStep = diagram["maxStep"].get<double>();
     }
+    // Development flag (to be removed when the defaults switch): with
+    // NFLOW_STANDARD_SOLVER_DEFAULTS=1 a variable-step solver without RelTol /
+    // MaxStep in the model uses the documented defaults of the de facto
+    // standard, RelTol = 1e-3 and MaxStep = (StopTime - StartTime) / 50,
+    // instead of NFlow's RelTol = 1e-6 and an unbounded step.
+    if (!solverIsFixedRk && standardSolverDefaultsEnabled()) {
+        if (!(diagram.contains("relTol") && diagram["relTol"].is_number())) {
+            sopts.relTol = 1e-3;
+        }
+        if (!(diagram.contains("maxStep") && diagram["maxStep"].is_number())) {
+            const double span = static_cast<double>(samples) * dt;
+            if (span > 0.0) {
+                sopts.maxStep = span / 50.0;
+            }
+        }
+    }
     // MinStep / InitialStep (validated >= 0 by runSimulation): variable-step only,
     // a fixed-step stepper advances by the base step.
     if (!solverIsFixedRk) {
@@ -205,6 +223,15 @@ runSolverLoop(SolverLoopCtx& c)
         if (diagram.contains("initialStep") && diagram["initialStep"].is_number()) {
             sopts.initStep = diagram["initialStep"].get<double>();
         }
+        // MaxOrder bounds the order of the variable-order BDF methods (the stiff
+        // CVODES solver and IDAS); the other methods have a fixed order.
+        if (diagram.contains("maxOrder") && diagram["maxOrder"].is_number()
+            && (solverName == "variableStiff" || solverName == "cvodesBdf"
+                || isDaeSolver(solverName))) {
+            sopts.maxOrder = static_cast<int>(diagram["maxOrder"].get<double>());
+        }
+        sopts.maxConsecutiveMinStep = static_cast<int>(
+            solverConfigNumber(diagram, "maxConsecutiveMinStep", 1.0));
     }
 
     SimDiagnostic bdiag;
@@ -214,9 +241,9 @@ runSolverLoop(SolverLoopCtx& c)
         // loads: name them in the hint instead of a bare "unavailable".
         std::string hint;
         if (isCvodesSolver(solverName) || isDaeSolver(solverName)) {
-            hint = " The variable-step solvers are provided by the 'ode_solvers'"
-                   " module (CVODES / IDAS); load it, or use a native solver"
-                   " ('ode1' to 'ode5', 'ode23', 'ode45').";
+            hint = std::string(" The variable-step solvers are provided by the 'ode_solvers'"
+                               " module (CVODES / IDAS); load it, or use a native solver (")
+                + nativeSolverNamesText() + ").";
         }
         return buildOutputJson("error", "solver backend unavailable: " + bdiag.message + hint, time,
             blocks, blockState, inputIds, "");
@@ -345,9 +372,18 @@ runSolverLoop(SolverLoopCtx& c)
     // stops between steps to locate a crossing; the surfaces are checked at each
     // major (output) step instead and an event fires there. 'UseLocalSettings'
     // and 'EnableAll' locate every crossing (no block has a local setting).
-    const bool zcDisabled = (ng > 0) && diagram.contains("zeroCrossControl")
-        && diagram["zeroCrossControl"].is_string()
-        && diagram["zeroCrossControl"].get<std::string>() == "DisableAll";
+    // EnableFixedStepZeroCrossing 'off': a fixed-step solver does not locate
+    // the crossings either; they are checked at each major step the same way.
+    // Absent: 'on' (the crossings are located), or 'off' with the development
+    // flag NFLOW_STANDARD_SOLVER_DEFAULTS=1 (the default of the de facto standard).
+    const bool fixedStepZcOff = solverIsFixedRk
+        && solverConfigString(diagram, "enableFixedStepZeroCrossing",
+               standardSolverDefaultsEnabled() ? "off" : "on")
+            == "off";
+    const bool zcDisabled = (ng > 0)
+        && (fixedStepZcOff
+            || (diagram.contains("zeroCrossControl") && diagram["zeroCrossControl"].is_string()
+                && diagram["zeroCrossControl"].get<std::string>() == "DisableAll"));
     std::function<bool(double, const double*, double*)> majorStepRoots;
     std::vector<int> majorRootDirection;
     if (zcDisabled) {
@@ -462,6 +498,53 @@ runSolverLoop(SolverLoopCtx& c)
         }
     }
 
+    // SolverJacobianMethodControl: 'SparsePerturbation' gives the implicit
+    // solvers (ode1be, ode23s, ode23t, ode23tb and the BDF method of CVODES) a
+    // finite-difference Jacobian on the sparsity pattern, one RHS call per
+    // column group; 'FullPerturbation' keeps the dense finite differences.
+    // 'auto' (or absent) is dense, or sparse above 50 states with the
+    // development flag NFLOW_STANDARD_SOLVER_DEFAULTS=1. The DAE solver keeps
+    // its dense Jacobian.
+    {
+        const std::string jacMethod
+            = solverConfigString(diagram, "solverJacobianMethodControl", "auto");
+        const bool implicitSolver = solverName == "ode1be" || solverName == "ode23s"
+            || solverName == "ode23t" || solverName == "ode23tb" || solverName == "variableStiff"
+            || solverName == "cvodesBdf";
+        const bool useSparse = implicitSolver && !daeBackend && nx > 0
+            && (jacMethod == "SparsePerturbation"
+                || (jacMethod == "auto" && nx > 50 && standardSolverDefaultsEnabled()));
+        if (useSparse) {
+            auto sparseJac = std::make_shared<SparseFdJacobian>();
+            if (!sparseJac->init(problem.rhs, nx, 0.0, xvec.data())) {
+                return buildOutputJson("error",
+                    "solver init failed: the sparsity pattern of the Jacobian could not be"
+                    " computed (RHS failure)",
+                    time, blocks, blockState, inputIds, "");
+            }
+            const SparseFdJacobian::Rhs rhsCopy = problem.rhs;
+            problem.jac = [sparseJac, rhsCopy](double tt, const double* xin, double* J) -> bool {
+                return sparseJac->evaluate(rhsCopy, tt, xin, nullptr, J);
+            };
+        }
+    }
+    // Root location suspended after MaxConsecutiveZCs with 'warning' / 'none':
+    // the surfaces read constant until the next output instant, where the
+    // solver restarts and location resumes (a chattering model is integrated
+    // through instead of restarting at every crossing).
+    bool zcSuppressed = false;
+    if (problem.roots && problem.ng > 0) {
+        const auto rootsCopy = problem.roots;
+        const int ngLocal = problem.ng;
+        problem.roots = [rootsCopy, ngLocal, &zcSuppressed](
+                            double tt, const double* xin, double* gout) -> bool {
+            if (zcSuppressed) {
+                std::fill(gout, gout + ngLocal, 1.0);
+                return true;
+            }
+            return rootsCopy(tt, xin, gout);
+        };
+    }
     if (!backend->init(problem, sopts, bdiag)) {
         return buildOutputJson("error", "solver init failed: " + bdiag.message, time, blocks,
             blockState, inputIds, "");
@@ -470,7 +553,7 @@ runSolverLoop(SolverLoopCtx& c)
     // variable is consistent, not its raw guess. No-op for explicit backends.
     backend->consistentInitialState(xvec.data());
 
-    auto recordAt = [&](double tt) {
+    auto recordAt = [&](double tt, bool afterStep = true) {
         ctx.t = ctx.tStart + tt; // solver time is relative to StartTime
         ctx.x = xvec.data();
         ctx.xdot = xdotvec.data();
@@ -500,6 +583,9 @@ runSolverLoop(SolverLoopCtx& c)
             }
         }
         resolveLabelSources();
+        if (!afterStep) {
+            return; // evaluated for the discrete update, not an output point
+        }
         for (int i : afterStepIdx) {
             auto fn = reg.getHandler(blocks[i].type);
             if (fn) {
@@ -523,6 +609,70 @@ runSolverLoop(SolverLoopCtx& c)
                 fn(ctx, blocks[i], Phase::UPDATE);
             }
         }
+    };
+
+    // Consecutive zero crossings (chattering): crossings found closer than
+    // ConsecutiveZCsStepRelTol * max(1, |t|) after the previous restart count as
+    // one sequence; reaching MaxConsecutiveZCs reports MaxConsecutiveZCsMsg.
+    const double zcStepRelTol
+        = solverConfigNumber(diagram, "consecutiveZCsStepRelTol", 128.0 * 2.220446049250313e-16);
+    const long maxConsecutiveZCs
+        = static_cast<long>(solverConfigNumber(diagram, "maxConsecutiveZCs", 1000.0));
+    const std::string consecutiveZCsMsg
+        = solverConfigString(diagram, "maxConsecutiveZCsMsg", "error");
+    long zcRun = 0;
+    double zcLastRestart = -1.0;
+    bool zcWarned = false;
+
+    // Output points (OutputOption / OutputTimes / Refine, variable-step only).
+    // Absent: one output per base step (the sample-time grid), as before.
+    // RefineOutputTimes with Refine = r: r - 1 more points inside each base step.
+    // AdditionalOutputTimes: the grid plus OutputTimes. SpecifiedOutputTimes
+    // with OutputTimes: the start time and OutputTimes only (an empty list keeps
+    // the grid). The extra points are exact solver stops, not interpolations.
+    const std::string outputOption = solverIsFixedRk
+        ? std::string()
+        : solverConfigString(diagram, "outputOption", std::string());
+    std::vector<double> outTimes; // relative to StartTime, sorted, unique
+    if (outputOption == "AdditionalOutputTimes" || outputOption == "SpecifiedOutputTimes") {
+        for (double ta : solverConfigTimes(diagram, "outputTimes")) {
+            const double tr = ta - ctx.tStart;
+            if (tr > 1e-12 && tr <= samples * dt + 1e-12) {
+                outTimes.push_back(tr);
+            }
+        }
+        std::sort(outTimes.begin(), outTimes.end());
+        outTimes.erase(std::unique(outTimes.begin(), outTimes.end(),
+                           [](double a, double b) { return std::fabs(a - b) < 1e-12; }),
+            outTimes.end());
+    }
+    const bool specifiedOnly = (outputOption == "SpecifiedOutputTimes") && !outTimes.empty();
+    const int refine = (outputOption == "RefineOutputTimes")
+        ? std::max(1, static_cast<int>(solverConfigNumber(diagram, "refine", 1.0)))
+        : 1;
+    auto isOutputGridPoint = [&](double tg) -> bool {
+        if (!specifiedOnly) {
+            return true;
+        }
+        for (double to : outTimes) {
+            if (std::fabs(to - tg) < 1e-12) {
+                return true;
+            }
+        }
+        return false;
+    };
+    auto extraOutputTimes = [&](double ta, double tb) -> std::vector<double> {
+        std::vector<double> out;
+        for (int j = 1; j < refine; ++j) {
+            out.push_back(ta + (tb - ta) * static_cast<double>(j) / refine);
+        }
+        for (double to : outTimes) {
+            if (to > ta + 1e-12 && to < tb - 1e-12) {
+                out.push_back(to);
+            }
+        }
+        std::sort(out.begin(), out.end());
+        return out;
     };
 
     ctx.stepIndex = 0;
@@ -597,47 +747,10 @@ runSolverLoop(SolverLoopCtx& c)
     }
     const bool reinitDiscreteDae
         = useDiscStops && !discreteUpdateIdx.empty() && hasCoupledContinuous;
-    for (int step = 1; step <= samples; ++step) {
-        if (c.isPaused) {
-            auto pauseBegin = std::chrono::steady_clock::now();
-            while (c.isPaused && c.isPaused()) {
-                if (isCancelled && isCancelled()) {
-                    return cancelledResult();
-                }
-                c.applySimEvents();
-                std::this_thread::sleep_for(std::chrono::milliseconds(5));
-            }
-            c.pauseOffset += std::chrono::steady_clock::now() - pauseBegin;
-        }
-        c.applySimEvents();
-        if (c.useRealTime) {
-            const auto deadline = c.simWallStart
-                + std::chrono::duration_cast<std::chrono::steady_clock::duration>(
-                    std::chrono::duration<double>(step * dt))
-                + c.pauseOffset;
-            while (std::chrono::steady_clock::now() < deadline) {
-                if (isCancelled && isCancelled()) {
-                    return cancelledResult();
-                }
-                c.applySimEvents();
-                // Keep the time indicator moving during a long inter-sample wait:
-                // progress-only frames at the wall-clock simulated time.
-                if (c.onProgress && c.progress) {
-                    const double tEndAll = samples * dt;
-                    double wallSimTime = std::chrono::duration<double>(
-                        std::chrono::steady_clock::now() - c.simWallStart - c.pauseOffset)
-                                             .count();
-                    wallSimTime = std::min(wallSimTime, step * dt);
-                    wallSimTime = std::max(wallSimTime, (step - 1) * dt);
-                    const double prog = (tEndAll > 0.0) ? wallSimTime / tEndAll : 1.0;
-                    publishSimProgress(*c.progress, c.onProgress, prog, ctx.tStart + wallSimTime,
-                        time, blocks, blockState, inputIds, false);
-                }
-                std::this_thread::sleep_for(std::chrono::milliseconds(5));
-            }
-        }
-        const double tout = step * dt;
-        ctx.stepIndex = step; // major-step index (stable across this step)
+    // Advance the solver to `tout` (relative time), through located roots and
+    // scheduled discontinuities. Returns a result JSON when the run stops on an
+    // error; an unresolved algebraic loop is seen through algLoopFailed.
+    auto advanceUntil = [&](double tout) -> std::optional<std::string> {
         // A multistep method's history is invalid across a jump: cold-restart
         // at every located discontinuity.
         int guard = 0;
@@ -719,6 +832,33 @@ runSolverLoop(SolverLoopCtx& c)
                 continue;
             }
             if (ar.status == AdvanceStatus::RootFound) {
+                const double window = zcStepRelTol * std::max(1.0, std::fabs(ar.t));
+                if (zcLastRestart >= 0.0 && ar.t - zcLastRestart <= window) {
+                    ++zcRun;
+                } else {
+                    zcRun = 1;
+                }
+                if (zcRun >= maxConsecutiveZCs) {
+                    const std::string msg = "the solver found " + std::to_string(zcRun)
+                        + " consecutive zero crossings in a small time interval at t="
+                        + doubleToStr(ctx.tStart + ar.t)
+                        + " (MaxConsecutiveZCs); the model may be chattering";
+                    if (consecutiveZCsMsg == "error") {
+                        return buildOutputJson("error", msg, time, blocks, blockState, inputIds, "");
+                    }
+                    if (consecutiveZCsMsg == "warning" && !zcWarned && ctx.diag) {
+                        SimDiagnostic w;
+                        w.code = "consecutiveZeroCrossings";
+                        w.message = msg;
+                        w.time = ctx.tStart + ar.t;
+                        ctx.diag->warn(w);
+                        zcWarned = true;
+                    }
+                    zcRun = 0;
+                    zcSuppressed = true;
+                }
+            }
+            if (ar.status == AdvanceStatus::RootFound) {
                 // Reinit a hair PAST the root: an element whose equation flips at
                 // the surface (ideal switch) is still in its old mode exactly at
                 // the root, and a reinit there would re-solve the old topology.
@@ -762,8 +902,88 @@ runSolverLoop(SolverLoopCtx& c)
                 }
                 backend->consistentInitialState(xvec.data());
                 tReached = tRoot;
+                zcLastRestart = tRoot;
             } else {
                 break; // reached tout
+            }
+        }
+        if (zcSuppressed) {
+            // Resume root location: restart so the surfaces are re-evaluated.
+            zcSuppressed = false;
+            zcLastRestart = -1.0;
+            SimDiagnostic zdiag;
+            if (!backend->reinit(tReached, xvec.data(), zdiag)) {
+                return buildOutputJson("error",
+                    "solver reinit failed at t=" + doubleToStr(tReached) + ": " + zdiag.message,
+                    time, blocks, blockState, inputIds, "");
+            }
+            backend->consistentInitialState(xvec.data());
+        }
+        return std::nullopt;
+    };
+
+    for (int step = 1; step <= samples; ++step) {
+        if (c.isPaused) {
+            auto pauseBegin = std::chrono::steady_clock::now();
+            while (c.isPaused && c.isPaused()) {
+                if (isCancelled && isCancelled()) {
+                    return cancelledResult();
+                }
+                c.applySimEvents();
+                std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            }
+            c.pauseOffset += std::chrono::steady_clock::now() - pauseBegin;
+        }
+        c.applySimEvents();
+        if (c.useRealTime) {
+            const auto deadline = c.simWallStart
+                + std::chrono::duration_cast<std::chrono::steady_clock::duration>(
+                    std::chrono::duration<double>(step * dt))
+                + c.pauseOffset;
+            while (std::chrono::steady_clock::now() < deadline) {
+                if (isCancelled && isCancelled()) {
+                    return cancelledResult();
+                }
+                c.applySimEvents();
+                // Keep the time indicator moving during a long inter-sample wait:
+                // progress-only frames at the wall-clock simulated time.
+                if (c.onProgress && c.progress) {
+                    const double tEndAll = samples * dt;
+                    double wallSimTime = std::chrono::duration<double>(
+                        std::chrono::steady_clock::now() - c.simWallStart - c.pauseOffset)
+                                             .count();
+                    wallSimTime = std::min(wallSimTime, step * dt);
+                    wallSimTime = std::max(wallSimTime, (step - 1) * dt);
+                    const double prog = (tEndAll > 0.0) ? wallSimTime / tEndAll : 1.0;
+                    publishSimProgress(*c.progress, c.onProgress, prog, ctx.tStart + wallSimTime,
+                        time, blocks, blockState, inputIds, false);
+                }
+                std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            }
+        }
+        const double tout = step * dt;
+        ctx.stepIndex = step; // major-step index (stable across this step)
+        {
+            // Extra output points of this interval (OutputOption): exact major
+            // steps of the solver that only record; the discrete updates stay on
+            // the base-step grid. They belong to the previous major step.
+            const double tPrevGrid = (step - 1) * dt;
+            for (double te : extraOutputTimes(tPrevGrid, tout)) {
+                ctx.stepIndex = step - 1;
+                if (auto stopped = advanceUntil(te)) {
+                    return stopped;
+                }
+                if (algLoopFailed) {
+                    break;
+                }
+                recordAt(te, true);
+                time.push_back(ctx.tStart + te);
+            }
+            ctx.stepIndex = step;
+        }
+        if (!algLoopFailed) {
+            if (auto stopped = advanceUntil(tout)) {
+                return stopped;
             }
         }
         if (algLoopFailed) {
@@ -808,7 +1028,8 @@ runSolverLoop(SolverLoopCtx& c)
             }
             gMajorPrev = gMajorNow;
         }
-        recordAt(tout);
+        const bool recordGrid = isOutputGridPoint(tout);
+        recordAt(tout, recordGrid);
         runDiscreteUpdate(tout);
         if (reinitDiscreteDae && step < samples) {
             SimDiagnostic rdiag;
@@ -816,7 +1037,9 @@ runSolverLoop(SolverLoopCtx& c)
                 backend->consistentInitialState(xvec.data());
             }
         }
-        time.push_back(ctx.tStart + tout);
+        if (recordGrid) {
+            time.push_back(ctx.tStart + tout);
+        }
         if (c.onProgress && c.progress) {
             const double progress = samples > 0 ? static_cast<double>(step) / samples : 1.0;
             publishSimProgress(*c.progress, c.onProgress, progress, ctx.tStart + tout, time, blocks,

@@ -20,7 +20,11 @@ function varargout = sim(model, varargin)
   %   'StartTime', 'StopTime' and 'SampleTime' (or 'FixedStep') override the
   %   values stored in the model. The run covers [StartTime, StopTime].
   %   'Solver', 'RelTol', 'AbsTol', 'MaxStep', 'MinStep', 'InitialStep' and
-  %   'ZeroCrossControl' override the solver configuration. A de facto standard
+  %   'ZeroCrossControl' override the solver configuration, as do 'MaxOrder',
+  %   'SolverJacobianMethodControl', 'MaxConsecutiveZCs',
+  %   'ConsecutiveZCsStepRelTol', 'MaxConsecutiveZCsMsg',
+  %   'MaxConsecutiveMinStep', 'EnableFixedStepZeroCrossing', 'OutputOption',
+  %   'OutputTimes' and 'Refine' (checked by the engine). A de facto standard
   %   solver name the engine substitutes (for example 'ode15s', run by the BDF
   %   method of CVODES) raises a 'Nelson:nflow_engine:solverSubstituted'
   %   warning.
@@ -97,6 +101,12 @@ function varargout = sim(model, varargin)
   if isfield(options, 'ZeroCrossControl')
     overrides.zeroCrossControl = options.ZeroCrossControl;
   end
+  configKeys = sim_solver_config_keys();
+  for k = 1:size(configKeys, 1)
+    if isfield(options, configKeys{k, 1})
+      overrides.(configKeys{k, 2}) = options.(configKeys{k, 1});
+    end
+  end
 
   resultJson = __nflow_simulate__(documentJson, jsonencode(overrides));
   result = jsondecode(resultJson);
@@ -131,6 +141,8 @@ end
 %=============================================================================
 function options = sim_parse_options(args)
   options = struct();
+  configNames = sim_solver_config_keys();
+  configNames = configNames(:, 1)';
   if mod(numel(args), 2) ~= 0
     error('Nelson:nflow_engine:simArgs:simExpectsNameValuePairsAfter', 'sim expects name/value pairs after the model.');
   end
@@ -174,11 +186,40 @@ function options = sim_parse_options(args)
             '''ZeroCrossControl'' must be ''UseLocalSettings'', ''EnableAll'' or ''DisableAll''.');
         end
         options.ZeroCrossControl = char(value);
+      case configNames
+        % Solver configuration: the engine checks the value and names the
+        % field when it is wrong. Text is kept as text (choices); numbers as
+        % numbers.
+        if isstring(value)
+          value = char(value);
+        end
+        if ~(ischar(value) || isnumeric(value))
+          error('Nelson:nflow_engine:simArgs', '%s must be a number or a string.', name);
+        end
+        if isnumeric(value)
+          value = double(value(:)');
+        end
+        options.(name) = value;
       otherwise
         warning('Nelson:nflow_engine:simIgnoredParameter', ...
           'sim: parameter ''%s'' is not supported and is ignored.', name);
     end
   end
+end
+%=============================================================================
+function keys = sim_solver_config_keys()
+  % Parameter name -> model field of the solver configuration (the table of
+  % the engine, NFlowSolverConfig.hpp).
+  keys = {'MaxOrder', 'maxOrder';
+    'SolverJacobianMethodControl', 'solverJacobianMethodControl';
+    'MaxConsecutiveZCs', 'maxConsecutiveZCs';
+    'ConsecutiveZCsStepRelTol', 'consecutiveZCsStepRelTol';
+    'MaxConsecutiveZCsMsg', 'maxConsecutiveZCsMsg';
+    'MaxConsecutiveMinStep', 'maxConsecutiveMinStep';
+    'EnableFixedStepZeroCrossing', 'enableFixedStepZeroCrossing';
+    'OutputOption', 'outputOption';
+    'OutputTimes', 'outputTimes';
+    'Refine', 'refine'};
 end
 %=============================================================================
 function [documentJson, baseDir] = sim_model_json(model)

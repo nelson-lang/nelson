@@ -20,7 +20,25 @@ std::optional<std::string>
 runFixedStepLoop(FixedStepLoopCtx& c)
 {
     using Clock = std::chrono::steady_clock;
+    // VariableStepDiscrete: a step is a sample hit of some discrete block. A
+    // block at the base rate hits every step; without discrete blocks every
+    // step is kept (no sample time to step to).
+    auto isSampleHit = [&c](int step) -> bool {
+        if (c.updateIdx.empty()) {
+            return true;
+        }
+        for (int i : c.updateIdx) {
+            const int rate = (i < (int)c.updateRate.size()) ? c.updateRate[i] : 1;
+            if (rate <= 1 || (step % rate) == 0) {
+                return true;
+            }
+        }
+        return false;
+    };
     for (int step = 0; step <= c.samples; ++step) {
+        if (c.onlySampleHits && step > 0 && step < c.samples && !isSampleHit(step)) {
+            continue;
+        }
         double t = c.ctx.tStart + step * c.dt;
         c.ctx.t = t;
         c.ctx.stepIndex = step; // major-step index (stable across this step)

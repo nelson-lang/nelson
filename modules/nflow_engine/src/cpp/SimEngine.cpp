@@ -22,6 +22,7 @@
 #include "SimEngineMultirate.hpp" // base-step refinement + multi-rate table
 #include "SimEngineRuntime.hpp" // progress pacing + solver/coupling config
 #include "NFlowSolverNames.hpp" // the single solver-name table
+#include "NFlowSolverConfig.hpp" // solver configuration fields
 #include "SimEngineTopology.hpp" // model topology (blocks, layout, wiring)
 #include "SimEngineInit.hpp" // INIT phase + conditional-subsystem validation
 #include "SimEngineLabels.hpp" // goto/from label source resolution
@@ -286,6 +287,12 @@ namespace NFlow {
                 return buildOutputJson("error", "'minStep' must not be greater than 'maxStep'",
                     noTime, blocks, blockState, inputIds, "");
             }
+            {
+                const std::string cfgErr = solverConfigError(diagram);
+                if (!cfgErr.empty()) {
+                    return buildOutputJson("error", cfgErr, noTime, blocks, blockState, inputIds, "");
+                }
+            }
             if (diagram.contains("zeroCrossControl") && !diagram["zeroCrossControl"].is_null()
                 && !(diagram["zeroCrossControl"].is_string()
                     && isZeroCrossControlValue(diagram["zeroCrossControl"].get<std::string>()))) {
@@ -425,6 +432,7 @@ namespace NFlow {
                 isCancelled, isPaused, useRealTime, simWallStart, pauseOffset, iterativeCoupling,
                 couplingMaxIter, couplingTol, couplingNewton, solveAlgebraicSystem, applySimEvents,
                 cancelledResult, updateRate, sched.eventIdx };
+            fsc.onlySampleHits = (solverName == "VariableStepDiscrete");
             if (auto early = runFixedStepLoop(fsc)) {
                 return *early;
             }
@@ -460,7 +468,7 @@ namespace NFlow {
         {
             std::map<std::string, size_t> seen;
             for (const auto& d : diagnostics.all()) {
-                if (d.fatal || d.code != "assertionFailed") {
+                if (d.fatal || (d.code != "assertionFailed" && d.code != "consecutiveZeroCrossings")) {
                     continue;
                 }
                 const std::string key = d.code + "|" + d.blockId;

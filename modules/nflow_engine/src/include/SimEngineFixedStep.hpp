@@ -74,6 +74,10 @@ struct FixedStepLoopCtx
     // component), dispatched once per sample between AFTER_STEP and UPDATE.
     // Appended last to keep the aggregate-initializer call sites stable.
     const std::vector<int>& eventIdx;
+    // VariableStepDiscrete: only the sample hits of the discrete blocks are
+    // steps (the start and stop times always are); the others are skipped, so
+    // the time vector is irregular.
+    bool onlySampleHits = false;
 };
 //=============================================================================
 std::optional<std::string>

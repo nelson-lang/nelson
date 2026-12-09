@@ -80,7 +80,7 @@
       "description": "Base sample time in seconds (SampleTime)."
     },
     "solver": {
-      "description": "Solver (Solver). An NFlow name, or a de facto standard name: ode1 to ode5, ode23, ode45 and FixedStepDiscrete run as named; VariableStepDiscrete, ode8, ode14x, ode113, ode15s, ode23s, ode23t, ode23tb and daessc run the closest NFlow solver with a 'solverSubstituted' warning.",
+      "description": "Solver (Solver). An NFlow name, or a de facto standard name: ode1 to ode5, ode8, ode1be, ode23, ode45, ode23s, ode23t, ode23tb, FixedStepDiscrete and VariableStepDiscrete run as named; ode14x, ode113, ode15s and daessc run the closest NFlow solver with a 'solverSubstituted' warning.",
       "enum": [
         "auto",
         "discrete",
@@ -100,6 +100,7 @@
         "FixedStepDiscrete",
         "VariableStepDiscrete",
         "ode8",
+        "ode1be",
         "ode14x",
         "ode113",
         "ode15s",
@@ -141,6 +142,70 @@
         "DisableAll"
       ],
       "description": "Zero-crossing detection (ZeroCrossControl). UseLocalSettings (default) and EnableAll locate each crossing between steps; DisableAll only detects it at the next major step, where the event fires."
+    },
+    "maxOrder": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "description": "Highest order of the variable-order BDF methods (MaxOrder): the stiff CVODES solver (ode15s) and the DAE solver. Absent: 5."
+    },
+    "solverJacobianMethodControl": {
+      "enum": [
+        "auto",
+        "SparsePerturbation",
+        "FullPerturbation"
+      ],
+      "description": "Jacobian of the implicit variable-step solvers (SolverJacobianMethodControl): dense finite differences (FullPerturbation), or finite differences on the sparsity pattern, one RHS call per group of independent columns (SparsePerturbation). Applies to ode1be, ode23s, ode23t, ode23tb and the BDF method of CVODES. auto (default) is dense."
+    },
+    "maxConsecutiveZCs": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Number of consecutive zero crossings, each found within consecutiveZCsStepRelTol of the previous one, that triggers maxConsecutiveZCsMsg (MaxConsecutiveZCs). Absent: 1000."
+    },
+    "consecutiveZCsStepRelTol": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Relative time window, times max(1, |t|), in which two zero crossings count as consecutive (ConsecutiveZCsStepRelTol). Absent: 128 eps."
+    },
+    "maxConsecutiveZCsMsg": {
+      "enum": [
+        "none",
+        "warning",
+        "error"
+      ],
+      "description": "Diagnostic when maxConsecutiveZCs is reached (MaxConsecutiveZCsMsg). Absent: error."
+    },
+    "maxConsecutiveMinStep": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Native variable-step solvers: the N-th step in a row taken at minStep while the error test still fails stops the run; the ones before are accepted (MaxConsecutiveMinStep). Absent: 1."
+    },
+    "enableFixedStepZeroCrossing": {
+      "enum": [
+        "on",
+        "off"
+      ],
+      "description": "Zero-crossing location by the fixed-step solvers (EnableFixedStepZeroCrossing). on (default) locates each crossing by bisection; off detects it at the next step, where the event fires."
+    },
+    "outputOption": {
+      "enum": [
+        "RefineOutputTimes",
+        "AdditionalOutputTimes",
+        "SpecifiedOutputTimes"
+      ],
+      "description": "Output points of a variable-step run (OutputOption). Absent: one point per base step (sampleTime). RefineOutputTimes adds refine - 1 points inside each base step; AdditionalOutputTimes adds outputTimes; SpecifiedOutputTimes keeps the start time and outputTimes only."
+    },
+    "outputTimes": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "description": "Output times in seconds for outputOption AdditionalOutputTimes or SpecifiedOutputTimes (OutputTimes)."
+    },
+    "refine": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Refine factor for outputOption RefineOutputTimes (Refine). Absent: 1."
     },
     "realTime": {
       "type": "boolean",
