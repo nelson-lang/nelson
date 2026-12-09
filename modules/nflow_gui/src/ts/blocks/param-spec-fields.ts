@@ -45,11 +45,14 @@ export function fieldsFromParamSpecs(
         inputType: 'select',
         options: values.map((value) => ({ value, label: value })),
         event: 'change',
+        callUpdate: true,
       });
     } else if (spec.kind === 'boolean') {
-      fields.push({ key, label: key, inputType: 'checkbox', event: 'change' });
+      fields.push({ key, label: key, inputType: 'checkbox', event: 'change', callUpdate: true });
     } else if (spec.kind === 'expression' || spec.kind === 'string') {
-      fields.push({ key, label: key, inputType: 'text', event: 'input' });
+      // Committed on change, like the generated panels: a parameter can set the
+      // ports or the icon text, and the block is redrawn once per edit.
+      fields.push({ key, label: key, inputType: 'text', event: 'change', callUpdate: true });
     }
   }
   return fields;

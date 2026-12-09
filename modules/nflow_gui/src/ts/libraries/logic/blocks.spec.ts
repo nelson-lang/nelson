@@ -67,6 +67,28 @@ describe('logic/blocks', () => {
       expect(group.querySelector('text.logic-expression-display')?.textContent).toContain(expected);
     }
   });
+
+  test('the logical operator block writes its operator over the shared icon', () => {
+    const defs = builtinRegistry.getDefinitions();
+    for (const operator of ['AND', 'OR', 'NAND', 'NOR', 'XOR', 'NXOR', 'NOT']) {
+      _resetIconCache();
+      const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      const block = {
+        id: 'g',
+        type: 'Logic',
+        group,
+        width: 80,
+        height: 80,
+        params: { Operator: operator },
+      };
+      defs['Logic'].render(block, svgHelpers());
+      // a second render (a parameter edit) updates the same text
+      defs['Logic'].render(block, svgHelpers());
+      const texts = group.querySelectorAll('text.logic-operator-name');
+      expect(texts).toHaveLength(1);
+      expect(texts[0].textContent).toBe(operator);
+    }
+  });
 });
 //=============================================================================
 test('loads blocks.ts if present or registry contains logic blocks', async () => {

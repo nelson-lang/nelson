@@ -146,6 +146,9 @@ function _createTemplatesFromManifest(
       // `physicalWires`; if they are dropped here the block has no pins and the
       // engine rejects it (unsupported_block).
       const bd = blockDef as any;
+      // The inspector builds the parameter fields of a block without its own panel
+      // from paramSpecs: without them it only shows the name.
+      if (bd.paramSpecs) tmpl.paramSpecs = bd.paramSpecs;
       if (bd.acausal) tmpl.acausal = true;
       if (bd.physicalPins) tmpl.physicalPins = bd.physicalPins;
       if (bd.domain) tmpl.domain = bd.domain;
@@ -190,8 +193,10 @@ function _createTemplatesFromDefinitions(
         defaultParams,
         render: (block: any) => (renderFn ? renderFn(block, helpers) : undefined),
       };
-      // Acausal metadata comes from the definition or its manifest entry; see
-      // _createTemplatesFromManifest for why it must be kept.
+      // paramSpecs and the acausal metadata come from the definition or its manifest
+      // entry; see _createTemplatesFromManifest for why they must be kept.
+      const paramSpecs = (def as any)?.paramSpecs ?? m.paramSpecs;
+      if (paramSpecs) tmpl.paramSpecs = paramSpecs;
       const acausal = (def as any)?.acausal ?? m.acausal;
       if (acausal) tmpl.acausal = true;
       const physicalPins = (def as any)?.physicalPins ?? m.physicalPins;

@@ -50,9 +50,12 @@ export function discreteIntegratorResizer(blockDef: any): void {
   placePorts(blockDef, discreteIntegratorPortCount(blockDef.params || {}));
 }
 //=============================================================================
-// Built like the palette registry (no _dir: that would rewrite the image
-// sources of every block of the shared manifest).
-const manifestDefs = buildRegistryFromManifest(discreteManifest as any).getDefinitions();
+// _dir resolves the image sources against the discrete library folder; without it
+// `Delay.svg` resolved against the page and the bundled editor showed no icon.
+const manifestDefs = buildRegistryFromManifest({
+  ...discreteManifest,
+  _dir: 'discrete',
+} as any).getDefinitions();
 export const blockDefinitions = {
   Delay: {
     render: manifestDefs['Delay']?.render,

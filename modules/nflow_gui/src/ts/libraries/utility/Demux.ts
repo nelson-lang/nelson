@@ -12,6 +12,7 @@
 const MODULE_URL: string = import.meta.url;
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Block, Helpers } from '../types.js';
+import { libraryFileUrl } from '../library-url.js';
 //=============================================================================
 const DEMUX_WIDTH = 44;
 export function demuxRenderer(block: Block, helpers: Helpers): void {
@@ -57,7 +58,7 @@ export function demuxRenderer(block: Block, helpers: Helpers): void {
   }
 
   try {
-    const iconUrl = new URL('./exports/Demux.svg', MODULE_URL).href;
+    const iconUrl = libraryFileUrl(MODULE_URL, 'utility', 'exports/Demux.svg');
     const img = createSvgElement!('image', {
       href: iconUrl,
       x: String(

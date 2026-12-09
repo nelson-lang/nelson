@@ -19,9 +19,11 @@ describe('inspector fields from paramSpecs', () => {
     });
     expect(fields.map((f) => [f.key, f.inputType, f.event])).toEqual([
       ['Operator', 'select', 'change'],
-      ['Gain', 'text', 'input'],
-      ['Tag', 'text', 'input'],
+      ['Gain', 'text', 'change'],
+      ['Tag', 'text', 'change'],
     ]);
+    // An edit redraws the block: the operator sets the ports and the icon text.
+    expect(fields.every((f) => f.callUpdate === true)).toBe(true);
     expect(fields[0].options).toEqual([
       { value: 'AND', label: 'AND' },
       { value: 'OR', label: 'OR' },

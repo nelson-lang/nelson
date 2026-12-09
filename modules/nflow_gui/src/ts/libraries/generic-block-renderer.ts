@@ -31,6 +31,7 @@ import { xyScope as xyScopeRenderer } from './sink/xyScope.js';
 import { xyzScope as xyzScopeRenderer } from './sink/xyzScope.js';
 import { display as displayRenderer } from './sink/Display.js';
 import * as FieldNames from '../FieldNames.js';
+import { libraryFileUrl } from './library-url.js';
 //=============================================================================
 // Indirection: keeps `new URL(rel, base)` resolved at runtime instead of
 // being rewritten by Vite's build-time asset analysis.
@@ -151,8 +152,8 @@ async function tryApplyIconColorsFor(
     const baseNames = [blockType, kebabCase(blockType)].filter(Boolean) as string[];
     const candidates: string[] = [];
     for (const base of baseNames) {
-      candidates.push(`../libraries/${foundDir}/${base}.svg`);
-      candidates.push(`../libraries/${foundDir}/exports/${base}.svg`);
+      candidates.push(libraryFileUrl(MODULE_URL, foundDir, `${base}.svg`));
+      candidates.push(libraryFileUrl(MODULE_URL, foundDir, `exports/${base}.svg`));
     }
 
     const parser = typeof DOMParser !== 'undefined' ? new DOMParser() : null;
@@ -469,6 +470,60 @@ function operatorLabel(value: unknown, fallback: string): string {
   }
 }
 //=============================================================================
+// The Logical Operator block shares one icon (an AND gate) for all its operators:
+// its name (AND, OR, NAND, NOR, XOR, NXOR, NOT) is written over the gate.
+function renderLogicalOperatorName(
+  block: Block,
+  group: Element,
+  createEl: (
+    tag: string,
+    attrs?: Record<string, string | number | boolean | null>,
+    content?: string | null
+  ) => Element,
+  width: number,
+  height: number
+) {
+  const params = (block.params || {}) as Record<string, unknown>;
+  const name = String(params[FieldNames.kOperator] ?? 'AND').trim() || 'AND';
+  const coverWidth = Math.round(width * 0.7);
+  const coverHeight = Math.round(Math.min(height * 0.56, 48));
+  const cx = Math.round(width / 2);
+  const cy = Math.round(height / 2);
+
+  let cover = group.querySelector('rect.logic-operator-cover');
+  if (!cover) {
+    cover = createEl('rect', { class: 'logic-operator-cover', rx: 6, fill: '#F1EFE8' });
+    try {
+      (cover as HTMLElement).style.setProperty('pointer-events', 'none');
+    } catch {}
+    group.appendChild(cover);
+  }
+  cover.setAttribute('x', String(cx - Math.round(coverWidth / 2)));
+  cover.setAttribute('y', String(cy - Math.round(coverHeight / 2)));
+  cover.setAttribute('width', String(coverWidth));
+  cover.setAttribute('height', String(coverHeight));
+
+  let textEl = group.querySelector('text.logic-operator-name');
+  if (!textEl) {
+    textEl = createEl('text', {
+      class: 'logic-operator-name',
+      'text-anchor': 'middle',
+      'dominant-baseline': 'central',
+      'font-family': 'sans-serif',
+      'font-weight': '600',
+      fill: '#444441',
+    });
+    try {
+      (textEl as HTMLElement).style.setProperty('pointer-events', 'none');
+    } catch {}
+    group.appendChild(textEl);
+  }
+  textEl.setAttribute('x', String(cx));
+  textEl.setAttribute('y', String(cy));
+  textEl.setAttribute('font-size', name.length > 3 ? '14' : '16');
+  textEl.textContent = name;
+}
+//=============================================================================
 function renderLogicOperatorOverlay(
   block: Block,
   group: Element,
@@ -481,6 +536,10 @@ function renderLogicOperatorOverlay(
   height: number
 ) {
   const blockType = String((block as { type?: unknown }).type ?? '');
+  if (blockType === 'Logic') {
+    renderLogicalOperatorName(block, group, createEl, width, height);
+    return;
+  }
   const fallback =
     blockType === 'CompareToZero'
       ? '!='
@@ -1564,23 +1623,19 @@ export function buildRegistryFromManifest(manifest: LibraryManifest): BlockRegis
   for (const b of manifest.blocks || []) {
     const m = manifest as unknown as Record<string, unknown & { _dir?: string }>;
     const dir = m._dir as string | undefined;
-    try {
-      if (dir && b.render) {
-        const r = b.render as unknown as Record<string, unknown>;
-        if (r.type === 'image' && typeof r.src === 'string') {
-          try {
-            const base = new URL(`../libraries/${dir}/`, MODULE_URL);
-            const r2 = r as unknown as { src?: string; _src?: string };
-            r2._src = new URL(r2.src as string, base).href;
-          } catch {}
-        }
-      }
-    } catch {}
+    // An image source is resolved against the library folder on a copy of the
+    // descriptor: the manifest object is shared by every registry built from it.
+    let render = b.render as (RenderDescriptor & { _src?: string }) | undefined;
+    if (dir && render && render.type === 'image' && typeof render.src === 'string') {
+      try {
+        render = { ...render, _src: libraryFileUrl(MODULE_URL, dir, render.src) };
+      } catch {}
+    }
 
     // If manifest block lacks an explicit render descriptor, synthesize a
     // minimal 'math' descriptor so we can render a simple rectangle + label.
     const descriptor =
-      (b.render as RenderDescriptor) ??
+      (render as RenderDescriptor) ??
       ({
         type: 'math',
         formula: (b.label as string) || b.type,

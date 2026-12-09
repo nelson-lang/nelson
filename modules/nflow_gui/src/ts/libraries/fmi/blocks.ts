@@ -9,6 +9,7 @@
 //=============================================================================
 import { fmuRenderer, fmuResizer } from './fmu.js';
 import { createBlockRenderer } from '../generic-block-renderer.js';
+import { libraryFileUrl } from '../library-url.js';
 import type { RenderDescriptor } from '../block-descriptor.js';
 //=============================================================================
 // Keeps `new URL(rel, base)` resolved at runtime instead of being rewritten by
@@ -20,8 +21,7 @@ const MODULE_URL: string = import.meta.url;
 function modelicaRenderer() {
   const desc = { type: 'image', src: 'modelica.svg' } as RenderDescriptor & { _src?: string };
   try {
-    const base = new URL('../libraries/fmi/', MODULE_URL);
-    desc._src = new URL('modelica.svg', base).href;
+    desc._src = libraryFileUrl(MODULE_URL, 'fmi', 'modelica.svg');
   } catch {
     // fall back to the plain src; createBlockRenderer also probes exports/
   }

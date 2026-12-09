@@ -12,6 +12,7 @@
 const MODULE_URL: string = import.meta.url;
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Block, Helpers } from '../types.js';
+import { libraryFileUrl } from '../library-url.js';
 //=============================================================================
 const FMU_WIDTH = 96;
 // Recompute the FMU block geometry: one output port per FMU Float64 output
@@ -128,7 +129,7 @@ export function fmuRenderer(block: Block, helpers: Helpers): void {
   }
 
   try {
-    const iconUrl = new URL('./exports/fmu.svg', MODULE_URL).href;
+    const iconUrl = libraryFileUrl(MODULE_URL, 'fmi', 'exports/fmu.svg');
     const size = 16;
     const img = createSvgElement!('image', {
       href: iconUrl,
