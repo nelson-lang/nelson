@@ -1,0 +1,606 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nelson-lang.github.io/schema/nflow-3.library.schema.json",
+  "title": "NFlow block library manifest, format nflow-3",
+  "description": "The library.json of an NFlow block library: the identity of the library, then one entry per block type with its geometry, ports, default parameters, parameter kinds and palette drawing.",
+  "type": "object",
+  "required": [
+    "id",
+    "format",
+    "blocks"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Library identifier, unique among the loaded libraries. The prefix 'builtin.' is reserved for the libraries shipped with NFlow."
+    },
+    "title": {
+      "type": "string",
+      "description": "Name shown in the palette (the id when absent)."
+    },
+    "version": {
+      "type": "string",
+      "description": "Version of the library, for example \"1.0.0\"."
+    },
+    "format": {
+      "const": "nflow-3",
+      "description": "Manifest format identifier."
+    },
+    "metadata": {
+      "$ref": "#/$defs/metadata"
+    },
+    "comment": {
+      "type": "string"
+    },
+    "license": {
+      "type": "string",
+      "description": "License of the library, an SPDX identifier."
+    },
+    "author": {
+      "type": "string"
+    },
+    "builtin": {
+      "type": "boolean",
+      "description": "True for the libraries shipped with NFlow."
+    },
+    "native": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Base name of the native library that holds the block handlers, next to the manifest (the platform extension is added when absent). Without it, a native library named 'blocks' is looked for."
+    },
+    "renderModule": {
+      "type": "boolean",
+      "description": "False when the library has no blocks.js drawing module: the editor then draws the blocks from their render descriptor."
+    },
+    "blocks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/block"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "tool": {
+          "type": "string"
+        },
+        "author": {
+          "type": "string"
+        },
+        "created": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "block": {
+      "type": "object",
+      "required": [
+        "type",
+        "label"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Block type, unique in the library: the 'type' of the blocks of a model."
+        },
+        "label": {
+          "type": "string",
+          "description": "Name shown in the palette and on a new block."
+        },
+        "icon": {
+          "type": "string",
+          "description": "Palette icon file, relative to the library folder."
+        },
+        "help": {
+          "type": "string",
+          "description": "One-line description of the block."
+        },
+        "phases": {
+          "type": "array",
+          "description": "Simulation phases the block handler takes part in.",
+          "items": {
+            "enum": [
+              "INIT",
+              "OUTPUT",
+              "ALGEBRAIC",
+              "AFTER_STEP",
+              "UPDATE",
+              "DERIVATIVE",
+              "ZERO_CROSSING",
+              "EVENT"
+            ]
+          }
+        },
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Width of a new block, in pixels (80 when absent)."
+        },
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Height of a new block, in pixels (80 when absent)."
+        },
+        "inputs": {
+          "type": "array",
+          "description": "Input ports, in port order.",
+          "items": {
+            "$ref": "#/$defs/port"
+          }
+        },
+        "outputs": {
+          "type": "array",
+          "description": "Output ports, in port order.",
+          "items": {
+            "$ref": "#/$defs/port"
+          }
+        },
+        "acausal": {
+          "type": "boolean",
+          "description": "True for a physical (acausal) component: it connects through its physicalPins."
+        },
+        "domain": {
+          "$ref": "#/$defs/domain"
+        },
+        "physicalPins": {
+          "type": "array",
+          "description": "Undirected pins of an acausal component, named in the physicalWires of a model as 'blockId.pinName'.",
+          "items": {
+            "$ref": "#/$defs/physicalPin"
+          }
+        },
+        "defaultParams": {
+          "type": "object",
+          "description": "Parameters of a new block and their default values.",
+          "additionalProperties": true
+        },
+        "paramSpecs": {
+          "type": "object",
+          "description": "Kind of each declared parameter, checked by NFlow.validate on the blocks of a model.",
+          "additionalProperties": {
+            "$ref": "#/$defs/paramSpec"
+          }
+        },
+        "render": {
+          "$ref": "#/$defs/render"
+        },
+        "fmiVersion": {
+          "type": "string",
+          "description": "FMI version of the FMU of a block made by NFlow.fmi.toBlock."
+        },
+        "parameters": {
+          "type": "array",
+          "description": "FMU parameter names of a block made by NFlow.fmi.toBlock.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "parameterDefaults": {
+          "type": "object",
+          "description": "FMU parameter start values of a block made by NFlow.fmi.toBlock.",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "port": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number",
+          "description": "Position of the port on the block, in pixels from its left edge."
+        },
+        "y": {
+          "type": "number",
+          "description": "Position of the port on the block, in pixels from its top edge."
+        },
+        "side": {
+          "$ref": "#/$defs/side"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "wireX": {
+          "type": "number",
+          "description": "Horizontal offset of the wire end from the port."
+        },
+        "wireY": {
+          "type": "number",
+          "description": "Vertical offset of the wire end from the port."
+        }
+      },
+      "additionalProperties": false
+    },
+    "physicalPin": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Pin name, unique in the block."
+        },
+        "domain": {
+          "$ref": "#/$defs/domain"
+        },
+        "side": {
+          "$ref": "#/$defs/side"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false
+    },
+    "side": {
+      "enum": [
+        "left",
+        "right",
+        "top",
+        "bottom"
+      ]
+    },
+    "domain": {
+      "description": "Physical domain of an acausal component or pin.",
+      "enum": [
+        "electrical",
+        "thermal",
+        "translational",
+        "rotational",
+        "planar"
+      ]
+    },
+    "paramSpec": {
+      "description": "Kind of a block parameter, selected by 'kind'.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "expression",
+              "description": "A number, an array or an expression text."
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "boolean",
+              "description": "A checkbox: true or false, 1 or 0, or the text 'on' or 'off'."
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "string",
+              "description": "A text."
+            },
+            "allowNumber": {
+              "type": "boolean",
+              "description": "A number is accepted too (a count of inputs)."
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "values"
+          ],
+          "properties": {
+            "kind": {
+              "const": "enum",
+              "description": "One of the listed values."
+            },
+            "values": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string"
+              }
+            },
+            "caseInsensitive": {
+              "type": "boolean",
+              "description": "The values are compared without case."
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "render": {
+      "description": "Drawing of the block in the editor when the library has no drawing module for it, selected by 'type'.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/renderImage"
+        },
+        {
+          "$ref": "#/$defs/renderMath"
+        },
+        {
+          "$ref": "#/$defs/renderPlot"
+        },
+        {
+          "$ref": "#/$defs/renderToggle"
+        },
+        {
+          "$ref": "#/$defs/renderComment"
+        },
+        {
+          "$ref": "#/$defs/renderLabel"
+        }
+      ]
+    },
+    "renderImage": {
+      "type": "object",
+      "required": [
+        "type",
+        "src"
+      ],
+      "properties": {
+        "type": {
+          "const": "image",
+          "description": "An image file drawn on the block."
+        },
+        "src": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Image file, relative to the library folder."
+        },
+        "svgMode": {
+          "enum": [
+            "element",
+            "inline"
+          ]
+        },
+        "bodyClass": {
+          "type": "string"
+        },
+        "preserveAspectRatio": {
+          "type": "string"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        },
+        "defaultParams": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "backgroundColor": {
+          "type": "string"
+        },
+        "borderColor": {
+          "type": "string"
+        },
+        "textColor": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "renderMath": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "const": "math",
+          "description": "A formula drawn on the block."
+        },
+        "formula": {
+          "type": "string",
+          "description": "The formula, in TeX notation."
+        },
+        "bodyClass": {
+          "type": "string"
+        },
+        "mathGroupClass": {
+          "type": "string"
+        },
+        "textSize": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "description": "Font size: a number of pixels, or a CSS size such as '14px'."
+        },
+        "transferVariable": {
+          "type": "string",
+          "description": "Variable of a transfer function drawn from the num and den parameters ('s' or 'z')."
+        },
+        "useRectElement": {
+          "type": "boolean"
+        },
+        "width": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        },
+        "defaultParams": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "backgroundColor": {
+          "type": "string"
+        },
+        "borderColor": {
+          "type": "string"
+        },
+        "textColor": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "renderPlot": {
+      "type": "object",
+      "required": [
+        "type",
+        "path"
+      ],
+      "properties": {
+        "type": {
+          "const": "plot",
+          "description": "A plot outline drawn on the block."
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "description": "SVG path data; {axisX}, {axisY}, {axisTop} and {axisRight} are the plot area bounds."
+        },
+        "backgroundColor": {
+          "type": "string"
+        },
+        "borderColor": {
+          "type": "string"
+        },
+        "textColor": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "renderToggle": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "const": "toggle",
+          "description": "A two-position switch drawn on the block."
+        },
+        "trackWidth": {
+          "type": "number"
+        },
+        "trackHeight": {
+          "type": "number"
+        },
+        "knobRadius": {
+          "type": "number"
+        },
+        "bodyClass": {
+          "type": "string"
+        },
+        "trackClass": {
+          "type": "string"
+        },
+        "knobClass": {
+          "type": "string"
+        },
+        "labelClass": {
+          "type": "string"
+        },
+        "defaultParams": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "backgroundColor": {
+          "type": "string"
+        },
+        "borderColor": {
+          "type": "string"
+        },
+        "textColor": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "renderComment": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "const": "comment",
+          "description": "A text annotation of the canvas."
+        },
+        "bodyClass": {
+          "type": "string"
+        },
+        "backgroundColor": {
+          "type": "string"
+        },
+        "borderColor": {
+          "type": "string"
+        },
+        "textColor": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "renderLabel": {
+      "type": "object",
+      "required": [
+        "type",
+        "text"
+      ],
+      "properties": {
+        "type": {
+          "const": "label",
+          "description": "A text drawn on the block."
+        },
+        "text": {
+          "type": "string"
+        },
+        "backgroundColor": {
+          "type": "string"
+        },
+        "borderColor": {
+          "type": "string"
+        },
+        "textColor": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

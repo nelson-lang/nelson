@@ -26,9 +26,9 @@ namespace {
     const std::set<std::string>&
     checkKeywords()
     {
-        static const std::set<std::string> keys = { "$ref", "type", "const", "enum", "required",
-            "properties", "additionalProperties", "items", "minItems", "maxItems", "minLength",
-            "minimum", "exclusiveMinimum", "maximum", "pattern" };
+        static const std::set<std::string> keys = { "$ref", "type", "const", "enum", "oneOf",
+            "required", "properties", "additionalProperties", "items", "minItems", "maxItems",
+            "minLength", "minimum", "exclusiveMinimum", "maximum", "pattern" };
         return keys;
     }
     //=========================================================================
@@ -173,6 +173,9 @@ namespace {
                     add(path, shortValue(value) + " is not one of: " + allowed);
                 }
             }
+            if (schema.contains("oneOf")) {
+                checkOneOf(value, schema["oneOf"], path);
+            }
             if (value.is_object()) {
                 checkObject(value, schema, path);
             } else if (value.is_array()) {
@@ -215,6 +218,107 @@ namespace {
                 return m_root.at(json::json_pointer(pointer));
             } catch (const std::exception&) {
                 throw std::invalid_argument("unresolved schema reference '" + ref + "'");
+            }
+        }
+        //=====================================================================
+        // A schema with its $ref followed (a branch of oneOf is often one).
+        const json&
+        dereference(const json& schema)
+        {
+            const json* s = &schema;
+            for (int depth = 0; s->is_object() && s->contains("$ref"); ++depth) {
+                if (depth > 32) {
+                    throw std::invalid_argument("schema references form a cycle");
+                }
+                s = &resolve((*s)["$ref"].get<std::string>());
+            }
+            return *s;
+        }
+        //=====================================================================
+        // The property whose value selects the branch of a oneOf ("type",
+        // "kind"...): a property every branch declares with a const. Empty when
+        // the branches have no such property.
+        std::string
+        discriminator(const json& branches)
+        {
+            std::string key;
+            for (const auto& b : branches) {
+                const json& branch = dereference(b);
+                if (!branch.is_object() || !branch.contains("properties")) {
+                    return {};
+                }
+                std::string found;
+                for (const auto& [name, sub] : branch["properties"].items()) {
+                    const json& s = dereference(sub);
+                    if (s.is_object() && s.contains("const")) {
+                        found = name;
+                        break;
+                    }
+                }
+                if (found.empty() || (!key.empty() && found != key)) {
+                    return {};
+                }
+                key = found;
+            }
+            return key;
+        }
+        //=====================================================================
+        // oneOf: the value matches exactly one branch. When it matches none, the
+        // branch its discriminating property selects gives the findings, so a
+        // message names the faulty key, not only "no branch matches".
+        void
+        checkOneOf(const json& value, const json& branches, const std::string& path)
+        {
+            if (!branches.is_array() || branches.empty()) {
+                throw std::invalid_argument("'oneOf' must be a non-empty array");
+            }
+            std::vector<std::vector<ModelFinding>> results;
+            size_t matches = 0;
+            for (const auto& b : branches) {
+                Validator sub(m_root, m_max);
+                sub.check(value, b, path);
+                if (sub.findings.empty()) {
+                    ++matches;
+                }
+                results.push_back(std::move(sub.findings));
+            }
+            if (matches == 1) {
+                return;
+            }
+            if (matches > 1) {
+                add(path, "matches more than one of the allowed forms");
+                return;
+            }
+            const std::string key = discriminator(branches);
+            if (!key.empty() && value.is_object()) {
+                std::string allowed;
+                for (size_t k = 0; k < branches.size(); ++k) {
+                    const json& selector = dereference(dereference(branches[k])["properties"][key]);
+                    if (value.contains(key) && value[key] == selector["const"]) {
+                        for (const auto& f : results[k]) {
+                            add(f.path, f.message);
+                        }
+                        return;
+                    }
+                    allowed += (allowed.empty() ? "" : ", ") + shortValue(selector["const"]);
+                }
+                if (!value.contains(key)) {
+                    add(path, "missing required key '" + key + "' (one of: " + allowed + ")");
+                } else {
+                    add(path + "/" + escapePointerToken(key),
+                        shortValue(value[key]) + " is not one of: " + allowed);
+                }
+                return;
+            }
+            // No discriminating property: the closest branch gives the findings.
+            size_t best = 0;
+            for (size_t k = 1; k < results.size(); ++k) {
+                if (results[k].size() < results[best].size()) {
+                    best = k;
+                }
+            }
+            for (const auto& f : results[best]) {
+                add(f.path, f.message);
             }
         }
         //=====================================================================
@@ -361,6 +465,11 @@ namespace {
         }
         if (schema.contains("additionalProperties")) {
             collectUnsupported(schema["additionalProperties"], out);
+        }
+        if (schema.contains("oneOf") && schema["oneOf"].is_array()) {
+            for (const auto& branch : schema["oneOf"]) {
+                collectUnsupported(branch, out);
+            }
         }
     }
     //=========================================================================
@@ -562,6 +671,96 @@ validateModelDocument(const json& document, const json& schema)
             findings.push_back({ "", structure });
         }
     }
+    return findings;
+}
+//=============================================================================
+// Names given twice in a list of objects (ports, pins): one finding per repeat.
+static void
+findDuplicateNames(const json& items, const std::string& path, const std::string& what,
+    std::vector<ModelFinding>& out)
+{
+    if (!items.is_array()) {
+        return;
+    }
+    std::set<std::string> seen;
+    for (size_t k = 0; k < items.size(); ++k) {
+        const json& item = items[k];
+        if (!item.is_object() || !item.contains("name") || !item["name"].is_string()) {
+            continue;
+        }
+        const std::string name = item["name"].get<std::string>();
+        if (!seen.insert(name).second) {
+            out.push_back({ path + "/" + std::to_string(k) + "/name",
+                "two " + what + " share the name '" + name + "'" });
+        }
+    }
+}
+//=============================================================================
+// What a schema cannot express in a library manifest: block types unique in
+// the library, port and pin names unique in their block, an acausal block
+// with its physical pins (and pins only on an acausal block), and the default
+// value of each parameter of the kind its paramSpecs declare.
+static void
+findLibraryInconsistencies(const json& manifest, std::vector<ModelFinding>& out)
+{
+    if (!manifest.is_object() || !manifest.contains("blocks") || !manifest["blocks"].is_array()) {
+        return;
+    }
+    const json& blocks = manifest["blocks"];
+    std::set<std::string> types;
+    for (size_t k = 0; k < blocks.size(); ++k) {
+        const json& block = blocks[k];
+        if (!block.is_object()) {
+            continue;
+        }
+        const std::string blockPath = "/blocks/" + std::to_string(k);
+        const std::string type = (block.contains("type") && block["type"].is_string())
+            ? block["type"].get<std::string>()
+            : std::string();
+        if (!type.empty() && !types.insert(type).second) {
+            out.push_back({ blockPath + "/type", "two blocks share the type '" + type + "'" });
+        }
+        if (block.contains("inputs")) {
+            findDuplicateNames(block["inputs"], blockPath + "/inputs", "input ports", out);
+        }
+        if (block.contains("outputs")) {
+            findDuplicateNames(block["outputs"], blockPath + "/outputs", "output ports", out);
+        }
+        const bool hasPins = block.contains("physicalPins") && block["physicalPins"].is_array()
+            && !block["physicalPins"].empty();
+        if (hasPins) {
+            findDuplicateNames(block["physicalPins"], blockPath + "/physicalPins", "physical pins", out);
+        }
+        const bool acausal = block.contains("acausal") && block["acausal"].is_boolean()
+            && block["acausal"].get<bool>();
+        if (acausal && !hasPins) {
+            out.push_back({ blockPath, "an acausal block declares its physicalPins" });
+        } else if (hasPins && !acausal) {
+            out.push_back(
+                { blockPath + "/physicalPins", "physical pins belong to an acausal block (\"acausal\": true)" });
+        }
+        if (block.contains("defaultParams") && block["defaultParams"].is_object()
+            && block.contains("paramSpecs") && block["paramSpecs"].is_object()) {
+            const json& specs = block["paramSpecs"];
+            for (const auto& [name, value] : block["defaultParams"].items()) {
+                if (!specs.contains(name) || value.is_null()) {
+                    continue;
+                }
+                const std::string message = paramSpecViolation(type, name, value, specs[name]);
+                if (!message.empty()) {
+                    out.push_back({ blockPath + "/defaultParams/" + escapePointerToken(name),
+                        "default value: " + message });
+                }
+            }
+        }
+    }
+}
+//=============================================================================
+std::vector<ModelFinding>
+validateLibraryManifest(const json& manifest, const json& schema)
+{
+    std::vector<ModelFinding> findings = validateJsonSchema(manifest, schema);
+    findLibraryInconsistencies(manifest, findings);
     return findings;
 }
 //=============================================================================

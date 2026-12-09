@@ -14,5 +14,16 @@
 namespace Nelson::NFlowGateway {
 ArrayOfVector
 nflow_validateBuiltin(int nLhs, const ArrayOfVector& argIn);
+//=============================================================================
+ArrayOfVector
+nflow_validateLibraryBuiltin(int nLhs, const ArrayOfVector& argIn);
+//=============================================================================
+// The block registry checks every external library manifest against the
+// nflow-3 library schema before loading it (installed by the module gateway,
+// removed when the module is unloaded).
+void
+installLibraryManifestCheck();
+void
+removeLibraryManifestCheck();
 } // namespace Nelson::NFlowGateway
 //=============================================================================

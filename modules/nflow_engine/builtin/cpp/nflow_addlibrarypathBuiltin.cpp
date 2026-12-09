@@ -54,9 +54,12 @@ nflow_addlibrarypathBuiltin(int nLhs, const ArrayOfVector& argIn)
     if (!already) {
         paths.push_back(folder);
         reg.setSearchPaths(paths);
-        // A library the scan skipped (another manifest format) is not silent.
+        // A library the scan skipped (another manifest format, a manifest that
+        // is not valid against the nflow-3 library schema, or not JSON) is not
+        // silent.
         for (const auto& message : reg.discoveryMessages()) {
-            if (message.rfind("Library ignored: ", 0) == 0) {
+            if (message.rfind("Library ignored: ", 0) == 0
+                || message.rfind("Invalid library manifest ignored: ", 0) == 0) {
                 RaiseWarning("Nelson:nflow_engine:libraryIgnored", message);
             }
         }

@@ -290,7 +290,17 @@ namespace NFlow {
         setBusMetadata(const std::string& type, bool acceptsBusInputs,
             ResolveBusDimsFn resolveBusDims = nullptr);
 
+        // Checks a library manifest before it is loaded: its problems as
+        // "path: message" texts, empty when the manifest conforms. The
+        // nflow_engine module sets it (the manifest schema lives there); while
+        // it is unset, manifests are not checked.
+        using ManifestValidatorFn = std::vector<std::string> (*)(const json& manifest);
+
+        void
+        setManifestValidator(ManifestValidatorFn validator);
+
         // Scan a library directory for library.json and load native plugin if declared.
+        // A manifest the validator refuses is reported and ignored, never half-loaded.
         bool
         scanDirectory(const std::string& dirPath);
 

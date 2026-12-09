@@ -47,6 +47,7 @@ namespace NFlow {
         std::unordered_map<std::string, std::size_t> manifestIndexes;
         std::vector<std::string> searchPaths;
         std::vector<std::string> discoveryMessages;
+        ManifestValidatorFn manifestValidator = nullptr;
         std::unordered_map<std::string, void*> loadedLibraries;
         std::unordered_map<std::string, BlockCodegenTemplate> codegen;
     };
@@ -758,6 +759,13 @@ namespace NFlow {
         return true;
     }
     //=============================================================================
+    void
+    BlockRegistry::setManifestValidator(ManifestValidatorFn validator)
+    {
+        std::lock_guard<std::mutex> lk(impl_->mutex);
+        impl_->manifestValidator = validator;
+    }
+    //=============================================================================
     bool
     BlockRegistry::scanDirectory(const std::string& dirPath)
     {
@@ -788,7 +796,6 @@ namespace NFlow {
 
             try {
                 json manifest = json::parse(ifs);
-                manifest["_dir"] = entry.path().string();
                 std::string libId = manifest.value(nflow::kId, entry.path().filename().string());
                 if (libId.rfind("builtin.", 0) == 0) {
                     std::lock_guard<std::mutex> lk(impl_->mutex);
@@ -810,6 +817,32 @@ namespace NFlow {
                         continue;
                     }
                 }
+                // The manifest conforms to the library schema, or it is not loaded.
+                ManifestValidatorFn validator = nullptr;
+                {
+                    std::lock_guard<std::mutex> lk(impl_->mutex);
+                    validator = impl_->manifestValidator;
+                }
+                if (validator != nullptr) {
+                    const std::vector<std::string> problems = validator(manifest);
+                    if (!problems.empty()) {
+                        const size_t shown = std::min<size_t>(problems.size(), 3);
+                        std::string text;
+                        for (size_t k = 0; k < shown; ++k) {
+                            text += (k == 0 ? "" : "; ") + problems[k];
+                        }
+                        if (problems.size() > shown) {
+                            text += "; and " + std::to_string(problems.size() - shown)
+                                + " more (NFlow.validateLibrary lists them)";
+                        }
+                        std::lock_guard<std::mutex> lk(impl_->mutex);
+                        impl_->discoveryMessages.push_back("Library ignored: " + libId
+                            + " is not a valid nflow-3 library manifest (" + manifestPath.string()
+                            + "): " + text);
+                        continue;
+                    }
+                }
+                manifest["_dir"] = entry.path().string();
 
                 // The first search path wins. Record duplicates for diagnostics.
                 {

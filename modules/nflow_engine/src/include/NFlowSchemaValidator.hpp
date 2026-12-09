@@ -26,8 +26,11 @@ struct ModelFinding
 //=============================================================================
 // Checks a JSON document against a JSON Schema (draft 2020-12). The subset the
 // NFlow schemas use is supported: $ref to "#/$defs/...", type, const, enum,
-// required, properties, additionalProperties, items, minItems, maxItems,
-// minLength, minimum, exclusiveMinimum, maximum and pattern. Annotations
+// oneOf, required, properties, additionalProperties, items, minItems, maxItems,
+// minLength, minimum, exclusiveMinimum, maximum and pattern. When a value
+// matches no branch of a oneOf whose branches are told apart by a const
+// property ("type", "kind"), the findings are those of the branch that
+// property selects. Annotations
 // ($schema, $id, title, description) are ignored. At most maxFindings findings
 // are returned. Throws std::invalid_argument for a keyword outside this subset,
 // so a schema never relies on a check that is not made.
@@ -47,6 +50,13 @@ unsupportedSchemaKeywords(const nlohmann::json& schema);
 // block catalog is loaded.
 NLSNFLOW_ENGINE_IMPEXP std::vector<ModelFinding>
 validateModelDocument(const nlohmann::json& document, const nlohmann::json& schema);
+//=============================================================================
+// Checks a block library manifest (library.json): the schema, then what it
+// cannot express: block types unique in the library, port and pin names unique
+// in their block, physical pins exactly on the acausal blocks, and each default
+// parameter value of the kind its paramSpecs declare.
+NLSNFLOW_ENGINE_IMPEXP std::vector<ModelFinding>
+validateLibraryManifest(const nlohmann::json& manifest, const nlohmann::json& schema);
 //=============================================================================
 } // namespace Nelson::NFlow
 //=============================================================================

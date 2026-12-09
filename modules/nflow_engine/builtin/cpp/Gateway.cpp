@@ -116,6 +116,8 @@ static const nlsGateway gateway[] = {
         1, CPP_BUILTIN },
     { "__nflow_validate__", (ptrBuiltin)Nelson::NFlowGateway::nflow_validateBuiltin, 1, 2,
         CPP_BUILTIN },
+    { "__nflow_validate_library__", (ptrBuiltin)Nelson::NFlowGateway::nflow_validateLibraryBuiltin,
+        1, 2, CPP_BUILTIN },
     { "__nflow_addlibrarypath__", (ptrBuiltin)Nelson::NFlowGateway::nflow_addlibrarypathBuiltin, 1,
         1, CPP_BUILTIN },
     { "__nflow_librarypaths__", (ptrBuiltin)Nelson::NFlowGateway::nflow_librarypathsBuiltin, 1, 0,
@@ -133,6 +135,9 @@ initializeNFlowEngineModule(Nelson::Evaluator*)
     // runs from the gateway initializer, not a file-static, so the registration
     // survives dead-code elimination in a static build (WebAssembly).
     Nelson::NFlow::registerSundialsSolverBackends(&Nelson::NFlow::registerSolverBackend);
+    // External block libraries are checked against the nflow-3 library schema
+    // before they load.
+    Nelson::NFlowGateway::installLibraryManifestCheck();
     return true;
 }
 //=============================================================================
@@ -142,6 +147,7 @@ static bool
 finishNFlowEngineModule(Nelson::Evaluator*)
 {
     Nelson::NFlowGateway::clearNelsonWorkspaceBridge();
+    Nelson::NFlowGateway::removeLibraryManifestCheck();
     return true;
 }
 //=============================================================================

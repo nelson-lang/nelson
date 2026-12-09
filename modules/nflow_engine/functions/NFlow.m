@@ -270,30 +270,107 @@ classdef NFlow
       [text, label] = NFlow.validateText(model);
       schemaFile = fullfile(modulepath('nflow_engine'), 'resources', 'schema', 'nflow-3.schema.json');
       found = jsondecode(__nflow_validate__(text, fileread(schemaFile)));
+      [tf, diagnostics] = NFlow.diagnosticsOf(found);
+      if nargout == 0
+        NFlow.displayDiagnostics(label, 'nflow-3 model', diagnostics);
+      else
+        varargout{1} = tf;
+        if nargout > 1
+          varargout{2} = diagnostics;
+        end
+      end
+    end
+
+    function varargout = validateLibrary(library)
+      % NFlow.validateLibrary  Check a block library manifest against the nflow-3 format.
+      %   NFlow.validateLibrary(library)
+      %   tf = NFlow.validateLibrary(library)
+      %   [tf, diagnostics] = NFlow.validateLibrary(library)
+      %
+      %   library is a library.json file, the folder that holds it, or a
+      %   structure holding a manifest. The manifest is checked against the
+      %   nflow-3 library JSON Schema, then for what a schema cannot express:
+      %   block types unique in the library, port and pin names unique in
+      %   their block, physical pins exactly on the acausal blocks, and each
+      %   default parameter value of the kind its paramSpecs declare.
+      %   diagnostics is a struct array with fields path (a JSON pointer, ''
+      %   for the whole manifest) and message. Without an output, the
+      %   diagnostics are displayed.
+      narginchk(1, 1);
+      nargoutchk(0, 2);
+      [text, label] = NFlow.libraryText(library);
+      schemaFile = fullfile(modulepath('nflow_engine'), 'resources', 'schema', 'nflow-3.library.schema.json');
+      found = jsondecode(__nflow_validate_library__(text, fileread(schemaFile)));
+      [tf, diagnostics] = NFlow.diagnosticsOf(found);
+      if nargout == 0
+        NFlow.displayDiagnostics(label, 'nflow-3 block library', diagnostics);
+      else
+        varargout{1} = tf;
+        if nargout > 1
+          varargout{2} = diagnostics;
+        end
+      end
+    end
+
+    function [tf, diagnostics] = diagnosticsOf(found)
+      % DIAGNOSTICSOF  The findings of a validation builtin (decoded JSON) as a
+      % struct array with fields path and message, and whether there is none.
       diagnostics = struct('path', cell(0, 1), 'message', cell(0, 1));
       for k = 1:numel(found)
         f = NFlow.cellOrArrayElement(found, k);
         diagnostics(end + 1, 1) = struct('path', char(f.path), 'message', char(f.message));
       end
       tf = isempty(diagnostics);
-      if nargout == 0
-        if tf
-          fprintf('%s: valid nflow-3 model.\n', label);
-        else
-          fprintf('%s: %d problem(s).\n', label, numel(diagnostics));
-          for k = 1:numel(diagnostics)
-            where = diagnostics(k).path;
-            if isempty(where)
-              where = '/';
-            end
-            fprintf('  %s: %s\n', where, diagnostics(k).message);
-          end
+    end
+
+    function displayDiagnostics(label, what, diagnostics)
+      % DISPLAYDIAGNOSTICS  Display the result of a validation, one problem
+      % per line as path: message.
+      if isempty(diagnostics)
+        fprintf('%s: valid %s.\n', label, what);
+        return
+      end
+      fprintf('%s: %d problem(s).\n', label, numel(diagnostics));
+      for k = 1:numel(diagnostics)
+        where = diagnostics(k).path;
+        if isempty(where)
+          where = '/';
         end
-      else
-        varargout{1} = tf;
-        if nargout > 1
-          varargout{2} = diagnostics;
-        end
+        fprintf('  %s: %s\n', where, diagnostics(k).message);
+      end
+    end
+
+    function [text, label] = libraryText(library)
+      % LIBRARYTEXT  The JSON text of a library manifest for
+      % NFlow.validateLibrary, and a label for messages.
+      if isstruct(library)
+        text = jsonencode(library);
+        label = 'library';
+        return
+      end
+      if ~(ischar(library) || (isstring(library) && isscalar(library)))
+        error('Nelson:nflow_engine:validateLibrary:libraryArgument', ...
+          'library must be a library.json file, the folder that holds it, or a structure.');
+      end
+      name = char(library);
+      if isfolder(name)
+        name = fullfile(name, 'library.json');
+      end
+      if ~isfile(name)
+        error('Nelson:nflow_engine:libraryNotFound', ...
+          '''%s'' is not a library.json file nor a folder that holds one.', char(library));
+      end
+      text = NFlow.withoutByteOrderMark(fileread(name));
+      label = name;
+    end
+
+    function text = withoutByteOrderMark(text)
+      % WITHOUTBYTEORDERMARK  A UTF-8 byte order mark, decoded or not, is not
+      % part of the JSON.
+      if ~isempty(text) && double(text(1)) == 65279
+        text = text(2:end);
+      elseif numel(text) >= 3 && isequal(double(text(1:3)), [239, 187, 191])
+        text = text(4:end);
       end
     end
 
@@ -316,13 +393,7 @@ classdef NFlow
       end
       name = char(model);
       if isfile(name)
-        text = fileread(name);
-        % A UTF-8 byte order mark, decoded or not, is not part of the JSON.
-        if ~isempty(text) && double(text(1)) == 65279
-          text = text(2:end);
-        elseif numel(text) >= 3 && isequal(double(text(1:3)), [239, 187, 191])
-          text = text(4:end);
-        end
+        text = NFlow.withoutByteOrderMark(fileread(name));
         label = name;
         return
       end
