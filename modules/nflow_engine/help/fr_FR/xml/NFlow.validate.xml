@@ -44,6 +44,7 @@ diagnostics(1)]]></example_item_data>
   </examples>
   <see_also>
     <see_also_item><link linkend="${nflow_engine}nflow_model_format">nflow_model_format</link></see_also_item>
+    <see_also_item><link linkend="${nflow_engine}NFlow.validateLibrary">NFlow.validateLibrary</link></see_also_item>
     <see_also_item><link linkend="${nflow_engine}load_system">load_system</link></see_also_item>
     <see_also_item><link linkend="${nflow_engine}sim">sim</link></see_also_item>
   </see_also>

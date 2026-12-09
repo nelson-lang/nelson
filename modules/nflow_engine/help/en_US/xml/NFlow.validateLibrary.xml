@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>NFlow.validateLibrary</keyword>
+  <short_description>Check a block library manifest against the nflow-3 format.</short_description>
+  <syntax>
+    <syntax_item>NFlow.validateLibrary(library)</syntax_item>
+    <syntax_item>tf = NFlow.validateLibrary(library)</syntax_item>
+    <syntax_item>[tf, diagnostics] = NFlow.validateLibrary(library)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item><param_name>library</param_name><param_description>a <b>library.json</b> file, the folder that holds it, or a structure holding a manifest.</param_description></param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item><param_name>tf</param_name><param_description>true when the manifest is a valid nflow-3 block library.</param_description></param_output_item>
+    <param_output_item><param_name>diagnostics</param_name><param_description>a struct array with the fields <b>path</b> (a JSON pointer to the faulty value, '' for the whole manifest) and <b>message</b>. Empty for a valid manifest.</param_description></param_output_item>
+  </param_output>
+  <description>
+    <p><b>NFlow.validateLibrary</b> checks a block library manifest in two passes:</p>
+    <ul>
+      <li>the JSON Schema of the format, <b>resources/schema/nflow-3.library.schema.json</b> in the <b>nflow_engine</b> module: known keys only, their types, their allowed values. A parameter kind (<b>paramSpecs</b>) and a drawing (<b>render</b>) take one of several forms, told apart by their <b>kind</b> or their <b>type</b>: the findings are those of the form the value names;</li>
+      <li>what a schema cannot express: block types unique in the library, port names and physical pin names unique in their block, physical pins exactly on the acausal blocks, and the default value of each parameter (<b>defaultParams</b>) of the kind its <b>paramSpecs</b> declares.</li>
+    </ul>
+    <p>Without an output argument, the diagnostics are displayed, one per line, as <b>path: message</b>.</p>
+    <p>The same check runs when a library is loaded: <b>NFlow.addlibrarypath</b> and the editor do not load a library whose manifest is not valid, and say so with the warning <b>Nelson:nflow_engine:libraryIgnored</b>, which gives its first problems. Run <b>NFlow.validateLibrary</b> on it to list them all.</p>
+    <p>A structure is encoded with <b>jsonencode</b> first: an array of one element is encoded as that element, so check a file to validate a manifest exactly as it is written.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Check a library shipped with NFlow.</example_item_description>
+      <example_item_data><![CDATA[NFlow.validateLibrary([modulepath('nflow_blocks'), '/libraries/math'])]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Diagnostics of an invalid manifest.</example_item_description>
+      <example_item_data><![CDATA[f = [tempname(), '_library.json'];
+fid = fopen(f, 'wt');
+fwrite(fid, ['{"id": "user.demo", "format": "nflow-3", "blocks": [', ...
+  '{"type": "demo", "label": "Demo", "phases": ["OUTPUT", "LATER"], ', ...
+  '"paramSpecs": {"Mode": {"kind": "enum"}}}]}']);
+fclose(fid);
+NFlow.validateLibrary(f)]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${nflow_engine}nflow_library_format">nflow_library_format</link></see_also_item>
+    <see_also_item><link linkend="${nflow_engine}NFlow.addlibrarypath">NFlow.addlibrarypath</link></see_also_item>
+    <see_also_item><link linkend="${nflow_engine}NFlow.validate">NFlow.validate</link></see_also_item>
+  </see_also>
+  <history><history_item><history_version>2.0.0</history_version><history_description>initial version</history_description></history_item></history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

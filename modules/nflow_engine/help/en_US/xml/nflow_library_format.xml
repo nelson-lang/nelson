@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>nflow_library_format</keyword>
+  <short_description>The library.json block library manifest format, explained (JSON schema reference).</short_description>
+  <syntax>
+    <syntax_item>Reference: the JSON structure of a library.json manifest.</syntax_item>
+  </syntax>
+  <description>
+    <p>An NFlow block library is a folder that holds a <b>library.json</b> manifest, encoded in UTF-8, and usually a native library with the block handlers and a <b>blocks.js</b> drawing module. The manifest gives the identity of the library and one entry per block type: its geometry, its ports, its default parameters, the kind of each parameter and how the editor draws it. <b>ngen.blocklib</b> and <b>NFlow.fmi.toBlock</b> write it; the libraries shipped with NFlow are in the <b>libraries</b> folder of the <b>nflow_blocks</b> module.</p>
+    <p><b>nflow-3, the format of Nelson 2.0.0.</b> A manifest declares <code>"format": "nflow-3"</code>, and this format is frozen, like the model format. A manifest that does not conform is not loaded: <b>NFlow.addlibrarypath</b> and the editor report it with the warning <b>Nelson:nflow_engine:libraryIgnored</b>, which names the library, its manifest and its first problems, and <b>NFlow.validateLibrary</b> lists them all.</p>
+
+    <p><b>The root keys</b></p>
+    <ul>
+      <li><b>id</b> (required): the library identifier, unique among the loaded libraries. The prefix <code>builtin.</code> is reserved for the libraries shipped with NFlow; an external library with such an id is ignored.</li>
+      <li><b>format</b> (required): always <code>"nflow-3"</code>.</li>
+      <li><b>blocks</b> (required): the block types of the library (see below).</li>
+      <li><b>title</b>: the name shown in the palette (the id when absent). <b>version</b>: the version of the library, for example <code>"1.0.0"</code>.</li>
+      <li><b>comment</b>, <b>license</b> (an SPDX identifier), <b>author</b>: optional strings. <b>metadata</b>: an object recording the authoring tool (<code>"tool"</code>, <code>"author"</code>, <code>"created"</code>); other entries are allowed.</li>
+      <li><b>native</b>: the base name of the native library that holds the block handlers, next to the manifest; the platform extension is added when absent. Without it, a native library named <code>blocks</code> is looked for.</li>
+      <li><b>builtin</b>: true for the libraries shipped with NFlow. <b>renderModule</b>: <code>false</code> when the library has no <b>blocks.js</b>; the editor then draws the blocks from their <b>render</b> descriptor.</li>
+    </ul>
+    <p>The root has no other key.</p>
+
+    <p><b>A block type</b></p>
+    <ul>
+      <li><b>type</b> (required): the block type, unique in the library. It is the <b>type</b> of the blocks of a model.</li>
+      <li><b>label</b> (required): the name shown in the palette and on a new block. <b>icon</b>: the palette icon file, relative to the library folder. <b>help</b>: a one-line description.</li>
+      <li><b>phases</b>: the simulation phases of the block handler, among <code>"INIT"</code>, <code>"OUTPUT"</code>, <code>"ALGEBRAIC"</code>, <code>"AFTER_STEP"</code>, <code>"UPDATE"</code>, <code>"DERIVATIVE"</code>, <code>"ZERO_CROSSING"</code> and <code>"EVENT"</code>.</li>
+      <li><b>width</b>, <b>height</b>: the size of a new block in pixels, greater than 0 (80 when absent).</li>
+      <li><b>inputs</b>, <b>outputs</b>: the ports, in port order. Each port is an object with optional <b>x</b>, <b>y</b> (its position on the block), <b>side</b> (<code>"left"</code>, <code>"right"</code>, <code>"top"</code> or <code>"bottom"</code>), <b>name</b> (unique among the ports of that side) and <b>wireX</b>, <b>wireY</b> (the offset of the wire end).</li>
+      <li><b>acausal</b>, <b>domain</b>, <b>physicalPins</b>: a physical component has <code>"acausal": true</code>, its <b>domain</b> (<code>"electrical"</code>, <code>"thermal"</code>, <code>"translational"</code>, <code>"rotational"</code> or <code>"planar"</code>) and its pins, each an object with a <b>name</b> (required, unique in the block, the name a model writes as <code>"blockId.pinName"</code> in its <b>physicalWires</b>), and optionally its <b>domain</b>, <b>side</b>, <b>x</b> and <b>y</b>. Only an acausal block has pins, and an acausal block has at least one.</li>
+      <li><b>defaultParams</b>: the parameters of a new block and their default values.</li>
+      <li><b>paramSpecs</b>: the kind of each declared parameter (see below).</li>
+      <li><b>render</b>: how the editor draws the block when the library has no drawing for it (see below).</li>
+      <li><b>fmiVersion</b>, <b>parameters</b>, <b>parameterDefaults</b>: written by <b>NFlow.fmi.toBlock</b> for a block that runs an FMU: the FMI version, the FMU parameter names and their start values.</li>
+    </ul>
+    <p>A block type has no other key.</p>
+
+    <p><b>Parameter kinds (paramSpecs)</b></p>
+    <p><b>paramSpecs</b> maps a parameter name to its kind, an object told apart by <b>kind</b>. <b>NFlow.validate</b> checks the parameters of the blocks of a model against these kinds, and the default value of a parameter in <b>defaultParams</b> must be of its kind too.</p>
+    <ul>
+      <li><code>{"kind": "expression"}</code>: a number, an array or an expression text.</li>
+      <li><code>{"kind": "boolean"}</code>: a checkbox: true or false, 1 or 0, or the text <code>'on'</code> or <code>'off'</code>.</li>
+      <li><code>{"kind": "string"}</code>: a text; with <code>"allowNumber": true</code>, a number is accepted too (the number of inputs of <b>Sum</b> and <b>Product</b>).</li>
+      <li><code>{"kind": "enum", "values": [...]}</code>: one of the listed texts (at least one); with <code>"caseInsensitive": true</code>, compared without case.</li>
+    </ul>
+
+    <p><b>Drawing (render)</b></p>
+    <p><b>render</b> is an object told apart by <b>type</b>. Every form accepts the colors <b>backgroundColor</b>, <b>borderColor</b> and <b>textColor</b>.</p>
+    <ul>
+      <li><code>"image"</code>: an image file, <b>src</b> (required, relative to the library folder), with <b>svgMode</b> (<code>"element"</code> or <code>"inline"</code>), <b>preserveAspectRatio</b>, <b>bodyClass</b>, <b>x</b>, <b>y</b>, <b>width</b>, <b>height</b> and <b>defaultParams</b>.</li>
+      <li><code>"math"</code>: a formula in TeX notation, <b>formula</b>, with <b>textSize</b> (a number of pixels or a CSS size), <b>transferVariable</b> (<code>"s"</code> or <code>"z"</code> for a transfer function drawn from its num and den), <b>bodyClass</b>, <b>mathGroupClass</b>, <b>useRectElement</b>, <b>width</b>, <b>height</b> and <b>defaultParams</b>.</li>
+      <li><code>"plot"</code>: a plot outline, <b>path</b> (required, SVG path data where <code>{axisX}</code>, <code>{axisY}</code>, <code>{axisTop}</code> and <code>{axisRight}</code> are the plot area bounds).</li>
+      <li><code>"toggle"</code>: a two-position switch, with <b>trackWidth</b>, <b>trackHeight</b>, <b>knobRadius</b>, <b>bodyClass</b>, <b>trackClass</b>, <b>knobClass</b>, <b>labelClass</b> and <b>defaultParams</b>.</li>
+      <li><code>"comment"</code>: a text annotation of the canvas, with <b>bodyClass</b>.</li>
+      <li><code>"label"</code>: a text, <b>text</b> (required), drawn on the block.</li>
+    </ul>
+
+    <p><b>Schema.</b> The format is defined by a JSON Schema, <b>resources/schema/nflow-3.library.schema.json</b> in the <b>nflow_engine</b> module. <b>NFlow.validateLibrary</b> checks a manifest against it and against the rules above that a schema cannot express, and reports each problem with a JSON pointer.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>json</example_item_type>
+      <example_item_description>A library with one block type: a gain with an expression parameter and a choice parameter, drawn as a formula.</example_item_description>
+      <example_item_data><![CDATA[{
+  "id": "user.demo",
+  "title": "Demo",
+  "version": "1.0.0",
+  "format": "nflow-3",
+  "native": "demo",
+  "blocks": [
+    {
+      "type": "demoGain",
+      "label": "Demo Gain",
+      "phases": ["OUTPUT"],
+      "width": 80,
+      "height": 60,
+      "inputs": [{ "x": 0, "y": 30, "side": "left" }],
+      "outputs": [{ "x": 80, "y": 30, "side": "right" }],
+      "defaultParams": { "Gain": 1, "Mode": "linear" },
+      "paramSpecs": {
+        "Gain": { "kind": "expression" },
+        "Mode": { "kind": "enum", "values": ["linear", "square"] }
+      },
+      "render": { "type": "math", "formula": "K" }
+    }
+  ]
+}]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Check every library shipped with NFlow.</example_item_description>
+      <example_item_data><![CDATA[root = [modulepath('nflow_blocks'), '/libraries'];
+d = dir(root);
+for k = 1:numel(d)
+  if d(k).isdir && isfile([root, '/', d(k).name, '/library.json'])
+    NFlow.validateLibrary([root, '/', d(k).name]);
+  end
+end]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${nflow_engine}NFlow.validateLibrary">NFlow.validateLibrary</link></see_also_item>
+    <see_also_item><link linkend="${nflow_engine}NFlow.addlibrarypath">NFlow.addlibrarypath</link></see_also_item>
+    <see_also_item><link linkend="${nflow_engine}nflow_model_format">nflow_model_format</link></see_also_item>
+  </see_also>
+  <history><history_item><history_version>2.0.0</history_version><history_description>initial version</history_description></history_item></history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

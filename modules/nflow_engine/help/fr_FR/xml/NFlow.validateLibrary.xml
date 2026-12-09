@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>NFlow.validateLibrary</keyword>
+  <short_description>Vérifie un manifeste de bibliothèque de blocs par rapport au format nflow-3.</short_description>
+  <syntax>
+    <syntax_item>NFlow.validateLibrary(library)</syntax_item>
+    <syntax_item>tf = NFlow.validateLibrary(library)</syntax_item>
+    <syntax_item>[tf, diagnostics] = NFlow.validateLibrary(library)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item><param_name>library</param_name><param_description>un fichier <b>library.json</b>, le dossier qui le contient, ou une structure qui contient un manifeste.</param_description></param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item><param_name>tf</param_name><param_description>vrai quand le manifeste est une bibliothèque de blocs nflow-3 valide.</param_description></param_output_item>
+    <param_output_item><param_name>diagnostics</param_name><param_description>un tableau de structures aux champs <b>path</b> (un pointeur JSON vers la valeur fautive, '' pour le manifeste entier) et <b>message</b>. Vide pour un manifeste valide.</param_description></param_output_item>
+  </param_output>
+  <description>
+    <p><b>NFlow.validateLibrary</b> vérifie un manifeste de bibliothèque de blocs en deux passes :</p>
+    <ul>
+      <li>le JSON Schema du format, <b>resources/schema/nflow-3.library.schema.json</b> dans le module <b>nflow_engine</b> : seulement des clés connues, leurs types, leurs valeurs permises. Un genre de paramètre (<b>paramSpecs</b>) et un dessin (<b>render</b>) prennent l'une de plusieurs formes, distinguées par leur <b>kind</b> ou leur <b>type</b> : les diagnostics sont ceux de la forme que la valeur nomme ;</li>
+      <li>ce qu'un schéma ne sait pas exprimer : types de blocs uniques dans la bibliothèque, noms de ports et de broches physiques uniques dans leur bloc, broches physiques présentes exactement sur les blocs acausaux, et valeur par défaut de chaque paramètre (<b>defaultParams</b>) du genre que déclare son <b>paramSpecs</b>.</li>
+    </ul>
+    <p>Sans argument de sortie, les diagnostics sont affichés, un par ligne, sous la forme <b>chemin: message</b>.</p>
+    <p>La même vérification a lieu au chargement d'une bibliothèque : <b>NFlow.addlibrarypath</b> et l'éditeur ne chargent pas une bibliothèque dont le manifeste n'est pas valide, et le signalent par l'avertissement <b>Nelson:nflow_engine:libraryIgnored</b>, qui en donne les premiers problèmes. <b>NFlow.validateLibrary</b> les liste tous.</p>
+    <p>Une structure est d'abord encodée avec <b>jsonencode</b> : un tableau d'un seul élément est encodé comme cet élément ; vérifiez donc un fichier pour valider un manifeste exactement tel qu'il est écrit.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Vérifier une bibliothèque livrée avec NFlow.</example_item_description>
+      <example_item_data><![CDATA[NFlow.validateLibrary([modulepath('nflow_blocks'), '/libraries/math'])]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Diagnostics d'un manifeste invalide.</example_item_description>
+      <example_item_data><![CDATA[f = [tempname(), '_library.json'];
+fid = fopen(f, 'wt');
+fwrite(fid, ['{"id": "user.demo", "format": "nflow-3", "blocks": [', ...
+  '{"type": "demo", "label": "Demo", "phases": ["OUTPUT", "LATER"], ', ...
+  '"paramSpecs": {"Mode": {"kind": "enum"}}}]}']);
+fclose(fid);
+NFlow.validateLibrary(f)]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${nflow_engine}nflow_library_format">nflow_library_format</link></see_also_item>
+    <see_also_item><link linkend="${nflow_engine}NFlow.addlibrarypath">NFlow.addlibrarypath</link></see_also_item>
+    <see_also_item><link linkend="${nflow_engine}NFlow.validate">NFlow.validate</link></see_also_item>
+  </see_also>
+  <history><history_item><history_version>2.0.0</history_version><history_description>version initiale</history_description></history_item></history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

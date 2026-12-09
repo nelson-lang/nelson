@@ -16,7 +16,7 @@
   </param_output>
   <description>
     <p><b>NFlow.addlibrarypath</b> ajoute <b>folder</b> aux répertoires de recherche de bibliothèques de blocs nflow et le parcourt. Chaque sous-dossier contenant un <b>library.json</b> à côté de sa bibliothèque native est chargé, de sorte que ses blocs deviennent disponibles pour <b>sim</b>, la génération de code et l'éditeur sans redémarrer Nelson.</p>
-    <p>Un <b>library.json</b> doit déclarer <code>"format": "nflow-3"</code> (<b>ngen.blocklib</b> l'écrit). Une bibliothèque écrite pour un autre format de manifeste n'est pas chargée, et <b>NFlow.addlibrarypath</b> émet un avertissement (<b>Nelson:nflow_engine:libraryIgnored</b>) qui en donne la raison.</p>
+    <p>Un <b>library.json</b> doit déclarer <code>"format": "nflow-3"</code> (<b>ngen.blocklib</b> l'écrit) et être conforme au format de bibliothèque nflow-3 (voir <link linkend="${nflow_engine}nflow_library_format">nflow_library_format</link>). Une bibliothèque écrite pour un autre format de manifeste, un manifeste non conforme, ou qui n'est pas du JSON, n'est pas chargé, et <b>NFlow.addlibrarypath</b> émet un avertissement (<b>Nelson:nflow_engine:libraryIgnored</b>) qui en donne la raison : pour un manifeste non conforme, ses premiers problèmes, chacun sous la forme d'un pointeur JSON et d'un message. <b>NFlow.validateLibrary</b> les liste tous.</p>
     <p>Ajouter un répertoire déjà enregistré n'a aucun effet. Une erreur est levée lorsque <b>folder</b> n'existe pas.</p>
   </description>
   <used_function />
@@ -32,6 +32,8 @@ NFlow.librarypaths()]]></example_item_data>
   </examples>
   <see_also>
     <see_also_item><link linkend="${nflow_engine}NFlow.librarypaths">NFlow.librarypaths</link></see_also_item>
+    <see_also_item><link linkend="${nflow_engine}NFlow.validateLibrary">NFlow.validateLibrary</link></see_also_item>
+    <see_also_item><link linkend="${nflow_engine}nflow_library_format">nflow_library_format</link></see_also_item>
     <see_also_item><link linkend="${nflow_engine}NFlow.rmlibrarypath">NFlow.rmlibrarypath</link></see_also_item>
     <see_also_item><link linkend="${nflow_engine}sim">sim</link></see_also_item>
   </see_also>

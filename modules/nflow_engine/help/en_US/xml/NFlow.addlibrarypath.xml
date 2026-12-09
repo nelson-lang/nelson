@@ -16,7 +16,7 @@
   </param_output>
   <description>
     <p><b>NFlow.addlibrarypath</b> adds <b>folder</b> to the nflow block library search paths and scans it. Every sub-folder that holds a <b>library.json</b> next to its native library is loaded, so its blocks become available to <b>sim</b>, code generation and the editor without restarting Nelson.</p>
-    <p>A <b>library.json</b> must declare <code>"format": "nflow-3"</code> (<b>ngen.blocklib</b> writes it). A library written for another manifest format is not loaded, and <b>NFlow.addlibrarypath</b> raises a warning (<b>Nelson:nflow_engine:libraryIgnored</b>) that gives the reason.</p>
+    <p>A <b>library.json</b> must declare <code>"format": "nflow-3"</code> (<b>ngen.blocklib</b> writes it) and conform to the nflow-3 library format (see <link linkend="${nflow_engine}nflow_library_format">nflow_library_format</link>). A library written for another manifest format, a manifest that does not conform, or one that is not JSON is not loaded, and <b>NFlow.addlibrarypath</b> raises a warning (<b>Nelson:nflow_engine:libraryIgnored</b>) that gives the reason: for a manifest that does not conform, its first problems, each as a JSON pointer and a message. <b>NFlow.validateLibrary</b> lists them all.</p>
     <p>Adding a folder that is already registered has no effect. An error is raised when <b>folder</b> does not exist.</p>
   </description>
   <used_function />
@@ -32,6 +32,8 @@ NFlow.librarypaths()]]></example_item_data>
   </examples>
   <see_also>
     <see_also_item><link linkend="${nflow_engine}NFlow.librarypaths">NFlow.librarypaths</link></see_also_item>
+    <see_also_item><link linkend="${nflow_engine}NFlow.validateLibrary">NFlow.validateLibrary</link></see_also_item>
+    <see_also_item><link linkend="${nflow_engine}nflow_library_format">nflow_library_format</link></see_also_item>
     <see_also_item><link linkend="${nflow_engine}NFlow.rmlibrarypath">NFlow.rmlibrarypath</link></see_also_item>
     <see_also_item><link linkend="${nflow_engine}sim">sim</link></see_also_item>
   </see_also>
