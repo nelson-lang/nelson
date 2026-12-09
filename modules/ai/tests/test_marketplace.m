@@ -7,6 +7,10 @@
 % SPDX-License-Identifier: LGPL-3.0-or-later
 % LICENCE_BLOCK_END
 %=============================================================================
+% <--SEQUENTIAL TEST REQUIRED-->
+%=============================================================================
+% install and remove write prefdir()/assistant/skills, which other tests read.
+%=============================================================================
 asserts.isequal(nargin('nelson.ai.marketplace.install'), 1);
 asserts.isequal(nargin('nelson.ai.marketplace.remove'), 1);
 asserts.isequal(nargout('nelson.ai.marketplace.installed'), 1);

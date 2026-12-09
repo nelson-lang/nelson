@@ -59,7 +59,9 @@ for k = 1:2
   frame = getframe(f);
   cdata = frame.cdata;
   scale = size(cdata, 2) / 560;
-  plotBox = cdata(:, :, 1) > 200 & cdata(:, :, 2) < 60 & cdata(:, :, 3) < 60;
+  % a red pixel blended with an antialiased axis line (about [200 8 8]) still belongs
+  % to the plot box
+  plotBox = cdata(:, :, 1) > 150 & cdata(:, :, 2) < 60 & cdata(:, :, 3) < 60;
   [rows, cols] = find(plotBox);
   drawn = [(min(cols) - 1) / scale + 1, (size(cdata, 1) - max(rows)) / scale + 1, ...
     (max(cols) - min(cols) + 1) / scale, (max(rows) - min(rows) + 1) / scale];
@@ -68,7 +70,7 @@ for k = 1:2
   axesFrame = getframe(ax);
   frameSize = [size(axesFrame.cdata, 2), size(axesFrame.cdata, 1)];
   assert_istrue(all(abs(frameSize - ax.InnerPosition(3:4) * scale) <= 1.5));
-  inFrame = axesFrame.cdata(:, :, 1) > 200 & axesFrame.cdata(:, :, 2) < 60 & axesFrame.cdata(:, :, 3) < 60;
+  inFrame = axesFrame.cdata(:, :, 1) > 150 & axesFrame.cdata(:, :, 2) < 60 & axesFrame.cdata(:, :, 3) < 60;
   assert_istrue(sum(inFrame(:)) > 0.95 * numel(inFrame));
   close(f);
 end
