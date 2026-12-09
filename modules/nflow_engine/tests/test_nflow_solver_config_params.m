@@ -13,7 +13,8 @@
 % get_param (SolverType, FixedStep, MaxStep, MinStep, InitialStep, RelTol,
 % AbsTol, ZeroCrossControl, StartTime, StopTime), set_param(m, 'Solver',
 % 'ode23') runs, 'ode15s' runs as BDF with a 'solverSubstituted' warning, and
-% code generation refuses the simulation-only solvers explicitly.
+% code generation refuses the simulation-only solvers explicitly and lowers
+% the others (ode2 to ode5, ode8, ode1be, ode23, ode45).
 %=============================================================================
 bdclose('all');
 new_system('slvcfg');
@@ -105,12 +106,13 @@ asserts.istrue(abs(outOpt.ycfg(end) - exp(-1)) < 1e-4);
 outDisc = sim('slvcfg', 'Solver', 'discrete');
 asserts.isequal(numel(outDisc.ycfg), 11);
 %=============================================================================
-% Code generation: ode2/ode3/ode5/ode23 have no lowering (explicit error),
-% a CVODES substitute keeps the variable-step rejection, ode8 generates as
-% ode45 with a 'solverSubstituted' warning.
+% Code generation: the implicit variable-step ode23s / ode23t / ode23tb have
+% no lowering (explicit error), a CVODES substitute keeps the variable-step
+% rejection, and ode2 / ode3 / ode5 / ode8 / ode1be / ode23 generate without
+% any warning (their own stepper, not a substitute).
 model = [tempname(), '.nflow'];
 [~, modelstem] = fileparts(model);
-for s = {'ode2', 'ode3', 'ode5', 'ode23'}
+for s = {'ode23s', 'ode23t', 'ode23tb'}
   set_param('slvcfg', 'Solver', s{1});
   save_system('slvcfg', model);
   msg = '';
@@ -131,23 +133,23 @@ catch e
   msg = e.message;
 end
 asserts.istrue(contains(msg, 'variable-step solver ''ode15s'''));
-% A generatable model (Integrator -> Scope) under 'ode8'.
-json = ['{"version":"1.0.0","format":"nflow-3","name":"SolverSubst",', ...
-  '"solver":"ode8","sampleTime":0.1,"runtime":1.0,"blocks":[', ...
-  '{"id":"ig","type":"Integrator","x":100,"y":100,"rotation":0,', ...
-  '"inputs":1,"outputs":1,"params":{"InitialCondition":1}},', ...
-  '{"id":"sc","type":"Scope","x":300,"y":100,"rotation":0,"params":{}}],', ...
-  '"connections":[{"from":"ig","fromPort":0,"to":"sc","toPort":0}]}'];
-fid = fopen(model, 'wt');
-fwrite(fid, json);
-fclose(fid);
-lastwarn('');
-nflow_codegenerate(model, tempdir(), false, 'C');
-[wmsg, wid] = lastwarn();
-asserts.isequal(wid, 'Nelson:nflow:codegenWarning');
-asserts.istrue(contains(wmsg, '''ode8'''));
-asserts.istrue(contains(wmsg, '''ode45'''));
-asserts.istrue(isfile([tempdir(), modelstem, filesep, 'model.c']));
+% A generatable model (Integrator -> Scope) under each lowered method.
+for s = {'ode2', 'ode3', 'ode5', 'ode8', 'ode1be', 'ode23'}
+  json = ['{"version":"1.0.0","format":"nflow-3","name":"SolverLowered",', ...
+    '"solver":"', s{1}, '","sampleTime":0.1,"runtime":1.0,"blocks":[', ...
+    '{"id":"ig","type":"Integrator","x":100,"y":100,"rotation":0,', ...
+    '"inputs":1,"outputs":1,"params":{"InitialCondition":1}},', ...
+    '{"id":"sc","type":"Scope","x":300,"y":100,"rotation":0,"params":{}}],', ...
+    '"connections":[{"from":"ig","fromPort":0,"to":"sc","toPort":0}]}'];
+  fid = fopen(model, 'wt');
+  fwrite(fid, json);
+  fclose(fid);
+  lastwarn('');
+  nflow_codegenerate(model, tempdir(), false, 'C');
+  [~, wid] = lastwarn();
+  asserts.isequal(wid, '');
+  asserts.istrue(isfile([tempdir(), modelstem, filesep, 'model.c']));
+end
 rmfile(model);
 %=============================================================================
 bdclose('all');
