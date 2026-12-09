@@ -1006,7 +1006,8 @@ generateRust(const json& sourceDiagram, const CodegenOptions& opts)
     }
     // ode45 selects the embedded adaptive Dormand-Prince 5(4) stepper instead of
     // the fixed 4-stage RK4; both share the same nflow_rhs and packed state.
-    const bool isOde45 = (solverName == "ode45");
+    // ode23 (Bogacki-Shampine 3(2)) shares the embedded adaptive stepper.
+    const bool isOde45 = (solverName == "ode45" || solverName == "ode23");
     double ode45RelTol = 1e-6;
     double ode45AbsTol = 1e-8;
     double ode45MaxStep = 0.0; // 0 = unbounded (capped only by the communication step)
@@ -1051,7 +1052,11 @@ generateRust(const json& sourceDiagram, const CodegenOptions& opts)
     std::unordered_map<std::string, size_t> rk4IndexById;
     std::unordered_map<std::string, json> rk4ParamsById;
     int rk4NX = 0;
-    const bool rk4Requested = (solverName == "ode4" || isOde45);
+    // ode2 / ode3 / ode5 / ode8: the generic explicit stepper of the simulator's
+    // Butcher tableau, on the same packed state and seams as ode4.
+    const bool isGenericRk = (solverName == "ode2" || solverName == "ode3"
+        || solverName == "ode5" || solverName == "ode8" || solverName == "ode1be");
+    const bool rk4Requested = (solverName == "ode4" || isOde45 || isGenericRk);
     std::string rk4DowngradeReason;
     // A demotion is a real loss of the requested sub-stepping only when some
     // continuous state that would have been RK4-integrated is now advanced by
@@ -1855,6 +1860,8 @@ generateRust(const json& sourceDiagram, const CodegenOptions& opts)
         solverSpec.lines = &lines;
         solverSpec.stateCount = N;
         solverSpec.dtLiteral = rf(dtVal);
+        solverSpec.method
+            = (isGenericRk || solverName == "ode23") ? solverName : std::string("ode4");
         solverSpec.rtolLiteral = rf(ode45RelTol);
         solverSpec.atolLiteral = rf(ode45AbsTol);
         solverSpec.hmaxLiteral = rf(ode45MaxStep);

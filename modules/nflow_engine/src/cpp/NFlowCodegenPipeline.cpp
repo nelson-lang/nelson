@@ -493,18 +493,20 @@ runCodegenPipeline(const CodegenPipelineRequest& request, const CodegenPipelineH
             d.detail = requested;
             return fail(std::move(d));
         }
-        // ode2 / ode3 / ode5 / ode23 run in the simulation only: the generators
-        // implement ode1 (fused Euler), ode4 (global RK4) and ode45 (embedded
-        // Dormand-Prince). Generating another scheme would not be this model.
-        if (solverName == "ode2" || solverName == "ode3" || solverName == "ode5"
-            || solverName == "ode23") {
+        // The implicit variable-step solvers run in the simulation only: the
+        // generators implement ode1 (fused Euler), the explicit fixed-step ode2
+        // to ode5 and ode8, the implicit ode1be (embedded Newton), and the
+        // embedded pairs ode23 / ode45. Generating another scheme would not be
+        // this model.
+        if (solverName == "ode23s" || solverName == "ode23t" || solverName == "ode23tb") {
             CodegenDiagnostic d = makeError("solverNoLowering");
             d.detail = requested;
             d.message = "the solver '" + requested
                 + "' has no code generation lowering: the generated code implements 'ode1' "
-                  "(forward Euler), 'ode4' (RK4) and 'ode45' (Dormand-Prince 5(4)) only, and "
-                  "another scheme would differ from the simulation. Select one of these "
-                  "solvers, or simulate this model.";
+                  "(forward Euler), 'ode2' to 'ode5' and 'ode8' (explicit Runge-Kutta), "
+                  "'ode1be' (backward Euler), 'ode23' and 'ode45' (embedded Runge-Kutta pairs) "
+                  "only, and another scheme would differ from the simulation. Select one of "
+                  "these solvers, or simulate this model.";
             return fail(std::move(d));
         }
         diagram["solver"] = solverName;

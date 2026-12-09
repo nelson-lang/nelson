@@ -1059,7 +1059,8 @@ generateC(const json& sourceDiagram, const CodegenOptions& opts)
     }
     // ode45 selects the embedded adaptive Dormand-Prince 5(4) stepper instead of
     // the fixed 4-stage RK4; both share the same nflow_rhs and packed state.
-    const bool isOde45 = (solverName == "ode45");
+    // ode23 (Bogacki-Shampine 3(2)) shares the embedded adaptive stepper.
+    const bool isOde45 = (solverName == "ode45" || solverName == "ode23");
     // Adaptive tolerances / step ceiling, mirroring DormandPrinceBackend's
     // defaults (relTol 1e-6, absTol 1e-8, maxStep unbounded). Read from the same
     // diagram fields the simulator and the GUI solver-tolerance inputs use.
@@ -1099,7 +1100,11 @@ generateC(const json& sourceDiagram, const CodegenOptions& opts)
     std::unordered_map<std::string, size_t> rk4IndexById; // sanitized id -> layout index
     std::unordered_map<std::string, json> rk4ParamsById; // stable params storage for args
     int rk4NX = 0;
-    const bool rk4Requested = (solverName == "ode4" || isOde45);
+    // ode2 / ode3 / ode5 / ode8: the generic explicit stepper of the simulator's
+    // Butcher tableau, on the same packed state and seams as ode4.
+    const bool isGenericRk = (solverName == "ode2" || solverName == "ode3"
+        || solverName == "ode5" || solverName == "ode8" || solverName == "ode1be");
+    const bool rk4Requested = (solverName == "ode4" || isOde45 || isGenericRk);
     std::string rk4DowngradeReason;
     // A demotion is a real loss of the requested sub-stepping only when some
     // continuous state that would have been RK4-integrated is now advanced by
@@ -1922,6 +1927,8 @@ generateC(const json& sourceDiagram, const CodegenOptions& opts)
         solverSpec.lines = &lines;
         solverSpec.stateCount = N;
         solverSpec.dtLiteral = ns(dtVal);
+        solverSpec.method
+            = (isGenericRk || solverName == "ode23") ? solverName : std::string("ode4");
         solverSpec.rtolLiteral = ns(ode45RelTol);
         solverSpec.atolLiteral = ns(ode45AbsTol);
         solverSpec.hmaxLiteral = ns(ode45MaxStep);

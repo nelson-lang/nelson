@@ -25,6 +25,10 @@ struct SolverEmitSpec
     std::vector<std::string>* lines = nullptr;
     std::string stateCount; // packed state count, decimal text
     std::string dtLiteral; // formatted model step
+    // Fixed-step explicit method of emitRk4Stepper: "ode4" (classical RK4), or
+    // "ode2", "ode3", "ode5", "ode8", emitted from the simulator's Butcher
+    // tableau (fixedStepExplicitTableau) with the same stage arithmetic.
+    std::string method = "ode4";
     // ode45 only:
     std::string rtolLiteral;
     std::string atolLiteral;
