@@ -45,8 +45,13 @@ target_include_directories(nelson_desktop_shell_tests
 include("${REPOSITORY_DIR}/CMake/NelsonVersionHeaderForTests.cmake")
 nelson_tests_version_header(nelson_desktop_shell_tests "${REPOSITORY_DIR}")
 
+# The gui sources are compiled into the test executable (no nlsGui DLL):
+# NLSGUI_EXPORTS makes NLSGUI_IMPEXP a local definition instead of a DLL
+# import (NelsonApplication, TR).
 target_compile_definitions(nelson_desktop_shell_tests
-  PRIVATE "NELSON_TEST_REPOSITORY_DIR=\"${REPOSITORY_DIR}\""
+  PRIVATE
+    "NELSON_TEST_REPOSITORY_DIR=\"${REPOSITORY_DIR}\""
+    NLSGUI_EXPORTS
 )
 
 target_link_libraries(nelson_desktop_shell_tests
