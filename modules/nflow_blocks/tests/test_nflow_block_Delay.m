@@ -8,6 +8,8 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 % <--ENGLISH IMPOSED-->
+% <--WEIGHT 64-->
+% <--TIMEOUT 600-->
 %=============================================================================
 % Delay: the default behaviour, the initial condition (scalar and per
 % element), each external reset mode, the enable port, the delay length and
