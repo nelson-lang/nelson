@@ -11,8 +11,8 @@
 // engine table (nflow_engine/src/include/NFlowSolverNames.hpp), checked by
 // solver-names.spec.ts against the C++ source. Each accepted name maps to the
 // NFlow solver that runs it (its canonical name). A de facto standard name
-// either names the same method (ode1..ode5, ode23, ode45, FixedStepDiscrete)
-// or is substituted by the closest implemented one; the engine then reports a
+// either names the same method (ode1..ode5, ode8, ode1be, ode23, ode45,
+// ode23s, ode23t, ode23tb, FixedStepDiscrete) or is substituted by the closest implemented one; the engine then reports a
 // 'solverSubstituted' warning. The solver type is the type of the requested
 // name, as the de facto standard defines it.
 //=============================================================================
@@ -47,14 +47,20 @@ export const SOLVER_NAME_TABLE: readonly SolverNameEntry[] = [
   { name: 'idas', canonical: 'idas', fixedStep: false, substituted: false },
   // De facto standard names.
   { name: 'FixedStepDiscrete', canonical: 'discrete', fixedStep: true, substituted: false },
-  { name: 'VariableStepDiscrete', canonical: 'discrete', fixedStep: false, substituted: true },
-  { name: 'ode8', canonical: 'ode45', fixedStep: true, substituted: true },
-  { name: 'ode14x', canonical: 'ode45', fixedStep: true, substituted: true },
+  {
+    name: 'VariableStepDiscrete',
+    canonical: 'VariableStepDiscrete',
+    fixedStep: false,
+    substituted: false,
+  },
+  { name: 'ode8', canonical: 'ode8', fixedStep: true, substituted: false },
+  { name: 'ode1be', canonical: 'ode1be', fixedStep: true, substituted: false },
+  { name: 'ode14x', canonical: 'ode1be', fixedStep: true, substituted: true },
   { name: 'ode113', canonical: 'cvodesAdams', fixedStep: false, substituted: true },
   { name: 'ode15s', canonical: 'cvodesBdf', fixedStep: false, substituted: true },
-  { name: 'ode23s', canonical: 'cvodesBdf', fixedStep: false, substituted: true },
-  { name: 'ode23tb', canonical: 'cvodesBdf', fixedStep: false, substituted: true },
-  { name: 'ode23t', canonical: 'idas', fixedStep: false, substituted: true },
+  { name: 'ode23s', canonical: 'ode23s', fixedStep: false, substituted: false },
+  { name: 'ode23tb', canonical: 'ode23tb', fixedStep: false, substituted: false },
+  { name: 'ode23t', canonical: 'ode23t', fixedStep: false, substituted: false },
   { name: 'daessc', canonical: 'idas', fixedStep: false, substituted: true },
 ];
 //=============================================================================
@@ -93,10 +99,10 @@ export function isKnownSolverName(name: string): boolean {
 //=============================================================================
 // Canonical-name predicates (apply them to normalizeSolverName's result).
 export function isNativeFixedStepSolver(canonical: string): boolean {
-  return ['ode1', 'ode2', 'ode3', 'ode4', 'ode5'].includes(canonical);
+  return ['ode1', 'ode2', 'ode3', 'ode4', 'ode5', 'ode8', 'ode1be'].includes(canonical);
 }
 export function isNativeVariableStepSolver(canonical: string): boolean {
-  return canonical === 'ode23' || canonical === 'ode45';
+  return ['ode23', 'ode45', 'ode23s', 'ode23t', 'ode23tb'].includes(canonical);
 }
 export function isCvodesSolver(canonical: string): boolean {
   return ['variableStiff', 'variableNonstiff', 'cvodesBdf', 'cvodesAdams'].includes(canonical);
@@ -124,9 +130,26 @@ export function solverTypeName(name: string): 'Fixed-step' | 'Variable-step' {
 }
 //=============================================================================
 /**
- * Variable-step settings the editor keeps as extra root fields (round-tripped
- * on save) and forwards to a run: MinStep, InitialStep, ZeroCrossControl.
+ * Solver settings the editor keeps as extra root fields (round-tripped on
+ * save) and forwards to a run: MinStep, InitialStep, ZeroCrossControl, and the
+ * configuration table of the engine (NFlowSolverConfig.hpp): MaxOrder,
+ * SolverJacobianMethodControl, the zero-crossing and MinStep limits,
+ * EnableFixedStepZeroCrossing, OutputOption, OutputTimes and Refine.
  */
-export const SOLVER_EXTRA_ROOT_KEYS = ['minStep', 'initialStep', 'zeroCrossControl'] as const;
+export const SOLVER_EXTRA_ROOT_KEYS = [
+  'minStep',
+  'initialStep',
+  'zeroCrossControl',
+  'maxOrder',
+  'solverJacobianMethodControl',
+  'maxConsecutiveZCs',
+  'consecutiveZCsStepRelTol',
+  'maxConsecutiveZCsMsg',
+  'maxConsecutiveMinStep',
+  'enableFixedStepZeroCrossing',
+  'outputOption',
+  'outputTimes',
+  'refine',
+] as const;
 export const ZERO_CROSS_CONTROL_VALUES = ['UseLocalSettings', 'EnableAll', 'DisableAll'] as const;
 //=============================================================================

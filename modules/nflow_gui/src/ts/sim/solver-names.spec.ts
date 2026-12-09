@@ -58,21 +58,22 @@ describe('solver names: TS mirror of the engine table', () => {
   test('the de facto standard names are accepted and normalized', () => {
     const expected: Record<string, string> = {
       FixedStepDiscrete: 'discrete',
-      VariableStepDiscrete: 'discrete',
+      VariableStepDiscrete: 'VariableStepDiscrete',
       ode1: 'ode1',
       ode2: 'ode2',
       ode3: 'ode3',
       ode4: 'ode4',
       ode5: 'ode5',
-      ode8: 'ode45',
-      ode14x: 'ode45',
+      ode8: 'ode8',
+      ode1be: 'ode1be',
+      ode14x: 'ode1be',
       ode45: 'ode45',
       ode23: 'ode23',
       ode113: 'cvodesAdams',
       ode15s: 'cvodesBdf',
-      ode23s: 'cvodesBdf',
-      ode23t: 'idas',
-      ode23tb: 'cvodesBdf',
+      ode23s: 'ode23s',
+      ode23t: 'ode23t',
+      ode23tb: 'ode23tb',
       daessc: 'idas',
     };
     for (const [name, canonical] of Object.entries(expected)) {
@@ -104,18 +105,11 @@ describe('solver names: TS mirror of the engine table', () => {
   });
 
   test('substitutions are flagged, same-method aliases are not', () => {
-    for (const name of [
-      'ode113',
-      'ode15s',
-      'ode23s',
-      'ode23tb',
-      'ode23t',
-      'daessc',
-      'ode8',
-      'ode14x',
-      'VariableStepDiscrete',
-    ]) {
+    for (const name of ['ode113', 'ode15s', 'daessc', 'ode14x']) {
       expect(resolveSolverName(name).substituted).toBe(true);
+    }
+    for (const name of ['ode8', 'ode1be', 'ode23s', 'ode23t', 'ode23tb', 'VariableStepDiscrete']) {
+      expect(resolveSolverName(name).substituted).toBe(false);
     }
     expect(resolveSolverName('FixedStepDiscrete').substituted).toBe(false);
     expect(resolveSolverName('ode23').substituted).toBe(false);
@@ -135,9 +129,13 @@ describe('solver names: TS mirror of the engine table', () => {
     expect(solverUsesTolerances('ode23')).toBe(true);
     expect(solverUsesTolerances('ode15s')).toBe(true);
     expect(solverUsesTolerances('idas')).toBe(true);
-    expect(solverUsesTolerances('ode8')).toBe(true); // runs as ode45
+    expect(solverUsesTolerances('ode8')).toBe(false); // a fixed-step method
+    expect(solverUsesTolerances('ode1be')).toBe(false);
+    expect(solverUsesTolerances('ode23s')).toBe(true);
+    expect(solverUsesTolerances('ode23t')).toBe(true);
+    expect(solverUsesTolerances('ode23tb')).toBe(true);
     expect(solverUsesTolerances('ode5')).toBe(false);
-    expect(solverUsesTolerances('VariableStepDiscrete')).toBe(false); // runs as discrete
+    expect(solverUsesTolerances('VariableStepDiscrete')).toBe(false); // no continuous state
     expect(solverUsesTolerances(undefined)).toBe(false);
   });
 
