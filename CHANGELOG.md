@@ -22,6 +22,7 @@ Nelson 2.0 is a major release. Existing scripts run faster, larger projects can 
 
 - Block diagram editor for continuous, discrete, and physical (electrical, mechanical, thermal) models.
 - Simulation from the editor or from scripts with `sim`, `linmod`, and `trim`, with fixed-step and adaptive solvers.
+- Code generation of `ode2`, `ode3`, `ode5`, `ode8`, `ode1be` and `ode23`, with the steps of the simulation.
 - C and Rust code generation, FMI 2.0/3.0 and SSP import and export.
 - The bundled FMI 2.0 and FMI 3.0 example FMUs include a Windows ARM64 library.
 - Model file format `nflow-3`, frozen for this release.
