@@ -25,6 +25,7 @@ Set the solver and timing with `set_param(model, 'Solver', s, 'StopTime', t, 'Sa
 - `discrete` - default fixed step; for purely discrete / sampled signal models.
 - `ode4` - fixed-step Runge-Kutta 4; smooth causal continuous models when a fixed step is wanted. Set `SampleTime` as the step.
 - `ode45` - variable step; general continuous non-stiff models; it adapts the step for accuracy.
+- `ode23s`, `ode23tb`, `ode15s` - variable step for stiff causal models (fast and slow dynamics together, `ode45` taking tiny steps); `ode1be` is the fixed-step implicit choice.
 - `dae` - differential-algebraic; REQUIRED for physical / acausal models (electrical, thermal, mechanical) where variables are coupled by constraints.
 
 ## Idioms & workflow
