@@ -22,7 +22,15 @@
       <li><b>MinStep</b> [<b>minStep</b>] : le plus petit pas d'un solveur à pas variable, 0 pour la valeur par défaut du solveur. Quand le contrôle d'erreur exige un pas plus petit, la simulation s'arrête sur une erreur.</li>
       <li><b>InitialStep</b> [<b>initialStep</b>] : le premier pas essayé par un solveur à pas variable, 0 pour la valeur par défaut du solveur.</li>
       <li><b>ZeroCrossControl</b> [<b>zeroCrossControl</b>] : <b>'UseLocalSettings'</b> (par défaut) ou <b>'EnableAll'</b> localisent chaque passage par zéro entre deux pas (les blocs NFlow n'ont pas de réglage local, les deux se comportent donc de la même façon) ; <b>'DisableAll'</b> détecte seulement un passage au pas majeur suivant, où l'événement se déclenche.</li>
+      <li><b>MaxOrder</b> [<b>maxOrder</b>] : un entier de 1 à 5 (5 par défaut), l'ordre maximal des solveurs raides multipas (<b>variableStiff</b> / <b>cvodesBdf</b>, <b>ode15s</b>) et du solveur DAE.</li>
+      <li><b>SolverJacobianMethodControl</b> [<b>solverJacobianMethodControl</b>] : <b>'auto'</b> (par défaut), <b>'SparsePerturbation'</b> ou <b>'FullPerturbation'</b>, le jacobien des solveurs implicites (<b>ode1be</b>, <b>ode23s</b>, <b>ode23t</b>, <b>ode23tb</b>, <b>variableStiff</b>). 'SparsePerturbation' détecte une fois la structure creuse et perturbe ensemble des groupes d'états indépendants (moins d'évaluations du modèle sur un grand modèle creux) ; 'FullPerturbation' perturbe un état à la fois. 'auto' est la perturbation complète.</li>
+      <li><b>MaxConsecutiveZCs</b> [<b>maxConsecutiveZCs</b>] (1000 par défaut), <b>ConsecutiveZCsStepRelTol</b> [<b>consecutiveZCsStepRelTol</b>] (128 eps par défaut) et <b>MaxConsecutiveZCsMsg</b> [<b>maxConsecutiveZCsMsg</b>] (<b>'error'</b> par défaut, <b>'warning'</b> ou <b>'none'</b>) : des passages localisés à moins de ConsecutiveZCsStepRelTol * max(1, |t|) les uns des autres forment une même suite (un modèle qui oscille). Quand la suite atteint MaxConsecutiveZCs, 'error' arrête la simulation ; 'warning' le signale une fois (<b>consecutiveZeroCrossings</b>) et 'none' ne dit rien : dans les deux cas, la localisation est suspendue jusqu'au prochain instant de sortie et le solveur intègre à travers.</li>
+      <li><b>MaxConsecutiveMinStep</b> [<b>maxConsecutiveMinStep</b>] : un entier ≥ 1 (1 par défaut), le nombre de pas consécutifs à <b>MinStep</b> qui manquent encore la tolérance avant l'arrêt de la simulation. Avec 1, le premier arrête la simulation.</li>
+      <li><b>EnableFixedStepZeroCrossing</b> [<b>enableFixedStepZeroCrossing</b>] : <b>'on'</b> (par défaut) ou <b>'off'</b>. 'on' localise les passages par zéro à l'intérieur d'un pas fixe (ode1 à ode8, ode1be) ; 'off' les détecte seulement au pas, comme 'DisableAll'.</li>
+      <li><b>OutputOption</b> [<b>outputOption</b>] : <b>'SpecifiedOutputTimes'</b> (par défaut), <b>'RefineOutputTimes'</b> ou <b>'AdditionalOutputTimes'</b>, avec <b>OutputTimes</b> [<b>outputTimes</b>] (un vecteur d'instants, <b>'[]'</b> par défaut) et <b>Refine</b> [<b>refine</b>] (un entier, 1 par défaut). Une simulation à pas variable produit une sortie à chaque FixedStep sans OutputTimes ; avec 'SpecifiedOutputTimes' et OutputTimes, à l'instant initial et aux OutputTimes seulement ; avec 'AdditionalOutputTimes', sur la grille FixedStep et aux OutputTimes ; 'RefineOutputTimes' ajoute Refine - 1 points interpolés dans chaque intervalle de sortie. Une simulation à pas fixe garde sa grille.</li>
     </ul>
+    <p>Une valeur hors de ces bornes ou de ces choix est une erreur qui nomme le paramètre ; <b>''</b> supprime la clé (valeur par défaut), que <b>get_param</b> renvoie alors.</p>
+    <p>La variable d'environnement <b>NFLOW_STANDARD_SOLVER_DEFAULTS=1</b> (un drapeau de développement) applique les valeurs par défaut du standard de fait : RelTol 1e-3 et MaxStep = (StopTime - StartTime) / 50 pour les solveurs à pas variable, EnableFixedStepZeroCrossing 'off', et le jacobien creux au-delà de 50 états quand SolverJacobianMethodControl vaut 'auto'. Une valeur enregistrée dans le modèle est conservée.</p>
     <p>Les solveurs à pas fixe ne lisent que <b>FixedStep</b> ; <b>RelTol</b>, <b>AbsTol</b>, <b>MaxStep</b>, <b>MinStep</b> et <b>InitialStep</b> concernent les solveurs à pas variable.</p>
     <p><b>Noms de solveurs.</b> Les noms NFlow désignent leur propre implémentation. Les noms du standard de fait sont acceptés : ceux que NFlow implémente s'exécutent tels quels, les autres exécutent le solveur NFlow le plus proche. Une substitution n'est jamais silencieuse : <b>sim</b> émet un avertissement <b>Nelson:nflow_engine:solverSubstituted</b>, l'éditeur la liste dans ses diagnostics et la génération de code signale un avertissement <b>solverSubstituted</b>. Le nom est enregistré tel qu'il est écrit : un modèle conserve son nom du standard de fait.</p>
     <table>
@@ -33,18 +41,23 @@
       <tr><td>ode3</td><td>Fixed-step</td><td>Bogacki-Shampine (ordre 3)</td></tr>
       <tr><td>ode4</td><td>Fixed-step</td><td>Runge-Kutta classique (ordre 4)</td></tr>
       <tr><td>ode5</td><td>Fixed-step</td><td>Dormand-Prince (ordre 5)</td></tr>
+      <tr><td>ode8</td><td>Fixed-step</td><td>Dormand-Prince RK8(7)13M (ordre 8)</td></tr>
+      <tr><td>ode1be</td><td>Fixed-step</td><td>Euler implicite (ordre 1), itération de Newton avec un jacobien par différences finies</td></tr>
       <tr><td>ode23</td><td>Variable-step</td><td>Bogacki-Shampine 3(2) avec contrôle d'erreur</td></tr>
       <tr><td>ode45</td><td>Variable-step</td><td>Dormand-Prince 5(4) avec contrôle d'erreur</td></tr>
+      <tr><td>ode23s</td><td>Variable-step</td><td>Rosenbrock 2(3) (raide, à un pas)</td></tr>
+      <tr><td>ode23t</td><td>Variable-step</td><td>règle des trapèzes avec son interpolant libre (modérément raide)</td></tr>
+      <tr><td>ode23tb</td><td>Variable-step</td><td>TR-BDF2 (raide, à un pas)</td></tr>
+      <tr><td>VariableStepDiscrete</td><td>Variable-step</td><td>avance d'un instant d'échantillonnage des blocs discrets au suivant (aucun pas là où aucun bloc ne s'exécute)</td></tr>
       <tr><td>variableNonstiff, cvodesAdams</td><td>Variable-step</td><td>méthode d'Adams-Moulton de CVODES</td></tr>
       <tr><td>variableStiff, cvodesBdf</td><td>Variable-step</td><td>méthode BDF de CVODES</td></tr>
       <tr><td>dae, idas</td><td>Variable-step</td><td>solveur DAE IDAS</td></tr>
       <tr><td>ode113</td><td>Variable-step</td><td><b>substitué</b> : cvodesAdams</td></tr>
-      <tr><td>ode15s, ode23s, ode23tb</td><td>Variable-step</td><td><b>substitué</b> : cvodesBdf</td></tr>
-      <tr><td>ode23t, daessc</td><td>Variable-step</td><td><b>substitué</b> : idas</td></tr>
-      <tr><td>ode8, ode14x</td><td>Fixed-step</td><td><b>substitué</b> : ode45</td></tr>
-      <tr><td>VariableStepDiscrete</td><td>Variable-step</td><td><b>substitué</b> : discrete (le moteur n'a pas de mode discret à pas variable)</td></tr>
+      <tr><td>ode15s</td><td>Variable-step</td><td><b>substitué</b> : cvodesBdf</td></tr>
+      <tr><td>daessc</td><td>Variable-step</td><td><b>substitué</b> : idas</td></tr>
+      <tr><td>ode14x</td><td>Fixed-step</td><td><b>substitué</b> : ode1be</td></tr>
     </table>
-    <p>La <b>génération de code</b> implémente <b>ode1</b>, <b>ode4</b> et <b>ode45</b> (ainsi que la boucle à pas fixe). Elle refuse <b>ode2</b>, <b>ode3</b>, <b>ode5</b> et <b>ode23</b> (pas de traduction) ainsi que les solveurs CVODES / IDAS par une erreur explicite, jamais par un autre schéma.</p>
+    <p>La <b>génération de code</b> implémente la boucle à pas fixe, <b>ode1</b> à <b>ode5</b>, <b>ode8</b>, <b>ode1be</b> (itération de Newton intégrée), <b>ode23</b> et <b>ode45</b>, avec les pas de la simulation. Elle refuse <b>ode23s</b>, <b>ode23t</b> et <b>ode23tb</b> (pas de traduction) ainsi que les solveurs CVODES / IDAS par une erreur explicite, jamais par un autre schéma.</p>
   </description>
   <used_function />
   <bibliography />
@@ -87,6 +100,6 @@ bdclose('demo');]]></example_item_data>
     <see_also_item><link linkend="${nflow_engine}save_system">save_system</link></see_also_item>
     <see_also_item><link linkend="${nflow_engine}close_system">close_system</link></see_also_item>
   </see_also>
-  <history><history_item><history_version>1.0.0</history_version><history_description>initial version</history_description></history_item><history_item><history_version>1.1.0</history_version><history_description>Noms de solveurs du standard de fait (ode2, ode3, ode5 et ode23 implémentés, les autres noms substitués avec un avertissement) ; paramètres de modèle SolverType, FixedStep, MinStep, InitialStep et ZeroCrossControl.</history_description></history_item></history>
+  <history><history_item><history_version>1.0.0</history_version><history_description>initial version</history_description></history_item><history_item><history_version>1.1.0</history_version><history_description>Noms de solveurs du standard de fait (ode2, ode3, ode5 et ode23 implémentés, les autres noms substitués avec un avertissement) ; paramètres de modèle SolverType, FixedStep, MinStep, InitialStep et ZeroCrossControl.</history_description></history_item><history_item><history_version>1.2.0</history_version><history_description>ode8, ode1be, ode23s, ode23t, ode23tb et VariableStepDiscrete implémentés (ode14x est exécuté par ode1be) ; paramètres de modèle MaxOrder, SolverJacobianMethodControl, MaxConsecutiveZCs, ConsecutiveZCsStepRelTol, MaxConsecutiveZCsMsg, MaxConsecutiveMinStep, EnableFixedStepZeroCrossing, OutputOption, OutputTimes et Refine.</history_description></history_item></history>
   <authors><author_item>Allan CORNET</author_item></authors>
 </xmldoc>
