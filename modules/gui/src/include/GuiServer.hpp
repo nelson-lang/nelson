@@ -110,6 +110,10 @@ public:
     // window hosting the figure.
     void
     pushJson(const std::string& channel, const nlohmann::json& payload);
+    // True when the pages are shown in webview windows, so a file chooser is the
+    // system one: `owner` is then the native window of `window` (0: the desktop one).
+    bool
+    nativeDialogOwner(size_t window, void*& owner) const;
     void
     pushJsonToWindow(size_t window, const std::string& channel, const nlohmann::json& payload);
     void

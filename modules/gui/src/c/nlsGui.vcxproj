@@ -183,6 +183,7 @@
     <ClInclude Include="..\include\GuiPreferences.hpp" />
     <ClInclude Include="..\include\UiHtmlFileHandler.hpp" />
     <ClInclude Include="..\include\GuiServer.hpp" />
+    <ClInclude Include="..\include\NativeFileDialog.hpp" />
     <ClInclude Include="..\include\GuiEngine.hpp" />
     <ClInclude Include="..\include\GuiTerminal.hpp" />
     <ClInclude Include="..\include\NotebookKernel.hpp" />
@@ -255,6 +256,7 @@
   <ItemGroup>
     <ClCompile Include="..\cpp\UiHtmlFileHandler.cpp" />
     <ClCompile Include="..\cpp\GuiServer.cpp" />
+    <ClCompile Include="..\cpp\NativeFileDialog.cpp" />
     <ClCompile Include="..\cpp\GuiEngine.cpp" />
     <ClCompile Include="..\cpp\GuiTerminal.cpp" />
     <ClCompile Include="..\cpp\NotebookKernel.cpp" />

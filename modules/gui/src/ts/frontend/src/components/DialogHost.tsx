@@ -11,6 +11,7 @@ import { useEffect, useRef, useState } from 'react';
 import { onPush, rpc } from '../rpc/client';
 import { FilePickerDialog, type FilePickerMode } from '@nelson/dialogs';
 import { DesktopIcon, type DesktopIconName } from './DesktopIcon';
+import { ColorFields, FontFields } from './DialogFields';
 import { t } from '../i18n';
 //=============================================================================
 // Serves the native GUI dialogs (inputdlg, uialert, uiconfirm, questdlg,
@@ -55,15 +56,6 @@ type DialogRequest = {
   fontItalic?: boolean;
 };
 //=============================================================================
-const FONT_FAMILIES = [
-  'Arial',
-  'Helvetica',
-  'Times New Roman',
-  'Courier New',
-  'Consolas',
-  'Georgia',
-  'Verdana',
-];
 //=============================================================================
 export function DialogHost(): JSX.Element | null {
   const [dialog, setDialog] = useState<DialogRequest | null>(null);
@@ -244,68 +236,9 @@ export function DialogHost(): JSX.Element | null {
           <div className="dialog-card__title">{dialog.title || 'Nelson'}</div>
 
           {dialog.kind === 'color' ? (
-            <div className="dialog-card__body">
-              <label className="dialog-field dialog-field--color">
-                <input type="color" value={color} onChange={(e) => setColor(e.target.value)} />
-                <span className="browser__mono">{color}</span>
-              </label>
-            </div>
+            <ColorFields color={color} onChange={setColor} />
           ) : dialog.kind === 'font' ? (
-            <div className="dialog-card__body">
-              <label className="dialog-field">
-                <span className="dialog-field__label">{t('&Font')}</span>
-                <select
-                  value={font.family}
-                  onChange={(e) => setFont((f) => ({ ...f, family: e.target.value }))}
-                >
-                  {(FONT_FAMILIES.includes(font.family)
-                    ? FONT_FAMILIES
-                    : [font.family, ...FONT_FAMILIES]
-                  ).map((fam) => (
-                    <option key={fam} value={fam}>
-                      {fam}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="dialog-field">
-                <span className="dialog-field__label">{t('Size')}</span>
-                <input
-                  type="number"
-                  min={4}
-                  max={200}
-                  value={font.size}
-                  onChange={(e) => setFont((f) => ({ ...f, size: Number(e.target.value) || 10 }))}
-                />
-              </label>
-              <label className="dialog-field dialog-field--check">
-                <input
-                  type="checkbox"
-                  checked={font.bold}
-                  onChange={(e) => setFont((f) => ({ ...f, bold: e.target.checked }))}
-                />
-                <span>{t('Bold')}</span>
-              </label>
-              <label className="dialog-field dialog-field--check">
-                <input
-                  type="checkbox"
-                  checked={font.italic}
-                  onChange={(e) => setFont((f) => ({ ...f, italic: e.target.checked }))}
-                />
-                <span>{t('Italic')}</span>
-              </label>
-              <div
-                className="dialog-font__preview"
-                style={{
-                  fontFamily: font.family,
-                  fontSize: Math.min(font.size, 32),
-                  fontWeight: font.bold ? 700 : 400,
-                  fontStyle: font.italic ? 'italic' : 'normal',
-                }}
-              >
-                AaBbYyZz 123
-              </div>
-            </div>
+            <FontFields font={font} onChange={setFont} />
           ) : dialog.kind === 'list' ? (
             <div className="dialog-card__body">
               {dialog.message ? (

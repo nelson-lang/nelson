@@ -24,6 +24,7 @@
   </param_output>
   <description>
     <p>uiputfile lets the user choose a destination file.</p>
+    <p>Dans le bureau affiche dans ses propres fenetres, la boite de dialogue est celle du systeme (Windows, macOS, Linux) et s&apos;ouvre dans le dossier du dernier choix ; dans un navigateur web, le bureau dessine la sienne.</p>
   </description>
   <used_function />
   <bibliography />

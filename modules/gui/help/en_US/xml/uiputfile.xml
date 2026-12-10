@@ -24,6 +24,7 @@
   </param_output>
   <description>
     <p>uiputfile lets the user choose a destination file.</p>
+    <p>In the desktop shown in its own windows, the chooser is the one of the system (Windows, macOS, Linux) and starts in the folder of the last choice; in a web browser, the desktop draws its own.</p>
   </description>
   <used_function />
   <bibliography />

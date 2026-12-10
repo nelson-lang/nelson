@@ -271,6 +271,26 @@
 .nelson-shell .figure-uicontrol--pressed {
   border-style: inset;
 }
+/* text of a label or a button set as math: the serif font of the figure text, its math
+   a little larger than its size, as in the reference */
+.nelson-shell .figure-uicontrol__math {
+  font-family: 'Times New Roman', Times, serif;
+}
+.nelson-shell .figure-uicontrol__math .katex {
+  font-family: 'Times New Roman', Times, serif;
+  font-size: 1.09em;
+}
+.nelson-shell .figure-uicontrol__math .katex .mathnormal,
+.nelson-shell .figure-uicontrol__math .katex .mathit,
+.nelson-shell .figure-uicontrol__math .katex .mord:not(.mathbb):not(.mathcal):not(.mathfrak),
+.nelson-shell .figure-uicontrol__math .katex .mbin,
+.nelson-shell .figure-uicontrol__math .katex .mrel,
+.nelson-shell .figure-uicontrol__math .katex .mopen,
+.nelson-shell .figure-uicontrol__math .katex .mclose,
+.nelson-shell .figure-uicontrol__math .katex .mpunct,
+.nelson-shell .figure-uicontrol__math .katex .text {
+  font-family: 'Times New Roman', Times, serif;
+}
 
 /* Group collapse chevron, mirroring the Qt dock title bar. */
 .nelson-shell .group-collapse {
