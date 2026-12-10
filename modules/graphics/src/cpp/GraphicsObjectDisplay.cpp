@@ -162,6 +162,15 @@ getDisplayObjectType(GraphicsObject* fp)
     if (fp->isType(GO_PROPERTY_VALUE_ROOT_STR)) {
         return L"Graphics Root";
     }
+    if (fp->isType(GO_PROPERTY_VALUE_AXES_TOOLBAR_STR)) {
+        return L"AxesToolbar";
+    }
+    if (fp->isType(GO_PROPERTY_VALUE_TOOLBAR_PUSH_BUTTON_STR)) {
+        return L"ToolbarPushButton";
+    }
+    if (fp->isType(GO_PROPERTY_VALUE_TOOLBAR_STATE_BUTTON_STR)) {
+        return L"ToolbarStateButton";
+    }
     return getObjectType(fp);
 }
 //=============================================================================
@@ -247,6 +256,16 @@ getCompactPropertyNames(GraphicsObject* fp, const wstringVector& visibleNames)
                 GO_FONT_SIZE_PROPERTY_NAME_STR, GO_COLOR_PROPERTY_NAME_STR,
                 GO_VISIBLE_PROPERTY_NAME_STR });
     }
+    if (type == L"axestoolbar") {
+        return filterPropertyNames(visibleNames,
+            { GO_VISIBLE_PROPERTY_NAME_STR, GO_SELECTION_CHANGED_FCN_PROPERTY_NAME_STR });
+    }
+    if (type == L"toolbarpushbutton" || type == L"toolbarstatebutton") {
+        return filterPropertyNames(visibleNames,
+            { GO_TOOLTIP_PROPERTY_NAME_STR, GO_ICON_PROPERTY_NAME_STR,
+                type == L"toolbarpushbutton" ? GO_BUTTON_PUSHED_FCN_PROPERTY_NAME_STR
+                                             : GO_VALUE_CHANGED_FCN_PROPERTY_NAME_STR });
+    }
     if (type == L"subplottext") {
         return filterPropertyNames(visibleNames,
             { GO_STRING_PROPERTY_NAME_STR, GO_FONT_SIZE_PROPERTY_NAME_STR,
@@ -309,6 +328,15 @@ displayScalarGraphicsObject(Interface* io, GraphicsObject* fp, int64 handle)
             + formatI18nMessage(Nelson::resolveMessageTemplate(
                                     L"Nelson:graphics:withProperties", L"%s with properties:"),
                 L"Text (" + getObjectString(fp) + L")")
+            + L"\n\n");
+    } else if (fp->isType(GO_PROPERTY_VALUE_TOOLBAR_PUSH_BUTTON_STR)
+        || fp->isType(GO_PROPERTY_VALUE_TOOLBAR_STATE_BUTTON_STR)) {
+        // a toolbar button is named by its tooltip
+        const std::wstring tooltip = fp->findStringProperty(GO_TOOLTIP_PROPERTY_NAME_STR);
+        io->outputMessage(L"  "
+            + formatI18nMessage(Nelson::resolveMessageTemplate(
+                                    L"Nelson:graphics:withProperties", L"%s with properties:"),
+                tooltip.empty() ? type : type + L" (" + tooltip + L")")
             + L"\n\n");
     } else if (hpNumber) {
         std::wstring displayToken = hpNumber->toWideString();

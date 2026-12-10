@@ -14,20 +14,17 @@ function varargout = axtoolbar(varargin)
   % tb = axtoolbar(..., name, value, ...)
   % [tb, btns] = axtoolbar(...)
   nargoutchk(0, 2);
-  args = varargin;
-  if ~isempty(args) && isscalar(args{1}) && isgraphics(args{1}) && isprop(args{1}, 'Toolbar')
-    target = args{1};
-    args(1) = [];
-  else
-    target = gca();
-  end
-  if mod(numel(args), 2) == 1
-    checkButtons(args{1});
-    args(1) = [];
-  end
+  [target, buttons, args] = parseInputs(varargin);
   tb = target.Toolbar;
   if isempty(tb)
     error('Nelson:graphics:noAxesToolbar', 'The target has no toolbar. Use reset to restore it.');
+  end
+  % the toolbar now holds the chosen buttons only, the newest first as Children lists them
+  delete(get(tb, 'Children'));
+  set(tb, 'DefaultToolbar', 'off');
+  btns = gobjects(numel(buttons), min(numel(buttons), 1));
+  for k = 1:numel(buttons)
+    btns(k) = builtinButton(tb, buttons{end + 1 - k});
   end
   if ~isempty(args)
     set(tb, args{:});
@@ -36,12 +33,27 @@ function varargout = axtoolbar(varargin)
     varargout{1} = tb;
   end
   if nargout > 1
-    % The figure toolbar of Nelson is shared by all axes: no per-axes buttons.
-    varargout{2} = gobjects(0, 0);
+    varargout{2} = btns;
   end
 end
 %=============================================================================
-function checkButtons(buttons)
+function [target, buttons, args] = parseInputs(args)
+  if ~isempty(args) && isscalar(args{1}) && isgraphics(args{1}) && isprop(args{1}, 'Toolbar')
+    target = args{1};
+    args(1) = [];
+  else
+    target = gca();
+  end
+  buttons = {};
+  if mod(numel(args), 2) == 1
+    buttons = checkButtons(args{1});
+    args(1) = [];
+  end
+end
+%=============================================================================
+function names = checkButtons(value)
+  % the chosen buttons in display order
+  buttons = value;
   if ischar(buttons) || isstring(buttons)
     buttons = cellstr(buttons);
   end
@@ -49,11 +61,30 @@ function checkButtons(buttons)
     error('Nelson:graphics:invalidToolbarButtons', ...
       'Buttons must be a character vector, a string array or a cell array of character vectors.');
   end
-  known = {'default', 'export', 'brush', 'datacursor', 'rotate', 'pan', 'zoom', 'restoreview', 'zoomin', 'zoomout'};
+  order = {'export', 'brush', 'datacursor', 'rotate', 'pan', 'zoomin', 'zoomout', 'restoreview'};
   for k = 1:numel(buttons)
-    if ~any(strcmpi(buttons{k}, known))
+    if strcmpi(buttons{k}, 'zoom')
+      error('Nelson:graphics:ambiguousToolbarButton', ...
+        'zoom names two buttons: choose zoomin, zoomout or both.');
+    end
+    if ~any(strcmpi(buttons{k}, [order, {'default'}]))
       error('Nelson:graphics:unknownToolbarButton', 'Unknown toolbar button: %s.', buttons{k});
     end
   end
+  if any(strcmpi(buttons, 'default'))
+    names = order;
+    return;
+  end
+  names = order(ismember(order, lower(buttons)));
+end
+%=============================================================================
+function btn = builtinButton(tb, name)
+  % a button that runs a mode or an action of the figure window, as its name says
+  tooltips = struct('export', 'Export', 'brush', 'Brush data', 'datacursor', 'Data tips', ...
+    'rotate', 'Rotate 3D', 'pan', 'Pan', 'zoomin', 'Zoom in', 'zoomout', 'Zoom out', ...
+    'restoreview', 'Restore view');
+  isState = ~any(strcmp(name, {'export', 'restoreview'}));
+  btn = __axtoolbarbtn__(tb, isState);
+  set(btn, 'Icon', name, 'Tag', name, 'Tooltip', tooltips.(name), 'ToolbarAction', name);
 end
 %=============================================================================

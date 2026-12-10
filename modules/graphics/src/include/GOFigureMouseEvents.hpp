@@ -26,13 +26,20 @@ NLSGRAPHICS_IMPEXP void
 updateFigureCurrentPoint(GOFigure* fig, double x, double y);
 //=============================================================================
 // Mouse event for backends without a native window (web, headless). action is L"press",
-// L"motion" or L"release". Updates CurrentPoint, then queues the callbacks like the Qt
-// window does. Returns true when the figure listens to pointer motion, so the caller can
-// skip motion events otherwise. selectionType, when not empty, is written to SelectionType
-// on a L"press" before the callbacks are queued.
+// L"motion" or L"release". Records it in the pointer state of the figure, updates
+// CurrentPoint, then queues the callbacks. Returns true when the figure listens to pointer
+// motion, so the caller can skip motion events otherwise. button is 0 (left), 1 (middle) or
+// 2 (right); on a L"press" the SelectionType they give is written before the callbacks.
 NLSGRAPHICS_IMPEXP bool
 dispatchFigureMouseEvent(GOFigure* fig, const std::wstring& action, double x, double y,
-    const std::wstring& selectionType = L"");
+    int button = 0, bool shiftDown = false, bool ctrlDown = false, bool doubleClick = false);
+//=============================================================================
+// Wheel event at (x, y) pixels from the bottom-left corner: updates CurrentPoint and queues
+// WindowScrollWheelFcn with VerticalScrollCount and HorizontalScrollCount (notches, positive
+// down and right). Returns true when the figure has a WindowScrollWheelFcn.
+NLSGRAPHICS_IMPEXP bool
+dispatchFigureScrollEvent(
+    GOFigure* fig, double x, double y, double verticalCount, double horizontalCount);
 //=============================================================================
 // button is 0 (left), 1 (middle) or 2 (right). A plain left click is L"normal",
 // shift-left or middle is L"extend", ctrl-left or right is L"alt", a double click is L"open".

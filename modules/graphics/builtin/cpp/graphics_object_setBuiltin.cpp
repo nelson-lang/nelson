@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cmath>
 #include <utility>
+#include "GOBrushData.hpp"
 #include "graphics_object_setBuiltin.hpp"
 #include "GORulerTypedValues.hpp"
 #include "GOPropertyNames.hpp"
@@ -49,6 +50,7 @@
 #include "NelsonConfiguration.hpp"
 #include "ClassName.hpp"
 #include "GOPrivateFunctions.hpp"
+#include "GraphicsLinks.hpp"
 //=============================================================================
 namespace Nelson::GraphicsGateway {
 //=============================================================================
@@ -110,6 +112,8 @@ propertyValueAlreadySet(GOGenericProperty* hp, const ArrayOf& value);
 static bool
 isGridModeSetAfterValue(const std::wstring& propname, const ArrayOf& value,
     const std::vector<std::wstring>& namesSetInCall);
+static bool
+pointerSetInCall(const std::vector<std::wstring>& namesSetInCall);
 //=============================================================================
 static bool
 stringPropertyAlreadySet(GOGenericProperty* hp, const ArrayOf& value);
@@ -130,7 +134,8 @@ static GraphicsObject*
 resolveGraphicsObject(nelson_handle handle);
 //=============================================================================
 static bool
-isAutoLimitModeRequest(GraphicsObject* fp, const std::wstring& propname, const ArrayOf& value);
+isLimitModeRequest(GraphicsObject* fp, const std::wstring& propname, const ArrayOf& value,
+    const std::wstring& mode);
 //=============================================================================
 static bool
 canMoveAutoLimits(const std::wstring& propname);
@@ -273,6 +278,7 @@ graphics_object_setBuiltin(int nLhs, const ArrayOfVector& argIn)
         std::wstring axesBoxPropertySet;
         bool axesOuterPositionSet = false;
         std::vector<std::wstring> namesSetInCall;
+        bool childrenSet = false;
         std::vector<std::wstring> gridModesForcedAuto;
         while (ptr + 1 < pairs.size()) {
             std::wstring propname = pairs[ptr].asWideString();
@@ -304,6 +310,7 @@ graphics_object_setBuiltin(int nLhs, const ArrayOfVector& argIn)
                 } else if (propname == GO_CHILDREN_PROPERTY_NAME_STR) {
                     setChildren(fp, pairs[ptr + 1]);
                     objectChanged = true;
+                    childrenSet = true;
                 } else if (propname == GO_PARENT_PROPERTY_NAME_STR) {
                     setParent(fp, pairs[ptr + 1]);
                     objectChanged = true;
@@ -418,8 +425,16 @@ graphics_object_setBuiltin(int nLhs, const ArrayOfVector& argIn)
                                             || propname == GO_BIN_WIDTH_PROPERTY_NAME_STR
                                             || propname == GO_BIN_LIMITS_MODE_PROPERTY_NAME_STR));
                                 if (valueAlreadySet
-                                    && isAutoLimitModeRequest(fp, propname, pairs[ptr + 1])) {
+                                    && isLimitModeRequest(
+                                        fp, propname, pairs[ptr + 1], GO_PROPERTY_VALUE_AUTO_STR)) {
                                     autoLimitsRequested = true;
+                                }
+                                // an automatic limit made manual keeps the value it shows,
+                                // computed first when the axes are not up to date
+                                if (isLimitModeRequest(
+                                        fp, propname, pairs[ptr + 1], GO_PROPERTY_VALUE_MANUAL_STR)
+                                    && fp->isAuto(propname)) {
+                                    static_cast<GOAxis*>(fp)->updateStateIfDirty();
                                 }
                                 if (!valueAlreadySet || flipsAutoMode || appliedAtSameValue) {
                                     savedPropertyValues.emplace_back(hp, hp->get());
@@ -576,14 +591,24 @@ graphics_object_setBuiltin(int nLhs, const ArrayOfVector& argIn)
                 refreshChartByFunction(fp, chartRefreshFunction);
             }
             updateParentTiledLayoutIfNeeded(fp);
-            if (!fp->isType(GO_PROPERTY_VALUE_FIGURE_STR) && !fp->isType(GO_PROPERTY_VALUE_ROOT_STR)
-                && !fp->isType(GO_PROPERTY_VALUE_UICONTROL_STR)) {
+            // a uicontrol is drawn with its figure too (Enable, String, Value...)
+            if (!fp->isType(GO_PROPERTY_VALUE_FIGURE_STR)
+                && !fp->isType(GO_PROPERTY_VALUE_ROOT_STR)) {
                 GOFigure* fig = fp->getParentFigure();
                 if (fig) {
                     fig->setRenderingStateInvalid(true);
                     if (!fig->isDrawLater()) {
                         repaintOrDefer(fig, deferRepaint, figuresToRepaint);
                     }
+                }
+            } else if (fp->isType(GO_PROPERTY_VALUE_FIGURE_STR)
+                && (childrenSet || pointerSetInCall(namesSetInCall))) {
+                // a new order of the children (stacking and tab order of the controls) or a
+                // new pointer reaches the window
+                GOFigure* fig = static_cast<GOFigure*>(fp);
+                fig->setRenderingStateInvalid(true);
+                if (!fig->isDrawLater()) {
+                    repaintOrDefer(fig, deferRepaint, figuresToRepaint);
                 }
             }
         } else if (autoLimitsRequested) {
@@ -599,6 +624,8 @@ graphics_object_setBuiltin(int nLhs, const ArrayOfVector& argIn)
                 }
             }
         }
+        // linkprop and linkaxes: the linked properties set go to the other targets
+        propagateGraphicsLinks(static_cast<int64>(gobjects[k]), namesSetInCall);
     }
     for (int64 figureHandle : figuresToRepaint) {
         GOFigure* fig = findGOFigure(figureHandle);
@@ -804,7 +831,8 @@ isStemChartProperty(const std::wstring& propname)
         GO_LINE_STYLE_PROPERTY_NAME_STR, GO_LINE_WIDTH_PROPERTY_NAME_STR,
         GO_MARKER_PROPERTY_NAME_STR, GO_MARKER_SIZE_PROPERTY_NAME_STR,
         GO_MARKER_EDGE_COLOR_PROPERTY_NAME_STR, GO_MARKER_FACE_COLOR_PROPERTY_NAME_STR,
-        GO_BASE_VALUE_PROPERTY_NAME_STR, GO_X_DATA_PROPERTY_NAME_STR, GO_Y_DATA_PROPERTY_NAME_STR };
+        GO_BASE_VALUE_PROPERTY_NAME_STR, GO_X_DATA_PROPERTY_NAME_STR, GO_Y_DATA_PROPERTY_NAME_STR,
+        GO_BRUSH_DATA_PROPERTY_NAME_STR, GO_BRUSH_COLOR_PROPERTY_NAME_STR };
     return std::find(names.begin(), names.end(), propname) != names.end();
 }
 //=============================================================================
@@ -920,7 +948,8 @@ refreshChartByPrivateFunction(
 }
 //=============================================================================
 static bool
-isAutoLimitModeRequest(GraphicsObject* fp, const std::wstring& propname, const ArrayOf& value)
+isLimitModeRequest(GraphicsObject* fp, const std::wstring& propname, const ArrayOf& value,
+    const std::wstring& mode)
 {
     if (!fp->isType(GO_PROPERTY_VALUE_AXES_STR) || !value.isRowVectorCharacterArray()) {
         return false;
@@ -930,7 +959,7 @@ isAutoLimitModeRequest(GraphicsObject* fp, const std::wstring& propname, const A
                || propname == GO_Z_LIM_MODE_PROPERTY_NAME_STR
                || propname == GO_C_LIM_MODE_PROPERTY_NAME_STR
                || propname == GO_A_LIM_MODE_PROPERTY_NAME_STR)
-        && StringHelpers::iequals(value.asWideString(), GO_PROPERTY_VALUE_AUTO_STR);
+        && StringHelpers::iequals(value.asWideString(), mode);
 }
 //=============================================================================
 // Purely cosmetic properties never move the automatic limits, everything else might.
@@ -1888,6 +1917,19 @@ repaintOrDefer(GOFigure* fig, bool defer, std::vector<int64>& figuresToRepaint)
         == figuresToRepaint.end()) {
         figuresToRepaint.push_back(handle);
     }
+}
+//=============================================================================
+bool
+pointerSetInCall(const std::vector<std::wstring>& namesSetInCall)
+{
+    for (const std::wstring& name : namesSetInCall) {
+        if (name == GO_POINTER_PROPERTY_NAME_STR
+            || name == GO_POINTER_SHAPE_C_DATA_PROPERTY_NAME_STR
+            || name == GO_POINTER_SHAPE_HOT_SPOT_PROPERTY_NAME_STR) {
+            return true;
+        }
+    }
+    return false;
 }
 //=============================================================================
 } // namespace Nelson::GraphicsGateway

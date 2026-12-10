@@ -112,6 +112,36 @@ isTreeAliasReference(GraphicsObject* object, const ArrayOf& value)
     return foundReference;
 }
 //=============================================================================
+// The object whose tree serializeGraphicsObjects records: a reference to an object
+// outside it (the legend or the colorbar of a copied axes) is left out, or it would
+// be made again on its own. -1 when a whole figure is recorded.
+static int64 standaloneRoot = -1;
+//=============================================================================
+static bool
+isInsideStandaloneRoot(GraphicsObject* reference)
+{
+    if (standaloneRoot < 0) {
+        return true;
+    }
+    GraphicsObject* current = reference;
+    while (current) {
+        GOGObjectsProperty* parent = static_cast<GOGObjectsProperty*>(
+            current->findProperty(GO_PARENT_PROPERTY_NAME_STR, false));
+        if (!parent || parent->data().empty()) {
+            return false;
+        }
+        int64 parentHandle = parent->data()[0];
+        if (parentHandle == standaloneRoot) {
+            return true;
+        }
+        if (parentHandle < HANDLE_OFFSET_OBJECT || isDeletedGraphicsObject(parentHandle)) {
+            return false;
+        }
+        current = graphicsObjectFromHandle(parentHandle, true);
+    }
+    return false;
+}
+//=============================================================================
 static ArrayOf
 serializeObject(int64 handle, std::set<int64>& active);
 //=============================================================================
@@ -134,7 +164,8 @@ serializeReferences(GraphicsObject* owner, const wstringVector& names, const Arr
             }
             GraphicsObject* reference = graphicsObjectFromHandle(handles[p], true);
             if (reference && !isEmptyTextReference(reference)
-                && canCreateGraphicsObjectForType(reference->getType(), owner)) {
+                && canCreateGraphicsObjectForType(reference->getType(), owner)
+                && isInsideStandaloneRoot(reference)) {
                 refs.push_back(serializeObject(handles[p], active));
             }
         }
@@ -624,6 +655,55 @@ restoreFiguresFromFigPayload(const ArrayOf& payload, const std::wstring& filenam
         showFigureIfNeeded(handle, visibleAction);
         handles.push_back(handle);
     }
+    return handlesToArray(handles);
+}
+//=============================================================================
+ArrayOf
+serializeGraphicsObjects(const ArrayOf& objects)
+{
+    if (!objects.isGraphicsObject()) {
+        Error(L"Nelson:graphics:expectedGraphicsObjects", L"Graphics objects expected.");
+    }
+    const auto* handles = static_cast<const nelson_handle*>(objects.dataPointer());
+    ArrayOfVector records;
+    for (indexType k = 0; k < objects.elementCount(); ++k) {
+        GraphicsObject* object = graphicsObjectFromHandle(handles[k], true);
+        if (!object || object->isType(GO_PROPERTY_VALUE_FIGURE_STR)
+            || object->isType(GO_PROPERTY_VALUE_ROOT_STR)) {
+            Error(L"Nelson:graphics:expectedGraphicsObjects", L"Graphics objects expected.");
+        }
+        std::set<int64> active;
+        standaloneRoot = handles[k];
+        try {
+            records.push_back(serializeObject(handles[k], active));
+        } catch (...) {
+            standaloneRoot = -1;
+            throw;
+        }
+        standaloneRoot = -1;
+    }
+    return makeCell(records);
+}
+//=============================================================================
+ArrayOf
+restoreGraphicsObjects(const ArrayOf& records, const ArrayOf& parent)
+{
+    if (!parent.isGraphicsObject() || !parent.isScalar()) {
+        Error(L"Nelson:graphics:expectedParent", L"Parent graphics object expected.");
+    }
+    if (!records.isCell()) {
+        Error(L"Nelson:graphics:invalidPayload", L"Invalid graphics objects record.");
+    }
+    int64 parentHandle = static_cast<const nelson_handle*>(parent.dataPointer())[0];
+    GraphicsObject* target = graphicsObjectFromHandle(parentHandle, true);
+    if (!target) {
+        Error(L"Nelson:graphics:expectedParent", L"Parent graphics object expected.");
+    }
+    std::vector<int64> handles;
+    for (const auto& record : cellElements(records)) {
+        handles.push_back(restoreObject(record, parentHandle, true));
+    }
+    target->updateState();
     return handlesToArray(handles);
 }
 //=============================================================================

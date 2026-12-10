@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>datatip</keyword>
+  <short_description>Create a data tip on a point of a chart.</short_description>
+  <syntax>
+    <syntax_item>datatip(target)</syntax_item>
+    <syntax_item>datatip(target, x, y)</syntax_item>
+    <syntax_item>datatip(target, x, y, z)</syntax_item>
+    <syntax_item>datatip(target, 'DataIndex', n)</syntax_item>
+    <syntax_item>datatip(..., Name, Value)</syntax_item>
+    <syntax_item>dt = datatip(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>target</param_name>
+      <param_description
+      >chart object that takes data tips: line, stair, stem, scatter, bubble chart, bar, area, histogram, error bar, contour, surface, patch or image.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>x, y, z</param_name>
+      <param_description
+      >position of the tip: the tip goes to the point of the chart nearest to it, in the display space of the axes. A chart in two dimensions takes x and y, a chart in three dimensions x, y and z. For a series of a polar axes, x is the angle in radians and y the radius. Along a datetime or duration ruler, the coordinate is a datetime or a duration value.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>n</param_name>
+      <param_description
+      >index of the data point (positive integer); a value past the last point gives the last point.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Name, Value</param_name>
+      <param_description
+      >properties of the data tip, such as 'Location', 'SnapToDataVertex', 'FontSize' or 'Visible'.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>dt</param_name>
+      <param_description>a nelson.graphics.datatip.DataTip object.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>datatip</b> pins a data tip on a point of a chart: a marker on the point and a box listing the rows of the <b>DataTipTemplate</b> of the chart at that point. Without a position, the tip goes to the first point.</p>
+    <p>The data tip is a child of the chart: <b>findobj</b> finds it, and deleting the chart deletes it. Its <b>Content</b> property reads the lines of the box, and its <b>X</b>, <b>Y</b> and <b>Z</b> properties (<b>Theta</b> and <b>R</b> for a polar series) read its position; both follow later changes of the data.</p>
+    <p>The box sits at the northeast of the point by default. While <b>LocationMode</b> is 'auto', it turns toward the inside of the axes when it would leave them. Its rows line up on the side of the point. The tip created or pinned last has a blue edge.</p>
+    <p>With <b>SnapToDataVertex</b> set to 'off', a position given by x and y puts the tip on the nearest point of the segments of a line: <b>DataIndex</b> is then the start of the segment and <b>InterpolationFactor</b> the share of the segment.</p>
+    <p>In a figure window, a click on a point of a chart pins a data tip there; a click on the point of an existing tip takes it away. Dragging the point of a tip moves it along its chart, to the point nearest the pointer; the Delete or Backspace key takes away the current tip, the one with the blue edge. A chart or a figure with a <b>ButtonDownFcn</b> or a <b>WindowButtonDownFcn</b> keeps its clicks.</p>
+    <p>A pointer resting on a point of a chart shows the data tip it would pin there, until it moves off the point: the same rows and fonts, nothing is created. A chart or figure that handles its clicks, an axes with <b>disableDefaultInteractivity</b> and a point that already has a tip show none.</p>
+    <p>A right click on the point of a tip or on its box opens its menu: <b>Delete Data Tip</b> takes that tip away, <b>Delete All Data Tips</b> every tip of the figure. In a script, <b>delete(findall(gcf, 'Type', 'datatip'))</b> does the same as the second entry.</p>
+    <p>A data tip on an image goes to the center of a pixel; <b>DataIndex</b> counts the pixels column by column. An image has no <b>DataTipTemplate</b>: its tip reads '[X,Y]', the center of the pixel, then for an indexed image 'Index', the value of <b>CData</b> at the pixel, and '[R,G,B]', the colormap color it is drawn with (on 8 bits, between 0 and 1). A true color image reads '[R,G,B]', the values of <b>CData</b> at the pixel.</p>
+    <p>A target that takes no data tips raises an error, as does a position with too few or too many coordinates.</p>
+    <p
+    >In a figure window, pinning a data tip with a click, dragging it along its chart, deleting it or deleting every tip is one step of Undo and Redo; the moves of one drag make one step.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+x = 1:10;
+h = plot(x, x.^2);
+datatip(h, 3, 9);
+datatip(h, 'DataIndex', 6, 'Location', 'southeast');
+dt = datatip(h, 'DataIndex', 10);
+dt.Content]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Custom rows and a tip between two points.</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+t = linspace(0, 2, 5);
+h = plot(t, 100 * t.^2);
+h.DataTipTemplate.DataTipRows(1).Label = 'Time';
+h.DataTipTemplate.DataTipRows(end + 1) = dataTipTextRow('Speed', @(x) 200 * x, '%.1f');
+dt = datatip(h, 0.8, 80, 'SnapToDataVertex', 'off');
+dt.InterpolationFactor
+dt.Content]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Data tips on an image.</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+h = image(magic(4));
+datatip(h, 2, 3);
+dt = datatip(h, 'DataIndex', 16);
+dt.Content]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/dataTipTextRow">dataTipTextRow</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.datatip.properties">datatip properties</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/enableDefaultInteractivity">enableDefaultInteractivity</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/datacursormode">datacursormode</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

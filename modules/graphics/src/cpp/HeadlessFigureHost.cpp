@@ -163,19 +163,6 @@ namespace {
             return false;
         }
 
-        void
-        setWaitMouseOrKeyPressEvent(bool waiting) override
-        {
-            waitMode = waiting ? WAIT_PRESS_MODE::WAIT : WAIT_PRESS_MODE::NONE;
-        }
-
-        bool
-        isWaitingMouseOrKeyPressEvent(WAIT_PRESS_MODE& mode) override
-        {
-            mode = waitMode;
-            return waitMode == WAIT_PRESS_MODE::WAIT;
-        }
-
         bool
         grabHostFrameRGBA(bool, std::vector<unsigned char>&, int&, int&) override
         {
@@ -193,21 +180,12 @@ namespace {
         {
         }
 
-        MOUSE_MODE
-        currentHostMouseMode() override { return mouseMode; }
-
-        void
-        toggleHostMouseMode(MOUSE_MODE mode) override
-        {
-            mouseMode = mouseMode == mode ? MOUSE_MODE::NONE : mode;
-        }
-
         bool
         injectHostMouseEvent(const std::wstring& action, double x, double y, int button = 0,
             bool shiftDown = false, bool ctrlDown = false, bool doubleClick = false) override
         {
-            dispatchFigureMouseEvent(figure, action, x, y,
-                resolveSelectionType(button, shiftDown, ctrlDown, doubleClick));
+            dispatchFigureMouseEvent(
+                figure, action, x, y, button, shiftDown, ctrlDown, doubleClick);
             return true;
         }
 
@@ -266,8 +244,6 @@ namespace {
         int64 id;
         GOFigure* figure;
         bool m_renderingFrame = false;
-        WAIT_PRESS_MODE waitMode = WAIT_PRESS_MODE::NONE;
-        MOUSE_MODE mouseMode = MOUSE_MODE::NONE;
     };
     //=============================================================================
 } // namespace

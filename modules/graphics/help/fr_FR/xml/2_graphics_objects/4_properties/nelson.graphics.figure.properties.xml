@@ -83,6 +83,16 @@
         <td>Type: valeur texte d&apos;un caractère. Valeurs prises en charge: vecteur ligne de caractères ou chaîne scalaire contenant le dernier caractère, ou texte vide.</td>
       </tr>
       <tr>
+        <td><b>CurrentKey</b></td>
+        <td>cachee, en lecture seule : nom de la derniere touche pressee dans la figure, avec ou sans callback clavier. Vaut '0' tant qu'aucune touche n'a ete pressee.</td>
+        <td>Type: vecteur de caracteres. Valeurs : noms de touches comme 'a', '1', 'space', 'return', 'escape', 'leftarrow', 'f5', 'numpad7', 'shift'.</td>
+      </tr>
+      <tr>
+        <td><b>CurrentModifier</b></td>
+        <td>cachee, en lecture seule : touches de modification tenues lors de la derniere touche pressee dans la figure.</td>
+        <td>Type: tableau de cellules 1xN de vecteurs de caracteres. Valeurs : 'shift', 'control', 'alt', 'command' ; cellule 1x0 sans modificateur.</td>
+      </tr>
+      <tr>
         <td><b>CurrentObject</b></td>
         <td>rapporte l&apos;objet actuellement cible par l&apos;interaction de figure.</td>
         <td>Type: handle graphique. Valeurs prises en charge: handle de l&apos;objet enfant sous le pointeur ou cible d&apos;interaction courante, ou handle graphique vide.</td>
@@ -154,7 +164,7 @@
       </tr>
       <tr>
         <td><b>KeyPressFcn</b></td>
-        <td>s'execute quand une touche est pressee alors que la figure a le focus, apres WindowKeyPressFcn. Donnees d'evenement: Character, Modifier, Key (les fleches sont nommees 'uparrow', 'downarrow', 'leftarrow', 'rightarrow'). Quand un uicontrol ou une uitable a le focus, son propre KeyPressFcn s'execute a la place.</td>
+        <td>s'execute quand une touche est pressee alors que la figure a le focus, apres WindowKeyPressFcn. Donnees d'evenement: Character (le caractere tape, vide pour une touche qui n'en tape pas), Modifier (cellule 1xN de 'shift', 'control', 'alt', 'command'), Key (nom en minuscules de la touche quels que soient les modificateurs : 'a' pour shift+a, '1' pour shift+1, 'hyphen', 'slash', 'space', 'return', 'escape', 'backspace', 'delete', 'tab', 'uparrow', 'downarrow', 'leftarrow', 'rightarrow', 'pageup', 'home', 'f1' a 'f12', 'numpad0' a 'numpad9', 'add', 'shift', 'control', 'alt'). Quand un uicontrol ou une uitable a le focus, son propre KeyPressFcn s'execute a la place.</td>
         <td>Type: callback value. Valeurs prises en charge: [], handle de fonction, vecteur de caractères, chaîne scalaire ou cellule callback.</td>
       </tr>
       <tr>
@@ -229,18 +239,18 @@
       </tr>
       <tr>
         <td><b>Pointer</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
-        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'arrow', 'crosshair', 'ibeam', 'watch', 'topl', 'topr', 'botl', 'botr', 'circle', 'cross', 'fleur', 'left', 'right', 'top', 'bottom', 'custom'.</td>
+        <td>fixe le curseur affiche sur la fenetre de la figure ; un mode zoom, deplacement ou rotation affiche le sien sur les axes. 'custom' dessine PointerShapeCData.</td>
+        <td>Type: chaîne scalaire ou vecteur ligne de caractères, en majuscules ou minuscules, conservee en minuscules. Valeurs prises en charge: 'arrow', 'crosshair', 'ibeam', 'watch', 'topl', 'topr', 'botl', 'botr', 'circle', 'cross', 'fleur', 'left', 'right', 'top', 'bottom', 'hand', 'custom'.</td>
       </tr>
       <tr>
         <td><b>PointerShapeCData</b></td>
-        <td>remplace les données et recalcule les limites automatiques qui en dépendent.</td>
-        <td>Type: numeric, logical, categorical, string, vector, matrix, or table-derived data. Valeurs prises en charge: [] ou données de dimensions compatibles avec l&apos;objet rendu.</td>
+        <td>fixe la forme du pointeur 'custom' : 1 noir, 2 blanc, NaN transparent.</td>
+        <td>Type: matrice double. Valeurs prises en charge: tableau 16 x 16 ou 32 x 32 de 1, 2 et NaN.</td>
       </tr>
       <tr>
         <td><b>PointerShapeHotSpot</b></td>
-        <td>recalcule la géométrie, les limites ou la disposition.</td>
-        <td>Type: vecteur numérique fini. Valeurs prises en charge: vecteur fini de taille documentée, par exemple [left bottom width height], [x y z], [azimuth élévation] ou [minor major].</td>
+        <td>fixe le pixel du pointeur 'custom' qui marque la position du pointeur.</td>
+        <td>Type: vecteur double 1 x 2 [ligne colonne]. Valeurs prises en charge: deux valeurs dans l'intervalle [1 32].</td>
       </tr>
       <tr>
         <td><b>Position</b></td>
@@ -264,7 +274,7 @@
       </tr>
       <tr>
         <td><b>SelectionHighlight</b></td>
-        <td>'off' masque le cadre dessine autour de l'axes sous le pointeur pour tous les axes de la figure ; les gestes de navigation restent disponibles.</td>
+        <td>'off' masque les poignees de selection de tous les axes de la figure en mode edition.</td>
         <td>Type: on/off value. Valeurs prises en charge: 'on', 'off', true ou false.</td>
       </tr>
       <tr>
@@ -274,12 +284,12 @@
       </tr>
       <tr>
         <td><b>SelectionType</b></td>
-        <td>dernier appui de bouton souris, défini avant l'exécution de WindowButtonDownFcn: 'normal' pour un clic gauche, 'extend' pour maj-gauche ou le bouton du milieu, 'alt' pour ctrl-gauche ou le bouton droit, 'open' pour un double clic.</td>
+        <td>dernier appui de bouton souris, défini avant l'exécution de WindowButtonDownFcn: 'normal' pour un clic gauche, 'extend' pour maj-gauche ou le bouton du milieu, 'alt' pour ctrl-gauche (Commande-gauche sous macOS) ou le bouton droit, 'open' pour un double clic. Gauche et droit appuyes ensemble comptent comme le bouton du milieu; la pointe d'un stylet est le bouton gauche.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'normal', 'extend', 'alt', 'open'.</td>
       </tr>
       <tr>
         <td><b>SizeChangedFcn</b></td>
-        <td>s'exécute quand la taille de la zone de dessin change, avant le retour de l'instruction qui a redimensionné la figure ; une fois à la création s'il est passé au constructeur, une fois quand une figure invisible est affichée, jamais tant que AutoResizeChildren vaut 'on'.</td>
+        <td>s'exécute quand la taille de la zone de dessin change, avant le retour de l'instruction qui a redimensionné la figure ; une fois à la création s'il est passé au constructeur, une fois quand une figure invisible est affichée, jamais tant que AutoResizeChildren vaut 'on'. ResizeFcn est un ancien nom cache du meme callback, aussi sur les conteneurs.</td>
         <td>Type: callback value. Valeurs prises en charge: [], handle de fonction, vecteur de caractères, chaîne scalaire ou cellule callback.</td>
       </tr>
       <tr>
@@ -329,17 +339,17 @@
       </tr>
       <tr>
         <td><b>WindowButtonDownFcn</b></td>
-        <td>le système d&apos;événements graphiques l&apos;invoque pour l&apos;événement associé.</td>
+        <td>s'execute a l'appui d'un bouton de souris dans la figure, avant le ButtonDownFcn de l'objet sous le pointeur. Donnees d'evenement: WindowMouseData avec HitObject (l'objet sous le pointeur, vide sinon), IntersectionPoint (le point de ses axes sous le pointeur, [NaN NaN NaN] hors des axes), Point (pointeur en pixels de la figure), Source et EventName 'WindowMousePress'.</td>
         <td>Type: callback value. Valeurs prises en charge: [], handle de fonction, vecteur de caractères, chaîne scalaire ou cellule callback.</td>
       </tr>
       <tr>
         <td><b>WindowButtonMotionFcn</b></td>
-        <td>le système d&apos;événements graphiques l&apos;invoque pour l&apos;événement associé.</td>
+        <td>s'execute quand le pointeur se deplace sur la figure. Donnees d'evenement: WindowMouseData comme pour WindowButtonDownFcn, avec EventName 'WindowMouseMotion'. L'objet sous le pointeur n'est cherche que si ce callback est defini.</td>
         <td>Type: callback value. Valeurs prises en charge: [], handle de fonction, vecteur de caractères, chaîne scalaire ou cellule callback.</td>
       </tr>
       <tr>
         <td><b>WindowButtonUpFcn</b></td>
-        <td>le système d&apos;événements graphiques l&apos;invoque pour l&apos;événement associé.</td>
+        <td>s'execute au relachement d'un bouton de souris. Donnees d'evenement: WindowMouseData comme pour WindowButtonDownFcn, avec EventName 'WindowMouseRelease'.</td>
         <td>Type: callback value. Valeurs prises en charge: [], handle de fonction, vecteur de caractères, chaîne scalaire ou cellule callback.</td>
       </tr>
       <tr>
@@ -354,7 +364,7 @@
       </tr>
       <tr>
         <td><b>WindowScrollWheelFcn</b></td>
-        <td>le système d&apos;événements graphiques l&apos;invoque pour l&apos;événement associé ; une fois défini, il remplace le zoom intègre des axes a la molette.</td>
+        <td>s'execute quand la molette tourne au-dessus de la figure ; une fois defini, il remplace le zoom integre des axes a la molette. Donnees d'evenement (ScrollWheelData) : VerticalScrollCount (crans, positif quand la molette tourne vers l'utilisateur), VerticalScrollAmount (3), Source, EventName 'WindowScrollWheel'. CurrentPoint est mis a jour avant.</td>
         <td>Type: callback value. Valeurs prises en charge: [], handle de fonction, vecteur de caractères, chaîne scalaire ou cellule callback.</td>
       </tr>
       <tr>

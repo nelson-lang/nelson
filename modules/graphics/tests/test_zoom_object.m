@@ -15,7 +15,7 @@ plot3(1:10, 1:10, 1:10);
 ax = gca();
 z = zoom(f);
 assert_isequal(class(z), 'ZoomObject');
-assert_isequal(z.Figure, f);
+assert_isequal(z.FigureHandle, f);
 %=============================================================================
 % requesting the object does not alter the current limits (no toggle)
 xl = ax.XLim;

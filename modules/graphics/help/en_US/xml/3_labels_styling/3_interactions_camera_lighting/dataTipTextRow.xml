@@ -17,12 +17,12 @@
     <param_input_item>
       <param_name>value</param_name>
       <param_description
-      >name of a data property of the series ('XData', 'YData', 'ZData', ...), or one value per data point (numeric vector, cell array, string array, datetime, duration or categorical array; these last three show as their text).</param_description>
+      >name of a data property of the series ('XData', 'YData', 'ZData', ...), one value per data point (numeric vector, cell array, string array, datetime, duration or categorical array; these last three show as their text), or a function of the x data (@(x) ...) or of the x and y data (@(x, y) ...) giving one value per point.</param_description>
     </param_input_item>
     <param_input_item>
       <param_name>format</param_name>
       <param_description
-      >'auto' (default), 'usd', 'percentage', 'degrees', or a format with one numeric conversion such as '%.2f'.</param_description>
+      >'auto' (default: six significant digits, a large value written in full), 'usd', 'eur', 'gbp' (two decimals and a thousands separator after the currency sign), 'jpy' (no decimal), 'percentage', 'degrees', or a format with one numeric conversion such as '%.2f'.</param_description>
     </param_input_item>
   </param_input>
   <param_output>
@@ -32,8 +32,8 @@
     </param_output_item>
   </param_output>
   <description>
-    <p><b>dataTipTextRow</b> creates a row for the data tip of a series. The rows of a series are in <b>DataTipTemplate.DataTipRows</b>: until they are set, they read one row per data property, X and Y (and Z for a series with Z data).</p>
-    <p>Once <b>DataTipRows</b> is set, picking a point of the series in the figure shows one line per row: the label, then the value of that point in the given format.</p>
+    <p><b>dataTipTextRow</b> creates a row for the data tip of a series. The rows of a series are in <b>DataTipTemplate.DataTipRows</b>: until they are set, they read the rows of the chart: X and Y (and Z for a series with Z data); Theta and R for a series of a polar axes; Level in place of Z for a contour; Size added for a bubble chart; the deltas of an error bar ('Y Delta', 'X Delta'); Value and Bin edges for a histogram.</p>
+    <p>Each data tip of the series (<b>datatip</b>, or a click on a point) shows one line per row: the label, then the value of that point in the given format. Its <b>Content</b> property reads these lines.</p>
     <p>A label that is not text raises an error, as does a format that is not one of the values above.</p>
   </description>
   <used_function />
@@ -49,10 +49,16 @@ t = linspace(0, 2, 5);
 h = plot(t, t.^2);
 h.DataTipTemplate.DataTipRows
 h.DataTipTemplate.DataTipRows(end + 1) = dataTipTextRow('Speed', 2 * t, '%.1f');
-h.DataTipTemplate.DataTipRows(1).Label = 'Time';]]></example_item_data>
+h.DataTipTemplate.DataTipRows(1).Label = 'Time';
+h.DataTipTemplate.DataTipRows(end + 1) = dataTipTextRow('Cost', @(x, y) 100 * x + y, 'eur');
+dt = datatip(h, 'DataIndex', 3);
+dt.Content]]></example_item_data>
     </example_item>
   </examples>
   <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/datatip">datatip</link>
+    </see_also_item>
     <see_also_item>
       <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/enableDefaultInteractivity">enableDefaultInteractivity</link>
     </see_also_item>

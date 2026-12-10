@@ -7,39 +7,28 @@
 % SPDX-License-Identifier: LGPL-3.0-or-later
 % LICENCE_BLOCK_END
 %=============================================================================
-function pan(varargin)
+function varargout = pan(varargin)
   % pan option
   % pan
   % pan(fig, ...)
   % pan(ax, ...)
+  % p = pan(fig)
 
   narginchk(0, 2);
-  if (nargin == 0)
-    ax = gca();
-    option = 'toggle';
-    optionPosition = 1;
-  else
-    if (isgraphics(varargin{1}, 'axes'))
-      ax = varargin{1};
-      option = varargin{2};
-      optionPosition = 2;
-    elseif (isgraphics(varargin{1}, 'figure'))
-      fig = varargin{1};
-      ax = fig.CurrentAxes;
-      option = varargin{2};
-      optionPosition = 2;
-    else
-      ax = gca();
-      option = varargin{1};
-      optionPosition = 1;
+  nargoutchk(0, 1);
+  [fig, ~, args, optionPosition] = interactionModeTarget(varargin);
+  % a target asked for its mode object keeps its mode as it is
+  if nargout == 0 || ~isempty(args)
+    option = interactionModeOption(args, {'on', 'off', 'toggle', 'xon', 'yon'}, optionPosition);
+    if any(strcmp(option, {'xon', 'yon'}))
+      motions = struct('xon', 'horizontal', 'yon', 'vertical');
+      __interaction_mode__(fig, 'PanMotion', motions.(option));
+      option = 'on';
     end
+    __interaction_mode__(fig, 'pan', option);
   end
-  if ((ischar(option) && isrow(option)) || isStringScalar(option))
-    option = convertStringsToChars(option);
-    mustBeMember(tolower(option), {'on', 'off', 'xon', 'yon', 'toggle'}, optionPosition);
-    __pan__(ax, option);
-  else
-    error('Nelson:graphics:wrongTypeForInput', 'Wrong type for input arguments.');
+  if nargout > 0
+    varargout{1} = PanObject.forFigure(fig);
   end
 end
 %=============================================================================

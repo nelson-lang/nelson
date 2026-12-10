@@ -10,6 +10,7 @@
 #include "GOParameterizedFunctionSurface.hpp"
 #include "GOFunctionSurface.hpp"
 #include "GOArrayOfProperty.hpp"
+#include "GOBrushData.hpp"
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
 #include "GORestrictedStringProperty.hpp"
@@ -24,6 +25,9 @@ setSampledData(GraphicsObject* object, const std::wstring& name, const ArrayOf& 
 //=============================================================================
 GOParameterizedFunctionSurface::GOParameterizedFunctionSurface()
 {
+    // a function plot is not brushed
+    unregisterProperty(GO_BRUSH_DATA_PROPERTY_NAME_STR);
+    unregisterProperty(GO_BRUSH_COLOR_PROPERTY_NAME_STR);
     registerProperty(new GOArrayOfProperty, GO_X_FUNCTION_PROPERTY_NAME_STR);
     registerProperty(new GOArrayOfProperty, GO_Y_FUNCTION_PROPERTY_NAME_STR);
     registerProperty(new GOArrayOfProperty, GO_Z_FUNCTION_PROPERTY_NAME_STR);

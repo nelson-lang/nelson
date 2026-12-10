@@ -39,7 +39,7 @@
       </tr>
       <tr>
         <td><b>ButtonDownFcn</b></td>
-        <td>s&apos;exécute quand l&apos;objet reçoit un événement bouton souris.</td>
+        <td>s'execute a l'appui d'un bouton de souris sur l'objet. Donnees d'evenement: Hit avec Button (1 gauche, 2 milieu, 3 droit), IntersectionPoint (le point des axes sous le pointeur, sur z = 0 en vue 2-D), Source et EventName 'Hit'.</td>
         <td>Type: callback value. Valeurs prises en charge: [], handle de fonction, vecteur de caractères, chaîne scalaire ou cellule callback.</td>
       </tr>
       <tr>

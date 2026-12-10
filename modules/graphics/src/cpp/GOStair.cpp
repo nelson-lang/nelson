@@ -7,6 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+#include "GOBrushData.hpp"
 #include "nlsBuildConfig.h"
 #include "GOCommonProperties.hpp"
 #include "omp_for_loop.hpp"
@@ -104,6 +105,7 @@ GOStair::constructProperties()
     registerProperty(new GOStringProperty, GO_Y_DATA_SOURCE_PROPERTY_NAME_STR);
 
     registerProperty(new GOColorProperty, GO_COLOR_PROPERTY_NAME_STR);
+    registerBrushDataProperty(this);
     registerProperty(new GOAutoManualProperty, GO_COLOR_MODE_PROPERTY_NAME_STR);
     registerProperty(new GOLineStyleProperty, GO_LINE_STYLE_PROPERTY_NAME_STR);
     registerProperty(new GOAutoManualProperty, GO_LINE_STYLE_MODE_PROPERTY_NAME_STR);
@@ -193,6 +195,39 @@ GOStair::updateState()
 }
 //=============================================================================
 void
+GOStair::paintBrushedSteps(
+    RenderInterface& gc, const std::vector<double>& xs, const std::vector<double>& ys)
+{
+    // One opaque stroke through the steps of the brushed points, each step from its point
+    // to the next x, the strokes of two runs joined from one run to the next.
+    const std::vector<bool> brushed = brushedPoints(this, xs.size());
+    GOAxis* parent = getParentAxis();
+    if (brushed.empty() || parent == nullptr) {
+        return;
+    }
+    std::vector<double> stepX;
+    std::vector<double> stepY;
+    for (size_t k = 0; k < xs.size(); ++k) {
+        if (!brushed[k]) {
+            continue;
+        }
+        stepX.push_back(xs[k]);
+        stepY.push_back(ys[k]);
+        if (k + 1 < xs.size()) {
+            stepX.push_back(xs[k + 1]);
+            stepY.push_back(ys[k]);
+        }
+    }
+    std::vector<double> stepZ(stepX.size(), 0.);
+    std::vector<double> mx, my, mz;
+    parent->reMap(stepX, stepY, stepZ, mx, my, mz);
+    gc.color(brushColor(this));
+    gc.lineWidth(BRUSH_STROKE_WIDTH_POINTS);
+    gc.setLineStyle(L"-");
+    gc.lineSeries(mx, my, mz);
+}
+//=============================================================================
+void
 GOStair::paintMe(RenderInterface& gc)
 {
     if (stringCheck(GO_VISIBLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR)) {
@@ -220,6 +255,8 @@ GOStair::paintMe(RenderInterface& gc)
         gc.setLineStyle(lineStyle);
         gc.lineSeries(mlx, mly, mlz);
     }
+    paintBrushedSteps(gc, xs, ys);
+    gc.lineWidth(width);
     // Markers: placed at the raw data points (not at every staircase vertex).
     std::vector<double> zs(ys.size(), 0.0);
     std::vector<double> mxs, mys, mzs;

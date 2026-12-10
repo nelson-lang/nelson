@@ -7,6 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+#include "GOBrushData.hpp"
 #include "nlsBuildConfig.h"
 #include "omp_for_loop.hpp"
 #include "GOBubbleChart.hpp"
@@ -320,6 +321,7 @@ GOBubbleChart::GOBubbleChart()
 {
     registerProperty(new GOVectorProperty, GO_ALPHA_DATA_PROPERTY_NAME_STR);
     registerBaseProperties(this);
+    registerBrushDataProperty(this);
     registerStandardContainerProperties(this);
     registerProperty(new GOArrayOfProperty, GO_C_DATA_PROPERTY_NAME_STR);
     registerProperty(new GOAutoManualProperty, GO_C_DATA_MODE_PROPERTY_NAME_STR);
@@ -500,6 +502,9 @@ GOBubbleChart::paintMe(RenderInterface& gc)
     if (clippingOn && clipBox.size() >= 4) {
         gc.setClipBox(clipBox[0], clipBox[1], clipBox[2], clipBox[3]);
     }
+    // brushed bubbles take the brush color
+    const std::vector<bool> brushed = brushedPoints(this, mxs.size());
+    const std::vector<double> brush = brushColor(this);
     std::vector<double> markerSizes;
     std::vector<std::vector<double>> edgeColors;
     std::vector<std::vector<double>> faceColors;
@@ -521,6 +526,7 @@ GOBubbleChart::paintMe(RenderInterface& gc)
         ensureColorSpec(faceColor);
         appendAlpha(edgeColor, alphaData, ea->isFlat(), ea->data(), pointIndex);
         appendAlpha(faceColor, alphaData, fa->isFlat(), fa->data(), pointIndex);
+        brushMarkerColors(brushed, pointIndex, brush, edgeColor, faceColor);
         markerSizes.push_back(markerSize);
         edgeColors.push_back(edgeColor);
         faceColors.push_back(faceColor);

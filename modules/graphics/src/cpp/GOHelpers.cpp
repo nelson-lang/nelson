@@ -150,6 +150,28 @@ clearLegendPeerReference(GraphicsObject* object)
     }
 }
 //=============================================================================
+static void
+clearColorBarPeerReference(GraphicsObject* object, int64 handle)
+{
+    GOColorBar* colorBar = dynamic_cast<GOColorBar*>(object);
+    if (!colorBar) {
+        return;
+    }
+    int64 peerHandle = colorBar->getPeerAxesHandle();
+    if (peerHandle < HANDLE_OFFSET_OBJECT || isDeletedGraphicsObject(peerHandle)) {
+        return;
+    }
+    GraphicsObject* peer = findGraphicsObject(peerHandle, false);
+    GOGObjectsProperty* colorBarProperty = peer
+        ? dynamic_cast<GOGObjectsProperty*>(
+              peer->findProperty(GO_COLORBAR_PROPERTY_NAME_STR, false))
+        : nullptr;
+    if (colorBarProperty && colorBarProperty->data().size() == 1
+        && colorBarProperty->data()[0] == handle) {
+        colorBarProperty->data({});
+    }
+}
+//=============================================================================
 void
 clearFigureCurrentReferences(int64 handle)
 {
@@ -345,6 +367,22 @@ graphicsObjectHandle(int64 handle, bool throwError)
         return ArrayOf::graphicsObject(handle);
     }
     return ArrayOf::graphicsObject(handle, object->getClassName());
+}
+//=============================================================================
+static LinkedPropertiesNotifier linkedPropertiesNotifier = nullptr;
+//=============================================================================
+void
+setLinkedPropertiesNotifier(LinkedPropertiesNotifier notifier)
+{
+    linkedPropertiesNotifier = notifier;
+}
+//=============================================================================
+void
+notifyLinkedPropertiesSet(int64 handle, const std::vector<std::wstring>& names)
+{
+    if (linkedPropertiesNotifier != nullptr) {
+        linkedPropertiesNotifier(handle, names);
+    }
 }
 //=============================================================================
 ArrayOf
@@ -654,6 +692,7 @@ deleteGraphicsObject(int64 handle, bool repaintParentFigure, bool removeRefInPar
     restoreColorBarPeerPosition(gp);
     restoreLegendPeerPosition(gp);
     clearLegendPeerReference(gp);
+    clearColorBarPeerReference(gp, handle);
     clearParentInternalObjectReference(gp, handle);
     if (auto* treeNode = dynamic_cast<GOUITreeNode*>(gp)) {
         // a deleted node leaves the CheckedNodes of its tree
@@ -864,9 +903,93 @@ axisDefaultInteractivityOff(GraphicsObject* axis)
             GO_DEFAULT_INTERACTIVITY_INTERNAL_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR)) {
         return true;
     }
-    // ax.Interactions = [] disables them too (a user-emptied, hence modified, property).
-    GOGenericProperty* interactions = axis->findProperty(GO_INTERACTIONS_PROPERTY_NAME_STR, false);
-    return interactions && interactions->isModified() && interactions->get().isEmpty();
+    // ax.Interactions = [] disables them too.
+    const AxesInteractionSet interactions = axesInteractionSet(axis);
+    return interactions.custom && interactions.kinds.empty();
+}
+//=============================================================================
+bool
+AxesInteractionSet::has(const std::wstring& kind) const
+{
+    return std::find(kinds.begin(), kinds.end(), kind) != kinds.end();
+}
+//=============================================================================
+std::wstring
+AxesInteractionSet::dimensionsOf(const std::wstring& kind) const
+{
+    auto it = dimensions.find(kind);
+    return it == dimensions.end() ? std::wstring(L"xyz") : it->second;
+}
+//=============================================================================
+static std::wstring
+interactionText(const ArrayOf& value)
+{
+    ArrayOf text = value;
+    if (text.isClassType() && text.classType() == "nelson.lang.OnOffSwitchState") {
+        text = text.field("Name");
+    }
+    if (text.isRowVectorCharacterArray() || text.isScalarStringArray()) {
+        return text.asWideString();
+    }
+    return std::wstring();
+}
+//=============================================================================
+std::vector<std::wstring>
+interactionKinds(const ArrayOf& value)
+{
+    std::vector<std::wstring> kinds;
+    if (!value.isClassType() || value.isEmpty() || value.classType() != "AxesInteraction") {
+        return kinds;
+    }
+    for (const ArrayOf& kind : value.fieldAsList("Kind")) {
+        kinds.push_back(interactionText(kind));
+    }
+    return kinds;
+}
+//=============================================================================
+AxesInteractionSet
+axesInteractionSet(GraphicsObject* axis)
+{
+    AxesInteractionSet set;
+    GOGenericProperty* property
+        = axis ? axis->findProperty(GO_INTERACTIONS_PROPERTY_NAME_STR, false) : nullptr;
+    if (property == nullptr) {
+        return set;
+    }
+    // ax.Interactions set by hand turns InteractionsMode to 'manual'; 'auto' gives the
+    // default set back.
+    GOGenericProperty* mode = axis->findProperty(GO_INTERACTIONS_MODE_PROPERTY_NAME_STR, false);
+    set.custom = mode != nullptr
+        ? axis->stringCheck(GO_INTERACTIONS_MODE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_MANUAL_STR)
+        : property->isModified();
+    if (!set.custom) {
+        return set;
+    }
+    const ArrayOf value = property->get();
+    try {
+        set.kinds = interactionKinds(value);
+        if (set.kinds.size() == 1 && set.kinds[0] == L"default") {
+            set.custom = false;
+            set.kinds.clear();
+            return set;
+        }
+        if (set.kinds.empty()) {
+            return set;
+        }
+        const ArrayOfVector dimensions = value.fieldAsList("Dimensions");
+        const ArrayOfVector snaps = value.fieldAsList("SnapToDataVertex");
+        for (size_t k = 0; k < set.kinds.size(); ++k) {
+            if (k < dimensions.size()) {
+                set.dimensions[set.kinds[k]] = interactionText(dimensions[k]);
+            }
+            if (set.kinds[k] == L"datatip" && k < snaps.size()) {
+                set.snapToDataVertex = interactionText(snaps[k]) != GO_PROPERTY_VALUE_OFF_STR;
+            }
+        }
+    } catch (...) {
+        set.kinds.clear();
+    }
+    return set;
 }
 //=============================================================================
 bool

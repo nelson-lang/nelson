@@ -7,6 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cwchar>
@@ -16,6 +17,7 @@
 #include "GOPropertyValueRules.hpp"
 #include "GraphicsObject.hpp"
 #include "GOPropertyNames.hpp"
+#include "GOHelpers.hpp"
 #include "FileSystemWrapper.hpp"
 #include "StringHelpers.hpp"
 #include "Error.hpp"
@@ -68,6 +70,7 @@ namespace {
         GRID_SIZES,
         MATRIX_4X4,
         POINTER_SHAPE,
+        POINTER_HOT_SPOT,
         COLOR_COLUMNS,
         ALPHA_COLUMN,
         LIMIT_PAIRS,
@@ -83,6 +86,7 @@ namespace {
         OBJECT_OR_STRUCT,
         INTERACTIONS,
         ICON,
+        TOOLBAR_ICON,
         ONE_CHARACTER,
         AT_MOST_ONE_CHARACTER,
         COORDINATE_INDICES,
@@ -258,6 +262,7 @@ namespace {
             nullptr },
         { L"Matrix", L"hgtransform", 0, Check::MATRIX_4X4, nullptr },
         { L"PointerShapeCData", nullptr, 0, Check::POINTER_SHAPE, nullptr },
+        { L"PointerShapeHotSpot", L"figure", 0, Check::POINTER_HOT_SPOT, nullptr },
         { L"ScaleColorLimits", nullptr, NUMERIC | EMPTY_TEXT_OK | NO_LOGICAL, Check::LIMIT_PAIRS,
             nullptr },
         { L"ScaleColors", nullptr, 0, Check::SCALE_COLORS, nullptr },
@@ -337,6 +342,7 @@ namespace {
         { L"CurrentCharacter", nullptr, 0, Check::ONE_CHARACTER, nullptr },
         { L"Text", L"uibutton", NO_NUMERIC, Check::NONE, nullptr },
         { L"Icon", L"uibutton", 0, Check::ICON, nullptr },
+        { L"Icon", L"toolbarpushbutton|toolbarstatebutton", 0, Check::TOOLBAR_ICON, nullptr },
         // objects
         { L"Interactions", nullptr, 0, Check::INTERACTIONS, nullptr },
         { L"Title", L"axes|polaraxes", NO_EMPTY_TEXT, Check::NONE, nullptr },
@@ -730,6 +736,42 @@ namespace {
             L"Icon must be an image file, a predefined icon name or an m-by-n-by-3 image.");
     }
     //=============================================================================
+    // The icon of an axes toolbar button: 'none', a predefined icon, an image file, a
+    // truecolor image, or an indexed image in the 64 colors of the default colormap.
+    void
+    checkToolbarIcon(const ArrayOf& value)
+    {
+        if (isText(value)) {
+            std::wstring name = value.asWideString();
+            if (listContains(L"none|export|brush|datacursor|rotate|pan|zoomin|zoomout|restoreview",
+                    name, true)
+                || FileSystemWrapper::Path::is_regular_file(name)) {
+                return;
+            }
+            Error(L"Nelson:graphics:iconFileNotFound", L"Icon file not found: %s.", name);
+        }
+        if (value.isNumeric() && !value.isComplex() && !value.isEmpty()) {
+            if (value.nDims() == 3 && value.dimensionLength(2) == 3) {
+                return;
+            }
+            if (value.is2D()) {
+                const bool integer = value.isIntegerType();
+                bool valid = true;
+                for (double index : realValues(value)) {
+                    valid = valid
+                        && (integer ? index >= 0 && index <= 63 : index >= 1 && index <= 64);
+                }
+                if (valid) {
+                    return;
+                }
+                Error(L"Nelson:graphics:invalidIndexedIcon",
+                    L"An indexed icon takes values 1 to 64, or 0 to 63 for an integer type.");
+            }
+        }
+        Error(L"Nelson:graphics:invalidIcon",
+            L"Icon must be an image file, a predefined icon name or an m-by-n-by-3 image.");
+    }
+    //=============================================================================
     void
     checkDaysOfWeek(const ArrayOf& value)
     {
@@ -937,6 +979,19 @@ namespace {
                     L"Value must be a 16-by-16 or 32-by-32 array of 1, 2 and NaN values.");
             }
         } break;
+        case Check::POINTER_HOT_SPOT: {
+            // [row column] of the pixel at the pointer, in a 32-by-32 shape at most
+            bool valid = isFloatMatrixOfSize(value, 1, 2);
+            if (valid) {
+                for (double v : realValues(value)) {
+                    valid = valid && v >= 1 && v <= 32;
+                }
+            }
+            if (!valid) {
+                Error(L"Nelson:graphics:invalidPointerHotSpot",
+                    L"Value must be a 1-by-2 vector with both values in the range [1 32].");
+            }
+        } break;
         case Check::COLOR_COLUMNS:
             if (!value.isEmpty()
                 && (value.nDims() != 2 || (value.columns() != 1 && value.columns() != 3))) {
@@ -1041,15 +1096,28 @@ namespace {
             }
             break;
         case Check::INTERACTIONS: {
-            bool valid
-                = (value.isEmpty() && value.isNumeric()) || value.isHandle() || value.isClassType();
-            if (!valid) {
+            const bool objects = value.isClassType() && value.classType() == "AxesInteraction"
+                && (value.isVector() || value.isEmpty());
+            if (!((value.isEmpty() && value.isNumeric()) || objects)) {
                 Error(L"Nelson:graphics:invalidInteractions",
                     L"Value must be an array of interaction objects.");
+            }
+            std::vector<std::wstring> kinds = interactionKinds(value);
+            if (kinds.size() > 1
+                && std::find(kinds.begin(), kinds.end(), L"default") != kinds.end()) {
+                Error(L"Nelson:graphics:invalidInteractions",
+                    L"Value must be an array of interaction objects.");
+            }
+            std::sort(kinds.begin(), kinds.end());
+            if (std::adjacent_find(kinds.begin(), kinds.end()) != kinds.end()) {
+                Error(L"Nelson:graphics:duplicateInteractions", L"Interactions must not repeat.");
             }
         } break;
         case Check::ICON:
             checkIcon(value);
+            break;
+        case Check::TOOLBAR_ICON:
+            checkToolbarIcon(value);
             break;
         case Check::ONE_CHARACTER:
             if (!isText(value) || value.asWideString().size() != 1) {

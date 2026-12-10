@@ -96,6 +96,8 @@ extern "C"
                 return false;
             }
             setInteractiveView(axis, azimuth, elevation);
+            Nelson::notifyLinkedPropertiesSet(
+                static_cast<Nelson::int64>(axesHandle), { GO_VIEW_PROPERTY_NAME_STR });
             return true;
         }
         auto* childProp = dynamic_cast<Nelson::GOGObjectsProperty*>(

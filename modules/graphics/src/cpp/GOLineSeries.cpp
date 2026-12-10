@@ -33,6 +33,7 @@
 #include "GOBusyActionProperty.hpp"
 #include "GOCommonProperties.hpp"
 #include "GOHelpers.hpp"
+#include "GOBrushData.hpp"
 #include <cmath>
 //=============================================================================
 namespace Nelson {
@@ -195,6 +196,7 @@ GOLineSeries::constructProperties()
     registerStandardContainerProperties(this);
 
     registerProperty(new GOColorProperty, GO_COLOR_PROPERTY_NAME_STR);
+    registerBrushDataProperty(this);
     registerProperty(new GOStringProperty, GO_DISPLAY_NAME_PROPERTY_NAME_STR);
     registerProperty(new GOLineStyleProperty, GO_LINE_STYLE_PROPERTY_NAME_STR);
     registerProperty(new GOScalarProperty, GO_LINE_WIDTH_PROPERTY_NAME_STR);
@@ -405,7 +407,15 @@ GOLineSeries::paintMe(RenderInterface& gc)
     std::wstring lineStyle = findStringProperty(GO_LINE_STYLE_PROPERTY_NAME_STR);
     RenderInterface::SymbolType typ
         = StringToSymbol(findStringProperty(GO_MARKER_PROPERTY_NAME_STR));
-    if (!lc->isNone() && lineStyle != GO_PROPERTY_VALUE_NONE_STR) {
+    // brushed points are drawn over the line and its markers
+    const std::vector<bool> brushed = brushedPoints(this, mxs.size());
+    if (!brushed.empty()) {
+        if (!lc->isNone() && lineStyle != GO_PROPERTY_VALUE_NONE_STR) {
+            gc.color(lc->data());
+            gc.setLineStyle(lineStyle);
+            gc.lineSeries(mxs, mys, mzs);
+        }
+    } else if (!lc->isNone() && lineStyle != GO_PROPERTY_VALUE_NONE_STR) {
         gc.color(lc->data());
         gc.setLineStyle(lineStyle);
         if (typ == RenderInterface::None) {
@@ -443,9 +453,12 @@ GOLineSeries::paintMe(RenderInterface& gc)
             }
         }
         DrawMarkersAtPoints(gc, typ, kxs, kys, kzs, sze, edgeColor, faceColor, width);
-        return;
+    } else {
+        DrawMarkersAtPoints(gc, typ, mxs, mys, mzs, sze, edgeColor, faceColor, width);
     }
-    DrawMarkersAtPoints(gc, typ, mxs, mys, mzs, sze, edgeColor, faceColor, width);
+    if (!brushed.empty()) {
+        paintBrushedLine(gc, brushed, brushColor(this), mxs, mys, mzs);
+    }
 }
 //=============================================================================
 std::vector<double>

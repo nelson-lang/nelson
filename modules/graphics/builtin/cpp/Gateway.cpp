@@ -36,6 +36,9 @@
 #include "__patch__Builtin.hpp"
 #include "__rectangle__Builtin.hpp"
 #include "__constantline__Builtin.hpp"
+#include "__datatip__Builtin.hpp"
+#include "__data_to_figure_pixels__Builtin.hpp"
+#include "__graphics_link__Builtin.hpp"
 #include "__area__Builtin.hpp"
 #include "__bar__Builtin.hpp"
 #include "__binscatter__Builtin.hpp"
@@ -63,12 +66,11 @@
 #include "__raincloudplot__Builtin.hpp"
 #include "__violinplot__Builtin.hpp"
 #include "__wordcloudchart__Builtin.hpp"
-#include "__zoom__Builtin.hpp"
-#include "__pan__Builtin.hpp"
+#include "__interaction_mode__Builtin.hpp"
+#include "__figure_pointer_state__Builtin.hpp"
 #include "__default_interactivity__Builtin.hpp"
 #include "__series_cycle__Builtin.hpp"
 #include "__scrollable_extent__Builtin.hpp"
-#include "__rotate3d__Builtin.hpp"
 #include "__getframe__Builtin.hpp"
 #include "__web_display_list__Builtin.hpp"
 #include "__web_figure_scene__Builtin.hpp"
@@ -76,6 +78,9 @@
 #include "__web_graphics_handle__Builtin.hpp"
 #include "__web_figure_snapshot__Builtin.hpp"
 #include "__web_figure_pick__Builtin.hpp"
+#include "__web_context_menu__Builtin.hpp"
+#include "__text_arrow_box__Builtin.hpp"
+#include "__axtoolbarbtn__Builtin.hpp"
 #include "__web_figure_close__Builtin.hpp"
 #include "__web_figure_key_event__Builtin.hpp"
 #include "__web_figure_pan__Builtin.hpp"
@@ -161,6 +166,7 @@
 #include "gcfBuiltin.hpp"
 #include "gcaBuiltin.hpp"
 #include "gcoBuiltin.hpp"
+#include "hittestBuiltin.hpp"
 #include "gcboBuiltin.hpp"
 #include "gcbfBuiltin.hpp"
 #include "gobjectsBuiltin.hpp"
@@ -174,6 +180,8 @@
 #include "drawnowBuiltin.hpp"
 #include "validatecolorBuiltin.hpp"
 #include "waitforbuttonpressBuiltin.hpp"
+#include "rbboxBuiltin.hpp"
+#include "dragrectBuiltin.hpp"
 #include "waitforBuiltin.hpp"
 #include "findobjBuiltin.hpp"
 #include "findallBuiltin.hpp"
@@ -190,6 +198,8 @@
 #include "getpointsBuiltin.hpp"
 #include "savefigBuiltin.hpp"
 #include "openfigBuiltin.hpp"
+#include "__graphics_payload__Builtin.hpp"
+#include "__graphics_from_payload__Builtin.hpp"
 //=============================================================================
 using namespace Nelson;
 //=============================================================================
@@ -262,6 +272,13 @@ static const nlsGateway gateway[] = {
         CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
     { "__constantline__", (ptrBuiltin)Nelson::GraphicsGateway::__constantline__Builtin, -1, 1,
         CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
+    { "__datatip__", (ptrBuiltin)Nelson::GraphicsGateway::__datatip__Builtin, -1, 1, CPP_BUILTIN,
+        NLS_OVERLOAD_AUTO_OFF },
+    { "__data_to_figure_pixels__",
+        (ptrBuiltin)Nelson::GraphicsGateway::__data_to_figure_pixels__Builtin, 2, 4, CPP_BUILTIN,
+        NLS_OVERLOAD_AUTO_OFF },
+    { "__graphics_link__", (ptrBuiltin)Nelson::GraphicsGateway::__graphics_link__Builtin, -1, 4,
+        CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
     { "__area__", (ptrBuiltin)Nelson::GraphicsGateway::__area__Builtin, -1, 1, CPP_BUILTIN,
         NLS_OVERLOAD_AUTO_OFF },
     { "__bar__", (ptrBuiltin)Nelson::GraphicsGateway::__bar__Builtin, -1, 1, CPP_BUILTIN,
@@ -300,9 +317,10 @@ static const nlsGateway gateway[] = {
         -1, 3, CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
     { "__view__", (ptrBuiltin)Nelson::GraphicsGateway::__view__Builtin, -1, 4, CPP_BUILTIN,
         NLS_OVERLOAD_AUTO_OFF },
-    { "__zoom__", (ptrBuiltin)Nelson::GraphicsGateway::__zoom__Builtin, -1, 2, CPP_BUILTIN,
-        NLS_OVERLOAD_AUTO_OFF },
-    { "__pan__", (ptrBuiltin)Nelson::GraphicsGateway::__pan__Builtin, -1, 2, CPP_BUILTIN,
+    { "__interaction_mode__", (ptrBuiltin)Nelson::GraphicsGateway::__interaction_mode__Builtin, -1,
+        -1, CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
+    { "__figure_pointer_state__",
+        (ptrBuiltin)Nelson::GraphicsGateway::__figure_pointer_state__Builtin, 1, 1, CPP_BUILTIN,
         NLS_OVERLOAD_AUTO_OFF },
     { "__default_interactivity__",
         (ptrBuiltin)Nelson::GraphicsGateway::__default_interactivity__Builtin, 0, 2, CPP_BUILTIN,
@@ -311,8 +329,6 @@ static const nlsGateway gateway[] = {
         CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
     { "__scrollable_extent__", (ptrBuiltin)Nelson::GraphicsGateway::__scrollable_extent__Builtin, 1,
         1, CPP_BUILTIN },
-    { "__rotate3d__", (ptrBuiltin)Nelson::GraphicsGateway::__rotate3d__Builtin, -1, 2, CPP_BUILTIN,
-        NLS_OVERLOAD_AUTO_OFF },
     { "__getframe__", (ptrBuiltin)Nelson::GraphicsGateway::__getframe__Builtin, -1, 2, CPP_BUILTIN,
         NLS_OVERLOAD_AUTO_OFF },
     { "__web_display_list__", (ptrBuiltin)Nelson::GraphicsGateway::__web_display_list__Builtin, -1,
@@ -334,6 +350,12 @@ static const nlsGateway gateway[] = {
         NLS_OVERLOAD_AUTO_OFF },
     { "__web_figure_pick__", (ptrBuiltin)Nelson::GraphicsGateway::__web_figure_pick__Builtin, 1, 5,
         CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
+    { "__web_context_menu__", (ptrBuiltin)Nelson::GraphicsGateway::__web_context_menu__Builtin, 1,
+        1, CPP_BUILTIN },
+    { "__text_arrow_box__", (ptrBuiltin)Nelson::GraphicsGateway::__text_arrow_box__Builtin, 1, 1,
+        CPP_BUILTIN },
+    { "__axtoolbarbtn__", (ptrBuiltin)Nelson::GraphicsGateway::__axtoolbarbtn__Builtin, 1, 2,
+        CPP_BUILTIN },
     { "__web_figure_close__", (ptrBuiltin)Nelson::GraphicsGateway::__web_figure_close__Builtin, 1,
         1, CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
     { "__web_figure_key_event__",
@@ -455,7 +477,8 @@ static const nlsGateway gateway[] = {
         CPP_BUILTIN },
     { "gcf", (ptrBuiltin)Nelson::GraphicsGateway::gcfBuiltin, -1, 0, CPP_BUILTIN },
     { "gca", (ptrBuiltin)Nelson::GraphicsGateway::gcaBuiltin, -1, 0, CPP_BUILTIN },
-    { "gco", (ptrBuiltin)Nelson::GraphicsGateway::gcoBuiltin, 1, 0, CPP_BUILTIN },
+    { "gco", (ptrBuiltin)Nelson::GraphicsGateway::gcoBuiltin, 1, 1, CPP_BUILTIN },
+    { "hittest", (ptrBuiltin)Nelson::GraphicsGateway::hittestBuiltin, 1, 1, CPP_BUILTIN },
     { "gcbo", (ptrBuiltin)Nelson::GraphicsGateway::gcboBuiltin, 2, 0, CPP_BUILTIN },
     { "gcbf", (ptrBuiltin)Nelson::GraphicsGateway::gcbfBuiltin, 1, 0, CPP_BUILTIN },
     { "close", (ptrBuiltin)Nelson::GraphicsGateway::closeBuiltin, -1, 0, CPP_BUILTIN },
@@ -523,8 +546,12 @@ static const nlsGateway gateway[] = {
     { "uitabgroup", (ptrBuiltin)Nelson::GraphicsGateway::uitabgroupBuiltin, -1, -1, CPP_BUILTIN },
     { "uimenu", (ptrBuiltin)Nelson::GraphicsGateway::uimenuBuiltin, -1, 1, CPP_BUILTIN },
     { "waitforbuttonpress", (ptrBuiltin)Nelson::GraphicsGateway::waitforbuttonpressBuiltin, -1, 0,
-        CPP_BUILTIN },
+        CPP_BUILTIN_WITH_EVALUATOR },
     { "waitfor", (ptrBuiltin)Nelson::GraphicsGateway::waitforBuiltin, 0, 3,
+        CPP_BUILTIN_WITH_EVALUATOR },
+    { "rbbox", (ptrBuiltin)Nelson::GraphicsGateway::rbboxBuiltin, 1, 3,
+        CPP_BUILTIN_WITH_EVALUATOR },
+    { "dragrect", (ptrBuiltin)Nelson::GraphicsGateway::dragrectBuiltin, 1, 2,
         CPP_BUILTIN_WITH_EVALUATOR },
     { "findobj", (ptrBuiltin)Nelson::GraphicsGateway::findobjBuiltin, 1, -1, CPP_BUILTIN },
     { "findall", (ptrBuiltin)Nelson::GraphicsGateway::findallBuiltin, 1, -1, CPP_BUILTIN },
@@ -541,6 +568,10 @@ static const nlsGateway gateway[] = {
     { "getpoints", (ptrBuiltin)Nelson::GraphicsGateway::getpointsBuiltin, 3, 1, CPP_BUILTIN },
     { "__savefig__", (ptrBuiltin)Nelson::GraphicsGateway::savefigBuiltin, 1, 1, CPP_BUILTIN },
     { "__openfig__", (ptrBuiltin)Nelson::GraphicsGateway::openfigBuiltin, 1, 4, CPP_BUILTIN },
+    { "__graphics_payload__", (ptrBuiltin)Nelson::GraphicsGateway::graphics_payloadBuiltin, 1, 1,
+        CPP_BUILTIN },
+    { "__graphics_from_payload__",
+        (ptrBuiltin)Nelson::GraphicsGateway::graphics_from_payloadBuiltin, 1, 2, CPP_BUILTIN },
 };
 //=============================================================================
 static std::string

@@ -7,6 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+#include "GOBrushData.hpp"
 #include "nlsBuildConfig.h"
 #include "omp_for_loop.hpp"
 #include "GOPropertyNames.hpp"
@@ -391,6 +392,7 @@ GOSurface::constructProperties()
 {
     registerBaseProperties(this);
     registerStandardContainerProperties(this);
+    registerBrushDataProperty(this);
     registerProperty(new GOVectorProperty, GO_ALPHA_DATA_PROPERTY_NAME_STR);
     registerProperty(new GOMappingModeProperty, GO_ALPHA_DATA_MAPPING_PROPERTY_NAME_STR);
     registerProperty(new GOScalarProperty, GO_AMBIENT_STRENGTH_PROPERTY_NAME_STR);
@@ -593,9 +595,15 @@ GOSurface::buildQuadsNoTexMap(
     bool surfaceUsesCellQuads
         = stringCheck(GO_FACE_COLOR_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_FLAT_STR)
         || stringCheck(GO_FACE_ALPHA_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_FLAT_STR);
-    if (faceFlat || alphaFlat || (surfaceUsesCellQuads && hasVisibleEdges)) {
+    // a face whose four corners are brushed takes the brush color: brushed faces are
+    // built one by one, packed together only where a flat color or alpha packs them
+    const std::vector<bool> brushed = cp == findProperty(GO_FACE_COLOR_PROPERTY_NAME_STR)
+        ? brushedPoints(this, static_cast<size_t>(rows) * static_cast<size_t>(cols))
+        : std::vector<bool>();
+    if (faceFlat || alphaFlat || (surfaceUsesCellQuads && hasVisibleEdges) || !brushed.empty()) {
+        const bool packFaces = !hasVisibleEdges && (faceFlat || alphaFlat);
         std::vector<coloredPoint> packedQuads;
-        if (!hasVisibleEdges) {
+        if (packFaces) {
             packedQuads.reserve(static_cast<size_t>(rows - 1) * static_cast<size_t>(cols - 1) * 4);
         }
         auto scanPixel = [this](int row, int col) -> SurfaceRgba {
@@ -628,6 +636,10 @@ GOSurface::buildQuadsNoTexMap(
             }
             return SurfaceRgba { 0, 0, 0, 255 };
         };
+        const std::vector<double> brush = brushColor(this);
+        auto brushByte
+            = [&](size_t k) { return static_cast<unsigned char>(std::lround(255 * brush[k])); };
+        const SurfaceRgba brushRgba { brushByte(0), brushByte(1), brushByte(2), 255 };
         for (int i = 0; i < rows - 1; i++) {
             for (int j = 0; j < cols - 1; j++) {
                 indexType idx00 = i + j * rows;
@@ -644,17 +656,20 @@ GOSurface::buildQuadsNoTexMap(
                 SurfaceRgba color10 = vertexColor(i, j, i + 1, j);
                 SurfaceRgba color01 = vertexColor(i, j, i, j + 1);
                 SurfaceRgba color11 = vertexColor(i, j, i + 1, j + 1);
+                if (!brushed.empty() && brushed[idx00] && brushed[idx10] && brushed[idx01]
+                    && brushed[idx11]) {
+                    color00 = color10 = color01 = color11 = brushRgba;
+                }
                 SurfaceRgba alpha00 = vertexAlpha(i, j, i, j);
                 SurfaceRgba alpha10 = vertexAlpha(i, j, i + 1, j);
                 SurfaceRgba alpha01 = vertexAlpha(i, j, i, j + 1);
                 SurfaceRgba alpha11 = vertexAlpha(i, j, i + 1, j + 1);
                 std::vector<coloredPoint> quad;
-                if (hasVisibleEdges) {
+                if (!packFaces) {
                     quad.reserve(4);
                 }
                 auto appendQuadPoint = [&](coloredPoint&& p) {
-                    hasVisibleEdges ? quad.push_back(std::move(p))
-                                    : packedQuads.push_back(std::move(p));
+                    packFaces ? packedQuads.push_back(std::move(p)) : quad.push_back(std::move(p));
                 };
                 appendQuadPoint(coloredPoint(xdp[idx00], ydp[idx00], zdp[idx00], color00.r / 255.0,
                     color00.g / 255.0, color00.b / 255.0, alpha00.a / 255.0, normals[idx00].x,
@@ -668,7 +683,7 @@ GOSurface::buildQuadsNoTexMap(
                 appendQuadPoint(coloredPoint(xdp[idx11], ydp[idx11], zdp[idx11], color11.r / 255.0,
                     color11.g / 255.0, color11.b / 255.0, alpha11.a / 255.0, normals[idx11].x,
                     normals[idx11].y, normals[idx11].z));
-                if (hasVisibleEdges) {
+                if (!packFaces) {
                     retval.push_back(std::move(quad));
                 }
             }
@@ -1076,6 +1091,12 @@ GOSurface::updateState()
     if (lightsVisible && geometryChanged) {
         updateAutoSurfaceNormals(this);
     }
+    // brushed faces are drawn in the brush color
+    for (const wchar_t* name :
+        { GO_BRUSH_DATA_PROPERTY_NAME_STR, GO_BRUSH_COLOR_PROPERTY_NAME_STR }) {
+        GOGenericProperty* property = findProperty(name, false);
+        geometryChanged = geometryChanged || (property != nullptr && property->isModified());
+    }
     if (geometryChanged) {
         m_quadsDirty = true;
         m_geometryToken = nextGeometryToken();
@@ -1139,7 +1160,9 @@ GOSurface::paintMe(RenderInterface& gc)
         = findScalarDoubleProperty(GO_SPECULAR_COLOR_REFLECTANCE_PROPERTY_NAME_STR);
     gc.setLightingMaterial(material);
     // A backend that draws the grid itself needs no quads: they stay dirty until needed.
-    if (paintAsGrid(gc, meshstyle, lineStyle, textured)) {
+    // brushed faces are colored in the quads: a backend grid would not show them
+    const bool anyBrushed = !brushedPoints(this, static_cast<size_t>(zdata.elementCount())).empty();
+    if (!anyBrushed && paintAsGrid(gc, meshstyle, lineStyle, textured)) {
         paintMarkers(gc);
         return;
     }

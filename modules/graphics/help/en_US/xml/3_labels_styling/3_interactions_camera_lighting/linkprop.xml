@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>linkprop</keyword>
+  <short_description>Keep properties of graphics objects equal.</short_description>
+  <syntax>
+    <syntax_item>hlink = linkprop(objects, names)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>objects</param_name>
+      <param_description>a vector of graphics objects.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>names</param_name>
+      <param_description>a property name or a cell array or string array of names, in any case: a name the objects do not have is left out with a warning.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>hlink</param_name>
+      <param_description>a LinkPropObject object with the properties Enabled (&apos;on&apos; or &apos;off&apos;), PropertyNames and Targets, and the methods addtarget, removetarget, addprop and removeprop.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>linkprop</b> keeps the properties <b>names</b> of the objects equal: they start at the values of the first object, and a value set on one object, by <b>set</b>, <b>view</b> or a rotation in the figure, is set on the others.</p>
+    <p>The link lives as long as <b>hlink</b>: keep it in a variable, or in the application data of the figure with <b>setappdata</b>. With <b>Enabled</b> &apos;off&apos;, nothing goes from an object to the others; turned &apos;on&apos; again, the objects take the values of the first one.</p>
+    <p><b>addtarget(hlink, objects)</b> links more objects, which take the linked values; <b>removetarget(hlink, objects)</b> takes objects out; <b>addprop(hlink, name)</b> and <b>removeprop(hlink, name)</b> change the linked properties. A deleted object leaves the link.</p>
+    <p>Linked with the camera, <b>View</b> is applied after it, so the targets keep the angles of the object they follow.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+ax1 = subplot(1, 2, 1);
+surf(ax1, peaks(20));
+ax2 = subplot(1, 2, 2);
+surf(ax2, peaks(20));
+hlink = linkprop([ax1 ax2], {'View', 'CameraPosition'});
+view(ax1, 30, 60);
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/linkaxes">linkaxes</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/rotate3d">rotate3d</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

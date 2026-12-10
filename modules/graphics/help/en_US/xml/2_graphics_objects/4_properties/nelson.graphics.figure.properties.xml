@@ -83,6 +83,16 @@
         <td>Type: single-character text value. Supported values: character row vector or string scalar containing the most recent character, or empty text.</td>
       </tr>
       <tr>
+        <td><b>CurrentKey</b></td>
+        <td>hidden, read-only: name of the last key pressed in the figure, with or without a key callback. It reads '0' until a key is pressed.</td>
+        <td>Type: character vector. Supported values: key names such as 'a', '1', 'space', 'return', 'escape', 'leftarrow', 'f5', 'numpad7', 'shift'.</td>
+      </tr>
+      <tr>
+        <td><b>CurrentModifier</b></td>
+        <td>hidden, read-only: modifier keys held when the last key was pressed in the figure.</td>
+        <td>Type: 1-by-N cell array of character vectors. Supported values: 'shift', 'control', 'alt', 'command'; 1-by-0 cell when none.</td>
+      </tr>
+      <tr>
         <td><b>CurrentObject</b></td>
         <td>reports the object currently targeted by figure interaction.</td>
         <td>Type: graphics handle. Supported values: child object handle under the pointer or current interaction target, or empty graphics handle.</td>
@@ -154,7 +164,7 @@
       </tr>
       <tr>
         <td><b>KeyPressFcn</b></td>
-        <td>runs when a key is pressed while the figure has focus, after WindowKeyPressFcn. Event data: Character, Modifier, Key (arrow keys are named 'uparrow', 'downarrow', 'leftarrow', 'rightarrow'). When a uicontrol or a uitable has the focus, its own KeyPressFcn runs instead.</td>
+        <td>runs when a key is pressed while the figure has focus, after WindowKeyPressFcn. Event data: Character (the typed character, empty for a key that types none), Modifier (1-by-N cell of 'shift', 'control', 'alt', 'command'), Key (lower-case name of the key whatever the modifiers: 'a' for shift+a, '1' for shift+1, 'hyphen', 'slash', 'space', 'return', 'escape', 'backspace', 'delete', 'tab', 'uparrow', 'downarrow', 'leftarrow', 'rightarrow', 'pageup', 'home', 'f1' to 'f12', 'numpad0' to 'numpad9', 'add', 'shift', 'control', 'alt'). When a uicontrol or a uitable has the focus, its own KeyPressFcn runs instead.</td>
         <td>Type: callback value. Supported values: [], function handle, character vector, string scalar, or callback cell array.</td>
       </tr>
       <tr>
@@ -229,18 +239,18 @@
       </tr>
       <tr>
         <td><b>Pointer</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
-        <td>Type: text scalar or character row vector. Supported values: 'arrow', 'crosshair', 'ibeam', 'watch', 'topl', 'topr', 'botl', 'botr', 'circle', 'cross', 'fleur', 'left', 'right', 'top', 'bottom', 'custom'.</td>
+        <td>sets the cursor shown over the figure window; a zoom, pan or rotate mode shows its own over the axes. 'custom' draws PointerShapeCData.</td>
+        <td>Type: text scalar or character row vector, any case, stored in lower case. Supported values: 'arrow', 'crosshair', 'ibeam', 'watch', 'topl', 'topr', 'botl', 'botr', 'circle', 'cross', 'fleur', 'left', 'right', 'top', 'bottom', 'hand', 'custom'.</td>
       </tr>
       <tr>
         <td><b>PointerShapeCData</b></td>
-        <td>replaces data and recomputes automatic limits that depend on it.</td>
-        <td>Type: numeric, logical, categorical, string, vector, matrix, or table-derived data. Supported values: [] or data with dimensions compatible with the rendered object.</td>
+        <td>sets the shape of the 'custom' pointer: 1 is black, 2 white, NaN transparent.</td>
+        <td>Type: double matrix. Supported values: 16-by-16 or 32-by-32 array of 1, 2 and NaN.</td>
       </tr>
       <tr>
         <td><b>PointerShapeHotSpot</b></td>
-        <td>recomputes geometry, limits, or layout.</td>
-        <td>Type: finite numeric vector. Supported values: finite vector with the documented size, such as [left bottom width height], [x y z], [azimuth elevation], or [minor major].</td>
+        <td>sets the pixel of the 'custom' pointer that marks the pointer location.</td>
+        <td>Type: 1-by-2 double vector [row column]. Supported values: both values in the range [1 32].</td>
       </tr>
       <tr>
         <td><b>Position</b></td>
@@ -264,7 +274,7 @@
       </tr>
       <tr>
         <td><b>SelectionHighlight</b></td>
-        <td>'off' hides the frame drawn around the axes under the pointer for every axes of the figure; navigation gestures stay available.</td>
+        <td>'off' hides the selection handles of every axes of the figure in plot edit mode.</td>
         <td>Type: on/off value. Supported values: 'on', 'off', true, or false.</td>
       </tr>
       <tr>
@@ -274,12 +284,12 @@
       </tr>
       <tr>
         <td><b>SelectionType</b></td>
-        <td>last mouse button press, set before WindowButtonDownFcn runs: 'normal' for a left click, 'extend' for shift-left or the middle button, 'alt' for ctrl-left or the right button, 'open' for a double click.</td>
+        <td>last mouse button press, set before WindowButtonDownFcn runs: 'normal' for a left click, 'extend' for shift-left or the middle button, 'alt' for ctrl-left (Command-left on macOS) or the right button, 'open' for a double click. Left and right held together count as the middle button; a pen tip is the left button.</td>
         <td>Type: text scalar or character row vector. Supported values: 'normal', 'extend', 'alt', 'open'.</td>
       </tr>
       <tr>
         <td><b>SizeChangedFcn</b></td>
-        <td>runs when the drawing area size changes, before the statement that resized the figure returns; once at creation when given to the constructor, once when an invisible figure is shown, never while AutoResizeChildren is 'on'.</td>
+        <td>runs when the drawing area size changes, before the statement that resized the figure returns; once at creation when given to the constructor, once when an invisible figure is shown, never while AutoResizeChildren is 'on'. ResizeFcn is a hidden older name of the same callback, also on the containers.</td>
         <td>Type: callback value. Supported values: [], function handle, character vector, string scalar, or callback cell array.</td>
       </tr>
       <tr>
@@ -329,17 +339,17 @@
       </tr>
       <tr>
         <td><b>WindowButtonDownFcn</b></td>
-        <td>the graphics event system invokes it for the associated event.</td>
+        <td>runs on a mouse press in the figure, before the ButtonDownFcn of the object under the pointer. Event data: WindowMouseData with HitObject (the object under the pointer, empty when none), IntersectionPoint (the point of its axes under the pointer, [NaN NaN NaN] outside the axes), Point (pointer in figure pixels), Source and EventName 'WindowMousePress'.</td>
         <td>Type: callback value. Supported values: [], function handle, character vector, string scalar, or callback cell array.</td>
       </tr>
       <tr>
         <td><b>WindowButtonMotionFcn</b></td>
-        <td>the graphics event system invokes it for the associated event.</td>
+        <td>runs when the pointer moves over the figure. Event data: WindowMouseData as for WindowButtonDownFcn, with EventName 'WindowMouseMotion'. The object under the pointer is only looked for while this callback is set.</td>
         <td>Type: callback value. Supported values: [], function handle, character vector, string scalar, or callback cell array.</td>
       </tr>
       <tr>
         <td><b>WindowButtonUpFcn</b></td>
-        <td>the graphics event system invokes it for the associated event.</td>
+        <td>runs when a mouse button is released. Event data: WindowMouseData as for WindowButtonDownFcn, with EventName 'WindowMouseRelease'.</td>
         <td>Type: callback value. Supported values: [], function handle, character vector, string scalar, or callback cell array.</td>
       </tr>
       <tr>
@@ -354,7 +364,7 @@
       </tr>
       <tr>
         <td><b>WindowScrollWheelFcn</b></td>
-        <td>the graphics event system invokes it for the associated event; when set, it replaces the built-in scroll wheel zoom of the axes.</td>
+        <td>runs when the scroll wheel turns over the figure; when set, it replaces the built-in scroll wheel zoom of the axes. Event data (ScrollWheelData): VerticalScrollCount (notches, positive when the wheel turns toward the user), VerticalScrollAmount (3), Source, EventName 'WindowScrollWheel'. CurrentPoint is updated first.</td>
         <td>Type: callback value. Supported values: [], function handle, character vector, string scalar, or callback cell array.</td>
       </tr>
       <tr>

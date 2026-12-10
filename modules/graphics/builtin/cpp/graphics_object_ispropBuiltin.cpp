@@ -51,6 +51,15 @@ hasProperty(int64 handle, const std::wstring& propname)
     if (fp->findProperty(propname, false) == nullptr) {
         return false;
     }
+    // the text of a layout title has its listed properties only, as get reads them
+    if (fp->isType(GO_PROPERTY_VALUE_SUBPLOT_TEXT_STR)) {
+        for (auto& name : fp->getVisibleFieldnames()) {
+            if (StringHelpers::iequals(propname, name)) {
+                return true;
+            }
+        }
+        return false;
+    }
     // a hidden property exists too: isprop sees it, properties does not list it
     if (!fp->isVisible(propname)) {
         return !isInternalHiddenProperty(propname);

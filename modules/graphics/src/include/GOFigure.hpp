@@ -10,6 +10,9 @@
 #pragma once
 //=============================================================================
 #include <cmath>
+#include <cstdint>
+#include <map>
+#include <string>
 #include <vector>
 #include "nlsGraphics_exports.h"
 #include "GraphicsObject.hpp"
@@ -30,6 +33,132 @@ defaultFigurePosition();
 //=============================================================================
 class GOFigureHost;
 //=============================================================================
+// The exploration mode of a figure (zoom, pan, rotation, data tips or brushing) and the
+// options of its mode objects. One mode at a time, shared by the command line and the page.
+// What the zoom, pan and rotation modes may do in one axes: setAllowAxesZoom,
+// setAxesZoomMotion and the like. An empty motion follows the Motion of the mode.
+struct GOAxesModeOptions
+{
+    bool zoomAllowed = true;
+    bool panAllowed = true;
+    bool rotateAllowed = true;
+    std::wstring zoomMotion;
+    std::wstring panMotion;
+};
+//=============================================================================
+// What a selected object shows, in figure pixels: a frame from (x0, y0) to (x1, y1)
+// with square handles at its corners (and at the middles of its sides), or a round
+// marker centred on (x0, y0). The figure paints them over everything else; the page
+// moves and resizes the object of a frame (handle) by it.
+struct GOSelectionMark
+{
+    bool frame = false;
+    double x0 = 0.;
+    double y0 = 0.;
+    double x1 = 0.;
+    double y1 = 0.;
+    double width = 1.;
+    bool sides = true;
+    // a text only moves
+    bool resizable = true;
+    int64 handle = 0;
+};
+//=============================================================================
+struct GOFigureInteractionMode
+{
+    std::wstring mode = L"none";
+    std::wstring zoomDirection = L"in";
+    std::wstring zoomMotion = L"both";
+    std::wstring panMotion = L"both";
+    std::wstring rotateStyle = L"orbit";
+    // bumped by every mode change so the page follows a change made elsewhere
+    std::uint64_t revision = 0;
+    // the mode objects with a ButtonDownFilter, ActionPreCallback or ActionPostCallback:
+    // the page reports the start and the end of their gestures
+    bool zoomHooks = false;
+    bool panHooks = false;
+    bool rotateHooks = false;
+    // the data cursor mode: tips snapped to the data vertices, and its DisplayStyle
+    // 'window' showing the newest tip in a corner of the figure rather than beside its point
+    bool dataTipSnap = true;
+    bool dataTipWindow = false;
+    bool
+    hooked() const
+    {
+        return (mode == L"zoom" && zoomHooks) || (mode == L"pan" && panHooks)
+            || (mode == L"rotate" && rotateHooks);
+    }
+    // the axes given their own options, by handle
+    std::map<int64, GOAxesModeOptions> axesOptions;
+    // The options of an axes (the defaults when it has none).
+    GOAxesModeOptions
+    optionsOf(int64 axes) const
+    {
+        auto found = axesOptions.find(axes);
+        return found == axesOptions.end() ? GOAxesModeOptions() : found->second;
+    }
+    // Whether the current mode may act in an axes, and the motion it has there
+    // ('horizontal', 'vertical' or 'both'; always 'both' for the other modes).
+    bool
+    allows(int64 axes) const
+    {
+        const GOAxesModeOptions options = optionsOf(axes);
+        return (mode != L"zoom" || options.zoomAllowed) && (mode != L"pan" || options.panAllowed)
+            && (mode != L"rotate" || options.rotateAllowed);
+    }
+    std::wstring
+    motionIn(int64 axes) const
+    {
+        const GOAxesModeOptions options = optionsOf(axes);
+        if (mode == L"zoom") {
+            return options.zoomMotion.empty() ? zoomMotion : options.zoomMotion;
+        }
+        if (mode == L"pan") {
+            return options.panMotion.empty() ? panMotion : options.panMotion;
+        }
+        return L"both";
+    }
+};
+//=============================================================================
+// A waitforbuttonpress pending on a figure, and the press that ends it.
+enum class GOFigurePressWait
+{
+    NONE,
+    WAITING,
+    MOUSE,
+    KEY
+};
+//=============================================================================
+// The pointer over a figure, as the engine last saw it: positions in pixels from the
+// bottom-left corner of the figure, the press that started the current drag, the objects
+// it hit and the default 3-D rotation it drives. One per figure.
+struct GOFigurePointerState
+{
+    double x = 0.0;
+    double y = 0.0;
+    double previousX = 0.0;
+    double previousY = 0.0;
+    double pressX = 0.0;
+    double pressY = 0.0;
+    // button held: 0 none, 1 left, 2 middle, 3 right
+    int button = 0;
+    bool shift = false;
+    bool control = false;
+    int clickCount = 0;
+    double wheelVertical = 0.0;
+    double wheelHorizontal = 0.0;
+    // object and axes under the last press, and the object that owns the drag until release
+    int64 hitObject = -1;
+    int64 hitAxes = -1;
+    int64 captureObject = -1;
+    // default left-drag rotation of a 3-D axes
+    int64 rotateAxes = -1;
+    double startAzimuth = 0.0;
+    double startElevation = 0.0;
+    // the pointer is over the figure (between an 'enter' and a 'leave')
+    bool inside = false;
+};
+//=============================================================================
 class NLSGRAPHICS_IMPEXP GOFigure : public GraphicsObject
 {
 private:
@@ -44,7 +173,17 @@ private:
     bool _resized;
     bool renderingStateInvalid = false;
     ArrayOf m_workspaceHistory;
+    GOFigureInteractionMode m_interactionMode;
+    std::vector<GOSelectionMark> m_selectionMarks;
+    GOFigurePressWait m_pressWait = GOFigurePressWait::NONE;
+    GOFigurePointerState m_pointerState;
+    // functions that read the mouse (ginput, rbbox, dragrect) running on this figure
+    int m_blockingInput = 0;
+    // rectangles drawn over the figure while rbbox or dragrect track them, in figure units
+    std::vector<std::vector<double>> m_inputRectangles;
     go_handle m_currentTiledLayout = -1;
+    void
+    paintInputRectangles(RenderInterface& gc);
     void
     loadDefaultAlphaMap();
     void
@@ -231,6 +370,53 @@ public:
         return m_workspaceHistory;
     }
 
+    GOFigureInteractionMode&
+    interactionMode()
+    {
+        return m_interactionMode;
+    }
+
+    std::vector<GOSelectionMark>&
+    selectionMarks()
+    {
+        return m_selectionMarks;
+    }
+
+    GOFigurePointerState&
+    pointerState()
+    {
+        return m_pointerState;
+    }
+    GOFigurePressWait&
+    pressWait()
+    {
+        return m_pressWait;
+    }
+    int&
+    blockingInput()
+    {
+        return m_blockingInput;
+    }
+    // True while a function waits for the mouse or the keyboard of this figure: the
+    // page then sends every press, move and release and runs none of its own gestures.
+    bool
+    takesBlockingInput() const
+    {
+        return m_blockingInput > 0 || m_pressWait == GOFigurePressWait::WAITING;
+    }
+    // A copy of the figure is painted (export, print, clipboard): the marks of the window
+    // (selection handles, rectangles of rbbox and dragrect) are left out.
+    int&
+    hardcopyPaint()
+    {
+        return m_hardcopyPaint;
+    }
+    std::vector<std::vector<double>>&
+    inputRectangles()
+    {
+        return m_inputRectangles;
+    }
+
     go_handle
     getCurrentTiledLayout() const
     {
@@ -241,6 +427,34 @@ public:
     setCurrentTiledLayout(go_handle h)
     {
         m_currentTiledLayout = h;
+    }
+
+private:
+    // last member: the members before it keep their place
+    int m_hardcopyPaint = 0;
+};
+//=============================================================================
+// While it lives, the figure is painted as a copy: without the marks of the window.
+class GOFigureHardcopyScope
+{
+    GOFigure* m_figure;
+
+public:
+    explicit GOFigureHardcopyScope(GOFigure* figure) : m_figure(figure)
+    {
+        if (m_figure != nullptr) {
+            m_figure->hardcopyPaint()++;
+        }
+    }
+    GOFigureHardcopyScope(const GOFigureHardcopyScope&) = delete;
+    GOFigureHardcopyScope&
+    operator=(const GOFigureHardcopyScope&)
+        = delete;
+    ~GOFigureHardcopyScope()
+    {
+        if (m_figure != nullptr && m_figure->hardcopyPaint() > 0) {
+            m_figure->hardcopyPaint()--;
+        }
     }
 };
 //=============================================================================

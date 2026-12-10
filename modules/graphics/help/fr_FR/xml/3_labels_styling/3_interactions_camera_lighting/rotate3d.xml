@@ -9,6 +9,7 @@
     <syntax_item>rotate3d option</syntax_item>
     <syntax_item>rotate3d(fig, ...)</syntax_item>
     <syntax_item>rotate3d(ax, ...)</syntax_item>
+    <syntax_item>r = rotate3d(fig)</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -26,6 +27,16 @@
       >Valeur scalaire d&apos;objet graphique : conteneur parent, spécifié comme axes.</param_description>
     </param_input_item>
   </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>r</param_name>
+      <param_description
+      >objet mode rotation. Il designe la figure cible par sa propriete <b>FigureHandle</b> et expose <b
+      >Enable</b>, <b>RotateStyle</b> (&apos;orbit&apos; ou &apos;box&apos;), <b
+      >ButtonDownFilter</b>, <b>ActionPreCallback</b>, <b>ActionPostCallback</b>, <b
+      >ContextMenu</b> et <b>UseLegacyExplorationModes</b>. Modifier <b>Enable</b> active ou desactive le mode.</param_description>
+    </param_output_item>
+  </param_output>
   <description>
     <p
     >Utilisez le mode rotation pour faire pivoter de façon interactive la vue 3D des axes lors de l&apos;exploration des données. Activez ou désactivez le mode rotation et configurez des options de base supplémentaires avec la fonction rotate3d.</p>
@@ -38,6 +49,18 @@
     <p>Curseur : cliquez et faites glisser dans les axes.</p>
     <p
     >Clavier : utilisez les flèches droite (-&gt;) ou gauche (←) pour ajuster l&apos;azimut, et les flèches haut (↑) ou bas (↓) pour modifier l&apos;élévation.</p>
+    <p />
+    <p
+    >Un seul mode d&apos;exploration est actif dans une figure : activer la rotation desactive zoom, pan, datacursormode et brush. rotate3d avec seulement une figure ou un axes bascule le mode ; <b
+      >r = rotate3d(fig)</b> renvoie l&apos;objet mode rotation de la figure sans changer le mode.</p>
+    <p
+    >Pour chaque axes, <b>setAllowAxesRotate(r, ax, flag)</b> autorise (1) ou interdit (0) la rotation des axes ax, et <b>isAllowAxesRotate(r, ax)</b> renvoie une colonne logique, une ligne par axes. Dans la fenetre de la figure, un axes interdit ne tourne pas.</p>
+    <p
+    >Apres <b>enableLegacyExplorationModes(fig)</b>, <b>UseLegacyExplorationModes</b> reste a &apos;on&apos;.</p>
+    <p
+    >Autour de chaque geste de rotation dans la fenetre de la figure, <b>ActionPreCallback</b> s&apos;execute a l&apos;appui et <b>ActionPostCallback</b> au relachement, sous la forme <b>callback(fig, event)</b> ou <b>event.Axes</b> est l&apos;axes. Un <b>ButtonDownFilter</b> s&apos;execute d&apos;abord sous la forme <b>tf = filter(obj, [])</b>, <b>obj</b> etant l&apos;objet sous l&apos;appui : s&apos;il renvoie vrai, le mode laisse l&apos;appui a cet objet, dont le <b>ButtonDownFcn</b> s&apos;execute, et le geste ne fait rien. Un tableau de cellules donne des arguments en plus apres les deux premiers.</p>
+    <p
+    >Un clic droit en mode rotation ouvre le <b>ContextMenu</b> de l&apos;objet mode s&apos;il est defini, a defaut le menu du mode : restaurer la vue et les vues X-Y, X-Z et Y-Z.</p>
   </description>
   <used_function />
   <bibliography />

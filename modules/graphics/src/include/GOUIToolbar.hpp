@@ -68,6 +68,10 @@ public:
     void
     onUserClick();
     //=============================================================================
+    // Shows a state set elsewhere (the mode of the figure) without running a callback.
+    void
+    showState(bool on);
+    //=============================================================================
 private:
     //=============================================================================
     bool toggleTool;

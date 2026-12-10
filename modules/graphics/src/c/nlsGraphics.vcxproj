@@ -72,9 +72,11 @@
     <ClInclude Include="..\cpp\GOAxisHelpers.hpp" />
     <ClInclude Include="..\cpp\GOAxisDatetimeTicks.hpp" />
     <ClInclude Include="..\include\GOAxisPixelMapping.hpp" />
+    <ClInclude Include="..\include\GOPickIndex.hpp" />
     <ClInclude Include="..\include\GOAxisDataMap.hpp" />
     <ClInclude Include="..\cpp\GOSurfaceScale.hpp" />
     <ClInclude Include="..\cpp\MinMaxHelpers.hpp" />
+    <ClInclude Include="..\cpp\TexLayoutJson.hpp" />
     <ClInclude Include="..\cpp\TexToUnicode.hpp" />
     <ClInclude Include="..\include\UnitsConversionHelpers.hpp" />
     <ClInclude Include="..\include\GOUIWidgetBinding.hpp" />
@@ -124,6 +126,7 @@
     <ClInclude Include="..\include\GOColorBarGeometry.hpp" />
     <ClInclude Include="..\include\GOLegend.hpp" />
     <ClInclude Include="..\include\GOLegendLayout.hpp" />
+    <ClInclude Include="..\include\LatexMathLayout.hpp" />
     <ClInclude Include="..\include\GOAxesLayoutManager.hpp" />
     <ClInclude Include="..\include\GOCommonProperties.hpp" />
     <ClInclude Include="..\include\GOCompassPlot.hpp" />
@@ -141,6 +144,10 @@
     <ClInclude Include="..\include\GORectangle.hpp" />
     <ClInclude Include="..\include\GOUIAxes.hpp" />
     <ClInclude Include="..\include\GOConstantLine.hpp" />
+    <ClInclude Include="..\include\GOBrushData.hpp" />
+    <ClInclude Include="..\include\GODataTip.hpp" />
+    <ClInclude Include="..\include\DataTipModel.hpp" />
+    <ClInclude Include="..\include\FigureDataProjection.hpp" />
     <ClInclude Include="..\include\GORuler.hpp" />
     <ClInclude Include="..\include\GORestrictedStringColorProperty.hpp" />
     <ClInclude Include="..\include\GORestrictedStringProperty.hpp" />
@@ -246,6 +253,7 @@
     <ClInclude Include="..\include\GOUIHyperlink.h" />
     <ClInclude Include="..\include\GOUIColorPicker.h" />
     <ClInclude Include="..\include\GOUIToolbar.hpp" />
+    <ClInclude Include="..\include\GOToolbarButton.hpp" />
     <ClInclude Include="..\include\GOToolbarBuilder.hpp" />
     <ClInclude Include="..\include\GOUISwitch.h" />
     <ClInclude Include="..\include\GOUIDatePicker.h" />
@@ -335,6 +343,7 @@
     <ClCompile Include="..\cpp\GOAxisHelpers.cpp" />
     <ClCompile Include="..\cpp\GOAxisDatetimeTicks.cpp" />
     <ClCompile Include="..\cpp\GOAxisPixelMapping.cpp" />
+    <ClCompile Include="..\cpp\GOPickIndex.cpp" />
     <ClCompile Include="..\cpp\GOAxisDataMap.cpp" />
     <ClCompile Include="..\cpp\GOSurfaceScale.cpp" />
     <ClCompile Include="..\cpp\GOBackFaceLightingProperty.cpp" />
@@ -375,6 +384,9 @@
     <ClCompile Include="..\cpp\GORectangle.cpp" />
     <ClCompile Include="..\cpp\GOUIAxes.cpp" />
     <ClCompile Include="..\cpp\GOConstantLine.cpp" />
+    <ClCompile Include="..\cpp\GOBrushData.cpp" />
+    <ClCompile Include="..\cpp\GODataTip.cpp" />
+    <ClCompile Include="..\cpp\DataTipModel.cpp" />
     <ClCompile Include="..\cpp\GORuler.cpp" />
     <ClCompile Include="..\cpp\GORestrictedStringColorProperty.cpp" />
     <ClCompile Include="..\cpp\GORestrictedStringProperty.cpp" />
@@ -473,6 +485,7 @@
     <ClCompile Include="..\cpp\GOUIHyperlink.cpp" />
     <ClCompile Include="..\cpp\GOUIColorPicker.cpp" />
     <ClCompile Include="..\cpp\GOUIToolbar.cpp" />
+    <ClCompile Include="..\cpp\GOToolbarButton.cpp" />
     <ClCompile Include="..\cpp\GOToolbarBuilder.cpp" />
     <ClCompile Include="..\cpp\GOUISwitch.cpp" />
     <ClCompile Include="..\cpp\GOUIDatePicker.cpp" />
@@ -525,6 +538,7 @@
     <ClCompile Include="..\cpp\MinMaxHelpers.cpp" />
     <ClCompile Include="..\cpp\RefreshFigure.cpp" />
     <ClCompile Include="..\cpp\TexToUnicode.cpp" />
+    <ClCompile Include="..\cpp\LatexMathLayout.cpp" />
     <ClCompile Include="..\cpp\UIComponentBuilder.cpp" />
     <ClCompile Include="..\cpp\UIParentRules.cpp" />
     <ClCompile Include="..\cpp\UIControlBuilder.cpp" />

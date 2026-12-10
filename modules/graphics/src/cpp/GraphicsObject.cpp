@@ -535,6 +535,21 @@ GraphicsObject::isReferenceHiddenExtra(const std::wstring& name)
 }
 //=============================================================================
 void
+GraphicsObject::unregisterProperty(const std::wstring& name)
+{
+    auto found = m_properties.find(name);
+    if (found != m_properties.end()) {
+        delete found->second;
+        m_properties.erase(found);
+    }
+    m_properties_writable.erase(name);
+    m_properties_visible.erase(name);
+    for (wstringVector* names : { &m_property_names_order, &m_visible_property_names_order }) {
+        names->erase(std::remove(names->begin(), names->end(), name), names->end());
+    }
+}
+//=============================================================================
+void
 GraphicsObject::sortProperties()
 {
     // A base class constructor sorts as its own type: the hidden names it added and the
@@ -542,16 +557,7 @@ GraphicsObject::sortProperties()
     std::wstring type = getType();
     if (type != m_reference_hidden_type) {
         for (const auto& name : m_reference_hidden_names) {
-            auto found = m_properties.find(name);
-            if (found != m_properties.end()) {
-                delete found->second;
-                m_properties.erase(found);
-            }
-            m_properties_writable.erase(name);
-            m_properties_visible.erase(name);
-            m_property_names_order.erase(
-                std::remove(m_property_names_order.begin(), m_property_names_order.end(), name),
-                m_property_names_order.end());
+            unregisterProperty(name);
         }
         m_reference_hidden_names.clear();
         m_reference_hidden_type = type;

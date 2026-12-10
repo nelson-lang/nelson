@@ -23,6 +23,8 @@
     >La barre d'outils des axes et les modes pan, zoom et rotation actives depuis la barre d'outils ou par programme ne sont pas affectes.</p>
     <p>Utilisez <b
       >enableDefaultInteractivity</b> pour réactiver les interactions intégrées.</p>
+    <p
+    >Les interactions reglees dans <b>ax.Interactions</b> sont conservees : cette fonction les active ou les coupe sans les changer.</p>
   </description>
   <used_function />
   <bibliography />

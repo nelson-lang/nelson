@@ -23,6 +23,8 @@
     >The axes toolbar and the pan, zoom, and rotate modes enabled from the toolbar or programmatically are not affected.</p>
     <p>Use <b
       >enableDefaultInteractivity</b> to turn the built-in interactions back on.</p>
+    <p
+    >The interactions set in <b>ax.Interactions</b> are kept: this function turns them on or off without changing them.</p>
   </description>
   <used_function />
   <bibliography />

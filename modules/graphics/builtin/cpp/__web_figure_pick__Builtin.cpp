@@ -20,12 +20,19 @@ __web_figure_pick__Builtin(int nLhs, const ArrayOfVector& argIn)
     const auto sink = [](void* context, const char* text, int length) {
         static_cast<std::string*>(context)->append(text, static_cast<size_t>(length));
     };
-    const bool valid = argIn.size() == 5
-        ? nlsWebGuiInspectDataPoint(argIn[0].asGraphicsObjectScalar(),
-              argIn[3].asGraphicsObjectScalar(), argIn[4].asDoubleScalar(), sink, &json)
-        : argIn.size() == 3
-            && nlsWebGuiPickDataPoint(argIn[0].asGraphicsObjectScalar(), argIn[1].asDoubleScalar(),
-                argIn[2].asDoubleScalar(), sink, &json);
+    bool valid = false;
+    if (argIn.size() == 5) {
+        valid = nlsWebGuiInspectDataPoint(argIn[0].asGraphicsObjectScalar(),
+            argIn[3].asGraphicsObjectScalar(), argIn[4].asDoubleScalar(), sink, &json);
+    } else if (argIn.size() == 4) {
+        // the point of one object nearest to the pixel
+        valid = nlsWebGuiPickObjectDataPoint(argIn[0].asGraphicsObjectScalar(),
+            argIn[3].asGraphicsObjectScalar(), argIn[1].asDoubleScalar(), argIn[2].asDoubleScalar(),
+            sink, &json);
+    } else {
+        valid = nlsWebGuiPickDataPoint(argIn[0].asGraphicsObjectScalar(), argIn[1].asDoubleScalar(),
+            argIn[2].asDoubleScalar(), sink, &json);
+    }
     if (!valid) {
         Error(L"Nelson:graphics:invalidPick", L"Cannot inspect this figure.");
     }

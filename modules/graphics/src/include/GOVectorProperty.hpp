@@ -39,6 +39,12 @@ public:
     at(int ndx);
     std::vector<double>
     data();
+    // the values, read in place
+    const std::vector<double>&
+    values() const
+    {
+        return _data;
+    }
     void
     data(const std::vector<double>& m);
     std::wstring

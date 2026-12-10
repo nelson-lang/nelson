@@ -18,6 +18,8 @@
 #define GO_PROPERTY_VALUE_AUTO_STR L"auto"
 #define GO_PROPERTY_VALUE_AXES_STR L"axes"
 #define GO_PROPERTY_VALUE_AXES_TOOLBAR_STR L"axestoolbar"
+#define GO_PROPERTY_VALUE_TOOLBAR_PUSH_BUTTON_STR L"toolbarpushbutton"
+#define GO_PROPERTY_VALUE_TOOLBAR_STATE_BUTTON_STR L"toolbarstatebutton"
 #define GO_PROPERTY_VALUE_BAR_STR L"bar"
 #define GO_PROPERTY_VALUE_BILINEAR_STR L"bilinear"
 #define GO_PROPERTY_VALUE_BASELINE_STR L"baseline"
@@ -85,6 +87,11 @@
 #define GO_PROPERTY_VALUE_LINE_STR L"line"
 #define GO_PROPERTY_VALUE_STAIR_STR L"stair"
 #define GO_PROPERTY_VALUE_CONSTANTLINE_STR L"constantline"
+#define GO_PROPERTY_VALUE_DATATIP_STR L"datatip"
+#define GO_PROPERTY_VALUE_NORTHEAST_STR L"northeast"
+#define GO_PROPERTY_VALUE_NORTHWEST_STR L"northwest"
+#define GO_PROPERTY_VALUE_SOUTHEAST_STR L"southeast"
+#define GO_PROPERTY_VALUE_SOUTHWEST_STR L"southwest"
 #define GO_PROPERTY_VALUE_ALIGNED_STR L"aligned"
 #define GO_PROPERTY_VALUE_X_STR L"x"
 #define GO_PROPERTY_VALUE_Y_STR L"y"
@@ -286,6 +293,8 @@
 #define GO_CLASS_NAME_MENU_STR "nelson.ui.container.Menu"
 #define GO_CLASS_NAME_CONTEXT_MENU_STR "nelson.ui.container.ContextMenu"
 #define GO_CLASS_NAME_AXES_TOOLBAR_STR "nelson.ui.controls.AxesToolbar"
+#define GO_CLASS_NAME_TOOLBAR_PUSH_BUTTON_STR "nelson.ui.controls.ToolbarPushButton"
+#define GO_CLASS_NAME_TOOLBAR_STATE_BUTTON_STR "nelson.ui.controls.ToolbarStateButton"
 #define GO_CLASS_NAME_LAYOUT_OPTIONS_STR "nelson.ui.layout.LayoutOptions"
 #define GO_CLASS_NAME_LINE_STR "nelson.graphics.chart.primitive.Line"
 #define GO_CLASS_NAME_CONSTANT_LINE_STR "nelson.graphics.chart.decoration.ConstantLine"
@@ -353,6 +362,7 @@
 #define GO_CLASS_NAME_ANNOTATION_EVENTDATA_STR "nelson.graphics.eventdata.Annotation"
 #define GO_CLASS_NAME_LEGEND_ENTRY_STR "nelson.graphics.eventdata.LegendEntry"
 #define GO_CLASS_NAME_DATATIP_TEMPLATE_STR "nelson.graphics.datatip.DataTipTemplate"
+#define GO_CLASS_NAME_DATATIP_STR "nelson.graphics.datatip.DataTip"
 //=============================================================================
 // UI App Designer components (uifigure family): class names
 //=============================================================================

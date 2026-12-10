@@ -28,6 +28,7 @@
 #include "GOStringAutoManualProperty.hpp"
 #include "GOStringOnOffProperty.hpp"
 #include "GOStringProperty.hpp"
+#include "GOStringVectorProperty.hpp"
 #include "GOThemeProperty.hpp"
 #include "GORestrictedStringProperty.hpp"
 #include <limits>
@@ -209,6 +210,19 @@ registerInteractionProperties(GraphicsObject* go, bool withClipping)
     addOnOff(go, GO_SELECTION_HIGHLIGHT_PROPERTY_NAME_STR);
 }
 //=============================================================================
+// The interaction properties of a data tip: those of a series without Annotation.
+static void
+registerDataTipProperties(GraphicsObject* go)
+{
+    addCallback(go, GO_BUTTON_DOWN_FCN_PROPERTY_NAME_STR);
+    addGo(go, GO_CONTEXT_MENU_PROPERTY_NAME_STR);
+    addProperty(go, new GOHandleVisibilityProperty, GO_HANDLE_VISIBILITY_PROPERTY_NAME_STR);
+    addOnOff(go, GO_HIT_TEST_PROPERTY_NAME_STR);
+    addPickableParts(go);
+    addOnOff(go, GO_SELECTED_PROPERTY_NAME_STR);
+    addOnOff(go, GO_SELECTION_HIGHLIGHT_PROPERTY_NAME_STR);
+}
+//=============================================================================
 static void
 registerRootProperties(GraphicsObject* go)
 {
@@ -225,6 +239,10 @@ registerFigureProperties(GraphicsObject* go)
     addOnOff(go, GO_CLIPPING_PROPERTY_NAME_STR);
     addGo(go, GO_CONTEXT_MENU_PROPERTY_NAME_STR);
     addString(go, GO_CURRENT_CHARACTER_PROPERTY_NAME_STR);
+    // hidden, read-only: the name and modifiers of the last key pressed in the figure
+    addProperty(go, new GOStringProperty, GO_CURRENT_KEY_PROPERTY_NAME_STR, false, false);
+    addProperty(go, new GOStringVectorProperty(true, false, true),
+        GO_CURRENT_MODIFIER_PROPERTY_NAME_STR, false, false);
     addTwoVector(go, GO_CURRENT_POINT_PROPERTY_NAME_STR);
     addOnOff(go, GO_DOCK_CONTROLS_PROPERTY_NAME_STR);
     addString(go, GO_FILE_NAME_PROPERTY_NAME_STR);
@@ -239,7 +257,10 @@ registerFigureProperties(GraphicsObject* go)
     addTwoVector(go, GO_PAPER_SIZE_PROPERTY_NAME_STR);
     addString(go, GO_PAPER_TYPE_PROPERTY_NAME_STR);
     addUnits(go, GO_PAPER_UNITS_PROPERTY_NAME_STR);
-    addString(go, GO_POINTER_PROPERTY_NAME_STR);
+    addRestrictedString(go, GO_POINTER_PROPERTY_NAME_STR,
+        { GO_PROPERTY_VALUE_ARROW_STR, L"ibeam", L"crosshair", L"watch", L"topl", L"topr", L"botl",
+            L"botr", L"circle", L"cross", L"fleur", L"custom", L"left", L"top", L"right", L"bottom",
+            L"hand" });
     addArray(go, GO_POINTER_SHAPE_C_DATA_PROPERTY_NAME_STR);
     addTwoVector(go, GO_POINTER_SHAPE_HOT_SPOT_PROPERTY_NAME_STR);
     addString(go, GO_RENDERER_PROPERTY_NAME_STR);
@@ -304,6 +325,8 @@ registerAxesProperties(GraphicsObject* go)
         go, new GOSixVectorProperty, GO_SUBPLOT_CELL_INTERNAL_PROPERTY_NAME_STR, true, false);
     addScalar(go, GO_LABEL_FONT_SIZE_MULTIPLIER_PROPERTY_NAME_STR);
     addProperty(go, new GOGObjectsProperty, GO_LEGEND_PROPERTY_NAME_STR, false);
+    // hidden: the last colorbar made for the axes
+    addProperty(go, new GOGObjectsProperty, GO_COLORBAR_PROPERTY_NAME_STR, false, false);
     addRestrictedString(go, GO_LINE_STYLE_CYCLING_METHOD_PROPERTY_NAME_STR,
         { GO_PROPERTY_VALUE_AFTERCOLOR_STR, L"beforecolor", L"withcolor" });
     addScalar(go, GO_MINOR_GRID_ALPHA_PROPERTY_NAME_STR);
@@ -446,6 +469,7 @@ registerPatchProperties(GraphicsObject* go)
     addString(go, GO_LINE_JOIN_PROPERTY_NAME_STR);
     addSeriesIndex(go);
     addAutoManual(go, GO_VERTEX_NORMALS_MODE_PROPERTY_NAME_STR);
+    addDataTipTemplate(go, GO_DATA_TIP_TEMPLATE_PROPERTY_NAME_STR);
 }
 //=============================================================================
 static void
@@ -808,6 +832,8 @@ initializeByType(GraphicsObject* go, const std::wstring& type)
     } else if (type == GO_PROPERTY_VALUE_CONSTANTLINE_STR) {
         initializeInteractionProperties(go, false);
         setSeriesIndexNone(go);
+    } else if (type == GO_PROPERTY_VALUE_DATATIP_STR) {
+        initializeInteractionProperties(go, false);
     } else if (type == GO_PROPERTY_VALUE_IMAGE_STR) {
         initializeInteractionProperties(go, true);
         setString(go, GO_INTERPOLATION_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_NEAREST_STR);
@@ -897,6 +923,8 @@ registerCommonProperties(GraphicsObject* go)
         registerRectangleProperties(go);
     } else if (type == GO_PROPERTY_VALUE_CONSTANTLINE_STR) {
         registerConstantLineProperties(go);
+    } else if (type == GO_PROPERTY_VALUE_DATATIP_STR) {
+        registerDataTipProperties(go);
     } else if (type == GO_PROPERTY_VALUE_IMAGE_STR) {
         registerImageProperties(go);
     } else if (type == GO_PROPERTY_VALUE_LIGHT_STR) {

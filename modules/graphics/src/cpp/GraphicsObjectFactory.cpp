@@ -23,6 +23,7 @@
 #include "GOColorBar.hpp"
 #include "GOCompassPlot.hpp"
 #include "GOConstantLine.hpp"
+#include "GODataTip.hpp"
 #include "GOContextMenu.hpp"
 #include "GOContour.hpp"
 #include "GOErrorBar.hpp"
@@ -347,6 +348,9 @@ newGraphicsObjectForType(
     }
     if (isType(type, GO_PROPERTY_VALUE_CONSTANTLINE_STR)) {
         return new GOConstantLine;
+    }
+    if (isType(type, GO_PROPERTY_VALUE_DATATIP_STR)) {
+        return new GODataTip;
     }
     if (isAnnotationType(type)) {
         return new GOAnnotation(annotationKindForType(type));

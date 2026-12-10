@@ -31,7 +31,7 @@ function web_figure_pan_3d(ax, request)
   end
   delta = distance * 0.2 * (-request.dxFrac * right + request.dyFrac * cross(right, forward)) .* direction;
   % InteractionOptions.LimitsDimensions: a dimension left out keeps its limits
-  dimensions = navigationDimensions(ax);
+  dimensions = navigationDimensions(ax, 'pan');
   delta(~ismember('xyz', dimensions)) = 0;
   args = {};
   for k = 1:3

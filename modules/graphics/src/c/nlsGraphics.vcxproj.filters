@@ -29,6 +29,9 @@
     <ClInclude Include="..\include\GOAxisPixelMapping.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\GOPickIndex.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\GOAxisDataMap.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -36,6 +39,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\cpp\MinMaxHelpers.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\cpp\TexLayoutJson.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\cpp\TexToUnicode.hpp">
@@ -329,6 +335,12 @@
     <ClInclude Include="..\include\GOLinearLogProperty.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\GOBrushData.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\FigureDataProjection.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\GOLineSeries.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -455,6 +467,9 @@
     <ClInclude Include="..\include\GOText.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\LatexMathLayout.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\GOTextInterpreterProperty.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -534,6 +549,8 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\include\GOUIToolbar.hpp">
+      <Filter>Header Files</Filter>
+    <ClInclude Include="..\include\GOToolbarButton.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\include\GOToolbarBuilder.hpp">
@@ -716,6 +733,15 @@
     <ClCompile Include="..\cpp\WebFigureView.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\cpp\GOBrushData.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\cpp\GODataTip.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\cpp\DataTipModel.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="..\cpp\WebFigurePick.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -798,6 +824,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\cpp\GOAxisPixelMapping.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\cpp\GOPickIndex.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\cpp\GOAxisDataMap.cpp">
@@ -1195,6 +1224,8 @@
     </ClCompile>
     <ClCompile Include="..\cpp\GOUIToolbar.cpp">
       <Filter>Source Files</Filter>
+    <ClCompile Include="..\cpp\GOToolbarButton.cpp">
+      <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\cpp\GOToolbarBuilder.cpp">
       <Filter>Source Files</Filter>
@@ -1350,6 +1381,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\cpp\TexToUnicode.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\cpp\LatexMathLayout.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\cpp\UIComponentBuilder.cpp">

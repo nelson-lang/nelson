@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>datatip properties</keyword>
+  <short_description>proprietes de l&apos;objet graphique info-bulle de donnees.</short_description>
+  <description>
+    <p>Cette page documente les proprietes visibles renvoyees par <b>properties</b> pour une info-bulle creee par <b>datatip</b> ou par un clic sur un point d&apos;un graphique. Une info-bulle est un enfant de sa serie: supprimer la serie supprime ses info-bulles.</p>
+    <table>
+      <tr>
+        <th>Propriete</th>
+        <th>Action</th>
+        <th>Type et valeurs prises en charge</th>
+      </tr>
+      <tr>
+        <td><b>BeingDeleted</b></td>
+        <td>valeur calculée par Nelson; les opérations graphiques la mettent à jour.</td>
+        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'off', 'on'.</td>
+      </tr>
+      <tr>
+        <td><b>BusyAction</b></td>
+        <td>contrôle si un callback interrompant est mis en file ou annule.</td>
+        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'queue', 'cancel'.</td>
+      </tr>
+      <tr>
+        <td><b>ButtonDownFcn</b></td>
+        <td>s&apos;exécute quand l&apos;objet reçoit un événement bouton souris.</td>
+        <td>Type: callback value. Valeurs prises en charge: [], handle de fonction, vecteur de caractères, chaîne scalaire ou cellule callback.</td>
+      </tr>
+      <tr>
+        <td><b>Children</b></td>
+        <td>les opérations de parentage mettent le vecteur à jour.</td>
+        <td>Type: graphics object handle vector. Valeurs prises en charge: vecteur vide ou handles enfants.</td>
+      </tr>
+      <tr>
+        <td><b>Content</b></td>
+        <td>lit les lignes de l&apos;info-bulle, un vecteur de caracteres par ligne du DataTipTemplate de la serie: le libelle, un espace et la valeur au point. Lecture seule.</td>
+        <td>Type: tableau de cellules de vecteurs de caracteres (colonne). Valeurs prises en charge: lecture seule.</td>
+      </tr>
+      <tr>
+        <td><b>ContextMenu</b></td>
+        <td>attache le menu utilisé par les actions de clic contextuel.</td>
+        <td>Type: graphics object handle scalar. Valeurs prises en charge: [] ou handle uicontextmenu.</td>
+      </tr>
+      <tr>
+        <td><b>CreateFcn</b></td>
+        <td>s&apos;exécute lors de la création de l&apos;objet.</td>
+        <td>Type: callback value. Valeurs prises en charge: [], handle de fonction, vecteur de caractères, chaîne scalaire ou cellule callback.</td>
+      </tr>
+      <tr>
+        <td><b>DataIndex</b></td>
+        <td>place l&apos;info-bulle sur ce point de la serie (indice lineaire dans ses donnees; une grille de surface compte colonne par colonne). Une valeur au-dela du dernier point lit le dernier point.</td>
+        <td>Type: entier positif. Valeurs prises en charge: entier superieur a 0.</td>
+      </tr>
+      <tr>
+        <td><b>DeleteFcn</b></td>
+        <td>s&apos;exécute lors de la suppression de l&apos;objet.</td>
+        <td>Type: callback value. Valeurs prises en charge: [], handle de fonction, vecteur de caractères, chaîne scalaire ou cellule callback.</td>
+      </tr>
+      <tr>
+        <td><b>FontAngle</b></td>
+        <td>regle l&apos;inclinaison du texte; suit le DataTipTemplate tant que FontAngleMode vaut auto.</td>
+        <td>Type: vecteur de caracteres. Valeurs prises en charge: 'normal' ou 'italic'.</td>
+      </tr>
+      <tr>
+        <td><b>FontAngleMode</b></td>
+        <td>vaut 'manual' des que FontAngle est defini sur l&apos;info-bulle.</td>
+        <td>Type: vecteur de caracteres. Valeurs prises en charge: 'auto' ou 'manual'.</td>
+      </tr>
+      <tr>
+        <td><b>FontName</b></td>
+        <td>regle la police du texte; suit le DataTipTemplate tant que FontNameMode vaut auto.</td>
+        <td>Type: vecteur de caracteres. Valeurs prises en charge: un nom de police; par defaut 'Helvetica'.</td>
+      </tr>
+      <tr>
+        <td><b>FontNameMode</b></td>
+        <td>vaut 'manual' des que FontName est defini sur l&apos;info-bulle.</td>
+        <td>Type: vecteur de caracteres. Valeurs prises en charge: 'auto' ou 'manual'.</td>
+      </tr>
+      <tr>
+        <td><b>FontSize</b></td>
+        <td>regle la taille en points du texte; suit le DataTipTemplate tant que FontSizeMode vaut auto.</td>
+        <td>Type: scalaire positif. Valeurs prises en charge: taille en points; par defaut 10.</td>
+      </tr>
+      <tr>
+        <td><b>FontSizeMode</b></td>
+        <td>vaut 'manual' des que FontSize est defini sur l&apos;info-bulle.</td>
+        <td>Type: vecteur de caracteres. Valeurs prises en charge: 'auto' ou 'manual'.</td>
+      </tr>
+      <tr>
+        <td><b>HandleVisibility</b></td>
+        <td>contrôle si les fonctions de recherche de handles peuvent trouver l&apos;objet.</td>
+        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'on', 'off', 'callback'.</td>
+      </tr>
+      <tr>
+        <td><b>HitTest</b></td>
+        <td>inclut ou exclut l&apos;objet des tests de sélection souris.</td>
+        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'on', 'off'.</td>
+      </tr>
+      <tr>
+        <td><b>InterpolationFactor</b></td>
+        <td>avec SnapToDataVertex a off, place l&apos;info-bulle a cette fraction du chemin entre le point DataIndex et le suivant.</td>
+        <td>Type: scalaire. Valeurs prises en charge: de 0 a 1; par defaut 0.</td>
+      </tr>
+      <tr>
+        <td><b>Interpreter</b></td>
+        <td>regle la lecture des libelles; suit le DataTipTemplate tant que InterpreterMode vaut auto.</td>
+        <td>Type: vecteur de caracteres. Valeurs prises en charge: 'tex', 'latex' ou 'none'.</td>
+      </tr>
+      <tr>
+        <td><b>InterpreterMode</b></td>
+        <td>vaut 'manual' des que Interpreter est defini sur l&apos;info-bulle.</td>
+        <td>Type: vecteur de caracteres. Valeurs prises en charge: 'auto' ou 'manual'.</td>
+      </tr>
+      <tr>
+        <td><b>Interruptible</b></td>
+        <td>contrôle si un callback en cours peut être interrompu.</td>
+        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'on', 'off'.</td>
+      </tr>
+      <tr>
+        <td><b>Location</b></td>
+        <td>regle le cote du point ou la boite est dessinee. Tant que LocationMode vaut auto, la boite se tourne vers l&apos;interieur des axes quand elle en sortirait.</td>
+        <td>Type: vecteur de caracteres. Valeurs prises en charge: 'northeast' (par defaut), 'northwest', 'southeast' ou 'southwest'.</td>
+      </tr>
+      <tr>
+        <td><b>LocationMode</b></td>
+        <td>vaut 'manual' des que Location est defini; la boite garde alors son cote.</td>
+        <td>Type: vecteur de caracteres. Valeurs prises en charge: 'auto' ou 'manual'.</td>
+      </tr>
+      <tr>
+        <td><b>Parent</b></td>
+        <td>change le parent et met à jour Children sur les anciens et nouveaux parents.</td>
+        <td>Type: graphics object handle scalar. Valeurs prises en charge: handle parent valide pour la classe de l&apos;objet.</td>
+      </tr>
+      <tr>
+        <td><b>PickableParts</b></td>
+        <td>choisit quelles parties visibles ou invisibles peuvent recevoir les clics.</td>
+        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'visible', 'all', 'none'.</td>
+      </tr>
+      <tr>
+        <td><b>R</b></td>
+        <td>pour une serie d&apos;axes polaires, a la place de Y: lit le rayon de l&apos;info-bulle; le definir deplace l&apos;info-bulle au point le plus proche.</td>
+        <td>Type: scalaire. Valeurs prises en charge: un rayon.</td>
+      </tr>
+      <tr>
+        <td><b>Selected</b></td>
+        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'on', 'off'.</td>
+      </tr>
+      <tr>
+        <td><b>SelectionHighlight</b></td>
+        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'on', 'off'.</td>
+      </tr>
+      <tr>
+        <td><b>SnapToDataVertex</b></td>
+        <td>on: l&apos;info-bulle reste sur un point des donnees; off: une position donnee par X, Y et Z la place sur le point le plus proche des segments d&apos;une ligne.</td>
+        <td>Type: valeur logique on/off. Valeurs prises en charge: 'on' (par defaut) ou 'off'.</td>
+      </tr>
+      <tr>
+        <td><b>Tag</b></td>
+        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou identifiant d&apos;objet.</td>
+      </tr>
+      <tr>
+        <td><b>Theta</b></td>
+        <td>pour une serie d&apos;axes polaires, a la place de X: lit l&apos;angle de l&apos;info-bulle en degres; le definir deplace l&apos;info-bulle au point le plus proche.</td>
+        <td>Type: scalaire. Valeurs prises en charge: un angle en degres.</td>
+      </tr>
+      <tr>
+        <td><b>Type</b></td>
+        <td>valeur calculée par Nelson; les opérations graphiques la mettent à jour.</td>
+        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: nom de type en lecture seule, par exemple 'figure', 'axes', 'line' ou 'scatter'.</td>
+      </tr>
+      <tr>
+        <td><b>UserData</b></td>
+        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
+        <td>Type: tableau Nelson. Valeurs prises en charge: toute valeur Nelson: [], tableaux numériques, texte, cellules, structures ou handles.</td>
+      </tr>
+      <tr>
+        <td><b>Visible</b></td>
+        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'on', 'off'.</td>
+      </tr>
+      <tr>
+        <td><b>X</b></td>
+        <td>lit l&apos;abscisse de l&apos;info-bulle; la definir deplace l&apos;info-bulle au point le plus proche de la nouvelle abscisse et de l&apos;ordonnee courante, dans l&apos;espace d&apos;affichage des axes. Une regle datetime lit et prend des valeurs datetime.</td>
+        <td>Type: scalaire, datetime ou duration. Valeurs prises en charge: une coordonnee le long de l&apos;axe x.</td>
+      </tr>
+      <tr>
+        <td><b>Y</b></td>
+        <td>lit l&apos;ordonnee de l&apos;info-bulle; la definir deplace l&apos;info-bulle au point le plus proche de l&apos;abscisse courante et de la nouvelle ordonnee.</td>
+        <td>Type: scalaire, datetime ou duration. Valeurs prises en charge: une coordonnee le long de l&apos;axe y.</td>
+      </tr>
+      <tr>
+        <td><b>Z</b></td>
+        <td>lit la cote de l&apos;info-bulle, 0 pour une serie sans donnees z; la definir deplace l&apos;info-bulle au point le plus proche en trois dimensions.</td>
+        <td>Type: scalaire. Valeurs prises en charge: une coordonnee le long de l&apos;axe z.</td>
+      </tr>
+    </table>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Creer une info-bulle et lister ses proprietes.</example_item_description>
+      <example_item_data><![CDATA[f = figure('Visible', 'off');
+h = plot(1:10, (1:10).^2);
+dt = datatip(h, 'DataIndex', 4);
+names = properties(dt);
+dt.Content
+close(f)]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/datatip">datatip</link></see_also_item>
+    <see_also_item><link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/dataTipTextRow">dataTipTextRow</link></see_also_item>
+    <see_also_item><link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.line.properties">line properties</link></see_also_item>
+    <see_also_item><link linkend="${handle}properties">properties</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>--</history_version>
+      <history_description>Page de propriétés ajoutée.</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>linkprop</keyword>
+  <short_description>Garder egales des proprietes d&apos;objets graphiques.</short_description>
+  <syntax>
+    <syntax_item>hlink = linkprop(objects, names)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>objects</param_name>
+      <param_description>un vecteur d&apos;objets graphiques.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>names</param_name>
+      <param_description>un nom de propriete, ou un tableau de cellules ou de chaines de noms, en majuscules ou minuscules : un nom que les objets n&apos;ont pas est ignore avec un avertissement.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>hlink</param_name>
+      <param_description>un objet LinkPropObject, avec les proprietes Enabled (&apos;on&apos; ou &apos;off&apos;), PropertyNames et Targets, et les methodes addtarget, removetarget, addprop et removeprop.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>linkprop</b> garde egales les proprietes <b>names</b> des objets : elles partent des valeurs du premier objet, et une valeur reglee sur l&apos;un d&apos;eux, par <b>set</b>, <b>view</b> ou une rotation dans la figure, est reglee sur les autres.</p>
+    <p>Le lien vit autant que <b>hlink</b> : gardez-le dans une variable, ou dans les donnees d&apos;application de la figure avec <b>setappdata</b>. Avec <b>Enabled</b> a &apos;off&apos;, rien ne passe d&apos;un objet aux autres ; remis a &apos;on&apos;, les objets reprennent les valeurs du premier.</p>
+    <p><b>addtarget(hlink, objects)</b> lie d&apos;autres objets, qui prennent les valeurs liees ; <b>removetarget(hlink, objects)</b> en retire ; <b>addprop(hlink, name)</b> et <b>removeprop(hlink, name)</b> changent les proprietes liees. Un objet supprime quitte le lien.</p>
+    <p>Liee avec la camera, <b>View</b> est appliquee apres elle, si bien que les cibles gardent les angles de l&apos;objet qu&apos;elles suivent.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+ax1 = subplot(1, 2, 1);
+surf(ax1, peaks(20));
+ax2 = subplot(1, 2, 2);
+surf(ax2, peaks(20));
+hlink = linkprop([ax1 ax2], {'View', 'CameraPosition'});
+view(ax1, 30, 60);
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/linkaxes">linkaxes</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/rotate3d">rotate3d</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

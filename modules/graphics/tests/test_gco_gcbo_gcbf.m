@@ -52,5 +52,17 @@ clear global callbackFigureFromGcbf;
 clear global callbackFigureType;
 clear global callbackFigureFromGcbfType;
 %=============================================================================
+% gco(fig): the current object of that figure; anything else gives an empty
+% graphics array
+f1 = figure('Visible', 'off');
+l1 = plot(1:3);
+f2 = figure('Visible', 'off');
+f1.CurrentObject = l1;
+asserts.isequal(gco(f1), l1);
+asserts.istrue(isempty(gco(f2)));
+asserts.istrue(isempty(gco(l1.Parent)));
+asserts.istrue(isempty(gco(42)));
+asserts.isequal(class(gco(f2)), class(gco(l1.Parent)));
+%=============================================================================
 close all
 %=============================================================================

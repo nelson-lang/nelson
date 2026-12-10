@@ -31,6 +31,7 @@
 #include "GOUIComponent.h"
 #include "GOUIImage.h"
 #include "GOUIToolbar.hpp"
+#include "GOToolbarButton.hpp"
 #include "GOHelpers.hpp"
 #include "GOFigureMouseEvents.hpp"
 #include "GOUIWebChildren.hpp"
@@ -76,6 +77,16 @@ webFigureRenderMutex()
 //=============================================================================
 static nlohmann::json
 buildMenuChildren(Nelson::GraphicsObject* parent);
+static bool
+enabledForUser(Nelson::GraphicsObject* object);
+static nlohmann::json
+figurePointerJson(Nelson::GraphicsObject* figure);
+static bool
+wantsLiveValue(Nelson::GraphicsObject* object);
+static bool
+readOnlyField(Nelson::GraphicsObject* object);
+static uint64_t
+controlFlagsSignature(const std::vector<Nelson::WebUIControl>& controls);
 static nlohmann::json
 buildToolbarsJson(Nelson::GraphicsObject* figure);
 static const std::vector<Nelson::WebDrawPrimitive>&
@@ -176,6 +187,10 @@ buildMenuJson(Nelson::GraphicsObject* menu)
     if (!menu->stringCheck(GO_ENABLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR)) {
         node["disabled"] = true;
     }
+    const std::wstring accelerator = menu->findStringProperty(GO_ACCELERATOR_PROPERTY_NAME_STR);
+    if (!accelerator.empty()) {
+        node["accelerator"] = Nelson::wstring_to_utf8(accelerator);
+    }
     auto* callback = dynamic_cast<Nelson::GOCallbackProperty*>(
         menu->findProperty(GO_MENU_SELECTED_FCN_PROPERTY_NAME_STR, false));
     if (callback != nullptr && !callback->get().isEmpty()) {
@@ -202,7 +217,8 @@ buildMenuChildren(Nelson::GraphicsObject* parent)
     std::vector<Nelson::int64> handles = childProperty->data();
     for (auto it = handles.rbegin(); it != handles.rend(); ++it) {
         Nelson::GraphicsObject* child = Nelson::findGraphicsObject(*it, false);
-        if (child != nullptr && child->getType() == GO_PROPERTY_VALUE_UIMENU_STR) {
+        if (child != nullptr && child->getType() == GO_PROPERTY_VALUE_UIMENU_STR
+            && child->stringCheck(GO_VISIBLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR)) {
             children.push_back(buildMenuJson(child));
         }
     }
@@ -276,6 +292,39 @@ collectAxesContextMenus(
     }
 }
 //=============================================================================
+// A tool addToolbarExplorationButtons made shows the mode of its figure: State follows
+// the mode, so the next click turns it the other way.
+static void
+syncExplorationTool(Nelson::GOFigure* figure, Nelson::GraphicsObject* tool)
+{
+    const std::wstring tag = tool->findStringProperty(GO_TAG_PROPERTY_NAME_STR);
+    const std::wstring prefix = L"Exploration.";
+    if (figure == nullptr || tag.rfind(prefix, 0) != 0) {
+        return;
+    }
+    const Nelson::GOFigureInteractionMode& mode = figure->interactionMode();
+    const std::wstring name = tag.substr(prefix.size());
+    bool on = false;
+    if (name == L"ZoomIn" || name == L"ZoomOut") {
+        on = mode.mode == L"zoom" && (mode.zoomDirection == L"out") == (name == L"ZoomOut");
+    } else if (name == L"Pan") {
+        on = mode.mode == L"pan";
+    } else if (name == L"Rotate") {
+        on = mode.mode == L"rotate";
+    } else if (name == L"DataCursor") {
+        on = mode.mode == L"datacursor";
+    } else if (name == L"Brushing") {
+        on = mode.mode == L"brush";
+    } else {
+        return;
+    }
+    auto* button = dynamic_cast<Nelson::GOUIToolButton*>(tool);
+    if (button != nullptr
+        && tool->stringCheck(GO_STATE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR) != on) {
+        button->showState(on);
+    }
+}
+//=============================================================================
 // The visible uitoolbar children of a figure, top to bottom in creation order,
 // each with its tools left to right: {handle,background,tools:[{handle,toggle,
 // state,tooltip,enabled,separator,icon|iconUrl}]}.
@@ -318,6 +367,9 @@ buildToolbarsJson(Nelson::GraphicsObject* figure)
             nlohmann::json item;
             item["handle"] = static_cast<long long>(Nelson::findGraphicsObjectHandle(tool));
             const bool toggle = tool->isType(GO_PROPERTY_VALUE_UITOGGLETOOL_STR);
+            if (toggle) {
+                syncExplorationTool(dynamic_cast<Nelson::GOFigure*>(figure), tool);
+            }
             item["toggle"] = toggle;
             item["state"]
                 = toggle && tool->stringCheck(GO_STATE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR);
@@ -332,9 +384,17 @@ buildToolbarsJson(Nelson::GraphicsObject* figure)
             int width = 0;
             int height = 0;
             Nelson::ArrayOf icon = tool->findArrayOfProperty(GO_ICON_PROPERTY_NAME_STR);
+            static const std::vector<std::wstring> namedIcons = { L"export", L"brush",
+                L"datacursor", L"rotate", L"pan", L"zoomin", L"zoomout", L"restoreview" };
             if ((icon.isRowVectorCharacterArray() || icon.isScalarStringArray())
                 && !icon.isEmpty()) {
-                item["iconUrl"] = Nelson::imageFileDataUrl(icon.asWideString());
+                const std::wstring name = icon.asWideString();
+                // the icons of the axes toolbar are drawn by the figure window
+                if (std::find(namedIcons.begin(), namedIcons.end(), name) != namedIcons.end()) {
+                    item["iconName"] = Nelson::wstring_to_utf8(name);
+                } else {
+                    item["iconUrl"] = Nelson::imageFileDataUrl(name);
+                }
             } else if (Nelson::uiComponentImagePixels(
                            tool, GO_ICON_PROPERTY_NAME_STR, rgba, width, height)
                 || Nelson::uiComponentImagePixels(
@@ -665,6 +725,21 @@ encodeMeshCached(const Nelson::WebGlMesh& mesh)
 extern "C"
 {
     //=============================================================================
+    // The items of the context menu of any graphics object, as the page draws them:
+    // a JSON array, empty without a menu. False for a handle that is no object.
+    NLSGRAPHICS_IMPEXP bool
+    nlsWebGuiContextMenu(int64_t object, void (*sink)(void*, const char*, int), void* context)
+    {
+        Nelson::GraphicsObject* target
+            = Nelson::findGraphicsObject(static_cast<Nelson::int64>(object), false);
+        if (target == nullptr) {
+            return false;
+        }
+        const std::string json = buildContextMenuJson(target).dump();
+        sink(context, json.c_str(), static_cast<int>(json.size()));
+        return true;
+    }
+    //=============================================================================
     // Close a figure from the desktop. The figure close-request callback decides whether
     // destruction continues.
     NLSGRAPHICS_IMPEXP bool
@@ -954,7 +1029,9 @@ extern "C"
         const bool needsDisplaySignature = !compactAnimationEnabled || hasGpuGeometry;
         const uint64_t displaySignature
             = needsDisplaySignature ? renderer.displaySignature(!compactAnimationEnabled) : 0;
-        const uint64_t layoutSignature = renderer.layoutSignature();
+        // the page keeps its controls while this is unchanged: it covers what the bridge adds
+        const uint64_t layoutSignature
+            = renderer.layoutSignature() ^ controlFlagsSignature(renderer.controls());
         const bool tracksAnimationState = compactAnimationEnabled || hasGpuGeometry;
         // A standalone scene is a whole frame of its own: it follows no earlier one.
         Nelson::WebFigureAnimationFrameState animationFrame;
@@ -1024,6 +1101,8 @@ extern "C"
                     prims.push_back({ { "kind", "clipSave" } });
                 } else if (p.kind == "clipRestore") {
                     prims.push_back({ { "kind", "clipRestore" } });
+                } else if (p.kind == "topLayer") {
+                    prims.push_back({ { "kind", "topLayer" } });
                 } else if (p.kind == "image") {
                     nlohmann::json imagePrim = { { "kind", "image" }, { "x", p.x }, { "y", p.y },
                         { "w", p.w }, { "h", p.h } };
@@ -1188,6 +1267,12 @@ extern "C"
                 Nelson::GraphicsObject* controlObject
                     = Nelson::findGraphicsObject(static_cast<Nelson::int64>(c.handle), false);
                 if (controlObject != nullptr) {
+                    if (wantsLiveValue(controlObject)) {
+                        item["changing"] = true;
+                    }
+                    if (readOnlyField(controlObject)) {
+                        item["readOnly"] = true;
+                    }
                     nlohmann::json contextMenu = buildContextMenuJson(controlObject);
                     if (!contextMenu.empty()) {
                         item["contextMenu"] = contextMenu;
@@ -1393,10 +1478,23 @@ extern "C"
                 = Nelson::wstring_to_utf8(fig->findStringProperty(GO_THEME_PROPERTY_NAME_STR));
         }
 
+        // the pointer of the figure, when it is not the arrow
+        nlohmann::json pointer = figurePointerJson(fig);
+        if (!pointer.is_null()) {
+            result["pointer"] = pointer;
+        }
+        // a function waits for the mouse of the figure: the page runs none of its gestures
+        if (fig->takesBlockingInput()) {
+            result["blockingInput"] = true;
+        }
         if (!reuseStableLayout) {
             nlohmann::json menus = buildMenuChildren(fig);
             if (!menus.empty()) {
                 result["menus"] = menus;
+                // MenuBar 'figure': the default menus of the window come before them
+                if (fig->stringCheck(GO_MENU_BAR_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_FIGURE_STR)) {
+                    result["defaultMenus"] = true;
+                }
             }
             nlohmann::json toolbars = buildToolbarsJson(fig);
             if (!toolbars.empty()) {
@@ -1462,9 +1560,16 @@ extern "C"
                     if (!a.labels.empty()) {
                         nlohmann::json labelsJson = nlohmann::json::array();
                         for (const Nelson::WebAxes3dLabel& l : a.labels) {
-                            labelsJson.push_back({ { "text", l.text }, { "pos", l.pos },
+                            nlohmann::json labelJson = { { "text", l.text }, { "pos", l.pos },
                                 { "color", l.color }, { "size", l.size }, { "align", l.align },
-                                { "baseline", l.baseline }, { "rotation", l.rotation } });
+                                { "baseline", l.baseline }, { "rotation", l.rotation } };
+                            if (!l.math.empty()) {
+                                nlohmann::json math = nlohmann::json::parse(l.math, nullptr, false);
+                                if (math.is_object()) {
+                                    labelJson["math"] = std::move(math);
+                                }
+                            }
+                            labelsJson.push_back(std::move(labelJson));
                         }
                         entry["labels"] = std::move(labelsJson);
                     }
@@ -1735,7 +1840,17 @@ extern "C"
             }
             return true;
         }
+        // the engine has the last word: an object turned off or inactive since the page drew
+        // it takes no action; a press still reaches its ButtonDownFcn
+        if (object != nullptr && actionText.rfind("{\"buttonDown\"", 0) != 0
+            && !enabledForUser(object)) {
+            return false;
+        }
         if (auto* control = dynamic_cast<Nelson::GOUIControl*>(object)) {
+            // a press on the control: text is {"buttonDown":true}, value the button
+            if (actionText.rfind("{\"buttonDown\"", 0) == 0) {
+                return control->webButtonDown(static_cast<int>(value));
+            }
             control->applyWebAction(value, actionText);
             return true;
         }
@@ -1744,6 +1859,10 @@ extern "C"
         }
         if (auto* tool = dynamic_cast<Nelson::GOUIToolButton*>(object)) {
             tool->onUserClick();
+            return true;
+        }
+        if (auto* button = dynamic_cast<Nelson::GOToolbarButton*>(object)) {
+            button->onUserClick();
             return true;
         }
         // a uicontextmenu opens: text is the handle of the object it was opened on
@@ -1860,5 +1979,90 @@ opaqueColor(const std::string& color)
 {
     const size_t comma = color.rfind(',');
     return comma != std::string::npos && std::atof(color.c_str() + comma + 1) >= 1.0;
+}
+//=============================================================================
+bool
+enabledForUser(Nelson::GraphicsObject* object)
+{
+    return !object->haveProperty(GO_ENABLE_PROPERTY_NAME_STR)
+        || object->stringCheck(GO_ENABLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR);
+}
+//=============================================================================
+// Pointer as its name, or for 'custom' {name, size, data, hotSpot}: data has a character per
+// pixel, row by row ('1' black, '2' white, '0' transparent), hotSpot is [row column]
+nlohmann::json
+figurePointerJson(Nelson::GraphicsObject* figure)
+{
+    const std::string name
+        = Nelson::wstring_to_utf8(figure->findStringProperty(GO_POINTER_PROPERTY_NAME_STR));
+    if (name.empty() || name == "arrow") {
+        return nullptr;
+    }
+    if (name != "custom") {
+        return name;
+    }
+    Nelson::ArrayOf cdata = figure->findArrayOfProperty(GO_POINTER_SHAPE_C_DATA_PROPERTY_NAME_STR);
+    const size_t size = static_cast<size_t>(cdata.rows());
+    if (size == 0 || static_cast<size_t>(cdata.columns()) != size) {
+        return name;
+    }
+    cdata.promoteType(Nelson::NLS_DOUBLE);
+    const double* values = static_cast<const double*>(cdata.dataPointer());
+    std::string data(size * size, '0');
+    for (size_t row = 0; row < size; ++row) {
+        for (size_t column = 0; column < size; ++column) {
+            const double v = values[row + column * size];
+            data[row * size + column] = v == 1 ? '1' : (v == 2 ? '2' : '0');
+        }
+    }
+    std::vector<double> hotSpot
+        = figure->findVectorDoubleProperty(GO_POINTER_SHAPE_HOT_SPOT_PROPERTY_NAME_STR);
+    if (hotSpot.size() != 2) {
+        hotSpot = { 1, 1 };
+    }
+    return { { "name", name }, { "size", size }, { "data", data }, { "hotSpot", hotSpot } };
+}
+//=============================================================================
+// ValueChangingFcn is set: the page sends the live value while the user drags or types
+bool
+wantsLiveValue(Nelson::GraphicsObject* object)
+{
+    auto* changing = dynamic_cast<Nelson::GOCallbackProperty*>(
+        object->findProperty(GO_VALUE_CHANGING_FCN_PROPERTY_NAME_STR, false));
+    return changing != nullptr && !changing->get().isEmpty();
+}
+//=============================================================================
+// a field shown but not editable
+bool
+readOnlyField(Nelson::GraphicsObject* object)
+{
+    const std::wstring type = object->getType();
+    return (type == GO_PROPERTY_VALUE_UIEDITFIELD_STR
+               || type == GO_PROPERTY_VALUE_UINUMERICEDITFIELD_STR
+               || type == GO_PROPERTY_VALUE_UISPINNER_STR
+               || type == GO_PROPERTY_VALUE_UITEXTAREA_STR)
+        && !object->stringCheck(GO_EDITABLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR);
+}
+//=============================================================================
+// what the bridge adds to each control (live value, read only, context menu)
+uint64_t
+controlFlagsSignature(const std::vector<Nelson::WebUIControl>& controls)
+{
+    uint64_t hash = 0;
+    for (const Nelson::WebUIControl& control : controls) {
+        Nelson::GraphicsObject* object
+            = Nelson::findGraphicsObject(static_cast<Nelson::int64>(control.handle), false);
+        if (object == nullptr) {
+            continue;
+        }
+        uint64_t flags = (wantsLiveValue(object) ? 1u : 0u) | (readOnlyField(object) ? 2u : 0u);
+        auto* contextProperty = dynamic_cast<Nelson::GOGObjectsProperty*>(
+            object->findProperty(GO_CONTEXT_MENU_PROPERTY_NAME_STR, false));
+        if (contextProperty != nullptr && !contextProperty->data().empty()) {
+            flags |= static_cast<uint64_t>(contextProperty->data()[0]) << 2;
+        }
+        hash = (hash ^ (flags + static_cast<uint64_t>(control.handle))) * 1099511628211ULL;
+    }
+    return hash;
 }
 //=============================================================================

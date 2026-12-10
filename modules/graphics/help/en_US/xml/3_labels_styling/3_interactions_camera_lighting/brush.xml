@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>brush</keyword>
+  <short_description>Brush mode of a figure: marks data points of its charts.</short_description>
+  <syntax>
+    <syntax_item>brush</syntax_item>
+    <syntax_item>brush option</syntax_item>
+    <syntax_item>brush(color)</syntax_item>
+    <syntax_item>brush(fig)</syntax_item>
+    <syntax_item>brush(fig, option)</syntax_item>
+    <syntax_item>b = brush</syntax_item>
+    <syntax_item>b = brush(fig)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>option</param_name>
+      <param_description>string: 'on', 'off' or 'toggle', or the brush color.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>color</param_name>
+      <param_description>the brush color: an RGB triplet, a color name or a hexadecimal color code.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>fig</param_name>
+      <param_description>Figure object: target figure (current figure by default).</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>b</param_name>
+      <param_description>brush object of the figure, the same at each call. It has the properties <b>Color</b> (default [1 0 0]), <b>Enable</b>, <b>ActionPreCallback</b>, <b>ActionPostCallback</b>, <b>ButtonDownFilter</b>, <b>FigureHandle</b> and <b>UseLegacyExplorationModes</b>.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>brush option</b> turns the brush mode of the current figure on or off: <b>Enable</b> of its brush object reads 'on' or 'off'. Without option, or with 'toggle', the mode is switched. Only one exploration mode is on in a figure: turning brush on turns off zoom, pan, rotate3d and datacursormode. <b>brush(color)</b> sets the color the figure window brushes data with.</p>
+    <p><b>b = brush(fig)</b> returns the brush object of the figure without changing its mode.</p>
+    <p>The brushed points of a chart are given by its <b>BrushData</b> property: [] by default, or a numeric array whose nonzero elements mark the points at the same linear index of the data. It is taken by line, scatter, bubblechart, surface, bar, area, stem and stairs charts; function plots and images have none. Changing the data keeps the marks.</p>
+    <p>Brushed points are drawn in the brush color: a translucent band along a brushed run of a line with a disc at both ends, opaque markers and bars, a filled span under an area, a wide stroke over stems and stairs, and the faces of a surface whose four corners are brushed. Marks set from code are drawn in red; marks made in a figure window take the brush color of the figure at that time.</p>
+    <p>In a figure window, the <b>Brush</b> tool (key B) marks the points inside a box drawn over an axes, or the point under a click; with Shift, the points the box or the click covers change state (the brushed ones leave the brush, the others join it), without it the box or the click replaces the marks of the figure. In a 2-D view a box marks the points in its range of data; in a 3-D view it marks the points drawn inside it, at any depth. <b>ActionPreCallback</b> and <b>ActionPostCallback</b> run before and after each gesture, called with the figure and an event whose <b>Axes</b> field is the brushed axes.</p>
+    <p>A right click with the brush tool opens a menu on the brushed data: <b>Remove</b> takes the brushed points out of the data of a line, scatter, stem or stairs and makes them NaN on other charts, <b>Remove Unbrushed</b> does so for the other points, <b>Replace with NaNs</b> makes the brushed values NaN, <b>Clear all brushing</b> takes every mark of the figure away, and <b>Create Variable</b> puts the brushed points in the base workspace variable <b>brushedData</b> (<b>brushedData1</b>, ... when taken): rows [x y], or [x y z] for a chart with z data, a cell array when several charts are brushed. In a figure linked by <b>linkdata</b>, brushing goes to the charts of the same variable and the edits of the data go to the variables.</p>
+    <p
+    >For each brushing gesture in the figure window, <b>ActionPreCallback</b> runs before the points are brushed and <b>ActionPostCallback</b> after, as <b>callback(fig, event)</b> where <b>event.Axes</b> is the axes. A <b>ButtonDownFilter</b> runs first as <b>tf = filter(obj, [])</b>, <b>obj</b> being the object under the press: when it returns true, the mode leaves the press to that object, whose <b>ButtonDownFcn</b> runs, and the gesture does nothing. A cell array gives extra arguments after the first two.</p>
+    <p
+    >In a figure window, each brushing gesture, the clearing of the marks and the removal or replacement of the brushed data is one step of Undo and Redo, which puts back the marks and the data of the charts.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Brushes points of a line and of a scatter from code.</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+x = linspace(0, 10, 40);
+p = plot(x, sin(x), '-o');
+p.BrushData = uint8(x > 3 & x < 6);
+hold on
+s = scatter(x, cos(x), 'filled');
+s.BrushData = double(x > 7);
+b = brush(f);
+b.Color = [0 0.6 0];]]></example_item_data>
+      <example_item_img src="../../../../images/brush_1.svg" align="middle" generate="true" />
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/datacursormode">datacursormode</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/datatip">datatip</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/zoom">zoom</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

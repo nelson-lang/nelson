@@ -39,7 +39,7 @@
       </tr>
       <tr>
         <td><b>ButtonDownFcn</b></td>
-        <td>runs when the object receives a mouse-button event.</td>
+        <td>runs on a mouse press on the object. Event data: Hit with Button (1 left, 2 middle, 3 right), IntersectionPoint (the point of the axes under the pointer, on z = 0 in a 2-D view), Source and EventName 'Hit'.</td>
         <td>Type: callback value. Supported values: [], function handle, character vector, string scalar, or callback cell array.</td>
       </tr>
       <tr>

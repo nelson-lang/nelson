@@ -17,6 +17,7 @@
 #include "GOStringOnOffProperty.hpp"
 #include "GOStringProperty.hpp"
 #include "GORestrictedStringProperty.hpp"
+#include "GOFontAngleProperty.hpp"
 #include "GOHelpers.hpp"
 #include "GOFigure.hpp"
 #include "GOFiguresManager.hpp"
@@ -151,6 +152,7 @@ GODataTipTemplate::GODataTipTemplate()
     registerProperties();
     setRestrictedStringDefault(GO_INTERPRETER_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_TEX_STR);
     setScalarDoubleDefault(GO_FONT_SIZE_PROPERTY_NAME_STR, 10.0);
+    setRestrictedStringDefault(GO_FONT_ANGLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_NORMAL_STR);
     setStringDefault(GO_FONT_NAME_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_HELVETICA_STR);
     setStringDefault(GO_TYPE_PROPERTY_NAME_STR, getType());
 }
@@ -178,6 +180,7 @@ GODataTipTemplate::registerProperties()
     registerProperty(
         new GORestrictedStringProperty(interpreterValues), GO_INTERPRETER_PROPERTY_NAME_STR);
     registerProperty(new GOScalarProperty, GO_FONT_SIZE_PROPERTY_NAME_STR);
+    registerProperty(new GOFontAngleProperty, GO_FONT_ANGLE_PROPERTY_NAME_STR);
     registerProperty(new GOStringProperty, GO_FONT_NAME_PROPERTY_NAME_STR);
     registerProperty(new GOGObjectsProperty, GO_PARENT_PROPERTY_NAME_STR);
     registerProperty(new GOStringProperty, GO_TYPE_PROPERTY_NAME_STR, false);

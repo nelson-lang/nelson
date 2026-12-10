@@ -215,6 +215,9 @@
     <ClCompile Include="..\cpp\__web_uicontrol_action__Builtin.cpp" />
     <ClCompile Include="..\cpp\__web_figure_close__Builtin.cpp" />
     <ClCompile Include="..\cpp\__web_figure_pick__Builtin.cpp" />
+    <ClCompile Include="..\cpp\__web_context_menu__Builtin.cpp" />
+    <ClCompile Include="..\cpp\__text_arrow_box__Builtin.cpp" />
+    <ClCompile Include="..\cpp\__axtoolbarbtn__Builtin.cpp" />
     <ClCompile Include="..\cpp\__web_figure_key_event__Builtin.cpp" />
     <ClCompile Include="..\cpp\__web_figure_pan__Builtin.cpp" />
     <ClCompile Include="..\cpp\__web_figure_size__Builtin.cpp" />
@@ -239,6 +242,8 @@
     <ClCompile Include="..\cpp\drawnowBuiltin.cpp" />
     <ClCompile Include="..\cpp\openfigBuiltin.cpp" />
     <ClCompile Include="..\cpp\savefigBuiltin.cpp" />
+    <ClCompile Include="..\cpp\__graphics_payload__Builtin.cpp" />
+    <ClCompile Include="..\cpp\__graphics_from_payload__Builtin.cpp" />
     <ClCompile Include="..\cpp\__getframe__Builtin.cpp" />
     <ClCompile Include="..\cpp\GOConstructorHelpers.cpp" />
     <ClCompile Include="..\cpp\dllMain.cpp" />
@@ -252,6 +257,7 @@
     <ClCompile Include="..\cpp\gcboBuiltin.cpp" />
     <ClCompile Include="..\cpp\gcfBuiltin.cpp" />
     <ClCompile Include="..\cpp\gcoBuiltin.cpp" />
+    <ClCompile Include="..\cpp\hittestBuiltin.cpp" />
     <ClCompile Include="..\cpp\gobjectsBuiltin.cpp" />
     <ClCompile Include="..\cpp\appdataBuiltins.cpp" />
     <ClCompile Include="..\cpp\graphics_object_deleteBuiltin.cpp" />
@@ -282,7 +288,13 @@
     <ClCompile Include="..\cpp\tilerowcolBuiltin.cpp" />
     <ClCompile Include="..\cpp\validatecolorBuiltin.cpp" />
     <ClCompile Include="..\cpp\waitforBuiltin.cpp" />
+    <ClCompile Include="..\cpp\GraphicsWaitEvents.cpp" />
+    <ClCompile Include="..\cpp\GraphicsLinks.cpp" />
+    <ClCompile Include="..\cpp\__graphics_link__Builtin.cpp" />
     <ClCompile Include="..\cpp\waitforbuttonpressBuiltin.cpp" />
+    <ClCompile Include="..\cpp\FigureRectangleTracking.cpp" />
+    <ClCompile Include="..\cpp\rbboxBuiltin.cpp" />
+    <ClCompile Include="..\cpp\dragrectBuiltin.cpp" />
     <ClCompile Include="..\cpp\__annotation__Builtin.cpp" />
     <ClCompile Include="..\cpp\__compassplot__Builtin.cpp" />
     <ClCompile Include="..\cpp\__contour__Builtin.cpp" />
@@ -298,14 +310,14 @@
     <ClCompile Include="..\cpp\__parameterizedfunctionsurface__Builtin.cpp" />
     <ClCompile Include="..\cpp\__stackedplot__Builtin.cpp" />
     <ClCompile Include="..\cpp\__stackedplot_render__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__pan__Builtin.cpp" />
     <ClCompile Include="..\cpp\__default_interactivity__Builtin.cpp" />
     <ClCompile Include="..\cpp\__series_cycle__Builtin.cpp" />
     <ClCompile Include="..\cpp\__scrollable_extent__Builtin.cpp" />
     <ClCompile Include="..\cpp\__patch__Builtin.cpp" />
     <ClCompile Include="..\cpp\__rectangle__Builtin.cpp" />
     <ClCompile Include="..\cpp\__constantline__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__rotate3d__Builtin.cpp" />
+    <ClCompile Include="..\cpp\__datatip__Builtin.cpp" />
+    <ClCompile Include="..\cpp\__data_to_figure_pixels__Builtin.cpp" />
     <ClCompile Include="..\cpp\__bubblechart__Builtin.cpp" />
     <ClCompile Include="..\cpp\__bubblecloud__Builtin.cpp" />
     <ClCompile Include="..\cpp\__scatter__Builtin.cpp" />
@@ -363,7 +375,8 @@
     <ClCompile Include="..\cpp\warndlgBuiltin.cpp" />
     <ClCompile Include="..\cpp\waitbarBuiltin.cpp" />
     <ClCompile Include="..\cpp\__view__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__zoom__Builtin.cpp" />
+    <ClCompile Include="..\cpp\__interaction_mode__Builtin.cpp" />
+    <ClCompile Include="..\cpp\__figure_pointer_state__Builtin.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\characters_encoding\src\c\nlsCharacters_encoding.vcxproj">
@@ -419,6 +432,8 @@
     <ClInclude Include="..\include\__fcontour__Builtin.hpp" />
     <ClInclude Include="..\include\openfigBuiltin.hpp" />
     <ClInclude Include="..\include\savefigBuiltin.hpp" />
+    <ClInclude Include="..\include\__graphics_payload__Builtin.hpp" />
+    <ClInclude Include="..\include\__graphics_from_payload__Builtin.hpp" />
     <ClInclude Include="..\include\figureBuiltin.hpp" />
     <ClInclude Include="..\include\findallBuiltin.hpp" />
     <ClInclude Include="..\include\findfigsBuiltin.hpp" />
@@ -428,6 +443,7 @@
     <ClInclude Include="..\include\gcboBuiltin.hpp" />
     <ClInclude Include="..\include\gcfBuiltin.hpp" />
     <ClInclude Include="..\include\gcoBuiltin.hpp" />
+    <ClInclude Include="..\include\hittestBuiltin.hpp" />
     <ClInclude Include="..\include\getpointsBuiltin.hpp" />
     <ClInclude Include="..\include\gobjectsBuiltin.hpp" />
     <ClInclude Include="..\include\__getframe__Builtin.hpp" />
@@ -462,7 +478,13 @@
     <ClInclude Include="..\include\tilerowcolBuiltin.hpp" />
     <ClInclude Include="..\include\validatecolorBuiltin.hpp" />
     <ClInclude Include="..\include\waitforBuiltin.hpp" />
+    <ClInclude Include="..\include\GraphicsWaitEvents.hpp" />
+    <ClInclude Include="..\include\GraphicsLinks.hpp" />
+    <ClInclude Include="..\include\__graphics_link__Builtin.hpp" />
     <ClInclude Include="..\include\waitforbuttonpressBuiltin.hpp" />
+    <ClInclude Include="..\include\FigureRectangleTracking.hpp" />
+    <ClInclude Include="..\include\rbboxBuiltin.hpp" />
+    <ClInclude Include="..\include\dragrectBuiltin.hpp" />
     <ClInclude Include="..\include\__annotation__Builtin.hpp" />
     <ClInclude Include="..\include\__compassplot__Builtin.hpp" />
     <ClInclude Include="..\include\__contour__Builtin.hpp" />
@@ -495,14 +517,14 @@
     <ClInclude Include="..\include\__stackedplot__Builtin.hpp" />
     <ClInclude Include="..\include\__stackedplot_render__Builtin.hpp" />
     <ClInclude Include="..\include\nlsGraphics_builtin_exports.h" />
-    <ClInclude Include="..\include\__pan__Builtin.hpp" />
     <ClInclude Include="..\include\__default_interactivity__Builtin.hpp" />
     <ClInclude Include="..\include\__series_cycle__Builtin.hpp" />
     <ClInclude Include="..\include\__scrollable_extent__Builtin.hpp" />
     <ClInclude Include="..\include\__patch__Builtin.hpp" />
     <ClInclude Include="..\include\__rectangle__Builtin.hpp" />
     <ClInclude Include="..\include\__constantline__Builtin.hpp" />
-    <ClInclude Include="..\include\__rotate3d__Builtin.hpp" />
+    <ClInclude Include="..\include\__datatip__Builtin.hpp" />
+    <ClInclude Include="..\include\__data_to_figure_pixels__Builtin.hpp" />
     <ClInclude Include="..\include\__bubblechart__Builtin.hpp" />
     <ClInclude Include="..\include\__bubblecloud__Builtin.hpp" />
     <ClInclude Include="..\include\__scatter__Builtin.hpp" />
@@ -559,6 +581,9 @@
     <ClInclude Include="..\include\__web_graphics_handle__Builtin.hpp" />
     <ClInclude Include="..\include\__web_uicontrol_action__Builtin.hpp" />
     <ClInclude Include="..\include\__web_figure_pick__Builtin.hpp" />
+    <ClInclude Include="..\include\__web_context_menu__Builtin.hpp" />
+    <ClInclude Include="..\include\__text_arrow_box__Builtin.hpp" />
+    <ClInclude Include="..\include\__axtoolbarbtn__Builtin.hpp" />
     <ClInclude Include="..\include\__figure_mouse_event__Builtin.hpp" />
     <ClInclude Include="..\include\__uicomponent_event__Builtin.hpp" />
     <ClInclude Include="..\include\__uitable_style_configurations__Builtin.hpp" />
@@ -567,7 +592,8 @@
     <ClInclude Include="..\include\rendererinfoBuiltin.hpp" />
     <ClInclude Include="..\include\__native_screen_info__Builtin.hpp" />
     <ClInclude Include="..\include\__uicontrol_key_event__Builtin.hpp" />
-    <ClInclude Include="..\include\__zoom__Builtin.hpp" />
+    <ClInclude Include="..\include\__interaction_mode__Builtin.hpp" />
+    <ClInclude Include="..\include\__figure_pointer_state__Builtin.hpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\etc\finish.m" />

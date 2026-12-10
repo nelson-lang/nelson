@@ -62,6 +62,17 @@ asserts.istrue(norm(a3.CameraPosition - p1) > 1e-6);
 asserts.isequal(a3.CameraTarget, target);
 asserts.isapprox(norm((a3.CameraPosition - target) ./ aspect), radius, 1e-8);
 
+% The compact frames of a held rotation orbit the panned camera the same way.
+p2 = a3.CameraPosition;
+__web_figure_action__(fh, jsonencode(struct('action', 'view', 'axesHandle', ah, ...
+  'azimuth', oldView(1) - 40, 'elevation', oldView(2) - 25, 'compactView', true)), false);
+asserts.istrue(norm(a3.CameraPosition - p2) > 1e-6);
+asserts.isequal(a3.CameraTarget, target);
+asserts.isequal(a3.CameraPositionMode, 'manual');
+asserts.isequal(a3.CameraTargetMode, 'manual');
+asserts.isequal(a3.View, oldView - [40 25]);
+asserts.isapprox(norm((a3.CameraPosition - target) ./ aspect), radius, 1e-8);
+
 % A manual up vector and unequal data units stay consistent through an orbit.
 set(a3, 'DataAspectRatio', [1 2 3], 'XDir', 'reverse', ...
   'CameraPosition', target + [10 -20 30], 'CameraUpVector', [0 0 1]);

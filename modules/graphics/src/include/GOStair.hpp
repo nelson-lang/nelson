@@ -47,6 +47,9 @@ public:
     getLimitsInRange(const std::vector<double>& box, const std::array<bool, 3>& logScale) override;
 
 private:
+    void
+    paintBrushedSteps(
+        RenderInterface& gc, const std::vector<double>& xs, const std::vector<double>& ys);
     std::vector<double> limits;
     mutable bool limitsDirty = true;
 };

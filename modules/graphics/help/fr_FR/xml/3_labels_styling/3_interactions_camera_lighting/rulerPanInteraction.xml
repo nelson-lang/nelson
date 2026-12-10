@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>rulerPanInteraction</keyword>
+  <short_description>Interaction de deplacement par les regles d&apos;un axes.</short_description>
+  <syntax>
+    <syntax_item>obj = rulerPanInteraction()</syntax_item>
+    <syntax_item>obj = rulerPanInteraction(&apos;Dimensions&apos;, d)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>d</param_name>
+      <param_description>les dimensions dont les regles deplacent la vue : un vecteur de caracteres ou une chaine scalaire : &apos;x&apos;, &apos;y&apos;, &apos;z&apos;, &apos;xy&apos;, &apos;yz&apos;, &apos;xz&apos; ou &apos;xyz&apos; (par defaut), conserve en chaine scalaire.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>obj</param_name>
+      <param_description>un objet interaction, a placer dans la propriete Interactions d&apos;un axes.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>rulerPanInteraction</b> fait glisser une regle d&apos;axe pour deplacer cet axe seul.</p>
+    <p><b>Dimensions</b> limite le geste a certains axes ; les <b>LimitsDimensions</b> des <b>InteractionOptions</b> des axes le restreignent encore.</p>
+    <p><b>ax.Interactions</b> prend une interaction ou un tableau d&apos;interactions, chaque sorte au plus une fois ; <b>ax.Interactions = []</b> coupe les interactions des axes. Sans jeu propre, un axes renvoie un objet qui represente ses interactions par defaut : un glisser deplace des axes 2-D et fait tourner des axes 3-D, la molette zoome, et les etiquettes de donnees suivent le pointeur. Regler <b>ax.Interactions</b> passe la propriete cachee <b>InteractionsMode</b> a &apos;manual&apos; ; &apos;auto&apos; redonne les interactions par defaut.</p>
+    <p>Un glisser fait ce que fait la premiere interaction presente parmi rotation, deplacement et zoom par cadre, la rotation d&apos;abord pour des axes 3-D. Les modes zoom, deplacement et rotation de la figure agissent quelles que soient les interactions des axes. <b>disableDefaultInteractivity</b> et <b>enableDefaultInteractivity</b> coupent et retablissent le jeu sans le changer.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[ax = axes();
+plot(ax, 1:100, rand(1, 100));
+ax.Interactions = [rulerPanInteraction zoomInteraction];
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/panInteraction">panInteraction</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/zoomInteraction">zoomInteraction</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/regionZoomInteraction">regionZoomInteraction</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/rotateInteraction">rotateInteraction</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/dataTipInteraction">dataTipInteraction</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/editInteraction">editInteraction</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/disableDefaultInteractivity">disableDefaultInteractivity</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

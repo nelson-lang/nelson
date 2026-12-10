@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>addToolbarExplorationButtons</keyword>
+  <short_description>Ajoute les outils d'exploration a la barre d'outils d'une figure.</short_description>
+  <syntax>
+    <syntax_item>addToolbarExplorationButtons(fig)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>fig</param_name>
+      <param_description>un objet graphique scalaire : une figure.</param_description>
+    </param_input_item>
+  </param_input>
+  <description>
+    <p><b>addToolbarExplorationButtons</b> place six outils a bascule dans la barre d'outils de la figure, de gauche a droite : zoom avant, zoom arriere, deplacement, rotation, curseur de donnees et brosse. Ce sont des objets uitoggletool aux handles caches, de Tag 'Exploration.ZoomIn', 'Exploration.ZoomOut', 'Exploration.Pan', 'Exploration.Rotate', 'Exploration.DataCursor' et 'Exploration.Brushing'.</p>
+    <p>Un outil active ou arrete son mode, et montre le mode de la figure : un mode choisi en ligne de commande, depuis la barre d'outils des axes ou au clavier enfonce son outil et releve les autres. Si la figure n'a pas de barre de Tag 'FigureToolBar', elle est creee ; les outils deja presents ne sont pas ajoutes deux fois.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+surf(peaks(30));
+addToolbarExplorationButtons(f);
+get(findall(f, 'Type', 'uitoggletool'), 'Tag')
+removeToolbarExplorationButtons(f);]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}removeToolbarExplorationButtons">removeToolbarExplorationButtons</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}axtoolbar">axtoolbar</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}uitoggletool">uitoggletool</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}zoom">zoom</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}pan">pan</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

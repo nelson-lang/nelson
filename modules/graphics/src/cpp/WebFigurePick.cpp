@@ -4,6 +4,7 @@
 //=============================================================================
 #include "WebFigureBridgeExports.hpp"
 #include "WebFigureAxesMetadata.hpp"
+#include "DataTipModel.hpp"
 #include "GOFigureMouseEvents.hpp"
 #include "GOFigure.hpp"
 #include "GOFiguresManager.hpp"
@@ -12,10 +13,12 @@
 #include "GOHelpers.hpp"
 #include "GOLineSeries.hpp"
 #include "GOGObjectsProperty.hpp"
+#include "GOVectorProperty.hpp"
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
 #include "RenderWeb.hpp"
 #include "WebFigureRenderMutex.hpp"
+#include "FigureDataProjection.hpp"
 #include "StringHelpers.hpp"
 #include "characters_encoding.hpp"
 #include <nlohmann/json.hpp>
@@ -33,6 +36,10 @@ numericData(Nelson::GraphicsObject* object, const std::wstring& name)
     auto* property = object->findProperty(name, false);
     if (property == nullptr) {
         return {};
+    }
+    // the values of a vector property are doubles already: one copy, not two
+    if (auto* vector = dynamic_cast<Nelson::GOVectorProperty*>(property)) {
+        return vector->data();
     }
     Nelson::ArrayOf value = property->get();
     if (!value.isNumeric() || value.isComplex()) {
@@ -59,170 +66,63 @@ parentAxes(Nelson::GraphicsObject* object)
     return nullptr;
 }
 //=============================================================================
-// A value in a data tip row Format: 'auto', 'usd', 'percentage', 'degrees' or a
-// format with one numeric conversion (anything else falls back to 'auto').
-std::string
-formatTipValue(double value, const std::string& format)
-{
-    char buffer[128];
-    auto print = [&](const char* pattern, auto argument) {
-        std::snprintf(buffer, sizeof(buffer), pattern, argument);
-        return std::string(buffer);
-    };
-    if (format == "usd") {
-        return value < 0 ? "-$" + print("%.2f", -value) : "$" + print("%.2f", value);
-    }
-    if (format == "percentage") {
-        return print("%g", value) + "%";
-    }
-    if (format == "degrees") {
-        return print("%g", value) + "\u00b0";
-    }
-    int conversions = 0;
-    char conversion = 0;
-    for (size_t k = 0; k < format.size(); ++k) {
-        if (format[k] != '%') {
-            continue;
-        }
-        if (k + 1 < format.size() && format[k + 1] == '%') {
-            ++k;
-            continue;
-        }
-        size_t end = k + 1;
-        while (end < format.size() && std::strchr("-+ #0123456789.", format[end]) != nullptr) {
-            ++end;
-        }
-        conversion = end < format.size() ? format[end] : 0;
-        ++conversions;
-        k = end;
-    }
-    if (format != "auto" && conversions == 1 && conversion != 0) {
-        if (std::strchr("eEfgG", conversion) != nullptr) {
-            return print(format.c_str(), value);
-        }
-        if (std::strchr("di", conversion) != nullptr) {
-            return print(format.c_str(), static_cast<int>(std::llround(value)));
-        }
-    }
-    return print("%.7g", value);
-}
-//=============================================================================
-std::string
-tipCellText(const Nelson::ArrayOf& element, const std::string& format)
-{
-    if (element.isRowVectorCharacterArray() || element.isScalarStringArray()) {
-        return Nelson::wstring_to_utf8(Nelson::ArrayOf(element).asWideString());
-    }
-    if ((element.isNumeric() || element.isLogical()) && element.isScalar()
-        && !element.isComplex()) {
-        return formatTipValue(Nelson::ArrayOf(element).asDoubleScalar(), format);
-    }
-    return std::string();
-}
-//=============================================================================
-// The text of one data tip row at data point `index` (0-based) of `count` points.
-std::string
-tipRowText(Nelson::GraphicsObject* object, const Nelson::ArrayOf& rowValue,
-    const std::string& format, size_t index, size_t count, const std::vector<double>& xs,
-    const std::vector<double>& ys, const std::vector<double>& zs)
-{
-    if (rowValue.isRowVectorCharacterArray()) {
-        const std::wstring name = Nelson::ArrayOf(rowValue).asWideString();
-        const std::vector<double>* known = nullptr;
-        if (Nelson::StringHelpers::iequals(name, GO_X_DATA_PROPERTY_NAME_STR)) {
-            known = &xs;
-        } else if (Nelson::StringHelpers::iequals(name, GO_Y_DATA_PROPERTY_NAME_STR)) {
-            known = &ys;
-        } else if (Nelson::StringHelpers::iequals(name, GO_Z_DATA_PROPERTY_NAME_STR)) {
-            known = &zs;
-        }
-        const std::vector<double> values = known ? *known : numericData(object, name);
-        if (values.size() == count) {
-            return formatTipValue(values[index], format);
-        }
-        return values.size() == 1 ? formatTipValue(values[0], format) : std::string();
-    }
-    if (rowValue.elementCount() != count && !rowValue.isScalar()) {
-        return std::string();
-    }
-    const size_t at = rowValue.isScalar() ? 0 : index;
-    if (rowValue.isCell()) {
-        const auto* elements = static_cast<const Nelson::ArrayOf*>(rowValue.dataPointer());
-        return tipCellText(elements[at], format);
-    }
-    if (rowValue.isStringArray()) {
-        const auto* elements = static_cast<const Nelson::ArrayOf*>(rowValue.dataPointer());
-        return elements[at].isRowVectorCharacterArray()
-            ? Nelson::wstring_to_utf8(Nelson::ArrayOf(elements[at]).asWideString())
-            : std::string();
-    }
-    if ((rowValue.isNumeric() || rowValue.isLogical()) && !rowValue.isComplex()) {
-        Nelson::ArrayOf values(rowValue);
-        values.promoteType(Nelson::NLS_DOUBLE);
-        return formatTipValue(static_cast<const double*>(values.dataPointer())[at], format);
-    }
-    return std::string();
-}
-//=============================================================================
 // Rows set on the DataTipTemplate of the series replace the X/Y/Z lines of the tip.
 nlohmann::json
 dataTipRowsJson(Nelson::GraphicsObject* object, size_t index, const std::vector<double>& xs,
     const std::vector<double>& ys, const std::vector<double>& zs)
 {
-    auto* templateProperty = dynamic_cast<Nelson::GOGObjectsProperty*>(
-        object->findProperty(GO_DATA_TIP_TEMPLATE_PROPERTY_NAME_STR, false));
-    Nelson::GraphicsObject* tipTemplate = (templateProperty && !templateProperty->data().empty())
-        ? Nelson::findGraphicsObject(templateProperty->data()[0], false)
-        : nullptr;
-    auto* rowsProperty = tipTemplate
-        ? tipTemplate->findProperty(GO_DATA_TIP_ROWS_PROPERTY_NAME_STR, false)
-        : nullptr;
-    if (rowsProperty == nullptr) {
-        return nullptr;
-    }
-    const Nelson::ArrayOf rows = rowsProperty->get();
-    if (rows.isEmpty() || !rows.isClassType()) {
+    bool customRows = false;
+    const std::vector<Nelson::DataTipRowText> rows
+        = Nelson::dataTipRowTexts(object, index, xs, ys, zs, customRows);
+    if (!customRows) {
         return nullptr;
     }
     nlohmann::json result = nlohmann::json::array();
-    try {
-        const Nelson::ArrayOfVector labels = rows.fieldAsList("Label");
-        const Nelson::ArrayOfVector values = rows.fieldAsList("Value");
-        const Nelson::ArrayOfVector formats = rows.fieldAsList("Format");
-        // datetime, duration and categorical values come as their text
-        Nelson::ArrayOfVector texts;
-        if (rows.isField("ValueText")) {
-            texts = rows.fieldAsList("ValueText");
-        }
-        for (size_t k = 0; k < labels.size() && k < values.size() && k < formats.size(); ++k) {
-            const std::string format = formats[k].isRowVectorCharacterArray()
-                ? Nelson::wstring_to_utf8(Nelson::ArrayOf(formats[k]).asWideString())
-                : std::string("auto");
-            result.push_back(
-                { { "label",
-                      labels[k].isRowVectorCharacterArray()
-                          ? Nelson::wstring_to_utf8(Nelson::ArrayOf(labels[k]).asWideString())
-                          : std::string() },
-                    { "value",
-                        tipRowText(object,
-                            (values[k].isClassType() && k < texts.size() && texts[k].isCell()
-                                && !texts[k].isEmpty())
-                                ? texts[k]
-                                : values[k],
-                            format, index, xs.size(), xs, ys, zs) } });
-        }
-    } catch (...) {
-        return nullptr;
+    for (const auto& [label, value] : rows) {
+        result.push_back({ { "label", Nelson::wstring_to_utf8(label) },
+            { "value", Nelson::wstring_to_utf8(value) } });
     }
     return result;
 }
 //=============================================================================
-// DatatipsPlacementMethod 'interpolate' of the axes places the tip of a line on its segments.
+// Every row of a data tip at the point, the default ones included.
+nlohmann::json
+tipRowsJson(Nelson::GraphicsObject* object, size_t index, const std::vector<double>& xs,
+    const std::vector<double>& ys, const std::vector<double>& zs)
+{
+    std::vector<Nelson::DataTipRowText> rows;
+    if (object->isType(GO_PROPERTY_VALUE_IMAGE_STR)) {
+        if (index < xs.size() && index < ys.size()) {
+            rows = Nelson::imageDataTipRowTexts(object, index, xs[index], ys[index]);
+        }
+    } else {
+        bool customRows = false;
+        rows = Nelson::dataTipRowTexts(object, index, xs, ys, zs, customRows);
+    }
+    nlohmann::json result = nlohmann::json::array();
+    for (const auto& [label, value] : rows) {
+        result.push_back({ { "label", Nelson::wstring_to_utf8(label) },
+            { "value", Nelson::wstring_to_utf8(value) } });
+    }
+    return result;
+}
+//=============================================================================
+// DatatipsPlacementMethod 'interpolate' of the axes, or a data tip interaction whose
+// SnapToDataVertex is 'off', places the tip of a line on its segments.
 bool
 interpolatesTips(Nelson::GraphicsObject* axis, Nelson::GraphicsObject* object)
 {
     if (object->getType() != L"line") {
         return false;
+    }
+    // in the data cursor mode, the SnapToDataVertex of the mode decides
+    Nelson::GOFigure* figure = axis->getParentFigure();
+    if (figure != nullptr && figure->interactionMode().mode == L"datacursor") {
+        return !figure->interactionMode().dataTipSnap;
+    }
+    const Nelson::AxesInteractionSet interactions = Nelson::axesInteractionSet(axis);
+    if (interactions.custom && interactions.has(L"datatip") && !interactions.snapToDataVertex) {
+        return true;
     }
     const Nelson::ArrayOf method = Nelson::axesInteractionOption(axis, "DatatipsPlacementMethod");
     return (method.isRowVectorCharacterArray() || method.isScalarStringArray())
@@ -320,8 +220,8 @@ setPolarPosition(Nelson::GraphicsObject* axis, Nelson::GraphicsObject* object, s
 }
 //=============================================================================
 nlohmann::json
-pickPoint(
-    Nelson::GOFigure* figure, double x, double y, Nelson::int64 selected = 0, double sample = 0)
+pickPoint(Nelson::GOFigure* figure, double x, double y, Nelson::int64 selected = 0,
+    double sample = 0, bool nearestOfSelected = false)
 {
     const auto picked = selected > 0 ? selected : Nelson::pickObjectAtPixel(figure, x, y);
     auto* object = Nelson::findGraphicsObject(picked, false);
@@ -336,6 +236,13 @@ pickPoint(
     auto xs = numericData(object, GO_X_DATA_PROPERTY_NAME_STR);
     auto ys = numericData(object, GO_Y_DATA_PROPERTY_NAME_STR);
     auto zs = numericData(object, GO_Z_DATA_PROPERTY_NAME_STR);
+    // an image is picked at the center of a pixel
+    Nelson::DataTipPoints imagePixels;
+    if (object->isType(GO_PROPERTY_VALUE_IMAGE_STR) && Nelson::dataTipPoints(object, imagePixels)) {
+        xs = imagePixels.xs;
+        ys = imagePixels.ys;
+        zs = imagePixels.zs;
+    }
     // a line of a polar axes is picked where it is drawn and reported as theta and r
     const bool polar = Nelson::buildPolarLineData(object, xs, ys);
     if (polar) {
@@ -365,21 +272,23 @@ pickPoint(
     axis->setupProjectionOnly(renderer, false);
     std::vector<double> mx, my, mz;
     axis->reMap(xs, ys, zs, mx, my, mz);
-    double best = std::numeric_limits<double>::infinity();
-    size_t index = 0;
     const double pixelX = x * figure->getRenderScale();
     const double pixelY = y * figure->getRenderScale();
+    const bool onlySample = selected > 0 && !nearestOfSelected;
+    const size_t sampleIndex = static_cast<size_t>(std::clamp(sample, 1.0, double(mx.size())) - 1);
+    // squared distances: the nearest point is the same, without a square root per point
+    double best = std::numeric_limits<double>::infinity();
+    size_t index = 0;
     for (size_t i = 0; i < mx.size(); ++i) {
-        if (selected > 0
-            && i != static_cast<size_t>(std::clamp(sample, 1.0, double(mx.size())) - 1)) {
+        if (onlySample && i != sampleIndex) {
             continue;
         }
         double px = 0, py = 0, depth = 0;
         bool clipped = false;
         renderer.toPixels(mx[i], my[i], mz[i], px, py, depth, clipped);
-        const double distance = std::hypot(px - pixelX, py - pixelY);
-        if (!clipped && std::isfinite(distance) && distance < best) {
-            best = distance;
+        const double distance2 = (px - pixelX) * (px - pixelX) + (py - pixelY) * (py - pixelY);
+        if (!clipped && std::isfinite(distance2) && distance2 < best) {
+            best = distance2;
             index = i;
         }
     }
@@ -393,7 +302,7 @@ pickPoint(
         // segments when nearer than the vertex; its index is the start of the segment
         double fraction = 0;
         size_t segment = 0;
-        if (selected == 0 && interpolatesTips(axis, object)
+        if ((selected == 0 || nearestOfSelected) && interpolatesTips(axis, object)
             && nearestSegmentPoint(renderer, pixelX, pixelY, mx, my, mz,
                 std::hypot(px - pixelX, py - pixelY), segment, fraction, px, py)) {
             index = segment;
@@ -402,6 +311,8 @@ pickPoint(
             }
         }
         result["index"] = index + 1;
+        // the share of the segment past the point the tip lies at
+        result["fraction"] = fraction;
         result["position"] = { xs[index], ys[index], zs[index] };
         if (polar) {
             setPolarPosition(axis, object, index, fraction, xs, ys, result);
@@ -410,6 +321,14 @@ pickPoint(
         nlohmann::json rows = dataTipRowsJson(object, index, xs, ys, zs);
         if (!rows.is_null()) {
             result["rows"] = std::move(rows);
+        }
+        // what a data tip on the point reads, and where the point is as a top-origin
+        // fraction of the figure: a hover shows it without pinning a tip
+        result["tipRows"] = tipRowsJson(object, index, xs, ys, zs);
+        const double width = figure->getWidth();
+        const double height = figure->getHeight();
+        if (width > 0 && height > 0) {
+            result["tipPoint"] = { px / width, 1.0 - py / height };
         }
     }
     return result;
@@ -432,6 +351,22 @@ nlsWebGuiInspectDataPoint(int64_t handle, int64_t object, double sample,
     return true;
 }
 //=============================================================================
+// The point of one object nearest to a pixel, as a drag of one of its data tips reads it.
+extern "C" NLSGRAPHICS_IMPEXP bool
+nlsWebGuiPickObjectDataPoint(int64_t handle, int64_t object, double x, double y,
+    void (*sink)(void*, const char*, int), void* context)
+{
+    const std::lock_guard<std::recursive_mutex> lock(Nelson::webFigureRenderMutex());
+    auto* host = Nelson::getFigure(handle);
+    auto* figure = host ? host->hostFigure() : nullptr;
+    if (figure == nullptr || object <= 0 || !std::isfinite(x) || !std::isfinite(y)) {
+        return false;
+    }
+    const std::string result = pickPoint(figure, x, y, object, 0, true).dump();
+    sink(context, result.data(), static_cast<int>(result.size()));
+    return true;
+}
+//=============================================================================
 extern "C" NLSGRAPHICS_IMPEXP bool
 nlsWebGuiPickDataPoint(
     int64_t handle, double x, double y, void (*sink)(void*, const char*, int), void* context)
@@ -444,6 +379,39 @@ nlsWebGuiPickDataPoint(
     }
     const std::string result = pickPoint(figure, x, y).dump();
     sink(context, result.data(), static_cast<int>(result.size()));
+    return true;
+}
+//=============================================================================
+bool
+Nelson::dataPointsToFigurePixels(GOAxis* axis, const std::vector<double>& xs,
+    const std::vector<double>& ys, const std::vector<double>& zs, std::vector<double>& px,
+    std::vector<double>& py)
+{
+    const std::lock_guard<std::recursive_mutex> lock(Nelson::webFigureRenderMutex());
+    GOFigure* figure = axis != nullptr ? axis->getParentFigure() : nullptr;
+    if (figure == nullptr || xs.size() != ys.size()) {
+        return false;
+    }
+    std::vector<double> depths = zs;
+    if (depths.size() != xs.size()) {
+        depths.assign(xs.size(), 0.0);
+    }
+    RenderWeb renderer(0, 0, figure->getWidth(), figure->getHeight());
+    axis->setupProjectionOnly(renderer, false);
+    std::vector<double> mx, my, mz;
+    axis->reMap(xs, ys, depths, mx, my, mz);
+    const double scale = figure->getRenderScale() > 0 ? figure->getRenderScale() : 1.0;
+    px.assign(xs.size(), std::nan(""));
+    py.assign(xs.size(), std::nan(""));
+    for (size_t i = 0; i < mx.size() && i < xs.size(); ++i) {
+        double x = 0, y = 0, depth = 0;
+        bool clipped = false;
+        renderer.toPixels(mx[i], my[i], mz[i], x, y, depth, clipped);
+        if (!clipped && std::isfinite(x) && std::isfinite(y)) {
+            px[i] = x / scale;
+            py[i] = y / scale;
+        }
+    }
     return true;
 }
 //=============================================================================

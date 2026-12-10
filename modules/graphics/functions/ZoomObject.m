@@ -8,20 +8,73 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 classdef ZoomObject < handle
-  % Zoom mode object returned by zoom(fig) or zoom(ax) when an output is
-  % requested. It designates the figure the zoom mode applies to and exposes
-  % the usual interactive zoom properties.
+  % Zoom mode object of a figure, returned by zoom(fig): Enable, Motion and
+  % Direction follow the mode of the figure, shared with its toolbar.
   properties
-    Figure = []
-    Enable = 'off'
-    Motion = 'both'
-    Direction = 'in'
+    RightClickAction = 'PostContextMenu'
+    ButtonDownFilter = []
+    ActionPreCallback = []
+    ActionPostCallback = []
+    ContextMenu = []
+    UseLegacyExplorationModes = nelson.lang.OnOffSwitchState.off
+  end
+  properties (SetAccess = private)
+    FigureHandle = []
+  end
+  properties (Dependent)
+    Enable
+    Motion
+    Direction
+  end
+  methods (Static)
+    function obj = forFigure(fig)
+      % the mode object of a figure, created the first time it is asked for
+      obj = figureModeObject(fig, 'ZoomObject', @ZoomObject);
+    end
   end
   methods
     function obj = ZoomObject(fig)
       if nargin > 0
-        obj.Figure = fig;
+        obj.FigureHandle = fig;
       end
+    end
+    %=========================================================================
+    function value = get.Enable(obj)
+      value = interactionModeEnable(obj.FigureHandle, 'zoom');
+    end
+    %=========================================================================
+    function set.Enable(obj, value)
+      __interaction_mode__(obj.FigureHandle, 'zoom', char(interactionOptionsOnOff(value, 'Enable')));
+    end
+    %=========================================================================
+    function set.UseLegacyExplorationModes(obj, value)
+      obj.UseLegacyExplorationModes = legacyModesValue(obj.UseLegacyExplorationModes, value);
+    end
+    %=========================================================================
+    function value = get.Motion(obj)
+      modes = __interaction_mode__(obj.FigureHandle);
+      value = modes.ZoomMotion;
+    end
+    %=========================================================================
+    function set.Motion(obj, value)
+      if ~((ischar(value) && isrow(value)) || isStringScalar(value)) || ...
+          ~any(strcmp(char(value), {'horizontal', 'vertical', 'both'}))
+        error('Nelson:graphics:invalidModeMotion', 'Motion must be ''horizontal'', ''vertical'' or ''both''.');
+      end
+      __interaction_mode__(obj.FigureHandle, 'ZoomMotion', char(value));
+    end
+    %=========================================================================
+    function value = get.Direction(obj)
+      modes = __interaction_mode__(obj.FigureHandle);
+      value = modes.ZoomDirection;
+    end
+    %=========================================================================
+    function set.Direction(obj, value)
+      if ~((ischar(value) && isrow(value)) || isStringScalar(value)) || ...
+          ~any(strcmp(char(value), {'in', 'out'}))
+        error('Nelson:graphics:invalidZoomDirection', 'Direction must be ''in'' or ''out''.');
+      end
+      __interaction_mode__(obj.FigureHandle, 'ZoomDirection', char(value));
     end
     %=========================================================================
     function setAxes3DPanAndZoomStyle(obj, ax, style)
@@ -39,6 +92,59 @@ classdef ZoomObject < handle
         error('Nelson:zoom:invalidStyle', _('Style must be ''limits'' or ''camera''.'));
       end
       setappdata(ax, 'Axes3DPanAndZoomStyle', style);
+    end
+    %=========================================================================
+    function setAllowAxesZoom(obj, ax, flag)
+      % setAllowAxesZoom(ax, flag) allows (1) or forbids (0) the zoom of the axes ax.
+      axesModeOption(obj.FigureHandle, 'ZoomAllowed', ax, flag);
+    end
+    %=========================================================================
+    function tf = isAllowAxesZoom(obj, ax)
+      % isAllowAxesZoom(ax) is true for each axes of ax that the zoom may change.
+      tf = axesModeOption(obj.FigureHandle, 'ZoomAllowed', ax);
+    end
+    %=========================================================================
+    function setAxesZoomMotion(obj, ax, motion)
+      % setAxesZoomMotion(ax, motion) gives the axes ax their own zoom motion:
+      % 'horizontal', 'vertical' or 'both'.
+      axesModeOption(obj.FigureHandle, 'ZoomMotion', ax, motion);
+    end
+    %=========================================================================
+    function motion = getAxesZoomMotion(obj, ax)
+      % getAxesZoomMotion(ax) is the zoom motion of each axes of ax, in a cell column.
+      motion = axesModeOption(obj.FigureHandle, 'ZoomMotion', ax);
+    end
+    %=========================================================================
+    function setAxesZoomConstraint(obj, ax, constraint)
+      % setAxesZoomConstraint(ax, constraint) is setAxesZoomMotion with 'x',
+      % 'y' or 'unconstrained'.
+      axesModeOption(obj.FigureHandle, 'ZoomConstraint', ax, constraint);
+    end
+    %=========================================================================
+    function constraint = getAxesZoomConstraint(obj, ax)
+      % getAxesZoomConstraint(ax) is the constraint of each axes of ax, in a cell column.
+      constraint = axesModeOption(obj.FigureHandle, 'ZoomConstraint', ax);
+    end
+    %=========================================================================
+    function style = getAxes3DPanAndZoomStyle(obj, ax)
+      % getAxes3DPanAndZoomStyle(ax) is the 3-D pan and zoom style of each axes
+      % of ax ('limits' or 'camera'), in a cell column.
+      style = axes3DPanAndZoomStyle(ax);
+    end
+    %=========================================================================
+    function set.ButtonDownFilter(obj, value)
+      obj.ButtonDownFilter = value;
+      reportModeHooks(obj, 'Zoom');
+    end
+    %=========================================================================
+    function set.ActionPreCallback(obj, value)
+      obj.ActionPreCallback = value;
+      reportModeHooks(obj, 'Zoom');
+    end
+    %=========================================================================
+    function set.ActionPostCallback(obj, value)
+      obj.ActionPostCallback = value;
+      reportModeHooks(obj, 'Zoom');
     end
   end
 end

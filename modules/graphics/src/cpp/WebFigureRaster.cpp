@@ -35,6 +35,8 @@ extern "C"
             return false;
         }
         std::string drawn;
+        // the picture the page saves or copies: a copy of the figure
+        const Nelson::GOFigureHardcopyScope hardcopy(fig);
         if (!Nelson::captureWebFigurePng(win, width, height, 1.0, width, height, drawn)) {
             return false;
         }

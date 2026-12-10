@@ -17,12 +17,12 @@
     <param_input_item>
       <param_name>value</param_name>
       <param_description
-      >nom d'une propriete de donnees de la serie ('XData', 'YData', 'ZData', ...), ou une valeur par point (vecteur numerique, cellule, tableau de chaines, tableau datetime, duration ou categorical; ces trois derniers s'affichent sous forme de texte).</param_description>
+      >nom d'une propriete de donnees de la serie ('XData', 'YData', 'ZData', ...), une valeur par point (vecteur numerique, cellule, tableau de chaines, tableau datetime, duration ou categorical; ces trois derniers s'affichent sous forme de texte), ou une fonction des donnees x (@(x) ...) ou des donnees x et y (@(x, y) ...) donnant une valeur par point.</param_description>
     </param_input_item>
     <param_input_item>
       <param_name>format</param_name>
       <param_description
-      >'auto' (defaut), 'usd', 'percentage', 'degrees', ou un format a une conversion numerique comme '%.2f'.</param_description>
+      >'auto' (defaut: six chiffres significatifs, une grande valeur ecrite en entier), 'usd', 'eur', 'gbp' (deux decimales et un separateur de milliers apres le symbole monetaire), 'jpy' (sans decimale), 'percentage', 'degrees', ou un format a une conversion numerique comme '%.2f'.</param_description>
     </param_input_item>
   </param_input>
   <param_output>
@@ -32,8 +32,8 @@
     </param_output_item>
   </param_output>
   <description>
-    <p><b>dataTipTextRow</b> cree une ligne pour l'info-bulle d'une serie. Les lignes d'une serie sont dans <b>DataTipTemplate.DataTipRows</b>: tant qu'elles ne sont pas fixees, elles valent une ligne par propriete de donnees, X et Y (et Z pour une serie avec des donnees Z).</p>
-    <p>Une fois <b>DataTipRows</b> fixee, selectionner un point de la serie dans la figure affiche une ligne par entree: le libelle, puis la valeur de ce point dans le format donne.</p>
+    <p><b>dataTipTextRow</b> cree une ligne pour l'info-bulle d'une serie. Les lignes d'une serie sont dans <b>DataTipTemplate.DataTipRows</b>: tant qu'elles ne sont pas fixees, elles valent les lignes du graphique: X et Y (et Z pour une serie avec des donnees Z); Theta et R pour une serie d'axes polaires; Level a la place de Z pour un contour; Size en plus pour un graphique a bulles; les ecarts d'une barre d'erreur ('Y Delta', 'X Delta'); Value et Bin edges pour un histogramme.</p>
+    <p>Chaque info-bulle de la serie (<b>datatip</b>, ou un clic sur un point) affiche une ligne par entree: le libelle, puis la valeur de ce point dans le format donne. Sa propriete <b>Content</b> lit ces lignes.</p>
     <p>Un libelle qui n'est pas du texte provoque une erreur, comme un format qui n'est pas une des valeurs ci-dessus.</p>
   </description>
   <used_function />
@@ -49,10 +49,16 @@ t = linspace(0, 2, 5);
 h = plot(t, t.^2);
 h.DataTipTemplate.DataTipRows
 h.DataTipTemplate.DataTipRows(end + 1) = dataTipTextRow('Speed', 2 * t, '%.1f');
-h.DataTipTemplate.DataTipRows(1).Label = 'Time';]]></example_item_data>
+h.DataTipTemplate.DataTipRows(1).Label = 'Time';
+h.DataTipTemplate.DataTipRows(end + 1) = dataTipTextRow('Cost', @(x, y) 100 * x + y, 'eur');
+dt = datatip(h, 'DataIndex', 3);
+dt.Content]]></example_item_data>
     </example_item>
   </examples>
   <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/datatip">datatip</link>
+    </see_also_item>
     <see_also_item>
       <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/enableDefaultInteractivity">enableDefaultInteractivity</link>
     </see_also_item>

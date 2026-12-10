@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>datacursormode</keyword>
+  <short_description>Data cursor mode and the data tips of a figure.</short_description>
+  <syntax>
+    <syntax_item>datacursormode</syntax_item>
+    <syntax_item>datacursormode option</syntax_item>
+    <syntax_item>datacursormode(fig)</syntax_item>
+    <syntax_item>datacursormode(fig, option)</syntax_item>
+    <syntax_item>dcm = datacursormode</syntax_item>
+    <syntax_item>dcm = datacursormode(fig)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>option</param_name>
+      <param_description>string: 'on', 'off' or 'toggle'.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>fig</param_name>
+      <param_description>Figure object: target figure (current figure by default).</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>dcm</param_name>
+      <param_description>data cursor mode object of the figure, the same at each call. It has the properties <b>Figure</b>, <b>Enable</b> (an on/off value), <b>SnapToDataVertex</b>, <b>DisplayStyle</b>, <b>UpdateFcn</b>, <b>Interpreter</b> and <b>DefaultExportVarName</b>.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>datacursormode option</b> turns the data cursor mode of the current figure on or off: <b>Enable</b> of its mode object reads 'on' or 'off'. Without option, or with 'toggle', the mode is switched. Only one exploration mode is on in a figure: turning data cursor mode on turns off zoom, pan, rotate3d and brush.</p>
+    <p><b>dcm = datacursormode(fig)</b> returns the mode object of the figure without changing its mode. Turning the mode off keeps the data tips.</p>
+    <p><b>getCursorInfo(dcm)</b> returns a structure array with the fields <b>Target</b> (the chart), <b>Position</b> ([x y], or [x y z] on a chart with z values) and <b>DataIndex</b>, one element per data tip of the figure, the newest first.</p>
+    <p><b>dcm.removeAllDataCursors()</b> deletes every data tip of the figure; <b>removeDataCursor(dcm, tip)</b> deletes one. <b>tip = dcm.createDatatip(target)</b> pins a data tip on the first point of a chart of the figure.</p>
+    <p>In a figure window, a right click on the point of a data tip or on its box opens a menu to delete that tip or all the tips of the figure.</p>
+    <p
+    ><b>UpdateFcn</b> writes the text of every data tip of the figure: a function handle, or a cell array of a function handle and extra arguments, called with the tip and an event whose <b>Target</b>, <b>Position</b> and <b>DataIndex</b> say where it sits. It returns a character vector (a newline starts a new line), a string array or a cell array of lines. It runs when it is set, when a tip is made and when a tip is moved in the figure window; a tip whose <b>DataIndex</b> a script changes reads its own rows until then. A function that fails leaves the rows, with a warning. <b>UpdateFcn = []</b> gives the rows back.</p>
+    <p
+    ><b>DisplayStyle</b> is &apos;datatip&apos; (default) or &apos;window&apos;: with &apos;window&apos;, a panel in the lower right corner of the figure reads the tip of the mode, under the type of its chart, and the tip shows its point only; the mode keeps one tip, a new one takes the place of the former. Tips made by <b>datatip</b> are hidden meanwhile; without a tip of the mode, the panel asks for a click. <b>SnapToDataVertex</b> &apos;off&apos; leaves a tip clicked on a line between its two points, in the data cursor mode.</p>
+    <p
+    >A tip whose point falls outside the limits of its axes is not drawn. A box set automatically turns to a corner of its point that keeps it inside the axes; boxes of tips on nearby points may overlap. In the figure window, dragging the box of a tip puts it at the corner of its point where the pointer is released (its <b>Location</b> becomes manual), one step of Undo and Redo.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Pins two tips, reads them, then removes them.</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+p = plot(1:10, (1:10) .^ 2);
+datatip(p, 3, 9);
+datatip(p, 5, 25);
+dcm = datacursormode(f);
+info = getCursorInfo(dcm);
+info(1).Position
+dcm.removeAllDataCursors();]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/brush">brush</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/datatip">datatip</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/zoom">zoom</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/rotate3d">rotate3d</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

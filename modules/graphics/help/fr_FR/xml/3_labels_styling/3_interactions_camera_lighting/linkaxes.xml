@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>linkaxes</keyword>
+  <short_description>Garder egales les limites de plusieurs axes.</short_description>
+  <syntax>
+    <syntax_item>linkaxes(ax)</syntax_item>
+    <syntax_item>linkaxes(ax, dims)</syntax_item>
+    <syntax_item>linkaxes(ax, &apos;off&apos;)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>ax</param_name>
+      <param_description>un vecteur d&apos;axes : les axes non valides sont ignores.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>dims</param_name>
+      <param_description>les dimensions liees : un vecteur de caracteres ou une chaine scalaire forme de &apos;x&apos;, &apos;y&apos; et &apos;z&apos;, chacun au plus une fois, en majuscules ou minuscules (par defaut &apos;xyz&apos;), ou &apos;off&apos;.</param_description>
+    </param_input_item>
+  </param_input>
+  <description>
+    <p><b>linkaxes</b> garde egales les limites des axes <b>ax</b> dans les dimensions <b>dims</b> : une limite reglee sur l&apos;un d&apos;eux, par <b>set</b>, <b>zoom</b>, <b>pan</b> ou un geste dans la figure, est reglee sur les autres.</p>
+    <p>Les limites liees partent de l&apos;union des limites des axes, en mode manuel ; les limites des autres dimensions gardent leur mode.</p>
+    <p>Lier des axes les retire du lien ou ils etaient ; <b>linkaxes(ax, &apos;off&apos;)</b> les retire seulement. Un seul axes ne lie rien. Un axes supprime quitte son lien.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+ax1 = subplot(2, 1, 1);
+plot(ax1, 1:100, rand(1, 100));
+ax2 = subplot(2, 1, 2);
+plot(ax2, 1:100, 10 * rand(1, 100));
+linkaxes([ax1 ax2], 'x');
+ax1.XLim = [20 40];
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/linkprop">linkprop</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/zoom">zoom</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/pan">pan</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

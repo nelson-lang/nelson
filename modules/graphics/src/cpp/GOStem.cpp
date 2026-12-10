@@ -7,6 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+#include "GOBrushData.hpp"
 #include "GOStem.hpp"
 #include "GOChartDecorators.hpp"
 #include "GOArrayOfProperty.hpp"
@@ -27,11 +28,6 @@
 #include "GOSymbolProperty.hpp"
 #include "GOVectorProperty.hpp"
 //=============================================================================
-// Internal, non-visible property holding the delegated renderer group state.
-// Kept local so the shared property-name header does not force a module-wide
-// recompile.
-#define GO_RENDERER_STATE_PROPERTY_NAME_STR L"RendererState"
-//=============================================================================
 namespace Nelson {
 //=============================================================================
 static void
@@ -44,6 +40,7 @@ addStemProperty(
 GOStem::GOStem()
 {
     addStemProperty(this, new GOVectorProperty, GO_X_DATA_PROPERTY_NAME_STR);
+    registerBrushDataProperty(this);
     addStemProperty(this, new GOAutoManualProperty, GO_X_DATA_MODE_PROPERTY_NAME_STR);
     addStemProperty(this, new GOStringProperty, GO_X_VARIABLE_PROPERTY_NAME_STR);
     addStemProperty(this, new GOVectorProperty, GO_Y_DATA_PROPERTY_NAME_STR);

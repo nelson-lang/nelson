@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>zoomInteraction</keyword>
+  <short_description>Scroll zoom interaction of an axes.</short_description>
+  <syntax>
+    <syntax_item>obj = zoomInteraction()</syntax_item>
+    <syntax_item>obj = zoomInteraction(&apos;Dimensions&apos;, d)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>d</param_name>
+      <param_description>the dimensions the zoom changes: a character vector or a string scalar: &apos;x&apos;, &apos;y&apos;, &apos;z&apos;, &apos;xy&apos;, &apos;yz&apos;, &apos;xz&apos; or &apos;xyz&apos; (default), kept as a string scalar.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>obj</param_name>
+      <param_description>an interaction object, to set in the Interactions property of an axes.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>zoomInteraction</b> zooms the axes with the scroll wheel or a pinch, about the pointer.</p>
+    <p><b>Dimensions</b> limits the gesture to some axes; the <b>LimitsDimensions</b> of the <b>InteractionOptions</b> of the axes narrow it further.</p>
+    <p><b>ax.Interactions</b> takes one interaction or an array of them, each kind at most once; <b>ax.Interactions = []</b> turns the interactions of the axes off. Without a set of its own, an axes reads an object standing for its default interactions: a drag pans a 2-D axes and rotates a 3-D one, the wheel zooms, and data tips follow the pointer. Setting <b>ax.Interactions</b> turns the hidden <b>InteractionsMode</b> property to &apos;manual&apos;; &apos;auto&apos; gives the default interactions back.</p>
+    <p>A drag does what the first of rotate, pan and region zoom present in the set does, the rotation first in a 3-D axes. The zoom, pan and rotation modes of the figure do what they do whatever the interactions of the axes. <b>disableDefaultInteractivity</b> and <b>enableDefaultInteractivity</b> turn the set off and on without changing it.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[ax = axes();
+plot(ax, 1:100, rand(1, 100));
+ax.Interactions = zoomInteraction('Dimensions', 'y');
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/panInteraction">panInteraction</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/rulerPanInteraction">rulerPanInteraction</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/regionZoomInteraction">regionZoomInteraction</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/rotateInteraction">rotateInteraction</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/dataTipInteraction">dataTipInteraction</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/editInteraction">editInteraction</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/disableDefaultInteractivity">disableDefaultInteractivity</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

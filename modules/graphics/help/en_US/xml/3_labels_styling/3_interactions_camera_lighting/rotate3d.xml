@@ -9,6 +9,7 @@
     <syntax_item>rotate3d option</syntax_item>
     <syntax_item>rotate3d(fig, ...)</syntax_item>
     <syntax_item>rotate3d(ax, ...)</syntax_item>
+    <syntax_item>r = rotate3d(fig)</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -25,6 +26,16 @@
       >a scalar graphics object value: parent container, specified as a axes.</param_description>
     </param_input_item>
   </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>r</param_name>
+      <param_description
+      >rotate mode object. It designates the target figure through its <b>FigureHandle</b> property and exposes <b
+      >Enable</b>, <b>RotateStyle</b> (&apos;orbit&apos; or &apos;box&apos;), <b
+      >ButtonDownFilter</b>, <b>ActionPreCallback</b>, <b>ActionPostCallback</b>, <b
+      >ContextMenu</b> and <b>UseLegacyExplorationModes</b>. Setting <b>Enable</b> turns the mode on or off.</param_description>
+    </param_output_item>
+  </param_output>
   <description>
     <p
     >Use rotate mode to interactively rotate the 3-D axes view during data exploration. Enable or disable rotate mode and configure basic options with the rotate3d function.</p>
@@ -37,6 +48,18 @@
     <p>Cursor: Click and drag within the axes.</p>
     <p
     >Keyboard: Use the right arrow (-&gt;) or left arrow (←) keys to adjust azimuth, and the up arrow (↑) or down arrow (↓) keys to modify elevation.</p>
+    <p />
+    <p
+    >Only one exploration mode is on in a figure: turning rotate on turns off zoom, pan, datacursormode and brush. rotate3d with only a figure or an axes toggles the mode; <b
+      >r = rotate3d(fig)</b> returns the rotate mode object of the figure without changing the mode.</p>
+    <p
+    >Per axes, <b>setAllowAxesRotate(r, ax, flag)</b> allows (1) or forbids (0) the rotation of the axes ax, and <b>isAllowAxesRotate(r, ax)</b> returns a logical column, one row per axes. In the figure window, a forbidden axes is not turned.</p>
+    <p
+    >After <b>enableLegacyExplorationModes(fig)</b>, <b>UseLegacyExplorationModes</b> stays &apos;on&apos;.</p>
+    <p
+    >Around each rotation gesture in the figure window, <b>ActionPreCallback</b> runs at the press and <b>ActionPostCallback</b> at the release, as <b>callback(fig, event)</b> where <b>event.Axes</b> is the axes. A <b>ButtonDownFilter</b> runs first as <b>tf = filter(obj, [])</b>, <b>obj</b> being the object under the press: when it returns true, the mode leaves the press to that object, whose <b>ButtonDownFcn</b> runs, and the gesture does nothing. A cell array gives extra arguments after the first two.</p>
+    <p
+    >A right click in rotation mode opens the <b>ContextMenu</b> of the mode object when one is set, else the menu of the mode: Restore view and the X-Y, X-Z and Y-Z views.</p>
   </description>
   <used_function />
   <bibliography />

@@ -28,6 +28,7 @@
 #include "GOGObjectsProperty.hpp"
 #include "GOArrayOfProperty.hpp"
 #include "GOHelpers.hpp"
+#include "GODataTip.hpp"
 #include "GORoot.hpp"
 #include "GOHeldDefaultProperties.hpp"
 #include "GOThemeColors.hpp"
@@ -344,6 +345,7 @@ GOFigure::initializeProperties()
     setStringDefault(GO_NEXT_PLOT_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ADD_STR);
     setGoProperty(GO_PARENT_PROPERTY_NAME_STR, HANDLE_ROOT_OBJECT);
     setStringDefault(GO_NAME_PROPERTY_NAME_STR, {});
+    setStringDefault(GO_CURRENT_KEY_PROPERTY_NAME_STR, L"0");
     std::vector<double> position = defaultFigurePosition();
     // the default is given with the one-based pixel origin, stored zero-based
     setFourVectorDefault(
@@ -708,6 +710,7 @@ GOFigure::loadDefaultColorMap()
 void
 GOFigure::paintMe(RenderInterface& gc)
 {
+    m_selectionMarks.clear();
     GOOnOffProperty* drawLaterProperty
         = static_cast<GOOnOffProperty*>(findProperty(GO_DRAW_LATER_PROPERTY_NAME_STR));
     if (!drawLaterProperty->asBool()) {
@@ -871,6 +874,11 @@ GOFigure::paintMe(RenderInterface& gc)
                 }
             }
         }
+        GODataTip::paintWindowPanelOf(this, gc);
+        if (m_hardcopyPaint == 0) {
+            GOAxis::paintSelectionMarks(this, gc);
+            paintInputRectangles(gc);
+        }
         beginScroll();
         if (!uiControlObjects.empty()) {
             for (auto uio : uiControlObjects) {
@@ -884,6 +892,44 @@ GOFigure::paintMe(RenderInterface& gc)
         _resized = false;
         setRenderingStateInvalid(false);
     }
+}
+//=============================================================================
+// The rectangles rbbox and dragrect track: dotted black outlines over the figure.
+void
+GOFigure::paintInputRectangles(RenderInterface& gc)
+{
+    const double layoutWidth = getLayoutWidth();
+    const double layoutHeight = getLayoutHeight();
+    if (m_inputRectangles.empty() || layoutWidth <= 0 || layoutHeight <= 0) {
+        return;
+    }
+    const double scaleX = gc.width() / layoutWidth;
+    const double scaleY = gc.height() / layoutHeight;
+    const std::wstring units = findStringProperty(GO_UNITS_PROPERTY_NAME_STR);
+    gc.setupDirectDraw();
+    gc.color({ 0, 0, 0 });
+    gc.lineWidth(1);
+    gc.setLineStyle(L":");
+    for (const auto& rect : m_inputRectangles) {
+        if (rect.size() < 4) {
+            continue;
+        }
+        auto [x, y] = convertToPixels(units, rect[0], rect[1], layoutWidth, layoutHeight);
+        auto [w, h] = convertToPixels(units, rect[2], rect[3], layoutWidth, layoutHeight);
+        if (units == GO_PROPERTY_VALUE_PIXELS_STR) {
+            x -= 1;
+            y -= 1;
+        }
+        const double left = x * scaleX;
+        const double bottom = y * scaleY;
+        const double right = (x + w) * scaleX;
+        const double top = (y + h) * scaleY;
+        gc.line(left, bottom, right, bottom);
+        gc.line(right, bottom, right, top);
+        gc.line(right, top, left, top);
+        gc.line(left, top, left, bottom);
+    }
+    gc.releaseDirectDraw();
 }
 //=============================================================================
 void

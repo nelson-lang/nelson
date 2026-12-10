@@ -9,9 +9,9 @@
 %=============================================================================
 % <--ADV-CLI MODE-->
 %=============================================================================
-% SelectionHighlight 'off' on an axes or on its figure hides the hover frame
-% of the web front end: the display list flags that axes with highlight=false.
-% Axes left 'on' carry no flag.
+% Hovering an axes draws no frame in the web front end, as in the reference:
+% the display list carries no highlight flag, whatever SelectionHighlight is.
+% SelectionHighlight only governs the selection handles of plot edit mode.
 f = figure('Visible', 'off');
 assert_isequal(char(f.SelectionHighlight), 'on');
 left = subplot(1, 2, 1); plot(1:3);
@@ -23,23 +23,13 @@ assert_isfalse(isfield(axesEntry(frame, left), 'highlight'));
 assert_isfalse(isfield(axesEntry(frame, right), 'highlight'));
 
 left.SelectionHighlight = 'off';
-drawnow();
-frame = jsondecode(__web_display_list__(f));
-assert_isfalse(axesEntry(frame, left).highlight);
-assert_isfalse(isfield(axesEntry(frame, right), 'highlight'));
-
 f.SelectionHighlight = 'off';
-drawnow();
-frame = jsondecode(__web_display_list__(f));
-assert_isfalse(axesEntry(frame, left).highlight);
-assert_isfalse(axesEntry(frame, right).highlight);
-
-f.SelectionHighlight = 'on';
-left.SelectionHighlight = 'on';
 drawnow();
 frame = jsondecode(__web_display_list__(f));
 assert_isfalse(isfield(axesEntry(frame, left), 'highlight'));
 assert_isfalse(isfield(axesEntry(frame, right), 'highlight'));
+assert_isequal(char(left.SelectionHighlight), 'off');
+assert_isequal(char(f.SelectionHighlight), 'off');
 close(f);
 %=============================================================================
 % The root default applies to new axes, as in the reference.

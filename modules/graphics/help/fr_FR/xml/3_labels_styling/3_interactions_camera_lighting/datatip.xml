@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>datatip</keyword>
+  <short_description>Cree une info-bulle de donnees sur un point d'un graphique.</short_description>
+  <syntax>
+    <syntax_item>datatip(target)</syntax_item>
+    <syntax_item>datatip(target, x, y)</syntax_item>
+    <syntax_item>datatip(target, x, y, z)</syntax_item>
+    <syntax_item>datatip(target, 'DataIndex', n)</syntax_item>
+    <syntax_item>datatip(..., Name, Value)</syntax_item>
+    <syntax_item>dt = datatip(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>target</param_name>
+      <param_description
+      >objet graphique qui accepte les info-bulles: ligne, escalier, tiges, nuage de points, graphique a bulles, barres, aire, histogramme, barres d'erreur, contour, surface, patch ou image.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>x, y, z</param_name>
+      <param_description
+      >position de l'info-bulle: elle va au point du graphique le plus proche, dans l'espace d'affichage des axes. Un graphique en deux dimensions prend x et y, un graphique en trois dimensions x, y et z. Pour une serie d'axes polaires, x est l'angle en radians et y le rayon. Le long d'une regle datetime ou duration, la coordonnee est une valeur datetime ou duration.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>n</param_name>
+      <param_description
+      >indice du point (entier positif); une valeur au-dela du dernier point donne le dernier point.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Name, Value</param_name>
+      <param_description
+      >proprietes de l'info-bulle, comme 'Location', 'SnapToDataVertex', 'FontSize' ou 'Visible'.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>dt</param_name>
+      <param_description>un objet nelson.graphics.datatip.DataTip.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>datatip</b> epingle une info-bulle sur un point d'un graphique: un marqueur sur le point et une boite listant les lignes du <b>DataTipTemplate</b> du graphique en ce point. Sans position, l'info-bulle va au premier point.</p>
+    <p>L'info-bulle est un enfant du graphique: <b>findobj</b> la trouve, et supprimer le graphique la supprime. Sa propriete <b>Content</b> lit les lignes de la boite, et ses proprietes <b>X</b>, <b>Y</b> et <b>Z</b> (<b>Theta</b> et <b>R</b> pour une serie polaire) lisent sa position; toutes suivent les changements ulterieurs des donnees.</p>
+    <p>La boite se place par defaut au nord-est du point. Tant que <b>LocationMode</b> vaut 'auto', elle se tourne vers l'interieur des axes quand elle en sortirait. Ses lignes s'alignent du cote du point. L'info-bulle creee ou epinglee en dernier a un bord bleu.</p>
+    <p>Avec <b>SnapToDataVertex</b> a 'off', une position donnee par x et y place l'info-bulle sur le point le plus proche des segments d'une ligne: <b>DataIndex</b> est alors le debut du segment et <b>InterpolationFactor</b> la fraction du segment.</p>
+    <p>Dans une fenetre de figure, un clic sur un point d'un graphique y epingle une info-bulle; un clic sur le point d'une info-bulle existante la retire. Faire glisser le point d'une info-bulle la deplace le long de son graphique, au point le plus proche du pointeur; la touche Suppr ou Retour arriere retire l'info-bulle courante, celle au bord bleu. Un graphique ou une figure avec un <b>ButtonDownFcn</b> ou un <b>WindowButtonDownFcn</b> garde ses clics.</p>
+    <p>Un pointeur pose sur un point d'un graphique montre l'info-bulle qu'un clic y epinglerait, jusqu'a ce qu'il quitte le point: memes lignes et memes polices, rien n'est cree. Un graphique ou une figure qui gere ses clics, un axes avec <b>disableDefaultInteractivity</b> et un point qui a deja une info-bulle n'en montrent pas.</p>
+    <p>Un clic droit sur le point d'une info-bulle ou sur sa boite ouvre son menu: <b>Delete Data Tip</b> retire cette info-bulle, <b>Delete All Data Tips</b> toutes les info-bulles de la figure. Dans un script, <b>delete(findall(gcf, 'Type', 'datatip'))</b> fait comme la seconde entree.</p>
+    <p>Une info-bulle sur une image va au centre d'un pixel; <b>DataIndex</b> compte les pixels colonne par colonne. Une image n'a pas de <b>DataTipTemplate</b>: son info-bulle lit '[X,Y]', le centre du pixel, puis pour une image indexee 'Index', la valeur de <b>CData</b> au pixel, et '[R,G,B]', la couleur de la carte de couleurs avec laquelle il est dessine (sur 8 bits, entre 0 et 1). Une image en couleurs vraies lit '[R,G,B]', les valeurs de <b>CData</b> au pixel.</p>
+    <p>Une cible qui n'accepte pas les info-bulles provoque une erreur, comme une position avec trop peu ou trop de coordonnees.</p>
+    <p
+    >Dans une fenetre de figure, epingler une info-bulle d&apos;un clic, la faire glisser le long de sa courbe, la supprimer ou supprimer toutes les info-bulles forme une etape d&apos;Annuler et Retablir ; les deplacements d&apos;un meme glisser forment une seule etape.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+x = 1:10;
+h = plot(x, x.^2);
+datatip(h, 3, 9);
+datatip(h, 'DataIndex', 6, 'Location', 'southeast');
+dt = datatip(h, 'DataIndex', 10);
+dt.Content]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Lignes personnalisees et info-bulle entre deux points.</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+t = linspace(0, 2, 5);
+h = plot(t, 100 * t.^2);
+h.DataTipTemplate.DataTipRows(1).Label = 'Time';
+h.DataTipTemplate.DataTipRows(end + 1) = dataTipTextRow('Speed', @(x) 200 * x, '%.1f');
+dt = datatip(h, 0.8, 80, 'SnapToDataVertex', 'off');
+dt.InterpolationFactor
+dt.Content]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Info-bulles sur une image.</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+h = image(magic(4));
+datatip(h, 2, 3);
+dt = datatip(h, 'DataIndex', 16);
+dt.Content]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/dataTipTextRow">dataTipTextRow</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.datatip.properties">datatip properties</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/enableDefaultInteractivity">enableDefaultInteractivity</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/datacursormode">datacursormode</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

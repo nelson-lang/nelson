@@ -18,66 +18,54 @@ function varargout = zoom(varargin)
 
   narginchk(0, 2);
   nargoutchk(0, 1);
-  optionPosition = 1;
-  explicitOption = true;
-  targetFig = [];
-  if (nargin == 0)
-    ax = gca();
-    optionOrFactor = 'toggle';
-    explicitOption = false;
-  elseif (isgraphics(varargin{1}, 'axes'))
-    ax = varargin{1};
-    [optionOrFactor, optionPosition, explicitOption] = targetOptionLocal(varargin);
-  elseif (isgraphics(varargin{1}, 'figure'))
-    targetFig = varargin{1};
-    ax = targetFig.CurrentAxes;
-    [optionOrFactor, optionPosition, explicitOption] = targetOptionLocal(varargin);
-  else
-    ax = gca();
-    if (nargin == 1)
-      optionOrFactor = varargin{1};
+  [fig, ax, args, optionPosition] = interactionModeTarget(varargin);
+  % a target asked for its mode object keeps its mode as it is
+  if nargout == 0 || ~isempty(args)
+    if ~isempty(args) && isnumeric(args{1}) && isscalar(args{1})
+      zoomAxesByFactor(fig, ax, double(args{1}));
     else
-      optionOrFactor = 'toggle';
-    end
-    optionPosition = 1;
-  end
-  if isempty(ax)
-    ax = gca();
-  end
-  if isempty(targetFig)
-    targetFig = ancestor(ax, 'figure');
-  end
-  % A bare figure or axes handle requested with an output simply returns the
-  % zoom mode object; it must not toggle the current zoom state.
-  if (nargout == 0 || explicitOption)
-    if isnumeric(optionOrFactor) && isscalar(optionOrFactor)
-      factor = optionOrFactor;
-      __zoom__(ax, factor);
-    elseif ((ischar(optionOrFactor) && isrow(optionOrFactor)) || isStringScalar(optionOrFactor))
-      option = convertStringsToChars(optionOrFactor);
-      mustBeMember(tolower(option), {'on', 'off', 'reset', 'out', 'xon', 'yon', 'toggle'}, optionPosition);
-      __zoom__(ax, option);
-    else
-      error('Nelson:graphics:wrongTypeForInput', 'Wrong type for input arguments.');
+      applyOption(fig, ax, interactionModeOption(args, ...
+        {'on', 'off', 'toggle', 'xon', 'yon', 'inmode', 'outmode', 'reset', 'out'}, ...
+        optionPosition));
     end
   end
-  if (nargout > 0)
-    varargout{1} = ZoomObject(targetFig);
+  if nargout > 0
+    varargout{1} = ZoomObject.forFigure(fig);
   end
 end
 %=============================================================================
-function [optionOrFactor, optionPosition, explicitOption] = targetOptionLocal(args)
-  % A figure or axes handle may be given on its own, in which case zoom is
-  % simply toggled on that target; an option or factor is the second argument
-  % when present.
-  if numel(args) >= 2
-    optionOrFactor = args{2};
-    optionPosition = 2;
-    explicitOption = true;
-  else
-    optionOrFactor = 'toggle';
-    optionPosition = 1;
-    explicitOption = false;
+function zoomAxesByFactor(fig, ax, factor)
+  if isempty(ax)
+    ax = gca();
+  end
+  % an axes kept out of zoom by setAllowAxesZoom keeps its limits
+  options = __interaction_mode__(fig, 'AxesOptions', ax);
+  if options.ZoomAllowed
+    modes = __interaction_mode__(fig);
+    zoomByFactor(ax, factor, modes.ZoomMotion);
+  end
+end
+%=============================================================================
+function applyOption(fig, ax, option)
+  switch option
+    case {'on', 'off', 'toggle'}
+      __interaction_mode__(fig, 'zoom', option);
+    case {'xon', 'yon'}
+      motions = struct('xon', 'horizontal', 'yon', 'vertical');
+      __interaction_mode__(fig, 'ZoomMotion', motions.(option));
+      __interaction_mode__(fig, 'zoom', 'on');
+    case {'inmode', 'outmode'}
+      __interaction_mode__(fig, 'ZoomDirection', option(1:end - 4));
+      __interaction_mode__(fig, 'zoom', 'on');
+    case 'reset'
+      % the current view becomes the one zoom out returns to
+      if isgraphics(ax, 'axes')
+        web_figure_reference_view(ax, 'reference');
+      end
+    case 'out'
+      if isgraphics(ax, 'axes')
+        web_figure_reference_view(ax, 'restore');
+      end
   end
 end
 %=============================================================================

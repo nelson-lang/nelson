@@ -88,6 +88,11 @@
         <td>Type: callback value. Valeurs prises en charge: [], handle de fonction, vecteur de caractères, chaîne scalaire ou cellule callback.</td>
       </tr>
       <tr>
+        <td><b>DataTipTemplate</b></td>
+        <td>met a jour le contenu des infobulles de donnees du patch: son DataTipRows (tableau de valeurs dataTipTextRow) liste les lignes d&apos;une infobulle, X et Y tant qu&apos;il n&apos;est pas defini.</td>
+        <td>Type: objet modele d&apos;infobulle ou valeur vide. Valeurs prises en charge: un objet modele d&apos;infobulle ou une valeur vide.</td>
+      </tr>
+      <tr>
         <td><b>DeleteFcn</b></td>
         <td>s&apos;exécute lors de la suppression de l&apos;objet.</td>
         <td>Type: callback value. Valeurs prises en charge: [], handle de fonction, vecteur de caractères, chaîne scalaire ou cellule callback.</td>

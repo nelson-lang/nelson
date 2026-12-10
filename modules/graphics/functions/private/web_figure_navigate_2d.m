@@ -26,7 +26,7 @@ function web_figure_navigate_2d(ax, request)
   end
   % InteractionOptions: the dimensions a gesture changes, and the outer limits a
   % bounded pan or zoom keeps the view in
-  [dimensions, bounded, outerLimits] = navigationOptions(ax, zooming);
+  [dimensions, bounded, outerLimits] = navigationOptions(ax, zooming, region, request);
   args = {};
   for k = 1:2
     dimension = char('X' + k - 1);
@@ -42,12 +42,7 @@ function web_figure_navigate_2d(ax, request)
     end
     reversed = strcmp(get(ax, [dimension 'Dir']), 'reverse');
     limits = movedLimits(limits, k, request, region, hasFocus, reversed);
-    if bounded && all(isfinite(outer)) && outer(2) > outer(1)
-      limits = keepInside(limits, outer);
-    end
-    if logarithmic
-      limits = 10 .^ limits;
-    end
+    limits = settledLimits(limits, bounded, outer, logarithmic, zooming);
     args = [args, {[dimension 'Lim'], limits, [dimension 'LimMode'], 'manual'}];
   end
   if ~isempty(args)
@@ -98,8 +93,27 @@ function limits = movedLimits(limits, k, request, region, hasFocus, reversed)
   end
 end
 %=============================================================================
-function [dimensions, bounded, outerLimits] = navigationOptions(ax, zooming)
-  dimensions = navigationDimensions(ax);
+function limits = settledLimits(limits, bounded, outer, logarithmic, zooming)
+  % a bounded view kept inside the outer limits, back in data units, and a zoom
+  % in kept above its least span
+  if bounded && all(isfinite(outer)) && outer(2) > outer(1)
+    limits = keepInside(limits, outer);
+  end
+  if logarithmic
+    limits = 10 .^ limits;
+  end
+  if zooming
+    limits = keepZoomSpan(limits);
+  end
+end
+%=============================================================================
+function [dimensions, bounded, outerLimits] = navigationOptions(ax, zooming, region, request)
+  actions = {'pan', 'zoom'};
+  dimensions = navigationDimensions(ax, actions{1 + zooming}, region);
+  % a drag of a ruler pans that dimension alone
+  if isfield(request, 'ruler') && ischar(request.ruler)
+    dimensions = dimensions(ismember(dimensions, lower(request.ruler)));
+  end
   bounded = false;
   outerLimits = {[0 0], [0 0]};
   try
