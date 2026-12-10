@@ -23,6 +23,7 @@
 #include "WebDesktopBridge.hpp"
 #include "RecentDirectories.hpp"
 #include "DialogDirectories.hpp"
+#include "NativeFileDialog.hpp"
 #include "ModulesManager.hpp"
 #include "DynamicLibrary.hpp"
 #include "characters_encoding.hpp"
@@ -660,6 +661,8 @@ GuiRpc::ensureGraphicsBridge()
         = reinterpret_cast<FigureKeyEventFn>(get_function(handle, "nlsWebGuiFigureKeyEvent"));
     m_figureMouseEventFn
         = reinterpret_cast<FigureMouseEventFn>(get_function(handle, "nlsWebGuiFigureMouseEvent"));
+    m_figureScrollEventFn
+        = reinterpret_cast<FigureScrollEventFn>(get_function(handle, "nlsWebGuiFigureScrollEvent"));
     m_getWindowStyleFn
         = reinterpret_cast<GetWindowStyleFn>(get_function(handle, "nlsWebGuiGetFigureWindowStyle"));
     m_getFigureSizeFn
@@ -708,6 +711,10 @@ toUtf8(const std::wstring& text)
     return wstring_to_utf8(text);
 }
 //=============================================================================
+static void
+rememberDialogDirectory(
+    const std::wstring& key, const std::wstring& fileMode, const std::wstring& path);
+//=============================================================================
 bool
 GuiRpc::serveDialog(const GuiDialogRequest& request, GuiDialogResponse& response)
 {
@@ -720,6 +727,22 @@ GuiRpc::serveDialog(const GuiDialogRequest& request, GuiDialogResponse& response
         resolvedRequest.historyKey = key;
         resolvedRequest.defaultPath = resolveDialogDirectory(key, request.defaultPath,
             utf8_to_wstring(pathToUtf8(std::filesystem::current_path(ec))));
+        // pages in webview windows: the file chooser of the system
+        void* owner = nullptr;
+        if (m_server->nativeDialogOwner(0, owner)) {
+            std::wstring selected;
+            const NativeFileDialogOutcome outcome = nativeFileDialog(owner,
+                toUtf8(request.fileMode), request.title, resolvedRequest.defaultPath,
+                request.suggestedName, request.fileFilters, selected);
+            if (outcome != NativeFileDialogOutcome::Unavailable) {
+                response.ok = outcome == NativeFileDialogOutcome::Selected;
+                response.path = selected;
+                if (response.ok) {
+                    rememberDialogDirectory(key, request.fileMode, selected);
+                }
+                return true;
+            }
+        }
     }
 
     if (request.kind == L"progress") {
@@ -904,12 +927,7 @@ GuiRpc::serveDialog(const GuiDialogRequest& request, GuiDialogResponse& response
     }
     response.path = utf8_to_wstring(reply.value("path", std::string()));
     if (request.kind == L"file" && response.ok && !response.path.empty()) {
-        const std::filesystem::path selected = pathFromUtf8(toUtf8(response.path));
-        const std::filesystem::path directory
-            = request.fileMode == L"dir" ? selected : selected.parent_path();
-        if (!directory.empty()) {
-            setDialogDirectory(resolvedRequest.historyKey, utf8_to_wstring(pathToUtf8(directory)));
-        }
+        rememberDialogDirectory(resolvedRequest.historyKey, request.fileMode, response.path);
     }
     return true;
 }
@@ -2709,6 +2727,18 @@ GuiRpc::i18nTranslate(const nlohmann::json& params)
         }
     }
     return { { "translations", translations } };
+}
+//=============================================================================
+// The history of a file chooser keeps the folder of its last choice.
+static void
+rememberDialogDirectory(
+    const std::wstring& key, const std::wstring& fileMode, const std::wstring& path)
+{
+    const std::filesystem::path selected = pathFromUtf8(toUtf8(path));
+    const std::filesystem::path directory = fileMode == L"dir" ? selected : selected.parent_path();
+    if (!directory.empty()) {
+        setDialogDirectory(key, utf8_to_wstring(pathToUtf8(directory)));
+    }
 }
 //=============================================================================
 } // namespace Nelson

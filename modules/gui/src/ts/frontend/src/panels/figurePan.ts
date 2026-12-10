@@ -11,16 +11,19 @@ import type { MouseEvent as ReactMouseEvent } from 'react';
 import type { FigureDisplayListResult } from '../rpc/types';
 import { pickRotatableAxes } from './figureAxes';
 import { figureHistoryGroup } from './figureHistory';
+import { startModeGesture } from './figureModeGesture';
 import { createFigureNavigationSession, type FigureLocalHost } from './figureNavigationSession';
 //=============================================================================
 interface PanOptions {
   dl: FigureDisplayListResult;
   axesHandle: number;
   selectAxes: (handle: number) => void;
-  action: (request: Record<string, unknown>) => Promise<void>;
+  action: (request: Record<string, unknown>) => Promise<unknown>;
   cancelDrag: { current: (() => void) | null };
   // Draws each step at once; without it the page waits for the engine frames.
   host?: FigureLocalHost;
+  // a drag of the x or y ruler of the axes axesHandle: that dimension alone moves
+  ruler?: 'x' | 'y';
 }
 //=============================================================================
 export function startFigurePan(event: ReactMouseEvent, options: PanOptions) {
@@ -43,7 +46,11 @@ export function startFigurePanAt(
   options: PanOptions
 ) {
   options.cancelDrag.current?.();
-  const picked = pickRotatableAxes(options.dl.rotatableAxes, rect, originX, originY);
+  const picked = options.ruler
+    ? options.dl.rotatableAxes?.find((axis) => axis.handle === options.axesHandle)
+    : pickRotatableAxes(options.dl.rotatableAxes, rect, originX, originY);
+  // an axes kept out of the pan mode (setAllowAxesPan) is not moved
+  if (picked?.modeAllowed === false) return;
   const axesHandle = picked?.handle ?? options.axesHandle;
   const width = rect.width * (picked?.rect[2] ?? 1);
   const height = rect.height * (picked?.rect[3] ?? 1);
@@ -59,7 +66,9 @@ export function startFigurePanAt(
     host: options.host,
     axesHandle,
     action: options.action,
-    common: { historyGroup: figureHistoryGroup() },
+    common: options.ruler
+      ? { historyGroup: figureHistoryGroup(), ruler: options.ruler }
+      : { historyGroup: figureHistoryGroup() },
     onFailure: () => cancel(),
   });
   // The page moves the picture at once; the engine follows with merged requests.
@@ -68,7 +77,7 @@ export function startFigurePanAt(
       dy = y - shownY;
     shownX = x;
     shownY = y;
-    session.pan(dx, dy, width, height);
+    session.pan(options.ruler === 'y' ? 0 : dx, options.ruler === 'x' ? 0 : dy, width, height);
   };
   const move = (next: MouseEvent) => {
     x = next.clientX;
@@ -90,13 +99,24 @@ export function startFigurePanAt(
   const cancel = () => {
     detach();
     session.cancel();
+    endGesture();
   };
   const finish = () => {
     detach();
     show();
     // Queue the remaining delta now, before a subsequent Fit or view edit.
     session.flush();
+    endGesture();
   };
+  const endGesture = startModeGesture(
+    options.dl,
+    'pan',
+    axesHandle,
+    rect.width > 0 ? (originX - rect.left) / rect.width : 0,
+    rect.height > 0 ? (originY - rect.top) / rect.height : 0,
+    options.action,
+    cancel
+  );
   const up = (next: MouseEvent) => {
     x = next.clientX;
     y = next.clientY;

@@ -163,7 +163,8 @@
 .nelson-shell .figure-panel__canvas canvas,
 .nelson-shell .figure-panel__rotate,
 .nelson-shell .figure-panel__pan,
-.nelson-shell .figure-panel__zoom {
+.nelson-shell .figure-panel__zoom,
+.nelson-shell .figure-panel__brush {
   touch-action: none;
 }
 /* Transparent drag layer over a 3D figure: captures rotation without stealing
@@ -190,11 +191,34 @@
   inset: 0;
   cursor: zoom-in;
 }
+.nelson-shell .figure-panel__zoom--out {
+  cursor: zoom-out;
+}
+/* The one layer of the marks of the window: over the figure, never in its copies. */
+.nelson-shell .figure-panel__overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
 .nelson-shell .figure-panel__zoomband {
   position: absolute;
   box-sizing: border-box;
   border: 1px solid var(--accent, #2a7ade);
   background: color-mix(in srgb, var(--accent, #2a7ade) 18%, transparent);
+  pointer-events: none;
+}
+/* Transparent brush layer: drag a box or click to mark data points. */
+.nelson-shell .figure-panel__brush {
+  position: absolute;
+  inset: 0;
+  cursor: crosshair;
+}
+.nelson-shell .figure-panel__brushband {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px dashed #d32f2f;
+  background: rgba(211, 47, 47, 0.08);
   pointer-events: none;
 }
 .nelson-shell .figure-panel__canvas img {

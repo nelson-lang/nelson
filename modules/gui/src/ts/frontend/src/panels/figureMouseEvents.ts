@@ -7,7 +7,14 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-export type FigureMouseAction = 'press' | 'motion' | 'release';
+export type FigureMouseAction =
+  | 'press'
+  | 'motion'
+  | 'release'
+  | 'scroll'
+  | 'enter'
+  | 'leave'
+  | 'cancel';
 export type FigureMouseEventPayload = {
   handle: number;
   action: FigureMouseAction;
@@ -19,6 +26,9 @@ export type FigureMouseEventPayload = {
   shiftKey?: boolean;
   ctrlKey?: boolean;
   doubleClick?: boolean;
+  // Wheel notches of a 'scroll', positive down and right.
+  verticalScrollCount?: number;
+  horizontalScrollCount?: number;
 };
 //=============================================================================
 export type FigureMouseEventResult = { ok: boolean; motion?: boolean };
@@ -49,10 +59,13 @@ export function figureMouseEventPayload(
   handle: number,
   action: FigureMouseAction,
   event: Pick<MouseEvent, 'clientX' | 'clientY'> &
-    Partial<Pick<MouseEvent, 'button' | 'shiftKey' | 'ctrlKey' | 'detail'>>,
+    Partial<
+      Pick<MouseEvent, 'button' | 'buttons' | 'shiftKey' | 'ctrlKey' | 'metaKey' | 'detail'>
+    > & { pointerType?: string },
   box: Box,
   width: number,
-  height: number
+  height: number,
+  isMac = isMacPlatform()
 ): FigureMouseEventPayload {
   const x = box.width > 0 ? ((event.clientX - box.left) * width) / box.width : 0;
   const top = box.height > 0 ? ((event.clientY - box.top) * height) / box.height : 0;
@@ -61,11 +74,30 @@ export function figureMouseEventPayload(
     action,
     x,
     y: height - top,
-    button: event.button ?? 0,
+    button: pressedButton(action, event),
     shiftKey: event.shiftKey ?? false,
-    ctrlKey: event.ctrlKey ?? false,
+    // Command-click on macOS is the Control-click of the other systems
+    ctrlKey: (event.ctrlKey ?? false) || (isMac && (event.metaKey ?? false)),
     doubleClick: (event.detail ?? 0) >= 2,
   };
+}
+//=============================================================================
+// The button the engine sees: left and right held together act as the middle
+// button ('extend'), and a pen tip is the left button (its barrel button stays
+// the right one).
+function pressedButton(
+  action: FigureMouseAction,
+  event: Partial<Pick<MouseEvent, 'button' | 'buttons'>> & { pointerType?: string }
+): number {
+  const button = event.button ?? 0;
+  const buttons = event.buttons ?? 0;
+  if (action === 'press' && (buttons & 3) === 3) return 1;
+  if (event.pointerType === 'pen' && button !== 2) return 0;
+  return button;
+}
+//=============================================================================
+function isMacPlatform(): boolean {
+  return typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform ?? '');
 }
 //=============================================================================
 // Presses and releases are always sent. Motion is sent only while the figure
@@ -113,6 +145,55 @@ export function createFigureMouseSender(
       return;
     }
     sendMotion(payload);
+  };
+}
+//=============================================================================
+// Wheel deltas in notches: a line mode delta counts three lines a notch, a pixel mode
+// delta a hundred pixels, a page a notch.
+export function wheelNotches(delta: number, deltaMode: number): number {
+  if (deltaMode === 1) return delta / 3;
+  if (deltaMode === 2) return delta;
+  return delta / 100;
+}
+//=============================================================================
+// Wheel over a figure that owns it (WindowScrollWheelFcn): fractions of a notch add up
+// until a whole notch is reached, and the notches turned while a request is in flight
+// go together in the next one.
+export function createFigureScrollSender(
+  send: (payload: FigureMouseEventPayload) => Promise<FigureMouseEventResult>
+): (
+  base: Omit<FigureMouseEventPayload, 'action'>,
+  verticalNotches: number,
+  horizontalNotches: number
+) => void {
+  let vertical = 0;
+  let horizontal = 0;
+  let inFlight = false;
+  let last: Omit<FigureMouseEventPayload, 'action'> | null = null;
+  const whole = (value: number) => (value < 0 ? Math.ceil(value) : Math.floor(value));
+  const flush = () => {
+    if (inFlight || !last) return;
+    const v = whole(vertical);
+    const h = whole(horizontal);
+    if (v === 0 && h === 0) return;
+    vertical -= v;
+    horizontal -= h;
+    inFlight = true;
+    send({ ...last, action: 'scroll', verticalScrollCount: v, horizontalScrollCount: h })
+      .catch(() => undefined)
+      .finally(() => {
+        inFlight = false;
+        flush();
+      });
+  };
+  return (base, verticalNotches, horizontalNotches) => {
+    // a turn in the other direction starts again from zero
+    if (Math.sign(verticalNotches) * Math.sign(vertical) < 0) vertical = 0;
+    if (Math.sign(horizontalNotches) * Math.sign(horizontal) < 0) horizontal = 0;
+    vertical += verticalNotches;
+    horizontal += horizontalNotches;
+    last = base;
+    flush();
   };
 }
 //=============================================================================

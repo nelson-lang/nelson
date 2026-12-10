@@ -9,7 +9,7 @@
 //=============================================================================
 import { expect, test, type Page } from '@playwright/test';
 import { figureCommands } from './figureCommands';
-import { waitForFigureLayout, showFigureBars } from './figureBars';
+import { waitForFigureLayout, showFigureBars, hoverAxesToolbar } from './figureBars';
 import { checkFigureWheel } from './figureWheelScenario';
 //=============================================================================
 export async function figureQuickActionsScenario(page: Page, saveLabel = 'Save as…') {
@@ -42,14 +42,16 @@ export async function figureQuickActionsScenario(page: Page, saveLabel = 'Save a
   const x = box.x + box.width * 0.3,
     y = box.y + box.height * 0.7;
   await page.mouse.move(x, y);
-  const indicator = page.locator('.figure-axes-indicator');
-  await expect(indicator).toHaveText('Surface');
-  const target = await indicator.getAttribute('data-axes-handle');
+  // hovering an axes draws no frame, as in the reference: its axes toolbar marks the target
+  await expect(page.locator('.figure-axes-indicator')).toHaveCount(0);
+  const toolbar = page.locator('.figure-axes-toolbar');
+  await expect(toolbar).toBeVisible();
+  const target = await toolbar.getAttribute('data-axes-handle');
   await page.mouse.down();
   try {
     await page.mouse.move(box.x + box.width * 0.75, y, { steps: 15 });
-    await expect(indicator).toHaveAttribute('data-axes-handle', target!);
-    await expect(indicator).toHaveText('Surface');
+    await expect(toolbar).toHaveAttribute('data-axes-handle', target!);
+    await expect(page.locator('.figure-axes-indicator')).toHaveCount(0);
     await page
       .locator('.figure-panel__canvas')
       .screenshot({ path: test.info().outputPath('active-subplot.png') });
@@ -61,22 +63,11 @@ export async function figureQuickActionsScenario(page: Page, saveLabel = 'Save a
     "asserts.isequal(a3.XLimMode,'auto'); asserts.isequal(a3.CameraTargetMode,'auto'); asserts.isequal(a3.View,[-52 20]); asserts.isequal(a1.XLim,[10 20]); asserts.isapprox([a1.Position;a2.Position;a3.Position;a4.Position],slots,1e-12)"
   );
   await show();
-  // SelectionHighlight 'off' hides the hover frame of that axes, or of every
-  // axes when set on the figure. Other axes keep their frame.
-  await run("a3.SelectionHighlight='off'; drawnow()");
-  await show();
-  await page.mouse.move(x, y);
-  await expect(indicator).toHaveCount(0);
+  // another subplot under the pointer takes the axes toolbar
   await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.3);
-  await expect(indicator).toHaveText('Signal');
-  await run("a3.SelectionHighlight='on'; f.SelectionHighlight='off'; drawnow()");
-  await show();
-  await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.3);
-  await expect(indicator).toHaveCount(0);
-  await run("f.SelectionHighlight='on'; drawnow()");
-  await show();
+  await expect(toolbar).not.toHaveAttribute('data-axes-handle', target!);
   await page.mouse.move(x, y);
-  await expect(indicator).toHaveText('Surface');
+  await expect(toolbar).toHaveAttribute('data-axes-handle', target!);
   // ToolBar 'none' removes the navigation tools, as the native window does.
   await run("f.ToolBar='none'; drawnow()");
   await show();
@@ -121,19 +112,21 @@ export async function figureQuickActionsScenario(page: Page, saveLabel = 'Save a
   await show();
   await showFigureBars(page);
   await ready();
-  await expect(page.getByRole('button', { name: 'Pan', exact: true })).toHaveAttribute(
-    'title',
-    /move the view/
-  );
+  // the modes and their help are on the toolbar of each axes
+  await expect(
+    (await hoverAxesToolbar(page, 0.3, 0.3)).getByRole('button', { name: 'Pan (P)', exact: true })
+  ).toHaveAttribute('title', /move the view/);
   await expect(page.getByRole('button', { name: 'Fit', exact: true })).toHaveAttribute(
     'title',
     /keep the current orientation/
   );
-  await expect(page.getByRole('button', { name: 'Export', exact: true })).toHaveAttribute(
-    'title',
-    /download/
-  );
-  await page.getByRole('button', { name: 'More figure actions', exact: true }).click();
+  await expect(
+    page.locator('.figure-workspace-actions').getByRole('button', { name: 'Export', exact: true })
+  ).toHaveAttribute('title', /download/);
+  await page
+    .locator('.figure-workspace-actions')
+    .getByRole('button', { name: 'Export', exact: true })
+    .click();
   await expect(page.getByRole('button', { name: saveLabel, exact: true })).toHaveAttribute(
     'title',
     saveLabel === 'Save as…' ? /local file/ : /virtual filesystem/

@@ -11,6 +11,12 @@ function hasZoomModifier(event: KeyboardEvent | WheelEvent): boolean {
   return event.ctrlKey || event.metaKey;
 }
 //=============================================================================
+// the stage of a figure, where the pinch zooms the figure
+export const FIGURE_STAGE_ATTRIBUTE = 'data-figure-stage';
+function overFigureStage(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest(`[${FIGURE_STAGE_ATTRIBUTE}]`) !== null;
+}
+//=============================================================================
 function isZoomKey(event: KeyboardEvent): boolean {
   const key = event.key.toLowerCase();
   return (
@@ -63,6 +69,12 @@ export function installBrowserZoomLock(target: Window = window): () => void {
   };
   const onWheel = (event: WheelEvent) => {
     if (hasZoomModifier(event)) {
+      // A trackpad pinch (Control and the wheel) over a figure zooms the figure: the page
+      // is not zoomed, and the figure receives the event.
+      if (event.ctrlKey && overFigureStage(event.target)) {
+        event.preventDefault();
+        return;
+      }
       stop(event);
       emitFontZoom(target, event.deltaY < 0 ? 1 : -1, event.target);
     }

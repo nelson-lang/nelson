@@ -307,6 +307,8 @@ type DrawPrimitiveShape =
   | { kind: 'clip'; x: number; y: number; w: number; h: number }
   | { kind: 'clipSave' }
   | { kind: 'clipRestore' }
+  // What follows is painted again over the texts, in order (a panel over the axes).
+  | { kind: 'topLayer' }
   // Marker batch: N markers of one shape as a base64 binary blob (20 bytes per
   // point: x, y, radius as little-endian float32, then fill RGBA and outline RGBA
   // as four bytes each), so a several-thousand-point scatter ships as one compact
@@ -469,6 +471,10 @@ export interface UIControl {
   vAlign?: 'top' | 'center' | 'bottom' | string;
   // True-color icon of a pushbutton / togglebutton: base64 of packed RGBA8 rows.
   icon?: { width: number; height: number; rgba: string };
+  // ValueChangingFcn is set: the page sends the live value while the user drags or types
+  changing?: boolean;
+  // Editable 'off' of a field: shown, not editable
+  readOnly?: boolean;
   // Right-click context menu (uicontextmenu) attached to this control.
   contextMenu?: MenuNode[];
   // handle of that uicontextmenu: its opening runs ContextMenuOpeningFcn
@@ -554,10 +560,33 @@ export interface UIControl {
     url?: string;
     // WordWrap of uilabel, uibutton, uicheckbox, uiradiobutton and uihyperlink
     wordWrap?: boolean;
+    // Interpreter of uilabel, uibutton, uiradiobutton and uitogglebutton when it is not 'none'
+    interpreter?: 'tex' | 'latex' | 'html' | string;
+    // the same text set as math by the engine, drawn by the picture of the figure
+    math?: UIMathLayout;
     // Placeholder of uieditfield, uispinner, uidropdown, uidatepicker and uitextarea:
     // the hint shown while the field is empty
     placeholder?: string;
   };
+}
+//=============================================================================
+// A text set as math by the engine: glyphs from the left of the block and from its baseline
+// (y up), and its filled shapes as four corners [x0 y0 x1 y1 x2 y2 x3 y3].
+export interface UIMathLayout {
+  width: number;
+  ascent: number;
+  descent: number;
+  runs: {
+    t: string;
+    x: number;
+    y: number;
+    size: number;
+    family: string;
+    bold: boolean;
+    italic: boolean;
+    centered: boolean;
+  }[];
+  rules: number[][];
 }
 //=============================================================================
 export interface TreeNode {
@@ -773,12 +802,50 @@ export interface FigureDisplayListResult {
   // `rect` is [left, top, width, height] in normalized top-origin figure
   // fractions; `view` is that axes' current [az, el] in degrees.
   rotatableAxes?: RotatableAxes[];
+  // the annotations the figure window can move and resize
+  annotations?: {
+    handle: number;
+    kind: 'line' | 'box';
+    position: [number, number, number, number];
+  }[];
+  // the frames of the selected axes, legends, colorbars and texts: box [left top width
+  // height] in figure pixels from the top left; handles at the middles of the sides
+  // too (sides); a text only moves (resizable false)
+  selectionFrames?: SelectionFrame[];
   // Set when the figure defines WindowScrollWheelFcn: the script owns the
   // wheel, so the panel leaves its built-in wheel zoom off.
   hasScrollWheelCallback?: boolean;
+  // MenuBar 'figure' with menus of the user: the default menus of the window come first
+  defaultMenus?: boolean;
+  // Pointer of the figure when it is not the arrow: its name, or a custom shape
+  pointer?: import('../panels/figurePointer').FigurePointer;
+  // a function waits for the mouse of the figure (ginput, rbbox, waitforbuttonpress)
+  blockingInput?: boolean;
   // Set when the figure ToolBar is 'none': the panel hides its navigation
   // tools and details bar, as the native figure window does.
   toolbarHidden?: boolean;
+  // The exploration mode of the figure, set from the command line (zoom, pan,
+  // rotate3d, datacursormode, brush) or from this page; the page takes it up
+  // whenever its revision changes.
+  interactionMode?: FigureInteractionMode;
+}
+//=============================================================================
+export interface SelectionFrame {
+  handle: number;
+  box: [number, number, number, number];
+  sides: boolean;
+  resizable: boolean;
+}
+//=============================================================================
+export interface FigureInteractionMode {
+  mode: 'none' | 'zoom' | 'pan' | 'rotate' | 'datacursor' | 'brush' | 'plotedit';
+  direction: 'in' | 'out';
+  zoomMotion: 'horizontal' | 'vertical' | 'both';
+  panMotion: 'horizontal' | 'vertical' | 'both';
+  revision: number;
+  // The mode object has a ButtonDownFilter, ActionPreCallback or ActionPostCallback:
+  // the page reports the start and the end of each gesture ('modestart', 'modeend').
+  hooks?: boolean;
 }
 //=============================================================================
 // What a scrollable container shows: its ScrollableViewportLocation (lower-left
@@ -805,11 +872,28 @@ export interface AxesContextMenu {
   contextMenuHandle: number;
 }
 //=============================================================================
+// A button of an axes toolbar. builtin: the mode or action of the figure window it
+// runs, when the user gave it no callback of their own.
+export interface AxesToolbarEntry {
+  handle: number;
+  kind: 'push' | 'state';
+  tooltip: string;
+  value?: boolean;
+  builtin?: string;
+  iconName?: string;
+  iconUrl?: string;
+  icon?: { width: number; height: number; rgba: string };
+}
+//=============================================================================
 export interface RotatableAxes {
   handle: number;
   rect: [number, number, number, number];
   view: [number, number];
-  highlight?: boolean;
+  // The axes is not seen top-down or carries 3D data.
+  is3d?: boolean;
+  // The axes toolbar: false when ax.Toolbar is empty or hidden, 'default' (or absent)
+  // for the toolbar an axes starts with, otherwise its buttons from left to right.
+  toolbar?: false | 'default' | AxesToolbarEntry[];
   // Set to false by disableDefaultInteractivity: no modeless drag-pan/rotate or wheel zoom.
   interactive?: boolean;
   // Set to false by the axes InteractionOptions: that single gesture is off.
@@ -817,15 +901,43 @@ export interface RotatableAxes {
   zoom?: boolean;
   rotate?: boolean;
   datatips?: boolean;
+  // Set to false when the zoom, pan or rotation mode of the figure is not allowed in
+  // this axes (setAllowAxesZoom and the like); the motion of the mode narrows
+  // navigation.dimensions.
+  modeAllowed?: boolean;
   // InteractionOptions RotateIndicator 'azimuthelevation': the view is shown while rotating.
   rotateIndicator?: boolean;
+  // ax.Interactions set by hand: what a drag outside the modes does, false when the
+  // wheel does not zoom, the dimensions whose rulers a drag pans, and the text editing.
+  drag?: 'pan' | 'rotate' | 'regionzoom' | 'none';
+  wheelZoom?: boolean;
+  rulerPan?: string;
+  // the side of the x and y rulers a drag pans along (rulerPan)
+  rulers?: { x?: 'bottom' | 'top'; y?: 'left' | 'right' };
+  edit?: boolean;
   // InteractionOptions that change a pan or zoom; absent for a free navigation in x and y.
   navigation?: AxesNavigation;
+  // The points of the data tips of the axes, which a press can grab and drag.
+  dataTips?: DataTipPoint[];
+}
+// The point of a data tip and the box of its rows ([left top width height]), in
+// normalized top-origin figure fractions; `current` marks the tip created or moved last.
+export interface DataTipPoint {
+  handle: number;
+  x: number;
+  y: number;
+  box?: [number, number, number, number];
+  current?: boolean;
 }
 // The dimensions ('x', 'y', 'z' letters) a pan or zoom changes, and the outer limits
 // [xmin xmax ymin ymax] a bounded pan or zoom keeps the view in (null when not set).
 export interface AxesNavigation {
   dimensions: string;
+  // the dimensions of the pan, wheel zoom and box zoom outside the modes, when
+  // ax.Interactions narrows them
+  panDimensions?: string;
+  zoomDimensions?: string;
+  regionDimensions?: string;
   panBounds?: (number | null)[];
   zoomBounds?: (number | null)[];
 }
@@ -839,6 +951,8 @@ export interface ToolNode {
   separator: boolean;
   icon?: { width: number; height: number; rgba: string };
   iconUrl?: string;
+  // an icon of the axes toolbar, drawn by the page
+  iconName?: string;
 }
 export interface ToolbarNode {
   handle: number;
@@ -853,6 +967,8 @@ export interface MenuNode {
   checked?: boolean;
   disabled?: boolean;
   hasCallback?: boolean;
+  // the key that, with Ctrl (Cmd on macOS), runs the item
+  accelerator?: string;
   children?: MenuNode[];
 }
 //=============================================================================

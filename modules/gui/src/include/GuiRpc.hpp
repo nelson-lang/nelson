@@ -283,6 +283,7 @@ private:
         = bool (*)(long long, bool, const char*, const char*, bool, bool, bool, bool);
     using FigureMouseEventFn
         = bool (*)(long long, const char*, double, double, bool*, int, bool, bool, bool);
+    using FigureScrollEventFn = bool (*)(long long, double, double, double, double);
     using SaveFigureFn = bool (*)(long long, const char*);
     using GetWindowStyleFn = int (*)(long long);
     using GetFigureSizeFn = bool (*)(long long, int*, int*);
@@ -313,6 +314,7 @@ private:
     UiHtmlPullFn m_uiHtmlPullFn { nullptr };
     FigureKeyEventFn m_figureKeyEventFn { nullptr };
     FigureMouseEventFn m_figureMouseEventFn { nullptr };
+    FigureScrollEventFn m_figureScrollEventFn { nullptr };
     SaveFigureFn m_saveFigureFn { nullptr };
     GetWindowStyleFn m_getWindowStyleFn { nullptr };
     GetFigureSizeFn m_getFigureSizeFn { nullptr };

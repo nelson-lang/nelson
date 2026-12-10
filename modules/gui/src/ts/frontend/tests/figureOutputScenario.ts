@@ -38,7 +38,11 @@ export async function figureOutputScenario(
   await page.getByRole('button', { name: 'Undock (separate window)', exact: true }).click();
   const detached = await detaching;
   await expect(detached.locator('.nelson-shell--standalone')).toBeVisible({ timeout: 60000 });
-  await detached.getByRole('button', { name: 'More figure actions', exact: true }).click();
+  // saving to a file is in the Export menu
+  await detached
+    .locator('.figure-workspace-actions')
+    .getByRole('button', { name: 'Export', exact: true })
+    .click();
   await detached.getByRole('button', { name: saveLabel, exact: true }).click();
   const saveDialog = detached.getByRole('dialog');
   await expect(saveDialog).toBeVisible();

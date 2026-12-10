@@ -18,7 +18,7 @@ export function useFigureWheelZoom(
   stageRef: RefObject<HTMLElement | null>,
   dl: FigureDisplayListResult | null,
   selectAxes: (handle: number) => void,
-  action: (request: Record<string, unknown>) => Promise<void>,
+  action: (request: Record<string, unknown>) => Promise<unknown>,
   refresh?: () => void,
   host?: FigureLocalHost
 ) {
@@ -39,6 +39,7 @@ export function useFigureWheelZoom(
       selectAxes: (handle) => options.current.selectAxes(handle),
       action: (request) => options.current.action(request),
       refresh: () => options.current.refresh?.(),
+      zoomMode: () => options.current.dl?.interactionMode?.mode === 'zoom',
       host,
     });
     controller.current = zoom;

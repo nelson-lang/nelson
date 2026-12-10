@@ -10,7 +10,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   createFigureMouseSender,
+  createFigureScrollSender,
   figureMouseEventPayload,
+  wheelNotches,
   MOTION_PROBE_INTERVAL_MS,
   resolveSelectionType,
   type FigureMouseEventPayload,
@@ -49,6 +51,38 @@ describe('figure mouse events', () => {
       300
     );
     expect(payload).toMatchObject({ button: 2, shiftKey: true, ctrlKey: false, doubleClick: true });
+  });
+
+  it('makes left and right held together the middle button (extend)', () => {
+    const chord = (action: 'press' | 'release') =>
+      figureMouseEventPayload(
+        1,
+        action,
+        { clientX: 0, clientY: 0, button: 2, buttons: 3 },
+        box,
+        400,
+        300
+      );
+    expect(chord('press').button).toBe(1);
+    expect(resolveSelectionType(chord('press').button, false, false, false)).toBe('extend');
+    expect(chord('release').button).toBe(2);
+  });
+
+  it('takes Command on macOS as Control, and a pen tip as the left button', () => {
+    const at = (event: Record<string, unknown>, isMac: boolean) =>
+      figureMouseEventPayload(
+        1,
+        'press',
+        { clientX: 0, clientY: 0, ...event },
+        box,
+        400,
+        300,
+        isMac
+      );
+    expect(at({ metaKey: true }, true).ctrlKey).toBe(true);
+    expect(at({ metaKey: true }, false).ctrlKey).toBe(false);
+    expect(at({ button: 1, pointerType: 'pen' }, false).button).toBe(0);
+    expect(at({ button: 2, pointerType: 'pen' }, false).button).toBe(2);
   });
 
   it('resolves the SelectionType like the engine', () => {
@@ -120,6 +154,59 @@ describe('figure mouse events', () => {
     pending[0].resolve({ ok: true, motion: true });
     await flush();
     expect(sent.map((p) => `${p.action}:${p.x}`)).toEqual(['motion:1', 'release:3']);
+  });
+});
+//=============================================================================
+describe('figure wheel events', () => {
+  const base = { handle: 1, x: 10, y: 20 };
+  it('counts notches in lines, pixels and pages', () => {
+    expect(wheelNotches(3, 1)).toBe(1);
+    expect(wheelNotches(-100, 0)).toBe(-1);
+    expect(wheelNotches(2, 2)).toBe(2);
+  });
+  it('adds fractions up to whole notches and keeps the remainder', async () => {
+    const sent: FigureMouseEventPayload[] = [];
+    const scroll = createFigureScrollSender(async (payload) => {
+      sent.push(payload);
+      return { ok: true };
+    });
+    scroll(base, 0.4, 0);
+    scroll(base, 0.4, 0);
+    expect(sent).toHaveLength(0);
+    scroll(base, 0.4, 0);
+    await Promise.resolve();
+    expect(sent).toEqual([
+      { ...base, action: 'scroll', verticalScrollCount: 1, horizontalScrollCount: 0 },
+    ]);
+  });
+  it('sends the notches turned during a request together', async () => {
+    const sent: FigureMouseEventPayload[] = [];
+    let release: () => void = () => undefined;
+    const scroll = createFigureScrollSender(
+      (payload) =>
+        new Promise<FigureMouseEventResult>((resolve) => {
+          sent.push(payload);
+          release = () => resolve({ ok: true });
+        })
+    );
+    scroll(base, 1, 0);
+    scroll(base, 1, 0);
+    scroll(base, 1, 0);
+    expect(sent).toHaveLength(1);
+    release();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(sent.map((p) => p.verticalScrollCount)).toEqual([1, 2]);
+  });
+  it('starts again from zero when the direction changes', async () => {
+    const sent: FigureMouseEventPayload[] = [];
+    const scroll = createFigureScrollSender(async (payload) => {
+      sent.push(payload);
+      return { ok: true };
+    });
+    scroll(base, 0.6, 0);
+    scroll(base, -1, 0);
+    await Promise.resolve();
+    expect(sent.map((p) => p.verticalScrollCount)).toEqual([-1]);
   });
 });
 //=============================================================================

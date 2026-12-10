@@ -35,7 +35,8 @@ export function useFigureInspector(
   const mutation = useRef(0);
   const chain = useRef(Promise.resolve());
   const delayedPick = useRef<Record<string, unknown> | null>(null);
-  const repeatAction = useRef<(request: Record<string, unknown>) => Promise<void>>();
+  const repeatAction =
+    useRef<(request: Record<string, unknown>) => Promise<FigureActionResult | null>>();
   const accept = useCallback((result: FigureActionResult) => {
     if (result.state) {
       const next = figureStateArrays(result.state);
@@ -120,11 +121,11 @@ export function useFigureInspector(
 
   const action = useCallback(
     (request: Record<string, unknown>) => {
-      if (!alive.current) return Promise.resolve();
+      if (!alive.current) return Promise.resolve(null);
       if (request.action === 'pick' && isEngineBusy()) {
         delayedPick.current = { axesHandle, ...request };
         setPending(true);
-        return Promise.resolve();
+        return Promise.resolve(null);
       }
       if (request.action !== 'pick' && request.action !== 'step') setPoint(null);
       mutation.current++;
@@ -132,6 +133,8 @@ export function useFigureInspector(
       setPending(true);
       setError('');
       const ticket = generation.current;
+      // the answer of the engine, for a caller that reads more than the new state
+      let answer: FigureActionResult | null = null;
       const run = async () => {
         if (ticket !== generation.current || !alive.current) return;
         try {
@@ -143,7 +146,10 @@ export function useFigureInspector(
                 })
               : Promise.resolve(null)
           );
-          if (result && ticket === generation.current) accept(result);
+          if (result && ticket === generation.current) {
+            accept(result);
+            answer = result;
+          }
         } catch (err) {
           if (ticket === generation.current) {
             setError(err instanceof Error ? err.message : String(err));
@@ -155,7 +161,7 @@ export function useFigureInspector(
         }
       };
       chain.current = chain.current.then(run, run);
-      return chain.current;
+      return chain.current.then(() => answer);
     },
     [handle, axesHandle, accept, refresh]
   );

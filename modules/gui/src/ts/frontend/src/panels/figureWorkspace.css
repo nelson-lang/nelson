@@ -16,56 +16,81 @@
   background: var(--accent);
   pointer-events: none;
 }
-.nelson-shell .figure-axes-indicator {
-  position: absolute;
-  box-sizing: border-box;
-  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
-  border-radius: 3px;
-  pointer-events: none;
-  z-index: 2;
-}
-.nelson-shell .figure-axes-indicator > span {
-  position: absolute;
-  top: 4px;
-  left: 5px;
-  max-width: calc(100% - 10px);
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  padding: 2px 5px;
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--bg) 90%, transparent);
-  color: var(--accent);
-  font-size: 11px;
-}
 .nelson-shell .figure-workspace-heading {
-  padding: 12px 16px 8px;
+  padding: 8px 12px;
   border-bottom: 0;
   gap: 12px;
-  flex-wrap: wrap;
-}
-.nelson-shell .figure-workspace-title {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  font-size: 14px;
-  font-weight: 600;
-}
-.nelson-shell .figure-workspace-title > span {
-  display: block;
-  color: var(--fg-dim);
-  font-size: 11px;
-  font-weight: 400;
-  margin-top: 3px;
+  flex-wrap: nowrap;
+  overflow: hidden;
 }
 .nelson-shell .figure-workspace-actions,
-.nelson-shell .figure-workspace-tools {
+.nelson-shell .figure-workspace-tools,
+.nelson-shell .figure-workspace-viewtools {
   display: flex;
   align-items: center;
   gap: 5px;
-  flex-wrap: wrap;
+  flex: none;
+  flex-wrap: nowrap;
+  white-space: nowrap;
 }
 .nelson-shell .figure-workspace-actions {
   margin-left: auto;
+}
+.nelson-shell .figure-more-viewtools,
+.nelson-shell .figure-more-dense {
+  display: none;
+}
+/* Denser steps of the one-line toolbar, see figureToolbarDensity.ts. */
+.nelson-shell .figure-workspace-header[data-dense~='d1'] .figure-view-label,
+.nelson-shell
+  .figure-workspace-header[data-dense~='d2']
+  .figure-workspace-heading
+  .figure-tool-label--secondary,
+.nelson-shell
+  .figure-workspace-header[data-dense~='d3']
+  .figure-workspace-heading
+  .figure-tool-label,
+.nelson-shell .figure-workspace-header[data-dense~='d4'] .figure-workspace-viewtools,
+.nelson-shell .figure-workspace-header[data-dense~='d5'] .figure-workspace-properties,
+.nelson-shell .figure-workspace-header[data-dense~='d5'] .figure-workspace-history,
+.nelson-shell .figure-workspace-header[data-dense~='d5'] .figure-export-chevron {
+  display: none;
+}
+/* Icon-only buttons sit closer together. */
+.nelson-shell .figure-workspace-header[data-dense~='d3'] .figure-workspace-heading {
+  gap: 8px;
+}
+.nelson-shell
+  .figure-workspace-header[data-dense~='d3']
+  :is(.figure-workspace-tools, .figure-workspace-actions, .figure-workspace-viewtools) {
+  gap: 2px;
+}
+.nelson-shell .figure-workspace-header[data-dense~='d3'] .figure-workspace-heading button {
+  padding: 5px 6px;
+}
+.nelson-shell .figure-workspace-header[data-dense~='d4'] .figure-more-viewtools {
+  display: grid;
+  gap: 7px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--border);
+}
+.nelson-shell .figure-workspace-header[data-dense~='d4'] .figure-more-viewtools > button {
+  justify-content: flex-start;
+}
+.nelson-shell .figure-workspace-header[data-dense~='d5'] .figure-more-dense {
+  display: grid;
+  gap: 7px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--border);
+}
+.nelson-shell .figure-more-dense > button {
+  justify-content: flex-start;
+}
+.nelson-shell .figure-workspace-header[data-dense~='d5'] .figure-workspace-tools {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
 .nelson-shell .figure-workspace-tools {
   font-size: 12px;
@@ -89,7 +114,8 @@
   background: var(--bg-alt);
   border-color: var(--border);
 }
-.nelson-shell .figure-workspace-tools button[aria-pressed='true'] {
+.nelson-shell .figure-workspace-tools button[aria-pressed='true'],
+.nelson-shell .figure-workspace-header .figure-workspace-edit[aria-pressed='true'] {
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 12%, var(--bg));
   color: var(--accent);
@@ -313,7 +339,7 @@
     box-shadow: -6px 0 16px #0002;
   }
   .nelson-shell .figure-workspace-heading {
-    padding: 9px 10px 6px;
+    padding: 6px 8px;
   }
   .nelson-shell .figure-view-preset {
     margin-left: 0;
@@ -374,4 +400,258 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--fg-dim);
+}
+/* Toolbar of an axes: over its top right corner while the pointer is on it. */
+.nelson-shell .figure-axes-toolbar {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  gap: 1px;
+  padding: 2px;
+  transform: translate(-100%, -100%);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  box-shadow: 0 1px 4px #0002;
+  pointer-events: auto;
+}
+.nelson-shell .figure-axes-toolbar--inside {
+  transform: translate(calc(-100% - 3px), 3px);
+}
+.nelson-shell .figure-axes-toolbar__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 22px;
+  min-width: 24px;
+  min-height: 22px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--fg-dim);
+  cursor: pointer;
+}
+.nelson-shell .figure-axes-toolbar__button:hover {
+  color: var(--fg);
+  background: var(--bg-alt);
+}
+.nelson-shell .figure-axes-toolbar__button[aria-pressed='true'] {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg));
+}
+.nelson-shell .figure-axes-toolbar__button[aria-disabled='true'] {
+  opacity: 0.4;
+}
+.nelson-shell .figure-axes-toolbar__menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: 4px;
+  display: grid;
+  min-width: 150px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  box-shadow: 0 6px 18px #0002;
+}
+.nelson-shell .figure-axes-toolbar__menu > button {
+  justify-content: flex-start;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--fg);
+  text-align: left;
+  cursor: pointer;
+}
+.nelson-shell .figure-axes-toolbar__menu > button:hover {
+  background: var(--bg-alt);
+}
+@media (pointer: coarse) {
+  .nelson-shell .figure-axes-toolbar__button {
+    width: 36px;
+    height: 34px;
+  }
+}
+/* Insert gallery: the sections of what the selected axes can take. */
+.nelson-shell .figure-insert-gallery {
+  width: 372px;
+  gap: 10px;
+  max-height: min(70vh, 560px);
+  overflow-y: auto;
+}
+.nelson-shell .figure-insert-section h4 {
+  margin: 0 0 5px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--fg-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.nelson-shell .figure-insert-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+  gap: 4px;
+}
+.nelson-shell .figure-insert-gallery .figure-insert-item {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 6px 4px 5px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg);
+  font-size: 11px;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+}
+.nelson-shell .figure-insert-gallery .figure-insert-item:hover:not(:disabled) {
+  background: var(--bg-alt);
+  border-color: var(--border);
+}
+.nelson-shell .figure-insert-gallery .figure-insert-item[aria-pressed='true'] {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg));
+}
+.nelson-shell .figure-insert-thumbnail {
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.nelson-shell .figure-insert-thumbnail .figure-insert-light {
+  stroke: var(--accent);
+  opacity: 0.7;
+}
+.nelson-shell .figure-insert-thumbnail .figure-insert-filled {
+  fill: var(--accent);
+  stroke: none;
+}
+.nelson-shell .figure-insert-present {
+  position: absolute;
+  top: 3px;
+  right: 5px;
+  color: var(--accent);
+  font-size: 11px;
+}
+/* Drawing an annotation over the figure. */
+.nelson-shell .figure-annotation-preview {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 4;
+  pointer-events: none;
+  overflow: visible;
+}
+.nelson-shell .figure-annotation-preview line,
+.nelson-shell .figure-annotation-preview rect {
+  fill: none;
+  stroke: var(--accent, #0a6ed1);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+/* selection handles of an annotation: as the figure window of the reference draws them */
+.nelson-shell .figure-annotation-handles {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+.nelson-shell .figure-annotation-handles span {
+  position: absolute;
+  box-sizing: border-box;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  border: 1px solid #1656a7;
+  background: #fff;
+}
+.nelson-shell .figure-annotation-placer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  cursor: crosshair;
+}
+.nelson-shell .figure-annotation-hint {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+  box-shadow: 0 2px 8px #0002;
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.nelson-shell .figure-annotation-preview {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+.nelson-shell .figure-annotation-preview marker path {
+  fill: var(--accent);
+  stroke: none;
+}
+/* Typing a label in place. */
+.nelson-shell .figure-text-editor {
+  position: absolute;
+  z-index: 5;
+  padding: 1px 4px;
+  border: 1px solid var(--accent);
+  border-radius: 3px;
+  outline: 2px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  background: var(--bg);
+  color: var(--fg);
+  font-family: inherit;
+  line-height: 1.25;
+  resize: none;
+  overflow: hidden;
+}
+/* Transparent plot edit layer: click or drag a box to select objects. */
+.nelson-shell .figure-panel__edit {
+  position: absolute;
+  inset: 0;
+  cursor: default;
+}
+.nelson-shell .figure-panel__editframe {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid rgb(22, 86, 167);
+  pointer-events: none;
+}
+.nelson-shell .figure-panel__editband {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px dashed #000;
+  pointer-events: none;
+}
+
+/* a submenu of a menu bar or of a context menu shows while its item is hovered */
+.figure-menu-item > .figure-submenu {
+  display: none;
+}
+
+.figure-menu-item:hover > .figure-submenu {
+  display: block;
 }

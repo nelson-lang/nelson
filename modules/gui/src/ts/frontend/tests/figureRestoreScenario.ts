@@ -10,7 +10,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { figureMenuAction, selectInspectorObject } from './figureObjects';
 import { figureCommands } from './figureCommands';
-import { showFigureBars, waitForFigureLayout } from './figureBars';
+import { chooseFigureMode, showFigureBars, waitForFigureLayout } from './figureBars';
 //=============================================================================
 export async function figureRestoreScenario(page: Page) {
   const run = figureCommands(page, 'restore-view');
@@ -19,7 +19,8 @@ export async function figureRestoreScenario(page: Page) {
     await waitForFigureLayout(page);
   };
   const drag = async (tool: 'Pan' | 'Rotate', fx: number, fy: number) => {
-    await page.getByRole('button', { name: tool, exact: true }).click();
+    // the modes are on the toolbar of each axes and on their keys
+    await chooseFigureMode(page, tool === 'Pan' ? 'p' : 'r');
     const box = await page.locator('.figure-panel__canvas').boundingBox();
     if (!box) throw new Error('Figure drawing area is missing');
     const x = box.x + box.width * fx,
@@ -56,7 +57,10 @@ export async function figureRestoreScenario(page: Page) {
     "asserts.istrue(norm([a3.View a3.CameraPosition a3.CameraTarget a3.CameraUpVector a3.CameraViewAngle a3.XLim a3.YLim a3.ZLim]-saved3)>1e-6); a3.XGrid='on'"
   );
   await show();
-  await page.getByRole('button', { name: 'Restore view', exact: true }).click();
+  await page
+    .getByRole('group', { name: 'Figure navigation', exact: true })
+    .getByRole('button', { name: 'Restore view', exact: true })
+    .click();
   const check3 =
     "asserts.isapprox([a3.View a3.CameraPosition a3.CameraTarget a3.CameraUpVector a3.CameraViewAngle a3.XLim a3.YLim a3.ZLim],saved3,1e-8); asserts.isequal(a3.CameraPositionMode,'manual'); asserts.isequal(a3.CameraViewAngleMode,'manual'); asserts.isequal(char(a3.XGrid),'on'); asserts.isequal([a2.XLim a2.YLim],saved2)";
   await run(check3 + '; asserts.isapprox([a1.Position;a2.Position;a3.Position],slots,1e-12)');
@@ -93,7 +97,10 @@ export async function figureRestoreScenario(page: Page) {
   await figureMenuAction(page, 'Zoom in');
   await run('asserts.isapprox(diff(log10(a1.XLim)),logSpan/1.25,1e-8)');
   await show();
-  await page.getByRole('button', { name: 'Restore view', exact: true }).click();
+  await page
+    .getByRole('group', { name: 'Figure navigation', exact: true })
+    .getByRole('button', { name: 'Restore view', exact: true })
+    .click();
   await run('asserts.isapprox(a1.XLim,[1 100],1e-8); asserts.isapprox(a1.YLim,[1 100],1e-8)');
   await show();
   await selectInspectorObject(page, 'axes (Dense surface)');
@@ -108,7 +115,10 @@ export async function figureRestoreScenario(page: Page) {
   if ((await properties.getAttribute('aria-expanded')) !== 'true') await properties.click();
   await selectInspectorObject(detached, 'axes (Dense surface)');
   // Restore view is a navigation tool of the toolbar, not a menu entry
-  await detached.getByRole('button', { name: 'Restore view', exact: true }).click();
+  await detached
+    .getByRole('group', { name: 'Figure navigation', exact: true })
+    .getByRole('button', { name: 'Restore view', exact: true })
+    .click();
   await expect(detached.locator('.figure-panel')).not.toHaveAttribute('aria-busy', 'true');
   await run(check3 + '; close(f)');
   await detached.close();

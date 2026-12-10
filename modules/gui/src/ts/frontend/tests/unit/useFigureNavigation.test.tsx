@@ -33,7 +33,7 @@ afterEach(() => {
 });
 //=============================================================================
 // Mounts the hook on a 3-D figure; `indicator` sets RotateIndicator 'azimuthelevation'.
-function mount(indicator: boolean) {
+function mount(indicator: boolean, modeAllowed?: boolean) {
   const host = document.createElement('div');
   document.body.append(host);
   const root = createRoot(host);
@@ -47,6 +47,7 @@ function mount(indicator: boolean) {
         rect: [0, 0, 1, 1],
         view: [-37.5, 30],
         rotateIndicator: indicator || undefined,
+        modeAllowed,
       },
     ],
   } as unknown as FigureDisplayListResult;
@@ -97,3 +98,10 @@ it('shows the view while rotating an axes with RotateIndicator azimuthelevation'
   expect(state.navigation!.rotationReadout).toBeNull();
 });
 //=============================================================================
+//=============================================================================
+it('does not turn an axes kept out of the rotation mode', () => {
+  const { drag, release, viewLocally } = mount(false, false);
+  drag(20, 10);
+  release();
+  expect(viewLocally).not.toHaveBeenCalled();
+});

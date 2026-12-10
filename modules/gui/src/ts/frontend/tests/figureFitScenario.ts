@@ -10,6 +10,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { figureMenuAction, selectInspectorObject } from './figureObjects';
 import {
+  chooseFigureMode,
   figureDrawingSize,
   sameLayoutAsFresh,
   showFigureBars,
@@ -28,7 +29,8 @@ export async function figureFitScenario(page: Page) {
     await expect(page.locator('.figure-workspace-status')).not.toContainText('Pending');
   };
   const drag = async (tool: 'Pan' | 'Rotate', fx: number, dx: number, dy: number) => {
-    await page.getByRole('button', { name: tool, exact: true }).click();
+    // the modes are on the toolbar of each axes and on their keys
+    await chooseFigureMode(page, tool === 'Pan' ? 'p' : 'r');
     const overlay = page.locator(tool === 'Pan' ? '.figure-panel__pan' : '.figure-panel__rotate');
     const box = await overlay.boundingBox();
     if (!box) throw new Error('Figure interaction surface is missing');
@@ -110,11 +112,12 @@ export async function figureFitScenario(page: Page) {
       }
       // Fit clicked immediately after rotation keeps the final orientation, and a second Fit
       // changes nothing: both are checked on the camera and the subplot layout. The new view
-      // gives the grid the layout a fresh figure has for it.
+      // gives the grid the layout a fresh figure has for it. The drag turns half a degree of
+      // azimuth and a degree of elevation per pixel.
       await drag('Rotate', fx, 40, -20);
       await fit();
       await run(
-        `asserts.isapprox(target.View,[-57.5 20],1e-8); asserts.isequal(target.CameraPositionMode,'auto'); asserts.isequal(target.CameraTargetMode,'auto'); ${sameLayoutAsFresh(
+        `asserts.isapprox(target.View,[-57.5 10],1e-8); asserts.isequal(target.CameraPositionMode,'auto'); asserts.isequal(target.CameraTargetMode,'auto'); ${sameLayoutAsFresh(
           size,
           axes,
           build
@@ -123,7 +126,7 @@ export async function figureFitScenario(page: Page) {
       await show();
       await fit();
       await run(
-        `asserts.isapprox(target.View,[-57.5 20],1e-8); asserts.isapprox(${positions},slots,1e-12)`
+        `asserts.isapprox(target.View,[-57.5 10],1e-8); asserts.isapprox(${positions},slots,1e-12)`
       );
       await show();
     }

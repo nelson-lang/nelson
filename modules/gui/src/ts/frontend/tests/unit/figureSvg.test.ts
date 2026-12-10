@@ -427,6 +427,60 @@ describe('displayListToSvg: uicontrols', () => {
     expect(mk({ text: '', background: 'rgb(0,255,0)' })).toContain('fill="rgb(0,255,0)"');
   });
 
+  it('text: a uilabel follows its VerticalAlignment, a uicontrol text sits at the top', () => {
+    const mk = (over: Partial<UIControl>) =>
+      displayListToSvg([], 200, 200, [control({ style: 'text', text: 'Hi', ...over })]);
+    // a box 30 high from y=20, font 12: one line is 14.4 high
+    expect(mk({ vAlign: 'top' })).toMatch(/<text x="60" y="31\.4"/);
+    expect(mk({ vAlign: 'center' })).toMatch(/<text x="60" y="39\.2"/);
+    expect(mk({ vAlign: 'bottom' })).toMatch(/<text x="60" y="47"/);
+  });
+
+  it('text and buttons set as math draw the layout of the engine', () => {
+    const math = {
+      width: 40,
+      ascent: 20,
+      descent: 6,
+      runs: [
+        {
+          t: 'p',
+          x: 10,
+          y: 8,
+          size: 15,
+          family: 'serif',
+          bold: false,
+          italic: true,
+          centered: true,
+        },
+      ],
+      rules: [[2, 3, 18, 3, 18, 4, 2, 4]],
+    };
+    const label = displayListToSvg([], 200, 200, [
+      control({ style: 'text', text: '$\\frac{p}{q}$', vAlign: 'center', data: { math } }),
+    ]);
+    // the block of 40 centered on x 60 starts at 40; its baseline is centered on y 35
+    expect(label).toContain(
+      '<text x="50" y="34" xml:space="preserve" font-size="15" font-family="serif" font-style="italic" ' +
+        'text-anchor="middle" fill="#000000">p</text>'
+    );
+    expect(label).toContain('<polygon points="42,39 58,39 58,38 42,38" fill="#000000"/>');
+    expect(label).not.toContain('frac');
+    const top = displayListToSvg([], 200, 200, [
+      control({ style: 'text', text: 'x', hAlign: 'left', data: { math } }),
+    ]);
+    expect(top).toContain('<text x="20" y="32"');
+    const button = displayListToSvg([], 200, 200, [
+      control({ style: 'pushbutton', text: '$p$', data: { math } }),
+    ]);
+    expect(button).toContain('font-style="italic"');
+    expect(button).not.toContain('>$p$<');
+    const radio = displayListToSvg([], 200, 200, [
+      control({ style: 'radiobutton', text: '$p$', data: { math } }),
+    ]);
+    expect(radio).not.toContain('>$p$<');
+    expect(radio).toContain('<polygon');
+  });
+
   it('labels carry the font name, weight and angle of the control', () => {
     const svg = displayListToSvg([], 200, 200, [
       control({ style: 'text', text: 'Hi', fontFamily: '"Courier New", monospace', bold: true }),

@@ -12,7 +12,6 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { rpc } from '../../src/rpc/client';
 import { useFigureQuickActions } from '../../src/panels/useFigureQuickActions';
-import { FigureAxesIndicator } from '../../src/panels/FigureAxesIndicator';
 import type { FigureDisplayListResult } from '../../src/rpc/types';
 import type { FigureAxesState, FigureDataPoint, FigureTool } from '../../src/rpc/figureTypes';
 //=============================================================================
@@ -30,7 +29,13 @@ afterEach(() => {
 });
 //=============================================================================
 function workspace(
-  opts: { tool?: FigureTool; point?: FigureDataPoint; interactive?: boolean } = {}
+  opts: {
+    tool?: FigureTool;
+    point?: FigureDataPoint;
+    interactive?: boolean;
+    textAt?: () => Promise<boolean>;
+    dataTips?: { handle: number; x: number; y: number; current?: boolean }[];
+  } = {}
 ) {
   const host = document.createElement('div');
   document.body.append(host);
@@ -43,7 +48,7 @@ function workspace(
     width: 1000,
     height: 600,
     rotatableAxes: [
-      { handle: 11, rect: [0, 0, 0.4, 1], view: [0, 90] },
+      { handle: 11, rect: [0, 0, 0.4, 1], view: [0, 90], dataTips: opts.dataTips },
       { handle: 22, rect: [0.6, 0, 0.4, 1], view: [-37.5, 30], interactive: opts.interactive },
     ],
   } as FigureDisplayListResult;
@@ -70,7 +75,7 @@ function workspace(
           onMouseMoveCapture={quick.move}
           onMouseLeave={quick.leave}
           onMouseDownCapture={quick.down}
-          onDoubleClick={quick.doubleClick}
+          onDoubleClick={(event) => quick.doubleClick(event, opts.textAt)}
         >
           <canvas /> <input />{' '}
           <select>
@@ -79,7 +84,7 @@ function workspace(
           <div contentEditable suppressContentEditableWarning>
             <span>edit</span>
           </div>
-          {quick.axis && <FigureAxesIndicator axis={quick.axis} label="Target" />}
+          {quick.axis && <span data-target={quick.axis.handle} />}
         </div>
       </div>
     );
@@ -125,6 +130,31 @@ it('fits only the subplot under a double-click, leaving margins and controls alo
   expect(action).toHaveBeenCalledTimes(1);
 });
 //=============================================================================
+it('lets a text under a double-click take it before the fit', async () => {
+  let found = true;
+  const textAt = vi.fn(() => Promise.resolve(found));
+  const { host, action } = workspace({ textAt });
+  const dblclick = (clientX: number) =>
+    act(async () => {
+      host
+        .querySelector('canvas')!
+        .dispatchEvent(
+          new MouseEvent('dblclick', { button: 0, clientX, clientY: 200, bubbles: true })
+        );
+    });
+  // a text over the axes opens for editing: no fit
+  await dblclick(700);
+  expect(textAt).toHaveBeenCalledTimes(1);
+  expect(action).not.toHaveBeenCalled();
+  // a text in the margin between the subplots is reached too
+  await dblclick(500);
+  expect(textAt).toHaveBeenCalledTimes(2);
+  // no text there: the axes fits as before
+  found = false;
+  await dblclick(700);
+  expect(action.mock.calls).toEqual([[{ action: 'fit', axesHandle: 22 }]]);
+});
+//=============================================================================
 it('leaves a double-click to the script on axes with default interactivity off', () => {
   const dblclick = (host: HTMLElement) =>
     act(() => {
@@ -145,23 +175,24 @@ it('leaves a double-click to the script on axes with default interactivity off',
   expect(zoom.action.mock.calls).toEqual([[{ action: 'fit', axesHandle: 22 }]]);
 });
 //=============================================================================
-it('keeps the indicator on the dragged axes when the pointer crosses another subplot', () => {
+it('keeps the target on the dragged axes when the pointer crosses another subplot', () => {
   const { host } = workspace();
+  const target = () => host.querySelector('[data-target]')?.getAttribute('data-target') ?? null;
   const canvas = host.querySelector('canvas')!;
   const mouse = (type: string, clientX: number, buttons = 0) =>
     act(() => {
       canvas.dispatchEvent(new MouseEvent(type, { clientX, clientY: 200, buttons, bubbles: true }));
     });
   mouse('mousemove', 700);
-  expect(host.querySelector('.figure-axes-indicator')?.getAttribute('data-axes-handle')).toBe('22');
+  expect(target()).toBe('22');
   mouse('mousedown', 700, 1);
   mouse('mousemove', 200, 1);
-  expect(host.querySelector('.figure-axes-indicator')?.getAttribute('data-axes-handle')).toBe('22');
+  expect(target()).toBe('22');
   mouse('mouseup', 200);
   mouse('mousemove', 200);
-  expect(host.querySelector('.figure-axes-indicator')?.getAttribute('data-axes-handle')).toBe('11');
+  expect(target()).toBe('11');
   mouse('mousemove', 500);
-  expect(host.querySelector('.figure-axes-indicator')).toBeNull();
+  expect(target()).toBeNull();
 });
 //=============================================================================
 it('runs P/R/F for the focused figure without intercepting form fields or modified keys', async () => {
@@ -252,6 +283,21 @@ it('arrows orbit the selected subplot in rotate mode', async () => {
     azimuth: 0,
     elevation: 86,
   });
+});
+//=============================================================================
+it('arrows move the current data tip along its chart while inspecting', async () => {
+  const { panel, action } = workspace({
+    tool: 'inspect',
+    point: { found: true, index: 2, objectHandle: 5, count: 3 } as FigureDataPoint,
+    dataTips: [
+      { handle: 7, x: 0.2, y: 0.5 },
+      { handle: 8, x: 0.3, y: 0.5, current: true },
+    ],
+  });
+  await key(panel, 'ArrowRight');
+  expect(action).toHaveBeenLastCalledWith({ action: 'steptip', tip: 8, step: 1 });
+  await key(panel, 'ArrowDown');
+  expect(action).toHaveBeenLastCalledWith({ action: 'steptip', tip: 8, step: -1 });
 });
 //=============================================================================
 it('up/down arrows zoom in zoom mode while left/right do nothing', async () => {

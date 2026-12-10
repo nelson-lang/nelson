@@ -416,6 +416,7 @@ export function figureRasterOverlayPrimitives(primitives: DrawPrimitive[]): Draw
       overlay.push(primitive);
     }
   };
+  let top = false;
   for (const primitive of primitives) {
     switch (primitive.kind) {
       case 'clip':
@@ -427,8 +428,11 @@ export function figureRasterOverlayPrimitives(primitives: DrawPrimitive[]): Draw
       case 'clipRestore':
         clipRect = stack.pop() ?? null;
         break;
+      case 'topLayer':
+        top = true;
+        break;
       default:
-        if (isRasterOverlayPrimitive(primitive)) pushWithClip(primitive);
+        if (top || isRasterOverlayPrimitive(primitive)) pushWithClip(primitive);
         break;
     }
   }
@@ -445,6 +449,8 @@ export function figureTextOverlayPrimitives(primitives: DrawPrimitive[]): DrawPr
   type ClipPrimitive = Extract<DrawPrimitive, { kind: 'clip' }>;
   let clipRect: ClipPrimitive | null = null;
   const stack: (ClipPrimitive | null)[] = [];
+  // past a topLayer mark, every primitive is painted again over the texts before it
+  let top = false;
   for (const primitive of primitives) {
     switch (primitive.kind) {
       case 'clip':
@@ -456,7 +462,11 @@ export function figureTextOverlayPrimitives(primitives: DrawPrimitive[]): DrawPr
       case 'clipRestore':
         clipRect = stack.pop() ?? null;
         break;
-      case 'text':
+      case 'topLayer':
+        top = true;
+        break;
+      default:
+        if (primitive.kind !== 'text' && !top) break;
         if (clipRect) {
           overlay.push({ kind: 'clipSave' });
           overlay.push(clipRect);
@@ -465,8 +475,6 @@ export function figureTextOverlayPrimitives(primitives: DrawPrimitive[]): DrawPr
         } else {
           overlay.push(primitive);
         }
-        break;
-      default:
         break;
     }
   }

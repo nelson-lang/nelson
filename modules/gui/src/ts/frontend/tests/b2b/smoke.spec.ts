@@ -8,7 +8,9 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 import { test, expect, type Page } from '@playwright/test';
-import { readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 //=============================================================================
 // Full-stack smoke against the real nelson-gui.exe (see playwright.b2b.config):
 // real interpreter, real WebUI transport, real render path. One scenario, one
@@ -322,29 +324,36 @@ test('real engine: REPL, history, uicontrol callback, PNG export', async ({ page
   await page.keyboard.press('Escape');
   await figurePanel.getByRole('button', { name: 'Export', exact: true }).click();
   await figurePanel.getByLabel('Format', { exact: true }).selectOption('svg');
-  const svgDownloadPromise = page.waitForEvent('download');
-  await figurePanel.getByRole('button', { name: 'Download SVG', exact: true }).click();
-  const svgDownload = await svgDownloadPromise;
-  const svgFile = await svgDownload.path();
-  expect(svgFile).toBeTruthy();
+  // a page in a browser saves through the chooser it draws (the system one in a
+  // webview window)
+  const svgTarget = join(tmpdir(), `nelson-smoke-${process.pid}-${Date.now()}.svg`);
+  await figurePanel.getByRole('button', { name: 'Save SVG…', exact: true }).click();
+  await saveInPagePicker(page, 'Export figure', svgTarget);
+  await expect
+    .poll(() => (existsSync(svgTarget) ? readFileSync(svgTarget, 'utf8') : ''), {
+      timeout: 60_000,
+    })
+    .toContain('</svg>');
   // a figure holding uicontrols is exported as one raster page embedded in the SVG
-  const svgText = readFileSync(svgFile!, 'utf8');
+  const svgText = readFileSync(svgTarget, 'utf8');
   expect(svgText).toContain('<svg');
   expect(svgText).toContain('<image');
   expect(svgText).toContain('data:image/png;base64');
+  rmSync(svgTarget, { force: true });
   await figurePanel.getByRole('button', { name: 'Export', exact: true }).click();
   await figurePanel.getByLabel('Format', { exact: true }).selectOption('png');
-  const exportButton = figurePanel.getByRole('button', { name: 'Download PNG', exact: true });
   // The export goes through the engine (render + rasterize + base64), which can
-  // lag behind the click on a cold cache: give the download its own budget
-  // instead of eating the whole test timeout.
-  const downloadPromise = page.waitForEvent('download', { timeout: 60_000 });
-  await exportButton.click();
-  const download = await downloadPromise;
-  expect(download.suggestedFilename()).toMatch(/^figure-\d+\.png$/);
-  const file = await download.path();
-  expect(file).toBeTruthy();
-  expect(statSync(file!).size).toBeGreaterThan(1000);
+  // lag behind the click on a cold cache: give the file its own budget instead of
+  // eating the whole test timeout. A name without extension gets the format's.
+  const pngTarget = join(tmpdir(), `nelson-smoke-${process.pid}-${Date.now()}`);
+  await figurePanel.getByRole('button', { name: 'Save PNG…', exact: true }).click();
+  await saveInPagePicker(page, 'Export figure', pngTarget);
+  await expect
+    .poll(() => (existsSync(`${pngTarget}.png`) ? statSync(`${pngTarget}.png`).size : 0), {
+      timeout: 60_000,
+    })
+    .toBeGreaterThan(1000);
+  rmSync(`${pngTarget}.png`, { force: true });
 
   // Dark theme on: the menu is portalled out of its host, so it must still be
   // rendered inside the themed shell root (it once landed on document.body and
@@ -504,4 +513,14 @@ test('real engine: REPL, history, uicontrol callback, PNG export', async ({ page
     page.locator('.history-list li', { hasText: 'disp(smoke_clicked)' }).last()
   ).toBeVisible();
 });
+//=============================================================================
+//=============================================================================
+// Saves to `path` in the file chooser the page draws, titled `title`.
+async function saveInPagePicker(page: Page, title: string, path: string): Promise<void> {
+  const picker = page.getByRole('dialog', { name: title, exact: true });
+  await expect(picker).toBeVisible();
+  await picker.getByPlaceholder('File name').fill(path);
+  await picker.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(picker).toBeHidden();
+}
 //=============================================================================

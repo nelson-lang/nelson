@@ -112,3 +112,24 @@ export async function cursorLineText(page: Page): Promise<string | null> {
     return line ? (line.textContent ?? '').replace(/\u00a0/g, ' ') : null;
   });
 }
+//=============================================================================
+// The numbers an expression evaluates to, read back from the Command Window.
+export async function engineValue(page: Page, expression: string): Promise<number[]> {
+  const tag = `VAL${Date.now() % 1000000}`;
+  await runLine(page, `disp(['${tag} ' mat2str(${expression}, 12)])`);
+  const pattern = new RegExp(`${tag} (\\[[^\\]]*\\]|[-0-9.e+]+)`, 'g');
+  let found: string | undefined;
+  await expect
+    .poll(
+      async () => {
+        await showTab(page, 'Command Window');
+        const matches = [...(await terminalText(page)).matchAll(pattern)];
+        found = matches.length ? matches[matches.length - 1][1] : undefined;
+        return found !== undefined;
+      },
+      { timeout: 20_000 }
+    )
+    .toBe(true);
+  return found!.replace(/[[\]]/g, '').trim().split(/\s+/).map(Number);
+}
+//=============================================================================

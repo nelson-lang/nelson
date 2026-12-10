@@ -9,7 +9,7 @@
 //=============================================================================
 import { expect, type Page } from '@playwright/test';
 import { figureCommands } from './figureCommands';
-import { waitForFigureLayout } from './figureBars';
+import { waitForFigureLayout, hoverAxesToolbar } from './figureBars';
 //=============================================================================
 function examplePath(file: string, portable: boolean): string {
   return portable
@@ -59,11 +59,23 @@ export async function figureMeshRotationScenario(page: Page, portable = false) {
       )}); f=gcf(); f.Name='Mesh rotation'; f.WindowStyle='docked'; ax=gca(); initialView=ax.View`
     );
     await page.getByRole('tab', { name: /Mesh rotation/ }).click();
-    // The panel reports "2D plot" until its display list is in; with a 55k
-    // vertex mesh that list can take a while on a loaded machine.
-    await expect(page.locator('.figure-workspace-title')).toContainText('3D plot', {
-      timeout: 60000,
-    });
+    // The axes toolbar offers Rotate once the display list reports a 3D scene; with a
+    // 55k vertex mesh that list can take a while on a loaded machine, and until then a
+    // hover shows no toolbar at all.
+    await expect
+      .poll(
+        async () => {
+          try {
+            return await (await hoverAxesToolbar(page))
+              .getByRole('button', { name: 'Rotate (R)', exact: true })
+              .count();
+          } catch {
+            return 0;
+          }
+        },
+        { timeout: 60000 }
+      )
+      .toBe(1);
     await page.locator('.figure-panel').focus();
     await page.keyboard.press('r');
     const overlay = page.locator('.figure-panel__rotate');

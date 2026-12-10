@@ -15,6 +15,7 @@ import type { FigureAxesState, FigureTool, FigureDataPoint } from '../rpc/figure
 import { hitFigureAxes } from './figureAxes';
 import { figureKeyEventPayload, focusedControlHandle } from './figureKeyEvents';
 import { figureShortcut, isFigureDrawingTarget, isFigureFormTarget } from './figureShortcuts';
+import { currentDataTip } from './figureDataTipDrag';
 //=============================================================================
 interface Options {
   handle: number;
@@ -22,7 +23,7 @@ interface Options {
   axes: FigureAxesState | null;
   setTool: (tool: FigureTool) => void;
   selectAxes: (handle: number) => void;
-  action: (request: Record<string, unknown>) => Promise<void>;
+  action: (request: Record<string, unknown>) => Promise<unknown>;
   tool?: FigureTool;
   point?: FigureDataPoint | null;
 }
@@ -86,12 +87,26 @@ export function useFigureQuickActions(options: Options) {
     setDrag(axis.handle);
     options.selectAxes(axis.handle);
   };
-  const doubleClick = (event: ReactMouseEvent) => {
+  // textAt: whether a text under the pointer took the double-click (to edit it);
+  // otherwise the double-click fits the axes under it
+  const doubleClick = (event: ReactMouseEvent, textAt?: () => Promise<boolean>) => {
+    if (event.button !== 0) return;
     const axis = pick(event);
-    if (event.button !== 0 || !axis || modelessOff(axis)) return;
+    const fit = axis && !modelessOff(axis) ? axis : null;
+    if (!fit && !textAt) return;
     event.preventDefault();
-    options.selectAxes(axis.handle);
-    void options.action({ action: 'fit', axesHandle: axis.handle });
+    const restore = () => {
+      if (!fit) return;
+      options.selectAxes(fit.handle);
+      void options.action({ action: 'fit', axesHandle: fit.handle });
+    };
+    if (!textAt) restore();
+    else
+      void textAt()
+        .then((found) => {
+          if (!found) restore();
+        })
+        .catch(restore);
   };
   const key = (event: ReactKeyboardEvent, pressed: boolean) => {
     if (event.defaultPrevented || isFigureFormTarget(event.target)) return;
@@ -167,7 +182,16 @@ export function useFigureQuickActions(options: Options) {
           } else {
             const point = options.point;
             const forward = shortcut === 'arrowRight' || shortcut === 'arrowUp';
-            if (options.tool === 'inspect' && point?.found && point.index && point.objectHandle)
+            // an arrow moves the current data tip along its chart
+            const tip = options.tool === 'inspect' ? currentDataTip(dl?.rotatableAxes) : null;
+            if (tip)
+              void options.action({ action: 'steptip', tip: tip.handle, step: forward ? 1 : -1 });
+            else if (
+              options.tool === 'inspect' &&
+              point?.found &&
+              point.index &&
+              point.objectHandle
+            )
               void options.action({
                 action: 'step',
                 objectHandle: point.objectHandle,
@@ -178,7 +202,11 @@ export function useFigureQuickActions(options: Options) {
               });
           }
         } else if (shortcut === 'fit') void options.action({ action: 'fit', axesHandle: axis });
-        else options.setTool(shortcut);
+        else if (shortcut === 'deleteTip') {
+          // the Delete key takes the current data tip away
+          const tip = currentDataTip(options.dl?.rotatableAxes);
+          if (tip) void options.action({ action: 'deletetip', tip: tip.handle });
+        } else options.setTool(shortcut);
       })
       .catch(() => undefined);
   };

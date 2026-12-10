@@ -2306,7 +2306,43 @@ describe('WebAssembly desktop backend', () => {
       expect.objectContaining({ handle: 0, key: 'A', shift: true })
     );
     expect(fixture.client.sendFigureMouseEvent).toHaveBeenCalledWith(
-      expect.objectContaining({ handle: 0, action: 'motion', x: 12, y: 34 })
+      expect.objectContaining({
+        handle: 0,
+        action: 'motion',
+        x: 12,
+        y: 34,
+        selectionType: 'normal',
+      })
+    );
+    // an idle interpreter receives the button and modifiers as the SelectionType
+    await backend.handle(
+      'figure.mouseEvent',
+      { handle: 0, action: 'press', x: 12, y: 34, button: 2 },
+      signal
+    );
+    expect(fixture.client.sendFigureMouseEvent).toHaveBeenLastCalledWith(
+      expect.objectContaining({ action: 'press', selectionType: 'alt' })
+    );
+    await backend.handle(
+      'figure.mouseEvent',
+      { handle: 0, action: 'press', x: 12, y: 34, shiftKey: true },
+      signal
+    );
+    expect(fixture.client.sendFigureMouseEvent).toHaveBeenLastCalledWith(
+      expect.objectContaining({ selectionType: 'extend' })
+    );
+    // the wheel goes as notches
+    await backend.handle(
+      'figure.mouseEvent',
+      { handle: 0, action: 'scroll', x: 12, y: 34, verticalScrollCount: -2 },
+      signal
+    );
+    expect(fixture.client.sendFigureMouseEvent).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        action: 'scroll',
+        verticalScrollCount: -2,
+        horizontalScrollCount: 0,
+      })
     );
     expect(fixture.client.sendUIControlAction).toHaveBeenCalledWith(9, 1, 'Apply');
     expect(fixture.client.closeFigure).toHaveBeenCalledWith(0);

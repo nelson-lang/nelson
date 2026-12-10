@@ -8,7 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 import type { RotatableAxes } from '../rpc/types';
-import { hitFigureAxes } from './figureAxes';
+import { axesZoomAllowed, hitFigureAxes } from './figureAxes';
 import {
   createFigureNavigationSession,
   type FigureLocalHost,
@@ -19,7 +19,9 @@ interface Options {
   stage: HTMLElement;
   axes: () => RotatableAxes[] | undefined;
   selectAxes: (handle: number) => void;
-  action: (request: Record<string, unknown>) => Promise<void>;
+  action: (request: Record<string, unknown>) => Promise<unknown>;
+  // The figure is in zoom mode: its axes zoom even with their default interactions off.
+  zoomMode?: () => boolean;
   // Draws each step at once; without it the page waits for the engine frames.
   host?: FigureLocalHost;
 }
@@ -53,6 +55,8 @@ export function createFigurePinch(options: Options) {
     lastDist = distance(pts[0], pts[1]);
     const mid = midpoint(pts[0], pts[1]);
     const axis = hitFigureAxes(options.axes(), rect, mid.x, mid.y);
+    // an axes with its default interactions or its zoom off is not pinched
+    if (axis && !axesZoomAllowed(axis, !!options.zoomMode?.())) return;
     const axesHandle = axis?.handle ?? 0;
     axRect = axis?.rect ?? [0, 0, 1, 1];
     if (axesHandle) options.selectAxes(axesHandle);

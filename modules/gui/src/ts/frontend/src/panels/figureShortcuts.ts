@@ -22,7 +22,8 @@ export function isFigureDrawingTarget(target: EventTarget | null): boolean {
     (target.tagName === 'CANVAS' ||
       target.classList.contains('figure-panel__pan') ||
       target.classList.contains('figure-panel__rotate') ||
-      target.classList.contains('figure-panel__zoom'))
+      target.classList.contains('figure-panel__zoom') ||
+      target.classList.contains('figure-panel__brush'))
   );
 }
 //=============================================================================
@@ -36,6 +37,7 @@ export function figureShortcut(
   | 'pan'
   | 'rotate'
   | 'zoom'
+  | 'brush'
   | 'inspect'
   | 'fit'
   | 'undo'
@@ -44,6 +46,7 @@ export function figureShortcut(
   | 'arrowRight'
   | 'arrowUp'
   | 'arrowDown'
+  | 'deleteTip'
   | null {
   if (event.altKey || event.isComposing) return null;
   if (event.ctrlKey || event.metaKey) {
@@ -57,6 +60,7 @@ export function figureShortcut(
   if (event.key === 'ArrowUp') return 'arrowUp';
   if (event.key === 'ArrowDown') return 'arrowDown';
   if (event.repeat) return null;
+  if (event.key === 'Delete' || event.key === 'Backspace') return 'deleteTip';
   switch (event.key.toLowerCase()) {
     case 'p':
       return 'pan';
@@ -64,6 +68,8 @@ export function figureShortcut(
       return is3d ? 'rotate' : null;
     case 'z':
       return 'zoom';
+    case 'b':
+      return 'brush';
     case 'escape':
       return 'inspect';
     case 'f':

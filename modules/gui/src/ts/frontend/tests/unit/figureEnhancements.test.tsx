@@ -300,6 +300,7 @@ it('exposes engine-confirmed undo/redo buttons and inspection/history shortcuts'
     exporting: false,
     saveAs: noop,
     print: noop,
+    copyFigure: noop,
     refresh: noop,
     detach: noop,
     detachLabel: 'Undock',

@@ -15,6 +15,7 @@ import {
   sameLayoutAsFresh,
   showFigureBars,
   waitForFigureLayout,
+  chooseFigureMode,
 } from './figureBars';
 //=============================================================================
 export async function figureConcurrencyScenario(page: Page) {
@@ -54,7 +55,7 @@ export async function figureConcurrencyScenario(page: Page) {
     expect(await figureDrawingSize(page)).toEqual(size);
     return `${sameLayoutAsFresh(size, ['a', 'b'], build)}; asserts.isequal(${cells},cells)`;
   };
-  await page.getByRole('button', { name: 'Rotate', exact: true }).click();
+  await chooseFigureMode(page, 'r');
   const azimuth = page.getByRole('slider', { name: 'Azimuth', exact: true });
   const initial = await azimuth.inputValue();
   const hold = async () => {
@@ -80,7 +81,9 @@ export async function figureConcurrencyScenario(page: Page) {
   await show();
   // Restore via keyboard activation of the button, without releasing the drag.
   point = await hold();
-  const restore = page.getByRole('button', { name: 'Restore view', exact: true });
+  const restore = page
+    .getByRole('group', { name: 'Figure navigation', exact: true })
+    .getByRole('button', { name: 'Restore view', exact: true });
   await restore.focus();
   await page.keyboard.press('Enter');
   await expect(azimuth).toHaveValue(initial);
