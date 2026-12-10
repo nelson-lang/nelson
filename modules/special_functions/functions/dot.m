@@ -20,13 +20,26 @@ function varargout = dot(varargin)
     rightValue = double(rightValue);
   end
 
+  % A single result must not come from a single precision accumulation (matrix product): of
+  % 1e7 terms it is off by several percent. Real data use sum, which accumulates single in
+  % double; complex data are computed in double. The result is rounded once to single.
+  outputIsSingle = isa(leftValue, 'single') || isa(rightValue, 'single');
+  if outputIsSingle && ~(isreal(leftValue) && isreal(rightValue))
+    leftValue = double(leftValue);
+    rightValue = double(rightValue);
+  end
+
   if nargin == 3
     workingDimension = checkedDimension(varargin{3});
     assertSameShape(leftValue, rightValue);
-    varargout{1} = dotAlongDimension(leftValue, rightValue, workingDimension);
+    result = dotAlongDimension(leftValue, rightValue, workingDimension);
   else
-    varargout{1} = dotDefaultDimension(leftValue, rightValue);
+    result = dotDefaultDimension(leftValue, rightValue);
   end
+  if outputIsSingle
+    result = single(result);
+  end
+  varargout{1} = result;
 end
 %=============================================================================
 function rejectIntegerInput(leftValue, rightValue)
@@ -47,8 +60,13 @@ function assertSameShape(leftValue, rightValue)
   end
 end
 %=============================================================================
+function tf = usesMatrixProduct(leftValue, rightValue)
+  tf = isreal(leftValue) && isreal(rightValue);
+  tf = tf && ~isa(leftValue, 'single') && ~isa(rightValue, 'single');
+end
+%=============================================================================
 function result = dotAlongDimension(leftValue, rightValue, workingDimension)
-  if isreal(leftValue) && isreal(rightValue)
+  if usesMatrixProduct(leftValue, rightValue)
     if iscolumn(leftValue) && workingDimension == 1
       result = leftValue' * rightValue;
       return
@@ -68,7 +86,7 @@ function result = dotDefaultDimension(leftValue, rightValue)
     if length(leftVector) ~= length(rightVector)
       error('Nelson:dimagree:aBSize', 'A and B must be same size.');
     end
-    if isreal(leftVector) && isreal(rightVector)
+    if usesMatrixProduct(leftVector, rightVector)
       result = leftVector' * rightVector;
       return
     end
