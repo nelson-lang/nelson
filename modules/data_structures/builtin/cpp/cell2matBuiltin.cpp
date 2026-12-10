@@ -287,7 +287,6 @@ cell2matDense(ArrayOf* cells, const Dimensions& cellDims, NelsonType dataClass,
     return ArrayOf(dataClass, layout.outputDims, destination, false, fieldNames);
 }
 //=============================================================================
-//=============================================================================
 ArrayOf
 callConcatenation(Evaluator* eval, const char* name, const ArrayOfVector& parts)
 {

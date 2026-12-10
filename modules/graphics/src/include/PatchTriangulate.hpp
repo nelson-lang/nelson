@@ -495,7 +495,6 @@ earClipOutline(const ProjectedOutline& outline, std::vector<std::array<std::size
     return true;
 }
 //=============================================================================
-//=============================================================================
 // Even-odd fill of any outline: slabs between the vertex and crossing
 // ordinates, each cut into trapezoids between consecutive edge pairs. The slabs
 // run across the axis the outline reverses along least, so few edges cross each

@@ -171,7 +171,6 @@ TEST_CASE("BlockRegistry search paths are ordered and idempotent")
     fs::remove_all(tempRoot);
 }
 //=============================================================================
-//=============================================================================
 // A manifest the validator refuses is reported and not loaded.
 static std::vector<std::string>
 refuseRejectedLibrary(const nlohmann::json& manifest)

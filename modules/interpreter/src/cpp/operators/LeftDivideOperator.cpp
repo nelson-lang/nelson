@@ -45,7 +45,6 @@ Evaluator::leftDivideOperator(const ArrayOfVector& args)
     return res;
 }
 //=============================================================================
-//=============================================================================
 // True when "@className/name" exists and so must see the operation.
 static bool
 builtinOverloadDefined(Evaluator* eval, const std::string& className, const std::string& name)

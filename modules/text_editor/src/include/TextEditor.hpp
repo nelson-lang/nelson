@@ -41,7 +41,6 @@ isTextEditorVisible();
 NLSTEXT_EDITOR_IMPEXP void
 showTextEditor();
 //=============================================================================
-//=============================================================================
 // headless driver of the editor used by the tests (__editor__ builtin), one action per call
 NLSTEXT_EDITOR_IMPEXP ArrayOfVector
 textEditorHook(Evaluator* eval, const std::wstring& action, const ArrayOfVector& args);

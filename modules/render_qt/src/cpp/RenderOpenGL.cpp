@@ -839,7 +839,6 @@ drawVertexArrayRaw(GLenum primitive, const GLdouble* vertices, GLsizei vertexCou
     glDisableClientState(GL_VERTEX_ARRAY);
 }
 //=============================================================================
-//=============================================================================
 static bool
 isFiniteLinePoint(const std::vector<double>& xs, const std::vector<double>& ys,
     const std::vector<double>& zs, size_t index)

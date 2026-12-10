@@ -1405,7 +1405,6 @@ getLinePositionFromSubtreeHelper(AbstractSyntaxTreePtr t)
     return earliestLine;
 }
 //=============================================================================
-//=============================================================================
 static std::atomic<bool> nextDebugStopQuiet { false };
 //=============================================================================
 void

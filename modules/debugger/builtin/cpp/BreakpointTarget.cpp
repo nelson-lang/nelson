@@ -273,7 +273,6 @@ firstExecutableLineInFunction(const std::wstring& filename, const std::string& f
     return 0;
 }
 //=============================================================================
-//=============================================================================
 // name of the function whose header is the last one before `line` in a code file
 static std::string
 functionOwningLine(const std::wstring& filename, size_t line)

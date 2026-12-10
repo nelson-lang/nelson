@@ -416,7 +416,6 @@ export function blocksToIpynb(blocks: any[]): string {
   );
 }
 //=============================================================================
-//=============================================================================
 // Plain-text .m Live Code format. The file is a valid Nelson script (code runs,
 // everything else is a comment) and round-trips back into the document. Each
 // block starts with a `%% [kind]` marker.

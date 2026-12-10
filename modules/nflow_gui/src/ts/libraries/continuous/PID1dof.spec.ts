@@ -37,7 +37,6 @@ test('pid renderer calls helpers', () => {
   expect(h.renderTeXMath).toHaveBeenCalled();
 });
 //=============================================================================
-//=============================================================================
 // The full PID of the de facto standard (I6.4): the inspector is built from the
 // parameter specs of the manifest.
 //=============================================================================
