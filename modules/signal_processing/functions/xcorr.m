@@ -50,8 +50,12 @@ function varargout = xcorr(varargin)
     end
   end
 
+  singleOutput = isa(xInput, 'single') || isa(yInput, 'single');
   if isempty(yInput) && ~isvector(xInput)
     [c, lags] = matrixAutocorrelation(xInput, maxlag, scaleOption);
+    if singleOutput
+      c = single(c);
+    end
     varargout{1} = c;
     if nargout > 1
       varargout{2} = lags;
@@ -85,6 +89,9 @@ function varargout = xcorr(varargin)
     end
   end
   c = applyScale(c, lags, length(x), x, y, scaleOption);
+  if singleOutput
+    c = single(c);
+  end
 
   if size(xInput, 1) == 1
     c = c.';
