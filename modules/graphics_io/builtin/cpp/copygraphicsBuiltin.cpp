@@ -33,6 +33,7 @@ copygraphicsBuiltin(int nLhs, const ArrayOfVector& argIn)
         Error(L"Nelson:copygraphics:invalidFigure", L"Invalid handle.");
     }
     GOFigure* figure = host->hostFigure();
+    const GOFigureHardcopyScope hardcopy(figure);
     figure->setRenderingStateInvalid(true);
     const auto mode = NelsonConfiguration::getInstance()->getNelsonEngineMode();
     if (mode == GUI || mode == WASM_TERMINAL) {

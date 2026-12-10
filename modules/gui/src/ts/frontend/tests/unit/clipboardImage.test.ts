@@ -7,57 +7,38 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { handleClipboardImage } from '../../src/desktop/clipboardImage';
+import { afterEach, expect, it, vi } from 'vitest';
+import { copyPngLater } from '../../src/desktop/clipboardImage';
 //=============================================================================
-const dataUrl = 'data:image/png;base64,iVBORw0KGgo=';
-class TestClipboardItem {
-  constructor(readonly items: Record<string, Blob>) {}
-}
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 //=============================================================================
-describe('browser image clipboard', () => {
-  const write = vi.fn();
-
-  beforeEach(() => {
-    vi.stubGlobal('ClipboardItem', TestClipboardItem);
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ blob: () => Promise.resolve(new Blob()) }));
-    Object.defineProperty(navigator, 'clipboard', {
-      configurable: true,
-      value: { write },
-    });
-    write.mockReset();
-    document.body.replaceChildren();
-  });
-
-  afterEach(() => vi.unstubAllGlobals());
-
-  it('copies a PNG directly when permission is granted', async () => {
-    write.mockResolvedValue(undefined);
-    await handleClipboardImage(dataUrl);
-    expect(write).toHaveBeenCalledOnce();
-    expect(document.getElementById('nelson-copy-image-retry')).toBeNull();
-  });
-
-  it('offers a user-gesture retry when permission is denied', async () => {
-    write.mockRejectedValue(new Error('denied'));
-    await handleClipboardImage(dataUrl);
-    expect(document.getElementById('nelson-copy-image-retry')).not.toBeNull();
-  });
-
-  it('retries from the action and removes it after success', async () => {
-    write.mockRejectedValueOnce(new Error('gesture required')).mockResolvedValueOnce(undefined);
-    await handleClipboardImage(dataUrl);
-    document.getElementById('nelson-copy-image-retry')?.click();
-    await vi.waitFor(() => expect(write).toHaveBeenCalledTimes(2));
-    await vi.waitFor(() => expect(document.getElementById('nelson-copy-image-retry')).toBeNull());
-  });
-
-  it('keeps the retry action when a user-gesture attempt is still denied', async () => {
-    write.mockRejectedValue(new Error('denied'));
-    await handleClipboardImage(dataUrl);
-    document.getElementById('nelson-copy-image-retry')?.click();
-    await vi.waitFor(() => expect(write).toHaveBeenCalledTimes(2));
-    expect(document.getElementById('nelson-copy-image-retry')).not.toBeNull();
-  });
+it('writes the clipboard item at once and gives it the PNG when it arrives', async () => {
+  const items: { type: string; data: Promise<Blob> }[] = [];
+  class Item {
+    constructor(data: Record<string, Promise<Blob>>) {
+      for (const [type, value] of Object.entries(data)) items.push({ type, data: value });
+    }
+  }
+  const write = vi.fn(async () => undefined);
+  vi.stubGlobal('ClipboardItem', Item);
+  vi.stubGlobal('navigator', { clipboard: { write } });
+  let deliver: (bytes: Uint8Array<ArrayBuffer>) => void = () => undefined;
+  const png = new Promise<Uint8Array<ArrayBuffer>>((resolve) => (deliver = resolve));
+  const copied = copyPngLater(png);
+  // written before the picture comes back from the engine
+  expect(write).toHaveBeenCalledTimes(1);
+  expect(items[0].type).toBe('image/png');
+  deliver(new Uint8Array([137, 80, 78, 71]));
+  await copied;
+  const blob = await items[0].data;
+  expect(blob.type).toBe('image/png');
+  expect(blob.size).toBe(4);
+});
+//=============================================================================
+it('fails without an image clipboard', async () => {
+  vi.stubGlobal('navigator', {});
+  await expect(copyPngLater(Promise.resolve(new Uint8Array(1)))).rejects.toThrow();
 });
 //=============================================================================
