@@ -100,6 +100,12 @@ PathFunctionIndexer::isWithWatcher() const
     return NelsonConfiguration::getInstance()->isFileWatcherEnabled() && this->withWatcher;
 }
 //=============================================================================
+bool
+PathFunctionIndexer::isFrozen() const
+{
+    return !this->withWatcher;
+}
+//=============================================================================
 void
 PathFunctionIndexer::startFileWatcher()
 {
