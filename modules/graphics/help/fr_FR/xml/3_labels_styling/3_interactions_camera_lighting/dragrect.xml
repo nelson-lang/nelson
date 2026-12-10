@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>dragrect</keyword>
+  <short_description>Rectangles deplaces a la souris.</short_description>
+  <syntax>
+    <syntax_item>finalRect = dragrect(initialRect)</syntax_item>
+    <syntax_item>finalRect = dragrect(initialRect, stepSize)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>initialRect</param_name>
+      <param_description>tableau n x 4 : une ligne [x y largeur hauteur] par rectangle, dans les unites de la figure courante.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>stepSize</param_name>
+      <param_description>scalaire reel : les rectangles avancent par pas de cette taille, dans les unites de la figure. Par defaut : sans pas.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>finalRect</param_name>
+      <param_description>tableau n x 4 : les rectangles au relachement du bouton de la souris.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>dragrect</b> trace des rectangles en pointilles dans la figure courante et les deplace avec le pointeur tant que le bouton de la souris appuye avant l'appel reste enfonce. La fonction retourne au relachement du bouton, tout de suite si aucun bouton n'est enfonce.</p>
+    <p>Pendant le suivi, la figure ne lance aucun de ses gestes souris.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Deplacer un rectangle depuis l'appui de la souris.</example_item_description>
+      <example_item_data
+        runnable="false"
+      ><![CDATA[f = figure();
+k = waitforbuttonpress();
+finalRect = dragrect([50 50 100 60]);]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/rbbox">rbbox</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/waitforbuttonpress">waitforbuttonpress</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

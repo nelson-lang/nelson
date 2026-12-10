@@ -17,6 +17,9 @@
   <description>
     <p>
       <b>w = waitforbuttonpress()</b> pauses the execution of code until the user interacts with the current figure by either clicking a mouse button or pressing a key.</p>
+    <p
+    >A figure is created when there is none. Presses made before the call do not end the wait. Callbacks and timers keep running while it waits; Ctrl+C stops it. Closing the figure ends the wait with an error.</p>
+    <p>In the WebAssembly runtime, the page keeps the presses made while the program runs and the wait reads them at each turn.</p>
   </description>
   <used_function />
   <bibliography />

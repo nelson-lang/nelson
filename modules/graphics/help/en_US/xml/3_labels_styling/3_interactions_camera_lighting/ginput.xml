@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>ginput</keyword>
+  <short_description>Points clicked in a figure.</short_description>
+  <syntax>
+    <syntax_item>[x, y] = ginput(n)</syntax_item>
+    <syntax_item>[x, y] = ginput()</syntax_item>
+    <syntax_item>[x, y, button] = ginput(...)</syntax_item>
+    <syntax_item>xy = ginput(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>n</param_name>
+      <param_description>number of points to take: a nonnegative integer, or Inf (default) to take points until Return is pressed.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>x, y</param_name>
+      <param_description>column vectors: the coordinates of the points, in the data units of the axes clicked.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>button</param_name>
+      <param_description>column vector: 1, 2 or 3 for the left, middle and right mouse buttons, or the character code of the key pressed.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>xy</param_name>
+      <param_description>the matrix [x, y] when there is one output.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>ginput</b> waits for clicks and key presses in the current figure (created when there is none) and returns one point for each. The pointer is a crosshair while it waits.</p>
+    <p>A click gives the point under the pointer in the axes clicked, with the button: shift-click or the middle button gives 2, control-click or the right button gives 3, a double click repeats the button of its first click. A key gives the point under the pointer in the current axes, with the character code of the key.</p>
+    <p>Return stops before <b>n</b> points are taken. Backspace and Delete remove the last point taken. Closing the figure ends the wait with an error.</p>
+    <p>While it waits, the pointer over the figure is a crosshair and the modes of the window (zoom, pan, rotate, data tips) take no press.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Take three points, then draw them.</example_item_description>
+      <example_item_data
+        runnable="false"
+      ><![CDATA[plot(1:10);
+[x, y] = ginput(3);
+hold on
+plot(x, y, 'ro')]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/waitforbuttonpress">waitforbuttonpress</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/1_object_management/hittest">hittest</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

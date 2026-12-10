@@ -10,11 +10,12 @@
 #pragma once
 //=============================================================================
 #include "ArrayOf.hpp"
+#include "Evaluator.hpp"
 //=============================================================================
 namespace Nelson::GraphicsGateway {
 //=============================================================================
 ArrayOfVector
-waitforbuttonpressBuiltin(int nLhs, const ArrayOfVector& argIn);
+waitforbuttonpressBuiltin(Evaluator* eval, int nLhs, const ArrayOfVector& argIn);
 //=============================================================================
 } // namespace Nelson::GraphicsGateway
 //=============================================================================

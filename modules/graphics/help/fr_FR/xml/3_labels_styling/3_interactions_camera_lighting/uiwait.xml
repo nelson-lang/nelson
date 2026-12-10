@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>uiwait</keyword>
+  <short_description>Attendre l'appel de uiresume.</short_description>
+  <syntax>
+    <syntax_item>uiwait()</syntax_item>
+    <syntax_item>uiwait(fig)</syntax_item>
+    <syntax_item>uiwait(fig, timeout)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>fig</param_name>
+      <param_description>objet figure. Par defaut : la figure courante.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>timeout</param_name>
+      <param_description>valeur numerique : attente maximale en secondes. Une valeur inferieure a une seconde est remplacee par une seconde, avec un avertissement.</param_description>
+    </param_input_item>
+  </param_input>
+  <description>
+    <p><b>uiwait</b> arrete le programme jusqu'a l'appel de <b>uiresume(fig)</b>, la suppression de la figure ou la fin du delai. Les callbacks et les timers continuent de s'executer pendant l'attente ; Ctrl+C l'arrete.</p>
+    <p>Pendant l'attente, la propriete cachee WaitStatus de la figure vaut 'waiting' ; elle vaut 'inactive' ensuite. Donner 'inactive' a WaitStatus termine aussi l'attente.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Une boite de dialogue qui attend son bouton.</example_item_description>
+      <example_item_data
+        runnable="false"
+      ><![CDATA[f = figure('Name', 'Choice');
+uicontrol(f, 'Style', 'pushbutton', 'String', 'OK', 'Callback', @(~, ~) uiresume(f));
+uiwait(f);
+disp('resumed');]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/uiresume">uiresume</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/waitfor">waitfor</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

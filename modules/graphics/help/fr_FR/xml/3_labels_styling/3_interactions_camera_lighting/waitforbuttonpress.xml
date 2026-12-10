@@ -17,7 +17,10 @@
   </param_output>
   <description>
     <p>
-      <b>w = waitforbuttonpress()</b> met en pause l&apos;exécution du code jusqu&apos;à ce que l&apos;utilisateur interagisse avec la figure actuelle en cliquant sur un bouton de la souris ou en appuyant sur une touche.          </p>
+      <b>w = waitforbuttonpress()</b> met en pause l&apos;exécution du code jusqu&apos;à ce que l&apos;utilisateur interagisse avec la figure actuelle en cliquant sur un bouton de la souris ou en appuyant sur une touche.</p>
+    <p
+    >Une figure est creee s&apos;il n&apos;y en a aucune. Les appuis faits avant l&apos;appel ne terminent pas l&apos;attente. Les callbacks et les timers continuent pendant l&apos;attente ; Ctrl+C l&apos;arrete. Fermer la figure termine l&apos;attente par une erreur.</p>
+    <p>Dans l&apos;environnement WebAssembly, la page garde les appuis faits pendant que le programme s&apos;execute et l&apos;attente les lit a chaque tour.</p>
   </description>
   <used_function />
   <bibliography />
