@@ -10,10 +10,9 @@
 % <--WEIGHT 2-->
 % <--ADV-CLI MODE-->
 %=============================================================================
-% The 'latex' interpreter has no full math layout engine yet: it falls back to
-% the 'tex' pipeline (symbol substitution + super/subscripts) after stripping a
-% surrounding pair of $...$ math delimiters. See
-% docs/design/latex_math_interpreter.md.
+% The 'latex' interpreter sets math between $...$ and $$...$$; a string it
+% cannot read (an unknown command such as \mathbb, a command outside math, an
+% unbalanced dollar or brace) is drawn as it is, like the 'none' interpreter.
 %=============================================================================
 f = figure('Visible', 'off');
 ax = axes('Parent', f);
@@ -23,25 +22,24 @@ t = text(0.5, 0.5, '$\alpha_0$', 'Interpreter', 'latex');
 assert_isequal(get(t, 'Interpreter'), 'latex');
 assert_isequal(get(t, 'String'), '$\alpha_0$');
 %=============================================================================
-% Surrounding $...$ are stripped: the laid-out text is narrower than the same
-% string drawn verbatim by the 'none' interpreter.
+% The math is set: narrower than the same string drawn verbatim.
 tl = text(0.5, 0.5, '$x$', 'Interpreter', 'latex');
 tn = text(0.5, 0.5, '$x$', 'Interpreter', 'none');
-drawnow();
 extentLatex = get(tl, 'Extent');
 extentNone = get(tn, 'Extent');
 assert_istrue(extentLatex(3) < extentNone(3));
 %=============================================================================
-% Symbols are substituted: '\alpha' renders as one glyph, much narrower than the
-% six literal characters shown by the 'none' interpreter.
-ta = text(0.5, 0.5, '\alpha', 'Interpreter', 'latex');
-tt = text(0.5, 0.5, '\alpha', 'Interpreter', 'none');
-drawnow();
-extentAlphaLatex = get(ta, 'Extent');
-extentAlphaNone = get(tt, 'Extent');
-assert_istrue(extentAlphaLatex(3) < extentAlphaNone(3));
+% Strings the interpreter cannot read are drawn as they are.
+unreadable = {'\alpha', '$\mathbb{R}$', '$x', '$x^$', '${x$', '$\unknown{x}$'};
+for k = 1:numel(unreadable)
+  tl = text(0.5, 0.5, unreadable{k}, 'Interpreter', 'latex', 'Units', 'pixels');
+  tn = text(0.5, 0.5, unreadable{k}, 'Interpreter', 'none', 'Units', 'pixels');
+  asserts.isapprox(get(tl, 'Extent'), get(tn, 'Extent'), 0, 1e-6);
+  delete(tl);
+  delete(tn);
+end
 %=============================================================================
-% Rendering the fallback through getframe does not error.
+% Rendering through getframe does not error.
 title('$\int_0^\infty e^{-x^2}\,dx = \frac{\sqrt{\pi}}{2}$', 'Interpreter', 'latex');
 frame = getframe(f);
 assert_istrue(size(frame.cdata, 3) == 3);

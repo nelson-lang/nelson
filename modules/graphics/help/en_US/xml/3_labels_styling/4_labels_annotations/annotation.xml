@@ -47,6 +47,9 @@
 
 
 
+    <p>In a figure window, the <b>Insert</b> gallery of the toolbar draws an annotation by dragging over the figure; a click gives a default size and Escape gives up. A text arrow or a text box then opens its text for typing in place: Enter keeps it, Shift+Enter starts a new line, Escape keeps the text as it was. The same gallery adds a title, a subtitle or an axis label (typed in place the same way), turns the legend, the colorbar and the grids of the selected axes on or off, and adds a light to a 3-D axes. It shows what the selected axes already has, and each insertion with its text is one step of Undo and Redo.</p>
+    <p>The text of a text arrow sits at its tail, on the side away from the head, its margin around it; its alignments and its color follow the arrow until they are set. In a figure window, a press on that text moves the arrow as a press on its line does.</p>
+    <p>A click on an annotation already in the figure selects it: its <b>Selected</b> property becomes 'on' and handles appear on it, on its two ends for a line or an arrow, on its corners and the middles of its sides for a rectangle, an ellipse or a text box. A click elsewhere clears the selection, and an annotation selected by a script with <b>Selected</b> 'on' shows the same handles unless its <b>SelectionHighlight</b> is 'off'; the handles never appear in an exported image. The Delete key removes the selected annotations. An annotation moves by dragging it; dragging one of its handles resizes it. A double-click on a title, an axis label or the text of an annotation opens that text for typing in place; elsewhere a double-click still restores the view of the axes. Each move, resize, deletion or text change is one step of Undo and Redo.</p>
     <p>See <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.annotation.properties">annotation properties</link> for the complete property list.</p>
   </description>
   <examples>

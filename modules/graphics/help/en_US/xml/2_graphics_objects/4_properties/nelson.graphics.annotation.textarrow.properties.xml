@@ -104,7 +104,7 @@
       </tr>
       <tr>
         <td><b>HorizontalAlignment</b></td>
-        <td>aligns annotation text horizontally.</td>
+        <td>aligns annotation text horizontally on the tail. Until it is set, it follows the arrow so the text sits away from the head: 'left' when the tail lies within 60 degrees of the right of the head, 'center' up to 120 degrees, 'right' beyond.</td>
         <td>Type: text keyword. Supported values: 'left', 'center', or 'right'.</td>
       </tr>
       <tr>
@@ -169,7 +169,7 @@
       </tr>
       <tr>
         <td><b>TextColor</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
+        <td>colors the text. Until it is set, it follows Color.</td>
         <td>Type: color value. Supported values: 'red'/'r', 'green'/'g', 'blue'/'b', 'cyan'/'c', 'magenta'/'m', 'yellow'/'y', 'black'/'k', 'white'/'w', RGB triplet [r g b] with values in [0,1], or hexadecimal color '#RRGGBB'/'#RGB'.</td>
       </tr>
       <tr>
@@ -185,7 +185,7 @@
       <tr>
         <td><b>TextMargin</b></td>
         <td>changes the spacing between the text arrow label and its text box outline.</td>
-        <td>Type: nonnegative finite numeric scalar. Supported values: value greater than or equal to 0 in pixels.</td>
+        <td>Type: nonnegative finite numeric scalar. Supported values: value greater than or equal to 0 in points.</td>
       </tr>
       <tr>
         <td><b>TextRotation</b></td>
@@ -209,7 +209,7 @@
       </tr>
       <tr>
         <td><b>VerticalAlignment</b></td>
-        <td>aligns annotation text vertically.</td>
+        <td>aligns annotation text vertically on the tail. Until it is set, it follows the arrow: 'middle' when the tail lies within 30 degrees of the horizontal through the head, 'bottom' when it lies above, 'top' when it lies below.</td>
         <td>Type: text keyword. Supported values: 'top', 'cap', 'middle', 'baseline', or 'bottom'.</td>
       </tr>
       <tr>

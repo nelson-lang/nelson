@@ -528,13 +528,17 @@ static void
 parseTarget(const ArrayOfVector& argIn, size_t& index, int64& peerHandle, GraphicsObject*& peer,
     std::vector<int64>& explicitPlots)
 {
-    peerHandle = currentAxesHandle();
-    peer = findGraphicsObject(peerHandle, false);
+    // the current axes, made when there is none, only without a target: a legend for
+    // given axes or plots leaves the figure as it is
     if (argIn.empty() || !argIn[0].isGraphicsObject()) {
+        peerHandle = currentAxesHandle();
+        peer = findGraphicsObject(peerHandle, false);
         return;
     }
     std::vector<int64> handles = handlesFromGraphicsArray(argIn[0]);
     if (handles.empty()) {
+        peerHandle = currentAxesHandle();
+        peer = findGraphicsObject(peerHandle, false);
         explicitPlots = handles;
         index = 1;
         return;

@@ -49,6 +49,7 @@
 #include "GOTexLayout.hpp"
 #include "TexToUnicode.hpp"
 #include "GOSurfaceScale.hpp"
+#include "LatexMathLayout.hpp"
 #include "UnitsConversionHelpers.hpp"
 #include "i18n.hpp"
 //=============================================================================
@@ -440,13 +441,6 @@ GOLegend::effectiveNumColumns(size_t labelCount) const
     return std::max(1, numColumns);
 }
 //=============================================================================
-// Height of a text line of the legend font: ascent plus descent, 1.117 em.
-static double
-textLineHeight(const FontSpec& font)
-{
-    return 1.117 * fontSpecPixelSize(font);
-}
-//=============================================================================
 bool
 GOLegend::markerOnlyEntries(double& markerPixels) const
 {
@@ -484,18 +478,35 @@ GOLegend::layoutMetrics() const
     auto* self = const_cast<GOLegend*>(this);
     LegendLayout m;
     std::vector<std::wstring> labels = visibleLabels();
-    int maxWidth = 0;
+    double maxWidth = 0.0;
     const bool tex
         = self->findStringProperty(GO_INTERPRETER_PROPERTY_NAME_STR) == GO_PROPERTY_VALUE_TEX_STR;
+    const bool latex
+        = self->findStringProperty(GO_INTERPRETER_PROPERTY_NAME_STR) == GO_PROPERTY_VALUE_LATEX_STR;
+    // a row is one line of the legend font, its ascent and descent rounded, and half a pixel
+    const double lineHeight = goLayoutLineHeight(m_font);
+    std::vector<double> entryPitches;
+    entryPitches.reserve(labels.size());
     for (const auto& label : labels) {
-        int w = 0;
-        int h = 0;
-        if (tex && texHasScript(label) && label.find(L'\n') == std::wstring::npos) {
-            w = (int)std::lround(buildTexBlockLayout(texToRuns(label), m_font).totalWidth);
+        double entryHeight = lineHeight;
+        TexBlockLayout latexBlock;
+        if (latex && buildLatexBlockLayout(label, m_font, latexBlock)) {
+            maxWidth = std::max(maxWidth, latexBlock.totalWidth);
+            entryHeight = latexBlock.topAbove + latexBlock.botBelow;
+        } else if (tex && texUsesRunLayout(label)) {
+            const TexBlockLayout block = buildTexBlockLayout(texToRuns(label), m_font);
+            maxWidth = std::max(maxWidth, block.totalWidth);
+            entryHeight = block.topAbove + block.botBelow;
         } else {
+            int w = 0;
+            int h = 0;
             measureGOText(tex ? texToUnicode(label) : label, m_font, w, h);
+            maxWidth = std::max(maxWidth, (double)w);
         }
-        maxWidth = std::max(maxWidth, w);
+        entryPitches.push_back(entryHeight + 0.5);
+    }
+    if (self->findStringProperty(GO_DIRECTION_PROPERTY_NAME_STR) == GO_PROPERTY_VALUE_REVERSE_STR) {
+        std::reverse(entryPitches.begin(), entryPitches.end());
     }
     m.maxTextWidth = maxWidth;
     // The title band is one legend text line plus 4 pixels; the title itself
@@ -508,7 +519,7 @@ GOLegend::layoutMetrics() const
             // the box is sized with the legend font, the title drawn in its own weight
             measureGOText(title->findStringProperty(GO_STRING_PROPERTY_NAME_STR), m_font, w, h);
             m.titleWidth = w;
-            m.titleBand = textLineHeight(m_font) + 4.0;
+            m.titleBand = lineHeight + 4.0;
         }
     }
     m.columns = effectiveNumColumns(labels.size());
@@ -522,10 +533,27 @@ GOLegend::layoutMetrics() const
     if (markerOnlyEntries(markerPixels)) {
         m.iconWidth = markerPixels + 2.0;
     }
-    m.rowPitch = textLineHeight(m_font) + 0.5;
+    m.rowPitch = lineHeight + 0.5;
+    // entries fill the rows column by column; a row is as high as its highest entry
+    m.rowPitches.assign(std::max(1, m.rows), m.rowPitch);
+    if (m.rows > 0) {
+        std::vector<bool> seen(m.rows, false);
+        for (size_t i = 0; i < entryPitches.size(); ++i) {
+            const int row = (int)i % m.rows;
+            m.rowPitches[row]
+                = seen[row] ? std::max(m.rowPitches[row], entryPitches[i]) : entryPitches[i];
+            seen[row] = true;
+        }
+    }
+    m.rowTops.assign(m.rowPitches.size(), 0.0);
+    double rowsHeight = 0.0;
+    for (size_t r = 0; r < m.rowPitches.size(); ++r) {
+        m.rowTops[r] = rowsHeight;
+        rowsHeight += m.rowPitches[r];
+    }
     m.columnWidth = m.padLeft + m.iconWidth + m.iconTextGap + m.maxTextWidth + m.padRight;
     m.width = std::max(m.columns * m.columnWidth, m.titleWidth + 16.8);
-    m.height = m.titleBand + m.padTop + std::max(1, m.rows) * m.rowPitch + m.padBottom;
+    m.height = m.titleBand + m.padTop + rowsHeight + m.padBottom;
     m_metrics = m;
     m_metricsValid = true;
     return m;

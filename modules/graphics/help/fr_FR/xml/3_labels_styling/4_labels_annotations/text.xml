@@ -57,7 +57,10 @@
       <b>text</b> crée du texte.</p>
     <p>Voir <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.text.properties">proprietes de text</link> pour la liste complète des propriétés.</p>
     <p>La propriété <b>Interpréter</b> choisit comment la chaîne <b>String</b> est analysée : <b>&apos;tex&apos;</b> (par défaut) affiche un sous-ensemble du balisage TeX (les caractères spéciaux ci-dessous, ainsi que les exposants <b>^{ }</b> et les indices <b>_{ }</b>) ; <b>&apos;none&apos;</b> affiche le texte tel quel.</p>
-    <p>La valeur <b>&apos;latex&apos;</b> est acceptée, mais un moteur de mise en page LaTeX complet (<b>\frac</b>, <b>\sqrt</b>, <b>\int</b> avec bornes, matrices, etc.) n&apos;est pas encore implémenté. Elle se rabat sur le pipeline <b>&apos;tex&apos;</b> après suppression d&apos;une paire de délimiteurs mathématiques <b>$...$</b> entourants, de sorte que les symboles connus et les exposants/indices sont rendus tandis que les constructions non prises en charge apparaissent sous forme de texte source. Un interpréteur LaTeX complet est prévu pour une version future.</p>
+    <p>Une chaine qui contient du balisage TeX (une barre oblique inverse, une accolade, <b>^</b> ou <b>_</b>) est mise en page morceau par morceau : la police passe a une taille entiere en pixels, une espace vaut un demi cadratin, les operateurs binaires (<b>\times</b>, <b>\pm</b>...) recoivent une espace moyenne de chaque cote et les relations (<b>\leq</b>, <b>\in</b>, fleches...) une espace large, <b>\int</b> et <b>\ldots</b> une espace fine, les lettres grecques minuscules sont en italique, et l'indice et l'exposant d'un meme caractere sont superposes. La boite du texte a une marge d'un dixieme de cadratin de chaque cote ; un exposant la fait monter un peu plus haut que sa police (un peu plus a chaque niveau), un indice un peu moins bas.</p>
+    <p>Les modificateurs <b>\bf</b> (gras), <b>\it</b> et <b>\sl</b> (italique), <b>\rm</b> (normal), <b>\fontname{nom}</b>, <b>\fontsize{points}</b>, <b>\color{nom}</b> et <b>\color[rgb]{r v b}</b> s'appliquent au reste de la chaine, ou du groupe entre accolades qui les contient. Les noms de couleur sont red, green, blue, yellow, magenta, cyan, black, white, gray, darkGreen, orange et lightBlue. <b>\{</b>, <b>\}</b>, <b>\_</b> et <b>\^</b> affichent le caractere lui-meme.</p>
+    <p>Une chaine que l'interpreteur ne sait pas lire (commande inconnue, accolade non fermee, barre oblique inverse seule) est affichee telle quelle.</p>
+    <p>Avec l&apos;interpreteur <b>&apos;latex&apos;</b>, les mathematiques entre <b>$...$</b> (dans une ligne) et <b>$$...$$</b> (en display) sont composees selon les regles de TeX dans une police serif : lettres en italique (chacune avec sa propre correction italique, la ou commence son exposant), chiffres, operateurs et noms de fonctions (<b>\sin</b>, <b>\log</b>, <b>\lim</b>...) droits, espaces autour des operateurs et des relations (leurs signes centres sur l'axe des mathematiques, a la hauteur d'une barre de fraction ; une fraction ou un radical a cote d'une lettre recoit une espace fine, et une espace explicite remplace l'espacement qui suit un operateur), exposants et indices (sans espace apres eux), <b>\frac</b> et <b>\over</b> (a la taille de leur ligne ; une fraction empilee garde les lignes de son numerateur et de son denominateur la ou une seule serait), <b>\sqrt</b> avec un indice optionnel, <b>\sum</b>, <b>\prod</b>, <b>\bigcup</b>, <b>\bigcap</b> et <b>\int</b> (bornes au-dessus et au-dessous d&apos;une somme en display, a cote d&apos;une somme dans une ligne et d&apos;une integrale), delimiteurs <b>\left</b> et <b>\right</b> (une parenthese ou un crochet de l'une de trois tailles, choisie selon la hauteur de son contenu, ou qui suit un contenu plus haut), tableaux (<b>\begin{array}{lcr} ... &amp; ... \\ ... \end{array}</b>, colonnes alignees a gauche, au centre ou a droite) et <b>\matrix{... &amp; ... \cr ...}</b>, accents <b>\hat</b>, <b>\bar</b>, <b>\vec</b>, <b>\tilde</b>, <b>\dot</b>..., lettres grecques et symboles usuels, polices <b>\mathbf</b>, <b>\mathrm</b>, <b>\mathit</b>, <b>\mathcal</b> (lettres de script, capitales et minuscules, dans une police de script comme Segoe UI Symbol), <b>\mathsf</b>, <b>\mathtt</b>, et espaces <b>\,</b>, <b>\:</b>, <b>\;</b>, <b>\!</b>, <b>\quad</b>. Le texte hors mathematiques est compose dans la meme police serif, avec <b>\textbf</b> et <b>\textit</b>. La boite des mathematiques a une marge d'un dixieme de cadratin de chaque cote. Avec l&apos;alignement <b>&apos;baseline&apos;</b>, le bas de la boite est sur le point d&apos;ancrage. Une chaine que l&apos;interpreteur ne sait pas lire (une commande inconnue comme <b>\mathbb</b>, un environnement autre que array comme <b>pmatrix</b>, une commande hors mathematiques, un dollar ou une accolade non equilibre) est dessinee telle quelle. Les legendes et les etiquettes de graduation (TickLabelInterpreter 'latex') composent leurs mathematiques de la meme facon. Exportees en SVG ou PDF, les mathematiques restent vectorielles : les glyphes sont des textes, les barres et les signes des formes pleines ; dans un PDF, les lettres grecques et les symboles mathematiques utilisent la police Symbol, et un caractere absent de la police du texte et de la police Symbol est dessine par le contour plein de son glyphe, pris dans une police installee sur le systeme.</p>
     <p
     >listes des caractères spéciaux pris en charge par l&apos;interpréteur &apos;tex&apos; :</p>
     <p>Exposant : ^{ } &apos;texte^{exposant}&apos;
@@ -80,7 +83,7 @@
       </tr>
       <tr>
         <th>\sim</th>
-        <th>~</th>
+        <th>∼</th>
       </tr>
       <tr>
         <th>\angle</th>
@@ -96,7 +99,7 @@
       </tr>
       <tr>
         <th>\ast</th>
-        <th>*</th>
+        <th>∗</th>
       </tr>
       <tr>
         <th>\chi</th>
@@ -212,8 +215,7 @@
       </tr>
       <tr>
         <th>\rightarrow</th>
-        <th>-&gt;
-        </th>
+        <th>→</th>
       </tr>
       <tr>
         <th>\kappa</th>
@@ -241,7 +243,7 @@
       </tr>
       <tr>
         <th>\mu</th>
-        <th>µ</th>
+        <th>μ</th>
       </tr>
       <tr>
         <th>\Psi</th>
@@ -249,7 +251,7 @@
       </tr>
       <tr>
         <th>\circ</th>
-        <th>º</th>
+        <th>°</th>
       </tr>
       <tr>
         <th>\nu</th>
@@ -293,7 +295,7 @@
       </tr>
       <tr>
         <th>\ni</th>
-        <th>∍</th>
+        <th>∋</th>
       </tr>
       <tr>
         <th>\partial</th>
@@ -369,7 +371,7 @@
       </tr>
       <tr>
         <th>\oslash</th>
-        <th>∅</th>
+        <th>⊘</th>
       </tr>
       <tr>
         <th>\cap</th>
@@ -405,7 +407,7 @@
       </tr>
       <tr>
         <th>\o</th>
-        <th>ο</th>
+        <th>ø</th>
       </tr>
       <tr>
         <th>\rfloor</th>
@@ -425,7 +427,7 @@
       </tr>
       <tr>
         <th>\times</th>
-        <th>x</th>
+        <th>×</th>
       </tr>
       <tr>
         <th>\ldots</th>
@@ -441,7 +443,7 @@
       </tr>
       <tr>
         <th>\prime</th>
-        <th>´</th>
+        <th>′</th>
       </tr>
       <tr>
         <th>\wedge</th>
@@ -461,7 +463,7 @@
       </tr>
       <tr>
         <th>\rangle</th>
-        <th>〉</th>
+        <th>⟩</th>
       </tr>
       <tr>
         <th>\mid</th>
@@ -473,7 +475,7 @@
       </tr>
       <tr>
         <th>\langle</th>
-        <th>〈</th>
+        <th>⟨</th>
       </tr>
       <tr>
         <th>\copyright</th>

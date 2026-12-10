@@ -95,7 +95,7 @@
       <tr>
         <td><b>FontName</b></td>
         <td>updates rendered output on the next graphics refresh.</td>
-        <td>Type: text scalar or character row vector. Supported values: a system font name or 'FixedWidth'.</td>
+        <td>Type: text scalar or character row vector. Supported values: a system font name or 'FixedWidth'. 'FixedWidth' draws with the monospace face of the system (Consolas on Windows), or with the font FixedWidthFontName of the root names when it is changed; 'Courier' draws with Courier New; the bitmap fonts 'Fixedsys' and 'Terminal' draw with the default face.</td>
       </tr>
       <tr>
         <td><b>FontSize</b></td>
@@ -140,7 +140,7 @@
       <tr>
         <td><b>Interpreter</b></td>
         <td>'tex' (default): ^ and _ raise and lower the next character or {group}, \name gives a symbol, a bare brace only groups and is not drawn, \{ and \} draw a brace. 'none' draws the text as is.</td>
-        <td>Type: text scalar or character row vector. Supported values: 'tex', 'latex', 'none'. 'latex' currently falls back to the 'tex' pipeline (a full LaTeX math layout engine is not yet implemented).</td>
+        <td>Type: text scalar or character row vector. Supported values: 'tex', 'latex', 'none'. 'latex' sets the math between $...$ or $$...$$ with the rules of TeX; a string it cannot read is drawn as it is.</td>
       </tr>
       <tr>
         <td><b>Interruptible</b></td>
@@ -215,7 +215,7 @@
       <tr>
         <td><b>Units</b></td>
         <td>recomputes geometry, limits, or layout.</td>
-        <td>Type: text scalar or character row vector. Supported values: 'pixels', 'normalized', 'inches', 'centimeters', 'points', 'characters', 'data'.</td>
+        <td>Type: text scalar or character row vector. Supported values: 'pixels', 'normalized', 'inches', 'centimeters', 'points', 'characters', 'data'. The units other than 'data' count from the box of the axes as drawn: the Position box, unless a fixed aspect ratio, a perspective or a manual view angle keeps the box off its sides.</td>
       </tr>
       <tr>
         <td><b>UserData</b></td>
@@ -225,7 +225,7 @@
       <tr>
         <td><b>VerticalAlignment</b></td>
         <td>recomputes geometry, limits, or layout.</td>
-        <td>Type: text scalar or character row vector. Supported values: 'left', 'center', 'right'.</td>
+        <td>Type: text scalar or character row vector. Supported values: 'middle' (default), 'top', 'cap', 'baseline', 'bottom'. A plain text puts its baseline ('baseline') or the top of its capitals ('cap') on the anchor; a marked-up text ('tex' with markup, 'latex') is placed by its box, 'baseline' as 'bottom' and 'cap' as 'top'.</td>
       </tr>
       <tr>
         <td><b>Visible</b></td>

@@ -41,7 +41,7 @@
     <p>
       <b>title(&apos;text&apos;)</b> ajoute un titre aux axes actuels.</p>
     <p>La propriété<b>Visible</b> est héritée du parent si elle n&apos;est pas explicitement définie.          </p>
-    <p>Dans une vue 3D, le titre se place au-dessus de la boîte de tracé comme en 2D, quelle que soit la caméra. Sa <b>Position</b> en unités de données se trouve dans le plan qui passe par <b>CameraTarget</b> face à la vue ; dans les autres unités, elle donne la même place qu'en 2D.</p>
+    <p>Dans une vue 3D, le titre est centre au-dessus de la boite telle qu'elle est dessinee, dans les deux projections : il suit la boite quand l'angle de vue, la cible ou la position de la camera la deplacent, meme hors de la figure. Sa <b>Position</b> en unites de donnees est relue la ou il est dessine, a mi-profondeur de la boite ; dans les autres unites, elle donne la meme place qu'en 2D.</p>
   </description>
   <used_function />
   <bibliography />

@@ -11,11 +11,14 @@
 #include "RenderWeb.hpp"
 #include "RenderWebMarkerGeometry.hpp"
 #include "characters_encoding.hpp"
+#include "FontMetrics.hpp"
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
+#include <map>
 #include <sstream>
 #include <vector>
 #define STBI_ONLY_PNG
@@ -352,21 +355,127 @@ namespace {
         output << "] 0 d\n";
     }
     //=============================================================================
-    std::string
-    pdfEscape(const std::string& utf8)
+    // Byte of a character in the WinAnsi encoding of the standard fonts, -1 when it has none.
+    int
+    winAnsiCode(wchar_t character)
     {
-        std::string output;
-        for (wchar_t character : utf8_to_wstring(utf8)) {
-            if (character == L'(' || character == L')' || character == L'\\') {
-                output += '\\';
-                output += static_cast<char>(character);
-            } else if (character >= 32 && character < 256) {
-                output += static_cast<char>(character);
-            } else {
-                output += '?';
+        if ((character >= 32 && character < 127) || (character >= 160 && character < 256)) {
+            return static_cast<int>(character);
+        }
+        static const std::map<wchar_t, int> extra
+            = { { 0x20AC, 0x80 }, { 0x201A, 0x82 }, { 0x0192, 0x83 }, { 0x201E, 0x84 },
+                  { 0x2026, 0x85 }, { 0x2020, 0x86 }, { 0x2021, 0x87 }, { 0x02C6, 0x88 },
+                  { 0x2030, 0x89 }, { 0x0160, 0x8A }, { 0x2039, 0x8B }, { 0x0152, 0x8C },
+                  { 0x017D, 0x8E }, { 0x2018, 0x91 }, { 0x2019, 0x92 }, { 0x201C, 0x93 },
+                  { 0x201D, 0x94 }, { 0x2022, 0x95 }, { 0x2013, 0x96 }, { 0x2014, 0x97 },
+                  { 0x02DC, 0x98 }, { 0x2122, 0x99 }, { 0x0161, 0x9A }, { 0x203A, 0x9B },
+                  { 0x0153, 0x9C }, { 0x017E, 0x9E }, { 0x0178, 0x9F } };
+        auto found = extra.find(character);
+        return found == extra.end() ? -1 : found->second;
+    }
+    //=============================================================================
+    // Byte of a character in the standard Symbol font (Greek letters, operators, relations,
+    // arrows), -1 when it has none.
+    int
+    symbolCode(wchar_t character)
+    {
+        // Greek letters in the order of the Symbol font: A to Z, then a to z
+        static const wchar_t upper[] = L"\u0391\u0392\u03A7\u0394\u0395\u03A6\u0393\u0397\u0399"
+                                       L"\u03D1\u039A\u039B\u039C\u039D\u039F\u03A0\u0398"
+                                       L"\u03A1\u03A3\u03A4\u03A5\u03C2\u03A9\u039E\u03A8"
+                                       L"\u0396";
+        static const wchar_t lower[] = L"\u03B1\u03B2\u03C7\u03B4\u03B5\u03C6\u03B3\u03B7\u03B9"
+                                       L"\u03D5\u03BA\u03BB\u03BC\u03BD\u03BF\u03C0\u03B8"
+                                       L"\u03C1\u03C3\u03C4\u03C5\u03D6\u03C9\u03BE\u03C8"
+                                       L"\u03B6";
+        for (int k = 0; k < 26; ++k) {
+            if (character == upper[k]) {
+                return 0x41 + k;
+            }
+            if (character == lower[k]) {
+                return 0x61 + k;
             }
         }
-        return output;
+        static const std::map<wchar_t, int> symbols
+            = { { 0x03F5, 0x65 }, { 0x2200, 0x22 }, { 0x2203, 0x24 }, { 0x220B, 0x27 },
+                  { 0x2217, 0x2A }, { 0x2212, 0x2D }, { 0x2245, 0x40 }, { 0x2234, 0x5C },
+                  { 0x22A5, 0x5E }, { 0x2223, 0x7C }, { 0x223C, 0x7E }, { 0x03D2, 0xA1 },
+                  { 0x2032, 0xA2 }, { 0x2264, 0xA3 }, { 0x2044, 0xA4 }, { 0x221E, 0xA5 },
+                  { 0x2663, 0xA7 }, { 0x2666, 0xA8 }, { 0x2665, 0xA9 }, { 0x2660, 0xAA },
+                  { 0x2194, 0xAB }, { 0x2190, 0xAC }, { 0x2191, 0xAD }, { 0x2192, 0xAE },
+                  { 0x2193, 0xAF }, { 0x2033, 0xB2 }, { 0x2265, 0xB3 }, { 0x221D, 0xB5 },
+                  { 0x2202, 0xB6 }, { 0x2260, 0xB9 }, { 0x2261, 0xBA }, { 0x2248, 0xBB },
+                  { 0x21B5, 0xBF }, { 0x2135, 0xC0 }, { 0x2111, 0xC1 }, { 0x211C, 0xC2 },
+                  { 0x2118, 0xC3 }, { 0x2297, 0xC4 }, { 0x2295, 0xC5 }, { 0x2205, 0xC6 },
+                  { 0x2229, 0xC7 }, { 0x222A, 0xC8 }, { 0x2283, 0xC9 }, { 0x2287, 0xCA },
+                  { 0x2284, 0xCB }, { 0x2282, 0xCC }, { 0x2286, 0xCD }, { 0x2208, 0xCE },
+                  { 0x2209, 0xCF }, { 0x2220, 0xD0 }, { 0x2207, 0xD1 }, { 0x220F, 0xD5 },
+                  { 0x221A, 0xD6 }, { 0x22C5, 0xD7 }, { 0x2227, 0xD9 }, { 0x2228, 0xDA },
+                  { 0x21D4, 0xDB }, { 0x21D0, 0xDC }, { 0x21D1, 0xDD }, { 0x21D2, 0xDE },
+                  { 0x21D3, 0xDF }, { 0x25CA, 0xE0 }, { 0x2329, 0xE1 }, { 0x27E8, 0xE1 },
+                  { 0x2211, 0xE5 }, { 0x232A, 0xF1 }, { 0x27E9, 0xF1 }, { 0x222B, 0xF2 } };
+        auto found = symbols.find(character);
+        return found == symbols.end() ? -1 : found->second;
+    }
+    //=============================================================================
+    // Slant of an oblique font: tan(12 degrees).
+    constexpr double ITALIC_SLANT = 0.2126;
+    //=============================================================================
+    // A piece of a text drawn with one font: the text font, or the Symbol font.
+    struct PdfTextRun
+    {
+        bool symbol = false;
+        std::string bytes;
+    };
+    //=============================================================================
+    void
+    appendPdfByte(std::string& output, int code)
+    {
+        if (code == '(' || code == ')' || code == '\\') {
+            output += '\\';
+            output += static_cast<char>(code);
+        } else if (code >= 128) {
+            // octal escape keeps the content stream plain ASCII
+            char escaped[5];
+            std::snprintf(escaped, sizeof(escaped), "\\%03o", code);
+            output += escaped;
+        } else {
+            output += static_cast<char>(code);
+        }
+    }
+    //=============================================================================
+    // Runs of a text: what the text font has, what the Symbol font has; '?' for the rest.
+    std::vector<PdfTextRun>
+    pdfTextRuns(const std::string& utf8)
+    {
+        std::vector<PdfTextRun> runs;
+        for (wchar_t character : utf8_to_wstring(utf8)) {
+            int code = winAnsiCode(character);
+            bool symbol = false;
+            if (code < 0) {
+                code = symbolCode(character);
+                symbol = code >= 0;
+            }
+            if (code < 0) {
+                code = '?';
+            }
+            if (runs.empty() || runs.back().symbol != symbol) {
+                runs.push_back({ symbol, std::string() });
+            }
+            appendPdfByte(runs.back().bytes, code);
+        }
+        return runs;
+    }
+    //=============================================================================
+    size_t
+    pdfFontIndex(PdfScene& scene, const std::string& name)
+    {
+        auto found = std::find(scene.fonts.begin(), scene.fonts.end(), name);
+        if (found != scene.fonts.end()) {
+            return static_cast<size_t>(found - scene.fonts.begin()) + 1;
+        }
+        scene.fonts.push_back(name);
+        return scene.fonts.size();
     }
     //=============================================================================
     size_t
@@ -378,19 +487,15 @@ namespace {
         if (primitive.fontFamily == "serif") {
             name = bold ? (italic ? "Times-BoldItalic" : "Times-Bold")
                         : (italic ? "Times-Italic" : "Times-Roman");
-        } else if (primitive.fontFamily == "monospace") {
+        } else if (primitive.fontFamily == "monospace"
+            || primitive.fontFamily.find("Courier") != std::string::npos) {
             name = bold ? (italic ? "Courier-BoldOblique" : "Courier-Bold")
                         : (italic ? "Courier-Oblique" : "Courier");
         } else {
             name = bold ? (italic ? "Helvetica-BoldOblique" : "Helvetica-Bold")
                         : (italic ? "Helvetica-Oblique" : "Helvetica");
         }
-        auto found = std::find(scene.fonts.begin(), scene.fonts.end(), name);
-        if (found != scene.fonts.end()) {
-            return static_cast<size_t>(found - scene.fonts.begin()) + 1;
-        }
-        scene.fonts.push_back(name);
-        return scene.fonts.size();
+        return pdfFontIndex(scene, name);
     }
     //=============================================================================
     bool
@@ -582,24 +687,126 @@ namespace {
     }
     //=============================================================================
     void
+    appendPdfGlyphOutline(std::ostringstream& output,
+        const std::vector<FontMetrics::GlyphOutlineStep>& outline, double size, double c, double s,
+        double x, double y)
+    {
+        if (outline.empty()) {
+            return;
+        }
+        output << "q " << c << " " << s << " " << -s << " " << c << " " << x << " " << y << " cm\n";
+        double penX = 0.;
+        double penY = 0.;
+        for (const FontMetrics::GlyphOutlineStep& step : outline) {
+            const double px = step.x * size;
+            const double py = step.y * size;
+            if (step.op == 'M') {
+                output << px << " " << py << " m\n";
+            } else if (step.op == 'L') {
+                output << px << " " << py << " l\n";
+            } else if (step.op == 'Q') {
+                // the quadratic curve of the font as the cubic one of the page
+                const double qx = step.cx * size;
+                const double qy = step.cy * size;
+                output << penX + 2. / 3. * (qx - penX) << " " << penY + 2. / 3. * (qy - penY) << " "
+                       << px + 2. / 3. * (qx - px) << " " << py + 2. / 3. * (qy - py) << " " << px
+                       << " " << py << " c\n";
+            } else {
+                output << step.cx * size << " " << step.cy * size << " " << step.cx1 * size << " "
+                       << step.cy1 * size << " " << px << " " << py << " c\n";
+            }
+            penX = px;
+            penY = py;
+        }
+        output << "f Q\n";
+    }
+    //=============================================================================
+    // Pieces of a text: what the standard fonts draw, and each character they lack.
+    struct PdfTextPiece
+    {
+        std::wstring text;
+        bool missing = false;
+    };
+    //=============================================================================
+    std::vector<PdfTextPiece>
+    pdfTextPieces(const std::wstring& text)
+    {
+        std::vector<PdfTextPiece> pieces;
+        for (size_t i = 0; i < text.size();) {
+            const size_t start = i;
+            const char32_t character = FontMetrics::nextCodepoint(text, i);
+            const std::wstring piece = text.substr(start, i - start);
+            const bool missing = character > 0xFFFF
+                || (winAnsiCode(static_cast<wchar_t>(character)) < 0
+                    && symbolCode(static_cast<wchar_t>(character)) < 0);
+            if (missing || pieces.empty() || pieces.back().missing) {
+                pieces.push_back({ piece, missing });
+            } else {
+                pieces.back().text += piece;
+            }
+        }
+        return pieces;
+    }
+    //=============================================================================
+    void
     appendPdfText(PdfScene& scene, const WebDrawPrimitive& primitive)
     {
         if (primitive.text.empty()) {
             return;
         }
-        scene.content << pdfColor(parseCssColor(primitive.color), "rg") << "BT /F"
-                      << pdfFont(scene, primitive) << " " << primitive.size << " Tf\n";
-        const double x = primitive.x;
-        const double y = scene.height - primitive.y;
-        if (primitive.rotation != 0.0) {
-            const double radians = primitive.rotation * M_PI / 180.0;
-            scene.content << std::cos(radians) << " " << std::sin(radians) << " "
-                          << -std::sin(radians) << " " << std::cos(radians) << " " << x << " " << y
-                          << " Tm\n";
-        } else {
-            scene.content << "1 0 0 1 " << x << " " << y << " Tm\n";
+        const std::wstring text = utf8_to_wstring(primitive.text);
+        const std::wstring family = utf8_to_wstring(primitive.fontFamily);
+        scene.content << pdfColor(parseCssColor(primitive.color), "rg");
+        const double radians = primitive.rotation * M_PI / 180.0;
+        const double c = std::cos(radians);
+        const double s = std::sin(radians);
+        // the anchor of a centered or right aligned text: back by part of its width
+        double shift = 0.;
+        if (primitive.align == "center" || primitive.align == "right") {
+            const double width = FontMetrics::textWidthPixels(
+                text, family, primitive.size, primitive.fontBold, primitive.fontItalic);
+            shift = primitive.align == "center" ? -width / 2. : -width;
         }
-        scene.content << "(" << pdfEscape(primitive.text) << ") Tj ET\n";
+        // a character the standard fonts lack is the outline of its glyph, the text
+        // around it goes on after its advance
+        const std::vector<PdfTextPiece> pieces = pdfTextPieces(text);
+        double pen = 0.;
+        for (const PdfTextPiece& piece : pieces) {
+            const double x = primitive.x + (shift + pen) * c;
+            const double y = scene.height - primitive.y + (shift + pen) * s;
+            if (piece.missing) {
+                std::vector<FontMetrics::GlyphOutlineStep> outline;
+                double advance = 0.;
+                size_t first = 0;
+                if (FontMetrics::glyphOutline(FontMetrics::nextCodepoint(piece.text, first), family,
+                        primitive.fontBold, primitive.fontItalic, outline, advance)) {
+                    appendPdfGlyphOutline(scene.content, outline, primitive.size, c, s, x, y);
+                    pen += advance * primitive.size;
+                    continue;
+                }
+            }
+            const std::vector<PdfTextRun> runs = pdfTextRuns(wstring_to_utf8(piece.text));
+            // the Symbol font has no italic: an italic Greek letter is slanted
+            const bool slanted = primitive.fontItalic
+                && std::all_of(
+                    runs.begin(), runs.end(), [](const PdfTextRun& run) { return run.symbol; });
+            const double slant = slanted ? ITALIC_SLANT : 0.;
+            scene.content << "BT\n"
+                          << c << " " << s << " " << slant * c - s << " " << slant * s + c << " "
+                          << x << " " << y << " Tm\n";
+            // each run goes on from where the one before ends
+            for (const PdfTextRun& run : runs) {
+                const size_t font
+                    = run.symbol ? pdfFontIndex(scene, "Symbol") : pdfFont(scene, primitive);
+                scene.content << "/F" << font << " " << primitive.size << " Tf (" << run.bytes
+                              << ") Tj\n";
+            }
+            scene.content << "ET\n";
+            if (pieces.size() > 1) {
+                pen += FontMetrics::textWidthPixels(
+                    piece.text, family, primitive.size, primitive.fontBold, primitive.fontItalic);
+            }
+        }
     }
     //=============================================================================
     PdfScene
@@ -662,8 +869,10 @@ namespace {
             << content << "endstream\nendobj\n";
         for (size_t index = 0; index < scene.fonts.size(); ++index) {
             beginObject(firstFont + index);
+            // the Symbol font keeps its own encoding
             pdf << "<< /Type /Font /Subtype /Type1 /BaseFont /" << scene.fonts[index]
-                << " /Encoding /WinAnsiEncoding >>\nendobj\n";
+                << (scene.fonts[index] == "Symbol" ? "" : " /Encoding /WinAnsiEncoding")
+                << " >>\nendobj\n";
         }
         for (size_t index = 0; index < scene.images.size(); ++index) {
             beginObject(firstImage + index);

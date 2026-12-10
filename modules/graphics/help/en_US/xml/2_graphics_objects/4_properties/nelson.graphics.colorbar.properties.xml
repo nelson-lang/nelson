@@ -99,8 +99,8 @@
       </tr>
       <tr>
         <td><b>TickLabelInterpreter</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
-        <td>Type: text scalar, string array, or cell array of text. Supported values: empty text or labels matching the related ticks, categories, variables, lines, or displayed values.</td>
+        <td>interpreter of the tick labels: 'tex' (default) reads TeX markup; 'latex' sets each label as math in a serif font (a label that does not read is shown as text); 'none' shows the labels as they are. The Label and the title of the colorbar follow their own Interpreter.</td>
+        <td>Type: text scalar. Supported values: 'tex', 'latex', 'none'.</td>
       </tr>
       <tr>
         <td><b>TickLabels</b></td>

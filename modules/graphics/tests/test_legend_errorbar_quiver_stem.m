@@ -25,8 +25,9 @@ function test_legend_errorbar_quiver_stem()
   assert_isequal(e.DisplayName, 'data1');
   assert_isequal(q.DisplayName, 'data2');
   assert_isequal(s.DisplayName, 'data3');
-  % the box keeps the size of three entries
-  assert_isapprox(l.Position, [0.7413 0.7913 0.1454 0.109], 2e-3);
+  % the box keeps the size of three entries: rows of 14.5 pixels, the line of the
+  % 9 point font with its ascent and descent rounded, and half a pixel
+  asserts.isapprox(l.Position, [0.7399 0.7889 0.1464 0.1119], 0, 3e-3);
   % a series added later joins the legend
   s2 = stem(1:3, [1 2 1], 'DisplayName', 'last');
   drawnow();

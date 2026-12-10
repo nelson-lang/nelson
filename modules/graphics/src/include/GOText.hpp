@@ -26,6 +26,7 @@ private:
     // still resolved at layout time) and the paint path lays out true raised /
     // lowered runs. Otherwise 'text' holds the ready-to-draw string.
     bool texScript = false;
+    bool latexScript = false;
     bool stateInitialized = false;
     // The user got this title or label from its axes.
     bool reachedByUser = false;
@@ -73,6 +74,10 @@ public:
     getLimits() override;
     int
     getTextHeightInPixels();
+    // Height a line of the text takes in the axes layout: the box of a math layout, or the
+    // line height.
+    double
+    getLineBlockHeightInPixels();
     // Font and string of a text painted as one plain line; false for any richer layout.
     bool
     plainPaint(FontSpec& font, std::wstring& string);

@@ -31,6 +31,10 @@ public:
         double padBottom = 1.75;
         double iconWidth = 40.0;
         double rowPitch = 14.0;
+        // pitch of each row and its top below the first one: a marked-up label makes its
+        // row as high as its text
+        std::vector<double> rowPitches;
+        std::vector<double> rowTops;
         double titleBand = 0.0;
         double titleWidth = 0.0;
         double maxTextWidth = 0.0;

@@ -231,6 +231,11 @@ createColorBar(int64 peerHandle, const std::wstring& location, const ArrayOfVect
     appendChildHandle(holder, colorBarHandle);
     colorBar->createLayoutOptions(colorBarHandle, L"");
     colorBar->setPeerAxesHandle(peerHandle);
+    GOGObjectsProperty* peerColorBar = dynamic_cast<GOGObjectsProperty*>(
+        peer->findProperty(GO_COLORBAR_PROPERTY_NAME_STR, false));
+    if (peerColorBar) {
+        peerColorBar->data({ colorBarHandle });
+    }
 
     if (!location.empty()) {
         colorBar->findProperty(GO_LOCATION_PROPERTY_NAME_STR)

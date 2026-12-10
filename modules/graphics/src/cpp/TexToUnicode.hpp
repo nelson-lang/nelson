@@ -20,28 +20,62 @@ texToUnicode(const wstringVector& strs);
 std::wstring
 texToUnicode(const std::wstring& str);
 //=============================================================================
-// A single run of TeX text at one vertical level. level is cumulative:
-// 0 = baseline, +N = N superscripts deep, -N = N subscripts deep (nested
-// groups such as e^{-x^2} raise the inner x^2 one level further). Used by the
-// paint path to lay out true raised/lowered runs instead of approximating them
-// with Unicode glyphs.
+// Class of a run in the math spacing of TeX: binary operators, relations, \int and \ldots
+// get space around them, and a space character is its own atom.
+enum class TexAtomClass
+{
+    Ord,
+    Op,
+    Bin,
+    Rel,
+    Inner,
+    Space
+};
+//=============================================================================
+// A run of TeX text: one atom at one vertical level, with the style its modifiers give it.
+// level is cumulative: 0 = baseline, +N = N superscripts deep, -N = N subscripts deep.
+// bold and italic are -1 to keep the font of the text, 0 to turn them off, 1 to turn them
+// on; fontSize is in points, 0 to keep the size of the text. spaceBefore is the math space
+// before the run, in eighteenths of an em.
+// list is the math list of the run (0 for the main one, one per super or subscript), with its
+// parent list and, for the second script of an atom, the list of the first one it stacks
+// with. limits is +1 or -1 in the super or subscript of an operator, which go further up or
+// down; stackedSubscript marks a subscript under the superscript of its atom, which goes
+// further down. advanceEm, when not 0, is the advance of a symbol in em, its glyph centered
+// in it (\int keeps room for its limits).
 struct TexRun
 {
     std::wstring text;
     int level = 0;
+    TexAtomClass atomClass = TexAtomClass::Ord;
+    int bold = -1;
+    int italic = -1;
+    std::wstring fontName;
+    double fontSize = 0.;
+    bool hasColor = false;
+    double color[3] = { 0., 0., 0. };
+    int spaceBefore = 0;
+    int list = 0;
+    int parentList = -1;
+    int stackList = -1;
+    int limits = 0;
+    double advanceEm = 0.;
+    bool stackedSubscript = false;
 };
+
 //=============================================================================
-// True when the string contains a TeX super/subscript marker (^ or _) that is
-// followed by content (so an actual run would be produced). Lets the paint path
-// take the run-layout branch only when there is something to lay out.
+// True when the string holds TeX markup: a backslash, a brace, ^ or _.
 bool
-texHasScript(const std::wstring& str);
+texIsMarkup(const std::wstring& str);
 //=============================================================================
-// Parse a TeX string into left-to-right runs. Greek letters and symbols are
-// replaced first (as texToUnicode does), then ^ / _ are split into runs:
-// both braced forms (^{...}, _{...}) and the bare single-character forms
-// (^c, _c). Unlike texToUnicode, ^ / _ are NOT converted to Unicode
-// super/subscript glyphs here; the caller renders each run at its own font.
+// Parses a TeX string into left-to-right runs: symbols, \bf \it \sl \rm, \fontname{},
+// \fontsize{}, \color{} and \color[rgb]{}, groups, ^ and _. False when the interpreter
+// cannot read it (an unknown command, an unbalanced brace, a lone backslash): the reference
+// then draws the string as it is.
+bool
+texParseRuns(const std::wstring& str, std::vector<TexRun>& runs);
+//=============================================================================
+// The runs of a TeX string, or one run with the string as it is when it cannot be read.
 std::vector<TexRun>
 texToRuns(const std::wstring& str);
 //=============================================================================

@@ -171,6 +171,9 @@ paeth = "paeth"
 Paeth = "Paeth"
 flate = "flate"
 Flate = "Flate"
+# LaTeX math commands
+oint = "oint"
+hom = "hom"
 serie = "serie"
 # French words in help generators and example galleries
 commandes = "commandes"

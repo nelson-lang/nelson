@@ -99,8 +99,8 @@
       </tr>
       <tr>
         <td><b>TickLabelInterpreter</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
-        <td>Type: text scalar, string array, or cell array of text. Valeurs prises en charge: texte vide ou étiquettes correspondant aux graduations, catégories, variables, lignes ou valeurs affichées.</td>
+        <td>interpreteur des etiquettes de graduation : 'tex' (par defaut) lit le balisage TeX ; 'latex' compose chaque etiquette en mathematiques dans une police serif (une etiquette illisible est affichee en texte) ; 'none' affiche les etiquettes telles quelles. Le Label et le titre de la barre de couleurs suivent leur propre Interpreter.</td>
+        <td>Type: texte scalaire. Valeurs prises en charge: 'tex', 'latex', 'none'.</td>
       </tr>
       <tr>
         <td><b>TickLabels</b></td>

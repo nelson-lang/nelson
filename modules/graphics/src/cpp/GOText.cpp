@@ -46,6 +46,7 @@
 #include "GOBusyActionProperty.hpp"
 #include "GOCommonProperties.hpp"
 #include "GOTexLayout.hpp"
+#include "LatexMathLayout.hpp"
 #include "RenderHelpers.hpp"
 #include "GOSurfaceScale.hpp"
 #include "UnitsConversionHelpers.hpp"
@@ -289,27 +290,17 @@ namespace {
         return 1.0;
     }
     //=============================================================================
-    // The 'latex' interpreter has no full math layout engine yet and falls back to
-    // the 'tex' pipeline. Strip one pair of surrounding inline-math delimiters ($...$
-    // or $$...$$) so the symbols and scripts render instead of the dollar signs.
-    // See docs/design/latex_math_interpreter.md.
-    static std::wstring
-    stripLatexMathDelimiters(const std::wstring& raw)
+    // Layout of a marked-up string: the math layout of the 'latex' interpreter, or the runs
+    // of the 'tex' one.
+    static TexBlockLayout
+    markupBlockLayout(const std::wstring& text, bool latex, const FontSpec& font)
     {
-        std::wstring s = raw;
-        auto trimPair = [](std::wstring& v, const std::wstring& delim) {
-            const size_t d = delim.size();
-            if (v.size() >= 2 * d && v.compare(0, d, delim) == 0
-                && v.compare(v.size() - d, d, delim) == 0) {
-                v = v.substr(d, v.size() - 2 * d);
-                return true;
-            }
-            return false;
-        };
-        if (!trimPair(s, L"$$")) {
-            trimPair(s, L"$");
+        if (latex) {
+            TexBlockLayout layout;
+            buildLatexBlockLayout(text, font, layout);
+            return layout;
         }
-        return s;
+        return buildTexBlockLayout(texToRuns(text), font);
     }
     //=============================================================================
     // A label, the title or the subtitle of the axes.
@@ -354,7 +345,7 @@ static void
 convertLabelFontSizeFromAxesUnits(GOText* text, bool stateInitialized);
 //=============================================================================
 static double
-baselineAnchorDrop(GraphicsObject* text, const FontSpec& font);
+baselineAnchorDrop(GraphicsObject* text, const FontSpec& font, bool markup);
 //=============================================================================
 std::wstring
 GOText::getType()
@@ -413,13 +404,16 @@ GOText::getVisibleFieldnames()
     };
 }
 //=============================================================================
+// A marked-up text ('tex' with markup, 'latex') is placed by its box: 'cap' puts its top on
+// the anchor, as 'top' does.
 static void
 textAlignmentFlags(GraphicsObject* go, RenderInterface::AlignmentFlag& xalign,
-    RenderInterface::AlignmentFlag& yalign)
+    RenderInterface::AlignmentFlag& yalign, bool markup)
 {
     GOAlignVertProperty* hv = static_cast<GOAlignVertProperty*>(
         go->findProperty(GO_VERTICAL_ALIGNMENT_PROPERTY_NAME_STR));
-    if (hv->isEqual(GO_PROPERTY_VALUE_TOP_STR)) {
+    if (hv->isEqual(GO_PROPERTY_VALUE_TOP_STR)
+        || (markup && hv->isEqual(GO_PROPERTY_VALUE_CAP_STR))) {
         yalign = RenderInterface::Max;
     } else if (hv->isEqual(GO_PROPERTY_VALUE_MIDDLE_STR)) {
         yalign = RenderInterface::Mean;
@@ -718,27 +712,19 @@ GOText::computeExtent()
         return none;
     }
     RenderInterface::AlignmentFlag xalign, yalign;
-    textAlignmentFlags(this, xalign, yalign);
+    textAlignmentFlags(this, xalign, yalign, texScript);
     {
-        const double drop = baselineAnchorDrop(this, textPaintFont(fnt, axisTitleText(this)));
+        const double drop
+            = baselineAnchorDrop(this, textPaintFont(fnt, axisTitleText(this)), texScript);
         const double angle = findScalarDoubleProperty(GO_ROTATION_PROPERTY_NAME_STR) * M_PI / 180.0;
         x += drop * std::sin(angle);
         y -= drop * std::cos(angle);
     }
-    int measuredWidth = 0;
-    int measuredHeight = 0;
-    int measuredX = 0;
-    int measuredY = 0;
     const FontSpec paintFont = textPaintFont(fnt, axisTitleText(this));
-    measureBox(gc, paintFont, xalign, yalign, measuredWidth, measuredHeight, measuredX, measuredY,
-        nullptr);
-    double boxWidth = measuredWidth;
-    double boxHeight = measuredHeight;
-    double xoffset = measuredX;
-    double yoffset = measuredY;
+    double boxWidth = 0.;
+    double boxHeight = 0.;
     if (!texScript) {
         // the box of a plain text spans its laid out advance and whole line heights
-        boxWidth = 0.;
         size_t lineCount = 0;
         size_t from = 0;
         while (from <= text.size()) {
@@ -749,13 +735,18 @@ GOText::computeExtent()
             from = end + 1;
         }
         boxHeight = static_cast<double>(lineCount) * goLayoutLineHeight(paintFont);
-        xoffset = xalign == RenderInterface::Mean ? -boxWidth / 2.
-            : xalign == RenderInterface::Max      ? -boxWidth
-                                                  : 0.;
-        yoffset = yalign == RenderInterface::Mean ? -boxHeight / 2.
-            : yalign == RenderInterface::Max      ? -boxHeight
-                                                  : 0.;
+    } else {
+        // a marked-up text keeps the fractional advance of its runs
+        const TexBlockLayout blockLayout = markupBlockLayout(text, latexScript, paintFont);
+        boxWidth = blockLayout.totalWidth;
+        boxHeight = blockLayout.topAbove + blockLayout.botBelow;
     }
+    const double xoffset = xalign == RenderInterface::Mean ? -boxWidth / 2.
+        : xalign == RenderInterface::Max                   ? -boxWidth
+                                                           : 0.;
+    const double yoffset = yalign == RenderInterface::Mean ? -boxHeight / 2.
+        : yalign == RenderInterface::Max                   ? -boxHeight
+                                                           : 0.;
     // Corners of the (rotated) text box, then their bounding box.
     double rotation = findScalarDoubleProperty(GO_ROTATION_PROPERTY_NAME_STR);
     double c = cos(-rotation * M_PI / 180.0);
@@ -1026,12 +1017,20 @@ GOText::setLayoutBoxPosition(double widthShare, double gapAbove)
     position.resize(3, 0.);
     const std::wstring units = findStringProperty(GO_UNITS_PROPERTY_NAME_STR);
     if (units == GO_PROPERTY_VALUE_DATA_STR) {
-        std::vector<double> target(
-            axis->findVectorDoubleProperty(GO_CAMERA_TARGET_PROPERTY_NAME_STR));
-        target.resize(3, 0.);
+        // the title is read back where it is drawn, above the box as drawn, at the depth
+        // halfway between the near and far corners of the box once projected, which the
+        // perspective divide moves towards the near corner
+        const std::vector<double> drawn = axis->projectedBoxPixels(gc);
+        const std::vector<double>& frame = drawn.empty() ? box : drawn;
+        const double nearDepth = mapping.nearDepth();
+        const double farDepth = mapping.farDepth();
+        const double depth
+            = axis->stringCheck(GO_PROJECTION_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_PERSPECTIVE_STR)
+            ? 2. * nearDepth * farDepth / (nearDepth + farDepth)
+            : (nearDepth + farDepth) / 2.;
         GOAxisPixelMapping::Vec3 data { 0, 0, 0 };
-        if (!mapping.windowToData(box[0] + ox, box[1] + oy,
-                mapping.dataToWindow({ target[0], target[1], target[2] })[2], data)) {
+        if (!mapping.windowToData(
+                frame[0] + widthShare * frame[2], frame[1] + frame[3] + gapAbove, depth, data)) {
             return;
         }
         position = { data[0], data[1], data[2] };
@@ -1137,7 +1136,7 @@ GOText::measureBox(RenderInterface& gc, const FontSpec& paintFont,
         // Multi-run layout of true super/subscript runs. The background/edge box uses
         // the total block extent, like measureText's alignment model, so it hugs the
         // runs for every alignment.
-        TexBlockLayout blockLayout = buildTexBlockLayout(texToRuns(text), paintFont);
+        TexBlockLayout blockLayout = markupBlockLayout(text, latexScript, paintFont);
         remeasureTexBlockLayout(gc, blockLayout);
         width = static_cast<int>(std::lround(blockLayout.totalWidth));
         height = static_cast<int>(std::lround(blockLayout.topAbove + blockLayout.botBelow));
@@ -1176,6 +1175,20 @@ GOText::getTextHeightInPixels()
     // the line height the reference lays its axes decorations out with: rounded ascent and
     // rounded descent (20 pixels for a 13 point bold title, where their rounded sum is 19)
     return static_cast<int>(goLayoutLineHeight(fnt));
+}
+//=============================================================================
+double
+GOText::getLineBlockHeightInPixels()
+{
+    updateState();
+    if (latexScript) {
+        // the reference makes room for the whole box of a math layout
+        const std::vector<double> box = findVectorDoubleProperty(GO_BOUNDING_BOX_PROPERTY_NAME_STR);
+        if (box.size() >= 4 && box[3] > 0.) {
+            return box[3];
+        }
+    }
+    return static_cast<double>(getTextHeightInPixels());
 }
 //=============================================================================
 void
@@ -1275,6 +1288,16 @@ GOText::paintMe(RenderInterface& gc)
     if (stringCheck(GO_VISIBLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR)) {
         return;
     }
+    GOAxis* axis = getParentAxis();
+    bool isAxisTitle = axisTitleText(this);
+    const bool isAxisSubtitle
+        = axis && axisReferencesText(axis, GO_SUBTITLE_PROPERTY_NAME_STR, this);
+    const bool placedAboveBox3D = (isAxisTitle || isAxisSubtitle) && axis && !axis->is2D()
+        && isAuto(GO_POSITION_MODE_PROPERTY_NAME_STR);
+    // the box of a 3D view as drawn, measured while the axes projection is still set and
+    // before the anchor, the last point projected, which a 3D text keeps
+    const std::vector<double> projectedBox
+        = placedAboveBox3D ? axis->projectedBoxPixels(gc) : std::vector<double>();
     int pixelX = 0;
     int pixelY = 0;
     double exactX = 0.;
@@ -1282,19 +1305,17 @@ GOText::paintMe(RenderInterface& gc)
     if (!anchorPixels(gc, pixelX, pixelY, &exactX, &exactY)) {
         return;
     }
-    GOAxis* axis = getParentAxis();
     // a ruler label of a 3D view is drawn at its exact anchor, as its axes measured it
     const bool exactAnchor = axis && !axis->is2D() && axisLabelText(this);
     double x = exactAnchor ? exactX : pixelX;
     double y = exactAnchor ? exactY : pixelY;
-    bool isAxisTitle = axisTitleText(this);
     gc.setupDirectDraw();
     FontSpec paintFont = textPaintFont(fnt, isAxisTitle);
     double margin = pointsToPixels(findScalarDoubleProperty(GO_MARGIN_PROPERTY_NAME_STR));
     RenderInterface::AlignmentFlag xalign, yalign;
-    textAlignmentFlags(this, xalign, yalign);
+    textAlignmentFlags(this, xalign, yalign, texScript);
     {
-        const double drop = baselineAnchorDrop(this, paintFont);
+        const double drop = baselineAnchorDrop(this, paintFont, texScript);
         const double angle = findScalarDoubleProperty(GO_ROTATION_PROPERTY_NAME_STR) * M_PI / 180.0;
         x += static_cast<int>(std::lround(drop * std::sin(angle)));
         y -= static_cast<int>(std::lround(drop * std::cos(angle)));
@@ -1306,10 +1327,7 @@ GOText::paintMe(RenderInterface& gc)
     TexBlockLayout blockLayout;
     measureBox(gc, paintFont, xalign, yalign, textwidth, textheight, textxoffset, textyoffset,
         &blockLayout);
-    const bool isAxisSubtitle
-        = axis && axisReferencesText(axis, GO_SUBTITLE_PROPERTY_NAME_STR, this);
-    if ((isAxisTitle || isAxisSubtitle) && axis && !axis->is2D()
-        && isAuto(GO_POSITION_MODE_PROPERTY_NAME_STR)) {
+    if (placedAboveBox3D) {
         // The projected 3-D title may leave the frame when the camera is
         // orbited to a side view.  This is independent of the CSS size of an
         // inline figure: the shared renderer still paints in the figure's
@@ -1332,9 +1350,10 @@ GOText::paintMe(RenderInterface& gc)
         } else if (x < margin || x > static_cast<int>(gc.width()) - margin - textwidth) {
             x = margin;
         }
-        // A 3D title sits above the Position box of its axes whatever the camera, so it stays
-        // in place while the view pans or orbits.
-        std::vector<double> axesBox = axis->textFramePixels(gc);
+        // A 3D title sits above the box as drawn, centered on it: it follows the box as the
+        // view pans or zooms.
+        std::vector<double> axesBox
+            = projectedBox.empty() ? axis->textFramePixels(gc) : projectedBox;
         if (axesBox.size() >= 4 && std::isfinite(axesBox[0]) && std::isfinite(axesBox[1])
             && std::isfinite(axesBox[2]) && std::isfinite(axesBox[3])) {
             const int boxLeft = static_cast<int>(std::lround(axesBox[0]));
@@ -1348,7 +1367,9 @@ GOText::paintMe(RenderInterface& gc)
             }
             const double textBottom
                 = axesBox[1] + axesBox[3] + axis->titleGapAbovePlotBox(isAxisTitle);
-            y = std::min(maxY, static_cast<int>(std::lround(textBottom)));
+            // the title of a 3D view follows its box out of the frame, as a zoom pushes it
+            y = projectedBox.empty() ? std::min(maxY, static_cast<int>(std::lround(textBottom)))
+                                     : static_cast<int>(std::lround(textBottom));
         } else {
             y = maxY;
         }
@@ -1595,18 +1616,21 @@ GOText::updateState()
         GOTextInterpreterProperty* textInterpreter = static_cast<GOTextInterpreterProperty*>(
             findProperty(GO_INTERPRETER_PROPERTY_NAME_STR));
         texScript = false;
+        latexScript = false;
         const TEXT_INTERPRETER_FORMAT interpreter = textInterpreter->getAsEnum();
-        if (interpreter == TEXT_INTERPRETER_FORMAT::TEX_MARKUP
-            || interpreter == TEXT_INTERPRETER_FORMAT::LATEX_MARKUP) {
-            // 'latex' falls back to the 'tex' pipeline after stripping surrounding $...$
-            // delimiters.
-            const std::wstring raw = (interpreter == TEXT_INTERPRETER_FORMAT::LATEX_MARKUP)
-                ? stripLatexMathDelimiters(txt->data())
-                : txt->data();
-            // Lay out true raised/lowered runs only for single-line strings. A multi-line
-            // string keeps the Unicode-glyph approximation, since the run layout does not
-            // model line breaks.
-            if (texHasScript(raw) && raw.find(L'\n') == std::wstring::npos) {
+        if (interpreter == TEXT_INTERPRETER_FORMAT::LATEX_MARKUP) {
+            // LaTeX is set by the math layout; a string it cannot read is drawn as it is
+            text = txt->data();
+            if (text.find(L'\n') == std::wstring::npos && latexIsReadable(text)) {
+                texScript = true;
+                latexScript = true;
+            }
+        } else if (interpreter == TEXT_INTERPRETER_FORMAT::TEX_MARKUP) {
+            const std::wstring raw = txt->data();
+            // Lay out the runs of a single-line string. A multi-line string keeps the
+            // Unicode-glyph approximation, since the run layout does not model line breaks;
+            // a string the interpreter cannot read is drawn as it is.
+            if (texUsesRunLayout(raw)) {
                 texScript = true;
                 text = raw;
             } else {
@@ -1616,16 +1640,21 @@ GOText::updateState()
             text = txt->data();
         }
     }
-    int textWidth = 0;
-    int textHeight = 0;
+    double textWidth = 0.;
+    double textHeight = 0.;
     double descent = goFontDescent(fnt);
     if (texScript) {
-        TexBlockLayout layout = buildTexBlockLayout(texToRuns(text), fnt);
-        textWidth = static_cast<int>(std::lround(layout.totalWidth));
-        textHeight = static_cast<int>(std::lround(layout.topAbove + layout.botBelow));
+        // a marked-up string keeps the fractional advance of its runs
+        TexBlockLayout layout = markupBlockLayout(text, latexScript, fnt);
+        textWidth = layout.totalWidth;
+        textHeight = layout.topAbove + layout.botBelow;
         descent = layout.botBelow;
     } else {
-        measureGOText(text, fnt, textWidth, textHeight);
+        int width = 0;
+        int height = 0;
+        measureGOText(text, fnt, width, height);
+        textWidth = width;
+        textHeight = height;
     }
     // An empty string occupies nothing (Qt reported [0 -1 0 0] here).
     const bool emptyBox = text.empty() || textWidth <= 0;
@@ -1693,10 +1722,14 @@ convertLabelFontSizeFromAxesUnits(GOText* text, bool stateInitialized)
 }
 //=============================================================================
 // The text box is anchored by its bottom for the 'baseline' and 'cap' alignments: how far
-// down the anchor goes, in pixels, to put the baseline or the top of the capitals on it.
+// down the anchor goes, in pixels, to put the baseline or the top of the capitals on it. A
+// marked-up text has its bottom on the anchor for 'baseline', its top for 'cap'.
 static double
-baselineAnchorDrop(GraphicsObject* text, const FontSpec& font)
+baselineAnchorDrop(GraphicsObject* text, const FontSpec& font, bool markup)
 {
+    if (markup) {
+        return 0.;
+    }
     // capital height of the sans-serif faces, in em
     static const double CAP_HEIGHT_EM = 0.716;
     const std::wstring vertical = text->findStringProperty(GO_VERTICAL_ALIGNMENT_PROPERTY_NAME_STR);
