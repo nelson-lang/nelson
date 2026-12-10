@@ -213,3 +213,29 @@ assert_istrue(isgpuarray(C));
 assert_isequal(gather(C), single([11 12; 21 22]));
 assert_isequal(gather(bsxfun(@(a, b) a - b, gpuArray(single([1 2 3])), gpuArray(single([1; 1])))), single([0 1 2; 0 1 2]));
 %=============================================================================
+% large square factorizations run on the device or on the host, whichever this device measured faster:
+% the results stay single gpuArrays either way
+rng(11);
+H = single(rand(300) + 300 * eye(300));
+hb = single(rand(300, 2));
+A = gpuArray(H);
+b = gpuArray(hb);
+x = A \ b;
+assert_istrue(isgpuarray(x));
+assert_isequal(underlyingType(x), 'single');
+assert_istrue(norm(double(H) * double(gather(x)) - double(hb)) / norm(double(hb)) < 1e-5);
+y = b.' / A.';
+assert_istrue(isgpuarray(y));
+assert_istrue(norm(double(gather(y)) - double(gather(x)).') < 1e-4);
+z = linsolve(A, b);
+assert_istrue(norm(double(gather(z)) - double(gather(x))) < 1e-4);
+[L, U, P] = lu(A);
+assert_istrue(isgpuarray(L) && isgpuarray(U) && isgpuarray(P));
+assert_istrue(norm(double(gather(P * A - L * U)), 1) / norm(double(H), 1) < 1e-5);
+[L, U, p] = lu(A, 'vector');
+assert_isequal(size(p), [1 300]);
+assert_istrue(norm(double(gather(A(p, :) - L * U)), 1) / norm(double(H), 1) < 1e-5);
+Y = inv(A);
+assert_istrue(isgpuarray(Y));
+assert_istrue(norm(double(gather(Y * A)) - eye(300), 1) < 1e-4);
+%=============================================================================

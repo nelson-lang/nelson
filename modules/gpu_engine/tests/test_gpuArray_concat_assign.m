@@ -101,3 +101,13 @@ assert_isequal(gather(cat(3, ga, gb, ga)), cat(3, a, b, a));
 assert_isequal(gather(cat(1, ga, gb)), [a; b]);
 assert_isequal(gather(cat(2, ga, gb)), [a, b]);
 %=============================================================================
+% real and complex parts: the real ones are promoted
+c = complex(gpuArray(single([1; 2])));
+r = gpuArray(single([3; 4]));
+x = [c, r];
+assert_istrue(~isreal(x));
+assert_isequal(gather(x), complex(single([1 3; 2 4])));
+assert_isequal(gather([r; c]), complex(single([3; 4; 1; 2])));
+assert_isequal(gather(cat(3, r, c)), cat(3, complex(single([3; 4])), complex(single([1; 2]))));
+assert_isequal(gather([gpuArray(single([1 2])), gpuArray(single(1i))]), single([1 2 1i]));
+%=============================================================================

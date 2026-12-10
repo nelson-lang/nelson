@@ -56,36 +56,44 @@ assert_isequal(gather(gamma(gpuArray(single([0 -0 -Inf -2])))), single([Inf Inf 
 assert_isequal(gather(acsch(gpuArray(single([0 -0])))), single([Inf -Inf]));
 assert_isequal(gather(tanh(gpuArray(single([90 -90])))), single([1 -1]));
 %=============================================================================
-% real inputs outside the real domain give complex results
+% a real input gives a real result: outside the real domain the element is NaN, without
+% reading the device; the complex result is asked for with complex(x)
 r = gather(sqrt(gpuArray(single([-4 9]))));
-assert_isequal(r, complex(single([0 3]), single([2 0])));
-r = gather(log(gpuArray(single([-1 1]))));
-assert_isapprox(r, complex(single([0 0]), single([pi 0])), 1e-6);
-r = gather(asin(gpuArray(single([2 -2]))));
-assert_isapprox(double(r), [pi / 2 - 1.3169579i, -pi / 2 + 1.3169579i], 1e-5);
-r = gather(acos(gpuArray(single([2 -2]))));
-assert_isapprox(double(r), [1.3169579i, pi - 1.3169579i], 1e-5);
-r = gather(acosh(gpuArray(single([0.5 -2 -Inf Inf]))));
-assert_isapprox(double(r(1:2)), [1.0471976i, 1.3169579 + pi * 1i], 1e-5);
-assert_isequal(r(3:4), complex(single([Inf Inf]), single([pi 0])));
-r = gather(atanh(gpuArray(single([2 -2 Inf -Inf]))));
-assert_isapprox(double(r(1:2)), [0.5493061 + pi / 2 * 1i, -0.5493061 - pi / 2 * 1i], 1e-5);
-assert_isequal(r(3:4), complex(single([0 0]), single([pi / 2, -pi / 2])));
-r = gather(asech(gpuArray(single([0 -0 2]))));
-assert_isapprox(double(r(3)), 1.0471976i, 1e-5);
-assert_isequal(r(1:2), complex(single([Inf Inf]), single([0 pi])));
-r = gather(asind(gpuArray(single([Inf -Inf]))));
-assert_isequal(r, complex(single([90 -90]), single([-Inf Inf])));
+assert_isequal(isnan(r), [true false]);
+assert_istrue(isreal(r));
+assert_isequal(r(2), single(3));
+r = gather(log(gpuArray(single([-1 1 0]))));
+assert_isequal(isnan(r), [true false false]);
+assert_isequal(r(2:3), single([0 -Inf]));
+for f = {'asin', 'acos', 'atanh', 'acosh', 'asind', 'acosd', 'log2', 'log10', 'log1p'}
+  g = gpuArray(single([-3 3]));
+  r = gather(feval(f{1}, g));
+  assert_istrue(isreal(r), [f{1}, ' keeps a real result for a real input']);
+end
+assert_isequal(isnan(gather(asin(gpuArray(single([2 -2 0.5]))))), [true true false]);
+assert_isequal(isnan(gather(acosh(gpuArray(single([0.5 -2 -Inf Inf]))))), [true true true false]);
+assert_isequal(isnan(gather(atanh(gpuArray(single([2 -2 Inf -Inf]))))), [true true true true]);
 r = gather(sqrt(gpuArray(single([-1 NaN]))));
-assert_isequal(isnan(real(r)), [false true]);
-assert_isequal(imag(r(2)), single(0));
-% power: whole exponents exact, negative base with a fractional exponent turns complex
+assert_isequal(isnan(r), [true true]);
+% complex(x) gives the complex result
+r = gather(sqrt(gpuArray(complex(single([-4 9])))));
+assert_isequal(r, complex(single([0 3]), single([2 0])));
+r = gather(log(gpuArray(complex(single([-1 1])))));
+assert_isapprox(r, complex(single([0 0]), single([pi 0])), 1e-6);
+r = gather(asin(gpuArray(complex(single([2 -2])))));
+assert_isapprox(double(r), asin(complex([2 -2])), 1e-5);
+r = gather(acos(gpuArray(complex(single([2 -2])))));
+assert_isapprox(double(r), acos(complex([2 -2])), 1e-5);
+% power: whole exponents exact; a negative base with a fractional exponent is NaN
 g = gpuArray(single([-2 -1.5 0 1.5 3]));
 assert_isequal(gather(g .^ 2), single([4 2.25 0 2.25 9]));
 assert_isequal(gather(g .^ 3), single([-8 -3.375 0 3.375 27]));
 h = single([-2 -1.5 0 1.5 3]);
-assert_isapprox(gather(g .^ g), h .^ h, 1e-5);
-assert_isapprox(gather(gpuArray(single(-8)) .^ (single(1) / 3)), single(1 + sqrt(3) * 1i), 1e-6);
+r = gather(g .^ g);
+assert_isequal(isnan(r), isnan(h .^ h) | (h < 0 & h ~= fix(h)));
+assert_isapprox(r(~isnan(r)), h(~isnan(r)) .^ h(~isnan(r)), 1e-5);
+assert_isequal(isnan(gather(gpuArray(single(-8)) .^ (single(1) / 3))), true);
+assert_isapprox(gather(gpuArray(complex(single(-8))) .^ (single(1) / 3)), single(1 + sqrt(3) * 1i), 1e-6);
 %=============================================================================
 % values the host rejects keep the host error
 msg = _('Result must be real.');

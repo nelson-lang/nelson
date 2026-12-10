@@ -156,3 +156,20 @@ assert_isequal(class(gather(isnan(Zp))), 'logical');
 assert_checkerror('gather(mod(gpuArray(single(1+1i)), gpuArray(single(2))))', ...
   _('Argument must be real.'));
 %=============================================================================
+% complex(a) and complex(a, b) are built on the device
+a = single([1 -2 NaN; Inf 0 5]);
+b = single([3 4 -1; NaN -Inf 0]);
+z = complex(gpuArray(a));
+assert_istrue(isgpuarray(z));
+assert_isequal(gather(z), complex(a));
+assert_isequal(imag(gather(z)), zeros(2, 3, 'single'));
+z = complex(gpuArray(a), gpuArray(b));
+assert_istrue(isgpuarray(z));
+assert_isequal(gather(z), complex(a, b));
+z = complex(gpuArray(a), single(2));
+assert_isequal(gather(z), complex(a, single(2) * ones(2, 3, 'single')));
+z = complex(single(7), gpuArray(b));
+assert_isequal(gather(z), complex(single(7) * ones(2, 3, 'single'), b));
+assert_isequal(size(gather(complex(gpuArray(zeros(0, 3, 'single'))))), [0 3]);
+% sqrt of a real input is NaN outside the real domain, complex(x) gives the complex result
+assert_isapprox(gather(sqrt(complex(gpuArray(single(-9))))), single(3i), 1e-6);

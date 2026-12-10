@@ -96,3 +96,15 @@ assert_isequal(class(inf(2)), 'double');
 assert_isequal(class(true(2)), 'logical');
 assert_isequal(class(false(2)), 'logical');
 %=============================================================================
+% a new array never shows the values of a released one of the same size
+for n = [1 16 1000]
+  for k = 1:4
+    R = gpuArray(single(ones(n, 3))) + 1;
+    clear R
+  end
+  assert_isequal(gather(zeros(n, 3, 'gpuArray')), single(zeros(n, 3)));
+  assert_isequal(gather(ones(n, 3, 'gpuArray')), single(ones(n, 3)));
+  assert_isequal(gather(eye(n, 3, 'gpuArray')), single(eye(n, 3)));
+  assert_isequal(double(gather(sum(histcounts(gpuArray(single(rand(1, 20))), 3 * n)))), 20);
+end
+%=============================================================================

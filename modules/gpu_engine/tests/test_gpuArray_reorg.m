@@ -92,3 +92,18 @@ GI(1, 1, 1) = int16(100);
 assert_isequal(underlyingType(GI), 'int16');
 assert_isequal(double(gather(GI(1, 1, 1))), 100);
 %=============================================================================
+% a colon as last subscript spans the trailing dimensions
+G3 = gpuArray(nd);
+assert_isequal(gather(G3(2, :)), nd(2, :));
+assert_isequal(gather(G3(:, :)), nd(:, :));
+assert_isequal(gather(G3(:, 5)), nd(:, 5));
+% repeated and unordered subscripts
+assert_isequal(gather(G3([2 1 2], [3 3], [4 1])), nd([2 1 2], [3 3], [4 1]));
+m2 = single(reshape(1:24, 4, 6));
+G2 = gpuArray(m2);
+assert_isequal(gather(G2([4 1 1], [6 2 6 1])), m2([4 1 1], [6 2 6 1]));
+assert_isequal(gather(G2(end:-1:1, end:-1:1)), m2(end:-1:1, end:-1:1));
+assert_isequal(size(G2([], 2:3)), [0 2]);
+assert_checkerror('G2(5, 1)', _('Row index exceeds gpuArray dimensions.'));
+assert_checkerror('G2(1, 7)', _('Column index exceeds gpuArray dimensions.'));
+%=============================================================================

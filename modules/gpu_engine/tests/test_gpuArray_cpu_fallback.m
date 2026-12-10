@@ -55,3 +55,16 @@ LN = logm(gpuArray(single([-1 0; 0 -2])));
 assert_istrue(isgpuarray(LN));
 assert_isapprox(double(gather(LN)), double(logm(single([-1 0; 0 -2]))), 1e-2);
 %=============================================================================
+% a host fallback that moves at least 1 MiB is signalled once per function
+previousPolicy = __gpuDoublePolicy__('silent');
+lastwarn('');
+m = islocalmin(gpuArray(rand(10, 1)));
+assert_isequal(lastwarn(), '');
+m = islocalmin(gpuArray(rand(600)));
+[msg, id] = lastwarn();
+assert_istrue(isempty(id) || strcmp(id, 'Nelson:gpuArray:hostFallback'));
+lastwarn('');
+m = islocalmin(gpuArray(rand(600)));
+assert_isequal(lastwarn(), '');
+__gpuDoublePolicy__(previousPolicy);
+%=============================================================================

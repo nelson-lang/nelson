@@ -101,3 +101,22 @@ assert_istrue(max(abs(double(r) - ref) ./ max(1, abs(ref))) < 1e-6);
 h = gpuArray(single([0.5 1.5 2.5 -0.5 -2.5]));
 assert_isequal(gather(arrayfun(@(t) round(t), h)), single([1 2 3 -1 -3]));
 %=============================================================================
+% captured scalars are kernel parameters: a new value is not a new kernel
+A = gpuArray(single(linspace(-2, 2, 50)));
+a = single(linspace(-2, 2, 50));
+for k = [0.5, 1, -3, 7.25, 1e-3, 100]
+  c = single(k);
+  assert_isapprox(gather(arrayfun(@(x) x * c + 1, A)), a * c + 1, 1e-5);
+end
+c = single(2);
+d = single(-0.5);
+assert_isapprox(gather(arrayfun(@(x) x * c + d * x - c, A)), a * c + d * a - c, 1e-5);
+assert_isapprox(gather(arrayfun(@(x) c * c + x, A)), c * c + a, 1e-5);
+nanValue = NaN;
+infValue = Inf;
+r = gather(arrayfun(@(x) x + nanValue, A));
+assert_istrue(all(isnan(r)));
+r = gather(arrayfun(@(x) min(x, infValue), A));
+assert_isequal(r, a);
+r = gather(arrayfun(@(x) x > c, A));
+assert_isequal(r, a > c);

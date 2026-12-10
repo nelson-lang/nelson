@@ -38,3 +38,13 @@ for k = 1:numel(generic)
   assert_istrue(exist(generic{k}) > 0, generic{k});
 end
 %=============================================================================
+% the second output tells the functions that run on the host
+[names, onHost] = gpuArrayFunctions();
+assert_isequal(names, c);
+assert_isequal(class(onHost), 'logical');
+assert_isequal(size(onHost), size(names));
+assert_istrue(onHost(strcmp(names, 'cell2mat')));
+assert_isfalse(onHost(strcmp(names, 'mtimes')));
+assert_isfalse(onHost(strcmp(names, 'gmres')));
+assert_isfalse(onHost(strcmp(names, 'psi')));
+%=============================================================================

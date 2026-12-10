@@ -36,8 +36,8 @@ assert_isequal(gather(42), 42);
 assert_isfalse(isgpuarray(1));
 assert_isfalse(isgpuarray('hello'));
 %=============================================================================
-% unsupported inputs
-assert_checkerror('gpuArray(sparse(eye(3)))', _('gpuArray: sparse inputs are not supported.'));
+% a sparse matrix stays sparse on the device
+assert_istrue(issparse(gpuArray(sparse(eye(3)))));
 % complex inputs are supported (interleaved re/im on device)
 z = gpuArray(single(1 + 2i));
 assert_istrue(isgpuarray(z));
