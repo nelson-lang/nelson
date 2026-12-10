@@ -50,7 +50,8 @@ Nelson 2.0 is a major release. Existing scripts run faster, larger projects can 
 
 - ODE solvers (`ode45`, `ode15s`, ...), delay differential equations (`dde23`), and boundary value problems (`bvp4c`).
 - Optimization: `fminsearch`, `fmincon`, `fsolve`, `linprog`, `quadprog`, and problem-based modeling.
-- Optional GPU computing with `gpuArray` on Windows, Linux, and macOS, without CUDA.
+- Optional GPU computing with `gpuArray` on Windows, Linux, and macOS, without depending on a proprietary GPU stack.
+- `gpuArray` on WebGPU: `arrayfun` of whole functions, WGSL kernels with `parallel.gpu.WGSLKernel`, mixed-radix FFT, `pagefun`, sparse matrices with their products, sums, blocks, indexing, concatenation and iterative solvers (`pcg`, `bicgstab`, `cgs`, `bicg`, `qmr`, `gmres`, `minres`, `lsqr`, `lsmr`) on the device, sparse creators with `'like'`.
 
 #### Graphics and user interfaces
 
@@ -89,6 +90,8 @@ Nelson 2.0 is a major release. Existing scripts run faster, larger projects can 
 - `heatmap` takes a figure, a UI container or a tiled layout as parent (no longer an axes), as first argument or with `'Parent'`, replaces the current axes of that container and is reported as a child of the container (`Children`, `findobj`, `gca`, `Parent`); `title`, `xlabel`, `ylabel`, `grid`, `colormap`, `clim` and `colorbar` act on the chart, `delete` removes it with its colorbar; `line` and `hggroup` given a `'Parent'` no longer create an axes in the current figure.
 - `drawnow`, `pause`, `figure`, `waitfor` and the prompt run every pending graphics and timer callback instead of one per call.
 - `eigs` and `svds` no longer stop with an error when ARPACK reaches its iteration limit: they return the values that converged, `NaN` for the others, and a warning, or a `flag` output (`[V, D, flag] = eigs(...)`). ARPACK is now also used on Windows ARM64.
+- `ishermitian` accepts sparse matrices, real or complex.
+- `issymmetric` accepts sparse matrices, and its tolerance form `issymmetric(A, tol)` bounds the difference between `A(i, j)` and `A(j, i)` in both directions.
 
 ### Removed
 
