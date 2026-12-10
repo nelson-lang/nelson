@@ -8,56 +8,76 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 import { describe, expect, it } from 'vitest';
-import { figureKeyEventPayload, focusedControlHandle } from '../../src/panels/figureKeyEvents';
+import { figureKeyEventPayload, referenceKeyName } from '../../src/panels/figureKeyEvents';
 //=============================================================================
-function keyboardEvent(key: string, modifiers: Partial<KeyboardEvent> = {}): KeyboardEvent {
-  return new KeyboardEvent('keydown', { key, ...modifiers });
-}
+describe('referenceKeyName', () => {
+  it('names letters in lower case whatever shift', () => {
+    expect(referenceKeyName({ key: 'a', code: 'KeyA' })).toBe('a');
+    expect(referenceKeyName({ key: 'A', code: 'KeyA' })).toBe('a');
+  });
+  it('names digits and punctuation by their key, not the shifted character', () => {
+    expect(referenceKeyName({ key: '!', code: 'Digit1' })).toBe('1');
+    expect(referenceKeyName({ key: '_', code: 'Minus' })).toBe('hyphen');
+    expect(referenceKeyName({ key: '?', code: 'Slash' })).toBe('slash');
+    expect(referenceKeyName({ key: '"', code: 'Quote' })).toBe('quote');
+  });
+  it('names the navigation and editing keys', () => {
+    const cases: Array<[string, string]> = [
+      ['ArrowLeft', 'leftarrow'],
+      ['ArrowRight', 'rightarrow'],
+      ['ArrowUp', 'uparrow'],
+      ['ArrowDown', 'downarrow'],
+      ['Escape', 'escape'],
+      ['Enter', 'return'],
+      [' ', 'space'],
+      ['Backspace', 'backspace'],
+      ['Delete', 'delete'],
+      ['PageUp', 'pageup'],
+      ['Shift', 'shift'],
+      ['Control', 'control'],
+      ['F5', 'f5'],
+      ['F12', 'f12'],
+    ];
+    for (const [key, name] of cases) expect(referenceKeyName({ key })).toBe(name);
+  });
+  it('names the numeric keypad', () => {
+    expect(referenceKeyName({ key: '7', code: 'Numpad7' })).toBe('numpad7');
+    expect(referenceKeyName({ key: '+', code: 'NumpadAdd' })).toBe('add');
+    expect(referenceKeyName({ key: 'Enter', code: 'NumpadEnter' })).toBe('return');
+    expect(referenceKeyName({ key: 'ArrowUp', code: 'Numpad8' })).toBe('uparrow');
+  });
+  it('names the system key by platform', () => {
+    expect(referenceKeyName({ key: 'Meta' })).toBe('windows');
+    expect(referenceKeyName({ key: 'Meta' }, true)).toBe('command');
+  });
+});
 //=============================================================================
-describe('figure key events', () => {
-  it('preserves printable characters and normalizes their key names', () => {
-    expect(figureKeyEventPayload(12, keyboardEvent('w'), true)).toEqual({
-      handle: 12,
+describe('figureKeyEventPayload', () => {
+  it('keeps the typed character and the key name apart', () => {
+    const payload = figureKeyEventPayload(
+      3,
+      { key: 'A', code: 'KeyA', shiftKey: true, ctrlKey: false, altKey: false, metaKey: false },
+      true
+    );
+    expect(payload).toEqual({
+      handle: 3,
       pressed: true,
-      character: 'w',
-      key: 'W',
-      shift: false,
+      character: 'A',
+      key: 'a',
+      shift: true,
       control: false,
       alt: false,
       meta: false,
     });
   });
-
-  it('normalizes named keys and forwards modifiers', () => {
+  it('sends no character for a named key', () => {
     const payload = figureKeyEventPayload(
-      4,
-      keyboardEvent('ArrowLeft', { shiftKey: true, ctrlKey: true }),
+      1,
+      { key: 'ArrowLeft', shiftKey: false, ctrlKey: false, altKey: false, metaKey: false },
       false
     );
-    expect(payload).toMatchObject({
-      handle: 4,
-      pressed: false,
-      character: '',
-      key: 'Left',
-      shift: true,
-      control: true,
-    });
-  });
-});
-//=============================================================================
-describe('focused control of a key event', () => {
-  it('finds the control that holds the focus, even from a cell inside it', () => {
-    const table = document.createElement('div');
-    table.setAttribute('data-control-handle', '2147483650');
-    const cell = document.createElement('div');
-    table.appendChild(cell);
-    expect(focusedControlHandle(cell)).toBe(2147483650);
-    expect(focusedControlHandle(table)).toBe(2147483650);
-  });
-
-  it('leaves the keys to the figure outside any control', () => {
-    expect(focusedControlHandle(document.createElement('canvas'))).toBeUndefined();
-    expect(focusedControlHandle(null)).toBeUndefined();
+    expect(payload.character).toBe('');
+    expect(payload.key).toBe('leftarrow');
   });
 });
 //=============================================================================

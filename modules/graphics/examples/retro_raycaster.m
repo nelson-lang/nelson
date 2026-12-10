@@ -247,17 +247,17 @@ function raycasterKeyEvent(source, event, pressed)
     inputName = keyName;
   end
   switch inputName
-    case {'z', 'w', 'up'}
+    case {'z', 'w', 'uparrow'}
       state.forward = pressed;
-    case {'s', 'down'}
+    case {'s', 'downarrow'}
       state.backward = pressed;
     case {'q', 'a'}
       state.strafeLeft = pressed;
     case 'd'
       state.strafeRight = pressed;
-    case 'left'
+    case 'leftarrow'
       state.turnLeft = pressed;
-    case 'right'
+    case 'rightarrow'
       state.turnRight = pressed;
     case 'f'
       if pressed && ~state.fullscreenKeyDown
