@@ -65,6 +65,10 @@ target_link_libraries(${module_library_name}
     nlsInterpreter # Context / Scope / Evaluator
     nlsTypes # ArrayOf
 )
+# The file chooser of GTK, as the webview window has loaded it
+if(UNIX AND NOT APPLE)
+  target_link_libraries(${module_library_name} PRIVATE ${CMAKE_DL_LIBS})
+endif()
 # ==============================================================================
 # Desktop builtins (dialogs, browsers, terminal, render_html, uihtml, examples),
 # relocated here from the former webview module.

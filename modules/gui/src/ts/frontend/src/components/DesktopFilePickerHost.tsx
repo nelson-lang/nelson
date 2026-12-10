@@ -47,8 +47,9 @@ function defaultHistoryKey(mode: PathRequest['mode']): string {
   return mode === 'dir' ? 'desktop.directory' : `desktop.${mode}`;
 }
 //=============================================================================
-/** Ask for a path: native dialog when available, else the web picker; null when canceled. */
-export async function requestPath(request: PathRequest): Promise<string | null> {
+// A path, null when canceled, undefined when neither the system nor the page can
+// show a chooser.
+async function askPath(request: PathRequest): Promise<string | null | undefined> {
   const historyKey = request.historyKey || defaultHistoryKey(request.mode);
   const defaultPath = request.defaultPath || getCurrentDirectory().cwd || '.';
   try {
@@ -64,7 +65,7 @@ export async function requestPath(request: PathRequest): Promise<string | null> 
   } catch {
     /* no native dialog: use the web picker */
   }
-  if (!showWebPicker) return null;
+  if (!showWebPicker) return undefined;
   let directory = defaultPath;
   try {
     const start = await rpc<{ directory?: string }>('fs.dialog.start', { historyKey, defaultPath });
@@ -77,9 +78,19 @@ export async function requestPath(request: PathRequest): Promise<string | null> 
   );
 }
 //=============================================================================
+/** Ask for a path: native dialog when available, else the web picker; null when canceled. */
+export async function requestPath(request: PathRequest): Promise<string | null> {
+  return (await askPath(request)) ?? null;
+}
+//=============================================================================
 /** Ask where to save a file. */
 export function requestSavePath(request: SavePathRequest): Promise<string | null> {
   return requestPath({ ...request, mode: 'save' });
+}
+//=============================================================================
+/** Ask where to save a file; undefined when no chooser can be shown (a page alone). */
+export function chooseSavePath(request: SavePathRequest): Promise<string | null | undefined> {
+  return askPath({ ...request, mode: 'save' });
 }
 //=============================================================================
 function pickerRequest(kind: DesktopPickerKind): PathRequest {

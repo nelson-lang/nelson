@@ -20,6 +20,8 @@
 #include "NelsonConfiguration.hpp"
 #include "WebDesktopBridge.hpp"
 #include "DynamicLibrary.hpp"
+#include "NativeFileDialog.hpp"
+#include "DialogDirectories.hpp"
 #include <filesystem>
 #include <algorithm>
 #include <cstdio>
@@ -739,6 +741,9 @@ GuiServer::launchError() const
     return m_launchError;
 }
 //=============================================================================
+static nlohmann::json
+nativeFileDialogReply(const nlohmann::json& params, void* owner);
+//=============================================================================
 static std::string
 escapeForJsSingleQuote(const std::string& s)
 {
@@ -1221,6 +1226,14 @@ GuiServer::handleRpc(const std::string& envelope, size_t window)
         if (handleExportRpc(method, request, window, exportReply)) {
             return withId(std::move(exportReply));
         }
+    }
+    // A page in a webview window asks the system for its file chooser; a page in a
+    // browser draws its own.
+    void* dialogOwner = nullptr;
+    if (method == "fs.dialog.native" && nativeDialogOwner(window, dialogOwner)) {
+        return withId(nlohmann::json { { "result",
+            nativeFileDialogReply(
+                request.value("params", nlohmann::json::object()), dialogOwner) } });
     }
     if (method == "client.role") {
         const long long handle = figureForWindow(window);
@@ -2171,6 +2184,57 @@ GuiServer::handleExportRpc(
     lock.unlock();
     m_captureCv.notify_all();
     return true;
+}
+//=============================================================================
+bool
+GuiServer::nativeDialogOwner(size_t window, void*& owner) const
+{
+    owner = nullptr;
+    if (m_launchResult.mode != WebUiLaunchMode::WebView) {
+        return false;
+    }
+    const size_t shown = window != 0 ? window : m_window;
+    owner = shown != 0 ? webui_get_hwnd(shown) : nullptr;
+    return true;
+}
+//=============================================================================
+// {available, canceled, path} for fs.dialog.native: the chooser starts in the folder
+// its history key remembers, and remembers the folder chosen.
+static nlohmann::json
+nativeFileDialogReply(const nlohmann::json& params, void* owner)
+{
+    const std::string mode = params.value("mode", std::string("open"));
+    std::wstring key = utf8_to_wstring(params.value("historyKey", std::string()));
+    if (key.rfind(L"desktop.", 0) != 0) {
+        key = mode == "dir" ? L"desktop.directory" : L"desktop." + utf8_to_wstring(mode);
+    }
+    std::error_code ec;
+    const std::filesystem::path current = std::filesystem::current_path(ec);
+    const std::wstring directory
+        = resolveDialogDirectory(key, utf8_to_wstring(params.value("defaultPath", std::string())),
+            ec ? std::wstring() : current.wstring());
+    std::vector<std::wstring> filters;
+    const auto listed = params.find("filters");
+    if (listed != params.end() && listed->is_array()) {
+        for (const auto& filter : *listed) {
+            if (filter.is_string()) {
+                filters.push_back(utf8_to_wstring(filter.get<std::string>()));
+            }
+        }
+    }
+    std::wstring selected;
+    const NativeFileDialogOutcome outcome = nativeFileDialog(owner, mode,
+        utf8_to_wstring(params.value("title", std::string())), directory,
+        utf8_to_wstring(params.value("suggestedName", std::string())), filters, selected);
+    if (outcome == NativeFileDialogOutcome::Unavailable) {
+        return { { "available", false }, { "reason", "native_dialog_unavailable" } };
+    }
+    if (outcome == NativeFileDialogOutcome::Canceled) {
+        return { { "available", true }, { "canceled", true } };
+    }
+    const std::filesystem::path chosen(selected);
+    setDialogDirectory(key, mode == "dir" ? chosen.wstring() : chosen.parent_path().wstring());
+    return { { "available", true }, { "canceled", false }, { "path", wstring_to_utf8(selected) } };
 }
 //=============================================================================
 } // namespace Nelson

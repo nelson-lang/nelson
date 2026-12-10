@@ -24,6 +24,7 @@ if(APPLE)
     ${WEBUI_ROOT}/src/webview/macos_render_html.m
     ${WEBUI_ROOT}/src/webview/macos_html_to_pdf.m
     ${CMAKE_CURRENT_SOURCE_DIR}/src/objc/MacFigurePrint.m
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/objc/MacFileDialog.m
   )
 elseif(WIN32)
   # webui >= 2.5.0-beta.4 factors the WebView2 backend out of webui.c.
