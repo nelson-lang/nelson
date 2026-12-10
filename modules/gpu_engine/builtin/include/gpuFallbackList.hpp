@@ -19,14 +19,10 @@
     X(bar3)                                                                                        \
     X(bar3h)                                                                                       \
     X(barh)                                                                                        \
-    X(bicg)                                                                                        \
-    X(bicgstab)                                                                                    \
     X(cell2mat)                                                                                    \
-    X(cgs)                                                                                         \
     X(clabel)                                                                                      \
     X(comet)                                                                                       \
     X(comet3)                                                                                      \
-    X(complex)                                                                                     \
     X(coneplot)                                                                                    \
     X(contour)                                                                                     \
     X(contour3)                                                                                    \
@@ -43,7 +39,6 @@
     X(fminsearch)                                                                                  \
     X(fplot)                                                                                       \
     X(fprintf)                                                                                     \
-    X(gmres)                                                                                       \
     X(griddedInterpolant)                                                                          \
     X(histogram)                                                                                   \
     X(idivide)                                                                                     \
@@ -63,10 +58,8 @@
     X(ismembertol)                                                                                 \
     X(isonormals)                                                                                  \
     X(isosurface)                                                                                  \
-    X(issparse)                                                                                    \
     X(line)                                                                                        \
     X(loglog)                                                                                      \
-    X(lsqr)                                                                                        \
     X(mat2str)                                                                                     \
     X(mesh)                                                                                        \
     X(meshc)                                                                                       \
@@ -107,14 +100,12 @@
     X(nzmax)                                                                                       \
     X(pareto)                                                                                      \
     X(patch)                                                                                       \
-    X(pcg)                                                                                         \
     X(pcolor)                                                                                      \
     X(pie)                                                                                         \
     X(planerot)                                                                                    \
     X(plot)                                                                                        \
     X(plot3)                                                                                       \
     X(plotmatrix)                                                                                  \
-    X(qmr)                                                                                         \
     X(quiver)                                                                                      \
     X(quiver3)                                                                                     \
     X(randi)                                                                                       \
@@ -132,14 +123,10 @@
     X(smooth3)                                                                                     \
     X(sound)                                                                                       \
     X(soundsc)                                                                                     \
-    X(sparse)                                                                                      \
     X(spconvert)                                                                                   \
     X(spdiags)                                                                                     \
-    X(speye)                                                                                       \
     X(spfun)                                                                                       \
     X(spones)                                                                                      \
-    X(sprand)                                                                                      \
-    X(sprandn)                                                                                     \
     X(sprintf)                                                                                     \
     X(spy)                                                                                         \
     X(stairs)                                                                                      \
@@ -165,9 +152,9 @@
     X(warning)                                                                                     \
     X(waterfall)
 //=============================================================================
-//=============================================================================
 // element-wise math run on the device (see GpuElementwiseMath.cpp)
 #define GPU_ELEMENTWISE_MATH_FUNCTIONS(X)                                                          \
+    X(complex)                                                                                     \
     X(sqrt)                                                                                        \
     X(realsqrt)                                                                                    \
     X(log)                                                                                         \

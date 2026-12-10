@@ -39,6 +39,7 @@ target_include_directories(${module_library_name}
 target_link_libraries(${module_library_name}
   PRIVATE
     nlsInterpreter
+    nlsNelson_manager
     nlsError_manager
     nlsI18n
     nlsTypes

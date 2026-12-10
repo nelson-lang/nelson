@@ -8,6 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #include "GpuKernels.hpp"
+#include "GpuFusion.hpp"
 #include "GpuElementwiseMath.hpp"
 #include "GpuDispatch.hpp"
 #include "GpuContext.hpp"
@@ -44,8 +45,16 @@ GpuBinaryElementwise(GpuArrayObject* a, GpuArrayObject* b, const std::string& op
             L"This operation is not supported for int32 gpuArray yet.");
     }
     GpuBinaryGeometry geometry = GpuComputeBinaryGeometry(a->dimensions(), b->dimensions());
+    {
+        ArrayOf fused;
+        if (GpuFuseOperation({ a, b }, { "ai", "bi" }, "r = " + wgslExpr + ";",
+                wgslExpr.find("nls") != std::string::npos, geometry.outputDims, resultType,
+                fused)) {
+            return fused;
+        }
+    }
     std::string source = GpuBuildBinaryWgsl(wgslExpr, geometry.expand);
-    GpuArrayObject* output = AllocateGpuArray(geometry.outputDims, resultType);
+    GpuArrayObject* output = AllocateGpuArrayForOverwrite(geometry.outputDims, resultType);
     try {
         GpuRunBinaryKernel(opKey, source, geometry, { a->buffer(), b->buffer(), output->buffer() });
     } catch (...) {
@@ -74,13 +83,18 @@ GpuUnaryElementwise(GpuArrayObject* a, const std::string& opKey, const std::stri
     if (!context->isAvailable()) {
         Error(L"Nelson:GPU:noDeviceAvailable", L"No compatible GPU device found.");
     }
+    ArrayOf fused;
+    if (GpuFuseOperation({ a }, { "ai" }, "r = " + wgslExpr + ";",
+            wgslExpr.find("nls") != std::string::npos, a->dimensions(), resultType, fused)) {
+        return fused;
+    }
     std::string source = GpuBuildUnaryWgsl(wgslExpr);
     WGPUComputePipeline pipeline = context->pipelineFor(opKey, source.c_str(), "main");
     if (pipeline == nullptr) {
         Error(L"Nelson:GPU:kernelCompilationFailed", L"Cannot compile GPU kernel.");
     }
     Dimensions outputDims = a->dimensions();
-    GpuArrayObject* output = AllocateGpuArray(outputDims, resultType);
+    GpuArrayObject* output = AllocateGpuArrayForOverwrite(outputDims, resultType);
     uint32_t elementCount = (uint32_t)outputDims.elementCount();
     if (elementCount > 0) {
         uint32_t params[1] = { elementCount };

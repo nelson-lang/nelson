@@ -608,6 +608,92 @@ namespace {
         return result;
     }
     //=============================================================================
+    // r = b - a * x with every product and sum carried to about twice the working precision
+    // (error-free transformations: Dekker for the product, two-sum for the sum)
+    const char* RESIDUAL_WGSL = R"WGSL(
+struct Params { n : u32, nrhs : u32 };
+@group(0) @binding(0) var<storage, read> a : array<f32>;
+@group(0) @binding(1) var<storage, read> x : array<f32>;
+@group(0) @binding(2) var<storage, read> b : array<f32>;
+@group(0) @binding(3) var<storage, read_write> r : array<f32>;
+@group(0) @binding(4) var<uniform> params : Params;
+@compute @workgroup_size(256)
+fn main(@builtin(global_invocation_id) gid : vec3<u32>) {
+    let idx = gid.x;
+    if (idx >= params.n * params.nrhs) { return; }
+    let i = idx % params.n;
+    let c = idx / params.n;
+    var s : f32 = b[idx];
+    var comp : f32 = 0.0;
+    for (var j : u32 = 0u; j < params.n; j = j + 1u) {
+        let av = a[i + j * params.n];
+        let xv = x[j + c * params.n];
+        // exact product by Veltkamp splitting: the back-end does not promise a fused multiply-add
+        let ca = 4097.0 * av;
+        let ah = ca - (ca - av);
+        let al = av - ah;
+        let cx = 4097.0 * xv;
+        let xh = cx - (cx - xv);
+        let xl = xv - xh;
+        let p = av * xv;
+        let e = ((ah * xh - p) + ah * xl + al * xh) + al * xl;
+        let t = s - p;
+        let z = t - s;
+        let err = (s - (t - z)) + (-p - z);
+        s = t;
+        comp = comp + (err - e);
+    }
+    r[idx] = s + comp;
+}
+)WGSL";
+    const char* ADD_WGSL = R"WGSL(
+struct Params { count : u32 };
+@group(0) @binding(0) var<storage, read> x : array<f32>;
+@group(0) @binding(1) var<storage, read> d : array<f32>;
+@group(0) @binding(2) var<storage, read_write> c : array<f32>;
+@group(0) @binding(3) var<uniform> params : Params;
+@compute @workgroup_size(256)
+fn main(@builtin(global_invocation_id) gid : vec3<u32>) {
+    if (gid.x >= params.count) { return; }
+    c[gid.x] = x[gid.x] + d[gid.x];
+}
+)WGSL";
+    //=============================================================================
+    // iterative refinement: the factorization is in single precision, the residual is not, so a
+    // few corrections bring the solution to the precision of single storage (the error of the
+    // plain solve grows with the condition number of the matrix)
+    ArrayOf
+    refineSolution(const LuFactor& lu, GpuArrayObject* order, GpuArrayObject* a, GpuArrayObject* b,
+        ArrayOf x, uint32_t nrhs)
+    {
+        uint32_t n = (uint32_t)lu.factor->dimensions().rows();
+        uint64_t count = (uint64_t)n * nrhs;
+        if (count == 0 || count > ((uint64_t)1 << 24)) {
+            return x;
+        }
+        WGPUComputePipeline residualPipeline = pipeline("gpuArray:lusolve:residual", RESIDUAL_WGSL);
+        WGPUComputePipeline addPipeline = pipeline("gpuArray:lusolve:add", ADD_WGSL);
+        uint32_t workgroups = (uint32_t)((count + 255u) / 256u);
+        for (int pass = 0; pass < 2; ++pass) {
+            GpuArrayObject* current = AsGpuArrayObject(x);
+            GpuArrayObject* r = AllocateGpuArray(Dimensions(n, nrhs), "single", false);
+            ArrayOf rOwner = ArrayOf::handle(r);
+            uint32_t residualParams[2] = { n, nrhs };
+            GpuDispatchKernel(residualPipeline,
+                { a->buffer(), current->buffer(), b->buffer(), r->buffer() }, residualParams, 2,
+                workgroups, 1);
+            ArrayOf delta = solveFactored(lu, order, r, nrhs);
+            GpuArrayObject* next = AllocateGpuArray(Dimensions(n, nrhs), "single", false);
+            ArrayOf nextOwner = ArrayOf::handle(next);
+            uint32_t addParams[1] = { (uint32_t)count };
+            GpuDispatchKernel(addPipeline,
+                { current->buffer(), AsGpuArrayObject(delta)->buffer(), next->buffer() }, addParams,
+                1, workgroups, 1);
+            x = nextOwner;
+        }
+        return x;
+    }
+    //=============================================================================
     // sizes the kernels index with 32-bit values and 2-D grids
     bool
     supported(GpuArrayObject* a)
@@ -707,7 +793,9 @@ GpuSolveSquare(GpuArrayObject* a, GpuArrayObject* b, ArrayOf& result)
     if (singular(lu, AsGpuArrayObject(order))) {
         return false;
     }
-    result = solveFactored(lu, AsGpuArrayObject(order), b, (uint32_t)b->dimensions().columns());
+    uint32_t nrhs = (uint32_t)b->dimensions().columns();
+    result = solveFactored(lu, AsGpuArrayObject(order), b, nrhs);
+    result = refineSolution(lu, AsGpuArrayObject(order), a, b, result, nrhs);
     return true;
 }
 //=============================================================================

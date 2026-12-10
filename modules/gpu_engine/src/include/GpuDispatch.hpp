@@ -11,6 +11,7 @@
 //=============================================================================
 #include <cstdint>
 #include <string>
+#include <utility>
 #include <vector>
 #include "GpuWebGpu.hpp"
 #include "Dimensions.hpp"
@@ -21,6 +22,8 @@
 // public builtin surface.
 //=============================================================================
 namespace Nelson {
+//=============================================================================
+class GpuArrayObject;
 //=============================================================================
 /**
  * Column-major "lane" decomposition for operations along one dimension.
@@ -53,6 +56,14 @@ void
 GpuDispatchKernel(WGPUComputePipeline pipeline, const std::vector<WGPUBuffer>& storageBuffers,
     const uint32_t* params, size_t paramCount, uint32_t workgroupCountX, uint32_t workgroupCountY,
     uint32_t workgroupCountZ = 1);
+//=============================================================================
+// a kernel written by the user: the buffers are its storage bindings 0, 1, 2..., then the bytes
+// of each uniform binding it declares (its constants); the grid is used as given and must fit
+// the device limits
+NLSGPU_ENGINE_IMPEXP void
+GpuDispatchUserKernel(WGPUComputePipeline pipeline, const std::vector<WGPUBuffer>& storageBuffers,
+    uint32_t workgroupCountX, uint32_t workgroupCountY, uint32_t workgroupCountZ,
+    const std::vector<std::pair<uint32_t, std::vector<uint8_t>>>& uniforms = {});
 //=============================================================================
 // one dispatch of a sequence: its pipeline, uniform parameters and grid
 struct GpuDispatchStep
@@ -145,12 +156,28 @@ struct GpuLaneSpec
     bool associative = true;
     // WGSL functions placed before the kernel (e.g. the accurate math library)
     std::string helpers;
+    // when not empty: declarations of the input buffers (bindings 0 to inputCount - 1) in place of
+    // `a`, and functions placed after the bindings (a fused expression read as `a[e]`)
+    std::string inputDecls;
+    size_t inputCount = 1;
+    std::string functions;
 };
 //=============================================================================
 // reduce every lane of `input` with `spec` (serial per lane or one workgroup per lane)
 void
 GpuRunLaneReduce(const std::string& opKey, const GpuLaneSpec& spec, const GpuLaneGeometry& lane,
     WGPUBuffer input, const std::vector<WGPUBuffer>& outputs,
+    const std::vector<uint32_t>& extraParams = {});
+// the same over several input buffers (the operands of a fused expression)
+void
+GpuRunLaneReduceInputs(const std::string& opKey, const GpuLaneSpec& spec,
+    const GpuLaneGeometry& lane, const std::vector<WGPUBuffer>& inputs,
+    const std::vector<WGPUBuffer>& outputs, const std::vector<uint32_t>& extraParams = {});
+// the same over a gpuArray: an operation that waits is read where it is used when the spec only
+// reads `a[e]`, with no intermediate array
+void
+GpuRunLaneReduce(const std::string& opKey, const GpuLaneSpec& spec, const GpuLaneGeometry& lane,
+    GpuArrayObject* input, const std::vector<WGPUBuffer>& outputs,
     const std::vector<uint32_t>& extraParams = {});
 //=============================================================================
 // true when a non-associative scan of this lane is too long for one GPU thread

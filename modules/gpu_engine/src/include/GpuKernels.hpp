@@ -17,6 +17,7 @@
 #include "nlsGpu_engine_exports.h"
 //=============================================================================
 #include "GpuElementwiseKernels.hpp"
+#include "GpuExprCompiler.hpp"
 #include "GpuComplexKernels.hpp"
 #include "GpuInteger32Kernels.hpp"
 //=============================================================================
@@ -40,6 +41,14 @@ GpuAffineSequence(indexType n, float base, float inc, bool forceLast, float last
 // normal=false gives uniform [0,1), normal=true standard normal (Box-Muller).
 NLSGPU_ENGINE_IMPEXP ArrayOf
 GpuRandom(const Dimensions& dims, bool normal);
+/** The random stream of the device: a seed, and the position in the stream it started from
+ *  (every rand/randn call advances it). The values do not depend on the size of the arrays. */
+NLSGPU_ENGINE_IMPEXP void
+GpuRandomGetState(uint32_t& seed, uint32_t& stream);
+NLSGPU_ENGINE_IMPEXP void
+GpuRandomSetState(uint32_t seed, uint32_t stream);
+NLSGPU_ENGINE_IMPEXP void
+GpuRandomSeed(uint32_t seed);
 //=============================================================================
 // Relational and logical operators (result is a logical gpuArray)
 NLSGPU_ENGINE_IMPEXP ArrayOf
@@ -185,8 +194,17 @@ GpuCast(const ArrayOf& value, const std::string& targetClass);
 // a single fused kernel. `wgslExpr` references inputs as p0, p1, ... in order.
 // Scalar inputs broadcast. Result stays device resident.
 NLSGPU_ENGINE_IMPEXP ArrayOf
-GpuArrayfun(
-    const std::string& wgslExpr, bool logicalResult, const std::vector<GpuArrayObject*>& inputs);
+GpuArrayfun(const std::string& wgslExpr, bool logicalResult,
+    const std::vector<GpuArrayObject*>& inputs, const std::vector<float>& constants = {});
+//=============================================================================
+// arrayfun for a whole function (statements, if / while / for, several outputs): one kernel, one
+// device output per returned value. The outputs stay device resident.
+NLSGPU_ENGINE_IMPEXP ArrayOfVector
+GpuArrayfunFunction(
+    const GpuFunctionCompileResult& compiled, const std::vector<GpuArrayObject*>& inputs);
+/** A new seed for the stream of the kernels that draw random numbers (advances the stream). */
+NLSGPU_ENGINE_IMPEXP uint32_t
+GpuRandomNextSeed();
 //=============================================================================
 // arrayfun for a small integer class (int8/uint8/int16/uint16): each input is
 // read as an i32 and the compiled expression saturates every step to the class
@@ -209,6 +227,20 @@ GpuMinAlong2(GpuArrayObject* a, int dim, bool includeNan = false);
 NLSGPU_ENGINE_IMPEXP ArrayOf
 GpuMtimes(GpuArrayObject* a, GpuArrayObject* b);
 //=============================================================================
+/**
+ * Page-wise matrix product of real f32 arrays: Z(:, :, p) = X(:, :, p) * Y(:, :, p),
+ * all pages in one kernel. The pages of both operands match, or one operand is a
+ * single page.
+ */
+NLSGPU_ENGINE_IMPEXP ArrayOf
+GpuPageMtimes(GpuArrayObject* a, GpuArrayObject* b);
+/** Inverse of every page, one thread per page (pages of 1 to 16 rows). A singular page is Inf. */
+NLSGPU_ENGINE_IMPEXP ArrayOf
+GpuPageInv(GpuArrayObject* a);
+/** A(:, :, p) \ B(:, :, p) for every page (n <= 16, n + columns of B <= 32). */
+NLSGPU_ENGINE_IMPEXP ArrayOf
+GpuPageMldivide(GpuArrayObject* a, GpuArrayObject* b);
+//=============================================================================
 // Reorganization (result stays device resident; underlyingType preserved)
 //=============================================================================
 /** 2-D transpose. conjugate = true applies the complex conjugate ('). */
@@ -218,6 +250,11 @@ GpuTranspose(GpuArrayObject* a, bool conjugate = false);
 /** reshape to newDims (element count must match; data copied). */
 NLSGPU_ENGINE_IMPEXP ArrayOf
 GpuReshape(GpuArrayObject* a, const Dimensions& newDims);
+//=============================================================================
+/** A(mask) = value for a scalar value: the elements of `a` where the mask is true are replaced.
+ *  The mask has the size of `a`; the result keeps the class of `a`. Nothing is read back. */
+NLSGPU_ENGINE_IMPEXP ArrayOf
+GpuMaskAssign(GpuArrayObject* a, GpuArrayObject* mask, GpuArrayObject* value);
 //=============================================================================
 /** Linear indexing read A(idx); indices are 1-based. Output takes outDims. */
 NLSGPU_ENGINE_IMPEXP ArrayOf

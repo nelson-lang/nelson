@@ -10,6 +10,7 @@
 #include <map>
 #include "GpuElementwiseMath.hpp"
 #include "GpuKernels.hpp"
+#include "GpuFusion.hpp"
 #include "GpuDispatch.hpp"
 #include "GpuContext.hpp"
 #include "GpuTransfer.hpp"
@@ -602,9 +603,9 @@ struct MathEntry
     int arity;
     // real result for a real input
     std::string realExpr;
-    // true for an element whose result is complex (the whole result becomes complex)
+    // true for an element outside the real domain: its result is NaN
     std::string complexWhen;
-    // vec2<f32> (re, im) result for a real input, used when complexWhen holds somewhere
+    // vec2<f32> (re, im) result for a real input; no longer used: a real input gives a real result
     std::string complexExpr;
     // true for an element the host rejects with an error: the host then runs the call
     std::string hostWhen;
@@ -812,10 +813,43 @@ GpuElementwiseMath(const std::string& name, const ArrayOfVector& args, ArrayOf& 
     return GpuElementwiseMath(name, operands, result);
 }
 //=============================================================================
+// complex(a) and complex(a, b) for real single precision operands
+static bool
+makeComplex(const std::vector<GpuArrayObject*>& operands, ArrayOf& result)
+{
+    for (GpuArrayObject* g : operands) {
+        if (g->isComplex() || g->underlyingType() != "single") {
+            return false;
+        }
+    }
+    if (operands.size() == 1) {
+        if (GpuFuseComplexOperation(operands, { "a" }, "rr = ar; ri = ai;", false, true, true,
+                operands[0]->dimensions(), "single", result)) {
+            return true;
+        }
+        result = ArrayOf::handle(GpuPromoteToComplex(operands[0]));
+        return true;
+    }
+    GpuBinaryGeometry geometry
+        = GpuComputeBinaryGeometry(operands[0]->dimensions(), operands[1]->dimensions());
+    if (GpuFuseComplexOperation(operands, { "x", "y" }, "rr = x; ri = y;", false, false, true,
+            geometry.outputDims, "single", result)) {
+        return true;
+    }
+    GpuArrayObject* output = AllocateGpuArrayForOverwrite(geometry.outputDims, "single", true);
+    result = ArrayOf::handle(output);
+    runKernel("gpuArray:math:complex", "c : array<f32>",
+        "    c[2u * i] = x;\n    c[2u * i + 1u] = y;\n", operands, geometry, output->buffer());
+    return true;
+}
+//=============================================================================
 bool
 GpuElementwiseMath(
     const std::string& name, const std::vector<GpuArrayObject*>& operands, ArrayOf& result)
 {
+    if (name == "complex" && (operands.size() == 1 || operands.size() == 2)) {
+        return makeComplex(operands, result);
+    }
     auto found = mathTable().find(name);
     if (found == mathTable().end() || (int)operands.size() != found->second.arity) {
         return false;
@@ -852,19 +886,32 @@ GpuElementwiseMath(
     if (!entry.hostWhen.empty() && anyElement(key + ":host", entry.hostWhen, inputs, geometry)) {
         return false;
     }
-    bool complexResult = !entry.complexWhen.empty()
-        && anyElement(key + ":domain", entry.complexWhen, inputs, geometry);
-    GpuArrayObject* output = AllocateGpuArray(geometry.outputDims, "single", complexResult);
-    result = ArrayOf::handle(output);
-    if (complexResult) {
-        runKernel(key + ":complex", "c : array<f32>",
-            "    let z = " + entry.complexExpr
-                + ";\n    c[2u * i] = z.x;\n    c[2u * i + 1u] = z.y;\n",
-            inputs, geometry, output->buffer());
-    } else {
-        runKernel(key, "c : array<f32>", "    c[i] = " + entry.realExpr + ";\n", inputs, geometry,
-            output->buffer());
+    // a real input gives a real result, decided without reading the device: an element outside
+    // the real domain gives NaN, as the hardware does. sqrt(complex(x)) asks for the complex one.
+    std::string body = "    c[i] = " + entry.realExpr + ";\n";
+    if (!entry.complexWhen.empty()) {
+        body = "    if (" + entry.complexWhen
+            + ") {\n        c[i] = nlsNaN();\n    } else {\n"
+              "        c[i] = "
+            + entry.realExpr + ";\n    }\n";
     }
+    {
+        std::string statement = "r = " + entry.realExpr + ";";
+        if (!entry.complexWhen.empty()) {
+            statement = "if (" + entry.complexWhen
+                + ") { r = nlsNaN(); } else { r = " + entry.realExpr + "; }";
+        }
+        std::vector<std::string> names = (inputs.size() == 2)
+            ? std::vector<std::string> { "x", "y" }
+            : std::vector<std::string> { "x" };
+        if (GpuFuseOperation(
+                inputs, names, statement, true, geometry.outputDims, "single", result)) {
+            return true;
+        }
+    }
+    GpuArrayObject* output = AllocateGpuArrayForOverwrite(geometry.outputDims, "single", false);
+    result = ArrayOf::handle(output);
+    runKernel(key, "c : array<f32>", body, inputs, geometry, output->buffer());
     return true;
 }
 //=============================================================================

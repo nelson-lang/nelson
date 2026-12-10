@@ -137,7 +137,7 @@ GpuCast(const ArrayOf& value, const std::string& targetClass)
     if (pipeline == nullptr) {
         Error(L"Nelson:GPU:kernelCompilationFailed", L"Cannot compile GPU kernel.");
     }
-    GpuArrayObject* output = AllocateGpuArray(a->dimensions(), target, false);
+    GpuArrayObject* output = AllocateGpuArrayForOverwrite(a->dimensions(), target, false);
     uint32_t n = (uint32_t)a->elementCount();
     if (n > 0) {
         uint32_t params[1] = { n };

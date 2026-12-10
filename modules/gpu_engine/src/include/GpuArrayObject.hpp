@@ -9,6 +9,7 @@
 //=============================================================================
 #pragma once
 //=============================================================================
+#include <memory>
 #include "GpuWebGpu.hpp"
 #include "ArrayOf.hpp"
 #include "Dimensions.hpp"
@@ -44,11 +45,20 @@ enum class GpuStorage
  * host-side single class layout. className() returns "gpuArray" which
  * routes operators to the @gpuArray overloads.
  */
+class GpuValue;
+struct GpuSparseData;
+//=============================================================================
 class NLSGPU_ENGINE_IMPEXP GpuArrayObject : public HandleGenericObject
 {
 public:
     GpuArrayObject(WGPUBuffer buffer, const Dimensions& dims,
         const std::string& underlyingType = "single", bool complex = false);
+    // an array made of a device buffer or of an operation that has not run yet
+    GpuArrayObject(std::shared_ptr<GpuValue> value, const Dimensions& dims,
+        const std::string& underlyingType, bool complex);
+    // a sparse array: compressed rows on the device (see GpuSparse.hpp)
+    GpuArrayObject(std::shared_ptr<GpuSparseData> sparse, const Dimensions& dims,
+        const std::string& underlyingType, bool complex);
     ~GpuArrayObject() override;
 
     std::string
@@ -60,11 +70,17 @@ public:
     void
     onDelete(Evaluator* eval) override;
 
+    // the device buffer; a waiting operation runs first (see GpuValue)
     WGPUBuffer
-    buffer() const
+    buffer() const;
+    const std::shared_ptr<GpuValue>&
+    value() const
     {
-        return m_buffer;
+        return m_value;
     }
+    // true while the array is an operation that has not run yet
+    bool
+    isPending() const;
     const Dimensions&
     dimensions() const
     {
@@ -125,9 +141,20 @@ public:
     bool
     isValid() const
     {
-        return m_buffer != nullptr;
+        return m_value != nullptr || m_sparse != nullptr;
     }
-    // same device data seen with other dimensions; the view never frees the buffer
+    // a sparse array is only seen through AsGpuSparseArray: the dense code never gets one
+    bool
+    isSparse() const
+    {
+        return m_sparse != nullptr;
+    }
+    const std::shared_ptr<GpuSparseData>&
+    sparse() const
+    {
+        return m_sparse;
+    }
+    // same device data seen with other dimensions; the buffer stays until the last view is gone
     static GpuArrayObject*
     view(GpuArrayObject* source, const Dimensions& dims);
 
@@ -135,11 +162,13 @@ private:
     void
     releaseBuffer();
 
-    WGPUBuffer m_buffer = nullptr;
+    std::shared_ptr<GpuValue> m_value;
+    std::shared_ptr<GpuSparseData> m_sparse;
     Dimensions m_dimensions;
     std::string m_underlyingType;
     bool m_complex = false;
-    bool m_ownsBuffer = true;
+    // listed among the arrays that hold a waiting operation
+    mutable bool m_registered = false;
 };
 //=============================================================================
 /**
@@ -148,6 +177,11 @@ private:
  */
 NLSGPU_ENGINE_IMPEXP GpuArrayObject*
 AsGpuArrayObject(const ArrayOf& value);
+/**
+ * Return the GpuArrayObject wrapped by a scalar sparse gpuArray handle, or nullptr.
+ */
+NLSGPU_ENGINE_IMPEXP GpuArrayObject*
+AsGpuSparseArray(const ArrayOf& value);
 //=============================================================================
 /**
  * Small signed/unsigned integer classes the device supports by reusing the

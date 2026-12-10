@@ -16,6 +16,7 @@
 #include "GpuDispatch.hpp"
 #include "GpuContext.hpp"
 #include "GpuTransfer.hpp"
+#include "GpuFusion.hpp"
 #include "Error.hpp"
 #include "ErrorID.hpp"
 #include "i18n.hpp"
@@ -29,7 +30,7 @@ GpuFilled(const Dimensions& dims, float value, const std::string& underlyingType
     if (!context->isAvailable()) {
         Error(L"Nelson:GPU:noDeviceAvailable", L"No compatible GPU device found.");
     }
-    GpuArrayObject* output = AllocateGpuArray(dims, underlyingType, false);
+    GpuArrayObject* output = AllocateGpuArrayForOverwrite(dims, underlyingType, false);
     uint32_t elementCount = (uint32_t)dims.elementCount();
     if (elementCount == 0) {
         return ArrayOf::handle(output);
@@ -69,6 +70,42 @@ GpuFilled(const Dimensions& dims, float value, const std::string& underlyingType
 // rand/randn calls produce different values (device streams, not reproducible
 // against the host RNG).
 static uint32_t g_randStream = 0x1234567u;
+static uint32_t g_randSeed = 0u;
+//=============================================================================
+// the stream a seed starts: seed 0 is the stream the module always started from
+static uint32_t
+streamOfSeed(uint32_t seed)
+{
+    return 0x1234567u ^ (seed * 0x9E3779B1u);
+}
+//=============================================================================
+void
+GpuRandomGetState(uint32_t& seed, uint32_t& stream)
+{
+    seed = g_randSeed;
+    stream = g_randStream;
+}
+//=============================================================================
+void
+GpuRandomSetState(uint32_t seed, uint32_t stream)
+{
+    g_randSeed = seed;
+    g_randStream = stream;
+}
+//=============================================================================
+uint32_t
+GpuRandomNextSeed()
+{
+    g_randStream += 0x9E3779B9u;
+    return g_randStream;
+}
+//=============================================================================
+void
+GpuRandomSeed(uint32_t seed)
+{
+    g_randSeed = seed;
+    g_randStream = streamOfSeed(seed);
+}
 //=============================================================================
 ArrayOf
 GpuRandom(const Dimensions& dims, bool normal)
@@ -77,13 +114,38 @@ GpuRandom(const Dimensions& dims, bool normal)
     if (!context->isAvailable()) {
         Error(L"Nelson:GPU:noDeviceAvailable", L"No compatible GPU device found.");
     }
-    GpuArrayObject* output = AllocateGpuArray(dims, "single", false);
     uint32_t elementCount = (uint32_t)dims.elementCount();
+    if (elementCount != 0) {
+        g_randStream += 0x9E3779B9u;
+    }
+    uint32_t seed = g_randStream;
+    if (elementCount != 0 && context->fusionLevel2()) {
+        // waiting like any operation: the numbers are drawn where they are used
+        const char* function
+            = "fn pcg(v : u32) -> u32 {\n"
+              "    var state : u32 = v * 747796405u + 2891336453u;\n"
+              "    var word : u32 = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;\n"
+              "    return (word >> 22u) ^ word;\n"
+              "}\n";
+        std::string statement;
+        if (normal) {
+            statement = "let h1 = pcg(2u * idx + $S0);\n"
+                        "        let h2 = pcg(2u * idx + 1u + $S0);\n"
+                        "        let u1 = max(f32(h1) / 4294967296.0, 1e-7);\n"
+                        "        let u2 = f32(h2) / 4294967296.0;\n"
+                        "        r = sqrt(-2.0 * log(u1)) * cos(6.28318530718 * u2);";
+        } else {
+            statement = "r = f32(pcg(idx + $S0)) / 4294967296.0;";
+        }
+        ArrayOf generated;
+        if (GpuMakeGenerator(dims, statement, function, { seed }, "single", generated)) {
+            return generated;
+        }
+    }
+    GpuArrayObject* output = AllocateGpuArrayForOverwrite(dims, "single", false);
     if (elementCount == 0) {
         return ArrayOf::handle(output);
     }
-    g_randStream += 0x9E3779B9u;
-    uint32_t seed = g_randStream;
 
     // PCG-style integer hash -> a well-distributed u32 from a counter
     const char* pcg
@@ -129,7 +191,7 @@ GpuEye(const Dimensions& dims, const std::string& underlyingType)
     if (!context->isAvailable()) {
         Error(L"Nelson:GPU:noDeviceAvailable", L"No compatible GPU device found.");
     }
-    GpuArrayObject* output = AllocateGpuArray(dims, underlyingType, false);
+    GpuArrayObject* output = AllocateGpuArrayForOverwrite(dims, underlyingType, false);
     uint32_t elementCount = (uint32_t)dims.elementCount();
     if (elementCount == 0) {
         return ArrayOf::handle(output);
@@ -173,7 +235,8 @@ GpuAffineSequence(indexType n, float base, float inc, bool forceLast, float last
     if (n < 0) {
         n = 0;
     }
-    GpuArrayObject* output = AllocateGpuArray(Dimensions(n == 0 ? 0 : 1, n), "single", false);
+    GpuArrayObject* output
+        = AllocateGpuArrayForOverwrite(Dimensions(n == 0 ? 0 : 1, n), "single", false);
     if (n == 0) {
         return ArrayOf::handle(output);
     }

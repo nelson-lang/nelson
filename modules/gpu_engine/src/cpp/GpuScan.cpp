@@ -115,6 +115,42 @@ gpuScan(GpuArrayObject* a, int dim, const std::string& opKey, const std::string&
     return runScan(a, lane, opKey, spec, a->underlyingType(), false);
 }
 //=============================================================================
+// cumsum with a running error term (Neumaier): a long lane of single precision values keeps about
+// 7 digits instead of losing one per ten thousand additions
+static ArrayOf
+gpuCompensatedCumsum(GpuArrayObject* a, int dim)
+{
+    checkUsable(a);
+    if (a->isComplex()) {
+        Error(L"Nelson:gpuArray:complexUnsupported",
+            L"This operation is not supported for complex gpuArray yet.");
+    }
+    if (a->isRawIntStorage()) {
+        Error(L"Nelson:gpuArray:int32Unsupported",
+            L"This operation is not supported for int32 gpuArray yet.");
+    }
+    Dimensions dims = a->dimensions();
+    GpuLaneGeometry lane = GpuComputeLaneGeometry(dims, dim);
+    if (lane.identity || lane.redLen <= 1 || dims.elementCount() == 0) {
+        return ArrayOf::handle(CloneGpuArray(a));
+    }
+    GpuLaneSpec spec;
+    spec.state = { { "acc", "f32" }, { "comp", "f32" } };
+    spec.load = "    let v = a[e];\n    let vc = 0.0;\n";
+    spec.mergeLoad = "    let v = other_acc;\n    let vc = other_comp;\n";
+    spec.init = "    acc = v;\n    comp = vc;\n";
+    spec.update = "    let t = acc + v;\n"
+                  "    if (t - t == 0.0) {\n"
+                  "        if (abs(acc) >= abs(v)) { comp = comp + ((acc - t) + v); }\n"
+                  "        else { comp = comp + ((v - t) + acc); }\n"
+                  "    }\n"
+                  "    acc = t;\n"
+                  "    comp = comp + vc;\n";
+    spec.store = "    c[e] = acc + comp;\n";
+    spec.outputs = { "c" };
+    return runScan(a, lane, "gpuArray:cumsum:comp", spec, a->underlyingType(), false);
+}
+//=============================================================================
 static ArrayOf
 gpuComplexScan(GpuArrayObject* a, int dim, const std::string& opKey,
     const std::string& combineReExpr, const std::string& combineImExpr)
@@ -220,7 +256,7 @@ GpuCumsum(GpuArrayObject* a, int dim)
         return gpuScan(
             a, dim, "gpuArray:cumsum:" + intType, GpuSaturateExpr("acc + v", intType), true);
     }
-    return gpuScan(a, dim, "gpuArray:cumsum", "acc + v");
+    return gpuCompensatedCumsum(a, dim);
 }
 //=============================================================================
 ArrayOf

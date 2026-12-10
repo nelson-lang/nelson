@@ -12,6 +12,7 @@
 #include "GpuKernels.hpp"
 #include "GpuElementwiseMath.hpp"
 #include "GpuDispatch.hpp"
+#include "GpuFusion.hpp"
 #include "GpuContext.hpp"
 #include "GpuTransfer.hpp"
 #include "Error.hpp"
@@ -58,6 +59,23 @@ buildComplexBinaryWgsl(const std::string& body, bool expand)
           "        let ar = a[2u * ia]; let ai = a[2u * ia + 1u];\n"
           "        let br = b[2u * ib]; let bi = b[2u * ib + 1u];\n"
         + body + "\n    }\n}\n";
+}
+//=============================================================================
+// the body of a complex kernel writes c[2u * i] and c[2u * i + 1u]; a fused one sets rr and ri
+static std::string
+fusedStatement(const std::string& body)
+{
+    std::string text = body;
+    const std::pair<std::string, std::string> replacements[]
+        = { { "c[2u * i + 1u]", "ri" }, { "c[2u * i]", "rr" } };
+    for (const auto& replacement : replacements) {
+        size_t position = 0;
+        while ((position = text.find(replacement.first, position)) != std::string::npos) {
+            text.replace(position, replacement.first.size(), replacement.second);
+            position += replacement.second.size();
+        }
+    }
+    return text;
 }
 //=============================================================================
 static std::string
@@ -358,7 +376,7 @@ GpuPromoteToComplex(GpuArrayObject* a)
         return CloneGpuArray(a);
     }
     GpuContext* context = GpuContext::getInstance();
-    GpuArrayObject* output = AllocateGpuArray(a->dimensions(), "single", true);
+    GpuArrayObject* output = AllocateGpuArrayForOverwrite(a->dimensions(), "single", true);
     uint32_t elementCount = (uint32_t)a->dimensions().elementCount();
     if (elementCount > 0) {
         WGPUComputePipeline pipeline
@@ -385,6 +403,13 @@ complexBinary(
     }
     GpuBinaryGeometry geometry = GpuComputeBinaryGeometry(a->dimensions(), b->dimensions());
     Dimensions outputDims = geometry.outputDims;
+    {
+        ArrayOf fused;
+        if (GpuFuseComplexOperation({ a, b }, { "a", "b" }, fusedStatement(body), true, true, true,
+                outputDims, "single", fused)) {
+            return fused;
+        }
+    }
     // both operands must be complex-resident
     GpuArrayObject* aTemp = a->isComplex() ? nullptr : GpuPromoteToComplex(a);
     GpuArrayObject* bTemp = b->isComplex() ? nullptr : GpuPromoteToComplex(b);
@@ -394,7 +419,7 @@ complexBinary(
     ArrayOf result;
     try {
         std::string source = buildComplexBinaryWgsl(body, geometry.expand);
-        GpuArrayObject* output = AllocateGpuArray(outputDims, "single", true);
+        GpuArrayObject* output = AllocateGpuArrayForOverwrite(outputDims, "single", true);
         result = ArrayOf::handle(output);
         GpuRunBinaryKernel(
             opKey, source, geometry, { aC->buffer(), bC->buffer(), output->buffer() });
@@ -418,6 +443,13 @@ complexCompare(
     }
     GpuBinaryGeometry geometry = GpuComputeBinaryGeometry(a->dimensions(), b->dimensions());
     Dimensions outputDims = geometry.outputDims;
+    {
+        ArrayOf fused;
+        if (GpuFuseComplexOperation({ a, b }, { "a", "b" }, "r = " + expr + ";", true, true, false,
+                outputDims, "logical", fused)) {
+            return fused;
+        }
+    }
     GpuArrayObject* aTemp = a->isComplex() ? nullptr : GpuPromoteToComplex(a);
     GpuArrayObject* bTemp = b->isComplex() ? nullptr : GpuPromoteToComplex(b);
     GpuArrayObject* aC = aTemp ? aTemp : a;
@@ -427,7 +459,7 @@ complexCompare(
     try {
         std::string source = buildComplexCompareWgsl(expr, geometry.expand);
         // real logical output (one f32 per element)
-        GpuArrayObject* output = AllocateGpuArray(outputDims, "logical", false);
+        GpuArrayObject* output = AllocateGpuArrayForOverwrite(outputDims, "logical", false);
         result = ArrayOf::handle(output);
         GpuRunBinaryKernel(
             opKey, source, geometry, { aC->buffer(), bC->buffer(), output->buffer() });
@@ -449,12 +481,19 @@ complexUnary(GpuArrayObject* a, const std::string& opKey, const std::string& crE
     if (a == nullptr || !a->isValid()) {
         Error(L"Nelson:gpuArray:invalidHandle", L"Invalid gpuArray handle.");
     }
+    {
+        ArrayOf fused;
+        if (GpuFuseComplexOperation({ a }, { "a" }, "rr = " + crExpr + "; ri = " + ciExpr + ";",
+                true, true, true, a->dimensions(), "single", fused)) {
+            return fused;
+        }
+    }
     std::string source = buildComplexUnaryWgsl(crExpr, ciExpr);
     WGPUComputePipeline pipeline = context->pipelineFor(opKey, source.c_str(), "main");
     if (pipeline == nullptr) {
         Error(L"Nelson:GPU:kernelCompilationFailed", L"Cannot compile GPU kernel.");
     }
-    GpuArrayObject* output = AllocateGpuArray(a->dimensions(), "single", true);
+    GpuArrayObject* output = AllocateGpuArrayForOverwrite(a->dimensions(), "single", true);
     uint32_t elementCount = (uint32_t)a->dimensions().elementCount();
     if (elementCount > 0) {
         uint32_t params[1] = { elementCount };
@@ -473,12 +512,19 @@ complexToReal(GpuArrayObject* a, const std::string& opKey, const std::string& ex
     if (a == nullptr || !a->isValid()) {
         Error(L"Nelson:gpuArray:invalidHandle", L"Invalid gpuArray handle.");
     }
+    {
+        ArrayOf fused;
+        if (GpuFuseComplexOperation({ a }, { "a" }, "r = " + expr + ";", true, true, false,
+                a->dimensions(), resultType, fused)) {
+            return fused;
+        }
+    }
     std::string source = buildComplexToRealWgsl(expr);
     WGPUComputePipeline pipeline = context->pipelineFor(opKey, source.c_str(), "main");
     if (pipeline == nullptr) {
         Error(L"Nelson:GPU:kernelCompilationFailed", L"Cannot compile GPU kernel.");
     }
-    GpuArrayObject* output = AllocateGpuArray(a->dimensions(), resultType, false);
+    GpuArrayObject* output = AllocateGpuArrayForOverwrite(a->dimensions(), resultType, false);
     uint32_t elementCount = (uint32_t)a->dimensions().elementCount();
     if (elementCount > 0) {
         uint32_t params[1] = { elementCount };

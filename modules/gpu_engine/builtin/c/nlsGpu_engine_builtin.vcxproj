@@ -188,6 +188,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="..\cpp\dllMain.cpp" />
+    <ClCompile Include="..\cpp\gpuSparseBuiltin.cpp" />
     <ClCompile Include="..\cpp\Gateway.cpp" />
     <ClCompile Include="..\cpp\gpuArrayBuiltin.cpp" />
     <ClCompile Include="..\cpp\gpuCastBuiltin.cpp" />
@@ -213,6 +214,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\include\gpuArrayBuiltin.hpp" />
+    <ClInclude Include="..\include\gpuSparseBuiltin.hpp" />
     <ClInclude Include="..\include\gpuBesselBuiltin.hpp" />
     <ClInclude Include="..\include\gpuDeviceBuiltin.hpp" />
     <ClInclude Include="..\include\gpuOperatorsBuiltin.hpp" />

@@ -7,11 +7,13 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+#include <memory>
 #include <vector>
 #include "GpuKernels.hpp"
 #include "GpuDispatch.hpp"
 #include "GpuContext.hpp"
 #include "GpuTransfer.hpp"
+#include "GpuComplexKernels.hpp"
 #include "Error.hpp"
 #include "ErrorID.hpp"
 #include "i18n.hpp"
@@ -41,13 +43,37 @@ fn main(@builtin(global_invocation_id) gid : vec3<u32>) {
 //=============================================================================
 static void
 checkParts(const std::vector<GpuArrayObject*>& parts);
+// real parts joined to a complex one are promoted to complex (imaginary part 0) first; the
+// promoted copies are owned by holder
+static std::vector<GpuArrayObject*>
+alignComplex(
+    const std::vector<GpuArrayObject*>& parts, std::vector<std::unique_ptr<GpuArrayObject>>& holder)
+{
+    bool anyComplex = false;
+    for (auto* part : parts) {
+        anyComplex = anyComplex || (part != nullptr && part->isValid() && part->isComplex());
+    }
+    std::vector<GpuArrayObject*> aligned(parts);
+    if (!anyComplex) {
+        return aligned;
+    }
+    for (auto& part : aligned) {
+        if (part != nullptr && part->isValid() && !part->isComplex() && !part->isRawIntStorage()) {
+            holder.emplace_back(GpuPromoteToComplex(part));
+            part = holder.back().get();
+        }
+    }
+    return aligned;
+}
 static std::string
 concatResultType(const std::vector<GpuArrayObject*>& parts);
 //=============================================================================
 ArrayOf
-GpuHorzcat(const std::vector<GpuArrayObject*>& parts)
+GpuHorzcat(const std::vector<GpuArrayObject*>& givenParts)
 {
     GpuContext* context = GpuContext::getInstance();
+    std::vector<std::unique_ptr<GpuArrayObject>> promoted;
+    std::vector<GpuArrayObject*> parts = alignComplex(givenParts, promoted);
     checkParts(parts);
     indexType rows = parts[0]->dimensions().rows();
     indexType totalColumns = 0;
@@ -62,7 +88,7 @@ GpuHorzcat(const std::vector<GpuArrayObject*>& parts)
     // concatenation: just copy each part's buffer end to end.
     Dimensions outputDims(rows, totalColumns);
     GpuArrayObject* output
-        = AllocateGpuArray(outputDims, concatResultType(parts), parts[0]->isComplex());
+        = AllocateGpuArrayForOverwrite(outputDims, concatResultType(parts), parts[0]->isComplex());
 
     WGPUCommandEncoderDescriptor encoderDesc = WGPU_COMMAND_ENCODER_DESCRIPTOR_INIT;
     WGPUCommandEncoder encoder = wgpuDeviceCreateCommandEncoder(context->device(), &encoderDesc);
@@ -84,9 +110,11 @@ GpuHorzcat(const std::vector<GpuArrayObject*>& parts)
 }
 //=============================================================================
 ArrayOf
-GpuVertcat(const std::vector<GpuArrayObject*>& parts)
+GpuVertcat(const std::vector<GpuArrayObject*>& givenParts)
 {
     GpuContext* context = GpuContext::getInstance();
+    std::vector<std::unique_ptr<GpuArrayObject>> promoted;
+    std::vector<GpuArrayObject*> parts = alignComplex(givenParts, promoted);
     checkParts(parts);
     indexType columns = parts[0]->dimensions().columns();
     indexType totalRows = 0;
@@ -99,7 +127,7 @@ GpuVertcat(const std::vector<GpuArrayObject*>& parts)
     }
     Dimensions outputDims(totalRows, columns);
     GpuArrayObject* output
-        = AllocateGpuArray(outputDims, concatResultType(parts), parts[0]->isComplex());
+        = AllocateGpuArrayForOverwrite(outputDims, concatResultType(parts), parts[0]->isComplex());
     uint32_t nComp = parts[0]->isComplex() ? 2u : 1u;
 
     WGPUComputePipeline pipeline = context->pipelineFor("gpuArray:vertcat", VERTCAT_WGSL, "main");
@@ -147,8 +175,10 @@ fn main(@builtin(global_invocation_id) gid : vec3<u32>) {
 )WGSL";
 //=============================================================================
 ArrayOf
-GpuCatND(const std::vector<GpuArrayObject*>& parts, int dim)
+GpuCatND(const std::vector<GpuArrayObject*>& givenParts, int dim)
 {
+    std::vector<std::unique_ptr<GpuArrayObject>> promoted;
+    std::vector<GpuArrayObject*> parts = alignComplex(givenParts, promoted);
     GpuContext* context = GpuContext::getInstance();
     if (!context->isAvailable()) {
         Error(L"Nelson:GPU:noDeviceAvailable", L"No compatible GPU device found.");
@@ -208,7 +238,7 @@ GpuCatND(const std::vector<GpuArrayObject*>& parts, int dim)
     }
     uint32_t nComp = parts[0]->isComplex() ? 2u : 1u;
     GpuArrayObject* output
-        = AllocateGpuArray(outputDims, concatResultType(parts), parts[0]->isComplex());
+        = AllocateGpuArrayForOverwrite(outputDims, concatResultType(parts), parts[0]->isComplex());
 
     WGPUComputePipeline pipeline = context->pipelineFor("gpuArray:catnd", CATND_WGSL, "main");
     if (pipeline == nullptr) {
@@ -252,7 +282,7 @@ checkParts(const std::vector<GpuArrayObject*>& parts)
             Error(L"Nelson:gpuArray:concatNot2D",
                 L"gpuArray concatenation supports 2-D arrays only.");
         }
-        // mixing real and complex parts would require promotion: not yet supported
+        // real parts are promoted before (see alignComplex): only an integer class is left
         if (part->isComplex() != firstComplex) {
             Error(L"Nelson:gpuArray:complexUnsupported",
                 L"This operation is not supported for complex gpuArray yet.");

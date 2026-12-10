@@ -7,9 +7,19 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+#include <chrono>
+#include <vector>
 #include "gpuLinearAlgebraBuiltin.hpp"
 #include "gpuFallbackBuiltin.hpp"
 #include "GpuArrayObject.hpp"
+#include "GpuContext.hpp"
+#include "GpuDiskCache.hpp"
+#include "GpuTransfer.hpp"
+#include "Evaluator.hpp"
+#include "Context.hpp"
+#include "Error.hpp"
+#include "ErrorID.hpp"
+#include "FunctionDef.hpp"
 #include "GpuElementwiseKernels.hpp"
 #include "GpuKernels.hpp"
 #include "GpuLinearAlgebra.hpp"
@@ -40,9 +50,129 @@ matrix(const ArrayOf& value, ArrayOf& owner)
     return GpuIsRealSingle(g) && g->dimensions().length() <= 2 ? g : nullptr;
 }
 //=============================================================================
-// a \ b: scalar a divides element-wise, square a is solved on the device
+// Dense factorizations (A \ b, lu, inv) of a square matrix from this size up run where they are
+// faster: on the device, or on the host when its factorization library beats the device. The
+// choice is measured once per device (a 1024 x 1024 solve both ways) and kept on disk.
+const uint32_t HOST_FACTOR_MIN_SIZE = 256;
+int g_hostFactors = -1;
+uint32_t g_hostFactorsGeneration = 0;
+//=============================================================================
+ArrayOfVector
+callHost(Evaluator* eval, const wchar_t* name, int nLhs, const ArrayOfVector& args)
+{
+    FunctionDefPtr function = nullptr;
+    if (!eval->getContext()->lookupFunction(name, function) || function == nullptr) {
+        Error(std::wstring(L"Nelson:gpuArray:noHostFunction"),
+            std::wstring(L"No function '%s' to run on the host."), name);
+    }
+    return function->evaluateFunction(eval, args, nLhs);
+}
+//=============================================================================
+ArrayOf
+hostCopy(GpuArrayObject* g, NelsonType type)
+{
+    ArrayOf h = GatherGpuArray(g);
+    h.promoteType(type);
+    return h;
+}
+//=============================================================================
+ArrayOf
+deviceSingle(ArrayOf h)
+{
+    if (h.dataClass() == NLS_DOUBLE) {
+        h.promoteType(NLS_SINGLE);
+    }
+    return CreateGpuArray(h);
+}
+//=============================================================================
+// a \ b on the host in double precision, the result back on the device in single precision
+ArrayOf
+hostSolve(Evaluator* eval, GpuArrayObject* a, GpuArrayObject* b)
+{
+    ArrayOfVector args;
+    args << hostCopy(a, NLS_DOUBLE) << hostCopy(b, NLS_DOUBLE);
+    return deviceSingle(callHost(eval, L"mldivide", 1, args)[0]);
+}
+//=============================================================================
+ArrayOf
+deviceMatrix(uint32_t n, uint32_t columns, uint32_t seed, bool dominant)
+{
+    single* values = (single*)ArrayOf::allocateArrayOf(NLS_SINGLE, (indexType)n * columns);
+    uint32_t state = seed;
+    for (uint64_t k = 0; k < (uint64_t)n * columns; ++k) {
+        state = state * 1664525u + 1013904223u;
+        values[k] = (single)(state >> 8) / (single)(1u << 24);
+    }
+    if (dominant) {
+        for (uint32_t k = 0; k < n; ++k) {
+            values[k + (uint64_t)k * n] += (single)n;
+        }
+    }
+    return CreateGpuArray(ArrayOf(NLS_SINGLE, Dimensions(n, columns), values));
+}
+//=============================================================================
 bool
-leftDivide(const ArrayOf& left, const ArrayOf& right, ArrayOf& result)
+preferHostFactors(Evaluator* eval)
+{
+    GpuContext* context = GpuContext::getInstance();
+    if (g_hostFactors >= 0 && g_hostFactorsGeneration == context->deviceGeneration()) {
+        return g_hostFactors == 1;
+    }
+    std::string saved;
+    if (GpuDiskCacheReadText("dense-factor-site", saved)
+        && (saved == "host" || saved == "device")) {
+        g_hostFactors = saved == "host" ? 1 : 0;
+        g_hostFactorsGeneration = context->deviceGeneration();
+        return g_hostFactors == 1;
+    }
+    const uint32_t size = 1024;
+    ArrayOf a = deviceMatrix(size, size, 1u, true);
+    ArrayOf b = deviceMatrix(size, 1, 2u, false);
+    GpuArrayObject* ga = AsGpuArrayObject(a);
+    GpuArrayObject* gb = AsGpuArrayObject(b);
+    double deviceTime = 0;
+    double hostTime = 0;
+    for (int run = 0; run < 2; ++run) {
+        // the first run compiles the kernels and loads the host library
+        auto begin = std::chrono::steady_clock::now();
+        ArrayOf x;
+        if (GpuSolveSquare(ga, gb, x)) {
+            GatherGpuArray(AsGpuArrayObject(x));
+        }
+        deviceTime
+            = std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count();
+        begin = std::chrono::steady_clock::now();
+        ArrayOf y = hostSolve(eval, ga, gb);
+        GatherGpuArray(AsGpuArrayObject(y));
+        hostTime = std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count();
+    }
+    g_hostFactors = hostTime < deviceTime ? 1 : 0;
+    g_hostFactorsGeneration = context->deviceGeneration();
+    GpuDiskCacheWriteText("dense-factor-site", g_hostFactors == 1 ? "host" : "device");
+    return g_hostFactors == 1;
+}
+//=============================================================================
+bool
+factorOnHost(Evaluator* eval, GpuArrayObject* a)
+{
+    return a->dimensions().rows() == a->dimensions().columns()
+        && a->dimensions().rows() >= HOST_FACTOR_MIN_SIZE && preferHostFactors(eval);
+}
+//=============================================================================
+// square solve where it is faster
+bool
+solveSquare(Evaluator* eval, GpuArrayObject* a, GpuArrayObject* b, ArrayOf& result)
+{
+    if (factorOnHost(eval, a) && b->dimensions().rows() == a->dimensions().rows()) {
+        result = hostSolve(eval, a, b);
+        return true;
+    }
+    return GpuSolveSquare(a, b, result);
+}
+//=============================================================================
+// a \ b: scalar a divides element-wise, square a is solved where it is faster
+bool
+leftDivide(Evaluator* eval, const ArrayOf& left, const ArrayOf& right, ArrayOf& result)
 {
     ArrayOf ownerA, ownerB;
     GpuArrayObject* a = matrix(left, ownerA);
@@ -54,7 +184,7 @@ leftDivide(const ArrayOf& left, const ArrayOf& right, ArrayOf& result)
         result = GpuLdivide(a, b);
         return true;
     }
-    return GpuSolveSquare(a, b, result);
+    return solveSquare(eval, a, b, result);
 }
 //=============================================================================
 } // namespace
@@ -85,6 +215,17 @@ Nelson::GpuEngineGateway::gpuArrayLuBuiltin(Evaluator* eval, int nLhs, const Arr
     ArrayOf owner;
     GpuArrayObject* a = known ? matrix(argIn[0], owner) : nullptr;
     ArrayOfVector outputs;
+    if (a && nLhs <= 3 && factorOnHost(eval, a)) {
+        ArrayOfVector args;
+        args << hostCopy(a, NLS_SINGLE);
+        if (argIn.size() == 2) {
+            args << argIn[1];
+        }
+        for (const ArrayOf& output : callHost(eval, L"lu", nLhs, args)) {
+            outputs << deviceSingle(output);
+        }
+        return outputs;
+    }
     if (a && nLhs <= 3 && GpuLu(a, nLhs, vectorForm, outputs)) {
         return outputs;
     }
@@ -101,6 +242,11 @@ Nelson::GpuEngineGateway::gpuArrayInvBuiltin(Evaluator* eval, int nLhs, const Ar
             ArrayOf oneValue = GpuFilled(Dimensions(1, 1), 1.0f, "single");
             return one(GpuRdivide(AsGpuArrayObject(oneValue), a));
         }
+        if (factorOnHost(eval, a)) {
+            ArrayOfVector args;
+            args << hostCopy(a, NLS_DOUBLE);
+            return one(deviceSingle(callHost(eval, L"inv", 1, args)[0]));
+        }
         if (GpuInv(a, result)) {
             return one(result);
         }
@@ -113,7 +259,7 @@ Nelson::GpuEngineGateway::gpuArrayMldivideBuiltin(
     Evaluator* eval, int nLhs, const ArrayOfVector& argIn)
 {
     ArrayOf result;
-    if (argIn.size() == 2 && nLhs <= 1 && leftDivide(argIn[0], argIn[1], result)) {
+    if (argIn.size() == 2 && nLhs <= 1 && leftDivide(eval, argIn[0], argIn[1], result)) {
         return one(result);
     }
     return host(eval, L"mldivide", nLhs, argIn);
@@ -134,7 +280,7 @@ Nelson::GpuEngineGateway::gpuArrayMrdivideBuiltin(
             }
             ArrayOf at = GpuTranspose(a);
             ArrayOf bt = GpuTranspose(b);
-            if (GpuSolveSquare(AsGpuArrayObject(at), AsGpuArrayObject(bt), result)) {
+            if (solveSquare(eval, AsGpuArrayObject(at), AsGpuArrayObject(bt), result)) {
                 return one(GpuTranspose(AsGpuArrayObject(result)));
             }
         }
@@ -151,7 +297,7 @@ Nelson::GpuEngineGateway::gpuArrayLinsolveBuiltin(
     if (argIn.size() == 2 && nLhs <= 1) {
         GpuArrayObject* a = matrix(argIn[0], ownerA);
         GpuArrayObject* b = matrix(argIn[1], ownerB);
-        if (a && b && GpuSolveSquare(a, b, result)) {
+        if (a && b && solveSquare(eval, a, b, result)) {
             return one(result);
         }
     }

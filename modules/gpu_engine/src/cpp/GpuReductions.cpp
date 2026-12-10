@@ -223,10 +223,16 @@ gpuVarStd(GpuArrayObject* a, int dim, bool normalizeByN, bool doSqrt)
     if (a->dimensions().elementCount() == 0 || geometry.lane.redLen == 0) {
         return ArrayOf::handle(output);
     }
-    // running sum and sum of squares
+    // two passes: the mean of each lane, then the sum of squared deviations from it (the raw sum
+    // of squares loses every digit when the mean is large against the spread)
+    ArrayOf meanValue = GpuMean(a, dim);
+    GpuArrayObject* mean = AsGpuArrayObject(meanValue);
     GpuLaneSpec spec;
+    spec.inputDecls = "@group(0) @binding(0) var<storage, read> a : array<f32>;\n"
+                      "@group(0) @binding(1) var<storage, read> mu : array<f32>;\n";
+    spec.inputCount = 2;
     spec.state = { { "s", "f32" }, { "sq", "f32" } };
-    spec.load = "    let v = a[e];\n    let v2 = v * v;\n";
+    spec.load = "    let v = a[e] - mu[o];\n    let v2 = v * v;\n";
     spec.mergeLoad = "    let v = other_s;\n    let v2 = other_sq;\n";
     spec.init = "    s = v;\n    sq = v2;\n";
     spec.update = "    s = s + v;\n    sq = sq + v2;\n";
@@ -241,10 +247,10 @@ gpuVarStd(GpuArrayObject* a, int dim, bool normalizeByN, bool doSqrt)
     spec.outputs = { "c" };
     spec.extraParams = { "normN" };
     std::string opKey
-        = std::string(doSqrt ? "gpuArray:std:" : "gpuArray:var:") + (normalizeByN ? "N" : "N1");
+        = std::string(doSqrt ? "gpuArray:std2:" : "gpuArray:var2:") + (normalizeByN ? "N" : "N1");
     try {
-        GpuRunLaneReduce(opKey, spec, geometry.lane, a->buffer(), { output->buffer() },
-            { normalizeByN ? 1u : 0u });
+        GpuRunLaneReduceInputs(opKey, spec, geometry.lane, { a->buffer(), mean->buffer() },
+            { output->buffer() }, { normalizeByN ? 1u : 0u });
     } catch (...) {
         delete output;
         throw;
@@ -317,7 +323,7 @@ GpuVecnorm(GpuArrayObject* a, double p, int dim)
     uint32_t pBits;
     std::memcpy(&pBits, &pf, sizeof(pBits));
     try {
-        GpuRunLaneReduce(key + (a->isComplex() ? ":c" : ""), spec, geometry.lane, a->buffer(),
+        GpuRunLaneReduce(key + (a->isComplex() ? ":c" : ""), spec, geometry.lane, a,
             { output->buffer() },
             spec.extraParams.empty() ? std::vector<uint32_t> {} : std::vector<uint32_t> { pBits });
     } catch (...) {
@@ -533,7 +539,7 @@ runReduce(const std::string& opKey, const GpuLaneSpec& spec, const ReduceGeometr
         buffers.push_back(output->buffer());
     }
     try {
-        GpuRunLaneReduce(opKey, spec, geometry.lane, a->buffer(), buffers);
+        GpuRunLaneReduce(opKey, spec, geometry.lane, a, buffers);
     } catch (...) {
         for (GpuArrayObject* output : outputs) {
             delete output;

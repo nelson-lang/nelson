@@ -14,6 +14,9 @@
 #include "GpuExprCompiler.hpp"
 #include "AnonymousMacroFunctionDef.hpp"
 #include "AbstractSyntaxTree.hpp"
+#include "MacroFunctionDef.hpp"
+#include <memory>
+#include <set>
 //=============================================================================
 namespace Nelson {
 //=============================================================================
@@ -62,6 +65,21 @@ namespace {
             }
         }
 
+        // Function mode: the scalar variables of the function are the locals v_<name>, and rand /
+        // randn may be called (they draw from the per-thread stream of the kernel).
+        void
+        setLocals(const std::set<std::string>& locals)
+        {
+            m_locals = locals;
+            m_functionMode = true;
+        }
+
+        bool
+        usesRandom() const
+        {
+            return m_usesRandom;
+        }
+
         // Switch to the saturating-integer emission mode for a small integer class.
         void
         setIntegerMode(long lo, long hi)
@@ -106,8 +124,18 @@ namespace {
                 }
                 return emitOperator(node, out);
             }
+            if (node->type == const_character_array_node || node->type == const_string_node) {
+                m_reason = "a text constant";
+                return false;
+            }
             m_reason = "unsupported node type";
             return false;
+        }
+
+        const std::vector<float>&
+        constants() const
+        {
+            return m_constants;
         }
 
         const std::string&
@@ -167,6 +195,17 @@ namespace {
         bool
         emitIdentifier(AbstractSyntaxTreePtr node, std::string& out)
         {
+            if (node->down == nullptr && m_functionMode) {
+                if (m_locals.count(node->text) != 0) {
+                    out += "v_" + node->text;
+                    return true;
+                }
+                if (node->text == "rand" || node->text == "randn") {
+                    m_usesRandom = true;
+                    out += (node->text == "rand") ? "nlsRand()" : "nlsRandn()";
+                    return true;
+                }
+            }
             if (node->down == nullptr) {
                 auto pit = m_parameterIndex.find(node->text);
                 if (pit != m_parameterIndex.end()) {
@@ -178,8 +217,40 @@ namespace {
                     if (m_integerMode) {
                         return emitIntegerLiteral(cit->second, out);
                     }
-                    out += formatLiteral(cit->second);
+                    auto known = m_constantIndex.find(node->text);
+                    if (known == m_constantIndex.end()) {
+                        known = m_constantIndex.emplace(node->text, m_constants.size()).first;
+                        m_constants.push_back((float)cit->second);
+                    }
+                    out += "params.c" + std::to_string(known->second);
                     return true;
+                }
+                if (!m_integerMode) {
+                    // constants of the language, after the variables that may hide them
+                    if (node->text == "pi") {
+                        out += "f32(3.14159265358979)";
+                        return true;
+                    }
+                    if (node->text == "eps") {
+                        out += "f32(2.220446049250313e-16)";
+                        return true;
+                    }
+                    if (node->text == "Inf" || node->text == "inf") {
+                        out += "nlsInf()";
+                        return true;
+                    }
+                    if (node->text == "NaN" || node->text == "nan") {
+                        out += "nlsNaN()";
+                        return true;
+                    }
+                    if (node->text == "true") {
+                        out += "f32(1.0)";
+                        return true;
+                    }
+                    if (node->text == "false") {
+                        out += "f32(0.0)";
+                        return true;
+                    }
                 }
                 m_reason = "unknown identifier '" + node->text + "'";
                 return false;
@@ -196,7 +267,7 @@ namespace {
         {
             const std::string& name = node->text;
             // a parameter used as f(x) means indexing p(x): unsupported
-            if (m_parameterIndex.count(name) != 0) {
+            if (m_parameterIndex.count(name) != 0 || m_locals.count(name) != 0) {
                 m_reason = "indexing a parameter ('" + name + "(...)') is not supported";
                 return false;
             }
@@ -225,6 +296,19 @@ namespace {
                 }
                 m_reason = "function '" + name + "' not supported for integer arrayfun";
                 return false;
+            }
+            if (m_functionMode && (name == "rand" || name == "randn") && args.empty()) {
+                m_usesRandom = true;
+                out += (name == "rand") ? "nlsRand()" : "nlsRandn()";
+                return true;
+            }
+            if ((name == "isnan" || name == "isinf") && args.size() == 1) {
+                out += (name == "isnan") ? "f32(nlsIsNan(" : "f32(nlsIsInf(";
+                if (!emit(args[0], out)) {
+                    return false;
+                }
+                out += "))";
+                return true;
             }
             auto u = unaryFunctions.find(name);
             if (u != unaryFunctions.end()) {
@@ -388,6 +472,40 @@ namespace {
             AbstractSyntaxTreePtr left = node->down;
             AbstractSyntaxTreePtr right = (left != nullptr) ? left->right : nullptr;
 
+            const char* unsupported = nullptr;
+            switch (op) {
+            case OP_BRACKETS:
+                unsupported = "a matrix or vector literal ('[...]')";
+                break;
+            case OP_BRACES:
+            case OP_EMPTY_CELL:
+                unsupported = "a cell array";
+                break;
+            case OP_EMPTY:
+                unsupported = "an empty array";
+                break;
+            case OP_COLON:
+                unsupported = "a range outside a 'for'";
+                break;
+            case OP_TRANSPOSE:
+            case OP_DOT_TRANSPOSE:
+                unsupported = "a transpose";
+                break;
+            case OP_DOT:
+            case OP_DOTDYN:
+                unsupported = "a field access";
+                break;
+            case OP_FUNCTION_HANDLE_ANONYMOUS:
+            case OP_FUNCTION_HANDLE_NAMED:
+                unsupported = "a function handle";
+                break;
+            default:
+                break;
+            }
+            if (unsupported != nullptr) {
+                m_reason = unsupported;
+                return false;
+            }
             if (m_integerMode) {
                 if (left == nullptr) {
                     m_reason = "malformed operator";
@@ -495,8 +613,13 @@ namespace {
             return false;
         }
 
+        std::set<std::string> m_locals;
+        bool m_functionMode = false;
+        bool m_usesRandom = false;
         std::unordered_map<std::string, size_t> m_parameterIndex;
         std::unordered_map<std::string, double> m_capturedScalars;
+        std::unordered_map<std::string, size_t> m_constantIndex;
+        std::vector<float> m_constants;
         std::string m_reason;
         bool m_integerMode = false;
         std::string m_lo;
@@ -589,6 +712,7 @@ compileWith(AnonymousMacroFunctionDef* def, bool integerMode, long lo, long hi)
     }
     result.ok = true;
     result.wgslExpr = wgsl;
+    result.constants = compiler.constants();
     result.parameterCount = def->getArguments().size();
     result.logicalResult = isBooleanRootOp(rhs);
     return result;
@@ -604,6 +728,373 @@ GpuExprCompileResult
 GpuCompileAnonymousBodyInteger(AnonymousMacroFunctionDef* def, long lo, long hi)
 {
     return compileWith(def, true, lo, hi);
+}
+//=============================================================================
+// Whole functions: scalar statements translated to a WGSL function.
+//=============================================================================
+namespace {
+    //=============================================================================
+    class FunctionCompiler
+    {
+    public:
+        explicit FunctionCompiler(MacroFunctionDef* def) : m_def(def) { }
+
+        GpuFunctionCompileResult
+        compile()
+        {
+            GpuFunctionCompileResult result;
+            if (m_def == nullptr || m_def->code == nullptr) {
+                result.failureReason = L"the function has no body";
+                return result;
+            }
+            for (const std::string& name : m_def->arguments) {
+                if (name == "varargin") {
+                    result.failureReason = L"'varargin'";
+                    return result;
+                }
+                m_locals.insert(name);
+            }
+            for (const std::string& name : m_def->returnVals) {
+                if (name == "varargout") {
+                    result.failureReason = L"'varargout'";
+                    return result;
+                }
+                m_locals.insert(name);
+            }
+            if (m_def->returnVals.empty()) {
+                result.failureReason = L"a function without output";
+                return result;
+            }
+            if (!collectLocals(m_def->code)) {
+                result.failureReason = widen(m_reason);
+                return result;
+            }
+            m_expr = std::make_unique<ExprCompiler>(
+                stringVector(), std::unordered_map<std::string, double>());
+            m_expr->setLocals(m_locals);
+            std::string body;
+            if (!emitBlock(m_def->code, 1, body)) {
+                result.failureReason = widen(m_reason.empty() ? m_expr->reason() : m_reason);
+                return result;
+            }
+            // every output must be assigned somewhere
+            for (const std::string& name : m_def->returnVals) {
+                if (m_assignments[name] == 0) {
+                    result.failureReason = widen("the output '" + name + "' is never assigned");
+                    return result;
+                }
+            }
+            std::string outputs;
+            std::string structure = "struct NlsOut {\n";
+            for (size_t k = 0; k < m_def->returnVals.size(); ++k) {
+                const std::string& name = m_def->returnVals[k];
+                structure += "    o" + std::to_string(k) + " : f32,\n";
+                outputs += (k == 0 ? "" : ", ") + std::string("v_") + name;
+                result.logicalOutputs.push_back(m_assignments[name] == m_logicalAssignments[name]);
+            }
+            structure += "};\n";
+            std::string function = "fn nlsBody(";
+            for (size_t k = 0; k < m_def->arguments.size(); ++k) {
+                function += (k == 0 ? "" : ", ") + std::string("a") + std::to_string(k) + " : f32";
+            }
+            function += ") -> NlsOut {\n";
+            for (const std::string& name : m_locals) {
+                std::string initial = "0.0";
+                for (size_t k = 0; k < m_def->arguments.size(); ++k) {
+                    if (m_def->arguments[k] == name) {
+                        initial = "a" + std::to_string(k);
+                    }
+                }
+                function += "    var v_" + name + " : f32 = " + initial + ";\n";
+            }
+            function += body;
+            function += "    return NlsOut(" + outputs + ");\n}\n";
+            result.ok = true;
+            result.wgslFunction = structure + function;
+            result.inputCount = m_def->arguments.size();
+            result.outputCount = m_def->returnVals.size();
+            result.usesRandom = m_expr->usesRandom();
+            return result;
+        }
+
+    private:
+        // the reasons are built from ASCII text and identifiers: widened here, once
+        static std::wstring
+        widen(const std::string& text)
+        {
+            return std::wstring(text.begin(), text.end());
+        }
+
+        static std::string
+        indentation(int depth)
+        {
+            return std::string((size_t)depth * 4, ' ');
+        }
+
+        // the variables of the function: the arguments, the outputs and everything it assigns
+        bool
+        collectLocals(AbstractSyntaxTreePtr node)
+        {
+            for (; node != nullptr; node = node->right) {
+                if (node->type == non_terminal && node->opNum == OP_ASSIGN && node->down != nullptr
+                    && node->down->type == id_node && node->down->down == nullptr) {
+                    m_locals.insert(node->down->text);
+                }
+                if (node->type == reserved_node && node->tokenNumber == NLS_KEYWORD_FOR
+                    && node->down != nullptr && node->down->type == id_node) {
+                    m_locals.insert(node->down->text);
+                }
+                if (!collectLocals(node->down)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        bool
+        fail(const std::string& reason)
+        {
+            if (m_reason.empty()) {
+                m_reason = reason;
+            }
+            return false;
+        }
+
+        bool
+        condition(AbstractSyntaxTreePtr node, std::string& out)
+        {
+            std::string value;
+            if (!m_expr->emit(node, value)) {
+                return fail(m_expr->reason());
+            }
+            out += "(" + value + ") != 0.0";
+            return true;
+        }
+
+        bool
+        emitBlock(AbstractSyntaxTreePtr block, int depth, std::string& out)
+        {
+            if (block == nullptr) {
+                return true;
+            }
+            if (block->opNum != OP_BLOCK) {
+                return fail("an unexpected statement layout");
+            }
+            for (AbstractSyntaxTreePtr statement = block->down; statement != nullptr;
+                statement = statement->right) {
+                if (statement->isEmpty()) {
+                    continue;
+                }
+                if (!emitStatement(statement->down, depth, out)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        bool
+        emitStatement(AbstractSyntaxTreePtr node, int depth, std::string& out)
+        {
+            if (node == nullptr || node->isEmpty()) {
+                return true;
+            }
+            std::string pad = indentation(depth);
+            if (node->type == non_terminal && node->opNum == OP_ASSIGN) {
+                AbstractSyntaxTreePtr lhs = node->down;
+                if (lhs == nullptr || lhs->type != id_node || lhs->right == nullptr) {
+                    return fail("an assignment form");
+                }
+                if (lhs->down != nullptr) {
+                    return fail("an indexed assignment ('" + lhs->text + "(...) = ...')");
+                }
+                std::string value;
+                if (!m_expr->emit(lhs->right, value)) {
+                    return fail(m_expr->reason());
+                }
+                ++m_assignments[lhs->text];
+                if (isBooleanRootOp(lhs->right) || isBooleanName(lhs->right)) {
+                    ++m_logicalAssignments[lhs->text];
+                }
+                out += pad + "v_" + lhs->text + " = " + value + ";\n";
+                return true;
+            }
+            if (node->type == non_terminal && node->opNum == OP_MULTICALL) {
+                return fail("a multiple assignment ('[a, b] = ...')");
+            }
+            if (node->type != reserved_node) {
+                return fail("a statement that is not an assignment");
+            }
+            switch (node->tokenNumber) {
+            case NLS_KEYWORD_IF:
+                return emitIf(node->down, depth, out);
+            case NLS_KEYWORD_WHILE: {
+                AbstractSyntaxTreePtr conditionNode = node->down;
+                if (conditionNode == nullptr) {
+                    return fail("an empty while");
+                }
+                std::string test;
+                if (!condition(conditionNode, test)) {
+                    return false;
+                }
+                out += pad + "while (" + test + ") {\n";
+                if (!emitBlock(conditionNode->right, depth + 1, out)) {
+                    return false;
+                }
+                out += pad + "}\n";
+                return true;
+            }
+            case NLS_KEYWORD_FOR:
+                return emitFor(node->down, depth, out);
+            case NLS_KEYWORD_BREAK:
+                out += pad + "break;\n";
+                return true;
+            case NLS_KEYWORD_CONTINUE:
+                out += pad + "continue;\n";
+                return true;
+            case NLS_KEYWORD_RETURN: {
+                std::string outputs;
+                for (size_t k = 0; k < m_def->returnVals.size(); ++k) {
+                    outputs += (k == 0 ? "" : ", ") + std::string("v_") + m_def->returnVals[k];
+                }
+                out += pad + "return NlsOut(" + outputs + ");\n";
+                return true;
+            }
+            case NLS_KEYWORD_SWITCH:
+                return fail("'switch'");
+            case NLS_KEYWORD_TRY:
+                return fail("'try'");
+            default:
+                return fail("a reserved statement");
+            }
+        }
+
+        bool
+        emitIf(AbstractSyntaxTreePtr conditioned, int depth, std::string& out)
+        {
+            if (conditioned == nullptr || conditioned->opNum != OP_CSTAT
+                || conditioned->down == nullptr) {
+                return fail("an if layout");
+            }
+            std::string pad = indentation(depth);
+            std::string test;
+            if (!condition(conditioned->down, test)) {
+                return false;
+            }
+            out += pad + "if (" + test + ") {\n";
+            if (!emitBlock(conditioned->down->right, depth + 1, out)) {
+                return false;
+            }
+            out += pad + "}";
+            AbstractSyntaxTreePtr elseBlock = nullptr;
+            AbstractSyntaxTreePtr rest = conditioned->right;
+            if (rest != nullptr && rest->opNum == OP_ELSEIFBLOCK) {
+                for (AbstractSyntaxTreePtr current = rest->down; current != nullptr;
+                    current = current->right) {
+                    std::string elseTest;
+                    if (current->down == nullptr || !condition(current->down, elseTest)) {
+                        return false;
+                    }
+                    out += " else if (" + elseTest + ") {\n";
+                    if (!emitBlock(current->down->right, depth + 1, out)) {
+                        return false;
+                    }
+                    out += pad + "}";
+                }
+                elseBlock = rest->right;
+            } else {
+                elseBlock = rest;
+            }
+            if (elseBlock != nullptr && elseBlock->opNum == OP_BLOCK) {
+                out += " else {\n";
+                if (!emitBlock(elseBlock, depth + 1, out)) {
+                    return false;
+                }
+                out += pad + "}";
+            }
+            out += "\n";
+            return true;
+        }
+
+        // for k = a:b, a:s:b with scalar bounds: the count of iterations is computed once
+        bool
+        emitFor(AbstractSyntaxTreePtr variable, int depth, std::string& out)
+        {
+            if (variable == nullptr || variable->type != id_node || variable->down == nullptr
+                || variable->down->opNum != OP_COLON || variable->down->down == nullptr) {
+                return fail("a 'for' that does not loop over a range a:b or a:s:b");
+            }
+            AbstractSyntaxTreePtr range = variable->down;
+            AbstractSyntaxTreePtr start = nullptr;
+            AbstractSyntaxTreePtr step = nullptr;
+            AbstractSyntaxTreePtr stop = nullptr;
+            if (range->down->opNum == OP_COLON && range->down->type == non_terminal) {
+                start = range->down->down;
+                step = (start != nullptr) ? start->right : nullptr;
+                stop = range->down->right;
+            } else {
+                start = range->down;
+                stop = start->right;
+            }
+            if (start == nullptr || stop == nullptr) {
+                return fail("a 'for' range form");
+            }
+            std::string startText;
+            std::string stepText;
+            std::string stopText;
+            if (!m_expr->emit(start, startText) || !m_expr->emit(stop, stopText)
+                || (step != nullptr && !m_expr->emit(step, stepText))) {
+                return fail(m_expr->reason());
+            }
+            if (step == nullptr) {
+                stepText = "f32(1.0)";
+            }
+            std::string pad = indentation(depth);
+            std::string id = std::to_string(m_loopCount++);
+            out += pad + "{\n";
+            out += pad + "    let lo" + id + " : f32 = " + startText + ";\n";
+            out += pad + "    let st" + id + " : f32 = " + stepText + ";\n";
+            out += pad + "    let n" + id + " : u32 = nlsRangeCount(lo" + id + ", st" + id + ", "
+                + stopText + ");\n";
+            out += pad + "    for (var k" + id + " = 0u; k" + id + " < n" + id + "; k" + id + " = k"
+                + id + " + 1u) {\n";
+            out += pad + "        v_" + variable->text + " = lo" + id + " + f32(k" + id + ") * st"
+                + id + ";\n";
+            ++m_assignments[variable->text];
+            if (!emitBlock(variable->right, depth + 2, out)) {
+                return false;
+            }
+            out += pad + "    }\n";
+            out += pad + "}\n";
+            return true;
+        }
+
+        static bool
+        isBooleanName(AbstractSyntaxTreePtr node)
+        {
+            if (node != nullptr && node->type == non_terminal && node->opNum == OP_RHS
+                && node->down != nullptr) {
+                node = node->down;
+            }
+            return node != nullptr && node->type == id_node && node->down == nullptr
+                && (node->text == "true" || node->text == "false");
+        }
+
+        MacroFunctionDef* m_def;
+        std::set<std::string> m_locals;
+        std::unique_ptr<ExprCompiler> m_expr;
+        std::unordered_map<std::string, int> m_assignments;
+        std::unordered_map<std::string, int> m_logicalAssignments;
+        std::string m_reason;
+        int m_loopCount = 0;
+    };
+    //=============================================================================
+} // namespace
+//=============================================================================
+GpuFunctionCompileResult
+GpuCompileFunction(MacroFunctionDef* def)
+{
+    FunctionCompiler compiler(def);
+    return compiler.compile();
 }
 //=============================================================================
 } // namespace Nelson

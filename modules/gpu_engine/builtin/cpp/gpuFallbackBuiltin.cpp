@@ -7,9 +7,12 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+#include <cwchar>
+#include <set>
 #include "gpuFallbackBuiltin.hpp"
 #include "GpuArrayObject.hpp"
 #include "GpuTransfer.hpp"
+#include "GpuSparse.hpp"
 #include "GpuElementwiseMath.hpp"
 #include "Error.hpp"
 #include "ErrorID.hpp"
@@ -17,17 +20,37 @@
 #include "InputOutputArgumentsCheckers.hpp"
 #include "FunctionDef.hpp"
 #include "Context.hpp"
+#include "Warning.hpp"
 //=============================================================================
 using namespace Nelson;
 //=============================================================================
+// a function run on the host is signalled once when one call moves at least this much
+static const uint64_t FALLBACK_WARNING_BYTES = (uint64_t)1 << 20;
+static std::set<std::wstring> g_fallbackWarned;
+//=============================================================================
+struct HostTransfer
+{
+    bool hadGpu = false;
+    bool hadSparse = false;
+    uint64_t bytes = 0;
+};
+//=============================================================================
 // a gpuArray (also inside a cell) becomes its host copy
 static ArrayOf
-toHost(const ArrayOf& value, bool& hadGpu)
+toHost(const ArrayOf& value, HostTransfer& transfer)
 {
     GpuArrayObject* gpuObject = AsGpuArrayObject(value);
     if (gpuObject != nullptr) {
-        hadGpu = true;
-        return GatherGpuArray(gpuObject);
+        transfer.hadGpu = true;
+        ArrayOf host = GatherGpuArray(gpuObject);
+        transfer.bytes += host.byteSize();
+        return host;
+    }
+    GpuArrayObject* sparse = AsGpuSparseArray(value);
+    if (sparse != nullptr) {
+        transfer.hadGpu = true;
+        transfer.hadSparse = true;
+        return GpuGatherSparse(sparse);
     }
     if (value.isCell() && !value.isEmpty()) {
         indexType n = value.elementCount();
@@ -35,7 +58,7 @@ toHost(const ArrayOf& value, bool& hadGpu)
         ArrayOf* copied = (ArrayOf*)ArrayOf::allocateArrayOf(NLS_CELL_ARRAY, n);
         ArrayOf result(NLS_CELL_ARRAY, value.dimensions(), copied);
         for (indexType k = 0; k < n; ++k) {
-            copied[k] = toHost(elements[k], hadGpu);
+            copied[k] = toHost(elements[k], transfer);
         }
         return result;
     }
@@ -46,8 +69,11 @@ toHost(const ArrayOf& value, bool& hadGpu)
 static bool
 belongsOnDevice(const ArrayOf& value)
 {
-    if (value.isSparse() || !(value.isNumeric() || value.isLogical())) {
+    if (!(value.isNumeric() || value.isLogical())) {
         return false;
+    }
+    if (value.isSparse()) {
+        return true;
     }
     if (value.isLogical() && value.isScalar()) {
         return false;
@@ -70,16 +96,28 @@ Nelson::GpuEngineGateway::gpuArrayHostFallback(
         Error(std::wstring(L"Nelson:gpuArray:noHostFunction"),
             std::wstring(L"No function '%s' to run on the host."), name);
     }
-    bool hadGpu = false;
+    HostTransfer transfer;
     ArrayOfVector hostArgs;
     for (const ArrayOf& arg : argIn) {
-        hostArgs << toHost(arg, hadGpu);
+        hostArgs << toHost(arg, transfer);
     }
     ArrayOfVector outputs = funcDef->evaluateFunction(eval, hostArgs, nLhs);
     for (ArrayOf& output : outputs) {
-        if (hadGpu && belongsOnDevice(output)) {
-            output = CreateGpuArray(output);
+        if (transfer.hadGpu && belongsOnDevice(output)) {
+            if (!output.isSparse()) {
+                transfer.bytes += output.byteSize();
+            }
+            output = output.isSparse() ? GpuUploadSparse(output) : CreateGpuArray(output);
         }
+    }
+    // a sparse argument has its own warning (Nelson:gpuArray:sparseOnHost)
+    if (!transfer.hadSparse && transfer.bytes >= FALLBACK_WARNING_BYTES
+        && g_fallbackWarned.insert(name).second) {
+        wchar_t moved[32];
+        swprintf(moved, 32, L"%.1f", (double)transfer.bytes / (double)FALLBACK_WARNING_BYTES);
+        Warning(std::wstring(L"Nelson:gpuArray:hostFallback"),
+            std::wstring(L"gpuArray: %s runs on the host (%s MiB moved between host and device)."),
+            name, std::wstring(moved));
     }
     return outputs;
 }

@@ -8,6 +8,8 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #include <algorithm>
+#include <cmath>
+#include <cstdio>
 #include <cstring>
 #include "GpuFft.hpp"
 #include "GpuElementwiseMath.hpp"
@@ -88,9 +90,9 @@ fn main(@builtin(global_invocation_id) gid : vec3<u32>) {
 }
 )WGSL";
 //=============================================================================
-// one radix-2 Stockham pass; parity picks the read and write buffers
-static const char* STOCKHAM_WGSL = R"WGSL(
-struct Params { total : u32, L : u32, ns : u32, parity : u32, sign : u32 };
+// radix 2 and radix 4 Stockham passes; parity picks the read and write buffers
+static const char* STOCKHAM_COMMON_WGSL = R"WGSL(
+struct Params { total : u32, L : u32, ns : u32, parity : u32, sign : u32, step : u32 };
 @group(0) @binding(0) var<storage, read_write> x : array<f32>;
 @group(0) @binding(1) var<storage, read_write> y : array<f32>;
 @group(0) @binding(2) var<uniform> params : Params;
@@ -102,6 +104,14 @@ fn writeValue(i : u32, v : vec2<f32>) {
     if (params.parity == 0u) { y[2u * i] = v.x; y[2u * i + 1u] = v.y; }
     else { x[2u * i] = v.x; x[2u * i + 1u] = v.y; }
 }
+// exp(sign * 2 i pi k / (radix * ns)), exact for the first power
+fn twiddle1(k : u32, radixNs : u32) -> vec2<f32> {
+    let sc = nlsSinCos(bitcast<f32>(params.sign) * NLS_PI * f32(2u * k) / f32(radixNs));
+    return vec2<f32>(sc.y, sc.x);
+}
+)WGSL";
+//=============================================================================
+static const char* STOCKHAM2_WGSL = R"WGSL(
 @compute @workgroup_size(256)
 fn main(@builtin(global_invocation_id) gid : vec3<u32>) {
     let t = gid.x;
@@ -111,12 +121,83 @@ fn main(@builtin(global_invocation_id) gid : vec3<u32>) {
     let j = t % halfLen;
     let base = lane * params.L;
     let k = j % params.ns;
-    let sc = nlsSinCos(bitcast<f32>(params.sign) * NLS_PI * f32(k) / f32(params.ns));
     let v0 = readValue(base + j);
-    let v1 = cmul(readValue(base + j + halfLen), vec2<f32>(sc.y, sc.x));
+    let v1 = cmul(readValue(base + j + halfLen), twiddle1(k, 2u * params.ns));
     let d = (j / params.ns) * 2u * params.ns + k;
     writeValue(base + d, v0 + v1);
     writeValue(base + d + params.ns, v0 - v1);
+}
+)WGSL";
+//=============================================================================
+static const char* STOCKHAM4_WGSL = R"WGSL(
+@compute @workgroup_size(256)
+fn main(@builtin(global_invocation_id) gid : vec3<u32>) {
+    let t = gid.x;
+    if (t >= params.total) { return; }
+    let q = params.L / 4u;
+    let lane = t / q;
+    let j = t % q;
+    let base = lane * params.L;
+    let k = j % params.ns;
+    let s = bitcast<f32>(params.sign);
+    var v0 = readValue(base + j);
+    var v1 = readValue(base + j + q);
+    var v2 = readValue(base + j + 2u * q);
+    var v3 = readValue(base + j + 3u * q);
+    if (k != 0u) {
+        let w1 = twiddle1(k, 4u * params.ns);
+        let w2 = cmul(w1, w1);
+        v1 = cmul(v1, w1);
+        v2 = cmul(v2, w2);
+        v3 = cmul(v3, cmul(w1, w2));
+    }
+    let a = v0 + v2;
+    let b = v0 - v2;
+    let c = v1 + v3;
+    let e = v1 - v3;
+    let ue = vec2<f32>(-e.y * s, e.x * s);
+    let d = (j / params.ns) * 4u * params.ns + k;
+    writeValue(base + d, a + c);
+    writeValue(base + d + params.ns, b + ue);
+    writeValue(base + d + 2u * params.ns, a - c);
+    writeValue(base + d + 3u * params.ns, b - ue);
+}
+)WGSL";
+//=============================================================================
+// radix 3, 5 and 7 passes: @R@ is the radix and @ROOTS@ the forward roots exp(-2 i pi r / R)
+static const char* STOCKHAMODD_WGSL = R"WGSL(
+const R : u32 = @R@u;
+var<private> roots : array<vec2<f32>, @R@> = array<vec2<f32>, @R@>(@ROOTS@);
+@compute @workgroup_size(256)
+fn main(@builtin(global_invocation_id) gid : vec3<u32>) {
+    let t = gid.x;
+    if (t >= params.total) { return; }
+    let q = params.L / R;
+    let lane = t / q;
+    let j = t % q;
+    let base = lane * params.L;
+    let k = j % params.ns;
+    let s = bitcast<f32>(params.sign);
+    let w1 = twiddle1(k, R * params.ns);
+    var v : array<vec2<f32>, @R@>;
+    var w = vec2<f32>(1.0, 0.0);
+    for (var i = 0u; i < R; i = i + 1u) {
+        var val = readValue(base + j + i * q);
+        if (i > 0u) {
+            w = cmul(w, w1);
+            val = cmul(val, w);
+        }
+        v[i] = val;
+    }
+    let d = (j / params.ns) * R * params.ns + k;
+    for (var m = 0u; m < R; m = m + 1u) {
+        var acc = vec2<f32>(0.0, 0.0);
+        for (var i = 0u; i < R; i = i + 1u) {
+            let r = roots[(i * m) % R];
+            acc = acc + cmul(v[i], vec2<f32>(r.x, -s * r.y));
+        }
+        writeValue(base + d + m * params.ns, acc);
+    }
 }
 )WGSL";
 //=============================================================================
@@ -187,23 +268,83 @@ floatBits(float v)
     return b;
 }
 //=============================================================================
-// in-place power-of-two transform of `lanes` rows of length L held in x (y is scratch);
-// returns the buffer holding the result
+// radices of a length made of the primes 2, 3, 5 and 7 (empty for any other length): one 2
+// when the power of two is odd, then 4s, then the odd primes
+static std::vector<uint32_t>
+fftRadices(uint32_t n)
+{
+    std::vector<uint32_t> radices;
+    uint32_t twos = 0;
+    while (n % 2u == 0u) {
+        n /= 2u;
+        ++twos;
+    }
+    if ((twos & 1u) != 0u) {
+        radices.push_back(2u);
+    }
+    for (uint32_t k = 0; k < twos / 2u; ++k) {
+        radices.push_back(4u);
+    }
+    for (uint32_t prime : { 3u, 5u, 7u }) {
+        while (n % prime == 0u) {
+            n /= prime;
+            radices.push_back(prime);
+        }
+    }
+    if (n != 1u) {
+        radices.clear();
+    }
+    return radices;
+}
+//=============================================================================
+static WGPUComputePipeline
+radixPipeline(uint32_t radix)
+{
+    std::string common = std::string(CHIRP_WGSL) + STOCKHAM_COMMON_WGSL;
+    if (radix == 2u) {
+        return fftPipeline("gpuArray:fft:stockham2", (common + STOCKHAM2_WGSL).c_str());
+    }
+    if (radix == 4u) {
+        return fftPipeline("gpuArray:fft:stockham4", (common + STOCKHAM4_WGSL).c_str());
+    }
+    std::string roots;
+    for (uint32_t r = 0; r < radix; ++r) {
+        double angle = 2.0 * 3.14159265358979323846 * (double)r / (double)radix;
+        char text[96];
+        snprintf(text, sizeof(text), "%svec2<f32>(%.9g, %.9g)", r == 0 ? "" : ", ", std::cos(angle),
+            -std::sin(angle));
+        roots += text;
+    }
+    std::string odd = STOCKHAMODD_WGSL;
+    for (const char* token : { "@ROOTS@", "@R@" }) {
+        std::string value = (token[1] == 'R' && token[2] == 'O') ? roots : std::to_string(radix);
+        size_t pos;
+        while ((pos = odd.find(token)) != std::string::npos) {
+            odd.replace(pos, strlen(token), value);
+        }
+    }
+    return fftPipeline("gpuArray:fft:stockham" + std::to_string(radix), (common + odd).c_str());
+}
+//=============================================================================
+// in-place transform of `lanes` rows of length L (a product of 2, 3, 5, 7) held in x (y is
+// scratch); one pass per radix; returns the buffer holding the result
 static WGPUBuffer
 stockham(WGPUBuffer x, WGPUBuffer y, uint32_t lanes, uint32_t L, float sign)
 {
     if (L < 2) {
         return x;
     }
-    std::vector<std::vector<uint32_t>> passes;
+    std::vector<GpuDispatchStep> steps;
     uint32_t parity = 0;
-    for (uint32_t ns = 1; ns < L; ns <<= 1) {
-        passes.push_back({ lanes * (L / 2), L, ns, parity, floatBits(sign) });
+    uint32_t ns = 1;
+    for (uint32_t radix : fftRadices(L)) {
+        uint64_t threads = (uint64_t)lanes * (L / radix);
+        steps.push_back({ radixPipeline(radix),
+            { (uint32_t)threads, L, ns, parity, floatBits(sign), 0u }, groups(threads), 1, 1 });
         parity ^= 1u;
+        ns *= radix;
     }
-    std::string body = std::string(CHIRP_WGSL) + STOCKHAM_WGSL;
-    GpuDispatchKernelSequence(fftPipeline("gpuArray:fft:stockham", body.c_str()), { x, y }, passes,
-        groups((uint64_t)lanes * (L / 2)), 1);
+    GpuDispatchSteps({ x, y }, steps);
     return (parity == 0) ? x : y;
 }
 //=============================================================================
@@ -252,7 +393,8 @@ GpuFftAlong(GpuArrayObject* a, indexType length, int dim, bool inverse)
     }
     uint32_t n = (uint32_t)length;
     float sign = inverse ? 1.0f : -1.0f;
-    bool power = (n & (n - 1)) == 0;
+    // lengths made of 2, 3, 5 and 7 are transformed directly, others through Bluestein
+    bool power = !fftRadices(n).empty() || n == 1u;
     uint32_t L = power ? n : nextPow2(2 * n - 1);
     std::string loadBody = std::string(CHIRP_WGSL) + LOAD_WGSL;
     std::string storeBody = std::string(CHIRP_WGSL) + STORE_WGSL;

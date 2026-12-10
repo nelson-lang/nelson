@@ -94,6 +94,77 @@ GpuDispatchKernel(WGPUComputePipeline pipeline, const std::vector<WGPUBuffer>& s
 }
 //=============================================================================
 void
+GpuDispatchUserKernel(WGPUComputePipeline pipeline, const std::vector<WGPUBuffer>& storageBuffers,
+    uint32_t workgroupCountX, uint32_t workgroupCountY, uint32_t workgroupCountZ,
+    const std::vector<std::pair<uint32_t, std::vector<uint8_t>>>& uniforms)
+{
+    GpuContext* context = GpuContext::getInstance();
+    context->throwIfFailed();
+    uint32_t limit = context->maxWorkgroupsPerDimension();
+    if (workgroupCountX > limit || workgroupCountY > limit || workgroupCountZ > limit) {
+        Error(L"Nelson:GPU:dispatchTooLarge", L"GPU work size exceeds the device limits.");
+    }
+    WGPUDevice device = context->device();
+    std::vector<WGPUBindGroupEntry> entries(storageBuffers.size() + uniforms.size());
+    for (uint32_t k = 0; k < (uint32_t)storageBuffers.size(); ++k) {
+        entries[k] = WGPU_BIND_GROUP_ENTRY_INIT;
+        entries[k].binding = k;
+        entries[k].buffer = storageBuffers[k];
+        entries[k].size = WGPU_WHOLE_SIZE;
+    }
+    // each constant gets its own buffer, its size rounded up to 16 bytes
+    uint32_t generation = context->deviceGeneration();
+    std::vector<WGPUBuffer> uniformBuffers;
+    for (size_t u = 0; u < uniforms.size(); ++u) {
+        std::vector<uint8_t> bytes = uniforms[u].second;
+        bytes.resize(std::max<size_t>(16, (bytes.size() + 15u) & ~(size_t)15u), 0);
+        WGPUBuffer buffer
+            = context->acquireBuffer(WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst,
+                bytes.size(), "gpuArray-constants", true);
+        if (buffer == nullptr) {
+            for (WGPUBuffer b : uniformBuffers) {
+                context->recycleBuffer(b, generation);
+            }
+            Error(L"Nelson:GPU:allocationFailed", L"Cannot allocate GPU buffer.");
+        }
+        wgpuQueueWriteBuffer(context->queue(), buffer, 0, bytes.data(), bytes.size());
+        uniformBuffers.push_back(buffer);
+        WGPUBindGroupEntry& entry = entries[storageBuffers.size() + u];
+        entry = WGPU_BIND_GROUP_ENTRY_INIT;
+        entry.binding = uniforms[u].first;
+        entry.buffer = buffer;
+        entry.size = WGPU_WHOLE_SIZE;
+    }
+    WGPUBindGroupLayout layout = wgpuComputePipelineGetBindGroupLayout(pipeline, 0);
+    WGPUBindGroupDescriptor bindGroupDesc = WGPU_BIND_GROUP_DESCRIPTOR_INIT;
+    bindGroupDesc.layout = layout;
+    bindGroupDesc.entryCount = entries.size();
+    bindGroupDesc.entries = entries.data();
+    WGPUBindGroup bindGroup = wgpuDeviceCreateBindGroup(device, &bindGroupDesc);
+
+    WGPUCommandEncoderDescriptor encoderDesc = WGPU_COMMAND_ENCODER_DESCRIPTOR_INIT;
+    WGPUCommandEncoder encoder = wgpuDeviceCreateCommandEncoder(device, &encoderDesc);
+    WGPUComputePassDescriptor passDesc = WGPU_COMPUTE_PASS_DESCRIPTOR_INIT;
+    WGPUComputePassEncoder pass = wgpuCommandEncoderBeginComputePass(encoder, &passDesc);
+    wgpuComputePassEncoderSetPipeline(pass, pipeline);
+    wgpuComputePassEncoderSetBindGroup(pass, 0, bindGroup, 0, nullptr);
+    wgpuComputePassEncoderDispatchWorkgroups(
+        pass, workgroupCountX, workgroupCountY, workgroupCountZ);
+    wgpuComputePassEncoderEnd(pass);
+    wgpuComputePassEncoderRelease(pass);
+    WGPUCommandBufferDescriptor commandDesc = WGPU_COMMAND_BUFFER_DESCRIPTOR_INIT;
+    WGPUCommandBuffer commands = wgpuCommandEncoderFinish(encoder, &commandDesc);
+    wgpuQueueSubmit(context->queue(), 1, &commands);
+    wgpuCommandBufferRelease(commands);
+    wgpuCommandEncoderRelease(encoder);
+    wgpuBindGroupRelease(bindGroup);
+    wgpuBindGroupLayoutRelease(layout);
+    for (WGPUBuffer buffer : uniformBuffers) {
+        context->recycleBuffer(buffer, generation);
+    }
+}
+//=============================================================================
+void
 GpuDispatchKernelSequence(WGPUComputePipeline pipeline,
     const std::vector<WGPUBuffer>& storageBuffers,
     const std::vector<std::vector<uint32_t>>& paramSets, uint32_t workgroupCountX,
@@ -128,10 +199,10 @@ GpuDispatchSteps(
         memcpy(uniformData.data() + s * slotSize, steps[s].params.data(),
             steps[s].params.size() * sizeof(uint32_t));
     }
-    WGPUBufferDescriptor uniformDesc = WGPU_BUFFER_DESCRIPTOR_INIT;
-    uniformDesc.usage = WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst;
-    uniformDesc.size = uniformData.size();
-    WGPUBuffer uniformBuffer = wgpuDeviceCreateBuffer(device, &uniformDesc);
+    uint32_t generation = context->deviceGeneration();
+    WGPUBuffer uniformBuffer
+        = context->acquireBuffer(WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst,
+            uniformData.size(), "gpuArray-params", true);
     if (uniformBuffer == nullptr) {
         Error(L"Nelson:GPU:allocationFailed", L"Cannot allocate GPU buffer.");
     }
@@ -180,7 +251,7 @@ GpuDispatchSteps(
             for (WGPUBindGroupLayout l : layouts) {
                 wgpuBindGroupLayoutRelease(l);
             }
-            wgpuBufferRelease(uniformBuffer);
+            context->recycleBuffer(uniformBuffer, generation);
             Error(L"Nelson:GPU:dispatchTooLarge", L"GPU work size exceeds the device limits.");
         }
         if (step.pipeline != current) {
@@ -216,7 +287,8 @@ GpuDispatchSteps(
     for (WGPUBindGroupLayout l : layouts) {
         wgpuBindGroupLayoutRelease(l);
     }
-    wgpuBufferRelease(uniformBuffer);
+    // its content is rewritten by the next dispatch that takes it
+    context->recycleBuffer(uniformBuffer, generation);
 }
 //=============================================================================
 // expanded operands support this many dimensions once contiguous ones are merged
@@ -391,13 +463,20 @@ laneHeader(const GpuLaneSpec& spec)
     for (const std::string& name : spec.extraParams) {
         s += ", " + name + " : u32";
     }
-    s += " };\n@group(0) @binding(0) var<storage, read> a : array<f32>;\n";
+    s += " };\n";
     size_t binding = 1;
+    if (spec.inputDecls.empty()) {
+        s += "@group(0) @binding(0) var<storage, read> a : array<f32>;\n";
+    } else {
+        s += spec.inputDecls;
+        binding = spec.inputCount;
+    }
     for (const std::string& name : spec.outputs) {
         s += "@group(0) @binding(" + std::to_string(binding++) + ") var<storage, read_write> "
             + name + " : array<f32>;\n";
     }
     s += "@group(0) @binding(" + std::to_string(binding) + ") var<uniform> params : Params;\n";
+    s += spec.functions;
     return s;
 }
 //=============================================================================
@@ -531,6 +610,10 @@ static GpuLaneSpec
 mergeChunksSpec(const GpuLaneSpec& spec)
 {
     GpuLaneSpec merged = spec;
+    // the merge pass reads the partial states as `a`
+    merged.inputDecls.clear();
+    merged.inputCount = 1;
+    merged.functions.clear();
     size_t slots = spec.state.size();
     merged.load.clear();
     for (size_t s = 0; s < slots; ++s) {
@@ -623,10 +706,57 @@ buildLaneScanWgsl(const GpuLaneSpec& spec, bool cooperative)
     return s;
 }
 //=============================================================================
+// contiguous lanes: one workgroup per lane walks it by tiles of 256 elements read side by side,
+// scans each tile in shared memory (Hillis-Steele) and carries the running state to the next
+static std::string
+buildLaneTileScanWgsl(const GpuLaneSpec& spec)
+{
+    std::string otherIsMine, mineIsShifted, otherIsCarry, mineIsCarry, otherIsLast, mineIsLast,
+        carryIsMine;
+    for (const GpuLaneVar& v : spec.state) {
+        otherIsMine += "    let other_" + v.name + " = " + v.name + ";\n";
+        mineIsShifted += "    " + v.name + " = sh_" + v.name + "[t - off];\n";
+        mineIsCarry += "    " + v.name + " = cy_" + v.name + ";\n";
+        otherIsLast += "    let other_" + v.name + " = sh_" + v.name + "[last];\n";
+        mineIsLast += "    " + v.name + " = sh_" + v.name + "[last];\n";
+        carryIsMine += "    cy_" + v.name + " = " + v.name + ";\n";
+    }
+    std::string s = laneHeader(spec) + sharedArrays(spec, "sh_") + cooperativeEntry() + laneStart()
+        + laneDecls(spec);
+    for (const GpuLaneVar& v : spec.state) {
+        s += "    var cy_" + v.name + " : " + v.type + ";\n";
+    }
+    s += "    var hasCarry = false;\n"
+         "    for (var base : u32 = 0u; base < params.redLen; base = base + 256u) {\n"
+         "    let k = base + t;\n"
+         "    let valid = k < params.redLen;\n"
+         "    if (valid) {\n"
+         "    let e = start + k * params.before;\n"
+        + spec.load + spec.init + "    }\n" + copyState(spec, "sh_", "[t] = ")
+        + "    workgroupBarrier();\n"
+          "    for (var off : u32 = 1u; off < 256u; off = off * 2u) {\n"
+          "    if (valid && t >= off) {\n"
+        + otherIsMine + mineIsShifted + "    {\n" + spec.mergeLoad + spec.update + "    }\n"
+        + "    }\n    workgroupBarrier();\n" + copyState(spec, "sh_", "[t] = ")
+        + "    workgroupBarrier();\n    }\n"
+          "    if (valid && hasCarry) {\n"
+        + otherIsMine + mineIsCarry + "    {\n" + spec.mergeLoad + spec.update + "    }\n"
+        + "    }\n"
+          "    if (valid) {\n"
+          "    let e = start + k * params.before;\n"
+        + spec.store + "    }\n"
+        + "    let last = min(255u, params.redLen - 1u - base);\n"
+          "    if (hasCarry) {\n"
+        + otherIsLast + mineIsCarry + "    {\n" + spec.mergeLoad + spec.update + "    }\n"
+        + "    } else {\n" + mineIsLast + "    }\n" + carryIsMine
+        + "    hasCarry = true;\n    workgroupBarrier();\n    }\n}\n";
+    return s;
+}
+//=============================================================================
 static void
 runLaneKernel(const std::string& opKey, const std::string& source, bool cooperative,
-    const GpuLaneGeometry& lane, WGPUBuffer input, const std::vector<WGPUBuffer>& outputs,
-    const std::vector<uint32_t>& extraParams)
+    const GpuLaneGeometry& lane, const std::vector<WGPUBuffer>& inputs,
+    const std::vector<WGPUBuffer>& outputs, const std::vector<uint32_t>& extraParams)
 {
     GpuContext* context = GpuContext::getInstance();
     WGPUComputePipeline pipeline
@@ -636,7 +766,7 @@ runLaneKernel(const std::string& opKey, const std::string& source, bool cooperat
     }
     std::vector<uint32_t> params = { lane.laneCount, lane.redLen, lane.before };
     params.insert(params.end(), extraParams.begin(), extraParams.end());
-    std::vector<WGPUBuffer> buffers = { input };
+    std::vector<WGPUBuffer> buffers = inputs;
     buffers.insert(buffers.end(), outputs.begin(), outputs.end());
     uint32_t workgroupCount = cooperative ? lane.laneCount : (lane.laneCount + 255u) / 256u;
     GpuDispatchKernel(pipeline, buffers, params.data(), params.size(), workgroupCount, 1);
@@ -646,6 +776,14 @@ void
 GpuRunLaneReduce(const std::string& opKey, const GpuLaneSpec& spec, const GpuLaneGeometry& lane,
     WGPUBuffer input, const std::vector<WGPUBuffer>& outputs,
     const std::vector<uint32_t>& extraParams)
+{
+    GpuRunLaneReduceInputs(opKey, spec, lane, { input }, outputs, extraParams);
+}
+//=============================================================================
+void
+GpuRunLaneReduceInputs(const std::string& opKey, const GpuLaneSpec& spec,
+    const GpuLaneGeometry& lane, const std::vector<WGPUBuffer>& inputs,
+    const std::vector<WGPUBuffer>& outputs, const std::vector<uint32_t>& extraParams)
 {
     // a few very long lanes: split each one over several workgroups, then merge
     if (lane.laneCount < 64u && lane.redLen >= (1u << 16)) {
@@ -668,8 +806,10 @@ GpuRunLaneReduce(const std::string& opKey, const GpuLaneSpec& spec, const GpuLan
             params.insert(params.end(), extraParams.begin(), extraParams.end());
             params.push_back(chunks);
             params.push_back(chunkLen);
-            GpuDispatchKernel(pipeline, { input, partial->buffer() }, params.data(), params.size(),
-                lane.laneCount * chunks, 1);
+            std::vector<WGPUBuffer> chunkBuffers = inputs;
+            chunkBuffers.push_back(partial->buffer());
+            GpuDispatchKernel(
+                pipeline, chunkBuffers, params.data(), params.size(), lane.laneCount * chunks, 1);
             GpuLaneGeometry merged;
             merged.laneCount = lane.laneCount;
             merged.redLen = chunks;
@@ -678,12 +818,12 @@ GpuRunLaneReduce(const std::string& opKey, const GpuLaneSpec& spec, const GpuLan
             mergedExtra.push_back(lane.redLen);
             bool cooperative = chunks >= 256u;
             runLaneKernel(opKey + ":merge", buildLaneReduceWgsl(mergeChunksSpec(spec), cooperative),
-                cooperative, merged, partial->buffer(), outputs, mergedExtra);
+                cooperative, merged, { partial->buffer() }, outputs, mergedExtra);
             return;
         }
     }
     bool cooperative = useCooperativeLane(lane, false);
-    runLaneKernel(opKey, buildLaneReduceWgsl(spec, cooperative), cooperative, lane, input, outputs,
+    runLaneKernel(opKey, buildLaneReduceWgsl(spec, cooperative), cooperative, lane, inputs, outputs,
         extraParams);
 }
 //=============================================================================
@@ -698,9 +838,16 @@ GpuRunLaneScan(const std::string& opKey, const GpuLaneSpec& spec, const GpuLaneG
     WGPUBuffer input, const std::vector<WGPUBuffer>& outputs,
     const std::vector<uint32_t>& extraParams)
 {
+    // many contiguous lanes: tiles read side by side by a workgroup per lane; a few long lanes
+    // keep the cooperative scan, which spreads each lane over several workgroups
+    if (spec.associative && lane.before == 1u && lane.redLen >= 64u && lane.laneCount >= 64u) {
+        runLaneKernel(opKey + ":tiles", buildLaneTileScanWgsl(spec), true, lane, { input }, outputs,
+            extraParams);
+        return;
+    }
     bool cooperative = spec.associative && useCooperativeLane(lane, true);
-    runLaneKernel(opKey, buildLaneScanWgsl(spec, cooperative), cooperative, lane, input, outputs,
-        extraParams);
+    runLaneKernel(opKey, buildLaneScanWgsl(spec, cooperative), cooperative, lane, { input },
+        outputs, extraParams);
 }
 //=============================================================================
 } // namespace Nelson

@@ -7,20 +7,38 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+#include <cmath>
+#include <cstdlib>
 #include <cstring>
 #include "GpuTransfer.hpp"
 #include "GpuContext.hpp"
 #include "Error.hpp"
+#include "Warning.hpp"
 #include "ErrorID.hpp"
 #include "i18n.hpp"
 //=============================================================================
 namespace Nelson {
 //=============================================================================
-static WGPUBuffer
-createDeviceBuffer(uint64_t byteSize, WGPUBufferUsage usage, const char* label);
+static GpuArrayObject*
+allocateGpuArray(
+    const Dimensions& dims, const std::string& underlyingType, bool complex, bool zeroFilled);
 //=============================================================================
 GpuArrayObject*
 AllocateGpuArray(const Dimensions& dims, const std::string& underlyingType, bool complex)
+{
+    return allocateGpuArray(dims, underlyingType, complex, true);
+}
+//=============================================================================
+GpuArrayObject*
+AllocateGpuArrayForOverwrite(
+    const Dimensions& dims, const std::string& underlyingType, bool complex)
+{
+    return allocateGpuArray(dims, underlyingType, complex, false);
+}
+//=============================================================================
+static GpuArrayObject*
+allocateGpuArray(
+    const Dimensions& dims, const std::string& underlyingType, bool complex, bool zeroFilled)
 {
     GpuContext* context = GpuContext::getInstance();
     context->throwIfFailed();
@@ -37,8 +55,10 @@ AllocateGpuArray(const Dimensions& dims, const std::string& underlyingType, bool
         Error(L"Nelson:gpuArray:exceedsMaxBufferSize",
             L"Requested gpuArray exceeds the GPU maximum buffer size.");
     }
-    WGPUBuffer buffer = createDeviceBuffer(byteSize,
-        WGPUBufferUsage_Storage | WGPUBufferUsage_CopyDst | WGPUBufferUsage_CopySrc, "gpuArray");
+    // a zero-filled array takes a new buffer: a recycled one still holds its previous values
+    WGPUBuffer buffer = context->acquireBuffer(
+        WGPUBufferUsage_Storage | WGPUBufferUsage_CopyDst | WGPUBufferUsage_CopySrc, byteSize,
+        "gpuArray", !zeroFilled);
     if (buffer == nullptr) {
         Error(L"Nelson:GPU:allocationFailed", L"Cannot allocate GPU buffer.");
     }
@@ -67,7 +87,7 @@ UploadGpuArray(const ArrayOf& hostArray)
     if (inputClass == NLS_INT32 || inputClass == NLS_UINT32) {
         std::string intType = (inputClass == NLS_INT32) ? "int32" : "uint32";
         Dimensions dims = hostArray.dimensions();
-        GpuArrayObject* gpuObject = AllocateGpuArray(dims, intType, false);
+        GpuArrayObject* gpuObject = AllocateGpuArrayForOverwrite(dims, intType, false);
         size_t byteSize = (size_t)dims.elementCount() * sizeof(uint32_t);
         if (byteSize > 0) {
             wgpuQueueWriteBuffer(
@@ -107,13 +127,69 @@ UploadGpuArray(const ArrayOf& hostArray)
     }
 
     Dimensions dims = promoted.dimensions();
-    GpuArrayObject* gpuObject = AllocateGpuArray(dims, underlyingType, complex);
+    GpuArrayObject* gpuObject = AllocateGpuArrayForOverwrite(dims, underlyingType, complex);
     size_t byteSize = (size_t)gpuObject->floatCount() * sizeof(float);
     if (byteSize > 0) {
         wgpuQueueWriteBuffer(
             context->queue(), gpuObject->buffer(), 0, promoted.dataPointer(), byteSize);
     }
     return gpuObject;
+}
+//=============================================================================
+static std::wstring g_doublePolicy = L"warn";
+static bool g_doubleWarned = false;
+//=============================================================================
+static const std::wstring&
+doublePolicy()
+{
+    return g_doublePolicy;
+}
+//=============================================================================
+std::wstring
+GpuSetDoublePolicy(const std::wstring& policy)
+{
+    std::wstring previous = doublePolicy();
+    if (policy != L"warn" && policy != L"silent" && policy != L"error") {
+        Error(L"Nelson:gpuArray:invalidDoublePolicy",
+            L"Invalid policy: 'warn', 'silent' or 'error' expected.");
+    }
+    g_doublePolicy = policy;
+    g_doubleWarned = false;
+    return previous;
+}
+//=============================================================================
+void
+GpuCheckDoubleToSingle(const ArrayOf& hostArray)
+{
+    NelsonType inputClass = hostArray.dataClass();
+    if ((inputClass != NLS_DOUBLE && inputClass != NLS_DCOMPLEX) || hostArray.isSparse()) {
+        return;
+    }
+    const std::wstring& policy = doublePolicy();
+    if (policy == L"silent" || (policy == L"warn" && g_doubleWarned)) {
+        return;
+    }
+    const double* values = static_cast<const double*>(hostArray.dataPointer());
+    size_t count
+        = (size_t)hostArray.dimensions().elementCount() * (inputClass == NLS_DCOMPLEX ? 2u : 1u);
+    bool lossy = false;
+    for (size_t k = 0; k < count && !lossy; ++k) {
+        double x = values[k];
+        if (std::isfinite(x)) {
+            lossy = (double)(float)x != x;
+        }
+    }
+    if (!lossy) {
+        return;
+    }
+    const std::wstring message
+        = L"gpuArray: double values are stored in single precision on the device (about 7 "
+          L"digits). Convert with single() to silence this warning.";
+    if (policy == L"error") {
+        Error(L"Nelson:gpuArray:doubleToSingle", message);
+    }
+    g_doubleWarned = true;
+    RaiseWarning(L"Nelson:gpuArray:doubleToSingle", message);
 }
 //=============================================================================
 ArrayOf
@@ -129,8 +205,8 @@ CloneGpuArray(GpuArrayObject* source)
     if (source == nullptr || !source->isValid()) {
         Error(L"Nelson:gpuArray:invalidHandle", L"Invalid gpuArray handle.");
     }
-    GpuArrayObject* output
-        = AllocateGpuArray(source->dimensions(), source->underlyingType(), source->isComplex());
+    GpuArrayObject* output = AllocateGpuArrayForOverwrite(
+        source->dimensions(), source->underlyingType(), source->isComplex());
     indexType floatCount = source->floatCount();
     if (floatCount > 0) {
         size_t byteSize = (size_t)floatCount * sizeof(float);
@@ -218,8 +294,9 @@ GatherGpuArray(GpuArrayObject* gpuObject)
     }
     size_t byteSize = (size_t)gpuObject->floatCount() * sizeof(float);
 
-    WGPUBuffer stagingBuffer = createDeviceBuffer(
-        byteSize, WGPUBufferUsage_MapRead | WGPUBufferUsage_CopyDst, "gpuArray-staging");
+    uint32_t generation = context->deviceGeneration();
+    WGPUBuffer stagingBuffer = context->acquireBuffer(
+        WGPUBufferUsage_MapRead | WGPUBufferUsage_CopyDst, byteSize, "gpuArray-staging", true);
     if (stagingBuffer == nullptr) {
         Error(L"Nelson:GPU:stagingBufferAllocationFailed", L"Cannot allocate GPU staging buffer.");
     }
@@ -271,26 +348,12 @@ GatherGpuArray(GpuArrayObject* gpuObject)
         memcpy(destination, mapped, byteSize);
     }
     wgpuBufferUnmap(stagingBuffer);
-    wgpuBufferRelease(stagingBuffer);
+    context->recycleBuffer(stagingBuffer, generation);
     if (isInteger) {
         // single -> integer host cast (rounds half away from zero and saturates)
         result.promoteType(integerClass);
     }
     return result;
-}
-//=============================================================================
-// static helper functions
-//=============================================================================
-static WGPUBuffer
-createDeviceBuffer(uint64_t byteSize, WGPUBufferUsage usage, const char* label)
-{
-    GpuContext* context = GpuContext::getInstance();
-    WGPUBufferDescriptor bufferDesc = WGPU_BUFFER_DESCRIPTOR_INIT;
-    bufferDesc.label.data = label;
-    bufferDesc.label.length = strlen(label);
-    bufferDesc.usage = usage;
-    bufferDesc.size = byteSize;
-    return wgpuDeviceCreateBuffer(context->device(), &bufferDesc);
 }
 //=============================================================================
 } // namespace Nelson

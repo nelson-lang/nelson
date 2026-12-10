@@ -8,8 +8,10 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #include <algorithm>
+#include <cstdlib>
 #include <cstring>
 #include "GpuContext.hpp"
+#include "GpuDiskCache.hpp"
 #include "Error.hpp"
 #include "ErrorID.hpp"
 #include "i18n.hpp"
@@ -66,9 +68,10 @@ GpuContext::~GpuContext() { releaseDevice(); }
 void
 GpuContext::releaseDevice()
 {
+    trimBufferPool(0);
     for (auto& entry : m_pipelineCache) {
-        if (entry.second != nullptr) {
-            wgpuComputePipelineRelease(entry.second);
+        if (entry.second.pipeline != nullptr) {
+            wgpuComputePipelineRelease(entry.second.pipeline);
         }
     }
     m_pipelineCache.clear();
@@ -240,16 +243,31 @@ GpuContext::waitIdle()
 }
 //=============================================================================
 WGPUComputePipeline
-GpuContext::pipelineFor(const std::string& key, const char* wgslSource, const char* entryPoint)
+GpuContext::cachedPipeline(const std::string& key)
+{
+    auto found = m_pipelineCache.find(key);
+    if (found == m_pipelineCache.end()) {
+        return nullptr;
+    }
+    found->second.lastUse = ++m_pipelineClock;
+    return found->second.pipeline;
+}
+//=============================================================================
+WGPUComputePipeline
+GpuContext::pipelineFor(
+    const std::string& key, const char* wgslSource, const char* entryPoint, bool linearize)
 {
     if (!isAvailable()) {
         return nullptr;
     }
     auto found = m_pipelineCache.find(key);
     if (found != m_pipelineCache.end()) {
-        return found->second;
+        found->second.lastUse = ++m_pipelineClock;
+        return found->second.pipeline;
     }
-    std::string linearSource = linearizeEntryPoint(wgslSource);
+    // the kernels written by the user are compiled as they are
+    std::string linearSource
+        = linearize ? linearizeEntryPoint(wgslSource) : std::string(wgslSource);
     WGPUShaderSourceWGSL wgslDesc = WGPU_SHADER_SOURCE_WGSL_INIT;
     wgslDesc.code.data = linearSource.c_str();
     wgslDesc.code.length = linearSource.size();
@@ -290,7 +308,18 @@ GpuContext::pipelineFor(const std::string& key, const char* wgslSource, const ch
         return nullptr;
     }
     if (pipeline != nullptr) {
-        m_pipelineCache[key] = pipeline;
+        const size_t maxPipelines = 512;
+        while (m_pipelineCache.size() >= maxPipelines) {
+            auto oldest = m_pipelineCache.begin();
+            for (auto it = m_pipelineCache.begin(); it != m_pipelineCache.end(); ++it) {
+                if (it->second.lastUse < oldest->second.lastUse) {
+                    oldest = it;
+                }
+            }
+            wgpuComputePipelineRelease(oldest->second.pipeline);
+            m_pipelineCache.erase(oldest);
+        }
+        m_pipelineCache[key] = { pipeline, ++m_pipelineClock };
     }
     return pipeline;
 }
@@ -327,7 +356,17 @@ GpuContext::tryInitialize()
     adapterCallbackInfo.callback = onAdapterRequestEnded;
     adapterCallbackInfo.userdata1 = &m_wgpuAdapter;
 
+#ifdef _WIN32
+    // Direct3D 12 first (its software adapter too): looking for the other back-ends only prints
+    // messages about their missing libraries
+    adapterOptions.backendType = WGPUBackendType_D3D12;
     waitForFuture(wgpuInstanceRequestAdapter(m_wgpuInstance, &adapterOptions, adapterCallbackInfo));
+    adapterOptions.backendType = WGPUBackendType_Undefined;
+#endif
+    if (m_wgpuAdapter == nullptr) {
+        waitForFuture(
+            wgpuInstanceRequestAdapter(m_wgpuInstance, &adapterOptions, adapterCallbackInfo));
+    }
     if (m_wgpuAdapter == nullptr) {
         return;
     }
@@ -359,6 +398,16 @@ GpuContext::tryInitialize()
     deviceDesc.deviceLostCallbackInfo.userdata1 = this;
     deviceDesc.uncapturedErrorCallbackInfo.callback = onUncapturedError;
     deviceDesc.uncapturedErrorCallbackInfo.userdata1 = this;
+    // compiled pipelines are kept on disk between sessions, one folder per device
+    GpuDiskCacheOpen(m_backendName + "-" + m_vendorName + "-" + m_deviceName);
+    WGPUDawnCacheDeviceDescriptor cacheDesc = WGPU_DAWN_CACHE_DEVICE_DESCRIPTOR_INIT;
+    std::string isolationKey = "nelson-gpu-engine";
+    if (GpuDiskCacheEnabled()) {
+        cacheDesc.isolationKey = { isolationKey.data(), isolationKey.size() };
+        cacheDesc.dawnLoadCacheDataCallbackInfo.callback = GpuDiskCacheLoad;
+        cacheDesc.dawnStoreCacheDataCallbackInfo.callback = GpuDiskCacheStore;
+        deviceDesc.nextInChain = &cacheDesc.chain;
+    }
 
     WGPURequestDeviceCallbackInfo deviceCallbackInfo = WGPU_REQUEST_DEVICE_CALLBACK_INFO_INIT;
     deviceCallbackInfo.mode = WGPUCallbackMode_WaitAnyOnly;
@@ -380,8 +429,142 @@ GpuContext::tryInitialize()
         m_maxBufferSize
             = std::min(deviceLimits.maxBufferSize, deviceLimits.maxStorageBufferBindingSize);
         m_maxWorkgroupsPerDimension = deviceLimits.maxComputeWorkgroupsPerDimension;
+        m_maxStorageBuffers = std::max<uint32_t>(deviceLimits.maxStorageBuffersPerShaderStage, 4u);
+        m_maxInvocationsPerWorkgroup = deviceLimits.maxComputeInvocationsPerWorkgroup;
+        m_maxWorkgroupSize[0] = deviceLimits.maxComputeWorkgroupSizeX;
+        m_maxWorkgroupSize[1] = deviceLimits.maxComputeWorkgroupSizeY;
+        m_maxWorkgroupSize[2] = deviceLimits.maxComputeWorkgroupSizeZ;
     }
+    // released buffers are kept up to twice the largest array, 1 GiB at most
+    m_poolLimitBytes = std::min<uint64_t>(2 * m_maxBufferSize, (uint64_t)1 << 30);
+    ++m_deviceGeneration;
     m_available = true;
+}
+//=============================================================================
+WGPUBuffer
+GpuContext::acquireBuffer(WGPUBufferUsage usage, uint64_t byteSize, const char* label, bool reuse)
+{
+    // a result buffer that a kernel must overwrite: filled with NaN when poisoning is on
+    const bool poison = reuse && m_poisonBuffers && (usage & WGPUBufferUsage_Storage) != 0;
+    if (reuse && m_poolEnabled) {
+        WGPUBuffer pooled = nullptr;
+        {
+            std::scoped_lock<std::mutex> lock(m_bufferPoolMutex);
+            // the most recently released match first
+            for (size_t k = m_bufferPool.size(); k > 0; --k) {
+                const PooledBuffer& entry = m_bufferPool[k - 1];
+                if (entry.size == byteSize && entry.usage == usage) {
+                    pooled = entry.buffer;
+                    m_pooledBytes -= entry.size;
+                    m_bufferPool.erase(m_bufferPool.begin() + (k - 1));
+                    break;
+                }
+            }
+        }
+        if (pooled != nullptr) {
+            if (poison) {
+                poisonBuffer(pooled, byteSize);
+            }
+            m_liveBytes += byteSize;
+            return pooled;
+        }
+    }
+    // released buffers and the new one stay together within the pool limit
+    trimBufferPool(m_poolLimitBytes > byteSize ? m_poolLimitBytes - byteSize : 0);
+    WGPUBufferDescriptor bufferDesc = WGPU_BUFFER_DESCRIPTOR_INIT;
+    bufferDesc.label.data = label;
+    bufferDesc.label.length = strlen(label);
+    bufferDesc.usage = usage;
+    bufferDesc.size = byteSize;
+    WGPUBuffer buffer = wgpuDeviceCreateBuffer(m_wgpuDevice, &bufferDesc);
+    if (poison && buffer != nullptr) {
+        poisonBuffer(buffer, byteSize);
+    }
+    if (buffer != nullptr) {
+        m_liveBytes += byteSize;
+    }
+    return buffer;
+}
+//=============================================================================
+void
+GpuContext::poisonBuffer(WGPUBuffer buffer, uint64_t byteSize)
+{
+    const uint64_t chunkBytes = 4u << 20;
+    static const std::vector<uint32_t> nanWords(chunkBytes / sizeof(uint32_t), 0x7FC00000u);
+    for (uint64_t offset = 0; offset < byteSize; offset += chunkBytes) {
+        uint64_t count = std::min<uint64_t>(chunkBytes, byteSize - offset) & ~(uint64_t)3;
+        if (count == 0) {
+            break;
+        }
+        wgpuQueueWriteBuffer(m_wgpuQueue, buffer, offset, nanWords.data(), (size_t)count);
+    }
+}
+//=============================================================================
+void
+GpuContext::setPoolEnabled(bool value)
+{
+    m_poolEnabled = value;
+    if (!value) {
+        trimBufferPool(0);
+    }
+}
+//=============================================================================
+void
+GpuContext::recycleBuffer(WGPUBuffer buffer, uint32_t generation)
+{
+    if (buffer == nullptr) {
+        return;
+    }
+    // no lazy initialization here: this also runs while the application shuts down
+    if (generation == m_deviceGeneration) {
+        uint64_t held = wgpuBufferGetSize(buffer);
+        uint64_t live = m_liveBytes;
+        m_liveBytes -= std::min(held, live);
+    }
+    uint64_t size = (m_available && m_poolEnabled && generation == m_deviceGeneration)
+        ? wgpuBufferGetSize(buffer)
+        : 0;
+    if (size == 0 || size > m_poolLimitBytes) {
+        wgpuBufferDestroy(buffer);
+        wgpuBufferRelease(buffer);
+        return;
+    }
+    {
+        std::scoped_lock<std::mutex> lock(m_bufferPoolMutex);
+        m_bufferPool.push_back({ buffer, wgpuBufferGetUsage(buffer), size });
+        m_pooledBytes += size;
+    }
+    // the oldest buffers leave first
+    trimBufferPool(m_poolLimitBytes);
+}
+//=============================================================================
+void
+GpuContext::resetCaches()
+{
+    trimBufferPool(0);
+    for (auto& entry : m_pipelineCache) {
+        if (entry.second.pipeline != nullptr) {
+            wgpuComputePipelineRelease(entry.second.pipeline);
+        }
+    }
+    m_pipelineCache.clear();
+}
+//=============================================================================
+void
+GpuContext::trimBufferPool(uint64_t keepBytes)
+{
+    const size_t maxPooledBuffers = 256;
+    std::scoped_lock<std::mutex> lock(m_bufferPoolMutex);
+    size_t removed = 0;
+    while (removed < m_bufferPool.size()
+        && (m_pooledBytes > keepBytes || m_bufferPool.size() - removed > maxPooledBuffers)) {
+        const PooledBuffer& entry = m_bufferPool[removed];
+        m_pooledBytes -= entry.size;
+        wgpuBufferDestroy(entry.buffer);
+        wgpuBufferRelease(entry.buffer);
+        ++removed;
+    }
+    m_bufferPool.erase(m_bufferPool.begin(), m_bufferPool.begin() + removed);
 }
 //=============================================================================
 // static helper functions

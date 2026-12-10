@@ -8,6 +8,9 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #include "GpuArrayObject.hpp"
+#include "GpuContext.hpp"
+#include "GpuFusion.hpp"
+#include "GpuSparse.hpp"
 #include "Error.hpp"
 #include "ErrorID.hpp"
 #include "i18n.hpp"
@@ -17,7 +20,32 @@ namespace Nelson {
 GpuArrayObject::GpuArrayObject(
     WGPUBuffer buffer, const Dimensions& dims, const std::string& underlyingType, bool complex)
     : HandleGenericObject(NLS_HANDLE_GPUARRAY_CATEGORY_STR, this, false)
-    , m_buffer(buffer)
+    , m_value(std::make_shared<GpuValue>(
+          buffer, GpuContext::getInstance()->deviceGeneration(), (uint64_t)dims.elementCount()))
+    , m_dimensions(dims)
+    , m_underlyingType(underlyingType)
+    , m_complex(complex)
+{
+}
+//=============================================================================
+GpuArrayObject::GpuArrayObject(std::shared_ptr<GpuValue> value, const Dimensions& dims,
+    const std::string& underlyingType, bool complex)
+    : HandleGenericObject(NLS_HANDLE_GPUARRAY_CATEGORY_STR, this, false)
+    , m_value(std::move(value))
+    , m_dimensions(dims)
+    , m_underlyingType(underlyingType)
+    , m_complex(complex)
+{
+    if (m_value != nullptr && m_value->isPending()) {
+        GpuFusionRegister(this);
+        m_registered = true;
+    }
+}
+//=============================================================================
+GpuArrayObject::GpuArrayObject(std::shared_ptr<GpuSparseData> sparse, const Dimensions& dims,
+    const std::string& underlyingType, bool complex)
+    : HandleGenericObject(NLS_HANDLE_GPUARRAY_CATEGORY_STR, this, false)
+    , m_sparse(std::move(sparse))
     , m_dimensions(dims)
     , m_underlyingType(underlyingType)
     , m_complex(complex)
@@ -25,6 +53,26 @@ GpuArrayObject::GpuArrayObject(
 }
 //=============================================================================
 GpuArrayObject::~GpuArrayObject() { releaseBuffer(); }
+//=============================================================================
+WGPUBuffer
+GpuArrayObject::buffer() const
+{
+    if (m_value == nullptr) {
+        return nullptr;
+    }
+    WGPUBuffer buffer = m_value->buffer();
+    if (m_registered) {
+        GpuFusionUnregister(const_cast<GpuArrayObject*>(this));
+        m_registered = false;
+    }
+    return buffer;
+}
+//=============================================================================
+bool
+GpuArrayObject::isPending() const
+{
+    return m_value != nullptr && m_value->isPending();
+}
 //=============================================================================
 void
 GpuArrayObject::onDelete(Evaluator* eval)
@@ -35,23 +83,19 @@ GpuArrayObject::onDelete(Evaluator* eval)
 void
 GpuArrayObject::releaseBuffer()
 {
-    if (m_buffer != nullptr) {
-        if (m_ownsBuffer) {
-            wgpuBufferDestroy(m_buffer);
-        }
-        wgpuBufferRelease(m_buffer);
-        m_buffer = nullptr;
+    if (m_registered) {
+        GpuFusionUnregister(this);
+        m_registered = false;
     }
+    // the buffer goes back to the pool when no other view of it is left
+    m_value.reset();
+    m_sparse.reset();
 }
 //=============================================================================
 GpuArrayObject*
 GpuArrayObject::view(GpuArrayObject* source, const Dimensions& dims)
 {
-    wgpuBufferAddRef(source->buffer());
-    auto* shared
-        = new GpuArrayObject(source->buffer(), dims, source->underlyingType(), source->isComplex());
-    shared->m_ownsBuffer = false;
-    return shared;
+    return new GpuArrayObject(source->m_value, dims, source->underlyingType(), source->isComplex());
 }
 //=============================================================================
 GpuArrayObject*
@@ -65,7 +109,23 @@ AsGpuArrayObject(const ArrayOf& value)
         || genericObject->categoryName() != NLS_HANDLE_GPUARRAY_CATEGORY_STR) {
         return nullptr;
     }
-    return static_cast<GpuArrayObject*>(genericObject);
+    GpuArrayObject* gpuObject = static_cast<GpuArrayObject*>(genericObject);
+    return gpuObject->isSparse() ? nullptr : gpuObject;
+}
+//=============================================================================
+GpuArrayObject*
+AsGpuSparseArray(const ArrayOf& value)
+{
+    if (!value.isHandle() || !value.isScalar()) {
+        return nullptr;
+    }
+    HandleGenericObject* genericObject = value.asHandleScalar();
+    if (genericObject == nullptr
+        || genericObject->categoryName() != NLS_HANDLE_GPUARRAY_CATEGORY_STR) {
+        return nullptr;
+    }
+    GpuArrayObject* gpuObject = static_cast<GpuArrayObject*>(genericObject);
+    return gpuObject->isSparse() ? gpuObject : nullptr;
 }
 //=============================================================================
 bool

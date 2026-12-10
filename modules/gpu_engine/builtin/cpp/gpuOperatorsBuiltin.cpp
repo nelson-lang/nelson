@@ -84,6 +84,9 @@ Nelson::GpuEngineGateway::gpuArrayPowerBuiltin(
 }
 //=============================================================================
 GPU_BINARY_BUILTIN(gpuArrayMtimesBuiltin, GpuMtimes)
+GPU_BINARY_BUILTIN(gpuArrayPagemtimesBuiltin, GpuPageMtimes)
+GPU_BINARY_BUILTIN(gpuArrayPagemldivideBuiltin, GpuPageMldivide)
+GPU_UNARY_BUILTIN(gpuArrayPageinvBuiltin, GpuPageInv)
 //=============================================================================
 GPU_UNARY_BUILTIN(gpuArrayRealBuiltin, GpuReal)
 GPU_UNARY_BUILTIN(gpuArrayImagBuiltin, GpuImag)
@@ -228,7 +231,6 @@ Nelson::GpuEngineGateway::gpuArrayFindBuiltin(Evaluator* eval, int nLhs, const A
 }
 //=============================================================================
 // max/min: max(A), max(A,[],dim), max(A,B)  (single output only for now)
-//=============================================================================
 //=============================================================================
 ArrayOfVector
 Nelson::GpuEngineGateway::gpuArraySizeBuiltin(Evaluator* eval, int nLhs, const ArrayOfVector& argIn)

@@ -193,16 +193,20 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\include\GpuArrayObject.hpp" />
+    <ClInclude Include="..\include\GpuSparse.hpp" />
     <ClInclude Include="..\include\GpuBessel.hpp" />
     <ClInclude Include="..\include\GpuContext.hpp" />
+    <ClInclude Include="..\include\GpuDiskCache.hpp" />
     <ClInclude Include="..\include\GpuExprCompiler.hpp" />
     <ClInclude Include="..\include\GpuDispatch.hpp" />
+    <ClInclude Include="..\include\GpuFusion.hpp" />
     <ClInclude Include="..\include\GpuKernels.hpp" />
     <ClInclude Include="..\include\GpuTransfer.hpp" />
     <ClInclude Include="..\include\nlsGpu_engine_exports.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\cpp\dllMain.cpp" />
+    <ClCompile Include="..\cpp\GpuSparse.cpp" />
     <ClCompile Include="..\cpp\GpuArrayfun.cpp" />
     <ClCompile Include="..\cpp\GpuArrayObject.cpp" />
     <ClCompile Include="..\cpp\GpuAssign.cpp" />
@@ -224,8 +228,10 @@
     <ClCompile Include="..\cpp\GpuPredicates.cpp" />
     <ClCompile Include="..\cpp\GpuExprCompiler.cpp" />
     <ClCompile Include="..\cpp\GpuContext.cpp" />
+    <ClCompile Include="..\cpp\GpuDiskCache.cpp" />
     <ClCompile Include="..\cpp\GpuDispatch.cpp" />
     <ClCompile Include="..\cpp\GpuElementwise.cpp" />
+    <ClCompile Include="..\cpp\GpuFusion.cpp" />
     <ClCompile Include="..\cpp\GpuInteger32.cpp" />
     <ClCompile Include="..\cpp\GpuMatMul.cpp" />
     <ClCompile Include="..\cpp\GpuReductions.cpp" />
@@ -240,6 +246,9 @@
     </ProjectReference>
     <ProjectReference Include="..\..\..\i18n\src\c\nlsI18n.vcxproj">
       <Project>{eca1e952-8391-4e71-9a91-0e7fd2854320}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\..\nelson_manager\src\c\nlsNelson_manager.vcxproj">
+      <Project>{e467b14f-0d56-4237-b649-eb5572b5e731}</Project>
     </ProjectReference>
     <ProjectReference Include="..\..\..\interpreter\src\c\nlsInterpreter.vcxproj">
       <Project>{17135b09-bc25-448e-9750-c09a87fde6f8}</Project>

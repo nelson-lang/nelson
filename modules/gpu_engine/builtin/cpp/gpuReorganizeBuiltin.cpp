@@ -204,6 +204,23 @@ Nelson::GpuEngineGateway::gpuArrayAsgnBuiltin(Evaluator* eval, int nLhs, const A
 }
 //=============================================================================
 ArrayOfVector
+Nelson::GpuEngineGateway::gpuArrayMaskAsgnBuiltin(
+    Evaluator* eval, int nLhs, const ArrayOfVector& argIn)
+{
+    nargincheck(argIn, 3, 3);
+    nargoutcheck(nLhs, 0, 1);
+    GpuArrayObject* a = AsGpuArrayObject(argIn[0]);
+    GpuArrayObject* mask = AsGpuArrayObject(argIn[1]);
+    GpuArrayObject* value = AsGpuArrayObject(argIn[2]);
+    if (a == nullptr || mask == nullptr || value == nullptr) {
+        Error(L"Nelson:gpuArray:notGpuArray", L"gpuArray expected.");
+    }
+    ArrayOfVector retval;
+    retval << GpuMaskAssign(a, mask, value);
+    return retval;
+}
+//=============================================================================
+ArrayOfVector
 Nelson::GpuEngineGateway::gpuArrayHorzcatBuiltin(
     Evaluator* eval, int nLhs, const ArrayOfVector& argIn)
 {

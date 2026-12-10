@@ -249,7 +249,7 @@ GpuInt32Unary(GpuArrayObject* a, const std::string& op)
         Error(L"Nelson:GPU:kernelCompilationFailed", L"Cannot compile GPU kernel.");
     }
     Dimensions dims = a->dimensions();
-    GpuArrayObject* output = AllocateGpuArray(dims, intType, false);
+    GpuArrayObject* output = AllocateGpuArrayForOverwrite(dims, intType, false);
     uint32_t elementCount = (uint32_t)dims.elementCount();
     if (elementCount > 0) {
         uint32_t params[1] = { elementCount };
@@ -430,7 +430,7 @@ materializeInt(GpuArrayObject* a, const std::string& intType, bool& owned)
         Error(L"Nelson:GPU:kernelCompilationFailed", L"Cannot compile GPU kernel.");
     }
     Dimensions dims = a->dimensions();
-    GpuArrayObject* output = AllocateGpuArray(dims, intType, false);
+    GpuArrayObject* output = AllocateGpuArrayForOverwrite(dims, intType, false);
     uint32_t elementCount = (uint32_t)dims.elementCount();
     if (elementCount > 0) {
         uint32_t params[1] = { elementCount };
@@ -490,7 +490,8 @@ runInt32Binary(GpuArrayObject* a, GpuArrayObject* b, const std::string& intType,
 
     GpuArrayObject* output = nullptr;
     try {
-        output = AllocateGpuArray(geometry.outputDims, comparison ? "logical" : storageType, false);
+        output = AllocateGpuArrayForOverwrite(
+            geometry.outputDims, comparison ? "logical" : storageType, false);
         GpuRunBinaryKernel(
             opKey, source, geometry, { ao->buffer(), bo->buffer(), output->buffer() });
     } catch (...) {

@@ -12,6 +12,7 @@
 #include "GpuDispatch.hpp"
 #include "GpuContext.hpp"
 #include "GpuTransfer.hpp"
+#include "GpuFusion.hpp"
 #include "Error.hpp"
 #include "ErrorID.hpp"
 #include "i18n.hpp"
@@ -87,7 +88,28 @@ GpuRearrange(GpuArrayObject* a, const std::vector<GpuRearrangeAxis>& axes)
     }
     Dimensions outDims(outLengths);
     outDims.simplify();
-    GpuArrayObject* output = AllocateGpuArray(outDims, a->underlyingType(), a->isComplex());
+    if (GpuContext::getInstance()->fusionLevel2() && outDims.elementCount() > 1) {
+        // a view: the source element of each coordinate is the sum of one entry per axis
+        auto map = std::make_shared<GpuViewMap>();
+        bool inRange = true;
+        for (const GpuRearrangeAxis& axis : axes) {
+            map->axisStart.push_back((uint32_t)map->lists.size());
+            map->axisLength.push_back(axis.outLength);
+            uint64_t repeat = std::max<uint32_t>(axis.repeat, 1u);
+            uint64_t length = std::max<uint32_t>(axis.length, 1u);
+            for (uint64_t c = 0; c < axis.outLength; ++c) {
+                uint64_t index = ((c / repeat + axis.offset) % length) * (uint64_t)axis.stride;
+                inRange = inRange && index < 0xFFFFFFFFull;
+                map->lists.push_back((uint32_t)index);
+            }
+        }
+        ArrayOf view;
+        if (inRange && GpuMakeView(a, map, outDims, view)) {
+            return view;
+        }
+    }
+    GpuArrayObject* output
+        = AllocateGpuArrayForOverwrite(outDims, a->underlyingType(), a->isComplex());
     ArrayOf result = ArrayOf::handle(output);
     uint32_t n = (uint32_t)outDims.elementCount();
     if (n == 0 || a->elementCount() == 0) {

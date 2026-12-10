@@ -28,6 +28,7 @@ Nelson::GpuEngineGateway::gpuArrayBuiltin(Evaluator* eval, int nLhs, const Array
         retval << argIn[0];
         return retval;
     }
+    GpuCheckDoubleToSingle(argIn[0]);
     retval << CreateGpuArray(argIn[0]);
     return retval;
 }

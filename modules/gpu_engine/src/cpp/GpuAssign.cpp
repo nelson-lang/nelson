@@ -12,6 +12,7 @@
 #include "GpuDispatch.hpp"
 #include "GpuContext.hpp"
 #include "GpuTransfer.hpp"
+#include "GpuFusion.hpp"
 #include "Error.hpp"
 #include "ErrorID.hpp"
 #include "i18n.hpp"
@@ -41,6 +42,64 @@ fn main(@builtin(global_invocation_id) gid : vec3<u32>) {
 static ArrayOf
 scatterAssign(
     GpuArrayObject* a, const std::vector<uint32_t>& zeroBasedIndices, GpuArrayObject* values);
+//=============================================================================
+static const char* MASK_ASSIGN_WGSL = R"WGSL(
+struct Params { n : u32 };
+@group(0) @binding(0) var<storage, read> m : array<f32>;
+@group(0) @binding(1) var<storage, read> v : array<f32>;
+@group(0) @binding(2) var<storage, read> a : array<f32>;
+@group(0) @binding(3) var<storage, read_write> c : array<f32>;
+@group(0) @binding(4) var<uniform> params : Params;
+@compute @workgroup_size(256)
+fn main(@builtin(global_invocation_id) gid : vec3<u32>) {
+    let i = gid.x;
+    if (i >= params.n) { return; }
+    c[i] = select(a[i], v[0], m[i] != 0.0);
+}
+)WGSL";
+//=============================================================================
+ArrayOf
+GpuMaskAssign(GpuArrayObject* a, GpuArrayObject* mask, GpuArrayObject* value)
+{
+    GpuContext* context = GpuContext::getInstance();
+    if (a == nullptr || mask == nullptr || value == nullptr || !a->isValid() || !mask->isValid()
+        || !value->isValid()) {
+        Error(L"Nelson:gpuArray:invalidHandle", L"Invalid gpuArray handle.");
+    }
+    if (!context->isAvailable()) {
+        Error(L"Nelson:GPU:noDeviceAvailable", L"No compatible GPU device found.");
+    }
+    if (a->isComplex() || mask->isComplex() || value->isComplex() || a->isRawIntStorage()
+        || value->isRawIntStorage() || mask->isRawIntStorage()) {
+        Error(L"Nelson:gpuArray:complexUnsupported",
+            L"This operation is not supported for complex gpuArray yet.");
+    }
+    if (!mask->dimensions().equals(a->dimensions()) || value->dimensions().elementCount() != 1) {
+        Error(L"Nelson:gpuArray:assignSizeMismatch",
+            L"Assignment: the number of right-hand-side elements does not match the indexed "
+            L"region.");
+    }
+    ArrayOf fused;
+    if (GpuFuseOperation({ a, mask, value }, { "ai", "mi", "vi" }, "r = select(ai, vi, mi != 0.0);",
+            false, a->dimensions(), a->underlyingType(), fused)) {
+        return fused;
+    }
+    GpuArrayObject* output
+        = AllocateGpuArrayForOverwrite(a->dimensions(), a->underlyingType(), false);
+    uint32_t n = (uint32_t)a->dimensions().elementCount();
+    if (n == 0) {
+        return ArrayOf::handle(output);
+    }
+    WGPUComputePipeline pipeline
+        = context->pipelineFor("gpuArray:mask_assign", MASK_ASSIGN_WGSL, "main");
+    if (pipeline == nullptr) {
+        delete output;
+        Error(L"Nelson:GPU:kernelCompilationFailed", L"Cannot compile GPU kernel.");
+    }
+    GpuDispatchKernel(pipeline, { mask->buffer(), value->buffer(), a->buffer(), output->buffer() },
+        &n, 1, (n + 255u) / 256u, 1);
+    return ArrayOf::handle(output);
+}
 //=============================================================================
 ArrayOf
 GpuSubsasgnLinear(GpuArrayObject* a, const std::vector<double>& oneBasedIdx, GpuArrayObject* values)
@@ -146,7 +205,7 @@ scatterAssign(
     uint32_t workgroupCountX = (n + 255u) / 256u;
     GpuDispatchKernel(pipeline, { values->buffer(), indexBuffer, output->buffer() }, params, 3,
         workgroupCountX, 1);
-    context->waitIdle();
+    // the queued kernel keeps its own reference to the temporary index buffer
     wgpuBufferRelease(indexBuffer);
     return ArrayOf::handle(output);
 }

@@ -218,7 +218,7 @@ GpuConv2(GpuArrayObject* a, GpuArrayObject* b, const std::string& shape, ArrayOf
     } else {
         return false;
     }
-    GpuArrayObject* output = AllocateGpuArray(Dimensions(rows, cols), "single", false);
+    GpuArrayObject* output = AllocateGpuArrayForOverwrite(Dimensions(rows, cols), "single", false);
     result = ArrayOf::handle(output);
     uint64_t total = (uint64_t)rows * (uint64_t)cols;
     if (total == 0) {
