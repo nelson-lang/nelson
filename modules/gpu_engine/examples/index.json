@@ -41,6 +41,69 @@
       "requirements": [
         "gui"
       ]
+    },
+    {
+      "file": "gpu_raymarching_shader.m",
+      "title": {
+        "en_US": "3-D scene drawn by a WGSL kernel",
+        "fr_FR": "Scène 3D dessinée par un noyau WGSL"
+      },
+      "description": {
+        "en_US": "Render liquid-metal blobs above a mirror floor in real time: a hand-written WGSL kernel marches one ray per pixel, with soft shadows and reflections, and receives the time through setConstantMemory.",
+        "fr_FR": "Rendre en temps réel des gouttes de métal liquide au-dessus d'un sol miroir : un noyau WGSL écrit à la main lance un rayon par pixel, avec ombres douces et reflets, et reçoit le temps par setConstantMemory."
+      },
+      "tags": [
+        "gpu",
+        "gpuArray",
+        "WGSL",
+        "shader",
+        "animation"
+      ],
+      "requirements": [
+        "gui"
+      ]
+    },
+    {
+      "file": "gpu_turing_patterns.m",
+      "title": {
+        "en_US": "Turing patterns on the GPU",
+        "fr_FR": "Motifs de Turing sur GPU"
+      },
+      "description": {
+        "en_US": "Grow spots, stripes, mazes and dividing cells with the Gray-Scott reaction-diffusion model on a gpuArray grid, about ten times faster than the CPU.",
+        "fr_FR": "Faire pousser taches, rayures, labyrinthes et cellules qui se divisent avec le modèle de réaction-diffusion de Gray-Scott sur une grille gpuArray, environ dix fois plus vite que le CPU."
+      },
+      "tags": [
+        "gpu",
+        "gpuArray",
+        "simulation",
+        "animation",
+        "fusion"
+      ],
+      "requirements": [
+        "gui"
+      ]
+    },
+    {
+      "file": "gpu_sparse_race.m",
+      "title": {
+        "en_US": "Sparse race: GPU versus CPU",
+        "fr_FR": "Course creuse : GPU contre CPU"
+      },
+      "description": {
+        "en_US": "Solve the electric potential around charged disks, a sparse system of several hundred thousand unknowns, with the same conjugate gradient code on a sparse gpuArray and on the host, and watch both converge against their own computing time.",
+        "fr_FR": "Calculer le potentiel électrique autour de disques chargés, un système creux de plusieurs centaines de milliers d'inconnues, avec le même code de gradient conjugué sur un gpuArray creux et sur l'hôte, et voir les deux converger selon leur propre temps de calcul."
+      },
+      "tags": [
+        "gpu",
+        "gpuArray",
+        "sparse",
+        "linear-algebra",
+        "benchmark"
+      ],
+      "requirements": [
+        "gui"
+      ]
     }
   ]
 }
