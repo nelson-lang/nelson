@@ -26,6 +26,22 @@ namespace Nelson {
 //=============================================================================
 namespace FontMetrics {
     //=============================================================================
+    // The code point at position i of a string, i moved past it: a UTF-16 surrogate pair
+    // (where wchar_t has 16 bits) gives one code point beyond the basic plane.
+    inline char32_t
+    nextCodepoint(const std::wstring& text, size_t& i)
+    {
+        const char32_t first = static_cast<char32_t>(text[i++]);
+        if (sizeof(wchar_t) == 2 && first >= 0xD800 && first <= 0xDBFF && i < text.size()) {
+            const char32_t second = static_cast<char32_t>(text[i]);
+            if (second >= 0xDC00 && second <= 0xDFFF) {
+                i++;
+                return 0x10000 + ((first - 0xD800) << 10) + (second - 0xDC00);
+            }
+        }
+        return first;
+    }
+    //=============================================================================
     // "sans-serif" | "serif" | "monospace"
     NLSFONTMETRICS_IMPEXP std::string
     genericFamily(const std::wstring& family);
@@ -52,11 +68,21 @@ namespace FontMetrics {
     //=============================================================================
     NLSFONTMETRICS_IMPEXP double
     glyphAdvancePixels(
-        wchar_t ch, const std::wstring& family, double pixelSize, bool bold, bool italic);
+        char32_t ch, const std::wstring& family, double pixelSize, bool bold, bool italic);
+    //=============================================================================
+    // Ink box of one glyph in em fractions, from its pen position: x to the right, y up
+    // from the baseline. False when no font file gives it (the box is then empty).
+    NLSFONTMETRICS_IMPEXP bool
+    glyphInkBox(char32_t ch, const std::wstring& family, bool bold, bool italic, double& x0,
+        double& y0, double& x1, double& y1);
     //=============================================================================
     // True when a real TTF was found for the family/style (glyph bitmaps possible).
     NLSFONTMETRICS_IMPEXP bool
     hasRealFont(const std::wstring& family, bool bold, bool italic);
+    //=============================================================================
+    // True when the font of the family/style itself has a glyph for ch (no fallback face).
+    NLSFONTMETRICS_IMPEXP bool
+    fontHasGlyph(char32_t ch, const std::wstring& family, bool bold, bool italic);
     //=============================================================================
     // 8-bit alpha bitmap of one glyph at the given pixel size, with its offsets
     // relative to the baseline pen position (stb_truetype conventions).
@@ -72,6 +98,26 @@ namespace FontMetrics {
     NLSFONTMETRICS_IMPEXP bool
     glyphBitmap(wchar_t ch, const std::wstring& family, double pixelSize, bool bold, bool italic,
         GlyphBitmap& out);
+    //=============================================================================
+    // One step of the outline of a glyph, in em fractions from its pen position, x to the
+    // right and y up: 'M' moves, 'L' draws a line, 'Q' a curve through (cx, cy), 'C' a
+    // curve through (cx, cy) and (cx1, cy1).
+    struct GlyphOutlineStep
+    {
+        char op = 'M';
+        double x = 0.0;
+        double y = 0.0;
+        double cx = 0.0;
+        double cy = 0.0;
+        double cx1 = 0.0;
+        double cy1 = 0.0;
+    };
+    //=============================================================================
+    // Outline and advance (em fractions) of one glyph, from the fallback faces when the
+    // family lacks it. False when no font file has it.
+    NLSFONTMETRICS_IMPEXP bool
+    glyphOutline(char32_t ch, const std::wstring& family, bool bold, bool italic,
+        std::vector<GlyphOutlineStep>& outline, double& advance);
     //=============================================================================
 } // namespace FontMetrics
 //=============================================================================

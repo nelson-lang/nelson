@@ -10,7 +10,8 @@
 % <--ADV-CLI MODE-->
 %=============================================================================
 % Bitmap-only font names (default 'MS Sans Serif', 'System', 'Courier', ...)
-% keep their FontName value but are drawn with a scalable family.
+% keep their FontName value but are drawn with a scalable family: Courier
+% with Courier New, Fixedsys and Terminal with the default face.
 %=============================================================================
 close all
 %=============================================================================
@@ -27,7 +28,7 @@ close(f);
 %=============================================================================
 pairs = {{'MS Sans Serif', 'Helvetica'}, {'System', 'Helvetica'}, ...
   {'Small Fonts', 'Helvetica'}, {'Courier', 'Courier New'}, ...
-  {'Fixedsys', 'Courier New'}, {'Terminal', 'Courier New'}, ...
+  {'Fixedsys', 'Helvetica'}, {'Terminal', 'Helvetica'}, ...
   {'MS Serif', 'Times New Roman'}};
 for visible = {'on', 'off'}
   for k = 1:numel(pairs)
