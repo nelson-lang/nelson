@@ -25,6 +25,7 @@ Nelson::StatisticsGateway::corrcoefBuiltin(int nLhs, const ArrayOfVector& argIn)
     nargincheck(argIn, 1, 2);
     nargoutcheck(nLhs, 0, 1);
     bool needToOverload;
+    bool singleOutput = false;
     ArrayOf res;
     if (argIn.size() == 2) {
         // corrcoef(x, y) is equivalent to corrcoef([x(:) y(:)])
@@ -34,6 +35,7 @@ Nelson::StatisticsGateway::corrcoefBuiltin(int nLhs, const ArrayOfVector& argIn)
             Error(L"Nelson:statistics:xyLengthMismatch", L"%s must have the same length.",
                 L"X and Y");
         }
+        singleOutput = X.dataClass() == NLS_SINGLE || Y.dataClass() == NLS_SINGLE;
         X.promoteType(NLS_DOUBLE);
         Y.promoteType(NLS_DOUBLE);
         indexType n = X.elementCount();
@@ -43,6 +45,9 @@ Nelson::StatisticsGateway::corrcoefBuiltin(int nLhs, const ArrayOfVector& argIn)
         memcpy(ptr, X.dataPointer(), n * sizeof(double));
         memcpy(ptr + n, Y.dataPointer(), n * sizeof(double));
         res = CorrelationCoefficients(M, needToOverload);
+        if (singleOutput && !needToOverload) {
+            res.promoteType(NLS_SINGLE);
+        }
     } else {
         res = CorrelationCoefficients(argIn[0], needToOverload);
     }

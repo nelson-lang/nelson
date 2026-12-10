@@ -11,6 +11,8 @@ function [rho, pval] = corr(X, varargin)
   narginchk(1, Inf);
   nargoutchk(0, 2);
   [Y, opts] = parseInputsLocal(X, convertStringToCharArgs(varargin));
+  % computed in double, rounded once to single when X or Y is single
+  singleOutput = isa(X, 'single') || isa(Y, 'single');
   [X, Y] = validateInputsLocal(X, Y);
   if strcmp(opts.Rows, 'complete')
     [X, Y] = completeRowsLocal(X, Y);
@@ -26,6 +28,10 @@ function [rho, pval] = corr(X, varargin)
   else
     [rho, n] = pairwisePearsonLocal(X, Y, opts.Rows, opts.Weights);
     pval = pvaluePearsonLocal(rho, n, opts.Tail, ~isempty(opts.Weights));
+  end
+  if singleOutput
+    rho = single(rho);
+    pval = single(pval);
   end
 end
 %=============================================================================

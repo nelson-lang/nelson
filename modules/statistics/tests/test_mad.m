@@ -34,8 +34,8 @@ y6 = mad(B, 1, 'all');
 asserts.isequal(y6, 6);
 %=============================================================================
 y7 = mad(single([1 NaN 3]));
-asserts.isequal(class(y7), 'double');
-asserts.isequal(y7, 1);
+asserts.isequal(class(y7), 'single');
+asserts.isequal(y7, single(1));
 %=============================================================================
 y8 = mad(5);
 asserts.isequal(y8, 0);

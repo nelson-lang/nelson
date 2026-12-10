@@ -50,7 +50,7 @@ asserts.istrue(all(isnan(P(:))));
 asserts.isequal(corr([1 2 3]), NaN(3, 3));
 asserts.istrue(isempty(corr([])));
 asserts.isequal(corr(zeros(0, 3)), NaN(3, 3));
-asserts.isequal(class(corr(single([1; 2; 3]), single([3; 2; 1]))), 'double');
+asserts.isequal(class(corr(single([1; 2; 3]), single([3; 2; 1]))), 'single');
 %=============================================================================
 asserts.checkerror('corr()', _('Not enough input arguments.'));
 asserts.checkerror('corr({1})', sprintf(_('%s must be a real numeric matrix.'), 'X'));

@@ -374,6 +374,8 @@ PDistance(const ArrayOfVector& args)
     indexType rows = x.rows();
     indexType columns = x.columns();
     indexType count = rows * (rows - 1) / 2;
+    // the distances are computed in double and rounded once to the class of single data
+    const bool singleInput = args[0].dataClass() == NLS_SINGLE;
     double* out = static_cast<double*>(ArrayOf::allocateArrayOf(NLS_DOUBLE, count));
     DistanceMetric metric;
     double minkowskiPower = 2.0;
@@ -412,7 +414,11 @@ PDistance(const ArrayOfVector& args)
                 = basicDistance(distanceData, rows, columns, a, b, metric, minkowskiPower, scale);
         }
     }
-    return ArrayOf(NLS_DOUBLE, Dimensions(1, count), out);
+    ArrayOf result(NLS_DOUBLE, Dimensions(1, count), out);
+    if (singleInput) {
+        result.promoteType(NLS_SINGLE);
+    }
+    return result;
 }
 //=============================================================================
 static std::wstring
@@ -502,13 +508,19 @@ SquareForm(const ArrayOfVector& args)
             L"Input"));
     bool vectorInput = value.isVector() && (value.rows() == 1 || value.columns() == 1);
     std::wstring direction = squareformDirection(args, vectorInput);
+    ArrayOf result;
     if (direction == L"tomatrix") {
         if (!vectorInput) {
             Error("Nelson:validators:mustBeVector", "%s must be a vector.", "Value");
         }
-        return vectorToMatrix(value);
+        result = vectorToMatrix(value);
+    } else {
+        result = matrixToVector(value);
     }
-    return matrixToVector(value);
+    if (args[0].dataClass() == NLS_SINGLE) {
+        result.promoteType(NLS_SINGLE);
+    }
+    return result;
 }
 //=============================================================================
 struct KNNOptions

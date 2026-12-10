@@ -9,6 +9,7 @@
 //=============================================================================
 #include <cmath>
 #include <complex>
+#include <type_traits>
 #include "nlsBuildConfig.h"
 #include "NelsonComplexStorage.hpp"
 #include "Variance.hpp"
@@ -23,6 +24,11 @@ template <class T>
 void
 VarianceReal(const T* sp, T* dp, int planes, int planesize, int linesize, int w, bool omitNaN)
 {
+    // Keep the original per-term arithmetic for double: callers with hard-coded references
+    // rely on the exact rounding. single accumulates (mean, then squared deviations) in double
+    // and is rounded once: in single the running sums lose the small deviations
+    // (var of 1e7 values near 1000 was off by a factor 1e5).
+    using Accumulator = typename std::conditional<std::is_same<T, single>::value, double, T>::type;
     ompIndexType i;
     ompIndexType j;
     ompIndexType k;
@@ -32,22 +38,22 @@ VarianceReal(const T* sp, T* dp, int planes, int planesize, int linesize, int w,
     for (i = 0; i < (ompIndexType)planes; i++) {
         for (j = 0; j < (ompIndexType)planesize; j++) {
             if (!omitNaN) {
-                // Keep the original per-term arithmetic: callers with hard-coded
-                // references rely on the exact rounding.
-                T accum_first = 0;
+                Accumulator accum_first = 0;
                 for (k = 0; k < (ompIndexType)linesize; k++) {
-                    accum_first += sp[i * planesize * linesize + j + k * planesize] / (T)linesize;
+                    accum_first
+                        += sp[i * planesize * linesize + j + k * planesize] / (Accumulator)linesize;
                 }
                 double denom = (w == 1) ? (double)linesize : (double)linesize - 1.0;
                 if (denom <= 0) {
-                    T v = sp[i * planesize * linesize + j] - accum_first;
+                    Accumulator v = sp[i * planesize * linesize + j] - accum_first;
                     dp[i * planesize + j] = (T)(v * v);
                     continue;
                 }
-                T accum_second = 0;
+                Accumulator accum_second = 0;
                 for (k = 0; k < (ompIndexType)linesize; k++) {
-                    T tmp = sp[i * planesize * linesize + j + k * planesize] - accum_first;
-                    accum_second += (T)(tmp * tmp / denom);
+                    Accumulator tmp
+                        = sp[i * planesize * linesize + j + k * planesize] - accum_first;
+                    accum_second += (Accumulator)(tmp * tmp / denom);
                 }
                 dp[i * planesize + j] = (T)accum_second;
                 continue;

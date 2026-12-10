@@ -11,6 +11,7 @@
 #include "lapack_eigen_config.hpp"
 #include <Eigen/Dense>
 #include <algorithm>
+#include <type_traits>
 #include "CorrelationCoefficients.hpp"
 #include "MatrixCheck.hpp"
 #include "NelsonException.hpp"
@@ -34,18 +35,25 @@ CorrelationCoefficients(const T* data, indexType R, indexType C, NelsonType dest
     if (R == 1 && C != 1) {
         std::swap(R, C);
     }
+    // single data are centered and accumulated in double (the single sums of long columns lose
+    // several digits), the correlations are rounded once to single. The data are copied: the
+    // input array must not be centered in place.
+    typedef typename std::conditional<std::is_same<T, single>::value, double, T>::type Wide;
+    typedef Eigen::Matrix<Wide, Eigen::Dynamic, Eigen::Dynamic> WideMatrix;
     T* outData = (T*)ArrayOf::allocateArrayOf(destination, C * C);
     Dimensions dimsOut(C, C);
     ArrayOf res = ArrayOf(destination, dimsOut, outData);
     Eigen::Map<Eigen::Matrix<T, Eigen::Dynamic, Eigen::Dynamic>> RR((T*)outData, C, C);
-    Eigen::Map<Eigen::Matrix<T, Eigen::Dynamic, Eigen::Dynamic>> X2((T*)data, R, C);
-    Eigen::Matrix<T, Eigen::Dynamic, Eigen::Dynamic> ones(R, 1);
+    Eigen::Map<const Eigen::Matrix<T, Eigen::Dynamic, Eigen::Dynamic>> input(data, R, C);
+    WideMatrix X2 = input.template cast<Wide>();
+    WideMatrix ones(R, 1);
     X2 = X2 - ones.setOnes(R, 1) * X2.colwise().sum() / R;
-    Eigen::Matrix<T, Eigen::Dynamic, Eigen::Dynamic> c = (X2.adjoint() * X2 / (R - 1)).conjugate();
-    Eigen::Matrix<T, Eigen::Dynamic, Eigen::Dynamic> d = c.diagonal();
-    Eigen::Matrix<T, Eigen::Dynamic, Eigen::Dynamic> dd = d * d.transpose();
-    Eigen::Matrix<T, Eigen::Dynamic, Eigen::Dynamic> sq = dd.array().sqrt();
-    RR = c.array() / sq.array();
+    WideMatrix c = (X2.adjoint() * X2 / (R - 1)).conjugate();
+    WideMatrix d = c.diagonal();
+    WideMatrix dd = d * d.transpose();
+    WideMatrix sq = dd.array().sqrt();
+    WideMatrix correlations = c.array() / sq.array();
+    RR = correlations.template cast<T>();
     return res;
 }
 //=============================================================================

@@ -18,6 +18,17 @@ function C = cov(varargin)
   if nargin > 3
     error('Nelson:tooManyInputs', 'Too many input arguments.');
   end
+  % single data are computed in double and rounded once to single: the single accumulations of
+  % 1e7 values near 1000 give a covariance that is wrong by several orders of magnitude
+  if any(cellfun(@(argument) isa(argument, 'single'), varargin))
+    for k = 1:nargin
+      if isa(varargin{k}, 'single')
+        varargin{k} = double(varargin{k});
+      end
+    end
+    C = single(cov(varargin{:}));
+    return
+  end
   w = 0;
   if nargin == 1
     A = varargin{1};
@@ -26,8 +37,10 @@ function C = cov(varargin)
     elseif isvector(A)
       nobs = length(A);
       r = 1 / (nobs - 1);
-      % use |mean|^2 so that the variance of complex data is real and >= 0
-      C = r * (norm(A) ^ 2 - nobs * abs(mean(A)) ^ 2);
+      % squared deviations from the mean: the variance of complex data is real and >= 0, and
+      % there is no cancellation between norm(A)^2 and nobs * |mean(A)|^2
+      deviations = A(:) - mean(A(:));
+      C = r * real(deviations' * deviations);
     else
       nobs = size(A, 'r');
       m = nobs;
@@ -77,9 +90,9 @@ function C = cov(varargin)
   else
     r = 1 / (nobs - 1);
   end
-  mA = mean(A);
-  mB = mean(B);
-  C = r * [norm(A) ^ 2 - nobs * abs(mA) ^ 2, A' * B - nobs * conj(mA) * mB; 0, norm(B) ^ 2 - nobs * abs(mB) ^ 2];
+  A = A - mean(A);
+  B = B - mean(B);
+  C = r * [real(A' * A), A' * B; 0, real(B' * B)];
   C(2, 1) = conj(C(1, 2));
 end
 %=============================================================================

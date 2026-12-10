@@ -12,13 +12,17 @@ function y = mad(x, varargin)
   nargoutchk(0, 1);
   if isempty(x)
     y = NaN;
-    return
-  end
-  [flag, dims, allValues] = parseInputsLocal(x, varargin);
-  if allValues
-    y = madVectorLocal(double(x(:)), flag);
   else
-    y = madAlongDimensionsLocal(double(x), flag, dims);
+    [flag, dims, allValues] = parseInputsLocal(x, varargin);
+    if allValues
+      y = madVectorLocal(double(x(:)), flag);
+    else
+      y = madAlongDimensionsLocal(double(x), flag, dims);
+    end
+  end
+  % computed in double, rounded once to the class of single data
+  if isa(x, 'single')
+    y = single(y);
   end
 end
 %=============================================================================

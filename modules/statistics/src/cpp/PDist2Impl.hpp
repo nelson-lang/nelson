@@ -319,12 +319,19 @@ PDist2(Evaluator* eval, const ArrayOfVector& args, int nLhs)
         Error("Nelson:statistics:smallestOrLargestRequired",
             "Smallest or Largest must be specified to return indices.");
     }
+    // the distances are computed in double and rounded once to single when X or Y is single
+    const bool singleOutput
+        = args[0].dataClass() == NLS_SINGLE || args[1].dataClass() == NLS_SINGLE;
     ArrayOf full = pdist2FullMatrix(eval, x, y, opts);
-    if (opts.selectSmallest || opts.selectLargest) {
-        return pdist2Selected(full, opts, nLhs);
-    }
     ArrayOfVector output;
-    output << full;
+    if (opts.selectSmallest || opts.selectLargest) {
+        output = pdist2Selected(full, opts, nLhs);
+    } else {
+        output << full;
+    }
+    if (singleOutput) {
+        output[0].promoteType(NLS_SINGLE);
+    }
     return output;
 }
 //=============================================================================
