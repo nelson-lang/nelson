@@ -65,6 +65,10 @@ public:
     bool
     isWithWatcher() const;
 
+    // Added with -frozen: the directory is read again only by rehash.
+    bool
+    isFrozen() const;
+
 private:
     std::unordered_map<std::string, FileFunction*> mapAllFiles;
     std::unordered_map<std::string, FileFunction*> mapRecentFiles;

@@ -184,5 +184,17 @@ public:
     applyPendingClassFileChanges();
 };
 //=============================================================================
+// While alive, a package class file probed in vain is not probed again on this thread.
+class NLSINTERPRETER_IMPEXP PackageClassProbeScope
+{
+public:
+    PackageClassProbeScope();
+    ~PackageClassProbeScope();
+    PackageClassProbeScope(const PackageClassProbeScope&) = delete;
+    PackageClassProbeScope&
+    operator=(const PackageClassProbeScope&)
+        = delete;
+};
+//=============================================================================
 } // namespace Nelson
 //=============================================================================

@@ -14,6 +14,7 @@
 #include <condition_variable>
 #include <cwctype>
 #include <thread>
+#include <unordered_set>
 #include "nlsBuildConfig.h"
 #include "PathFunctionIndexerManager.hpp"
 #include "VendorPackageAliasName.hpp"
@@ -25,6 +26,7 @@
 #include "Error.hpp"
 #include "NelsonConfiguration.hpp"
 #include "FunctionsInMemory.hpp"
+#include "BuiltInFunctionDefManager.hpp"
 #include "FileSystemWrapper.hpp"
 //=============================================================================
 namespace Nelson {
@@ -81,6 +83,12 @@ readFileStamp(const std::wstring& filename, LoadedFileStamp& stamp);
 //=============================================================================
 static bool
 isInsideDirectory(const std::wstring& normalizedFilename, const std::wstring& directory);
+//=============================================================================
+static std::unordered_set<std::string>*&
+packageClassProbeMisses();
+//=============================================================================
+static int&
+packageClassProbeDepth();
 //=============================================================================
 PathFunctionIndexerManager* PathFunctionIndexerManager::m_pInstance = nullptr;
 //=============================================================================
@@ -328,6 +336,9 @@ PathFunctionIndexerManager::refreshFunctionsMap()
     // addpath, cd and rehash change what resolves: drop generation caches and
     // known misses (a miss recorded before cd hides a new @class overload).
     FunctionsInMemory::getInstance()->clearMapCache();
+    if (packageClassProbeMisses() != nullptr) {
+        packageClassProbeMisses()->clear();
+    }
     std::unordered_map<std::string, FileFunction*> refreshed;
     auto gather = [&refreshed](const PathFunctionIndexer* pathFunc) {
         if (pathFunc == nullptr) {
@@ -541,8 +552,19 @@ PathFunctionIndexerManager::findPackageClassFile(
     if (functionName.find('.') == std::string::npos) {
         return false;
     }
+    // A builtin owns the name: no disk probe for a class file shadowing it.
+    FunctionDefPtr builtinFunction = nullptr;
+    if (BuiltInFunctionDefManager::getInstance()->find(functionName, builtinFunction)) {
+        return false;
+    }
+    const bool rememberMiss = packageClassProbeDepth() > 0;
+    std::unordered_set<std::string>*& misses = packageClassProbeMisses();
+    if (rememberMiss && misses != nullptr && misses->count(functionName) != 0) {
+        return false;
+    }
     auto tryPath = [&](PathFunctionIndexer* indexer) {
-        if (indexer == nullptr) {
+        // A frozen directory already has its package files in the index: only probe the others.
+        if (indexer == nullptr || indexer->isFrozen()) {
             return false;
         }
         std::wstring candidate = packageClassFilename(indexer->getPath(), functionName);
@@ -562,7 +584,24 @@ PathFunctionIndexerManager::findPackageClassFile(
             return true;
         }
     }
+    if (rememberMiss) {
+        if (misses == nullptr) {
+            misses = new std::unordered_set<std::string>();
+        }
+        misses->insert(functionName);
+    }
     return false;
+}
+//=============================================================================
+PackageClassProbeScope::PackageClassProbeScope() { ++packageClassProbeDepth(); }
+//=============================================================================
+PackageClassProbeScope::~PackageClassProbeScope()
+{
+    std::unordered_set<std::string>*& misses = packageClassProbeMisses();
+    if (--packageClassProbeDepth() == 0 && misses != nullptr) {
+        delete misses;
+        misses = nullptr;
+    }
 }
 //=============================================================================
 bool
@@ -1136,6 +1175,21 @@ isInsideDirectory(const std::wstring& normalizedFilename, const std::wstring& di
 #else
     return normalizedFilename.compare(0, normalizedDirectory.size(), normalizedDirectory) == 0;
 #endif
+}
+//=============================================================================
+static std::unordered_set<std::string>*&
+packageClassProbeMisses()
+{
+    // A plain pointer: no thread-exit destructor, allocated on the first miss only.
+    static thread_local std::unordered_set<std::string>* misses = nullptr;
+    return misses;
+}
+//=============================================================================
+static int&
+packageClassProbeDepth()
+{
+    static thread_local int depth = 0;
+    return depth;
 }
 //=============================================================================
 } // namespace Nelson

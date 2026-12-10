@@ -4767,6 +4767,8 @@ namespace {
     compileInto(BytecodeChunk& chunk, AbstractSyntaxTreePtr body,
         const stringVector& inheritedGlobals = stringVector())
     {
+        // A compile asks for the same dotted names several times: probe each class file once.
+        PackageClassProbeScope probeScope;
         SlotMap slots(chunk.isScript);
         for (size_t k = 0; k < chunk.argNames.size(); ++k) {
             slots.addArg(chunk.argNames[k], static_cast<uint16_t>(k));
