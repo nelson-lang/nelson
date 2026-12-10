@@ -32,12 +32,15 @@ namespace FontMetrics {
     // Widths come from real platform TTF files when found, else from the core-font
     // advance tables (AFM units per 1000 em, ASCII 32..126): sans (Helvetica),
     // serif (Times) and monospace (Courier). The axes use them to place labels and
-    // to decide how many ticks fit, so they must track Qt's default rendering.
+    // to decide how many ticks fit, so they must track Qt's default rendering. A Courier
+    // family is a monospace one drawn with Courier New, the others with Consolas.
     enum class GenericFamily
     {
         Sans,
         Serif,
-        Mono
+        Mono,
+        Courier,
+        Symbol
     };
     //=============================================================================
     static const short HELVETICA_ADVANCE[95] = {
@@ -96,7 +99,7 @@ namespace FontMetrics {
 
         // Glyph index 0 is .notdef, which stb_truetype would rasterize as a "tofu" box.
         bool
-        hasGlyph(wchar_t ch) const
+        hasGlyph(char32_t ch) const
         {
             return stbtt_FindGlyphIndex(&m_info, static_cast<int>(ch)) != 0;
         }
@@ -108,7 +111,7 @@ namespace FontMetrics {
         }
 
         double
-        advance(wchar_t c) const
+        advance(char32_t c) const
         {
             std::lock_guard<std::mutex> lock(m_advanceMutex);
             auto found = m_advances.find(static_cast<uint32_t>(c));
@@ -155,6 +158,17 @@ namespace FontMetrics {
             int fontDescent = 0;
             int lineGap = 0;
             stbtt_GetFontVMetrics(&m_info, &fontAscent, &fontDescent, &lineGap);
+            // the reference measures a line with the Windows ascent and descent of the font,
+            // which some faces (Consolas) give taller than their horizontal header
+            const stbtt_uint32 os2 = stbtt__find_table(m_info.data, m_info.fontstart, "OS/2");
+            if (os2 != 0) {
+                const int winAscent = ttUSHORT(m_info.data + os2 + 74);
+                const int winDescent = ttUSHORT(m_info.data + os2 + 76);
+                if (winAscent > 0) {
+                    fontAscent = winAscent;
+                    fontDescent = -winDescent;
+                }
+            }
             ascent = fontAscent * m_invUnitsPerEm;
             descent = -fontDescent * m_invUnitsPerEm;
             int adv = 0;
@@ -220,7 +234,19 @@ namespace FontMetrics {
                 return macSup + base + (b ? (i ? " Bold Italic" : " Bold") : (i ? " Italic" : ""))
                     + ".ttf";
             };
+            // the symbol faces come before the sans-serif ones
+            const std::vector<std::string> symbols = f == GenericFamily::Symbol
+                ? std::vector<std::string> { win + "seguisym.ttf", win + "cambria.ttc",
+                      "/System/Library/Fonts/Apple Symbols.ttf" }
+                : std::vector<std::string> {};
             switch (f) {
+            case GenericFamily::Courier:
+                return join(
+                    join({ win + "cour" + winSfx + ".ttf", macName("Courier New"),
+                             win + "consola" + (b ? (i ? "z" : "b") : (i ? "i" : "")) + ".ttf",
+                             "/System/Library/Fonts/Menlo.ttc" },
+                        liberation("Mono", "mono")),
+                    { deja + "SansMono" + dejaSfx + ".ttf" });
             case GenericFamily::Mono:
                 return join(
                     join({ win + "consola" + (b ? (i ? "z" : "b") : (i ? "i" : "")) + ".ttf",
@@ -233,16 +259,18 @@ namespace FontMetrics {
                                      "/System/Library/Fonts/Times.ttc" },
                                 liberation("Serif", "serif")),
                     { deja + "Serif" + dejaSfx + ".ttf" });
+            case GenericFamily::Symbol:
             case GenericFamily::Sans:
             default:
-                return join(
-                    join(
-                        { win + "arial" + winSfx + ".ttf",
-                            win + (b ? (i ? "segoeuiz" : "segoeuib") : (i ? "segoeuii" : "segoeui"))
-                                + ".ttf",
-                            macName("Arial"), "/System/Library/Fonts/Helvetica.ttc" },
-                        liberation("Sans", "sans")),
-                    { deja + "Sans" + dejaSfx + ".ttf" });
+                return join(symbols,
+                    join(join({ win + "arial" + winSfx + ".ttf",
+                                  win
+                                      + (b ? (i ? "segoeuiz" : "segoeuib")
+                                           : (i ? "segoeuii" : "segoeui"))
+                                      + ".ttf",
+                                  macName("Arial"), "/System/Library/Fonts/Helvetica.ttc" },
+                             liberation("Sans", "sans")),
+                        { deja + "Sans" + dejaSfx + ".ttf" }));
             }
         };
         for (const std::string& path : candidatesFor(family, bold, italic)) {
@@ -266,11 +294,17 @@ namespace FontMetrics {
         }
         auto has = [&family](
                        const wchar_t* needle) { return family.find(needle) != std::wstring::npos; };
+        if (has(L"segoe ui symbol") || has(L"cambria math")) {
+            return GenericFamily::Symbol;
+        }
         // "sans-serif" contains "serif": check sans (and mono) before serif.
         if (has(L"sans")) {
             return GenericFamily::Sans;
         }
-        if (has(L"courier") || has(L"mono") || has(L"consol")) {
+        if (has(L"courier")) {
+            return GenericFamily::Courier;
+        }
+        if (has(L"mono") || has(L"consol") || has(L"fixedwidth")) {
             return GenericFamily::Mono;
         }
         if (has(L"times") || has(L"serif") || has(L"georgia") || has(L"roman")) {
@@ -316,7 +350,7 @@ namespace FontMetrics {
     // First fallback face with an outline for the codepoint, or nullptr. The result
     // is cached per codepoint.
     static const TtfFont*
-    fallbackGlyphFont(wchar_t ch)
+    fallbackGlyphFont(char32_t ch)
     {
         static std::mutex mutex;
         static std::unordered_map<uint32_t, const TtfFont*> cache;
@@ -342,9 +376,9 @@ namespace FontMetrics {
     }
     //=============================================================================
     static double
-    tableAdvance(wchar_t c, GenericFamily family)
+    tableAdvance(char32_t c, GenericFamily family)
     {
-        if (family == GenericFamily::Mono) {
+        if (family == GenericFamily::Mono || family == GenericFamily::Courier) {
             return 0.6; // Courier is fixed-pitch at 600/1000 em
         }
         if (c < 32 || c >= 127) {
@@ -363,7 +397,7 @@ namespace FontMetrics {
         if (family == GenericFamily::Serif) {
             ascent = 0.683;
             descent = 0.217;
-        } else if (family == GenericFamily::Mono) {
+        } else if (family == GenericFamily::Mono || family == GenericFamily::Courier) {
             ascent = 0.629;
             descent = 0.157;
         }
@@ -516,7 +550,7 @@ namespace FontMetrics {
     // Uses the same super/subscript synthesis as glyphBitmap, so measured widths
     // match what is drawn.
     static double
-    charEmAdvance(const TtfFont* font, GenericFamily generic, wchar_t ch)
+    charEmAdvance(const TtfFont* font, GenericFamily generic, char32_t ch)
     {
         if (font == nullptr) {
             return tableAdvance(ch, generic);
@@ -526,7 +560,7 @@ namespace FontMetrics {
         if (!font->hasGlyph(ch)) {
             // Measure on the face that will render the glyph, so the reserved
             // advance matches the drawn one.
-            if (superSubBase(ch, base, kind)) {
+            if (ch <= 0xFFFF && superSubBase(static_cast<wchar_t>(ch), base, kind)) {
                 return font->advance(base) * SUPERSUB_SCALE;
             }
             const TtfFont* fallback = fallbackGlyphFont(ch);
@@ -545,6 +579,10 @@ namespace FontMetrics {
             return "serif";
         case GenericFamily::Mono:
             return "monospace";
+        case GenericFamily::Courier:
+            return "Courier New, monospace";
+        case GenericFamily::Symbol:
+            return "Segoe UI Symbol, Cambria Math, sans-serif";
         case GenericFamily::Sans:
         default:
             return "sans-serif";
@@ -566,8 +604,8 @@ namespace FontMetrics {
         const GenericFamily generic = resolveFamily(family);
         const TtfFont* font = loadPlatformFont(generic, bold, italic);
         double advances = 0.0;
-        for (wchar_t c : text) {
-            advances += charEmAdvance(font, generic, c);
+        for (size_t i = 0; i < text.size();) {
+            advances += charEmAdvance(font, generic, nextCodepoint(text, i));
         }
         return advances * pixelSize;
     }
@@ -656,11 +694,47 @@ namespace FontMetrics {
     //=============================================================================
     double
     glyphAdvancePixels(
-        wchar_t ch, const std::wstring& family, double pixelSize, bool bold, bool italic)
+        char32_t ch, const std::wstring& family, double pixelSize, bool bold, bool italic)
     {
         const GenericFamily generic = resolveFamily(family);
         const TtfFont* font = loadPlatformFont(generic, bold, italic);
         return charEmAdvance(font, generic, ch) * pixelSize;
+    }
+    //=============================================================================
+    bool
+    glyphInkBox(char32_t ch, const std::wstring& family, bool bold, bool italic, double& x0,
+        double& y0, double& x1, double& y1)
+    {
+        x0 = y0 = x1 = y1 = 0.0;
+        const TtfFont* font = loadPlatformFont(resolveFamily(family), bold, italic);
+        if (font == nullptr) {
+            return false;
+        }
+        // a glyph the family lacks is measured on the face that draws it
+        if (!font->hasGlyph(ch)) {
+            font = fallbackGlyphFont(ch);
+            if (font == nullptr) {
+                return false;
+            }
+        }
+        int ix0 = 0, iy0 = 0, ix1 = 0, iy1 = 0;
+        if (!stbtt_GetCodepointBox(
+                font->fontInfo(), static_cast<int>(ch), &ix0, &iy0, &ix1, &iy1)) {
+            return true; // a glyph without ink, such as a space
+        }
+        const double scale = font->invUnitsPerEm();
+        x0 = ix0 * scale;
+        y0 = iy0 * scale;
+        x1 = ix1 * scale;
+        y1 = iy1 * scale;
+        return true;
+    }
+    //=============================================================================
+    bool
+    fontHasGlyph(char32_t ch, const std::wstring& family, bool bold, bool italic)
+    {
+        const TtfFont* font = loadPlatformFont(resolveFamily(family), bold, italic);
+        return font != nullptr && font->hasGlyph(ch);
     }
     //=============================================================================
     bool
@@ -712,6 +786,48 @@ namespace FontMetrics {
         out.yoffset = gy - static_cast<int>(std::lround(riseEm * pixelSize));
         out.alpha.assign(bitmap, bitmap + static_cast<size_t>(gw) * gh);
         stbtt_FreeBitmap(bitmap, nullptr);
+        return true;
+    }
+    //=============================================================================
+    bool
+    glyphOutline(char32_t ch, const std::wstring& family, bool bold, bool italic,
+        std::vector<GlyphOutlineStep>& outline, double& advance)
+    {
+        outline.clear();
+        advance = 0.0;
+        const TtfFont* font = loadPlatformFont(resolveFamily(family), bold, italic);
+        if (font == nullptr || !font->hasGlyph(ch)) {
+            font = fallbackGlyphFont(ch);
+        }
+        if (font == nullptr) {
+            return false;
+        }
+        const double scale = font->invUnitsPerEm();
+        int adv = 0;
+        int lsb = 0;
+        stbtt_GetCodepointHMetrics(font->fontInfo(), static_cast<int>(ch), &adv, &lsb);
+        advance = adv * scale;
+        stbtt_vertex* vertices = nullptr;
+        const int count
+            = stbtt_GetCodepointShape(font->fontInfo(), static_cast<int>(ch), &vertices);
+        for (int k = 0; k < count; ++k) {
+            const stbtt_vertex& v = vertices[k];
+            GlyphOutlineStep step;
+            step.op = v.type == STBTT_vmove ? 'M'
+                : v.type == STBTT_vline     ? 'L'
+                : v.type == STBTT_vcurve    ? 'Q'
+                                            : 'C';
+            step.x = v.x * scale;
+            step.y = v.y * scale;
+            step.cx = v.cx * scale;
+            step.cy = v.cy * scale;
+            step.cx1 = v.cx1 * scale;
+            step.cy1 = v.cy1 * scale;
+            outline.push_back(step);
+        }
+        if (vertices != nullptr) {
+            stbtt_FreeShape(font->fontInfo(), vertices);
+        }
         return true;
     }
     //=============================================================================

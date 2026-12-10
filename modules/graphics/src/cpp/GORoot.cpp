@@ -893,11 +893,10 @@ helveticaSubstituteFontName()
 std::wstring
 resolveRootFontName(const std::wstring& fontName)
 {
-    // Windows bitmap-only fonts look jagged when scaled: draw a scalable family instead
+    // Windows bitmap-only fonts look jagged when scaled: draw a scalable family instead, as
+    // the reference does (Fixedsys and Terminal fall back to the default face)
     static const wchar_t* sansBitmapFonts[]
-        = { L"Helvetica", L"MS Sans Serif", L"System", L"Small Fonts" };
-    static const wchar_t* fixedBitmapFonts[]
-        = { L"FixedWidth", L"Courier", L"Fixedsys", L"Terminal" };
+        = { L"Helvetica", L"MS Sans Serif", L"System", L"Small Fonts", L"Fixedsys", L"Terminal" };
     for (const wchar_t* name : sansBitmapFonts) {
         if (StringHelpers::iequals(fontName, name)) {
             return helveticaSubstituteFontName();
@@ -906,11 +905,15 @@ resolveRootFontName(const std::wstring& fontName)
     if (StringHelpers::iequals(fontName, L"MS Serif")) {
         return L"Times New Roman";
     }
-    for (const wchar_t* name : fixedBitmapFonts) {
-        if (StringHelpers::iequals(fontName, name)) {
-            GORoot* root = getGraphicsRootObject();
-            return root->findStringProperty(GO_FIXED_WIDTH_FONT_NAME_PROPERTY_NAME_STR);
-        }
+    if (StringHelpers::iequals(fontName, L"Courier")) {
+        return L"Courier New";
+    }
+    if (StringHelpers::iequals(fontName, L"FixedWidth")) {
+        // the monospace face of the system, unless FixedWidthFontName names another one
+        GORoot* root = getGraphicsRootObject();
+        const std::wstring fixedWidth
+            = root->findStringProperty(GO_FIXED_WIDTH_FONT_NAME_PROPERTY_NAME_STR);
+        return StringHelpers::iequals(fixedWidth, L"Courier New") ? L"Consolas" : fixedWidth;
     }
     return fontName;
 }
