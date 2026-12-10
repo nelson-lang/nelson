@@ -107,7 +107,8 @@ Nelson::ConstructorsGateway::onesBuiltin(Evaluator* eval, int nLhs, const ArrayO
                     }
                     nRhs = nRhs - 2;
                     bCheckClassName = false;
-                } else {
+                } else if (!(argIn[argIn.size() - 1].isRowVectorCharacterArray()
+                               || argIn[argIn.size() - 1].isScalarStringArray())) {
                     Error(L"Nelson:constructors_functions:likeExpectedN2Argument",
                         L"\'like\' expected at n - 2 argument.");
                 }

@@ -75,7 +75,8 @@ Nelson::RandomGateway::randBuiltin(Evaluator* eval, int nLhs, const ArrayOfVecto
                     }
                     nRhs = nRhs - 2;
                     bCheckClassName = false;
-                } else {
+                } else if (!(argIn[argIn.size() - 1].isRowVectorCharacterArray()
+                               || argIn[argIn.size() - 1].isScalarStringArray())) {
                     Error(L"Nelson:random:invalidLike", L"\'like\' expected at n - 2 argument.");
                 }
             }
