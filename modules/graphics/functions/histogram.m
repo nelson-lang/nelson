@@ -42,9 +42,11 @@ function [args, info] = timeHistogramArguments(args)
     return
   end
   X = args{1};
-  info = struct('isDate', isa(X, 'datetime'), 'durationFormat', '', 'unit', '', ...
+  info = struct('isDate', isa(X, 'datetime'), 'durationFormat', '', 'dateFormat', '', 'unit', '', ...
     'rebin', 'BinMethod', 'orientation', 'vertical');
-  if ~info.isDate
+  if info.isDate
+    info.dateFormat = X.Format;
+  else
     info.durationFormat = X.Format;
     info.unit = durationStorageUnit(X.Format);
   end
@@ -107,7 +109,7 @@ function applyTimeAxis(h, info)
   if strcmp(info.orientation, 'horizontal')
     axisName = 'y';
   end
-  applyDatetimeAxis(ancestor(h, 'axes'), axisName, info.durationFormat);
+  applyDatetimeAxis(ancestor(h, 'axes'), axisName, info.durationFormat, info.dateFormat);
   % the bins are taken again on whole time units: a value set again unchanged is
   % no change, hence the detour
   switch info.rebin

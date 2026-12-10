@@ -35,6 +35,14 @@
     <b>dz</b> positif la rapproche de la cible (0.5 divise la distance par deux).</p>
     <p><b>CameraPosition</b>, <b>CameraUpVector</b> et, avec <b>'movetarget'</b>,
     <b>CameraTarget</b> passent en mode manuel.</p>
+    <p>En vue orthographique, les etiquettes des graduations et des axes d'une camera deplacee
+    ainsi sont mesurees avec la boite de trace a sa place par defaut, comme ses limites
+    automatiques : la boite de trace se reduit ensuite de la place qu'elles y prennent
+    (<b>TightInset</b>). En perspective, elles ne prennent pas de place, et l'angle de vue
+    automatique de la camera ecartee du centre de la boite agrandit ou reduit les regles pour
+    lesquelles ses limites automatiques sont choisies : de l'angle que lui donnent les limites
+    choisies pour la camera visant le centre. La cible part du centre des limites qu'avaient
+    alors les axes : ces limites changent la place de la camera.</p>
   </description>
   <used_function />
   <bibliography />

@@ -140,7 +140,8 @@ function autoCameraViewAngle(
   up: Vec3,
   dataAspectRatio: number[],
   axisPosition: number[],
-  perspective: boolean
+  perspective: boolean,
+  fillsHeight = false
 ): number {
   const dar = aspectScale(dataAspectRatio);
   const scaled = (v: Vec3): Vec3 => [v[0] / dar[0], v[1] / dar[1], v[2] / dar[2]];
@@ -189,7 +190,8 @@ function autoCameraViewAngle(
     width = axisPosition[2];
     height = axisPosition[3];
   }
-  const span = viewAngleSpansWidth(xSpan, ySpan, width, height) ? xSpan : ySpan;
+  // A perspective stretched to the axes box frames its height: the width follows.
+  const span = !fillsHeight && viewAngleSpansWidth(xSpan, ySpan, width, height) ? xSpan : ySpan;
   return cameraViewAngleForSpan(span, distance, DEFAULT_CAMERA_VIEW_ANGLE);
 }
 //=============================================================================
@@ -197,6 +199,11 @@ function wrapAngle(angle: number): number {
   if (angle > 180.0) return angle - 360.0;
   if (angle < -180.0) return angle + 360.0;
   return angle;
+}
+//=============================================================================
+// x less the nearest multiple of y.
+function remainder(x: number, y: number): number {
+  return x - Math.round(x / y) * y;
 }
 //=============================================================================
 // Camera properties the engine derives from the view while their mode is automatic.
@@ -252,13 +259,22 @@ function solveCamera(
   let up: Vec3 = [state.cameraUpVector[0], state.cameraUpVector[1], state.cameraUpVector[2]];
   if (state.cameraUpVectorAuto) {
     if (elevation === 90 || elevation === -90) {
-      if (azimuth === 0 || Math.abs(elevationRadians - Math.PI / 2) < 0.001) {
-        up = [0, elevation > 0 ? 1 : -1, 0];
-      } else {
-        const pbar = state.plotBoxAspectRatio;
+      // straight up or down, the top of the screen is the y direction turned by the azimuth,
+      // in data units; an azimuth whose whole degrees are a quarter turn gives the unit axis
+      // it lands on
+      const sign = elevation > 0 ? 1 : -1;
+      const wholeDegrees = Math.trunc(remainder(azimuth, 360));
+      if (wholeDegrees % 90 === 0) {
+        const quarters = wholeDegrees / 90;
         up = [
-          ((elevation > 0 ? -1 : 1) * Math.sin(azimuthRadians) * (limits[1] - limits[0])) / pbar[0],
-          ((elevation > 0 ? 1 : -1) * Math.cos(azimuthRadians) * (limits[3] - limits[2])) / pbar[1],
+          quarters === 1 ? -sign : quarters === -1 ? sign : 0,
+          quarters === 0 ? sign : Math.abs(quarters) === 2 ? -sign : 0,
+          0,
+        ];
+      } else {
+        up = [
+          -sign * Math.sin(azimuthRadians) * (limits[1] - limits[0]),
+          sign * Math.cos(azimuthRadians) * (limits[3] - limits[2]),
           0,
         ];
       }
@@ -276,7 +292,8 @@ function solveCamera(
         up,
         dataAspectRatio,
         state.layoutPosition,
-        state.perspective
+        state.perspective,
+        state.perspective && state.dataAspectRatioAuto && state.plotBoxAspectRatioAuto
       )
     : state.cameraViewAngle;
   return { position, target, up, viewAngle };
@@ -482,12 +499,19 @@ export function solveAxesProjection(
   const dar = aspectScale(dataAspectRatio);
   const scale: Vec3 = [1.0 / dar[0], 1.0 / dar[1], 1.0 / dar[2]];
   const limits = state.limits;
-  let renderedAs2D = Math.abs(elevation - 90.0) < 1e-9;
+  // a perspective camera looking straight down still shows the box in depth; a top view turned
+  // by its azimuth or by an up vector set by hand is a 3-D view
+  let renderedAs2D =
+    Math.abs(elevation - 90.0) < 1e-9 &&
+    Math.abs(remainder(azimuth, 360)) < 1e-9 &&
+    state.cameraUpVectorAuto &&
+    !state.perspective;
   if (!state.cameraPositionAuto) {
     const dx = camera.position[0] - camera.target[0];
     const dy = camera.position[1] - camera.target[1];
     const dz = camera.position[2] - camera.target[2];
-    renderedAs2D = dz > 0 && Math.sqrt(dx * dx + dy * dy) <= 1e-9 * Math.abs(dz);
+    renderedAs2D =
+      dz > 0 && Math.sqrt(dx * dx + dy * dy) <= 1e-9 * Math.abs(dz) && !state.perspective;
   }
   const scaled = (v: Vec3): Vec3 => [v[0] * scale[0], v[1] * scale[1], v[2] * scale[2]];
   let model: Mat4;
@@ -604,7 +628,7 @@ export function solveAxesProjection(
   if (manualViewAngle) {
     // A manual angle zooms relative to the angle an automatic one would take for this camera,
     // which frames the box as the fitted ranges above do.
-    const autoAngle = autoCameraViewAngle(
+    let autoAngle = autoCameraViewAngle(
       limits,
       camera.position,
       camera.target,
@@ -613,6 +637,16 @@ export function solveAxesProjection(
       state.layoutPosition,
       false
     );
+    // A top view is seen from its camera as it stands: the angle that frames the fitted ranges
+    // from there, which an automatic angle only stretches to fill the axes.
+    if (renderedAs2D) {
+      const from = scaled(camera.position);
+      const to = scaled(camera.target);
+      const distance = Math.hypot(from[0] - to[0], from[1] - to[1], from[2] - to[2]);
+      if (distance > 0 && yRange[1] > yRange[0]) {
+        autoAngle = (2 * Math.atan((0.5 * (yRange[1] - yRange[0])) / distance) * 180) / Math.PI;
+      }
+    }
     const manualAngle = camera.viewAngle;
     if (
       Number.isFinite(manualAngle) &&
@@ -672,10 +706,10 @@ function perspectiveBounds(
   let halfHeight = nearDist * tanHalfAngle;
   let halfWidth = halfHeight * aspect;
   if (stretch > 0 && Number.isFinite(stretch)) {
-    // The angle spans one side; the other keeps the ratio of the box seen orthographically.
+    // The angle spans the height; the width keeps the ratio of the box seen orthographically.
     tanHalfAngle = Math.tan((viewAngle * Math.PI) / 360.0);
-    halfHeight = nearDist * tanHalfAngle * (angleSpansWidth ? 1.0 / stretch : 1.0);
-    halfWidth = nearDist * tanHalfAngle * (angleSpansWidth ? 1.0 : stretch);
+    halfHeight = nearDist * tanHalfAngle;
+    halfWidth = nearDist * tanHalfAngle * stretch;
   }
   if (
     !Number.isFinite(halfHeight) ||

@@ -41,6 +41,19 @@
     chaque règle vue depuis le coin des limites inférieures, quelle que soit l'arête
     où la règle est tracée : une arête plus proche paraît plus longue, une arête plus
     lointaine plus courte.</p>
+    <p>Vue exactement de dessus, une vue en perspective garde les regles d'une vue
+    3-D : la boite montre sa profondeur, les limites et les graduations suivent le
+    modele 3-D, les regles X et Y longent la face la plus proche de la camera, Y a
+    droite, la regle Z monte au coin avant gauche et la grille est sur les parois du
+    fond. Une vue orthographique de dessus reste un trace 2-D.</p>
+    <p>Dans les deux projections, les etiquettes x et y d'une vue 3-D restent
+    horizontales (verticales quand leur regle est presque verticale) et l'etiquette
+    z se lit vers le haut. En perspective, l'etiquette z est dessinee a cote de
+    l'extremite exterieure de sa regle inclinee, a hauteur de son milieu. Le titre
+    est centre au-dessus de la boite telle qu'elle est dessinee. Les etiquettes x et
+    y partent du quart de leur regle dessinee, depuis son extremite basse; les
+    positions des textes en pixels et en unites normalisees partent de la boite
+    dessinee.</p>
   </description>
   <used_function />
   <bibliography />

@@ -39,6 +39,17 @@
     <p>The ticks of a perspective view are chosen for the length of each ruler as
     seen from the corner of the lower limits, whichever edge the ruler is drawn on:
     a nearer edge looks longer, a farther one shorter.</p>
+    <p>Seen straight from above, a perspective view keeps the rules of a 3-D view:
+    the box shows its depth, the limits and ticks follow the 3-D tick model, the X
+    and Y rulers run along the face nearest the camera, Y on the right, the Z ruler
+    rises at the front-left corner and the grid lies on the back walls. An
+    orthographic view from above stays a 2-D plot.</p>
+    <p>In both projections the x and y labels of a 3-D view stay level (upright
+    once their ruler stands nearly vertical) and the z label reads upwards. In
+    perspective the z label is drawn beside the outer end of its leaning ruler,
+    level with its middle. The title is centered above the box as drawn. The x
+    and y labels hang from a quarter of their ruler as drawn, from its lower end;
+    the pixel and normalized positions of texts count from the box as drawn.</p>
   </description>
   <used_function />
   <bibliography />

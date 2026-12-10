@@ -23,6 +23,8 @@ inline constexpr double DEPTH_PROJECTION_CLIP_EXPANSION = 100.0;
 // A projected length under this, in pixels, is an edge-on view: below it the direction is
 // the numerical noise of the renderer.
 inline constexpr double EDGE_ON_PIXEL_LENGTH = 0.5;
+// An edge within this angle of the screen axes leaves the box square on the screen.
+inline constexpr double SCREEN_ALIGNED_EDGE_DEGREES = 1e-6;
 // Smallest tick interval the automatic limits of the Y ruler of a 2D axes allow, in em of
 // the axes font.
 inline constexpr double Y_LIMIT_TICK_INTERVAL_EM = 2.0;
@@ -38,8 +40,9 @@ inline constexpr double TICK_UPRIGHT_SPACING_LINES = 1.8;
 // Line height, in font sizes, of the tick labels of a 3D view: 14.95 pixels at 10 points
 // where a 2D ruler rounds it to 15 (8 intervals hold 215.45 pixels, not 215.22).
 inline constexpr double PROJECTED_LINE_HEIGHT_EM = 1.1215;
-// The ticks of a 3D view keep this much more room upwards: 27.38 pixels at 10 points
-// (8 intervals need 219 pixels, 9 need 246.5).
+// On a scaled screen, the ticks of a 3D view keep this much more room upwards: 27.38
+// pixels at 10 points (8 intervals need 219 pixels, 9 need 246.5). An unscaled screen
+// keeps 1.8 line heights (26.91 pixels).
 inline constexpr double PROJECTED_UPRIGHT_SPACING_SCALE = 1.0173;
 // Height of a tick label with a raised power (10^{3}), in line heights.
 inline constexpr double RAISED_TICK_LABEL_HEIGHT = 1.28;
@@ -65,6 +68,10 @@ inline constexpr double X_LABEL_GAP_END = 2.0;
 inline constexpr double Y_LABEL_GAP_ASCENT = 4.6;
 inline constexpr double Y_LABEL_GAP_DESCENT = 3.7;
 inline constexpr double Y_LABEL_GAP_END = 4.2;
+// The same gaps for the rulers of a view from straight above turned a quarter turn, on either
+// side of the ruler: level and upright.
+inline constexpr double ALIGNED_TOP_LABEL_GAP_LEVEL = 4.0 / 3.0;
+inline constexpr double ALIGNED_TOP_LABEL_GAP_UPRIGHT = 4.0;
 // Gap in points between the widest tick label of the vertical ruler of a 3D view and its
 // label, before the growth of the gaps with the font.
 inline constexpr double Z_LABEL_GAP_POINTS_3D = 1.0;
@@ -129,6 +136,10 @@ inline constexpr double DEFAULT_PLOT_BOX_WIDTH = 0.775;
 inline constexpr double DEFAULT_PLOT_BOX_HEIGHT = 0.815;
 inline constexpr double POLAR_THETA_LABEL_GAP_BASE = 3.3;
 inline constexpr double POLAR_THETA_LABEL_GAP_EM = 0.24;
+// A theta label is centred on its direction within this angle of the vertical axis, and
+// middled within this angle of the horizontal one (degrees).
+inline constexpr double POLAR_LABEL_CENTRE_DEGREES = 11.25;
+inline constexpr double POLAR_LABEL_MIDDLE_DEGREES = 22.5;
 //=============================================================================
 } // namespace Nelson
 //=============================================================================

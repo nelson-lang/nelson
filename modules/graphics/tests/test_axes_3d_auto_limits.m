@@ -62,19 +62,31 @@ for k = 1:size(cases, 1)
   asserts.isapprox(ax.XLim, cases{k, 3}, 1e-12);
   asserts.isapprox(ax.XTick, cases{k, 4}, 1e-12);
   asserts.isapprox(ax.ZLim, cases{k, 5}, 1e-12);
-  asserts.isapprox(ax.ZTick, cases{k, 6}, 1e-12);
+  zTicks = cases{k, 6};
+  if (k == 1) && (abs(f.DevicePixelRatio - 1) < 1e-9)
+    % an unscaled screen holds the labels of this z ruler 1.7 % closer
+    zTicks = 0:0.2:1;
+  end
+  asserts.isapprox(ax.ZTick, zTicks, 1e-12);
   close(f);
 end
 %=============================================================================
-% the ticks of a 3D view keep about 1.7 % more room upwards (27.38 pixels at 10 points): 8
-% intervals upwards need more than 219 pixels, 3 more than 81.2
+% on a scaled screen, the ticks of a 3D view keep about 1.7 % more room upwards (27.38
+% pixels at 10 points): 8 intervals upwards need more than 219 pixels, 3 more than 81.2. An
+% unscaled screen keeps 1.8 line heights (26.91 pixels): the switches come at higher
+% elevations.
 % {elevation, Z limits, Z tick count}
 f = figure('Visible', 'off', 'Position', [100 100 560 420]);
 ax = axes('Parent', f);
 z = peaks(20);
 surf(ax, z);
-cases = {21.5, [-8 8], 9; 22, [min(z(:)) 10], 4; 66, [min(z(:)) 10], 4; ...
-  66.5, [min(z(:)) max(z(:))], 3};
+if abs(f.DevicePixelRatio - 1) < 1e-9
+  cases = {22.5, [-8 8], 9; 23, [min(z(:)) 10], 4; 66.5, [min(z(:)) 10], 4; ...
+    66.75, [min(z(:)) max(z(:))], 3};
+else
+  cases = {21.5, [-8 8], 9; 22, [min(z(:)) 10], 4; 66, [min(z(:)) 10], 4; ...
+    66.5, [min(z(:)) max(z(:))], 3};
+end
 for k = 1:size(cases, 1)
   view(ax, -37.5, cases{k, 1});
   drawnow();
@@ -94,7 +106,12 @@ for k = 1:size(views, 1)
   set(ax, 'Projection', 'perspective');
   view(ax, views(k, 1), views(k, 2));
   drawnow();
-  asserts.isequal([numel(ax.XTick), numel(ax.YTick), numel(ax.ZTick)], tickCounts(k, :));
+  counts = tickCounts(k, :);
+  if (k == 1) && (abs(f.DevicePixelRatio - 1) < 1e-9)
+    % an unscaled screen holds the labels of this steep x ruler 1.7 % closer
+    counts(1) = 7;
+  end
+  asserts.isequal([numel(ax.XTick), numel(ax.YTick), numel(ax.ZTick)], counts);
   close(f);
 end
 %=============================================================================

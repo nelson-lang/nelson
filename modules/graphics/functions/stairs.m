@@ -112,13 +112,15 @@ function h = stairsPlot(varargin)
   end
   xIsDate = false;
   xDurationFormat = '';
+  xDateFormat = '';
   yIsDate = false;
   yDurationFormat = '';
+  yDateFormat = '';
   if ~isempty(inputArguments)
-    [inputArguments{1}, xIsDate, xDurationFormat] = datetimeToSerial(inputArguments{1});
+    [inputArguments{1}, xIsDate, xDurationFormat, xDateFormat] = datetimeToSerial(inputArguments{1});
   end
   if nbInputArguments > 1
-    [inputArguments{2}, yIsDate, yDurationFormat] = datetimeToSerial(inputArguments{2});
+    [inputArguments{2}, yIsDate, yDurationFormat, yDateFormat] = datetimeToSerial(inputArguments{2});
   end
   % The stair object stores the RAW data points and builds the staircase at
   % paint time (matching expected behavior), so we pass X/Y through prepareXY only.
@@ -134,8 +136,10 @@ function h = stairsPlot(varargin)
     % detected as the first argument actually maps to the Y axis.
     yIsDate = xIsDate;
     yDurationFormat = xDurationFormat;
+    yDateFormat = xDateFormat;
     xIsDate = false;
     xDurationFormat = '';
+    xDateFormat = '';
     if isnumeric(inputArguments{1})
       Y = inputArguments{1};
       inputArguments = inputArguments(2:end);
@@ -147,10 +151,10 @@ function h = stairsPlot(varargin)
   end
   h = stairsLinePlot(parent, XB, YB, inputArguments, xAuto);
   if xIsDate
-    applyDatetimeAxis(parent, 'x', xDurationFormat);
+    applyDatetimeAxis(parent, 'x', xDurationFormat, xDateFormat);
   end
   if yIsDate
-    applyDatetimeAxis(parent, 'y', yDurationFormat);
+    applyDatetimeAxis(parent, 'y', yDurationFormat, yDateFormat);
   end
 end
 %=============================================================================

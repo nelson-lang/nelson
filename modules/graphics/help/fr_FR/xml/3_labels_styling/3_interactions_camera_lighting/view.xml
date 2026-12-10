@@ -46,6 +46,18 @@
     <p>Quand la caméra est placée à la main, <b>View</b> la suit : la direction
     <b>(CameraPosition - CameraTarget) ./ DataAspectRatio</b>, arrondie à 1/1024
     de degré, à la prochaine mise à jour de la figure.</p>
+    <p>Une vue de dessus n'est une vue 2-D qu'a un azimut nul avec un <b>CameraUpVector</b>
+    automatique. Avec un autre azimut, <b>view(az, 90)</b> tourne la boite a l'ecran : le vecteur
+    haut est la direction y tournee de l'azimut, en unites de donnees, et les limites et rapports
+    d'aspect sont ceux d'une vue 3-D. Quand les degres entiers de l'azimut font un quart de tour,
+    le vecteur haut est l'axe unitaire de ce quart de tour et les axes restent a gauche et en bas ;
+    au-dela du quart de tour (90.5, -90.5), l'un d'eux passe de l'autre cote. Leurs etiquettes
+    suivent les axes et leur font face, comme sur des axes 2-D. En perspective, l'axe horizontal
+    reste en bas et l'axe vertical passe a droite. Vu de dessous en perspective, les axes sont sur
+    la face lointaine, l'etiquette de l'axe vertical garde sa distance au cote de la boite telle
+    qu'elle est dessinee, et la grille est sur les parois du x bas et du y bas. Quand l'axe
+    vertical est a gauche, l'axe z monte au coin en haut a gauche, ses etiquettes au-dessus de la
+    boite. Un vecteur haut fixe a la main garde aussi la vue en 3-D.</p>
   </description>
   <used_function />
   <bibliography />

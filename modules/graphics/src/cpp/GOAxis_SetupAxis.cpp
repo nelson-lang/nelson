@@ -117,6 +117,47 @@ GOAxis::computeAxisEdges(RenderInterface& gc, const std::vector<double>& limits)
     double m6 = model[6];
     double m10 = model[10];
     const double tie = 1e-9 * std::max({ std::fabs(m2), std::fabs(m6), std::fabs(m10) });
+    const bool perspective
+        = stringCheck(GO_PROJECTION_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_PERSPECTIVE_STR);
+    if (!is2D() && std::fabs(m2) <= tie && std::fabs(m6) <= tie) {
+        // Straight down or up, a turned box puts its rulers where a camera tipped a little
+        // towards the bottom of the screen does: the eye leans away from the up vector.
+        const std::vector<double> up
+            = findVectorDoubleProperty(GO_CAMERA_UP_VECTOR_PROPERTY_NAME_STR);
+        const std::vector<double> aspect
+            = findVectorDoubleProperty(GO_DATA_ASPECT_RATIO_PROPERTY_NAME_STR);
+        if (up.size() >= 2 && aspect.size() >= 2 && aspect[0] > 0 && aspect[1] > 0) {
+            const double ux = up[0] / aspect[0];
+            const double uy = up[1] / aspect[1];
+            const double length = std::hypot(ux, uy);
+            if (length > 0 && std::isfinite(length)) {
+                const double lean = m10 < 0 ? 1. : -1.;
+                m2 = lean * ux / length;
+                m6 = lean * uy / length;
+                // on a quarter turn, the ruler seen along the screen goes on the left; past it,
+                // a ruler may go to the other side: the sign of m2 places the y ruler, the one
+                // of m6 the x ruler
+                const bool xLevel = std::fabs(m2) <= 1e-9;
+                const bool xUpright = !xLevel && std::fabs(m6) <= 1e-9;
+                if (xLevel) {
+                    m2 = -lean * m6;
+                } else if (xUpright) {
+                    m6 = lean * m2;
+                }
+                if (xLevel || xUpright) {
+                    bool levelSwapped = false;
+                    bool uprightSwapped = false;
+                    quarterTurnRulerSides(levelSwapped, uprightSwapped);
+                    if (xLevel ? levelSwapped : uprightSwapped) {
+                        m6 = -m6;
+                    }
+                    if (xLevel ? uprightSwapped : levelSwapped) {
+                        m2 = -m2;
+                    }
+                }
+            }
+        }
+    }
     if (!is2D() && (std::fabs(m2) > tie || std::fabs(m6) > tie)) {
         if (std::fabs(m10) <= tie) {
             m10 = 1.;
@@ -248,10 +289,53 @@ GOAxis::computeAxisEdges(RenderInterface& gc, const std::vector<double>& limits)
         z2pos[0] = limits[1];
         z2pos[1] = limits[3];
     }
-    if ((model[2] == 0) && (model[6] == 0)) {
+    if ((m2 == 0) && (m6 == 0)) {
         x2pos[1] = flipYValue(x1pos[1]);
         x2pos[2] = x1pos[2];
         y2pos[0] = flipXValue(y1pos[0]);
+    }
+    // A perspective camera looking straight down or up sees the box in depth: the X and Y
+    // rulers run along the top face, on the sides the up vector gives them, and Z rises at
+    // the corner seen at the bottom left of the screen, towards the bottom right one, or at
+    // the top left one, towards the bottom left, when the upright ruler is on the left.
+    if (perspective && !is2D() && std::fabs(model[2]) <= tie && std::fabs(model[6]) <= tie
+        && !xAtOrigin && !yAtOrigin
+        && stringCheck(GO_X_AXIS_LOCATION_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_BOTTOM_STR)
+        && stringCheck(GO_Y_AXIS_LOCATION_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_LEFT_STR)) {
+        x1pos[2] = limits[5];
+        x2pos[2] = limits[5];
+        y1pos[2] = limits[5];
+        y2pos[2] = limits[5];
+        double xLowX, xLowY, xHighX, xHighY, yLowX, yLowY, yHighX, yHighY;
+        gc.toPixels(limits[0], x1pos[1], limits[5], xLowX, xLowY);
+        gc.toPixels(limits[1], x1pos[1], limits[5], xHighX, xHighY);
+        gc.toPixels(y1pos[0], limits[2], limits[5], yLowX, yLowY);
+        gc.toPixels(y1pos[0], limits[3], limits[5], yHighX, yHighY);
+        const bool xUpright = std::fabs(xHighX - xLowX) < std::fabs(xHighY - xLowY);
+        const double uprightX = xUpright ? (xLowX + xHighX) / 2. : (yLowX + yHighX) / 2.;
+        const double levelX = xUpright ? (yLowX + yHighX) / 2. : (xLowX + xHighX) / 2.;
+        const double low = uprightX < levelX ? 1. : -1.;
+        double startCorner = 0.;
+        double towardCorner = 0.;
+        for (int corner = 0; corner < 4; ++corner) {
+            const double cx = limits[corner & 1];
+            const double cy = limits[2 + (corner >> 1)];
+            double px = 0.;
+            double py = 0.;
+            gc.toPixels(cx, cy, limits[5], px, py);
+            if (corner == 0 || px - low * py < startCorner) {
+                startCorner = px - low * py;
+                z1pos[0] = cx;
+                z1pos[1] = cy;
+            }
+            // the ticks point away from that corner
+            const double toward = low > 0. ? -(px + py) : px - py;
+            if (corner == 0 || toward > towardCorner) {
+                towardCorner = toward;
+                z2pos[0] = cx;
+                z2pos[1] = cy;
+            }
+        }
     }
     if ((model[6] == 0) && (model[10] == 0)) {
         y2pos[0] = y1pos[0];

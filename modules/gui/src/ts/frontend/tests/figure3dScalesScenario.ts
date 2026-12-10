@@ -15,13 +15,12 @@ import {
   sameLayoutAsFresh,
   showFigureBars,
   waitForFigureLayout,
+  chooseFigureMode,
 } from './figureBars';
 //=============================================================================
 // Read the composed image: surfaces can live in a separate WebGL canvas.
 async function coloredPixels(page: Page, fraction: number) {
-  const png = await page
-    .locator('.figure-panel__canvas')
-    .screenshot({ style: '.figure-axes-indicator { visibility: hidden; }' });
+  const png = await page.locator('.figure-panel__canvas').screenshot();
   return page.evaluate(
     async ({ png, fraction }) => {
       const image = new Image();
@@ -90,14 +89,15 @@ export async function figure3dScalesScenario(page: Page) {
         `set(${variable},'CameraPosition',[8 -9 7],'CameraTarget',[1 1 1],'CameraViewAngle',18); drawnow(); original=[${variable}.View ${variable}.CameraPosition ${variable}.CameraTarget ${variable}.CameraViewAngle ${variable}.XLim ${variable}.YLim ${variable}.ZLim]`
       );
       await show();
-      // The camera set by command lays the grid out as on a fresh figure; the pan and the
-      // zoom below move that camera only, so no subplot moves until Fit.
+      // The camera set by command lays the grid out as on a fresh figure given the same
+      // camera; the pan and the zoom below move that camera only, so no subplot moves until Fit.
       expect(await figureDrawingSize(page)).toEqual(size);
       await run(
         `${sameLayoutAsFresh(
           size,
           ['a', 'b'],
-          build
+          build,
+          true
         )}; asserts.isequal(${cells},cells); slots=[a.Position;b.Position]`
       );
       await show();
@@ -107,7 +107,7 @@ export async function figure3dScalesScenario(page: Page) {
         .click();
       await expect.poll(() => coloredPixels(page, fraction)).toBeGreaterThan(20);
       const snapshot = await page.locator('.figure-panel__canvas').screenshot();
-      await page.getByRole('button', { name: 'Pan', exact: true }).click();
+      await chooseFigureMode(page, 'p');
       const box = await page.locator('.figure-panel__canvas').boundingBox();
       if (!box) throw new Error('Figure drawing area is missing');
       const px = box.x + box.width * fraction,
@@ -125,7 +125,10 @@ export async function figure3dScalesScenario(page: Page) {
       );
       await show();
       await page.getByRole('button', { name: 'Fit', exact: true }).click();
-      await page.getByRole('button', { name: 'Restore view', exact: true }).click();
+      await page
+        .getByRole('group', { name: 'Figure navigation', exact: true })
+        .getByRole('button', { name: 'Restore view', exact: true })
+        .click();
       await expect(page.locator('.figure-workspace-status')).not.toContainText('Pending');
       expect(await figureDrawingSize(page)).toEqual(size);
       await run(

@@ -33,12 +33,19 @@ h = lightangle(ax, 45, 30);
 asserts.isapprox(h.Position, [1.10397010829098 -1.10397010829098 0.600925212577331], 1e-12);
 view(ax, 35, 28);
 drawnow();
-asserts.isequal(ax.ZLim, [-10 10]);
-asserts.isapprox(ax.DataAspectRatio, [1.5 1.5 1], 1e-12);
+% an unscaled screen holds the labels of the z ruler 1.7 % closer: a step of 2 fits
+if abs(f.DevicePixelRatio - 1) < 1e-9
+  asserts.isequal(ax.ZLim, [-8 10]);
+  asserts.isapprox(ax.DataAspectRatio, [5 5 3] / 3, 1e-12);
+  asserts.isequal(ax.ZTick, -8:2:10);
+else
+  asserts.isequal(ax.ZLim, [-10 10]);
+  asserts.isapprox(ax.DataAspectRatio, [1.5 1.5 1], 1e-12);
+  asserts.isequal(ax.ZTick, -10:5:10);
+end
 asserts.isapprox(ax.PlotBoxAspectRatio, [1 0.920246455468343 0.836386047732169], 2e-3);
 asserts.isequal(ax.XTick, 0:5:30);
 asserts.isequal(ax.YTick, 0:10:30);
-asserts.isequal(ax.ZTick, -10:5:10);
 view(ax, -37.5, 30);
 drawnow();
 asserts.isequal(ax.ZLim, [-10 10]);

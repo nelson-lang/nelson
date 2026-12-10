@@ -71,6 +71,19 @@
   <description>
     <p>
       <b>axes</b> définit les limites et l&apos;apparence des axes.</p>
+    <p>Sur une vue 2-D (une courbe ou une vue de dessus d'une surface), <b>axis equal</b> fixe
+    <b>DataAspectRatio</b> a [1 1 1] et garde les limites automatiques. La boite de trace
+    prend la forme que donne ce rapport (ou celle fixee a la main, comme apres
+    <b>axis vis3d</b>). Sauf si les limites sont serrees, le plus petit de ses cotes x et y
+    va le long du plus petit cote des axes, et l'autre cote suit la forme des axes. Chaque
+    limite est ensuite ajustee aux donnees dans cette boite ; les limites z cachees d'une
+    courbe suivent cette echelle sans la fixer. Les limites en profondeur d'une surface
+    viennent du plus grand pas rond (1, 2 ou 5 fois une puissance de dix) que contient
+    l'etendue des donnees : chaque extremite va a un multiple de ce pas quand cela elargit les
+    donnees de moins d'un quart de leur etendue, et les deux restent sur des donnees de part et
+    d'autre de zero ([4 9] donne [4 10], [1.2 3.7] donne [1.2 4], [-6.4 3] reste). Une vue 3-D
+    proche du dessus, dont la regle z est trop courte pour quatre graduations, prend les memes
+    limites en profondeur.</p>
   </description>
   <used_function />
   <bibliography />

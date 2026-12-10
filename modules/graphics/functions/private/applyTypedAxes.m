@@ -19,7 +19,7 @@ function applyTypedAxes(parent, kinds)
   end
   for k = 1:numel(kinds)
     if kinds(k).isDate
-      applyDatetimeAxis(ax, kinds(k).axisName, kinds(k).durationFormat);
+      applyDatetimeAxis(ax, kinds(k).axisName, kinds(k).durationFormat, kinds(k).dateFormat);
     else
       __axis_categorical__(ax, kinds(k).axisName, kinds(k).categories);
     end

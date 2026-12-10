@@ -178,8 +178,8 @@ function h = plot_XY(X, Y, go, lineProperties)
   h = [];
   [X, xCategories] = categoricalAxisCodes(go, X, 'x');
   [Y, yCategories] = categoricalAxisCodes(go, Y, 'y');
-  [X, xIsDate, xDurationFormat] = datetimeToSerial(X);
-  [Y, yIsDate, yDurationFormat] = datetimeToSerial(Y);
+  [X, xIsDate, xDurationFormat, xDateFormat] = datetimeToSerial(X);
+  [Y, yIsDate, yDurationFormat, yDateFormat] = datetimeToSerial(Y);
   [X, Y] = matchMatrix(X, Y);
   if (isvector(X))
     X = X(:);
@@ -194,10 +194,10 @@ function h = plot_XY(X, Y, go, lineProperties)
     showLinesBeforeDatetimeTicks(h, lineProperties);
   end
   if xIsDate
-    applyDatetimeAxis(go, 'x', xDurationFormat);
+    applyDatetimeAxis(go, 'x', xDurationFormat, xDateFormat);
   end
   if yIsDate
-    applyDatetimeAxis(go, 'y', yDurationFormat);
+    applyDatetimeAxis(go, 'y', yDurationFormat, yDateFormat);
   end
   applyCategoricalAxes(go, xCategories, yCategories);
 end
@@ -257,7 +257,7 @@ end
 function h = plot_Y(Y, go, lineProperties)
   h = [];
   [Y, yCategories] = categoricalAxisCodes(go, Y, 'y');
-  [Y, yIsDate, yDurationFormat] = datetimeToSerial(Y);
+  [Y, yIsDate, yDurationFormat, yDateFormat] = datetimeToSerial(Y);
   if (isvector(Y)) Y = Y(:); end;
   if (isreal(Y))
     n = 1:size(Y, 1);
@@ -272,7 +272,7 @@ function h = plot_Y(Y, go, lineProperties)
   end
   if yIsDate
     showLinesBeforeDatetimeTicks(h, lineProperties);
-    applyDatetimeAxis(go, 'y', yDurationFormat);
+    applyDatetimeAxis(go, 'y', yDurationFormat, yDateFormat);
   end
   applyCategoricalAxes(go, {}, yCategories);
 end

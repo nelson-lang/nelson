@@ -24,9 +24,9 @@ assert_isequal(uf.ScrollableViewportLocation, [1 top]);
 % the plot box is drawn shifted down by what is scrolled
 box = plot_box_clip(uf);
 assert_isapprox(box, [30, 300 - 550 + top - 1, 300, 200], 1);
-% the pointer reaches the axes where it is drawn
+% the pointer reaches the axes where it is drawn, read at the center of its pixel
 __figure_mouse_event__(uf, 'press', [180, 350 - (top - 1) + 100]);
-assert_isapprox(ax.CurrentPoint(1, 1:2), [5 50], 1e-9);
+assert_isapprox(ax.CurrentPoint(1, 1:2), [5 - 0.5 * 10 / 300, 50 - 0.5 * 100 / 200], 1e-9);
 %---------------------------------------------------------------------------
 % at the bottom the axes is out of view: its plot box is cut away
 scroll(uf, 'bottom');
@@ -34,7 +34,7 @@ assert_isequal(uf.ScrollableViewportLocation, [1 1]);
 box = plot_box_clip(uf);
 assert_istrue(box(3) == 0 || box(4) == 0);
 __figure_mouse_event__(uf, 'press', [180 450]);
-assert_isapprox(ax.CurrentPoint(1, 1:2), [5 50], 1e-9);
+assert_isapprox(ax.CurrentPoint(1, 1:2), [5 - 0.5 * 10 / 300, 50 - 0.5 * 100 / 200], 1e-9);
 delete(uf);
 %=============================================================================
 % a scrollable panel moves its axes too
@@ -48,10 +48,10 @@ top = range(4);
 assert_isequal(top, outer(2) - 1 + outer(4) - 200 + 1);
 assert_isequal(p.ScrollableViewportLocation, [1 top]);
 __figure_mouse_event__(uf, 'press', [130, 245 - (top - 1)]);
-assert_isapprox(ax.CurrentPoint(1, 1:2), [5 50], 1e-9);
+assert_isapprox(ax.CurrentPoint(1, 1:2), [5 - 0.5 * 10 / 200, 50 - 0.5 * 100 / 150], 1e-9);
 scroll(p, 'bottom');
 __figure_mouse_event__(uf, 'press', [130 245]);
-assert_isapprox(ax.CurrentPoint(1, 1:2), [5 50], 1e-9);
+assert_isapprox(ax.CurrentPoint(1, 1:2), [5 - 0.5 * 10 / 200, 50 - 0.5 * 100 / 150], 1e-9);
 delete(uf);
 %=============================================================================
 function ax = pixel_axes(parent, position)

@@ -169,6 +169,8 @@ __view__Builtin(int nLhs, const ArrayOfVector& argIn)
                 figure->repaint();
             }
         }
+        // linkprop: the view goes to the linked objects
+        notifyLinkedPropertiesSet(findGraphicsObjectHandle(axis), { GO_VIEW_PROPERTY_NAME_STR });
     }
 
     axis->getView(azimuth, elevation);

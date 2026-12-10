@@ -26,8 +26,8 @@ function varargout = area(varargin)
     nextPlot = ax.NextPlot;
   end
   [XData, YData, baseValue, propertiesList, xAuto, storeRow] = parseAreaArguments(inputArguments);
-  [XData, xIsDate, xDurationFormat] = datetimeToSerial(XData);
-  [YData, yIsDate, yDurationFormat] = datetimeToSerial(YData);
+  [XData, xIsDate, xDurationFormat, xDateFormat] = datetimeToSerial(XData);
+  [YData, yIsDate, yDurationFormat, yDateFormat] = datetimeToSerial(YData);
   % the areas of an axes share one base value
   existing = existingAreas(parent);
   explicitBase = ~isempty(baseValue) || hasBaseValueProperty(propertiesList);
@@ -49,10 +49,10 @@ function varargout = area(varargin)
     ax.Box = 'on';
   end
   if xIsDate
-    applyDatetimeAxis(parent, 'x', xDurationFormat);
+    applyDatetimeAxis(parent, 'x', xDurationFormat, xDateFormat);
   end
   if yIsDate
-    applyDatetimeAxis(parent, 'y', yDurationFormat);
+    applyDatetimeAxis(parent, 'y', yDurationFormat, yDateFormat);
   end
 
   if nargout > 0

@@ -64,6 +64,17 @@
   <description>
     <p>
       <b>axes</b> set axis limits and appearance.</p>
+    <p>On a 2-D view (a plot or a top view of a surface), <b>axis equal</b> sets
+    <b>DataAspectRatio</b> to [1 1 1] and keeps the limits automatic. The plot box takes the
+    shape that ratio gives (or the one set by hand, as after <b>axis vis3d</b>). Unless the
+    limits are tight, the smaller of its x and y sides goes along the shorter side of the axes
+    and the other side follows the shape of the axes. Each limit is then sized on the data in
+    that box; the hidden z limits of a plot follow that scale without setting it. The depth
+    limits of a surface come from the largest round step (1, 2 or 5 times a power of ten) its
+    data span holds: each end goes to a multiple of that step when this pads the data by less
+    than a quarter of their span, and both stay on data either side of zero ([4 9] gives
+    [4 10], [1.2 3.7] gives [1.2 4], [-6.4 3] stays). A 3-D view near the top, whose z ruler
+    is too short for four ticks, takes the same depth limits.</p>
   </description>
   <used_function />
   <bibliography />

@@ -32,6 +32,10 @@
   <description>
     <p><b>camtarget</b> définit ou interroge la propriété <b>CameraTarget</b> d'un axes.</p>
     <p>Spécifier une cible bascule <b>CameraTargetMode</b> en <b>manual</b>.</p>
+    <p>La position automatique de la camera reste calculee depuis le centre de la boite.
+    En perspective, une cible ecartee de ce centre elargit l'angle de vue automatique :
+    la boite est dessinee plus petite et ses regles peuvent prendre moins de graduations
+    et d'autres limites automatiques.</p>
   </description>
   <used_function />
   <bibliography />

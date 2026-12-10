@@ -106,28 +106,56 @@ LimitsInRangeAccumulator::addPolyline(
 {
     // NaN breaks are bridged, as the reference does for its limits.
     size_t n = std::min(xs.size(), ys.size());
-    std::vector<std::array<double, 3>> points;
-    points.reserve(n);
+    std::array<double, 3> previous = { 0., 0., 0. };
+    size_t finiteCount = 0;
+    // the start of the next segment is already counted: the end of the last one, kept whole
+    bool previousCounted = false;
     for (size_t i = 0; i < n; ++i) {
         std::array<double, 3> p = range.toClip(xs[i], ys[i], i < zs.size() ? zs[i] : 0.);
-        if (!hasNonFinite(p)) {
-            points.push_back(p);
+        if (hasNonFinite(p)) {
+            continue;
         }
-    }
-    if (points.size() == 1) {
-        if (range.contains(points[0])) {
-            addClipPoint(points[0]);
+        if (finiteCount++ == 0) {
+            previous = p;
+            continue;
         }
-        return;
+        previousCounted = addSegment(previous, p, previousCounted);
+        previous = p;
     }
-    for (size_t i = 0; i + 1 < points.size(); ++i) {
-        std::array<double, 3> a = points[i];
-        std::array<double, 3> b = points[i + 1];
-        if (clipSegment(range, a, b)) {
+    if (finiteCount == 1 && range.contains(previous)) {
+        addClipPoint(previous);
+    }
+}
+//=============================================================================
+// Adds the part of [a b] inside the range; true when b is in it, unclipped and counted.
+// A segment inside or on one outer side of a bound needs no clipping: a large curve
+// is mostly made of those.
+bool
+LimitsInRangeAccumulator::addSegment(
+    const std::array<double, 3>& a, const std::array<double, 3>& b, bool aCounted)
+{
+    const bool bInside = range.contains(b);
+    if (bInside && range.contains(a)) {
+        if (!aCounted) {
             addClipPoint(a);
-            addClipPoint(b);
+        }
+        addClipPoint(b);
+        return true;
+    }
+    for (int k = 0; k < 3; ++k) {
+        if ((a[k] < range.lower[k] && b[k] < range.lower[k])
+            || (a[k] > range.upper[k] && b[k] > range.upper[k])) {
+            return false;
         }
     }
+    std::array<double, 3> start = a;
+    std::array<double, 3> end = b;
+    if (!clipSegment(range, start, end)) {
+        return false;
+    }
+    addClipPoint(start);
+    addClipPoint(end);
+    return bInside;
 }
 //=============================================================================
 void

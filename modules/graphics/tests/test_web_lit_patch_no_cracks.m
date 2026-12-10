@@ -32,6 +32,6 @@ bright = @(rows, cols) red(rows, cols) > inner + 60 & red(rows, cols) - green(ro
 speck = inner < 180 & bright(1:h-2, 2:w-1) & bright(3:h, 2:w-1) & ...
   bright(2:h-1, 1:w-2) & bright(2:h-1, 3:w);
 assert_isequal(nnz(speck), 0);
-% The sphere is there and lit.
-assert_istrue(nnz(red > 200 & red - green > 60) > 1000);
+% The sphere is there and lit, whatever the pixel ratio of the capture.
+assert_istrue(nnz(red > 200 & red - green > 60) > 0.002 * h * w);
 %=============================================================================

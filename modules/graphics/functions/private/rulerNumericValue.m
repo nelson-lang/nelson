@@ -12,7 +12,7 @@
 % for a datetime, the unit of the axis for a duration, the category code for a
 % categorical value (NaN for a category the axis does not show). Limits and
 % ticks of a categorical axis also take text, and stay categorical.
-function value = rulerNumericValue(value, ax, axisName, kind, isLimits)
+function value = rulerNumericValue(value, ax, axisName, kind, isLimits, ~)
   switch kind
     case 'datetime'
       if ~isa(value, 'datetime')

@@ -46,6 +46,18 @@
     <p>When the camera is placed by hand, <b>View</b> follows it: the direction
     <b>(CameraPosition - CameraTarget) ./ DataAspectRatio</b>, rounded to 1/1024
     degree, at the next update of the figure.</p>
+    <p>A view from straight above is a 2-D view only at an azimuth of 0 with an automatic
+    <b>CameraUpVector</b>. With another azimuth, <b>view(az, 90)</b> turns the box on the screen: the
+    up vector is the y direction turned by the azimuth, in data units, and the limits and aspect
+    ratios are those of a 3-D view. When the whole degrees of the azimuth are a quarter turn, the
+    up vector is the unit axis of that quarter turn and the rulers stay on the left and at the
+    bottom; past the quarter turn (90.5, -90.5), one of them goes to the other side. Their labels
+    lie along the rulers and face them, as on a 2-D axes. In perspective, the level ruler stays at
+    the bottom and the upright one goes to the right. Seen from below in perspective, the rulers
+    lie on the far face, the label of the upright ruler keeps its distance from the side of the
+    box as drawn, and the grid lies on the walls of the low x and the low y. When the upright
+    ruler is on the left, the z ruler rises at the top left corner, its tick labels above the
+    box. An up vector set by hand also keeps the view in 3-D.</p>
   </description>
   <used_function />
   <bibliography />

@@ -64,6 +64,10 @@ asserts.istrue(isgraphics(xx));
 asserts.istrue(isgraphics(yy));
 asserts.isfalse(isprop(tt, 'Type'));
 asserts.isfalse(isprop(ss, 'Position'));
+% isprop answers as get reads: a property the title does not list is not there
+asserts.isfalse(isprop(tt, 'DisplayName'));
+asserts.checkerror('get(tt, ''DisplayName'')', 'Unrecognized property: DisplayName');
+asserts.istrue(isprop(tt, 'String'));
 asserts.isequal(t5.Title.String, 'Shared Title');
 asserts.isequal(t5.Subtitle.String, 'Shared Subtitle');
 asserts.isequal(t5.XLabel.String, 'Shared X');

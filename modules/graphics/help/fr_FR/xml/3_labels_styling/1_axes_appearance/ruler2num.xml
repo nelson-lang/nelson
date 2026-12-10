@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>ruler2num</keyword>
+  <short_description>Convertit des donnees en nombres d'une regle.</short_description>
+  <syntax>
+    <syntax_item>num = ruler2num(data, ruler)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>data</param_name>
+      <param_description>tableau numerique, ou tableau datetime, duration ou categorical du type de la regle.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>ruler</param_name>
+      <param_description>regle d'un axes, par exemple ax.XAxis.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>num</param_name>
+      <param_description>nombres de la regle, de la taille de data.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>ruler2num</b> donne les nombres auxquels un axes dessine des donnees le long d'une de ses regles. Ce sont les nombres du CurrentPoint des axes et des limites numeriques.</p>
+    <p>Une regle datetime compte les jours depuis sa <b>ReferenceDate</b>. Une regle duration compte l'unite de ses etiquettes (les heures pour des donnees <b>hours</b>). Une regle categorical numerote ses categories a partir de 1, <b>NaN</b> pour une valeur qui n'en fait pas partie.</p>
+    <p>Des donnees numeriques passent telles quelles : en double sur une regle datetime, duration ou categorical, inchangees sur une regle numerique. Toute autre donnee est une erreur.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Jours de valeurs datetime depuis la ReferenceDate de la regle.</example_item_description>
+      <example_item_data runnable="adv-cli"><![CDATA[
+t = datetime(2026, 1, 1) + days(0:9);
+plot(t, 1:10);
+ax = gca;
+num = ruler2num(t([1 5]), ax.XAxis)
+ax.XAxis.ReferenceDate
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graphics}3_labels_styling/1_axes_appearance/num2ruler">num2ruler</link></see_also_item>
+    <see_also_item><link linkend="${graphics}3_labels_styling/1_axes_appearance/xtickformat">xtickformat</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

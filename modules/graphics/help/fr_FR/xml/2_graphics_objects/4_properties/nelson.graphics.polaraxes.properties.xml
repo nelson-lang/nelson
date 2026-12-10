@@ -279,8 +279,8 @@
       </tr>
       <tr>
         <td><b>Interactions</b></td>
-        <td>met à jour l&apos;état stocké de l&apos;objet.</td>
-        <td>Type: interaction object, structure, cell array, or empty array. Valeurs prises en charge: [] ou définitions d&apos;interaction pour axes et graphiques.</td>
+        <td>les interactions des axes hors des modes zoom, deplacement et rotation.</td>
+        <td>Type: une interaction ou un tableau d&apos;interactions (panInteraction, rulerPanInteraction, zoomInteraction, regionZoomInteraction, rotateInteraction, dataTipInteraction, editInteraction), chaque sorte au plus une fois, ou []. Par defaut : un objet qui represente les interactions par defaut ; [] les coupe.</td>
       </tr>
       <tr>
         <td><b>Interruptible</b></td>
@@ -534,8 +534,8 @@
       </tr>
       <tr>
         <td><b>TickLabelInterpreter</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
-        <td>Type: text scalar, string array, or cell array of text. Valeurs prises en charge: texte vide ou étiquettes correspondant aux graduations, catégories, variables, lignes ou valeurs affichées.</td>
+        <td>interpreteur des etiquettes des graduations theta et rayon : 'tex' (par defaut) lit le balisage TeX ; 'latex' compose chaque etiquette en mathematiques dans une police serif, une fraction sur deux lignes ; 'none' affiche les etiquettes telles quelles.</td>
+        <td>Type: texte scalaire. Valeurs prises en charge: 'tex', 'latex', 'none'.</td>
       </tr>
       <tr>
         <td><b>TickLength</b></td>
@@ -544,7 +544,7 @@
       </tr>
       <tr>
         <td><b>TightInset</b></td>
-        <td>recalcule la géométrie, les limites ou la disposition.</td>
+        <td>place [left bottom right top] que prennent les etiquettes theta au-dela de la boite Position, le titre et le sous-titre empiles au-dessus de l'etiquette du haut. Une boite placee par les axes garde de chaque cote la plus grande de sa marge par defaut et de cette place : de grandes etiquettes, ou une fraction 'latex', rapprochent les bords du disque.</td>
         <td>Type: vecteur numérique fini. Valeurs prises en charge: vecteur fini de taille documentée, par exemple [left bottom width height], [x y z], [azimuth élévation] ou [minor major].</td>
       </tr>
       <tr>

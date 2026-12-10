@@ -57,6 +57,8 @@ public:
 private:
     void
     addClipPoint(const std::array<double, 3>& p);
+    bool
+    addSegment(const std::array<double, 3>& a, const std::array<double, 3>& b, bool aCounted);
     const LimitsRange& range;
     double mins[3];
     double maxs[3];
