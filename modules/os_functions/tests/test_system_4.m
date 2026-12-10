@@ -8,13 +8,15 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 skip_testsuite(iswasm(), 'Requires a native shell and process creation, unavailable in WebAssembly.');
+% Each command must clearly outlast its timeout: a command ending at the same
+% time as its timeout races the monitor loop and may exit normally (flaky).
 if ispc()
   tic();
-  [s, w, d] = system(["PING -n 3 127.0.0.1>nul", "PING -n 4 127.0.0.1>nul", "PING -n 5 127.0.0.1>nul"], [1, 3, 2]);
+  [s, w, d] = system(["PING -n 3 127.0.0.1>nul", "PING -n 6 127.0.0.1>nul", "PING -n 5 127.0.0.1>nul"], [1, 3, 2]);
   t = toc();
 else
   tic();
-  [s, w, d] = system(["sleep 2", "sleep 3", "sleep 4"], [1, 3, 2]);
+  [s, w, d] = system(["sleep 2", "sleep 5", "sleep 4"], [1, 3, 2]);
   t = toc();
 end
 asserts.istrue(t >= 3 && t < 8)
