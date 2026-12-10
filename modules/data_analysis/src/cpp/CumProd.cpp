@@ -8,6 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #include <algorithm>
+#include <type_traits>
 #include "nlsBuildConfig.h"
 #include "CumProd.hpp"
 #include "CumulativeLines.hpp"
@@ -41,15 +42,17 @@ void
 TRealCumprod(const T* sp, T* dp, ompIndexType planes, ompIndexType planesize, ompIndexType linesize,
     bool withNaN, bool reverse)
 {
+    // single accumulates in double (see TRealCumsum)
+    using Accumulator = typename std::conditional<std::is_same<T, single>::value, double, T>::type;
     forEachCumulativeLine(
         planes, planesize, linesize, reverse, [&](ompIndexType idx, ompIndexType step) {
-            T accum = 1;
+            Accumulator accum = 1;
             for (ompIndexType k = 0; k < linesize; k++, idx += step) {
                 const T value = sp[idx];
                 if (withNaN || !std::isnan(value)) {
                     accum *= value;
                 }
-                dp[idx] = accum;
+                dp[idx] = (T)accum;
             }
         });
 }
@@ -59,13 +62,14 @@ void
 TComplexCumprod(const T* sp, T* dp, ompIndexType planes, ompIndexType planesize,
     ompIndexType linesize, bool withNaN, bool reverse)
 {
+    using Accumulator = typename std::conditional<std::is_same<T, single>::value, double, T>::type;
     forEachCumulativeLine(
         planes, planesize, linesize, reverse, [&](ompIndexType idx, ompIndexType step) {
-            T accum_r = 1;
-            T accum_i = 0;
+            Accumulator accum_r = 1;
+            Accumulator accum_i = 0;
             for (ompIndexType k = 0; k < linesize; k++, idx += step) {
-                T el_r = sp[2 * idx];
-                T el_i = sp[2 * idx + 1];
+                Accumulator el_r = sp[2 * idx];
+                Accumulator el_i = sp[2 * idx + 1];
                 if (!withNaN) {
                     if (std::isnan(el_r)) {
                         el_r = 1;
@@ -74,10 +78,10 @@ TComplexCumprod(const T* sp, T* dp, ompIndexType planes, ompIndexType planesize,
                         el_i = 0;
                     }
                 }
-                const T tmp_r = accum_r * el_r - accum_i * el_i;
-                const T tmp_i = accum_r * el_i + accum_i * el_r;
-                dp[2 * idx] = tmp_r;
-                dp[2 * idx + 1] = tmp_i;
+                const Accumulator tmp_r = accum_r * el_r - accum_i * el_i;
+                const Accumulator tmp_i = accum_r * el_i + accum_i * el_r;
+                dp[2 * idx] = (T)tmp_r;
+                dp[2 * idx + 1] = (T)tmp_i;
                 accum_r = tmp_r;
                 accum_i = tmp_i;
             }

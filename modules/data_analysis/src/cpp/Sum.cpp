@@ -9,6 +9,7 @@
 //=============================================================================
 #include "nlsBuildConfig.h"
 #include <algorithm>
+#include <type_traits>
 #include "Sum.hpp"
 #include "ReduceLines.hpp"
 #include "ClassName.hpp"
@@ -43,10 +44,26 @@ sumValueIsNaN<singlecomplex>(const singlecomplex& value)
     return std::isnan(value.real()) || std::isnan(value.imag());
 }
 //=============================================================================
+// single data accumulate in double (see RealSumAccumulator): a serial single accumulation
+// drops every term below half an ulp of the running sum.
+template <class T> struct SparseSumAccumulator
+{
+    using type = T;
+};
+template <> struct SparseSumAccumulator<single>
+{
+    using type = double;
+};
+template <> struct SparseSumAccumulator<singlecomplex>
+{
+    using type = doublecomplex;
+};
+//=============================================================================
 template <class T>
 static ArrayOf
 SparseSumTemplate(const ArrayOf& A, indexType workDim, bool withnan, bool reduceAsVector)
 {
+    using Acc = typename SparseSumAccumulator<T>::type;
     indexType rows = A.rows();
     indexType cols = A.columns();
     Dimensions outDims = workDim == 0 ? Dimensions(1, cols) : Dimensions(rows, 1);
@@ -54,7 +71,7 @@ SparseSumTemplate(const ArrayOf& A, indexType workDim, bool withnan, bool reduce
         = static_cast<const Eigen::SparseMatrix<T, 0, signedIndexType>*>(A.sparseDataPointer());
 
     if (reduceAsVector && A.isVector()) {
-        T accum = T(0);
+        Acc accum = Acc(0);
         for (indexType k = 0; k < (indexType)spmatSRC->outerSize(); ++k) {
             for (typename Eigen::SparseMatrix<T, 0, signedIndexType>::InnerIterator it(
                      *spmatSRC, k);
@@ -65,17 +82,17 @@ SparseSumTemplate(const ArrayOf& A, indexType workDim, bool withnan, bool reduce
             }
         }
         auto* spmatDST = new Eigen::SparseMatrix<T, 0, signedIndexType>(1, 1);
-        if (accum != T(0)) {
-            spmatDST->coeffRef(0, 0) = accum;
+        if (accum != Acc(0)) {
+            spmatDST->coeffRef(0, 0) = static_cast<T>(accum);
         }
         ArrayOf res = makeSparseResult(A.dataClass(), Dimensions(1, 1), spmatDST);
-        if (accum == T(0)) {
+        if (accum == Acc(0)) {
             res.setSparseNzmax(1);
         }
         return res;
     }
 
-    std::vector<T> accum(workDim == 0 ? cols : rows, T(0));
+    std::vector<Acc> accum(workDim == 0 ? cols : rows, Acc(0));
     if (workDim == 0) {
         for (indexType col = 0; col < cols; ++col) {
             for (typename Eigen::SparseMatrix<T, 0, signedIndexType>::InnerIterator it(
@@ -101,11 +118,11 @@ SparseSumTemplate(const ArrayOf& A, indexType workDim, bool withnan, bool reduce
     auto* spmatDST
         = new Eigen::SparseMatrix<T, 0, signedIndexType>(outDims.rows(), outDims.columns());
     for (indexType k = 0; k < (indexType)accum.size(); ++k) {
-        if (accum[k] != T(0)) {
+        if (accum[k] != Acc(0)) {
             if (workDim == 0) {
-                spmatDST->coeffRef(0, k) = accum[k];
+                spmatDST->coeffRef(0, k) = static_cast<T>(accum[k]);
             } else {
-                spmatDST->coeffRef(k, 0) = accum[k];
+                spmatDST->coeffRef(k, 0) = static_cast<T>(accum[k]);
             }
         }
     }
@@ -173,6 +190,13 @@ SparseSum(ArrayOf A, indexType d, const std::wstring& strtype, bool withnan)
     return {};
 }
 //=============================================================================
+// A single precision sum accumulates in double and is rounded once at the end: a serial
+// accumulation in single loses every term smaller than half an ulp of the running sum
+// (about 2% error on 1e7 values near 1000). Double keeps its own accumulator.
+template <class T>
+using RealSumAccumulator =
+    typename std::conditional<std::is_same<T, single>::value, double, T>::type;
+//=============================================================================
 template <class T>
 void
 RealSumT(const T* sp, T* dp, indexType elementCount, bool withnan)
@@ -180,7 +204,7 @@ RealSumT(const T* sp, T* dp, indexType elementCount, bool withnan)
     if (dp == nullptr) {
         return;
     }
-    T sum = (T)0;
+    RealSumAccumulator<T> sum = 0;
 #if WITH_OPENMP
 #pragma omp parallel for reduction(+ : sum)
 #endif
@@ -194,7 +218,7 @@ RealSumT(const T* sp, T* dp, indexType elementCount, bool withnan)
             sum += val;
         }
     }
-    dp[0] = sum;
+    dp[0] = (T)sum;
 }
 //=============================================================================
 template <class T>
@@ -202,12 +226,13 @@ void
 RealSumT(
     const T* sp, T* dp, indexType planes, indexType planesize, indexType linesize, bool withnan)
 {
+    using Acc = RealSumAccumulator<T>;
     if (withnan) {
         reduceLinesInOrder(
-            sp, dp, planes, planesize, linesize, (T)0, [](T a, T v) { return a + v; });
+            sp, dp, planes, planesize, linesize, (Acc)0, [](Acc a, T v) { return a + v; });
     } else {
-        reduceLinesInOrder(sp, dp, planes, planesize, linesize, (T)0,
-            [](T a, T v) { return std::isnan(v) ? a : a + v; });
+        reduceLinesInOrder(sp, dp, planes, planesize, linesize, (Acc)0,
+            [](Acc a, T v) { return std::isnan(v) ? a : a + v; });
     }
 }
 //=============================================================================
@@ -218,8 +243,8 @@ ComplexSumT(const T* sp, T* dp, indexType elementCount, bool withnan)
     if (dp == nullptr) {
         return;
     }
-    T sum_r = (T)0;
-    T sum_i = (T)0;
+    RealSumAccumulator<T> sum_r = 0;
+    RealSumAccumulator<T> sum_i = 0;
 #if WITH_OPENMP
 #pragma omp parallel for reduction(+ : sum_r, sum_i)
 #endif
@@ -236,8 +261,8 @@ ComplexSumT(const T* sp, T* dp, indexType elementCount, bool withnan)
             sum_i += vi;
         }
     }
-    dp[0] = sum_r;
-    dp[1] = sum_i;
+    dp[0] = (T)sum_r;
+    dp[1] = (T)sum_i;
 }
 //=============================================================================
 template <class T>
@@ -246,14 +271,15 @@ ComplexSumT(
     const T* sp, T* dp, indexType planes, indexType planesize, indexType linesize, bool withnan)
 {
     using C = ComplexPair<T>;
+    using CAcc = ComplexPair<RealSumAccumulator<T>>;
     const C* csp = reinterpret_cast<const C*>(sp);
     C* cdp = reinterpret_cast<C*>(dp);
     if (withnan) {
-        reduceLinesInOrder(csp, cdp, planes, planesize, linesize, C {},
-            [](C a, C v) { return C { a.re + v.re, a.im + v.im }; });
+        reduceLinesInOrder(csp, cdp, planes, planesize, linesize, CAcc {},
+            [](CAcc a, C v) { return CAcc { a.re + v.re, a.im + v.im }; });
     } else {
-        reduceLinesInOrder(csp, cdp, planes, planesize, linesize, C {}, [](C a, C v) {
-            return (std::isnan(v.re) || std::isnan(v.im)) ? a : C { a.re + v.re, a.im + v.im };
+        reduceLinesInOrder(csp, cdp, planes, planesize, linesize, CAcc {}, [](CAcc a, C v) {
+            return (std::isnan(v.re) || std::isnan(v.im)) ? a : CAcc { a.re + v.re, a.im + v.im };
         });
     }
 }

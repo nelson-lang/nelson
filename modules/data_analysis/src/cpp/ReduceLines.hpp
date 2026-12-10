@@ -28,6 +28,24 @@ template <class T> struct ComplexPair
     T im = 0;
 };
 //=============================================================================
+// Conversion of a line accumulator to the stored output (the accumulator may be wider).
+template <class OutT, class Acc> struct ReduceCast
+{
+    static OutT
+    apply(const Acc& a)
+    {
+        return (OutT)a;
+    }
+};
+template <class T, class U> struct ReduceCast<ComplexPair<T>, ComplexPair<U>>
+{
+    static ComplexPair<T>
+    apply(const ComplexPair<U>& a)
+    {
+        return ComplexPair<T> { (T)a.re, (T)a.im };
+    }
+};
+//=============================================================================
 // Array seen as planecount x linesize x planesize, lines running over the reduced dimensions.
 struct ReductionLines
 {
@@ -74,7 +92,7 @@ reduceLinesInOrder(const T* sp, OutT* dp, indexType planes, indexType planesize,
         for (indexType k = 0; k < linesize; k++) {
             accum = step(accum, sp[k]);
         }
-        dp[0] = (OutT)accum;
+        dp[0] = ReduceCast<OutT, Acc>::apply(accum);
         return;
     }
     if (planesize == 1) {
@@ -85,7 +103,7 @@ reduceLinesInOrder(const T* sp, OutT* dp, indexType planes, indexType planesize,
             for (indexType k = 0; k < linesize; k++) {
                 accum = step(accum, line[k]);
             }
-            dp[p] = (OutT)accum;
+            dp[p] = ReduceCast<OutT, Acc>::apply(accum);
         }
         return;
     }
@@ -109,7 +127,7 @@ reduceLinesInOrder(const T* sp, OutT* dp, indexType planes, indexType planesize,
         }
         OutT* out = dp + p * planesize + j0;
         for (ompIndexType j = 0; j < n; j++) {
-            out[j] = (OutT)accum[j];
+            out[j] = ReduceCast<OutT, Acc>::apply(accum[j]);
         }
     }
 }

@@ -8,6 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #include <algorithm>
+#include <type_traits>
 #include <vector>
 #include "nlsBuildConfig.h"
 #include "omp_for_loop.hpp"
@@ -177,11 +178,17 @@ SparseProd(ArrayOf A, indexType d, const std::wstring& strtype, bool withnan)
     return {};
 }
 //=============================================================================
+// single data accumulate in double and are rounded once: every single multiplication adds a
+// rounding error, which grows to 2% over 1e7 factors close to 1.
+template <class T>
+using RealProdAccumulator =
+    typename std::conditional<std::is_same<T, single>::value, double, T>::type;
+//=============================================================================
 template <class T>
 void
 RealProdT(const T* sp, T* dp, indexType elementCount, bool withnan)
 {
-    T accum = 1;
+    RealProdAccumulator<T> accum = 1;
 #if WITH_OPENMP
 #pragma omp parallel for reduction(* : accum)
 #endif
@@ -195,7 +202,7 @@ RealProdT(const T* sp, T* dp, indexType elementCount, bool withnan)
             accum *= val;
         }
     }
-    dp[0] = accum;
+    dp[0] = (T)accum;
 }
 //=============================================================================
 template <class T>
@@ -203,12 +210,13 @@ void
 RealProdT(
     const T* sp, T* dp, indexType planes, indexType planesize, indexType linesize, bool withnan)
 {
+    using Acc = RealProdAccumulator<T>;
     if (withnan) {
         reduceLinesInOrder(
-            sp, dp, planes, planesize, linesize, (T)1, [](T a, T v) { return a * v; });
+            sp, dp, planes, planesize, linesize, (Acc)1, [](Acc a, T v) { return a * v; });
     } else {
-        reduceLinesInOrder(sp, dp, planes, planesize, linesize, (T)1,
-            [](T a, T v) { return std::isnan(v) ? a : a * v; });
+        reduceLinesInOrder(sp, dp, planes, planesize, linesize, (Acc)1,
+            [](Acc a, T v) { return std::isnan(v) ? a : a * v; });
     }
 }
 //=============================================================================
@@ -217,28 +225,29 @@ void
 ComplexProdT(const T* sp, T* dp, indexType elementCount, bool withnan)
 {
     // For complex numbers, use a sequential approach to avoid OpenMP reduction issues
-    T accum_r = 1;
-    T accum_i = 0;
+    using Acc = RealProdAccumulator<T>;
+    Acc accum_r = 1;
+    Acc accum_i = 0;
 
     for (indexType k = 0; k < elementCount; k++) {
-        T vr = sp[2 * k];
-        T vi = sp[(2 * k) + 1];
+        Acc vr = sp[2 * k];
+        Acc vi = sp[(2 * k) + 1];
         if (!withnan) {
             if (!std::isnan(vr) && !std::isnan(vi)) {
-                T t1 = accum_r * vr - accum_i * vi;
-                T t2 = accum_r * vi + accum_i * vr;
+                Acc t1 = accum_r * vr - accum_i * vi;
+                Acc t2 = accum_r * vi + accum_i * vr;
                 accum_r = t1;
                 accum_i = t2;
             }
         } else {
-            T t1 = accum_r * vr - accum_i * vi;
-            T t2 = accum_r * vi + accum_i * vr;
+            Acc t1 = accum_r * vr - accum_i * vi;
+            Acc t2 = accum_r * vi + accum_i * vr;
             accum_r = t1;
             accum_i = t2;
         }
     }
-    dp[0] = accum_r;
-    dp[1] = accum_i;
+    dp[0] = (T)accum_r;
+    dp[1] = (T)accum_i;
 }
 //=============================================================================
 template <class T>
@@ -246,20 +255,23 @@ void
 ComplexProdT(
     const T* sp, T* dp, indexType planes, indexType planesize, indexType linesize, bool withnan)
 {
+    using Acc = RealProdAccumulator<T>;
     using C = ComplexPair<T>;
-    auto times = [](C a, C v) {
-        T t1 = a.re * v.re - a.im * v.im;
-        T t2 = a.re * v.im + a.im * v.re;
-        return C { t1, t2 };
+    using CAcc = ComplexPair<Acc>;
+    auto times = [](CAcc a, C v) {
+        Acc t1 = a.re * v.re - a.im * v.im;
+        Acc t2 = a.re * v.im + a.im * v.re;
+        return CAcc { t1, t2 };
     };
     const C* csp = reinterpret_cast<const C*>(sp);
     C* cdp = reinterpret_cast<C*>(dp);
-    const C one { (T)1, (T)0 };
+    const CAcc one { (Acc)1, (Acc)0 };
     if (withnan) {
         reduceLinesInOrder(csp, cdp, planes, planesize, linesize, one, times);
     } else {
-        reduceLinesInOrder(csp, cdp, planes, planesize, linesize, one,
-            [times](C a, C v) { return (std::isnan(v.re) || std::isnan(v.im)) ? a : times(a, v); });
+        reduceLinesInOrder(csp, cdp, planes, planesize, linesize, one, [times](CAcc a, C v) {
+            return (std::isnan(v.re) || std::isnan(v.im)) ? a : times(a, v);
+        });
     }
 }
 //=============================================================================

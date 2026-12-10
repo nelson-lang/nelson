@@ -51,11 +51,11 @@ x = uint8([10 200])';
 asserts.isequal(__movwindow__(x, 0, 1, 1, 2, false, 'mad'), [48 0]');
 asserts.isequal(__movwindow__(x, 0, 1, 1, 1, false, 'mad'), double(median(abs(x - median(x)))));
 %=============================================================================
-% single values: the sum accumulates in single precision, the median keeps it,
-% the mean accumulates in double and is returned in single precision
+% single values: the sum and the mean accumulate in double (the sum is exact here), the median
+% keeps the single precision, the mean is returned in single precision
 x = single([1e8 1 -1e8])';
 asserts.isequal(__movwindow__(x, 0, 2, 1, 1, false, 'sum'), double(sum(x)));
-asserts.isequal(__movwindow__(x, 0, 2, 1, 1, false, 'sum'), 0);
+asserts.isequal(__movwindow__(x, 0, 2, 1, 1, false, 'sum'), 1);
 asserts.isequal(__movwindow__(x, 0, 2, 1, 1, false, 'mean'), double(single(1 / 3)));
 asserts.isequal(__movwindow__(single([1 2])', 0, 1, 1, 2, false, 'median'), [1.5 2]');
 %=============================================================================

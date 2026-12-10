@@ -7,6 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+#include <type_traits>
 #include <algorithm>
 #include <cmath>
 #include <complex>
@@ -160,14 +161,31 @@ promoteTo(ArrayOf& A, NelsonType c)
     A.promoteType(c);
 }
 //=============================================================================
-// default accumulation: sum into T, fill applied to untouched cells
-template <class T>
-void
-sumAccumulate(T* out, indexType outTotal, const T* pv, bool valScalar, const T& scalarValue,
-    const std::vector<indexType>& lin, const T& fill)
+// single values accumulate in double: a running single sum of 1e7 values near 1000 in one cell
+// was off by 2%. The accumulated cells are rounded to single once at the end.
+template <class T> struct AccumulateWide
 {
+    using type = T;
+};
+template <> struct AccumulateWide<float>
+{
+    using type = double;
+};
+template <> struct AccumulateWide<std::complex<float>>
+{
+    using type = std::complex<double>;
+};
+//=============================================================================
+// default accumulation: sum into the accumulator type, fill applied to untouched cells
+template <class Acc, class T>
+void
+sumAccumulate(Acc* out, indexType outTotal, const T* pv, bool valScalar, const Acc& scalarValue,
+    const std::vector<indexType>& lin, const Acc& fill)
+{
+    using AccType = Acc;
+    const Acc T0 = AccType(0);
     const indexType N = (indexType)lin.size();
-    if (fill == T(0)) {
+    if (fill == T0) {
         if (valScalar) {
             for (indexType i = 0; i < N; ++i) {
                 out[lin[i]] += scalarValue;
@@ -209,7 +227,18 @@ sumPath(NelsonType outClass, const Dimensions& outDims, indexType outTotal, cons
         promoteTo(f, outClass);
         fill = ((const T*)f.dataPointer())[0];
     }
-    sumAccumulate<T>(out, outTotal, valScalar ? nullptr : pv, valScalar, scalarValue, lin, fill);
+    using Acc = typename AccumulateWide<T>::type;
+    if constexpr (std::is_same<Acc, T>::value) {
+        sumAccumulate<T, T>(
+            out, outTotal, valScalar ? nullptr : pv, valScalar, scalarValue, lin, fill);
+    } else {
+        std::vector<Acc> wide((size_t)outTotal, Acc(0));
+        sumAccumulate<Acc, T>(wide.data(), outTotal, valScalar ? nullptr : pv, valScalar,
+            Acc(scalarValue), lin, Acc(fill));
+        for (indexType k = 0; k < outTotal; ++k) {
+            out[k] = T(wide[k]);
+        }
+    }
     return result;
 }
 //=============================================================================

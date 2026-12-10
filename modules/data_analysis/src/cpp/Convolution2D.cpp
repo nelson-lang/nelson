@@ -11,6 +11,7 @@
 #pragma warning(disable : 4101)
 #endif
 //=============================================================================
+#include <type_traits>
 #include <complex>
 #include "nlsBuildConfig.h"
 #include "NelsonComplexStorage.hpp"
@@ -97,6 +98,9 @@ static void
 Conv2Real(T* C, const T* A, const T* B, indexType Am, indexType An, indexType Bm, indexType Bn,
     indexType Cm, indexType Cn, indexType Cm_offset, indexType Cn_offset)
 {
+    // single data accumulate (and multiply) in double, like the complex kernel: the single sum of
+    // 1e5 products was off by 1e-3.
+    using Acc = typename std::conditional<std::is_same<T, single>::value, double, T>::type;
     ompIndexType n = 0;
     ompIndexType m = 0;
     ompIndexType i = 0;
@@ -106,19 +110,19 @@ Conv2Real(T* C, const T* A, const T* B, indexType Am, indexType An, indexType Bm
 #endif
     for (n = 0; n < (ompIndexType)Cn; n++) {
         for (m = 0; m < (ompIndexType)Cm; m++) {
-            T accum = 0;
+            Acc accum = 0;
             int64 iMin = std::max(int64(0), int64(m + Cm_offset - Bm + 1));
             int64 iMax = std::min(int64(Am - 1), int64(m + Cm_offset));
             int64 jMin = std::max(int64(0), int64(n + Cn_offset - Bn + 1));
             int64 jMax = std::min(int64(An - 1), int64(n + Cn_offset));
             for (j = jMin; j <= jMax; j++) {
                 for (i = iMin; i <= iMax; i++) {
-                    accum += (A[i + j * Am] == 0)
-                        ? 0
-                        : A[i + j * Am] * B[(m + Cm_offset - i) + (n + Cn_offset - j) * Bm];
+                    accum += (A[i + j * Am] == 0) ? 0
+                                                  : (Acc)A[i + j * Am]
+                            * (Acc)B[(m + Cm_offset - i) + (n + Cn_offset - j) * Bm];
                 }
             }
-            C[m + n * Cm] = accum;
+            C[m + n * Cm] = (T)accum;
         }
     }
 }

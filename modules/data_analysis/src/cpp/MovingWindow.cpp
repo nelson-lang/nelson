@@ -170,17 +170,10 @@ movingWindowOfClass(const ArrayOf& x, indexType n, indexType cols, indexType bef
             continue;
         }
         if (isRunningSum) {
-            // The sum keeps the accumulator class of sumWindow (single stays single).
-            // The mean accumulates in double like meanWindow.
-            if (mean) {
-                slidingSumColumn<T, double>(
-                    column, n, before, after, firstRow, lastRow, omitNaN, true, out);
-            } else {
-                typedef typename std::conditional<std::is_integral<T>::value, double, T>::type
-                    SumAccumulator;
-                slidingSumColumn<T, SumAccumulator>(
-                    column, n, before, after, firstRow, lastRow, omitNaN, false, out);
-            }
+            // The sum and the mean accumulate in double: the running total of single data,
+            // updated at every step, drifts away from the exact window sums.
+            slidingSumColumn<T, double>(
+                column, n, before, after, firstRow, lastRow, omitNaN, mean, out);
             continue;
         }
         for (indexType r = firstRow; r <= lastRow; ++r) {
@@ -218,16 +211,15 @@ template <class T>
 static double
 sumWindow(const T* column, indexType low, indexType high, bool omitNaN)
 {
-    typedef typename std::conditional<std::is_integral<T>::value, double, T>::type Accumulator;
-    Accumulator accumulator = 0;
+    double accumulator = 0;
     for (indexType k = low; k <= high; ++k) {
         T value = column[k - 1];
         if (omitNaN && isNaNValue(value)) {
             continue;
         }
-        accumulator += (Accumulator)value;
+        accumulator += (double)value;
     }
-    return (double)accumulator;
+    return accumulator;
 }
 //=============================================================================
 template <class T>
@@ -325,8 +317,7 @@ slidingSumColumn(const T* column, indexType n, indexType before, indexType after
     indexType firstRow, indexType lastRow, bool omitNaN, bool mean, double* out)
 {
     // O(n): a running total updated as the window slides. Acc is the accumulator
-    // class: the sum keeps the class of the values (integers accumulate in
-    // double), the mean accumulates in double and casts the output for single.
+    // class (double); the mean casts the output for single.
     const double nan = std::numeric_limits<double>::quiet_NaN();
     const bool castSingle = mean && std::is_same<T, single>::value;
     Acc runningSum = (Acc)0;

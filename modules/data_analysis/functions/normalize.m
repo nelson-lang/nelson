@@ -10,6 +10,16 @@
 function [B, C, S] = normalize(A, varargin)
   narginchk(1, 5);
   nargoutchk(0, 3);
+  [B, C, S] = normalizeInDouble(A, varargin{:});
+  % computed in double, rounded once to the class of single data
+  if isa(A, 'single')
+    B = single(B);
+    C = single(C);
+    S = single(S);
+  end
+end
+%=============================================================================
+function [B, C, S] = normalizeInDouble(A, varargin)
   if ~isnumeric(A) && ~islogical(A)
     error('Nelson:validators:mustBeNumericOrLogical', '%s must be numeric or logical.', 'Input');
   end

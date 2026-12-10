@@ -8,6 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #include <algorithm>
+#include <type_traits>
 #include "nlsBuildConfig.h"
 #include "CumSum.hpp"
 #include "CumulativeLines.hpp"
@@ -37,11 +38,33 @@ sparseCumSumValueIsNaN<doublecomplex>(const doublecomplex& value)
     return std::isnan(value.real()) || std::isnan(value.imag());
 }
 //=============================================================================
+template <>
+bool
+sparseCumSumValueIsNaN<singlecomplex>(const singlecomplex& value)
+{
+    return std::isnan(value.real()) || std::isnan(value.imag());
+}
+//=============================================================================
+// single data accumulate in double (see TRealCumsum)
+template <class T> struct SparseCumSumAccumulator
+{
+    using type = T;
+};
+template <> struct SparseCumSumAccumulator<single>
+{
+    using type = double;
+};
+template <> struct SparseCumSumAccumulator<singlecomplex>
+{
+    using type = doublecomplex;
+};
+//=============================================================================
 template <class T>
 static ArrayOf
 SparseCumSumTemplate(
     NelsonType dataClass, const ArrayOf& A, indexType workDim, bool withNaN, bool reverse)
 {
+    using Acc = typename SparseCumSumAccumulator<T>::type;
     indexType rows = A.rows();
     indexType cols = A.columns();
     const auto* spmatSRC
@@ -50,15 +73,15 @@ SparseCumSumTemplate(
 
     if (workDim == 0) {
         for (indexType col = 0; col < cols; ++col) {
-            T accum = T(0);
+            Acc accum = Acc(0);
             if (reverse) {
                 for (indexType row = rows; row > 0; --row) {
                     T value = spmatSRC->coeff(row - 1, col);
                     if (withNaN || !sparseCumSumValueIsNaN<T>(value)) {
                         accum += value;
                     }
-                    if (accum != T(0)) {
-                        triplets.emplace_back(row - 1, col, accum);
+                    if (accum != Acc(0)) {
+                        triplets.emplace_back(row - 1, col, static_cast<T>(accum));
                     }
                 }
             } else {
@@ -67,23 +90,23 @@ SparseCumSumTemplate(
                     if (withNaN || !sparseCumSumValueIsNaN<T>(value)) {
                         accum += value;
                     }
-                    if (accum != T(0)) {
-                        triplets.emplace_back(row, col, accum);
+                    if (accum != Acc(0)) {
+                        triplets.emplace_back(row, col, static_cast<T>(accum));
                     }
                 }
             }
         }
     } else {
         for (indexType row = 0; row < rows; ++row) {
-            T accum = T(0);
+            Acc accum = Acc(0);
             if (reverse) {
                 for (indexType col = cols; col > 0; --col) {
                     T value = spmatSRC->coeff(row, col - 1);
                     if (withNaN || !sparseCumSumValueIsNaN<T>(value)) {
                         accum += value;
                     }
-                    if (accum != T(0)) {
-                        triplets.emplace_back(row, col - 1, accum);
+                    if (accum != Acc(0)) {
+                        triplets.emplace_back(row, col - 1, static_cast<T>(accum));
                     }
                 }
             } else {
@@ -92,8 +115,8 @@ SparseCumSumTemplate(
                     if (withNaN || !sparseCumSumValueIsNaN<T>(value)) {
                         accum += value;
                     }
-                    if (accum != T(0)) {
-                        triplets.emplace_back(row, col, accum);
+                    if (accum != Acc(0)) {
+                        triplets.emplace_back(row, col, static_cast<T>(accum));
                     }
                 }
             }
@@ -130,6 +153,10 @@ SparseCumSum(ArrayOf A, indexType n, bool withNaN, bool reverse, bool& needOverl
         return SparseCumSumTemplate<double>(NLS_DOUBLE, A, workDim, withNaN, reverse);
     case NLS_DCOMPLEX:
         return SparseCumSumTemplate<doublecomplex>(NLS_DCOMPLEX, A, workDim, withNaN, reverse);
+    case NLS_SINGLE:
+        return SparseCumSumTemplate<single>(NLS_SINGLE, A, workDim, withNaN, reverse);
+    case NLS_SCOMPLEX:
+        return SparseCumSumTemplate<singlecomplex>(NLS_SCOMPLEX, A, workDim, withNaN, reverse);
     default:
         needOverload = true;
         return {};
@@ -161,15 +188,18 @@ void
 TRealCumsum(const T* sp, T* dp, ompIndexType planes, ompIndexType planesize, ompIndexType linesize,
     bool withNaN, bool reverse)
 {
+    // single accumulates in double: every stored running sum is then the correctly rounded
+    // single of the exact prefix sum instead of drifting with the serial single additions.
+    using Accumulator = typename std::conditional<std::is_same<T, single>::value, double, T>::type;
     forEachCumulativeLine(
         planes, planesize, linesize, reverse, [&](ompIndexType idx, ompIndexType step) {
-            T accum = 0;
+            Accumulator accum = 0;
             for (ompIndexType k = 0; k < linesize; k++, idx += step) {
                 const T value = sp[idx];
                 if (withNaN || !std::isnan(value)) {
                     accum += value;
                 }
-                dp[idx] = accum;
+                dp[idx] = (T)accum;
             }
         });
 }
@@ -179,10 +209,11 @@ void
 TComplexCumsum(const T* sp, T* dp, ompIndexType planes, ompIndexType planesize,
     ompIndexType linesize, bool withNaN, bool reverse)
 {
+    using Accumulator = typename std::conditional<std::is_same<T, single>::value, double, T>::type;
     forEachCumulativeLine(
         planes, planesize, linesize, reverse, [&](ompIndexType idx, ompIndexType step) {
-            T accum_r = 0;
-            T accum_i = 0;
+            Accumulator accum_r = 0;
+            Accumulator accum_i = 0;
             for (ompIndexType k = 0; k < linesize; k++, idx += step) {
                 const T value_r = sp[2 * idx];
                 const T value_i = sp[2 * idx + 1];
@@ -192,8 +223,8 @@ TComplexCumsum(const T* sp, T* dp, ompIndexType planes, ompIndexType planesize,
                 if (withNaN || !std::isnan(value_i)) {
                     accum_i += value_i;
                 }
-                dp[2 * idx] = accum_r;
-                dp[2 * idx + 1] = accum_i;
+                dp[2 * idx] = (T)accum_r;
+                dp[2 * idx + 1] = (T)accum_i;
             }
         });
 }

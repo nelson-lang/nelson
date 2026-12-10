@@ -40,7 +40,13 @@ function y = detrend(x, o, bp)
       segmentLength = N - breaks(kb);
       a((1:segmentLength) + breaks(kb), kb) = (1:segmentLength)' / segmentLength;
     end
-    y = x - a * (a \ x);
+    if isa(x, 'single')
+      % the least squares fit of single data is solved in double: in single precision the fitted
+      % line of 1e6 values near 1000 is off by more than the detrended values themselves
+      y = single(double(x) - double(a) * (double(a) \ double(x)));
+    else
+      y = x - a * (a \ x);
+    end
   end
   if isRowVector
     y = y.';
