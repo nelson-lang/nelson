@@ -30,6 +30,17 @@ function varargout = filter(varargin)
   if issparse(b) || issparse(a) || issparse(x) || issparse(zi)
     error('Nelson:elementary_functions:sparseInputsSupported', 'Sparse inputs are not supported.');
   end
+  % the recursion runs in double and the outputs are rounded once to single when one of the
+  % inputs is single
+  singleOutput = isa(b, 'single') || isa(a, 'single') || isa(x, 'single') || isa(zi, 'single');
+  if singleOutput
+    b = double(b);
+    a = double(a);
+    x = double(x);
+    if ~isempty(zi)
+      zi = double(zi);
+    end
+  end
   b = b(:).';
   a = a(:).';
   b = b ./ a(1);
@@ -39,10 +50,17 @@ function varargout = filter(varargin)
   a = [a, zeros(1, filterOrder + 1 - length(a))];
   if nargout > 1
     [y, zf] = builtin('__filter__', b, a, x, zi, dim);
+    if singleOutput
+      y = single(y);
+      zf = single(zf);
+    end
     varargout{1} = y;
     varargout{2} = zf;
   else
     y = builtin('__filter__', b, a, x, zi, dim);
+    if singleOutput
+      y = single(y);
+    end
     varargout{1} = y;
   end
 end

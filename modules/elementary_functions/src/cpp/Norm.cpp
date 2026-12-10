@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <type_traits>
 #include "Norm.hpp"
 #include "Error.hpp"
 #include "ErrorID.hpp"
@@ -130,6 +131,26 @@ ispNormValid(double p)
     return (p == 1 || p == 2 || std::isinf(p) && (p > 0));
 }
 //=============================================================================
+// single sums accumulate in double and are rounded once: a serial single accumulation drops every
+// term below half an ulp of the running sum (2% error on the 2-norm of 1e7 values near 1000).
+template <class Real>
+using NormAccumulator =
+    typename std::conditional<std::is_same<Real, single>::value, double, Real>::type;
+// scalar converted to the accumulator precision before any arithmetic (squares of small single
+// values are denormal or zero in single)
+template <class Scalar> struct NormWideScalar
+{
+    using type = Scalar;
+};
+template <> struct NormWideScalar<single>
+{
+    using type = double;
+};
+template <> struct NormWideScalar<std::complex<single>>
+{
+    using type = std::complex<double>;
+};
+//=============================================================================
 // p-norm of a vector from the magnitudes of its elements.
 // NaN propagates; the sum of the powers is scaled by the largest magnitude so
 // that neither overflow nor underflow spoils the result (the plain 2-norm is
@@ -138,24 +159,25 @@ template <class T, class MagnitudeAt>
 static T
 magnitudeNorm(indexType n, MagnitudeAt magnitudeAt, double p)
 {
+    using Wide = NormAccumulator<T>;
     const T infinity = std::numeric_limits<T>::infinity();
     if (p == 2) {
-        T sumOfSquares = 0;
+        Wide sumOfSquares = 0;
         for (indexType k = 0; k < n; ++k) {
-            T a = magnitudeAt(k);
+            Wide a = magnitudeAt(k);
             sumOfSquares += a * a;
         }
-        T plain = std::sqrt(sumOfSquares);
+        Wide plain = std::sqrt(sumOfSquares);
         if (std::isnan(plain)
-            || (std::isfinite(plain) && plain >= std::sqrt(std::numeric_limits<T>::min()))) {
-            return plain;
+            || (std::isfinite(plain) && plain >= std::sqrt(std::numeric_limits<Wide>::min()))) {
+            return static_cast<T>(plain);
         }
     } else if (p == 1) {
-        T sum = 0;
+        Wide sum = 0;
         for (indexType k = 0; k < n; ++k) {
             sum += magnitudeAt(k);
         }
-        return sum;
+        return static_cast<T>(sum);
     }
     T maxAbs = 0;
     T minAbs = infinity;
@@ -177,19 +199,19 @@ magnitudeNorm(indexType n, MagnitudeAt magnitudeAt, double p)
     if (maxAbs == 0) {
         return 0;
     }
-    T exponent = static_cast<T>(p);
+    Wide exponent = static_cast<Wide>(p);
     if (std::isinf(maxAbs)) {
-        T sum = 0;
+        Wide sum = 0;
         for (indexType k = 0; k < n; ++k) {
-            sum += std::pow(magnitudeAt(k), exponent);
+            sum += std::pow(static_cast<Wide>(magnitudeAt(k)), exponent);
         }
-        return std::pow(sum, T(1) / exponent);
+        return static_cast<T>(std::pow(sum, Wide(1) / exponent));
     }
-    T sum = 0;
+    Wide sum = 0;
     for (indexType k = 0; k < n; ++k) {
-        sum += std::pow(magnitudeAt(k) / maxAbs, exponent);
+        sum += std::pow(static_cast<Wide>(magnitudeAt(k)) / maxAbs, exponent);
     }
-    return maxAbs * std::pow(sum, T(1) / exponent);
+    return static_cast<T>(maxAbs * std::pow(sum, Wide(1) / exponent));
 }
 //=============================================================================
 // vectorised p-norm. Returns false when the result must be recomputed by
@@ -200,11 +222,14 @@ static bool
 fastVectorNorm(const Array& values, double p, typename Array::RealScalar& result)
 {
     using Real = typename Array::RealScalar;
+    using Wide = NormAccumulator<Real>;
     if (values.size() == 0) {
         return false;
     }
+    const auto widened
+        = values.template cast<typename NormWideScalar<typename Array::Scalar>::type>();
     if (p == 1) {
-        result = values.abs().sum();
+        result = static_cast<Real>(widened.abs().sum());
         return true;
     }
     if (std::isinf(p)) {
@@ -212,12 +237,12 @@ fastVectorNorm(const Array& values, double p, typename Array::RealScalar& result
                          : values.abs().template minCoeff<Eigen::PropagateNaN>();
         return true;
     }
-    const Real lowest = std::numeric_limits<Real>::min() * static_cast<Real>(9007199254740992.0);
-    Real sum;
+    const Wide lowest = std::numeric_limits<Wide>::min() * static_cast<Wide>(9007199254740992.0);
+    Wide sum;
     if (p == 2) {
-        sum = values.abs2().sum();
+        sum = widened.abs2().sum();
         if (std::isfinite(sum) && sum >= lowest) {
-            result = std::sqrt(sum);
+            result = static_cast<Real>(std::sqrt(sum));
             return true;
         }
         return false;
@@ -225,10 +250,10 @@ fastVectorNorm(const Array& values, double p, typename Array::RealScalar& result
     if (p <= 0) {
         return false;
     }
-    Real exponent = static_cast<Real>(p);
-    sum = values.abs().pow(exponent).sum();
+    Wide exponent = static_cast<Wide>(p);
+    sum = widened.abs().pow(exponent).sum();
     if (std::isfinite(sum) && sum >= lowest) {
-        result = std::pow(sum, Real(1) / exponent);
+        result = static_cast<Real>(std::pow(sum, Wide(1) / exponent));
         return std::isfinite(result);
     }
     return false;
@@ -278,8 +303,12 @@ NormP2Matrix(const ArrayOf& arrayIn)
             return std::numeric_limits<T>::infinity();
         }
     } else {
-        Eigen::JacobiSVD<Eigen::Matrix<T, Eigen::Dynamic, Eigen::Dynamic>> svd(matArrayIn);
-        res = svd.singularValues()(0, 0);
+        // single data are decomposed in double: the single Jacobi iterations leave an error of
+        // several 1e-7 (and up to 1e-5 for complex data) on the largest singular value.
+        using Wide = typename NormWideScalar<T>::type;
+        Eigen::JacobiSVD<Eigen::Matrix<Wide, Eigen::Dynamic, Eigen::Dynamic>> svd(
+            matArrayIn.template cast<Wide>());
+        res = static_cast<T>(svd.singularValues()(0, 0));
         if (std::isnan(res) && !matArrayIn.hasNaN()) {
             res = std::numeric_limits<T>::infinity();
         }
@@ -294,15 +323,26 @@ NormP2ComplexMatrix(const ArrayOf& arrayIn)
     std::complex<T>* arrayInz = TypeTraits::asComplex<T>((T*)arrayIn.dataPointer());
     Eigen::Map<Eigen::Matrix<std::complex<T>, Eigen::Dynamic, Eigen::Dynamic>> matArrayIn(
         arrayInz, (Eigen::Index)arrayIn.rows(), (Eigen::Index)arrayIn.columns());
-    Eigen::JacobiSVD<Eigen::Matrix<std::complex<T>, Eigen::Dynamic, Eigen::Dynamic>> svd(
-        matArrayIn);
-    T res = svd.singularValues()(0, 0);
+    using Wide = typename NormWideScalar<std::complex<T>>::type;
+    Eigen::JacobiSVD<Eigen::Matrix<Wide, Eigen::Dynamic, Eigen::Dynamic>> svd(
+        matArrayIn.template cast<Wide>());
+    T res = static_cast<T>(svd.singularValues()(0, 0));
     if (std::isnan(res)) {
         if (!matArrayIn.allFinite() && !matArrayIn.hasNaN()) {
             res = std::numeric_limits<T>::infinity();
         }
     }
     return res;
+}
+//=============================================================================
+// 1-norm of a vector expression (sum of the magnitudes), accumulated in double for single data.
+template <class Derived>
+static typename Derived::RealScalar
+wideL1Norm(const Eigen::MatrixBase<Derived>& values)
+{
+    using Wide = typename NormWideScalar<typename Derived::Scalar>::type;
+    return static_cast<typename Derived::RealScalar>(
+        values.template cast<Wide>().template lpNorm<1>());
 }
 //=============================================================================
 template <class T>
@@ -313,12 +353,12 @@ NormP1ComplexMatrix(const ArrayOf& arrayIn)
     Eigen::Map<Eigen::Matrix<std::complex<T>, Eigen::Dynamic, Eigen::Dynamic>> matArrayIn(
         arrayInz, (Eigen::Index)arrayIn.rows(), (Eigen::Index)arrayIn.columns());
     if (arrayIn.isScalar() || arrayIn.isVector()) {
-        T res = matArrayIn.template lpNorm<1>();
+        T res = wideL1Norm(matArrayIn);
         return res;
     }
     T maxValue = 0.0;
     for (Eigen::Index i = 0; i < matArrayIn.cols(); ++i) {
-        T cn = matArrayIn.col(i).template lpNorm<1>();
+        T cn = wideL1Norm(matArrayIn.col(i));
         if (std::isnan(cn)) {
             return cn;
         }
@@ -336,12 +376,12 @@ NormP1Matrix(const ArrayOf& arrayIn)
     Eigen::Map<Eigen::Matrix<T, Eigen::Dynamic, Eigen::Dynamic>> matArrayIn(
         (T*)arrayIn.dataPointer(), (Eigen::Index)arrayIn.rows(), (Eigen::Index)arrayIn.columns());
     if (arrayIn.isScalar() || arrayIn.isVector()) {
-        T res = matArrayIn.template lpNorm<1>();
+        T res = wideL1Norm(matArrayIn);
         return res;
     }
     T maxValue = 0.0;
     for (Eigen::Index i = 0; i < matArrayIn.cols(); ++i) {
-        T cn = matArrayIn.col(i).template lpNorm<1>();
+        T cn = wideL1Norm(matArrayIn.col(i));
         if (std::isnan(cn)) {
             return cn;
         }
@@ -366,7 +406,7 @@ NormPInfComplexMatrix(const ArrayOf& arrayIn)
     if (!matArrayIn.hasNaN()) {
         if (matArrayIn.allFinite()) {
             for (int i = 0; i < matArrayIn.rows(); ++i) {
-                T cn = matArrayIn.row(i).template lpNorm<1>();
+                T cn = wideL1Norm(matArrayIn.row(i));
                 if (cn > maxValue) {
                     maxValue = cn;
                 }
@@ -393,7 +433,7 @@ NormPInfMatrix(const ArrayOf& arrayIn)
     if (!matArrayIn.hasNaN()) {
         if (matArrayIn.allFinite()) {
             for (int i = 0; i < matArrayIn.rows(); ++i) {
-                T cn = matArrayIn.row(i).template lpNorm<1>();
+                T cn = wideL1Norm(matArrayIn.row(i));
                 if (cn > maxValue) {
                     maxValue = cn;
                 }

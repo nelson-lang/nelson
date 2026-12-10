@@ -37,8 +37,8 @@ function Y = factorial(X)
     end
     return
   end
-  % cumulative product in the working precision (single stays single all along,
-  % so single results match a single-precision running product)
+  % cumulative product in the working precision (single stays single, the running product
+  % accumulates in double and each term is rounded once)
   if isa(X, 'single')
     t = [1, cumprod(single(1:34))];
     maxValue = 34;
