@@ -22,18 +22,33 @@
 //=============================================================================
 namespace Nelson {
 //=============================================================================
+// single data accumulate in double: the single sum of a long diagonal drifts from the exact one
+template <class T> struct TraceAccumulator
+{
+    using type = T;
+};
+template <> struct TraceAccumulator<single>
+{
+    using type = double;
+};
+template <> struct TraceAccumulator<singlecomplex>
+{
+    using type = doublecomplex;
+};
+//=============================================================================
 template <class T>
 static T
 sparseTrace(const ArrayOf& A)
 {
+    using Acc = typename TraceAccumulator<T>::type;
     using SparseMatrix = Eigen::SparseMatrix<T, 0, signedIndexType>;
     const auto* matrix = static_cast<const SparseMatrix*>(A.sparseDataPointer());
     signedIndexType n = static_cast<signedIndexType>(std::min(A.rows(), A.columns()));
-    T value(0);
+    Acc value(0);
     for (signedIndexType k = 0; k < n; ++k) {
         value += matrix->coeff(k, k);
     }
-    return value;
+    return static_cast<T>(value);
 }
 //=============================================================================
 ArrayOf
@@ -88,12 +103,13 @@ TraceMatrix(const ArrayOf& A)
     if (A.dataClass() == NLS_SINGLE) {
         Eigen::Map<Eigen::MatrixXf> matA(
             (single*)A.dataPointer(), (Eigen::Index)A.rows(), (Eigen::Index)A.columns());
-        return ArrayOf::singleScalar(matA.trace());
+        return ArrayOf::singleScalar(
+            static_cast<single>(matA.diagonal().template cast<double>().sum()));
     } // NLS_SCOMPLEX
     auto* Az = TypeTraits::asComplex<single>((single*)A.dataPointer());
     Eigen::Map<Eigen::MatrixXcf> matA(Az, (Eigen::Index)A.rows(), (Eigen::Index)A.columns());
-    singlecomplex res = matA.trace();
-    return ArrayOf::singleComplexScalar(res.real(), res.imag());
+    doublecomplex res = matA.diagonal().template cast<doublecomplex>().sum();
+    return ArrayOf::singleComplexScalar((single)res.real(), (single)res.imag());
 }
 //=============================================================================
 } // namespace Nelson

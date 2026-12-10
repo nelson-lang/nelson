@@ -9,6 +9,7 @@
 //=============================================================================
 #pragma once
 //=============================================================================
+#include <type_traits>
 #include <cstring>
 #include <vector>
 #include "ArrayOf.hpp"
@@ -52,6 +53,9 @@ ArrayOf
 applyTrapz(const ArrayOf& y, const ArrayOf& xArg, bool hasX, indexType opdim, NelsonType cls,
     bool cumulative)
 {
+    // single data accumulate in double and are rounded once: a serial single accumulation of
+    // 1e7 points near 1000 was off by 2%.
+    using Acc = typename std::conditional<std::is_same<T, single>::value, double, T>::type;
     Dimensions dims = y.dimensions();
     indexType nd = dims.length();
     indexType n = (opdim < nd) ? dims[opdim] : 1;
@@ -62,7 +66,7 @@ applyTrapz(const ArrayOf& y, const ArrayOf& xArg, bool hasX, indexType opdim, Ne
         stride *= dims[i];
     }
     indexType numLines = (n == 0) ? 0 : total / n;
-    std::vector<T> dx;
+    std::vector<Acc> dx;
     if (hasX && n >= 2) {
         if (xArg.elementCount() != n) {
             Error(L"Nelson:linear_algebra:trapzLengthMismatch",
@@ -71,7 +75,7 @@ applyTrapz(const ArrayOf& y, const ArrayOf& xArg, bool hasX, indexType opdim, Ne
         const T* xp = (const T*)xArg.dataPointer();
         dx.resize(n - 1);
         for (indexType k = 0; k < n - 1; ++k) {
-            dx[k] = xp[k + 1] - xp[k];
+            dx[k] = (Acc)xp[k + 1] - (Acc)xp[k];
         }
     }
     if (!cumulative) {
@@ -85,12 +89,13 @@ applyTrapz(const ArrayOf& y, const ArrayOf& xArg, bool hasX, indexType opdim, Ne
         if (n >= 2) {
             for (indexType line = 0; line < numLines; ++line) {
                 indexType base = (line / stride) * (stride * n) + (line % stride);
-                T acc = (T)0;
+                Acc acc = (Acc)0;
                 for (indexType k = 0; k < n - 1; ++k) {
-                    T h = dx.empty() ? (T)1 : dx[k];
-                    acc += (src[base + k * stride] + src[base + (k + 1) * stride]) * (T)0.5 * h;
+                    Acc h = dx.empty() ? (Acc)1 : dx[k];
+                    acc += ((Acc)src[base + k * stride] + (Acc)src[base + (k + 1) * stride])
+                        * (Acc)0.5 * h;
                 }
-                out[line] = acc;
+                out[line] = (T)acc;
             }
         }
         return ArrayOf(cls, od, out);
@@ -100,11 +105,12 @@ applyTrapz(const ArrayOf& y, const ArrayOf& xArg, bool hasX, indexType opdim, Ne
     if (n >= 2) {
         for (indexType line = 0; line < numLines; ++line) {
             indexType base = (line / stride) * (stride * n) + (line % stride);
-            T run = (T)0;
+            Acc run = (Acc)0;
             for (indexType k = 0; k < n - 1; ++k) {
-                T h = dx.empty() ? (T)1 : dx[k];
-                run += (src[base + k * stride] + src[base + (k + 1) * stride]) * (T)0.5 * h;
-                out[base + (k + 1) * stride] = run;
+                Acc h = dx.empty() ? (Acc)1 : dx[k];
+                run += ((Acc)src[base + k * stride] + (Acc)src[base + (k + 1) * stride]) * (Acc)0.5
+                    * h;
+                out[base + (k + 1) * stride] = (T)run;
             }
         }
     }
