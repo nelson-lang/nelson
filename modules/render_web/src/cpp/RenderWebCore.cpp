@@ -83,6 +83,12 @@ namespace {
             hashValue(hash, control.bold);
             hashValue(hash, control.italic);
             hashValue(hash, control.enabled);
+            hashValue(hash, control.inactive);
+            for (double inset : control.clipInset) {
+                hashValue(hash, inset);
+            }
+            hashValue(hash, control.iconWidth);
+            hashValue(hash, control.iconHeight);
             hashString(hash, control.horizontalAlignment);
             hashString(hash, control.verticalAlignment);
             hashString(hash, control.extraJson);

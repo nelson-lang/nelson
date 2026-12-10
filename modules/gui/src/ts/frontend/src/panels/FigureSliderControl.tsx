@@ -7,9 +7,57 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-import { useEffect, useState, type CSSProperties } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type InputHTMLAttributes,
+  type RefObject,
+} from 'react';
 import type { UIControl } from '../rpc/types';
 import { controlToSvg } from './figureSvg';
+import { flushValueChanging, valueChanging } from './uiValueChanging';
+//=============================================================================
+type ActionHandler = (control: UIControl, value: number, text: string) => void;
+//=============================================================================
+// The native change event of a range input comes when the user lets the thumb go (or
+// presses a key): the value is settled then; the input events before are the live value.
+function useSettledValue(ref: RefObject<HTMLInputElement>, settle: (value: number) => void): void {
+  const latest = useRef(settle);
+  latest.current = settle;
+  useEffect(() => {
+    const input = ref.current;
+    if (!input) return undefined;
+    const onChange = () => latest.current(Number(input.value));
+    input.addEventListener('change', onChange);
+    return () => input.removeEventListener('change', onChange);
+  }, [ref]);
+}
+//=============================================================================
+// A slider drawn by the browser: Callback (ValueChangedFcn) when the thumb is let go.
+export function FigureRangeInput({
+  control: c,
+  onAction,
+  ...rest
+}: {
+  control: UIControl;
+  onAction: ActionHandler;
+} & InputHTMLAttributes<HTMLInputElement>): JSX.Element {
+  const ref = useRef<HTMLInputElement>(null);
+  useSettledValue(ref, (next) => {
+    flushValueChanging(c.handle);
+    onAction(c, next, c.text);
+  });
+  return (
+    <input
+      {...rest}
+      ref={ref}
+      type="range"
+      onChange={(event) => valueChanging(c, Number(event.target.value), onAction)}
+    />
+  );
+}
 //=============================================================================
 export function FigureSliderControl({
   control: c,
@@ -18,11 +66,16 @@ export function FigureSliderControl({
 }: {
   control: UIControl;
   box: CSSProperties;
-  onAction: (control: UIControl, value: number, text: string) => void;
+  onAction: ActionHandler;
 }): JSX.Element {
   const vertical = c.data?.vertical ?? false;
   const [value, setValue] = useState(c.value);
   useEffect(() => setValue(c.value), [c.value]);
+  const ref = useRef<HTMLInputElement>(null);
+  useSettledValue(ref, (next) => {
+    flushValueChanging(c.handle);
+    onAction(c, next, c.text);
+  });
   return (
     <div className="figure-uicontrol" style={{ ...box, background: undefined }}>
       <svg
@@ -30,9 +83,11 @@ export function FigureSliderControl({
         height={c.h}
         viewBox={`0 0 ${c.w} ${c.h}`}
         style={{ position: 'absolute', overflow: 'visible', pointerEvents: 'none' }}
-        dangerouslySetInnerHTML={{ __html: controlToSvg({ ...c, x: 0, y: 0 }) }}
+        // the thumb follows the pointer before the engine takes the value
+        dangerouslySetInnerHTML={{ __html: controlToSvg({ ...c, value, x: 0, y: 0 }) }}
       />
       <input
+        ref={ref}
         type="range"
         title={c.tooltip || undefined}
         aria-label={c.tooltip || 'Slider'}
@@ -57,7 +112,7 @@ export function FigureSliderControl({
         onChange={(event) => {
           const next = Number(event.target.value);
           setValue(next);
-          onAction(c, next, c.text);
+          valueChanging(c, next, onAction);
         }}
       />
     </div>

@@ -52,6 +52,8 @@
       <b>c = uicontrol(parent, propertyName, propertyValue)</b> crée un contrôle d&apos;interface utilisateur dans le conteneur parent spécifié, permettant de définir ses propriétés à l&apos;aide d&apos;un ou plusieurs arguments nom-valeur.</p>
     <p>
       <b>uicontrol(c)</b> met le focus sur un contrôle d&apos;interface utilisateur précédemment défini, le plaçant au premier plan pour l&apos;interaction utilisateur.</p>
+    <p>Le <b>Callback</b> d'un curseur s'execute quand l'utilisateur relache le curseur, ou appuie sur une fleche ou une touche de page, pas pendant le glissement.</p>
+    <p>La touche Tab parcourt les controles d'une figure dans l'ordre inverse de ses <b>Children</b> (le premier cree en premier), les controles d'un conteneur apres lui. Un controle dont <b>Enable</b> vaut 'off' ou 'inactive' est saute, et une action qui l'atteint apres le changement est ignoree ; un appui lance toujours son <b>ButtonDownFcn</b>.</p>
     <p />
     <p>Voir <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.uicontrol.properties">proprietes de uicontrol</link> pour la liste complète des propriétés.</p>
   </description>

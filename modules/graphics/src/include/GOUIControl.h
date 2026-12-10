@@ -58,6 +58,11 @@ public:
     // Stores the new Value/String, then runs the Callback like the Qt widget signal does.
     void
     applyWebAction(double value, const std::string& text);
+    // A press on the control in the page: button 1 (left) or 3 (right). A right press, or
+    // a left press while Enable is 'off' or 'inactive', runs ButtonDownFcn. Returns true
+    // when the press reached ButtonDownFcn.
+    bool
+    webButtonDown(int button);
     //=============================================================================
     void
     buildWidget(GOFigureHost* f);

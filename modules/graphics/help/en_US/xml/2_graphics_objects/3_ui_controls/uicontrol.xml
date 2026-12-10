@@ -46,6 +46,8 @@
       <b>c = uicontrol(parent, propertyName, propertyValue)</b> creates a user interface control within the specified parent container, allowing you to define its properties using one or more name-value pair arguments.</p>
     <p>
       <b>uicontrol(c)</b> sets the focus to a previously defined user interface control, bringing it to the forefront for user interaction.</p>
+    <p>The <b>Callback</b> of a slider runs when the user lets the thumb go, or presses an arrow or page key, not while the thumb moves.</p>
+    <p>The Tab key goes through the controls of a figure in the reverse order of its <b>Children</b> (the first created first), the controls of a container after it. A control with <b>Enable</b> 'off' or 'inactive' is left out, and an action that reaches it after the change is ignored; a press still runs its <b>ButtonDownFcn</b>.</p>
     <p />
     <p>See <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.uicontrol.properties">uicontrol properties</link> for the complete property list.</p></description>
   <used_function />

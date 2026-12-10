@@ -27,6 +27,7 @@
   </param_output>
   <description>
     <p><b>spn = uispinner</b> creates a numeric spinner. Properties: <b>Value</b>, <b>Step</b>, <b>Limits</b>, <b>LowerLimitInclusive</b>/<b>UpperLimitInclusive</b>, <b>RoundFractionalValues</b>, <b>ValueDisplayFormat</b>, <b>AllowEmpty</b>, <b>Editable</b>, <b>ValueChangedFcn</b>, <b>ValueChangingFcn</b>.</p>
+    <p>While the user types a number or holds an arrow, <b>ValueChangingFcn</b> runs with that number in the <b>Value</b> field of its event data; <b>Value</b> changes, and <b>ValueChangedFcn</b> runs, when the entry is confirmed (Enter or leaving the field).</p>
     <p>A value typed in the spinner is checked before it is kept: it must be a number (NaN is refused) within <b>Limits</b>, a bound being excluded when <b>LowerLimitInclusive</b> or <b>UpperLimitInclusive</b> is 'off'; it is rounded when <b>RoundFractionalValues</b> is 'on', and an empty entry is kept only when <b>AllowEmpty</b> is 'on'. A refused entry is not moved to the nearest limit: <b>Value</b> keeps its previous value and <b>ValueChangedFcn</b> does not run.</p>
   </description>
   <used_function />

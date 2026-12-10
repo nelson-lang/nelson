@@ -29,7 +29,7 @@
       </tr>
       <tr>
         <td><b>ButtonDownFcn</b></td>
-        <td>runs when the object receives a mouse-button event.</td>
+        <td>runs on a right press on the control, or on a left press while Enable is 'off' or 'inactive' (a left press on an enabled control runs Callback instead). Event data: MouseData with Source and EventName 'ButtonDown'.</td>
         <td>Type: callback value. Supported values: [], function handle, character vector, string scalar, or callback cell array.</td>
       </tr>
       <tr>

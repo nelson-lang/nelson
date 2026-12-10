@@ -27,6 +27,7 @@
   </param_output>
   <description>
     <p><b>sld = uislider</b> creates a slider; <b>uislider(parent, 'range')</b> creates a range slider whose <b>Value</b> is a two-element vector. Properties: <b>Value</b>, <b>Limits</b>, <b>Orientation</b>, <b>MajorTicks</b>/<b>MinorTicks</b>/<b>MajorTickLabels</b> with auto/manual modes, <b>Step</b>/<b>StepMode</b>, <b>ValueChangedFcn</b>, <b>ValueChangingFcn</b>.</p>
+    <p>While the user drags the thumb, <b>ValueChangingFcn</b> runs with the value under the pointer in the <b>Value</b> field of its event data, <b>Value</b> of the slider being unchanged; when the thumb is let go, <b>Value</b> takes the new value and <b>ValueChangedFcn</b> runs.</p>
   </description>
   <used_function />
   <bibliography />

@@ -32,7 +32,10 @@
   </param_output>
   <description>
     <p><b>uimenu</b> creates a menu in a figure menu bar, a submenu, or an item in a context menu depending on the parent.</p>
-    <p>The <b>Text</b> property controls the displayed label. Ampersand characters are preserved so the native toolkit can expose keyboard mnemonics.</p>
+    <p>The <b>Text</b> property controls the displayed label. An ampersand marks the mnemonic letter and is not shown; two ampersands show one.</p>
+    <p><b>Label</b> and <b>Callback</b>, the older names of <b>Text</b> and <b>MenuSelectedFcn</b>, are accepted as hidden properties.</p>
+    <p>In a figure window, Ctrl (Cmd on macOS) with the <b>Accelerator</b> key runs an enabled item of the menu bar; the key is shown at the right of the item.</p>
+    <p>With <b>MenuBar</b> 'figure', the menu bar of a figure that has menus of its own starts with the default menus File, Edit, View, Insert and Tools, which run the actions of the figure window (save, export, print, undo, copy the figure, the plot details bar, the labels and annotations, the modes). With <b>MenuBar</b> 'none', only the menus of the figure show.</p>
     <p>The <b>Position</b> property orders sibling menu objects. The <b>Children</b> property lists menu children in the graphics object hierarchy.</p>
     <p>See <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.uimenu.properties">uimenu properties</link> for the complete property list.</p>
   </description>

@@ -16,6 +16,7 @@
 #include "GOStringVectorProperty.hpp"
 #include "GOHelpers.hpp"
 #include "GOCallbackProperty.hpp"
+#include "GOFigureMouseEvents.hpp"
 #include "RenderWeb.hpp"
 #include "GOUIWebChildren.hpp"
 #include "UnitsConversionHelpers.hpp"
@@ -88,6 +89,10 @@ GOUIControl::describeForWeb(RenderWeb& renderer, const std::vector<double>& posi
     control.italic = !stringCheck(GO_FONT_ANGLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_NORMAL_STR);
     control.horizontalAlignment
         = wstring_to_utf8(findStringProperty(GO_HORIZONTAL_ALIGNMENT_PROPERTY_NAME_STR));
+    // the text of a 'text' control sits at the top
+    if (control.style == "text") {
+        control.verticalAlignment = "top";
+    }
     control.background
         = cssColor(findVectorDoubleProperty(GO_BACKGROUND_COLOR_PROPERTY_NAME_STR), "");
     control.foreground
@@ -167,6 +172,29 @@ GOUIControl::applyWebAction(double value, const std::string& text)
         // Evaluator::processCliCallbacks, the same path adv-cli uses.
         goCallback->pushEvent(this, L"ActionData", L"Action");
     }
+}
+//=============================================================================
+bool
+GOUIControl::webButtonDown(int button)
+{
+    const bool left = button == 1;
+    // a left press on an enabled control is a click: it runs Callback, not ButtonDownFcn
+    if (left && stringCheck(GO_ENABLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR)) {
+        return false;
+    }
+    setFigureSelectionType(
+        getParentFigure(), left ? GO_PROPERTY_VALUE_NORMAL_STR : GO_PROPERTY_VALUE_ALT_STR);
+    int64 thisHandle = findGraphicsObjectHandle(this);
+    if (thisHandle != -1) {
+        setCurrentObject(thisHandle);
+    }
+    auto* callback = dynamic_cast<GOCallbackProperty*>(
+        findProperty(GO_BUTTON_DOWN_FCN_PROPERTY_NAME_STR, false));
+    if (callback == nullptr || callback->get().isEmpty()) {
+        return false;
+    }
+    callback->pushEvent(this, L"MouseData", L"ButtonDown");
+    return true;
 }
 //=============================================================================
 void

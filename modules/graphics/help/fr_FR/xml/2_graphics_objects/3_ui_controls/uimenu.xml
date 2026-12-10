@@ -32,7 +32,10 @@
   </param_output>
   <description>
     <p><b>uimenu</b> crée un menu dans la barre de menus d'une figure, un sous-menu ou une entrée de menu contextuel selon le parent.</p>
-    <p>La propriété <b>Text</b> contrôle le libellé affiché. Les caractères esperluette sont conservés afin que la boîte a outils native expose les mnémoniques clavier.</p>
+    <p>La propriété <b>Text</b> contrôle le libellé affiché. Une esperluette marque la lettre mnemonique et n'est pas affichee ; deux esperluettes en affichent une.</p>
+    <p><b>Label</b> et <b>Callback</b>, anciens noms de <b>Text</b> et <b>MenuSelectedFcn</b>, sont acceptes comme proprietes cachees.</p>
+    <p>Dans une fenetre de figure, Ctrl (Cmd sous macOS) avec la touche <b>Accelerator</b> lance une entree active de la barre de menus ; la touche est affichee a droite de l'entree.</p>
+    <p>Avec <b>MenuBar</b> 'figure', la barre de menus d'une figure qui a ses propres menus commence par les menus par defaut File, Edit, View, Insert et Tools, qui lancent les actions de la fenetre de figure (enregistrer, exporter, imprimer, annuler, copier la figure, la barre de details, les libelles et annotations, les modes). Avec <b>MenuBar</b> 'none', seuls les menus de la figure apparaissent.</p>
     <p>La propriété <b>Position</b> ordonne les menus freres. La propriété <b>Children</b> liste les enfants dans la hiérarchie graphique.</p>
     <p>Voir <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.uimenu.properties">proprietes de uimenu</link> pour la liste complète des propriétés.</p>
   </description>

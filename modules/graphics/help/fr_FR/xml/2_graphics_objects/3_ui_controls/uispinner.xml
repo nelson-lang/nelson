@@ -27,6 +27,7 @@
   </param_output>
   <description>
     <p><b>spn = uispinner</b> crée un compteur numérique. Propriétés : <b>Value</b>, <b>Step</b>, <b>Limits</b>, <b>LowerLimitInclusive</b>/<b>UpperLimitInclusive</b>, <b>RoundFractionalValues</b>, <b>ValueDisplayFormat</b>, <b>AllowEmpty</b>, <b>Editable</b>, <b>ValueChangedFcn</b>, <b>ValueChangingFcn</b>.</p>
+    <p>Pendant que l'utilisateur tape un nombre ou maintient une fleche, <b>ValueChangingFcn</b> s'execute avec ce nombre dans le champ <b>Value</b> de ses donnees d'evenement ; <b>Value</b> change, et <b>ValueChangedFcn</b> s'execute, quand la saisie est validee (Entree ou sortie du champ).</p>
     <p>Une valeur saisie dans le compteur est verifiee avant d'etre gardee: ce doit etre un nombre (NaN est refuse) dans <b>Limits</b>, une borne etant exclue quand <b>LowerLimitInclusive</b> ou <b>UpperLimitInclusive</b> vaut 'off'; elle est arrondie quand <b>RoundFractionalValues</b> vaut 'on', et une saisie vide n'est gardee que si <b>AllowEmpty</b> vaut 'on'. Une saisie refusee n'est pas ramenee a la limite la plus proche: <b>Value</b> garde sa valeur precedente et <b>ValueChangedFcn</b> ne s'execute pas.</p>
   </description>
   <used_function />

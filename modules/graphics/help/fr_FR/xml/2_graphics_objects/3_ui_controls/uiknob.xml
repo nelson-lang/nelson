@@ -27,6 +27,7 @@
   </param_output>
   <description>
     <p><b>kb = uiknob</b> crée un bouton rotatif continu (<b>Value</b>/<b>Limits</b>/graduations/<b>ValueChangingFcn</b>) ; <b>uiknob(parent, 'discrete')</b> crée un bouton rotatif discret basé sur <b>Items</b>/<b>ItemsData</b>/<b>ValueIndex</b>.</p>
+    <p>Pendant que l'utilisateur tourne le bouton, <b>ValueChangingFcn</b> s'execute avec la valeur sous le pointeur dans le champ <b>Value</b> de ses donnees d'evenement, sans changer <b>Value</b> du bouton ; au relachement, <b>Value</b> prend la nouvelle valeur et <b>ValueChangedFcn</b> s'execute.</p>
   </description>
   <used_function />
   <bibliography />
