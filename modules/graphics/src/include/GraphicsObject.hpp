@@ -106,6 +106,9 @@ public:
     void
     registerProperty(GOGenericProperty* prop, const std::wstring& name, bool writable = true,
         bool visible = true);
+    // Takes a property a base class registered away from a derived type that has none.
+    void
+    unregisterProperty(const std::wstring& name);
     void
     sortProperties();
     GOGenericProperty*

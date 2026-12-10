@@ -23,13 +23,7 @@ function stemRefresh(h)
   if ~isgraphics(renderer) || ~isgraphics(markerLine)
     return
   end
-  stemLine = [];
-  children = renderer.Children;
-  for k = 1:numel(children)
-    if ~isequal(children(k), markerLine)
-      stemLine = children(k);
-    end
-  end
+  [stemLine, brushLines] = rendererLines(renderer, markerLine);
   color = h.Color;
   X = h.XData;
   Y = h.YData;
@@ -46,6 +40,49 @@ function stemRefresh(h)
   stemY = reshape([h.BaseValue * ones(1, n); Y(:).'; NaN(1, n)], [], 1);
   set(stemLine, 'XData', stemX, 'YData', stemY, 'Color', color, ...
     'LineStyle', h.LineStyle, 'LineWidth', h.LineWidth);
+  if ~isempty(brushLines)
+    delete(brushLines);
+  end
+  drawBrushedStems(h, renderer);
+end
+%=============================================================================
+function [stemLine, brushLines] = rendererLines(renderer, markerLine)
+  % the stem line, and the lines drawn over the brushed stems
+  stemLine = [];
+  children = renderer.Children;
+  brushed = arrayfun(@(child) startsWith(child.Tag, 'Brushed'), children);
+  brushLines = children(brushed);
+  others = children(~brushed & ~arrayfun(@(child) isequal(child, markerLine), children));
+  if ~isempty(others)
+    stemLine = others(end);
+  end
+end
+%=============================================================================
+function drawBrushedStems(h, renderer)
+  % a brushed stem is drawn over in a wide opaque stroke of the brush color, its
+  % marker filled with that color
+  brushData = h.BrushData;
+  X = h.XData;
+  Y = h.YData;
+  brushed = false(size(X));
+  n = min(numel(brushData), numel(X));
+  brushed(1:n) = brushData(1:n) ~= 0;
+  if ~any(brushed)
+    return
+  end
+  color = get(h, 'BrushColor');
+  Xb = X(brushed);
+  Yb = Y(brushed);
+  count = numel(Xb);
+  stemX = reshape([Xb(:).'; Xb(:).'; NaN(1, count)], [], 1);
+  stemY = reshape([h.BaseValue * ones(1, count); Yb(:).'; NaN(1, count)], [], 1);
+  __line__('Parent', renderer, 'XData', stemX, 'YData', stemY, 'Color', color, ...
+    'LineWidth', 4, 'Tag', 'BrushedStems');
+  if ~strcmp(h.Marker, 'none')
+    __line__('Parent', renderer, 'XData', Xb, 'YData', Yb, 'LineStyle', 'none', ...
+      'Marker', h.Marker, 'MarkerSize', h.MarkerSize, 'LineWidth', h.LineWidth, ...
+      'MarkerEdgeColor', color, 'MarkerFaceColor', color, 'Tag', 'BrushedMarkers');
+  end
 end
 %=============================================================================
 function value = resolvedMarkerColor(value, color)

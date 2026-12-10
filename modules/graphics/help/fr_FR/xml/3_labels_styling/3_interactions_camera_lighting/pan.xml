@@ -9,12 +9,13 @@
     <syntax_item>pan option</syntax_item>
     <syntax_item>pan(fig, ...)</syntax_item>
     <syntax_item>pan(ax, ...)</syntax_item>
+    <syntax_item>p = pan(fig)</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
       <param_name>option</param_name>
       <param_description
-      >Chaîne de caractères : &apos;on&apos;, &apos;off&apos;, &apos;out&apos;, &apos;xon&apos;, &apos;yon&apos; ou &apos;toggle&apos;.</param_description>
+      >Chaîne de caractères : &apos;on&apos;, &apos;off&apos;, &apos;toggle&apos;, &apos;xon&apos; ou &apos;yon&apos;.</param_description>
     </param_input_item>
     <param_input_item>
       <param_name>fig</param_name>
@@ -26,6 +27,17 @@
       >Valeur scalaire d&apos;objet graphique : conteneur parent, spécifié comme axes.</param_description>
     </param_input_item>
   </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>p</param_name>
+      <param_description
+      >objet mode deplacement. Il designe la figure cible par sa propriete <b>FigureHandle</b> et expose <b
+      >Enable</b>, <b>Motion</b>, <b>ButtonDownFilter</b>, <b>ActionPreCallback</b>, <b
+      >ActionPostCallback</b>, <b>ContextMenu</b> et <b
+      >UseLegacyExplorationModes</b>. Modifier <b>Enable</b> active ou desactive le mode. Appelez <b
+      >p.setAxes3DPanAndZoomStyle(ax, style)</b> pour memoriser le style de deplacement et de zoom 3-D (&apos;limits&apos; ou &apos;camera&apos;) sur un axes.</param_description>
+    </param_output_item>
+  </param_output>
   <description>
     <p
     >Utilisez le mode déplacement (pan) pour ajuster dynamiquement les limites des axes lors de l&apos;exploration interactive des données.</p>
@@ -46,15 +58,15 @@
     <p>
       <b>
         &apos;toggle&apos;
-      </b> : Bascule le mode déplacement. Si le mode est désactivé, &apos;toggle&apos; revient à la dernière option utilisée parmi &apos;on&apos;, &apos;xon&apos; ou &apos;yon&apos;. Ce comportement est identique à l&apos;appel de pan sans argument.</p>
+      </b> : Bascule le mode déplacement. Si le mode est désactivé, &apos;toggle&apos; le reactive avec la direction fixee par le dernier &apos;xon&apos; ou &apos;yon&apos; (propriete <b>Motion</b>). Ce comportement equivaut a l&apos;appel de pan sans argument ou avec seulement une figure ou un axes.</p>
     <p>
       <b>
         &apos;xon&apos;
-      </b> : Active le mode déplacement uniquement sur l&apos;axe x.</p>
+      </b> : Active le mode deplacement sur la seule dimension x (Motion &apos;horizontal&apos;). La direction reste apres la desactivation du mode.</p>
     <p>
       <b>
         &apos;yon&apos;
-      </b> : Active le mode déplacement uniquement sur l&apos;axe y.</p>
+      </b> : Active le mode deplacement sur la seule dimension y (Motion &apos;vertical&apos;).</p>
     <p>
       <b>
         &apos;on&apos;
@@ -63,6 +75,22 @@
       <b>
         &apos;off&apos;
       </b> : Désactive le mode déplacement. Certaines interactions par défaut peuvent persister quel que soit le mode d&apos;interaction.</p>
+    <p />
+    <p
+    >Un seul mode d&apos;exploration est actif dans une figure : activer le deplacement desactive zoom, rotate3d, datacursormode et brush.</p>
+    <p>
+      <b>p = pan(fig)</b> renvoie l&apos;objet mode deplacement de la figure sans changer le mode.</p>
+    <p
+    >Pour chaque axes, l&apos;objet mode offre aussi <b>setAllowAxesPan(p, ax, flag)</b> (1 autorise, 0 interdit le deplacement des axes ax), <b>isAllowAxesPan(p, ax)</b> (colonne logique, une ligne par axes), <b>setAxesPanMotion(p, ax, motion)</b> (&apos;horizontal&apos;, &apos;vertical&apos; ou &apos;both&apos; ; tout autre texte donne &apos;both&apos;), <b>getAxesPanMotion(p, ax)</b> (colonne de cellules ; &apos;both&apos; pour un axes sans mouvement propre), <b>setAxesPanConstraint(p, ax, constraint)</b> et <b>getAxesPanConstraint(p, ax)</b> (&apos;x&apos;, &apos;y&apos; ou &apos;unconstrained&apos; : le meme reglage que le mouvement) et <b>getAxes3DPanAndZoomStyle(p, ax)</b>. Le mouvement donne a un axes y remplace la <b>Motion</b> du mode.</p>
+    <p
+    >Dans la fenetre de la figure, un axes interdit n&apos;est pas deplace, et un deplacement horizontal ou vertical ne change que les limites de cette direction.</p>
+    <p
+    >Apres <b>enableLegacyExplorationModes(fig)</b>, <b>UseLegacyExplorationModes</b> reste a &apos;on&apos;.</p>
+    <p
+    >Autour de chaque geste de deplacement dans la fenetre de la figure, <b>ActionPreCallback</b> s&apos;execute a l&apos;appui et <b>ActionPostCallback</b> au relachement, sous la forme <b>callback(fig, event)</b> ou <b>event.Axes</b> est l&apos;axes. Un <b>ButtonDownFilter</b> s&apos;execute d&apos;abord sous la forme <b>tf = filter(obj, [])</b>, <b>obj</b> etant l&apos;objet sous l&apos;appui : s&apos;il renvoie vrai, le mode laisse l&apos;appui a cet objet, dont le <b>ButtonDownFcn</b> s&apos;execute, et le geste ne fait rien. Un tableau de cellules donne des arguments en plus apres les deux premiers.</p>
+    <p
+    >Un clic droit en mode deplacement ouvre le <b>ContextMenu</b> de l&apos;objet mode s&apos;il est defini, a defaut le menu du mode : restaurer la vue et les options de deplacement qui reglent <b>Motion</b>.</p>
+    <p>Sur un ecran tactile, un doigt glisse comme la souris : il deplace la vue en mode deplacement. Un stylet fait de meme, son bouton lateral etant le bouton droit. Deux doigts pincent pour zoomer.</p>
   </description>
   <used_function />
   <bibliography />

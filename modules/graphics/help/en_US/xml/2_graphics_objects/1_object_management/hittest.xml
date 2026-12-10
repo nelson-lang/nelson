@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>hittest</keyword>
+  <short_description>Object under the pointer in a figure.</short_description>
+  <syntax>
+    <syntax_item>h = hittest(fig)</syntax_item>
+    <syntax_item>h = hittest(fig, point)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>fig</param_name>
+      <param_description>a figure.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>point</param_name>
+      <param_description>a real vector [x y]: a point in pixels from the bottom-left corner of the figure.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>h</param_name>
+      <param_description>the graphics object under the pointer, or <b>fig</b> when there is none.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>h = hittest(fig)</b> returns the object a click would hit at the last pointer position seen by <b>fig</b>; <b>h = hittest(fig, point)</b> looks at <b>point</b> instead.</p>
+    <p>The rules of a click apply: an object that is not visible, or whose <b>PickableParts</b> is 'none', lets the objects under it be found; an object whose <b>HitTest</b> is 'off' gives the hit to its nearest ancestor that takes it (a group, then the axes); an object clipped to its axes is not found outside the plot box. A series drawn by a hidden group is returned as the series. When the pointer is inside an axes but over no object, the axes is returned.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure('Visible', 'off', 'Position', [100 100 400 300]);
+ax = axes(f, 'Units', 'pixels', 'Position', [40 40 320 200], 'XLim', [0 10], 'YLim', [0 10]);
+l = line(ax, [0 10], [5 5], 'LineWidth', 3);
+isequal(hittest(f), f)]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/1_object_management/gco">gco</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.figure.properties">figure properties</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

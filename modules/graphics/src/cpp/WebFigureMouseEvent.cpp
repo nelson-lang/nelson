@@ -26,14 +26,24 @@ extern "C"
         if (window == nullptr || window->hostFigure() == nullptr || action == nullptr) {
             return false;
         }
-        std::wstring selectionType
-            = Nelson::resolveSelectionType(button, shiftDown, ctrlDown, doubleClick);
-        bool motion = Nelson::dispatchFigureMouseEvent(
-            window->hostFigure(), Nelson::utf8_to_wstring(action), x, y, selectionType);
+        bool motion = Nelson::dispatchFigureMouseEvent(window->hostFigure(),
+            Nelson::utf8_to_wstring(action), x, y, button, shiftDown, ctrlDown, doubleClick);
         if (listensToMotion != nullptr) {
             *listensToMotion = motion;
         }
         return true;
+    }
+    //=============================================================================
+    NLSGRAPHICS_IMPEXP bool
+    nlsWebGuiFigureScrollEvent(
+        int64_t handle, double x, double y, double verticalCount, double horizontalCount)
+    {
+        Nelson::GOFigureHost* window = Nelson::getFigure(static_cast<Nelson::int64>(handle));
+        if (window == nullptr || window->hostFigure() == nullptr) {
+            return false;
+        }
+        return Nelson::dispatchFigureScrollEvent(
+            window->hostFigure(), x, y, verticalCount, horizontalCount);
     }
     //=============================================================================
 }

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>refreshdata</keyword>
+  <short_description>Evalue les sources de donnees d&apos;objets graphiques et met a jour leurs donnees.</short_description>
+  <syntax>
+    <syntax_item>refreshdata</syntax_item>
+    <syntax_item>refreshdata(h)</syntax_item>
+    <syntax_item>refreshdata(h, workspace)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>h</param_name>
+      <param_description>objets graphiques : les objets qu&apos;ils contiennent sont aussi mis a jour (la figure courante par defaut).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>workspace</param_name>
+      <param_description>&apos;base&apos; (par defaut) ou &apos;caller&apos; : ou les sources sont evaluees.</param_description>
+    </param_input_item>
+  </param_input>
+  <description>
+    <p><b>refreshdata</b> evalue <b>XDataSource</b>, <b>YDataSource</b>, <b>ZDataSource</b>, <b>CDataSource</b>, <b>UDataSource</b>, <b>VDataSource</b>, <b>WDataSource</b>, <b>SizeDataSource</b>, <b>ThetaDataSource</b> et <b>RDataSource</b> des objets qui en ont une, et regle les donnees correspondantes, toutes les donnees d&apos;un objet a la fois.</p>
+    <p>Une source est une expression quelconque. Une erreur lors de son evaluation est levee.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[t = linspace(0, 2 * pi, 50);
+amplitude = 1;
+f = figure();
+h = plot(t, amplitude * sin(t));
+h.YDataSource = 'amplitude * sin(t)';
+amplitude = 2;
+refreshdata(h, 'caller');
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/linkdata">linkdata</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

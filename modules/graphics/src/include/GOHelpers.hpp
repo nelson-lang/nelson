@@ -94,6 +94,27 @@ takeGeneratedLegendLabel(std::set<std::wstring>& used);
 NLSGRAPHICS_IMPEXP bool
 figureFrameAtDeviceResolution(GOFigure* figure);
 //=============================================================================
+// The interactions an axes gives ax.Interactions, in their order: custom is false while
+// the axes keeps its default set (InteractionsMode 'auto'); kinds are 'pan', 'rulerpan',
+// 'zoom', 'regionzoom', 'rotate', 'datatip' and 'edit'.
+struct AxesInteractionSet
+{
+    bool custom = false;
+    std::vector<std::wstring> kinds;
+    std::map<std::wstring, std::wstring> dimensions;
+    bool snapToDataVertex = true;
+    bool
+    has(const std::wstring& kind) const;
+    // the Dimensions of an interaction, 'xyz' when it has none
+    std::wstring
+    dimensionsOf(const std::wstring& kind) const;
+};
+NLSGRAPHICS_IMPEXP AxesInteractionSet
+axesInteractionSet(GraphicsObject* axis);
+// The kinds of an array of interaction objects, empty when the value is none.
+NLSGRAPHICS_IMPEXP std::vector<std::wstring>
+interactionKinds(const ArrayOf& value);
+//=============================================================================
 // True when an axes has its built-in interactions turned off: either by
 // disableDefaultInteractivity (the hidden flag) or by the user emptying the
 // Interactions property (ax.Interactions = []).
@@ -121,6 +142,16 @@ graphicsObjectHandle(int64 handle, bool throwError = true);
 //=============================================================================
 NLSGRAPHICS_IMPEXP ArrayOf
 graphicsObjectVector(const std::vector<int64>& handles);
+//=============================================================================
+// linkprop and linkaxes: a property changed outside set (an interactive rotation)
+// still goes to the linked objects, through the notifier the links register.
+using LinkedPropertiesNotifier = void (*)(int64 handle, const std::vector<std::wstring>& names);
+//=============================================================================
+NLSGRAPHICS_IMPEXP void
+setLinkedPropertiesNotifier(LinkedPropertiesNotifier notifier);
+//=============================================================================
+NLSGRAPHICS_IMPEXP void
+notifyLinkedPropertiesSet(int64 handle, const std::vector<std::wstring>& names);
 //=============================================================================
 // A container that stacks its children draws them one over another, so the last
 // one added ends up on top. Nelson reports the children of

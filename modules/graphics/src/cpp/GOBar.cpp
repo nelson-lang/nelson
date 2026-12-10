@@ -7,6 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+#include "GOBrushData.hpp"
 #include "GOBar.hpp"
 #include "GOAxisDataMap.hpp"
 #include "GOLimitsInRange.hpp"
@@ -418,6 +419,7 @@ GOBar::GOBar()
     addProperty(
         this, new GORestrictedStringProperty(BAR_LAYOUT_VALUES), GO_BAR_LAYOUT_PROPERTY_NAME_STR);
     addProperty(this, new GOScalarProperty, GO_BAR_WIDTH_PROPERTY_NAME_STR);
+    registerBrushDataProperty(this);
     addProperty(this, new GOScalarProperty, GO_GROUP_WIDTH_PROPERTY_NAME_STR);
     addProperty(this, new GOAutoManualProperty, GO_GROUP_WIDTH_MODE_PROPERTY_NAME_STR);
     addProperty(this, new GOLazyDecoratorProperty(GODecoratorKind::Baseline),
@@ -771,9 +773,13 @@ GOBar::paintMe(RenderInterface& gc)
         = findStringProperty(GO_FACE_COLOR_PROPERTY_NAME_STR) == GO_PROPERTY_VALUE_FLAT_STR;
     bool edgeFlat
         = findStringProperty(GO_EDGE_COLOR_PROPERTY_NAME_STR) == GO_PROPERTY_VALUE_FLAT_STR;
-    if (faceFlat || edgeFlat) {
+    // a brushed bar is drawn in the brush color, edge included
+    const std::vector<bool> brushed = brushedPoints(this, n);
+    const std::vector<double> brush = brushColor(this);
+    if (faceFlat || edgeFlat || !brushed.empty()) {
         // one color per bar: each bar is drawn on its own
-        std::vector<std::vector<double>> colors = flatBarColors(this, n);
+        std::vector<std::vector<double>> colors
+            = (faceFlat || edgeFlat) ? flatBarColors(this, n) : std::vector<std::vector<double>>();
         double faceAlpha = scalarValue(this, GO_FACE_ALPHA_PROPERTY_NAME_STR, 1.);
         double edgeAlpha = scalarValue(this, GO_EDGE_ALPHA_PROPERTY_NAME_STR, 1.);
         for (size_t k = 0; k < lefts.size(); ++k) {
@@ -787,6 +793,7 @@ GOBar::paintMe(RenderInterface& gc)
                 edge = colors[kept[k]];
                 appendAlpha(edge, edgeAlpha);
             }
+            brushMarkerColors(brushed, kept[k], brush, edge, face);
             drawBar(gc, horizontal, lefts[k], rights[k], bases[k], tops[k], face, edge);
         }
     } else if (!gc.rectBatch(corners, faceColor, edgeColor, lineWidth)) {

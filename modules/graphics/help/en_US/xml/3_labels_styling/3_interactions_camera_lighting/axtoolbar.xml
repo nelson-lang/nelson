@@ -19,7 +19,7 @@
     </param_input_item>
     <param_input_item>
       <param_name>buttons</param_name>
-      <param_description>a character vector, a string array or a cell array of character vectors: &apos;default&apos;, &apos;export&apos;, &apos;brush&apos;, &apos;datacursor&apos;, &apos;rotate&apos;, &apos;pan&apos;, &apos;zoom&apos;, &apos;restoreview&apos;, &apos;zoomin&apos; or &apos;zoomout&apos;. The names are validated only: the figure toolbar of Nelson is shared by all axes.</param_description>
+      <param_description>a character vector, a string array or a cell array of character vectors: 'default', 'export', 'brush', 'datacursor', 'rotate', 'pan', 'zoomin', 'zoomout' or 'restoreview'. They choose the buttons of the toolbar, in the order listed above whatever the order given; 'default' gives all of them. 'zoom' is refused: it would name both zoom buttons.</param_description>
     </param_input_item>
     <param_input_item>
       <param_name>name, value</param_name>
@@ -33,12 +33,15 @@
     </param_output_item>
     <param_output_item>
       <param_name>btns</param_name>
-      <param_description>an empty graphics object array: Nelson has no per-axes buttons.</param_description>
+      <param_description>a column of graphics objects: the buttons created, toolbarpushbutton for export and restoreview, toolbarstatebutton for the modes, in the reverse order of the display.</param_description>
     </param_output_item>
   </param_output>
   <description>
     <p><b>axtoolbar</b> returns the <b>Toolbar</b> object of an axes and applies the given properties to it.</p>
     <p>Use <b>axtoolbar('Visible', 'off')</b> to hide the toolbar of the current axes.</p>
+    <p>An axes starts with the default toolbar, which has no children and takes no button. A call of <b>axtoolbar</b> with the target only, or with buttons, deletes the buttons of the toolbar and creates the chosen ones: each one has the button name as <b>Tag</b> and <b>Icon</b>, and a tooltip. Add buttons of your own with <b>axtoolbarbtn</b>; the toolbar draws its <b>Children</b> from left to right, so a new button goes first.</p>
+    <p>A button made by <b>axtoolbar</b> runs its mode in the figure window while its callback is empty; once a <b>ValueChangedFcn</b> or <b>ButtonPushedFcn</b> is set, a click runs that callback instead.</p>
+    <p>In a figure window, the toolbar shows over the top right corner of an axes only while the pointer is on the axes or on the toolbar. It holds the modes of the figure (brush, data tips, rotate, pan, zoom in), the pressed one showing the current mode; the keys B, R, P, Z and Escape choose them too. Rotate is shown on a 3-D axes only. Zoom out is the zoom mode turned outward. Export saves the figure or downloads it as PNG, SVG or PDF; Restore view brings back the view of the axes. A hidden toolbar, or an empty <b>Toolbar</b> property, shows nothing.</p>
     <p>When the <b>Toolbar</b> property of the target was set to empty, call <b>reset</b> on the target to restore it before <b>axtoolbar</b>.</p>
   </description>
   <used_function />
@@ -53,10 +56,26 @@
 surf(peaks(40), 'EdgeColor', 'none');
 tb = axtoolbar('Visible', 'off')]]></example_item_data>
     </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Choose the buttons of the toolbar.</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+plot(rand(10, 3));
+[tb, btns] = axtoolbar({'zoomin', 'zoomout', 'restoreview'});
+get(btns, 'Tag')]]></example_item_data>
+    </example_item>
   </examples>
   <see_also>
     <see_also_item>
       <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.axes.properties">axes properties</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}axtoolbarbtn">axtoolbarbtn</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}addToolbarExplorationButtons">addToolbarExplorationButtons</link>
     </see_also_item>
   </see_also>
   <history>

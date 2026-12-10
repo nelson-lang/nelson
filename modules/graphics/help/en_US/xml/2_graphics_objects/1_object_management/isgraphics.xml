@@ -49,6 +49,9 @@ tf = isgraphics(f)]]></example_item_data>
     <see_also_item>
       <link linkend="${handle}isprop">isprop</link>
     </see_also_item>
+    <see_also_item>
+      <link linkend="$ishghandle">ishghandle</link>
+    </see_also_item>
   </see_also>
   <history>
     <history_item>

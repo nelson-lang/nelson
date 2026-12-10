@@ -7,6 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+#include "GOBrushData.hpp"
 #include "GOFunctionSurface.hpp"
 #include "ContourGenerator.hpp"
 #include "Evaluator.hpp"
@@ -156,6 +157,9 @@ sampleFunctionSurface(const ArrayOf& functionValue, const ArrayOf& xData, const 
 //=============================================================================
 GOFunctionSurface::GOFunctionSurface()
 {
+    // a function plot is not brushed
+    unregisterProperty(GO_BRUSH_DATA_PROPERTY_NAME_STR);
+    unregisterProperty(GO_BRUSH_COLOR_PROPERTY_NAME_STR);
     registerProperty(new GOArrayOfProperty, GO_FUNCTION_PROPERTY_NAME_STR);
     registerProperty(new GOScalarPositiveIntegerValueProperty, GO_MESH_DENSITY_PROPERTY_NAME_STR);
     // ShowContours reports as a plain 'on'/'off' char, not an OnOffSwitchState enum.

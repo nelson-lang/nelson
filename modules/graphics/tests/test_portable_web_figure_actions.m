@@ -25,11 +25,11 @@ assert_isapprox(ax.YLim, [-4 16], 1e-12);
 f.UserData = [];
 f.WindowKeyPressFcn = @(source, event) set(source, 'UserData', event);
 assert_istrue(__web_figure_key_event__(...
-  f, true, 'a', 'A', true, false, true, false));
+  f, true, 'A', 'a', true, false, true, false));
 drawnow();
-assert_isequal(f.UserData.Character, 'a');
-assert_isequal(f.UserData.Key, 'A');
-assert_isequal(f.UserData.Modifier, {'shift'; 'alt'});
+assert_isequal(f.UserData.Character, 'A');
+assert_isequal(f.UserData.Key, 'a');
+assert_isequal(f.UserData.Modifier, {'shift', 'alt'});
 
 f.WindowButtonMotionFcn = @(source, event) set(source, 'UserData', source.CurrentPoint);
 [delivered, listensToMotion] = __figure_mouse_event__(...

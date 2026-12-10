@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>axtoolbarbtn</keyword>
+  <short_description>Ajoute un bouton a une barre d'outils d'axes.</short_description>
+  <syntax>
+    <syntax_item>btn = axtoolbarbtn(tb)</syntax_item>
+    <syntax_item>btn = axtoolbarbtn(tb, style)</syntax_item>
+    <syntax_item>btn = axtoolbarbtn(tb, style, name, value, ...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>tb</param_name>
+      <param_description>un objet graphique scalaire : une barre d'outils d'axes creee par axtoolbar.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>style</param_name>
+      <param_description>un vecteur de caracteres ou une chaine scalaire : 'push' (par defaut) ou 'state'.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>name, value</param_name>
+      <param_description>proprietes du bouton.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>btn</param_name>
+      <param_description>un objet graphique scalaire : un toolbarpushbutton ou un toolbarstatebutton.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>axtoolbarbtn</b> ajoute un bouton a une barre d'outils d'axes. Le nouveau bouton est le premier des <b>Children</b> de la barre : la fenetre de figure le dessine a gauche des autres. La barre par defaut d'un axes ne prend aucun bouton : appelez d'abord <b>axtoolbar</b>.</p>
+    <p>Un bouton poussoir lance <b>ButtonPushedFcn</b> au clic ; ses donnees d'evenement ont les champs <b>Source</b>, <b>EventName</b> ('ButtonPushed') et <b>Axes</b>.</p>
+    <p>Un bouton a etat inverse <b>Value</b> ('off' ou 'on', aussi donne par false, true, 0 ou 1) au clic, puis lance <b>ValueChangedFcn</b> ; ses donnees d'evenement ont les champs <b>Source</b>, <b>EventName</b> ('ValueChanged'), <b>Axes</b>, <b>Value</b> et <b>PreviousValue</b>.</p>
+    <p>Les deux ont <b>Icon</b>, <b>Tooltip</b>, <b>Visible</b>, <b>Tag</b>, <b>UserData</b>, <b>HandleVisibility</b>, <b>ContextMenu</b> et les proprietes de callback des objets graphiques. <b>Icon</b> vaut 'none' (par defaut), un nom d'icone predefini ('export', 'brush', 'datacursor', 'rotate', 'pan', 'zoomin', 'zoomout' ou 'restoreview'), un fichier image, une image en couleurs vraies m x n x 3, ou une image indexee m x n de valeurs 1 a 64 (0 a 63 pour un type entier) dans la carte de couleurs par defaut.</p>
+    <p>L'affichage nomme un bouton par son info-bulle et liste <b>Tooltip</b>, <b>Icon</b> et son callback.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Un bouton a etat qui affiche ou masque la grille.</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+ax = axes(f);
+plot(ax, rand(20, 1));
+tb = axtoolbar(ax, {'zoomin', 'restoreview'});
+btn = axtoolbarbtn(tb, 'state', 'Tooltip', 'Grid', 'Icon', 'datacursor');
+btn.ValueChangedFcn = @(src, event) grid(event.Axes, char(src.Value));
+btn]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}axtoolbar">axtoolbar</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}addToolbarExplorationButtons">addToolbarExplorationButtons</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

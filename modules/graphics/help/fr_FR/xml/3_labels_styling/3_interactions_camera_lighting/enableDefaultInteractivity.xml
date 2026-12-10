@@ -21,6 +21,10 @@
     <p
     >Avec les interactions intégrées activées, glisser le curseur sur les axes déplace le contenu (ou le fait pivoter pour une vue 3-D) et la molette zoome.</p>
     <p>C'est l'état par défaut d'un nouvel axes.</p>
+    <p
+    >Les interactions reglees dans <b>ax.Interactions</b> sont conservees : cette fonction les active ou les coupe sans les changer.</p>
+    <p
+    >Dans des axes 2-D, faire glisser une regle d&apos;axe (ses graduations et leurs etiquettes) deplace cet axe seul.</p>
   </description>
   <used_function />
   <bibliography />

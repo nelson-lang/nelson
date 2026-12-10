@@ -7,6 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+#include "GOBrushData.hpp"
 #include <algorithm>
 #include <cmath>
 #include "nlsBuildConfig.h"
@@ -494,6 +495,7 @@ GOScatterSeries::constructProperties()
     registerProperty(new GOVectorProperty, GO_ALPHA_DATA_PROPERTY_NAME_STR);
     registerBaseProperties(this);
     registerStandardContainerProperties(this);
+    registerBrushDataProperty(this);
     registerProperty(new GOArrayOfProperty, GO_C_DATA_PROPERTY_NAME_STR);
     registerProperty(new GOAutoManualProperty, GO_C_DATA_MODE_PROPERTY_NAME_STR);
     registerProperty(new GOStringProperty, GO_DISPLAY_NAME_PROPERTY_NAME_STR);
@@ -725,6 +727,9 @@ GOScatterSeries::paintMe(RenderInterface& gc)
         std::vector<double> clim(parent->findVectorDoubleProperty(GO_C_LIM_PROPERTY_NAME_STR));
         const bool logScale = AxisColorScaleIsLog(parent);
 
+        // brushed markers take the brush color, on their edge and on their face
+        const std::vector<bool> brushed = brushedPoints(this, mxs.size());
+        const std::vector<double> brush = brushColor(this);
         std::vector<std::vector<double>> edgeColors;
         std::vector<std::vector<double>> faceColors;
         std::vector<double> markerSizes;
@@ -750,6 +755,7 @@ GOScatterSeries::paintMe(RenderInterface& gc)
             ensureColorSpec(faceColor);
             appendAlpha(edgeColor, alphaData, isEdgeAlphaFlat, ea->data(), pointIndex);
             appendAlpha(faceColor, alphaData, isFaceAlphaFlat, fa->data(), pointIndex);
+            brushMarkerColors(brushed, pointIndex, brush, edgeColor, faceColor);
             edgeColors.push_back(edgeColor);
             faceColors.push_back(faceColor);
         }

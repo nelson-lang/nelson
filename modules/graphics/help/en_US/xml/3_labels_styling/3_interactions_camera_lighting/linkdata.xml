@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>linkdata</keyword>
+  <short_description>Link the charts of a figure to the workspace variables they show.</short_description>
+  <syntax>
+    <syntax_item>linkdata</syntax_item>
+    <syntax_item>linkdata on</syntax_item>
+    <syntax_item>linkdata off</syntax_item>
+    <syntax_item>linkdata toggle</syntax_item>
+    <syntax_item>linkdata(fig, state)</syntax_item>
+    <syntax_item>ld = linkdata(fig)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>fig</param_name>
+      <param_description>a figure (the current figure by default).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>state</param_name>
+      <param_description>&apos;on&apos;, &apos;off&apos;, &apos;toggle&apos; or &apos;showdialog&apos; (accepted, it changes nothing).</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>ld</param_name>
+      <param_description>an object whose read-only property <b>Enable</b> is &apos;on&apos; or &apos;off&apos;.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>Turning the link on gives each chart of the figure without data sources the base workspace variables equal to its data: <b>YDataSource</b>, <b>XDataSource</b> (not for an x made of the indices of y) and <b>ZDataSource</b>.</p>
+    <p>While the link is on, a change of those variables redraws the charts: the figure checks them twice a second, while Nelson is idle or drawing. A source that no longer evaluates leaves its chart as it is.</p>
+    <p>Brushing a chart of a linked figure brushes the charts of every linked figure that show the same y variable with as many points. Removing brushed points, or replacing them with NaN, writes the new data in the variables that are named as sources.</p>
+    <p><b>linkdata</b> without arguments, or <b>linkdata(fig)</b> without output, toggles the link. Charts made after the link was turned on get no data sources.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[x = 1:10;
+y = x .^ 2;
+f = figure();
+plot(x, y, 'o');
+linkdata(f, 'on');
+y(5) = 0;
+drawnow();
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/refreshdata">refreshdata</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/brush">brush</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

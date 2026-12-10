@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>hittest</keyword>
+  <short_description>Objet sous le pointeur dans une figure.</short_description>
+  <syntax>
+    <syntax_item>h = hittest(fig)</syntax_item>
+    <syntax_item>h = hittest(fig, point)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>fig</param_name>
+      <param_description>une figure.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>point</param_name>
+      <param_description>un vecteur reel [x y] : un point en pixels depuis le coin inferieur gauche de la figure.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>h</param_name>
+      <param_description>l'objet graphique sous le pointeur, ou <b>fig</b> s'il n'y en a pas.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>h = hittest(fig)</b> retourne l'objet qu'un clic toucherait a la derniere position du pointeur vue par <b>fig</b> ; <b>h = hittest(fig, point)</b> regarde <b>point</b> a la place.</p>
+    <p>Les regles d'un clic s'appliquent : un objet invisible, ou dont <b>PickableParts</b> vaut 'none', laisse trouver les objets en dessous ; un objet dont <b>HitTest</b> vaut 'off' donne le clic a son plus proche ancetre qui le prend (un groupe, puis les axes) ; un objet coupe a ses axes n'est pas trouve hors de la boite du trace. Une serie dessinee par un groupe cache est retournee comme la serie. Quand le pointeur est dans des axes sans objet dessous, les axes sont retournes.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure('Visible', 'off', 'Position', [100 100 400 300]);
+ax = axes(f, 'Units', 'pixels', 'Position', [40 40 320 200], 'XLim', [0 10], 'YLim', [0 10]);
+l = line(ax, [0 10], [5 5], 'LineWidth', 3);
+isequal(hittest(f), f)]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/1_object_management/gco">gco</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.figure.properties">proprietes de la figure</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

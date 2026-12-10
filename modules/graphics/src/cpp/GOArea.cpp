@@ -7,8 +7,11 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+#include "GOBrushData.hpp"
 #include "GOArea.hpp"
 #include "GOLimitsInRange.hpp"
+#include "GOAxisDataMap.hpp"
+#include "GORestrictedStringColorProperty.hpp"
 #include "GOChartDecorators.hpp"
 #include "GOArrayOfProperty.hpp"
 #include "GOGObjectsProperty.hpp"
@@ -21,9 +24,6 @@
 #include "GOSeriesIndexProperty.hpp"
 //=============================================================================
 namespace Nelson {
-//=============================================================================
-// Internal, non-visible property holding the stacked series of the area group.
-#define GO_RENDERER_STATE_PROPERTY_NAME_STR L"RendererState"
 //=============================================================================
 static void
 addPropertyIfMissing(GraphicsObject* go, GOGenericProperty* property, const std::wstring& name)
@@ -40,6 +40,7 @@ GOArea::GOArea() : GOPatch()
     addPropertyIfMissing(this, new GOLazyDecoratorProperty(GODecoratorKind::Baseline),
         GO_BASE_LINE_PROPERTY_NAME_STR);
     addPropertyIfMissing(this, new GOScalarProperty, GO_BASE_VALUE_PROPERTY_NAME_STR);
+    registerBrushDataProperty(this);
     addPropertyIfMissing(this, new GOLazyDecoratorProperty(GODecoratorKind::DataTipTemplate),
         GO_DATA_TIP_TEMPLATE_PROPERTY_NAME_STR);
     addPropertyIfMissing(this, new GOAutoManualProperty, GO_FACE_COLOR_MODE_PROPERTY_NAME_STR);
@@ -116,6 +117,82 @@ GOArea::getLimitsInRange(const std::vector<double>& box, const std::array<bool, 
     LimitsInRangeAccumulator visible(range);
     visible.addPoints(xs, ys, zs);
     return visible.result(full);
+}
+//=============================================================================
+void
+GOArea::paintMe(RenderInterface& gc)
+{
+    GOPatch::paintMe(gc);
+    if (!stringCheck(GO_VISIBLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR)) {
+        paintBrushedFill(gc);
+    }
+}
+//=============================================================================
+void
+GOArea::paintBrushedFill(RenderInterface& gc)
+{
+    // The vertices run along the top of the area, then back along its bottom: the
+    // span between two brushed points is filled in the brush color, the outline drawn
+    // again over it.
+    ArrayOf vertices(findArrayOfProperty(GO_VERTICES_PROPERTY_NAME_STR));
+    if (vertices.isEmpty() || vertices.columns() < 2 || vertices.rows() % 2 != 0) {
+        return;
+    }
+    const size_t count = static_cast<size_t>(vertices.rows()) / 2;
+    const std::vector<bool> brushed = brushedPoints(this, count);
+    if (brushed.empty()) {
+        return;
+    }
+    vertices.promoteType(NLS_DOUBLE);
+    const double* data = static_cast<const double*>(vertices.dataPointer());
+    const size_t rows = static_cast<size_t>(vertices.rows());
+    const bool hasZ = vertices.columns() > 2;
+    const GOAxisDataMap dataMap(getParentAxis());
+    auto vertex = [&](size_t row) {
+        return point(dataMap.map(0, data[row]), dataMap.map(1, data[row + rows]),
+            dataMap.map(2, hasZ ? data[row + 2 * rows] : 0.));
+    };
+    const std::vector<double> brush = brushColor(this);
+    FaceList fills;
+    for (size_t k = 0; k + 1 < count; ++k) {
+        if (!brushed[k] || !brushed[k + 1]) {
+            continue;
+        }
+        Face face;
+        face.vertices = { vertex(k), vertex(k + 1), vertex(rows - 2 - k), vertex(rows - 1 - k) };
+        face.FaceColorMode = ColorMode::ColorSpec;
+        face.FaceColor = RGBAColorData(brush[0], brush[1], brush[2], 1.);
+        face.EdgeColorMode = ColorMode::None;
+        fills.push_back(std::move(face));
+    }
+    if (fills.empty()) {
+        return;
+    }
+    PatchRenderOptions options;
+    options.lineWidth = findScalarDoubleProperty(GO_LINE_WIDTH_PROPERTY_NAME_STR);
+    options.lineStyle = findStringProperty(GO_LINE_STYLE_PROPERTY_NAME_STR);
+    gc.drawPatch(fills, options);
+    auto* edge = dynamic_cast<GORestrictedStringColorProperty*>(
+        findProperty(GO_EDGE_COLOR_PROPERTY_NAME_STR, false));
+    std::vector<double> edgeColor = edge ? edge->colorSpec() : std::vector<double>();
+    if (edgeColor.size() < 3 || edgeColor[0] < 0
+        || options.lineStyle == GO_PROPERTY_VALUE_NONE_STR) {
+        return;
+    }
+    // a closed polyline: an edge-only patch would hide the fill under its faces
+    std::vector<double> xs;
+    std::vector<double> ys;
+    std::vector<double> zs;
+    for (size_t row = 0; row <= rows; ++row) {
+        const point p = vertex(row % rows);
+        xs.push_back(p.x);
+        ys.push_back(p.y);
+        zs.push_back(p.z);
+    }
+    gc.color({ edgeColor[0], edgeColor[1], edgeColor[2] });
+    gc.lineWidth(options.lineWidth);
+    gc.setLineStyle(options.lineStyle);
+    gc.lineSeries(xs, ys, zs);
 }
 //=============================================================================
 } // namespace Nelson

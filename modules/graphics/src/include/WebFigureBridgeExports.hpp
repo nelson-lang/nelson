@@ -35,6 +35,12 @@ extern "C"
     NLSGRAPHICS_IMPEXP bool
     nlsWebGuiInspectDataPoint(int64_t handle, int64_t object, double sample,
         void (*sink)(void*, const char*, int), void* context);
+    NLSGRAPHICS_IMPEXP bool
+    nlsWebGuiPickObjectDataPoint(int64_t handle, int64_t object, double x, double y,
+        void (*sink)(void*, const char*, int), void* context);
+    //=============================================================================
+    NLSGRAPHICS_IMPEXP bool
+    nlsWebGuiContextMenu(int64_t object, void (*sink)(void*, const char*, int), void* context);
     //=============================================================================
     NLSGRAPHICS_IMPEXP bool
     nlsWebGuiCloseFigure(int64_t handle);
@@ -108,6 +114,12 @@ extern "C"
     NLSGRAPHICS_IMPEXP bool
     nlsWebGuiFigureMouseEvent(int64_t handle, const char* action, double x, double y,
         bool* listensToMotion, int button, bool shiftDown, bool ctrlDown, bool doubleClick);
+    //=============================================================================
+    // Wheel notches over figure `handle` at (x, y): queues its WindowScrollWheelFcn.
+    // Returns true when the figure has one.
+    NLSGRAPHICS_IMPEXP bool
+    nlsWebGuiFigureScrollEvent(
+        int64_t handle, double x, double y, double verticalCount, double horizontalCount);
     //=============================================================================
     NLSGRAPHICS_IMPEXP bool
     nlsWebGuiUiHtmlPull(int64_t handle, void (*sink)(void*, const char*, int), void* ctx);

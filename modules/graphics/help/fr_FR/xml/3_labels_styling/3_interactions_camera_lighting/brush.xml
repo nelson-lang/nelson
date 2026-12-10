@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>brush</keyword>
+  <short_description>Mode brosse d'une figure: marque des points de donnees de ses graphiques.</short_description>
+  <syntax>
+    <syntax_item>brush</syntax_item>
+    <syntax_item>brush option</syntax_item>
+    <syntax_item>brush(color)</syntax_item>
+    <syntax_item>brush(fig)</syntax_item>
+    <syntax_item>brush(fig, option)</syntax_item>
+    <syntax_item>b = brush</syntax_item>
+    <syntax_item>b = brush(fig)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>option</param_name>
+      <param_description>chaine: 'on', 'off' ou 'toggle', ou la couleur de la brosse.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>color</param_name>
+      <param_description>la couleur de la brosse: un triplet RGB, un nom de couleur ou un code de couleur hexadecimal.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>fig</param_name>
+      <param_description>Objet figure: figure cible (la figure courante par defaut).</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>b</param_name>
+      <param_description>objet brosse de la figure, le meme a chaque appel. Il a les proprietes <b>Color</b> ([1 0 0] par defaut), <b>Enable</b>, <b>ActionPreCallback</b>, <b>ActionPostCallback</b>, <b>ButtonDownFilter</b>, <b>FigureHandle</b> et <b>UseLegacyExplorationModes</b>.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>brush option</b> active ou desactive le mode brosse de la figure courante: <b>Enable</b> de son objet brosse lit 'on' ou 'off'. Sans option, ou avec 'toggle', le mode est inverse. Un seul mode d'exploration est actif dans une figure : activer la brosse desactive zoom, pan, rotate3d et datacursormode. <b>brush(color)</b> fixe la couleur avec laquelle la fenetre de figure brosse les donnees.</p>
+    <p><b>b = brush(fig)</b> renvoie l'objet brosse de la figure sans changer son mode.</p>
+    <p>Les points brosses d'un graphique sont donnes par sa propriete <b>BrushData</b>: [] par defaut, ou un tableau numerique dont les elements non nuls marquent les points de meme indice lineaire dans les donnees. Les graphiques line, scatter, bubblechart, surface, bar, area, stem et stairs l'ont; les traces de fonctions et les images ne l'ont pas. Changer les donnees garde les marques.</p>
+    <p>Les points brosses sont dessines dans la couleur de la brosse: une bande translucide le long d'une suite de points brosses d'une ligne avec un disque a chaque bout, des marqueurs et des barres opaques, une portion remplie sous une aire, un trait large sur les tiges et les marches, et les faces d'une surface dont les quatre coins sont brosses. Les marques posees par code sont dessinees en rouge; les marques faites dans une fenetre de figure prennent la couleur de la brosse de la figure a ce moment.</p>
+    <p>Dans une fenetre de figure, l'outil <b>Brosser</b> (touche B) marque les points dans un rectangle trace sur des axes, ou le point sous un clic; avec Maj, les points couverts par le rectangle ou le clic changent d&apos;etat (les points brosses quittent le brossage, les autres le rejoignent), sans Maj le rectangle ou le clic remplace les marques de la figure. Dans une vue 2-D un rectangle marque les points de sa plage de donnees; dans une vue 3-D il marque les points dessines a l&apos;interieur, a toute profondeur. <b>ActionPreCallback</b> et <b>ActionPostCallback</b> s'executent avant et apres chaque geste, appeles avec la figure et un evenement dont le champ <b>Axes</b> est l'axe brosse.</p>
+    <p>Un clic droit avec l'outil brosse ouvre un menu sur les donnees brossees: <b>Supprimer</b> retire les points brosses des donnees d'une ligne, d'un nuage de points, de tiges ou de marches et les met a NaN sur les autres graphiques, <b>Supprimer les donnees non brossees</b> fait de meme pour les autres points, <b>Remplacer par des NaN</b> met les valeurs brossees a NaN, <b>Effacer tout le brossage</b> retire toutes les marques de la figure, et <b>Creer une variable</b> met les points brosses dans la variable <b>brushedData</b> de l&apos;espace de travail de base (<b>brushedData1</b>, ... si le nom est pris) : des lignes [x y], ou [x y z] pour un graphique avec des donnees z, un tableau de cellules quand plusieurs graphiques sont brosses. Dans une figure liee par <b>linkdata</b>, le brossage va aux graphiques de la meme variable et les modifications des donnees vont aux variables.</p>
+    <p
+    >Pour chaque geste de brossage dans la fenetre de la figure, <b>ActionPreCallback</b> s&apos;execute avant que les points soient brosses et <b>ActionPostCallback</b> apres, sous la forme <b>callback(fig, event)</b> ou <b>event.Axes</b> est l&apos;axes. Un <b>ButtonDownFilter</b> s&apos;execute d&apos;abord sous la forme <b>tf = filter(obj, [])</b>, <b>obj</b> etant l&apos;objet sous l&apos;appui : s&apos;il renvoie vrai, le mode laisse l&apos;appui a cet objet, dont le <b>ButtonDownFcn</b> s&apos;execute, et le geste ne fait rien. Un tableau de cellules donne des arguments en plus apres les deux premiers.</p>
+    <p
+    >Dans une fenetre de figure, chaque geste de brossage, l&apos;effacement des marques et le retrait ou le remplacement des donnees brossees forme une etape d&apos;Annuler et Retablir, qui remet les marques et les donnees des courbes.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Brosse des points d'une ligne et d'un nuage de points par code.</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+x = linspace(0, 10, 40);
+p = plot(x, sin(x), '-o');
+p.BrushData = uint8(x > 3 & x < 6);
+hold on
+s = scatter(x, cos(x), 'filled');
+s.BrushData = double(x > 7);
+b = brush(f);
+b.Color = [0 0.6 0];]]></example_item_data>
+      <example_item_img src="../../../../images/brush_1.svg" align="middle" generate="true" />
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/datacursormode">datacursormode</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/datatip">datatip</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/zoom">zoom</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

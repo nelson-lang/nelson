@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>rotateInteraction</keyword>
+  <short_description>Interaction de rotation d&apos;un axes.</short_description>
+  <syntax>
+    <syntax_item>obj = rotateInteraction()</syntax_item>
+  </syntax>
+  <param_output>
+    <param_output_item>
+      <param_name>obj</param_name>
+      <param_description>un objet interaction, a placer dans la propriete Interactions d&apos;un axes.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>rotateInteraction</b> fait tourner la vue par un glisser dans les axes, y compris pour des axes 2-D.</p>
+    <p><b>ax.Interactions</b> prend une interaction ou un tableau d&apos;interactions, chaque sorte au plus une fois ; <b>ax.Interactions = []</b> coupe les interactions des axes. Sans jeu propre, un axes renvoie un objet qui represente ses interactions par defaut : un glisser deplace des axes 2-D et fait tourner des axes 3-D, la molette zoome, et les etiquettes de donnees suivent le pointeur. Regler <b>ax.Interactions</b> passe la propriete cachee <b>InteractionsMode</b> a &apos;manual&apos; ; &apos;auto&apos; redonne les interactions par defaut.</p>
+    <p>Un glisser fait ce que fait la premiere interaction presente parmi rotation, deplacement et zoom par cadre, la rotation d&apos;abord pour des axes 3-D. Les modes zoom, deplacement et rotation de la figure agissent quelles que soient les interactions des axes. <b>disableDefaultInteractivity</b> et <b>enableDefaultInteractivity</b> coupent et retablissent le jeu sans le changer.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[ax = axes();
+surf(ax, peaks(20));
+ax.Interactions = [rotateInteraction zoomInteraction];
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/panInteraction">panInteraction</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/rulerPanInteraction">rulerPanInteraction</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/zoomInteraction">zoomInteraction</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/regionZoomInteraction">regionZoomInteraction</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/dataTipInteraction">dataTipInteraction</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/editInteraction">editInteraction</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/disableDefaultInteractivity">disableDefaultInteractivity</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

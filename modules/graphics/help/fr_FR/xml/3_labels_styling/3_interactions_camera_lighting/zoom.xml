@@ -17,7 +17,7 @@
     <param_input_item>
       <param_name>option</param_name>
       <param_description
-      >chaîne : &apos;on&apos;, &apos;off&apos;, &apos;reset&apos;, &apos;out&apos;, &apos;xon&apos;, &apos;yon&apos; ou &apos;toggle&apos;.</param_description>
+      >chaîne : &apos;on&apos;, &apos;off&apos;, &apos;toggle&apos;, &apos;xon&apos;, &apos;yon&apos;, &apos;inmode&apos;, &apos;outmode&apos;, &apos;reset&apos; ou &apos;out&apos;.</param_description>
     </param_input_item>
     <param_input_item>
       <param_name>factor</param_name>
@@ -39,9 +39,11 @@
       <param_name>z</param_name>
       <param_description
       >objet mode zoom. Il désigne la figure cible via sa propriété <b
-      >Figure</b> et expose les propriétés <b>Enable</b>, <b>Motion</b> et <b
-      >Direction</b>. Appelez <b
-      >z.setAxes3DPanAndZoomStyle(ax, style)</b> pour mémoriser le style de pan et de zoom 3D (&apos;limits&apos; ou &apos;caméra&apos;) sur un axes.</param_description>
+      >FigureHandle</b> et expose les propriétés <b>Enable</b>, <b>Motion</b> et <b
+      >Direction</b>, avec <b>ButtonDownFilter</b>, <b>ActionPreCallback</b>, <b
+      >ActionPostCallback</b>, <b>ContextMenu</b>, <b>RightClickAction</b> et <b
+      >UseLegacyExplorationModes</b>. Modifier <b>Enable</b> active ou desactive le mode. Appelez <b
+      >z.setAxes3DPanAndZoomStyle(ax, style)</b> pour mémoriser le style de pan et de zoom 3D (&apos;limits&apos; ou &apos;camera&apos;) sur un axes.</param_description>
     </param_output_item>
   </param_output>
   <description>
@@ -67,19 +69,27 @@
     <p>
       <b>
         &apos;toggle&apos;
-      </b> : Bascule le mode zoom. Si le mode zoom est désactivé, &apos;toggle&apos; revient à l&apos;option de zoom la plus récemment utilisée parmi &apos;on&apos;, &apos;xon&apos; ou &apos;yon&apos;. Cette option se comporte de la même manière que l&apos;appel de zoom sans aucun argument.</p>
+      </b> : Bascule le mode zoom. Si le mode zoom est désactivé, &apos;toggle&apos; le reactive avec la direction fixee par le dernier &apos;xon&apos; ou &apos;yon&apos; (propriete <b>Motion</b>). Cette option equivaut a l&apos;appel de zoom sans argument ou avec seulement une figure ou un axes.</p>
     <p>
       <b>
         &apos;xon&apos;
-      </b> : Active le mode zoom exclusivement pour la dimension x.</p>
+      </b> : Active le mode zoom pour la seule dimension x (Motion &apos;horizontal&apos;). La direction reste apres la desactivation du mode, jusqu&apos;a ce que &apos;on&apos;, &apos;xon&apos; ou &apos;yon&apos; la change.</p>
     <p>
       <b>
         &apos;yon&apos;
-      </b> : Active le mode zoom exclusivement pour la dimension y.</p>
+      </b> : Active le mode zoom pour la seule dimension y (Motion &apos;vertical&apos;).</p>
     <p>
       <b>
         &apos;on&apos;
-      </b> : Active le mode zoom.</p>
+      </b> : Active le mode zoom dans les deux dimensions.</p>
+    <p>
+      <b>
+        &apos;inmode&apos;
+      </b> : Active le mode zoom, un clic zoome en avant (Direction &apos;in&apos;).</p>
+    <p>
+      <b>
+        &apos;outmode&apos;
+      </b> : Active le mode zoom, un clic zoome en arriere (Direction &apos;out&apos;).</p>
     <p>
       <b>
         &apos;off&apos;
@@ -91,12 +101,32 @@
     <p>
       <b>
         &apos;out&apos;
-      </b> : Restaure les axes actuels à leur niveau de zoom de base.</p>
+      </b> : Restaure les axes actuels a leur niveau de zoom de base, modes des limites compris : des limites automatiques avant le premier zoom redeviennent automatiques.</p>
     <p />
+    <p
+    >Un seul mode d&apos;exploration est actif dans une figure : activer le zoom desactive pan, rotate3d, datacursormode et brush.</p>
+    <p>
+      <b>zoom(factor)</b> ou <b
+      >zoom(ax, factor)</b> met a l&apos;echelle les limites des axes autour de leur centre, autour du centre logarithmique sur un axe logarithmique ; dans une vue 3-D les limites z suivent aussi. Les limites deviennent manuelles. La <b
+      >Motion</b> du mode zoom s&apos;applique, meme mode desactive, et un axes polaire reste inchange. Un facteur qui n&apos;est pas un nombre positif fini donne un avertissement et aucun zoom.</p>
+    <p>Un zoom arriere s&apos;en tient a la vue du premier zoom. Depuis cette vue, un axes dont une limite est automatique montre deja ses donnees et reste inchange. Une vue comprise dans cette premiere vue et les donnees ne recule pas au-dela, chaque extremite pour son compte ; une vue qui en sort recule librement.</p>
     <p>
       <b>z = zoom(fig)</b> ou <b>z = zoom(ax)</b> renvoie l&apos;objet mode zoom de la figure cible sans modifier l&apos;état de zoom courant. Utilisez <b
-      >z.setAxes3DPanAndZoomStyle(ax, &apos;caméra&apos;)</b> ou <b
+      >z.setAxes3DPanAndZoomStyle(ax, &apos;camera&apos;)</b> ou <b
       >z.setAxes3DPanAndZoomStyle(ax, &apos;limits&apos;)</b> pour choisir le comportement d&apos;un axes lors du pan et du zoom 3D.</p>
+    <p
+    >Pour chaque axes, l&apos;objet mode offre aussi <b>setAllowAxesZoom(z, ax, flag)</b> (1 autorise, 0 interdit le zoom des axes ax), <b>isAllowAxesZoom(z, ax)</b> (colonne logique, une ligne par axes), <b>setAxesZoomMotion(z, ax, motion)</b> (&apos;horizontal&apos;, &apos;vertical&apos; ou &apos;both&apos; ; tout autre texte donne &apos;both&apos;), <b>getAxesZoomMotion(z, ax)</b> (colonne de cellules ; &apos;both&apos; pour un axes sans mouvement propre), <b>setAxesZoomConstraint(z, ax, constraint)</b> et <b>getAxesZoomConstraint(z, ax)</b> (&apos;x&apos;, &apos;y&apos; ou &apos;unconstrained&apos; : le meme reglage que le mouvement) et <b>getAxes3DPanAndZoomStyle(z, ax)</b>. Le mouvement donne a un axes y remplace la <b>Motion</b> du mode.</p>
+    <p
+    ><b>zoom(factor)</b> laisse inchange un axes dont le zoom est interdit. Dans la fenetre de la figure, un axes interdit n&apos;est pas zoome, et le cadre d&apos;un zoom horizontal ou vertical couvre tout l&apos;axes dans l&apos;autre direction.</p>
+    <p
+    >Apres <b>enableLegacyExplorationModes(fig)</b>, <b>UseLegacyExplorationModes</b> reste a &apos;on&apos;.</p>
+    <p
+    >Autour de chaque geste de zoom dans la fenetre de la figure, <b>ActionPreCallback</b> s&apos;execute a l&apos;appui et <b>ActionPostCallback</b> au relachement, sous la forme <b>callback(fig, event)</b> ou <b>event.Axes</b> est l&apos;axes. Un <b>ButtonDownFilter</b> s&apos;execute d&apos;abord sous la forme <b>tf = filter(obj, [])</b>, <b>obj</b> etant l&apos;objet sous l&apos;appui : s&apos;il renvoie vrai, le mode laisse l&apos;appui a cet objet, dont le <b>ButtonDownFcn</b> s&apos;execute, et le geste ne fait rien. Un tableau de cellules donne des arguments en plus apres les deux premiers.</p>
+    <p
+    >Un clic droit en mode zoom fait un zoom arriere quand <b>RightClickAction</b> vaut &apos;InverseZoom&apos;. Sinon il ouvre le <b>ContextMenu</b> de l&apos;objet mode s&apos;il est defini, a defaut le menu du mode : zoom arriere, restaurer la vue, et les options de zoom qui reglent <b>Motion</b>.</p>
+    <p
+    >Un zoom avant s&apos;arrete a une plage de 99 eps de la plus grande limite, centree la ou le zoom l&apos;aurait placee ; au-dela, les limites cesseraient d&apos;etre distinctes.</p>
+    <p>Un pincement zoome les axes sous lui : deux doigts sur un ecran tactile, ou un pincement au pave tactile, qui zoome la figure et non l'application.</p>
   </description>
   <used_function />
   <bibliography />

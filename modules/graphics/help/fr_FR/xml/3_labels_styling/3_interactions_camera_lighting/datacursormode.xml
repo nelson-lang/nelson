@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>datacursormode</keyword>
+  <short_description>Mode curseur de donnees et info-bulles d'une figure.</short_description>
+  <syntax>
+    <syntax_item>datacursormode</syntax_item>
+    <syntax_item>datacursormode option</syntax_item>
+    <syntax_item>datacursormode(fig)</syntax_item>
+    <syntax_item>datacursormode(fig, option)</syntax_item>
+    <syntax_item>dcm = datacursormode</syntax_item>
+    <syntax_item>dcm = datacursormode(fig)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>option</param_name>
+      <param_description>chaine: 'on', 'off' ou 'toggle'.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>fig</param_name>
+      <param_description>Objet figure: figure cible (la figure courante par defaut).</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>dcm</param_name>
+      <param_description>objet du mode curseur de donnees de la figure, le meme a chaque appel. Il a les proprietes <b>Figure</b>, <b>Enable</b> (une valeur on/off), <b>SnapToDataVertex</b>, <b>DisplayStyle</b>, <b>UpdateFcn</b>, <b>Interpreter</b> et <b>DefaultExportVarName</b>.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>datacursormode option</b> active ou desactive le mode curseur de donnees de la figure courante: <b>Enable</b> de son objet lit 'on' ou 'off'. Sans option, ou avec 'toggle', le mode est inverse. Un seul mode d'exploration est actif dans une figure : activer le mode curseur de donnees desactive zoom, pan, rotate3d et brush.</p>
+    <p><b>dcm = datacursormode(fig)</b> renvoie l'objet du mode de la figure sans changer son mode. Desactiver le mode garde les info-bulles.</p>
+    <p><b>getCursorInfo(dcm)</b> renvoie un tableau de structures avec les champs <b>Target</b> (le graphique), <b>Position</b> ([x y], ou [x y z] sur un graphique avec des valeurs z) et <b>DataIndex</b>, un element par info-bulle de la figure, la plus recente d'abord.</p>
+    <p><b>dcm.removeAllDataCursors()</b> supprime toutes les info-bulles de la figure; <b>removeDataCursor(dcm, tip)</b> en supprime une. <b>tip = dcm.createDatatip(target)</b> epingle une info-bulle sur le premier point d'un graphique de la figure.</p>
+    <p>Dans une fenetre de figure, un clic droit sur le point d'une info-bulle ou sur sa boite ouvre un menu pour supprimer cette info-bulle ou toutes celles de la figure.</p>
+    <p
+    ><b>UpdateFcn</b> ecrit le texte de toutes les info-bulles de la figure : un pointeur de fonction, ou un tableau de cellules d&apos;un pointeur de fonction et d&apos;arguments supplementaires, appele avec l&apos;info-bulle et un evenement dont <b>Target</b>, <b>Position</b> et <b>DataIndex</b> disent ou elle se trouve. Il renvoie un vecteur de caracteres (un saut de ligne commence une nouvelle ligne), un tableau de chaines ou un tableau de cellules de lignes. Il s&apos;execute quand on le regle, quand une info-bulle est creee et quand elle est deplacee dans la fenetre de figure ; une info-bulle dont un script change <b>DataIndex</b> affiche ses propres lignes jusque-la. Une fonction qui echoue laisse les lignes, avec un avertissement. <b>UpdateFcn = []</b> rend les lignes.</p>
+    <p
+    ><b>DisplayStyle</b> vaut &apos;datatip&apos; (par defaut) ou &apos;window&apos; : avec &apos;window&apos;, un panneau dans le coin inferieur droit de la figure affiche l&apos;info-bulle du mode, sous le type de son graphique, et l&apos;info-bulle ne montre que son point ; le mode garde une seule info-bulle, une nouvelle prend la place de la precedente. Les info-bulles creees par <b>datatip</b> sont masquees pendant ce temps ; sans info-bulle du mode, le panneau invite a cliquer. <b>SnapToDataVertex</b> a &apos;off&apos; laisse une info-bulle cliquee sur une ligne entre ses deux points, dans le mode curseur de donnees.</p>
+    <p
+    >Une info-bulle dont le point sort des limites de ses axes n&apos;est pas dessinee. Une boite placee automatiquement se tourne vers un coin de son point qui la garde dans les axes ; les boites d&apos;info-bulles de points voisins peuvent se chevaucher. Dans la fenetre de figure, faire glisser la boite d&apos;une info-bulle la place au coin de son point ou le pointeur est relache (sa propriete <b>Location</b> passe en manuel), une etape d&apos;Annuler et Retablir.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Epingle deux info-bulles, les lit, puis les supprime.</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+p = plot(1:10, (1:10) .^ 2);
+datatip(p, 3, 9);
+datatip(p, 5, 25);
+dcm = datacursormode(f);
+info = getCursorInfo(dcm);
+info(1).Position
+dcm.removeAllDataCursors();]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/brush">brush</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/datatip">datatip</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/zoom">zoom</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/rotate3d">rotate3d</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

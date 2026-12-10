@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>plotedit</keyword>
+  <short_description>Active ou desactive le mode d&apos;edition du graphique d&apos;une figure.</short_description>
+  <syntax>
+    <syntax_item>plotedit</syntax_item>
+    <syntax_item>plotedit(state)</syntax_item>
+    <syntax_item>plotedit(fig)</syntax_item>
+    <syntax_item>plotedit(fig, state)</syntax_item>
+    <syntax_item>tf = plotedit('isactive')</syntax_item>
+    <syntax_item>tf = plotedit(fig, 'isactive')</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>fig</param_name>
+      <param_description>une figure (la figure courante par defaut).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>state</param_name>
+      <param_description>&apos;on&apos;, &apos;off&apos; ou &apos;toggle&apos; (par defaut), ou &apos;isactive&apos; pour savoir si le mode est actif.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>tf</param_name>
+      <param_description>vrai quand le mode d&apos;edition du graphique de la figure est actif.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>plotedit</b> active, desactive ou inverse le mode d&apos;edition du graphique d&apos;une figure. L&apos;activer selectionne les axes courants et termine les modes zoom, deplacement, rotation, curseur de donnees et brossage ; activer l&apos;un d&apos;eux le termine. Le desactiver deselectionne les objets selectionnes par le mode ; les objets selectionnes en reglant <b>Selected</b> le restent. Le bouton <b>Modifier le graphique</b> de la barre d&apos;outils de la figure fait de meme.</p>
+    <p>Dans la fenetre de la figure, un clic selectionne l&apos;objet sous le pointeur (un graphique, un texte, des axes, une legende, une barre de couleurs ou une annotation) et en fait le <b>CurrentObject</b> de la figure ; un clic sur le fond de la figure vide la selection. Avec Maj, l&apos;objet clique est ajoute a la selection, ou en est retire s&apos;il est selectionne. Un rectangle trace sur la figure selectionne les axes, legendes, barres de couleurs et annotations dont la boite est a l&apos;interieur, et les graphiques et textes dessines a l&apos;interieur ; avec Maj ils changent d&apos;etat.</p>
+    <p>Les objets selectionnes ont leur propriete <b>Selected</b> a &apos;on&apos; : sauf si <b>SelectionHighlight</b> vaut &apos;off&apos;, un graphique selectionne montre un marqueur rond sur chacun de ses points, ou sur 16 d&apos;entre eux repartis du premier au dernier quand il en a plus ; un nuage de points en montre un a chaque coin de la boite de ses points, des barres un en haut et un a la base de chaque barre. Un texte ou des axes montrent un cadre avec huit poignees carrees. Les marques sont dessinees par-dessus tout le reste. Un appui sur une annotation la deplace, un appui sur une de ses poignees la redimensionne. Suppr supprime les objets selectionnes.</p>
+    <p>Un glisser depuis une ligne, un nuage de points ou un autre graphique d&apos;axes 2-D deplace ses donnees de la distance glissee, en unites de donnees (un axe logarithmique multiplie ses donnees), et le selectionne. Un glisser a l&apos;interieur d&apos;axes, d&apos;une legende, d&apos;une barre de couleurs ou d&apos;un texte selectionnes le deplace, un glisser sur une des poignees d&apos;axes, d&apos;une legende ou d&apos;une barre de couleurs selectionnes le redimensionne ; une legende ou une barre de couleurs deplacee a la main a sa propriete <b>Location</b> a &apos;none&apos;. Les fleches deplacent les objets selectionnes d&apos;un pixel. Chaque deplacement et redimensionnement est une etape de l&apos;historique de la figure : Ctrl+Z l&apos;annule, Ctrl+Y ou Ctrl+Maj+Z le retablit. Un double clic montre les proprietes de l&apos;objet sous le pointeur.</p>
+    <p>Ctrl+C copie les objets selectionnes dans un presse-papiers partage par les figures, Ctrl+X les coupe et Ctrl+V les colle : les graphiques et les textes vont dans les axes selectionnes, sinon dans les axes courants (crees si la figure n&apos;en a pas), les axes et les annotations vont dans la figure. Les objets colles sont selectionnes. Une figure, une legende, une barre de couleurs, une info-bulle ou un libelle d&apos;axes n&apos;est pas copie. Supprimer, couper et coller sont des etapes de l&apos;historique de la figure : une annulation refait les objets supprimes a leur place, les axes avec leurs enfants, leurs libelles, leur legende et leur barre de couleurs.</p>
+    <p>Un clic droit selectionne l&apos;objet sous le pointeur, sauf s&apos;il est deja selectionne, et ouvre son menu d&apos;edition : couper, copier, coller et supprimer, puis les entrees de son type, par exemple la couleur, l&apos;epaisseur, le style de trait, le marqueur et sa taille pour une ligne, la legende, la grille, la police et le vidage pour des axes, la position et l&apos;orientation pour une legende, la position et les cartes de couleurs pour une barre de couleurs, la modification du texte, sa couleur et l&apos;interpreteur pour un texte, le style et la taille de la pointe pour une fleche, et l&apos;inspecteur de proprietes. Une entree s&apos;applique a chaque objet selectionne qui a la propriete, et c&apos;est une etape de l&apos;historique de la figure.</p>
+    <p>Une sortie n&apos;est permise qu&apos;avec &apos;isactive&apos;.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+ax = axes(f);
+h = plot(ax, 1:10);
+plotedit(f, 'on');
+h.Selected = 'on';
+tf = plotedit(f, 'isactive')
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/brush">brush</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/datacursormode">datacursormode</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/zoom">zoom</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

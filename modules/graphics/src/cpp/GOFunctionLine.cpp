@@ -7,6 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+#include "GOBrushData.hpp"
 #include "GOFunctionLine.hpp"
 #include "GOArrayOfProperty.hpp"
 #include "GOPropertyNames.hpp"
@@ -28,6 +29,9 @@ resampleFunctionLine(
 //=============================================================================
 GOFunctionLine::GOFunctionLine() : GOLineSeries()
 {
+    // a function plot is not brushed
+    unregisterProperty(GO_BRUSH_DATA_PROPERTY_NAME_STR);
+    unregisterProperty(GO_BRUSH_COLOR_PROPERTY_NAME_STR);
     registerProperty(new GOArrayOfProperty, GO_FUNCTION_PROPERTY_NAME_STR);
     registerProperty(new GOScalarPositiveIntegerValueProperty, GO_MESH_DENSITY_PROPERTY_NAME_STR);
     registerProperty(new GOTwoVectorProperty, GO_X_RANGE_PROPERTY_NAME_STR);

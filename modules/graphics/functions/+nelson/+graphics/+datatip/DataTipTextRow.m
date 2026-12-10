@@ -42,9 +42,9 @@ classdef DataTipTextRow
       if isstring(value) && isscalar(value)
         value = char(value);
       end
-      if isstruct(value) || isa(value, 'function_handle')
+      if isstruct(value)
         error('Nelson:dataTipTextRow:invalidValue', ...
-          _('Value must be a property name or an array of values.'));
+          _('Value must be a property name, an array of values or a function.'));
       end
       obj.Value = value;
       obj.ValueText = valueText(value);
@@ -53,8 +53,8 @@ classdef DataTipTextRow
       if isstring(value) && isscalar(value)
         value = char(value);
       end
-      if ~(ischar(value) && isrow(value)) || ~(any(strcmp(value, {'auto', 'usd', 'percentage', 'degrees'})) ...
-          || contains(value, '%'))
+      named = {'auto', 'usd', 'eur', 'gbp', 'jpy', 'percentage', 'degrees'};
+      if ~(ischar(value) && isrow(value)) || ~(any(strcmp(value, named)) || contains(value, '%'))
         error('Nelson:dataTipTextRow:invalidFormat', _('Invalid data tip format.'));
       end
       obj.Format = value;
@@ -70,6 +70,8 @@ classdef DataTipTextRow
       fprintf('     Label: ''%s''\n', obj.Label);
       if ischar(obj.Value)
         fprintf('     Value: ''%s''\n', obj.Value);
+      elseif isa(obj.Value, 'function_handle')
+        fprintf('     Value: %s\n', func2str(obj.Value));
       elseif isnumeric(obj.Value) || islogical(obj.Value)
         fprintf('     Value: [%s]\n', strtrim(regexprep(num2str(double(obj.Value(:)')), '\s+', ' ')));
       else

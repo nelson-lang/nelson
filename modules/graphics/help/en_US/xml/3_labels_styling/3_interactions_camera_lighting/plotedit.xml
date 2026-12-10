@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>plotedit</keyword>
+  <short_description>Turn the plot edit mode of a figure on or off.</short_description>
+  <syntax>
+    <syntax_item>plotedit</syntax_item>
+    <syntax_item>plotedit(state)</syntax_item>
+    <syntax_item>plotedit(fig)</syntax_item>
+    <syntax_item>plotedit(fig, state)</syntax_item>
+    <syntax_item>tf = plotedit('isactive')</syntax_item>
+    <syntax_item>tf = plotedit(fig, 'isactive')</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>fig</param_name>
+      <param_description>a figure (the current figure by default).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>state</param_name>
+      <param_description>&apos;on&apos;, &apos;off&apos; or &apos;toggle&apos; (default), or &apos;isactive&apos; to ask whether the mode is on.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>tf</param_name>
+      <param_description>true when the plot edit mode of the figure is on.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>plotedit</b> turns the plot edit mode of a figure on, off, or toggles it. Turning it on selects the current axes and ends the zoom, pan, rotate, data cursor and brush modes; turning one of them on ends it. Turning it off deselects the objects the mode selected; objects selected by setting <b>Selected</b> stay selected. The <b>Edit Plot</b> button of the figure toolbar does the same.</p>
+    <p>In the figure window, a click selects the object under the pointer (a chart, a text, an axes, a legend, a colorbar or an annotation) and makes it the <b>CurrentObject</b> of the figure; a click on the figure background clears the selection. With Shift, the clicked object is added to the selection, or taken out of it when it is selected. A box drawn over the figure selects the axes, legends, colorbars and annotations whose box is inside it, and the charts and texts drawn inside it; with Shift they change state.</p>
+    <p>Selected objects have their <b>Selected</b> property &apos;on&apos;: unless <b>SelectionHighlight</b> is &apos;off&apos;, a selected chart shows a round marker on each of its points, or on 16 of them spread from the first to the last when it has more; a scatter shows one at each corner of the box of its points, a bar one at the top and one at the base of each bar. A text or an axes shows a frame with eight square handles. The marks are drawn over everything else. A press on an annotation moves it, a press on one of its handles resizes it. Delete deletes the selected objects.</p>
+    <p>A drag from a line, a scatter or another chart of a 2-D axes moves its data by the distance dragged, in data units (a log axis multiplies its data), and selects it. A drag inside a selected axes, legend, colorbar or text moves it, a drag on one of the handles of a selected axes, legend or colorbar resizes it; a legend or a colorbar moved by hand has its <b>Location</b> set to &apos;none&apos;. The arrow keys move the selected objects one pixel. Every move and resize is a step of the figure history: Ctrl+Z undoes it, Ctrl+Y or Ctrl+Shift+Z redoes it. A double click shows the properties of the object under the pointer.</p>
+    <p>Ctrl+C copies the selected objects into a clipboard shared by the figures, Ctrl+X cuts them and Ctrl+V pastes them: charts and texts go into the selected axes, else the current axes (made when the figure has none), axes and annotations go into the figure. The pasted objects are selected. A figure, a legend, a colorbar, a data tip or an axes label is not copied. Delete, cut and paste are steps of the figure history: an undo makes deleted objects again in their place, axes with their children, labels, legend and colorbar.</p>
+    <p>A right click selects the object under the pointer, unless it is selected already, and opens its editing menu: Cut, Copy, Paste and Delete, then the entries of its type, such as Color..., Line Width, Line Style, Marker and Marker Size for a line, Show Legend, Grid, Font... and Clear Axes for an axes, Location and Orientation for a legend, Location and Standard Colormaps for a colorbar, Edit, Text Color... and Interpreter for a text, Head Style and Head Size for an arrow, and Open Property Inspector. An entry applies to every selected object that has the property, and is a step of the figure history.</p>
+    <p>An output is only allowed with &apos;isactive&apos;.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+ax = axes(f);
+h = plot(ax, 1:10);
+plotedit(f, 'on');
+h.Selected = 'on';
+tf = plotedit(f, 'isactive')
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/brush">brush</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/datacursormode">datacursormode</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/zoom">zoom</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

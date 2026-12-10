@@ -9,12 +9,13 @@
     <syntax_item>pan option</syntax_item>
     <syntax_item>pan(fig, ...)</syntax_item>
     <syntax_item>pan(ax, ...)</syntax_item>
+    <syntax_item>p = pan(fig)</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
       <param_name>option</param_name>
       <param_description
-      >string: &apos;on&apos;, &apos;off&apos;, &apos;out&apos;, &apos;xon&apos;, &apos;yon&apos; or &apos;toggle&apos;.</param_description>
+      >string: &apos;on&apos;, &apos;off&apos;, &apos;toggle&apos;, &apos;xon&apos; or &apos;yon&apos;.</param_description>
     </param_input_item>
     <param_input_item>
       <param_name>fig</param_name>
@@ -26,6 +27,17 @@
       >a scalar graphics object value: parent container, specified as a axes.</param_description>
     </param_input_item>
   </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>p</param_name>
+      <param_description
+      >pan mode object. It designates the target figure through its <b>FigureHandle</b> property and exposes <b
+      >Enable</b>, <b>Motion</b>, <b>ButtonDownFilter</b>, <b>ActionPreCallback</b>, <b
+      >ActionPostCallback</b>, <b>ContextMenu</b> and <b
+      >UseLegacyExplorationModes</b>. Setting <b>Enable</b> turns the mode on or off. Call <b
+      >p.setAxes3DPanAndZoomStyle(ax, style)</b> to store the 3-D pan and zoom style (&apos;limits&apos; or &apos;camera&apos;) on an axes.</param_description>
+    </param_output_item>
+  </param_output>
   <description>
     <p
     >Use pan mode to adjust axis limits during interactive data exploration.</p>
@@ -46,15 +58,15 @@
     <p>
       <b>
         &apos;toggle&apos;
-      </b>: Toggles the pan mode. If pan mode is disabled, &apos;toggle&apos; reverts to the most recently used pan option of &apos;on&apos;, &apos;xon&apos;, or &apos;yon&apos;. This option behaves the same as calling pan without any arguments.</p>
+      </b>: Toggles the pan mode. If pan mode is disabled, &apos;toggle&apos; turns it on again with the direction set by the last &apos;xon&apos; or &apos;yon&apos; (the <b>Motion</b> property). This option behaves the same as calling pan without any arguments or with only a figure or an axes.</p>
     <p>
       <b>
         &apos;xon&apos;
-      </b>: Enables pan mode for the x-dimension exclusively.</p>
+      </b>: Turns pan mode on for the x-dimension only (Motion &apos;horizontal&apos;). The direction lasts after the mode is turned off.</p>
     <p>
       <b>
         &apos;yon&apos;
-      </b>: Activates pan mode for the y-dimension exclusively.</p>
+      </b>: Turns pan mode on for the y-dimension only (Motion &apos;vertical&apos;).</p>
     <p>
       <b>
         &apos;on&apos;
@@ -63,6 +75,22 @@
       <b>
         &apos;off&apos;
       </b>: Deactivates pan mode. Note that certain default interactions may persist regardless of the interaction mode.</p>
+    <p />
+    <p
+    >Only one exploration mode is on in a figure: turning pan on turns off zoom, rotate3d, datacursormode and brush.</p>
+    <p>
+      <b>p = pan(fig)</b> returns the pan mode object of the figure without changing the mode.</p>
+    <p
+    >Per axes, the pan mode object also offers <b>setAllowAxesPan(p, ax, flag)</b> (1 allows, 0 forbids the pan of the axes ax), <b>isAllowAxesPan(p, ax)</b> (logical column, one row per axes), <b>setAxesPanMotion(p, ax, motion)</b> (&apos;horizontal&apos;, &apos;vertical&apos; or &apos;both&apos;; any other text gives &apos;both&apos;), <b>getAxesPanMotion(p, ax)</b> (cell column; &apos;both&apos; for an axes never given a motion), <b>setAxesPanConstraint(p, ax, constraint)</b> and <b>getAxesPanConstraint(p, ax)</b> (&apos;x&apos;, &apos;y&apos; or &apos;unconstrained&apos;: the same setting as the motion) and <b>getAxes3DPanAndZoomStyle(p, ax)</b>. The motion given to an axes replaces the <b>Motion</b> of the mode there.</p>
+    <p
+    >In the figure window, a forbidden axes is not moved, and a horizontal or vertical pan changes only the limits of that direction.</p>
+    <p
+    >After <b>enableLegacyExplorationModes(fig)</b>, <b>UseLegacyExplorationModes</b> stays &apos;on&apos;.</p>
+    <p
+    >Around each pan gesture in the figure window, <b>ActionPreCallback</b> runs at the press and <b>ActionPostCallback</b> at the release, as <b>callback(fig, event)</b> where <b>event.Axes</b> is the axes. A <b>ButtonDownFilter</b> runs first as <b>tf = filter(obj, [])</b>, <b>obj</b> being the object under the press: when it returns true, the mode leaves the press to that object, whose <b>ButtonDownFcn</b> runs, and the gesture does nothing. A cell array gives extra arguments after the first two.</p>
+    <p
+    >A right click in pan mode opens the <b>ContextMenu</b> of the mode object when one is set, else the menu of the mode: Restore view and the Pan Options that set <b>Motion</b>.</p>
+    <p>On a touch screen, one finger drags like the mouse: it pans in pan mode. A pen does the same, its barrel button being the right button. Two fingers pinch to zoom.</p>
   </description>
   <used_function />
   <bibliography />

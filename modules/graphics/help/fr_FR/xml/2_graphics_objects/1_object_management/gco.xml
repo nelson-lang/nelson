@@ -6,21 +6,28 @@
   <short_description>Objet courant de la figure courante.</short_description>
   <syntax>
     <syntax_item>h = gco()</syntax_item>
+    <syntax_item>h = gco(fig)</syntax_item>
   </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>fig</param_name>
+      <param_description>une figure.</param_description>
+    </param_input_item>
+  </param_input>
   <param_output>
     <param_output_item>
       <param_name>h</param_name>
       <param_description
-      >un objet graphique : l'objet courant, ou [] s'il n'y en a pas.</param_description>
+      >un objet graphique : l'objet courant, ou un tableau graphique vide s'il n'y en a pas.</param_description>
     </param_output_item>
   </param_output>
   <description>
     <p>
-      <b>h = gco()</b> retourne la propriété <b>CurrentObject</b> de la figure courante, c'est-à-dire le dernier objet sur lequel l'utilisateur a cliqué dans cette figure.</p>
+      <b>h = gco()</b> retourne la propriété <b>CurrentObject</b> de la figure courante, c'est-à-dire le dernier objet sur lequel l'utilisateur a cliqué dans cette figure. <b>h = gco(fig)</b> retourne l'objet courant de <b>fig</b>.</p>
     <p
     >Créer un objet n'en fait pas l'objet courant. La propriété peut aussi être modifiée directement, par exemple <b>f.CurrentObject = h</b>.</p>
     <p>
-      <b>gco</b> ne crée jamais de figure. Elle retourne une matrice vide ([]) lorsqu'aucune figure n'existe, lorsque la figure courante n'a pas d'objet courant, lorsque cet objet a été supprimé ou lorsque sa propriété <b>HandleVisibility</b> ne vaut pas 'on'.</p>
+      <b>gco</b> ne crée jamais de figure. Elle retourne un tableau graphique vide lorsqu'aucune figure n'existe, lorsque <b>fig</b> n'est pas une figure, lorsque la figure courante n'a pas d'objet courant, lorsque cet objet a été supprimé ou lorsque sa propriété <b>HandleVisibility</b> ne vaut pas 'on'.</p>
   </description>
   <used_function />
   <bibliography />
@@ -47,6 +54,9 @@ isequal(gco(), l)]]></example_item_data>
     </see_also_item>
     <see_also_item>
       <link linkend="${graphics}2_graphics_objects/1_object_management/gcbo">gcbo</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/1_object_management/hittest">hittest</link>
     </see_also_item>
     <see_also_item>
       <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.figure.properties">propriétés de figure</link>

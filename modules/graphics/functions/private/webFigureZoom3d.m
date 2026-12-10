@@ -14,7 +14,7 @@ function webFigureZoom3d(ax, request)
   if ~isnumeric(factor) || ~isscalar(factor) || ~isreal(factor) || ~isfinite(factor) || factor <= 0
     error('Nelson:graphics:invalidZoomFactor', 'Zoom factor must be a positive real scalar.');
   end
-  dimensions = navigationDimensions(ax);
+  dimensions = navigationDimensions(ax, 'zoom');
   logarithmic = false(1, 3);
   limits = zeros(3, 2);
   for k = 1:3
@@ -42,6 +42,7 @@ function webFigureZoom3d(ax, request)
     if logarithmic(k)
       range = 10 .^ range;
     end
+    range = keepZoomSpan(range);
     args = [args, {[dimension 'Lim'], range, [dimension 'LimMode'], 'manual'}];
   end
   if ~isempty(args)

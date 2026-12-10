@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>linkdata</keyword>
+  <short_description>Lie les graphiques d&apos;une figure aux variables de l&apos;espace de travail qu&apos;ils affichent.</short_description>
+  <syntax>
+    <syntax_item>linkdata</syntax_item>
+    <syntax_item>linkdata on</syntax_item>
+    <syntax_item>linkdata off</syntax_item>
+    <syntax_item>linkdata toggle</syntax_item>
+    <syntax_item>linkdata(fig, state)</syntax_item>
+    <syntax_item>ld = linkdata(fig)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>fig</param_name>
+      <param_description>une figure (la figure courante par defaut).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>state</param_name>
+      <param_description>&apos;on&apos;, &apos;off&apos;, &apos;toggle&apos; ou &apos;showdialog&apos; (accepte, sans effet).</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>ld</param_name>
+      <param_description>un objet dont la propriete en lecture seule <b>Enable</b> vaut &apos;on&apos; ou &apos;off&apos;.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>Activer le lien donne a chaque graphique de la figure sans source de donnees les variables de l&apos;espace de travail de base egales a ses donnees : <b>YDataSource</b>, <b>XDataSource</b> (pas pour un x fait des indices de y) et <b>ZDataSource</b>.</p>
+    <p>Tant que le lien est actif, un changement de ces variables redessine les graphiques : la figure les verifie deux fois par seconde, quand Nelson est inactif ou dessine. Une source qui ne s&apos;evalue plus laisse son graphique tel quel.</p>
+    <p>Brosser un graphique d&apos;une figure liee brosse les graphiques de toutes les figures liees qui affichent la meme variable y avec autant de points. Supprimer les points brosses, ou les remplacer par NaN, ecrit les nouvelles donnees dans les variables nommees comme sources.</p>
+    <p><b>linkdata</b> sans argument, ou <b>linkdata(fig)</b> sans sortie, inverse le lien. Les graphiques crees apres l&apos;activation du lien n&apos;ont pas de sources de donnees.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[x = 1:10;
+y = x .^ 2;
+f = figure();
+plot(x, y, 'o');
+linkdata(f, 'on');
+y(5) = 0;
+drawnow();
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/refreshdata">refreshdata</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/brush">brush</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

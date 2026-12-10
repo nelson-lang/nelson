@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>enableLegacyExplorationModes</keyword>
+  <short_description>Active les modes d&apos;exploration herites d&apos;une figure.</short_description>
+  <syntax>
+    <syntax_item>enableLegacyExplorationModes(fig)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>fig</param_name>
+      <param_description>Objet figure : une figure scalaire.</param_description>
+    </param_input_item>
+  </param_input>
+  <description>
+    <p
+    ><b>enableLegacyExplorationModes(fig)</b> met a &apos;on&apos; la propriete <b>UseLegacyExplorationModes</b> des objets mode zoom, deplacement, rotation et brossage de la figure <b>fig</b>.</p>
+    <p
+    >Une fois active, le reglage reste : remettre <b>UseLegacyExplorationModes</b> a &apos;off&apos; ensuite donne une erreur. Un nouvel appel ne change rien. Les autres figures gardent leur propre reglage.</p>
+    <p>La fonction ne renvoie aucune sortie.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+plot(1:10);
+enableLegacyExplorationModes(f);
+z = zoom(f);
+z.UseLegacyExplorationModes]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/zoom">zoom</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/pan">pan</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/rotate3d">rotate3d</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/brush">brush</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

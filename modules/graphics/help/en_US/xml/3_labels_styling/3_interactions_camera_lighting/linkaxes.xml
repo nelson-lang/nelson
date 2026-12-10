@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>linkaxes</keyword>
+  <short_description>Keep the limits of several axes equal.</short_description>
+  <syntax>
+    <syntax_item>linkaxes(ax)</syntax_item>
+    <syntax_item>linkaxes(ax, dims)</syntax_item>
+    <syntax_item>linkaxes(ax, &apos;off&apos;)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>ax</param_name>
+      <param_description>a vector of axes: the axes that are not valid are left out.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>dims</param_name>
+      <param_description>the dimensions linked: a character vector or a string scalar made of &apos;x&apos;, &apos;y&apos; and &apos;z&apos;, each at most once, in any case (default &apos;xyz&apos;), or &apos;off&apos;.</param_description>
+    </param_input_item>
+  </param_input>
+  <description>
+    <p><b>linkaxes</b> keeps the limits of the axes <b>ax</b> equal in the dimensions <b>dims</b>: a limit set on one of them, by <b>set</b>, <b>zoom</b>, <b>pan</b> or a gesture in the figure, is set on the others.</p>
+    <p>The linked limits start as the union of the limits of the axes, in manual mode; the limits of the other dimensions keep their mode.</p>
+    <p>Linking axes takes them out of the link they were in; <b>linkaxes(ax, &apos;off&apos;)</b> only takes them out. One axes links nothing. A deleted axes leaves its link.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+ax1 = subplot(2, 1, 1);
+plot(ax1, 1:100, rand(1, 100));
+ax2 = subplot(2, 1, 2);
+plot(ax2, 1:100, 10 * rand(1, 100));
+linkaxes([ax1 ax2], 'x');
+ax1.XLim = [20 40];
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/linkprop">linkprop</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/zoom">zoom</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/pan">pan</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

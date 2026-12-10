@@ -167,6 +167,15 @@ GOUIToolButton::onUserClick()
 }
 //=============================================================================
 void
+GOUIToolButton::showState(bool on)
+{
+    findProperty(GO_STATE_PROPERTY_NAME_STR)
+        ->set(ArrayOf::characterArray(on ? GO_PROPERTY_VALUE_ON_STR : GO_PROPERTY_VALUE_OFF_STR));
+    clearChanged(GO_STATE_PROPERTY_NAME_STR);
+    lastState = on;
+}
+//=============================================================================
+void
 GOUIToolButton::runStateCallback(bool on)
 {
     lastState = on;

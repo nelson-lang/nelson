@@ -44,6 +44,8 @@ GOAxesToolbar::constructProperties()
     registerProperty(new GOGObjectsProperty, GO_CONTEXT_MENU_PROPERTY_NAME_STR);
     registerBaseProperties(this);
     registerProperty(new GOStringProperty, GO_TAG_PROPERTY_NAME_STR);
+    // hidden: 'on' for the toolbar an axes starts with, which takes no button of its own
+    registerProperty(new GOOnOffProperty, GO_DEFAULT_TOOLBAR_PROPERTY_NAME_STR, true, false);
     sortProperties();
 }
 //=============================================================================
@@ -57,6 +59,7 @@ GOAxesToolbar::setupDefaults()
     setRestrictedStringDefault(GO_INTERRUPTIBLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR);
     setStringDefault(GO_TYPE_PROPERTY_NAME_STR, getType());
     setStringDefault(GO_TAG_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_EMPTY_STR);
+    setRestrictedStringDefault(GO_DEFAULT_TOOLBAR_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR);
 }
 //=============================================================================
 void

@@ -103,7 +103,8 @@ function assert_ax_cp(ax, xy, areaSize)
   boxOrigin = ax.Position(1:2) .* areaSize;
   boxExtent = ax.Position(3:4) .* areaSize;
   ranges = [diff(ax.XLim), diff(ax.YLim)];
-  expected = [ax.XLim(1), ax.YLim(1)] + (xy - boxOrigin) ./ boxExtent .* ranges;
+  % the pixel is read at its center
+  expected = [ax.XLim(1), ax.YLim(1)] + (xy - 0.5 - boxOrigin) ./ boxExtent .* ranges;
   budget = 2 * any(areaSize ~= [400 300]);
   tol = 1e-9 + ranges .* budget ./ boxExtent;
   v = ax.CurrentPoint(1, 1:2);

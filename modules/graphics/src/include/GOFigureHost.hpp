@@ -17,24 +17,6 @@ namespace Nelson {
 //=============================================================================
 class GOFigure;
 //=============================================================================
-enum class MOUSE_MODE
-{
-    NONE = 0,
-    ROTATION,
-    ZOOM_IN,
-    ZOOM_OUT,
-    PAN,
-};
-//=============================================================================
-enum class WAIT_PRESS_MODE
-{
-    NONE = 0,
-    MOUSE,
-    KEY,
-    CLOSE,
-    WAIT
-};
-//=============================================================================
 // Qt-free host of one figure.
 //
 // The drawing model talks to its window only through this interface, so it never
@@ -89,13 +71,6 @@ public:
     hostFrameGeometry(double& x, double& y, double& width, double& height, double& frameTop)
         = 0;
     //=============================================================================
-    virtual void
-    setWaitMouseOrKeyPressEvent(bool waiting)
-        = 0;
-    virtual bool
-    isWaitingMouseOrKeyPressEvent(WAIT_PRESS_MODE& waitPressMode)
-        = 0;
-    //=============================================================================
     // Qt desktop path, false when headless. rgba is tightly-packed RGBA8, row-major.
     virtual bool
     grabHostFrameRGBA(bool rawOpenGL, std::vector<unsigned char>& rgba, int& width, int& height)
@@ -110,12 +85,6 @@ public:
     rebuildHostMenus()
         = 0;
     //=============================================================================
-    virtual MOUSE_MODE
-    currentHostMouseMode()
-        = 0;
-    virtual void
-    toggleHostMouseMode(MOUSE_MODE mode)
-        = 0;
     //=============================================================================
     // Test hook: replays a mouse event through the host input path. action is L"press",
     // L"motion" or L"release"; (x, y) are logical pixels from the bottom-left corner of

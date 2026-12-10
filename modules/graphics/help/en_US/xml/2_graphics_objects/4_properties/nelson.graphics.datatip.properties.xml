@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>datatip properties</keyword>
+  <short_description>data tip graphics object properties.</short_description>
+  <description>
+    <p>This page documents the visible properties returned by <b>properties</b> for a data tip created by <b>datatip</b> or by a click on a point of a chart. A data tip is a child of its series: deleting the series deletes its data tips.</p>
+    <table>
+      <tr>
+        <th>Property</th>
+        <th>Action</th>
+        <th>Type and supported values</th>
+      </tr>
+      <tr>
+        <td><b>BeingDeleted</b></td>
+        <td>Nelson computes this value; graphics operations update it.</td>
+        <td>Type: text scalar or character row vector. Supported values: 'off', 'on'.</td>
+      </tr>
+      <tr>
+        <td><b>BusyAction</b></td>
+        <td>controls whether an interrupting callback is queued or canceled.</td>
+        <td>Type: text scalar or character row vector. Supported values: 'queue', 'cancel'.</td>
+      </tr>
+      <tr>
+        <td><b>ButtonDownFcn</b></td>
+        <td>runs when the object receives a mouse-button event.</td>
+        <td>Type: callback value. Supported values: [], function handle, character vector, string scalar, or callback cell array.</td>
+      </tr>
+      <tr>
+        <td><b>Children</b></td>
+        <td>parenting operations update the vector.</td>
+        <td>Type: graphics object handle vector. Supported values: empty vector or child handles.</td>
+      </tr>
+      <tr>
+        <td><b>Content</b></td>
+        <td>reads the lines of the tip, one character vector per row of the DataTipTemplate of the series: the label, a space and the value at the point. Read-only.</td>
+        <td>Type: cell array of character vectors (column). Supported values: read-only.</td>
+      </tr>
+      <tr>
+        <td><b>ContextMenu</b></td>
+        <td>attaches the menu used for context-click actions.</td>
+        <td>Type: graphics object handle scalar. Supported values: [] or a uicontextmenu handle.</td>
+      </tr>
+      <tr>
+        <td><b>CreateFcn</b></td>
+        <td>runs when the object is created.</td>
+        <td>Type: callback value. Supported values: [], function handle, character vector, string scalar, or callback cell array.</td>
+      </tr>
+      <tr>
+        <td><b>DataIndex</b></td>
+        <td>places the tip on this point of the series (linear index into its data; a grid of surface data counts column by column). A value past the last point reads the last point.</td>
+        <td>Type: positive integer. Supported values: integer greater than 0.</td>
+      </tr>
+      <tr>
+        <td><b>DeleteFcn</b></td>
+        <td>runs when the object is deleted.</td>
+        <td>Type: callback value. Supported values: [], function handle, character vector, string scalar, or callback cell array.</td>
+      </tr>
+      <tr>
+        <td><b>FontAngle</b></td>
+        <td>sets the slant of the text of the tip; it follows the DataTipTemplate while FontAngleMode is auto.</td>
+        <td>Type: character vector. Supported values: 'normal' or 'italic'.</td>
+      </tr>
+      <tr>
+        <td><b>FontAngleMode</b></td>
+        <td>reads 'manual' once FontAngle is set on the tip.</td>
+        <td>Type: character vector. Supported values: 'auto' or 'manual'.</td>
+      </tr>
+      <tr>
+        <td><b>FontName</b></td>
+        <td>sets the font of the text of the tip; it follows the DataTipTemplate while FontNameMode is auto.</td>
+        <td>Type: character vector. Supported values: a font name; default 'Helvetica'.</td>
+      </tr>
+      <tr>
+        <td><b>FontNameMode</b></td>
+        <td>reads 'manual' once FontName is set on the tip.</td>
+        <td>Type: character vector. Supported values: 'auto' or 'manual'.</td>
+      </tr>
+      <tr>
+        <td><b>FontSize</b></td>
+        <td>sets the size in points of the text of the tip; it follows the DataTipTemplate while FontSizeMode is auto.</td>
+        <td>Type: positive scalar. Supported values: size in points; default 10.</td>
+      </tr>
+      <tr>
+        <td><b>FontSizeMode</b></td>
+        <td>reads 'manual' once FontSize is set on the tip.</td>
+        <td>Type: character vector. Supported values: 'auto' or 'manual'.</td>
+      </tr>
+      <tr>
+        <td><b>HandleVisibility</b></td>
+        <td>controls whether handle-search functions can find the object.</td>
+        <td>Type: text scalar or character row vector. Supported values: 'on', 'off', 'callback'.</td>
+      </tr>
+      <tr>
+        <td><b>HitTest</b></td>
+        <td>includes or excludes the object from mouse hit testing.</td>
+        <td>Type: text scalar or character row vector. Supported values: 'on', 'off'.</td>
+      </tr>
+      <tr>
+        <td><b>InterpolationFactor</b></td>
+        <td>with SnapToDataVertex off, places the tip this share of the way from the point DataIndex to the next one.</td>
+        <td>Type: scalar. Supported values: from 0 to 1; default 0.</td>
+      </tr>
+      <tr>
+        <td><b>Interpreter</b></td>
+        <td>sets how the labels are read; it follows the DataTipTemplate while InterpreterMode is auto.</td>
+        <td>Type: character vector. Supported values: 'tex', 'latex' or 'none'.</td>
+      </tr>
+      <tr>
+        <td><b>InterpreterMode</b></td>
+        <td>reads 'manual' once Interpreter is set on the tip.</td>
+        <td>Type: character vector. Supported values: 'auto' or 'manual'.</td>
+      </tr>
+      <tr>
+        <td><b>Interruptible</b></td>
+        <td>controls whether a running callback can be interrupted.</td>
+        <td>Type: text scalar or character row vector. Supported values: 'on', 'off'.</td>
+      </tr>
+      <tr>
+        <td><b>Location</b></td>
+        <td>sets the side of the point the box is drawn on. While LocationMode is auto, the box turns toward the inside of the axes when it would leave them.</td>
+        <td>Type: character vector. Supported values: 'northeast' (default), 'northwest', 'southeast' or 'southwest'.</td>
+      </tr>
+      <tr>
+        <td><b>LocationMode</b></td>
+        <td>reads 'manual' once Location is set; the box then keeps its side.</td>
+        <td>Type: character vector. Supported values: 'auto' or 'manual'.</td>
+      </tr>
+      <tr>
+        <td><b>Parent</b></td>
+        <td>reparents the object and updates Children on the old and new parents.</td>
+        <td>Type: graphics object handle scalar. Supported values: a valid parent handle for the object class.</td>
+      </tr>
+      <tr>
+        <td><b>PickableParts</b></td>
+        <td>selects which visible or invisible parts can receive mouse hits.</td>
+        <td>Type: text scalar or character row vector. Supported values: 'visible', 'all', 'none'.</td>
+      </tr>
+      <tr>
+        <td><b>R</b></td>
+        <td>for a series of a polar axes, in place of Y: reads the radius of the tip; setting it moves the tip to the nearest point.</td>
+        <td>Type: scalar. Supported values: a radius.</td>
+      </tr>
+      <tr>
+        <td><b>Selected</b></td>
+        <td>updates rendered output on the next graphics refresh.</td>
+        <td>Type: text scalar or character row vector. Supported values: 'on', 'off'.</td>
+      </tr>
+      <tr>
+        <td><b>SelectionHighlight</b></td>
+        <td>updates rendered output on the next graphics refresh.</td>
+        <td>Type: text scalar or character row vector. Supported values: 'on', 'off'.</td>
+      </tr>
+      <tr>
+        <td><b>SnapToDataVertex</b></td>
+        <td>on: the tip stays on a point of the data; off: a position given by X, Y and Z puts it on the nearest point of the segments of a line.</td>
+        <td>Type: on/off logical value. Supported values: 'on' (default) or 'off'.</td>
+      </tr>
+      <tr>
+        <td><b>Tag</b></td>
+        <td>updates the stored object state.</td>
+        <td>Type: text scalar or character row vector. Supported values: empty text or an object identifier.</td>
+      </tr>
+      <tr>
+        <td><b>Theta</b></td>
+        <td>for a series of a polar axes, in place of X: reads the angle of the tip in degrees; setting it moves the tip to the nearest point.</td>
+        <td>Type: scalar. Supported values: an angle in degrees.</td>
+      </tr>
+      <tr>
+        <td><b>Type</b></td>
+        <td>Nelson computes this value; graphics operations update it.</td>
+        <td>Type: text scalar or character row vector. Supported values: read-only object type name, for example 'figure', 'axes', 'line', or 'scatter'.</td>
+      </tr>
+      <tr>
+        <td><b>UserData</b></td>
+        <td>updates the stored object state.</td>
+        <td>Type: Nelson array. Supported values: any Nelson value, including [], numeric arrays, text, cells, structures, or handles.</td>
+      </tr>
+      <tr>
+        <td><b>Visible</b></td>
+        <td>updates rendered output on the next graphics refresh.</td>
+        <td>Type: text scalar or character row vector. Supported values: 'on', 'off'.</td>
+      </tr>
+      <tr>
+        <td><b>X</b></td>
+        <td>reads the x coordinate of the tip; setting it moves the tip to the point nearest to the new x and the current y, in the display space of the axes. A datetime ruler reads and takes datetime values.</td>
+        <td>Type: scalar, datetime or duration. Supported values: a coordinate along the x-axis.</td>
+      </tr>
+      <tr>
+        <td><b>Y</b></td>
+        <td>reads the y coordinate of the tip; setting it moves the tip to the point nearest to the current x and the new y.</td>
+        <td>Type: scalar, datetime or duration. Supported values: a coordinate along the y-axis.</td>
+      </tr>
+      <tr>
+        <td><b>Z</b></td>
+        <td>reads the z coordinate of the tip, 0 for a series without z data; setting it moves the tip to the nearest point in three dimensions.</td>
+        <td>Type: scalar. Supported values: a coordinate along the z-axis.</td>
+      </tr>
+    </table>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Create a data tip and list its properties.</example_item_description>
+      <example_item_data><![CDATA[f = figure('Visible', 'off');
+h = plot(1:10, (1:10).^2);
+dt = datatip(h, 'DataIndex', 4);
+names = properties(dt);
+dt.Content
+close(f)]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/datatip">datatip</link></see_also_item>
+    <see_also_item><link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/dataTipTextRow">dataTipTextRow</link></see_also_item>
+    <see_also_item><link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.line.properties">line properties</link></see_also_item>
+    <see_also_item><link linkend="${handle}properties">properties</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>--</history_version>
+      <history_description>Property page added.</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

@@ -267,6 +267,11 @@ copyOne(int64 sourceHandle, int64 parentHandle)
     }
     target->updateState();
     restoreAutoManualModes(source, target);
+    auto* sourceAnnotation = dynamic_cast<GOAnnotation*>(source);
+    auto* targetAnnotation = dynamic_cast<GOAnnotation*>(target);
+    if (sourceAnnotation && targetAnnotation) {
+        targetAnnotation->copyTextArrowModes(*sourceAnnotation);
+    }
     return newHandle;
 }
 //=============================================================================

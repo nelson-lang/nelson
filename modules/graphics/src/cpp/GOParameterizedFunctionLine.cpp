@@ -7,6 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+#include "GOBrushData.hpp"
 #include "GOParameterizedFunctionLine.hpp"
 #include "GOFunctionLine.hpp"
 #include "GOArrayOfProperty.hpp"
@@ -20,6 +21,9 @@ namespace Nelson {
 //=============================================================================
 GOParameterizedFunctionLine::GOParameterizedFunctionLine() : GOLineSeries()
 {
+    // a function plot is not brushed
+    unregisterProperty(GO_BRUSH_DATA_PROPERTY_NAME_STR);
+    unregisterProperty(GO_BRUSH_COLOR_PROPERTY_NAME_STR);
     registerProperty(new GOArrayOfProperty, GO_X_FUNCTION_PROPERTY_NAME_STR);
     registerProperty(new GOArrayOfProperty, GO_Y_FUNCTION_PROPERTY_NAME_STR);
     registerProperty(new GOArrayOfProperty, GO_Z_FUNCTION_PROPERTY_NAME_STR);

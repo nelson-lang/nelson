@@ -16,6 +16,8 @@
 #include "GOAxis.hpp"
 #include "GOImplicitFunctionLine.hpp"
 #include "GOText.hpp"
+#include "GODataTip.hpp"
+#include "DataTipModel.hpp"
 #include "GOAxesLayoutManager.hpp"
 #include "GOHelpers.hpp"
 #include "GOGObjectsProperty.hpp"
@@ -113,8 +115,24 @@ defaultInteractionOptions(Evaluator* eval, GraphicsObject* fp, const ArrayOf& va
     return value;
 }
 //=============================================================================
-// The rows of a data tip whose rows were never set: X and Y, and Z for a series with
-// Z data, each reading the data property of that name.
+// An axes that keeps its default interactions reads the object that stands for them.
+static ArrayOf
+defaultAxesInteractions(Evaluator* eval, const ArrayOf& value)
+{
+    FunctionDefPtr funcDef = nullptr;
+    if (eval != nullptr && eval->getContext()->lookupFunction("AxesInteraction", funcDef)
+        && funcDef != nullptr) {
+        ArrayOfVector args;
+        args << ArrayOf::characterArray(L"default");
+        ArrayOfVector result = funcDef->evaluateFunction(eval, args, 1);
+        if (!result.empty()) {
+            return result[0];
+        }
+    }
+    return value;
+}
+//=============================================================================
+// The rows of a data tip whose rows were never set: those the chart shows by default.
 static ArrayOf
 defaultDataTipRows(Evaluator* eval, GraphicsObject* tipTemplate, const ArrayOf& value)
 {
@@ -131,12 +149,7 @@ defaultDataTipRows(Evaluator* eval, GraphicsObject* tipTemplate, const ArrayOf& 
         || concatenate == nullptr) {
         return value;
     }
-    std::vector<std::pair<std::wstring, std::wstring>> rows
-        = { { L"X", GO_X_DATA_PROPERTY_NAME_STR }, { L"Y", GO_Y_DATA_PROPERTY_NAME_STR } };
-    GOGenericProperty* zData = series->findProperty(GO_Z_DATA_PROPERTY_NAME_STR, false);
-    if (zData != nullptr && !zData->get().isEmpty()) {
-        rows.push_back({ L"Z", GO_Z_DATA_PROPERTY_NAME_STR });
-    }
+    const std::vector<std::pair<std::wstring, std::wstring>> rows = defaultDataTipRowSpecs(series);
     ArrayOfVector items;
     for (const auto& [label, name] : rows) {
         ArrayOfVector args;
@@ -279,6 +292,10 @@ static ArrayOf
 propertyValueForUser(
     Evaluator* eval, GraphicsObject* fp, GOGenericProperty* property, const std::wstring& propname)
 {
+    // a data tip follows the data of its series
+    if (auto* tip = dynamic_cast<GODataTip*>(fp)) {
+        tip->refresh();
+    }
     // A hosted chart is drawn in an axes: its Parent is the container of that axes.
     if (isHostedChart(fp) && StringHelpers::iequals(propname, GO_PARENT_PROPERTY_NAME_STR)) {
         GraphicsObject* host = fp->getParentAxis();
@@ -361,6 +378,11 @@ propertyValueForUser(
     if (value.isEmpty() && dynamic_cast<GOAxis*>(fp) != nullptr
         && StringHelpers::iequals(propname, GO_INTERACTION_OPTIONS_PROPERTY_NAME_STR)) {
         return defaultInteractionOptions(eval, fp, value);
+    }
+    if (dynamic_cast<GOAxis*>(fp) != nullptr
+        && StringHelpers::iequals(propname, GO_INTERACTIONS_PROPERTY_NAME_STR)
+        && !axesInteractionSet(fp).custom) {
+        return defaultAxesInteractions(eval, value);
     }
     if (fp->isType(GO_PROPERTY_VALUE_FIGURE_STR)
         && StringHelpers::iequals(propname, GO_CURRENT_AXES_PROPERTY_NAME_STR)) {

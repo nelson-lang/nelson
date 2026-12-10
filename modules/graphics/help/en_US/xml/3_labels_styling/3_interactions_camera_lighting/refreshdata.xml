@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>refreshdata</keyword>
+  <short_description>Evaluate the data sources of graphics objects and update their data.</short_description>
+  <syntax>
+    <syntax_item>refreshdata</syntax_item>
+    <syntax_item>refreshdata(h)</syntax_item>
+    <syntax_item>refreshdata(h, workspace)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>h</param_name>
+      <param_description>graphics objects: the objects under them are refreshed too (the current figure by default).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>workspace</param_name>
+      <param_description>&apos;base&apos; (default) or &apos;caller&apos;: where the sources are evaluated.</param_description>
+    </param_input_item>
+  </param_input>
+  <description>
+    <p><b>refreshdata</b> evaluates <b>XDataSource</b>, <b>YDataSource</b>, <b>ZDataSource</b>, <b>CDataSource</b>, <b>UDataSource</b>, <b>VDataSource</b>, <b>WDataSource</b>, <b>SizeDataSource</b>, <b>ThetaDataSource</b> and <b>RDataSource</b> of the objects that have one, and sets the corresponding data, all the data of one object at once.</p>
+    <p>A source is any expression. An error in its evaluation is raised.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[t = linspace(0, 2 * pi, 50);
+amplitude = 1;
+f = figure();
+h = plot(t, amplitude * sin(t));
+h.YDataSource = 'amplitude * sin(t)';
+amplitude = 2;
+refreshdata(h, 'caller');
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/linkdata">linkdata</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>
