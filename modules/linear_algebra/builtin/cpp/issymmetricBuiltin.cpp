@@ -50,7 +50,7 @@ Nelson::LinearAlgebraGateway::issymmetricBuiltin(int nLhs, const ArrayOfVector& 
             }
         }
     }
-    if (argIn[0].isReferenceType() || argIn[0].isSparse() || argIn[0].isCharacterArray()) {
+    if (argIn[0].isReferenceType() || argIn[0].isCharacterArray()) {
         OverloadRequired("issymmetric");
     }
     if (withTol) {

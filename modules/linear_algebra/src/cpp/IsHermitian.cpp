@@ -12,11 +12,14 @@
 #define _SCL_SECURE_NO_WARNINGS
 #endif
 //=============================================================================
+#include <cmath>
+#include <complex>
 #include <cstdio>
 #define FMT_HEADER_ONLY
 #include <fmt/core.h>
 #include "nlsBuildConfig.h"
 #include "lapack_eigen_config.hpp"
+#include <Eigen/Sparse>
 #include "IsHermitian.hpp"
 #include "IsSymmetric.hpp"
 #include "ClassName.hpp"
@@ -66,6 +69,30 @@ isHermitianComplex(T* data, indexType N, bool skew)
     return true;
 }
 //=============================================================================
+// complex sparse matrix: A - A' (A + A' for skew) has no entry
+static bool
+isSparseHermitianComplex(const ArrayOf& A, bool skew)
+{
+    using SparseMatrix = Eigen::SparseMatrix<std::complex<double>, 0, signedIndexType>;
+    const auto* matrix = static_cast<const SparseMatrix*>(A.sparseDataPointer());
+    if (matrix == nullptr) {
+        return true;
+    }
+    SparseMatrix adjoint = matrix->adjoint();
+    SparseMatrix difference
+        = skew ? SparseMatrix(*matrix + adjoint) : SparseMatrix(*matrix - adjoint);
+    for (signedIndexType k = 0; k < difference.outerSize(); ++k) {
+        for (SparseMatrix::InnerIterator it(difference, k); it; ++it) {
+            double re = it.value().real();
+            double im = it.value().imag();
+            if (re != 0 || im != 0 || std::isnan(re) || std::isnan(im)) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+//=============================================================================
 static bool
 IsHermitianInternal(const ArrayOf& A, bool skew, bool& needToOverload)
 {
@@ -76,6 +103,20 @@ IsHermitianInternal(const ArrayOf& A, bool skew, bool& needToOverload)
     }
     if (!A.isSquare()) {
         return false;
+    }
+    if (A.isSparse()) {
+        switch (A.dataClass()) {
+        case NLS_DCOMPLEX:
+            return isSparseHermitianComplex(A, skew);
+        case NLS_DOUBLE:
+        case NLS_LOGICAL:
+            // a real matrix is Hermitian when it is symmetric
+            return skew ? IsSymmetricWithSkew(A, needToOverload)
+                        : IsSymmetricWithoutSkew(A, needToOverload);
+        default:
+            needToOverload = true;
+            return false;
+        }
     }
     switch (A.dataClass()) {
     case NLS_SCOMPLEX:

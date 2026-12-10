@@ -85,3 +85,27 @@ asserts.isequal(issymmetric(singleInput), true);
 asserts.istrue(issymmetric([1, 2.1; 2, 1.1], 0.2));
 asserts.istrue(issymmetric([0 1; -1 0], 'skew'));
 %=============================================================================
+% the tolerance bounds the difference in both directions
+asserts.isfalse(issymmetric([1, 2; 2.5, 1], 0.2));
+asserts.isfalse(issymmetric([1, 2.5; 2, 1], 0.2));
+%=============================================================================
+% sparse matrices
+A = [0 1 -2 5; -1 0 3 -4; 2 -3 0 6; -5 4 -6 0];
+asserts.isfalse(issymmetric(sparse(A)));
+asserts.istrue(issymmetric(sparse(A), 'skew'));
+asserts.isfalse(issymmetric(sparse(A), 'nonskew'));
+asserts.istrue(issymmetric(sparse(A * 1i), 'skew'));
+asserts.istrue(issymmetric(sparse([1, 2i; 2i, 1])));
+asserts.isfalse(issymmetric(sparse([1, 2i; -2i, 1])));
+asserts.istrue(issymmetric(sparse([1, 2.1; 2, 1.1]), 0.2));
+asserts.isfalse(issymmetric(sparse([1, 2; 2.5, 1]), 0.2));
+asserts.isfalse(issymmetric(sparse([0 NaN; NaN 0])));
+asserts.isfalse(issymmetric(sparse(ones(2, 3))));
+asserts.istrue(issymmetric(sparse([])));
+asserts.istrue(issymmetric(sparse(logical([1 1; 1 0]))));
+asserts.isfalse(issymmetric(sparse(logical([1 1; 0 0]))));
+asserts.isfalse(issymmetric(sparse(logical([0 1; 1 0])), 'skew'));
+S = sprand(200, 200, 0.02);
+asserts.istrue(issymmetric(S + S.'));
+asserts.isequal(issymmetric(S), issymmetric(full(S)));
+%=============================================================================

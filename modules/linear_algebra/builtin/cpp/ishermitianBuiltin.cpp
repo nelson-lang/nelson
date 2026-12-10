@@ -43,7 +43,7 @@ Nelson::LinearAlgebraGateway::ishermitianBuiltin(int nLhs, const ArrayOfVector& 
                 L"Nelson:ishermitian:invalidOption", L"Second input must be 'skew' or 'nonskew'.");
         }
     }
-    if (argIn[0].isReferenceType() || argIn[0].isSparse() || argIn[0].isCharacterArray()) {
+    if (argIn[0].isReferenceType() || argIn[0].isCharacterArray()) {
         OverloadRequired("ishermitian");
     }
     retval << ArrayOf::logicalScalar(IsHermitian(argIn[0], skew, "ishermitian"));

@@ -88,3 +88,21 @@ asserts.isequal(eig([1+1i 0; 0 4]), [1+1i; 4]);
 asserts.istrue(ishermitian([1i 1; -1 2i], 'skew'));
 asserts.isfalse(ishermitian([1+1i 1; -1 2i], 'skew'));
 %=============================================================================
+% sparse matrices
+A = [1, 1i; -1i, 2];
+asserts.istrue(ishermitian(sparse(A)));
+asserts.isfalse(ishermitian(sparse(A), 'skew'));
+asserts.isfalse(ishermitian(sparse([1, 1i; 1i, 2])));
+asserts.istrue(ishermitian(sparse([1i, 2; -2, 0]), 'skew'));
+asserts.istrue(ishermitian(sparse([1, 2; 2, 1])));
+asserts.isfalse(ishermitian(sparse([1, 2; 3, 1])));
+asserts.istrue(ishermitian(sparse([0, 2; -2, 0]), 'skew'));
+asserts.isfalse(ishermitian(sparse([0, NaN; NaN, 0])));
+asserts.isfalse(ishermitian(sparse(ones(2, 3))));
+asserts.istrue(ishermitian(sparse([])));
+asserts.istrue(ishermitian(sparse(logical([1 1; 1 0]))));
+S = sprand(100, 100, 0.05) + 1i * sprand(100, 100, 0.05);
+asserts.istrue(ishermitian(S + S'));
+asserts.istrue(ishermitian(S - S', 'skew'));
+asserts.isequal(ishermitian(S), ishermitian(full(S)));
+%=============================================================================
