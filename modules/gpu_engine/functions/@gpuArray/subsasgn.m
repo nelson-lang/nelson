@@ -15,9 +15,29 @@ function a = subsasgn(a, s, b)
     % a host array receiving device values becomes a device array
     a = gpuArray(a);
   end
+  if issparse(a) || issparse(b)
+    % the assignment changes the pattern: done on the host, the result goes back to the device
+    t = s(1);
+    t.subs = cellfun(@gather, t.subs, 'UniformOutput', false);
+    a = gpuArray(subsasgn(gather(a), t, gather(b)));
+    return
+  end
   subs = s(1).subs;
   original = subs;
   n = numel(subs);
+  % A(mask) = scalar: the device selects, nothing is read back
+  if n == 1 && isgpuarray(subs{1}) && islogical(subs{1}) && isequal(size(subs{1}), size(a)) ...
+      && isscalar(b) && isreal(b) && isreal(a) && ~ischar(b)
+    cls = classUnderlying(a);
+    if ~any(strcmp(cls, {'int32', 'uint32', 'int64', 'uint64'}))
+      b = feval(cls, b);
+      if ~isgpuarray(b)
+        b = gpuArray(b);
+      end
+      a = __gpuArray_maskasgn__(a, subs{1}, b);
+      return
+    end
+  end
   % deletion and growth change the shape: the host applies its rules, the result comes back
   reshaping = isnumeric(b) && ~isgpuarray(b) && isequal(size(b), [0 0]);
   for k = 1:n

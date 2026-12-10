@@ -9,6 +9,10 @@
 %=============================================================================
 function n = nnz(x)
   % number of nonzero elements: counted on the device, returned as a host double.
+  if issparse(x)
+    n = __gpuArray_nnz__(x);
+    return
+  end
   n = double(gather(sum(x(:) ~= 0)));
 end
 %=============================================================================

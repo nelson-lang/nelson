@@ -8,10 +8,15 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function X = pageinv(A)
-  % inverse of every page with the device inv; other inputs run on the host
+  % inverse of every page: one device thread per page up to 16 rows, the device inv per page
+  % beyond; other inputs run on the host
   sz = size(A);
   if ~(isfloat(A) && isreal(A) && sz(1) == sz(2) && sz(1) > 0)
     X = __gpuArray_host__('pageinv', A);
+    return
+  end
+  if sz(1) <= 16 && numel(A) > 0
+    X = __gpuArray_pageinv__(A);
     return
   end
   n = sz(1);

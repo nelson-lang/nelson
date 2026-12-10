@@ -9,6 +9,10 @@
 %=============================================================================
 function tf = isequal(varargin)
   % numeric arrays are compared on the device, only the answer is gathered
+  if any(cellfun(@issparse, varargin))
+    tf = sparseEqual(varargin);
+    return
+  end
   tf = compareOnDevice(varargin, false);
   if isempty(tf)
     tf = __gpuArray_host__('isequal', varargin{:});

@@ -8,33 +8,66 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function Z = pagemtimes(varargin)
-  % one device product per page; option forms and general page broadcasting run on the host
-  if nargin == 2 && isnumeric(varargin{1}) && isnumeric(varargin{2}) ...
-      && isreal(varargin{1}) && isreal(varargin{2})
+  % page products on the device: real and complex pages, 'transpose' and 'ctranspose' options and
+  % expansion of the page dimensions; the other classes run on the host
+  Z = [];
+  if nargin == 2
     X = varargin{1};
     Y = varargin{2};
+    tx = 'none';
+    ty = 'none';
+  elseif nargin == 4
+    X = varargin{1};
+    tx = varargin{2};
+    Y = varargin{3};
+    ty = varargin{4};
+  else
+    Z = __gpuArray_host__('pagemtimes', varargin{:});
+    return;
+  end
+  if isDeviceFloat(X) && isDeviceFloat(Y) && validOption(tx) && validOption(ty) ...
+      && ndims(X) >= 2 && ndims(Y) >= 2
+    X = applyOption(X, tx);
+    Y = applyOption(Y, ty);
     sx = size(X);
     sy = size(Y);
-    count = max(numel(sx), numel(sy));
-    sx(end + 1:count) = 1;
-    sy(end + 1:count) = 1;
-    px = prod(sx(3:end));
-    py = prod(sy(3:end));
-    if sx(2) == sy(1) && (isequal(sx(3:end), sy(3:end)) || px == 1 || py == 1)
-      if px >= py
-        pageDims = sx(3:end);
-      else
-        pageDims = sy(3:end);
+    if sx(2) == sy(1) && all(sx > 0) && all(sy > 0) && sx(2) <= 4096
+      [X, Y, ok] = expandPages(X, Y);
+      if ok
+        if isreal(X) && isreal(Y)
+          Z = __gpuArray_pagemtimes__(X, Y);
+        elseif isreal(X)
+          Z = complex(__gpuArray_pagemtimes__(X, real(Y)), __gpuArray_pagemtimes__(X, imag(Y)));
+        elseif isreal(Y)
+          Z = complex(__gpuArray_pagemtimes__(real(X), Y), __gpuArray_pagemtimes__(imag(X), Y));
+        else
+          xr = real(X);
+          xi = imag(X);
+          yr = real(Y);
+          yi = imag(Y);
+          Z = complex(__gpuArray_pagemtimes__(xr, yr) - __gpuArray_pagemtimes__(xi, yi), ...
+            __gpuArray_pagemtimes__(xr, yi) + __gpuArray_pagemtimes__(xi, yr));
+        end
+        return;
       end
-      pages = max(px, py);
-      Z = zeros([sx(1), sy(2), pages], 'like', gpuArray(single(0)));
-      for k = 1:pages
-        Z(:, :, k) = X(:, :, min(k, px)) * Y(:, :, min(k, py));
-      end
-      Z = reshape(Z, [sx(1), sy(2), pageDims]);
-      return
     end
   end
   Z = __gpuArray_host__('pagemtimes', varargin{:});
+end
+%=============================================================================
+function tf = isDeviceFloat(X)
+  tf = isnumeric(X) && isfloat(X);
+end
+%=============================================================================
+function tf = validOption(t)
+  tf = (ischar(t) || isstring(t)) && any(strcmp(t, {'none', 'transpose', 'ctranspose'}));
+end
+%=============================================================================
+function X = applyOption(X, t)
+  if strcmp(t, 'transpose')
+    X = pagetranspose(X);
+  elseif strcmp(t, 'ctranspose')
+    X = conj(pagetranspose(X));
+  end
 end
 %=============================================================================

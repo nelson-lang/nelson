@@ -8,7 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function B = full(A)
-  % a gpuArray is always dense
-  B = A;
+  % a sparse gpuArray becomes dense on the device; a dense one is returned as it is
+  B = __gpuArray_full__(A);
 end
 %=============================================================================
