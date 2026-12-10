@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>parallel.gpu.WGSLKernel</keyword>
+  <short_description>Un noyau de calcul écrit en WGSL, exécuté sur des arguments gpuArray.</short_description>
+  <syntax>
+    <syntax_item>k = parallel.gpu.WGSLKernel(source)</syntax_item>
+    <syntax_item>k = parallel.gpu.WGSLKernel(source, entryPoint)</syntax_item>
+    <syntax_item>k = parallel.gpu.WGSLKernel(filename, entryPoint)</syntax_item>
+    <syntax_item>[out1, out2, ...] = feval(k, in1, in2, ...)</syntax_item>
+    <syntax_item>setConstantMemory(k, name, value, ...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>source</param_name>
+      <param_description>le texte WGSL.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>filename</param_name>
+      <param_description>un nom de fichier terminé par .wgsl qui contient la source.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>entryPoint</param_name>
+      <param_description>le nom de la fonction de calcul à exécuter ; il peut être omis quand la source n'en a qu'une.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>in1, in2...</param_name>
+      <param_description>les arguments : gpuArray, ou valeurs numériques de l'hôte envoyées au périphérique.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>k</param_name>
+      <param_description>un objet parallel.gpu.WGSLKernel.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>out1, out2...</param_name>
+      <param_description>les arguments que le noyau écrit, dans l'ordre de leurs liaisons.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>parallel.gpu.WGSLKernel</b> compile un noyau écrit en WGSL, le langage de shaders de WebGPU, et l'exécute sur des arguments <b>gpuArray</b> avec <b>feval</b>.</p>
+    <p>L'argument numéro n est la liaison de stockage n-1 du groupe 0 : <b>@group(0) @binding(0) var&lt;storage, read&gt; x : array&lt;f32&gt;;</b>. Chaque tableau contient des valeurs en simple précision ; un scalaire est un tableau d'un élément. Une liaison déclarée <b>read_write</b> est une sortie : elle part d'une copie de son argument et elle est renvoyée, les arguments ne sont donc jamais modifiés. Un scalaire peut être passé dans un tableau d'un élément, ou comme constante (voir plus bas).</p>
+    <p>Propriétés : <b>EntryPoint</b>, <b>NumRHSArguments</b> (nombre d'arguments), <b>MaxNumLHSArguments</b> (nombre de sorties), <b>ArgumentTypes</b> (<b>'in single vector'</b> ou <b>'inout single vector'</b> pour chaque argument), <b>MaxThreadsPerBlock</b> (limite du périphérique), <b>Source</b> (en lecture seule) ; <b>ThreadBlockSize</b> et <b>GridSize</b> (modifiables).</p>
+    <p><b>ThreadBlockSize</b> est lu dans le <b>@workgroup_size</b> littéral du point d'entrée. Quand il change, <b>feval</b> compile la source avec la nouvelle taille ; elle doit rester dans <b>MaxThreadsPerBlock</b> et dans le <b>MaxThreadBlockSize</b> de <b>gpuDevice</b>. <b>GridSize</b> est le nombre de groupes de travail [x y z] ; vide (par défaut), la grille a un fil pour chaque élément du premier argument.</p>
+    <p>Une liaison uniforme du groupe 0 (<b>@group(0) @binding(n) var&lt;uniform&gt; name : T;</b>) est une constante du noyau : <b>setConstantMemory(k, name, value)</b> lui donne sa valeur, utilisée par tous les <b>feval</b> suivants. Les octets de <b>value</b> remplissent l'uniforme dans l'ordre : <b>single</b>, <b>int32</b> et <b>uint32</b> tels quels, <b>double</b> converti en <b>single</b>, <b>logical</b> en <b>u32</b>. <b>feval</b> lève une erreur tant qu'une constante n'a pas de valeur.</p>
+    <p>Une source qui ne compile pas lève une erreur qui contient le message du compilateur WGSL, avec la ligne et la colonne.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data runnable="cli"><![CDATA[if canUseGPU()
+  source = [ ...
+    '@group(0) @binding(0) var<storage, read> x : array<f32>;' newline ...
+    '@group(0) @binding(1) var<storage, read_write> y : array<f32>;' newline ...
+    '@compute @workgroup_size(64)' newline ...
+    'fn twice(@builtin(global_invocation_id) gid : vec3<u32>) {' newline ...
+    '  let i = gid.x;' newline ...
+    '  if (i < arrayLength(&x)) { y[i] = 2.0 * x[i]; }' newline ...
+    '}' newline];
+  k = parallel.gpu.WGSLKernel(source, 'twice')
+  x = gpuArray(single(1:10));
+  y = feval(k, x, zeros(1, 10, 'single'))
+end]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${gpu_engine}gpuArray">gpuArray</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${gpu_engine}gpuDevice">gpuDevice</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${gpu_engine}gputimeit">gputimeit</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${gpu_engine}existsOnGPU">existsOnGPU</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

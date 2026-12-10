@@ -6,6 +6,7 @@
   <short_description>List the functions that support gpuArray.</short_description>
   <syntax>
     <syntax_item>c = gpuArrayFunctions()</syntax_item>
+    <syntax_item>[c, onHost] = gpuArrayFunctions()</syntax_item>
     <syntax_item>gpuArrayFunctions()</syntax_item>
   </syntax>
   <param_output>
@@ -13,10 +14,14 @@
       <param_name>c</param_name>
       <param_description>a column cell of character vectors: the sorted names of the functions that accept a <b>gpuArray</b>.</param_description>
     </param_output_item>
+    <param_output_item>
+      <param_name>onHost</param_name>
+      <param_description>a logical column, the size of <b>c</b>: true for the functions that gather their <b>gpuArray</b> arguments and run on the host.</param_description>
+    </param_output_item>
   </param_output>
   <description>
     <p><b>c = gpuArrayFunctions()</b> returns the list of functions and operators that accept a <b>gpuArray</b>. Calling <b>gpuArrayFunctions()</b> without an output argument displays the list.</p>
-    <p>The list joins the operations registered by the <b>gpu_engine</b> module (device builtins and <b>@gpuArray</b> methods) and the generic functions whose code runs unchanged on <b>gpuArray</b> inputs, so it follows the current build. Most functions compute on the device; a few, such as plots, text output, complex eigenvalues or sparse results, gather the data and run on the host. It groups, among others:</p>
+    <p>The list joins the operations registered by the <b>gpu_engine</b> module (device builtins and <b>@gpuArray</b> methods) and the generic functions whose code runs unchanged on <b>gpuArray</b> inputs, so it follows the current build. Most functions compute on the device; a few, such as plots, text output, complex eigenvalues or sparse results, gather the data and run on the host: the second output <b>onHost</b> tells them. When such a call moves at least 1 MiB between host and device, a warning (<b>Nelson:gpuArray:hostFallback</b>) says so, once per function and per session. It groups, among others:</p>
     <p><b>Operators</b>: plus, minus, times, rdivide, ldivide, power, mtimes, mldivide, mrdivide, mpower, uminus, transpose, ctranspose, eq, ne, lt, le, gt, ge, and, or, xor, not.</p>
     <p><b>Element-wise math</b>: abs, sqrt, exp, log, the trigonometric and hyperbolic functions and their inverses, floor, ceil, round, fix, sign, mod, rem, gamma, gammaln, gammainc, gammaincinv, betainc, betaincinv, erf, erfinv, psi, expint, legendre, besselj, bessely, besseli, besselk.</p>
     <p><b>Bitwise</b> (integer): bitand, bitor, bitxor, bitshift, bitcmp, bitget, bitset.</p>

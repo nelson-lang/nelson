@@ -6,21 +6,29 @@
   <short_description>Interroge le périphérique GPU sélectionné.</short_description>
   <syntax>
     <syntax_item>d = gpuDevice()</syntax_item>
+    <syntax_item>d = gpuDevice(index)</syntax_item>
+    <syntax_item>wait(d)</syntax_item>
+    <syntax_item>reset(d)</syntax_item>
   </syntax>
   <param_output>
     <param_output_item>
       <param_name>d</param_name>
-      <param_description>une structure décrivant le périphérique GPU sélectionné.</param_description>
+      <param_description>un objet parallel.gpu.GPUDevice décrivant le périphérique GPU sélectionné.</param_description>
     </param_output_item>
   </param_output>
   <description>
-    <p><b>d = gpuDevice()</b> renvoie une structure décrivant le périphérique GPU sélectionné, avec les champs suivants :</p>
+    <p><b>d = gpuDevice()</b> renvoie un objet <b>parallel.gpu.GPUDevice</b> décrivant le périphérique GPU sélectionné, avec les propriétés en lecture seule suivantes :</p>
     <p><b>Index</b> : l'indice du périphérique.</p>
     <p><b>Name</b> : le nom de l'adaptateur.</p>
     <p><b>Vendor</b> : le fabricant du matériel.</p>
     <p><b>Architecture</b> : l'architecture du périphérique.</p>
     <p><b>Backend</b> : le backend graphique utilisé (Vulkan, Metal ou D3D12).</p>
     <p><b>MaxBufferSize</b> : la taille maximale en octets d'un tampon unique du périphérique.</p>
+    <p><b>MaxThreadsPerBlock</b>, <b>MaxThreadBlockSize</b> et <b>MaxGridSize</b> : le nombre maximal de fils d'un groupe de travail, en tout puis selon x, y et z, et le nombre maximal de groupes selon chaque dimension d'un lancement.</p>
+    <p><b>AllocatedBytes</b> et <b>PooledBytes</b> : les octets tenus par les gpuArray vivants, et ceux gardés pour être réutilisés. Nelson les compte lui-même, le back-end ne donnant pas la mémoire libre.</p>
+    <p><b>DiskCacheFolder</b> et <b>DiskCacheBytes</b> : le dossier où les noyaux compilés et les choix mesurés sont gardés d'une session à l'autre (dans le dossier des préférences, un sous-dossier par périphérique), et sa taille en octets. Grâce à ce cache, les premiers appels d'une session évitent la compilation des noyaux.</p>
+    <p><b>reset(d)</b> libère les tampons gardés pour réutilisation et les noyaux compilés, et vide le cache disque. Les gpuArray sont conservés.</p>
+    <p><b>wait(d)</b> rend la main quand toutes les commandes envoyées au périphérique sont terminées. Les appels GPU sont asynchrones : un chronomètre arrêté sans <b>wait(gpuDevice)</b> mesure le temps de mise en file du calcul, pas son exécution. Utilisez <b>gputimeit</b> pour chronométrer une fonction.</p>
     <p>Une erreur est déclenchée lorsqu'aucun périphérique GPU compatible n'est disponible.</p>
   </description>
   <used_function />
@@ -31,12 +39,17 @@
       <example_item_description />
       <example_item_data runnable="cli"><![CDATA[if canUseGPU()
   d = gpuDevice()
+  a = gpuArray(rand(2000, 'single'));
+  tic; b = a * a; wait(d); toc
 end]]></example_item_data>
     </example_item>
   </examples>
   <see_also>
     <see_also_item>
       <link linkend="${gpu_engine}gpuDeviceCount">gpuDeviceCount</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${gpu_engine}gputimeit">gputimeit</link>
     </see_also_item>
     <see_also_item>
       <link linkend="${gpu_engine}canUseGPU">canUseGPU</link>

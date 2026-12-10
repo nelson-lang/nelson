@@ -6,6 +6,7 @@
   <short_description>Liste les fonctions prenant en charge gpuArray.</short_description>
   <syntax>
     <syntax_item>c = gpuArrayFunctions()</syntax_item>
+    <syntax_item>[c, onHost] = gpuArrayFunctions()</syntax_item>
     <syntax_item>gpuArrayFunctions()</syntax_item>
   </syntax>
   <param_output>
@@ -13,10 +14,14 @@
       <param_name>c</param_name>
       <param_description>une cellule colonne de vecteurs de caractères : les noms triés des fonctions qui acceptent un <b>gpuArray</b>.</param_description>
     </param_output_item>
+    <param_output_item>
+      <param_name>onHost</param_name>
+      <param_description>une colonne logique de la taille de <b>c</b> : vrai pour les fonctions qui rapatrient leurs arguments <b>gpuArray</b> et s'exécutent sur l'hôte.</param_description>
+    </param_output_item>
   </param_output>
   <description>
     <p><b>c = gpuArrayFunctions()</b> renvoie la liste des fonctions et opérateurs qui acceptent un <b>gpuArray</b>. Appeler <b>gpuArrayFunctions()</b> sans argument de sortie affiche la liste.</p>
-    <p>La liste réunit les opérations enregistrées par le module <b>gpu_engine</b> (builtins du périphérique et méthodes <b>@gpuArray</b>) et les fonctions génériques dont le code s'exécute sans changement sur des <b>gpuArray</b> ; elle suit donc la version courante. La plupart des fonctions calculent sur le périphérique ; quelques-unes, comme les tracés, les sorties texte, les valeurs propres complexes ou les résultats creux, rapatrient les données et s'exécutent sur l'hôte. Elle regroupe, entre autres :</p>
+    <p>La liste réunit les opérations enregistrées par le module <b>gpu_engine</b> (builtins du périphérique et méthodes <b>@gpuArray</b>) et les fonctions génériques dont le code s'exécute sans changement sur des <b>gpuArray</b> ; elle suit donc la version courante. La plupart des fonctions calculent sur le périphérique ; quelques-unes, comme les tracés, les sorties texte, les valeurs propres complexes ou les résultats creux, rapatrient les données et s'exécutent sur l'hôte : la seconde sortie <b>onHost</b> les indique. Quand un tel appel déplace au moins 1 Mio entre l'hôte et le périphérique, un avertissement (<b>Nelson:gpuArray:hostFallback</b>) le signale, une fois par fonction et par session. Elle regroupe, entre autres :</p>
     <p><b>Opérateurs</b> : plus, minus, times, rdivide, ldivide, power, mtimes, mldivide, mrdivide, mpower, uminus, transpose, ctranspose, eq, ne, lt, le, gt, ge, and, or, xor, not.</p>
     <p><b>Mathématiques élément par élément</b> : abs, sqrt, exp, log, les fonctions trigonométriques et hyperboliques et leurs inversés, floor, ceil, round, fix, sign, mod, rem, gamma, gammaln, gammainc, gammaincinv, betainc, betaincinv, erf, erfinv, psi, expint, legendre, besselj, bessely, besseli, besselk.</p>
     <p><b>Bit à bit</b> (entier) : bitand, bitor, bitxor, bitshift, bitcmp, bitget, bitset.</p>

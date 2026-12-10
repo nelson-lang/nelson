@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>pagefun</keyword>
+  <short_description>Apply a function to every page of gpuArray inputs.</short_description>
+  <syntax>
+    <syntax_item>Y = pagefun(f, A)</syntax_item>
+    <syntax_item>Y = pagefun(f, A, B, ...)</syntax_item>
+    <syntax_item>[Y1, Y2] = pagefun(f, A, ...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>f</param_name>
+      <param_description>a function handle, or its name.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>A, B</param_name>
+      <param_description>arrays whose first two dimensions are the pages; the other dimensions count the pages and may be 1 to repeat a page.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>Y</param_name>
+      <param_description>the results of f, stacked along the third and following dimensions.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>pagefun</b> applies <b>f</b> to every 2-D page of its inputs. The page functions (<b>mtimes</b>, <b>mldivide</b>, <b>mrdivide</b>, <b>inv</b>, <b>transpose</b>, <b>ctranspose</b>) and the element-wise functions (<b>plus</b>, <b>times</b>, <b>abs</b>, <b>exp</b>...) run on all the pages at once on the device. Any other handle, including an anonymous function, runs page by page.</p>
+    <p>Pages of the solvers and of <b>inv</b> may have up to 16 rows (and 16 columns of the right-hand side) on the device; larger pages run one device call per page.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data runnable="cli"><![CDATA[if canUseGPU()
+  A = gpuArray(rand(3, 3, 100, 'single') + 3 * eye(3, 'single'));
+  B = gpuArray(rand(3, 2, 100, 'single'));
+  X = pagefun(@mldivide, A, B);
+  S = pagefun(@(p) sum(p(:)), A);
+end]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${gpu_engine}gpuArray">gpuArray</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

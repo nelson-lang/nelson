@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>gputimeit</keyword>
+  <short_description>Chronomètre une fonction exécutée sur le GPU.</short_description>
+  <syntax>
+    <syntax_item>t = gputimeit(f)</syntax_item>
+    <syntax_item>t = gputimeit(f, n)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>f</param_name>
+      <param_description>un handle de fonction sans argument d'entrée.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>n</param_name>
+      <param_description>nombre de sorties demandées à f (par défaut : 1, ou 0 quand f ne renvoie rien).</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>t</param_name>
+      <param_description>le temps typique, en secondes, d'une exécution de f menée à son terme.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>gputimeit(f)</b> appelle f plusieurs fois, attend la fin du périphérique après chaque série d'appels et renvoie le temps médian d'un appel. Le premier appel, qui compile les noyaux GPU, n'est pas chronométré.</p>
+    <p>Contrairement à <b>tic</b> et <b>toc</b> seuls, le résultat inclut le temps d'exécution du périphérique, pas seulement celui de la mise en file du calcul.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data runnable="cli"><![CDATA[if canUseGPU()
+  a = gpuArray(rand(1000, 'single'));
+  t = gputimeit(@() a * a)
+end]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${gpu_engine}gpuDevice">gpuDevice</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${time}timeit">timeit</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

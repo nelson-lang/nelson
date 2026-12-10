@@ -6,21 +6,29 @@
   <short_description>Query the selected GPU device.</short_description>
   <syntax>
     <syntax_item>d = gpuDevice()</syntax_item>
+    <syntax_item>d = gpuDevice(index)</syntax_item>
+    <syntax_item>wait(d)</syntax_item>
+    <syntax_item>reset(d)</syntax_item>
   </syntax>
   <param_output>
     <param_output_item>
       <param_name>d</param_name>
-      <param_description>a struct describing the selected GPU device.</param_description>
+      <param_description>a parallel.gpu.GPUDevice object describing the selected GPU device.</param_description>
     </param_output_item>
   </param_output>
   <description>
-    <p><b>d = gpuDevice()</b> returns a struct describing the selected GPU device, with the following fields:</p>
+    <p><b>d = gpuDevice()</b> returns a <b>parallel.gpu.GPUDevice</b> object describing the selected GPU device, with the following read-only properties:</p>
     <p><b>Index</b>: the device index.</p>
     <p><b>Name</b>: the adapter name.</p>
     <p><b>Vendor</b>: the hardware vendor.</p>
     <p><b>Architecture</b>: the device architecture.</p>
     <p><b>Backend</b>: the graphics backend in use (Vulkan, Metal or D3D12).</p>
     <p><b>MaxBufferSize</b>: the maximum size in bytes of a single device buffer.</p>
+    <p><b>MaxThreadsPerBlock</b>, <b>MaxThreadBlockSize</b> and <b>MaxGridSize</b>: the most threads of one workgroup, the most along x, y and z, and the most workgroups along each dimension of one dispatch.</p>
+    <p><b>AllocatedBytes</b> and <b>PooledBytes</b>: the bytes held by the gpuArrays alive now, and the bytes kept for reuse. They are counted by Nelson, because the graphics backend reports no free memory.</p>
+    <p><b>DiskCacheFolder</b> and <b>DiskCacheBytes</b>: the folder where compiled kernels and measured choices are kept between sessions (in the preferences folder, one subfolder per device), and its size in bytes. With this cache, the first calls of a session skip the kernel compilation.</p>
+    <p><b>reset(d)</b> releases the buffers kept for reuse and the compiled kernels, and empties the disk cache. The gpuArrays are kept.</p>
+    <p><b>wait(d)</b> returns once every command submitted to the device has finished. GPU calls are asynchronous: a timer stopped without <b>wait(gpuDevice)</b> measures the time to queue the work, not to run it. Use <b>gputimeit</b> to time a function.</p>
     <p>An error is raised when no compatible GPU device is available.</p>
   </description>
   <used_function />
@@ -31,12 +39,17 @@
       <example_item_description />
       <example_item_data runnable="cli"><![CDATA[if canUseGPU()
   d = gpuDevice()
+  a = gpuArray(rand(2000, 'single'));
+  tic; b = a * a; wait(d); toc
 end]]></example_item_data>
     </example_item>
   </examples>
   <see_also>
     <see_also_item>
       <link linkend="${gpu_engine}gpuDeviceCount">gpuDeviceCount</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${gpu_engine}gputimeit">gputimeit</link>
     </see_also_item>
     <see_also_item>
       <link linkend="${gpu_engine}canUseGPU">canUseGPU</link>
