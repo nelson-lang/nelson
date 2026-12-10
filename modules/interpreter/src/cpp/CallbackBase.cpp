@@ -10,6 +10,9 @@
 #include "CallbackBase.hpp"
 #include "AnonymousMacroFunctionDef.hpp"
 #include "RuntimeDispatch.hpp"
+#include "Error.hpp"
+#include "ErrorID.hpp"
+#include "characters_encoding.hpp"
 #include <memory>
 //=============================================================================
 namespace Nelson {
@@ -37,7 +40,9 @@ CallbackBase::executeCallbackInPlace(Evaluator* eval)
         size_t nbElements = callbackAsArrayOf.elementCount();
         const ArrayOf* elements = (const ArrayOf*)callbackAsArrayOf.dataPointer();
         const ArrayOf& fhArrayOf = elements[0];
-        if (!fhArrayOf.isFunctionHandle()) {
+        // {function handle, args...} or {'function name', args...}
+        const bool byName = fhArrayOf.isRowVectorCharacterArray();
+        if (!fhArrayOf.isFunctionHandle() && !byName) {
             running = false;
             return false;
         }
@@ -45,11 +50,21 @@ CallbackBase::executeCallbackInPlace(Evaluator* eval)
         for (size_t k = 1; k < nbElements; ++k) {
             argIn.push_back(elements[k]);
         }
-        function_handle fh = fhArrayOf.asFunctionHandle();
-        AnonymousMacroFunctionDef* anonymousFunction
-            = reinterpret_cast<AnonymousMacroFunctionDef*>(fh.anonymousHandle);
         try {
-            anonymousFunction->evaluateFunction(eval, argIn, 0);
+            if (byName) {
+                const std::string name = wstring_to_utf8(fhArrayOf.asWideString());
+                FunctionDefPtr funcDef = nullptr;
+                if (!eval->lookupFunction(name, funcDef) || funcDef == nullptr) {
+                    Error(L"Nelson:UndefinedFunction", L"Undefined function '%s'",
+                        fhArrayOf.asWideString());
+                }
+                funcDef->evaluateFunction(eval, argIn, 0);
+            } else {
+                function_handle fh = fhArrayOf.asFunctionHandle();
+                AnonymousMacroFunctionDef* anonymousFunction
+                    = reinterpret_cast<AnonymousMacroFunctionDef*>(fh.anonymousHandle);
+                anonymousFunction->evaluateFunction(eval, argIn, 0);
+            }
         } catch (const NelsonException& e) {
             eval->getInterface()->errorMessage(e.formattedErrorMessage());
             eval->setLastErrorException(e);

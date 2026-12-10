@@ -48,6 +48,11 @@ public:
 //=============================================================================
 NLSINTERPRETER_IMPEXP int64
 getCurrentCallbackObject();
+// Tells whether the source object of a queued callback still exists: a callback whose
+// object was deleted before its turn is dropped. Set by the graphics module.
+using GraphicCallbackSourceCheck = bool (*)(int64);
+NLSINTERPRETER_IMPEXP void
+setGraphicCallbackSourceCheck(GraphicCallbackSourceCheck check);
 //=============================================================================
 } // namespace Nelson
 //=============================================================================

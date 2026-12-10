@@ -9,7 +9,9 @@
     <p>
       <b>Function handle</b>: Use this approach when your callback does not need extra input arguments.</p>
     <p>
-      <b>Cell array</b>: Ideal for situations where your callback requires additional input arguments. The cell array should include the function handle as the first element, followed by the input arguments.</p>
+      <b>Cell array</b>: Ideal for situations where your callback requires additional input arguments. The cell array should include the function handle, or the name of the function as a character vector, as the first element, followed by the input arguments. The function receives the source object and the event data first, then these arguments: <b
+      >{@myfun, 5}</b> or <b>{&apos;myfun&apos;, 5}</b> calls <b
+      >myfun(src, event, 5)</b>. A row or a column cell is accepted; a function name is looked up only when the callback runs.</p>
     <p>
       <b>Anonymous function</b>: This method is suitable for simple callback code or when you want to reuse a function that isn&apos;t exclusively used as a callback.</p>
     <p>

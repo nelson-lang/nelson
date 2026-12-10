@@ -25,8 +25,8 @@ f.UserData = struct('turnRight', false, 'frame', 0);
 %=============================================================================
 % frame body: read, input arrives (press then release), write back
 state = get(f, 'UserData');
-assert_istrue(__web_figure_key_event__(f, true, '', 'ArrowRight', false, false, false, false));
-assert_istrue(__web_figure_key_event__(f, false, '', 'ArrowRight', false, false, false, false));
+assert_istrue(__web_figure_key_event__(f, true, '', 'rightarrow', false, false, false, false));
+assert_istrue(__web_figure_key_event__(f, false, '', 'rightarrow', false, false, false, false));
 live = get(f, 'UserData');
 assert_isfalse(live.turnRight);
 state.frame = 1;
@@ -39,7 +39,7 @@ assert_isequal(live.frame, 1);
 %=============================================================================
 % a press alone survives the same write-back: the callbacks did run
 state = get(f, 'UserData');
-assert_istrue(__web_figure_key_event__(f, true, '', 'ArrowRight', false, false, false, false));
+assert_istrue(__web_figure_key_event__(f, true, '', 'rightarrow', false, false, false, false));
 state.frame = 2;
 set(f, 'UserData', state);
 drawnow();
@@ -49,9 +49,9 @@ assert_isequal(live.frame, 2);
 %=============================================================================
 % __web_flush_callbacks__ runs the queued callbacks now and returns how many:
 % the web hosts append it to a figure action evaluated while idle (direct RPC)
-assert_istrue(__web_figure_key_event__(f, false, '', 'ArrowRight', false, false, false, false));
-assert_istrue(__web_figure_key_event__(f, true, '', 'ArrowRight', false, false, false, false));
-assert_istrue(__web_figure_key_event__(f, false, '', 'ArrowRight', false, false, false, false));
+assert_istrue(__web_figure_key_event__(f, false, '', 'rightarrow', false, false, false, false));
+assert_istrue(__web_figure_key_event__(f, true, '', 'rightarrow', false, false, false, false));
+assert_istrue(__web_figure_key_event__(f, false, '', 'rightarrow', false, false, false, false));
 live = get(f, 'UserData');
 assert_istrue(live.turnRight);
 assert_isequal(__web_flush_callbacks__(), 3);
@@ -79,7 +79,7 @@ close(f);
 %=============================================================================
 function recordTurnKey(figureHandle, event, pressed)
   state = get(figureHandle, 'UserData');
-  if strcmp(event.Key, 'ArrowRight')
+  if strcmp(event.Key, 'rightarrow')
     state.turnRight = pressed;
   end
   set(figureHandle, 'UserData', state);

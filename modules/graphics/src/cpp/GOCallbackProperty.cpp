@@ -20,8 +20,21 @@
 #include "NelsonConfiguration.hpp"
 #include "Evaluator.hpp"
 #include <memory>
+#include "GraphicCallback.hpp"
+//=============================================================================
+static Nelson::ArrayOf
+modifierRowCell(const Nelson::wstringVector& modifiers);
 //=============================================================================
 namespace Nelson {
+//=============================================================================
+// A queued callback runs only while its source object exists.
+static bool
+isLiveCallbackSource(int64 handle)
+{
+    return !isDeletedGraphicsObject(handle);
+}
+static const bool callbackSourceCheckSet
+    = (setGraphicCallbackSourceCheck(&isLiveCallbackSource), true);
 //=============================================================================
 static ArrayOf
 graphicsObjectCallbackHandle(GraphicsObject* go)
@@ -52,7 +65,7 @@ GOCallbackProperty::buildGraphicCallback(GraphicsObject* go, const std::wstring&
         ArrayOfVector fieldvalues;
         fieldvalues.reserve(fieldnames.size());
         fieldvalues << ArrayOf::characterArray(character);
-        fieldvalues << ArrayOf::cellArrayFromArrayOfCharacterColumnVectors(modifiers);
+        fieldvalues << modifierRowCell(modifiers);
         fieldvalues << ArrayOf::characterArray(key);
         fieldvalues << source;
         fieldvalues << ArrayOf::characterArray(EventName);
@@ -63,7 +76,7 @@ GOCallbackProperty::buildGraphicCallback(GraphicsObject* go, const std::wstring&
         ArrayOfVector fieldvalues;
         fieldvalues.reserve(fieldnames.size());
         fieldvalues << ArrayOf::characterArray(character);
-        fieldvalues << ArrayOf::cellArrayFromArrayOfCharacterColumnVectors(modifiers);
+        fieldvalues << modifierRowCell(modifiers);
         fieldvalues << ArrayOf::characterArray(key);
         fieldvalues << source;
         fieldvalues << ArrayOf::characterArray(EventName);
@@ -243,13 +256,14 @@ GOCallbackProperty::set(ArrayOf arg)
         return;
     }
 
-    GOGenericProperty::set(arg);
     bool isSupportedType = false;
     if (arg.isCell()) {
-        isSupportedType = arg.isScalar() || arg.isRowVector();
+        // {function handle, args...} or {'function name', args...}, as a row or a column
+        isSupportedType = arg.isVector();
         if (isSupportedType) {
             ArrayOf* elements = (ArrayOf*)arg.dataPointer();
-            isSupportedType = elements[0].isFunctionHandle();
+            isSupportedType
+                = elements[0].isFunctionHandle() || elements[0].isRowVectorCharacterArray();
         }
     } else {
         isSupportedType = arg.isScalar() && arg.isFunctionHandle();
@@ -262,6 +276,7 @@ GOCallbackProperty::set(ArrayOf arg)
                 L"containing character vector or function handle.");
         Error(L"Nelson:graphics:invalidCallbackValue", msg);
     }
+    GOGenericProperty::set(arg);
     GOArrayOfProperty::set(arg);
 }
 //=============================================================================
@@ -342,4 +357,16 @@ GOCallbackProperty::executeNow(
 }
 //=============================================================================
 } // namespace Nelson
+//=============================================================================
+// The Modifier field of a key event: a 1-by-N cell of names, 1-by-0 when none.
+static Nelson::ArrayOf
+modifierRowCell(const Nelson::wstringVector& modifiers)
+{
+    using namespace Nelson;
+    ArrayOf* elements = (ArrayOf*)ArrayOf::allocateArrayOf(NLS_CELL_ARRAY, modifiers.size());
+    for (size_t k = 0; k < modifiers.size(); ++k) {
+        elements[k] = ArrayOf::characterArray(modifiers[k]);
+    }
+    return ArrayOf(NLS_CELL_ARRAY, Dimensions(1, modifiers.size()), elements);
+}
 //=============================================================================

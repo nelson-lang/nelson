@@ -9,7 +9,9 @@
     <p>
       <b>Handle de fonction</b> : Utilisez cette approche lorsque votre callback n&apos;a pas besoin d&apos;arguments supplémentaires.</p>
     <p>
-      <b>Cellule</b> : Idéal lorsque votre callback nécessite des arguments supplémentaires. La cellule doit inclure le handle de fonction comme premier élément, suivi des arguments d&apos;entrée.</p>
+      <b>Cellule</b> : Idéal lorsque votre callback nécessite des arguments supplémentaires. La cellule doit inclure le handle de fonction, ou le nom de la fonction en vecteur de caracteres, comme premier element, suivi des arguments d&apos;entree. La fonction recoit d&apos;abord l&apos;objet source et les donnees d&apos;evenement, puis ces arguments : <b
+      >{@myfun, 5}</b> ou <b>{&apos;myfun&apos;, 5}</b> appelle <b
+      >myfun(src, event, 5)</b>. Une cellule ligne ou colonne est acceptee ; le nom de fonction n&apos;est cherche qu&apos;a l&apos;execution du callback.</p>
     <p>
       <b>Fonction anonyme</b> : Cette méthode convient pour un code de callback simple ou si vous souhaitez réutiliser une fonction qui n&apos;est pas exclusivement utilisée comme callback.</p>
     <p>
