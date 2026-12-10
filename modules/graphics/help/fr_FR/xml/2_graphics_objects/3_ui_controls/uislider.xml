@@ -27,6 +27,7 @@
   </param_output>
   <description>
     <p><b>sld = uislider</b> crée un curseur ; <b>uislider(parent, 'range')</b> crée un curseur de plage dont la <b>Value</b> est un vecteur à deux éléments. Propriétés : <b>Value</b>, <b>Limits</b>, <b>Orientation</b>, <b>MajorTicks</b>/<b>MinorTicks</b>/<b>MajorTickLabels</b> avec modes auto/manuel, <b>Step</b>/<b>StepMode</b>, <b>ValueChangedFcn</b>, <b>ValueChangingFcn</b>.</p>
+    <p>Pendant que l'utilisateur fait glisser le curseur, <b>ValueChangingFcn</b> s'execute avec la valeur sous le pointeur dans le champ <b>Value</b> de ses donnees d'evenement, sans changer <b>Value</b> du curseur ; au relachement, <b>Value</b> prend la nouvelle valeur et <b>ValueChangedFcn</b> s'execute.</p>
   </description>
   <used_function />
   <bibliography />

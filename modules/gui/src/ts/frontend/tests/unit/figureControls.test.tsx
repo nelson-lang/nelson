@@ -889,3 +889,37 @@ describe('FigureControls table theme', () => {
   });
 });
 //=============================================================================
+//=============================================================================
+describe('focus and editing as the engine allows', () => {
+  it('leaves an inactive control out of the tab order', () => {
+    const { host } = renderControls([
+      control({ handle: 1, style: 'edit', text: 'a', inactive: true }),
+      control({ handle: 2, style: 'edit', text: 'b' }),
+    ]);
+    const fields = host.querySelectorAll('input');
+    expect(fields[0].tabIndex).toBe(-1);
+    expect(fields[1].tabIndex).toBe(0);
+  });
+  it('keeps the tab order of the engine: the order of the list', () => {
+    const { host } = renderControls([
+      control({ handle: 3, style: 'edit', text: 'c' }),
+      control({ handle: 1, style: 'pushbutton', text: 'a' }),
+    ]);
+    const order = [...host.querySelectorAll('[data-control-handle]')].map((el) =>
+      el.getAttribute('data-control-handle')
+    );
+    expect(order).toEqual(['3', '1']);
+  });
+  it('shows a field that is not editable as read only', () => {
+    const { host } = renderControls([
+      control({ handle: 1, style: 'edit', text: 'a', readOnly: true }),
+      control({ handle: 2, style: 'spinner', text: '1', readOnly: true }),
+      control({ handle: 3, style: 'edit', text: 'b' }),
+    ]);
+    const fields = host.querySelectorAll('input');
+    expect(fields[0].readOnly).toBe(true);
+    expect(fields[1].readOnly).toBe(true);
+    expect(fields[2].readOnly).toBe(false);
+  });
+});
+//=============================================================================

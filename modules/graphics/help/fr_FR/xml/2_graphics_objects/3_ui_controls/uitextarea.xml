@@ -27,6 +27,7 @@
   </param_output>
   <description>
     <p><b>ta = uitextarea</b> crée une zone de texte multiligne. <b>Value</b> est un cell array de chaînes (une par ligne). Propriétés : <b>Editable</b>, <b>WordWrap</b>, <b>HorizontalAlignment</b>, <b>Placeholder</b>, <b>ValueChangedFcn</b>, <b>ValueChangingFcn</b>.</p>
+    <p>Pendant que l'utilisateur tape, <b>ValueChangingFcn</b> s'execute avec les lignes tapees, en cellule colonne, dans le champ <b>Value</b> de ses donnees d'evenement ; <b>Value</b> change, et <b>ValueChangedFcn</b> s'execute, quand la zone de texte perd le focus.</p>
   </description>
   <used_function />
   <bibliography />

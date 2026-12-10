@@ -45,6 +45,7 @@ namespace {
         COLORBAR_RULER_SIDE, // side of the colorbar ruler, from Location and AxisLocation
         COLORBAR_ORIENTATION, // from Location
         COLORBAR_COLORMAP, // the colormap of the peer axes until one is given
+        WAIT_STATUS, // text: allowed words; empty until one is given
     };
     //=============================================================================
     struct HiddenEntry
@@ -72,6 +73,7 @@ namespace {
         };
         static const std::vector<HiddenEntry> axesEntries = {
             { L"ColorMode", Kind::AUTO_MANUAL, L"auto", {} },
+            { L"InteractionsMode", Kind::AUTO_MANUAL, L"auto", {} },
             { L"Padding", Kind::CHOICE, L"normalized|loose|compact|tight", {} },
         };
         static const std::unordered_map<std::wstring, std::vector<HiddenEntry>> table = {
@@ -82,6 +84,7 @@ namespace {
                     { L"PositionMode", Kind::AUTO_MANUAL, L"auto", {} },
                     { L"ScreenPixelsPerInch", Kind::SCREEN_PIXELS_PER_INCH, L"", {} },
                     { L"Selected", Kind::ON_OFF, L"off", {} },
+                    { L"WaitStatus", Kind::WAIT_STATUS, L"waiting|inactive", {} },
                 } },
             { GO_PROPERTY_VALUE_AXES_STR, axesEntries },
             { GO_PROPERTY_VALUE_POLAR_AXES_STR, axesEntries },
@@ -190,6 +193,15 @@ namespace {
                     { L"Selected", Kind::ON_OFF, L"off", {} },
                     { L"SelectionHighlight", Kind::ON_OFF, L"on", {} },
                 } },
+            // the older name of ContextMenuOpeningFcn
+            { GO_PROPERTY_VALUE_UICONTEXTMENU_STR,
+                { { L"Callback", Kind::ALIAS, L"ContextMenuOpeningFcn", {} } } },
+            // the older names of Text and MenuSelectedFcn
+            { GO_PROPERTY_VALUE_UIMENU_STR,
+                {
+                    { L"Callback", Kind::ALIAS, L"MenuSelectedFcn", {} },
+                    { L"Label", Kind::ALIAS, L"Text", {} },
+                } },
             { GO_PROPERTY_VALUE_UITAB_STR,
                 {
                     { L"FontAngle", Kind::CHOICE, L"normal|italic", {} },
@@ -201,15 +213,31 @@ namespace {
         return table;
     }
     //=============================================================================
+    // Hidden properties of every object type that has their target: the older names of
+    // SizeChangedFcn on the figure and the containers, and of ContextMenu.
+    const std::vector<HiddenEntry>&
+    sharedEntries()
+    {
+        static const std::vector<HiddenEntry> entries = {
+            { L"ResizeFcn", Kind::ALIAS, L"SizeChangedFcn", {} },
+            { L"UIContextMenu", Kind::ALIAS, L"ContextMenu", {} },
+        };
+        return entries;
+    }
+    //=============================================================================
     const HiddenEntry*
     findEntry(const std::wstring& type, const std::wstring& name)
     {
         const auto& table = hiddenEntries();
         auto found = table.find(type);
-        if (found == table.end()) {
-            return nullptr;
+        if (found != table.end()) {
+            for (const auto& entry : found->second) {
+                if (StringHelpers::iequals(entry.name, name)) {
+                    return &entry;
+                }
+            }
         }
-        for (const auto& entry : found->second) {
+        for (const auto& entry : sharedEntries()) {
             if (StringHelpers::iequals(entry.name, name)) {
                 return &entry;
             }
@@ -523,6 +551,37 @@ namespace {
         }
     };
     //=============================================================================
+    // A word of a list, empty until one is given (WaitStatus of a figure: 'waiting' while
+    // uiwait waits, 'inactive' after).
+    class GOEmptyUntilSetChoiceProperty : public GORestrictedStringProperty
+    {
+        bool _given = false;
+
+    public:
+        explicit GOEmptyUntilSetChoiceProperty(const std::vector<std::wstring>& words)
+            : GORestrictedStringProperty(words)
+        {
+            // no word stored: setting the first word is a change
+            GOStringProperty::set(ArrayOf::characterArray(L""));
+        }
+        ArrayOf
+        get() override
+        {
+            return _given ? GORestrictedStringProperty::get() : ArrayOf::empty();
+        }
+        std::wstring
+        toWideString() override
+        {
+            return _given ? GORestrictedStringProperty::toWideString() : L"";
+        }
+        void
+        set(ArrayOf value) override
+        {
+            GORestrictedStringProperty::set(value);
+            _given = true;
+        }
+    };
+    //=============================================================================
     GOGenericProperty*
     makeProperty(GraphicsObject* go, const HiddenEntry& entry)
     {
@@ -569,6 +628,11 @@ namespace {
             return new GOColorBarOrientationProperty(go);
         case Kind::COLORBAR_COLORMAP:
             return new GOColorBarColormapProperty(go);
+        case Kind::WAIT_STATUS: {
+            std::vector<std::wstring> words;
+            StringHelpers::split(words, entry.text, L'|');
+            return new GOEmptyUntilSetChoiceProperty(words);
+        }
         }
         return nullptr;
     }
@@ -584,23 +648,26 @@ namespace {
 void
 registerReferenceHiddenProperties(GraphicsObject* go, wstringVector& added)
 {
+    auto add = [go, &added](const std::vector<HiddenEntry>& entries) {
+        for (const auto& entry : entries) {
+            if (go->findProperty(entry.name, false)) {
+                continue;
+            }
+            if (entry.kind == Kind::ALIAS && !go->findProperty(entry.text, false)) {
+                continue;
+            }
+            bool writable
+                = entry.kind == Kind::ALIAS ? go->isWritable(entry.text) : !isReadOnly(entry.kind);
+            go->registerProperty(makeProperty(go, entry), entry.name, writable, false);
+            added.push_back(entry.name);
+        }
+    };
     const auto& table = hiddenEntries();
     auto found = table.find(go->getType());
-    if (found == table.end()) {
-        return;
+    if (found != table.end()) {
+        add(found->second);
     }
-    for (const auto& entry : found->second) {
-        if (go->findProperty(entry.name, false)) {
-            continue;
-        }
-        if (entry.kind == Kind::ALIAS && !go->findProperty(entry.text, false)) {
-            continue;
-        }
-        bool writable
-            = entry.kind == Kind::ALIAS ? go->isWritable(entry.text) : !isReadOnly(entry.kind);
-        go->registerProperty(makeProperty(go, entry), entry.name, writable, false);
-        added.push_back(entry.name);
-    }
+    add(sharedEntries());
 }
 //=============================================================================
 bool

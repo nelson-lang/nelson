@@ -12,9 +12,11 @@ import type { MenuNode, TreeNode, UIControl } from '../rpc/types';
 import { ContextMenuPopup } from './FigureMenuBar';
 import { buttonIconUrl } from './buttonIcon';
 import { buttonLabelPlacement } from './buttonLabelPlacement';
+import { ControlText } from './controlMath';
 import { controlToSvg } from './figureSvg';
 import { TABLE_CHECK_BOX_SIZE, tableCheckBoxOffset, tableCheckBoxSvg } from './tableCheckBox';
-import { FigureSliderControl } from './FigureSliderControl';
+import { FigureRangeInput, FigureSliderControl } from './FigureSliderControl';
+import { flushValueChanging, valueChanging } from './uiValueChanging';
 import {
   controlClipPath,
   scrollBarLayout,
@@ -411,6 +413,14 @@ function KnobControl({
   const SWEEP = 270;
   const range = c.max - c.min || 1;
   const dragging = useRef(false);
+  // the value under the pointer while it is down: ValueChangingFcn; the release settles it
+  const [live, setLive] = useState<number | null>(null);
+  // the released value shows until the engine sends it back
+  useEffect(() => setLive(null), [c.value]);
+  const follow = (next: number) => {
+    setLive(next);
+    valueChanging(c, next, onAction);
+  };
 
   const valueFromEvent = (e: React.PointerEvent<SVGSVGElement>): number => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -439,18 +449,25 @@ function KnobControl({
         if (!c.enabled) return;
         dragging.current = true;
         e.currentTarget.setPointerCapture(e.pointerId);
-        onAction(c, valueFromEvent(e), c.text);
+        follow(valueFromEvent(e));
       }}
       onPointerMove={(e) => {
-        if (dragging.current) onAction(c, valueFromEvent(e), c.text);
+        if (dragging.current) follow(valueFromEvent(e));
       }}
       onPointerUp={(e) => {
+        if (!dragging.current) return;
         dragging.current = false;
         e.currentTarget.releasePointerCapture(e.pointerId);
+        const settled = valueFromEvent(e);
+        setLive(settled);
+        flushValueChanging(c.handle);
+        onAction(c, settled, c.text);
       }}
       // Reuse the exact SVG face the export draws (ticks, labels, pointer), in
       // local coordinates.
-      dangerouslySetInnerHTML={{ __html: controlToSvg({ ...c, x: 0, y: 0 }) }}
+      dangerouslySetInnerHTML={{
+        __html: controlToSvg({ ...c, value: live ?? c.value, x: 0, y: 0 }),
+      }}
     />
   );
 }
@@ -1115,6 +1132,8 @@ function FigureControlsImpl({
           'data-control-handle': c.handle,
           title: c.tooltip || undefined,
           disabled: !c.enabled,
+          // Enable 'inactive' leaves the control out of the tab order too
+          tabIndex: c.inactive ? -1 : undefined,
           style: box,
           className: 'figure-uicontrol',
         };
@@ -1127,16 +1146,22 @@ function FigureControlsImpl({
                 style={{
                   ...box,
                   display: 'flex',
-                  // text sits at the top and keeps repeated spaces, as in the native window;
-                  // a uilabel with WordWrap 'off' keeps each line whole
-                  alignItems: 'flex-start',
+                  // the text of a uicontrol sits at the top, a uilabel follows its
+                  // VerticalAlignment; repeated spaces are kept, and a uilabel with
+                  // WordWrap 'off' keeps each line whole
+                  alignItems:
+                    c.vAlign === 'center'
+                      ? 'center'
+                      : c.vAlign === 'bottom'
+                      ? 'flex-end'
+                      : 'flex-start',
                   whiteSpace: c.data?.wordWrap === false ? 'pre' : 'pre-wrap',
                   justifyContent: flexAlign(c.hAlign),
                   textAlign: textAlign(c.hAlign),
                 }}
                 className="figure-uicontrol figure-uicontrol--label"
               >
-                {c.text}
+                <ControlText text={c.text} interpreter={c.data?.interpreter} />
               </span>
             );
           case 'edit':
@@ -1145,11 +1170,18 @@ function FigureControlsImpl({
                 {...common}
                 style={{ ...box, textAlign: textAlign(c.hAlign) }}
                 type="text"
+                readOnly={c.readOnly}
                 defaultValue={c.text}
                 placeholder={c.data?.placeholder}
-                onBlur={(e) => onAction(c, c.value, e.target.value)}
+                onChange={(e) => valueChanging(c, e.target.value, onAction)}
+                onBlur={(e) => {
+                  flushValueChanging(c.handle);
+                  onAction(c, c.value, e.target.value);
+                }}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter') onAction(c, c.value, e.currentTarget.value);
+                  if (e.key !== 'Enter') return;
+                  flushValueChanging(c.handle);
+                  onAction(c, c.value, e.currentTarget.value);
                 }}
               />
             );
@@ -1158,13 +1190,25 @@ function FigureControlsImpl({
               <input
                 {...common}
                 type="number"
+                readOnly={c.readOnly}
                 defaultValue={c.text}
                 placeholder={c.data?.placeholder}
                 min={Number.isFinite(c.min) ? c.min : undefined}
                 max={Number.isFinite(c.max) ? c.max : undefined}
-                onBlur={(e) => onAction(c, 0, e.target.value)}
+                onChange={(e) => {
+                  const live = Number(e.target.value);
+                  if (e.target.value.trim() !== '' && Number.isFinite(live)) {
+                    valueChanging(c, live, onAction);
+                  }
+                }}
+                onBlur={(e) => {
+                  flushValueChanging(c.handle);
+                  onAction(c, 0, e.target.value);
+                }}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter') onAction(c, 0, e.currentTarget.value);
+                  if (e.key !== 'Enter') return;
+                  flushValueChanging(c.handle);
+                  onAction(c, 0, e.currentTarget.value);
                 }}
               />
             );
@@ -1183,7 +1227,9 @@ function FigureControlsImpl({
                   disabled={!c.enabled}
                   onChange={(e) => onAction(c, e.target.checked ? c.max : c.min, c.text)}
                 />
-                <span style={{ whiteSpace: c.data?.wordWrap ? 'pre-wrap' : 'pre' }}>{c.text}</span>
+                <span style={{ whiteSpace: c.data?.wordWrap ? 'pre-wrap' : 'pre' }}>
+                  <ControlText text={c.text} interpreter={c.data?.interpreter} />
+                </span>
               </label>
             );
           case 'slider':
@@ -1193,14 +1239,14 @@ function FigureControlsImpl({
               );
             }
             return (
-              <input
+              <FigureRangeInput
                 {...common}
-                type="range"
+                control={c}
+                onAction={onAction}
                 min={c.min}
                 max={c.max}
                 step={c.data?.sliderStep ? 'any' : (c.max - c.min) / 100 || 1}
                 defaultValue={c.value}
-                onChange={(e) => onAction(c, Number(e.target.value), c.text)}
                 onKeyDown={(e) => {
                   const next = sliderKeyValue(c, Number(e.currentTarget.value), e.key);
                   if (next === null) return;
@@ -1436,7 +1482,11 @@ function FigureControlsImpl({
                   }
                 }}
               >
-                {togglePending ? `${c.text}…` : c.text}
+                {togglePending ? (
+                  `${c.text}…`
+                ) : (
+                  <ControlText text={c.text} interpreter={c.data?.interpreter} />
+                )}
               </button>
             );
           case 'pushbutton':
@@ -1461,7 +1511,11 @@ function FigureControlsImpl({
                   }
                 }}
               >
-                {pushPending ? `${c.text}…` : c.text}
+                {pushPending ? (
+                  `${c.text}…`
+                ) : (
+                  <ControlText text={c.text} interpreter={c.data?.interpreter} />
+                )}
               </button>
             );
           case 'html':

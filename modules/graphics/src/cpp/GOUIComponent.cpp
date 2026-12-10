@@ -48,6 +48,7 @@
 #include "GOUIWebChildren.hpp"
 #include "GOUIComponentWebGeometry.hpp"
 #include "RenderWeb.hpp"
+#include "TexLayoutJson.hpp"
 #include "UIItemsHelpers.h"
 #include "GOUIHTML.h"
 #include "SizeChangedDispatcher.hpp"
@@ -60,11 +61,19 @@
 #include "GOUITree.h"
 #include "GOUITreeNode.h"
 #include "characters_encoding.hpp"
+#include "GOTexLayout.hpp"
+#include "LatexMathLayout.hpp"
+#include "FontMetrics.hpp"
 #include <nlohmann/json.hpp>
 //=============================================================================
 namespace Nelson {
 //=============================================================================
 static UIComponentBindingFactory uiComponentBindingFactory = nullptr;
+//=============================================================================
+static bool
+emitWebValueChanging(GOUIComponent* component, const std::string& text);
+static nlohmann::json
+uiMathLayout(const std::wstring& text, bool latex, const WebUIControl& control);
 //=============================================================================
 void
 setUIComponentBindingFactory(UIComponentBindingFactory factory)
@@ -794,6 +803,15 @@ GOUIComponent::describeForWeb(RenderWeb& renderer, const std::vector<double>& po
         control.style = "text";
         control.text = wstring_to_utf8(
             uiComponentJoinLines(findStringVectorProperty(GO_TEXT_PROPERTY_NAME_STR)));
+        // a label is placed in its box by its alignments, in its font
+        control.horizontalAlignment
+            = wstring_to_utf8(findStringProperty(GO_HORIZONTAL_ALIGNMENT_PROPERTY_NAME_STR));
+        control.verticalAlignment
+            = wstring_to_utf8(findStringProperty(GO_VERTICAL_ALIGNMENT_PROPERTY_NAME_STR));
+        control.fontFamily = webFontFamily(this);
+        control.bold = stringCheck(GO_FONT_WEIGHT_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_BOLD_STR);
+        control.italic
+            = !stringCheck(GO_FONT_ANGLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_NORMAL_STR);
     } else if (type == GO_PROPERTY_VALUE_UIDROPDOWN_STR) {
         control.style = "popupmenu";
         for (const std::wstring& item : findStringVectorProperty(GO_ITEMS_PROPERTY_NAME_STR)) {
@@ -1141,6 +1159,28 @@ GOUIComponent::describeForWeb(RenderWeb& renderer, const std::vector<double>& po
             { "wordWrap", stringCheck(GO_WORD_WRAP_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR) }
         }.dump();
     }
+    // label, button, radio and toggle button: a 'tex' or 'latex' text is set as math, an
+    // 'html' text read as markup
+    if (haveProperty(GO_INTERPRETER_PROPERTY_NAME_STR)) {
+        const std::wstring interpreter = findStringProperty(GO_INTERPRETER_PROPERTY_NAME_STR);
+        if (interpreter != GO_PROPERTY_VALUE_NONE_STR) {
+            nlohmann::json extra = control.extraJson.empty()
+                ? nlohmann::json::object()
+                : nlohmann::json::parse(control.extraJson, nullptr, false);
+            if (extra.is_object()) {
+                extra["interpreter"] = wstring_to_utf8(interpreter);
+                // the picture of the figure draws the math from this layout; an 'html'
+                // text is markup the page reads
+                const nlohmann::json math = interpreter == L"html"
+                    ? nlohmann::json()
+                    : uiMathLayout(utf8_to_wstring(control.text), interpreter == L"latex", control);
+                if (!math.is_null()) {
+                    extra["math"] = math;
+                }
+                control.extraJson = extra.dump();
+            }
+        }
+    }
     // edit field, spinner, drop-down, date picker, text area: the hint shown while empty
     if (haveProperty(GO_PLACEHOLDER_PROPERTY_NAME_STR)) {
         const std::wstring placeholder = findStringProperty(GO_PLACEHOLDER_PROPERTY_NAME_STR);
@@ -1219,6 +1259,18 @@ GOUIComponent::applyWebAction(double value, const std::string& text)
     int64 thisHandle = findGraphicsObjectHandle(this);
     if (thisHandle != -1) {
         setCurrentObject(thisHandle);
+    }
+    // a field the user may not edit takes no typed value
+    const bool typedValue = type == GO_PROPERTY_VALUE_UIEDITFIELD_STR
+        || type == GO_PROPERTY_VALUE_UINUMERICEDITFIELD_STR
+        || type == GO_PROPERTY_VALUE_UISPINNER_STR || type == GO_PROPERTY_VALUE_UITEXTAREA_STR;
+    if (typedValue && haveProperty(GO_EDITABLE_PROPERTY_NAME_STR)
+        && !stringCheck(GO_EDITABLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR)) {
+        return false;
+    }
+    // the value the user is dragging or typing: text is {"changing":<value>}, Value stays
+    if (text.rfind("{\"changing\"", 0) == 0) {
+        return emitWebValueChanging(this, text);
     }
     auto setProp = [&](const std::wstring& name, const ArrayOf& newValue) {
         GOGenericProperty* property = findProperty(name, false);
@@ -1634,6 +1686,74 @@ GOUIComponent::setupUIComponentCommonDefaults(
         setThreeVectorDefault(GO_BACKGROUND_COLOR_PROPERTY_NAME_STR, 0.96078431372549,
             0.96078431372549, 0.96078431372549);
     }
+}
+//=============================================================================
+// ValueChangingFcn with the live value: a number, a [low high] pair, or the text typed (the
+// lines of a text area as a cell column)
+bool
+emitWebValueChanging(GOUIComponent* component, const std::string& text)
+{
+    nlohmann::json action = nlohmann::json::parse(text, nullptr, false);
+    if (!action.is_object() || !action.contains("changing")) {
+        return false;
+    }
+    const nlohmann::json& live = action["changing"];
+    ArrayOf value;
+    if (live.is_number()) {
+        value = ArrayOf::doubleScalar(live.get<double>());
+    } else if (live.is_array() && live.size() == 2 && live[0].is_number() && live[1].is_number()) {
+        value = ArrayOf::doubleRowVector({ live[0].get<double>(), live[1].get<double>() });
+    } else if (live.is_string()) {
+        const std::wstring entry = utf8_to_wstring(live.get<std::string>());
+        if (component->getType() == GO_PROPERTY_VALUE_UITEXTAREA_STR) {
+            wstringVector lines = uiComponentSplitLines(entry);
+            Dimensions dims(lines.size(), 1);
+            ArrayOf* elements = (ArrayOf*)ArrayOf::allocateArrayOf(NLS_CELL_ARRAY, lines.size());
+            value = ArrayOf(NLS_CELL_ARRAY, dims, elements);
+            for (size_t k = 0; k < lines.size(); k++) {
+                elements[k] = ArrayOf::characterArray(lines[k]);
+            }
+        } else {
+            value = ArrayOf::characterArray(entry);
+        }
+    } else {
+        return false;
+    }
+    ArrayOfVector fieldValues;
+    fieldValues << value;
+    component->emitCallbackEvent(GO_VALUE_CHANGING_FCN_PROPERTY_NAME_STR, L"ValueChangingData",
+        L"ValueChanging", { L"Value" }, fieldValues);
+    return true;
+}
+//=============================================================================
+// Layout of the text of a label or a button set as math, for the picture of the figure: its
+// glyphs and filled shapes from the left of the block and from its baseline (y up), in the
+// serif font, its math a little larger than the text as on the page. Null when the text has
+// no single-line layout.
+static nlohmann::json
+uiMathLayout(const std::wstring& text, bool latex, const WebUIControl& control)
+{
+    if (text.empty() || text.find(L'\n') != std::wstring::npos) {
+        return nullptr;
+    }
+    FontSpec font;
+    font.family = L"Times New Roman";
+    font.pixelSize = control.fontSize * 1.09;
+    font.setWeight(control.bold ? FontSpec::WeightBold : FontSpec::WeightNormal);
+    font.italic = control.italic;
+    TexBlockLayout layout;
+    if (latex) {
+        if (!latexIsReadable(text)) {
+            return nullptr;
+        }
+        buildLatexBlockLayout(text, font, layout);
+    } else {
+        if (!texUsesRunLayout(text)) {
+            return nullptr;
+        }
+        layout = buildTexBlockLayout(texToRuns(text), font);
+    }
+    return texBlockLayoutJson(layout);
 }
 //=============================================================================
 } // namespace Nelson

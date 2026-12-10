@@ -27,6 +27,7 @@
   </param_output>
   <description>
     <p><b>kb = uiknob</b> creates a continuous knob (<b>Value</b>/<b>Limits</b>/ticks/<b>ValueChangingFcn</b>); <b>uiknob(parent, 'discrete')</b> creates a discrete knob using <b>Items</b>/<b>ItemsData</b>/<b>ValueIndex</b>.</p>
+    <p>While the user turns the knob, <b>ValueChangingFcn</b> runs with the value under the pointer in the <b>Value</b> field of its event data, <b>Value</b> of the knob being unchanged; on release, <b>Value</b> takes the new value and <b>ValueChangedFcn</b> runs.</p>
   </description>
   <used_function />
   <bibliography />

@@ -27,6 +27,7 @@
   </param_output>
   <description>
     <p><b>ta = uitextarea</b> creates a multi-line text area. <b>Value</b> is a cell array of character vectors (one per line). Properties: <b>Editable</b>, <b>WordWrap</b>, <b>HorizontalAlignment</b>, <b>Placeholder</b>, <b>ValueChangedFcn</b>, <b>ValueChangingFcn</b>.</p>
+    <p>While the user types, <b>ValueChangingFcn</b> runs with the lines typed, as a cell column, in the <b>Value</b> field of its event data; <b>Value</b> changes, and <b>ValueChangedFcn</b> runs, when the text area loses the focus.</p>
   </description>
   <used_function />
   <bibliography />
