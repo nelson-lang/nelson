@@ -9,6 +9,7 @@
 //=============================================================================
 #include "RuntimeDispatch.hpp"
 #include <atomic>
+#include <chrono>
 #include <condition_variable>
 #include <deque>
 #include <exception>
@@ -231,6 +232,10 @@ namespace {
     InterpreterWakeupHook wakeupHook;
     // Fast path for producers: skip the lock while no front end listens.
     std::atomic<bool> wakeupHookInstalled { false };
+    // wakeups counted for the loops that wait for interpreter work
+    std::mutex wakeupCountMutex;
+    std::condition_variable wakeupCondition;
+    uint64_t wakeupCount = 0;
 } // namespace
 //=============================================================================
 void
@@ -244,6 +249,11 @@ setInterpreterWakeupHook(InterpreterWakeupHook hook)
 void
 notifyInterpreterWakeup()
 {
+    {
+        std::lock_guard<std::mutex> lock(wakeupCountMutex);
+        ++wakeupCount;
+    }
+    wakeupCondition.notify_all();
     if (!wakeupHookInstalled.load(std::memory_order_acquire)) {
         return;
     }
@@ -255,6 +265,21 @@ notifyInterpreterWakeup()
     if (hook) {
         hook();
     }
+}
+//=============================================================================
+uint64_t
+interpreterWakeupCount()
+{
+    std::lock_guard<std::mutex> lock(wakeupCountMutex);
+    return wakeupCount;
+}
+//=============================================================================
+void
+waitInterpreterWakeup(uint64_t seen, int timeoutMs)
+{
+    std::unique_lock<std::mutex> lock(wakeupCountMutex);
+    wakeupCondition.wait_for(
+        lock, std::chrono::milliseconds(timeoutMs), [seen]() { return wakeupCount != seen; });
 }
 //=============================================================================
 } // namespace Nelson

@@ -13,10 +13,21 @@
 namespace Nelson {
 //=============================================================================
 static std::vector<int64> callbackObjectStack;
+static GraphicCallbackSourceCheck sourceCheck = nullptr;
+//=============================================================================
+void
+setGraphicCallbackSourceCheck(GraphicCallbackSourceCheck check)
+{
+    sourceCheck = check;
+}
 //=============================================================================
 bool
 GraphicCallback::execute(Evaluator* eval)
 {
+    // an earlier callback of the same gesture may have deleted the object
+    if (sourceHandle >= 0 && sourceCheck != nullptr && !sourceCheck(sourceHandle)) {
+        return true;
+    }
     callbackObjectStack.push_back(sourceHandle);
     bool result = executeCallbackImpl(eval);
     callbackObjectStack.pop_back();

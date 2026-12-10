@@ -11,6 +11,7 @@
 //=============================================================================
 #include <functional>
 #include <cstddef>
+#include <cstdint>
 #include "nlsInterpreter_exports.h"
 //=============================================================================
 namespace Nelson {
@@ -79,6 +80,14 @@ setInterpreterWakeupHook(InterpreterWakeupHook hook);
 // Called by producers after enqueueing; cheap no-op when no hook is installed.
 NLSINTERPRETER_IMPEXP void
 notifyInterpreterWakeup();
+//=============================================================================
+// Number of wakeups posted so far: a waiting loop reads it before draining the queues.
+NLSINTERPRETER_IMPEXP uint64_t
+interpreterWakeupCount();
+// Blocks until a wakeup is posted after `seen` (a task, a callback or a timer tick
+// queued) or until timeoutMs elapses.
+NLSINTERPRETER_IMPEXP void
+waitInterpreterWakeup(uint64_t seen, int timeoutMs);
 //=============================================================================
 } // namespace Nelson
 //=============================================================================
