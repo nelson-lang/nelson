@@ -74,7 +74,7 @@ assert_istrue(callbackState.forward);
 feval(figureHandle.WindowKeyReleaseFcn, figureHandle, keyEvent);
 callbackState = get(figureHandle, 'UserData');
 assert_isfalse(callbackState.forward);
-escapeEvent = struct('Key', 'Escape', 'Character', '');
+escapeEvent = struct('Key', 'escape', 'Character', '');
 feval(figureHandle.WindowKeyPressFcn, figureHandle, escapeEvent);
 callbackState = get(figureHandle, 'UserData');
 assert_istrue(callbackState.quit);

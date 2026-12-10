@@ -14,6 +14,7 @@
 #include "GOHelpers.hpp"
 #include "GOUIControl.h"
 #include "GOPropertyNames.hpp"
+#include "GOStringVectorProperty.hpp"
 #include "Types.hpp"
 #include "WebFigureBridgeExports.hpp"
 #include "characters_encoding.hpp"
@@ -62,10 +63,25 @@ extern "C"
             modifiers.push_back(L"alt");
         }
         if (meta) {
-            modifiers.push_back(L"meta");
+            modifiers.push_back(L"command");
         }
         const std::wstring text = Nelson::utf8_to_wstring(character != nullptr ? character : "");
         const std::wstring name = Nelson::utf8_to_wstring(key != nullptr ? key : "");
+        // CurrentKey and CurrentModifier follow every key pressed in the figure.
+        if (pressed && !name.empty()) {
+            Nelson::GOGenericProperty* currentKey
+                = figure->findProperty(GO_CURRENT_KEY_PROPERTY_NAME_STR, false);
+            if (currentKey != nullptr) {
+                currentKey->set(Nelson::ArrayOf::characterArray(name));
+                currentKey->clearModified();
+            }
+            auto* currentModifier = dynamic_cast<Nelson::GOStringVectorProperty*>(
+                figure->findProperty(GO_CURRENT_MODIFIER_PROPERTY_NAME_STR, false));
+            if (currentModifier != nullptr) {
+                currentModifier->data(modifiers);
+                currentModifier->clearModified();
+            }
+        }
         // WindowKeyPressFcn of the figure runs first, then the KeyPressFcn of the object that
         // holds the focus: the focused control, else the figure. An inactive control runs none.
         auto* uicontrol = dynamic_cast<Nelson::GOUIControl*>(focused);
@@ -82,6 +98,11 @@ extern "C"
                         : GO_KEY_RELEASE_FCN_PROPERTY_NAME_STR },
         };
         bool delivered = false;
+        // a key press ends a waitforbuttonpress pending on the figure
+        if (pressed && figure->pressWait() == Nelson::GOFigurePressWait::WAITING) {
+            figure->pressWait() = Nelson::GOFigurePressWait::KEY;
+            delivered = true;
+        }
         for (const auto& [object, propertyName] : callbacks) {
             auto* callback = object != nullptr ? dynamic_cast<Nelson::GOCallbackProperty*>(
                                                      object->findProperty(propertyName, false))

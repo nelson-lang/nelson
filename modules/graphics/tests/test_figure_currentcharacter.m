@@ -22,7 +22,7 @@ __web_figure_key_event__(f, true, 'x', 'x', false, false, false, false);
 assert_isequal(f.CurrentCharacter, 'x');
 %=============================================================================
 % a non-character key (arrow) leaves CurrentCharacter unchanged
-__web_figure_key_event__(f, true, '', 'ArrowUp', false, false, false, false);
+__web_figure_key_event__(f, true, '', 'uparrow', false, false, false, false);
 assert_isequal(f.CurrentCharacter, 'x');
 %=============================================================================
 % a later character replaces it
