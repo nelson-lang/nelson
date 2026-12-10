@@ -27,6 +27,31 @@ export function navigatesByLimits(camera: FigureAxesCamera): boolean {
   return Math.abs(camera.view[1] - 90) < 1e-9;
 }
 //=============================================================================
+// A zoom in keeps a span of at least 99 eps of the largest limit, centred where the
+// zoom would have put it, as the engine does: past that, limits stop being distinct.
+export function keepZoomSpan(low: number, high: number): [number, number] {
+  const least = 99 * Number.EPSILON * Math.max(Math.abs(low), Math.abs(high));
+  if (high - low >= least) return [low, high];
+  const centre = (low + high) / 2;
+  return [centre - least / 2, centre + least / 2];
+}
+//=============================================================================
+// The navigation of one gesture outside the modes: the Dimensions of its interaction
+// narrow the dimensions of the axes.
+export function gestureNavigation(
+  navigation: AxesNavigation | undefined,
+  gesture: 'pan' | 'zoom' | 'region'
+): AxesNavigation | undefined {
+  if (!navigation) return navigation;
+  const own =
+    gesture === 'pan'
+      ? navigation.panDimensions
+      : gesture === 'zoom'
+      ? navigation.zoomDimensions
+      : navigation.regionDimensions;
+  return own === undefined ? navigation : { ...navigation, dimensions: own };
+}
+//=============================================================================
 // True when a pan or zoom changes dimension k (0 for x, 1 for y, 2 for z).
 function movesDimension(navigation: AxesNavigation | undefined, k: number): boolean {
   return !navigation || navigation.dimensions.includes('xyz'[k]);
@@ -139,8 +164,10 @@ export function zoomAxesCamera(
         if (camera.reverse[k]) frac = 1 - frac;
         anchor = low + frac * (high - low);
       }
-      limits[2 * k] = anchor + (low - anchor) / factor;
-      limits[2 * k + 1] = anchor + (high - anchor) / factor;
+      [limits[2 * k], limits[2 * k + 1]] = keepZoomSpan(
+        anchor + (low - anchor) / factor,
+        anchor + (high - anchor) / factor
+      );
     }
     return {
       limits: navigationLimits(camera.limits, limits, navigation, navigation?.zoomBounds),
@@ -152,8 +179,10 @@ export function zoomAxesCamera(
   const anchor = focusAnchor(camera, focusXFrac, focusYFrac);
   for (let k = 0; k < 3; k++) {
     if (!movesDimension(navigation, k)) continue;
-    limits[2 * k] = anchor[k] + (limits[2 * k] - anchor[k]) / factor;
-    limits[2 * k + 1] = anchor[k] + (limits[2 * k + 1] - anchor[k]) / factor;
+    [limits[2 * k], limits[2 * k + 1]] = keepZoomSpan(
+      anchor[k] + (limits[2 * k] - anchor[k]) / factor,
+      anchor[k] + (limits[2 * k + 1] - anchor[k]) / factor
+    );
   }
   return limits.every(Number.isFinite) ? { limits } : null;
 }

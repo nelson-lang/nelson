@@ -14,6 +14,7 @@ import {
   sameLayoutAsFresh,
   showFigureBars,
   waitForFigureLayout,
+  chooseFigureMode,
 } from './figureBars';
 import { figureCommands } from './figureCommands';
 //=============================================================================
@@ -68,7 +69,7 @@ export async function figureLivePanScenario(page: Page) {
       if (!box) throw new Error('Figure drawing area is missing');
       const x = box.x + box.width * fx,
         y = box.y + box.height * fy;
-      await page.getByRole('button', { name: 'Pan', exact: true }).click();
+      await chooseFigureMode(page, 'p');
       await page.mouse.move(x, y);
       await page.mouse.down();
       try {

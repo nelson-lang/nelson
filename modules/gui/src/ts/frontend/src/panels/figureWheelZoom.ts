@@ -8,7 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 import type { RotatableAxes } from '../rpc/types';
-import { hitFigureAxes } from './figureAxes';
+import { axesZoomAllowed, hitFigureAxes } from './figureAxes';
 import { isFigureDrawingTarget } from './figureShortcuts';
 import {
   createFigureNavigationSession,
@@ -20,7 +20,9 @@ interface Options {
   stage: HTMLElement;
   axes: () => RotatableAxes[] | undefined;
   selectAxes: (handle: number) => void;
-  action: (request: Record<string, unknown>) => Promise<void>;
+  action: (request: Record<string, unknown>) => Promise<unknown>;
+  // The figure is in zoom mode: its axes zoom even with their default interactions off.
+  zoomMode?: () => boolean;
   refresh?: () => void;
   // Draws each step at once; without it the page waits for the engine frames.
   host?: FigureLocalHost;
@@ -35,6 +37,10 @@ interface PendingZoom {
 //=============================================================================
 // Quiet time after the last wheel step that ends a wheel gesture.
 const WHEEL_SETTLE_MS = 180;
+//=============================================================================
+// the zoom exponent a pixel of wheel or of trackpad pinch gives
+const WHEEL_GAIN = 0.002;
+const PINCH_GAIN = 0.01;
 //=============================================================================
 export function createFigureWheelZoom(options: Options) {
   let step: PendingZoom | null = null;
@@ -81,10 +87,12 @@ export function createFigureWheelZoom(options: Options) {
     session?.flush();
   };
   const wheel = (event: WheelEvent) => {
+    // a trackpad pinch: the page zoom lock has prevented its default already
+    const pinch = event.ctrlKey && !event.metaKey && !event.altKey;
     if (
       disposed ||
-      event.defaultPrevented ||
-      event.ctrlKey ||
+      (event.defaultPrevented && !pinch) ||
+      (event.ctrlKey && !pinch) ||
       event.metaKey ||
       event.altKey ||
       !Number.isFinite(event.deltaY) ||
@@ -96,7 +104,7 @@ export function createFigureWheelZoom(options: Options) {
     const axis = hitFigureAxes(options.axes(), rect, event.clientX, event.clientY);
     if (!axis) return;
     // disableDefaultInteractivity turns the built-in wheel zoom off for this axes.
-    if (axis.interactive === false || axis.zoom === false) return;
+    if (!axesZoomAllowed(axis, !!options.zoomMode?.())) return;
     event.preventDefault();
     options.selectAxes(axis.handle);
     const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? rect.height : 1;
@@ -109,7 +117,9 @@ export function createFigureWheelZoom(options: Options) {
     const focusXFrac = width > 0 ? (fx - left) / width : 0.5;
     const focusYFrac = height > 0 ? (fy - top) / height : 0.5;
     if (step && step.handle !== axis.handle) apply();
-    const exponent = (step?.exponent ?? 0) - event.deltaY * unit * 0.002;
+    // the deltas of a pinch are a few pixels a step: they count more than a wheel's
+    const gain = pinch ? PINCH_GAIN : WHEEL_GAIN;
+    const exponent = (step?.exponent ?? 0) - event.deltaY * unit * gain;
     step = {
       handle: axis.handle,
       exponent: Math.max(-2, Math.min(2, exponent)),

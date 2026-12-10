@@ -17,19 +17,66 @@ import { useFigureInspector } from './useFigureInspector';
 import { useInspectorModel } from './useInspectorModel';
 import { useFigureNavigation } from './useFigureNavigation';
 import { startFigureZoomRegion } from './figureZoomRegion';
+import { brushMenuItems, brushMenuRequest, startFigureBrushRegion } from './figureBrushRegion';
+import {
+  figurePixelOf,
+  frameGripCursor,
+  frameHitAt,
+  frameHoldsObjects,
+  editKeyRequest,
+  startFigureEditSelect,
+  editOpenRequest,
+  startFigureFrameDrag,
+} from './figureEditSelect';
+import {
+  dataTipAt,
+  dataTipBoxAt,
+  startDataTipLabelDrag,
+  dataTipMenuItems,
+  dataTipMenuRequest,
+  dataTipMenuTargetAt,
+  startDataTipDrag,
+} from './figureDataTipDrag';
 import { useFigureQuickActions } from './useFigureQuickActions';
-import { FigureAxesIndicator } from './FigureAxesIndicator';
-import { canvasContextMenu } from './figureAxes';
+import { FigureAxesToolbar } from './FigureAxesToolbar';
+import { FigureAnnotationPlacer, FigureTextEditor } from './FigureInsertOverlay';
+import { useAnnotationDrag } from './useAnnotationDrag';
+import { claimGesture } from './figureInteractionController';
+import { CONTROL_BUTTON_DOWN_ACTION, controlForButtonDown } from './figureControlPress';
+import { useFigureInteractionController } from './useFigureInteractionController';
+import type { FigureTextEdit } from './FigureInsertOverlay';
+import type { AnnotationItem, InsertState } from './insertGalleryModel';
+import { canvasContextMenu, hitFigureAxes, pickRotatableAxes } from './figureAxes';
+import { objectMenuRequest, objectMenuTarget, type ObjectMenuTarget } from './figureObjectMenu';
+import { isEngineBusy } from '../desktop/engineSession';
+import { useFigureEditMenu } from './useFigureEditMenu';
+import {
+  menuNodes,
+  modeMenuItems,
+  modeMenuRequest,
+  MODE_MENU_ZOOM_OUT,
+  type FigureMode,
+  type ModeMenuAnswer,
+} from './figureModeMenu';
+import type { FigureActionResult } from '../rpc/figureTypes';
 import { useFigureWheelZoom } from './useFigureWheelZoom';
 import { useFigurePinch } from './useFigurePinch';
 import { FigureToolbar } from './FigureToolbar';
-import { isFigureFormTarget } from './figureShortcuts';
+import { isFigureDrawingTarget, isFigureFormTarget } from './figureShortcuts';
 import { FigureInspector } from './FigureInspector';
 import { axesOfTreeNode } from './figureTree';
 import { FigureInspection } from './FigureInspection';
 import { FigureLegend } from './FigureLegend';
 import { useFigurePreferences } from './figurePreferences';
-import { useFigureExport } from './useFigureExport';
+import {
+  FIGURE_EXPORT_FORMATS,
+  fetchFigureExport,
+  figureSaveAsLabel,
+  figureSavePath,
+  useFigureExport,
+} from './useFigureExport';
+import { chooseSavePath } from '../components/DesktopFilePickerHost';
+import { isWasmRuntime } from '../desktop/platform';
 import './figureWorkspace.css';
 import { FigureControls } from './FigureControls';
 import {
@@ -40,10 +87,20 @@ import {
 } from './uihtmlHost';
 import type { UiHtmlBridge } from './uihtmlHost';
 import { FigureMenuBar, ContextMenuPopup } from './FigureMenuBar';
+import { figureDefaultMenus, menuAcceleratorTarget } from './figureDefaultMenus';
+import { figurePointerCursor, ROTATE_CURSOR } from './figurePointer';
+import { FIGURE_OVERLAY_CLASS } from './figureOverlay';
+import { noteFigureFramePresented } from './figureInputLatency';
 import { FigureToolbars } from './FigureToolbars';
 import { figureWindowNeedsResize, positionFigureControl } from './figureControlLayout';
 import type { MenuNode } from '../rpc/types';
 import { createResponseOrder, fetchDisplayList, withFigureSlot } from '../desktop/figureQueue';
+import {
+  createHoverTipTracker,
+  hoverTipFromResult,
+  HoverTipOverlay,
+  type HoverTip,
+} from './figureHoverTip';
 import { startDetachedHeartbeat } from '../desktop/figureDetach';
 import { undockFigure } from '../desktop/desktop';
 import {
@@ -168,6 +225,34 @@ export function FigurePanel({
   const [printError, setPrintError] = useState('');
   const [saveError, setSaveError] = useState('');
   const [figCtx, setFigCtx] = useState<{ items: MenuNode[]; x: number; y: number } | null>(null);
+  // Menu of a data tip under the pointer: the tip itself, or every tip of the figure.
+  const [tipCtx, setTipCtx] = useState<{ tip: number; x: number; y: number } | null>(null);
+  // Menu of the brush tool: edits of the brushed data of the figure.
+  const [brushCtx, setBrushCtx] = useState<{ x: number; y: number } | null>(null);
+  const [modeCtx, setModeCtx] = useState<{
+    mode: FigureMode;
+    axesHandle: number;
+    focus: [number, number];
+    x: number;
+    y: number;
+  } | null>(null);
+  // What a data tip would read on the point under a resting pointer.
+  const [hoverTip, setHoverTip] = useState<HoverTip | null>(null);
+  const hoverTracker = useMemo(
+    () =>
+      createHoverTipTracker(
+        (x, y) =>
+          withFigureSlot(() =>
+            rpc<{ hover?: unknown }>('figure.action', {
+              handle,
+              request: { action: 'hover', x, y },
+            })
+          ).then(hoverTipFromResult),
+        setHoverTip
+      ),
+    [handle]
+  );
+  useEffect(() => () => hoverTracker.clear(), [hoverTracker]);
   // Standalone window: the figure Position (drawing area) captured from the first
   // display list, and a flag set once the canvas matches it. Until then the
   // resize feedback below is suppressed, so the transient too-small opening size
@@ -198,6 +283,8 @@ export function FigurePanel({
     const hydrated = retainFigureDisplayListWebGlGeometry(next, retainedWebGlGeometryRef.current);
     paintedDisplayListRef.current = reuseStableDisplayListParts(displayListRef.current, hydrated);
     showDisplayList();
+    // shown at the next frame: the end of the wait of an input sent to the engine
+    requestAnimationFrame(() => noteFigureFramePresented(handle));
   };
   const viewLocally = (view: FigureLocalView | null) => {
     localViewRef.current = view;
@@ -358,17 +445,14 @@ export function FigurePanel({
   const printFigure = () => {
     setPrintError('');
     void openFigurePrintPreview(async () => {
-      const result = await rpc<{ bytes?: number[]; queued?: boolean }>('figure.action', {
+      const bytes = await fetchFigureExport(
         handle,
-        request: { action: 'export', format: 'svg', scale: 1 },
-      });
-      if (!result.bytes)
-        throw new Error(
-          result.queued
-            ? t('Printing is available when execution has finished.')
-            : t('No figure received for printing.')
-        );
-      return new Blob([new Uint8Array(result.bytes)], { type: 'image/svg+xml' });
+        'svg',
+        1,
+        t('Printing is available when execution has finished.'),
+        t('No figure received for printing.')
+      );
+      return new Blob([bytes], { type: 'image/svg+xml' });
     }, liveTitle).catch((error) =>
       setPrintError(error instanceof Error ? error.message : String(error))
     );
@@ -377,12 +461,25 @@ export function FigurePanel({
   // than figure number.
   const saveAs = async () => {
     setSaveError('');
-    const path = await webPrompt(
-      typeof __NELSON_WASM__ !== 'undefined' && __NELSON_WASM__
-        ? t('Save figure to workspace (.png / .svg / .pdf):')
-        : t('Save figure to file (.png / .svg / .pdf):'),
-      `figure-${handle}.png`
-    );
+    // the desktop chooser (the system one in a webview window), else a path typed
+    const chosen = isWasmRuntime()
+      ? undefined
+      : await chooseSavePath({
+          title: figureSaveAsLabel(),
+          suggestedName: `figure-${handle}.png`,
+          filters: FIGURE_EXPORT_FORMATS.map((format) => `.${format}`),
+          historyKey: 'desktop.export',
+        });
+    if (chosen === null) return;
+    const path =
+      chosen === undefined
+        ? await webPrompt(
+            isWasmRuntime()
+              ? t('Save figure to workspace (.png / .svg / .pdf):')
+              : t('Save figure to file (.png / .svg / .pdf):'),
+            `figure-${handle}.png`
+          )
+        : figureSavePath(chosen);
     if (!path) return;
     try {
       await rpc('figure.saveAs', { handle, path });
@@ -470,22 +567,17 @@ export function FigurePanel({
       queueFigureWebGlAnimationFrameForHandle(handle, next.webglMeshes ?? []);
     } else acceptDisplayList(next);
   };
-  // The axes indicator of the pan/rotate quick tools names the hovered axes
-  // after its title, which only the inspector state knows: keep that state
-  // loaded while a quick tool is active, not only while the inspector is open.
-  const [quickToolActive, setQuickToolActive] = useState(false);
   const inspector = useFigureInspector(
     handle,
     acceptDisplayList,
-    inspectorOpen || (detailsVisible && !toolbarHidden) || quickToolActive
+    inspectorOpen || (detailsVisible && !toolbarHidden)
   );
   const inspectTarget = selectedObject || inspector.point?.objectHandle || 0;
   const inspectorModel = useInspectorModel(handle, inspectTarget, inspectorOpen);
   const uihtmlAnchorRef = useRef<HTMLDivElement | null>(null);
-  const afterRotation = (request: Record<string, unknown>): Promise<void> =>
-    navigation.finishRotation().then((active) => {
-      if (active) return inspector.action(request);
-    });
+  // the answer of the engine, for a caller that reads it (the start of a mode gesture)
+  const afterRotation = (request: Record<string, unknown>): Promise<FigureActionResult | null> =>
+    navigation.finishRotation().then((active) => (active ? inspector.action(request) : null));
   const flushWheel = useFigureWheelZoom(
     handle,
     uihtmlAnchorRef,
@@ -494,6 +586,46 @@ export function FigurePanel({
     afterRotation,
     () => refreshRef.current(),
     localHost
+  );
+  // Insert gallery: an annotation being drawn, a text being typed in place; an
+  // insertion and the typing of its text make one step of the history.
+  const [placing, setPlacing] = useState<AnnotationItem | null>(null);
+  const [textEdit, setTextEdit] = useState<FigureTextEdit | null>(null);
+  const insertSteps = useRef(0);
+  const insertItem = async (item: string, extra: Record<string, unknown> = {}) => {
+    const group = `insert-${++insertSteps.current}`;
+    const result = await inspector.action({
+      action: 'insert',
+      item,
+      historyGroup: group,
+      ...extra,
+    });
+    if (result?.edit) setTextEdit({ ...result.edit, group });
+  };
+  const editTextAt = async (x: number, y: number) => {
+    const result = await inspector.action({ action: 'textat', x, y });
+    if (!result?.edit) return false;
+    setPlacing(null);
+    setTextEdit({ ...result.edit, group: `insert-${++insertSteps.current}` });
+    return true;
+  };
+  const inspectorAction = inspector.action;
+  const loadInsertState = useCallback(
+    (): Promise<InsertState | null> =>
+      inspectorAction({ action: 'insertstate' }).then((result) => result?.insert ?? null),
+    [inspectorAction]
+  );
+  const insertGallery = {
+    loadState: loadInsertState,
+    insert: (item: string) => insertItem(item),
+    annotate: (item: AnnotationItem) => {
+      setTextEdit(null);
+      setPlacing(item);
+    },
+  };
+  const editMenu = useFigureEditMenu(
+    (request) => figureAction(request),
+    () => void rpc('figure.close', { handle }).catch(() => undefined)
   );
   const figureAction = (request: Record<string, unknown>) => {
     flushWheel();
@@ -513,6 +645,35 @@ export function FigurePanel({
       }, 180);
     }
     return promise;
+  };
+  // A right click in the zoom, pan or rotation mode: the inverse zoom, the ContextMenu
+  // of the mode object, or the menu of the mode.
+  const openModeMenu = (
+    mode: FigureMode,
+    rect: { left: number; top: number; width: number; height: number },
+    x: number,
+    y: number
+  ) => {
+    if (!dl || rect.width <= 0 || rect.height <= 0) return;
+    const picked = pickRotatableAxes(dl.rotatableAxes, rect, x, y);
+    const axesHandle = picked?.handle ?? inspector.axesHandle;
+    const [left, top, width, height] = picked?.rect ?? [0, 0, 1, 1];
+    const focus: [number, number] = [
+      width > 0 ? ((x - rect.left) / rect.width - left) / width : 0.5,
+      height > 0 ? ((y - rect.top) / rect.height - top) / height : 0.5,
+    ];
+    void figureAction({ action: 'modemenu', mode, axesHandle }).then((result) => {
+      const answer = result as ModeMenuAnswer | null;
+      if (answer?.inverse) {
+        const zoomOut = modeMenuRequest('zoom', MODE_MENU_ZOOM_OUT, axesHandle, focus);
+        if (zoomOut) void figureAction(zoomOut);
+      } else if (answer?.menuHandle !== undefined) {
+        contextMenuOpen(answer.menuHandle, handle);
+        setFigCtx({ items: menuNodes(answer.items), x, y });
+      } else {
+        setModeCtx({ mode, axesHandle, focus, x, y });
+      }
+    });
   };
   fitAfterRefreshRef.current = async () => {
     // `CurrentAxes` is not guaranteed to be scalar (notably for a freshly
@@ -539,9 +700,36 @@ export function FigurePanel({
   });
   const { tool, setTool, startDrag, startPan, beginModeless, cancelDrag, rotationReadout } =
     navigation;
-  useEffect(() => {
-    setQuickToolActive(tool === 'pan' || tool === 'rotate');
-  }, [tool]);
+  const interaction = useFigureInteractionController({
+    handle,
+    mode: tool !== 'inspect',
+    textEdit: !!textEdit,
+    blockingInput: !!dl?.blockingInput,
+  });
+  const annotationDrag = useAnnotationDrag({
+    shapes: dl?.annotations,
+    enabled: (tool === 'inspect' || tool === 'edit') && !toolbarHidden && !placing,
+    place: (handle, position) => {
+      void inspector.action({
+        action: 'insert',
+        item: 'place',
+        handle,
+        position,
+        historyGroup: `insert-${++insertSteps.current}`,
+      });
+    },
+    select: (handle) => {
+      void inspector.action({ action: 'selectannotation', handle });
+    },
+    remove: (handles) => {
+      // the selected annotations go in one step of the history
+      const historyGroup = `insert-${++insertSteps.current}`;
+      void (async () => {
+        for (const handle of handles)
+          await inspector.action({ action: 'insert', item: 'remove', handle, historyGroup });
+      })();
+    },
+  });
   useEffect(() => {
     if (inspector.point?.found && inspector.point.objectHandle)
       setSelectedObject(inspector.point.objectHandle);
@@ -767,7 +955,12 @@ export function FigurePanel({
   // control list reorders whenever the figure's children do, and the dock removes
   // an unselected tab's content from the document. The stage below is only the
   // rectangle those iframes are aligned with.
-  const figureMouse = useFigureMouse(handle, uihtmlAnchorRef, dl);
+  const figureMouse = useFigureMouse(
+    handle,
+    uihtmlAnchorRef,
+    dl,
+    () => !!dl?.hasScrollWheelCallback
+  );
   const uihtmlBridge = useRef<UiHtmlBridge>({
     pull: (h) =>
       rpc('uihtml.pull', { handle: h }) as Promise<{
@@ -804,6 +997,15 @@ export function FigurePanel({
 
   // A uimenu selection uses the same action RPC; the bridge dispatches by handle
   // to the GOMenu and enqueues its MenuSelectedFcn.
+  const controlButtonDown = useCallback((control: UIControl, button: number) => {
+    withFigureSlot(() =>
+      rpc('uicontrol.action', {
+        handle: control.handle,
+        value: button,
+        text: CONTROL_BUTTON_DOWN_ACTION,
+      })
+    ).catch(() => undefined);
+  }, []);
   const contextMenuOpen = useCallback((menuHandle: number, controlHandle: number) => {
     withFigureSlot(() =>
       rpc('uicontrol.action', { handle: menuHandle, value: 1, text: String(controlHandle) })
@@ -987,6 +1189,30 @@ export function FigurePanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [handle, displayListReady, standalone, dl?.width, dl?.height, scaleToFit]);
 
+  // MenuBar 'figure': File, Edit, View, Insert and Tools before the menus of the user
+  const defaultMenus = dl?.defaultMenus
+    ? figureDefaultMenus({
+        saveAs: () => void saveAs(),
+        exportPng: () => void figureExport.exportFigure('png', 1, false),
+        print: printFigure,
+        close: () => void rpc('figure.close', { handle }).catch(() => undefined),
+        undo: () => void figureAction({ action: 'undo' }),
+        redo: () => void figureAction({ action: 'redo' }),
+        canUndo: !!inspector.state?.canUndo,
+        canRedo: !!inspector.state?.canRedo,
+        copyFigure: () => void figureExport.copyFigure(),
+        properties: () => changePreference('properties', true),
+        detailsVisible,
+        toggleDetails: () => changePreference('details', !detailsVisible),
+        insert: (item) => void insertGallery.insert(item),
+        annotate: insertGallery.annotate,
+        tool,
+        zoomOut: dl.interactionMode?.direction === 'out',
+        setTool,
+        action: (request) => void figureAction(request),
+      })
+    : null;
+
   return (
     <div
       ref={panelRef}
@@ -999,21 +1225,44 @@ export function FigurePanel({
           event.currentTarget.focus();
         }
       }}
-      onKeyDown={(event) => quick.key(event, true)}
+      onKeyDown={(event) => {
+        // Ctrl+key runs the menu of the user whose Accelerator is that key
+        const accelerated = isFigureFormTarget(event.target)
+          ? null
+          : menuAcceleratorTarget(dl?.menus, event);
+        if (accelerated !== null) {
+          event.preventDefault();
+          menuSelect(accelerated);
+          return;
+        }
+        // in plot edit mode, Delete deletes the selected objects, an arrow moves them,
+        // Ctrl+Z and Ctrl+Y undo and redo
+        if (tool === 'edit' && !isFigureFormTarget(event.target)) {
+          const request = editKeyRequest(event, [dl?.width ?? 0, dl?.height ?? 0]);
+          if (request) {
+            event.preventDefault();
+            void figureAction(request);
+            return;
+          }
+        }
+        // Delete removes the selected annotations before a data tip
+        if (!isFigureFormTarget(event.target) && annotationDrag.key(event)) return;
+        quick.key(event, true);
+      }}
       onKeyUp={(event) => quick.key(event, false)}
       onBlur={quick.blur}
     >
       <FigureToolbar
-        title={liveTitle}
         is3d={!!dl?.is3d}
-        tool={tool}
-        setTool={setTool}
         view={(inspectorOpen || detailsVisible ? inspector.axes?.View : undefined) ?? dl?.view}
         detailsVisible={detailsVisible}
         toggleDetails={() => changePreference('details', !detailsVisible)}
         toolbarHidden={toolbarHidden}
         inspectorOpen={inspectorOpen}
         toggleInspector={() => changePreference('properties', !inspectorOpen)}
+        insertGallery={toolbarHidden ? undefined : insertGallery}
+        editMode={tool === 'edit'}
+        toggleEdit={toolbarHidden ? undefined : () => setTool(tool === 'edit' ? 'inspect' : 'edit')}
         canUndo={inspector.state?.canUndo}
         canRedo={inspector.state?.canRedo}
         maximized={maximized}
@@ -1023,15 +1272,14 @@ export function FigurePanel({
         }}
         exportFigure={figureExport.exportFigure}
         exporting={figureExport.exporting}
-        saveAsLabel={
-          typeof __NELSON_WASM__ !== 'undefined' && __NELSON_WASM__
-            ? t('Save to workspace…')
-            : t('Save as…')
-        }
+        saveAsLabel={figureSaveAsLabel()}
         saveAs={() => {
           void saveAs();
         }}
         print={printFigure}
+        copyFigure={() => {
+          void figureExport.copyFigure();
+        }}
         refresh={refresh}
         detachLabel={
           inline && onPopOut
@@ -1047,7 +1295,14 @@ export function FigurePanel({
           else void rpc('figure.dock', { handle }).catch(() => undefined);
         }}
       />
-      {dl?.menus && dl.menus.length > 0 && <FigureMenuBar menus={dl.menus} onSelect={menuSelect} />}
+      {dl?.menus && dl.menus.length > 0 && (
+        <FigureMenuBar
+          menus={defaultMenus ? [...defaultMenus.menus, ...dl.menus] : dl.menus}
+          onSelect={(menuHandle) => {
+            if (!defaultMenus?.run(menuHandle)) menuSelect(menuHandle);
+          }}
+        />
+      )}
       {dl?.toolbars && dl.toolbars.length > 0 && (
         <FigureToolbars toolbars={dl.toolbars} onSelect={menuSelect} />
       )}
@@ -1055,24 +1310,65 @@ export function FigurePanel({
         <div
           className="figure-panel__canvas"
           ref={canvasBox}
+          // ginput, rbbox and the waits for a press: the crosshair over the figure
+          style={{
+            cursor: dl?.blockingInput ? 'crosshair' : figurePointerCursor(dl?.pointer),
+          }}
           onContextMenu={(e) => {
             const stage = uihtmlAnchorRef.current;
             if (!dl || !stage) return;
-            const target = canvasContextMenu(
-              dl,
-              handle,
+            const tip = dataTipMenuTargetAt(
+              dl.rotatableAxes,
               stage.getBoundingClientRect(),
               e.clientX,
               e.clientY
             );
-            if (!target) return;
+            if (tip) {
+              e.preventDefault();
+              setTipCtx({ tip: tip.handle, x: e.clientX, y: e.clientY });
+              return;
+            }
+            const mode = dl.interactionMode?.mode;
+            if (mode === 'zoom' || mode === 'pan' || mode === 'rotate') {
+              e.preventDefault();
+              openModeMenu(mode, stage.getBoundingClientRect(), e.clientX, e.clientY);
+              return;
+            }
+            if (tool === 'brush') {
+              e.preventDefault();
+              setBrushCtx({ x: e.clientX, y: e.clientY });
+              return;
+            }
+            const rect = stage.getBoundingClientRect();
+            const { clientX, clientY } = e;
+            if (tool === 'edit' && rect.width > 0 && rect.height > 0) {
+              // the plot edit mode: the editing menu of the object under the pointer
+              e.preventDefault();
+              editMenu.open(dl, rect, clientX, clientY);
+              return;
+            }
+            // the engine finds the object under the pointer and the first menu up its
+            // parents; while it runs a script, the menus of the axes and the figure
+            const shown = (target: ObjectMenuTarget | null) => {
+              if (!target) return;
+              if (target.menuHandle !== undefined) {
+                contextMenuOpen(target.menuHandle, target.objectHandle);
+              }
+              if (target.items.length > 0) {
+                setFigCtx({ items: target.items, x: clientX, y: clientY });
+              }
+            };
+            if (isEngineBusy() || rect.width <= 0 || rect.height <= 0) {
+              const target = canvasContextMenu(dl, handle, rect, clientX, clientY);
+              if (!target) return;
+              e.preventDefault();
+              shown(target);
+              return;
+            }
             e.preventDefault();
-            if (target.menuHandle !== undefined) {
-              contextMenuOpen(target.menuHandle, target.objectHandle);
-            }
-            if (target.items.length > 0) {
-              setFigCtx({ items: target.items, x: e.clientX, y: e.clientY });
-            }
+            void figureAction(objectMenuRequest(dl, rect, clientX, clientY)).then((result) =>
+              shown(objectMenuTarget(result))
+            );
           }}
         >
           {dl ? (
@@ -1087,29 +1383,131 @@ export function FigurePanel({
                 width: dl.width,
                 height: dl.height,
                 transformOrigin: '0 0',
+                cursor: annotationDrag.cursor,
                 transform:
                   box && (box.w !== dl.width || box.h !== dl.height)
                     ? `scale(${box.w / dl.width}, ${box.h / dl.height})`
                     : undefined,
               }}
               ref={uihtmlAnchorRef}
+              data-figure-stage=""
               {...figureMouse}
-              onMouseMoveCapture={quick.move}
-              onMouseLeave={quick.leave}
-              onDoubleClick={quick.doubleClick}
+              onMouseMoveCapture={(event) => {
+                quick.move(event);
+                annotationDrag.hover(event);
+                // A pointer resting on a point of a chart shows its data tip, until it moves
+                // off; a pinned tip under it, a press or another tool shows nothing.
+                const rect = event.currentTarget.getBoundingClientRect();
+                const axis =
+                  tool === 'inspect' &&
+                  event.buttons === 0 &&
+                  (event.target as HTMLElement).tagName === 'CANVAS'
+                    ? hitFigureAxes(dl.rotatableAxes, rect, event.clientX, event.clientY)
+                    : null;
+                if (
+                  !axis ||
+                  axis.interactive === false ||
+                  axis.datatips === false ||
+                  dataTipAt(dl.rotatableAxes, rect, event.clientX, event.clientY) ||
+                  rect.width <= 0 ||
+                  rect.height <= 0
+                ) {
+                  hoverTracker.clear();
+                  return;
+                }
+                hoverTracker.move(
+                  ((event.clientX - rect.left) / rect.width) * dl.width,
+                  dl.height - ((event.clientY - rect.top) / rect.height) * dl.height
+                );
+              }}
+              onMouseLeave={() => {
+                hoverTracker.clear();
+                quick.leave();
+              }}
+              onDoubleClick={(event) => {
+                const rect = event.currentTarget.getBoundingClientRect();
+                const x = (event.clientX - rect.left) / Math.max(1, rect.width);
+                const y = 1 - (event.clientY - rect.top) / Math.max(1, rect.height);
+                // a title, a label or the text of an annotation opens for editing
+                const editable =
+                  tool === 'inspect' && !toolbarHidden && isFigureDrawingTarget(event.target);
+                quick.doubleClick(event, editable ? () => editTextAt(x, y) : undefined);
+              }}
               onMouseDownCapture={(event) => {
                 flushWheel();
-                quick.down(event);
-                if (tool !== 'inspect' || (event.target as HTMLElement).tagName !== 'CANVAS')
-                  return;
-                // Modeless: click picks, drag pans (2D) or rotates (3D).
-                beginModeless(event, (xFrac, yFrac) => {
-                  void inspector.action({
-                    action: 'pick',
-                    x: xFrac * dl.width,
-                    y: dl.height - yFrac * dl.height,
-                  });
+                hoverTracker.clear();
+                const rect = event.currentTarget.getBoundingClientRect();
+                const onDrawing = (event.target as HTMLElement).tagName === 'CANVAS';
+                let cancel: (() => void) | undefined;
+                // The priority table decides which gesture owns the press.
+                const { owner } = claimGesture({
+                  // the editor keeps the presses made in it
+                  textEdit: () => !!textEdit && !onDrawing,
+                  // a uicontrol or a control of the page handles its own press; a right
+                  // press, or a left one on a disabled or inactive uicontrol, also runs
+                  // its ButtonDownFcn
+                  uiControl: () => {
+                    const pressed = controlForButtonDown(
+                      displayedControls,
+                      ((event.clientX - rect.left) * dl.width) / Math.max(1, rect.width),
+                      ((event.clientY - rect.top) * dl.height) / Math.max(1, rect.height),
+                      event.button
+                    );
+                    if (pressed) controlButtonDown(pressed, event.button === 2 ? 3 : 1);
+                    if (pressed && event.button === 0) {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      return true;
+                    }
+                    return !!(event.target as Element).closest?.(
+                      '[data-control-handle], button, input, select, textarea, [contenteditable="true"]'
+                    );
+                  },
+                  // the overlay of the mode takes the press (it registers its drag)
+                  mode: () => {
+                    if (tool === 'inspect') return false;
+                    quick.down(event);
+                    cancel = () => cancelDrag.current?.();
+                    return true;
+                  },
+                  // a press on an annotation moves or resizes it, not the view
+                  editHandle: () => {
+                    if (!annotationDrag.down(event)) return false;
+                    cancel = annotationDrag.cancel;
+                    return true;
+                  },
+                  // a press on the point of a data tip drags the tip along its chart; a
+                  // press on its box drags the box to another corner of the point
+                  dataTipDrag: () => {
+                    quick.down(event);
+                    if (event.button !== 0 || !onDrawing) return false;
+                    const tip = dataTipAt(dl.rotatableAxes, rect, event.clientX, event.clientY);
+                    const boxed = tip
+                      ? null
+                      : dataTipBoxAt(dl.rotatableAxes, rect, event.clientX, event.clientY);
+                    if (!tip && !boxed) return false;
+                    event.preventDefault();
+                    event.stopPropagation();
+                    cancel = tip
+                      ? startDataTipDrag(tip, rect, dl, inspector.action)
+                      : startDataTipLabelDrag(boxed!, rect, event, inspector.action);
+                    return true;
+                  },
+                  // modeless: click picks, drag pans (2D) or rotates (3D)
+                  default: () => {
+                    if (!onDrawing) return false;
+                    beginModeless(event, (xFrac, yFrac) => {
+                      void inspector.action({
+                        action: 'pick',
+                        x: xFrac * dl.width,
+                        y: dl.height - yFrac * dl.height,
+                      });
+                    });
+                    cancel = () => cancelDrag.current?.();
+                    return true;
+                  },
                 });
+                interaction.press(owner, event.clientX, event.clientY, cancel);
               }}
             >
               <FigureCanvas
@@ -1121,17 +1519,66 @@ export function FigurePanel({
                 width={dl.width}
                 height={dl.height}
               />
-              {quick.axis && quick.axis.highlight !== false && (
-                <FigureAxesIndicator
-                  axis={quick.axis}
-                  label={
-                    inspector.state?.axes.find((axis) => axis.handle === quick.axis?.handle)
-                      ?.title ||
-                    tf(
-                      'Axes %1',
-                      (dl.rotatableAxes?.findIndex((axis) => axis.handle === quick.axis?.handle) ??
-                        0) + 1
-                    )
+              {dl.rotatableAxes && dl.rotatableAxes.length > 0 && (
+                <FigureAxesToolbar
+                  axes={dl.rotatableAxes}
+                  hovered={quick.axis?.handle ?? null}
+                  tool={tool}
+                  zoomOut={dl.interactionMode?.direction === 'out'}
+                  setTool={setTool}
+                  selectAxes={inspector.setAxesHandle}
+                  action={(request) => {
+                    void figureAction(request);
+                  }}
+                  buttonClick={(button) => {
+                    withFigureSlot(() => rpc('uicontrol.action', { handle: button, value: 1 }))
+                      .then(() => refreshRef.current())
+                      .catch(() => undefined);
+                  }}
+                  figureHeight={dl.height}
+                  exportFigure={(format) => figureExport.exportFigure(format, 1, false)}
+                  saveAs={() => {
+                    void saveAs();
+                  }}
+                  saveAsLabel={figureSaveAsLabel()}
+                />
+              )}
+              {annotationDrag.preview}
+              {placing && (
+                <FigureAnnotationPlacer
+                  item={placing}
+                  cancel={() => setPlacing(null)}
+                  place={(points) => {
+                    const item = placing;
+                    setPlacing(null);
+                    void insertItem(item, points);
+                  }}
+                />
+              )}
+              {textEdit && (
+                <FigureTextEditor
+                  key={`${textEdit.group}-${textEdit.handle}`}
+                  edit={textEdit}
+                  cancel={() => setTextEdit(null)}
+                  commit={(text) => {
+                    const edit = textEdit;
+                    setTextEdit(null);
+                    void inspector.action({
+                      action: 'insert',
+                      item: 'text',
+                      handle: edit.handle,
+                      text,
+                      historyGroup: edit.group,
+                    });
+                  }}
+                />
+              )}
+              {tool === 'inspect' && hoverTip && (
+                <HoverTipOverlay
+                  tip={hoverTip}
+                  figure={dl}
+                  axesRect={
+                    dl.rotatableAxes?.find((axis) => axis.handle === hoverTip.axesHandle)?.rect
                   }
                 />
               )}
@@ -1164,6 +1611,7 @@ export function FigurePanel({
               {dl.is3d && tool === 'rotate' && (
                 <div
                   className="figure-panel__rotate"
+                  style={{ cursor: ROTATE_CURSOR }}
                   title={t('Drag to rotate')}
                   data-view={dl.view?.join(',')}
                   onMouseDown={startDrag}
@@ -1178,7 +1626,11 @@ export function FigurePanel({
               )}
               {tool === 'zoom' && (
                 <div
-                  className="figure-panel__zoom"
+                  className={
+                    dl.interactionMode?.direction === 'out'
+                      ? 'figure-panel__zoom figure-panel__zoom--out'
+                      : 'figure-panel__zoom'
+                  }
                   title={
                     dl.is3d
                       ? t('Click to zoom in, Shift-click to zoom out; scroll to zoom')
@@ -1195,6 +1647,86 @@ export function FigurePanel({
                   }
                 />
               )}
+              {tool === 'edit' && (
+                <div
+                  className="figure-panel__edit"
+                  style={{ cursor: annotationDrag.cursor }}
+                  onMouseMove={(event) => {
+                    annotationDrag.hover(event);
+                    const hit = event.buttons
+                      ? null
+                      : frameHitAt(dl.selectionFrames, ...figurePixelOf(event, dl));
+                    event.currentTarget.style.cursor = hit
+                      ? frameGripCursor(hit.grip)
+                      : annotationDrag.cursor ?? '';
+                  }}
+                  onMouseDown={(event) => {
+                    // the right button opens the editing menu (onContextMenu)
+                    if (event.button !== 0) return;
+                    // a press on a handle of a selected axes, legend, colorbar or text
+                    // resizes it, a press inside its frame moves it; inside an axes, the
+                    // engine moves what is under the press; Shift selects
+                    const found = event.shiftKey
+                      ? null
+                      : frameHitAt(dl.selectionFrames, ...figurePixelOf(event, dl));
+                    const hit =
+                      found && found.grip === 'move' && frameHoldsObjects(found.frame)
+                        ? null
+                        : found;
+                    if (hit && hit.grip !== 'move') {
+                      startFigureFrameDrag(event, {
+                        hit,
+                        width: dl.width,
+                        height: dl.height,
+                        action: figureAction,
+                        cancelDrag,
+                      });
+                      return;
+                    }
+                    // a press on an annotation moves or resizes it
+                    if (annotationDrag.down(event)) return;
+                    if (hit) {
+                      startFigureFrameDrag(event, {
+                        hit,
+                        width: dl.width,
+                        height: dl.height,
+                        action: figureAction,
+                        cancelDrag,
+                      });
+                      return;
+                    }
+                    startFigureEditSelect(event, {
+                      width: dl.width,
+                      height: dl.height,
+                      action: figureAction,
+                      cancelDrag,
+                    });
+                  }}
+                  onDoubleClick={(event) => void figureAction(editOpenRequest(event, dl))}
+                />
+              )}
+              {tool === 'brush' && (
+                <div
+                  className="figure-panel__brush"
+                  title={t('Drag a box or click to brush data; Shift adds or removes points')}
+                  onMouseDown={(event) =>
+                    startFigureBrushRegion(event, {
+                      dl,
+                      axesHandle: inspector.axes?.handle ?? 0,
+                      selectAxes: inspector.setAxesHandle,
+                      action: figureAction,
+                      cancelDrag,
+                    })
+                  }
+                />
+              )}
+              {/* the one layer of the marks of the window, over everything else */}
+              <div
+                className={FIGURE_OVERLAY_CLASS}
+                data-figure-layer="overlay"
+                aria-hidden="true"
+                data-blocking-input={dl.blockingInput ? 'true' : undefined}
+              />
             </div>
           ) : (
             <div className="browser__empty">{t('rendering…')}</div>
@@ -1273,6 +1805,7 @@ export function FigurePanel({
           {inspector.error || figureExport.exportError || printError || saveError}
         </div>
       )}
+      {editMenu.element}
       {figCtx ? (
         <ContextMenuPopup
           items={figCtx.items}
@@ -1280,6 +1813,45 @@ export function FigurePanel({
           y={figCtx.y}
           onSelect={menuSelect}
           onClose={() => setFigCtx(null)}
+        />
+      ) : null}
+      {tipCtx ? (
+        <ContextMenuPopup
+          items={dataTipMenuItems(t)}
+          x={tipCtx.x}
+          y={tipCtx.y}
+          onSelect={(item) => void figureAction(dataTipMenuRequest(item, tipCtx.tip))}
+          onClose={() => setTipCtx(null)}
+        />
+      ) : null}
+      {modeCtx ? (
+        <ContextMenuPopup
+          items={modeMenuItems(
+            modeCtx.mode,
+            (modeCtx.mode === 'pan'
+              ? dl?.interactionMode?.panMotion
+              : dl?.interactionMode?.zoomMotion) ?? 'both',
+            t
+          )}
+          x={modeCtx.x}
+          y={modeCtx.y}
+          onSelect={(item) => {
+            const request = modeMenuRequest(modeCtx.mode, item, modeCtx.axesHandle, modeCtx.focus);
+            if (request) void figureAction(request);
+          }}
+          onClose={() => setModeCtx(null)}
+        />
+      ) : null}
+      {brushCtx ? (
+        <ContextMenuPopup
+          items={brushMenuItems(t)}
+          x={brushCtx.x}
+          y={brushCtx.y}
+          onSelect={(item) => {
+            const request = brushMenuRequest(item);
+            if (request) void figureAction(request);
+          }}
+          onClose={() => setBrushCtx(null)}
         />
       ) : null}
     </div>

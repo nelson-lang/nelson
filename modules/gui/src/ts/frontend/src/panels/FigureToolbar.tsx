@@ -7,17 +7,16 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+import { FigureInsertGallery } from './FigureInsertGallery';
+import type { AnnotationItem, InsertState } from './insertGalleryModel';
 import { useEffect, useRef, useState } from 'react';
-import type { FigureTool } from '../rpc/figureTypes';
 import { DesktopIcon } from '../components/DesktopIcon';
-import type { DesktopIconName } from '../components/DesktopIcon';
 import { t, tf } from '../i18n';
+import { toolbarDenseSteps, useToolbarDensity } from './figureToolbarDensity';
+import { FIGURE_EXPORT_FORMATS, figureExportSaveLabel } from './useFigureExport';
 //=============================================================================
 interface Props {
-  title: string;
   is3d: boolean;
-  tool: FigureTool;
-  setTool: (tool: FigureTool) => void;
   view?: [number, number];
   detailsVisible: boolean;
   toggleDetails: () => void;
@@ -33,18 +32,35 @@ interface Props {
   saveAs: () => void;
   saveAsLabel?: string;
   print: () => void;
+  // the figure as a picture in the clipboard
+  copyFigure: () => void;
   refresh: () => void;
   detach: () => void;
   detachLabel: string;
   canUndo?: boolean;
   canRedo?: boolean;
+  // the plot edit mode: selection of the objects of the figure
+  editMode?: boolean;
+  toggleEdit?: () => void;
+  // the insert gallery; absent where the figure cannot be edited
+  insertGallery?: {
+    loadState: () => Promise<InsertState | null>;
+    insert: (item: string) => Promise<void>;
+    annotate: (item: AnnotationItem) => void;
+  };
 }
 //=============================================================================
 export function FigureToolbar(props: Props) {
-  const [menu, setMenu] = useState<'export' | 'more' | null>(null);
+  const [menu, setMenu] = useState<'export' | 'more' | 'insert' | null>(null);
   const [format, setFormat] = useState('png');
   const [scale, setScale] = useState('1');
   const root = useRef<HTMLDivElement>(null);
+  const row = useRef<HTMLDivElement>(null);
+  const density = useToolbarDensity(
+    root,
+    row,
+    `${props.is3d}|${!!props.toolbarHidden}|${!!props.toggleMaximize}`
+  );
   useEffect(() => {
     if (!menu) return;
     const outside = (event: MouseEvent) => {
@@ -61,15 +77,35 @@ export function FigureToolbar(props: Props) {
     };
   }, [menu]);
   return (
-    <div className="figure-workspace-header" ref={root}>
-      <div className="figure-panel__toolbar figure-workspace-heading">
-        <div className="figure-workspace-title">
-          {props.title}
-          <span>{props.is3d ? t('3D plot') : t('2D plot')}</span>
-        </div>
+    <div className="figure-workspace-header" ref={root} data-dense={toolbarDenseSteps(density)}>
+      <div className="figure-panel__toolbar figure-workspace-heading" ref={row}>
         {!props.toolbarHidden && <FigureNavigation {...props} />}
         <div className="figure-workspace-actions">
+          {props.toggleEdit && (
+            <button
+              className="figure-workspace-edit"
+              aria-label={t('Edit Plot')}
+              title={t('Edit Plot: click or drag a box to select objects, Shift to add or remove')}
+              aria-pressed={!!props.editMode}
+              onClick={props.toggleEdit}
+            >
+              <DesktopIcon name="plotedit" size={17} />
+            </button>
+          )}
+          {props.insertGallery && (
+            <button
+              className="figure-workspace-insert"
+              aria-label={t('Insert')}
+              title={t('Insert labels, legend, colorbar, grids, annotations or a light')}
+              aria-expanded={menu === 'insert'}
+              onClick={() => setMenu(menu === 'insert' ? null : 'insert')}
+            >
+              <DesktopIcon name="add" size={17} />
+              <span className="figure-tool-label figure-tool-label--secondary">{t('Insert')}</span>
+            </button>
+          )}
           <button
+            className="figure-workspace-history"
             aria-label={t('Undo figure edit')}
             title={t('Undo (Ctrl/Cmd+Z)')}
             disabled={!props.canUndo}
@@ -78,6 +114,7 @@ export function FigureToolbar(props: Props) {
             <DesktopIcon name="undo" size={17} />
           </button>
           <button
+            className="figure-workspace-history"
             aria-label={t('Redo figure edit')}
             title={t('Redo (Ctrl/Cmd+Shift+Z)')}
             disabled={!props.canRedo}
@@ -85,9 +122,17 @@ export function FigureToolbar(props: Props) {
           >
             <DesktopIcon name="redo" size={17} />
           </button>
-          <button aria-expanded={props.inspectorOpen} onClick={props.toggleInspector}>
+          <button
+            className="figure-workspace-properties"
+            aria-expanded={props.inspectorOpen}
+            aria-label={t('Properties')}
+            title={t('Properties')}
+            onClick={props.toggleInspector}
+          >
             <DesktopIcon name="workspace" size={17} />
-            {t('Properties')}
+            <span className="figure-tool-label figure-tool-label--secondary">
+              {t('Properties')}
+            </span>
           </button>
           {props.toggleMaximize && (
             <button
@@ -103,7 +148,7 @@ export function FigureToolbar(props: Props) {
             aria-expanded={menu === 'more'}
             onClick={() => setMenu(menu === 'more' ? null : 'more')}
           >
-            •••
+            <DesktopIcon name="more" size={17} />
           </button>
           <button
             className="figure-export-primary"
@@ -114,11 +159,17 @@ export function FigureToolbar(props: Props) {
             disabled={props.exporting}
             onClick={() => setMenu(menu === 'export' ? null : 'export')}
           >
-            {t('Export')} <DesktopIcon name="down" size={14} />
+            {t('Export')}
+            <span className="figure-export-chevron">
+              <DesktopIcon name="down" size={14} />
+            </span>
           </button>
         </div>
       </div>
       {menu === 'more' && <FigureMoreMenu props={props} close={() => setMenu(null)} />}
+      {menu === 'insert' && props.insertGallery && (
+        <FigureInsertGallery {...props.insertGallery} close={() => setMenu(null)} />
+      )}
       {menu === 'export' && (
         <FigureExportMenu
           props={props}
@@ -133,81 +184,65 @@ export function FigureToolbar(props: Props) {
   );
 }
 //=============================================================================
-function modeTitle(tool: FigureTool): string {
-  switch (tool) {
-    case 'inspect':
-      return t('Inspect: hover or click to read a data point; drag to pan (2D) or rotate (3D)');
-    case 'zoom':
-      return t(
-        'Zoom (Z): scroll, or drag a box to zoom in; click to zoom in, Shift-click to zoom out'
-      );
-    case 'pan':
-      return t('Pan (P): drag to move the view inside the axes; keep the subplot in place');
-    default:
-      return t('Rotate (R): change the 3D orientation of the selected subplot');
-  }
-}
-//=============================================================================
+// Fit, Restore view and the view presets; the modes are on the toolbar of each axes.
 function FigureNavigation(props: Props) {
-  const modes: { tool: FigureTool; label: string; icon: DesktopIconName }[] = [
-    { tool: 'inspect', label: t('Inspect'), icon: 'crosshair' },
-    { tool: 'zoom', label: t('Zoom'), icon: 'zoom' },
-    { tool: 'pan', label: t('&Pan'), icon: 'pan' },
-    ...(props.is3d
-      ? [{ tool: 'rotate' as const, label: t('&Rotate'), icon: 'rotate' as const }]
-      : []),
-  ];
-  const presets: Record<string, [number, number]> = {
-    '3d': [-37.5, 30],
-    xy: [0, 90],
-    xz: [0, 0],
-    yz: [90, 0],
-  };
-  const preset =
-    Object.entries(presets).find(
-      ([, v]) =>
-        props.view && Math.abs(v[0] - props.view[0]) < 0.01 && Math.abs(v[1] - props.view[1]) < 0.01
-    )?.[0] ?? 'free';
   return (
     <div className="figure-workspace-tools" role="group" aria-label={t('Figure navigation')}>
-      {modes.map(({ tool, label, icon }) => (
-        <button
-          key={tool}
-          aria-pressed={props.tool === tool}
-          title={modeTitle(tool)}
-          onClick={() => props.setTool(tool)}
-        >
-          <DesktopIcon name={icon} size={17} />
-          {label}
-        </button>
-      ))}
-      <span className="figure-workspace-separator" />
+      <div className="figure-workspace-viewtools">
+        <FigureViewTools props={props} />
+      </div>
+    </div>
+  );
+}
+//=============================================================================
+// Fit, Restore view and the view presets: on the toolbar, or in the ••• menu
+// when the toolbar is at its densest.
+const VIEW_PRESETS: Record<string, [number, number]> = {
+  '3d': [-37.5, 30],
+  xy: [0, 90],
+  xz: [0, 0],
+  yz: [90, 0],
+};
+function FigureViewTools({ props, close }: { props: Props; close?: () => void }) {
+  const view = props.view;
+  const preset =
+    Object.entries(VIEW_PRESETS).find(
+      ([, v]) => view && Math.abs(v[0] - view[0]) < 0.01 && Math.abs(v[1] - view[1]) < 0.01
+    )?.[0] ?? 'free';
+  const act = (request: Record<string, unknown>) => {
+    props.onAction(request);
+    close?.();
+  };
+  return (
+    <>
       <button
         title={t(
           'Fit (F): fit the selected axes to data and keep the current orientation. Double-click a subplot to fit it.'
         )}
-        onClick={() => props.onAction({ action: 'fit' })}
+        aria-label={t('Fit')}
+        onClick={() => act({ action: 'fit' })}
       >
         <DesktopIcon name="zoomfit" size={17} />
-        {t('Fit')}
+        <span className="figure-tool-label figure-tool-label--secondary">{t('Fit')}</span>
       </button>
       <button
         title={t('Restore the saved orientation, camera and limits of the selected subplot')}
-        onClick={() => props.onAction({ action: 'restore' })}
+        aria-label={t('Restore view')}
+        onClick={() => act({ action: 'restore' })}
       >
         <DesktopIcon name="home" size={17} />
-        {t('Restore view')}
+        <span className="figure-tool-label figure-tool-label--secondary">{t('Restore view')}</span>
       </button>
       {props.is3d && (
         <label className="figure-view-preset">
-          {t('View')}
+          <span className="figure-view-label">{t('View')}</span>
           <select
             aria-label={t('View preset')}
             value={preset}
             onChange={(event) => {
-              const v = presets[event.target.value];
+              const v = VIEW_PRESETS[event.target.value];
               if (v)
-                props.onAction({
+                act({
                   action: 'view',
                   azimuth: v[0],
                   elevation: v[1],
@@ -223,7 +258,7 @@ function FigureNavigation(props: Props) {
           </select>
         </label>
       )}
-    </div>
+    </>
   );
 }
 //=============================================================================
@@ -234,6 +269,31 @@ function FigureMoreMenu({ props, close }: { props: Props; close: () => void }) {
   };
   return (
     <div className="figure-workspace-menu" role="group" aria-label={t('More figure actions')}>
+      {!props.toolbarHidden && (
+        <div className="figure-more-viewtools">
+          <FigureViewTools props={props} close={close} />
+        </div>
+      )}
+      <div className="figure-more-dense">
+        <button disabled={!props.canUndo} onClick={() => act({ action: 'undo' })}>
+          <DesktopIcon name="undo" size={17} />
+          {t('Undo')}
+        </button>
+        <button disabled={!props.canRedo} onClick={() => act({ action: 'redo' })}>
+          <DesktopIcon name="redo" size={17} />
+          {t('Redo')}
+        </button>
+        <button
+          aria-expanded={props.inspectorOpen}
+          onClick={() => {
+            props.toggleInspector();
+            close();
+          }}
+        >
+          <DesktopIcon name="workspace" size={17} />
+          {t('Properties')}
+        </button>
+      </div>
       <button aria-label={t('Zoom in')} onClick={() => act({ action: 'zoom', factor: 1.25 })}>
         {t('Zoom in')}
       </button>
@@ -258,22 +318,6 @@ function FigureMoreMenu({ props, close }: { props: Props; close: () => void }) {
         {t('Use current view as reference')}
       </button>
       <button
-        title={
-          props.saveAsLabel === t('Save to workspace…')
-            ? t(
-                'Save in the browser workspace (virtual filesystem). Use Export to download to your computer.'
-              )
-            : t('Save the current figure to a local file on this computer')
-        }
-        onClick={() => {
-          props.saveAs();
-          close();
-        }}
-      >
-        <DesktopIcon name="save" size={17} />
-        {props.saveAsLabel ?? t('Save as…')}
-      </button>
-      <button
         onClick={() => {
           props.print();
           close();
@@ -281,6 +325,16 @@ function FigureMoreMenu({ props, close }: { props: Props; close: () => void }) {
       >
         <DesktopIcon name="print" size={17} />
         {t('Print figure')}
+      </button>
+      <button
+        disabled={props.exporting}
+        onClick={() => {
+          props.copyFigure();
+          close();
+        }}
+      >
+        <DesktopIcon name="copy" size={17} />
+        {t('Copy figure')}
       </button>
       <button
         onClick={() => {
@@ -323,6 +377,22 @@ function FigureExportMenu({
   return (
     <div className="figure-workspace-menu" role="group" aria-label={t('Export figure')}>
       <strong>{t('Export figure')}</strong>
+      <button
+        title={
+          props.saveAsLabel === t('Save to workspace…')
+            ? t(
+                'Save in the browser workspace (virtual filesystem). Use Export to download to your computer.'
+              )
+            : t('Save the current figure to a local file on this computer')
+        }
+        onClick={() => {
+          props.saveAs();
+          close();
+        }}
+      >
+        <DesktopIcon name="save" size={17} />
+        {props.saveAsLabel ?? t('Save as…')}
+      </button>
       <label>
         {t('Format')}
         <select
@@ -330,9 +400,11 @@ function FigureExportMenu({
           value={format}
           onChange={(event) => setFormat(event.target.value)}
         >
-          <option value="png">PNG</option>
-          <option value="svg">SVG</option>
-          <option value="pdf">PDF</option>
+          {FIGURE_EXPORT_FORMATS.map((value) => (
+            <option key={value} value={value}>
+              {value.toUpperCase()}
+            </option>
+          ))}
         </select>
       </label>
       {format === 'png' && (
@@ -365,7 +437,7 @@ function FigureExportMenu({
           close();
         }}
       >
-        {tf('Download %1', format.toUpperCase())}
+        {figureExportSaveLabel(format)}
       </button>
     </div>
   );

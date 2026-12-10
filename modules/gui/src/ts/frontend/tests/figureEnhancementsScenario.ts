@@ -9,7 +9,7 @@
 //=============================================================================
 import { expect, type Page } from '@playwright/test';
 import { figureCommands } from './figureCommands';
-import { showFigureBars, waitForFigureLayout } from './figureBars';
+import { showFigureBars, waitForFigureLayout, chooseFigureMode } from './figureBars';
 //=============================================================================
 export async function figureEnhancementsScenario(page: Page) {
   page.setDefaultTimeout(20000);
@@ -76,18 +76,26 @@ export async function figureEnhancementsScenario(page: Page) {
     "asserts.isequal(h.LineStyle,'--'); asserts.isequal(h.Marker,'o'); asserts.isequal(h.MarkerSize,9); asserts.isequal(h.Color,[0 1 0]); asserts.isequal(char(h2.Visible),'on'); asserts.isequal(char(h3.Visible),'off')"
   );
   await show();
-  await figure.getByRole('button', { name: 'Inspect', exact: true }).click();
+  await chooseFigureMode(figure, 'Escape');
   const canvas = figure.locator('.figure-panel__canvas');
   const box = await canvas.boundingBox();
   if (!box) throw new Error('Missing drawing area');
+  // a click pins a data tip on the point of the line, the arrows move it along the line
+  const tipAt = ([index, x, y]: [number, number, number]) => {
+    const wait = `t0=tic; tip=[]; while toc(t0)<10, tip=findall(f,'Type','datatip'); if numel(tip)==1 && tip.DataIndex==${index}, break; end; pause(0.1); end`;
+    return run(
+      `${wait}; asserts.isequal(numel(tip),1); asserts.isequal(tip.Parent,h); asserts.isequal([tip.DataIndex tip.X tip.Y],[${index} ${x} ${y}])`
+    );
+  };
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  const tip = figure.locator('.figure-point-tip');
-  await expect(tip).toContainText('Signal · Point 2');
-  await expect(tip).toContainText('X 5 · Y 5 · Z 0');
+  await tipAt([2, 5, 5]);
+  await show();
   await figure.press('ArrowRight');
-  await expect(tip).toContainText('Point 3');
+  await tipAt([3, 10, 10]);
+  await show();
   await figure.press('ArrowLeft');
-  await expect(tip).toContainText('Point 2');
+  await tipAt([2, 5, 5]);
+  await show();
   const separator = inspector.getByRole('separator', { name: 'Properties width' });
   const previous = Number(await separator.getAttribute('aria-valuenow'));
   await separator.focus();

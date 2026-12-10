@@ -12,6 +12,7 @@
 import { isEngineBusy } from '../desktop/engineSession';
 import type { FigureAxesCamera, FigureDisplayListResult } from '../rpc/types';
 import {
+  gestureNavigation,
   limitsRequests,
   navigatesByLimits,
   panAxesCamera,
@@ -54,7 +55,7 @@ export interface FigureNavigationSession {
 interface Options {
   host?: FigureLocalHost;
   axesHandle: number;
-  action: (request: Record<string, unknown>) => Promise<void>;
+  action: (request: Record<string, unknown>) => Promise<unknown>;
   // Fields every request of the gesture carries, such as its history group.
   common?: Record<string, unknown>;
   onFailure?: () => void;
@@ -202,7 +203,9 @@ export function createFigureNavigationSession(options: Options): FigureNavigatio
       panY += dy;
       panWidth = width;
       panHeight = height;
-      step((camera) => panAxesCamera(camera, dx / width, dy / height, navigation()));
+      step((camera) =>
+        panAxesCamera(camera, dx / width, dy / height, gestureNavigation(navigation(), 'pan'))
+      );
       schedule();
     },
     zoom: (factor, focusXFrac, focusYFrac) => {
@@ -210,7 +213,7 @@ export function createFigureNavigationSession(options: Options): FigureNavigatio
       claim();
       let byLimits = false;
       step((camera) => {
-        const options = navigation();
+        const options = gestureNavigation(navigation(), 'zoom');
         const change = zoomAxesCamera(camera, factor, focusXFrac, focusYFrac, options);
         // A zoom changing one dimension or bounded is sent as a zoom: the engine applies
         // the same rules.

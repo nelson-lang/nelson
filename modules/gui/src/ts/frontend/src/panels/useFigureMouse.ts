@@ -8,11 +8,18 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 import { useRef } from 'react';
-import type { MouseEvent as ReactMouseEvent, RefObject } from 'react';
+import { noteFigureInput } from './figureInputLatency';
+import type {
+  MouseEvent as ReactMouseEvent,
+  RefObject,
+  WheelEvent as ReactWheelEvent,
+} from 'react';
 import { rpc } from '../rpc/client';
 import {
   createFigureMouseSender,
+  createFigureScrollSender,
   figureMouseEventPayload,
+  wheelNotches,
   type FigureMouseAction,
   type FigureMouseEventResult,
 } from './figureMouseEvents';
@@ -27,11 +34,19 @@ const isDrawing = (event: ReactMouseEvent) =>
 export function useFigureMouse(
   handle: number,
   stageRef: RefObject<HTMLElement | null>,
-  size: StageSize
+  size: StageSize,
+  ownsWheel: () => boolean = () => false
 ) {
   const sender = useRef<ReturnType<typeof createFigureMouseSender> | null>(null);
   if (!sender.current) {
-    sender.current = createFigureMouseSender((payload) =>
+    sender.current = createFigureMouseSender((payload) => {
+      noteFigureInput(payload.handle);
+      return rpc<FigureMouseEventResult>('figure.mouseEvent', payload);
+    });
+  }
+  const scrollSender = useRef<ReturnType<typeof createFigureScrollSender> | null>(null);
+  if (!scrollSender.current) {
+    scrollSender.current = createFigureScrollSender((payload) =>
       rpc<FigureMouseEventResult>('figure.mouseEvent', payload)
     );
   }
@@ -44,19 +59,51 @@ export function useFigureMouse(
   const onMouseDown = (event: ReactMouseEvent) => {
     if (!isDrawing(event)) return;
     send('press', event);
-    // Like a native window, the figure keeps the pointer until the release.
-    const move = (ev: MouseEvent) => send('motion', ev);
-    const up = (ev: MouseEvent) => {
+    // Like a native window, the figure keeps the pointer until the release, even
+    // outside the stage. A focus loss ends the gesture without a release.
+    const detach = () => {
       window.removeEventListener('mousemove', move);
       window.removeEventListener('mouseup', up);
+      window.removeEventListener('blur', cancel);
+    };
+    const move = (ev: MouseEvent) => send('motion', ev);
+    const up = (ev: MouseEvent) => {
+      detach();
       send('release', ev);
+    };
+    const cancel = () => {
+      detach();
+      send('cancel', event);
     };
     window.addEventListener('mousemove', move);
     window.addEventListener('mouseup', up);
+    window.addEventListener('blur', cancel);
   };
+  // Entering and leaving only update the internal state of the engine.
+  const onMouseEnter = (event: ReactMouseEvent) => send('enter', event);
+  const onMouseLeave = (event: ReactMouseEvent) => send('leave', event);
   const onMouseMove = (event: ReactMouseEvent) => {
     if (event.buttons === 0) send('motion', event);
   };
-  return { onMouseDown, onMouseMove };
+  // The wheel reaches WindowScrollWheelFcn when the figure defines it.
+  const onWheel = (event: ReactWheelEvent) => {
+    const stage = stageRef.current;
+    if (!stage || !size || !ownsWheel()) return;
+    const rect = stage.getBoundingClientRect();
+    const { action: _action, ...base } = figureMouseEventPayload(
+      handle,
+      'scroll',
+      event,
+      rect,
+      size.width,
+      size.height
+    );
+    scrollSender.current?.(
+      base,
+      wheelNotches(event.deltaY, event.deltaMode),
+      wheelNotches(event.deltaX, event.deltaMode)
+    );
+  };
+  return { onMouseDown, onMouseMove, onMouseEnter, onMouseLeave, onWheel };
 }
 //=============================================================================

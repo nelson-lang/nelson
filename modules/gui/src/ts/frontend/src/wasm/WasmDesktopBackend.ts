@@ -2338,14 +2338,15 @@ export class WasmDesktopBackend implements LocalRpcBackend {
   private async sendFigureMouseEvent(
     params: Record<string, unknown>
   ): Promise<{ ok: boolean; motion: boolean; figures: NelsonFigureFrame[] }> {
-    const action = String(params.action ?? '') as 'press' | 'motion' | 'release';
-    if (!['press', 'motion', 'release'].includes(action)) {
+    const action = String(params.action ?? '') as 'press' | 'motion' | 'release' | 'scroll';
+    if (!['press', 'motion', 'release', 'scroll'].includes(action)) {
       throw new Error('Invalid WebAssembly figure mouse action');
     }
     const button = Number(params.button ?? 0);
     const shiftKey = Boolean(params.shiftKey ?? false);
     const ctrlKey = Boolean(params.ctrlKey ?? false);
     const doubleClick = Boolean(params.doubleClick ?? false);
+    const selectionType = resolveSelectionType(button, shiftKey, ctrlKey, doubleClick);
     const payload = {
       handle: this.figureHandle(Number(params.handle)),
       action,
@@ -2355,12 +2356,23 @@ export class WasmDesktopBackend implements LocalRpcBackend {
       shiftKey,
       ctrlKey,
       doubleClick,
+      selectionType,
+      verticalScrollCount: Number(params.verticalScrollCount ?? 0),
+      horizontalScrollCount: Number(params.horizontalScrollCount ?? 0),
     };
+    if (action === 'scroll') {
+      this.finiteNumber(payload.verticalScrollCount, 'scroll count');
+      this.finiteNumber(payload.horizontalScrollCount, 'scroll count');
+    }
     if (this.isInterpreterBusy()) {
-      const selectionType = resolveSelectionType(button, shiftKey, ctrlKey, doubleClick);
+      const gesture =
+        action === 'scroll'
+          ? `struct('VerticalScrollCount', ${payload.verticalScrollCount}, ` +
+            `'HorizontalScrollCount', ${payload.horizontalScrollCount})`
+          : this.nelsonText(selectionType);
       this.client.queueCommand(
         `__figure_mouse_event__(${payload.handle}, ${this.nelsonText(action)}, ` +
-          `[${payload.x} ${payload.y}], 'web', ${this.nelsonText(selectionType)});`
+          `[${payload.x} ${payload.y}], 'web', ${gesture});`
       );
       return { ok: true, motion: true, figures: [] };
     }

@@ -36,7 +36,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 //=============================================================================
-function start(settled = false) {
+function start(settled = false, modeAllowed?: boolean) {
   const target = document.createElement('div');
   target.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 600 } as DOMRect);
   const completions: (() => void)[] = [];
@@ -47,7 +47,7 @@ function start(settled = false) {
   const dl = {
     rotatableAxes: [
       { handle: 11, rect: [0, 0, 0.5, 0.5] },
-      { handle: 22, rect: [0.5, 0, 0.5, 0.5] },
+      { handle: 22, rect: [0.5, 0, 0.5, 0.5], modeAllowed },
     ],
   } as FigureDisplayListResult;
   startFigurePan(
@@ -208,3 +208,13 @@ it('queues only the final displacement when the interpreter is busy', () => {
   expect(action.mock.calls[0][0].dxFrac).toBe(0.2);
 });
 //=============================================================================
+//=============================================================================
+it('does not move an axes kept out of the pan mode', () => {
+  const { action, selectAxes } = start(true, false);
+  expect(selectAxes).not.toHaveBeenCalled();
+  move(750, 180);
+  paint();
+  up(750, 180);
+  paint();
+  expect(action).not.toHaveBeenCalled();
+});

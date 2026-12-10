@@ -8,27 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 import { expect, test, type Page } from '@playwright/test';
-import { runLine, showTab, terminalText } from './helpers';
-//=============================================================================
-// The numbers an expression evaluates to, read back from the Command Window.
-async function engineValue(page: Page, expression: string): Promise<number[]> {
-  const tag = `NAV${Date.now() % 1000000}`;
-  await runLine(page, `disp(['${tag} ' mat2str(${expression}, 12)])`);
-  const pattern = new RegExp(`${tag} (\\[[^\\]]*\\]|[-0-9.e+]+)`, 'g');
-  let found: string | undefined;
-  await expect
-    .poll(
-      async () => {
-        await showTab(page, 'Command Window');
-        const matches = [...(await terminalText(page)).matchAll(pattern)];
-        found = matches.length ? matches[matches.length - 1][1] : undefined;
-        return found !== undefined;
-      },
-      { timeout: 20_000 }
-    )
-    .toBe(true);
-  return found!.replace(/[[\]]/g, '').trim().split(/\s+/).map(Number);
-}
+import { engineValue, runLine, showTab } from './helpers';
 //=============================================================================
 // Starts a script that holds the engine for five seconds and fronts the figure again.
 async function holdEngine(page: Page) {
@@ -77,8 +57,12 @@ test('pans and zooms a figure at once while the engine runs a script', async ({ 
   expect(Math.abs(panY1 - y1)).toBeLessThan(1e-9);
   await runLine(page, "asserts.isequal({ax.XLimMode, ax.YLimMode}, {'manual', 'manual'})");
 
-  // A wheel zoom on a surface while the script runs: the view angle narrows at once.
-  await runLine(page, 'clf(f); surf(peaks); ax = gca(); drawnow(); va0 = ax.CameraViewAngle;');
+  // A wheel zoom on a surface while the script runs: the limits narrow at once, the plot box
+  // and the view angle keeping their size.
+  await runLine(
+    page,
+    'clf(f); surf(peaks); ax = gca(); drawnow(); va0 = ax.CameraViewAngle; spans0 = [diff(ax.XLim) diff(ax.YLim) diff(ax.ZLim)];'
+  );
   await showTab(page, 'Figure 1');
   await expect(page.locator('canvas[data-figure-renderer="webgl2"]').first()).toBeVisible({
     timeout: 30_000,
@@ -97,15 +81,15 @@ test('pans and zooms a figure at once while the engine runs a script', async ({ 
   await expect(page.locator('.statusbar')).not.toHaveText(/Ready$/);
   expect(zoomed.equals(flat)).toBe(false);
   await expect(page.locator('.statusbar')).toHaveText(/Ready$/, { timeout: 60_000 });
-  // Twenty wheel ticks of 20 pixels narrow the view by exp(20 * 20 * 0.002).
+  // Twenty wheel ticks of 20 pixels narrow each range by exp(20 * 20 * 0.002).
   await expect
-    .poll(
-      async () => (await engineValue(page, 'tand(ax.CameraViewAngle / 2) / tand(va0 / 2)'))[0],
-      {
-        timeout: 20_000,
-      }
-    )
-    .toBeCloseTo(Math.exp(-0.8), 6);
-  await runLine(page, "asserts.isequal(ax.CameraViewAngleMode, 'manual'); close(f)");
+    .poll(async () => engineValue(page, '[diff(ax.XLim) diff(ax.YLim) diff(ax.ZLim)] ./ spans0'), {
+      timeout: 20_000,
+    })
+    .toEqual([1, 2, 3].map(() => expect.closeTo(Math.exp(-0.8), 6)));
+  await runLine(
+    page,
+    "asserts.isequal({ax.XLimMode, ax.YLimMode, ax.ZLimMode, ax.CameraViewAngleMode}, {'manual', 'manual', 'manual', 'auto'}); asserts.isapprox(ax.CameraViewAngle, va0, 1e-12); close(f)"
+  );
 });
 //=============================================================================

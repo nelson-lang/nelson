@@ -38,16 +38,17 @@ const pointer = (pointerId: number, clientX: number, clientY: number) =>
     preventDefault: () => undefined,
   } as unknown as PointerEvent);
 //=============================================================================
-function setup() {
+function setup(axesState: Partial<RotatableAxes> = {}, zoomMode = false) {
   const stage = document.createElement('div');
   stage.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 600 } as DOMRect);
   const action = vi.fn((_request: Record<string, unknown>) => Promise.resolve());
   const selectAxes = vi.fn();
   const pinch = createFigurePinch({
     stage,
-    axes: () => [{ handle: 5, rect: [0, 0, 1, 1], view: [0, 90] }] as RotatableAxes[],
+    axes: () => [{ handle: 5, rect: [0, 0, 1, 1], view: [0, 90], ...axesState }] as RotatableAxes[],
     selectAxes,
     action,
+    zoomMode: () => zoomMode,
   });
   return { pinch, action, selectAxes };
 }
@@ -95,5 +96,22 @@ it('ignores mouse pointers so the wheel path keeps zoom', () => {
   pinch.move(mouse);
   paint();
   expect(action).not.toHaveBeenCalled();
+});
+//=============================================================================
+it('leaves an axes with its default interactions or its zoom off unpinched', () => {
+  for (const state of [{ interactive: false }, { zoom: false }]) {
+    const { pinch, action } = setup(state);
+    pinch.down(pointer(1, 400, 300));
+    pinch.down(pointer(2, 600, 300));
+    pinch.move(pointer(2, 700, 300));
+    paint();
+    expect(action).not.toHaveBeenCalled();
+  }
+  const { pinch, action } = setup({ interactive: false }, true);
+  pinch.down(pointer(1, 400, 300));
+  pinch.down(pointer(2, 600, 300));
+  pinch.move(pointer(2, 700, 300));
+  paint();
+  expect(action).toHaveBeenCalledTimes(1);
 });
 //=============================================================================

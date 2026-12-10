@@ -20,7 +20,7 @@ export async function checkFigureWheel(
     ['Surface', 0.7, 'perspective'],
   ] as const) {
     await run(
-      `a3.Projection='${projection}'; drawnow(); wheelLimits=a1.XLim; wheelAngle=a3.CameraViewAngle; untouched=[a2.CameraPosition;a4.CameraPosition]`
+      `a3.Projection='${projection}'; drawnow(); wheelLimits=a1.XLim; wheelSpans=[diff(a3.XLim) diff(a3.YLim) diff(a3.ZLim)]; wheelAngle=a3.CameraViewAngle; untouched=[a2.CameraPosition;a4.CameraPosition]`
     );
     await show();
     const drawing = page.locator('.figure-panel__canvas');
@@ -29,14 +29,17 @@ export async function checkFigureWheel(
     const x = box.x + box.width * 0.3,
       y = box.y + box.height * fy;
     await page.mouse.move(x, y);
-    await expect(page.locator('.figure-axes-indicator')).toHaveText(label);
+    // hovering shows the axes toolbar of that axes and no frame
+    await expect(page.locator('.figure-axes-toolbar')).toBeVisible();
+    await expect(page.locator('.figure-axes-indicator')).toHaveCount(0);
     const before = await drawing.screenshot();
     await page.mouse.wheel(0, -100);
     await expect.poll(async () => (await drawing.screenshot()).equals(before)).toBe(false);
+    // a 3D zoom narrows the limits, its plot box and its view angle keeping their size
     await run(
       label === 'Signal'
         ? 'asserts.istrue(diff(a1.XLim)<diff(wheelLimits)); asserts.isequal(a3.CameraViewAngle,wheelAngle)'
-        : 'asserts.istrue(a3.CameraViewAngle<wheelAngle); asserts.isequal(a1.XLim,wheelLimits)'
+        : 'asserts.istrue(all([diff(a3.XLim) diff(a3.YLim) diff(a3.ZLim)]<wheelSpans)); asserts.isapprox(a3.CameraViewAngle,wheelAngle,1e-12); asserts.isequal(a1.XLim,wheelLimits)'
     );
     await run('asserts.isequal([a2.CameraPosition;a4.CameraPosition],untouched)');
     await show();
@@ -46,7 +49,7 @@ export async function checkFigureWheel(
     await run(
       label === 'Signal'
         ? "asserts.isequal(a1.XLimMode,'auto')"
-        : "asserts.isequal(a3.CameraViewAngleMode,'auto')"
+        : "asserts.isequal({a3.XLimMode,a3.YLimMode,a3.ZLimMode,a3.CameraViewAngleMode},{'auto','auto','auto','auto'})"
     );
   }
   await run("a1.XLim=[10 20]; a3.Projection='orthographic'");

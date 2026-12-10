@@ -33,7 +33,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 //=============================================================================
-function setup(axesState: Partial<RotatableAxes> = {}) {
+function setup(axesState: Partial<RotatableAxes> = {}, zoomMode = false) {
   const stage = document.createElement('div'),
     canvas = document.createElement('canvas');
   stage.append(canvas);
@@ -48,6 +48,7 @@ function setup(axesState: Partial<RotatableAxes> = {}) {
       [{ handle: 22, rect: [0.5, 0, 0.5, 1], view: [-37.5, 30], ...axesState }] as RotatableAxes[],
     selectAxes: vi.fn(),
     action,
+    zoomMode: () => zoomMode,
   });
   stage.addEventListener('wheel', zoom.wheel);
   dispose = () => {
@@ -121,15 +122,48 @@ it('leaves the wheel alone when the axes interaction options turn zoom off', () 
   expect(action).not.toHaveBeenCalled();
 });
 //=============================================================================
+it('zooms an axes with its default interactions off only in zoom mode', () => {
+  const off = setup({ interactive: false });
+  expect(off.wheel(-100).defaultPrevented).toBe(false);
+  dispose();
+  const mode = setup({ interactive: false }, true);
+  expect(mode.wheel(-100).defaultPrevented).toBe(true);
+  paint();
+  expect(mode.action).toHaveBeenCalledTimes(1);
+  dispose();
+  const unsupported = setup({ zoom: false }, true);
+  expect(unsupported.wheel(-100).defaultPrevented).toBe(false);
+});
+//=============================================================================
 it('keeps form scrolling, modified wheel events and plot margins untouched', () => {
   const { wheel, action, stage } = setup();
   const input = document.createElement('input');
   stage.append(input);
   expect(wheel(100, {}, input).defaultPrevented).toBe(false);
-  expect(wheel(100, { ctrlKey: true }).defaultPrevented).toBe(false);
+  expect(wheel(100, { altKey: true }).defaultPrevented).toBe(false);
+  expect(wheel(100, { ctrlKey: true, metaKey: true }).defaultPrevented).toBe(false);
   expect(wheel(100, { clientX: 100 }).defaultPrevented).toBe(false);
   paint();
   expect(action).not.toHaveBeenCalled();
+});
+//=============================================================================
+it('zooms the figure on a trackpad pinch, its default prevented by the page lock', () => {
+  const { action, stage } = setup();
+  // the page zoom lock prevents the default of the event before it reaches the figure
+  const pinch = new WheelEvent('wheel', {
+    deltaY: -10,
+    ctrlKey: true,
+    clientX: 700,
+    clientY: 200,
+    bubbles: true,
+    cancelable: true,
+  });
+  pinch.preventDefault();
+  stage.querySelector('canvas')!.dispatchEvent(pinch);
+  paint();
+  expect(action).toHaveBeenCalledTimes(1);
+  // a pinch step counts five times a wheel pixel
+  expect(action.mock.calls[0][0].factor).toBeCloseTo(Math.exp(0.1), 12);
 });
 //=============================================================================
 it('normalizes line deltas and queues one zoom after a busy-engine wheel burst', () => {

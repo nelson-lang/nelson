@@ -202,13 +202,17 @@ declare module '@nelson/wasm-client' {
     }): Promise<{ ok: boolean; figures: NelsonFigureFrame[] }>;
     sendFigureMouseEvent(payload: {
       handle: number;
-      action: 'press' | 'motion' | 'release';
+      action: 'press' | 'motion' | 'release' | 'scroll';
       x: number;
       y: number;
       button?: number;
       shiftKey?: boolean;
       ctrlKey?: boolean;
       doubleClick?: boolean;
+      // the figure SelectionType of the gesture, and the wheel notches of a 'scroll'
+      selectionType?: 'normal' | 'extend' | 'alt' | 'open';
+      verticalScrollCount?: number;
+      horizontalScrollCount?: number;
     }): Promise<{ ok: boolean; motion: boolean; figures: NelsonFigureFrame[] }>;
     sendUIControlAction(
       handle: number,

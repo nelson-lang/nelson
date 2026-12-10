@@ -1189,6 +1189,72 @@ test('routes figure pan, mouse, key, control, resize, and close actions through 
   await expect(tab).toBeHidden({ timeout: 60_000 });
 });
 //=============================================================================
+test('routes the pointer, the overlay band, a touch pan and a pinch through Wasm', async ({
+  page,
+  browserName,
+}) => {
+  // touch events are sent through the Chromium protocol
+  test.skip(browserName !== 'chromium', 'touch input is driven through the Chromium protocol');
+  await openRuntime(page);
+  await run(
+    page,
+    "f = figure('Position', [20 30 420 300], 'Pointer', 'crosshair'); " +
+      "ax = axes('Parent', f); plot(ax, [0 10], [0 20]); axis(ax, [0 10 0 20]);"
+  );
+  const tab = page.getByRole('tab', { name: 'Figure 1' });
+  await expect(tab).toBeVisible({ timeout: 60_000 });
+  const panel = page.locator('.figure-panel');
+  const canvas = panel.locator('canvas').first();
+  await expect(canvas).toBeVisible();
+  // the Pointer property of the figure is the cursor over its drawing
+  await expect(panel.locator('.figure-panel__canvas').first()).toHaveCSS('cursor', 'crosshair', {
+    timeout: 60_000,
+  });
+  // the band of a zoom drag goes to the one overlay of the window marks
+  await run(page, "zoom(f, 'on');");
+  const zoomLayer = panel.locator('.figure-panel__zoom');
+  await expect(zoomLayer).toBeVisible({ timeout: 60_000 });
+  const zoomBox = await zoomLayer.boundingBox();
+  if (!zoomBox) throw new Error('Figure zoom surface has no box');
+  await page.mouse.move(zoomBox.x + zoomBox.width * 0.4, zoomBox.y + zoomBox.height * 0.4);
+  await page.mouse.down();
+  await page.mouse.move(zoomBox.x + zoomBox.width * 0.5, zoomBox.y + zoomBox.height * 0.5, {
+    steps: 4,
+  });
+  await expect(panel.locator('.figure-panel__overlay .figure-panel__zoomband')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  // one finger pans in pan mode
+  await run(page, "pan(f, 'on');");
+  const panLayer = panel.locator('.figure-panel__pan');
+  await expect(panLayer).toBeVisible({ timeout: 60_000 });
+  const panBox = await panLayer.boundingBox();
+  if (!panBox) throw new Error('Figure pan surface has no box');
+  const beforeTouch = await canvasFingerprint(canvas);
+  const cdp = await page.context().newCDPSession(page);
+  const at = (fx: number) => ({
+    x: Math.round(panBox.x + panBox.width * fx),
+    y: Math.round(panBox.y + panBox.height * 0.5),
+  });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at(0.4)] });
+  for (let k = 1; k <= 8; k++) {
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [at(0.4 + k * 0.03)],
+    });
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect.poll(() => canvasFingerprint(canvas), { timeout: 60_000 }).not.toBe(beforeTouch);
+  // a trackpad pinch zooms the figure
+  await run(page, "pan(f, 'off');");
+  const beforePinch = await canvasFingerprint(canvas);
+  await page.mouse.move(panBox.x + panBox.width * 0.5, panBox.y + panBox.height * 0.5);
+  await page.keyboard.down('Control');
+  for (let k = 0; k < 6; k++) await page.mouse.wheel(0, -20);
+  await page.keyboard.up('Control');
+  await expect.poll(() => canvasFingerprint(canvas), { timeout: 60_000 }).not.toBe(beforePinch);
+});
+//=============================================================================
 test('streams drawnow animation frames before evaluation completes', async ({ page }) => {
   await openRuntime(page);
   const input = page.getByRole('textbox', { name: 'Command input' });

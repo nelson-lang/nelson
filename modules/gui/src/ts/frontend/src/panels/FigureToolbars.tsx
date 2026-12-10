@@ -8,6 +8,8 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 import type { ToolNode, ToolbarNode } from '../rpc/types';
+import { DesktopIcon } from '../components/DesktopIcon';
+import { AXES_TOOLBAR_ICONS, isAxesToolbarButton } from './axesToolbarModel';
 import { buttonIconUrl } from './buttonIcon';
 //=============================================================================
 // The figure's uitoolbar rows. A click sends the tool handle: the engine flips a
@@ -19,7 +21,8 @@ function ToolButton({
   tool: ToolNode;
   onSelect: (handle: number) => void;
 }): JSX.Element {
-  const url = tool.iconUrl || buttonIconUrl(tool.icon);
+  const named = isAxesToolbarButton(tool.iconName) ? AXES_TOOLBAR_ICONS[tool.iconName] : null;
+  const url = named ? null : tool.iconUrl || buttonIconUrl(tool.icon);
   return (
     <button
       type="button"
@@ -42,6 +45,7 @@ function ToolButton({
         justifyContent: 'center',
       }}
     >
+      {named ? <DesktopIcon name={named} size={16} /> : null}
       {url ? (
         <img src={url} alt="" draggable={false} style={{ maxWidth: 16, maxHeight: 16 }} />
       ) : null}

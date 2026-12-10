@@ -32,7 +32,10 @@ export function hitFigureAxes<T extends { rect: [number, number, number, number]
   }
   const fx = (clientX - overlay.left) / overlay.width;
   const fy = (clientY - overlay.top) / overlay.height;
-  for (const candidate of axes) {
+  // the axes come in the order they are drawn: the last one is on top, and an
+  // inset over a larger axes takes the gesture
+  for (let index = axes.length - 1; index >= 0; index--) {
+    const candidate = axes[index];
     const [left, top, w, h] = candidate.rect;
     if (fx >= left && fx <= left + w && fy >= top && fy <= top + h) {
       return candidate;
@@ -67,5 +70,15 @@ export function canvasContextMenu(
     menuHandle: dl.contextMenuHandle,
     objectHandle: figureHandle,
   };
+}
+//=============================================================================
+// Whether the wheel or a pinch may zoom an axes: not when its InteractionOptions
+// turn zoom off, nor when its default interactions are off outside zoom mode, nor
+// in zoom mode when the mode is not allowed in it.
+export function axesZoomAllowed(axis: RotatableAxes, zoomMode: boolean): boolean {
+  if (zoomMode && axis.modeAllowed === false) return false;
+  // ax.Interactions without a zoom interaction: the wheel zooms in zoom mode only
+  if (!zoomMode && axis.wheelZoom === false) return false;
+  return axis.zoom !== false && (axis.interactive !== false || zoomMode);
 }
 //=============================================================================

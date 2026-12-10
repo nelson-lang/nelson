@@ -8,21 +8,32 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 import type { MouseEvent as ReactMouseEvent } from 'react';
+import { figureOverlayOf } from './figureOverlay';
 import type { FigureDisplayListResult } from '../rpc/types';
 import { pickRotatableAxes } from './figureAxes';
+import { startModeGesture } from './figureModeGesture';
 //=============================================================================
 interface ZoomOptions {
   dl: FigureDisplayListResult;
   axesHandle: number;
   selectAxes: (handle: number) => void;
-  action: (request: Record<string, unknown>) => Promise<void>;
+  action: (request: Record<string, unknown>) => Promise<unknown>;
   cancelDrag: { current: (() => void) | null };
+  // a box drawn by a drag outside the zoom mode (regionZoomInteraction): no click zoom,
+  // no zoom out, no callbacks of the mode, and the Dimensions of the interaction
+  modeless?: boolean;
 }
+// The press that starts the box.
+export type ZoomPress = Pick<
+  ReactMouseEvent,
+  'button' | 'clientX' | 'clientY' | 'shiftKey' | 'altKey' | 'currentTarget' | 'preventDefault'
+>;
 //=============================================================================
 // Below this drag size (px) a zoom gesture is a click: zoom in at the point
 // (Shift/Alt zooms out) instead of zooming into a rubber-band box.
 const MIN_BOX = 6;
-export function startFigureZoomRegion(event: ReactMouseEvent, options: ZoomOptions) {
+export function startFigureZoomRegion(event: ZoomPress, options: ZoomOptions) {
+  const modeless = !!options.modeless;
   if (event.button !== 0) return;
   event.preventDefault();
   options.cancelDrag.current?.();
@@ -30,11 +41,16 @@ export function startFigureZoomRegion(event: ReactMouseEvent, options: ZoomOptio
   const rect0 = overlay.getBoundingClientRect();
   if (rect0.width <= 0 || rect0.height <= 0) return;
   const picked = pickRotatableAxes(options.dl.rotatableAxes, rect0, event.clientX, event.clientY);
+  // an axes kept out of the zoom mode (setAllowAxesZoom) is not zoomed
+  if (!modeless && picked?.modeAllowed === false) return;
   const axesHandle = picked?.handle ?? options.axesHandle;
   const [axLeft, axTop, axWidth, axHeight] = picked?.rect ?? [0, 0, 1, 1];
   if (axesHandle) options.selectAxes(axesHandle);
-  const zoomOut = event.shiftKey || event.altKey;
-  const region = !options.dl.is3d;
+  // In zoom out mode a click zooms out and Shift/Alt swaps it, as in zoom in mode.
+  const outMode = !modeless && options.dl.interactionMode?.direction === 'out';
+  const zoomOut = !modeless && !!(event.shiftKey || event.altKey) !== outMode;
+  // a 2D axes of a figure that also holds a 3D one still zooms into a box
+  const region = !(picked ? picked.is3d : options.dl.is3d);
 
   // Everything is kept in fractions of the overlay (0..1), and the overlay rect
   // is read fresh on every frame. The stage can carry a CSS scale transform (the
@@ -54,16 +70,24 @@ export function startFigureZoomRegion(event: ReactMouseEvent, options: ZoomOptio
   let cur = origin;
   const band = document.createElement('div');
   band.className = 'figure-panel__zoomband';
-  overlay.appendChild(band);
+  figureOverlayOf(overlay).appendChild(band);
   const clampX = (f: number) => Math.min(Math.max(f, axLeft), axLeft + axWidth);
   const clampY = (f: number) => Math.min(Math.max(f, axTop), axTop + axHeight);
+  // A zoom that keeps a direction (Motion 'horizontal' or 'vertical') draws the band
+  // across the whole axes in that direction.
+  const navigation = picked?.navigation;
+  const dimensions = modeless
+    ? navigation?.regionDimensions ?? navigation?.dimensions
+    : navigation?.dimensions;
+  const fullX = region && dimensions !== undefined && !dimensions.includes('x');
+  const fullY = region && dimensions !== undefined && !dimensions.includes('y');
   const draw = () => {
     // The band tracks the drag as a rectangle in both 2D and 3D; only the action
     // on release differs (2D zooms into the data region, 3D dollies the camera).
-    const x0 = clampX(Math.min(origin.fx, cur.fx));
-    const x1 = clampX(Math.max(origin.fx, cur.fx));
-    const y0 = clampY(Math.min(origin.fy, cur.fy));
-    const y1 = clampY(Math.max(origin.fy, cur.fy));
+    const x0 = fullX ? axLeft : clampX(Math.min(origin.fx, cur.fx));
+    const x1 = fullX ? axLeft + axWidth : clampX(Math.max(origin.fx, cur.fx));
+    const y0 = fullY ? axTop : clampY(Math.min(origin.fy, cur.fy));
+    const y1 = fullY ? axTop + axHeight : clampY(Math.max(origin.fy, cur.fy));
     band.style.left = `${x0 * 100}%`;
     band.style.width = `${Math.max(0, x1 - x0) * 100}%`;
     band.style.top = `${y0 * 100}%`;
@@ -79,18 +103,27 @@ export function startFigureZoomRegion(event: ReactMouseEvent, options: ZoomOptio
     window.removeEventListener('mouseup', up);
     window.removeEventListener('blur', blur);
     band.remove();
-    if (options.cancelDrag.current === detach) options.cancelDrag.current = null;
+    if (options.cancelDrag.current === cancel) options.cancelDrag.current = null;
   };
   // Fraction within the axes rectangle (0..1), from an overlay fraction.
   const axX = (f: number) => (axWidth > 0 ? (clampX(f) - axLeft) / axWidth : 0);
   const axY = (f: number) => (axHeight > 0 ? (clampY(f) - axTop) / axHeight : 0);
   const up = (next: MouseEvent) => {
-    cur = frac(next.clientX, next.clientY);
     detach();
+    zoomAt(next);
+    endGesture();
+  };
+  // the zoom of the release: a box, or a step at the point
+  const zoomAt = (next: MouseEvent) => {
+    cur = frac(next.clientX, next.clientY);
     if (axWidth <= 0 || axHeight <= 0) return;
     const dxPx = Math.abs(cur.fx - origin.fx) * cur.w;
     const dyPx = Math.abs(cur.fy - origin.fy) * cur.h;
-    if (dxPx < MIN_BOX || dyPx < MIN_BOX) {
+    // a direction the zoom keeps does not count for the size of the box
+    const small = (!fullX && dxPx < MIN_BOX) || (!fullY && dyPx < MIN_BOX) || (fullX && fullY);
+    // outside the zoom mode a box too small zooms nothing
+    if (modeless && small) return;
+    if (outMode || small) {
       void options.action({
         action: 'zoom',
         axesHandle,
@@ -117,8 +150,23 @@ export function startFigureZoomRegion(event: ReactMouseEvent, options: ZoomOptio
     const factor = Math.max(1, Math.min(10, 1 / Math.max(boxW, boxH, 0.1)));
     void options.action({ action: 'zoom', axesHandle, factor: zoomOut ? 1 / factor : factor });
   };
-  const blur = () => detach();
-  options.cancelDrag.current = detach;
+  const cancel = () => {
+    detach();
+    endGesture();
+  };
+  const blur = () => cancel();
+  const endGesture = modeless
+    ? () => undefined
+    : startModeGesture(
+        options.dl,
+        'zoom',
+        axesHandle,
+        origin.fx,
+        origin.fy,
+        options.action,
+        cancel
+      );
+  options.cancelDrag.current = cancel;
   window.addEventListener('mousemove', move);
   window.addEventListener('mouseup', up);
   window.addEventListener('blur', blur);

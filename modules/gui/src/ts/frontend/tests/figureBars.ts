@@ -59,11 +59,14 @@ export async function figureDrawingSize(figure: Page | Locator): Promise<[number
 //=============================================================================
 // Nelson code that builds the same subplots on a hidden figure of `size`, gives them the
 // final state of the `live` axes by command, and checks that the live ones lay out the same,
-// to the pixel the engine allows a 3D fit to settle in.
+// to the pixel the engine allows a 3D fit to settle in. A camera placed by hand keeps the
+// room its decorations took: with `cameraByCommand`, a fresh axes whose live camera is manual
+// is given that camera alone, as the command did, and not first the view it shows.
 export function sameLayoutAsFresh(
   size: [number, number],
   live: string[],
-  build: (names: string[]) => string
+  build: (names: string[]) => string,
+  cameraByCommand = false
 ): string {
   const fresh = live.map((_, k) => `freshAxes${k + 1}`);
   const [width, height] = size;
@@ -86,10 +89,47 @@ export function sameLayoutAsFresh(
     `freshFigure=figure('Visible','off'); __web_figure_size__(freshFigure,${width},${height}); ` +
     `${build(fresh)}; drawnow(); L=[${live.join(' ')}]; G=[${fresh.join(' ')}]; ` +
     `for k=1:numel(L), G(k).Projection=L(k).Projection; ` +
-    `if ~isequal(L(k).View,[0 90]), view(G(k),L(k).View); end; ${manual} end; drawnow(); ` +
+    `if ~isequal(L(k).View,[0 90])${
+      cameraByCommand ? " && strcmp(L(k).CameraPositionMode,'auto')" : ''
+    }, view(G(k),L(k).View); end; ${manual} end; drawnow(); ` +
     `expected=${positions(fresh)}; close(freshFigure); ` +
     `asserts.isapprox(${positions(live)}.*[${width} ${height} ${width} ${height}],` +
     `expected.*[${width} ${height} ${width} ${height}],0,1)`
   );
+}
+//=============================================================================
+//=============================================================================
+// The modes are on the toolbar of each axes; their keys (p, r, z, b, Escape for
+// the inspection) work on the focused figure.
+export async function chooseFigureMode(
+  figure: Page | Locator,
+  key: 'p' | 'r' | 'z' | 'b' | 'Escape'
+) {
+  // the figure may be the page, a region holding the panel or the panel itself
+  const inner = figure.locator('.figure-panel').first();
+  const panel = 'press' in figure && !(await inner.count()) ? (figure as Locator) : inner;
+  await panel.press(key);
+  // the engine answers the key first, a figure callback may own it: the mode comes after
+  const overlays = { p: 'pan', r: 'rotate', z: 'zoom', b: 'brush' } as const;
+  if (key === 'Escape')
+    await expect(
+      panel.locator(
+        Object.values(overlays)
+          .map((mode) => `.figure-panel__${mode}`)
+          .join(', ')
+      )
+    ).toHaveCount(0);
+  else await expect(panel.locator(`.figure-panel__${overlays[key]}`).first()).toBeAttached();
+}
+//=============================================================================
+// The toolbar of the axes under the pointer, at a fraction of the drawing area.
+export async function hoverAxesToolbar(figure: Page | Locator, fx = 0.5, fy = 0.5) {
+  const box = await figure.locator('.figure-panel__canvas').first().boundingBox();
+  if (!box) throw new Error('Figure drawing area is missing');
+  const page = 'keyboard' in figure ? figure : figure.page();
+  await page.mouse.move(box.x + box.width * fx, box.y + box.height * fy);
+  const toolbar = figure.getByRole('toolbar', { name: 'Axes toolbar', exact: true }).first();
+  await expect(toolbar).toBeVisible();
+  return toolbar;
 }
 //=============================================================================

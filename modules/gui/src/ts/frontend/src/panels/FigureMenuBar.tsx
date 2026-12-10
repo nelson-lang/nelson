@@ -7,9 +7,12 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { MenuNode } from '../rpc/types';
 import { DesktopIcon } from '../components/DesktopIcon';
+import { isMacPlatform } from '../desktop/platform';
+import { acceleratorLabel, menuDisplayText } from './figureDefaultMenus';
 //=============================================================================
 // The figure's uimenu bar. Top-level menus open a dropdown of their children;
 // leaf items send their handle so the engine runs their MenuSelectedFcn. The
@@ -63,7 +66,15 @@ function MenuItems({
                   <DesktopIcon name="check" size={16} />
                 </span>
               ) : null}
-              {it.text}
+              {menuDisplayText(it.text)}
+              {it.accelerator && !hasChildren ? (
+                <span
+                  className="figure-menu-accelerator"
+                  style={{ marginLeft: 24, float: 'right' }}
+                >
+                  {acceleratorLabel(it.accelerator, isMacPlatform())}
+                </span>
+              ) : null}
               {hasChildren ? (
                 <span style={{ position: 'absolute', right: 3 }}>
                   <DesktopIcon name="right" size={16} />
@@ -100,7 +111,20 @@ export function ContextMenuPopup({
   onSelect: (handle: number) => void;
   onClose: () => void;
 }): JSX.Element {
-  return (
+  // a menu opened near the right or the bottom of the window opens to the left or
+  // upwards, so that it stays inside the window
+  const box = useRef<HTMLDivElement>(null);
+  const [place, setPlace] = useState({ left: x, top: y });
+  useLayoutEffect(() => {
+    const element = box.current;
+    if (!element) return;
+    const { width, height } = element.getBoundingClientRect();
+    setPlace(contextMenuPlace(x, y, width, height, window.innerWidth, window.innerHeight));
+  }, [x, y, items]);
+  // in the shell, whose styles it takes: a dock panel creates a containing block that
+  // would place a fixed popup from its own corner instead of the window's
+  const host = document.querySelector('.nelson-shell') ?? document.body;
+  return createPortal(
     <div
       // the uicontrol overlay disables pointer events; the popup must take them back
       style={{ position: 'fixed', inset: 0, zIndex: 1000, pointerEvents: 'auto' }}
@@ -110,7 +134,11 @@ export function ContextMenuPopup({
         onClose();
       }}
     >
-      <div style={{ position: 'fixed', top: y, left: x }} onClick={(e) => e.stopPropagation()}>
+      <div
+        ref={box}
+        style={{ position: 'fixed', top: place.top, left: place.left }}
+        onClick={(e) => e.stopPropagation()}
+      >
         <MenuItems
           items={items}
           onSelect={(h) => {
@@ -119,7 +147,8 @@ export function ContextMenuPopup({
           }}
         />
       </div>
-    </div>
+    </div>,
+    host
   );
 }
 //=============================================================================
@@ -144,9 +173,6 @@ export function FigureMenuBar({
       }}
       onMouseLeave={() => setOpen(null)}
     >
-      {/* Reveal a submenu while its parent item is hovered. */}
-      <style>{`.figure-menu-item > .figure-submenu { display: none; }
-.figure-menu-item:hover > .figure-submenu { display: block; }`}</style>
       {menus.map((m, i) => {
         const hasChildren = !!m.children && m.children.length > 0;
         return (
@@ -168,7 +194,7 @@ export function FigureMenuBar({
                 if (open !== null && hasChildren) setOpen(i);
               }}
             >
-              {m.text}
+              {menuDisplayText(m.text)}
             </div>
             {open === i && hasChildren ? (
               <div
@@ -189,5 +215,19 @@ export function FigureMenuBar({
       })}
     </div>
   );
+}
+//=============================================================================
+// Where a menu of this size opened at (x, y) goes to stay inside the window.
+export function contextMenuPlace(
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  windowWidth: number,
+  windowHeight: number
+): { left: number; top: number } {
+  const left = x + width > windowWidth ? Math.max(0, x - width) : x;
+  const top = y + height > windowHeight ? Math.max(0, y - height) : y;
+  return { left, top };
 }
 //=============================================================================

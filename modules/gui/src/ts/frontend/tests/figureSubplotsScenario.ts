@@ -8,7 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 import { expect, type Page } from '@playwright/test';
-import { showFigureBars, waitForFigureLayout } from './figureBars';
+import { showFigureBars, waitForFigureLayout, chooseFigureMode } from './figureBars';
 import { figureOutputScenario } from './figureOutputScenario';
 //=============================================================================
 export async function figureSubplotsScenario(page: Page, saveLabel = 'Save as…') {
@@ -67,29 +67,30 @@ export async function figureSubplotsScenario(page: Page, saveLabel = 'Save as…
     'limits1=[a1.XLim a1.YLim]; limitsOthers=[a2.XLim a2.YLim;a3.XLim a3.YLim;a4.XLim a4.YLim]'
   );
   await show();
-  await page.getByRole('button', { name: 'Pan', exact: true }).click();
+  await chooseFigureMode(page, 'p');
   await drag('.figure-panel__pan', 30, 15, 0.3);
   await run(
     'asserts.istrue(norm([a1.XLim a1.YLim]-limits1)>1e-6); asserts.isequal([a2.XLim a2.YLim;a3.XLim a3.YLim;a4.XLim a4.YLim],limitsOthers); p0=a3.CameraPosition; t0=a3.CameraTarget; others=[a1.CameraPosition;a2.CameraPosition;a4.CameraPosition]'
   );
   await show();
-  await page.getByRole('button', { name: 'Pan', exact: true }).click();
+  await chooseFigureMode(page, 'p');
   await drag('.figure-panel__pan', 30, 15);
   await run(
     'asserts.istrue(norm(a3.CameraPosition-p0)>1e-6); asserts.isapprox(a3.CameraPosition-p0,a3.CameraTarget-t0,1e-8); asserts.isequal([a1.CameraPosition;a2.CameraPosition;a4.CameraPosition],others); panPosition=a3.CameraPosition; panTarget=a3.CameraTarget; panAngle=a3.CameraViewAngle; panView=a3.View'
   );
   await show();
-  await page.getByRole('button', { name: 'Rotate', exact: true }).click();
+  await chooseFigureMode(page, 'r');
   await drag('.figure-panel__rotate', 50, -20);
+  // half a degree of azimuth and a degree of elevation per pixel
   await run(
-    'asserts.istrue(norm(a3.CameraPosition-panPosition)>1e-6); asserts.isequal(a3.CameraTarget,panTarget); asserts.isapprox(a3.CameraViewAngle,panAngle,1e-8); asserts.isapprox(a3.View,panView+[-25 -10],1e-8); asserts.isequal([a1.CameraPosition;a2.CameraPosition;a4.CameraPosition],others)'
+    'asserts.istrue(norm(a3.CameraPosition-panPosition)>1e-6); asserts.isequal(a3.CameraTarget,panTarget); asserts.isapprox(a3.CameraViewAngle,panAngle,1e-8); asserts.isapprox(a3.View,panView+[-25 -20],1e-8); asserts.isequal([a1.CameraPosition;a2.CameraPosition;a4.CameraPosition],others)'
   );
 
   await run(
     'view(a1,3.5,87); drawnow(); firstPosition=a1.CameraPosition; firstTarget=a1.CameraTarget'
   );
   await show();
-  await page.getByRole('button', { name: 'Pan', exact: true }).click();
+  await chooseFigureMode(page, 'p');
   const beforePan = await page.locator('.figure-panel canvas').first().screenshot();
   await drag('.figure-panel__pan', 30, 15, 0.3);
   await expect

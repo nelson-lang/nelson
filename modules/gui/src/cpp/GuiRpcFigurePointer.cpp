@@ -50,6 +50,16 @@ GuiRpc::figureMouseEvent(const nlohmann::json& params)
     const bool doubleClick = params.value("doubleClick", false);
     bool ok = false;
     bool motion = false;
+    if (action == "scroll") {
+        // wheel notches, positive down and right
+        const double vertical = params.value("verticalScrollCount", 0.0);
+        const double horizontal = params.value("horizontalScrollCount", 0.0);
+        if (m_figureScrollEventFn != nullptr) {
+            runOnInterpreterThread(
+                [&] { ok = m_figureScrollEventFn(handle, x, y, vertical, horizontal); });
+        }
+        return { { "handle", handle }, { "ok", ok }, { "motion", motion } };
+    }
     runOnInterpreterThread([&] {
         ok = m_figureMouseEventFn(
             handle, action.c_str(), x, y, &motion, button, shiftDown, ctrlDown, doubleClick);

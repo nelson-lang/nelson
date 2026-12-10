@@ -7,6 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+import type { InsertState } from '../panels/insertGalleryModel';
 import type { FigureDisplayListResult } from './types';
 //=============================================================================
 export interface FigurePlotObject {
@@ -111,11 +112,16 @@ export interface FigureDataPoint {
 //=============================================================================
 export interface FigureActionResult {
   queued?: boolean;
+  // the ButtonDownFilter of the mode took the press of a gesture ('modestart')
+  filtered?: boolean;
   state?: FigureInspectorState;
   displayList?: FigureDisplayListResult;
   point?: FigureDataPoint;
   model?: InspectorModel;
   tree?: InspectorTreeNode;
+  // what the insert gallery shows, and the text an insertion opens for editing
+  insert?: InsertState;
+  edit?: { handle: number; text: string; box: [number, number, number, number]; fontSize: number };
 }
 //=============================================================================
 // jsonencode emits a single-element cell/array as the bare object, so inspector
@@ -125,7 +131,7 @@ export function inspectorList<T>(value: T[] | T | undefined): T[] {
   return Array.isArray(value) ? value : [value];
 }
 //=============================================================================
-export type FigureTool = 'inspect' | 'zoom' | 'pan' | 'rotate';
+export type FigureTool = 'inspect' | 'zoom' | 'pan' | 'rotate' | 'brush' | 'edit';
 export function figureStateArrays(state: FigureInspectorState): FigureInspectorState {
   const list = <T>(value: T | T[] | undefined): T[] =>
     value === undefined ? [] : Array.isArray(value) ? value : [value];

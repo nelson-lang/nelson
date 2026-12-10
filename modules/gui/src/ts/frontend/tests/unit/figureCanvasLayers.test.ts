@@ -524,3 +524,32 @@ describe('figure canvas layers', () => {
   });
 });
 //=============================================================================
+describe('topLayer', () => {
+  it('paints what follows the mark again over the texts, in order', () => {
+    const primitives = [
+      { kind: 'rect', x: 0, y: 0, w: 10, h: 10, fill: '#fff' },
+      { kind: 'text', x: 5, y: 5, text: '6', color: '#000', size: 10, align: 'left', rotation: 0 },
+      { kind: 'topLayer' },
+      { kind: 'rect', x: 2, y: 2, w: 6, h: 6, fill: '#fff' },
+      {
+        kind: 'text',
+        x: 3,
+        y: 3,
+        text: 'Point',
+        color: '#000',
+        size: 10,
+        align: 'left',
+        rotation: 0,
+      },
+    ] as DrawPrimitive[];
+    const overlay = figureTextOverlayPrimitives(primitives);
+    expect(overlay.map((p) => p.kind)).toEqual(['text', 'rect', 'text']);
+    expect((overlay[1] as Extract<DrawPrimitive, { kind: 'rect' }>).x).toBe(2);
+    const raster = figureRasterOverlayPrimitives(primitives);
+    expect(raster.map((p) => p.kind)).toEqual(['text', 'rect', 'text']);
+    expect(figureTextOverlayPrimitives(primitives.slice(0, 2)).map((p) => p.kind)).toEqual([
+      'text',
+    ]);
+  });
+});
+//=============================================================================

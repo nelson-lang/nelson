@@ -7,9 +7,11 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { expect, type Page } from '@playwright/test';
-import { showFigureBars } from './figureBars';
+import { chooseFigureMode, hoverAxesToolbar, showFigureBars } from './figureBars';
 //=============================================================================
 export async function figureWorkspaceScenario(page: Page) {
   let sequence = 0;
@@ -92,7 +94,7 @@ export async function figureWorkspaceScenario(page: Page) {
   await expect(inspector.getByRole('slider', { name: /Elevation/ })).toHaveValue('30');
   await inspector.getByLabel('Projection onto floor').click();
   await expect(inspector.getByLabel('Projection onto floor')).toBeChecked();
-  await figure.getByRole('button', { name: 'Pan', exact: true }).click();
+  await chooseFigureMode(figure, 'p');
   const box = await figure.locator('.figure-panel__pan').boundingBox();
   if (!box) throw new Error('Pan surface is missing');
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -114,24 +116,32 @@ export async function figureWorkspaceScenario(page: Page) {
   await run(
     "asserts.isequal(char(h.Visible),'off'); h.Visible='on'; f.Name='Synchro'; f.NumberTitle='off'; drawnow()"
   );
+  // the tab carries the figure name
   await page.getByRole('tab', { name: 'Synchro', exact: true }).click();
-  await expect(figure.locator('.figure-workspace-title')).toContainText('Synchro');
   await expect(figure.getByRole('button', { name: 'Helix', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true'
   );
   for (const format of ['png', 'svg', 'pdf']) {
-    await figure.getByRole('button', { name: 'Export', exact: true }).click();
+    await figure
+      .locator('.figure-workspace-actions')
+      .getByRole('button', { name: 'Export', exact: true })
+      .click();
     const menu = figure.getByRole('group', { name: 'Export figure', exact: true });
     await menu.getByLabel('Format', { exact: true }).selectOption(format);
     if (format === 'png') await menu.getByLabel('Resolution', { exact: true }).selectOption('2');
-    const downloading = page.waitForEvent('download', { timeout: 60000 });
-    await menu
-      .getByRole('button', { name: `Download ${format.toUpperCase()}`, exact: true })
-      .click();
-    const download = await downloading;
-    const path = await download.path();
-    const bytes = readFileSync(path!);
+    // the desktop saves the export in the file its picker names
+    const target = join(tmpdir(), `nelson-workspace-${process.pid}-${Date.now()}.${format}`);
+    await menu.getByRole('button', { name: `Save ${format.toUpperCase()}…`, exact: true }).click();
+    const picker = page.getByRole('dialog', { name: 'Export figure', exact: true });
+    await picker.getByPlaceholder('File name').fill(target);
+    await picker.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(picker).toBeHidden();
+    await expect
+      .poll(() => (existsSync(target) ? statSync(target).size : 0), { timeout: 60_000 })
+      .toBeGreaterThan(0);
+    const bytes = readFileSync(target);
+    rmSync(target, { force: true });
     if (format === 'png') expect(bytes.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
     if (format === 'svg') expect(bytes.toString('utf8')).toContain('<svg');
     if (format === 'pdf') expect(bytes.subarray(0, 4).toString()).toBe('%PDF');
@@ -146,10 +156,9 @@ export async function figureWorkspaceScenario(page: Page) {
     .first()
     .click();
   await showFigureBars(figure);
-  await expect(figure.getByRole('button', { name: 'Inspect', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true'
-  );
+  await expect(
+    (await hoverAxesToolbar(figure)).getByRole('button', { name: 'Data tips', exact: true })
+  ).toHaveAttribute('aria-pressed', 'true');
   const drawing = figure.locator('.figure-panel__canvas');
   await expect(drawing.locator('canvas').first()).toBeVisible();
   await expect
@@ -166,17 +175,11 @@ export async function figureWorkspaceScenario(page: Page) {
     .toBeLessThan(1);
   const drawingBox = await drawing.boundingBox();
   if (!drawingBox) throw new Error('Inspection surface is missing');
-  // a click that lands before the first frame is drawn picks nothing: click again until it does
-  await expect
-    .poll(async () => {
-      await page.mouse.click(
-        drawingBox.x + drawingBox.width / 2,
-        drawingBox.y + drawingBox.height / 2
-      );
-      return figure.locator('.figure-workspace-status').innerText();
-    })
-    .toContain('Point 2 · X 5 · Y 5');
-  await expect(figure.locator('.figure-inspected-point')).toBeVisible();
+  // a click on a point of a line pins a data tip there
+  await page.mouse.click(drawingBox.x + drawingBox.width / 2, drawingBox.y + drawingBox.height / 2);
+  await run(
+    "t0=tic; tip=[]; while numel(tip)~=1 && toc(t0)<10, pause(0.1); tip=findall(pickFigure,'Type','datatip'); end; asserts.isequal(numel(tip),1); asserts.isequal([tip.DataIndex tip.X tip.Y],[2 5 5])"
+  );
   await run('close(pickFigure)');
 }
 //=============================================================================

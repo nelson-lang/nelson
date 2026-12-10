@@ -7,7 +7,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-import type { DrawPrimitive, TreeNode, UIControl } from '../rpc/types';
+import type { DrawPrimitive, TreeNode, UIControl, UIMathLayout } from '../rpc/types';
+import { controlHtmlPlainText } from './controlHtml';
 import { buttonIconUrl } from './buttonIcon';
 import { tableCheckBoxOffset, tableCheckBoxSvg } from './tableCheckBox';
 import { buttonLabelAnchor } from './buttonLabelPlacement';
@@ -150,6 +151,8 @@ function primitiveToSvg(p: DrawPrimitive): string {
     case 'clip':
     case 'clipSave':
     case 'clipRestore':
+    // SVG keeps the order of the list: what follows a topLayer mark is already on top
+    case 'topLayer':
       // SVG export is unclipped for now (would need <clipPath> grouping); the
       // on-screen canvas honours the clip. Skip the markers here.
       return '';
@@ -336,10 +339,38 @@ function tableToSvg(c: UIControl, columnCount: number, font: string): string {
   return out.join('');
 }
 //=============================================================================
+// Glyphs and filled shapes of a text set as math by the engine, the left of its block at
+// `left` and its baseline at `baseline`.
+function mathLayoutSvg(m: UIMathLayout, left: number, baseline: number, color: string): string {
+  const glyphs = m.runs
+    .map(
+      (r) =>
+        `<text x="${left + r.x}" y="${baseline - r.y}" xml:space="preserve" font-size="${
+          r.size
+        }" ` +
+        `font-family="${r.family}"${r.bold ? ' font-weight="bold"' : ''}` +
+        `${r.italic ? ' font-style="italic"' : ''} ` +
+        `text-anchor="${r.centered ? 'middle' : 'start'}" fill="${color}">${escapeXml(r.t)}</text>`
+    )
+    .join('');
+  const shapes = m.rules
+    .map((q) => {
+      const points = [0, 2, 4, 6].map((k) => `${left + q[k]},${baseline - q[k + 1]}`).join(' ');
+      return `<polygon points="${points}" fill="${color}"/>`;
+    })
+    .join('');
+  return glyphs + shapes;
+}
+//=============================================================================
 // A static SVG rendering of a uicontrol, mirroring how FigureControls draws it.
 // Exported so the live widgets (FigureControls) can reuse the exact same face as
 // the SVG export; callers pass a control with x=0/y=0 to draw in local coords.
-export function controlToSvg(c: UIControl): string {
+export function controlToSvg(control: UIControl): string {
+  // an 'html' text is drawn as the lines its markup shows
+  const c =
+    control.data?.interpreter === 'html' && control.text
+      ? { ...control, text: controlHtmlPlainText(control.text) }
+      : control;
   const { x, y, w, h } = c;
   const cx = x + w / 2;
   const cy = y + h / 2;
@@ -374,14 +405,20 @@ export function controlToSvg(c: UIControl): string {
         ? `<image x="${x}" y="${y}" width="${w}" height="${h}" ` +
           `preserveAspectRatio="xMidYMid meet" href="${iconUrl}"/>`
         : '';
-      const text = lines
-        .map(
-          (line, k) =>
-            `<text x="${at.x}" y="${at.y + k * lineHeight}" ${font} ` +
-            `text-anchor="${at.anchor}" dominant-baseline="central" ` +
-            `fill="${fg}">${escapeXml(line)}</text>`
-        )
-        .join('');
+      const math = c.data?.math;
+      const mathLeft = (width: number) =>
+        at.anchor === 'start' ? at.x : at.anchor === 'end' ? at.x - width : at.x - width / 2;
+      // a text set as math is a block centered on the line of the label
+      const text = math
+        ? mathLayoutSvg(math, mathLeft(math.width), at.y + (math.ascent - math.descent) / 2, fg)
+        : lines
+            .map(
+              (line, k) =>
+                `<text x="${at.x}" y="${at.y + k * lineHeight}" ${font} ` +
+                `text-anchor="${at.anchor}" dominant-baseline="central" ` +
+                `fill="${fg}">${escapeXml(line)}</text>`
+            )
+            .join('');
       return (
         `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" ` +
         `fill="${pressed ? '#cfcfcf' : c.background || '#e8e8e8'}" stroke="#8f8f8f"/>` +
@@ -390,14 +427,32 @@ export function controlToSvg(c: UIControl): string {
       );
     }
     case 'text': {
-      // The string sits at the top, placed by HorizontalAlignment, over the BackgroundColor.
+      // The string is placed by HorizontalAlignment and the VerticalAlignment of a uilabel;
+      // the text of a uicontrol sits at the top. Over the BackgroundColor.
+      const background = c.background
+        ? `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c.background}"/>`
+        : '';
+      const math = c.data?.math;
+      if (math) {
+        const left =
+          c.hAlign === 'left' ? x : c.hAlign === 'right' ? x + w - math.width : cx - math.width / 2;
+        const baseline =
+          c.vAlign === 'center'
+            ? cy + (math.ascent - math.descent) / 2
+            : c.vAlign === 'bottom'
+            ? y + h - math.descent
+            : y + math.ascent;
+        return background + mathLayoutSvg(math, left, baseline, fg);
+      }
       const tx = c.hAlign === 'left' ? x + 2 : c.hAlign === 'right' ? x + w - 2 : cx;
       const anchor = c.hAlign === 'left' ? 'start' : c.hAlign === 'right' ? 'end' : 'middle';
       const lines = (c.text || c.items?.[0] || '').split('\n');
+      const block = lines.length * fs * 1.2;
+      const top =
+        c.vAlign === 'center' ? cy - block / 2 : c.vAlign === 'bottom' ? y + h - block : y;
       return (
-        (c.background
-          ? `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c.background}"/>`
-          : '') + lines.map((ln, k) => textAt(tx, y + fs * (0.95 + k * 1.2), anchor, ln)).join('')
+        background +
+        lines.map((ln, k) => textAt(tx, top + fs * (0.95 + k * 1.2), anchor, ln)).join('')
       );
     }
     case 'spinner': {
@@ -458,10 +513,13 @@ export function controlToSvg(c: UIControl): string {
       const rx = x + 1 + r;
       const dot =
         c.value >= c.max ? `<circle cx="${rx}" cy="${cy}" r="${r * 0.5}" fill="#333333"/>` : '';
+      const math = c.data?.math;
       return (
         `<circle cx="${rx}" cy="${cy}" r="${r}" fill="#ffffff" stroke="#666666"/>` +
         dot +
-        label(rx + r + 4, 'start', c.text)
+        (math
+          ? mathLayoutSvg(math, rx + r + 4, cy + (math.ascent - math.descent) / 2, fg)
+          : label(rx + r + 4, 'start', c.text))
       );
     }
     case 'slider': {
