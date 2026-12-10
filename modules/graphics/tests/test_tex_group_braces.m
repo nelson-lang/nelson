@@ -20,7 +20,9 @@ t4 = text(ax, 0.1, 0.9, '{a}', 'Units', 'pixels');
 t5 = text(ax, 0.1, 0.7, 'a', 'Units', 'pixels');
 drawnow();
 assert_isequal(t2.Extent(3), t1.Extent(3));
-assert_isequal(t4.Extent(3), t5.Extent(3));
+% a group is markup: the text is laid out with a margin of a tenth of an em on each side
+asserts.isapprox(t4.Extent(3), 9.83, 0, 0.05);
+asserts.isapprox(t5.Extent(3), 8, 0, 0.05);
 assert_istrue(t3.Extent(3) > t4.Extent(3));
 % the String keeps the braces
 assert_isequal(t2.String, '{x}^{2}+{a}');

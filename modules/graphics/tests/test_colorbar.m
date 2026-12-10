@@ -45,6 +45,28 @@ asserts.istrue(isstruct(s));
 asserts.istrue(isfield(s, 'Label'));
 close(f);
 %=============================================================================
+% the hidden Colorbar property of the axes holds its last colorbar
+[f, ax] = make_axes();
+asserts.istrue(isempty(ax.Colorbar));
+asserts.isfalse(ismember('Colorbar', properties(ax)));
+c = colorbar(ax);
+asserts.isequal(ax.Colorbar, c);
+asserts.istrue(isprop(ax, 'Colorbar'));
+asserts.isfalse(isempty(ax.Colorbar));
+delete(c);
+asserts.istrue(isempty(ax.Colorbar));
+c = colorbar(ax);
+colorbar(ax, 'off');
+asserts.istrue(isempty(ax.Colorbar));
+id = '';
+try
+  ax.Colorbar = [];
+catch ex
+  id = ex.identifier;
+end
+asserts.isfalse(isempty(id));
+close(f);
+%=============================================================================
 function [f, ax] = make_axes()
   f = figure('Visible', 'off');
   ax = axes('Parent', f);

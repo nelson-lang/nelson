@@ -58,7 +58,10 @@
 
     <p>See <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.text.properties">text properties</link> for the complete property list.</p>
     <p>The <b>Interpreter</b> property selects how the <b>String</b> is parsed: <b>&apos;tex&apos;</b> (default) renders a subset of TeX markup (the special characters below, plus <b>^{ }</b> superscripts and <b>_{ }</b> subscripts); <b>&apos;none&apos;</b> draws the text verbatim.</p>
-    <p>The <b>&apos;latex&apos;</b> value is accepted, but a full LaTeX math layout engine (<b>\frac</b>, <b>\sqrt</b>, <b>\int</b> with limits, matrices, and so on) is not yet implemented. It falls back to the <b>&apos;tex&apos;</b> pipeline after removing a surrounding pair of <b>$...$</b> math delimiters, so known symbols and super/subscripts are rendered while unsupported constructs appear as their source text. A full LaTeX interpreter is planned for a future release.</p>
+    <p>A string holding TeX markup (a backslash, a brace, <b>^</b> or <b>_</b>) is laid out run by run: the font goes to a whole pixel size, a space is half an em, binary operators (<b>\times</b>, <b>\pm</b>...) get a medium space around them and relations (<b>\leq</b>, <b>\in</b>, arrows...) a thick one, <b>\int</b> and <b>\ldots</b> a thin one, lowercase Greek letters are drawn in italics, and a subscript and a superscript of the same character are stacked. The text box has a margin of a tenth of an em on each side; a superscript makes it reach a little higher than its font (a little more for each level), a subscript a little less low.</p>
+    <p>The modifiers <b>\bf</b> (bold), <b>\it</b> and <b>\sl</b> (italic), <b>\rm</b> (normal), <b>\fontname{name}</b>, <b>\fontsize{points}</b>, <b>\color{name}</b> and <b>\color[rgb]{r g b}</b> apply to the rest of the string, or of the group in braces they are in. The color names are red, green, blue, yellow, magenta, cyan, black, white, gray, darkGreen, orange and lightBlue. <b>\{</b>, <b>\}</b>, <b>\_</b> and <b>\^</b> draw the character itself.</p>
+    <p>A string the interpreter cannot read (an unknown command, an unbalanced brace, a lone backslash) is drawn as it is.</p>
+    <p>With the <b>&apos;latex&apos;</b> interpreter the math between <b>$...$</b> (in a line) and <b>$$...$$</b> (displayed) is set with the rules of TeX in a serif font: italic letters (each with its own italic correction, where its superscript starts), upright digits, operators and function names (<b>\sin</b>, <b>\log</b>, <b>\lim</b>...), the spaces between operators and relations (their signs centered on the axis of the math, the height of a fraction bar; a fraction or a radical next to a letter gets a thin space, and an explicit space takes the place of the spacing after an operator), superscripts and subscripts (no room after them), <b>\frac</b> and <b>\over</b> (set at the size of their line; a stacked fraction keeps the rows of its numerator and denominator where a single one would be), <b>\sqrt</b> with an optional index, <b>\sum</b>, <b>\prod</b>, <b>\bigcup</b>, <b>\bigcap</b> and <b>\int</b> (limits above and below a displayed sum, beside a sum in a line and beside an integral), <b>\left</b> and <b>\right</b> delimiters (a parenthesis or a bracket of one of three sizes, picked from the height of its body, or running along a taller body), arrays (<b>\begin{array}{lcr} ... &amp; ... \\ ... \end{array}</b>, columns aligned left, centered or right) and <b>\matrix{... &amp; ... \cr ...}</b>, the accents <b>\hat</b>, <b>\bar</b>, <b>\vec</b>, <b>\tilde</b>, <b>\dot</b>..., the Greek letters and the usual symbols, the fonts <b>\mathbf</b>, <b>\mathrm</b>, <b>\mathit</b>, <b>\mathcal</b> (script letters, capitals and small letters, in a script face such as Segoe UI Symbol), <b>\mathsf</b>, <b>\mathtt</b>, and the spaces <b>\,</b>, <b>\:</b>, <b>\;</b>, <b>\!</b>, <b>\quad</b>. Text outside math is set in the same serif font, with <b>\textbf</b> and <b>\textit</b>. The box of the math has a margin of a tenth of an em on each side. With the <b>&apos;baseline&apos;</b> alignment, the bottom of the box is on the anchor. A string the interpreter cannot read (an unknown command such as <b>\mathbb</b>, an environment other than array such as <b>pmatrix</b>, a command outside math, an unbalanced dollar or brace) is drawn as it is. Legends and tick labels (TickLabelInterpreter 'latex') set their math the same way. Exported as SVG or PDF, the math stays vector: its glyphs are texts, its bars and signs filled shapes; in a PDF, Greek letters and math symbols use the Symbol font, and a character neither the text font nor the Symbol font has is drawn as the filled outline of its glyph, taken from a font installed on the system.</p>
     <p>lists of the supported special characters for the &apos;tex&apos; interpreter:</p>
     <p>Superscript: ^{ } &apos;text^{superscript}&apos;
     </p>
@@ -80,7 +83,7 @@
       </tr>
       <tr>
         <th>\sim</th>
-        <th>~</th>
+        <th>∼</th>
       </tr>
       <tr>
         <th>\angle</th>
@@ -96,7 +99,7 @@
       </tr>
       <tr>
         <th>\ast</th>
-        <th>*</th>
+        <th>∗</th>
       </tr>
       <tr>
         <th>\chi</th>
@@ -212,8 +215,7 @@
       </tr>
       <tr>
         <th>\rightarrow</th>
-        <th>-&gt;
-        </th>
+        <th>→</th>
       </tr>
       <tr>
         <th>\kappa</th>
@@ -241,7 +243,7 @@
       </tr>
       <tr>
         <th>\mu</th>
-        <th>µ</th>
+        <th>μ</th>
       </tr>
       <tr>
         <th>\Psi</th>
@@ -249,7 +251,7 @@
       </tr>
       <tr>
         <th>\circ</th>
-        <th>º</th>
+        <th>°</th>
       </tr>
       <tr>
         <th>\nu</th>
@@ -293,7 +295,7 @@
       </tr>
       <tr>
         <th>\ni</th>
-        <th>∍</th>
+        <th>∋</th>
       </tr>
       <tr>
         <th>\partial</th>
@@ -369,7 +371,7 @@
       </tr>
       <tr>
         <th>\oslash</th>
-        <th>∅</th>
+        <th>⊘</th>
       </tr>
       <tr>
         <th>\cap</th>
@@ -405,7 +407,7 @@
       </tr>
       <tr>
         <th>\o</th>
-        <th>ο</th>
+        <th>ø</th>
       </tr>
       <tr>
         <th>\rfloor</th>
@@ -425,7 +427,7 @@
       </tr>
       <tr>
         <th>\times</th>
-        <th>x</th>
+        <th>×</th>
       </tr>
       <tr>
         <th>\ldots</th>
@@ -441,7 +443,7 @@
       </tr>
       <tr>
         <th>\prime</th>
-        <th>´</th>
+        <th>′</th>
       </tr>
       <tr>
         <th>\wedge</th>
@@ -461,7 +463,7 @@
       </tr>
       <tr>
         <th>\rangle</th>
-        <th>〉</th>
+        <th>⟩</th>
       </tr>
       <tr>
         <th>\mid</th>
@@ -473,7 +475,7 @@
       </tr>
       <tr>
         <th>\langle</th>
-        <th>〈</th>
+        <th>⟨</th>
       </tr>
       <tr>
         <th>\copyright</th>

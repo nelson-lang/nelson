@@ -265,6 +265,8 @@ struct WebAxes3dLabel
     std::string align = "center";
     std::string baseline = "middle";
     double rotation = 0.0;
+    // set as math: the JSON of the block the scene draws in place of the text, else empty
+    std::string math;
 };
 //=============================================================================
 // The 3D decorations of a rotatable axes, captured in mapped data coordinates
@@ -411,6 +413,10 @@ public:
     void
     axes3dAddLabel(const std::wstring& text, double x, double y, double z,
         const std::vector<double>& color, double fontSize, double rotation,
+        const std::string& align, const std::string& baseline) override;
+    void
+    axes3dAddMathLabel(const std::string& mathJson, const std::wstring& text, double x, double y,
+        double z, const std::vector<double>& color, double fontSize, double rotation,
         const std::string& align, const std::string& baseline) override;
     bool
     axes3dAddMarkers(const std::vector<double>& xyz, const std::vector<double>& radii,
@@ -677,6 +683,8 @@ public:
     setClipBox(double x0, double y0, double width, double height) override;
     void
     clearClipBox() override;
+    void
+    beginTopLayer() override;
     void
     pushModelMatrix(const double* matrix16ColumnMajor) override;
     void

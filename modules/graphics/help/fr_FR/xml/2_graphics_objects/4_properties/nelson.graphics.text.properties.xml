@@ -95,7 +95,7 @@
       <tr>
         <td><b>FontName</b></td>
         <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
-        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: nom de police système ou 'FixedWidth'.</td>
+        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: nom de police système ou 'FixedWidth'. 'FixedWidth' dessine avec la police a chasse fixe du systeme (Consolas sous Windows), ou avec la police que nomme FixedWidthFontName de la racine quand elle est changee ; 'Courier' dessine avec Courier New ; les polices bitmap 'Fixedsys' et 'Terminal' dessinent avec la police par defaut.</td>
       </tr>
       <tr>
         <td><b>FontSize</b></td>
@@ -140,7 +140,7 @@
       <tr>
         <td><b>Interpreter</b></td>
         <td>'tex' (par defaut) : ^ et _ montent et descendent le caractere ou le {groupe} suivant, \nom donne un symbole, une accolade seule ne fait que grouper et n'est pas dessinee, \{ et \} dessinent une accolade. 'none' dessine le texte tel quel.</td>
-        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'tex', 'latex', 'none'. 'latex' se rabat actuellement sur le pipeline 'tex' (un moteur de mise en page LaTeX complet n'est pas encore implémenté).</td>
+        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'tex', 'latex', 'none'. 'latex' compose les mathematiques entre $...$ ou $$...$$ selon les regles de TeX ; une chaine qu'il ne sait pas lire est dessinee telle quelle.</td>
       </tr>
       <tr>
         <td><b>Interruptible</b></td>
@@ -215,7 +215,7 @@
       <tr>
         <td><b>Units</b></td>
         <td>recalcule la géométrie, les limites ou la disposition.</td>
-        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'pixels', 'normalized', 'inches', 'centimeters', 'points', 'characters', 'data'.</td>
+        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'pixels', 'normalized', 'inches', 'centimeters', 'points', 'characters', 'data'. Les unites autres que 'data' partent de la boite des axes telle qu'elle est dessinee: la boite Position, sauf si un rapport d'aspect fixe, une perspective ou un angle de vue manuel ecartent la boite de ses bords.</td>
       </tr>
       <tr>
         <td><b>UserData</b></td>
@@ -225,7 +225,7 @@
       <tr>
         <td><b>VerticalAlignment</b></td>
         <td>recalcule la géométrie, les limites ou la disposition.</td>
-        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'left', 'center', 'right'.</td>
+        <td>Type: chaine scalaire ou vecteur ligne de caracteres. Valeurs prises en charge: 'middle' (par defaut), 'top', 'cap', 'baseline', 'bottom'. Un texte simple pose sa ligne de base ('baseline') ou le haut de ses capitales ('cap') sur le point d'ancrage ; un texte balise ('tex' avec balisage, 'latex') est place par sa boite, 'baseline' comme 'bottom' et 'cap' comme 'top'.</td>
       </tr>
       <tr>
         <td><b>Visible</b></td>

@@ -569,6 +569,11 @@ public:
     clearClipBox()
     {
     }
+    // What is drawn after this call stays above everything drawn before, the texts too.
+    virtual void
+    beginTopLayer()
+    {
+    }
     //=============================================================================
     virtual void
     releaseDirectDraw()
@@ -599,6 +604,15 @@ public:
         const std::vector<double>& color, double fontSize, double rotation,
         const std::string& align, const std::string& baseline)
     {
+    }
+    // A label set as math: the scene draws the laid-out block (mathJson, as texBlockLayoutJson
+    // writes it), text drawn as is stands in for it elsewhere.
+    virtual void
+    axes3dAddMathLabel(const std::string& mathJson, const std::wstring& text, double x, double y,
+        double z, const std::vector<double>& color, double fontSize, double rotation,
+        const std::string& align, const std::string& baseline)
+    {
+        axes3dAddLabel(text, x, y, z, color, fontSize, rotation, align, baseline);
     }
     // Bake 3D scatter markers into rotatable geometry. xyz holds 3 coordinates per
     // marker (mapped space), radii one pixel radius per marker, rgba four

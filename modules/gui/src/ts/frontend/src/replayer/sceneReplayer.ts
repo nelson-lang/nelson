@@ -27,7 +27,7 @@ import {
   createFigureWebGlRendererForCanvas,
   type FigureWebGlRenderer,
 } from '../panels/figureWebGlRenderer';
-import type { DrawPrimitive, FigureWebGlMesh } from '../rpc/types';
+import type { DrawPrimitive, FigureWebGlMesh, UIMathLayout } from '../rpc/types';
 //=============================================================================
 // The highest scene version this replayer understands. A newer file falls back
 // to its baked raster image so a figure is never blank. Version 2 adds the
@@ -71,6 +71,7 @@ export interface SceneAxes3dLabel {
   bold?: boolean;
   italic?: boolean;
   rotation?: number; // degrees, counter-clockwise
+  math?: UIMathLayout; // a label set as math: drawn in place of `text`
 }
 export interface SceneAxes3dEntry {
   handle?: number;
@@ -82,6 +83,42 @@ export interface SceneAxes3dEntry {
   grid?: SceneAxes3dSegments;
   box?: SceneAxes3dSegments;
   labels?: SceneAxes3dLabel[];
+}
+//=============================================================================
+// A laid-out math block drawn around the origin, aligned as a canvas text would be: each run at
+// its x from the block left and its y up from the baseline, each rule as a filled quad.
+export function drawMathLayout(
+  c2d: CanvasRenderingContext2D,
+  m: UIMathLayout,
+  align: CanvasTextAlign,
+  baseline: CanvasTextBaseline
+): void {
+  const left =
+    align === 'center' ? -m.width / 2 : align === 'right' || align === 'end' ? -m.width : 0;
+  const base =
+    baseline === 'middle'
+      ? (m.ascent - m.descent) / 2
+      : baseline === 'top' || baseline === 'hanging'
+      ? m.ascent
+      : baseline === 'bottom' || baseline === 'ideographic'
+      ? -m.descent
+      : 0;
+  c2d.textBaseline = 'alphabetic';
+  for (const r of m.runs) {
+    const weight = `${r.italic ? 'italic ' : ''}${r.bold ? 'bold ' : ''}`;
+    c2d.font = `${weight}${r.size}px ${r.family}`;
+    c2d.textAlign = r.centered ? 'center' : 'left';
+    c2d.fillText(r.t, left + r.x, base - r.y);
+  }
+  for (const q of m.rules) {
+    c2d.beginPath();
+    for (let k = 0; k < 8; k += 2) {
+      if (k === 0) c2d.moveTo(left + q[k], base - q[k + 1]);
+      else c2d.lineTo(left + q[k], base - q[k + 1]);
+    }
+    c2d.closePath();
+    c2d.fill();
+  }
 }
 //=============================================================================
 export interface NelsonFigureScene {
@@ -503,6 +540,13 @@ export async function renderNelsonFigureScene(
       const p = toCanvas(full, vp, label.pos[0], label.pos[1], label.pos[2]);
       c2d.save();
       c2d.fillStyle = label.color ?? 'rgba(0,0,0,1)';
+      if (label.math) {
+        c2d.translate(p.x, p.y);
+        if (label.rotation) c2d.rotate((-label.rotation * Math.PI) / 180);
+        drawMathLayout(c2d, label.math, label.align ?? 'center', label.baseline ?? 'middle');
+        c2d.restore();
+        continue;
+      }
       const weight = `${label.italic ? 'italic ' : ''}${label.bold ? 'bold ' : ''}`;
       c2d.font = `${weight}${label.size ?? 11}px ${label.font ?? 'sans-serif'}`;
       c2d.textAlign = label.align ?? 'center';

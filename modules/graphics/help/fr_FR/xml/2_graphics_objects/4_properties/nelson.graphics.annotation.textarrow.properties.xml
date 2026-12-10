@@ -104,7 +104,7 @@
       </tr>
       <tr>
         <td><b>HorizontalAlignment</b></td>
-        <td>aligne horizontalement le texte de l&apos;annotation.</td>
+        <td>aligne horizontalement le texte de l&apos;annotation sur la queue. Tant qu&apos;elle n&apos;est pas fixee, elle suit la fleche pour que le texte s&apos;eloigne de la pointe : 'left' quand la queue est a moins de 60 degres a droite de la pointe, 'center' jusqu&apos;a 120 degres, 'right' au-dela.</td>
         <td>Type: mot-clé texte. Valeurs prises en charge: 'left', 'center' ou 'right'.</td>
       </tr>
       <tr>
@@ -169,7 +169,7 @@
       </tr>
       <tr>
         <td><b>TextColor</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>colore le texte. Tant qu&apos;elle n&apos;est pas fixee, elle suit Color.</td>
         <td>Type: color value. Valeurs prises en charge: 'red'/'r', 'green'/'g', 'blue'/'b', 'cyan'/'c', 'magenta'/'m', 'yellow'/'y', 'black'/'k', 'white'/'w', triplet RGB [r g b] avec valeurs dans [0,1], ou couleur hexadécimale '#RRGGBB'/'#RGB'.</td>
       </tr>
       <tr>
@@ -185,7 +185,7 @@
       <tr>
         <td><b>TextMargin</b></td>
         <td>change l&apos;espacement entre le texte textarrow et le contour de sa boîte.</td>
-        <td>Type: scalaire numérique fini non négatif. Valeurs prises en charge: valeur supérieure ou égale à 0 en pixels.</td>
+        <td>Type: scalaire numérique fini non négatif. Valeurs prises en charge: valeur superieure ou egale a 0 en points.</td>
       </tr>
       <tr>
         <td><b>TextRotation</b></td>
@@ -209,7 +209,7 @@
       </tr>
       <tr>
         <td><b>VerticalAlignment</b></td>
-        <td>aligne verticalement le texte de l&apos;annotation.</td>
+        <td>aligne verticalement le texte de l&apos;annotation sur la queue. Tant qu&apos;elle n&apos;est pas fixee, elle suit la fleche : 'middle' quand la queue est a moins de 30 degres de l&apos;horizontale de la pointe, 'bottom' quand elle est au-dessus, 'top' quand elle est en dessous.</td>
         <td>Type: mot-clé texte. Valeurs prises en charge: 'top', 'cap', 'middle', 'baseline' ou 'bottom'.</td>
       </tr>
       <tr>

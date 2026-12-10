@@ -270,6 +270,17 @@ RenderWeb::clearClipBox()
 }
 //=============================================================================
 void
+RenderWeb::beginTopLayer()
+{
+    // the page paints the texts over the shapes; the primitives after this mark are
+    // painted again, in order, over those texts
+    flush3d();
+    WebDrawPrimitive top;
+    top.kind = "topLayer";
+    m_prims.push_back(top);
+}
+//=============================================================================
+void
 RenderWeb::mapPoint(double x, double y, double z, double& a, double& b, double& c)
 {
     a = model[0] * x + model[4] * y + model[8] * z + model[12];
@@ -737,6 +748,18 @@ RenderWeb::axes3dAddLabel(const std::wstring& text, double x, double y, double z
     m_axes3d.back().labels.push_back(std::move(label));
 }
 //=============================================================================
+void
+RenderWeb::axes3dAddMathLabel(const std::string& mathJson, const std::wstring& text, double x,
+    double y, double z, const std::vector<double>& color, double fontSize, double rotation,
+    const std::string& align, const std::string& baseline)
+{
+    if (!m_axes3dCapture || m_axes3d.empty()) {
+        return;
+    }
+    axes3dAddLabel(text, x, y, z, color, fontSize, rotation, align, baseline);
+    m_axes3d.back().labels.back().math = mathJson;
+}
+//=============================================================================
 bool
 RenderWeb::axes3dAddMarkers(const std::vector<double>& xyz, const std::vector<double>& radii,
     const std::vector<double>& rgba)
@@ -1147,6 +1170,7 @@ RenderWeb::lineSeries(std::vector<double> xs, std::vector<double> ys, std::vecto
         // every point is already inside the box.
         bool prevFinite = false;
         double prevX = 0, prevY = 0, prevZ = 0;
+        const double eps = renderClipEpsilon(m_dataClip);
         for (size_t i = 0; i < n; i++) {
             double z = i < zs.size() ? zs[i] : 0.0;
             bool finite = std::isfinite(xs[i]) && std::isfinite(ys[i]) && std::isfinite(z);
@@ -1158,15 +1182,14 @@ RenderWeb::lineSeries(std::vector<double> xs, std::vector<double> ys, std::vecto
             if (prevFinite) {
                 double cx0, cy0, cz0, cx1, cy1, cz1;
                 if (renderClipSegment(m_dataClip, prevX, prevY, prevZ, xs[i], ys[i], z, cx0, cy0,
-                        cz0, cx1, cy1, cz1)) {
+                        cz0, cx1, cy1, cz1, eps)) {
                     if (runPoints == 0) {
                         appendPoint(cx0, cy0, cz0);
                     }
                     appendPoint(cx1, cy1, cz1);
                     // If the far endpoint lies outside the box the segment was
                     // cut there, so the current sub-polyline ends.
-                    if (!renderClipPointInside(
-                            m_dataClip, xs[i], ys[i], z, renderClipEpsilon(m_dataClip))) {
+                    if (!renderClipPointInside(m_dataClip, xs[i], ys[i], z, eps)) {
                         flushPolyline();
                     }
                 } else {

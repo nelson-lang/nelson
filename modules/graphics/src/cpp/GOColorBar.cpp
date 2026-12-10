@@ -50,10 +50,20 @@
 #include "GOVectorProperty.hpp"
 #include "StringHelpers.hpp"
 #include "TexToUnicode.hpp"
+#include "GOTexLayout.hpp"
+#include "LatexMathLayout.hpp"
 #include "UnitsConversionHelpers.hpp"
 #include "i18n.hpp"
 //=============================================================================
 namespace Nelson {
+//=============================================================================
+static TEXT_INTERPRETER_FORMAT
+textInterpreter(GraphicsObject* object, const wchar_t* name);
+static void
+putInterpretedText(RenderInterface& gc, double x, double y, const std::wstring& text,
+    TEXT_INTERPRETER_FORMAT format, const std::vector<double>& color,
+    RenderInterface::AlignmentFlag xalign, RenderInterface::AlignmentFlag yalign,
+    const FontSpec& font, double rotation);
 //=============================================================================
 static const std::vector<std::wstring> COLORBAR_LOCATION_DICT
     = { GO_PROPERTY_VALUE_EASTOUTSIDE_STR, GO_PROPERTY_VALUE_WESTOUTSIDE_STR,
@@ -734,6 +744,8 @@ GOColorBar::drawFrameAndTicks(RenderInterface& gc, const std::vector<double>& po
         * (isVertical() ? pos[3] : pos[2]);
     tickLen = std::max(2.0, tickLen);
     double textGap = 5.0;
+    const TEXT_INTERPRETER_FORMAT labelFormat
+        = textInterpreter(this, GO_TICK_LABEL_INTERPRETER_PROPERTY_NAME_STR);
     gc.color(color);
     gc.lineWidth(findScalarDoubleProperty(GO_LINE_WIDTH_PROPERTY_NAME_STR));
     if (stringCheck(GO_BOX_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR)) {
@@ -751,8 +763,7 @@ GOColorBar::drawFrameAndTicks(RenderInterface& gc, const std::vector<double>& po
         if (reverse) {
             t = 1.0 - t;
         }
-        std::wstring label = k < labels.size() ? labels[k] : L"";
-        label = texToUnicode(label);
+        const std::wstring label = k < labels.size() ? labels[k] : L"";
         if (isVertical()) {
             bool leftSide = rulerSide(loc, out) == L"left";
             double y = pos[1] + t * pos[3];
@@ -773,8 +784,9 @@ GOColorBar::drawFrameAndTicks(RenderInterface& gc, const std::vector<double>& po
             }
             double tx = leftSide ? edge - textGap - (drawOutward ? tickLen : 0.0)
                                  : edge + textGap + (drawOutward ? tickLen : 0.0);
-            gc.putText(tx, y, label, color, leftSide ? RenderInterface::Max : RenderInterface::Min,
-                RenderInterface::Mean, m_font, 0);
+            putInterpretedText(gc, tx, y, label, labelFormat, color,
+                leftSide ? RenderInterface::Max : RenderInterface::Min, RenderInterface::Mean,
+                m_font, 0);
         } else {
             bool topSide = rulerSide(loc, out) == L"top";
             double x = pos[0] + t * pos[2];
@@ -795,7 +807,7 @@ GOColorBar::drawFrameAndTicks(RenderInterface& gc, const std::vector<double>& po
             }
             double ty = topSide ? edge + textGap + (drawOutward ? tickLen : 0.0)
                                 : edge - textGap - (drawOutward ? tickLen : 0.0);
-            gc.putText(x, ty, label, color, RenderInterface::Mean,
+            putInterpretedText(gc, x, ty, label, labelFormat, color, RenderInterface::Mean,
                 topSide ? RenderInterface::Min : RenderInterface::Max, m_font, 0);
         }
     }
@@ -815,7 +827,7 @@ GOColorBar::drawLabel(RenderInterface& gc, const std::vector<double>& pos)
     if (txt.empty()) {
         return;
     }
-    txt = texToUnicode(txt);
+    const TEXT_INTERPRETER_FORMAT format = textInterpreter(label, GO_INTERPRETER_PROPERTY_NAME_STR);
     FontSpec labelFont;
     labelFont.family = label->findStringProperty(GO_FONT_NAME_PROPERTY_NAME_STR);
     labelFont.pointSizeF = label->findScalarDoubleProperty(GO_FONT_SIZE_PROPERTY_NAME_STR);
@@ -825,12 +837,12 @@ GOColorBar::drawLabel(RenderInterface& gc, const std::vector<double>& pos)
     if (isVertical()) {
         bool leftSide = rulerSide(loc, out) == L"left";
         double x = leftSide ? pos[0] - 27.4 : pos[0] + pos[2] + 27.4;
-        gc.putText(x, pos[1] + pos[3] / 2.0, txt, color, RenderInterface::Mean,
+        putInterpretedText(gc, x, pos[1] + pos[3] / 2.0, txt, format, color, RenderInterface::Mean,
             RenderInterface::Mean, labelFont, 90);
     } else {
         bool topSide = rulerSide(loc, out) == L"top";
         double y = topSide ? pos[1] + pos[3] + 34.0 : pos[1] - 34.0;
-        gc.putText(pos[0] + pos[2] / 2.0, y, txt, color, RenderInterface::Mean,
+        putInterpretedText(gc, pos[0] + pos[2] / 2.0, y, txt, format, color, RenderInterface::Mean,
             RenderInterface::Mean, labelFont, 0);
     }
 }
@@ -881,7 +893,7 @@ GOColorBar::drawTitle(RenderInterface& gc, const std::vector<double>& pos)
     if (txt.empty()) {
         return;
     }
-    txt = texToUnicode(txt);
+    const TEXT_INTERPRETER_FORMAT format = textInterpreter(title, GO_INTERPRETER_PROPERTY_NAME_STR);
     std::vector<double> anchor = title->findVectorDoubleProperty(GO_POSITION_PROPERTY_NAME_STR);
     if (anchor.size() < 2) {
         return;
@@ -896,8 +908,8 @@ GOColorBar::drawTitle(RenderInterface& gc, const std::vector<double>& pos)
         = title->stringCheck(GO_FONT_ANGLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ITALIC_STR);
     titleFont.antialias = true;
     std::vector<double> color = title->findVectorDoubleProperty(GO_COLOR_PROPERTY_NAME_STR);
-    gc.putText(pos[0] + anchor[0] / pointsPerPixel, pos[1] + anchor[1] / pointsPerPixel, txt, color,
-        RenderInterface::Mean, RenderInterface::Min, titleFont, 0);
+    putInterpretedText(gc, pos[0] + anchor[0] / pointsPerPixel, pos[1] + anchor[1] / pointsPerPixel,
+        txt, format, color, RenderInterface::Mean, RenderInterface::Min, titleFont, 0);
 }
 //=============================================================================
 void
@@ -907,10 +919,21 @@ GOColorBar::drawSelectionHighlight(RenderInterface& gc, const std::vector<double
         || stringCheck(GO_SELECTION_HIGHLIGHT_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR)) {
         return;
     }
-    gc.lineWidth(1.0);
-    gc.color(0.0, 0.4470, 0.7410);
-    double pad = 3.0;
-    gc.rect(pos[0] - pad, pos[1] - pad, pos[0] + pos[2] + pad, pos[1] + pos[3] + pad);
+    // a frame on its box with handles at the corners, drawn by the figure over everything
+    GOFigure* figure = getParentFigure();
+    if (figure == nullptr || pos.size() < 4) {
+        return;
+    }
+    GOSelectionMark mark;
+    mark.frame = true;
+    mark.x0 = pos[0];
+    mark.y0 = pos[1];
+    mark.x1 = pos[0] + pos[2];
+    mark.y1 = pos[1] + pos[3];
+    mark.width = 2.0;
+    mark.sides = false;
+    mark.handle = findGraphicsObjectHandle(this);
+    figure->selectionMarks().push_back(mark);
 }
 //=============================================================================
 void
@@ -942,6 +965,42 @@ isSameColorBarPosition(const std::vector<double>& a, const std::vector<double>& 
         }
     }
     return true;
+}
+//=============================================================================
+// The interpreter a text property of the object names; 'tex' when it has none.
+static TEXT_INTERPRETER_FORMAT
+textInterpreter(GraphicsObject* object, const wchar_t* name)
+{
+    auto* property = dynamic_cast<GOTextInterpreterProperty*>(object->findProperty(name, false));
+    return property ? property->getAsEnum() : TEXT_INTERPRETER_FORMAT::TEX_MARKUP;
+}
+//=============================================================================
+// A text drawn with its interpreter: 'latex' set as math when it reads on one line (as text
+// otherwise), 'tex' with its symbols and scripts, 'none' as it is.
+static void
+putInterpretedText(RenderInterface& gc, double x, double y, const std::wstring& text,
+    TEXT_INTERPRETER_FORMAT format, const std::vector<double>& color,
+    RenderInterface::AlignmentFlag xalign, RenderInterface::AlignmentFlag yalign,
+    const FontSpec& font, double rotation)
+{
+    if (format == TEXT_INTERPRETER_FORMAT::LATEX_MARKUP) {
+        TexBlockLayout layout;
+        if (!text.empty() && text.find(L'\n') == std::wstring::npos
+            && buildLatexBlockLayout(text, font, layout)) {
+            drawTexBlockLayout(gc, x, y, layout, color, xalign, yalign, rotation);
+            return;
+        }
+        gc.putText(x, y, latexToUnicode(text), color, xalign, yalign, font, rotation);
+        return;
+    }
+    if (format == TEXT_INTERPRETER_FORMAT::TEX_MARKUP && texUsesRunLayout(text)) {
+        // scripts raised and lowered, as a text object sets them
+        drawTexBlockLayout(
+            gc, x, y, buildTexBlockLayout(texToRuns(text), font), color, xalign, yalign, rotation);
+        return;
+    }
+    gc.putText(x, y, format == TEXT_INTERPRETER_FORMAT::TEX_MARKUP ? texToUnicode(text) : text,
+        color, xalign, yalign, font, rotation);
 }
 //=============================================================================
 } // namespace Nelson

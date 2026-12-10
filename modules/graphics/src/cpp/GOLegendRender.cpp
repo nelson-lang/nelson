@@ -18,19 +18,29 @@
 #include "GOScalarPositiveIntegerValueProperty.hpp"
 #include "GORestrictedStringColorProperty.hpp"
 #include "GOTexLayout.hpp"
+#include "LatexMathLayout.hpp"
 #include "RenderHelpers.hpp"
 #include "TexToUnicode.hpp"
 //=============================================================================
 namespace Nelson {
 //=============================================================================
 // Draws a legend title or entry string using the legend Interpreter. In 'tex' mode
-// a script such as x^2 is laid out as a raised run, like titles and axis labels.
+// a script such as x^2 is laid out as a raised run, like titles and axis labels; in 'latex'
+// mode a string the math layout reads is set by it, another one is drawn as it is.
 static void
 drawLegendLabel(RenderInterface& gc, double x, double y, const std::wstring& raw,
     const std::vector<double>& color, RenderInterface::AlignmentFlag xalign,
-    RenderInterface::AlignmentFlag yalign, const FontSpec& font, bool tex)
+    RenderInterface::AlignmentFlag yalign, const FontSpec& font, const std::wstring& interpreter)
 {
-    if (tex && texHasScript(raw) && raw.find(L'\n') == std::wstring::npos) {
+    const bool tex = interpreter == GO_PROPERTY_VALUE_TEX_STR;
+    if (interpreter == GO_PROPERTY_VALUE_LATEX_STR) {
+        TexBlockLayout layout;
+        if (buildLatexBlockLayout(raw, font, layout)) {
+            drawTexBlockLayout(gc, x, y, layout, color, xalign, yalign, 0.0);
+            return;
+        }
+    }
+    if (tex && texUsesRunLayout(raw)) {
         TexBlockLayout layout = buildTexBlockLayout(texToRuns(raw), font);
         drawTexBlockLayout(gc, x, y, layout, color, xalign, yalign, 0.0);
         return;
@@ -192,12 +202,11 @@ GOLegend::drawTitle(RenderInterface& gc, const std::vector<double>& pos, const L
         return;
     }
     std::wstring txt = title->findStringProperty(GO_STRING_PROPERTY_NAME_STR);
-    const bool tex
-        = title->findStringProperty(GO_INTERPRETER_PROPERTY_NAME_STR) == GO_PROPERTY_VALUE_TEX_STR;
+    const std::wstring interpreter = title->findStringProperty(GO_INTERPRETER_PROPERTY_NAME_STR);
     std::vector<double> color = title->findVectorDoubleProperty(GO_COLOR_PROPERTY_NAME_STR);
     // centred in the title band at the top of the box
     drawLegendLabel(gc, pos[0] + pos[2] / 2.0, pos[1] + pos[3] - m.titleBand / 2.0, txt, color,
-        RenderInterface::Mean, RenderInterface::Mean, titleFont(title), tex);
+        RenderInterface::Mean, RenderInterface::Mean, titleFont(title), interpreter);
     // a box separates the title band from the entries
     if (stringCheck(GO_BOX_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR)) {
         const double y = pos[1] + pos[3] - m.titleBand;
@@ -229,7 +238,6 @@ GOLegend::drawEntries(RenderInterface& gc, const std::vector<double>& pos, const
     if (findStringProperty(GO_DIRECTION_PROPERTY_NAME_STR) == GO_PROPERTY_VALUE_REVERSE_STR) {
         std::reverse(entries.begin(), entries.end());
     }
-    const double rowHeight = m.rowPitch;
     const int rows = m.rows;
     const double iconWidth = m.iconWidth;
     // rows start under the title band, column-major
@@ -239,7 +247,8 @@ GOLegend::drawEntries(RenderInterface& gc, const std::vector<double>& pos, const
         int col = (int)i / rows;
         int row = (int)i % rows;
         double baseX = pos[0] + m.padLeft + col * m.columnWidth;
-        double baseY = top - row * rowHeight - rowHeight / 2.0;
+        const double rowHeight = m.rowPitches[row];
+        double baseY = top - m.rowTops[row] - rowHeight / 2.0;
         GraphicsObject* plotObject = nullptr;
         if (entries[i].plotHandle >= HANDLE_OFFSET_OBJECT
             && !isDeletedGraphicsObject(entries[i].plotHandle)) {
@@ -304,10 +313,9 @@ GOLegend::drawEntries(RenderInterface& gc, const std::vector<double>& pos, const
                 }
             }
         }
-        const bool tex
-            = findStringProperty(GO_INTERPRETER_PROPERTY_NAME_STR) == GO_PROPERTY_VALUE_TEX_STR;
         drawLegendLabel(gc, baseX + iconWidth + m.iconTextGap, baseY, entries[i].label, textColor,
-            RenderInterface::Min, RenderInterface::Mean, m_font, tex);
+            RenderInterface::Min, RenderInterface::Mean, m_font,
+            findStringProperty(GO_INTERPRETER_PROPERTY_NAME_STR));
     }
 }
 //=============================================================================
@@ -324,11 +332,20 @@ GOLegend::paintMe(RenderInterface& gc)
     const LegendLayout m = layoutMetrics();
     drawTitle(gc, pos, m);
     drawEntries(gc, pos, m);
-    if (stringCheck(GO_SELECTED_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR)
+    // a selected legend: a frame on its box with handles at the corners, drawn by the figure
+    GOFigure* figure = getParentFigure();
+    if (figure != nullptr && stringCheck(GO_SELECTED_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR)
         && stringCheck(GO_SELECTION_HIGHLIGHT_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR)) {
-        gc.color(0.0, 0.4470, 0.7410);
-        gc.lineWidth(1.0);
-        gc.rect(pos[0] - 3.0, pos[1] - 3.0, pos[0] + pos[2] + 3.0, pos[1] + pos[3] + 3.0);
+        GOSelectionMark mark;
+        mark.frame = true;
+        mark.x0 = pos[0];
+        mark.y0 = pos[1];
+        mark.x1 = pos[0] + pos[2];
+        mark.y1 = pos[1] + pos[3];
+        mark.width = 2.0;
+        mark.sides = false;
+        mark.handle = findGraphicsObjectHandle(this);
+        figure->selectionMarks().push_back(mark);
     }
     gc.releaseDirectDraw();
 }
@@ -372,7 +389,13 @@ GOLegend::hitTestEntry(
     const double columnWidth = m.columnWidth;
     double y0 = pos[1] + pos[3] - m.titleBand - m.padTop;
     int col = (int)std::floor((x - (pos[0] + m.padLeft)) / columnWidth);
-    int row = (int)std::floor((y0 - y) / rowHeight);
+    int row = -1;
+    for (int r = 0; r < rows && r < (int)m.rowTops.size(); ++r) {
+        if (y0 - y >= m.rowTops[r] && y0 - y < m.rowTops[r] + m.rowPitches[r]) {
+            row = r;
+            break;
+        }
+    }
     if (col < 0) {
         col = 0;
     }

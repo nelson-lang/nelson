@@ -272,6 +272,33 @@ namespace {
         return font;
     }
     //=============================================================================
+    // The alignment of the text of a text arrow from the direction of its tail seen from
+    // its head, in pixels: twelve sectors of 30 degrees, as the reference chooses it.
+    void
+    textArrowAlignment(double dx, double dy, std::wstring& horizontal, std::wstring& vertical)
+    {
+        const double angle = std::abs(std::atan2(dy, dx)) * 180.0 / M_PI;
+        if (angle < 60.0) {
+            horizontal = GO_PROPERTY_VALUE_LEFT_STR;
+        } else if (angle <= 120.0) {
+            horizontal = GO_PROPERTY_VALUE_CENTER_STR;
+        } else {
+            horizontal = GO_PROPERTY_VALUE_RIGHT_STR;
+        }
+        if (angle < 30.0 || angle > 150.0) {
+            vertical = GO_PROPERTY_VALUE_MIDDLE_STR;
+        } else {
+            vertical = dy > 0 ? GO_PROPERTY_VALUE_BOTTOM_STR : GO_PROPERTY_VALUE_TOP_STR;
+        }
+    }
+    //=============================================================================
+    // TextMargin is in points.
+    double
+    textArrowMargin(GraphicsObject* object)
+    {
+        return object->findScalarDoubleProperty(GO_TEXT_MARGIN_PROPERTY_NAME_STR) * 96.0 / 72.0;
+    }
+    //=============================================================================
     RenderInterface::AlignmentFlag
     horizontalFlag(const std::wstring& value)
     {
@@ -282,18 +309,6 @@ namespace {
             return RenderInterface::Max;
         }
         return RenderInterface::Min;
-    }
-    //=============================================================================
-    RenderInterface::AlignmentFlag
-    verticalFlag(const std::wstring& value)
-    {
-        if (value == GO_PROPERTY_VALUE_MIDDLE_STR || value == L"cap" || value == L"baseline") {
-            return RenderInterface::Mean;
-        }
-        if (value == GO_PROPERTY_VALUE_BOTTOM_STR) {
-            return RenderInterface::Min;
-        }
-        return RenderInterface::Max;
     }
     //=============================================================================
     void
@@ -768,10 +783,106 @@ GOAnnotation::syncLinePosition()
 }
 //=============================================================================
 void
+GOAnnotation::trackTextArrowModes()
+{
+    if (m_kind != GOAnnotationKind::TextArrow) {
+        return;
+    }
+    if (hasChanged(GO_HORIZONTAL_ALIGNMENT_PROPERTY_NAME_STR)) {
+        m_horizontalAlignmentAuto = false;
+        clearChanged(GO_HORIZONTAL_ALIGNMENT_PROPERTY_NAME_STR);
+    }
+    if (hasChanged(GO_VERTICAL_ALIGNMENT_PROPERTY_NAME_STR)) {
+        m_verticalAlignmentAuto = false;
+        clearChanged(GO_VERTICAL_ALIGNMENT_PROPERTY_NAME_STR);
+    }
+    if (hasChanged(GO_TEXT_COLOR_PROPERTY_NAME_STR)) {
+        m_textColorAuto = false;
+        clearChanged(GO_TEXT_COLOR_PROPERTY_NAME_STR);
+    }
+    if (m_textColorAuto && hasChanged(GO_COLOR_PROPERTY_NAME_STR)) {
+        std::vector<double> color = findVectorDoubleProperty(GO_COLOR_PROPERTY_NAME_STR);
+        if (color.size() == 3) {
+            setThreeVectorDefault(GO_TEXT_COLOR_PROPERTY_NAME_STR, color[0], color[1], color[2]);
+            clearChanged(GO_TEXT_COLOR_PROPERTY_NAME_STR);
+        }
+    }
+}
+//=============================================================================
+void
+GOAnnotation::copyTextArrowModes(const GOAnnotation& source)
+{
+    m_horizontalAlignmentAuto = source.m_horizontalAlignmentAuto;
+    m_verticalAlignmentAuto = source.m_verticalAlignmentAuto;
+    m_textColorAuto = source.m_textColorAuto;
+}
+//=============================================================================
+void
 GOAnnotation::updateState()
 {
     updateUnits();
     syncLinePosition();
+    trackTextArrowModes();
+    // a figure that is not drawn still reports the alignments its text arrows take
+    if (m_kind == GOAnnotationKind::TextArrow) {
+        GOFigure* figure = getParentFigure();
+        if (figure && figure->getLayoutWidth() > 0 && figure->getLayoutHeight() > 0) {
+            textArrowBox(figure->getLayoutWidth(), figure->getLayoutHeight());
+        }
+    }
+}
+//=============================================================================
+std::vector<double>
+GOAnnotation::textArrowBox(double width, double height)
+{
+    if (m_kind != GOAnnotationKind::TextArrow) {
+        return {};
+    }
+    return textArrowBoxAt(positionOnSurface(this, findStringProperty(GO_UNITS_PROPERTY_NAME_STR),
+        findVectorDoubleProperty(GO_POSITION_PROPERTY_NAME_STR), 1.0, width, height));
+}
+//=============================================================================
+// The text sits at the tail, on the side away from the head: its edge or its middle on
+// the tail, the margin around it. The alignments the user did not set follow the arrow.
+std::vector<double>
+GOAnnotation::textArrowBoxAt(const std::vector<double>& pos)
+{
+    std::wstring horizontal;
+    std::wstring vertical;
+    textArrowAlignment(-pos[2], -pos[3], horizontal, vertical);
+    // values given by the arrow, not by the user: they leave the modes automatic
+    if (m_horizontalAlignmentAuto) {
+        setRestrictedStringDefault(GO_HORIZONTAL_ALIGNMENT_PROPERTY_NAME_STR, horizontal);
+        clearChanged(GO_HORIZONTAL_ALIGNMENT_PROPERTY_NAME_STR);
+    }
+    if (m_verticalAlignmentAuto) {
+        setRestrictedStringDefault(GO_VERTICAL_ALIGNMENT_PROPERTY_NAME_STR, vertical);
+        clearChanged(GO_VERTICAL_ALIGNMENT_PROPERTY_NAME_STR);
+    }
+    std::wstring text = textFromProperty(this);
+    if (text.empty()) {
+        return {};
+    }
+    int textWidth = 0;
+    int textHeight = 0;
+    measureTextLines(
+        splitTextLines(text), annotationFont(this, getParentFigure()), textWidth, textHeight);
+    horizontal = findStringProperty(GO_HORIZONTAL_ALIGNMENT_PROPERTY_NAME_STR);
+    vertical = findStringProperty(GO_VERTICAL_ALIGNMENT_PROPERTY_NAME_STR);
+    double left = pos[0];
+    if (horizontal == GO_PROPERTY_VALUE_CENTER_STR) {
+        left -= textWidth / 2.0;
+    } else if (horizontal == GO_PROPERTY_VALUE_RIGHT_STR) {
+        left -= textWidth;
+    }
+    double bottom = pos[1];
+    if (vertical == GO_PROPERTY_VALUE_MIDDLE_STR || vertical == L"cap" || vertical == L"baseline") {
+        bottom -= textHeight / 2.0;
+    } else if (vertical == GO_PROPERTY_VALUE_TOP_STR) {
+        bottom -= textHeight;
+    }
+    const double margin = textArrowMargin(this);
+    return { left - margin, bottom - margin, textWidth + margin * 2, textHeight + margin * 2 };
 }
 //=============================================================================
 std::vector<double>
@@ -834,22 +945,14 @@ GOAnnotation::paintLineLike(RenderInterface& gc)
     if (m_kind != GOAnnotationKind::TextArrow) {
         return;
     }
-    std::wstring text = textFromProperty(this);
-    if (text.empty()) {
+    std::vector<double> box = textArrowBoxAt(pos);
+    if (box.empty()) {
         return;
     }
-    FontSpec font = annotationFont(this, getParentFigure());
-    int textWidth = 0;
-    int textHeight = 0;
-    int textXOffset = 0;
-    int textYOffset = 0;
-    gc.measureText(text, font, RenderInterface::Min, RenderInterface::Max, textWidth, textHeight,
-        textXOffset, textYOffset);
-    double margin = findScalarDoubleProperty(GO_TEXT_MARGIN_PROPERTY_NAME_STR);
-    double boxX = x1;
-    double boxY = y1 - textHeight - margin * 2;
-    double boxW = textWidth + margin * 2;
-    double boxH = textHeight + margin * 2;
+    const double boxX = box[0];
+    const double boxY = box[1];
+    const double boxW = box[2];
+    const double boxH = box[3];
     std::vector<double> background
         = findVectorDoubleProperty(GO_TEXT_BACKGROUND_COLOR_PROPERTY_NAME_STR);
     std::vector<double> edge = findVectorDoubleProperty(GO_TEXT_EDGE_COLOR_PROPERTY_NAME_STR);
@@ -861,11 +964,24 @@ GOAnnotation::paintLineLike(RenderInterface& gc)
         drawPolygon(gc, rectanglePoints(boxX, boxY, boxW, boxH, 0, true), {}, edge,
             findScalarDoubleProperty(GO_TEXT_LINE_WIDTH_PROPERTY_NAME_STR), L"-");
     }
-    gc.putText(boxX + margin, boxY + boxH - margin, text,
-        findVectorDoubleProperty(GO_TEXT_COLOR_PROPERTY_NAME_STR),
-        horizontalFlag(findStringProperty(GO_HORIZONTAL_ALIGNMENT_PROPERTY_NAME_STR)),
-        verticalFlag(findStringProperty(GO_VERTICAL_ALIGNMENT_PROPERTY_NAME_STR)), font,
-        findScalarDoubleProperty(GO_TEXT_ROTATION_PROPERTY_NAME_STR));
+    // each line hangs from the top of the box, aligned as the text
+    const double margin = textArrowMargin(this);
+    const std::wstring horizontal = findStringProperty(GO_HORIZONTAL_ALIGNMENT_PROPERTY_NAME_STR);
+    double textX = boxX + margin;
+    if (horizontal == GO_PROPERTY_VALUE_CENTER_STR) {
+        textX = boxX + boxW / 2.0;
+    } else if (horizontal == GO_PROPERTY_VALUE_RIGHT_STR) {
+        textX = boxX + boxW - margin;
+    }
+    FontSpec font = annotationFont(this, getParentFigure());
+    const int lineHeight = goFontLineHeight(font);
+    const std::vector<std::wstring> lines = splitTextLines(textFromProperty(this));
+    const std::vector<double> textColor = findVectorDoubleProperty(GO_TEXT_COLOR_PROPERTY_NAME_STR);
+    const double rotation = findScalarDoubleProperty(GO_TEXT_ROTATION_PROPERTY_NAME_STR);
+    for (size_t k = 0; k < lines.size(); ++k) {
+        gc.putText(textX, boxY + boxH - margin - static_cast<double>(k) * lineHeight, lines[k],
+            textColor, horizontalFlag(horizontal), RenderInterface::Max, font, rotation);
+    }
 }
 //=============================================================================
 void
