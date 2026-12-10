@@ -32,8 +32,81 @@
 #include "Decomplexify.hpp"
 #include <complex>
 #include <limits>
+#include <type_traits>
 //=============================================================================
 namespace Nelson {
+//=============================================================================
+// Products with a small result, computed as inner products accumulated in double.
+// - single data, small result and long inner dimension: the single xgemm accumulates in single,
+//   the product of two columns of 1e7 values near 1000 was off by 4%, and 4e-3 for a 4 x 1e6
+//   matrix by a column. Every element of C is now rounded once to single.
+// - double data, 1 x k by k x 1: the BLAS xgemm reduced to one element was 40 times slower than
+//   a threaded inner product (58 ms for k = 1e7).
+constexpr size_t singleSmallProductMaxElements = 64;
+constexpr size_t singleSmallProductMinInner = 1024;
+//=============================================================================
+template <class T>
+static bool
+useSmallProduct(size_t m, size_t k, size_t n)
+{
+    if (m < 1 || n < 1) {
+        return false;
+    }
+    if (std::is_same<T, single>::value) {
+        return m * n == 1
+            || (m * n <= singleSmallProductMaxElements && k >= singleSmallProductMinInner);
+    }
+    if (std::is_same<T, double>::value) {
+        return m * n == 1;
+    }
+    return false;
+}
+//=============================================================================
+template <class R>
+static R
+innerProduct(const R* a, indexType strideA, const R* b, indexType k)
+{
+    double sum = 0.;
+#if WITH_OPENMP
+#pragma omp parallel for reduction(+ : sum) if (k > OMP_DEFAULT_THRESHOLD)
+#endif
+    for (ompIndexType i = 0; i < (ompIndexType)k; ++i) {
+        sum += (double)a[i * strideA] * (double)b[i];
+    }
+    return (R)sum;
+}
+//=============================================================================
+template <class R>
+static std::complex<R>
+innerProduct(const std::complex<R>* a, indexType strideA, const std::complex<R>* b, indexType k)
+{
+    double re = 0.;
+    double im = 0.;
+#if WITH_OPENMP
+#pragma omp parallel for reduction(+ : re, im) if (k > OMP_DEFAULT_THRESHOLD)
+#endif
+    for (ompIndexType i = 0; i < (ompIndexType)k; ++i) {
+        const double ar = (double)a[i * strideA].real();
+        const double ai = (double)a[i * strideA].imag();
+        const double br = (double)b[i].real();
+        const double bi = (double)b[i].imag();
+        re += ar * br - ai * bi;
+        im += ar * bi + ai * br;
+    }
+    return std::complex<R>((R)re, (R)im);
+}
+//=============================================================================
+// C(m x n) = A(m x k) * B(k x n), column-major, with the products accumulated in double
+template <class V>
+static void
+smallProduct(const V* A, indexType m, indexType k, const V* B, indexType n, V* C)
+{
+    for (indexType j = 0; j < n; ++j) {
+        for (indexType i = 0; i < m; ++i) {
+            C[i + j * m] = innerProduct(A + i, m, B + j * k, k);
+        }
+    }
+}
 //=============================================================================
 // Dense matrix product through the threaded BLAS xgemm (defined at the end of
 // this file); C(m x n) = A(m x k) * B(k x n), column-major, no transpose.
@@ -367,7 +440,10 @@ real_mtimes(NelsonType currentClass, const ArrayOf& A, const ArrayOf& B)
         }
 #endif
     } else {
-        if (useBlasGemm(mA, nA, nB)) {
+        if (std::is_floating_point<T>::value && useSmallProduct<T>(mA, nA, nB)) {
+            smallProduct<T>((const T*)_A.dataPointer(), (indexType)mA, (indexType)nA,
+                (const T*)_B.dataPointer(), (indexType)nB, ptrC);
+        } else if (useBlasGemm(mA, nA, nB)) {
             blasGemm((int)mA, (int)nB, (int)nA, (const T*)_A.dataPointer(),
                 (const T*)_B.dataPointer(), ptrC);
         } else {
@@ -539,7 +615,9 @@ complex_mtimes(NelsonType currentClass, const ArrayOf& A, const ArrayOf& B)
     } else {
         std::complex<T>* Az = TypeTraits::asComplex<T>((T*)AA.dataPointer());
         std::complex<T>* Bz = TypeTraits::asComplex<T>((T*)BB.dataPointer());
-        if (useBlasGemm(mA, nA, nB)) {
+        if (std::is_floating_point<T>::value && useSmallProduct<T>(mA, nA, nB)) {
+            smallProduct<std::complex<T>>(Az, (indexType)mA, (indexType)nA, Bz, (indexType)nB, Cz);
+        } else if (useBlasGemm(mA, nA, nB)) {
             blasGemm((int)mA, (int)nB, (int)nA, Az, Bz, Cz);
         } else {
             eigenMatrixProduct<std::complex<T>>(Az, mA, nA, Bz, nB, Cz);
