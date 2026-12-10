@@ -33,6 +33,7 @@
     <p>
       <b>F = getframe(fig)</b> captures the entire figure window specified by fig, including the axes title, labels, and tick marks. However, the captured frame does not include the figure’s menu or toolbars.</p>
     <p>A figure that shows axes or a chart (plots, stackedplot, piechart, donutchart, scatterhistogram, bubblecloud, parallelplot, heatmap...) and no UI component is captured at the resolution of the screen: its size in pixels is Position times DevicePixelRatio. Any other figure is captured at its Position size.</p>
+    <p>The frame is the window as it shows: the selection handles of selected objects are in it, unlike in <b>print</b>.</p>
   </description>
   <used_function />
   <bibliography />

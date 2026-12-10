@@ -21,6 +21,7 @@
     <b>clipboard.image</b> au navigateur. Cet accès exige un contexte sécurisé et peut
     demander une permission ou un geste utilisateur. Si la demande automatique est refusée, une
     action visible <b>Copy image</b> permet de recommencer l&apos;opération.</p>
+    <p>Dans une fenetre de figure, <b>Copier la figure</b> du menu <b>Autres actions de la figure</b> copie la meme image, sur le bureau et en WebAssembly.</p>
   </description>
   <used_function />
   <bibliography />

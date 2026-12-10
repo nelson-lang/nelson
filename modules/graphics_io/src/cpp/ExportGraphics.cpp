@@ -303,6 +303,7 @@ ExportGraphicsAtScale(
     if (!std::isfinite(exportScale) || exportScale <= 0 || exportScale > maxExportScale) {
         return false;
     }
+    const GOFigureHardcopyScope hardcopy(figure);
     const int layoutWidth = figure->getLayoutWidth();
     const int layoutHeight = figure->getLayoutHeight();
     // A size a whole number of pixels stays that number despite float noise in the product.

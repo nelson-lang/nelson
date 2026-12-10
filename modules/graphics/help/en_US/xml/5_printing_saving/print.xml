@@ -45,6 +45,7 @@
       <tr><td>-dpdf</td><td>Portable Document Format</td><td>.pdf</td></tr>
     </table>
     <p><b>Background:</b> as with <b>saveas</b>, while the figure <b>InvertHardcopy</b> property is <b>'on'</b> (the default), the exported background is white whatever the on-screen figure <b>Color</b>.</p>
+    <p>The marks of the window (selection handles, the rectangles of <b>rbbox</b> and <b>dragrect</b>, the bands of the zoom and brush modes) are not part of the figure: <b>print</b>, <b>saveas</b>, <b>exportgraphics</b> and <b>copygraphics</b> leave them out.</p>
   </description>
   <used_function />
   <bibliography />

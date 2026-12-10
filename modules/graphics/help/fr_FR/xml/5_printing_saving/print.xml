@@ -45,6 +45,7 @@
       <tr><td>-dpdf</td><td>Portable Document Format</td><td>.pdf</td></tr>
     </table>
     <p><b>Arrière-plan :</b> comme pour <b>saveas</b>, tant que la propriété <b>InvertHardcopy</b> de la figure vaut <b>'on'</b> (valeur par défaut), l'arrière-plan exporte est blanc quelle que soit la couleur <b>Color</b> de la figure à l'écran.</p>
+    <p>Les marques de la fenetre (poignees de selection, rectangles de <b>rbbox</b> et <b>dragrect</b>, bandes des modes zoom et brossage) ne font pas partie de la figure : <b>print</b>, <b>saveas</b>, <b>exportgraphics</b> et <b>copygraphics</b> les omettent.</p>
   </description>
   <used_function />
   <bibliography />

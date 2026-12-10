@@ -15,6 +15,16 @@ export async function copyPngDataUrl(dataUrl: string): Promise<void> {
   await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
 }
 //=============================================================================
+// Puts a PNG still to come in the clipboard: the item is written at once, inside the
+// click that asked for it, and takes the image when it arrives.
+export async function copyPngLater(png: Promise<Uint8Array<ArrayBuffer>>): Promise<void> {
+  if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined') {
+    throw new Error('Image clipboard API unavailable');
+  }
+  const blob = png.then((bytes) => new Blob([bytes], { type: 'image/png' }));
+  await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+}
+//=============================================================================
 export function offerClipboardRetry(dataUrl: string): HTMLButtonElement {
   document.getElementById('nelson-copy-image-retry')?.remove();
   const button = document.createElement('button');

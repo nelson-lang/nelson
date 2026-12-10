@@ -21,6 +21,7 @@
     <b>clipboard.image</b> to the browser. Browser clipboard access requires a secure context and
     may require permission or a user gesture. When the automatic request is rejected, a visible
     <b>Copy image</b> action is displayed so the operation can be retried.</p>
+    <p>In a figure window, <b>Copy figure</b> in the <b>More figure actions</b> menu copies the same picture, on the desktop and in WebAssembly.</p>
   </description>
   <used_function />
   <bibliography />

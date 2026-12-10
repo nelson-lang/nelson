@@ -34,6 +34,7 @@
     <p>
       <b>F = getframe(fig)</b> capture la fenêtre de figure entière spécifiée par fig, y compris le titre des axes, les étiquettes et les graduations. Cependant, l&apos;image capturée n&apos;inclut pas le menu ou les barres d&apos;outils de la figure.</p>
     <p>Une figure qui montre des axes ou un graphique (traces, stackedplot, piechart, donutchart, scatterhistogram, bubblecloud, parallelplot, heatmap...) et aucun composant d&apos;interface est capturee a la resolution de l&apos;ecran: sa taille en pixels est Position fois DevicePixelRatio. Toute autre figure est capturee a la taille de Position.</p>
+    <p>L'image est la fenetre telle qu'elle s'affiche : les poignees de selection des objets selectionnes y figurent, contrairement a <b>print</b>.</p>
   </description>
   <used_function />
   <bibliography />
