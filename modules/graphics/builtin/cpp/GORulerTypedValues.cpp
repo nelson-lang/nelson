@@ -38,6 +38,8 @@ namespace {
         bool limits = false;
         // a length along the axis (a bin width), not a position
         bool width = false;
+        // the ticks of the axis, which a year spacing shows in their own label format
+        bool ticks = false;
     };
     // A data value given with its type is read back as given (its own categories and
     // format) for as long as the numbers stored from it stay the same.
@@ -168,6 +170,7 @@ rulerTypingOf(GraphicsObject* fp, const std::wstring& propname, RulerTyping& typ
         typing.axis = axis;
         typing.axisName = propname.substr(0, 1);
         typing.limits = true;
+        typing.ticks = isAxisProperty(propname, L"Tick");
     } else if (auto* ruler = dynamic_cast<GORuler*>(fp)) {
         if (propname != GO_LIMITS_PROPERTY_NAME_STR
             && propname != GO_TICK_VALUES_PROPERTY_NAME_STR) {
@@ -176,6 +179,7 @@ rulerTypingOf(GraphicsObject* fp, const std::wstring& propname, RulerTyping& typ
         typing.axis = dynamic_cast<GOAxis*>(findGraphicsObject(ruler->getAxisHandle(), false));
         typing.axisName = axisLetter(ruler->getAxisKind());
         typing.limits = true;
+        typing.ticks = propname == GO_TICK_VALUES_PROPERTY_NAME_STR;
     } else if (fp->isType(GO_PROPERTY_VALUE_HISTOGRAM_STR)) {
         // the bins of a histogram lie along the axis of its orientation
         typing.width = propname == GO_BIN_WIDTH_PROPERTY_NAME_STR;
@@ -189,6 +193,16 @@ rulerTypingOf(GraphicsObject* fp, const std::wstring& propname, RulerTyping& typ
         typing.axis = fp->getParentAxis();
         typing.axisName
             = fp->stringCheck(GO_ORIENTATION_PROPERTY_NAME_STR, L"horizontal") ? L"Y" : L"X";
+    } else if (fp->isType(GO_PROPERTY_VALUE_DATATIP_STR)) {
+        // a data tip sits at a point of its series, in the units of its axes
+        if (propname != GO_X_PROPERTY_NAME_STR && propname != GO_Y_PROPERTY_NAME_STR
+            && propname != GO_Z_PROPERTY_NAME_STR) {
+            return false;
+        }
+        GraphicsObject* owner
+            = findGraphicsObject(fp->findGoProperty(GO_PARENT_PROPERTY_NAME_STR), false);
+        typing.axis = owner != nullptr ? owner->getParentAxis() : nullptr;
+        typing.axisName = propname;
     } else if (fp->isType(GO_PROPERTY_VALUE_STACKED_LINE_CHART_STR)) {
         // the panels of a stacked plot share the x-axis of the chart
         if (propname != GO_X_LIMITS_PROPERTY_NAME_STR && propname != GO_X_DATA_PROPERTY_NAME_STR) {
@@ -256,6 +270,7 @@ convertedRulerValue(
     inputs << ArrayOf::characterArray(typing.axisName);
     inputs << ArrayOf::characterArray(typing.width ? typing.kind + L"Width" : typing.kind);
     inputs << ArrayOf::logicalScalar(typing.limits);
+    inputs << ArrayOf::logicalScalar(typing.ticks);
     ArrayOfVector result = funcDef->evaluateFunction(eval, inputs, 1);
     return result.empty() ? value : result[0];
 }
@@ -300,8 +315,9 @@ rememberValue(const std::pair<int64, std::wstring>& key, const GivenValue& entry
     sweepSize = std::max<size_t>(256, 2 * givenValues.size());
 }
 //=============================================================================
-// What a converted value depends on: the kind of the ruler, and the unit and format
-// of a duration ruler or the categories of a categorical one.
+// What a converted value depends on: the kind of the ruler, the unit and format of a
+// duration ruler, the data and tick label formats of the limits and ticks of a datetime
+// ruler, or the categories of a categorical one.
 static std::wstring
 conversionSignature(const RulerTyping& typing)
 {
@@ -309,6 +325,15 @@ conversionSignature(const RulerTyping& typing)
     if (typing.kind == L"duration") {
         signature += L"|" + typing.axis->findStringProperty(typing.axisName + L"AxisDurationUnit");
         signature += L"|" + typing.axis->findStringProperty(typing.axisName + L"TickLabelFormat");
+    } else if (typing.kind == L"datetime") {
+        signature
+            += L"|" + typing.axis->findStringProperty(typing.axisName + L"AxisDatetimeFormat");
+    }
+    if (typing.kind == L"datetime" && typing.limits) {
+        signature += typing.ticks ? L"|ticks" : L"|limits";
+        signature += L"|" + typing.axis->findStringProperty(typing.axisName + L"TickLabelFormat");
+        signature += L"|"
+            + typing.axis->findStringProperty(typing.axisName + L"TickLabelAutoFormat_Hidden");
     } else if (typing.kind == L"categorical") {
         auto* ticks = dynamic_cast<GOCategoricalVectorProperty*>(
             typing.axis->findProperty(typing.axisName + L"Tick", false));

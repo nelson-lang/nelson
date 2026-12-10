@@ -46,6 +46,22 @@ GOAxis::setupOrthographicProjection(RenderInterface& gc, const std::vector<doubl
         // the box as the fitted bounds above do, so a manual angle equal to it leaves the view
         // untouched (zoom == 1).
         double autoAngle = fittingCameraViewAngle();
+        // a top view is seen from its camera as it stands: the angle that frames the fitted
+        // bounds from there, which an automatic angle only stretches to fill the axes
+        if (renderedAs2D()) {
+            const std::vector<double> position
+                = findVectorDoubleProperty(GO_CAMERA_POSITION_PROPERTY_NAME_STR);
+            const std::vector<double> target
+                = findVectorDoubleProperty(GO_CAMERA_TARGET_PROPERTY_NAME_STR);
+            if (position.size() >= 3 && target.size() >= 3 && scale.size() >= 3) {
+                const double distance = std::sqrt(std::pow((position[0] - target[0]) * scale[0], 2)
+                    + std::pow((position[1] - target[1]) * scale[1], 2)
+                    + std::pow((position[2] - target[2]) * scale[2], 2));
+                if (distance > 0 && ymax > ymin) {
+                    autoAngle = 2.0 * std::atan(0.5 * (ymax - ymin) / distance) * 180.0 / M_PI;
+                }
+            }
+        }
         if (std::isfinite(manualAngle) && manualAngle > 0 && manualAngle < 180
             && std::isfinite(autoAngle) && autoAngle > 0 && autoAngle < 180) {
             double zoom = std::tan(manualAngle * M_PI / 360.0) / std::tan(autoAngle * M_PI / 360.0);

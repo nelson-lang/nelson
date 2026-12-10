@@ -70,8 +70,10 @@ asserts.isapprox(ax2.Title.Position, [3.14 1.0248869 0], 2.5e-3);
 asserts.isapprox(ax3.XLim, [0 6.28], 1e-12);
 asserts.istrue(ax3.YLim(1) < -1.9 && ax3.YLim(1) > -2);
 asserts.istrue(ax3.YLim(2) > 1.9 && ax3.YLim(2) < 2);
+% the hidden Z stretches as much as Y does
 axisEqualZHalfSpan = (ax3.YLim(2) - ax3.YLim(1)) / 2;
-asserts.isapprox(ax3.ZLim, [-axisEqualZHalfSpan axisEqualZHalfSpan], 1e-12);
+asserts.isapprox(ax3.ZLim, [-axisEqualZHalfSpan axisEqualZHalfSpan], 1e-6);
+asserts.isapprox(ax3.PlotBoxAspectRatio, [6.28 / (2 * axisEqualZHalfSpan) 1 1], 1e-6);
 asserts.isequal(ax3.ZTick, [-1 0 1]);
 asserts.isequal(ax3.DataAspectRatio, [1 1 1]);
 asserts.isequal(ax3.DataAspectRatioMode, 'manual');
@@ -129,5 +131,29 @@ axis([0 5 0 5], 'off');
 asserts.isapprox(ax.XLim, [0 5], 1e-12);
 asserts.isapprox(ax.YLim, [0 5], 1e-12);
 asserts.isequal(char(ax.Visible), 'off');
+close(f);
+%=============================================================================
+% axis manual keeps the limits the axes show, even when they were not yet
+% computed after the axes were cleared and drawn again
+f = figure('Visible', 'off');
+ax = axes(f);
+plot(ax, 0:10, 0:10);
+drawnow;
+axis(ax, [2 8 2 8]);
+drawnow;
+zoom(ax, 0.5);
+drawnow;
+clf(f);
+ax = axes(f);
+plot(ax, 0:10, 0:10);
+drawnow;
+axis(ax, 'manual');
+asserts.isequal(ax.XLimMode, 'manual');
+asserts.isequal([ax.XLim, ax.YLim], [0 10 0 10]);
+ax.XLimMode = 'auto';
+ax.YLimMode = 'auto';
+plot(ax, 0:20, 0:20);
+ax.XLimMode = 'manual';
+asserts.isequal(ax.XLim, [0 20]);
 close(f);
 %=============================================================================

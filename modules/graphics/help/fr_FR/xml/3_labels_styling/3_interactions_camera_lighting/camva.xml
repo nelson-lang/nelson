@@ -38,6 +38,15 @@
     <p>Avec un angle de vue fixé à la main, la boîte de tracé ne s'étire plus
     pour remplir les axes : un <b>PlotBoxAspectRatio</b> automatique vaut
     <b>[1 1 1]</b>.</p>
+    <p>Un angle de vue plus large que celui qui cadre la boite dessine des regles plus
+    courtes : les graduations automatiques sont comptees pour les regles telles qu'elles sont
+    dessinees, espacees d'une hauteur de ligne des etiquettes, et pour les limites finalement
+    retenues.</p>
+    <p>En perspective avec des rapports d'aspect automatiques, la vue s'etire aux axes : l'angle
+    automatique cadre la hauteur de la boite, quelle que soit la largeur des axes, et une
+    camera deplacee de cote le garde. Une camera placee ou visee a la main en perspective, comme
+    un angle de vue fixe a la main, cadre la scene elle-meme : les etiquettes des graduations ne
+    prennent pas de place dans <b>TightInset</b> et la boite de trace garde sa place.</p>
   </description>
   <used_function />
   <bibliography />

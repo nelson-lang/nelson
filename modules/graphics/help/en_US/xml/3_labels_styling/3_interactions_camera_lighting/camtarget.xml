@@ -32,6 +32,9 @@
   <description>
     <p><b>camtarget</b> sets or queries the <b>CameraTarget</b> property of an axes.</p>
     <p>Specifying a target switches <b>CameraTargetMode</b> to <b>manual</b>.</p>
+    <p>The automatic camera position keeps looking from the centre of the box. In
+    perspective a target off that centre widens the automatic view angle, so the box
+    is drawn smaller and its rulers may take fewer ticks and other automatic limits.</p>
   </description>
   <used_function />
   <bibliography />

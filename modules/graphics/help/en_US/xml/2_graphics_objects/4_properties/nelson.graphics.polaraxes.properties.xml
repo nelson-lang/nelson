@@ -279,8 +279,8 @@
       </tr>
       <tr>
         <td><b>Interactions</b></td>
-        <td>updates the stored object state.</td>
-        <td>Type: interaction object, structure, cell array, or empty array. Supported values: [] or interaction definitions for axes and charts.</td>
+        <td>the interactions of the axes outside the zoom, pan and rotation modes.</td>
+        <td>Type: an interaction or an array of interactions (panInteraction, rulerPanInteraction, zoomInteraction, regionZoomInteraction, rotateInteraction, dataTipInteraction, editInteraction), each kind at most once, or []. Default: an object standing for the default interactions; [] turns them off.</td>
       </tr>
       <tr>
         <td><b>Interruptible</b></td>
@@ -534,8 +534,8 @@
       </tr>
       <tr>
         <td><b>TickLabelInterpreter</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
-        <td>Type: text scalar, string array, or cell array of text. Supported values: empty text or labels matching the related ticks, categories, variables, lines, or displayed values.</td>
+        <td>interpreter of the theta and radius tick labels: 'tex' (default) reads TeX markup; 'latex' sets each label as math in a serif font, a fraction over two lines; 'none' shows the labels as they are.</td>
+        <td>Type: text scalar. Supported values: 'tex', 'latex', 'none'.</td>
       </tr>
       <tr>
         <td><b>TickLength</b></td>
@@ -544,7 +544,7 @@
       </tr>
       <tr>
         <td><b>TightInset</b></td>
-        <td>recomputes geometry, limits, or layout.</td>
+        <td>room [left bottom right top] the theta labels take past the Position box, the title and subtitle stacked above the top label. A box placed by the axes keeps on each side the larger of its default margin and this room: large labels, or a 'latex' fraction, move the edges of the disc in.</td>
         <td>Type: finite numeric vector. Supported values: finite vector with the documented size, such as [left bottom width height], [x y z], [azimuth elevation], or [minor major].</td>
       </tr>
       <tr>

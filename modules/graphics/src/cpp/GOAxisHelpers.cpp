@@ -22,6 +22,9 @@
 //=============================================================================
 namespace Nelson {
 //=============================================================================
+static int
+tickLabelDecimals(const std::vector<double>& values);
+//=============================================================================
 static wstringVector
 split(const std::wstring& str, const std::wstring& token)
 {
@@ -56,7 +59,8 @@ stripTrailingZeros(const std::wstring& input)
 }
 //=============================================================================
 static std::wstring
-formatTick(TEXT_INTERPRETER_FORMAT textFormat, double val, bool scientificNotation)
+formatTick(
+    TEXT_INTERPRETER_FORMAT textFormat, double val, bool scientificNotation, int decimals = 6)
 {
     if (val == 0.0) {
         return L"0";
@@ -124,12 +128,23 @@ formatTick(TEXT_INTERPRETER_FORMAT textFormat, double val, bool scientificNotati
         }
         return label;
     } else {
-        std::wstring buffer = fmt::format(L"{:f}", val);
-        while (buffer.back() == L'0') {
-            buffer.pop_back();
+        // a value that the decimals write exactly loses its trailing zeros (0.25, 1.000001);
+        // any other keeps them all (pi gives 3.1416 at four decimals, 0.3000001 gives 0.3000)
+        const double unit = std::pow(10.0, -decimals);
+        const double rounded = std::round(val / unit) * unit;
+        const double tolerance
+            = std::max(1e-6 * unit, 64.0 * std::numeric_limits<double>::epsilon() * std::fabs(val));
+        std::wstring buffer = fmt::format(L"{:.{}f}", val, decimals);
+        if (std::fabs(val - rounded) <= tolerance && buffer.find(L'.') != std::wstring::npos) {
+            while (buffer.back() == L'0') {
+                buffer.pop_back();
+            }
+            if ((buffer.back() == L'.') || (buffer.back() == L',')) {
+                buffer.pop_back();
+            }
         }
-        if ((buffer.back() == L'.') || (buffer.back() == L',')) {
-            buffer.pop_back();
+        if (buffer.find_first_not_of(L"-0.,") == std::wstring::npos) {
+            return L"0";
         }
         return buffer;
     }
@@ -201,6 +216,14 @@ static double
 stepIndexTolerance(double ratio, double tolerance)
 {
     return std::max(tolerance, 8.0 * std::numeric_limits<double>::epsilon() * std::fabs(ratio));
+}
+//=============================================================================
+// True when a step is too fine for step indices of the limits: within 64 ulps of the larger one.
+static bool
+stepUnderResolution(double lo, double hi, double step)
+{
+    return step
+        < 64.0 * std::numeric_limits<double>::epsilon() * std::max(std::fabs(lo), std::fabs(hi));
 }
 //=============================================================================
 // Step index at or below value.
@@ -309,6 +332,25 @@ buildTicks(double amin, double amax, double astep, bool includeOuter)
     if (amax < amin) {
         std::swap(amin, amax);
     }
+    // A step of a few ulps of the limits defeats step indices and sums: the ticks then start
+    // at the lower limit, each rounded value kept once.
+    if (stepUnderResolution(amin, amax, astep)) {
+        const double count = std::min(std::ceil((amax - amin) / astep), 10000.0);
+        retvec.push_back(amin);
+        for (int k = 1; k <= static_cast<int>(count); ++k) {
+            const double value = amin + k * astep;
+            if (value > amax) {
+                break;
+            }
+            if (value > retvec.back()) {
+                retvec.push_back(value);
+            }
+        }
+        if (includeOuter && retvec.back() < amax) {
+            retvec.push_back(amax);
+        }
+        return retvec;
+    }
     // An endpoint within 1e-5 step of a step multiple counts as on it.
     const double snapTolerance = 1e-5;
     double firstIndex = includeOuter ? stepIndexFloor(amin, astep, snapTolerance)
@@ -389,12 +431,13 @@ formatAxisManual(TEXT_INTERPRETER_FORMAT textFormat, double t1, double t2, int t
             exponentialForm |= (fabs(log10(fabs(tloc))) >= 4.0);
         }
     }
+    const int decimals = isLogarithmic ? 6 : tickLabelDecimals(tickLocations);
     for (size_t i = 0; i < tCount; i++) {
         auto l_front = tick_locations.begin();
         std::advance(l_front, i);
         double tloc = *l_front;
         if (!isLogarithmic) {
-            tickLabels.push_back(formatTick(textFormat, tloc, exponentialForm));
+            tickLabels.push_back(formatTick(textFormat, tloc, exponentialForm, decimals));
         } else {
             tickLabels.push_back(formatTick(textFormat, pow(10.0, tloc), true));
         }
@@ -414,10 +457,16 @@ formatAxisTickLabelsWithExponent(TEXT_INTERPRETER_FORMAT textFormat,
     // Values are written in full up to six digits; from a million on, each label takes
     // its own power of ten.
     const bool ownPowers = largest >= 1e6 && textFormat == TEXT_INTERPRETER_FORMAT::TEX_MARKUP;
+    std::vector<double> scaled;
+    scaled.reserve(tickLocations.size());
+    for (double tickLocation : tickLocations) {
+        scaled.push_back(tickLocation / scale);
+    }
+    const int decimals = tickLabelDecimals(scaled);
     for (double tickLocation : tickLocations) {
         const double value = tickLocation / scale;
         if (!ownPowers) {
-            tickLabels.push_back(formatTick(textFormat, value, largest >= 1e6));
+            tickLabels.push_back(formatTick(textFormat, value, largest >= 1e6, decimals));
             continue;
         }
         int power = 0;
@@ -451,8 +500,14 @@ formatAxisTickLabels(TEXT_INTERPRETER_FORMAT textFormat, const std::vector<doubl
     int commonExponent = tickLabelCommonExponent(tickLocations, isLogarithmic);
     double commonScale = commonExponent != 0 ? std::pow(10.0, commonExponent) : 1.0;
     if (commonExponent != 0) {
+        std::vector<double> scaled;
+        scaled.reserve(tickLocations.size());
         for (double tickLocation : tickLocations) {
-            tickLabels.push_back(formatTick(textFormat, tickLocation / commonScale, false));
+            scaled.push_back(tickLocation / commonScale);
+        }
+        const int decimals = tickLabelDecimals(scaled);
+        for (double value : scaled) {
+            tickLabels.push_back(formatTick(textFormat, value, false, decimals));
         }
         return;
     }
@@ -478,9 +533,10 @@ formatAxisTickLabels(TEXT_INTERPRETER_FORMAT textFormat, const std::vector<doubl
             }
         }
     }
+    const int decimals = isLogarithmic ? 6 : tickLabelDecimals(tickLocations);
     for (double tickLocation : tickLocations) {
         tickLabels.push_back(
-            formatTick(textFormat, tickLocation, isLogarithmic || exponentialForm));
+            formatTick(textFormat, tickLocation, isLogarithmic || exponentialForm, decimals));
     }
 }
 //=============================================================================
@@ -634,12 +690,13 @@ formatAxisAuto(TEXT_INTERPRETER_FORMAT textFormat, double tMin, double tMax, int
             exponentialForm |= (fabs(log10(fabs(tloc))) >= 4.0);
         }
     }
+    const int decimals = isLogarithmic ? 6 : tickLabelDecimals(tickLocations);
     for (size_t i = 0; i < tCount; i++) {
         auto l_front = tick_locations.begin();
         std::advance(l_front, i);
         double tloc = *l_front;
         if (!isLogarithmic) {
-            tlabels.push_back(formatTick(textFormat, tloc, exponentialForm));
+            tlabels.push_back(formatTick(textFormat, tloc, exponentialForm, decimals));
         } else {
             tlabels.push_back(formatTick(textFormat, pow(10.0, tloc), true));
         }
@@ -696,8 +753,14 @@ getMinorTicks(
             }
         } else {
             const double step = (t2 - t1) / linearMinorParts(t2 - t1);
+            double previous = t1;
             for (double value = t1 + step;
                 value < t2 - step / 2. && minorTicks.size() < MAX_MINOR_TICKS; value += step) {
+                // a step under the spacing of doubles stops the sum
+                if (!(value > previous)) {
+                    break;
+                }
+                previous = value;
                 if (tickGreaterEqual(value, limMin, step) && tickLessEqual(value, limMax, step)) {
                     minorTicks.push_back(value);
                 }
@@ -713,23 +776,32 @@ getMinorTicks(
         const double highStep = (last - tickLocations[tickLocations.size() - 2])
             / linearMinorParts(last - tickLocations[tickLocations.size() - 2]);
         std::vector<double> below;
+        // a step under the spacing of doubles rounds to the same value: kept once
         if (lowStep > 0 && std::isfinite(lowStep)) {
-            for (int n = 1; below.size() < MAX_MINOR_TICKS; ++n) {
-                const double value = first - n * lowStep;
+            double previous = first;
+            for (size_t n = 1; n <= MAX_MINOR_TICKS; ++n) {
+                const double value = first - static_cast<double>(n) * lowStep;
                 if (!tickGreaterEqual(value, limMin, lowStep)) {
                     break;
                 }
-                below.push_back(value);
+                if (value < previous) {
+                    below.push_back(value);
+                    previous = value;
+                }
             }
         }
         minorTicks.insert(minorTicks.begin(), below.rbegin(), below.rend());
         if (highStep > 0 && std::isfinite(highStep)) {
-            for (int n = 1; minorTicks.size() < MAX_MINOR_TICKS; ++n) {
-                const double value = last + n * highStep;
+            double previous = last;
+            for (size_t n = 1; n <= MAX_MINOR_TICKS && minorTicks.size() < MAX_MINOR_TICKS; ++n) {
+                const double value = last + static_cast<double>(n) * highStep;
                 if (!tickLessEqual(value, limMax, highStep)) {
                     break;
                 }
-                minorTicks.push_back(value);
+                if (value > previous) {
+                    minorTicks.push_back(value);
+                    previous = value;
+                }
             }
         }
     }
@@ -965,7 +1037,7 @@ refLinearAutoTicks(double lo, double hi, double axisLengthPx, double labelAngleD
             double s = m * std::pow(10.0, kk);
             double q0 = lo / s;
             double q1 = hi / s;
-            if (std::fabs(q0) > 4e15 || std::fabs(q1) > 4e15) {
+            if (std::fabs(q0) > 4e15 || std::fabs(q1) > 4e15 || stepUnderResolution(lo, hi, s)) {
                 continue;
             }
             long long k0 = static_cast<long long>(std::ceil(q0 - refIndexTolerance(q0)));
@@ -1091,6 +1163,56 @@ projectedReferenceRulers(double azimuthDeg, double elevationDeg, double widthPx,
     }
 }
 //=============================================================================
+bool
+rolledReferenceRulers(const double toward[3], const double up[3], double widthPx, double heightPx,
+    double lengthPx[3], double angleDeg[3], const double* plotBoxAspect)
+{
+    const double towardNorm
+        = std::sqrt(toward[0] * toward[0] + toward[1] * toward[1] + toward[2] * toward[2]);
+    if (!(towardNorm > 0) || !std::isfinite(towardNorm)) {
+        return false;
+    }
+    const double t[3] = { toward[0] / towardNorm, toward[1] / towardNorm, toward[2] / towardNorm };
+    // the screen axes: right is up crossed with the line of sight, up the rest of the frame
+    double right[3]
+        = { up[1] * t[2] - up[2] * t[1], up[2] * t[0] - up[0] * t[2], up[0] * t[1] - up[1] * t[0] };
+    const double rightNorm
+        = std::sqrt(right[0] * right[0] + right[1] * right[1] + right[2] * right[2]);
+    if (!(rightNorm > 1e-12) || !std::isfinite(rightNorm)) {
+        return false;
+    }
+    for (double& value : right) {
+        value /= rightNorm;
+    }
+    const double screenUp[3] = { t[1] * right[2] - t[2] * right[1],
+        t[2] * right[0] - t[0] * right[2], t[0] * right[1] - t[1] * right[0] };
+    const double side[3] = { plotBoxAspect ? plotBoxAspect[0] : 1.0,
+        plotBoxAspect ? plotBoxAspect[1] : 1.0, plotBoxAspect ? plotBoxAspect[2] : 1.0 };
+    double sideways[3];
+    double upwards[3];
+    for (int k = 0; k < 3; ++k) {
+        sideways[k] = std::fabs(right[k]) * side[k];
+        upwards[k] = std::fabs(screenUp[k]) * side[k];
+    }
+    const double boxWidth = sideways[0] + sideways[1] + sideways[2];
+    const double boxHeight = upwards[0] + upwards[1] + upwards[2];
+    double scaleX = boxWidth > 0 ? widthPx / boxWidth : 0.0;
+    double scaleY = boxHeight > 0 ? heightPx / boxHeight : 0.0;
+    if (plotBoxAspect) {
+        const double fit
+            = boxWidth > 0 && boxHeight > 0 ? std::min(scaleX, scaleY) : std::max(scaleX, scaleY);
+        scaleX = fit;
+        scaleY = fit;
+    }
+    for (int k = 0; k < 3; ++k) {
+        const double dx = scaleX * sideways[k];
+        const double dy = scaleY * upwards[k];
+        lengthPx[k] = std::hypot(dx, dy);
+        angleDeg[k] = lengthPx[k] > 0 ? std::atan2(dy, dx) * 180.0 / M_PI : 0.0;
+    }
+    return true;
+}
+//=============================================================================
 void
 perspectiveReferenceRulers(double azimuthDeg, double elevationDeg, double widthPx, double heightPx,
     double distance, double lengthPx[3], double angleDeg[3])
@@ -1161,6 +1283,34 @@ perspectiveReferenceRulers(double azimuthDeg, double elevationDeg, double widthP
     }
 }
 //=============================================================================
+void
+roundStepLimits(double dataMin, double dataMax, double& lo, double& hi)
+{
+    lo = dataMin;
+    hi = dataMax;
+    const double span = dataMax - dataMin;
+    if (!std::isfinite(span) || !(span > 0) || (dataMin < 0.0 && dataMax > 0.0)) {
+        return;
+    }
+    const double decade = std::pow(10.0, std::floor(std::log10(span)));
+    double step = decade;
+    for (double factor : { 5.0, 2.0 }) {
+        if (factor * decade <= span * (1.0 + 1e-9)) {
+            step = factor * decade;
+            break;
+        }
+    }
+    const double mostPadding = REF_LIMIT_MAX_PADDING * span * (1.0 - 1e-9);
+    const double lower = std::floor(dataMin / step + 1e-9) * step;
+    const double upper = std::ceil(dataMax / step - 1e-9) * step;
+    if (dataMin - lower < mostPadding) {
+        lo = lower;
+    }
+    if (upper - dataMax < mostPadding) {
+        hi = upper;
+    }
+}
+//=============================================================================
 bool
 computeReferenceAlignedLimits(double dataMin, double dataMax, double axisLengthPx,
     double shownLengthPx, double labelAngleDeg, const TickSpacing& spacing, double& lo, double& hi,
@@ -1172,6 +1322,22 @@ computeReferenceAlignedLimits(double dataMin, double dataMax, double axisLengthP
         return false;
     }
     auto fits = [&](long long n) { return refTicksFit(axisLengthPx, labelAngleDeg, n, spacing); };
+    if (spacing.roundStepWhenShort && !fits(4)) {
+        // the ticks of the usual limits, when they are those of a view from the top
+        TickSpacing usual = spacing;
+        usual.roundStepWhenShort = false;
+        const bool chosen = computeReferenceAlignedLimits(
+            dataMin, dataMax, axisLengthPx, shownLengthPx, labelAngleDeg, usual, lo, hi, ticks);
+        double topLo = dataMin;
+        double topHi = dataMax;
+        roundStepLimits(dataMin, dataMax, topLo, topHi);
+        if (!chosen || topLo != lo || topHi != hi) {
+            lo = topLo;
+            hi = topHi;
+            ticks.clear();
+        }
+        return true;
+    }
     // Under the length that shows four ticks, a step of 2 gives two ticks, or three with
     // both ends of the data on a tick.
     const bool shortRuler = !fits(4);
@@ -1196,7 +1362,8 @@ computeReferenceAlignedLimits(double dataMin, double dataMax, double axisLengthP
             double s = m * std::pow(10.0, kk);
             double q0 = dataMin / s;
             double q1 = dataMax / s;
-            if (std::fabs(q0) > 4e15 || std::fabs(q1) > 4e15) {
+            if (std::fabs(q0) > 4e15 || std::fabs(q1) > 4e15
+                || stepUnderResolution(dataMin, dataMax, s)) {
                 continue;
             }
             // Ticks inside the data, and the ticks that enclose it. An end is on a tick
@@ -1240,15 +1407,19 @@ computeReferenceAlignedLimits(double dataMin, double dataMax, double axisLengthP
                 const bool offTicks = !spacing.byProjectedLength
                     && ((!lowerOnTick && !loOnTick) || (!upperOnTick && !hiOnTick));
                 // four ticks on the data are always shown, but with a step of 2; on a projected
-                // ruler, one end of the data on a tick is enough
-                const bool dataOnTick
-                    = onData || (spacing.byProjectedLength && (loOnTick || hiOnTick));
+                // ruler, the upper end of the data on a tick is enough
+                const bool dataOnTick = onData || (spacing.byProjectedLength && hiOnTick);
                 bool shown = fits(offTicks ? n + 1 : n) || (n == 4 && dataOnTick && m != 2.0);
-                if (shortRuler && m == 2.0 && (n >= 4 || !onData)) {
+                // on a short projected ruler, a step of 2 shows three ticks between limits both
+                // on a tick, and two ticks from a lower end pushed to a tick
+                const bool projectedStepOfTwo = spacing.byProjectedLength && lowerOnTick
+                    && ((n == 3 && upperOnTick) || (n == 2 && !loOnTick && !upperOnTick));
+                if (shortRuler && m == 2.0 && (n >= 4 || !onData) && !projectedStepOfTwo) {
                     shown = false;
                 }
                 const double padding = (lowerOnTick ? padLo : 0.0) + (upperOnTick ? padHi : 0.0);
-                if (n < 3 || n > REF_TICK_HARD_MAX || !shown
+                const long long fewest = shortRuler && m == 2.0 && projectedStepOfTwo ? 2 : 3;
+                if (n < fewest || n > REF_TICK_HARD_MAX || !shown
                     || (!lowerOnTick && upperOnTick && upperTickLost)
                     || (kept.valid && padding >= kept.padding - 1e-12 * span)) {
                     return false;
@@ -1278,9 +1449,10 @@ computeReferenceAlignedLimits(double dataMin, double dataMax, double axisLengthP
                 consider(false, true, oneEnd);
             }
             const long long inner = i1 - i0 + 1;
-            // four ticks on the data of a projected ruler always show, but with a step of 2
-            const bool innerShown
-                = fits(inner) || (spacing.byProjectedLength && inner == 4 && m != 2.0);
+            // four ticks on the data of a projected ruler always show, but with a step of 2, and
+            // not from a lower end of the data on a tick with the upper end off its tick
+            const bool innerShown = fits(inner)
+                || (spacing.byProjectedLength && inner == 4 && m != 2.0 && (hiOnTick || !loOnTick));
             if (inner >= 2 && innerShown && !(shortRuler && m == 2.0 && inner >= 3)
                 && !tight.valid) {
                 tight.lo = dataMin;
@@ -1395,8 +1567,8 @@ refDecadeLayout(double e0, double e1, long long stride, bool pushEnds)
         // [1 9] keeps its limits.
         pushLo = pushLo && k0 >= 0;
         pushHi = pushHi && k1 <= 0;
-    } else if (i0 == i1 && i0 == 0) {
-        // 10^0 alone inside the data: the limits stay on the data.
+    } else if (std::ceil(e0 - REF_DECADE_TOL) == 0. && std::floor(e1 + REF_DECADE_TOL) == 0.) {
+        // 10^0 the only decade inside the data: the limits stay on the data.
         pushLo = false;
         pushHi = false;
     }
@@ -1451,6 +1623,17 @@ refDecadeStride(double e0, double e1, double axisLengthPx, double labelAngleDeg,
     if (e1 - e0 < 1.0 - REF_DECADE_TOL && layout.last - layout.first + 1 < 2) {
         return false;
     }
+    // A stride that fits with an end off its ticks gives way to a coarser one that fits with
+    // both ends on ticks: [1 1e5] shows 1 and 1e5 rather than 1, 100 and 1e4.
+    auto bothEndsOnTicks = [](long long step, const RefDecadeLayout& candidate) {
+        return std::fabs(static_cast<double>(candidate.first * step) - candidate.lo)
+            <= REF_DECADE_TOL
+            && std::fabs(static_cast<double>(candidate.last * step) - candidate.hi)
+            <= REF_DECADE_TOL;
+    };
+    bool fitted = false;
+    long long fittedStride = 1;
+    RefDecadeLayout fittedLayout;
     static const long long mantissas[3] = { 1, 2, 5 };
     for (long long scale = 1; scale <= 100000000; scale *= 10) {
         for (long long m : mantissas) {
@@ -1458,14 +1641,29 @@ refDecadeStride(double e0, double e1, double axisLengthPx, double labelAngleDeg,
             const long long n = candidate.last - candidate.first + 1;
             if (n < 1) {
                 // no tick of this stride inside: the previous one is kept
+                if (fitted) {
+                    stride = fittedStride;
+                    layout = fittedLayout;
+                }
                 return true;
             }
             stride = m * scale;
             layout = candidate;
             if (n == 1 || fits(m * scale, m == 1, candidate)) {
-                return true;
+                if (bothEndsOnTicks(m * scale, candidate)) {
+                    return true;
+                }
+                if (!fitted) {
+                    fitted = true;
+                    fittedStride = stride;
+                    fittedLayout = layout;
+                }
             }
         }
+    }
+    if (fitted) {
+        stride = fittedStride;
+        layout = fittedLayout;
     }
     return true;
 }
@@ -1524,71 +1722,8 @@ refLogAutoTicks(double lo, double hi, double axisLengthPx, double labelAngleDeg,
     if (!(lo > 0) || !(hi > lo) || !std::isfinite(lo) || !std::isfinite(hi)) {
         return {};
     }
-    if (!spacing.byProjectedLength) {
-        return refLogRulerTicks(lo, hi, axisLengthPx, labelAngleDeg, fontSizePoints, spacing);
-    }
-    if (hi / lo < 10.0 * (1.0 - 1e-12)) {
-        return refLinearAutoTicks(lo, hi, axisLengthPx, labelAngleDeg, 0, fontSizePoints, spacing);
-    }
-    double llo = std::log10(lo);
-    double lhi = std::log10(hi);
-    long long dlo = static_cast<long long>(std::ceil(llo - 1e-9));
-    long long dhi = static_cast<long long>(std::floor(lhi + 1e-9));
-    if (dhi < dlo) {
-        return refLinearAutoTicks(lo, hi, axisLengthPx, labelAngleDeg, 0, fontSizePoints, spacing);
-    }
-    if (dhi == dlo) {
-        return { std::pow(10.0, static_cast<double>(dlo)) };
-    }
-    bool loAl = std::fabs(llo - std::round(llo)) <= 1e-9;
-    bool hiAl = std::fabs(lhi - std::round(lhi)) <= 1e-9;
-    // Decade tick density follows the pixel/font gap model of the linear path: at
-    // most REF_TICK_HARD_MAX (11) decades are shown at stride 1, then the stride
-    // thins to {2,5,10,...} (1..1e10 -> 11 ticks, 1..1e12 -> every second decade).
-    double gap = refTickGap(labelAngleDeg, fontSizePoints > 0 ? fontSizePoints : 10.0);
-    int maxCount = std::max(
-        2, std::min(REF_TICK_HARD_MAX, static_cast<int>(std::floor(axisLengthPx / gap)) + 1));
-    long long bestA0 = 0;
-    long long bestStride = 0;
-    long long coverA0 = 0;
-    long long coverStride = 0;
-    static const long long strideMantissas[3] = { 1, 2, 5 };
-    for (long long scale = 1; scale <= 10000000 && coverStride == 0; scale *= 10) {
-        for (long long m : strideMantissas) {
-            long long s = m * scale;
-            long long a0 = ((dlo >= 0) ? ((dlo + s - 1) / s) : -((-dlo) / s)) * s;
-            long long a1 = ((dhi >= 0) ? (dhi / s) : -(((-dhi) + s - 1) / s)) * s;
-            if (a1 < a0) {
-                continue;
-            }
-            long long n = (a1 - a0) / s + 1;
-            if (n < 2 || n > maxCount) {
-                continue;
-            }
-            // A stride that keeps both aligned decade limits among its ticks is
-            // preferred (coverStride) over one that merely fits (bestStride).
-            bool inclLo = loAl && a0 == dlo;
-            bool inclHi = hiAl && a1 == dhi;
-            if (bestStride == 0) {
-                bestStride = s;
-                bestA0 = a0;
-            }
-            if (inclLo && inclHi && coverStride == 0) {
-                coverStride = s;
-                coverA0 = a0;
-            }
-        }
-    }
-    long long stride = (coverStride != 0) ? coverStride : bestStride;
-    long long anchor = (coverStride != 0) ? coverA0 : bestA0;
-    if (stride == 0) {
-        return { std::pow(10.0, static_cast<double>(dlo)) };
-    }
-    std::vector<double> ticks;
-    for (long long d = anchor; d <= dhi; d += stride) {
-        ticks.push_back(std::pow(10.0, static_cast<double>(d)));
-    }
-    return ticks;
+    // a ruler of a 3D view takes the ticks of a 2D one
+    return refLogRulerTicks(lo, hi, axisLengthPx, labelAngleDeg, fontSizePoints, spacing);
 }
 //=============================================================================
 static long long
@@ -1683,7 +1818,7 @@ refProjectedEdgeAutoTicks(double lo, double hi, double axisLengthPx, double labe
             double s = m * std::pow(10.0, kk);
             double q0 = lo / s;
             double q1 = hi / s;
-            if (std::fabs(q0) > 4e15 || std::fabs(q1) > 4e15) {
+            if (std::fabs(q0) > 4e15 || std::fabs(q1) > 4e15 || stepUnderResolution(lo, hi, s)) {
                 continue;
             }
             long long k0 = static_cast<long long>(std::ceil(q0 - refIndexTolerance(q0)));
@@ -1767,6 +1902,36 @@ computeReferenceAutoTicks(double lo, double hi, double axisLengthPx, double labe
             lo, hi, axisLengthPx, labelAngleDeg, forcedMaxCount, fontSizePoints);
     }
     return ticks;
+}
+//=============================================================================
+// Decimals of the labels of linear ticks: four at least, one more than the span of the ticks
+// needs (a span of 1e-8 takes nine), and no more than fifteen significant digits allow.
+static int
+tickLabelDecimals(const std::vector<double>& values)
+{
+    constexpr int LEAST_DECIMALS = 4;
+    constexpr int SIGNIFICANT_DIGITS = 15;
+    double low = std::numeric_limits<double>::infinity();
+    double high = -std::numeric_limits<double>::infinity();
+    double largest = 0.0;
+    for (double value : values) {
+        if (!std::isfinite(value)) {
+            continue;
+        }
+        low = std::min(low, value);
+        high = std::max(high, value);
+        largest = std::max(largest, std::fabs(value));
+    }
+    int decimals = LEAST_DECIMALS;
+    const double span = high - low;
+    if (std::isfinite(span) && span > 0.0) {
+        decimals = std::max(decimals, static_cast<int>(std::ceil(-std::log10(span))) + 1);
+    }
+    if (largest > 0.0) {
+        const int leading = static_cast<int>(std::floor(std::log10(largest)));
+        decimals = std::min(decimals, std::max(0, SIGNIFICANT_DIGITS - 1 - leading));
+    }
+    return decimals;
 }
 //=============================================================================
 } // namespace Nelson

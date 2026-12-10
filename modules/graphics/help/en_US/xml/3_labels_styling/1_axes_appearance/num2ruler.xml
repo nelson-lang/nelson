@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>num2ruler</keyword>
+  <short_description>Convert numbers of a ruler to its data type.</short_description>
+  <syntax>
+    <syntax_item>data = num2ruler(num, ruler)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>num</param_name>
+      <param_description>numeric array.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>ruler</param_name>
+      <param_description>ruler object of an axes, such as ax.XAxis.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>data</param_name>
+      <param_description>values of the ruler, of the size of num.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>num2ruler</b> is the inverse of <b>ruler2num</b>: it reads numbers of a ruler, such as the axes CurrentPoint, as values of its type.</p>
+    <p>On a datetime ruler the result is the <b>ReferenceDate</b> plus that many days, in the format of the ReferenceDate. On a duration ruler it is a duration in the unit of the tick labels, in their format. On a categorical ruler it is the nearest category, the first or the last one beyond them. On a numeric ruler the numbers come back unchanged, class included.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Date under the pointer of a datetime axes.</example_item_description>
+      <example_item_data runnable="adv-cli"><![CDATA[
+t = datetime(2026, 1, 1) + days(0:9);
+plot(t, 1:10);
+ax = gca;
+p = ax.CurrentPoint;
+when = num2ruler(p(1, 1), ax.XAxis)
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graphics}3_labels_styling/1_axes_appearance/ruler2num">ruler2num</link></see_also_item>
+    <see_also_item><link linkend="${graphics}3_labels_styling/1_axes_appearance/xtickformat">xtickformat</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

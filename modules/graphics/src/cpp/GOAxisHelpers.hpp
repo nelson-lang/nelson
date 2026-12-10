@@ -71,6 +71,9 @@ struct TickSpacing
     // Rulers of a 3D view keep the older rule, from their projected length and the size of
     // their font.
     bool byProjectedLength = false;
+    // A depth ruler of a box of a given data aspect ratio, too short for four ticks, takes the
+    // limits of a view from the top.
+    bool roundStepWhenShort = false;
 };
 //=============================================================================
 // Expected automatic ticks for one axis, computed from the final
@@ -85,8 +88,9 @@ computeReferenceAutoTicks(double lo, double hi, double axisLengthPx, double labe
     bool isLog, int forcedMaxCount, double fontSizePoints = 10.0,
     const TickSpacing& spacing = TickSpacing(), bool projectedEdge = false);
 //=============================================================================
-// Automatic limits of a 2D log ruler: each end goes to its next decade tick when that pads
-// by a quarter of the span at most, in decades; false when no limits were chosen.
+// Automatic limits of a log ruler of a 2D axes, or of a 3D view for the length it is drawn:
+// each end goes to its next decade tick when that pads by a quarter of the span at most, in
+// decades; false when no limits were chosen.
 bool
 computeReferenceLogLimits(double dataMin, double dataMax, double axisLengthPx, double labelAngleDeg,
     const TickSpacing& spacing, double& lo, double& hi);
@@ -98,12 +102,26 @@ void
 projectedReferenceRulers(double azimuthDeg, double elevationDeg, double widthPx, double heightPx,
     double lengthPx[3], double angleDeg[3], const double* plotBoxAspect = nullptr);
 //=============================================================================
+// The same rulers for a camera turned about its line of sight: toward points from the target
+// to the camera and up is the up vector of the camera, both in the axes scaled by the data
+// aspect. Returns false when up runs along the line of sight.
+bool
+rolledReferenceRulers(const double toward[3], const double up[3], double widthPx, double heightPx,
+    double lengthPx[3], double angleDeg[3], const double* plotBoxAspect = nullptr);
+//=============================================================================
 // The same rulers in perspective, the camera at distance times the side of the cube from its
 // centre: the view stretched to the plot box as the projection draws it, each ruler measured
 // from the corner of the lower limits, wherever it is drawn.
 void
 perspectiveReferenceRulers(double azimuthDeg, double elevationDeg, double widthPx, double heightPx,
     double distance, double lengthPx[3], double angleDeg[3]);
+//=============================================================================
+// Depth limits of a view from the top: each end goes to a multiple of the largest round step
+// (1, 2 or 5 times a power of ten) the data span holds, when that pads the data by less than a
+// quarter of their span; else it stays on the data, as both ends do for data either side of
+// zero.
+void
+roundStepLimits(double dataMin, double dataMax, double& lo, double& hi);
 //=============================================================================
 // Automatic tick-aligned limits of a linear ruler: each end goes to the next tick of the
 // least padding step that fits, when that pads by a quarter of the span at most.

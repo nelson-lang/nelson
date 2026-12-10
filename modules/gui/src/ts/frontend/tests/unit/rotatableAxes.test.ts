@@ -65,5 +65,14 @@ describe('pickRotatableAxes', () => {
     const degenerate = { left: 0, top: 0, width: 0, height: 0 };
     expect(pickRotatableAxes(grid, degenerate, 5, 5)?.handle).toBe(1);
   });
+  it('picks the axes drawn on top where axes overlap, as the stacking order says', () => {
+    // a large axes, then an inset drawn over its top-right corner
+    const main: RotatableAxes = { handle: 1, rect: [0.1, 0.1, 0.8, 0.8], view: [0, 90] };
+    const inset: RotatableAxes = { handle: 2, rect: [0.6, 0.15, 0.25, 0.25], view: [0, 90] };
+    expect(pickRotatableAxes([main, inset], overlay, ...at(0.7, 0.25))?.handle).toBe(2);
+    expect(pickRotatableAxes([main, inset], overlay, ...at(0.3, 0.6))?.handle).toBe(1);
+    // the main axes brought to the top hides the inset
+    expect(pickRotatableAxes([inset, main], overlay, ...at(0.7, 0.25))?.handle).toBe(1);
+  });
 });
 //=============================================================================

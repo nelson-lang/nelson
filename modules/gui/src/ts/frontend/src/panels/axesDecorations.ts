@@ -54,6 +54,8 @@ const ALIGNMENTS = ['left', 'center', 'right'] as const;
 // Rules of the engine for the rulers of a 3-D view, in pixels unless named otherwise.
 // A projected length under this is an edge-on view.
 const EDGE_ON_PIXEL_LENGTH = 0.5;
+// An edge within this angle of the screen axes leaves the box square on the screen.
+const SCREEN_ALIGNED_EDGE_DEGREES = 1e-6;
 // Gap between a ruler and its tick labels, in em of the axes font, before its growth.
 const TICK_LABEL_GAP_EM = 0.2;
 // Below this angle from level the ticks of a flat ruler count as pointing down (or up).
@@ -82,11 +84,47 @@ interface AxisEdges {
   z2: Triple;
 }
 //=============================================================================
+// The view a camera looking straight down or up turns its box by.
+interface TopViewTurn {
+  azimuth: number;
+  elevation: number;
+  up: number[];
+  dataAspectRatio: number[];
+  toPixels: (x: number, y: number, z: number) => Point;
+}
+//=============================================================================
+// Rulers of a view from straight above or below that leave their quarter-turn sides: the
+// level one to the top, the upright one to the right.
+function quarterTurnRulerSides(turn: TopViewTurn, perspective: boolean): [boolean, boolean] {
+  let levelSwapped = false;
+  let uprightSwapped = false;
+  const up = turn.up;
+  const pastQuarter = Math.abs(turn.azimuth / 90 - Math.round(turn.azimuth / 90)) > 1e-12;
+  const above = turn.elevation > 0;
+  if (pastQuarter && up[0] < 0 && up[1] === 0) {
+    levelSwapped = true;
+    uprightSwapped = !above;
+  } else if (pastQuarter && up[0] > 0 && up[1] === 0) {
+    uprightSwapped = above;
+  } else if (pastQuarter && up[0] === 0 && up[1] !== 0) {
+    levelSwapped = !above;
+  }
+  if (perspective) {
+    // the level ruler stays at the bottom, the upright one goes to the right on a quarter
+    // turn and past it from above
+    levelSwapped = false;
+    uprightSwapped = above || !pastQuarter ? !uprightSwapped : uprightSwapped;
+  }
+  return [levelSwapped, uprightSwapped];
+}
+//=============================================================================
 function axisEdges(
   model: number[],
   limits: number[],
   xAxisAtBottom: boolean,
-  yAxisAtLeft: boolean
+  yAxisAtLeft: boolean,
+  perspective = false,
+  turn?: TopViewTurn
 ): AxisEdges {
   const flipX = (t: number) => (t === limits[0] ? limits[1] : limits[0]);
   const flipY = (t: number) => (t === limits[2] ? limits[3] : limits[2]);
@@ -97,9 +135,40 @@ function axisEdges(
   const y2: Triple = [0, 0, 0];
   const z1: Triple = [0, 0, 0];
   const z2: Triple = [0, 0, 0];
-  const m2 = model[2];
-  const m6 = model[6];
-  const m10 = model[10];
+  let m2 = model[2];
+  let m6 = model[6];
+  let m10 = model[10];
+  const tie = 1e-9 * Math.max(Math.abs(m2), Math.abs(m6), Math.abs(m10));
+  const straight = Math.abs(m2) <= tie && Math.abs(m6) <= tie;
+  if (straight && turn && turn.up.length >= 2 && turn.dataAspectRatio.length >= 2) {
+    // Straight down or up, a turned box puts its rulers where a camera tipped a little
+    // towards the bottom of the screen does: the eye leans away from the up vector.
+    const ux = turn.up[0] / turn.dataAspectRatio[0];
+    const uy = turn.up[1] / turn.dataAspectRatio[1];
+    const length = Math.hypot(ux, uy);
+    if (length > 0 && Number.isFinite(length)) {
+      const lean = m10 < 0 ? 1 : -1;
+      m2 = (lean * ux) / length;
+      m6 = (lean * uy) / length;
+      const xLevel = Math.abs(m2) <= 1e-9;
+      const xUpright = !xLevel && Math.abs(m6) <= 1e-9;
+      if (xLevel) {
+        m2 = -lean * m6;
+      } else if (xUpright) {
+        m6 = lean * m2;
+      }
+      if (xLevel || xUpright) {
+        const [levelSwapped, uprightSwapped] = quarterTurnRulerSides(turn, perspective);
+        if (xLevel ? levelSwapped : uprightSwapped) m6 = -m6;
+        if (xLevel ? uprightSwapped : levelSwapped) m2 = -m2;
+      }
+    }
+  }
+  if (Math.abs(m2) > tie || Math.abs(m6) > tie) {
+    if (Math.abs(m10) <= tie) m10 = 1;
+    if (m10 > 0 && Math.abs(m2) <= tie) m2 = -m6;
+    else if (m10 > 0 && Math.abs(m6) <= tie) m6 = m2;
+  }
   // Same side when both signs agree, as the four cases of the engine reduce to.
   const xLow = x1[2] === limits[4];
   x1[1] = m10 > 0 === m6 > 0 ? (xLow ? limits[3] : limits[2]) : xLow ? limits[2] : limits[3];
@@ -122,6 +191,43 @@ function axisEdges(
     x2[1] = flipY(x1[1]);
     x2[2] = x1[2];
     y2[0] = flipX(y1[0]);
+  }
+  // A perspective camera looking straight down or up sees the box in depth: the X and Y
+  // rulers run along the top face, on the sides the up vector gives them, and Z rises at the
+  // corner seen at the bottom left of the screen, towards the bottom right one, or at the top
+  // left one, towards the bottom left, when the upright ruler is on the left.
+  if (perspective && straight && turn && xAxisAtBottom && yAxisAtLeft) {
+    x1[2] = limits[5];
+    x2[2] = limits[5];
+    y1[2] = limits[5];
+    y2[2] = limits[5];
+    const xLow = turn.toPixels(limits[0], x1[1], limits[5]);
+    const xHigh = turn.toPixels(limits[1], x1[1], limits[5]);
+    const yLow = turn.toPixels(y1[0], limits[2], limits[5]);
+    const yHigh = turn.toPixels(y1[0], limits[3], limits[5]);
+    const xUpright = Math.abs(xHigh[0] - xLow[0]) < Math.abs(xHigh[1] - xLow[1]);
+    const uprightX = xUpright ? (xLow[0] + xHigh[0]) / 2 : (yLow[0] + yHigh[0]) / 2;
+    const levelX = xUpright ? (yLow[0] + yHigh[0]) / 2 : (xLow[0] + xHigh[0]) / 2;
+    const low = uprightX < levelX ? 1 : -1;
+    let startCorner = 0;
+    let towardCorner = 0;
+    for (let corner = 0; corner < 4; corner++) {
+      const cx = limits[corner & 1];
+      const cy = limits[2 + (corner >> 1)];
+      const [px, py] = turn.toPixels(cx, cy, limits[5]);
+      if (corner === 0 || px - low * py < startCorner) {
+        startCorner = px - low * py;
+        z1[0] = cx;
+        z1[1] = cy;
+      }
+      // the ticks point away from that corner
+      const toward = low > 0 ? -(px + py) : px - py;
+      if (corner === 0 || toward > towardCorner) {
+        towardCorner = toward;
+        z2[0] = cx;
+        z2[1] = cy;
+      }
+    }
   }
   if (m6 === 0 && m10 === 0) {
     y2[0] = y1[0];
@@ -247,7 +353,20 @@ export function layoutAxesDecorations(
   // Frame pixels to page pixels, top-left origin.
   const toPage = (point: Point): Point => [point[0] + offsetX, frameHeight - point[1] + offsetTop];
   const dataToPage = (x: number, y: number, z: number): Point => toPage(toPixels(x, y, z));
-  const edges = axisEdges(model, limits, decorations.xAxisAtBottom, decorations.yAxisAtLeft);
+  const edges = axisEdges(
+    model,
+    limits,
+    decorations.xAxisAtBottom,
+    decorations.yAxisAtLeft,
+    camera.perspective,
+    {
+      azimuth,
+      elevation,
+      up: camera.cameraUpVector,
+      dataAspectRatio: camera.dataAspectRatio,
+      toPixels,
+    }
+  );
   const seen = (a: Point, b: Point) => Math.abs(a[0] - b[0]) > 2 || Math.abs(a[1] - b[1]) > 2;
   const visible = [
     seen(
@@ -267,11 +386,28 @@ export function layoutAxesDecorations(
   const labels = new Map<number, AxesLabelPlacement>();
   const azimuthRadians = (azimuth * Math.PI) / 180.0;
   const sinElevation = Math.sin((elevation * Math.PI) / 180.0);
-  const viewAlignment = [
-    inPlaneLabelAlignment(Math.cos(azimuthRadians), -sinElevation * Math.sin(azimuthRadians)),
-    inPlaneLabelAlignment(Math.sin(azimuthRadians), sinElevation * Math.cos(azimuthRadians)),
-    1,
-  ];
+  // the screen directions of the x and y axes
+  let xRight = Math.cos(azimuthRadians);
+  let xUp = -sinElevation * Math.sin(azimuthRadians);
+  let yRight = Math.sin(azimuthRadians);
+  let yUp = sinElevation * Math.cos(azimuthRadians);
+  const up = camera.cameraUpVector;
+  if (
+    Math.abs(Math.abs(elevation) - 90) <= 1e-12 &&
+    up.length >= 3 &&
+    up[2] === 0 &&
+    (up[0] === 0) !== (up[1] === 0)
+  ) {
+    // straight above or below with an up vector along x or y, the rulers lie exactly along
+    // the screen: right is the view direction crossed with the up vector
+    const side = elevation > 0 ? 1 : -1;
+    const length = Math.hypot(up[0], up[1]);
+    xRight = (side * up[1]) / length;
+    xUp = up[0] / length;
+    yRight = (-side * up[0]) / length;
+    yUp = up[1] / length;
+  }
+  const viewAlignment = [inPlaneLabelAlignment(xRight, xUp), inPlaneLabelAlignment(yRight, yUp), 1];
   const lineSets: AxesLineSet[] = [];
   const segments = (
     part: number,
@@ -324,10 +460,18 @@ export function layoutAxesDecorations(
   parts.set(AXES_PART.background, background);
 
   // Grid lines lie on the three back faces of the box.
+  // A perspective camera looking straight down sees the walls an azimuth a little past 0
+  // shows at the back: X low and Y high; looking straight up, X low and Y low.
+  const gridTie = 1e-9 * Math.max(Math.abs(model[2]), Math.abs(model[6]), Math.abs(model[10]));
+  const topPerspective =
+    camera.perspective &&
+    model[10] !== 0 &&
+    Math.abs(model[2]) <= gridTie &&
+    Math.abs(model[6]) <= gridTie;
   const gridOf = (axis: number, t: number, out: number[]) => {
     const [l0, l1, l2, l3, l4, l5] = limits;
-    const m2 = model[2];
-    const m6 = model[6];
+    const m2 = topPerspective ? 1 : model[2];
+    const m6 = topPerspective ? -Math.sign(model[10]) : model[6];
     const m10 = model[10];
     if (axis === 0) {
       if (m10 > 0) out.push(t, l2, l4, t, l3, l4);
@@ -448,12 +592,20 @@ export function layoutAxesDecorations(
   // The gaps of the rulers grow by up to two points from 8 to 10 points.
   const gapGrowth = (Math.min(Math.max((fontPixels * 72) / 96 - 8, 0), 2) * 96) / 72;
   const tickLabelGap = TICK_LABEL_GAP_EM * fontPixels + gapGrowth;
-  // A view along a data axis draws its rulers as 2-D ones: their ticks point into the box.
-  const edgeOn = [
+  // A view along a data axis draws its rulers as 2-D ones: their ticks point into the box,
+  // unless the box is turned on the screen.
+  const farEnds = [
     toPixels(limits[1], limits[2], limits[4]),
     toPixels(limits[0], limits[3], limits[4]),
     toPixels(limits[0], limits[2], limits[5]),
-  ].some((end) => Math.hypot(end[0] - corner[0], end[1] - corner[1]) <= EDGE_ON_PIXEL_LENGTH);
+  ].map((end) => [end[0] - corner[0], end[1] - corner[1]]);
+  const edgeOn =
+    farEnds.some(([dx, dy]) => Math.hypot(dx, dy) <= EDGE_ON_PIXEL_LENGTH) &&
+    farEnds.every(([dx, dy]) => {
+      if (Math.hypot(dx, dy) <= EDGE_ON_PIXEL_LENGTH) return true;
+      const degrees = (Math.atan2(Math.abs(dy), Math.abs(dx)) * 180) / Math.PI;
+      return Math.min(degrees, 90 - degrees) <= SCREEN_ALIGNED_EDGE_DEGREES;
+    });
   const tickDirection = edgeOn
     ? 1
     : decorations.tickDirection === 0
@@ -629,22 +781,12 @@ export function layoutAxesDecorations(
       delx !== 0 ? Math.abs(maxWidth / delx) : 1e10,
       dely !== 0 ? Math.abs(maxHeight / dely) : 1e10
     );
-    const origin = toPixels(0, 0, 0);
-    const ahead = toPixels(unit[0], unit[1], unit[2]);
-    let angle = (Math.atan2(ahead[1] - origin[1], ahead[0] - origin[0]) * 180.0) / Math.PI;
-    if (angle < -90) angle += 180;
-    if (angle > 90) angle -= 180;
     const center = toPixels(
       mean * unit[0] + (p1[0] + p2[0]) / 2.0,
       mean * unit[1] + (p1[1] + p2[1]) / 2.0,
       mean * unit[2] + (p1[2] + p2[2]) / 2.0
     );
-    let angle2 = (Math.atan2(y3 - center[1], x3 - center[0]) * 180.0) / Math.PI;
-    if (angle === 90 && angle2 > -90) angle = -90;
-    if (angle2 === 180) angle2 = -180;
-    const anchoredAtTop = angle2 < 0 && Math.abs(angle) !== 90;
-    if (angle === -90 && angle2 === -180) angle = 90;
-    if (axis === 2 && angle === -90) angle = 90;
+    const angle2 = (Math.atan2(y3 - center[1], x3 - center[0]) * 180.0) / Math.PI;
     const alignment = ruler.labelHorizontalAuto
       ? viewAlignment[axis]
       : ruler.labelHorizontalAlignment;
@@ -661,24 +803,55 @@ export function layoutAxesDecorations(
       // label as if the ticks were level.
       const widest = Math.max(0, ...ruler.labelWidths);
       const side = x3 < middle[0] ? -1 : 1;
+      let edge = middle;
+      if (camera.perspective) {
+        // in perspective the ruler leans: the label keeps its distance from the outer end
+        // of the ruler, level with the middle of the ruler drawn
+        const start = along(low, p1);
+        const end = along(high, p1);
+        const outer = side < 0 ? Math.min(start[0], end[0]) : Math.max(start[0], end[0]);
+        edge = [outer, (start[1] + end[1]) / 2];
+      }
       xl =
-        middle[0] +
+        edge[0] +
         side *
           (Math.hypot(x3 - middle[0], y3 - middle[1]) +
             widest +
             (Z_LABEL_GAP_POINTS_3D * 96) / 72 +
             gapGrowth);
-      yl = middle[1];
+      yl = edge[1];
     } else if (alignment !== 1) {
-      // A flat label aligned to a side hangs from the ruler point a quarter of its length
-      // from its lower end, moved sideways by the tick and the tick labels, down by the tick.
+      // A flat label aligned to a side hangs from the ruler point a quarter of its drawn
+      // length from its lower end (a perspective does not keep it at a quarter of the
+      // limits), moved sideways by the tick and the tick labels, down by the tick.
       const side = alignment === 0 ? 1 : -1;
       const minLow = rulerStart[1] <= rulerEnd[1] + EDGE_ON_PIXEL_LENGTH;
-      const lowEnd = minLow ? low : high;
-      const highEnd = minLow ? high : low;
-      const hang = along((low + high) / 2 + XY_LABEL_ALONG_3D * (lowEnd - highEnd), p1);
+      const start = minLow ? rulerStart : rulerEnd;
+      const finish = minLow ? rulerEnd : rulerStart;
+      const share = 0.5 - XY_LABEL_ALONG_3D;
+      const hang = [
+        start[0] + share * (finish[0] - start[0]),
+        start[1] + share * (finish[1] - start[1]),
+      ];
       xl = hang[0] + side * (tickLength + maxWidth + XY_LABEL_SIDE_EM_3D * fontPixels);
       yl = hang[1] - (tickLength + XY_LABEL_DROP_EM_3D * fontPixels - XY_LABEL_DROP_BASE_3D);
+    } else if (viewAlignment[axis] === 1) {
+      // An upright label keeps its distance from the side of the box as drawn, which a
+      // perspective puts past a ruler on the far face.
+      let left = Infinity;
+      let right = -Infinity;
+      for (let corner = 0; corner < 8; corner++) {
+        const [px] = toPixels(
+          limits[corner & 1],
+          limits[2 + ((corner >> 1) & 1)],
+          limits[4 + (corner >> 2)]
+        );
+        left = Math.min(left, px);
+        right = Math.max(right, px);
+      }
+      if (Number.isFinite(left) && Number.isFinite(right)) {
+        xl += (middle[0] > (left + right) / 2 ? right : left) - middle[0];
+      }
     }
     // The engine keeps the position in units of the outer box, then paints from whole pixels.
     const outer = decorations.outerPosition;
@@ -686,15 +859,26 @@ export function layoutAxesDecorations(
     const ynorm = (yl - outer[1]) / outer[3];
     const anchorX = Math.trunc(Math.trunc(outer[0]) + xnorm * Math.trunc(outer[2]));
     const anchorY = Math.trunc(Math.trunc(outer[1]) + ynorm * Math.trunc(outer[3]));
+    // the x and y labels stay level, or upright once their ruler is nearly vertical on the
+    // screen, as the engine turns them; the z label reads upwards
+    const rotation = axis === 2 ? 90 : viewAlignment[axis] === 1 ? 90 : 0;
+    // an upright x or y label faces its ruler: its top on the right side of the box
+    const boxCenter = toPixels(
+      (limits[0] + limits[1]) / 2,
+      (limits[2] + limits[3]) / 2,
+      (limits[4] + limits[5]) / 2
+    );
+    const anchoredAtTop =
+      Math.abs(rotation) !== 90 ? angle2 < 0 : axis !== 2 && middle[0] > boxCenter[0];
     const ydelta =
       (anchoredAtTop ? -((ruler.labelAscent ?? 0) + ruler.labelDescent) : 0.0) + ruler.labelDescent;
-    const cos = Math.cos((angle * Math.PI) / 180.0);
-    const sin = Math.sin((angle * Math.PI) / 180.0);
+    const cos = Math.cos((rotation * Math.PI) / 180.0);
+    const sin = Math.sin((rotation * Math.PI) / 180.0);
     const position = toPage([anchorX - ydelta * sin, anchorY + ydelta * cos]);
     labels.set(AXES_PART.labelX + axis, {
       x: position[0],
       y: position[1],
-      rotation: angle,
+      rotation,
       align: ALIGNMENTS[alignment] ?? 'center',
     });
   });

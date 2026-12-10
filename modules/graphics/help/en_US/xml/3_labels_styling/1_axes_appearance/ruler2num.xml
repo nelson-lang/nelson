@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>ruler2num</keyword>
+  <short_description>Convert data to the numbers of a ruler.</short_description>
+  <syntax>
+    <syntax_item>num = ruler2num(data, ruler)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>data</param_name>
+      <param_description>numeric array, or datetime, duration or categorical array matching the ruler.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>ruler</param_name>
+      <param_description>ruler object of an axes, such as ax.XAxis.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>num</param_name>
+      <param_description>numbers of the ruler, of the size of data.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>ruler2num</b> gives the numbers an axes draws data at along one of its rulers. These are the numbers of the axes CurrentPoint and of the numeric limits.</p>
+    <p>A datetime ruler counts days from its <b>ReferenceDate</b>. A duration ruler counts the unit of its tick labels (hours for <b>hours</b> data). A categorical ruler numbers its categories from 1, <b>NaN</b> for a value that is not one of them.</p>
+    <p>Numeric data passes through: as double on a datetime, duration or categorical ruler, unchanged on a numeric ruler. Other data is an error.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Days of datetime values from the ReferenceDate of the ruler.</example_item_description>
+      <example_item_data runnable="adv-cli"><![CDATA[
+t = datetime(2026, 1, 1) + days(0:9);
+plot(t, 1:10);
+ax = gca;
+num = ruler2num(t([1 5]), ax.XAxis)
+ax.XAxis.ReferenceDate
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graphics}3_labels_styling/1_axes_appearance/num2ruler">num2ruler</link></see_also_item>
+    <see_also_item><link linkend="${graphics}3_labels_styling/1_axes_appearance/xtickformat">xtickformat</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

@@ -38,9 +38,10 @@ inline double
 renderClipEpsilon(const RenderClipBox& box)
 {
     // (std::max) defeats the windows.h max() macro: this header is included by
-    // translation units that pull in <windows.h> without NOMINMAX.
-    double span = (std::max)({ std::abs(box.xmax - box.xmin), std::abs(box.ymax - box.ymin),
-        std::abs(box.zmax - box.zmin), 1.0 });
+    // translation units that pull in <windows.h> without NOMINMAX. Two scalar comparisons:
+    // the clip of a curve asks it for each of its points.
+    const double spanXY = (std::max)(std::abs(box.xmax - box.xmin), std::abs(box.ymax - box.ymin));
+    const double span = (std::max)((std::max)(spanXY, std::abs(box.zmax - box.zmin)), 1.0);
     return span * 1e-9;
 }
 //=============================================================================
@@ -101,9 +102,9 @@ renderClipNeededStrips(
 // endpoints. Endpoints already inside are returned unchanged.
 inline bool
 renderClipSegment(const RenderClipBox& box, double x0, double y0, double z0, double x1, double y1,
-    double z1, double& ox0, double& oy0, double& oz0, double& ox1, double& oy1, double& oz1)
+    double z1, double& ox0, double& oy0, double& oz0, double& ox1, double& oy1, double& oz1,
+    double eps)
 {
-    const double eps = renderClipEpsilon(box);
     const double dx = x1 - x0;
     const double dy = y1 - y0;
     const double dz = z1 - z0;
@@ -152,6 +153,14 @@ renderClipSegment(const RenderClipBox& box, double x0, double y0, double z0, dou
     oy1 = y0 + t1 * dy;
     oz1 = z0 + t1 * dz;
     return true;
+}
+//=============================================================================
+inline bool
+renderClipSegment(const RenderClipBox& box, double x0, double y0, double z0, double x1, double y1,
+    double z1, double& ox0, double& oy0, double& oz0, double& ox1, double& oy1, double& oz1)
+{
+    return renderClipSegment(
+        box, x0, y0, z0, x1, y1, z1, ox0, oy0, oz0, ox1, oy1, oz1, renderClipEpsilon(box));
 }
 //=============================================================================
 inline coloredPoint

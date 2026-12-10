@@ -37,6 +37,14 @@
     <b>CameraViewAngleMode</b> to <b>manual</b>.</p>
     <p>With a view angle set by hand the plot box no longer stretches to fill
     the axes: an automatic <b>PlotBoxAspectRatio</b> is <b>[1 1 1]</b>.</p>
+    <p>A view angle wider than the one that frames the box draws the rulers shorter: the
+    automatic ticks are counted for the rulers as drawn, one line height of the tick labels
+    apart, and for the limits finally chosen.</p>
+    <p>In perspective with automatic aspect ratios, the view stretches to the axes: the
+    automatic angle frames the height of the box, whatever the width of the axes, and a camera
+    moved sideways keeps it. A camera placed or aimed by hand in perspective, like a view angle
+    set by hand, frames the scene itself: the tick labels take no room in <b>TightInset</b>
+    and the plot box keeps its place.</p>
   </description>
   <used_function />
   <bibliography />

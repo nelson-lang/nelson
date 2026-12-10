@@ -19,9 +19,9 @@ namespace Nelson {
 //=============================================================================
 class GOAxis;
 //=============================================================================
-// The axes projection is orthographic, so mapped data -> (pixel x, pixel y, eye
-// depth) is affine: it is sampled once on the projection set on the renderer and
-// inverted to turn window pixels back into data coordinates.
+// Mapped data -> (pixel x, pixel y, eye depth) is sampled once on the projection set on
+// the renderer and inverted to turn window pixels back into data coordinates: affine for
+// an orthographic projection, refined by Newton steps for a perspective one.
 class NLSGRAPHICS_IMPEXP GOAxisPixelMapping
 {
 public:
@@ -35,6 +35,11 @@ public:
     // Window pixel at the given eye depth -> data coordinates.
     bool
     windowToData(double px, double py, double depth, Vec3& data) const;
+    // The two rows of the axes CurrentPoint for a window pixel: where the line of sight
+    // enters and leaves the axes box (the back point first in perspective), or, off the
+    // box, its points on the camera plane and on the target plane.
+    bool
+    currentPointRows(double px, double py, Vec3& first, Vec3& second) const;
     // Eye depths of the nearest and farthest corners of the axes box.
     double
     nearDepth() const
@@ -55,6 +60,16 @@ public:
 private:
     Vec3
     toWindow(const Vec3& mapped) const;
+    bool
+    windowToMapped(double px, double py, double depth, Vec3& mapped) const;
+    Vec3
+    mappedToData(const Vec3& mapped) const;
+    bool
+    lineInBox(const Vec3& front, const Vec3& back, double& enter, double& leave) const;
+    Vec3
+    linearData(const Vec3& data) const;
+    Vec3
+    fromLinearData(const Vec3& linear) const;
     GOAxis* m_axis = nullptr;
     RenderInterface* m_gc = nullptr;
     Vec3 m_origin { 0, 0, 0 };
@@ -62,6 +77,13 @@ private:
     std::array<Vec3, 3> m_columns {};
     double m_nearDepth = 0;
     double m_farDepth = 0;
+    // mapped axes box, and the sampling steps of the projection
+    Vec3 m_low { 0, 0, 0 };
+    Vec3 m_high { 0, 0, 0 };
+    Vec3 m_steps { 1, 1, 1 };
+    bool m_perspective = false;
+    std::vector<double> m_cameraPosition;
+    std::vector<double> m_cameraTarget;
 };
 //=============================================================================
 } // namespace Nelson

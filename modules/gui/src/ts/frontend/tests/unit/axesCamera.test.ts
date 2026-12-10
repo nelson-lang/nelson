@@ -123,5 +123,55 @@ describe('solveAxesProjection', () => {
       }
     }
   });
+
+  it('turns a top view by its azimuth unless its whole degrees are a quarter turn', () => {
+    const base = cases.find((entry) => entry.view[1] !== 90) as CameraCase;
+    const state = { ...base.camera, cameraUpVectorAuto: true, perspective: false };
+    const limits = state.limits;
+    const xSpan = limits[1] - limits[0];
+    const ySpan = limits[3] - limits[2];
+    expect(solveAxesProjection(state, 0, 90).renderedAs2D).toBe(true);
+    const turned = solveAxesProjection(state, 30, 90);
+    expect(turned.renderedAs2D).toBe(false);
+    expect(turned.cameraUpVector[0]).toBeCloseTo(-0.5 * xSpan, 9);
+    expect(turned.cameraUpVector[1]).toBeCloseTo((Math.sqrt(3) / 2) * ySpan, 9);
+    const nearlyStraight = solveAxesProjection(state, 0.5, 90);
+    expect(nearlyStraight.renderedAs2D).toBe(false);
+    expect(nearlyStraight.cameraUpVector).toEqual([0, 1, 0]);
+    expect(solveAxesProjection(state, 90.5, 90).cameraUpVector).toEqual([-1, 0, 0]);
+    expect(solveAxesProjection(state, 180, 90).cameraUpVector).toEqual([0, -1, 0]);
+    // an up vector set by hand keeps a top view in 3-D
+    const manualUp = { ...state, cameraUpVectorAuto: false, cameraUpVector: [0, 1, 0] };
+    expect(solveAxesProjection(manualUp, 0, 90).renderedAs2D).toBe(false);
+  });
+
+  it('frames a top view under a manual view angle from where its camera stands', () => {
+    const base = cases.find(
+      (entry) => entry.scene === 'default' && entry.view[0] === 0 && entry.view[1] === 90
+    ) as CameraCase;
+    const state = {
+      ...base.camera,
+      cameraViewAngleAuto: false,
+      cameraViewAngle: 10,
+      plotBoxAspectRatioAuto: false,
+    };
+    const solved = solveAxesProjection(state, 0, 90);
+    expect(solved.renderedAs2D).toBe(true);
+    const limits = state.limits;
+    const dar = state.dataAspectRatio;
+    const distance = (state.cameraPosition[2] - state.cameraTarget[2]) / dar[2];
+    const seen = 2 * distance * Math.tan((10 * Math.PI) / 360);
+    const bottom = projectToPixels(
+      solved.model,
+      solved.projection,
+      solved.viewport,
+      0,
+      limits[2],
+      0
+    );
+    const top = projectToPixels(solved.model, solved.projection, solved.viewport, 0, limits[3], 0);
+    const boxHeight = (limits[3] - limits[2]) / dar[1];
+    expect(Math.abs(top[1] - bottom[1])).toBeCloseTo((solved.viewport[3] * boxHeight) / seen, 1);
+  });
 });
 //=============================================================================

@@ -153,6 +153,10 @@ function axisEqualMode(ax)
   % select the letterbox layout below; nice-number (tickaligned/padded) limits
   % select the fill layout instead.
   wasTight = strcmp(ax.XLimitMethod, 'tight') && strcmp(ax.YLimitMethod, 'tight');
+  if (is2D(ax) && ~wasTight && ~axisHasChildType(ax, 'quiver') && ~axisHasChildType(ax, 'image'))
+    axisEqualDepthFraming(ax, wasTight);
+    return
+  end
   setLimitMethods(ax, 'tight');
   setLimitModes(ax, 'auto');
   xr = abs(diff(ax.XLim));
@@ -201,6 +205,50 @@ function axisEqualMode(ax)
     ax.PlotBoxAspectRatioMode = 'manual';
   else
     ax.PlotBoxAspectRatioMode = 'auto';
+  end
+end
+%=============================================================================
+function axisEqualDepthFraming(ax, wasTight)
+  % A 2-D view keeps a plot box given by hand, or takes the one its data aspect ratio
+  % gives. Unless its limits are tight, the smaller of its x and y sides goes to the
+  % shorter side of the axes and the other one follows their shape. The limits stay
+  % automatic and are sized on the data in that box.
+  ratio = [];
+  if strcmp(ax.PlotBoxAspectRatioMode, 'manual')
+    ratio = ax.PlotBoxAspectRatio;
+  end
+  ax.DataAspectRatio = [1, 1, 1];
+  if isempty(ratio)
+    ax.PlotBoxAspectRatioMode = 'auto';
+    ratio = ax.PlotBoxAspectRatio;
+  end
+  boxAspect = [];
+  if ~wasTight
+    boxAspect = pixelBoxAspectRatio(ax);
+  end
+  if (~isempty(boxAspect) && (boxAspect > 0))
+    side = min(ratio(1), ratio(2));
+    if (boxAspect >= 1)
+      ratio(1:2) = [side * boxAspect, side];
+    else
+      ratio(1:2) = [side, side / boxAspect];
+    end
+  end
+  ax.PlotBoxAspectRatio = ratio;
+end
+%=============================================================================
+function tf = axisHasSurfaceDepth(ax)
+  tf = false;
+  children = get(ax, 'Children');
+  for k = 1:numel(children)
+    if (strcmp(get(children(k), 'Type'), 'surface'))
+      z = get(children(k), 'ZData');
+      z = z(isfinite(z));
+      if (~isempty(z) && (max(z) > min(z)))
+        tf = true;
+        return
+      end
+    end
   end
 end
 %=============================================================================

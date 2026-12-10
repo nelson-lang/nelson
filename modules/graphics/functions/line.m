@@ -50,8 +50,10 @@ function varargout = line(varargin)
 
   xIsDate = false;
   xDurationFormat = '';
+  xDateFormat = '';
   yIsDate = false;
   yDurationFormat = '';
+  yDateFormat = '';
   if isempty(inputArguments)
     colorArgs = nextColorArgs(colorAxes, needsColor);
     handle = __line__('Parent', ax, colorArgs{:});
@@ -59,12 +61,12 @@ function varargout = line(varargin)
     colorArgs = nextColorArgs(colorAxes, needsColor);
     handle = __line__('Parent', ax, colorArgs{:}, inputArguments{:});
   elseif (numel(inputArguments) == 2)
-    [x, xIsDate, xDurationFormat] = datetimeToSerial(inputArguments{1});
-    [y, yIsDate, yDurationFormat] = datetimeToSerial(inputArguments{2});
+    [x, xIsDate, xDurationFormat, xDateFormat] = datetimeToSerial(inputArguments{1});
+    [y, yIsDate, yDurationFormat, yDateFormat] = datetimeToSerial(inputArguments{2});
     handle = createLineColumns(ax, colorAxes, needsColor, x, y, ones(0, 1), {});
   elseif (numel(inputArguments) >= 3)
-    [x, xIsDate, xDurationFormat] = datetimeToSerial(inputArguments{1});
-    [y, yIsDate, yDurationFormat] = datetimeToSerial(inputArguments{2});
+    [x, xIsDate, xDurationFormat, xDateFormat] = datetimeToSerial(inputArguments{1});
+    [y, yIsDate, yDurationFormat, yDateFormat] = datetimeToSerial(inputArguments{2});
     inputArguments = inputArguments(3:end);
     if isnumeric(inputArguments{1})
       z = inputArguments{1};
@@ -77,10 +79,10 @@ function varargout = line(varargin)
     error('Nelson:graphics:invalidInputArguments', 'Invalid input arguments.');
   end
   if xIsDate
-    applyDatetimeAxis(ax, 'x', xDurationFormat);
+    applyDatetimeAxis(ax, 'x', xDurationFormat, xDateFormat);
   end
   if yIsDate
-    applyDatetimeAxis(ax, 'y', yDurationFormat);
+    applyDatetimeAxis(ax, 'y', yDurationFormat, yDateFormat);
   end
   if (nargout > 0)
     varargout{1} = handle;

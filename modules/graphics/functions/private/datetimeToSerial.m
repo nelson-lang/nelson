@@ -12,11 +12,14 @@
 % any non datetime input, together with a flag telling whether a conversion
 % happened (used by callers to switch the matching axis into date mode).
 % A duration array becomes numbers in the unit of its display format (minutes
-% for clock formats); durationFormat then carries that format.
-function [value, isDate, durationFormat] = datetimeToSerial(value)
+% for clock formats); durationFormat then carries that format. dateFormat is the
+% display format of a datetime array, which the ruler limits and ticks follow.
+function [value, isDate, durationFormat, dateFormat] = datetimeToSerial(value)
   durationFormat = '';
+  dateFormat = '';
   isDate = isa(value, 'datetime');
   if isDate
+    dateFormat = value.Format;
     value = datenum(value);
   elseif isa(value, 'duration')
     isDate = true;

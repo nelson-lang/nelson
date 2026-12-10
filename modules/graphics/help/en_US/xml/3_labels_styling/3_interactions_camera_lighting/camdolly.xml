@@ -35,6 +35,13 @@
     a positive <b>dz</b> moves it toward the target (0.5 halves the distance).</p>
     <p><b>CameraPosition</b>, <b>CameraUpVector</b> and, with <b>'movetarget'</b>,
     <b>CameraTarget</b> become manual.</p>
+    <p>In an orthographic view, the tick labels and labels of a camera moved this way are
+    measured with the plot box at its default place, as are its automatic limits: the plot box
+    then shrinks by the room they take there (<b>TightInset</b>). In perspective they take no
+    room, and the automatic view angle of the camera moved off the centre of the box zooms
+    the rulers its automatic limits are chosen for: by the angle the limits chosen for the
+    camera aimed at the centre give it. The target moves from the centre of the limits the
+    axes had then, so these limits change where the camera stands.</p>
   </description>
   <used_function />
   <bibliography />

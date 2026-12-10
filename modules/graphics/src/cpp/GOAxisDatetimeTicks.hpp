@@ -80,6 +80,12 @@ datetimeTicksForStep(const DatetimeTickStep& step, double low, double high, doub
 // over a span of days calls for; day labels carry the year when the span crosses one.
 std::wstring
 datetimeAutoFormat(const DatetimeTickStep& step, double spanDays, bool crossesYear = false);
+// The display format of the data in place of the automatic tick label format when it
+// shows the same fields without the date written beside the labels: a day and month
+// for day ticks, a time of day at the same precision for time ticks, a year for year
+// ticks.
+std::wstring
+datetimeDataTickFormat(const std::wstring& dataFormat, const std::wstring& autoFormat);
 std::wstring
 datetimeAutoSecondaryFormat(
     const DatetimeTickStep& step, double spanDays, bool crossesYear = false);

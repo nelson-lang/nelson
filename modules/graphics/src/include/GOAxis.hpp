@@ -31,6 +31,9 @@ class NLSGRAPHICS_IMPEXP GOAxis : public GraphicsObject
 public:
     //=============================================================================
     GOAxis();
+    // Paints the selection marks the axes of a figure left during this paint.
+    static void
+    paintSelectionMarks(GOFigure* figure, RenderInterface& gc);
     // Saved per object, so recycled graphics handles cannot inherit an old view.
     ArrayOf
     navigationReferenceView(bool replace = false);
@@ -88,9 +91,16 @@ public:
     //=============================================================================
     void
     setupProjectionOnly(RenderInterface& gc, bool updateLimits = true);
+    // The projection and the camera of the axes, for painting one child to pick it.
+    void
+    setupPickProjection(RenderInterface& gc);
     //=============================================================================
     void
     rePackTitleArea();
+    // A polar box placed by the axes leaves on each side the larger of its margin and the room
+    // its theta labels take past it.
+    void
+    fitPolarBoxToThetaLabels();
     // Leaves on each side of an auto-placed plot box the larger of the default margin and its
     // decorations; true when Position changed.
     bool
@@ -167,11 +177,25 @@ public:
     rulerMinorTicks(
         int axisKind, const std::vector<double>& ticks, double low, double high, bool logScale);
     // Tick labels of a 2D ruler, in pixels: their depth across the ruler, gap included, and
-    // how far they pass each end of the plot box along it.
+    // how far they pass each end of the plot box along it. swapped: the x ruler drawn upright
+    // or the y ruler drawn level, as a view from straight above turned a quarter turn does.
     void
-    rulerTickExtent2D(bool xRuler, double& depth, double& lowOverhang, double& highOverhang);
-    // Anchor of the label of a 2D ruler lying on a box edge: past the tick labels, on the
-    // outward side (outX, outY) of the ruler middle. False for another ruler.
+    rulerTickExtent2D(bool xRuler, double& depth, double& lowOverhang, double& highOverhang,
+        bool swapped = false);
+    // A 3D view from straight above or below whose rulers lie along the sides of the screen.
+    bool
+    alignedTopView();
+    // The rulers of a view from straight above or below with an up vector along x or y go on
+    // the left and at the bottom; past a quarter turn of azimuth (90.5) the level one, the
+    // upright one or both go to the other side.
+    void
+    quarterTurnRulerSides(bool& levelSwapped, bool& uprightSwapped);
+    // Whether the x or the y ruler of a 3D view is drawn right of the middle of the box.
+    bool
+    rulerRightOfBox(bool xRuler);
+    // Anchor of the label of a 2D ruler, or of a ruler of an aligned top view, lying on a box
+    // edge: past the tick labels, on the outward side (outX, outY) of the ruler middle. False
+    // for another ruler.
     bool
     rulerLabelAnchor2D(const std::wstring& labelName, GOText* label, double midX, double midY,
         double outX, double outY, double& x, double& y);
@@ -262,10 +286,20 @@ public:
     bool
     renderedAs2D();
     //=============================================================================
-    // Box the pixel and normalized units of its texts count from: the Position box, between
-    // whole pixels in a 3D view, as its viewport is, or always (wholePixels).
+    // The Position box, between whole pixels in a 3D view, as its viewport is, or always
+    // (wholePixels).
+    std::vector<double>
+    positionFramePixels(RenderInterface& gc, bool wholePixels = false);
+    // Box the pixel and normalized units of its texts count from: the Position box, or the box
+    // drawn in a 3D view or with a fixed aspect.
     std::vector<double>
     textFramePixels(RenderInterface& gc, bool wholePixels = false);
+    // Screen rectangle of the box as drawn, as a Position.
+    std::vector<double>
+    drawnBoxPixels(RenderInterface& gc);
+    // The same for a 3D view; empty in a 2D view.
+    std::vector<double>
+    projectedBoxPixels(RenderInterface& gc);
     //=============================================================================
     std::vector<double>
     getClientAreaAsPixels()
@@ -313,46 +347,10 @@ public:
     markViewStateReady();
     //=============================================================================
     void
-    zoom(double scaleFactor);
-    //=============================================================================
-    void
-    pan(double stepX, double stepY);
-    //=============================================================================
-    void
     resetView();
     //=============================================================================
     GOFigure*
     getParentFigure();
-    //=============================================================================
-    void
-    zoomXMode();
-    //=============================================================================
-    void
-    zoomYMode();
-    //=============================================================================
-    void
-    zoomOn();
-    //=============================================================================
-    void
-    zoomOff();
-    //=============================================================================
-    void
-    zoomOut();
-    //=============================================================================
-    void
-    zoomReset();
-    //=============================================================================
-    void
-    panXMode();
-    //=============================================================================
-    void
-    panYMode();
-    //=============================================================================
-    void
-    panOn();
-    //=============================================================================
-    void
-    panOff();
     //=============================================================================
     void
     ensureToolbar(int64 axisHandle);
@@ -490,6 +488,9 @@ private:
     // Height taken from the axes by rePackTitleArea, as a fraction of the parent
     // height, so the next call can give it back before measuring the title again.
     double m_titleRepackShrink = 0.0;
+    // Pixels [left bottom right top] taken from a polar box by fitPolarBoxToThetaLabels, given
+    // back before the labels are measured again.
+    double m_polarLabelShrink[4] = { 0.0, 0.0, 0.0, 0.0 };
     // Default margins [left bottom right top] of the plot box, in pixels, of an axes whose
     // units are not normalized; empty when they are shares of the outer box.
     std::vector<double> m_plotBoxMarginPixels;
@@ -506,6 +507,10 @@ private:
     void
     recordAutoLabelPosition3D(RenderInterface& gc, GraphicsObject* label, double px1, double py1,
         double pz1, double unitx, double unity, double unitz, double anchorX, double anchorY);
+    void
+    perspectiveZLabelEdge(RenderInterface& gc, double px1, double py1, double pz1, double limmin,
+        double limmax, double unitx, double unity, double unitz, double side, double& edgeX,
+        double& edgeY);
     // Nesting depth of updateState: a layout request made while it runs is deferred.
     int m_updateDepth = 0;
     // Orders the series were last colored and styled with: only a new value restyles them.
@@ -531,13 +536,14 @@ private:
     handlePlotBoxFlags();
     //=============================================================================
     void
-    maxTickMetric(
-        RenderInterface& gc, const std::vector<std::wstring>& labs, double& maxx, double& maxy);
+    maxTickMetric(RenderInterface& gc, const std::vector<std::wstring>& labs, double& maxx,
+        double& maxy, bool latex = false);
     //=============================================================================
+    // latex: txt is 'latex' markup, set as math when it reads
     void
     drawLabel(RenderInterface& gc, double dx, double dy, double x2, double y2,
         const std::vector<double>& color, const std::wstring& txt, bool manageDirectDraw = true,
-        double rotation = 0.0);
+        double rotation = 0.0, bool latex = false);
     //=============================================================================
     void
     applyCustomTickLabelFormat(const std::wstring& formatPropertyName,
@@ -563,6 +569,11 @@ private:
     bool
     chooseDatetimeStep(int axisKind, double low, double high, double pixelLength, double dayOrigin,
         struct DatetimeTickStep& step, bool& crowded);
+    // Automatic tick label format of the ruler of index k (0 x, 1 y, 2 z) for a step,
+    // or the display format of its data when that one suits the step.
+    std::wstring
+    datetimeAutoLabelFormat(
+        int k, const struct DatetimeTickStep& step, double spanDays, bool crossesYear);
     // Date written once beside the tick labels of a datetime ruler; empty for none.
     std::wstring
     datetimeSecondaryLabel(int axisKind);
@@ -579,6 +590,13 @@ private:
     //=============================================================================
     void
     recalculateTicks();
+    void
+    retickFixedAspectLimits();
+    void
+    backWallsOfTopPerspective(std::vector<double>& model);
+    bool
+    rolledCameraRulers(double widthPx, double heightPx, double lengthPx[3], double angleDeg[3],
+        const double* plotBoxAspect);
     //=============================================================================
     int
     getTickCount(
@@ -681,6 +699,9 @@ private:
     //=============================================================================
     void
     drawAxisLabels(RenderInterface& gc);
+    // Paints the data tips of the series of the axes over its data and decorations.
+    void
+    drawDataTips(RenderInterface& gc);
     //=============================================================================
     void
     drawChildren(RenderInterface& gc);
@@ -717,6 +738,10 @@ private:
     // The view angle an automatic CameraViewAngle would take for the camera as it stands
     double
     fittingCameraViewAngle();
+    // A perspective with automatic aspect ratios, stretched to the axes box: an automatic view
+    // angle frames the height of the box.
+    bool
+    perspectiveStretchedToBox();
     //=============================================================================
     // View from a CameraPosition posed by hand, toward cameraTarget
     void
@@ -725,15 +750,6 @@ private:
     //=============================================================================
     void
     updateUnits();
-    //=============================================================================
-    bool zoomXOn = true;
-    bool zoomYOn = true;
-    //=============================================================================
-    std::vector<double> zoomXStore;
-    std::vector<double> zoomYStore;
-    //=============================================================================
-    bool panXOn = true;
-    bool panYOn = true;
     //=============================================================================
 };
 //=============================================================================

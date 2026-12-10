@@ -12,13 +12,14 @@
 % axisNames gives the axis of each value ('x', 'y' or 'z'); kinds tells
 % applyTypedAxes how each typed axis shows its values once the object exists.
 function [values, kinds] = typedAxisInputs(parent, values, axisNames)
-  kinds = struct('axisName', {}, 'isDate', {}, 'durationFormat', {}, 'categories', {});
+  kinds = struct('axisName', {}, 'isDate', {}, 'durationFormat', {}, 'dateFormat', {}, ...
+    'categories', {});
   for k = 1:numel(values)
     [values{k}, categories] = categoricalAxisCodes(parent, values{k}, axisNames{k});
-    [values{k}, isDate, durationFormat] = datetimeToSerial(values{k});
+    [values{k}, isDate, durationFormat, dateFormat] = datetimeToSerial(values{k});
     if isDate || ~isempty(categories)
       kinds(end + 1) = struct('axisName', axisNames{k}, 'isDate', isDate, ...
-        'durationFormat', durationFormat, 'categories', {categories});
+        'durationFormat', durationFormat, 'dateFormat', dateFormat, 'categories', {categories});
     end
   end
 end

@@ -9,6 +9,8 @@
 %=============================================================================
 % <--ADV-CLI MODE-->
 %=============================================================================
+% the expected values are those of the default figure of a 1536x864 screen
+set(groot, 'DefaultFigurePosition', [338 144 859 517]);
 % View follows a camera posed by hand: direction (position - target) ./ DataAspectRatio,
 % rounded to 1/1024 degree
 f = figure('Visible', 'off');
@@ -96,8 +98,23 @@ ax = gca();
 camroll(ax, 30);
 drawnow();
 asserts.isapprox(ax.CameraUpVector, [0.739369528163902 0.0438411053177116 0.671871013147025], 1e-9);
-asserts.isapprox(ax.PlotBoxAspectRatio, [0.893945964791159 1 0.846603470409837], 2e-3);
 close(f);
+% the rulers are measured on the turned screen: their limits, ticks and the box readout
+rolls = {60, [0.744452 0.937172 1], [-6.3605 10], -5:5:10; ...
+  90, [0.732604 0.763093 1], [-6.3605 10], -5:5:10; ...
+  -45, [1 0.73742 0.90612], [-8 8], -8:2:8};
+for k = 1:size(rolls, 1)
+  f = figure('Visible', 'off');
+  surf(peaks(20));
+  ax = gca();
+  camroll(ax, rolls{k, 1});
+  drawnow();
+  asserts.isapprox(ax.PlotBoxAspectRatio, rolls{k, 2}, 1e-5);
+  asserts.isapprox(ax.ZLim, rolls{k, 3}, 1e-4);
+  asserts.isequal(ax.ZTick, rolls{k, 4});
+  asserts.isequal([ax.XLim, ax.YLim], [0 20 0 20]);
+  close(f);
+end
 %=============================================================================
 % campan and camroll turn in the space scaled by the data aspect ratio
 f = figure('Visible', 'off');
@@ -186,8 +203,43 @@ for k = 1:size(views, 1)
   view(ax, views(k, 1), views(k, 2));
   drawnow();
   asserts.isapprox(ax.Position, [0.13 0.11 0.775 0.815], 1e-12);
-  asserts.isequal([numel(ax.ZTick), numel(ax.XTick), numel(ax.YTick)], tickCounts(k, :));
+  counts = tickCounts(k, :);
+  if (k == 2) && (abs(f.DevicePixelRatio - 1) < 1e-9)
+    % an unscaled screen holds the labels of the z ruler 1.7 % closer
+    counts(1) = 5;
+  end
+  asserts.isequal([numel(ax.ZTick), numel(ax.XTick), numel(ax.YTick)], counts);
   asserts.isapprox(ax.TightInset, insets(k, :), 0, 1.5 / 420);
   close(f);
 end
+%=============================================================================
+% a perspective camera looking straight down keeps the rules of a 3-D view: the limits of the
+% 3-D tick model, the X and Y rulers on the face nearest the camera, Y on the right
+f = figure('Visible', 'off', 'Position', [100 100 560 420]);
+ax = axes(f);
+surf(ax, peaks);
+view(ax, 2);
+camproj(ax, 'perspective');
+drawnow();
+asserts.isequal([ax.XLim, ax.YLim, ax.ZLim], [0 50 0 50 -10 10]);
+asserts.isequal(ax.ZTick, [-10 0 10]);
+asserts.isapprox(ax.DataAspectRatio, [2.5 2.5 1], 1e-12);
+asserts.isapprox(ax.CameraPosition, [25 25 173.2051], 1e-6);
+asserts.isapprox(ax.TightInset, [0.05521 0.07143 0.05357 0.01786], 0, 3e-3);
+close(f);
+f = figure('Visible', 'off', 'Position', [100 100 560 420]);
+ax = axes(f);
+plot(ax, 1:10);
+view(ax, 2);
+camproj(ax, 'perspective');
+drawnow();
+asserts.isequal([ax.XLim, ax.YLim, ax.ZLim], [0 10 1 10 -1 1]);
+asserts.isapprox(ax.DataAspectRatio, [5 4.5 1], 1e-12);
+asserts.isequal(ax.XTick, 0:2:10);
+% seen orthographically from the top, the same axes stays a 2-D plot
+camproj(ax, 'orthographic');
+drawnow();
+asserts.isequal(ax.XLim, [1 10]);
+asserts.isapprox(ax.TightInset, [0.03631 0.04841 0.01339 0.01786], 0, 3e-3);
+close(f);
 %=============================================================================

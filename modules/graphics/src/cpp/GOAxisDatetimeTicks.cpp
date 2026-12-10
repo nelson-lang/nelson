@@ -270,6 +270,10 @@ datetimeAutoFormat(const DatetimeTickStep& step, double spanDays, bool crossesYe
 {
     switch (step.unit) {
     case DatetimeTickStep::SECOND:
+        // a fraction of three digits down to hundredths, four for thousandths
+        if (step.count < 0.01) {
+            return L"HH:mm:ss.SSSS";
+        }
         return step.count < 1. ? L"HH:mm:ss.SSS" : L"HH:mm:ss";
     case DatetimeTickStep::MINUTE:
         return L"HH:mm";
@@ -283,6 +287,99 @@ datetimeAutoFormat(const DatetimeTickStep& step, double spanDays, bool crossesYe
     default:
         return L"u";
     }
+}
+//=============================================================================
+namespace {
+    struct FormatFields
+    {
+        bool year = false;
+        bool month = false;
+        bool day = false;
+        bool otherDate = false;
+        bool hour = false;
+        bool minute = false;
+        bool second = false;
+    };
+}
+//=============================================================================
+// The fields a datetime format shows, quoted text left out.
+static FormatFields
+datetimeFormatFields(const std::wstring& format)
+{
+    FormatFields fields;
+    bool quoted = false;
+    for (wchar_t c : format) {
+        if (c == L'\'') {
+            quoted = !quoted;
+            continue;
+        }
+        if (quoted) {
+            continue;
+        }
+        switch (c) {
+        case L'y':
+        case L'u':
+            fields.year = true;
+            break;
+        case L'M':
+        case L'L':
+            fields.month = true;
+            break;
+        case L'd':
+            fields.day = true;
+            break;
+        case L'D':
+        case L'e':
+        case L'E':
+        case L'Q':
+        case L'q':
+        case L'w':
+        case L'W':
+        case L'G':
+            fields.otherDate = true;
+            break;
+        case L'H':
+        case L'h':
+        case L'k':
+        case L'K':
+            fields.hour = true;
+            break;
+        case L'm':
+            fields.minute = true;
+            break;
+        case L's':
+        case L'S':
+            fields.second = true;
+            break;
+        default:
+            break;
+        }
+    }
+    return fields;
+}
+//=============================================================================
+std::wstring
+datetimeDataTickFormat(const std::wstring& dataFormat, const std::wstring& autoFormat)
+{
+    if (dataFormat.empty()) {
+        return autoFormat;
+    }
+    const FormatFields data = datetimeFormatFields(dataFormat);
+    const FormatFields ticks = datetimeFormatFields(autoFormat);
+    const bool dataDate = data.year || data.month || data.day || data.otherDate;
+    const bool dataTime = data.hour || data.minute || data.second;
+    const bool ticksDate = ticks.year || ticks.month || ticks.day;
+    const bool ticksTime = ticks.hour || ticks.minute || ticks.second;
+    bool suits = false;
+    if (ticksTime && !ticksDate) {
+        suits
+            = data.hour && !dataDate && data.second == ticks.second && data.minute == ticks.minute;
+    } else if (ticksDate && !ticksTime && !ticks.year) {
+        suits = !dataTime && !data.year && data.month && data.day == ticks.day;
+    } else if (ticks.year && !ticks.month && !ticks.day && !ticksTime) {
+        suits = data.year && !data.month && !data.day && !data.otherDate && !dataTime;
+    }
+    return suits ? dataFormat : autoFormat;
 }
 //=============================================================================
 std::wstring
