@@ -7,10 +7,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-#include <ctime>
-#include <thread>
-#include <chrono>
 #include "waitforBuiltin.hpp"
+#include "GraphicsWaitEvents.hpp"
 #include "InputOutputArgumentsCheckers.hpp"
 #include "GOFiguresManager.hpp"
 #include "GraphicsObject.hpp"
@@ -19,9 +17,6 @@
 #include "Error.hpp"
 #include "ErrorID.hpp"
 #include "i18n.hpp"
-#include "GraphicsEnvironment.hpp"
-#include "QueueProcessing.hpp"
-#include "WebDesktopBridge.hpp"
 //=============================================================================
 using namespace Nelson;
 //=============================================================================
@@ -37,17 +32,6 @@ getGraphicsObjectFromGraphicHandle(nelson_handle go)
         fp = static_cast<GraphicsObject*>(findGOFigure(go));
     }
     return fp;
-}
-//=============================================================================
-static void
-processWaitEvents(Evaluator* eval)
-{
-#ifdef __EMSCRIPTEN__
-    WebDesktopBridge::getInstance()->pumpWebEvents();
-#endif
-    GraphicsEnvironment::processGuiEvents();
-    processPendingCallbacksAndTimers(eval);
-    std::this_thread::sleep_for(std::chrono::milliseconds(1));
 }
 //=============================================================================
 ArrayOfVector
@@ -66,13 +50,11 @@ GraphicsGateway::waitforBuiltin(Evaluator* eval, int nLhs, const ArrayOfVector& 
     if (!fp) {
         Error(L"Nelson:graphics:invalidHandle", L"Invalid handle.");
     }
-    const auto interrupted = [eval]() {
-        return NelsonConfiguration::getInstance()->getInterruptPending(eval->getID());
-    };
+    const auto interrupted = [eval]() { return graphicsWaitInterrupted(eval); };
 
     if (argIn.size() == 1) {
         do {
-            processWaitEvents(eval);
+            processGraphicsWaitEvents(eval);
             fp = getGraphicsObjectFromGraphicHandle(go);
         } while (fp != nullptr && !interrupted());
         return retval;
@@ -96,10 +78,10 @@ GraphicsGateway::waitforBuiltin(Evaluator* eval, int nLhs, const ArrayOfVector& 
         if (result.size() != 1) {
             Error(L"Nelson:waitfor:isequalnLhsError", L"isequaln lhs error.");
         }
-        if (result[0].asLogicalScalar() == waitForValue) {
+        if ((result[0].asLogicalScalar() != 0) == waitForValue) {
             break;
         }
-        processWaitEvents(eval);
+        processGraphicsWaitEvents(eval);
         fp = getGraphicsObjectFromGraphicHandle(go);
     }
     return retval;

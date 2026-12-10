@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>rbbox</keyword>
+  <short_description>Rectangle elastique trace a la souris.</short_description>
+  <syntax>
+    <syntax_item>finalRect = rbbox()</syntax_item>
+    <syntax_item>finalRect = rbbox(initialRect)</syntax_item>
+    <syntax_item>finalRect = rbbox(initialRect, fixedPoint)</syntax_item>
+    <syntax_item>finalRect = rbbox(initialRect, fixedPoint, stepSize)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>initialRect</param_name>
+      <param_description>[x y largeur hauteur] : le rectangle au depart, dans les unites de la figure. Par defaut : un rectangle de taille nulle au CurrentPoint de la figure.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>fixedPoint</param_name>
+      <param_description>[x y] : le coin du rectangle qui reste en place. Par defaut : [x y] de initialRect.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>stepSize</param_name>
+      <param_description>scalaire reel : le coin mobile avance par pas de cette taille, dans les unites de la figure. Par defaut : sans pas.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>finalRect</param_name>
+      <param_description>[x y largeur hauteur] : le rectangle au relachement du bouton de la souris, dans les unites de la figure.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>rbbox</b> trace un rectangle en pointilles dans la figure courante tant que le bouton de la souris appuye avant l'appel reste enfonce : le coin oppose a <b>fixedPoint</b> suit le pointeur. La fonction retourne au relachement du bouton, tout de suite si aucun bouton n'est enfonce.</p>
+    <p>Elle s'appelle depuis un callback ButtonDownFcn ou apres <b>waitforbuttonpress</b>. Pendant le suivi, la figure ne lance aucun de ses gestes souris (deplacement, zoom, rotation).</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Selectionner une zone des axes.</example_item_description>
+      <example_item_data
+        runnable="false"
+      ><![CDATA[plot(rand(1, 20));
+k = waitforbuttonpress();
+point1 = get(gca, 'CurrentPoint');
+finalRect = rbbox();
+point2 = get(gca, 'CurrentPoint');]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/dragrect">dragrect</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/waitforbuttonpress">waitforbuttonpress</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

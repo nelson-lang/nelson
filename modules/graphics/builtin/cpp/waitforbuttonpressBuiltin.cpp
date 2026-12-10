@@ -1,4 +1,4 @@
-﻿//=============================================================================
+//=============================================================================
 // Copyright (c) 2016-present Allan CORNET (Nelson)
 //=============================================================================
 // This file is part of Nelson.
@@ -7,60 +7,55 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-#include <ctime>
-#include <thread>
-#include <chrono>
 #include "waitforbuttonpressBuiltin.hpp"
 #include "InputOutputArgumentsCheckers.hpp"
+#include "GOFigure.hpp"
 #include "GOFiguresManager.hpp"
-#include "GraphicsEnvironment.hpp"
+#include "GOHelpers.hpp"
+#include "GraphicsWaitEvents.hpp"
 #include "Error.hpp"
 #include "ErrorID.hpp"
-#include "i18n.hpp"
 //=============================================================================
-using namespace Nelson;
+namespace Nelson::GraphicsGateway {
 //=============================================================================
+// k = waitforbuttonpress: waits for a mouse press (k = 0) or a key press (k = 1) in the
+// current figure. Closing the figure ends the wait with an error.
 ArrayOfVector
-GraphicsGateway::waitforbuttonpressBuiltin(int nLhs, const ArrayOfVector& argIn)
+waitforbuttonpressBuiltin(Evaluator* eval, int nLhs, const ArrayOfVector& argIn)
 {
     ArrayOfVector retval;
     nargincheck(argIn, 0, 0);
     nargoutcheck(nLhs, 0, 1);
-
-#if defined(__EMSCRIPTEN__)
-    // The single-threaded WebAssembly worker cannot busy-wait for a key/mouse
-    // event: spinning here blocks the worker, so the press could never be
-    // delivered. Fail fast instead of hanging the browser.
-    Error(L"Nelson:waitforbuttonpress:unsupportedInBrowser",
-        _W("waitforbuttonpress is not available in the WebAssembly runtime."));
-#endif
-
-    int64 currentFigureID = getCurrentFigure();
-    if (currentFigureID == -1) {
-        std::vector<int64> figs = getFigureGraphicsObjects();
-        if (figs.empty()) {
-            currentFigureID = createNewFigure();
-        } else {
-            currentFigureID = figs.back();
-        }
+    int64 figureId = getCurrentFigure();
+    if (figureId == -1) {
+        std::vector<int64> figures = getFigureGraphicsObjects();
+        figureId = figures.empty() ? createNewFigure() : figures.back();
     }
-    GOFigureHost* win = getFigure(currentFigureID);
-    if (win) {
-        WAIT_PRESS_MODE waitPressMode = WAIT_PRESS_MODE::NONE;
-        win->setWaitMouseOrKeyPressEvent(true);
-        do {
-            GraphicsEnvironment::processGuiEvents();
-            std::this_thread::sleep_for(std::chrono::milliseconds(uint64(1)));
-
-        } while (win->isWaitingMouseOrKeyPressEvent(waitPressMode));
-        if (waitPressMode == WAIT_PRESS_MODE::CLOSE) {
-            Error(L"Nelson:UI:CancelWaitForKeyOrButtonPress",
-                L"waitforbuttonpress exit because figure has been deleted.");
-        }
-        retval << ArrayOf::doubleScalar(waitPressMode == WAIT_PRESS_MODE::MOUSE ? 0. : 1.);
-    } else {
+    GOFigure* figure = findGOFigure(figureId);
+    if (figure == nullptr) {
         Error(L"Nelson:waitforbuttonpress:noCurrentFigure", L"Cannot get current figure.");
+    }
+    // the page sends every press to the engine and runs none of its gestures meanwhile
+    figure->pressWait() = GOFigurePressWait::WAITING;
+    figure->repaint();
+    // the figure is looked up again at each turn: a callback may close it
+    while (figure != nullptr && figure->pressWait() == GOFigurePressWait::WAITING
+        && !graphicsWaitInterrupted(eval)) {
+        processGraphicsWaitEvents(eval);
+        figure = findGOFigure(figureId);
+    }
+    if (figure == nullptr) {
+        Error(L"Nelson:UI:CancelWaitForKeyOrButtonPress",
+            L"waitforbuttonpress exit because figure has been deleted.");
+    }
+    const GOFigurePressWait press = figure->pressWait();
+    figure->pressWait() = GOFigurePressWait::NONE;
+    figure->repaint();
+    if (press == GOFigurePressWait::MOUSE || press == GOFigurePressWait::KEY) {
+        retval << ArrayOf::doubleScalar(press == GOFigurePressWait::MOUSE ? 0. : 1.);
     }
     return retval;
 }
+//=============================================================================
+} // namespace Nelson::GraphicsGateway
 //=============================================================================

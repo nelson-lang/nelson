@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>ginput</keyword>
+  <short_description>Points cliques dans une figure.</short_description>
+  <syntax>
+    <syntax_item>[x, y] = ginput(n)</syntax_item>
+    <syntax_item>[x, y] = ginput()</syntax_item>
+    <syntax_item>[x, y, button] = ginput(...)</syntax_item>
+    <syntax_item>xy = ginput(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>n</param_name>
+      <param_description>nombre de points a prendre : un entier positif ou nul, ou Inf (defaut) pour prendre des points jusqu'a l'appui sur Entree.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>x, y</param_name>
+      <param_description>vecteurs colonnes : les coordonnees des points, dans les unites de donnees des axes cliques.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>button</param_name>
+      <param_description>vecteur colonne : 1, 2 ou 3 pour les boutons gauche, milieu et droit de la souris, ou le code du caractere de la touche appuyee.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>xy</param_name>
+      <param_description>la matrice [x, y] quand il y a une seule sortie.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>ginput</b> attend des clics et des touches dans la figure courante (creee s'il n'y en a pas) et retourne un point pour chacun. Le pointeur est une croix pendant l'attente.</p>
+    <p>Un clic donne le point sous le pointeur dans les axes cliques, avec le bouton : maj-clic ou le bouton du milieu donne 2, ctrl-clic ou le bouton droit donne 3, un double clic repete le bouton de son premier clic. Une touche donne le point sous le pointeur dans les axes courants, avec le code du caractere de la touche.</p>
+    <p>Entree arrete avant que <b>n</b> points soient pris. Retour arriere et Suppr retirent le dernier point pris. Fermer la figure termine l'attente par une erreur.</p>
+    <p>Pendant l'attente, le pointeur sur la figure est une croix et les modes de la fenetre (zoom, deplacement, rotation, etiquettes de donnees) ne prennent aucun appui.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Prendre trois points, puis les dessiner.</example_item_description>
+      <example_item_data
+        runnable="false"
+      ><![CDATA[plot(1:10);
+[x, y] = ginput(3);
+hold on
+plot(x, y, 'ro')]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/waitforbuttonpress">waitforbuttonpress</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/1_object_management/hittest">hittest</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

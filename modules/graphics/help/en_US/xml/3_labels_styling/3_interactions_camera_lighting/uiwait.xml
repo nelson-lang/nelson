@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>uiwait</keyword>
+  <short_description>Wait until uiresume is called.</short_description>
+  <syntax>
+    <syntax_item>uiwait()</syntax_item>
+    <syntax_item>uiwait(fig)</syntax_item>
+    <syntax_item>uiwait(fig, timeout)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>fig</param_name>
+      <param_description>figure object. Default: the current figure.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>timeout</param_name>
+      <param_description>numeric value: longest wait in seconds. A value below one second is replaced by one second, with a warning.</param_description>
+    </param_input_item>
+  </param_input>
+  <description>
+    <p><b>uiwait</b> stops the program until <b>uiresume(fig)</b> is called, the figure is deleted or the timeout elapses. Callbacks and timers keep running while it waits; Ctrl+C stops it.</p>
+    <p>While it waits, the hidden WaitStatus property of the figure is 'waiting'; it is 'inactive' afterwards. Setting WaitStatus to 'inactive' also ends the wait.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>A dialog that waits for its button.</example_item_description>
+      <example_item_data
+        runnable="false"
+      ><![CDATA[f = figure('Name', 'Choice');
+uicontrol(f, 'Style', 'pushbutton', 'String', 'OK', 'Callback', @(~, ~) uiresume(f));
+uiwait(f);
+disp('resumed');]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/uiresume">uiresume</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/waitfor">waitfor</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>
