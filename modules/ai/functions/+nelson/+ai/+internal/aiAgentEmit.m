@@ -17,7 +17,7 @@ function aiAgentEmit(channel, payload, surfaceId)
     surfaceId = 'web';
   end
   try
-    __ai_notify__(channel, jsonencode(payload), char(surfaceId));
+    nelson.ai.internal.notify(channel, jsonencode(payload), char(surfaceId));
   catch
   end
 end

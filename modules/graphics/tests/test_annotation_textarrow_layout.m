@@ -75,7 +75,7 @@ end
 function checkMeasuredBox()
   f = newFigure();
   a = annotation(f, 'textarrow', [0.3 0.5], [0.5 0.3], 'String', 'Peak');
-  box = __text_arrow_box__(a);
+  box = nelson.graphics.internal.textArrowBox(a);
   % right and bottom: the text ends at the tail, the margin (in points) around it
   margin = 2 * 96 / 72;
   assert_isapprox(box(1) + box(3), 0.3 + margin / 560, 1e-9);
@@ -84,18 +84,18 @@ function checkMeasuredBox()
   assert_isapprox(box(4) * 420, 21, 1.5);
   assert_isapprox(box(3) * 560, 37, 2);
   two = annotation(f, 'textarrow', [0.3 0.5], [0.5 0.3], 'String', {'Two', 'lines here'});
-  boxTwo = __text_arrow_box__(two);
+  boxTwo = nelson.graphics.internal.textArrowBox(two);
   assert_isapprox(boxTwo(4) * 420, 36, 2);
   a.TextMargin = 8;
-  wide = __text_arrow_box__(a);
+  wide = nelson.graphics.internal.textArrowBox(a);
   assert_isapprox(wide(3) * 560 - box(3) * 560, 2 * 6 * 96 / 72, 1e-6);
   % no text, no box
   empty = annotation(f, 'textarrow', [0.3 0.5], [0.5 0.3]);
-  assert_isequal(__text_arrow_box__(empty), []);
-  assert_checkerror('__text_arrow_box__(annotation(f, ''arrow''))', ...
+  assert_isequal(nelson.graphics.internal.textArrowBox(empty), []);
+  assert_checkerror('nelson.graphics.internal.textArrowBox(annotation(f, ''arrow''))', ...
     _('A text arrow expected.'));
   % the figure page takes the text of the arrow as the arrow
-  list = jsondecode(__web_display_list__(f));
+  list = jsondecode(nelson.graphics.internal.webDisplayList(f));
   shapes = list.annotations;
   if ~iscell(shapes)
     shapes = num2cell(shapes);

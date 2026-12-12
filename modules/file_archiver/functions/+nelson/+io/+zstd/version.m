@@ -9,6 +9,6 @@
 %=============================================================================
 function v = version()
   % Version of the Zstandard library, empty when this build does not have it.
-  v = __stream_version__('zstd');
+  v = nelson.io.internal.streamVersion('zstd');
 end
 %=============================================================================

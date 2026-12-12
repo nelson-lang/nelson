@@ -45,7 +45,7 @@ assert_istrue(~isempty(strfind(libR, 'nf_fsrc_v_'))); % emitted the table
 assert_istrue(isempty(strfind(libR, 'TODO'))); % not the placeholder
 rmfile(mfR);
 %=============================================================================
-skip_testsuite(~__nflow_fmi_available__(), 'nflow_fmi runtime not available');
+skip_testsuite(~nelson.nflow.internal.fmiAvailable(), 'nflow_fmi runtime not available');
 %=============================================================================
 tv = struct('times', [0, 0.5, 1.0], 'values', [10, 20, 30]);
 %=============================================================================
@@ -57,7 +57,7 @@ dsim.blocks = {...
     'params', struct('VariableName', 'fsrc_ys', 'SaveFormat', 'Array', 'Decimation', 1, 'MaxDataPoints', 'inf'))};
 dsim.connections = {struct('from', 'fs', 'to', 'tw', 'fromIndex', 0, 'toIndex', 0)};
 dsim.sampleTime = 0.25; dsim.duration = 1.25; dsim.runtime = 1.25; dsim.variables = struct();
-r = jsondecode(__nflow_simulate__(jsonencode(dsim)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(dsim)));
 assert_isequal(r.status, 'done');
 ys = evalin('base', 'fsrc_ys'); ys = ys(:)';
 evalin('base', 'clear(''fsrc_ys'')');
@@ -91,7 +91,7 @@ d2.blocks = {...
     'params', struct('VariableName', 'fsrc_yf', 'SaveFormat', 'Array', 'Decimation', 1, 'MaxDataPoints', 'inf'))};
 d2.connections = {struct('from', 'f1', 'to', 'tw', 'fromIndex', 0, 'toIndex', 0)};
 d2.sampleTime = 0.25; d2.duration = 1.25; d2.variables = struct();
-r = jsondecode(__nflow_simulate__(jsonencode(d2)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d2)));
 assert_isequal(r.status, 'done');
 yf = evalin('base', 'fsrc_yf'); yf = yf(:)';
 evalin('base', 'clear(''fsrc_yf'')');

@@ -23,20 +23,20 @@ namespace Nelson::NmmGuiGateway {
 ArrayOfVector
 nmm_guiBuiltin(Evaluator* eval, int nLhs, const ArrayOfVector& argIn);
 //=============================================================================
-// __nmm_gui_notify__(channel): push a refresh signal to the open window
+// nelson.modules.internal.notify(channel): push a refresh signal to the open window
 // (called at the end of a queued install/remove command).
 ArrayOfVector
 nmm_gui_notifyBuiltin(int nLhs, const ArrayOfVector& argIn);
 //=============================================================================
-// __nmm_gui_i18n__([locale]): embedded window string catalogs.
+// nelson.modules.internal.i18n([locale]): embedded window string catalogs.
 ArrayOfVector
 nmm_gui_i18nBuiltin(int nLhs, const ArrayOfVector& argIn);
 //=============================================================================
-// __nmm_gui_updates__([count]): update count shown on the desktop badges.
+// nelson.modules.internal.updates([count]): update count shown on the desktop badges.
 ArrayOfVector
 nmm_gui_updatesBuiltin(int nLhs, const ArrayOfVector& argIn);
 //=============================================================================
-// __nmm_gui_prefs__([jsonText]): stored window preferences.
+// nelson.modules.internal.prefs([jsonText]): stored window preferences.
 ArrayOfVector
 nmm_gui_prefsBuiltin(int nLhs, const ArrayOfVector& argIn);
 //=============================================================================

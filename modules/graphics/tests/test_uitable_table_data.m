@@ -68,16 +68,16 @@ delete(f);
 f = uifigure('Visible', 'off');
 t = uitable(f, 'Data', table(int8([1; 2]), [true; false], {'x'; 'y'}, ["s"; "t"]), ...
   'ColumnEditable', true);
-__web_uicontrol_action__(t, 0, '{"row":1,"col":1,"value":"true"}');
-__web_uicontrol_action__(t, 0, '{"row":0,"col":0,"value":"7"}');
-__web_uicontrol_action__(t, 0, '{"row":0,"col":2,"value":"zz"}');
-__web_uicontrol_action__(t, 0, '{"row":1,"col":3,"value":"w"}');
+nelson.graphics.internal.webUicontrolAction(t, 0, '{"row":1,"col":1,"value":"true"}');
+nelson.graphics.internal.webUicontrolAction(t, 0, '{"row":0,"col":0,"value":"7"}');
+nelson.graphics.internal.webUicontrolAction(t, 0, '{"row":0,"col":2,"value":"zz"}');
+nelson.graphics.internal.webUicontrolAction(t, 0, '{"row":1,"col":3,"value":"w"}');
 assert_isequal(t.Data.Var1, int8([7; 2]));
 assert_isequal(t.Data.Var2, [true; true]);
 assert_isequal(t.Data.Var3, {'zz'; 'y'});
 assert_isequal(t.Data.Var4, ["s"; "w"]);
 % a text is refused in a numeric variable
-__web_uicontrol_action__(t, 0, '{"row":1,"col":0,"value":"abc"}');
+nelson.graphics.internal.webUicontrolAction(t, 0, '{"row":1,"col":0,"value":"abc"}');
 assert_isequal(t.Data.Var1, int8([7; 2]));
 delete(f);
 %=============================================================================

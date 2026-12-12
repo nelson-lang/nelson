@@ -14,7 +14,7 @@
 //=============================================================================
 using namespace Nelson;
 //=============================================================================
-// __editor__(action, ...) drove the embedded editor headlessly for the tests.
+// nelson.gui.internal.editor(action, ...) drove the embedded editor headlessly for the tests.
 // The embedded editor is served by the desktop (Monaco), which has no such
 // hook, so the headless hook is unavailable here.
 ArrayOfVector

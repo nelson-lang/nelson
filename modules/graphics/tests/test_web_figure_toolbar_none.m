@@ -16,18 +16,18 @@ f = figure('Visible', 'off');
 ax = axes('Parent', f);
 plot(ax, 1:5);
 drawnow();
-frame = jsondecode(__web_display_list__(f));
+frame = jsondecode(nelson.graphics.internal.webDisplayList(f));
 assert_isfalse(isfield(frame, 'toolbarHidden'));
 
 f.ToolBar = 'none';
 drawnow();
-frame = jsondecode(__web_display_list__(f));
+frame = jsondecode(nelson.graphics.internal.webDisplayList(f));
 assert_istrue(frame.toolbarHidden);
 assert_isequal(numel(frame.rotatableAxes), 1);
 
 f.ToolBar = 'auto';
 drawnow();
-frame = jsondecode(__web_display_list__(f));
+frame = jsondecode(nelson.graphics.internal.webDisplayList(f));
 assert_isfalse(isfield(frame, 'toolbarHidden'));
 close(f);
 %=============================================================================

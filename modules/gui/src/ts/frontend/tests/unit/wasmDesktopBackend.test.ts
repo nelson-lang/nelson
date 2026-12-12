@@ -660,7 +660,7 @@ describe('WebAssembly desktop backend', () => {
     ).resolves.toEqual({ ok: true, figures: [] });
 
     expect(fixture.client.queueCommand).toHaveBeenCalledWith(
-      "__web_uicontrol_action__(42, 1, 'start');"
+      "nelson.graphics.internal.webUicontrolAction(42, 1, 'start');"
     );
     expect(fixture.client.sendUIControlAction).not.toHaveBeenCalled();
 
@@ -2426,27 +2426,27 @@ describe('WebAssembly desktop backend', () => {
     // a busy interpreter gets the view change as a deferred figure action
     expect(fixture.client.queueCommand).toHaveBeenNthCalledWith(
       1,
-      `__web_figure_deferred_action__(0, '{"action":"view","axesHandle":42,"azimuth":12,"elevation":34,"compactView":true}');`
+      `nelson.graphics.internal.webFigureDeferredAction(0, '{"action":"view","axesHandle":42,"azimuth":12,"elevation":34,"compactView":true}');`
     );
     expect(fixture.client.queueCommand).toHaveBeenNthCalledWith(
       2,
-      '__web_figure_size__(0, 800, 600);'
+      'nelson.graphics.internal.webFigureSize(0, 800, 600);'
     );
     expect(fixture.client.queueCommand).toHaveBeenNthCalledWith(
       3,
-      '__web_figure_pan__(0, 0.1, -0.2);'
+      'nelson.graphics.internal.webFigurePan(0, 0.1, -0.2);'
     );
     expect(fixture.client.queueCommand).toHaveBeenNthCalledWith(
       4,
-      "__web_figure_key_event__(0, true, '''', 'Quote', true, false, false, false);"
+      "nelson.graphics.internal.webFigureKeyEvent(0, true, '''', 'Quote', true, false, false, false);"
     );
     expect(fixture.client.queueCommand).toHaveBeenNthCalledWith(
       5,
-      "__figure_mouse_event__(0, 'motion', [12 34], 'web', 'normal');"
+      "nelson.graphics.internal.figureMouseEvent(0, 'motion', [12 34], 'web', 'normal');"
     );
     expect(fixture.client.queueCommand).toHaveBeenNthCalledWith(
       6,
-      "__web_uicontrol_action__(9, 1, 'Start ''now''');"
+      "nelson.graphics.internal.webUicontrolAction(9, 1, 'Start ''now''');"
     );
     expect(fixture.client.setFigureView).not.toHaveBeenCalled();
     expect(fixture.client.setFigureSize).not.toHaveBeenCalled();

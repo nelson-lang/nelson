@@ -154,7 +154,7 @@ function check_payload(setup, work, native)
   output = fullfile(work, 'do_not_replace.exe'); filewrite(output, 'KEEP');
   rejected = false;
   try
-    __nelsonc_executable__('wrap-installer', setup, setup, output);
+    nelson.compiler.internal.executable('wrap-installer', setup, setup, output);
   catch
     rejected = true;
   end

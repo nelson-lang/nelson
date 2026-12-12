@@ -15,7 +15,7 @@ filename = fullfile(directory, 'library.bin');
 for wide = [false, true]
   bytes = pe_image(wide);
   write_bytes(filename, bytes);
-  info = jsondecode(__library_dependencies__(filename));
+  info = jsondecode(nelson.os.internal.libraryDependencies(filename));
   asserts.isequal(info.format, 'PE');
   asserts.isequal(info.needed, {'fixture.dll'});
   asserts.isequal(info.delayed, {'delay.dll'});
@@ -23,7 +23,7 @@ end
 for big = [false, true]
   bytes = elf_image(big);
   write_bytes(filename, bytes);
-  info = jsondecode(__library_dependencies__(filename));
+  info = jsondecode(nelson.os.internal.libraryDependencies(filename));
   asserts.isequal(info.format, 'ELF');
   asserts.isequal(info.needed, {'libfixture.so'});
   asserts.isequal(info.searchPaths, {'$ORIGIN'});
@@ -32,7 +32,7 @@ for big = [false, true]
   asserts.isequal(info.runpaths, {'$ORIGIN'});
   bytes = macho_image(big);
   write_bytes(filename, bytes);
-  info = jsondecode(__library_dependencies__(filename));
+  info = jsondecode(nelson.os.internal.libraryDependencies(filename));
   asserts.isequal(info.format, 'Mach-O');
   asserts.isequal(info.needed, {'@rpath/libfixture.dylib'});
   asserts.isequal(info.searchPaths, {'@loader_path'});
@@ -44,13 +44,13 @@ bytes = word(bytes, 336, 15, 8, false);
 bytes = word(bytes, 344, 96, 8, false);
 bytes = string_at(bytes, 608, '$ORIGIN/legacy');
 write_bytes(filename, bytes);
-info = jsondecode(__library_dependencies__(filename));
+info = jsondecode(nelson.os.internal.libraryDependencies(filename));
 asserts.isequal(info.rpaths, {'$ORIGIN/legacy'});
 asserts.isequal(info.runpaths, {'$ORIGIN'});
 asserts.isequal(info.searchPaths, info.runpaths);
 bytes(545) = uint8(0);
 write_bytes(filename, bytes);
-info = jsondecode(__library_dependencies__(filename));
+info = jsondecode(nelson.os.internal.libraryDependencies(filename));
 asserts.isequal(info.runpaths, {''});
 asserts.isequal(info.searchPaths, {''});
 images = {pe_image(true), elf_image(false), macho_image(false)};
@@ -58,23 +58,23 @@ for k = 1:numel(images)
   bytes = images{k};
   for count = [0, 3, 16, 100]
     write_bytes(filename, bytes(1:count));
-    assert_rejected(@() __library_dependencies__(filename));
+    assert_rejected(@() nelson.os.internal.libraryDependencies(filename));
   end
 end
 bytes = pe_image(true);
 bytes = word(bytes, 60, 4294967295, 4, false);
 write_bytes(filename, bytes);
-assert_rejected(@() __library_dependencies__(filename));
+assert_rejected(@() nelson.os.internal.libraryDependencies(filename));
 bytes = elf_image(false);
 bytes = word(bytes, 56, 65535, 2, false);
 write_bytes(filename, bytes);
-assert_rejected(@() __library_dependencies__(filename));
+assert_rejected(@() nelson.os.internal.libraryDependencies(filename));
 bytes = macho_image(false);
 bytes = word(bytes, 36, 4294967295, 4, false);
 write_bytes(filename, bytes);
-assert_rejected(@() __library_dependencies__(filename));
+assert_rejected(@() nelson.os.internal.libraryDependencies(filename));
 native = fullfile(modulepath('nelson', 'builtin'), ['libnlsEngine', getdynlibext()]);
-actual = jsondecode(__library_dependencies__(native));
+actual = jsondecode(nelson.os.internal.libraryDependencies(native));
 asserts.istrue(any(strcmp(actual.architecture, {'x86_64', 'aarch64'})));
 asserts.isfalse(isempty(actual.needed));
 if ispc()

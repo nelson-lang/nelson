@@ -15,11 +15,11 @@ function [updatedState, stopped] = progressive_run_jobs(currentState, jobs, ...
       nbTotalTests, fmtStart, stoponfail);
     return
   end
-  handle = __nelson_unittest_process_supervisor_start__(jobs, nbWorkers);
+  handle = nelson.unittest.internal.processSupervisorStart(jobs, nbWorkers);
   try
     done = false;
     while ~done && ~stopped
-      polledEvents = __nelson_unittest_process_supervisor_poll__(handle, 20);
+      polledEvents = nelson.unittest.internal.processSupervisorPoll(handle, 20);
       if ~isempty(polledEvents)
         tests_manager_trace('events', ...
           ['poll events=', int2str(length(polledEvents))]);
@@ -30,9 +30,9 @@ function [updatedState, stopped] = progressive_run_jobs(currentState, jobs, ...
         initialIndex, nbTotalTests, fmtStart, stoponfail);
     end
   catch ex
-    __nelson_unittest_process_supervisor_stop__(handle);
+    nelson.unittest.internal.processSupervisorStop(handle);
     rethrow(ex);
   end
-  __nelson_unittest_process_supervisor_stop__(handle);
+  nelson.unittest.internal.processSupervisorStop(handle);
 end
 %=============================================================================

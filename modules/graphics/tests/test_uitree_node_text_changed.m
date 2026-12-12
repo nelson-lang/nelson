@@ -48,12 +48,12 @@ function test_uitree_node_text_changed()
 end
 %=============================================================================
 function rename(tree, node, text)
-  payload = jsonencode(struct('node', __web_graphics_handle__(node, 'number'), 'text', text));
-  __web_uicontrol_action__(tree, 3, payload);
+  payload = jsonencode(struct('node', nelson.graphics.internal.webGraphicsHandle(node, 'number'), 'text', text));
+  nelson.graphics.internal.webUicontrolAction(tree, 3, payload);
 end
 %=============================================================================
 function item = treeItem(fig)
-  s = jsondecode(__web_display_list__(fig));
+  s = jsondecode(nelson.graphics.internal.webDisplayList(fig));
   controls = s.controls;
   if ~iscell(controls)
     controls = num2cell(controls);

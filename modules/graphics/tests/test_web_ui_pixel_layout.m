@@ -12,8 +12,8 @@ f = uifigure('Visible', 'off', 'Position', [120 80 1000 680]);
 field = uieditfield(f, 'numeric', 'Position', [145 555 125 24]);
 for size = {[1478 691], [800 600]}
   dimensions = size{1};
-  assert_istrue(__web_figure_size__(f, dimensions(1), dimensions(2)));
-  frame = jsondecode(__web_display_list__(f));
+  assert_istrue(nelson.graphics.internal.webFigureSize(f, dimensions(1), dimensions(2)));
+  frame = jsondecode(nelson.graphics.internal.webDisplayList(f));
   assert_isequal([frame.width frame.height], dimensions);
   assert_isequal([frame.controlLayoutWidth frame.controlLayoutHeight], [1000 680]);
   controls = frame.controls;

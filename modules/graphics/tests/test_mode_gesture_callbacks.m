@@ -111,11 +111,11 @@ function test_mode_gesture_callbacks()
   uimenu(second, 'Text', 'Inner');
   z.ContextMenu = c;
   answer = act(f, ax, struct('action', 'modemenu', 'mode', 'zoom'));
-  assert_isequal(answer.menuHandle, __web_graphics_handle__(c, 'number'));
+  assert_isequal(answer.menuHandle, nelson.graphics.internal.webGraphicsHandle(c, 'number'));
   % entries with other fields decode as a cell
   items = answer.items;
   assert_istrue(iscell(items));
-  assert_isequal(items{1}.handle, __web_graphics_handle__(first, 'number'));
+  assert_isequal(items{1}.handle, nelson.graphics.internal.webGraphicsHandle(first, 'number'));
   assert_isequal(items{1}.text, 'First');
   assert_istrue(items{1}.hasCallback);
   assert_istrue(items{2}.separator);
@@ -143,12 +143,13 @@ function trace(text)
 end
 %=============================================================================
 function answer = act(f, ax, request)
-  request.axesHandle = __web_graphics_handle__(ax, 'number');
-  answer = jsondecode(__web_figure_action__(__web_graphics_handle__(f, 'number'), jsonencode(request)));
+  request.axesHandle = nelson.graphics.internal.webGraphicsHandle(ax, 'number');
+  answer = jsondecode(nelson.graphics.internal.webFigureAction(nelson.graphics.internal.webGraphicsHandle(f, ...
+    'number'), jsonencode(request)));
 end
 %=============================================================================
 function mode = modeOf(f)
-  frame = jsondecode(__web_display_list__(f));
+  frame = jsondecode(nelson.graphics.internal.webDisplayList(f));
   mode = frame.interactionMode;
 end
 %=============================================================================

@@ -41,7 +41,7 @@ for t = 1:numel(cases)
   end
   d = struct(); d.blocks = blocks; d.connections = conns;
   d.sampleTime = 0.1; d.duration = 0.1; d.solver = 'discrete'; d.variables = struct();
-  res = jsondecode(__nflow_simulate__(jsonencode(d)));
+  res = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
   assert_isequal(res.status, 'done');
   vp = evalin('base', 'vp'); vp = vp(1, :);
   vc = evalin('base', 'vc'); vc = vc(1, :);

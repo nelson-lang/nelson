@@ -10,7 +10,7 @@
 addgateway(modulepath('nmm_gui', 'builtin'), 'nmm_gui');
 if ismodule('gui')
   % The desktop hosts the package manager as a panel through this dispatcher.
-  __webview__('registerWebTool', 'nmm', modulepath('nmm_gui', 'builtin'), 'nlsNmmGuiWebToolDispatch');
+  nelson.gui.internal.webview('registerWebTool', 'nmm', modulepath('nmm_gui', 'builtin'), 'nlsNmmGuiWebToolDispatch');
 end
 addpath(modulepath('nmm_gui', 'functions'), '-frozen');
 %=============================================================================

@@ -9,6 +9,6 @@
 %=============================================================================
 function bytes = tobytes(fid)
   % Finishes an in-memory writer from nelson.io.gzip.fopen([], 'w'), closes it, returns its bytes.
-  bytes = __stream_tobytes__(fid);
+  bytes = nelson.io.internal.streamTobytes(fid);
 end
 %=============================================================================

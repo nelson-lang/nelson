@@ -47,7 +47,7 @@ nflow_codegenerate(fp, tempdir(), false, 'C');
 srcP = fileread([tempdir(), fpstem, '/model.c']);
 assert_istrue(~isempty(strfind(srcP, 'out_y = out_c;'))); % wire survives
 rmfile(fp);
-if __nflow_codegen_toolchain__('C')
+if nelson.nflow.internal.codegenToolchain('C')
   nflow_codegen_check_numeric(dp, 'nfpt_num', 'C', {'y'}, {'nfpt_y'}, 0, 0);
 end
 %=============================================================================

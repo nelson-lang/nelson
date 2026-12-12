@@ -11,7 +11,7 @@ function varargout = pyenv(varargin)
   nargoutchk(0, 1);
   narginchk(0, 2);
 
-  currentPythonEnvironment = __pyenv__();
+  currentPythonEnvironment = nelson.python.internal.pyenv();
 
   switch nargin
     case 0
@@ -33,7 +33,7 @@ function varargout = pyenv(varargin)
       end
 
       if isempty(pythonExecutablePath)
-        varargout{1} = __pyenv__('', '', '', '');
+        varargout{1} = nelson.python.internal.pyenv('', '', '', '');
         return
       end
       if ~isfile(pythonExecutablePath)
@@ -62,7 +62,7 @@ function varargout = pyenv(varargin)
       python_home = getPythonCommandResult(pythonExecutablePath, [pythonScriptsPath, 'findPythonHome.py']);
       python_library = getPythonCommandResult(pythonExecutablePath, [pythonScriptsPath, 'findPythonLibrary.py']);
 
-      varargout{1} = __pyenv__(python_version, python_executable, python_library, python_home);
+      varargout{1} = nelson.python.internal.pyenv(python_version, python_executable, python_library, python_home);
     otherwise
       error('Nelson:wrongNumberOfInputs', 'Wrong number of input arguments.');
   end

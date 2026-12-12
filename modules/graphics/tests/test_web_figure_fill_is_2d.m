@@ -15,7 +15,7 @@
 %=============================================================================
 f = figure('Visible', 'off');
 fill([0, 1, 1, 0], [0, 0, 1, 1], 'r');
-document = jsondecode(__web_display_list__(f));
+document = jsondecode(nelson.graphics.internal.webDisplayList(f));
 assert_isequal(document.is3d, false);
 assert_isequal(is2D(gca()), true);
 close(f);
@@ -23,7 +23,7 @@ close(f);
 % A flat patch drawn directly (no explicit z) is 2D as well.
 f = figure('Visible', 'off');
 patch([0, 1, 1, 0], [0, 0, 1, 1], 'r');
-document = jsondecode(__web_display_list__(f));
+document = jsondecode(nelson.graphics.internal.webDisplayList(f));
 assert_isequal(document.is3d, false);
 assert_isequal(is2D(gca()), true);
 close(f);
@@ -31,7 +31,7 @@ close(f);
 % A genuine 3D fill3 polygon (z varies) stays 3D.
 f = figure('Visible', 'off');
 fill3([0, 1, 1, 0], [0, 0, 1, 1], [0, 0, 1, 2], 'r');
-document = jsondecode(__web_display_list__(f));
+document = jsondecode(nelson.graphics.internal.webDisplayList(f));
 assert_isequal(document.is3d, true);
 assert_isequal(is2D(gca()), false);
 close(f);

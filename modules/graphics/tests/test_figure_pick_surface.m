@@ -22,9 +22,9 @@ drawnow();
 % figure pixels of the data point (x, 5)
 figurePixels = getpixelposition(f);
 toPixels = @(x) [figurePixels(3) * (0.1 + 0.8 * x / 10), figurePixels(4) * 0.5];
-__figure_mouse_event__(f, 'press', toPixels(8), 'web');
+nelson.graphics.internal.figureMouseEvent(f, 'press', toPixels(8), 'web');
 assert_isequal(f.CurrentObject, s);
-__figure_mouse_event__(f, 'press', toPixels(2.5), 'web');
+nelson.graphics.internal.figureMouseEvent(f, 'press', toPixels(2.5), 'web');
 assert_isequal(f.CurrentObject, ax);
 close(f);
 %=============================================================================

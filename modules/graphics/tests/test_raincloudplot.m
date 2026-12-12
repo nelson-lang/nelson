@@ -165,20 +165,20 @@ close(f);
 f = figure('Visible', 'off');
 r = raincloudplot([1 1 1 2 2 2], [1 2 2 3 4 5]);
 drawnow();
-withRain = __web_display_list__(f);
+withRain = nelson.graphics.internal.webDisplayList(f);
 asserts.isequal(count(withRain, '"kind":"points"'), 1);
 markerCount = regexp(withRain, '"count":(\d+)[^{}]*"kind":"points"', 'tokens', 'once');
 asserts.isequal(str2double(markerCount{1}), 6);
 withRainPolygons = count(withRain, '"kind":"polygon"');
 r.Marker = 'none';
 drawnow();
-withoutRain = __web_display_list__(f);
+withoutRain = nelson.graphics.internal.webDisplayList(f);
 asserts.isequal(count(withoutRain, '"kind":"points"'), 0);
 withoutRainPolygons = count(withoutRain, '"kind":"polygon"');
 asserts.isequal(withRainPolygons, withoutRainPolygons);
 r.Visible = 'off';
 drawnow();
-asserts.isequal(withoutRainPolygons - count(__web_display_list__(f), '"kind":"polygon"'), 2);
+asserts.isequal(withoutRainPolygons - count(nelson.graphics.internal.webDisplayList(f), '"kind":"polygon"'), 2);
 close(f);
 %=============================================================================
 % Cloud density support: [min - 3h, max + 3h], h = MAD / 0.6745 * (4 / (3 n))^(1/5).
@@ -223,7 +223,7 @@ asserts.checkerror('raincloudplot(ax, [1 2], ''FaceAlpha'', 2);', ...
   getString(message('Nelson:raincloudplot:outOfRange', 'FaceAlpha')), 'Nelson:raincloudplot:outOfRange');
 asserts.istrue(isempty(ax.Children));
 drawnow();
-__web_display_list__(f);
+nelson.graphics.internal.webDisplayList(f);
 close(f);
 close all
 %=============================================================================

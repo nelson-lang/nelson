@@ -15,7 +15,7 @@ entry = fullfile(directory, 'external_command.m');
 filewrite(entry, 'function external_command(); disp(''EXTERNAL_COMMAND_OK''); end');
 options = nelson.compiler.BuildOptions(entry, 'EmbedArchive', false, ...
   'OutputDir', fullfile(directory, 'bundled'), 'Mode', 'cli');
-asserts.istrue(any(strcmp(__nelsonc_option_arguments__(options), '--external-archive')));
+asserts.istrue(any(strcmp(nelson.compiler.internal.optionArguments(options), '--external-archive')));
 bundled = nelson.compiler.build(options);
 asserts.isequal(numel(bundled.Files), 3);
 asserts.istrue(endsWith(bundled.Files{2}, 'external_command.nca'));

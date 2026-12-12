@@ -11,7 +11,7 @@
 % <--ENGLISH IMPOSED-->
 %=============================================================================
 % Every block help page must carry the "Code generation" indicator if and only
-% if the block type supports code generation (__nflow_codegen_support__), in both
+% if the block type supports code generation (nelson.nflow.internal.codegenSupport), in both
 % en_US and fr_FR. This locks the invariant produced by
 % NFlow.internal.generateCodegenHelp so that a new block, or a help page with a layout
 % the stamper does not anchor, cannot silently drop (or wrongly gain) the line.
@@ -49,7 +49,7 @@ for li = 1:numel(langs)
         continue;
       end
       type = tok{1};
-      [c, r] = __nflow_codegen_support__(type);
+      [c, r] = nelson.nflow.internal.codegenSupport(type);
       supported = c || r;
       hasLine = ~isempty(strfind(raw, lineMark{li}));
       nChecked = nChecked + 1;

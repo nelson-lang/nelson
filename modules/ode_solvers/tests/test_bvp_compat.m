@@ -46,7 +46,7 @@ paramSol = bvp4c(@(x, y, p) p(1) * y, @(ya, yb, p)[ya(1) - 1; yb(1) - 2], ...
   paramInit, options);
 asserts.istrue(abs(paramSol.parameters(1) - log(2)) < 2e-3);
 asserts.istrue(abs(paramSol.y(1, length(paramSol.x)) - 2) < 1e-5);
-capabilities = __ode_sundials_capabilities__();
+capabilities = nelson.ode.internal.sundialsCapabilities();
 if isfield(capabilities, 'kinsol') && capabilities.kinsol
   asserts.istrue(paramSol.stats.nfevals > 0);
 end

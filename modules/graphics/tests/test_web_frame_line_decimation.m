@@ -54,7 +54,7 @@ close(f);
 %=============================================================================
 function parts = curvePoints(f)
   % Pixel points, 2-by-n, of every curve drawn as a child of the axes.
-  frame = jsondecode(__web_display_list__(f, false));
+  frame = jsondecode(nelson.graphics.internal.webDisplayList(f, false));
   parts = {};
   for k = 1:numel(frame.primitives)
     p = frame.primitives{k};

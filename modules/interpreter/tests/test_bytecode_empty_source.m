@@ -22,8 +22,8 @@ for k = 1:numel(contents)
   fid = fopen(source, 'wt');
   fprintf(fid, '%s', contents{k});
   fclose(fid);
-  __bytecode_artifact__('compile', source, artifact);
-  asserts.istrue(contains(__bytecode_artifact__('inspect', artifact), 'functions=1'));
+  nelson.lang.internal.bytecodeArtifact('compile', source, artifact);
+  asserts.istrue(contains(nelson.lang.internal.bytecodeArtifact('inspect', artifact), 'functions=1'));
   marker = 123;
   run(source);
   asserts.isequal(marker, 123);

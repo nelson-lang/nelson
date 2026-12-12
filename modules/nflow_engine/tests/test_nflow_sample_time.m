@@ -35,7 +35,7 @@ function d = local_model(type, ts, dt, variables)
 end
 %=============================================================================
 function [y, t] = local_series(d)
-  r = jsondecode(__nflow_simulate__(jsonencode(d)));
+  r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
   if ~strcmp(r.status, 'done')
     error(r.reason);
   end
@@ -46,7 +46,7 @@ end
 %=============================================================================
 function msg = local_error(d)
   msg = '';
-  r = jsondecode(__nflow_simulate__(jsonencode(d)));
+  r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
   if isfield(r, 'reason')
     msg = r.reason;
   end

@@ -9,6 +9,6 @@
 %=============================================================================
 function names = compressions()
   % Compressions this build can read and write for tar archives.
-  names = reshape(__tar_compressions__(), [], 1);
+  names = reshape(nelson.io.internal.tarCompressions(), [], 1);
 end
 %=============================================================================

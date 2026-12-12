@@ -32,17 +32,17 @@ labelPoint = [baseX + iconW + 16 / 3 + 5, y0 - rowH * 1.5];
 iconPoint = [baseX + 10, y0 - rowH * 1.5];
 %=============================================================================
 % a normal click on a label, or a double-click on an icon, does not edit
-__figure_mouse_event__(f, 'press', labelPoint, 'web');
+nelson.graphics.internal.figureMouseEvent(f, 'press', labelPoint, 'web');
 drawnow();
 pause(0.2);
 assert_isequal(numel(findall(f, 'Tag', 'LegendLabelEditor')), 0);
-__figure_mouse_event__(f, 'press', iconPoint, 'web', 'open');
+nelson.graphics.internal.figureMouseEvent(f, 'press', iconPoint, 'web', 'open');
 drawnow();
 pause(0.2);
 assert_isequal(numel(findall(f, 'Tag', 'LegendLabelEditor')), 0);
 %=============================================================================
 % a double-click on a label opens an editor holding the current text
-__figure_mouse_event__(f, 'press', labelPoint, 'web', 'open');
+nelson.graphics.internal.figureMouseEvent(f, 'press', labelPoint, 'web', 'open');
 drawnow();
 pause(0.3);
 editor = findall(f, 'Tag', 'LegendLabelEditor');
@@ -61,7 +61,7 @@ assert_isequal(numel(findall(f, 'Tag', 'LegendLabelEditor')), 0);
 %=============================================================================
 % a custom ItemHitFcn replaces the default behavior
 lg.ItemHitFcn = @(src, evt) disp('');
-__figure_mouse_event__(f, 'press', labelPoint, 'web', 'open');
+nelson.graphics.internal.figureMouseEvent(f, 'press', labelPoint, 'web', 'open');
 drawnow();
 pause(0.2);
 assert_isequal(numel(findall(f, 'Tag', 'LegendLabelEditor')), 0);

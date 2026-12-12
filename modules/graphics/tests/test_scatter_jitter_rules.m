@@ -142,7 +142,7 @@ end
 %=============================================================================
 function v = markerData(f)
   drawnow();
-  d = __web_display_list__(f);
+  d = nelson.graphics.internal.webDisplayList(f);
   tok = regexp(d, '"data":"([^"]*)","edgeWidth"', 'tokens', 'once');
   b = nelson.io.base64decode(tok{1});
   v = double(reshape(typecast(uint8(b), 'single'), 5, []));

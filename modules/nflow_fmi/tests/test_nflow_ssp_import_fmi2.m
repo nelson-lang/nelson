@@ -14,7 +14,7 @@
 % imports and simulates. Built at run time from the bundled 2.0 Reference FMU
 % Dahlquist (dx/dt = -k*x), so the run is deterministic and self-contained.
 %=============================================================================
-skip_testsuite(~__nflow_fmi_available__(), 'nflow_fmi runtime not available');
+skip_testsuite(~nelson.nflow.internal.fmiAvailable(), 'nflow_fmi runtime not available');
 skip_testsuite(nflow_fmi_skip_bundled_fmi2_runtime(), ...
   'bundled FMI 2.0 reference FMUs only ship x86-64 binaries');
 work = tempname();
@@ -74,7 +74,7 @@ d.connections = cs;
 d.duration = 1.0;
 d.sampleTime = 0.05;
 d.solver = 'discrete';
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done');
 x = evalin('base', 'ssp2_x');
 x = x(:);

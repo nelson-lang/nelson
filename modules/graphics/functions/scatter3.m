@@ -33,7 +33,7 @@ function varargout = scatter3(varargin)
     end
     autoCData = isfield(scatterProperties, 'CDataMode') && strcmp(scatterProperties.CDataMode, 'auto');
     scatterProperties = reshape([fieldnames(scatterProperties)'; struct2cell(scatterProperties)'], 1, []);
-    h = __scatter__('Parent', parent, 'XData', X, 'YData', Y, 'ZData', Z, scatterProperties{:});
+    h = nelson.graphics.internal.scatter('Parent', parent, 'XData', X, 'YData', Y, 'ZData', Z, scatterProperties{:});
     % Setting CData flips CDataMode to 'manual'; restore 'auto' for the auto
     % color-order color afterwards to match expected behavior.
     if autoCData
@@ -74,7 +74,8 @@ function varargout = scatter3(varargin)
 
       autoCData = isfield(scatterProperties, 'CDataMode') && strcmp(scatterProperties.CDataMode, 'auto');
       scatterPropertiesC = reshape([fieldnames(scatterProperties)'; struct2cell(scatterProperties)'], 1, []);
-      he = __scatter__('Parent', parent, 'XData', X(:, i), 'YData', Y(:, i), 'ZData', Z(:, i), scatterPropertiesC{:});
+      he = nelson.graphics.internal.scatter('Parent', parent, 'XData', X(:, i), 'YData', Y(:, i), 'ZData', Z(:, i), ...
+        scatterPropertiesC{:});
       if autoCData
         he.CDataMode = 'auto';
       end

@@ -398,9 +398,9 @@ userPipeline(GpuContext* context, const std::string& source, const std::string& 
     return pipeline;
 }
 //=============================================================================
-// [readWrite, constants] = __gpuKernel_compile__(source, entryPoint): one value per storage
-// binding, in order: 1 when it is declared read_write (an output), 0 when it is read only; the
-// names of the uniform bindings (the constants)
+// [readWrite, constants] = nelson.gpu.internal.kernelCompile(source, entryPoint): one value per
+// storage binding, in order: 1 when it is declared read_write (an output), 0 when it is read only;
+// the names of the uniform bindings (the constants)
 ArrayOfVector
 Nelson::GpuEngineGateway::gpuKernelCompileBuiltin(
     Evaluator* eval, int nLhs, const ArrayOfVector& argIn)
@@ -435,8 +435,9 @@ Nelson::GpuEngineGateway::gpuKernelCompileBuiltin(
     return retval;
 }
 //=============================================================================
-// outputs = __gpuKernel_run__(source, entryPoint, gridX, gridY, gridZ, constants, arguments...)
-// constants: a cell {name, value, name, value...} that gives every uniform binding its value
+// outputs = nelson.gpu.internal.kernelRun(source, entryPoint, gridX, gridY, gridZ, constants,
+// arguments...) constants: a cell {name, value, name, value...} that gives every uniform binding
+// its value
 ArrayOfVector
 Nelson::GpuEngineGateway::gpuKernelRunBuiltin(Evaluator* eval, int nLhs, const ArrayOfVector& argIn)
 {

@@ -26,72 +26,72 @@ classdef Process < handle
   methods
     function obj = Process(command, varargin)
       narginchk(1, inf);
-      obj.NativeHandle = __process__('open', command, varargin{:});
+      obj.NativeHandle = nelson.os.internal.process('open', command, varargin{:});
     end
 
     function delete(obj)
       if ~isempty(obj.NativeHandle)
-        __process__('delete', obj.NativeHandle);
+        nelson.os.internal.process('delete', obj.NativeHandle);
       end
     end
 
     function write(obj, data)
-      __process__('write', obj.NativeHandle, data);
+      nelson.os.internal.process('write', obj.NativeHandle, data);
     end
 
     function out = read(obj)
-      out = __process__('read', obj.NativeHandle);
+      out = nelson.os.internal.process('read', obj.NativeHandle);
     end
 
     function out = readline(obj)
-      out = __process__('readline', obj.NativeHandle);
+      out = nelson.os.internal.process('readline', obj.NativeHandle);
     end
 
     function out = stderr(obj)
-      out = __process__('stderr', obj.NativeHandle);
+      out = nelson.os.internal.process('stderr', obj.NativeHandle);
     end
 
     function close(obj)
-      __process__('close', obj.NativeHandle);
+      nelson.os.internal.process('close', obj.NativeHandle);
     end
 
     function wait(obj, timeoutSeconds)
       if nargin < 2
         timeoutSeconds = -1;
       end
-      __process__('wait', obj.NativeHandle, timeoutSeconds);
+      nelson.os.internal.process('wait', obj.NativeHandle, timeoutSeconds);
     end
 
     function terminate(obj)
-      __process__('terminate', obj.NativeHandle);
+      nelson.os.internal.process('terminate', obj.NativeHandle);
     end
 
     function value = get.Command(obj)
-      value = __process__('get', obj.NativeHandle, 'Command');
+      value = nelson.os.internal.process('get', obj.NativeHandle, 'Command');
     end
 
     function value = get.Arguments(obj)
-      value = __process__('get', obj.NativeHandle, 'Arguments');
+      value = nelson.os.internal.process('get', obj.NativeHandle, 'Arguments');
     end
 
     function value = get.WorkingDirectory(obj)
-      value = __process__('get', obj.NativeHandle, 'WorkingDirectory');
+      value = nelson.os.internal.process('get', obj.NativeHandle, 'WorkingDirectory');
     end
 
     function value = get.ProcessId(obj)
-      value = __process__('get', obj.NativeHandle, 'ProcessId');
+      value = nelson.os.internal.process('get', obj.NativeHandle, 'ProcessId');
     end
 
     function value = get.Running(obj)
-      value = __process__('get', obj.NativeHandle, 'Running');
+      value = nelson.os.internal.process('get', obj.NativeHandle, 'Running');
     end
 
     function value = get.ExitCode(obj)
-      value = __process__('get', obj.NativeHandle, 'ExitCode');
+      value = nelson.os.internal.process('get', obj.NativeHandle, 'ExitCode');
     end
 
     function value = get.BytesAvailable(obj)
-      value = __process__('get', obj.NativeHandle, 'BytesAvailable');
+      value = nelson.os.internal.process('get', obj.NativeHandle, 'BytesAvailable');
     end
   end
 end

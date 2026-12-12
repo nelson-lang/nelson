@@ -9,6 +9,6 @@
 %=============================================================================
 function tf = ne(A, B)
   [a, b] = categorical.reconcile(A, B, false);
-  tf = __categorical_codes_compare__(a, b, 'ne');
+  tf = nelson.categorical.internal.codesCompare(a, b, 'ne');
 end
 %=============================================================================

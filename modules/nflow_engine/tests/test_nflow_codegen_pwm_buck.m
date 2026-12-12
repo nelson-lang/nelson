@@ -68,7 +68,7 @@ nflow_codegenerate(model, tempdir(), false, 'rust');
 assert_istrue(isfile([tempdir(), 'nfpwmbuck/src/lib.rs']));
 
 % --- Numeric: compile, run, average the regulated output (C toolchain only) ---
-skip_testsuite(~__nflow_codegen_toolchain__('C'), 'No C toolchain for code generation.');
+skip_testsuite(~nelson.nflow.internal.codegenToolchain('C'), 'No C toolchain for code generation.');
 crate = [tempdir(), 'nfpwmbuck'];
 if isdir(crate); try; rmdir(crate, 's'); catch; end; end
 nflow_codegenerate(model, tempdir(), true, 'C', struct('build', true, 'buildConfig', 'Release'));

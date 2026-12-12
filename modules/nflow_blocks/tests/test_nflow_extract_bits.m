@@ -39,7 +39,7 @@ for k = 1:numel(cases)
     struct('from', 'c', 'to', 'eb', 'fromIndex', 0, 'toIndex', 0), ...
     struct('from', 'eb', 'to', 'w', 'fromIndex', 0, 'toIndex', 0)};
   d.sampleTime = 0.1; d.duration = 0.2; d.solver = 'discrete'; d.variables = struct();
-  res = jsondecode(__nflow_simulate__(jsonencode(d)));
+  res = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
   assert_isequal(res.status, 'done');
   y = evalin('base', 'eb_out'); y = y(:)';
   assert_isequal(y(1), expected);

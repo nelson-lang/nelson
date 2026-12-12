@@ -16,7 +16,7 @@ using namespace Nelson;
 //=============================================================================
 // Calls not handled natively (pp form, other classes, invalid arguments with
 // their errors and warnings) run the generic implementation.
-static const char* GENERIC_IMPLEMENTATION = "__interp1_generic__";
+static const char* GENERIC_IMPLEMENTATION = "nelson.math.internal.interp1Generic";
 //=============================================================================
 static bool
 tryNativeInterp1(Evaluator* eval, const ArrayOfVector& argIn, ArrayOf& result);

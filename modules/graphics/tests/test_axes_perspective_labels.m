@@ -137,7 +137,7 @@ view(ax, -37.5, 30);
 xlabel(ax, 'the x label');
 zlabel(ax, 'the z label');
 drawnow();
-d = jsondecode(__web_display_list__(f));
+d = jsondecode(nelson.graphics.internal.webDisplayList(f));
 primitives = d.primitives;
 if isstruct(primitives)
   primitives = num2cell(primitives);
@@ -220,7 +220,7 @@ view(ax, -37.5, 30);
 camva(ax, 8);
 title(ax, 'the title');
 drawnow();
-d = jsondecode(__web_display_list__(f));
+d = jsondecode(nelson.graphics.internal.webDisplayList(f));
 primitives = d.primitives;
 if isstruct(primitives)
   primitives = num2cell(primitives);

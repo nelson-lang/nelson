@@ -18,7 +18,7 @@ function r = subsref(a, s)
     t.subs = cellfun(@gather, t.subs, 'UniformOutput', false);
     [ok, r1, r2, c1, c2] = sparseBlockRange(a, t.subs);
     if ok
-      r = __gpuArray_sparse_block__(a, r1, r2, c1, c2);
+      r = nelson.gpu.internal.sparseBlock(a, r1, r2, c1, c2);
     else
       [ok, r] = sparseSelect(a, t.subs);
       if ~ok
@@ -43,13 +43,13 @@ function r = subsref(a, s)
   for k = 1:n
     if ischar(subs{k}) && isequal(subs{k}, ':')
       % the last subscript spans the trailing dimensions
-      subs{k} = (1:__gpuArray_end__(a, k, n))';
+      subs{k} = (1:nelson.gpu.internal.endIndex(a, k, n))';
     elseif islogical(subs{k})
       % a mask selects the positions of its true values
       subs{k} = find(subs{k});
     end
   end
-  r = __gpuArray_index__(a, subs{:});
+  r = nelson.gpu.internal.index(a, subs{:});
   if numel(s) > 1
     r = subsref(r, s(2:end));
   end

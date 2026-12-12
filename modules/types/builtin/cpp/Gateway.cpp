@@ -76,7 +76,7 @@ static const nlsGateway gateway[] = {
     { "isvarname", (ptrBuiltin)Nelson::TypeGateway::isvarnameBuiltin, 1, 1 },
     { "isobject", (ptrBuiltin)Nelson::TypeGateway::isobjectBuiltin, 1, 1 },
     { "missing", (ptrBuiltin)Nelson::TypeGateway::missingBuiltin, 1, 0 },
-    { "__empty__", (ptrBuiltin)Nelson::TypeGateway::emptyBuiltin, 1, -1 },
+    { "nelson.lang.internal.empty", (ptrBuiltin)Nelson::TypeGateway::emptyBuiltin, 1, -1 },
 
 };
 //=============================================================================

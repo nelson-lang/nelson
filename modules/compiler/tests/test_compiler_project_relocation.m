@@ -21,11 +21,11 @@ function check_relocation()
   mkdir(source);
   project = make_project(original, source);
   filename = fullfile(original, 'application.ncproj');
-  __nelsonc_project__('save', project, filename);
-  project = __nelsonc_project__('load', filename);
+  nelson.compiler.internal.project('save', project, filename);
+  project = nelson.compiler.internal.project('load', filename);
   reference = project;
   reference.Build.OutputDir = fullfile(work, 'reference');
-  before = __nelsonc_project__('build', reference);
+  before = nelson.compiler.internal.project('build', reference);
   digest = sha256(before.Files{1}, '-file');
   moved = fullfile(work, 'moved');
   [status, message] = movefile(original, moved);
@@ -35,12 +35,12 @@ function check_relocation()
   mkdir(unrelated);
   cd(unrelated);
   unrelated = pwd();
-  project = __nelsonc_project__('load', fullfile(moved, 'application.ncproj'));
+  project = nelson.compiler.internal.project('load', fullfile(moved, 'application.ncproj'));
   asserts.isfalse(contains(jsonencode(project), strrep(original, '\', '/')));
-  plan = __nelsonc_project__('analyze', project);
+  plan = nelson.compiler.internal.project('analyze', project);
   asserts.istrue(plan.complete);
   asserts.isfalse(any(ismember(plan.runtime.modules, {'compiler', 'image_processing'})));
-  result = __nelsonc_project__('build', project);
+  result = nelson.compiler.internal.project('build', project);
   asserts.isequal(sha256(result.Files{1}, '-file'), digest);
   asserts.isequal(pwd(), unrelated);
   results = {result};
@@ -48,8 +48,8 @@ function check_relocation()
     windowed = project;
     windowed.Target = 'standaloneWindowsApplication';
     windowed.Build.OutputDir = fullfile(moved, 'windowed');
-    results{end + 1} = __nelsonc_project__('build', windowed);
-    output = __nelsonc_project__('package', project, result);
+    results{end + 1} = nelson.compiler.internal.project('build', windowed);
+    output = nelson.compiler.internal.project('package', project, result);
     asserts.istrue(isfile(fullfile(output, 'MyAppInstaller.exe')));
   end
   rmdir(fullfile(moved, 'source'), 's');
@@ -65,10 +65,10 @@ function check_relocation()
     asserts.isequal(status, 0, text);
     asserts.istrue(contains(text, 'PROJECT_MOVED_HELP'), text);
   end
-  reopened = __nelsonc_project__('load', fullfile(moved, 'application.ncproj'));
+  reopened = nelson.compiler.internal.project('load', fullfile(moved, 'application.ncproj'));
   asserts.isequal(reopened.Build.AppFile, project.Build.AppFile);
   failed = false;
-  try; __nelsonc_project__('analyze', reopened); catch; failed = true; end
+  try; nelson.compiler.internal.project('analyze', reopened); catch; failed = true; end
   asserts.istrue(failed);
   asserts.isequal(pwd(), unrelated);
   clear restoreRuntime;
@@ -91,7 +91,7 @@ function project = make_project(root, source)
   filewrite(fullfile(source, 'payload.txt'), 'payload');
   filewrite(fullfile(source, 'help.txt'), 'PROJECT_MOVED_HELP');
   filewrite(fullfile(root, 'license.txt'), 'PROJECT_LICENSE');
-  project = __nelsonc_project__('new');
+  project = nelson.compiler.internal.project('new');
   project.Build.AppFile = entry;
   project.Build.OutputDir = fullfile(root, 'build');
   project.Build.AdditionalFiles = {fullfile(source, 'payload.*')};

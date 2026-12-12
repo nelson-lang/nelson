@@ -56,7 +56,7 @@ di.sampleTime = 0.05;
 di.duration = 1.0;
 di.solver = 'ode4';
 di.variables = struct();
-r5 = jsondecode(__nflow_simulate__(jsonencode(di)));
+r5 = jsondecode(nelson.nflow.internal.simulate(jsonencode(di)));
 assert_isequal(r5.status, 'done');
 yi = evalin('base', 'nfei_y');
 assert_istrue(yi(11) > 0.49); % ramped while enabled (t ~ 0.5)
@@ -85,9 +85,9 @@ nflow_codegenerate(fi, tempdir(), false, 'rust');
 srcIR = fileread([tempdir(), fistem, '/src/lib.rs']);
 assert_istrue(~isempty(strfind(srcIR, 'nf_xdot[0] = 0.0;')));
 rmfile(fi);
-if __nflow_codegen_toolchain__('C')
+if nelson.nflow.internal.codegenToolchain('C')
   nflow_codegen_check_numeric(di, 'nfei_num', 'C', {'y'}, {'nfei_y'}, 5e-6, 1e-9);
-  if __nflow_codegen_toolchain__('rust')
+  if nelson.nflow.internal.codegenToolchain('rust')
     nflow_codegen_check_numeric(di, 'nfei_num', 'rust', {'y'}, {'nfei_y'}, 5e-6, 1e-9);
   end
 end

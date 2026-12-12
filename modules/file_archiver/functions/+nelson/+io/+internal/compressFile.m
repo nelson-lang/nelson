@@ -20,7 +20,7 @@ function destination = compressFile(codec, extension, defaults, source, varargin
   if isfield(options, 'Workers')
     workers = options.Workers;
   end
-  __stream_compressfile__(codec, char(source), destination, double(options.Level), ...
+  nelson.io.internal.streamCompressfile(codec, char(source), destination, double(options.Level), ...
     nelson.io.internal.workersValue(workers));
 end
 %=============================================================================

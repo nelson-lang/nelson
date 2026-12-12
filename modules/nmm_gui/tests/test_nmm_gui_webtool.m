@@ -14,15 +14,15 @@
 %=============================================================================
 skip_testsuite(~strcmp(getnelsonmode(), 'GUI'), _('web tool tests require GUI mode.'));
 %=============================================================================
-asserts.istrue(__webview__('isWebTool', 'nmm'));
+asserts.istrue(nelson.gui.internal.webview('isWebTool', 'nmm'));
 %=============================================================================
-response = jsondecode(__webview__('dispatchWebTool', 'nmm', 'i18n', '{}'));
+response = jsondecode(nelson.gui.internal.webview('dispatchWebTool', 'nmm', 'i18n', '{}'));
 asserts.istrue(isfield(response, 'result'));
 asserts.istrue(response.result.ok);
 asserts.istrue(ischar(response.result.locale));
 asserts.istrue(ischar(response.result.en_US));
 %=============================================================================
-response = jsondecode(__webview__('dispatchWebTool', 'nmm', 'prefs', '{}'));
+response = jsondecode(nelson.gui.internal.webview('dispatchWebTool', 'nmm', 'prefs', '{}'));
 asserts.istrue(isfield(response, 'result'));
 asserts.istrue(isstruct(response.result));
 %=============================================================================
@@ -31,9 +31,10 @@ asserts.istrue(isstruct(response.result));
 % cannot be dispatched from a script running on that same thread.
 %=============================================================================
 % Invalid requests are refused with an error, never executed.
-response = jsondecode(__webview__('dispatchWebTool', 'nmm', 'install', '{"name":"bad name;quit"}'));
+response = jsondecode(nelson.gui.internal.webview('dispatchWebTool', 'nmm', 'install', '{"name":"bad name;quit"}'));
 asserts.istrue(isfield(response, 'error'));
 asserts.istrue(contains(response.error.message, 'invalid package name'));
-response = jsondecode(__webview__('dispatchWebTool', 'nmm', 'openExternal', '{"url":"file:///etc/passwd"}'));
+response = jsondecode(nelson.gui.internal.webview('dispatchWebTool', 'nmm', 'openExternal', ...
+  '{"url":"file:///etc/passwd"}'));
 asserts.istrue(isfield(response, 'error'));
 %=============================================================================

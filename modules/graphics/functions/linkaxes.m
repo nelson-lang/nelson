@@ -18,7 +18,7 @@ function linkaxes(varargin)
     dimensions = linkaxesOption(varargin{2});
   end
   ax = linkaxesTargets(varargin{1});
-  __graphics_link__('unlinkaxes', ax);
+  nelson.graphics.internal.graphicsLink('unlinkaxes', ax);
   if strcmp(dimensions, 'off') || numel(ax) < 2
     return
   end
@@ -29,7 +29,7 @@ function linkaxes(varargin)
     limits = vertcat(limits{:});
     set(ax, names{k}, [min(limits(:, 1)), max(limits(:, 2))]);
   end
-  __graphics_link__('create', ax, names, true);
+  nelson.graphics.internal.graphicsLink('create', ax, names, true);
 end
 %=============================================================================
 function dimensions = linkaxesOption(option)

@@ -23,7 +23,7 @@ uicontrol(t, 'Style', 'edit', 'String', 'note', 'Units', 'pixels', ...
   'Position', [10 10 100 20], 'FontUnits', 'pixels', 'FontSize', 14, 'FontAngle', 'italic');
 drawnow();
 %=============================================================================
-dl = jsondecode(__web_display_list__(f));
+dl = jsondecode(nelson.graphics.internal.webDisplayList(f));
 group = find_control(dl, 'style', 'tabgroup');
 bar = group.data.tabBarSize;
 assert_istrue(bar > 0);
@@ -60,13 +60,13 @@ assert_isapprox(edit.y, fh - (border + (10 - 1)) - 20, 1e-9);
 % a bottom tab bar puts the page above the bar: the page bottom-left rises by it
 tg.TabLocation = 'bottom';
 drawnow();
-dl = jsondecode(__web_display_list__(f));
+dl = jsondecode(nelson.graphics.internal.webDisplayList(f));
 c = find_control(dl, 'text', 'Zoom +');
 assert_isapprox(c.y, fh - (border + bar + 0.9 * ph) - 0.05 * ph, 1e-9);
 % a left one shifts the page to the right by its (thin) side bar
 tg.TabLocation = 'left';
 drawnow();
-dl = jsondecode(__web_display_list__(f));
+dl = jsondecode(nelson.graphics.internal.webDisplayList(f));
 bar = find_control(dl, 'style', 'tabgroup').data.tabBarSize;
 c = find_control(dl, 'text', 'Zoom +');
 assert_isapprox(c.x, bar + 0.05 * (fw - bar), 1e-9);
@@ -92,7 +92,7 @@ center = [0.5 * f.Position(3), 222];
 events = {'press', [0 0], 'normal'; 'motion', [8 0], 'normal'; 'release', [8 0], 'normal'; ...
   'press', [0 0], 'open'; 'release', [0 0], 'open'};
 for k = 1:size(events, 1)
-  __figure_mouse_event__(f, events{k, 1}, center + events{k, 2}, 'web', events{k, 3});
+  nelson.graphics.internal.figureMouseEvent(f, events{k, 1}, center + events{k, 2}, 'web', events{k, 3});
   drawnow();
   pause(0.05);
 end

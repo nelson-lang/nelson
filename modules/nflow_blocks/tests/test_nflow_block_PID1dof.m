@@ -17,7 +17,7 @@
 % back-calculation, the parameter errors, the former pid block (refused) and
 % the generated code against the simulator when a toolchain is present.
 %=============================================================================
-[hasC, hasRust] = __nflow_codegen_support__('PID1dof');
+[hasC, hasRust] = nelson.nflow.internal.codegenSupport('PID1dof');
 assert_istrue(hasC);
 assert_istrue(hasRust);
 blk = @(id, type, nin, nout, params) struct('id', id, 'type', type, 'inputs', nin, 'outputs', nout, 'params', params);
@@ -248,17 +248,17 @@ legacy = struct('sampleTime', 0.1, 'duration', 1, 'solver', 'discrete');
 legacy.blocks = {one, blk('a', 'pid', 1, 1, struct('D', 1, 'UpperSaturationLimit', 2)), ...
     blk('w', 'ToWorkspace', 1, 0, struct('VariableName', 'nb_pid_legacy'))};
 legacy.connections = {cn('c', 'a', 0, 0), cn('a', 'w', 0, 0)};
-r = jsondecode(__nflow_simulate__(jsonencode(legacy)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(legacy)));
 assert_isequal(r.status, 'error');
 assert_istrue(contains(r.reason, 'was renamed to ''PID1dof'''));
 legacy.format = 'nflow-2';
-r = jsondecode(__nflow_simulate__(jsonencode(legacy)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(legacy)));
 assert_isequal(r.status, 'error');
 assert_istrue(contains(r.reason, 'Format ''nflow-2'' is no longer read'));
 % A PID1dof without P, I and N takes the defaults of the standard (1, 1, 100).
 current = rmfield(legacy, 'format');
 current.blocks{2} = blk('a', 'PID1dof', 1, 1, struct('D', 1));
-m = jsondecode(__nflow_migrate_format__(jsonencode(current)));
+m = jsondecode(nelson.nflow.internal.migrateFormat(jsonencode(current)));
 blocks = m.blocks;
 if ~iscell(blocks)
   blocks = num2cell(blocks);
@@ -298,7 +298,7 @@ dClamp = nflow_blocks_block_diagram({flip, pid(setfield(iSat, 'AntiWindupMode', 
 dIdeal = nflow_blocks_block_diagram({ramp, pid(setfield(ideal, 'TimeDomain', 'Discrete-time'))}, fromRamp, 'b', 1, 'nb_pid_y');
 addpath(modulepath('nflow_engine', 'tests'));
 for lang = {'C', 'rust'}
-  if __nflow_codegen_toolchain__(lang{1})
+  if nelson.nflow.internal.codegenToolchain(lang{1})
     nflow_codegen_check_numeric(dSub, 'nb_pid_num1', lang{1}, {'y1'}, {'nb_pid_y1'}, 1e-9, 1e-9);
     nflow_codegen_check_numeric(dAw, 'nb_pid_num2', lang{1}, {'y1'}, {'nb_pid_y1'}, 1e-9, 1e-9);
     nflow_codegen_check_numeric(dClamp, 'nb_pid_num3', lang{1}, {'y1'}, {'nb_pid_y1'}, 1e-9, 1e-9);

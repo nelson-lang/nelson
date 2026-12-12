@@ -19,7 +19,7 @@ colors = fv.vertices(:, 3);
 h = patch('Faces', fv.faces, 'Vertices', fv.vertices, 'FaceVertexCData', colors, ...
   'FaceColor', 'interp');
 view(3);
-bytes = __web_figure_frame__(f, true);
+bytes = nelson.graphics.internal.webFigureFrame(f, true);
 headerLength = double(typecast(bytes(5:8), 'uint32'));
 mesh = firstMesh(jsondecode(char(bytes(9:8 + headerLength))).webglMeshes);
 assert_istrue(isfield(mesh, 'positionsBin'));
@@ -30,7 +30,7 @@ colorsRevision = mesh.colorsRevision;
 indicesRevision = mesh.indicesRevision;
 %=============================================================================
 % Nothing changed: the frame names the buffers without their bytes.
-bytes = __web_figure_frame__(f, true);
+bytes = nelson.graphics.internal.webFigureFrame(f, true);
 headerLength = double(typecast(bytes(5:8), 'uint32'));
 mesh = firstMesh(jsondecode(char(bytes(9:8 + headerLength))).webglMeshes);
 assert_isfalse(isfield(mesh, 'positionsBin'));
@@ -40,7 +40,7 @@ assert_isequal(mesh.positionsRevision, positionsRevision);
 %=============================================================================
 % Only the colours changed: only the colour buffer travels.
 set(h, 'FaceVertexCData', -colors);
-bytes = __web_figure_frame__(f, true);
+bytes = nelson.graphics.internal.webFigureFrame(f, true);
 headerLength = double(typecast(bytes(5:8), 'uint32'));
 mesh = firstMesh(jsondecode(char(bytes(9:8 + headerLength))).webglMeshes);
 assert_isfalse(isfield(mesh, 'positionsBin'));
@@ -52,7 +52,7 @@ assert_isfalse(isequal(mesh.colorsRevision, colorsRevision));
 %=============================================================================
 % The vertices moved, the faces did not: no index buffer travels.
 set(h, 'Vertices', fv.vertices * 1.5);
-bytes = __web_figure_frame__(f, true);
+bytes = nelson.graphics.internal.webFigureFrame(f, true);
 headerLength = double(typecast(bytes(5:8), 'uint32'));
 mesh = firstMesh(jsondecode(char(bytes(9:8 + headerLength))).webglMeshes);
 assert_istrue(isfield(mesh, 'positionsBin'));
@@ -60,7 +60,7 @@ assert_isfalse(isfield(mesh, 'triangleIndicesBin'));
 assert_isfalse(isequal(mesh.positionsRevision, positionsRevision));
 %=============================================================================
 % A full frame always carries every buffer.
-bytes = __web_figure_frame__(f);
+bytes = nelson.graphics.internal.webFigureFrame(f);
 headerLength = double(typecast(bytes(5:8), 'uint32'));
 mesh = firstMesh(jsondecode(char(bytes(9:8 + headerLength))).webglMeshes);
 assert_istrue(isfield(mesh, 'positionsBin'));

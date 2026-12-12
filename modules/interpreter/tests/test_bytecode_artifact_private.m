@@ -33,7 +33,7 @@ write_lines(fullfile(directory, '+ncpkg', 'twice.m'), {
 names = {'nc_private_entry', 'private/nc_private_leaf', '+ncpkg/twice'};
 for k = 1:numel(names)
   source = fullfile(directory, [names{k}, '.m']);
-  __bytecode_artifact__('compile', source, fullfile(directory, [names{k}, '.nbc']));
+  nelson.lang.internal.bytecodeArtifact('compile', source, fullfile(directory, [names{k}, '.nbc']));
   delete(source);
 end
 addpath(directory);

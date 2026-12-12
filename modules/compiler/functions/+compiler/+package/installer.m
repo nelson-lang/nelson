@@ -10,5 +10,5 @@
 function installer(input, varargin)
   narginchk(1, Inf);
   nargoutchk(0, 0);
-  __nelsonc_installer__(input, varargin{:});
+  nelson.compiler.internal.installer(input, varargin{:});
 end

@@ -20,7 +20,7 @@ h.AlphaData = 0.5 * ones(3);
 h.FaceAlpha = 'flat';
 drawnow();
 assert_isequal(numel(h.AlphaData), 9);
-h2 = __surf__('Parent', ax, 'XData', 1:3, 'YData', 1:3, 'ZData', magic(3));
+h2 = nelson.graphics.internal.surf('Parent', ax, 'XData', 1:3, 'YData', 1:3, 'ZData', magic(3));
 drawnow();
 assert_isequal(h2.AlphaData, 1);
 close(f);

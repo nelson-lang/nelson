@@ -37,7 +37,7 @@ asserts.istrue(any(strcmp(ids, 'NLS0022') & lineNumbers == 1));
 asserts.istrue(any(strcmp(ids, 'NLS0022') & lineNumbers == 2));
 asserts.isfalse(any(strcmp(ids, 'NLS0022') & lineNumbers == 3));
 asserts.isfalse(any(strcmp(ids, 'NLS0022') & lineNumbers == 4));
-diagnostics = __code_analyzer__(scriptDynamic, false, '', false, true, false, false);
+diagnostics = nelson.lang.internal.codeAnalyzer(scriptDynamic, false, '', false, true, false, false);
 ids = {diagnostics.CheckID};
 lineNumbers = [diagnostics.LineStart];
 loadIndex = find(strcmp(ids, 'NLS0022') & lineNumbers == 2, 1);
@@ -104,7 +104,7 @@ issues = checkcode(unusedImportScope, '-struct', '-id');
 ids = {issues.id};
 lineNumbers = [issues.line];
 asserts.istrue(any(strcmp(ids, 'NLS0030') & lineNumbers == 2));
-diagnostics = __code_analyzer__(unusedImportScope, false, '', false, true, false, false);
+diagnostics = nelson.lang.internal.codeAnalyzer(unusedImportScope, false, '', false, true, false, false);
 ids = {diagnostics.CheckID};
 unusedImportIndex = find(strcmp(ids, 'NLS0030'), 1);
 asserts.istrue(~isempty(unusedImportIndex));
@@ -137,7 +137,7 @@ issues = checkcode(unusedLiteralImportScope, '-struct', '-id');
 ids = {issues.id};
 lineNumbers = [issues.line];
 asserts.istrue(any(strcmp(ids, 'NLS0030') & lineNumbers == 2));
-diagnostics = __code_analyzer__(unusedLiteralImportScope, false, '', false, true, false, false);
+diagnostics = nelson.lang.internal.codeAnalyzer(unusedLiteralImportScope, false, '', false, true, false, false);
 ids = {diagnostics.CheckID};
 unusedLiteralImportIndex = find(strcmp(ids, 'NLS0030'), 1);
 asserts.istrue(~isempty(unusedLiteralImportIndex));
@@ -172,7 +172,7 @@ filewrite(multiImportScope, ['function y = nelson_lint_multi_import_scope()', ne
   'import nelson.classdefpkg.Options, nelson.classdefpkg.OtherUnused', newline(), ...
   'y = Options.empty();', newline(), ...
   'end', newline()]);
-diagnostics = __code_analyzer__(multiImportScope, false, '', false, true, false, false);
+diagnostics = nelson.lang.internal.codeAnalyzer(multiImportScope, false, '', false, true, false, false);
 ids = {diagnostics.CheckID};
 multiImportMatches = strcmp(ids, 'NLS0030');
 multiImportMatches = multiImportMatches ...

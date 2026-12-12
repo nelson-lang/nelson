@@ -11,7 +11,7 @@
 % <--ENGLISH IMPOSED-->
 %=============================================================================
 d = nflow_dashboard_model();
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done');
 assert_istrue(isfield(r, 'dashboardUpdates'));
 assert_isequal(numel(r.dashboardUpdates), 2);
@@ -27,7 +27,7 @@ assert_isequal(r.dashboardUpdates(2).valueType, 'double');
 %=============================================================================
 invalid = d;
 invalid.blocks{6}.params.Binding.outputPortIndex = 2;
-invalidResult = jsondecode(__nflow_simulate__(jsonencode(invalid)));
+invalidResult = jsondecode(nelson.nflow.internal.simulate(jsonencode(invalid)));
 assert_isequal(invalidResult.status, 'error');
 assert_istrue(~isempty(strfind(invalidResult.reason, 'dashboard_binding(display_ui)')));
 assert_isequal(invalidResult.errorBlocks{1}, 'display_ui');

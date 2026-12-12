@@ -28,7 +28,7 @@ function varargout = text(varargin)
   % the 'Position' property instead of the positional x, y and z arguments.
   if (isempty(inputArguments) || ischar(inputArguments{1}))
     [parent, inputArguments] = extractParentProperty(parent, inputArguments);
-    H = __text__('Parent', parent, inputArguments{:});
+    H = nelson.graphics.internal.text('Parent', parent, inputArguments{:});
     if (nargout == 1)
       varargout{1} = H;
     end
@@ -84,7 +84,8 @@ function varargout = text(varargin)
   [parent, inputArguments] = extractParentProperty(parent, inputArguments);
   H = [];
   for (i = 1:numel(x))
-    H = [H, __text__('Parent', parent, 'Position', [x(i), y(i), z(i)], 'String', labelArray{i}, inputArguments{1:end})];
+    H = [H, nelson.graphics.internal.text('Parent', parent, 'Position', [x(i), y(i), z(i)], 'String', labelArray{i}, ...
+      inputArguments{1:end})];
   end
   applyTypedAxes(parent, typedAxes);
   if (nargout == 1)

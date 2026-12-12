@@ -41,7 +41,7 @@ function runEngine(code: string): void {
 //=============================================================================
 // Session-wide selector for how the assistant's file and tool actions are
 // approved. The engine owns the value across every surface, so this reads it once
-// on mount (via the one-shot __ai_notify__ round-trip the model list also uses)
+// on mount (via the one-shot nelson.ai.internal.notify round-trip the model list also uses)
 // and writes every change back; it therefore matches the desktop selector.
 export function AssistantPermissionModeSelect(): JSX.Element {
   const [mode, setMode] = useState<PermissionMode>('always_ask');
@@ -65,7 +65,7 @@ export function AssistantPermissionModeSelect(): JSX.Element {
       unsubscribe();
     });
     runEngine(
-      "try; __ai_notify__('permissionMode', jsonencode(nelson.ai.acp.permissionMode()), " +
+      "try; nelson.ai.internal.notify('permissionMode', jsonencode(nelson.ai.acp.permissionMode()), " +
         "'nflow'); catch; end"
     );
     return () => {

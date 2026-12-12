@@ -25,7 +25,7 @@ function varargout = polarhistogram(varargin)
     counts = h.Values;
     edges = h.BinEdges;
     patches = polarHistogramPatches(ax, h);
-    limitHandle = __line__('Parent', ax, 'XData', [], 'YData', [], ...
+    limitHandle = nelson.graphics.internal.line('Parent', ax, 'XData', [], 'YData', [], ...
       'ThetaData', edges(1:end - 1)', 'RData', counts(:), ...
       'Visible', 'off', 'HandleVisibility', 'off');
     polarAppendDataHandles(ax, limitHandle);
@@ -89,7 +89,7 @@ function h = createPolarHistogramObject(parent, theta, opts)
   elseif ~isempty(opts.NumBins)
     args = [args, {'NumBins', opts.NumBins}];
   end
-  h = __histogram__(args{:});
+  h = nelson.graphics.internal.histogram(args{:});
 end
 %=============================================================================
 function state = polarHistogramState(theta, counts, edges, patches, limitHandle, opts)

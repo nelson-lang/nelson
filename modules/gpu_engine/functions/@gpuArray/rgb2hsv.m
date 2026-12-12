@@ -13,7 +13,7 @@ function hsv = rgb2hsv(rgb)
   nargoutchk(0, 1);
   [onDevice, isMap] = deviceColorInput(rgb);
   if ~onDevice
-    hsv = __gpuArray_host__('rgb2hsv', rgb);
+    hsv = nelson.gpu.internal.host('rgb2hsv', rgb);
   elseif isMap
     if gather(any(rgb(:) < 0 | rgb(:) > 1))
       error('Nelson:image_processing:colormapDoubleMatrixValuesRange', ...

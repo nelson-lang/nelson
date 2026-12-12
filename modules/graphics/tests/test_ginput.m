@@ -63,10 +63,10 @@ function ginput_step(f, steps, t)
   switch step{1}
     case 'press'
       gesture = struct('Button', step{3});
-      __figure_mouse_event__(f, 'press', step{2}, 'web', gesture);
-      __figure_mouse_event__(f, 'release', step{2}, 'web');
+      nelson.graphics.internal.figureMouseEvent(f, 'press', step{2}, 'web', gesture);
+      nelson.graphics.internal.figureMouseEvent(f, 'release', step{2}, 'web');
     case 'key'
-      __web_figure_key_event__(f, true, step{2}, lower(step{2}), false, false, false, false);
+      nelson.graphics.internal.webFigureKeyEvent(f, true, step{2}, lower(step{2}), false, false, false, false);
     case 'close'
       close(f);
   end

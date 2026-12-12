@@ -29,8 +29,8 @@
 %          program integrates the reduced/Newton form). Generation still
 %          sees the original diagram.
 %
-% The caller guards with skip_testsuite(~__nflow_codegen_toolchain__(lang), ...).
-% Pipeline: simulate via __nflow_simulate__ (reference trajectories from the
+% The caller guards with skip_testsuite(~nelson.nflow.internal.codegenToolchain(lang), ...).
+% Pipeline: simulate via nelson.nflow.internal.simulate (reference trajectories from the
 % base workspace), nflow_codegenerate with build=true (Release), run the
 % generated nflow_run binary, parse its CSV and compare sample-by-sample on
 % the common index range (both sides step t = 0 : dt : duration).
@@ -61,7 +61,7 @@ function nflow_codegen_check_numeric(d, stem, lang, outNames, refVars, atol, rto
       simDj = regexprep(simDj, [key, '[a-zA-Z0-9_.+-]*"'], [key, v, '"']);
     end
   end
-  r = jsondecode(__nflow_simulate__(simDj));
+  r = jsondecode(nelson.nflow.internal.simulate(simDj));
   assert_isequal(r.status, 'done');
   refs = cell(1, numel(refVars));
   for k = 1:numel(refVars)

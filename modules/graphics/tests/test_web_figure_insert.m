@@ -15,8 +15,8 @@ close all
 f = figure('Visible', 'off');
 ax = axes(f);
 plot(ax, 1:5);
-h = __web_graphics_handle__(f, 'number');
-act = @(s) jsondecode(__web_figure_action__(h, jsonencode(s)));
+h = nelson.graphics.internal.webGraphicsHandle(f, 'number');
+act = @(s) jsondecode(nelson.graphics.internal.webFigureAction(h, jsonencode(s)));
 %=============================================================================
 % the state reads what the axes already shows
 s = act(struct('action', 'insertstate'));
@@ -109,8 +109,8 @@ xlabel(gx, 'Time');
 annotation(g, 'textbox', [0.2, 0.7, 0.2, 0.1], 'String', 'Note');
 annotation(g, 'textarrow', [0.6, 0.7], [0.3, 0.5], 'String', 'Peak');
 drawnow();
-hgx = __web_graphics_handle__(g, 'number');
-textAt = @(x, y) jsondecode(__web_figure_action__(hgx, ...
+hgx = nelson.graphics.internal.webGraphicsHandle(g, 'number');
+textAt = @(x, y) jsondecode(nelson.graphics.internal.webFigureAction(hgx, ...
   jsonencode(struct('action', 'textat', 'x', x, 'y', y))));
 r = textAt(0.3, 0.75);
 asserts.isequal(r.edit.text, 'Note');
@@ -124,7 +124,7 @@ inner = gx.Position;
 r = textAt(inner(1) + inner(3) * (extent(1) + extent(3) / 2), ...
   inner(2) + inner(4) * (extent(2) + extent(4) / 2));
 asserts.isequal(r.edit.text, 'Growth');
-asserts.isequal(r.edit.handle, __web_graphics_handle__(gx.Title, 'number'));
+asserts.isequal(r.edit.handle, nelson.graphics.internal.webGraphicsHandle(gx.Title, 'number'));
 asserts.istrue(isempty(fieldnames(textAt(0.5, 0.5))));
 close(g);
 %=============================================================================
@@ -133,18 +133,20 @@ g = figure('Visible', 'off');
 plot(axes(g), 1:5);
 arrow = annotation(g, 'arrow', [0.6, 0.7], [0.3, 0.5]);
 note = annotation(g, 'textbox', [0.2, 0.7, 0.2, 0.1], 'String', 'Note');
-hg = __web_graphics_handle__(g, 'number');
-place = @(s) jsondecode(__web_figure_action__(hg, jsonencode(s)));
-dl = jsondecode(__web_display_list__(g));
+hg = nelson.graphics.internal.webGraphicsHandle(g, 'number');
+place = @(s) jsondecode(nelson.graphics.internal.webFigureAction(hg, jsonencode(s)));
+dl = jsondecode(nelson.graphics.internal.webDisplayList(g));
 asserts.isequal(numel(dl.annotations), 2);
 asserts.isequal(dl.annotations(1).kind, 'line');
 asserts.isapprox(dl.annotations(1).position(:)', [0.6, 0.3, 0.1, 0.2], 1e-9);
 asserts.isequal(dl.annotations(2).kind, 'box');
-place(struct('action', 'insert', 'item', 'place', 'handle', __web_graphics_handle__(arrow, 'number'), ...
+place(struct('action', 'insert', 'item', 'place', 'handle', nelson.graphics.internal.webGraphicsHandle(arrow, ...
+  'number'), ...
   'position', [0.1, 0.1, 0.2, 0.3], 'historyGroup', 'insert-1'));
 asserts.isapprox([arrow.X, arrow.Y], [0.1, 0.3, 0.1, 0.4], 1e-9);
 note.Units = 'pixels';
-place(struct('action', 'insert', 'item', 'place', 'handle', __web_graphics_handle__(note, 'number'), ...
+place(struct('action', 'insert', 'item', 'place', 'handle', nelson.graphics.internal.webGraphicsHandle(note, ...
+  'number'), ...
   'position', [0.5, 0.5, 0.3, 0.2], 'historyGroup', 'insert-2'));
 asserts.isequal(note.Units, 'pixels');
 note.Units = 'normalized';
@@ -156,7 +158,7 @@ asserts.isapprox([arrow.X, arrow.Y], [0.6, 0.7, 0.3, 0.5], 1e-9);
 place(struct('action', 'redo'));
 asserts.isapprox([arrow.X, arrow.Y], [0.1, 0.3, 0.1, 0.4], 1e-9);
 arrow.Visible = 'off';
-dl = jsondecode(__web_display_list__(g));
+dl = jsondecode(nelson.graphics.internal.webDisplayList(g));
 asserts.isequal(numel(dl.annotations), 1);
 close(g);
 %=============================================================================
@@ -167,28 +169,30 @@ plot(axes(g), 1:5);
 note = annotation(g, 'textbox', [0.2, 0.7, 0.2, 0.1], 'String', 'Note', 'Color', [1, 0, 0]);
 ring = annotation(g, 'ellipse', [0.5, 0.2, 0.2, 0.1]);
 twin = annotation(g, 'doublearrow', [0.1, 0.3], [0.1, 0.2]);
-hg = __web_graphics_handle__(g, 'number');
-edit = @(s) jsondecode(__web_figure_action__(hg, jsonencode(s)));
-edit(struct('action', 'selectannotation', 'handle', __web_graphics_handle__(note, 'number')));
+hg = nelson.graphics.internal.webGraphicsHandle(g, 'number');
+edit = @(s) jsondecode(nelson.graphics.internal.webFigureAction(hg, jsonencode(s)));
+edit(struct('action', 'selectannotation', 'handle', nelson.graphics.internal.webGraphicsHandle(note, 'number')));
 asserts.isequal(char(note.Selected), 'on');
 asserts.isequal(char(ring.Selected), 'off');
 % the shapes of the display list that show their selection handles
 selectedShapes = @(dl) cellfun(@(s) isfield(s, 'selected') && isequal(s.selected, true), ...
   reshape(dl.annotations, 1, []));
-asserts.isequal(selectedShapes(jsondecode(__web_display_list__(g))), [true, false, false]);
+asserts.isequal(selectedShapes(jsondecode(nelson.graphics.internal.webDisplayList(g))), [true, false, false]);
 ring.Selected = 'on';
 ring.SelectionHighlight = 'off';
-asserts.isequal(selectedShapes(jsondecode(__web_display_list__(g))), [true, false, false]);
-edit(struct('action', 'selectannotation', 'handle', __web_graphics_handle__(ring, 'number')));
+asserts.isequal(selectedShapes(jsondecode(nelson.graphics.internal.webDisplayList(g))), [true, false, false]);
+edit(struct('action', 'selectannotation', 'handle', nelson.graphics.internal.webGraphicsHandle(ring, 'number')));
 asserts.isequal(char(note.Selected), 'off');
 asserts.isequal(char(ring.Selected), 'on');
 edit(struct('action', 'selectannotation', 'handle', 0));
 asserts.isequal(char(note.Selected), 'off');
 asserts.isequal(char(ring.Selected), 'off');
 % a selection is not a step of the history
-edit(struct('action', 'insert', 'item', 'remove', 'handle', __web_graphics_handle__(note, 'number'), ...
+edit(struct('action', 'insert', 'item', 'remove', 'handle', nelson.graphics.internal.webGraphicsHandle(note, ...
+  'number'), ...
   'historyGroup', 'insert-9'));
-edit(struct('action', 'insert', 'item', 'remove', 'handle', __web_graphics_handle__(twin, 'number'), ...
+edit(struct('action', 'insert', 'item', 'remove', 'handle', nelson.graphics.internal.webGraphicsHandle(twin, ...
+  'number'), ...
   'historyGroup', 'insert-9'));
 asserts.isequal(numel(findall(g, 'Type', 'textboxshape')), 0);
 asserts.isequal(numel(findall(g, 'Type', 'doubleendarrowshape')), 0);
@@ -206,7 +210,8 @@ asserts.isequal(numel(findall(g, 'Type', 'doubleendarrowshape')), 0);
 asserts.istrue(isgraphics(ring));
 id = '';
 try
-  edit(struct('action', 'insert', 'item', 'remove', 'handle', __web_graphics_handle__(g.CurrentAxes, 'number')));
+  edit(struct('action', 'insert', 'item', 'remove', 'handle', ...
+    nelson.graphics.internal.webGraphicsHandle(g.CurrentAxes, 'number')));
 catch ex
   id = ex.identifier;
 end
@@ -219,7 +224,7 @@ other = text(axes(g), 0.5, 0.5, 'other');
 id = '';
 try
   act(struct('action', 'insert', 'item', 'text', 'handle', ...
-    __web_graphics_handle__(other, 'number'), 'text', 'x'));
+    nelson.graphics.internal.webGraphicsHandle(other, 'number'), 'text', 'x'));
 catch ex
   id = ex.identifier;
 end
@@ -236,8 +241,8 @@ asserts.isequal(id, 'Nelson:graphics:invalidAction');
 g = figure('Visible', 'off');
 bx = axes(g);
 surf(bx, peaks(10));
-hg = __web_graphics_handle__(g, 'number');
-act3 = @(s) jsondecode(__web_figure_action__(hg, jsonencode(s)));
+hg = nelson.graphics.internal.webGraphicsHandle(g, 'number');
+act3 = @(s) jsondecode(nelson.graphics.internal.webFigureAction(hg, jsonencode(s)));
 s = act3(struct('action', 'insertstate'));
 asserts.istrue(s.insert.is3d);
 asserts.isfalse(s.insert.light);
@@ -258,22 +263,22 @@ asserts.isequal(bx.View, [-37.5, 30]);
 p = figure('Visible', 'off');
 pax = polaraxes(p);
 polarplot(pax, 1:5);
-hp = __web_graphics_handle__(p, 'number');
-s = jsondecode(__web_figure_action__(hp, '{"action":"insertstate"}'));
+hp = nelson.graphics.internal.webGraphicsHandle(p, 'number');
+s = jsondecode(nelson.graphics.internal.webFigureAction(hp, '{"action":"insertstate"}'));
 asserts.isequal(s.insert.kind, 'polar');
 asserts.istrue(s.insert.rgrid);
-__web_figure_action__(hp, '{"action":"insert","item":"thetagrid"}');
+nelson.graphics.internal.webFigureAction(hp, '{"action":"insert","item":"thetagrid"}');
 asserts.isequal(char(pax.ThetaGrid), 'off');
 % the selected polar axes takes its title
-pa = __web_graphics_handle__(pax, 'number');
-r = jsondecode(__web_figure_action__(hp, jsonencode(struct('action', 'insert', ...
+pa = nelson.graphics.internal.webGraphicsHandle(pax, 'number');
+r = jsondecode(nelson.graphics.internal.webFigureAction(hp, jsonencode(struct('action', 'insert', ...
   'item', 'title', 'axesHandle', pa))));
 asserts.isequal(pax.Title.String, 'Title');
 asserts.isequal(r.edit.text, 'Title');
 % navigation keeps cartesian axes only
 id = '';
 try
-  __web_figure_action__(hp, jsonencode(struct('action', 'fit', 'axesHandle', pa)));
+  nelson.graphics.internal.webFigureAction(hp, jsonencode(struct('action', 'fit', 'axesHandle', pa)));
 catch ex
   id = ex.identifier;
 end

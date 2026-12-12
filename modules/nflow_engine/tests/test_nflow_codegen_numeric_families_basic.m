@@ -18,8 +18,8 @@
 % the per-file timeout under parallel load; the lowering and islands families
 % live in the sibling _lowering / _islands files.)
 %=============================================================================
-skip_testsuite(~__nflow_codegen_toolchain__('C'), 'C toolchain (cmake) not available');
-haveRust = __nflow_codegen_toolchain__('rust');
+skip_testsuite(~nelson.nflow.internal.codegenToolchain('C'), 'C toolchain (cmake) not available');
+haveRust = nelson.nflow.internal.codegenToolchain('rust');
 %=============================================================================
 % Family 1 -- vectors: [1 2 3] * 2 through demux, recombined by a 3-input
 % sum. Pure constants: the generated trajectories must be exact.

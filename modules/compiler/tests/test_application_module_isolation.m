@@ -15,25 +15,25 @@ mkdir(directory);
 cleanup = onCleanup(@() rmdir(directory, 's'));
 entry = fullfile(directory, 'dynamic_entry.m');
 filewrite(entry, 'function result = dynamic_entry(name); result = feval(name); end');
-plan = jsondecode(__nelsonc_plan__('link', entry));
+plan = jsondecode(nelson.compiler.internal.plan('link', entry));
 asserts.istrue(plan.dynamicFallback);
 asserts.isfalse(any(strcmp({plan.modules.name}, 'compiler')));
-asserts.isfalse(contains(jsonencode(plan.builtinCatalog), '__nelsonc_plan__'));
-asserts.isfalse(contains(jsonencode(plan.builtinCatalog), '__nelsonc_executable__'));
-runtime = jsondecode(__nelsonc_plan__('runtime', jsonencode(plan), true));
+asserts.isfalse(contains(jsonencode(plan.builtinCatalog), 'nelson.compiler.internal.plan'));
+asserts.isfalse(contains(jsonencode(plan.builtinCatalog), 'nelson.compiler.internal.executable'));
+runtime = jsondecode(nelson.compiler.internal.plan('runtime', jsonencode(plan), true));
 asserts.isfalse(any(strcmp(runtime.modules, 'compiler')));
 asserts.isfalse(contains(lower(jsonencode(runtime.libraries)), 'libnlscompiler'));
 for k = 1:numel(plan.files)
   asserts.isfalse(strcmp(plan.files(k).module, 'compiler'));
 end
 plan.modules(end + 1) = struct('name', 'compiler', 'complete', true);
-assert_build_module_rejected(@() __nelsonc_plan__('runtime', jsonencode(plan), true));
-filewrite(entry, 'function dynamic_entry(); __nelsonc_plan__(''link'', ''entry.m''); end');
-assert_build_module_rejected(@() __nelsonc_plan__('link', entry));
+assert_build_module_rejected(@() nelson.compiler.internal.plan('runtime', jsonencode(plan), true));
+filewrite(entry, 'function dynamic_entry(); nelson.compiler.internal.plan(''link'', ''entry.m''); end');
+assert_build_module_rejected(@() nelson.compiler.internal.plan('link', entry));
 filewrite(entry, 'function dynamic_entry(); ncc(''--help''); end');
-assert_build_module_rejected(@() __nelsonc_plan__('link', entry));
-filewrite(entry, 'function dynamic_entry(); __nelsonc_executable__(''validate-version'', ''1''); end');
-assert_build_module_rejected(@() __nelsonc_plan__('link', entry));
+assert_build_module_rejected(@() nelson.compiler.internal.plan('link', entry));
+filewrite(entry, 'function dynamic_entry(); nelson.compiler.internal.executable(''validate-version'', ''1''); end');
+assert_build_module_rejected(@() nelson.compiler.internal.plan('link', entry));
 clear cleanup;
 
 function assert_build_module_rejected(operation)

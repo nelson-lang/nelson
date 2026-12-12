@@ -9,7 +9,7 @@
 %=============================================================================
 % <--RELEASE ONLY-->
 %=============================================================================
-capabilities = __ode_sundials_capabilities__();
+capabilities = nelson.ode.internal.sundialsCapabilities();
 if ~capabilities.available || ~capabilities.spgmr
   return
 end

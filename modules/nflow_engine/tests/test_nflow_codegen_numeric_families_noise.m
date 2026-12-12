@@ -10,7 +10,7 @@
 % <--ENGLISH IMPOSED-->
 % <--WEIGHT 64-->
 %=============================================================================
-skip_testsuite(~__nflow_codegen_toolchain__('C'), 'C toolchain (cmake) not available');
+skip_testsuite(~nelson.nflow.internal.codegenToolchain('C'), 'C toolchain (cmake) not available');
 %=============================================================================
 % Family 9 -- pseudo-random source parity, and the complementary-filter block
 % mix that ships as examples/causal/complementary_filter.nflow. The noise

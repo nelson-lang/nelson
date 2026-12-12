@@ -18,7 +18,7 @@
 using namespace Nelson;
 using namespace Nelson::FileArchiverGateway;
 //=============================================================================
-// data = __stream_decompress__(codec, bytes, maxSize, maxCompressionRatio)
+// data = nelson.io.internal.streamDecompress(codec, bytes, maxSize, maxCompressionRatio)
 ArrayOfVector
 Nelson::FileArchiverGateway::streamDecompressBuiltin(int nLhs, const ArrayOfVector& argIn)
 {

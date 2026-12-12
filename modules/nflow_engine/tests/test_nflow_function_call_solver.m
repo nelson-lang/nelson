@@ -52,12 +52,12 @@ mk = @(solver) struct('blocks', {{...
 % Under ode4 the run is accepted (no longer rejected) and the counter matches
 % the discrete engine step for step.
 evalin('base', 'clear(''fc_out'')');
-r4 = jsondecode(__nflow_simulate__(jsonencode(mk('ode4'))));
+r4 = jsondecode(nelson.nflow.internal.simulate(jsonencode(mk('ode4'))));
 assert_isequal(r4.status, 'done');
 v4 = evalin('base', 'fc_out'); v4 = v4(:)';
 
 evalin('base', 'clear(''fc_out'')');
-rd = jsondecode(__nflow_simulate__(jsonencode(mk('discrete'))));
+rd = jsondecode(nelson.nflow.internal.simulate(jsonencode(mk('discrete'))));
 assert_isequal(rd.status, 'done');
 vd = evalin('base', 'fc_out'); vd = vd(:)';
 

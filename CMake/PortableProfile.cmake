@@ -332,7 +332,7 @@ if(NELSON_PORTABLE_BUILD)
     # The AI assistant reaches HTTP model providers through webtools (webread);
     # token streaming needs libcurl so it compiles as a stub here and callers
     # fall back to webwrite. With the WebView module absent (as in wasm) the
-    # __ai_notify__ push uses its no-op path.
+    # nelson.ai.internal.notify push uses its no-op path.
     set(WITHOUT_AI_MODULE OFF)
     set(WITHOUT_JSON_MODULE OFF)
     if(NOT NELSON_PORTABLE_WITH_WEBTOOLS)

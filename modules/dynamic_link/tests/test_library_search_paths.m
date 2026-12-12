@@ -7,31 +7,31 @@
 % SPDX-License-Identifier: LGPL-3.0-or-later
 % LICENCE_BLOCK_END
 %=============================================================================
-saved = __library_search_paths__();
-restore = onCleanup(@() __library_search_paths__(saved));
-__library_search_paths__({});
-asserts.istrue(isempty(__library_search_paths__()));
+saved = nelson.os.internal.librarySearchPaths();
+restore = onCleanup(@() nelson.os.internal.librarySearchPaths(saved));
+nelson.os.internal.librarySearchPaths({});
+asserts.istrue(isempty(nelson.os.internal.librarySearchPaths()));
 directory = tempname();
 mkdir(directory);
 cleanup = onCleanup(@() rmdir(directory, 's'));
 if ispc()
-  before = __library_search_paths__({directory, fullfile(directory, '.')});
+  before = nelson.os.internal.librarySearchPaths({directory, fullfile(directory, '.')});
   asserts.istrue(isempty(before));
-  current = __library_search_paths__();
+  current = nelson.os.internal.librarySearchPaths();
   asserts.isequal(numel(current), 1);
   asserts.istrue(isfolder(current{1}));
-  assert_rejected(@() __library_search_paths__({directory, fullfile(directory, 'missing')}));
-  asserts.isequal(__library_search_paths__(), current);
-  assert_rejected(@() __library_search_paths__({'.'}));
-  asserts.isequal(__library_search_paths__(), current);
-  assert_rejected(@() __library_search_paths__(repmat({directory}, 1, 257)));
-  asserts.isequal(__library_search_paths__(), current);
-  previous = __library_search_paths__({});
+  assert_rejected(@() nelson.os.internal.librarySearchPaths({directory, fullfile(directory, 'missing')}));
+  asserts.isequal(nelson.os.internal.librarySearchPaths(), current);
+  assert_rejected(@() nelson.os.internal.librarySearchPaths({'.'}));
+  asserts.isequal(nelson.os.internal.librarySearchPaths(), current);
+  assert_rejected(@() nelson.os.internal.librarySearchPaths(repmat({directory}, 1, 257)));
+  asserts.isequal(nelson.os.internal.librarySearchPaths(), current);
+  previous = nelson.os.internal.librarySearchPaths({});
   asserts.isequal(previous, current);
 else
-  assert_rejected(@() __library_search_paths__({directory}));
+  assert_rejected(@() nelson.os.internal.librarySearchPaths({directory}));
 end
-asserts.istrue(isempty(__library_search_paths__()));
+asserts.istrue(isempty(nelson.os.internal.librarySearchPaths()));
 clear cleanup;
 clear restore;
 

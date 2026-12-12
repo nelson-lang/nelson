@@ -10,6 +10,6 @@
 function remove(filename, names)
   % Removes entries from a ZIP file without recompressing the others.
   narginchk(2, 2);
-  __zip_rewrite__(char(filename), string(names), strings(0, 1), strings(0, 1));
+  nelson.io.internal.zipRewrite(char(filename), string(names), strings(0, 1), strings(0, 1));
 end
 %=============================================================================

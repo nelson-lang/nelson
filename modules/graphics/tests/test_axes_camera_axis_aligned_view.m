@@ -58,7 +58,7 @@ set(ax, 'CameraTarget', [0 0 0]);
 set(ax, 'CameraPosition', [0 0 40]);
 axis(ax, 'off');
 drawnow();
-displayList = jsondecode(__web_display_list__(f));
+displayList = jsondecode(nelson.graphics.internal.webDisplayList(f));
 close(f);
 % The surface travels as a grid, which carries the model matrix of its axes.
 grids = displayList.surfaceGrids;

@@ -22,7 +22,7 @@ expected = ['APPLICATION_HELP 100% %s', char(10), char([233, 955, 20013]), char(
 fid = fopen(helpfile, 'wb');
 fwrite(fid, unicode2native(expected, 'UTF-8'));
 fclose(fid);
-asserts.isequal(__nelsonc_help_text__(helpfile), expected);
+asserts.isequal(nelson.compiler.internal.helpText(helpfile), expected);
 filewrite(entry, 'function custom_help_entry(varargin); disp(''ENTRY_EXECUTED''); disp(jsonencode(varargin)); end');
 extension = '';
 if ispc()
@@ -42,25 +42,27 @@ bad = fullfile(source, 'bad.txt');
 fid = fopen(bad, 'wb');
 fwrite(fid, uint8([195, 40]));
 fclose(fid);
-asserts.checkerror('__nelsonc_help_text__(bad)', 'Application help must contain valid UTF-8 text.');
+asserts.checkerror('nelson.compiler.internal.helpText(bad)', 'Application help must contain valid UTF-8 text.');
 fid = fopen(bad, 'wb');
 fwrite(fid, uint8([65, 0, 66]));
 fclose(fid);
-asserts.checkerror('__nelsonc_help_text__(bad)', 'Application help must not exceed 1 MiB or contain null characters.');
+asserts.checkerror('nelson.compiler.internal.helpText(bad)', ...
+  'Application help must not exceed 1 MiB or contain null characters.');
 fid = fopen(bad, 'wb');
 fwrite(fid, repmat(uint8(65), 1, 1048577));
 fclose(fid);
-asserts.checkerror('__nelsonc_help_text__(bad)', 'Application help must not exceed 1 MiB or contain null characters.');
+asserts.checkerror('nelson.compiler.internal.helpText(bad)', ...
+  'Application help must not exceed 1 MiB or contain null characters.');
 filewrite(bad, '');
-asserts.isequal(__nelsonc_help_text__(bad), '');
+asserts.isequal(nelson.compiler.internal.helpText(bad), '');
 emptyApplication = fullfile(directory, ['empty', extension]);
 ncc(entry, '--cli', '--runtime', 'installed', '--help-file', bad, '-o', emptyApplication);
 fid = fopen(bad, 'wb');
 fwrite(fid, [uint8([239, 187, 191]), unicode2native(expected, 'UTF-8')]);
 fclose(fid);
-asserts.isequal(__nelsonc_help_text__(bad), expected);
+asserts.isequal(nelson.compiler.internal.helpText(bad), expected);
 missing = fullfile(source, 'missing.txt');
-asserts.checkerror('__nelsonc_help_text__(missing)', 'Application help must be an existing UTF-8 file.');
+asserts.checkerror('nelson.compiler.internal.helpText(missing)', 'Application help must be an existing UTF-8 file.');
 asserts.checkerror('ncc(entry, ''--help-file'')', 'Missing value after --help-file.');
 rejected = fullfile(directory, 'not-created', ['bad', extension]);
 asserts.checkerror('ncc(entry, ''--help-file'', missing, ''-o'', rejected)', ...

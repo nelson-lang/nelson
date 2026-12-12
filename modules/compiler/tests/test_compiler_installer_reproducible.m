@@ -11,7 +11,7 @@
 % <--SEQUENTIAL TEST REQUIRED-->
 if ~ispc(); skip_testsuite('Native installer validation requires Windows.'); end
 ncc('--help');
-__nelsonc_inno_engine__();
+nelson.compiler.internal.innoEngine();
 try
 check_reproducible();
 

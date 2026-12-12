@@ -30,7 +30,7 @@ function y = run_commented(commented)
     struct('from', 'g', 'to', 'w', 'fromIndex', 0, 'toIndex', 0)};
   d.sampleTime = 0.1; d.duration = 0.5; d.solver = 'discrete'; d.variables = struct();
   evalin('base', 'clear(''cm_out'')');
-  r = jsondecode(__nflow_simulate__(jsonencode(d)));
+  r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
   assert_isequal(r.status, 'done');
   y = evalin('base', 'cm_out'); y = y(:)';
   evalin('base', 'clear(''cm_out'')');

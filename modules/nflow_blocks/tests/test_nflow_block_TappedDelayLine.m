@@ -15,7 +15,7 @@
 % simulator when a toolchain is present (the vector output is split by a
 % Demux).
 %=============================================================================
-[hasC, hasRust] = __nflow_codegen_support__('TappedDelayLine');
+[hasC, hasRust] = nelson.nflow.internal.codegenSupport('TappedDelayLine');
 assert_istrue(hasC);
 assert_istrue(hasRust);
 blk = @(id, type, nin, nout, params) struct('id', id, 'type', type, 'inputs', nin, 'outputs', nout, 'params', params);
@@ -120,7 +120,7 @@ end
 %=============================================================================
 addpath(modulepath('nflow_engine', 'tests'));
 for lang = {'C', 'rust'}
-  if __nflow_codegen_toolchain__(lang{1})
+  if nelson.nflow.internal.codegenToolchain(lang{1})
     nflow_codegen_check_numeric(dDefault, 'nb_tdl_num1', lang{1}, {'y1', 'y2', 'y3', 'y4'}, names(4), 1e-9, 1e-9);
     nflow_codegen_check_numeric(dNewest, 'nb_tdl_num2', lang{1}, {'y1', 'y2', 'y3', 'y4'}, names(4), 1e-9, 1e-9);
     nflow_codegen_check_numeric(dCurrent, 'nb_tdl_num3', lang{1}, {'y1', 'y2', 'y3'}, names(3), 1e-9, 1e-9);

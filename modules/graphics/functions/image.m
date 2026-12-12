@@ -17,7 +17,7 @@ function varargout = image(varargin)
   % direction settings the caller pinned before the image was added.
   if (~isempty(inputArguments) && ischar(inputArguments{1}))
     [parent, inputArguments] = imageExtractParentProperty(parent, inputArguments);
-    im = __image__('Parent', parent, inputArguments{:});
+    im = nelson.graphics.internal.image('Parent', parent, inputArguments{:});
     if nargout == 1
       varargout{1} = im;
     end
@@ -38,7 +38,7 @@ function varargout = image(varargin)
   end
   if (length(inputArguments) == 0)
     C = imageDemoCData();
-    im = __image__('Parent', parent, 'CData', C, 'XData', [], 'YData', []);
+    im = nelson.graphics.internal.image('Parent', parent, 'CData', C, 'XData', [], 'YData', []);
     if nargout == 1
       varargout{1} = im;
     end
@@ -51,12 +51,12 @@ function varargout = image(varargin)
   end
   if ((length(inputArguments) == 1) || ((length(inputArguments) > 1) && (ischar(inputArguments{2}))))
     C = inputArguments{1};
-    im = __image__('Parent', parent, 'CData', C, 'XData', [], 'YData', [], inputArguments{2:end});
+    im = nelson.graphics.internal.image('Parent', parent, 'CData', C, 'XData', [], 'YData', [], inputArguments{2:end});
     setupImageAxes(ax, isHeld);
   elseif (numel(inputArguments) == 2)
     C = inputArguments{1};
     axis('maximal');
-    im = __image__('Parent', parent, 'CData', C, 'XData', [], 'YData', []);
+    im = nelson.graphics.internal.image('Parent', parent, 'CData', C, 'XData', [], 'YData', []);
     if exist('zoom')
       zoom(inputArguments{2});
     end
@@ -65,7 +65,7 @@ function varargout = image(varargin)
     y = inputArguments{2};
     C = inputArguments{3};
     inputArguments(1:3) = [];
-    im = __image__('Parent', parent, 'XData', x, 'YData', y, 'CData', C, inputArguments{:});
+    im = nelson.graphics.internal.image('Parent', parent, 'XData', x, 'YData', y, 'CData', C, inputArguments{:});
     setupImageAxes(ax, isHeld);
   else
     error('Nelson:graphics:invalidInputArguments', 'Invalid input arguments.');

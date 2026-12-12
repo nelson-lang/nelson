@@ -48,19 +48,19 @@ function checkClassicFigure()
   drainCallbacks();
   asserts.isequal(takeLog(f), '');
   % a size reported by the browser is queued until the next drawnow
-  handle = __web_graphics_handle__(f, 'number');
+  handle = nelson.graphics.internal.webGraphicsHandle(f, 'number');
   f.SizeChangedFcn = @(s, e) record(s, sprintf('F%dx%d', e.Width, e.Height));
-  asserts.istrue(__web_figure_size__(handle, 500, 250));
+  asserts.istrue(nelson.graphics.internal.webFigureSize(handle, 500, 250));
   asserts.isequal(takeLog(f), '');
   drainCallbacks();
   asserts.isequal(takeLog(f), 'nNF500x250');
   asserts.isequal(f.Position, [30 40 600 300]);
-  asserts.istrue(__web_figure_size__(handle, 500, 250));
+  asserts.istrue(nelson.graphics.internal.webFigureSize(handle, 500, 250));
   drainCallbacks();
   asserts.isequal(takeLog(f), '');
   % no event for an empty figure callback, the containers still follow
   f.SizeChangedFcn = '';
-  asserts.istrue(__web_figure_size__(handle, 520, 250));
+  asserts.istrue(nelson.graphics.internal.webFigureSize(handle, 520, 250));
   drainCallbacks();
   asserts.isequal(takeLog(f), 'nN');
   % a container resize is synchronous, nested containers first
@@ -138,16 +138,16 @@ function checkUiFigure()
   f.SizeChangedFcn = @(s, e) record(s, 'U');
   [msg, id] = lastwarn();
   asserts.isequal(id, 'Nelson:graphics:sizeChangedFcnDisabled');
-  handle = __web_graphics_handle__(f, 'number');
+  handle = nelson.graphics.internal.webGraphicsHandle(f, 'number');
   % AutoResizeChildren 'on' disables the callback on every path
   f.Position = [10 20 450 300];
-  asserts.istrue(__web_figure_size__(handle, 460, 300));
+  asserts.istrue(nelson.graphics.internal.webFigureSize(handle, 460, 300));
   drainCallbacks();
   asserts.isequal(takeLog(f), '');
   f.AutoResizeChildren = 'off';
   f.Position = [10 20 500 300];
   asserts.isequal(takeLog(f), 'U');
-  asserts.istrue(__web_figure_size__(handle, 520, 300));
+  asserts.istrue(nelson.graphics.internal.webFigureSize(handle, 520, 300));
   asserts.isequal(takeLog(f), '');
   drainCallbacks();
   asserts.isequal(takeLog(f), 'U');

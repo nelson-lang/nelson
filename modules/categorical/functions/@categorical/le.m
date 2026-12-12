@@ -9,6 +9,6 @@
 %=============================================================================
 function tf = le(A, B)
   [a, b] = categorical.reconcile(A, B, true);
-  tf = __categorical_codes_compare__(a, b, 'le');
+  tf = nelson.categorical.internal.codesCompare(a, b, 'le');
 end
 %=============================================================================

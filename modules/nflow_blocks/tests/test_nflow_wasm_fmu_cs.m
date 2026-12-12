@@ -24,7 +24,7 @@ d.connections = {...
   struct('from', 'b', 'fromIndex', 0, 'to', 'fmu', 'toIndex', 1), ...
   struct('from', 'fmu', 'fromIndex', 0, 'to', 'scope', 'toIndex', 0)};
 for runIndex = 1:2
-  result = jsondecode(__nflow_simulate__(jsonencode(d)));
+  result = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
   assert_isequal(result.status, 'done');
   y = result.scopes(1).series;
   if iscell(y)
@@ -35,6 +35,6 @@ for runIndex = 1:2
   assert_istrue(all(abs(y(2:end) - 5) < 1e-12));
 end
 d.blocks{3}.params.inputNames = {'unknown_input', 'input_b'};
-result = jsondecode(__nflow_simulate__(jsonencode(d)));
+result = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(result.status, 'error');
 assert_istrue(contains(result.reason, 'Unknown FMU variable'));

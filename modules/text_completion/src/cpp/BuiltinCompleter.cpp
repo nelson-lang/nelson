@@ -17,6 +17,7 @@
 #include "What.hpp"
 #include "StringHelpers.hpp"
 #include "BuiltInFunctionDefManager.hpp"
+#include "InternalFunctionName.hpp"
 //=============================================================================
 namespace Nelson {
 //=============================================================================
@@ -29,7 +30,7 @@ namespace {
     // costs one conversion per request instead of two per candidate.
     wstringVector builtinCacheUpperNames;
     //=============================================================================
-    // Sorted builtin names without internal '__' entries, rebuilt only when the
+    // Sorted builtin names without internal entries, rebuilt only when the
     // builtin table generation moves (module load/unload).
     void
     refreshCachedBuiltinNames(Evaluator* eval)
@@ -39,7 +40,8 @@ namespace {
             wstringVector names = WhatListOfBuiltin(eval, true, true);
             names.erase(std::remove_if(names.begin(), names.end(),
                             [](const std::wstring& name) {
-                                return StringHelpers::starts_with(name, L"__");
+                                return StringHelpers::starts_with(name, L"__")
+                                    || isInternalFunctionName(name);
                             }),
                 names.end());
             builtinCacheNames = std::move(names);

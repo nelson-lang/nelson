@@ -14,19 +14,20 @@
 % timers, which run while it waits.
 f = figure('Visible', 'off');
 plot(1:10);
-t = timer('StartDelay', 0.2, 'TimerFcn', @(~, ~) __figure_mouse_event__(f, 'press', [100 100], 'web'));
+t = timer('StartDelay', 0.2, 'TimerFcn', @(~, ~) nelson.graphics.internal.figureMouseEvent(f, 'press', [100 100], ...
+  'web'));
 start(t);
 assert_isequal(waitforbuttonpress(), 0);
 delete(t);
 t = timer('StartDelay', 0.2, 'TimerFcn', ...
-  @(~, ~) __web_figure_key_event__(f, true, 'a', 'a', false, false, false, false));
+  @(~, ~) nelson.graphics.internal.webFigureKeyEvent(f, true, 'a', 'a', false, false, false, false));
 start(t);
 assert_isequal(waitforbuttonpress(), 1);
 delete(t);
 % a press made before the wait does not end it
-__figure_mouse_event__(f, 'press', [100 100], 'web');
+nelson.graphics.internal.figureMouseEvent(f, 'press', [100 100], 'web');
 t = timer('StartDelay', 0.2, 'TimerFcn', ...
-  @(~, ~) __web_figure_key_event__(f, true, 'b', 'b', false, false, false, false));
+  @(~, ~) nelson.graphics.internal.webFigureKeyEvent(f, true, 'b', 'b', false, false, false, false));
 start(t);
 assert_isequal(waitforbuttonpress(), 1);
 delete(t);

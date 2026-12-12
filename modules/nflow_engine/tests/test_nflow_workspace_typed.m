@@ -23,7 +23,7 @@ d.connections = {struct('from', 'src', 'to', 'fn', 'fromIndex', 0, 'toIndex', 0)
   struct('from', 'fn', 'to', 'tw', 'fromIndex', 0, 'toIndex', 0), ...
   struct('from', 'fn', 'to', 'sc', 'fromIndex', 0, 'toIndex', 0)};
 d.sampleTime = 0.01; d.duration = 0.05; d.variables = struct();
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done');
 % conj(3+4i) = 3-4i on the wire
 assert_isequal(r.signals.fn, 3);
@@ -43,7 +43,7 @@ dj = ['{"blocks":[', ...
   '{"from":"c","to":"tw","fromIndex":0,"toIndex":0},', ...
   '{"from":"c","to":"sc","fromIndex":0,"toIndex":0}],', ...
   '"sampleTime":0.01,"duration":0.05,"variables":{}}'];
-ru = jsondecode(__nflow_simulate__(dj));
+ru = jsondecode(nelson.nflow.internal.simulate(dj));
 assert_isequal(ru.status, 'done');
 su = evalin('base', 'simout_u64');
 assert_isequal(class(su), 'uint64');

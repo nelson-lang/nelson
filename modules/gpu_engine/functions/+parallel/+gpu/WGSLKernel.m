@@ -63,7 +63,7 @@ classdef WGSLKernel < handle
         entryPoint = names{1}{1};
       end
       entryPoint = char(entryPoint);
-      [readWrite, constantNames] = __gpuKernel_compile__(source, entryPoint);
+      [readWrite, constantNames] = nelson.gpu.internal.kernelCompile(source, entryPoint);
       pattern = ['@workgroup_size\(\s*(\d+)\s*(?:,\s*(\d+))?\s*(?:,\s*(\d+))?\s*\)' ...
         '(?:\s*@\w+(?:\([^)]*\))?)*\s*fn\s+' regexptranslate('escape', entryPoint) '\s*\('];
       [tokens, first] = regexp(source, pattern, 'tokens', 'start', 'once');
@@ -188,7 +188,8 @@ classdef WGSLKernel < handle
         constants{2 * c - 1} = obj.ConstantNames{c};
         constants{2 * c} = obj.ConstantValues{c};
       end
-      [outputs{:}] = __gpuKernel_run__(obj.RunSource, obj.EntryPoint, grid(1), grid(2), grid(3), constants, varargin{:});
+      [outputs{:}] = nelson.gpu.internal.kernelRun(obj.RunSource, obj.EntryPoint, grid(1), grid(2), grid(3), ...
+        constants, varargin{:});
       varargout = outputs(1:max(nargout, 1));
     end
   end

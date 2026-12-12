@@ -15,7 +15,7 @@ using namespace Nelson;
 //=============================================================================
 // Calls not handled natively (refinement forms, other classes, invalid
 // arguments with their errors) run the generic implementation.
-static const char* GENERIC_IMPLEMENTATION = "__interp2_generic__";
+static const char* GENERIC_IMPLEMENTATION = "nelson.math.internal.interp2Generic";
 //=============================================================================
 static bool
 tryNativeInterp2(const ArrayOfVector& argIn, ArrayOf& result);

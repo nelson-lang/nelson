@@ -44,7 +44,7 @@ drawnow();
 % A stateless display list carries the raw RGBA payload (not an inline PNG
 % data URI): each full render ships the pixels so a client that never saw the
 % earlier frame still paints the latest CData.
-redFrame = jsondecode(__web_display_list__(imageFigure));
+redFrame = jsondecode(nelson.graphics.internal.webDisplayList(imageFigure));
 redPrimitive = last_primitive(redFrame);
 assert_isequal(redPrimitive.kind, 'image');
 assert_istrue(isfield(redPrimitive, 'rgba'));
@@ -55,7 +55,7 @@ imageData(:, :, 1) = 0;
 imageData(:, :, 3) = 1;
 set(imageHandle, 'CData', imageData);
 drawnow();
-blueFrame = jsondecode(__web_display_list__(imageFigure));
+blueFrame = jsondecode(nelson.graphics.internal.webDisplayList(imageFigure));
 bluePrimitive = last_primitive(blueFrame);
 assert_isequal(bluePrimitive.kind, 'image');
 assert_istrue(isfield(bluePrimitive, 'rgba'));
@@ -95,7 +95,7 @@ for k = 0:9:720
 end
 elapsed = toc;
 assert_istrue(elapsed < 8);
-dl = jsondecode(__web_display_list__(h));
+dl = jsondecode(nelson.graphics.internal.webDisplayList(h));
 assert_istrue(isfield(dl, 'webglMeshes'));
 assert_istrue(dl.webglMeshes(1).positionsLength > 1000);
 assert_istrue(length(dl.webglMeshes(1).positionsBase64) > 1000);

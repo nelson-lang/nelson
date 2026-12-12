@@ -67,7 +67,7 @@ end
 %=============================================================================
 % One call per step: the accumulator counts the steps.
 d1 = fc_doc('nffc_1', 1);
-r1 = jsondecode(__nflow_simulate__(jsonencode(d1)));
+r1 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d1)));
 assert_isequal(r1.status, 'done');
 y1 = evalin('base', 'nffc_1'); y1 = y1(:)';
 assert_istrue(max(abs(y1(1:5) - [1 2 3 4 5])) < 1e-9);
@@ -81,9 +81,9 @@ nflow_codegenerate(f1, tempdir(), false, 'C');
 src1 = fileread([tempdir(), stem1, '/model.c']);
 assert_istrue(isempty(strfind(src1, 'unknown:')));
 rmfile(f1);
-if __nflow_codegen_toolchain__('C')
+if nelson.nflow.internal.codegenToolchain('C')
   nflow_codegen_check_numeric(d1, 'nffc_1n', 'C', {'y'}, {'nffc_1'}, 5e-6, 1e-9);
-  if __nflow_codegen_toolchain__('rust')
+  if nelson.nflow.internal.codegenToolchain('rust')
     nflow_codegen_check_numeric(d1, 'nffc_1n', 'rust', {'y'}, {'nffc_1'}, 5e-6, 1e-9);
   end
 end
@@ -91,7 +91,7 @@ end
 % Three calls per step: the simulation counts three, and code generation says
 % so rather than emitting one.
 d3 = fc_doc('nffc_3', 3);
-r3 = jsondecode(__nflow_simulate__(jsonencode(d3)));
+r3 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d3)));
 assert_isequal(r3.status, 'done');
 y3 = evalin('base', 'nffc_3'); y3 = y3(:)';
 assert_istrue(max(abs(y3(1:5) - [3 6 9 12 15])) < 1e-9);

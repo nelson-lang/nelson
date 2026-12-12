@@ -200,7 +200,7 @@ classdef RandStream < handle
       obj.StateStruct = rng();
       obj.Seed = obj.StateStruct.Seed;
       if RandStream.hasEngineStreams(obj.InternalType)
-        current = __rng_eval__();
+        current = nelson.math.internal.rngEval();
         obj.InternalNormalCache = current.NormalCache;
       end
     end
@@ -260,7 +260,7 @@ classdef RandStream < handle
     function stream = getGlobalStream()
       % rng replaces the global stream when it changes or reseeds the generator
       stream = RandStream.globalStream('get');
-      current = __rng_eval__();
+      current = nelson.math.internal.rngEval();
       if isempty(stream) || ~RandStream.matchesEngine(stream, current)
         stream = RandStream.fromEngine(current);
         RandStream.globalStream('set', stream);
@@ -337,11 +337,11 @@ classdef RandStream < handle
           [out{1:n}] = builtin(functionName, args{:});
         end
       elseif RandStream.hasEngineStreams(obj.InternalType)
-        [settings, out{1:n}] = __rng_eval__(RandStream.engineSettings(obj), functionName, args{:});
+        [settings, out{1:n}] = nelson.math.internal.rngEval(RandStream.engineSettings(obj), functionName, args{:});
         obj.StateStruct = struct('Type', settings.Type, 'Seed', settings.Seed, 'State', settings.State);
         obj.InternalNormalCache = settings.NormalCache;
       else
-        [obj.StateStruct, out{1:n}] = __rng_eval__(obj.StateStruct, functionName, args{:});
+        [obj.StateStruct, out{1:n}] = nelson.math.internal.rngEval(obj.StateStruct, functionName, args{:});
       end
     end
     %=========================================================================
@@ -392,20 +392,20 @@ classdef RandStream < handle
         % the engine moves to the start of the stream and substream
         state = struct('Type', internalType, 'Seed', seed, 'State', [], ...
           'StreamIndex', streamIndex, 'Substream', substream);
-        state = __rng_eval__(state);
+        state = nelson.math.internal.rngEval(state);
         return
       end
       state = struct('Type', internalType, 'Seed', seed, 'State', []);
       if ~fullPrecision && RandStream.hasPrecisionMode(internalType)
-        state = __rng_eval__(state);
+        state = nelson.math.internal.rngEval(state);
         state.State = RandStream.withPrecisionMode(state.State, false);
       end
       % other engines: streams and substreams start after as many values
       offset = (streamIndex - 1) + (substream - 1);
       if offset > 0
-        state = __rng_eval__(state, 'rand', 1, offset);
+        state = nelson.math.internal.rngEval(state, 'rand', 1, offset);
       else
-        state = __rng_eval__(state);
+        state = nelson.math.internal.rngEval(state);
       end
     end
     %=========================================================================
@@ -431,7 +431,7 @@ classdef RandStream < handle
         settings.NormalTransform = obj.InternalNormalTransform;
         if RandStream.globalStream('iscurrent', obj)
           % the global stream keeps its polar value in the global generator
-          current = __rng_eval__();
+          current = nelson.math.internal.rngEval();
           settings.NormalCache = current.NormalCache;
         else
           settings.NormalCache = obj.InternalNormalCache;

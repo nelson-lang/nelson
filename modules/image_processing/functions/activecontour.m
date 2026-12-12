@@ -26,7 +26,8 @@ function bw = activecontour(varargin)
   switch method
     case {'chan-vese', 'edge'}
       mask = ip_to_logical_mask(mask);
-      bw = builtin('__activecontour_kernel__', image2d, mask, iterations, method, smoothFactor, contractionBias);
+      bw = builtin('nelson.image.internal.activecontourKernel', image2d, mask, iterations, method, smoothFactor, ...
+        contractionBias);
     otherwise
       error('Nelson:image_processing:unsupportedActiveContourMethod', 'Unsupported "%s" option.', ...
         'active contour method');

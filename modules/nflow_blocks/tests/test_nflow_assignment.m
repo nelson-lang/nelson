@@ -25,7 +25,7 @@ for k = 1:numel(cases)
   d.connections = {struct('from', 'b', 'to', 'a', 'fromIndex', 0, 'toIndex', 0), struct('from', 'v', 'to', 'a', ...
     'fromIndex', 0, 'toIndex', 1), struct('from', 'a', 'to', 'w', 'fromIndex', 0, 'toIndex', 0)};
   d.sampleTime = 0.1; d.duration = 0.1; d.solver = 'discrete'; d.variables = struct();
-  res = jsondecode(__nflow_simulate__(jsonencode(d)));
+  res = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
   assert_isequal(res.status, 'done');
   y = evalin('base', vn); y = y(1, :);
   assert_isequal(y, expected);

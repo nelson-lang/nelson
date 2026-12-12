@@ -11,10 +11,10 @@ if ~ismodule('compiler')
   addmodule(fullfile(nelsonroot(), 'modules', 'compiler'), 'compiler');
 end
 entry = fullfile(nelsonroot(), 'modules', 'main', 'tests', 'fixtures', 'nelsonc', 'app_entry.m');
-application = jsondecode(__nelsonc_plan__('link', entry));
+application = jsondecode(nelson.compiler.internal.plan('link', entry));
 beforePath = path();
 beforeDirectory = pwd();
-runtime = __nelsonc_runtime_plan__(application, false);
+runtime = nelson.compiler.internal.runtimePlan(application, false);
 asserts.isequal(path(), beforePath);
 asserts.isequal(pwd(), beforeDirectory);
 asserts.isequal(runtime.format, 1);

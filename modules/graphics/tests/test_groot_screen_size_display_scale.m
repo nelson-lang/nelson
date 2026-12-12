@@ -18,7 +18,7 @@
 % its client is minimized or disconnected.
 %=============================================================================
 close all
-info = __native_screen_info__();
+info = nelson.graphics.internal.nativeScreenInfo();
 asserts.isfalse(isempty(info));
 scale = info.Dpi / 96;
 expectedSize = [1 1 (info.Position(3:4) / scale)];

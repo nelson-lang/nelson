@@ -57,7 +57,7 @@ processPendingCallbacksAndTimers(Evaluator* eval = nullptr)
 }
 //=============================================================================
 // Runs every queued graphics callback now and returns how many ran. Only the
-// __web_flush_callbacks__ builtin uses it: a web host appends it to a figure
+// nelson.graphics.internal.webFlushCallbacks builtin uses it: a web host appends it to a figure
 // action evaluated while the interpreter is idle (a direct RPC), so the frames
 // returned by that RPC already reflect the callbacks. A web action drained at a
 // statement boundary of a running script only queues its callbacks; they run

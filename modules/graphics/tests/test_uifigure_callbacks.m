@@ -10,7 +10,7 @@
 % <--ADV-CLI MODE-->
 %=============================================================================
 % Runtime firing of the uifigure interaction callbacks, exercised headless with
-% the __uicomponent_event__ test hook (replays a widget event through the same
+% the nelson.graphics.internal.uicomponentEvent test hook (replays a widget event through the same
 % model path the Qt binding uses): uitree NodeExpanded/NodeCollapsed, uilistbox
 % DoubleClicked, uitable Clicked/DoubleClicked, uidropdown DropDownOpening.
 %=============================================================================
@@ -37,15 +37,15 @@ dd.DropDownOpeningFcn = @(s, e) record_cb('dropdown', '');
 drawnow();
 %=============================================================================
 % tree expand / collapse carry the toggled node
-assert_istrue(__uicomponent_event__(tree, 'expand', parentNode));
-assert_istrue(__uicomponent_event__(tree, 'collapse', parentNode));
+assert_istrue(nelson.graphics.internal.uicomponentEvent(tree, 'expand', parentNode));
+assert_istrue(nelson.graphics.internal.uicomponentEvent(tree, 'collapse', parentNode));
 % listbox double click
-assert_istrue(__uicomponent_event__(lb, 'doubleclick'));
+assert_istrue(nelson.graphics.internal.uicomponentEvent(lb, 'doubleclick'));
 % table single and double click carry the 1-based cell
-assert_istrue(__uicomponent_event__(tbl, 'click', 2, 3));
-assert_istrue(__uicomponent_event__(tbl, 'doubleclick', 4, 1));
+assert_istrue(nelson.graphics.internal.uicomponentEvent(tbl, 'click', 2, 3));
+assert_istrue(nelson.graphics.internal.uicomponentEvent(tbl, 'doubleclick', 4, 1));
 % dropdown opening
-assert_istrue(__uicomponent_event__(dd, 'opening'));
+assert_istrue(nelson.graphics.internal.uicomponentEvent(dd, 'opening'));
 drawnow();
 pause(0.5);
 %=============================================================================

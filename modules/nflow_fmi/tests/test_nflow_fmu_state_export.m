@@ -16,7 +16,7 @@
 % over the flat instance struct. Round-trip: step, save, step, restore, step must
 % reproduce the outputs exactly.
 %=============================================================================
-skip_testsuite(~__nflow_fmi_available__(), 'nflow_fmi runtime not available');
+skip_testsuite(~nelson.nflow.internal.fmiAvailable(), 'nflow_fmi runtime not available');
 work = tempname();
 if isdir(work)
   rmdir(work, 's');
@@ -50,7 +50,7 @@ skip_testsuite(~hasBin, 'no C toolchain: FMU exported source-only');
 % The exported FMU reports canGetAndSetFMUState and round-trips its state.
 info = NFlow.fmi.info(fmu);
 assert_isequal(info.fmiVersion, '3.0');
-r = __nflow_fmi_state_roundtrip__(fmu, 0.05);
+r = nelson.nflow.internal.fmiStateRoundtrip(fmu, 0.05);
 assert_istrue(r.supported); % declares canGetAndSetFMUState
 assert_istrue(r.match); % save -> step -> restore -> step reproduces exactly
 %=============================================================================

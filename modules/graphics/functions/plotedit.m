@@ -18,7 +18,7 @@ function varargout = plotedit(varargin)
   nargoutchk(0, 1);
   [fig, state] = ploteditArguments(varargin);
   if strcmp(state, 'isactive')
-    modes = __interaction_mode__(fig);
+    modes = nelson.graphics.internal.interactionMode(fig);
     varargout{1} = strcmp(modes.Mode, 'plotedit');
     return;
   end
@@ -34,7 +34,7 @@ end
 %=============================================================================
 function applyState(fig, state)
   before = plotedit(fig, 'isactive');
-  __interaction_mode__(fig, 'plotedit', state);
+  nelson.graphics.internal.interactionMode(fig, 'plotedit', state);
   after = plotedit(fig, 'isactive');
   if after && ~before
     % turning the mode on selects the current axes

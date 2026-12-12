@@ -56,11 +56,11 @@ filewrite(fullfile(callers, 'nc_lookup_bare.m'), {
 for name = {'nc_lookup_guard', 'nc_lookup_bare'}
   source = fullfile(callers, [name{1}, '.m']);
   destination = fullfile(callers, [name{1}, '.nbc']);
-  __bytecode_artifact__('compile', source, destination);
+  nelson.lang.internal.bytecodeArtifact('compile', source, destination);
   delete(source);
 end
-guardInfo = __bytecode_artifact__('inspect', fullfile(callers, 'nc_lookup_guard.nbc'));
-bareInfo = __bytecode_artifact__('inspect', fullfile(callers, 'nc_lookup_bare.nbc'));
+guardInfo = nelson.lang.internal.bytecodeArtifact('inspect', fullfile(callers, 'nc_lookup_guard.nbc'));
+bareInfo = nelson.lang.internal.bytecodeArtifact('inspect', fullfile(callers, 'nc_lookup_bare.nbc'));
 asserts.istrue(contains(guardInfo, 'ENSURE_DOTTED_FUNCTION'));
 asserts.istrue(contains(bareInfo, 'CALL_CLASSDEF_MEMBER'));
 addpath(callers, '-frozen');
@@ -69,7 +69,7 @@ for format = {'source', 'bytecode'}
   if strcmp(format{1}, 'bytecode')
     for folder = {package, guardPackage}
       source = fullfile(folder{1}, 'leaf.m');
-      __bytecode_artifact__('compile', source, fullfile(folder{1}, 'leaf.nbc'));
+      nelson.lang.internal.bytecodeArtifact('compile', source, fullfile(folder{1}, 'leaf.nbc'));
       delete(source);
     end
     rehash();

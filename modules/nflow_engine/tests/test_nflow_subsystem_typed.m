@@ -27,7 +27,7 @@ dj = ['{"blocks":[', ...
   '{"from":"c","to":"sub","fromIndex":0,"toIndex":0},', ...
   '{"from":"sub","to":"sc","fromIndex":0,"toIndex":0}],', ...
   '"sampleTime":0.01,"duration":0.05,"variables":{}}'];
-raw = __nflow_simulate__(dj);
+raw = nelson.nflow.internal.simulate(dj);
 r = jsondecode(raw);
 assert_isequal(r.status, 'done');
 assert_isequal(r.signalTypes.sub{1}, 'uint64');
@@ -54,7 +54,7 @@ d2.connections = {struct('from', 'rr', 'to', 'ck', 'fromIndex', 0, 'toIndex', 0)
   struct('from', 'sub', 'to', 'mag', 'fromIndex', 0, 'toIndex', 0), ...
   struct('from', 'mag', 'to', 'sc', 'fromIndex', 0, 'toIndex', 0)};
 d2.sampleTime = 0.01; d2.duration = 0.05; d2.variables = struct();
-r2 = jsondecode(__nflow_simulate__(jsonencode(d2)));
+r2 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d2)));
 assert_isequal(r2.status, 'done');
 assert_istrue(r2.signalComplex.sub(1));
 assert_isequal(r2.signals.sub, 6);

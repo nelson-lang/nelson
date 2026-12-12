@@ -172,16 +172,16 @@ ax = axes('Parent', f, 'Position', [0.1 40 / 300 0.8 200 / 300]);
 set(ax, 'XLim', [0 10], 'YLim', [0 100]);
 h = line('Parent', ax, 'XData', [0 5 10], 'YData', [0 50 100]);
 drawnow();
-__web_display_list__(f);
-handle = __web_graphics_handle__(f, 'number');
+nelson.graphics.internal.webDisplayList(f);
+handle = nelson.graphics.internal.webGraphicsHandle(f, 'number');
 request = jsonencode(struct('action', 'pick', 'x', 200, 'y', 140));
-response = jsondecode(__web_figure_action__(handle, request));
+response = jsondecode(nelson.graphics.internal.webFigureAction(handle, request));
 assert_istrue(response.point.pinned);
 assert_istrue(isfield(response, 'displayList'));
 assert_isequal(numel(h.Children), 1);
 assert_isequal(h.Children(1).DataIndex, 2);
 assert_isequal(h.Children(1).Content, {'X 5'; 'Y 50'});
-__web_figure_action__(handle, request);
+nelson.graphics.internal.webFigureAction(handle, request);
 assert_isequal(numel(h.Children), 0);
 close(f);
 % the panel reads where the tips are, drags one along its chart and deletes another
@@ -192,23 +192,24 @@ h = line('Parent', ax, 'XData', [0 5 10], 'YData', [0 50 100]);
 d1 = datatip(h, 'DataIndex', 1);
 d2 = datatip(h, 'DataIndex', 3);
 drawnow();
-dl = jsondecode(__web_display_list__(f));
+dl = jsondecode(nelson.graphics.internal.webDisplayList(f));
 tips = dl.rotatableAxes(1).dataTips;
 assert_isequal(numel(tips), 2);
-assert_isequal(tips{1}.handle, __web_graphics_handle__(d1, 'number'));
+assert_isequal(tips{1}.handle, nelson.graphics.internal.webGraphicsHandle(d1, 'number'));
 assert_isapprox([tips{1}.x, tips{1}.y], [0.1, 1 - 40 / 300], 1e-2);
 assert_isapprox([tips{2}.x, tips{2}.y], [0.9, 0.2], 1e-2);
 assert_isfalse(isfield(tips{1}, 'current'));
 assert_istrue(tips{2}.current);
-handle = __web_graphics_handle__(f, 'number');
+handle = nelson.graphics.internal.webGraphicsHandle(f, 'number');
 request = jsonencode(struct('action', 'movetip', 'tip', tips{1}.handle, 'x', 205, 'y', 135));
-response = jsondecode(__web_figure_action__(handle, request));
+response = jsondecode(nelson.graphics.internal.webFigureAction(handle, request));
 assert_isequal(d1.DataIndex, 2);
 assert_isequal(d1.Content, {'X 5'; 'Y 50'});
 moved = response.displayList.rotatableAxes(1).dataTips;
 assert_istrue(moved{1}.current);
 % an arrow key moves a tip to the next or the previous point of its chart, not past its ends
-step = @(s) __web_figure_action__(handle, jsonencode(struct('action', 'steptip', 'tip', tips{1}.handle, 'step', s)));
+step = @(s) nelson.graphics.internal.webFigureAction(handle, jsonencode(struct('action', 'steptip', 'tip', ...
+  tips{1}.handle, 'step', s)));
 step(1);
 assert_isequal([d1.DataIndex, d1.X, d1.Y], [3, 10, 100]);
 step(1);
@@ -221,13 +222,15 @@ assert_isequal(d1.DataIndex, 1);
 step(1);
 assert_isequal(d1.Content, {'X 5'; 'Y 50'});
 request = jsonencode(struct('action', 'deletetip', 'tip', tips{2}.handle));
-__web_figure_action__(handle, request);
+nelson.graphics.internal.webFigureAction(handle, request);
 assert_isequal(numel(h.Children), 1);
 assert_isfalse(isgraphics(d2));
-request = jsonencode(struct('action', 'deletetip', 'tip', __web_graphics_handle__(h, 'number')));
-assert_checkerror('__web_figure_action__(handle, request)', 'Object is not a data tip of this figure.');
+request = jsonencode(struct('action', 'deletetip', 'tip', nelson.graphics.internal.webGraphicsHandle(h, 'number')));
+assert_checkerror('nelson.graphics.internal.webFigureAction(handle, request)', ...
+  'Object is not a data tip of this figure.');
 % a pointer resting on a point shows what a tip there would read, without pinning it
-hover = jsondecode(__web_figure_action__(handle, jsonencode(struct('action', 'hover', 'x', 200, 'y', 140))));
+hover = jsondecode(nelson.graphics.internal.webFigureAction(handle, jsonencode(struct('action', 'hover', 'x', 200, ...
+  'y', 140))));
 assert_istrue(hover.hover.found);
 assert_isequal(hover.hover.index, 2);
 assert_isapprox(hover.hover.point(:)', [0.5, 1 - 140 / 300], 1e-9);
@@ -236,18 +239,20 @@ assert_isequal({hover.hover.rows.value}, {'5', '50'});
 assert_isequal(hover.hover.fontName, 'Helvetica');
 assert_isequal(hover.hover.fontSize, 10);
 assert_isequal(numel(findall(f, 'Type', 'datatip')), 1);
-hover = jsondecode(__web_figure_action__(handle, jsonencode(struct('action', 'hover', 'x', 10, 'y', 290))));
+hover = jsondecode(nelson.graphics.internal.webFigureAction(handle, jsonencode(struct('action', 'hover', 'x', 10, ...
+  'y', 290))));
 assert_isfalse(hover.hover.found);
 % a chart that handles its clicks shows no tip on hover
 set(h, 'ButtonDownFcn', @(varargin) []);
-hover = jsondecode(__web_figure_action__(handle, jsonencode(struct('action', 'hover', 'x', 200, 'y', 140))));
+hover = jsondecode(nelson.graphics.internal.webFigureAction(handle, jsonencode(struct('action', 'hover', 'x', 200, ...
+  'y', 140))));
 assert_isfalse(hover.hover.found);
 set(h, 'ButtonDownFcn', '');
 % the menu of a tip takes every tip of the figure away, on every chart
 h2 = line('Parent', ax, 'XData', 1:10, 'YData', 2:11);
 d3 = datatip(h, 'DataIndex', 4);
 d4 = datatip(h2, 'DataIndex', 6);
-response = jsondecode(__web_figure_action__(handle, jsonencode(struct('action', 'deletealltips'))));
+response = jsondecode(nelson.graphics.internal.webFigureAction(handle, jsonencode(struct('action', 'deletealltips'))));
 assert_isequal(numel(findall(f, 'Type', 'datatip')), 0);
 assert_isfalse(isgraphics(d3));
 assert_isfalse(isgraphics(d4));
@@ -259,10 +264,10 @@ ax = axes('Parent', f, 'Position', [0.1 40 / 300 0.8 200 / 300]);
 h = image(ax, magic(4));
 set(ax, 'XLim', [0.5 4.5], 'YLim', [0.5 4.5]);
 drawnow();
-__web_display_list__(f);
-handle = __web_graphics_handle__(f, 'number');
+nelson.graphics.internal.webDisplayList(f);
+handle = nelson.graphics.internal.webGraphicsHandle(f, 'number');
 request = jsonencode(struct('action', 'pick', 'x', 240, 'y', 150));
-response = jsondecode(__web_figure_action__(handle, request));
+response = jsondecode(nelson.graphics.internal.webFigureAction(handle, request));
 assert_istrue(response.point.pinned);
 assert_isequal(numel(h.Children), 1);
 assert_isequal(h.Children(1).DataIndex, 10);

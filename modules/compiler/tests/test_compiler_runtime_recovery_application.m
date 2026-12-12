@@ -33,8 +33,8 @@ function check_application()
   filewrite(secondEntry, ...
     'function recovery_b(); if sin(0) ~= 0; error(''Invalid result.''); end; disp(''RECOVERY_B_OK''); end');
   second = compiler.build.standaloneWindowsApplication(secondEntry, 'OutputDir', fullfile(work, 'app-b'));
-  firstPlan = __nelsonc_distribution_plan__(first);
-  secondPlan = __nelsonc_distribution_plan__(second);
+  firstPlan = nelson.compiler.internal.distributionPlan(first);
+  secondPlan = nelson.compiler.internal.distributionPlan(second);
   asserts.isfalse(any(strcmp(firstPlan.runtime.modules, 'trigonometric_functions')));
   asserts.istrue(any(strcmp(secondPlan.runtime.modules, 'trigonometric_functions')));
   a = build_runtime(work, 'first', firstPlan);
@@ -54,12 +54,12 @@ function installer = build_runtime(work, name, plan)
   stage = fullfile(work, name);
   payload = fullfile(stage, 'payload');
   mkdir(stage);
-  __nelsonc_copy_runtime__(plan.runtime, payload);
-  __nelsonc_runtime_inventory__(plan, fullfile(stage, 'runtime-package.ini'));
+  nelson.compiler.internal.copyRuntime(plan.runtime, payload);
+  nelson.compiler.internal.runtimeInventory(plan, fullfile(stage, 'runtime-package.ini'));
   options = struct('InstallerName', name, 'PackageType', 'auto', 'Compression', 'normal', 'Verbose', false, ...
     'OutputDir', fullfile(stage, 'output'));
   generator = @(output) runtime_recovery_script(stage, payload, output, plan, options);
-  __nelsonc_inno_build__(__nelsonc_inno_engine__(), stage, payload, '', options, generator);
+  nelson.compiler.internal.innoBuild(nelson.compiler.internal.innoEngine(), stage, payload, '', options, generator);
   installer = fullfile(options.OutputDir, [name, '.exe']);
 end
 

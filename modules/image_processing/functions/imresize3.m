@@ -22,6 +22,6 @@ function out = imresize3(varargin)
   end
   inputSize = [size(volume, 1), size(volume, 2), size(volume, 3)];
   [outputSize, options] = ip_parse_imresize3_options(varargin(2:end), inputSize);
-  out = builtin('__imresize3_kernel__', volume, outputSize, options.Method);
+  out = builtin('nelson.image.internal.imresize3Kernel', volume, outputSize, options.Method);
 end
 %=============================================================================

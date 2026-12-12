@@ -253,7 +253,7 @@ function onProgress(payload: string): void {
   }
 }
 //=============================================================================
-// Backend events (__nmm_gui_notify__): the window receives them through
+// Backend events (nelson.modules.internal.notify): the window receives them through
 // window.nmmGuiPush, the desktop panel through its host subscription.
 export function handleBackendEvent(channel: string, payload: string): void {
   if (channel === 'deeplink') {

@@ -56,7 +56,7 @@ asserts.isequal(id, 'Nelson:graphics:expectedCharacter');
 % and the default menus of MenuBar 'figure'
 sub = uimenu(m, 'Text', 'Go', 'Accelerator', 'g');
 uimenu(m, 'Text', 'Hidden', 'Visible', 'off');
-list = jsondecode(__web_display_list__(f));
+list = jsondecode(nelson.graphics.internal.webDisplayList(f));
 menus = list.menus;
 asserts.isequal(menus.text, 'Y');
 asserts.isequal(menus.accelerator, 'k');
@@ -65,12 +65,12 @@ asserts.isequal(menus.children.text, 'Go');
 asserts.isequal(menus.children.accelerator, 'g');
 asserts.istrue(list.defaultMenus);
 f.MenuBar = 'none';
-list = jsondecode(__web_display_list__(f));
+list = jsondecode(nelson.graphics.internal.webDisplayList(f));
 asserts.isfalse(isfield(list, 'defaultMenus'));
 asserts.isequal(list.menus.text, 'Y');
 % a figure without menus of the user has no menu bar
 f2 = figure('Visible', 'off');
-list = jsondecode(__web_display_list__(f2));
+list = jsondecode(nelson.graphics.internal.webDisplayList(f2));
 asserts.isfalse(isfield(list, 'menus'));
 asserts.isfalse(isfield(list, 'defaultMenus'));
 close all

@@ -9,6 +9,6 @@
 %=============================================================================
 function names = compressions()
   % Compression methods available in this build.
-  names = __zip_compressions__();
+  names = nelson.io.internal.zipCompressions();
 end
 %=============================================================================

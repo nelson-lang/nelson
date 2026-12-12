@@ -18,7 +18,7 @@ surf(ax2, peaks(12));
 view(ax2, 10, 20);
 drawnow();
 
-jsondecode(__web_display_list__(f, ax2, 45, 35, false));
+jsondecode(nelson.graphics.internal.webDisplayList(f, ax2, 45, 35, false));
 
 asserts.isequal(ax1.View, [-37.5 30]);
 asserts.isequal(ax2.View, [45 35]);

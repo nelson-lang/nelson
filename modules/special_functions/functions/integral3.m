@@ -16,7 +16,7 @@ function q = integral3(fun, xmin, xmax, ymin, ymax, zmin, zmax, varargin)
   if ~(isnumeric(xmin) && isscalar(xmin)) || ~(isnumeric(xmax) && isscalar(xmax))
     error('Nelson:special_functions:limitsNumericScalars', 'Integration limits must be numeric scalars.');
   end
-  opts = integral_parse_options('integral3', varargin{:});
+  opts = nelson.math.internal.integralParseOptions('integral3', varargin{:});
   ylo = integral3Bound1(ymin);
   yhi = integral3Bound1(ymax);
   zlo = integral3Bound2(zmin);
@@ -41,9 +41,9 @@ end
 %=============================================================================
 function q = integral3Split(fun, a, b, waypoints, opts)
   if isempty(waypoints)
-    q = integral_gk(fun, double(a), double(b), opts.RelTol, opts.AbsTol, false);
+    q = nelson.math.internal.integralGk(fun, double(a), double(b), opts.RelTol, opts.AbsTol, false);
   else
-    q = integral_contour(fun, integral_path(a, b, waypoints), opts.RelTol, opts.AbsTol, false);
+    q = integral_contour(fun, nelson.math.internal.integralPath(a, b, waypoints), opts.RelTol, opts.AbsTol, false);
   end
 end
 %=============================================================================
@@ -121,12 +121,14 @@ end
 function q = integral3TiledWaypoints(fun, xmin, xmax, ylo, yhi, zlo, zhi, waypoints)
   % composite tiled rule: each interval is split at its waypoints
   [nodes, weights] = integral3Rule();
-  [x, wx] = integral3Composite(integral_path(xmin, xmax, waypoints{1}), nodes, weights);
+  [x, wx] = integral3Composite(nelson.math.internal.integralPath(xmin, xmax, waypoints{1}), nodes, weights);
   q = 0;
   for ix = 1:numel(x)
-    [y, wy] = integral3Composite(integral_path(ylo(x(ix)), yhi(x(ix)), waypoints{2}), nodes, weights);
+    [y, wy] = integral3Composite(nelson.math.internal.integralPath(ylo(x(ix)), yhi(x(ix)), waypoints{2}), nodes, ...
+      weights);
     for iy = 1:numel(y)
-      [z, wz] = integral3Composite(integral_path(zlo(x(ix), y(iy)), zhi(x(ix), y(iy)), waypoints{3}), nodes, weights);
+      [z, wz] = integral3Composite(nelson.math.internal.integralPath(zlo(x(ix), y(iy)), zhi(x(ix), y(iy)), ...
+        waypoints{3}), nodes, weights);
       values = fun(x(ix) + 0 * z, y(iy) + 0 * z, z);
       q = q + wx(ix) .* wy(iy) .* sum(wz(:) .* values(:));
     end

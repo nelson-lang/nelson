@@ -38,7 +38,7 @@ d.connections = {...
   struct('from', 'di', 'to', 'wi', 'fromIndex', 0, 'toIndex', 0), ...
   struct('from', 'dd', 'to', 'wd', 'fromIndex', 0, 'toIndex', 0)};
 d.sampleTime = 0.1; d.duration = 1.0; d.solver = 'discrete'; d.variables = struct();
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done');
 yi = evalin('base', 'di_out'); yi = yi(:)';
 yd = evalin('base', 'dd_out'); yd = yd(:)';
@@ -55,7 +55,7 @@ evalin('base', 'clear(''di_out'')');
 evalin('base', 'clear(''dd_out'')');
 d2 = d;
 d2.blocks{1}.params.slope = -1;
-r2 = jsondecode(__nflow_simulate__(jsonencode(d2)));
+r2 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d2)));
 assert_isequal(r2.status, 'done');
 yi2 = evalin('base', 'di_out'); yi2 = yi2(:)';
 yd2 = evalin('base', 'dd_out'); yd2 = yd2(:)';

@@ -46,7 +46,7 @@ close(f);
 function tf = has_separator(f, lg)
   % a horizontal red segment as wide as the legend box
   drawnow();
-  s = jsondecode(__web_display_list__(f));
+  s = jsondecode(nelson.graphics.internal.webDisplayList(f));
   primitives = s.primitives;
   if ~iscell(primitives)
     primitives = num2cell(primitives);

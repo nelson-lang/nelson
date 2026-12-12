@@ -14,26 +14,26 @@ f = figure('Visible', 'off');
 ax = axes(f);
 h = surf(ax, peaks(5));
 drawnow();
-asserts.isequal(numel(strfind(__web_display_list__(f), '"kind":"points"')), 0);
+asserts.isequal(numel(strfind(nelson.graphics.internal.webDisplayList(f), '"kind":"points"')), 0);
 h.Marker = 'o';
 drawnow();
-asserts.isequal(numel(strfind(__web_display_list__(f), '"kind":"points"')), 1);
+asserts.isequal(numel(strfind(nelson.graphics.internal.webDisplayList(f), '"kind":"points"')), 1);
 h.Marker = 'none';
 drawnow();
-asserts.isequal(numel(strfind(__web_display_list__(f), '"kind":"points"')), 0);
+asserts.isequal(numel(strfind(nelson.graphics.internal.webDisplayList(f), '"kind":"points"')), 0);
 %=============================================================================
 cla(ax);
 h = fsurf(ax, @(x, y) x + y);
 h.Marker = '+';
 drawnow();
-asserts.isequal(numel(strfind(__web_display_list__(f), '"kind":"points"')), 1);
+asserts.isequal(numel(strfind(nelson.graphics.internal.webDisplayList(f), '"kind":"points"')), 1);
 %=============================================================================
 cla(ax);
 h = fimplicit(ax, @(x, y) x.^2 + y.^2 - 1);
 drawnow();
-asserts.isequal(numel(strfind(__web_display_list__(f), '"kind":"points"')), 0);
+asserts.isequal(numel(strfind(nelson.graphics.internal.webDisplayList(f), '"kind":"points"')), 0);
 h.Marker = '+';
 drawnow();
-asserts.isequal(numel(strfind(__web_display_list__(f), '"kind":"points"')), 1);
+asserts.isequal(numel(strfind(nelson.graphics.internal.webDisplayList(f), '"kind":"points"')), 1);
 delete(f);
 %=============================================================================

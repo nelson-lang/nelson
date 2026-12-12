@@ -17,7 +17,7 @@
 %=============================================================================
 fmiReady = false;
 try
-  fmiReady = __nflow_fmi_available__();
+  fmiReady = nelson.nflow.internal.fmiAvailable();
 catch
 end
 skip_testsuite(~fmiReady, 'nflow_fmi runtime not available');

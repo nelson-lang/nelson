@@ -31,6 +31,6 @@ function varargout = isKey(varargin)
     end
     kc{k} = kk;
   end
-  varargout{1} = reshape(__dictionary_store__(obj.store, 'iskey', kc), size(key));
+  varargout{1} = reshape(nelson.lang.internal.dictionaryStore(obj.store, 'iskey', kc), size(key));
 end
 %=============================================================================

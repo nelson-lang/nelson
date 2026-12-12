@@ -18,7 +18,7 @@
 using namespace Nelson;
 using namespace Nelson::FileArchiverGateway;
 //=============================================================================
-// __zip_rewrite__(filename, removed, oldNames, newNames)
+// nelson.io.internal.zipRewrite(filename, removed, oldNames, newNames)
 ArrayOfVector
 Nelson::FileArchiverGateway::zipRewriteBuiltin(int nLhs, const ArrayOfVector& argIn)
 {

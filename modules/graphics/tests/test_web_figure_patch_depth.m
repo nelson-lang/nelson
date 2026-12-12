@@ -21,7 +21,7 @@ patch(ax, t0 + [0.2 0.6 0.6 0.2], [-1 -1 1 1], [0.2 0.45 1], 'FaceAlpha', 0.25, 
   'EdgeColor', [0.1 0.3 0.9]);
 set(ax, 'XLim', t0 + [0 0.8], 'YLim', [-1 1]);
 drawnow();
-dl = jsondecode(__web_display_list__(f));
+dl = jsondecode(nelson.graphics.internal.webDisplayList(f));
 assert_istrue(isfield(dl, 'webglMeshes'));
 meshes = dl.webglMeshes;
 if iscell(meshes)
@@ -45,7 +45,7 @@ band = t0 + 0.4 + [20 37] / 86400;
 p = findobj(ax, 'Type', 'patch');
 set(p, 'XData', band([1 2 2 1]));
 drawnow();
-dl = jsondecode(__web_display_list__(f));
+dl = jsondecode(nelson.graphics.internal.webDisplayList(f));
 meshes = dl.webglMeshes;
 if iscell(meshes)
   meshes = [meshes{:}];

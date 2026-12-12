@@ -24,7 +24,7 @@ function B = flip(A, dim)
   end
   dim = double(dim);
   if (~issparse(A) && (isnumeric(A) || islogical(A) || ischar(A)))
-    B = __flip__(A, dim);
+    B = nelson.math.internal.flip(A, dim);
     return
   end
   idx(1:max(ndims(A), dim)) = {':'};

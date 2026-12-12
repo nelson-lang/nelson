@@ -43,14 +43,14 @@ function [ok, r] = sparseSelect(a, subs)
     P = sparse(gpuArray(1:count), gpuArray(picks{1}), ones(1, count, 'single', 'gpuArray'), count, size(a, 1));
     r = P * r;
   elseif ~isequal(subs{1}, ':')
-    r = __gpuArray_sparse_block__(r, 1, 0, 1, size(r, 2));
+    r = nelson.gpu.internal.sparseBlock(r, 1, 0, 1, size(r, 2));
   end
   if ~isempty(picks{2})
     count = numel(picks{2});
     Q = sparse(gpuArray(picks{2}), gpuArray(1:count), ones(1, count, 'single', 'gpuArray'), size(a, 2), count);
     r = r * Q;
   elseif ~isequal(subs{2}, ':')
-    r = __gpuArray_sparse_block__(r, 1, size(r, 1), 1, 0);
+    r = nelson.gpu.internal.sparseBlock(r, 1, size(r, 1), 1, 0);
   end
   ok = true;
 end

@@ -11,7 +11,7 @@
 %=============================================================================
 skip_if_portable_graphics_backend('native mouse motion events are not available.');
 % Pointer motion without any button pressed runs WindowButtonMotionFcn and
-% updates CurrentPoint, whatever the window content. __figure_mouse_event__
+% updates CurrentPoint, whatever the window content. nelson.graphics.internal.figureMouseEvent
 % delivers the event to the widget under the point, like the real pointer.
 %=============================================================================
 global MOTION_SEEN
@@ -74,8 +74,8 @@ close(u);
 % without WindowButtonMotionFcn, motion leaves CurrentPoint unchanged
 f = figure('Position', [300 300 400 300]);
 drawnow();
-__figure_mouse_event__(f, 'press', [20 30]);
-__figure_mouse_event__(f, 'motion', [219 200]);
+nelson.graphics.internal.figureMouseEvent(f, 'press', [20 30]);
+nelson.graphics.internal.figureMouseEvent(f, 'motion', [219 200]);
 assert_isapprox(f.CurrentPoint, [20 30], 1e-9);
 close(f);
 clear global MOTION_SEEN
@@ -84,8 +84,8 @@ function [delivered, areaSize] = move_and_flush(fig, xy)
   % areaSize is the drawing area the event was mapped against, read before the
   % page can report another size: a shown window keeps the script's Position
   % even when its canvas comes out a few pixels off (xvfb, scaled displays).
-  delivered = __figure_mouse_event__(fig, 'motion', xy);
-  frame = jsondecode(__web_display_list__(fig));
+  delivered = nelson.graphics.internal.figureMouseEvent(fig, 'motion', xy);
+  frame = jsondecode(nelson.graphics.internal.webDisplayList(fig));
   areaSize = [frame.width, frame.height];
   drawnow();
   pause(0.2);

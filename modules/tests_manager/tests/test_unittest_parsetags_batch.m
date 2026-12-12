@@ -31,8 +31,8 @@ fid = fopen(bomFile, 'wb');
 fwrite(fid, bomBytes, 'uint8');
 fclose(fid);
 
-scalar = __nelson_unittest_parsetags__(firstFile); %#ok<NLS0004>
-batch = __nelson_unittest_parsetags__({firstFile, secondFile, bomFile}); %#ok<NLS0004>
+scalar = nelson.unittest.internal.parsetags(firstFile); %#ok<NLS0004>
+batch = nelson.unittest.internal.parsetags({firstFile, secondFile, bomFile}); %#ok<NLS0004>
 asserts.isequal(size(batch), [1, 3]);
 asserts.isequal(batch(1), scalar);
 asserts.istrue(batch(1).gui_mode);
@@ -50,7 +50,7 @@ asserts.isequal(batch(3).timeout, 0);
 
 message = '';
 try
-  __nelson_unittest_parsetags__({firstFile, missingFile}); %#ok<NLS0004>
+  nelson.unittest.internal.parsetags({firstFile, missingFile}); %#ok<NLS0004>
 catch exception
   message = exception.message;
 end

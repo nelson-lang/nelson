@@ -15,12 +15,12 @@ function worker = progressive_create_reusable_worker(testCase)
     'setenv(''NELSON_UNITTEST_RUNFILE_WORKER'', ''TRUE'');'
     ['addpath(', nelsonStringLiteral(privateDir), ');']
     'while true'
-    '  worker_file = __nelson_unittest_worker_receive__();'
+    '  worker_file = nelson.unittest.internal.workerReceive();'
     '  if isempty(worker_file)'
     '    break'
     '  end'
     '  res_struct = worker_pool_safe_runfile(worker_file, false);'
-    ['  __nelson_unittest_worker_emit__(', ...
+    ['  nelson.unittest.internal.workerEmit(', ...
       'jsonencode(encode_runfile_payload(res_struct)));']
     'end'
     'exit(0, ''force'');'

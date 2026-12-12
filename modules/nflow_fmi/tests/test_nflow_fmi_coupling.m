@@ -17,7 +17,7 @@
 % closed-loop solution; the converged Gauss-Seidel iteration lands strictly
 % closer than the single Jacobi pass.
 %=============================================================================
-skip_testsuite(~__nflow_fmi_available__(), 'nflow_fmi runtime not available');
+skip_testsuite(~nelson.nflow.internal.fmiAvailable(), 'nflow_fmi runtime not available');
 %=============================================================================
 % Accuracy gain on a genuinely coupled loop. Two exported lag FMUs:
 %   A: x1' = -x1 + u1 + 1 (internal forcing), y1 = x1
@@ -89,12 +89,12 @@ if hasBinaryA
     struct('from', 'fa', 'to', 'tw', 'fromIndex', 0, 'toIndex', 0)};
   dc.sampleTime = 0.1; dc.duration = 2.0; dc.solver = 'discrete'; dc.variables = struct();
 
-  rs = jsondecode(__nflow_simulate__(jsonencode(dc)));
+  rs = jsondecode(nelson.nflow.internal.simulate(jsonencode(dc)));
   assert_isequal(rs.status, 'done');
   y1 = evalin('base', 'cpl_y1'); y1 = y1(:); evalin('base', 'clear(''cpl_y1'')');
 
   dc.iterativeCoupling = true; dc.couplingMaxIter = 30; dc.couplingTol = 1e-12;
-  ri = jsondecode(__nflow_simulate__(jsonencode(dc)));
+  ri = jsondecode(nelson.nflow.internal.simulate(jsonencode(dc)));
   assert_isequal(ri.status, 'done');
   y2 = evalin('base', 'cpl_y1'); y2 = y2(:); evalin('base', 'clear(''cpl_y1'')');
 

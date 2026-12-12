@@ -14,7 +14,7 @@
 //=============================================================================
 using namespace Nelson;
 //=============================================================================
-// [tf, columns, variableNames, rowNames] = __pandas_to_table_data__(pyObject)
+// [tf, columns, variableNames, rowNames] = nelson.python.internal.pandasToTableData(pyObject)
 //
 // Internal helper used by the @table constructor to turn a pandas DataFrame or
 // Series into the pieces needed to build a Nelson table. Returns tf = false

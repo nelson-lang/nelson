@@ -20,7 +20,7 @@ function varargout = svd(A, varargin)
     if transposed
       A = A.';
     end
-    [W, V, ok] = __gpuArray_jacobi_svd__(A);
+    [W, V, ok] = nelson.gpu.internal.jacobiSvd(A);
     device = ok;
   end
   if device
@@ -47,6 +47,6 @@ function varargout = svd(A, varargin)
     end
     return
   end
-  [varargout{1:max(1, nargout)}] = __gpuArray_host__('svd', original, varargin{:});
+  [varargout{1:max(1, nargout)}] = nelson.gpu.internal.host('svd', original, varargin{:});
 end
 %=============================================================================

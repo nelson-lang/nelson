@@ -14,7 +14,7 @@
 % the simulator when a toolchain is present.
 %=============================================================================
 for type = {'Polar2Cart', 'Cart2Polar'}
-  [hasC, hasRust] = __nflow_codegen_support__(type{1});
+  [hasC, hasRust] = nelson.nflow.internal.codegenSupport(type{1});
   assert_istrue(hasC);
   assert_istrue(hasRust);
 end
@@ -81,7 +81,7 @@ assert_isapprox([v{:}], 0.7 * ones(11, 3), 1e-12);
 %=============================================================================
 addpath(modulepath('nflow_engine', 'tests'));
 for lang = {'C', 'rust'}
-  if __nflow_codegen_toolchain__(lang{1})
+  if nelson.nflow.internal.codegenToolchain(lang{1})
     nflow_codegen_check_numeric(dP2C, 'nb_pc_num1', lang{1}, {'y1', 'y2'}, {'nb_p2c_y1', 'nb_p2c_y2'}, 1e-9, 1e-9);
     nflow_codegen_check_numeric(dC2P, 'nb_pc_num2', lang{1}, {'y1', 'y2'}, {'nb_c2p_y1', 'nb_c2p_y2'}, 1e-9, 1e-9);
     nflow_codegen_check_numeric(dTripSplit, 'nb_pc_num3', lang{1}, {'y1', 'y2', 'y3'}, {'nb_pcs_y1', 'nb_pcs_y2', 'nb_pcs_y3'}, 1e-9, 1e-9);

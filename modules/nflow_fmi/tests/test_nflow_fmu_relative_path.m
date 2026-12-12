@@ -13,7 +13,7 @@
 % A relative FMU path is resolved against the folder of the model file, whatever
 % the current folder, whether sim receives the file or a loaded model.
 %=============================================================================
-skip_testsuite(~__nflow_fmi_available__(), 'nflow_fmi runtime not available');
+skip_testsuite(~nelson.nflow.internal.fmiAvailable(), 'nflow_fmi runtime not available');
 work = [tempname(), '_fmu_relpath'];
 mkdir([work, '/model']);
 mkdir([work, '/elsewhere']);

@@ -192,7 +192,7 @@
     <ClCompile Include="..\cpp\dllMain.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__flip__Builtin.cpp">
+    <ClCompile Include="..\cpp\flipBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\cpp\rot90Builtin.cpp">
@@ -201,10 +201,10 @@
     <ClCompile Include="..\cpp\allfiniteBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__is_elementwise_broadcastable__Builtin.cpp">
+    <ClCompile Include="..\cpp\is_elementwise_broadcastableBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__filter__Builtin.cpp">
+    <ClCompile Include="..\cpp\filterBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
@@ -397,7 +397,7 @@
     <ClInclude Include="..\include\ratsBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__flip__Builtin.hpp">
+    <ClInclude Include="..\include\flipBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\include\rot90Builtin.hpp">
@@ -406,10 +406,10 @@
     <ClInclude Include="..\include\allfiniteBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__is_elementwise_broadcastable__Builtin.hpp">
+    <ClInclude Include="..\include\is_elementwise_broadcastableBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__filter__Builtin.hpp">
+    <ClInclude Include="..\include\filterBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

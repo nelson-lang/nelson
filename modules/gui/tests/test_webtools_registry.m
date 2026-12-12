@@ -14,20 +14,20 @@
 %=============================================================================
 skip_testsuite(~strcmp(getnelsonmode(), 'GUI'), _('web tools registry tests require GUI mode.'));
 %=============================================================================
-asserts.isfalse(__webview__('isWebTool', 'no_such_tool'));
-response = jsondecode(__webview__('dispatchWebTool', 'no_such_tool', 'ping', '{}'));
+asserts.isfalse(nelson.gui.internal.webview('isWebTool', 'no_such_tool'));
+response = jsondecode(nelson.gui.internal.webview('dispatchWebTool', 'no_such_tool', 'ping', '{}'));
 asserts.istrue(isfield(response, 'error'));
 asserts.istrue(contains(response.error.message, 'unknown web tool'));
 %=============================================================================
 % A library that cannot be loaded is reported when the tool is used, not when
 % it is registered (modules register from startup.m before any window).
 missingLibrary = [tempdir(), 'libnlsMissingWebTool', getdynlibext()];
-__webview__('registerWebTool', 'missing_tool', missingLibrary, 'nlsMissingDispatch');
-asserts.istrue(__webview__('isWebTool', 'missing_tool'));
-response = jsondecode(__webview__('dispatchWebTool', 'missing_tool', 'ping', '{}'));
+nelson.gui.internal.webview('registerWebTool', 'missing_tool', missingLibrary, 'nlsMissingDispatch');
+asserts.istrue(nelson.gui.internal.webview('isWebTool', 'missing_tool'));
+response = jsondecode(nelson.gui.internal.webview('dispatchWebTool', 'missing_tool', 'ping', '{}'));
 asserts.istrue(isfield(response, 'error'));
 asserts.istrue(contains(response.error.message, 'cannot load'));
-asserts.istrue(__webview__('unregisterWebTool', 'missing_tool'));
-asserts.isfalse(__webview__('unregisterWebTool', 'missing_tool'));
-asserts.isfalse(__webview__('isWebTool', 'missing_tool'));
+asserts.istrue(nelson.gui.internal.webview('unregisterWebTool', 'missing_tool'));
+asserts.isfalse(nelson.gui.internal.webview('unregisterWebTool', 'missing_tool'));
+asserts.isfalse(nelson.gui.internal.webview('isWebTool', 'missing_tool'));
 %=============================================================================

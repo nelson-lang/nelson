@@ -38,7 +38,7 @@ function Tout = movevars(T, vars, varargin)
   % time reallocates the whole struct on every add, which made moving a
   % variable in a wide table O(numVars^2).
   vals = struct2cell(st.data);
-  st.data = __tableStructFromCell__(vals(newOrder), newNames);
+  st.data = nelson.table.internal.structFromCell(vals(newOrder), newNames);
   Tout = table.fromStruct(st);
 end
 %=============================================================================

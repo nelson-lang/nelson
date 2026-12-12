@@ -21,8 +21,8 @@ using namespace Nelson;
 const std::wstring gatewayName = L"nflow_gui";
 //=============================================================================
 static const nlsGateway gateway[] = {
-    { "__open_system__", (ptrBuiltin)Nelson::NFlowGateway::open_systemBuiltin, 0, 1,
-        CPP_BUILTIN_WITH_EVALUATOR },
+    { "nelson.nflow.internal.openSystem", (ptrBuiltin)Nelson::NFlowGateway::open_systemBuiltin, 0,
+        1, CPP_BUILTIN_WITH_EVALUATOR },
     { "nflow_highlight", (ptrBuiltin)Nelson::NFlowGateway::nflow_highlightBuiltin, 0, 1,
         CPP_BUILTIN },
 };

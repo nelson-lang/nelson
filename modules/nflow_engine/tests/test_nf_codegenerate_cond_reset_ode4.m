@@ -66,7 +66,7 @@ dr.duration = 1.0;
 dr.solver = 'ode4';
 dr.variables = struct();
 %=============================================================================
-rs = jsondecode(__nflow_simulate__(jsonencode(dr)));
+rs = jsondecode(nelson.nflow.internal.simulate(jsonencode(dr)));
 assert_isequal(rs.status, 'done');
 yr = evalin('base', 'nfrk_y');
 % Eight steps of 0.05 up to 0.35, then the rising edge at 0.40 restarts it.
@@ -91,7 +91,7 @@ assert_isequal(numel(strfind(srcR, 'nf_x0[0] = s->int_sub_ig;')), 2);
 assert_istrue(~isempty(strfind(srcR, '  if (out) {')));
 rmfile(fr);
 %=============================================================================
-if __nflow_codegen_toolchain__('C')
+if nelson.nflow.internal.codegenToolchain('C')
   % The numeric check builds the runner and compares its CSV with the
   % simulation sample by sample; the reset sample is what used to differ.
   nflow_codegen_check_numeric(dr, 'nfrk_num', 'C', {'y'}, {'nfrk_y'}, 5e-6, 1e-9);
@@ -99,7 +99,7 @@ if __nflow_codegen_toolchain__('C')
   mainR = fileread([tempdir(), 'nfrk_num/main.c']);
   assert_istrue(~isempty(strfind(mainR, 'const double t = nf_k * dt;')));
   assert_istrue(isempty(strfind(mainR, 't += dt')));
-  if __nflow_codegen_toolchain__('rust')
+  if nelson.nflow.internal.codegenToolchain('rust')
     nflow_codegen_check_numeric(dr, 'nfrk_num', 'rust', {'y'}, {'nfrk_y'}, 5e-6, 1e-9);
   end
 end

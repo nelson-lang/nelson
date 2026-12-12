@@ -53,7 +53,7 @@ mainR = fileread([tempdir(), fstem, '/src/main.rs']);
 assert_istrue(~isempty(strfind(mainR, 'if state.nflow_stop_requested != 0.0 { break; }')));
 %=============================================================================
 % Compiled proof: the emitted binary stops after the t = 0.3 row (4 rows).
-if __nflow_codegen_toolchain__('C')
+if nelson.nflow.internal.codegenToolchain('C')
   nflow_codegenerate(f, tempdir(), true, 'C', struct('build', true, 'buildConfig', 'Release'));
   if ispc()
     exe = [tempdir(), fstem, '/build/Release/nflow_run.exe'];

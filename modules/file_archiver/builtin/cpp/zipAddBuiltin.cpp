@@ -18,7 +18,7 @@
 using namespace Nelson;
 using namespace Nelson::FileArchiverGateway;
 //=============================================================================
-// names = __zip_add__(id, path, entryName, compression, level)
+// names = nelson.io.internal.zipAdd(id, path, entryName, compression, level)
 ArrayOfVector
 Nelson::FileArchiverGateway::zipAddBuiltin(int nLhs, const ArrayOfVector& argIn)
 {

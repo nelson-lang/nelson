@@ -18,7 +18,7 @@ p = uipanel(f);
 b = uicontrol(p, 'Style', 'edit', 'String', 'B');
 c = uicontrol(f, 'Style', 'pushbutton', 'String', 'C', 'Callback', @(src, event) set(src, 'UserData', 1));
 %=============================================================================
-list = jsondecode(__web_display_list__(f));
+list = jsondecode(nelson.graphics.internal.webDisplayList(f));
 controls = list.controls;
 if ~iscell(controls)
   controls = num2cell(controls);
@@ -28,7 +28,7 @@ texts = texts(~cellfun(@isempty, texts));
 asserts.isequal(texts(:)', {'A', 'B', 'C'});
 % a new order of the children is a new tab order
 f.Children = f.Children([end, 1:end-1]);
-list = jsondecode(__web_display_list__(f));
+list = jsondecode(nelson.graphics.internal.webDisplayList(f));
 controls = list.controls;
 if ~iscell(controls)
   controls = num2cell(controls);
@@ -39,50 +39,50 @@ asserts.isequal(texts(:)', {'B', 'C', 'A'});
 %=============================================================================
 % a control turned off after the page drew it takes no action
 c.Enable = 'off';
-asserts.isfalse(__web_uicontrol_action__(c, 1, ''));
+asserts.isfalse(nelson.graphics.internal.webUicontrolAction(c, 1, ''));
 drawnow();
 asserts.istrue(isempty(c.UserData));
 c.Enable = 'inactive';
-asserts.isfalse(__web_uicontrol_action__(c, 1, ''));
+asserts.isfalse(nelson.graphics.internal.webUicontrolAction(c, 1, ''));
 drawnow();
 asserts.istrue(isempty(c.UserData));
 % a press still reaches ButtonDownFcn
 c.ButtonDownFcn = @(src, event) set(src, 'Tag', 'pressed');
-__web_uicontrol_action__(c, 1, '{"buttonDown":true}');
+nelson.graphics.internal.webUicontrolAction(c, 1, '{"buttonDown":true}');
 drawnow();
 asserts.isequal(c.Tag, 'pressed');
 c.Enable = 'on';
-asserts.istrue(__web_uicontrol_action__(c, 1, ''));
+asserts.istrue(nelson.graphics.internal.webUicontrolAction(c, 1, ''));
 drawnow();
 asserts.isequal(c.UserData, 1);
 a.Enable = 'off';
-asserts.isfalse(__web_uicontrol_action__(a, 0, 'typed'));
+asserts.isfalse(nelson.graphics.internal.webUicontrolAction(a, 0, 'typed'));
 asserts.isequal(a.String, 'A');
 close all
 %=============================================================================
 uf = uifigure('Visible', 'off');
 ef = uieditfield(uf, 'Value', 'x', 'ValueChangedFcn', @(src, event) set(src, 'UserData', 1));
 ef.Enable = 'off';
-asserts.isfalse(__web_uicontrol_action__(ef, 0, 'typed'));
+asserts.isfalse(nelson.graphics.internal.webUicontrolAction(ef, 0, 'typed'));
 asserts.isequal(ef.Value, 'x');
 ef.Enable = 'on';
 % Editable 'off': shown as read only, a value typed is refused
 ef.Editable = 'off';
-asserts.isfalse(__web_uicontrol_action__(ef, 0, 'typed'));
-asserts.isfalse(__web_uicontrol_action__(ef, 0, '{"changing":"t"}'));
+asserts.isfalse(nelson.graphics.internal.webUicontrolAction(ef, 0, 'typed'));
+asserts.isfalse(nelson.graphics.internal.webUicontrolAction(ef, 0, '{"changing":"t"}'));
 asserts.isequal(ef.Value, 'x');
-list = jsondecode(__web_display_list__(uf));
+list = jsondecode(nelson.graphics.internal.webDisplayList(uf));
 asserts.istrue(list.controls.readOnly);
 ef.Editable = 'on';
-asserts.istrue(__web_uicontrol_action__(ef, 0, 'typed'));
+asserts.istrue(nelson.graphics.internal.webUicontrolAction(ef, 0, 'typed'));
 drawnow();
 asserts.isequal(ef.Value, 'typed');
 asserts.isequal(ef.UserData, 1);
-list = jsondecode(__web_display_list__(uf));
+list = jsondecode(nelson.graphics.internal.webDisplayList(uf));
 asserts.isfalse(isfield(list.controls, 'readOnly'));
 %=============================================================================
 s = uislider(uf, 'Enable', 'off');
-asserts.isfalse(__web_uicontrol_action__(s, 40, ''));
+asserts.isfalse(nelson.graphics.internal.webUicontrolAction(s, 40, ''));
 asserts.isequal(s.Value, 0);
 close all
 %=============================================================================

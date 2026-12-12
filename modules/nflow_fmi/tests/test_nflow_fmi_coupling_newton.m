@@ -16,7 +16,7 @@
 % the converged coupling in its first iteration, where two fixed-point
 % iterations are still far from it.
 %=============================================================================
-skip_testsuite(~__nflow_fmi_available__(), 'nflow_fmi runtime not available');
+skip_testsuite(~nelson.nflow.internal.fmiAvailable(), 'nflow_fmi runtime not available');
 %=============================================================================
 % Accuracy gain on a genuinely coupled loop. Two exported lag FMUs:
 %   A: x1' = -x1 + u1 + 1 (internal forcing), y1 = x1
@@ -95,7 +95,7 @@ if hasBinaryA
     dc.couplingMethod = runs(k).method;
     dc.couplingMaxIter = runs(k).maxIter;
     dc.couplingTol = 1e-12;
-    r = jsondecode(__nflow_simulate__(jsonencode(dc)));
+    r = jsondecode(nelson.nflow.internal.simulate(jsonencode(dc)));
     assert_isequal(r.status, 'done');
     v = evalin('base', 'cpl_y1');
     y{k} = v(:);

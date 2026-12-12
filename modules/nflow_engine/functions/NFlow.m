@@ -14,7 +14,7 @@ classdef NFlow
       % NFlow.connectBlocks  Connect the first free ports of two blocks.
       %   connection = NFlow.connectBlocks(src, dst)
       %   connection = NFlow.connectBlocks(src, dst, 'RoutingStyle', style)
-      connection = __nflow_connectBlocks__(src, dst, varargin{:});
+      connection = nelson.nflow.internal.connectBlocks(src, dst, varargin{:});
     end
 
     function paths = addlibrarypath(folder)
@@ -31,16 +31,16 @@ classdef NFlow
       %   array of char).
       narginchk(1, 1);
       if nargout == 0
-        __nflow_addlibrarypath__(folder);
+        nelson.nflow.internal.addlibrarypath(folder);
       else
-        paths = __nflow_addlibrarypath__(folder);
+        paths = nelson.nflow.internal.addlibrarypath(folder);
       end
     end
 
     function paths = librarypaths()
       % NFlow.librarypaths  Return the nflow block library search paths.
       %   paths = NFlow.librarypaths()
-      paths = __nflow_librarypaths__();
+      paths = nelson.nflow.internal.librarypaths();
     end
 
     function paths = rmlibrarypath(folder)
@@ -51,9 +51,9 @@ classdef NFlow
       %   With an output, paths is the updated list of search paths.
       narginchk(1, 1);
       if nargout == 0
-        __nflow_rmlibrarypath__(folder);
+        nelson.nflow.internal.rmlibrarypath(folder);
       else
-        paths = __nflow_rmlibrarypath__(folder);
+        paths = nelson.nflow.internal.rmlibrarypath(folder);
       end
     end
 
@@ -93,7 +93,7 @@ classdef NFlow
               'Unknown option ''%s''. Options are ''Description'' and ''Module''.', char(key));
         end
       end
-      extension = __nflow_registerImporter__(extension, name, description, module);
+      extension = nelson.nflow.internal.registerImporter(extension, name, description, module);
     end
 
     function list = importers()
@@ -102,7 +102,7 @@ classdef NFlow
       %
       %   list is a struct array with fields extension, handler (a function
       %   name), description and module, sorted by extension.
-      c = __nflow_importers__();
+      c = nelson.nflow.internal.importers();
       list = struct('extension', c(:, 1), 'handler', c(:, 2), ...
         'description', c(:, 3), 'module', c(:, 4));
     end
@@ -114,7 +114,7 @@ classdef NFlow
       %
       %   tf is true when an importer was removed.
       narginchk(1, 1);
-      tf = __nflow_unregisterImporter__(extension);
+      tf = nelson.nflow.internal.unregisterImporter(extension);
     end
 
     function name = importerHandlerName(handler)
@@ -235,7 +235,7 @@ classdef NFlow
         end
       catch
       end
-      modelName = __nflow_export_fmu_sources__(modelFile, staging, fmiInclude);
+      modelName = nelson.nflow.internal.exportFmuSources(modelFile, staging, fmiInclude);
       fmuPath = fullfile(destinationDirectory, [modelName, '.fmu']);
       if isfile(fmuPath)
         delete(fmuPath);
@@ -269,7 +269,7 @@ classdef NFlow
       nargoutchk(0, 2);
       [text, label] = NFlow.validateText(model);
       schemaFile = fullfile(modulepath('nflow_engine'), 'resources', 'schema', 'nflow-3.schema.json');
-      found = jsondecode(__nflow_validate__(text, fileread(schemaFile)));
+      found = jsondecode(nelson.nflow.internal.validate(text, fileread(schemaFile)));
       [tf, diagnostics] = NFlow.diagnosticsOf(found);
       if nargout == 0
         NFlow.displayDiagnostics(label, 'nflow-3 model', diagnostics);
@@ -300,7 +300,7 @@ classdef NFlow
       nargoutchk(0, 2);
       [text, label] = NFlow.libraryText(library);
       schemaFile = fullfile(modulepath('nflow_engine'), 'resources', 'schema', 'nflow-3.library.schema.json');
-      found = jsondecode(__nflow_validate_library__(text, fileread(schemaFile)));
+      found = jsondecode(nelson.nflow.internal.validateLibrary(text, fileread(schemaFile)));
       [tf, diagnostics] = NFlow.diagnosticsOf(found);
       if nargout == 0
         NFlow.displayDiagnostics(label, 'nflow-3 block library', diagnostics);
@@ -383,7 +383,7 @@ classdef NFlow
         return
       end
       if isnumeric(model) && isscalar(model)
-        text = __nflow_model_json__(model);
+        text = nelson.nflow.internal.modelJson(model);
         label = getfullname(model);
         return
       end
@@ -398,7 +398,7 @@ classdef NFlow
         return
       end
       if bdIsLoaded(name)
-        text = __nflow_model_json__(name);
+        text = nelson.nflow.internal.modelJson(name);
         label = name;
         return
       end

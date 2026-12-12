@@ -81,15 +81,15 @@ function check_icons()
 end
 
 function check_replacement(stub, icon, directory)
-  frames = __nelsonc_icon_files__(icon, directory);
+  frames = nelson.compiler.internal.iconFiles(icon, directory);
   target = fullfile(directory, 'replace.exe');
   copyfile(stub, target);
-  __nelsonc_executable__('set-icon', target, frames);
+  nelson.compiler.internal.executable('set-icon', target, frames);
   digest = sha256(target, '-file');
-  __nelsonc_executable__('set-icon', target, frames);
+  nelson.compiler.internal.executable('set-icon', target, frames);
   asserts.isequal(sha256(target, '-file'), digest);
   filewrite(frames{1}, 'invalid png');
-  rejected(@() __nelsonc_executable__('set-icon', target, frames));
+  rejected(@() nelson.compiler.internal.executable('set-icon', target, frames));
   asserts.isequal(sha256(target, '-file'), digest);
 end
 
@@ -103,7 +103,7 @@ end
 function check_geometry(directory)
   source = fullfile(directory, 'gray.png');
   imwrite(uint8(120 * ones(8, 16)), source);
-  frames = __nelsonc_icon_files__(source, directory);
+  frames = nelson.compiler.internal.iconFiles(source, directory);
   [pixels, map, alpha] = imread(frames{3});
   asserts.isequal(size(pixels), [32, 32, 3]);
   asserts.isequal(pixels(9:24, :, :), uint8(120 * ones(16, 32, 3)));
@@ -113,7 +113,7 @@ function check_geometry(directory)
   rgb = zeros(1, 2, 3, 'uint8');
   rgb(1, 2, 1) = 255;
   imwrite(rgb, source, 'Alpha', uint8([0, 255]));
-  frames = __nelsonc_icon_files__(source, directory);
+  frames = nelson.compiler.internal.iconFiles(source, directory);
   [pixels, ~, alpha] = imread(frames{3});
   red = pixels(:, :, 1);
   asserts.isequal(red(alpha > 0), uint8(255 * ones(nnz(alpha > 0), 1)));

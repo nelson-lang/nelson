@@ -19,8 +19,8 @@ h2 = rand(29, 37, 'single') + 0.25;
 hv = rand(37, 1, 'single');
 hr = rand(1, 29, 'single');
 hz = complex(rand(12, 9, 'single'), rand(12, 9, 'single'));
-fusionBefore = __gpuDebug__('fusion', false);
-level2Before = __gpuDebug__('fusion2', false);
+fusionBefore = nelson.gpu.internal.debug('fusion', false);
+level2Before = nelson.gpu.internal.debug('fusion2', false);
 %=============================================================================
 expressions = { ...
   'sum(a .* a)', ...
@@ -66,8 +66,8 @@ expressions = { ...
 for k = 1:numel(expressions)
   results = cell(1, 2);
   for level2 = [false true]
-    __gpuDebug__('fusion', level2);
-    __gpuDebug__('fusion2', level2);
+    nelson.gpu.internal.debug('fusion', level2);
+    nelson.gpu.internal.debug('fusion2', level2);
     a = gpuArray(h1);
     b = gpuArray(h2);
     v = gpuArray(hv);
@@ -85,8 +85,8 @@ for k = 1:numel(expressions)
   end
 end
 %=============================================================================
-__gpuDebug__('fusion', true);
-__gpuDebug__('fusion2', true);
+nelson.gpu.internal.debug('fusion', true);
+nelson.gpu.internal.debug('fusion2', true);
 %=============================================================================
 % a view keeps the values it had: the source is replaced afterwards
 a = gpuArray(h1);
@@ -203,6 +203,6 @@ expected = h * 2;
 expected(expected > 1) = 1;
 assert_isequal(gather(e + 1), expected + 1);
 %=============================================================================
-__gpuDebug__('fusion2', level2Before);
-__gpuDebug__('fusion', fusionBefore);
+nelson.gpu.internal.debug('fusion2', level2Before);
+nelson.gpu.internal.debug('fusion', fusionBefore);
 %=============================================================================

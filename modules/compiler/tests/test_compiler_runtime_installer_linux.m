@@ -24,7 +24,7 @@ function check_installer()
     'function runtime_b(); if sin(0) ~= 0; error(''Invalid computation.''); end; disp(''RUNTIME_B_OK''); end');
   first = compiler.build.standaloneApplication(firstFile, 'OutputDir', fullfile(work, 'first'));
   second = compiler.build.standaloneApplication(secondFile, 'OutputDir', fullfile(work, 'second'));
-  expected = __nelsonc_distribution_plan__([first, second]);
+  expected = nelson.compiler.internal.distributionPlan([first, second]);
   output = fullfile(work, 'installers');
   compiler.runtime.customInstaller('first', first, 'RuntimeDelivery', 'installer', 'OutputDir', output);
   report = fullfile(second.Options.OutputDir, 'buildresult.json');

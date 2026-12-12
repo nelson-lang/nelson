@@ -33,7 +33,7 @@ function varargout = subsref(varargin)
       end
       kc{k} = kk;
     end
-    gathered = __dictionary_store__(obj.store, 'get', kc);
+    gathered = nelson.lang.internal.dictionaryStore(obj.store, 'get', kc);
     vt = obj.valueType;
     if strcmp(vt, 'cell')
       value = cell(size(key));
@@ -183,7 +183,7 @@ function rawValues = dictionaryValuesForKeys(obj, s)
   nKeys = numel(key);
   % Resolve every requested value in one native O(log N)-per-key pass; the
   % store errors on an unknown key, matching the previous behavior.
-  gathered = __dictionary_store__(obj.store, 'get', dictionary.keyCell(obj, key));
+  gathered = nelson.lang.internal.dictionaryStore(obj.store, 'get', dictionary.keyCell(obj, key));
   % Normalize the gathered values in a cell-only loop; the value type is
   % hoisted out of the loop.
   rawValues = cell(size(key));

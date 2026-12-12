@@ -72,8 +72,8 @@ Nelson::SpreadsheetGateway::readtimetableBuiltin(
         ArrayOfVector tableArgs;
         ArrayOfVector timetableArgs;
         splitTimetableArguments(argIn, tableArgs, timetableArgs);
-        ArrayOfVector result
-            = SpreadsheetGateway::callJsonTableFunction(eval, "__readtable_json__", tableArgs, 1);
+        ArrayOfVector result = SpreadsheetGateway::callJsonTableFunction(
+            eval, "nelson.io.internal.readtableJson", tableArgs, 1);
         table = normalizeImportedTimeTextColumns(result[0]);
         parseTimetableOptions(timetableArgs, 0, timetableOptions);
     } else {

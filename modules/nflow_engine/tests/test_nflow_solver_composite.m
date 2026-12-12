@@ -60,7 +60,7 @@ mk = @(solver) struct('blocks', {{...
 %=============================================================================
 function [fc, mr, ig] = run_case(d)
   evalin('base', 'clear(''cfc'', ''cmr'', ''cig'')');
-  r = jsondecode(__nflow_simulate__(jsonencode(d)));
+  r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
   assert_isequal(r.status, 'done');
   fc = evalin('base', 'cfc'); fc = fc(:)';
   mr = evalin('base', 'cmr'); mr = mr(:)';

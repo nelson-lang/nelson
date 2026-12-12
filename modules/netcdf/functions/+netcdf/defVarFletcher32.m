@@ -8,7 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function varargout = defVarFletcher32(varargin)
-  [varargout{1:nargout}] = __netcdf__('netcdf.defVarFletcher32', varargin{:});
+  [varargout{1:nargout}] = nelson.io.internal.netcdf('netcdf.defVarFletcher32', varargin{:});
 end
 %=============================================================================
 

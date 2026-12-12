@@ -93,7 +93,7 @@ asserts.istrue(min(darkRows) < imgHeight / 3);
 asserts.istrue(max(darkRows) > 2 * imgHeight / 3);
 %=============================================================================
 function [labelText, labelX, labelY] = web_text_primitives(f)
-  displayList = jsondecode(__web_display_list__(f));
+  displayList = jsondecode(nelson.graphics.internal.webDisplayList(f));
   primitives = displayList.primitives;
   if ~iscell(primitives)
     primitives = num2cell(primitives);

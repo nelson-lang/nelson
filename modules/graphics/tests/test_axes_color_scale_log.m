@@ -84,8 +84,8 @@ ax = axes(f);
 sc = scatter(ax, 1:4, 1:4, 36, [1 10 100 1000], 'filled');
 drawnow();
 assert_isequal(ax.CLim, [1 1000]);
-before = __web_display_list__(f);
+before = nelson.graphics.internal.webDisplayList(f);
 ax.ColorScale = 'log';
-assert_isfalse(isequal(before, __web_display_list__(f)));
+assert_isfalse(isequal(before, nelson.graphics.internal.webDisplayList(f)));
 delete(f);
 %=============================================================================

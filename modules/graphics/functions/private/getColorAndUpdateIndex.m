@@ -24,6 +24,6 @@ function color = getColorAndUpdateIndex(go)
     colorIndex = 1;
   end
   color = colorOrder(colorIndex, :);
-  __series_cycle__(go);
+  nelson.graphics.internal.seriesCycle(go);
 end
 %=============================================================================

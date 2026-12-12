@@ -10,7 +10,7 @@
 % <--ENGLISH IMPOSED-->
 %=============================================================================
 % An array of flat objects is read from the columns decoded by
-% __jsondecode_columns__; a VariableUnitsSelector pointing nowhere forces the
+% nelson.io.internal.jsondecodeColumns; a VariableUnitsSelector pointing nowhere forces the
 % generic jsondecode path: both must give the same table.
 %=============================================================================
 function filename = writeJsonFile(txt)
@@ -168,5 +168,5 @@ asserts.isequal(T.b, [NaN; Inf]);
 filename = writeJsonFile(sprintf('[{"a": 1}, // comment\n{"a": 2},]'));
 T = readtable(filename, 'AllowComments', true, 'AllowTrailingCommas', true);
 asserts.isequal(T.a, [1; 2]);
-asserts.isequal(__jsondecode_columns__(filename), false);
+asserts.isequal(nelson.io.internal.jsondecodeColumns(filename), false);
 %=============================================================================

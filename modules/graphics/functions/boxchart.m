@@ -21,7 +21,7 @@ function varargout = boxchart(varargin)
   handles = [];
   for k = 1:numel(series)
     ctorArgs = seriesConstructorArgs(target, series(k), options, k, numel(series));
-    handles = [handles; __boxchart__(ctorArgs{:})];
+    handles = [handles; nelson.graphics.internal.boxchart(ctorArgs{:})];
   end
   if isempty(typedAxes)
     applyAxesState(ax, axesState, options);

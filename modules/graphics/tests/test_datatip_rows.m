@@ -37,8 +37,8 @@ function test_datatip_rows()
   assert_isequal({rows.Value}, {'XData', 'YData'});
   % without rows of its own, a pick reports the position only
   drawnow();
-  __web_display_list__(f);
-  point = jsondecode(__web_figure_pick__(f, 200, 140));
+  nelson.graphics.internal.webDisplayList(f);
+  point = jsondecode(nelson.graphics.internal.webFigurePick(f, 200, 140));
   assert_isequal(point.index, 2);
   assert_isfalse(isfield(point, 'rows'));
   %---------------------------------------------------------------------------
@@ -47,7 +47,7 @@ function test_datatip_rows()
   h.DataTipTemplate.DataTipRows(end + 1) = dataTipTextRow('Cost', [10 20 30], 'usd');
   h.DataTipTemplate.DataTipRows(1).Format = '%.2f';
   assert_isequal(numel(h.DataTipTemplate.DataTipRows), 5);
-  point = jsondecode(__web_figure_pick__(f, 200, 140));
+  point = jsondecode(nelson.graphics.internal.webFigurePick(f, 200, 140));
   labels = arrayfun(@(k) point.rows(k).label, 1:numel(point.rows), 'UniformOutput', false);
   values = arrayfun(@(k) point.rows(k).value, 1:numel(point.rows), 'UniformOutput', false);
   assert_isequal(labels, {'X', 'Y', 'Speed', 'Name', 'Cost'});
@@ -57,7 +57,7 @@ function test_datatip_rows()
   h.DataTipTemplate.DataTipRows(end + 1) = dataTipTextRow('D', hours(1:3));
   h.DataTipTemplate.DataTipRows(end + 1) = dataTipTextRow('C', categorical({'lo', 'hi', 'lo'}));
   h.DataTipTemplate.DataTipRows(end + 1) = dataTipTextRow('S', ["a" "b" "c"]);
-  point = jsondecode(__web_figure_pick__(f, 200, 140));
+  point = jsondecode(nelson.graphics.internal.webFigurePick(f, 200, 140));
   values = arrayfun(@(k) point.rows(k).value, 6:numel(point.rows), 'UniformOutput', false);
   assert_isequal(values, {'02-Jan-2020', '2 hr', 'hi', 'b'});
   h.DataTipTemplate.DataTipRows(6:9) = [];

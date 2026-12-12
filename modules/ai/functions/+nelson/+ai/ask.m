@@ -109,7 +109,7 @@ function streamed = tryStreamOllama(prompt, options)
   end
   nelson.ai.internal.aiAgentEmit('reset', struct(), surfaceId);
   try
-    text = __ai_stream__(options.Endpoint, options.Model, prompt, system, ...
+    text = nelson.ai.internal.stream(options.Endpoint, options.Model, prompt, system, ...
       numPredict, temperature, options.Timeout, surfaceId);
     streamed.ok = true;
     streamed.text = text;

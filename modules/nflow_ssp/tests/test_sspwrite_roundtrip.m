@@ -27,7 +27,7 @@ for k = 1:numel(files)
   mkdir(W);
   out = fullfile(W, 'SystemStructure.ssd');
   NFlow.ssp.write(out, s, 'Validate', false);
-  d = __nflow_ssp_tree_diff__(src, out);
+  d = nelson.nflow.internal.sspTreeDiff(src, out);
   assert_isequal(d, '', files{k});
   rmdir(W, 's');
 end
@@ -42,7 +42,7 @@ for rel = {'resources/ECS_HW.ssm', 'resources/RAPID_Systems_2021-03-29_Test_1.ss
   a = fullfile(fileparts(src), rel{1});
   b = fullfile(W, rel{1});
   assert_istrue(isfile(b));
-  assert_isequal(__nflow_ssp_tree_diff__(a, b), '', rel{1});
+  assert_isequal(nelson.nflow.internal.sspTreeDiff(a, b), '', rel{1});
 end
 rmdir(W, 's');
 %=============================================================================
@@ -56,7 +56,8 @@ s2 = NFlow.ssp.read(out);
 assert_isequal(sort(s2.resources), sort(s.resources));
 A = tempname(); mkdir(A); unzip(src, A);
 B = tempname(); mkdir(B); unzip(out, B);
-assert_isequal(__nflow_ssp_tree_diff__(fullfile(A, 'SystemStructure.ssd'), fullfile(B, 'SystemStructure.ssd')), '');
+assert_isequal(nelson.nflow.internal.sspTreeDiff(fullfile(A, 'SystemStructure.ssd'), fullfile(B, ...
+  'SystemStructure.ssd')), '');
 rmdir(A, 's');
 rmdir(B, 's');
 delete(out);
@@ -65,6 +66,6 @@ delete(out);
 src = [modulepath('nflow_ssp'), '/tests/data/v2_mappable.ssd'];
 out = [tempname(), '.ssd'];
 NFlow.ssp.write(out, NFlow.ssp.read(src));
-assert_isequal(__nflow_ssp_tree_diff__(src, out), '');
+assert_isequal(nelson.nflow.internal.sspTreeDiff(src, out), '');
 delete(out);
 %=============================================================================

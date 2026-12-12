@@ -21,12 +21,12 @@ drawnow();
 %=============================================================================
 % enter and leave: internal state only, CurrentPoint kept, no callback
 f.WindowButtonMotionFcn = @(src, evt) robust_record('motion');
-__figure_mouse_event__(f, 'motion', [30 40], 'web');
-__figure_mouse_event__(f, 'enter', [0 0], 'web');
-assert_istrue(__figure_pointer_state__(f).Inside);
-__figure_mouse_event__(f, 'leave', [500 500], 'web');
+nelson.graphics.internal.figureMouseEvent(f, 'motion', [30 40], 'web');
+nelson.graphics.internal.figureMouseEvent(f, 'enter', [0 0], 'web');
+assert_istrue(nelson.graphics.internal.figurePointerState(f).Inside);
+nelson.graphics.internal.figureMouseEvent(f, 'leave', [500 500], 'web');
 drawnow();
-assert_isfalse(__figure_pointer_state__(f).Inside);
+assert_isfalse(nelson.graphics.internal.figurePointerState(f).Inside);
 assert_isequal(f.CurrentPoint, [30 40]);
 assert_isequal(ROBUST_SEEN, {'motion'});
 f.WindowButtonMotionFcn = [];
@@ -34,17 +34,17 @@ f.WindowButtonMotionFcn = [];
 % a cancelled gesture ends the drag without WindowButtonUpFcn
 ROBUST_SEEN = {};
 f.WindowButtonUpFcn = @(src, evt) robust_record('up');
-__figure_mouse_event__(f, 'press', [200 150], 'web');
-assert_isequal(__figure_pointer_state__(f).Button, 1);
-__figure_mouse_event__(f, 'cancel', [0 0], 'web');
+nelson.graphics.internal.figureMouseEvent(f, 'press', [200 150], 'web');
+assert_isequal(nelson.graphics.internal.figurePointerState(f).Button, 1);
+nelson.graphics.internal.figureMouseEvent(f, 'cancel', [0 0], 'web');
 drawnow();
-s = __figure_pointer_state__(f);
+s = nelson.graphics.internal.figurePointerState(f);
 assert_isequal(s.Button, 0);
 assert_istrue(isempty(s.CaptureObject));
 assert_istrue(isempty(ROBUST_SEEN));
 % a release outside the figure still runs WindowButtonUpFcn
-__figure_mouse_event__(f, 'press', [200 150], 'web');
-__figure_mouse_event__(f, 'release', [-50 900], 'web');
+nelson.graphics.internal.figureMouseEvent(f, 'press', [200 150], 'web');
+nelson.graphics.internal.figureMouseEvent(f, 'release', [-50 900], 'web');
 drawnow();
 assert_isequal(ROBUST_SEEN, {'up'});
 f.WindowButtonUpFcn = [];
@@ -54,8 +54,8 @@ f.WindowButtonUpFcn = [];
 ROBUST_SEEN = {};
 f.WindowButtonDownFcn = @(src, evt) delete(h);
 h.ButtonDownFcn = @(src, evt) robust_record('line');
-__figure_mouse_event__(f, 'press', [200 150], 'web');
-__figure_mouse_event__(f, 'release', [200 150], 'web');
+nelson.graphics.internal.figureMouseEvent(f, 'press', [200 150], 'web');
+nelson.graphics.internal.figureMouseEvent(f, 'release', [200 150], 'web');
 drawnow();
 assert_isfalse(isvalid(h));
 assert_istrue(isempty(ROBUST_SEEN));
@@ -63,24 +63,24 @@ assert_istrue(isempty(ROBUST_SEEN));
 % an error inside a callback does not stop the next ones
 f.WindowButtonDownFcn = @(src, evt) error('robust:failure', 'failure inside a callback');
 f.WindowButtonUpFcn = @(src, evt) robust_record('up');
-__figure_mouse_event__(f, 'press', [20 20], 'web');
-__figure_mouse_event__(f, 'release', [20 20], 'web');
+nelson.graphics.internal.figureMouseEvent(f, 'press', [20 20], 'web');
+nelson.graphics.internal.figureMouseEvent(f, 'release', [20 20], 'web');
 drawnow();
 assert_isequal(ROBUST_SEEN, {'up'});
-assert_isequal(__figure_pointer_state__(f).Button, 0);
+assert_isequal(nelson.graphics.internal.figurePointerState(f).Button, 0);
 %=============================================================================
 % WindowButtonDownFcn closes the figure: the axes ButtonDownFcn does not run
 ROBUST_SEEN = {};
 f.WindowButtonUpFcn = [];
 f.WindowButtonDownFcn = @(src, evt) close(src);
 ax.ButtonDownFcn = @(src, evt) robust_record('axes');
-__figure_mouse_event__(f, 'press', [200 150], 'web');
+nelson.graphics.internal.figureMouseEvent(f, 'press', [200 150], 'web');
 drawnow();
 assert_isfalse(isvalid(f));
 assert_istrue(isempty(ROBUST_SEEN));
 %=============================================================================
 f = figure('Visible', 'off');
-assert_checkerror('__figure_mouse_event__(f, ''drag'', [1 1])', ...
+assert_checkerror('nelson.graphics.internal.figureMouseEvent(f, ''drag'', [1 1])', ...
   _('Action must be ''press'', ''motion'', ''release'', ''scroll'', ''enter'', ''leave'' or ''cancel''.'));
 close(f);
 %=============================================================================

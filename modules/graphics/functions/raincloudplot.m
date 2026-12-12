@@ -30,7 +30,7 @@ function varargout = raincloudplot(varargin)
       ctorArgs = [ctorArgs, {'SourceTable', s.SourceTable, ...
         'XVariable', s.XVariable, 'YVariable', s.YVariable}];
     end
-    h = __raincloudplot__(ctorArgs{:}, optionArgs{:});
+    h = nelson.graphics.internal.raincloudplot(ctorArgs{:}, optionArgs{:});
     set(h, 'XDataMode', s.XDataMode, 'YDataMode', s.YDataMode);
     handles = [handles; h];
   end

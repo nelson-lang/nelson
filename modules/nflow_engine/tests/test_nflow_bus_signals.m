@@ -29,7 +29,7 @@ d.connections = {struct('from', 'v', 'to', 'bc', 'fromIndex', 0, 'toIndex', 0), 
   struct('from', 'g', 'to', 's', 'fromIndex', 0, 'toIndex', 0), ...
   struct('from', 'sel', 'to', 's2', 'fromIndex', 1, 'toIndex', 0)};
 d.sampleTime = 0.01; d.duration = 0.05; d.variables = struct();
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done');
 % bus packs [pos(2), count(1)]
 assert_isequal(nflow_test_sig(r, 'bc'), [1 2 7]);
@@ -69,7 +69,7 @@ d2.connections = {struct('from', 'x', 'to', 'inner', 'fromIndex', 0, 'toIndex', 
   struct('from', 'sel', 'to', 's', 'fromIndex', 0, 'toIndex', 0), ...
   struct('from', 'sel', 'to', 's2', 'fromIndex', 1, 'toIndex', 0)};
 d2.sampleTime = 0.01; d2.duration = 0.05; d2.variables = struct();
-r2 = jsondecode(__nflow_simulate__(jsonencode(d2)));
+r2 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d2)));
 assert_isequal(r2.status, 'done');
 sel2 = r2.signals.sel;
 if iscell(sel2)
@@ -90,7 +90,7 @@ d3.connections = {struct('from', 'v', 'to', 'bc', 'fromIndex', 0, 'toIndex', 0),
   struct('from', 'bc', 'to', 'g', 'fromIndex', 0, 'toIndex', 0), ...
   struct('from', 'g', 'to', 's', 'fromIndex', 0, 'toIndex', 0)};
 d3.sampleTime = 0.01; d3.duration = 0.05; d3.variables = struct();
-r3 = jsondecode(__nflow_simulate__(jsonencode(d3)));
+r3 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d3)));
 assert_isequal(r3.status, 'error');
 assert_istrue(~isempty(strfind(r3.reason, 'BusSelector')));
 %=============================================================================
@@ -102,7 +102,7 @@ d4.connections = d.connections(1:4);
 d4.connections{4} = struct('from', 'sel', 'to', 'g', 'fromIndex', 0, 'toIndex', 0);
 d4.connections{5} = struct('from', 'g', 'to', 's', 'fromIndex', 0, 'toIndex', 0);
 d4.blocks = d4.blocks([1 2 3 4 5 6]);
-r4 = jsondecode(__nflow_simulate__(jsonencode(d4)));
+r4 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d4)));
 assert_isequal(r4.status, 'error');
 assert_istrue(~isempty(strfind(r4.reason, 'missing')));
 assert_istrue(~isempty(strfind(r4.reason, 'pos')));
@@ -110,10 +110,10 @@ assert_istrue(~isempty(strfind(r4.reason, 'pos')));
 % Code generation: the bus collapses to direct element wires (virtual bus
 % semantics); the expanded diagram simulates identically and the generated
 % C carries the member value through to the output.
-ex = __nflow_expand_vector__(jsonencode(d));
+ex = nelson.nflow.internal.expandVector(jsonencode(d));
 exj = jsondecode(ex);
 assert_isfalse(isfield(exj, 'error'));
-re = jsondecode(__nflow_simulate__(ex));
+re = jsondecode(nelson.nflow.internal.simulate(ex));
 assert_isequal(re.status, 'done');
 % the gain fed by the selected 'count' member still computes 21
 assert_isequal(nflow_test_sig(re, 'g'), 21);
@@ -163,7 +163,7 @@ d5.connections = {struct('from', 'rr', 'to', 'ck', 'fromIndex', 0, 'toIndex', 0)
   struct('from', 'sel', 'to', 'yk', 'fromIndex', 1, 'toIndex', 0)};
 d5.sampleTime = 0.01; d5.duration = 0.05; d5.variables = struct();
 % simulation reference: |3+4i| = 5, k = 10
-r5 = jsondecode(__nflow_simulate__(jsonencode(d5)));
+r5 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d5)));
 assert_isequal(r5.status, 'done');
 assert_isequal(nflow_test_sig(r5, 'mag'), 5);
 % code generation succeeds and carries the split members
@@ -205,7 +205,7 @@ dnv = ['{"busTypes":[', ...
   '{"from":"bc","to":"y","fromIndex":0,"toIndex":0}],', ...
   '"sampleTime":0.01,"duration":0.05,"variables":{}}'];
 % The bus terminates on the Outport and still simulates (packed copy).
-rnv = jsondecode(__nflow_simulate__(dnv));
+rnv = jsondecode(nelson.nflow.internal.simulate(dnv));
 assert_isequal(rnv.status, 'done');
 assert_isequal(nflow_test_sig(rnv, 'bc'), [1 2 7 4 5]);
 % C: recursive typedefs (nested type first), struct-typed output field and
@@ -270,7 +270,7 @@ din = ['{"busTypes":[', ...
   '{"from":"sel","to":"s","fromIndex":0,"toIndex":0}],', ...
   '"sampleTime":0.01,"duration":0.05,"variables":{}}'];
 % The bus-typed external input simulates (all-zero source, members selectable).
-rin = jsondecode(__nflow_simulate__(din));
+rin = jsondecode(nelson.nflow.internal.simulate(din));
 assert_isequal(rin.status, 'done');
 assert_isequal(nflow_test_sig(rin, 'u'), [0 0 0 0 0]);
 modelin = [outdir, filesep, 'poseinput.nflow'];
@@ -318,7 +318,7 @@ dgf = ['{"busTypes":[', ...
   '{"from":"f","to":"sel","fromIndex":0,"toIndex":0},', ...
   '{"from":"sel","to":"s","fromIndex":0,"toIndex":0}],', ...
   '"sampleTime":0.01,"duration":0.05,"variables":{}}'];
-rgf = jsondecode(__nflow_simulate__(dgf));
+rgf = jsondecode(nelson.nflow.internal.simulate(dgf));
 assert_isequal(rgf.status, 'done');
 assert_isequal(nflow_test_sig(rgf, 'sel'), 7);
 %=============================================================================

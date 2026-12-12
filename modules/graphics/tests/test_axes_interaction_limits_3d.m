@@ -60,20 +60,21 @@ function test_axes_interaction_limits_3d()
   assert_isequal(ax.ZLim, [-1 1]);
   %---------------------------------------------------------------------------
   % the page learns a dimension left out
-  frame = jsondecode(__web_display_list__(f));
+  frame = jsondecode(nelson.graphics.internal.webDisplayList(f));
   entry = axesEntry(frame, ax);
   assert_isequal(entry.navigation.dimensions, 'xy');
   assert_isfalse(isfield(entry, 'rotateIndicator'));
   io.RotateIndicator = "azimuthelevation";
   ax.InteractionOptions = io;
-  entry = axesEntry(jsondecode(__web_display_list__(f)), ax);
+  entry = axesEntry(jsondecode(nelson.graphics.internal.webDisplayList(f)), ax);
   assert_istrue(entry.rotateIndicator);
   close(f);
 end
 %=============================================================================
 function act(f, ax, request)
-  request.axesHandle = __web_graphics_handle__(ax, 'number');
-  __web_figure_action__(__web_graphics_handle__(f, 'number'), jsonencode(request));
+  request.axesHandle = nelson.graphics.internal.webGraphicsHandle(ax, 'number');
+  nelson.graphics.internal.webFigureAction(nelson.graphics.internal.webGraphicsHandle(f, 'number'), ...
+    jsonencode(request));
 end
 %=============================================================================
 function entry = axesEntry(frame, ax)
@@ -83,7 +84,7 @@ function entry = axesEntry(frame, ax)
     axesList = num2cell(axesList);
   end
   for k = 1:numel(axesList)
-    if axesList{k}.handle == __web_graphics_handle__(ax, 'number')
+    if axesList{k}.handle == nelson.graphics.internal.webGraphicsHandle(ax, 'number')
       entry = axesList{k};
     end
   end

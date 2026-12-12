@@ -18,11 +18,11 @@ u = uicontrol(f, 'Style', 'pushbutton', 'String', 'go', 'Position', [10 10 80 30
 u.ButtonDownFcn = @(src, evt) set(src, 'UserData', [src.UserData, {evt}]);
 u.UserData = {};
 % left press on an enabled control
-assert_isfalse(__web_uicontrol_action__(u, 1, press));
+assert_isfalse(nelson.graphics.internal.webUicontrolAction(u, 1, press));
 drawnow();
 assert_istrue(isempty(u.UserData));
 % right press
-assert_istrue(__web_uicontrol_action__(u, 3, press));
+assert_istrue(nelson.graphics.internal.webUicontrolAction(u, 3, press));
 drawnow();
 assert_isequal(numel(u.UserData), 1);
 assert_isequal(u.UserData{1}.EventName, 'ButtonDown');
@@ -33,13 +33,13 @@ assert_isequal(f.CurrentObject, u);
 for state = {'off', 'inactive'}
   u.UserData = {};
   u.Enable = state{1};
-  assert_istrue(__web_uicontrol_action__(u, 1, press));
+  assert_istrue(nelson.graphics.internal.webUicontrolAction(u, 1, press));
   drawnow();
   assert_isequal(numel(u.UserData), 1);
   assert_isequal(f.SelectionType, 'normal');
 end
 % no ButtonDownFcn: nothing runs
 u.ButtonDownFcn = [];
-assert_isfalse(__web_uicontrol_action__(u, 3, press));
+assert_isfalse(nelson.graphics.internal.webUicontrolAction(u, 3, press));
 close(f);
 %=============================================================================

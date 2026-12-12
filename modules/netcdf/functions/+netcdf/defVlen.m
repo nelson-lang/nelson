@@ -8,7 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function varargout = defVlen(varargin)
-  [varargout{1:nargout}] = __netcdf__('netcdf.defVlen', varargin{:});
+  [varargout{1:nargout}] = nelson.io.internal.netcdf('netcdf.defVlen', varargin{:});
 end
 %=============================================================================
 

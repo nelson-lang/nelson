@@ -31,7 +31,7 @@ for k = 1:numel(cases2)
   d.connections = {struct('from', 'a', 'to', 'l', 'fromIndex', 0, 'toIndex', 0), struct('from', 'b', 'to', 'l', ...
     'fromIndex', 0, 'toIndex', 1), struct('from', 'l', 'to', 'w', 'fromIndex', 0, 'toIndex', 0)};
   d.sampleTime = 0.1; d.duration = 0.1; d.solver = 'discrete'; d.variables = struct();
-  r = jsondecode(__nflow_simulate__(jsonencode(d))); assert_isequal(r.status, 'done');
+  r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d))); assert_isequal(r.status, 'done');
   y = evalin('base', vn); assert_istrue(abs(y(1) - exq) < 1e-6);
 end
 % Lookup_n-D (N=3) cubic spline; table independent of dims 2 and 3.
@@ -48,6 +48,6 @@ d3 = struct();
 d3.blocks = {struct('id', 'a', 'type', 'Constant', 'inputs', 0, 'outputs', 1, 'params', struct('Value', 2.5)), struct('id', 'b', 'type', 'Constant', 'inputs', 0, 'outputs', 1, 'params', struct('Value', 1.5)), struct('id', 'c', 'type', 'Constant', 'inputs', 0, 'outputs', 1, 'params', struct('Value', 0.5)), struct('id', 'l', 'type', 'Lookup_n-D', 'inputs', 3, 'outputs', 1, 'params', struct('NumberOfTableDimensions', 3, 'BreakpointsForDimension1', bp1, 'BreakpointsForDimension2', bp2, 'BreakpointsForDimension3', bp3, 'Table', T3, 'InterpMethod', 'Cubic spline', 'ExtrapMethod', 'Cubic spline')), struct('id', 'w', 'type', 'ToWorkspace', 'inputs', 1, 'outputs', 0, 'params', struct('VariableName', 's3', 'SaveFormat', 'Array'))};
 d3.connections = {struct('from', 'a', 'to', 'l', 'fromIndex', 0, 'toIndex', 0), struct('from', 'b', 'to', 'l', 'fromIndex', 0, 'toIndex', 1), struct('from', 'c', 'to', 'l', 'fromIndex', 0, 'toIndex', 2), struct('from', 'l', 'to', 'w', 'fromIndex', 0, 'toIndex', 0)};
 d3.sampleTime = 0.1; d3.duration = 0.1; d3.solver = 'discrete'; d3.variables = struct();
-r3 = jsondecode(__nflow_simulate__(jsonencode(d3))); assert_isequal(r3.status, 'done');
+r3 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d3))); assert_isequal(r3.status, 'done');
 s3 = evalin('base', 's3'); assert_istrue(abs(s3(1) - 15.625) < 1e-6);
 %=============================================================================

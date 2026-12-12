@@ -16,8 +16,8 @@
 //=============================================================================
 using namespace Nelson;
 //=============================================================================
-// __nflow_ssp_xmlwrite__(node, filename)
-// xmlText = __nflow_ssp_xmlwrite__(node)
+// nelson.nflow.internal.sspXmlwrite(node, filename)
+// xmlText = nelson.nflow.internal.sspXmlwrite(node)
 //=============================================================================
 ArrayOfVector
 Nelson::NFlowSspGateway::nflow_ssp_xmlwriteBuiltin(int nLhs, const ArrayOfVector& argIn)

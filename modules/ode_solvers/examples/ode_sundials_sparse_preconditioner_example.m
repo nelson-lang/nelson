@@ -88,14 +88,14 @@ end
 
 function tf = canUseNelsonSundials()
   tf = false;
-  if exist('__ode_sundials_capabilities__') == 0
+  if exist('nelson.ode.internal.sundialsCapabilities') == 0
     return
   end
   runtimeMode = upper(getenv('NELSON_SUNDIALS_RUNTIME'));
   if strcmp(runtimeMode, 'OFF') || strcmp(runtimeMode, '0') || strcmp(runtimeMode, 'FALSE')
     return
   end
-  capabilities = feval('__ode_sundials_capabilities__');
+  capabilities = feval('nelson.ode.internal.sundialsCapabilities');
   tf = capabilities.available && capabilities.spgmr;
 end
 %=============================================================================

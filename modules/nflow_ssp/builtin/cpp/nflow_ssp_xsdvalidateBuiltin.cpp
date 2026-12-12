@@ -15,7 +15,7 @@
 //=============================================================================
 using namespace Nelson;
 //=============================================================================
-// [valid, issues] = __nflow_ssp_xsdvalidate__(xmlFilename, xsdFilename)
+// [valid, issues] = nelson.nflow.internal.sspXsdvalidate(xmlFilename, xsdFilename)
 // issues is a struct array with the fields level, line, column and message.
 //=============================================================================
 ArrayOfVector

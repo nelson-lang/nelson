@@ -31,12 +31,12 @@ catch
 end
 assert_istrue(failed);
 %=============================================================================
-c = controlOfStyle(jsondecode(__web_display_list__(uf)), 'colorpicker');
+c = controlOfStyle(jsondecode(nelson.graphics.internal.webDisplayList(uf)), 'colorpicker');
 assert_isequal(c.text, 'rgb(0,255,0)');
 %=============================================================================
 % a picked color updates Value, then ValueChangedFcn sees both values
 cp.ValueChangedFcn = @(src, event) set(src, 'UserData', [event.PreviousValue; event.Value]);
-__web_uicontrol_action__(cp, 0, '#336699');
+nelson.graphics.internal.webUicontrolAction(cp, 0, '#336699');
 drawnow();
 assert_isapprox(cp.Value, [0.2 0.4 0.6], 1e-12);
 assert_isapprox(cp.UserData, [0 1 0; 0.2 0.4 0.6], 1e-12);

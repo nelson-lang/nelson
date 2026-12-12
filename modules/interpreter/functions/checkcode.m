@@ -39,7 +39,7 @@ function varargout = checkcode(filenameOrNames, varargin)
     end
   end
 
-  diagnostics = __code_analyzer__(filenameOrNames, false, configFile, includeSuppressed, ...
+  diagnostics = nelson.lang.internal.codeAnalyzer(filenameOrNames, false, configFile, includeSuppressed, ...
     fullPath, includeCyclomatic, includeModifiedCyclomatic);
   if returnString
     result = diagnosticsToText(diagnostics);

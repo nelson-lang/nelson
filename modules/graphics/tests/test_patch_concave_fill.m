@@ -138,7 +138,7 @@ close(f);
 % covered by a triangle.
 f = figure('Visible', 'off');
 patch('Faces', [1 2 3 4], 'Vertices', [0 0; 2 1; 0 2; 1 1], 'FaceColor', 'g', 'EdgeColor', 'none');
-dl = jsondecode(__web_display_list__(f));
+dl = jsondecode(nelson.graphics.internal.webDisplayList(f));
 asserts.istrue(isfield(dl, 'webglMeshes'));
 triangles = sort(reshape(double(dl.webglMeshes(1).triangleIndices), 3, []), 1)';
 asserts.isequal(size(triangles, 1), 2);

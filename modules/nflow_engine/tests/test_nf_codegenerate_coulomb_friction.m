@@ -16,7 +16,7 @@
 % did not compile ('Offset * s' on the state pointer). The generated code must
 % now compile and match the simulator, in C and in Rust.
 %=============================================================================
-[hasC, hasRust] = __nflow_codegen_support__('CoulombicandViscousFriction');
+[hasC, hasRust] = nelson.nflow.internal.codegenSupport('CoulombicandViscousFriction');
 assert_istrue(hasC);
 assert_istrue(hasRust);
 %=============================================================================
@@ -54,9 +54,9 @@ if isdir([tempdir(), fstem])
 end
 %=============================================================================
 % Compiled numeric equivalence vs the simulator (both targets).
-if __nflow_codegen_toolchain__('C')
+if nelson.nflow.internal.codegenToolchain('C')
   nflow_codegen_check_numeric(d, 'nfcvf_num', 'C', {'y'}, {'nfcvf_y'}, 1e-12, 1e-12);
-  if __nflow_codegen_toolchain__('rust')
+  if nelson.nflow.internal.codegenToolchain('rust')
     nflow_codegen_check_numeric(d, 'nfcvf_num', 'rust', {'y'}, {'nfcvf_y'}, 1e-12, 1e-12);
   end
 end

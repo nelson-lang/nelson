@@ -32,7 +32,7 @@ assert_istrue(clips(1, 3) >= box(3) - 1);
 assert_istrue(clips(1, 4) > box(4) + 50);
 assert_istrue(clips(1, 1) >= 0 && clips(1, 2) >= 0);
 assert_istrue(clips(1, 1) + clips(1, 3) <= W + 1 && clips(1, 2) + clips(1, 4) <= H + 1);
-dl = jsondecode(__web_display_list__(f, false));
+dl = jsondecode(nelson.graphics.internal.webDisplayList(f, false));
 m = dl.surfaceGrids;
 if iscell(m)
   m = m{1};
@@ -79,7 +79,7 @@ for figSize = {[859 517], [1074 646], [700 450]}
 end
 %=============================================================================
 function [clips, W, H] = axesClips(f)
-  dl = jsondecode(__web_display_list__(f, false));
+  dl = jsondecode(nelson.graphics.internal.webDisplayList(f, false));
   W = dl.width;
   H = dl.height;
   prims = dl.primitives;

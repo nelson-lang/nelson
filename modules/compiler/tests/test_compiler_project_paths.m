@@ -24,7 +24,7 @@ function check_project_paths()
   helpFile = fullfile(root, 'help.txt');
   filewrite(helpFile, 'PROJECT_HELP');
   external = fullfile(work, 'project-other', 'external.txt');
-  project = __nelsonc_project__('new');
+  project = nelson.compiler.internal.project('new');
   project.Build.AppFile = entry;
   project.Build.CustomHelpTextFile = helpFile;
   project.Build.OutputDir = fullfile(root, 'output');
@@ -41,9 +41,9 @@ function check_project_paths()
     project.Build.ExecutableIcon = image;
     for k = 1:numel(imageKeys); project.Installer.(imageKeys{k}) = image; end
   end
-  project = __nelsonc_project__('validate', project);
+  project = nelson.compiler.internal.project('validate', project);
   filename = fullfile(root, 'application.ncproj');
-  __nelsonc_project__('save', project, filename);
+  nelson.compiler.internal.project('save', project, filename);
   stored = jsondecode(fileread(filename));
   asserts.isequal(stored.Version, 6);
   asserts.isequal(stored.Build.AppFile, './entry.m');
@@ -64,7 +64,7 @@ function check_project_paths()
   cd(elsewhere);
   elsewhere = pwd();
   beforePath = path();
-  asserts.isequal(__nelsonc_project__('load', filename), project);
+  asserts.isequal(nelson.compiler.internal.project('load', filename), project);
   asserts.isequal(pwd(), elsewhere);
   asserts.isequal(path(), beforePath);
   legacy = fullfile(root, 'absolute.ncproj');
@@ -72,26 +72,26 @@ function check_project_paths()
   old.Version = 1;
   old.Build = rmfield(old.Build, {'TreatInputsAsNumeric', 'SupportPackages'});
   filewrite(legacy, jsonencode(old));
-  asserts.isequal(__nelsonc_project__('load', legacy), project);
+  asserts.isequal(nelson.compiler.internal.project('load', legacy), project);
   old = rmfield(stored, 'LastBuild');
   old.Version = 2;
   old.Build = rmfield(old.Build, {'TreatInputsAsNumeric', 'SupportPackages'});
   filewrite(legacy, jsonencode(old));
-  asserts.isequal(__nelsonc_project__('load', legacy), project);
+  asserts.isequal(nelson.compiler.internal.project('load', legacy), project);
   migrated = fullfile(root, 'migrated.ncproj');
-  __nelsonc_project__('save', __nelsonc_project__('load', legacy), migrated);
+  nelson.compiler.internal.project('save', nelson.compiler.internal.project('load', legacy), migrated);
   asserts.isequal(fileread(migrated), fileread(filename));
   old = stored;
   old.Version = 3;
   old.Build = rmfield(old.Build, {'TreatInputsAsNumeric', 'SupportPackages'});
   old.LastBuild = rmfield(old.LastBuild, 'SourcesSHA256');
   filewrite(legacy, jsonencode(old));
-  asserts.isequal(__nelsonc_project__('load', legacy), project);
+  asserts.isequal(nelson.compiler.internal.project('load', legacy), project);
   savedDigest = sha256(filename, '-file');
   saveAs = fullfile(elsewhere, 'copy.ncproj');
-  __nelsonc_project__('save', project, saveAs);
+  nelson.compiler.internal.project('save', project, saveAs);
   asserts.isequal(sha256(filename, '-file'), savedDigest);
-  asserts.isequal(__nelsonc_project__('load', saveAs), project);
+  asserts.isequal(nelson.compiler.internal.project('load', saveAs), project);
   copy = jsondecode(fileread(saveAs));
   asserts.isequal(copy.Build.AppFile, project.Build.AppFile);
   check_relative_inputs(stored, root, elsewhere);
@@ -105,7 +105,7 @@ function check_relative_inputs(stored, root, elsewhere)
   stored.Build.AdditionalFiles = {'../external.txt', './missing/link', './data?.mat'};
   stored.Installer.OutputDir = '.';
   filewrite(filename, jsonencode(stored));
-  loaded = __nelsonc_project__('load', filename);
+  loaded = nelson.compiler.internal.project('load', filename);
   asserts.isequal(loaded.Build.AppFile, strrep(fullfile(root, 'entry.m'), '\', '/'));
   asserts.isequal(loaded.Build.AdditionalFiles{1}, strrep(fullfile(fileparts(root), 'external.txt'), '\', '/'));
   asserts.isequal(loaded.Build.AdditionalFiles{2}, strrep(fullfile(root, 'missing', 'link'), '\', '/'));
@@ -114,17 +114,17 @@ function check_relative_inputs(stored, root, elsewhere)
   asserts.isequal(pwd(), elsewhere);
   if ispc()
     loaded.Build.AppFile = [upper(fileparts(loaded.Build.AppFile)), '/ENTRY.m'];
-    __nelsonc_project__('save', loaded, filename, true);
+    nelson.compiler.internal.project('save', loaded, filename, true);
     saved = jsondecode(fileread(filename));
     asserts.isequal(saved.Build.AppFile, './ENTRY.m');
     loaded.Build.AdditionalFiles = {'Z:/external.txt', '//server/share/data.txt'};
-    __nelsonc_project__('save', loaded, filename, true);
+    nelson.compiler.internal.project('save', loaded, filename, true);
     saved = jsondecode(fileread(filename));
     asserts.isequal(saved.Build.AdditionalFiles(:), loaded.Build.AdditionalFiles(:));
     normalized = strrep(root, '\', '/');
     stored.Build.AppFile = [normalized(3:end), '/entry.m'];
     filewrite(filename, jsonencode(stored));
-    loaded = __nelsonc_project__('load', filename);
+    loaded = nelson.compiler.internal.project('load', filename);
     asserts.isequal(loaded.Build.AppFile, [normalized, '/entry.m']);
   end
 end
@@ -136,17 +136,17 @@ function check_invalid_inputs(stored, root, elsewhere)
     current = stored;
     current.Build.AppFile = invalid{1};
     filewrite(filename, jsonencode(current));
-    rejected(@() __nelsonc_project__('load', filename), jsonencode(invalid{1}));
+    rejected(@() nelson.compiler.internal.project('load', filename), jsonencode(invalid{1}));
     asserts.isequal(pwd(), elsewhere);
   end
   current = stored;
   current.Build.AdditionalFiles = {'a', 'b'; 'c', 'd'};
-  rejected(@() __nelsonc_project__('validate', current), 'AdditionalFiles must be a vector.');
+  rejected(@() nelson.compiler.internal.project('validate', current), 'AdditionalFiles must be a vector.');
   current.Build.AdditionalFiles = {42, 'invalid'};
   filewrite(filename, jsonencode(current));
-  rejected(@() __nelsonc_project__('load', filename), 'AdditionalFiles must contain paths.');
+  rejected(@() nelson.compiler.internal.project('load', filename), 'AdditionalFiles must contain paths.');
   filewrite(filename, strrep(jsonencode(stored), './entry.m', 'entry.m\u0000'));
-  rejected(@() __nelsonc_project__('load', filename), 'Paths cannot contain null characters.');
+  rejected(@() nelson.compiler.internal.project('load', filename), 'Paths cannot contain null characters.');
 end
 
 function rejected(callback, message)

@@ -272,7 +272,7 @@ function Assert-PersistentOutput([string]$Name) {
 }
 $shadow = Join-Path $root 'external-user-path'
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'fixtures/nelsonc_shadow') -Destination $shadow -Recurse
-Get-ChildItem -LiteralPath $shadow -File | Copy-Item -Destination $root
+Get-ChildItem -LiteralPath $shadow | Copy-Item -Destination $root -Recurse
 [IO.File]::WriteAllText((Join-Path $root 'invocation-input.txt'), 'caller input')
 [IO.File]::WriteAllText((Join-Path $root 'data.txt'), 'not the embedded resource')
 
@@ -308,10 +308,10 @@ $sharedBinaries = Join-Path $sharedRuntime ('bin/' + $platform)
 $installedRoot = Split-Path -Parent (Split-Path -Parent $runtimePath)
 $badInstallation = Join-Path $root 'incompatible installation'
 $badBinaries = Join-Path $badInstallation ('bin/' + $platform)
-$badFunctions = Join-Path $badInstallation 'modules/interpreter/functions'
+$badFunctions = Join-Path $badInstallation 'modules/interpreter/functions/+nelson/+compiler/+internal'
 New-Item -ItemType Directory -Path $badBinaries, $badFunctions | Out-Null
 [IO.File]::WriteAllText((Join-Path $badInstallation 'modules/modules.m'), 'error(''must not execute'');')
-[IO.File]::WriteAllText((Join-Path $badFunctions '__nelsonc_run__.m'), 'error(''must not execute'');')
+[IO.File]::WriteAllText((Join-Path $badFunctions 'run.m'), 'error(''must not execute'');')
 [IO.File]::WriteAllText((Join-Path $badBinaries 'libnlsEngine.dll'), 'must not load')
 [IO.File]::WriteAllText((Join-Path $badBinaries 'libnlsInterpreter.dll'), 'different engine build')
 $beforeInstalled = @(Get-ChildItem -LiteralPath $root -Directory | ForEach-Object FullName)

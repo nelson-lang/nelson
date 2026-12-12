@@ -7,8 +7,8 @@
 % SPDX-License-Identifier: LGPL-3.0-or-later
 % LICENCE_BLOCK_END
 %=============================================================================
-hasC = __nflow_codegen_toolchain__('C');
-hasRust = __nflow_codegen_toolchain__('rust');
+hasC = nelson.nflow.internal.codegenToolchain('C');
+hasRust = nelson.nflow.internal.codegenToolchain('rust');
 skip_testsuite(~hasC && ~hasRust, 'C or Rust toolchain unavailable');
 d = struct();
 d.blocks = {struct('id','a','type','Constant','inputs',0,'outputs',1,'params',struct('Value',[1 3 2 4])), ...

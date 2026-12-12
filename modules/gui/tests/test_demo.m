@@ -19,11 +19,11 @@ asserts.isequal(nargout('demo'), 0);
 % request, so it follows toolboxes loaded or removed meanwhile.
 demo();
 demo();
-[window, generation, windowCatalog] = __webview__('examplesState');
+[window, generation, windowCatalog] = nelson.gui.internal.webview('examplesState');
 asserts.isequal(window, 0);
 asserts.isequal(generation, 0);
 asserts.isequal(windowCatalog, '');
-initialCatalog = __webview__('examplesCatalog');
+initialCatalog = nelson.gui.internal.webview('examplesCatalog');
 asserts.istrue(strlength(initialCatalog) > 0);
 
 moduleRoot = tempname();
@@ -45,18 +45,18 @@ addmodule(moduleRoot, moduleName);
 asserts.isfalse(contains(initialCatalog, moduleName));
 
 demo();
-asserts.istrue(contains(__webview__('examplesCatalog'), moduleName));
-[window, generation, windowCatalog] = __webview__('examplesState');
+asserts.istrue(contains(nelson.gui.internal.webview('examplesCatalog'), moduleName));
+[window, generation, windowCatalog] = nelson.gui.internal.webview('examplesState');
 asserts.isequal(window, 0);
 asserts.isequal(generation, 0);
 asserts.isequal(windowCatalog, '');
 
 removemodule(moduleName);
-asserts.isfalse(contains(__webview__('examplesCatalog'), moduleName));
+asserts.isfalse(contains(nelson.gui.internal.webview('examplesCatalog'), moduleName));
 clear cleanup;
 %=============================================================================
 function cleanupDemoToolbox(moduleName, moduleRoot)
-  __webview__('closeAll');
+  nelson.gui.internal.webview('closeAll');
   if ismodule(moduleName)
     removemodule(moduleName);
   end

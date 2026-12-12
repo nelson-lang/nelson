@@ -44,7 +44,7 @@ filewrite(source, {
   'object = NcLazyScope.nested.Item;'
   'objectValue = object.Value;'
   'end'});
-__bytecode_artifact__('compile', source, destination);
+nelson.lang.internal.bytecodeArtifact('compile', source, destination);
 delete(source);
 source = fullfile(callers, 'nc_lazy_scalar.m');
 destination = fullfile(callers, 'nc_lazy_scalar.nbc');
@@ -53,7 +53,7 @@ filewrite(source, {
   'object = NcLazyScope.nested.Item;'
   'value = NcLazyScope.nested.leaf + object.Value + x;'
   'end'});
-__bytecode_artifact__('compile', source, destination);
+nelson.lang.internal.bytecodeArtifact('compile', source, destination);
 delete(source);
 addpath(callers, '-frozen');
 addpath(packageRoot, '-frozen');

@@ -45,6 +45,6 @@ function out = spline(x, y, xq)
       return
     end
   end
-  out = __gpuArray_host__('spline', x, y, xq);
+  out = nelson.gpu.internal.host('spline', x, y, xq);
 end
 %=============================================================================

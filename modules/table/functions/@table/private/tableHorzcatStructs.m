@@ -29,7 +29,7 @@ function st = tableHorzcatStructs(st, stB, nRows)
       bVals{j} = tableColumnRows(bVals{j}, rows);
     end
   end
-  st.data = __tableStructFromCell__([struct2cell(st.data); bVals(:)], [fieldnames(st.data); bNames(:)]);
+  st.data = nelson.table.internal.structFromCell([struct2cell(st.data); bVals(:)], [fieldnames(st.data); bNames(:)]);
   st.Properties.VariableNames = [st.Properties.VariableNames, bNames];
 end
 %=============================================================================

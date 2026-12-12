@@ -28,7 +28,7 @@ Nelson::OperatorsGateway::subsrefBuiltin(Evaluator* eval, int nLhs, const ArrayO
 
     Context* context = eval->getContext();
     FunctionDef* funcDef = nullptr;
-    std::string fname = "__subsref__";
+    std::string fname = "nelson.lang.internal.subsref";
     if (!context->lookupFunction(fname, funcDef)) {
         Error("Nelson:operators:functionNotAvailable", "function '%s' not available.", fname);
     }

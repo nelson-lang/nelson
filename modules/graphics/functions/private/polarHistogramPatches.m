@@ -24,7 +24,7 @@ function patches = polarHistogramPatches(ax, h)
     'FaceLighting', 'none', 'EdgeLighting', 'none'};
   if strcmp(h.DisplayStyle, 'stairs')
     [x, y] = stairsOutline(values, edges);
-    patches = __patch__('XData', x, 'YData', y, 'FaceColor', 'none', common{:});
+    patches = nelson.graphics.internal.patch('XData', x, 'YData', y, 'FaceColor', 'none', common{:});
     return
   end
   patches = gobjects(1, numel(values));
@@ -33,7 +33,7 @@ function patches = polarHistogramPatches(ax, h)
     radius = values(k) * ones(size(theta));
     x = [0, radius .* cos(theta), 0];
     y = [0, radius .* sin(theta), 0];
-    patches(k) = __patch__('XData', x, 'YData', y, 'FaceColor', faceColor, ...
+    patches(k) = nelson.graphics.internal.patch('XData', x, 'YData', y, 'FaceColor', faceColor, ...
       'FaceAlpha', h.FaceAlpha, common{:});
   end
 end

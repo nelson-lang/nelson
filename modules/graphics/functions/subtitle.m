@@ -65,7 +65,7 @@ function h = setSubtitle(target, textValue, propertyArguments)
 
   h = target.Subtitle;
   if ~(isscalar(h) && isgraphics(h, 'text'))
-    h = __text__('Parent', target, 'AutoParent', 'off');
+    h = nelson.graphics.internal.text('Parent', target, 'AutoParent', 'off');
   end
   if isEmptyTextString(h.String)
     % Like the title, the subtitle stays visible when the axes is hidden.

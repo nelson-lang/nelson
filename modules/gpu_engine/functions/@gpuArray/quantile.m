@@ -15,10 +15,10 @@ function Y = quantile(X, p, varargin)
     if nargin == 3
       dim = varargin{1};
     end
-    [Y, ok] = __gpuArray_quantile__(X, p, dim);
+    [Y, ok] = nelson.gpu.internal.quantile(X, p, dim);
   end
   if ~ok
-    Y = __gpuArray_host__('quantile', X, p, varargin{:});
+    Y = nelson.gpu.internal.host('quantile', X, p, varargin{:});
   end
 end
 %=============================================================================

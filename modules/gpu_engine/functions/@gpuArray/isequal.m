@@ -15,7 +15,7 @@ function tf = isequal(varargin)
   end
   tf = compareOnDevice(varargin, false);
   if isempty(tf)
-    tf = __gpuArray_host__('isequal', varargin{:});
+    tf = nelson.gpu.internal.host('isequal', varargin{:});
   end
 end
 %=============================================================================

@@ -24,7 +24,7 @@
     <ClCompile Include="..\cpp\rngBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__rng_eval__Builtin.cpp">
+    <ClCompile Include="..\cpp\rng_evalBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\cpp\randnBuiltin.cpp">
@@ -59,7 +59,7 @@
     <ClInclude Include="..\include\rngBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__rng_eval__Builtin.hpp">
+    <ClInclude Include="..\include\rng_evalBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\include\randnBuiltin.hpp">

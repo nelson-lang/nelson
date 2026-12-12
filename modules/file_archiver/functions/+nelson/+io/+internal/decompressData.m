@@ -14,7 +14,7 @@ function data = decompressData(codec, bytes, varargin)
   if ~isa(bytes, 'uint8')
     error('Nelson:io:invalidCompressedData', 'Data must be uint8.');
   end
-  data = __stream_decompress__(codec, reshape(bytes, 1, []), double(options.MaxSize), ...
+  data = nelson.io.internal.streamDecompress(codec, reshape(bytes, 1, []), double(options.MaxSize), ...
     double(options.MaxCompressionRatio));
 end
 %=============================================================================

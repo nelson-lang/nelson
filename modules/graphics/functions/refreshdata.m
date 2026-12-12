@@ -57,7 +57,7 @@ function [objects, names, sources] = dataSourcesOf(h)
   seen = [];
   for k = 1:numel(candidates)
     object = candidates(k);
-    number = __web_graphics_handle__(object, 'number');
+    number = nelson.graphics.internal.webGraphicsHandle(object, 'number');
     if any(seen == number)
       continue;
     end

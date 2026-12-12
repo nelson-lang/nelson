@@ -23,7 +23,7 @@ end
 
 function nflow_dashboard_verify_generated_setter(folder, target)
   if strcmp(target, 'rust')
-    if ~__nflow_codegen_toolchain__('rust')
+    if ~nelson.nflow.internal.codegenToolchain('rust')
       return
     end
     testsFolder = [folder, filesep, 'tests'];
@@ -50,7 +50,7 @@ function nflow_dashboard_verify_generated_setter(folder, target)
     return
   end
 
-  if ~__nflow_codegen_toolchain__('C')
+  if ~nelson.nflow.internal.codegenToolchain('C')
     return
   end
   testSource = strjoin({...

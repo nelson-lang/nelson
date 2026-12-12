@@ -13,7 +13,7 @@ function varargout = eig(A, varargin)
   done = false;
   if nargin == 1 && nargout <= 2 && isfloat(A) && isreal(A) && ismatrix(A) && ~isempty(A) ...
       && size(A, 1) == size(A, 2) && issymmetric(A)
-    [W, V, ok] = __gpuArray_jacobi_svd__(A);
+    [W, V, ok] = nelson.gpu.internal.jacobiSvd(A);
     if ok
       % signed eigenvalues: Rayleigh quotient of each right vector
       lambda = sum(V .* W, 1);
@@ -34,6 +34,6 @@ function varargout = eig(A, varargin)
     end
     return
   end
-  [varargout{1:max(1, nargout)}] = __gpuArray_host__('eig', A, varargin{:});
+  [varargout{1:max(1, nargout)}] = nelson.gpu.internal.host('eig', A, varargin{:});
 end
 %=============================================================================

@@ -10,7 +10,7 @@
 % <--ADV-CLI MODE-->
 % The curve of a 3-D axes travels as a line mesh: its pixels come from the mesh matrices.
 function points = coloredPoints(f, color)
-  bytes = __web_figure_frame__(f);
+  bytes = nelson.graphics.internal.webFigureFrame(f);
   headerLength = double(typecast(bytes(5:8), 'uint32'));
   frame = jsondecode(char(bytes(9:8 + headerLength)));
   points = [];
@@ -36,15 +36,15 @@ a4 = subplot(2, 2, 4); plot(5:-1:1);
 % A small rotation switches an originally 2D curve to camera-based panning.
 view(a1, 3.5, 87);
 drawnow();
-fh = __web_graphics_handle__(f, 'number');
-ah = __web_graphics_handle__(a1, 'number');
+fh = nelson.graphics.internal.webGraphicsHandle(f, 'number');
+ah = nelson.graphics.internal.webGraphicsHandle(a1, 'number');
 for angleMode = {'auto', 'manual'}
   set(a1, 'CameraViewAngleMode', angleMode{1});
   drawnow();
   before = coloredPoints(f, [1 0 1]);
   other = coloredPoints(f, [0 1 1]);
   position = a1.CameraPosition; target = a1.CameraTarget;
-  __web_figure_action__(fh, jsonencode(struct('action', 'pan', ...
+  nelson.graphics.internal.webFigureAction(fh, jsonencode(struct('action', 'pan', ...
     'axesHandle', ah, 'dxFrac', 0.1, 'dyFrac', 0.04)));
   asserts.istrue(~isequal(coloredPoints(f, [1 0 1]), before));
   asserts.isequal(coloredPoints(f, [0 1 1]), other);

@@ -19,13 +19,13 @@ using namespace Nelson;
 const std::wstring gatewayName = L"nflow_ssp";
 //=============================================================================
 static const nlsGateway gateway[] = {
-    { "__nflow_ssp_xmlread__", (ptrBuiltin)Nelson::NFlowSspGateway::nflow_ssp_xmlreadBuiltin, 1,
-        1 },
-    { "__nflow_ssp_xmlparse__", (ptrBuiltin)Nelson::NFlowSspGateway::nflow_ssp_xmlparseBuiltin, 1,
-        1 },
-    { "__nflow_ssp_xmlwrite__", (ptrBuiltin)Nelson::NFlowSspGateway::nflow_ssp_xmlwriteBuiltin, 1,
-        2 },
-    { "__nflow_ssp_xsdvalidate__",
+    { "nelson.nflow.internal.sspXmlread",
+        (ptrBuiltin)Nelson::NFlowSspGateway::nflow_ssp_xmlreadBuiltin, 1, 1 },
+    { "nelson.nflow.internal.sspXmlparse",
+        (ptrBuiltin)Nelson::NFlowSspGateway::nflow_ssp_xmlparseBuiltin, 1, 1 },
+    { "nelson.nflow.internal.sspXmlwrite",
+        (ptrBuiltin)Nelson::NFlowSspGateway::nflow_ssp_xmlwriteBuiltin, 1, 2 },
+    { "nelson.nflow.internal.sspXsdvalidate",
         (ptrBuiltin)Nelson::NFlowSspGateway::nflow_ssp_xsdvalidateBuiltin, 2, 2 },
 };
 //=============================================================================

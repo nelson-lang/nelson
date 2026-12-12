@@ -8,6 +8,6 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function varargout = run_processes(varargin)
-  [varargout{1:nargout}] = __nelson_unittest_run_processes__(varargin{:}); %#ok<NLS0004>
+  [varargout{1:nargout}] = nelson.unittest.internal.runProcesses(varargin{:}); %#ok<NLS0004>
 end
 %=============================================================================

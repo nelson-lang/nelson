@@ -47,7 +47,7 @@ function frame = first_visible_content_frame(kind)
       error(_('Unexpected first visible frame case.'));
   end
   pause(0.2);
-  frame = __getframe__(f, false);
+  frame = nelson.graphics.internal.getframe(f, false);
   close(f);
 end
 %=============================================================================

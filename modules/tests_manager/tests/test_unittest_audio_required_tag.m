@@ -24,12 +24,12 @@ filewrite(taggedFile, {'% <--AUDIO REQUIRED-->'; 'assert_istrue(exist(''audiowri
 filewrite(plainFile, {'assert_istrue(true);'});
 
 % The tag is parsed and does not imply a device requirement.
-tagged = __nelson_unittest_parsetags__(taggedFile);
+tagged = nelson.unittest.internal.parsetags(taggedFile);
 asserts.istrue(tagged.audio_required);
 asserts.isfalse(tagged.audio_input_required);
 asserts.isfalse(tagged.audio_output_required);
 
-plain = __nelson_unittest_parsetags__(plainFile);
+plain = nelson.unittest.internal.parsetags(plainFile);
 asserts.isfalse(plain.audio_required);
 
 % An AUDIO REQUIRED test keeps the audio module enabled: no --no-audio is added.

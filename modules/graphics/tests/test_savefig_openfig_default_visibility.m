@@ -15,7 +15,7 @@ figfile = [tempname(), '.fig'];
 %=============================================================================
 f = figure('Visible', 'off', 'Color', [1 1 1], 'Tag', 'sourceFigure');
 ax = axes('Parent', f, 'XLim', [0 4], 'YLim', [0 8], 'Tag', 'sourceAxes');
-l = __line__('Parent', ax, 'XData', 1:3, 'YData', [2 4 6], ...
+l = nelson.graphics.internal.line('Parent', ax, 'XData', 1:3, 'YData', [2 4 6], ...
   'Color', [1 0 0], 'LineWidth', 2, 'Tag', 'sourceLine');
 t = title(ax, 'Saved title');
 x = xlabel(ax, 'Saved x');

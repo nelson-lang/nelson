@@ -11,7 +11,7 @@
 #include "jsondecodeBuiltin.hpp"
 #include "jsonencodeBuiltin.hpp"
 #include "jsonprettyprintBuiltin.hpp"
-#include "__jsondecode_columns__Builtin.hpp"
+#include "jsondecode_columnsBuiltin.hpp"
 //=============================================================================
 using namespace Nelson;
 //=============================================================================
@@ -21,8 +21,8 @@ static const nlsGateway gateway[] = {
     { "jsondecode", (ptrBuiltin)Nelson::JsonGateway::jsondecodeBuiltin, 1, 1 },
     { "jsonencode", (ptrBuiltin)Nelson::JsonGateway::jsonencodeBuiltin, 1, -1 },
     { "jsonprettyprint", (ptrBuiltin)Nelson::JsonGateway::jsonprettyprintBuiltin, 1, 1 },
-    { "__jsondecode_columns__", (ptrBuiltin)Nelson::JsonGateway::__jsondecode_columns__Builtin, 4,
-        3 },
+    { "nelson.io.internal.jsondecodeColumns",
+        (ptrBuiltin)Nelson::JsonGateway::jsondecode_columnsBuiltin, 4, 3 },
 };
 //=============================================================================
 NLS_GATEWAY_FUNC(gateway)

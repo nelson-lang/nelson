@@ -10,30 +10,30 @@
 % <--ADV-CLI MODE-->
 f = figure('Visible', 'off');
 plot(1:5); old = gca();
-handle = __web_graphics_handle__(f, 'number');
-request = struct('action', 'view', 'axesHandle', __web_graphics_handle__(old, 'number'), ...
+handle = nelson.graphics.internal.webGraphicsHandle(f, 'number');
+request = struct('action', 'view', 'axesHandle', nelson.graphics.internal.webGraphicsHandle(old, 'number'), ...
   'azimuth', 10, 'elevation', 20, 'historyGroup', 'old-gesture');
 close(f);
-__web_figure_deferred_action__(handle, jsonencode(request));
+nelson.graphics.internal.webFigureDeferredAction(handle, jsonencode(request));
 f = figure('Visible', 'off');
 line = plot(1:5); ax = gca(); before = ax.View;
-request.axesHandle = __web_graphics_handle__(line, 'number');
-__web_figure_deferred_action__(handle, jsonencode(request));
+request.axesHandle = nelson.graphics.internal.webGraphicsHandle(line, 'number');
+nelson.graphics.internal.webFigureDeferredAction(handle, jsonencode(request));
 asserts.isequal(ax.View, before);
 other = figure('Visible', 'off');
 plot(1:5);
-request.axesHandle = __web_graphics_handle__(gca(), 'number');
-__web_figure_deferred_action__(handle, jsonencode(request));
+request.axesHandle = nelson.graphics.internal.webGraphicsHandle(gca(), 'number');
+nelson.graphics.internal.webFigureDeferredAction(handle, jsonencode(request));
 asserts.isequal(ax.View, before);
 close(other);
-handle = __web_graphics_handle__(f, 'number');
-request.axesHandle = __web_graphics_handle__(ax, 'number');
-__web_figure_deferred_action__(handle, jsonencode(request));
+handle = nelson.graphics.internal.webGraphicsHandle(f, 'number');
+request.axesHandle = nelson.graphics.internal.webGraphicsHandle(ax, 'number');
+nelson.graphics.internal.webFigureDeferredAction(handle, jsonencode(request));
 asserts.isequal(ax.View, [10 20]);
 request = struct('action', 'zoom', 'axesHandle', request.axesHandle, 'factor', 0);
 failed = false;
 try
-  __web_figure_deferred_action__(handle, jsonencode(request));
+  nelson.graphics.internal.webFigureDeferredAction(handle, jsonencode(request));
 catch
   failed = true;
 end

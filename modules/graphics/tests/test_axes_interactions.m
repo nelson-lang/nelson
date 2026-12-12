@@ -197,13 +197,13 @@ function checkSnapToDataVertex()
   ax = axes('Parent', f, 'Position', [0.1 40 / 300 0.8 200 / 300]);
   set(ax, 'XLim', [0 10], 'YLim', [0 100]);
   line(ax, [0 10], [0 100]);
-  point = jsondecode(__web_figure_pick__(f, 136, 100));
+  point = jsondecode(nelson.graphics.internal.webFigurePick(f, 136, 100));
   assert_isequal(point.position(:)', [0 0 0]);
   ax.Interactions = dataTipInteraction('SnapToDataVertex', 'off');
-  point = jsondecode(__web_figure_pick__(f, 136, 100));
+  point = jsondecode(nelson.graphics.internal.webFigurePick(f, 136, 100));
   assert_isapprox(point.position(:)', [3 30 0], 1e-9);
   ax.Interactions = dataTipInteraction;
-  point = jsondecode(__web_figure_pick__(f, 136, 100));
+  point = jsondecode(nelson.graphics.internal.webFigurePick(f, 136, 100));
   assert_isequal(point.position(:)', [0 0 0]);
   close(f);
 end
@@ -256,19 +256,20 @@ function checkRulerPan()
 end
 %=============================================================================
 function act(f, ax, request)
-  request.axesHandle = __web_graphics_handle__(ax, 'number');
-  __web_figure_action__(__web_graphics_handle__(f, 'number'), jsonencode(request));
+  request.axesHandle = nelson.graphics.internal.webGraphicsHandle(ax, 'number');
+  nelson.graphics.internal.webFigureAction(nelson.graphics.internal.webGraphicsHandle(f, 'number'), ...
+    jsonencode(request));
 end
 %=============================================================================
 function entry = axesEntry(f, ax)
-  frame = jsondecode(__web_display_list__(f));
+  frame = jsondecode(nelson.graphics.internal.webDisplayList(f));
   entry = [];
   axesList = frame.rotatableAxes;
   if ~iscell(axesList)
     axesList = num2cell(axesList);
   end
   for k = 1:numel(axesList)
-    if axesList{k}.handle == __web_graphics_handle__(ax, 'number')
+    if axesList{k}.handle == nelson.graphics.internal.webGraphicsHandle(ax, 'number')
       entry = axesList{k};
     end
   end

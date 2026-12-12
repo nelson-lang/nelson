@@ -53,7 +53,7 @@ assert_isequal(fixedPivot.body, 0);
 assert_isequal(fixedPivot.body2, -1);
 assert_isequal([fixedPivot.px fixedPivot.py], [0 0]);
 
-result = jsondecode(__nflow_simulate__(fileread(modelPath)));
+result = jsondecode(nelson.nflow.internal.simulate(fileread(modelPath)));
 assert_isequal(result.status, 'done');
 scopes = result.scopes;
 if ~iscell(scopes)

@@ -14,7 +14,7 @@
 % input at each sample (no one-sample latch), and the generated step mirrors it.
 % Verified top level in generated C.
 [dd, ~] = nflow_scoping_derivative_diagrams();
-if __nflow_codegen_toolchain__('C')
+if nelson.nflow.internal.codegenToolchain('C')
   nflow_codegen_check_numeric(dd, 'nfsd_num_c', 'C', {'yd'}, {'nfsd_y'}, 5e-6, 1e-9);
 end
 %=============================================================================

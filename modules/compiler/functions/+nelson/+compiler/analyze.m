@@ -10,7 +10,7 @@
 function plan = analyze(options)
   narginchk(1, 1);
   nargoutchk(0, 1);
-  args = __nelsonc_option_arguments__(options);
+  args = nelson.compiler.internal.optionArguments(options);
   args{end + 1} = '--explain-link';
-  plan = __nelsonc_command__(args, pwd(), nargout() == 0);
+  plan = nelson.compiler.internal.command(args, pwd(), nargout() == 0);
 end

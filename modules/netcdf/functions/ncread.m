@@ -8,7 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function varargout = ncread(varargin)
-  [varargout{1:nargout}] = __netcdf__('ncread', varargin{:});
+  [varargout{1:nargout}] = nelson.io.internal.netcdf('ncread', varargin{:});
 end
 %=============================================================================
 

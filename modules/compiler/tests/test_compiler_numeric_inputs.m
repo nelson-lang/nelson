@@ -100,8 +100,8 @@ end
 
 function check_manifest(result, work, suffix)
   extracted = fullfile(work, 'extracted');
-  __application_archive__('directory', extracted);
-  __application_archive__('extract', result.Files{1}, extracted);
+  nelson.io.internal.applicationArchive('directory', extracted);
+  nelson.io.internal.applicationArchive('extract', result.Files{1}, extracted);
   original = jsondecode(fileread(fullfile(extracted, 'application.json')));
   stub = fullfile(modulepath('nelson', 'bin'), ['nelson-app', suffix]);
   for k = 1:6
@@ -117,8 +117,8 @@ function check_manifest(result, work, suffix)
     filewrite(fullfile(extracted, 'application.json'), jsonencode(manifest));
     archive = fullfile(work, ['malformed', int2str(k), '.zip']);
     app = fullfile(work, ['malformed', int2str(k), suffix]);
-    __nelsonc_archive__('pack', archive, {'application.json', 'roots'}, [extracted, '/']);
-    __nelsonc_archive__('create-installed', stub, archive, app, false, manifest.engineFingerprint);
+    nelson.compiler.internal.archive('pack', archive, {'application.json', 'roots'}, [extracted, '/']);
+    nelson.compiler.internal.archive('create-installed', stub, archive, app, false, manifest.engineFingerprint);
     [status, output] = system(['"', app, '" 3.25 2>&1'], 60);
     asserts.isequal(status, 1, output);
     asserts.isfalse(contains(output, '_INPUTS_OK'), output);

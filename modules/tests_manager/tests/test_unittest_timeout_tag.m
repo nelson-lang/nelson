@@ -20,7 +20,7 @@ cleanupBad = onCleanup(@() run_removeFile(badFile)); %#ok<NLS0004>
 cleanupDup = onCleanup(@() run_removeFile(dupFile)); %#ok<NLS0004>
 %=============================================================================
 filewrite(okFile, {'% <--TIMEOUT 300-->'; 'asserts.istrue(true);'});
-tags = __nelson_unittest_parsetags__(okFile); %#ok<NLS0004>
+tags = nelson.unittest.internal.parsetags(okFile); %#ok<NLS0004>
 asserts.isequal(tags.timeout, 300);
 asserts.isequal(tags.weight, 1);
 %=============================================================================
@@ -32,7 +32,7 @@ asserts.isequal(suite.cases(1).timeout, 300);
 filewrite(badFile, {'% <--TIMEOUT abc-->'; 'asserts.istrue(true);'});
 message = '';
 try
-  __nelson_unittest_parsetags__(badFile); %#ok<NLS0004>
+  nelson.unittest.internal.parsetags(badFile); %#ok<NLS0004>
 catch exception
   message = exception.message;
 end
@@ -43,7 +43,7 @@ filewrite(dupFile, {'% <--TIMEOUT 100-->'; '% <--TIMEOUT 200-->'; ...
   'asserts.istrue(true);'});
 message = '';
 try
-  __nelson_unittest_parsetags__(dupFile); %#ok<NLS0004>
+  nelson.unittest.internal.parsetags(dupFile); %#ok<NLS0004>
 catch exception
   message = exception.message;
 end

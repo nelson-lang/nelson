@@ -30,7 +30,7 @@ d.connections = {struct('from', 'ra', 'to', 'ca', 'fromIndex', 0, 'toIndex', 0),
   struct('from', 'm', 'to', 'mag', 'fromIndex', 0, 'toIndex', 0), ...
   struct('from', 'mag', 'to', 's', 'fromIndex', 0, 'toIndex', 0)};
 d.sampleTime = 0.01; d.duration = 0.05; d.variables = struct();
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done');
 % (1+3i)*(5+6i) = 5+6i+15i-18 = -13+21i ; (2+4i)*(7+8i) = 14+16i+28i-32 = -18+44i
 assert_isequal(nflow_test_sig(r, 'm'), [-13 -18]);
@@ -57,7 +57,7 @@ d2.connections = {struct('from', 'mm', 'to', 'mk', 'fromIndex', 0, 'toIndex', 0)
   struct('from', 'sp', 'to', 'd1', 'fromIndex', 0, 'toIndex', 0), ...
   struct('from', 'sp', 'to', 'd2', 'fromIndex', 1, 'toIndex', 0)};
 d2.sampleTime = 0.01; d2.duration = 0.05; d2.variables = struct();
-r2 = jsondecode(__nflow_simulate__(jsonencode(d2)));
+r2 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d2)));
 assert_isequal(r2.status, 'done');
 % conj flips the angle: magnitude 2 (port 1), angle -pi/3 (port 2).
 sp2 = r2.signals.sp;
@@ -78,7 +78,7 @@ d3.connections = {struct('from', 'rr', 'to', 'ck', 'fromIndex', 0, 'toIndex', 0)
   struct('from', 'sp', 'to', 'd1', 'fromIndex', 0, 'toIndex', 0), ...
   struct('from', 'sp', 'to', 'd2', 'fromIndex', 1, 'toIndex', 0)};
 d3.sampleTime = 0.01; d3.duration = 0.05; d3.variables = struct();
-r3 = jsondecode(__nflow_simulate__(jsonencode(d3)));
+r3 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d3)));
 assert_isequal(r3.status, 'done');
 sp = r3.signals.sp;
 if iscell(sp)
@@ -99,7 +99,7 @@ d4.connections = {struct('from', 'rr', 'to', 'ck', 'fromIndex', 0, 'toIndex', 0)
   struct('from', 'ck', 'to', 'u', 'fromIndex', 0, 'toIndex', 0), ...
   struct('from', 'u', 'to', 's', 'fromIndex', 0, 'toIndex', 0)};
 d4.sampleTime = 0.01; d4.duration = 0.05; d4.variables = struct();
-r4 = jsondecode(__nflow_simulate__(jsonencode(d4)));
+r4 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d4)));
 assert_isequal(r4.status, 'error');
 assert_istrue(~isempty(strfind(r4.reason, 'complex')));
 %=============================================================================

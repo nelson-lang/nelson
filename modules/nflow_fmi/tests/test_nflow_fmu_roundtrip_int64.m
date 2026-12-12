@@ -8,7 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 % <--WEIGHT 4-->
-skip_testsuite(~__nflow_fmi_available__(), 'nflow_fmi runtime not available');
+skip_testsuite(~nelson.nflow.internal.fmiAvailable(), 'nflow_fmi runtime not available');
 
 % Int64 boundary signal: constant(5) -> convert(int64) -> external output.
 % The FMU exposes an Int64 variable; the round-trip reads it via fmi3GetInt64.
@@ -43,7 +43,7 @@ if hasBinaryI
       'params', struct('VariableName', 'rt_yi', 'SaveFormat', 'Array', 'Decimation', 1, 'MaxDataPoints', 'inf'))};
   d3.connections = {struct('from', 'f1', 'to', 'tw', 'fromIndex', 0, 'toIndex', 0)};
   d3.sampleTime = 0.1; d3.duration = 0.5; d3.variables = struct();
-  ri = jsondecode(__nflow_simulate__(jsonencode(d3)));
+  ri = jsondecode(nelson.nflow.internal.simulate(jsonencode(d3)));
   assert_isequal(ri.status, 'done');
   yi = evalin('base', 'rt_yi'); yi = yi(:);
   assert_istrue(max(abs(yi - 5.0)) < 1e-9);

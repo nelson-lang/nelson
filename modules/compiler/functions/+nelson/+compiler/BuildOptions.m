@@ -32,7 +32,7 @@ classdef BuildOptions
       obj.AppFile = entry;
       [~, name] = fileparts(obj.AppFile);
       obj.ExecutableName = name;
-      pairs = __nelsonc_option_pairs__(properties(obj), varargin, true);
+      pairs = nelson.compiler.internal.optionPairs(properties(obj), varargin, true);
       for k = 1:2:numel(pairs)
         obj.(pairs{k}) = pairs{k + 1};
       end
@@ -42,52 +42,52 @@ classdef BuildOptions
     end
 
     function obj = set.AppFile(obj, value)
-      obj.AppFile = __nelsonc_option_value__('AppFile', value);
+      obj.AppFile = nelson.compiler.internal.optionValue('AppFile', value);
     end
     function obj = set.ExecutableName(obj, value)
-      obj.ExecutableName = __nelsonc_option_value__('ExecutableName', value);
+      obj.ExecutableName = nelson.compiler.internal.optionValue('ExecutableName', value);
     end
     function obj = set.ExecutableIcon(obj, value)
-      obj.ExecutableIcon = __nelsonc_option_value__('ExecutableIcon', value);
+      obj.ExecutableIcon = nelson.compiler.internal.optionValue('ExecutableIcon', value);
     end
     function obj = set.ExecutableVersion(obj, value)
-      obj.ExecutableVersion = __nelsonc_option_value__('ExecutableVersion', value);
+      obj.ExecutableVersion = nelson.compiler.internal.optionValue('ExecutableVersion', value);
     end
     function obj = set.OutputDir(obj, value)
-      obj.OutputDir = __nelsonc_option_value__('OutputDir', value);
+      obj.OutputDir = nelson.compiler.internal.optionValue('OutputDir', value);
     end
     function obj = set.AdditionalFiles(obj, value)
-      obj.AdditionalFiles = __nelsonc_option_value__('AdditionalFiles', value);
+      obj.AdditionalFiles = nelson.compiler.internal.optionValue('AdditionalFiles', value);
     end
     function obj = set.AutoDetectDataFiles(obj, value)
-      obj.AutoDetectDataFiles = __nelsonc_option_value__('AutoDetectDataFiles', value);
+      obj.AutoDetectDataFiles = nelson.compiler.internal.optionValue('AutoDetectDataFiles', value);
     end
     function obj = set.CustomHelpTextFile(obj, value)
-      obj.CustomHelpTextFile = __nelsonc_option_value__('CustomHelpTextFile', value);
+      obj.CustomHelpTextFile = nelson.compiler.internal.optionValue('CustomHelpTextFile', value);
     end
     function obj = set.EmbedArchive(obj, value)
-      obj.EmbedArchive = __nelsonc_option_value__('EmbedArchive', value);
+      obj.EmbedArchive = nelson.compiler.internal.optionValue('EmbedArchive', value);
     end
     function obj = set.Mode(obj, value)
-      obj.Mode = __nelsonc_option_value__('Mode', value);
+      obj.Mode = nelson.compiler.internal.optionValue('Mode', value);
     end
     function obj = set.NoConsole(obj, value)
-      obj.NoConsole = __nelsonc_option_value__('NoConsole', value);
+      obj.NoConsole = nelson.compiler.internal.optionValue('NoConsole', value);
     end
     function obj = set.RuntimeMode(obj, value)
-      obj.RuntimeMode = __nelsonc_option_value__('RuntimeMode', value);
+      obj.RuntimeMode = nelson.compiler.internal.optionValue('RuntimeMode', value);
     end
     function obj = set.RuntimeLogFile(obj, value)
-      obj.RuntimeLogFile = __nelsonc_option_value__('RuntimeLogFile', value);
+      obj.RuntimeLogFile = nelson.compiler.internal.optionValue('RuntimeLogFile', value);
     end
     function obj = set.Verbose(obj, value)
-      obj.Verbose = __nelsonc_option_value__('Verbose', value);
+      obj.Verbose = nelson.compiler.internal.optionValue('Verbose', value);
     end
     function obj = set.TreatInputsAsNumeric(obj, value)
-      obj.TreatInputsAsNumeric = __nelsonc_option_value__('TreatInputsAsNumeric', value);
+      obj.TreatInputsAsNumeric = nelson.compiler.internal.optionValue('TreatInputsAsNumeric', value);
     end
     function obj = set.SupportPackages(obj, value)
-      obj.SupportPackages = __nelsonc_option_value__('SupportPackages', value);
+      obj.SupportPackages = nelson.compiler.internal.optionValue('SupportPackages', value);
     end
     function result = struct(obj)
       if ~isscalar(obj)

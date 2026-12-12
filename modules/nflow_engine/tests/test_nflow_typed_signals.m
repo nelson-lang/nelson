@@ -17,14 +17,14 @@ d.blocks = {struct('id', 'c', 'type', 'Constant', 'inputs', 0, 'outputs', 1, 'pa
 d.connections = {struct('from', 'c', 'to', 'g', 'fromIndex', 0, 'toIndex', 0), ...
   struct('from', 'g', 'to', 'dp', 'fromIndex', 0, 'toIndex', 0)};
 d.sampleTime = 0.01; d.duration = 0.05; d.variables = struct();
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done');
 assert_isequal(nflow_test_sig(r, 'g'), 127);
 assert_isequal(nflow_test_typ(r, 'g'), 'int8');
 %=============================================================================
 % wrap mode: same, gain declares SaturateOnOverflow=false -> 200 wraps to -56
 d.blocks{2}.params.SaturateOnOverflow = false;
-r2 = jsondecode(__nflow_simulate__(jsonencode(d)));
+r2 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r2.status, 'done');
 assert_isequal(nflow_test_sig(r2, 'g'), -56);
 %=============================================================================
@@ -38,7 +38,7 @@ d3.connections = {struct('from', 'c', 'to', 'cmp', 'fromIndex', 0, 'toIndex', 0)
   struct('from', 'cmp', 'to', 'n', 'fromIndex', 0, 'toIndex', 0), ...
   struct('from', 'n', 'to', 's', 'fromIndex', 0, 'toIndex', 0)};
 d3.sampleTime = 0.01; d3.duration = 0.05; d3.variables = struct();
-r3 = jsondecode(__nflow_simulate__(jsonencode(d3)));
+r3 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d3)));
 assert_isequal(r3.status, 'done');
 assert_isequal(nflow_test_sig(r3, 'n'), [0 1 0]);
 assert_isequal(nflow_test_typ(r3, 'cmp'), 'boolean');
@@ -53,7 +53,7 @@ d4.connections = {struct('from', 'a', 'to', 'sm', 'fromIndex', 0, 'toIndex', 0),
   struct('from', 'b', 'to', 'sm', 'fromIndex', 0, 'toIndex', 1), ...
   struct('from', 'sm', 'to', 'dp', 'fromIndex', 0, 'toIndex', 0)};
 d4.sampleTime = 0.01; d4.duration = 0.05; d4.variables = struct();
-r4 = jsondecode(__nflow_simulate__(jsonencode(d4)));
+r4 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d4)));
 assert_isequal(r4.status, 'error');
 assert_istrue(~isempty(strfind(r4.reason, 'type mismatch')));
 %=============================================================================
@@ -65,7 +65,7 @@ d5.connections = {struct('from', 'a', 'to', 'cv', 'fromIndex', 0, 'toIndex', 0),
   struct('from', 'cv', 'to', 'sm', 'fromIndex', 0, 'toIndex', 0), ...
   struct('from', 'b', 'to', 'sm', 'fromIndex', 0, 'toIndex', 1), ...
   struct('from', 'sm', 'to', 'dp', 'fromIndex', 0, 'toIndex', 0)};
-r5 = jsondecode(__nflow_simulate__(jsonencode(d5)));
+r5 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d5)));
 assert_isequal(r5.status, 'done');
 assert_isequal(nflow_test_sig(r5, 'sm'), 7);
 %=============================================================================
@@ -77,7 +77,7 @@ d6.blocks = {struct('id', 'c', 'type', 'Constant', 'inputs', 0, 'outputs', 1, 'p
 d6.connections = {struct('from', 'c', 'to', 'cv', 'fromIndex', 0, 'toIndex', 0), ...
   struct('from', 'cv', 'to', 'dp', 'fromIndex', 0, 'toIndex', 0)};
 d6.sampleTime = 0.01; d6.duration = 0.05; d6.variables = struct();
-r6 = jsondecode(__nflow_simulate__(jsonencode(d6)));
+r6 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d6)));
 assert_isequal(r6.status, 'done');
 assert_isequal(nflow_test_sig(r6, 'cv'), 3);
 %=============================================================================
@@ -89,7 +89,7 @@ d7.blocks = {struct('id', 'c', 'type', 'Constant', 'inputs', 0, 'outputs', 1, 'p
 d7.connections = {struct('from', 'c', 'to', 'i', 'fromIndex', 0, 'toIndex', 0), ...
   struct('from', 'i', 'to', 's', 'fromIndex', 0, 'toIndex', 0)};
 d7.sampleTime = 0.01; d7.duration = 0.05; d7.variables = struct();
-r7 = jsondecode(__nflow_simulate__(jsonencode(d7)));
+r7 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d7)));
 assert_isequal(r7.status, 'error');
 assert_istrue(~isempty(strfind(r7.reason, 'requires real double')));
 %=============================================================================

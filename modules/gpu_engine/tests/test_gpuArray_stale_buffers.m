@@ -166,11 +166,11 @@ cases = {
 %=============================================================================
 for mode = {'poison', 'no pool'}
   if strcmp(mode{1}, 'poison')
-    previousPoison = __gpuDebug__('poison', true);
-    previousPool = __gpuDebug__('pool', true);
+    previousPoison = nelson.gpu.internal.debug('poison', true);
+    previousPool = nelson.gpu.internal.debug('pool', true);
   else
-    previousPoison = __gpuDebug__('poison', false);
-    previousPool = __gpuDebug__('pool', false);
+    previousPoison = nelson.gpu.internal.debug('poison', false);
+    previousPool = nelson.gpu.internal.debug('pool', false);
   end
   failures = {};
   try
@@ -198,12 +198,12 @@ for mode = {'poison', 'no pool'}
       end
     end
   catch ex
-    __gpuDebug__('poison', previousPoison);
-    __gpuDebug__('pool', previousPool);
+    nelson.gpu.internal.debug('poison', previousPoison);
+    nelson.gpu.internal.debug('pool', previousPool);
     rethrow(ex);
   end
-  __gpuDebug__('poison', previousPoison);
-  __gpuDebug__('pool', previousPool);
+  nelson.gpu.internal.debug('poison', previousPoison);
+  nelson.gpu.internal.debug('pool', previousPool);
   assert_isequal(failures, {});
 end
 %=============================================================================

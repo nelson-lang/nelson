@@ -19,7 +19,7 @@ fill([0 1 1 0], [0 0 1 1], 'r', 'LineWidth', 12);
 fill([0.5 1.5 1.5 0.5], [0.5 0.5 1.5 1.5], 'g', 'LineWidth', 1);
 plot([0 1.5], [0.75 0.75], 'k', 'LineWidth', 6);
 axis(ax, [0 1.5 0 1.5]);
-frame = jsondecode(__web_display_list__(f, false));
+frame = jsondecode(nelson.graphics.internal.webDisplayList(f, false));
 assert_isequal(numel(frame.webglMeshes), 2);
 before = [];
 for k = 1:numel(frame.primitives)

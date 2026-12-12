@@ -60,16 +60,16 @@ end
 function h = surfaceNoRhs(go, propertiesList)
   % without data, a default surface; the limits stay automatic
   if hasSurfaceProperty(propertiesList, 'ZData')
-    h = __surf__('Parent', go, propertiesList{:});
+    h = nelson.graphics.internal.surf('Parent', go, propertiesList{:});
   else
-    h = __surf__('Parent', go, 'ZData', eye(3), propertiesList{:});
+    h = nelson.graphics.internal.surf('Parent', go, 'ZData', eye(3), propertiesList{:});
   end
 end
 %=============================================================================
 function h = surfaceOneRhs(go, inputArguments, propertiesList)
   Z = inputArguments{1};
   validateZData(Z);
-  h = __surf__('Parent', go, 'ZData', Z, propertiesList{:});
+  h = nelson.graphics.internal.surf('Parent', go, 'ZData', Z, propertiesList{:});
 end
 %=============================================================================
 function h = surfaceTwoRhs(go, inputArguments, propertiesList)
@@ -78,7 +78,7 @@ function h = surfaceTwoRhs(go, inputArguments, propertiesList)
   [Z, C] = dropImaginaryParts(Z, C);
   validateZData(Z);
   validateColorData(Z, C, isTextureFaceColor(propertiesList));
-  h = __surf__('Parent', go, 'ZData', Z, 'CData', C, propertiesList{:});
+  h = nelson.graphics.internal.surf('Parent', go, 'ZData', Z, 'CData', C, propertiesList{:});
 end
 %=============================================================================
 function h = surfaceThreeRhs(go, inputArguments, propertiesList)
@@ -106,7 +106,7 @@ function h = surfaceThreeRhs(go, inputArguments, propertiesList)
   else
     error('Nelson:surface:invalidXAndY', 'X and Y must be vectors and Z must be a matrix.');
   end
-  h = __surf__('Parent', go, 'XData', X, 'YData', Y, 'ZData', Z, propertiesList{:});
+  h = nelson.graphics.internal.surf('Parent', go, 'XData', X, 'YData', Y, 'ZData', Z, propertiesList{:});
 end
 %=============================================================================
 function h = surfaceFourRhs(go, inputArguments, propertiesList)
@@ -141,7 +141,7 @@ function h = surfaceFourRhs(go, inputArguments, propertiesList)
   else
     error('Nelson:surface:invalidXAndY', 'X and Y must be vectors and Z must be a matrix.');
   end
-  h = __surf__('Parent', go, 'XData', X, 'YData', Y, 'ZData', Z, 'CData', C, propertiesList{:});
+  h = nelson.graphics.internal.surf('Parent', go, 'XData', X, 'YData', Y, 'ZData', Z, 'CData', C, propertiesList{:});
 end
 %=============================================================================
 function validateZData(Z)

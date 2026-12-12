@@ -17,6 +17,6 @@ function reportModeHooks(obj, mode)
   hooked = ~isempty(obj.ButtonDownFilter) || ~isempty(obj.ActionPreCallback) || ...
     ~isempty(obj.ActionPostCallback);
   states = {'off', 'on'};
-  __interaction_mode__(obj.FigureHandle, [mode 'Hooks'], states{1 + hooked});
+  nelson.graphics.internal.interactionMode(obj.FigureHandle, [mode 'Hooks'], states{1 + hooked});
 end
 %=============================================================================

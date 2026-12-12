@@ -9,6 +9,6 @@
 %=============================================================================
 function tf = eq(A, B)
   [a, b] = categorical.reconcile(A, B, false);
-  tf = __categorical_codes_compare__(a, b, 'eq');
+  tf = nelson.categorical.internal.codesCompare(a, b, 'eq');
 end
 %=============================================================================

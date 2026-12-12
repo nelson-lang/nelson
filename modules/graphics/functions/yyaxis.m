@@ -11,6 +11,6 @@ function yyaxis(varargin)
   narginchk(1, 2);
   nargoutchk(0, 0);
   inputArguments = convertStringToCharArgs(varargin);
-  __yyaxis__(inputArguments{:});
+  nelson.graphics.internal.yyaxis(inputArguments{:});
 end
 %=============================================================================

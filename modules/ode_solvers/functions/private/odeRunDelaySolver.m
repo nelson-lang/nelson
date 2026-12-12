@@ -120,7 +120,7 @@ function sol = odeDelayRunChunkSolver(solver, odefun, tspan, y0, yp0, options)
     if ~odeSundialsAvailable()
       error('Nelson:ode_solvers:sundialsBackendNotAvailable', 'SUNDIALS backend is not available.');
     end
-    sol = __ode_sundials_run__(problem);
+    sol = nelson.ode.internal.sundialsRun(problem);
     sol = odeDelayApplySundialsOutputFcn(problem, sol);
     return
   end

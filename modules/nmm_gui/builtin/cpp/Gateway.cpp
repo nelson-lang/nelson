@@ -17,10 +17,14 @@ const std::wstring gatewayName = L"nmm_gui";
 static const nlsGateway gateway[] = {
     { "nmm_gui", (ptrBuiltin)Nelson::NmmGuiGateway::nmm_guiBuiltin, 0, 3,
         CPP_BUILTIN_WITH_EVALUATOR },
-    { "__nmm_gui_notify__", (ptrBuiltin)Nelson::NmmGuiGateway::nmm_gui_notifyBuiltin, 0, 2 },
-    { "__nmm_gui_i18n__", (ptrBuiltin)Nelson::NmmGuiGateway::nmm_gui_i18nBuiltin, 1, 1 },
-    { "__nmm_gui_updates__", (ptrBuiltin)Nelson::NmmGuiGateway::nmm_gui_updatesBuiltin, 1, 1 },
-    { "__nmm_gui_prefs__", (ptrBuiltin)Nelson::NmmGuiGateway::nmm_gui_prefsBuiltin, 1, 1 },
+    { "nelson.modules.internal.notify", (ptrBuiltin)Nelson::NmmGuiGateway::nmm_gui_notifyBuiltin, 0,
+        2 },
+    { "nelson.modules.internal.i18n", (ptrBuiltin)Nelson::NmmGuiGateway::nmm_gui_i18nBuiltin, 1,
+        1 },
+    { "nelson.modules.internal.updates", (ptrBuiltin)Nelson::NmmGuiGateway::nmm_gui_updatesBuiltin,
+        1, 1 },
+    { "nelson.modules.internal.prefs", (ptrBuiltin)Nelson::NmmGuiGateway::nmm_gui_prefsBuiltin, 1,
+        1 },
 };
 //=============================================================================
 static bool

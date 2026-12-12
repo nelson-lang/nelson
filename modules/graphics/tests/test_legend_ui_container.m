@@ -47,7 +47,7 @@ ITEM_HIT_EVENTS = {};
 lg.ItemHitFcn = @(src, evt) record_item_hit(evt);
 clickX = 50 + lgPixels(1) + lgPixels(3) * 0.75;
 clickY = 50 + lgPixels(2) + lgPixels(4) * 0.5;
-__figure_mouse_event__(f, 'press', [clickX, clickY], 'web');
+nelson.graphics.internal.figureMouseEvent(f, 'press', [clickX, clickY], 'web');
 drawnow();
 pause(0.2);
 assert_isequal(numel(ITEM_HIT_EVENTS), 1);

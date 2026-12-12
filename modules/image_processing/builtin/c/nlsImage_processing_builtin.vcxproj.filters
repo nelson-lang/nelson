@@ -13,28 +13,28 @@
     <ClCompile Include="..\cpp\imresizeBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__activecontour_kernel__Builtin.cpp">
+    <ClCompile Include="..\cpp\activecontour_kernelBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__bwmorph_kernel__Builtin.cpp">
+    <ClCompile Include="..\cpp\bwmorph_kernelBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__imgaussfilt3_kernel__Builtin.cpp">
+    <ClCompile Include="..\cpp\imgaussfilt3_kernelBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__imresize3_kernel__Builtin.cpp">
+    <ClCompile Include="..\cpp\imresize3_kernelBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__imwarp_kernel__Builtin.cpp">
+    <ClCompile Include="..\cpp\imwarp_kernelBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__imwarp3d_kernel__Builtin.cpp">
+    <ClCompile Include="..\cpp\imwarp3d_kernelBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__ip_regional_minima_2d__Builtin.cpp">
+    <ClCompile Include="..\cpp\ip_regional_minima_2dBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__watershed_kernel__Builtin.cpp">
+    <ClCompile Include="..\cpp\watershed_kernelBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\cpp\bwconncompBuiltin.cpp">
@@ -69,28 +69,28 @@
     <ClInclude Include="..\include\nlsImage_processing_builtin_exports.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__activecontour_kernel__Builtin.hpp">
+    <ClInclude Include="..\include\activecontour_kernelBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__bwmorph_kernel__Builtin.hpp">
+    <ClInclude Include="..\include\bwmorph_kernelBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__imgaussfilt3_kernel__Builtin.hpp">
+    <ClInclude Include="..\include\imgaussfilt3_kernelBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__imresize3_kernel__Builtin.hpp">
+    <ClInclude Include="..\include\imresize3_kernelBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__imwarp_kernel__Builtin.hpp">
+    <ClInclude Include="..\include\imwarp_kernelBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__imwarp3d_kernel__Builtin.hpp">
+    <ClInclude Include="..\include\imwarp3d_kernelBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__ip_regional_minima_2d__Builtin.hpp">
+    <ClInclude Include="..\include\ip_regional_minima_2dBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__watershed_kernel__Builtin.hpp">
+    <ClInclude Include="..\include\watershed_kernelBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\include\bwconncompBuiltin.hpp">

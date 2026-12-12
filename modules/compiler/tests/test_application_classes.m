@@ -17,7 +17,7 @@ asserts.isequal(class_entry(), 20);
 asserts.isequal(legacy_entry(), 21);
 clear pathCleanup;
 entry = fullfile(fixtures, 'class_entry.m');
-plan = jsondecode(__nelsonc_plan__('link', entry));
+plan = jsondecode(nelson.compiler.internal.plan('link', entry));
 asserts.istrue(plan.complete);
 asserts.isfalse(plan.dynamicFallback);
 asserts.isequal(numel(plan.files), 8);
@@ -31,7 +31,7 @@ representations = string({plan.files.representation});
 asserts.isequal(sum(representations == "source"), 3);
 asserts.isequal(sum(representations == "bytecode"), 5);
 
-legacy = jsondecode(__nelsonc_plan__('link', fullfile(fixtures, 'legacy_entry.m')));
+legacy = jsondecode(nelson.compiler.internal.plan('link', fullfile(fixtures, 'legacy_entry.m')));
 asserts.istrue(legacy.complete);
 asserts.isfalse(legacy.dynamicFallback);
 asserts.isequal(numel(legacy.files), 4);
@@ -68,7 +68,7 @@ for name = {'nc_analysis_leaf', 'nc_analysis_default', 'nc_analysis_limit', 'nc_
     'end'});
 end
 write_lines(fullfile(directory, 'unreachable.m'), {'This is deliberately invalid source.'});
-analysis = jsondecode(__nelsonc_plan__('link', fullfile(directory, 'class_analysis_entry.m')));
+analysis = jsondecode(nelson.compiler.internal.plan('link', fullfile(directory, 'class_analysis_entry.m')));
 asserts.istrue(analysis.complete);
 asserts.isfalse(analysis.dynamicFallback);
 asserts.isequal(numel(analysis.files), 7);
@@ -80,7 +80,7 @@ write_lines(fullfile(directory, 'nc_analysis_leaf.m'), {
   'value = nc_class_missing_dependency(input);'
   'end'
   });
-missing = jsondecode(__nelsonc_plan__('link', fullfile(directory, 'class_analysis_entry.m')));
+missing = jsondecode(nelson.compiler.internal.plan('link', fullfile(directory, 'class_analysis_entry.m')));
 asserts.isfalse(missing.complete);
 asserts.istrue(contains(jsonencode(missing.diagnostics), 'nc_class_missing_dependency'));
 
@@ -92,7 +92,8 @@ write_lines(fullfile(directory, '@NcMissingMethod', 'NcMissingMethod.m'), {
   'end'
   'end'
   });
-missingMethod = jsondecode(__nelsonc_plan__('link', fullfile(directory, '@NcMissingMethod', 'NcMissingMethod.m')));
+missingMethod = jsondecode(nelson.compiler.internal.plan('link', fullfile(directory, '@NcMissingMethod', ...
+  'NcMissingMethod.m')));
 asserts.isfalse(missingMethod.complete);
 asserts.istrue(contains(jsonencode(missingMethod.diagnostics), 'absentMethod'));
 write_lines(fullfile(directory, 'NcAbstractMethod.m'), {
@@ -102,7 +103,7 @@ write_lines(fullfile(directory, 'NcAbstractMethod.m'), {
   'end'
   'end'
   });
-abstractMethod = jsondecode(__nelsonc_plan__('link', fullfile(directory, 'NcAbstractMethod.m')));
+abstractMethod = jsondecode(nelson.compiler.internal.plan('link', fullfile(directory, 'NcAbstractMethod.m')));
 asserts.istrue(abstractMethod.complete);
 asserts.isequal(numel(abstractMethod.files), 1);
 
@@ -116,7 +117,7 @@ write_lines(fullfile(directory, '@NcOperatorMethods', 'plus.m'), {
   'result = nc_missing_operator_dependency(value);'
   'end'
   });
-operatorMethods = jsondecode(__nelsonc_plan__('link', fullfile(directory, '@NcOperatorMethods', ...
+operatorMethods = jsondecode(nelson.compiler.internal.plan('link', fullfile(directory, '@NcOperatorMethods', ...
   'NcOperatorMethods.m')));
 asserts.isfalse(operatorMethods.complete);
 asserts.istrue(contains(jsonencode(operatorMethods.diagnostics), 'nc_missing_operator_dependency'));

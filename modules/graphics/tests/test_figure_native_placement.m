@@ -55,7 +55,7 @@ function assert_native_near(f, expected)
   native = [];
   for k = 1:40
     drawnow();
-    native = __figure_native_geometry__(f);
+    native = nelson.graphics.internal.figureNativeGeometry(f);
     if ~isempty(native) && all(abs(native - expected) <= tolerance)
       break
     end

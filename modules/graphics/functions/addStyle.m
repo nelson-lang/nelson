@@ -34,7 +34,7 @@ function addStyle(t, s, target, targetIndex)
   else
     styles(end + 1, 1) = s;
   end
-  __uitable_style_configurations__(t, uitableStyleTable(targets, indices, styles));
+  nelson.graphics.internal.uitableStyleConfigurations(t, uitableStyleTable(targets, indices, styles));
 end
 %=============================================================================
 function [target, targetIndex] = checkStyleTarget(target, targetIndex)

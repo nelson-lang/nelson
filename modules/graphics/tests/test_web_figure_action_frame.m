@@ -13,10 +13,10 @@
 % that draws a picture itself needs nothing it received before.
 f = figure('Visible', 'off');
 surf(peaks(12));
-handle = __web_graphics_handle__(f, 'number');
+handle = nelson.graphics.internal.webGraphicsHandle(f, 'number');
 % A first frame makes the engine believe the page holds the geometry.
-__web_display_list__(f, false);
-reply = jsondecode(__web_figure_action__(handle, '{"action":"frame"}'));
+nelson.graphics.internal.webDisplayList(f, false);
+reply = jsondecode(nelson.graphics.internal.webFigureAction(handle, '{"action":"frame"}'));
 assert_istrue(isfield(reply, 'displayList'));
 frame = reply.displayList;
 assert_istrue(numel(frame.primitives) > 0);
@@ -27,7 +27,8 @@ close(f);
 %=============================================================================
 % A figure without axes has a frame too.
 f = figure('Visible', 'off');
-reply = jsondecode(__web_figure_action__(__web_graphics_handle__(f, 'number'), '{"action":"frame"}'));
+reply = jsondecode(nelson.graphics.internal.webFigureAction(nelson.graphics.internal.webGraphicsHandle(f, 'number'), ...
+  '{"action":"frame"}'));
 assert_istrue(isfield(reply, 'displayList'));
 close(f);
 %=============================================================================

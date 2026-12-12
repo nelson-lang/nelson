@@ -108,7 +108,7 @@ function varargout = sim(model, varargin)
     end
   end
 
-  resultJson = __nflow_simulate__(documentJson, jsonencode(overrides));
+  resultJson = nelson.nflow.internal.simulate(documentJson, jsonencode(overrides));
   result = jsondecode(resultJson);
   if ~isfield(result, 'status') || ~strcmp(result.status, 'done')
     reason = 'unknown error';
@@ -275,7 +275,7 @@ end
 %=============================================================================
 function documentJson = sim_snapshot(model)
   % The loaded model as JSON; its file name and dirty flag are unchanged.
-  documentJson = __nflow_model_json__(model);
+  documentJson = nelson.nflow.internal.modelJson(model);
 end
 %=============================================================================
 function variables = sim_variables(document)

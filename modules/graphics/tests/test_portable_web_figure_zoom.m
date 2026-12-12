@@ -14,7 +14,8 @@ f = figure('Visible', 'off', 'Position', [20 30 400 300]);
 ax = axes('Parent', f, 'XLim', [0 10], 'YLim', [0 20]);
 plot(ax, [0 10], [0 20]);
 drawnow();
-__web_figure_action__(__web_graphics_handle__(f, 'number'), jsonencode(struct('action', 'zoom', ...
+nelson.graphics.internal.webFigureAction(nelson.graphics.internal.webGraphicsHandle(f, 'number'), ...
+  jsonencode(struct('action', 'zoom', ...
   'factor', 2, 'focusXFrac', 0.5, 'focusYFrac', 0.5)));
 assert_isapprox(ax.XLim, [2.5 7.5], 1e-12);
 assert_isapprox(ax.YLim, [5 15], 1e-12);
@@ -26,7 +27,8 @@ ax = axes('Parent', f, 'XLim', [0 10], 'YLim', [0 20]);
 plot(ax, [0 10], [0 20]);
 drawnow();
 % Bottom-left corner: X fraction 0, screen Y fraction 1 (= data Y fraction 0).
-__web_figure_action__(__web_graphics_handle__(f, 'number'), jsonencode(struct('action', 'zoom', ...
+nelson.graphics.internal.webFigureAction(nelson.graphics.internal.webGraphicsHandle(f, 'number'), ...
+  jsonencode(struct('action', 'zoom', ...
   'factor', 2, 'focusXFrac', 0, 'focusYFrac', 1)));
 assert_isapprox(ax.XLim, [0 5], 1e-12);
 assert_isapprox(ax.YLim, [0 10], 1e-12);
@@ -40,7 +42,7 @@ drawnow();
 request = struct('action', 'zoom');
 request.regionXFrac = [0.2 0.6];
 request.regionYFrac = [0.25 0.75];
-__web_figure_action__(__web_graphics_handle__(f, 'number'), jsonencode(request));
+nelson.graphics.internal.webFigureAction(nelson.graphics.internal.webGraphicsHandle(f, 'number'), jsonencode(request));
 assert_isapprox(ax.XLim, [2 6], 1e-12);
 assert_isapprox(ax.YLim, [5 15], 1e-12);
 close(f);
@@ -55,7 +57,7 @@ drawnow();
 request = struct('action', 'zoom');
 request.regionXFrac = [0.2 0.6];
 request.regionYFrac = [0 1];
-__web_figure_action__(__web_graphics_handle__(f, 'number'), jsonencode(request));
+nelson.graphics.internal.webFigureAction(nelson.graphics.internal.webGraphicsHandle(f, 'number'), jsonencode(request));
 assert_isapprox(ax.XLim, [4 8], 1e-12);
 assert_isapprox(ax.YLim, [0 20], 1e-12);
 close(f);

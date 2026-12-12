@@ -32,13 +32,13 @@ function d = ccv_circuit(srcType, gain, rload)
 end
 %=============================================================================
 % CCV: the sense current is i = 10 / 2 = 5 A; v_out = gain i = 1 * 5 = 5 V.
-r = jsondecode(__nflow_simulate__(NFlow.internal.acausalExpand(ccv_circuit('CCV', 1, 100))));
+r = jsondecode(nelson.nflow.internal.simulate(NFlow.internal.acausalExpand(ccv_circuit('CCV', 1, 100))));
 assert_isequal(r.status, 'done');
 assert_isapprox(r.scopes(1).series(end), 5.0, 1e-3);
 %=============================================================================
 % CCC: output current gain i into R3; |v_out| = gain i R3 = 2 * 5 * 10 = 100
 % (sign follows the internal current-source convention, like ISource).
-r = jsondecode(__nflow_simulate__(NFlow.internal.acausalExpand(ccv_circuit('CCC', 2, 10))));
+r = jsondecode(nelson.nflow.internal.simulate(NFlow.internal.acausalExpand(ccv_circuit('CCC', 2, 10))));
 assert_isequal(r.status, 'done');
 assert_isapprox(abs(r.scopes(1).series(end)), 100.0, 1e-2);
 %=============================================================================

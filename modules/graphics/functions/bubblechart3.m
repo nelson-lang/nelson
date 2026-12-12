@@ -314,7 +314,7 @@ function h = createBubbleChart3Object(parent, x, y, z, sizes, colorData, chartAr
   if ~isempty(colorData)
     args = [args, {'CData', colorData}];
   end
-  h = __bubblechart__(args{:}, chartArgs{:});
+  h = nelson.graphics.internal.bubblechart(args{:}, chartArgs{:});
 end
 %=============================================================================
 function updateBubbleChart3Axes(parent, x, y, z)

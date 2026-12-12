@@ -152,7 +152,7 @@ nativeSparseBasic(const std::string& op, GpuBuiltinFunction original, Evaluator*
             out << ArrayOf::characterArray(first->underlyingType());
             return true;
         }
-        if (op == "__gpuArray_size__") {
+        if (op == "nelson.gpu.internal.size") {
             double* values = (double*)ArrayOf::allocateArrayOf(NLS_DOUBLE, 2);
             values[0] = (double)first->dimensions().rows();
             values[1] = (double)first->dimensions().columns();
@@ -175,11 +175,11 @@ nativeSparseBasic(const std::string& op, GpuBuiltinFunction original, Evaluator*
             out << argIn[0];
             return true;
         }
-        if (op == "__gpuArray_full__") {
+        if (op == "nelson.gpu.internal.full") {
             out << GpuSparseToDense(first);
             return true;
         }
-        if (op == "__gpuArray_nnz__" || op == "nzmax") {
+        if (op == "nelson.gpu.internal.nnz" || op == "nzmax") {
             out << ArrayOf::doubleScalar((double)GpuSparseCount(first));
             return true;
         }
@@ -473,7 +473,7 @@ nativeSparseMore(const std::string& op, GpuBuiltinFunction original, Evaluator* 
     GpuArrayObject* first = nargs > 0 ? AsGpuSparseArray(argIn[0]) : nullptr;
     GpuArrayObject* second = nargs > 1 ? AsGpuSparseArray(argIn[1]) : nullptr;
     // S(r1:r2, c1:c2) from subsref
-    if (op == "__gpuArray_sparse_block__" && first != nullptr && nargs == 5) {
+    if (op == "nelson.gpu.internal.sparseBlock" && first != nullptr && nargs == 5) {
         double r[4];
         for (int k = 0; k < 4; ++k) {
             if (!hostInteger(argIn[k + 1], r[k])) {

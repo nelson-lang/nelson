@@ -24,9 +24,9 @@ function benchmark_registry()
     'fprintf(''WARMED_SECONDS=%.9f\nRESULT=%.17g\n'', elapsed, y);', 'end'};
   filewrite(entry, strjoin(code, newline()));
   built = compiler.build.standaloneApplication(entry, 'OutputDir', fullfile(work, 'build'));
-  plan = __nelsonc_distribution_plan__(built);
+  plan = nelson.compiler.internal.distributionPlan(built);
   runtime = fullfile(work, 'shared');
-  __nelsonc_copy_runtime__(plan.runtime, runtime);
+  nelson.compiler.internal.copyRuntime(plan.runtime, runtime);
   rmfile(entry);
   config = fullfile(work, 'configuration');
   directory = fullfile(config, 'nelson', 'runtimes', plan.architecture); mkdir(directory);

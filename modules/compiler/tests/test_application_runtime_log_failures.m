@@ -54,7 +54,7 @@ function check_failures()
     [status, output] = system(['"', app, '"'], 60);
     asserts.isequal(status, 0, output);
     asserts.istrue(contains(fileread(log), 'ENTRY_REACHED'));
-    rejected(@() __nelsonc_executable__('set-log-file', app, 'changed.log'));
+    rejected(@() nelson.compiler.internal.executable('set-log-file', app, 'changed.log'));
     filewrite(entry, 'function log_failure(); disp(''ENTRY_REACHED''); end');
   end
   clear cleanup;

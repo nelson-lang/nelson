@@ -18,7 +18,7 @@ function varargout = histogram2(varargin)
     nextplot = ax.NextPlot;
   end
   constructorArgs = parseHistogram2Arguments(parent, args);
-  h = __histogram2__(constructorArgs{:});
+  h = nelson.graphics.internal.histogram2(constructorArgs{:});
   if ~isempty(ax)
     if strcmp(h.DisplayStyle, 'tile')
       view(ax, 2);

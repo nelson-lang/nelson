@@ -17,7 +17,7 @@ function varargout = subsref(obj, s)
     if ~(isnumeric(xq) && isreal(xq))
       error('Nelson:integralInterpolant:invalidQuery', _('Query points must be given as a single numeric array.'));
     end
-    result = __integral_interpolant__('evaluate', obj.Data, xq);
+    result = nelson.math.internal.integralInterpolant('evaluate', obj.Data, xq);
     if length(s) > 1
       result = subsref(result, s(2:end));
     end

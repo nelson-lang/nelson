@@ -26,7 +26,7 @@
 % zero trajectory and ode4 diverged (~1e3 after 1 s) on the RC + sine model.
 %=============================================================================
 function y = isl_run(dj, overrides, varName)
-  r = jsondecode(__nflow_simulate__(dj, overrides));
+  r = jsondecode(nelson.nflow.internal.simulate(dj, overrides));
   assert_istrue(strcmp(r.status, 'done'));
   y = evalin('base', varName);
   y = y(:);
@@ -145,7 +145,7 @@ assert_istrue(max(abs(yd45 - ydD)) < 1e-5);
 %    typed rejection naming the block and pointing at 'dae', never a wrong
 %    trajectory. (The gate runs before backend construction, so it holds
 %    whether or not the ode_solvers module is loaded.)
-rv = jsondecode(__nflow_simulate__(dj3, '{"solver":"variableNonstiff"}'));
+rv = jsondecode(nelson.nflow.internal.simulate(dj3, '{"solver":"variableNonstiff"}'));
 assert_istrue(strcmp(rv.status, 'error'));
 assert_istrue(~isempty(strfind(rv.reason, 'algebraic')));
 assert_istrue(~isempty(strfind(rv.reason, 'dae')));
@@ -183,14 +183,14 @@ nestJson = ['{"blocks":[', ...
   '"sampleTime":0.01,"duration":1.0,"variables":{}}'];
 yc = 1 - exp(-t / tau);
 % dae works through the subsystem (components preserved -> non-singular).
-rnD = jsondecode(__nflow_simulate__(nestJson, '{"solver":"dae"}'));
+rnD = jsondecode(nelson.nflow.internal.simulate(nestJson, '{"solver":"dae"}'));
 assert_istrue(strcmp(rnD.status, 'done'));
 ynD = evalin('base', 'nfism_nest'); ynD = ynD(:);
 assert_istrue(max(abs(ynD - yc)) < 1e-4);
 % Nested embedded implicit step is byte-identical to the flat one.
-jsondecode(__nflow_simulate__(flatJson, '{"solver":"ode4"}'));
+jsondecode(nelson.nflow.internal.simulate(flatJson, '{"solver":"ode4"}'));
 yf4 = evalin('base', 'nfism_flat'); yf4 = yf4(:);
-rn4 = jsondecode(__nflow_simulate__(nestJson, '{"solver":"ode4"}'));
+rn4 = jsondecode(nelson.nflow.internal.simulate(nestJson, '{"solver":"ode4"}'));
 assert_istrue(strcmp(rn4.status, 'done'));
 yn4 = evalin('base', 'nfism_nest'); yn4 = yn4(:);
 assert_istrue(numel(yn4) == numel(yf4));
@@ -198,7 +198,7 @@ assert_istrue(max(abs(yn4 - yf4)) < 1e-9);
 assert_istrue(max(abs(yn4 - yc)) < 3e-2); % first-order BE bound
 assert_istrue(abs(yn4(end) - yc(end)) < 5e-4); % exact steady state
 % Default fixed-step loop through the subsystem: bounded, not a zero trace.
-rn0 = jsondecode(__nflow_simulate__(nestJson, ''));
+rn0 = jsondecode(nelson.nflow.internal.simulate(nestJson, ''));
 assert_istrue(strcmp(rn0.status, 'done'));
 yn0 = evalin('base', 'nfism_nest'); yn0 = yn0(:);
 assert_istrue(max(abs(yn0)) > 0.5);

@@ -26,7 +26,7 @@ p = lg.Position;
 rowH = max(10, ceil(lg.FontSize * 1.35));
 y0 = p(2) * H + p(4) * H - 4;
 baseX = p(1) * W + 6;
-__figure_mouse_event__(f, 'press', [baseX + 3, y0 - rowH * 0.5], 'web');
+nelson.graphics.internal.figureMouseEvent(f, 'press', [baseX + 3, y0 - rowH * 0.5], 'web');
 drawnow();
 pause(0.2);
 assert_isequal(numel(CELL_CB_ARGS), 1);

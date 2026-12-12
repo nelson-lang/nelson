@@ -28,7 +28,7 @@ function y = run_switchcase(ctrl, port)
     struct('from', 'c', 'to', 'sw', 'fromIndex', 0, 'toIndex', 0), ...
     struct('from', 'sw', 'to', 'tw', 'fromIndex', port, 'toIndex', 0)};
   d.sampleTime = 0.1; d.duration = 0.2; d.variables = struct();
-  r = jsondecode(__nflow_simulate__(jsonencode(d)));
+  r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
   assert(strcmp(r.status, 'done'));
   o = evalin('base', 'sc_out');
   y = o(end);

@@ -18,7 +18,7 @@ ax = axes('Parent', f);
 % gco reports what the user clicked, so building an object does not make it
 % current: see test_currentobject_construction.
 asserts.istrue(isempty(gco()));
-l = __line__('Parent', ax, 'XData', 1:3, 'YData', 1:3);
+l = nelson.graphics.internal.line('Parent', ax, 'XData', 1:3, 'YData', 1:3);
 asserts.istrue(isempty(gco()));
 f.CurrentObject = ax;
 asserts.isequal(gco(), ax);

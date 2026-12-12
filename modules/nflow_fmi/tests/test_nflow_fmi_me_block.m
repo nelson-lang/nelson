@@ -28,7 +28,7 @@ fmublock = struct('id', 'me1', 'type', 'fmuMe', 'inputs', 0, 'outputs', 1, ...
 scope = struct('id', 'sc1', 'type', 'Scope', 'inputs', 1, 'outputs', 0, 'params', struct());
 d.blocks = {fmublock, scope};
 d.connections = {struct('from', 'me1', 'fromIndex', 0, 'to', 'sc1', 'toIndex', 0)};
-res = jsondecode(__nflow_simulate__(jsonencode(d)));
+res = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(res.status, 'error');
 %=============================================================================
 % Van der Pol as a Model Exchange block: NFlow integrates its two states with
@@ -40,7 +40,7 @@ skip_testsuite(nflow_fmi_skip_no_toolchain(), ...
 %=============================================================================
 d.duration = 20;
 d.blocks{1}.params.path = fmu;
-res = jsondecode(__nflow_simulate__(jsonencode(d)));
+res = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(res.status, 'done');
 %=============================================================================
 y = res.scopes(1).series;
@@ -82,7 +82,7 @@ if isfile(bb)
     'connections', {{...
       struct('from', 'me1', 'fromIndex', 0, 'to', 'sh', 'toIndex', 0), ...
       struct('from', 'me1', 'fromIndex', 1, 'to', 'sv', 'toIndex', 0)}});
-  resb = jsondecode(__nflow_simulate__(jsonencode(db)));
+  resb = jsondecode(nelson.nflow.internal.simulate(jsonencode(db)));
   assert_isequal(resb.status, 'done');
   h = resb.scopes(1).series;
   if iscell(h)
@@ -121,7 +121,7 @@ if isfile(ss)
     'connections', {{...
       struct('from', 'u1', 'fromIndex', 0, 'to', 'me1', 'toIndex', 0), ...
       struct('from', 'me1', 'fromIndex', 0, 'to', 'sc1', 'toIndex', 0)}});
-  r3 = jsondecode(__nflow_simulate__(jsonencode(d3)));
+  r3 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d3)));
   assert_isequal(r3.status, 'done');
   y3 = local_series(r3);
   assert_istrue(numel(y3) > 10);

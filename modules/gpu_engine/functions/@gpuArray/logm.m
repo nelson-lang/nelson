@@ -18,7 +18,7 @@ function L = logm(A)
     k = 0;
     ok = true;
     while ok && double(gather(max(sum(abs(X - I), 1)))) > 0.25 && k < 40
-      [X, ok] = __gpuArray_sqrtm__(X);
+      [X, ok] = nelson.gpu.internal.sqrtm(X);
       k = k + 1;
     end
     if ok && k < 40
@@ -40,7 +40,7 @@ function L = logm(A)
     end
   end
   if isempty(L)
-    L = __gpuArray_host__('logm', A);
+    L = nelson.gpu.internal.host('logm', A);
   end
 end
 %=============================================================================

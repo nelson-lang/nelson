@@ -13,6 +13,6 @@
 function saveFigureScene(fig, filename)
   narginchk(2, 2);
   nargoutchk(0, 0);
-  __web_figure_scene__(fig, filename);
+  nelson.graphics.internal.webFigureScene(fig, filename);
 end
 %=============================================================================

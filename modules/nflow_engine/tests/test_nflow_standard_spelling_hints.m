@@ -34,7 +34,7 @@ function d = local_model(type, params, fmt)
 end
 %=============================================================================
 function msg = local_reason(d)
-  r = jsondecode(__nflow_simulate__(jsonencode(d)));
+  r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
   msg = '';
   if isfield(r, 'reason')
     msg = r.reason;
@@ -91,7 +91,7 @@ end
 %=============================================================================
 % The spellings of the de facto standard run.
 d = local_model('Switch', struct('Criteria', 'u2 >= Threshold', 'Threshold', 0), 'nflow-3');
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done');
 evalin('base', 'clear(''ss_hint'')');
 %=============================================================================

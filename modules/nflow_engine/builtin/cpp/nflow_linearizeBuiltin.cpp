@@ -15,7 +15,7 @@
 //=============================================================================
 using namespace Nelson;
 //=============================================================================
-// __nflow_linearize__(diagramJson [, x0 [, u0]]) -> resultJson
+// nelson.nflow.internal.linearize(diagramJson [, x0 [, u0]]) -> resultJson
 // The diagram is passed as a raw JSON string. A jsondecode round trip would
 // homogenize heterogeneous / nested block struct arrays and corrupt a subsystem's
 // inner diagram. Optional operating-point vectors x0 and u0 are injected into

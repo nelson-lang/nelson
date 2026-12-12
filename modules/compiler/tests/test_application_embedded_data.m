@@ -29,7 +29,7 @@ options = ncc('options', entry, 'OutputDir', fullfile(directory, 'installed'), '
 plan = nelson.compiler.analyze(options);
 assert_data_files(plan, files);
 payload = fullfile(directory, 'payload');
-manifest = __nelsonc_stage_application__(plan, payload, false);
+manifest = nelson.compiler.internal.stageApplication(plan, payload, false);
 for k = 1:numel(files)
   original = fullfile(source, files{k});
   extracted = fullfile(payload, 'roots', '1', files{k});
@@ -79,16 +79,16 @@ function verify_detection(entry, source, names)
   lines = {'function data_entry()', ...
     'loadnh5(''native.nh5'');', 'loadmat classic.mat', 'load(''hierarchical.mat'');', 'end'};
   filewrite(entry, strjoin(lines, char(10)));
-  plan = jsondecode(__nelsonc_plan__('link', entry));
+  plan = jsondecode(nelson.compiler.internal.plan('link', entry));
   assert_data_files(plan, names);
-  disabled = jsondecode(__nelsonc_plan__('link', entry, {}, false));
+  disabled = jsondecode(nelson.compiler.internal.plan('link', entry, {}, false));
   asserts.istrue(disabled.complete);
   asserts.isfalse(any(ismember({disabled.files.relative}, names)));
   explicit = cellfun(@(name) fullfile(source, name), names, 'UniformOutput', false);
-  forced = jsondecode(__nelsonc_plan__('link', entry, explicit, false));
+  forced = jsondecode(nelson.compiler.internal.plan('link', entry, explicit, false));
   assert_data_files(forced, names);
   filewrite(entry, 'function data_entry(); loadnh5(''missing.nh5''); end');
-  missing = jsondecode(__nelsonc_plan__('link', entry));
+  missing = jsondecode(nelson.compiler.internal.plan('link', entry));
   asserts.isfalse(missing.complete);
   asserts.istrue(any(strcmp({missing.diagnostics.name}, 'missing.nh5')));
 end

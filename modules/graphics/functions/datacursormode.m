@@ -20,7 +20,7 @@ function varargout = datacursormode(varargin)
   manager = DataCursorObject.forFigure(fig);
   % a figure asked for its manager with an output keeps its mode as it is
   if nargout == 0 || explicitOption
-    __interaction_mode__(fig, 'datacursor', nextState(option, optionPosition));
+    nelson.graphics.internal.interactionMode(fig, 'datacursor', nextState(option, optionPosition));
   end
   if nargout > 0
     varargout{1} = manager;

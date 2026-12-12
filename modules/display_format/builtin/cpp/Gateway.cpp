@@ -30,7 +30,7 @@ static const nlsGateway gateway[] = {
         CPP_BUILTIN_WITH_EVALUATOR },
     { "display", (ptrBuiltin)Nelson::DisplayFormatGateway::displayBuiltin, 0, 2,
         CPP_BUILTIN_WITH_EVALUATOR },
-    { "__display_expandable_text__",
+    { "nelson.display.internal.expandableText",
         (ptrBuiltin)Nelson::DisplayFormatGateway::display_expandable_textBuiltin, 1, 3,
         CPP_BUILTIN_WITH_EVALUATOR },
 

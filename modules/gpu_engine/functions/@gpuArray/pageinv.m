@@ -12,11 +12,11 @@ function X = pageinv(A)
   % beyond; other inputs run on the host
   sz = size(A);
   if ~(isfloat(A) && isreal(A) && sz(1) == sz(2) && sz(1) > 0)
-    X = __gpuArray_host__('pageinv', A);
+    X = nelson.gpu.internal.host('pageinv', A);
     return
   end
   if sz(1) <= 16 && numel(A) > 0
-    X = __gpuArray_pageinv__(A);
+    X = nelson.gpu.internal.pageinv(A);
     return
   end
   n = sz(1);

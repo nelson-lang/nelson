@@ -7,6 +7,6 @@
 % SPDX-License-Identifier: LGPL-3.0-or-later
 % LICENCE_BLOCK_END
 function cleaned = cleanup_processes(varargin)
-  cleaned = __nelson_unittest_cleanup_processes__(varargin{:});
+  cleaned = nelson.unittest.internal.cleanupProcesses(varargin{:});
 end
 %=============================================================================

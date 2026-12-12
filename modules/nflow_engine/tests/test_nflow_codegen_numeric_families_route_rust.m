@@ -10,7 +10,7 @@
 % <--ENGLISH IMPOSED-->
 % <--WEIGHT 64-->
 %=============================================================================
-skip_testsuite(~__nflow_codegen_toolchain__('rust'), 'Rust toolchain (cargo) not available');
+skip_testsuite(~nelson.nflow.internal.codegenToolchain('rust'), 'Rust toolchain (cargo) not available');
 %=============================================================================
 % Family 2 -- routing: sine and a constant muxed into a 2-vector, selector
 % picks channel 1 (the sine) back out.

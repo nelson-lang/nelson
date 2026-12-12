@@ -16,7 +16,7 @@
 //=============================================================================
 using namespace Nelson;
 //=============================================================================
-// node = __nflow_ssp_xmlread__(filename)
+// node = nelson.nflow.internal.sspXmlread(filename)
 //=============================================================================
 ArrayOfVector
 Nelson::NFlowSspGateway::nflow_ssp_xmlreadBuiltin(int nLhs, const ArrayOfVector& argIn)

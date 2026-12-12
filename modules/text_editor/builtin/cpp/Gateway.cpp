@@ -21,8 +21,8 @@ const std::wstring gatewayName = L"text_editor";
 static const nlsGateway gateway[] = {
     { "editor", (ptrBuiltin)Nelson::TextEditorGateway::editorBuiltin, 0, 0,
         CPP_BUILTIN_WITH_EVALUATOR },
-    { "__editor__", (ptrBuiltin)Nelson::TextEditorGateway::editorHookBuiltin, -1, -1,
-        CPP_BUILTIN_WITH_EVALUATOR },
+    { "nelson.gui.internal.editor", (ptrBuiltin)Nelson::TextEditorGateway::editorHookBuiltin, -1,
+        -1, CPP_BUILTIN_WITH_EVALUATOR },
 };
 //=============================================================================
 static bool

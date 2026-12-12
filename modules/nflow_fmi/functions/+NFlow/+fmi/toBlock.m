@@ -123,7 +123,7 @@ end
 function inspectInfo = fmuToBlock_inspect(fmu)
   inspectInfo = [];
   try
-    j = jsondecode(__nflow_fmi_inspect_json__(fmu));
+    j = jsondecode(nelson.nflow.internal.fmiInspectJson(fmu));
     if isfield(j, 'success') && isequal(j.success, true)
       inspectInfo = j;
     end

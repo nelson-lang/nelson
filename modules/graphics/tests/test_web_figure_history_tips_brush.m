@@ -20,9 +20,9 @@ end
 %=============================================================================
 function checkTips()
   [f, h] = tipFigure();
-  handle = __web_graphics_handle__(f, 'number');
+  handle = nelson.graphics.internal.webGraphicsHandle(f, 'number');
   pick = jsonencode(struct('action', 'pick', 'x', 200, 'y', 140));
-  __web_figure_action__(handle, pick);
+  nelson.graphics.internal.webFigureAction(handle, pick);
   assert_isequal(numel(h.Children), 1);
   act(handle, struct('action', 'undo'));
   assert_isequal(numel(h.Children), 0);
@@ -31,7 +31,7 @@ function checkTips()
   assert_isequal(h.Children(1).DataIndex, 2);
   % delete one, then every tip
   tip = h.Children(1);
-  act(handle, struct('action', 'deletetip', 'tip', __web_graphics_handle__(tip, 'number')));
+  act(handle, struct('action', 'deletetip', 'tip', nelson.graphics.internal.webGraphicsHandle(tip, 'number')));
   assert_isequal(numel(h.Children), 0);
   act(handle, struct('action', 'undo'));
   assert_isequal(numel(h.Children), 1);
@@ -41,18 +41,18 @@ function checkTips()
   act(handle, struct('action', 'undo'));
   assert_isequal(sort([h.Children.DataIndex]), [2 3]);
   % a click that pins nothing is no undo step
-  status = __web_figure_history__(f, 'status');
-  __web_figure_action__(handle, jsonencode(struct('action', 'pick', 'x', 5, 'y', 5)));
-  assert_isequal(__web_figure_history__(f, 'status'), status);
+  status = nelson.graphics.internal.webFigureHistory(f, 'status');
+  nelson.graphics.internal.webFigureAction(handle, jsonencode(struct('action', 'pick', 'x', 5, 'y', 5)));
+  assert_isequal(nelson.graphics.internal.webFigureHistory(f, 'status'), status);
   close(f);
 end
 %=============================================================================
 function checkTipDrag()
   % the moves of one drag make one undo step
   [f, h] = tipFigure();
-  handle = __web_graphics_handle__(f, 'number');
+  handle = nelson.graphics.internal.webGraphicsHandle(f, 'number');
   tip = datatip(h, 'DataIndex', 1);
-  number = __web_graphics_handle__(tip, 'number');
+  number = nelson.graphics.internal.webGraphicsHandle(tip, 'number');
   move = struct('action', 'movetip', 'tip', number, 'x', 200, 'y', 140, 'historyGroup', 'drag-1');
   act(handle, move);
   move.x = 360;
@@ -72,8 +72,8 @@ function checkBrush()
   ax = axes(f, 'Position', [0.1 40 / 300 0.8 200 / 300], 'XLim', [0 10], 'YLim', [0 100]);
   h = line(ax, 1:10, (1:10) .^ 2);
   drawnow();
-  handle = __web_graphics_handle__(f, 'number');
-  axesHandle = __web_graphics_handle__(ax, 'number');
+  handle = nelson.graphics.internal.webGraphicsHandle(f, 'number');
+  axesHandle = nelson.graphics.internal.webGraphicsHandle(ax, 'number');
   act(handle, struct('action', 'brush', 'axesHandle', axesHandle, 'mode', 'region', ...
     'regionXFrac', [0.25 0.45], 'regionYFrac', [0.75 1]));
   brushed = uint8([0 0 1 1 0 0 0 0 0 0]);
@@ -91,9 +91,9 @@ function checkBrush()
   assert_isequal(h.BrushData, brushed);
   % clearing marks that were none is no undo step
   act(handle, struct('action', 'brush', 'mode', 'clear'));
-  status = __web_figure_history__(f, 'status');
+  status = nelson.graphics.internal.webFigureHistory(f, 'status');
   act(handle, struct('action', 'brush', 'mode', 'clear'));
-  assert_isequal(__web_figure_history__(f, 'status'), status);
+  assert_isequal(nelson.graphics.internal.webFigureHistory(f, 'status'), status);
   close(f);
 end
 %=============================================================================
@@ -103,10 +103,10 @@ function [f, h] = tipFigure()
   set(ax, 'XLim', [0 10], 'YLim', [0 100]);
   h = line('Parent', ax, 'XData', [0 5 10], 'YData', [0 50 100]);
   drawnow();
-  __web_display_list__(f);
+  nelson.graphics.internal.webDisplayList(f);
 end
 %=============================================================================
 function act(handle, request)
-  __web_figure_action__(handle, jsonencode(request));
+  nelson.graphics.internal.webFigureAction(handle, jsonencode(request));
 end
 %=============================================================================

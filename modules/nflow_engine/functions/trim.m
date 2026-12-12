@@ -74,7 +74,7 @@ end
 function r = trim_linearize(documentJson, x, u)
   % Empty x / u leave the corresponding operating point at its default (post-INIT
   % state, zero inputs); the builtin skips empty arguments.
-  resultJson = __nflow_linearize__(documentJson, x, u);
+  resultJson = nelson.nflow.internal.linearize(documentJson, x, u);
   r = jsondecode(resultJson);
   if ~isfield(r, 'status') || ~strcmp(r.status, 'done')
     reason = 'unknown error';

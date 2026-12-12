@@ -15,7 +15,7 @@
 % exported FMU is only loadable when a C toolchain built its platform binary, so
 % the test skips otherwise. y = 2 * 5 = 10 at every step.
 %=============================================================================
-skip_testsuite(~__nflow_fmi_available__(), 'nflow_fmi runtime not available');
+skip_testsuite(~nelson.nflow.internal.fmiAvailable(), 'nflow_fmi runtime not available');
 
 % Build and export: constant(5) -> gain(2) -> external output y.
 d = struct();
@@ -51,7 +51,7 @@ d2.blocks = {...
 d2.connections = {struct('from', 'f1', 'to', 'tw', 'fromIndex', 0, 'toIndex', 0)};
 d2.sampleTime = 0.1; d2.duration = 0.5; d2.variables = struct();
 
-r = jsondecode(__nflow_simulate__(jsonencode(d2)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d2)));
 assert_isequal(r.status, 'done');
 y = evalin('base', 'rt_y'); y = y(:);
 assert_istrue(numel(y) >= 1);

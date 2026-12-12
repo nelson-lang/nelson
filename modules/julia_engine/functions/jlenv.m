@@ -11,7 +11,7 @@ function varargout = jlenv(varargin)
   nargoutchk(0, 1);
   narginchk(0, 2);
 
-  currentJuliaEnvironment = __jlenv__();
+  currentJuliaEnvironment = nelson.julia.internal.jlenv();
 
   switch nargin
     case 0
@@ -33,7 +33,7 @@ function varargout = jlenv(varargin)
       end
 
       if isempty(juliaExecutablePath)
-        varargout{1} = __jlenv__('', '', '', '');
+        varargout{1} = nelson.julia.internal.jlenv('', '', '', '');
         return
       end
       julia_version = getJuliaCommandResult(juliaExecutablePath, [juliaScriptsPath, 'findJuliaVersion.jl']);
@@ -51,7 +51,7 @@ function varargout = jlenv(varargin)
       julia_home = getJuliaCommandResult(juliaExecutablePath, [juliaScriptsPath, 'findJuliaHome.jl']);
       julia_library = getJuliaCommandResult(juliaExecutablePath, [juliaScriptsPath, 'findJuliaLibrary.jl']);
 
-      varargout{1} = __jlenv__(julia_version, julia_executable, julia_library, julia_home);
+      varargout{1} = nelson.julia.internal.jlenv(julia_version, julia_executable, julia_library, julia_home);
     otherwise
       error('Nelson:wrongNumberOfInputs', 'Wrong number of input arguments.');
   end

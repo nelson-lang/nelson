@@ -16,7 +16,8 @@
 using namespace Nelson;
 using namespace Nelson::FileArchiverGateway;
 //=============================================================================
-// filenames = __unzip__(zipfilename[, outputfolder[, maxExtractedSize, maxCompressionRatio]])
+// filenames = nelson.io.internal.unzip(zipfilename[, outputfolder[, maxExtractedSize,
+// maxCompressionRatio]])
 ArrayOfVector
 Nelson::FileArchiverGateway::unzipBuiltin(int nLhs, const ArrayOfVector& argIn)
 {

@@ -15,7 +15,7 @@
 % simulate. Exercises FMU export per component + SystemStructure.ssd writing +
 % connector listing. Skips without the FMI runtime / a C toolchain.
 %=============================================================================
-skip_testsuite(~__nflow_fmi_available__(), 'nflow_fmi runtime not available');
+skip_testsuite(~nelson.nflow.internal.fmiAvailable(), 'nflow_fmi runtime not available');
 work = tempname();
 if isdir(work)
   rmdir(work, 's');
@@ -87,7 +87,7 @@ di.blocks{end + 1} = struct('id', 'tw', 'type', 'ToWorkspace', 'inputs', 1, 'out
   'params', struct('VariableName', 'exp_z', 'SaveFormat', 'Array', 'Decimation', 1, 'MaxDataPoints', 'inf'));
 di.connections{end + 1} = struct('from', 'B', 'fromIndex', 0, 'to', 'tw', 'toIndex', 0);
 di.duration = 0.5;
-r = jsondecode(__nflow_simulate__(jsonencode(di)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(di)));
 assert_isequal(r.status, 'done');
 z = evalin('base', 'exp_z'); z = z(:);
 assert_istrue(abs(z(end) - 10.0) < 1e-9);

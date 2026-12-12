@@ -39,10 +39,10 @@
     <ClCompile Include="..\cpp\xmldocmergesummaryBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__xmldocgenerateimages__Builtin.cpp">
+    <ClCompile Include="..\cpp\xmldocgenerateimagesBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__xmldoclinkchecker__Builtin.cpp">
+    <ClCompile Include="..\cpp\xmldoclinkcheckerBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
@@ -83,10 +83,10 @@
     <ClInclude Include="..\include\xmldocmergesummaryBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__xmldocgenerateimages__Builtin.hpp">
+    <ClInclude Include="..\include\xmldocgenerateimagesBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__xmldoclinkchecker__Builtin.hpp">
+    <ClInclude Include="..\include\xmldoclinkcheckerBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

@@ -82,8 +82,8 @@ function tf = on_box_face(ax, point)
 end
 %=============================================================================
 function p = current_point(f, ax, pixel)
-  __figure_mouse_event__(f, 'press', pixel, 'web');
-  __figure_mouse_event__(f, 'release', pixel, 'web');
+  nelson.graphics.internal.figureMouseEvent(f, 'press', pixel, 'web');
+  nelson.graphics.internal.figureMouseEvent(f, 'release', pixel, 'web');
   p = ax.CurrentPoint;
 end
 %=============================================================================

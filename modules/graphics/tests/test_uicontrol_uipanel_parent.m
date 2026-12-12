@@ -30,7 +30,7 @@ assert_isapprox(u3.Position, [1 1 190 90], 1e-12);
 %=============================================================================
 % web placement: offset by the panel frame and its border
 drawnow();
-dl = jsondecode(__web_display_list__(f));
+dl = jsondecode(nelson.graphics.internal.webDisplayList(f));
 c = find_control(dl, 'in panel');
 assert_isequal([c.x, c.w, c.h], [19 + 5 + 9, 60, 20]);
 assert_isequal(c.y, 300 - (19 + 5 + 9) - 20);

@@ -9,28 +9,28 @@
 %=============================================================================
 % <--ENGLISH IMPOSED-->
 %=============================================================================
-% __nflow_codegen_support__(type) reports whether the C and Rust generators can
+% nelson.nflow.internal.codegenSupport(type) reports whether the C and Rust generators can
 % lower a block type (a codegen template is registered and not notImplemented).
 % This is the authoritative source for the per-block "supports code generation"
 % help indicator (NFlow.internal.generateCodegenHelp).
 %=============================================================================
 % A continuous block with both C and Rust seams.
-[c, r] = __nflow_codegen_support__('Integrator');
+[c, r] = nelson.nflow.internal.codegenSupport('Integrator');
 assert_istrue(islogical(c) && islogical(r));
 assert_istrue(c);
 assert_istrue(r);
 %=============================================================================
 % Single-output form returns the C support only.
-c = __nflow_codegen_support__('Integrator');
+c = nelson.nflow.internal.codegenSupport('Integrator');
 assert_istrue(c);
 %=============================================================================
 % A block with no code-generation lowering (FMU wraps a precompiled binary).
-[c, r] = __nflow_codegen_support__('fmu');
+[c, r] = nelson.nflow.internal.codegenSupport('fmu');
 assert_isfalse(c);
 assert_isfalse(r);
 %=============================================================================
 % An unknown / non-existent block type reports no support (not an error).
-[c, r] = __nflow_codegen_support__('this_block_type_does_not_exist');
+[c, r] = nelson.nflow.internal.codegenSupport('this_block_type_does_not_exist');
 assert_isfalse(c);
 assert_isfalse(r);
 %=============================================================================
@@ -41,7 +41,7 @@ assert_isfalse(r);
 % re/im lowering, dashboards become tunable state fields.
 for t = {'SubSystem', 'Fcn', 'Mux', 'Demux', 'Selector', ...
          'ComplexToRealImag', 'Slider', 'From', 'Goto', 'Inport', 'Outport'}
-  [c, r] = __nflow_codegen_support__(t{1});
+  [c, r] = nelson.nflow.internal.codegenSupport(t{1});
   assert_istrue(c, t{1});
   assert_istrue(r, t{1});
 end
@@ -49,34 +49,34 @@ end
 % Codegen-only helpers with NO simulation handler must not report support:
 % luScalar exists only inside expanded diagrams.
 for t = {'luScalar'}
-  [c, r] = __nflow_codegen_support__(t{1});
+  [c, r] = nelson.nflow.internal.codegenSupport(t{1});
   assert_isfalse(c, t{1});
   assert_isfalse(r, t{1});
 end
 %=============================================================================
 % ToFile gained both halves: a streaming CSV simulation handler and a
 % codegen lowering (the pipeline rewrites it into a root Outport).
-[c, r] = __nflow_codegen_support__('ToFile');
+[c, r] = nelson.nflow.internal.codegenSupport('ToFile');
 assert_istrue(c);
 assert_istrue(r);
 %=============================================================================
 % Registry symmetry: every block type registered for one codegen target must
 % be registered for the other (a one-sided registration is a class of bug;
 % the ToFile alias once shipped that way). Always empty when healthy.
-asym = __nflow_codegen_asymmetries__();
+asym = nelson.nflow.internal.codegenAsymmetries();
 assert_istrue(iscell(asym));
 assert_isequal(numel(asym), 0);
 %=============================================================================
 % Simulable types with no lowering at all keep reporting no support.
 for t = {'iteratorNumber'}
-  [c, r] = __nflow_codegen_support__(t{1});
+  [c, r] = nelson.nflow.internal.codegenSupport(t{1});
   assert_isfalse(c, t{1});
   assert_isfalse(r, t{1});
 end
 %=============================================================================
 % planarMechanicalIsland gained a joint-free lowering (jointed islands are
 % rejected per model by the non-generatable gate, but the TYPE has support).
-[c, r] = __nflow_codegen_support__('planarMechanicalIsland');
+[c, r] = nelson.nflow.internal.codegenSupport('planarMechanicalIsland');
 assert_istrue(c);
 assert_istrue(r);
 %=============================================================================

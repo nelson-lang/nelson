@@ -47,7 +47,7 @@ function check_diagnostics()
   for launcher = {'nelson-app.exe', 'nelson-app-windowed.exe'}
     rmfile(application);
     stub = fullfile(modulepath('nelson', 'bin'), launcher{1});
-    __nelsonc_archive__('create', stub, archive, application, false);
+    nelson.compiler.internal.archive('create', stub, archive, application, false);
     write_bytes(engine, uint8('invalid native runtime'));
     assert_failure(application, engine, 193, 'Cannot load application runtime.');
     write_bytes(engine, renamedEngine);

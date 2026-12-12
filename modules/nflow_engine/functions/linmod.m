@@ -42,11 +42,11 @@ function [A, B, C, D] = linmod(model, x0, u0)
   % and the engine injects any required scope sink itself.
   documentJson = prepare_model_json(linmod_model_json(model));
   if nargin >= 3 && ~isempty(u0)
-    resultJson = __nflow_linearize__(documentJson, double(x0(:))', double(u0(:))');
+    resultJson = nelson.nflow.internal.linearize(documentJson, double(x0(:))', double(u0(:))');
   elseif nargin >= 2 && ~isempty(x0)
-    resultJson = __nflow_linearize__(documentJson, double(x0(:))');
+    resultJson = nelson.nflow.internal.linearize(documentJson, double(x0(:))');
   else
-    resultJson = __nflow_linearize__(documentJson);
+    resultJson = nelson.nflow.internal.linearize(documentJson);
   end
   r = jsondecode(resultJson);
   if ~isfield(r, 'status') || ~strcmp(r.status, 'done')

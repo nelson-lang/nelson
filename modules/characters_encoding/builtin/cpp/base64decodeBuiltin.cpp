@@ -17,7 +17,7 @@
 //=============================================================================
 using namespace Nelson;
 //=============================================================================
-// __base64decode__(str): decode a base64 character vector / string to a uint8
+// nelson.text.internal.base64Decode(str): decode a base64 character vector / string to a uint8
 // row vector.
 ArrayOfVector
 Nelson::CharactersEncodingGateway::base64decodeBuiltin(int nLhs, const ArrayOfVector& argIn)

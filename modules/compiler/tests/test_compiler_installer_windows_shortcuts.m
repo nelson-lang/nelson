@@ -29,7 +29,8 @@ function check_shortcuts()
     'OutputDir', fullfile(work, 'package'), 'Compression', 'normal', 'Verbose', false);
   stage = fullfile(work, 'stage'); mkdir(stage);
   generator = @(output) isolated_script(payload, output, options, work);
-  __nelsonc_inno_build__(__nelsonc_inno_engine__(), stage, payload, 'entry.txt', options, generator);
+  nelson.compiler.internal.innoBuild(nelson.compiler.internal.innoEngine(), stage, payload, 'entry.txt', options, ...
+    generator);
   setup = fullfile(options.OutputDir, 'shortcuts.exe');
   for index = 0:5
     desktop = bitand(index, 1) ~= 0;
@@ -66,7 +67,7 @@ function check_shortcuts()
 end
 
 function lines = isolated_script(payload, output, options, work)
-  lines = __nelsonc_inno_script__(payload, output, 'entry.txt', options);
+  lines = nelson.compiler.internal.innoScript(payload, output, 'entry.txt', options);
   for k = 1:numel(lines)
     lines{k} = strrep(lines{k}, '{autodesktop}', fullfile(work, 'desktop'));
     lines{k} = strrep(lines{k}, '{autoprograms}', fullfile(work, 'programs'));

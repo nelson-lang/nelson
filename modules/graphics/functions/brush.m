@@ -48,7 +48,7 @@ function applyOption(manager, option)
   if (ischar(option) && isrow(option)) || isStringScalar(option)
     state = lower(convertStringsToChars(option));
     if any(strcmp(state, {'on', 'off', 'toggle'}))
-      __interaction_mode__(manager.FigureHandle, 'brush', state);
+      nelson.graphics.internal.interactionMode(manager.FigureHandle, 'brush', state);
       return;
     end
   end

@@ -45,33 +45,33 @@ classdef GPUDevice < handle
     end
 
     function value = get.AllocatedBytes(obj)
-      memory = __gpuMemory__();
+      memory = nelson.gpu.internal.memory();
       value = memory(1);
     end
 
     function value = get.PooledBytes(obj)
-      memory = __gpuMemory__();
+      memory = nelson.gpu.internal.memory();
       value = memory(2);
     end
 
     function value = get.DiskCacheFolder(obj)
-      [~, value] = __gpuMemory__();
+      [~, value] = nelson.gpu.internal.memory();
     end
 
     function value = get.DiskCacheBytes(obj)
-      memory = __gpuMemory__();
+      memory = nelson.gpu.internal.memory();
       value = memory(3);
     end
 
     function wait(obj)
       % returns once every command submitted to the device has finished
-      __gpuWait__();
+      nelson.gpu.internal.wait();
     end
 
     function reset(obj)
       % releases the buffers kept for reuse and the compiled kernels, in memory and on disk;
       % the gpuArrays are kept
-      __gpuReset__();
+      nelson.gpu.internal.reset();
     end
   end
 end

@@ -16,7 +16,7 @@
 % default. The SSP is assembled at run time from the bundled FMU (no extra
 % binary committed).
 %=============================================================================
-skip_testsuite(~__nflow_fmi_available__(), 'nflow_fmi runtime not available');
+skip_testsuite(~nelson.nflow.internal.fmiAvailable(), 'nflow_fmi runtime not available');
 work = tempname();
 if isdir(work)
   rmdir(work, 's');
@@ -92,7 +92,7 @@ d.connections = cs;
 d.duration = 1.0;
 d.sampleTime = 0.05;
 d.solver = 'discrete';
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done');
 x = evalin('base', 'ssv_x');
 x = x(:);

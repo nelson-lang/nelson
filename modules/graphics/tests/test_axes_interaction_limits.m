@@ -62,7 +62,7 @@ function test_axes_interaction_limits()
   assert_isapprox(ax.XLim, [-2 8], 1e-12);
   %---------------------------------------------------------------------------
   % the page learns the dimensions and the bounds
-  frame = jsondecode(__web_display_list__(f));
+  frame = jsondecode(nelson.graphics.internal.webDisplayList(f));
   entry = axesEntry(frame, ax);
   assert_isequal(entry.navigation.dimensions, 'xy');
   assert_isequal(entry.navigation.panBounds(1:2), [-2; 12]);
@@ -78,15 +78,16 @@ function test_axes_interaction_limits()
   % a free axes sends no navigation entry
   ax2 = axes(f, 'Position', [0.6 0.6 0.3 0.3]);
   plot(ax2, 1:3);
-  frame = jsondecode(__web_display_list__(f));
+  frame = jsondecode(nelson.graphics.internal.webDisplayList(f));
   entry = axesEntry(frame, ax2);
   assert_isfalse(isfield(entry, 'navigation'));
   close(f);
 end
 %=============================================================================
 function act(f, ax, request)
-  request.axesHandle = __web_graphics_handle__(ax, 'number');
-  __web_figure_action__(__web_graphics_handle__(f, 'number'), jsonencode(request));
+  request.axesHandle = nelson.graphics.internal.webGraphicsHandle(ax, 'number');
+  nelson.graphics.internal.webFigureAction(nelson.graphics.internal.webGraphicsHandle(f, 'number'), ...
+    jsonencode(request));
 end
 %=============================================================================
 function entry = axesEntry(frame, ax)
@@ -96,7 +97,7 @@ function entry = axesEntry(frame, ax)
     axesList = num2cell(axesList);
   end
   for k = 1:numel(axesList)
-    if axesList{k}.handle == __web_graphics_handle__(ax, 'number')
+    if axesList{k}.handle == nelson.graphics.internal.webGraphicsHandle(ax, 'number')
       entry = axesList{k};
     end
   end

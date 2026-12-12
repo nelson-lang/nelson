@@ -31,7 +31,7 @@ for k = 1:4
 end
 
 asserts.isequal(numel(get(ax, 'Children')), 1);
-frame = __getframe__(f, false);
+frame = nelson.graphics.internal.getframe(f, false);
 render_assert_not_blank(frame);
 close all
 %=============================================================================

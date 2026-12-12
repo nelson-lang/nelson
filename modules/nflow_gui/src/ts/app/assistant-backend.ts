@@ -13,7 +13,7 @@ import { buildBlockCatalog } from './block-catalog.js';
 //=============================================================================
 // NFlow transport for the shared AssistantPane. Prompts run on the live
 // interpreter through the generic callback bridge; the agent's streamed events
-// arrive on the 'assistant' NFlow push channel, which the engine __ai_notify__
+// arrive on the 'assistant' NFlow push channel, which the engine nelson.ai.internal.notify
 // fan-out feeds through the NFlow assistant sink registered by the host. The
 // model-authoring skill is injected engine-side, so NFlow stays host-agnostic.
 //=============================================================================
@@ -32,7 +32,7 @@ function toNelsonLiteral(text: string): string {
 //=============================================================================
 export const nflowAssistantBackend: AssistantBackend = {
   // Query the live provider list the same way the Qt dock does (so a running
-  // Ollama shows up), reusing the __ai_notify__ fan-out instead of a dedicated
+  // Ollama shows up), reusing the nelson.ai.internal.notify fan-out instead of a dedicated
   // RPC: the engine emits a one-shot 'models' event that the NFlow sink routes
   // back here. The pane itself prepends the always-present ACP backend.
   listModels: () =>
@@ -62,8 +62,8 @@ export const nflowAssistantBackend: AssistantBackend = {
       const timer = setTimeout(() => finish([]), 4000);
       void nflowRpc('nflow.callback.invoke', {
         code:
-          "try; __ai_notify__('models', jsonencode(nelson.ai.models()), 'nflow'); " +
-          "catch; __ai_notify__('models', '[]', 'nflow'); end",
+          "try; nelson.ai.internal.notify('models', jsonencode(nelson.ai.models()), 'nflow'); " +
+          "catch; nelson.ai.internal.notify('models', '[]', 'nflow'); end",
         blockId: '',
       }).catch(() => finish([]));
     }),
@@ -144,8 +144,8 @@ export const nflowAssistantBackend: AssistantBackend = {
       const timer = setTimeout(() => finish([]), 4000);
       void nflowRpc('nflow.callback.invoke', {
         code:
-          "try; __ai_notify__('history', nelson.ai.internal.history.json('nflow'), 'nflow'); " +
-          "catch; __ai_notify__('history', '[]', 'nflow'); end",
+          "try; nelson.ai.internal.notify('history', nelson.ai.internal.history.json('nflow'), 'nflow'); " +
+          "catch; nelson.ai.internal.notify('history', '[]', 'nflow'); end",
         blockId: '',
       }).catch(() => finish([]));
     }),

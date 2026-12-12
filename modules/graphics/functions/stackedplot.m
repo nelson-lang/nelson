@@ -133,7 +133,7 @@ function [parent, inputArguments] = extractStackedplotParent(inputArguments)
 end
 %=============================================================================
 function s = createStackedLineChart(parent)
-  s = __stackedplot__('AutoParent', 'off');
+  s = nelson.graphics.internal.stackedplot('AutoParent', 'off');
   if isempty(parent)
     % the chart takes the place of the current axes of the current figure
     parent = gcf();
@@ -583,7 +583,7 @@ function [axesHandles, lineProperties, axesProperties] = ...
   labelHandles = [];
   axesPositions = stackedplotAxesPositions(length(values));
   if useStackedplotRenderBuiltin(options)
-    [axesHandles, labelHandles, lineHandlesByPanel] = __stackedplot_render__(...
+    [axesHandles, labelHandles, lineHandlesByPanel] = nelson.graphics.internal.stackedplotRender(...
       options.Parent, axesPositions, xValues, values, names, xLabelName, options.Title);
     for k = 1:length(values)
       applyStackedplotXTyping(axesHandles(k), options.XTyping);

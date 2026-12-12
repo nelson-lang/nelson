@@ -30,15 +30,15 @@ db.sampleTime = 0.1;
 db.duration = 2.0;
 db.solver = 'ode4';
 db.variables = struct();
-rb = jsondecode(__nflow_simulate__(jsonencode(db)));
+rb = jsondecode(nelson.nflow.internal.simulate(jsonencode(db)));
 assert_isequal(rb.status, 'done');
 yb = evalin('base', 'nfzb_y');
 assert_istrue(abs(yb(11) - 1.0) < 1e-9); % t = 1.0
 assert_istrue(abs(yb(end) - 1.35) < 1e-9); % held at the limit
 evalin('base', 'clear(''nfzb_y'')');
-if __nflow_codegen_toolchain__('C')
+if nelson.nflow.internal.codegenToolchain('C')
   nflow_codegen_check_numeric(db, 'nfzb_num', 'C', {'y'}, {'nfzb_y'}, 5e-6, 1e-9);
-  if __nflow_codegen_toolchain__('rust')
+  if nelson.nflow.internal.codegenToolchain('rust')
     nflow_codegen_check_numeric(db, 'nfzb_num', 'rust', {'y'}, {'nfzb_y'}, 5e-6, 1e-9);
   end
 end

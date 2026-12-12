@@ -12,7 +12,7 @@ check_runtime_archive();
 function check_runtime_archive()
   loaded = ismodule('compiler');
   work = tempname();
-  __application_archive__('directory', work);
+  nelson.io.internal.applicationArchive('directory', work);
   cleanup = onCleanup(@() rmdir(work, 's'));
   filewrite(fullfile(work, 'data.txt'), 'RUNTIME_ARCHIVE_OK');
   archive = fullfile(work, 'input.zip');
@@ -20,37 +20,37 @@ function check_runtime_archive()
   for version = 1:3
     executable = fullfile(work, ['fixture', int2str(version), '.exe']);
     make_fixture(executable, archive, version);
-    __application_archive__('verify', executable);
+    nelson.io.internal.applicationArchive('verify', executable);
     target = fullfile(work, ['out', int2str(version)]);
-    __application_archive__('directory', target);
-    __application_archive__('extract', executable, target);
+    nelson.io.internal.applicationArchive('directory', target);
+    nelson.io.internal.applicationArchive('extract', executable, target);
     asserts.isequal(fileread(fullfile(target, 'data.txt')), 'RUNTIME_ARCHIVE_OK');
     asserts.isfalse(isfile(fullfile(target, '.nelson-payload.zip')));
-    rejected(@() __application_archive__('extract', executable, target));
+    rejected(@() nelson.io.internal.applicationArchive('extract', executable, target));
     fid = fopen(executable, 'r+b');
     fseek(fid, -320, 'eof');
     fwrite(fid, 'g', 'char');
     fclose(fid);
-    rejected(@() __application_archive__('verify', executable));
+    rejected(@() nelson.io.internal.applicationArchive('verify', executable));
   end
   forbidden = fullfile(work, 'forbidden.exe');
   for name = {'create', 'create-installed', 'create-external', 'create-external-installed'}
     args = {name{1}, fullfile(work, 'data.txt'), archive, forbidden, false};
     if endsWith(name{1}, 'installed'); args{end + 1} = repmat('a', 1, 64); end
-    rejected(@() __application_archive__(args{:}));
+    rejected(@() nelson.io.internal.applicationArchive(args{:}));
     asserts.isfalse(isfile(forbidden));
     asserts.isfalse(isfile(fullfile(work, 'forbidden.nca')));
   end
   forbidden = fullfile(work, 'forbidden.zip');
-  rejected(@() __application_archive__('pack', forbidden, {'data.txt'}, [work, '/']));
+  rejected(@() nelson.io.internal.applicationArchive('pack', forbidden, {'data.txt'}, [work, '/']));
   asserts.isfalse(isfile(forbidden));
   for name = {'dotdot', 'absolute', 'drive', 'backslash'}
     archive = fullfile(modulepath('file_archiver', 'tests'), ['test_zipslip_', name{1}, '.zip']);
     executable = fullfile(work, [name{1}, '.exe']);
     make_fixture(executable, archive, 1);
     target = fullfile(work, name{1});
-    __application_archive__('directory', target);
-    rejected(@() __application_archive__('extract', executable, target));
+    nelson.io.internal.applicationArchive('directory', target);
+    rejected(@() nelson.io.internal.applicationArchive('extract', executable, target));
     asserts.isfalse(isfile(fullfile(target, '.nelson-payload.zip')));
   end
   asserts.isfalse(isfile(fullfile(work, 'zipslip_canary.txt')));

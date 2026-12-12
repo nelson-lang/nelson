@@ -26,7 +26,7 @@ function displayModelProperties(sys, plainFallback)
     catch
     end
   end
-  __display_expandable_text__(_('Model Properties'), expandedText, plainFallback);
+  nelson.display.internal.expandableText(_('Model Properties'), expandedText, plainFallback);
 end
 %=============================================================================
 function text = ltiCompactPropertyValue(value)

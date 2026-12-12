@@ -62,7 +62,7 @@ function Tout = localAddvars(T, args, argNames, dimensionNames)
     existingNames = fieldnames(st.data);
     existingVals = struct2cell(st.data);
   end
-  st.data = __tableStructFromCell__([existingVals(:); values(:)], [existingNames(:); newNames(:)]);
+  st.data = nelson.table.internal.structFromCell([existingVals(:); values(:)], [existingNames(:); newNames(:)]);
   st.Properties.VariableNames = [names(1:insertAt - 1), newNames, names(insertAt:end)];
   st.data = localReorderData(st.data, st.Properties.VariableNames);
   Tout = table.fromStruct(st);
@@ -118,6 +118,6 @@ function data = localReorderData(data, variableNames)
   existing = fieldnames(data);
   vals = struct2cell(data);
   [~, loc] = ismember(variableNames(:), existing);
-  data = __tableStructFromCell__(vals(loc), variableNames(:));
+  data = nelson.table.internal.structFromCell(vals(loc), variableNames(:));
 end
 %=============================================================================

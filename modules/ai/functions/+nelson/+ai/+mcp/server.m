@@ -9,6 +9,6 @@
 %=============================================================================
 % Start the Model Context Protocol server over stdio for AI agents.
 function server(varargin)
-  __mcp_server__(varargin{:});
+  nelson.ai.internal.mcpServer(varargin{:});
 end
 %=============================================================================

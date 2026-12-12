@@ -350,7 +350,7 @@ GuiRpc::figureSetPosition(const nlohmann::json& params)
         // figure Position: not a geometry to keep or write back.
         return { { "ok", true } };
     }
-    // Keep the measurement so __figure_native_geometry__ can read the native
+    // Keep the measurement so nelson.graphics.internal.figureNativeGeometry can read the native
     // window the engine host (headless in web mode) no longer owns.
     m_server->setFigureNativeGeometry(handle, x, y, width, height);
     bool ok = false;

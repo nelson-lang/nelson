@@ -20,13 +20,13 @@ function Y = iqr(X, varargin)
         dim = 1;
       end
     end
-    [Q, ok] = __gpuArray_quantile__(X, [0.25 0.75], dim);
+    [Q, ok] = nelson.gpu.internal.quantile(X, [0.25 0.75], dim);
     if ok
       Y = diff(Q, 1, dim);
     end
   end
   if ~ok
-    Y = __gpuArray_host__('iqr', X, varargin{:});
+    Y = nelson.gpu.internal.host('iqr', X, varargin{:});
   end
 end
 %=============================================================================

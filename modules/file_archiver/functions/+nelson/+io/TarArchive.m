@@ -39,8 +39,8 @@ classdef (Sealed) TarArchive < handle & nelson.mixin.CustomDisplay
       obj.Bytes = s.Bytes;
       obj.Source = s.Source;
       obj.DownloadedFile = s.DownloadedFile;
-      obj.Id = __tar_open__(target, char(obj.Mode), char(lower(string(options.Compression))), obj.Level);
-      s = __tar_entries__(obj.Id);
+      obj.Id = nelson.io.internal.tarOpen(target, char(obj.Mode), char(lower(string(options.Compression))), obj.Level);
+      s = nelson.io.internal.tarEntries(obj.Id);
       obj.Compression = string(s.Compression);
     end
 
@@ -49,7 +49,7 @@ classdef (Sealed) TarArchive < handle & nelson.mixin.CustomDisplay
     end
 
     function T = entries(obj)
-      s = __tar_entries__(obj.Id);
+      s = nelson.io.internal.tarEntries(obj.Id);
       Modified = datetime(s.Modified, 'ConvertFrom', 'posixtime', 'TimeZone', 'local');
       Modified.TimeZone = '';
       T = table(s.Name, s.Size, Modified, s.Mode, s.IsFolder, s.IsLink, ...
@@ -58,7 +58,7 @@ classdef (Sealed) TarArchive < handle & nelson.mixin.CustomDisplay
 
     function data = read(obj, name, varargin)
       options = nelson.io.internal.nameValueOptions(struct('MaxSize', Inf), varargin{:});
-      data = __tar_read__(obj.Id, char(name), double(options.MaxSize));
+      data = nelson.io.internal.tarRead(obj.Id, char(name), double(options.MaxSize));
     end
 
     function txt = readtext(obj, name, varargin)
@@ -74,14 +74,14 @@ classdef (Sealed) TarArchive < handle & nelson.mixin.CustomDisplay
         % fractional posixtime is not truncated to the previous second.
         modified = round(nelson.io.internal.posixSeconds(options.Modified));
       end
-      __tar_write__(obj.Id, char(name), nelson.io.internal.bytesFromData(data), modified);
+      nelson.io.internal.tarWrite(obj.Id, char(name), nelson.io.internal.bytesFromData(data), modified);
     end
 
     function names = add(obj, path, entryName)
       if nargin < 3
         entryName = '';
       end
-      names = __tar_add__(obj.Id, char(path), char(entryName));
+      names = nelson.io.internal.tarAdd(obj.Id, char(path), char(entryName));
     end
 
     function fid = fopen(obj, name, mode, varargin)
@@ -94,12 +94,12 @@ classdef (Sealed) TarArchive < handle & nelson.mixin.CustomDisplay
       else
         displayName = [char(obj.Source), ':', char(name)];
       end
-      fid = __tar_fopen__(obj.Id, char(name), displayName, char(mode), encoding, double(options.MaxSize));
+      fid = nelson.io.internal.tarFopen(obj.Id, char(name), displayName, char(mode), encoding, double(options.MaxSize));
     end
 
     function filenames = extract(obj, varargin)
       [folder, options] = nelson.io.internal.extractionOptions(varargin);
-      filenames = __tar_extract__(obj.Id, folder, options.MaxExtractedSize, options.MaxCompressionRatio);
+      filenames = nelson.io.internal.tarExtract(obj.Id, folder, options.MaxExtractedSize, options.MaxCompressionRatio);
     end
 
     function bytes = tobytes(obj)
@@ -116,7 +116,7 @@ classdef (Sealed) TarArchive < handle & nelson.mixin.CustomDisplay
       if obj.Id == 0
         return
       end
-      bytes = __tar_close__(obj.Id);
+      bytes = nelson.io.internal.tarClose(obj.Id);
       obj.Id = 0;
       obj.removeDownload();
       if obj.InMemory && obj.Mode == "w"
@@ -128,7 +128,7 @@ classdef (Sealed) TarArchive < handle & nelson.mixin.CustomDisplay
       % An entry still written through a file identifier closes the archive when it ends.
       if obj.Id ~= 0
         try
-          __tar_close__(obj.Id, true);
+          nelson.io.internal.tarClose(obj.Id, true);
         catch
         end
         obj.Id = 0;

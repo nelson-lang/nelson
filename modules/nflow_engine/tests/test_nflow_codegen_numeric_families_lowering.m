@@ -17,8 +17,8 @@
 % (Split from test_nflow_codegen_numeric_families; see the sibling _basic /
 % _islands files for the other families.)
 %=============================================================================
-skip_testsuite(~__nflow_codegen_toolchain__('C'), 'C toolchain (cmake) not available');
-haveRust = __nflow_codegen_toolchain__('rust');
+skip_testsuite(~nelson.nflow.internal.codegenToolchain('C'), 'C toolchain (cmake) not available');
+haveRust = nelson.nflow.internal.codegenToolchain('rust');
 %=============================================================================
 % Family 4 -- complex lowering: (1+3i) * (5+6i) = -13 + 21i, split back to
 % real and imaginary trajectories. Pure constants: exact.

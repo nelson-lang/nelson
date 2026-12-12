@@ -125,7 +125,7 @@ uitab(tg, 'Title', 'A');
 uitab(tg, 'Title', 'B', 'ForegroundColor', [1 1 0]);
 uitable(f, 'Data', magic(2), 'Position', [10 10 200 100]);
 drawnow();
-live = __web_display_list__(f);
+live = nelson.graphics.internal.webDisplayList(f);
 assert_istrue(contains(live, '"barColor":"rgb(51,51,51)"'));
 assert_istrue(contains(live, '"tabColors":["rgb(217,217,217)","rgb(255,255,0)"]'));
 assert_istrue(contains(live, '"headerColor":"rgb(33,33,33)"'));

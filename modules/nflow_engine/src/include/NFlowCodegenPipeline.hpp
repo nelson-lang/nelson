@@ -119,7 +119,7 @@ composeCodegenMessageEnglish(const CodegenDiagnostic& d);
 // branch or a pre-generation pass (subsystem flattening, complex lowering,
 // vector expansion, dashboard plan) rather than a registered template.
 // Complements BlockRegistry::getCodegen for support reporting
-// (__nflow_codegen_support__ and the help-page stamper).
+// (nelson.nflow.internal.codegenSupport and the help-page stamper).
 NLSNFLOW_ENGINE_IMPEXP bool
 hasNativeCodegenPath(const std::string& type);
 //=============================================================================

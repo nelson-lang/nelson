@@ -12,7 +12,7 @@ function varargout = ncc(varargin)
   % Module startup scripts can change the current output-count context.
   requestedOutputs = nargout();
   varargout = {};
-  __load_compiler__();
+  nelson.modules.internal.loadCompiler();
   if ~isempty(varargin) && isa(varargin{1}, 'nelson.compiler.BuildOptions')
     if numel(varargin) == 1
       if requestedOutputs == 0
@@ -35,7 +35,7 @@ function varargout = ncc(varargin)
     && strcmp(varargin{1}, 'options')
     result = nelson.compiler.BuildOptions(varargin{2:end});
   else
-    result = __nelsonc_command__(varargin, pwd(), requestedOutputs == 0);
+    result = nelson.compiler.internal.command(varargin, pwd(), requestedOutputs == 0);
   end
   if requestedOutputs > 0
     varargout{1} = result;

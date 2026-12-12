@@ -9,14 +9,14 @@
 //=============================================================================
 #include "NelsonGateway.hpp"
 #include "OverloadName.hpp"
-#include "__activecontour_kernel__Builtin.hpp"
-#include "__bwmorph_kernel__Builtin.hpp"
-#include "__imgaussfilt3_kernel__Builtin.hpp"
-#include "__imresize3_kernel__Builtin.hpp"
-#include "__ip_regional_minima_2d__Builtin.hpp"
-#include "__imwarp3d_kernel__Builtin.hpp"
-#include "__imwarp_kernel__Builtin.hpp"
-#include "__watershed_kernel__Builtin.hpp"
+#include "activecontour_kernelBuiltin.hpp"
+#include "bwmorph_kernelBuiltin.hpp"
+#include "imgaussfilt3_kernelBuiltin.hpp"
+#include "imresize3_kernelBuiltin.hpp"
+#include "ip_regional_minima_2dBuiltin.hpp"
+#include "imwarp3d_kernelBuiltin.hpp"
+#include "imwarp_kernelBuiltin.hpp"
+#include "watershed_kernelBuiltin.hpp"
 #include "bwconncompBuiltin.hpp"
 #include "imfilterBuiltin.hpp"
 #include "imgaussfiltBuiltin.hpp"
@@ -32,27 +32,24 @@ using namespace Nelson;
 const std::wstring gatewayName = L"image_processing";
 //=============================================================================
 static const nlsGateway gateway[] = {
-    { "__activecontour_kernel__",
-        (ptrBuiltin)Nelson::ImageProcessingGateway::__activecontour_kernel__Builtin, 1, 6,
+    { "nelson.image.internal.activecontourKernel",
+        (ptrBuiltin)Nelson::ImageProcessingGateway::activecontour_kernelBuiltin, 1, 6,
         CPP_BUILTIN },
-    { "__bwmorph_kernel__", (ptrBuiltin)Nelson::ImageProcessingGateway::__bwmorph_kernel__Builtin,
-        1, 3, CPP_BUILTIN },
-    { "__imgaussfilt3_kernel__",
-        (ptrBuiltin)Nelson::ImageProcessingGateway::__imgaussfilt3_kernel__Builtin, 1, 4,
+    { "nelson.image.internal.bwmorphKernel",
+        (ptrBuiltin)Nelson::ImageProcessingGateway::bwmorph_kernelBuiltin, 1, 3, CPP_BUILTIN },
+    { "nelson.image.internal.imgaussfilt3Kernel",
+        (ptrBuiltin)Nelson::ImageProcessingGateway::imgaussfilt3_kernelBuiltin, 1, 4, CPP_BUILTIN },
+    { "nelson.image.internal.imresize3Kernel",
+        (ptrBuiltin)Nelson::ImageProcessingGateway::imresize3_kernelBuiltin, 1, 3, CPP_BUILTIN },
+    { "nelson.image.internal.imwarpKernel",
+        (ptrBuiltin)Nelson::ImageProcessingGateway::imwarp_kernelBuiltin, 1, 9, CPP_BUILTIN },
+    { "nelson.image.internal.imwarp3dKernel",
+        (ptrBuiltin)Nelson::ImageProcessingGateway::imwarp3d_kernelBuiltin, 1, 9, CPP_BUILTIN },
+    { "nelson.image.internal.regionalMinima2d",
+        (ptrBuiltin)Nelson::ImageProcessingGateway::ip_regional_minima_2dBuiltin, 1, 2,
         CPP_BUILTIN },
-    { "__imresize3_kernel__",
-        (ptrBuiltin)Nelson::ImageProcessingGateway::__imresize3_kernel__Builtin, 1, 3,
-        CPP_BUILTIN },
-    { "__imwarp_kernel__", (ptrBuiltin)Nelson::ImageProcessingGateway::__imwarp_kernel__Builtin, 1,
-        9, CPP_BUILTIN },
-    { "__imwarp3d_kernel__", (ptrBuiltin)Nelson::ImageProcessingGateway::__imwarp3d_kernel__Builtin,
-        1, 9, CPP_BUILTIN },
-    { "__ip_regional_minima_2d__",
-        (ptrBuiltin)Nelson::ImageProcessingGateway::__ip_regional_minima_2d__Builtin, 1, 2,
-        CPP_BUILTIN },
-    { "__watershed_kernel__",
-        (ptrBuiltin)Nelson::ImageProcessingGateway::__watershed_kernel__Builtin, 1, 2,
-        CPP_BUILTIN },
+    { "nelson.image.internal.watershedKernel",
+        (ptrBuiltin)Nelson::ImageProcessingGateway::watershed_kernelBuiltin, 1, 2, CPP_BUILTIN },
     { "bwconncomp", (ptrBuiltin)Nelson::ImageProcessingGateway::bwconncompBuiltin, 1, -1,
         CPP_BUILTIN },
     { "imdilate", (ptrBuiltin)Nelson::ImageProcessingGateway::imdilateBuiltin, 1, -1, CPP_BUILTIN },

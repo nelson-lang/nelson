@@ -34,7 +34,7 @@ end
 ex = NFlow.internal.acausalExpand(wav_circuit('SineVoltage', '{"Amplitude":2,"Frequency":1,"Phase":0}'));
 assert_istrue(~isempty(strfind(ex, '__wav'))); % causal generator added
 assert_istrue(isempty(strfind(ex, 'SineVoltage'))); % rewritten to SignalVoltage
-r = jsondecode(__nflow_simulate__(ex));
+r = jsondecode(nelson.nflow.internal.simulate(ex));
 assert_isequal(r.status, 'done');
 v = r.scopes(1).series(:);
 assert_istrue(max(v) > 1.9 && max(v) <= 2.01);
@@ -44,7 +44,7 @@ assert_istrue(min(v) < -1.9 && min(v) >= -2.01);
 ex = NFlow.internal.acausalExpand(wav_circuit('SineCurrent', '{"Amplitude":1.5,"Frequency":2,"Phase":0}'));
 assert_istrue(~isempty(strfind(ex, '__wav')));
 assert_istrue(isempty(strfind(ex, 'SineCurrent')));
-r = jsondecode(__nflow_simulate__(ex));
+r = jsondecode(nelson.nflow.internal.simulate(ex));
 assert_isequal(r.status, 'done');
 v = r.scopes(1).series(:);
 assert_istrue(max(abs(v)) > 1.4 && max(abs(v)) <= 1.52);
@@ -52,7 +52,7 @@ assert_istrue(max(abs(v)) > 1.4 && max(abs(v)) <= 1.52);
 % ExpSineVoltage: a decaying sine (continuous), peaks near +Amplitude early.
 ex = NFlow.internal.acausalExpand(wav_circuit('ExpSineVoltage', ...
   '{"Amplitude":2,"Frequency":2,"Damping":0.5,"Phase":0}'));
-r = jsondecode(__nflow_simulate__(ex));
+r = jsondecode(nelson.nflow.internal.simulate(ex));
 assert_isequal(r.status, 'done');
 v = r.scopes(1).series(:);
 assert_istrue(max(v) > 1.0 && max(v) <= 2.01);
@@ -60,7 +60,7 @@ assert_istrue(max(v) > 1.0 && max(v) <= 2.01);
 % TrapezoidVoltage: continuous ramp-up / hold / ramp-down, holds at Amplitude.
 ex = NFlow.internal.acausalExpand(wav_circuit('TrapezoidVoltage', ...
   '{"Amplitude":2,"Rising":0.2,"Width":0.3,"Falling":0.2,"Period":1}'));
-r = jsondecode(__nflow_simulate__(ex));
+r = jsondecode(nelson.nflow.internal.simulate(ex));
 assert_isequal(r.status, 'done');
 v = r.scopes(1).series(:);
 assert_istrue(max(v) > 1.9 && max(v) <= 2.01);

@@ -14,7 +14,7 @@
 //=============================================================================
 using namespace Nelson;
 //=============================================================================
-// __nflow_fmi_inspect_json__(fmuPathOrDir) -> char row vector (JSON)
+// nelson.nflow.internal.fmiInspectJson(fmuPathOrDir) -> char row vector (JSON)
 //
 // Returns the FMU model description as a JSON string, the exact payload served
 // by the GUI nflow.fmi3.inspect RPC. Thin wrapper over the library helper

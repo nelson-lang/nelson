@@ -33,7 +33,7 @@ d.sampleTime = 0.05; % duration >= 10*dt keeps the engine from padding the run
 d.duration = 0.5;
 d.variables = struct();
 %=============================================================================
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done');
 ysim = evalin('base', 'nffs_y');
 assert_istrue(isfile(csvf));
@@ -67,9 +67,9 @@ rmfile(f);
 %=============================================================================
 % Compiled numeric equivalence vs the simulator (both targets): the ToFile
 % column of the generated runner tracks the simulation samples.
-if __nflow_codegen_toolchain__('C')
+if nelson.nflow.internal.codegenToolchain('C')
   nflow_codegen_check_numeric(d, 'nffs_num', 'C', {'fs'}, {'nffs_y'}, 5e-6, 1e-9);
-  if __nflow_codegen_toolchain__('rust')
+  if nelson.nflow.internal.codegenToolchain('rust')
     nflow_codegen_check_numeric(d, 'nffs_num', 'rust', {'fs'}, {'nffs_y'}, 5e-6, 1e-9);
   end
 end

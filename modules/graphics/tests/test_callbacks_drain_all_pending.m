@@ -17,14 +17,14 @@ handles = zeros(1, 3);
 for k = 1:3
   figs(k).UserData = 0;
   figs(k).SizeChangedFcn = @countCall;
-  handles(k) = __web_graphics_handle__(figs(k), 'number');
+  handles(k) = nelson.graphics.internal.webGraphicsHandle(figs(k), 'number');
 end
 drawnow();
 %=============================================================================
 % three queued callbacks, one drawnow
 for k = 1:3
   figs(k).UserData = 0;
-  asserts.istrue(__web_figure_size__(handles(k), 600, 500));
+  asserts.istrue(nelson.graphics.internal.webFigureSize(handles(k), 600, 500));
 end
 asserts.isequal([f1.UserData, f2.UserData, f3.UserData], [0 0 0]);
 drawnow();
@@ -34,7 +34,7 @@ asserts.isequal([f1.UserData, f2.UserData, f3.UserData], [1 1 1]);
 %=============================================================================
 % three queued callbacks, one pause
 for k = 1:3
-  asserts.istrue(__web_figure_size__(handles(k), 640, 520));
+  asserts.istrue(nelson.graphics.internal.webFigureSize(handles(k), 640, 520));
 end
 asserts.isequal([f1.UserData, f2.UserData, f3.UserData], [1 1 1]);
 pause(0.1);
@@ -43,7 +43,7 @@ asserts.isequal([f1.UserData, f2.UserData, f3.UserData], [2 2 2]);
 % a callback that queues itself again does not hang the drain
 f1.UserData = 0;
 f1.SizeChangedFcn = @(src, evt) requeue(src, handles(1));
-asserts.istrue(__web_figure_size__(handles(1), 650, 500));
+asserts.istrue(nelson.graphics.internal.webFigureSize(handles(1), 650, 500));
 drawnow();
 asserts.istrue(f1.UserData >= 1);
 for k = 1:30
@@ -80,7 +80,7 @@ end
 function requeue(source, handle)
   source.UserData = source.UserData + 1;
   if source.UserData < 10
-    __web_figure_size__(handle, 650 + source.UserData, 500);
+    nelson.graphics.internal.webFigureSize(handle, 650 + source.UserData, 500);
   end
 end
 %=============================================================================

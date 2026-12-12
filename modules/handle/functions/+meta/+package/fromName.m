@@ -8,6 +8,6 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function p = fromName(name)
-  p = __meta_package_fromName__(name);
+  p = nelson.lang.internal.metaPackageFromName(name);
 end
 %=============================================================================

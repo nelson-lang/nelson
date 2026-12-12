@@ -13,7 +13,7 @@ function varargout = binscatter(varargin)
   args = convertStringToCharArgs(varargin);
   [parent, args] = parseParent(args);
   constructorArgs = parseBinscatterArguments(parent, args);
-  h = __binscatter__(constructorArgs{:});
+  h = nelson.graphics.internal.binscatter(constructorArgs{:});
   updateBinscatterAxes(h);
   if nargout == 1
     varargout{1} = h;

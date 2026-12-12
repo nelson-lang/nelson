@@ -45,7 +45,7 @@ function varargout = isequalCommon(varargin)
         return
       end
       valueA = dictionary.normalizeStoredValue(dictA, valuesA{idx});
-      gatheredB = __dictionary_store__(dictB.store, 'get', dictionary.keyCell(dictB, key));
+      gatheredB = nelson.lang.internal.dictionaryStore(dictB.store, 'get', dictionary.keyCell(dictB, key));
       valueB = dictionary.normalizeStoredValue(dictB, gatheredB{1});
       if strcmp(dictA.valueType, 'cell') && iscell(valueA) && isscalar(valueA)
         valueA = valueA{1};

@@ -13,7 +13,7 @@
 % missing backend raises an error instead of letting the test pass
 % silently by early return.
 function available = odeRequireSundialsForTest()
-  available = __ode_sundials_available__();
+  available = nelson.ode.internal.sundialsAvailable();
   if ~available && strcmp(getenv('NELSON_REQUIRE_SUNDIALS'), '1')
     error(_('SUNDIALS backend expected but not available.'));
   end

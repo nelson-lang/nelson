@@ -12,7 +12,7 @@ import { test, expect, type Page, type Locator } from '@playwright/test';
 // E2E against the dev server and its in-process mock engine, so no native build
 // and no AI provider are required. The notebookInsert channel is driven directly
 // through the frontend push entry (window.__nelsonPush), exactly as the engine's
-// __ai_notify__ builtin drives it, which keeps the assistant wiring testable in
+// nelson.ai.internal.notify builtin drives it, which keeps the assistant wiring testable in
 // CI where no model is available.
 //=============================================================================
 async function openNotebook(page: Page): Promise<Locator> {

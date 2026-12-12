@@ -8,7 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 % <--WEIGHT 4-->
-skip_testsuite(~__nflow_fmi_available__(), 'nflow_fmi runtime not available');
+skip_testsuite(~nelson.nflow.internal.fmiAvailable(), 'nflow_fmi runtime not available');
 
 % PID under the ode4 fixed-step RK4 solver: exporting the model runs the unified
 % RK4 codegen seam: the PID integral is a continuous state, so co-simulating the
@@ -33,7 +33,7 @@ dpidRef.connections = {...
   struct('from', 'dv', 'to', 'tw', 'fromIndex', 0, 'toIndex', 0)};
 dpidRef.sampleTime = 0.1; dpidRef.duration = 1.0; dpidRef.solver = 'ode4';
 dpidRef.variables = struct();
-rp = jsondecode(__nflow_simulate__(jsonencode(dpidRef)));
+rp = jsondecode(nelson.nflow.internal.simulate(jsonencode(dpidRef)));
 assert_isequal(rp.status, 'done');
 pref = evalin('base', 'rt_pref'); pref = pref(:);
 evalin('base', 'clear(''rt_pref'')');
@@ -61,7 +61,7 @@ if hasBinaryP
       'Decimation', 1, 'MaxDataPoints', 'inf'))};
   dpidCo.connections = {struct('from', 'f1', 'to', 'tw', 'fromIndex', 0, 'toIndex', 0)};
   dpidCo.sampleTime = 0.1; dpidCo.duration = 1.0; dpidCo.variables = struct();
-  rc = jsondecode(__nflow_simulate__(jsonencode(dpidCo)));
+  rc = jsondecode(nelson.nflow.internal.simulate(jsonencode(dpidCo)));
   assert_isequal(rc.status, 'done');
   pfmu = evalin('base', 'rt_pfmu'); pfmu = pfmu(:);
   evalin('base', 'clear(''rt_pfmu'')');

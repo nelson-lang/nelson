@@ -80,7 +80,7 @@ dataTypeToString(FmiDataType t)
     }
 }
 //=============================================================================
-// __nflow_fmi_inspect__(unzippedFmuDir) -> struct
+// nelson.nflow.internal.fmiInspect(unzippedFmuDir) -> struct
 //
 // Reads the modelDescription of an already-extracted FMI 3.0 FMU directory and
 // returns its model info + variable table. NFlow owns FMU extraction; this

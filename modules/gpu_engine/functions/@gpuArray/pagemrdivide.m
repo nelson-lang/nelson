@@ -18,6 +18,6 @@ function varargout = pagemrdivide(B, A)
     varargout{1} = pagetranspose(pagemldivide(pagetranspose(A), pagetranspose(B)));
     return;
   end
-  [varargout{1:max(nargout, 1)}] = __gpuArray_host__('pagemrdivide', B, A);
+  [varargout{1:max(nargout, 1)}] = nelson.gpu.internal.host('pagemrdivide', B, A);
 end
 %=============================================================================

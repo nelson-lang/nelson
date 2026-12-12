@@ -22,7 +22,7 @@ launcher = locate(bytes, uint8(['NLSLAUNCHERINFO1', char([48, 0, 0, 0])])');
 asserts.isequal(numel(launcher), 1);
 target = fullfile(directory, ['configured', extension]);
 write_bytes(target, bytes);
-__nelsonc_executable__('set-log-file', target, 'output.log');
+nelson.compiler.internal.executable('set-log-file', target, 'output.log');
 configured = read_bytes(target);
 if ismac()
   % macOS appends the configuration plus a 24-byte footer instead of
@@ -36,26 +36,26 @@ end
 changed = bytes;
 changed(marker + (24:39)) = configured(marker + (24:39));
 asserts.isequal(configured(1:numel(bytes)), changed);
-rejected(@() __nelsonc_executable__('set-log-file', target, 'again.log'));
+rejected(@() nelson.compiler.internal.executable('set-log-file', target, 'again.log'));
 asserts.isequal(read_bytes(target), configured);
 for index = [0, 16, 20, 24, 32]
   invalid = bytes;
   invalid(marker + index) = uint8(255);
   write_bytes(target, invalid);
-  rejected(@() __nelsonc_executable__('set-log-file', target, 'output.log'));
+  rejected(@() nelson.compiler.internal.executable('set-log-file', target, 'output.log'));
   asserts.isequal(read_bytes(target), invalid);
 end
 write_bytes(target, [bytes; bytes(marker:(marker + 39))]);
-rejected(@() __nelsonc_executable__('set-log-file', target, 'output.log'));
+rejected(@() nelson.compiler.internal.executable('set-log-file', target, 'output.log'));
 write_bytes(target, bytes(1:(marker + 38)));
-rejected(@() __nelsonc_executable__('set-log-file', target, 'output.log'));
+rejected(@() nelson.compiler.internal.executable('set-log-file', target, 'output.log'));
 legacy = bytes;
 legacy(launcher + 20) = 1;
 write_bytes(target, legacy);
-info = jsondecode(__nelsonc_executable__('launcher-contract', target));
+info = jsondecode(nelson.compiler.internal.executable('launcher-contract', target));
 asserts.isequal(info.format, 1);
-rejected(@() __nelsonc_executable__('set-log-file', target, 'output.log'));
-rejected(@() __nelsonc_executable__('set-log-file', stub, ''));
+rejected(@() nelson.compiler.internal.executable('set-log-file', target, 'output.log'));
+rejected(@() nelson.compiler.internal.executable('set-log-file', stub, ''));
 asserts.isequal(read_bytes(stub), bytes);
 clear cleanup;
 

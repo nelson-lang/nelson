@@ -23,7 +23,7 @@ function test_ui_scrollable()
   assert_isfalse(any(strcmp(properties(uf), 'ScrollableViewportLocation')));
   % viewport 198 x 148 (the border deducted), content up to the top of the high button:
   % the lower-left corner of the viewport goes from [1 1] to [1 174]
-  assert_isequal(__scrollable_extent__(p), [1 1 1 174]);
+  assert_isequal(nelson.graphics.internal.scrollableExtent(p), [1 1 1 174]);
   % until it is set, the viewport shows the top of the content and the location follows
   [shown, bars] = describe(uf, [high, low, p]);
   assert_isequal(shown, [true, false, true]);
@@ -55,7 +55,7 @@ function test_ui_scrollable()
   assert_isequal(item.clipInset(2:4), [0; 0; 0]);
   %---------------------------------------------------------------------------
   % the page scrolls the container through the action channel
-  __web_uicontrol_action__(p, 0, '{"scroll":[1,174]}');
+  nelson.graphics.internal.webUicontrolAction(p, 0, '{"scroll":[1,174]}');
   assert_isequal(p.ScrollableViewportLocation, [1 174]);
   shown = describe(uf, [high, low]);
   assert_isequal(shown, [true, false]);
@@ -71,7 +71,7 @@ function test_ui_scrollable()
   scroll(p, 'top');
   [~, id] = lastwarn();
   assert_isequal(id, 'Nelson:scroll:notScrollable');
-  assert_isequal(__scrollable_extent__(p), []);
+  assert_isequal(nelson.graphics.internal.scrollableExtent(p), []);
   assert_checkerror('scroll(low, ''top'')', ...
     _('First argument must be a figure, panel, tab, button group or grid layout.'));
   p.Scrollable = 'on';
@@ -123,7 +123,7 @@ function test_ui_scrollable()
   [shown, bars] = describe(uf, [high, low]);
   assert_isequal(shown, [true, false]);
   assert_isequal(uf.ScrollableViewportLocation, [1 222]);
-  assert_isequal(bars.handle, __web_graphics_handle__(uf, 'number'));
+  assert_isequal(bars.handle, nelson.graphics.internal.webGraphicsHandle(uf, 'number'));
   scroll(uf, 'bottom');
   assert_isequal(uf.ScrollableViewportLocation, [1 1]);
   shown = describe(uf, [high, low]);
@@ -134,7 +134,7 @@ end
 function [shown, bars, item] = describe(fig, objects)
   % which of `objects` the web display list shows, the scroll bars entry and the
   % entry of the last object
-  s = jsondecode(__web_display_list__(fig));
+  s = jsondecode(nelson.graphics.internal.webDisplayList(fig));
   controls = s.controls;
   if ~iscell(controls)
     controls = num2cell(controls);
@@ -149,7 +149,7 @@ function [shown, bars, item] = describe(fig, objects)
       continue
     end
     for j = 1:numel(objects)
-      if c.handle == __web_graphics_handle__(objects(j), 'number')
+      if c.handle == nelson.graphics.internal.webGraphicsHandle(objects(j), 'number')
         shown(j) = true;
         item = c;
       end

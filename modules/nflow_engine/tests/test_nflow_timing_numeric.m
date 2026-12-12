@@ -58,7 +58,7 @@ end
 % The engine refuses it too when it is reached without sim().
 d = local_doc();
 d.runtime = '10';
-r = jsondecode(__nflow_simulate__(jsonencode(d), '{}'));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d), '{}'));
 assert_isequal(r.status, 'error');
 assert_istrue(~isempty(strfind(r.reason, '''runtime'' must be a number')));
 %=============================================================================

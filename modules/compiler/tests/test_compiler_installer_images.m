@@ -36,7 +36,7 @@ function check_images()
   stage = fullfile(directory, 'image-stage');
   payload = fullfile(stage, 'payload');
   mkdir(payload);
-  images = __nelsonc_installer_images__(options, stage, payload);
+  images = nelson.compiler.internal.installerImages(options, stage, payload);
   native('bitmap', images.InstallerLogo, '', 'red');
   compiler.package.installer(result, 'Options', options);
   first = fullfile(options.OutputDir, [options.InstallerName, '.exe']);

@@ -40,7 +40,7 @@ function r = solve_pos_feedback(u, K)
     struct('from', 's', 'to', 'g', 'fromIndex', 0, 'toIndex', 0), ...
     struct('from', 's', 'to', 'tw', 'fromIndex', 0, 'toIndex', 0)};
   d.sampleTime = 0.1; d.duration = 0.2; d.variables = struct();
-  res = jsondecode(__nflow_simulate__(jsonencode(d)));
+  res = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
   asserts.isequal(res.status, 'done'); % no hard algebraic-loop error
   vals = evalin('base', 'nf_newton_out');
   r = vals(end);

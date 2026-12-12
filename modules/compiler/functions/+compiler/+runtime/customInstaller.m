@@ -10,5 +10,5 @@
 function customInstaller(installerName, input, varargin)
   narginchk(2, Inf);
   nargoutchk(0, 0);
-  __nelsonc_runtime_installer__(installerName, input, varargin{:});
+  nelson.compiler.internal.runtimeInstaller(installerName, input, varargin{:});
 end

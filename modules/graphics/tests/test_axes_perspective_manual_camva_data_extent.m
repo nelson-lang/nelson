@@ -46,7 +46,7 @@ function P = manual_camera_projection()
   f = figure('Visible', 'off', 'Position', [100 100 500 400], 'Color', [0 0 0]);
   build_perspective_subject(f, true);
   drawnow();
-  displayList = jsondecode(__web_display_list__(f));
+  displayList = jsondecode(nelson.graphics.internal.webDisplayList(f));
   close(f);
   % The sphere travels as a grid, which carries the projection of its axes.
   grids = displayList.surfaceGrids;

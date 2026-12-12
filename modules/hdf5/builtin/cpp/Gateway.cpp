@@ -42,11 +42,11 @@ static const nlsGateway gateway[] = {
     { "h5dump", (ptrBuiltin)Nelson::Hdf5Gateway::h5dumpBuiltin, 1, 2, CPP_BUILTIN_WITH_EVALUATOR },
     { "h5create", (ptrBuiltin)Nelson::Hdf5Gateway::h5createBuiltin, 0, -4 },
     { "isnh5file", (ptrBuiltin)Nelson::Hdf5Gateway::isnh5fileBuiltin, 1, 1 },
-    { "__nh5file_read__", (ptrBuiltin)Nelson::Hdf5Gateway::nh5fileReadBuiltin, 1, 3,
+    { "nelson.io.internal.h5fileRead", (ptrBuiltin)Nelson::Hdf5Gateway::nh5fileReadBuiltin, 1, 3,
         CPP_BUILTIN_WITH_EVALUATOR },
-    { "__nh5file_write__", (ptrBuiltin)Nelson::Hdf5Gateway::nh5fileWriteBuiltin, 0, 4,
+    { "nelson.io.internal.h5fileWrite", (ptrBuiltin)Nelson::Hdf5Gateway::nh5fileWriteBuiltin, 0, 4,
         CPP_BUILTIN_WITH_EVALUATOR },
-    { "__nh5file_size__", (ptrBuiltin)Nelson::Hdf5Gateway::nh5fileSizeBuiltin, 1, 2 },
+    { "nelson.io.internal.h5fileSize", (ptrBuiltin)Nelson::Hdf5Gateway::nh5fileSizeBuiltin, 1, 2 },
 };
 //=============================================================================
 static bool

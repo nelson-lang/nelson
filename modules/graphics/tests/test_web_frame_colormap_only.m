@@ -12,7 +12,7 @@
 % A new colormap or new colour limits send no surface array.
 f = figure('Visible', 'off');
 surf(peaks(25));
-bytes = __web_figure_frame__(f, true);
+bytes = nelson.graphics.internal.webFigureFrame(f, true);
 headerLength = double(typecast(bytes(5:8), 'uint32'));
 grid = jsondecode(char(bytes(9:8 + headerLength))).surfaceGrids;
 assert_istrue(isfield(grid.colormap, 'bin'));
@@ -20,7 +20,7 @@ revision = grid.colormap.revision;
 climBefore = grid.clim;
 %=============================================================================
 colormap(jet(16));
-bytes = __web_figure_frame__(f, true);
+bytes = nelson.graphics.internal.webFigureFrame(f, true);
 headerLength = double(typecast(bytes(5:8), 'uint32'));
 grid = jsondecode(char(bytes(9:8 + headerLength))).surfaceGrids;
 assert_isfalse(isfield(grid.x, 'bin'));
@@ -38,7 +38,7 @@ assert_isequal(rgba(1:3), round(255 * map(1, :)));
 assert_isequal(rgba(4), 255);
 %=============================================================================
 caxis([-2, 2]);
-bytes = __web_figure_frame__(f, true);
+bytes = nelson.graphics.internal.webFigureFrame(f, true);
 headerLength = double(typecast(bytes(5:8), 'uint32'));
 grid = jsondecode(char(bytes(9:8 + headerLength))).surfaceGrids;
 assert_isfalse(isfield(grid.z, 'bin'));

@@ -17,7 +17,7 @@ assert_isequal(char(f.SelectionHighlight), 'on');
 left = subplot(1, 2, 1); plot(1:3);
 right = subplot(1, 2, 2); plot(3:-1:1);
 drawnow();
-frame = jsondecode(__web_display_list__(f));
+frame = jsondecode(nelson.graphics.internal.webDisplayList(f));
 assert_isequal(numel(frame.rotatableAxes), 2);
 assert_isfalse(isfield(axesEntry(frame, left), 'highlight'));
 assert_isfalse(isfield(axesEntry(frame, right), 'highlight'));
@@ -25,7 +25,7 @@ assert_isfalse(isfield(axesEntry(frame, right), 'highlight'));
 left.SelectionHighlight = 'off';
 f.SelectionHighlight = 'off';
 drawnow();
-frame = jsondecode(__web_display_list__(f));
+frame = jsondecode(nelson.graphics.internal.webDisplayList(f));
 assert_isfalse(isfield(axesEntry(frame, left), 'highlight'));
 assert_isfalse(isfield(axesEntry(frame, right), 'highlight'));
 assert_isequal(char(left.SelectionHighlight), 'off');
@@ -48,7 +48,7 @@ function entry = axesEntry(frame, ax)
     else
       entry = boxes(index);
     end
-    if entry.handle == __web_graphics_handle__(ax, 'number')
+    if entry.handle == nelson.graphics.internal.webGraphicsHandle(ax, 'number')
       return;
     end
   end

@@ -26,10 +26,10 @@ function bw2 = bwmorph(varargin)
   end
   switch operation
     case {'endpoints', 'branchpoints'}
-      bw2 = builtin('__bwmorph_kernel__', bw2, operation, n);
+      bw2 = builtin('nelson.image.internal.bwmorphKernel', bw2, operation, n);
     case {'clean', 'fill', 'majority', 'remove', 'spur', 'bridge', 'thin', 'skel', ...
       'dilate', 'erode', 'open', 'close', 'tophat', 'bothat'}
-      bw2 = builtin('__bwmorph_kernel__', bw2, operation, n);
+      bw2 = builtin('nelson.image.internal.bwmorphKernel', bw2, operation, n);
     otherwise
       error('Nelson:image_processing:unsupportedBwmorphOperation', 'Unsupported "%s" option.', 'bwmorph operation');
   end

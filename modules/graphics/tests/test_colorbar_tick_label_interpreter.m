@@ -57,7 +57,7 @@ asserts.isfalse(any(strcmp(texts.text, 'x^2')));
 close(f);
 %=============================================================================
 function texts = displayTexts(f)
-  s = jsondecode(__web_display_list__(f));
+  s = jsondecode(nelson.graphics.internal.webDisplayList(f));
   p = s.primitives;
   if ~iscell(p)
     p = num2cell(p);

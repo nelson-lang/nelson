@@ -33,13 +33,13 @@ base = ['{"version":"1.0.0","format":"nflow-3","name":"NMOS","blocks":[', ...
   '{"pins":["VG.p","Q.G"]},', ...
   '{"pins":["VDD.n","VG.n","Q.S","VS.n","G.p"]}],', ...
   '"solver":"dae","runtime":0.1,"sampleTime":0.02}'];
-r = jsondecode(__nflow_simulate__(NFlow.internal.acausalExpand(sprintf(base, '3'))));
+r = jsondecode(nelson.nflow.internal.simulate(NFlow.internal.acausalExpand(sprintf(base, '3'))));
 assert_isequal(r.status, 'done');
 vd_on = r.scopes(1).series(end);
 assert_istrue(vd_on > 0 && vd_on < 4.5); % conducting: drain pulled down
 %=============================================================================
 % Gate below threshold: transistor in cutoff, drain sits at the full rail.
-r = jsondecode(__nflow_simulate__(NFlow.internal.acausalExpand(sprintf(base, '0'))));
+r = jsondecode(nelson.nflow.internal.simulate(NFlow.internal.acausalExpand(sprintf(base, '0'))));
 assert_isequal(r.status, 'done');
 assert_istrue(r.scopes(1).series(end) > 4.9); % off: drain at the 5 V rail
 %=============================================================================

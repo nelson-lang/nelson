@@ -8,7 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 if ismodule('gui')
-  __webview__('unregisterWebTool', 'nmm');
+  nelson.gui.internal.webview('unregisterWebTool', 'nmm');
 end
 removegateway(modulepath('nmm_gui', 'builtin'));
 %=============================================================================

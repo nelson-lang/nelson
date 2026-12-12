@@ -20,7 +20,7 @@ function pv = readSsv(ssvFile)
   if ~ischar(ssvFile) || ~isfile(ssvFile)
     error('Nelson:nflow_ssp:fileNotFound', 'File not found: %s', char(ssvFile));
   end
-  tree = __nflow_ssp_xmlread__(ssvFile);
+  tree = nelson.nflow.internal.sspXmlread(ssvFile);
   if ~strcmp(ssp_local(tree), 'ParameterSet') || ~strcmp(tree.ns, ssp_ns('ssv'))
     error('Nelson:nflow_ssp:notParameterSet', ...
       'Not an SSP parameter set (expected ssv:ParameterSet): %s', ssvFile);

@@ -193,7 +193,7 @@ public:
     // The desktop reports, on demand, where a figure's drawing area really is
     // on screen (the native window the engine host no longer owns): [left bottom
     // width height] in logical pixels, bottom-up from the primary screen. Lets
-    // __figure_native_geometry__ read the real window in web mode. The handler
+    // nelson.graphics.internal.figureNativeGeometry read the real window in web mode. The handler
     // fills the outputs and returns true, or returns false when the figure has no
     // measured native window (headless, hidden, not yet reported).
     void

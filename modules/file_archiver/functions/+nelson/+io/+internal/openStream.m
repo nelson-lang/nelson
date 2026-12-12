@@ -27,7 +27,7 @@ function fid = openStream(codec, defaults, source, mode, varargin)
   if isfield(options, 'Seekable')
     seekable = logical(options.Seekable);
   end
-  fid = __stream_fopen__(codec, source, char(mode), encoding, double(options.Level), ...
+  fid = nelson.io.internal.streamFopen(codec, source, char(mode), encoding, double(options.Level), ...
     double(options.MaxSize), nelson.io.internal.workersValue(workers), seekable);
 end
 %=============================================================================

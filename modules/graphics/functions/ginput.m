@@ -81,7 +81,7 @@ function [action, code, ax] = ginputNextInput(fig, points)
   end
   action = 'add';
   code = ginputButton(fig.SelectionType, points);
-  hitAxes = __figure_pointer_state__(fig).HitAxes;
+  hitAxes = nelson.graphics.internal.figurePointerState(fig).HitAxes;
   if ~isempty(hitAxes)
     ax = hitAxes;
   end

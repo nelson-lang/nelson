@@ -9,5 +9,5 @@
 %=============================================================================
 function result = isdeployed()
   nargoutchk(0, 1);
-  result = ~isempty(__nelsonc_environment__('deployment'));
+  result = ~isempty(nelson.compiler.internal.environment('deployment'));
 end

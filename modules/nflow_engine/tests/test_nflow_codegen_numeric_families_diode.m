@@ -10,8 +10,8 @@
 % <--ENGLISH IMPOSED-->
 % <--WEIGHT 64-->
 %=============================================================================
-skip_testsuite(~__nflow_codegen_toolchain__('C'), 'C toolchain (cmake) not available');
-haveRust = __nflow_codegen_toolchain__('rust');
+skip_testsuite(~nelson.nflow.internal.codegenToolchain('C'), 'C toolchain (cmake) not available');
+haveRust = nelson.nflow.internal.codegenToolchain('rust');
 %=============================================================================
 % Family 7b -- acausal Newton island: sine source over a series resistor
 % and a Shockley diode to ground, sensed across the diode. There is NO

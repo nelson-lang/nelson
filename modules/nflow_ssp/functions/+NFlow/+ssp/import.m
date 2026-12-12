@@ -992,7 +992,7 @@ function [blk, info, ctx] = importFmu(e, id, path, docDir, vals, ctx)
   end
   ctx = buildSourceFmu(file, path, ctx);
   try
-    j = jsondecode(__nflow_fmi_inspect_json__(file));
+    j = jsondecode(nelson.nflow.internal.fmiInspectJson(file));
   catch ex
     j = struct('success', false, 'message', ex.message);
   end
@@ -1604,7 +1604,7 @@ function [gain, bias, ok] = builtinConversion(fromUnit, toUnit)
   bias = 0;
   ok = false;
   try
-    [gain, bias, ok] = __nflow_unit_conversion__(fromUnit, toUnit);
+    [gain, bias, ok] = nelson.nflow.internal.unitConversion(fromUnit, toUnit);
   catch
   end
 end
@@ -2077,7 +2077,7 @@ function [texts, files] = metaDataTexts(node, docDir, destination, files)
   end
   list = [ssp_kids(node, 'MetaData', 'ssc'), ssp_kids(node, 'Signature', 'ssc')];
   for k = 1:numel(list)
-    txt = __nflow_ssp_xmlwrite__(list{k});
+    txt = nelson.nflow.internal.sspXmlwrite(list{k});
     txt = strtrim(regexprep(txt, '^<\?xml[^>]*\?>', ''));
     texts{end + 1} = txt; %#ok<AGROW>
     srcs = regexp(txt, '\ssource="([^"]*)"', 'tokens');
@@ -2112,7 +2112,7 @@ function texts = annotationTexts(annotations)
     if strcmp(ssp_attr(list{k}, 'type'), 'org.nelson.nflow')
       continue
     end
-    txt = __nflow_ssp_xmlwrite__(list{k});
+    txt = nelson.nflow.internal.sspXmlwrite(list{k});
     txt = strtrim(regexprep(txt, '^<\?xml[^>]*\?>', ''));
     texts{end + 1} = txt; %#ok<AGROW>
   end

@@ -17,7 +17,7 @@
 % FMU ignored its input and always output zero. A pure input -> integrator ->
 % output model, driven with u = 1, must integrate to ~= t.
 %=============================================================================
-skip_testsuite(~__nflow_fmi_available__(), 'nflow_fmi runtime not available');
+skip_testsuite(~nelson.nflow.internal.fmiAvailable(), 'nflow_fmi runtime not available');
 work = tempname();
 if isdir(work)
   rmdir(work, 's');
@@ -62,7 +62,7 @@ sim.sampleTime = 0.01;
 sim.duration = 1.0;
 sim.solver = 'discrete';
 sim.variables = struct();
-r = jsondecode(__nflow_simulate__(jsonencode(sim)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(sim)));
 assert_isequal(r.status, 'done');
 y = evalin('base', 'yint');
 y = y(:);

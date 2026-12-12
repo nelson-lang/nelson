@@ -18,7 +18,7 @@ class Evaluator;
 //=============================================================================
 namespace Nelson::NFlowGateway {
 //=============================================================================
-// __nflow_simulate__(diagramJson) -> resultJson
+// nelson.nflow.internal.simulate(diagramJson) -> resultJson
 // Headless simulation runner: runs the engine on a .nflow diagram JSON string and
 // returns the result JSON, with no GUI. Needs the Evaluator to install the
 // workspace bridge (nelsonFunction, FromWorkspace, ToWorkspace blocks).

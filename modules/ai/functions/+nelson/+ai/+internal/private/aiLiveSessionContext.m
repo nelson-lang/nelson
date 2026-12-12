@@ -151,7 +151,7 @@ end
 function text = openEditorFile()
   text = '';
   try
-    cf = char(__editor__('currentFile'));
+    cf = char(nelson.gui.internal.editor('currentFile'));
   catch
     cf = '';
   end

@@ -26,7 +26,7 @@ d = ['{"version":"1.0.0","format":"nflow-3","name":"BR","blocks":[', ...
   '{"from":"SS","to":"sc","fromIndex":0,"toIndex":0}],', ...
   '"physicalWires":[{"pins":["M.flange","B.flange","SS.flange"]}],', ...
   '"solver":"ode4","runtime":2.0,"sampleTime":0.02}'];
-r = jsondecode(__nflow_simulate__(NFlow.internal.acausalExpand(d)));
+r = jsondecode(nelson.nflow.internal.simulate(NFlow.internal.acausalExpand(d)));
 assert_isequal(r.status, 'done');
 v = r.scopes(1).series;
 assert_istrue(v(1) > 4.5); % starts near 5 m/s
@@ -34,7 +34,7 @@ assert_istrue(abs(v(end)) < 0.2); % braked to rest
 %=============================================================================
 % With no actuation (brake force 0) the mass coasts at its initial speed.
 d2 = strrep(d, '"Value":10', '"Value":0');
-r2 = jsondecode(__nflow_simulate__(NFlow.internal.acausalExpand(d2)));
+r2 = jsondecode(nelson.nflow.internal.simulate(NFlow.internal.acausalExpand(d2)));
 assert_isequal(r2.status, 'done');
 assert_istrue(abs(r2.scopes(1).series(end) - 5) < 0.1); % coasts at 5 m/s
 %=============================================================================
@@ -50,7 +50,7 @@ d3 = ['{"version":"1.0.0","format":"nflow-3","name":"RB","blocks":[', ...
   '{"from":"WS","to":"sc","fromIndex":0,"toIndex":0}],', ...
   '"physicalWires":[{"pins":["J.flange","B.flange","WS.flange"]}],', ...
   '"solver":"ode4","runtime":3.0,"sampleTime":0.02}'];
-r3 = jsondecode(__nflow_simulate__(NFlow.internal.acausalExpand(d3)));
+r3 = jsondecode(nelson.nflow.internal.simulate(NFlow.internal.acausalExpand(d3)));
 assert_isequal(r3.status, 'done');
 assert_istrue(r3.scopes(1).series(1) > 7); % starts near 8 rad/s
 assert_istrue(abs(r3.scopes(1).series(end)) < 0.2); % braked to rest

@@ -19,7 +19,7 @@
 %
 % x' = -x, x(0) = 1  ->  x(t) = e^{-t}. Integrator (IC=1) with -1 feedback.
 %=============================================================================
-skip_testsuite(~__nflow_fmi_available__(), 'nflow_fmi runtime not available');
+skip_testsuite(~nelson.nflow.internal.fmiAvailable(), 'nflow_fmi runtime not available');
 %=============================================================================
 d = struct();
 d.solver = 'ode45';
@@ -55,7 +55,7 @@ d2.blocks = {...
 d2.connections = {struct('from', 'f1', 'to', 'tw', 'fromIndex', 0, 'toIndex', 0)};
 d2.sampleTime = 0.1; d2.duration = 1.0; d2.variables = struct();
 
-r = jsondecode(__nflow_simulate__(jsonencode(d2)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d2)));
 assert_isequal(r.status, 'done');
 y = evalin('base', 'rt_y45'); y = y(:);
 evalin('base', 'clear(''rt_y45'')');

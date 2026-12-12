@@ -17,7 +17,7 @@ uilabel(u, 'Text', 'default');
 uilabel(u, 'Text', 'placed', 'HorizontalAlignment', 'right', ...
   'VerticalAlignment', 'bottom', 'FontName', 'Times New Roman', 'FontWeight', 'bold', ...
   'FontAngle', 'italic');
-s = jsondecode(char(__web_display_list__(u)));
+s = jsondecode(char(nelson.graphics.internal.webDisplayList(u)));
 controls = s.controls;
 if ~iscell(controls)
   controls = num2cell(controls);
@@ -40,7 +40,7 @@ end
 %=============================================================================
 f = figure('Visible', 'off');
 uicontrol(f, 'Style', 'text', 'String', 'top');
-s = jsondecode(char(__web_display_list__(f)));
+s = jsondecode(char(nelson.graphics.internal.webDisplayList(f)));
 c = s.controls;
 if iscell(c)
   c = c{1};

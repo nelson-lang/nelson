@@ -53,7 +53,7 @@ catch
 end
 asserts.istrue(failed);
 asserts.isequal(maxNumCompThreads(), previousThreads);
-plan = jsondecode(__nelsonc_plan__('link', fullfile(directory, 'nc_perf_entry.m')));
+plan = jsondecode(nelson.compiler.internal.plan('link', fullfile(directory, 'nc_perf_entry.m')));
 asserts.istrue(plan.complete);
 asserts.isfalse(plan.dynamicFallback);
 asserts.isequal(numel(plan.files), 3);

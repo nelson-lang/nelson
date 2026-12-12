@@ -95,7 +95,7 @@ function diagnostics = write(filename, pkg, varargin)
   for k = 1:numel(state.files)
     target = fullfile(stage, strrep(state.files{k}, '/', filesep));
     ensureDir(fileparts(target));
-    __nflow_ssp_xmlwrite__(state.trees{k}, target);
+    nelson.nflow.internal.sspXmlwrite(state.trees{k}, target);
   end
   if strcmp(ext, '.ssp')
     entries = listFiles(stage);

@@ -25,7 +25,8 @@ GuiRpc::figureAction(const nlohmann::json& params)
             throw std::runtime_error("Interpreter is unavailable.");
         }
         FunctionDefPtr function = nullptr;
-        if (!m_evaluator->lookupFunction("__web_figure_action__", function) || !function) {
+        if (!m_evaluator->lookupFunction("nelson.graphics.internal.webFigureAction", function)
+            || !function) {
             throw std::runtime_error("Figure actions are unavailable.");
         }
         try {

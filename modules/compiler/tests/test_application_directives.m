@@ -43,8 +43,8 @@ write_lines(fullfile(normal, '+pragma_pkg', 'extra.m'), {'function value = extra
 write_lines(fullfile(normal, 'inline_helper.m'), {'function value = inline_helper(); value = 2; end'});
 filewrite(fullfile(normal, 'include data.txt'), 'explicit resource');
 filewrite(fullfile(normal, 'excluded.txt'), 'host-only resource');
-encoded = __nelsonc_plan__('link', entry);
-asserts.isequal(__nelsonc_plan__('link', entry), encoded);
+encoded = nelson.compiler.internal.plan('link', entry);
+asserts.isequal(nelson.compiler.internal.plan('link', entry), encoded);
 plan = jsondecode(encoded);
 asserts.istrue(plan.complete, jsonencode(plan.diagnostics));
 asserts.isfalse(plan.dynamicFallback);
@@ -57,7 +57,7 @@ asserts.isfalse(has_module(plan, 'trigonometric_functions'));
 asserts.istrue(has_edge(plan, 'pragma-local'));
 asserts.istrue(has_edge(plan, 'excluded'));
 asserts.isequal(numel(plan.exclusions), 3);
-included = jsondecode(__nelsonc_plan__('link', entry, {fullfile(normal, 'excluded.txt')}));
+included = jsondecode(nelson.compiler.internal.plan('link', entry, {fullfile(normal, 'excluded.txt')}));
 asserts.istrue(included.complete);
 asserts.istrue(has_file(included, '/excluded.txt'));
 record = included.exclusions(strcmp({included.exclusions.name}, 'excluded.txt'));
@@ -70,19 +70,19 @@ write_lines(lateEntry, {'function late_entry(); a_early(); z_configuration(); en
 write_lines(fullfile(late, 'a_early.m'), {'function a_early(); b_transitive(); end'});
 write_lines(fullfile(late, 'b_transitive.m'), {'function b_transitive(); sin(1); end'});
 write_lines(fullfile(late, 'z_configuration.m'), {'%#exclude a_early', 'function z_configuration(); end'});
-plan = jsondecode(__nelsonc_plan__('link', lateEntry));
+plan = jsondecode(nelson.compiler.internal.plan('link', lateEntry));
 asserts.istrue(plan.complete);
 asserts.isfalse(has_file(plan, '/a_early.m'));
 asserts.isfalse(has_file(plan, '/b_transitive.m'));
 asserts.isfalse(has_module(plan, 'trigonometric_functions'));
 asserts.istrue(has_file(plan, '/z_configuration.m'));
-forced = jsondecode(__nelsonc_plan__('link', lateEntry, {fullfile(late, 'a_early.m')}));
+forced = jsondecode(nelson.compiler.internal.plan('link', lateEntry, {fullfile(late, 'a_early.m')}));
 asserts.istrue(forced.complete);
 asserts.istrue(has_file(forced, '/a_early.m'));
 asserts.istrue(has_file(forced, '/b_transitive.m'));
 asserts.istrue(has_module(forced, 'trigonometric_functions'));
 write_lines(fullfile(late, 'a_early.m'), {'function a_early(); value = (; end'});
-plan = jsondecode(__nelsonc_plan__('link', lateEntry));
+plan = jsondecode(nelson.compiler.internal.plan('link', lateEntry));
 asserts.istrue(plan.complete);
 asserts.isfalse(has_file(plan, '/a_early.m'));
 
@@ -92,7 +92,7 @@ dynamicEntry = fullfile(dynamic, 'dynamic_entry.m');
 write_lines(dynamicEntry, {'%#exclude omitted', '%#function callback_helper', 'function value = dynamic_entry(name); value = feval(name); end'});
 write_lines(fullfile(dynamic, 'omitted.m'), {'function omitted(); nonexistent_from_excluded_file(); end'});
 write_lines(fullfile(dynamic, 'callback_helper.m'), {'function value = callback_helper(); value = 42; end'});
-plan = jsondecode(__nelsonc_plan__('link', dynamicEntry));
+plan = jsondecode(nelson.compiler.internal.plan('link', dynamicEntry));
 asserts.istrue(plan.complete, jsonencode(plan.diagnostics));
 asserts.istrue(plan.dynamicFallback);
 asserts.istrue(has_file(plan, '/callback_helper.m'));
@@ -111,7 +111,7 @@ write_lines(fullfile(classes, 'PragmaHolder.m'), {
   'end'
   });
 write_lines(fullfile(classes, 'class_extra.m'), {'function value = class_extra(); value = 1; end'});
-plan = jsondecode(__nelsonc_plan__('link', classEntry));
+plan = jsondecode(nelson.compiler.internal.plan('link', classEntry));
 asserts.istrue(plan.complete, jsonencode(plan.diagnostics));
 asserts.istrue(has_file(plan, '/PragmaHolder.m'));
 asserts.istrue(has_file(plan, '/class_extra.m'));
@@ -120,7 +120,7 @@ invalid = fullfile(directory, 'invalid');
 mkdir(invalid);
 invalidEntry = fullfile(invalid, 'invalid_entry.m');
 write_lines(invalidEntry, {'%#function missing_directive_target', 'function invalid_entry(); end'});
-plan = jsondecode(__nelsonc_plan__('link', invalidEntry));
+plan = jsondecode(nelson.compiler.internal.plan('link', invalidEntry));
 asserts.isfalse(plan.complete);
 asserts.isequal(plan.diagnostics.name, 'missing_directive_target');
 asserts.isequal(plan.diagnostics.kind, 'pragma-function');
@@ -129,7 +129,7 @@ for text = {'%#function', '%#exclude', '%#function "unterminated'}
   write_lines(invalidEntry, {text{1}, 'function invalid_entry(); end'});
   rejected = false;
   try
-    __nelsonc_plan__('link', invalidEntry);
+    nelson.compiler.internal.plan('link', invalidEntry);
   catch ex
     rejected = contains(ex.message, 'directive');
   end

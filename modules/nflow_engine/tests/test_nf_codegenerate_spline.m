@@ -86,7 +86,7 @@ d.sampleTime = 0.02;
 d.duration = 0.5;
 d.variables = struct();
 %=============================================================================
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done');
 vc = evalin('base', 'nfsp_c');
 assert_istrue(all(isfinite(vc)));
@@ -112,10 +112,10 @@ assert_isequal(numel(strfind(srcR, 'fn nflow_spl_val(')), 1);
 rmfile(f);
 %=============================================================================
 % Compiled numeric equivalence vs the simulator (both targets).
-if __nflow_codegen_toolchain__('C')
+if nelson.nflow.internal.codegenToolchain('C')
   nflow_codegen_check_numeric(d, 'nfsp_num', 'C', ...
     {'yc', 'ya', 'yn'}, {'nfsp_c', 'nfsp_a', 'nfsp_n'}, 5e-6, 1e-9);
-  if __nflow_codegen_toolchain__('rust')
+  if nelson.nflow.internal.codegenToolchain('rust')
     nflow_codegen_check_numeric(d, 'nfsp_num', 'rust', ...
       {'yc', 'ya', 'yn'}, {'nfsp_c', 'nfsp_a', 'nfsp_n'}, 5e-6, 1e-9);
   end

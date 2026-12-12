@@ -8,6 +8,6 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function varargout = parsetags(varargin)
-  [varargout{1:nargout}] = __nelson_unittest_parsetags__(varargin{:}); %#ok<NLS0004>
+  [varargout{1:nargout}] = nelson.unittest.internal.parsetags(varargin{:}); %#ok<NLS0004>
 end
 %=============================================================================

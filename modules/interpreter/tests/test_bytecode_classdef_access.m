@@ -39,7 +39,7 @@ names{end + 1} = 'nc_byte_discarded';
 % The classes are deliberately absent from the path during bytecode compilation.
 for k = 1:numel(names)
   source = fullfile(callers, [names{k}, '.m']);
-  __bytecode_artifact__('compile', source, fullfile(callers, [names{k}, '.nbc']));
+  nelson.lang.internal.bytecodeArtifact('compile', source, fullfile(callers, [names{k}, '.nbc']));
   delete(source);
 end
 addpath(callers);

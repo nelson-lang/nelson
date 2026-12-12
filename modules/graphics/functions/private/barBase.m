@@ -276,7 +276,7 @@ function h = createBars(parent, orientation, x, y, displayNames, width, mode, co
     if ~hasProperty(objectProperties, 'DisplayName') && seriesIndex <= numel(displayNames)
       constructorArgs = [constructorArgs, {'DisplayName', displayNames{seriesIndex}}];
     end
-    h(seriesIndex) = __bar__(constructorArgs{:}, objectProperties{:});
+    h(seriesIndex) = nelson.graphics.internal.bar(constructorArgs{:}, objectProperties{:});
   end
 end
 %=============================================================================
@@ -342,9 +342,9 @@ function applyBarAxesState(parent, orientation, x, labels, isHeld, isCategorical
   if isCategoricalAxis && ~isempty(labels)
     % a categorical ruler keeps its ticks and labels automatic
     if strcmp(orientation, 'horizontal')
-      __axis_categorical__(ax, 'y', labels);
+      nelson.graphics.internal.axisCategorical(ax, 'y', labels);
     else
-      __axis_categorical__(ax, 'x', labels);
+      nelson.graphics.internal.axisCategorical(ax, 'x', labels);
     end
     return
   end

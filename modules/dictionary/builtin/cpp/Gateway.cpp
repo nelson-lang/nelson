@@ -18,9 +18,11 @@ using namespace Nelson;
 const std::wstring gatewayName = L"dictionary";
 //=============================================================================
 static const nlsGateway gateway[] = {
-    { "__containers_map__", (ptrBuiltin)Nelson::DictionaryGateway::containersMapBuiltin, 1, 5,
+    { "nelson.lang.internal.containersMap",
+        (ptrBuiltin)Nelson::DictionaryGateway::containersMapBuiltin, 1, 5,
         CPP_BUILTIN_WITH_EVALUATOR_NO_CALLER_WORKSPACE, NLS_OVERLOAD_AUTO_OFF },
-    { "__dictionary_store__", (ptrBuiltin)Nelson::DictionaryGateway::dictionaryStoreBuiltin, 1, 4,
+    { "nelson.lang.internal.dictionaryStore",
+        (ptrBuiltin)Nelson::DictionaryGateway::dictionaryStoreBuiltin, 1, 4,
         CPP_BUILTIN_WITH_EVALUATOR, NLS_OVERLOAD_AUTO_OFF },
     { "keyHash", (ptrBuiltin)Nelson::DictionaryGateway::keyHashBuiltin, 1, 1,
         CPP_BUILTIN_WITH_EVALUATOR_NO_CALLER_WORKSPACE, NLS_OVERLOAD_AUTO_OFF },

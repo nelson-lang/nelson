@@ -25,7 +25,7 @@ function info = info(fmu)
   if ~isempty(tempToClean)
     cleaner = onCleanup(@() rmdir(tempToClean, 's')); %#ok<NLS0004>
   end
-  raw = __nflow_fmi_inspect__(fmuDir);
+  raw = nelson.nflow.internal.fmiInspect(fmuDir);
   % Present a clean, documented public API (consistent with NFlow.fmi.coSimulate),
   % decoupled from the internal builtin field naming.
   info = struct();

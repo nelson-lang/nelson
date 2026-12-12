@@ -24,17 +24,20 @@ using namespace Nelson;
 const std::wstring gatewayName = L"ode_solvers";
 //=============================================================================
 static const nlsGateway gateway[]
-    = { { "__ode_error_norm__", (ptrBuiltin)Nelson::OdeSolversGateway::odeErrorNormBuiltin, 1, 6 },
-          { "__ode_deval_interpolate__",
+    = { { "nelson.ode.internal.errorNorm",
+            (ptrBuiltin)Nelson::OdeSolversGateway::odeErrorNormBuiltin, 1, 6 },
+          { "nelson.ode.internal.devalInterpolate",
               (ptrBuiltin)Nelson::OdeSolversGateway::odeDevalInterpolateBuiltin, 2, 4 },
-          { "__ode_sundials_available__",
+          { "nelson.ode.internal.sundialsAvailable",
               (ptrBuiltin)Nelson::OdeSolversGateway::odeSundialsAvailabilityBuiltin, 1, 0 },
-          { "__ode_sundials_capabilities__",
+          { "nelson.ode.internal.sundialsCapabilities",
               (ptrBuiltin)Nelson::OdeSolversGateway::odeSundialsCapabilitiesBuiltin, 1, 0 },
-          { "__ode_sundials_run__", (ptrBuiltin)Nelson::OdeSolversGateway::odeSundialsRunBuiltin, 1,
-              1, CPP_BUILTIN_WITH_EVALUATOR },
-          { "__bvp_kinsol_solve__", (ptrBuiltin)Nelson::OdeSolversGateway::odeBvpKinsolBuiltin, 2,
-              3, CPP_BUILTIN_WITH_EVALUATOR } };
+          { "nelson.ode.internal.sundialsRun",
+              (ptrBuiltin)Nelson::OdeSolversGateway::odeSundialsRunBuiltin, 1, 1,
+              CPP_BUILTIN_WITH_EVALUATOR },
+          { "nelson.ode.internal.bvpKinsolSolve",
+              (ptrBuiltin)Nelson::OdeSolversGateway::odeBvpKinsolBuiltin, 2, 3,
+              CPP_BUILTIN_WITH_EVALUATOR } };
 //=============================================================================
 // The CVODES / IDAS backends live in the ode_solvers core library, so this builtin
 // loads in a math-only install (no NFlow, Qt or webview).

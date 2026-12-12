@@ -21,30 +21,30 @@ assert_istrue(isprop(f, 'CurrentKey'));
 assert_istrue(isprop(f, 'CurrentModifier'));
 %=============================================================================
 % the key and the modifiers held, with or without a callback
-__web_figure_key_event__(f, true, 'A', 'a', true, true, false, false);
+nelson.graphics.internal.webFigureKeyEvent(f, true, 'A', 'a', true, true, false, false);
 assert_isequal(f.CurrentKey, 'a');
 assert_isequal(f.CurrentModifier, {'shift', 'control'});
 assert_isequal(f.CurrentCharacter, 'A');
 % a named key: no character, CurrentCharacter keeps the last one
-__web_figure_key_event__(f, true, '', 'leftarrow', false, false, false, false);
+nelson.graphics.internal.webFigureKeyEvent(f, true, '', 'leftarrow', false, false, false, false);
 assert_isequal(f.CurrentKey, 'leftarrow');
 assert_isequal(f.CurrentModifier, cell(1, 0));
 assert_isequal(f.CurrentCharacter, 'A');
 % a release leaves them
-__web_figure_key_event__(f, false, '', 'escape', false, false, true, false);
+nelson.graphics.internal.webFigureKeyEvent(f, false, '', 'escape', false, false, true, false);
 assert_isequal(f.CurrentKey, 'leftarrow');
 % the system key is 'command'
-__web_figure_key_event__(f, true, '', 'windows', false, false, false, true);
+nelson.graphics.internal.webFigureKeyEvent(f, true, '', 'windows', false, false, false, true);
 assert_isequal(f.CurrentModifier, {'command'});
 %=============================================================================
 % the Modifier field of the event is a row
 f.KeyPressFcn = @(src, evt) set(src, 'UserData', evt);
-__web_figure_key_event__(f, true, '!', '1', true, false, true, false);
+nelson.graphics.internal.webFigureKeyEvent(f, true, '!', '1', true, false, true, false);
 drawnow();
 assert_isequal(f.UserData.Key, '1');
 assert_isequal(f.UserData.Character, '!');
 assert_isequal(f.UserData.Modifier, {'shift', 'alt'});
-__web_figure_key_event__(f, true, 'q', 'q', false, false, false, false);
+nelson.graphics.internal.webFigureKeyEvent(f, true, 'q', 'q', false, false, false, false);
 drawnow();
 assert_isequal(size(f.UserData.Modifier), [1 0]);
 %=============================================================================

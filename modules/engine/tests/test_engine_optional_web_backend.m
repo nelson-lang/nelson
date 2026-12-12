@@ -11,7 +11,7 @@ if ~ismodule('dynamic_link')
   return;
 end
 filename = fullfile(modulepath('nelson', 'builtin'), ['libnlsEngine', getdynlibext()]);
-info = jsondecode(__library_dependencies__(filename));
+info = jsondecode(nelson.os.internal.libraryDependencies(filename));
 imports = lower(string([info.needed; info.delayed]));
 asserts.isfalse(any(contains(imports, 'libnlsgui')));
 asserts.isfalse(any(contains(imports, 'libnlswebview')));

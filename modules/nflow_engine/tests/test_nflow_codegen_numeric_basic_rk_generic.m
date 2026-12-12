@@ -18,7 +18,7 @@
 % ode8: test_nflow_codegen_numeric_basic_rk_generic_high.m; ode1be / ode23:
 % test_nflow_codegen_numeric_basic_ode1be_ode23.m.
 %=============================================================================
-skip_testsuite(~__nflow_codegen_toolchain__('C'), 'C toolchain (cmake) not available');
+skip_testsuite(~nelson.nflow.internal.codegenToolchain('C'), 'C toolchain (cmake) not available');
 %=============================================================================
 % Nonlinear lag x' = u - x - 0.5 x^2, y = x, u a Step (0 -> 2 at t = 0.33).
 function d = mkLag(solver, withStep)
@@ -57,7 +57,7 @@ function d = mkLag(solver, withStep)
 end
 %=============================================================================
 langs = {'C'};
-if __nflow_codegen_toolchain__('rust')
+if nelson.nflow.internal.codegenToolchain('rust')
   langs{end + 1} = 'rust';
 end
 for s = {'ode2', 'ode3'}

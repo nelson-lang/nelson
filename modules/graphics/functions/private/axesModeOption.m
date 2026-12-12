@@ -22,7 +22,7 @@ function value = axesModeOption(fig, name, ax, value)
     stored = [extractBefore(name, 'Constraint'), 'Motion'];
   end
   if nargin < 4
-    options = __interaction_mode__(fig, 'AxesOptions', ax);
+    options = nelson.graphics.internal.interactionMode(fig, 'AxesOptions', ax);
     value = options.(stored);
     if iscell(value)
       value(cellfun(@isempty, value)) = {'both'};
@@ -50,7 +50,7 @@ function value = axesModeOption(fig, name, ax, value)
       value = 'both';
     end
   end
-  __interaction_mode__(fig, 'AxesOptions', ax, stored, value);
+  nelson.graphics.internal.interactionMode(fig, 'AxesOptions', ax, stored, value);
 end
 %=============================================================================
 function constraint = motionConstraint(motion)

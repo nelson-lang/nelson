@@ -20,7 +20,7 @@ ax2 = axes('Parent', f, 'Position', [0.5 0.5 0.3 0.3]);
 asserts.istrue(isequal(gca(), ax2));
 %=============================================================================
 t = text('Parent', ax1, 'Position', [0.5 0.5 0], 'String', 'x');
-l = __line__('Parent', ax1, 'XData', [0 1], 'YData', [0 1]);
+l = nelson.graphics.internal.line('Parent', ax1, 'XData', [0 1], 'YData', [0 1]);
 p = patch('Parent', ax1, 'XData', [0 1 1]', 'YData', [0 0 1]');
 im = image('Parent', ax1, 'CData', magic(4));
 g = hggroup('Parent', ax1);
@@ -72,14 +72,14 @@ asserts.istrue(isequal(gca(), ax2));
 % The property name is resolved without regard to case, so a lowercase
 % 'parent' is explicit too.
 %=============================================================================
-l3 = __line__('parent', ax1, 'XData', [0 1], 'YData', [0 0.5]);
+l3 = nelson.graphics.internal.line('parent', ax1, 'XData', [0 1], 'YData', [0 0.5]);
 asserts.istrue(isequal(get(l3, 'Parent'), ax1));
 asserts.istrue(any(get(ax1, 'Children') == l3));
 asserts.isequal(numel(get(ax2, 'Children')), 0);
 %=============================================================================
 % A group parent keeps working, and the object reaches the axes through it.
 %=============================================================================
-lg = __line__('Parent', g2, 'XData', [0 1], 'YData', [0 1]);
+lg = nelson.graphics.internal.line('Parent', g2, 'XData', [0 1], 'YData', [0 1]);
 asserts.istrue(isequal(get(lg, 'Parent'), g2));
 asserts.istrue(any(get(g2, 'Children') == lg));
 asserts.isfalse(any(get(ax1, 'Children') == lg));
@@ -91,7 +91,7 @@ asserts.istrue(isequal(ancestor(lg, 'axes'), ax1));
 f2 = figure('Visible', 'off');
 ax3 = axes('Parent', f2);
 asserts.istrue(isequal(gca(), ax3));
-lf = __line__('Parent', ax1, 'XData', [0 1], 'YData', [0 2]);
+lf = nelson.graphics.internal.line('Parent', ax1, 'XData', [0 1], 'YData', [0 2]);
 asserts.istrue(isequal(get(lf, 'Parent'), ax1));
 asserts.istrue(any(get(ax1, 'Children') == lf));
 asserts.isequal(numel(get(ax3, 'Children')), 0);
@@ -115,16 +115,19 @@ asserts.isequal(numel(get(ax1, 'Children')), before);
 % does not resolve as a parent at all, and a container frames an axes rather
 % than holding a graphics object of its own.
 %=============================================================================
-assert_checkerror('__line__(''Parent'', f, ''XData'', [0 1], ''YData'', [0 1])', graphicsPropertyErrorMessage('Parent', 'Nelson:graphics:invalidGraphicsObject'), ...
+assert_checkerror('nelson.graphics.internal.line(''Parent'', f, ''XData'', [0 1], ''YData'', [0 1])', ...
+  graphicsPropertyErrorMessage('Parent', 'Nelson:graphics:invalidGraphicsObject'), ...
   'Nelson:graphics:propertyError');
 %=============================================================================
 panel = uipanel('Parent', f);
 button = uicontrol('Parent', f, 'Style', 'pushbutton');
 containers = {panel, button};
 for k = 1:numel(containers)
-  assert_checkerror('__line__(''Parent'', containers{k}, ''XData'', [0 1], ''YData'', [0 1])', graphicsPropertyErrorMessage('Parent', 'Nelson:graphics:parentIsNotAxesOrGroup'), ...
+  assert_checkerror('nelson.graphics.internal.line(''Parent'', containers{k}, ''XData'', [0 1], ''YData'', [0 1])', ...
+    graphicsPropertyErrorMessage('Parent', 'Nelson:graphics:parentIsNotAxesOrGroup'), ...
     'Nelson:graphics:propertyError');
-  assert_checkerror('__text__(''Parent'', containers{k}, ''String'', ''x'')', graphicsPropertyErrorMessage('Parent', 'Nelson:graphics:parentIsNotAxesOrGroup'), ...
+  assert_checkerror('nelson.graphics.internal.text(''Parent'', containers{k}, ''String'', ''x'')', ...
+    graphicsPropertyErrorMessage('Parent', 'Nelson:graphics:parentIsNotAxesOrGroup'), ...
     'Nelson:graphics:propertyError');
 end
 %=============================================================================
@@ -132,7 +135,7 @@ end
 %=============================================================================
 axPanel = axes('Parent', panel);
 axes(ax2);
-lp = __line__('Parent', axPanel, 'XData', [0 1], 'YData', [0 1]);
+lp = nelson.graphics.internal.line('Parent', axPanel, 'XData', [0 1], 'YData', [0 1]);
 asserts.istrue(isequal(get(lp, 'Parent'), axPanel));
 asserts.istrue(any(get(axPanel, 'Children') == lp));
 asserts.istrue(isequal(gca(), ax2));

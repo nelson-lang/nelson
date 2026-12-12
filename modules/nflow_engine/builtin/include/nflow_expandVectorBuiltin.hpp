@@ -13,7 +13,7 @@
 //=============================================================================
 namespace Nelson::NFlowGateway {
 //=============================================================================
-// __nflow_expand_vector__(diagramJson) -> expandedDiagramJson
+// nelson.nflow.internal.expandVector(diagramJson) -> expandedDiagramJson
 // Vector -> scalar diagram expansion used by code generation, exposed for tests.
 // Returns {"error":...} on an unsupported block.
 ArrayOfVector

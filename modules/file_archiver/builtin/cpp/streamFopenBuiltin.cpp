@@ -18,8 +18,9 @@
 using namespace Nelson;
 using namespace Nelson::FileArchiverGateway;
 //=============================================================================
-// fid = __stream_fopen__(codec, source, mode, encoding, level, maxSize, workers, seekable)
-// source: file name, uint8 bytes (reading) or [] (writing in memory); 'a' adds a stream to a file.
+// fid = nelson.io.internal.streamFopen(codec, source, mode, encoding, level, maxSize, workers,
+// seekable) source: file name, uint8 bytes (reading) or [] (writing in memory); 'a' adds a stream
+// to a file.
 ArrayOfVector
 Nelson::FileArchiverGateway::streamFopenBuiltin(int nLhs, const ArrayOfVector& argIn)
 {

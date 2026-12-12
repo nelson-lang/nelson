@@ -10,7 +10,7 @@
 function [TR, fileformat, attributes, solidID] = stlread(filename)
   narginchk(1, 1);
   nargoutchk(0, 4);
-  [connectivity, points, fileformat, attributes, solidID] = __stlread__(filename);
+  [connectivity, points, fileformat, attributes, solidID] = nelson.io.internal.stlRead(filename);
   TR = triangulation(connectivity, points);
 end
 %=============================================================================

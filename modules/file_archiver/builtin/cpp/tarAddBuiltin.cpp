@@ -19,7 +19,7 @@
 using namespace Nelson;
 using namespace Nelson::FileArchiverGateway;
 //=============================================================================
-// names = __tar_add__(id, path, entryName): adds a file or a folder.
+// names = nelson.io.internal.tarAdd(id, path, entryName): adds a file or a folder.
 ArrayOfVector
 Nelson::FileArchiverGateway::tarAddBuiltin(int nLhs, const ArrayOfVector& argIn)
 {

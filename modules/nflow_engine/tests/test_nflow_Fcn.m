@@ -54,7 +54,7 @@ function r = run_expr(expr, constValue, vars)
   d.connections = {struct('from', 'c', 'to', 'e', 'fromIndex', 0, 'toIndex', 0), ...
     struct('from', 'e', 'to', 'sc', 'fromIndex', 0, 'toIndex', 0)};
   d.sampleTime = 0.1; d.duration = 0.2; d.variables = vars;
-  r = jsondecode(__nflow_simulate__(jsonencode(d)));
+  r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 end
 %=============================================================================
 function v = expr_last_scalar(r)

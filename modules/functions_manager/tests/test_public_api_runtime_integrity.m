@@ -12,6 +12,7 @@
 publicFunctions = [string(builtinFunctions); string(macroFunctions)];
 publicFunctions = unique(publicFunctions);
 internalFunctions = startsWith(publicFunctions, "__") & endsWith(publicFunctions, "__");
+internalFunctions = internalFunctions | contains(publicFunctions, ".internal.");
 publicFunctions(internalFunctions) = [];
 asserts.istrue(length(publicFunctions) > 0);
 %=============================================================================

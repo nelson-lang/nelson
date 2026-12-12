@@ -48,7 +48,7 @@ extern "C"
 //     wraps nmm(...) and returns JSON);
 //   - mutating methods (install / remove / update) are posted to the same
 //     interpreter task queue without waiting for them: they run in the console
-//     like a typed nmm(...) call and end with __nmm_gui_notify__ so the window
+//     like a typed nmm(...) call and end with nelson.modules.internal.notify so the window
 //     refreshes.
 //=============================================================================
 namespace Nelson::NmmGuiGateway {
@@ -232,8 +232,8 @@ namespace {
     postPackageCommand(const std::string& call)
     {
         runOnConsole("try; " + call
-            + "; catch e; disp(e.message); __nmm_gui_notify__('failed', e.message); end; "
-              "__nmm_gui_notify__('changed');");
+            + "; catch e; disp(e.message); nelson.modules.internal.notify('failed', e.message); "
+              "end; nelson.modules.internal.notify('changed');");
         return { { "accepted", true }, { "command", call } };
     }
     //=============================================================================
@@ -316,7 +316,7 @@ namespace {
             const std::string setenvCall = url.empty()
                 ? "setenv('NELSON_NMM_REGISTRY')"
                 : "setenv('NELSON_NMM_REGISTRY', '" + escapeSingleQuotes(url) + "')";
-            runOnConsole(setenvCall + "; __nmm_gui_notify__('changed');");
+            runOnConsole(setenvCall + "; nelson.modules.internal.notify('changed');");
             return { { "accepted", true } };
         }
         if (method == "install" || method == "update" || method == "remove" || method == "pin"
@@ -577,8 +577,8 @@ nmm_gui_notifyBuiltin(int nLhs, const ArrayOfVector& argIn)
 ArrayOfVector
 nmm_gui_i18nBuiltin(int nLhs, const ArrayOfVector& argIn)
 {
-    // __nmm_gui_i18n__() lists the embedded catalogs, __nmm_gui_i18n__(locale)
-    // returns one as JSON text ('' when there is none).
+    // nelson.modules.internal.i18n() lists the embedded catalogs,
+    // nelson.modules.internal.i18n(locale) returns one as JSON text ('' when there is none).
     nargincheck(argIn, 0, 1);
     nargoutcheck(nLhs, 0, 1);
     if (argIn.empty()) {
@@ -594,8 +594,8 @@ nmm_gui_i18nBuiltin(int nLhs, const ArrayOfVector& argIn)
 ArrayOfVector
 nmm_gui_updatesBuiltin(int nLhs, const ArrayOfVector& argIn)
 {
-    // __nmm_gui_updates__() returns the update count shown by the desktops,
-    // __nmm_gui_updates__(count) sets it (as the window does after a load).
+    // nelson.modules.internal.updates() returns the update count shown by the desktops,
+    // nelson.modules.internal.updates(count) sets it (as the window does after a load).
     nargincheck(argIn, 0, 1);
     nargoutcheck(nLhs, 0, 1);
     if (argIn.size() == 1) {
@@ -607,8 +607,8 @@ nmm_gui_updatesBuiltin(int nLhs, const ArrayOfVector& argIn)
 ArrayOfVector
 nmm_gui_prefsBuiltin(int nLhs, const ArrayOfVector& argIn)
 {
-    // __nmm_gui_prefs__() returns the stored window preferences as JSON text,
-    // __nmm_gui_prefs__(jsonText) merges keys into them.
+    // nelson.modules.internal.prefs() returns the stored window preferences as JSON text,
+    // nelson.modules.internal.prefs(jsonText) merges keys into them.
     nargincheck(argIn, 0, 1);
     nargoutcheck(nLhs, 0, 1);
     if (argIn.size() == 1) {

@@ -17,41 +17,42 @@ source = fullfile(directory, 'snapshot_entry.m');
 resource = fullfile(directory, 'input.txt');
 write_text(source, sprintf('function value = snapshot_entry()\nvalue = 42;\nend\n'));
 write_text(resource, 'expected resource');
-plan = jsondecode(__nelsonc_plan__('link', source, {resource}));
+plan = jsondecode(nelson.compiler.internal.plan('link', source, {resource}));
 payload = fullfile(directory, 'payload');
 mkdir(payload);
-manifest = __nelsonc_stage_application__(plan, payload, false);
+manifest = nelson.compiler.internal.stageApplication(plan, payload, false);
 asserts.isequal(manifest.entry, 'roots/1/snapshot_entry.nbc');
 asserts.isequal(manifest.entryName, 'snapshot_entry');
 asserts.isfalse(isfile(fullfile(payload, 'roots/1/snapshot_entry.m')));
-asserts.istrue(contains(__bytecode_artifact__('inspect', fullfile(payload, manifest.entry)), 'functions=1'));
+asserts.istrue(contains(nelson.lang.internal.bytecodeArtifact('inspect', fullfile(payload, manifest.entry)), ...
+  'functions=1'));
 asserts.isequal(fileread(fullfile(payload, 'roots/1/input.txt')), 'expected resource');
 asserts.istrue(isfile(source));
 asserts.istrue(isfile(resource));
 rmdir(payload, 's');
 mkdir(payload);
 write_text(source, sprintf('function value = snapshot_entry()\nvalue = 99;\nend\n'));
-assert_rejected(@() __nelsonc_stage_application__(plan, payload, false), 'Nelson:nelsonc:sourceChanged');
+assert_rejected(@() nelson.compiler.internal.stageApplication(plan, payload, false), 'Nelson:nelsonc:sourceChanged');
 rmdir(payload, 's');
 mkdir(payload);
-plan = jsondecode(__nelsonc_plan__('link', source, {resource}));
+plan = jsondecode(nelson.compiler.internal.plan('link', source, {resource}));
 write_text(resource, 'modified resource');
-assert_rejected(@() __nelsonc_stage_application__(plan, payload, false), 'Nelson:nelsonc:sourceChanged');
+assert_rejected(@() nelson.compiler.internal.stageApplication(plan, payload, false), 'Nelson:nelsonc:sourceChanged');
 rmdir(payload, 's');
 mkdir(payload);
 artifact = fullfile(directory, 'snapshot_entry.nbc');
-__bytecode_artifact__('compile', source, artifact);
-plan = jsondecode(__nelsonc_plan__('link', source, {artifact}));
-assert_rejected(@() __nelsonc_stage_application__(plan, payload, false), 'Nelson:nelsonc:inputCollision');
+nelson.lang.internal.bytecodeArtifact('compile', source, artifact);
+plan = jsondecode(nelson.compiler.internal.plan('link', source, {artifact}));
+assert_rejected(@() nelson.compiler.internal.stageApplication(plan, payload, false), 'Nelson:nelsonc:inputCollision');
 asserts.istrue(isfile(source));
 asserts.istrue(isfile(artifact));
 rmdir(payload, 's');
 mkdir(payload);
 packageSource = fullfile(modulepath('nelson', 'root'), 'modules', 'main', ...
   'tests', 'fixtures', 'nelsonc_package', '+ncouter', '+ncinner', 'package_entry.m');
-plan = jsondecode(__nelsonc_plan__('link', packageSource, {}));
+plan = jsondecode(nelson.compiler.internal.plan('link', packageSource, {}));
 asserts.istrue(plan.complete);
-manifest = __nelsonc_stage_application__(plan, payload, false);
+manifest = nelson.compiler.internal.stageApplication(plan, payload, false);
 asserts.isequal(manifest.entry, 'roots/1/+ncouter/+ncinner/package_entry.nbc');
 asserts.isequal(manifest.entryName, 'ncouter.ncinner.package_entry');
 asserts.istrue(isfile(fullfile(payload, manifest.entry)));
@@ -62,7 +63,7 @@ for k = 1:numel(plan.files)
     plan.files(k).relative = '+bad-name/package_entry.m';
   end
 end
-assert_rejected(@() __nelsonc_stage_application__(plan, payload, false), ...
+assert_rejected(@() nelson.compiler.internal.stageApplication(plan, payload, false), ...
   'Nelson:nelsonc:entry:invalidApplicationEntryName');
 clear cleanup;
 

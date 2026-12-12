@@ -33,7 +33,7 @@ function y = run_if(u1, u2, port)
     struct('from', 'b', 'to', 'iff', 'fromIndex', 0, 'toIndex', 1), ...
     struct('from', 'iff', 'to', 'tw', 'fromIndex', port, 'toIndex', 0)};
   d.sampleTime = 0.1; d.duration = 0.2; d.variables = struct();
-  r = jsondecode(__nflow_simulate__(jsonencode(d)));
+  r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
   assert(strcmp(r.status, 'done'));
   o = evalin('base', 'if_out');
   y = o(end);

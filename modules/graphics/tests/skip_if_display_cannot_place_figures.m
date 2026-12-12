@@ -28,7 +28,7 @@ function skip_if_display_cannot_place_figures(reason)
   % No native figure window at all (offscreen rendering, e.g. a batch run of
   % the advanced terminal opens no figure window): the on-screen
   % placement and pixel-readback checks cannot run, so skip rather than fail.
-  skip_testsuite(isempty(__figure_native_geometry__(probe)), ...
+  skip_testsuite(isempty(nelson.graphics.internal.figureNativeGeometry(probe)), ...
     ['Display cannot place figures (', reason, '): no native figure window.']);
   degraded = false;
   if isnumeric(placed) && numel(placed) == 4 && all(isfinite(placed))

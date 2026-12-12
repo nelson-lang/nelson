@@ -49,7 +49,8 @@ void
 dataFiles(const fs::path& data)
 {
     write(data / "modules/modules.m", "Fixture, never executed.");
-    write(data / "modules/interpreter/functions/__nelsonc_run__.m", "Fixture, never executed.");
+    write(data / "modules/interpreter/functions/+nelson/+compiler/+internal/run.m",
+        "Fixture, never executed.");
 }
 
 void

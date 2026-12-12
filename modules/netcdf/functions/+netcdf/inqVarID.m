@@ -8,7 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function varargout = inqVarID(varargin)
-  [varargout{1:nargout}] = __netcdf__('netcdf.inqVarID', varargin{:});
+  [varargout{1:nargout}] = nelson.io.internal.netcdf('netcdf.inqVarID', varargin{:});
 end
 %=============================================================================
 

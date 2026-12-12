@@ -59,10 +59,10 @@
     <ClCompile Include="..\cpp\conv2Builtin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__islocalextrema__Builtin.cpp">
+    <ClCompile Include="..\cpp\islocalextremaBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__movwindow__Builtin.cpp">
+    <ClCompile Include="..\cpp\movwindowBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\cpp\cumsumBuiltin.cpp">
@@ -118,10 +118,10 @@
     <ClInclude Include="..\include\conv2Builtin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__islocalextrema__Builtin.hpp">
+    <ClInclude Include="..\include\islocalextremaBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__movwindow__Builtin.hpp">
+    <ClInclude Include="..\include\movwindowBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\include\cumsumBuiltin.hpp">

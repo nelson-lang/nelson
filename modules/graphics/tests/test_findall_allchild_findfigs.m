@@ -13,7 +13,7 @@ close all
 %=============================================================================
 f = figure('Visible', 'off');
 ax = axes('Parent', f);
-l = __line__('Parent', ax, 'XData', 1:3, 'YData', 1:3);
+l = nelson.graphics.internal.line('Parent', ax, 'XData', 1:3, 'YData', 1:3);
 ax.HandleVisibility = 'off';
 %=============================================================================
 h = findobj(f, 'Type', 'axes');

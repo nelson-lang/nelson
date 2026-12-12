@@ -8,7 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 % insert_into_nelson_notebook is a pane-side tool: it pushes a code cell to the
-% live notebook through __ai_notify__ and is a no-op when no host is attached.
+% live notebook through nelson.ai.internal.notify and is a no-op when no host is attached.
 r = nelson.ai.mcp.call('insert_into_nelson_notebook', struct('code', 'y = 2 + 2'));
 assert_isequal(class(r), 'struct');
 assert_istrue(isfield(r, 'success'));

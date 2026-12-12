@@ -22,7 +22,7 @@ function test_uicontrol_keyboard()
   h = uicontrol(b);
   assert_isequal(h, b);
   assert_isequal(numel(f.Children), nChildren);
-  assert_istrue(__uicontrol_key_event__(b, 'space'));
+  assert_istrue(nelson.graphics.internal.uicontrolKeyEvent(b, 'space'));
   drainCallbacks();
   assert_isequal(f.UserData, 'push');
   %---------------------------------------------------------------------------
@@ -31,11 +31,11 @@ function test_uicontrol_keyboard()
     f.UserData = [];
     c = uicontrol(f, 'Style', styles{k}, 'String', styles{k}, 'Position', [10 40 100 20], ...
       'Callback', @(src, evt) set(f, 'UserData', src.Value));
-    assert_istrue(__uicontrol_key_event__(c, 'space'));
+    assert_istrue(nelson.graphics.internal.uicontrolKeyEvent(c, 'space'));
     drainCallbacks();
     assert_isequal(c.Value, 1);
     assert_isequal(f.UserData, 1);
-    assert_istrue(__uicontrol_key_event__(c, 'space'));
+    assert_istrue(nelson.graphics.internal.uicontrolKeyEvent(c, 'space'));
     drainCallbacks();
     assert_isequal(c.Value, 0);
     assert_isequal(f.UserData, 0);
@@ -45,11 +45,11 @@ function test_uicontrol_keyboard()
   f.UserData = [];
   lb = uicontrol(f, 'Style', 'listbox', 'String', {'a', 'b', 'c'}, 'Value', 1, ...
     'Position', [10 70 100 60], 'Callback', @(src, evt) set(f, 'UserData', src.Value));
-  assert_istrue(__uicontrol_key_event__(lb, 'down'));
+  assert_istrue(nelson.graphics.internal.uicontrolKeyEvent(lb, 'down'));
   drainCallbacks();
   assert_isequal(lb.Value, 2);
   assert_isequal(f.UserData, 2);
-  assert_istrue(__uicontrol_key_event__(lb, 'end'));
+  assert_istrue(nelson.graphics.internal.uicontrolKeyEvent(lb, 'end'));
   drainCallbacks();
   assert_isequal(lb.Value, 3);
   assert_isequal(f.UserData, 3);
@@ -58,7 +58,7 @@ function test_uicontrol_keyboard()
   f.UserData = [];
   ci = uicontrol(f, 'Style', 'checkbox', 'Enable', 'inactive', ...
     'Callback', @(src, evt) set(f, 'UserData', 'inactive'));
-  assert_istrue(__uicontrol_key_event__(ci, 'space'));
+  assert_istrue(nelson.graphics.internal.uicontrolKeyEvent(ci, 'space'));
   drainCallbacks();
   assert_isequal(ci.Value, 0);
   assert_istrue(isempty(f.UserData));
@@ -68,19 +68,19 @@ function test_uicontrol_keyboard()
   r1 = uicontrol(bg, 'Style', 'radiobutton', 'String', 'one', 'Position', [10 40 80 20]);
   r2 = uicontrol(bg, 'Style', 'radiobutton', 'String', 'two', 'Position', [10 10 80 20]);
   bg.SelectionChangedFcn = @(src, evt) set(src, 'UserData', evt.NewValue);
-  assert_istrue(__uicontrol_key_event__(r2, 'space'));
+  assert_istrue(nelson.graphics.internal.uicontrolKeyEvent(r2, 'space'));
   drainCallbacks();
   assert_isequal([r1.Value, r2.Value], [0 1]);
   assert_isequal(bg.SelectedObject, r2);
   assert_isequal(bg.UserData, r2);
   % Space on the selected button keeps it selected
   bg.UserData = [];
-  assert_istrue(__uicontrol_key_event__(r2, 'space'));
+  assert_istrue(nelson.graphics.internal.uicontrolKeyEvent(r2, 'space'));
   drainCallbacks();
   assert_isequal([r1.Value, r2.Value], [0 1]);
   assert_istrue(isempty(bg.UserData));
   %---------------------------------------------------------------------------
-  assert_checkerror('__uicontrol_key_event__(f, ''space'')', ...
+  assert_checkerror('nelson.graphics.internal.uicontrolKeyEvent(f, ''space'')', ...
     getString(message('Nelson:uicontrol:expectedUicontrol')), 'Nelson:uicontrol:expectedUicontrol');
   close(f);
 end

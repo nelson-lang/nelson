@@ -8,6 +8,6 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function n = getLength(nodes)
-  n = __xml_dom_method__('getLength', nodes);
+  n = nelson.io.internal.xmlDomMethod('getLength', nodes);
 end
 %=============================================================================

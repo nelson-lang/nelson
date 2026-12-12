@@ -34,7 +34,7 @@ end
 %=============================================================================
 function cdata = getframeAxes(ax)
   gof = ancestor(ax, 'figure');
-  cdata = __getframe__(gof);
+  cdata = nelson.graphics.internal.getframe(gof);
   % position in the figure, also for an axes in a panel, a tab or a tiled layout
   pos = plotBoxInFigure(ax);
   frameWidth = size(cdata, 2);
@@ -79,6 +79,6 @@ function scale = frameScale(f, frameWidth, frameHeight)
 end
 %=============================================================================
 function cdata = getframeFigure(f)
-  cdata = __getframe__(f);
+  cdata = nelson.graphics.internal.getframe(f);
 end
 %=============================================================================

@@ -26,8 +26,8 @@
 #include "ismembertolBuiltin.hpp"
 #include "allbetweenBuiltin.hpp"
 #include "accumarrayBuiltin.hpp"
-#include "__movwindow__Builtin.hpp"
-#include "__islocalextrema__Builtin.hpp"
+#include "movwindowBuiltin.hpp"
+#include "islocalextremaBuiltin.hpp"
 //=============================================================================
 using namespace Nelson;
 //=============================================================================
@@ -53,9 +53,10 @@ static const nlsGateway gateway[] = {
     { "unique", (ptrBuiltin)Nelson::DataAnalysisGateway::uniqueBuiltin, -1, -1, CPP_BUILTIN },
     { "accumarray", (ptrBuiltin)Nelson::DataAnalysisGateway::accumarrayBuiltin, 1, 5,
         CPP_BUILTIN_WITH_EVALUATOR, NLS_OVERLOAD_AUTO_OFF },
-    { "__movwindow__", (ptrBuiltin)Nelson::DataAnalysisGateway::__movwindow__Builtin, 1, 7 },
-    { "__islocalextrema__", (ptrBuiltin)Nelson::DataAnalysisGateway::__islocalextrema__Builtin, 2,
-        9 },
+    { "nelson.math.internal.movwindow", (ptrBuiltin)Nelson::DataAnalysisGateway::movwindowBuiltin,
+        1, 7 },
+    { "nelson.math.internal.islocalextrema",
+        (ptrBuiltin)Nelson::DataAnalysisGateway::islocalextremaBuiltin, 2, 9 },
 };
 //=============================================================================
 NLS_GATEWAY_FUNC(gateway)

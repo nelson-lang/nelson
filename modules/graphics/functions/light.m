@@ -19,7 +19,7 @@ function varargout = light(varargin)
   if rem(length(inputArguments), 2) ~= 0
     error('Nelson:graphics:invalidNameValueArguments', 'Invalid parameter/value pair arguments.');
   end
-  h = __light__('Parent', ax, inputArguments{:});
+  h = nelson.graphics.internal.light('Parent', ax, inputArguments{:});
   if nargout > 0
     varargout{1} = h;
   end

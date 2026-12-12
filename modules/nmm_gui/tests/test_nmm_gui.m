@@ -127,17 +127,17 @@ assert_istrue(~isempty(regexp(probe.installed_at, '^\d{4}-\d{2}-\d{2} \d{2}:\d{2
 %=============================================================================
 % UI catalogs (locale/nmm-ui-<locale>.json) are embedded in the binary:
 % every translation carries exactly the keys of the English reference.
-locales = __nmm_gui_i18n__();
+locales = nelson.modules.internal.i18n();
 assert_istrue(any(strcmp(locales, 'en_US')));
 assert_istrue(any(strcmp(locales, 'fr_FR')));
-assert_isequal(__nmm_gui_i18n__('xx_XX'), '');
-english = __nmm_gui_i18n__('en_US');
+assert_isequal(nelson.modules.internal.i18n('xx_XX'), '');
+english = nelson.modules.internal.i18n('en_US');
 assert_istrue(isfield(jsondecode(english), 'title'));
-assert_istrue(contains(__nmm_gui_i18n__('fr_FR'), 'Mises à jour'));
+assert_istrue(contains(nelson.modules.internal.i18n('fr_FR'), 'Mises à jour'));
 referenceKeys = regexp(english, '"([^"]+)":', 'tokens');
 referenceKeys = sort([referenceKeys{:}]);
 for k = 1:numel(locales)
-  keys = regexp(__nmm_gui_i18n__(locales{k}), '"([^"]+)":', 'tokens');
+  keys = regexp(nelson.modules.internal.i18n(locales{k}), '"([^"]+)":', 'tokens');
   assert_isequal(sort([keys{:}]), referenceKeys);
 end
 % (the key usage by the page is checked by the frontend unit tests)
@@ -168,11 +168,11 @@ hadPrefs = isfile(prefsFile);
 if hadPrefs
   previousPrefs = fileread(prefsFile);
 end
-merged = jsondecode(__nmm_gui_prefs__('{"filter":"installed","width":1100}'));
+merged = jsondecode(nelson.modules.internal.prefs('{"filter":"installed","width":1100}'));
 assert_isequal(merged.filter, 'installed');
 assert_isequal(merged.width, 1100);
-assert_isequal(jsondecode(__nmm_gui_prefs__()).filter, 'installed');
-assert_checkerror('__nmm_gui_prefs__(''[1,2]'')', _('Preferences must be a JSON object.'), ...
+assert_isequal(jsondecode(nelson.modules.internal.prefs()).filter, 'installed');
+assert_checkerror('nelson.modules.internal.prefs(''[1,2]'')', _('Preferences must be a JSON object.'), ...
   'Nelson:nmm_gui:invalidPrefs');
 if hadPrefs
   filewrite(prefsFile, previousPrefs);
@@ -182,17 +182,17 @@ end
 %=============================================================================
 % Update count shown on the desktop Package Manager badges (set by the window
 % after each load; 0 until then, never negative).
-previousUpdates = __nmm_gui_updates__();
-assert_isequal(__nmm_gui_updates__(3), 3);
-assert_isequal(__nmm_gui_updates__(), 3);
-assert_isequal(__nmm_gui_updates__(-2), 0);
-__nmm_gui_updates__(previousUpdates);
+previousUpdates = nelson.modules.internal.updates();
+assert_isequal(nelson.modules.internal.updates(3), 3);
+assert_isequal(nelson.modules.internal.updates(), 3);
+assert_isequal(nelson.modules.internal.updates(-2), 0);
+nelson.modules.internal.updates(previousUpdates);
 %=============================================================================
 % Progress listener: forwards to the window when open, silent otherwise.
-assert_isequal(nargin('__nmm_gui_notify__'), 2);
+assert_isequal(nargin('nelson.modules.internal.notify'), 2);
 nmm_progress_listener('install', 'demo', '1.0.0', 'build', 3, 6);
-__nmm_gui_notify__('progress', '{"name":"demo","step":"build"}');
-__nmm_gui_notify__('failed', 'message with ''quotes'' and "double quotes"');
+nelson.modules.internal.notify('progress', '{"name":"demo","step":"build"}');
+nelson.modules.internal.notify('failed', 'message with ''quotes'' and "double quotes"');
 %=============================================================================
 % Deep link nmm_gui(action, name[, version]): arguments are validated before
 % any window is opened, so these stay headless.

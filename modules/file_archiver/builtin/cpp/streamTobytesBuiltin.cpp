@@ -19,7 +19,7 @@
 using namespace Nelson;
 using namespace Nelson::FileArchiverGateway;
 //=============================================================================
-// bytes = __stream_tobytes__(fid): finishes and closes an in-memory writer.
+// bytes = nelson.io.internal.streamTobytes(fid): finishes and closes an in-memory writer.
 ArrayOfVector
 Nelson::FileArchiverGateway::streamTobytesBuiltin(int nLhs, const ArrayOfVector& argIn)
 {

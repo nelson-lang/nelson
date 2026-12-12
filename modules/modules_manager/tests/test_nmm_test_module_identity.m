@@ -9,7 +9,7 @@
 %=============================================================================
 % <--SEQUENTIAL TEST REQUIRED-->
 % <--WEIGHT 4-->
-skip_testsuite(isempty(which('__nelson_unittest_process_supervisor_start__')), ...
+skip_testsuite(isempty(which('nelson.unittest.internal.processSupervisorStart')), ...
   'Native unittest process supervisor is not available.');
 savedPath = path();
 previousExternal = getenv('NELSON_EXTERNAL_MODULES_PATH');

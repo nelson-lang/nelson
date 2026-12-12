@@ -8,7 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 % <--WEIGHT 4-->
-skip_testsuite(~__nflow_fmi_available__(), 'nflow_fmi runtime not available');
+skip_testsuite(~nelson.nflow.internal.fmiAvailable(), 'nflow_fmi runtime not available');
 
 % UInt64 boundary signal: constant(7) -> convert(uint64) -> external output. The
 % FMU exposes a UInt64 variable; the round-trip reads it via fmi3GetUInt64. (The
@@ -44,7 +44,7 @@ if hasBinaryU
       'params', struct('VariableName', 'rt_yu', 'SaveFormat', 'Array', 'Decimation', 1, 'MaxDataPoints', 'inf'))};
   d4.connections = {struct('from', 'f1', 'to', 'tw', 'fromIndex', 0, 'toIndex', 0)};
   d4.sampleTime = 0.1; d4.duration = 0.5; d4.variables = struct();
-  ru = jsondecode(__nflow_simulate__(jsonencode(d4)));
+  ru = jsondecode(nelson.nflow.internal.simulate(jsonencode(d4)));
   assert_isequal(ru.status, 'done');
   yu = evalin('base', 'rt_yu'); yu = yu(:);
   assert_istrue(max(abs(yu - 7.0)) < 1e-9);

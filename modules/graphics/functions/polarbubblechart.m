@@ -101,7 +101,7 @@ function h = createPolarBubbleObject(ax, theta, radius, bubbleSize, colorData, c
   if ~isempty(colorData)
     chartArgs = [chartArgs, {'CData', colorData}];
   end
-  h = __bubblechart__('Parent', ax, 'XData', [], 'YData', [], ...
+  h = nelson.graphics.internal.bubblechart('Parent', ax, 'XData', [], 'YData', [], ...
     'ThetaData', theta, 'RData', radius, 'SizeData', bubbleSize, chartArgs{:});
 end
 %=============================================================================

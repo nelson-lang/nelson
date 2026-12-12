@@ -53,9 +53,9 @@ using namespace Nelson;
 const std::wstring gatewayName = L"dynamic_link";
 //=============================================================================
 static const nlsGateway gateway[] = {
-    { "__library_search_paths__", (ptrBuiltin)Nelson::DynamicLinkGateway::librarySearchPathsBuiltin,
-        1, -1 },
-    { "__library_dependencies__",
+    { "nelson.os.internal.librarySearchPaths",
+        (ptrBuiltin)Nelson::DynamicLinkGateway::librarySearchPathsBuiltin, 1, -1 },
+    { "nelson.os.internal.libraryDependencies",
         (ptrBuiltin)Nelson::DynamicLinkGateway::libraryDependenciesBuiltin, 1, 1 },
     { OVERLOAD_FUNCTION_NAME(NLS_HANDLE_DLSYM_CATEGORY_STR, "display"),
         (ptrBuiltin)Nelson::DynamicLinkGateway::dlsym_displayBuiltin, 0, 2,

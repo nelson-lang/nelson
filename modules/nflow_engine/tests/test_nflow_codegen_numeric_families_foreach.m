@@ -10,8 +10,8 @@
 % <--ENGLISH IMPOSED-->
 % <--WEIGHT 64-->
 %=============================================================================
-skip_testsuite(~__nflow_codegen_toolchain__('C'), 'C toolchain (cmake) not available');
-haveRust = __nflow_codegen_toolchain__('rust');
+skip_testsuite(~nelson.nflow.internal.codegenToolchain('C'), 'C toolchain (cmake) not available');
+haveRust = nelson.nflow.internal.codegenToolchain('rust');
 %=============================================================================
 % Family 6 -- for-each unroll: partition [1,2,3,4] through a gain-3 bank,
 % recombined by demux + 4-input sum (3+6+9+12 = 30). Raw JSON keeps the

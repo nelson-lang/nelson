@@ -13,7 +13,7 @@
 % like FMI 3.0. Uses the Modelica Association Reference FMUs (BSD-2), the 2.0
 % variants of the models already bundled in 3.0.
 %=============================================================================
-skip_testsuite(~__nflow_fmi_available__(), 'nflow_fmi runtime not available');
+skip_testsuite(~nelson.nflow.internal.fmiAvailable(), 'nflow_fmi runtime not available');
 exdir = [modulepath('nflow_fmi', 'root'), '/examples'];
 %=============================================================================
 % Dahlquist 2.0: one state output 'x' and one parameter 'k'.
@@ -33,7 +33,7 @@ assert_istrue(any(strcmp(outs, 'x0')));
 assert_istrue(any(strcmp(outs, 'x1')));
 %=============================================================================
 % The JSON inspector (consumed by SSP import) reports FMI 2.0 with success.
-j = jsondecode(__nflow_fmi_inspect_json__([exdir, '/BouncingBall_fmi2.fmu']));
+j = jsondecode(nelson.nflow.internal.fmiInspectJson([exdir, '/BouncingBall_fmi2.fmu']));
 assert_istrue(j.success);
 assert_isequal(j.fmiVersion, '2.0');
 %=============================================================================

@@ -43,7 +43,7 @@ function inspect(varargin)
 end
 %=============================================================================
 function local_open(f, target)
-  setappdata(f, '__InspectorTarget__', __web_graphics_handle__(target, 'number'));
+  setappdata(f, '__InspectorTarget__', nelson.graphics.internal.webGraphicsHandle(target, 'number'));
   drawnow();
 end
 %=============================================================================

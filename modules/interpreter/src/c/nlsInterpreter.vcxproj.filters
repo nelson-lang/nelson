@@ -736,7 +736,7 @@
     <ClInclude Include="..\cpp\BytecodeVMStack.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\cpp\BuiltinEmptyTypeName.hpp">
+    <ClInclude Include="..\include\BuiltinEmptyTypeName.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\cpp\MacroFunctionArgumentsLowering.hpp">

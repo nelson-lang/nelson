@@ -19,8 +19,8 @@
 using namespace Nelson;
 using namespace Nelson::FileArchiverGateway;
 //=============================================================================
-// id = __tar_open__(source, mode, compression, level): file name, uint8 bytes ('r') or []
-// for a new in-memory archive; compression 'auto' follows the file name when writing.
+// id = nelson.io.internal.tarOpen(source, mode, compression, level): file name, uint8 bytes ('r')
+// or [] for a new in-memory archive; compression 'auto' follows the file name when writing.
 ArrayOfVector
 Nelson::FileArchiverGateway::tarOpenBuiltin(int nLhs, const ArrayOfVector& argIn)
 {

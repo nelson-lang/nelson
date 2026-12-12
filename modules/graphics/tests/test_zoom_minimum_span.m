@@ -71,7 +71,8 @@ function checkMinimum(limits, centre)
 end
 %=============================================================================
 function act(f, ax, request)
-  request.axesHandle = __web_graphics_handle__(ax, 'number');
-  __web_figure_action__(__web_graphics_handle__(f, 'number'), jsonencode(request));
+  request.axesHandle = nelson.graphics.internal.webGraphicsHandle(ax, 'number');
+  nelson.graphics.internal.webFigureAction(nelson.graphics.internal.webGraphicsHandle(f, 'number'), ...
+    jsonencode(request));
 end
 %=============================================================================

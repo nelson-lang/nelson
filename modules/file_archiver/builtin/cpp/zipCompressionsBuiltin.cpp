@@ -18,7 +18,7 @@
 using namespace Nelson;
 using namespace Nelson::FileArchiverGateway;
 //=============================================================================
-// names = __zip_compressions__()
+// names = nelson.io.internal.zipCompressions()
 ArrayOfVector
 Nelson::FileArchiverGateway::zipCompressionsBuiltin(int nLhs, const ArrayOfVector& argIn)
 {

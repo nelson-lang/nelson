@@ -42,8 +42,10 @@ end
 % difference on a unit-slope ramp sampled at 0.1: u[k] = 0.1 k, so the backward
 % difference is a constant 0.1 for k >= 1 (and 0 at k = 0). The mis-ordered bug
 % produced -u[k-1] (0, 0, -0.1, -0.2, ...): negative and growing.
-vMis = jsondecode(__nflow_simulate__(mkmodel(true, 'Difference', struct('ICPrevInput', 0)))).scopes(1).series(:);
-vOrd = jsondecode(__nflow_simulate__(mkmodel(false, 'Difference', struct('ICPrevInput', 0)))).scopes(1).series(:);
+vMis = jsondecode(nelson.nflow.internal.simulate(mkmodel(true, 'Difference', struct('ICPrevInput', ...
+  0)))).scopes(1).series(:);
+vOrd = jsondecode(nelson.nflow.internal.simulate(mkmodel(false, 'Difference', struct('ICPrevInput', ...
+  0)))).scopes(1).series(:);
 n = min(numel(vMis), numel(vOrd));
 assert_istrue(n >= 10);
 % Declaration order must not matter: the two trajectories are byte-for-byte equal.
@@ -56,8 +58,9 @@ assert_istrue(min(vMis(1:n)) > -1e-9); % never the negative garbage
 % DetectChange on the same (always changing) ramp: 0 at k = 0, then 1 for every
 % k >= 1. The mis-ordered bug read 0 in OUTPUT, so it compared 0 against the
 % latched previous input and missed the first transition (0 at k = 1).
-cMis = jsondecode(__nflow_simulate__(mkmodel(true, 'DetectChange', struct('InitialCondition', 0)))).scopes(1).series(:);
-cOrd = jsondecode(__nflow_simulate__(mkmodel(false, 'DetectChange', struct('InitialCondition', ...
+cMis = jsondecode(nelson.nflow.internal.simulate(mkmodel(true, 'DetectChange', struct('InitialCondition', ...
+  0)))).scopes(1).series(:);
+cOrd = jsondecode(nelson.nflow.internal.simulate(mkmodel(false, 'DetectChange', struct('InitialCondition', ...
   0)))).scopes(1).series(:);
 nc = min(numel(cMis), numel(cOrd));
 assert_istrue(nc >= 10);

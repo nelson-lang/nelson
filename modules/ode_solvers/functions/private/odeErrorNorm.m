@@ -9,7 +9,7 @@
 %=============================================================================
 function err = odeErrorNorm(problem, y, yhigh, ylow)
   if odeCanUseNativeErrorNorm(problem, y, yhigh, ylow)
-    err = __ode_error_norm__(y, yhigh, ylow, problem.options.AbsTol, ...
+    err = nelson.ode.internal.errorNorm(y, yhigh, ylow, problem.options.AbsTol, ...
       problem.options.RelTol, double(strcmpi(problem.options.NormControl, 'on')));
   else
     err = odeErrorNormMacro(problem, y, yhigh, ylow);
@@ -32,7 +32,7 @@ end
 function tf = odeCanUseNativeErrorNorm(problem, y, yhigh, ylow)
   persistent hasNative;
   if isempty(hasNative)
-    hasNative = exist('__ode_error_norm__') == 5;
+    hasNative = exist('nelson.ode.internal.errorNorm') == 5;
   end
   tf = hasNative && isa(y, 'double') && isa(yhigh, 'double') && isa(ylow, 'double') ...
     && isa(problem.options.AbsTol, 'double') && isa(problem.options.RelTol, 'double') ...

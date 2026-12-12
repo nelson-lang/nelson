@@ -38,7 +38,7 @@ function d = local_model(params, fmt)
 end
 %=============================================================================
 function r = local_run(d)
-  r = jsondecode(__nflow_simulate__(jsonencode(d)));
+  r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 end
 %=============================================================================
 function p = local_param(name, value)

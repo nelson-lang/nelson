@@ -17,7 +17,7 @@ using namespace Nelson;
 //=============================================================================
 namespace Nelson::NFlowGateway {
 //=============================================================================
-// [gain, bias, ok, message] = __nflow_unit_conversion__(fromUnit, toUnit)
+// [gain, bias, ok, message] = nelson.nflow.internal.unitConversion(fromUnit, toUnit)
 //   Factors of the Unit Conversion block: to = gain * from + bias. ok is false
 //   (with a message) when a unit is unknown or the units are not compatible.
 ArrayOfVector

@@ -22,7 +22,7 @@ function varargout = contour(varargin)
   ax = newplotTarget(ax);
   nextPlot = ax.NextPlot;
 
-  h = __contour__('Parent', ax, contourProperties{:});
+  h = nelson.graphics.internal.contour('Parent', ax, contourProperties{:});
   applyContourAxesState(ax);
   if any(strcmp(nextPlot, {'replace', 'replaceall'}))
     ax.Box = 'on';

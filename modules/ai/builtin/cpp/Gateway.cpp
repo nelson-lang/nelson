@@ -21,16 +21,16 @@ using namespace Nelson;
 const std::wstring gatewayName = L"ai";
 //=============================================================================
 static const nlsGateway gateway[] = {
-    { "__mcp_server__", (ptrBuiltin)Nelson::AiGateway::mcpserverBuiltin, 0, -1,
+    { "nelson.ai.internal.mcpServer", (ptrBuiltin)Nelson::AiGateway::mcpserverBuiltin, 0, -1,
         CPP_BUILTIN_WITH_EVALUATOR },
-    { "__mcp_info__", (ptrBuiltin)Nelson::AiGateway::mcpinfoBuiltin, 1, 0 },
-    { "__mcp_call__", (ptrBuiltin)Nelson::AiGateway::mcpcallBuiltin, 1, -2,
+    { "nelson.ai.internal.mcpInfo", (ptrBuiltin)Nelson::AiGateway::mcpinfoBuiltin, 1, 0 },
+    { "nelson.ai.internal.mcpCall", (ptrBuiltin)Nelson::AiGateway::mcpcallBuiltin, 1, -2,
         CPP_BUILTIN_WITH_EVALUATOR },
-    { "__ai_notify__", (ptrBuiltin)Nelson::AiGateway::ai_notifyBuiltin, 0, -1 },
-    { "__ai_stream__", (ptrBuiltin)Nelson::AiGateway::ai_streamBuiltin, 1, 8,
+    { "nelson.ai.internal.notify", (ptrBuiltin)Nelson::AiGateway::ai_notifyBuiltin, 0, -1 },
+    { "nelson.ai.internal.stream", (ptrBuiltin)Nelson::AiGateway::ai_streamBuiltin, 1, 8,
         CPP_BUILTIN_WITH_EVALUATOR },
-    { "__ai_interrupt_pending__", (ptrBuiltin)Nelson::AiGateway::ai_interruptpendingBuiltin, 1,
-        -1 },
+    { "nelson.ai.internal.interruptPending",
+        (ptrBuiltin)Nelson::AiGateway::ai_interruptpendingBuiltin, 1, -1 },
 };
 //=============================================================================
 // On module teardown (Nelson exit): stop every surface's poll timer and kill its

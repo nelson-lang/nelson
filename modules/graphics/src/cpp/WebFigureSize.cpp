@@ -99,7 +99,7 @@ nlsWebGuiSetFigureSize(int64_t handle, int width, int height)
         Nelson::ArrayOfVector values;
         values << Nelson::ArrayOf::doubleScalar(width) << Nelson::ArrayOf::doubleScalar(height);
         // Queued like every other figure callback: it runs at the next
-        // drawnow()/pause() (or __web_flush_callbacks__ for an idle-time RPC),
+        // drawnow()/pause() (or nelson.graphics.internal.webFlushCallbacks for an idle-time RPC),
         // never in the middle of a running script.
         callback->pushEvent(
             figure, L"SizeChangedData", L"SizeChanged", { L"Width", L"Height" }, values);

@@ -90,17 +90,18 @@ if ispc()
   forged = report.Distribution;
   forged.buildType = 'standaloneWindowsApplication';
   forged.launcher.kind = 'windowed';
-  forged = jsondecode(__nelsonc_plan__('build-report', jsonencode(forged)));
+  forged = jsondecode(nelson.compiler.internal.plan('build-report', jsonencode(forged)));
   stage = fullfile(directory, 'installer_stage');
   mkdir(stage);
   inventory = struct('files', struct('relative', forged.executable, ...
     'source', result.Files{1}, 'sha256', sha256(result.Files{1}, '-file')), 'directories', {{}});
-  rejected(@() __nelsonc_installer_payload__(stage, inventory, forged, struct()), 'launcher contract does not match');
+  rejected(@() nelson.compiler.internal.installerPayload(stage, inventory, forged, struct()), ...
+    'launcher contract does not match');
 end
 clear cleanup;
 
 function value = contract(filename)
-  value = jsondecode(__nelsonc_executable__('launcher-contract', filename));
+  value = jsondecode(nelson.compiler.internal.executable('launcher-contract', filename));
 end
 
 function write_bytes(filename, bytes)

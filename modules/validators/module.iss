@@ -21,6 +21,7 @@ Source: {#RootPath}modules\{#MODULE_NAME}\etc\startup.m; DestDir: {app}\modules\
 Source: {#RootPath}modules\{#MODULE_NAME}\etc\finish.m; DestDir: {app}\modules\{#MODULE_NAME}\etc\;Components: {#COMPONENT_VALIDATORS};
 ;==============================================================================
 Source: {#RootPath}modules\{#MODULE_NAME}\functions\*.m; DestDir: {app}\modules\{#MODULE_NAME}\functions\;Components: {#COMPONENT_VALIDATORS};
+Source: {#RootPath}modules\{#MODULE_NAME}\functions\+nelson\*.m; DestDir: {app}\modules\{#MODULE_NAME}\functions\+nelson\; Flags: recursesubdirs;Components: {#COMPONENT_VALIDATORS};
 Source: {#RootPath}modules\{#MODULE_NAME}\functions\@inputParser\*.m; DestDir: {app}\modules\{#MODULE_NAME}\functions\@inputParser\;Components: {#COMPONENT_VALIDATORS};
 ;==============================================================================
 Source: {#RootPath}modules\{#MODULE_NAME}\examples\*; DestDir: {app}\modules\{#MODULE_NAME}\examples\; Flags: recursesubdirs;Components: {#COMPONENT_VALIDATORS};

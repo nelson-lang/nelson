@@ -15,6 +15,7 @@ function varargout = untar(tarfilename, varargin)
     tarfilename = nelson.io.internal.downloadUrl(tarfilename);
     cleanup = onCleanup(@() delete(tarfilename));
   end
-  [varargout{1:nargout}] = __untar__(tarfilename, folder, options.MaxExtractedSize, options.MaxCompressionRatio);
+  [varargout{1:nargout}] = nelson.io.internal.untar(tarfilename, folder, options.MaxExtractedSize, ...
+    options.MaxCompressionRatio);
 end
 %=============================================================================

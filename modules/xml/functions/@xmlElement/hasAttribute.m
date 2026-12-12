@@ -8,6 +8,6 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function tf = hasAttribute(element, name)
-  tf = __xml_dom_method__('hasAttribute', element, name);
+  tf = nelson.io.internal.xmlDomMethod('hasAttribute', element, name);
 end
 %=============================================================================

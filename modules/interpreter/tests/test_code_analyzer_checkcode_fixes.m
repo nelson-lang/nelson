@@ -15,7 +15,7 @@ nameMismatch = fullfile(fixtureDirectory, 'nelson_lint_name_mismatch.m');
 filewrite(nameMismatch, ['function y = wrong_lint_name(x)', newline(), ...
   'y = x;', newline(), ...
   'end', newline()]);
-fixDiagnostics = __code_analyzer__(nameMismatch, false, '', false, true, false, false);
+fixDiagnostics = nelson.lang.internal.codeAnalyzer(nameMismatch, false, '', false, true, false, false);
 fixIds = {fixDiagnostics.CheckID};
 nameMismatchIndex = find(strcmp(fixIds, 'NLS0002'), 1);
 asserts.istrue(~isempty(nameMismatchIndex));
@@ -27,7 +27,7 @@ asserts.isequal(fixDiagnostics(nameMismatchIndex).Fixes(1).ReplacementText, ...
 classNameMismatch = fullfile(fixtureDirectory, 'NelsonLintClassNameMismatch.m');
 filewrite(classNameMismatch, ['classdef (Sealed) WrongClassName', newline(), ...
   'end', newline()]);
-fixDiagnostics = __code_analyzer__(classNameMismatch, false, '', false, true, false, false);
+fixDiagnostics = nelson.lang.internal.codeAnalyzer(classNameMismatch, false, '', false, true, false, false);
 fixIds = {fixDiagnostics.CheckID};
 classNameMismatchIndex = find(strcmp(fixIds, 'NLS0002'), 1);
 asserts.istrue(~isempty(classNameMismatchIndex));
@@ -64,7 +64,7 @@ inputIssues = issues(strcmp(ids, 'NLS0007'));
 asserts.istrue(any([inputIssues.line] == 1));
 asserts.istrue(any([inputIssues.line] == 6));
 asserts.istrue(any(contains({inputIssues.message}, '''onlyInText''')));
-diagnostics = __code_analyzer__(professional, false, '', false, true, false, false);
+diagnostics = nelson.lang.internal.codeAnalyzer(professional, false, '', false, true, false, false);
 unusedAssignmentMatches = strcmp({diagnostics.CheckID}, 'NLS0004');
 unusedAssignmentMatches = unusedAssignmentMatches & contains({diagnostics.Message}, '''a''');
 unusedAssignmentIndex = find(unusedAssignmentMatches, 1);
@@ -93,7 +93,7 @@ filewrite(configShortLine, ['{', newline(), ...
   '  "version": 2,', newline(), ...
   '  "rules": { "NLS0012": { "options": { "maxLineLength": 30 } } }', newline(), ...
   '}']);
-issues = __code_analyzer__(previousLineSuppression, false, configShortLine, false, true, false, false);
+issues = nelson.lang.internal.codeAnalyzer(previousLineSuppression, false, configShortLine, false, true, false, false);
 asserts.isfalse(any(strcmp({issues.CheckID}, 'NLS0012')));
 
 %=============================================================================

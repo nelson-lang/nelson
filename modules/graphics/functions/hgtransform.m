@@ -34,7 +34,7 @@ function varargout = hgtransform(varargin)
   end
   inputArguments = reshape([fieldnames(inputAsStruct)'; struct2cell(inputAsStruct)'], 1, []);
 
-  h = __hgtransform__('Parent', ax, inputArguments{:});
+  h = nelson.graphics.internal.hgtransform('Parent', ax, inputArguments{:});
 
   if nargout > 0
     varargout{1} = h;

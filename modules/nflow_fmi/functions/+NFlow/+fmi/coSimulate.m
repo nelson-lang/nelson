@@ -63,13 +63,13 @@ function result = coSimulate(fmu, tStop, dt, inputs, relTol)
     end
   end
   if haveRelTol
-    result = __nflow_fmi_cosim__(fmuDir, tStop, step, names, values, relTol);
+    result = nelson.nflow.internal.fmiCosim(fmuDir, tStop, step, names, values, relTol);
   elseif ~isempty(names)
-    result = __nflow_fmi_cosim__(fmuDir, tStop, step, names, values);
+    result = nelson.nflow.internal.fmiCosim(fmuDir, tStop, step, names, values);
   elseif haveDt
-    result = __nflow_fmi_cosim__(fmuDir, tStop, dt);
+    result = nelson.nflow.internal.fmiCosim(fmuDir, tStop, dt);
   else
-    result = __nflow_fmi_cosim__(fmuDir, tStop);
+    result = nelson.nflow.internal.fmiCosim(fmuDir, tStop);
   end
 end
 %=============================================================================

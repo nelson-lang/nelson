@@ -9,6 +9,6 @@
 %=============================================================================
 % Return information about the Model Context Protocol server and its tools.
 function result = info()
-  result = __mcp_info__();
+  result = nelson.ai.internal.mcpInfo();
 end
 %=============================================================================

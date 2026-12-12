@@ -45,11 +45,11 @@ function result = modelExchange(fmu, tStop, dt, relTol)
     if ~haveDt
       step = tStop / 100;
     end
-    result = __nflow_fmi_modelexchange__(fmuDir, tStop, step, relTol);
+    result = nelson.nflow.internal.fmiModelexchange(fmuDir, tStop, step, relTol);
   elseif haveDt
-    result = __nflow_fmi_modelexchange__(fmuDir, tStop, dt);
+    result = nelson.nflow.internal.fmiModelexchange(fmuDir, tStop, dt);
   else
-    result = __nflow_fmi_modelexchange__(fmuDir, tStop);
+    result = nelson.nflow.internal.fmiModelexchange(fmuDir, tStop);
   end
 end
 %=============================================================================

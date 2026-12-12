@@ -142,8 +142,9 @@ assert_isequal(id, 'Nelson:nflow_engine:libraryNotFound');
 %=============================================================================
 % oneOf: a value that matches two forms, and a value that matches none when
 % the forms have no discriminating property (the closest form reports).
-found = jsondecode(__nflow_validate_library__('1', '{"oneOf": [{"type": "number"}, {"type": "integer"}]}'));
+found = jsondecode(nelson.nflow.internal.validateLibrary('1', '{"oneOf": [{"type": "number"}, {"type": "integer"}]}'));
 assert_isequal(found.message, 'matches more than one of the allowed forms');
-found = jsondecode(__nflow_validate_library__('"x"', '{"oneOf": [{"type": "number"}, {"type": "boolean", "const": true}]}'));
+found = jsondecode(nelson.nflow.internal.validateLibrary('"x"', ...
+  '{"oneOf": [{"type": "number"}, {"type": "boolean", "const": true}]}'));
 assert_isequal(found.message, 'expected a number, got a string');
 %=============================================================================

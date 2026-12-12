@@ -53,7 +53,7 @@ p.FontSize = 14;
 drawnow();
 asserts.istrue(all(abs(p.Position(2) - 0.1411) < 1e-2));
 asserts.istrue(all(abs(p.Position(4) - 0.7168) < 2e-2));
-s = jsondecode(__web_display_list__(f));
+s = jsondecode(nelson.graphics.internal.webDisplayList(f));
 primitives = s.primitives;
 if ~iscell(primitives)
   primitives = num2cell(primitives);

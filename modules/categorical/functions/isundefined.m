@@ -10,7 +10,7 @@
 function tf = isundefined(A)
   narginchk(1, 1);
   if isa(A, 'categorical')
-    tf = __categorical_codes_isundefined__(A.codes);
+    tf = nelson.categorical.internal.codesIsundefined(A.codes);
   else
     tf = false(size(A));
   end

@@ -21,7 +21,7 @@ classdef categorical
         return
       end
       if nargin == 1 && iscell(inputData)
-        [codes, categoryNames, usedFastPath] = __categorical_cellstr_codes__(inputData);
+        [codes, categoryNames, usedFastPath] = nelson.categorical.internal.cellstrCodes(inputData);
         if usedFastPath
           obj.codes = codes;
           obj.categoryNames = categoryNames;

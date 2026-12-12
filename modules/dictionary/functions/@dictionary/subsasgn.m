@@ -45,7 +45,7 @@ function obj = subsasgn(obj, s, val)
           end
           vc{k} = vv;
         end
-        obj.store = __dictionary_store__(obj.store, 'set', kc, vc);
+        obj.store = nelson.lang.internal.dictionaryStore(obj.store, 'set', kc, vc);
         return
       end
     end
@@ -119,7 +119,7 @@ function obj = dictionaryParenAssign(obj, s, val)
   % it keeps insertion order and overwrite-on-duplicate semantics in O(log N)
   % per entry, and returns a NEW store so value-copy semantics hold.
   [convKeys, convValues] = dictionary.prepareEntries(obj, key, val);
-  obj.store = __dictionary_store__(obj.store, 'set', convKeys, convValues);
+  obj.store = nelson.lang.internal.dictionaryStore(obj.store, 'set', convKeys, convValues);
 end
 %=============================================================================
 function obj = dictionaryBraceAssign(obj, s, val)
@@ -172,7 +172,7 @@ function obj = dictionaryBraceAssign(obj, s, val)
     end
     convValues{k} = {content};
   end
-  obj.store = __dictionary_store__(obj.store, 'set', convKeys, convValues);
+  obj.store = nelson.lang.internal.dictionaryStore(obj.store, 'set', convKeys, convValues);
 end
 %=============================================================================
 function key = dictionaryIndexKey(s)
@@ -198,6 +198,6 @@ function obj = dictionaryRemoveKeys(obj, key)
   % Remove every present key; the native store ignores absent keys and returns
   % a new store, so value-copy semantics hold.
   kc = dictionary.keyCell(obj, key);
-  obj.store = __dictionary_store__(obj.store, 'remove', kc);
+  obj.store = nelson.lang.internal.dictionaryStore(obj.store, 'remove', kc);
 end
 %=============================================================================

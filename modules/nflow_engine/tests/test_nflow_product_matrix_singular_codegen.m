@@ -9,8 +9,8 @@
 %=============================================================================
 % Generated models have no error return from nflow_step. A singular matrix
 % must therefore yield a detectable NaN instead of a plausible finite value.
-hasC = __nflow_codegen_toolchain__('C');
-hasRust = __nflow_codegen_toolchain__('rust');
+hasC = nelson.nflow.internal.codegenToolchain('C');
+hasRust = nelson.nflow.internal.codegenToolchain('rust');
 skip_testsuite(~hasC && ~hasRust, 'C or Rust toolchain unavailable');
 d = struct();
 d.blocks = {struct('id','b','type','Constant','inputs',0,'outputs',1,'params',struct('Value',[1 2 2 4])), ...
@@ -38,7 +38,7 @@ for complexCase = 0:2
     struct('id','y','type','Outport','inputs',1,'outputs',0,'params',struct())};
   d.connections = {struct('from','b','to','p'), struct('from','p','to','y')};
  end
- r = jsondecode(__nflow_simulate__(jsonencode(d)));
+ r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
  assert_isequal(r.status, 'error');
  for target = {'C', 'rust'}
   if (strcmp(target{1}, 'C') && ~hasC) || (strcmp(target{1}, 'rust') && ~hasRust)

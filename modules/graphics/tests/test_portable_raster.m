@@ -67,7 +67,7 @@ function [result, pngBase64] = capture_line_scene()
   grid('on');
   frame = getframe(f);
   result = raster_fingerprint(frame.cdata, 6, 8);
-  pngBase64 = __web_raster_png__(f);
+  pngBase64 = nelson.graphics.internal.webRasterPng(f);
 end
 
 function result = capture_bar_scene()

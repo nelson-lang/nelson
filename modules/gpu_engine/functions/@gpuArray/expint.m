@@ -16,7 +16,7 @@ function Y = expint(X)
   if isreal(X) && ~any(X(:) < 0)
     Y = nelson.special_functions.internal.expintCore(X);
   else
-    Y = __gpuArray_host__('expint', X);
+    Y = nelson.gpu.internal.host('expint', X);
   end
 end
 %=============================================================================

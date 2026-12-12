@@ -9,7 +9,7 @@
 %=============================================================================
 skip_testsuite(~canUseGPU(), 'No compatible GPU device found.');
 %=============================================================================
-previous = __gpuDoublePolicy__('silent');
+previous = nelson.gpu.internal.doublePolicy('silent');
 rng(7);
 A = sprand(50, 40, 0.1);
 B = sprand(50, 40, 0.1);
@@ -115,7 +115,7 @@ GL = gpuArray(L);
 assert_isapprox(full(gather(GL')), full(L'), 1e-6);
 assert_isapprox(full(gather(GL * GL)), full(L * L), 1e-4);
 %=============================================================================
-__gpuDoublePolicy__(previous);
+nelson.gpu.internal.doublePolicy(previous);
 %=============================================================================
 % sparse creators like a gpuArray
 G = gpuArray(single(1));

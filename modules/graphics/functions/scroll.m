@@ -21,7 +21,7 @@ function scroll(container, varargin)
   end
   % places the lower-left corner of the viewport can take; a grid layout overflows
   % downward, below 1
-  range = __scrollable_extent__(container);
+  range = nelson.graphics.internal.scrollableExtent(container);
   if isempty(range)
     range = [1 1 1 1];
   end

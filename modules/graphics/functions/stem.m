@@ -87,7 +87,7 @@ function group = stemInternal(ax, X, Y, color, automaticX, filled, propertiesLin
   if automaticX
     xDataMode = 'auto';
   end
-  group = __stem__('Parent', ax, 'XData', X(:).', 'YData', Y(:).', ...
+  group = nelson.graphics.internal.stem('Parent', ax, 'XData', X(:).', 'YData', Y(:).', ...
     'XDataMode', xDataMode, 'YDataMode', 'manual', ...
     'Color', propertiesLineB.Color, 'LineStyle', propertiesLineB.LineStyle, ...
     'LineWidth', propertiesLineB.LineWidth, 'Marker', propertiesLineA.Marker, ...
@@ -111,13 +111,13 @@ function group = stemInternal(ax, X, Y, color, automaticX, filled, propertiesLin
   % hidden from its creation, so a legend with AutoUpdate never lists it
   renderer = hggroup('Parent', ax, 'HandleVisibility', 'off');
   % drawing lines of the stem: they take no place in the series cycle of the axes
-  H = __line__('Parent', renderer, 'XData', X, 'YData', Y, renderLineA{:});
+  H = nelson.graphics.internal.line('Parent', renderer, 'XData', X, 'YData', Y, renderLineA{:});
   baseValue = group.BaseValue;
   n = length(X);
   Xrow = X(:).';
   stemX = reshape([Xrow; Xrow; NaN(1, n)], [], 1);
   stemY = reshape([baseValue * ones(1, n); Y(:).'; NaN(1, n)], [], 1);
-  __line__('Parent', renderer, 'XData', stemX, 'YData', stemY, renderLineB{:});
+  nelson.graphics.internal.line('Parent', renderer, 'XData', stemX, 'YData', stemY, renderLineB{:});
   group.RendererState = struct('ChartType', 'stem', 'Renderer', renderer, 'MarkerLine', H);
 end
 %=============================================================================

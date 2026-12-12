@@ -337,12 +337,13 @@ AnonymousMacroFunctionDef::evaluateFunction(
         }
         if (funcDef == nullptr) {
             // @double.empty: builtin types have no generated static method, the
-            // call goes to the `__empty__` helper as the dotted call does.
+            // call goes to the `nelson.lang.internal.empty` helper as the dotted call does.
             const size_t lastDot = functionHandleContent.find_last_of('.');
             const std::string typeName = functionHandleContent.substr(0, lastDot);
             if (lastDot != std::string::npos
                 && functionHandleContent.compare(lastDot, std::string::npos, ".empty") == 0
-                && isBuiltinEmptyTypeName(typeName) && eval->lookupFunction("__empty__", funcDef)
+                && isBuiltinEmptyTypeName(typeName)
+                && eval->lookupFunction("nelson.lang.internal.empty", funcDef)
                 && funcDef != nullptr) {
                 ArrayOfVector emptyInputs;
                 emptyInputs.reserve(inputs.size() + 1);

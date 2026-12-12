@@ -76,7 +76,7 @@ function nb = ph_try_reduce(objStr)
     '"connections":[{"from":"u","to":"isl","fromIndex":0,"toIndex":0},', ...
     '{"from":"isl","to":"y","fromIndex":0,"toIndex":0}],', ...
     '"solver":"dae","runtime":1,"sampleTime":0.1}'];
-  r = jsondecode(__nflow_linearize__(lin));
+  r = jsondecode(nelson.nflow.internal.linearize(lin));
   if ~isfield(r, 'status') || ~strcmp(r.status, 'done')
     return
   end

@@ -18,7 +18,7 @@
 using namespace Nelson;
 using namespace Nelson::FileArchiverGateway;
 //=============================================================================
-// s = __zip_entries__(id): struct of column vectors describing every entry.
+// s = nelson.io.internal.zipEntries(id): struct of column vectors describing every entry.
 ArrayOfVector
 Nelson::FileArchiverGateway::zipEntriesBuiltin(int nLhs, const ArrayOfVector& argIn)
 {

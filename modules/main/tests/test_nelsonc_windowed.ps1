@@ -125,8 +125,8 @@ Assert-WindowedCleanup
 $null = Read-CheckedRuntime $windowedRuntime
 $incompatible = Join-Path $root 'incompatible-windowed-runtime'
 $incompatibleBin = Join-Path $incompatible ('bin/' + (Split-Path -Leaf $runtimePath))
-New-Item -ItemType Directory -Path $incompatibleBin, (Join-Path $incompatible 'modules/interpreter/functions') | Out-Null
-foreach ($relative in @('modules/modules.m', 'modules/interpreter/functions/__nelsonc_run__.m')) {
+New-Item -ItemType Directory -Path $incompatibleBin, (Join-Path $incompatible 'modules/interpreter/functions/+nelson/+compiler/+internal') | Out-Null
+foreach ($relative in @('modules/modules.m', 'modules/interpreter/functions/+nelson/+compiler/+internal/run.m')) {
     Copy-Item -LiteralPath (Join-Path $windowedRuntime $relative) -Destination (Join-Path $incompatible $relative)
 }
 Copy-Item -LiteralPath (Join-Path $runtimePath 'libnlsEngine.dll') -Destination $incompatibleBin

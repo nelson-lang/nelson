@@ -135,7 +135,7 @@ hasModelImporter(Evaluator* eval, const std::wstring& extension)
     }
     // The registry belongs to the nflow_engine module: without it, no importer.
     FunctionDef* lookup = nullptr;
-    if (!BuiltInFunctionDefManager::getInstance()->find("__nflow_importers__", lookup)
+    if (!BuiltInFunctionDefManager::getInstance()->find("nelson.nflow.internal.importers", lookup)
         || lookup == nullptr) {
         return false;
     }

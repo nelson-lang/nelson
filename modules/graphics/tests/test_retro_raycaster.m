@@ -65,7 +65,7 @@ feval(figureHandle.WindowScrollWheelFcn, figureHandle, scrollEvent);
 assert_isequal(get(figureHandle, 'UserData'), stateBeforeScroll);
 assert_isequal(axesHandle.XLim, [0.5 raycasterWidth + 0.5]);
 assert_isequal(axesHandle.YLim, [0.5 raycasterHeight + 0.5]);
-webFrame = jsondecode(__web_display_list__(figureHandle));
+webFrame = jsondecode(nelson.graphics.internal.webDisplayList(figureHandle));
 assert_istrue(webFrame.hasScrollWheelCallback);
 keyEvent = struct('Key', 'W', 'Character', 'w');
 feval(figureHandle.WindowKeyPressFcn, figureHandle, keyEvent);

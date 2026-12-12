@@ -77,8 +77,8 @@ assert_checkerror('ruler2num(datetime(2026, 1, 1), ax.YAxis)', ...
 close(f);
 %=============================================================================
 function p = current_point(f, ax, pixel)
-  __figure_mouse_event__(f, 'press', pixel, 'web');
-  __figure_mouse_event__(f, 'release', pixel, 'web');
+  nelson.graphics.internal.figureMouseEvent(f, 'press', pixel, 'web');
+  nelson.graphics.internal.figureMouseEvent(f, 'release', pixel, 'web');
   p = ax.CurrentPoint(1, 1:2);
 end
 %=============================================================================

@@ -16,8 +16,8 @@ close all
 %=============================================================================
 f = figure('Visible', 'off');
 ax = axes('Parent', f);
-l1 = __line__('Parent', ax, 'XData', [0 1], 'YData', [0 1]);
-l2 = __line__('Parent', ax, 'XData', [0 1], 'YData', [1 0], 'HandleVisibility', 'off');
+l1 = nelson.graphics.internal.line('Parent', ax, 'XData', [0 1], 'YData', [0 1]);
+l2 = nelson.graphics.internal.line('Parent', ax, 'XData', [0 1], 'YData', [1 0], 'HandleVisibility', 'off');
 %=============================================================================
 % get(ax, 'Children') excludes the hidden line.
 c = get(ax, 'Children');
@@ -45,7 +45,8 @@ asserts.isequal(numel(findobj(ax, 'Type', 'line')), 1);
 fCallback = figure('Visible', 'off');
 axOn = axes('Parent', fCallback, 'Tag', 'axisOn', 'HandleVisibility', 'on');
 axCallback = axes('Parent', fCallback, 'Tag', 'axisCallback', 'HandleVisibility', 'callback');
-lineCallback = __line__('Parent', axCallback, 'XData', 1:3, 'YData', 1:3, 'Tag', 'lineUnderCallback');
+lineCallback = nelson.graphics.internal.line('Parent', axCallback, 'XData', 1:3, 'YData', 1:3, 'Tag', ...
+  'lineUnderCallback');
 figChildren = get(fCallback, 'Children');
 asserts.isequal(numel(figChildren), 1);
 asserts.isequal(figChildren, axOn);

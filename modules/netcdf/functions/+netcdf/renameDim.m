@@ -8,7 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function varargout = renameDim(varargin)
-  [varargout{1:nargout}] = __netcdf__('netcdf.renameDim', varargin{:});
+  [varargout{1:nargout}] = nelson.io.internal.netcdf('netcdf.renameDim', varargin{:});
 end
 %=============================================================================
 

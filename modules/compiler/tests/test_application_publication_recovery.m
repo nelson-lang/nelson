@@ -30,7 +30,7 @@ function check_recovery()
       rmfile(fullfile(state.Target, state.Next{1}.relative));
       movefile(fullfile(state.Transaction, 'previous', state.Previous{1}.relative), state.Target);
     end
-    __nelsonc_executable__('recover-publication', state.Target);
+    nelson.compiler.internal.executable('recover-publication', state.Target);
     if phase == 4 || phase == 5
       verify_files(state.Target, state.Next);
       asserts.isfalse(isfile(fullfile(state.Target, 'app.nca')));
@@ -40,7 +40,7 @@ function check_recovery()
     asserts.isequal(fileread(fullfile(state.Target, 'user.txt')), 'UNRELATED');
     asserts.isfalse(isfolder(state.Transaction));
     asserts.istrue(isfile(fullfile(state.Target, '.nelsonc-publish.lock')));
-    __nelsonc_executable__('recover-publication', state.Target);
+    nelson.compiler.internal.executable('recover-publication', state.Target);
   end
   check_refusals(work);
   state = fixture(work, 'initial');
@@ -49,11 +49,11 @@ function check_recovery()
   journal.previous = {};
   filewrite(fullfile(state.Transaction, 'journal.json'), jsonencode(journal));
   publish_one(state, 1);
-  __nelsonc_executable__('recover-publication', state.Target);
+  nelson.compiler.internal.executable('recover-publication', state.Target);
   asserts.isfalse(isfile(fullfile(state.Target, 'app.bin')));
   asserts.isequal(fileread(fullfile(state.Target, 'user.txt')), 'UNRELATED');
   mkdir(state.Transaction);
-  __nelsonc_executable__('recover-publication', state.Target);
+  nelson.compiler.internal.executable('recover-publication', state.Target);
   asserts.isfalse(isfolder(state.Transaction));
   if ispc(); native_recovery(work); end
   clear cleanup;
@@ -77,7 +77,7 @@ function check_refusals(work)
     end
     before = tree_snapshot(state.Target);
     asserts.istrue(numel(before) > 3);
-    rejected(@() __nelsonc_executable__('recover-publication', state.Target));
+    rejected(@() nelson.compiler.internal.executable('recover-publication', state.Target));
     asserts.isequal(tree_snapshot(state.Target), before);
     asserts.istrue(isfolder(state.Transaction));
   end

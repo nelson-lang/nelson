@@ -10,15 +10,16 @@
 % <--ADV-CLI MODE-->
 f = figure('Visible', 'off');
 ax = axes('Parent', f); plot(ax, [1 10 100], [1 10 100]);
-fh = __web_graphics_handle__(f, 'number');
-ah = __web_graphics_handle__(ax, 'number');
+fh = nelson.graphics.internal.webGraphicsHandle(f, 'number');
+ah = nelson.graphics.internal.webGraphicsHandle(ax, 'number');
 for scale = {'linear', 'log'}
   for direction = {'normal', 'reverse'}
     set(ax, 'XScale', scale{1}, 'YScale', scale{1}, ...
       'XDir', direction{1}, 'YDir', direction{1}, 'XLim', [1 100], 'YLim', [1 100]);
     drawnow();
-    __web_figure_action__(fh, jsonencode(struct('action', 'reference', 'axesHandle', ah)));
-    __web_figure_action__(fh, jsonencode(struct('action', 'pan', 'axesHandle', ah, 'dxFrac', 0.25, 'dyFrac', 0.25)));
+    nelson.graphics.internal.webFigureAction(fh, jsonencode(struct('action', 'reference', 'axesHandle', ah)));
+    nelson.graphics.internal.webFigureAction(fh, jsonencode(struct('action', 'pan', 'axesHandle', ah, 'dxFrac', ...
+      0.25, 'dyFrac', 0.25)));
     sign = 1;
     if strcmp(direction{1}, 'reverse')
       sign = -1;
@@ -30,8 +31,8 @@ for scale = {'linear', 'log'}
       asserts.isapprox(ax.XLim, [1 100] - sign * 24.75, 1e-8);
       asserts.isapprox(ax.YLim, [1 100] + sign * 24.75, 1e-8);
     end
-    __web_figure_action__(fh, jsonencode(struct('action', 'restore', 'axesHandle', ah)));
-    __web_figure_action__(fh, jsonencode(struct('action', 'zoom', 'axesHandle', ah, 'factor', 2)));
+    nelson.graphics.internal.webFigureAction(fh, jsonencode(struct('action', 'restore', 'axesHandle', ah)));
+    nelson.graphics.internal.webFigureAction(fh, jsonencode(struct('action', 'zoom', 'axesHandle', ah, 'factor', 2)));
     if strcmp(scale{1}, 'log')
       asserts.isapprox(log10(ax.XLim), [0.5 1.5], 1e-8);
       asserts.isapprox(log10(ax.YLim), [0.5 1.5], 1e-8);
@@ -39,14 +40,14 @@ for scale = {'linear', 'log'}
       asserts.isapprox(ax.XLim, [25.75 75.25], 1e-8);
       asserts.isapprox(ax.YLim, [25.75 75.25], 1e-8);
     end
-    __web_figure_action__(fh, jsonencode(struct('action', 'zoom', 'axesHandle', ah, 'factor', 0.5)));
+    nelson.graphics.internal.webFigureAction(fh, jsonencode(struct('action', 'zoom', 'axesHandle', ah, 'factor', 0.5)));
     asserts.isapprox(ax.XLim, [1 100], 1e-8);
     asserts.isapprox(ax.YLim, [1 100], 1e-8);
   end
 end
 caught = false;
 try
-  __web_figure_action__(fh, jsonencode(struct('action', 'zoom', 'axesHandle', ah, 'factor', 0)));
+  nelson.graphics.internal.webFigureAction(fh, jsonencode(struct('action', 'zoom', 'axesHandle', ah, 'factor', 0)));
 catch
   caught = true;
 end

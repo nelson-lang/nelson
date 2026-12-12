@@ -30,7 +30,7 @@ for k = 1:numel(files)
   if ~strcmp(parsestring(source), 'classdef')
     continue;
   end
-  dump = __classdef_introspect__('parse_dump', source);
+  dump = nelson.lang.internal.classdefIntrospect('parse_dump', source);
   % Well-formed: parsed without error and starts with a class= record.
   asserts.istrue(startsWith(dump, 'class='));
   asserts.isfalse(startsWith(dump, 'error='));
@@ -41,7 +41,7 @@ for k = 1:numel(files)
   className = firstLine(numel('class=') + 1:end);
   asserts.isequal(className, expectedName);
   % Deterministic: a second parse of the same source yields the same dump.
-  asserts.isequal(__classdef_introspect__('parse_dump', source), dump);
+  asserts.isequal(nelson.lang.internal.classdefIntrospect('parse_dump', source), dump);
   checked = checked + 1;
 end
 %=============================================================================

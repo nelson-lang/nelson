@@ -18,7 +18,7 @@ using namespace Nelson;
 //=============================================================================
 namespace Nelson::NFlowGateway {
 //=============================================================================
-// documentText = __nflow_migrate_format__(documentText)
+// documentText = nelson.nflow.internal.migrateFormat(documentText)
 //   Brings a model document (JSON text) to the current format, as loading it
 //   does (NFlow::migrateDiagram). A format NFlow does not read raises
 //   Nelson:nflow_engine:unsupportedFormatVersion (or its :reusableBlock /

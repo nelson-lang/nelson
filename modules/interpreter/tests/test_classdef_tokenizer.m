@@ -17,32 +17,32 @@
 %=============================================================================
 % Transpose after a value is an operator, not a char-array; the trailing
 % comment is stripped.
-t = __classdef_introspect__('tokenize', 'A = [1 2 3]'' % note');
+t = nelson.lang.internal.classdefIntrospect('tokenize', 'A = [1 2 3]'' % note');
 asserts.istrue(contains(t, sprintf('op ''\n')));
 asserts.isfalse(contains(t, 'note'));
 %=============================================================================
 % A quote after '=' opens a char array.
-t = __classdef_introspect__('tokenize', 'x = ''hello''');
+t = nelson.lang.internal.classdefIntrospect('tokenize', 'x = ''hello''');
 asserts.istrue(contains(t, sprintf('char ''hello''\n')));
 %=============================================================================
 % A double-quoted string is a string literal.
-t = __classdef_introspect__('tokenize', 'x = "hi"');
+t = nelson.lang.internal.classdefIntrospect('tokenize', 'x = "hi"');
 asserts.istrue(contains(t, sprintf('string "hi"\n')));
 %=============================================================================
 % A newline inside open brackets is an implicit continuation: no statement
 % break between the matrix rows.
-t = __classdef_introspect__('tokenize', sprintf('M = [1 2\n3 4]'));
+t = nelson.lang.internal.classdefIntrospect('tokenize', sprintf('M = [1 2\n3 4]'));
 asserts.isfalse(contains(t, sprintf('number 2\nnewline')));
 %=============================================================================
 % Block keywords are ordinary identifiers (they are also builtin functions);
 % the parser recognizes them contextually.
-t = __classdef_introspect__('tokenize', 'classdef Point < handle');
+t = nelson.lang.internal.classdefIntrospect('tokenize', 'classdef Point < handle');
 asserts.istrue(contains(t, sprintf('ident classdef\n')));
 asserts.istrue(contains(t, sprintf('ident Point\n')));
 asserts.istrue(contains(t, sprintf('less <\n')));
 %=============================================================================
 % An unterminated char array is a lexical error.
-t = __classdef_introspect__('tokenize', 'x = ''oops');
+t = nelson.lang.internal.classdefIntrospect('tokenize', 'x = ''oops');
 asserts.istrue(startsWith(t, 'error='));
 %=============================================================================
 % Every classdef fixture tokenizes without a lexical error.
@@ -54,7 +54,7 @@ for k = 1:numel(files)
   if ~strcmp(parsestring(source), 'classdef')
     continue;
   end
-  tokens = __classdef_introspect__('tokenize', source);
+  tokens = nelson.lang.internal.classdefIntrospect('tokenize', source);
   asserts.isfalse(startsWith(tokens, 'error='));
   asserts.istrue(endsWith(tokens, sprintf('eof\n')));
   checked = checked + 1;

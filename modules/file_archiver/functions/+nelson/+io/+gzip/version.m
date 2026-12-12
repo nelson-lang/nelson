@@ -9,6 +9,6 @@
 %=============================================================================
 function v = version()
   % Version of the zlib library, empty when this build does not have it.
-  v = __stream_version__('gzip');
+  v = nelson.io.internal.streamVersion('gzip');
 end
 %=============================================================================

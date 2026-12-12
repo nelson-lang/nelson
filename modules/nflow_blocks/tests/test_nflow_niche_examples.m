@@ -22,7 +22,7 @@ for k = 1:numel(names)
   d = jsondecode(txt); % well-formed JSON
   assert_istrue(isfield(d, 'blocks'));
   assert_istrue(isfield(d, 'connections'));
-  r = jsondecode(__nflow_simulate__(txt));
+  r = jsondecode(nelson.nflow.internal.simulate(txt));
   assert_isequal(r.status, 'done');
 end
 %=============================================================================

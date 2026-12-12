@@ -18,10 +18,10 @@ assert_isequal(h.MarkerIndices, 1:10);
 h.YData = 1:12;
 h.XData = 1:12;
 assert_isequal(h.MarkerIndices, 1:12);
-full = __web_display_list__(f);
+full = nelson.graphics.internal.webDisplayList(f);
 h.MarkerIndices = [1 5];
 assert_isequal(h.MarkerIndices, [1 5]);
-assert_isfalse(isequal(full, __web_display_list__(f)));
+assert_isfalse(isequal(full, nelson.graphics.internal.webDisplayList(f)));
 h.YData = 1:20;
 h.XData = 1:20;
 assert_isequal(h.MarkerIndices, [1 5]);
@@ -40,22 +40,22 @@ ctors = { ...
 for k = 1:numel(ctors)
   h = ctors{k}();
   assert_isequal(char(h.AlignVertexCenters), 'off');
-  before = __web_display_list__(f);
+  before = nelson.graphics.internal.webDisplayList(f);
   h.AlignVertexCenters = 'on';
-  assert_isfalse(isequal(before, __web_display_list__(f)));
+  assert_isfalse(isequal(before, nelson.graphics.internal.webDisplayList(f)));
   h.AlignVertexCenters = 'off';
-  assert_isequal(before, __web_display_list__(f));
+  assert_isequal(before, nelson.graphics.internal.webDisplayList(f));
   cla(ax);
 end
 %=============================================================================
 % image Interpolation: 'bilinear' blends the pixels of an enlarged image
 im = image(ax, magic(4));
 assert_isequal(im.Interpolation, 'nearest');
-nearest = __web_display_list__(f);
+nearest = nelson.graphics.internal.webDisplayList(f);
 im.Interpolation = 'bilinear';
-bilinear = __web_display_list__(f);
+bilinear = nelson.graphics.internal.webDisplayList(f);
 assert_isfalse(isequal(nearest, bilinear));
 im.Interpolation = 'nearest';
-assert_isequal(nearest, __web_display_list__(f));
+assert_isequal(nearest, nelson.graphics.internal.webDisplayList(f));
 delete(f);
 %=============================================================================

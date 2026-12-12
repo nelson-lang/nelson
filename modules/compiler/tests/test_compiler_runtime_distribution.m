@@ -26,14 +26,14 @@ else
 end
 reports = {fullfile(first.Options.OutputDir, 'buildresult.json'), ...
   fullfile(second.Options.OutputDir, 'buildresult.json')};
-plan = __nelsonc_distribution_plan__(reports);
+plan = nelson.compiler.internal.distributionPlan(reports);
 asserts.isequal(plan.applications, {'distribution_a'; 'distribution_b'});
 asserts.istrue(any(strcmp(plan.runtime.modules, 'trigonometric_functions')));
 asserts.isfalse(any(strcmp(plan.runtime.modules, 'compiler')));
 asserts.istrue(numel(plan.runtime.modules) < numel(plan.runtime.startupOrder));
-asserts.isequal(jsonencode(plan), jsonencode(__nelsonc_distribution_plan__([second, first])));
+asserts.isequal(jsonencode(plan), jsonencode(nelson.compiler.internal.distributionPlan([second, first])));
 runtime = fullfile(directory, 'installed-runtime');
-__nelsonc_copy_runtime__(plan.runtime, runtime);
+nelson.compiler.internal.copyRuntime(plan.runtime, runtime);
 inventory = jsondecode(fileread(fullfile(runtime, 'runtime.json')));
 asserts.isequal(inventory.moduleOrder, plan.runtime.moduleOrder);
 asserts.isequal(numel(inventory.files), numel(plan.runtime.files));

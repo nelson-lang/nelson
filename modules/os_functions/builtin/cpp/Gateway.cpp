@@ -25,6 +25,7 @@
 #include "usernameBuiltin.hpp"
 #include "hostnameBuiltin.hpp"
 #include "process_dispatchBuiltin.hpp"
+#include "clipboard_dispatchBuiltin.hpp"
 //=============================================================================
 using namespace Nelson;
 //=============================================================================
@@ -53,8 +54,10 @@ static const nlsGateway gateway[] = {
     { "winqueryreg", (ptrBuiltin)Nelson::OsFunctionsGateway::winqueryregBuiltin, 1, -2 },
     { "hostname", (ptrBuiltin)Nelson::OsFunctionsGateway::hostnameBuiltin, 1, 0 },
     { "username", (ptrBuiltin)Nelson::OsFunctionsGateway::usernameBuiltin, 1, 0 },
-    { "__process__", (ptrBuiltin)Nelson::OsFunctionsGateway::process_dispatchBuiltin, 1, -1,
-        CPP_BUILTIN },
+    { "nelson.os.internal.process", (ptrBuiltin)Nelson::OsFunctionsGateway::process_dispatchBuiltin,
+        1, -1, CPP_BUILTIN },
+    { "nelson.os.internal.clipboard",
+        (ptrBuiltin)Nelson::OsFunctionsGateway::clipboard_dispatchBuiltin, 1, 2 },
 };
 //=============================================================================
 NLS_GATEWAY_FUNC(gateway)

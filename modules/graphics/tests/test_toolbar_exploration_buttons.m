@@ -24,28 +24,28 @@ addToolbarExplorationButtons(f);
 asserts.isequal(numel(findall(f, 'Type', 'uitoggletool')), 6);
 %=============================================================================
 % the icons are drawn by the figure window
-list = jsondecode(__web_display_list__(f));
+list = jsondecode(nelson.graphics.internal.webDisplayList(f));
 icons = {list.toolbars.tools.iconName};
 asserts.isequal(icons, {'zoomin', 'zoomout', 'pan', 'rotate', 'datacursor', 'brush'});
 %=============================================================================
 % a click turns the mode on, the mode of the figure shows in the tools
 zoomOut = findall(f, 'Tag', 'Exploration.ZoomOut');
-__web_uicontrol_action__(zoomOut, 1);
+nelson.graphics.internal.webUicontrolAction(zoomOut, 1);
 drawnow();
 z = zoom(f);
 asserts.isequal(char(z.Enable), 'on');
 asserts.isequal(z.Direction, 'out');
 pan(f, 'on');
-__web_display_list__(f);
+nelson.graphics.internal.webDisplayList(f);
 asserts.isequal(char(zoomOut.State), 'off');
 asserts.isequal(char(findall(f, 'Tag', 'Exploration.Pan').State), 'on');
 panTool = findall(f, 'Tag', 'Exploration.Pan');
-__web_uicontrol_action__(panTool, 1);
+nelson.graphics.internal.webUicontrolAction(panTool, 1);
 drawnow();
 p = pan(f);
 asserts.isequal(char(p.Enable), 'off');
 brushTool = findall(f, 'Tag', 'Exploration.Brushing');
-__web_uicontrol_action__(brushTool, 1);
+nelson.graphics.internal.webUicontrolAction(brushTool, 1);
 drawnow();
 b = brush(f);
 asserts.isequal(char(b.Enable), 'on');

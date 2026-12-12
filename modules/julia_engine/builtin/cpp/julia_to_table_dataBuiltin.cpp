@@ -14,7 +14,7 @@
 //=============================================================================
 using namespace Nelson;
 //=============================================================================
-// [tf, columns, variableNames, rowNames] = __julia_to_table_data__(jlObject)
+// [tf, columns, variableNames, rowNames] = nelson.julia.internal.juliaToTableData(jlObject)
 //
 // Internal helper used by the @table constructor to turn a Julia
 // DataFrames.DataFrame into the pieces needed to build a Nelson table. Returns

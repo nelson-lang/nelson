@@ -43,7 +43,7 @@ function d = variantModel(variants, extra, vars)
 end
 %=============================================================================
 function [y, r] = runModel(d)
-  r = jsondecode(__nflow_simulate__(jsonencode(d)));
+  r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
   y = [];
   if strcmp(r.status, 'done')
     y = evalin('base', 'var_y');

@@ -22,7 +22,7 @@ ax.ZLim = [0 1];
 assert_isequal(char(ax.ClippingStyle), '3dbox');
 %=============================================================================
 function n = redPolylinePoints(f)
-  s = jsondecode(__web_display_list__(f));
+  s = jsondecode(nelson.graphics.internal.webDisplayList(f));
   p = s.primitives;
   n = 0;
   for k = 1:numel(p)

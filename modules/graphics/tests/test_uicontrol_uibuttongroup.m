@@ -23,7 +23,7 @@ assert_isequal([r1.Value, r2.Value, r3.Value], [1 0 0]);
 % the group reports it: the Callback of the button itself does not run
 bg.SelectionChangedFcn = @(src, evt) set(src, 'UserData', [evt.OldValue, evt.NewValue]);
 r2.Callback = @(src, evt) set(f, 'UserData', 'button callback');
-assert_istrue(__web_uicontrol_action__(r2, 1));
+assert_istrue(nelson.graphics.internal.webUicontrolAction(r2, 1));
 % each drawnow runs one queued callback: drain them all
 for k = 1:3
   drawnow();
@@ -35,7 +35,7 @@ assert_istrue(isempty(f.UserData));
 %=============================================================================
 % clicking the selected button keeps it selected, without event
 bg.UserData = [];
-assert_istrue(__web_uicontrol_action__(r2, 0));
+assert_istrue(nelson.graphics.internal.webUicontrolAction(r2, 0));
 drawnow();
 assert_isequal([r1.Value, r2.Value, r3.Value], [0 1 0]);
 assert_isequal(bg.SelectedObject, r2);
@@ -51,7 +51,7 @@ assert_istrue(isempty(bg.UserData));
 % Min and Max are honoured
 r4 = uicontrol(bg, 'Style', 'radiobutton', 'String', 'four', 'Min', -1, 'Max', 5, 'Value', -1);
 assert_isequal(bg.SelectedObject, r3);
-assert_istrue(__web_uicontrol_action__(r4, 5));
+assert_istrue(nelson.graphics.internal.webUicontrolAction(r4, 5));
 drawnow();
 assert_isequal([r3.Value, r4.Value], [0 5]);
 assert_isequal(bg.SelectedObject, r4);
@@ -63,7 +63,7 @@ bg = uibuttongroup(f, 'Position', [0 0 1 1]);
 t1 = uicontrol(bg, 'Style', 'togglebutton', 'String', 'A', 'Position', [10 10 60 20]);
 t2 = uicontrol(bg, 'Style', 'togglebutton', 'String', 'B', 'Position', [80 10 60 20]);
 assert_isequal([t1.Value, t2.Value], [1 0]);
-assert_istrue(__web_uicontrol_action__(t2, 1));
+assert_istrue(nelson.graphics.internal.webUicontrolAction(t2, 1));
 drawnow();
 assert_isequal([t1.Value, t2.Value], [0 1]);
 assert_isequal(bg.SelectedObject, t2);
@@ -77,7 +77,7 @@ b.Value = 1;
 drawnow();
 assert_isequal([a.Value, b.Value], [1 1]);
 b.Callback = @(src, evt) set(p, 'UserData', 'b callback');
-assert_istrue(__web_uicontrol_action__(b, 0));
+assert_istrue(nelson.graphics.internal.webUicontrolAction(b, 0));
 drawnow();
 assert_isequal(p.UserData, 'b callback');
 close(f);

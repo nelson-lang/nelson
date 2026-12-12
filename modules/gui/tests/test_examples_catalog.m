@@ -14,7 +14,7 @@
 %=============================================================================
 skip_testsuite(~strcmp(getnelsonmode(), 'GUI'), _('examples catalog tests require GUI mode.'));
 %=============================================================================
-catalog = jsondecode(__webview__('examplesCatalog'));
+catalog = jsondecode(nelson.gui.internal.webview('examplesCatalog'));
 asserts.istrue(isstruct(catalog));
 asserts.istrue(isfield(catalog, 'groups'));
 asserts.istrue(isfield(catalog, 'diagnostics'));
@@ -62,8 +62,8 @@ asserts.istrue(any(strcmp(kinds, 'script')));
 % Providers are resolved lazily: an unavailable library is reported in the
 % diagnostics instead of breaking the catalog, and can be unregistered.
 missingLibrary = [tempdir(), 'libnlsMissingExamplesProvider', getdynlibext()];
-__webview__('registerExamplesProvider', missingLibrary, 'nlsMissingProvider');
-catalog = jsondecode(__webview__('examplesCatalog'));
+nelson.gui.internal.webview('registerExamplesProvider', missingLibrary, 'nlsMissingProvider');
+catalog = jsondecode(nelson.gui.internal.webview('examplesCatalog'));
 diagnostics = catalog.diagnostics;
 if isstruct(diagnostics)
   diagnostics = num2cell(diagnostics);
@@ -75,9 +75,9 @@ for i = 1:numel(diagnostics)
   end
 end
 asserts.istrue(found);
-asserts.istrue(__webview__('unregisterExamplesProvider', missingLibrary));
-asserts.isfalse(__webview__('unregisterExamplesProvider', missingLibrary));
-catalog = jsondecode(__webview__('examplesCatalog'));
+asserts.istrue(nelson.gui.internal.webview('unregisterExamplesProvider', missingLibrary));
+asserts.isfalse(nelson.gui.internal.webview('unregisterExamplesProvider', missingLibrary));
+catalog = jsondecode(nelson.gui.internal.webview('examplesCatalog'));
 diagnostics = catalog.diagnostics;
 if isstruct(diagnostics)
   diagnostics = num2cell(diagnostics);

@@ -96,10 +96,10 @@ function y = medfiltColumns(x, n, omitNan, truncate)
     x = double(x);
   end
   if truncate
-    y = __movwindow__(x, before, after, 1, rows, omitNan, 'median');
+    y = nelson.math.internal.movwindow(x, before, after, 1, rows, omitNan, 'median');
   else
     padded = [zeros(before, cols); x; zeros(after, cols)];
-    y = __movwindow__(padded, before, after, before + 1, before + rows, omitNan, 'median');
+    y = nelson.math.internal.movwindow(padded, before, after, before + 1, before + rows, omitNan, 'median');
   end
 end
 %=============================================================================

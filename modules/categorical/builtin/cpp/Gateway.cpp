@@ -19,13 +19,13 @@ using namespace Nelson;
 const std::wstring gatewayName = L"categorical";
 //=============================================================================
 static const nlsGateway gateway[] = {
-    { "__categorical_cellstr_codes__",
+    { "nelson.categorical.internal.cellstrCodes",
         (ptrBuiltin)Nelson::CategoricalGateway::categorical_cellstr_codesBuiltin, 3, 1 },
-    { "__categorical_codes_compare__",
+    { "nelson.categorical.internal.codesCompare",
         (ptrBuiltin)Nelson::CategoricalGateway::categorical_codes_compareBuiltin, 1, 3 },
-    { "__categorical_codes_count__",
+    { "nelson.categorical.internal.codesCount",
         (ptrBuiltin)Nelson::CategoricalGateway::categorical_codes_countBuiltin, 1, 2 },
-    { "__categorical_codes_isundefined__",
+    { "nelson.categorical.internal.codesIsundefined",
         (ptrBuiltin)Nelson::CategoricalGateway::categorical_codes_isundefinedBuiltin, 1, 1 },
 };
 //=============================================================================

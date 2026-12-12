@@ -22,9 +22,9 @@
 % backends are compiled and run by nflow_codegen_check_numeric, so a
 % non-compiling emit fails this test rather than shipping silently.
 %=============================================================================
-skip_testsuite(~__nflow_codegen_toolchain__('C'), 'C toolchain (cmake) not available');
+skip_testsuite(~nelson.nflow.internal.codegenToolchain('C'), 'C toolchain (cmake) not available');
 %=============================================================================
-[hasC, hasRust] = __nflow_codegen_support__('mechanicalTranslationalIsland');
+[hasC, hasRust] = nelson.nflow.internal.codegenSupport('mechanicalTranslationalIsland');
 assert_istrue(hasC);
 assert_istrue(hasRust);
 %=============================================================================
@@ -50,7 +50,7 @@ d.solver = 'ode4';
 d.variables = struct();
 %=============================================================================
 % The interpreter integrates the friction island to rest (physical sanity).
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done');
 v = evalin('base', 'nfmi_v');
 evalin('base', 'clear(''nfmi_v'')');
@@ -67,7 +67,7 @@ assert_istrue(~isempty(strfind(srcC, 'tanh(')));
 %=============================================================================
 % Rust backend: the same, and tanh must be emitted through libm (no_std), not
 % as the std method form. Building the crate is what catches the regression.
-if __nflow_codegen_toolchain__('rust')
+if nelson.nflow.internal.codegenToolchain('rust')
   nflow_codegen_check_numeric(d, stem, 'rust', {'sv'}, {'nfmi_v'}, 5e-6, 1e-6);
   srcR = fileread([tempdir(), stem, '/src/lib.rs']);
   assert_istrue(~isempty(strfind(srcR, 'libm::tanh(')));

@@ -15,7 +15,7 @@ function btn = axtoolbarbtn(varargin)
   tb = varargin{1};
   checkToolbar(tb);
   [isState, args] = parseStyle(varargin(2:end));
-  btn = __axtoolbarbtn__(tb, isState);
+  btn = nelson.graphics.internal.axtoolbarbtn(tb, isState);
   if ~isempty(args)
     try
       set(btn, args{:});

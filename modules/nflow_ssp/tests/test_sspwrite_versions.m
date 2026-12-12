@@ -41,7 +41,7 @@ assert_isequal(s10.ssd.system.connectors(4).kind, 'inout');
 out20 = fullfile(W, 'mappable20.ssd');
 diags = NFlow.ssp.write(out20, s10, 'SSPVersion', '2.0');
 assert_istrue(NFlow.ssp.validate(out20));
-assert_isequal(__nflow_ssp_tree_diff__(src, out20), '');
+assert_isequal(nelson.nflow.internal.sspTreeDiff(src, out20), '');
 assert_istrue(any(strcmp({diags.code}, 'restored')));
 %=============================================================================
 % Content that SSP 1.0 cannot represent: strict mode refuses and writes
@@ -73,7 +73,7 @@ assert_istrue(any(strcmp({s10.diagnostics.code}, 'downgradeRecord')));
 out20 = fullfile(W, 'lossy20.ssd');
 NFlow.ssp.write(out20, s10, 'SSPVersion', '2.0');
 assert_istrue(NFlow.ssp.validate(out20));
-assert_isequal(__nflow_ssp_tree_diff__(src, out20), '');
+assert_isequal(nelson.nflow.internal.sspTreeDiff(src, out20), '');
 %=============================================================================
 % SSP 1.0 content upgrades to a valid SSP 2.0 file.
 src = [C, 'libcosim/linear_transformation/SystemStructure.ssd'];

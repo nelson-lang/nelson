@@ -8,6 +8,6 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function txt = getTextContent(doc)
-  txt = __xml_dom_method__('getTextContent', doc);
+  txt = nelson.io.internal.xmlDomMethod('getTextContent', doc);
 end
 %=============================================================================

@@ -51,7 +51,7 @@ function result = call(name, varargin)
       result = proposeNelsonEdit(varargin{:});
       return
   end
-  result = __mcp_call__(name, varargin{:});
+  result = nelson.ai.internal.mcpCall(name, varargin{:});
 end
 %=============================================================================
 function result = insertIntoEditor(args)
@@ -67,7 +67,7 @@ function result = insertIntoEditor(args)
     result.error = 'code is required.';
     return
   end
-  __ai_notify__('editorInsert', jsonencode(struct('text', char(code))));
+  nelson.ai.internal.notify('editorInsert', jsonencode(struct('text', char(code))));
 end
 %=============================================================================
 function result = insertIntoFile(args)
@@ -97,7 +97,7 @@ function result = insertIntoFile(args)
   % reviews and saves. editorInsert carries the filename so the pane opens that
   % file first, then inserts (one atomic step, so the code lands in the right
   % file). Nothing is written to disk without the user saving.
-  __ai_notify__('editorInsert', jsonencode(struct('filename', filename, 'text', char(code))));
+  nelson.ai.internal.notify('editorInsert', jsonencode(struct('filename', filename, 'text', char(code))));
   result.output = ['Inserted code into ', filename, ' (review and save in the editor).'];
 end
 %=============================================================================
@@ -123,7 +123,7 @@ function result = insertIntoNotebook(args)
   if run
     result.output = 'Added a code cell to the notebook and ran it.';
   end
-  __ai_notify__('notebookInsert', jsonencode(struct('text', char(code), 'run', run)));
+  nelson.ai.internal.notify('notebookInsert', jsonencode(struct('text', char(code), 'run', run)));
 end
 %=============================================================================
 function result = openNelsonFile(args)
@@ -231,7 +231,7 @@ function [filename, err] = targetSavedFile(args, verb)
   else
     fromEditor = true;
     try
-      filename = char(__editor__('currentFile'));
+      filename = char(nelson.gui.internal.editor('currentFile'));
     catch
       filename = '';
     end
@@ -303,7 +303,7 @@ end
 % a no-op without a pane, so it never fails the action.
 function notifyShowPanel(panel)
   try
-    __ai_notify__('showPanel', jsonencode(struct('panel', char(panel))));
+    nelson.ai.internal.notify('showPanel', jsonencode(struct('panel', char(panel))));
   catch
   end
 end
@@ -484,7 +484,7 @@ function result = proposeNelsonEdit(args)
   % open the proposed version in the editor in replace mode, so the user reviews
   % the whole new file and saves to apply. Nothing is written to disk until then.
   diffText = computeProposedDiff(filename, code);
-  __ai_notify__('editorInsert', ...
+  nelson.ai.internal.notify('editorInsert', ...
     jsonencode(struct('filename', filename, 'text', char(code), 'replace', true)));
   if isempty(diffText)
     result.output = ['Opened the proposed version of ', filename, ...

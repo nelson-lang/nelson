@@ -54,11 +54,11 @@ assert_istrue(max(max(r.outputs, [], 1) - min(r.outputs, [], 1)) > 0.1);
 %=============================================================================
 % The JSON inspection served by the nflow.fmi3.inspect RPC (via the same
 % library helper) must parse and describe the FMU's variables.
-j = jsondecode(__nflow_fmi_inspect_json__(fmu));
+j = jsondecode(nelson.nflow.internal.fmiInspectJson(fmu));
 assert_istrue(j.success);
 assert_isequal(j.fmiVersion, '3.0');
 assert_istrue(j.coSimulation);
 assert_istrue(numel(j.variables) >= 1);
-je = jsondecode(__nflow_fmi_inspect_json__([tempname(), '.fmu']));
+je = jsondecode(nelson.nflow.internal.fmiInspectJson([tempname(), '.fmu']));
 assert_isfalse(je.success);
 %=============================================================================

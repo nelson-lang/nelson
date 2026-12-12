@@ -62,7 +62,7 @@ d.duration = 1.0;
 d.variables = struct();
 %=============================================================================
 % Falling: every 1 -> 0 fall fires. It used to hold 0 for the whole run.
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done');
 y = evalin('base', 'nfte_y');
 expected = [0, 0, 0.4, 0.4, 0.4, 0.4, 1.2, 1.2, 1.2, 1.2, 2.0];
@@ -73,7 +73,7 @@ evalin('base', 'clear(''nfte_y'')');
 % Either: both halves. It used to fire on the rising edges only.
 de = d;
 de.blocks{3}.params.controlPort = struct('kind', 'trigger', 'triggerType', 'either');
-re = jsondecode(__nflow_simulate__(jsonencode(de)));
+re = jsondecode(nelson.nflow.internal.simulate(jsonencode(de)));
 assert_isequal(re.status, 'done');
 ye = evalin('base', 'nfte_y');
 expectedE = [0, 0, 0.4, 0.4, 0.8, 0.8, 1.2, 1.2, 1.6, 1.6, 2.0];
@@ -83,7 +83,7 @@ evalin('base', 'clear(''nfte_y'')');
 % Rising is unchanged by any of this: 0 -> 1 still fires, and nothing else.
 dr = d;
 dr.blocks{3}.params.controlPort = struct('kind', 'trigger', 'triggerType', 'rising');
-rr = jsondecode(__nflow_simulate__(jsonencode(dr)));
+rr = jsondecode(nelson.nflow.internal.simulate(jsonencode(dr)));
 assert_isequal(rr.status, 'done');
 yr = evalin('base', 'nfte_y');
 expectedR = [0, 0, 0, 0, 0.8, 0.8, 0.8, 0.8, 1.6, 1.6, 1.6];
@@ -104,7 +104,7 @@ dz.connections{end + 1} = struct('from', 'clk', 'to', 'ctl', ...
   'fromIndex', 0, 'toIndex', 0);
 dz.connections{end + 1} = struct('from', 'k', 'to', 'ctl', ...
   'fromIndex', 0, 'toIndex', 1);
-rz = jsondecode(__nflow_simulate__(jsonencode(dz)));
+rz = jsondecode(nelson.nflow.internal.simulate(jsonencode(dz)));
 assert_isequal(rz.status, 'done');
 yz = evalin('base', 'nfte_y');
 expectedZ = [0, 0, 0, 0, 0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0];
@@ -112,9 +112,9 @@ assert_istrue(max(abs(yz(:)' - expectedZ)) < 1e-9);
 evalin('base', 'clear(''nfte_y'')');
 %=============================================================================
 % The emitted code carries the same edge rule as the simulator.
-if __nflow_codegen_toolchain__('C')
+if nelson.nflow.internal.codegenToolchain('C')
   nflow_codegen_check_numeric(d, 'nfte_num', 'C', {'y'}, {'nfte_y'}, 5e-6, 1e-9);
-  if __nflow_codegen_toolchain__('rust')
+  if nelson.nflow.internal.codegenToolchain('rust')
     nflow_codegen_check_numeric(d, 'nfte_num', 'rust', {'y'}, {'nfte_y'}, 5e-6, 1e-9);
   end
 end

@@ -13,7 +13,7 @@ function varargout = animatedline(varargin)
   [parent, inputArguments] = parseParent(inputArguments);
   [x, y, z, propertiesList, hasInitialPoints] = parseAnimatedLineArguments(inputArguments);
   validatePropertyPairs(propertiesList);
-  h = __animatedline__('Parent', parent, propertiesList{:});
+  h = nelson.graphics.internal.animatedline('Parent', parent, propertiesList{:});
   if hasInitialPoints
     addpoints(h, x, y, z);
   end

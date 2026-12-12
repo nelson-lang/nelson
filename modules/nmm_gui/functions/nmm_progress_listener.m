@@ -22,6 +22,6 @@ function nmm_progress_listener(action, name, version, step, index, total)
   event.step = step;
   event.index = index;
   event.total = total;
-  __nmm_gui_notify__('progress', jsonencode(event));
+  nelson.modules.internal.notify('progress', jsonencode(event));
 end
 %=============================================================================

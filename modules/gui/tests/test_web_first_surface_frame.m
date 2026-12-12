@@ -12,7 +12,7 @@
 %=============================================================================
 surf(peaks);
 f = gcf();
-dl = jsondecode(__web_display_list__(f));
+dl = jsondecode(nelson.graphics.internal.webDisplayList(f));
 % The first frame carries the surface as its vertex grid.
 assert_istrue(isfield(dl, 'surfaceGrids'));
 assert_istrue(length(dl.surfaceGrids) >= 1);

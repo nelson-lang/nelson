@@ -64,7 +64,7 @@ function test_axes_interaction_options()
   % the page learns which gestures are off
   ax2 = axes(f, 'Position', [0.1 0.1 0.8 0.8]);
   plot(ax2, 1:10);
-  frame = jsondecode(__web_display_list__(f));
+  frame = jsondecode(nelson.graphics.internal.webDisplayList(f));
   entry = axesEntry(frame, ax2);
   assert_isfalse(isfield(entry, 'pan'));
   io = ax2.InteractionOptions;
@@ -72,7 +72,7 @@ function test_axes_interaction_options()
   io.ZoomSupported = 'off';
   io.DatatipsSupported = 'off';
   ax2.InteractionOptions = io;
-  frame = jsondecode(__web_display_list__(f));
+  frame = jsondecode(nelson.graphics.internal.webDisplayList(f));
   entry = axesEntry(frame, ax2);
   assert_isfalse(entry.pan);
   assert_isfalse(entry.zoom);
@@ -88,7 +88,7 @@ function entry = axesEntry(frame, ax)
     axesList = num2cell(axesList);
   end
   for k = 1:numel(axesList)
-    if axesList{k}.handle == __web_graphics_handle__(ax, 'number')
+    if axesList{k}.handle == nelson.graphics.internal.webGraphicsHandle(ax, 'number')
       entry = axesList{k};
     end
   end

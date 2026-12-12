@@ -71,11 +71,12 @@ function check_packages()
   options.SupportPackages = {'not_installed'};
   rejected(@() nelson.compiler.analyze(options));
   malformed = struct('roots', {{alpha}}, 'modules', {{'alpha'}}, 'lookup', {{'relative'}});
-  rejected(@() __nelsonc_plan__('link', entry, {}, true, jsonencode(malformed)));
+  rejected(@() nelson.compiler.internal.plan('link', entry, {}, true, jsonencode(malformed)));
   for bad = {{}, '', [], 5, {'none', 'alpha'}, {'autodetect', 'none'}, {'bad/name'}, {'alpha', 2}}
-    rejected(@() __nelsonc_option_value__('SupportPackages', bad{1}));
+    rejected(@() nelson.compiler.internal.optionValue('SupportPackages', bad{1}));
   end
-  asserts.isequal(__nelsonc_option_value__('SupportPackages', ["beta", "alpha", "alpha"]), {'alpha', 'beta'});
+  asserts.isequal(nelson.compiler.internal.optionValue('SupportPackages', ["beta", "alpha", "alpha"]), {'alpha', ...
+    'beta'});
   before = sha256(registryFile, '-file');
   built = compiler.build.standaloneApplication(entry, 'SupportPackages', {'alpha'}, 'OutputDir', fullfile(work, ...
     'build'));
@@ -169,26 +170,28 @@ function check_pruning(source, registryFile, registry, options)
 end
 
 function check_project(entry, work)
-  project = __nelsonc_project__('new');
+  project = nelson.compiler.internal.project('new');
   project.Build.AppFile = entry;
   project.Build.SupportPackages = {'alpha'};
-  project = __nelsonc_project__('validate', project);
+  project = nelson.compiler.internal.project('validate', project);
   filename = fullfile(work, 'packages.ncproj');
-  __nelsonc_project__('save', project, filename);
-  asserts.isequal(__nelsonc_project__('load', filename), project);
-  asserts.istrue(contains(__nelsonc_project__('command', project), 'options.SupportPackages = {''alpha''};'));
+  nelson.compiler.internal.project('save', project, filename);
+  asserts.isequal(nelson.compiler.internal.project('load', filename), project);
+  asserts.istrue(contains(nelson.compiler.internal.project('command', project), ...
+    'options.SupportPackages = {''alpha''};'));
   old = project; old.Version = 5; old.Build = rmfield(old.Build, 'SupportPackages');
   old.LastBuild.ReportFile = strrep(fullfile(work, 'buildresult.json'), '\', '/');
   old.LastBuild.ReportSHA256 = repmat('a', 1, 64);
-  old.LastBuild.SettingsSHA256 = __nelsonc_project_result__('fingerprint', old);
-  migrated = __nelsonc_project__('validate', old);
+  old.LastBuild.SettingsSHA256 = nelson.compiler.internal.projectResult('fingerprint', old);
+  migrated = nelson.compiler.internal.project('validate', old);
   asserts.isequal(migrated.Version, 6);
   asserts.isequal(migrated.Build.SupportPackages, {'autodetect'});
-  asserts.isequal(migrated.LastBuild.SettingsSHA256, __nelsonc_project_result__('fingerprint', migrated));
+  asserts.isequal(migrated.LastBuild.SettingsSHA256, nelson.compiler.internal.projectResult('fingerprint', migrated));
   old.Build.Verbose = true;
-  changed = __nelsonc_project__('validate', old);
+  changed = nelson.compiler.internal.project('validate', old);
   asserts.isequal(changed.LastBuild.SettingsSHA256, old.LastBuild.SettingsSHA256);
-  asserts.isfalse(strcmp(changed.LastBuild.SettingsSHA256, __nelsonc_project_result__('fingerprint', changed)));
+  asserts.isfalse(strcmp(changed.LastBuild.SettingsSHA256, nelson.compiler.internal.projectResult('fingerprint', ...
+    changed)));
 end
 
 function rejected(callback)

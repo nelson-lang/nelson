@@ -32,7 +32,7 @@ flat.connections = {...
   struct('from', 'g', 'to', 'int', 'fromIndex', 0, 'toIndex', 0), ...
   struct('from', 'int', 'to', 'tw', 'fromIndex', 0, 'toIndex', 0)};
 flat.sampleTime = 0.01; flat.duration = 1.0; flat.variables = struct(); flat.solver = 'ode4';
-rF = jsondecode(__nflow_simulate__(jsonencode(flat)));
+rF = jsondecode(nelson.nflow.internal.simulate(jsonencode(flat)));
 asserts.isequal(rF.status, 'done');
 
 % --- Hierarchical: the same integrator+gain feedback inside a subsystem ---
@@ -58,7 +58,7 @@ hier.blocks = {...
     'Decimation', 1, 'MaxDataPoints', 'inf'))};
 hier.connections = {struct('from', 'sub', 'to', 'tw', 'fromIndex', 0, 'toIndex', 0)};
 hier.sampleTime = 0.01; hier.duration = 1.0; hier.variables = struct(); hier.solver = 'ode4';
-rH = jsondecode(__nflow_simulate__(jsonencode(hier)));
+rH = jsondecode(nelson.nflow.internal.simulate(jsonencode(hier)));
 asserts.isequal(rH.status, 'done');
 
 flat_out = evalin('base', 'flat_out');

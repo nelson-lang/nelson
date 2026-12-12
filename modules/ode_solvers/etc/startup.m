@@ -15,7 +15,7 @@ try
   % registers with the NFlow solver-backend registry at startup. The gateway DLL
   % is otherwise loaded lazily (on first ode builtin call), which would leave
   % NFlow's "variableStiff"/"variableNonstiff" solvers unavailable until then.
-  __ode_sundials_available__();
+  nelson.ode.internal.sundialsAvailable();
 catch
 end
 %=============================================================================

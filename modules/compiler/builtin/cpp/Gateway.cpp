@@ -16,11 +16,12 @@ using namespace Nelson;
 //=============================================================================
 const std::wstring gatewayName = L"compiler";
 static const nlsGateway gateway[] = {
-    { "__nelsonc_archive__", (ptrBuiltin)Nelson::CompilerGateway::applicationArchiveBuiltin, 0,
-        -6 },
-    { "__nelsonc_executable__", (ptrBuiltin)Nelson::CompilerGateway::applicationExecutableBuiltin,
-        1, 4 },
-    { "__nelsonc_plan__", (ptrBuiltin)Nelson::CompilerGateway::applicationPlanBuiltin, 1, 5 },
+    { "nelson.compiler.internal.archive",
+        (ptrBuiltin)Nelson::CompilerGateway::applicationArchiveBuiltin, 0, -6 },
+    { "nelson.compiler.internal.executable",
+        (ptrBuiltin)Nelson::CompilerGateway::applicationExecutableBuiltin, 1, 4 },
+    { "nelson.compiler.internal.plan", (ptrBuiltin)Nelson::CompilerGateway::applicationPlanBuiltin,
+        1, 5 },
 };
 //=============================================================================
 NLS_GATEWAY_FUNC(gateway)

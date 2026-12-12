@@ -10,7 +10,7 @@
 function Vq = interpn(varargin)
   narginchk(1, Inf);
   nargoutchk(0, 1);
-  [args, method, extrapMode, extrapValue] = interp_parse_tail(varargin, true);
+  [args, method, extrapMode, extrapValue] = nelson.math.internal.interpParseTail(varargin, true);
   if strcmp(method, 'pchip') && ~(numel(args) == 3 && isvector(args{1}) && isvector(args{2}))
     error('Nelson:interpn:methodOnly1D', 'PCHIP method is supported only for 1-D interpolation.');
   end
@@ -37,7 +37,7 @@ function Vq = interpn(varargin)
       qShape(dim) = numel(q);
       queries{dim} = reshape(q, qShape);
     end
-    Vq = interpn_core(grids, V, queries, method, extrapMode, extrapValue);
+    Vq = nelson.math.internal.interpnCore(grids, V, queries, method, extrapMode, extrapValue);
     return
   end
 
@@ -45,7 +45,7 @@ function Vq = interpn(varargin)
     grids = {args{1}};
     V = args{2}(:);
     queries = {args{3}};
-    Vq = interpn_core(grids, V, queries, method, extrapMode, extrapValue);
+    Vq = nelson.math.internal.interpnCore(grids, V, queries, method, extrapMode, extrapValue);
     return
   end
 
@@ -57,7 +57,7 @@ function Vq = interpn(varargin)
       grids{dim} = 1:size(Vdefault, dim);
     end
     queries = args(2:end);
-    Vq = interpn_core(grids, Vdefault, queries, method, extrapMode, extrapValue);
+    Vq = nelson.math.internal.interpnCore(grids, Vdefault, queries, method, extrapMode, extrapValue);
     return
   end
 
@@ -67,7 +67,7 @@ function Vq = interpn(varargin)
     V = args{nd + 1};
     queries = args(nd + 2:end);
     grids = interpn_grid_vectors(grids);
-    Vq = interpn_core(grids, V, queries, method, extrapMode, extrapValue);
+    Vq = nelson.math.internal.interpnCore(grids, V, queries, method, extrapMode, extrapValue);
   else
     error('Nelson:wrongNumberOfInputs', 'Wrong number of input arguments.');
   end

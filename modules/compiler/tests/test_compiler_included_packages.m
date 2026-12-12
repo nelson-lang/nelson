@@ -31,19 +31,19 @@ entry = fullfile(directory, 'package_entry.m');
 filewrite(entry, 'function package_entry(); disp(public_package_helper()); end');
 simple = fullfile(directory, 'flat_entry.m');
 filewrite(simple, 'function flat_entry(); disp(7); end');
-flat = jsondecode(__nelsonc_plan__('link', simple));
+flat = jsondecode(nelson.compiler.internal.plan('link', simple));
 asserts.istrue(flat.complete);
 asserts.isfalse(isfield(flat, 'pathEntries'));
-plan = jsondecode(__nelsonc_plan__('link', entry));
+plan = jsondecode(nelson.compiler.internal.plan('link', entry));
 asserts.istrue(plan.complete, jsonencode(plan.diagnostics));
 asserts.istrue(isfield(plan, 'pathEntries'));
 asserts.istrue(any(strcmp({plan.pathEntries.relative}, 'package')));
 registry = struct('unused', struct('path', other, 'version', '1.0.0'));
-asserts.isequal(__nelsonc_included_packages__(plan, registry), {});
+asserts.isequal(nelson.compiler.internal.includedPackages(plan, registry), {});
 versions = [struct('path', package, 'version', '1.0.0'), ...
   struct('path', current, 'version', '2.0.0')];
 registry.portable_data = struct('path', current, 'version', '2.0.0', 'versions', versions);
-asserts.isequal(__nelsonc_included_packages__(plan, registry), {'portable_data'});
+asserts.isequal(nelson.compiler.internal.includedPackages(plan, registry), {'portable_data'});
 filewrite(fullfile(registryRoot, 'modules.json'), jsonencode(registry));
 result = compiler.build.standaloneApplication(entry, 'OutputDir', fullfile(directory, 'output'));
 asserts.isequal(result.IncludedSupportPackages, {'portable_data'});
@@ -51,7 +51,7 @@ asserts.isequal(nmm('list'), registry);
 bad = struct('invalid', struct('path', 17));
 rejected = false;
 try
-  __nelsonc_included_packages__(plan, bad);
+  nelson.compiler.internal.includedPackages(plan, bad);
 catch ex
   rejected = strcmp(ex.identifier, 'Nelson:nelsonc:packages:invalidInstalledPackagePath');
 end

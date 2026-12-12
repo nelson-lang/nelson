@@ -21,7 +21,7 @@ for N = [1 3 5]
   d.connections = {struct('from', 'c', 'to', 'wd', 'fromIndex', 0, 'toIndex', 0), struct('from', 'wd', 'to', 'w', ...
     'fromIndex', 0, 'toIndex', 0)};
   d.sampleTime = 0.1; d.duration = 0.2; d.solver = 'discrete'; d.variables = struct();
-  res = jsondecode(__nflow_simulate__(jsonencode(d)));
+  res = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
   assert_isequal(res.status, 'done');
   y = evalin('base', vn); y = y(:)';
   assert_isequal(y(1), N);
@@ -33,7 +33,7 @@ d.blocks = {struct('id', 'c', 'type', 'Constant', 'inputs', 0, 'outputs', 1, 'pa
 d.connections = {struct('from', 'c', 'to', 's', 'fromIndex', 0, 'toIndex', 0), struct('from', 's', 'to', 'w', ...
   'fromIndex', 0, 'toIndex', 0)};
 d.sampleTime = 0.1; d.duration = 0.2; d.solver = 'discrete'; d.variables = struct();
-res = jsondecode(__nflow_simulate__(jsonencode(d)));
+res = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(res.status, 'done');
 sc = evalin('base', 'sc'); sc = sc(:)';
 assert_isequal(sc(1), 5);
@@ -43,7 +43,7 @@ d = struct();
 d.blocks = {struct('id', 'e', 'type', 'EnumeratedConstant', 'inputs', 0, 'outputs', 1, 'params', struct('EnumClass', 'Color', 'Value', 7)), struct('id', 'w', 'type', 'ToWorkspace', 'inputs', 1, 'outputs', 0, 'params', struct('VariableName', 'en', 'SaveFormat', 'Array', 'Decimation', 1, 'MaxDataPoints', 'inf'))};
 d.connections = {struct('from', 'e', 'to', 'w', 'fromIndex', 0, 'toIndex', 0)};
 d.sampleTime = 0.1; d.duration = 0.2; d.solver = 'discrete'; d.variables = struct();
-res = jsondecode(__nflow_simulate__(jsonencode(d)));
+res = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(res.status, 'done');
 en = evalin('base', 'en'); en = en(:)';
 assert_isequal(en(1), 7);

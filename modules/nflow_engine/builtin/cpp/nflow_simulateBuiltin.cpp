@@ -120,7 +120,7 @@ wasmFetchNFlowEvents()
 }
 #endif
 //=============================================================================
-// __nflow_simulate__(diagramJson [, overridesJson]) -> resultJson
+// nelson.nflow.internal.simulate(diagramJson [, overridesJson]) -> resultJson
 // The diagram is passed as its raw JSON string (never round-tripped through
 // jsondecode, which would homogenize heterogeneous / nested block struct arrays
 // and corrupt a subsystem's inner diagram). Optional scalar run overrides

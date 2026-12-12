@@ -33,7 +33,7 @@ d.connections = {...
 d.sampleTime = 0.1;
 d.duration = 0.2;
 d.variables = struct();
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done');
 ws = evalin('base', 'nfrl_w');
 assert_istrue(all(ws(:) == 3));
@@ -75,7 +75,7 @@ d2.connections = {...
 d2.sampleTime = 0.1;
 d2.duration = 0.2;
 d2.variables = struct();
-r = jsondecode(__nflow_simulate__(jsonencode(d2)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d2)));
 assert_isequal(r.status, 'done');
 av = evalin('base', 'nfrl_a');
 assert_isequal(av(end, :), [1 9 3]);
