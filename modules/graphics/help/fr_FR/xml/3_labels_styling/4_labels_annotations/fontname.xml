@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>fontname</keyword>
+  <short_description>Change la police des textes d&apos;une figure.</short_description>
+  <syntax>
+    <syntax_item>fontname(name)</syntax_item>
+    <syntax_item>fontname(obj, name)</syntax_item>
+    <syntax_item>fontname(obj, &apos;default&apos;)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>obj</param_name>
+      <param_description>objets graphiques : une figure, des panneaux, des axes, des textes ou des controles. Par defaut : la figure courante.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>name</param_name>
+      <param_description>nom de police : vecteur de caracteres ou chaine.</param_description>
+    </param_input_item>
+  </param_input>
+  <description>
+    <p><b>fontname</b> regle la propriete FontName de chaque objet sous obj qui en possede une, y compris le titre, le sous-titre et les libelles des axes.</p>
+    <p>'default' redonne les polices par defaut : celle des axes pour la plupart des objets, celle des controles pour les controles.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+plot(1:10);
+title('Title');
+fontname(f, 'Courier New');
+]]></example_item_data>
+      <example_item_img src="../../../../images/fontname_1.svg" align="middle" generate="true" />
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/4_labels_annotations/fontsize">fontsize</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/4_labels_annotations/text">text</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

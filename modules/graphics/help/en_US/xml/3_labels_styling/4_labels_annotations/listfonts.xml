@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>listfonts</keyword>
+  <short_description>List the available font names.</short_description>
+  <syntax>
+    <syntax_item>fonts = listfonts()</syntax_item>
+    <syntax_item>fonts = listfonts(h)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>h</param_name>
+      <param_description>graphics object with a FontName property.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>fonts</param_name>
+      <param_description>column cell array of font names, sorted without regard to case.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>listfonts</b> gives the family names of the TrueType and OpenType fonts installed for the system and for the user, with the generic names Nelson always resolves: Courier, Helvetica, Monospaced, MS Sans Serif, SansSerif, Serif and Times.</p>
+    <p>With h, the font of h is added to the list when it is not there.</p>
+    <p>The font folders are read once per session: a font installed later shows after a restart.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[fonts = listfonts();
+fonts(1:5)
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/4_labels_annotations/fontname">fontname</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/4_labels_annotations/text">text</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

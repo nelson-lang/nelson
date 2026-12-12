@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>alphamap</keyword>
+  <short_description>Lit ou regle la table de transparence.</short_description>
+  <syntax>
+    <syntax_item>alphamap(map)</syntax_item>
+    <syntax_item>alphamap(name)</syntax_item>
+    <syntax_item>alphamap(name, param)</syntax_item>
+    <syntax_item>alphamap(target, ...)</syntax_item>
+    <syntax_item>m = alphamap()</syntax_item>
+    <syntax_item>m = alphamap(target)</syntax_item>
+    <syntax_item>m = alphamap(name, ...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>map</param_name>
+      <param_description>vecteur de valeurs dans [0 1].</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>name</param_name>
+      <param_description>'default', 'rampup', 'rampdown', 'vup', 'vdown', 'increase', 'decrease' ou 'spin'.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>param</param_name>
+      <param_description>longueur de la table pour 'rampup', 'rampdown', 'vup' et 'vdown' (par defaut : longueur de la table courante) ; quantite ajoutee ou retiree pour 'increase' et 'decrease' (par defaut : 0.1) ; nombre de places pour 'spin' (par defaut : 1).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>target</param_name>
+      <param_description>figure ou axes. Par defaut : la figure courante.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>m</param_name>
+      <param_description>table de transparence.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>alphamap</b> regle ou lit la propriete Alphamap d'une figure ou d'un axes. Une table donnee a une figure atteint tous les axes de cette figure ; un axes garde la table qu'on lui donne, jusqu'a ce que sa figure en recoive une nouvelle. Le dessin utilise la table des axes.</p>
+    <p>'default' est la table par defaut des figures (64 valeurs montant de 0 a 1, arrondies a quatre decimales). 'rampup' et 'rampdown' montent ou descendent lineairement ; 'vup' monte puis descend, 'vdown' descend puis monte. 'increase' et 'decrease' decalent la table courante, gardee dans [0 1]. 'spin' la fait tourner.</p>
+    <p>Avec un argument de sortie, une table nommee est renvoyee et rien n'est regle.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+[X, Y, Z] = peaks(30);
+s = surf(X, Y, Z, 'FaceAlpha', 'interp', 'AlphaData', Z);
+alphamap('vup')
+m = alphamap();
+size(m)
+]]></example_item_data>
+      <example_item_img
+        src="../../../../images/alphamap_1.svg"
+        align="middle"
+        generate="true"
+      />
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/2_color_styling/alpha">alpha</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/2_color_styling/alim">alim</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

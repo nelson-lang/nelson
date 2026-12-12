@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>rgb2hex</keyword>
+  <short_description>Convert RGB triplets to hexadecimal color codes.</short_description>
+  <syntax>
+    <syntax_item>hexStr = rgb2hex(rgb)</syntax_item>
+    <syntax_item>hexStr = rgb2hex(rgb, Shorthand=tf)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>rgb</param_name>
+      <param_description>m-by-3 matrix or m-by-n-by-3 array: double or single in [0, 1], uint8 or uint16.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>tf</param_name>
+      <param_description>true for three-digit codes, each level rounded to one digit. Default: false.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>hexStr</param_name>
+      <param_description>string array: m-by-1 for an m-by-3 matrix, m-by-n for an m-by-n-by-3 array.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>rgb2hex</b> writes each color as '#RRGGBB' with upper case digits, each level rounded to the nearest of 256 values. With Shorthand, each level is rounded to the nearest of 16 values and written '#RGB'.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[hexStr = rgb2hex([1 0.5 0; 0.2 0.4 0.6])
+shortStr = rgb2hex([1 0 0], 'Shorthand', true)
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/2_color_styling/hex2rgb">hex2rgb</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/2_color_styling/orderedcolors">orderedcolors</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

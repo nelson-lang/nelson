@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>hex2rgb</keyword>
+  <short_description>Convertit des codes de couleur hexadecimaux en triplets RGB.</short_description>
+  <syntax>
+    <syntax_item>rgb = hex2rgb(hexStr)</syntax_item>
+    <syntax_item>rgb = hex2rgb(hexStr, OutputType=type)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>hexStr</param_name>
+      <param_description>codes &apos;#RRGGBB&apos; ou &apos;#RGB&apos; : vecteur de caracteres, matrice de caracteres (un code par ligne), tableau de chaines ou cellule de vecteurs de caracteres.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>type</param_name>
+      <param_description>&apos;double&apos; (par defaut), &apos;single&apos;, &apos;uint8&apos; ou &apos;uint16&apos;.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>rgb</param_name>
+      <param_description>matrice n x 3 pour n codes ; pour un tableau m x n de codes, un tableau m x n x 3.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>hex2rgb</b> lit chaque code comme des niveaux de rouge, vert et bleu. Un code court repete chaque chiffre : '#F80' vaut '#FF8800'. Les lettres peuvent etre majuscules ou minuscules.</p>
+    <p>Les valeurs double et single sont dans [0, 1] ; uint8 dans [0, 255] ; uint16 dans [0, 65535].</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[rgb = hex2rgb(["#FF8000"; "#336699"])
+rgb8 = hex2rgb('#F80', 'OutputType', 'uint8')
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/2_color_styling/rgb2hex">rgb2hex</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/2_color_styling/validatecolor">validatecolor</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

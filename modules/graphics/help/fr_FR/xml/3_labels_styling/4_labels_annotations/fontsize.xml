@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>fontsize</keyword>
+  <short_description>Change la taille de police des textes d&apos;une figure.</short_description>
+  <syntax>
+    <syntax_item>fontsize(size, units)</syntax_item>
+    <syntax_item>fontsize(obj, size, units)</syntax_item>
+    <syntax_item>fontsize(obj, &apos;increase&apos;)</syntax_item>
+    <syntax_item>fontsize(obj, &apos;decrease&apos;)</syntax_item>
+    <syntax_item>fontsize(obj, &apos;scale&apos;, factor)</syntax_item>
+    <syntax_item>fontsize(obj, scale=factor)</syntax_item>
+    <syntax_item>fontsize(obj, &apos;default&apos;)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>obj</param_name>
+      <param_description>objets graphiques : une figure, des panneaux, des axes, des textes ou des controles. Par defaut : la figure courante.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>size</param_name>
+      <param_description>nombre positif.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>units</param_name>
+      <param_description>&apos;points&apos; ou &apos;pixels&apos;.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>factor</param_name>
+      <param_description>nombre positif.</param_description>
+    </param_input_item>
+  </param_input>
+  <description>
+    <p><b>fontsize</b> change la propriete FontSize de chaque objet sous obj qui en possede une, y compris le titre, le sous-titre et les libelles des axes.</p>
+    <p>Une taille absolue regle aussi les unites de police des objets ; les barres de couleur et les legendes gardent leur taille en points. Les modes de taille passent a manual.</p>
+    <p>'increase' et 'decrease' multiplient les tailles par 1.1 ou par 1/1.1, 'scale' par le facteur donne. Les tailles inferieures a 10 sont arrondies au demi-point, les autres au point. Un titre ou un libelle dont la taille suit son axes change avec l&apos;axes et reste automatique.</p>
+    <p>'default' redonne les tailles des objets neufs et remet les modes de taille a auto.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+plot(1:10);
+title('Title');
+xlabel('x');
+fontsize(f, 14, 'points');
+fontsize(f, 'increase');
+]]></example_item_data>
+      <example_item_img src="../../../../images/fontsize_1.svg" align="middle" generate="true" />
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/4_labels_annotations/fontname">fontname</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/4_labels_annotations/text">text</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/4_labels_annotations/title">title</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

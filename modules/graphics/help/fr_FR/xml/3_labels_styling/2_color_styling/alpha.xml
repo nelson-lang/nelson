@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>alpha</keyword>
+  <short_description>Regle la transparence des surfaces, patchs et images.</short_description>
+  <syntax>
+    <syntax_item>alpha(value)</syntax_item>
+    <syntax_item>alpha(obj, value)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>value</param_name>
+      <param_description>un nombre dans [0 1] ; un mot-cle : 'flat', 'interp', 'texture', 'opaque', 'clear' (transparence des faces), 'scaled', 'direct', 'none' (AlphaDataMapping), 'x', 'y', 'z', 'color', 'rand' (donnees alpha prises des coordonnees, des couleurs ou de valeurs aleatoires) ; ou un tableau de donnees alpha.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>obj</param_name>
+      <param_description>objets surface, patch ou image, ou axes : un axes designe les surfaces, patchs et images qu'il contient dont le handle est visible.</param_description>
+    </param_input_item>
+  </param_input>
+  <description>
+    <p><b>alpha(value)</b> regle la transparence des objets des axes courants.</p>
+    <p>Un nombre regle FaceAlpha d'une surface ou d'un patch, et AlphaData d'une image. 'flat' et 'interp' reglent FaceAlpha, et une surface dont AlphaData ne correspond pas a ZData prend ZData comme AlphaData. 'opaque' et 'clear' donnent une transparence de 1 ou 0.</p>
+    <p>Les formes de donnees reglent AlphaData d'une surface ou d'une image et FaceVertexAlphaData d'un patch : une surface de transparence uniforme passe a 'flat', un patch toujours. Une image prend son CData pour 'x', 'y', 'z' et 'color'.</p>
+    <p>Les objets sans transparence (lignes, figures...) restent inchanges ; si aucun objet n'accepte la valeur, un avertissement est emis.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+[X, Y, Z] = peaks(30);
+surf(X, Y, Z);
+alpha(0.5)
+]]></example_item_data>
+      <example_item_img
+        src="../../../../images/alpha_1.svg"
+        align="middle"
+        generate="true"
+      />
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+[X, Y, Z] = peaks(30);
+s = surf(X, Y, Z);
+alpha(s, 'z')
+alpha(s, 'interp')
+]]></example_item_data>
+      <example_item_img
+        src="../../../../images/alpha_2.svg"
+        align="middle"
+        generate="true"
+      />
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/2_color_styling/alphamap">alphamap</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/2_color_styling/alim">alim</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/2_color_styling/clim">clim</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

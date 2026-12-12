@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>texlabel</keyword>
+  <short_description>Format an expression as TeX text.</short_description>
+  <syntax>
+    <syntax_item>label = texlabel(expression)</syntax_item>
+    <syntax_item>label = texlabel(expression, &apos;literal&apos;)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>expression</param_name>
+      <param_description>character vector or string scalar: a mathematical expression.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>label</param_name>
+      <param_description>character vector: the expression in TeX markup, to use as a title, a label or a text.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>texlabel</b> converts an expression written as code into TeX markup for text objects with the 'tex' interpreter.</p>
+    <p>Each name or number is put in braces. A greek letter name such as alpha or Omega becomes its symbol, and digits that follow the letters of a name become a subscript: theta1 gives the symbol theta with the subscript 1.</p>
+    <p>Multiplication signs become spaces, element-wise operators lose their dot, and an exponent in parentheses becomes a group: x^(n+1) raises x to n+1 as a whole. A function call in an exponent keeps its parentheses inside the group.</p>
+    <p>With 'literal', names are kept as written and underscores are shown as characters instead of making subscripts.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[label = texlabel('lambda^(n+1) + sin(theta1)')
+literalLabel = texlabel('alpha_1 * x', 'literal')
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+t = linspace(0, 2 * pi, 200);
+plot(t, exp(-t / 2) .* sin(3 * t));
+title(texlabel('exp(-t/2)*sin(omega*t)'));
+xlabel(texlabel('t'));
+]]></example_item_data>
+      <example_item_img src="../../../../images/texlabel_2.svg" align="middle" generate="true" />
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/4_labels_annotations/text">text</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/4_labels_annotations/title">title</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/4_labels_annotations/xlabel">xlabel</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

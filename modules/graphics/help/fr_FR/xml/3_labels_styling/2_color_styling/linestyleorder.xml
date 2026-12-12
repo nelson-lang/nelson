@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>linestyleorder</keyword>
+  <short_description>Regle ou lit l&apos;ordre des styles de trait d&apos;un axes.</short_description>
+  <syntax>
+    <syntax_item>linestyleorder(styles)</syntax_item>
+    <syntax_item>linestyleorder(ax, styles)</syntax_item>
+    <syntax_item>S = linestyleorder(...)</syntax_item>
+    <syntax_item>S = linestyleorder()</syntax_item>
+    <syntax_item>S = linestyleorder(ax)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>styles</param_name>
+      <param_description>&apos;mixedstyles&apos;, &apos;mixedmarkers&apos;, une specification de trait, ou une cellule ou un tableau de chaines de specifications. Chaque specification est un style de trait (&apos;-&apos;, &apos;--&apos;, &apos;:&apos;, &apos;-.&apos;), un marqueur, ou un style de trait suivi d&apos;un marqueur (&apos;-o&apos;).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>ax</param_name>
+      <param_description>axes. Par defaut : l&apos;axes courant.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>S</param_name>
+      <param_description>la propriete LineStyleOrder de l&apos;axes.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>linestyleorder</b> regle la propriete LineStyleOrder : les nouveaux traits y prennent leur style et leur marqueur. 'mixedstyles' vaut {'-', '--', '-.', ':'} ; 'mixedmarkers' vaut {'-o', '-*', '-^', '-x', '-s', '-p', '-d'}.</p>
+    <p>Les traits deja traces dont le style et le marqueur sont automatiques sont mis a jour. Un marqueur seul ne trace pas de ligne. Une couleur dans une specification est refusee.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+ax = axes(f);
+ax.LineStyleCyclingMethod = 'withcolor';
+linestyleorder(ax, 'mixedmarkers');
+hold(ax, 'on');
+for k = 1:5
+  plot(ax, (1:8) + 2 * k);
+end
+]]></example_item_data>
+      <example_item_img src="../../../../images/linestyleorder_1.svg" align="middle" generate="true" />
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/2_color_styling/colororder">colororder</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}1_plots/1_line_plots/plot">plot</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>
