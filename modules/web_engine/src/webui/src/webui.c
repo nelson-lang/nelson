@@ -703,6 +703,9 @@ typedef struct _webui_recv_arg_t
     int event_type;
     struct mg_connection* client;
     size_t connection_id;
+    // NELSON PATCH: read on the server thread while the connection is valid
+    size_t client_id;
+    char* cookies;
 } _webui_recv_arg_t;
 
 // Per connection accumulator for a multi packet (big data) transfer
@@ -928,7 +931,7 @@ _webui_receive(
     _webui_window_t* win, struct mg_connection* client, int event_type, void* data, size_t len);
 static void
 _webui_ws_process(_webui_window_t* win, struct mg_connection* client, size_t connection_id,
-    void* ptr, size_t len, size_t recvNum, int event_type);
+    void* ptr, size_t len, size_t recvNum, int event_type, size_t client_id, const char* cookies);
 static bool
 _webui_connection_save(_webui_window_t* win, struct mg_connection* client, size_t* connection_id);
 static bool
@@ -13718,6 +13721,12 @@ _webui_receive(
     arg->event_type = event_type;
     arg->client = client;
     arg->connection_id = connection_id;
+    // NELSON PATCH: the processing thread runs after this callback returns,
+    // when civetweb may already have reset or reused the connection (window
+    // closed): reading its headers there read freed request data. Read the
+    // client id and the cookies now, on the server thread that owns it.
+    arg->client_id = _webui_client_get_id(win, client);
+    arg->cookies = _webui_str_dup(_webui_get_cookies_full(client));
     // NELSON PATCH: count the detached thread while it can still reference
     // `win`; webui_destroy() waits for this to reach zero before freeing, and
     // _webui_clean() waits on the global total before freeing everything.
@@ -13731,6 +13740,7 @@ _webui_receive(
         WEBUI_ATOMIC_DEC(win->ws_inflight);
         WEBUI_ATOMIC_DEC(_webui.ws_threads_total);
         _webui_free_mem((void*)arg->ptr);
+        _webui_free_mem((void*)arg->cookies);
         _webui_free_mem((void*)arg);
     }
 #else
@@ -13741,6 +13751,7 @@ _webui_receive(
         WEBUI_ATOMIC_DEC(win->ws_inflight);
         WEBUI_ATOMIC_DEC(_webui.ws_threads_total);
         _webui_free_mem((void*)arg->ptr);
+        _webui_free_mem((void*)arg->cookies);
         _webui_free_mem((void*)arg);
     }
 #endif
@@ -13900,7 +13911,7 @@ _webui_connection_get_id(_webui_window_t* win, struct mg_connection* client, siz
 
 static void
 _webui_ws_process(_webui_window_t* win, struct mg_connection* client, size_t connection_id,
-    void* ptr, size_t len, size_t recvNum, int event_type)
+    void* ptr, size_t len, size_t recvNum, int event_type, size_t client_id, const char* cookies)
 {
 
 #ifdef WEBUI_LOG
@@ -14033,8 +14044,8 @@ _webui_ws_process(_webui_window_t* win, struct mg_connection* client, size_t con
                             WEBUI_EVENT_MOUSE_CLICK, // Event -> Type of this event
                             element, // Event -> HTML Element
                             event_num, // Event -> Event Number
-                            _webui_client_get_id(win, client), // Event -> Client ID
-                            _webui_get_cookies_full(client) // Event -> Full cookies
+                            client_id, // Event -> Client ID (NELSON PATCH)
+                            cookies // Event -> Full cookies (NELSON PATCH)
                         );
 
                         // Free event
@@ -14167,8 +14178,8 @@ _webui_ws_process(_webui_window_t* win, struct mg_connection* client, size_t con
                                 WEBUI_EVENT_NAVIGATION, // Event -> Type of this event
                                 "", // Event -> HTML Element
                                 event_num, // Event -> Event Number
-                                _webui_client_get_id(win, client), // Event -> Client ID
-                                _webui_get_cookies_full(client) // Event -> Full cookies
+                                client_id, // Event -> Client ID (NELSON PATCH)
+                                cookies // Event -> Full cookies (NELSON PATCH)
                             );
 
                             // Free event
@@ -14259,8 +14270,8 @@ _webui_ws_process(_webui_window_t* win, struct mg_connection* client, size_t con
                             e.element = element;
                             e.event_number = event_num;
                             e.connection_id = connection_id;
-                            e.client_id = _webui_client_get_id(win, client);
-                            e.cookies = (char*)_webui_get_cookies_full(client); // Full cookies
+                            e.client_id = client_id; // NELSON PATCH
+                            e.cookies = (char*)cookies; // Full cookies (NELSON PATCH)
 
                             // Call user function
                             size_t cb_index = 0;
@@ -14432,8 +14443,8 @@ _webui_ws_process(_webui_window_t* win, struct mg_connection* client, size_t con
                                     WEBUI_EVENT_CONNECTED, // Event -> Type of this event
                                     "", // Event -> HTML Element
                                     event_num, // Event -> Event Number
-                                    _webui_client_get_id(win, client), // Event -> Client ID
-                                    _webui_get_cookies_full(client) // Event -> Full cookies
+                                    client_id, // Event -> Client ID (NELSON PATCH)
+                                    cookies // Event -> Full cookies (NELSON PATCH)
                                 );
 
                                 // Free event
@@ -14530,8 +14541,8 @@ _webui_ws_process(_webui_window_t* win, struct mg_connection* client, size_t con
                     WEBUI_EVENT_CONNECTED, // Event -> Type of this event
                     "", // Event -> HTML Element
                     event_num, // Event -> Event Number
-                    _webui_client_get_id(win, client), // Event -> Client ID
-                    _webui_get_cookies_full(client) // Event -> Full cookies
+                    client_id, // Event -> Client ID (NELSON PATCH)
+                    cookies // Event -> Full cookies (NELSON PATCH)
                 );
 
                 // Free event
@@ -14565,7 +14576,7 @@ _webui_ws_process(_webui_window_t* win, struct mg_connection* client, size_t con
                     WEBUI_EVENT_DISCONNECTED, // Event -> Type of this event
                     "", // Event -> HTML Element
                     event_num, // Event -> Event Number
-                    _webui_client_get_id(win, client), // Event -> Client ID
+                    client_id, // Event -> Client ID (NELSON PATCH)
                     NULL // No cookies in a closing connection
                 );
 
@@ -14598,7 +14609,7 @@ static WEBUI_THREAD_RECEIVE
 
     // Process
     _webui_ws_process(arg->win, arg->client, arg->connection_id, arg->ptr, arg->len, arg->recvNum,
-        arg->event_type);
+        arg->event_type, arg->client_id, arg->cookies);
 
     // NELSON PATCH: keep `win` for the final decrement, free the args first;
     // the decrement must be this thread's very last access to the window.
@@ -14606,6 +14617,7 @@ static WEBUI_THREAD_RECEIVE
 
     // Free
     _webui_free_mem((void*)arg->ptr);
+    _webui_free_mem((void*)arg->cookies);
     _webui_free_mem((void*)arg);
 
     WEBUI_ATOMIC_DEC(arg_win->ws_inflight);
