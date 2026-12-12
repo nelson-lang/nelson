@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>clipboard</keyword>
+  <short_description>Copy and paste text with the system clipboard.</short_description>
+  <syntax>
+    <syntax_item>clipboard(&apos;copy&apos;, data)</syntax_item>
+    <syntax_item>str = clipboard(&apos;paste&apos;)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>data</param_name>
+      <param_description>numeric or logical array, character vector or string scalar.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>str</param_name>
+      <param_description>character vector: the text of the clipboard, empty when it holds no text.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>clipboard('copy', data)</b> puts <b>data</b> on the system clipboard as text. Numeric and logical arrays are written as <b>mat2str</b> writes them, a string scalar as its characters. Empty text leaves the clipboard as it was.</p>
+    <p><b>str = clipboard('paste')</b> returns the text of the clipboard as a character vector.</p>
+    <p>On Windows and macOS, the clipboard of the system is used directly. On Linux, <b>wl-copy</b> and <b>wl-paste</b> (Wayland), <b>xclip</b> or <b>xsel</b> must be installed; without any of them, <b>clipboard</b> raises an error.</p>
+    <p>To copy a figure, use <b>copygraphics</b>.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="false"
+      ><![CDATA[clipboard('copy', [1 2; 3 4]);
+str = clipboard('paste')
+clipboard('copy', "hello");
+str = clipboard('paste')
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${string}mat2str">mat2str</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics_io}copygraphics">copygraphics</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>
