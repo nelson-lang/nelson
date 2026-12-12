@@ -11,9 +11,9 @@
 #include "webui.h"
 #include "characters_encoding.hpp"
 #include "NelsonConfiguration.hpp"
+#include "JsonStringEscape.hpp"
 #include <algorithm>
 #include <cctype>
-#include <cstdio>
 #include <filesystem>
 #ifdef _WIN32
 #include <windows.h>
@@ -220,28 +220,7 @@ prepareNelsonWebUiWindow(size_t window, const std::string& initialTitle)
 std::string
 escapeWebUiJsonString(const std::string& value)
 {
-    std::string result;
-    result.reserve(value.size() + 16);
-    for (unsigned char c : value) {
-        if (c == '"') {
-            result += "\\\"";
-        } else if (c == '\\') {
-            result += "\\\\";
-        } else if (c == '\n') {
-            result += "\\n";
-        } else if (c == '\r') {
-            result += "\\r";
-        } else if (c == '\t') {
-            result += "\\t";
-        } else if (c < 0x20) {
-            char buffer[7];
-            std::snprintf(buffer, sizeof(buffer), "\\u%04x", c);
-            result += buffer;
-        } else {
-            result += static_cast<char>(c);
-        }
-    }
-    return result;
+    return escapeJsonString(value);
 }
 //=============================================================================
 static std::string

@@ -27,6 +27,7 @@ target_include_directories(webview_helpers_tests
     "${WEB_ENGINE_DIR}/src/webui/include"
     "${NELSON_SOURCE_ROOT}/modules/nelson_manager/src/include"
     "${NELSON_SOURCE_ROOT}/modules/characters_encoding/src/include"
+    "${NELSON_SOURCE_ROOT}/modules/commons/src/include"
 )
 target_include_directories(webview_examples_catalog_tests
   PRIVATE

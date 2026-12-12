@@ -95,7 +95,7 @@
       <Optimization>Disabled</Optimization>
       <PreprocessorDefinitions>FMI4C_STATIC;EZXML_NOMMAP;_CRT_SECURE_NO_WARNINGS;_CRT_NONSTDC_NO_DEPRECATE;WIN32;_DEBUG;_WINDOWS;_USRDLL;NLSNFLOW_FMI_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <SDLCheck>false</SDLCheck>
-      <AdditionalIncludeDirectories>$(SolutionDir)modules/nflow_fmi/src/include;$(SolutionDir)modules/nflow_fmi/src/fmi4c/include;$(SolutionDir)modules/nflow_fmi/src/fmi4c/3rdparty;$(SolutionDir)modules/file_archiver/src/include;$(SolutionDir)modules/types/src/include</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)modules/nflow_fmi/src/include;$(SolutionDir)modules/nflow_fmi/src/fmi4c/include;$(SolutionDir)modules/nflow_fmi/src/fmi4c/3rdparty;$(SolutionDir)modules/file_archiver/src/include;$(SolutionDir)modules/types/src/include;$(SolutionDir)modules/commons/src/include</AdditionalIncludeDirectories>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <ConformanceMode>false</ConformanceMode>
@@ -114,7 +114,7 @@
       <Optimization>Disabled</Optimization>
       <PreprocessorDefinitions>FMI4C_STATIC;EZXML_NOMMAP;_CRT_SECURE_NO_WARNINGS;_CRT_NONSTDC_NO_DEPRECATE;WIN32;_DEBUG;_WINDOWS;_USRDLL;NLSNFLOW_FMI_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <SDLCheck>false</SDLCheck>
-      <AdditionalIncludeDirectories>$(SolutionDir)modules/nflow_fmi/src/include;$(SolutionDir)modules/nflow_fmi/src/fmi4c/include;$(SolutionDir)modules/nflow_fmi/src/fmi4c/3rdparty;$(SolutionDir)modules/file_archiver/src/include;$(SolutionDir)modules/types/src/include</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)modules/nflow_fmi/src/include;$(SolutionDir)modules/nflow_fmi/src/fmi4c/include;$(SolutionDir)modules/nflow_fmi/src/fmi4c/3rdparty;$(SolutionDir)modules/file_archiver/src/include;$(SolutionDir)modules/types/src/include;$(SolutionDir)modules/commons/src/include</AdditionalIncludeDirectories>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <ConformanceMode>false</ConformanceMode>
@@ -136,7 +136,7 @@
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <PreprocessorDefinitions>FMI4C_STATIC;EZXML_NOMMAP;_CRT_SECURE_NO_WARNINGS;_CRT_NONSTDC_NO_DEPRECATE;WIN32;NDEBUG;_WINDOWS;_USRDLL;NLSNFLOW_FMI_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <SDLCheck>false</SDLCheck>
-      <AdditionalIncludeDirectories>$(SolutionDir)modules/nflow_fmi/src/include;$(SolutionDir)modules/nflow_fmi/src/fmi4c/include;$(SolutionDir)modules/nflow_fmi/src/fmi4c/3rdparty;$(SolutionDir)modules/file_archiver/src/include;$(SolutionDir)modules/types/src/include</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)modules/nflow_fmi/src/include;$(SolutionDir)modules/nflow_fmi/src/fmi4c/include;$(SolutionDir)modules/nflow_fmi/src/fmi4c/3rdparty;$(SolutionDir)modules/file_archiver/src/include;$(SolutionDir)modules/types/src/include;$(SolutionDir)modules/commons/src/include</AdditionalIncludeDirectories>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <ConformanceMode>false</ConformanceMode>
@@ -160,7 +160,7 @@
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <PreprocessorDefinitions>FMI4C_STATIC;EZXML_NOMMAP;_CRT_SECURE_NO_WARNINGS;_CRT_NONSTDC_NO_DEPRECATE;WIN32;NDEBUG;_WINDOWS;_USRDLL;NLSNFLOW_FMI_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <SDLCheck>false</SDLCheck>
-      <AdditionalIncludeDirectories>$(SolutionDir)modules/nflow_fmi/src/include;$(SolutionDir)modules/nflow_fmi/src/fmi4c/include;$(SolutionDir)modules/nflow_fmi/src/fmi4c/3rdparty;$(SolutionDir)modules/file_archiver/src/include;$(SolutionDir)modules/types/src/include</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)modules/nflow_fmi/src/include;$(SolutionDir)modules/nflow_fmi/src/fmi4c/include;$(SolutionDir)modules/nflow_fmi/src/fmi4c/3rdparty;$(SolutionDir)modules/file_archiver/src/include;$(SolutionDir)modules/types/src/include;$(SolutionDir)modules/commons/src/include</AdditionalIncludeDirectories>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <ConformanceMode>false</ConformanceMode>

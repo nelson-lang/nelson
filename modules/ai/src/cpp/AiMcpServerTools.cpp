@@ -12,6 +12,7 @@
 #include "EvaluateCommand.hpp"
 #include "NelsonConfiguration.hpp"
 #include "characters_encoding.hpp"
+#include "JsonStringEscape.hpp"
 #include <algorithm>
 #include <chrono>
 #include <fstream>
@@ -103,55 +104,10 @@ getNelsonBinary()
     return NelsonConfiguration::getInstance()->getNelsonBinaryDirectory();
 }
 //=============================================================================
-std::wstring
-jsonEscape(const std::wstring& input)
-{
-    std::wstring out;
-    out.reserve(input.size() + 8);
-    for (wchar_t ch : input) {
-        switch (ch) {
-        case L'"':
-            out += L"\\\"";
-            break;
-        case L'\\':
-            out += L"\\\\";
-            break;
-        case L'\b':
-            out += L"\\b";
-            break;
-        case L'\f':
-            out += L"\\f";
-            break;
-        case L'\n':
-            out += L"\\n";
-            break;
-        case L'\r':
-            out += L"\\r";
-            break;
-        case L'\t':
-            out += L"\\t";
-            break;
-        default:
-            if (ch >= 0 && ch < 32) {
-                wchar_t buffer[7];
-#ifdef _MSC_VER
-                swprintf_s(buffer, L"\\u%04x", static_cast<unsigned int>(ch));
-#else
-                swprintf(buffer, 7, L"\\u%04x", static_cast<unsigned int>(ch));
-#endif
-                out += buffer;
-            } else {
-                out.push_back(ch);
-            }
-        }
-    }
-    return out;
-}
-//=============================================================================
 std::string
 jsonString(const std::wstring& value)
 {
-    return "\"" + wstring_to_utf8(jsonEscape(value)) + "\"";
+    return "\"" + escapeJsonString(wstring_to_utf8(value)) + "\"";
 }
 //=============================================================================
 std::string

@@ -7,6 +7,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+#define FMT_HEADER_ONLY
+#include <fmt/printf.h>
 #include <cstring>
 #include <cstdint>
 #include <type_traits>
@@ -46,10 +48,8 @@ setConditionWarning(
     } else if (rcond < epsilon) {
         std::string format = resolveMessageTemplate("Nelson:operators:matrixNearlySingular",
             "Matrix is nearly singular or badly scaled, results may be inaccurate. RCOND = %e.");
-        char buffer[1024];
-        snprintf(buffer, sizeof(buffer), format.c_str(), static_cast<double>(rcond));
         warningId = WARNING_NEARLY_SINGULAR_MATRIX;
-        warningMessage = buffer;
+        warningMessage = fmt::sprintf(format, static_cast<double>(rcond));
     }
 }
 //=============================================================================

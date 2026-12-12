@@ -14,6 +14,8 @@
 //=============================================================================
 #define _CRT_SECURE_NO_WARNINGS
 #define _USE_MATH_DEFINES
+#define FMT_HEADER_ONLY
+#include <fmt/format.h>
 #include "ExprEngine.hpp"
 #include <algorithm>
 #include <cctype>
@@ -89,9 +91,7 @@ namespace NFlow {
         if (std::isfinite(v) && v == std::floor(v) && std::fabs(v) < 1e15) {
             return std::to_string(static_cast<long long>(v));
         }
-        char buf[64];
-        std::snprintf(buf, sizeof(buf), "%.17g", v);
-        return buf;
+        return fmt::format("{:.17g}", v);
     }
     //=============================================================================
     [[noreturn]] static void

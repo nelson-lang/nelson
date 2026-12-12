@@ -11,6 +11,8 @@
 #define _CRT_SECURE_NO_WARNINGS
 #endif
 //=============================================================================
+#define FMT_HEADER_ONLY
+#include <fmt/format.h>
 #include "TimeZone.hpp"
 #include "IEEEFP.hpp"
 #include "StringHelpers.hpp"
@@ -18,7 +20,6 @@
 #include "date/tz.h"
 #include <algorithm>
 #include <cmath>
-#include <cstdio>
 #include <ctime>
 #include <mutex>
 #include <stdexcept>
@@ -403,10 +404,7 @@ namespace {
         long long total = static_cast<long long>(info.offset.count());
         char sign = total < 0 ? '-' : '+';
         total = total < 0 ? -total : total;
-        char buffer[8];
-        std::snprintf(
-            buffer, sizeof(buffer), "%c%02lld:%02lld", sign, total / 3600, (total % 3600) / 60);
-        return buffer;
+        return fmt::format("{}{:02}:{:02}", sign, total / 3600, (total % 3600) / 60);
     }
     //=============================================================================
 } // namespace

@@ -7,7 +7,9 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-#include <cwchar>
+#define FMT_HEADER_ONLY
+#include <fmt/format.h>
+#include <fmt/xchar.h>
 #include <set>
 #include "gpuFallbackBuiltin.hpp"
 #include "GpuArrayObject.hpp"
@@ -113,11 +115,11 @@ Nelson::GpuEngineGateway::gpuArrayHostFallback(
     // a sparse argument has its own warning (Nelson:gpuArray:sparseOnHost)
     if (!transfer.hadSparse && transfer.bytes >= FALLBACK_WARNING_BYTES
         && g_fallbackWarned.insert(name).second) {
-        wchar_t moved[32];
-        swprintf(moved, 32, L"%.1f", (double)transfer.bytes / (double)FALLBACK_WARNING_BYTES);
+        std::wstring moved
+            = fmt::format(L"{:.1f}", (double)transfer.bytes / (double)FALLBACK_WARNING_BYTES);
         Warning(std::wstring(L"Nelson:gpuArray:hostFallback"),
             std::wstring(L"gpuArray: %s runs on the host (%s MiB moved between host and device)."),
-            name, std::wstring(moved));
+            name, moved);
     }
     return outputs;
 }
@@ -230,7 +232,8 @@ Nelson::GpuEngineGateway::gpuArrayDeviceOperand(
     return AsGpuArrayObject(owner);
 }
 //=============================================================================
-// __gpuArray_host__(name, args...): the host function on gathered inputs, numeric results back
+// nelson.gpu.internal.host(name, args...): the host function on gathered inputs, numeric results
+// back
 ArrayOfVector
 Nelson::GpuEngineGateway::gpuArrayHostCallBuiltin(
     Evaluator* eval, int nLhs, const ArrayOfVector& argIn)

@@ -7,11 +7,12 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+#define FMT_HEADER_ONLY
+#include <fmt/format.h>
 #include "NFlowCodegenSolver.hpp"
 #include "BlockRegistry.hpp" // Rk4Op values
 #include "SolverBackend.hpp" // fixedStepExplicitTableau
 #include <cmath>
-#include <cstdio>
 //=============================================================================
 namespace nflow {
 //=============================================================================
@@ -152,9 +153,7 @@ namespace {
     std::string
     lit(double v)
     {
-        char buf[40];
-        std::snprintf(buf, sizeof(buf), "%.17g", v);
-        std::string s(buf);
+        std::string s = fmt::format("{:.17g}", v);
         if (s.find_first_of(".eEn") == std::string::npos) {
             s += ".0";
         }

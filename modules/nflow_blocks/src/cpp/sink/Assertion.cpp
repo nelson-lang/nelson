@@ -23,13 +23,14 @@
 // nflow_stop_requested flag of the Stop block (the generated run stops after
 // the step).
 //=============================================================================
+#define FMT_HEADER_ONLY
+#include <fmt/format.h>
 #include "SimEngineTypes.hpp"
 #include "BlockRegistry.hpp"
 #include "FieldNames.hpp"
 #include "NFlowBlockDescriptor.hpp"
 #include "NFlowCodegenLang.hpp"
 #include "sink_blocks.hpp"
-#include <cstdio>
 #include <string>
 //=============================================================================
 namespace {
@@ -95,9 +96,7 @@ readAssertionConfig(const nflow::BlockDescriptor& bd, std::string& error)
 std::string
 timeText(double t)
 {
-    char buffer[32];
-    std::snprintf(buffer, sizeof(buffer), "%.10g", t);
-    return buffer;
+    return fmt::format("{:.10g}", t);
 }
 //=============================================================================
 } // namespace

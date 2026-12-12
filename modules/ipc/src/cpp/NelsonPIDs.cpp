@@ -13,8 +13,9 @@
 #endif
 #endif
 //=============================================================================
+#define FMT_HEADER_ONLY
+#include <fmt/format.h>
 #include <cstdint>
-#include <cstdio>
 #include <cstring>
 #include <string>
 #ifdef _MSC_VER
@@ -274,9 +275,7 @@ registryObjectName()
         hash ^= c;
         hash *= 16777619u;
     }
-    char buffer[24];
-    std::snprintf(buffer, sizeof(buffer), "nls_pids2_%08x", hash);
-    return std::string(buffer);
+    return fmt::format("nls_pids2_{:08x}", hash);
 }
 //=============================================================================
 static void

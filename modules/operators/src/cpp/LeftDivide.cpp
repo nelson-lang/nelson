@@ -7,6 +7,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+#define FMT_HEADER_ONLY
+#include <fmt/printf.h>
 #include <Eigen/IterativeLinearSolvers>
 #include <Eigen/SparseCholesky>
 #include <Eigen/SparseLU>
@@ -16,7 +18,6 @@
 #include <string>
 #include <vector>
 #include <algorithm>
-#include <cstdio>
 #include "LeftDivide.hpp"
 #include "MatrixCheck.hpp"
 #include "DotLeftDivide.hpp"
@@ -789,10 +790,9 @@ warnSparseBandCondition(R rcond, bool zeroPivot)
     } else if (rcond < std::numeric_limits<R>::epsilon()) {
         std::string format = resolveMessageTemplate("Nelson:operators:matrixNearlySingular",
             "Matrix is nearly singular or badly scaled, results may be inaccurate. RCOND = %e.");
-        char buffer[1024];
-        snprintf(buffer, sizeof(buffer), format.c_str(), static_cast<double>(rcond));
         std::wstring id = WARNING_NEARLY_SINGULAR_MATRIX;
-        RaiseWarning(std::string(id.begin(), id.end()), buffer);
+        RaiseWarning(
+            std::string(id.begin(), id.end()), fmt::sprintf(format, static_cast<double>(rcond)));
     }
 }
 //=============================================================================

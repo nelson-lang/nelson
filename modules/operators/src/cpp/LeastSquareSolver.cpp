@@ -7,6 +7,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+#define FMT_HEADER_ONLY
+#include <fmt/printf.h>
 #include "LeastSquareSolver.hpp"
 #include "LapackLeastSquaresSolver.hpp"
 #include "Error.hpp"
@@ -36,9 +38,7 @@ solveLeastSquareLapack(NelsonType destinationClass, const ArrayOf& matA, const A
     if (isRankDeficient<T>(m, n, rank)) {
         std::string format = resolveMessageTemplate("Nelson:operators:matrixRankDeficientTolerance",
             "Matrix is rank deficient, rank = %d, tol = %e.");
-        char buffer[1024];
-        snprintf(buffer, sizeof(buffer), format.c_str(), static_cast<int>(rank), tolerance);
-        warningMessage = buffer;
+        warningMessage = fmt::sprintf(format, static_cast<int>(rank), tolerance);
         warningId = WARNING_RANK_DEFICIENT_MATRIX;
     }
     return res;

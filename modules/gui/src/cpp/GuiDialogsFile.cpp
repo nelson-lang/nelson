@@ -7,8 +7,10 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+#define FMT_HEADER_ONLY
+#include <fmt/format.h>
+#include <fmt/xchar.h>
 #include <cmath>
-#include <cwchar>
 #include <filesystem>
 #include "GuiDialogs.hpp"
 #include "GuiDialogProvider.hpp"
@@ -85,9 +87,7 @@ rgbToHex(double r, double g, double b)
         }
         return (int)i;
     };
-    wchar_t buffer[8];
-    std::swprintf(buffer, 8, L"#%02x%02x%02x", clamp255(r), clamp255(g), clamp255(b));
-    return buffer;
+    return fmt::format(L"#{:02x}{:02x}{:02x}", clamp255(r), clamp255(g), clamp255(b));
 }
 //=============================================================================
 static bool

@@ -7,11 +7,12 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+#define FMT_HEADER_ONLY
+#include <fmt/format.h>
 #include "SimEngineResult.hpp"
 #include "JsonStringEscape.hpp"
 #include "SimEngineStrings.hpp"
 #include <algorithm>
-#include <cstdio>
 #include <functional>
 //=============================================================================
 namespace Nelson::NFlow {
@@ -236,9 +237,8 @@ buildFinalResult(bool algLoopFailed, double algLoopTime, const std::vector<int>&
     auto escapeId = [](const std::string& s) { return escapeJsonString(s); };
 
     if (algLoopFailed) {
-        char reason[128];
-        snprintf(
-            reason, sizeof(reason), "algebraic loop did not converge at t=%.6f s", algLoopTime);
+        const std::string reason
+            = fmt::format("algebraic loop did not converge at t={:.6f} s", algLoopTime);
         // List only the blocks of the offending loop (the failing SCC), so the
         // UI highlights the actual cycle rather than every algebraic block.
         const std::vector<int>& failList = algFailBlocks.empty() ? algIdx : algFailBlocks;
@@ -250,8 +250,7 @@ buildFinalResult(bool algLoopFailed, double algLoopTime, const std::vector<int>&
             errBlocks += "\"" + escapeId(blocks[static_cast<size_t>(failList[k])].id) + "\"";
         }
         errBlocks += "]";
-        return buildOutputJson(
-            "error", std::string(reason), time, blocks, blockState, inputIds, errBlocks);
+        return buildOutputJson("error", reason, time, blocks, blockState, inputIds, errBlocks);
     }
 
     std::string payload
