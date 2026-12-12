@@ -259,6 +259,19 @@ writeSpan(GOLayoutOptions* options, const std::wstring& propertyName, int value)
     }
 }
 //=============================================================================
+bool
+GOUIGridLayout::isNestedInGrid()
+{
+    GOGObjectsProperty* parentProperty
+        = static_cast<GOGObjectsProperty*>(findProperty(GO_PARENT_PROPERTY_NAME_STR, false));
+    if (!parentProperty || parentProperty->data().empty()
+        || parentProperty->data()[0] < HANDLE_OFFSET_OBJECT) {
+        return false;
+    }
+    return dynamic_cast<GOUIGridLayout*>(findGraphicsObject(parentProperty->data()[0], false))
+        != nullptr;
+}
+//=============================================================================
 void
 GOUIGridLayout::performLayout()
 {
@@ -278,7 +291,14 @@ GOUIGridLayout::performLayout()
         && parentProperty->data()[0] >= HANDLE_OFFSET_OBJECT) {
         parentObject = findGraphicsObject(parentProperty->data()[0], false);
     }
-    if (dynamic_cast<GOUIContainer*>(parentObject)) {
+    if (dynamic_cast<GOUIGridLayout*>(parentObject)) {
+        // nested grid: it fills the cell its parent grid gave it (its own Position)
+        std::vector<double> ownPosition(findVectorDoubleProperty(GO_POSITION_PROPERTY_NAME_STR));
+        if (ownPosition.size() == 4) {
+            gridW = ownPosition[2];
+            gridH = ownPosition[3];
+        }
+    } else if (dynamic_cast<GOUIContainer*>(parentObject)) {
         std::vector<double> parentPosition(
             parentObject->findVectorDoubleProperty(GO_POSITION_PROPERTY_NAME_STR));
         if (parentPosition.size() == 4) {
@@ -446,8 +466,19 @@ GOUIGridLayout::performLayout(double gridW, double gridH)
     }
 
     double gridWidth = gridW;
-    setFourVectorDefault(GO_POSITION_PROPERTY_NAME_STR, 0, 0, gridWidth, gridHeight);
-    setFourVectorDefault(GO_OUTER_POSITION_PROPERTY_NAME_STR, 0, 0, gridWidth, gridHeight);
+    // a nested grid keeps the cell origin set by its parent grid
+    double originX = 0;
+    double originY = 0;
+    if (isNestedInGrid()) {
+        std::vector<double> ownPosition(findVectorDoubleProperty(GO_POSITION_PROPERTY_NAME_STR));
+        if (ownPosition.size() == 4) {
+            originX = ownPosition[0];
+            originY = ownPosition[1];
+        }
+    }
+    setFourVectorDefault(GO_POSITION_PROPERTY_NAME_STR, originX, originY, gridWidth, gridHeight);
+    setFourVectorDefault(
+        GO_OUTER_POSITION_PROPERTY_NAME_STR, originX, originY, gridWidth, gridHeight);
     setFourVectorDefault(GO_INNER_POSITION_PROPERTY_NAME_STR, padding[0], padding[1],
         std::max(0.0, gridWidth - padding[0] - padding[2]),
         std::max(0.0, gridHeight - padding[1] - padding[3]));
