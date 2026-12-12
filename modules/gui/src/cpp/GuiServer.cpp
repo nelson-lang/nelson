@@ -320,6 +320,7 @@ GuiServer::start(const std::wstring& rootFolder, const WebUiLaunchOptions& optio
                 server->m_figureHiddenAt.erase(handle);
                 server->m_figureEngineHidden.erase(handle);
                 server->m_figureFullScreen.erase(handle);
+                server->m_figureWindowDeferred.erase(handle);
             }
             // A Notebook figure stays inline for its whole life.
             if (server->isNotebookFigure(handle)) {
@@ -818,7 +819,7 @@ GuiServer::pushFigureFrameJson(long long handle, const char* displayListJson, in
         }
         return;
     }
-    if (m_window == 0 || !m_listening.load()) {
+    if (m_window == 0 || !m_listening.load() || figureWindowDeferred(handle)) {
         return;
     }
     std::string payload = "{\"handle\":" + std::to_string(handle) + ",\"displayList\":";
@@ -834,7 +835,8 @@ GuiServer::pushFigureFrameJson(long long handle, const char* displayListJson, in
 void
 GuiServer::pushFigureFrameBinary(long long handle, const char* frame, int len)
 {
-    if (frame == nullptr || len <= 0 || m_window == 0 || !m_listening.load()) {
+    if (frame == nullptr || len <= 0 || m_window == 0 || !m_listening.load()
+        || figureWindowDeferred(handle)) {
         return;
     }
     uint32_t sequence = 0;
@@ -849,6 +851,11 @@ GuiServer::pushFigureFrameBinary(long long handle, const char* frame, int len)
 bool
 GuiServer::figureFrameReady(long long handle)
 {
+    // A hidden figure without window keeps the pace of a page that is never behind:
+    // its frames are built as for a window, then dropped (pushFigureFrame*).
+    if (figureWindowDeferred(handle)) {
+        return true;
+    }
     std::lock_guard<std::mutex> lock(m_frameCreditMutex);
     FrameCredit& credit = m_frameCredits[handle];
     auto hasSlot = [&credit] { return credit.sent - credit.acked < FRAME_WINDOW; };
@@ -1180,7 +1187,7 @@ GuiServer::requestExit()
     }
     bool expected = false;
     if (m_exitRequested.compare_exchange_strong(expected, true)) {
-        terminal->pushInputLine(L"exit");
+        terminal->requestSessionExit();
     }
 }
 //=============================================================================
@@ -1462,6 +1469,14 @@ GuiServer::openFigureWindowOnMainThread(long long handle, int x, int y, int widt
             webui_focus(it->second);
             return;
         }
+        // A hidden figure needs no window: its pictures come from the export page
+        // and the engine lays it out from its Position. Opening one costs a WebView
+        // and its page; setFigureWindowVisible opens it when the figure is shown.
+        if (m_launchOptions.figuresOnly && m_figureEngineHidden.count(handle) != 0) {
+            m_figureWindowDeferred.insert(handle);
+            return;
+        }
+        m_figureWindowDeferred.erase(handle);
     }
     const size_t win = webui_new_window();
     if (win == 0) {
@@ -1819,6 +1834,8 @@ GuiServer::discardFigureWindow(long long handle)
         size_t queuedWin = 0;
         {
             std::lock_guard<std::mutex> lock(m_figureWindowsMutex);
+            // A creation queued before the figure was destroyed may have deferred it.
+            m_figureWindowDeferred.erase(handle);
             auto it = m_figureWindows.find(handle);
             if (it == m_figureWindows.end()) {
                 return;
@@ -1836,16 +1853,34 @@ GuiServer::discardFigureWindow(long long handle)
 void
 GuiServer::setFigureWindowVisible(long long handle, bool visible)
 {
+    bool openDeferred = false;
+    {
+        std::lock_guard<std::mutex> lock(m_figureWindowsMutex);
+        // Recorded at once, in the order the engine changes it, even before the window
+        // exists: a window still queued then opens hidden, or not at all.
+        if (visible) {
+            m_figureEngineHidden.erase(handle);
+            openDeferred = m_figureWindowDeferred.count(handle) != 0;
+        } else {
+            m_figureEngineHidden.insert(handle);
+        }
+    }
+    if (openDeferred) {
+        // Called on the interpreter thread: the figure Position is read in place, so
+        // the window opens where the figure is now, not where it was created.
+        int x = 0;
+        int y = 0;
+        int width = 0;
+        int height = 0;
+        if (m_dispatcher != nullptr) {
+            m_dispatcher->getFigurePosition(handle, &x, &y, &width, &height);
+        }
+        openFigureWindow(handle, x, y, width, height);
+    }
     postMainThreadTask([this, handle, visible]() {
         size_t win = 0;
         {
             std::lock_guard<std::mutex> lock(m_figureWindowsMutex);
-            // Remembered even before the window exists: it then opens hidden.
-            if (visible) {
-                m_figureEngineHidden.erase(handle);
-            } else {
-                m_figureEngineHidden.insert(handle);
-            }
             auto it = m_figureWindows.find(handle);
             if (it == m_figureWindows.end()) {
                 return;
@@ -1921,6 +1956,7 @@ GuiServer::closeAllFigureWindows()
         std::lock_guard<std::mutex> lock(m_figureWindowsMutex);
         snapshot.swap(m_figureWindows);
         m_windowFigure.clear();
+        m_figureWindowDeferred.clear();
         retired.swap(m_windowTeardowns);
         if (m_warmWindow != 0) {
             retired.push_back(m_warmWindow);
@@ -2005,6 +2041,13 @@ GuiServer::figureEngineHidden(long long handle) const
 {
     std::lock_guard<std::mutex> lock(m_figureWindowsMutex);
     return m_figureEngineHidden.count(handle) != 0;
+}
+//=============================================================================
+bool
+GuiServer::figureWindowDeferred(long long handle) const
+{
+    std::lock_guard<std::mutex> lock(m_figureWindowsMutex);
+    return m_figureWindowDeferred.count(handle) != 0;
 }
 //=============================================================================
 // How long the export page may take to load, then to draw one picture, and how many times

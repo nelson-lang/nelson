@@ -93,7 +93,7 @@ GuiTerminal::waitForLine(const std::wstring& prompt, bool replPrompt)
     auto* eval = static_cast<Evaluator*>(NelsonConfiguration::getInstance()->getMainEvaluator());
     for (;;) {
         m_cv.wait(lock, [this, eval] {
-            return !m_pending.empty() || m_interrupt.load()
+            return !m_pending.empty() || m_interrupt.load() || (m_exitRequested && !m_exitServed)
                 || !MainThreadTaskQueue::getInstance()->isEmpty()
                 || !CallbackQueue::getInstance()->isEmpty() || !EventQueue::getInstance()->isEmpty()
                 || (eval != nullptr && !eval->commandQueue.isEmpty());
@@ -116,6 +116,18 @@ GuiTerminal::waitForLine(const std::wstring& prompt, bool replPrompt)
                 }
             }
             continue;
+        }
+
+        // Before typed lines and callbacks, which a timer demo queues without end.
+        if (m_exitRequested && !m_exitServed) {
+            m_atPrompt = false;
+            if (replPrompt) {
+                m_exitServed = true;
+                return L"exit";
+            }
+            // input() or a keypress pause: abort the waiting code, the REPL then quits.
+            NelsonConfiguration::getInstance()->setInterruptPending(true);
+            return std::wstring();
         }
 
         if (m_interrupt.exchange(false)) {
@@ -152,7 +164,12 @@ GuiTerminal::getLine(const std::wstring& prompt)
     // Record the command in the history manager, as the CLI and Qt terminals do,
     // skipping interrupts (empty) and the synthetic "\n". history.changed is pushed now
     // so the History panel shows the command while it runs.
-    if (!line.empty() && line != L"\n") {
+    bool sessionExit = false;
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        sessionExit = m_exitServed;
+    }
+    if (!line.empty() && line != L"\n" && !sessionExit) {
         Nelson::History::addLine(line);
         m_server->pushJson("history.changed", nlohmann::json::object());
     }
@@ -184,6 +201,21 @@ GuiTerminal::pushInputLine(const std::wstring& line)
     {
         std::lock_guard<std::mutex> lock(m_mutex);
         m_pending.push_back(line);
+    }
+    m_cv.notify_one();
+}
+//=============================================================================
+void
+GuiTerminal::requestSessionExit()
+{
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        m_exitRequested = true;
+    }
+    // Running code (a demo loop) never comes back to the prompt alone: stop it as
+    // Ctrl+C does. The exit line itself runs with the flag cleared.
+    if (!m_atPrompt.load()) {
+        NelsonConfiguration::getInstance()->setInterruptPending(true);
     }
     m_cv.notify_one();
 }

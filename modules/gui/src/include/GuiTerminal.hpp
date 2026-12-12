@@ -43,6 +43,9 @@ public:
     notifyPrompt();
     void
     pushInputLine(const std::wstring& line);
+    // The desktop is closing: interrupt the running code, then quit at the prompt.
+    void
+    requestSessionExit();
 
     // Run a callable on the interpreter thread and block until it finishes.
     // Nelson's interpreter and its Qt graphics objects live on this thread; RPC
@@ -126,6 +129,9 @@ private:
     // The last line handed to the REPL was the blank drain of queued graphics
     // callbacks, not typed input (guarded by m_mutex).
     bool m_drainedCallbacks { false };
+    // Session exit requested by the desktop, and its exit line handed out (m_mutex).
+    bool m_exitRequested { false };
+    bool m_exitServed { false };
 
     // replPrompt: the line is read for the REPL, not for input()/keyboard.
     std::wstring

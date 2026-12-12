@@ -30,6 +30,7 @@
     >On Linux® and macOS platforms, Nelson confines exit codes to the range of 0 to 255.</p>
     <p
     >This distinction should be considered when interpreting or handling exit codes in Nelson scripts or processes.</p>
+    <p>Closing the window of the graphical desktop quits Nelson in the same way. The code that runs is stopped first, as with Ctrl+C, and its figures close with the session. No confirmation is asked.</p>
   </description>
   <used_function />
   <bibliography />

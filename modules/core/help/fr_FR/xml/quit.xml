@@ -14,6 +14,7 @@
   <description>
     <p
     >Ferme l&apos;application Nelson et termine la session en cours (équivalent de `exit`).</p>
+    <p>Fermer la fenêtre du bureau graphique quitte Nelson de la même façon. Le code en cours d'exécution est d'abord arrêté, comme avec Ctrl+C, et ses figures se ferment avec la session. Aucune confirmation n'est demandée.</p>
   </description>
   <used_function />
   <bibliography />

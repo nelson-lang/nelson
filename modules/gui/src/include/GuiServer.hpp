@@ -164,6 +164,8 @@ public:
     void
     discardFigureWindow(long long handle);
     // Hide/show a figure's separate native window to match its Visible property.
+    // Called on the interpreter thread: a figure without window yet gets one at its
+    // current Position.
     void
     setFigureWindowVisible(long long handle, bool visible);
     // Full screen or normal for a figure's separate native window, from its WindowState.
@@ -210,6 +212,9 @@ public:
     // True for a figure the engine keeps hidden (Visible off): its window is off screen.
     bool
     figureEngineHidden(long long handle) const;
+    // True for a hidden figure whose window is not open yet (figures-only host).
+    bool
+    figureWindowDeferred(long long handle) const;
     void
     closeAllFigureWindows();
     // Post a task to run on the process main thread (drained by
@@ -474,6 +479,11 @@ private:
     // Figures whose Visible is off: their window stays hidden when it is
     // revealed (guarded by m_figureWindowsMutex).
     std::set<long long> m_figureEngineHidden;
+    // Figures-only host: figures created with Visible off and not shown since. They have
+    // no window: pictures come from the export page and the engine lays them out from
+    // their Position. The window opens when Visible turns on (guarded by
+    // m_figureWindowsMutex).
+    std::set<long long> m_figureWindowDeferred;
     // Figures whose WindowState is fullscreen: their window goes to full screen once it is
     // open (guarded by m_figureWindowsMutex).
     std::set<long long> m_figureFullScreen;
