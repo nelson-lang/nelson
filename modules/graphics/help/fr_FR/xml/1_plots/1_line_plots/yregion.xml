@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>yregion</keyword>
+  <short_description>Region remplie entre deux valeurs y.</short_description>
+  <syntax>
+    <syntax_item>yregion(y1, y2)</syntax_item>
+    <syntax_item>yregion(values)</syntax_item>
+    <syntax_item>yregion(ax, ...)</syntax_item>
+    <syntax_item>yregion(..., Name, Value)</syntax_item>
+    <syntax_item>r = yregion(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>y1, y2</param_name>
+      <param_description>reels ou vecteurs de meme longueur : les bornes de chaque region.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>values</param_name>
+      <param_description>matrice 2 x n (ou vecteur de deux valeurs) : une region par colonne.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>ax</param_name>
+      <param_description>objet axes (par defaut : axes courants).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Name, Value</param_name>
+      <param_description>proprietes de la region : FaceColor, FaceAlpha, EdgeColor, EdgeAlpha, LineStyle, LineWidth, Layer, DisplayName, Visible, ...</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>r</param_name>
+      <param_description>vecteur colonne d&apos;objets ConstantRegion, un par region.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>yregion</b> colore la bande entre deux valeurs y. La bande couvre toute l&apos;etendue x des axes, quelles que soient ses limites.</p>
+    <p>Une region est un objet ConstantRegion, de type constantregion, avec InterceptAxis 'y' et les deux bornes dans <b>Value</b>. Par defaut elle est grise (FaceColor [125 125 125]/255) avec FaceAlpha 0.3, sans bord, et dessinee sous les donnees (Layer 'bottom').</p>
+    <p>Les limites automatiques des axes prennent la region en compte sur l&apos;axe y seulement. Ajouter une region ne vide pas les axes, quel que soit <b>hold</b>. Les regions apparaissent dans la legende.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+plot(sin(1:100) * 0.8);
+yregion(-0.5, 0.5, 'DisplayName', 'tolerance');
+legend();
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}1_plots/1_line_plots/xregion">xregion</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}1_plots/1_line_plots/yline">yline</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/4_labels_annotations/legend">legend</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>
