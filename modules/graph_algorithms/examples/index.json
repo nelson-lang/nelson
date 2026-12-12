@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "examples": [
+    {
+      "file": "maze_solver.m",
+      "title": {
+        "en_US": "Maze solver",
+        "fr_FR": "Résolution de labyrinthe"
+      },
+      "description": {
+        "en_US": "Carve a perfect maze as the minimum spanning tree of a random grid, flood it with a breadth-first wave and light up the shortest path to the exit.",
+        "fr_FR": "Creuser un labyrinthe parfait comme arbre couvrant minimal d'une grille aléatoire, l'inonder d'une onde de parcours en largeur et allumer le plus court chemin vers la sortie."
+      },
+      "tags": [
+        "graph",
+        "animation",
+        "minspantree",
+        "shortestpath"
+      ],
+      "requirements": [
+        "gui"
+      ]
+    },
+    {
+      "file": "network_communities.m",
+      "title": {
+        "en_US": "Network communities",
+        "fr_FR": "Communautés d'un réseau"
+      },
+      "description": {
+        "en_US": "Watch a force-directed layout pull hidden communities out of a random cloud, with node sizes by PageRank and the bridges of highest betweenness.",
+        "fr_FR": "Voir une disposition par forces faire émerger des communautés cachées d'un nuage aléatoire, avec la taille des nœuds selon PageRank et les ponts de plus forte intermédiarité."
+      },
+      "tags": [
+        "graph",
+        "animation",
+        "layout",
+        "centrality"
+      ],
+      "requirements": [
+        "gui"
+      ]
+    },
+    {
+      "file": "lightning_discharge.m",
+      "title": {
+        "en_US": "Lightning discharge",
+        "fr_FR": "Décharge électrique"
+      },
+      "description": {
+        "en_US": "Grow a lightning bolt as the shortest-path tree of a grid with random resistances; the branches feeding the most cells glow brightest.",
+        "fr_FR": "Faire pousser un éclair comme arbre des plus courts chemins d'une grille à résistances aléatoires ; les branches qui alimentent le plus de cellules brillent le plus."
+      },
+      "tags": [
+        "graph",
+        "animation",
+        "shortestpathtree",
+        "fractal"
+      ],
+      "requirements": [
+        "gui"
+      ]
+    }
+  ]
+}
