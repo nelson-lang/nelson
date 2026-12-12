@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>GraphPlot properties</keyword>
+  <short_description>GraphPlot object properties.</short_description>
+  <description>
+    <p>A GraphPlot object is returned by plot applied to a graph or digraph. Read and change its properties with dot notation or with get and set.</p>
+    <table>
+      <tr>
+        <th>Property</th>
+        <th>Action</th>
+        <th>Values</th>
+      </tr>
+      <tr><td><b>ArrowPosition</b></td><td>position of the arrow along each directed edge, from 0 (source) to 1 (target).</td><td>scalar or one value per edge, default 0.5.</td></tr>
+      <tr><td><b>ArrowSize</b></td><td>size of the arrows in points.</td><td>positive scalar or one value per edge, default 7 (4 above 100 nodes).</td></tr>
+      <tr><td><b>EdgeAlpha</b></td><td>transparency of the edges.</td><td>scalar in [0, 1], default 0.5.</td></tr>
+      <tr><td><b>EdgeCData</b></td><td>values mapped to the colormap when EdgeColor is flat.</td><td>one value per edge.</td></tr>
+      <tr><td><b>EdgeColor</b></td><td>color of the edges.</td><td>color name, RGB triplet, &apos;none&apos;, &apos;flat&apos; or one RGB row per edge.</td></tr>
+      <tr><td><b>EdgeLabel</b></td><td>labels of the edges.</td><td>cell array of character vectors, one per edge, or empty.</td></tr>
+      <tr><td><b>EdgeLabelMode</b></td><td>&apos;auto&apos; labels the edges with their weights (or indices).</td><td>&apos;manual&apos; (default) or &apos;auto&apos;.</td></tr>
+      <tr><td><b>EdgeLabelColor, EdgeFontName, EdgeFontSize, EdgeFontWeight, EdgeFontAngle</b></td><td>appearance of the edge labels.</td><td>color; font name; size, weight and angle (scalar or per edge).</td></tr>
+      <tr><td><b>LineStyle</b></td><td>style of the edges.</td><td>&apos;-&apos;, &apos;--&apos;, &apos;:&apos;, &apos;-.&apos;, &apos;none&apos;, or a cell array with one style per edge.</td></tr>
+      <tr><td><b>LineWidth</b></td><td>width of the edges.</td><td>positive scalar or one value per edge, default 0.5.</td></tr>
+      <tr><td><b>Marker</b></td><td>marker of the nodes.</td><td>marker symbol (&apos;o&apos; by default) or a cell array with one marker per node.</td></tr>
+      <tr><td><b>MarkerSize</b></td><td>size of the node markers.</td><td>positive scalar or one value per node, default 4 (2 above 100 nodes).</td></tr>
+      <tr><td><b>NodeCData</b></td><td>values mapped to the colormap when NodeColor is flat.</td><td>one value per node.</td></tr>
+      <tr><td><b>NodeColor</b></td><td>color of the nodes.</td><td>color name, RGB triplet, &apos;none&apos;, &apos;flat&apos; or one RGB row per node.</td></tr>
+      <tr><td><b>NodeColorMode</b></td><td>&apos;auto&apos; uses the default color.</td><td>&apos;auto&apos; or &apos;manual&apos;.</td></tr>
+      <tr><td><b>NodeLabel</b></td><td>labels of the nodes.</td><td>cell array of character vectors, one per node, or empty.</td></tr>
+      <tr><td><b>NodeLabelMode</b></td><td>&apos;auto&apos; labels the nodes with their names (or indices).</td><td>&apos;auto&apos; or &apos;manual&apos;.</td></tr>
+      <tr><td><b>NodeLabelColor, NodeFontName, NodeFontSize, NodeFontWeight, NodeFontAngle</b></td><td>appearance of the node labels.</td><td>color; font name; size, weight and angle (scalar or per node).</td></tr>
+      <tr><td><b>ShowArrows</b></td><td>draws arrows on directed edges.</td><td>&apos;on&apos; for a digraph, &apos;off&apos; for a graph.</td></tr>
+      <tr><td><b>XData, YData, ZData</b></td><td>coordinates of the nodes.</td><td>one value per node; ZData is empty for 2-D layouts.</td></tr>
+      <tr><td><b>Type</b></td><td>type of the object.</td><td>&apos;graphplot&apos;.</td></tr>
+      <tr><td><b>Parent, Visible, Tag, UserData, DisplayName, ButtonDownFcn, ContextMenu, HitTest, PickableParts</b></td><td>common graphics properties.</td><td>see the graphics objects.</td></tr>
+    </table>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Example.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[f = figure();
+h = plot(digraph([1 2], [2 3]));
+h.ArrowSize = 12;
+h.NodeColor = 'r';
+get(h, 'NodeLabel')]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graph_algorithms}plot">plot</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}highlight">highlight</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item><history_version>2.1.0</history_version><history_description>Initial version.</history_description></history_item>
+  </history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

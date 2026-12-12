@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>labeledge</keyword>
+  <short_description>Label edges of a graph plot</short_description>
+  <syntax>
+    <syntax_item>labeledge(H, s, t, labels)</syntax_item>
+    <syntax_item>labeledge(H, idx, labels)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>H</param_name>
+      <param_description>GraphPlot object returned by plot.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>s</param_name>
+      <param_description>source nodes: node indices or node names.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>t</param_name>
+      <param_description>target nodes: node indices or node names.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>idx</param_name>
+      <param_description>edge indices.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>labels</param_name>
+      <param_description>one label, or one label per selected edge (text or numbers).</param_description>
+    </param_input_item>
+  </param_input>
+  <description>
+    <p><b>labeledge</b> sets the labels of some edges; with s and t, every edge between the two nodes gets the label.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Example.</example_item_description>
+      <example_item_data runnable="adv-cli"><![CDATA[G = graph([1 2], [2 3], [4 7]);
+f = figure();
+h = plot(G);
+labeledge(h, 1:2, G.Edges.Weight);]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graph_algorithms}labelnode">labelnode</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}highlight">highlight</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item><history_version>2.1.0</history_version><history_description>Initial version.</history_description></history_item>
+  </history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

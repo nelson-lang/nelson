@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>dfsearch</keyword>
+  <short_description>Parcours en profondeur d’un graphe</short_description>
+  <syntax>
+    <syntax_item>v = dfsearch(G, s)</syntax_item>
+    <syntax_item>T = dfsearch(G, s, events)</syntax_item>
+    <syntax_item>[T, E] = dfsearch(G, s, events)</syntax_item>
+    <syntax_item>[...] = dfsearch(..., &apos;Restart&apos;, tf)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>G</param_name>
+      <param_description>objet graph ou digraph.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>s</param_name>
+      <param_description>nœud de départ : indice ou nom de nœud.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>events</param_name>
+      <param_description>nom d&apos;événement, tableau de cellules ou de chaînes de noms d&apos;événements, ou &apos;allevents&apos;.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>tf</param_name>
+      <param_description>option &apos;Restart&apos; : true pour visiter tous les nœuds.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>v</param_name>
+      <param_description>nœuds dans l’ordre de découverte (noms si s est un nom).</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>T</param_name>
+      <param_description>nœuds (événement de nœud), extrémités (événement d&apos;arête) ou une table avec les variables Event, Node, Edge et EdgeIndex (plusieurs événements).</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>E</param_name>
+      <param_description>indices des arêtes des événements d&apos;arête enregistrés.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>dfsearch</b> descend le plus loin possible depuis s avant de revenir en arrière, et enregistre les événements demandés dans l’ordre où ils se produisent. Les arêtes signalées par &apos;edgetodiscovered&apos; ferment les cycles d’un digraph.</p>
+    <p>Événements : &apos;startnode&apos; (une recherche démarre au nœud), &apos;discovernode&apos; (première visite d&apos;un nœud), &apos;finishnode&apos; (toutes les arêtes du nœud ont été examinées), &apos;edgetonew&apos; (l&apos;arête mène à un nouveau nœud), &apos;edgetodiscovered&apos; (à un nœud découvert mais pas terminé), &apos;edgetofinished&apos; (à un nœud terminé), et &apos;allevents&apos;. Les voisins sont visités par indice de nœud croissant ; une arête non orientée est examinée une fois. Avec &apos;Restart&apos;, true, la recherche reprend au plus petit nœud non découvert jusqu&apos;à ce que tous les nœuds soient découverts.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Exemple.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[g = digraph([1 2 3 3 3 3 4 5 6 7 8 9 9 9 10], [7 6 1 5 6 8 2 4 4 3 7 1 6 8 2]);
+[e, idx] = dfsearch(g, 1, 'edgetodiscovered', 'Restart', true)
+isdag(flipedge(g, idx))]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graph_algorithms}bfsearch">bfsearch</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}toposort">toposort</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}isdag">isdag</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item><history_version>2.1.0</history_version><history_description>Version initiale.</history_description></history_item>
+  </history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>simplify</keyword>
+  <short_description>Remove parallel edges and self-loops</short_description>
+  <syntax>
+    <syntax_item>H = simplify(G)</syntax_item>
+    <syntax_item>H = simplify(G, pickmethod)</syntax_item>
+    <syntax_item>H = simplify(G, aggregationmethod)</syntax_item>
+    <syntax_item>H = simplify(..., &apos;keepselfloops&apos;)</syntax_item>
+    <syntax_item>[H, eind, ecount] = simplify(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>G</param_name>
+      <param_description>graph or digraph object.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>pickmethod</param_name>
+      <param_description>&apos;first&apos; (default), &apos;last&apos;, &apos;min&apos; or &apos;max&apos;: edge kept among parallel edges (&apos;min&apos; and &apos;max&apos; use Weight).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>aggregationmethod</param_name>
+      <param_description>&apos;sum&apos; or &apos;mean&apos;: Weight of the kept edge.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>H</param_name>
+      <param_description>graph or digraph object.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>eind</param_name>
+      <param_description>for each edge of G, index of its edge in H (0 when removed).</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>ecount</param_name>
+      <param_description>number of edges of G merged into each edge of H.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>simplify</b> merges parallel edges and removes self-loops.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Example.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[G = graph([1 1 1 2], [2 2 1 3], [1 4 9 2]);
+[H, eind, ecount] = simplify(G, 'sum');
+H.Edges]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graph_algorithms}ismultigraph">ismultigraph</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item><history_version>2.1.0</history_version><history_description>Initial version.</history_description></history_item>
+  </history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

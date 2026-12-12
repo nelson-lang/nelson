@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>nearest</keyword>
+  <short_description>Nœuds les plus proches dans un rayon</short_description>
+  <syntax>
+    <syntax_item>nodeIDs = nearest(G, s, d)</syntax_item>
+    <syntax_item>nodeIDs = nearest(G, s, d, Name, Value)</syntax_item>
+    <syntax_item>[nodeIDs, dist] = nearest(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>G</param_name>
+      <param_description>objet graph ou digraph.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>s</param_name>
+      <param_description>nœud source : indice ou nom de nœud.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>d</param_name>
+      <param_description>rayon : plus grande distance retenue (incluse).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Name, Value</param_name>
+      <param_description>&apos;Direction&apos; : &apos;outgoing&apos; (par défaut) ou &apos;incoming&apos; pour un digraph ; &apos;Method&apos; : méthode de plus court chemin.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>nodeIDs</param_name>
+      <param_description>nœuds à distance au plus d de s, les plus proches d’abord, puis par indice ; s n’en fait pas partie.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>dist</param_name>
+      <param_description>distance de s à chaque nœud de nodeIDs.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>nearest</b> renvoie le voisinage d&apos;un nœud dans un rayon donné.</p>
+    <p>Méthodes : &apos;auto&apos; (par défaut : &apos;unweighted&apos; sans variable Weight, &apos;positive&apos; avec des poids positifs ou nuls, &apos;mixed&apos; pour un digraph avec des poids négatifs), &apos;unweighted&apos; (parcours en largeur, chaque arête compte 1), &apos;positive&apos; (Dijkstra, poids positifs ou nuls), &apos;mixed&apos; (Bellman-Ford, digraph, sans cycle négatif) et &apos;acyclic&apos; (digraph sans cycle, poids négatifs acceptés). Les graphes non orientés à poids négatifs ne sont pas acceptés. Parmi des plus courts chemins de même longueur, un seul est renvoyé.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Exemple.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[G = digraph({'a' 'a' 'a' 'b' 'c' 'c' 'e' 'f' 'f'}, {'b' 'c' 'd' 'a' 'a' 'd' 'f' 'a' 'b'}, [1 1 1 2 2 2 2 2 2]);
+nn_out = nearest(G, 'a', 1)
+[nn_in, dist] = nearest(G, 'a', Inf, 'Direction', 'incoming')]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graph_algorithms}distances">distances</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}shortestpath">shortestpath</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item><history_version>2.1.0</history_version><history_description>Version initiale.</history_description></history_item>
+  </history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

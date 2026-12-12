@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>plot</keyword>
+  <short_description>Tracer un graphe</short_description>
+  <syntax>
+    <syntax_item>plot(G)</syntax_item>
+    <syntax_item>plot(G, LineSpec)</syntax_item>
+    <syntax_item>plot(..., Name, Value)</syntax_item>
+    <syntax_item>plot(ax, ...)</syntax_item>
+    <syntax_item>h = plot(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>G</param_name>
+      <param_description>objet graph ou digraph.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>LineSpec</param_name>
+      <param_description>style de trait, marqueur et couleur, par exemple &apos;--or&apos;.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Name, Value</param_name>
+      <param_description>&apos;Layout&apos; et ses options, &apos;XData&apos;, &apos;YData&apos;, &apos;ZData&apos; pour des coordonnées explicites, ou toute propriété de GraphPlot.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>ax</param_name>
+      <param_description>objet axes.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>h</param_name>
+      <param_description>objet GraphPlot.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>plot</b> dessine les nœuds et les arêtes d&apos;un graph ou d&apos;un digraph dans les axes courants et renvoie un objet <b>GraphPlot</b>. Les arêtes orientées portent une flèche. Les nœuds sont étiquetés par leur nom, ou leur indice s&apos;ils n&apos;ont pas de nom ; les graphes de plus de 100 nœuds sont dessinés sans étiquettes et avec des marqueurs plus petits.</p>
+    <p>Les méthodes de disposition sont &apos;auto&apos; (layered pour un graphe sans cycle, force sinon, subspace au-delà de 100 nœuds), &apos;circle&apos;, &apos;force&apos; (modèle de ressorts), &apos;layered&apos; (nœuds en couches, arêtes vers le bas), &apos;subspace&apos; (projection spectrale), et les méthodes 3-D &apos;force3&apos; et &apos;subspace3&apos;. Options : &apos;circle&apos; accepte Center ; &apos;force&apos; et &apos;force3&apos; acceptent Iterations, WeightEffect (&apos;none&apos;, &apos;direct&apos;, &apos;inverse&apos;), UseGravity, XStart, YStart et ZStart ; &apos;layered&apos; accepte Direction (&apos;down&apos;, &apos;up&apos;, &apos;left&apos;, &apos;right&apos;), Sources, Sinks et AssignLayers (&apos;auto&apos;, &apos;asap&apos;, &apos;alap&apos;) ; &apos;subspace&apos; et &apos;subspace3&apos; acceptent Dimension.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Exemple.</example_item_description>
+      <example_item_data runnable="adv-cli"><![CDATA[G = digraph([1 1 2 2 3 4], [2 3 4 5 5 6]);
+f = figure();
+h = plot(G, 'Layout', 'layered', 'NodeColor', 'r');
+labelnode(h, 1, 'root');]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graph_algorithms}layout">layout</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}layoutcoords">layoutcoords</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}highlight">highlight</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}GraphPlot_properties">GraphPlot properties</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item><history_version>2.1.0</history_version><history_description>Version initiale.</history_description></history_item>
+  </history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

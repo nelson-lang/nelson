@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <module_name>graph_algorithms</module_name>
+  <chapter>Graph algorithms</chapter>
+  <chapter_description>
+    <p>The Graph algorithms module provides the graph and digraph objects and graph and network algorithms.</p>
+    <p>Its functions follow the de facto standard API: Nodes and Edges tables, multigraphs, modification and queries.</p>
+  </chapter_description>
+</xmldoc>

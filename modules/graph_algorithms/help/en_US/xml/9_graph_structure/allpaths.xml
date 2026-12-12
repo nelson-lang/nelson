@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>allpaths</keyword>
+  <short_description>All simple paths between two nodes</short_description>
+  <syntax>
+    <syntax_item>paths = allpaths(G, s, t)</syntax_item>
+    <syntax_item>paths = allpaths(G, s, t, Name, Value)</syntax_item>
+    <syntax_item>[paths, edgepaths] = allpaths(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>G</param_name>
+      <param_description>graph or digraph object.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>s</param_name>
+      <param_description>source node: node index or node name.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>t</param_name>
+      <param_description>target node: node index or node name.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Name, Value</param_name>
+      <param_description>&apos;MaxNumPaths&apos;, &apos;MaxPathLength&apos; and &apos;MinPathLength&apos; (in edges) limit the paths.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>paths</param_name>
+      <param_description>cell array (column) of paths, each a row of nodes (names when s and t are names).</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>edgepaths</param_name>
+      <param_description>edge indices of each path; with parallel edges, one path per choice of edges.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>allpaths</b> lists the paths from s to t that visit each node at most once, in lexicographic order of their nodes.</p>
+    <p>The number of paths can grow exponentially with the size of the graph: use the limits on large graphs.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Example.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[G = graph(ones(4));
+paths = allpaths(G, 1, 3)
+P = allpaths(graph(ones(20), 'omitselfloops'), 2, 5, 'MaxNumPaths', 5, 'MaxPathLength', 2)]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graph_algorithms}allcycles">allcycles</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}shortestpath">shortestpath</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item><history_version>2.1.0</history_version><history_description>Initial version.</history_description></history_item>
+  </history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

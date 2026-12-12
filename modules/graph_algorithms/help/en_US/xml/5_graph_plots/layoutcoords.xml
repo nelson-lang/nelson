@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>layoutcoords</keyword>
+  <short_description>Coordinates of a graph layout</short_description>
+  <syntax>
+    <syntax_item>nodeCoords = layoutcoords(G)</syntax_item>
+    <syntax_item>nodeCoords = layoutcoords(G, method)</syntax_item>
+    <syntax_item>nodeCoords = layoutcoords(G, method, Name, Value)</syntax_item>
+    <syntax_item>[nodeCoords, edgeCoords] = layoutcoords(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>G</param_name>
+      <param_description>graph or digraph object.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>method</param_name>
+      <param_description>layout method: &apos;auto&apos;, &apos;circle&apos;, &apos;force&apos;, &apos;layered&apos;, &apos;subspace&apos;, &apos;force3&apos; or &apos;subspace3&apos;.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Name, Value</param_name>
+      <param_description>options of the layout method.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>nodeCoords</param_name>
+      <param_description>N-by-2 matrix (N-by-3 for 3-D methods) of node coordinates.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>edgeCoords</param_name>
+      <param_description>M-by-1 cell array: points of each edge, from its source to its target.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>layoutcoords</b> computes the layout used by plot without drawing it. Results are deterministic: the same graph always gives the same coordinates.</p>
+    <p>The layout methods are &apos;auto&apos; (layered for an acyclic graph, force otherwise, subspace above 100 nodes), &apos;circle&apos;, &apos;force&apos; (spring model), &apos;layered&apos; (nodes in layers, edges going down), &apos;subspace&apos; (spectral projection), and the 3-D methods &apos;force3&apos; and &apos;subspace3&apos;. Options: &apos;circle&apos; accepts Center; &apos;force&apos; and &apos;force3&apos; accept Iterations, WeightEffect (&apos;none&apos;, &apos;direct&apos;, &apos;inverse&apos;), UseGravity, XStart, YStart and ZStart; &apos;layered&apos; accepts Direction (&apos;down&apos;, &apos;up&apos;, &apos;left&apos;, &apos;right&apos;), Sources, Sinks and AssignLayers (&apos;auto&apos;, &apos;asap&apos;, &apos;alap&apos;); &apos;subspace&apos; and &apos;subspace3&apos; accept Dimension.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Example.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[G = digraph([1 1 2], [2 3 3]);
+[nodeCoords, edgeCoords] = layoutcoords(G, 'layered')]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graph_algorithms}layout">layout</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}plot">plot</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item><history_version>2.1.0</history_version><history_description>Initial version.</history_description></history_item>
+  </history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

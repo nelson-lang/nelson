@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>biconncomp</keyword>
+  <short_description>Composantes biconnexes d’un graphe</short_description>
+  <syntax>
+    <syntax_item>bins = biconncomp(G)</syntax_item>
+    <syntax_item>bins = biconncomp(G, &apos;OutputForm&apos;, form)</syntax_item>
+    <syntax_item>[bins, iC] = biconncomp(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>G</param_name>
+      <param_description>objet graph (non orienté).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>form</param_name>
+      <param_description>&apos;vector&apos; (par défaut) ou &apos;cell&apos;.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>bins</param_name>
+      <param_description>&apos;vector&apos; : composante de chaque arête (ligne), 0 pour une boucle ; &apos;cell&apos; : nœuds de chaque composante.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>iC</param_name>
+      <param_description>points d’articulation : nœuds dont le retrait déconnecte leur composante (ligne).</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>biconncomp</b> répartit les arêtes en composantes biconnexes : dans une composante, deux arêtes sont toujours sur un même cycle. Un point d’articulation appartient à plusieurs composantes.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Exemple.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[G = graph([1 1 2 2 3 4 4 5 6 6 7 7 8], [2 3 3 4 4 5 7 6 7 10 8 9 9]);
+[bins, iC] = biconncomp(G)]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graph_algorithms}bctree">bctree</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}conncomp">conncomp</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item><history_version>2.1.0</history_version><history_description>Version initiale.</history_description></history_item>
+  </history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>findnode</keyword>
+  <short_description>Trouver des nœuds dans un graphe</short_description>
+  <syntax>
+    <syntax_item>ids = findnode(G, nodeIDs)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>G</param_name>
+      <param_description>objet graph ou digraph.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>nodeIDs</param_name>
+      <param_description>indices, noms de nœuds ou sélection logique.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>ids</param_name>
+      <param_description>indices des nœuds (0 pour un nœud qui n&apos;existe pas).</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>findnode</b> convertit des noms ou indices de nœuds en indices.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Exemple.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[G = graph({'a' 'b'}, {'b' 'c'});
+ids = findnode(G, {'c', 'z'})]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graph_algorithms}findedge">findedge</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item><history_version>2.1.0</history_version><history_description>Version initiale.</history_description></history_item>
+  </history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

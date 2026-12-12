@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>shortestpath</keyword>
+  <short_description>Plus court chemin entre deux nœuds</short_description>
+  <syntax>
+    <syntax_item>P = shortestpath(G, s, t)</syntax_item>
+    <syntax_item>P = shortestpath(G, s, t, &apos;Method&apos;, method)</syntax_item>
+    <syntax_item>[P, d] = shortestpath(...)</syntax_item>
+    <syntax_item>[P, d, edgepath] = shortestpath(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>G</param_name>
+      <param_description>objet graph ou digraph.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>s</param_name>
+      <param_description>nœud source : indice ou nom de nœud.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>t</param_name>
+      <param_description>nœud cible : indice ou nom de nœud.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Name, Value</param_name>
+      <param_description>&apos;Method&apos; : méthode de plus court chemin.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>P</param_name>
+      <param_description>nœuds du chemin de s à t (noms si s et t sont des noms) ; vide s’il n’y a pas de chemin.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>d</param_name>
+      <param_description>longueur du chemin (somme des poids, nombre d’arêtes sans poids) ; Inf s’il n’y a pas de chemin.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>edgepath</param_name>
+      <param_description>indices des arêtes du chemin : parmi des arêtes parallèles, la plus légère.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>shortestpath</b> calcule un plus court chemin entre deux nœuds, en utilisant la variable Weight des arêtes si elle existe.</p>
+    <p>Méthodes : &apos;auto&apos; (par défaut : &apos;unweighted&apos; sans variable Weight, &apos;positive&apos; avec des poids positifs ou nuls, &apos;mixed&apos; pour un digraph avec des poids négatifs), &apos;unweighted&apos; (parcours en largeur, chaque arête compte 1), &apos;positive&apos; (Dijkstra, poids positifs ou nuls), &apos;mixed&apos; (Bellman-Ford, digraph, sans cycle négatif) et &apos;acyclic&apos; (digraph sans cycle, poids négatifs acceptés). Les graphes non orientés à poids négatifs ne sont pas acceptés. Parmi des plus courts chemins de même longueur, un seul est renvoyé.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Exemple.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[G = graph([1 1 1 2 2 6 6 7 7 3 3 9 9 4 4 11 11 8], [2 3 4 5 6 7 8 5 8 9 10 5 10 11 12 10 12 12], [10 10 10 10 10 1 1 1 1 1 1 1 1 1 1 1 1 1]);
+[P, d, edgepath] = shortestpath(G, 3, 8)]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graph_algorithms}shortestpathtree">shortestpathtree</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}distances">distances</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}nearest">nearest</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item><history_version>2.1.0</history_version><history_description>Version initiale.</history_description></history_item>
+  </history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

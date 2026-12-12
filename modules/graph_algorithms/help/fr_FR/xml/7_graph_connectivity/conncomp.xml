@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>conncomp</keyword>
+  <short_description>Composantes connexes d’un graphe</short_description>
+  <syntax>
+    <syntax_item>bins = conncomp(G)</syntax_item>
+    <syntax_item>bins = conncomp(G, Name, Value)</syntax_item>
+    <syntax_item>[bins, binsizes] = conncomp(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>G</param_name>
+      <param_description>objet graph ou digraph.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Name, Value</param_name>
+      <param_description>&apos;Type&apos; : &apos;strong&apos; (par défaut) ou &apos;weak&apos; pour un digraph ; &apos;OutputForm&apos; : &apos;vector&apos; (par défaut) ou &apos;cell&apos;.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>bins</param_name>
+      <param_description>numéro de composante de chaque nœud (&apos;vector&apos;), ou les nœuds de chaque composante (&apos;cell&apos;, noms si les nœuds ont des noms).</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>binsizes</param_name>
+      <param_description>nombre de nœuds de chaque composante.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>conncomp</b> trouve les composantes connexes d’un graphe, ou les composantes fortement (chemins dans les deux sens) ou faiblement (sens ignoré) connexes d’un digraph.</p>
+    <p>Les composantes faibles sont numérotées par leur plus petit nœud. Les composantes fortes sont numérotées de sorte que toute arête entre deux composantes aille d’un numéro plus petit vers un plus grand.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Exemple.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[G = digraph([1 2 2 3 3 3 4 5 5 5 8 8], [2 3 4 1 4 5 5 3 6 7 9 10]);
+strongBins = conncomp(G)
+[weakBins, sizes] = conncomp(G, 'Type', 'weak')]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graph_algorithms}bfsearch">bfsearch</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}toposort">toposort</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item><history_version>2.1.0</history_version><history_description>Version initiale.</history_description></history_item>
+  </history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

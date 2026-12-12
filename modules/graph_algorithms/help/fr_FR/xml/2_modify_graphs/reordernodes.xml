@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>reordernodes</keyword>
+  <short_description>Réordonner les nœuds d&apos;un graphe</short_description>
+  <syntax>
+    <syntax_item>H = reordernodes(G, order)</syntax_item>
+    <syntax_item>[H, idx] = reordernodes(G, order)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>G</param_name>
+      <param_description>objet graph ou digraph.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>order</param_name>
+      <param_description>permutation des nœuds (indices ou noms).</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>H</param_name>
+      <param_description>objet graph ou digraph.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>idx</param_name>
+      <param_description>permutation des arêtes : H.Edges(k, :) vient de G.Edges(idx(k), :).</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>reordernodes</b> renumérote les nœuds pour que le nœud k de H soit le nœud order(k) de G.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Exemple.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[G = graph([1 2], [2 3], [5 6]);
+[H, idx] = reordernodes(G, [3 2 1]);
+H.Edges]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graph_algorithms}subgraph">subgraph</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item><history_version>2.1.0</history_version><history_description>Version initiale.</history_description></history_item>
+  </history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

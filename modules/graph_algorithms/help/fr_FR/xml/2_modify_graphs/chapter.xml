@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <module_name>graph_algorithms</module_name>
+  <chapter>Modifier les nœuds et les arêtes</chapter>
+  <chapter_description>
+    <p>Ajouter, supprimer, réordonner et sélectionner des nœuds et des arêtes.</p>
+  </chapter_description>
+</xmldoc>

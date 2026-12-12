@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>dmperm</keyword>
+  <short_description>Dulmage-Mendelsohn decomposition</short_description>
+  <syntax>
+    <syntax_item>p = dmperm(A)</syntax_item>
+    <syntax_item>[p, q, r, s] = dmperm(A)</syntax_item>
+    <syntax_item>[p, q, r, s, cc, rr] = dmperm(A)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>A</param_name>
+      <param_description>matrix, sparse or full; only its nonzero pattern is used.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>p</param_name>
+      <param_description>one output: p(j) is the row matched to column j by a maximum matching, 0 when column j is unmatched; several outputs: row permutation.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>q</param_name>
+      <param_description>column permutation.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>r, s</param_name>
+      <param_description>boundaries of the fine blocks: block k has the rows r(k):r(k+1)-1 and the columns s(k):s(k+1)-1 of A(p, q).</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>cc, rr</param_name>
+      <param_description>boundaries of the coarse decomposition (5 values each): underdetermined, square and overdetermined parts.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>dmperm</b> finds a maximum matching between rows and columns of A, and permutes A to block upper triangular form A(p, q). The number of matched columns is the structural rank of A.</p>
+    <p>The square part is split into its strongly connected components; for a square matrix of full structural rank, A(p, q) has a zero-free diagonal.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Example.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[A = sparse([1 2 3 3 4 4], [2 3 1 4 4 1], 1, 4, 4);
+p = dmperm(A)
+[p, q, r, s] = dmperm(A);
+full(A(p, q))]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graph_algorithms}etree">etree</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}matchpairs">matchpairs</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}conncomp">conncomp</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item><history_version>2.1.0</history_version><history_description>Initial version.</history_description></history_item>
+  </history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

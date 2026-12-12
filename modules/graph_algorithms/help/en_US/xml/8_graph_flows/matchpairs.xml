@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>matchpairs</keyword>
+  <short_description>Linear assignment of rows to columns</short_description>
+  <syntax>
+    <syntax_item>M = matchpairs(Cost, costUnmatched)</syntax_item>
+    <syntax_item>M = matchpairs(Cost, costUnmatched, goal)</syntax_item>
+    <syntax_item>[M, uR, uC] = matchpairs(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>Cost</param_name>
+      <param_description>cost matrix: Cost(i, j) is the cost of matching row i with column j; NaN forbids the pair.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>costUnmatched</param_name>
+      <param_description>cost of leaving a row or a column unmatched.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>goal</param_name>
+      <param_description>&apos;min&apos; (default) or &apos;max&apos;.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>M</param_name>
+      <param_description>matched pairs [row, column], sorted by column.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>uR</param_name>
+      <param_description>unmatched rows (column).</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>uC</param_name>
+      <param_description>unmatched columns (column).</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>matchpairs</b> matches rows to columns, each one at most once, so that the total cost (matched costs plus costUnmatched for each unmatched row and column) is minimal, or maximal with goal &apos;max&apos;.</p>
+    <p>A pair is matched only when it costs less than leaving both unmatched, that is Cost(i, j) &lt; 2 * costUnmatched.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Example.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[C = [600 670 960 560; 900 280 970 540; 310 350 950 820; 325 290 600 540];
+M = matchpairs(C, 1000)
+P = [5.7 6.3 3.1 4.8 3.5; 5.8 6.4 3.3 4.7 3.2; 5.7 6.3 3.2 4.9 3.4];
+[M, uR, uC] = matchpairs(P, 0, 'max')]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graph_algorithms}maxflow">maxflow</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}dmperm">dmperm</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item><history_version>2.1.0</history_version><history_description>Initial version.</history_description></history_item>
+  </history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

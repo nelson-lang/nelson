@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>maxflow</keyword>
+  <short_description>Maximum flow in a graph</short_description>
+  <syntax>
+    <syntax_item>mf = maxflow(G, s, t)</syntax_item>
+    <syntax_item>mf = maxflow(G, s, t, algorithm)</syntax_item>
+    <syntax_item>[mf, GF] = maxflow(...)</syntax_item>
+    <syntax_item>[mf, GF, cs, ct] = maxflow(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>G</param_name>
+      <param_description>graph or digraph object.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>s</param_name>
+      <param_description>source node: node index or node name.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>t</param_name>
+      <param_description>sink node: node index or node name.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>algorithm</param_name>
+      <param_description>digraph only: &apos;searchtrees&apos; (default), &apos;augmentpath&apos; or &apos;pushrelabel&apos;.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>mf</param_name>
+      <param_description>value of the maximum flow.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>GF</param_name>
+      <param_description>digraph of the flow: the nodes of G and one edge per pair of nodes with a nonzero flow, its value in the Weight variable.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>cs</param_name>
+      <param_description>nodes on the source side of a minimum cut (column, names when s and t are names).</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>ct</param_name>
+      <param_description>nodes on the sink side of the minimum cut.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>maxflow</b> computes the maximum flow from s to t; the Weight variable of the edges gives their capacities (1 without weights). An undirected edge carries flow in either direction.</p>
+    <p>All algorithms give the same flow value. &apos;augmentpath&apos; and &apos;pushrelabel&apos; refuse a digraph with edges in both directions between two nodes. cs holds the nodes reachable from s in the residual graph.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Example.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[G = digraph([1 1 2 2 3 3 4], [2 3 3 4 4 5 5], [10 6 15 5 10 3 8]);
+[mf, GF] = maxflow(G, 1, 5, 'augmentpath')
+[mf, ~, cs, ct] = maxflow(G, 1, 5)]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graph_algorithms}minspantree">minspantree</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}shortestpath">shortestpath</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}matchpairs">matchpairs</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item><history_version>2.1.0</history_version><history_description>Initial version.</history_description></history_item>
+  </history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

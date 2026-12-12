@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>predecessors</keyword>
+  <short_description>Predecessors of a node</short_description>
+  <syntax>
+    <syntax_item>N = predecessors(G, nodeID)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>G</param_name>
+      <param_description>digraph object.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>nodeID</param_name>
+      <param_description>node index or node name.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>N</param_name>
+      <param_description>sorted predecessor nodes; names when nodeID is a name.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>predecessors</b> returns the sources of the edges entering nodeID.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Example.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[G = digraph([1 1 2], [2 3 3]);
+N = predecessors(G, 3)]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graph_algorithms}successors">successors</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}neighbors">neighbors</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item><history_version>2.1.0</history_version><history_description>Initial version.</history_description></history_item>
+  </history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

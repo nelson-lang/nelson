@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>nearest</keyword>
+  <short_description>Nearest nodes within a distance</short_description>
+  <syntax>
+    <syntax_item>nodeIDs = nearest(G, s, d)</syntax_item>
+    <syntax_item>nodeIDs = nearest(G, s, d, Name, Value)</syntax_item>
+    <syntax_item>[nodeIDs, dist] = nearest(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>G</param_name>
+      <param_description>graph or digraph object.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>s</param_name>
+      <param_description>source node: node index or node name.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>d</param_name>
+      <param_description>radius: largest distance kept (inclusive).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Name, Value</param_name>
+      <param_description>&apos;Direction&apos;: &apos;outgoing&apos; (default) or &apos;incoming&apos; for a digraph; &apos;Method&apos;: shortest path method.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>nodeIDs</param_name>
+      <param_description>nodes within the distance d of s, nearest first, then by index; s is not included.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>dist</param_name>
+      <param_description>distance from s to each node of nodeIDs.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>nearest</b> returns the neighborhood of a node within a distance.</p>
+    <p>Methods: &apos;auto&apos; (default: &apos;unweighted&apos; without Weight variable, &apos;positive&apos; with nonnegative weights, &apos;mixed&apos; for a digraph with negative weights), &apos;unweighted&apos; (breadth-first search, each edge counts 1), &apos;positive&apos; (Dijkstra, nonnegative weights), &apos;mixed&apos; (Bellman-Ford, digraph, no negative cycle) and &apos;acyclic&apos; (digraph without cycles, negative weights allowed). Undirected graphs with negative weights are not supported. Among equal shortest paths, one is returned.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Example.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[G = digraph({'a' 'a' 'a' 'b' 'c' 'c' 'e' 'f' 'f'}, {'b' 'c' 'd' 'a' 'a' 'd' 'f' 'a' 'b'}, [1 1 1 2 2 2 2 2 2]);
+nn_out = nearest(G, 'a', 1)
+[nn_in, dist] = nearest(G, 'a', Inf, 'Direction', 'incoming')]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graph_algorithms}distances">distances</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}shortestpath">shortestpath</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item><history_version>2.1.0</history_version><history_description>Initial version.</history_description></history_item>
+  </history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

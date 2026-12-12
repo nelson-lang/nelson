@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>shortestpathtree</keyword>
+  <short_description>Shortest path tree from or to a node</short_description>
+  <syntax>
+    <syntax_item>TR = shortestpathtree(G, s)</syntax_item>
+    <syntax_item>TR = shortestpathtree(G, s, t)</syntax_item>
+    <syntax_item>TR = shortestpathtree(..., Name, Value)</syntax_item>
+    <syntax_item>[TR, D] = shortestpathtree(...)</syntax_item>
+    <syntax_item>[TR, D, E] = shortestpathtree(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>G</param_name>
+      <param_description>graph or digraph object.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>s</param_name>
+      <param_description>source nodes, or &apos;all&apos;.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>t</param_name>
+      <param_description>target nodes, or &apos;all&apos; (default).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Name, Value</param_name>
+      <param_description>&apos;OutputForm&apos;: &apos;tree&apos; (default), &apos;cell&apos; or &apos;vector&apos;; &apos;Method&apos;: shortest path method.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>TR</param_name>
+      <param_description>&apos;tree&apos;: digraph with the nodes of G and the edges of the paths; &apos;cell&apos;: one path per target (or source); &apos;vector&apos;: TR(k) is the node before k on the path from s (or after k on the path to t), 0 for s (or t), NaN outside the tree.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>D</param_name>
+      <param_description>distances to the targets (or from the sources); Inf when there is no path.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>E</param_name>
+      <param_description>edges of the tree: logical vector (&apos;tree&apos;), edge indices per path (&apos;cell&apos;) or edge to TR(k) (&apos;vector&apos;).</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>shortestpathtree</b> returns the shortest paths from one source to several targets, or from several sources to one target.</p>
+    <p>Methods: &apos;auto&apos; (default: &apos;unweighted&apos; without Weight variable, &apos;positive&apos; with nonnegative weights, &apos;mixed&apos; for a digraph with negative weights), &apos;unweighted&apos; (breadth-first search, each edge counts 1), &apos;positive&apos; (Dijkstra, nonnegative weights), &apos;mixed&apos; (Bellman-Ford, digraph, no negative cycle) and &apos;acyclic&apos; (digraph without cycles, negative weights allowed). Undirected graphs with negative weights are not supported. Among equal shortest paths, one is returned.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Example.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[G = digraph([1 1 2 3 3 4 4 6 6 7 8 7 5], [2 3 4 4 5 5 6 1 8 1 3 2 8]);
+[TR, D] = shortestpathtree(G, 1, [5 8], 'OutputForm', 'cell')
+pred = shortestpathtree(G, 1, 'OutputForm', 'vector')]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graph_algorithms}shortestpath">shortestpath</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}distances">distances</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item><history_version>2.1.0</history_version><history_description>Initial version.</history_description></history_item>
+  </history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <module_name>graph_algorithms</module_name>
+  <chapter>Cycles, paths and isomorphism</chapter>
+  <chapter_description>
+    <p>Simple paths and cycles, cycle bases, biconnected components, condensation and graph isomorphism.</p>
+  </chapter_description>
+</xmldoc>

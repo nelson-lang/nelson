@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>bctree</keyword>
+  <short_description>Arbre des blocs et points d’articulation</short_description>
+  <syntax>
+    <syntax_item>tree = bctree(G)</syntax_item>
+    <syntax_item>[tree, ind] = bctree(G)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>G</param_name>
+      <param_description>objet graph (non orienté).</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>tree</param_name>
+      <param_description>graph : un nœud par composante biconnexe, puis un par point d’articulation ; une arête relie un point d’articulation à chaque composante qui le contient. Variables de nœuds IsComponent, ComponentIndex et CutVertexIndex.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>ind</param_name>
+      <param_description>nœud de tree pour chaque nœud de G (ligne) : son nœud de point d’articulation, sinon sa composante, 0 pour un nœud sans arête.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>bctree</b> construit l’arbre qui relie les composantes biconnexes par les points d’articulation.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Exemple.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[G = graph([1 1 2 2 3 4 4 5 6 6 7 7 8], [2 3 3 4 4 5 7 6 7 10 8 9 9]);
+[tree, ind] = bctree(G);
+tree.Nodes
+ind]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graph_algorithms}biconncomp">biconncomp</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item><history_version>2.1.0</history_version><history_description>Version initiale.</history_description></history_item>
+  </history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

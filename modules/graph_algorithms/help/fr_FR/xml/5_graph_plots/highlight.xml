@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>highlight</keyword>
+  <short_description>Mettre en évidence des nœuds et des arêtes d&apos;un tracé de graphe</short_description>
+  <syntax>
+    <syntax_item>highlight(H, nodeIDs)</syntax_item>
+    <syntax_item>highlight(H, G)</syntax_item>
+    <syntax_item>highlight(H, s, t)</syntax_item>
+    <syntax_item>highlight(H, &apos;Edges&apos;, idx)</syntax_item>
+    <syntax_item>highlight(..., Name, Value)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>H</param_name>
+      <param_description>objet GraphPlot renvoyé par plot.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>nodeIDs</param_name>
+      <param_description>indices, noms de nœuds ou sélection logique.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>G</param_name>
+      <param_description>graph ou digraph avec les mêmes nœuds que le graphe tracé : ses nœuds et ses arêtes sont mis en évidence.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>s</param_name>
+      <param_description>nœuds source : indices ou noms de nœuds.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>t</param_name>
+      <param_description>nœuds cible : indices ou noms de nœuds.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>idx</param_name>
+      <param_description>indices d&apos;arêtes.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Name, Value</param_name>
+      <param_description>NodeColor, Marker, MarkerSize, NodeLabelColor, NodeFont* (nœuds) ; EdgeColor, LineStyle, LineWidth, ArrowSize, ArrowPosition, EdgeLabelColor, EdgeFont* (arêtes).</param_description>
+    </param_input_item>
+  </param_input>
+  <description>
+    <p><b>highlight</b> change le style des seuls nœuds et arêtes sélectionnés. Sans paires Name, Value, il grossit les marqueurs et épaissit les arêtes sélectionnés.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Exemple.</example_item_description>
+      <example_item_data runnable="adv-cli"><![CDATA[G = graph([1 2 3 4], [2 3 4 1]);
+f = figure();
+h = plot(G);
+highlight(h, [1 3], 'NodeColor', 'r');
+highlight(h, 1, 2, 'EdgeColor', 'g', 'LineWidth', 2);]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graph_algorithms}labelnode">labelnode</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}labeledge">labeledge</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}plot">plot</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item><history_version>2.1.0</history_version><history_description>Version initiale.</history_description></history_item>
+  </history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

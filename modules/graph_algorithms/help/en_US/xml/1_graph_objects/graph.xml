@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>graph</keyword>
+  <short_description>Graph with undirected edges</short_description>
+  <syntax>
+    <syntax_item>G = graph</syntax_item>
+    <syntax_item>G = graph(A)</syntax_item>
+    <syntax_item>G = graph(A, nodenames)</syntax_item>
+    <syntax_item>G = graph(A, NodeTable)</syntax_item>
+    <syntax_item>G = graph(A, ..., type)</syntax_item>
+    <syntax_item>G = graph(s, t)</syntax_item>
+    <syntax_item>G = graph(s, t, weights)</syntax_item>
+    <syntax_item>G = graph(s, t, weights, nodenames)</syntax_item>
+    <syntax_item>G = graph(s, t, weights, NodeTable)</syntax_item>
+    <syntax_item>G = graph(s, t, weights, num)</syntax_item>
+    <syntax_item>G = graph(s, t, EdgeTable, ...)</syntax_item>
+    <syntax_item>G = graph(EdgeTable)</syntax_item>
+    <syntax_item>G = graph(EdgeTable, NodeTable)</syntax_item>
+    <syntax_item>G = graph(..., &apos;omitselfloops&apos;)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>A</param_name>
+      <param_description>square symmetric adjacency matrix (full or sparse). A logical matrix gives an unweighted graph.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>type</param_name>
+      <param_description>&apos;upper&apos; or &apos;lower&apos;: use only the upper or lower triangle of A.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>s</param_name>
+      <param_description>source nodes: node indices or node names.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>t</param_name>
+      <param_description>target nodes: node indices or node names.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>weights</param_name>
+      <param_description>edge weights: scalar or one value per edge.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>nodenames</param_name>
+      <param_description>node names: cell array of character vectors or string array, unique and nonempty.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>num</param_name>
+      <param_description>number of nodes.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>EdgeTable</param_name>
+      <param_description>table of edges: EndNodes first (without s and t), then edge variables such as Weight.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>NodeTable</param_name>
+      <param_description>table of nodes, with an optional Name variable.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>G</param_name>
+      <param_description>graph object with the properties Edges and Nodes (tables).</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>graph</b> creates a graph whose edges have no direction. Edges are stored in <b>G.Edges</b>, sorted by their first end node then by their second one; each edge is oriented so that its first end node is the smaller one. Parallel edges (multigraph) and self-loops are kept.</p>
+    <p>Variables can be added to <b>G.Edges</b> and <b>G.Nodes</b>, but the number of edges and nodes and the end nodes can only be changed with addedge, rmedge, addnode and rmnode.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Example.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[s = [1 1 1 2 2 3];
+t = [2 3 4 3 4 4];
+G = graph(s, t, [10 20 30 40 50 60])
+G.Nodes.Name = {'a'; 'b'; 'c'; 'd'};
+G.Edges.Weight(3) = 2;
+G.Edges]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graph_algorithms}digraph">digraph</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}addedge">addedge</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}adjacency">adjacency</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item><history_version>2.1.0</history_version><history_description>Initial version.</history_description></history_item>
+  </history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>GraphPlot properties</keyword>
+  <short_description>Propriétés de l'objet GraphPlot.</short_description>
+  <description>
+    <p>Un objet GraphPlot est renvoyé par plot appliqué à un graph ou un digraph. Ses propriétés se lisent et se modifient par la notation pointée ou par get et set.</p>
+    <table>
+      <tr>
+        <th>Propriété</th>
+        <th>Rôle</th>
+        <th>Valeurs</th>
+      </tr>
+      <tr><td><b>ArrowPosition</b></td><td>position de la flèche le long de chaque arête orientée, de 0 (source) à 1 (cible).</td><td>scalaire ou une valeur par arête, 0.5 par défaut.</td></tr>
+      <tr><td><b>ArrowSize</b></td><td>taille des flèches en points.</td><td>scalaire positif ou une valeur par arête, 7 par défaut (4 au-delà de 100 nœuds).</td></tr>
+      <tr><td><b>EdgeAlpha</b></td><td>transparence des arêtes.</td><td>scalaire dans [0, 1], 0.5 par défaut.</td></tr>
+      <tr><td><b>EdgeCData</b></td><td>valeurs associées à la palette lorsque EdgeColor vaut flat.</td><td>une valeur par arête.</td></tr>
+      <tr><td><b>EdgeColor</b></td><td>couleur des arêtes.</td><td>nom de couleur, triplet RVB, &apos;none&apos;, &apos;flat&apos; ou une ligne RVB par arête.</td></tr>
+      <tr><td><b>EdgeLabel</b></td><td>étiquettes des arêtes.</td><td>tableau de cellules de vecteurs de caractères, un par arête, ou vide.</td></tr>
+      <tr><td><b>EdgeLabelMode</b></td><td>&apos;auto&apos; étiquette les arêtes par leur poids (ou leur indice).</td><td>&apos;manual&apos; (par défaut) ou &apos;auto&apos;.</td></tr>
+      <tr><td><b>EdgeLabelColor, EdgeFontName, EdgeFontSize, EdgeFontWeight, EdgeFontAngle</b></td><td>apparence des étiquettes des arêtes.</td><td>couleur ; nom de police ; taille, graisse et inclinaison (scalaire ou par arête).</td></tr>
+      <tr><td><b>LineStyle</b></td><td>style des arêtes.</td><td>&apos;-&apos;, &apos;--&apos;, &apos;:&apos;, &apos;-.&apos;, &apos;none&apos;, ou un tableau de cellules avec un style par arête.</td></tr>
+      <tr><td><b>LineWidth</b></td><td>épaisseur des arêtes.</td><td>scalaire positif ou une valeur par arête, 0.5 par défaut.</td></tr>
+      <tr><td><b>Marker</b></td><td>marqueur des nœuds.</td><td>symbole de marqueur (&apos;o&apos; par défaut) ou un tableau de cellules avec un marqueur par nœud.</td></tr>
+      <tr><td><b>MarkerSize</b></td><td>taille des marqueurs des nœuds.</td><td>scalaire positif ou une valeur par nœud, 4 par défaut (2 au-delà de 100 nœuds).</td></tr>
+      <tr><td><b>NodeCData</b></td><td>valeurs associées à la palette lorsque NodeColor vaut flat.</td><td>une valeur par nœud.</td></tr>
+      <tr><td><b>NodeColor</b></td><td>couleur des nœuds.</td><td>nom de couleur, triplet RVB, &apos;none&apos;, &apos;flat&apos; ou une ligne RVB par nœud.</td></tr>
+      <tr><td><b>NodeColorMode</b></td><td>&apos;auto&apos; utilise la couleur par défaut.</td><td>&apos;auto&apos; ou &apos;manual&apos;.</td></tr>
+      <tr><td><b>NodeLabel</b></td><td>étiquettes des nœuds.</td><td>tableau de cellules de vecteurs de caractères, un par nœud, ou vide.</td></tr>
+      <tr><td><b>NodeLabelMode</b></td><td>&apos;auto&apos; étiquette les nœuds par leur nom (ou leur indice).</td><td>&apos;auto&apos; ou &apos;manual&apos;.</td></tr>
+      <tr><td><b>NodeLabelColor, NodeFontName, NodeFontSize, NodeFontWeight, NodeFontAngle</b></td><td>apparence des étiquettes des nœuds.</td><td>couleur ; nom de police ; taille, graisse et inclinaison (scalaire ou par nœud).</td></tr>
+      <tr><td><b>ShowArrows</b></td><td>dessine des flèches sur les arêtes orientées.</td><td>&apos;on&apos; pour un digraph, &apos;off&apos; pour un graph.</td></tr>
+      <tr><td><b>XData, YData, ZData</b></td><td>coordonnées des nœuds.</td><td>une valeur par nœud ; ZData est vide pour les dispositions 2-D.</td></tr>
+      <tr><td><b>Type</b></td><td>type de l&apos;objet.</td><td>&apos;graphplot&apos;.</td></tr>
+      <tr><td><b>Parent, Visible, Tag, UserData, DisplayName, ButtonDownFcn, ContextMenu, HitTest, PickableParts</b></td><td>propriétés graphiques communes.</td><td>voir les objets graphiques.</td></tr>
+    </table>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Exemple.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[f = figure();
+h = plot(digraph([1 2], [2 3]));
+h.ArrowSize = 12;
+h.NodeColor = 'r';
+get(h, 'NodeLabel')]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graph_algorithms}plot">plot</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}highlight">highlight</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item><history_version>2.1.0</history_version><history_description>Version initiale.</history_description></history_item>
+  </history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

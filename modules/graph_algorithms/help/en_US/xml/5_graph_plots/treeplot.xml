@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>treeplot</keyword>
+  <short_description>Plot a tree</short_description>
+  <syntax>
+    <syntax_item>treeplot(parent)</syntax_item>
+    <syntax_item>treeplot(parent, nodeSpec, edgeSpec)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>parent</param_name>
+      <param_description>parent of each node, 0 for a root.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>nodeSpec</param_name>
+      <param_description>line specification of the nodes (default &apos;ro&apos;); &apos;&apos; hides them.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>edgeSpec</param_name>
+      <param_description>line specification of the edges (default &apos;r&apos;); &apos;&apos; hides them.</param_description>
+    </param_input_item>
+  </param_input>
+  <description>
+    <p><b>treeplot</b> draws the tree laid out by treelayout in the current axes, with its height as x label.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Example.</example_item_description>
+      <example_item_data runnable="adv-cli"><![CDATA[figure();
+treeplot([0 1 1 2 2 3 3 4])]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graph_algorithms}treelayout">treelayout</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}etree">etree</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}gplot">gplot</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item><history_version>2.1.0</history_version><history_description>Initial version.</history_description></history_item>
+  </history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>
