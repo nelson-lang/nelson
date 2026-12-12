@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>dmperm</keyword>
+  <short_description>Décomposition de Dulmage-Mendelsohn</short_description>
+  <syntax>
+    <syntax_item>p = dmperm(A)</syntax_item>
+    <syntax_item>[p, q, r, s] = dmperm(A)</syntax_item>
+    <syntax_item>[p, q, r, s, cc, rr] = dmperm(A)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>A</param_name>
+      <param_description>matrice, creuse ou pleine ; seule la position de ses éléments non nuls compte.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>p</param_name>
+      <param_description>une sortie : p(j) est la ligne associée à la colonne j par un couplage maximal, 0 si la colonne j n’est pas associée ; plusieurs sorties : permutation des lignes.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>q</param_name>
+      <param_description>permutation des colonnes.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>r, s</param_name>
+      <param_description>limites des blocs fins : le bloc k a les lignes r(k):r(k+1)-1 et les colonnes s(k):s(k+1)-1 de A(p, q).</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>cc, rr</param_name>
+      <param_description>limites de la décomposition grossière (5 valeurs chacune) : parties sous-déterminée, carrée et surdéterminée.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>dmperm</b> trouve un couplage maximal entre lignes et colonnes de A, et permute A sous forme triangulaire supérieure par blocs A(p, q). Le nombre de colonnes associées est le rang structurel de A.</p>
+    <p>La partie carrée est découpée en ses composantes fortement connexes ; pour une matrice carrée de rang structurel plein, A(p, q) a une diagonale sans zéro.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Exemple.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[A = sparse([1 2 3 3 4 4], [2 3 1 4 4 1], 1, 4, 4);
+p = dmperm(A)
+[p, q, r, s] = dmperm(A);
+full(A(p, q))]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graph_algorithms}etree">etree</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}matchpairs">matchpairs</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}conncomp">conncomp</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item><history_version>2.1.0</history_version><history_description>Version initiale.</history_description></history_item>
+  </history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

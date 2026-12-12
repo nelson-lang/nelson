@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>plot</keyword>
+  <short_description>Plot a graph</short_description>
+  <syntax>
+    <syntax_item>plot(G)</syntax_item>
+    <syntax_item>plot(G, LineSpec)</syntax_item>
+    <syntax_item>plot(..., Name, Value)</syntax_item>
+    <syntax_item>plot(ax, ...)</syntax_item>
+    <syntax_item>h = plot(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>G</param_name>
+      <param_description>graph or digraph object.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>LineSpec</param_name>
+      <param_description>line style, marker and color, for example &apos;--or&apos;.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Name, Value</param_name>
+      <param_description>&apos;Layout&apos; and its options, &apos;XData&apos;, &apos;YData&apos;, &apos;ZData&apos; for explicit coordinates, or any GraphPlot property.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>ax</param_name>
+      <param_description>axes object.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>h</param_name>
+      <param_description>GraphPlot object.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>plot</b> draws the nodes and edges of a graph or digraph in the current axes and returns a <b>GraphPlot</b> object. Directed edges show an arrow. Nodes are labeled with their names, or their indices when they have no names; graphs with more than 100 nodes are drawn without labels and with smaller markers.</p>
+    <p>The layout methods are &apos;auto&apos; (layered for an acyclic graph, force otherwise, subspace above 100 nodes), &apos;circle&apos;, &apos;force&apos; (spring model), &apos;layered&apos; (nodes in layers, edges going down), &apos;subspace&apos; (spectral projection), and the 3-D methods &apos;force3&apos; and &apos;subspace3&apos;. Options: &apos;circle&apos; accepts Center; &apos;force&apos; and &apos;force3&apos; accept Iterations, WeightEffect (&apos;none&apos;, &apos;direct&apos;, &apos;inverse&apos;), UseGravity, XStart, YStart and ZStart; &apos;layered&apos; accepts Direction (&apos;down&apos;, &apos;up&apos;, &apos;left&apos;, &apos;right&apos;), Sources, Sinks and AssignLayers (&apos;auto&apos;, &apos;asap&apos;, &apos;alap&apos;); &apos;subspace&apos; and &apos;subspace3&apos; accept Dimension.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Example.</example_item_description>
+      <example_item_data runnable="adv-cli"><![CDATA[G = digraph([1 1 2 2 3 4], [2 3 4 5 5 6]);
+f = figure();
+h = plot(G, 'Layout', 'layered', 'NodeColor', 'r');
+labelnode(h, 1, 'root');]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graph_algorithms}layout">layout</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}layoutcoords">layoutcoords</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}highlight">highlight</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}GraphPlot_properties">GraphPlot properties</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item><history_version>2.1.0</history_version><history_description>Initial version.</history_description></history_item>
+  </history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

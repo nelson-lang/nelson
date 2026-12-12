@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>centrality</keyword>
+  <short_description>Mesurer l’importance des nœuds</short_description>
+  <syntax>
+    <syntax_item>C = centrality(G, type)</syntax_item>
+    <syntax_item>C = centrality(G, type, Name, Value)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>G</param_name>
+      <param_description>objet graph ou digraph.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>type</param_name>
+      <param_description>graph : &apos;degree&apos;, &apos;closeness&apos;, &apos;betweenness&apos;, &apos;pagerank&apos; ou &apos;eigenvector&apos; ; digraph : &apos;indegree&apos;, &apos;outdegree&apos;, &apos;incloseness&apos;, &apos;outcloseness&apos;, &apos;betweenness&apos;, &apos;pagerank&apos;, &apos;hubs&apos; ou &apos;authorities&apos;.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Name, Value</param_name>
+      <param_description>&apos;Cost&apos; (proximité, intermédiarité) : longueurs des arêtes ; &apos;Importance&apos; (autres types) : poids des arêtes, 0 retire l’arête ; &apos;FollowProbability&apos; (pagerank, 0.85) ; &apos;Tolerance&apos; (1e-4) et &apos;MaxIterations&apos; (100) des types itératifs.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>C</param_name>
+      <param_description>centralité de chaque nœud (colonne).</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>centrality</b> note les nœuds. degree compte les arêtes d’un nœud (une boucle deux fois) ; closeness vaut (A/(N-1))^2/C, avec A le nombre de nœuds atteints et C la somme de leurs distances ; betweenness compte les plus courts chemins qui passent par un nœud (divisé par deux pour un graph).</p>
+    <p>pagerank est la distribution stationnaire d’un surfeur aléatoire ; eigenvector, hubs et authorities sont calculés par composante connexe et pondérés par sa part des nœuds. Les itérations s’arrêtent quand aucun score ne varie de plus de Tolerance.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Exemple.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[G = digraph([1 1 2 2 3 3 3 4 5], [2 5 3 4 4 5 6 1 1]);
+pr = centrality(G, 'pagerank')
+hubs = centrality(G, 'hubs')
+b = centrality(graph([1 2 3], [2 3 4]), 'betweenness')]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graph_algorithms}degree">degree</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}distances">distances</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}conncomp">conncomp</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item><history_version>2.1.0</history_version><history_description>Version initiale.</history_description></history_item>
+  </history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

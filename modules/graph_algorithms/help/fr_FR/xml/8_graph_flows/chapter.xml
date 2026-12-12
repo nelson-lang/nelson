@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <module_name>graph_algorithms</module_name>
+  <chapter>Flots, centralité et couplage</chapter>
+  <chapter_description>
+    <p>Flot maximal et coupe minimale, centralité des nœuds, affectation linéaire, et structure de graphe des matrices creuses.</p>
+  </chapter_description>
+</xmldoc>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <module_name>graph_algorithms</module_name>
+  <chapter>Tracé des graphes</chapter>
+  <chapter_description>
+    <p>Tracer des graphes, calculer des dispositions et changer le style des nœuds et des arêtes.</p>
+  </chapter_description>
+</xmldoc>

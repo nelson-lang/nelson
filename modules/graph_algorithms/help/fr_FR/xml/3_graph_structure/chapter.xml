@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <module_name>graph_algorithms</module_name>
+  <chapter>Structure du graphe</chapter>
+  <chapter_description>
+    <p>Interroger les nœuds, les arêtes, les degrés et les voisins.</p>
+  </chapter_description>
+</xmldoc>

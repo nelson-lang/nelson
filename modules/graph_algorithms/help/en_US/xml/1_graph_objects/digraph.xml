@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>digraph</keyword>
+  <short_description>Graph with directed edges</short_description>
+  <syntax>
+    <syntax_item>G = digraph</syntax_item>
+    <syntax_item>G = digraph(A)</syntax_item>
+    <syntax_item>G = digraph(A, nodenames)</syntax_item>
+    <syntax_item>G = digraph(A, NodeTable)</syntax_item>
+    <syntax_item>G = digraph(s, t)</syntax_item>
+    <syntax_item>G = digraph(s, t, weights)</syntax_item>
+    <syntax_item>G = digraph(s, t, weights, nodenames)</syntax_item>
+    <syntax_item>G = digraph(s, t, weights, NodeTable)</syntax_item>
+    <syntax_item>G = digraph(s, t, weights, num)</syntax_item>
+    <syntax_item>G = digraph(s, t, EdgeTable, ...)</syntax_item>
+    <syntax_item>G = digraph(EdgeTable)</syntax_item>
+    <syntax_item>G = digraph(EdgeTable, NodeTable)</syntax_item>
+    <syntax_item>G = digraph(..., &apos;omitselfloops&apos;)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>A</param_name>
+      <param_description>square adjacency matrix: A(i, j) nonzero creates an edge from node i to node j.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>s</param_name>
+      <param_description>source nodes: node indices or node names.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>t</param_name>
+      <param_description>target nodes: node indices or node names.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>weights</param_name>
+      <param_description>edge weights: scalar or one value per edge.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>nodenames</param_name>
+      <param_description>node names: cell array of character vectors or string array, unique and nonempty.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>num</param_name>
+      <param_description>number of nodes.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>EdgeTable</param_name>
+      <param_description>table of edges: EndNodes first (without s and t), then edge variables such as Weight.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>NodeTable</param_name>
+      <param_description>table of nodes, with an optional Name variable.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>G</param_name>
+      <param_description>digraph object with the properties Edges and Nodes (tables).</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>digraph</b> creates a graph whose edges go from a source node to a target node. Edges are sorted by source node then by target node. Parallel edges and self-loops are kept.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Example.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[s = {'BOS' 'NYC' 'NYC' 'NYC' 'LAX'};
+t = {'NYC' 'LAX' 'BOS' 'DCA' 'NYC'};
+G = digraph(s, t)
+G.Edges
+successors(G, 'NYC')]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graph_algorithms}graph">graph</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}flipedge">flipedge</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}successors">successors</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item><history_version>2.1.0</history_version><history_description>Initial version.</history_description></history_item>
+  </history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

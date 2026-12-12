@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>minspantree</keyword>
+  <short_description>Minimum spanning tree of a graph</short_description>
+  <syntax>
+    <syntax_item>T = minspantree(G)</syntax_item>
+    <syntax_item>T = minspantree(G, Name, Value)</syntax_item>
+    <syntax_item>[T, pred] = minspantree(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>G</param_name>
+      <param_description>graph object.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Name, Value</param_name>
+      <param_description>&apos;Method&apos;: &apos;dense&apos; (default, Prim from the root) or &apos;sparse&apos; (Kruskal); &apos;Root&apos;: root node (default 1); &apos;Type&apos;: &apos;tree&apos; (default, component of the root) or &apos;forest&apos; (every component).</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>T</param_name>
+      <param_description>graph with the nodes of G and the edges of the tree, with their variables.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>pred</param_name>
+      <param_description>pred(k) is the node before k on the path from the root: 0 for a root, NaN outside the tree. With a forest, the other components are rooted at their smallest node.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>minspantree</b> keeps the edges of least total weight that connect the nodes, using the Weight variable when it exists (otherwise every edge weighs 1).</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Example.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[G = graph([1 1 1 2 5 3 6 4 7 8 8 8], [2 3 4 5 3 6 4 7 2 6 7 5], [100 10 10 10 10 20 10 30 50 10 70 10]);
+[T, pred] = minspantree(G);
+sum(T.Edges.Weight)
+pred]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graph_algorithms}shortestpathtree">shortestpathtree</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}conncomp">conncomp</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item><history_version>2.1.0</history_version><history_description>Initial version.</history_description></history_item>
+  </history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

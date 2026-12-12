@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>distances</keyword>
+  <short_description>Shortest path distances between nodes</short_description>
+  <syntax>
+    <syntax_item>d = distances(G)</syntax_item>
+    <syntax_item>d = distances(G, s)</syntax_item>
+    <syntax_item>d = distances(G, s, t)</syntax_item>
+    <syntax_item>d = distances(..., &apos;Method&apos;, method)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>G</param_name>
+      <param_description>graph or digraph object.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>s</param_name>
+      <param_description>source nodes, or &apos;all&apos; (default).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>t</param_name>
+      <param_description>target nodes, or &apos;all&apos; (default).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Name, Value</param_name>
+      <param_description>&apos;Method&apos;: shortest path method.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>d</param_name>
+      <param_description>matrix: d(i, j) is the distance from s(i) to t(j), Inf when there is no path.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>distances</b> computes the shortest path distances between nodes. The &apos;acyclic&apos; method is not available here.</p>
+    <p>Methods: &apos;auto&apos; (default: &apos;unweighted&apos; without Weight variable, &apos;positive&apos; with nonnegative weights, &apos;mixed&apos; for a digraph with negative weights), &apos;unweighted&apos; (breadth-first search, each edge counts 1), &apos;positive&apos; (Dijkstra, nonnegative weights), &apos;mixed&apos; (Bellman-Ford, digraph, no negative cycle) and &apos;acyclic&apos; (digraph without cycles, negative weights allowed). Undirected graphs with negative weights are not supported. Among equal shortest paths, one is returned.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Example.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[G = digraph([1 1 1 2 5 3 6 4 7 8 8 8], [2 3 4 5 3 6 4 7 2 6 7 5], [100 10 10 10 10 20 10 30 50 10 70 10]);
+d = distances(G)
+d1 = distances(G, 'Method', 'unweighted')]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graph_algorithms}shortestpath">shortestpath</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}nearest">nearest</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item><history_version>2.1.0</history_version><history_description>Initial version.</history_description></history_item>
+  </history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

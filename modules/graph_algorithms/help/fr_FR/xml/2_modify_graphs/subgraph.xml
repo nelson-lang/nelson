@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>subgraph</keyword>
+  <short_description>Sous-graphe induit par un ensemble de nœuds</short_description>
+  <syntax>
+    <syntax_item>H = subgraph(G, nodeIDs)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>G</param_name>
+      <param_description>objet graph ou digraph.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>nodeIDs</param_name>
+      <param_description>indices, noms de nœuds ou sélection logique.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>H</param_name>
+      <param_description>objet graph ou digraph.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>subgraph</b> garde les nœuds nodeIDs, dans l&apos;ordre donné, et les arêtes dont les deux extrémités sont gardées.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Exemple.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[G = graph([1 2 3 4], [2 3 4 1]);
+H = subgraph(G, [2 3 4]);
+H.Edges]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graph_algorithms}rmnode">rmnode</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}reordernodes">reordernodes</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item><history_version>2.1.0</history_version><history_description>Version initiale.</history_description></history_item>
+  </history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

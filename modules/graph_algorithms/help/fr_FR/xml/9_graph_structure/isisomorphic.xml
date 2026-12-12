@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>isisomorphic</keyword>
+  <short_description>Tester si deux graphes sont isomorphes</short_description>
+  <syntax>
+    <syntax_item>tf = isisomorphic(G1, G2)</syntax_item>
+    <syntax_item>tf = isisomorphic(G1, G2, Name, Value)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>G1, G2</param_name>
+      <param_description>deux objets graph ou deux objets digraph.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Name, Value</param_name>
+      <param_description>&apos;NodeVariables&apos; et &apos;EdgeVariables&apos;, comme pour isomorphism.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>tf</param_name>
+      <param_description>true si un isomorphisme existe.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>isisomorphic</b> renvoie true si G1 et G2 ont la même structure à une renumérotation des nœuds près ; un graph et un digraph ne sont jamais isomorphes.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Exemple.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[tf = isisomorphic(graph([1 2 3], [2 3 1]), graph([2 3 1], [1 1 2]))]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graph_algorithms}isomorphism">isomorphism</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item><history_version>2.1.0</history_version><history_description>Version initiale.</history_description></history_item>
+  </history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

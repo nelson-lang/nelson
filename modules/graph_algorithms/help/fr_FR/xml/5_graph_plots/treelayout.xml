@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>treelayout</keyword>
+  <short_description>Disposition d’un arbre</short_description>
+  <syntax>
+    <syntax_item>[x, y] = treelayout(parent)</syntax_item>
+    <syntax_item>[x, y] = treelayout(parent, post)</syntax_item>
+    <syntax_item>[x, y, h, s] = treelayout(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>parent</param_name>
+      <param_description>parent de chaque nœud, 0 pour une racine (une forêt a plusieurs racines).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>post</param_name>
+      <param_description>ordre postfixe des nœuds (par défaut : enfants et racines par ordre croissant).</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>x, y</param_name>
+      <param_description>coordonnées des nœuds dans le carré unité (vecteurs ligne).</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>h</param_name>
+      <param_description>hauteur de l’arbre.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>s</param_name>
+      <param_description>nombre de nœuds du séparateur de premier niveau : de la racine jusqu’au premier nœud qui n’a pas exactement un enfant (0 pour une forêt de plusieurs arbres).</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>treelayout</b> place les feuilles régulièrement de gauche à droite dans l’ordre postfixe, chaque autre nœud centré au-dessus de ses feuilles, et les niveaux de bas en haut selon la hauteur.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Exemple.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[[x, y, h, s] = treelayout([0 1 1 2 2])]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graph_algorithms}treeplot">treeplot</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}etree">etree</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item><history_version>2.1.0</history_version><history_description>Version initiale.</history_description></history_item>
+  </history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

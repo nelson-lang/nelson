@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>conncomp</keyword>
+  <short_description>Connected components of a graph</short_description>
+  <syntax>
+    <syntax_item>bins = conncomp(G)</syntax_item>
+    <syntax_item>bins = conncomp(G, Name, Value)</syntax_item>
+    <syntax_item>[bins, binsizes] = conncomp(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>G</param_name>
+      <param_description>graph or digraph object.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Name, Value</param_name>
+      <param_description>&apos;Type&apos;: &apos;strong&apos; (default) or &apos;weak&apos; for a digraph; &apos;OutputForm&apos;: &apos;vector&apos; (default) or &apos;cell&apos;.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>bins</param_name>
+      <param_description>component number of each node (&apos;vector&apos;), or the nodes of each component (&apos;cell&apos;, names when the nodes have names).</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>binsizes</param_name>
+      <param_description>number of nodes of each component.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>conncomp</b> finds the connected components of a graph, or the strongly (paths in both directions) or weakly (direction ignored) connected components of a digraph.</p>
+    <p>Weak components are numbered by their smallest node. Strong components are numbered so that every edge between two components goes from a smaller to a larger number.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Example.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[G = digraph([1 2 2 3 3 3 4 5 5 5 8 8], [2 3 4 1 4 5 5 3 6 7 9 10]);
+strongBins = conncomp(G)
+[weakBins, sizes] = conncomp(G, 'Type', 'weak')]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graph_algorithms}bfsearch">bfsearch</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}toposort">toposort</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item><history_version>2.1.0</history_version><history_description>Initial version.</history_description></history_item>
+  </history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

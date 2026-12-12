@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>outedges</keyword>
+  <short_description>Arêtes sortant d&apos;un nœud</short_description>
+  <syntax>
+    <syntax_item>eid = outedges(G, nodeID)</syntax_item>
+    <syntax_item>[eid, nid] = outedges(G, nodeID)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>G</param_name>
+      <param_description>objet graph ou digraph.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>nodeID</param_name>
+      <param_description>indice ou nom de nœud.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>eid</param_name>
+      <param_description>indices des arêtes, en ordre croissant.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>nid</param_name>
+      <param_description>nœud à l&apos;autre extrémité de chaque arête.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>outedges</b> renvoie les arêtes qui partent de nodeID (toutes les arêtes incidentes pour un graphe non orienté).</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Exemple.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[G = digraph([1 1 2], [2 3 3]);
+[eid, nid] = outedges(G, 1)]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graph_algorithms}inedges">inedges</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}successors">successors</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item><history_version>2.1.0</history_version><history_description>Version initiale.</history_description></history_item>
+  </history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>maxflow</keyword>
+  <short_description>Flot maximal dans un graphe</short_description>
+  <syntax>
+    <syntax_item>mf = maxflow(G, s, t)</syntax_item>
+    <syntax_item>mf = maxflow(G, s, t, algorithm)</syntax_item>
+    <syntax_item>[mf, GF] = maxflow(...)</syntax_item>
+    <syntax_item>[mf, GF, cs, ct] = maxflow(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>G</param_name>
+      <param_description>objet graph ou digraph.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>s</param_name>
+      <param_description>nœud source : indice ou nom de nœud.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>t</param_name>
+      <param_description>nœud puits : indice ou nom de nœud.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>algorithm</param_name>
+      <param_description>digraph seulement : &apos;searchtrees&apos; (par défaut), &apos;augmentpath&apos; ou &apos;pushrelabel&apos;.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>mf</param_name>
+      <param_description>valeur du flot maximal.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>GF</param_name>
+      <param_description>digraph du flot : les nœuds de G et une arête par paire de nœuds de flot non nul, sa valeur dans la variable Weight.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>cs</param_name>
+      <param_description>nœuds du côté source d’une coupe minimale (colonne, noms si s et t sont des noms).</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>ct</param_name>
+      <param_description>nœuds du côté puits de la coupe minimale.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>maxflow</b> calcule le flot maximal de s à t ; la variable Weight des arêtes donne leurs capacités (1 sans poids). Une arête non orientée porte le flot dans un sens ou dans l’autre.</p>
+    <p>Tous les algorithmes donnent la même valeur de flot. &apos;augmentpath&apos; et &apos;pushrelabel&apos; refusent un digraph avec des arêtes dans les deux sens entre deux nœuds. cs contient les nœuds accessibles depuis s dans le graphe résiduel.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Exemple.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[G = digraph([1 1 2 2 3 3 4], [2 3 3 4 4 5 5], [10 6 15 5 10 3 8]);
+[mf, GF] = maxflow(G, 1, 5, 'augmentpath')
+[mf, ~, cs, ct] = maxflow(G, 1, 5)]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graph_algorithms}minspantree">minspantree</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}shortestpath">shortestpath</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}matchpairs">matchpairs</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item><history_version>2.1.0</history_version><history_description>Version initiale.</history_description></history_item>
+  </history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

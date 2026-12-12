@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>addnode</keyword>
+  <short_description>Ajouter des nœuds à un graphe</short_description>
+  <syntax>
+    <syntax_item>H = addnode(G, nbNodes)</syntax_item>
+    <syntax_item>H = addnode(G, nodenames)</syntax_item>
+    <syntax_item>H = addnode(G, NodeTable)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>G</param_name>
+      <param_description>objet graph ou digraph.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>nbNodes</param_name>
+      <param_description>nombre de nœuds à ajouter.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>nodenames</param_name>
+      <param_description>noms des nouveaux nœuds.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>NodeTable</param_name>
+      <param_description>table des nouveaux nœuds.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>H</param_name>
+      <param_description>objet graph ou digraph.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>addnode</b> ajoute des nœuds en fin de table. Les variables des nouveaux nœuds prennent des valeurs par défaut (0, texte vide, false).</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Exemple.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[G = graph({'a'}, {'b'});
+H = addnode(G, {'c', 'd'});
+H.Nodes]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graph_algorithms}rmnode">rmnode</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}addedge">addedge</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item><history_version>2.1.0</history_version><history_description>Version initiale.</history_description></history_item>
+  </history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

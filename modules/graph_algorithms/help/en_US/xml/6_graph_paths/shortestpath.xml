@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>shortestpath</keyword>
+  <short_description>Shortest path between two nodes</short_description>
+  <syntax>
+    <syntax_item>P = shortestpath(G, s, t)</syntax_item>
+    <syntax_item>P = shortestpath(G, s, t, &apos;Method&apos;, method)</syntax_item>
+    <syntax_item>[P, d] = shortestpath(...)</syntax_item>
+    <syntax_item>[P, d, edgepath] = shortestpath(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>G</param_name>
+      <param_description>graph or digraph object.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>s</param_name>
+      <param_description>source node: node index or node name.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>t</param_name>
+      <param_description>target node: node index or node name.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Name, Value</param_name>
+      <param_description>&apos;Method&apos;: shortest path method.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>P</param_name>
+      <param_description>nodes of the path from s to t (names when s and t are names); empty when there is no path.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>d</param_name>
+      <param_description>length of the path (sum of the weights, number of edges when unweighted); Inf when there is no path.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>edgepath</param_name>
+      <param_description>edge indices of the path: with parallel edges, the lightest one.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>shortestpath</b> computes a shortest path between two nodes, using the Weight variable of the edges when it exists.</p>
+    <p>Methods: &apos;auto&apos; (default: &apos;unweighted&apos; without Weight variable, &apos;positive&apos; with nonnegative weights, &apos;mixed&apos; for a digraph with negative weights), &apos;unweighted&apos; (breadth-first search, each edge counts 1), &apos;positive&apos; (Dijkstra, nonnegative weights), &apos;mixed&apos; (Bellman-Ford, digraph, no negative cycle) and &apos;acyclic&apos; (digraph without cycles, negative weights allowed). Undirected graphs with negative weights are not supported. Among equal shortest paths, one is returned.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Example.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[G = graph([1 1 1 2 2 6 6 7 7 3 3 9 9 4 4 11 11 8], [2 3 4 5 6 7 8 5 8 9 10 5 10 11 12 10 12 12], [10 10 10 10 10 1 1 1 1 1 1 1 1 1 1 1 1 1]);
+[P, d, edgepath] = shortestpath(G, 3, 8)]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graph_algorithms}shortestpathtree">shortestpathtree</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}distances">distances</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}nearest">nearest</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item><history_version>2.1.0</history_version><history_description>Initial version.</history_description></history_item>
+  </history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

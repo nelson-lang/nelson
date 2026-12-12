@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>layoutcoords</keyword>
+  <short_description>Coordonnées d&apos;une disposition de graphe</short_description>
+  <syntax>
+    <syntax_item>nodeCoords = layoutcoords(G)</syntax_item>
+    <syntax_item>nodeCoords = layoutcoords(G, method)</syntax_item>
+    <syntax_item>nodeCoords = layoutcoords(G, method, Name, Value)</syntax_item>
+    <syntax_item>[nodeCoords, edgeCoords] = layoutcoords(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>G</param_name>
+      <param_description>objet graph ou digraph.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>method</param_name>
+      <param_description>méthode de disposition : &apos;auto&apos;, &apos;circle&apos;, &apos;force&apos;, &apos;layered&apos;, &apos;subspace&apos;, &apos;force3&apos; ou &apos;subspace3&apos;.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Name, Value</param_name>
+      <param_description>options de la méthode de disposition.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>nodeCoords</param_name>
+      <param_description>matrice N par 2 (N par 3 pour les méthodes 3-D) des coordonnées des nœuds.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>edgeCoords</param_name>
+      <param_description>tableau de cellules M par 1 : points de chaque arête, de sa source à sa cible.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>layoutcoords</b> calcule la disposition utilisée par plot sans la dessiner. Les résultats sont déterministes : un même graphe donne toujours les mêmes coordonnées.</p>
+    <p>Les méthodes de disposition sont &apos;auto&apos; (layered pour un graphe sans cycle, force sinon, subspace au-delà de 100 nœuds), &apos;circle&apos;, &apos;force&apos; (modèle de ressorts), &apos;layered&apos; (nœuds en couches, arêtes vers le bas), &apos;subspace&apos; (projection spectrale), et les méthodes 3-D &apos;force3&apos; et &apos;subspace3&apos;. Options : &apos;circle&apos; accepte Center ; &apos;force&apos; et &apos;force3&apos; acceptent Iterations, WeightEffect (&apos;none&apos;, &apos;direct&apos;, &apos;inverse&apos;), UseGravity, XStart, YStart et ZStart ; &apos;layered&apos; accepte Direction (&apos;down&apos;, &apos;up&apos;, &apos;left&apos;, &apos;right&apos;), Sources, Sinks et AssignLayers (&apos;auto&apos;, &apos;asap&apos;, &apos;alap&apos;) ; &apos;subspace&apos; et &apos;subspace3&apos; acceptent Dimension.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Exemple.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[G = digraph([1 1 2], [2 3 3]);
+[nodeCoords, edgeCoords] = layoutcoords(G, 'layered')]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graph_algorithms}layout">layout</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}plot">plot</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item><history_version>2.1.0</history_version><history_description>Version initiale.</history_description></history_item>
+  </history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

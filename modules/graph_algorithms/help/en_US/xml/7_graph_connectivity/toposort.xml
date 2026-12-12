@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>toposort</keyword>
+  <short_description>Topological order of a directed acyclic graph</short_description>
+  <syntax>
+    <syntax_item>n = toposort(G)</syntax_item>
+    <syntax_item>n = toposort(G, &apos;Order&apos;, algorithm)</syntax_item>
+    <syntax_item>[n, H] = toposort(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>G</param_name>
+      <param_description>digraph object.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>algorithm</param_name>
+      <param_description>&apos;fast&apos; (default, depth-first search) or &apos;stable&apos; (smallest node index first).</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>n</param_name>
+      <param_description>nodes in an order where every edge goes from an earlier to a later node.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>H</param_name>
+      <param_description>digraph G with its nodes reordered by n.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>toposort</b> sorts the nodes of a directed acyclic graph. With &apos;stable&apos;, a graph already in topological order keeps its order. An error is raised when the graph has a cycle.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Example.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[A = [0 1 1 0 0 0 0; 0 0 0 1 0 0 0; 0 1 0 1 0 0 1; 0 0 0 0 1 1 0; 0 0 0 0 0 0 0; 0 0 0 0 1 0 0; 0 0 0 0 1 0 0];
+G = digraph(A);
+n = toposort(G)
+n2 = toposort(G, 'Order', 'stable')]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graph_algorithms}isdag">isdag</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}conncomp">conncomp</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item><history_version>2.1.0</history_version><history_description>Initial version.</history_description></history_item>
+  </history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

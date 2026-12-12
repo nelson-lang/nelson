@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>digraph</keyword>
+  <short_description>Graphe à arêtes orientées</short_description>
+  <syntax>
+    <syntax_item>G = digraph</syntax_item>
+    <syntax_item>G = digraph(A)</syntax_item>
+    <syntax_item>G = digraph(A, nodenames)</syntax_item>
+    <syntax_item>G = digraph(A, NodeTable)</syntax_item>
+    <syntax_item>G = digraph(s, t)</syntax_item>
+    <syntax_item>G = digraph(s, t, weights)</syntax_item>
+    <syntax_item>G = digraph(s, t, weights, nodenames)</syntax_item>
+    <syntax_item>G = digraph(s, t, weights, NodeTable)</syntax_item>
+    <syntax_item>G = digraph(s, t, weights, num)</syntax_item>
+    <syntax_item>G = digraph(s, t, EdgeTable, ...)</syntax_item>
+    <syntax_item>G = digraph(EdgeTable)</syntax_item>
+    <syntax_item>G = digraph(EdgeTable, NodeTable)</syntax_item>
+    <syntax_item>G = digraph(..., &apos;omitselfloops&apos;)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>A</param_name>
+      <param_description>matrice d&apos;adjacence carrée : A(i, j) non nul crée une arête du nœud i vers le nœud j.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>s</param_name>
+      <param_description>nœuds source : indices ou noms de nœuds.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>t</param_name>
+      <param_description>nœuds cible : indices ou noms de nœuds.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>weights</param_name>
+      <param_description>poids des arêtes : scalaire ou une valeur par arête.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>nodenames</param_name>
+      <param_description>noms des nœuds : tableau de cellules de vecteurs de caractères ou tableau de chaînes, uniques et non vides.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>num</param_name>
+      <param_description>nombre de nœuds.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>EdgeTable</param_name>
+      <param_description>table des arêtes : EndNodes en premier (sans s et t), puis des variables comme Weight.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>NodeTable</param_name>
+      <param_description>table des nœuds, avec une variable Name facultative.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>G</param_name>
+      <param_description>objet digraph avec les propriétés Edges et Nodes (tables).</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>digraph</b> crée un graphe dont les arêtes vont d&apos;un nœud source vers un nœud cible. Les arêtes sont triées par nœud source puis par nœud cible. Les arêtes parallèles et les boucles sont conservées.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Exemple.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[s = {'BOS' 'NYC' 'NYC' 'NYC' 'LAX'};
+t = {'NYC' 'LAX' 'BOS' 'DCA' 'NYC'};
+G = digraph(s, t)
+G.Edges
+successors(G, 'NYC')]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graph_algorithms}graph">graph</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}flipedge">flipedge</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}successors">successors</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item><history_version>2.1.0</history_version><history_description>Version initiale.</history_description></history_item>
+  </history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>

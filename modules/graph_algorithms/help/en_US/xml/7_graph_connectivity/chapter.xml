@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <module_name>graph_algorithms</module_name>
+  <chapter>Connectivity and trees</chapter>
+  <chapter_description>
+    <p>Components, cycles, topological order, transitive closure and reduction, minimum spanning trees.</p>
+  </chapter_description>
+</xmldoc>

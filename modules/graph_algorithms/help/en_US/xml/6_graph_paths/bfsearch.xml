@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>bfsearch</keyword>
+  <short_description>Breadth-first graph search</short_description>
+  <syntax>
+    <syntax_item>v = bfsearch(G, s)</syntax_item>
+    <syntax_item>T = bfsearch(G, s, events)</syntax_item>
+    <syntax_item>[T, E] = bfsearch(G, s, events)</syntax_item>
+    <syntax_item>[...] = bfsearch(..., &apos;Restart&apos;, tf)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>G</param_name>
+      <param_description>graph or digraph object.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>s</param_name>
+      <param_description>start node: node index or node name.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>events</param_name>
+      <param_description>event name, cell array or string array of event names, or &apos;allevents&apos;.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>tf</param_name>
+      <param_description>&apos;Restart&apos; option: true to visit every node.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>v</param_name>
+      <param_description>nodes in discovery order (names when s is a name).</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>T</param_name>
+      <param_description>nodes (node event), end nodes (edge event) or a table with the variables Event, Node, Edge and EdgeIndex (several events).</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>E</param_name>
+      <param_description>edge indices of the recorded edge events.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>bfsearch</b> visits the nodes reachable from s, nearest first, and records the requested events in the order they occur.</p>
+    <p>Events: &apos;startnode&apos; (a search starts at the node), &apos;discovernode&apos; (first visit of a node), &apos;finishnode&apos; (all the edges of the node were examined), &apos;edgetonew&apos; (the edge leads to a new node), &apos;edgetodiscovered&apos; (to a node discovered but not finished), &apos;edgetofinished&apos; (to a finished node), and &apos;allevents&apos;. Neighbors are visited in increasing node index; an undirected edge is examined once. With &apos;Restart&apos;, true, the search goes on from the smallest undiscovered node until every node is discovered.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Example.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[G = digraph([1 1 1 2 3 3 3 4 6], [2 4 5 5 6 7 4 1 4]);
+v = bfsearch(G, 1)
+T = bfsearch(G, 1, 'allevents')]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${graph_algorithms}dfsearch">dfsearch</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}shortestpath">shortestpath</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}conncomp">conncomp</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item><history_version>2.1.0</history_version><history_description>Initial version.</history_description></history_item>
+  </history>
+  <authors><author_item>Allan CORNET</author_item></authors>
+</xmldoc>
