@@ -12,7 +12,7 @@ function varargout = bubblecloud(varargin)
   nargoutchk(0, 1);
   args = convertStringToCharArgs(varargin);
   [chartParent, args] = parseCloudParent(args);
-  [sizes, labels, groups, groupLevels, source, args] = parseBubbleCloudData(args);
+  [sizes, labelData, groupData, groupLevels, source, args] = parseBubbleCloudData(args);
   [opts, chartOptions] = parseBubbleCloudOptions(args);
   if isempty(opts.LegendTitle) && ~isempty(source.GroupVariable)
     opts.LegendTitle = source.GroupVariable;
@@ -22,24 +22,34 @@ function varargout = bubblecloud(varargin)
   if grouped && ~any(strcmpi(chartOptions(1:2:end), 'LegendVisible'))
     chartOptions = [chartOptions, {'LegendVisible', 'on'}];
   end
-  chartParent = cloudParent(chartParent);
-  h = __bubblecloud__('Parent', chartParent, 'SizeData', sizes(:).', ...
-    'LabelData', labels(:).', 'GroupData', groups(:).', ...
+  % without a parent, the cloud takes the place of the current axes
+  placeArgs = {};
+  if ~isempty(chartParent)
+    placeArgs = {'Parent', cloudParent(chartParent)};
+  end
+  [placeArgs, replaced, placement] = standaloneChartPlace(placeArgs, 'a bubblecloud');
+  h = nelson.graphics.internal.bubblecloud(placeArgs{:}, 'SizeData', sizes(:).', ...
+    'LabelData', labelData, 'GroupData', groupData, ...
     'Title', opts.Title, 'LegendTitle', opts.LegendTitle, ...
     'FaceColor', opts.FaceColor, 'EdgeColor', opts.EdgeColor, ...
     'SourceTable', source.Table, 'SizeVariable', source.SizeVariable, ...
     'LabelVariable', source.LabelVariable, 'GroupVariable', source.GroupVariable, ...
     chartOptions{:});
-  ax = axes('Parent', chartParent);
+  if ~isempty(replaced)
+    delete(replaced);
+  end
+  if ~isempty(placement)
+    set(h, placement{:});
+  end
+  % the axes that draws the cloud belongs to the cloud only
+  fig = ancestor(h, 'figure');
+  ax = axes('Parent', fig);
   ax.UserData = struct('GroupLevels', {groupLevels});
   title(ax, opts.Title);
   bubblecloudDraw(h, ax);
   set(h, 'Children', ax);
-  removeBubbleCloudAxesFromFigure(chartParent, ax);
-  try
-    chartParent.CurrentAxes = h;
-  catch
-  end
+  removeBubbleCloudAxesFromFigure(fig, ax);
+  fig.CurrentAxes = h;
   if nargout == 1
     varargout{1} = h;
   end
@@ -72,18 +82,22 @@ function parent = cloudParent(parent)
     parent = gcf();
   elseif isgraphics(parent, 'axes')
     error('Nelson:bubblecloud:bubbleCloudCannotBeA', 'BubbleCloud cannot be a child of Axes.');
-  elseif isgraphics(parent, 'figure')
+  elseif isgraphics(parent, 'figure') || isgraphics(parent, 'uipanel') || isgraphics(parent, 'uitab') ...
+      || isgraphics(parent, 'uibuttongroup') || isgraphics(parent, 'tiledlayout')
     return
   else
     error('Nelson:bubblecloud:invalidParent', 'Invalid parent.');
   end
 end
 %=============================================================================
-function [sizes, labels, groups, groupLevels, source, args] = parseBubbleCloudData(args)
-  labels = {};
+function [sizes, labelData, groupData, groupLevels, source, args] = parseBubbleCloudData(args)
+  % labelData and groupData keep the values given, as rows: no label and no
+  % group when none is given
+  labelData = strings(1, 0);
+  groupData = zeros(1, 0);
   groups = {};
   groupLevels = {};
-  source = struct('Table', [], 'SizeVariable', [], 'LabelVariable', [], 'GroupVariable', []);
+  source = struct('Table', [], 'SizeVariable', '', 'LabelVariable', '', 'GroupVariable', '');
   if isempty(args)
     error('Nelson:bubblecloud:bubbleSizeDataExpected', 'Bubble size data expected.');
   end
@@ -98,7 +112,8 @@ function [sizes, labels, groups, groupLevels, source, args] = parseBubbleCloudDa
       source.LabelVariable = args{1};
       [labelValues, labelName] = graphicsTableVariable(tbl, args{1});
       source.LabelVariable = labelName;
-      labels = graphicsLabelsFromValue(labelValues, numel(sizes));
+      graphicsLabelsFromValue(labelValues, numel(sizes));
+      labelData = reshape(labelValues, 1, []);
       args = args(2:end);
     end
     if ~isempty(args) && ~isBubbleCloudPropertyName(args{1})
@@ -107,6 +122,7 @@ function [sizes, labels, groups, groupLevels, source, args] = parseBubbleCloudDa
       source.GroupVariable = groupName;
       groups = graphicsLabelsFromValue(groupValues, numel(sizes));
       groupLevels = groupLevelsFromValue(groupValues, groups);
+      groupData = reshape(groupValues, 1, []);
       args = args(2:end);
     end
   elseif istable(args{1}) || istimetable(args{1})
@@ -115,17 +131,16 @@ function [sizes, labels, groups, groupLevels, source, args] = parseBubbleCloudDa
     sizes = args{1};
     args = args(2:end);
     if ~isempty(args) && ~isBubbleCloudPropertyName(args{1})
-      labels = graphicsLabelsFromValue(args{1}, numel(sizes));
+      graphicsLabelsFromValue(args{1}, numel(sizes));
+      labelData = reshape(args{1}, 1, []);
       args = args(2:end);
     end
     if ~isempty(args) && ~isBubbleCloudPropertyName(args{1})
       groups = graphicsLabelsFromValue(args{1}, numel(sizes));
       groupLevels = groupLevelsFromValue(args{1}, groups);
+      groupData = reshape(args{1}, 1, []);
       args = args(2:end);
     end
-  end
-  if isempty(labels)
-    labels = defaultLabels(numel(sizes));
   end
   if isempty(groups)
     groups = repmat({''}, numel(sizes), 1);
@@ -209,13 +224,6 @@ function tf = isBubbleCloudPropertyName(value)
     'OuterPosition', 'Units', 'SourceTable', 'SizeVariable', 'LabelVariable', 'GroupVariable', ...
     'FontColor', 'FontName', 'FontSize', 'ColorOrder', 'FaceAlpha', 'LegendVisible', ...
     'MaxDisplayBubbles', 'PositionConstraint'}));
-end
-%=============================================================================
-function labels = defaultLabels(n)
-  labels = cell(n, 1);
-  for k = 1:n
-    labels{k} = num2str(k);
-  end
 end
 %=============================================================================
 function levels = uniqueStable(values)
