@@ -21,6 +21,7 @@
 #include "webview/win32_wv2.hpp"
 #elif __linux__
 #include <dlfcn.h>
+#include <locale.h> // NELSON PATCH: LC_NUMERIC restored after gtk_init()
 #else
 // ...
 #endif
@@ -16929,6 +16930,9 @@ _webui_gtk_init_task(void* arg)
         return;
     }
     gtk_init(NULL, NULL);
+    // NELSON PATCH: gtk_init() applies the user locale to the whole process; the
+    // engine reads and writes numbers with a '.' decimal point, so LC_NUMERIC goes back to C.
+    setlocale(LC_NUMERIC, "C");
     _webui_gtk_initialized = true;
 }
 
