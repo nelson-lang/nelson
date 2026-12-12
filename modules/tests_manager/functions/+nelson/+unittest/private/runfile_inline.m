@@ -36,14 +36,14 @@ function struct_res = runfile_inline(filename, mpiMode)
       struct_res.msg = '';
     else
       ex = lasterror();
-      if strcmp(ex.identifier, 'Nelson:tests_manager:testsuite_skipped')
+      if runfile_isSkipError(ex)
         struct_res = runfile_testSkipped(ex.message);
       else
         struct_res = runfile_testFailed(ex.message);
       end
     end
   catch ex
-    if strcmp(ex.identifier, 'Nelson:tests_manager:testsuite_skipped')
+    if runfile_isSkipError(ex)
       struct_res = runfile_testSkipped(ex.message);
     else
       struct_res = runfile_testFailed(ex.message);
