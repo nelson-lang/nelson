@@ -26,8 +26,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `imtile`, `divergence` and `clipboard`.
 - `openfig` opens `.fig` files stored as MAT-files (level 5) by other programs: figures, axes, lines, surfaces, patches, texts, images, bars and legends.
 
+#### Graphs and networks
+
+- New `graph_algorithms` module: `graph` and `digraph` objects with `Nodes` and `Edges` tables, editing (`addnode`, `addedge`, `rmnode`, `rmedge`, `reordernodes`, `subgraph`, `simplify`), structure (`degree`, `neighbors`, `predecessors`, `successors`, `inedges`, `outedges`, `findnode`, `findedge`, `edgecount`, `ismultigraph`), matrices (`adjacency`, `incidence`, `laplacian`), searches (`bfsearch`, `dfsearch`), paths (`shortestpath`, `shortestpathtree`, `distances`, `nearest`, `allpaths`), cycles (`hascycles`, `allcycles`, `cyclebasis`), connectivity (`conncomp`, `biconncomp`, `bctree`, `condensation`, `toposort`, `isdag`, `transclosure`, `transreduction`), `minspantree`, `maxflow`, `centrality`, `isomorphism` and `isisomorphic`.
+- `plot` of a graph returns a `GraphPlot` object with the `auto`, `circle`, `force`, `force3`, `layered`, `subspace` and `subspace3` layouts, `layout`, `layoutcoords`, `highlight`, `labelnode` and `labeledge`.
+- `gplot`, `treeplot`, `treelayout`, `etree`, `dmperm` and `matchpairs`.
+- `WITH_GRAPH_ALGORITHMS_MODULE` and `NELSON_PORTABLE_WITH_GRAPH_ALGORITHMS` build options; the graph core library is built in every case.
+
 ### Changed
 
+- `nmm` loads installed packages after the packages they depend on, and `nmm graph` returns the dependency `digraph` when the `graph_algorithms` module is there.
+- `categorical` names each distinct numeric value once: building a categorical array from a large numeric array is much faster.
+- NFlow orders blocks, finds algebraic loops and groups mechanical islands with the shared graph core.
 - The desktop, figures, editor and dialogs run in a webview window: Qt is no longer used.
 - Internal built-ins and helper functions formerly named `__name__` are now in `nelson.<module>.internal` packages, for example `nelson.graphics.internal.quiver.
 - Code run by `eval`, `evalin` and callbacks compiles about 10 times faster when it calls package functions such as `nelson.math.internal.flip`: their namespace is no longer looked up on disk.
@@ -52,6 +62,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - `duration + datetime` returns a `datetime`, like `datetime + duration`.
+- `ismember` with a cell array of character vectors or a string array returns `TF` and `LOC` of the size of `A`, not as a row.
+- A `uigridlayout` placed in a cell of another `uigridlayout` fills that cell.
 - Exploded `piechart` wedges and the color squares of its legend were drawn mirrored vertically.
 - `bubblecloud` with `EdgeColor` `'flat'` draws each edge in the color of its group, whatever `FaceColor` is.
 
