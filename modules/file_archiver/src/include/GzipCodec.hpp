@@ -48,6 +48,8 @@ class NLSFILE_ARCHIVER_IMPEXP Decoder : public ArchiveStreams::StreamDecoder
 {
 public:
     Decoder(Input input, uint64_t maxSize);
+    // zlibWrapper reads one zlib stream (RFC 1950) instead of gzip members.
+    Decoder(Input input, uint64_t maxSize, bool zlibWrapper);
     ~Decoder() override;
     Decoder(const Decoder&) = delete;
     Decoder&

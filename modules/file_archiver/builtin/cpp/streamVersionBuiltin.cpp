@@ -16,7 +16,7 @@
 using namespace Nelson;
 using namespace Nelson::FileArchiverGateway;
 //=============================================================================
-// v = __stream_version__(codec): library version, empty when the codec is not built.
+// v = nelson.io.internal.streamVersion(codec): library version, empty when the codec is not built.
 ArrayOfVector
 Nelson::FileArchiverGateway::streamVersionBuiltin(int nLhs, const ArrayOfVector& argIn)
 {
@@ -24,7 +24,7 @@ Nelson::FileArchiverGateway::streamVersionBuiltin(int nLhs, const ArrayOfVector&
     nargoutcheck(nLhs, 0, 1);
     ArrayOfVector retval;
     retval << ArrayOf::stringArray(
-        streamCodec(argIn[0]) == StreamCodec::Gzip ? GzipCodec::version() : ZstdCodec::version());
+        streamCodec(argIn[0]) != StreamCodec::Zstd ? GzipCodec::version() : ZstdCodec::version());
     return retval;
 }
 //=============================================================================
