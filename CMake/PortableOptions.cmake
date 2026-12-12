@@ -128,6 +128,10 @@ option(NELSON_PORTABLE_WITH_SIGNAL_PROCESSING
   "Include signal-processing functions in the portable Nelson runtime"
   ${_nelson_portable_with_signal_processing_default}
 )
+option(NELSON_PORTABLE_WITH_GRAPH_ALGORITHMS
+  "Include graph and network algorithms in the portable Nelson runtime"
+  ON
+)
 option(NELSON_PORTABLE_WITH_GEOMETRY
   "Include geometry functions in the portable Nelson runtime"
   OFF

@@ -45,6 +45,7 @@ modules_list = {
 {'ode_solvers', true};
 {'polynomial_functions', true};
 {'geometry', true};
+{'graph_algorithms', true};
 {'control_system', true};
 {'slicot', true};
 {'signal_processing', true};

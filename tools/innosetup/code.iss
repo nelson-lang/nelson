@@ -176,6 +176,7 @@ begin
     ModulesList.Add(ExpandConstant('{#COMPONENT_PARQUET}'));
     ModulesList.Add(ExpandConstant('{#COMPONENT_IMAGE_PROCESSING}'));
     ModulesList.Add(ExpandConstant('{#COMPONENT_GEOMETRY}'));
+    ModulesList.Add(ExpandConstant('{#COMPONENT_GRAPH_ALGORITHMS}'));
     ModulesList.Add(ExpandConstant('{#COMPONENT_PYTHON_ENGINE}'));
 #ifdef WITH_JULIA_ENGINE
     ModulesList.Add(ExpandConstant('{#COMPONENT_JULIA_ENGINE}'));

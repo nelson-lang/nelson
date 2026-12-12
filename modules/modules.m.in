@@ -45,6 +45,7 @@ modules_list = {
 {'ode_solvers', @WITH_ODE_SOLVERS_MODULE@};
 {'polynomial_functions', @WITH_POLYNOMIAL_FUNCTIONS_MODULE@};
 {'geometry', @WITH_GEOMETRY_MODULE@};
+{'graph_algorithms', @WITH_GRAPH_ALGORITHMS_MODULE@};
 {'control_system', @WITH_CONTROL_SYSTEM_MODULE@};
 {'slicot', @WITH_SLICOT_MODULE@};
 {'signal_processing', @WITH_SIGNAL_PROCESSING_MODULE@};

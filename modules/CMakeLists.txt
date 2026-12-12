@@ -96,6 +96,7 @@ set(_optional_modules_upper
   RANDOM
   OPTIMIZATION
   GEOMETRY
+  GRAPH_ALGORITHMS
   PYTHON_ENGINE
   PARQUET
   SPREADSHEET
@@ -255,6 +256,12 @@ if(NELSON_PORTABLE_BUILD)
     )
   endif()
 
+  if(NELSON_PORTABLE_WITH_GRAPH_ALGORITHMS)
+    list(APPEND _all_modules
+      graph_algorithms
+    )
+  endif()
+
   if(NELSON_PORTABLE_WITH_HDF5)
     list(APPEND _all_modules
       hdf5
@@ -379,6 +386,13 @@ message(STATUS "Selected Nelson modules: ${_all_modules}")
 foreach(_mod IN LISTS _all_modules)
   add_subdirectory(${_mod})
 endforeach()
+# The graph core (nlsGraph_algorithms) is always built, even without the
+# graph_algorithms user module: other modules may depend on it.
+if(NOT "graph_algorithms" IN_LIST _all_modules)
+  set(NELSON_GRAPH_ALGORITHMS_CORE_ONLY ON)
+  add_subdirectory(graph_algorithms)
+  unset(NELSON_GRAPH_ALGORITHMS_CORE_ONLY)
+endif()
 # ==============================================================================
 include(GNUInstallDirs)
 install(
