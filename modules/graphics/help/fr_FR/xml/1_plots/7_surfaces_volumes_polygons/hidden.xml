@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>hidden</keyword>
+  <short_description>Masque ou montre les lignes d&apos;un maillage derriere sa surface.</short_description>
+  <syntax>
+    <syntax_item>hidden(state)</syntax_item>
+    <syntax_item>hidden(ax, state)</syntax_item>
+    <syntax_item>hidden</syntax_item>
+    <syntax_item>hidden(ax)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>state</param_name>
+      <param_description>&apos;on&apos; masque les lignes derriere le maillage ; &apos;off&apos; les montre.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>ax</param_name>
+      <param_description>axes. Par defaut : l&apos;axes courant.</param_description>
+    </param_input_item>
+  </param_input>
+  <description>
+    <p><b>hidden</b> agit sur les surfaces d&apos;un axes tracees en maillage, dont les faces sont blanches ou 'none' : 'on' peint les faces en blanc pour masquer ce qui est derriere, 'off' les laisse vides. Sans etat, il bascule.</p>
+    <p>Les surfaces a faces colorees ne sont pas modifiees.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+mesh(peaks(25));
+hidden off
+]]></example_item_data>
+      <example_item_img src="../../../../images/hidden_1.svg" align="middle" generate="true" />
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}1_plots/7_surfaces_volumes_polygons/mesh">mesh</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}1_plots/7_surfaces_volumes_polygons/surf">surf</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>closereq</keyword>
+  <short_description>Fonction de demande de fermeture par defaut d&apos;une figure.</short_description>
+  <syntax>
+    <syntax_item>closereq()</syntax_item>
+  </syntax>
+  <description>
+    <p><b>closereq</b> supprime la figure en cours de fermeture : celle dont la fonction de rappel s&apos;execute, ou sinon la figure courante, meme quand sa poignee est cachee. C&apos;est la valeur par defaut de la propriete CloseRequestFcn d&apos;une figure.</p>
+    <p>Une CloseRequestFcn qui demande avant de fermer peut appeler <b>closereq</b> pour fermer la figure.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure('Visible', 'off');
+f.CloseRequestFcn = @(src, evt) closereq();
+close(f);
+isgraphics(f)
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/1_object_management/close">close</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/1_object_management/figure">figure</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/1_object_management/gcbf">gcbf</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

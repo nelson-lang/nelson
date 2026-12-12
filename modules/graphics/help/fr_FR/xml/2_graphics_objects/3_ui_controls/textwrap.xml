@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>textwrap</keyword>
+  <short_description>Coupe un texte pour un controle d&apos;interface.</short_description>
+  <syntax>
+    <syntax_item>outstring = textwrap(h, instring)</syntax_item>
+    <syntax_item>outstring = textwrap(instring, columns)</syntax_item>
+    <syntax_item>outstring = textwrap(h, instring, columns)</syntax_item>
+    <syntax_item>[outstring, position] = textwrap(h, ...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>h</param_name>
+      <param_description>uicontrol dont la largeur et la police donnent la coupe.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>instring</param_name>
+      <param_description>tableau de cellules de vecteurs de caracteres ou tableau de chaines : chaque element est un paragraphe ; un retour a la ligne en commence un nouveau.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>columns</param_name>
+      <param_description>nombre de caracteres par ligne.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>outstring</param_name>
+      <param_description>tableau de cellules colonne des lignes.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>position</param_name>
+      <param_description>position du controle dans ses unites, avec la largeur utilisee pour la coupe et la hauteur des lignes.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>Avec <b>columns</b>, une ligne se termine apres le dernier espace qui y tient et garde cet espace ; un mot plus long qu&apos;une ligne est coupe. La ligne suivante commence au mot suivant.</p>
+    <p>Avec un controle et sans <b>columns</b>, les mots sont ajoutes a une ligne tant qu&apos;elle tient dans la largeur du controle, moins une petite marge interieure, mesuree avec la police du controle ; les lignes n&apos;ont pas d&apos;espace final.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure('Position', [100 100 300 200]);
+u = uicontrol(f, 'Style', 'text', 'Position', [20 40 120 120], 'HorizontalAlignment', 'left');
+s = {'Wrapped text fills the control line after line, as wide as it allows.'};
+[lines, position] = textwrap(u, s);
+set(u, 'String', lines, 'Position', position);
+]]></example_item_data>
+      <example_item_img src="../../../../images/textwrap_1.svg" align="middle" generate="true" />
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[lines = textwrap({'The quick brown fox jumps over the lazy dog'}, 12)
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/3_ui_controls/uicontrol">uicontrol</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

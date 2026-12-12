@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>guidata</keyword>
+  <short_description>Range ou relit les donnees d&apos;une interface.</short_description>
+  <syntax>
+    <syntax_item>guidata(obj, data)</syntax_item>
+    <syntax_item>data = guidata(obj)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>obj</param_name>
+      <param_description>une figure ou n'importe quel objet d'une figure.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>data</param_name>
+      <param_description>une valeur quelconque.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>data</param_name>
+      <param_description>la valeur rangee, ou [] si rien n'a ete range.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>guidata</b> garde une valeur par figure : appele avec n'importe quel objet d'une figure, il range la valeur sur cette figure ou la renvoie, si bien que les callbacks des controles d'une fenetre partagent leurs donnees.</p>
+    <p>La valeur est gardee dans les donnees d'application de la figure, sous le nom UsedByGUIData_m.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure('Visible', 'off');
+b = uicontrol(f, 'Style', 'pushbutton', 'String', 'Count');
+guidata(b, struct('count', 0));
+data = guidata(f);
+data.count = data.count + 1;
+guidata(f, data);
+guidata(b)
+close(f);
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/1_object_management/getappdata">getappdata</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/1_object_management/setappdata">setappdata</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/1_object_management/guihandles">guihandles</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>
