@@ -84,6 +84,12 @@
     <ClInclude Include="..\include\NelsonCrc32.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\NelsonCryptoHash.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\NelsonEd25519.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\cpp\ComputeNelsonRootPath.cpp">
@@ -153,6 +159,18 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\cpp\NelsonCrc32.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\cpp\NelsonCryptoHash.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\cpp\NelsonEd25519.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="monocypher\monocypher.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="monocypher\monocypher-ed25519.c">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

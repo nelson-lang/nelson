@@ -245,7 +245,6 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\include\deleteBuiltin.hpp" />
-    <ClInclude Include="..\include\generic_eq_handleBuiltin.hpp" />
     <ClInclude Include="..\include\getBuiltin.hpp" />
     <ClInclude Include="..\include\cancelBuiltin.hpp" />
     <ClInclude Include="..\include\classdefHandleBuiltin.hpp" />

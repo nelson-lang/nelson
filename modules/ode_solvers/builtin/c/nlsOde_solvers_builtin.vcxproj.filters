@@ -91,5 +91,8 @@
     <ClInclude Include="..\include\odeSundialsSparse.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\odeSundialsCallbacks.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>

@@ -236,7 +236,6 @@
     <ClInclude Include="..\include\htmltopdfBuiltin.hpp" />
     <ClInclude Include="..\include\nlsHelp_tools_builtin_exports.h" />
     <ClInclude Include="..\include\markdownBuiltin.hpp" />
-    <ClInclude Include="..\include\xmldoccheckerBuiltin.hpp" />
     <ClInclude Include="..\include\xmldocbuildBuiltin.hpp" />
     <ClInclude Include="..\include\xmldocmergesummaryBuiltin.hpp" />
     <ClInclude Include="..\include\xmldocgenerateimagesBuiltin.hpp" />

@@ -164,9 +164,6 @@
     <ClInclude Include="..\include\slicot_sb10jdBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\SLICOTWrapperBuiltin.hpp">
-      <Filter>Header Files</Filter>
-    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\loader.m" />

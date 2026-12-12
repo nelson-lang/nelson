@@ -220,7 +220,6 @@
     <ClInclude Include="..\include\Assert_IsFalse.hpp" />
     <ClInclude Include="..\include\Assert_IsTrue.hpp" />
     <ClInclude Include="..\include\Assert_CheckError.hpp" />
-    <ClInclude Include="..\include\Assert_ErrorIds.hpp" />
     <ClInclude Include="..\include\nlsAssert_functions_exports.h" />
   </ItemGroup>
   <ItemGroup>

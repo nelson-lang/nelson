@@ -65,9 +65,6 @@
     <ClInclude Include="..\include\headcommentsBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\xmldoccheckerBuiltin.hpp">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="..\include\htmltopdfBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>

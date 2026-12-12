@@ -216,6 +216,7 @@
     <ClInclude Include="..\include\editorBuiltin.hpp" />
     <ClInclude Include="..\include\editorHookBuiltin.hpp" />
     <ClInclude Include="..\include\nlsText_editor_builtin_exports.h" />
+    <ClInclude Include="..\include\TextEditor.hpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\etc\finish.m" />

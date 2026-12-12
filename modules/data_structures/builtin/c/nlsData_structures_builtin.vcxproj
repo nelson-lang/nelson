@@ -240,7 +240,6 @@
     <ClInclude Include="..\include\cell2matBuiltin.hpp" />
     <ClInclude Include="..\include\cellfunBuiltin.hpp" />
     <ClInclude Include="..\include\FunctionHandleCallback.hpp" />
-    <ClInclude Include="..\include\cell_vertcat_cellBuiltin.hpp" />
     <ClInclude Include="..\include\fieldnamesBuiltin.hpp" />
     <ClInclude Include="..\include\getfieldBuiltin.hpp" />
     <ClInclude Include="..\include\iscellstrBuiltin.hpp" />
