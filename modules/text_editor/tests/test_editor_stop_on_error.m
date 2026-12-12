@@ -11,11 +11,11 @@
 % <--ENGLISH IMPOSED-->
 %=============================================================================
 % dbstop if caught error seen from the editor: raising line shown, dbcont resumes in the catch.
-% The editor-driven checks need the headless __editor__ hook; the desktop
+% The editor-driven checks need the headless nelson.gui.internal.editor hook; the desktop
 % serves the editor through Monaco and provides no such hook, so skip then.
 editorHookAvailable = true;
 try
-  __editor__('close');
+  nelson.gui.internal.editor('close');
 catch editorHookProbe
   editorHookAvailable = ~strcmp(editorHookProbe.identifier, 'Nelson:editor:hookUnavailable');
 end
@@ -31,15 +31,17 @@ filewrite(fixture, ['function r = editor_err_fun(x)', LF, ...
   'end', LF]);
 addpath(fixtureDirectory);
 pathCleanup = onCleanup(@() rmpath(fixtureDirectory)); %#ok<NLS0004>
-editorCleanup = onCleanup(@() __editor__('close')); %#ok<NLS0004>
+editorCleanup = onCleanup(@() nelson.gui.internal.editor('close')); %#ok<NLS0004>
 global editor_test_log
 editor_test_log = {};
 dbclear all
-__editor__('open', fixture);
+nelson.gui.internal.editor('open', fixture);
 dbstop if caught error
-__editor__('queueCommand', 'global editor_test_log; editor_test_log{end+1} = __editor__(''debugState'');');
-__editor__('queueCommand', 'global editor_test_log; editor_test_log{end+1} = __editor__(''hover'', 2, 3);');
-__editor__('queueCommand', '__editor__(''command'', ''continue'');');
+nelson.gui.internal.editor('queueCommand', ...
+  'global editor_test_log; editor_test_log{end+1} = nelson.gui.internal.editor(''debugState'');');
+nelson.gui.internal.editor('queueCommand', ...
+  'global editor_test_log; editor_test_log{end+1} = nelson.gui.internal.editor(''hover'', 2, 3);');
+nelson.gui.internal.editor('queueCommand', 'nelson.gui.internal.editor(''command'', ''continue'');');
 caught = '';
 try
   editor_err_fun(1);

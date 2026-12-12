@@ -48,7 +48,7 @@ d.duration = 1.0;
 d.solver = 'ode4';
 d.variables = struct();
 %=============================================================================
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done');
 ysim = evalin('base', 'nfzc_y');
 % Exact trajectory max(0, t - 0.35) at the samples (the simulator localizes
@@ -78,9 +78,9 @@ rmfile(f);
 %=============================================================================
 % Compiled numeric equivalence vs the simulator (both targets, ode4): the
 % generated trajectory must track the localized flip, not the straddled RK4.
-if __nflow_codegen_toolchain__('C')
+if nelson.nflow.internal.codegenToolchain('C')
   nflow_codegen_check_numeric(d, 'nfzc_num', 'C', {'y'}, {'nfzc_y'}, 5e-6, 1e-9);
-  if __nflow_codegen_toolchain__('rust')
+  if nelson.nflow.internal.codegenToolchain('rust')
     nflow_codegen_check_numeric(d, 'nfzc_num', 'rust', {'y'}, {'nfzc_y'}, 5e-6, 1e-9);
   end
 end

@@ -14,10 +14,10 @@ a2 = subplot(2, 2, 2); plot3([0 1 2], [0 1 0], [0 1 2]); title('Helix');
 a3 = subplot(2, 2, 3); h = surf(peaks(25)); title('Surface');
 a4 = subplot(2, 2, 4); plot(5:-1:1); title('Oscillation');
 drawnow();
-filled = __web_display_list__(f);
+filled = nelson.graphics.internal.webDisplayList(f);
 h.FaceColor = 'none';
 drawnow();
-wireframe = __web_display_list__(f);
+wireframe = nelson.graphics.internal.webDisplayList(f);
 % However many strokes it holds, a frame is never flattened to a picture.
 asserts.isfalse(contains(wireframe, 'data:image/png;base64,'));
 asserts.isequal(numel(strfind(wireframe, '"kind":"text"')), ...

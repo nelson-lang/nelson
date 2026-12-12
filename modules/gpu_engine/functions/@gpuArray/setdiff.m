@@ -11,7 +11,7 @@ function varargout = setdiff(varargin)
   % sorted values of the first set missing from the second, on the device; other forms run on the host
   ok = false;
   if nargin == 2 && nargout <= 1
-    [ok, a, b] = __gpuArray_set_operands__(varargin{1}, varargin{2}, false);
+    [ok, a, b] = nelson.gpu.internal.setOperands(varargin{1}, varargin{2}, false);
   end
   if ok
     u = unique(a(:));
@@ -22,6 +22,6 @@ function varargout = setdiff(varargin)
     varargout{1} = c;
     return
   end
-  [varargout{1:max(1, nargout)}] = __gpuArray_host__('setdiff', varargin{:});
+  [varargout{1:max(1, nargout)}] = nelson.gpu.internal.host('setdiff', varargin{:});
 end
 %=============================================================================

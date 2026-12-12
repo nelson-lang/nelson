@@ -48,14 +48,14 @@ function test_uitree_checked_nodes()
   %---------------------------------------------------------------------------
   % the user unchecks a child: its parent is unchecked too
   t.CheckedNodesChangedFcn = @(src, evt) log_check(evt);
-  assert_istrue(__uicomponent_event__(t, 'uncheck', a));
+  assert_istrue(nelson.graphics.internal.uicomponentEvent(t, 'uncheck', a));
   assert_isequal(node_texts(t.CheckedNodes), {'B'});
   % checking the last unchecked child checks the parent
-  assert_istrue(__uicomponent_event__(t, 'check', a));
+  assert_istrue(nelson.graphics.internal.uicomponentEvent(t, 'check', a));
   assert_isequal(node_texts(t.CheckedNodes), {'B', 'A', 'P'});
   % no change, no callback
-  assert_isfalse(__uicomponent_event__(t, 'check', a));
-  assert_istrue(__uicomponent_event__(t, 'check', q));
+  assert_isfalse(nelson.graphics.internal.uicomponentEvent(t, 'check', a));
+  assert_istrue(nelson.graphics.internal.uicomponentEvent(t, 'check', q));
   for k = 1:8
     drawnow();
   end

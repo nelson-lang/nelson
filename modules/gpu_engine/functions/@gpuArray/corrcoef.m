@@ -38,7 +38,7 @@ function varargout = corrcoef(varargin)
     end
   end
   if ~done
-    [varargout{1:max(1, nargout)}] = __gpuArray_host__('corrcoef', varargin{:});
+    [varargout{1:max(1, nargout)}] = nelson.gpu.internal.host('corrcoef', varargin{:});
   end
 end
 %=============================================================================

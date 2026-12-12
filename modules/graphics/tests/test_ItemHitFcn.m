@@ -11,7 +11,7 @@
 %=============================================================================
 % ItemHitFcn fires when the user clicks a legend entry, with that entry's
 % plotted object as evt.Peer and the clicked Region ('icon' or 'label'). The
-% click is replayed through the figure input with __figure_mouse_event__.
+% click is replayed through the figure input with nelson.graphics.internal.figureMouseEvent.
 %=============================================================================
 % the callback is a settable function handle / char that round-trips
 f = figure('Visible', 'off');
@@ -50,7 +50,7 @@ labelX = p(1) * W + iconW + 15;         % a point inside the label, right of the
 %=============================================================================
 % entry 0 (top row), icon column -> Peer is the first plot, Region 'icon'
 ITEM_HIT_EVENTS = {};
-__figure_mouse_event__(f, 'press', [baseX + 3, y0 - rowH * 0.5], 'web');
+nelson.graphics.internal.figureMouseEvent(f, 'press', [baseX + 3, y0 - rowH * 0.5], 'web');
 drawnow();
 pause(0.2);
 assert_isequal(numel(ITEM_HIT_EVENTS), 1);
@@ -59,7 +59,7 @@ assert_isequal(ITEM_HIT_EVENTS{1}.Region, 'icon');
 %=============================================================================
 % entry 1 (second row), label column -> Peer is the second plot, Region 'label'
 ITEM_HIT_EVENTS = {};
-__figure_mouse_event__(f, 'press', [labelX, y0 - rowH * 1.5], 'web');
+nelson.graphics.internal.figureMouseEvent(f, 'press', [labelX, y0 - rowH * 1.5], 'web');
 drawnow();
 pause(0.2);
 assert_isequal(numel(ITEM_HIT_EVENTS), 1);

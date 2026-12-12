@@ -106,7 +106,7 @@ assert_isequal(dashedCount(f), 0);
 delete(f);
 %=============================================================================
 function m = firstMesh(f)
-  s = jsondecode(__web_display_list__(f));
+  s = jsondecode(nelson.graphics.internal.webDisplayList(f));
   m = s.webglMeshes;
   if iscell(m)
     m = m{1};
@@ -128,7 +128,7 @@ function r = rectsPrimitive(f)
 end
 %=============================================================================
 function n = dashedCount(f)
-  s = jsondecode(__web_display_list__(f));
+  s = jsondecode(nelson.graphics.internal.webDisplayList(f));
   p = displayPrimitives(f);
   n = 0;
   for k = 1:numel(p)
@@ -150,7 +150,7 @@ function n = dashedCount(f)
 end
 %=============================================================================
 function p = displayPrimitives(f)
-  s = jsondecode(__web_display_list__(f));
+  s = jsondecode(nelson.graphics.internal.webDisplayList(f));
   p = s.primitives;
   if ~iscell(p)
     p = num2cell(p);

@@ -11,10 +11,10 @@ function tf = isbetween(A, lower, upper, varargin)
   % elements inside the interval, on the device; other forms run on the host
   ok = false;
   if nargin >= 3
-    [tf, ok] = __gpuArray_between__(A, lower, upper, varargin{:});
+    [tf, ok] = nelson.gpu.internal.between(A, lower, upper, varargin{:});
   end
   if ~ok
-    tf = __gpuArray_host__('isbetween', A, lower, upper, varargin{:});
+    tf = nelson.gpu.internal.host('isbetween', A, lower, upper, varargin{:});
   end
 end
 %=============================================================================

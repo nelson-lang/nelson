@@ -54,7 +54,7 @@ for k = 1:size(cases, 1)
 end
 %=============================================================================
 function n = markerCount(f)
-  bytes = __web_figure_frame__(f, true);
+  bytes = nelson.graphics.internal.webFigureFrame(f, true);
   headerLength = double(typecast(bytes(5:8), 'uint32'));
   frame = jsondecode(char(bytes(9:8 + headerLength)));
   n = 0;

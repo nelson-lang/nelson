@@ -26,7 +26,7 @@ for variant = 1:2
     filewrite(fullfile(root, names{k}), ['content:', names{k}]);
   end
   archives{variant} = fullfile(directory, [num2str(variant), '.zip']);
-  __nelsonc_archive__('pack', archives{variant}, {'nested', 'z.txt', 'a.txt'}, [root, '/']);
+  nelson.compiler.internal.archive('pack', archives{variant}, {'nested', 'z.txt', 'a.txt'}, [root, '/']);
 end
 asserts.isequal(sha256(archives{1}, '-file'), sha256(archives{2}, '-file'));
 fid = fopen(archives{1}, 'rb');
@@ -44,9 +44,10 @@ for offset = central'
 end
 asserts.isequal(storedNames, {'a.txt', 'nested/a.txt', 'nested/b.txt', 'nested/empty/', 'z.txt'});
 original = sha256(archives{1}, '-file');
-assert_rejected(@() __nelsonc_archive__('pack', archives{1}, {'a.txt'}, [root, '/']));
+assert_rejected(@() nelson.compiler.internal.archive('pack', archives{1}, {'a.txt'}, [root, '/']));
 asserts.isequal(sha256(archives{1}, '-file'), original);
-assert_rejected(@() __nelsonc_archive__('pack', fullfile(directory, 'bad.zip'), {'missing.txt'}, [root, '/']));
+assert_rejected(@() nelson.compiler.internal.archive('pack', fullfile(directory, 'bad.zip'), {'missing.txt'}, ...
+  [root, '/']));
 asserts.isfalse(isfile(fullfile(directory, 'bad.zip')));
 ordinary = fullfile(directory, 'ordinary.zip');
 zip(ordinary, {'a.txt'}, [root, '/']);

@@ -33,9 +33,9 @@ ds.connections = {...
 ds.sampleTime = 0.1;
 ds.duration = 1.0;
 ds.variables = struct();
-if __nflow_codegen_toolchain__('C')
+if nelson.nflow.internal.codegenToolchain('C')
   nflow_codegen_check_numeric(ds, 'nfsi_num', 'C', {'y'}, {'nfsi_y'}, 5e-6, 1e-9);
-  if __nflow_codegen_toolchain__('rust')
+  if nelson.nflow.internal.codegenToolchain('rust')
     nflow_codegen_check_numeric(ds, 'nfsi_num', 'rust', {'y'}, {'nfsi_y'}, 5e-6, 1e-9);
   end
 end

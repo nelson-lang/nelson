@@ -13,7 +13,7 @@ ncc('--help');
 if ~ispc()
   return;
 end
-__nelsonc_inno_engine__();
+nelson.compiler.internal.innoEngine();
 try
 directory = tempname();
 mkdir(directory);
@@ -29,8 +29,8 @@ filewrite(secondEntry, ...
 second = compiler.build.standaloneWindowsApplication(secondEntry, 'OutputDir', fullfile(directory, 'b'));
 reports = {fullfile(first.Options.OutputDir, 'buildresult.json'), fullfile(second.Options.OutputDir, ...
   'buildresult.json')};
-expected = __nelsonc_distribution_plan__(reports);
-firstPlan = __nelsonc_distribution_plan__(first);
+expected = nelson.compiler.internal.distributionPlan(reports);
+firstPlan = nelson.compiler.internal.distributionPlan(first);
 asserts.isfalse(any(strcmp(firstPlan.runtime.modules, 'trigonometric_functions')));
 asserts.istrue(any(strcmp(expected.runtime.modules, 'trigonometric_functions')));
 output = fullfile(directory, 'installers');

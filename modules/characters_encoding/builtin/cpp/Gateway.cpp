@@ -24,10 +24,10 @@ static const nlsGateway gateway[] = {
     { "native2unicode", (ptrBuiltin)Nelson::CharactersEncodingGateway::native2unicodeBuiltin, 1,
         2 },
     { "nativecharset", (ptrBuiltin)Nelson::CharactersEncodingGateway::nativecharsetBuiltin, 1, 1 },
-    { "__base64encode__", (ptrBuiltin)Nelson::CharactersEncodingGateway::base64encodeBuiltin, 1,
-        1 },
-    { "__base64decode__", (ptrBuiltin)Nelson::CharactersEncodingGateway::base64decodeBuiltin, 1,
-        1 },
+    { "nelson.text.internal.base64Encode",
+        (ptrBuiltin)Nelson::CharactersEncodingGateway::base64encodeBuiltin, 1, 1 },
+    { "nelson.text.internal.base64Decode",
+        (ptrBuiltin)Nelson::CharactersEncodingGateway::base64decodeBuiltin, 1, 1 },
 };
 //=============================================================================
 NLS_GATEWAY_FUNC(gateway)

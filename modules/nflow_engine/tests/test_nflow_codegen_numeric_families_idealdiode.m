@@ -10,8 +10,8 @@
 % Generated C / Rust code for a piecewise-linear IdealDiode (Ron / Goff / Vknee)
 % half-wave rectifier matches the native simulation.
 %=============================================================================
-skip_testsuite(~__nflow_codegen_toolchain__('C'), 'C toolchain (cmake) not available');
-haveRust = __nflow_codegen_toolchain__('rust');
+skip_testsuite(~nelson.nflow.internal.codegenToolchain('C'), 'C toolchain (cmake) not available');
+haveRust = nelson.nflow.internal.codegenToolchain('rust');
 d = struct();
 d.blocks = {...
   struct('id', 'V1', 'type', 'SineVoltage', 'params', struct('Amplitude', 5, 'Frequency', 1, 'Phase', 0)), ...

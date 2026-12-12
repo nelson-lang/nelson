@@ -24,7 +24,7 @@
     <ClCompile Include="..\cpp\pyrunBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__pyenv__Builtin.cpp">
+    <ClCompile Include="..\cpp\pyenvBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\cpp\PythonEnvironment_displayBuiltin.cpp">
@@ -77,7 +77,7 @@
     <ClInclude Include="..\include\nlsPython_engine_builtin_exports.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__pyenv__Builtin.hpp">
+    <ClInclude Include="..\include\pyenvBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\include\pyrunBuiltin.hpp">

@@ -16,7 +16,7 @@ mkdir(fullfile(folder, 'empty'));
 filewrite(fullfile(folder, 'data.txt'), 'CONTENT');
 input = fullfile(directory, 'one.txt');
 filewrite(input, 'FIRST');
-plan = jsondecode(__nelsonc_plan__('installer-inputs', jsonencode({folder, input, input})));
+plan = jsondecode(nelson.compiler.internal.plan('installer-inputs', jsonencode({folder, input, input})));
 asserts.isequal(numel(plan.files), 2);
 asserts.istrue(any(strcmp({plan.files.relative}, 'assets/data.txt')));
 asserts.istrue(any(strcmp(plan.directories, 'assets/empty')));
@@ -29,20 +29,20 @@ filewrite(conflict, 'SECOND');
 for inputs = {{input, conflict}, {fullfile(directory, 'absent')}, {char(0)}}
   failed = false;
   try
-    __nelsonc_plan__('installer-inputs', jsonencode(inputs{1}));
+    nelson.compiler.internal.plan('installer-inputs', jsonencode(inputs{1}));
   catch
     failed = true;
   end
   asserts.istrue(failed);
 end
 filewrite(conflict, 'FIRST');
-equal = jsondecode(__nelsonc_plan__('installer-inputs', jsonencode({input, conflict})));
+equal = jsondecode(nelson.compiler.internal.plan('installer-inputs', jsonencode({input, conflict})));
 asserts.isequal(numel(equal.files), 1);
 reserved = fullfile(directory, 'runtime.json');
 filewrite(reserved, '{}');
 failed = false;
 try
-  __nelsonc_plan__('installer-inputs', jsonencode({reserved}));
+  nelson.compiler.internal.plan('installer-inputs', jsonencode({reserved}));
 catch
   failed = true;
 end

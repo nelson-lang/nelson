@@ -17,7 +17,7 @@ namespace Nelson::NFlowGateway {
 ArrayOfVector
 nflow_codeGenerateBuiltin(Evaluator* eval, int nLhs, const ArrayOfVector& argIn);
 //=============================================================================
-// [cSupported, rustSupported] = __nflow_codegen_support__(blockType)
+// [cSupported, rustSupported] = nelson.nflow.internal.codegenSupport(blockType)
 // Reports, for a block type, whether the C and Rust generators can lower it
 // (a codegen template is registered and not marked notImplemented). The
 // authoritative source for the per-block "supports code generation" help
@@ -25,7 +25,7 @@ nflow_codeGenerateBuiltin(Evaluator* eval, int nLhs, const ArrayOfVector& argIn)
 ArrayOfVector
 nflow_codegenSupportBuiltin(int nLhs, const ArrayOfVector& argIn);
 //=============================================================================
-// types = __nflow_codegen_asymmetries__()
+// types = nelson.nflow.internal.codegenAsymmetries()
 // Cell array of block types registered for exactly ONE codegen target (C
 // without Rust or vice versa). Always empty when the registries are healthy;
 // the test suite asserts emptiness so a one-sided registration cannot land
@@ -33,7 +33,7 @@ nflow_codegenSupportBuiltin(int nLhs, const ArrayOfVector& argIn);
 ArrayOfVector
 nflow_codegenAsymmetriesBuiltin(int nLhs, const ArrayOfVector& argIn);
 //=============================================================================
-// tf = __nflow_codegen_toolchain__('C' | 'rust')
+// tf = nelson.nflow.internal.codegenToolchain('C' | 'rust')
 // True when the build toolchain for the language is available (cmake + a C
 // compiler, resp. cargo + rustc). Probes are process-cached, so repeated
 // calls are free; tests use this as their skip guard (the MEX-oriented

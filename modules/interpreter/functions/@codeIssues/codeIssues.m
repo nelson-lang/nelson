@@ -51,7 +51,7 @@ classdef codeIssues
         end
       end
 
-      diagnostics = __code_analyzer__(names, includeSubfolders, configFile, true, true, true, true);
+      diagnostics = nelson.lang.internal.codeAnalyzer(names, includeSubfolders, configFile, true, true, true, true);
       suppressed = [diagnostics.Suppressed];
       obj.Date = datestr(now());
       obj.Release = version();

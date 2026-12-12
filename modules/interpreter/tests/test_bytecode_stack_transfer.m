@@ -87,8 +87,8 @@ if ~iswasm()
   artifact = [artifactDirectory, '/stack_identity.nbc'];
   filewrite(source, {'function out = stack_identity(n)', ...
     'n = n;', 'out = n;', 'end'});
-  __bytecode_artifact__('compile', source, artifact);
-  inspection = __bytecode_artifact__('inspect', artifact);
+  nelson.lang.internal.bytecodeArtifact('compile', source, artifact);
+  inspection = nelson.lang.internal.bytecodeArtifact('inspect', artifact);
   asserts.istrue(contains(inspection, 'SCALAR_EXPR'));
   addpath(artifactDirectory);
   for inputIndex = 1:numel(inputs)

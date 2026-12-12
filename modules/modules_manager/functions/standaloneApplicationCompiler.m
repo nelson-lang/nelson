@@ -10,6 +10,6 @@
 function standaloneApplicationCompiler(varargin)
   narginchk(0, 0);
   nargoutchk(0, 0);
-  __load_compiler__();
-  __nelsonc_editor__();
+  nelson.modules.internal.loadCompiler();
+  nelson.compiler.internal.editor();
 end

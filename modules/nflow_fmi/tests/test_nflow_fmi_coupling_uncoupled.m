@@ -13,7 +13,7 @@
 % single uncoupled FMU-CS block: the iterated run must reproduce the default
 % single-pass run exactly, because the fixed point of one FMU is the FMU itself.
 %=============================================================================
-skip_testsuite(~__nflow_fmi_available__(), 'nflow_fmi runtime not available');
+skip_testsuite(~nelson.nflow.internal.fmiAvailable(), 'nflow_fmi runtime not available');
 root = modulepath('nflow_fmi', 'root');
 d = jsondecode(fileread([root, '/examples/bouncingball_fmu.nflow']));
 d.duration = str2double(d.runtime);
@@ -21,7 +21,7 @@ d.baseDir = [root, '/examples'];
 d.solver = 'discrete';
 %=============================================================================
 % Default single pass.
-r1 = jsondecode(__nflow_simulate__(jsonencode(d)));
+r1 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r1.status, 'done');
 assert_istrue(numel(r1.scopes) >= 1);
 %=============================================================================
@@ -29,7 +29,7 @@ assert_istrue(numel(r1.scopes) >= 1);
 d.iterativeCoupling = true;
 d.couplingMaxIter = 20;
 d.couplingTol = 1e-12;
-r2 = jsondecode(__nflow_simulate__(jsonencode(d)));
+r2 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r2.status, 'done');
 %=============================================================================
 % The uncoupled FMU must land on exactly the same trajectory.

@@ -100,7 +100,7 @@ tg = uitabgroup(f, 'Units', 'pixels', 'Position', group);
 uitab(tg, 'Title', 'Tab');
 uitab(tg, 'Title', 'Second');
 drawnow();
-live = __web_display_list__(f);
+live = nelson.graphics.internal.webDisplayList(f);
 close(f);
 assert_isequal(numel(strfind(live, 'Second')), 1);
 assert_istrue(contains(live, '"items":["Tab","Second"]'));

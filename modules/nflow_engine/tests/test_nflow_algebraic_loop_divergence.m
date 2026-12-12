@@ -45,7 +45,7 @@ d.duration = 0.5;
 d.solver = 'discrete';
 d.variables = struct();
 %=============================================================================
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 % The run is aborted with the non-convergence diagnostic.
 assert_isequal(r.status, 'error');
 assert_istrue(~isempty(strfind(r.reason, 'did not converge')));

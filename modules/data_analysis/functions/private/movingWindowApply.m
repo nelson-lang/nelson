@@ -97,7 +97,7 @@ function yr = movingWindowNative(xr, before, after, rows, operation, nanflag)
   if ~isfloat(xr) && ~isinteger(xr)
     xr = double(xr);
   end
-  yr = __movwindow__(xr, before, after, rows(1), rows(end), omitNaN, operation);
+  yr = nelson.math.internal.movwindow(xr, before, after, rows(1), rows(end), omitNaN, operation);
 end
 %=============================================================================
 function yr = movingWindowRows(xr, before, after, rows, fun, nanflag)

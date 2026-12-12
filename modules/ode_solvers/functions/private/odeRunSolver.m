@@ -21,7 +21,7 @@ function sol = odeRunSolver(solver, odefun, tspan, y0, yp0, options, nout)
     if ~odeSundialsAvailable()
       error('Nelson:ode_solvers:sundialsBackendNotAvailable', 'SUNDIALS backend is not available.');
     end
-    sol = __ode_sundials_run__(problem);
+    sol = nelson.ode.internal.sundialsRun(problem);
     sol = odeApplySundialsOutputFcn(problem, sol);
     odeDisplayStats(problem, sol.stats);
     return

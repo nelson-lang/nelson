@@ -12,7 +12,7 @@ import { runLine, showTab } from './helpers';
 //=============================================================================
 // Full-stack check against the real nelson-gui.exe: the assistant adds a
 // code cell to the open notebook through the real notebookInsert channel. The
-// engine's __ai_notify__ builtin pushes the tool event itself, so this needs no
+// engine's nelson.ai.internal.notify builtin pushes the tool event itself, so this needs no
 // AI provider, yet exercises the whole path (C++ push -> WebUI -> front -> cell)
 // and runs the cell on the real interpreter.
 //=============================================================================
@@ -36,7 +36,7 @@ test('notebook assistant: notebookInsert adds and runs a cell on the real engine
   // Drive the real notebookInsert channel end to end with run:true.
   await runLine(
     page,
-    "__ai_notify__('notebookInsert', jsonencode(struct('text', 'disp(1234 * 5678)', 'run', true)));"
+    "nelson.ai.internal.notify('notebookInsert', jsonencode(struct('text', 'disp(1234 * 5678)', 'run', true)));"
   );
 
   // The generated cell ran on the real interpreter; its output is rendered.

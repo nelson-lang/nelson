@@ -18,8 +18,9 @@
 using namespace Nelson;
 using namespace Nelson::FileArchiverGateway;
 //=============================================================================
-// bytes = __tar_close__(id): bytes of an in-memory writer, empty otherwise.
-// __tar_close__(id, true): closes once the entries written through file identifiers end.
+// bytes = nelson.io.internal.tarClose(id): bytes of an in-memory writer, empty otherwise.
+// nelson.io.internal.tarClose(id, true): closes once the entries written through file identifiers
+// end.
 ArrayOfVector
 Nelson::FileArchiverGateway::tarCloseBuiltin(int nLhs, const ArrayOfVector& argIn)
 {

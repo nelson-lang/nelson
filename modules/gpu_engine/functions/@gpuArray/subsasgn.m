@@ -34,7 +34,7 @@ function a = subsasgn(a, s, b)
       if ~isgpuarray(b)
         b = gpuArray(b);
       end
-      a = __gpuArray_maskasgn__(a, subs{1}, b);
+      a = nelson.gpu.internal.maskAssign(a, subs{1}, b);
       return
     end
   end
@@ -42,12 +42,12 @@ function a = subsasgn(a, s, b)
   reshaping = isnumeric(b) && ~isgpuarray(b) && isequal(size(b), [0 0]);
   for k = 1:n
     if ischar(subs{k}) && isequal(subs{k}, ':')
-      subs{k} = (1:__gpuArray_end__(a, k, n))';
+      subs{k} = (1:nelson.gpu.internal.endIndex(a, k, n))';
     elseif islogical(subs{k})
       % a mask selects the positions of its true values
       subs{k} = find(subs{k});
     end
-    if ~isempty(subs{k}) && gather(max(subs{k}(:))) > __gpuArray_end__(a, k, n)
+    if ~isempty(subs{k}) && gather(max(subs{k}(:))) > nelson.gpu.internal.endIndex(a, k, n)
       reshaping = true;
     end
   end
@@ -62,6 +62,6 @@ function a = subsasgn(a, s, b)
     a = gpuArray(x);
     return
   end
-  a = __gpuArray_asgn__(a, b, subs{:});
+  a = nelson.gpu.internal.assign(a, b, subs{:});
 end
 %=============================================================================

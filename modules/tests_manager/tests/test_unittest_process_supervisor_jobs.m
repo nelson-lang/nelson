@@ -106,9 +106,9 @@ asserts.isequal(cleaned, 0);
 slowJobs = run_process_jobs({nelson_exe}, ...
   {'--quiet --no-ipc --no-user-modules -e "pause(20)"'}, ...
   30, {'direct'}, 1, {'cleanup'}, {'cleanup'});
-slowHandle = __nelson_unittest_process_supervisor_start__(slowJobs, 1);
+slowHandle = nelson.unittest.internal.processSupervisorStart(slowJobs, 1);
 pause(0.1);
 cleaned = cleanup_processes(true);
 asserts.isequal(cleaned, 1);
-asserts.istrue(isempty(__nelson_unittest_process_supervisor_poll__(slowHandle, 0)));
+asserts.istrue(isempty(nelson.unittest.internal.processSupervisorPoll(slowHandle, 0)));
 %=============================================================================

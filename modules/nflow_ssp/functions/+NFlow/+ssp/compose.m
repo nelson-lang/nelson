@@ -80,7 +80,7 @@ function [inNames, outNames] = fmuPortNames(fmuPath)
   % Ordered input and output variable names of an FMU.
   inNames = {};
   outNames = {};
-  j = jsondecode(__nflow_fmi_inspect_json__(char(fmuPath)));
+  j = jsondecode(nelson.nflow.internal.fmiInspectJson(char(fmuPath)));
   if ~isfield(j, 'variables')
     return
   end

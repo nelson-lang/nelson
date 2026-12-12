@@ -39,7 +39,7 @@ d = ['{"version":"1.0.0","format":"nflow-3","name":"DCM","blocks":[', ...
   '{"pins":["V1.n","M.n","G.p"]},', ...
   '{"pins":["M.flange","J1.flange","WS.flange"]}],', ...
   '"solver":"dae","runtime":1.0,"sampleTime":0.1}'];
-r = jsondecode(__nflow_simulate__(NFlow.internal.acausalExpand(d)));
+r = jsondecode(nelson.nflow.internal.simulate(NFlow.internal.acausalExpand(d)));
 assert_isequal(r.status, 'done');
 w = r.scopes(1).series;
 assert_istrue(abs(w(end) - 10) < 0.5); % settles at V/k = 10
@@ -50,7 +50,7 @@ assert_istrue(w(1) < 1.0); % started from rest
 % w -> V/k doubles (heads toward 20 rad/s; the time constant J R / k^2 = 0.4 s
 % grows too, so at 1 s it is still climbing past the k = 1 steady speed of 10).
 d2 = strrep(d, '"k":1', '"k":0.5');
-r2 = jsondecode(__nflow_simulate__(NFlow.internal.acausalExpand(d2)));
+r2 = jsondecode(nelson.nflow.internal.simulate(NFlow.internal.acausalExpand(d2)));
 assert_isequal(r2.status, 'done');
 assert_istrue(r2.scopes(1).series(end) > 16); % well above the k = 1 speed of 10
 %=============================================================================
@@ -68,7 +68,7 @@ d3 = ['{"version":"1.0.0","format":"nflow-3","name":"LM","blocks":[', ...
   '"physicalWires":[{"pins":["V1.p","R1.p"]},{"pins":["R1.n","M.p"]},', ...
   '{"pins":["V1.n","M.n","G.p"]},{"pins":["M.flange","MS.flange","VS.flange"]}],', ...
   '"solver":"dae","runtime":1.0,"sampleTime":0.1}'];
-r3 = jsondecode(__nflow_simulate__(NFlow.internal.acausalExpand(d3)));
+r3 = jsondecode(nelson.nflow.internal.simulate(NFlow.internal.acausalExpand(d3)));
 assert_isequal(r3.status, 'done');
 assert_istrue(abs(r3.scopes(1).series(end) - 10) < 0.5); % linear motor settles at V/k
 %=============================================================================

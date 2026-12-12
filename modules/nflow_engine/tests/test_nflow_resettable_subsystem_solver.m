@@ -58,7 +58,7 @@ d.variables = struct();
 %=============================================================================
 expected = [0:0.1:1.4, 0:0.1:1.4, 0];
 % Fixed-step: unchanged, it never had a global state vector to miss.
-rd = jsondecode(__nflow_simulate__(jsonencode(d)));
+rd = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(rd.status, 'done');
 yd = evalin('base', 'nfrs_y'); yd = yd(:)';
 assert_isequal(numel(yd), numel(expected));
@@ -68,7 +68,7 @@ evalin('base', 'clear(''nfrs_y'')');
 % Under a solver the integral used to climb straight through both resets.
 do = d;
 do.solver = 'ode4';
-ro = jsondecode(__nflow_simulate__(jsonencode(do)));
+ro = jsondecode(nelson.nflow.internal.simulate(jsonencode(do)));
 assert_isequal(ro.status, 'done');
 yo = evalin('base', 'nfrs_y'); yo = yo(:)';
 assert_isequal(numel(yo), numel(expected));

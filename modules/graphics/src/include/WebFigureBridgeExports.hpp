@@ -13,7 +13,7 @@
 #include "nlsGraphics_exports.h"
 //=============================================================================
 // C entry points implemented in WebFigure*.cpp and consumed from several
-// translation units (DrawNow, HeadlessFigureHost, __view__Builtin, and the
+// translation units (DrawNow, HeadlessFigureHost, viewBuiltin, and the
 // gui bridge via GetProcAddress). Keep the declarations here so a signature
 // change is caught at compile time instead of at link (or run) time.
 // Flags of nlsWebGuiRenderFigureFrame. Bit 1 is not used.

@@ -40,7 +40,7 @@ asserts.istrue(any(strcmp(ids, 'NLS0022') & lineNumbers == 9));
 asserts.istrue(any(strcmp(ids, 'NLS0022') & lineNumbers == 10));
 asserts.istrue(any(strcmp(ids, 'NLS0022') & lineNumbers == 11));
 asserts.isfalse(any(strcmp(ids, 'NLS0022') & lineNumbers == 12));
-diagnostics = __code_analyzer__(readabilityChecks, false, '', false, true, false, false);
+diagnostics = nelson.lang.internal.codeAnalyzer(readabilityChecks, false, '', false, true, false, false);
 ids = {diagnostics.CheckID};
 displayIndex = find(strcmp(ids, 'NLS0017'), 1);
 asserts.istrue(~isempty(displayIndex));

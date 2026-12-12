@@ -180,7 +180,7 @@ close(f);
 function angle = polarDataTipAngle(f)
   % Direction (math convention) of the green data line, read from the render.
   angle = NaN;
-  dl = jsondecode(__web_display_list__(f));
+  dl = jsondecode(nelson.graphics.internal.webDisplayList(f));
   prims = dl.primitives;
   for k = 1:numel(prims)
     if iscell(prims), p = prims{k}; else, p = prims(k); end
@@ -241,7 +241,7 @@ end
 %=============================================================================
 function pts = polarGreenEndpoints(f)
   pts = [NaN NaN NaN NaN];
-  dl = jsondecode(__web_display_list__(f));
+  dl = jsondecode(nelson.graphics.internal.webDisplayList(f));
   prims = dl.primitives;
   for k = 1:numel(prims)
     if iscell(prims), p = prims{k}; else, p = prims(k); end

@@ -33,7 +33,7 @@ function varargout = annotation(varargin)
   if rem(length(args), 2) ~= 0
     error('Nelson:graphics:nameValueArgumentsExpected', 'Name-value arguments expected.');
   end
-  h = __annotation__(kind, parent, constructorArgs{:}, args{:});
+  h = nelson.graphics.internal.annotation(kind, parent, constructorArgs{:}, args{:});
   if nargout == 1
     varargout{1} = h;
   end

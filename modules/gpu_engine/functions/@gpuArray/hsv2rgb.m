@@ -21,7 +21,7 @@ function rgb = hsv2rgb(hsv)
     onDevice = gather(all(h(:) >= 0 & h(:) <= 1));
   end
   if ~onDevice
-    rgb = __gpuArray_host__('hsv2rgb', hsv);
+    rgb = nelson.gpu.internal.host('hsv2rgb', hsv);
   elseif isMap
     rgb = reshape(deviceHsvToRgb(hsv(:, 1), hsv(:, 2), hsv(:, 3)), size(hsv, 1), 3);
   else

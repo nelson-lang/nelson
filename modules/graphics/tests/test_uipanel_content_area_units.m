@@ -36,7 +36,7 @@ assert_isapprox(b3.Position, [1 1 95 45], 1e-12);
 % web placement: a child at [1 1] sits inside the border, in figure pixels
 b4 = uibutton(p, 'Text', 'corner', 'Position', [1 1 40 20]);
 drawnow();
-dl = jsondecode(__web_display_list__(f));
+dl = jsondecode(nelson.graphics.internal.webDisplayList(f));
 c = find_control(dl, 'corner');
 assert_isequal([c.x, c.w, c.h], [24 40 20]);
 assert_isequal(c.y, 300 - (19 + 5) - 20);

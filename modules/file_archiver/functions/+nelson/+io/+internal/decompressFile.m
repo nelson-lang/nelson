@@ -23,7 +23,7 @@ function destination = decompressFile(codec, extension, source, varargin)
   end
   defaults = struct('MaxSize', Inf, 'MaxCompressionRatio', Inf);
   options = nelson.io.internal.nameValueOptions(defaults, args{:});
-  __stream_decompressfile__(codec, char(source), destination, double(options.MaxSize), ...
+  nelson.io.internal.streamDecompressfile(codec, char(source), destination, double(options.MaxSize), ...
     double(options.MaxCompressionRatio));
 end
 %=============================================================================

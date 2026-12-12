@@ -126,7 +126,7 @@ public:
     resetCaches();
     /**
      * Diagnostic switches, for tests and for chasing a wrong result. Off by default; the
-     * __gpuDebug__ function changes them while running.
+     * nelson.gpu.internal.debug function changes them while running.
      * Poison: a reused storage buffer is filled with NaN before it is handed out, so an
      * output element that a kernel does not write shows up in the result. No pool: every
      * released buffer is destroyed at once.

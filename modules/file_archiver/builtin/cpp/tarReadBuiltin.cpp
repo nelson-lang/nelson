@@ -19,7 +19,7 @@
 using namespace Nelson;
 using namespace Nelson::FileArchiverGateway;
 //=============================================================================
-// data = __tar_read__(id, name, maxSize)
+// data = nelson.io.internal.tarRead(id, name, maxSize)
 ArrayOfVector
 Nelson::FileArchiverGateway::tarReadBuiltin(int nLhs, const ArrayOfVector& argIn)
 {

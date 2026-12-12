@@ -13,13 +13,13 @@
 #include "Evaluator.hpp"
 //=============================================================================
 namespace Nelson::MatioGateway {
-// value = __matfile_read__(filename, name [, subscripts])
+// value = nelson.io.internal.matfileRead(filename, name [, subscripts])
 ArrayOfVector
 matfileReadBuiltin(Evaluator* eval, int nLhs, const ArrayOfVector& argIn);
-// __matfile_write__(filename, name, value [, subscripts])
+// nelson.io.internal.matfileWrite(filename, name, value [, subscripts])
 ArrayOfVector
 matfileWriteBuiltin(Evaluator* eval, int nLhs, const ArrayOfVector& argIn);
-// sz = __matfile_size__(filename, name)
+// sz = nelson.io.internal.matfileSize(filename, name)
 ArrayOfVector
 matfileSizeBuiltin(int nLhs, const ArrayOfVector& argIn);
 } // namespace Nelson::MatioGateway

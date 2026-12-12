@@ -8,7 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function varargout = setChunkCache(varargin)
-  [varargout{1:nargout}] = __netcdf__('netcdf.setChunkCache', varargin{:});
+  [varargout{1:nargout}] = nelson.io.internal.netcdf('netcdf.setChunkCache', varargin{:});
 end
 %=============================================================================
 

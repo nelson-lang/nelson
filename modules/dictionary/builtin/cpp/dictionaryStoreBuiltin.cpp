@@ -98,7 +98,7 @@ Nelson::DictionaryGateway::dictionaryStoreBuiltin(
     nargincheck(argIn, 1, 4);
     nargoutcheck(nLhs, 0, 1);
 
-    // Creation form: __dictionary_store__('new')
+    // Creation form: nelson.lang.internal.dictionaryStore('new')
     if (argIn.size() == 1 && isTextScalar(argIn[0]) && argIn[0].asUtf8String() == "new") {
         return ArrayOfVector { makeStoreHandle(new DictionaryStoreObject()) };
     }

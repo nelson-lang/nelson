@@ -79,7 +79,7 @@ function S = localTableSummary(T)
     end
     infos{k} = info;
   end
-  S = __tableStructFromCell__(infos, names(:));
+  S = nelson.table.internal.structFromCell(infos, names(:));
 end
 %=============================================================================
 function S = localCategoricalSummaryStruct(A)
@@ -87,7 +87,7 @@ function S = localCategoricalSummaryStruct(A)
   S.Size = size(A);
   S.Type = 'categorical';
   S.Categories = A.categoryNames(:);
-  counts = double(__categorical_codes_count__(A.codes, length(A.categoryNames)));
+  counts = double(nelson.categorical.internal.codesCount(A.codes, length(A.categoryNames)));
   if isrow(A)
     S.Counts = reshape(counts, 1, []);
   else
@@ -99,7 +99,7 @@ end
 %=============================================================================
 function localCategoricalSummary(A, varargin)
   if isempty(varargin)
-    counts = __categorical_codes_count__(A.codes, length(A.categoryNames));
+    counts = nelson.categorical.internal.codesCount(A.codes, length(A.categoryNames));
   else
     counts = countcats(A, varargin{1});
   end

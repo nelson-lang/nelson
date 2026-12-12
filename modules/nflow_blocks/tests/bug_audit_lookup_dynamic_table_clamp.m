@@ -16,7 +16,7 @@
 % breakpoint vector made it read past the table region (out-of-bounds / garbage,
 % no crash guarantee). The fix clamps the table index to the table width, so a
 % mismatched model now yields a defined, in-range (clamped) output. This test
-% builds such a mismatched model natively via __nflow_simulate__ and asserts the
+% builds such a mismatched model natively via nelson.nflow.internal.simulate and asserts the
 % clamped value; before the fix the same inputs read OOB table slots (2026-08
 % audit fix).
 %=============================================================================
@@ -42,7 +42,7 @@ d.sampleTime = 0.1;
 d.duration = 0.2;
 d.solver = 'discrete';
 d.variables = struct();
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done');
 y = evalin('base', 'y');
 y = y(:)';
@@ -60,7 +60,7 @@ evalin('base', 'clear(''y'')');
 evalin('base', 'clear(''y'')');
 d2 = d;
 d2.blocks{1}.params.Value = 10;
-r2 = jsondecode(__nflow_simulate__(jsonencode(d2)));
+r2 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d2)));
 assert_isequal(r2.status, 'done');
 y2 = evalin('base', 'y');
 y2 = y2(:)';

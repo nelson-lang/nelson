@@ -12,11 +12,11 @@
 f = figure('Visible', 'off');
 p = plot(1:10, (1:10) .^ 2);
 drawnow();
-fh = __web_graphics_handle__(f, 'number');
-ph = __web_graphics_handle__(p, 'number');
+fh = nelson.graphics.internal.webGraphicsHandle(f, 'number');
+ph = nelson.graphics.internal.webGraphicsHandle(p, 'number');
 %=============================================================================
 % Full property model of a plotted object.
-response = jsondecode(__web_figure_action__(fh, ...
+response = jsondecode(nelson.graphics.internal.webFigureAction(fh, ...
   jsonencode(struct('action', 'inspect', 'objectHandle', ph)), false));
 model = response.model;
 asserts.isequal(model.type, 'line');
@@ -53,17 +53,17 @@ asserts.isequal(response.tree.type, 'figure');
 asserts.istrue(numel(response.tree.children) >= 1);
 %=============================================================================
 % Editing any writable property through the generic path.
-__web_figure_action__(fh, jsonencode(struct('action', 'properties', ...
+nelson.graphics.internal.webFigureAction(fh, jsonencode(struct('action', 'properties', ...
   'objectHandle', ph, 'properties', struct('LineWidth', 4))), false);
 asserts.isequal(get(p, 'LineWidth'), 4);
-__web_figure_action__(fh, jsonencode(struct('action', 'properties', ...
+nelson.graphics.internal.webFigureAction(fh, jsonencode(struct('action', 'properties', ...
   'objectHandle', ph, 'properties', struct('Marker', 'o'))), false);
 asserts.isequal(get(p, 'Marker'), 'o');
 %=============================================================================
 % Editing a read-only property is rejected.
 failed = false;
 try
-  __web_figure_action__(fh, jsonencode(struct('action', 'properties', ...
+  nelson.graphics.internal.webFigureAction(fh, jsonencode(struct('action', 'properties', ...
     'objectHandle', ph, 'properties', struct('Type', 'bogus'))), false);
 catch err
   failed = true;
@@ -73,18 +73,18 @@ asserts.istrue(failed);
 %=============================================================================
 % inspect(obj) records a one-shot target surfaced through the figure state.
 inspect(p);
-state = __web_figure_state_full__(fh);
+state = nelson.graphics.internal.webFigureStateFull(fh);
 asserts.isequal(state.inspector.target, ph);
 asserts.isfalse(logical(state.inspector.close));
 % The target is consumed once (-1 means no pending request; figures are 0-based).
-state2 = __web_figure_state_full__(fh);
+state2 = nelson.graphics.internal.webFigureStateFull(fh);
 asserts.isequal(state2.inspector.target, -1);
 %=============================================================================
 % inspect -close emits a one-shot close request.
 inspect('-close');
-state3 = __web_figure_state_full__(fh);
+state3 = nelson.graphics.internal.webFigureStateFull(fh);
 asserts.istrue(logical(state3.inspector.close));
-state4 = __web_figure_state_full__(fh);
+state4 = nelson.graphics.internal.webFigureStateFull(fh);
 asserts.isfalse(logical(state4.inspector.close));
 %=============================================================================
 % inspect on an object without a figure errors.
@@ -97,7 +97,7 @@ end
 asserts.istrue(failedNoFig);
 %=============================================================================
 % inspect targeting the figure itself returns the figure model.
-figureModel = jsondecode(__web_figure_action__(fh, ...
+figureModel = jsondecode(nelson.graphics.internal.webFigureAction(fh, ...
   jsonencode(struct('action', 'inspect', 'objectHandle', 0)), false));
 asserts.isequal(figureModel.model.type, 'figure');
 %=============================================================================

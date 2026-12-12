@@ -27,7 +27,7 @@ for k = 1:numel(cases)
   d.connections = {struct('from', 'c', 'to', 'l', 'fromIndex', 0, 'toIndex', 0), struct('from', 'l', 'to', 'w', ...
     'fromIndex', 0, 'toIndex', 0)};
   d.sampleTime = 0.1; d.duration = 0.1; d.solver = 'discrete'; d.variables = struct();
-  r = jsondecode(__nflow_simulate__(jsonencode(d))); assert_isequal(r.status, 'done');
+  r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d))); assert_isequal(r.status, 'done');
   y = evalin('base', vn); assert_istrue(abs(y(1) - exq) < 1e-6);
 end
 % Akima reproduces a linear table exactly.
@@ -37,7 +37,7 @@ d.blocks = {struct('id', 'c', 'type', 'Constant', 'inputs', 0, 'outputs', 1, 'pa
 d.connections = {struct('from', 'c', 'to', 'l', 'fromIndex', 0, 'toIndex', 0), struct('from', 'l', 'to', 'w', ...
   'fromIndex', 0, 'toIndex', 0)};
 d.sampleTime = 0.1; d.duration = 0.1; d.solver = 'discrete'; d.variables = struct();
-r = jsondecode(__nflow_simulate__(jsonencode(d))); assert_isequal(r.status, 'done');
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d))); assert_isequal(r.status, 'done');
 akl = evalin('base', 'akl'); assert_istrue(abs(akl(1) - 5) < 1e-9);
 %=============================================================================
 % Out-of-range diagnostic: Error aborts the run naming the block; None stays
@@ -51,7 +51,7 @@ for k = 1:numel(dg)
   d.connections = {struct('from', 'c', 'to', 'l', 'fromIndex', 0, 'toIndex', 0), struct('from', 'l', 'to', 'w', ...
     'fromIndex', 0, 'toIndex', 0)};
   d.sampleTime = 0.1; d.duration = 0.1; d.solver = 'discrete'; d.variables = struct();
-  r = jsondecode(__nflow_simulate__(jsonencode(d)));
+  r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
   assert_isequal(r.status, st);
 end
 %=============================================================================

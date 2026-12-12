@@ -54,10 +54,10 @@ assert_istrue(~isempty(strfind(src4, 'out_ss_p1 = ')));
 rmfile(f4);
 %=============================================================================
 % Compiled numeric equivalence vs the simulator (both targets).
-if __nflow_codegen_toolchain__('C')
+if nelson.nflow.internal.codegenToolchain('C')
   nflow_codegen_check_numeric(d4, 'nfss_num4', 'C', ...
     {'y0', 'y1'}, {'nfss_y0', 'nfss_y1'}, 5e-6, 1e-9);
-  if __nflow_codegen_toolchain__('rust')
+  if nelson.nflow.internal.codegenToolchain('rust')
     nflow_codegen_check_numeric(d4, 'nfss_num4', 'rust', ...
       {'y0', 'y1'}, {'nfss_y0', 'nfss_y1'}, 5e-6, 1e-9);
   end

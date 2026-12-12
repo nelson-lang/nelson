@@ -13,7 +13,7 @@
 % The fmu block and a direct NFlow.fmi.coSimulate over the same FMU must agree to 1e-9
 % (same FMU, same communication stepping). Dahlquist 2.0: dx/dt = -k*x, k = 1.
 %=============================================================================
-skip_testsuite(~__nflow_fmi_available__(), 'nflow_fmi runtime not available');
+skip_testsuite(~nelson.nflow.internal.fmiAvailable(), 'nflow_fmi runtime not available');
 skip_testsuite(nflow_fmi_skip_bundled_fmi2_runtime(), ...
   'bundled FMI 2.0 reference FMUs only ship x86-64 binaries');
 fmu = [modulepath('nflow_fmi', 'root'), '/examples/Dahlquist_fmi2.fmu'];
@@ -35,7 +35,7 @@ d.sampleTime = 0.01;
 d.duration = 1.0;
 d.solver = 'discrete';
 d.variables = struct();
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done');
 xblk = evalin('base', 'x_blk');
 xblk = xblk(:);

@@ -25,15 +25,15 @@ filewrite(fullfile(source, 'data_helper.m'), ...
 for name = {'automatic.txt', 'pragma.txt', 'excluded.txt', 'transitive.txt'}
   filewrite(fullfile(source, name{1}), name{1});
 end
-plan = jsondecode(__nelsonc_plan__('link', entry));
+plan = jsondecode(nelson.compiler.internal.plan('link', entry));
 asserts.istrue(plan.complete);
 asserts.istrue(plan.autoDetectDataFiles);
 asserts.istrue(has_file(plan, '/automatic.txt'));
 asserts.istrue(has_file(plan, '/transitive.txt'));
 asserts.istrue(has_file(plan, '/pragma.txt'));
 asserts.isfalse(has_file(plan, '/excluded.txt'));
-encoded = __nelsonc_plan__('link', entry, {}, false);
-asserts.isequal(encoded, __nelsonc_plan__('link', entry, {}, false));
+encoded = nelson.compiler.internal.plan('link', entry, {}, false);
+asserts.isequal(encoded, nelson.compiler.internal.plan('link', entry, {}, false));
 disabled = jsondecode(encoded);
 asserts.istrue(disabled.complete);
 asserts.isfalse(disabled.autoDetectDataFiles);
@@ -44,26 +44,26 @@ asserts.istrue(has_file(disabled, '/pragma.txt'));
 asserts.istrue(has_file(disabled, '/data_helper.m'));
 asserts.istrue(has_edge(disabled, 'ignored-data'));
 explicit = fullfile(source, 'excluded.txt');
-forced = jsondecode(__nelsonc_plan__('link', entry, {explicit}, false));
+forced = jsondecode(nelson.compiler.internal.plan('link', entry, {explicit}, false));
 asserts.istrue(forced.complete);
 asserts.istrue(forced.exclusions.explicitOverride);
 asserts.istrue(has_file(forced, '/excluded.txt'));
 asserts.istrue(has_file(forced, '/pragma.txt'));
 asserts.isfalse(has_file(forced, '/automatic.txt'));
 filewrite(entry, strjoin([lines(1:end - 1), {'fileread(''absent.txt'');', 'end'}], char(10)));
-missing = jsondecode(__nelsonc_plan__('link', entry));
+missing = jsondecode(nelson.compiler.internal.plan('link', entry));
 asserts.isfalse(missing.complete);
 asserts.istrue(any(strcmp({missing.diagnostics.name}, 'absent.txt')));
-disabled = jsondecode(__nelsonc_plan__('link', entry, {}, false));
+disabled = jsondecode(nelson.compiler.internal.plan('link', entry, {}, false));
 asserts.istrue(disabled.complete);
 filewrite(entry, 'function data_entry(); absent_function(); end');
-missing = jsondecode(__nelsonc_plan__('link', entry, {}, false));
+missing = jsondecode(nelson.compiler.internal.plan('link', entry, {}, false));
 asserts.isfalse(missing.complete);
 asserts.istrue(any(strcmp({missing.diagnostics.name}, 'absent_function')));
 for value = {0, 1, [], [true false], 'off', struct()}
   rejected = false;
   try
-    __nelsonc_plan__('link', entry, {}, value{1});
+    nelson.compiler.internal.plan('link', entry, {}, value{1});
   catch ex
     rejected = contains(ex.message, 'logical scalar');
   end
@@ -75,7 +75,7 @@ mkdir(scripts);
 scriptEntry = fullfile(scripts, 'script_entry.m');
 filewrite(scriptEntry, 'function script_entry(); run(''helper_script.m''); end');
 filewrite(fullfile(scripts, 'helper_script.m'), 'fileread(''not_embedded.txt'');');
-plan = jsondecode(__nelsonc_plan__('link', scriptEntry, {}, false));
+plan = jsondecode(nelson.compiler.internal.plan('link', scriptEntry, {}, false));
 asserts.istrue(plan.complete, jsonencode(plan.diagnostics));
 asserts.istrue(plan.dynamicFallback);
 asserts.istrue(has_file(plan, '/helper_script.m'));

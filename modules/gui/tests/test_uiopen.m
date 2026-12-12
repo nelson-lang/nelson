@@ -31,7 +31,7 @@ asserts.checkerror('uiopen(''BANDWIDTH_MODEL.SLX'', true)', sprintf(_('''%s'' fi
 % A file whose extension has a registered NFlow model importer goes to
 % open_system, which calls the importer (here one that fails on purpose, so
 % that no editor is opened).
-if exist('__nflow_registerImporter__') == 5
+if exist('nelson.nflow.internal.registerImporter') == 5
   importer_dir = [tempdir(), 'test_uiopen_importer'];
   if ~isdir(importer_dir)
     mkdir(importer_dir);

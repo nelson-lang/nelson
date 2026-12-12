@@ -54,7 +54,7 @@ end
 %=============================================================================
 function report = validateOne(path, label, report)
   try
-    tree = __nflow_ssp_xmlread__(path);
+    tree = nelson.nflow.internal.sspXmlread(path);
   catch ex
     report = addIssue(report, label, 'error', 0, 0, ex.message, 'xml');
     return
@@ -91,7 +91,7 @@ function report = validateOne(path, label, report)
     return
   end
   xsd = fullfile(modulepath('nflow_ssp'), 'resources', 'schema', schemaVersion, schema);
-  [~, issues] = __nflow_ssp_xsdvalidate__(path, xsd);
+  [~, issues] = nelson.nflow.internal.sspXsdvalidate(path, xsd);
   for k = 1:numel(issues)
     report = addIssue(report, label, issues(k).level, issues(k).line, issues(k).column, ...
       strtrim(issues(k).message), 'schema');

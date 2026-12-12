@@ -10,8 +10,8 @@
 % <--ENGLISH IMPOSED-->
 % <--WEIGHT 64-->
 %=============================================================================
-skip_testsuite(~__nflow_codegen_toolchain__('C'), 'C toolchain (cmake) not available');
-haveRust = __nflow_codegen_toolchain__('rust');
+skip_testsuite(~nelson.nflow.internal.codegenToolchain('C'), 'C toolchain (cmake) not available');
+haveRust = nelson.nflow.internal.codegenToolchain('rust');
 %=============================================================================
 % Family 3 -- exact int64: a beyond-int32 constant times 3 with the
 % saturating helper, converted to double only at the boundary. Raw JSON so

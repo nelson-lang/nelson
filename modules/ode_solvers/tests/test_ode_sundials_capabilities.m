@@ -7,14 +7,14 @@
 % SPDX-License-Identifier: LGPL-3.0-or-later
 % LICENCE_BLOCK_END
 %=============================================================================
-capabilities = __ode_sundials_capabilities__();
+capabilities = nelson.ode.internal.sundialsCapabilities();
 fields = {'available'; 'sparseMatrix'; 'spgmr'; 'spfgmr'; 'spbcgs'; ...
   'sptfqmr'; 'pcg'; 'klu'; 'kinsol'};
 asserts.isequal(fieldnames(capabilities), fields);
 for k = 1:length(fields)
   asserts.istrue(islogical(capabilities.(fields{k})));
 end
-asserts.isequal(capabilities.available, __ode_sundials_available__());
+asserts.isequal(capabilities.available, nelson.ode.internal.sundialsAvailable());
 
 previousRuntime = getenv('NELSON_SUNDIALS_RUNTIME');
 runtimeCleanup = onCleanup(@() setenv('NELSON_SUNDIALS_RUNTIME', previousRuntime));

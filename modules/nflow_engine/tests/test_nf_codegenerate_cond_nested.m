@@ -89,7 +89,7 @@ end
 %=============================================================================
 % Fused path: a unit delay under two enables.
 dA = nested_doc('nfcn_a', false, false);
-rA = jsondecode(__nflow_simulate__(jsonencode(dA)));
+rA = jsondecode(nelson.nflow.internal.simulate(jsonencode(dA)));
 assert_isequal(rA.status, 'done');
 yA = evalin('base', 'nfcn_a');
 assert_istrue(all(isfinite(yA)));
@@ -119,7 +119,7 @@ rmfile(fA);
 % RK4 seam: an integrator under two enables. A closed gate freezes its packed
 % derivative, and the mask has to read the WHOLE chain.
 dB = nested_doc('nfcn_b', true, true);
-rB = jsondecode(__nflow_simulate__(jsonencode(dB)));
+rB = jsondecode(nelson.nflow.internal.simulate(jsonencode(dB)));
 assert_isequal(rB.status, 'done');
 yB = evalin('base', 'nfcn_b');
 assert_istrue(all(isfinite(yB)));
@@ -178,7 +178,7 @@ dR.connections = {...
 dR.sampleTime = 0.01;
 dR.duration = 1.0;
 dR.variables = struct();
-rR = jsondecode(__nflow_simulate__(jsonencode(dR)));
+rR = jsondecode(nelson.nflow.internal.simulate(jsonencode(dR)));
 assert_isequal(rR.status, 'done');
 yR = evalin('base', 'nfcn_r');
 % The gate really is in force: the output holds while the pulse is low.
@@ -196,11 +196,11 @@ assert_istrue(~isempty(strfind(srcR, 's__nfg'))); % the gate was found
 assert_istrue(~isempty(strfind(srcR, 's->ch_s__nfh0'))); % and its boundary hold
 rmfile(fR);
 %=============================================================================
-if __nflow_codegen_toolchain__('C')
+if nelson.nflow.internal.codegenToolchain('C')
   nflow_codegen_check_numeric(dR, 'nfcn_rnum', 'C', {'y'}, {'nfcn_r'}, 5e-6, 1e-9);
   nflow_codegen_check_numeric(dA, 'nfcn_anum', 'C', {'y'}, {'nfcn_a'}, 5e-6, 1e-9);
   nflow_codegen_check_numeric(dB, 'nfcn_bnum', 'C', {'y'}, {'nfcn_b'}, 5e-6, 1e-9);
-  if __nflow_codegen_toolchain__('rust')
+  if nelson.nflow.internal.codegenToolchain('rust')
     nflow_codegen_check_numeric(dA, 'nfcn_anum', 'rust', {'y'}, {'nfcn_a'}, 5e-6, 1e-9);
     nflow_codegen_check_numeric(dB, 'nfcn_bnum', 'rust', {'y'}, {'nfcn_b'}, 5e-6, 1e-9);
   end

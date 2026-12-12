@@ -35,6 +35,6 @@ function labels = watershed(varargin)
   if nargin == 2
     conn = ip_validate_watershed_connectivity(varargin{2}, isVolume);
   end
-  labels = builtin('__watershed_kernel__', img, conn);
+  labels = builtin('nelson.image.internal.watershedKernel', img, conn);
 end
 %=============================================================================

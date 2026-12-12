@@ -26,7 +26,7 @@ export async function figureColorbarPerformanceScenario(page: Page) {
     timeout: 120000,
   });
   await run(
-    `close('all'); tic(); ${source}; f=gcf(); f.Name='Colorbar performance'; drawnow(); colorbarSeconds=toc(); asserts.istrue(colorbarSeconds<20); handle=__web_graphics_handle__(f,'number'); tic(); for iteration=1:20, state=__web_figure_state__(handle); end; snapshotSeconds=toc(); asserts.isequal(numel(state.axes),4); asserts.istrue(snapshotSeconds<5)`
+    `close('all'); tic(); ${source}; f=gcf(); f.Name='Colorbar performance'; drawnow(); colorbarSeconds=toc(); asserts.istrue(colorbarSeconds<20); handle=nelson.graphics.internal.webGraphicsHandle(f,'number'); tic(); for iteration=1:20, state=nelson.graphics.internal.webFigureState(handle); end; snapshotSeconds=toc(); asserts.isequal(numel(state.axes),4); asserts.istrue(snapshotSeconds<5)`
   );
   await page.getByRole('tab', { name: /Colorbar performance/ }).click();
   const figure = page.locator('.figure-panel').first();

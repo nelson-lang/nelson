@@ -23,7 +23,7 @@ d = ['{"version":"1.0.0","format":"nflow-3","name":"L","blocks":[', ...
   '"connections":[{"from":"VS","to":"sc","fromIndex":0,"toIndex":0}],', ...
   '"physicalWires":[{"pins":["M.flange","F.flange","VS.flange"]}],', ...
   '"solver":"dae","runtime":3,"sampleTime":0.02}'];
-r = jsondecode(__nflow_simulate__(NFlow.internal.acausalExpand(d)));
+r = jsondecode(nelson.nflow.internal.simulate(NFlow.internal.acausalExpand(d)));
 assert_isequal(r.status, 'done');
 v = r.scopes(1).series(:);
 assert_isapprox(v(1), 10.0, 1e-3);
@@ -31,7 +31,7 @@ assert_isapprox(v(end), 10 * exp(-3), 5e-3); % exponential decay
 %=============================================================================
 % Quadratic: m dv/dt = -d v|v| -> v(t) = v0 / (1 + v0 d t); v(3) = 10/31.
 d = strrep(d, 'LinearSpeedDependentForce', 'QuadraticSpeedDependentForce');
-r = jsondecode(__nflow_simulate__(NFlow.internal.acausalExpand(d)));
+r = jsondecode(nelson.nflow.internal.simulate(NFlow.internal.acausalExpand(d)));
 assert_isequal(r.status, 'done');
 v = r.scopes(1).series(:);
 assert_isapprox(v(end), 10 / (1 + 10 * 1 * 3), 5e-3); % drag decay
@@ -45,7 +45,7 @@ d = ['{"version":"1.0.0","format":"nflow-3","name":"R","blocks":[', ...
   '"connections":[{"from":"WS","to":"sc","fromIndex":0,"toIndex":0}],', ...
   '"physicalWires":[{"pins":["J.flange","T.flange","WS.flange"]}],', ...
   '"solver":"dae","runtime":3,"sampleTime":0.02}'];
-r = jsondecode(__nflow_simulate__(NFlow.internal.acausalExpand(d)));
+r = jsondecode(nelson.nflow.internal.simulate(NFlow.internal.acausalExpand(d)));
 assert_isequal(r.status, 'done');
 v = r.scopes(1).series(:);
 assert_isapprox(v(end), 10 * exp(-3), 5e-3);

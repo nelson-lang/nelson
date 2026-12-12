@@ -27,7 +27,7 @@ Nelson::SpreadsheetGateway::detectImportOptionsBuiltin(
 
     std::wstring filename = argIn[0].asWideString();
     if (isJsonReadRequest(filename, argIn, 1)) {
-        return callJsonTableFunction(eval, "__detectImportOptions_json__", argIn, 1);
+        return callJsonTableFunction(eval, "nelson.io.internal.detectImportOptionsJson", argIn, 1);
     }
     nargincheck(argIn, 1, 1);
 

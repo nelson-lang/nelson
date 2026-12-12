@@ -70,9 +70,9 @@ static const nlsGateway gateway[] = {
     { "enumeration", (ptrBuiltin)Nelson::HandleGateway::enumerationBuiltin, 1, 1 },
     { "events", (ptrBuiltin)Nelson::HandleGateway::eventsBuiltin, 1, 1 },
     { "metaclass", (ptrBuiltin)Nelson::HandleGateway::metaclassBuiltin, 1, 1 },
-    { "__meta_package_fromName__", (ptrBuiltin)Nelson::HandleGateway::metaPackageFromNameBuiltin, 1,
-        1 },
-    { "__meta_package_getAllPackages__",
+    { "nelson.lang.internal.metaPackageFromName",
+        (ptrBuiltin)Nelson::HandleGateway::metaPackageFromNameBuiltin, 1, 1 },
+    { "nelson.lang.internal.metaPackageGetAllPackages",
         (ptrBuiltin)Nelson::HandleGateway::metaPackageGetAllPackagesBuiltin, 1, 0 },
     { "superclasses", (ptrBuiltin)Nelson::HandleGateway::superclassesBuiltin, 1, 1 },
     //=============================================================================

@@ -13,7 +13,7 @@
 % page reported.
 %=============================================================================
 previous = rendererinfo();
-cleanup = onCleanup(@() __web_renderer_info__(previous)); %#ok<NLS0004>
+cleanup = onCleanup(@() nelson.graphics.internal.webRendererInfo(previous)); %#ok<NLS0004>
 f = figure('Visible', 'off');
 ax = axes('Parent', f);
 %=============================================================================
@@ -21,7 +21,7 @@ reported = struct('GraphicsRenderer', 'WebGL', 'Vendor', 'Google Inc. (Qualcomm)
   'Version', 'WebGL 2.0 (OpenGL ES 3.0 Chromium)', 'RendererDevice', 'ANGLE (Qualcomm)', ...
   'Details', struct('HardwareSupportLevel', 'Full', 'SupportsGraphicsSmoothing', true, ...
   'MaxTextureSize', 16384, 'MaxFrameBufferSize', 8192));
-__web_renderer_info__(reported);
+nelson.graphics.internal.webRendererInfo(reported);
 info = rendererinfo(ax);
 assert_isequal(info.GraphicsRenderer, 'WebGL');
 assert_isequal(info.Vendor, 'Google Inc. (Qualcomm)');
@@ -35,11 +35,11 @@ assert_isequal(info.Details.MaxFrameBufferSize, 8192);
 assert_isequal(rendererinfo(), info);
 %=============================================================================
 % a page without WebGL draws with a 2D canvas: nothing to detail
-__web_renderer_info__(struct('GraphicsRenderer', 'Canvas', 'Details', []));
+nelson.graphics.internal.webRendererInfo(struct('GraphicsRenderer', 'Canvas', 'Details', []));
 info = rendererinfo(ax);
 assert_isequal(info.GraphicsRenderer, 'Canvas');
 assert_istrue(isempty(info.Details));
 %=============================================================================
-assert_checkerror('__web_renderer_info__(3)', 'Expected a scalar structure.');
+assert_checkerror('nelson.graphics.internal.webRendererInfo(3)', 'Expected a scalar structure.');
 close(f);
 %=============================================================================

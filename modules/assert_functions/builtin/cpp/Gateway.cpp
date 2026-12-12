@@ -24,17 +24,10 @@ using namespace Nelson;
 const std::wstring gatewayName = L"assert_functions";
 //=============================================================================
 #define ASSERTS_BUILTIN(NAME, FUNCTION, NOUT, NIN)                                                 \
-    { "asserts." NAME, (ptrBuiltin)Nelson::AssertFunctionsGateway::FUNCTION, NOUT, NIN },          \
-    {                                                                                              \
-        "__asserts_" NAME "__", (ptrBuiltin)Nelson::AssertFunctionsGateway::FUNCTION, NOUT, NIN    \
-    }
+    { "asserts." NAME, (ptrBuiltin)Nelson::AssertFunctionsGateway::FUNCTION, NOUT, NIN }
 //=============================================================================
 #define ASSERTS_BUILTIN_WITH_FLAG(NAME, FUNCTION, NOUT, NIN, FLAG)                                 \
-    { "asserts." NAME, (ptrBuiltin)Nelson::AssertFunctionsGateway::FUNCTION, NOUT, NIN, FLAG },    \
-    {                                                                                              \
-        "__asserts_" NAME "__", (ptrBuiltin)Nelson::AssertFunctionsGateway::FUNCTION, NOUT, NIN,   \
-            FLAG                                                                                   \
-    }
+    { "asserts." NAME, (ptrBuiltin)Nelson::AssertFunctionsGateway::FUNCTION, NOUT, NIN, FLAG }
 //=============================================================================
 static const nlsGateway gateway[] = {
     { "assert_istrue", (ptrBuiltin)Nelson::AssertFunctionsGateway::assert_istrueBuiltin, 2, -1 },

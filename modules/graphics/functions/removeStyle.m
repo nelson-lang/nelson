@@ -29,6 +29,6 @@ function removeStyle(t, orderNumbers)
     keep = true(numel(targets), 1);
     keep(orderNumbers) = false;
   end
-  __uitable_style_configurations__(t, uitableStyleTable(targets(keep), indices(keep), styles(keep)));
+  nelson.graphics.internal.uitableStyleConfigurations(t, uitableStyleTable(targets(keep), indices(keep), styles(keep)));
 end
 %=============================================================================

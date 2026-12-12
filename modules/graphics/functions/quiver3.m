@@ -22,7 +22,7 @@ function varargout = quiver3(varargin)
   if isempty(lineColor(lineArgs)) && ~hasProperty(propertyPairs, 'Color')
     constructorArgs = [constructorArgs, {'Color', getColorAndUpdateIndex(ax)}];
   end
-  h = __quiver__(constructorArgs{:}, propertyPairs{:});
+  h = nelson.graphics.internal.quiver(constructorArgs{:}, propertyPairs{:});
   view(ax, 3);
   grid(ax, 'on');
   if nargout == 1

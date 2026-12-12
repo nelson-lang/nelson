@@ -14,7 +14,7 @@
 % solver: the FMU is never stepped past the stop time it was initialized with
 % (the Dahlquist FMU refuses such a step).
 %=============================================================================
-skip_testsuite(~__nflow_fmi_available__(), 'nflow_fmi runtime not available');
+skip_testsuite(~nelson.nflow.internal.fmiAvailable(), 'nflow_fmi runtime not available');
 work = [tempname(), '_fmu_cs_continuous'];
 mkdir(work);
 fmu = struct('id', 'D', 'type', 'fmu', 'inputs', 0, 'outputs', 1, 'x', 80, 'y', 80, 'rotation', 0, ...

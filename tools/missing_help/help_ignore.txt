@@ -131,7 +131,7 @@ FevalFuture_used
 FevalQueue_used
 backgroundPool_used
 webREST
-__subsref__
+nelson.lang.internal.subsref
 mfilename
 test_runfile
 SEEK_CUR

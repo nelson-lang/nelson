@@ -21,7 +21,7 @@ function r = local_run(blocks, connections, variables)
   d.sampleTime = 0.1;
   d.duration = 0.5;
   d.variables = variables;
-  r = jsondecode(__nflow_simulate__(jsonencode(d)));
+  r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
   assert_isequal(r.status, 'done');
 end
 %=============================================================================
@@ -96,7 +96,7 @@ assert_istrue(a.signals.g > 1);
 dj = struct('blocks', {{local_block('k', 'Constant', struct('Value', '[1 nope]')), ...
   local_block('d', 'Display', struct())}}, 'connections', {{local_wire('k', 'd')}}, ...
   'sampleTime', 0.1, 'duration', 0.5, 'variables', struct());
-r = jsondecode(__nflow_simulate__(jsonencode(dj)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(dj)));
 assert_isequal(r.status, 'error');
 assert_istrue(contains(r.reason, 'nope') || contains(jsonencode(r), 'unresolved_parameter'));
 %=============================================================================

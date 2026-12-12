@@ -17,7 +17,7 @@
 #include "characters_encoding.hpp"
 #include <cmath>
 //=============================================================================
-// __nflow_fmi_state_roundtrip__(fmuPath [, dt]): exercises the FMU state
+// nelson.nflow.internal.fmiStateRoundtrip(fmuPath [, dt]): exercises the FMU state
 // snapshot/rollback primitive (canGetAndSetFMUState). Steps once, saves, steps
 // and records the outputs, rolls back, steps again with the same input and
 // records the outputs; the two must match if save/restore is correct. Returns a

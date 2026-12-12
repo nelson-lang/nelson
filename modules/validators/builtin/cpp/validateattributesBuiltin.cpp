@@ -23,7 +23,7 @@ Nelson::ValidatorsGateway::validateattributesBuiltin(int nLhs, const ArrayOfVect
     nargincheck(argIn, 3, 6);
     Evaluator* eval = (Evaluator*)NelsonConfiguration::getInstance()->getMainEvaluator();
     FunctionDef* fptr = nullptr;
-    if (!eval->getContext()->lookupFunction("__validateattributes__", fptr)) {
+    if (!eval->getContext()->lookupFunction("nelson.lang.internal.validateattributes", fptr)) {
         Error(L"Nelson:validators:helperNotFound", L"Validation helper not found.");
     }
     return fptr->evaluateFunction(eval, argIn, 0);

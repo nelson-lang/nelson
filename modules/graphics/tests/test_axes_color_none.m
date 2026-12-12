@@ -16,7 +16,7 @@ plot(ax, 1:10, 'w');
 xlabel(ax, 'xlab');
 ax.XColor = 'none';
 assert_isequal(ax.XLabel.Color, 'none');
-dl = __web_display_list__(f);
+dl = nelson.graphics.internal.webDisplayList(f);
 assert_istrue(isempty(strfind(dl, '-255')));
 fr = getframe(f);
 c = fr.cdata;

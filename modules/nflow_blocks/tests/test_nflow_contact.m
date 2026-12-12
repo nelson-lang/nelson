@@ -29,7 +29,7 @@ d = ['{"version":"1.0.0","format":"nflow-3","name":"EG","blocks":[', ...
   '"physicalWires":[{"pins":["M.flange","EG.a","F.flange","PS.flange"]},', ...
   '{"pins":["W.flange","EG.b"]}],', ...
   '"solver":"ode4","runtime":4.0,"sampleTime":0.02}'];
-r = jsondecode(__nflow_simulate__(NFlow.internal.acausalExpand(d)));
+r = jsondecode(nelson.nflow.internal.simulate(NFlow.internal.acausalExpand(d)));
 assert_isequal(r.status, 'done');
 sfin = r.scopes(1).series(end);
 assert_istrue(sfin > 0.40 && sfin < 0.50); % held by contact near 0.48
@@ -40,7 +40,7 @@ assert_istrue(min(r.scopes(1).series) > 0.35); % never falls through the wall
 d2 = strrep(d, '{"id":"EG","type":"ElastoGap","params":{"c":100,"d":5,"s_rel0":0.5}},', '');
 d2 = strrep(d2, '"M.flange","EG.a","F.flange"', '"M.flange","F.flange"');
 d2 = strrep(d2, ',{"pins":["W.flange","EG.b"]}', '');
-r2 = jsondecode(__nflow_simulate__(NFlow.internal.acausalExpand(d2)));
+r2 = jsondecode(nelson.nflow.internal.simulate(NFlow.internal.acausalExpand(d2)));
 assert_isequal(r2.status, 'done');
 assert_istrue(r2.scopes(1).series(end) < -1); % no contact: falls through
 %=============================================================================
@@ -61,7 +61,7 @@ d3 = ['{"version":"1.0.0","format":"nflow-3","name":"EB","blocks":[', ...
   '"physicalWires":[{"pins":["J.flange","EB.a","T.flange","D.a","AS.flange"]},', ...
   '{"pins":["S.flange","EB.b","D.b"]}],', ...
   '"solver":"ode4","runtime":8.0,"sampleTime":0.02}'];
-r3 = jsondecode(__nflow_simulate__(NFlow.internal.acausalExpand(d3)));
+r3 = jsondecode(nelson.nflow.internal.simulate(NFlow.internal.acausalExpand(d3)));
 assert_isequal(r3.status, 'done');
 phifin = r3.scopes(1).series(end);
 assert_istrue(phifin > 0.20 && phifin < 0.28); % engaged just past the half-play

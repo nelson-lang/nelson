@@ -27,7 +27,7 @@ py = getenv('NFLOW_XVAL_PYTHON');
 oms = getenv('NFLOW_XVAL_OMSIMULATOR');
 fmiReady = false;
 try
-  fmiReady = __nflow_fmi_available__();
+  fmiReady = nelson.nflow.internal.fmiAvailable();
 catch
 end
 skip_testsuite(~fmiReady || isempty(py), 'NFLOW_XVAL_PYTHON not set');

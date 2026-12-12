@@ -17,8 +17,8 @@
 using namespace Nelson;
 using namespace Nelson::FileArchiverGateway;
 //=============================================================================
-// fid = __zip_fopen__(id, name, displayName, mode, encoding, maxSize, compression, level,
-// modified)
+// fid = nelson.io.internal.zipFopen(id, name, displayName, mode, encoding, maxSize, compression,
+// level, modified)
 ArrayOfVector
 Nelson::FileArchiverGateway::zipFopenBuiltin(int nLhs, const ArrayOfVector& argIn)
 {

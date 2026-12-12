@@ -35,8 +35,10 @@ write_lines([sourceDirectory, '/bc_perf_leaf.m'], {
   'result = value + 1;'
   'end'
   });
-__bytecode_artifact__('compile', [sourceDirectory, '/bc_perf_work.m'], [bytecodeDirectory, '/bc_perf_work.nbc']);
-__bytecode_artifact__('compile', [sourceDirectory, '/bc_perf_leaf.m'], [bytecodeDirectory, '/bc_perf_leaf.nbc']);
+nelson.lang.internal.bytecodeArtifact('compile', [sourceDirectory, '/bc_perf_work.m'], ...
+  [bytecodeDirectory, '/bc_perf_work.nbc']);
+nelson.lang.internal.bytecodeArtifact('compile', [sourceDirectory, '/bc_perf_leaf.m'], ...
+  [bytecodeDirectory, '/bc_perf_leaf.nbc']);
 counts = [3000000, 500000, 500000];
 samples = zeros(10, 2, 3);
 cpuSamples = zeros(10, 2, 3);

@@ -13,7 +13,7 @@
 //=============================================================================
 namespace Nelson::NFlowGateway {
 //=============================================================================
-// __nflow_linearize__(diagramJson) -> resultJson
+// nelson.nflow.internal.linearize(diagramJson) -> resultJson
 // Headless numerical linearization: central-differences the global RHS the
 // solver assembles to return the state Jacobians A = df/dx and C = dy/dx about
 // the post-INIT operating point. Result JSON: {status, nx, ny, A, C}.

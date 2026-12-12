@@ -37,7 +37,7 @@ d.blocks = {struct('id', 'sub', 'type', 'SubSystem', 'inputs', 0, 'outputs', 1, 
     struct('VariableName', 'for_out', 'SaveFormat', 'Array', 'Decimation', 1, 'MaxDataPoints', 'inf'))};
 d.connections = {struct('from', 'sub', 'to', 'tw', 'fromIndex', 0, 'toIndex', 0)};
 d.sampleTime = 0.1; d.duration = 0.5; d.variables = struct();
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 asserts.isequal(r.status, 'done');
 v = evalin('base', 'for_out'); v = v(:);
 asserts.istrue(numel(v) >= 2);
@@ -60,7 +60,7 @@ de.blocks = {struct('id', 'n', 'type', 'Constant', 'inputs', 0, 'outputs', 1, 'p
 de.connections = {struct('from', 'n', 'to', 'sub', 'fromIndex', 0, 'toIndex', 0), ...
   struct('from', 'sub', 'to', 'tw', 'fromIndex', 0, 'toIndex', 0)};
 de.sampleTime = 0.1; de.duration = 0.3; de.variables = struct();
-re = jsondecode(__nflow_simulate__(jsonencode(de)));
+re = jsondecode(nelson.nflow.internal.simulate(jsonencode(de)));
 asserts.isequal(re.status, 'done');
 ve = evalin('base', 'fore_out'); ve = ve(:);
 for k = 1:numel(ve)
@@ -95,7 +95,7 @@ dw.blocks = {struct('id', 'sub', 'type', 'SubSystem', 'inputs', 0, 'outputs', 1,
     struct('VariableName', 'wh_out', 'SaveFormat', 'Array', 'Decimation', 1, 'MaxDataPoints', 'inf'))};
 dw.connections = {struct('from', 'sub', 'to', 'tw', 'fromIndex', 0, 'toIndex', 0)};
 dw.sampleTime = 0.1; dw.duration = 0.3; dw.variables = struct();
-rw = jsondecode(__nflow_simulate__(jsonencode(dw)));
+rw = jsondecode(nelson.nflow.internal.simulate(jsonencode(dw)));
 asserts.isequal(rw.status, 'done');
 vw = evalin('base', 'wh_out'); vw = vw(:);
 for k = 1:numel(vw)
@@ -126,7 +126,7 @@ dc.blocks = {struct('id', 'sub', 'type', 'SubSystem', 'inputs', 0, 'outputs', 1,
     struct('VariableName', 'whc_out', 'SaveFormat', 'Array', 'Decimation', 1, 'MaxDataPoints', 'inf'))};
 dc.connections = {struct('from', 'sub', 'to', 'tw', 'fromIndex', 0, 'toIndex', 0)};
 dc.sampleTime = 0.1; dc.duration = 0.2; dc.variables = struct();
-rc = jsondecode(__nflow_simulate__(jsonencode(dc)));
+rc = jsondecode(nelson.nflow.internal.simulate(jsonencode(dc)));
 asserts.isequal(rc.status, 'done');
 vc = evalin('base', 'whc_out'); vc = vc(:);
 for k = 1:numel(vc)
@@ -150,7 +150,7 @@ dr.blocks = {struct('id', 'sub', 'type', 'SubSystem', 'inputs', 0, 'outputs', 1,
     struct('VariableName', 'rej_out', 'SaveFormat', 'Array', 'Decimation', 1, 'MaxDataPoints', 'inf'))};
 dr.connections = {struct('from', 'sub', 'to', 'tw', 'fromIndex', 0, 'toIndex', 0)};
 dr.sampleTime = 0.1; dr.duration = 0.2; dr.variables = struct();
-rr = jsondecode(__nflow_simulate__(jsonencode(dr)));
+rr = jsondecode(nelson.nflow.internal.simulate(jsonencode(dr)));
 asserts.isequal(rr.status, 'error');
 asserts.istrue(~isempty(strfind(lower(rr.reason), 'continuous')));
 asserts.istrue(~isempty(strfind(lower(rr.reason), 'iterator')));

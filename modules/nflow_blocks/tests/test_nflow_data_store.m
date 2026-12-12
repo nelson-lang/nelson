@@ -34,7 +34,7 @@ d.connections = {...
   struct('from', 'r', 'to', 'wr', 'fromIndex', 0, 'toIndex', 0), ...
   struct('from', 'rd', 'to', 'w', 'fromIndex', 0, 'toIndex', 0)};
 d.sampleTime = 0.1; d.duration = 1.0; d.solver = 'discrete'; d.variables = struct();
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done');
 y = evalin('base', 'ds_out'); y = y(:)';
 % Every write of a store runs before every read of it, so a read answers with
@@ -58,7 +58,7 @@ d2.blocks = {...
     'Decimation', 1, 'MaxDataPoints', 'inf'))};
 d2.connections = {struct('from', 'rd', 'to', 'w', 'fromIndex', 0, 'toIndex', 0)};
 d2.sampleTime = 0.1; d2.duration = 0.3; d2.solver = 'discrete'; d2.variables = struct();
-r2 = jsondecode(__nflow_simulate__(jsonencode(d2)));
+r2 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d2)));
 assert_isequal(r2.status, 'error');
 assert_istrue(~isempty(strfind(r2.reason, 'dataStoreNotFound')));
 assert_istrue(~isempty(strfind(r2.reason, '''rd''')));
@@ -113,7 +113,7 @@ assert_isapprox(v{2}(:), 2 * t, 1e-12);
 % Two memories of one name at one level are an error.
 dDup = dScope;
 dDup.blocks{end + 1} = blk('mem2', 'DataStoreMemory', 0, 0, struct('DataStoreName', 'M'));
-r = jsondecode(__nflow_simulate__(jsonencode(dDup)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(dDup)));
 assert_isequal(r.status, 'error');
 assert_istrue(~isempty(strfind(r.reason, 'dataStoreDuplicate')));
 assert_istrue(~isempty(strfind(r.reason, 'mem2')));
@@ -121,7 +121,7 @@ assert_istrue(~isempty(strfind(r.reason, 'mem2')));
 % memory, the model-level Write and Read find none.
 dBelow = dScope;
 dBelow.blocks(1) = [];
-r = jsondecode(__nflow_simulate__(jsonencode(dBelow)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(dBelow)));
 assert_isequal(r.status, 'error');
 assert_istrue(~isempty(strfind(r.reason, 'dataStoreNotFound')));
 %=============================================================================
@@ -147,7 +147,7 @@ assert_isapprox([v{:}], t * [10 20 30], 1e-12);
 % A write of another width is an error.
 dBad = dVec;
 dBad.blocks{4}.params.Value = [10 20];
-r = jsondecode(__nflow_simulate__(jsonencode(dBad)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(dBad)));
 assert_isequal(r.status, 'error');
 %=============================================================================
 % Generated code: the scoped stores get their own fields; the vector store
@@ -174,7 +174,7 @@ if isdir([tempdir(), fstem])
 end
 addpath(modulepath('nflow_engine', 'tests'));
 for lang = {'C', 'rust'}
-  if __nflow_codegen_toolchain__(lang{1})
+  if nelson.nflow.internal.codegenToolchain(lang{1})
     nflow_codegen_check_numeric(dScope, 'ds_scope_num', lang{1}, {'y1', 'y2'}, {'ds_scope1', 'ds_scope2'}, 1e-9, 1e-9);
     nflow_codegen_check_numeric(dInit, 'ds_vec_num1', lang{1}, {'y1', 'y2', 'y3'}, {'ds_vec1', 'ds_vec2', 'ds_vec3'}, 1e-9, 1e-9);
     nflow_codegen_check_numeric(dVec, 'ds_vec_num2', lang{1}, {'y1', 'y2', 'y3'}, {'ds_vec1', 'ds_vec2', 'ds_vec3'}, 1e-9, 1e-9);
@@ -205,7 +205,7 @@ dReg.connections = {...
   struct('from', 'c2', 'to', 'w', 'fromIndex', 0, 'toIndex', 0)};
 dReg.sampleTime = 0.1; dReg.duration = 1.0; dReg.solver = 'discrete'; dReg.variables = struct();
 for k = 1:20
-  r = jsondecode(__nflow_simulate__(jsonencode(dReg)));
+  r = jsondecode(nelson.nflow.internal.simulate(jsonencode(dReg)));
   assert_isequal(r.status, 'done');
 end
 evalin('base', 'clear(''ds_reg'')');

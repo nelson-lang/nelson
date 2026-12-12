@@ -16,7 +16,7 @@
 % A Step source adds a (time-only) zero-crossing surface, which exercises the
 % stepper that localizes crossings with the method's own trial step.
 %=============================================================================
-skip_testsuite(~__nflow_codegen_toolchain__('C'), 'C toolchain (cmake) not available');
+skip_testsuite(~nelson.nflow.internal.codegenToolchain('C'), 'C toolchain (cmake) not available');
 %=============================================================================
 % Nonlinear lag x' = u - x - 0.5 x^2, y = x, u a Step (0 -> 2 at t = 0.33).
 function d = mkLag(solver, withStep)
@@ -55,7 +55,7 @@ function d = mkLag(solver, withStep)
 end
 %=============================================================================
 langs = {'C'};
-if __nflow_codegen_toolchain__('rust')
+if nelson.nflow.internal.codegenToolchain('rust')
   langs{end + 1} = 'rust';
 end
 for s = {'ode5', 'ode8'}

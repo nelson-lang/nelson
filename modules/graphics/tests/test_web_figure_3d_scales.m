@@ -11,7 +11,7 @@
 % <--RELEASE ONLY-->
 % The curve of a 3-D axes travels as a line mesh: its pixels come from the mesh matrices.
 function points = tracePoints(f)
-  bytes = __web_figure_frame__(f);
+  bytes = nelson.graphics.internal.webFigureFrame(f);
   headerLength = double(typecast(bytes(5:8), 'uint32'));
   frame = jsondecode(char(bytes(9:8 + headerLength)));
   points = [];
@@ -39,8 +39,10 @@ g = figure('Visible', 'off', 'Position', [0 0 400 300]);
 b = axes('Parent', g, 'Position', a.Position);
 j = line('Parent', b, 'XData', [0 1 2 1], 'YData', [0 2 1 1], ...
   'ZData', [1 0 2 1], 'Color', [1 0 1], 'LineWidth', 200);
-fh = __web_graphics_handle__(f, 'number'); ah = __web_graphics_handle__(a, 'number');
-gh = __web_graphics_handle__(g, 'number'); bh = __web_graphics_handle__(b, 'number');
+fh = nelson.graphics.internal.webGraphicsHandle(f, 'number'); ah = nelson.graphics.internal.webGraphicsHandle(a, ...
+  'number');
+gh = nelson.graphics.internal.webGraphicsHandle(g, 'number'); bh = nelson.graphics.internal.webGraphicsHandle(b, ...
+  'number');
 for scales = 0:7
   for k = 1:3
     dimension = char('X' + k - 1);
@@ -76,17 +78,18 @@ for scales = 0:7
         % Pixels computed from the mesh matrices agree to the last bits, not exactly.
         asserts.isapprox(tracePoints(f), tracePoints(g), 1e-9);
         for pair = [fh gh; ah bh]
-          __web_figure_action__(pair(1), jsonencode(struct('action', 'reference', 'axesHandle', pair(2))));
+          nelson.graphics.internal.webFigureAction(pair(1), jsonencode(struct('action', 'reference', 'axesHandle', ...
+            pair(2))));
         end
-        center = jsondecode(__web_figure_pick__(f, 200, 150));
+        center = jsondecode(nelson.graphics.internal.webFigurePick(f, 200, 150));
         asserts.istrue(center.found);
         original = [a.XLim; a.YLim; a.ZLim];
         camera = a.CameraPosition; target = a.CameraTarget;
         for pair = [fh gh; ah bh]
-          __web_figure_action__(pair(1), jsonencode(struct('action', 'pan', ...
+          nelson.graphics.internal.webFigureAction(pair(1), jsonencode(struct('action', 'pan', ...
             'axesHandle', pair(2), 'dxFrac', 0.08, 'dyFrac', -0.03)));
         end
-        picked = jsondecode(__web_figure_pick__(f, 200, 150));
+        picked = jsondecode(nelson.graphics.internal.webFigurePick(f, 200, 150));
         asserts.istrue(picked.found);
         asserts.isequal(picked.index, 4);
         asserts.istrue(picked.pixel(1) > center.pixel(1));
@@ -104,20 +107,23 @@ for scales = 0:7
         end
         asserts.isapprox(tracePoints(f), tracePoints(g), 1e-9);
         for pair = [fh gh; ah bh]
-          __web_figure_action__(pair(1), jsonencode(struct('action', 'zoom', 'axesHandle', pair(2), 'factor', 1.25)));
-          __web_figure_action__(pair(1), jsonencode(struct('action', 'view', 'axesHandle', pair(2), 'azimuth', -52, ...
+          nelson.graphics.internal.webFigureAction(pair(1), jsonencode(struct('action', 'zoom', 'axesHandle', ...
+            pair(2), 'factor', 1.25)));
+          nelson.graphics.internal.webFigureAction(pair(1), jsonencode(struct('action', 'view', 'axesHandle', ...
+            pair(2), 'azimuth', -52, ...
             'elevation', 22)));
         end
         asserts.isapprox(tracePoints(f), tracePoints(g), 1e-9);
         for pair = [fh gh; ah bh]
-          __web_figure_action__(pair(1), jsonencode(struct('action', 'restore', 'axesHandle', pair(2))));
+          nelson.graphics.internal.webFigureAction(pair(1), jsonencode(struct('action', 'restore', 'axesHandle', ...
+            pair(2))));
         end
         asserts.isapprox([a.XLim; a.YLim; a.ZLim], original, 1e-8);
         asserts.isapprox(a.CameraPosition, camera, 1e-8);
         asserts.isapprox(tracePoints(f), tracePoints(g), 1e-9);
         orientation = a.View;
         for pair = [fh gh; ah bh]
-          __web_figure_action__(pair(1), jsonencode(struct('action', 'fit', 'axesHandle', pair(2))));
+          nelson.graphics.internal.webFigureAction(pair(1), jsonencode(struct('action', 'fit', 'axesHandle', pair(2))));
         end
         asserts.isequal(a.View, orientation);
         fitted = [a.XLim; a.YLim; a.ZLim];
@@ -138,7 +144,7 @@ end
 before = [a.CameraPosition a.CameraTarget a.XLim a.YLim a.ZLim];
 caught = false;
 try
-  __web_figure_action__(fh, jsonencode(struct('action', 'pan', ...
+  nelson.graphics.internal.webFigureAction(fh, jsonencode(struct('action', 'pan', ...
     'axesHandle', ah, 'dxFrac', 1e6, 'dyFrac', 1e6)));
 catch
   caught = true;

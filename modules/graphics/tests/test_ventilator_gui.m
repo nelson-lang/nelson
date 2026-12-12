@@ -52,9 +52,10 @@ clear VENT_MAXTICKS
 clear VENT
 %=============================================================================
 function boxes = waveformHorizontalBoxes(vent)
-  frame = jsondecode(__web_display_list__(vent.fig, false));
-  handles = [__web_graphics_handle__(vent.axP, 'number'), ...
-    __web_graphics_handle__(vent.axF, 'number'), __web_graphics_handle__(vent.axV, 'number')];
+  frame = jsondecode(nelson.graphics.internal.webDisplayList(vent.fig, false));
+  handles = [nelson.graphics.internal.webGraphicsHandle(vent.axP, 'number'), ...
+    nelson.graphics.internal.webGraphicsHandle(vent.axF, ...
+      'number'), nelson.graphics.internal.webGraphicsHandle(vent.axV, 'number')];
   [found, indices] = ismember(handles, [frame.axesCameras.handle]);
   asserts.istrue(all(found));
   positions = [frame.axesCameras(indices).position];

@@ -20,7 +20,7 @@ function [values, r] = nflow_blocks_run_diagram(d, names)
   if ischar(names)
     names = {names};
   end
-  r = jsondecode(__nflow_simulate__(jsonencode(d)));
+  r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
   values = cell(1, numel(names));
   for k = 1:numel(names)
     if evalin('base', ['exist(''', names{k}, ''', ''var'')'])

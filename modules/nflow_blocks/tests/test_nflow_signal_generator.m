@@ -27,7 +27,7 @@ d.blocks = {...
     'Decimation', 1, 'MaxDataPoints', 'inf'))};
 d.connections = {struct('from', 'g', 'to', 'w', 'fromIndex', 0, 'toIndex', 0)};
 d.sampleTime = 0.1; d.duration = 1.0; d.solver = 'discrete'; d.variables = struct();
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done');
 y = evalin('base', 'sg_out'); y = y(:)';
 assert_isequal(numel(y), numel(tvec));
@@ -39,7 +39,7 @@ evalin('base', 'clear(''sg_out'')');
 d2 = d;
 d2.blocks{1}.params.Waveform = 'square';
 d2.blocks{1}.params.Amplitude = 1;
-r2 = jsondecode(__nflow_simulate__(jsonencode(d2)));
+r2 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d2)));
 assert_isequal(r2.status, 'done');
 y2 = evalin('base', 'sg_out'); y2 = y2(:)';
 % Read from the phase, not from sin(): sin(pi) is a positive residue in binary
@@ -53,7 +53,7 @@ evalin('base', 'clear(''sg_out'')');
 d3 = d;
 d3.blocks{1}.params.Waveform = 'sawtooth';
 d3.blocks{1}.params.Amplitude = 1;
-r3 = jsondecode(__nflow_simulate__(jsonencode(d3)));
+r3 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d3)));
 assert_isequal(r3.status, 'done');
 y3 = evalin('base', 'sg_out'); y3 = y3(:)';
 saw = 1 - 2 * (tvec - floor(tvec));
@@ -64,14 +64,14 @@ evalin('base', 'clear(''sg_out'')');
 d4 = d;
 d4.blocks{1}.params = rmfield(d4.blocks{1}.params, 'Units');
 d4.blocks{1}.params.Frequency = 2 * pi;
-r4 = jsondecode(__nflow_simulate__(jsonencode(d4)));
+r4 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d4)));
 assert_isequal(r4.status, 'done');
 y4 = evalin('base', 'sg_out'); y4 = y4(:)';
 assert_istrue(max(abs(y4 - 2 * sin(2 * pi * tvec))) < 1e-6);
 % Square in rad/sec: 2*pi rad/s turns at every half second, like 1 Hz.
 d4.blocks{1}.params.Waveform = 'square';
 d4.blocks{1}.params.Amplitude = 1;
-r4 = jsondecode(__nflow_simulate__(jsonencode(d4)));
+r4 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d4)));
 y4 = evalin('base', 'sg_out'); y4 = y4(:)';
 assert_istrue(max(abs(y4 - sq)) < 1e-6);
 evalin('base', 'clear(''sg_out'')');
@@ -79,14 +79,14 @@ evalin('base', 'clear(''sg_out'')');
 % --- a model without format is nflow-3: Frequency 1 without Units is 1 rad/s ---
 d5 = rmfield(d, 'format');
 d5.blocks{1}.params = rmfield(d5.blocks{1}.params, 'Units');
-r5 = jsondecode(__nflow_simulate__(jsonencode(d5)));
+r5 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d5)));
 assert_isequal(r5.status, 'done');
 y5 = evalin('base', 'sg_out'); y5 = y5(:)';
 assert_istrue(max(abs(y5 - 2 * sin(tvec))) < 1e-6);
 evalin('base', 'clear(''sg_out'')');
 % --- nflow-2 is no longer read ---
 d5.format = 'nflow-2';
-r5 = jsondecode(__nflow_simulate__(jsonencode(d5)));
+r5 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d5)));
 assert_isequal(r5.status, 'error');
 assert_istrue(contains(r5.reason, 'Format ''nflow-2'' is no longer read'));
 %=============================================================================

@@ -25,7 +25,7 @@ d = ['{"version":"1.0.0","format":"nflow-3","name":"RF","blocks":[', ...
   '"connections":[{"from":"SS","to":"sc","fromIndex":0,"toIndex":0}],', ...
   '"physicalWires":[{"pins":["F1.flange","M1.flange","SS.flange"]}],', ...
   '"solver":"ode4","runtime":1.0,"sampleTime":0.05}'];
-r = jsondecode(__nflow_simulate__(NFlow.internal.acausalExpand(d)));
+r = jsondecode(nelson.nflow.internal.simulate(NFlow.internal.acausalExpand(d)));
 assert_isequal(r.status, 'done');
 v_end = abs(r.scopes(1).series(end));
 assert_istrue(v_end > 0.7 && v_end < 1.3); % v(1 s) ~ 1 m/s (v = t^2)
@@ -40,7 +40,7 @@ d2 = ['{"version":"1.0.0","format":"nflow-3","name":"ST","blocks":[', ...
   '"connections":[{"from":"WS","to":"sc","fromIndex":0,"toIndex":0}],', ...
   '"physicalWires":[{"pins":["T1.flange","J1.flange","WS.flange"]}],', ...
   '"solver":"ode4","runtime":2.0,"sampleTime":0.02}'];
-r = jsondecode(__nflow_simulate__(NFlow.internal.acausalExpand(d2)));
+r = jsondecode(nelson.nflow.internal.simulate(NFlow.internal.acausalExpand(d2)));
 assert_isequal(r.status, 'done');
 w = r.scopes(1).series;
 assert_istrue(max(w) > 0.1 && min(w) < 0.05); % oscillates, does not run away
@@ -59,7 +59,7 @@ for i = 1:size(variants, 1)
     '"connections":[{"from":"SS","to":"sc","fromIndex":0,"toIndex":0}],', ...
     '"physicalWires":[{"pins":["F1.flange","M1.flange","SS.flange"]}],', ...
     '"solver":"ode4","runtime":1.0,"sampleTime":0.05}'];
-  rv = jsondecode(__nflow_simulate__(NFlow.internal.acausalExpand(dv)));
+  rv = jsondecode(nelson.nflow.internal.simulate(NFlow.internal.acausalExpand(dv)));
   assert_isequal(rv.status, 'done');
   assert_istrue(any(abs(rv.scopes(1).series) > 1e-6));
 end

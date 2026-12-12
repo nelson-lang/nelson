@@ -15,20 +15,20 @@ t = linspace(0, 2 * pi, 100);
 %=============================================================================
 f = figure('Visible', 'off');
 area(t, sin(t));
-document = jsondecode(__web_display_list__(f));
+document = jsondecode(nelson.graphics.internal.webDisplayList(f));
 assert_isequal(document.is3d, false);
 close(f);
 %=============================================================================
 f = figure('Visible', 'off');
 plot(t, sin(t));
-document = jsondecode(__web_display_list__(f));
+document = jsondecode(nelson.graphics.internal.webDisplayList(f));
 assert_isequal(document.is3d, false);
 close(f);
 %=============================================================================
 % A genuine 3D surface stays 3D.
 f = figure('Visible', 'off');
 surf(peaks(20));
-document = jsondecode(__web_display_list__(f));
+document = jsondecode(nelson.graphics.internal.webDisplayList(f));
 assert_isequal(document.is3d, true);
 close(f);
 %=============================================================================

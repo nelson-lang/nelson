@@ -57,7 +57,7 @@ for f = 1:numel(paths)
     end
   end
   % --- functional: it lowers and simulates to completion ---
-  r = jsondecode(__nflow_simulate__(NFlow.internal.planarExpand(NFlow.internal.acausalExpand(txt))));
+  r = jsondecode(nelson.nflow.internal.simulate(NFlow.internal.planarExpand(NFlow.internal.acausalExpand(txt))));
   if ~strcmp(r.status, 'done')
     error('Nelson:nflow:exampleFailed', ...
       'Example "%s" did not simulate (status=%s).', nm, r.status);

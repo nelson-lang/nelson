@@ -25,7 +25,7 @@ function test_uitable_logical_checkbox()
   %---------------------------------------------------------------------------
   % a click in the editable column toggles the value and fires CellEditCallback
   t.CellEditCallback = @(src, evt) assignin('base', 'checkbox_event', evt);
-  __web_uicontrol_action__(t, 0, '{"row":1,"col":1,"value":"true"}');
+  nelson.graphics.internal.webUicontrolAction(t, 0, '{"row":1,"col":1,"value":"true"}');
   assert_isequal(t.Data{2, 2}, true);
   assert_isequal(class(t.Data{2, 2}), 'logical');
   drawnow();
@@ -40,7 +40,7 @@ function test_uitable_logical_checkbox()
   t.ColumnEditable = true;
   item = tableItem(uf);
   assert_isequal(item.data.checks, [1 0; 0 1]);
-  __web_uicontrol_action__(t, 0, '{"row":0,"col":0,"value":"false"}');
+  nelson.graphics.internal.webUicontrolAction(t, 0, '{"row":0,"col":0,"value":"false"}');
   assert_isequal(t.Data, logical([0 0; 0 1]));
   %---------------------------------------------------------------------------
   % a logical variable of a table
@@ -73,7 +73,7 @@ function test_uitable_logical_checkbox()
 end
 %=============================================================================
 function item = tableItem(fig)
-  s = jsondecode(__web_display_list__(fig));
+  s = jsondecode(nelson.graphics.internal.webDisplayList(fig));
   controls = s.controls;
   if ~iscell(controls)
     controls = num2cell(controls);

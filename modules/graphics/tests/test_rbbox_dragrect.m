@@ -19,34 +19,34 @@ assert_isequal(rbbox([10 20 30 40]), [10 20 30 40]);
 assert_isequal(dragrect([10 20 30 40; 1 2 3 4]), [10 20 30 40; 1 2 3 4]);
 %=============================================================================
 moves = {{'motion', [150 130]}, {'probe'}, {'release', [170 150]}};
-__figure_mouse_event__(f, 'press', [100 100], 'web');
+nelson.graphics.internal.figureMouseEvent(f, 'press', [100 100], 'web');
 t = track_events(f, moves);
 r = rbbox([100 100 0 0]);
 delete(t);
 assert_isequal(r, [100 100 70 50]);
 % the page ran none of its gestures while the box was tracked
 assert_isfalse(getappdata(f, 'gestures'));
-assert_istrue(isfield(jsondecode(__web_display_list__(f)), 'rotatableAxes'));
+assert_istrue(isfield(jsondecode(nelson.graphics.internal.webDisplayList(f)), 'rotatableAxes'));
 % the box is drawn while it is tracked, and removed after
 assert_isequal(getappdata(f, 'outline'), 4);
 assert_isequal(dotted_lines(f), 0);
 %=============================================================================
 % the fixed corner is given: the opposite corner follows the pointer
-__figure_mouse_event__(f, 'press', [100 100], 'web');
+nelson.graphics.internal.figureMouseEvent(f, 'press', [100 100], 'web');
 t = track_events(f, moves);
 r = rbbox([100 100 50 50], [150 150]);
 delete(t);
 assert_isequal(r, [150 150 20 0]);
 %=============================================================================
 % steps of 20 pixels
-__figure_mouse_event__(f, 'press', [100 100], 'web');
+nelson.graphics.internal.figureMouseEvent(f, 'press', [100 100], 'web');
 t = track_events(f, moves);
 r = rbbox([100 100 0 0], [100 100], 20);
 delete(t);
 assert_isequal(r, [100 100 80 60]);
 %=============================================================================
 % no argument: from the current point of the figure
-__figure_mouse_event__(f, 'press', [100 100], 'web');
+nelson.graphics.internal.figureMouseEvent(f, 'press', [100 100], 'web');
 p = f.CurrentPoint;
 t = track_events(f, moves);
 r = rbbox();
@@ -55,19 +55,19 @@ assert_isequal(r, [p 70 50]);
 %=============================================================================
 % figure units
 f.Units = 'normalized';
-__figure_mouse_event__(f, 'press', [100 100], 'web');
+nelson.graphics.internal.figureMouseEvent(f, 'press', [100 100], 'web');
 t = track_events(f, moves);
 r = rbbox([0.1 0.1 0 0]);
 delete(t);
 assert_isapprox(r, [0.1 0.1 70 / 400 50 / 300], 1e-12);
 f.Units = 'pixels';
 %=============================================================================
-__figure_mouse_event__(f, 'press', [100 100], 'web');
+nelson.graphics.internal.figureMouseEvent(f, 'press', [100 100], 'web');
 t = track_events(f, moves);
 r = dragrect([10 20 30 40; 50 60 10 10]);
 delete(t);
 assert_isequal(r, [80 70 30 40; 120 110 10 10]);
-__figure_mouse_event__(f, 'press', [100 100], 'web');
+nelson.graphics.internal.figureMouseEvent(f, 'press', [100 100], 'web');
 t = track_events(f, moves);
 r = dragrect([10 20 30 40], 20);
 delete(t);
@@ -89,7 +89,7 @@ function t = track_events(f, steps)
 end
 %=============================================================================
 function n = dotted_lines(f)
-  primitives = jsondecode(__web_display_list__(f)).primitives;
+  primitives = jsondecode(nelson.graphics.internal.webDisplayList(f)).primitives;
   if ~iscell(primitives)
     primitives = num2cell(primitives);
   end
@@ -100,10 +100,10 @@ function track_step(f, steps, t)
   step = steps{t.TasksExecuted};
   switch step{1}
     case 'probe'
-      setappdata(f, 'gestures', isfield(jsondecode(__web_display_list__(f)), 'rotatableAxes'));
+      setappdata(f, 'gestures', isfield(jsondecode(nelson.graphics.internal.webDisplayList(f)), 'rotatableAxes'));
       setappdata(f, 'outline', dotted_lines(f));
     otherwise
-      __figure_mouse_event__(f, step{1}, step{2}, 'web');
+      nelson.graphics.internal.figureMouseEvent(f, step{1}, step{2}, 'web');
   end
 end
 %=============================================================================

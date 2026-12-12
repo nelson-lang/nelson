@@ -31,8 +31,8 @@ function check_runtime_folder()
     'filewrite(output, nelsonroot()); disp(''SHARED_B_OK''); end']);
   a = compiler.build.standaloneApplication(entryA, 'OutputDir', fullfile(work, 'build-a'), 'EmbedArchive', false);
   b = compiler.build.standaloneWindowsApplication(entryB, 'OutputDir', fullfile(work, 'build-b'));
-  first = __nelsonc_distribution_plan__(a);
-  second = __nelsonc_distribution_plan__(b);
+  first = nelson.compiler.internal.distributionPlan(a);
+  second = nelson.compiler.internal.distributionPlan(b);
   asserts.isfalse(any(strcmp(first.runtime.modules, 'trigonometric_functions')));
   asserts.istrue(any(strcmp(second.runtime.modules, 'trigonometric_functions')));
   compiler.package.installer(a, 'ApplicationName', 'Runtime folder A', 'RuntimeDelivery', 'installer', ...

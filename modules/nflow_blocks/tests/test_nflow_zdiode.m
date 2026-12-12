@@ -27,7 +27,7 @@ d = ['{"version":"1.0.0","format":"nflow-3","name":"Z","blocks":[', ...
   '"physicalWires":[{"pins":["V1.p","R1.p"]},{"pins":["R1.n","DZ.n","VS.p"]},', ...
   '{"pins":["V1.n","DZ.p","VS.n","G.p"]}],', ...
   '"solver":"dae","runtime":0.1,"sampleTime":0.02}'];
-r = jsondecode(__nflow_simulate__(NFlow.internal.acausalExpand(d)));
+r = jsondecode(nelson.nflow.internal.simulate(NFlow.internal.acausalExpand(d)));
 assert_isequal(r.status, 'done');
 v = r.scopes(1).series(end);
 assert_istrue(v > 5.0 && v < 6.5); % clamped just above Vz, not 10 V
@@ -35,7 +35,7 @@ assert_istrue(v > 5.0 && v < 6.5); % clamped just above Vz, not 10 V
 % Forward bias (source reversed): the Zener conducts like a normal diode, so the
 % node sits at a small forward drop (below 1 V in magnitude).
 d2 = strrep(strrep(d, '"V":10', '"V":-1'), '"R":100', '"R":10');
-r = jsondecode(__nflow_simulate__(NFlow.internal.acausalExpand(d2)));
+r = jsondecode(nelson.nflow.internal.simulate(NFlow.internal.acausalExpand(d2)));
 assert_isequal(r.status, 'done');
 assert_istrue(abs(r.scopes(1).series(end)) < 1.0);
 %=============================================================================

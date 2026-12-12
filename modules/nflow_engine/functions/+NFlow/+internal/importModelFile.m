@@ -19,7 +19,7 @@ function [nflowFile, report] = importModelFile(srcFile, destination)
   narginchk(1, 2);
   srcFile = char(srcFile);
   [~, stem, ext] = fileparts(srcFile);
-  entry = __nflow_importers__(ext);
+  entry = nelson.nflow.internal.importers(ext);
   if isempty(entry)
     error('Nelson:nflow_engine:noImporter', ...
       'No importer is registered for ''%s'' files (see NFlow.registerImporter).', lower(ext));

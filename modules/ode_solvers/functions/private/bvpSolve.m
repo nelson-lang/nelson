@@ -128,7 +128,7 @@ function [accepted, u, stats] = bvpTryKinsol(odefun, bcfun, x, u, n, np, toleran
   end
   try
     residualFcn = @(trial) bvpResidual(odefun, bcfun, x, trial, n, np, options);
-    [candidate, stats] = __bvp_kinsol_solve__(residualFcn, u, tolerance);
+    [candidate, stats] = nelson.ode.internal.bvpKinsolSolve(residualFcn, u, tolerance);
     candidateResidual = residualFcn(candidate);
     if max(abs(candidateResidual)) <= max(tolerance, max(abs(residual)))
       u = candidate(:);

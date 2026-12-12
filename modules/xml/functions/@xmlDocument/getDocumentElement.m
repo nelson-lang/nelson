@@ -8,6 +8,6 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function root = getDocumentElement(doc)
-  root = __xml_dom_method__('getDocumentElement', doc);
+  root = nelson.io.internal.xmlDomMethod('getDocumentElement', doc);
 end
 %=============================================================================

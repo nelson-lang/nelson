@@ -11,7 +11,7 @@
 #include "OverloadName.hpp"
 #include "jlrunBuiltin.hpp"
 #include "jlrunfileBuiltin.hpp"
-#include "__jlenv__Builtin.hpp"
+#include "jlenvBuiltin.hpp"
 #include "JuliaEnvironment_displayBuiltin.hpp"
 #include "JuliaEnvironment_getBuiltin.hpp"
 #include "JuliaEnvironment_setBuiltin.hpp"
@@ -32,7 +32,8 @@ static const nlsGateway gateway[] = {
         CPP_BUILTIN_WITH_EVALUATOR },
     { "jlrunfile", (ptrBuiltin)Nelson::Julia_engineGateway::jlrunfileBuiltin, -1, -1,
         CPP_BUILTIN_WITH_EVALUATOR },
-    { "__jlenv__", (ptrBuiltin)Nelson::Julia_engineGateway::__jlenv__Builtin, -1, 2, CPP_BUILTIN },
+    { "nelson.julia.internal.jlenv", (ptrBuiltin)Nelson::Julia_engineGateway::jlenvBuiltin, -1, 2,
+        CPP_BUILTIN },
     { OVERLOAD_FUNCTION_NAME(NLS_HANDLE_JULIA_CATEGORY_STR, "display"),
         (ptrBuiltin)Nelson::Julia_engineGateway::jl_displayBuiltin, 0, 2,
         CPP_BUILTIN_WITH_EVALUATOR, NLS_OVERLOAD_AUTO_OFF },
@@ -66,7 +67,7 @@ static const nlsGateway gateway[] = {
     { OVERLOAD_FUNCTION_NAME(NLS_HANDLE_JULIA_ENVIRONMENT_CATEGORY_STR, "struct"),
         (ptrBuiltin)Nelson::Julia_engineGateway::JuliaEnvironment_structBuiltin, 0, 1, CPP_BUILTIN,
         NLS_OVERLOAD_AUTO_OFF },
-    { "__julia_to_table_data__",
+    { "nelson.julia.internal.juliaToTableData",
         (ptrBuiltin)Nelson::Julia_engineGateway::julia_to_table_dataBuiltin, 4, 1, CPP_BUILTIN },
 };
 //=============================================================================

@@ -19,15 +19,15 @@ set(ax, 'XLim', [0 10], 'YLim', [0 10]);
 geometry = [];
 for attempt = 1:80
   drawnow();
-  geometry = __figure_native_geometry__(f);
+  geometry = nelson.graphics.internal.figureNativeGeometry(f);
   if ~isempty(geometry)
     break
   end
   pause(0.05);
 end
-point = jsondecode(__web_figure_pick__(f, geometry(3) / 2, geometry(4) / 2));
+point = jsondecode(nelson.graphics.internal.webFigurePick(f, geometry(3) / 2, geometry(4) / 2));
 asserts.istrue(point.found);
-asserts.isequal(point.objectHandle, __web_graphics_handle__(h, 'number'));
+asserts.isequal(point.objectHandle, nelson.graphics.internal.webGraphicsHandle(h, 'number'));
 asserts.isequal(point.index, 2);
 asserts.isequal(point.position(:)', [5 5 0]);
 % the picked pixel is in the layout pixels of the figure, whatever the display scale

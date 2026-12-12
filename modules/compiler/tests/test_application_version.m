@@ -17,7 +17,7 @@ entry = fullfile(directory, 'version_entry.m');
 filewrite(entry, 'function version_entry(); disp(''VERSION_ENTRY_OK''); end');
 opts = ncc('options', entry, 'RuntimeMode', 'installed', 'OutputDir', directory);
 for version = {'0', '4.0', '1.2.3', '1.2.3.4', '65535.65535.65535.65535', '01.02'}
-  __nelsonc_executable__('validate-version', version{1});
+  nelson.compiler.internal.executable('validate-version', version{1});
   opts.ExecutableVersion = version{1};
   asserts.isequal(opts.ExecutableVersion, version{1});
 end
@@ -32,7 +32,8 @@ asserts.isequal(rmfield(plan, 'executableVersion'), rmfield(baselinePlan, 'execu
 for version = {'65536', '1..2', '1.2.3.4.5', ''}
   destination = fullfile(directory, 'rejected', 'output.exe');
   raw = struct('executableVersion', version{1});
-  assert_identifier(@() __nelsonc_build__(entry, destination, {}, false, 'installed', raw), 'Nelson:nelsonc:options');
+  assert_identifier(@() nelson.compiler.internal.build(entry, destination, {}, false, 'installed', raw), ...
+    'Nelson:nelsonc:options');
   asserts.isfalse(isfolder(fileparts(destination)));
 end
 if ispc()
@@ -54,7 +55,7 @@ if ispc()
   invalid = fullfile(directory, 'invalid.exe');
   filewrite(invalid, 'Not a portable executable');
   originalDigest = sha256(invalid, '-file');
-  assert_identifier(@() __nelsonc_executable__('set-version', invalid, '1'), 'Nelson:nelsonc:executable');
+  assert_identifier(@() nelson.compiler.internal.executable('set-version', invalid, '1'), 'Nelson:nelsonc:executable');
   asserts.isequal(originalDigest, sha256(invalid, '-file'));
 else
   % The property is retained, but it must not affect non-Windows artifacts.

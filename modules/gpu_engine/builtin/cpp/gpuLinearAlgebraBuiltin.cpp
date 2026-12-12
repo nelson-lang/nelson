@@ -350,7 +350,7 @@ Nelson::GpuEngineGateway::gpuArrayQrBuiltin(Evaluator* eval, int nLhs, const Arr
     return host(eval, L"qr", nLhs, argIn);
 }
 //=============================================================================
-// [W, V, ok] = __gpuArray_jacobi_svd__(A): the sweeps of the device svd
+// [W, V, ok] = nelson.gpu.internal.jacobiSvd(A): the sweeps of the device svd
 ArrayOfVector
 Nelson::GpuEngineGateway::gpuArrayJacobiSvdBuiltin(
     Evaluator* eval, int nLhs, const ArrayOfVector& argIn)

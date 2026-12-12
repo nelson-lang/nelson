@@ -61,7 +61,7 @@ d.sampleTime = 0.1;
 d.duration = 1.0;
 d.variables = struct();
 %=============================================================================
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done');
 va = evalin('base', 'nfsc_a');
 vb = evalin('base', 'nfsc_b');
@@ -81,10 +81,10 @@ rmfile(f);
 %=============================================================================
 % Compiled numeric equivalence (before the fix both columns read instance
 % B's signal, so ya was 20 instead of 2).
-if __nflow_codegen_toolchain__('C')
+if nelson.nflow.internal.codegenToolchain('C')
   nflow_codegen_check_numeric(d, 'nfsc_num', 'C', ...
     {'ya', 'yb'}, {'nfsc_a', 'nfsc_b'}, 0, 0);
-  if __nflow_codegen_toolchain__('rust')
+  if nelson.nflow.internal.codegenToolchain('rust')
     nflow_codegen_check_numeric(d, 'nfsc_num', 'rust', ...
       {'ya', 'yb'}, {'nfsc_a', 'nfsc_b'}, 0, 0);
   end

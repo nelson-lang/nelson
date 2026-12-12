@@ -108,11 +108,11 @@ d3.connections = {struct('from', 'a', 'to', 'ra', 'fromIndex', 0, 'toIndex', 0),
   struct('from', 'cat', 'to', 'g', 'fromIndex', 0, 'toIndex', 0), ...
   struct('from', 'g', 'to', 's', 'fromIndex', 0, 'toIndex', 0)};
 d3.sampleTime = 0.01; d3.duration = 0.05; d3.variables = struct();
-rv = jsondecode(__nflow_simulate__(jsonencode(d3)));
+rv = jsondecode(nelson.nflow.internal.simulate(jsonencode(d3)));
 assert_isequal(rv.status, 'done');
-ex = __nflow_expand_vector__(jsonencode(d3));
+ex = nelson.nflow.internal.expandVector(jsonencode(d3));
 assert_isfalse(isfield(jsondecode(ex), 'error'));
-re = jsondecode(__nflow_simulate__(ex));
+re = jsondecode(nelson.nflow.internal.simulate(ex));
 assert_isequal(re.status, 'done');
 % element k of the expanded gain equals element k of the vector gain
 gv = rv.signals.g;
@@ -207,9 +207,9 @@ dj7 = ['{"blocks":[', ...
   '{"from":"cv","to":"y","fromIndex":0,"toIndex":0},', ...
   '{"from":"cv","to":"tw","fromIndex":0,"toIndex":0}],', ...
   '"sampleTime":0.1,"duration":0.3,"variables":{}}'];
-if __nflow_codegen_toolchain__('C')
+if nelson.nflow.internal.codegenToolchain('C')
   nflow_codegen_check_numeric(dj7, 'nfi64sw_num', 'C', {'y'}, {'nfi64sw_y'}, 0, 0);
-  if __nflow_codegen_toolchain__('rust')
+  if nelson.nflow.internal.codegenToolchain('rust')
     nflow_codegen_check_numeric(dj7, 'nfi64sw_num', 'rust', {'y'}, {'nfi64sw_y'}, 0, 0);
   end
 end

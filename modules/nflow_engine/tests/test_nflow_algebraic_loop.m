@@ -39,7 +39,7 @@ dA.connections = {...
   struct('from', 's', 'to', 'g', 'fromIndex', 0, 'toIndex', 0), ...
   struct('from', 's', 'to', 'tw', 'fromIndex', 0, 'toIndex', 0)};
 dA.sampleTime = 0.1; dA.duration = 1.0; dA.variables = struct();
-rA = jsondecode(__nflow_simulate__(jsonencode(dA)));
+rA = jsondecode(nelson.nflow.internal.simulate(jsonencode(dA)));
 asserts.isequal(rA.status, 'done'); % converged, no hard algebraic-loop error
 alg_out = evalin('base', 'alg_out');
 asserts.isapprox(alg_out(end), 2.0, 0, 1e-7);
@@ -76,7 +76,7 @@ dB.connections = {...
   struct('from', 's2', 'to', 'x', 'fromIndex', 0, 'toIndex', 0), ...
   struct('from', 'x', 'to', 'tw', 'fromIndex', 0, 'toIndex', 0)};
 dB.sampleTime = 0.01; dB.duration = 1.0; dB.variables = struct(); dB.solver = 'ode4';
-rB = jsondecode(__nflow_simulate__(jsonencode(dB)));
+rB = jsondecode(nelson.nflow.internal.simulate(jsonencode(dB)));
 asserts.isequal(rB.status, 'done');
 alg_traj = evalin('base', 'alg_traj');
 xend = alg_traj.signals.values(end);

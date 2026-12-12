@@ -13,7 +13,7 @@
 % the reference. Verified headless through the web display list.
 %=============================================================================
 function c = kindCount(f, kind)
-  s = jsondecode(__web_display_list__(f));
+  s = jsondecode(nelson.graphics.internal.webDisplayList(f));
   p = s.primitives;
   c = 0;
   for k = 1:numel(p)
@@ -30,10 +30,10 @@ ax = h.UserData.Axes;
 drawnow();
 %=============================================================================
 % changing the cell-label format rebuilds the labels (render changes)
-dl0 = char(__web_display_list__(f));
+dl0 = char(nelson.graphics.internal.webDisplayList(f));
 h.CellLabelFormat = '%0.2f';
 drawnow();
-dl1 = char(__web_display_list__(f));
+dl1 = char(nelson.graphics.internal.webDisplayList(f));
 assert_istrue(~isequal(dl0, dl1));
 %=============================================================================
 % GridVisible 'off' removes the grid lines
@@ -44,17 +44,17 @@ nAfter = kindCount(f, 'polyline') + kindCount(f, 'segments');
 assert_istrue(nAfter < nBefore);
 %=============================================================================
 % ColorbarVisible 'off' changes the render
-dlb = char(__web_display_list__(f));
+dlb = char(nelson.graphics.internal.webDisplayList(f));
 h.ColorbarVisible = 'off';
 drawnow();
-dlc = char(__web_display_list__(f));
+dlc = char(nelson.graphics.internal.webDisplayList(f));
 assert_istrue(~isequal(dlb, dlc));
 %=============================================================================
 % ColorLimits change remaps the render
-dld = char(__web_display_list__(f));
+dld = char(nelson.graphics.internal.webDisplayList(f));
 h.ColorLimits = [0 20];
 drawnow();
-dle = char(__web_display_list__(f));
+dle = char(nelson.graphics.internal.webDisplayList(f));
 assert_istrue(~isequal(dld, dle));
 %=============================================================================
 % the nine cell labels are still drawn

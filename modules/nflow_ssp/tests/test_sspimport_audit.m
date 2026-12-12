@@ -16,7 +16,7 @@
 % The components are the FMI 3.0 Reference FMUs shipped in nflow_fmi/examples:
 % Dahlquist (output x, parameter k, dx/dt = -k x) and Feedthrough.
 %=============================================================================
-skip_testsuite(~__nflow_fmi_available__(), 'nflow_fmi runtime not available');
+skip_testsuite(~nelson.nflow.internal.fmiAvailable(), 'nflow_fmi runtime not available');
 examples = [modulepath('nflow_fmi', 'root'), '/examples'];
 work = [tempname(), '_sspimport_audit'];
 mkdir(work);

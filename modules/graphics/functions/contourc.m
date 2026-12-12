@@ -43,6 +43,6 @@ function M = contourc(varargin)
   if ~isempty(levels)
     levels = normalizeContourLevels(Z, levels);
   end
-  M = __contourc__(Z, X, Y, levels);
+  M = nelson.graphics.internal.contourc(Z, X, Y, levels);
 end
 %=============================================================================

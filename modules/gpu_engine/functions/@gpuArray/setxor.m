@@ -11,7 +11,7 @@ function varargout = setxor(varargin)
   % sorted values in exactly one set on the device; other forms run on the host
   ok = false;
   if nargin == 2 && nargout <= 1
-    [ok, a, b] = __gpuArray_set_operands__(varargin{1}, varargin{2}, false);
+    [ok, a, b] = nelson.gpu.internal.setOperands(varargin{1}, varargin{2}, false);
   end
   if ok
     ua = unique(a(:));
@@ -23,6 +23,6 @@ function varargout = setxor(varargin)
     varargout{1} = c;
     return
   end
-  [varargout{1:max(1, nargout)}] = __gpuArray_host__('setxor', varargin{:});
+  [varargout{1:max(1, nargout)}] = nelson.gpu.internal.host('setxor', varargin{:});
 end
 %=============================================================================

@@ -8,7 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function node = ssp_node(tag, ns, attributes, children)
-  % Build an XML element node for __nflow_ssp_xmlwrite__.
+  % Build an XML element node for nelson.nflow.internal.sspXmlwrite.
   %   attributes is an N-by-2 cell {name, value}; empty values are skipped.
   if nargin < 3 || isempty(attributes)
     attributes = cell(0, 2);

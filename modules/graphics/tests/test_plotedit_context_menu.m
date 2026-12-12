@@ -21,7 +21,7 @@ function test_plotedit_context_menu()
 end
 %=============================================================================
 function r = menuAt(f, x, y)
-  r = jsondecode(__web_figure_action__(__web_graphics_handle__(f, 'number'), ...
+  r = jsondecode(nelson.graphics.internal.webFigureAction(nelson.graphics.internal.webGraphicsHandle(f, 'number'), ...
     jsonencode(struct('action', 'editmenu', 'x', x, 'y', y))));
 end
 %=============================================================================
@@ -36,7 +36,8 @@ function op = findOp(r, predicate)
 end
 %=============================================================================
 function run(f, request)
-  __web_figure_action__(__web_graphics_handle__(f, 'number'), jsonencode(request));
+  nelson.graphics.internal.webFigureAction(nelson.graphics.internal.webGraphicsHandle(f, 'number'), ...
+    jsonencode(request));
 end
 %=============================================================================
 function apply(f, op)
@@ -57,7 +58,7 @@ end
 %=============================================================================
 function checkMenusByType()
   [f, ax, h] = oneLine();
-  [x, y] = __data_to_figure_pixels__(ax, 5, 5);
+  [x, y] = nelson.graphics.internal.dataToFigurePixels(ax, 5, 5);
   r = menuAt(f, x, y);
   % the right click selects the object under it
   assert_isequal(char(h.Selected), 'on');
@@ -69,7 +70,7 @@ function checkMenusByType()
   assert_isequal(widths{checked}.text, '3.0');
   assert_isequal(numel(widths), 13);
   % the axes, the figure background
-  [x, y] = __data_to_figure_pixels__(ax, 1, 8);
+  [x, y] = nelson.graphics.internal.dataToFigurePixels(ax, 1, 8);
   assert_isequal(entries(menuAt(f, x, y)), {'Cut', 'Copy', 'Paste', 'Clear Axes', ...
     'Delete', 'Show Legend', 'Grid', 'Color...', 'Font...', 'Line Width', ...
     'Open Property Inspector'});
@@ -80,7 +81,7 @@ function checkMenusByType()
   % a right click on a selected object keeps the selection of several objects
   h.Selected = 'on';
   ax.Selected = 'on';
-  [x, y] = __data_to_figure_pixels__(ax, 5, 5);
+  [x, y] = nelson.graphics.internal.dataToFigurePixels(ax, 5, 5);
   menuAt(f, x, y);
   assert_isequal(char(ax.Selected), 'on');
   close(f);
@@ -106,7 +107,7 @@ function checkPropertyEntries()
   % an entry is an undo step; the same entry for several selected objects
   [f, ax, h] = oneLine();
   g = line(ax, [2 8], [8 2], 'LineWidth', 1);
-  [x, y] = __data_to_figure_pixels__(ax, 3, 3);
+  [x, y] = nelson.graphics.internal.dataToFigurePixels(ax, 3, 3);
   r = menuAt(f, x, y);
   g.Selected = 'on';
   apply(f, findOp(r, @(op) setsTo(op, 'LineWidth', 6)));
@@ -132,7 +133,7 @@ end
 %=============================================================================
 function checkColorFontText()
   [f, ax, h] = oneLine();
-  [x, y] = __data_to_figure_pixels__(ax, 5, 5);
+  [x, y] = nelson.graphics.internal.dataToFigurePixels(ax, 5, 5);
   r = menuAt(f, x, y);
   op = findOp(r, @(op) strcmp(op.kind, 'color'));
   assert_isequal(op.property, 'Color');
@@ -156,7 +157,7 @@ end
 function checkLegendClearColormap()
   [f, ax, h] = oneLine();
   h.DisplayName = 'data';
-  [x, y] = __data_to_figure_pixels__(ax, 1, 8);
+  [x, y] = nelson.graphics.internal.dataToFigurePixels(ax, 1, 8);
   r = menuAt(f, x, y);
   apply(f, findOp(r, @(op) strcmp(op.kind, 'legend')));
   assert_istrue(isgraphics(ax.Legend));
@@ -198,23 +199,23 @@ function checkObjectContextMenus()
   uimenu(axesMenu, 'Text', 'Axes item');
   ax.ContextMenu = axesMenu;
   drawnow();
-  n = __web_graphics_handle__(f, 'number');
-  ask = @(x, y) jsondecode(__web_figure_action__(n, ...
+  n = nelson.graphics.internal.webGraphicsHandle(f, 'number');
+  ask = @(x, y) jsondecode(nelson.graphics.internal.webFigureAction(n, ...
     jsonencode(struct('action', 'objectmenu', 'x', x, 'y', y))));
-  [x, y] = __data_to_figure_pixels__(ax, 5, 5);
+  [x, y] = nelson.graphics.internal.dataToFigurePixels(ax, 5, 5);
   r = ask(x, y);
   assert_isequal(r.menu.items(1).text, 'Line item');
-  assert_isequal(r.menu.objectHandle, __web_graphics_handle__(h, 'number'));
-  assert_isequal(r.menu.menuHandle, __web_graphics_handle__(lineMenu, 'number'));
+  assert_isequal(r.menu.objectHandle, nelson.graphics.internal.webGraphicsHandle(h, 'number'));
+  assert_isequal(r.menu.menuHandle, nelson.graphics.internal.webGraphicsHandle(lineMenu, 'number'));
   % the text has none: the menu of its axes
-  [x, y] = __data_to_figure_pixels__(ax, 1.3, 9);
+  [x, y] = nelson.graphics.internal.dataToFigurePixels(ax, 1.3, 9);
   r = ask(x, y);
   assert_isequal(r.menu.items(1).text, 'Axes item');
-  assert_isequal(r.menu.objectHandle, __web_graphics_handle__(ax, 'number'));
+  assert_isequal(r.menu.objectHandle, nelson.graphics.internal.webGraphicsHandle(ax, 'number'));
   % a text with its own menu
   t.ContextMenu = lineMenu;
   r = ask(x, y);
-  assert_isequal(r.menu.objectHandle, __web_graphics_handle__(t, 'number'));
+  assert_isequal(r.menu.objectHandle, nelson.graphics.internal.webGraphicsHandle(t, 'number'));
   % the figure background, without a menu
   r = ask(5, 5);
   assert_istrue(isempty(r.menu));

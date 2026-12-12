@@ -24,9 +24,9 @@ function check_registry()
   filewrite(entry, ['function registered_app(); if ~isdeployed() || sin(0) ~= 0; ', ...
     'error(''Invalid deployed computation.''); end; disp(''REGISTERED_RUNTIME_OK''); disp(nelsonroot()); end']);
   built = compiler.build.standaloneApplication(entry, 'OutputDir', fullfile(work, 'build'));
-  plan = __nelsonc_distribution_plan__(built);
+  plan = nelson.compiler.internal.distributionPlan(built);
   runtime = fullfile(work, 'shared runtime');
-  __nelsonc_copy_runtime__(plan.runtime, runtime);
+  nelson.compiler.internal.copyRuntime(plan.runtime, runtime);
   rmfile(entry);
   executable = built.Files{1};
   variables = {'NELSONC_RUNTIME_ROOT', 'NELSON_RUNTIME_PATH', 'LD_LIBRARY_PATH', ...

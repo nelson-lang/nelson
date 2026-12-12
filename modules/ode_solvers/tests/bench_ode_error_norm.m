@@ -23,10 +23,10 @@ for k = 1:500
 end
 macroTime = toc();
 fprintf('  macro: %.6f s, err=%g\n', macroTime, macroErr);
-if exist('__ode_error_norm__') == 5
+if exist('nelson.ode.internal.errorNorm') == 5
   tic();
   for k = 1:500
-    nativeErr = __ode_error_norm__(y, yhigh, ylow, absTol, relTol, 0);
+    nativeErr = nelson.ode.internal.errorNorm(y, yhigh, ylow, absTol, relTol, 0);
   end
   nativeTime = toc();
   fprintf('  native: %.6f s, err=%g\n', nativeTime, nativeErr);

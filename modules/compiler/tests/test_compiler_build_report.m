@@ -18,7 +18,7 @@ first = compiler.build.standaloneApplication(entry, 'OutputDir', fullfile(direct
 filename = fullfile(first.Options.OutputDir, 'buildresult.json');
 asserts.istrue(isfile(filename));
 deep = [repmat('[', 1, 128), '0', repmat(']', 1, 128)];
-assert_rejected(@() __nelsonc_plan__('build-report', deep));
+assert_rejected(@() nelson.compiler.internal.plan('build-report', deep));
 asserts.isequal(numel(first.Files), 2);
 asserts.isfalse(any(contains(first.Files, 'buildresult.json')));
 document = jsondecode(fileread(filename));
@@ -28,7 +28,8 @@ asserts.isequal(document.launcher.kind, 'console');
 expectedDiscoveryVersion = 2;
 if ~ispc(); expectedDiscoveryVersion = 3; end
 asserts.isequal(document.launcher.runtimeDiscoveryVersion, expectedDiscoveryVersion);
-asserts.isequal(document.launcher, jsondecode(__nelsonc_executable__('launcher-contract', first.Files{1})));
+asserts.isequal(document.launcher, jsondecode(nelson.compiler.internal.executable('launcher-contract', ...
+  first.Files{1})));
 asserts.isequal(document.kind, 'nelson-standalone-build');
 asserts.isequal(document.applicationName, 'report_entry');
 asserts.isequal(document.architecture, computer('arch'));
@@ -40,17 +41,17 @@ for k = 1:numel(document.files)
   item = document.files(k);
   asserts.isequal(item.sha256, sha256(fullfile(first.Options.OutputDir, item.relative), '-file'));
 end
-plan = __nelsonc_distribution_plan__(first);
+plan = nelson.compiler.internal.distributionPlan(first);
 asserts.isequal(plan.kind, 'nelson-runtime-distribution');
 asserts.isequal(plan.applications, {'report_entry'});
-asserts.isequal(jsonencode(plan), jsonencode(__nelsonc_distribution_plan__(filename)));
-asserts.isequal(jsonencode(plan), jsonencode(__nelsonc_distribution_plan__(string(filename))));
-asserts.isequal(jsonencode(plan), jsonencode(__nelsonc_distribution_plan__({string(filename)})));
-asserts.isequal(jsonencode(plan), jsonencode(__nelsonc_distribution_plan__([first, first])));
+asserts.isequal(jsonencode(plan), jsonencode(nelson.compiler.internal.distributionPlan(filename)));
+asserts.isequal(jsonencode(plan), jsonencode(nelson.compiler.internal.distributionPlan(string(filename))));
+asserts.isequal(jsonencode(plan), jsonencode(nelson.compiler.internal.distributionPlan({string(filename)})));
+asserts.isequal(jsonencode(plan), jsonencode(nelson.compiler.internal.distributionPlan([first, first])));
 asserts.istrue(numel(plan.runtime.startupOrder) >= numel(plan.runtime.moduleOrder));
 asserts.isfalse(any(strcmp(plan.runtime.modules, 'compiler')));
 for input = {[], {}, struct(), 1, '', char(0), directory, repmat({filename}, 2, 2)}
-  assert_rejected(@() __nelsonc_distribution_plan__(input{1}));
+  assert_rejected(@() nelson.compiler.internal.distributionPlan(input{1}));
 end
 bad = document;
 bad.format = 99;
@@ -83,7 +84,7 @@ end
 bad = document;
 bad.runtime.files(1).relative = 'CONTROL_MARKER';
 encoded = strrep(jsonencode(bad), 'CONTROL_MARKER', 'x\u0000y');
-assert_rejected(@() __nelsonc_plan__('build-report', encoded));
+assert_rejected(@() nelson.compiler.internal.plan('build-report', encoded));
 bad = document;
 bad.runtime.files(1).relative = 'modules/modules.m/child';
 assert_rejected(@() normalize(bad));
@@ -112,9 +113,9 @@ assert_rejected(@() normalize(bad));
 bad = document;
 bad.files(1).sha256 = repmat('Z', 1, 64);
 assert_rejected(@() normalize(bad));
-assert_rejected(@() __nelsonc_plan__('distribution', '[]', true));
-assert_rejected(@() __nelsonc_plan__('distribution', jsonencode(repmat({struct()}, 1, 65)), false));
-assert_rejected(@() __nelsonc_plan__('distribution', jsonencode({document}), 1));
+assert_rejected(@() nelson.compiler.internal.plan('distribution', '[]', true));
+assert_rejected(@() nelson.compiler.internal.plan('distribution', jsonencode(repmat({struct()}, 1, 65)), false));
+assert_rejected(@() nelson.compiler.internal.plan('distribution', jsonencode({document}), 1));
 check_merges(document, directory);
 % A pre-existing metadata report is protected before any output is published.
 collision = fullfile(directory, 'collision');
@@ -124,15 +125,15 @@ assert_rejected(@() compiler.build.standaloneApplication(entry, 'OutputDir', col
 asserts.isequal(fileread(fullfile(collision, 'buildresult.json')), 'USER REPORT');
 asserts.isfalse(isfile(fullfile(collision, document.executable)));
 rmfile(entry);
-asserts.isequal(jsonencode(plan), jsonencode(__nelsonc_distribution_plan__(filename)));
+asserts.isequal(jsonencode(plan), jsonencode(nelson.compiler.internal.distributionPlan(filename)));
 clear cleanup;
 
 function normalized = normalize(document)
-  normalized = jsondecode(__nelsonc_plan__('build-report', jsonencode(document)));
+  normalized = jsondecode(nelson.compiler.internal.plan('build-report', jsonencode(document)));
 end
 
 function plan = merge(documents, verify)
-  plan = jsondecode(__nelsonc_plan__('distribution', jsonencode(documents), verify));
+  plan = jsondecode(nelson.compiler.internal.plan('distribution', jsonencode(documents), verify));
 end
 
 function check_merges(document, directory)

@@ -19,6 +19,6 @@ diagram.sampleTime = 0.1;
 diagram.duration = 0.2;
 diagram.variables = struct();
 
-result = jsondecode(__nflow_simulate__(jsonencode(diagram)));
+result = jsondecode(nelson.nflow.internal.simulate(jsonencode(diagram)));
 asserts.isequal(result.status, 'done');
 %=============================================================================

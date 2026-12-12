@@ -10,7 +10,7 @@
 % <--WEIGHT 4-->
 % <--ENGLISH IMPOSED-->
 %=============================================================================
-skip_testsuite(~__nflow_fmi_available__(), 'nflow_fmi runtime not available');
+skip_testsuite(~nelson.nflow.internal.fmiAvailable(), 'nflow_fmi runtime not available');
 %=============================================================================
 sat = struct();
 sat.solver = 'ode45';
@@ -44,7 +44,7 @@ d4.blocks = {...
 d4.connections = {struct('from', 'f1', 'to', 'tw', 'fromIndex', 0, 'toIndex', 0)};
 d4.sampleTime = 0.1; d4.duration = 1.0; d4.variables = struct();
 
-r = jsondecode(__nflow_simulate__(jsonencode(d4)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d4)));
 assert_isequal(r.status, 'done');
 ysat = evalin('base', 'rt_ysat'); ysat = ysat(:);
 evalin('base', 'clear(''rt_ysat'')');

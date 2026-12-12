@@ -20,10 +20,10 @@ d.connections = {struct('from', 'c', 'to', 'g', 'fromIndex', 0, 'toIndex', 0), .
   struct('from', 'g', 'to', 's', 'fromIndex', 0, 'toIndex', 0)};
 d.sampleTime = 0.01; d.duration = 0.05; d.variables = struct();
 
-expanded = __nflow_expand_vector__(jsonencode(d));
+expanded = nelson.nflow.internal.expandVector(jsonencode(d));
 exj = jsondecode(expanded);
 assert_isfalse(isfield(exj, 'error'));
-re = jsondecode(__nflow_simulate__(expanded));
+re = jsondecode(nelson.nflow.internal.simulate(expanded));
 assert_isequal(re.status, 'done');
 % Each element of the vector gain is a distinct scalar block g__e<k>.
 assert_isequal(nflow_test_sig(re, 'g__e0'), 2);
@@ -59,11 +59,11 @@ d2.connections = {struct('from', 'a', 'to', 'mm', 'fromIndex', 0, 'toIndex', 0),
   struct('from', 'b', 'to', 'mm', 'fromIndex', 0, 'toIndex', 1), ...
   struct('from', 'mm', 'to', 's', 'fromIndex', 0, 'toIndex', 0)};
 d2.sampleTime = 0.01; d2.duration = 0.05; d2.variables = struct();
-rv2 = jsondecode(__nflow_simulate__(jsonencode(d2)));
+rv2 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d2)));
 assert_isequal(nflow_test_sig(rv2, 'mm'), [3 8]);
-ex2 = __nflow_expand_vector__(jsonencode(d2));
+ex2 = nelson.nflow.internal.expandVector(jsonencode(d2));
 assert_isfalse(isfield(jsondecode(ex2), 'error'));
-re2 = jsondecode(__nflow_simulate__(ex2));
+re2 = jsondecode(nelson.nflow.internal.simulate(ex2));
 assert_isequal(nflow_test_sig(re2, 'mm__e0'), 3);
 assert_isequal(nflow_test_sig(re2, 'mm__e1'), 8);
 %=============================================================================
@@ -84,11 +84,11 @@ d3.connections = {struct('from', 'a', 'to', 'ra', 'fromIndex', 0, 'toIndex', 0),
   struct('from', 'mm', 'to', 's', 'fromIndex', 0, 'toIndex', 0), ...
   struct('from', 'mm', 'to', 'y', 'fromIndex', 0, 'toIndex', 0)};
 d3.sampleTime = 0.01; d3.duration = 0.05; d3.variables = struct();
-rv3 = jsondecode(__nflow_simulate__(jsonencode(d3)));
+rv3 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d3)));
 assert_isequal(nflow_test_sig(rv3, 'mm'), [23 34]);
-ex3 = __nflow_expand_vector__(jsonencode(d3));
+ex3 = nelson.nflow.internal.expandVector(jsonencode(d3));
 assert_isfalse(isfield(jsondecode(ex3), 'error'));
-re3 = jsondecode(__nflow_simulate__(ex3));
+re3 = jsondecode(nelson.nflow.internal.simulate(ex3));
 assert_isequal(nflow_test_sig(re3, 'mm__pm0'), 23);
 assert_isequal(nflow_test_sig(re3, 'mm__pm1'), 34);
 model3 = [outdir, filesep, 'mmvec.nflow'];

@@ -14,7 +14,7 @@ directory = tempname();
 mkdir(directory);
 cleanup = onCleanup(@() rmdir(directory, 's'));
 runtime = struct('modules', {{'core'}});
-asserts.isequal(__nelsonc_runtime_backends__(runtime, directory), {});
+asserts.isequal(nelson.compiler.internal.runtimeBackends(runtime, directory), {});
 runtime.modules{end + 1} = 'fftw';
 expect_missing(runtime, directory);
 ext = getdynlibext();
@@ -27,9 +27,9 @@ alternateSecond = fullfile(directory, ['libfftw3f', ext]);
 touch(alternateSecond);
 expect_missing(runtime, directory);
 touch(alternateFirst);
-asserts.isequal(__nelsonc_runtime_backends__(runtime, directory), {alternateFirst; alternateSecond});
+asserts.isequal(nelson.compiler.internal.runtimeBackends(runtime, directory), {alternateFirst; alternateSecond});
 touch(second);
-asserts.isequal(__nelsonc_runtime_backends__(runtime, directory), {first; second});
+asserts.isequal(nelson.compiler.internal.runtimeBackends(runtime, directory), {first; second});
 clear cleanup;
 
 function touch(filename)
@@ -42,7 +42,7 @@ end
 function expect_missing(runtime, directory)
   failed = false;
   try
-    __nelsonc_runtime_backends__(runtime, directory);
+    nelson.compiler.internal.runtimeBackends(runtime, directory);
   catch ex
     failed = true;
     asserts.isequal(ex.identifier, 'Nelson:nelsonc:runtimeBackend');

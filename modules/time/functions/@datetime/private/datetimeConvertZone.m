@@ -29,7 +29,7 @@ function [serial, millis, fold] = datetimeConvertZone(serial, millis, fromZone, 
   [offsetTo, isFirst] = utcOffsets(serial - offsetFrom ./ 86400, toZone, dataPath, nargout > 2);
   delta = offsetTo - offsetFrom;
   if any(delta(:))
-    serial = __datetime_serial_add_seconds__(serial, delta, 1);
+    serial = nelson.time.internal.datetimeSerialAddSeconds(serial, delta, 1);
     if ~isempty(millis)
       millis = mod(millis + delta .* 1000, 86400000);
     end

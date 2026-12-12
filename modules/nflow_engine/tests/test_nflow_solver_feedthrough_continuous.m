@@ -20,7 +20,7 @@
 % while the default fixed-step path stayed correct.
 %=============================================================================
 function v = sim_var(d, varName)
-  r = jsondecode(__nflow_simulate__(jsonencode(d)));
+  r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
   assert_isequal(r.status, 'done');
   v = evalin('base', varName);
   v = v(:);

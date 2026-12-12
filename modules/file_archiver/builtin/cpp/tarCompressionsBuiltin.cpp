@@ -18,7 +18,7 @@
 using namespace Nelson;
 using namespace Nelson::FileArchiverGateway;
 //=============================================================================
-// names = __tar_compressions__()
+// names = nelson.io.internal.tarCompressions()
 ArrayOfVector
 Nelson::FileArchiverGateway::tarCompressionsBuiltin(int nLhs, const ArrayOfVector& argIn)
 {

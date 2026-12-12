@@ -20,7 +20,8 @@
 using namespace Nelson;
 using namespace Nelson::FileArchiverGateway;
 //=============================================================================
-// filenames = __tar_extract__(id, outputFolder, maxExtractedSize, maxCompressionRatio)
+// filenames = nelson.io.internal.tarExtract(id, outputFolder, maxExtractedSize,
+// maxCompressionRatio)
 ArrayOfVector
 Nelson::FileArchiverGateway::tarExtractBuiltin(int nLhs, const ArrayOfVector& argIn)
 {

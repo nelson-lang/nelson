@@ -8,9 +8,9 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function skip_if_no_native_unittest_runner()
-  hasProcessRunner = exist('__nelson_unittest_run_processes__', 'builtin') == 5;
+  hasProcessRunner = exist('nelson.unittest.internal.runProcesses', 'builtin') == 5;
   hasProcessSupervisor = ...
-    exist('__nelson_unittest_process_supervisor_start__', 'builtin') == 5;
+    exist('nelson.unittest.internal.processSupervisorStart', 'builtin') == 5;
   skip_testsuite(~hasProcessRunner || ~hasProcessSupervisor, ...
     'Native unittest process supervisor is not available.');
 end

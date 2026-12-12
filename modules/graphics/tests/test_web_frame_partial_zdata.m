@@ -14,7 +14,7 @@ f = figure('Visible', 'off');
 [X, Y] = meshgrid(linspace(-3, 3, 30), linspace(-2, 2, 20));
 Z = sin(X) .* cos(Y);
 h = surf(X, Y, Z);
-bytes = __web_figure_frame__(f, true);
+bytes = nelson.graphics.internal.webFigureFrame(f, true);
 headerLength = double(typecast(bytes(5:8), 'uint32'));
 header = jsondecode(char(bytes(9:8 + headerLength)));
 grid = header.surfaceGrids;
@@ -35,7 +35,7 @@ revisionX = grid.x.revision;
 revisionZ = grid.z.revision;
 %=============================================================================
 % Nothing changed: the frame names the arrays without their bytes.
-bytes = __web_figure_frame__(f, true);
+bytes = nelson.graphics.internal.webFigureFrame(f, true);
 headerLength = double(typecast(bytes(5:8), 'uint32'));
 grid = jsondecode(char(bytes(9:8 + headerLength))).surfaceGrids;
 assert_isfalse(isfield(grid.x, 'bin'));
@@ -44,7 +44,7 @@ assert_isfalse(isfield(grid.colormap, 'bin'));
 %=============================================================================
 % Only ZData changed: only the Z array travels.
 set(h, 'ZData', Z + 1);
-bytes = __web_figure_frame__(f, true);
+bytes = nelson.graphics.internal.webFigureFrame(f, true);
 headerLength = double(typecast(bytes(5:8), 'uint32'));
 grid = jsondecode(char(bytes(9:8 + headerLength))).surfaceGrids;
 assert_isfalse(isfield(grid.x, 'bin'));
@@ -57,14 +57,14 @@ assert_istrue(numel(bytes) < 2 * 20 * 30 * 4 + 20000);
 %=============================================================================
 % A new view sends no array at all.
 view(40, 20);
-bytes = __web_figure_frame__(f, true);
+bytes = nelson.graphics.internal.webFigureFrame(f, true);
 headerLength = double(typecast(bytes(5:8), 'uint32'));
 grid = jsondecode(char(bytes(9:8 + headerLength))).surfaceGrids;
 assert_isfalse(isfield(grid.x, 'bin'));
 assert_isfalse(isfield(grid.z, 'bin'));
 %=============================================================================
 % A full frame always carries every array.
-bytes = __web_figure_frame__(f);
+bytes = nelson.graphics.internal.webFigureFrame(f);
 headerLength = double(typecast(bytes(5:8), 'uint32'));
 grid = jsondecode(char(bytes(9:8 + headerLength))).surfaceGrids;
 assert_istrue(isfield(grid.x, 'bin'));

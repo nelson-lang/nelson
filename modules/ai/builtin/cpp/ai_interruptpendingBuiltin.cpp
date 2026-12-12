@@ -13,7 +13,7 @@
 //=============================================================================
 using namespace Nelson;
 //=============================================================================
-// tf = __ai_interrupt_pending__([surfaceId]): true when a Stop has been requested
+// tf = nelson.ai.internal.interruptPending([surfaceId]): true when a Stop has been requested
 // for the given assistant surface ('web'/'qt'/'nflow'), consuming it. With no
 // surfaceId it reads the shared (legacy) flag. The surface's poll loop checks
 // this to stop cleanly; it reads a dedicated per-surface Stop flag, not the

@@ -233,8 +233,8 @@
     <ClCompile Include="..\cpp\Gateway.cpp" />
     <ClCompile Include="..\cpp\isbetweenBuiltin.cpp" />
     <ClCompile Include="..\cpp\ismembertolBuiltin.cpp" />
-    <ClCompile Include="..\cpp\__islocalextrema__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__movwindow__Builtin.cpp" />
+    <ClCompile Include="..\cpp\islocalextremaBuiltin.cpp" />
+    <ClCompile Include="..\cpp\movwindowBuiltin.cpp" />
     <ClCompile Include="..\cpp\ismissingBuiltin.cpp" />
     <ClCompile Include="..\cpp\maxBuiltin.cpp" />
     <ClCompile Include="..\cpp\minBuiltin.cpp" />
@@ -257,8 +257,8 @@
     <ClInclude Include="..\include\ismissingBuiltin.hpp" />
     <ClInclude Include="..\include\isbetweenBuiltin.hpp" />
     <ClInclude Include="..\include\ismembertolBuiltin.hpp" />
-    <ClInclude Include="..\include\__islocalextrema__Builtin.hpp" />
-    <ClInclude Include="..\include\__movwindow__Builtin.hpp" />
+    <ClInclude Include="..\include\islocalextremaBuiltin.hpp" />
+    <ClInclude Include="..\include\movwindowBuiltin.hpp" />
     <ClInclude Include="..\include\maxBuiltin.hpp" />
     <ClInclude Include="..\include\minBuiltin.hpp" />
     <ClInclude Include="..\include\nlsData_analysis_builtin_exports.h" />

@@ -9,6 +9,6 @@
 %=============================================================================
 function tf = gt(A, B)
   [a, b] = categorical.reconcile(A, B, true);
-  tf = __categorical_codes_compare__(a, b, 'gt');
+  tf = nelson.categorical.internal.codesCompare(a, b, 'gt');
 end
 %=============================================================================

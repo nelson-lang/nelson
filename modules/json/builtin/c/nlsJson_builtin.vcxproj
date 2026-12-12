@@ -221,14 +221,14 @@
     <ClCompile Include="..\cpp\jsonencodeBuiltin.cpp" />
     <ClCompile Include="..\cpp\jsonprettyprintBuiltin.cpp" />
     <ClCompile Include="..\cpp\dllMain.cpp" />
-    <ClCompile Include="..\cpp\__jsondecode_columns__Builtin.cpp" />
+    <ClCompile Include="..\cpp\jsondecode_columnsBuiltin.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\include\jsondecodeBuiltin.hpp" />
     <ClInclude Include="..\include\jsonencodeBuiltin.hpp" />
     <ClInclude Include="..\include\jsonprettyprintBuiltin.hpp" />
     <ClInclude Include="..\include\nlsJson_builtin_exports.h" />
-    <ClInclude Include="..\include\__jsondecode_columns__Builtin.hpp" />
+    <ClInclude Include="..\include\jsondecode_columnsBuiltin.hpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

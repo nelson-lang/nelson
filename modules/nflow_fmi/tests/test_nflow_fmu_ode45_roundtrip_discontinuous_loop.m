@@ -10,7 +10,7 @@
 % <--WEIGHT 4-->
 % <--ENGLISH IMPOSED-->
 %=============================================================================
-skip_testsuite(~__nflow_fmi_available__(), 'nflow_fmi runtime not available');
+skip_testsuite(~nelson.nflow.internal.fmiAvailable(), 'nflow_fmi runtime not available');
 %=============================================================================
 loopm = struct();
 loopm.solver = 'ode45';
@@ -30,7 +30,7 @@ dsim = loopm;
 dsim.blocks{end + 1} = struct('id', 'tw', 'type', 'ToWorkspace', 'inputs', 1, 'outputs', 0, ...
   'params', struct('VariableName', 'rt_ysimL', 'SaveFormat', 'Array', 'Decimation', 1, 'MaxDataPoints', 'inf'));
 dsim.connections{end + 1} = struct('from', 'ig', 'to', 'tw', 'fromIndex', 0, 'toIndex', 0);
-r = jsondecode(__nflow_simulate__(jsonencode(dsim)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(dsim)));
 assert_isequal(r.status, 'done');
 ysim = evalin('base', 'rt_ysimL'); ysim = ysim(:);
 evalin('base', 'clear(''rt_ysimL'')');
@@ -57,7 +57,7 @@ d5.blocks = {...
     'params', struct('VariableName', 'rt_yfmuL', 'SaveFormat', 'Array', 'Decimation', 1, 'MaxDataPoints', 'inf'))};
 d5.connections = {struct('from', 'f1', 'to', 'tw', 'fromIndex', 0, 'toIndex', 0)};
 d5.sampleTime = 0.1; d5.duration = 3.0; d5.variables = struct();
-r = jsondecode(__nflow_simulate__(jsonencode(d5)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d5)));
 assert_isequal(r.status, 'done');
 yfmu = evalin('base', 'rt_yfmuL'); yfmu = yfmu(:);
 evalin('base', 'clear(''rt_yfmuL'')');

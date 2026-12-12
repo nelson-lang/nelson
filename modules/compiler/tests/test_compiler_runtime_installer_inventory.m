@@ -80,11 +80,11 @@ function installer = build_fixture(directory, name, extra)
     'gui', false, 'dynamicStartup', false);
   plan = struct('architecture', computer('arch'), 'runtimeVersion', '2.0.0', ...
     'engineFingerprint', sha256(directory), 'runtime', runtime);
-  __nelsonc_runtime_inventory__(plan, fullfile(stage, 'runtime-package.ini'));
+  nelson.compiler.internal.runtimeInventory(plan, fullfile(stage, 'runtime-package.ini'));
   options = struct('InstallerName', name, 'PackageType', 'auto', 'Compression', 'normal', 'Verbose', false, ...
     'OutputDir', fullfile(stage, 'output'));
-  generator = @(output) __nelsonc_runtime_script__(stage, payload, output, plan, options);
-  __nelsonc_inno_build__(__nelsonc_inno_engine__(), stage, payload, '', options, generator);
+  generator = @(output) nelson.compiler.internal.runtimeScript(stage, payload, output, plan, options);
+  nelson.compiler.internal.innoBuild(nelson.compiler.internal.innoEngine(), stage, payload, '', options, generator);
   installer = fullfile(options.OutputDir, [name, '.exe']);
 end
 

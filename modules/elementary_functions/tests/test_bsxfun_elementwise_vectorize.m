@@ -22,31 +22,31 @@ Afull = repmat(A, 1, 4);
 Bfull = repmat(B, 3, 1);
 %=============================================================================
 % The internal predicate: element-wise broadcasting bodies are accepted.
-asserts.istrue(__is_elementwise_broadcastable__(@(x, y) x + y));
-asserts.istrue(__is_elementwise_broadcastable__(@(x, y) sqrt(x .^ 2 + y .^ 2)));
-asserts.istrue(__is_elementwise_broadcastable__(@(x, y) x .* y ./ (1 + y)));
-asserts.istrue(__is_elementwise_broadcastable__(@(x, y) power(x, y)));
-asserts.istrue(__is_elementwise_broadcastable__(@(x, y) atan2(x, y)));
-asserts.istrue(__is_elementwise_broadcastable__(@(x, y) x > y));
+asserts.istrue(nelson.math.internal.isElementwiseBroadcastable(@(x, y) x + y));
+asserts.istrue(nelson.math.internal.isElementwiseBroadcastable(@(x, y) sqrt(x .^ 2 + y .^ 2)));
+asserts.istrue(nelson.math.internal.isElementwiseBroadcastable(@(x, y) x .* y ./ (1 + y)));
+asserts.istrue(nelson.math.internal.isElementwiseBroadcastable(@(x, y) power(x, y)));
+asserts.istrue(nelson.math.internal.isElementwiseBroadcastable(@(x, y) atan2(x, y)));
+asserts.istrue(nelson.math.internal.isElementwiseBroadcastable(@(x, y) x > y));
 % Rejected: functions that do NOT broadcast in Nelson.
-asserts.isfalse(__is_elementwise_broadcastable__(@(x, y) min(x, y)));
-asserts.isfalse(__is_elementwise_broadcastable__(@(x, y) max(x, y)));
-asserts.isfalse(__is_elementwise_broadcastable__(@(x, y) mod(x, y)));
-asserts.isfalse(__is_elementwise_broadcastable__(@(x, y) rem(x, y)));
+asserts.isfalse(nelson.math.internal.isElementwiseBroadcastable(@(x, y) min(x, y)));
+asserts.isfalse(nelson.math.internal.isElementwiseBroadcastable(@(x, y) max(x, y)));
+asserts.isfalse(nelson.math.internal.isElementwiseBroadcastable(@(x, y) mod(x, y)));
+asserts.isfalse(nelson.math.internal.isElementwiseBroadcastable(@(x, y) rem(x, y)));
 % Rejected: matrix operators, indexing.
-asserts.isfalse(__is_elementwise_broadcastable__(@(x, y) x * y));
-asserts.isfalse(__is_elementwise_broadcastable__(@(x, y) x / y));
-asserts.isfalse(__is_elementwise_broadcastable__(@(x) x(1)));
+asserts.isfalse(nelson.math.internal.isElementwiseBroadcastable(@(x, y) x * y));
+asserts.isfalse(nelson.math.internal.isElementwiseBroadcastable(@(x, y) x / y));
+asserts.isfalse(nelson.math.internal.isElementwiseBroadcastable(@(x) x(1)));
 %=============================================================================
 % Named handles: the standard binary element-wise builtins that broadcast are
 % accepted (fast path); min/max/mod/rem (which do not broadcast) are rejected.
 named_ok = {@plus, @minus, @times, @rdivide, @ldivide, @power, @hypot, @atan2, ...
   @lt, @le, @gt, @ge, @eq, @ne, @and, @or};
 for kk = 1:numel(named_ok)
-  asserts.istrue(__is_elementwise_broadcastable__(named_ok{kk}));
+  asserts.istrue(nelson.math.internal.isElementwiseBroadcastable(named_ok{kk}));
 end
-asserts.isfalse(__is_elementwise_broadcastable__(@max));
-asserts.isfalse(__is_elementwise_broadcastable__(@min));
-asserts.isfalse(__is_elementwise_broadcastable__(@mod));
-asserts.isfalse(__is_elementwise_broadcastable__(@rem));
+asserts.isfalse(nelson.math.internal.isElementwiseBroadcastable(@max));
+asserts.isfalse(nelson.math.internal.isElementwiseBroadcastable(@min));
+asserts.isfalse(nelson.math.internal.isElementwiseBroadcastable(@mod));
+asserts.isfalse(nelson.math.internal.isElementwiseBroadcastable(@rem));
 %=============================================================================

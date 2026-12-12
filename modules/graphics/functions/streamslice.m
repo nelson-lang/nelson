@@ -61,14 +61,14 @@ function [vertices, arrowVertices] = streamSliceVertices(args, density, arrows)
       V = args{2};
       validateSliceVectorComponents(U, V);
       [X, Y] = meshgrid(1:size(U, 2), 1:size(U, 1));
-      [vertices, arrowVertices] = __streamslice2d__(X, Y, U, V, density, logical(arrows));
+      [vertices, arrowVertices] = nelson.graphics.internal.streamslice2d(X, Y, U, V, density, logical(arrows));
     case 4
       X = args{1};
       Y = args{2};
       U = args{3};
       V = args{4};
       validateSliceVectorComponents(U, V);
-      [vertices, arrowVertices] = __streamslice2d__(X, Y, U, V, density, logical(arrows));
+      [vertices, arrowVertices] = nelson.graphics.internal.streamslice2d(X, Y, U, V, density, logical(arrows));
     case 6
       U = args{1};
       V = args{2};

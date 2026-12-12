@@ -15,6 +15,6 @@ function rename(filename, oldNames, newNames)
   if numel(oldList) ~= numel(newList)
     error('Nelson:io:zip:invalidOption', 'Old and new names must have the same number of elements.');
   end
-  __zip_rewrite__(char(filename), strings(0, 1), oldList, newList);
+  nelson.io.internal.zipRewrite(char(filename), strings(0, 1), oldList, newList);
 end
 %=============================================================================

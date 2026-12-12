@@ -193,7 +193,7 @@
     <ClCompile Include="..\cpp\randnBuiltin.cpp" />
     <ClCompile Include="..\cpp\randpermBuiltin.cpp" />
     <ClCompile Include="..\cpp\rngBuiltin.cpp" />
-    <ClCompile Include="..\cpp\__rng_eval__Builtin.cpp" />
+    <ClCompile Include="..\cpp\rng_evalBuiltin.cpp" />
     <ClCompile Include="..\cpp\dllMain.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -229,7 +229,7 @@
     <ClInclude Include="..\include\randnBuiltin.hpp" />
     <ClInclude Include="..\include\randpermBuiltin.hpp" />
     <ClInclude Include="..\include\rngBuiltin.hpp" />
-    <ClInclude Include="..\include\__rng_eval__Builtin.hpp" />
+    <ClInclude Include="..\include\rng_evalBuiltin.hpp" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="resources.rc" />

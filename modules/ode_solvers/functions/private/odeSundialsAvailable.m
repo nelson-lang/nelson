@@ -8,7 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function tf = odeSundialsAvailable()
-  tf = __ode_sundials_available__();
+  tf = nelson.ode.internal.sundialsAvailable();
   if ~tf
     return
   end

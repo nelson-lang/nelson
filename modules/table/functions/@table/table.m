@@ -288,7 +288,7 @@ classdef table < tabular
           error('Nelson:table:duplicateVariableNames', 'Duplicate table variable name.');
         end
         if ~isempty(allNames)
-          st.data = __tableStructFromCell__(allVals, allNames);
+          st.data = nelson.table.internal.structFromCell(allVals, allNames);
         end
         st.Properties.VariableNames = allNames;
       end
@@ -700,7 +700,7 @@ classdef table < tabular
       % the constructor can fall back to its normal argument handling.
       converted = false;
       obj = table();
-      [isPandas, columns, variableNames, rowNames] = __pandas_to_table_data__(pyObject);
+      [isPandas, columns, variableNames, rowNames] = nelson.python.internal.pandasToTableData(pyObject);
       if ~isPandas
         return
       end
@@ -727,7 +727,7 @@ classdef table < tabular
       % constructor can fall back to its normal argument handling.
       converted = false;
       obj = table();
-      [isDataFrame, columns, variableNames, rowNames] = __julia_to_table_data__(jlObject);
+      [isDataFrame, columns, variableNames, rowNames] = nelson.julia.internal.juliaToTableData(jlObject);
       if ~isDataFrame
         return
       end
@@ -862,7 +862,7 @@ classdef table < tabular
         vals{loc(k)} = newValue;
       end
       if ~isempty(dataFields)
-        st.data = __tableStructFromCell__(vals, dataFields);
+        st.data = nelson.table.internal.structFromCell(vals, dataFields);
       end
       st.Properties.VariableUnits = table.unaryUnits(st.Properties, functionName);
       st.Properties.VariableTypes = string([]);
@@ -899,7 +899,7 @@ classdef table < tabular
         vals{loc(k)} = newValue;
       end
       if ~isempty(dataFields)
-        st.data = __tableStructFromCell__(vals, dataFields);
+        st.data = nelson.table.internal.structFromCell(vals, dataFields);
       end
       if newHeight >= 0 && ~isempty(st.Properties.RowNames) && newHeight ~= length(st.Properties.RowNames)
         st.Properties.RowNames = {};
@@ -941,7 +941,7 @@ classdef table < tabular
         end
         stR = stA;
         if ~isempty(aFields)
-          stR.data = __tableStructFromCell__(aVals, aFields);
+          stR.data = nelson.table.internal.structFromCell(aVals, aFields);
         end
         stR.Properties.VariableUnits = table.binaryUnits(stA.Properties, stB.Properties, functionName);
       elseif istable(A)
@@ -969,7 +969,7 @@ classdef table < tabular
         end
         stR = stA;
         if ~isempty(aFields)
-          stR.data = __tableStructFromCell__(aVals, aFields);
+          stR.data = nelson.table.internal.structFromCell(aVals, aFields);
         end
         stR.Properties.VariableUnits = table.binaryUnits(stA.Properties, [], functionName);
       elseif istable(B)
@@ -997,7 +997,7 @@ classdef table < tabular
         end
         stR = stB;
         if ~isempty(bFields)
-          stR.data = __tableStructFromCell__(bVals, bFields);
+          stR.data = nelson.table.internal.structFromCell(bVals, bFields);
         end
         stR.Properties.VariableUnits = table.binaryUnits([], stB.Properties, functionName);
       else
@@ -1598,7 +1598,7 @@ classdef table < tabular
       end
       if n > 0
         checkReservedVariableNames(obj, names);
-        obj.data = __tableStructFromCell__(dataArgs(:), names(:));
+        obj.data = nelson.table.internal.structFromCell(dataArgs(:), names(:));
         obj.Properties.VariableNames = names;
       end
     end
@@ -1623,7 +1623,7 @@ classdef table < tabular
       oldNames = obj.Properties.VariableNames;
       vals = struct2cell(data);
       [~, loc] = ismember(oldNames, fieldnames(data));
-      obj.data = __tableStructFromCell__(vals(loc), newVariableNames(:));
+      obj.data = nelson.table.internal.structFromCell(vals(loc), newVariableNames(:));
       obj.Properties.VariableNames = newVariableNames;
     end
 
@@ -1740,7 +1740,7 @@ classdef table < tabular
           % The data fields do not match the variable names: rename them by
           % position in one pass. The former per-name isfield check and
           % field-by-field rebuild were each O(numVars^2).
-          data = __tableStructFromCell__(struct2cell(data), names(:));
+          data = nelson.table.internal.structFromCell(struct2cell(data), names(:));
           dataNames = fieldnames(data);
         end
       end
@@ -1789,7 +1789,7 @@ classdef table < tabular
           end
         end
         if castChanged
-          data = __tableStructFromCell__(castVals, castNames);
+          data = nelson.table.internal.structFromCell(castVals, castNames);
         end
       end
       obj.data = data;

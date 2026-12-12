@@ -17,7 +17,7 @@ h1 = rand(40, 30, 'single') * 4 - 2;
 h2 = rand(40, 30, 'single') * 4 - 2;
 h3 = rand(40, 30, 'single') + 0.5;
 h4 = single(randi(9, 40, 30));
-fusionBefore = __gpuDebug__('fusion', false);
+fusionBefore = nelson.gpu.internal.debug('fusion', false);
 %=============================================================================
 expressions = { ...
   'a + b', ...
@@ -58,7 +58,7 @@ for k = 1:numel(expressions)
   expression = expressions{k};
   results = cell(1, 2);
   for fusion = [false, true]
-    __gpuDebug__('fusion', fusion);
+    nelson.gpu.internal.debug('fusion', fusion);
     a = gpuArray(h1);
     b = gpuArray(h2);
     c = gpuArray(h3);
@@ -68,7 +68,7 @@ for k = 1:numel(expressions)
       r = eval(expression);
       results{fusion + 1} = gather(r);
     catch ex
-      __gpuDebug__('fusion', fusionBefore);
+      nelson.gpu.internal.debug('fusion', fusionBefore);
       rethrow(ex);
     end
   end
@@ -84,7 +84,7 @@ for k = 1:numel(expressions)
 end
 %=============================================================================
 % a long chain runs in pieces
-__gpuDebug__('fusion', true);
+nelson.gpu.internal.debug('fusion', true);
 x = gpuArray(h3);
 xh = h3;
 for k = 1:60
@@ -170,5 +170,5 @@ v = gpuArray(single([-4 4]));
 assert_istrue(isequaln(gather(sqrt(v) + 1), single([NaN 3])));
 assert_isequal(gather(sqrt(complex(v)) + 1), single([1 + 2i, 3]));
 %=============================================================================
-__gpuDebug__('fusion', fusionBefore);
+nelson.gpu.internal.debug('fusion', fusionBefore);
 %=============================================================================

@@ -13,7 +13,7 @@ function gray = rgb2gray(rgb)
   nargoutchk(0, 1);
   [onDevice, isMap] = deviceColorInput(rgb);
   if ~onDevice
-    gray = __gpuArray_host__('rgb2gray', rgb);
+    gray = nelson.gpu.internal.host('rgb2gray', rgb);
   elseif isMap
     g = luminance(rgb(:, 1), rgb(:, 2), rgb(:, 3));
     gray = [g g g];

@@ -1,10 +1,10 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <ClCompile Include="..\cpp\__stlread__Builtin.cpp">
+    <ClCompile Include="..\cpp\stlreadBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__stlwrite__Builtin.cpp">
+    <ClCompile Include="..\cpp\stlwriteBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\cpp\convhullnBuiltin.cpp">
@@ -27,10 +27,10 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="..\include\__stlread__Builtin.hpp">
+    <ClInclude Include="..\include\stlreadBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__stlwrite__Builtin.hpp">
+    <ClInclude Include="..\include\stlwriteBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\cpp\GeometryBuiltinHelpers.hpp">

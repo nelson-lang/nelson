@@ -10,6 +10,7 @@
 #include "What.hpp"
 #include "BuiltInFunctionDefManager.hpp"
 #include "BuiltInFunctionDef.hpp"
+#include "InternalFunctionName.hpp"
 #include "ModulesManager.hpp"
 #include "Error.hpp"
 #include "NelsonConfiguration.hpp"
@@ -28,7 +29,7 @@ WhatListOfBuiltin(Evaluator* eval, bool bWithPrivateFunction, bool bSorted)
         if (bWithPrivateFunction) {
             functionsList.push_back(utf8_to_wstring(func));
         } else {
-            if (func[0] != '_') {
+            if (func[0] != '_' && !isInternalFunctionName(func)) {
                 functionsList.push_back(utf8_to_wstring(func));
             }
         }
@@ -97,7 +98,7 @@ WhatListOfBuiltin(Evaluator* eval, const std::wstring& moduleName, bool bSorted)
             continue;
         }
         std::string name = def->getName();
-        if (name.empty() || name[0] == '_') {
+        if (name.empty() || name[0] == '_' || isInternalFunctionName(name)) {
             continue;
         }
         functionsList.push_back(utf8_to_wstring(name));

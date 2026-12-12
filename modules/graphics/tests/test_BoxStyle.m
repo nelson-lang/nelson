@@ -20,7 +20,7 @@ box(ax, 'on');
 assert_isequal(char(ax.BoxStyle), 'back');
 %=============================================================================
 function n = sumSegPoints(f)
-  s = jsondecode(__web_display_list__(f));
+  s = jsondecode(nelson.graphics.internal.webDisplayList(f));
   p = s.primitives;
   n = 0;
   for k = 1:numel(p)

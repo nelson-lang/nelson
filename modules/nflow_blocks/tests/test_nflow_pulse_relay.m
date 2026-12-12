@@ -24,7 +24,7 @@ d.blocks = {...
     'Decimation', 1, 'MaxDataPoints', 'inf'))};
 d.connections = {struct('from', 'p', 'to', 'w', 'fromIndex', 0, 'toIndex', 0)};
 d.sampleTime = 0.05; d.duration = 2.0; d.solver = 'discrete'; d.variables = struct();
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done');
 y = evalin('base', 'p_out'); y = y(:)';
 assert_isequal(numel(y), numel(tvec));
@@ -46,7 +46,7 @@ d2.blocks = {...
 d2.connections = {struct('from', 's', 'to', 'r', 'fromIndex', 0, 'toIndex', 0), ...
   struct('from', 'r', 'to', 'w', 'fromIndex', 0, 'toIndex', 0)};
 d2.sampleTime = 0.02; d2.duration = 2.0; d2.solver = 'discrete'; d2.variables = struct();
-r2 = jsondecode(__nflow_simulate__(jsonencode(d2)));
+r2 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d2)));
 assert_isequal(r2.status, 'done');
 yr = evalin('base', 'r_out'); yr = yr(:)';
 % Expected latching: the relay is direct feedthrough, so it answers the input of
@@ -74,7 +74,7 @@ evalin('base', 'clear(''r_out'')');
 d3 = d2;
 d3.format = 'nflow-3';
 d3.blocks{2}.params = struct('OnOutputValue', 5, 'OffOutputValue', -3);
-r3 = jsondecode(__nflow_simulate__(jsonencode(d3)));
+r3 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d3)));
 assert_isequal(r3.status, 'done');
 yr3 = evalin('base', 'r_out'); yr3 = yr3(:)';
 s = -3; exp3 = zeros(1, numel(u));
@@ -89,7 +89,7 @@ end
 assert_istrue(max(abs(yr3 - exp3)) < 1e-9);
 evalin('base', 'clear(''r_out'')');
 d3.blocks{2}.params = struct('OnSwitchValue', 'eps', 'OffSwitchValue', '-eps');
-r3 = jsondecode(__nflow_simulate__(jsonencode(d3)));
+r3 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d3)));
 assert_isequal(r3.status, 'done');
 evalin('base', 'clear(''r_out'')');
 
@@ -100,7 +100,7 @@ for k = 1:size(names, 1)
   d4.blocks{2}.params = struct(names{k, 1}, 1);
   msg = '';
   try
-    r4 = jsondecode(__nflow_simulate__(jsonencode(d4)));
+    r4 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d4)));
     msg = jsonencode(r4);
   catch e
     msg = e.message;
@@ -114,7 +114,7 @@ d5 = d3;
 d5.blocks{2}.params = struct('OnSwitchValue', -1, 'OffSwitchValue', 1);
 msg = '';
 try
-  r5 = jsondecode(__nflow_simulate__(jsonencode(d5)));
+  r5 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d5)));
   msg = jsonencode(r5);
 catch e
   msg = e.message;

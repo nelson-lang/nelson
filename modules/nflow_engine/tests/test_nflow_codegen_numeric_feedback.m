@@ -32,7 +32,7 @@
 % off the reference) from the regression (the pure-P plant frozen at 0, the PI /
 % PID plants far off) by more than an order of magnitude.
 %=============================================================================
-skip_testsuite(~__nflow_codegen_toolchain__('C'), 'C toolchain (cmake) not available');
+skip_testsuite(~nelson.nflow.internal.codegenToolchain('C'), 'C toolchain (cmake) not available');
 %=============================================================================
 function b = feedback_loop(tag, P, I, D)
   % One unity-feedback loop: sum(+-) -> pid -> tf plant -> back to the sum.

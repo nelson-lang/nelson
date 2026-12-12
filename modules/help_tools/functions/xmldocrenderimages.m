@@ -174,7 +174,7 @@ function retry_render_command(command, scriptFile, timeout)
 end
 %=============================================================================
 function [status, scriptFiles, msg] = generate_image_scripts(xml_module_path, tmp_dir, force)
-  [status, scriptFiles, msg] = __xmldocgenerateimages__(xml_module_path, tmp_dir, force);
+  [status, scriptFiles, msg] = nelson.help.internal.xmldocGenerateImages(xml_module_path, tmp_dir, force);
   if ~status
     return;
   end

@@ -25,7 +25,7 @@ dr.blocks{4}.params.controlPort = struct('kind', 'reset', 'resetTriggerType', 'r
 dr.blocks{4}.params.subsystem.controlPort = struct('kind', 'reset');
 dr.blocks{3}.params = struct('relop', '>=', 'const', 0.35);
 %=============================================================================
-r3 = jsondecode(__nflow_simulate__(jsonencode(dr)));
+r3 = jsondecode(nelson.nflow.internal.simulate(jsonencode(dr)));
 assert_isequal(r3.status, 'done');
 yr = evalin('base', 'nfcr_y');
 assert_istrue(all(isfinite(yr)));
@@ -46,9 +46,9 @@ assert_isequal(numel(strfind(srcRst, 'if (out_sub__nfg != 0.0) {')), 1);
 assert_istrue(~isempty(strfind(srcRst, '    s->unit_delay_'))); % re-seed, 4-space indent
 rmfile(fr);
 %=============================================================================
-if __nflow_codegen_toolchain__('C')
+if nelson.nflow.internal.codegenToolchain('C')
   nflow_codegen_check_numeric(dr, 'nfcr_num', 'C', {'y'}, {'nfcr_y'}, 5e-6, 1e-9);
-  if __nflow_codegen_toolchain__('rust')
+  if nelson.nflow.internal.codegenToolchain('rust')
     nflow_codegen_check_numeric(dr, 'nfcr_num', 'rust', {'y'}, {'nfcr_y'}, 5e-6, 1e-9);
   end
 end

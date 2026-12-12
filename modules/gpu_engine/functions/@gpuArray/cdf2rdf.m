@@ -10,6 +10,6 @@
 function [Vr, Dr] = cdf2rdf(V, D)
   % complex eigen data is not supported on the device, so the conversion runs on the host
   narginchk(2, 2);
-  [Vr, Dr] = __gpuArray_host__('cdf2rdf', V, D);
+  [Vr, Dr] = nelson.gpu.internal.host('cdf2rdf', V, D);
 end
 %=============================================================================

@@ -15,8 +15,8 @@ function check_results()
   work = [tempname(tempdir()), ' results '' ', char([28450, 23383])];
   mkdir(work);
   cleanup = onCleanup(@() remove_work(work));
-  project = __nelsonc_project__('new');
-  asserts.istrue(isempty(__nelsonc_project__('restore-build', project)));
+  project = nelson.compiler.internal.project('new');
+  asserts.istrue(isempty(nelson.compiler.internal.project('restore-build', project)));
   targets = {'standaloneApplication'};
   if ispc(); targets{end + 1} = 'standaloneWindowsApplication'; end
   for k = 1:numel(targets)
@@ -24,23 +24,23 @@ function check_results()
     [project, result] = build_project(root, targets{k});
     unrelated = project;
     unrelated.Build.ExecutableName = 'unrelated';
-    rejected(@() __nelsonc_project__('record-build', unrelated, result), 'Mismatched build options.');
-    project = __nelsonc_project__('record-build', project, result);
+    rejected(@() nelson.compiler.internal.project('record-build', unrelated, result), 'Mismatched build options.');
+    project = nelson.compiler.internal.project('record-build', project, result);
     baseline = '';
     if ispc()
       reference = project;
       reference.Installer.OutputDir = fullfile(work, ['baseline-', int2str(k)]);
-      baseline = __nelsonc_project__('package', reference, result);
+      baseline = nelson.compiler.internal.project('package', reference, result);
     end
     filename = fullfile(root, 'application.ncproj');
-    __nelsonc_project__('save', project, filename);
+    nelson.compiler.internal.project('save', project, filename);
     saved = jsondecode(fileread(filename));
     asserts.isequal(saved.Version, 6);
     asserts.isequal(saved.LastBuild.ReportFile, './build/buildresult.json');
-    restoredProject = __nelsonc_project__('load', filename);
+    restoredProject = nelson.compiler.internal.project('load', filename);
     currentDirectory = pwd();
     currentPath = path();
-    restored = __nelsonc_project__('restore-build', restoredProject);
+    restored = nelson.compiler.internal.project('restore-build', restoredProject);
     asserts.isequal(restored.Files{1}, result.Files{1});
     asserts.isequal(numel(restored.Files), 3);
     asserts.isequal(restored.Distribution.buildType, targets{k});
@@ -51,33 +51,33 @@ function check_results()
     elsewhere = fullfile(root, 'save-as');
     mkdir(elsewhere);
     alternative = fullfile(elsewhere, 'copy.ncproj');
-    __nelsonc_project__('save', restoredProject, alternative);
-    copy = __nelsonc_project__('load', alternative);
-    asserts.isequal(__nelsonc_project__('restore-build', copy).Files, restored.Files);
+    nelson.compiler.internal.project('save', restoredProject, alternative);
+    copy = nelson.compiler.internal.project('load', alternative);
+    asserts.isequal(nelson.compiler.internal.project('restore-build', copy).Files, restored.Files);
     altered = restoredProject;
     altered.Build.ExecutableVersion = '2.0';
-    rejected(@() __nelsonc_project__('restore-build', altered), 'Changed project settings.');
-    __nelsonc_project__('save', altered, fullfile(root, 'changed.ncproj'));
-    changed = __nelsonc_project__('load', fullfile(root, 'changed.ncproj'));
-    asserts.isequal(changed.LastBuild, __nelsonc_project_result__('empty'));
+    rejected(@() nelson.compiler.internal.project('restore-build', altered), 'Changed project settings.');
+    nelson.compiler.internal.project('save', altered, fullfile(root, 'changed.ncproj'));
+    changed = nelson.compiler.internal.project('load', fullfile(root, 'changed.ncproj'));
+    asserts.isequal(changed.LastBuild, nelson.compiler.internal.projectResult('empty'));
     moved = fullfile(work, ['moved-', int2str(k)]);
     assert_local(root);
     assert_local(work);
     [ok, message] = movefile(root, moved);
     asserts.istrue(ok, message);
     asserts.isfalse(isfolder(root));
-    project = __nelsonc_project__('load', fullfile(moved, 'application.ncproj'));
-    restored = __nelsonc_project__('restore-build', project);
+    project = nelson.compiler.internal.project('load', fullfile(moved, 'application.ncproj'));
+    restored = nelson.compiler.internal.project('restore-build', project);
     asserts.istrue(startsWith(strrep(restored.Files{1}, '\', '/'), strrep(moved, '\', '/')));
     asserts.isequal(restored.Sources.State, 'current');
     source = fullfile(moved, 'source');
     assert_local(source);
     rmdir(source, 's');
-    project = __nelsonc_project__('load', fullfile(moved, 'application.ncproj'));
-    restored = __nelsonc_project__('restore-build', project);
+    project = nelson.compiler.internal.project('load', fullfile(moved, 'application.ncproj'));
+    restored = nelson.compiler.internal.project('restore-build', project);
     asserts.isequal(restored.Sources.State, 'unavailable');
     if ispc()
-      output = __nelsonc_project__('package', project, restored);
+      output = nelson.compiler.internal.project('package', project, restored);
       installer = fullfile(output, 'MyAppInstaller.exe');
       asserts.istrue(isfile(installer));
       asserts.isequal(sha256(installer, '-file'), sha256(fullfile(baseline, 'MyAppInstaller.exe'), '-file'));
@@ -104,7 +104,7 @@ function [project, result] = build_project(root, target)
     'disp([''RESTORED_PROJECT_OK:'', data]);', 'end'};
   filewrite(entry, strjoin(code, char(10)));
   filewrite(fullfile(source, 'data.txt'), 'payload');
-  project = __nelsonc_project__('new');
+  project = nelson.compiler.internal.project('new');
   project.Target = target;
   project.Build.AppFile = entry;
   project.Build.ExecutableName = 'restored_app';
@@ -113,7 +113,7 @@ function [project, result] = build_project(root, target)
   project.Build.AutoDetectDataFiles = false;
   project.Build.EmbedArchive = false;
   project.Installer.OutputDir = fullfile(root, 'installer');
-  result = __nelsonc_project__('build', project);
+  result = nelson.compiler.internal.project('build', project);
 end
 
 function verify_failures(project, restored, root)
@@ -123,9 +123,9 @@ function verify_failures(project, restored, root)
     copyfile(filename, backup);
     restoreFile = onCleanup(@() movefile(backup, filename, 'f'));
     filewrite(filename, 'CHANGED');
-    rejected(@() __nelsonc_project__('restore-build', project), filename);
+    rejected(@() nelson.compiler.internal.project('restore-build', project), filename);
     if ispc()
-      rejected(@() __nelsonc_project__('package', project, restored), 'Changed output before packaging.');
+      rejected(@() nelson.compiler.internal.project('package', project, restored), 'Changed output before packaging.');
       asserts.isfalse(isfolder(project.Installer.OutputDir));
     end
     clear restoreFile;
@@ -133,7 +133,7 @@ function verify_failures(project, restored, root)
     restoreFile = onCleanup(@() movefile(backup, filename, 'f'));
     assert_local(filename);
     rmfile(filename);
-    rejected(@() __nelsonc_project__('restore-build', project), 'Missing application output.');
+    rejected(@() nelson.compiler.internal.project('restore-build', project), 'Missing application output.');
     clear restoreFile;
   end
   report = project.LastBuild.ReportFile;
@@ -141,16 +141,16 @@ function verify_failures(project, restored, root)
   copyfile(report, backup);
   restoreReport = onCleanup(@() movefile(backup, report, 'f'));
   filewrite(report, '{}');
-  rejected(@() __nelsonc_project__('restore-build', project), 'Changed report.');
+  rejected(@() nelson.compiler.internal.project('restore-build', project), 'Changed report.');
   clear restoreReport;
   missing = project;
   missing.LastBuild.ReportFile = fullfile(root, 'missing.json');
-  rejected(@() __nelsonc_project__('restore-build', missing), 'Missing report.');
+  rejected(@() nelson.compiler.internal.project('restore-build', missing), 'Missing report.');
   for invalid = {42, struct(), struct('ReportFile', 'file.json'), ...
     struct('ReportFile', '', 'ReportSHA256', 'invalid', 'SettingsSHA256', '')}
     malformed = project;
     malformed.LastBuild = invalid{1};
-    rejected(@() __nelsonc_project__('validate', malformed), 'Invalid saved build reference.');
+    rejected(@() nelson.compiler.internal.project('validate', malformed), 'Invalid saved build reference.');
   end
 end
 

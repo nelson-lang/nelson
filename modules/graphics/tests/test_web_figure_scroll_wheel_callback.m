@@ -16,19 +16,19 @@ f = figure('Visible', 'off');
 ax = axes('Parent', f);
 plot(ax, 1:5);
 drawnow();
-frame = jsondecode(__web_display_list__(f));
+frame = jsondecode(nelson.graphics.internal.webDisplayList(f));
 assert_isequal(numel(frame.rotatableAxes), 1);
 assert_isfalse(isfield(frame, 'hasScrollWheelCallback'));
 
 set(f, 'WindowScrollWheelFcn', @(source, event) disp('wheel'));
 drawnow();
-frame = jsondecode(__web_display_list__(f));
+frame = jsondecode(nelson.graphics.internal.webDisplayList(f));
 assert_istrue(frame.hasScrollWheelCallback);
 assert_isequal(numel(frame.rotatableAxes), 1);
 
 set(f, 'WindowScrollWheelFcn', []);
 drawnow();
-frame = jsondecode(__web_display_list__(f));
+frame = jsondecode(nelson.graphics.internal.webDisplayList(f));
 assert_isfalse(isfield(frame, 'hasScrollWheelCallback'));
 close(f);
 %=============================================================================

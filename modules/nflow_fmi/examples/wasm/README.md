@@ -87,7 +87,7 @@ including bouncing-ball events and the acausal circuit.
 ## Nelson module in the Wasm build
 
 With NFlow enabled, the Wasm runtime includes `nflow_fmi` as a static module:
-`ismodule('nflow_fmi')` and `__nflow_fmi_available__()` return true. Its backend
+`ismodule('nflow_fmi')` and `nelson.nflow.internal.fmiAvailable()` return true. Its backend
 uses the Worker's component registry instead of loading native shared libraries.
 `NFlow.fmi.info`, `NFlow.fmi.coSimulate` and `NFlow.fmi.modelExchange` operate on a component already
 registered in the current Worker, using the path returned by **Browse FMU**.

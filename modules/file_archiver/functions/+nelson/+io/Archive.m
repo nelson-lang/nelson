@@ -36,8 +36,8 @@ classdef (Sealed) Archive < handle & nelson.mixin.CustomDisplay
       obj.InMemory = s.InMemory;
       obj.Source = s.Source;
       obj.DownloadedFile = s.DownloadedFile;
-      obj.Id = __archive_open__(s.Target, char(options.Password));
-      info = __tar_entries__(obj.Id);
+      obj.Id = nelson.io.internal.archiveOpen(s.Target, char(options.Password));
+      info = nelson.io.internal.tarEntries(obj.Id);
       obj.Format = string(info.Format);
       obj.Compression = string(info.Compression);
     end
@@ -47,7 +47,7 @@ classdef (Sealed) Archive < handle & nelson.mixin.CustomDisplay
     end
 
     function T = entries(obj)
-      s = __tar_entries__(obj.Id);
+      s = nelson.io.internal.tarEntries(obj.Id);
       Modified = datetime(s.Modified, 'ConvertFrom', 'posixtime', 'TimeZone', 'local');
       Modified.TimeZone = '';
       T = table(s.Name, s.Size, Modified, s.Mode, s.IsFolder, s.IsLink, s.Encrypted, ...
@@ -56,7 +56,7 @@ classdef (Sealed) Archive < handle & nelson.mixin.CustomDisplay
 
     function data = read(obj, name, varargin)
       options = nelson.io.internal.nameValueOptions(struct('MaxSize', Inf), varargin{:});
-      data = __tar_read__(obj.Id, char(name), double(options.MaxSize));
+      data = nelson.io.internal.tarRead(obj.Id, char(name), double(options.MaxSize));
     end
 
     function txt = readtext(obj, name, varargin)
@@ -71,19 +71,19 @@ classdef (Sealed) Archive < handle & nelson.mixin.CustomDisplay
       else
         displayName = [char(obj.Source), ':', char(name)];
       end
-      fid = __tar_fopen__(obj.Id, char(name), displayName, 'r', encoding, double(options.MaxSize));
+      fid = nelson.io.internal.tarFopen(obj.Id, char(name), displayName, 'r', encoding, double(options.MaxSize));
     end
 
     function filenames = extract(obj, varargin)
       [folder, options] = nelson.io.internal.extractionOptions(varargin);
-      filenames = __tar_extract__(obj.Id, folder, options.MaxExtractedSize, options.MaxCompressionRatio);
+      filenames = nelson.io.internal.tarExtract(obj.Id, folder, options.MaxExtractedSize, options.MaxCompressionRatio);
     end
 
     function close(obj)
       if obj.Id == 0
         return
       end
-      __tar_close__(obj.Id);
+      nelson.io.internal.tarClose(obj.Id);
       obj.Id = 0;
       obj.removeDownload();
     end
@@ -91,7 +91,7 @@ classdef (Sealed) Archive < handle & nelson.mixin.CustomDisplay
     function delete(obj)
       if obj.Id ~= 0
         try
-          __tar_close__(obj.Id, true);
+          nelson.io.internal.tarClose(obj.Id, true);
         catch
         end
         obj.Id = 0;

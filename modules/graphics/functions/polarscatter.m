@@ -125,7 +125,7 @@ function h = createPolarScatterObject(ax, theta, radius, opts, chartProps)
   if opts.Filled
     properties = [properties, {'MarkerFaceColor', 'flat', 'MarkerEdgeColor', 'none'}];
   end
-  h = __scatter__(properties{:}, chartProps{:});
+  h = nelson.graphics.internal.scatter(properties{:}, chartProps{:});
   if opts.AutoColor && ~any(strcmpi('CData', chartProps(1:2:end)))
     % a color taken from the color order keeps CDataMode 'auto'
     h.CDataMode = 'auto';

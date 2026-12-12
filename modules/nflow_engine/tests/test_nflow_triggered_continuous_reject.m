@@ -47,14 +47,14 @@ d.connections = {...
 d.sampleTime = 0.1; d.duration = 1.0; d.variables = struct();
 
 % Legacy fixed-step path: rejected.
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 asserts.isequal(r.status, 'error');
 asserts.istrue(~isempty(strfind(lower(r.reason), 'continuous')));
 asserts.istrue(~isempty(strfind(lower(r.reason), 'triggered')));
 
 % Global-solver path: rejected identically (same validation, before the branch).
 d.solver = 'ode4';
-r2 = jsondecode(__nflow_simulate__(jsonencode(d)));
+r2 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 asserts.isequal(r2.status, 'error');
 asserts.istrue(~isempty(strfind(lower(r2.reason), 'continuous')));
 %=============================================================================

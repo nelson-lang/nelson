@@ -20,7 +20,7 @@ d.blocks = {struct('id', 'c', 'type', 'Constant', 'inputs', 0, 'outputs', 1, 'pa
 d.connections = {struct('from', 'c', 'to', 'g', 'fromIndex', 0, 'toIndex', 0), ...
   struct('from', 'g', 'to', 's', 'fromIndex', 0, 'toIndex', 0)};
 d.sampleTime = 0.01; d.duration = 0.05; d.variables = struct();
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done');
 assert_isequal(r.signalTypes.c{1}, 'int64');
 assert_isequal(r.signalTypes.g{1}, 'int64');
@@ -38,7 +38,7 @@ dj = ['{"blocks":[', ...
   '{"from":"b","to":"s1","fromIndex":0,"toIndex":1},', ...
   '{"from":"s1","to":"sc","fromIndex":0,"toIndex":0}],', ...
   '"sampleTime":0.01,"duration":0.05,"variables":{}}'];
-raw = __nflow_simulate__(dj);
+raw = nelson.nflow.internal.simulate(dj);
 assert_istrue(~isempty(strfind(raw, '18446744073709551615')));
 r2 = jsondecode(raw);
 assert_isequal(r2.status, 'done');
@@ -46,7 +46,7 @@ assert_isequal(r2.signalTypes.s1{1}, 'uint64');
 %=============================================================================
 % uint64 wrap: UINT64_MAX + 10 wraps to 9 exactly.
 dj3 = strrep(dj, '"SaturateOnOverflow":true', '"SaturateOnOverflow":false');
-r3 = jsondecode(__nflow_simulate__(dj3));
+r3 = jsondecode(nelson.nflow.internal.simulate(dj3));
 assert_isequal(r3.status, 'done');
 assert_isequal(nflow_test_sig(r3, 's1'), 9);
 %=============================================================================
@@ -62,7 +62,7 @@ dj4 = ['{"blocks":[', ...
   '{"from":"b","to":"ne1","fromIndex":0,"toIndex":1},', ...
   '{"from":"ne1","to":"sc","fromIndex":0,"toIndex":0}],', ...
   '"sampleTime":0.01,"duration":0.05,"variables":{}}'];
-r4 = jsondecode(__nflow_simulate__(dj4));
+r4 = jsondecode(nelson.nflow.internal.simulate(dj4));
 assert_isequal(r4.status, 'done');
 assert_isequal(nflow_test_sig(r4, 'ne1'), 1);
 %=============================================================================
@@ -74,7 +74,7 @@ d5.blocks = {struct('id', 'c', 'type', 'Constant', 'inputs', 0, 'outputs', 1, 'p
 d5.connections = {struct('from', 'c', 'to', 'u', 'fromIndex', 0, 'toIndex', 0), ...
   struct('from', 'u', 'to', 's', 'fromIndex', 0, 'toIndex', 0)};
 d5.sampleTime = 0.01; d5.duration = 0.05; d5.variables = struct();
-r5 = jsondecode(__nflow_simulate__(jsonencode(d5)));
+r5 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d5)));
 assert_isequal(r5.status, 'error');
 assert_istrue(~isempty(strfind(r5.reason, 'uint64')));
 assert_istrue(~isempty(strfind(r5.reason, 'DataTypeConversion')));
@@ -87,7 +87,7 @@ d6.blocks = {struct('id', 'c', 'type', 'Constant', 'inputs', 0, 'outputs', 1, 'p
 d6.connections = {struct('from', 'c', 'to', 'cv', 'fromIndex', 0, 'toIndex', 0), ...
   struct('from', 'cv', 'to', 's', 'fromIndex', 0, 'toIndex', 0)};
 d6.sampleTime = 0.01; d6.duration = 0.05; d6.variables = struct();
-raw6 = __nflow_simulate__(jsonencode(d6));
+raw6 = nelson.nflow.internal.simulate(jsonencode(d6));
 assert_istrue(~isempty(strfind(raw6, '9223372036854775807')));
 r6 = jsondecode(raw6);
 assert_isequal(r6.status, 'done');
@@ -103,7 +103,7 @@ d7.connections = {struct('from', 'a', 'to', 'dv', 'fromIndex', 0, 'toIndex', 0),
   struct('from', 'b', 'to', 'dv', 'fromIndex', 0, 'toIndex', 1), ...
   struct('from', 'dv', 'to', 's', 'fromIndex', 0, 'toIndex', 0)};
 d7.sampleTime = 0.01; d7.duration = 0.05; d7.variables = struct();
-r7 = jsondecode(__nflow_simulate__(jsonencode(d7)));
+r7 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d7)));
 assert_isequal(r7.status, 'done');
 assert_isequal(nflow_test_sig(r7, 'dv'), [3 -4]);
 %=============================================================================

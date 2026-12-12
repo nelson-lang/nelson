@@ -47,7 +47,7 @@ function varargout = imagesc(varargin)
   if (ischar(varargin{1}) || isStringScalar(varargin{1}))
     % Property/value syntax is low-level: the axes setup is left untouched.
     if isempty(imageHandle)
-      handle = __image__('Parent', ax, varargin{:}, 'CDataMapping', 'scaled');
+      handle = nelson.graphics.internal.image('Parent', ax, varargin{:}, 'CDataMapping', 'scaled');
     else
       if ~isequal(ax.Children, imageHandle)
         ax.Children = imageHandle;
@@ -86,7 +86,7 @@ function varargout = imagesc(varargin)
   if ((length(varargin) == 1) || ((length(varargin) > 1) && ischar(varargin{2})))
     C = varargin{1};
     if isempty(imageHandle)
-      handle = __image__('Parent', ax, 'CData', C, 'XData', [], ...
+      handle = nelson.graphics.internal.image('Parent', ax, 'CData', C, 'XData', [], ...
         'YData', [], varargin{2:end}, 'CDataMapping', 'scaled');
     else
       if ~isequal(ax.Children, imageHandle)
@@ -102,7 +102,7 @@ function varargout = imagesc(varargin)
     y = varargin{2};
     C = varargin{3};
     if isempty(imageHandle)
-      handle = __image__('Parent', ax, 'XData', x, 'YData', y, 'CData', C, ...
+      handle = nelson.graphics.internal.image('Parent', ax, 'XData', x, 'YData', y, 'CData', C, ...
         varargin{4:end}, 'CDataMapping', 'scaled');
     else
       if ~isequal(ax.Children, imageHandle)

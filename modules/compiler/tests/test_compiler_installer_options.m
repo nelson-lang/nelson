@@ -72,15 +72,15 @@ end
 
 % Generated script values remain literal; no inline preprocessing is enabled.
 options.AuthorCompany = 'Publisher {# dangerous()} "quoted"';
-script = strjoin(__nelsonc_inno_script__('C:/payload', 'C:/output', '', options), char(10));
+script = strjoin(nelson.compiler.internal.innoScript('C:/payload', 'C:/output', '', options), char(10));
 asserts.istrue(startsWith(script, '#preproc builtin'));
 asserts.istrue(contains(script, 'Publisher {{# dangerous()} "quoted"'));
 asserts.istrue(contains(script, 'Compression=lzma2/normal'));
 options.Compression = 'none';
-script = strjoin(__nelsonc_inno_script__('C:/payload', 'C:/output', '', options), char(10));
+script = strjoin(nelson.compiler.internal.innoScript('C:/payload', 'C:/output', '', options), char(10));
 asserts.istrue(contains(script, 'Compression=none'));
 options.Compression = 'fast';
-script = strjoin(__nelsonc_inno_script__('C:/payload', 'C:/output', '', options), char(10));
+script = strjoin(nelson.compiler.internal.innoScript('C:/payload', 'C:/output', '', options), char(10));
 asserts.istrue(contains(script, 'Compression=lzma2/fast'));
 options.Compression = 'normal';
 if ispc()
@@ -96,7 +96,8 @@ if ispc()
   clear restore;
   images = struct('InstallerIcon', 'C:/payload/InstallerIcon.ico', ...
     'InstallerLogo', 'C:/stage/logo.bmp', 'AddRemoveProgramsIcon', 'C:/payload/list.ico');
-  script = strjoin(__nelsonc_inno_script__('C:/payload', 'C:/output', 'app.exe', options, images), char(10));
+  script = strjoin(nelson.compiler.internal.innoScript('C:/payload', 'C:/output', 'app.exe', options, images), ...
+    char(10));
   asserts.istrue(contains(script, 'SetupIconFile=C:/payload/InstallerIcon.ico'));
   asserts.istrue(contains(script, 'WizardImageFile=C:/stage/logo.bmp'));
   asserts.istrue(contains(script, 'UninstallDisplayIcon={app}\nelson-installer-assets\AddRemoveProgramsIcon.ico'));

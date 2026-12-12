@@ -8,7 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function varargout = defDim(varargin)
-  [varargout{1:nargout}] = __netcdf__('netcdf.defDim', varargin{:});
+  [varargout{1:nargout}] = nelson.io.internal.netcdf('netcdf.defDim', varargin{:});
 end
 %=============================================================================
 

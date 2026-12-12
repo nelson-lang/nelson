@@ -48,10 +48,10 @@ g = groot();
 g.ShowHiddenHandles = 'off';
 f1 = figure('Visible', 'off', 'HandleVisibility', 'on', 'Tag', 'rootHiddenF1');
 ax1 = axes('Parent', f1, 'Tag', 'rootHiddenAx1');
-__line__('Parent', ax1, 'XData', 1:3, 'YData', 1:3, 'Tag', 'rootHiddenLine1');
+nelson.graphics.internal.line('Parent', ax1, 'XData', 1:3, 'YData', 1:3, 'Tag', 'rootHiddenLine1');
 f2 = figure('Visible', 'off', 'HandleVisibility', 'off', 'Tag', 'rootHiddenF2');
 ax2 = axes('Parent', f2, 'Tag', 'rootHiddenAx2');
-ln2 = __line__('Parent', ax2, 'XData', 1:3, 'YData', 3:-1:1, 'Tag', 'rootHiddenLine2');
+ln2 = nelson.graphics.internal.line('Parent', ax2, 'XData', 1:3, 'YData', 3:-1:1, 'Tag', 'rootHiddenLine2');
 %=============================================================================
 children = g.Children;
 asserts.isequal(numel(children), 1);

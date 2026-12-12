@@ -18,8 +18,9 @@
 using namespace Nelson;
 using namespace Nelson::FileArchiverGateway;
 //=============================================================================
-// bytes = __zip_close__(id): bytes of an in-memory writer, empty otherwise.
-// __zip_close__(id, true): closes once the entry written through a file identifier ends.
+// bytes = nelson.io.internal.zipClose(id): bytes of an in-memory writer, empty otherwise.
+// nelson.io.internal.zipClose(id, true): closes once the entry written through a file identifier
+// ends.
 ArrayOfVector
 Nelson::FileArchiverGateway::zipCloseBuiltin(int nLhs, const ArrayOfVector& argIn)
 {

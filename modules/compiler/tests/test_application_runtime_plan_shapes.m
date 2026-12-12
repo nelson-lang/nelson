@@ -18,12 +18,12 @@ for k = 1:numel(bodies)
   name = sprintf('shape_entry_%d', k);
   entry = fullfile(directory, [name, '.m']);
   filewrite(entry, ['function ', name, '(); ', bodies{k}, ' end']);
-  encoded = __nelsonc_plan__('link', entry);
+  encoded = nelson.compiler.internal.plan('link', entry);
   application = jsondecode(encoded);
   asserts.istrue(application.complete);
   asserts.isequal(numel(application.modules), k - 1);
-  original = jsondecode(__nelsonc_plan__('runtime', encoded, false));
-  roundtrip = jsondecode(__nelsonc_plan__('runtime', jsonencode(application), false));
+  original = jsondecode(nelson.compiler.internal.plan('runtime', encoded, false));
+  roundtrip = jsondecode(nelson.compiler.internal.plan('runtime', jsonencode(application), false));
   asserts.isequal(roundtrip, original);
   asserts.isfalse(any(strcmp(roundtrip.modules, 'compiler')));
 end
@@ -46,7 +46,7 @@ clear cleanup;
 function assert_invalid_plan(encoded)
   identifier = '';
   try
-    __nelsonc_plan__('runtime', encoded, false);
+    nelson.compiler.internal.plan('runtime', encoded, false);
   catch ex
     identifier = ex.identifier;
   end

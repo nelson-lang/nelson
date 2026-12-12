@@ -8,7 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function varargout = size(varargin)
-  d = __gpuArray_size__(varargin{1});
+  d = nelson.gpu.internal.size(varargin{1});
   if nargin > 1
     % the host checks the dimension arguments on a scalar, the values come from d
     size(1, varargin{2:end});

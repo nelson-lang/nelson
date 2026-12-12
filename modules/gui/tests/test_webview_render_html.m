@@ -11,8 +11,8 @@
 %=============================================================================
 skip_testsuite(~strcmp(getnelsonmode(), 'GUI'), _('webview tests require GUI mode.'));
 %=============================================================================
-asserts.isequal(nargin('__webview_render_html__'), 1);
-asserts.isequal(nargout('__webview_render_html__'), 1);
+asserts.isequal(nargin('nelson.gui.internal.webviewRenderHtml'), 1);
+asserts.isequal(nargout('nelson.gui.internal.webviewRenderHtml'), 1);
 %=============================================================================
 html = ['<!doctype html><html><body><div id="nelson-markdowndisp-root">', ...
   '<mjx-container jax="SVG"><svg width="8.699ex" height="2.072ex" ', ...
@@ -20,7 +20,7 @@ html = ['<!doctype html><html><body><div id="nelson-markdowndisp-root">', ...
   '</div><script>window.nelsonMarkdownReady=false;', ...
   'setTimeout(function(){window.nelsonMarkdownReady=true;},100);</script></body></html>'];
 try
-  rendered = __webview_render_html__(html);
+  rendered = nelson.gui.internal.webviewRenderHtml(html);
 catch ex
   skip_testsuite(contains(ex.message, _('HTML rendering is not available on this platform.')), ex.message);
   rethrow(ex);

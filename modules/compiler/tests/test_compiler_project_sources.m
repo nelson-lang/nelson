@@ -28,8 +28,8 @@ function check_sources()
   filewrite(helper, 'function text = freshness_helper(); text = ''FIRST''; end');
   filewrite(data, 'FIRST');
   filewrite(helpFile, 'FIRST HELP');
-  project = __nelsonc_project__('new');
-  asserts.isequal(__nelsonc_project__('source-status', project).State, 'unbuilt');
+  project = nelson.compiler.internal.project('new');
+  asserts.isequal(nelson.compiler.internal.project('source-status', project).State, 'unbuilt');
   project.Build.AppFile = entry;
   project.Build.AdditionalFiles = {fullfile(assets, '*.txt'), folders};
   project.Build.CustomHelpTextFile = helpFile;
@@ -40,8 +40,8 @@ function check_sources()
     copyfile(fullfile(modulepath('compiler'), 'examples', 'standalone', 'app_icon.png'), icon);
     project.Build.ExecutableIcon = icon;
   end
-  result = __nelsonc_project__('build', project);
-  project = __nelsonc_project__('record-build', project, result);
+  result = nelson.compiler.internal.project('build', project);
+  project = nelson.compiler.internal.project('record-build', project, result);
   asserts.isequal(numel(project.LastBuild.SourcesSHA256), 64);
   check_status(project, 'current');
   if ispc()
@@ -69,31 +69,31 @@ function check_sources()
   % Recording uses the built snapshot even when input bytes have changed since build.
   original = fileread(helper);
   filewrite(helper, 'function text = freshness_helper(); text = ''LATER''; end');
-  later = __nelsonc_project__('record-build', project, result);
+  later = nelson.compiler.internal.project('record-build', project, result);
   asserts.isequal(later.LastBuild.SourcesSHA256, project.LastBuild.SourcesSHA256);
   check_status(later, 'changed');
   filewrite(helper, original);
   check_status(project, 'current');
   filename = fullfile(root, 'application.ncproj');
-  __nelsonc_project__('save', project, filename);
+  nelson.compiler.internal.project('save', project, filename);
   legacy = jsondecode(fileread(filename));
   legacy.Version = 3;
   legacy.Build = rmfield(legacy.Build, {'TreatInputsAsNumeric', 'SupportPackages'});
-  legacy.LastBuild.SettingsSHA256 = __nelsonc_project_result__('fingerprint', legacy);
+  legacy.LastBuild.SettingsSHA256 = nelson.compiler.internal.projectResult('fingerprint', legacy);
   legacy.LastBuild = rmfield(legacy.LastBuild, 'SourcesSHA256');
   old = fullfile(root, 'legacy.ncproj');
   filewrite(old, jsonencode(legacy));
-  migrated = __nelsonc_project__('load', old);
+  migrated = nelson.compiler.internal.project('load', old);
   asserts.isequal(migrated.Version, 6);
-  asserts.isequal(__nelsonc_project__('restore-build', migrated).Sources.State, 'unknown');
+  asserts.isequal(nelson.compiler.internal.project('restore-build', migrated).Sources.State, 'unknown');
   malformed = project;
   malformed.LastBuild.SourcesSHA256 = 'invalid';
-  rejected(@() __nelsonc_project__('validate', malformed));
+  rejected(@() nelson.compiler.internal.project('validate', malformed));
   moved = fullfile(work, 'moved');
   assert_local(root); assert_local(work);
   [ok, message] = movefile(root, moved);
   asserts.istrue(ok, message);
-  loaded = __nelsonc_project__('load', fullfile(moved, 'application.ncproj'));
+  loaded = nelson.compiler.internal.project('load', fullfile(moved, 'application.ncproj'));
   asserts.isequal(loaded.LastBuild.SourcesSHA256, project.LastBuild.SourcesSHA256);
   check_status(loaded, 'current');
   original = fileread(loaded.Build.AppFile);
@@ -103,10 +103,10 @@ function check_sources()
   source = fullfile(moved, 'source');
   remove_work(source);
   check_status(loaded, 'unavailable');
-  restored = __nelsonc_project__('restore-build', loaded);
+  restored = nelson.compiler.internal.project('restore-build', loaded);
   asserts.isequal(restored.Sources.State, 'unavailable');
   if ispc()
-    [directory, status] = __nelsonc_project__('package', loaded, restored);
+    [directory, status] = nelson.compiler.internal.project('package', loaded, restored);
     asserts.isequal(status.State, 'unavailable');
     asserts.istrue(isfile(fullfile(directory, 'MyAppInstaller.exe')));
   end
@@ -117,10 +117,10 @@ function check_file(project, result, filename, replacement)
   original = fileread(filename);
   filewrite(filename, replacement);
   check_status(project, 'changed');
-  restored = __nelsonc_project__('restore-build', project);
+  restored = nelson.compiler.internal.project('restore-build', project);
   asserts.isequal(restored.Sources.State, 'changed');
-  rejected(@() __nelsonc_project__('package', project, result));
-  rejected(@() __nelsonc_project__('package', project, restored));
+  rejected(@() nelson.compiler.internal.project('package', project, result));
+  rejected(@() nelson.compiler.internal.project('package', project, restored));
   asserts.isfalse(isfolder(project.Installer.OutputDir));
   filewrite(filename, original);
   check_status(project, 'current');
@@ -145,7 +145,7 @@ end
 function check_status(project, expected)
   beforeDirectory = pwd();
   beforePath = path();
-  actual = __nelsonc_project__('source-status', project);
+  actual = nelson.compiler.internal.project('source-status', project);
   asserts.isequal(actual.State, expected, actual.Message);
   asserts.isequal(pwd(), beforeDirectory);
   asserts.isequal(path(), beforePath);

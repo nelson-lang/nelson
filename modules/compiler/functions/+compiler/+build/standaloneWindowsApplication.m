@@ -13,5 +13,5 @@ function result = standaloneWindowsApplication(varargin)
   if ~ispc()
     error('Nelson:nelsonc:platform', 'No-console applications require Windows.');
   end
-  result = __nelsonc_standalone__(true, varargin{:});
+  result = nelson.compiler.internal.standalone(true, varargin{:});
 end

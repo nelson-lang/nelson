@@ -24,9 +24,9 @@ f.WindowButtonUpFcn = @(src, evt) record_mouse('up', evt);
 f.WindowButtonMotionFcn = @(src, evt) record_mouse('motion', evt);
 h.ButtonDownFcn = @(src, evt) record_mouse('line', evt);
 % [200 140] is read at its center: x = 159.5 / 32, y = 99.5 / 2 of the axes, on the line
-__figure_mouse_event__(f, 'press', [200 140], 'web', struct('Button', 3));
-__figure_mouse_event__(f, 'motion', [40 20], 'web');
-__figure_mouse_event__(f, 'release', [40 20], 'web');
+nelson.graphics.internal.figureMouseEvent(f, 'press', [200 140], 'web', struct('Button', 3));
+nelson.graphics.internal.figureMouseEvent(f, 'motion', [40 20], 'web');
+nelson.graphics.internal.figureMouseEvent(f, 'release', [40 20], 'web');
 drawnow();
 assert_isequal(cellfun(@(e) e{1}, MOUSE_SEEN, 'UniformOutput', false), ...
   {'down', 'line', 'motion', 'up'});
@@ -54,8 +54,8 @@ assert_isequal(MOUSE_SEEN{4}{2}.EventName, 'WindowMouseRelease');
 % a press on the axes background gives the axes its Hit, with a left button
 MOUSE_SEEN = {};
 ax.ButtonDownFcn = @(src, evt) record_mouse('axes', evt);
-__figure_mouse_event__(f, 'press', [72 220], 'web');
-__figure_mouse_event__(f, 'release', [72 220], 'web');
+nelson.graphics.internal.figureMouseEvent(f, 'press', [72 220], 'web');
+nelson.graphics.internal.figureMouseEvent(f, 'release', [72 220], 'web');
 drawnow();
 hit = MOUSE_SEEN{2}{2};
 assert_isequal(MOUSE_SEEN{2}{1}, 'axes');

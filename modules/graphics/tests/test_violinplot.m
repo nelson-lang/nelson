@@ -124,7 +124,7 @@ f = figure('Visible', 'off');
 violinplot([1 2 2 3 8]);
 ylim([-10 20]);
 drawnow();
-expected = regexprep(__web_display_list__(f), '"(displaySignature|handle|axes)":"?\d+"?', '');
+expected = regexprep(nelson.graphics.internal.webDisplayList(f), '"(displaySignature|handle|axes)":"?\d+"?', '');
 close(f);
 f = figure('Visible', 'off');
 h = violinplot([1 2 2 3 4]);
@@ -132,7 +132,8 @@ ylim([-10 20]);
 drawnow();
 h.YData = [1; 2; 2; 3; 8];
 drawnow();
-asserts.isequal(regexprep(__web_display_list__(f), '"(displaySignature|handle|axes)":"?\d+"?', ''), expected);
+asserts.isequal(regexprep(nelson.graphics.internal.webDisplayList(f), '"(displaySignature|handle|axes)":"?\d+"?', ...
+  ''), expected);
 close(f);
 %=============================================================================
 f = figure('Visible', 'off');
@@ -196,10 +197,10 @@ h = violinplot([1 1 2 2], [1 2 3 4]);
 h.EvaluationPoints = [(0:5)', (1:6)'];
 asserts.isapprox(h.DensityValues(1, :), [0.1041218093 0.004056825624], 1e-9);
 drawnow();
-withViolins = count(__web_display_list__(f), '"kind":"polygon"');
+withViolins = count(nelson.graphics.internal.webDisplayList(f), '"kind":"polygon"');
 h.EvaluationPoints = (0:5)';
 drawnow();
-asserts.isequal(withViolins - count(__web_display_list__(f), '"kind":"polygon"'), 2);
+asserts.isequal(withViolins - count(nelson.graphics.internal.webDisplayList(f), '"kind":"polygon"'), 2);
 close(f);
 %=============================================================================
 % Precomputed densities without sample data: one violin per column.

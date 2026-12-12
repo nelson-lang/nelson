@@ -37,7 +37,7 @@ d.connections = {struct('from', 'ra', 'to', 'ca', 'fromIndex', 0, 'toIndex', 0),
   struct('from', 'm', 'to', 'y', 'fromIndex', 0, 'toIndex', 0)};
 d.sampleTime = 0.01; d.duration = 0.05; d.variables = struct();
 % Reference: simulation of the complex diagram.
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done');
 assert_isequal(r.signals.m, -13);
 assert_isequal(r.signalsImag.m, 21);

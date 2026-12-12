@@ -11,11 +11,11 @@
 %=============================================================================
 % The code analyzer parses the open file on a worker thread while the prompt evaluates commands.
 %=============================================================================
-% The editor-driven checks need the headless __editor__ hook; the desktop
+% The editor-driven checks need the headless nelson.gui.internal.editor hook; the desktop
 % serves the editor through Monaco and provides no such hook, so skip then.
 editorHookAvailable = true;
 try
-  __editor__('close');
+  nelson.gui.internal.editor('close');
 catch editorHookProbe
   editorHookAvailable = ~strcmp(editorHookProbe.identifier, 'Nelson:editor:hookUnavailable');
 end
@@ -30,11 +30,11 @@ for k = 1:4000
   body{k} = sprintf('  a%d = [x, %d; %d, x] * (x + %d) - sum(1:%d);', mod(k, 50), k, k, k, k);
 end
 filewrite(fixture, ['function r = editor_big_fun(x)', LF, strjoin(body, LF), LF, '  r = x;', LF, 'end', LF]);
-editorCleanup = onCleanup(@() __editor__('close')); %#ok<NLS0004>
-__editor__('open', fixture);
+editorCleanup = onCleanup(@() nelson.gui.internal.editor('close')); %#ok<NLS0004>
+nelson.gui.internal.editor('open', fixture);
 for i = 1:5
   % an edit restarts the analysis, the pause lets it start
-  __editor__('insertLine', 2, sprintf('  b = %d;', i));
+  nelson.gui.internal.editor('insertLine', 2, sprintf('  b = %d;', i));
   pause(0.6);
   for k = 1:300
     eval(sprintf('z = [%d, 2; 3, 4] * %d;', k, i)); %#ok<NLS0022>

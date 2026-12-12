@@ -22,7 +22,7 @@
 %=============================================================================
 fmiReady = false;
 try
-  fmiReady = __nflow_fmi_available__();
+  fmiReady = nelson.nflow.internal.fmiAvailable();
 catch
 end
 skip_testsuite(~fmiReady, 'nflow_fmi runtime not available');
@@ -37,7 +37,7 @@ fmu = [stage, '/resources/clocked.fmu'];
 NFlow.fmi.build(srcFmu, fmu);
 %=============================================================================
 % Inspection reports the clock attributes and the clocks of the variables.
-j = jsondecode(__nflow_fmi_inspect_json__(fmu));
+j = jsondecode(nelson.nflow.internal.fmiInspectJson(fmu));
 assert_istrue(j.scheduledExecution);
 vars = j.variables;
 if ~iscell(vars)
@@ -94,7 +94,7 @@ expected.trigCount = [0 0 0 0 0 1 1 1 1 1 1];
 for itf = {'coSimulation', 'scheduledExecution'}
   dk = d;
   dk.blocks{5}.params.interfaceType = itf{1};
-  r = jsondecode(__nflow_simulate__(jsonencode(dk)));
+  r = jsondecode(nelson.nflow.internal.simulate(jsonencode(dk)));
   assert_isequal(r.status, 'done');
   got = struct();
   for k = 1:numel(names)
@@ -123,7 +123,7 @@ end
 % the count at t is the number of ticks in [0, t].
 d3 = d;
 d3.sampleTime = 0.3;
-r = jsondecode(__nflow_simulate__(jsonencode(d3)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d3)));
 assert_isequal(r.status, 'done');
 got = struct();
 for k = 1:numel(names)
@@ -158,7 +158,7 @@ for k = 1:numel(meNames)
   dm.connections{end + 1} = struct('from', 'f', 'to', ['w', int2str(k)], 'fromIndex', k - 1, 'toIndex', 0);
 end
 dm.sampleTime = 0.1; dm.duration = 1; dm.solver = 'ode45'; dm.variables = struct();
-r = jsondecode(__nflow_simulate__(jsonencode(dm)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(dm)));
 assert_isequal(r.status, 'done');
 got = struct();
 for k = 1:numel(meNames)
@@ -175,7 +175,7 @@ assert_istrue(max(abs(got.y(:)' - (0:0.1:1))) < 1e-7);
 % A Model Exchange block whose clock surfaces are not declared is refused.
 dm2 = dm;
 dm2.blocks{3}.params = rmfield(pm, 'numClockSurfaces');
-r = jsondecode(__nflow_simulate__(jsonencode(dm2)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(dm2)));
 assert_isequal(r.status, 'error');
 assert_istrue(contains(r.reason, 'numClockSurfaces'));
 for k = 1:numel(meNames)
@@ -217,7 +217,7 @@ dn.blocks{end + 1} = struct('id', 'wk', 'type', 'ToWorkspace', 'inputs', 1, 'out
 dn.blocks = [dn.blocks(end - 1:end), dn.blocks(1:end - 2)];
 dn.connections{end + 1} = struct('from', 'f', 'to', 'k10', 'fromIndex', 2, 'toIndex', 0);
 dn.connections{end + 1} = struct('from', 'k10', 'to', 'wk', 'fromIndex', 0, 'toIndex', 0);
-r = jsondecode(__nflow_simulate__(jsonencode(dn)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(dn)));
 assert_isequal(r.status, 'done');
 got = struct();
 for k = 1:numel(meNames)
@@ -236,7 +236,7 @@ assert_isapprox(got.y(:)', 0:0.1:1, 1e-12);
 % A periodic input clock cannot be a port.
 d2 = d;
 d2.blocks{5}.params.inputNames = {'tick', 'u', 'binIn', 'tag'};
-r = jsondecode(__nflow_simulate__(jsonencode(d2)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d2)));
 assert_isequal(r.status, 'error');
 assert_istrue(contains(r.reason, 'periodic clock'));
 for k = 1:numel(names)

@@ -11,7 +11,7 @@
 #include "OverloadName.hpp"
 #include "pyrunBuiltin.hpp"
 #include "pyrunfileBuiltin.hpp"
-#include "__pyenv__Builtin.hpp"
+#include "pyenvBuiltin.hpp"
 #include "PythonEnvironment_displayBuiltin.hpp"
 #include "PythonEnvironment_getBuiltin.hpp"
 #include "PythonEnvironment_setBuiltin.hpp"
@@ -33,7 +33,8 @@ static const nlsGateway gateway[] = {
         CPP_BUILTIN_WITH_EVALUATOR },
     { "pyrunfile", (ptrBuiltin)Nelson::Python_engineGateway::pyrunfileBuiltin, -1, -1,
         CPP_BUILTIN_WITH_EVALUATOR },
-    { "__pyenv__", (ptrBuiltin)Nelson::Python_engineGateway::__pyenv__Builtin, -1, 2, CPP_BUILTIN },
+    { "nelson.python.internal.pyenv", (ptrBuiltin)Nelson::Python_engineGateway::pyenvBuiltin, -1, 2,
+        CPP_BUILTIN },
     { OVERLOAD_FUNCTION_NAME(NLS_HANDLE_PYTHON_ENVIRONMENT_CATEGORY_STR, "display"),
         (ptrBuiltin)Nelson::Python_engineGateway::PythonEnvironment_displayBuiltin, 0, 2,
         CPP_BUILTIN_WITH_EVALUATOR, NLS_OVERLOAD_AUTO_OFF },
@@ -70,7 +71,7 @@ static const nlsGateway gateway[] = {
     { OVERLOAD_FUNCTION_NAME(NLS_HANDLE_PYOBJECT_CATEGORY_STR, "isequalto"),
         (ptrBuiltin)Nelson::Python_engineGateway::py_isequalBuiltin, 1, -1, CPP_BUILTIN,
         NLS_OVERLOAD_AUTO_OFF },
-    { "__pandas_to_table_data__",
+    { "nelson.python.internal.pandasToTableData",
         (ptrBuiltin)Nelson::Python_engineGateway::pandas_to_table_dataBuiltin, 4, 1, CPP_BUILTIN },
     { "pyfunction", (ptrBuiltin)Nelson::Python_engineGateway::pyfunctionBuiltin, 1, 1,
         CPP_BUILTIN },

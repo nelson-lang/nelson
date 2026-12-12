@@ -12,7 +12,7 @@ function [y, yp] = odeDevalInterpolate(t, values, x, slopes)
     slopes = [];
   end
   if odeCanUseNativeDeval(t, values, x, slopes)
-    [y, yp] = __ode_deval_interpolate__(t, values, x, slopes);
+    [y, yp] = nelson.ode.internal.devalInterpolate(t, values, x, slopes);
     return
   end
   y = zeros(size(values, 1), length(x));
@@ -25,7 +25,7 @@ end
 function tf = odeCanUseNativeDeval(t, values, x, slopes)
   persistent hasNative;
   if isempty(hasNative)
-    hasNative = exist('__ode_deval_interpolate__') == 5;
+    hasNative = exist('nelson.ode.internal.devalInterpolate') == 5;
   end
   tf = hasNative && isa(t, 'double') && isa(values, 'double') && isa(x, 'double') ...
     && isreal(t) && isreal(values) && isreal(x) ...

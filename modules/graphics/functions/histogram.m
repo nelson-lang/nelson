@@ -19,7 +19,7 @@ function varargout = histogram(varargin)
   end
   [args, timeInfo] = timeHistogramArguments(args);
   [constructorArgs, categoricalInfo] = parseHistogramArguments(parent, args);
-  h = __histogram__(constructorArgs{:});
+  h = nelson.graphics.internal.histogram(constructorArgs{:});
   if ~isempty(categoricalInfo)
     applyCategoricalAxes(parent, h, categoricalInfo);
   end
@@ -215,9 +215,9 @@ function applyCategoricalAxes(parent, h, info)
   end
   % a categorical ruler shows the categories
   if strcmp(h.Orientation, 'horizontal')
-    __axis_categorical__(ax, 'y', info.categories);
+    nelson.graphics.internal.axisCategorical(ax, 'y', info.categories);
   else
-    __axis_categorical__(ax, 'x', info.categories);
+    nelson.graphics.internal.axisCategorical(ax, 'x', info.categories);
   end
 end
 %=============================================================================

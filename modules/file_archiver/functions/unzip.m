@@ -15,6 +15,7 @@ function varargout = unzip(zipfilename, varargin)
     zipfilename = nelson.io.internal.downloadUrl(zipfilename);
     cleanup = onCleanup(@() delete(zipfilename));
   end
-  [varargout{1:nargout}] = __unzip__(zipfilename, folder, options.MaxExtractedSize, options.MaxCompressionRatio);
+  [varargout{1:nargout}] = nelson.io.internal.unzip(zipfilename, folder, options.MaxExtractedSize, ...
+    options.MaxCompressionRatio);
 end
 %=============================================================================

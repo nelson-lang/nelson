@@ -9,7 +9,7 @@
 %=============================================================================
 skip_testsuite(~canUseGPU(), 'No compatible GPU device found.');
 %=============================================================================
-previous = __gpuDoublePolicy__('silent');
+previous = nelson.gpu.internal.doublePolicy('silent');
 n = 400;
 e = ones(n, 1);
 B = spdiags([-e, 4 * e, -2 * e], -1:1, n, n);
@@ -65,7 +65,7 @@ assert_isequal([flag2, iter2], [flag1, iter1]);
 assert_checkerror('gmres(GB, gb, 0)', _('Restart must be a positive integer scalar.'));
 assert_checkerror('cgs(GB, gb, 1e-5, -1)', _('Expected a nonnegative integer scalar.'));
 %=============================================================================
-__gpuDoublePolicy__(previous);
+nelson.gpu.internal.doublePolicy(previous);
 %=============================================================================
 function y = transposeOrNot(A, x, flag)
   if strcmp(flag, 'transp')

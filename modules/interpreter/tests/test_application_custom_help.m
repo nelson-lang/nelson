@@ -9,19 +9,19 @@
 %=============================================================================
 % <--REUSE PROCESS-->
 manifest = struct();
-asserts.isfalse(__nelsonc_application_help__(manifest, {'--help'}));
+asserts.isfalse(nelson.compiler.internal.applicationHelp(manifest, {'--help'}));
 manifest.helpText = 'CUSTOM_HELP 100% %s';
 for flag = {'-?', '/?', '--help'}
-  output = evalc('shown = __nelsonc_application_help__(manifest, flag);');
+  output = evalc('shown = nelson.compiler.internal.applicationHelp(manifest, flag);');
   asserts.istrue(shown);
   asserts.isequal(output, manifest.helpText);
 end
 for inputs = {{}, {'normal'}, {'--help', 'normal'}, {'normal', '--help'}, {'-h'}}
-  asserts.isfalse(__nelsonc_application_help__(manifest, inputs{1}));
+  asserts.isfalse(nelson.compiler.internal.applicationHelp(manifest, inputs{1}));
 end
 manifest.helpText = '';
-asserts.istrue(__nelsonc_application_help__(manifest, {'--help'}));
+asserts.istrue(nelson.compiler.internal.applicationHelp(manifest, {'--help'}));
 for value = {42, true, {}, ['ab'; 'cd'], ['a', char(0)], repmat('x', 1, 1048577)}
   manifest.helpText = value{1};
-  asserts.checkerror('__nelsonc_application_help__(manifest, {})', 'Invalid application help text.');
+  asserts.checkerror('nelson.compiler.internal.applicationHelp(manifest, {})', 'Invalid application help text.');
 end

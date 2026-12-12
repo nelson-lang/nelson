@@ -7,5 +7,5 @@
 % SPDX-License-Identifier: LGPL-3.0-or-later
 % LICENCE_BLOCK_END
 function tf = canUseNativeRunner()
-  tf = exist('__nelson_unittest_run_processes__', 'builtin') == 5;
+  tf = exist('nelson.unittest.internal.runProcesses', 'builtin') == 5;
 end

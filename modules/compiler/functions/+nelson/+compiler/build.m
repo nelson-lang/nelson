@@ -10,11 +10,11 @@
 function result = build(options)
   narginchk(1, 1);
   nargoutchk(0, 1);
-  args = __nelsonc_option_arguments__(options);
+  args = nelson.compiler.internal.optionArguments(options);
   if nargout() == 0
-    __nelsonc_command__(args, pwd(), options.Verbose);
+    nelson.compiler.internal.command(args, pwd(), options.Verbose);
     return;
   end
-  report = __nelsonc_command__(args, pwd(), options.Verbose, true);
+  report = nelson.compiler.internal.command(args, pwd(), options.Verbose, true);
   result = nelson.compiler.BuildResult(report, options);
 end

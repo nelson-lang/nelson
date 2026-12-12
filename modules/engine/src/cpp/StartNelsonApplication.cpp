@@ -172,7 +172,9 @@ run(const NelsonApplicationStartup& startup)
              "--without-file-watcher", "--execute" }) {
         arguments.push_back(fs::path(option).native());
     }
-    const char* operation = compiler ? "__load_compiler__(); __nelsonc_cli__" : "__nelsonc_run__";
+    const char* operation = compiler
+        ? "nelson.modules.internal.loadCompiler(); nelson.compiler.internal.cli"
+        : "nelson.compiler.internal.run";
     const std::string command
         = std::string("try; ") + operation + "(); catch ex; disp(ex.message); exit(1); end";
     arguments.push_back(fs::path(command).native());

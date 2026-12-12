@@ -21,6 +21,6 @@ function varargout = unique(varargin)
     varargout{1} = v;
     return
   end
-  [varargout{1:max(1, nargout)}] = __gpuArray_host__('unique', varargin{:});
+  [varargout{1:max(1, nargout)}] = nelson.gpu.internal.host('unique', varargin{:});
 end
 %=============================================================================

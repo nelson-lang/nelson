@@ -17,13 +17,13 @@ target = fullfile(directory, 'launcher.exe');
 copyfile(stub, target);
 digest = sha256(target, '-file');
 for images = {[], {}, {'missing.png'}, repmat({'missing.png'}, 1, 7), repmat({'missing.png'}, 1, 8)}
-  rejected(@() __nelsonc_executable__('set-icon', target, images{1}));
+  rejected(@() nelson.compiler.internal.executable('set-icon', target, images{1}));
   asserts.isequal(sha256(target, '-file'), digest);
 end
-__nelsonc_executable__('set-log-file', target, 'output.log');
+nelson.compiler.internal.executable('set-log-file', target, 'output.log');
 digest = sha256(target, '-file');
-rejected(@() __nelsonc_executable__('set-icon', target, repmat({'missing.png'}, 1, 7)));
-rejected(@() __nelsonc_executable__('set-version', target, '2.0'));
+rejected(@() nelson.compiler.internal.executable('set-icon', target, repmat({'missing.png'}, 1, 7)));
+rejected(@() nelson.compiler.internal.executable('set-version', target, '2.0'));
 asserts.isequal(sha256(target, '-file'), digest);
 clear cleanup;
 

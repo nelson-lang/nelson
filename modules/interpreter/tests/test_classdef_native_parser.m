@@ -25,10 +25,10 @@ for k = 1:numel(files)
   if ~strcmp(parsestring(source), 'classdef')
     continue;
   end
-  dump = strsplit(__classdef_introspect__('parse_dump', source), sprintf('\n'));
+  dump = strsplit(nelson.lang.internal.classdefIntrospect('parse_dump', source), sprintf('\n'));
   scanner_name = strrep(dump{find(startsWith(dump, 'class='), 1)}, 'class=', '');
   scanner_super = strrep(dump{find(startsWith(dump, 'superclasses='), 1)}, 'superclasses=', '');
-  native = strsplit(__classdef_introspect__('native_header', source), sprintf('\n'));
+  native = strsplit(nelson.lang.internal.classdefIntrospect('native_header', source), sprintf('\n'));
   asserts.isfalse(startsWith(native{1}, 'error='));
   native_name = strrep(native{1}, 'name=', '');
   native_super = strrep(native{2}, 'superclasses=', '');
@@ -39,11 +39,12 @@ end
 asserts.istrue(checked > 10);
 %=============================================================================
 % Direct spot checks of the native header parse.
-n = strsplit(__classdef_introspect__('native_header', 'classdef (Abstract) Foo < handle & pkg.mixin.Copyable'), sprintf('\n'));
+n = strsplit(nelson.lang.internal.classdefIntrospect('native_header', ...
+  'classdef (Abstract) Foo < handle & pkg.mixin.Copyable'), sprintf('\n'));
 asserts.isequal(strrep(n{1}, 'name=', ''), 'Foo');
 asserts.isequal(strrep(n{2}, 'superclasses=', ''), 'handle,pkg.mixin.Copyable');
 %=============================================================================
-n = strsplit(__classdef_introspect__('native_header', 'classdef Simple'), sprintf('\n'));
+n = strsplit(nelson.lang.internal.classdefIntrospect('native_header', 'classdef Simple'), sprintf('\n'));
 asserts.isequal(strrep(n{1}, 'name=', ''), 'Simple');
 asserts.isequal(strrep(n{2}, 'superclasses=', ''), '');
 %=============================================================================
@@ -59,8 +60,8 @@ for k = 1:numel(files)
   if ~strcmp(parsestring(source), 'classdef')
     continue;
   end
-  native = __classdef_introspect__('native_skeleton', source);
-  scanner = __classdef_introspect__('scanner_skeleton', source);
+  native = nelson.lang.internal.classdefIntrospect('native_skeleton', source);
+  scanner = nelson.lang.internal.classdefIntrospect('scanner_skeleton', source);
   asserts.isfalse(startsWith(native, 'error='));
   asserts.isequal(native, scanner);
   checked = checked + 1;
@@ -79,8 +80,10 @@ for k = 1:numel(files)
   if ~strcmp(parsestring(source), 'classdef')
     continue;
   end
-  native = regexprep(__classdef_introspect__('native_full_dump', source), ';line=\d+;srclen=\d+', ';line=;srclen=');
-  scanner = regexprep(__classdef_introspect__('parse_dump', source), ';line=\d+;srclen=\d+', ';line=;srclen=');
+  native = regexprep(nelson.lang.internal.classdefIntrospect('native_full_dump', source), ';line=\d+;srclen=\d+', ...
+    ';line=;srclen=');
+  scanner = regexprep(nelson.lang.internal.classdefIntrospect('parse_dump', source), ';line=\d+;srclen=\d+', ...
+    ';line=;srclen=');
   asserts.isfalse(startsWith(native, 'error='));
   asserts.isequal(native, scanner);
   checked = checked + 1;
@@ -97,8 +100,8 @@ invalid_files = dir([invalid_dir, '/*.m']);
 rejected = 0;
 for k = 1:numel(invalid_files)
   source = fileread([invalid_files(k).folder, '/', invalid_files(k).name]);
-  native = __classdef_introspect__('native_full_dump', source);
-  scanner = __classdef_introspect__('parse_dump', source);
+  native = nelson.lang.internal.classdefIntrospect('native_full_dump', source);
+  scanner = nelson.lang.internal.classdefIntrospect('parse_dump', source);
   asserts.istrue(startsWith(native, 'error='));
   asserts.isequal(native, scanner);
   rejected = rejected + 1;

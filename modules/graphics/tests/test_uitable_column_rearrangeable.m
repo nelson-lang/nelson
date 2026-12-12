@@ -57,13 +57,13 @@ function test_uitable_column_rearrangeable()
   assert_isequal(item.data.rows{1}, {'6'; '8'; '1'});
   %---------------------------------------------------------------------------
   % a drag is ignored while ColumnRearrangeable is 'off'
-  __web_uicontrol_action__(t, 0, '{"rearrange":[0,2]}');
+  nelson.graphics.internal.webUicontrolAction(t, 0, '{"rearrange":[0,2]}');
   assert_isequal(t.DisplayColumnOrder, [3 1 2]);
   t.ColumnRearrangeable = 'on';
   assert_istrue(tableItem(uf).data.rearrangeable);
   t.DisplayDataChangedFcn = @(src, evt) assignin('base', 'rearrange_event', evt);
   % column C, shown first, is dropped on the last position
-  __web_uicontrol_action__(t, 0, '{"rearrange":[0,2]}');
+  nelson.graphics.internal.webUicontrolAction(t, 0, '{"rearrange":[0,2]}');
   assert_isequal(t.DisplayColumnOrder, [1 2 3]);
   assert_isequal(t.DisplayData, magic(3));
   drawnow();
@@ -73,12 +73,12 @@ function test_uitable_column_rearrangeable()
   assert_isequal(evt.InteractionDisplayColumn, 3);
   assert_isequal(evt.DisplayColumnName, {'A', 'B', 'C'});
   assert_isequal(evt.EventName, 'DisplayDataChanged');
-  __web_uicontrol_action__(t, 0, '{"rearrange":[2,0]}');
+  nelson.graphics.internal.webUicontrolAction(t, 0, '{"rearrange":[2,0]}');
   assert_isequal(t.DisplayColumnOrder, [3 1 2]);
   %---------------------------------------------------------------------------
   % an edit names a display column: it lands in its Data column
   t.CellEditCallback = @(src, evt) assignin('base', 'rearrange_edit', evt);
-  __web_uicontrol_action__(t, 0, '{"row":0,"col":1,"value":"42"}');
+  nelson.graphics.internal.webUicontrolAction(t, 0, '{"row":0,"col":1,"value":"42"}');
   assert_isequal(t.Data(1, 1), 42);
   assert_isequal(t.DisplayData(1, 2), 42);
   drawnow();
@@ -90,7 +90,7 @@ function test_uitable_column_rearrangeable()
 end
 %=============================================================================
 function item = tableItem(fig)
-  s = jsondecode(__web_display_list__(fig));
+  s = jsondecode(nelson.graphics.internal.webDisplayList(fig));
   controls = s.controls;
   if ~iscell(controls)
     controls = num2cell(controls);

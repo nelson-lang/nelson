@@ -12,11 +12,11 @@
 %=============================================================================
 % Breakpoints follow the edited lines, are invalid until saved, then reach the evaluator.
 %=============================================================================
-% The editor-driven checks need the headless __editor__ hook; the desktop
+% The editor-driven checks need the headless nelson.gui.internal.editor hook; the desktop
 % serves the editor through Monaco and provides no such hook, so skip then.
 editorHookAvailable = true;
 try
-  __editor__('close');
+  nelson.gui.internal.editor('close');
 catch editorHookProbe
   editorHookAvailable = ~strcmp(editorHookProbe.identifier, 'Nelson:editor:hookUnavailable');
 end
@@ -32,16 +32,16 @@ filewrite(fixture, ['function r = editor_edit_fun(x)', LF, ...
   'end', LF]);
 addpath(fixtureDirectory);
 pathCleanup = onCleanup(@() rmpath(fixtureDirectory)); %#ok<NLS0004>
-editorCleanup = onCleanup(@() __editor__('close')); %#ok<NLS0004>
+editorCleanup = onCleanup(@() nelson.gui.internal.editor('close')); %#ok<NLS0004>
 dbclear all
-__editor__('open', fixture);
-__editor__('toggleBreakpoint', 3);
+nelson.gui.internal.editor('open', fixture);
+nelson.gui.internal.editor('toggleBreakpoint', 3);
 b = dbstatus();
 asserts.isequal(b.line, 3);
 %=============================================================================
 % inserting a line above moves the marker and makes it invalid until saved
-__editor__('insertLine', 2, '  disp(x);');
-e = __editor__('breakpoints');
+nelson.gui.internal.editor('insertLine', 2, '  disp(x);');
+e = nelson.gui.internal.editor('breakpoints');
 asserts.isequal(e.line, 4);
 asserts.istrue(e.invalid);
 % the evaluator still has the breakpoint of the saved file
@@ -49,16 +49,16 @@ b = dbstatus();
 asserts.isequal(b.line, 3);
 %=============================================================================
 % a marker added while editing waits for the save
-__editor__('toggleBreakpoint', 2);
-e = __editor__('breakpoints');
+nelson.gui.internal.editor('toggleBreakpoint', 2);
+e = nelson.gui.internal.editor('breakpoints');
 asserts.isequal([e.line], [2 4]);
 asserts.istrue(all([e.invalid]));
 b = dbstatus();
 asserts.isequal(b.line, 3);
 %=============================================================================
 % saving pushes the moved and the new marker to the evaluator
-asserts.istrue(__editor__('save'));
-e = __editor__('breakpoints');
+asserts.istrue(nelson.gui.internal.editor('save'));
+e = nelson.gui.internal.editor('breakpoints');
 asserts.isequal([e.line], [2 4]);
 asserts.isfalse(any([e.invalid]));
 b = dbstatus();

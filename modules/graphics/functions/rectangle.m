@@ -18,7 +18,7 @@ function varargout = rectangle(varargin)
   if ~isempty(parent)
     args = [{'Parent', parent}, args];
   end
-  handle = __rectangle__(args{:});
+  handle = nelson.graphics.internal.rectangle(args{:});
   if nargout > 0
     varargout{1} = handle;
   end

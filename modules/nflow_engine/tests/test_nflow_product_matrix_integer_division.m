@@ -22,7 +22,7 @@ d.sampleTime = 0.01; d.duration = 0.1; d.variables = struct();
 for ty = {'int8', 'int64', 'uint64'}
   d.blocks{1}.params.OutDataType = ty{1};
   d.blocks{3}.params.OutDataType = ty{1};
-  raw = __nflow_simulate__(jsonencode(d));
+  raw = nelson.nflow.internal.simulate(jsonencode(d));
   result = jsondecode(raw);
   assert_isequal(result.status, 'error');
   assert_istrue(~isempty(strfind(raw, 'integer matrix division is not supported')));
@@ -47,7 +47,7 @@ rmfile(model);
 % A floating-point divisor must also be rejected when the result is integer.
 d.blocks{1}.params.OutDataType = 'int8';
 d.blocks{3}.params.OutDataType = 'double';
-result = jsondecode(__nflow_simulate__(jsonencode(d)));
+result = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(result.status, 'error');
 % Converting both integer operands to double enables matrix division.
 d.blocks{3}.params.OutDataType = 'int8';
@@ -57,7 +57,7 @@ d.connections = {struct('from','a','to','ashape'), struct('from','b','to','bshap
   struct('from','ashape','to','aconv'), struct('from','bshape','to','bconv'), ...
   struct('from','aconv','to','p','toIndex',0), struct('from','bconv','to','p','toIndex',1), ...
   struct('from','p','to','s')};
-result = jsondecode(__nflow_simulate__(jsonencode(d)));
+result = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(result.status, 'done');
 values = result.signals.p; if iscell(values), values = cell2mat(values); end
 assert_isapprox(values(:)', [3 2 -2 -1], 1e-10);

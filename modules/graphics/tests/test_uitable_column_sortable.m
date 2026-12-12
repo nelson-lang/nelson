@@ -68,15 +68,15 @@ function test_uitable_column_sortable()
   % a click is ignored while the column is not sortable
   t.Data = [3 30; 1 10; NaN 5; 2 20];
   t.RowName = 'numbered';
-  __web_uicontrol_action__(t, 0, '{"sort":0}');
+  nelson.graphics.internal.webUicontrolAction(t, 0, '{"sort":0}');
   assert_isequal(t.DisplayRowOrder, []);
   t.ColumnSortable = [true false];
-  __web_uicontrol_action__(t, 0, '{"sort":1}');
+  nelson.graphics.internal.webUicontrolAction(t, 0, '{"sort":1}');
   assert_isequal(t.DisplayRowOrder, []);
   %---------------------------------------------------------------------------
   % ascending, missing values last, then descending
   t.DisplayDataChangedFcn = @(src, evt) assignin('base', 'sort_event', evt);
-  __web_uicontrol_action__(t, 0, '{"sort":0}');
+  nelson.graphics.internal.webUicontrolAction(t, 0, '{"sort":0}');
   assert_isequal(t.DisplayRowOrder, [2 4 1 3]);
   assert_isequal(t.DisplayData, t.Data([2 4 1 3], :));
   drawnow();
@@ -91,14 +91,14 @@ function test_uitable_column_sortable()
   assert_isequal(item.data.sortColumn, 0);
   assert_istrue(item.data.sortAscending);
   assert_isequal(item.data.sortable, [true; false]);
-  __web_uicontrol_action__(t, 0, '{"sort":0}');
+  nelson.graphics.internal.webUicontrolAction(t, 0, '{"sort":0}');
   assert_isequal(t.DisplayRowOrder, [1 4 2 3]);
   item = tableItem(uf);
   assert_isfalse(item.data.sortAscending);
   %---------------------------------------------------------------------------
   % an edit in the drawn table changes its own Data row
   t.ColumnEditable = true;
-  __web_uicontrol_action__(t, 0, '{"row":0,"col":1,"value":"99"}');
+  nelson.graphics.internal.webUicontrolAction(t, 0, '{"row":0,"col":1,"value":"99"}');
   assert_isequal(t.Data(1, 2), 99);
   drawnow();
   evt = evalin('base', 'sort_event');
@@ -108,14 +108,14 @@ function test_uitable_column_sortable()
   % texts sort after numbers in a cell array
   t.Data = {'b'; 2; 'a'; 1};
   t.ColumnSortable = true;
-  __web_uicontrol_action__(t, 0, '{"sort":0}');
+  nelson.graphics.internal.webUicontrolAction(t, 0, '{"sort":0}');
   assert_isequal(t.DisplayRowOrder, [4 2 3 1]);
   delete(uf);
   evalin('base', 'clear sort_event');
 end
 %=============================================================================
 function item = tableItem(fig)
-  s = jsondecode(__web_display_list__(fig));
+  s = jsondecode(nelson.graphics.internal.webDisplayList(fig));
   controls = s.controls;
   if ~iscell(controls)
     controls = num2cell(controls);

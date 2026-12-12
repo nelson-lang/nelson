@@ -79,7 +79,7 @@ end
 selIf = struct('id', 'f', 'type', 'If', 'inputs', 1, 'outputs', 2, ...
   'params', struct('IfExpression', 'u1 > 0', 'ElseIfExpressions', '', 'ShowElse', 'on'));
 dIf = sel_doc('nfcs_if', selIf, {2.0, 1.0});
-rIf = jsondecode(__nflow_simulate__(jsonencode(dIf)));
+rIf = jsondecode(nelson.nflow.internal.simulate(jsonencode(dIf)));
 assert_isequal(rIf.status, 'done');
 yIf = evalin('base', 'nfcs_if');
 assert_istrue(all(isfinite(yIf)));
@@ -92,7 +92,7 @@ selElif = struct('id', 'f', 'type', 'If', 'inputs', 1, 'outputs', 3, ...
   'params', struct('IfExpression', 'u1 > 1', 'ElseIfExpressions', 'u1 > 0', ...
     'ShowElse', 'on'));
 dElif = sel_doc('nfcs_elif', selElif, {10.0, 1.0, -1.0});
-rElif = jsondecode(__nflow_simulate__(jsonencode(dElif)));
+rElif = jsondecode(nelson.nflow.internal.simulate(jsonencode(dElif)));
 assert_isequal(rElif.status, 'done');
 yElif = evalin('base', 'nfcs_elif');
 assert_istrue(all(isfinite(yElif)));
@@ -104,7 +104,7 @@ evalin('base', 'clear(''nfcs_elif'')');
 selSw = struct('id', 'f', 'type', 'SwitchCase', 'inputs', 1, 'outputs', 2, ...
   'params', struct('CaseConditions', '{1}', 'ShowDefaultCase', 'on'));
 dSw = sel_doc('nfcs_sw', selSw, {2.0, 1.0});
-rSw = jsondecode(__nflow_simulate__(jsonencode(dSw)));
+rSw = jsondecode(nelson.nflow.internal.simulate(jsonencode(dSw)));
 assert_isequal(rSw.status, 'done');
 ySw = evalin('base', 'nfcs_sw');
 assert_istrue(all(isfinite(ySw)));
@@ -127,11 +127,11 @@ assert_istrue(~isempty(strfind(srcS, 'out_a1__nfg != 0.0) { out_m')));
 assert_istrue(~isempty(strfind(srcS, 'out_a2__nfg != 0.0) { out_m')));
 rmfile(fS);
 %=============================================================================
-if __nflow_codegen_toolchain__('C')
+if nelson.nflow.internal.codegenToolchain('C')
   nflow_codegen_check_numeric(dIf, 'nfcs_ifn', 'C', {'y'}, {'nfcs_if'}, 5e-6, 1e-9);
   nflow_codegen_check_numeric(dElif, 'nfcs_elifn', 'C', {'y'}, {'nfcs_elif'}, 5e-6, 1e-9);
   nflow_codegen_check_numeric(dSw, 'nfcs_swn', 'C', {'y'}, {'nfcs_sw'}, 5e-6, 1e-9);
-  if __nflow_codegen_toolchain__('rust')
+  if nelson.nflow.internal.codegenToolchain('rust')
     nflow_codegen_check_numeric(dIf, 'nfcs_ifn', 'rust', {'y'}, {'nfcs_if'}, 5e-6, 1e-9);
     nflow_codegen_check_numeric(dSw, 'nfcs_swn', 'rust', {'y'}, {'nfcs_sw'}, 5e-6, 1e-9);
   end

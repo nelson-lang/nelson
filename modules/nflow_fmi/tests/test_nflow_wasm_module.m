@@ -17,7 +17,7 @@ if isempty(fmuPath)
   return;
 end
 assert_istrue(ismodule('nflow_fmi'));
-assert_istrue(__nflow_fmi_available__());
+assert_istrue(nelson.nflow.internal.fmiAvailable());
 assert_istrue(isdir(modulepath('nflow_fmi', 'functions')));
 info = NFlow.fmi.info(fmuPath);
 assert_isequal(info.fmiVersion, '3.0');

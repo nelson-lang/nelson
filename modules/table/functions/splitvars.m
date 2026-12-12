@@ -67,7 +67,7 @@ function T = splitvars(T, vars, varargin)
     error('Nelson:table:duplicateVariableNames', 'Duplicate table variable name.');
   end
   sourceIndex = [sourceParts{:}];
-  st.data = __tableStructFromCell__(outPieces(:), outNames(:));
+  st.data = nelson.table.internal.structFromCell(outPieces(:), outNames(:));
   st.Properties.VariableNames = outNames;
   st.Properties.VariableTypes = string([]);
   st.Properties.VariableUnits = replicateMetadata(st.Properties.VariableUnits, sourceIndex);

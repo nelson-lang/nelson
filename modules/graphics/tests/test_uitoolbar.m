@@ -53,25 +53,25 @@ drawnow();
 assert_isequal(tb.UserData, {'on', 'off'});
 % a click flips State, then runs OnCallback and ClickedCallback
 tb.UserData = {};
-__web_uicontrol_action__(tt, 0, '');
+nelson.graphics.internal.webUicontrolAction(tt, 0, '');
 drawnow();
 assert_isequal(char(tt.State), 'on');
 assert_isequal(tb.UserData, {'on', 'clicked'});
 %=============================================================================
 pt.UserData = 0;
 pt.ClickedCallback = @(src, event) set(src, 'UserData', get(src, 'UserData') + 1);
-__web_uicontrol_action__(pt, 0, '');
+nelson.graphics.internal.webUicontrolAction(pt, 0, '');
 drawnow();
 assert_isequal(pt.UserData, 1);
 pt.Enable = 'off';
-__web_uicontrol_action__(pt, 0, '');
+nelson.graphics.internal.webUicontrolAction(pt, 0, '');
 drawnow();
 assert_isequal(pt.UserData, 1);
 %=============================================================================
 % the figure page gets one row per toolbar, tools left to right
 pt.CData = rand(16, 16, 3);
 pt.Separator = 'on';
-frame = jsondecode(__web_display_list__(f));
+frame = jsondecode(nelson.graphics.internal.webDisplayList(f));
 assert_isequal(numel(frame.toolbars), 1);
 tools = frame.toolbars(1).tools;
 if ~iscell(tools)
@@ -84,7 +84,7 @@ assert_isequal(tools{1}.icon.width, 16);
 assert_istrue(tools{2}.toggle);
 assert_istrue(tools{2}.state);
 tt.Visible = 'off';
-frame = jsondecode(__web_display_list__(f));
+frame = jsondecode(nelson.graphics.internal.webDisplayList(f));
 assert_isequal(numel(frame.toolbars(1).tools), 1);
 delete(f);
 %=============================================================================

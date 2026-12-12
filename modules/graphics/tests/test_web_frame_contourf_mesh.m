@@ -12,7 +12,7 @@
 % The bands of a filled contour reach the page as one mesh of flat triangles.
 f = figure('Visible', 'off');
 [~, h] = contourf(peaks(40), 6);
-frame = jsondecode(__web_display_list__(f, false));
+frame = jsondecode(nelson.graphics.internal.webDisplayList(f, false));
 assert_isequal(numel(frame.webglMeshes), 1);
 mesh = frame.webglMeshes(1);
 assert_istrue(mesh.drawFaces);
@@ -25,30 +25,30 @@ assert_isequal(size(colors, 1), numel(h.LevelList));
 assert_istrue(all(colors(:, 4) == 255));
 revision = mesh.revision;
 % Drawing again, or changing the look of the lines, keeps the same geometry.
-frame = jsondecode(__web_display_list__(f, false));
+frame = jsondecode(nelson.graphics.internal.webDisplayList(f, false));
 assert_isequal(frame.webglMeshes(1).revision, revision);
 set(h, 'LineWidth', 2);
-frame = jsondecode(__web_display_list__(f, false));
+frame = jsondecode(nelson.graphics.internal.webDisplayList(f, false));
 assert_isequal(frame.webglMeshes(1).revision, revision);
 % New data, new levels or new colours give a new one.
 set(h, 'ZData', 2 * peaks(40));
-frame = jsondecode(__web_display_list__(f, false));
+frame = jsondecode(nelson.graphics.internal.webDisplayList(f, false));
 assert_isfalse(isequal(frame.webglMeshes(1).revision, revision));
 revision = frame.webglMeshes(1).revision;
 set(h, 'LevelList', [-4 0 4]);
-frame = jsondecode(__web_display_list__(f, false));
+frame = jsondecode(nelson.graphics.internal.webDisplayList(f, false));
 assert_isfalse(isequal(frame.webglMeshes(1).revision, revision));
 revision = frame.webglMeshes(1).revision;
 colormap(f, gray(16));
-frame = jsondecode(__web_display_list__(f, false));
+frame = jsondecode(nelson.graphics.internal.webDisplayList(f, false));
 assert_isfalse(isequal(frame.webglMeshes(1).revision, revision));
 close(f);
 %=============================================================================
 % A streamed frame names the mesh without its buffers once the page has them.
 f = figure('Visible', 'off');
 contourf(peaks(60), 10);
-first = __web_figure_frame__(f, true);
-second = __web_figure_frame__(f, true);
+first = nelson.graphics.internal.webFigureFrame(f, true);
+second = nelson.graphics.internal.webFigureFrame(f, true);
 assert_istrue(numel(second) < numel(first) / 10);
 close(f);
 %=============================================================================

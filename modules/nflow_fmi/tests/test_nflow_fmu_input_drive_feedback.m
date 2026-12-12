@@ -14,7 +14,7 @@
 % pre-load the integrator's output before the sum reads it. Without the pre-load
 % the feedback term reads 0.0 and the FMU integrates the open loop.
 %=============================================================================
-skip_testsuite(~__nflow_fmi_available__(), 'nflow_fmi runtime not available');
+skip_testsuite(~nelson.nflow.internal.fmiAvailable(), 'nflow_fmi runtime not available');
 %=============================================================================
 % Lag with internal forcing: x' = 1 - x, y = x -> y(t) = 1 - exp(-t).
 % The model's fine internal step (0.01) keeps the Euler error ~5e-3; the old

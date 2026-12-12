@@ -9,7 +9,7 @@
 //=============================================================================
 #include <algorithm>
 #include "waitbarBuiltin.hpp"
-#include "__patch__Builtin.hpp"
+#include "patchBuiltin.hpp"
 #include "axesBuiltin.hpp"
 #include "dialogBuiltin.hpp"
 #include "findobjBuiltin.hpp"
@@ -141,7 +141,7 @@ updateWaitBarAxes(const ArrayOf& axes, double value)
     patchArgs << ArrayOf::doubleRowVector({ 0, 0.447, 0.741 });
     patchArgs << ArrayOf::characterArray(L"EdgeColor");
     patchArgs << ArrayOf::doubleRowVector({ 0, 0.447, 0.741 });
-    __patch__Builtin(1, patchArgs);
+    patchBuiltin(1, patchArgs);
 }
 //=============================================================================
 static ArrayOf

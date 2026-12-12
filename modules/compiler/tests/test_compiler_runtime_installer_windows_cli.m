@@ -24,7 +24,7 @@ function check_runtime_installer()
   entry = fullfile(work, 'runtime_cli_app.m');
   filewrite(entry, 'function runtime_cli_app(proof); if ~isdeployed() || ismodule(''compiler''); error(''Invalid runtime.''); end; filewrite(proof, nelsonroot()); disp(''RUNTIME_INSTALLER_CLI_OK''); end');
   result = compiler.build.standaloneApplication(entry, 'OutputDir', fullfile(work, 'build'));
-  plan = __nelsonc_distribution_plan__(result);
+  plan = nelson.compiler.internal.distributionPlan(result);
   output = fullfile(work, 'package');
   compiler.runtime.customInstaller('runtime', result, 'RuntimeDelivery', 'installer', 'OutputDir', output);
   setup = fullfile(output, 'runtime.exe');
@@ -70,7 +70,7 @@ function check_legacy_launcher(setup, work)
   old = fullfile(modulepath('nelson', 'bin'), 'nelson-app.exe');
   rejected = false;
   try
-    __nelsonc_executable__('wrap-runtime-installer', old, setup, destination);
+    nelson.compiler.internal.executable('wrap-runtime-installer', old, setup, destination);
   catch ex
     rejected = contains(ex.message, 'does not support runtime deployment arguments');
   end

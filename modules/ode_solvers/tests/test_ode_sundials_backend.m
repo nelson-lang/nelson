@@ -9,13 +9,13 @@
 %=============================================================================
 previousRuntime = getenv('NELSON_SUNDIALS_RUNTIME');
 runtimeCleanup = onCleanup(@() setenv('NELSON_SUNDIALS_RUNTIME', previousRuntime)); %#ok<NLS0004>
-buildAvailable = __ode_sundials_available__();
+buildAvailable = nelson.ode.internal.sundialsAvailable();
 asserts.istrue(islogical(buildAvailable));
 %=============================================================================
 disabledModes = {'OFF', '0', 'FALSE'};
 for k = 1:length(disabledModes)
   setenv('NELSON_SUNDIALS_RUNTIME', disabledModes{k});
-  asserts.isequal(__ode_sundials_available__(), buildAvailable);
+  asserts.isequal(nelson.ode.internal.sundialsAvailable(), buildAvailable);
   disabledProblem = ode('ODEFcn', @(t, y) - y, 'InitialValue', 1);
   asserts.isequal(disabledProblem.SelectedSolver, 'ode45');
 end

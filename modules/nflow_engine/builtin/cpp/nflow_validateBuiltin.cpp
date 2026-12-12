@@ -46,7 +46,7 @@ findingsToJsonText(const std::vector<NFlow::ModelFinding>& findings, nlohmann::j
     return ArrayOf::characterArray(out.dump());
 }
 //=============================================================================
-// findingsJson = __nflow_validate__(documentText, schemaText)
+// findingsJson = nelson.nflow.internal.validate(documentText, schemaText)
 //   Checks an NFlow model document (JSON text) against a schema (JSON text)
 //   and the structure of its diagram levels. Returns a JSON array of
 //   {"path", "message"} objects, empty for a valid document. A document that
@@ -83,10 +83,10 @@ nflow_validateBuiltin(int nLhs, const ArrayOfVector& argIn)
     return retval;
 }
 //=============================================================================
-// findingsJson = __nflow_validate_library__(manifestText, schemaText)
+// findingsJson = nelson.nflow.internal.validateLibrary(manifestText, schemaText)
 //   Checks a block library manifest (library.json text) against the library
 //   schema and the rules a schema cannot express. Same result as
-//   __nflow_validate__.
+//   nelson.nflow.internal.validate.
 ArrayOfVector
 nflow_validateLibraryBuiltin(int nLhs, const ArrayOfVector& argIn)
 {

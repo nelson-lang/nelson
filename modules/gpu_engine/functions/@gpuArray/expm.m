@@ -10,13 +10,13 @@
 function E = expm(A)
   % matrix exponential on the device: scaling and squaring with the degree 13 Pade approximant
   if ~(isfloat(A) && isreal(A) && ismatrix(A) && size(A, 1) == size(A, 2) && ~isempty(A))
-    E = __gpuArray_host__('expm', A);
+    E = nelson.gpu.internal.host('expm', A);
     return
   end
   n = size(A, 1);
   normA = double(gather(max(sum(abs(A), 1))));
   if ~isfinite(normA)
-    E = __gpuArray_host__('expm', A);
+    E = nelson.gpu.internal.host('expm', A);
     return
   end
   theta = 5.371920351148152;

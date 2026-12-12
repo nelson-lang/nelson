@@ -19,7 +19,7 @@
 using namespace Nelson;
 //=============================================================================
 // Backs `TypeName.empty` / `TypeName.empty(sz)`: the interpreter lowers the
-// dotted call to `__empty__(classname, sz...)`. Not for direct use.
+// dotted call to `nelson.lang.internal.empty(classname, sz...)`. Not for direct use.
 //=============================================================================
 static indexType
 sizeArgumentToLength(double value)

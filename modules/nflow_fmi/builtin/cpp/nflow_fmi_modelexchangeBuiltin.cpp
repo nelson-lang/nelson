@@ -20,7 +20,7 @@
 using namespace Nelson;
 using namespace Nelson::NFlow::Fmi;
 //=============================================================================
-// __nflow_fmi_modelexchange__(unzippedFmuDir, tStop [, dt]) -> struct
+// nelson.nflow.internal.fmiModelexchange(unzippedFmuDir, tStop [, dt]) -> struct
 //
 // Imports an FMI 3.0 Model Exchange FMU and integrates it with NFlow's own
 // fixed-step RK4 solver, with step-boundary state-event handling. Records every

@@ -11,7 +11,7 @@ function varargout = gpurng(varargin)
   % gpurng(seed), gpurng('default'), gpurng('shuffle'), gpurng(settings), settings = gpurng
   narginchk(0, 2);
   nargoutchk(0, 1);
-  [seed, position] = __gpuRng__();
+  [seed, position] = nelson.gpu.internal.rng();
   previous = struct('Type', 'CounterHash', 'Seed', seed, 'State', position);
   if nargin == 0
     varargout{1} = previous;
@@ -25,18 +25,18 @@ function varargout = gpurng(varargin)
   end
   value = varargin{1};
   if isstruct(value)
-    __gpuRng__(value.Seed, value.State);
+    nelson.gpu.internal.rng(value.Seed, value.State);
   elseif ischar(value) || isstring(value)
     if strcmpi(value, 'default')
-      __gpuRng__(0);
+      nelson.gpu.internal.rng(0);
     elseif strcmpi(value, 'shuffle')
       c = clock();
-      __gpuRng__(mod(floor(1e6 * c(6)) + 60 * floor(c(5)) + 3600 * floor(c(4)), 2^32));
+      nelson.gpu.internal.rng(mod(floor(1e6 * c(6)) + 60 * floor(c(5)) + 3600 * floor(c(4)), 2^32));
     else
       error('Nelson:gpuArray:invalidRngSeed', 'gpurng: a seed, ''default'', ''shuffle'' or settings expected.');
     end
   elseif isnumeric(value) && isscalar(value) && value >= 0 && value == fix(value) && value < 2^32
-    __gpuRng__(value);
+    nelson.gpu.internal.rng(value);
   else
     error('Nelson:gpuArray:invalidRngSeed', 'gpurng: a seed, ''default'', ''shuffle'' or settings expected.');
   end

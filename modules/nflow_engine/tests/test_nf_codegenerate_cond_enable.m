@@ -57,7 +57,7 @@ d.sampleTime = 0.1;
 d.duration = 1.0;
 d.variables = struct();
 %=============================================================================
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done');
 ysim = evalin('base', 'nfce_y');
 % Disabled from t = 0.6 on: the output holds its last enabled value.
@@ -85,9 +85,9 @@ rmfile(f);
 %=============================================================================
 % Compiled numeric equivalence vs the simulator (both targets): hold, state
 % freeze and re-read all match sample for sample.
-if __nflow_codegen_toolchain__('C')
+if nelson.nflow.internal.codegenToolchain('C')
   nflow_codegen_check_numeric(d, 'nfce_num', 'C', {'y'}, {'nfce_y'}, 5e-6, 1e-9);
-  if __nflow_codegen_toolchain__('rust')
+  if nelson.nflow.internal.codegenToolchain('rust')
     nflow_codegen_check_numeric(d, 'nfce_num', 'rust', {'y'}, {'nfce_y'}, 5e-6, 1e-9);
   end
 end

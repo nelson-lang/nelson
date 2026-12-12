@@ -31,7 +31,7 @@ d.connections = {...
   struct('from', 'r', 'to', 'it', 'fromIndex', 0, 'toIndex', 0), ...
   struct('from', 'it', 'to', 'w', 'fromIndex', 0, 'toIndex', 0)};
 d.sampleTime = 0.1; d.duration = 1.0; d.solver = 'discrete'; d.variables = struct();
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done');
 y = evalin('base', 'it_out'); y = y(:)';
 yexp = [0 0 0 1 1 1 1 0 0 0 0];
@@ -48,7 +48,7 @@ d2 = d;
 d2.blocks{2}.params = struct('LowerLimit', 0.35, 'UpperLimit', 0.55, ...
   'IntervalClosedLeft', 0, 'IntervalClosedRight', 0);
 d2.blocks{3}.params.VariableName = 'it_out2';
-r2 = jsondecode(__nflow_simulate__(jsonencode(d2)));
+r2 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d2)));
 assert_isequal(r2.status, 'done');
 y2 = evalin('base', 'it_out2'); y2 = y2(:)';
 yexp2 = [0 0 0 0 1 1 0 0 0 0 0]; % only t = 0.4, 0.5 inside (0.35, 0.55)

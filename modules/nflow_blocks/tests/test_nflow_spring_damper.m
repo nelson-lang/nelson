@@ -26,7 +26,7 @@ d = ['{"version":"1.0.0","format":"nflow-3","name":"SD","blocks":[', ...
   '"solver":"dae","runtime":10,"sampleTime":0.05}'];
 ex = NFlow.internal.acausalExpand(d);
 assert_istrue(isempty(strfind(ex, '"SpringDamper"'))); % composite is split
-r = jsondecode(__nflow_simulate__(ex));
+r = jsondecode(nelson.nflow.internal.simulate(ex));
 assert_isequal(r.status, 'done');
 v = r.scopes(1).series(:);
 assert_isapprox(v(1), 1.0, 1e-6); % starts at s0
@@ -46,7 +46,7 @@ d = ['{"version":"1.0.0","format":"nflow-3","name":"RSD","blocks":[', ...
   '"solver":"dae","runtime":10,"sampleTime":0.05}'];
 ex = NFlow.internal.acausalExpand(d);
 assert_istrue(isempty(strfind(ex, '"RotSpringDamper"')));
-r = jsondecode(__nflow_simulate__(ex));
+r = jsondecode(nelson.nflow.internal.simulate(ex));
 assert_isequal(r.status, 'done');
 v = r.scopes(1).series(:);
 assert_istrue(max(abs(v(end - 40:end))) < max(abs(v(1:40))) * 0.6);
@@ -62,7 +62,7 @@ d = ['{"version":"1.0.0","format":"nflow-3","name":"MW","blocks":[', ...
   '"solver":"dae","runtime":1,"sampleTime":0.02}'];
 ex = NFlow.internal.acausalExpand(d);
 assert_istrue(isempty(strfind(ex, 'MassWithWeight')));
-r = jsondecode(__nflow_simulate__(ex));
+r = jsondecode(nelson.nflow.internal.simulate(ex));
 assert_isequal(r.status, 'done');
 v = r.scopes(1).series(:);
 assert_isapprox(v(end), -0.5 * 9.81, 5e-2); % s(1) = -0.5 g

@@ -309,7 +309,7 @@ function h = createBubbleChartObject(parent, x, y, sizes, colorData, chartArgs, 
   if ~isempty(colorData)
     args = [args, {'CData', colorData}];
   end
-  h = __bubblechart__(args{:}, chartArgs{:});
+  h = nelson.graphics.internal.bubblechart(args{:}, chartArgs{:});
   % Setting CData flips CDataMode to 'manual'; restore 'auto' for the auto
   % color-order color afterwards to match expected behavior.
   if autoColor && ~isempty(colorData)

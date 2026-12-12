@@ -529,7 +529,7 @@ classdef timetable < tabular
       % are field scans, so these per-variable loops would be O(numVars^2).
       if length(dataNames) == length(names) && ~isempty(names)
         if ~all(ismember(names, dataNames))
-          T.data = __tableStructFromCell__(struct2cell(T.data), names(:));
+          T.data = nelson.table.internal.structFromCell(struct2cell(T.data), names(:));
           dataNames = fieldnames(T.data);
         end
       end

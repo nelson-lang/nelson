@@ -36,14 +36,14 @@ d45.sampleTime = 0.1;
 d45.duration = 1.0;
 d45.solver = 'ode45';
 d45.variables = struct();
-r45 = jsondecode(__nflow_simulate__(jsonencode(d45)));
+r45 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d45)));
 assert_isequal(r45.status, 'done');
 y45 = evalin('base', 'nfzc45_y');
 assert_istrue(abs(y45(11) - 0.65) < 1e-6);
 evalin('base', 'clear(''nfzc45_y'')');
-if __nflow_codegen_toolchain__('C')
+if nelson.nflow.internal.codegenToolchain('C')
   nflow_codegen_check_numeric(d45, 'nfzc45_num', 'C', {'y'}, {'nfzc45_y'}, 5e-6, 1e-6);
-  if __nflow_codegen_toolchain__('rust')
+  if nelson.nflow.internal.codegenToolchain('rust')
     % The Rust DP45-with-roots stepper must COMPILE and match too (it used
     % to be the only crossing path never fed to rustc).
     nflow_codegen_check_numeric(d45, 'nfzc45_num', 'rust', {'y'}, {'nfzc45_y'}, 5e-6, 1e-6);

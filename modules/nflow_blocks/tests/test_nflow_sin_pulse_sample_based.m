@@ -81,7 +81,7 @@ assert_isequal(r.status, 'error');
 %=============================================================================
 addpath(modulepath('nflow_engine', 'tests'));
 for lang = {'C', 'rust'}
-  if __nflow_codegen_toolchain__(lang{1})
+  if nelson.nflow.internal.codegenToolchain(lang{1})
     nflow_codegen_check_numeric(d1, 'nb_sp_num1', lang{1}, {'y1'}, {'nb_sp_y1'}, 1e-9, 1e-9);
     nflow_codegen_check_numeric(d2, 'nb_sp_num2', lang{1}, {'y1'}, {'nb_sp_y1'}, 1e-9, 1e-9);
     nflow_codegen_check_numeric(d3, 'nb_sp_num3', lang{1}, {'y1'}, {'nb_sp_y1'}, 1e-9, 1e-9);

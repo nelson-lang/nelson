@@ -19,22 +19,22 @@ classdef (Sealed) Nh5File < nelson.io.internal.PartialFile
   methods (Access = protected)
     function value = readVariable(obj, name, subscripts)
       if iscell(subscripts)
-        value = __nh5file_read__(obj.Properties.Source, name, subscripts);
+        value = nelson.io.internal.h5fileRead(obj.Properties.Source, name, subscripts);
       else
-        value = __nh5file_read__(obj.Properties.Source, name);
+        value = nelson.io.internal.h5fileRead(obj.Properties.Source, name);
       end
     end
 
     function writeVariable(obj, name, value, subscripts)
       if iscell(subscripts)
-        __nh5file_write__(obj.Properties.Source, name, value, subscripts);
+        nelson.io.internal.h5fileWrite(obj.Properties.Source, name, value, subscripts);
       else
-        __nh5file_write__(obj.Properties.Source, name, value);
+        nelson.io.internal.h5fileWrite(obj.Properties.Source, name, value);
       end
     end
 
     function dims = variableSize(obj, name)
-      dims = __nh5file_size__(obj.Properties.Source, name);
+      dims = nelson.io.internal.h5fileSize(obj.Properties.Source, name);
     end
 
     function varargout = fileWho(obj, varargin)

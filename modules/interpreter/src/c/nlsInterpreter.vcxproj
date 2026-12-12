@@ -473,7 +473,7 @@
     <ClInclude Include="..\cpp\BytecodeScalarFusion.hpp" />
     <ClInclude Include="..\cpp\BytecodeVMRange.hpp" />
     <ClInclude Include="..\cpp\BytecodeVMStack.hpp" />
-    <ClInclude Include="..\cpp\BuiltinEmptyTypeName.hpp" />
+    <ClInclude Include="..\include\BuiltinEmptyTypeName.hpp" />
     <ClInclude Include="..\cpp\MacroFunctionArgumentsLowering.hpp" />
     <ClInclude Include="..\include\BytecodeChunk.hpp" />
     <ClInclude Include="..\include\BytecodeCompiler.hpp" />

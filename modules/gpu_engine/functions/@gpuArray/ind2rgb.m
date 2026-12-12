@@ -13,7 +13,7 @@ function rgb = ind2rgb(x, map)
   nargoutchk(0, 1);
   idx = deviceIndices(x, size(map, 1));
   if isempty(idx) || size(map, 2) < 3
-    rgb = __gpuArray_host__('ind2rgb', x, map);
+    rgb = nelson.gpu.internal.host('ind2rgb', x, map);
     return;
   end
   colors = gpuArray(map(:, 1:3));

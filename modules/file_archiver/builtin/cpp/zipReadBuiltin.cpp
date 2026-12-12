@@ -19,7 +19,7 @@
 using namespace Nelson;
 using namespace Nelson::FileArchiverGateway;
 //=============================================================================
-// bytes = __zip_read__(id, name, maxSize)
+// bytes = nelson.io.internal.zipRead(id, name, maxSize)
 ArrayOfVector
 Nelson::FileArchiverGateway::zipReadBuiltin(int nLhs, const ArrayOfVector& argIn)
 {

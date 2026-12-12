@@ -23,7 +23,7 @@ classdef dictionary
 
   methods
     function obj = dictionary(varargin)
-      obj.store = __dictionary_store__('new');
+      obj.store = nelson.lang.internal.dictionaryStore('new');
       obj.keyType = '';
       obj.valueType = '';
       obj.map = struct();
@@ -77,7 +77,7 @@ classdef dictionary
           obj.valueType = class(valueInput);
         end
         [convKeys, convValues] = dictionary.prepareEntries(obj, keyInput, valueInput);
-        obj.store = __dictionary_store__(obj.store, 'set', convKeys, convValues);
+        obj.store = nelson.lang.internal.dictionaryStore(obj.store, 'set', convKeys, convValues);
       end
     end
 
@@ -216,7 +216,7 @@ classdef dictionary
             vc{i} = convertDataType(obj.valueType, vc{i});
           end
         end
-        obj.store = __dictionary_store__(obj.store, 'set', kc, vc);
+        obj.store = nelson.lang.internal.dictionaryStore(obj.store, 'set', kc, vc);
       end
     end
 
@@ -228,23 +228,23 @@ classdef dictionary
         allValues = cell(size(allKeys));
       end
       if ~isempty(allKeys)
-        obj.store = __dictionary_store__(obj.store, 'set', ...
+        obj.store = nelson.lang.internal.dictionaryStore(obj.store, 'set', ...
           allKeys(:).', allValues(:).');
       end
     end
 
     function k = rawKeys(obj)
       % Stored keys as a 1xN cell, in insertion order.
-      k = __dictionary_store__(obj.store, 'keys');
+      k = nelson.lang.internal.dictionaryStore(obj.store, 'keys');
     end
 
     function v = rawValues(obj)
       % Stored values as a 1xN cell, in insertion order.
-      v = __dictionary_store__(obj.store, 'values');
+      v = nelson.lang.internal.dictionaryStore(obj.store, 'values');
     end
 
     function n = entryCount(obj)
-      n = __dictionary_store__(obj.store, 'count');
+      n = nelson.lang.internal.dictionaryStore(obj.store, 'count');
     end
 
     function [convKeys, convValues] = prepareEntries(obj, keyInput, valueInput)
@@ -359,7 +359,7 @@ classdef dictionary
         end
         allValues{i} = value;
       end
-      obj.store = __dictionary_store__(obj.store, 'set', allKeys, allValues);
+      obj.store = nelson.lang.internal.dictionaryStore(obj.store, 'set', allKeys, allValues);
     end
   end
 end

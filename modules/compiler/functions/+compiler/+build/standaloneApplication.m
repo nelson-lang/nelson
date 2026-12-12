@@ -10,5 +10,5 @@
 function result = standaloneApplication(varargin)
   narginchk(1, Inf);
   nargoutchk(0, 1);
-  result = __nelsonc_standalone__(false, varargin{:});
+  result = nelson.compiler.internal.standalone(false, varargin{:});
 end

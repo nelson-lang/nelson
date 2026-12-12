@@ -11,7 +11,7 @@ function tf = isequaln(varargin)
   % numeric arrays are compared on the device with NaN equal to NaN
   tf = compareOnDevice(varargin, true);
   if isempty(tf)
-    tf = __gpuArray_host__('isequaln', varargin{:});
+    tf = nelson.gpu.internal.host('isequaln', varargin{:});
   end
 end
 %=============================================================================

@@ -10,9 +10,9 @@
 function X = sqrtm(A)
   % principal square root by the Denman-Beavers iteration on the device; a matrix whose root is
   % not real, or that does not converge, keeps the host answer
-  [X, ok] = __gpuArray_sqrtm__(A);
+  [X, ok] = nelson.gpu.internal.sqrtm(A);
   if ~ok
-    X = __gpuArray_host__('sqrtm', A);
+    X = nelson.gpu.internal.host('sqrtm', A);
   end
 end
 %=============================================================================

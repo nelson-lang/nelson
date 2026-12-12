@@ -16,14 +16,15 @@ function q = integral(fun, a, b, varargin)
   if ~(isnumeric(a) && isscalar(a)) || ~(isnumeric(b) && isscalar(b))
     error('Nelson:special_functions:limitsNumericScalars', 'Integration limits must be numeric scalars.');
   end
-  opts = integral_parse_options('integral', varargin{:});
+  opts = nelson.math.internal.integralParseOptions('integral', varargin{:});
   if ~opts.Vectorized && ~opts.ArrayValued
     % integrand written for scalar inputs: evaluate it element by element
     fun = @(x) arrayfun(fun, x);
   end
   if isempty(opts.Waypoints) && isreal(a) && isreal(b)
-    q = integral_gk(fun, a, b, opts.RelTol, opts.AbsTol, opts.ArrayValued);
+    q = nelson.math.internal.integralGk(fun, a, b, opts.RelTol, opts.AbsTol, opts.ArrayValued);
   else
-    q = integral_contour(fun, integral_path(a, b, opts.Waypoints), opts.RelTol, opts.AbsTol, opts.ArrayValued);
+    q = integral_contour(fun, nelson.math.internal.integralPath(a, b, opts.Waypoints), opts.RelTol, opts.AbsTol, ...
+      opts.ArrayValued);
   end
 end

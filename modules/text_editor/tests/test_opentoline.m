@@ -12,11 +12,11 @@
 %=============================================================================
 % opentoline places the cursor of the editor at a line, and at a column when given.
 %=============================================================================
-% The editor-driven checks need the headless __editor__ hook; the desktop
+% The editor-driven checks need the headless nelson.gui.internal.editor hook; the desktop
 % serves the editor through Monaco and provides no such hook, so skip then.
 editorHookAvailable = true;
 try
-  __editor__('close');
+  nelson.gui.internal.editor('close');
 catch editorHookProbe
   editorHookAvailable = ~strcmp(editorHookProbe.identifier, 'Nelson:editor:hookUnavailable');
 end
@@ -27,15 +27,15 @@ mkdir(fixtureDirectory);
 fixtureDirectoryCleanup = onCleanup(@() rmdir(fixtureDirectory, 's')); %#ok<NLS0004>
 fixture = fullfile(fixtureDirectory, 'opentoline_fixture.m');
 filewrite(fixture, ['function r = opentoline_fixture(x)', LF, '  r = x + 1;', LF, '  r = r * 2;', LF, 'end', LF]);
-editorCleanup = onCleanup(@() __editor__('close')); %#ok<NLS0004>
+editorCleanup = onCleanup(@() nelson.gui.internal.editor('close')); %#ok<NLS0004>
 opentoline(fixture, 2);
-asserts.istrue(strcmp(strrep(__editor__('currentFile'), '\', '/'), strrep(fixture, '\', '/')));
-asserts.isequal(__editor__('cursor'), [2 1]);
+asserts.istrue(strcmp(strrep(nelson.gui.internal.editor('currentFile'), '\', '/'), strrep(fixture, '\', '/')));
+asserts.isequal(nelson.gui.internal.editor('cursor'), [2 1]);
 opentoline(fixture, 3, 7);
-asserts.isequal(__editor__('cursor'), [3 7]);
+asserts.isequal(nelson.gui.internal.editor('cursor'), [3 7]);
 % a column past the end of the line stops at the end of the line
 opentoline(fixture, 2, 200);
-asserts.isequal(__editor__('cursor'), [2 13]);
+asserts.isequal(nelson.gui.internal.editor('cursor'), [2 13]);
 % the arguments are checked before the editor is touched
 assert_checkerror('opentoline(fixture)', _('Wrong number of input arguments.'));
 assert_checkerror('opentoline(3, 2)', _('A file name is expected as first argument.'));

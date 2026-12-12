@@ -36,17 +36,17 @@ asserts.checkerror('set(f, ''PointerShapeCData'', ones(8));', shapeMsg);
 %=============================================================================
 % the window is told the pointer that is not the arrow
 f.Pointer = 'arrow';
-list = jsondecode(__web_display_list__(f));
+list = jsondecode(nelson.graphics.internal.webDisplayList(f));
 asserts.isfalse(isfield(list, 'pointer'));
 f.Pointer = 'fleur';
-list = jsondecode(__web_display_list__(f));
+list = jsondecode(nelson.graphics.internal.webDisplayList(f));
 asserts.isequal(list.pointer, 'fleur');
 % a custom shape: a character per pixel, row by row
 shape = NaN(16);
 shape(3, 2:5) = 1;
 shape(4, 1) = 2;
 set(f, 'PointerShapeCData', shape, 'PointerShapeHotSpot', [3 4], 'Pointer', 'custom');
-list = jsondecode(__web_display_list__(f));
+list = jsondecode(nelson.graphics.internal.webDisplayList(f));
 p = list.pointer;
 asserts.isequal(p.name, 'custom');
 asserts.isequal(p.size, 16);

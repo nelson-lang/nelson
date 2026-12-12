@@ -8,6 +8,6 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function nodes = getElementsByTagName(doc, tagName)
-  nodes = __xml_dom_method__('getElementsByTagName', doc, tagName);
+  nodes = nelson.io.internal.xmlDomMethod('getElementsByTagName', doc, tagName);
 end
 %=============================================================================

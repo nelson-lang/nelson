@@ -54,7 +54,7 @@ classdef terminal < handle
           end
         end
       end
-      obj.NativeHandle = __terminal__('create', options);
+      obj.NativeHandle = nelson.gui.internal.terminal('create', options);
     end
 
     function value = get.Name(obj)
@@ -62,7 +62,7 @@ classdef terminal < handle
     end
 
     function set.Name(obj, value)
-      __terminal__('set', obj.NativeHandle, 'Name', validateTextOrError('Name', value));
+      nelson.gui.internal.terminal('set', obj.NativeHandle, 'Name', validateTextOrError('Name', value));
     end
 
     function value = get.Shell(obj)
@@ -95,7 +95,7 @@ classdef terminal < handle
 
     function set.Theme(obj, value)
       value = validateChoiceOrError('Theme', value, terminal.themes());
-      __terminal__('set', obj.NativeHandle, 'Theme', value);
+      nelson.gui.internal.terminal('set', obj.NativeHandle, 'Theme', value);
     end
 
     function run(obj, cmd)
@@ -103,7 +103,7 @@ classdef terminal < handle
     end
 
     function write(obj, text)
-      __terminal__('write', obj.NativeHandle, validateTextOrError('Text', text));
+      nelson.gui.internal.terminal('write', obj.NativeHandle, validateTextOrError('Text', text));
     end
 
     function writeln(obj, text)
@@ -116,20 +116,20 @@ classdef terminal < handle
     end
 
     function text = read(obj)
-      text = __terminal__('read', obj.NativeHandle);
+      text = nelson.gui.internal.terminal('read', obj.NativeHandle);
     end
 
     function clear(obj)
-      __terminal__('clear', obj.NativeHandle);
+      nelson.gui.internal.terminal('clear', obj.NativeHandle);
     end
 
     function focus(obj)
-      __terminal__('focus', obj.NativeHandle);
+      nelson.gui.internal.terminal('focus', obj.NativeHandle);
     end
 
     function close(obj)
       if ~isempty(obj.NativeHandle)
-        __terminal__('close', obj.NativeHandle);
+        nelson.gui.internal.terminal('close', obj.NativeHandle);
         obj.NativeHandle = [];
       end
     end
@@ -145,7 +145,7 @@ classdef terminal < handle
 
   methods (Static)
     function value = list()
-      nativeHandles = __terminal__('list');
+      nativeHandles = nelson.gui.internal.terminal('list');
       if isempty(nativeHandles)
         value = [];
         return
@@ -157,15 +157,15 @@ classdef terminal < handle
     end
 
     function closeAll()
-      __terminal__('closeAll');
+      nelson.gui.internal.terminal('closeAll');
     end
 
     function value = version()
-      value = __terminal__('version');
+      value = nelson.gui.internal.terminal('version');
     end
 
     function value = themes()
-      value = __terminal__('themes');
+      value = nelson.gui.internal.terminal('themes');
     end
   end
 end
@@ -180,7 +180,7 @@ function options = defaultOptions()
 end
 %=============================================================================
 function value = getNativeProperty(obj, name)
-  value = __terminal__('get', obj.NativeHandle, name);
+  value = nelson.gui.internal.terminal('get', obj.NativeHandle, name);
 end
 %=============================================================================
 function [canonical, msg] = resolveOptionName(name)

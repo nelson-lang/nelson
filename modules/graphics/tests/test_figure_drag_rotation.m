@@ -19,17 +19,17 @@ view(ax, -37.5, 30);
 drawnow();
 figurePixels = getpixelposition(f);
 center = figurePixels(3:4) / 2;
-__figure_mouse_event__(f, 'press', center, 'web');
-__figure_mouse_event__(f, 'motion', center + [20 0], 'web');
+nelson.graphics.internal.figureMouseEvent(f, 'press', center, 'web');
+nelson.graphics.internal.figureMouseEvent(f, 'motion', center + [20 0], 'web');
 assert_isapprox(ax.View, [-47.5 30], 1e-10);
-__figure_mouse_event__(f, 'motion', center + [20 -10], 'web');
+nelson.graphics.internal.figureMouseEvent(f, 'motion', center + [20 -10], 'web');
 assert_isapprox(ax.View, [-47.5 40], 1e-10);
 % the elevation stops at the pole
-__figure_mouse_event__(f, 'motion', center + [20 -200], 'web');
+nelson.graphics.internal.figureMouseEvent(f, 'motion', center + [20 -200], 'web');
 assert_isapprox(ax.View, [-47.5 90], 1e-10);
-__figure_mouse_event__(f, 'release', center + [20 -200], 'web');
+nelson.graphics.internal.figureMouseEvent(f, 'release', center + [20 -200], 'web');
 % after the release a motion does not rotate
-__figure_mouse_event__(f, 'motion', center, 'web');
+nelson.graphics.internal.figureMouseEvent(f, 'motion', center, 'web');
 assert_isapprox(ax.View, [-47.5 90], 1e-10);
 close(f);
 %=============================================================================
@@ -40,9 +40,9 @@ plot(ax, 1:10);
 drawnow();
 figurePixels = getpixelposition(f);
 center = figurePixels(3:4) / 2;
-__figure_mouse_event__(f, 'press', center, 'web');
-__figure_mouse_event__(f, 'motion', center + [20 -10], 'web');
-__figure_mouse_event__(f, 'release', center + [20 -10], 'web');
+nelson.graphics.internal.figureMouseEvent(f, 'press', center, 'web');
+nelson.graphics.internal.figureMouseEvent(f, 'motion', center + [20 -10], 'web');
+nelson.graphics.internal.figureMouseEvent(f, 'release', center + [20 -10], 'web');
 assert_isequal(ax.View, [0 90]);
 close(f);
 %=============================================================================

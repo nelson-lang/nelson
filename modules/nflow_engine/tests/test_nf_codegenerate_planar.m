@@ -16,7 +16,7 @@
 % driven ForceX at an offset (torque coupling), a constant torque, and five
 % sensors. Jointed islands stay rejected with the joint kind named.
 %=============================================================================
-[hasC, hasRust] = __nflow_codegen_support__('planarMechanicalIsland');
+[hasC, hasRust] = nelson.nflow.internal.codegenSupport('planarMechanicalIsland');
 assert_istrue(hasC);
 assert_istrue(hasRust);
 %=============================================================================
@@ -81,7 +81,7 @@ d.duration = 0.5;
 d.solver = 'ode4';
 d.variables = struct();
 %=============================================================================
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done');
 vx = evalin('base', 'nfpl_x');
 vphi = evalin('base', 'nfpl_phi');
@@ -130,11 +130,11 @@ assert_istrue(ok);
 rmfile(fj);
 %=============================================================================
 % Compiled numeric equivalence vs the simulator (both targets, ode4).
-if __nflow_codegen_toolchain__('C')
+if nelson.nflow.internal.codegenToolchain('C')
   nflow_codegen_check_numeric(d, 'nfpl_num', 'C', ...
     {'sx', 'svy', 'sfy', 'sd', 'sphi'}, ...
     {'nfpl_x', 'nfpl_vy', 'nfpl_fy', 'nfpl_d', 'nfpl_phi'}, 5e-6, 1e-9);
-  if __nflow_codegen_toolchain__('rust')
+  if nelson.nflow.internal.codegenToolchain('rust')
     nflow_codegen_check_numeric(d, 'nfpl_num', 'rust', ...
       {'sx', 'svy', 'sfy', 'sd', 'sphi'}, ...
       {'nfpl_x', 'nfpl_vy', 'nfpl_fy', 'nfpl_d', 'nfpl_phi'}, 5e-6, 1e-9);

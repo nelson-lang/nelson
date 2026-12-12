@@ -20,7 +20,7 @@ using namespace Nelson;
 const std::wstring gatewayName = L"netcdf";
 //=============================================================================
 static const nlsGateway gateway[] = {
-    { "__netcdf__", (ptrBuiltin)Nelson::NetcdfGateway::netcdfBuiltin, -1, -1,
+    { "nelson.io.internal.netcdf", (ptrBuiltin)Nelson::NetcdfGateway::netcdfBuiltin, -1, -1,
         CPP_BUILTIN_WITH_EVALUATOR },
     { "netcdf.abort", (ptrBuiltin)Nelson::NetcdfGateway::netcdfAbortBuiltin, -1, -1,
         CPP_BUILTIN_WITH_EVALUATOR },

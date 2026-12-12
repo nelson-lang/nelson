@@ -86,7 +86,7 @@ export function sameLayoutAsFresh(
     )
     .join(' ');
   return (
-    `freshFigure=figure('Visible','off'); __web_figure_size__(freshFigure,${width},${height}); ` +
+    `freshFigure=figure('Visible','off'); nelson.graphics.internal.webFigureSize(freshFigure,${width},${height}); ` +
     `${build(fresh)}; drawnow(); L=[${live.join(' ')}]; G=[${fresh.join(' ')}]; ` +
     `for k=1:numel(L), G(k).Projection=L(k).Projection; ` +
     `if ~isequal(L(k).View,[0 90])${

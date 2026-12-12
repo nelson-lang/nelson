@@ -47,7 +47,7 @@ function varargout = ylabel(varargin)
   end
   h = ax.YLabel;
   if ~(isscalar(h) && isgraphics(h, 'text'))
-    h = __text__('Parent', ax, 'AutoParent', 'off');
+    h = nelson.graphics.internal.text('Parent', ax, 'AutoParent', 'off');
   end
   if isEmptyTextString(h.String)
     % Rotation and alignment are owned by the axes and re-derived from the View

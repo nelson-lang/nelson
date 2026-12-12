@@ -9,7 +9,7 @@
 %=============================================================================
 function directory = ctfroot()
   nargoutchk(0, 1);
-  directory = __nelsonc_environment__('deployment');
+  directory = nelson.compiler.internal.environment('deployment');
   if isempty(directory)
     error('Nelson:ctfroot:notDeployed', 'The application archive root is available only in a deployed application.');
   end

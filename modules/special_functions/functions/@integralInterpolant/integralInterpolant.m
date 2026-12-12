@@ -26,7 +26,7 @@ classdef integralInterpolant
   methods
     function obj = integralInterpolant(fun, lower, upper, varargin)
       narginchk(3, inf);
-      obj.Data = __integral_interpolant__('build', fun, lower, upper, varargin{:});
+      obj.Data = nelson.math.internal.integralInterpolant('build', fun, lower, upper, varargin{:});
     end
 
     function value = get.Integrand(obj)

@@ -11,11 +11,11 @@
 %=============================================================================
 % A file open in the editor and deleted on disk keeps its text, without a reload question.
 %=============================================================================
-% The editor-driven checks need the headless __editor__ hook; the desktop
+% The editor-driven checks need the headless nelson.gui.internal.editor hook; the desktop
 % serves the editor through Monaco and provides no such hook, so skip then.
 editorHookAvailable = true;
 try
-  __editor__('close');
+  nelson.gui.internal.editor('close');
 catch editorHookProbe
   editorHookAvailable = ~strcmp(editorHookProbe.identifier, 'Nelson:editor:hookUnavailable');
 end
@@ -25,7 +25,7 @@ fixtureDirectory = tempname();
 mkdir(fixtureDirectory);
 fixture = fullfile(fixtureDirectory, 'editor_deleted_fun.m');
 filewrite(fixture, ['function r = editor_deleted_fun(x)', LF, '  r = x;', LF, 'end', LF]);
-__editor__('open', fixture);
+nelson.gui.internal.editor('open', fixture);
 delete(fixture);
 asserts.isfalse(isfile(fixture));
 % the file watcher reports the deletion: no modal question may block the prompt
@@ -33,7 +33,7 @@ for k = 1:10
   drawnow();
   pause(0.05);
 end
-state = __editor__('debugState');
+state = nelson.gui.internal.editor('debugState');
 asserts.isfalse(state.paused);
 rmdir(fixtureDirectory, 's');
 for k = 1:10

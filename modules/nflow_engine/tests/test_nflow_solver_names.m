@@ -53,7 +53,7 @@ mkOsc = @(solver) struct('blocks', {{ ...
   'solver', solver, 'variables', struct());
 %=============================================================================
 function [y, r] = runModel(d)
-  r = jsondecode(__nflow_simulate__(jsonencode(d)));
+  r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
   assert_isequal(r.status, 'done');
   y = evalin('base', 'ysn');
   y = y(:);
@@ -104,7 +104,7 @@ d = mkOsc('ode45');
 d.relTol = 1e-12;
 d.absTol = 1e-14;
 d.minStep = 0.1;
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'error');
 assert_istrue(contains(r.reason, 'MinStep'));
 %=============================================================================
@@ -159,7 +159,7 @@ assert_istrue(~isfield(rFsd, 'warnings'));
 assert_isequal(yVsd, yDis);
 assert_istrue(~isfield(rVsd, 'warnings'));
 % An unknown name is an error that lists the accepted names.
-r = jsondecode(__nflow_simulate__(jsonencode(mkDecay('ode99', 0.1))));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(mkDecay('ode99', 0.1))));
 assert_isequal(r.status, 'error');
 assert_istrue(contains(r.reason, 'ode99'));
 assert_istrue(contains(r.reason, 'ode15s'));
@@ -170,7 +170,7 @@ d.zeroCrossControl = 'DisableAll';
 yZc = runModel(d);
 assert_istrue(max(abs(yZc - cos(w * t))) < 1e-3);
 d.zeroCrossControl = 'Sometimes';
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'error');
 assert_istrue(contains(r.reason, 'zeroCrossControl'));
 %=============================================================================

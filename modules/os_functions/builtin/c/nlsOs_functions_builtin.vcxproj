@@ -188,6 +188,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="..\cpp\computerBuiltin.cpp" />
+    <ClCompile Include="..\cpp\clipboard_dispatchBuiltin.cpp" />
     <ClCompile Include="..\cpp\createGUIDBuiltin.cpp" />
     <ClCompile Include="..\cpp\getenvBuiltin.cpp" />
     <ClCompile Include="..\cpp\hostnameBuiltin.cpp" />
@@ -233,6 +234,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\include\computerBuiltin.hpp" />
+    <ClInclude Include="..\include\clipboard_dispatchBuiltin.hpp" />
     <ClInclude Include="..\include\createGUIDBuiltin.hpp" />
     <ClInclude Include="..\include\getenvBuiltin.hpp" />
     <ClInclude Include="..\include\hostnameBuiltin.hpp" />

@@ -69,10 +69,10 @@ icon = [tempdir(), 'axtoolbarbtn_icon.png'];
 imwrite(uint8(255 * rand(16, 16, 3)), icon);
 s.Icon = icon;
 asserts.isequal(s.Icon, icon);
-list = jsondecode(__web_display_list__(f));
+list = jsondecode(nelson.graphics.internal.webDisplayList(f));
 asserts.istrue(startsWith(list.rotatableAxes.toolbar{1}.iconUrl, 'data:image/png;base64,'));
 s.Icon = rand(16, 16, 3);
-list = jsondecode(__web_display_list__(f));
+list = jsondecode(nelson.graphics.internal.webDisplayList(f));
 asserts.isequal(list.rotatableAxes.toolbar{1}.icon.width, 16);
 delete(icon);
 %=============================================================================
@@ -102,7 +102,7 @@ asserts.isequal(numel(tb.Children), n);
 % a click runs the callback with its event data
 s.Icon = 'none';
 s.ValueChangedFcn = @(src, event) set(src, 'UserData', event);
-__web_uicontrol_action__(s, 1);
+nelson.graphics.internal.webUicontrolAction(s, 1);
 drawnow();
 b2bEvent = s.UserData;
 asserts.isequal(b2bEvent.EventName, 'ValueChanged');
@@ -112,7 +112,7 @@ asserts.istrue(b2bEvent.Value);
 asserts.isfalse(b2bEvent.PreviousValue);
 asserts.isequal(char(s.Value), 'on');
 p.ButtonPushedFcn = @(src, event) set(src, 'UserData', event);
-__web_uicontrol_action__(p, 1);
+nelson.graphics.internal.webUicontrolAction(p, 1);
 drawnow();
 b2bPushed = p.UserData;
 asserts.isequal(b2bPushed.EventName, 'ButtonPushed');
@@ -132,10 +132,10 @@ asserts.istrue(contains(R, 'SelectionChangedFcn'));
 % a deleted button leaves the toolbar
 delete(p);
 asserts.isequal(tb.Children, s);
-list = jsondecode(__web_display_list__(f));
+list = jsondecode(nelson.graphics.internal.webDisplayList(f));
 asserts.isequal(numel(list.rotatableAxes.toolbar), 1);
 s.Visible = 'off';
-list = jsondecode(__web_display_list__(f));
+list = jsondecode(nelson.graphics.internal.webDisplayList(f));
 asserts.istrue(isempty(list.rotatableAxes.toolbar));
 close(f);
 %=============================================================================

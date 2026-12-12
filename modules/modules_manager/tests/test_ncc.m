@@ -21,7 +21,7 @@ asserts.isfalse(ismodule('ncc'));
 asserts.istrue(endsWith(which('ncc'), 'ncc.m'));
 asserts.istrue(isempty(which('nelsonc')));
 asserts.isfalse(isfile(fullfile(modulepath('modules_manager'), 'functions', 'nelsonc.m')));
-asserts.isfalse(isempty(which('__nelsonc_plan__')));
+asserts.isfalse(isempty(which('nelson.compiler.internal.plan')));
 asserts.istrue(endsWith(modulepath('compiler'), 'compiler'));
 asserts.istrue(contains(modulepath('compiler', 'builtin'), 'libnlsCompiler_builtin'));
 usage = ncc('--help');

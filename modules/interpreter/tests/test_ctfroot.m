@@ -13,7 +13,7 @@ asserts.isequal(nargout('ctfroot'), 1);
 assert_rejected(@() ctfroot());
 directory = tempname();
 mkdir(directory);
-previous = __nelsonc_environment__('deployment', directory);
+previous = nelson.compiler.internal.environment('deployment', directory);
 cleanup = onCleanup(@() restore(previous, directory));
 asserts.isequal(ctfroot(), directory);
 asserts.isequal(class(ctfroot()), 'char');
@@ -27,7 +27,7 @@ clear environmentCleanup cleanup;
 assert_rejected(@() ctfroot());
 
 function restore(previous, directory)
-  __nelsonc_environment__('deployment', previous);
+  nelson.compiler.internal.environment('deployment', previous);
   rmdir(directory, 's');
 end
 

@@ -20,7 +20,7 @@
 using namespace Nelson;
 using namespace Nelson::NFlow::Fmi;
 //=============================================================================
-// __nflow_fmi_cosim__(unzippedFmuDir, tStop [, dt]) -> struct
+// nelson.nflow.internal.fmiCosim(unzippedFmuDir, tStop [, dt]) -> struct
 //
 // Runs a fixed-step Co-Simulation of an already-extracted FMI 3.0 FMU with no
 // external inputs (parameters/inputs keep their start values) and records every

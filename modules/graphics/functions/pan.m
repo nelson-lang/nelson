@@ -22,10 +22,10 @@ function varargout = pan(varargin)
     option = interactionModeOption(args, {'on', 'off', 'toggle', 'xon', 'yon'}, optionPosition);
     if any(strcmp(option, {'xon', 'yon'}))
       motions = struct('xon', 'horizontal', 'yon', 'vertical');
-      __interaction_mode__(fig, 'PanMotion', motions.(option));
+      nelson.graphics.internal.interactionMode(fig, 'PanMotion', motions.(option));
       option = 'on';
     end
-    __interaction_mode__(fig, 'pan', option);
+    nelson.graphics.internal.interactionMode(fig, 'pan', option);
   end
   if nargout > 0
     varargout{1} = PanObject.forFigure(fig);

@@ -38,7 +38,7 @@ function varargout = hggroup(varargin)
     ax = gca();
   end
 
-  h = __hggroup__('Parent', ax, inputArguments{:});
+  h = nelson.graphics.internal.hggroup('Parent', ax, inputArguments{:});
 
   if nargout > 0
     varargout{1} = h;

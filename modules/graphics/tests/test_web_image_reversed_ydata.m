@@ -18,21 +18,21 @@ C = uint8(randi(255, [100, 120, 3]));
 f = figure('Visible', 'off');
 image('CData', C, 'XData', [1, 120], 'YData', [1, 100]);
 ax = gca(); ax.XLim = [0.5, 120.5]; ax.YLim = [0.5, 100.5];
-asserts.isequal(count(__web_display_list__(f), '"kind":"image"'), 1);
+asserts.isequal(count(nelson.graphics.internal.webDisplayList(f), '"kind":"image"'), 1);
 close(f);
 %=============================================================================
 % Descending YData (movie() frame): the regression case, zero images before.
 f = figure('Visible', 'off');
 image('CData', C, 'XData', [0, 1], 'YData', [1, 0]);
 ax = gca(); ax.XLim = [0, 1]; ax.YLim = [0, 1];
-asserts.isequal(count(__web_display_list__(f), '"kind":"image"'), 1);
+asserts.isequal(count(nelson.graphics.internal.webDisplayList(f), '"kind":"image"'), 1);
 close(f);
 %=============================================================================
 % Descending XData mirrors horizontally and must still be drawn.
 f = figure('Visible', 'off');
 image('CData', C, 'XData', [1, 0], 'YData', [0, 1]);
 ax = gca(); ax.XLim = [0, 1]; ax.YLim = [0, 1];
-asserts.isequal(count(__web_display_list__(f), '"kind":"image"'), 1);
+asserts.isequal(count(nelson.graphics.internal.webDisplayList(f), '"kind":"image"'), 1);
 close(f);
 %=============================================================================
 % The movie() helper drives the reversed YData path end to end.
@@ -41,6 +41,6 @@ frames(1).cdata = C;
 frames(2).cdata = uint8(randi(255, [100, 120, 3]));
 f = figure('Visible', 'off');
 movie(frames, 1, 24);
-asserts.isequal(count(__web_display_list__(f), '"kind":"image"'), 1);
+asserts.isequal(count(nelson.graphics.internal.webDisplayList(f), '"kind":"image"'), 1);
 close(f);
 %=============================================================================

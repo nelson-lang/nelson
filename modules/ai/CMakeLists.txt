@@ -82,8 +82,8 @@ target_include_directories(${module_library_builtin_name}
     ${CMAKE_CURRENT_SOURCE_DIR}/../i18n/src/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../characters_encoding/src/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../commons/src/include
-    # AssistantSink (per-surface event routing + Stop) is used by __ai_notify__
-    # and __ai_interrupt_pending__ in EVERY build, webview or not.
+    # AssistantSink (per-surface event routing + Stop) is used by nelson.ai.internal.notify
+    # and nelson.ai.internal.interruptPending in EVERY build, webview or not.
     ${CMAKE_CURRENT_SOURCE_DIR}/../nelson_manager/src/include
 )
 
@@ -98,7 +98,7 @@ target_link_libraries(${module_library_builtin_name}
     nlsTypes
 )
 
-# The live-progress push (__ai_notify__ -> PushWebToolEvent) needs the WebView
+# The live-progress push (nelson.ai.internal.notify -> PushWebToolEvent) needs the WebView
 # host; when that module is disabled (minimal/wasm builds) that one call compiles
 # as a no-op, but the AssistantSink routing (nelson_manager, linked above) stays.
 if(WITHOUT_WEB_ENGINE_MODULE)

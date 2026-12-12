@@ -30,7 +30,7 @@ static const nlsGateway gateway[] = {
     { "xmlprettyprint", (ptrBuiltin)Nelson::XmlGateway::xmlprettyprintBuiltin, 0, -1, CPP_BUILTIN },
     { "xmlread", (ptrBuiltin)Nelson::XmlGateway::xmlreadBuiltin, 2, -2, CPP_BUILTIN },
     { "xmlwrite", (ptrBuiltin)Nelson::XmlGateway::xmlwriteBuiltin, -1, -1, CPP_BUILTIN },
-    { "__xml_dom_method__", (ptrBuiltin)Nelson::XmlGateway::xmlDomMethodBuiltin, 1, -1,
+    { "nelson.io.internal.xmlDomMethod", (ptrBuiltin)Nelson::XmlGateway::xmlDomMethodBuiltin, 1, -1,
         CPP_BUILTIN },
     { "xmltransform", (ptrBuiltin)Nelson::XmlGateway::xmltransformBuiltin, -1, -3, CPP_BUILTIN },
     { "xslt", (ptrBuiltin)Nelson::XmlGateway::xsltBuiltin, -1, -1, CPP_BUILTIN },

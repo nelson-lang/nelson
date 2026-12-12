@@ -12,7 +12,7 @@ function [serial, millis, fold] = datetimeShiftSeconds(serial, millis, fold, zon
   if ~isempty(zone)
     [serial, millis] = datetimeConvertZone(serial, millis, zone, '', fold);
   end
-  serial = __datetime_serial_add_seconds__(serial, secondsValue, 1);
+  serial = nelson.time.internal.datetimeSerialAddSeconds(serial, secondsValue, 1);
   if ~isempty(millis)
     millis = mod(millis + secondsValue .* 1000, 86400000);
   end

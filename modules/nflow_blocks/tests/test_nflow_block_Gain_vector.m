@@ -163,7 +163,7 @@ end
 %=============================================================================
 addpath(modulepath('nflow_engine', 'tests'));
 for lang = {'C', 'rust'}
-  if __nflow_codegen_toolchain__(lang{1})
+  if nelson.nflow.internal.codegenToolchain(lang{1})
     nflow_codegen_check_numeric(dScalarIn, 'nb_gainvec_num1', lang{1}, {'y1', 'y2', 'y3'}, ...
         {'nb_gainvec_c1', 'nb_gainvec_c2', 'nb_gainvec_c3'}, 1e-9, 1e-9);
     nflow_codegen_check_numeric(dText, 'nb_gainvec_num2', lang{1}, {'y1', 'y2'}, ...

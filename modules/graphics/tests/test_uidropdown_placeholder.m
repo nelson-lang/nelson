@@ -18,7 +18,7 @@ assert_isequal(class(d.Value), 'cell');
 assert_isequal(size(d.Value), [0 0]);
 assert_isequal(d.ValueIndex, []);
 assert_isequal(char(d.Placeholder), 'Pick one');
-assert_istrue(contains(__web_display_list__(f), 'Pick one'));
+assert_istrue(contains(nelson.graphics.internal.webDisplayList(f), 'Pick one'));
 %=============================================================================
 d.Items = {'a', 'b'};
 assert_isequal(d.Value, 'a');
@@ -32,9 +32,9 @@ assert_isequal(size(d.Value), [0 0]);
 assert_isequal(d.ValueIndex, []);
 %=============================================================================
 e = uieditfield(f, 'Placeholder', 'Name');
-assert_istrue(contains(__web_display_list__(f), '"placeholder":"Name"'));
+assert_istrue(contains(nelson.graphics.internal.webDisplayList(f), '"placeholder":"Name"'));
 e.Placeholder = '';
-assert_isfalse(contains(__web_display_list__(f), '"placeholder":"Name"'));
+assert_isfalse(contains(nelson.graphics.internal.webDisplayList(f), '"placeholder":"Name"'));
 %=============================================================================
 d2 = uidropdown(f);
 assert_isequal(d2.ValueIndex, 1);

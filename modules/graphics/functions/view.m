@@ -44,7 +44,7 @@ function varargout = view(varargin)
     varargout = {};
     return
   end
-  [azimuth, elevation] = __view__(args{:});
+  [azimuth, elevation] = nelson.graphics.internal.view(args{:});
   if (nargout == 0)
     varargout = {};
   elseif (nargout == 1)

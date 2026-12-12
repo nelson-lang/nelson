@@ -20,7 +20,7 @@ function active = acpAsyncStep(surfaceId)
   end
   surfaceId = char(surfaceId);
   active = false;
-  if __ai_interrupt_pending__(surfaceId)
+  if nelson.ai.internal.interruptPending(surfaceId)
     disconnectAcpAsync(surfaceId);
     nelson.ai.internal.aiAgentEmit('error', struct('text', '(stopped)'), surfaceId);
     return

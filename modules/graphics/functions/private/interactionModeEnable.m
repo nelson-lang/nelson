@@ -9,7 +9,7 @@
 %=============================================================================
 function state = interactionModeEnable(fig, mode)
   % Whether the exploration mode of a figure is the given one, as a switch state.
-  modes = __interaction_mode__(fig);
+  modes = nelson.graphics.internal.interactionMode(fig);
   if strcmp(modes.Mode, mode)
     state = nelson.lang.OnOffSwitchState.on;
   else

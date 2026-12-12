@@ -17,7 +17,7 @@
 % (Split from test_nflow_codegen_numeric_families; see the sibling _basic /
 % _lowering files for the other families.)
 %=============================================================================
-skip_testsuite(~__nflow_codegen_toolchain__('rust'), 'Rust toolchain (cargo) not available');
+skip_testsuite(~nelson.nflow.internal.codegenToolchain('rust'), 'Rust toolchain (cargo) not available');
 %=============================================================================
 % Family 7a -- acausal linear island: sine-driven RC divider. The palette
 % diagram is lowered by NFlow.internal.acausalExpand (the same pass the GUI and the

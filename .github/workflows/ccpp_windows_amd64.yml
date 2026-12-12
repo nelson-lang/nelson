@@ -253,7 +253,7 @@ jobs:
         run: |
           @'
           configuremsvc();
-          if ~havecompiler() || ~__nflow_fmi_available__(), disp('No C compiler or no FMI support'); exit(1); end
+          if ~havecompiler() || ~nelson.nflow.internal.fmiAvailable(), disp('No C compiler or no FMI support'); exit(1); end
           f = [modulepath('nflow_ssp', 'tests'), '/test_ssp_crossvalidation.m'];
           s = test_run(f, 'stdout');
           exit(double(~s));

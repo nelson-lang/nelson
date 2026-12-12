@@ -17,7 +17,7 @@
 using namespace Nelson;
 using namespace Nelson::FileArchiverGateway;
 //=============================================================================
-// bytes = __stream_compress__(codec, data, level, workers)
+// bytes = nelson.io.internal.streamCompress(codec, data, level, workers)
 ArrayOfVector
 Nelson::FileArchiverGateway::streamCompressBuiltin(int nLhs, const ArrayOfVector& argIn)
 {

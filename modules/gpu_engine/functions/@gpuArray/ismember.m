@@ -11,7 +11,7 @@ function varargout = ismember(varargin)
   % membership by binary search in the sorted set on the device; other forms run on the host
   ok = false;
   if nargin == 2 && nargout <= 1
-    [ok, a, b] = __gpuArray_set_operands__(varargin{1}, varargin{2}, true);
+    [ok, a, b] = nelson.gpu.internal.setOperands(varargin{1}, varargin{2}, true);
   end
   if ok
     u = unique(b(:));
@@ -19,7 +19,7 @@ function varargout = ismember(varargin)
     varargout{1} = sortedMember(a, u);
     return
   end
-  [varargout{1:max(1, nargout)}] = __gpuArray_host__('ismember', varargin{:});
+  [varargout{1:max(1, nargout)}] = nelson.gpu.internal.host('ismember', varargin{:});
 end
 %=============================================================================
 function tf = sortedMember(a, u)

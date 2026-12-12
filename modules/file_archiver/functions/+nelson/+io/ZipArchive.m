@@ -44,9 +44,9 @@ classdef (Sealed) ZipArchive < handle & nelson.mixin.CustomDisplay
       obj.Source = s.Source;
       obj.DownloadedFile = s.DownloadedFile;
       if isempty(password)
-        obj.Id = __zip_open__(target, char(obj.Mode));
+        obj.Id = nelson.io.internal.zipOpen(target, char(obj.Mode));
       else
-        obj.Id = __zip_open__(target, char(obj.Mode), password, char(encryption));
+        obj.Id = nelson.io.internal.zipOpen(target, char(obj.Mode), password, char(encryption));
       end
     end
 
@@ -55,7 +55,7 @@ classdef (Sealed) ZipArchive < handle & nelson.mixin.CustomDisplay
     end
 
     function T = entries(obj)
-      s = __zip_entries__(obj.Id);
+      s = nelson.io.internal.zipEntries(obj.Id);
       Modified = datetime(s.Modified, 'ConvertFrom', 'posixtime', 'TimeZone', 'local');
       Modified.TimeZone = '';
       T = table(s.Name, s.Size, s.CompressedSize, s.Compression, Modified, s.IsFolder, s.CRC32, s.Encrypted, ...
@@ -65,7 +65,7 @@ classdef (Sealed) ZipArchive < handle & nelson.mixin.CustomDisplay
 
     function data = read(obj, name, varargin)
       options = nelson.io.internal.nameValueOptions(struct('MaxSize', Inf), varargin{:});
-      data = __zip_read__(obj.Id, char(name), double(options.MaxSize));
+      data = nelson.io.internal.zipRead(obj.Id, char(name), double(options.MaxSize));
     end
 
     function txt = readtext(obj, name, varargin)
@@ -75,7 +75,8 @@ classdef (Sealed) ZipArchive < handle & nelson.mixin.CustomDisplay
 
     function write(obj, name, data, varargin)
       [compression, level, modified] = parseCompressionOptions(obj.Compression, obj.Level, varargin{:});
-      __zip_write__(obj.Id, char(name), nelson.io.internal.bytesFromData(data), char(compression), level, modified);
+      nelson.io.internal.zipWrite(obj.Id, char(name), nelson.io.internal.bytesFromData(data), char(compression), ...
+        level, modified);
     end
 
     function names = add(obj, path, varargin)
@@ -86,7 +87,7 @@ classdef (Sealed) ZipArchive < handle & nelson.mixin.CustomDisplay
         options(1) = [];
       end
       [compression, level] = parseCompressionOptions(obj.Compression, obj.Level, options{:});
-      names = __zip_add__(obj.Id, char(path), entryName, char(compression), level);
+      names = nelson.io.internal.zipAdd(obj.Id, char(path), entryName, char(compression), level);
     end
 
     function fid = fopen(obj, name, mode, varargin)
@@ -102,7 +103,7 @@ classdef (Sealed) ZipArchive < handle & nelson.mixin.CustomDisplay
       else
         displayName = [char(obj.Source), ':', char(name)];
       end
-      fid = __zip_fopen__(obj.Id, char(name), displayName, char(mode), encoding, ...
+      fid = nelson.io.internal.zipFopen(obj.Id, char(name), displayName, char(mode), encoding, ...
         double(options.MaxSize), char(compression), level, modified);
     end
 
@@ -120,7 +121,7 @@ classdef (Sealed) ZipArchive < handle & nelson.mixin.CustomDisplay
       if obj.Id == 0
         return
       end
-      bytes = __zip_close__(obj.Id);
+      bytes = nelson.io.internal.zipClose(obj.Id);
       obj.Id = 0;
       obj.removeDownload();
       if obj.InMemory && obj.Mode == "w"
@@ -132,7 +133,7 @@ classdef (Sealed) ZipArchive < handle & nelson.mixin.CustomDisplay
       % An entry still written through a file identifier closes the archive when it ends.
       if obj.Id ~= 0
         try
-          __zip_close__(obj.Id, true);
+          nelson.io.internal.zipClose(obj.Id, true);
         catch
         end
         obj.Id = 0;

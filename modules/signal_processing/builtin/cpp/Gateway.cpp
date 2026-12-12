@@ -8,8 +8,8 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #include "NelsonGateway.hpp"
-#include "__findpeaks__Builtin.hpp"
-#include "__upfirdn__Builtin.hpp"
+#include "findpeaksBuiltin.hpp"
+#include "upfirdnBuiltin.hpp"
 #include "hanningBuiltin.hpp"
 //=============================================================================
 using namespace Nelson;
@@ -17,10 +17,10 @@ using namespace Nelson;
 const std::wstring gatewayName = L"signal_processing";
 //=============================================================================
 static const nlsGateway gateway[] = {
-    { "__findpeaks__", (ptrBuiltin)Nelson::SignalProcessingGateway::__findpeaks__Builtin, 2, -1,
-        CPP_BUILTIN },
-    { "__upfirdn__", (ptrBuiltin)Nelson::SignalProcessingGateway::__upfirdn__Builtin, 1, 5,
-        CPP_BUILTIN },
+    { "nelson.math.internal.findpeaks",
+        (ptrBuiltin)Nelson::SignalProcessingGateway::findpeaksBuiltin, 2, -1, CPP_BUILTIN },
+    { "nelson.math.internal.upfirdn", (ptrBuiltin)Nelson::SignalProcessingGateway::upfirdnBuiltin,
+        1, 5, CPP_BUILTIN },
     { "hanning", (ptrBuiltin)Nelson::SignalProcessingGateway::hanningBuiltin, 1, 2, CPP_BUILTIN },
 };
 //=============================================================================

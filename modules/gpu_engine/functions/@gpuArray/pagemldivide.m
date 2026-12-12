@@ -18,10 +18,10 @@ function varargout = pagemldivide(A, B)
       && numel(A) > 0 && numel(B) > 0
     [A, B, ok] = expandPages(A, B);
     if ok
-      varargout{1} = __gpuArray_pagemldivide__(A, B);
+      varargout{1} = nelson.gpu.internal.pagemldivide(A, B);
       return;
     end
   end
-  [varargout{1:max(nargout, 1)}] = __gpuArray_host__('pagemldivide', A, B);
+  [varargout{1:max(nargout, 1)}] = nelson.gpu.internal.host('pagemldivide', A, B);
 end
 %=============================================================================

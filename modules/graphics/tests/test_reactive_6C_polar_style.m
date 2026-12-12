@@ -54,10 +54,10 @@ function ok = renderChanges(ctor, prop, valueCode)
   eval([ctor ';']);
   h = h(1);
   drawnow();
-  before = __web_display_list__(f);
+  before = nelson.graphics.internal.webDisplayList(f);
   eval(['set(h, prop, ' valueCode ');']);
   drawnow();
-  after = __web_display_list__(f);
+  after = nelson.graphics.internal.webDisplayList(f);
   ok = ~isequal(before, after);
   if ~isempty(uf)
     delete(uf);

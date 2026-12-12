@@ -16,11 +16,11 @@ plot(1:5);
 subplot(1, 2, 2, 'Parent', f);
 plot(5:-1:1);
 drawnow();
-handle = __web_graphics_handle__(f, 'number');
-axesHandle = __web_graphics_handle__(gca(), 'number');
+handle = nelson.graphics.internal.webGraphicsHandle(f, 'number');
+axesHandle = nelson.graphics.internal.webGraphicsHandle(gca(), 'number');
 request = struct('action', 'zoom', 'axesHandle', axesHandle, ...
   'factor', 1.1, 'compactView', true);
-reply = jsondecode(__web_figure_action__(handle, jsonencode(request), false));
+reply = jsondecode(nelson.graphics.internal.webFigureAction(handle, jsonencode(request), false));
 asserts.hasField(reply, 'state');
 asserts.hasField(reply, 'displayList');
 close(f);

@@ -30,10 +30,10 @@
     <ClCompile Include="..\cpp\hanningBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__findpeaks__Builtin.cpp">
+    <ClCompile Include="..\cpp\findpeaksBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__upfirdn__Builtin.cpp">
+    <ClCompile Include="..\cpp\upfirdnBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
@@ -41,10 +41,10 @@
     <ClInclude Include="..\include\hanningBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__findpeaks__Builtin.hpp">
+    <ClInclude Include="..\include\findpeaksBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__upfirdn__Builtin.hpp">
+    <ClInclude Include="..\include\upfirdnBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

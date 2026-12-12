@@ -94,7 +94,7 @@ fmiPlatform(std::string& tuple, std::string& ext)
 #endif
 }
 //=============================================================================
-// __nflow_export_fmu_sources__(modelFile, stagingDir)
+// nelson.nflow.internal.exportFmuSources(modelFile, stagingDir)
 //   Generates the FMI 3.0 Co-Simulation source-FMU tree under stagingDir:
 //     stagingDir/modelDescription.xml
 //     stagingDir/sources/{model.c, fmi3Functions.c, buildDescription.xml}

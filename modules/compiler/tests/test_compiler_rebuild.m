@@ -52,7 +52,7 @@ function check_rebuild()
       if k == 2; alternate = @compiler.build.standaloneApplication; end
       switched = alternate(options);
       asserts.isfalse(strcmp(switched.BuildType, first.BuildType));
-      contract = jsondecode(__nelsonc_executable__('launcher-contract', switched.Files{1}));
+      contract = jsondecode(nelson.compiler.internal.executable('launcher-contract', switched.Files{1}));
       expectedKind = 'windowed';
       if k == 2; expectedKind = 'console'; end
       asserts.isequal(contract.kind, expectedKind);

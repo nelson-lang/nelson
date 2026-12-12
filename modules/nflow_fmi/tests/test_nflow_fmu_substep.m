@@ -18,7 +18,7 @@
 % Without sub-stepping, doStep would advance only one internal dt per call and
 % the output would be ~5x too small.
 %=============================================================================
-skip_testsuite(~__nflow_fmi_available__(), 'nflow_fmi runtime not available');
+skip_testsuite(~nelson.nflow.internal.fmiAvailable(), 'nflow_fmi runtime not available');
 work = tempname();
 if isdir(work)
   rmdir(work, 's');
@@ -62,7 +62,7 @@ sim.sampleTime = 0.05; % communication step > model step
 sim.duration = 1.0;
 sim.solver = 'discrete';
 sim.variables = struct();
-r = jsondecode(__nflow_simulate__(jsonencode(sim)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(sim)));
 assert_isequal(r.status, 'done');
 y = evalin('base', 'ysub');
 y = y(:);

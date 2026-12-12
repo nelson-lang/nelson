@@ -8,6 +8,6 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function name = getNodeName(element)
-  name = __xml_dom_method__('getNodeName', element);
+  name = nelson.io.internal.xmlDomMethod('getNodeName', element);
 end
 %=============================================================================

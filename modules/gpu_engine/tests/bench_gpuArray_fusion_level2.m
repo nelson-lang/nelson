@@ -8,7 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 % Situational benchmark: second level of fusion, each case run without fusion, at level 1 and at
-% level 2 (switched with __gpuDebug__). Each case is timed on
+% level 2 (switched with nelson.gpu.internal.debug). Each case is timed on
 % the device: reductions that read a waiting expression, transposes and ranges read where they
 % are used, random numbers drawn where they are used, and A(mask) = scalar. Every timing ends
 % with a one element read back, which waits for the queued work; the best of 5 runs is kept.
@@ -22,11 +22,11 @@ A = rand(n, n, 'gpuArray');
 B = rand(n, n, 'gpuArray');
 v = rand(1e7, 1, 'gpuArray');
 w = rand(1e7, 1, 'gpuArray');
-previousFusion = __gpuDebug__('fusion', false);
-previousFusion2 = __gpuDebug__('fusion2', false);
+previousFusion = nelson.gpu.internal.debug('fusion', false);
+previousFusion2 = nelson.gpu.internal.debug('fusion2', false);
 for level = 0:2
-  __gpuDebug__('fusion', level >= 1);
-  __gpuDebug__('fusion2', level >= 2);
+  nelson.gpu.internal.debug('fusion', level >= 1);
+  nelson.gpu.internal.debug('fusion2', level >= 2);
   fprintf('\nfusion level %d\n', level);
   fprintf('%-34s %12s\n', 'case', 'time');
   t = inf;
@@ -102,6 +102,6 @@ for level = 0:2
   end
   fprintf('%-34s %10.3f ms\n', 'C(C > 0.5) = 0, 4096^2', 1e3 * t);
 end
-__gpuDebug__('fusion', previousFusion);
-__gpuDebug__('fusion2', previousFusion2);
+nelson.gpu.internal.debug('fusion', previousFusion);
+nelson.gpu.internal.debug('fusion2', previousFusion2);
 %=============================================================================

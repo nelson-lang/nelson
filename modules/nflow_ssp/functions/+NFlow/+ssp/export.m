@@ -121,7 +121,7 @@ function [json, modelFile, modelDir, cleanupFile] = readModel(model)
     modelFile = ssp_full_path(model);
     json = fileread(modelFile);
   elseif bdIsLoaded(model)
-    json = __nflow_model_json__(model);
+    json = nelson.nflow.internal.modelJson(model);
     modelFile = '';
     try
       modelFile = char(get_param(model, 'FileName'));
@@ -733,7 +733,7 @@ function idx = activeChoice(b, vars, where)
     if strcmp(cond, '(default)')
       fallback = k;
     elseif ~isempty(cond)
-      [tf, msg] = __nflow_variant_condition__(cond, text);
+      [tf, msg] = nelson.nflow.internal.variantCondition(cond, text);
       if ~isempty(msg)
         error('Nelson:nflow_ssp:invalidVariantCondition', '%s: invalid condition ''%s'' (%s).', where, cond, msg);
       end
@@ -863,7 +863,7 @@ function [vars, ctx] = fmuVariables(file, where, ctx)
   % Connectors of an FMU, with the exact SSP 2.0 types, in variable order.
   vars = struct('name', {}, 'kind', {}, 'type', {}, 'dims', {}, 'clockXml', {}, 'clockRefs', {});
   try
-    j = jsondecode(__nflow_fmi_inspect_json__(file));
+    j = jsondecode(nelson.nflow.internal.fmiInspectJson(file));
   catch ex
     j = struct('success', false, 'message', ex.message);
   end
@@ -1233,7 +1233,7 @@ function [connXml, ctx] = trace(id, index, src, tr, blocks, ids, conns, ports, e
       || strcmp(b.type, 'UnitConversion')
     switch b.type
       case 'UnitConversion'
-        [g, o, ok, msg] = __nflow_unit_conversion__(char(fieldOr(p, 'InputUnit', '')), ...
+        [g, o, ok, msg] = nelson.nflow.internal.unitConversion(char(fieldOr(p, 'InputUnit', '')), ...
           char(fieldOr(p, 'OutputUnit', '')));
         if ~ok
           ctx = addDiag(ctx, 'warning', 'invalidUnitConversion', ...

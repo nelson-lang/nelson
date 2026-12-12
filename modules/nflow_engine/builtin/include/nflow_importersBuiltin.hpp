@@ -12,14 +12,14 @@
 #include "ArrayOf.hpp"
 //=============================================================================
 namespace Nelson::NFlowGateway {
-// __nflow_registerImporter__(extension, handlerName, description, module)
+// nelson.nflow.internal.registerImporter(extension, handlerName, description, module)
 ArrayOfVector
 nflow_registerImporterBuiltin(int nLhs, const ArrayOfVector& argIn);
-// tf = __nflow_unregisterImporter__(extension)
+// tf = nelson.nflow.internal.unregisterImporter(extension)
 ArrayOfVector
 nflow_unregisterImporterBuiltin(int nLhs, const ArrayOfVector& argIn);
-// c = __nflow_importers__() or __nflow_importers__(extension): an N x 4 cell
-// {extension, handlerName, description, module}
+// c = nelson.nflow.internal.importers() or nelson.nflow.internal.importers(extension): an N x 4
+// cell {extension, handlerName, description, module}
 ArrayOfVector
 nflow_importersBuiltin(int nLhs, const ArrayOfVector& argIn);
 } // namespace Nelson::NFlowGateway

@@ -42,8 +42,8 @@ function h = pick_center(f, object)
   p = get(object, 'Position');
   set(object, 'Units', units);
   point = [p(1) + p(3) / 2, p(2) + p(4) / 2];
-  __figure_mouse_event__(f, 'press', point, 'web');
-  __figure_mouse_event__(f, 'release', point, 'web');
-  h = __figure_pointer_state__(f).HitObject;
+  nelson.graphics.internal.figureMouseEvent(f, 'press', point, 'web');
+  nelson.graphics.internal.figureMouseEvent(f, 'release', point, 'web');
+  h = nelson.graphics.internal.figurePointerState(f).HitObject;
 end
 %=============================================================================

@@ -21,6 +21,6 @@ function out = imgaussfilt3(varargin)
     error('Nelson:image_processing:volumeDArray', '%s must be a 3-D array.', 'Volume');
   end
   options = ip_parse_imgaussfilt3_options(varargin(2:end));
-  out = builtin('__imgaussfilt3_kernel__', volume, options.FilterSize, options.Sigma, options.Padding);
+  out = builtin('nelson.image.internal.imgaussfilt3Kernel', volume, options.FilterSize, options.Sigma, options.Padding);
 end
 %=============================================================================

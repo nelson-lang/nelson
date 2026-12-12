@@ -25,7 +25,7 @@ d = ['{"version":"1.0.0","format":"nflow-3","name":"ID","blocks":[', ...
   '"solver":"dae","runtime":0.1,"sampleTime":0.02}'];
 % Forward bias: the diode conducts, i = (10 - Vknee) / (R + Ron), and the
 % voltage across it sits just above the knee: Vknee + Ron * i.
-r = jsondecode(__nflow_simulate__(NFlow.internal.acausalExpand(d)));
+r = jsondecode(nelson.nflow.internal.simulate(NFlow.internal.acausalExpand(d)));
 assert_isequal(r.status, 'done');
 i_fwd = (10 - 0.7) / (100 + 1e-3);
 v_fwd = 0.7 + 1e-3 * i_fwd;
@@ -33,7 +33,7 @@ assert_isapprox(r.scopes(1).series(end), v_fwd, 1e-6);
 % Reverse bias: only the leak Goff flows, so almost all of -10 V drops on the
 % diode: v = -10 * (1 / Goff) / (R + 1 / Goff).
 d2 = strrep(d, '"V":10', '"V":-10');
-r = jsondecode(__nflow_simulate__(NFlow.internal.acausalExpand(d2)));
+r = jsondecode(nelson.nflow.internal.simulate(NFlow.internal.acausalExpand(d2)));
 assert_isequal(r.status, 'done');
 v_rev = -10 * (1 / 1e-6) / (100 + 1 / 1e-6);
 assert_isapprox(r.scopes(1).series(end), v_rev, 1e-6);
@@ -41,12 +41,13 @@ assert_isapprox(r.scopes(1).series(end), v_rev, 1e-6);
 % i = 1 / 1.1 and a diode drop Ron * i.
 d3 = strrep(strrep(strrep(d, '"V":10', '"V":1'), '"R":100', '"R":1'), '"Ron":1e-3,"Goff":1e-6,"Vknee":0.7', ...
   '"Ron":0.1,"Goff":1e-6');
-r = jsondecode(__nflow_simulate__(NFlow.internal.acausalExpand(d3)));
+r = jsondecode(nelson.nflow.internal.simulate(NFlow.internal.acausalExpand(d3)));
 assert_isequal(r.status, 'done');
 assert_isapprox(r.scopes(1).series(end), 0.1 / 1.1, 1e-6);
 % The ideal diode is also accepted by the fixed-step loop and the explicit solvers.
 for solver = {'ode1', 'ode4', 'ode45'}
-  r = jsondecode(__nflow_simulate__(NFlow.internal.acausalExpand(strrep(d, '"solver":"dae"', ['"solver":"', ...
+  r = jsondecode(nelson.nflow.internal.simulate(NFlow.internal.acausalExpand(strrep(d, '"solver":"dae"', ...
+    ['"solver":"', ...
     solver{1}, '"']))));
   assert_isequal(r.status, 'done');
   assert_isapprox(r.scopes(1).series(end), v_fwd, 1e-4);

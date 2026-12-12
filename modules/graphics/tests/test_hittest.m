@@ -17,14 +17,14 @@ ax = axes(f, 'Units', 'pixels', 'Position', [40 40 320 200], ...
 l = line(ax, [0 10], [5 5], 'LineWidth', 3);
 drawnow();
 assert_isequal(hittest(f), f);
-__figure_mouse_event__(f, 'motion', [200 140], 'web');
+nelson.graphics.internal.figureMouseEvent(f, 'motion', [200 140], 'web');
 assert_isequal(hittest(f), l);
-__figure_mouse_event__(f, 'motion', [200 60], 'web');
+nelson.graphics.internal.figureMouseEvent(f, 'motion', [200 60], 'web');
 assert_isequal(hittest(f), ax);
-__figure_mouse_event__(f, 'motion', [10 10], 'web');
+nelson.graphics.internal.figureMouseEvent(f, 'motion', [10 10], 'web');
 assert_isequal(hittest(f), f);
 % the rules of a click apply
-__figure_mouse_event__(f, 'motion', [200 140], 'web');
+nelson.graphics.internal.figureMouseEvent(f, 'motion', [200 140], 'web');
 l.HitTest = 'off';
 assert_isequal(hittest(f), ax);
 l.HitTest = 'on';

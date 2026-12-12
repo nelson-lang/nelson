@@ -8,7 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 model = [modulepath('nflow_blocks'), '/examples/causal/WGS84_Gravity_Annotated.nflow'];
-r = jsondecode(__nflow_simulate__(fileread(model)));
+r = jsondecode(nelson.nflow.internal.simulate(fileread(model)));
 assert_isequal(r.status, 'done');
 g = r.signals.gravity;
 if iscell(g), g = cell2mat(g); end

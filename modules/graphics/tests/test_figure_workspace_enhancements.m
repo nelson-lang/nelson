@@ -14,10 +14,10 @@ first = line('Parent', ax, 'XData', [0 1 2], 'YData', [0 1 2], 'DisplayName', 'S
 second = line('Parent', ax, 'XData', [0 1 2], 'YData', [2 1 0]);
 third = line('Parent', ax, 'XData', [0 1 2], 'YData', [2 2 2], 'Visible', 'off');
 set(ax, 'XLim', [0 2], 'YLim', [0 2]);
-handle = __web_graphics_handle__(f, 'number');
-object = __web_graphics_handle__(first, 'number');
-axisHandle = __web_graphics_handle__(ax, 'number');
-state = __web_figure_state__(handle);
+handle = nelson.graphics.internal.webGraphicsHandle(f, 'number');
+object = nelson.graphics.internal.webGraphicsHandle(first, 'number');
+axisHandle = nelson.graphics.internal.webGraphicsHandle(ax, 'number');
+state = nelson.graphics.internal.webFigureState(handle);
 asserts.isfalse(state.canUndo);
 request = struct('action', 'properties', 'objectHandle', object, ...
   'properties', struct('Color', [1 0 0], 'LineStyle', '--', 'Marker', 'o', 'MarkerSize', 9));
@@ -72,13 +72,14 @@ asserts.isequal(point.point.index, 3);
 execute(handle, struct('action', 'properties', 'objectHandle', object, 'properties', struct('LineWidth', 2)));
 execute(handle, struct('action', 'undo'));
 execute(handle, struct('action', 'properties', 'objectHandle', object, 'properties', struct('LineWidth', 3)));
-asserts.isfalse(__web_figure_state__(handle).canRedo);
+asserts.isfalse(nelson.graphics.internal.webFigureState(handle).canRedo);
 other = figure('Visible', 'off');
 otherAxes = axes('Parent', other);
 foreign = line('Parent', otherAxes, 'XData', 1:3, 'YData', 1:3);
 failed = false;
 try
-  execute(handle, struct('action', 'step', 'objectHandle', __web_graphics_handle__(foreign, 'number'), 'index', 1));
+  execute(handle, struct('action', 'step', 'objectHandle', nelson.graphics.internal.webGraphicsHandle(foreign, ...
+    'number'), 'index', 1));
 catch
   failed = true;
 end
@@ -92,9 +93,9 @@ catch
   failed = true;
 end
 asserts.istrue(failed);
-asserts.isfalse(__web_figure_state__(handle).canUndo);
+asserts.isfalse(nelson.graphics.internal.webFigureState(handle).canUndo);
 close(f);
 
 function result = execute(handle, request)
-  result = jsondecode(__web_figure_action__(handle, jsonencode(request), false));
+  result = jsondecode(nelson.graphics.internal.webFigureAction(handle, jsonencode(request), false));
 end

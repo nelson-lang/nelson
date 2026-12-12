@@ -15,10 +15,10 @@ function Y = prctile(X, p, varargin)
     if nargin == 3
       dim = varargin{1};
     end
-    [Y, ok] = __gpuArray_quantile__(X, p / 100, dim);
+    [Y, ok] = nelson.gpu.internal.quantile(X, p / 100, dim);
   end
   if ~ok
-    Y = __gpuArray_host__('prctile', X, p, varargin{:});
+    Y = nelson.gpu.internal.host('prctile', X, p, varargin{:});
   end
 end
 %=============================================================================

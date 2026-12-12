@@ -88,7 +88,8 @@ function names = public_functions(directory, prefix)
   for k = 1:numel(files)
     name = files(k).name;
     if files(k).isdir
-      if startsWith(name, '+')
+      % an +internal package holds the implementation, not the public API
+      if startsWith(name, '+') && ~strcmp(name, '+internal')
         names = [names, public_functions(fullfile(directory, name), [prefix, name(2:end), '.'])];
       end
     elseif endsWith(name, '.m') && ~startsWith(name, '__')

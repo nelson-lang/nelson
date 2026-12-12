@@ -29,7 +29,7 @@ d.connections = {...
   struct('from', 'rt', 'to', 'tw', 'fromIndex', 0, 'toIndex', 0)};
 d.sampleTime = 0.1; d.duration = 1.0; d.variables = struct();
 
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 asserts.isequal(r.status, 'done');
 v = evalin('base', 'rt_out');
 v = v(:)';
@@ -44,7 +44,7 @@ asserts.isapprox(v, expected, 0, 1e-9);
 evalin('base', 'clear(''rt_fast'')');
 d.blocks{2}.params.OutPortSampleTime = 0.1;
 d.blocks{3}.params.VariableName = 'rt_fast';
-r2 = jsondecode(__nflow_simulate__(jsonencode(d)));
+r2 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 asserts.isequal(r2.status, 'done');
 vf = evalin('base', 'rt_fast'); vf = vf(:)';
 asserts.isequal(numel(vf), 11);

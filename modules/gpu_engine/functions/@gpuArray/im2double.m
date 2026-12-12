@@ -20,7 +20,7 @@ function d = im2double(img, varargin)
   elseif nargin == 1 && strcmp(cls, 'int16')
     d = (single(img) + 32768) / 65535;
   else
-    d = __gpuArray_host__('im2double', img, varargin{:});
+    d = nelson.gpu.internal.host('im2double', img, varargin{:});
   end
 end
 %=============================================================================

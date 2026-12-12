@@ -25,7 +25,7 @@ frame = [];
 for k = 1:5
   drawnow();
   pause(0.1);
-  frame = __getframe__(f, true);
+  frame = nelson.graphics.internal.getframe(f, true);
   if ~isempty(frame) && max(frame(:)) >= 8
     break
   end

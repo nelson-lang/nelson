@@ -28,7 +28,7 @@ original = fread(fid, Inf, '*uint8');
 fclose(fid);
 trailer = numel(original) - 352;
 extraction = fullfile(directory, 'invalid-extraction');
-__application_archive__('directory', extraction);
+nelson.io.internal.applicationArchive('directory', extraction);
 % Invalid trailers must fail before attempting to locate this absent runtime.
 setenv('NELSONC_RUNTIME_ROOT', fullfile(directory, 'absent-runtime'));
 reasons = {'Invalid application archive magic.', 'Incompatible application archive version.', ...
@@ -68,7 +68,7 @@ for k = 1:numel(reasons)
   rejected = false;
   diagnostic = '';
   try
-    __application_archive__('extract', malformed, extraction);
+    nelson.io.internal.applicationArchive('extract', malformed, extraction);
   catch ex
     diagnostic = ex.message;
     rejected = contains(ex.message, reasons{k});

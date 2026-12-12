@@ -13,6 +13,6 @@
 function out = base64encode(data)
   narginchk(1, 1);
   nargoutchk(0, 1);
-  out = __base64encode__(data);
+  out = nelson.text.internal.base64Encode(data);
 end
 %=============================================================================

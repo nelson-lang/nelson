@@ -10,7 +10,7 @@
 function bytes = compressData(codec, defaults, data, varargin)
   % Compresses uint8 data or text (UTF-8) with codec 'zstd' or 'gzip'.
   options = nelson.io.internal.nameValueOptions(defaults, varargin{:});
-  bytes = __stream_compress__(codec, nelson.io.internal.bytesFromData(data), double(options.Level), ...
+  bytes = nelson.io.internal.streamCompress(codec, nelson.io.internal.bytesFromData(data), double(options.Level), ...
     nelson.io.internal.workersValue(optionOrDefault(options, 'Workers', 0)));
 end
 %=============================================================================

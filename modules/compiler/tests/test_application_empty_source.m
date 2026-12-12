@@ -19,7 +19,7 @@ for k = 1:numel(contents)
   fid = fopen(source, 'wt');
   fprintf(fid, '%s', contents{k});
   fclose(fid);
-  plan = jsondecode(__nelsonc_plan__('link', source));
+  plan = jsondecode(nelson.compiler.internal.plan('link', source));
   asserts.istrue(plan.complete);
   asserts.isequal(plan.entryKind, 'script');
   asserts.isfalse(plan.dynamicFallback);

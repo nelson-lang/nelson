@@ -36,7 +36,7 @@
     <ClCompile Include="..\cpp\dllMain.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__interp1__Builtin.cpp">
+    <ClCompile Include="..\cpp\interp1InternalBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\cpp\interp1Builtin.cpp">
@@ -51,7 +51,7 @@
     <ClCompile Include="..\cpp\InterpolationArguments.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__interpn__Builtin.cpp">
+    <ClCompile Include="..\cpp\interpnBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\cpp\gammalnBuiltin.cpp">
@@ -127,7 +127,7 @@
     <ClInclude Include="..\include\splineBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__interp1__Builtin.hpp">
+    <ClInclude Include="..\include\interp1InternalBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\include\interp1Builtin.hpp">
@@ -142,7 +142,7 @@
     <ClInclude Include="..\cpp\InterpolationArguments.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__interpn__Builtin.hpp">
+    <ClInclude Include="..\include\interpnBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\include\gammalnBuiltin.hpp">

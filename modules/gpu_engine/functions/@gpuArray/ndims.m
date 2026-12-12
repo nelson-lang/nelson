@@ -8,6 +8,6 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function n = ndims(obj)
-  n = length(__gpuArray_size__(obj));
+  n = length(nelson.gpu.internal.size(obj));
 end
 %=============================================================================

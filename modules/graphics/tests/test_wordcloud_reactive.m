@@ -13,7 +13,7 @@
 % like the reference. Verified headless through the web display list.
 %=============================================================================
 function c = textCount(f)
-  s = jsondecode(__web_display_list__(f));
+  s = jsondecode(nelson.graphics.internal.webDisplayList(f));
   p = s.primitives;
   c = 0;
   for k = 1:numel(p)
@@ -39,17 +39,17 @@ assert_istrue(n2 >= 2);
 % Color change re-renders
 h.MaxDisplayWords = 5;
 drawnow();
-dl0 = char(__web_display_list__(f));
+dl0 = char(nelson.graphics.internal.webDisplayList(f));
 h.Color = [0 1 0];
 drawnow();
-dl1 = char(__web_display_list__(f));
+dl1 = char(nelson.graphics.internal.webDisplayList(f));
 assert_istrue(~isequal(dl0, dl1));
 %=============================================================================
 % Title change re-renders
-dlt0 = char(__web_display_list__(f));
+dlt0 = char(nelson.graphics.internal.webDisplayList(f));
 h.Title = 'My Cloud';
 drawnow();
-dlt1 = char(__web_display_list__(f));
+dlt1 = char(nelson.graphics.internal.webDisplayList(f));
 assert_istrue(~isequal(dlt0, dlt1));
 %=============================================================================
 close(f);

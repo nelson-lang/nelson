@@ -39,7 +39,7 @@ mkdir(directory);
 cleanup = onCleanup(@() rmdir(directory, 's'));
 plan = struct('architecture', computer('arch'), 'runtimeVersion', '2.0.0', 'engineFingerprint', repmat('a', 1, 64));
 options = struct('InstallerName', 'runtime', 'Compression', 'normal');
-script = strjoin(__nelsonc_runtime_script__(directory, directory, directory, plan, options), char(10));
+script = strjoin(nelson.compiler.internal.runtimeScript(directory, directory, directory, plan, options), char(10));
 asserts.istrue(startsWith(script, '#preproc builtin'));
 asserts.istrue(contains(script, 'SetupMutex=Nelson-Runtime-'));
 asserts.istrue(contains(script, 'HKA64'));
@@ -60,7 +60,7 @@ for kind = {'files', 'directories'}
     filename = fullfile(directory, 'rejected.ini');
     rejected = false;
     try
-      __nelsonc_runtime_inventory__(candidate, filename);
+      nelson.compiler.internal.runtimeInventory(candidate, filename);
     catch ex
       rejected = (strcmp(ex.identifier, 'Nelson:nelsonc:runtimeCollision') || startsWith(ex.identifier, ...
         'Nelson:nelsonc:runtimeCollision:'));

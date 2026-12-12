@@ -76,7 +76,7 @@ end
 % clean while markers outside it remain visible.
 f = buildScene();
 drawnow();
-web = __getframe__(f, false);
+web = nelson.graphics.internal.getframe(f, false);
 assert_istrue(whiteInCenter(web) == 0);
 % The exact number of bright marker pixels depends on marker point size,
 % anti-aliasing and display scaling (the '.' point marker renders at a third of
@@ -92,7 +92,7 @@ for k = 1:30
   drawnow();
   refresh(f);
 end
-gl = __getframe__(f, true);
+gl = nelson.graphics.internal.getframe(f, true);
 for k = 1:20
   if ~isempty(gl)
     break
@@ -100,7 +100,7 @@ for k = 1:20
   % an empty capture means the window is not ready yet (busy host): retry
   drawnow();
   sleep(0.1);
-  gl = __getframe__(f, true);
+  gl = nelson.graphics.internal.getframe(f, true);
 end
 skip_testsuite(isempty(gl), 'OpenGL frame capture returned no frame.');
 if max(gl(:)) < 8

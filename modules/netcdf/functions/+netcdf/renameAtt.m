@@ -8,7 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function varargout = renameAtt(varargin)
-  [varargout{1:nargout}] = __netcdf__('netcdf.renameAtt', varargin{:});
+  [varargout{1:nargout}] = nelson.io.internal.netcdf('netcdf.renameAtt', varargin{:});
 end
 %=============================================================================
 

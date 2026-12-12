@@ -46,7 +46,7 @@ f = [tempname(), '.nflow'];
 fid = fopen(f, 'wt');
 fwrite(fid, jsonencode(d));
 fclose(fid);
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done');
 ysim = evalin('base', 'nfsi_y');
 assert_istrue(all(ysim(:) == 127));
@@ -68,7 +68,7 @@ f = [tempname(), '.nflow'];
 fid = fopen(f, 'wt');
 fwrite(fid, jsonencode(d));
 fclose(fid);
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done');
 ysim = evalin('base', 'nfsi_y');
 assert_istrue(all(ysim(:) == -56));
@@ -79,10 +79,10 @@ assert_istrue(~isempty(strfind(src, ', -128, 127, 0);')));
 rmfile(f);
 %=============================================================================
 % Compiled numeric equivalence (both targets) through the shared harness.
-if __nflow_codegen_toolchain__('C')
+if nelson.nflow.internal.codegenToolchain('C')
   d = small_int_model(true);
   nflow_codegen_check_numeric(d, 'nfsmallint_num', 'C', {'y'}, {'nfsi_y'}, 0, 0);
-  if __nflow_codegen_toolchain__('rust')
+  if nelson.nflow.internal.codegenToolchain('rust')
     nflow_codegen_check_numeric(d, 'nfsmallint_num', 'rust', {'y'}, {'nfsi_y'}, 0, 0);
   end
 end

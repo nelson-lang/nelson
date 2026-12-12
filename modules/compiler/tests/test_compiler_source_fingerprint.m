@@ -23,16 +23,16 @@ files(3).sha256 = repmat('3', 1, 64);
 plan = struct('files', files, 'entry', entry, 'searchRoots', {{root}}, ...
   'entryKind', 'function', 'engineFingerprint', repmat('4', 1, 64), ...
   'builtinCatalogDigest', repmat('5', 1, 64), 'dynamicFallback', false);
-original = __nelsonc_source_fingerprint__(plan, '', '');
+original = nelson.compiler.internal.sourceFingerprint(plan, '', '');
 changed = plan;
 changed.files(2).sha256 = plan.files(3).sha256;
 changed.files(3).sha256 = plan.files(2).sha256;
-asserts.isfalse(strcmp(__nelsonc_source_fingerprint__(changed, '', ''), original));
+asserts.isfalse(strcmp(nelson.compiler.internal.sourceFingerprint(changed, '', ''), original));
 reordered = plan;
 reordered.files = plan.files([3, 1, 2]);
-asserts.isequal(__nelsonc_source_fingerprint__(reordered, '', ''), original);
+asserts.isequal(nelson.compiler.internal.sourceFingerprint(reordered, '', ''), original);
 changed = plan;
 changed.files(1).timestamp = 'DIFFERENT';
-asserts.isequal(__nelsonc_source_fingerprint__(changed, '', ''), original);
-asserts.isfalse(strcmp(__nelsonc_source_fingerprint__(plan, 'new help', ''), original));
-asserts.isfalse(strcmp(__nelsonc_source_fingerprint__(plan, '', repmat('6', 1, 64)), original));
+asserts.isequal(nelson.compiler.internal.sourceFingerprint(changed, '', ''), original);
+asserts.isfalse(strcmp(nelson.compiler.internal.sourceFingerprint(plan, 'new help', ''), original));
+asserts.isfalse(strcmp(nelson.compiler.internal.sourceFingerprint(plan, '', repmat('6', 1, 64)), original));

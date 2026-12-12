@@ -11,7 +11,7 @@ ncc('--help');
 if ~ispc()
   return;
 end
-__nelsonc_inno_engine__();
+nelson.compiler.internal.innoEngine();
 try
 directory = tempname();
 mkdir(directory);

@@ -27,7 +27,7 @@ classdef Map < handle
   methods
     function obj = Map(varargin)
       if nargin == 0
-        __containers_map__(obj);
+        nelson.lang.internal.containersMap(obj);
         return
       end
 
@@ -44,7 +44,7 @@ classdef Map < handle
           error('Nelson:tooManyInputs', 'Too many input arguments.');
         end
         obj.UniformValuesFlag = containers.Map.optionToLogical(varargin{2});
-        __containers_map__(obj);
+        nelson.lang.internal.containersMap(obj);
         if ~obj.UniformValuesFlag
           obj.ValueTypeValue = 'any';
         end
@@ -52,7 +52,7 @@ classdef Map < handle
       end
 
       if nargin == 4 && containers.Map.isOption(varargin{1}, 'KeyType') && containers.Map.isOption(varargin{3}, 'ValueType')
-        __containers_map__(obj, varargin{:});
+        nelson.lang.internal.containersMap(obj, varargin{:});
         return
       end
 
@@ -62,7 +62,7 @@ classdef Map < handle
 
       if nargin == 2
         try
-          __containers_map__(obj, varargin{1}, varargin{2});
+          nelson.lang.internal.containersMap(obj, varargin{1}, varargin{2});
           return
         catch
         end
@@ -83,7 +83,7 @@ classdef Map < handle
       if ~strcmp(obj.KeyTypeValue, 'char')
         % Numeric-keyed maps use the native O(1) storage. Inserting through
         % assignOne keeps construction linear (no per-key list rebuild).
-        __containers_map__(obj, '__initnative');
+        nelson.lang.internal.containersMap(obj, '__initnative');
         for k = 1:numel(keyCells)
           obj.assignOne(keyCells{k}, valueCells{k});
         end
@@ -143,7 +143,7 @@ classdef Map < handle
 
     function value = get.Count(obj)
       if obj.hasNativeStorage()
-        value = __containers_map__(obj, '__count');
+        value = nelson.lang.internal.containersMap(obj, '__count');
         return
       end
       value = numel(obj.KeyList);
@@ -215,12 +215,12 @@ classdef Map < handle
         if strcmp(obj.KeyTypeValue, 'char') && obj.hasNativeStorage()
           currentKey = containers.Map.normalizeCharKey(keyCells{k});
           if containers.Map.isCharKey(currentKey)
-            tf(k) = __containers_map__(obj, '__iskey', currentKey, []);
+            tf(k) = nelson.lang.internal.containersMap(obj, '__iskey', currentKey, []);
           end
         elseif ~strcmp(obj.KeyTypeValue, 'char') && obj.hasNativeStorage()
           try
             nativeKey = containers.Map.normalizeKeyForType(keyCells{k}, obj.KeyTypeValue);
-            tf(k) = __containers_map__(obj, '__iskey', nativeKey, []);
+            tf(k) = nelson.lang.internal.containersMap(obj, '__iskey', nativeKey, []);
           catch
             tf(k) = false;
           end
@@ -273,7 +273,7 @@ classdef Map < handle
         for k = 1:numel(keyCells)
           currentKey = containers.Map.normalizeCharKey(keyCells{k});
           if containers.Map.isCharKey(currentKey)
-            __containers_map__(obj, '__remove', currentKey, []);
+            nelson.lang.internal.containersMap(obj, '__remove', currentKey, []);
           end
         end
         return
@@ -281,7 +281,7 @@ classdef Map < handle
       if ~strcmp(obj.KeyTypeValue, 'char') && obj.hasNativeStorage()
         for k = 1:numel(keyCells)
           nativeKey = containers.Map.normalizeKeyForType(keyCells{k}, obj.KeyTypeValue);
-          __containers_map__(obj, '__remove', nativeKey, []);
+          nelson.lang.internal.containersMap(obj, '__remove', nativeKey, []);
         end
         return
       end
@@ -370,7 +370,7 @@ classdef Map < handle
   methods (Access = private)
     function k = rawKeyList(obj)
       if obj.hasNativeStorage()
-        k = __containers_map__(obj, '__keys');
+        k = nelson.lang.internal.containersMap(obj, '__keys');
       elseif isempty(obj.KeyList)
         k = cell(1, 0);
       else
@@ -380,7 +380,7 @@ classdef Map < handle
 
     function v = rawValueList(obj)
       if obj.hasNativeStorage()
-        v = __containers_map__(obj, '__values');
+        v = nelson.lang.internal.containersMap(obj, '__values');
       elseif isempty(obj.ValueList)
         v = cell(1, 0);
       else
@@ -423,7 +423,7 @@ classdef Map < handle
       end
       if obj.hasNativeStorage()
         nativeKey = containers.Map.normalizeKeyForType(key, obj.KeyTypeValue);
-        value = __containers_map__(obj, '__lookup', nativeKey, []);
+        value = nelson.lang.internal.containersMap(obj, '__lookup', nativeKey, []);
         return
       end
       idx = obj.findKeyIndex(key);
@@ -440,7 +440,7 @@ classdef Map < handle
           'Specified key type does not match the type expected for this container.');
       end
       if obj.hasNativeStorage()
-        value = __containers_map__(obj, '__lookup', key, []);
+        value = nelson.lang.internal.containersMap(obj, '__lookup', key, []);
         return
       end
       h = containers.Map.hashField(key);
@@ -464,14 +464,14 @@ classdef Map < handle
         end
         if obj.hasNativeStorage()
           value = containers.Map.normalizeValueForType(value, obj.ValueTypeValue);
-          __containers_map__(obj, '__set', key, value);
+          nelson.lang.internal.containersMap(obj, '__set', key, value);
           return
         end
       else
         key = containers.Map.normalizeKeyForType(key, obj.KeyTypeValue);
         if obj.hasNativeStorage()
           value = containers.Map.normalizeValueForType(value, obj.ValueTypeValue);
-          __containers_map__(obj, '__set', key, value);
+          nelson.lang.internal.containersMap(obj, '__set', key, value);
           return
         end
       end
@@ -513,7 +513,7 @@ classdef Map < handle
       key = containers.Map.normalizeKeyForType(key, obj.KeyTypeValue);
       if strcmp(obj.KeyTypeValue, 'char')
         if obj.hasNativeStorage()
-          idx = double(__containers_map__(obj, '__iskey', key, []));
+          idx = double(nelson.lang.internal.containersMap(obj, '__iskey', key, []));
           return
         end
         h = containers.Map.hashField(key);
@@ -569,8 +569,8 @@ classdef Map < handle
       if ~obj.hasNativeStorage()
         return
       end
-      obj.KeyList = __containers_map__(obj, '__keys');
-      obj.ValueList = __containers_map__(obj, '__values');
+      obj.KeyList = nelson.lang.internal.containersMap(obj, '__keys');
+      obj.ValueList = nelson.lang.internal.containersMap(obj, '__values');
       obj.rebuildIndex();
     end
 

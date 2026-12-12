@@ -17,7 +17,7 @@
 %=============================================================================
 fmiReady = false;
 try
-  fmiReady = __nflow_fmi_available__();
+  fmiReady = nelson.nflow.internal.fmiAvailable();
 catch
 end
 skip_testsuite(~fmiReady, 'nflow_fmi runtime not available');
@@ -55,7 +55,7 @@ d.connections = {struct('from', 'c', 'to', 'f', 'fromIndex', 0, 'toIndex', 0), .
   struct('from', 'f', 'to', 'tw', 'fromIndex', 0, 'toIndex', 0), ...
   struct('from', 'f', 'to', 'tn', 'fromIndex', 1, 'toIndex', 0)};
 d.sampleTime = 0.1; d.duration = 0.3; d.solver = 'discrete'; d.variables = struct();
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done');
 assert_isequal(r.signalTypes.f, {'string'; 'double'});
 y = evalin('base', 'nflow_fmu_str_y');
@@ -68,7 +68,7 @@ assert_isequal(n(:), 5 * ones(numel(n), 1));
 % A text output needs 'string' in outputDataTypes.
 d2 = d;
 d2.blocks{2}.params = struct('path', fmu);
-r = jsondecode(__nflow_simulate__(jsonencode(d2)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d2)));
 assert_isequal(r.status, 'error');
 assert_istrue(contains(r.reason, 'outputDataTypes'));
 evalin('base', 'clear(''nflow_fmu_str_y'', ''nflow_fmu_str_n'')');
@@ -76,7 +76,7 @@ evalin('base', 'clear(''nflow_fmu_str_y'', ''nflow_fmu_str_n'')');
 d3 = d;
 d3.blocks{1} = struct('id', 'c', 'type', 'Constant', 'inputs', 0, 'outputs', 1, ...
   'params', struct('Value', 1));
-r = jsondecode(__nflow_simulate__(jsonencode(d3)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d3)));
 assert_isequal(r.status, 'error');
 assert_istrue(contains(r.reason, 'string signal'));
 evalin('base', 'clear(''nflow_fmu_str_y'', ''nflow_fmu_str_n'')');

@@ -49,7 +49,7 @@ function varargout = filter(varargin)
   b = [b, zeros(1, filterOrder + 1 - length(b))];
   a = [a, zeros(1, filterOrder + 1 - length(a))];
   if nargout > 1
-    [y, zf] = builtin('__filter__', b, a, x, zi, dim);
+    [y, zf] = builtin('nelson.math.internal.filter', b, a, x, zi, dim);
     if singleOutput
       y = single(y);
       zf = single(zf);
@@ -57,7 +57,7 @@ function varargout = filter(varargin)
     varargout{1} = y;
     varargout{2} = zf;
   else
-    y = builtin('__filter__', b, a, x, zi, dim);
+    y = builtin('nelson.math.internal.filter', b, a, x, zi, dim);
     if singleOutput
       y = single(y);
     end

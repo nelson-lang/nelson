@@ -23,7 +23,7 @@ Nelson::ValidatorsGateway::validatestringBuiltin(int nLhs, const ArrayOfVector& 
     nargincheck(argIn, 2, 5);
     Evaluator* eval = (Evaluator*)NelsonConfiguration::getInstance()->getMainEvaluator();
     FunctionDef* fptr = nullptr;
-    if (!eval->getContext()->lookupFunction("__validatestring__", fptr)) {
+    if (!eval->getContext()->lookupFunction("nelson.lang.internal.validatestring", fptr)) {
         Error(L"Nelson:validators:helperNotFound", L"Validation helper not found.");
     }
     return fptr->evaluateFunction(eval, argIn, 1);

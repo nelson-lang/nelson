@@ -24,7 +24,8 @@ Nelson::SpreadsheetGateway::readtableBuiltin(Evaluator* eval, int nLhs, const Ar
     nargincheck(argIn, 1);
     std::wstring filename = argIn[0].asWideString();
     if (isJsonReadRequest(filename, argIn, 1)) {
-        ArrayOfVector result = callJsonTableFunction(eval, "__readtable_json__", argIn, 1);
+        ArrayOfVector result
+            = callJsonTableFunction(eval, "nelson.io.internal.readtableJson", argIn, 1);
         retval << normalizeImportedTimeTextColumns(result[0]);
         return retval;
     }

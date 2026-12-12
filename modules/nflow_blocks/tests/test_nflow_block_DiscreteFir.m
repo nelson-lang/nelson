@@ -13,7 +13,7 @@
 % (the previous inputs), C and Rust code generation and the compiled code
 % against the simulator when a toolchain is present.
 %=============================================================================
-[hasC, hasRust] = __nflow_codegen_support__('DiscreteFir');
+[hasC, hasRust] = nelson.nflow.internal.codegenSupport('DiscreteFir');
 assert_istrue(hasC);
 assert_istrue(hasRust);
 blk = @(id, type, nin, nout, params) struct('id', id, 'type', type, 'inputs', nin, 'outputs', nout, 'params', params);
@@ -72,7 +72,7 @@ if isdir([tempdir(), fstem])
 end
 addpath(modulepath('nflow_engine', 'tests'));
 for lang = {'C', 'rust'}
-  if __nflow_codegen_toolchain__(lang{1})
+  if nelson.nflow.internal.codegenToolchain(lang{1})
     nflow_codegen_check_numeric(d1, 'nb_dfir_num1', lang{1}, {'y1'}, {'nb_dfir_y1'}, 1e-9, 1e-9);
     nflow_codegen_check_numeric(d2, 'nb_dfir_num2', lang{1}, {'y1'}, {'nb_dfir_y1'}, 1e-9, 1e-9);
   end

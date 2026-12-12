@@ -83,19 +83,19 @@ function test_uitree_expand_collapse()
   tr.NodeCollapsedFcn = @(src, evt) setappdata(fig, 'collapsedNode', evt.Node.Text);
   [fruitsId, fruitsExpanded] = webNode(fig, 'Fruits');
   assert_isfalse(fruitsExpanded);
-  assert_istrue(__web_uicontrol_action__(tr, 1, fruitsId));
+  assert_istrue(nelson.graphics.internal.webUicontrolAction(tr, 1, fruitsId));
   drawnow();
   assert_isequal(getappdata(fig, 'expandedNode'), 'Fruits');
   assert_isequal(visibleRows(fig), 5);
   [~, fruitsExpanded] = webNode(fig, 'Fruits');
   assert_istrue(fruitsExpanded);
-  assert_istrue(__web_uicontrol_action__(tr, -1, fruitsId));
+  assert_istrue(nelson.graphics.internal.webUicontrolAction(tr, -1, fruitsId));
   drawnow();
   assert_isequal(getappdata(fig, 'collapsedNode'), 'Fruits');
   assert_isequal(visibleRows(fig), 4);
   % no change, no callback
   rmappdata(fig, 'collapsedNode');
-  assert_istrue(__web_uicontrol_action__(tr, -1, fruitsId));
+  assert_istrue(nelson.graphics.internal.webUicontrolAction(tr, -1, fruitsId));
   drawnow();
   assert_isfalse(isappdata(fig, 'collapsedNode'));
   %=============================================================================
@@ -136,7 +136,7 @@ end
 %=============================================================================
 function [id, expanded] = webNode(fig, text)
   % node handle (as sent by the frontend) and expanded flag from the display list
-  displayList = jsondecode(__web_display_list__(fig));
+  displayList = jsondecode(nelson.graphics.internal.webDisplayList(fig));
   controls = displayList.controls;
   if ~iscell(controls)
     controls = num2cell(controls);

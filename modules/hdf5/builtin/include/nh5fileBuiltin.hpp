@@ -13,13 +13,13 @@
 #include "Evaluator.hpp"
 //=============================================================================
 namespace Nelson::Hdf5Gateway {
-// value = __nh5file_read__(filename, name [, subscripts])
+// value = nelson.io.internal.h5fileRead(filename, name [, subscripts])
 ArrayOfVector
 nh5fileReadBuiltin(Evaluator* eval, int nLhs, const ArrayOfVector& argIn);
-// __nh5file_write__(filename, name, value [, subscripts])
+// nelson.io.internal.h5fileWrite(filename, name, value [, subscripts])
 ArrayOfVector
 nh5fileWriteBuiltin(Evaluator* eval, int nLhs, const ArrayOfVector& argIn);
-// sz = __nh5file_size__(filename, name)
+// sz = nelson.io.internal.h5fileSize(filename, name)
 ArrayOfVector
 nh5fileSizeBuiltin(int nLhs, const ArrayOfVector& argIn);
 } // namespace Nelson::Hdf5Gateway

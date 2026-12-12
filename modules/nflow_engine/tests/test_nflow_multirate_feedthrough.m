@@ -36,7 +36,7 @@ d.connections = {...
   struct('from', 'r', 'to', 'g', 'fromIndex', 0, 'toIndex', 0), ...
   struct('from', 'g', 'to', 'w', 'fromIndex', 0, 'toIndex', 0)};
 d.sampleTime = 0.1; d.duration = 1.0; d.solver = 'discrete'; d.variables = struct();
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done'); % no "no state to hold" error any more
 y = evalin('base', 'mr_ft'); y = y(:)';
 % ramp(0,0.3,0.6,0.9) = 0,0.3,0.6,0.9 ; gain 2 => 0,0.6,1.2,1.8 held over 3 steps.
@@ -53,7 +53,7 @@ evalin('base', 'clear(''mr_ft'')');
 d2 = d;
 d2.blocks{2} = struct('id', 'g', 'type', 'Gain', 'inputs', 1, 'outputs', 1, ...
   'params', struct('Gain', 2));
-r2 = jsondecode(__nflow_simulate__(jsonencode(d2)));
+r2 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d2)));
 assert_isequal(r2.status, 'done');
 y2 = evalin('base', 'mr_ft'); y2 = y2(:)';
 t = 0:0.1:1.0;
@@ -85,7 +85,7 @@ dL.connections = {...
   struct('from', 's', 'to', 'g', 'fromIndex', 0, 'toIndex', 0), ...
   struct('from', 's', 'to', 'w', 'fromIndex', 0, 'toIndex', 0)};
 dL.sampleTime = 0.1; dL.duration = 0.6; dL.solver = 'discrete'; dL.variables = struct();
-rL = jsondecode(__nflow_simulate__(jsonencode(dL)));
+rL = jsondecode(nelson.nflow.internal.simulate(jsonencode(dL)));
 assert_isequal(rL.status, 'done'); % loop with a frozen sub-rate edge still solves
 evalin('base', 'clear(''mr_loop'')');
 
@@ -113,7 +113,7 @@ d4.connections = {...
   struct('from', 'g', 'to', 'i', 'fromIndex', 0, 'toIndex', 0), ...
   struct('from', 'g', 'to', 'w', 'fromIndex', 0, 'toIndex', 0)};
 d4.sampleTime = 0.1; d4.duration = 1.0; d4.solver = 'ode4'; d4.variables = struct();
-r4 = jsondecode(__nflow_simulate__(jsonencode(d4)));
+r4 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d4)));
 assert_isequal(r4.status, 'done');
 y4 = evalin('base', 'mr_ft'); y4 = y4(:)';
 yexp4 = [0 0 0 0.6 0.6 0.6 1.2 1.2 1.2 1.8 1.8];
@@ -130,7 +130,7 @@ evalin('base', 'clear(''mr_ft'')');
 evalin('base', 'clear(''mr_ft'')');
 d5 = d4;
 d5.solver = 'variableNonstiff';
-r5 = jsondecode(__nflow_simulate__(jsonencode(d5)));
+r5 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d5)));
 assert_isequal(r5.status, 'done');
 y5 = evalin('base', 'mr_ft'); y5 = y5(:)';
 assert_isequal(numel(y5), numel(yexp4));

@@ -10,7 +10,7 @@
 function varargout = polaraxes(varargin)
   nargoutchk(0, 1);
   inputArguments = convertStringToCharArgs(varargin);
-  ax = __polaraxes__(inputArguments{:});
+  ax = nelson.graphics.internal.polaraxes(inputArguments{:});
   [fig, previousDrawLater] = polarBeginDrawLater(ax);
   try
     ax = polarInitializeAxes(ax);

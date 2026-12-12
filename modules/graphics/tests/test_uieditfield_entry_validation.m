@@ -21,52 +21,52 @@ function test_uieditfield_entry_validation()
   uf = uifigure('Visible', 'off');
   e = uieditfield(uf, 'numeric', 'Limits', [0 1], 'Value', 0.5, ...
     'ValueChangedFcn', @(src, evt) count_change());
-  __web_uicontrol_action__(e, 0, '0.25');
+  nelson.graphics.internal.webUicontrolAction(e, 0, '0.25');
   assert_isequal(e.Value, 0.25);
-  __web_uicontrol_action__(e, 0, '0');
+  nelson.graphics.internal.webUicontrolAction(e, 0, '0');
   assert_isequal(e.Value, 0);
-  __web_uicontrol_action__(e, 0, '2');
+  nelson.graphics.internal.webUicontrolAction(e, 0, '2');
   assert_isequal(e.Value, 0);
-  __web_uicontrol_action__(e, 0, 'abc');
+  nelson.graphics.internal.webUicontrolAction(e, 0, 'abc');
   assert_isequal(e.Value, 0);
-  __web_uicontrol_action__(e, 0, '');
+  nelson.graphics.internal.webUicontrolAction(e, 0, '');
   assert_isequal(e.Value, 0);
   e.LowerLimitInclusive = 'off';
   e.Value = 0.5;
-  __web_uicontrol_action__(e, 0, '0');
+  nelson.graphics.internal.webUicontrolAction(e, 0, '0');
   assert_isequal(e.Value, 0.5);
   e.UpperLimitInclusive = 'off';
-  __web_uicontrol_action__(e, 0, '1');
+  nelson.graphics.internal.webUicontrolAction(e, 0, '1');
   assert_isequal(e.Value, 0.5);
-  __web_uicontrol_action__(e, 0, '0.75');
+  nelson.graphics.internal.webUicontrolAction(e, 0, '0.75');
   assert_isequal(e.Value, 0.75);
   drain_callbacks();
   assert_isequal(CHANGES, 3);
   %---------------------------------------------------------------------------
   r = uieditfield(uf, 'numeric', 'RoundFractionalValues', 'on', 'Limits', [0 10]);
-  __web_uicontrol_action__(r, 0, '2.6');
+  nelson.graphics.internal.webUicontrolAction(r, 0, '2.6');
   assert_isequal(r.Value, 3);
-  __web_uicontrol_action__(r, 0, '10.4');
+  nelson.graphics.internal.webUicontrolAction(r, 0, '10.4');
   assert_isequal(r.Value, 10);
   %---------------------------------------------------------------------------
   a = uieditfield(uf, 'numeric', 'AllowEmpty', 'on', 'Value', 4);
-  __web_uicontrol_action__(a, 0, '  ');
+  nelson.graphics.internal.webUicontrolAction(a, 0, '  ');
   assert_isequal(a.Value, []);
-  __web_uicontrol_action__(a, 0, '7');
+  nelson.graphics.internal.webUicontrolAction(a, 0, '7');
   assert_isequal(a.Value, 7);
   %---------------------------------------------------------------------------
   sp = uispinner(uf, 'Limits', [1 5], 'Value', 2, 'RoundFractionalValues', 'on');
-  __web_uicontrol_action__(sp, 0, '3.4');
+  nelson.graphics.internal.webUicontrolAction(sp, 0, '3.4');
   assert_isequal(sp.Value, 3);
-  __web_uicontrol_action__(sp, 0, '9');
+  nelson.graphics.internal.webUicontrolAction(sp, 0, '9');
   assert_isequal(sp.Value, 3);
   %---------------------------------------------------------------------------
   t = uieditfield(uf, 'text', 'CharacterLimits', [2 4], 'Value', 'ab');
-  __web_uicontrol_action__(t, 0, 'abcd');
+  nelson.graphics.internal.webUicontrolAction(t, 0, 'abcd');
   assert_isequal(t.Value, 'abcd');
-  __web_uicontrol_action__(t, 0, 'abcde');
+  nelson.graphics.internal.webUicontrolAction(t, 0, 'abcde');
   assert_isequal(t.Value, 'abcd');
-  __web_uicontrol_action__(t, 0, 'a');
+  nelson.graphics.internal.webUicontrolAction(t, 0, 'a');
   assert_isequal(t.Value, 'abcd');
   delete(uf);
   clear global CHANGES

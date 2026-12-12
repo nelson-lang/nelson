@@ -26,8 +26,8 @@
 #include "gcdBuiltin.hpp"
 #include "isprimeBuiltin.hpp"
 #include "splineBuiltin.hpp"
-#include "__interp1__Builtin.hpp"
-#include "__interpn__Builtin.hpp"
+#include "interp1InternalBuiltin.hpp"
+#include "interpnBuiltin.hpp"
 #include "interp1Builtin.hpp"
 #include "interp2Builtin.hpp"
 #include "interp3Builtin.hpp"
@@ -56,10 +56,10 @@ static const nlsGateway gateway[] = {
     { "besselk", (ptrBuiltin)Nelson::SpecialFunctionsGateway::besselkBuiltin, 1, 3 },
     { "besselh", (ptrBuiltin)Nelson::SpecialFunctionsGateway::besselhBuiltin, 1, 4 },
     { "airy", (ptrBuiltin)Nelson::SpecialFunctionsGateway::airyBuiltin, 1, 3 },
-    { "__interp1__", (ptrBuiltin)Nelson::SpecialFunctionsGateway::__interp1__Builtin, 1, 5,
-        CPP_BUILTIN },
-    { "__interpn__", (ptrBuiltin)Nelson::SpecialFunctionsGateway::__interpn__Builtin, 1, -1,
-        CPP_BUILTIN },
+    { "nelson.math.internal.interp1",
+        (ptrBuiltin)Nelson::SpecialFunctionsGateway::interp1InternalBuiltin, 1, 5, CPP_BUILTIN },
+    { "nelson.math.internal.interpn", (ptrBuiltin)Nelson::SpecialFunctionsGateway::interpnBuiltin,
+        1, -1, CPP_BUILTIN },
     { "interp1", (ptrBuiltin)Nelson::SpecialFunctionsGateway::interp1Builtin, -1, -1,
         CPP_BUILTIN_WITH_EVALUATOR },
     { "interp2", (ptrBuiltin)Nelson::SpecialFunctionsGateway::interp2Builtin, 1, -1,

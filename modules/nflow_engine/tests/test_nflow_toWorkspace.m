@@ -71,6 +71,6 @@ function r = run_tw(saveFormat, decimation, maxPoints, dt, dur)
   d.connections = {struct('from', 'fw', 'to', 'g', 'fromIndex', 0, 'toIndex', 0), ...
     struct('from', 'g', 'to', 'tw', 'fromIndex', 0, 'toIndex', 0)};
   d.sampleTime = dt; d.duration = dur; d.variables = struct();
-  r = jsondecode(__nflow_simulate__(jsonencode(d)));
+  r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 end
 %=============================================================================

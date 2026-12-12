@@ -13,7 +13,7 @@
 n = 3000;
 f = figure('Visible', 'off');
 stem(1:n, rand(1, n), 'Marker', 'none');
-text = __web_display_list__(f, false);
+text = nelson.graphics.internal.webDisplayList(f, false);
 assert_isfalse(contains(text, 'data:image/png'));
 frame = jsondecode(text);
 stems = 0;
@@ -41,7 +41,7 @@ close(f);
 % A handful of strokes stays as it is.
 f = figure('Visible', 'off');
 stem(1:10, rand(1, 10), 'Marker', 'none');
-frame = jsondecode(__web_display_list__(f, false));
+frame = jsondecode(nelson.graphics.internal.webDisplayList(f, false));
 loose = 0;
 for k = 1:numel(frame.primitives)
   p = frame.primitives{k};

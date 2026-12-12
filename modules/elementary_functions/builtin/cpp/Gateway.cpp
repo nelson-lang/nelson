@@ -70,14 +70,14 @@
 #include "hypotBuiltin.hpp"
 #include "histcBuiltin.hpp"
 #include "permuteBuiltin.hpp"
-#include "__flip__Builtin.hpp"
+#include "flipBuiltin.hpp"
 #include "rot90Builtin.hpp"
 #include "ratBuiltin.hpp"
 #include "ratsBuiltin.hpp"
-#include "__rat__Builtin.hpp"
+#include "ratInternalBuiltin.hpp"
 #include "allfiniteBuiltin.hpp"
-#include "__is_elementwise_broadcastable__Builtin.hpp"
-#include "__filter__Builtin.hpp"
+#include "is_elementwise_broadcastableBuiltin.hpp"
+#include "filterBuiltin.hpp"
 //=============================================================================
 using namespace Nelson;
 //=============================================================================
@@ -161,13 +161,15 @@ static const nlsGateway gateway[] = {
     { "rat", (ptrBuiltin)Nelson::ElementaryFunctionsGateway::ratBuiltin, 2, 2 },
     { "rats", (ptrBuiltin)Nelson::ElementaryFunctionsGateway::ratsBuiltin, 1, 2 },
     { "rot90", (ptrBuiltin)Nelson::ElementaryFunctionsGateway::rot90Builtin, -1, -1, CPP_BUILTIN },
-    { "__flip__", (ptrBuiltin)Nelson::ElementaryFunctionsGateway::__flip__Builtin, 1, 2 },
-    { "__rat__", (ptrBuiltin)Nelson::ElementaryFunctionsGateway::__rat__Builtin, 2, 3 },
-    { "__filter__", (ptrBuiltin)Nelson::ElementaryFunctionsGateway::__filter__Builtin, 2, 5 },
+    { "nelson.math.internal.flip", (ptrBuiltin)Nelson::ElementaryFunctionsGateway::flipBuiltin, 1,
+        2 },
+    { "nelson.math.internal.rat",
+        (ptrBuiltin)Nelson::ElementaryFunctionsGateway::ratInternalBuiltin, 2, 3 },
+    { "nelson.math.internal.filter", (ptrBuiltin)Nelson::ElementaryFunctionsGateway::filterBuiltin,
+        2, 5 },
     { "allfinite", (ptrBuiltin)Nelson::ElementaryFunctionsGateway::allfiniteBuiltin, 1, 1 },
-    { "__is_elementwise_broadcastable__",
-        (ptrBuiltin)Nelson::ElementaryFunctionsGateway::__is_elementwise_broadcastable__Builtin, 1,
-        1 },
+    { "nelson.math.internal.isElementwiseBroadcastable",
+        (ptrBuiltin)Nelson::ElementaryFunctionsGateway::is_elementwise_broadcastableBuiltin, 1, 1 },
 };
 //=============================================================================
 NLS_GATEWAY_FUNC(gateway)

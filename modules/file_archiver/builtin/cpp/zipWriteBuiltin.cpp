@@ -18,7 +18,7 @@
 using namespace Nelson;
 using namespace Nelson::FileArchiverGateway;
 //=============================================================================
-// __zip_write__(id, name, bytes, compression, level, modified)
+// nelson.io.internal.zipWrite(id, name, bytes, compression, level, modified)
 ArrayOfVector
 Nelson::FileArchiverGateway::zipWriteBuiltin(int nLhs, const ArrayOfVector& argIn)
 {

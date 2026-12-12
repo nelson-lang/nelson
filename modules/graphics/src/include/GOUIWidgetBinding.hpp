@@ -95,9 +95,9 @@ setUIControlBindingFactory(UIControlBindingFactory factory);
 NLSGRAPHICS_IMPEXP UIControlBindingFactory
 getUIControlBindingFactory();
 //=============================================================================
-// Test hook (__uicontrol_key_event__): delivers a key ("space", "up", "down", "home", "end",
-// "tab" or "shift+tab") to the widget of a uicontrol and reports the uicontrol holding the
-// focus afterwards. Registered by the widget backend; absent on headless hosts.
+// Test hook (nelson.graphics.internal.uicontrolKeyEvent): delivers a key ("space", "up", "down",
+// "home", "end", "tab" or "shift+tab") to the widget of a uicontrol and reports the uicontrol
+// holding the focus afterwards. Registered by the widget backend; absent on headless hosts.
 using UIControlKeyInjector
     = bool (*)(GOUIControl* control, const std::wstring& key, GOUIControl** focused);
 NLSGRAPHICS_IMPEXP void

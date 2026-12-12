@@ -24,7 +24,7 @@ function varargout = isosurface(varargin)
     cdata = [];
     normals = zeros(0, 3);
   else
-    [faces, vertices, cdata, normals] = __isosurface__(x, y, z, V, isovalue, colors, noshare);
+    [faces, vertices, cdata, normals] = nelson.graphics.internal.isosurface(x, y, z, V, isovalue, colors, noshare);
   end
   if nargout == 0
     renderIsosurface(faces, vertices, cdata, normals, isovalue, x, y, z);

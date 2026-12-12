@@ -25,7 +25,7 @@ function [doc, diags] = ssp_load_document(ssdPath, diags, depth, stack)
     error('Nelson:nflow_ssp:cyclicReference', 'Cyclic reference to the system structure: %s', ssdPath);
   end
   stack{end + 1} = key;
-  tree = __nflow_ssp_xmlread__(ssdPath);
+  tree = nelson.nflow.internal.sspXmlread(ssdPath);
   if ~strcmp(ssp_local(tree), 'SystemStructureDescription') || ~strcmp(tree.ns, ssp_ns('ssd'))
     error('Nelson:nflow_ssp:notSystemStructure', ...
       'Not an SSP system structure description (expected ssd:SystemStructureDescription): %s', ssdPath);
@@ -54,7 +54,7 @@ function [sys, diags] = loadSystem(sys, baseDir, diags, depth, stack, where)
     if isempty(d.dictionary) && ~isempty(d.source)
       file = ssp_resolve_uri(baseDir, d.source);
       if isfile(file)
-        sys.signalDictionaries(k).dictionary = ssp_parse_ssb(__nflow_ssp_xmlread__(file));
+        sys.signalDictionaries(k).dictionary = ssp_parse_ssb(nelson.nflow.internal.sspXmlread(file));
       else
         diags = ssp_diag(diags, 'error', 'missingSource', ...
           sprintf('Signal dictionary not found: %s', d.source), where);
@@ -121,7 +121,7 @@ function [bindings, diags] = loadBindings(bindings, baseDir, componentFile, diag
     if isempty(b.values) && ~isempty(b.source)
       file = bindingFile(b.source, b.sourceBase, baseDir, componentFile);
       if isfile(file)
-        b.values = ssp_parse_ssv(__nflow_ssp_xmlread__(file));
+        b.values = ssp_parse_ssv(nelson.nflow.internal.sspXmlread(file));
       else
         diags = ssp_diag(diags, 'error', 'missingSource', ...
           sprintf('Parameter values not found: %s', b.source), where);
@@ -130,7 +130,7 @@ function [bindings, diags] = loadBindings(bindings, baseDir, componentFile, diag
     if isempty(b.mapping) && ~isempty(b.mappingSource)
       file = bindingFile(b.mappingSource, b.mappingSourceBase, baseDir, componentFile);
       if isfile(file)
-        b.mapping = ssp_parse_ssm(__nflow_ssp_xmlread__(file));
+        b.mapping = ssp_parse_ssm(nelson.nflow.internal.sspXmlread(file));
       else
         diags = ssp_diag(diags, 'error', 'missingSource', ...
           sprintf('Parameter mapping not found: %s', b.mappingSource), where);

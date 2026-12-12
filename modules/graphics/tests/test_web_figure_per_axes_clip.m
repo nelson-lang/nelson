@@ -19,7 +19,7 @@ for k = 1:numel(tops)
   set(ax, 'XLim', [0 1], 'YLim', [0 1]);
   line('Parent', ax, 'XData', [0 1], 'YData', [0.5 0.5], 'Color', [0 0 0]);
 end
-document = jsondecode(__web_display_list__(f));
+document = jsondecode(nelson.graphics.internal.webDisplayList(f));
 primitives = document.primitives;
 %=============================================================================
 % Walk the primitive stream, tracking the active clip rectangle, and record the

@@ -231,7 +231,7 @@
     <ClCompile Include="..\cpp\dlmwriteBuiltin.cpp" />
     <ClCompile Include="..\cpp\Gateway.cpp" />
     <ClCompile Include="..\cpp\JsonTableIOHelpers.cpp" />
-    <ClCompile Include="..\cpp\__write_json_table__Builtin.cpp" />
+    <ClCompile Include="..\cpp\write_json_tableBuiltin.cpp" />
     <ClCompile Include="..\cpp\SpreadsheetTableIOHelpers.cpp" />
     <ClCompile Include="..\cpp\dllMain.cpp" />
     <ClCompile Include="..\cpp\readcellBuiltin.cpp" />
@@ -248,7 +248,7 @@
     <ClInclude Include="..\include\dlmreadBuiltin.hpp" />
     <ClInclude Include="..\include\dlmwriteBuiltin.hpp" />
     <ClInclude Include="..\include\JsonTableIOHelpers.hpp" />
-    <ClInclude Include="..\include\__write_json_table__Builtin.hpp" />
+    <ClInclude Include="..\include\write_json_tableBuiltin.hpp" />
     <ClInclude Include="..\include\nlsSpreadsheet_builtin_exports.h" />
     <ClInclude Include="..\include\SpreadsheetTableIOHelpers.hpp" />
     <ClInclude Include="..\include\readcellBuiltin.hpp" />

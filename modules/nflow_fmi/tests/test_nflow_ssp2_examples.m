@@ -13,7 +13,7 @@
 % with its ReferenceFmus.ssv parameter set, SignalConditioning.ssd) are valid,
 % import into NFlow and simulate with the expected results.
 %=============================================================================
-skip_testsuite(~__nflow_fmi_available__(), 'nflow_fmi runtime not available');
+skip_testsuite(~nelson.nflow.internal.fmiAvailable(), 'nflow_fmi runtime not available');
 examples = [modulepath('nflow_fmi', 'root'), '/examples'];
 %=============================================================================
 % ReferenceFmus.ssd: three FMI 3.0 components parameterized by an .ssv file.

@@ -15,7 +15,7 @@
 %=============================================================================
 skip_testsuite(~strcmp(getnelsonmode(), 'GUI'), _('examples catalog tests require GUI mode.'));
 %=============================================================================
-catalog = jsondecode(__webview__('examplesCatalog'));
+catalog = jsondecode(nelson.gui.internal.webview('examplesCatalog'));
 groups = catalog.groups;
 if isstruct(groups)
   groups = num2cell(groups);

@@ -32,22 +32,22 @@
     <ClInclude Include="..\include\nlsTests_manager_builtin_exports.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__nelson_unittest_parsetags__Builtin.hpp">
+    <ClInclude Include="..\include\nelson_unittest_parsetagsBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__nelson_unittest_run_processes__Builtin.hpp">
+    <ClInclude Include="..\include\nelson_unittest_run_processesBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__nelson_unittest_cleanup_processes__Builtin.hpp">
+    <ClInclude Include="..\include\nelson_unittest_cleanup_processesBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\include\ProcessSupervisorBuiltinHelpers.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__nelson_unittest_worker_emit__Builtin.hpp">
+    <ClInclude Include="..\include\nelson_unittest_worker_emitBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__nelson_unittest_worker_receive__Builtin.hpp">
+    <ClInclude Include="..\include\nelson_unittest_worker_receiveBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
@@ -55,28 +55,28 @@
     <ClCompile Include="..\cpp\Gateway.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__nelson_unittest_parsetags__Builtin.cpp">
+    <ClCompile Include="..\cpp\nelson_unittest_parsetagsBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__nelson_unittest_run_processes__Builtin.cpp">
+    <ClCompile Include="..\cpp\nelson_unittest_run_processesBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__nelson_unittest_cleanup_processes__Builtin.cpp">
+    <ClCompile Include="..\cpp\nelson_unittest_cleanup_processesBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__nelson_unittest_process_supervisor_start__Builtin.cpp">
+    <ClCompile Include="..\cpp\nelson_unittest_process_supervisor_startBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__nelson_unittest_process_supervisor_poll__Builtin.cpp">
+    <ClCompile Include="..\cpp\nelson_unittest_process_supervisor_pollBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__nelson_unittest_process_supervisor_stop__Builtin.cpp">
+    <ClCompile Include="..\cpp\nelson_unittest_process_supervisor_stopBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__nelson_unittest_worker_emit__Builtin.cpp">
+    <ClCompile Include="..\cpp\nelson_unittest_worker_emitBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__nelson_unittest_worker_receive__Builtin.cpp">
+    <ClCompile Include="..\cpp\nelson_unittest_worker_receiveBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\cpp\ProcessSupervisorBuiltinHelpers.cpp">

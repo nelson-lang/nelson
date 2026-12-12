@@ -82,7 +82,7 @@ function varargout = xmldoclinkchecker(varargin)
         end
     end
 
-    [state, errors_detected, warnings_detected] = __xmldoclinkchecker__(index_dirs, files_to_check);
+    [state, errors_detected, warnings_detected] = nelson.help.internal.xmldocLinkChecker(index_dirs, files_to_check);
 
     if nargout == 0
         if ~state

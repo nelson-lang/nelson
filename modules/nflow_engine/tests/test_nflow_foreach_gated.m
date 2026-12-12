@@ -90,7 +90,7 @@ end
 %=============================================================================
 % Ungated: channel 2 accumulates 2 per step, unchanged by any of this.
 dU = fe_doc('nffe_u', false);
-rU = jsondecode(__nflow_simulate__(jsonencode(dU)));
+rU = jsondecode(nelson.nflow.internal.simulate(jsonencode(dU)));
 assert_isequal(rU.status, 'done');
 yU = evalin('base', 'nffe_u'); yU = yU(:)';
 assert_istrue(max(abs(yU(1:6) - [2 4 6 8 10 12])) < 1e-9);
@@ -99,16 +99,16 @@ evalin('base', 'clear(''nffe_u'')');
 % Gated by a pulse of period 0.4 s at a step of 0.1: two steps on, two off.
 % The accumulation stops while the gate is shut instead of running through it.
 dG = fe_doc('nffe_g', true);
-rG = jsondecode(__nflow_simulate__(jsonencode(dG)));
+rG = jsondecode(nelson.nflow.internal.simulate(jsonencode(dG)));
 assert_isequal(rG.status, 'done');
 yG = evalin('base', 'nffe_g'); yG = yG(:)';
 assert_istrue(max(abs(yG(1:6) - [2 4 4 4 6 8])) < 1e-9);
 evalin('base', 'clear(''nffe_g'')');
 %=============================================================================
-if __nflow_codegen_toolchain__('C')
+if nelson.nflow.internal.codegenToolchain('C')
   nflow_codegen_check_numeric(dU, 'nffe_un', 'C', {'y'}, {'nffe_u'}, 5e-6, 1e-9);
   nflow_codegen_check_numeric(dG, 'nffe_gn', 'C', {'y'}, {'nffe_g'}, 5e-6, 1e-9);
-  if __nflow_codegen_toolchain__('rust')
+  if nelson.nflow.internal.codegenToolchain('rust')
     nflow_codegen_check_numeric(dG, 'nffe_gn', 'rust', {'y'}, {'nffe_g'}, 5e-6, 1e-9);
   end
 end
@@ -151,7 +151,7 @@ dI.connections = {...
 dI.sampleTime = 0.1;
 dI.duration = 0.5;
 dI.variables = struct();
-rI = jsondecode(__nflow_simulate__(jsonencode(dI)));
+rI = jsondecode(nelson.nflow.internal.simulate(jsonencode(dI)));
 assert_isequal(rI.status, 'done');
 yI = evalin('base', 'nffe_i'); yI = yI(:)';
 assert_istrue(max(abs(yI(1:3) - [3 6 9])) < 1e-9); % three iterations per step

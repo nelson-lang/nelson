@@ -9,6 +9,6 @@
 %=============================================================================
 function d = gpuDevice(varargin)
   narginchk(0, 1);
-  d = parallel.gpu.GPUDevice(__gpuDeviceInfo__(varargin{:}));
+  d = parallel.gpu.GPUDevice(nelson.gpu.internal.deviceInfo(varargin{:}));
 end
 %=============================================================================

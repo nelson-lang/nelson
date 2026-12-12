@@ -21,7 +21,7 @@ function applyTypedAxes(parent, kinds)
     if kinds(k).isDate
       applyDatetimeAxis(ax, kinds(k).axisName, kinds(k).durationFormat, kinds(k).dateFormat);
     else
-      __axis_categorical__(ax, kinds(k).axisName, kinds(k).categories);
+      nelson.graphics.internal.axisCategorical(ax, kinds(k).axisName, kinds(k).categories);
     end
   end
 end

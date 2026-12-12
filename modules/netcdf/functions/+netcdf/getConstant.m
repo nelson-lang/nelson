@@ -8,7 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function varargout = getConstant(varargin)
-  [varargout{1:nargout}] = __netcdf__('netcdf.getConstant', varargin{:});
+  [varargout{1:nargout}] = nelson.io.internal.netcdf('netcdf.getConstant', varargin{:});
 end
 %=============================================================================
 

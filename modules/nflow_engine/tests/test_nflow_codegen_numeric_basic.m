@@ -14,7 +14,7 @@
 % executed through the local toolchain (cmake / cargo): the fused-Euler path,
 % for BOTH targets.
 %=============================================================================
-skip_testsuite(~__nflow_codegen_toolchain__('C'), 'C toolchain (cmake) not available');
+skip_testsuite(~nelson.nflow.internal.codegenToolchain('C'), 'C toolchain (cmake) not available');
 %=============================================================================
 % Model A -- fused Euler: x' = 1 through an integrator, y(t) = t.
 d = struct();
@@ -33,7 +33,7 @@ d.sampleTime = 0.1;
 d.duration = 1.0;
 d.variables = struct();
 nflow_codegen_check_numeric(d, 'nfcg_euler', 'C', {'y'}, {'nfcg_y'}, 5e-6, 1e-9);
-if __nflow_codegen_toolchain__('rust')
+if nelson.nflow.internal.codegenToolchain('rust')
   nflow_codegen_check_numeric(d, 'nfcg_euler', 'rust', {'y'}, {'nfcg_y'}, 5e-6, 1e-9);
 end
 %=============================================================================

@@ -12,7 +12,7 @@
 %=============================================================================
 % derivative parity: generated Rust matches the top-level runtime behavior.
 [dd, ~] = nflow_scoping_derivative_diagrams();
-if __nflow_codegen_toolchain__('rust')
+if nelson.nflow.internal.codegenToolchain('rust')
   nflow_codegen_check_numeric(dd, 'nfsd_num_rust', 'rust', {'yd'}, {'nfsd_y'}, 5e-6, 1e-9);
 end
 %=============================================================================

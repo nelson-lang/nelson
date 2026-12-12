@@ -124,9 +124,9 @@ ax = axes(f);
 h = plot(ax, [0 1], [0.333 0.333]);
 ax.XLim = [0 1];
 ax.YLim = [0 1];
-before = __web_display_list__(f);
+before = nelson.graphics.internal.webDisplayList(f);
 h.AlignVertexCenters = 'on';
-after = __web_display_list__(f);
+after = nelson.graphics.internal.webDisplayList(f);
 assert_isfalse(isequal(before, after));
 close(f);
 %=============================================================================

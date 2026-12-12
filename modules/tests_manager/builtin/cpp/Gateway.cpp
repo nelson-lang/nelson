@@ -9,13 +9,13 @@
 //=============================================================================
 #include "NelsonGateway.hpp"
 #if !defined(NELSON_TESTS_MANAGER_INLINE_ONLY)
-#include "__nelson_unittest_cleanup_processes__Builtin.hpp"
-#include "__nelson_unittest_run_processes__Builtin.hpp"
-#include "__nelson_unittest_worker_emit__Builtin.hpp"
-#include "__nelson_unittest_worker_receive__Builtin.hpp"
+#include "nelson_unittest_cleanup_processesBuiltin.hpp"
+#include "nelson_unittest_run_processesBuiltin.hpp"
+#include "nelson_unittest_worker_emitBuiltin.hpp"
+#include "nelson_unittest_worker_receiveBuiltin.hpp"
 #include "TestProcessSupervisor.hpp"
 #endif
-#include "__nelson_unittest_parsetags__Builtin.hpp"
+#include "nelson_unittest_parsetagsBuiltin.hpp"
 //=============================================================================
 using namespace Nelson;
 //=============================================================================
@@ -23,29 +23,27 @@ const std::wstring gatewayName = L"tests_manager";
 //=============================================================================
 static const nlsGateway gateway[] = {
 #if !defined(NELSON_TESTS_MANAGER_INLINE_ONLY)
-    { "__nelson_unittest_cleanup_processes__",
-        (ptrBuiltin)Nelson::TestsManagerGateway::__nelson_unittest_cleanup_processes__Builtin, 1,
-        1 },
+    { "nelson.unittest.internal.cleanupProcesses",
+        (ptrBuiltin)Nelson::TestsManagerGateway::nelson_unittest_cleanup_processesBuiltin, 1, 1 },
 #endif
-    { "__nelson_unittest_parsetags__",
-        (ptrBuiltin)Nelson::TestsManagerGateway::__nelson_unittest_parsetags__Builtin, -1, -1 },
+    { "nelson.unittest.internal.parsetags",
+        (ptrBuiltin)Nelson::TestsManagerGateway::nelson_unittest_parsetagsBuiltin, -1, -1 },
 #if !defined(NELSON_TESTS_MANAGER_INLINE_ONLY)
-    { "__nelson_unittest_run_processes__",
-        (ptrBuiltin)Nelson::TestsManagerGateway::__nelson_unittest_run_processes__Builtin, 1, 2 },
-    { "__nelson_unittest_process_supervisor_start__",
-        (ptrBuiltin)
-            Nelson::TestsManagerGateway::__nelson_unittest_process_supervisor_start__Builtin,
-        1, 2 },
-    { "__nelson_unittest_process_supervisor_poll__",
-        (ptrBuiltin)Nelson::TestsManagerGateway::__nelson_unittest_process_supervisor_poll__Builtin,
-        1, 2 },
-    { "__nelson_unittest_process_supervisor_stop__",
-        (ptrBuiltin)Nelson::TestsManagerGateway::__nelson_unittest_process_supervisor_stop__Builtin,
-        1, 1 },
-    { "__nelson_unittest_worker_receive__",
-        (ptrBuiltin)Nelson::TestsManagerGateway::__nelson_unittest_worker_receive__Builtin, 1, 0 },
-    { "__nelson_unittest_worker_emit__",
-        (ptrBuiltin)Nelson::TestsManagerGateway::__nelson_unittest_worker_emit__Builtin, 1, 1 },
+    { "nelson.unittest.internal.runProcesses",
+        (ptrBuiltin)Nelson::TestsManagerGateway::nelson_unittest_run_processesBuiltin, 1, 2 },
+    { "nelson.unittest.internal.processSupervisorStart",
+        (ptrBuiltin)Nelson::TestsManagerGateway::nelson_unittest_process_supervisor_startBuiltin, 1,
+        2 },
+    { "nelson.unittest.internal.processSupervisorPoll",
+        (ptrBuiltin)Nelson::TestsManagerGateway::nelson_unittest_process_supervisor_pollBuiltin, 1,
+        2 },
+    { "nelson.unittest.internal.processSupervisorStop",
+        (ptrBuiltin)Nelson::TestsManagerGateway::nelson_unittest_process_supervisor_stopBuiltin, 1,
+        1 },
+    { "nelson.unittest.internal.workerReceive",
+        (ptrBuiltin)Nelson::TestsManagerGateway::nelson_unittest_worker_receiveBuiltin, 1, 0 },
+    { "nelson.unittest.internal.workerEmit",
+        (ptrBuiltin)Nelson::TestsManagerGateway::nelson_unittest_worker_emitBuiltin, 1, 1 },
 #endif
 };
 //=============================================================================

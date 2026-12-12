@@ -9,6 +9,6 @@
 %=============================================================================
 function tf = isavailable()
   % True when this build can compress and decompress gzip data.
-  tf = strlength(__stream_version__('gzip')) > 0;
+  tf = strlength(nelson.io.internal.streamVersion('gzip')) > 0;
 end
 %=============================================================================

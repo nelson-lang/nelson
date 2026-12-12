@@ -24,11 +24,11 @@ function [q, errbnd] = integral_contour(fun, points, reltol, abstol, arrayValued
     a = points(k);
     b = points(k + 1);
     if imag(a) == 0 && imag(b) == 0
-      [part, err] = integral_gk(fun, real(a), real(b), reltol, abstol, arrayValued, maxIntervals);
+      [part, err] = nelson.math.internal.integralGk(fun, real(a), real(b), reltol, abstol, arrayValued, maxIntervals);
     else
       dz = b - a;
       pathFun = @(t) fun(a + dz .* t) .* dz;
-      [part, err] = integral_gk(pathFun, 0, 1, reltol, abstol, arrayValued, maxIntervals);
+      [part, err] = nelson.math.internal.integralGk(pathFun, 0, 1, reltol, abstol, arrayValued, maxIntervals);
     end
     q = q + part;
     errbnd = errbnd + err;

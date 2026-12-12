@@ -10,7 +10,7 @@
 % <--ENGLISH IMPOSED-->
 % <--WEIGHT 64-->
 %=============================================================================
-skip_testsuite(~__nflow_codegen_toolchain__('C'), 'C toolchain (cmake) not available');
+skip_testsuite(~nelson.nflow.internal.codegenToolchain('C'), 'C toolchain (cmake) not available');
 %=============================================================================
 % Model B -- packed-state RK4 (ode4): first-order lag x' = 1 - x, y = x.
 d2 = struct();
@@ -39,7 +39,7 @@ nflow_codegen_check_numeric(d2, stem, 'C', {'y'}, {'nfcg_lag'}, 5e-6, 1e-9);
 % fallback): its source carries the shared rhs.
 src = fileread([tempdir(), stem, '/model.c']);
 assert_istrue(~isempty(strfind(src, 'nflow_rhs')));
-if __nflow_codegen_toolchain__('rust')
+if nelson.nflow.internal.codegenToolchain('rust')
   nflow_codegen_check_numeric(d2, stem, 'rust', {'y'}, {'nfcg_lag'}, 5e-6, 1e-9);
 end
 if isdir([tempdir(), stem])

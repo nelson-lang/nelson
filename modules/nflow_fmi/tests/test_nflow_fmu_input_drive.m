@@ -15,7 +15,7 @@
 % constant: the compiled FMU integrates the input (y = u*t exactly, the
 % forward-Euler update is exact for a constant input).
 %=============================================================================
-skip_testsuite(~__nflow_fmi_available__(), 'nflow_fmi runtime not available');
+skip_testsuite(~nelson.nflow.internal.fmiAvailable(), 'nflow_fmi runtime not available');
 %=============================================================================
 % u -> integrator -> y, u held at 3.0: y(t) = 3 t at every sample.
 d = struct();

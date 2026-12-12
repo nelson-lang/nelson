@@ -22,7 +22,7 @@ d.dt = 0.001;
 %=============================================================================
 % 1) Default cadence: progress work stays bounded by the simulation steps.
 d.profileProgress = true;
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert(strcmp(r.status, 'done'));
 s = r.progressStats;
 assert(s.steps > 0);
@@ -37,7 +37,7 @@ d2 = d;
 d2.duration = 0.25;
 d2.realTime = true;
 d2.progressPeriodMs = 50;
-r2 = jsondecode(__nflow_simulate__(jsonencode(d2)));
+r2 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d2)));
 assert(strcmp(r2.status, 'done'));
 s2 = r2.progressStats;
 assert(s2.publishesSent >= 1);
@@ -49,7 +49,7 @@ assert(s2.partialBytes < 3 * s2.finalBytes);
 d3 = d2;
 d3 = rmfield(d3, 'profileProgress');
 d3 = rmfield(d3, 'progressPeriodMs');
-rref = jsondecode(__nflow_simulate__(jsonencode(d3)));
+rref = jsondecode(nelson.nflow.internal.simulate(jsonencode(d3)));
 assert(strcmp(rref.status, 'done'));
 assert(isequal(rref.scopes(1).times, r2.scopes(1).times));
 assert(isequal(rref.scopes(1).series, r2.scopes(1).series));

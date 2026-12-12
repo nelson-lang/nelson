@@ -31,8 +31,8 @@ ssNested = ['{"id":"blk","type":"StateSpace","inputs":1,"outputs":1,', ...
 ssFlat = ['{"id":"blk","type":"StateSpace","inputs":1,"outputs":1,', ...
   '"params":{"A":[0,1,-1,-0.4],"B":[0,1],"C":[1,0],"D":0}}'];
 %=============================================================================
-rNested = jsondecode(__nflow_simulate__(mk(ssNested)));
-rFlat = jsondecode(__nflow_simulate__(mk(ssFlat)));
+rNested = jsondecode(nelson.nflow.internal.simulate(mk(ssNested)));
+rFlat = jsondecode(nelson.nflow.internal.simulate(mk(ssFlat)));
 vNested = rNested.scopes(1).series(:);
 vFlat = rFlat.scopes(1).series(:);
 n = min(numel(vNested), numel(vFlat));
@@ -49,7 +49,7 @@ assert_isapprox(vNested(end), 1.0, 1e-2);
 % the companion realisation above has exactly this transfer function.
 tfBlk = ['{"id":"blk","type":"TransferFcn","inputs":1,"outputs":1,', ...
   '"params":{"Numerator":[1],"Denominator":[1,0.4,1]}}'];
-rTf = jsondecode(__nflow_simulate__(mk(tfBlk)));
+rTf = jsondecode(nelson.nflow.internal.simulate(mk(tfBlk)));
 vTf = rTf.scopes(1).series(:);
 m = min(n, numel(vTf));
 assert_istrue(max(abs(vNested(1:m) - vTf(1:m))) < 1e-6);
@@ -68,8 +68,8 @@ dssScalar = ['{"id":"blk","type":"DiscreteStateSpace","inputs":1,"outputs":1,', 
   '"params":{"A":0.5,"B":1,"C":1,"D":0,"Ts":0.1}}'];
 dssBracket = ['{"id":"blk","type":"DiscreteStateSpace","inputs":1,"outputs":1,', ...
   '"params":{"A":[0.5],"B":[1],"C":[1],"D":[0],"Ts":0.1}}'];
-vScalar = jsondecode(__nflow_simulate__(mkd(dssScalar))).scopes(1).series(:);
-vBracket = jsondecode(__nflow_simulate__(mkd(dssBracket))).scopes(1).series(:);
+vScalar = jsondecode(nelson.nflow.internal.simulate(mkd(dssScalar))).scopes(1).series(:);
+vBracket = jsondecode(nelson.nflow.internal.simulate(mkd(dssBracket))).scopes(1).series(:);
 nd = min(numel(vScalar), numel(vBracket));
 assert_istrue(nd > 10);
 assert_istrue(max(abs(vScalar(1:nd) - vBracket(1:nd))) < 1e-12);

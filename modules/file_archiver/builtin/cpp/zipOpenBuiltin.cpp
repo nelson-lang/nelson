@@ -18,7 +18,8 @@
 using namespace Nelson;
 using namespace Nelson::FileArchiverGateway;
 //=============================================================================
-// id = __zip_open__(source, mode[, password[, encryption]]): file name, uint8 bytes ('r') or
+// id = nelson.io.internal.zipOpen(source, mode[, password[, encryption]]): file name, uint8 bytes
+// ('r') or
 // [] for a new in-memory archive; the password decrypts entries when they are read and, in
 // write modes, encrypts the new files with encryption ('aes256' by default).
 ArrayOfVector

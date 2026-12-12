@@ -22,7 +22,7 @@ function Z = pagemtimes(varargin)
     Y = varargin{3};
     ty = varargin{4};
   else
-    Z = __gpuArray_host__('pagemtimes', varargin{:});
+    Z = nelson.gpu.internal.host('pagemtimes', varargin{:});
     return;
   end
   if isDeviceFloat(X) && isDeviceFloat(Y) && validOption(tx) && validOption(ty) ...
@@ -35,24 +35,24 @@ function Z = pagemtimes(varargin)
       [X, Y, ok] = expandPages(X, Y);
       if ok
         if isreal(X) && isreal(Y)
-          Z = __gpuArray_pagemtimes__(X, Y);
+          Z = nelson.gpu.internal.pagemtimes(X, Y);
         elseif isreal(X)
-          Z = complex(__gpuArray_pagemtimes__(X, real(Y)), __gpuArray_pagemtimes__(X, imag(Y)));
+          Z = complex(nelson.gpu.internal.pagemtimes(X, real(Y)), nelson.gpu.internal.pagemtimes(X, imag(Y)));
         elseif isreal(Y)
-          Z = complex(__gpuArray_pagemtimes__(real(X), Y), __gpuArray_pagemtimes__(imag(X), Y));
+          Z = complex(nelson.gpu.internal.pagemtimes(real(X), Y), nelson.gpu.internal.pagemtimes(imag(X), Y));
         else
           xr = real(X);
           xi = imag(X);
           yr = real(Y);
           yi = imag(Y);
-          Z = complex(__gpuArray_pagemtimes__(xr, yr) - __gpuArray_pagemtimes__(xi, yi), ...
-            __gpuArray_pagemtimes__(xr, yi) + __gpuArray_pagemtimes__(xi, yr));
+          Z = complex(nelson.gpu.internal.pagemtimes(xr, yr) - nelson.gpu.internal.pagemtimes(xi, yi), ...
+            nelson.gpu.internal.pagemtimes(xr, yi) + nelson.gpu.internal.pagemtimes(xi, yr));
         end
         return;
       end
     end
   end
-  Z = __gpuArray_host__('pagemtimes', varargin{:});
+  Z = nelson.gpu.internal.host('pagemtimes', varargin{:});
 end
 %=============================================================================
 function tf = isDeviceFloat(X)

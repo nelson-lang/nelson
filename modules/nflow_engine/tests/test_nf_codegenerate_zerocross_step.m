@@ -32,7 +32,7 @@ dstp.sampleTime = 0.1;
 dstp.duration = 2.0;
 dstp.solver = 'ode4';
 dstp.variables = struct();
-rs = jsondecode(__nflow_simulate__(jsonencode(dstp)));
+rs = jsondecode(nelson.nflow.internal.simulate(jsonencode(dstp)));
 assert_isequal(rs.status, 'done');
 ys = evalin('base', 'nfzs_y');
 % ~2 - 0.37 up to the RK4 stage residual at the crossing step; the exact
@@ -40,9 +40,9 @@ ys = evalin('base', 'nfzs_y');
 % verifies the exact generated behavior.
 assert_istrue(abs(ys(end) - (2.0 - 0.37)) < 0.02);
 evalin('base', 'clear(''nfzs_y'')');
-if __nflow_codegen_toolchain__('C')
+if nelson.nflow.internal.codegenToolchain('C')
   nflow_codegen_check_numeric(dstp, 'nfzs_num', 'C', {'y'}, {'nfzs_y'}, 5e-6, 1e-9);
-  if __nflow_codegen_toolchain__('rust')
+  if nelson.nflow.internal.codegenToolchain('rust')
     nflow_codegen_check_numeric(dstp, 'nfzs_num', 'rust', {'y'}, {'nfzs_y'}, 5e-6, 1e-9);
   end
 end

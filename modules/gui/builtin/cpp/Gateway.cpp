@@ -49,9 +49,11 @@ const std::wstring gatewayName = L"gui";
 //=============================================================================
 static const nlsGateway gateway[] = {
     { "demo", (ptrBuiltin)Nelson::WebviewGateway::examplesBuiltin, 0, 0 },
-    { "__webview__", (ptrBuiltin)Nelson::WebviewGateway::webviewBuiltin, 2, -1 },
-    { "__webview_render_html__", (ptrBuiltin)Nelson::WebviewGateway::render_htmlBuiltin, 1, 1 },
-    { "__uihtml_spike__", (ptrBuiltin)Nelson::WebviewGateway::uihtml_spikeBuiltin, 2, -1 },
+    { "nelson.gui.internal.webview", (ptrBuiltin)Nelson::WebviewGateway::webviewBuiltin, 2, -1 },
+    { "nelson.gui.internal.webviewRenderHtml",
+        (ptrBuiltin)Nelson::WebviewGateway::render_htmlBuiltin, 1, 1 },
+    { "nelson.gui.internal.uihtmlSpike", (ptrBuiltin)Nelson::WebviewGateway::uihtml_spikeBuiltin, 2,
+        -1 },
     { "questdlg", (ptrBuiltin)Nelson::WebviewGateway::questdlgBuiltin, 1, 6 },
     { "inputdlg", (ptrBuiltin)Nelson::WebviewGateway::inputdlgBuiltin, 1, 5 },
     { "listdlg", (ptrBuiltin)Nelson::WebviewGateway::listdlgBuiltin, 2, -1 },
@@ -70,7 +72,7 @@ static const nlsGateway gateway[] = {
     { "commandhistory", (ptrBuiltin)Nelson::WebviewGateway::historybrowserBuiltin, 0, 2 },
     { "filebrowser", (ptrBuiltin)Nelson::WebviewGateway::filebrowserBuiltin, 0, 2 },
     { "openvar", (ptrBuiltin)Nelson::WebviewGateway::openvarBuiltin, 0, 1 },
-    { "__terminal__", (ptrBuiltin)Nelson::WebviewGateway::terminalBuiltin, 1, 4 },
+    { "nelson.gui.internal.terminal", (ptrBuiltin)Nelson::WebviewGateway::terminalBuiltin, 1, 4 },
     { "inserthtml", (ptrBuiltin)Nelson::WebviewGateway::inserthtmlBuiltin, 0, 1,
         CPP_BUILTIN_WITH_EVALUATOR },
 };

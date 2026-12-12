@@ -37,7 +37,7 @@ d.connections = {...
   struct('from', 'r', 'to', 'g', 'fromIndex', 0, 'toIndex', 0), ...
   struct('from', 'g', 'to', 'w', 'fromIndex', 0, 'toIndex', 0)};
 d.sampleTime = 0.1; d.duration = 1.0; d.solver = 'discrete'; d.variables = struct();
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done');
 y = evalin('base', 'mr_ni'); y = y(:)';
 yexp = [0 0 0 0 0, 0.5 0.5 0.5 0.5 0.5, 1.0 1.0 1.0 1.0 1.0, ...
@@ -68,7 +68,7 @@ d2.connections = {...
   struct('from', 'g1', 'to', 'g2', 'fromIndex', 0, 'toIndex', 0), ...
   struct('from', 'g2', 'to', 'w', 'fromIndex', 0, 'toIndex', 0)};
 d2.sampleTime = 0.1; d2.duration = 1.0; d2.solver = 'discrete'; d2.variables = struct();
-r2 = jsondecode(__nflow_simulate__(jsonencode(d2)));
+r2 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d2)));
 assert_isequal(r2.status, 'done');
 y2 = evalin('base', 'mr_ni2'); y2 = y2(:)';
 assert_isequal(numel(y2), 21); % base refined to 0.05
@@ -82,7 +82,7 @@ evalin('base', 'clear(''mr_ni3'')');
 d3 = d;
 d3.blocks{2}.params.SampleTime = 0.2;
 d3.blocks{3}.params.VariableName = 'mr_ni3';
-r3 = jsondecode(__nflow_simulate__(jsonencode(d3)));
+r3 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d3)));
 assert_isequal(r3.status, 'done');
 y3 = evalin('base', 'mr_ni3'); y3 = y3(:)';
 assert_isequal(numel(y3), 11); % base unchanged at 0.1

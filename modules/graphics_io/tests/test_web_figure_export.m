@@ -12,11 +12,11 @@
 f = figure('Visible', 'off', 'Position', [20 30 320 240]);
 plot3([0 1 2], [0 1 0], [0 1 2]);
 drawnow();
-fh = __web_graphics_handle__(f, 'number');
+fh = nelson.graphics.internal.webGraphicsHandle(f, 'number');
 original = f.Position;
-frame = jsondecode(__web_display_list__(f));
+frame = jsondecode(nelson.graphics.internal.webDisplayList(f));
 for format = {'png', 'svg', 'pdf'}
-  result = jsondecode(__web_figure_action__(fh, ...
+  result = jsondecode(nelson.graphics.internal.webFigureAction(fh, ...
     jsonencode(struct('action', 'export', 'format', format{1}, 'scale', 2))));
   asserts.istrue(numel(result.bytes) > 20);
   if strcmp(format{1}, 'png')
@@ -30,7 +30,7 @@ for format = {'png', 'svg', 'pdf'}
     asserts.istrue(contains(char(result.bytes(:)'), '<svg'));
   end
   asserts.isequal(f.Position, original);
-  restored = jsondecode(__web_display_list__(f));
+  restored = jsondecode(nelson.graphics.internal.webDisplayList(f));
   asserts.isequal([restored.width restored.height], [frame.width frame.height]);
 end
 close(f);

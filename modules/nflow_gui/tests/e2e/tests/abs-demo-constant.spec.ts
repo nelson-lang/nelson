@@ -15,7 +15,7 @@
 // Note: in the hostless e2e harness the simulation RPC is answered by the in-page
 // shim (webui-mock), so this scenario asserts editor correctness and a clean run
 // start, NOT the numeric scope trace. The numeric output (the scope sees a
-// constant 1) is proven engine-side by __nflow_simulate__.
+// constant 1) is proven engine-side by nelson.nflow.internal.simulate.
 //=============================================================================
 import { test, expect } from '../fixtures/webui-mock.js';
 import { AppPage } from '../pages/AppPage.js';

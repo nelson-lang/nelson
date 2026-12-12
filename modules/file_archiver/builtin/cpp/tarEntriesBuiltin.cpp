@@ -19,7 +19,7 @@
 using namespace Nelson;
 using namespace Nelson::FileArchiverGateway;
 //=============================================================================
-// s = __tar_entries__(id): struct of column vectors describing every entry.
+// s = nelson.io.internal.tarEntries(id): struct of column vectors describing every entry.
 ArrayOfVector
 Nelson::FileArchiverGateway::tarEntriesBuiltin(int nLhs, const ArrayOfVector& argIn)
 {

@@ -70,7 +70,7 @@ function varargout = renamevars(varargin)
   if length(unique(renamedFields)) ~= length(renamedFields)
     error('Nelson:table:duplicateVariableNames', _('%s names must be nonempty and distinct.'), 'Variable');
   end
-  st.data = __tableStructFromCell__(vals, renamedFields);
+  st.data = nelson.table.internal.structFromCell(vals, renamedFields);
 
   % Update VariableNames in Properties (vectorized for the same reason).
   oldVarNames = st.Properties.VariableNames;

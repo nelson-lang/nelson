@@ -68,7 +68,7 @@ d.connections = {...
   struct('from', 'subOff', 'to', 'twOff', 'fromIndex', 0, 'toIndex', 0)};
 d.sampleTime = 0.1; d.duration = 1.0; d.variables = struct();
 
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 asserts.isequal(r.status, 'done');
 vOn = evalin('base', 'et_on');
 vOff = evalin('base', 'et_off');

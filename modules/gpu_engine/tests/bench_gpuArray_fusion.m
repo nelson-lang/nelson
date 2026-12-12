@@ -16,7 +16,7 @@
 skip_testsuite(~canUseGPU(), 'No compatible GPU device found.');
 %=============================================================================
 d = gpuDevice();
-before = __gpuDebug__('fusion', false);
+before = nelson.gpu.internal.debug('fusion', false);
 runs = 5;
 fprintf('%-34s %12s %12s %10s\n', 'case', 'one by one', 'fused', 'speedup');
 %=============================================================================
@@ -26,7 +26,7 @@ for n = [1024, 2048, 4096]
   B = gpuArray(rand(n, n, 'single'));
   times = [inf, inf];
   for fusion = [false, true]
-    __gpuDebug__('fusion', fusion);
+    nelson.gpu.internal.debug('fusion', fusion);
     R = sqrt(A .^ 2 + B .^ 2) .* exp(-A) + sin(B); wait(d);
     for r = 1:runs
       tic; R = sqrt(A .^ 2 + B .^ 2) .* exp(-A) + sin(B); wait(d);
@@ -43,7 +43,7 @@ A = gpuArray(rand(256, 256, 'single'));
 count = 200;
 times = [inf, inf];
 for fusion = [false, true]
-  __gpuDebug__('fusion', fusion);
+  nelson.gpu.internal.debug('fusion', fusion);
   R = A; for k = 1:count, R = R * 0.999 + 0.001; end; wait(d);
   for r = 1:runs
     tic;
@@ -64,7 +64,7 @@ A = gpuArray(single(linspace(0.1, 0.9, 64)));
 count = 300;
 times = [inf, inf];
 for fusion = [false, true]
-  __gpuDebug__('fusion', fusion);
+  nelson.gpu.internal.debug('fusion', fusion);
   w = gather(sqrt(A) .* A + 1);
   for r = 1:runs
     tic;
@@ -84,7 +84,7 @@ for n = [1e6, 1e7]
   B = gpuArray(rand(n, 1, 'single'));
   times = [inf, inf];
   for fusion = [false, true]
-    __gpuDebug__('fusion', fusion);
+    nelson.gpu.internal.debug('fusion', fusion);
     s = gather(sum((A > 0.25) & (B < 0.75) & (A + B > 0.5)));
     for r = 1:runs
       tic; s = gather(sum((A > 0.25) & (B < 0.75) & (A + B > 0.5)));
@@ -96,5 +96,5 @@ for n = [1e6, 1e7]
   clear A B
 end
 %=============================================================================
-__gpuDebug__('fusion', before);
+nelson.gpu.internal.debug('fusion', before);
 %=============================================================================

@@ -56,7 +56,7 @@ function renderedHtml = renderMarkdownHtml(html)
 
   template = buildRendererTemplate(html);
   try
-    renderedHtml = __webview_render_html__(template);
+    renderedHtml = nelson.gui.internal.webviewRenderHtml(template);
   catch
     renderedHtml = html;
   end

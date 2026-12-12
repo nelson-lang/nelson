@@ -16,7 +16,7 @@ surf(X, Y, sin(X) .* cos(Y));
 xlabel('x axis');
 zlabel('z axis');
 view(-37.5, 30);
-frame = jsondecode(__web_display_list__(f, false));
+frame = jsondecode(nelson.graphics.internal.webDisplayList(f, false));
 assert_istrue(isfield(frame, 'axesCameras'));
 camera = frame.axesCameras(end);
 assert_istrue(camera.handle > 0);
@@ -66,7 +66,7 @@ assert_isequal(find(seen), [1 2 3 4 5 6 7 9 10]);
 %=============================================================================
 % A manual camera is reported as such.
 set(gca, 'CameraViewAngle', 9, 'Projection', 'perspective');
-frame = jsondecode(__web_display_list__(f, false));
+frame = jsondecode(nelson.graphics.internal.webDisplayList(f, false));
 camera = frame.axesCameras(end);
 assert_isfalse(camera.cameraViewAngleAuto);
 assert_isequal(camera.cameraViewAngle, 9);
@@ -76,7 +76,7 @@ close(f);
 % A 2-D axes reports its camera too, seen from above.
 f = figure('Visible', 'off');
 plot(1:10);
-frame = jsondecode(__web_display_list__(f, false));
+frame = jsondecode(nelson.graphics.internal.webDisplayList(f, false));
 camera = frame.axesCameras(end);
 assert_isequal(camera.view', [0, 90]);
 close(f);

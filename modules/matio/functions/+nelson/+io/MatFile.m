@@ -19,22 +19,22 @@ classdef (Sealed) MatFile < nelson.io.internal.PartialFile
   methods (Access = protected)
     function value = readVariable(obj, name, subscripts)
       if iscell(subscripts)
-        value = __matfile_read__(obj.Properties.Source, name, subscripts);
+        value = nelson.io.internal.matfileRead(obj.Properties.Source, name, subscripts);
       else
-        value = __matfile_read__(obj.Properties.Source, name);
+        value = nelson.io.internal.matfileRead(obj.Properties.Source, name);
       end
     end
 
     function writeVariable(obj, name, value, subscripts)
       if iscell(subscripts)
-        __matfile_write__(obj.Properties.Source, name, value, subscripts);
+        nelson.io.internal.matfileWrite(obj.Properties.Source, name, value, subscripts);
       else
-        __matfile_write__(obj.Properties.Source, name, value);
+        nelson.io.internal.matfileWrite(obj.Properties.Source, name, value);
       end
     end
 
     function dims = variableSize(obj, name)
-      dims = __matfile_size__(obj.Properties.Source, name);
+      dims = nelson.io.internal.matfileSize(obj.Properties.Source, name);
     end
 
     function varargout = fileWho(obj, varargin)

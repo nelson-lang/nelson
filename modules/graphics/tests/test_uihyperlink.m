@@ -29,17 +29,17 @@ assert_isfalse(any(strcmp(properties(hl), 'Units')));
 %=============================================================================
 hl.URL = 'https://example.com';
 hl.Text = 'Example';
-c = controlOfStyle(jsondecode(__web_display_list__(uf)), 'hyperlink');
+c = controlOfStyle(jsondecode(nelson.graphics.internal.webDisplayList(uf)), 'hyperlink');
 assert_isequal(c.text, 'Example');
 assert_isequal(c.data.url, 'https://example.com');
 assert_isequal(c.foreground, 'rgb(17,113,190)');
 %=============================================================================
 % a click runs HyperlinkClickedFcn and turns the link to VisitedColor
 hl.HyperlinkClickedFcn = @(src, event) set(src, 'UserData', event.EventName);
-__web_uicontrol_action__(hl, 0, '');
+nelson.graphics.internal.webUicontrolAction(hl, 0, '');
 drawnow();
 assert_isequal(hl.UserData, 'HyperlinkClicked');
-c = controlOfStyle(jsondecode(__web_display_list__(uf)), 'hyperlink');
+c = controlOfStyle(jsondecode(nelson.graphics.internal.webDisplayList(uf)), 'hyperlink');
 assert_isequal(c.foreground, 'rgb(133,22,209)');
 delete(uf);
 %=============================================================================

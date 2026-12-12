@@ -10,7 +10,7 @@
 % <--ENGLISH IMPOSED-->
 % <--WEIGHT 64-->
 %=============================================================================
-skip_testsuite(~__nflow_codegen_toolchain__('rust'), 'Rust toolchain (cargo) not available');
+skip_testsuite(~nelson.nflow.internal.codegenToolchain('rust'), 'Rust toolchain (cargo) not available');
 %=============================================================================
 % Family 5 -- multirate: a unit delay and a difference both ticking at
 % 0.2 s over a 0.1 s base step (integer multiple, the accepted shape).

@@ -11,7 +11,7 @@
 %
 % Stamp each block help page with a code-generation indicator in its
 % "Extended Capabilities" section, derived from the authoritative registry via
-% __nflow_codegen_support__(type). Blocks whose type the C and/or Rust generator
+% nelson.nflow.internal.codegenSupport(type). Blocks whose type the C and/or Rust generator
 % can lower get a line saying so; blocks with no code-generation support get no
 % line (and any previously stamped line is removed). Idempotent -- safe to re-run
 % whenever block codegen support changes.
@@ -70,7 +70,7 @@ function nChanged = generateCodegenHelp(helpRoot)
           continue;
         end
         type = tok{1};
-        [cOk, rustOk] = __nflow_codegen_support__(type);
+        [cOk, rustOk] = nelson.nflow.internal.codegenSupport(type);
         support = '';
         if cOk && rustOk
           support = sBoth;

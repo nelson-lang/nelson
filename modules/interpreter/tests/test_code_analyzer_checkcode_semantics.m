@@ -28,7 +28,7 @@ lineNumbers = [issues.line];
 messages = {issues.message};
 asserts.istrue(any(strcmp(ids, 'NLS0031') & lineNumbers == 6 ...
   & contains(messages, '''Value''')));
-diagnostics = __code_analyzer__(classdefDuplicateProperty, false, '', false, true, false, false);
+diagnostics = nelson.lang.internal.codeAnalyzer(classdefDuplicateProperty, false, '', false, true, false, false);
 ids = {diagnostics.CheckID};
 duplicatePropertyIndex = find(strcmp(ids, 'NLS0031'), 1);
 asserts.istrue(~isempty(duplicatePropertyIndex));

@@ -11,6 +11,6 @@
 function out = base64decode(str)
   narginchk(1, 1);
   nargoutchk(0, 1);
-  out = __base64decode__(str);
+  out = nelson.text.internal.base64Decode(str);
 end
 %=============================================================================

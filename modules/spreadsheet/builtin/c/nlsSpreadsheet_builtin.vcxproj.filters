@@ -29,7 +29,7 @@
     </ResourceCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="..\cpp\__write_json_table__Builtin.cpp">
+    <ClCompile Include="..\cpp\write_json_tableBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\cpp\JsonTableIOHelpers.cpp">
@@ -79,7 +79,7 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="..\include\__write_json_table__Builtin.hpp">
+    <ClInclude Include="..\include\write_json_tableBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\include\JsonTableIOHelpers.hpp">

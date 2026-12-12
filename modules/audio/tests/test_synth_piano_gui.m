@@ -61,11 +61,11 @@ end
 %=============================================================================
 function [low, high] = calibrateKeyAxes(fig, keyAxes)
   % two presses outside the keys, below and above them, play nothing
-  __figure_mouse_event__(fig, 'press', [100 5]);
+  nelson.graphics.internal.figureMouseEvent(fig, 'press', [100 5]);
   low = keyAxes.CurrentPoint(1, 1:2);
-  __figure_mouse_event__(fig, 'press', [1000 240]);
+  nelson.graphics.internal.figureMouseEvent(fig, 'press', [1000 240]);
   high = keyAxes.CurrentPoint(1, 1:2);
-  __figure_mouse_event__(fig, 'release', [1000 240]);
+  nelson.graphics.internal.figureMouseEvent(fig, 'release', [1000 240]);
   % those three callbacks leave no trace: drain them
   for k = 1:10
     drawnow();
@@ -165,41 +165,41 @@ toPixels = @(u)[100, 5] + (u - low) .* ([1000, 240] - [100, 5]) ./ (high - low);
 % white keys C4 to G4 (the 8th to 12th white keys from C3), low on the keys
 whiteCenters = ((7:11) + 0.5) * 50;
 notes = [60 62 64 65 67];
-__figure_mouse_event__(fig, 'press', toPixels([whiteCenters(1), 30]));
+nelson.graphics.internal.figureMouseEvent(fig, 'press', toPixels([whiteCenters(1), 30]));
 settleUntil(@() ~ isempty(fig.WindowButtonMotionFcn), 10);
 for k = 2:numel(whiteCenters)
-  __figure_mouse_event__(fig, 'motion', toPixels([whiteCenters(k), 30]));
+  nelson.graphics.internal.figureMouseEvent(fig, 'motion', toPixels([whiteCenters(k), 30]));
   settleUntil(@() fig.UserData.mouseKey == notes(k) - fig.UserData.lowMidi + 1, 10);
 end
-__figure_mouse_event__(fig, 'release', toPixels([whiteCenters(end), 30]));
+nelson.graphics.internal.figureMouseEvent(fig, 'release', toPixels([whiteCenters(end), 30]));
 settleUntil(@() isempty(fig.WindowButtonMotionFcn), 10);
 app = fig.UserData;
 assert_isequal(app.noteLabel.Text, 'G4');
 assert_isequal(app.take(:, 3)', notes);
 assert_isequal(app.mouseKey, 0);
 % a black key sits on top of its white neighbours
-__figure_mouse_event__(fig, 'press', toPixels([8 * 50, 150]));
-__figure_mouse_event__(fig, 'release', toPixels([8 * 50, 150]));
+nelson.graphics.internal.figureMouseEvent(fig, 'press', toPixels([8 * 50, 150]));
+nelson.graphics.internal.figureMouseEvent(fig, 'release', toPixels([8 * 50, 150]));
 settleUntil(@() size(fig.UserData.take, 1) == 6 && isempty(fig.WindowButtonMotionFcn), 10);
 app = fig.UserData;
 assert_isequal(app.noteLabel.Text, 'C#4');
 assert_isequal(app.take(end, 3), 61);
 % A drag faster than the synthesis jumps over keys between two motion
 % events: the keys crossed on the way play all the same, in order.
-__figure_mouse_event__(fig, 'press', toPixels([whiteCenters(1), 30]));
+nelson.graphics.internal.figureMouseEvent(fig, 'press', toPixels([whiteCenters(1), 30]));
 settleUntil(@() ~ isempty(fig.WindowButtonMotionFcn), 10);
-__figure_mouse_event__(fig, 'motion', toPixels([whiteCenters(end), 30]));
+nelson.graphics.internal.figureMouseEvent(fig, 'motion', toPixels([whiteCenters(end), 30]));
 settleUntil(@() fig.UserData.mouseKey == notes(end) - fig.UserData.lowMidi + 1, 10);
-__figure_mouse_event__(fig, 'release', toPixels([whiteCenters(end), 30]));
+nelson.graphics.internal.figureMouseEvent(fig, 'release', toPixels([whiteCenters(end), 30]));
 settleUntil(@() isempty(fig.WindowButtonMotionFcn), 10);
 app = fig.UserData;
 assert_isequal(app.take(end - 4:end, 3)', notes);
 % at the height of the black keys, they are crossed too
-__figure_mouse_event__(fig, 'press', toPixels([whiteCenters(1), 150]));
+nelson.graphics.internal.figureMouseEvent(fig, 'press', toPixels([whiteCenters(1), 150]));
 settleUntil(@() ~ isempty(fig.WindowButtonMotionFcn), 10);
-__figure_mouse_event__(fig, 'motion', toPixels([whiteCenters(3), 150]));
+nelson.graphics.internal.figureMouseEvent(fig, 'motion', toPixels([whiteCenters(3), 150]));
 settleUntil(@() fig.UserData.mouseKey == 64 - fig.UserData.lowMidi + 1, 10);
-__figure_mouse_event__(fig, 'release', toPixels([whiteCenters(3), 150]));
+nelson.graphics.internal.figureMouseEvent(fig, 'release', toPixels([whiteCenters(3), 150]));
 settleUntil(@() isempty(fig.WindowButtonMotionFcn), 10);
 app = fig.UserData;
 assert_isequal(app.take(end - 4:end, 3)', [60 61 62 63 64]);

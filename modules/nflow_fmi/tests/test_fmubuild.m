@@ -15,7 +15,7 @@
 % Dahlquist FMU without any binary is built again from sources/ and runs like
 % the original.
 %=============================================================================
-skip_testsuite(~__nflow_fmi_available__(), 'nflow_fmi runtime not available');
+skip_testsuite(~nelson.nflow.internal.fmiAvailable(), 'nflow_fmi runtime not available');
 work = [tempname(), '_fmubuild'];
 mkdir(work);
 src = [modulepath('nflow_fmi', 'root'), '/examples/Dahlquist.fmu'];

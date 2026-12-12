@@ -21,7 +21,7 @@ import { loadPrefs } from './prefs';
 //=============================================================================
 export interface PackageManagerHost {
   transport: RpcTransport;
-  /** Delivers __nmm_gui_notify__ events (progress, changed, failed, deeplink). */
+  /** Delivers nelson.modules.internal.notify events (progress, changed, failed, deeplink). */
   subscribe: (listener: (channel: string, payload: string) => void) => () => void;
   /** The pending nmm_gui(action, name[, version]) request, consumed once. */
   deepLink?: () => Json;

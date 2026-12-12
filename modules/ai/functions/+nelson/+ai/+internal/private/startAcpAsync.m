@@ -30,7 +30,7 @@ function startAcpAsync(prompt, useTimer, surfaceId)
   % self-correction in acpAsyncStep is per user turn, not per session).
   client.hostActionRetries = 0;
   nelson.ai.internal.aiAgentEmit('reset', struct(), surfaceId);
-  __ai_interrupt_pending__(surfaceId);  % clear a stale Stop for this surface
+  nelson.ai.internal.interruptPending(surfaceId);  % clear a stale Stop for this surface
   client = nelson.ai.acp.internal.send(client, char(prompt));
   acpAsyncState('set', surfaceId, client);
   if useTimer

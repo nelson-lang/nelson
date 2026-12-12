@@ -13,7 +13,7 @@ close all
 %=============================================================================
 f = figure('Visible', 'off');
 ax = axes('Parent', f);
-l = __line__('Parent', ax, 'XData', 1:3, 'YData', 4:6, 'Color', [1 0 0], 'LineWidth', 3);
+l = nelson.graphics.internal.line('Parent', ax, 'XData', 1:3, 'YData', 4:6, 'Color', [1 0 0], 'LineWidth', 3);
 c = copyobj(l, ax);
 asserts.istrue(isgraphics(c, 'line'));
 asserts.isfalse(c == l);

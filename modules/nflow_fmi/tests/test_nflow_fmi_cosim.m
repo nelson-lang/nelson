@@ -12,29 +12,29 @@
 %=============================================================================
 % Wiring / error-path checks (always run, no network or FMU needed).
 %=============================================================================
-assert_istrue(__nflow_fmi_available__());
+assert_istrue(nelson.nflow.internal.fmiAvailable());
 %=============================================================================
 % A non-FMU directory must fail cleanly (structured error, no crash).
 try
-  __nflow_fmi_cosim__(tempname(), 1.0);
+  nelson.nflow.internal.fmiCosim(tempname(), 1.0);
   error('NELSON:expectedError', 'expected a failure');
 catch e
   assert_istrue(contains(e.message, 'failed to load FMU'));
 end
 %=============================================================================
 % tStop must be a positive scalar.
-assert_checkerror('__nflow_fmi_cosim__(tempdir(), -1.0)', ...
+assert_checkerror('nelson.nflow.internal.fmiCosim(tempdir(), -1.0)', ...
   _('tStop must be a positive scalar.'));
-assert_checkerror('__nflow_fmi_cosim__(tempdir(), -1.0)', ...
+assert_checkerror('nelson.nflow.internal.fmiCosim(tempdir(), -1.0)', ...
   _('tStop must be a positive scalar.'), 'Nelson:nflow_fmi:badInputs:tStop');
-assert_checkerror('__nflow_fmi_modelexchange__(tempdir(), -1.0)', ...
+assert_checkerror('nelson.nflow.internal.fmiModelexchange(tempdir(), -1.0)', ...
   _('tStop must be a positive scalar.'), 'Nelson:nflow_fmi:badInputs:tStop');
 %=============================================================================
 % Optional relative tolerance (arg 6, A3.2 site 3) is accepted: a 6-arg call to
 % a non-FMU directory fails at FMU load, not with a "wrong number of arguments"
 % error -- proving the tolerance argument widened the signature.
 try
-  __nflow_fmi_cosim__(tempname(), 1.0, 0.01, {}, [], 1e-4);
+  nelson.nflow.internal.fmiCosim(tempname(), 1.0, 0.01, {}, [], 1e-4);
   error('NELSON:expectedError', 'expected a failure');
 catch e
   assert_istrue(contains(e.message, 'failed to load FMU'));
@@ -62,7 +62,7 @@ if isdir(staging)
 end
 mkdir(staging);
 unzip(fmu, staging);
-r = __nflow_fmi_cosim__(staging, 4.0, 0.01);
+r = nelson.nflow.internal.fmiCosim(staging, 4.0, 0.01);
 %=============================================================================
 % Structure shape.
 assert_istrue(isstruct(r));

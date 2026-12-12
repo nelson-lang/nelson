@@ -68,12 +68,12 @@ delete(f);
 function r = barRects(f)
   % x, y, width and height in pixels of the bars of a figure
   r = zeros(0, 4);
-  dl = jsondecode(__web_display_list__(f));
+  dl = jsondecode(nelson.graphics.internal.webDisplayList(f));
   prims = dl.primitives;
   for k = 1:numel(prims)
     if iscell(prims), p = prims{k}; else, p = prims(k); end
     if strcmp(p.kind, 'rects')
-      v = double(typecast(uint8(__base64decode__(p.data)), 'single'));
+      v = double(typecast(uint8(nelson.text.internal.base64Decode(p.data)), 'single'));
       r = [r; reshape(v, 4, [])'];
     end
   end

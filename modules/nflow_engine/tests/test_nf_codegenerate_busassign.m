@@ -16,7 +16,7 @@
 % through. Bus {a, pos (width 2), count}; assign pos <- [30 40] and
 % count <- 99; a passes through.
 %=============================================================================
-[hasC, hasRust] = __nflow_codegen_support__('BusAssignment');
+[hasC, hasRust] = nelson.nflow.internal.codegenSupport('BusAssignment');
 assert_istrue(hasC);
 assert_istrue(hasRust);
 %=============================================================================
@@ -75,7 +75,7 @@ d.sampleTime = 0.1;
 d.duration = 0.5;
 d.variables = struct();
 %=============================================================================
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done');
 va = evalin('base', 'nfba_a');
 v0 = evalin('base', 'nfba_p0');
@@ -110,10 +110,10 @@ if isdir([tempdir(), fstem])
 end
 %=============================================================================
 % Compiled numeric equivalence vs the simulator (both targets).
-if __nflow_codegen_toolchain__('C')
+if nelson.nflow.internal.codegenToolchain('C')
   nflow_codegen_check_numeric(d, 'nfba_num', 'C', ...
     {'ya', 'y0', 'y1', 'yc'}, {'nfba_a', 'nfba_p0', 'nfba_p1', 'nfba_c'}, 0, 0);
-  if __nflow_codegen_toolchain__('rust')
+  if nelson.nflow.internal.codegenToolchain('rust')
     nflow_codegen_check_numeric(d, 'nfba_num', 'rust', ...
       {'ya', 'y0', 'y1', 'yc'}, {'nfba_a', 'nfba_p0', 'nfba_p1', 'nfba_c'}, 0, 0);
   end

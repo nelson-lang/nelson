@@ -10,7 +10,7 @@
 % <--WEIGHT 4-->
 % <--ENGLISH IMPOSED-->
 %=============================================================================
-skip_testsuite(~__nflow_fmi_available__(), 'nflow_fmi runtime not available');
+skip_testsuite(~nelson.nflow.internal.fmiAvailable(), 'nflow_fmi runtime not available');
 %=============================================================================
 osc = struct();
 osc.solver = 'ode45';
@@ -48,7 +48,7 @@ d3.blocks = {...
 d3.connections = {struct('from', 'f1', 'to', 'tw', 'fromIndex', 0, 'toIndex', 0)};
 d3.sampleTime = 0.05; d3.duration = 3.0; d3.variables = struct();
 
-r = jsondecode(__nflow_simulate__(jsonencode(d3)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d3)));
 assert_isequal(r.status, 'done');
 yo = evalin('base', 'rt_yosc'); yo = yo(:);
 evalin('base', 'clear(''rt_yosc'')');

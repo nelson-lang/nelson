@@ -9,6 +9,6 @@
 %=============================================================================
 function tf = isundefined(A)
   narginchk(1, 1);
-  tf = __categorical_codes_isundefined__(A.codes);
+  tf = nelson.categorical.internal.codesIsundefined(A.codes);
 end
 %=============================================================================

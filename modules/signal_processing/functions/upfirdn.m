@@ -62,7 +62,7 @@ function y = upfirdn(varargin)
   q = double(q);
   dim = double(dim);
   if dim == 1 || dim == 2
-    y = builtin('__upfirdn__', x, h, p, q, dim);
+    y = builtin('nelson.math.internal.upfirdn', x, h, p, q, dim);
     return;
   end
   xu = upsampleWithoutTrailingZeros(x, p, dim);

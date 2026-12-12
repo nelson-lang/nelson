@@ -40,7 +40,7 @@ function [cmd, command_filename, outputfile, redirect_err] = buildFileRunCommand
     content = [content; ['filewrite(', nelsonStringLiteral(outputfile), ...
       ', [payload_json, char(10)]);']];
   end
-  content = [content; '__nelson_unittest_worker_emit__(payload_json);'];
+  content = [content; 'nelson.unittest.internal.workerEmit(payload_json);'];
   if test_case.options.mpi_mode
     content = [content; 'exit();'];
   else

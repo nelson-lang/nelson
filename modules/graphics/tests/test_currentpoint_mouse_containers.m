@@ -20,16 +20,16 @@ f = figure('Position', [100 100 400 300]);
 p = uipanel(f, 'Units', 'pixels', 'Position', [21 21 360 260], 'BorderType', 'none');
 ax = pixel_axes(p, [30 30 300 200]);
 drawnow();
-__figure_mouse_event__(f, 'press', [200 150]);
+nelson.graphics.internal.figureMouseEvent(f, 'press', [200 150]);
 assert_isapprox(f.CurrentPoint, [200 150], 1e-9);
 assert_isapprox(ax.CurrentPoint(1, 1:2), CENTER, 1e-9);
-__figure_mouse_event__(f, 'press', [50 50]);
+nelson.graphics.internal.figureMouseEvent(f, 'press', [50 50]);
 assert_isapprox(ax.CurrentPoint(1, 1:2), CENTER - [5 50], 1e-9);
 % nested panel
 p2 = uipanel(p, 'Units', 'pixels', 'Position', [11 11 340 240], 'BorderType', 'none');
 ax2 = pixel_axes(p2, [20 20 300 200]);
 drawnow();
-__figure_mouse_event__(f, 'press', [200 150]);
+nelson.graphics.internal.figureMouseEvent(f, 'press', [200 150]);
 assert_isapprox(ax2.CurrentPoint(1, 1:2), CENTER, 1e-9);
 close(f);
 %=============================================================================
@@ -42,7 +42,7 @@ tg = uitabgroup(f, 'Units', 'pixels', 'Position', [1 1 400 300]);
 t = uitab(tg, 'Title', 'A');
 ax = pixel_axes(t, [50 50 300 150]);
 drawnow();
-__figure_mouse_event__(f, 'press', [202 127]);
+nelson.graphics.internal.figureMouseEvent(f, 'press', [202 127]);
 assert_isapprox(ax.CurrentPoint(1, 1:2), [5 - 0.5 * 10 / 300, 50 - 0.5 * 100 / 150], 1e-9);
 close(f);
 %=============================================================================
@@ -57,7 +57,7 @@ a2.XLim = [0 10];
 a2.YLim = [0 10];
 drawnow();
 p1 = a1.Position;
-__figure_mouse_event__(f, 'press', [(p1(1) + p1(3) / 2) * 400, (p1(2) + p1(4) / 2) * 300]);
+nelson.graphics.internal.figureMouseEvent(f, 'press', [(p1(1) + p1(3) / 2) * 400, (p1(2) + p1(4) / 2) * 300]);
 assert_ax_cp(a1.CurrentPoint, [5 5], f, [10 10]);
 assert_istrue(a2.CurrentPoint(1, 1) < 0);
 close(f);

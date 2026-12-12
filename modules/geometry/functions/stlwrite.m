@@ -13,7 +13,7 @@ function stlwrite(TR, filename, varargin)
   end
   [connectivity, points] = localTriangulationData(TR);
   [fileformat, attributes, solidID] = localParseOptions(size(connectivity, 1), varargin{:});
-  __stlwrite__(connectivity, points, filename, fileformat, attributes, solidID);
+  nelson.io.internal.stlWrite(connectivity, points, filename, fileformat, attributes, solidID);
 end
 %=============================================================================
 function [connectivity, points] = localTriangulationData(TR)

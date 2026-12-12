@@ -10,7 +10,7 @@
 % <--ENGLISH IMPOSED-->
 % <--WEIGHT 64-->
 %=============================================================================
-skip_testsuite(~__nflow_codegen_toolchain__('C'), 'C toolchain (cmake) not available');
+skip_testsuite(~nelson.nflow.internal.codegenToolchain('C'), 'C toolchain (cmake) not available');
 %=============================================================================
 % Model C -- pure adaptive DP45 (ode45), no crossing surfaces: the same lag
 % under the embedded Dormand-Prince stepper. The crossing variant is covered
@@ -44,7 +44,7 @@ src45 = fileread([tempdir(), stem, '/model.c']);
 assert_istrue(~isempty(strfind(src45, 'nf_k7')));
 assert_istrue(~isempty(strfind(src45, 'nf_rtol')));
 assert_istrue(isempty(strfind(src45, 'nflow_rk4sub')));
-if __nflow_codegen_toolchain__('rust')
+if nelson.nflow.internal.codegenToolchain('rust')
   nflow_codegen_check_numeric(d3, stem, 'rust', {'y'}, {'nfcg_lag45'}, 5e-6, 1e-6);
 end
 if isdir([tempdir(), stem])

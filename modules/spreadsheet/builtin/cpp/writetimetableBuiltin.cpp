@@ -49,7 +49,7 @@ Nelson::SpreadsheetGateway::writetimetableBuiltin(
     if (isJsonWriteRequest(filename, argIn, 2)) {
         ArrayOfVector args(argIn);
         args[1] = ArrayOf::characterArray(filename);
-        callJsonTableFunction(eval, "__writetable_json__", args, 0);
+        callJsonTableFunction(eval, "nelson.io.internal.writetableJson", args, 0);
         return retval;
     }
     writeTableOptions options;

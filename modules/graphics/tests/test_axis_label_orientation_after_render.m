@@ -19,7 +19,7 @@ xlabel(ax, 'X');
 ylabel(ax, 'Y');
 zlabel(ax, 'Z');
 drawnow();
-d = __web_display_list__(f);
+d = nelson.graphics.internal.webDisplayList(f);
 view(ax, 2);
 drawnow();
 assert_labels_back_to_2d(ax);
@@ -33,7 +33,7 @@ ylabel(ax, 'Y');
 zlabel(ax, 'Z');
 for az = [-37.5 30 120 -150]
   view(ax, az, 30);
-  d = __web_display_list__(f);
+  d = nelson.graphics.internal.webDisplayList(f);
 end
 view(ax, 2);
 drawnow();

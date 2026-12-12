@@ -16,7 +16,7 @@
 % already 3 at the start time (without coordination it would hold its start
 % value 0 for the first sample).
 %=============================================================================
-skip_testsuite(~__nflow_fmi_available__(), 'nflow_fmi runtime not available');
+skip_testsuite(~nelson.nflow.internal.fmiAvailable(), 'nflow_fmi runtime not available');
 %=============================================================================
 examplesDir = fullfile(modulepath('nflow_fmi'), 'examples');
 fmus = {fullfile(examplesDir, 'Feedthrough.fmu')};
@@ -41,7 +41,7 @@ for f = 1:numel(fmus)
     struct('from', 'fa', 'to', 'fb', 'fromIndex', 0, 'toIndex', 0), ...
     struct('from', 'fb', 'to', 'tw', 'fromIndex', 0, 'toIndex', 0)};
   d.sampleTime = 0.1; d.duration = 0.5; d.solver = 'discrete'; d.variables = struct();
-  r = jsondecode(__nflow_simulate__(jsonencode(d)));
+  r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
   assert_isequal(r.status, 'done');
   y = evalin('base', 'coord_y'); y = y(:);
   evalin('base', 'clear(''coord_y'')');

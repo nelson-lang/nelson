@@ -27,7 +27,7 @@ d.blocks = {...
     'Decimation', 1, 'MaxDataPoints', 'inf'))};
 d.connections = {struct('from', 'r', 'to', 'w', 'fromIndex', 0, 'toIndex', 0)};
 d.sampleTime = 0.1; d.duration = 1.0; d.solver = 'discrete'; d.variables = struct();
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done');
 y = evalin('base', 'rsi_out'); y = y(:)';
 yexp = [0 0.2 0.4 0.6 0.8 1.0 0.8 0.6 0.4 0.2 0.0];

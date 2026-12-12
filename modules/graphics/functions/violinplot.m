@@ -23,7 +23,7 @@ function varargout = violinplot(varargin)
     violinArgs = [{'Parent', ax, 'XData', reshape(series(k).XData, 1, []), ...
       'YData', reshape(series(k).YData, 1, [])}, ...
       optionArgs, series(k).Modes];
-    h = __violinplot__(violinArgs{:});
+    h = nelson.graphics.internal.violinplot(violinArgs{:});
     handles = [handles, h];
   end
   applyViolinAxes(ax, series, drawOptions, categoryLabels);
@@ -171,9 +171,9 @@ end
 function applyViolinAxes(ax, series, opts, categoryLabels)
   if ~isempty(categoryLabels)
     if strcmp(opts.Orientation, 'horizontal')
-      __axis_categorical__(ax, 'y', categoryLabels);
+      nelson.graphics.internal.axisCategorical(ax, 'y', categoryLabels);
     else
-      __axis_categorical__(ax, 'x', categoryLabels);
+      nelson.graphics.internal.axisCategorical(ax, 'x', categoryLabels);
     end
     finishViolinAxes(ax);
     return

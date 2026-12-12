@@ -41,7 +41,7 @@ d.connections = {local_wire('sub', 'first', 0), local_wire('sub', 'second', 1)};
 d.sampleTime = 0.1;
 d.duration = 0.3;
 d.variables = struct();
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done');
 function v = local_display(r, id)
   v = [];
@@ -58,7 +58,7 @@ assert_isequal(local_display(r, 'second'), 1);
 inner.blocks{3}.params = struct();
 inner.blocks{4}.params = struct();
 d.blocks{1}.params.subsystem = inner;
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(local_display(r, 'first'), 1);
 assert_isequal(local_display(r, 'second'), 2);
 %=============================================================================
@@ -66,14 +66,14 @@ assert_isequal(local_display(r, 'second'), 2);
 inner.blocks{3}.params = struct('Port', 1);
 inner.blocks{4}.params = struct('Port', 1);
 d.blocks{1}.params.subsystem = inner;
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'error');
 assert_istrue(startsWith(r.reason, 'duplicatePortNumber'));
 assert_istrue(contains(r.reason, 'subsystem ''sub'''));
 assert_istrue(contains(r.reason, '''one''') && contains(r.reason, '''two'''));
 inner.blocks{4}.params = struct('Port', 0);
 d.blocks{1}.params.subsystem = inner;
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_istrue(startsWith(r.reason, 'invalidPortNumber'));
 %=============================================================================
 % linmod: two inputs u1 (gain 1) and u2 (gain 10) summed into one output. The

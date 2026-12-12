@@ -141,8 +141,8 @@ end
 %=============================================================================
 function h = pick_pixel(f, px, py)
   drawnow();
-  __figure_mouse_event__(f, 'press', [px py], 'web');
-  __figure_mouse_event__(f, 'release', [px py], 'web');
-  h = __figure_pointer_state__(f).HitObject;
+  nelson.graphics.internal.figureMouseEvent(f, 'press', [px py], 'web');
+  nelson.graphics.internal.figureMouseEvent(f, 'release', [px py], 'web');
+  h = nelson.graphics.internal.figurePointerState(f).HitObject;
 end
 %=============================================================================

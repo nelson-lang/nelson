@@ -15,7 +15,7 @@
 % with Gain + Sum + UnitDelay, the parameter errors, and the generated code
 % against the simulator when a toolchain is present.
 %=============================================================================
-[hasC, hasRust] = __nflow_codegen_support__('DiscreteIntegrator');
+[hasC, hasRust] = nelson.nflow.internal.codegenSupport('DiscreteIntegrator');
 assert_istrue(hasC);
 assert_istrue(hasRust);
 blk = @(id, type, nin, nout, params) struct('id', id, 'type', type, 'inputs', nin, 'outputs', nout, 'params', params);
@@ -182,7 +182,7 @@ end
 %=============================================================================
 addpath(modulepath('nflow_engine', 'tests'));
 for lang = {'C', 'rust'}
-  if __nflow_codegen_toolchain__(lang{1})
+  if nelson.nflow.internal.codegenToolchain(lang{1})
     nflow_codegen_check_numeric(dLimit, 'nb_dti_num1', lang{1}, {'y1', 'y2'}, {'nb_dti_y1', 'nb_dti_y2'}, 1e-9, 1e-9);
     nflow_codegen_check_numeric(dExternal, 'nb_dti_num2', lang{1}, {'y1'}, {'nb_dti_y1'}, 1e-9, 1e-9);
     for k = 1:numel(dReset)

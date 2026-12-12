@@ -8,8 +8,8 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #include "MessageBoxBuiltinHelpers.hpp"
-#include "__image__Builtin.hpp"
-#include "__text__Builtin.hpp"
+#include "imageBuiltin.hpp"
+#include "textBuiltin.hpp"
 #include "axesBuiltin.hpp"
 #include "closeBuiltin.hpp"
 #include "dialogBuiltin.hpp"
@@ -211,7 +211,7 @@ addMessageText(const ArrayOf& figure, const std::wstring& message, bool hasIcon)
     textArgs << ArrayOf::characterArray(GO_COLOR_PROPERTY_NAME_STR);
     textArgs << ArrayOf::doubleRowVector(
         { 0.129411764705882, 0.129411764705882, 0.129411764705882 });
-    __text__Builtin(1, textArgs);
+    textBuiltin(1, textArgs);
 }
 //=============================================================================
 static void
@@ -413,7 +413,7 @@ drawIconImage(const ArrayOf& axes, const ArrayOf& cdata)
     args << ArrayOf::doubleRowVector({ 0, 1 });
     args << ArrayOf::characterArray(GO_Y_DATA_PROPERTY_NAME_STR);
     args << ArrayOf::doubleRowVector({ 0, 1 });
-    __image__Builtin(1, args);
+    imageBuiltin(1, args);
 }
 //=============================================================================
 static ArrayOf

@@ -68,7 +68,7 @@ function Test-NewOutput {
     return $true
 }
 $encoded = ConvertTo-Json -InputObject $inventory -Compress
-$recover = "ncc('--help'); __nelsonc_executable__('recover-publication', $(Quote $target));"
+$recover = "ncc('--help'); nelson.compiler.internal.executable('recover-publication', $(Quote $target));"
 $lock = Join-Path $target '.nelsonc-publish.lock'
 $held = [IO.File]::Open($lock, [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
 try {
@@ -76,7 +76,7 @@ try {
     try { if ((Finish-Probe $process) -notmatch 'BUSY_REFUSED') { throw 'Missing lock rejection.' } }
     finally { $process.Dispose() }
 } finally { $held.Dispose() }
-$publish = "ncc('--help'); __nelsonc_executable__('publish', $(Quote $source), $(Quote $target), $(Quote $encoded)); exit(0);"
+$publish = "ncc('--help'); nelson.compiler.internal.executable('publish', $(Quote $source), $(Quote $target), $(Quote $encoded)); exit(0);"
 $restoredOld = $false
 for ($attempt = 1; $attempt -le 3 -and -not $restoredOld; $attempt++) {
     $process = Start-Probe $publish

@@ -35,7 +35,7 @@ function varargout = findpeaks(varargin)
   %     filtering, prominence computation, width computation, distance
   %     enforcement, sorting/limiting, and optional plotting.
   %   - The per-peak walks along the signal (prominence bases, width crossings
-  %     and the minimum distance selection) are done by the __findpeaks__
+  %     and the minimum distance selection) are done by the nelson.math.internal.findpeaks
   %     builtin, whose cost grows with the number of samples, not with the
   %     number of peaks times the walk length.
 
@@ -248,9 +248,9 @@ function [prominences, prominenceBaseY] = computeProminences(signal, peakIndices
   %  - Walk right similarly.
   %  - The prominence base is the higher of the two side minima.
   %  - Prominence = peak height - base height.
-  % The walks are done by the __findpeaks__ builtin, which returns the
+  % The walks are done by the nelson.math.internal.findpeaks builtin, which returns the
   % positions of the two side minima.
-  [leftPos, rightPos] = __findpeaks__('bases', signal, peakIndices);
+  [leftPos, rightPos] = nelson.math.internal.findpeaks('bases', signal, peakIndices);
   leftBaseValY = double(signal(leftPos));
   rightBaseValY = double(signal(rightPos));
   prominenceBaseY = max(leftBaseValY, rightBaseValY);
@@ -266,7 +266,7 @@ function [widthX, widthY, peakWidths] = computeWidths(signal, xVals, peakIndices
   % WidthReference:
   %  - 'halfprom': width measured at half the prominence above the base
   %  - 'halfheight': width measured at half the peak height (ignore negative peaks)
-  % The __findpeaks__ builtin locates, on each side of a peak, the first
+  % The nelson.math.internal.findpeaks builtin locates, on each side of a peak, the first
   % sample that is not above the reference level (a NaN sample stops the
   % search, the signal edge is reported when nothing qualifies); the intercept
   % is interpolated between that sample and its neighbour towards the peak.
@@ -284,7 +284,7 @@ function [widthX, widthY, peakWidths] = computeWidths(signal, xVals, peakIndices
     refY(peakHeights < 0) = NaN;
   end
   skip = isnan(refY);
-  [li, ri] = __findpeaks__('crossings', signal, peakIndices, refY);
+  [li, ri] = nelson.math.internal.findpeaks('crossings', signal, peakIndices, refY);
   N = numel(signal);
   % left intercept (linear interpolation between neighbor samples)
   x1 = xVals(li); y1 = signal(li);
@@ -334,7 +334,7 @@ function [peakIndices_out, prominences_out, prominenceBaseY_out, widthX_out, pea
   % enforceMinPeakDistance - remove peaks that are within Pd of a larger peak
   % Strategy: greedy algorithm that visits the peaks in descending amplitude
   % order and removes any smaller peak too close to an already-kept larger
-  % peak. The visit is done by the __findpeaks__ builtin.
+  % peak. The visit is done by the nelson.math.internal.findpeaks builtin.
   if Pd <= 0
     peakIndices_out = peakIndices; prominences_out = prominences;
     prominenceBaseY_out = prominenceBaseY; widthX_out = widthX; peakWidths_out = peakWidths; return
@@ -345,7 +345,7 @@ function [peakIndices_out, prominences_out, prominenceBaseY_out, widthX_out, pea
   if isinteger(peakLocs)
     peakLocs = double(peakLocs);
   end
-  toKeep = __findpeaks__('distance', peakLocs, ord, double(Pd));
+  toKeep = nelson.math.internal.findpeaks('distance', peakLocs, ord, double(Pd));
   peakIndices_out = peakIndices(toKeep);
   prominences_out = prominences(toKeep);
   prominenceBaseY_out = prominenceBaseY(toKeep);

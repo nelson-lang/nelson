@@ -52,11 +52,11 @@ function installer = build_fixture(work, name, extra)
     'gui', false, 'dynamicStartup', false);
   plan = struct('architecture', computer('arch'), 'runtimeVersion', '2.0.0', ...
     'engineFingerprint', sha256(work), 'runtime', runtime);
-  __nelsonc_runtime_inventory__(plan, fullfile(stage, 'runtime-package.ini'));
+  nelson.compiler.internal.runtimeInventory(plan, fullfile(stage, 'runtime-package.ini'));
   options = struct('InstallerName', name, 'PackageType', 'auto', 'Compression', 'normal', 'Verbose', false, ...
     'OutputDir', fullfile(stage, 'output'));
   generator = @(output) runtime_recovery_script(stage, payload, output, plan, options);
-  __nelsonc_inno_build__(__nelsonc_inno_engine__(), stage, payload, '', options, generator);
+  nelson.compiler.internal.innoBuild(nelson.compiler.internal.innoEngine(), stage, payload, '', options, generator);
   installer = fullfile(options.OutputDir, [name, '.exe']);
 end
 

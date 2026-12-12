@@ -13,7 +13,7 @@
 f = figure('Visible', 'off');
 t = linspace(0, 4 * pi, 50);
 plot3(cos(t), sin(t), t, 'LineWidth', 2);
-frame = jsondecode(__web_display_list__(f, false));
+frame = jsondecode(nelson.graphics.internal.webDisplayList(f, false));
 assert_isequal(numel(frame.webglMeshes), 1);
 mesh = frame.webglMeshes(1);
 assert_isfalse(mesh.drawFaces);
@@ -33,7 +33,7 @@ close(f);
 % A dashed curve goes to the GPU too, with its dash pattern in pixels.
 f = figure('Visible', 'off');
 plot3(cos(t), sin(t), t, '--');
-frame = jsondecode(__web_display_list__(f, false));
+frame = jsondecode(nelson.graphics.internal.webDisplayList(f, false));
 mesh = frame.webglMeshes(1);
 assert_isequal(numel(mesh.lineDash), 2);
 assert_istrue(all(mesh.lineDash > 0));
@@ -43,7 +43,7 @@ close(f);
 f = figure('Visible', 'off');
 scatter3([1 2 3], [1 2 3], [1 2 3]);
 text(2, 2, 2, 'here');
-frame = jsondecode(__web_display_list__(f, false));
+frame = jsondecode(nelson.graphics.internal.webDisplayList(f, false));
 markers = 0;
 anchored = 0;
 for k = 1:numel(frame.primitives)
@@ -67,7 +67,7 @@ close(f);
 % A 2-D axes keeps its plain primitives.
 f = figure('Visible', 'off');
 plot(1:10, 'o-');
-frame = jsondecode(__web_display_list__(f, false));
+frame = jsondecode(nelson.graphics.internal.webDisplayList(f, false));
 assert_isfalse(isfield(frame, 'webglMeshes'));
 for k = 1:numel(frame.primitives)
   assert_isfalse(isfield(frame.primitives{k}, 'depthsB64'));

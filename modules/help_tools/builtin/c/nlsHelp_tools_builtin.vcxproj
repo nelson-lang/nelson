@@ -195,8 +195,8 @@
     <ClCompile Include="..\cpp\xmldocbuildBuiltin.cpp" />
     <ClCompile Include="..\cpp\dllMain.cpp" />
     <ClCompile Include="..\cpp\xmldocmergesummaryBuiltin.cpp" />
-    <ClCompile Include="..\cpp\__xmldocgenerateimages__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__xmldoclinkchecker__Builtin.cpp" />
+    <ClCompile Include="..\cpp\xmldocgenerateimagesBuiltin.cpp" />
+    <ClCompile Include="..\cpp\xmldoclinkcheckerBuiltin.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\characters_encoding\src\c\nlsCharacters_encoding.vcxproj">
@@ -243,8 +243,8 @@
     <ClInclude Include="..\include\xmldoccheckerBuiltin.hpp" />
     <ClInclude Include="..\include\xmldocbuildBuiltin.hpp" />
     <ClInclude Include="..\include\xmldocmergesummaryBuiltin.hpp" />
-    <ClInclude Include="..\include\__xmldocgenerateimages__Builtin.hpp" />
-    <ClInclude Include="..\include\__xmldoclinkchecker__Builtin.hpp" />
+    <ClInclude Include="..\include\xmldocgenerateimagesBuiltin.hpp" />
+    <ClInclude Include="..\include\xmldoclinkcheckerBuiltin.hpp" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="resources.rc" />

@@ -151,8 +151,9 @@ hasRuntimeData(const fs::path& data)
 {
     std::error_code error;
     return fs::is_regular_file(data / "modules" / "modules.m", error)
-        && fs::is_regular_file(
-            data / "modules" / "interpreter" / "functions" / "__nelsonc_run__.m", error);
+        && fs::is_regular_file(data / "modules" / "interpreter" / "functions" / "+nelson"
+                / "+compiler" / "+internal" / "run.m",
+            error);
 }
 //=============================================================================
 inline Location

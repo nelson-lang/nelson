@@ -44,7 +44,7 @@ d.duration = 0.5;
 d.variables = struct();
 %=============================================================================
 % Simulator reference: the clock, read in the step that wrote it.
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done');
 ysim = evalin('base', 'nfds_y');
 assert_istrue(abs(ysim(1)) < 1e-12);
@@ -70,9 +70,9 @@ assert_istrue(~isempty(strfind(srcR, 'pub ds_X: f64,')));
 rmfile(f);
 %=============================================================================
 % Compiled numeric equivalence vs the simulator (both targets).
-if __nflow_codegen_toolchain__('C')
+if nelson.nflow.internal.codegenToolchain('C')
   nflow_codegen_check_numeric(d, 'nfds_num', 'C', {'y'}, {'nfds_y'}, 5e-6, 1e-9);
-  if __nflow_codegen_toolchain__('rust')
+  if nelson.nflow.internal.codegenToolchain('rust')
     nflow_codegen_check_numeric(d, 'nfds_num', 'rust', {'y'}, {'nfds_y'}, 5e-6, 1e-9);
   end
 end

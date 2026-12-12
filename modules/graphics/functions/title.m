@@ -84,7 +84,7 @@ function varargout = title(varargin)
 
   h = parent.Title;
   if ~(isscalar(h) && isgraphics(h, 'text'))
-    h = __text__('Parent', parent, 'AutoParent', 'off');
+    h = nelson.graphics.internal.text('Parent', parent, 'AutoParent', 'off');
   end
   if isEmptyTextString(h.String)
     set(h, ...
@@ -109,7 +109,7 @@ function varargout = title(varargin)
     if hasSubtitle
       s = parent.Subtitle;
       if ~(isscalar(s) && isgraphics(s, 'text'))
-        s = __text__('Parent', parent, 'AutoParent', 'off');
+        s = nelson.graphics.internal.text('Parent', parent, 'AutoParent', 'off');
       end
       if isEmptyTextString(s.String)
         set(s, ...

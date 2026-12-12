@@ -15,7 +15,7 @@ function TF = ismissing(A, varargin)
   elseif nargin == 1 && (isinteger(A) || islogical(A))
     TF = isnan(single(A)) & false;
   else
-    TF = __gpuArray_host__('ismissing', A, varargin{:});
+    TF = nelson.gpu.internal.host('ismissing', A, varargin{:});
   end
 end
 %=============================================================================

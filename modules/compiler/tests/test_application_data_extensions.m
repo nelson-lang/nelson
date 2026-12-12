@@ -59,11 +59,11 @@ for statement = {'loadnh5(''native'');', 'loadmat(''classic'');', ...
   asserts.isfalse(plan.complete, statement{1});
 end
 plan = analyze(entry, 'load(''native'');');
-disabled = jsondecode(__nelsonc_plan__('link', entry, {}, false));
+disabled = jsondecode(nelson.compiler.internal.plan('link', entry, {}, false));
 asserts.istrue(disabled.complete);
 asserts.isfalse(any(strcmp({disabled.files.relative}, 'native.nh5')));
 asserts.isfalse(isempty(find_edges(disabled, 'kind', 'ignored-data')));
-forced = jsondecode(__nelsonc_plan__('link', entry, {fullfile(directory, 'native.nh5')}, false));
+forced = jsondecode(nelson.compiler.internal.plan('link', entry, {fullfile(directory, 'native.nh5')}, false));
 assert_resource(forced, 'native.nh5');
 
 % Filename fallback is applied independently in each explicit lookup root.
@@ -71,7 +71,7 @@ included = fullfile(directory, 'included');
 mkdir(included);
 copyfile(fullfile(directory, 'classic.mat'), fullfile(included, 'outside.mat'));
 analyze(entry, 'load(''outside'');');
-plan = jsondecode(__nelsonc_plan__('link', entry, {included}));
+plan = jsondecode(nelson.compiler.internal.plan('link', entry, {included}));
 asserts.istrue(plan.complete, jsonencode(plan.diagnostics));
 edge = find_edges(plan, 'name', 'outside');
 asserts.isequal(numel(edge), 1);
@@ -79,7 +79,7 @@ asserts.istrue(endsWith(strrep(edge{1}.to, '\', '/'), '/included/outside.mat'));
 
 % Exclusion still applies to the resolved filename, not only the literal name.
 analyze(entry, sprintf('%%#exclude native.nh5\nload(''native'');'));
-plan = jsondecode(__nelsonc_plan__('link', entry));
+plan = jsondecode(nelson.compiler.internal.plan('link', entry));
 asserts.istrue(plan.complete, jsonencode(plan.diagnostics));
 asserts.isfalse(any(strcmp({plan.files.relative}, 'native.nh5')));
 asserts.isfalse(isempty(find_edges(plan, 'kind', 'excluded')));
@@ -87,7 +87,7 @@ clear cleanup;
 
 function plan = analyze(entry, statement)
   filewrite(entry, sprintf('function extension_entry()\n%s\nend', statement));
-  plan = jsondecode(__nelsonc_plan__('link', entry));
+  plan = jsondecode(nelson.compiler.internal.plan('link', entry));
 end
 
 function assert_resource(plan, name)

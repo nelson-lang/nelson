@@ -19,7 +19,7 @@ function saveFigureHtml(fig, filename)
   % Export the figure scene as nelson-figure JSON through a temporary file.
   sceneFile = [tempname(), '.json'];
   cleaner = onCleanup(@() removeIfPresent(sceneFile));
-  __web_figure_scene__(fig, sceneFile);
+  nelson.graphics.internal.webFigureScene(fig, sceneFile);
   sceneJson = fileread(sceneFile);
 
   bundle = readReplayerBundle();

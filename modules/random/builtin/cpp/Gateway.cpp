@@ -14,7 +14,7 @@
 #include "randnBuiltin.hpp"
 #include "randpermBuiltin.hpp"
 #include "rngBuiltin.hpp"
-#include "__rng_eval__Builtin.hpp"
+#include "rng_evalBuiltin.hpp"
 //=============================================================================
 using namespace Nelson;
 //=============================================================================
@@ -29,7 +29,7 @@ static const nlsGateway gateway[] = {
         CPP_BUILTIN_WITH_EVALUATOR_NO_CALLER_WORKSPACE },
     { "randperm", (ptrBuiltin)Nelson::RandomGateway::randpermBuiltin, 1, 2, CPP_BUILTIN },
     { "rng", (ptrBuiltin)Nelson::RandomGateway::rngBuiltin, 2, 1, CPP_BUILTIN },
-    { "__rng_eval__", (ptrBuiltin)Nelson::RandomGateway::__rng_eval__Builtin, -1, -1,
+    { "nelson.math.internal.rngEval", (ptrBuiltin)Nelson::RandomGateway::rng_evalBuiltin, -1, -1,
         CPP_BUILTIN_WITH_EVALUATOR },
 };
 //=============================================================================

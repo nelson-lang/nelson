@@ -46,7 +46,7 @@ runtime = struct('format', 1, 'modules', {{'snapshot_module'}}, 'gui', false);
 runtime.libraries = struct('source', library, 'filename', 'snapshot.dll', 'sha256', sha256(library, '-file'));
 runtime.inputs = struct('source', bootstrap, 'sha256', sha256(bootstrap, '-file'));
 runtime.bootstrapFiles = {bootstrap};
-snapshot = __nelsonc_runtime_files__(runtime, source, binaries);
+snapshot = nelson.compiler.internal.runtimeFiles(runtime, source, binaries);
 if ispc()
   platform = 'x64';
   if strcmp(computer('arch'), 'woa64')
@@ -67,11 +67,11 @@ for name = {'node_modules', 'temp', 'test-results'}
 end
 asserts.istrue(any(strcmp({snapshot.files.relative}, 'modules/snapshot_module/dist/node_modules/runtime.js')));
 asserts.istrue(any(strcmp(snapshot.directories, 'resources/empty')));
-asserts.isequal(jsonencode(snapshot), jsonencode(__nelsonc_runtime_files__(runtime, source, binaries)));
+asserts.isequal(jsonencode(snapshot), jsonencode(nelson.compiler.internal.runtimeFiles(runtime, source, binaries)));
 
 write_text(fullfile(module, 'functions', 'added_after_analysis.m'), 'This file is outside the frozen inventory.');
 destination = fullfile(directory, 'copy');
-__nelsonc_copy_runtime__(snapshot, destination);
+nelson.compiler.internal.copyRuntime(snapshot, destination);
 asserts.isfalse(isfile(fullfile(destination, 'modules', 'snapshot_module', 'functions', 'added_after_analysis.m')));
 asserts.istrue(isfolder(fullfile(destination, 'resources', 'empty')));
 inventory = jsondecode(fileread(fullfile(destination, 'runtime.json')));
@@ -121,7 +121,7 @@ end
 large.libraries = struct('source', repmat({library}, 1, count), ...
   'filename', names, 'sha256', repmat({sha256(library, '-file')}, 1, count));
 large.libraries(end + 1) = large.libraries(1);
-inventory = __nelsonc_runtime_files__(large, source, binaries);
+inventory = nelson.compiler.internal.runtimeFiles(large, source, binaries);
 native = inventory.files(startsWith(string({inventory.files.relative}), 'bin/'));
 asserts.isequal(numel(native), count);
 asserts.istrue(endsWith(native(1).relative, 'snapshot_00001.dll'));
@@ -129,7 +129,7 @@ asserts.istrue(endsWith(native(end).relative, 'snapshot_07000.dll'));
 large.libraries(end).sha256 = repmat('0', 1, 64);
 failed = false;
 try
-  __nelsonc_runtime_files__(large, source, binaries);
+  nelson.compiler.internal.runtimeFiles(large, source, binaries);
 catch ex
   failed = true;
   asserts.isequal(ex.identifier, 'Nelson:nelsonc:runtimeCollision:runtimeInputsShareDestination');
@@ -140,7 +140,7 @@ clear cleanup;
 function expect_failure(snapshot, destination, identifier)
   failed = false;
   try
-    __nelsonc_copy_runtime__(snapshot, destination);
+    nelson.compiler.internal.copyRuntime(snapshot, destination);
   catch ex
     failed = true;
     asserts.isequal(ex.identifier, identifier);

@@ -20,7 +20,7 @@ for k = 1:numel(modes)
   setappdata(f, 'order', {});
   set(f, 'UserData', 0);
   set(lb, 'DoubleClickedFcn', @(s, e) queued_callback(s, f, modes{k}));
-  __uicomponent_event__(lb, 'doubleclick');
+  nelson.graphics.internal.uicomponentEvent(lb, 'doubleclick');
   pause(0.3);
   asserts.isequal(getappdata(f, 'order'), {'start0', 'start1', 'end'}, modes{k});
 end
@@ -31,7 +31,7 @@ function queued_callback(src, f, mode)
   first = isempty(order);
   append_order(f, sprintf('start%d', numel(order)));
   if first
-    __uicomponent_event__(src, 'doubleclick');
+    nelson.graphics.internal.uicomponentEvent(src, 'doubleclick');
     wait_for_queue(f, mode);
     append_order(f, 'end');
   else

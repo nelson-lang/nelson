@@ -19,7 +19,7 @@ axis([-3 3 -3 3 -3 5]);
 axis('square');
 patch('Faces', teapotFaces, 'Vertices', teapotVertices, 'FaceColor', 'none');
 view(720, 360);
-dl = jsondecode(__web_display_list__(f));
+dl = jsondecode(nelson.graphics.internal.webDisplayList(f));
 assert_istrue(isfield(dl, 'webglMeshes'));
 assert_isequal(numel(dl.webglMeshes), 1);
 assert_istrue(dl.webglMeshes(1).positionsLength > 1000);
@@ -34,7 +34,7 @@ close(f);
 % Standard colored surfaces travel as their vertex grid, which the page meshes.
 f = figure('Visible', 'off');
 s = surf(peaks);
-dl = jsondecode(__web_display_list__(f));
+dl = jsondecode(nelson.graphics.internal.webDisplayList(f));
 assert_isfalse(isfield(dl, 'webglMeshes'));
 assert_isequal(numel(dl.surfaceGrids), 1);
 surface = dl.surfaceGrids(1);
@@ -49,11 +49,11 @@ assert_istrue(length(surface.colormap.base64) > 100);
 assert_istrue(numel(dl.primitives) < 500);
 sameRevision = surface.z.revision;
 set(s, 'MeshStyle', 'row');
-dl = jsondecode(__web_display_list__(f));
+dl = jsondecode(nelson.graphics.internal.webDisplayList(f));
 assert_isequal(dl.surfaceGrids(1).meshStyle, 'row');
 assert_isequal(dl.surfaceGrids(1).z.revision, sameRevision);
 set(s, 'LineStyle', 'none');
-dl = jsondecode(__web_display_list__(f));
+dl = jsondecode(nelson.graphics.internal.webDisplayList(f));
 assert_isequal(dl.surfaceGrids(1).edgeMode, 'none');
 close(f);
 %=============================================================================
@@ -77,7 +77,7 @@ patch('Faces', Faces, 'Vertices', Vertices, 'FaceVertexCData', Colors, ...
 axis equal
 axis off
 view([0, 0, 1]);
-dl = jsondecode(__web_display_list__(f));
+dl = jsondecode(nelson.graphics.internal.webDisplayList(f));
 assert_istrue(isfield(dl, 'webglMeshes'));
 assert_istrue(dl.webglMeshes(1).drawFaces);
 assert_isequal(dl.webglMeshes(1).vertexColorsLength, ...

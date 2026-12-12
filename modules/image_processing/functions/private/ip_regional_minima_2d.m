@@ -8,6 +8,6 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function bw = ip_regional_minima_2d(values, conn)
-  bw = builtin('__ip_regional_minima_2d__', values, conn);
+  bw = builtin('nelson.image.internal.regionalMinima2d', values, conn);
 end
 %=============================================================================

@@ -150,7 +150,7 @@ filewrite(suppressedAll, ['function y = nelson_lint_suppressed_all(x)', newline(
   'end', newline()]);
 issues = checkcode(suppressedAll, '-struct', '-id');
 asserts.isfalse(any(strcmp({issues.id}, 'NLS0009')));
-diagnostics = __code_analyzer__(suppressedAll, false, '', true, true, false, false);
+diagnostics = nelson.lang.internal.codeAnalyzer(suppressedAll, false, '', true, true, false, false);
 ids = {diagnostics.CheckID};
 suppressedFlags = [diagnostics.Suppressed];
 conditionIndex = find(strcmp(ids, 'NLS0009'), 1);
@@ -183,14 +183,14 @@ filewrite(transposeSuppression, ['function y = nelson_lint_transpose_suppression
   'end', newline()]);
 issues = checkcode(transposeSuppression, '-struct', '-id');
 asserts.isfalse(any(strcmp({issues.id}, 'NLS0012')));
-diagnostics = __code_analyzer__(transposeSuppression, false, '', true, true, false, false);
+diagnostics = nelson.lang.internal.codeAnalyzer(transposeSuppression, false, '', true, true, false, false);
 ids = {diagnostics.CheckID};
 suppressedFlags = [diagnostics.Suppressed];
 lineLengthIndex = find(strcmp(ids, 'NLS0012'), 1);
 asserts.istrue(~isempty(lineLengthIndex));
 asserts.istrue(suppressedFlags(lineLengthIndex));
 
-fixDiagnostics = __code_analyzer__(source, false, '', false, true, false, false);
+fixDiagnostics = nelson.lang.internal.codeAnalyzer(source, false, '', false, true, false, false);
 fixIds = {fixDiagnostics.CheckID};
 newlineIndex = find(strcmp(fixIds, 'NLS0011'), 1);
 asserts.istrue(~isempty(newlineIndex));

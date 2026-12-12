@@ -31,7 +31,7 @@ function check_installer()
   filewrite(entryB, ...
     'function shared_app_b(); if sin(0) ~= 0; error(''Invalid computation.''); end; disp(''SHARED_APP_B_OK''); end');
   second = compiler.build.standaloneApplication(entryB, 'OutputDir', fullfile(work, 'second'));
-  plan = __nelsonc_distribution_plan__([first, second]);
+  plan = nelson.compiler.internal.distributionPlan([first, second]);
   output = fullfile(work, 'packages');
   firstOptions = compiler.package.InstallerOptions(first, 'RuntimeDelivery', 'installer', ...
     'InstallerName', 'first', 'OutputDir', output, 'DefaultInstallationDir', fullfile(work, 'default'));

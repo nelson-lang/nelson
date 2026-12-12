@@ -95,7 +95,7 @@ static const nlsGateway gateway[] = {
     { "datenum", (ptrBuiltin)Nelson::TimeGateway::datenumBuiltin, 1, 6, CPP_BUILTIN },
     { "datestr", (ptrBuiltin)Nelson::TimeGateway::datestrBuiltin, 1, -2, CPP_BUILTIN },
     { "time", (ptrBuiltin)Nelson::TimeGateway::timeBuiltin, 1, 0, CPP_BUILTIN },
-    { "__datetime_serial_add_seconds__",
+    { "nelson.time.internal.datetimeSerialAddSeconds",
         (ptrBuiltin)Nelson::TimeGateway::datetime_serial_add_secondsBuiltin, 1, 3, CPP_BUILTIN },
     { "timeit", (ptrBuiltin)Nelson::TimeGateway::timeitBuiltin, 1, -2, CPP_BUILTIN_WITH_EVALUATOR },
     { "timezoneoffset", (ptrBuiltin)Nelson::TimeGateway::timezoneoffsetBuiltin, 2, 4, CPP_BUILTIN },

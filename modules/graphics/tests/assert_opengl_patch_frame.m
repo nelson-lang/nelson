@@ -19,7 +19,7 @@ function frame = assert_opengl_patch_frame(f)
     pause(0.05);
     drawnow();
     refresh(f);
-    frame = __getframe__(f, true);
+    frame = nelson.graphics.internal.getframe(f, true);
     % an empty capture means the window was not ready (busy host): retry
     if isempty(frame)
       continue

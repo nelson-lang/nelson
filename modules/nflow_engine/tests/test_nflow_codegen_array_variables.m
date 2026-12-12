@@ -147,7 +147,7 @@ for b = d.blocks
 end
 %=============================================================================
 % The simulation reads every array.
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done');
 ref = @(name) evalin('base', name);
 t = (0:10)' * 0.1;
@@ -198,7 +198,7 @@ end
 % A mask parameter whose value is an array is refused by both.
 dArrMask = d;
 dArrMask.blocks{7}.params.mask = local_mask('K', [1 2 3]);
-r = jsondecode(__nflow_simulate__(jsonencode(dArrMask)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(dArrMask)));
 assert_isequal(r.status, 'error');
 assert_istrue(contains(r.reason, 'not a number'));
 msg = local_codegen_error(dArrMask, 'C');
@@ -206,7 +206,7 @@ assert_istrue(contains(msg, 'not a number'));
 %=============================================================================
 addpath(modulepath('nflow_engine', 'tests'));
 for lang = {'C', 'rust'}
-  if __nflow_codegen_toolchain__(lang{1})
+  if nelson.nflow.internal.codegenToolchain(lang{1})
     nflow_codegen_check_numeric(d, 'nfav_num', lang{1}, outNames, refVars, 1e-9, 1e-9);
   end
 end

@@ -11,7 +11,7 @@ figureHandle = figure('Visible', 'off');
 cleanupFigure = onCleanup(@() close(figureHandle)); %#ok<NLS0004>
 surf(peaks(24));
 title('Portable plot');
-displayList = __web_display_list__(figureHandle);
+displayList = nelson.graphics.internal.webDisplayList(figureHandle);
 document = jsondecode(displayList);
 
 asserts.istrue(length(displayList) > 100);

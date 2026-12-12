@@ -60,12 +60,12 @@ end
 assert_istrue(contains(id, 'unknown unit'));
 %=============================================================================
 % The factors of the block, as used by the SSP import and export.
-[g, b, ok, msg] = __nflow_unit_conversion__('degF', 'degC');
+[g, b, ok, msg] = nelson.nflow.internal.unitConversion('degF', 'degC');
 assert_istrue(ok);
 assert_istrue(isempty(msg));
 assert_istrue(abs(g - 5 / 9) < 1e-15);
 assert_istrue(abs(b + 160 / 9) < 1e-12);
-[~, ~, ok, msg] = __nflow_unit_conversion__('m', 'kg');
+[~, ~, ok, msg] = nelson.nflow.internal.unitConversion('m', 'kg');
 assert_isfalse(ok);
 assert_istrue(contains(msg, 'not compatible'));
 %=============================================================================

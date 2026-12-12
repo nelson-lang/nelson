@@ -54,13 +54,13 @@ mkSwitch = @(solver, x0, hi, lo) struct('blocks', {{ ...
   'solver', solver, 'variables', struct());
 %=============================================================================
 function [y, r] = runCfg(d)
-  r = jsondecode(__nflow_simulate__(jsonencode(d)));
+  r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
   assert_isequal(r.status, 'done');
   y = evalin('base', 'ycfk');
   y = y(:);
 end
 function r = runErr(d)
-  r = jsondecode(__nflow_simulate__(jsonencode(d)));
+  r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
   assert_isequal(r.status, 'error');
 end
 %=============================================================================

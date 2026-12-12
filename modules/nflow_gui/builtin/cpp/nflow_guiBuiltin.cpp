@@ -127,7 +127,7 @@ pushAssistantEventToWindows(const std::string& channel, const std::string& paylo
 }
 //=============================================================================
 // Register the NFlow assistant sink once, the first time a window opens, under
-// the "nflow" surface id so per-surface routing (assistantRun/__ai_notify__ with
+// the "nflow" surface id so per-surface routing (assistantRun/nelson.ai.internal.notify with
 // surfaceId="nflow") delivers only this surface's events here.
 void
 registerNFlowAssistantSinkOnce()

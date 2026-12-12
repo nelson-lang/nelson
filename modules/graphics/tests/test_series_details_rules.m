@@ -23,7 +23,7 @@ h.FaceColor = [0.066 0.443 0.745];
 h.EdgeColor = 'flat';
 h.CData(2, :) = [1 0 1];
 assert_isequal(h.CDataMode, 'manual');
-d = __web_display_list__(f);
+d = nelson.graphics.internal.webDisplayList(f);
 assert_istrue(contains(d, 'rgba(255,0,255,1.000000)'));
 assert_isapprox(h.FaceColor, [0.066 0.443 0.745], 1e-12);
 cla(ax);
@@ -36,9 +36,11 @@ cla(ax);
 %=============================================================================
 % constantline: the line is drawn with its Alpha
 h = xline(ax, 0.5);
-assert_istrue(~isempty(regexp(__web_display_list__(f), 'rgba\(3[23],3[23],3[23],0\.700000\)', 'once')));
+assert_istrue(~isempty(regexp(nelson.graphics.internal.webDisplayList(f), 'rgba\(3[23],3[23],3[23],0\.700000\)', ...
+  'once')));
 h.Alpha = 0.3;
-assert_istrue(~isempty(regexp(__web_display_list__(f), 'rgba\(3[23],3[23],3[23],0\.300000\)', 'once')));
+assert_istrue(~isempty(regexp(nelson.graphics.internal.webDisplayList(f), 'rgba\(3[23],3[23],3[23],0\.300000\)', ...
+  'once')));
 cla(ax);
 %=============================================================================
 % contour: a label color shows the labels
@@ -55,12 +57,12 @@ cla(ax);
 %=============================================================================
 % histogram2: empty bins and automatic edges change the drawing
 h = histogram2(ax, [0 0 1 3], [0 0 1 3]);
-d1 = __web_display_list__(f);
+d1 = nelson.graphics.internal.webDisplayList(f);
 h.ShowEmptyBins = 'on';
-d2 = __web_display_list__(f);
+d2 = nelson.graphics.internal.webDisplayList(f);
 assert_isfalse(isequal(d1, d2));
 h.EdgeColor = 'auto';
-d3 = __web_display_list__(f);
+d3 = nelson.graphics.internal.webDisplayList(f);
 assert_isfalse(isequal(d2, d3));
 cla(ax);
 %=============================================================================
@@ -68,9 +70,9 @@ cla(ax);
 h = quiver(ax, 1:3, 1:3, 1:3, 1:3);
 xlim(ax, [1 3]);
 ylim(ax, [1 3]);
-on = numel(strfind(__web_display_list__(f), '"kind":"line"'));
+on = numel(strfind(nelson.graphics.internal.webDisplayList(f), '"kind":"line"'));
 h.Clipping = 'off';
-off = numel(strfind(__web_display_list__(f), '"kind":"line"'));
+off = numel(strfind(nelson.graphics.internal.webDisplayList(f), '"kind":"line"'));
 assert_istrue(off > on);
 cla(ax);
 %=============================================================================

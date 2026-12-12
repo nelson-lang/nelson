@@ -1,0 +1,44 @@
+﻿//=============================================================================
+// Copyright (c) 2016-present Allan CORNET (Nelson)
+//=============================================================================
+// This file is part of Nelson.
+//=============================================================================
+// LICENCE_BLOCK_BEGIN
+// SPDX-License-Identifier: LGPL-3.0-or-later
+// LICENCE_BLOCK_END
+//=============================================================================
+#include "jlenvBuiltin.hpp"
+#include "Error.hpp"
+#include "ErrorID.hpp"
+#include "i18n.hpp"
+#include "nlsBuildConfig.h"
+#include "InputOutputArgumentsCheckers.hpp"
+#include "JuliaEnvironment.hpp"
+//=============================================================================
+using namespace Nelson;
+//=============================================================================
+ArrayOfVector
+Nelson::Julia_engineGateway::jlenvBuiltin(int nLhs, const ArrayOfVector& argIn)
+{
+    nargincheck(argIn, 0, 4);
+    nargoutcheck(nLhs, 0, 1);
+
+    JuliaEnvironment* juliaEnvironment = JuliaEnvironment::getInstance();
+
+    if (argIn.size() == 0) {
+        // Do nothing when no arguments are provided
+    } else if (argIn.size() == 4) {
+        juliaEnvironment->setVersion(argIn[0].asWideString());
+        juliaEnvironment->setExecutable(argIn[1].asWideString());
+        juliaEnvironment->setLibrary(argIn[2].asWideString());
+        juliaEnvironment->setHome(argIn[3].asWideString());
+        juliaEnvironment->saveCurrentState();
+    } else {
+        Error(L"Nelson:notEnoughInputs", L"Not enough input arguments.");
+    }
+
+    ArrayOfVector retval;
+    retval << ArrayOf::handle((HandleGenericObject*)juliaEnvironment);
+    return retval;
+}
+//=============================================================================

@@ -8,7 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function varargout = copyAtt(varargin)
-  [varargout{1:nargout}] = __netcdf__('netcdf.copyAtt', varargin{:});
+  [varargout{1:nargout}] = nelson.io.internal.netcdf('netcdf.copyAtt', varargin{:});
 end
 %=============================================================================
 

@@ -10,6 +10,6 @@
 missing_executable = [nelsonroot(), '/missing-supervisor-executable'];
 job = struct('executable', missing_executable, 'process_arguments', '', ...
   'launcher_timeout', 30);
-__nelson_unittest_process_supervisor_start__(job, 1);
+nelson.unittest.internal.processSupervisorStart(job, 1);
 pause(1);
 %=============================================================================

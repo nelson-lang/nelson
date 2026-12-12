@@ -23,7 +23,7 @@ for k = 1:numel(demos)
   d.duration = str2double(d.runtime);
   d.baseDir = exdir;
   d.solver = 'discrete';
-  res = jsondecode(__nflow_simulate__(jsonencode(d)));
+  res = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
   assert_isequal(res.status, 'done');
   assert_istrue(numel(res.scopes) >= 1);
 end
@@ -37,7 +37,7 @@ for k = 1:numel(meDemos)
   d = jsondecode(fileread(nflow));
   d.duration = str2double(d.runtime);
   d.baseDir = exdir;
-  res = jsondecode(__nflow_simulate__(jsonencode(d)));
+  res = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
   assert_isequal(res.status, 'done');
   assert_istrue(numel(res.scopes) >= 1);
 end

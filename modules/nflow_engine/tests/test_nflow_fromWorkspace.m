@@ -72,7 +72,7 @@ function r = run_fw(varName, interpolate, afterFinal, dt, dur)
     struct('id', 'sc', 'type', 'Scope', 'inputs', 1, 'outputs', 0, 'params', struct())};
   d.connections = {struct('from', 'fw', 'to', 'sc', 'fromIndex', 0, 'toIndex', 0)};
   d.sampleTime = dt; d.duration = dur; d.variables = struct();
-  r = jsondecode(__nflow_simulate__(jsonencode(d)));
+  r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 end
 %=============================================================================
 function y = fw_first_series(r)

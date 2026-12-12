@@ -38,7 +38,7 @@ function T = convertvars(T, vars, conversion)
       vals{pos} = cast(vals{pos}, conversion);
     end
   end
-  st.data = __tableStructFromCell__(vals, dataNames);
+  st.data = nelson.table.internal.structFromCell(vals, dataNames);
   st.Properties.VariableTypes = string([]);
   T = table.fromStruct(st);
 end

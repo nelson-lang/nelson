@@ -33,7 +33,7 @@ function C = bsxfun(fun, A, B)
   % provably broadcast-safe (matrix ops, reductions, indexing, min/max/mod/rem
   % which do not broadcast, non-scalar captures, ...) falls through unchanged.
   if (isnumeric(A) || islogical(A)) && (isnumeric(B) || islogical(B)) ...
-      && ~issparse(A) && ~issparse(B) && __is_elementwise_broadcastable__(fun)
+      && ~issparse(A) && ~issparse(B) && nelson.math.internal.isElementwiseBroadcastable(fun)
     C = fun(A, B);
     return
   end

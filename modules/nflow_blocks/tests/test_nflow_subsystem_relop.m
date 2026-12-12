@@ -20,7 +20,7 @@
 %=============================================================================
 function r = run_sim(d)
   d.sampleTime = 0.1; d.duration = 0.2; d.variables = struct();
-  r = jsondecode(__nflow_simulate__(jsonencode(d)));
+  r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 end
 %=============================================================================
 % Helper: wrap an inner diagram (blocks + connections, sink id 'sout') in a

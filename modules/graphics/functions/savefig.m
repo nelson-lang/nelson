@@ -39,7 +39,7 @@ function savefig(varargin)
   end
 
   filename = localFigFilename(filename, true);
-  nelson_fig_payload = __savefig__(fig);
+  nelson_fig_payload = nelson.graphics.internal.saveFigure(fig);
   savenh5(filename, 'nelson_fig_payload');
 end
 %=============================================================================

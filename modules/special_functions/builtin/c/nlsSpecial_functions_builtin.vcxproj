@@ -207,12 +207,12 @@
     <ClCompile Include="..\cpp\isprimeBuiltin.cpp" />
     <ClCompile Include="..\cpp\splineBuiltin.cpp" />
     <ClCompile Include="..\cpp\dllMain.cpp" />
-    <ClCompile Include="..\cpp\__interp1__Builtin.cpp" />
+    <ClCompile Include="..\cpp\interp1InternalBuiltin.cpp" />
     <ClCompile Include="..\cpp\interp1Builtin.cpp" />
     <ClCompile Include="..\cpp\interp2Builtin.cpp" />
     <ClCompile Include="..\cpp\interp3Builtin.cpp" />
     <ClCompile Include="..\cpp\InterpolationArguments.cpp" />
-    <ClCompile Include="..\cpp\__interpn__Builtin.cpp" />
+    <ClCompile Include="..\cpp\interpnBuiltin.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\error_manager\src\c\nlsError_manager.vcxproj">
@@ -256,12 +256,12 @@
     <ClInclude Include="..\include\gcdBuiltin.hpp" />
     <ClInclude Include="..\include\isprimeBuiltin.hpp" />
     <ClInclude Include="..\include\splineBuiltin.hpp" />
-    <ClInclude Include="..\include\__interp1__Builtin.hpp" />
+    <ClInclude Include="..\include\interp1InternalBuiltin.hpp" />
     <ClInclude Include="..\include\interp1Builtin.hpp" />
     <ClInclude Include="..\include\interp2Builtin.hpp" />
     <ClInclude Include="..\include\interp3Builtin.hpp" />
     <ClInclude Include="..\cpp\InterpolationArguments.hpp" />
-    <ClInclude Include="..\include\__interpn__Builtin.hpp" />
+    <ClInclude Include="..\include\interpnBuiltin.hpp" />
     <ClInclude Include="..\include\nlsSpecial_functions_builtin_exports.h" />
   </ItemGroup>
   <ItemGroup>

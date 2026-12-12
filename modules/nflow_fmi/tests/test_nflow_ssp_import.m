@@ -15,7 +15,7 @@
 % gain(2); so B's output is 10. Exercises component -> FMU block mapping and
 % connector -> port mapping by name. Skips without the FMI runtime / a toolchain.
 %=============================================================================
-skip_testsuite(~__nflow_fmi_available__(), 'nflow_fmi runtime not available');
+skip_testsuite(~nelson.nflow.internal.fmiAvailable(), 'nflow_fmi runtime not available');
 work = tempname();
 if isdir(work)
   rmdir(work, 's');

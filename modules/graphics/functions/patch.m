@@ -100,7 +100,7 @@ function [h, isFastPatch] = renderPatchFast(inputArguments)
   if ~isempty(parent)
     inputArguments = [inputArguments, {'Parent', parent}];
   end
-  h = __patch__(inputArguments{:});
+  h = nelson.graphics.internal.patch(inputArguments{:});
   isFastPatch = true;
 end
 %=============================================================================
@@ -135,7 +135,7 @@ function [h, isFastPatch] = renderPatchPropertyFast(inputArguments)
   if ~isempty(parent) && ~hasPatchProperty(inputArguments, 'Parent')
     inputArguments = [{'Parent', parent}, inputArguments];
   end
-  h = __patch__(inputArguments{:});
+  h = nelson.graphics.internal.patch(inputArguments{:});
   isFastPatch = true;
 end
 %=============================================================================
@@ -285,7 +285,7 @@ end
 function h = renderPatch(args)
   % Indexed color data stays indexed: the renderer maps it through the colormap
   % and CLim when drawing, so the automatic CLim follows the data.
-  h = __patch__(args{:});
+  h = nelson.graphics.internal.patch(args{:});
 end
 %=============================================================================
 function args = expandPatchStructArgument(args)

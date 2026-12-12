@@ -16,7 +16,7 @@
 % int64 signal, equal to the constant and different from INT64_MAX.
 % Diagrams holding values above 2^53 are written as raw JSON text.
 %=============================================================================
-skip_testsuite(~__nflow_fmi_available__(), 'nflow_fmi runtime not available');
+skip_testsuite(~nelson.nflow.internal.fmiAvailable(), 'nflow_fmi runtime not available');
 %=============================================================================
 pass = ['{"blocks":[', ...
   '{"id":"u","type":"Inport","inputs":0,"outputs":1,"params":{"OutDataTypeStr":"int64"}},', ...
@@ -57,7 +57,7 @@ dj = ['{"blocks":[', ...
   '{"from":"eq1","to":"s2","fromIndex":0,"toIndex":0},', ...
   '{"from":"ne1","to":"s3","fromIndex":0,"toIndex":0}],', ...
   '"sampleTime":0.1,"duration":0.5,"solver":"discrete","variables":{}}'];
-raw = __nflow_simulate__(dj);
+raw = nelson.nflow.internal.simulate(dj);
 r = jsondecode(raw);
 assert_isequal(r.status, 'done');
 assert_isequal(r.signalTypes.f{1}, 'int64');
@@ -77,7 +77,7 @@ dj2 = ['{"blocks":[', ...
   '"connections":[{"from":"k","to":"f","fromIndex":0,"toIndex":0},', ...
   '{"from":"f","to":"s1","fromIndex":0,"toIndex":0}],', ...
   '"sampleTime":0.1,"duration":0.5,"solver":"discrete","variables":{}}'];
-r2 = jsondecode(__nflow_simulate__(dj2));
+r2 = jsondecode(nelson.nflow.internal.simulate(dj2));
 assert_isequal(r2.status, 'done');
 assert_isequal(r2.signalTypes.f{1}, 'double');
 assert_isequal(sigOf(r2, 'f'), 5 * ones(size(sigOf(r2, 'f'))));

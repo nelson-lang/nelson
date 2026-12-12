@@ -32,7 +32,7 @@ mk = @(ts) struct('blocks', {{...
   'sampleTime', 0.1, 'duration', 1.0, 'solver', 'discrete', 'variables', struct());
 %=============================================================================
 % Base rate (no / inherited sample time): the unit delay tracks the ramp.
-r0 = jsondecode(__nflow_simulate__(jsonencode(mk(0))));
+r0 = jsondecode(nelson.nflow.internal.simulate(jsonencode(mk(0))));
 assert_isequal(r0.status, 'done');
 y0 = evalin('base', 'ymr'); y0 = y0(:)';
 evalin('base', 'clear(''ymr'')');
@@ -41,7 +41,7 @@ assert_istrue(numel(y0) == numel(expected0));
 assert_istrue(max(abs(y0 - expected0)) < 1e-9);
 %=============================================================================
 % Twice the base step: the output holds each value for two samples (staircase).
-r2 = jsondecode(__nflow_simulate__(jsonencode(mk(0.2))));
+r2 = jsondecode(nelson.nflow.internal.simulate(jsonencode(mk(0.2))));
 assert_isequal(r2.status, 'done');
 y2 = evalin('base', 'ymr'); y2 = y2(:)';
 evalin('base', 'clear(''ymr'')');
@@ -74,7 +74,7 @@ mkc = @(ts) struct('blocks', {{...
     struct('from', 'i', 'to', 'ud', 'fromIndex', 0, 'toIndex', 0), ...
     struct('from', 'ud', 'to', 'w', 'fromIndex', 0, 'toIndex', 0)}}, ...
   'sampleTime', 0.1, 'duration', 1.0, 'solver', 'ode4', 'variables', struct());
-rc = jsondecode(__nflow_simulate__(jsonencode(mkc(0.2))));
+rc = jsondecode(nelson.nflow.internal.simulate(jsonencode(mkc(0.2))));
 assert_isequal(rc.status, 'done');
 yc = evalin('base', 'ymrc'); yc = yc(:)';
 evalin('base', 'clear(''ymrc'')');
@@ -102,7 +102,7 @@ d2 = struct('blocks', {{...
     struct('from', 'd2', 'to', 'w2', 'fromIndex', 0, 'toIndex', 0), ...
     struct('from', 'd3', 'to', 'w3', 'fromIndex', 0, 'toIndex', 0)}}, ...
   'sampleTime', 0.1, 'duration', 1.0, 'solver', 'discrete', 'variables', struct());
-rr = jsondecode(__nflow_simulate__(jsonencode(d2)));
+rr = jsondecode(nelson.nflow.internal.simulate(jsonencode(d2)));
 assert_isequal(rr.status, 'done');
 a2 = evalin('base', 'a2'); a2 = a2(:)';
 a3 = evalin('base', 'a3'); a3 = a3(:)';
@@ -129,7 +129,7 @@ dbad = struct('blocks', {{...
     struct('from', 'r', 'to', 'ud', 'fromIndex', 0, 'toIndex', 0), ...
     struct('from', 'ud', 'to', 'w', 'fromIndex', 0, 'toIndex', 0)}}, ...
   'sampleTime', 0.1, 'duration', 1.0, 'solver', 'discrete', 'variables', struct());
-rbad = jsondecode(__nflow_simulate__(jsonencode(dbad)));
+rbad = jsondecode(nelson.nflow.internal.simulate(jsonencode(dbad)));
 assert_isequal(rbad.status, 'done');
 zbad = evalin('base', 'zbad');
 assert_isequal(numel(zbad(:)), 21); % refined base 0.05 => 21 samples over [0,1]
@@ -141,7 +141,7 @@ evalin('base', 'clear(''zbad'')');
 % "not an integer multiple" diagnostic fires. Base 0.1, SampleTime sqrt(2)*0.1.
 dinc = dbad;
 dinc.blocks{2}.params.SampleTime = sqrt(2) * 0.1;
-rinc = jsondecode(__nflow_simulate__(jsonencode(dinc)));
+rinc = jsondecode(nelson.nflow.internal.simulate(jsonencode(dinc)));
 assert_isequal(rinc.status, 'error');
 assert_istrue(~isempty(strfind(rinc.reason, 'not an integer multiple')));
 assert_istrue(~isempty(strfind(rinc.reason, 'ud')));
@@ -164,7 +164,7 @@ dvec = struct('blocks', {{...
     struct('from', 'm', 'to', 'ud', 'fromIndex', 0, 'toIndex', 0), ...
     struct('from', 'ud', 'to', 'w', 'fromIndex', 0, 'toIndex', 0)}}, ...
   'sampleTime', 0.1, 'duration', 1.0, 'solver', 'discrete', 'variables', struct());
-rv = jsondecode(__nflow_simulate__(jsonencode(dvec)));
+rv = jsondecode(nelson.nflow.internal.simulate(jsonencode(dvec)));
 assert_isequal(rv.status, 'done');
 v = evalin('base', 'vmr');
 evalin('base', 'clear(''vmr'')');
@@ -193,7 +193,7 @@ dft = struct('blocks', {{...
     struct('from', 'c', 'to', 'g', 'fromIndex', 0, 'toIndex', 0), ...
     struct('from', 'g', 'to', 'w', 'fromIndex', 0, 'toIndex', 0)}}, ...
   'sampleTime', 0.1, 'duration', 0.5, 'solver', 'discrete', 'variables', struct());
-rft = jsondecode(__nflow_simulate__(jsonencode(dft)));
+rft = jsondecode(nelson.nflow.internal.simulate(jsonencode(dft)));
 assert_isequal(rft.status, 'done');
 qft = evalin('base', 'qft'); qft = qft(:)';
 assert_istrue(max(abs(qft - 2)) < 1e-9); % constant input => held output 2 throughout
@@ -222,7 +222,7 @@ dnest = struct('blocks', {{...
     struct('from', 'c', 'to', 'ss', 'fromIndex', 0, 'toIndex', 0), ...
     struct('from', 'ss', 'to', 's', 'fromIndex', 0, 'toIndex', 0)}}, ...
   'sampleTime', 0.1, 'duration', 0.5, 'solver', 'discrete', 'variables', struct());
-rnest = jsondecode(__nflow_simulate__(jsonencode(dnest)));
+rnest = jsondecode(nelson.nflow.internal.simulate(jsonencode(dnest)));
 assert_isequal(rnest.status, 'error');
 assert_istrue(~isempty(strfind(rnest.reason, 'nested inside a subsystem')));
 assert_istrue(~isempty(strfind(rnest.reason, 'ud')));
@@ -244,7 +244,7 @@ dz = struct('blocks', {{...
     struct('from', 'r', 'to', 'z', 'fromIndex', 0, 'toIndex', 0), ...
     struct('from', 'z', 'to', 'w', 'fromIndex', 0, 'toIndex', 0)}}, ...
   'sampleTime', 0.1, 'duration', 0.5, 'solver', 'discrete', 'variables', struct());
-rz = jsondecode(__nflow_simulate__(jsonencode(dz)));
+rz = jsondecode(nelson.nflow.internal.simulate(jsonencode(dz)));
 assert_isequal(rz.status, 'done');
 yz = evalin('base', 'yz'); yz = yz(:)';
 evalin('base', 'clear(''yz'')');

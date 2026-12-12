@@ -14,7 +14,7 @@
 % gives a warning and the run goes on (off); a disabled block checks nothing;
 % the unsupported parameters are errors; the generated code raises its flags.
 %=============================================================================
-[hasC, hasRust] = __nflow_codegen_support__('Assertion');
+[hasC, hasRust] = nelson.nflow.internal.codegenSupport('Assertion');
 assert_istrue(hasC);
 assert_istrue(hasRust);
 blk = @(id, type, nin, nout, params) struct('id', id, 'type', type, 'inputs', nin, 'outputs', nout, 'params', params);
@@ -105,7 +105,7 @@ end
 % warning only, the generated run goes to the end like the simulation.
 addpath(modulepath('nflow_engine', 'tests'));
 for lang = {'C', 'rust'}
-  if __nflow_codegen_toolchain__(lang{1})
+  if nelson.nflow.internal.codegenToolchain(lang{1})
     nflow_codegen_check_numeric(assertion_diagram(struct(), false), 'nb_assert_num1', lang{1}, {'y1'}, {'nb_assert_y1'}, 1e-12, 0);
     nflow_codegen_check_numeric(dWarn, 'nb_assert_num2', lang{1}, {'y1'}, {'nb_assert_y1'}, 1e-12, 0);
   end

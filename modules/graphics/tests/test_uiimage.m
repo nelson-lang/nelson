@@ -40,19 +40,19 @@ assert_istrue(failed);
 %=============================================================================
 % a pixel array travels as icon pixels, a file as a data URL
 im.ImageSource = uint8(cat(3, 255 * ones(4, 6), zeros(4, 6), zeros(4, 6)));
-c = controlOfStyle(jsondecode(__web_display_list__(uf)), 'image');
+c = controlOfStyle(jsondecode(nelson.graphics.internal.webDisplayList(uf)), 'image');
 assert_isequal(c.icon.width, 6);
 assert_isequal(c.icon.height, 4);
 pngFile = [d, 'test_uiimage_source.png'];
 imwrite(uint8(255 * rand(8, 8, 3)), pngFile);
 im.ImageSource = pngFile;
-c = controlOfStyle(jsondecode(__web_display_list__(uf)), 'image');
+c = controlOfStyle(jsondecode(nelson.graphics.internal.webDisplayList(uf)), 'image');
 assert_istrue(startsWith(c.data.src, 'data:image/png;base64,'));
 delete(pngFile);
 %=============================================================================
 im.UserData = 0;
 im.ImageClickedFcn = @(src, event) set(src, 'UserData', get(src, 'UserData') + 1);
-__web_uicontrol_action__(im, 0, '');
+nelson.graphics.internal.webUicontrolAction(im, 0, '');
 drawnow();
 assert_isequal(im.UserData, 1);
 delete(uf);

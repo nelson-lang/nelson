@@ -11,45 +11,47 @@ ncc('--help');
 work = tempname();
 mkdir(work);
 cleanup = onCleanup(@() rmdir(work, 's'));
-project = __nelsonc_project__('new');
+project = nelson.compiler.internal.project('new');
 project.Build.AppFile = fullfile(work, 'entry.m');
 filewrite(project.Build.AppFile, 'function entry(varargin); end');
 project.Build.TreatInputsAsNumeric = true;
-project = __nelsonc_project__('validate', project);
+project = nelson.compiler.internal.project('validate', project);
 filename = fullfile(work, 'numeric.ncproj');
-__nelsonc_project__('save', project, filename);
-asserts.isequal(__nelsonc_project__('load', filename), project);
-asserts.istrue(__nelsonc_project__('options', project).TreatInputsAsNumeric);
-asserts.istrue(contains(__nelsonc_project__('command', project), 'options.TreatInputsAsNumeric = true;'));
+nelson.compiler.internal.project('save', project, filename);
+asserts.isequal(nelson.compiler.internal.project('load', filename), project);
+asserts.istrue(nelson.compiler.internal.project('options', project).TreatInputsAsNumeric);
+asserts.istrue(contains(nelson.compiler.internal.project('command', project), 'options.TreatInputsAsNumeric = true;'));
 for invalid = {[], 2, NaN, 'enabled', [true false]}
   current = project;
   current.Build.TreatInputsAsNumeric = invalid{1};
-  rejected(@() __nelsonc_project__('validate', current));
+  rejected(@() nelson.compiler.internal.project('validate', current));
 end
 current = project;
 current.Build = rmfield(current.Build, 'TreatInputsAsNumeric');
-rejected(@() __nelsonc_project__('validate', current));
+rejected(@() nelson.compiler.internal.project('validate', current));
 current.Version = 4;
 current.Build = rmfield(current.Build, 'SupportPackages');
 current.LastBuild.ReportFile = strrep(fullfile(work, 'buildresult.json'), '\', '/');
 current.LastBuild.ReportSHA256 = repmat('a', 1, 64);
 current.LastBuild.SourcesSHA256 = repmat('b', 1, 64);
-current.LastBuild.SettingsSHA256 = __nelsonc_project_result__('fingerprint', current);
-migrated = __nelsonc_project__('validate', current);
+current.LastBuild.SettingsSHA256 = nelson.compiler.internal.projectResult('fingerprint', current);
+migrated = nelson.compiler.internal.project('validate', current);
 asserts.isequal(migrated.Version, 6);
 asserts.isfalse(migrated.Build.TreatInputsAsNumeric);
 asserts.isequal(migrated.LastBuild.ReportSHA256, current.LastBuild.ReportSHA256);
 asserts.isequal(migrated.LastBuild.SourcesSHA256, current.LastBuild.SourcesSHA256);
-asserts.isequal(migrated.LastBuild.SettingsSHA256, __nelsonc_project_result__('fingerprint', migrated));
+asserts.isequal(migrated.LastBuild.SettingsSHA256, nelson.compiler.internal.projectResult('fingerprint', migrated));
 filewrite(filename, jsonencode(current));
-asserts.isequal(__nelsonc_project__('load', filename), migrated);
+asserts.isequal(nelson.compiler.internal.project('load', filename), migrated);
 current.Build.Verbose = true;
-altered = __nelsonc_project__('validate', current);
+altered = nelson.compiler.internal.project('validate', current);
 asserts.isequal(altered.LastBuild.SettingsSHA256, current.LastBuild.SettingsSHA256);
-asserts.isfalse(strcmp(altered.LastBuild.SettingsSHA256, __nelsonc_project_result__('fingerprint', altered)));
+asserts.isfalse(strcmp(altered.LastBuild.SettingsSHA256, nelson.compiler.internal.projectResult('fingerprint', ...
+  altered)));
 filewrite(filename, jsonencode(current));
-altered = __nelsonc_project__('load', filename);
-asserts.isfalse(strcmp(altered.LastBuild.SettingsSHA256, __nelsonc_project_result__('fingerprint', altered)));
+altered = nelson.compiler.internal.project('load', filename);
+asserts.isfalse(strcmp(altered.LastBuild.SettingsSHA256, nelson.compiler.internal.projectResult('fingerprint', ...
+  altered)));
 clear cleanup;
 
 function rejected(callback)

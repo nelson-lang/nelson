@@ -197,7 +197,7 @@ function h = areaPlot(parent, XData, YData, baseValue, propertiesList, xAuto, st
       'EdgeColor', [0.129411764705882, 0.129411764705882, 0.129411764705882], ...
       'BaseValue', baseValue};
     args = [args, propertiesList];
-    h(k) = __area__(args{:});
+    h(k) = nelson.graphics.internal.area(args{:});
     % Setting XData flips XDataMode to 'manual'; when X was the auto sample
     % index, restore 'auto' afterwards to match the reference.
     if xAuto

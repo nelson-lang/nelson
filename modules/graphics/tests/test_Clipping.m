@@ -16,13 +16,13 @@ h = plot(ax, 1:10, 1:10);
 % default Clipping is 'on': data entirely outside the limits is clipped away
 assert_isequal(char(h.Clipping), 'on');
 ylim(ax, [100 200]);
-dl = char(__web_display_list__(f));
+dl = char(nelson.graphics.internal.webDisplayList(f));
 assert_isequal(numel(strfind(dl, '"kind":"polyline"')), 0);
 %=============================================================================
 % Clipping 'off' lets the line draw outside the limits
 h.Clipping = 'off';
 ylim(ax, [100 200]);
-dl = char(__web_display_list__(f));
+dl = char(nelson.graphics.internal.webDisplayList(f));
 assert_istrue(numel(strfind(dl, '"kind":"polyline"')) >= 1);
 %=============================================================================
 close(f);

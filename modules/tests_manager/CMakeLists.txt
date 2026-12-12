@@ -55,19 +55,19 @@ target_link_libraries(${module_library_name}
 # ==============================================================================
 set(TESTS_MANAGER_BUILTIN
   ${CMAKE_CURRENT_SOURCE_DIR}/builtin/cpp/Gateway.cpp
-  ${CMAKE_CURRENT_SOURCE_DIR}/builtin/cpp/__nelson_unittest_parsetags__Builtin.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/builtin/cpp/nelson_unittest_parsetagsBuiltin.cpp
 )
 
 if(NOT NELSON_PORTABLE_BUILD)
   list(APPEND TESTS_MANAGER_BUILTIN
     ${CMAKE_CURRENT_SOURCE_DIR}/builtin/cpp/ProcessSupervisorBuiltinHelpers.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/builtin/cpp/__nelson_unittest_cleanup_processes__Builtin.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/builtin/cpp/__nelson_unittest_process_supervisor_poll__Builtin.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/builtin/cpp/__nelson_unittest_process_supervisor_start__Builtin.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/builtin/cpp/__nelson_unittest_process_supervisor_stop__Builtin.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/builtin/cpp/__nelson_unittest_worker_emit__Builtin.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/builtin/cpp/__nelson_unittest_worker_receive__Builtin.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/builtin/cpp/__nelson_unittest_run_processes__Builtin.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/builtin/cpp/nelson_unittest_cleanup_processesBuiltin.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/builtin/cpp/nelson_unittest_process_supervisor_pollBuiltin.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/builtin/cpp/nelson_unittest_process_supervisor_startBuiltin.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/builtin/cpp/nelson_unittest_process_supervisor_stopBuiltin.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/builtin/cpp/nelson_unittest_worker_emitBuiltin.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/builtin/cpp/nelson_unittest_worker_receiveBuiltin.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/builtin/cpp/nelson_unittest_run_processesBuiltin.cpp
   )
 endif()
 

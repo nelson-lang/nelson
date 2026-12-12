@@ -20,7 +20,7 @@
 using namespace Nelson;
 using namespace Nelson::FileArchiverGateway;
 //=============================================================================
-// fid = __tar_fopen__(id, name, displayName, mode, encoding, maxSize)
+// fid = nelson.io.internal.tarFopen(id, name, displayName, mode, encoding, maxSize)
 ArrayOfVector
 Nelson::FileArchiverGateway::tarFopenBuiltin(int nLhs, const ArrayOfVector& argIn)
 {

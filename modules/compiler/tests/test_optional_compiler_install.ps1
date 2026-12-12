@@ -70,7 +70,7 @@ function Invoke-Installer([string]$Executable, [string]$Name, [string[]]$Selecti
 }
 
 function Assert-CompilerFiles([string]$Destination, [bool]$Present, [bool]$Tests, [bool]$Help = $false, [bool]$Base = $true) {
-    foreach ($name in @('__load_compiler__', 'ncc', 'deploytool', 'standaloneApplicationCompiler')) {
+    foreach ($name in @('+nelson/+modules/+internal/loadCompiler', 'ncc', 'deploytool', 'standaloneApplicationCompiler')) {
         $relative = "modules/modules_manager/functions/$name.m"
         $installed = Join-Path $Destination $relative
         if ((Test-Path -LiteralPath $installed) -ne $Base) { throw "Unexpected compiler command: $name" }
@@ -88,27 +88,27 @@ function Assert-CompilerFiles([string]$Destination, [bool]$Present, [bool]$Tests
     $installedModule = Join-Path $Destination 'modules/compiler'
     if ((Test-Path -LiteralPath $installedModule) -ne $Present) { throw 'Unexpected compiler module directory.' }
     if ($Present) {
-        foreach ($name in @('loader.m', 'etc/startup.m', 'functions/__nelsonc_command__.m',
+        foreach ($name in @('loader.m', 'etc/startup.m', 'functions/+nelson/+compiler/+internal/command.m',
             'functions/+nelson/+compiler/BuildOptions.m', 'functions/+nelson/+compiler/BuildResult.m',
             'functions/+nelson/+compiler/build.m', 'functions/+nelson/+compiler/analyze.m',
             'functions/+compiler/+build/StandaloneApplicationOptions.m', 'functions/+compiler/+build/Results.m',
             'functions/+compiler/+build/standaloneApplication.m', 'functions/+compiler/+build/standaloneWindowsApplication.m',
-            'functions/+compiler/+runtime/Dependencies.m', 'functions/__nelsonc_standalone__.m',
-            'functions/__nelsonc_option_pairs__.m', 'functions/__nelsonc_included_packages__.m',
-            'functions/__nelsonc_build_report__.m', 'functions/__nelsonc_distribution_plan__.m',
-            'functions/__nelsonc_project__.m', 'functions/__nelsonc_editor__.m',
-            'functions/__nelsonc_project_sources__.m', 'functions/__nelsonc_source_fingerprint__.m',
-            'functions/__nelsonc_editor_action__.m', 'functions/__nelsonc_editor_icon__.m',
+            'functions/+compiler/+runtime/Dependencies.m', 'functions/+nelson/+compiler/+internal/standalone.m',
+            'functions/+nelson/+compiler/+internal/optionPairs.m', 'functions/+nelson/+compiler/+internal/includedPackages.m',
+            'functions/+nelson/+compiler/+internal/buildReport.m', 'functions/+nelson/+compiler/+internal/distributionPlan.m',
+            'functions/+nelson/+compiler/+internal/project.m', 'functions/+nelson/+compiler/+internal/editor.m',
+            'functions/+nelson/+compiler/+internal/projectSources.m', 'functions/+nelson/+compiler/+internal/sourceFingerprint.m',
+            'functions/+nelson/+compiler/+internal/editorAction.m', 'functions/+nelson/+compiler/+internal/editorIcon.m',
             'resources/editor/action-folder.png', 'resources/editor/document-new.png',
             'resources/runtime-install.iss', 'resources/runtime-recovery.iss',
-            'resources/installer-shortcuts.iss', 'functions/__nelsonc_inno_build__.m',
+            'resources/installer-shortcuts.iss', 'functions/+nelson/+compiler/+internal/innoBuild.m',
             'resources/installer-paths.iss', 'resources/application-runtime.iss',
-            'functions/__nelsonc_windows_runtime_package__.m', 'functions/__nelsonc_windows_runtime_script__.m',
-            'functions/__nelsonc_linux_installer__.m', 'resources/linux/build.sh',
+            'functions/+nelson/+compiler/+internal/windowsRuntimePackage.m', 'functions/+nelson/+compiler/+internal/windowsRuntimeScript.m',
+            'functions/+nelson/+compiler/+internal/linuxInstaller.m', 'resources/linux/build.sh',
             'resources/linux/common.sh', 'resources/linux/install.sh', 'resources/linux/uninstall.sh',
             'resources/linux/options.sh', 'resources/linux/build-runtime.sh', 'resources/linux/runtime.sh',
-            'functions/__nelsonc_linux_runtime_installer__.m',
-            'functions/__nelsonc_linux_runtime_package__.m',
+            'functions/+nelson/+compiler/+internal/linuxRuntimeInstaller.m',
+            'functions/+nelson/+compiler/+internal/linuxRuntimePackage.m',
             'resources/linux/runtime-location.sh', 'resources/linux/shared-runtime.sh',
             'examples/standalone/app_entry.m', 'examples/standalone/helper_value.m', 'examples/standalone/factor.txt',
             'examples/embedded_data/embedded_data_entry.m')) {

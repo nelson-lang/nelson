@@ -46,6 +46,6 @@ function C = mpower(A, B)
     end
     return
   end
-  C = __gpuArray_host__('mpower', A, B);
+  C = nelson.gpu.internal.host('mpower', A, B);
 end
 %=============================================================================

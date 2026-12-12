@@ -17,20 +17,20 @@ for index = 1:4
   colorbar(ax);
 end
 drawnow();
-handle = __web_graphics_handle__(f, 'number');
+handle = nelson.graphics.internal.webGraphicsHandle(f, 'number');
 current = f.CurrentAxes;
 profile('clear'); profile('on');
-state = __web_figure_state__(handle);
+state = nelson.graphics.internal.webFigureState(handle);
 profile('off');
 stats = profile('info'); profile('clear');
-asserts.isequal(sum(strcmp({stats.FunctionName}, '__web_figure_state__')), 1);
+asserts.isequal(sum(strcmp({stats.FunctionName}, 'nelson.graphics.internal.webFigureState')), 1);
 asserts.isfalse(any(strcmp({stats.FunctionName}, 'graphics_object_get')));
 asserts.isfalse(any(strcmp({stats.FunctionName}, 'isprop')));
 asserts.isequal(numel(state.axes), 4);
 asserts.isequal(f.CurrentAxes, current);
 for index = 1:4
   entry = state.axes{index};
-  ax = __web_graphics_handle__(entry.handle, 'object');
+  ax = nelson.graphics.internal.webGraphicsHandle(entry.handle, 'object');
   asserts.isequal(entry.View, ax.View);
   asserts.isequal(entry.XLim, ax.XLim);
   asserts.isequal(entry.CameraPositionMode, ax.CameraPositionMode);
@@ -41,27 +41,28 @@ for index = 1:4
   asserts.isequal(object.type, 'surface');
   asserts.isequal(object.LineStyle, '-');
 end
-asserts.isequal(__web_figure_snapshot__(f).handle, handle);
+asserts.isequal(nelson.graphics.internal.webFigureSnapshot(f).handle, handle);
 empty = figure('Visible', 'off');
-emptyState = __web_figure_state__(__web_graphics_handle__(empty, 'number'));
+emptyState = nelson.graphics.internal.webFigureState(nelson.graphics.internal.webGraphicsHandle(empty, 'number'));
 asserts.istrue(isempty(emptyState.axes));
 asserts.istrue(isempty(empty.CurrentAxes));
-__web_figure_state__(handle);
+nelson.graphics.internal.webFigureState(handle);
 asserts.isequal(gcf(), empty);
 for invalid = [NaN Inf -1 0.5]
   failed = false;
   try
-    __web_figure_state__(invalid);
+    nelson.graphics.internal.webFigureState(invalid);
   catch
     failed = true;
   end
   asserts.istrue(failed);
 end
 close(empty);
-__web_figure_history_data__(f, struct('undo', {{1}}, 'redo', {{}}));
-asserts.istrue(__web_figure_state__(handle).canUndo);
+nelson.graphics.internal.webFigureHistoryData(f, struct('undo', {{1}}, 'redo', {{}}));
+asserts.istrue(nelson.graphics.internal.webFigureState(handle).canUndo);
 close(f);
 fresh = figure('Visible', 'off');
-asserts.istrue(isempty(__web_figure_history_data__(fresh)));
-asserts.isfalse(__web_figure_state__(__web_graphics_handle__(fresh, 'number')).canUndo);
+asserts.istrue(isempty(nelson.graphics.internal.webFigureHistoryData(fresh)));
+asserts.isfalse(nelson.graphics.internal.webFigureState(nelson.graphics.internal.webGraphicsHandle(fresh, ...
+  'number')).canUndo);
 close(fresh);

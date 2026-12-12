@@ -56,10 +56,10 @@ assert_isapprox(ax.YLim, [0 1], 1e-9);
 %=============================================================================
 % the front end snapshot carries the refreshed limits
 h2.AffectAutoLimits = 'on';
-snapshot = __web_figure_snapshot__(f);
+snapshot = nelson.graphics.internal.webFigureSnapshot(f);
 assert_isapprox(snapshot.axes{1}.YLim, [0 5], 1e-9);
 h2.AffectAutoLimits = 'off';
-snapshot = __web_figure_snapshot__(f);
+snapshot = nelson.graphics.internal.webFigureSnapshot(f);
 assert_isapprox(snapshot.axes{1}.YLim, [0 1], 1e-9);
 %=============================================================================
 close(f);

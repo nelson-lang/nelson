@@ -17,7 +17,7 @@ d.blocks = {struct('id','a','type','Constant','inputs',0,'outputs',1,'params',st
 d.connections = {struct('from','a','to','p','toIndex',0), struct('from','b','to','p','toIndex',1), ...
   struct('from','c','to','p','toIndex',2), struct('from','p','to','s')};
 d.sampleTime = 0.01; d.duration = 0.1; d.variables = struct();
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done');
 v = r.signals.p; if iscell(v), v = cell2mat(v); end
 assert_isapprox(v(:)', [18 27], 1e-10);
@@ -31,7 +31,7 @@ md.blocks = {struct('id','a','type','Constant','inputs',0,'outputs',1,'params',s
 md.connections = {struct('from','a','to','shape'), struct('from','shape','to','p','toIndex',0), ...
   struct('from','den','to','p','toIndex',1), struct('from','p','to','s')};
 md.sampleTime = 0.01; md.duration = 0.1; md.variables = struct();
-rm = jsondecode(__nflow_simulate__(jsonencode(md)));
+rm = jsondecode(nelson.nflow.internal.simulate(jsonencode(md)));
 assert_isequal(rm.status, 'done');
 assert_isequal(rm.signalDims.p(:)', [2 2]);
 mv = rm.signals.p; if iscell(mv), mv = cell2mat(mv); end
@@ -41,7 +41,7 @@ d.blocks{1}.params.Value = [-13 19];
 d.blocks{1}.params.OutDataType = 'int64';
 d.blocks{2}.params.OutDataType = 'int64';
 d.blocks{3}.params.OutDataType = 'int64';
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done');
 v = r.signals.p; if iscell(v), v = cell2mat(v); end
 assert_isequal(v(:)', [-21 27]);
@@ -59,7 +59,7 @@ d.connections = {struct('from','ar','to','a','toIndex',0), struct('from','ai','t
   struct('from','br','to','b','toIndex',0), struct('from','bi','to','b','toIndex',1), ...
   struct('from','a','to','p','toIndex',0), struct('from','b','to','p','toIndex',1), ...
   struct('from','c','to','p','toIndex',2), struct('from','p','to','s')};
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done');
 assert_isapprox(r.signals.p, 9, 1e-10);
 assert_isapprox(r.signalsImag.p, -3, 1e-10);

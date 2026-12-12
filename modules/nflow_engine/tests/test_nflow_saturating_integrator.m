@@ -29,7 +29,7 @@ d.connections = {...
   struct('from', 'u', 'to', 'x', 'fromIndex', 0, 'toIndex', 0), ...
   struct('from', 'x', 'to', 'tw', 'fromIndex', 0, 'toIndex', 0)};
 d.sampleTime = 0.01; d.duration = 1.0; d.variables = struct(); d.solver = 'ode4';
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 asserts.isequal(r.status, 'done');
 sat_traj = evalin('base', 'sat_traj');
 vals = sat_traj.signals.values(:);

@@ -18,7 +18,7 @@
 using namespace Nelson;
 using namespace Nelson::FileArchiverGateway;
 //=============================================================================
-// __tar_write__(id, name, data, modified): modified is POSIX time, 0 for now.
+// nelson.io.internal.tarWrite(id, name, data, modified): modified is POSIX time, 0 for now.
 ArrayOfVector
 Nelson::FileArchiverGateway::tarWriteBuiltin(int nLhs, const ArrayOfVector& argIn)
 {

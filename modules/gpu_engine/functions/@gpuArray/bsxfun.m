@@ -27,7 +27,7 @@ function C = bsxfun(f, A, B)
     end
   end
   if ~done
-    C = __gpuArray_host__('bsxfun', f, A, B);
+    C = nelson.gpu.internal.host('bsxfun', f, A, B);
   end
 end
 %=============================================================================

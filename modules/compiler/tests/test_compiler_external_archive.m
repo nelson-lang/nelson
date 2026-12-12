@@ -29,7 +29,7 @@ function check_external()
   asserts.isequal(numel(first.Files), 3);
   asserts.istrue(endsWith(first.Files{2}, 'external_entry.nca'));
   asserts.istrue(contains(fileread(first.Files{3}), 'external_entry.nca'));
-  __application_archive__('verify', first.Files{1});
+  nelson.io.internal.applicationArchive('verify', first.Files{1});
   options.OutputDir = fullfile(directory, 'repeat');
   again = compiler.build.standaloneApplication(options);
   for k = 1:2
@@ -42,7 +42,7 @@ function check_external()
   external = dir(first.Files{2});
   large = dir(embedded.Files{1});
   asserts.isequal(small.bytes + external.bytes, large.bytes);
-  __application_archive__('verify', embedded.Files{1});
+  nelson.io.internal.applicationArchive('verify', embedded.Files{1});
   options.EmbedArchive = false;
   applications = {first, embedded};
   if ispc()

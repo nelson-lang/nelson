@@ -8,6 +8,6 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function value = getAttribute(element, name)
-  value = __xml_dom_method__('getAttribute', element, name);
+  value = nelson.io.internal.xmlDomMethod('getAttribute', element, name);
 end
 %=============================================================================

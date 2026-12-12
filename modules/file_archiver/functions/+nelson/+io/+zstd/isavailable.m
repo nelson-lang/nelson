@@ -9,6 +9,6 @@
 %=============================================================================
 function tf = isavailable()
   % True when this build can compress and decompress Zstandard data.
-  tf = strlength(__stream_version__('zstd')) > 0;
+  tf = strlength(nelson.io.internal.streamVersion('zstd')) > 0;
 end
 %=============================================================================

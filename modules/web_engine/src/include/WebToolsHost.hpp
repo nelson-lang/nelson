@@ -26,7 +26,7 @@ namespace Nelson {
 //              void (*sink)(void* context, const char* responseJson), void* context)
 // handing the sink the JSON response ({"result": ...} or {"error": {"message": ...}}).
 // Modules register it from etc/startup.m through
-// __webview__('registerWebTool', name, libraryPath, symbol); the library is
+// nelson.gui.internal.webview('registerWebTool', name, libraryPath, symbol); the library is
 // loaded on the first call, so a lazily loaded module costs nothing before.
 NLSWEB_ENGINE_IMPEXP void
 RegisterWebTool(

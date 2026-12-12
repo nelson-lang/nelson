@@ -69,7 +69,7 @@ function d = et_doc(varName, triggerType)
 end
 %=============================================================================
 dR = et_doc('nfet_r', 'rising');
-rR = jsondecode(__nflow_simulate__(jsonencode(dR)));
+rR = jsondecode(nelson.nflow.internal.simulate(jsonencode(dR)));
 assert_isequal(rR.status, 'done');
 yR = evalin('base', 'nfet_r');
 assert_istrue(all(isfinite(yR)));
@@ -94,13 +94,13 @@ assert_istrue(~isempty(strfind(srcR, 'out_e) > 0.0')));
 rmfile(fR);
 %=============================================================================
 % The three edge conventions, each compared with the simulation.
-if __nflow_codegen_toolchain__('C')
+if nelson.nflow.internal.codegenToolchain('C')
   nflow_codegen_check_numeric(dR, 'nfet_rn', 'C', {'y'}, {'nfet_r'}, 5e-6, 1e-9);
   dF = et_doc('nfet_f', 'falling');
   nflow_codegen_check_numeric(dF, 'nfet_fn', 'C', {'y'}, {'nfet_f'}, 5e-6, 1e-9);
   dE = et_doc('nfet_e', 'either');
   nflow_codegen_check_numeric(dE, 'nfet_en', 'C', {'y'}, {'nfet_e'}, 5e-6, 1e-9);
-  if __nflow_codegen_toolchain__('rust')
+  if nelson.nflow.internal.codegenToolchain('rust')
     nflow_codegen_check_numeric(dR, 'nfet_rn', 'rust', {'y'}, {'nfet_r'}, 5e-6, 1e-9);
     nflow_codegen_check_numeric(dE, 'nfet_en', 'rust', {'y'}, {'nfet_e'}, 5e-6, 1e-9);
   end
@@ -111,7 +111,7 @@ end
 % discrete by construction and the RK seam has nothing of theirs to freeze.
 dS = et_doc('nfet_s', 'rising');
 dS.solver = 'ode4';
-rS = jsondecode(__nflow_simulate__(jsonencode(dS)));
+rS = jsondecode(nelson.nflow.internal.simulate(jsonencode(dS)));
 assert_isequal(rS.status, 'done');
 evalin('base', 'clear(''nfet_s'')');
 fS = [tempname(), '.nflow'];
@@ -123,7 +123,7 @@ nflow_codegenerate(fS, tempdir(), false, 'C');
 srcS = fileread([tempdir(), stemS, '/model.c']);
 assert_istrue(isempty(strfind(srcS, 'unknown:')));
 rmfile(fS);
-if __nflow_codegen_toolchain__('C')
+if nelson.nflow.internal.codegenToolchain('C')
   nflow_codegen_check_numeric(dS, 'nfet_sn', 'C', {'y'}, {'nfet_s'}, 5e-6, 1e-9);
 end
 %=============================================================================
@@ -135,7 +135,7 @@ dC.blocks{4}.params.subsystem.blocks{2} = struct('id', 'dl', 'type', 'Integrator
 dC.blocks{4}.params.subsystem.connections = {...
   struct('from', 'in1', 'to', 'dl', 'fromIndex', 0, 'toIndex', 0), ...
   struct('from', 'dl', 'to', 'out1', 'fromIndex', 0, 'toIndex', 0)};
-rC = jsondecode(__nflow_simulate__(jsonencode(dC)));
+rC = jsondecode(nelson.nflow.internal.simulate(jsonencode(dC)));
 assert_isequal(rC.status, 'error');
 assert_istrue(~isempty(strfind(lower(rC.reason), 'continuous')));
 %=============================================================================

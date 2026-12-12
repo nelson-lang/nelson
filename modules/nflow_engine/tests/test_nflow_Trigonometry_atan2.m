@@ -36,7 +36,7 @@ function y = run_atan2(yval, xval)
     struct('from', 'x', 'to', 'a', 'fromIndex', 0, 'toIndex', 1), ...
     struct('from', 'a', 'to', 'tw', 'fromIndex', 0, 'toIndex', 0)};
   d.sampleTime = 0.1; d.duration = 0.5; d.variables = struct();
-  r = jsondecode(__nflow_simulate__(jsonencode(d)));
+  r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
   assert(strcmp(r.status, 'done'));
   o = evalin('base', 'atan2_out');
   y = o(end);

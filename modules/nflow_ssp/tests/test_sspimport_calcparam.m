@@ -17,7 +17,7 @@
 %=============================================================================
 fmiReady = false;
 try
-  fmiReady = __nflow_fmi_available__();
+  fmiReady = nelson.nflow.internal.fmiAvailable();
 catch
 end
 skip_testsuite(~fmiReady, 'nflow_fmi runtime not available');
@@ -43,14 +43,14 @@ d.blocks = {...
     'Decimation', 1, 'MaxDataPoints', 'inf'))};
 d.connections = {struct('from', 'B', 'to', 'tw', 'fromIndex', 0, 'toIndex', 0)};
 d.sampleTime = 0.1; d.duration = 0.3; d.solver = 'discrete'; d.variables = struct();
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done');
 y = evalin('base', 'calc_y');
 evalin('base', 'clear(''calc_y'')');
 assert_isapprox(y(:), 15 * ones(numel(y), 1), 1e-12);
 % A link to a block that is not an FMU stops the run with a diagnostic.
 d.blocks{2}.params.parameterSources = {struct('parameter', 'g', 'block', 'tw', 'variable', 'k2')};
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'error');
 evalin('base', 'clear(''calc_y'')');
 %=============================================================================

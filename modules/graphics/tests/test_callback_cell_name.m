@@ -53,7 +53,7 @@ global CALLBACK_CELL_NAME
 CALLBACK_CELL_NAME = {};
 f = figure('Visible', 'off');
 f.ButtonDownFcn = {'record_callback_cell_name', 7};
-__figure_mouse_event__(f, 'press', [10 10], 'web');
+nelson.graphics.internal.figureMouseEvent(f, 'press', [10 10], 'web');
 drawnow();
 assert_isequal(CALLBACK_CELL_NAME{2}, 7);
 close(f);

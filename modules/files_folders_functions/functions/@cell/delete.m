@@ -11,6 +11,6 @@ function delete(varargin)
   % delete(filename1, ..., filenameN) removes files from disk.
   % Each argument can be a character vector, a string array or a cell
   % array of character vectors. Filenames can include wildcards (*).
-  __delete_files__(varargin{:});
+  nelson.io.internal.deleteFiles(varargin{:});
 end
 %=============================================================================

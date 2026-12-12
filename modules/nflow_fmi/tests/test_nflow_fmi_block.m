@@ -24,7 +24,7 @@ fmublock = struct('id', 'fmu1', 'type', 'fmu', 'inputs', 0, 'outputs', 1, ...
 scope = struct('id', 'sc1', 'type', 'Scope', 'inputs', 1, 'outputs', 0, 'params', struct());
 d.blocks = {fmublock, scope};
 d.connections = {struct('from', 'fmu1', 'fromIndex', 0, 'to', 'sc1', 'toIndex', 0)};
-res = jsondecode(__nflow_simulate__(jsonencode(d)));
+res = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(res.status, 'error');
 %=============================================================================
 % Real FMU when available: the block reproduces the Van der Pol oscillation.
@@ -34,7 +34,7 @@ skip_testsuite(nflow_fmi_skip_no_toolchain(), ...
   'no C toolchain (compiler/cmake): bundled reference FMU cannot be built for this platform');
 %=============================================================================
 d.blocks{1}.params.path = fmu;
-res = jsondecode(__nflow_simulate__(jsonencode(d)));
+res = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(res.status, 'done');
 %=============================================================================
 y = res.scopes(1).series;
@@ -72,7 +72,7 @@ if isfile(bb)
     if ~isempty(gvals{kk})
       d2.blocks{1}.params.parameterValues = struct('g', gvals{kk});
     end
-    res2 = jsondecode(__nflow_simulate__(jsonencode(d2)));
+    res2 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d2)));
     assert_isequal(res2.status, 'done');
     ys = res2.scopes(1).series;
     if iscell(ys)

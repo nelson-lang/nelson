@@ -16,7 +16,7 @@
 //=============================================================================
 using namespace Nelson;
 //=============================================================================
-// __base64encode__(data): base64 of a byte array (numeric/logical -> raw bytes)
+// nelson.text.internal.base64Encode(data): base64 of a byte array (numeric/logical -> raw bytes)
 // or of the UTF-8 bytes of a char/string. Returns a character row vector.
 ArrayOfVector
 Nelson::CharactersEncodingGateway::base64encodeBuiltin(int nLhs, const ArrayOfVector& argIn)

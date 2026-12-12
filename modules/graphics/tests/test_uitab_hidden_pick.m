@@ -26,8 +26,8 @@ drawnow();
 hiddenPoint = hiddenAxes.CurrentPoint;
 %=============================================================================
 % empty area of the shown tab, over the hidden axes and its line
-assert_istrue(__figure_mouse_event__(f, 'press', [100 140]));
-__figure_mouse_event__(f, 'release', [100 140]);
+assert_istrue(nelson.graphics.internal.figureMouseEvent(f, 'press', [100 140]));
+nelson.graphics.internal.figureMouseEvent(f, 'release', [100 140]);
 drawnow();
 co = f.CurrentObject;
 assert_istrue(isempty(co) || ~isequal(ancestor(co, 'uitab'), hiddenTab));
@@ -36,8 +36,8 @@ asserts.isequal(g.SelectedTab, shownTab);
 asserts.isequal(hiddenAxes.CurrentPoint, hiddenPoint);
 %=============================================================================
 % inside the axes of the shown tab: it becomes the current axes
-__figure_mouse_event__(f, 'press', [280 70]);
-__figure_mouse_event__(f, 'release', [280 70]);
+nelson.graphics.internal.figureMouseEvent(f, 'press', [280 70]);
+nelson.graphics.internal.figureMouseEvent(f, 'release', [280 70]);
 drawnow();
 asserts.isequal(ancestor(f.CurrentObject, 'axes'), shownAxes);
 asserts.isequal(f.CurrentAxes, shownAxes);
@@ -46,8 +46,8 @@ asserts.isequal(g.SelectedTab, shownTab);
 % once selected, the other tab receives the clicks
 g.SelectedTab = hiddenTab;
 drawnow();
-__figure_mouse_event__(f, 'press', [100 140]);
-__figure_mouse_event__(f, 'release', [100 140]);
+nelson.graphics.internal.figureMouseEvent(f, 'press', [100 140]);
+nelson.graphics.internal.figureMouseEvent(f, 'release', [100 140]);
 drawnow();
 asserts.isequal(ancestor(f.CurrentObject, 'axes'), hiddenAxes);
 asserts.isequal(g.SelectedTab, hiddenTab);
@@ -68,9 +68,9 @@ g.SelectedTab = shownTab;
 drawnow();
 asserts.isequal(g.SelectedTab, shownTab);
 before = cascade.View;
-delivered = [__figure_mouse_event__(f, 'press', [200 130]), ...
-  __figure_mouse_event__(f, 'motion', [240 150]), ...
-  __figure_mouse_event__(f, 'release', [260 160])];
+delivered = [nelson.graphics.internal.figureMouseEvent(f, 'press', [200 130]), ...
+  nelson.graphics.internal.figureMouseEvent(f, 'motion', [240 150]), ...
+  nelson.graphics.internal.figureMouseEvent(f, 'release', [260 160])];
 % the rotation is applied by queued commands: wait for it, not for a fixed delay
 for index = 1:500
   drawnow();

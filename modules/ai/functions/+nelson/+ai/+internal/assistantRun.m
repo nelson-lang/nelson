@@ -28,7 +28,7 @@ function assistantRun(prompt, model, driver, surfaceId)
   % wasm has no subprocess, so the ACP backend (which spawns claude-agent-acp)
   % cannot run there: tell the user to pick an HTTP provider instead.
   if strcmpi(model, 'claude-agent-acp') && iswasm()
-    __ai_notify__('error', jsonencode(struct('text', ...
+    nelson.ai.internal.notify('error', jsonencode(struct('text', ...
       ['The Claude (ACP) backend needs a local process and is not available in ', ...
       'the browser engine. Select an HTTP provider (such as a local Ollama or ', ...
       'an OpenAI-compatible server) instead.'])), surfaceId);
@@ -69,9 +69,9 @@ function assistantRun(prompt, model, driver, surfaceId)
   try
     reply = nelson.ai.agent(augmentedPrompt, options);
     nelson.ai.internal.history.append(surfaceId, 'assistant', char(reply));
-    __ai_notify__('answer', jsonencode(struct('text', char(reply))), surfaceId);
+    nelson.ai.internal.notify('answer', jsonencode(struct('text', char(reply))), surfaceId);
   catch e
-    __ai_notify__('error', jsonencode(struct('text', char(e.message))), surfaceId);
+    nelson.ai.internal.notify('error', jsonencode(struct('text', char(e.message))), surfaceId);
   end
 end
 %=============================================================================

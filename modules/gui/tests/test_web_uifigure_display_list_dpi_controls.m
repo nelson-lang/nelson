@@ -22,7 +22,7 @@ b = uibutton(root, 'Text', 'inside', 'Position', [60 40 120 30] * ratio);
 lbl = uilabel(root, 'Text', 'norm', 'Units', 'normalized', ...
   'Position', [0.1 0.2 0.5 0.25]);
 drawnow();
-dl = jsondecode(__web_display_list__(f));
+dl = jsondecode(nelson.graphics.internal.webDisplayList(f));
 assert_isequal(dl.controlLayoutWidth, 630);
 assert_isequal(dl.controlLayoutHeight, 420);
 cp = find_control(dl, 'panel', '');

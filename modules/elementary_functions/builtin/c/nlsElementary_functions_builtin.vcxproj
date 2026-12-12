@@ -185,7 +185,7 @@
   <ItemGroup>
     <ClCompile Include="..\cpp\absBuiltin.cpp" />
     <ClCompile Include="..\cpp\allfiniteBuiltin.cpp" />
-    <ClCompile Include="..\cpp\__is_elementwise_broadcastable__Builtin.cpp" />
+    <ClCompile Include="..\cpp\is_elementwise_broadcastableBuiltin.cpp" />
     <ClCompile Include="..\cpp\base2decBuiltin.cpp" />
     <ClCompile Include="..\cpp\bin2numBuiltin.cpp" />
     <ClCompile Include="..\cpp\castBuiltin.cpp" />
@@ -247,10 +247,10 @@
     <ClCompile Include="..\cpp\trilBuiltin.cpp" />
     <ClCompile Include="..\cpp\triuBuiltin.cpp" />
     <ClCompile Include="..\cpp\dllMain.cpp" />
-    <ClCompile Include="..\cpp\__flip__Builtin.cpp" />
+    <ClCompile Include="..\cpp\flipBuiltin.cpp" />
     <ClCompile Include="..\cpp\rot90Builtin.cpp" />
-    <ClCompile Include="..\cpp\__rat__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__filter__Builtin.cpp" />
+    <ClCompile Include="..\cpp\ratInternalBuiltin.cpp" />
+    <ClCompile Include="..\cpp\filterBuiltin.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\error_manager\src\c\nlsError_manager.vcxproj">
@@ -278,7 +278,7 @@
   <ItemGroup>
     <ClInclude Include="..\include\absBuiltin.hpp" />
     <ClInclude Include="..\include\allfiniteBuiltin.hpp" />
-    <ClInclude Include="..\include\__is_elementwise_broadcastable__Builtin.hpp" />
+    <ClInclude Include="..\include\is_elementwise_broadcastableBuiltin.hpp" />
     <ClInclude Include="..\include\base2decBuiltin.hpp" />
     <ClInclude Include="..\include\bin2numBuiltin.hpp" />
     <ClInclude Include="..\include\castBuiltin.hpp" />
@@ -339,10 +339,10 @@
     <ClInclude Include="..\include\swapbytesBuiltin.hpp" />
     <ClInclude Include="..\include\trilBuiltin.hpp" />
     <ClInclude Include="..\include\triuBuiltin.hpp" />
-    <ClInclude Include="..\include\__flip__Builtin.hpp" />
+    <ClInclude Include="..\include\flipBuiltin.hpp" />
     <ClInclude Include="..\include\rot90Builtin.hpp" />
-    <ClInclude Include="..\include\__rat__Builtin.hpp" />
-    <ClInclude Include="..\include\__filter__Builtin.hpp" />
+    <ClInclude Include="..\include\ratInternalBuiltin.hpp" />
+    <ClInclude Include="..\include\filterBuiltin.hpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\etc\finish.m" />

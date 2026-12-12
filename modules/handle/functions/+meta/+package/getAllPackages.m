@@ -8,6 +8,6 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function p = getAllPackages()
-  p = __meta_package_getAllPackages__();
+  p = nelson.lang.internal.metaPackageGetAllPackages();
 end
 %=============================================================================

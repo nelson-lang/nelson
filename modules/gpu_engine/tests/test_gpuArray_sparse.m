@@ -9,7 +9,7 @@
 %=============================================================================
 skip_testsuite(~canUseGPU(), 'No compatible GPU device found.');
 %=============================================================================
-previous = __gpuDoublePolicy__('silent');
+previous = nelson.gpu.internal.doublePolicy('silent');
 rng(3);
 S = sprand(60, 40, 0.1);
 x = rand(40, 3);
@@ -131,5 +131,5 @@ assert_istrue(abs(iter - iterh) <= 1);
 [ug, flag] = pcg(@(v) gpuArray(T) * v, gpuArray(single(b)), 1e-5, 100);
 assert_isequal(flag, 0);
 %=============================================================================
-__gpuDoublePolicy__(previous);
+nelson.gpu.internal.doublePolicy(previous);
 %=============================================================================

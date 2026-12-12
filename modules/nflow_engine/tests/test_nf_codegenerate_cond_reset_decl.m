@@ -39,7 +39,7 @@ innerR.controlPort = struct('kind', 'reset');
 dr2 = dr;
 dr2.blocks{4}.params.subsystem = innerR;
 dr2.blocks{6}.params.VariableName = 'nfcs_y';
-r3b = jsondecode(__nflow_simulate__(jsonencode(dr2)));
+r3b = jsondecode(nelson.nflow.internal.simulate(jsonencode(dr2)));
 assert_isequal(r3b.status, 'done');
 evalin('base', 'clear(''nfcs_y'')');
 fr2 = [tempname(), '.nflow'];
@@ -65,9 +65,9 @@ rmfile(fr2);
 dr2n = dr2;
 dr2n.duration = 2.0;
 dr2n.blocks{6}.params.VariableName = 'nfcs_num_y';
-if __nflow_codegen_toolchain__('C')
+if nelson.nflow.internal.codegenToolchain('C')
   nflow_codegen_check_numeric(dr2n, 'nfcs_num', 'C', {'y'}, {'nfcs_num_y'}, 5e-6, 1e-9);
-  if __nflow_codegen_toolchain__('rust')
+  if nelson.nflow.internal.codegenToolchain('rust')
     nflow_codegen_check_numeric(dr2n, 'nfcs_num', 'rust', {'y'}, {'nfcs_num_y'}, 5e-6, 1e-9);
   end
 end

@@ -19,7 +19,7 @@ asserts.isequal(results.registry.workers, 1);
 asserts.isequal(results.registry.process_policy, 'inline');
 asserts.isequal(results.options.ExecutionMode, 'inline');
 
-if exist('__nelson_unittest_run_processes__', 'builtin') == 0
+if exist('nelson.unittest.internal.runProcesses', 'builtin') == 0
   asserts.isequal(results.registry.runner_pid, 0);
 end
 

@@ -30,20 +30,20 @@ function check_republication()
   end
   filewrite(fullfile(target, 'user.txt'), 'USER CONTENT');
   encoded = jsonencode(expected);
-  publish = @() __nelsonc_executable__('publish', source, target, encoded);
-  rejected(@() __nelsonc_executable__('publish', source, target, '[]'));
+  publish = @() nelson.compiler.internal.executable('publish', source, target, encoded);
+  rejected(@() nelson.compiler.internal.executable('publish', source, target, '[]'));
   invalid = expected;
   invalid{1}.relative = '../outside';
-  rejected(@() __nelsonc_executable__('publish', source, target, jsonencode(invalid)));
+  rejected(@() nelson.compiler.internal.executable('publish', source, target, jsonencode(invalid)));
   invalid = expected;
   invalid{1}.sha256 = repmat('0', 1, 64);
-  rejected(@() __nelsonc_executable__('publish', source, target, jsonencode(invalid)));
+  rejected(@() nelson.compiler.internal.executable('publish', source, target, jsonencode(invalid)));
   invalid = expected(1:3);
-  rejected(@() __nelsonc_executable__('publish', source, target, jsonencode(invalid)));
-  rejected(@() __nelsonc_executable__('publish', source, target, jsonencode([expected, expected(1)])));
+  rejected(@() nelson.compiler.internal.executable('publish', source, target, jsonencode(invalid)));
+  rejected(@() nelson.compiler.internal.executable('publish', source, target, jsonencode([expected, expected(1)])));
   invalid = expected;
   invalid{1}.relative = 'folder/file';
-  rejected(@() __nelsonc_executable__('publish', source, target, jsonencode(invalid)));
+  rejected(@() nelson.compiler.internal.executable('publish', source, target, jsonencode(invalid)));
   lock = fullfile(target, '.nelsonc-publish');
   mkdir(lock);
   marker = fullfile(lock, 'recovery.txt');
@@ -76,7 +76,8 @@ end
 
 function assert_locked_rollback(work, source, target, encoded)
   script = fullfile(work, 'locked_publish.m');
-  call = sprintf('__nelsonc_executable__(''publish'', %s, %s, %s);', quote(source), quote(target), quote(encoded));
+  call = sprintf('nelson.compiler.internal.executable(''publish'', %s, %s, %s);', quote(source), quote(target), ...
+    quote(encoded));
   lines = {'try', 'ncc(''--help'');', 'failed = false;', 'try', call, ...
     'catch ex', 'failed = true; disp(ex.message);', 'end', ...
     'asserts.istrue(failed);', 'disp(''LOCKED_REPUBLISH_OK'');', 'exit(0);', ...

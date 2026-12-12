@@ -28,7 +28,7 @@ ax.SortMethod = 'depth';
 assert_isequal(char(ax.SortMethod), 'depth');
 drawnow();
 % The curves of a 3-D axes travel as line meshes.
-dl = jsondecode(__web_display_list__(f));
+dl = jsondecode(nelson.graphics.internal.webDisplayList(f));
 assert_istrue(isfield(dl, 'webglMeshes'));
 assert_isequal(numel(dl.webglMeshes), 2);
 %=============================================================================

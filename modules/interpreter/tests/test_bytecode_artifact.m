@@ -37,8 +37,8 @@ lines = {
 };
 write_lines(source, lines);
 sourceContents = fileread(source);
-__bytecode_artifact__('compile', source, destination);
-info = __bytecode_artifact__('inspect', destination);
+nelson.lang.internal.bytecodeArtifact('compile', source, destination);
+info = nelson.lang.internal.bytecodeArtifact('inspect', destination);
 asserts.istrue(contains(info, 'NBC format='));
 asserts.istrue(contains(info, 'functions=3'));
 asserts.istrue(contains(info, 'BytecodeChunk artifact_probe'));
@@ -48,11 +48,11 @@ asserts.istrue(contains(info, 'SCALAR_EXPR'));
 asserts.istrue(contains(info, 'nested=1'));
 original = read_bytes(destination);
 duplicate = [directory, '/duplicate.nbc'];
-__bytecode_artifact__('compile', source, duplicate);
+nelson.lang.internal.bytecodeArtifact('compile', source, duplicate);
 asserts.isequal(read_bytes(duplicate), original);
-assert_rejected(@() __bytecode_artifact__('compile', source, destination));
+assert_rejected(@() nelson.lang.internal.bytecodeArtifact('compile', source, destination));
 asserts.isequal(read_bytes(destination), original);
-assert_rejected(@() __bytecode_artifact__('compile', source, source));
+assert_rejected(@() nelson.lang.internal.bytecodeArtifact('compile', source, source));
 asserts.isequal(fileread(source), sourceContents);
 addpath(directory);
 asserts.istrue(endsWith(which('artifact_probe'), '.m'));
@@ -81,17 +81,17 @@ corrupt = [directory, '/corrupt.nbc'];
 lengths = [0, 1, 7, 8, 12, numel(original) - 1];
 for k = 1:numel(lengths)
   write_bytes(corrupt, original(1:lengths(k)));
-  assert_rejected(@() __bytecode_artifact__('inspect', corrupt));
+  assert_rejected(@() nelson.lang.internal.bytecodeArtifact('inspect', corrupt));
 end
 offsets = unique(round(linspace(1, numel(original), 24)));
 for k = 1:numel(offsets)
   bytes = original;
   bytes(offsets(k)) = bitxor(bytes(offsets(k)), uint8(1));
   write_bytes(corrupt, bytes);
-  assert_rejected(@() __bytecode_artifact__('inspect', corrupt));
+  assert_rejected(@() nelson.lang.internal.bytecodeArtifact('inspect', corrupt));
 end
 write_bytes(corrupt, [original; uint8(0)]);
-assert_rejected(@() __bytecode_artifact__('inspect', corrupt));
+assert_rejected(@() nelson.lang.internal.bytecodeArtifact('inspect', corrupt));
 script = [directory, '/artifact_script.m'];
 write_lines(script, {
   'error(''Compilation must not execute this script.'');'
@@ -100,8 +100,8 @@ write_lines(script, {
   'x = 42;'
   'end'
   });
-__bytecode_artifact__('compile', script, [directory, '/artifact_script.nbc']);
-info = __bytecode_artifact__('inspect', [directory, '/artifact_script.nbc']);
+nelson.lang.internal.bytecodeArtifact('compile', script, [directory, '/artifact_script.nbc']);
+info = nelson.lang.internal.bytecodeArtifact('inspect', [directory, '/artifact_script.nbc']);
 asserts.istrue(contains(info, 'functions=2'));
 executableScript = [directory, '/compiled_script.m'];
 write_lines(executableScript, {
@@ -112,7 +112,7 @@ write_lines(executableScript, {
   'end'
   });
 compiledScript = [directory, '/compiled_script.nbc'];
-__bytecode_artifact__('compile', executableScript, compiledScript);
+nelson.lang.internal.bytecodeArtifact('compile', executableScript, compiledScript);
 delete(executableScript);
 originalDirectory = pwd();
 run(compiledScript);

@@ -14,7 +14,7 @@ addgateway(modulepath('nflow_fmi', 'builtin'), 'nflow_fmi');
 % with the nflow_blocks registry, making the "fmu" block available to the NFlow
 % engine. The gateway DLL is otherwise loaded lazily (on first builtin call).
 try
-  __nflow_fmi_available__();
+  nelson.nflow.internal.fmiAvailable();
 catch
 end
 %=============================================================================

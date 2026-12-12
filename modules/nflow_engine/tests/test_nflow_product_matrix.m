@@ -19,14 +19,14 @@ d.connections = {struct('from','a','to','ashape'), struct('from','b','to','bshap
   struct('from','ashape','to','p','toIndex',0), struct('from','bshape','to','p','toIndex',1), ...
   struct('from','p','to','s')};
 d.sampleTime = 0.01; d.duration = 0.1; d.variables = struct();
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done');
 assert_isequal(r.signalDims.p(:)', [2 2]);
 v = r.signals.p; if iscell(v), v = cell2mat(v); end
 assert_isapprox(v(:)', [19 43 22 50], 1e-10);
 % Matrix division A / B.
 d.blocks{5}.params.Inputs = '*/';
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done');
 v = r.signals.p; if iscell(v), v = cell2mat(v); end
 assert_isapprox(v(:)', [3 2 -2 -1], 1e-10);
@@ -36,7 +36,7 @@ d.blocks{2}.params.OutputDimensions = [2 3];
 d.blocks{3}.params.Value = [7 9 11 8 10 12];
 d.blocks{4}.params.OutputDimensions = [3 2];
 d.blocks{5}.params.Inputs = '**';
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done');
 assert_isequal(r.signalDims.p(:)', [2 2]);
 v = r.signals.p; if iscell(v), v = cell2mat(v); end
@@ -48,13 +48,13 @@ d.blocks{5}.inputs = 1;
 d.blocks{5}.params.Inputs = '/';
 d.connections = {struct('from','a','to','ashape'), struct('from','ashape','to','p'), ...
   struct('from','p','to','s')};
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done');
 v = r.signals.p; if iscell(v), v = cell2mat(v); end
 assert_isapprox(v(:)', [-1.5 1 0.5 0], 1e-10);
 % A singular divisor is diagnosed instead of producing a silent result.
 d.blocks{1}.params.Value = [1 2 2 4];
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'error');
 % A mismatched matrix product is rejected.
 d.blocks{1}.params.Value = [1 4 2 5 3 6];
@@ -66,7 +66,7 @@ d.blocks{5}.params.Inputs = '**';
 d.connections = {struct('from','a','to','ashape'), struct('from','b','to','bshape'), ...
   struct('from','ashape','to','p','toIndex',0), struct('from','bshape','to','p','toIndex',1), ...
   struct('from','p','to','s')};
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'error');
 % Integer matrix multiplication saturates each product and accumulation.
 d.blocks{1}.params.Value = [100 0 100 0];
@@ -75,7 +75,7 @@ d.blocks{2}.params.OutputDimensions = [2 2];
 d.blocks{3}.params.Value = [2 -2 0 0];
 d.blocks{3}.params.OutDataType = 'int8';
 d.blocks{4}.params.OutputDimensions = [2 2];
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done');
 v = r.signals.p; if iscell(v), v = cell2mat(v); end
 assert_isequal(v(:)', [-1 0 0 0]);

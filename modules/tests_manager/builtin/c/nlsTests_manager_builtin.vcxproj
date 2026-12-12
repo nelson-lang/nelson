@@ -225,23 +225,23 @@
     <ResourceCompile Include="resources.rc" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="..\include\__nelson_unittest_parsetags__Builtin.hpp" />
-    <ClInclude Include="..\include\__nelson_unittest_run_processes__Builtin.hpp" />
-    <ClInclude Include="..\include\__nelson_unittest_cleanup_processes__Builtin.hpp" />
+    <ClInclude Include="..\include\nelson_unittest_parsetagsBuiltin.hpp" />
+    <ClInclude Include="..\include\nelson_unittest_run_processesBuiltin.hpp" />
+    <ClInclude Include="..\include\nelson_unittest_cleanup_processesBuiltin.hpp" />
     <ClInclude Include="..\include\nlsTests_manager_builtin_exports.h" />
     <ClInclude Include="..\include\ProcessSupervisorBuiltinHelpers.hpp" />
-    <ClInclude Include="..\include\__nelson_unittest_worker_emit__Builtin.hpp" />
-    <ClInclude Include="..\include\__nelson_unittest_worker_receive__Builtin.hpp" />
+    <ClInclude Include="..\include\nelson_unittest_worker_emitBuiltin.hpp" />
+    <ClInclude Include="..\include\nelson_unittest_worker_receiveBuiltin.hpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="..\cpp\__nelson_unittest_parsetags__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__nelson_unittest_run_processes__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__nelson_unittest_process_supervisor_start__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__nelson_unittest_process_supervisor_poll__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__nelson_unittest_process_supervisor_stop__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__nelson_unittest_worker_emit__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__nelson_unittest_worker_receive__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__nelson_unittest_cleanup_processes__Builtin.cpp" />
+    <ClCompile Include="..\cpp\nelson_unittest_parsetagsBuiltin.cpp" />
+    <ClCompile Include="..\cpp\nelson_unittest_run_processesBuiltin.cpp" />
+    <ClCompile Include="..\cpp\nelson_unittest_process_supervisor_startBuiltin.cpp" />
+    <ClCompile Include="..\cpp\nelson_unittest_process_supervisor_pollBuiltin.cpp" />
+    <ClCompile Include="..\cpp\nelson_unittest_process_supervisor_stopBuiltin.cpp" />
+    <ClCompile Include="..\cpp\nelson_unittest_worker_emitBuiltin.cpp" />
+    <ClCompile Include="..\cpp\nelson_unittest_worker_receiveBuiltin.cpp" />
+    <ClCompile Include="..\cpp\nelson_unittest_cleanup_processesBuiltin.cpp" />
     <ClCompile Include="..\cpp\ProcessSupervisorBuiltinHelpers.cpp" />
     <ClCompile Include="..\cpp\Gateway.cpp" />
     <ClCompile Include="..\cpp\dllMain.cpp" />

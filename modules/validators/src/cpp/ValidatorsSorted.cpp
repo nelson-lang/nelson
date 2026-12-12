@@ -76,7 +76,8 @@ mustBeSorted(const ArrayOf& arg, indexType dim, const std::wstring& direction,
         args << ArrayOf::characterArray(direction);
         args << ArrayOf::characterArray(missingPlacement);
         args << ArrayOf::characterArray(comparisonMethod);
-        sorted = evaluateFunction(args, 1, "__mustBeSorted__")[0].asLogicalScalar();
+        sorted
+            = evaluateFunction(args, 1, "nelson.lang.internal.mustBeSorted")[0].asLogicalScalar();
     }
     if (!sorted) {
         std::wstring msg = invalidPositionMessage(argPosition)

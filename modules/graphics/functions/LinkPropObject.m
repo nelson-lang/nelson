@@ -24,8 +24,8 @@ classdef LinkPropObject < handle
     function obj = LinkPropObject(objects, names)
       targets = linkPropTargets(objects);
       obj.Names = linkPropNames(targets, names);
-      obj.Id = __graphics_link__('create', targets, obj.Names, false);
-      __graphics_link__('sync', obj.Id);
+      obj.Id = nelson.graphics.internal.graphicsLink('create', targets, obj.Names, false);
+      nelson.graphics.internal.graphicsLink('sync', obj.Id);
     end
     %=========================================================================
     function value = get.Enabled(obj)
@@ -34,9 +34,9 @@ classdef LinkPropObject < handle
     %=========================================================================
     function set.Enabled(obj, value)
       obj.State = char(interactionOptionsOnOff(value, 'Enabled'));
-      __graphics_link__('enabled', obj.Id, strcmp(obj.State, 'on'));
+      nelson.graphics.internal.graphicsLink('enabled', obj.Id, strcmp(obj.State, 'on'));
       % enabled again, the targets take the values of the first one
-      __graphics_link__('sync', obj.Id);
+      nelson.graphics.internal.graphicsLink('sync', obj.Id);
     end
     %=========================================================================
     function value = get.PropertyNames(obj)
@@ -45,17 +45,17 @@ classdef LinkPropObject < handle
     %=========================================================================
     function set.PropertyNames(obj, names)
       obj.Names = linkPropNames(obj.Targets, names);
-      __graphics_link__('properties', obj.Id, obj.Names);
-      __graphics_link__('sync', obj.Id);
+      nelson.graphics.internal.graphicsLink('properties', obj.Id, obj.Names);
+      nelson.graphics.internal.graphicsLink('sync', obj.Id);
     end
     %=========================================================================
     function value = get.Targets(obj)
-      value = reshape(__graphics_link__('targets', obj.Id), 1, []);
+      value = reshape(nelson.graphics.internal.graphicsLink('targets', obj.Id), 1, []);
     end
     %=========================================================================
     function set.Targets(obj, objects)
-      __graphics_link__('targets', obj.Id, linkPropTargets(objects));
-      __graphics_link__('sync', obj.Id);
+      nelson.graphics.internal.graphicsLink('targets', obj.Id, linkPropTargets(objects));
+      nelson.graphics.internal.graphicsLink('sync', obj.Id);
     end
     %=========================================================================
     function addtarget(obj, objects)
@@ -68,7 +68,7 @@ classdef LinkPropObject < handle
     function removetarget(obj, objects)
       % removetarget(hlink, objects) takes objects out of the link
       targets = obj.Targets;
-      __graphics_link__('targets', obj.Id, targets(~linkPropMember(targets, objects)));
+      nelson.graphics.internal.graphicsLink('targets', obj.Id, targets(~linkPropMember(targets, objects)));
     end
     %=========================================================================
     function addprop(obj, names)
@@ -80,12 +80,12 @@ classdef LinkPropObject < handle
       % removeprop(hlink, names) stops linking properties
       kept = ~ismember(lower(obj.Names), lower(cellstr(names)));
       obj.Names = obj.Names(kept);
-      __graphics_link__('properties', obj.Id, obj.Names);
+      nelson.graphics.internal.graphicsLink('properties', obj.Id, obj.Names);
     end
     %=========================================================================
     function delete(obj)
       if ~isempty(obj.Id)
-        __graphics_link__('delete', obj.Id);
+        nelson.graphics.internal.graphicsLink('delete', obj.Id);
       end
     end
     %=========================================================================

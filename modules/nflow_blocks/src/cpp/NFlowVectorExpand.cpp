@@ -48,7 +48,7 @@ namespace {
     // primitive blocks, which the scalar generator emits for both
     // C and Rust. Keep this set in sync with the reduction handling in
     // resolveImpl; expandsToGeneratableCode() consults it so
-    // __nflow_codegen_support__ reports these blocks as supported.
+    // nelson.nflow.internal.codegenSupport reports these blocks as supported.
     const std::set<std::string> kExpansionLoweredReductions = { "DotProduct", "crossProduct" };
     // L5+ lookup blocks lowered to luScalar helpers (C + Rust templates).
     const std::set<std::string> kExpansionLoweredLookups

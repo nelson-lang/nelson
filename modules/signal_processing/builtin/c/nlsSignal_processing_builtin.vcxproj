@@ -218,13 +218,13 @@
   <ItemGroup>
     <ClCompile Include="..\cpp\Gateway.cpp" />
     <ClCompile Include="..\cpp\hanningBuiltin.cpp" />
-    <ClCompile Include="..\cpp\__findpeaks__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__upfirdn__Builtin.cpp" />
+    <ClCompile Include="..\cpp\findpeaksBuiltin.cpp" />
+    <ClCompile Include="..\cpp\upfirdnBuiltin.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\include\hanningBuiltin.hpp" />
-    <ClInclude Include="..\include\__findpeaks__Builtin.hpp" />
-    <ClInclude Include="..\include\__upfirdn__Builtin.hpp" />
+    <ClInclude Include="..\include\findpeaksBuiltin.hpp" />
+    <ClInclude Include="..\include\upfirdnBuiltin.hpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

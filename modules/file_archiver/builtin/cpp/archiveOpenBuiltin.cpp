@@ -18,7 +18,7 @@
 using namespace Nelson;
 using namespace Nelson::FileArchiverGateway;
 //=============================================================================
-// id = __archive_open__(source, password): read-only archive of any format libarchive
+// id = nelson.io.internal.archiveOpen(source, password): read-only archive of any format libarchive
 // reads (file name or uint8 bytes); the entries use the __tar_*__ builtins.
 ArrayOfVector
 Nelson::FileArchiverGateway::archiveOpenBuiltin(int nLhs, const ArrayOfVector& argIn)

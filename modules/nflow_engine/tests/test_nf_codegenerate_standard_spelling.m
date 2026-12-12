@@ -56,7 +56,7 @@ d.solver = 'discrete';
 d.variables = struct();
 %=============================================================================
 % Simulation: the relay latches between its on and off outputs.
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done');
 ysim = evalin('base', 'nfstd_y');
 assert_isequal(max(ysim), 3);
@@ -80,9 +80,9 @@ assert_istrue(~isempty(strfind(srcR, 'hyst_r')));
 rmfile(f);
 %=============================================================================
 % Compiled numeric equivalence vs the simulator (both targets).
-if __nflow_codegen_toolchain__('C')
+if nelson.nflow.internal.codegenToolchain('C')
   nflow_codegen_check_numeric(d, 'nfstd_num', 'C', {'y', 'q', 'n'}, {'nfstd_y', 'nfstd_q', 'nfstd_n'}, 0, 0);
-  if __nflow_codegen_toolchain__('rust')
+  if nelson.nflow.internal.codegenToolchain('rust')
     nflow_codegen_check_numeric(d, 'nfstd_num', 'rust', {'y', 'q', 'n'}, {'nfstd_y', 'nfstd_q', 'nfstd_n'}, 0, 0);
   end
 end

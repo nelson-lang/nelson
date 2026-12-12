@@ -83,7 +83,7 @@ lineNumbers = [issues.line];
 messages = {issues.message};
 asserts.istrue(any(strcmp(ids, 'NLS0033') & lineNumbers == 6 ...
   & contains(messages, '''ValueChanged''')));
-diagnostics = __code_analyzer__(duplicateEventFile, false, '', false, true, false, false);
+diagnostics = nelson.lang.internal.codeAnalyzer(duplicateEventFile, false, '', false, true, false, false);
 ids = {diagnostics.CheckID};
 duplicateEventIndex = find(strcmp(ids, 'NLS0033'), 1);
 asserts.istrue(~isempty(duplicateEventIndex));
@@ -106,7 +106,7 @@ lineNumbers = [issues.line];
 messages = {issues.message};
 asserts.istrue(any(strcmp(ids, 'NLS0031') & lineNumbers == 4 ...
   & contains(messages, '''Value''')));
-diagnostics = __code_analyzer__(duplicatePropertyFile, false, '', false, true, false, false);
+diagnostics = nelson.lang.internal.codeAnalyzer(duplicatePropertyFile, false, '', false, true, false, false);
 ids = {diagnostics.CheckID};
 duplicatePropertyIndex = find(strcmp(ids, 'NLS0031'), 1);
 asserts.istrue(~isempty(duplicatePropertyIndex));
@@ -128,7 +128,7 @@ lineNumbers = [issues.line];
 messages = {issues.message};
 asserts.istrue(any(strcmp(ids, 'NLS0037') & lineNumbers == 1 ...
   & contains(messages, '''nelson.mixin.SetGet''')));
-diagnostics = __code_analyzer__(duplicateSuperclassFile, false, '', false, true, false, false);
+diagnostics = nelson.lang.internal.codeAnalyzer(duplicateSuperclassFile, false, '', false, true, false, false);
 ids = {diagnostics.CheckID};
 duplicateSuperclassIndex = find(strcmp(ids, 'NLS0037'), 1);
 asserts.istrue(~isempty(duplicateSuperclassIndex));
@@ -147,7 +147,7 @@ lineNumbers = [issues.line];
 messages = {issues.message};
 asserts.istrue(any(strcmp(ids, 'NLS0038') & lineNumbers == 1 ...
   & contains(messages, '''Sealed''')));
-diagnostics = __code_analyzer__(duplicateAttributeFile, false, '', false, true, false, false);
+diagnostics = nelson.lang.internal.codeAnalyzer(duplicateAttributeFile, false, '', false, true, false, false);
 ids = {diagnostics.CheckID};
 duplicateAttributeIndex = find(strcmp(ids, 'NLS0038'), 1);
 asserts.istrue(~isempty(duplicateAttributeIndex));

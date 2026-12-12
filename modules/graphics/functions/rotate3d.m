@@ -20,7 +20,7 @@ function varargout = rotate3d(varargin)
   % a target asked for its mode object keeps its mode as it is
   if nargout == 0 || ~isempty(args)
     option = interactionModeOption(args, {'on', 'off', 'toggle'}, optionPosition);
-    __interaction_mode__(fig, 'rotate', option);
+    nelson.graphics.internal.interactionMode(fig, 'rotate', option);
   end
   if nargout > 0
     varargout{1} = RotateObject.forFigure(fig);

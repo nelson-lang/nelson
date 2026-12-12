@@ -19,10 +19,10 @@ function h = load_system(modelOrFile)
   if ischar(modelOrFile) || (isstring(modelOrFile) && isscalar(modelOrFile))
     p = char(modelOrFile);
     [~, ~, ext] = fileparts(p);
-    if ~isempty(ext) && ~strcmpi(ext, '.nflow') && isfile(p) && ~isempty(__nflow_importers__(ext))
+    if ~isempty(ext) && ~strcmpi(ext, '.nflow') && isfile(p) && ~isempty(nelson.nflow.internal.importers(ext))
       modelOrFile = NFlow.internal.importModelFile(p);
     end
   end
-  h = __load_system__(modelOrFile);
+  h = nelson.nflow.internal.loadSystem(modelOrFile);
 end
 %=============================================================================

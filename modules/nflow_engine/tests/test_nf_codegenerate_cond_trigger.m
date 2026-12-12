@@ -35,7 +35,7 @@ dt2.blocks{4}.params.controlPort = struct('kind', 'trigger', 'triggerType', 'ris
 dt2.blocks{4}.params.subsystem = inner2;
 dt2.blocks{3}.params = struct('relop', '>=', 'const', 0.35);
 %=============================================================================
-r2 = jsondecode(__nflow_simulate__(jsonencode(dt2)));
+r2 = jsondecode(nelson.nflow.internal.simulate(jsonencode(dt2)));
 assert_isequal(r2.status, 'done');
 yt = evalin('base', 'nfct_y');
 assert_istrue(all(abs(yt(1:4)) < 1e-12)); % held at init 0 before the edge
@@ -55,9 +55,9 @@ assert_istrue(~isempty(strfind(srcT, 'nfgp_sub__nfg'))); % edge memory
 assert_istrue(~isempty(strfind(srcT, 'nfgh_sub__nfg')));
 rmfile(ft);
 %=============================================================================
-if __nflow_codegen_toolchain__('C')
+if nelson.nflow.internal.codegenToolchain('C')
   nflow_codegen_check_numeric(dt2, 'nfct_num', 'C', {'y'}, {'nfct_y'}, 5e-6, 1e-9);
-  if __nflow_codegen_toolchain__('rust')
+  if nelson.nflow.internal.codegenToolchain('rust')
     nflow_codegen_check_numeric(dt2, 'nfct_num', 'rust', {'y'}, {'nfct_y'}, 5e-6, 1e-9);
   end
 end

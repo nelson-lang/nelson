@@ -20,7 +20,7 @@ skip_testsuite(~isfile(fmu), ['StateSpace.fmu not found: ', fmu]);
 %=============================================================================
 % Inspection surfaces the dimension bindings and the structural parameters
 % (with their integer default sizes as startValue).
-j = jsondecode(__nflow_fmi_inspect_json__(fmu));
+j = jsondecode(nelson.nflow.internal.fmiInspectJson(fmu));
 assert_isequal(j.success, true);
 vars = j.variables;
 if ~iscell(vars)
@@ -63,7 +63,7 @@ base.blocks = {cst, fmub, scope};
 base.connections = {...
   struct('from', 'c1', 'fromIndex', 0, 'to', 'fmu1', 'toIndex', 0), ...
   struct('from', 'fmu1', 'fromIndex', 0, 'to', 'sc1', 'toIndex', 0)};
-res = jsondecode(__nflow_simulate__(jsonencode(base)));
+res = jsondecode(nelson.nflow.internal.simulate(jsonencode(base)));
 assert_isequal(res.status, 'done');
 assert_isequal(res.signalDims.fmu1, [3, 1]);
 y3 = res.signals.fmu1;
@@ -75,7 +75,7 @@ assert_istrue(all(isfinite(y3(:))));
 d2 = base;
 d2.blocks{2}.params.outputWidths = 2;
 d2.blocks{2}.params.parameterValues = struct('r', 2);
-res2 = jsondecode(__nflow_simulate__(jsonencode(d2)));
+res2 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d2)));
 assert_isequal(res2.status, 'done');
 assert_isequal(res2.signalDims.fmu1, [2, 1]);
 y2 = res2.signals.fmu1;

@@ -46,7 +46,7 @@ classdef htmlviewer < handle
       if nargin == 1
         input = nelson.htmlviewer.htmlviewer.validateTextScalar(varargin{1});
       end
-      [viewerId, currentInput] = __webview__('open', input, true, true, true);
+      [viewerId, currentInput] = nelson.gui.internal.webview('open', input, true, true, true);
       obj.ViewerID = viewerId;
       obj.InputValue = currentInput;
       obj.VisibleValue = true;
@@ -60,7 +60,7 @@ classdef htmlviewer < handle
       obj.ensureOpen();
       value = nelson.htmlviewer.htmlviewer.validateTextScalar(value);
       if obj.IsNative
-        obj.InputValue = __webview__('setInput', obj.ViewerID, value);
+        obj.InputValue = nelson.gui.internal.webview('setInput', obj.ViewerID, value);
       else
         obj.InputValue = value;
       end
@@ -74,14 +74,14 @@ classdef htmlviewer < handle
       obj.ensureOpen();
       value = nelson.htmlviewer.htmlviewer.validateLogicalScalar(value);
       if obj.IsNative
-        __webview__('setVisible', obj.ViewerID, value);
+        nelson.gui.internal.webview('setVisible', obj.ViewerID, value);
       end
       obj.VisibleValue = value;
     end
 
     function close(obj)
       if obj.IsNative && obj.ViewerID ~= 0
-        __webview__('close', obj.ViewerID);
+        nelson.gui.internal.webview('close', obj.ViewerID);
       end
       obj.ViewerID = 0;
       obj.IsClosed = true;
@@ -95,7 +95,7 @@ classdef htmlviewer < handle
     function htmlText = getHTMLText(obj)
       obj.ensureOpen();
       if obj.IsNative
-        htmlText = __webview__('getHtmlText', obj.ViewerID);
+        htmlText = nelson.gui.internal.webview('getHtmlText', obj.ViewerID);
       else
         htmlText = nelson.htmlviewer.htmlviewer.htmlTextFromInput(obj.InputValue, obj.VisibleValue);
       end
@@ -113,7 +113,7 @@ classdef htmlviewer < handle
         return
       end
       obj.ensureOpen();
-      value = __webview__('getBackend', obj.ViewerID);
+      value = nelson.gui.internal.webview('getBackend', obj.ViewerID);
     end
   end
 
@@ -123,7 +123,7 @@ classdef htmlviewer < handle
         error('Nelson:htmlviewer:closed', 'HTML viewer is closed.');
       end
       if obj.IsNative
-        if obj.ViewerID == 0 || ~__webview__('isOpen', obj.ViewerID)
+        if obj.ViewerID == 0 || ~nelson.gui.internal.webview('isOpen', obj.ViewerID)
           error('Nelson:htmlviewer:closed', 'HTML viewer is closed.');
         end
       end
@@ -133,7 +133,7 @@ classdef htmlviewer < handle
   methods (Static, Hidden)
     function obj = create(input, newWindow, showToolbar, showAddressBox)
       input = nelson.htmlviewer.htmlviewer.validateTextScalar(input);
-      [viewerId, currentInput] = __webview__('open', input, ...
+      [viewerId, currentInput] = nelson.gui.internal.webview('open', input, ...
         nelson.htmlviewer.htmlviewer.validateLogicalScalar(newWindow), ...
         nelson.htmlviewer.htmlviewer.validateLogicalScalar(showToolbar), ...
         nelson.htmlviewer.htmlviewer.validateLogicalScalar(showAddressBox));

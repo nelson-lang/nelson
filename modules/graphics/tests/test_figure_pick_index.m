@@ -67,8 +67,8 @@ close(f);
 function picked = hits(f, pixel)
   picked = [];
   for k = 1:3
-    __figure_mouse_event__(f, 'press', pixel, 'web');
-    __figure_mouse_event__(f, 'release', pixel, 'web');
+    nelson.graphics.internal.figureMouseEvent(f, 'press', pixel, 'web');
+    nelson.graphics.internal.figureMouseEvent(f, 'release', pixel, 'web');
     if k == 1
       picked = f.CurrentObject;
     else

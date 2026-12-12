@@ -45,7 +45,7 @@ function sol = odeRunAdjointSensitivity(solver, odefun, tspan, y0, yp0, options,
   nativeOptions = options;
   nativeOptions.Sensitivity = adjointData;
   problem = odePrepareProblem(solver, odefun, tspan, y0, yp0, nativeOptions);
-  sol = __ode_sundials_run__(problem);
+  sol = nelson.ode.internal.sundialsRun(problem);
   odeDisplayStats(problem, sol.stats);
 end
 function indices = odeAdjointParameterIndices(sensitivity, count)

@@ -200,7 +200,7 @@
     <ClCompile Include="..\cpp\py_invokeBuiltin.cpp" />
     <ClCompile Include="..\cpp\pandas_to_table_dataBuiltin.cpp" />
     <ClCompile Include="..\cpp\pyfunctionBuiltin.cpp" />
-    <ClCompile Include="..\cpp\__pyenv__Builtin.cpp" />
+    <ClCompile Include="..\cpp\pyenvBuiltin.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\commons\src\c\nlsCommons.vcxproj">
@@ -252,7 +252,7 @@
     <ClInclude Include="..\include\py_isequalBuiltin.hpp" />
     <ClInclude Include="..\include\pandas_to_table_dataBuiltin.hpp" />
     <ClInclude Include="..\include\pyfunctionBuiltin.hpp" />
-    <ClInclude Include="..\include\__pyenv__Builtin.hpp" />
+    <ClInclude Include="..\include\pyenvBuiltin.hpp" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="resources.rc" />

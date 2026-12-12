@@ -18,7 +18,7 @@ using namespace Nelson;
 //=============================================================================
 namespace Nelson::NFlowGateway {
 //=============================================================================
-// [tf, message] = __nflow_variant_condition__(condition, variablesJson)
+// [tf, message] = nelson.nflow.internal.variantCondition(condition, variablesJson)
 //   Evaluates a variant control condition over the numeric variables of a
 //   JSON object (name -> value). tf is false with a message when the
 //   condition is invalid.

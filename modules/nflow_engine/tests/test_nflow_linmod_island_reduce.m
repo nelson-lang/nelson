@@ -31,7 +31,7 @@ linjson = ['{"version":"1.0.0","format":"nflow-3","name":"L","blocks":[', ...
   '"connections":[{"from":"u","to":"isl","fromIndex":0,"toIndex":0},', ...
   '{"from":"isl","to":"y","fromIndex":0,"toIndex":0}],', ...
   '"solver":"dae","runtime":10,"sampleTime":0.05}'];
-r = jsondecode(__nflow_linearize__(linjson));
+r = jsondecode(nelson.nflow.internal.linearize(linjson));
 % The lineariser now exposes the per-state DAE mask.
 assert_istrue(isfield(r, 'mask'));
 mask = r.mask(:).';
@@ -63,8 +63,8 @@ mk = @(blk, solver)['{"version":"1.0.0","format":"nflow-3","name":"M","blocks":[
 ssBlk = sprintf(['{"id":"blk","type":"StateSpace","inputs":1,"outputs":1,', ...
   '"params":{"A":%s,"B":%s,"C":%s,"D":%s}}'], ...
   jsonencode(reshape(Ar.', 1, [])), jsonencode(Br(:).'), jsonencode(Cr(:).'), jsonencode(Dr));
-r1 = jsondecode(__nflow_simulate__(mk(island, 'dae')));
-r2 = jsondecode(__nflow_simulate__(mk(ssBlk, 'ode4')));
+r1 = jsondecode(nelson.nflow.internal.simulate(mk(island, 'dae')));
+r2 = jsondecode(nelson.nflow.internal.simulate(mk(ssBlk, 'ode4')));
 v1 = r1.scopes(1).series(:);
 v2 = r2.scopes(1).series(:);
 n = min(numel(v1), numel(v2));

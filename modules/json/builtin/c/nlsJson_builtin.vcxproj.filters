@@ -44,7 +44,7 @@
     <ClCompile Include="..\cpp\dllMain.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__jsondecode_columns__Builtin.cpp">
+    <ClCompile Include="..\cpp\jsondecode_columnsBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
@@ -61,7 +61,7 @@
     <ClInclude Include="..\include\jsonprettyprintBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__jsondecode_columns__Builtin.hpp">
+    <ClInclude Include="..\include\jsondecode_columnsBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

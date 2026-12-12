@@ -25,16 +25,17 @@ using namespace Nelson;
 const std::wstring gatewayName = L"nflow_fmi";
 //=============================================================================
 static const nlsGateway gateway[] = {
-    { "__nflow_fmi_available__", (ptrBuiltin)Nelson::NFlowFmiGateway::nflow_fmi_availableBuiltin, 1,
-        0 },
-    { "__nflow_fmi_inspect__", (ptrBuiltin)Nelson::NFlowFmiGateway::nflow_fmi_inspectBuiltin, 1,
-        1 },
-    { "__nflow_fmi_cosim__", (ptrBuiltin)Nelson::NFlowFmiGateway::nflow_fmi_cosimBuiltin, 1, 3 },
-    { "__nflow_fmi_modelexchange__",
+    { "nelson.nflow.internal.fmiAvailable",
+        (ptrBuiltin)Nelson::NFlowFmiGateway::nflow_fmi_availableBuiltin, 1, 0 },
+    { "nelson.nflow.internal.fmiInspect",
+        (ptrBuiltin)Nelson::NFlowFmiGateway::nflow_fmi_inspectBuiltin, 1, 1 },
+    { "nelson.nflow.internal.fmiCosim", (ptrBuiltin)Nelson::NFlowFmiGateway::nflow_fmi_cosimBuiltin,
+        1, 3 },
+    { "nelson.nflow.internal.fmiModelexchange",
         (ptrBuiltin)Nelson::NFlowFmiGateway::nflow_fmi_modelexchangeBuiltin, 1, 3 },
-    { "__nflow_fmi_inspect_json__",
+    { "nelson.nflow.internal.fmiInspectJson",
         (ptrBuiltin)Nelson::NFlowFmiGateway::nflow_fmi_inspectJsonBuiltin, 1, 1 },
-    { "__nflow_fmi_state_roundtrip__",
+    { "nelson.nflow.internal.fmiStateRoundtrip",
         (ptrBuiltin)Nelson::NFlowFmiGateway::nflow_fmi_stateRoundtripBuiltin, 1, 2 },
 };
 //=============================================================================

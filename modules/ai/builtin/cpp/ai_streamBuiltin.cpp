@@ -32,10 +32,10 @@ optionalScalar(const ArrayOf& value, bool& has)
     return value.asDoubleScalar();
 }
 //=============================================================================
-// txt = __ai_stream__(endpoint, model, prompt, system, numPredict, temperature,
+// txt = nelson.ai.internal.stream(endpoint, model, prompt, system, numPredict, temperature,
 // timeout[, surfaceId]): stream an Ollama reply, pushing each fragment to the
 // assistant pane as a 'token' event, and return the full text. surfaceId routes
-// the tokens to ONE surface (qt / nflow / web / notebook) like __ai_notify__, so
+// the tokens to ONE surface (qt / nflow / web / notebook) like nelson.ai.internal.notify, so
 // the direct backend streams to the same pane the ACP backend does; omitted or
 // empty keeps the historical web + broadcast behavior. Errors when streaming is
 // not built in, so the caller can fall back to a non-streaming request.

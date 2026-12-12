@@ -14,7 +14,7 @@
 % abstraction as FMI 3.0. Validated on the Reference FMUs (BSD-2): the Van der
 % Pol limit cycle and the bouncing ball (which exercises the event loop).
 %=============================================================================
-skip_testsuite(~__nflow_fmi_available__(), 'nflow_fmi runtime not available');
+skip_testsuite(~nelson.nflow.internal.fmiAvailable(), 'nflow_fmi runtime not available');
 skip_testsuite(nflow_fmi_skip_bundled_fmi2_runtime(), ...
   'bundled FMI 2.0 reference FMUs only ship x86-64 binaries');
 exdir = [modulepath('nflow_fmi', 'root'), '/examples'];

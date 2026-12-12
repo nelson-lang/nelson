@@ -196,21 +196,22 @@ buildApplicationRuntimePlan(const std::wstring& application, bool gui)
     // This trusted bootstrap invokes the already analyzed entry through feval;
     // it does not widen the application's own dynamic-dependency decision.
     for (const char* name : { "argv", "tempname", "onCleanup", "rmdir", "pwd", "path",
-             "__application_archive__", "fileread", "jsondecode", "__bytecode_artifact__",
-             "isstruct", "isscalar", "isfield", "isequal", "error", "numel", "iscell", "isempty",
-             "islogical", "ischar", "regexp", "any", "strcmp", "addpath", "fullfile", "cd",
-             "fileparts", "run", "feval", "clear", "strsplit", "isrow", "startsWith", "char",
-             "cellfun", "isquietmode", "__nelsonc_application_help__" }) {
+             "nelson.io.internal.applicationArchive", "fileread", "jsondecode",
+             "nelson.lang.internal.bytecodeArtifact", "isstruct", "isscalar", "isfield", "isequal",
+             "error", "numel", "iscell", "isempty", "islogical", "ischar", "regexp", "any",
+             "strcmp", "addpath", "fullfile", "cd", "fileparts", "run", "feval", "clear",
+             "strsplit", "isrow", "startsWith", "char", "cellfun", "isquietmode",
+             "nelson.compiler.internal.applicationHelp" }) {
         runtime.builtin(name, true);
     }
     if (gui) {
         for (const char* module : { "gui", "web_engine", "graphics" }) {
             runtime.module(module);
         }
-        runtime.builtin("__nelsonc_wait_for_windows__", true);
+        runtime.builtin("nelson.compiler.internal.waitForWindows", true);
     }
     if (plan.contains("nativeLibraries") && !plan.at("nativeLibraries").empty()) {
-        runtime.builtin("__library_search_paths__", true);
+        runtime.builtin("nelson.os.internal.librarySearchPaths", true);
     }
     runtime.analyze();
     return runtime.finish().dump(2);

@@ -27,19 +27,19 @@ uicontrol(f, 'Style', 'pushbutton', 'String', 'hidden', 'Visible', 'off', 'Posit
 drawnow();
 uicontrol(a);
 drawnow();
-[delivered, focused] = __uicontrol_key_event__(a, 'tab');
+[delivered, focused] = nelson.graphics.internal.uicontrolKeyEvent(a, 'tab');
 assert_istrue(delivered);
 assert_isequal(focused, b);
-[~, focused] = __uicontrol_key_event__(b, 'tab');
+[~, focused] = nelson.graphics.internal.uicontrolKeyEvent(b, 'tab');
 assert_isequal(focused, c);
-[~, focused] = __uicontrol_key_event__(c, 'tab');
+[~, focused] = nelson.graphics.internal.uicontrolKeyEvent(c, 'tab');
 assert_isequal(focused, d);
 % the last control wraps around to the first one
-[~, focused] = __uicontrol_key_event__(d, 'tab');
+[~, focused] = nelson.graphics.internal.uicontrolKeyEvent(d, 'tab');
 assert_isequal(focused, a);
-[~, focused] = __uicontrol_key_event__(a, 'shift+tab');
+[~, focused] = nelson.graphics.internal.uicontrolKeyEvent(a, 'shift+tab');
 assert_isequal(focused, d);
-[~, focused] = __uicontrol_key_event__(b, 'shift+tab');
+[~, focused] = nelson.graphics.internal.uicontrolKeyEvent(b, 'shift+tab');
 assert_isequal(focused, a);
 %=============================================================================
 % the order follows Children (most recent first): listing the panel before d
@@ -52,11 +52,11 @@ end
 others = children(keep);
 f.Children = [others; p; d; a];
 drawnow();
-[~, focused] = __uicontrol_key_event__(a, 'tab');
+[~, focused] = nelson.graphics.internal.uicontrolKeyEvent(a, 'tab');
 assert_isequal(focused, d);
-[~, focused] = __uicontrol_key_event__(d, 'tab');
+[~, focused] = nelson.graphics.internal.uicontrolKeyEvent(d, 'tab');
 assert_isequal(focused, b);
-[~, focused] = __uicontrol_key_event__(c, 'tab');
+[~, focused] = nelson.graphics.internal.uicontrolKeyEvent(c, 'tab');
 assert_isequal(focused, a);
 close(f);
 %=============================================================================

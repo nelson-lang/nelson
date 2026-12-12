@@ -18,7 +18,7 @@
 #include "writetimetableBuiltin.hpp"
 #include "detectImportOptionsBuiltin.hpp"
 #include "xlsfinfoBuiltin.hpp"
-#include "__write_json_table__Builtin.hpp"
+#include "write_json_tableBuiltin.hpp"
 //=============================================================================
 using namespace Nelson;
 //=============================================================================
@@ -41,8 +41,8 @@ static const nlsGateway gateway[] = {
     { "detectImportOptions", (ptrBuiltin)Nelson::SpreadsheetGateway::detectImportOptionsBuiltin, 1,
         -1, CPP_BUILTIN_WITH_EVALUATOR },
     { "xlsfinfo", (ptrBuiltin)Nelson::SpreadsheetGateway::xlsfinfoBuiltin, -1, 1 },
-    { "__write_json_table__", (ptrBuiltin)Nelson::SpreadsheetGateway::__write_json_table__Builtin,
-        0, 5 },
+    { "nelson.io.internal.writeJsonTable",
+        (ptrBuiltin)Nelson::SpreadsheetGateway::write_json_tableBuiltin, 0, 5 },
 };
 //=============================================================================
 NLS_GATEWAY_FUNC(gateway)

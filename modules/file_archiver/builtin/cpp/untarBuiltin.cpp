@@ -16,7 +16,8 @@
 using namespace Nelson;
 using namespace Nelson::FileArchiverGateway;
 //=============================================================================
-// filenames = __untar__(tarfilename[, outputfolder[, maxExtractedSize, maxCompressionRatio]])
+// filenames = nelson.io.internal.untar(tarfilename[, outputfolder[, maxExtractedSize,
+// maxCompressionRatio]])
 ArrayOfVector
 Nelson::FileArchiverGateway::untarBuiltin(int nLhs, const ArrayOfVector& argIn)
 {

@@ -32,7 +32,7 @@ d = ['{"version":"1.0.0","format":"nflow-3","name":"HR","blocks":[', ...
   '{"pins":["V1.n","HR.n","G.p"]},', ...
   '{"pins":["HR.heatPort","C1.port","TS.port"]}],', ...
   '"solver":"dae","runtime":2.0,"sampleTime":0.05}'];
-r = jsondecode(__nflow_simulate__(NFlow.internal.acausalExpand(d)));
+r = jsondecode(nelson.nflow.internal.simulate(NFlow.internal.acausalExpand(d)));
 assert_isequal(r.status, 'done');
 T = r.scopes(1).series;
 assert_istrue(T(end) > 294.9 && T(end) < 295.9); % risen ~2 K to ~295.15 K
@@ -41,7 +41,7 @@ assert_istrue(T(end) > T(1) + 1.5); % monotonic heating
 % Doubling the voltage quadruples the power (P = v^2 / R), so the final
 % temperature rise is about four times larger.
 d2 = strrep(d, '"V":10', '"V":20');
-r2 = jsondecode(__nflow_simulate__(NFlow.internal.acausalExpand(d2)));
+r2 = jsondecode(nelson.nflow.internal.simulate(NFlow.internal.acausalExpand(d2)));
 assert_isequal(r2.status, 'done');
 rise1 = T(end) - 293.15;
 rise2 = r2.scopes(1).series(end) - 293.15;

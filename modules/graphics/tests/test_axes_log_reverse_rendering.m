@@ -16,9 +16,9 @@ for xdir = {'normal', 'reverse'}
   for ydir = {'normal', 'reverse'}
     set(ax, 'XDir', xdir{1}, 'YDir', ydir{1});
     drawnow();
-    frame = __web_display_list__(f);
+    frame = nelson.graphics.internal.webDisplayList(f);
     % Data, picking, clipping and tick coordinates must share log-space limits.
-    point = jsondecode(__web_figure_pick__(f, 200, 150));
+    point = jsondecode(nelson.graphics.internal.webFigurePick(f, 200, 150));
     asserts.istrue(point.found);
     asserts.isequal(point.index, 2);
     asserts.isequal(point.position(:)', [10 10 0]);

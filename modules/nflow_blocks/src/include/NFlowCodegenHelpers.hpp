@@ -448,7 +448,7 @@ expandVectorDiagram(const json& diagram);
 // True when `type` has no codegen template of its own but expandVectorDiagram
 // lowers it into scalar primitive blocks that the generator emits for `lang`
 // ("c" or "rust"): the vector-math reductions (DotProduct /
-// crossProduct). Used by __nflow_codegen_support__.
+// crossProduct). Used by nelson.nflow.internal.codegenSupport.
 NLSNFLOW_BLOCKS_IMPEXP bool
 expandsToGeneratableCode(const std::string& type, const std::string& lang);
 //=============================================================================

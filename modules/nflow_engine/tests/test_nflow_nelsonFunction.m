@@ -9,7 +9,7 @@
 %=============================================================================
 % nelsonFunction block: named function, anonymous function, expression using
 % u, vector output, and error propagation. The block calls the interpreter at
-% every step through the workspace bridge (installed by __nflow_simulate__).
+% every step through the workspace bridge (installed by nelson.nflow.internal.simulate).
 %=============================================================================
 % Named function: sin(0.5).
 r = run_nf('sin', '-1', 0.5);
@@ -61,7 +61,7 @@ function r = run_nf(fcn, outputDims, constValue)
   d.connections = {struct('from', 'c', 'to', 'f', 'fromIndex', 0, 'toIndex', 0), ...
     struct('from', 'f', 'to', 'sc', 'fromIndex', 0, 'toIndex', 0)};
   d.sampleTime = 0.1; d.duration = 0.2; d.variables = struct();
-  r = jsondecode(__nflow_simulate__(jsonencode(d)));
+  r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 end
 %=============================================================================
 function v = nf_last_scalar(r)

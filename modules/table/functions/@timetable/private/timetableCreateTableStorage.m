@@ -42,7 +42,7 @@ function st = timetableCreateTableStorage(varargin)
   end
   % Build the data struct in one pass: st.data.(name) = ... per variable grows
   % a nested struct field and recopies it on every assignment (O(nargin^2)).
-  st.data = __tableStructFromCell__(varargin(:), variableNames(:));
+  st.data = nelson.table.internal.structFromCell(varargin(:), variableNames(:));
   st.Properties.VariableNames = variableNames;
 end
 

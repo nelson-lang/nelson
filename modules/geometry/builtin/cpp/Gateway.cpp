@@ -8,8 +8,8 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #include "NelsonGateway.hpp"
-#include "__stlread__Builtin.hpp"
-#include "__stlwrite__Builtin.hpp"
+#include "stlreadBuiltin.hpp"
+#include "stlwriteBuiltin.hpp"
 #include "convhullnBuiltin.hpp"
 #include "delaunaynBuiltin.hpp"
 #include "voronoinBuiltin.hpp"
@@ -19,8 +19,8 @@ using namespace Nelson;
 const std::wstring gatewayName = L"geometry";
 //=============================================================================
 static const nlsGateway gateway[] = {
-    { "__stlread__", (ptrBuiltin)Nelson::GeometryGateway::__stlread__Builtin, 5, 1 },
-    { "__stlwrite__", (ptrBuiltin)Nelson::GeometryGateway::__stlwrite__Builtin, 0, 6 },
+    { "nelson.io.internal.stlRead", (ptrBuiltin)Nelson::GeometryGateway::stlreadBuiltin, 5, 1 },
+    { "nelson.io.internal.stlWrite", (ptrBuiltin)Nelson::GeometryGateway::stlwriteBuiltin, 0, 6 },
     { "convhulln", (ptrBuiltin)Nelson::GeometryGateway::convhullnBuiltin, 2, 2 },
     { "delaunayn", (ptrBuiltin)Nelson::GeometryGateway::delaunaynBuiltin, 1, 2 },
     { "voronoin", (ptrBuiltin)Nelson::GeometryGateway::voronoinBuiltin, 2, 2 },

@@ -8,6 +8,6 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function name = getTagName(element)
-  name = __xml_dom_method__('getTagName', element);
+  name = nelson.io.internal.xmlDomMethod('getTagName', element);
 end
 %=============================================================================

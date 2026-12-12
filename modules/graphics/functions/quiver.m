@@ -31,7 +31,7 @@ function varargout = quiver(varargin)
   if isempty(lineColor(lineArgs)) && ~hasProperty(propertyPairs, 'Color')
     constructorArgs = [constructorArgs, {'Color', color, 'ColorMode', 'auto'}];
   end
-  h = __quiver__(constructorArgs{:}, propertyPairs{:});
+  h = nelson.graphics.internal.quiver(constructorArgs{:}, propertyPairs{:});
   if nargout == 1
     varargout{1} = h;
   end

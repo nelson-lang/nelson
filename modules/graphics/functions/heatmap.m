@@ -372,7 +372,7 @@ function [ax, group] = createHeatmapGroup(parent, chartArgs)
     ax = axesInParent(parent);
   end
   % the chart starts at the place of the axes that draws it
-  group = __heatmapchart__('Parent', ax, chartArgs{:}, 'Units', ax.Units, 'Position', ax.Position);
+  group = nelson.graphics.internal.heatmapchart('Parent', ax, chartArgs{:}, 'Units', ax.Units, 'Position', ax.Position);
 end
 %=============================================================================
 function ax = axesInParent(parent)

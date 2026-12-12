@@ -57,7 +57,7 @@ function h = constantLineImpl(interceptAxis, args)
     if ~isempty(parent)
       callArgs = [{'Parent', parent}, callArgs];
     end
-    hk = __constantline__(callArgs{:});
+    hk = nelson.graphics.internal.constantline(callArgs{:});
     if isempty(h)
       h = hk;
     else

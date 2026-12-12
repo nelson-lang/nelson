@@ -18,7 +18,7 @@ hold(ax, 'on');
 l = plot(ax, [0 1], [0.5 0.5]);
 xlim(ax, [0 1]);
 ylim(ax, [0 1]);
-first = __web_figure_frame__(f, true);
+first = nelson.graphics.internal.webFigureFrame(f, true);
 headerLength = double(typecast(first(5:8), 'uint32'));
 header = jsondecode(char(first(9:8 + headerLength)));
 batch = markerBatch(header);
@@ -29,7 +29,7 @@ revision = batch.dataRev;
 %=============================================================================
 % Only the line moved: the marker batch carries its revision and no bytes.
 set(l, 'YData', [0.6 0.6]);
-bytes = __web_figure_frame__(f, true);
+bytes = nelson.graphics.internal.webFigureFrame(f, true);
 headerLength = double(typecast(bytes(5:8), 'uint32'));
 header = jsondecode(char(bytes(9:8 + headerLength)));
 batch = markerBatch(header);
@@ -39,7 +39,7 @@ assert_istrue(numel(bytes) < numel(first) / 10);
 %=============================================================================
 % New colors change the blob: it travels again under a new revision.
 set(s, 'CData', rand(1, n));
-bytes = __web_figure_frame__(f, true);
+bytes = nelson.graphics.internal.webFigureFrame(f, true);
 headerLength = double(typecast(bytes(5:8), 'uint32'));
 header = jsondecode(char(bytes(9:8 + headerLength)));
 batch = markerBatch(header);
@@ -47,13 +47,13 @@ assert_istrue(isfield(batch, 'dataBin'));
 assert_isfalse(isequal(batch.dataRev, revision));
 %=============================================================================
 % A full frame always carries every blob, and the next streamed frame sends them again.
-bytes = __web_figure_frame__(f);
+bytes = nelson.graphics.internal.webFigureFrame(f);
 headerLength = double(typecast(bytes(5:8), 'uint32'));
 header = jsondecode(char(bytes(9:8 + headerLength)));
 batch = markerBatch(header);
 assert_istrue(isfield(batch, 'dataBin'));
 assert_isfalse(isfield(batch, 'dataRev'));
-bytes = __web_figure_frame__(f, true);
+bytes = nelson.graphics.internal.webFigureFrame(f, true);
 headerLength = double(typecast(bytes(5:8), 'uint32'));
 header = jsondecode(char(bytes(9:8 + headerLength)));
 batch = markerBatch(header);

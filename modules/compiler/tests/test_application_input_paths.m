@@ -17,7 +17,7 @@ plan = struct('searchRoots', {{'source-root'}}, 'files', []);
 record = struct('root', 'source-root', 'relative', 'nested/empty');
 plan.directories = record;
 plan.pathEntries = [record, record];
-[roots, paths] = __nelsonc_stage_paths__(plan, fullfile(directory, 'valid'));
+[roots, paths] = nelson.compiler.internal.stagePaths(plan, fullfile(directory, 'valid'));
 asserts.isequal(roots, {'roots/1'});
 asserts.isequal(paths, {'roots/1/nested/empty', 'roots/1'});
 asserts.istrue(isfolder(fullfile(directory, 'valid/roots/1/nested/empty')));
@@ -42,7 +42,7 @@ clear cleanup;
 function assert_invalid(plan, destination)
   identifier = '';
   try
-    __nelsonc_stage_paths__(plan, destination);
+    nelson.compiler.internal.stagePaths(plan, destination);
   catch ex
     identifier = ex.identifier;
   end

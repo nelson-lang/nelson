@@ -20,7 +20,7 @@ d.connections = {struct('from', 'c', 'to', 'rs', 'fromIndex', 0, 'toIndex', 0), 
   struct('from', 'rs', 'to', 'g', 'fromIndex', 0, 'toIndex', 0), ...
   struct('from', 'g', 'to', 's', 'fromIndex', 0, 'toIndex', 0)};
 d.sampleTime = 0.01; d.duration = 0.05; d.variables = struct();
-r = jsondecode(__nflow_simulate__(jsonencode(d)));
+r = jsondecode(nelson.nflow.internal.simulate(jsonencode(d)));
 assert_isequal(r.status, 'done');
 assert_isequal(r.signalDims.rs(:)', [2 3 2]);
 assert_isequal(r.signalDims.g(:)', [2 3 2]);
@@ -41,7 +41,7 @@ d2.connections = {struct('from', 'a', 'to', 'ra', 'fromIndex', 0, 'toIndex', 0),
   struct('from', 'rb', 'to', 'cat', 'fromIndex', 0, 'toIndex', 1), ...
   struct('from', 'cat', 'to', 's', 'fromIndex', 0, 'toIndex', 0)};
 d2.sampleTime = 0.01; d2.duration = 0.05; d2.variables = struct();
-r2 = jsondecode(__nflow_simulate__(jsonencode(d2)));
+r2 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d2)));
 assert_isequal(r2.status, 'done');
 assert_isequal(r2.signalDims.cat(:)', [2 3 2]);
 assert_isequal(nflow_test_sig(r2, 'cat'), 1:12);
@@ -54,7 +54,7 @@ d3.blocks = {struct('id', 'c', 'type', 'Constant', 'inputs', 0, 'outputs', 1, 'p
 d3.connections = {struct('from', 'c', 'to', 'rs', 'fromIndex', 0, 'toIndex', 0), ...
   struct('from', 'rs', 'to', 's', 'fromIndex', 0, 'toIndex', 0)};
 d3.sampleTime = 0.01; d3.duration = 0.05; d3.variables = struct();
-r3 = jsondecode(__nflow_simulate__(jsonencode(d3)));
+r3 = jsondecode(nelson.nflow.internal.simulate(jsonencode(d3)));
 assert_isequal(r3.status, 'error');
 assert_istrue(~isempty(strfind(r3.reason, 'element count')));
 %=============================================================================

@@ -174,8 +174,8 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="..\cpp\__stlread__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__stlwrite__Builtin.cpp" />
+    <ClCompile Include="..\cpp\stlreadBuiltin.cpp" />
+    <ClCompile Include="..\cpp\stlwriteBuiltin.cpp" />
     <ClCompile Include="..\cpp\Gateway.cpp" />
     <ClCompile Include="..\cpp\GeometryBuiltinHelpers.cpp" />
     <ClCompile Include="..\cpp\GeometryStlHelpers.cpp" />
@@ -184,8 +184,8 @@
     <ClCompile Include="..\cpp\voronoinBuiltin.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="..\include\__stlread__Builtin.hpp" />
-    <ClInclude Include="..\include\__stlwrite__Builtin.hpp" />
+    <ClInclude Include="..\include\stlreadBuiltin.hpp" />
+    <ClInclude Include="..\include\stlwriteBuiltin.hpp" />
     <ClInclude Include="..\include\convhullnBuiltin.hpp" />
     <ClInclude Include="..\include\delaunaynBuiltin.hpp" />
     <ClInclude Include="..\include\nlsGeometry_builtin_exports.h" />

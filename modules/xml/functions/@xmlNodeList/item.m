@@ -8,6 +8,6 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function node = item(nodes, index)
-  node = __xml_dom_method__('item', nodes, index);
+  node = nelson.io.internal.xmlDomMethod('item', nodes, index);
 end
 %=============================================================================

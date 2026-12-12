@@ -19,7 +19,7 @@ namespace Nelson {
 //   int symbol(const char* locale, void (*sink)(void* context, const char* groupsJson),
 //              void* context)
 // which hands the sink a JSON array of catalog groups. Modules register their
-// provider from etc/startup.m through __webview__('registerExamplesProvider',
+// provider from etc/startup.m through nelson.gui.internal.webview('registerExamplesProvider',
 // libraryPath, symbol); the library is loaded on the first catalog build, so a
 // lazily loaded module costs nothing until the gallery is opened.
 NLSWEB_ENGINE_IMPEXP void

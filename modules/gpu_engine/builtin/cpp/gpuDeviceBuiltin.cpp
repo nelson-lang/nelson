@@ -118,7 +118,7 @@ Nelson::GpuEngineGateway::gpuDeviceBuiltin(Evaluator* eval, int nLhs, const Arra
 ArrayOfVector
 Nelson::GpuEngineGateway::gpuDebugBuiltin(Evaluator* eval, int nLhs, const ArrayOfVector& argIn)
 {
-    // previous = __gpuDebug__(option, value): diagnostic switches used by the tests
+    // previous = nelson.gpu.internal.debug(option, value): diagnostic switches used by the tests
     nargincheck(argIn, 2, 2);
     nargoutcheck(nLhs, 0, 1);
     GpuContext* context = GpuContext::getInstance();
@@ -153,8 +153,8 @@ ArrayOfVector
 Nelson::GpuEngineGateway::gpuDoublePolicyBuiltin(
     Evaluator* eval, int nLhs, const ArrayOfVector& argIn)
 {
-    // previous = __gpuDoublePolicy__('warn' | 'silent' | 'error'): what gpuArray does with a double
-    // array that single precision cannot hold exactly
+    // previous = nelson.gpu.internal.doublePolicy('warn' | 'silent' | 'error'): what gpuArray does
+    // with a double array that single precision cannot hold exactly
     nargincheck(argIn, 1, 1);
     nargoutcheck(nLhs, 0, 1);
     std::wstring previous = GpuSetDoublePolicy(argIn[0].asWideString());
@@ -187,8 +187,9 @@ Nelson::GpuEngineGateway::gpuMemoryBuiltin(Evaluator* eval, int nLhs, const Arra
 ArrayOfVector
 Nelson::GpuEngineGateway::gpuRngBuiltin(Evaluator* eval, int nLhs, const ArrayOfVector& argIn)
 {
-    // [seed, position] = __gpuRng__(): the random stream of the device
-    // __gpuRng__(seed) starts the stream of a seed; __gpuRng__(seed, position) restores one
+    // [seed, position] = nelson.gpu.internal.rng(): the random stream of the device
+    // nelson.gpu.internal.rng(seed) starts the stream of a seed; nelson.gpu.internal.rng(seed,
+    // position) restores one
     nargincheck(argIn, 0, 2);
     nargoutcheck(nLhs, 0, 2);
     uint32_t seed = 0;
