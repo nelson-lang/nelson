@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>alphamap</keyword>
+  <short_description>Get or set the transparency map.</short_description>
+  <syntax>
+    <syntax_item>alphamap(map)</syntax_item>
+    <syntax_item>alphamap(name)</syntax_item>
+    <syntax_item>alphamap(name, param)</syntax_item>
+    <syntax_item>alphamap(target, ...)</syntax_item>
+    <syntax_item>m = alphamap()</syntax_item>
+    <syntax_item>m = alphamap(target)</syntax_item>
+    <syntax_item>m = alphamap(name, ...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>map</param_name>
+      <param_description>vector of values in [0 1].</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>name</param_name>
+      <param_description>'default', 'rampup', 'rampdown', 'vup', 'vdown', 'increase', 'decrease' or 'spin'.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>param</param_name>
+      <param_description>length of the map for 'rampup', 'rampdown', 'vup' and 'vdown' (default: length of the current map); amount added or removed for 'increase' and 'decrease' (default: 0.1); number of places for 'spin' (default: 1).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>target</param_name>
+      <param_description>figure or axes. Default: the current figure.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>m</param_name>
+      <param_description>transparency map.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>alphamap</b> sets or gets the Alphamap of a figure or of an axes. A map given to a figure reaches every axes of that figure; an axes keeps a map given to it, until its figure gets a new one. The drawing uses the map of the axes.</p>
+    <p>'default' is the default map of figures (64 values rising from 0 to 1, rounded to four decimals). 'rampup' and 'rampdown' rise or fall linearly; 'vup' rises then falls, 'vdown' falls then rises. 'increase' and 'decrease' shift the current map, kept within [0 1]. 'spin' rotates it.</p>
+    <p>With an output argument, a named map is returned and nothing is set.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+[X, Y, Z] = peaks(30);
+s = surf(X, Y, Z, 'FaceAlpha', 'interp', 'AlphaData', Z);
+alphamap('vup')
+m = alphamap();
+size(m)
+]]></example_item_data>
+      <example_item_img
+        src="../../../../images/alphamap_1.svg"
+        align="middle"
+        generate="true"
+      />
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/2_color_styling/alpha">alpha</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/2_color_styling/alim">alim</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

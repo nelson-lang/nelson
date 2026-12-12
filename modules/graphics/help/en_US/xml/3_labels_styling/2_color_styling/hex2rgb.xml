@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>hex2rgb</keyword>
+  <short_description>Convert hexadecimal color codes to RGB triplets.</short_description>
+  <syntax>
+    <syntax_item>rgb = hex2rgb(hexStr)</syntax_item>
+    <syntax_item>rgb = hex2rgb(hexStr, OutputType=type)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>hexStr</param_name>
+      <param_description>&apos;#RRGGBB&apos; or &apos;#RGB&apos; codes: character vector, character matrix (one code per row), string array or cell array of character vectors.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>type</param_name>
+      <param_description>&apos;double&apos; (default), &apos;single&apos;, &apos;uint8&apos; or &apos;uint16&apos;.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>rgb</param_name>
+      <param_description>n-by-3 matrix for n codes; for an m-by-n array of codes, an m-by-n-by-3 array.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>hex2rgb</b> reads each code as red, green and blue levels. A short code repeats each digit: '#F80' is '#FF8800'. Letters may be upper or lower case.</p>
+    <p>Double and single values are in [0, 1]; uint8 values are in [0, 255]; uint16 values are in [0, 65535].</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[rgb = hex2rgb(["#FF8000"; "#336699"])
+rgb8 = hex2rgb('#F80', 'OutputType', 'uint8')
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/2_color_styling/rgb2hex">rgb2hex</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/2_color_styling/validatecolor">validatecolor</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

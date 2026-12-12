@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>alim</keyword>
+  <short_description>Lit ou regle les limites de transparence d&apos;un axes.</short_description>
+  <syntax>
+    <syntax_item>alim(limits)</syntax_item>
+    <syntax_item>alim(&apos;auto&apos;)</syntax_item>
+    <syntax_item>alim(&apos;manual&apos;)</syntax_item>
+    <syntax_item>alim(ax, ...)</syntax_item>
+    <syntax_item>lims = alim()</syntax_item>
+    <syntax_item>mode = alim(&apos;mode&apos;)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>limits</param_name>
+      <param_description>[amin amax], croissant ; amax peut valoir Inf.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>&apos;auto&apos;</param_name>
+      <param_description>les limites suivent les donnees alpha des objets des axes.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>&apos;manual&apos;</param_name>
+      <param_description>les limites restent telles quelles.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>ax</param_name>
+      <param_description>axes. Par defaut : les axes courants.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>lims</param_name>
+      <param_description>[amin amax]</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>mode</param_name>
+      <param_description>'auto' ou 'manual'.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>alim</b> regle ou lit la propriete ALim d'un axes : une donnee alpha egale a amin prend la premiere valeur de la table de transparence, egale a amax la derniere. Donner des limites passe ALimMode a manual.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+[X, Y, Z] = peaks(30);
+s = surf(X, Y, Z, 'FaceAlpha', 'interp', 'AlphaData', Z);
+alim([-2 4])
+alim()
+]]></example_item_data>
+      <example_item_img
+        src="../../../../images/alim_1.svg"
+        align="middle"
+        generate="true"
+      />
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/2_color_styling/alpha">alpha</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/2_color_styling/alphamap">alphamap</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/2_color_styling/clim">clim</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

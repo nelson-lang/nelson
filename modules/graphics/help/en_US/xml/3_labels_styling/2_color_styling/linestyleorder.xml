@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>linestyleorder</keyword>
+  <short_description>Set or get the line style order of an axes.</short_description>
+  <syntax>
+    <syntax_item>linestyleorder(styles)</syntax_item>
+    <syntax_item>linestyleorder(ax, styles)</syntax_item>
+    <syntax_item>S = linestyleorder(...)</syntax_item>
+    <syntax_item>S = linestyleorder()</syntax_item>
+    <syntax_item>S = linestyleorder(ax)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>styles</param_name>
+      <param_description>&apos;mixedstyles&apos;, &apos;mixedmarkers&apos;, a line specification, or a cell array or string array of line specifications. Each specification is a line style (&apos;-&apos;, &apos;--&apos;, &apos;:&apos;, &apos;-.&apos;), a marker, or a line style followed by a marker (&apos;-o&apos;).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>ax</param_name>
+      <param_description>axes. Default: the current axes.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>S</param_name>
+      <param_description>the LineStyleOrder of the axes.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>linestyleorder</b> sets the LineStyleOrder property: new lines take their line style and marker from it. 'mixedstyles' is {'-', '--', '-.', ':'}; 'mixedmarkers' is {'-o', '-*', '-^', '-x', '-s', '-p', '-d'}.</p>
+    <p>Lines already plotted whose line style and marker are automatic are restyled. A marker alone draws no line. A color in a specification is refused.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+ax = axes(f);
+ax.LineStyleCyclingMethod = 'withcolor';
+linestyleorder(ax, 'mixedmarkers');
+hold(ax, 'on');
+for k = 1:5
+  plot(ax, (1:8) + 2 * k);
+end
+]]></example_item_data>
+      <example_item_img src="../../../../images/linestyleorder_1.svg" align="middle" generate="true" />
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/2_color_styling/colororder">colororder</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}1_plots/1_line_plots/plot">plot</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>
