@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>cameratoolbar</keyword>
+  <short_description>Barre d&apos;outils camera d&apos;une figure.</short_description>
+  <syntax>
+    <syntax_item>cameratoolbar</syntax_item>
+    <syntax_item>cameratoolbar(fig)</syntax_item>
+    <syntax_item>cameratoolbar(action)</syntax_item>
+    <syntax_item>cameratoolbar(fig, action)</syntax_item>
+    <syntax_item>cameratoolbar(fig, &apos;SetMode&apos;, mode)</syntax_item>
+    <syntax_item>cameratoolbar(fig, &apos;SetCoordSys&apos;, coordsys)</syntax_item>
+    <syntax_item>value = cameratoolbar(fig, &apos;GetMode&apos;)</syntax_item>
+    <syntax_item>value = cameratoolbar(fig, &apos;GetCoordSys&apos;)</syntax_item>
+    <syntax_item>value = cameratoolbar(fig, &apos;GetVisible&apos;)</syntax_item>
+    <syntax_item>h = cameratoolbar(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>fig</param_name>
+      <param_description>figure (par defaut : figure courante).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>action</param_name>
+      <param_description>&apos;Show&apos;, &apos;Hide&apos;, &apos;Toggle&apos;, &apos;Close&apos;, &apos;NoReset&apos;, &apos;ResetCamera&apos;, &apos;ResetSceneLight&apos;, &apos;ResetCameraAndSceneLight&apos; ou &apos;ResetTarget&apos; (casse ignoree).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>mode</param_name>
+      <param_description>&apos;orbit&apos;, &apos;orbitscenelight&apos;, &apos;pan&apos;, &apos;dollyhv&apos;, &apos;dollyfb&apos;, &apos;zoom&apos;, &apos;roll&apos;, &apos;walk&apos; ou &apos;nomode&apos;.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>coordsys</param_name>
+      <param_description>axe principal des rotations : &apos;x&apos;, &apos;y&apos;, &apos;z&apos; (par defaut) ou &apos;none&apos;.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>h</param_name>
+      <param_description>la barre d&apos;outils camera (uitoolbar, Tag CameraToolBar).</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>value</param_name>
+      <param_description>mode courant (&apos;&apos; sans mode), axe principal, ou visibilite logique de la barre.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>cameratoolbar</b> affiche sur la figure une barre d&apos;outils camera : sept modes (orbite de la camera, orbite de la lumiere de scene, panoramique et inclinaison, deplacement horizontal et vertical, deplacement avant et arriere, zoom, roulis), l&apos;axe principal des rotations (x, y, z ou aucun), puis une lumiere de scene, les projections orthographique et perspective, une remise a zero de la camera et de la lumiere, et un arret du mouvement.</p>
+    <p>Dans un mode, un glisser dans la figure deplace la camera des axes courants : un demi-degre par pixel pour les rotations, une part de la taille de la figure pour les deplacements. Tant qu&apos;un mode est actif, la barre prend les callbacks WindowButtonDownFcn, WindowButtonMotionFcn et WindowButtonUpFcn de la figure et les interactions par defaut de ses axes ; ils sont rendus sans mode. Un mode fixe aussi CameraViewAngle, pour que la scene garde sa taille pendant le deplacement.</p>
+    <p>ResetCamera revient a la vue par defaut avec des proprietes de camera automatiques ; ResetTarget rend la cible de la camera automatique ; ResetSceneLight replace la lumiere de scene a la camera.</p>
+    <p>Les icones des outils sont des dessins vectoriels, nets a toutes les echelles d&apos;ecran.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="false"
+      ><![CDATA[f = figure();
+surf(peaks(30));
+cameratoolbar(f, 'SetMode', 'orbit');
+cameratoolbar(f, 'SetCoordSys', 'z');
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/camorbit">camorbit</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/rotate3d">rotate3d</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/camlight">camlight</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/3_ui_controls/uitoolbar">uitoolbar</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>
