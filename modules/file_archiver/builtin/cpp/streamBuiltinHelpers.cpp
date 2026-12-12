@@ -24,6 +24,9 @@ StreamCodec
 streamCodec(const ArrayOf& name)
 {
     const std::wstring value = name.asWideString();
+    if (value == L"zlib") {
+        return StreamCodec::Zlib;
+    }
     return value == L"gzip" ? StreamCodec::Gzip : StreamCodec::Zstd;
 }
 //=============================================================================
@@ -49,6 +52,9 @@ raiseStreamError(
     case ArchiveStreams::StreamErrorCode::InvalidData:
         if (zstd) {
             Error(L"Nelson:io:zstd:invalidData", L"Not valid Zstandard data: %s", detail);
+        }
+        if (codec == StreamCodec::Zlib) {
+            Error(L"Nelson:io:zlib:invalidData", L"Not valid zlib data: %s", detail);
         }
         Error(L"Nelson:io:gzip:invalidData", L"Not valid gzip data: %s", detail);
         break;
@@ -100,12 +106,18 @@ makeDecoder(StreamCodec codec, ArchiveStreams::Input input, uint64_t maxSize)
     if (codec == StreamCodec::Gzip) {
         return std::make_unique<GzipCodec::Decoder>(std::move(input), maxSize);
     }
+    if (codec == StreamCodec::Zlib) {
+        return std::make_unique<GzipCodec::Decoder>(std::move(input), maxSize, true);
+    }
     return std::make_unique<ZstdCodec::Decoder>(std::move(input), maxSize);
 }
 //=============================================================================
 std::unique_ptr<ArchiveStreams::StreamEncoder>
 makeEncoder(StreamCodec codec, ArchiveStreams::Output output, int level, int workers)
 {
+    if (codec == StreamCodec::Zlib) {
+        Error(L"Nelson:io:zlib:decompressOnly", L"zlib streams can only be decompressed.");
+    }
     if (codec == StreamCodec::Gzip) {
         return std::make_unique<GzipCodec::Encoder>(std::move(output), level);
     }

@@ -21,10 +21,11 @@ namespace Nelson::FileArchiverGateway {
 enum class StreamCodec
 {
     Zstd,
-    Gzip
+    Gzip,
+    Zlib
 };
 //=============================================================================
-// 'zstd' or 'gzip'.
+// 'zstd', 'gzip', or 'zlib' (decompression of one zlib stream only).
 StreamCodec
 streamCodec(const ArrayOf& name);
 //=============================================================================

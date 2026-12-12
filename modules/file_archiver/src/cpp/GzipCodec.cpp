@@ -98,12 +98,14 @@ struct Decoder::Impl
     ~Impl() { inflateEnd(&stream); }
 };
 //=============================================================================
-Decoder::Decoder(Input input, uint64_t maxSize) : pImpl(std::make_unique<Impl>())
+Decoder::Decoder(Input input, uint64_t maxSize) : Decoder(std::move(input), maxSize, false) { }
+//=============================================================================
+Decoder::Decoder(Input input, uint64_t maxSize, bool zlibWrapper) : pImpl(std::make_unique<Impl>())
 {
     pImpl->input = std::move(input);
     pImpl->maxSize = maxSize;
     pImpl->inputBuffer.resize(blockSize);
-    if (inflateInit2(&pImpl->stream, gzipWindowBits) != Z_OK) {
+    if (inflateInit2(&pImpl->stream, zlibWrapper ? MAX_WBITS : gzipWindowBits) != Z_OK) {
         throw GzipError(GzipErrorCode::ReadFailed, "Cannot allocate a gzip stream.");
     }
 }
