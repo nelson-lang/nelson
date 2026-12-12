@@ -10,7 +10,7 @@
 function varargout = viscircles(varargin)
   % h = viscircles(centers, radii)
   % h = viscircles(ax, centers, radii)
-  % h = viscircles(..., 'Color', c, 'LineWidth', w, 'EnhanceVisibility', tf)
+  % h = viscircles(..., 'Color', c, 'LineWidth', w, 'LineStyle', s, 'EnhanceVisibility', tf)
   narginchk(2, inf);
   nargoutchk(0, 1);
   args = varargin;
@@ -24,11 +24,14 @@ function varargout = viscircles(varargin)
   end
   centers = args{1};
   radii = args{2};
-  if size(centers, 2) ~= 2
+  if ~isnumeric(centers) || size(centers, 2) ~= 2 || ndims(centers) > 2
     error('Nelson:viscircles:invalidCenters', 'CENTERS must be an N-by-2 matrix.');
   end
   numCircles = size(centers, 1);
   radii = radii(:);
+  if ~isnumeric(radii) || any(radii < 0)
+    error('Nelson:viscircles:negativeRadii', 'RADII must be nonnegative numbers.');
+  end
   if isscalar(radii)
     radii = repmat(radii, numCircles, 1);
   elseif numel(radii) ~= numCircles
@@ -37,6 +40,8 @@ function varargout = viscircles(varargin)
   end
   color = [1 0 0];
   lineWidth = 2;
+  lineStyle = '-';
+  enhance = true;
   k = 3;
   while k <= numel(args)
     if k + 1 > numel(args)
@@ -49,31 +54,40 @@ function varargout = viscircles(varargin)
         color = value;
       case 'linewidth'
         lineWidth = value;
+      case 'linestyle'
+        lineStyle = value;
       case 'enhancevisibility'
-        % The white backing outline is not drawn; accepted for compatibility.
+        enhance = logical(value);
       otherwise
         error('Nelson:viscircles:unknownParameter', 'Unsupported "%s" option.', name);
     end
     k = k + 2;
   end
+  if numCircles == 0
+    if nargout > 0
+      varargout{1} = [];
+    end
+    return;
+  end
   if isempty(ax)
     ax = gca();
   end
-  wasHold = ishold(ax);
-  hold(ax, 'on');
+  [x, y] = circlesOutline(double(centers), double(radii));
   group = hggroup('Parent', ax);
-  theta = linspace(0, 2 * pi, 100);
-  cosTheta = cos(theta);
-  sinTheta = sin(theta);
-  for i = 1:numCircles
-    line(centers(i, 1) + radii(i) * cosTheta, centers(i, 2) + radii(i) * sinTheta, ...
-      'Color', color, 'LineWidth', lineWidth, 'Parent', group);
+  % a white outline one point wider under the circles keeps them visible on any image
+  if enhance
+    line(x, y, 'Color', [1 1 1], 'LineWidth', lineWidth + 1, 'LineStyle', lineStyle, ...
+      'Parent', group);
   end
-  if ~wasHold
-    hold(ax, 'off');
-  end
+  line(x, y, 'Color', color, 'LineWidth', lineWidth, 'LineStyle', lineStyle, 'Parent', group);
   if nargout > 0
     varargout{1} = group;
   end
 end
 %=============================================================================
+function [x, y] = circlesOutline(centers, radii)
+  % every circle on 181 points two degrees apart, followed by NaN
+  theta = [(0:2:360) * pi / 180, NaN];
+  x = reshape((centers(:, 1) + radii * cos(theta)).', 1, []);
+  y = reshape((centers(:, 2) + radii * sin(theta)).', 1, []);
+end

@@ -37,7 +37,7 @@ uihtmlBuiltin(int nLhs, const ArrayOfVector& argIn)
 }
 //=============================================================================
 ArrayOfVector
-__web_uihtml_pull__Builtin(int nLhs, const ArrayOfVector& argIn)
+web_uihtml_pullBuiltin(int nLhs, const ArrayOfVector& argIn)
 {
     nargincheck(argIn, 1, 1);
     nargoutcheck(nLhs, 0, 1);

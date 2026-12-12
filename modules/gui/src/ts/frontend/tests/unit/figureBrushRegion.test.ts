@@ -13,6 +13,7 @@ import {
   brushGestureRequest,
   brushMenuItems,
   brushMenuRequest,
+  copyBrushedText,
   startFigureBrushRegion,
 } from '../../src/panels/figureBrushRegion';
 import { figureShortcut } from '../../src/panels/figureShortcuts';
@@ -26,7 +27,7 @@ afterEach(() => {
   cancelDrag.current?.();
 });
 //=============================================================================
-function start(shiftKey = false) {
+function start(shiftKey = false, brush?: boolean) {
   const overlay = document.createElement('div');
   overlay.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 600 } as DOMRect);
   document.body.appendChild(overlay);
@@ -35,7 +36,7 @@ function start(shiftKey = false) {
   const dl = {
     width: 1000,
     height: 600,
-    rotatableAxes: [{ handle: 7, rect: [0.5, 0, 0.5, 1], view: [0, 90] }],
+    rotatableAxes: [{ handle: 7, rect: [0.5, 0, 0.5, 1], view: [0, 90], brush }],
   } as unknown as FigureDisplayListResult;
   startFigureBrushRegion(
     {
@@ -77,6 +78,15 @@ it('brushes the box drawn over an axes, in fractions of the axes rectangle', () 
   expect(request.regionYFrac[0]).toBeCloseTo(0.25, 12);
   expect(request.regionYFrac[1]).toBeCloseTo(0.75, 12);
   expect(request.extend).toBe(false);
+});
+//=============================================================================
+it('does not brush an axes whose BrushSupported option is off', () => {
+  const { overlay, action, selectAxes } = start(false, false);
+  expect(overlay.querySelector('.figure-panel__brushband')).toBeNull();
+  move(850, 450);
+  up(850, 450);
+  expect(action).not.toHaveBeenCalled();
+  expect(selectAxes).not.toHaveBeenCalled();
 });
 //=============================================================================
 it('brushes the point under a click, in figure pixels from the bottom left', () => {
@@ -126,6 +136,7 @@ it('lists the edits of the brushed data and maps them to engine requests', () =>
     'Replace with NaNs',
     'Clear all brushing',
     'Create Variable',
+    'Copy to clipboard',
   ]);
   expect(items.map((item) => brushMenuRequest(item.handle))).toEqual([
     { action: 'brush', mode: 'remove' },
@@ -133,8 +144,21 @@ it('lists the edits of the brushed data and maps them to engine requests', () =>
     { action: 'brush', mode: 'nan' },
     { action: 'brush', mode: 'clear' },
     { action: 'brush', mode: 'export' },
+    { action: 'brushcopy' },
   ]);
   expect(brushMenuRequest(99)).toBeNull();
+});
+//=============================================================================
+it('writes the brushed points the engine answered to the clipboard', () => {
+  const written: string[] = [];
+  const clipboard = { writeText: (text: string) => (written.push(text), Promise.resolve()) };
+  expect(copyBrushedText({ clipboard: '2\t20\n3\t30' }, clipboard)).toBe(true);
+  expect(written).toEqual(['2\t20\n3\t30']);
+  // nothing brushed: the clipboard keeps what it holds
+  expect(copyBrushedText({ clipboard: '' }, clipboard)).toBe(false);
+  expect(copyBrushedText({}, clipboard)).toBe(false);
+  expect(copyBrushedText({ clipboard: 'x' }, undefined)).toBe(false);
+  expect(written).toHaveLength(1);
 });
 //=============================================================================
 it('selects the brush tool with the B key', () => {

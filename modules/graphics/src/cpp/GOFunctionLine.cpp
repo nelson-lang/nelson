@@ -16,6 +16,7 @@
 #include "GOStringAutoManualProperty.hpp"
 #include "GOStringOnOffProperty.hpp"
 #include "GOVectorTwoDoubleProperty.hpp"
+#include "GOVectorProperty.hpp"
 #include "Evaluator.hpp"
 #include "FunctionDef.hpp"
 #include "NelsonConfiguration.hpp"
@@ -66,11 +67,22 @@ GOFunctionLine::updateState()
         functions << findArrayOfProperty(GO_FUNCTION_PROPERTY_NAME_STR);
         resampleFunctionLine(this, functions, GO_X_RANGE_PROPERTY_NAME_STR);
     }
+    if (hasChanged(GO_X_DATA_PROPERTY_NAME_STR)) {
+        setFunctionLineZeroZData(this);
+    }
     GOLineSeries::updateState();
     // Line series keep their changed flags: the sampling inputs are consumed here so that
     // a later range or density change is told apart from the data given at creation.
     clearChanged({ GO_X_RANGE_PROPERTY_NAME_STR, GO_MESH_DENSITY_PROPERTY_NAME_STR,
         GO_X_DATA_PROPERTY_NAME_STR, GO_Y_DATA_PROPERTY_NAME_STR });
+}
+//=============================================================================
+void
+setFunctionLineZeroZData(GraphicsObject* object)
+{
+    const size_t count = object->findVectorDoubleProperty(GO_X_DATA_PROPERTY_NAME_STR).size();
+    static_cast<GOVectorProperty*>(object->findProperty(GO_Z_DATA_PROPERTY_NAME_STR))
+        ->data(std::vector<double>(count, 0.0));
 }
 //=============================================================================
 bool

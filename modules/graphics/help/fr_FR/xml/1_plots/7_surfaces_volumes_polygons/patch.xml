@@ -74,6 +74,7 @@
     <p>Une face peut être concave. Quand son contour se croise lui-même, un point est rempli si une demi-droite issue de ce point coupe le contour un nombre impair de fois (règle pair-impair) : le centre d&apos;une étoile à cinq branches tracée d&apos;un seul trait reste vide. Des sommets NaN découpent une face en contours séparés.</p>
     <p>Voir <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.patch.properties">proprietes de patch</link> pour la liste complète des propriétés.</p>
     <p>Des coordonnees datetime, duration ou categorical mettent l'axe correspondant dans ce mode; les donnees de l'objet le long de cet axe se relisent alors en valeurs datetime, duration ou categorical.</p>
+    <p><b>FaceAlpha</b> et <b>EdgeAlpha</b> a 'flat' ou 'interp' lisent <b>FaceVertexAlphaData</b> (une valeur, une par face ou une par sommet) : 'flat' donne une valeur a chaque face (celle de la face, sinon celle de son premier sommet), 'interp' fond les valeurs des sommets. Les valeurs passent par <b>AlphaDataMapping</b> : 'none' les prend comme opacites, 'direct' comme indices dans l'alphamap, 'scaled' (par defaut) ramene <b>ALim</b> des axes sur l'alphamap ; des donnees alpha mises a l'echelle fixent <b>ALim</b> automatique. Une couleur unie de <b>FaceColor</b> ou <b>EdgeColor</b> garde sa couleur.</p>
   </description>
   <used_function />
   <bibliography />

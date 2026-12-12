@@ -40,7 +40,7 @@
       <tr>
         <td><b>ContextMenu</b></td>
         <td>attaches the menu used for context-click actions.</td>
-        <td>Type: graphics object handle scalar. Supported values: [] or a uicontextmenu handle.</td>
+        <td>Type: graphics object handle scalar. Supported values: [] or a uicontextmenu handle. Default: one menu shared by the data tips of a figure, child of the figure (Tag <b>DataCursorModeContextMenu</b>, HandleVisibility off): Edit Content and Style..., Selection Style, Delete Current Data Tip, Delete All Data Tips, Export Cursor Data to Workspace... and Update Function.</td>
       </tr>
       <tr>
         <td><b>CreateFcn</b></td>

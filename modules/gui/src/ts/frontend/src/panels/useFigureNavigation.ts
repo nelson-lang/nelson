@@ -16,6 +16,7 @@ import type { FigureDisplayListResult } from '../rpc/types';
 import { hitFigureAxes, pickRotatableAxes } from './figureAxes';
 import { startModeGesture } from './figureModeGesture';
 import { startFigurePanAt } from './figurePan';
+import { rotateBoxSegments, type RotateBoxSegment } from './figureRotateBox';
 import { startFigureZoomRegion } from './figureZoomRegion';
 import { hitAxesRuler } from './figureRulerPan';
 import { figureHistoryGroup } from './figureHistory';
@@ -85,6 +86,8 @@ export function useFigureNavigation(options: Options) {
   const rotating = useRef(false);
   // Azimuth and elevation shown while an axes with RotateIndicator 'azimuthelevation' turns.
   const [rotationReadout, setRotationReadout] = useState<RotationReadout | null>(null);
+  // RotateStyle 'box': the outline of the plot box turned by the drag, in figure pixels.
+  const [rotationBox, setRotationBox] = useState<RotateBoxSegment[] | null>(null);
   const rotationWaiters = useRef<((active: boolean) => void)[]>([]);
   const generation = useRef(0);
   const queued = useRef<Record<string, unknown> | null>(null);
@@ -166,6 +169,7 @@ export function useFigureNavigation(options: Options) {
     const axesHandle = picked?.handle ?? options.axes?.handle ?? 0;
     if (axesHandle) selectAxes(axesHandle);
     let frame: number | null = null;
+    const boxOnly = dl.interactionMode?.rotateStyle === 'box' && picked !== null;
     let azimuth = view[0],
       elevation = view[1],
       moved = false;
@@ -188,6 +192,19 @@ export function useFigureNavigation(options: Options) {
       elevation = Math.max(-90, Math.min(90, view[1] + (next.clientY - originY)));
       moved = true;
       if (picked?.rotateIndicator) setRotationReadout({ azimuth, elevation });
+      if (boxOnly) {
+        // only the outline turns; the scene waits for the release
+        const [left, top, width, height] = picked!.rect;
+        setRotationBox(
+          rotateBoxSegments(picked!.boxAspect ?? [1, 1, 1], azimuth, elevation, [
+            left * dl.width,
+            top * dl.height,
+            width * dl.width,
+            height * dl.height,
+          ])
+        );
+        return;
+      }
       if (frame === null)
         frame = requestAnimationFrame(() => {
           frame = null;
@@ -203,7 +220,10 @@ export function useFigureNavigation(options: Options) {
       if (frame !== null) cancelAnimationFrame(frame);
       cancelDrag.current = null;
       rotationEnd.current = null;
-      if (alive.current) setRotationReadout(null);
+      if (alive.current) {
+        setRotationReadout(null);
+        setRotationBox(null);
+      }
     };
     const up = () => {
       cleanup();
@@ -349,6 +369,7 @@ export function useFigureNavigation(options: Options) {
     cancelDrag,
     finishRotation,
     rotationReadout,
+    rotationBox,
   };
 }
 //=============================================================================

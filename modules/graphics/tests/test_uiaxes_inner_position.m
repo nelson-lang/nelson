@@ -88,6 +88,26 @@ assert_istrue(outer(1) + outer(3) >= 90 + 340 + 5 - 1e-9);
 close(f);
 %=============================================================================
 % margins [left bottom right top] between the outer box and the plot box
+% an automatic plot box aspect ratio reads the shape of the plot box, texts included
+f = uifigure('Visible', 'off', 'Position', [100 100 640 480]);
+ax = uiaxes(f, 'Position', [10 10 400 300]);
+drawnow();
+inner = ax.InnerPosition;
+asserts.isapprox(ax.PlotBoxAspectRatio, [1, inner(4) / inner(3), inner(4) / inner(3)], 1e-10);
+plot(ax, 1:10);
+title(ax, 'T');
+xlabel(ax, 'x');
+ylabel(ax, 'y');
+drawnow();
+inner = ax.InnerPosition;
+asserts.isapprox(ax.PlotBoxAspectRatio(2), inner(4) / inner(3), 1e-10);
+asserts.istrue(ax.PlotBoxAspectRatio(2) < 0.7);
+ax.Position = [10 10 200 300];
+drawnow();
+inner = ax.InnerPosition;
+asserts.isapprox(ax.PlotBoxAspectRatio, [inner(3) / inner(4), 1, inner(3) / inner(4)], 1e-10);
+delete(f);
+%=============================================================================
 function margins = insets(ax)
   outer = ax.OuterPosition;
   inner = ax.InnerPosition;

@@ -378,7 +378,7 @@ function names = reference_piechart_properties()
     'ShowOthers'; 'Proportions'; 'CategoryCounts'; 'WedgeDisplayData';
     'WedgeDisplayNames'; 'DataMode'; 'FontSizeMode'; 'LabelsMode'; 'LabelStyleMode';
     'NamesMode'; 'Parent'; 'Visible'; 'HandleVisibility'; 'Units'; 'OuterPosition';
-    'InnerPosition'; 'Position'; 'PositionConstraint'; 'Layout'; 'SourceTable'; 'Type'};
+    'InnerPosition'; 'Position'; 'PositionConstraint'; 'Layout'; 'SourceTable'};
 end
 %=============================================================================
 function names = reference_donutchart_properties()
@@ -390,7 +390,7 @@ function names = reference_donutchart_properties()
     'WedgeDisplayNames'; 'DataMode'; 'FontSizeMode'; 'LabelsMode'; 'LabelStyleMode';
     'NamesMode'; 'Parent'; 'Visible'; 'HandleVisibility'; 'Units'; 'OuterPosition';
     'InnerPosition'; 'Position'; 'PositionConstraint'; 'Layout'; 'SourceTable';
-    'InnerRadius'; 'CenterLabel'; 'CenterLabelFontSize'; 'CenterLabelFontSizeMode'; 'Type'};
+    'InnerRadius'; 'CenterLabel'; 'CenterLabelFontSize'; 'CenterLabelFontSizeMode'};
 end
 %=============================================================================
 function names = reference_uicontextmenu_properties()

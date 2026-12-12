@@ -48,6 +48,7 @@ drawnowBuiltin(int nLhs, const ArrayOfVector& argIn)
 
     // A resize seen while the events are pumped runs its SizeChangedFcn before drawnow returns.
     SizeChangedScope sizeChangedScope;
+    settleDirtyAxesOfFigures();
     GraphicsEnvironment::processGuiEvents();
     processPendingCallbacksAndTimers();
     drawNow(getDrawNowMode(argIn));

@@ -16,7 +16,7 @@ testsPath = [modulepath('graphics'), '/tests'];
 outages = readtimetable([testsPath, '/fixtures/stackedplot_outage.csv']);
 outages = sortrows(outages);
 s = stackedplot(outages);
-asserts.istrue(isgraphics(s, 'StackedLineChart'));
+asserts.istrue(isgraphics(s, 'stackedplot'));
 asserts.isequal(s.DisplayVariables, {'Loss', 'Customers', 'RestorationTime'});
 asserts.isequal(s.DisplayLabels, {'Loss'; 'Customers'; 'RestorationTime'});
 asserts.isequal(length(s.Children), 3);

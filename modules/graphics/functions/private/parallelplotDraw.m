@@ -30,7 +30,8 @@ function parallelplotDraw(group, colorGiven, ax, layoutOnly)
   syncGroupData(group, previous);
   opts = chartOptions(group, colorGiven);
   opts.AxesPixels = axesPixelSize(ax);
-  opts.Categories = coordinateCategories(group, size(group.Data, 2));
+  data = drawnColumns(group);
+  opts.Categories = coordinateCategories(group, size(group.Data, 2), group.CoordinateData);
   if updateInPlace(group, ax, previous, opts) || layoutOnly
     return
   end
@@ -38,7 +39,6 @@ function parallelplotDraw(group, colorGiven, ax, layoutOnly)
   if ~isempty(old)
     delete(old);
   end
-  data = group.Data;
   [normalized, limits, placement] = chartRows(data, opts);
   yLimits = chartYLimits(normalized);
   prepareParallelAxes(ax, size(data, 2), opts);
@@ -115,7 +115,7 @@ function done = updateInPlace(group, ax, previous, opts)
   placement = previous.Placement;
   rulersMoved = false;
   if any(strcmp(changed, 'Jitter'))
-    [normalized, ~, placement] = chartRows(group.Data, opts);
+    [normalized, ~, placement] = chartRows(drawnColumns(group), opts);
     set(handles, {'YData'}, num2cell(normalized, 2));
     rulersMoved = true;
   end
@@ -159,7 +159,7 @@ function changed = changedOptions(group, previous, opts)
   % the options that differ from the last draw, none when the data changed
   changed = {};
   if ~isstruct(previous) || ~isfield(previous, 'Options') || ~isfield(previous, 'Placement') ...
-      || ~isequal(previous.Data, group.Data)
+      || ~isequal(previous.Data, drawnColumns(group))
     return
   end
   names = fieldnames(opts);
@@ -320,9 +320,21 @@ function pixels = axesPixelSize(ax)
   end
 end
 %=============================================================================
-function categoryNames = coordinateCategories(group, n)
+function data = drawnColumns(group)
+  % the columns of the data drawn as coordinates, in the order CoordinateData gives
+  data = group.Data;
+  columns = group.CoordinateData;
+  if ~isempty(columns) && isnumeric(columns) && all(columns >= 1 & columns <= size(data, 2))
+    data = data(:, columns);
+  end
+end
+%=============================================================================
+function categoryNames = coordinateCategories(group, n, columns)
   % the categories of each coordinate read from the source table, {} for a numeric one
-  categoryNames = repmat({{}}, 1, n);
+  if isempty(columns)
+    columns = 1:n;
+  end
+  categoryNames = repmat({{}}, 1, numel(columns));
   source = group.SourceTable;
   if isempty(source) || ~(istable(source) || istimetable(source))
     return
@@ -336,8 +348,8 @@ function categoryNames = coordinateCategories(group, n)
   catch
     return
   end
-  if isequaln(codes, group.Data)
-    categoryNames = names;
+  if isequaln(codes, group.Data) && all(columns >= 1 & columns <= n)
+    categoryNames = names(columns);
   end
 end
 %=============================================================================
@@ -423,7 +435,7 @@ function handles = drawChartLabels(parent, ax, opts)
     handles(end + 1, 1) = ax.XLabel;
   end
   if ~isempty(opts.DataLabel)
-    handles(end + 1, 1) = __text__('Parent', parent, 'Position', [0.36, 0.5, 0], ...
+    handles(end + 1, 1) = nelson.graphics.internal.text('Parent', parent, 'Position', [0.36, 0.5, 0], ...
       'String', opts.DataLabel, 'Rotation', 90, 'HorizontalAlignment', 'center', ...
       'VerticalAlignment', 'bottom', 'FontSize', opts.FontSize * 1.1, 'FontName', opts.FontName, ...
       'Clipping', 'off');
@@ -506,7 +518,7 @@ function [axisHandles, tickHandles] = drawRulers(parent, specs, yLimits, opts)
   axisHandles = gobjects(1, n);
   tickHandles = gobjects(0, 1);
   for k = 1:n
-    axisHandles(k) = __line__('Parent', parent, 'XData', [k k], 'YData', yLimits, ...
+    axisHandles(k) = nelson.graphics.internal.line('Parent', parent, 'XData', [k k], 'YData', yLimits, ...
       'Color', opts.RulerColor, 'LineWidth', 1, 'Clipping', 'off');
     tickHandles = [tickHandles; drawCoordinateTicks(parent, specs{k}, opts)];
   end
@@ -596,12 +608,12 @@ function handles = drawCoordinateTicks(parent, spec, opts)
   for k = 1:numel(spec.Kinds)
     if spec.Kinds(k) == 1
       lineIndex = lineIndex + 1;
-      handles(k) = __line__('Parent', parent, 'XData', spec.LineX(lineIndex, :), ...
+      handles(k) = nelson.graphics.internal.line('Parent', parent, 'XData', spec.LineX(lineIndex, :), ...
         'YData', spec.LineY(lineIndex, :), 'Color', opts.RulerColor, 'LineWidth', 0.5, ...
         'Clipping', 'off');
     else
       textIndex = textIndex + 1;
-      handles(k) = __text__('Parent', parent, 'Position', spec.TextPosition(textIndex, :), ...
+      handles(k) = nelson.graphics.internal.text('Parent', parent, 'Position', spec.TextPosition(textIndex, :), ...
         'String', spec.TextString{textIndex}, ...
         'HorizontalAlignment', spec.TextAlignment{textIndex}, 'VerticalAlignment', 'middle', ...
         'Color', opts.RulerColor, 'FontSize', opts.FontSize, 'FontName', opts.FontName, ...
@@ -696,7 +708,7 @@ function dataHandles = drawParallelRows(parent, ax, normalized, opts)
   x = 1:size(normalized, 2);
   for k = 1:n
     % the color is given: the line takes nothing from the color order
-    handles{k} = __line__('Parent', parent, 'XData', x, 'YData', normalized(k, :), ...
+    handles{k} = nelson.graphics.internal.line('Parent', parent, 'XData', x, 'YData', normalized(k, :), ...
       'Color', [colors(k, :), opts.LineAlpha], 'LineWidth', opts.LineWidth, ...
       'LineStyle', opts.LineStyle, 'Marker', opts.MarkerStyle, 'MarkerSize', opts.MarkerSize);
   end

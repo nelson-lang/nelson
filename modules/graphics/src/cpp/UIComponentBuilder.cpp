@@ -763,20 +763,34 @@ applyFigureContainerDefaults(
 }
 //=============================================================================
 // Panels, button groups and tables write in 12 pixels in a uifigure, and in the font of the
-// figure controls in a figure.
+// figure controls in a figure; so do the tabs of a figure. A button group of a uifigure has
+// the grey border of the panels.
 static void
 applyFigureFontDefaults(GOUIComponent* component, const ResolvedUIParent& parent, bool parentGiven)
 {
-    if (dynamic_cast<GOUIPanel*>(component) == nullptr
-        && dynamic_cast<GOUITable*>(component) == nullptr) {
+    auto* panel = dynamic_cast<GOUIPanel*>(component);
+    const bool isTab = dynamic_cast<GOUITab*>(component) != nullptr;
+    if (panel == nullptr && dynamic_cast<GOUITable*>(component) == nullptr && !isTab) {
         return;
     }
     GOFigureHost* window = findGOWindows(parent.figureID);
     if (window == nullptr) {
         return;
     }
-    // without a parent, a panel or a table takes the font of a figure
-    if (parentGiven && isUiFigure(window->hostFigure())) {
+    // without a parent, the component takes the defaults of a figure
+    const bool inUiFigure = parentGiven && isUiFigure(window->hostFigure());
+    if (isTab) {
+        if (!inUiFigure) {
+            component->setStringDefault(GO_FONT_NAME_PROPERTY_NAME_STR, L"MS Sans Serif");
+        }
+        return;
+    }
+    if (panel != nullptr && inUiFigure && panel->isType(GO_PROPERTY_VALUE_UIBUTTONGROUP_STR)) {
+        const double grey = 0.490196078431373;
+        component->setThreeVectorDefault(GO_BORDER_COLOR_PROPERTY_NAME_STR, grey, grey, grey);
+        component->setThreeVectorDefault(GO_HIGHLIGHT_COLOR_PROPERTY_NAME_STR, grey, grey, grey);
+    }
+    if (inUiFigure) {
         component->setRestrictedStringDefault(
             GO_FONT_UNITS_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_PIXELS_STR);
         component->setScalarDoubleDefault(GO_FONT_SIZE_PROPERTY_NAME_STR, 12);

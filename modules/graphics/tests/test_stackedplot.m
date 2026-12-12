@@ -11,7 +11,9 @@
 [T] = graphics_stackedplot_fixture();
 %=============================================================================
 s = stackedplot(T);
-asserts.istrue(isgraphics(s, 'StackedLineChart'));
+asserts.istrue(isgraphics(s, 'stackedplot'));
+asserts.isequal(s.Type, 'stackedplot');
+asserts.isequal(numel(findobj(gcf, 'Type', 'stackedplot')), 1);
 asserts.isequal(s.DisplayVariables, {'Time', 'Temperature', 'Pressure', 'Rain'});
 asserts.isequal(s.DisplayLabels, {'Time'; 'Temperature'; 'Pressure'; 'Rain'});
 asserts.isequal(char(s.GridVisible), 'off');

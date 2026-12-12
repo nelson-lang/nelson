@@ -25,7 +25,7 @@
       <tr>
         <td><b>BinWidths</b></td>
         <td>stores the histogram bin widths.</td>
-        <td>Type: numeric row vector. Supported values: two positive finite values [xWidth yWidth].</td>
+        <td>Type: numeric matrix. Supported values: a positive scalar (given to both histograms), a 2-by-1 vector [xWidth; yWidth], or a 2-by-n matrix with one column per group. Default: the widths chosen by the automatic binning, one column per group.</td>
       </tr>
       <tr>
         <td><b>BusyAction</b></td>
@@ -70,7 +70,7 @@
       <tr>
         <td><b>FontName</b></td>
         <td>sets the font family used by chart text.</td>
-        <td>Type: text scalar or character row vector. Supported values: installed font family names or ''.</td>
+        <td>Type: character row vector. Supported values: installed font family names. Default: 'Helvetica'.</td>
       </tr>
       <tr>
         <td><b>FontSize</b></td>
@@ -85,7 +85,7 @@
       <tr>
         <td><b>GroupVariable</b></td>
         <td>stores the table variable used for grouping. Without a SourceTable it has no effect.</td>
-        <td>Type: text, numeric, or table selector value. Supported values: [] or a source-table variable selector.</td>
+        <td>Type: character row vector. Supported values: '' (default) or the name of a source-table variable.</td>
       </tr>
       <tr>
         <td><b>HandleVisibility</b></td>
@@ -125,12 +125,12 @@
       <tr>
         <td><b>LegendVisible</b></td>
         <td>controls display of the group legend.</td>
-        <td>Type: text scalar or character row vector. Supported values: 'on', 'off'.</td>
+        <td>Type: character row vector. Supported values: 'on', 'off'. Default: 'on' with groups, 'off' without.</td>
       </tr>
       <tr>
         <td><b>LineStyle</b></td>
-        <td>sets scatter line style.</td>
-        <td>Type: text scalar or character row vector. Supported values: '-', '--', ':', '-.', 'none'.</td>
+        <td>sets the line style of the histograms, one style per group.</td>
+        <td>Type: string array (character vectors and cell arrays are accepted). Supported values: '-' (default), '--', ':', '-.', 'none'.</td>
       </tr>
       <tr>
         <td><b>LineWidth</b></td>
@@ -145,7 +145,7 @@
       <tr>
         <td><b>MarkerFilled</b></td>
         <td>controls whether markers are filled.</td>
-        <td>Type: text scalar or character row vector. Supported values: 'on', 'off'.</td>
+        <td>Type: character row vector. Supported values: 'on' (default), 'off'.</td>
       </tr>
       <tr>
         <td><b>MarkerSize</b></td>
@@ -155,7 +155,7 @@
       <tr>
         <td><b>MarkerStyle</b></td>
         <td>sets scatter marker style.</td>
-        <td>Type: text scalar or character row vector. Supported values: 'o', '+', '*', '.', 'x', 'square', and other marker symbols.</td>
+        <td>Type: string array, one marker per group (character vectors and cell arrays are accepted). Supported values: 'o' (default), '+', '*', '.', 'x', 'square', and other marker symbols.</td>
       </tr>
       <tr>
         <td><b>NumBins</b></td>
@@ -265,7 +265,7 @@
       <tr>
         <td><b>XVariable</b></td>
         <td>stores the table variable used for x data. Without a SourceTable it has no effect.</td>
-        <td>Type: text, numeric, or table selector value. Supported values: [] or a source-table variable selector.</td>
+        <td>Type: character row vector. Supported values: '' (default) or the name of a source-table variable.</td>
       </tr>
       <tr>
         <td><b>YData</b></td>
@@ -290,7 +290,7 @@
       <tr>
         <td><b>YVariable</b></td>
         <td>stores the table variable used for y data. Without a SourceTable it has no effect.</td>
-        <td>Type: text, numeric, or table selector value. Supported values: [] or a source-table variable selector.</td>
+        <td>Type: character row vector. Supported values: '' (default) or the name of a source-table variable.</td>
       </tr>
     </table>
   </description>

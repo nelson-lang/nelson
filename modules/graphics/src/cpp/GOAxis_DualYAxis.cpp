@@ -135,6 +135,8 @@ GOAxis::swapSecondaryYState()
     static const wchar_t* handlePairs[][2] = {
         { GO_CHILDREN_PROPERTY_NAME_STR, GO_CHILDREN_SECONDARY_PROPERTY_NAME_STR },
         { GO_Y_LABEL_PROPERTY_NAME_STR, GO_Y_LABEL_SECONDARY_PROPERTY_NAME_STR },
+        { GO_Y_SECONDARY_LABEL_INTERNAL_PROPERTY_NAME_STR,
+            GO_Y_SECONDARY_LABEL_SECONDARY_INTERNAL_PROPERTY_NAME_STR },
     };
     for (auto& pr : handlePairs) {
         GOGObjectsProperty* pa = static_cast<GOGObjectsProperty*>(findProperty(pr[0], false));
@@ -191,6 +193,9 @@ GOAxis::disableDualYAxis()
     static_cast<GOGObjectsProperty*>(findProperty(GO_CHILDREN_SECONDARY_PROPERTY_NAME_STR))
         ->data(std::vector<int64>());
     static_cast<GOGObjectsProperty*>(findProperty(GO_Y_LABEL_SECONDARY_PROPERTY_NAME_STR))
+        ->data(std::vector<int64>());
+    static_cast<GOGObjectsProperty*>(
+        findProperty(GO_Y_SECONDARY_LABEL_SECONDARY_INTERNAL_PROPERTY_NAME_STR))
         ->data(std::vector<int64>());
     ensureYAxisRulers();
 }
@@ -294,6 +299,8 @@ GOAxis::axesPropertyForRulerProperty(int axisKind, int side, const std::wstring&
                 GO_Z_TICK_LABEL_MODE_PROPERTY_NAME_STR },
             { GO_LABEL_PROPERTY_NAME_STR, GO_X_LABEL_PROPERTY_NAME_STR,
                 GO_Z_LABEL_PROPERTY_NAME_STR },
+            { GO_SECONDARY_LABEL_PROPERTY_NAME_STR, GO_X_SECONDARY_LABEL_INTERNAL_PROPERTY_NAME_STR,
+                GO_Z_SECONDARY_LABEL_INTERNAL_PROPERTY_NAME_STR },
             // Font is shared by the axes (not per-axis): X and Z rulers both
             // mirror the same axes Font* property.
             { GO_FONT_SIZE_PROPERTY_NAME_STR, GO_FONT_SIZE_PROPERTY_NAME_STR,
@@ -406,6 +413,8 @@ GOAxis::axesPropertyForRulerProperty(int axisKind, int side, const std::wstring&
             GO_Y_TICK_LABEL_MODE_SECONDARY_PROPERTY_NAME_STR },
         { GO_LABEL_PROPERTY_NAME_STR, GO_Y_LABEL_PROPERTY_NAME_STR,
             GO_Y_LABEL_SECONDARY_PROPERTY_NAME_STR },
+        { GO_SECONDARY_LABEL_PROPERTY_NAME_STR, GO_Y_SECONDARY_LABEL_INTERNAL_PROPERTY_NAME_STR,
+            GO_Y_SECONDARY_LABEL_SECONDARY_INTERNAL_PROPERTY_NAME_STR },
         // Font is not stashed per Y side: both sides mirror the shared axes font.
         { GO_FONT_SIZE_PROPERTY_NAME_STR, GO_FONT_SIZE_PROPERTY_NAME_STR,
             GO_FONT_SIZE_PROPERTY_NAME_STR },

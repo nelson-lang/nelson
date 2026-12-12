@@ -476,6 +476,15 @@ public:
     popRegion()
     {
     }
+
+    // Inside regions, the origin of the current one in the pixels of the whole frame,
+    // from its bottom left, and the part of the frame it shows [x y width height]; false
+    // outside any region.
+    virtual bool
+    regionInFrame(double& x, double& y, double visible[4]) const
+    {
+        return false;
+    }
     //=============================================================================
     virtual void
     quad(double x1, double y1, double z1, double x2, double y2, double z2, double x3, double y3,

@@ -10,6 +10,7 @@
 #pragma once
 //=============================================================================
 #include <string>
+#include <utility>
 #include <vector>
 #include "Types.hpp"
 //=============================================================================
@@ -48,6 +49,9 @@ syncGraphicsLink(int64 id);
 // After a set on an object: its linked properties among those set go to the other targets.
 void
 propagateGraphicsLinks(int64 handle, const std::vector<std::wstring>& names);
+//=============================================================================
+std::vector<std::pair<int64, std::wstring>>
+linkedAxesLimits(int64 handle);
 //=============================================================================
 } // namespace Nelson::GraphicsGateway
 //=============================================================================

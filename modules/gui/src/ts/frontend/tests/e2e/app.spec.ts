@@ -306,7 +306,7 @@ test('figure window key events reach the backend from focused child controls', a
             .__mockLastFigureKeyEvent
       )
     )
-    .toMatchObject({ pressed: true, key: 'W' });
+    .toMatchObject({ pressed: true, key: 'w' });
   await page.keyboard.up('w');
   await expect
     .poll(() =>
@@ -316,7 +316,7 @@ test('figure window key events reach the backend from focused child controls', a
             .__mockLastFigureKeyEvent
       )
     )
-    .toMatchObject({ pressed: false, key: 'W' });
+    .toMatchObject({ pressed: false, key: 'w' });
 });
 //=============================================================================
 test('closing a figure destroys it and a later surf recreates its panel', async ({ page }) => {
@@ -359,8 +359,10 @@ test('figure toolbar exposes export and restore-view actions', async ({ page }) 
   const figure = page.locator('.figure-panel');
   await expect(figure.getByRole('button', { name: 'Export', exact: true })).toBeVisible();
   await figure.getByRole('button', { name: 'More figure actions', exact: true }).click();
-  await expect(figure.getByRole('button', { name: 'Save as…', exact: true })).toBeVisible();
   await expect(figure.getByRole('button', { name: 'Print figure', exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await figure.locator('.figure-export-primary').click();
+  await expect(figure.getByRole('button', { name: 'Save as…', exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
   await showFigureBars(figure);
   await figure.getByRole('combobox', { name: 'View preset' }).selectOption('xz');
@@ -370,8 +372,11 @@ test('figure toolbar exposes export and restore-view actions', async ({ page }) 
 //=============================================================================
 test('2D figure Pan mode toggles and dragging pans the axes', async ({ page }) => {
   await runLine(page, 'plot(1:10)');
-  await showFigureBars(page.locator('.figure-panel').first());
-  const panBtn = page.locator('button[title^="Pan ("]');
+  const figure = page.locator('.figure-panel').first();
+  await showFigureBars(figure);
+  // the Pan mode is on the toolbar of the axes, shown while the pointer is on the axes
+  await figure.locator('canvas').first().hover();
+  const panBtn = figure.locator('.figure-axes-toolbar button[title^="Pan ("]');
   await expect(panBtn).toBeVisible();
   await panBtn.click();
   const overlay = page.locator('.figure-panel__pan');
@@ -424,25 +429,21 @@ test('prompts use a non-blocking modal (not a native dialog that stalls the hear
   page,
 }) => {
   // A native window.prompt() would freeze the JS event loop and starve the
-  // heartbeat. Playwright auto-dismisses a native dialog, so no .dialog-card
-  // would appear.
+  // heartbeat. Playwright auto-dismisses a native dialog, so the file chooser of
+  // the page would not appear.
   let nativeDialog = false;
   page.on('dialog', (d) => {
     nativeDialog = true;
     void d.dismiss();
   });
   await runLine(page, 'surf(peaks)');
-  await page
-    .locator('.figure-panel')
-    .getByRole('button', { name: 'More figure actions', exact: true })
-    .click();
+  await page.locator('.figure-panel .figure-export-primary').click();
   await page.getByRole('button', { name: 'Save as…', exact: true }).click();
-  const card = page.locator('.dialog-card');
-  await expect(card).toBeVisible();
-  await expect(card).toContainText('Save figure to file');
-  await card.locator('input[type="text"]').fill('from_modal.png');
-  await card.getByRole('button', { name: 'OK' }).click();
-  await expect(card).toBeHidden();
+  const chooser = page.getByRole('dialog', { name: 'Save as…' });
+  await expect(chooser).toBeVisible();
+  await chooser.getByRole('textbox', { name: 'File name' }).fill('from_modal.png');
+  await chooser.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(chooser).toBeHidden();
   expect(nativeDialog).toBe(false);
 });
 //=============================================================================

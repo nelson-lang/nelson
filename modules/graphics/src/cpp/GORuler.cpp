@@ -70,6 +70,7 @@ GORuler::GORuler()
 {
     constructProperties();
     setupDefaults();
+    showKindProperties();
 }
 //=============================================================================
 GORuler::~GORuler() = default;
@@ -118,6 +119,22 @@ GORuler::setValueKind(int valueKind)
         typeProperty->data(getType());
         clearChanged(GO_TYPE_PROPERTY_NAME_STR);
     }
+    showKindProperties();
+}
+//=============================================================================
+// get lists Categories on a categorical ruler, and the date settings on a datetime ruler
+void
+GORuler::showKindProperties()
+{
+    const bool categorical = m_valueKind == RULER_VALUE_CATEGORICAL;
+    const bool dates = m_valueKind == RULER_VALUE_DATETIME;
+    setPropertyVisible(GO_CATEGORIES_PROPERTY_NAME_STR, categorical);
+    for (const wchar_t* name :
+        { GO_REFERENCE_DATE_PROPERTY_NAME_STR, GO_SECONDARY_LABEL_FORMAT_PROPERTY_NAME_STR,
+            GO_SECONDARY_LABEL_FORMAT_MODE_PROPERTY_NAME_STR,
+            GO_TICK_LABEL_FORMAT_MODE_PROPERTY_NAME_STR }) {
+        setPropertyVisible(name, dates);
+    }
 }
 //=============================================================================
 void
@@ -126,17 +143,19 @@ GORuler::constructProperties()
     registerProperty(new GOColorProperty, GO_COLOR_PROPERTY_NAME_STR);
     registerProperty(new GONormalReverseProperty, GO_DIRECTION_PROPERTY_NAME_STR);
     registerProperty(new GOGObjectsProperty, GO_LABEL_PROPERTY_NAME_STR);
+    registerProperty(new GOGObjectsProperty, GO_SECONDARY_LABEL_PROPERTY_NAME_STR, true, false);
     registerProperty(new GOTwoVectorProperty, GO_LIMITS_PROPERTY_NAME_STR);
     registerProperty(new GOAutoManualProperty, GO_LIMITS_MODE_PROPERTY_NAME_STR);
     registerProperty(new GOGObjectsProperty, GO_PARENT_PROPERTY_NAME_STR);
     registerProperty(new GOGObjectsProperty, GO_CHILDREN_PROPERTY_NAME_STR);
     registerProperty(new GOLinearLogProperty, GO_SCALE_PROPERTY_NAME_STR);
-    registerProperty(new GOStringProperty, GO_TAG_PROPERTY_NAME_STR);
+    // Tag, UserData, Type and the shared axes state below are hidden, as get lists them
+    registerProperty(new GOStringProperty, GO_TAG_PROPERTY_NAME_STR, true, false);
     registerProperty(new GOVectorProperty, GO_TICK_VALUES_PROPERTY_NAME_STR);
     registerProperty(new GOAutoManualProperty, GO_TICK_VALUES_MODE_PROPERTY_NAME_STR);
     registerProperty(new GOStringVectorProperty(true), GO_TICK_LABELS_PROPERTY_NAME_STR);
     registerProperty(new GOAutoManualProperty, GO_TICK_LABELS_MODE_PROPERTY_NAME_STR);
-    registerProperty(new GOArrayOfProperty, GO_USER_DATA_PROPERTY_NAME_STR);
+    registerProperty(new GOArrayOfProperty, GO_USER_DATA_PROPERTY_NAME_STR, true, false);
     registerProperty(new GOOnOffProperty, GO_VISIBLE_PROPERTY_NAME_STR);
     // Font, TickDir and TickLength mirror the parent axes.
     registerProperty(new GOScalarProperty, GO_FONT_SIZE_PROPERTY_NAME_STR);
@@ -146,16 +165,16 @@ GORuler::constructProperties()
     registerProperty(new GOTickDirectionProperty, GO_TICK_DIRECTION_PROPERTY_NAME_STR);
     registerProperty(new GOTwoVectorProperty, GO_TICK_LENGTH_PROPERTY_NAME_STR);
     // Shared parent axes state. The plotly export reads it from the ruler on the yyaxis path.
-    registerProperty(new GOFontUnitsProperty, GO_FONT_UNITS_PROPERTY_NAME_STR);
+    registerProperty(new GOFontUnitsProperty, GO_FONT_UNITS_PROPERTY_NAME_STR, true, false);
     registerProperty(new GOScalarProperty, GO_LINE_WIDTH_PROPERTY_NAME_STR);
-    registerProperty(new GOTickDirectionProperty, GO_TICK_DIR_PROPERTY_NAME_STR);
-    registerProperty(new GOColorProperty, GO_GRID_COLOR_PROPERTY_NAME_STR);
-    registerProperty(new GOScalarProperty(0, 1), GO_GRID_ALPHA_PROPERTY_NAME_STR);
-    registerProperty(new GOOnOffProperty, GO_BOX_PROPERTY_NAME_STR);
-    registerProperty(new GOUnitsProperty, GO_UNITS_PROPERTY_NAME_STR);
+    registerProperty(new GOTickDirectionProperty, GO_TICK_DIR_PROPERTY_NAME_STR, true, false);
+    registerProperty(new GOColorProperty, GO_GRID_COLOR_PROPERTY_NAME_STR, true, false);
+    registerProperty(new GOScalarProperty(0, 1), GO_GRID_ALPHA_PROPERTY_NAME_STR, true, false);
+    registerProperty(new GOOnOffProperty, GO_BOX_PROPERTY_NAME_STR, true, false);
+    registerProperty(new GOUnitsProperty, GO_UNITS_PROPERTY_NAME_STR, true, false);
     // Type reports the ruler kind (numericruler / datetimeruler); read-only, kept
     // in step with getType() by setValueKind().
-    registerProperty(new GOStringProperty, GO_TYPE_PROPERTY_NAME_STR, false);
+    registerProperty(new GOStringProperty, GO_TYPE_PROPERTY_NAME_STR, false, false);
     // Date/datetime display format. Empty on a numeric ruler; the parent axes
     // fills it when the side is in datetime mode, and a user edit maps back to the
     // axes *TickLabelFormat.

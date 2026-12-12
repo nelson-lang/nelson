@@ -20,19 +20,11 @@ function varargout = trisurf(varargin)
   go.NextPlot = 'add';
   vertices = [x(:), y(:), z(:)];
   if isempty(c)
-    faceValues = faceColorValues(tri, z);
-  else
-    faceValues = faceColorValues(tri, c);
+    c = z;
   end
-  if ~hasProperty(propertiesList, 'EdgeColor')
-    propertiesList = [propertiesList, {'EdgeColor', go.XColor}];
-  end
-  if ~hasProperty(propertiesList, 'FaceVertexCData')
-    propertiesList = [propertiesList, {'FaceVertexCData', mapFaceValuesToColors(go, faceValues)}];
-  end
-  if ~hasProperty(propertiesList, 'FaceColor')
-    propertiesList = [propertiesList, {'FaceColor', 'flat'}];
-  end
+  % one color value per vertex, mapped through the colormap; a flat face takes its first vertex
+  propertiesList = [{'FaceVertexCData', double(c(:)), 'FaceColor', 'flat', ...
+    'EdgeColor', [33 33 33] / 255, 'CDataMapping', 'scaled'}, propertiesList];
   h = patch(go, 'Faces', tri, 'Vertices', vertices, propertiesList{:});
   go.NextPlot = previousNextPlot;
   if strcmp(previousNextPlot, 'replaceall') || strcmp(previousNextPlot, 'replace')
@@ -145,43 +137,6 @@ function validateTriangulation(tri, x, y, z)
   if any(tri(:) < 1) || any(tri(:) > length(x)) || any(tri(:) ~= fix(tri(:)))
     error('Nelson:graphics:triangleConnectivityContainsInvalid', ...
       'Triangle connectivity contains invalid point indices.');
-  end
-end
-%=============================================================================
-function values = faceColorValues(tri, data)
-  data = data(:);
-  values = mean(data(tri), 2);
-end
-%=============================================================================
-function colors = mapFaceValuesToColors(ax, scalars)
-  scalars = scalars(:);
-  colors = colormap(ax);
-  if isempty(colors)
-    colors = colormap();
-  end
-  if isempty(colors)
-    colors = jet(64);
-  end
-  minScalar = min(scalars);
-  maxScalar = max(scalars);
-  if minScalar == maxScalar
-    maxScalar = minScalar + 1;
-  end
-  ax.CLim = [minScalar, maxScalar];
-  nbColors = size(colors, 1);
-  indices = ceil((scalars - minScalar) ./ (maxScalar - minScalar) .* nbColors);
-  indices(indices < 1) = 1;
-  indices(indices > nbColors) = nbColors;
-  colors = colors(indices, :);
-end
-%=============================================================================
-function tf = hasProperty(arguments, name)
-  tf = false;
-  for k = 1:2:length(arguments)
-    if isText(arguments{k}) && strcmpi(arguments{k}, name)
-      tf = true;
-      return
-    end
   end
 end
 %=============================================================================

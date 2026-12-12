@@ -15,6 +15,7 @@
   </syntax>
   <description>
     <p><b>fimplicit3</b> échantillonne <b>fun(x,y,z)</b> sur une grille régulière et affiche une surface de niveau zéro approchée comme objet graphique <b>implicitfunctionsurface</b>.</p>
+    <p>Sans intervalle, la boite tracee se resserre sur la surface trouvee dans [-5 5] sur chaque axe : la boite de ses sommets sur la grille <b>MeshDensity</b>, elargie de 10 % autour de son centre et gardee dans [-5 5]. Une boite plus etroite que 30 % de [-5 5] s'etend aux points de grille qui l'encadrent. <b>XRange</b>, <b>YRange</b> et <b>ZRange</b> donnent cette boite (en mode 'auto'), [0 1] si aucune surface n'est trouvee. Avec un intervalle, les plages le gardent et les limites des axes se resserrent sur la surface selon la meme regle.</p>
     <p>Voir <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.implicitfunctionsurface.properties">proprietes de implicitfunctionsurface</link> pour la liste complète des propriétés.</p>
   </description>
   <examples>

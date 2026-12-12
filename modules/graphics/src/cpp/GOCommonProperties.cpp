@@ -28,6 +28,7 @@
 #include "GOStringAutoManualProperty.hpp"
 #include "GOStringOnOffProperty.hpp"
 #include "GOStringProperty.hpp"
+#include "GOVariableProperty.hpp"
 #include "GOStringVectorProperty.hpp"
 #include "GOThemeProperty.hpp"
 #include "GORestrictedStringProperty.hpp"
@@ -37,6 +38,9 @@
 #include "GOVectorFourDoubleProperty.hpp"
 #include "GOVectorSixDoubleProperty.hpp"
 #include "GOVectorProperty.hpp"
+#include "ErrorID.hpp"
+#include <cmath>
+#include <cwctype>
 #include "GOFigure.hpp"
 #include "GORoot.hpp"
 #include "GOVectorTwoDoubleProperty.hpp"
@@ -145,6 +149,34 @@ addSeriesIndex(GraphicsObject* go)
     addProperty(go, new GOSeriesIndexProperty, GO_SERIES_INDEX_PROPERTY_NAME_STR);
 }
 //=============================================================================
+namespace {
+    // MaxRenderedResolution: 'none' or a whole number of pixels, a fraction dropped.
+    class GOMaxRenderedResolutionProperty : public GOArrayOfProperty
+    {
+    public:
+        void
+        set(ArrayOf value) override
+        {
+            if (value.isRowVectorCharacterArray() || value.isScalarStringArray()) {
+                std::wstring text = value.asWideString();
+                std::transform(text.begin(), text.end(), text.begin(), ::towlower);
+                if (text == GO_PROPERTY_VALUE_NONE_STR) {
+                    GOArrayOfProperty::set(ArrayOf::characterArray(GO_PROPERTY_VALUE_NONE_STR));
+                    return;
+                }
+            } else if (value.isNumeric() && value.isScalar() && !value.isComplex()) {
+                const double pixels = std::floor(ArrayOf(value).asDoubleScalar());
+                if (std::isfinite(pixels) && pixels >= 1) {
+                    GOArrayOfProperty::set(ArrayOf::doubleScalar(pixels));
+                    return;
+                }
+            }
+            Error(L"Nelson:graphics:invalidMaxRenderedResolution",
+                L"MaxRenderedResolution must be a positive integer or 'none'.");
+        }
+    };
+}
+//=============================================================================
 static void
 addString(GraphicsObject* go, const std::wstring& name)
 {
@@ -251,12 +283,18 @@ registerFigureProperties(GraphicsObject* go)
     addOnOff(go, GO_INTEGER_HANDLE_PROPERTY_NAME_STR);
     addOnOff(go, GO_INVERT_HARDCOPY_PROPERTY_NAME_STR);
     addPixelOriginPosition(go, GO_OUTER_POSITION_PROPERTY_NAME_STR);
-    addString(go, GO_PAPER_ORIENTATION_PROPERTY_NAME_STR);
+    addRestrictedString(go, GO_PAPER_ORIENTATION_PROPERTY_NAME_STR,
+        { GO_PROPERTY_VALUE_PORTRAIT_STR, L"landscape", L"rotated" });
     addFourVector(go, GO_PAPER_POSITION_PROPERTY_NAME_STR);
     addAutoManual(go, GO_PAPER_POSITION_MODE_PROPERTY_NAME_STR);
     addTwoVector(go, GO_PAPER_SIZE_PROPERTY_NAME_STR);
-    addString(go, GO_PAPER_TYPE_PROPERTY_NAME_STR);
-    addUnits(go, GO_PAPER_UNITS_PROPERTY_NAME_STR);
+    addRestrictedString(go, GO_PAPER_TYPE_PROPERTY_NAME_STR,
+        { L"usletter", L"uslegal", L"A0", L"A1", L"A2", L"A3", L"A4", L"A5", L"B0", L"B1", L"B2",
+            L"B3", L"B4", L"B5", L"A", L"B", L"C", L"D", L"E", L"arch-A", L"arch-B", L"arch-C",
+            L"arch-D", L"arch-E", L"tabloid", L"<custom>" });
+    addRestrictedString(go, GO_PAPER_UNITS_PROPERTY_NAME_STR,
+        { GO_PROPERTY_VALUE_INCHES_STR, GO_PROPERTY_VALUE_CENTIMETERS_STR,
+            GO_PROPERTY_VALUE_NORMALIZED_STR, GO_PROPERTY_VALUE_POINTS_STR });
     addRestrictedString(go, GO_POINTER_PROPERTY_NAME_STR,
         { GO_PROPERTY_VALUE_ARROW_STR, L"ibeam", L"crosshair", L"watch", L"topl", L"topr", L"botl",
             L"botr", L"circle", L"cross", L"fleur", L"custom", L"left", L"top", L"right", L"bottom",
@@ -382,10 +420,10 @@ registerLineProperties(GraphicsObject* go)
     addArray(go, GO_MARKER_INDICES_PROPERTY_NAME_STR);
     addAutoManual(go, GO_MARKER_MODE_PROPERTY_NAME_STR);
     addString(go, GO_R_DATA_SOURCE_PROPERTY_NAME_STR);
-    addString(go, GO_R_VARIABLE_PROPERTY_NAME_STR);
+    addProperty(go, new GOVariableProperty, GO_R_VARIABLE_PROPERTY_NAME_STR);
     addSeriesIndex(go);
     addString(go, GO_THETA_DATA_SOURCE_PROPERTY_NAME_STR);
-    addString(go, GO_THETA_VARIABLE_PROPERTY_NAME_STR);
+    addProperty(go, new GOVariableProperty, GO_THETA_VARIABLE_PROPERTY_NAME_STR);
     addDataTipTemplate(go, GO_DATA_TIP_TEMPLATE_PROPERTY_NAME_STR);
     addSourceTable(go, GO_SOURCE_TABLE_PROPERTY_NAME_STR);
 }
@@ -409,35 +447,35 @@ registerScatterProperties(GraphicsObject* go)
     registerInteractionProperties(go, true);
     addProperty(go, new GOMappingModeProperty, GO_ALPHA_DATA_MAPPING_PROPERTY_NAME_STR);
     addAutoManual(go, GO_ALPHA_DATA_MODE_PROPERTY_NAME_STR);
-    addString(go, GO_ALPHA_VARIABLE_PROPERTY_NAME_STR);
+    addProperty(go, new GOVariableProperty, GO_ALPHA_VARIABLE_PROPERTY_NAME_STR);
     addString(go, GO_C_DATA_SOURCE_PROPERTY_NAME_STR);
-    addString(go, GO_COLOR_VARIABLE_PROPERTY_NAME_STR);
+    addProperty(go, new GOVariableProperty, GO_COLOR_VARIABLE_PROPERTY_NAME_STR);
     addDataTipTemplate(go, GO_DATA_TIP_TEMPLATE_PROPERTY_NAME_STR);
     addSeriesIndex(go);
     addAutoManual(go, GO_SIZE_DATA_MODE_PROPERTY_NAME_STR);
     addString(go, GO_SIZE_DATA_SOURCE_PROPERTY_NAME_STR);
-    addString(go, GO_SIZE_VARIABLE_PROPERTY_NAME_STR);
+    addProperty(go, new GOVariableProperty, GO_SIZE_VARIABLE_PROPERTY_NAME_STR);
     addSourceTable(go, GO_SOURCE_TABLE_PROPERTY_NAME_STR);
     addString(go, GO_X_DATA_SOURCE_PROPERTY_NAME_STR);
     addString(go, GO_X_JITTER_PROPERTY_NAME_STR);
     addString(go, GO_X_JITTER_DIRECTION_PROPERTY_NAME_STR);
     addScalar(go, GO_X_JITTER_WIDTH_PROPERTY_NAME_STR);
     addAutoManual(go, GO_X_JITTER_WIDTH_MODE_PROPERTY_NAME_STR);
-    addString(go, GO_X_VARIABLE_PROPERTY_NAME_STR);
+    addProperty(go, new GOVariableProperty, GO_X_VARIABLE_PROPERTY_NAME_STR);
     addAutoManual(go, GO_Y_DATA_MODE_PROPERTY_NAME_STR);
     addString(go, GO_Y_DATA_SOURCE_PROPERTY_NAME_STR);
     addString(go, GO_Y_JITTER_PROPERTY_NAME_STR);
     addString(go, GO_Y_JITTER_DIRECTION_PROPERTY_NAME_STR);
     addScalar(go, GO_Y_JITTER_WIDTH_PROPERTY_NAME_STR);
     addAutoManual(go, GO_Y_JITTER_WIDTH_MODE_PROPERTY_NAME_STR);
-    addString(go, GO_Y_VARIABLE_PROPERTY_NAME_STR);
+    addProperty(go, new GOVariableProperty, GO_Y_VARIABLE_PROPERTY_NAME_STR);
     addAutoManual(go, GO_Z_DATA_MODE_PROPERTY_NAME_STR);
     addString(go, GO_Z_DATA_SOURCE_PROPERTY_NAME_STR);
     addString(go, GO_Z_JITTER_PROPERTY_NAME_STR);
     addString(go, GO_Z_JITTER_DIRECTION_PROPERTY_NAME_STR);
     addScalar(go, GO_Z_JITTER_WIDTH_PROPERTY_NAME_STR);
     addAutoManual(go, GO_Z_JITTER_WIDTH_MODE_PROPERTY_NAME_STR);
-    addString(go, GO_Z_VARIABLE_PROPERTY_NAME_STR);
+    addProperty(go, new GOVariableProperty, GO_Z_VARIABLE_PROPERTY_NAME_STR);
 }
 //=============================================================================
 static void
@@ -469,7 +507,9 @@ registerPatchProperties(GraphicsObject* go)
     addString(go, GO_LINE_JOIN_PROPERTY_NAME_STR);
     addSeriesIndex(go);
     addAutoManual(go, GO_VERTEX_NORMALS_MODE_PROPERTY_NAME_STR);
-    addDataTipTemplate(go, GO_DATA_TIP_TEMPLATE_PROPERTY_NAME_STR);
+    // hidden on a patch, as get lists it
+    addProperty(go, new GOLazyDecoratorProperty(GODecoratorKind::DataTipTemplate),
+        GO_DATA_TIP_TEMPLATE_PROPERTY_NAME_STR, true, false);
 }
 //=============================================================================
 static void
@@ -488,11 +528,20 @@ registerConstantLineProperties(GraphicsObject* go)
 }
 //=============================================================================
 static void
+registerPolarRegionProperties(GraphicsObject* go)
+{
+    // unlike a ConstantRegion, a PolarRegion has a Clipping property
+    registerInteractionProperties(go, true);
+    addSeriesIndex(go);
+}
+//=============================================================================
+static void
 registerImageProperties(GraphicsObject* go)
 {
     registerInteractionProperties(go, true);
     addString(go, GO_INTERPOLATION_PROPERTY_NAME_STR);
-    addString(go, GO_MAX_RENDERED_RESOLUTION_PROPERTY_NAME_STR);
+    addProperty(
+        go, new GOMaxRenderedResolutionProperty, GO_MAX_RENDERED_RESOLUTION_PROPERTY_NAME_STR);
 }
 //=============================================================================
 static void
@@ -829,8 +878,12 @@ initializeByType(GraphicsObject* go, const std::wstring& type)
     } else if (type == GO_PROPERTY_VALUE_RECTANGLE_STR) {
         initializeInteractionProperties(go, true);
         setSeriesIndexNone(go);
-    } else if (type == GO_PROPERTY_VALUE_CONSTANTLINE_STR) {
+    } else if (type == GO_PROPERTY_VALUE_CONSTANTLINE_STR
+        || type == GO_PROPERTY_VALUE_CONSTANTREGION_STR) {
         initializeInteractionProperties(go, false);
+        setSeriesIndexNone(go);
+    } else if (type == GO_PROPERTY_VALUE_POLARREGION_STR) {
+        initializeInteractionProperties(go, true);
         setSeriesIndexNone(go);
     } else if (type == GO_PROPERTY_VALUE_DATATIP_STR) {
         initializeInteractionProperties(go, false);
@@ -921,8 +974,11 @@ registerCommonProperties(GraphicsObject* go)
         registerPatchProperties(go);
     } else if (type == GO_PROPERTY_VALUE_RECTANGLE_STR) {
         registerRectangleProperties(go);
-    } else if (type == GO_PROPERTY_VALUE_CONSTANTLINE_STR) {
+    } else if (type == GO_PROPERTY_VALUE_CONSTANTLINE_STR
+        || type == GO_PROPERTY_VALUE_CONSTANTREGION_STR) {
         registerConstantLineProperties(go);
+    } else if (type == GO_PROPERTY_VALUE_POLARREGION_STR) {
+        registerPolarRegionProperties(go);
     } else if (type == GO_PROPERTY_VALUE_DATATIP_STR) {
         registerDataTipProperties(go);
     } else if (type == GO_PROPERTY_VALUE_IMAGE_STR) {

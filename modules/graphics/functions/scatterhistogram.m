@@ -200,13 +200,14 @@ function opts = parseScatterHistogramOptions(args, data)
   if isempty(opts.GroupVariable)
     opts.GroupVariable = data.GroupVariable;
   end
+  opts.LegendVisible = legendVisibleOption(opts);
 end
 %=============================================================================
 function opts = defaultScatterHistogramOptions()
   opts = struct('NumBins', [], 'BinWidths', [], 'MarkerStyle', {{'o'}}, ...
     'MarkerSize', 36, 'MarkerAlpha', 1, 'Color', [0.066 0.443 0.745], ...
     'HistogramDisplayStyle', 'stairs', 'MarkerFilled', 'on', 'GroupData', [], ...
-    'GroupVariable', [], 'LegendVisible', 'off', 'LegendTitle', '', 'Title', '', ...
+    'GroupVariable', [], 'LegendVisible', '', 'LegendTitle', '', 'Title', '', ...
     'XLabel', '', 'YLabel', '', 'LineWidth', 0.5, 'LineStyle', {{'-'}}, ...
     'ScatterPlotLocation', 'SouthWest', 'ScatterPlotProportion', 0.75, ...
     'XHistogramDirection', 'up', 'YHistogramDirection', 'left', ...
@@ -218,11 +219,11 @@ function chart = createScatterHistogramChart(parent, data, opts)
   chartArgs = {'AutoParent', 'off', 'Parent', parent, ...
     'XData', data.XOriginal, 'YData', data.YOriginal, 'Color', color, ...
     'HistogramDisplayStyle', opts.HistogramDisplayStyle, ...
-    'MarkerStyle', firstCellValue(opts.MarkerStyle), ...
+    'MarkerStyle', opts.MarkerStyle, ...
     'MarkerSize', firstNumericValue(opts.MarkerSize), ...
     'MarkerFilled', opts.MarkerFilled, ...
     'MarkerAlpha', firstNumericValue(opts.MarkerAlpha), ...
-    'LineStyle', firstCellValue(opts.LineStyle), ...
+    'LineStyle', opts.LineStyle, ...
     'LineWidth', firstNumericValue(opts.LineWidth), ...
     'ScatterPlotLocation', opts.ScatterPlotLocation, ...
     'ScatterPlotProportion', opts.ScatterPlotProportion, ...
@@ -255,7 +256,7 @@ function chart = createScatterHistogramChart(parent, data, opts)
   if ~isempty(opts.YLimits)
     chartArgs = [chartArgs, {'YLimits', opts.YLimits}];
   end
-  chart = __scatterhistogram__(chartArgs{:});
+  chart = nelson.graphics.internal.scatterhistogram(chartArgs{:});
 end
 %=============================================================================
 function [axScatter, axTop, axRight] = createScatterHistogramAxes(parent, opts)
@@ -355,9 +356,32 @@ function updateChartComputedProperties(chart, axScatter, xHist, yHist, opts)
     if isempty(opts.NumBins)
       chart.NumBins = [xHist(1).NumBins; yHist(1).NumBins];
     end
-    chart.BinWidths = [xHist(1).BinWidth yHist(1).BinWidth];
+    chart.BinWidths = computedBinWidths(xHist, yHist);
   elseif ~isempty(opts.BinWidths)
-    chart.BinWidths = opts.BinWidths(:).';
+    chart.BinWidths = givenBinWidths(opts.BinWidths, numel(xHist));
+  end
+end
+%=============================================================================
+function widths = givenBinWidths(widths, groupCount)
+  % one column of widths is given to every group
+  if size(widths, 2) == 1
+    widths = repmat(widths, 1, max(1, groupCount));
+  end
+end
+%=============================================================================
+function value = legendVisibleOption(opts)
+  % the legend of the groups is shown unless asked otherwise
+  value = opts.LegendVisible;
+  if isempty(value)
+    value = ternary(isempty(opts.GroupData), 'off', 'on');
+  end
+end
+%=============================================================================
+function widths = computedBinWidths(xHist, yHist)
+  % one column of widths per group
+  widths = zeros(2, numel(xHist));
+  for k = 1:numel(xHist)
+    widths(:, k) = [xHist(k).BinWidth; yHist(min(k, numel(yHist))).BinWidth];
   end
 end
 %=============================================================================
@@ -507,6 +531,12 @@ function value = validateBinWidths(value)
     error('Nelson:scatterhistogram:invalidBinWidths', 'BinWidths must contain positive finite values.');
   end
   value = double(value);
+  if isscalar(value)
+    value = [value; value];
+  elseif ~ismatrix(value) || size(value, 1) ~= 2
+    error('Nelson:scatterhistogram:invalidBinWidthsShape', ...
+      'BinWidths expected as a positive scalar, a 2-by-1 vector or a 2-by-n matrix.');
+  end
 end
 %=============================================================================
 function value = validatePositiveVector(value, name)
@@ -629,10 +659,6 @@ function value = firstColor(colors)
   else
     value = colors(1, :);
   end
-end
-%=============================================================================
-function value = firstCellValue(values)
-  value = values{1};
 end
 %=============================================================================
 function value = firstNumericValue(values)

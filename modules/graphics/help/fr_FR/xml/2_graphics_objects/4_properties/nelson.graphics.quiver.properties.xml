@@ -209,7 +209,7 @@
       </tr>
       <tr>
         <td><b>UDataSource</b></td>
-        <td>stocke l'expression de l'espace de travail des donnees; conservee pour compatibilite, elle est sans effet (la liaison de donnees n'est pas prise en charge).</td>
+        <td>nomme l'expression de l'espace de travail des donnees : refreshdata, et linkdata tant qu'il est actif, l'evaluent et mettent a jour les donnees.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
@@ -224,7 +224,7 @@
       </tr>
       <tr>
         <td><b>VDataSource</b></td>
-        <td>stocke l'expression de l'espace de travail des donnees; conservee pour compatibilite, elle est sans effet (la liaison de donnees n'est pas prise en charge).</td>
+        <td>nomme l'expression de l'espace de travail des donnees : refreshdata, et linkdata tant qu'il est actif, l'evaluent et mettent a jour les donnees.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
@@ -239,7 +239,7 @@
       </tr>
       <tr>
         <td><b>WDataSource</b></td>
-        <td>stocke l'expression de l'espace de travail des donnees; conservee pour compatibilite, elle est sans effet (la liaison de donnees n'est pas prise en charge).</td>
+        <td>nomme l'expression de l'espace de travail des donnees : refreshdata, et linkdata tant qu'il est actif, l'evaluent et mettent a jour les donnees.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
@@ -254,7 +254,7 @@
       </tr>
       <tr>
         <td><b>XDataSource</b></td>
-        <td>stocke l'expression de l'espace de travail des donnees; conservee pour compatibilite, elle est sans effet (la liaison de donnees n'est pas prise en charge).</td>
+        <td>nomme l'expression de l'espace de travail des donnees : refreshdata, et linkdata tant qu'il est actif, l'evaluent et mettent a jour les donnees.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
@@ -269,7 +269,7 @@
       </tr>
       <tr>
         <td><b>YDataSource</b></td>
-        <td>stocke l'expression de l'espace de travail des donnees; conservee pour compatibilite, elle est sans effet (la liaison de donnees n'est pas prise en charge).</td>
+        <td>nomme l'expression de l'espace de travail des donnees : refreshdata, et linkdata tant qu'il est actif, l'evaluent et mettent a jour les donnees.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
@@ -279,7 +279,7 @@
       </tr>
       <tr>
         <td><b>ZDataSource</b></td>
-        <td>stocke l'expression de l'espace de travail des donnees; conservee pour compatibilite, elle est sans effet (la liaison de donnees n'est pas prise en charge).</td>
+        <td>nomme l'expression de l'espace de travail des donnees : refreshdata, et linkdata tant qu'il est actif, l'evaluent et mettent a jour les donnees.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
     </table>

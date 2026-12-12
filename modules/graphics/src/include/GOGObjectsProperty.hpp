@@ -40,5 +40,13 @@ public:
     toWideString() override;
 };
 //=============================================================================
+// Leaves out deleted objects, and reads [] when no object is left.
+class NLSGRAPHICS_IMPEXP GOGObjectsOrEmptyProperty : public GOGObjectsProperty
+{
+public:
+    ArrayOf
+    get() override;
+};
+//=============================================================================
 } // namespace Nelson
 //=============================================================================

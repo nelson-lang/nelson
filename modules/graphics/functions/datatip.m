@@ -21,13 +21,13 @@ function varargout = datatip(varargin)
   position = datatipPosition(target, coordinates);
   if typed
     % dates, durations and categories are read by the ruler of their axis
-    dt = __datatip__('Parent', target, options{:});
+    dt = nelson.graphics.internal.datatip('Parent', target, options{:});
     set(dt, position{:});
   else
-    dt = __datatip__('Parent', target, position{:}, options{:});
+    dt = nelson.graphics.internal.datatip('Parent', target, position{:}, options{:});
   end
   % the UpdateFcn of the data cursor mode writes the text of the tip
-  applyDataTipUpdateFcn(ancestor(target, 'figure'), dt);
+  nelson.graphics.internal.applyDataTipUpdateFcn(ancestor(target, 'figure'), dt);
   if nargout > 0
     varargout{1} = dt;
   end

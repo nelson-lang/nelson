@@ -26,7 +26,8 @@
   </param_output>
   <description>
     <p>uiprogressdlg displays progress for an operation.</p>
-    <p>In the graphical desktop, the dialog is non-blocking. Use the handle properties windowTitle, labelText, value, minimum, maximum and visible to update or hide it.</p>
+    <p>The dialog is non-blocking. Update it through the properties <b>Value</b> (from 0 to 1), <b>Message</b>, <b>Title</b> and <b>Indeterminate</b>, and close it with <b>close</b> or <b>delete</b>.</p>
+    <p><b>CancelRequested</b> is a logical, false until the dialog is cancelled; a loop can test it to stop the operation. It can also be set.</p>
   </description>
   <used_function />
   <bibliography />

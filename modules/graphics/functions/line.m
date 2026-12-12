@@ -12,7 +12,7 @@ function varargout = line(varargin)
   inputArguments = convertStringToCharArgs(varargin);
   if (nargin == 0)
     ax = gca();
-    handle = line(ax, [0 1], [0 1]);
+    handle = line(ax, 'XData', [0 1], 'YData', [0 1]);
     ax.XLim = [0 inf];
     ax.YLim = [0 inf];
     if (nargout > 0)
@@ -38,9 +38,8 @@ function varargout = line(varargin)
     end
   end
 
-  % When the caller does not pin an explicit Color, line() draws with the next
-  % color of the axes ColorOrder and advances the shared color index, matching
-  % the reference (plot then line -> next color; two lines -> two colors). The
+  % Given data without a Color, line takes the next color of the axes ColorOrder and
+  % advances the shared index; the name-value form keeps the default color. The
   % ColorOrder lives on the axes, so an hggroup parent resolves to its ancestor.
   colorAxes = ax;
   if isgraphics(ax, 'hggroup') || isgraphics(ax, 'hgtransform')
@@ -54,12 +53,9 @@ function varargout = line(varargin)
   yIsDate = false;
   yDurationFormat = '';
   yDateFormat = '';
-  if isempty(inputArguments)
-    colorArgs = nextColorArgs(colorAxes, needsColor);
-    handle = __line__('Parent', ax, colorArgs{:});
-  elseif (ischar(inputArguments{1}))
-    colorArgs = nextColorArgs(colorAxes, needsColor);
-    handle = __line__('Parent', ax, colorArgs{:}, inputArguments{:});
+  if isempty(inputArguments) || ischar(inputArguments{1})
+    seriesArgs = outsideSeriesArgs(inputArguments, colorAxes);
+    handle = nelson.graphics.internal.line('Parent', ax, seriesArgs{:}, inputArguments{:});
   elseif (numel(inputArguments) == 2)
     [x, xIsDate, xDurationFormat, xDateFormat] = datetimeToSerial(inputArguments{1});
     [y, yIsDate, yDurationFormat, yDateFormat] = datetimeToSerial(inputArguments{2});
@@ -111,10 +107,10 @@ function handle = createLineColumns(ax, colorAxes, needsColor, x, y, z, extraArg
     colorArgs = nextColorArgs(colorAxes, needsColor);
     if has3D
       zk = lineColumn(z, k);
-      handle(k) = __line__('Parent', ax, 'XData', xk, 'YData', yk, 'ZData', zk, ...
+      handle(k) = nelson.graphics.internal.line('Parent', ax, 'XData', xk, 'YData', yk, 'ZData', zk, ...
         colorArgs{:}, extraArgs{:});
     else
-      handle(k) = __line__('Parent', ax, 'XData', xk, 'YData', yk, ...
+      handle(k) = nelson.graphics.internal.line('Parent', ax, 'XData', xk, 'YData', yk, ...
         colorArgs{:}, extraArgs{:});
     end
   end
@@ -133,6 +129,43 @@ function col = lineColumn(v, k)
     col = v;
   else
     col = v(:, k);
+  end
+end
+%=============================================================================
+function args = outsideSeriesArgs(inputArguments, colorAxes)
+  % the name-value form takes no place in the color cycle and keeps the default color;
+  % a series index given without a color picks its row of the ColorOrder
+  args = {};
+  hasColor = hasColorProperty(inputArguments);
+  seriesIndex = propertyValue(inputArguments, 'SeriesIndex');
+  if isempty(seriesIndex)
+    args = {'SeriesIndex', 'none'};
+    if ~hasColor
+      args = [args, {'Color', graphicsDefaultEdgeColor(), 'ColorMode', 'auto'}];
+    end
+  elseif ~hasColor
+    args = seriesColorArgs(seriesIndex, colorAxes);
+  end
+end
+%=============================================================================
+function args = seriesColorArgs(seriesIndex, colorAxes)
+  args = {};
+  if ~(isnumeric(seriesIndex) && isscalar(seriesIndex) && seriesIndex >= 1)
+    return
+  end
+  if isgraphics(colorAxes, 'axes') && ~isempty(colorAxes.ColorOrder)
+    colorOrder = colorAxes.ColorOrder;
+    row = mod(floor(seriesIndex) - 1, size(colorOrder, 1)) + 1;
+    args = {'Color', colorOrder(row, :), 'ColorMode', 'auto'};
+  end
+end
+%=============================================================================
+function value = propertyValue(inputArguments, name)
+  value = [];
+  for k = 1:2:(numel(inputArguments) - 1)
+    if ischar(inputArguments{k}) && strcmpi(inputArguments{k}, name)
+      value = inputArguments{k + 1};
+    end
   end
 end
 %=============================================================================

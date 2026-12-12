@@ -32,6 +32,8 @@
 #include "GOUIImage.h"
 #include "GOUIToolbar.hpp"
 #include "GOToolbarButton.hpp"
+#include "GOToolbarDropdown.hpp"
+#include "GOAxesToolbar.hpp"
 #include "GOHelpers.hpp"
 #include "GOFigureMouseEvents.hpp"
 #include "GOUIWebChildren.hpp"
@@ -47,6 +49,7 @@
 #include "Types.hpp"
 #include "characters_encoding.hpp"
 #include "nlsGraphics_exports.h"
+#include "GODefaultFigureMenus.hpp"
 #include <nlohmann/json.hpp>
 #include <chrono>
 #include <algorithm>
@@ -76,7 +79,7 @@ webFigureRenderMutex()
 } // namespace Nelson
 //=============================================================================
 static nlohmann::json
-buildMenuChildren(Nelson::GraphicsObject* parent);
+buildMenuChildren(Nelson::GraphicsObject* parent, bool defaultMenus = false);
 static bool
 enabledForUser(Nelson::GraphicsObject* object);
 static nlohmann::json
@@ -173,10 +176,14 @@ encodeIndexPayload(std::string& payload, std::string& type, const std::vector<ui
 // Recursively describe a uimenu subtree {handle,text,separator,checked,
 // disabled,hasCallback,children} for the web menu bar / context menus.
 static nlohmann::json
-buildMenuJson(Nelson::GraphicsObject* menu)
+buildMenuJson(Nelson::GraphicsObject* menu, bool withTag)
 {
     nlohmann::json node;
     node["handle"] = static_cast<long long>(Nelson::findGraphicsObjectHandle(menu));
+    // the window knows the items of the default menus by their Tag
+    if (withTag) {
+        node["tag"] = Nelson::wstring_to_utf8(menu->findStringProperty(GO_TAG_PROPERTY_NAME_STR));
+    }
     node["text"] = Nelson::wstring_to_utf8(menu->findStringProperty(GO_TEXT_PROPERTY_NAME_STR));
     if (menu->stringCheck(GO_SEPARATOR_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR)) {
         node["separator"] = true;
@@ -196,7 +203,7 @@ buildMenuJson(Nelson::GraphicsObject* menu)
     if (callback != nullptr && !callback->get().isEmpty()) {
         node["hasCallback"] = true;
     }
-    nlohmann::json children = buildMenuChildren(menu);
+    nlohmann::json children = buildMenuChildren(menu, withTag);
     if (!children.empty()) {
         node["children"] = children;
     }
@@ -206,21 +213,33 @@ buildMenuJson(Nelson::GraphicsObject* menu)
 // The uimenu children of `parent` (a figure, a uimenu, or a uicontextmenu), in
 // creation order (they are stored newest-first).
 static nlohmann::json
-buildMenuChildren(Nelson::GraphicsObject* parent)
+buildMenuChildren(Nelson::GraphicsObject* parent, bool defaultMenus)
 {
+    // at the figure, the default menus or those of the user
+    const bool atFigure = parent->getType() == GO_PROPERTY_VALUE_FIGURE_STR;
     nlohmann::json children = nlohmann::json::array();
     auto* childProperty = dynamic_cast<Nelson::GOGObjectsProperty*>(
         parent->findProperty(GO_CHILDREN_PROPERTY_NAME_STR, false));
     if (childProperty == nullptr) {
         return children;
     }
-    std::vector<Nelson::int64> handles = childProperty->data();
-    for (auto it = handles.rbegin(); it != handles.rend(); ++it) {
-        Nelson::GraphicsObject* child = Nelson::findGraphicsObject(*it, false);
+    // in the order of their Position
+    std::vector<Nelson::GraphicsObject*> menus;
+    for (Nelson::int64 handle : childProperty->data()) {
+        Nelson::GraphicsObject* child = Nelson::findGraphicsObject(handle, false);
         if (child != nullptr && child->getType() == GO_PROPERTY_VALUE_UIMENU_STR
-            && child->stringCheck(GO_VISIBLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR)) {
-            children.push_back(buildMenuJson(child));
+            && child->stringCheck(GO_VISIBLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR)
+            && (!atFigure || Nelson::isDefaultFigureMenu(handle) == defaultMenus)) {
+            menus.push_back(child);
         }
+    }
+    std::stable_sort(
+        menus.begin(), menus.end(), [](Nelson::GraphicsObject* a, Nelson::GraphicsObject* b) {
+            return a->findScalarDoubleProperty(GO_POSITION_PROPERTY_NAME_STR)
+                < b->findScalarDoubleProperty(GO_POSITION_PROPERTY_NAME_STR);
+        });
+    for (Nelson::GraphicsObject* menu : menus) {
+        children.push_back(buildMenuJson(menu, defaultMenus));
     }
     return children;
 }
@@ -385,7 +404,11 @@ buildToolbarsJson(Nelson::GraphicsObject* figure)
             int height = 0;
             Nelson::ArrayOf icon = tool->findArrayOfProperty(GO_ICON_PROPERTY_NAME_STR);
             static const std::vector<std::wstring> namedIcons = { L"export", L"brush",
-                L"datacursor", L"rotate", L"pan", L"zoomin", L"zoomout", L"restoreview" };
+                L"datacursor", L"rotate", L"pan", L"zoomin", L"zoomout", L"restoreview",
+                L"camera-orbit", L"camera-orbitscenelight", L"camera-pan", L"camera-dollyhv",
+                L"camera-dollyfb", L"camera-zoom", L"camera-roll", L"camera-x", L"camera-y",
+                L"camera-z", L"camera-none", L"camera-scenelight", L"camera-orthographic",
+                L"camera-perspective", L"camera-reset", L"camera-stop" };
             if ((icon.isRowVectorCharacterArray() || icon.isScalarStringArray())
                 && !icon.isEmpty()) {
                 const std::wstring name = icon.asWideString();
@@ -961,6 +984,8 @@ extern "C"
         if (fig == nullptr) {
             return false;
         }
+        // an axes edited since its last update is brought up to date before it is drawn
+        fig->settleDirtyAxes();
         // Render size comes from the GOFigure itself (Qt-free); fall back to the Qt
         // render widget only if the figure has no size yet.
         int rw = fig->getWidth();
@@ -1029,9 +1054,21 @@ extern "C"
         const bool needsDisplaySignature = !compactAnimationEnabled || hasGpuGeometry;
         const uint64_t displaySignature
             = needsDisplaySignature ? renderer.displaySignature(!compactAnimationEnabled) : 0;
-        // the page keeps its controls while this is unchanged: it covers what the bridge adds
-        const uint64_t layoutSignature
-            = renderer.layoutSignature() ^ controlFlagsSignature(renderer.controls());
+        // the menus of the user and, with MenuBar 'figure', the default menus before them
+        nlohmann::json menus = buildMenuChildren(fig);
+        nlohmann::json defaultMenuTree;
+        if (!menus.empty()
+            && fig->stringCheck(GO_MENU_BAR_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_FIGURE_STR)) {
+            defaultMenuTree = buildMenuChildren(fig, true);
+        }
+        const uint64_t menuSignature = menus.empty()
+            ? 0
+            : static_cast<uint64_t>(
+                  std::hash<std::string> {}(menus.dump() + defaultMenuTree.dump()));
+        // the page keeps its controls and menus while this is unchanged: it covers what the
+        // bridge adds
+        const uint64_t layoutSignature = renderer.layoutSignature()
+            ^ controlFlagsSignature(renderer.controls()) ^ menuSignature;
         const bool tracksAnimationState = compactAnimationEnabled || hasGpuGeometry;
         // A standalone scene is a whole frame of its own: it follows no earlier one.
         Nelson::WebFigureAnimationFrameState animationFrame;
@@ -1488,12 +1525,13 @@ extern "C"
             result["blockingInput"] = true;
         }
         if (!reuseStableLayout) {
-            nlohmann::json menus = buildMenuChildren(fig);
             if (!menus.empty()) {
-                result["menus"] = menus;
-                // MenuBar 'figure': the default menus of the window come before them
-                if (fig->stringCheck(GO_MENU_BAR_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_FIGURE_STR)) {
+                result["menus"] = std::move(menus);
+                // MenuBar 'figure': the default menus of the window come before them, with
+                // what the user changed in their uimenu objects
+                if (!defaultMenuTree.is_null()) {
                     result["defaultMenus"] = true;
+                    result["defaultMenuTree"] = std::move(defaultMenuTree);
                 }
             }
             nlohmann::json toolbars = buildToolbarsJson(fig);
@@ -1862,7 +1900,24 @@ extern "C"
             return true;
         }
         if (auto* button = dynamic_cast<Nelson::GOToolbarButton*>(object)) {
-            button->onUserClick();
+            // the window ran the mode of the button: only the selection of its toolbar
+            if (actionText == "{\"selection\":true}") {
+                button->onUserSelect();
+            } else {
+                button->onUserClick();
+            }
+            return true;
+        }
+        // the export dropdown opened from the window
+        if (dynamic_cast<Nelson::GOToolbarDropdown*>(object) != nullptr) {
+            auto* toolbar = dynamic_cast<Nelson::GOAxesToolbar*>(Nelson::findGraphicsObject(
+                object->findGoProperty(GO_PARENT_PROPERTY_NAME_STR), false));
+            if (toolbar != nullptr) {
+                const Nelson::int64 axis = toolbar->findGoProperty(GO_PARENT_PROPERTY_NAME_STR);
+                toolbar->onUserSelect(Nelson::findGraphicsObjectHandle(object),
+                    Nelson::isDeletedGraphicsObject(axis) ? Nelson::GOGObjectsProperty().get()
+                                                          : Nelson::graphicsObjectHandle(axis));
+            }
             return true;
         }
         // a uicontextmenu opens: text is the handle of the object it was opened on

@@ -9,6 +9,7 @@
 //=============================================================================
 #include <algorithm>
 #include <cmath>
+#include <unordered_set>
 #include <utility>
 #include "GOBrushData.hpp"
 #include "graphics_object_setBuiltin.hpp"
@@ -29,6 +30,7 @@
 #include "GOAxesLayoutManager.hpp"
 #include "GOFigure.hpp"
 #include "GOHelpers.hpp"
+#include "FindObj.hpp"
 #include "SizeChangedDispatcher.hpp"
 #include "GORoot.hpp"
 #include "GOHeldDefaultProperties.hpp"
@@ -56,6 +58,12 @@ namespace Nelson::GraphicsGateway {
 //=============================================================================
 static void
 setChildren(GraphicsObject* fp, ArrayOf childrenToAdd);
+static ArrayOf
+withHiddenChildrenKept(GraphicsObject* fp, const ArrayOf& given, const std::vector<int64>& stored);
+static bool
+isDecorationOf(GraphicsObject* fp, int64 handle);
+static void
+raiseCurrentAxes(GraphicsObject* fig);
 //=============================================================================
 static void
 addChildReference(go_handle parentHandle, go_handle childHandle);
@@ -211,6 +219,12 @@ repaintOrDefer(GOFigure* fig, bool defer, std::vector<int64>& figuresToRepaint);
 static void
 checkTableChartGroupData(GraphicsObject* fp, const std::wstring& propname);
 //=============================================================================
+static bool
+isDeferredAxesUpdate(GraphicsObject* fp, const std::vector<std::wstring>& namesSetInCall);
+//=============================================================================
+static void
+settleAxesBeforeImmediateEdit(GraphicsObject* fp, const ArrayOfVector& pairs);
+//=============================================================================
 // True while a chart drawn by .m code is drawn again by its refresh function.
 static bool chartRefreshInProgress = false;
 //=============================================================================
@@ -255,6 +269,7 @@ graphics_object_setBuiltin(int nLhs, const ArrayOfVector& argIn)
         if (!fp) {
             Error(L"Nelson:graphics:invalidHandle", L"Invalid handle.");
         }
+        settleAxesBeforeImmediateEdit(fp, pairs);
         // UserData never affects the object state. The cycling indexes do: set by the user,
         // they stop the automatic series cycle of the axes.
         const std::wstring singlePropertyName = pairs.size() == 2
@@ -279,6 +294,7 @@ graphics_object_setBuiltin(int nLhs, const ArrayOfVector& argIn)
         bool axesOuterPositionSet = false;
         std::vector<std::wstring> namesSetInCall;
         bool childrenSet = false;
+        bool currentAxesSet = false;
         std::vector<std::wstring> gridModesForcedAuto;
         while (ptr + 1 < pairs.size()) {
             std::wstring propname = pairs[ptr].asWideString();
@@ -298,6 +314,7 @@ graphics_object_setBuiltin(int nLhs, const ArrayOfVector& argIn)
                     fp, propname, pairs[ptr + 1]);
                 checkPropertyValueRules(fp, propname, pairs[ptr + 1]);
                 checkTableChartGroupData(fp, propname);
+                currentAxesSet = currentAxesSet || propname == GO_CURRENT_AXES_PROPERTY_NAME_STR;
                 if (fp->isType(GO_PROPERTY_VALUE_ROOT_STR)
                     && propname == GO_CURRENT_FIGURE_PROPERTY_NAME_STR) {
                     static_cast<GORoot*>(fp)->setCurrentFigureProperty(pairs[ptr + 1]);
@@ -516,6 +533,10 @@ graphics_object_setBuiltin(int nLhs, const ArrayOfVector& argIn)
             }
             ptr += 2;
         }
+        if (currentAxesSet && fp->isType(GO_PROPERTY_VALUE_FIGURE_STR)) {
+            // a current axes given by the user rises above the other axes, as axes(ax) does
+            raiseCurrentAxes(fp);
+        }
         if (objectChanged && userDataOnlyUpdate) {
             fp->clearAllChanged();
         } else if (objectChanged) {
@@ -528,8 +549,20 @@ graphics_object_setBuiltin(int nLhs, const ArrayOfVector& argIn)
                     static_cast<GOAxis*>(fp)->releaseUserOuterPosition();
                 }
             }
+            // An axes edit that moves no box only flags the axes: its ticks and layout are
+            // computed once, at the next draw or read.
+            std::vector<std::wstring> deferrableNames(namesSetInCall);
+            if (childrenSet) {
+                deferrableNames.push_back(GO_CHILDREN_PROPERTY_NAME_STR);
+            }
+            const bool deferAxesUpdate = !axesBoxSet && gridModesForcedAuto.empty()
+                && isDeferredAxesUpdate(fp, deferrableNames);
             try {
-                fp->updateState();
+                if (deferAxesUpdate) {
+                    static_cast<GOAxis*>(fp)->markStateDirty();
+                } else {
+                    fp->updateState();
+                }
                 if (axesBoxSet) {
                     relayoutAxesDecorations(fp);
                 }
@@ -807,7 +840,8 @@ isParallelPlotChartProperty(const std::wstring& propname)
         GO_MARKER_SIZE_PROPERTY_NAME_STR, GO_LEGEND_TITLE_PROPERTY_NAME_STR,
         GO_COORDINATE_LABEL_PROPERTY_NAME_STR, GO_DATA_LABEL_PROPERTY_NAME_STR,
         GO_LEGEND_VISIBLE_PROPERTY_NAME_STR, GO_TITLE_PROPERTY_NAME_STR,
-        GO_JITTER_PROPERTY_NAME_STR, GO_GROUP_VARIABLE_PROPERTY_NAME_STR };
+        GO_JITTER_PROPERTY_NAME_STR, GO_GROUP_VARIABLE_PROPERTY_NAME_STR,
+        GO_COORDINATE_DATA_PROPERTY_NAME_STR };
     return std::find(names.begin(), names.end(), propname) != names.end();
 }
 //=============================================================================
@@ -815,11 +849,11 @@ isParallelPlotChartProperty(const std::wstring& propname)
 static bool
 isBubbleCloudChartProperty(const std::wstring& propname)
 {
-    static const wstringVector names
-        = { GO_FONT_COLOR_PROPERTY_NAME_STR, GO_FONT_NAME_PROPERTY_NAME_STR,
-              GO_FONT_SIZE_PROPERTY_NAME_STR, GO_COLOR_ORDER_PROPERTY_NAME_STR,
-              GO_FACE_ALPHA_PROPERTY_NAME_STR, GO_FACE_COLOR_PROPERTY_NAME_STR,
-              GO_LEGEND_VISIBLE_PROPERTY_NAME_STR, GO_MAX_DISPLAY_BUBBLES_PROPERTY_NAME_STR };
+    static const wstringVector names = { GO_FONT_COLOR_PROPERTY_NAME_STR,
+        GO_FONT_NAME_PROPERTY_NAME_STR, GO_FONT_SIZE_PROPERTY_NAME_STR,
+        GO_COLOR_ORDER_PROPERTY_NAME_STR, GO_FACE_ALPHA_PROPERTY_NAME_STR,
+        GO_FACE_COLOR_PROPERTY_NAME_STR, GO_EDGE_COLOR_PROPERTY_NAME_STR,
+        GO_LEGEND_VISIBLE_PROPERTY_NAME_STR, GO_MAX_DISPLAY_BUBBLES_PROPERTY_NAME_STR };
     return std::find(names.begin(), names.end(), propname) != names.end();
 }
 //=============================================================================
@@ -1144,12 +1178,13 @@ vectorPropertyAlreadySet(GOGenericProperty* hp, const ArrayOf& value)
     if (!property || (!value.isNumeric() && !value.isLogical()) || value.isComplex()) {
         return false;
     }
-    ArrayOf asDouble(value);
-    asDouble.promoteType(NLS_DOUBLE);
-    std::vector<double> current = property->data();
-    if (current.size() != static_cast<size_t>(asDouble.elementCount())) {
+    // the stored values are read in place, and their count is checked before any conversion
+    const std::vector<double>& current = property->values();
+    if (current.size() != static_cast<size_t>(value.elementCount())) {
         return false;
     }
+    ArrayOf asDouble(value);
+    asDouble.promoteType(NLS_DOUBLE);
     const double* values = static_cast<const double*>(asDouble.dataPointer());
     for (indexType k = 0; k < asDouble.elementCount(); ++k) {
         if (!std::isfinite(values[k]) || current[k] != values[k]) {
@@ -1682,6 +1717,9 @@ removeChildReference(go_handle parentHandle, go_handle childHandle)
 static void
 setChildren(GraphicsObject* fp, ArrayOf childrenGiven)
 {
+    if (childrenGiven.isEmpty() && !childrenGiven.isGraphicsObject()) {
+        childrenGiven = graphicsObjectVector({});
+    }
     ArrayOf childrenToAdd = chartsAsStoredChildren(fp, childrenGiven);
     const int64* dp = static_cast<const int64*>(childrenToAdd.dataPointer());
     for (int i = 0; i < childrenToAdd.elementCount(); i++) {
@@ -1691,6 +1729,12 @@ setChildren(GraphicsObject* fp, ArrayOf childrenGiven)
     GOGObjectsProperty* hp
         = static_cast<GOGObjectsProperty*>(fp->findProperty(GO_CHILDREN_PROPERTY_NAME_STR));
     std::vector<int64> my_children(hp->data());
+    // Children lists only the visible handles: the hidden children left out stay, after the
+    // others in their current order. gobjects(0) still removes every child.
+    if (!childrenToAdd.isEmpty()) {
+        childrenToAdd = withHiddenChildrenKept(fp, childrenToAdd, my_children);
+        dp = static_cast<const int64*>(childrenToAdd.dataPointer());
+    }
     for (int i = 0; i < my_children.size(); i++) {
         int64 handle = my_children[i];
         if (handle >= HANDLE_OFFSET_OBJECT) {
@@ -1930,6 +1974,134 @@ pointerSetInCall(const std::vector<std::wstring>& namesSetInCall)
         }
     }
     return false;
+}
+//=============================================================================
+static ArrayOf
+withHiddenChildrenKept(GraphicsObject* fp, const ArrayOf& given, const std::vector<int64>& stored)
+{
+    const int64* dp = static_cast<const int64*>(given.dataPointer());
+    std::vector<int64> ordered(dp, dp + given.elementCount());
+    const size_t givenCount = ordered.size();
+    // the stored list of a stacking container runs back to front
+    std::vector<int64> reported(stored);
+    if (stacksChildren(fp)) {
+        std::reverse(reported.begin(), reported.end());
+    }
+    for (int64 handle : reported) {
+        if (handle < HANDLE_OFFSET_OBJECT
+            || std::find(ordered.begin(), ordered.begin() + givenCount, handle)
+                != ordered.begin() + givenCount) {
+            continue;
+        }
+        GraphicsObject* child = findGraphicsObject(handle, false);
+        if (child != nullptr && !isHandleVisible(child) && !isDecorationOf(fp, handle)) {
+            ordered.push_back(handle);
+        }
+    }
+    if (ordered.size() == givenCount) {
+        return given;
+    }
+    return graphicsObjectVector(ordered);
+}
+//=============================================================================
+// the title and labels of an axes are not its children: a list without them lets them go
+static bool
+isDecorationOf(GraphicsObject* fp, int64 handle)
+{
+    for (const wchar_t* name :
+        { GO_TITLE_PROPERTY_NAME_STR, GO_SUBTITLE_PROPERTY_NAME_STR, GO_X_LABEL_PROPERTY_NAME_STR,
+            GO_Y_LABEL_PROPERTY_NAME_STR, GO_Z_LABEL_PROPERTY_NAME_STR }) {
+        auto* property = dynamic_cast<GOGObjectsProperty*>(fp->findProperty(name, false));
+        if (property != nullptr) {
+            const std::vector<int64> handles = property->data();
+            if (std::find(handles.begin(), handles.end(), handle) != handles.end()) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+//=============================================================================
+static void
+raiseCurrentAxes(GraphicsObject* fig)
+{
+    const int64 current = fig->findGoProperty(GO_CURRENT_AXES_PROPERTY_NAME_STR);
+    GraphicsObject* axes = findGraphicsObject(current, false);
+    if (dynamic_cast<GOAxis*>(axes) == nullptr) {
+        return;
+    }
+    const int64 parentHandle = axes->findGoProperty(GO_PARENT_PROPERTY_NAME_STR);
+    // a figure handle is a small number, any other object one past the object offset
+    GraphicsObject* parent = parentHandle >= HANDLE_OFFSET_OBJECT
+        ? findGraphicsObject(parentHandle, false)
+        : static_cast<GraphicsObject*>(findGOFigure(parentHandle));
+    raiseAxesAmongChildren(parent != nullptr ? parent : fig, current);
+}
+//=============================================================================
+static bool
+isDeferredAxesUpdate(GraphicsObject* fp, const std::vector<std::wstring>& namesSetInCall)
+{
+    GOAxis* axis = dynamic_cast<GOAxis*>(fp);
+    if (axis == nullptr || axis->isPolarAxes() || axis->usesUiAxesLayout()
+        || namesSetInCall.empty()) {
+        return false;
+    }
+    static const std::unordered_set<std::wstring> deferred = { GO_COLOR_PROPERTY_NAME_STR,
+        GO_BOX_PROPERTY_NAME_STR, GO_LAYER_PROPERTY_NAME_STR, GO_LINE_WIDTH_PROPERTY_NAME_STR,
+        GO_TICK_DIR_PROPERTY_NAME_STR, GO_TICK_LENGTH_PROPERTY_NAME_STR,
+        GO_FONT_SIZE_PROPERTY_NAME_STR, GO_FONT_NAME_PROPERTY_NAME_STR,
+        GO_FONT_WEIGHT_PROPERTY_NAME_STR, GO_FONT_ANGLE_PROPERTY_NAME_STR,
+        GO_GRID_COLOR_PROPERTY_NAME_STR, GO_GRID_ALPHA_PROPERTY_NAME_STR,
+        GO_GRID_LINE_STYLE_PROPERTY_NAME_STR, GO_GRID_LINE_WIDTH_PROPERTY_NAME_STR,
+        GO_MINOR_GRID_COLOR_PROPERTY_NAME_STR, GO_MINOR_GRID_ALPHA_PROPERTY_NAME_STR,
+        GO_MINOR_GRID_LINE_STYLE_PROPERTY_NAME_STR, GO_C_LIM_PROPERTY_NAME_STR,
+        GO_X_GRID_PROPERTY_NAME_STR, GO_Y_GRID_PROPERTY_NAME_STR, GO_Z_GRID_PROPERTY_NAME_STR,
+        GO_X_MINOR_GRID_PROPERTY_NAME_STR, GO_Y_MINOR_GRID_PROPERTY_NAME_STR,
+        GO_Z_MINOR_GRID_PROPERTY_NAME_STR, GO_X_MINOR_TICK_PROPERTY_NAME_STR,
+        GO_Y_MINOR_TICK_PROPERTY_NAME_STR, GO_Z_MINOR_TICK_PROPERTY_NAME_STR,
+        GO_X_COLOR_PROPERTY_NAME_STR, GO_Y_COLOR_PROPERTY_NAME_STR, GO_Z_COLOR_PROPERTY_NAME_STR,
+        GO_X_DIR_PROPERTY_NAME_STR, GO_Y_DIR_PROPERTY_NAME_STR, GO_Z_DIR_PROPERTY_NAME_STR,
+        GO_X_LIM_PROPERTY_NAME_STR, GO_Y_LIM_PROPERTY_NAME_STR, GO_Z_LIM_PROPERTY_NAME_STR,
+        GO_X_TICK_PROPERTY_NAME_STR, GO_Y_TICK_PROPERTY_NAME_STR, GO_Z_TICK_PROPERTY_NAME_STR,
+        GO_X_TICK_LABEL_PROPERTY_NAME_STR, GO_Y_TICK_LABEL_PROPERTY_NAME_STR,
+        GO_Z_TICK_LABEL_PROPERTY_NAME_STR, GO_CHILDREN_PROPERTY_NAME_STR };
+    for (const std::wstring& name : namesSetInCall) {
+        if (deferred.count(name) == 0) {
+            return false;
+        }
+    }
+    return true;
+}
+//=============================================================================
+// Deferred edits of an axes are applied before an edit applied at once, so a mode set
+// after a value (xlim auto after XLim) keeps its order.
+static void
+settleAxesBeforeImmediateEdit(GraphicsObject* fp, const ArrayOfVector& pairs)
+{
+    // a ruler edit reads the ruler kind and limits its axes copies to it
+    if (GORuler* ruler = dynamic_cast<GORuler*>(fp)) {
+        GOAxis* rulerAxis
+            = dynamic_cast<GOAxis*>(findGraphicsObject(ruler->getAxisHandle(), false));
+        if (rulerAxis != nullptr) {
+            rulerAxis->updateStateIfDirty();
+        }
+        return;
+    }
+    GOAxis* axis = dynamic_cast<GOAxis*>(fp);
+    if (axis == nullptr || !axis->isStateDirty()) {
+        return;
+    }
+    std::vector<std::wstring> names;
+    for (size_t k = 0; k + 1 < pairs.size(); k += 2) {
+        if (!pairs[k].isRowVectorCharacterArray() && !pairs[k].isScalarStringArray()) {
+            names.clear();
+            break;
+        }
+        names.push_back(canonicalObjectPropertyName(fp, pairs[k].asWideString()));
+    }
+    if (!isDeferredAxesUpdate(fp, names)) {
+        axis->updateStateIfDirty();
+    }
 }
 //=============================================================================
 } // namespace Nelson::GraphicsGateway

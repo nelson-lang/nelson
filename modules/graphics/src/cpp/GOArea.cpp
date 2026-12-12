@@ -43,6 +43,8 @@ GOArea::GOArea() : GOPatch()
     registerBrushDataProperty(this);
     addPropertyIfMissing(this, new GOLazyDecoratorProperty(GODecoratorKind::DataTipTemplate),
         GO_DATA_TIP_TEMPLATE_PROPERTY_NAME_STR);
+    // listed by get on an area, unlike on a patch
+    setPropertyVisible(GO_DATA_TIP_TEMPLATE_PROPERTY_NAME_STR, true);
     addPropertyIfMissing(this, new GOAutoManualProperty, GO_FACE_COLOR_MODE_PROPERTY_NAME_STR);
     addPropertyIfMissing(this, new GOOnOffProperty, GO_SHOW_BASE_LINE_PROPERTY_NAME_STR);
     addPropertyIfMissing(this, new GOStringProperty, GO_X_DATA_SOURCE_PROPERTY_NAME_STR);

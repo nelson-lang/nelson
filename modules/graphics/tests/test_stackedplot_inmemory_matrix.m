@@ -15,7 +15,7 @@
 TT = timetable(rowTimes, temperature, pressure, rain, station, ...
   'VariableNames', {'Temperature', 'Pressure', 'Rain', 'Station'});
 s = stackedplot(TT, {'Temperature', 'Rain'});
-asserts.istrue(isgraphics(s, 'StackedLineChart'));
+asserts.istrue(isgraphics(s, 'stackedplot'));
 asserts.isequal(s.DisplayVariables, {'Temperature', 'Rain'});
 asserts.isequal(s.DisplayLabels, {'Temperature'; 'Rain'});
 asserts.isequal(char(s.GridVisible), 'off');

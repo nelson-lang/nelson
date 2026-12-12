@@ -488,5 +488,37 @@ syncChartPositionUnits(GraphicsObject* object, bool clearPositionChanged)
     }
 }
 //=============================================================================
+void
+fitPositionToShape(GraphicsObject* object, double ratio, bool swap)
+{
+    if (object == nullptr || ratio <= 0
+        || !object->stringCheck(GO_UNITS_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_PIXELS_STR)) {
+        return;
+    }
+    for (const wchar_t* name :
+        { GO_POSITION_PROPERTY_NAME_STR, GO_INNER_POSITION_PROPERTY_NAME_STR }) {
+        if (!swap && !object->hasChanged(name)) {
+            continue;
+        }
+        auto* property = dynamic_cast<GOFourVectorProperty*>(object->findProperty(name, false));
+        if (property == nullptr) {
+            continue;
+        }
+        double width = swap ? property->at(3) : property->at(2);
+        double height = swap ? property->at(2) : property->at(3);
+        // the largest shape of that ratio inside the given size
+        if (width > height * ratio) {
+            width = height * ratio;
+        } else {
+            height = width / ratio;
+        }
+        if (property->at(2) != width || property->at(3) != height) {
+            property->at(2) = width;
+            property->at(3) = height;
+            property->setModified(true);
+        }
+    }
+}
+//=============================================================================
 } // namespace Nelson
 //=============================================================================

@@ -12,6 +12,7 @@
     <syntax_item>imshow(img, [])</syntax_item>
     <syntax_item>imshow(img, map)</syntax_item>
     <syntax_item>imshow(..., propertyName, propertyValue)</syntax_item>
+    <syntax_item>imshow(filename, 'Reduce', true)</syntax_item>
     <syntax_item>go = imshow(...)</syntax_item>
   </syntax>
   <param_input>
@@ -54,7 +55,12 @@
   </param_output>
   <description>
     <p>
-      <b>imshow(img)</b> displays the image <b>im</b>.</p>
+      <b>imshow(img)</b> displays the image <b>img</b>.</p>
+    <p><b>imshow(filename, 'Reduce', true)</b> shows a TIFF file too large for the screen
+      subsampled: one pixel out of every n rows and columns, n being the smallest integer that
+      makes it fit, the kept pixels centered in the image. <b>XData</b> and <b>YData</b> keep the
+      coordinates of the full image, and a warning gives the reduction. 'Reduce' applies only to
+      TIFF files given by their name.</p>
   </description>
   <used_function />
   <bibliography />

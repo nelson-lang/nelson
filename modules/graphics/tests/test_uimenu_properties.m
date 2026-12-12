@@ -24,7 +24,8 @@ asserts.isequal(char(m.Separator), 'off');
 asserts.isequal(m.Accelerator, '');
 asserts.isequal(char(m.Checked), 'off');
 asserts.isequal(m.Text, '');
-asserts.isequal(m.Position, 1);
+% after the hidden default menus File, Edit, View, Insert, Tools and Help
+asserts.isequal(m.Position, 7);
 asserts.istrue(isempty(m.Children));
 asserts.isequal(char(m.HandleVisibility), 'on');
 asserts.istrue(isempty(m.ButtonDownFcn));

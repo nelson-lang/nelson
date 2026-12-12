@@ -70,6 +70,21 @@ const ENTRY = new URL('./src/replayer/notebookRenderer.ts', import.meta.url).pat
   '$1'
 );
 //=============================================================================
+// The live figure panel saves through the file chooser of the shared dialogs, which
+// live outside this package: resolve them, and their React, as the desktop config does.
+const dialogsAlias = new URL(
+  '../../../../web_engine/frontend/dialogs',
+  import.meta.url
+).pathname.replace(/^\/([A-Za-z]:)/, '$1');
+const reactAlias = new URL('./node_modules/react', import.meta.url).pathname.replace(
+  /^\/([A-Za-z]:)/,
+  '$1'
+);
+const reactDomAlias = new URL('./node_modules/react-dom', import.meta.url).pathname.replace(
+  /^\/([A-Za-z]:)/,
+  '$1'
+);
+//=============================================================================
 export default defineConfig({
   // A notebook renderer runs in a webview with no Node globals, so fold the
   // NODE_ENV check in at build time rather than touch process at runtime.
@@ -77,6 +92,14 @@ export default defineConfig({
     'process.env.NODE_ENV': JSON.stringify('production'),
   },
   plugins: [singleFileRenderer()],
+  resolve: {
+    dedupe: ['react', 'react-dom'],
+    alias: {
+      '@nelson/dialogs': dialogsAlias,
+      react: reactAlias,
+      'react-dom': reactDomAlias,
+    },
+  },
   build: {
     // Flat module-root dist-replayer (modules/gui/dist-replayer): saveas(fig,
     // 'f.html') inlines this bundle, resolving it from the module tree.

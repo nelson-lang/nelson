@@ -180,7 +180,7 @@
       <tr>
         <td><b>ContextMenu</b></td>
         <td>attaches the menu used for context-click actions.</td>
-        <td>Type: graphics object handle scalar. Supported values: [] or a uicontextmenu handle.</td>
+        <td>Type: graphics object handle scalar. Supported values: [] or a uicontextmenu handle. Default: a menu without parent (Tag <b>defaultlegendcontextmenu</b>, HandleVisibility off) with Delete, Edit Title, Color..., Edge Color..., Line Width, Font..., Interpreter, Location, Orientation, Number of Columns and Open Property Inspector; the current values are checked when it opens.</td>
       </tr>
       <tr>
         <td><b>BusyAction</b></td>

@@ -7,6 +7,9 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+#define FMT_HEADER_ONLY
+#include <fmt/format.h>
+#include <fmt/xchar.h>
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -36,10 +39,88 @@ namespace {
     std::wstring
     numberText(double value)
     {
-        wchar_t buffer[64];
-        swprintf(buffer, 64, L"%g", value);
-        return buffer;
+        return fmt::format(L"{:g}", value);
     }
+    //=============================================================================
+    // ColumnWidth: 'auto', 'fit' or '<n>x' for all the columns, or a cell row of these
+    // and of widths in pixels; a string array is stored as a cell row.
+    class GOUITableColumnWidthProperty : public GOArrayOfProperty
+    {
+    public:
+        void
+        set(ArrayOf value) override
+        {
+            if (value.isStringArray() && !value.isScalar()) {
+                value
+                    = ArrayOf::cellArrayFromArrayOfCharacterRowVectors(value.asWideStringVector());
+            }
+            if (value.isScalarStringArray()) {
+                value = ArrayOf::characterArray(value.asWideString());
+            }
+            if (!isValid(value)) {
+                Error(L"Nelson:graphics:invalidColumnWidth",
+                    L"ColumnWidth must be 'auto', 'fit', a weight such as '2x', or a cell row "
+                    L"of these and of widths in pixels.");
+            }
+            GOArrayOfProperty::set(value);
+        }
+
+    private:
+        static bool
+        isValidText(const ArrayOf& value)
+        {
+            if (!value.isRowVectorCharacterArray()) {
+                return false;
+            }
+            std::wstring text = value.asWideString();
+            std::wstring lower(text);
+            std::transform(lower.begin(), lower.end(), lower.begin(), ::towlower);
+            if (lower == L"auto" || lower == L"fit") {
+                return true;
+            }
+            // a weight is a whole number followed by x
+            if (lower.size() < 2 || lower.back() != L'x') {
+                return false;
+            }
+            for (size_t k = 0; k + 1 < lower.size(); ++k) {
+                if (!iswdigit(lower[k])) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        static bool
+        isValidEntry(const ArrayOf& value)
+        {
+            if (isValidText(value)) {
+                return true;
+            }
+            if (!value.isNumeric() || !value.isScalar() || value.isComplex()) {
+                return false;
+            }
+            const double pixels = ArrayOf(value).asDoubleScalar();
+            return std::isfinite(pixels) && pixels >= 0;
+        }
+
+        static bool
+        isValid(const ArrayOf& value)
+        {
+            if (isValidText(value)) {
+                return true;
+            }
+            if (!value.isCell() || value.isEmpty() || !value.isRowVector()) {
+                return false;
+            }
+            const auto* elements = static_cast<const ArrayOf*>(value.dataPointer());
+            for (indexType k = 0; k < value.elementCount(); ++k) {
+                if (!isValidEntry(elements[k])) {
+                    return false;
+                }
+            }
+            return true;
+        }
+    };
     //=============================================================================
     // RowName and ColumnName: 'numbered', text, or names stored as a cell column.
     // An empty value of any type becomes '' (header hidden).
@@ -633,7 +714,7 @@ GOUITable::constructProperties()
     registerProperty(new GOArrayOfProperty, GO_DISPLAY_DATA_PROPERTY_NAME_STR, false);
     registerProperty(new GOUITableNamesProperty, GO_COLUMN_NAME_PROPERTY_NAME_STR);
     registerProperty(new GOUITableNamesProperty, GO_ROW_NAME_PROPERTY_NAME_STR);
-    registerProperty(new GOArrayOfProperty, GO_COLUMN_WIDTH_PROPERTY_NAME_STR);
+    registerProperty(new GOUITableColumnWidthProperty, GO_COLUMN_WIDTH_PROPERTY_NAME_STR);
     registerProperty(new GOArrayOfProperty, GO_COLUMN_EDITABLE_PROPERTY_NAME_STR);
     registerProperty(new GOArrayOfProperty, GO_COLUMN_SORTABLE_PROPERTY_NAME_STR);
     registerProperty(new GOArrayOfProperty, GO_COLUMN_FORMAT_PROPERTY_NAME_STR);
@@ -679,7 +760,7 @@ GOUITable::setupDefaults()
     static_cast<GOArrayOfProperty*>(findProperty(GO_COLUMN_SORTABLE_PROPERTY_NAME_STR))
         ->data(ArrayOf(NLS_LOGICAL, Dimensions(0, 0), nullptr));
     static_cast<GOArrayOfProperty*>(findProperty(GO_COLUMN_FORMAT_PROPERTY_NAME_STR))
-        ->data(ArrayOf::emptyCell(Dimensions(1, 0)));
+        ->data(ArrayOf::emptyCell(Dimensions(0, 0)));
     setRestrictedStringDefault(GO_ROW_STRIPING_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR);
     setRestrictedStringDefault(
         GO_COLUMN_REARRANGEABLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR);

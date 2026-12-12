@@ -9,6 +9,7 @@
 //=============================================================================
 #include <algorithm>
 #include <limits>
+#include "GOTextLinesProperty.hpp"
 #include "GOUIContainer.h"
 #include "SizeChangedDispatcher.hpp"
 #include "GOVectorTwoDoubleProperty.hpp"
@@ -257,13 +258,14 @@ void
 GOUIContainer::registerPanelLikeProperties()
 {
     registerUIComponentCommonProperties(true, true, true);
-    registerProperty(new GOStringProperty, GO_TITLE_PROPERTY_NAME_STR);
+    registerProperty(new GOTextLinesProperty, GO_TITLE_PROPERTY_NAME_STR);
     registerProperty(new GORestrictedStringProperty({ L"lefttop", L"centertop", L"righttop",
                          L"leftbottom", L"centerbottom", L"rightbottom" }),
         GO_TITLE_POSITION_PROPERTY_NAME_STR);
     registerProperty(new GOColorProperty, GO_FOREGROUND_COLOR_PROPERTY_NAME_STR);
     registerProperty(new GOColorProperty, GO_BORDER_COLOR_PROPERTY_NAME_STR);
     registerProperty(new GOColorProperty, GO_HIGHLIGHT_COLOR_PROPERTY_NAME_STR);
+    registerProperty(new GOColorProperty, GO_SHADOW_COLOR_PROPERTY_NAME_STR);
     registerProperty(
         new GORestrictedStringProperty({ GO_PROPERTY_VALUE_LINE_STR, GO_PROPERTY_VALUE_NONE_STR }),
         GO_BORDER_TYPE_PROPERTY_NAME_STR);
@@ -294,6 +296,7 @@ GOUIContainer::setupPanelLikeDefaults(double x, double y, double w, double h)
         GO_BORDER_COLOR_PROPERTY_NAME_STR, 0.490196078431373, 0.490196078431373, 0.490196078431373);
     setThreeVectorDefault(GO_HIGHLIGHT_COLOR_PROPERTY_NAME_STR, 0.490196078431373,
         0.490196078431373, 0.490196078431373);
+    setThreeVectorDefault(GO_SHADOW_COLOR_PROPERTY_NAME_STR, 0.7, 0.7, 0.7);
     setRestrictedStringDefault(GO_BORDER_TYPE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_LINE_STR);
     setScalarDoubleDefault(GO_BORDER_WIDTH_PROPERTY_NAME_STR, 1);
     setRestrictedStringDefault(GO_CLIPPING_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR);

@@ -69,17 +69,17 @@ function checkModeSnap()
   % in the data cursor mode, a click between two points snaps to one of them, or
   % with SnapToDataVertex 'off' stays between them
   [f, h] = tipFigure();
-  handle = __web_graphics_handle__(f, 'number');
+  handle = nelson.graphics.internal.webGraphicsHandle(f, 'number');
   dcm = datacursormode(f);
   dcm.Enable = 'on';
   dcm.SnapToDataVertex = 'off';
-  __web_figure_action__(handle, jsonencode(struct('action', 'pick', 'x', 120, 'y', 90)));
+  nelson.graphics.internal.webFigureAction(handle, jsonencode(struct('action', 'pick', 'x', 120, 'y', 90)));
   tip = h.Children(1);
   assert_isequal(char(tip.SnapToDataVertex), 'off');
   assert_isapprox([tip.X, tip.Y], [2.5 25], 1e-6);
   delete(tip);
   dcm.SnapToDataVertex = 'on';
-  __web_figure_action__(handle, jsonencode(struct('action', 'pick', 'x', 120, 'y', 90)));
+  nelson.graphics.internal.webFigureAction(handle, jsonencode(struct('action', 'pick', 'x', 120, 'y', 90)));
   tip = h.Children(1);
   assert_isequal(tip.InterpolationFactor, 0);
   assert_istrue(any(abs(tip.X - [0 5]) < 1e-12));
@@ -105,7 +105,7 @@ function checkPlacement()
   dcm = datacursormode(f);
   dcm.DisplayStyle = 'window';
   assert_isequal(numel(readTips(f)), 0);
-  list = __web_display_list__(f);
+  list = nelson.graphics.internal.webDisplayList(f);
   assert_istrue(contains(list, 'Mouse Click on Plotted Data...'));
   assert_istrue(contains(list, '"kind":"topLayer"'));
   % a tip of the mode shows its point, and the panel reads it under its chart type
@@ -113,17 +113,36 @@ function checkPlacement()
   t3 = createDatatip(dcm, h);
   tips = readTips(f);
   assert_isequal(numel(tips), 1);
-  assert_isequal(tips{1}.handle, __web_graphics_handle__(t3, 'number'));
+  assert_isequal(tips{1}.handle, nelson.graphics.internal.webGraphicsHandle(t3, 'number'));
   assert_isfalse(isfield(tips{1}, 'box'));
-  list = __web_display_list__(f);
+  list = nelson.graphics.internal.webDisplayList(f);
   assert_istrue(contains(list, 'Type: Line'));
   assert_istrue(contains(list, '"text":"X=0"'));
   assert_isfalse(contains(list, 'Mouse Click on Plotted Data...'));
+  % the panel belongs to the window: getframe shows it, an export leaves it out
+  frame = getframe(f);
+  corner = double(frame.cdata(end - 66:end - 2, end - 210:end - 4, :));
+  edge = all(abs(corner - 125) < 12, 3);
+  assert_istrue(nnz(edge) > 100);
+  filename = [tempname(), '.svg'];
+  exportgraphics(f, filename);
+  assert_isfalse(contains(fileread(filename), 'Type: Line'));
+  delete(filename);
+  filename = [tempname(), '.svg'];
+  saveas(f, filename);
+  assert_isfalse(contains(fileread(filename), 'Type: Line'));
+  delete(filename);
   % one cursor: a new tip of the mode takes the place of the former one
   t4 = createDatatip(dcm, h);
   assert_isfalse(isvalid(t3));
   assert_istrue(isvalid(t4));
   assert_isequal(char(t4.ModeTip_Hidden), 'on');
+  % without UpdateFcn, the panel writes each row as plain text, label and value joined
+  dcm.UpdateFcn = [];
+  createDatatip(dcm, h);
+  list = nelson.graphics.internal.webDisplayList(f);
+  assert_istrue(contains(list, '"text":"X: 0"'));
+  assert_istrue(contains(list, '"text":"Y: 0"'));
   assert_isequal(char(t1.ModeTip_Hidden), 'off');
   % back to boxes beside the points
   dcm.DisplayStyle = 'datatip';
@@ -134,14 +153,14 @@ end
 function checkLabelDrag()
   % a drag of the box puts it at another corner, an undo step
   [f, h] = tipFigure();
-  handle = __web_graphics_handle__(f, 'number');
+  handle = nelson.graphics.internal.webGraphicsHandle(f, 'number');
   tip = datatip(h, 'DataIndex', 2);
-  number = __web_graphics_handle__(tip, 'number');
-  __web_figure_action__(handle, jsonencode(struct('action', 'tiplocation', 'tip', number, ...
+  number = nelson.graphics.internal.webGraphicsHandle(tip, 'number');
+  nelson.graphics.internal.webFigureAction(handle, jsonencode(struct('action', 'tiplocation', 'tip', number, ...
     'location', 'southwest')));
   assert_isequal(h.Children(1).Location, 'southwest');
   assert_isequal(h.Children(1).LocationMode, 'manual');
-  __web_figure_action__(handle, jsonencode(struct('action', 'undo')));
+  nelson.graphics.internal.webFigureAction(handle, jsonencode(struct('action', 'undo')));
   assert_isequal(h.Children(1).Location, 'northeast');
   close(f);
 end
@@ -152,11 +171,11 @@ function [f, h] = tipFigure()
   set(ax, 'XLim', [0 10], 'YLim', [0 100]);
   h = line('Parent', ax, 'XData', [0 5 10], 'YData', [0 50 100]);
   drawnow();
-  __web_display_list__(f);
+  nelson.graphics.internal.webDisplayList(f);
 end
 %=============================================================================
 function tips = readTips(f)
-  dl = jsondecode(__web_display_list__(f));
+  dl = jsondecode(nelson.graphics.internal.webDisplayList(f));
   axesList = dl.rotatableAxes;
   if iscell(axesList)
     axesList = axesList{1};

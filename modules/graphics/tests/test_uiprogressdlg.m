@@ -38,6 +38,15 @@ asserts.isequal(d.Message, 'Almost done');
 d.Indeterminate = 'on';
 asserts.isequal(char(d.Indeterminate), 'on');
 %=============================================================================
+% CancelRequested is a logical, false until the dialog is cancelled
+asserts.isequal(class(d.CancelRequested), 'logical');
+asserts.isfalse(d.CancelRequested);
+d.CancelRequested = true;
+asserts.istrue(d.CancelRequested);
+asserts.isequal(class(d.CancelRequested), 'logical');
+d.CancelRequested = 0;
+asserts.isfalse(d.CancelRequested);
+%=============================================================================
 delete(d);
 asserts.isfalse(isvalid(d));
 %=============================================================================

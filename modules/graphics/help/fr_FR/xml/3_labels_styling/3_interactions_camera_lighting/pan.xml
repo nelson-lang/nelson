@@ -89,7 +89,7 @@
     <p
     >Autour de chaque geste de deplacement dans la fenetre de la figure, <b>ActionPreCallback</b> s&apos;execute a l&apos;appui et <b>ActionPostCallback</b> au relachement, sous la forme <b>callback(fig, event)</b> ou <b>event.Axes</b> est l&apos;axes. Un <b>ButtonDownFilter</b> s&apos;execute d&apos;abord sous la forme <b>tf = filter(obj, [])</b>, <b>obj</b> etant l&apos;objet sous l&apos;appui : s&apos;il renvoie vrai, le mode laisse l&apos;appui a cet objet, dont le <b>ButtonDownFcn</b> s&apos;execute, et le geste ne fait rien. Un tableau de cellules donne des arguments en plus apres les deux premiers.</p>
     <p
-    >Un clic droit en mode deplacement ouvre le <b>ContextMenu</b> de l&apos;objet mode s&apos;il est defini, a defaut le menu du mode : restaurer la vue et les options de deplacement qui reglent <b>Motion</b>.</p>
+    >Un clic droit en mode deplacement ouvre le <b>ContextMenu</b> de l&apos;objet mode s&apos;il est defini, a defaut le menu du mode : restaurer la vue et les options de deplacement qui reglent <b>Motion</b>. <b>ContextMenu</b> est un menu contextuel ou [] ; <b>UIContextMenu</b> en est un ancien nom cache.</p>
     <p>Sur un ecran tactile, un doigt glisse comme la souris : il deplace la vue en mode deplacement. Un stylet fait de meme, son bouton lateral etant le bouton droit. Deux doigts pincent pour zoomer.</p>
   </description>
   <used_function />

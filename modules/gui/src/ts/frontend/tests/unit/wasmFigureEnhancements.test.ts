@@ -77,7 +77,10 @@ it('queues busy grouped rotation with stale-target validation', async () => {
   });
   expect(result).toBe(frame);
   expect(client.queueCommand).toHaveBeenCalledExactlyOnceWith(
-    `__web_figure_deferred_action__(0, '${JSON.stringify({ action: 'view', ...request })}');`
+    `nelson.graphics.internal.webFigureDeferredAction(0, '${JSON.stringify({
+      action: 'view',
+      ...request,
+    })}');`
   );
   expect(client.figureAction).not.toHaveBeenCalled();
   expect(accept).not.toHaveBeenCalled();
@@ -104,7 +107,7 @@ it('queues busy view updates through the shared deferred action path', async () 
   });
   expect(result).toMatchObject({ ...frame, view: [12, 34] });
   expect(client.queueCommand).toHaveBeenCalledExactlyOnceWith(
-    `__web_figure_deferred_action__(0, '${JSON.stringify({
+    `nelson.graphics.internal.webFigureDeferredAction(0, '${JSON.stringify({
       action: 'view',
       ...request,
     })}');`

@@ -34,7 +34,7 @@
       >objet mode rotation. Il designe la figure cible par sa propriete <b>FigureHandle</b> et expose <b
       >Enable</b>, <b>RotateStyle</b> (&apos;orbit&apos; ou &apos;box&apos;), <b
       >ButtonDownFilter</b>, <b>ActionPreCallback</b>, <b>ActionPostCallback</b>, <b
-      >ContextMenu</b> et <b>UseLegacyExplorationModes</b>. Modifier <b>Enable</b> active ou desactive le mode.</param_description>
+      >ContextMenu</b> et <b>UseLegacyExplorationModes</b>. Modifier <b>Enable</b> active ou desactive le mode. Avec <b>RotateStyle</b> &apos;box&apos;, un glisser dans la fenetre de figure ne tourne que le contour de la boite du trace, et l&apos;axes prend la vue au relachement du bouton.</param_description>
     </param_output_item>
   </param_output>
   <description>
@@ -60,7 +60,7 @@
     <p
     >Autour de chaque geste de rotation dans la fenetre de la figure, <b>ActionPreCallback</b> s&apos;execute a l&apos;appui et <b>ActionPostCallback</b> au relachement, sous la forme <b>callback(fig, event)</b> ou <b>event.Axes</b> est l&apos;axes. Un <b>ButtonDownFilter</b> s&apos;execute d&apos;abord sous la forme <b>tf = filter(obj, [])</b>, <b>obj</b> etant l&apos;objet sous l&apos;appui : s&apos;il renvoie vrai, le mode laisse l&apos;appui a cet objet, dont le <b>ButtonDownFcn</b> s&apos;execute, et le geste ne fait rien. Un tableau de cellules donne des arguments en plus apres les deux premiers.</p>
     <p
-    >Un clic droit en mode rotation ouvre le <b>ContextMenu</b> de l&apos;objet mode s&apos;il est defini, a defaut le menu du mode : restaurer la vue et les vues X-Y, X-Z et Y-Z.</p>
+    >Un clic droit en mode rotation ouvre le <b>ContextMenu</b> de l&apos;objet mode s&apos;il est defini, a defaut le menu du mode : restaurer la vue et les vues X-Y, X-Z et Y-Z. <b>ContextMenu</b> est un menu contextuel ou [] ; <b>UIContextMenu</b> en est un ancien nom cache.</p>
   </description>
   <used_function />
   <bibliography />

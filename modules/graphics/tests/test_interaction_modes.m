@@ -100,6 +100,15 @@ r.Enable = 'off';
 assert_isequal(state(), {'off', 'off', 'off', 'off', 'off'});
 r.RotateStyle = 'box';
 assert_isequal(r.RotateStyle, 'box');
+% the window turns the outline of the plot box only, in its aspect
+surf(ax, peaks(10));
+pbaspect(ax, [2 1 1]);
+list = jsondecode(nelson.graphics.internal.webDisplayList(f));
+assert_isequal(list.interactionMode.rotateStyle, 'box');
+assert_isequal(list.rotatableAxes.boxAspect, [2; 1; 1]);
+r.RotateStyle = 'orbit';
+list = jsondecode(nelson.graphics.internal.webDisplayList(f));
+assert_isfalse(isfield(list.interactionMode, 'rotateStyle'));
 %=============================================================================
 % invalid options and values
 assert_checkerror('pan(f, ''bogus'')', sprintf('%s
@@ -117,23 +126,24 @@ close(f);
 f = figure('Visible', 'off');
 ax = axes(f);
 plot(ax, 1:10);
-fh = __web_graphics_handle__(f, 'number');
-modeOf = @() getfield(jsondecode(__web_display_list__(f)), 'interactionMode');
+fh = nelson.graphics.internal.webGraphicsHandle(f, 'number');
+modeOf = @() getfield(jsondecode(nelson.graphics.internal.webDisplayList(f)), 'interactionMode');
 before = modeOf();
 assert_isequal(before.mode, 'none');
 pan(f, 'on');
 after = modeOf();
 assert_isequal(after.mode, 'pan');
 assert_istrue(after.revision > before.revision);
-__web_figure_action__(fh, jsonencode(struct('action', 'mode', 'mode', 'zoom')));
+nelson.graphics.internal.webFigureAction(fh, jsonencode(struct('action', 'mode', 'mode', 'zoom')));
 assert_isequal(char(get(zoom(f), 'Enable')), 'on');
-__web_figure_action__(fh, jsonencode(struct('action', 'mode', 'mode', 'inspect')));
+nelson.graphics.internal.webFigureAction(fh, jsonencode(struct('action', 'mode', 'mode', 'inspect')));
 assert_isequal(modeOf().mode, 'none');
 % the inspection tool keeps data cursor mode, whose clicks it shares
 datacursormode(f, 'on');
-__web_figure_action__(fh, jsonencode(struct('action', 'mode', 'mode', 'inspect')));
+nelson.graphics.internal.webFigureAction(fh, jsonencode(struct('action', 'mode', 'mode', 'inspect')));
 assert_isequal(char(get(datacursormode(f), 'Enable')), 'on');
-assert_checkerror('__web_figure_action__(fh, jsonencode(struct(''action'', ''mode'', ''mode'', ''lasso'')));', ...
+assert_checkerror(['nelson.graphics.internal.webFigureAction(', ...
+  'fh, jsonencode(struct(''action'', ''mode'', ''mode'', ''lasso'')));'], ...
   _('Unknown figure tool.'));
 close(f);
 %=============================================================================
@@ -142,19 +152,21 @@ f = figure('Visible', 'off');
 ax = axes(f);
 plot(ax, 1:10);
 set(ax, 'XLim', [0 10], 'YLim', [0 10]);
-fh = __web_graphics_handle__(f, 'number');
-ah = __web_graphics_handle__(ax, 'number');
+fh = nelson.graphics.internal.webGraphicsHandle(f, 'number');
+ah = nelson.graphics.internal.webGraphicsHandle(ax, 'number');
 zoom(f, 'xon');
-__web_figure_action__(fh, jsonencode(struct('action', 'zoom', 'axesHandle', ah, 'factor', 2)));
+nelson.graphics.internal.webFigureAction(fh, jsonencode(struct('action', 'zoom', 'axesHandle', ah, 'factor', 2)));
 assert_isapprox(ax.XLim, [2.5 7.5], 1e-12);
 assert_isequal(ax.YLim, [0 10]);
 pan(f, 'yon');
-__web_figure_action__(fh, jsonencode(struct('action', 'pan', 'axesHandle', ah, 'dxFrac', 0.1, 'dyFrac', 0.1)));
+nelson.graphics.internal.webFigureAction(fh, jsonencode(struct('action', 'pan', 'axesHandle', ah, 'dxFrac', 0.1, ...
+  'dyFrac', 0.1)));
 assert_isapprox(ax.XLim, [2.5 7.5], 1e-12);
 assert_isapprox(ax.YLim, [1 11], 1e-12);
 % outside the mode, a gesture moves both directions
 pan(f, 'off');
-__web_figure_action__(fh, jsonencode(struct('action', 'pan', 'axesHandle', ah, 'dxFrac', 0.1, 'dyFrac', 0)));
+nelson.graphics.internal.webFigureAction(fh, jsonencode(struct('action', 'pan', 'axesHandle', ah, 'dxFrac', 0.1, ...
+  'dyFrac', 0)));
 assert_isapprox(ax.XLim, [2 7], 1e-12);
 close(f);
 %=============================================================================

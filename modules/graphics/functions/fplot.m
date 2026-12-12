@@ -35,7 +35,7 @@ function varargout = fplot(varargin)
     if rangeSet
       rangeProperties = {'XRange', range};
     end
-    h = __functionline__('Parent', target, 'Function', functions{1}, ...
+    h = nelson.graphics.internal.functionline('Parent', target, 'Function', functions{1}, ...
       'DisplayName', graphicsFunctionDisplayName(functions), ...
       rangeProperties{:}, 'MeshDensity', meshDensity, ...
       'XData', xData, 'YData', yData, lineProperties{:}, args{:});
@@ -44,7 +44,7 @@ function varargout = fplot(varargin)
     if rangeSet
       rangeProperties = {'TRange', range};
     end
-    h = __parameterizedfunctionline__('Parent', target, ...
+    h = nelson.graphics.internal.parameterizedfunctionline('Parent', target, ...
       'XFunction', functions{1}, 'YFunction', functions{2}, ...
       'DisplayName', graphicsFunctionDisplayName(functions), ...
       rangeProperties{:}, 'MeshDensity', meshDensity, ...
@@ -61,9 +61,21 @@ function varargout = fplot(varargin)
 end
 %=============================================================================
 function lineProperties = applyDefaultFunctionLineColor(ax, lineProperties, objectProperties)
-  if isgraphics(ax, 'axes') && ~hasPropertyName(lineProperties, 'Color') ...
-      && ~hasPropertyName(objectProperties, 'Color')
-    lineProperties = [lineProperties, {'Color', getColorAndUpdateIndex(ax)}];
+  % The curve reserves the next series of the axes; without a color (line style) of
+  % its own it takes that of the axes order and keeps its mode 'auto'.
+  if ~isgraphics(ax, 'axes')
+    return
+  end
+  [lineStyle, marker] = getLineStyleAndUpdateIndex(ax);
+  color = getColorAndUpdateIndex(ax);
+  if ~hasPropertyName(lineProperties, 'Color') && ~hasPropertyName(objectProperties, 'Color')
+    lineProperties = [lineProperties, {'Color', color, 'ColorMode', 'auto'}];
+  end
+  if ~hasPropertyName(lineProperties, 'LineStyle') && ~hasPropertyName(objectProperties, 'LineStyle')
+    lineProperties = [lineProperties, {'LineStyle', lineStyle, 'LineStyleMode', 'auto'}];
+    if ~hasPropertyName(lineProperties, 'Marker') && ~hasPropertyName(objectProperties, 'Marker')
+      lineProperties = [lineProperties, {'Marker', marker, 'MarkerMode', 'auto'}];
+    end
   end
 end
 %=============================================================================

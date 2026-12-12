@@ -18,8 +18,9 @@ function recordingContext() {
     font: '',
     textAlign: 'left',
     textBaseline: 'alphabetic',
+    fillStyle: '#000000',
     fillText: (t: string, x: number, y: number) =>
-      calls.push(`text ${t} ${x} ${y} ${ctx.font} ${ctx.textAlign}`),
+      calls.push(`text ${t} ${x} ${y} ${ctx.font} ${ctx.textAlign} ${ctx.fillStyle}`),
     beginPath: () => calls.push('begin'),
     moveTo: (x: number, y: number) => calls.push(`move ${x} ${y}`),
     lineTo: (x: number, y: number) => calls.push(`line ${x} ${y}`),
@@ -45,8 +46,8 @@ describe('drawMathLayout', () => {
     const { ctx, calls } = recordingContext();
     drawMathLayout(ctx, fraction, 'center', 'middle');
     // left -8, baseline (14 - 6) / 2 = 4
-    expect(calls[0]).toBe('text π 0 -1 italic 12px serif center');
-    expect(calls[1]).toBe('text 2 0 10 12px serif center');
+    expect(calls[0]).toBe('text π 0 -1 italic 12px serif center #000000');
+    expect(calls[1]).toBe('text 2 0 10 12px serif center #000000');
     expect(calls.slice(2)).toEqual([
       'begin',
       'move -8 3',
@@ -60,7 +61,18 @@ describe('drawMathLayout', () => {
   it('aligns the block right and on its top', () => {
     const { ctx, calls } = recordingContext();
     drawMathLayout(ctx, fraction, 'right', 'top');
-    expect(calls[0]).toBe('text π -8 9 italic 12px serif center');
+    expect(calls[0]).toBe('text π -8 9 italic 12px serif center #000000');
+  });
+  it('draws a run with its own color, then goes back to the text color', () => {
+    const { ctx, calls } = recordingContext();
+    const colored: UIMathLayout = {
+      ...fraction,
+      runs: [{ ...fraction.runs[0], color: '#ff0000' }, fraction.runs[1]],
+    };
+    drawMathLayout(ctx, colored, 'center', 'middle');
+    expect(calls[0]).toBe('text π 0 -1 italic 12px serif center #ff0000');
+    expect(calls[1]).toBe('text 2 0 10 12px serif center #000000');
+    expect((ctx as unknown as { fillStyle: string }).fillStyle).toBe('#000000');
   });
 });
 //=============================================================================

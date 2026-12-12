@@ -38,6 +38,14 @@ supportsDataTips(GraphicsObject* series);
 NLSGRAPHICS_IMPEXP bool
 dataTipPoints(GraphicsObject* series, DataTipPoints& points);
 //=============================================================================
+// The points of the series, kept between calls while its vector data are unchanged;
+// nullptr when it has none. The caller may change a value for a moment, and puts it back.
+NLSGRAPHICS_IMPEXP DataTipPoints*
+sharedDataTipPoints(GraphicsObject* series);
+// Called when a series is deleted: a new one at the same address is read afresh.
+NLSGRAPHICS_IMPEXP void
+forgetSharedDataTipPoints(GraphicsObject* series);
+//=============================================================================
 // A value in a data tip row Format: 'auto' (six significant digits, written in
 // full past the exponent of 'g' for large values), 'usd', 'eur', 'gbp', 'jpy',
 // 'percentage', 'degrees' or a format with one numeric conversion.

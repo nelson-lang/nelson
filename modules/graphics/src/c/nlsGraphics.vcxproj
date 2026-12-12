@@ -58,6 +58,9 @@
     <ProjectReference Include="..\..\..\random\src\c\nlsRandom.vcxproj">
       <Project>{87d7c736-25a7-497b-86cf-4fc0c50b3a2b}</Project>
     </ProjectReference>
+    <ProjectReference Include="..\..\..\stream_manager\src\c\nlsStream_manager.vcxproj">
+      <Project>{1b461db6-82ea-4436-a674-d2975f184b90}</Project>
+    </ProjectReference>
   </ItemGroup>
   <ItemGroup>
     <Text Include="..\..\CMakeLists.txt" />
@@ -76,8 +79,11 @@
     <ClInclude Include="..\include\GOAxisDataMap.hpp" />
     <ClInclude Include="..\cpp\GOSurfaceScale.hpp" />
     <ClInclude Include="..\cpp\MinMaxHelpers.hpp" />
+    <ClInclude Include="..\cpp\GOTextLinesProperty.hpp" />
+    <ClInclude Include="..\cpp\GOVariableProperty.hpp" />
     <ClInclude Include="..\cpp\TexLayoutJson.hpp" />
     <ClInclude Include="..\cpp\TexToUnicode.hpp" />
+    <ClInclude Include="..\cpp\GOUIHtmlLayout.hpp" />
     <ClInclude Include="..\include\UnitsConversionHelpers.hpp" />
     <ClInclude Include="..\include\GOUIWidgetBinding.hpp" />
     <ClInclude Include="..\include\GraphicsEnvironment.hpp" />
@@ -137,6 +143,8 @@
     <ClInclude Include="..\include\GOMenuBarProperty.hpp" />
     <ClInclude Include="..\include\GOContextMenu.hpp" />
     <ClInclude Include="..\include\GOMenu.hpp" />
+    <ClInclude Include="..\include\GODefaultContextMenu.hpp" />
+    <ClInclude Include="..\include\GODefaultFigureMenus.hpp" />
     <ClInclude Include="..\include\GOMenuBuilder.hpp" />
     <ClInclude Include="..\include\GOPatch.hpp" />
     <ClInclude Include="..\include\GOPolarAxes.hpp" />
@@ -144,6 +152,8 @@
     <ClInclude Include="..\include\GORectangle.hpp" />
     <ClInclude Include="..\include\GOUIAxes.hpp" />
     <ClInclude Include="..\include\GOConstantLine.hpp" />
+    <ClInclude Include="..\include\GOConstantRegion.hpp" />
+    <ClInclude Include="..\include\GOPolarRegion.hpp" />
     <ClInclude Include="..\include\GOBrushData.hpp" />
     <ClInclude Include="..\include\GODataTip.hpp" />
     <ClInclude Include="..\include\DataTipModel.hpp" />
@@ -235,6 +245,7 @@
     <ClInclude Include="..\include\GOWindowStyleProperty.hpp" />
     <ClInclude Include="..\include\IsValidGraphicsProperty.hpp" />
     <ClInclude Include="..\include\LayoutHelpers.hpp" />
+    <ClInclude Include="..\include\StandaloneChartHelpers.hpp" />
     <ClInclude Include="..\include\RGBAColorData.hpp" />
     <ClInclude Include="..\include\GOScalarLogicalProperty.hpp" />
     <ClInclude Include="..\include\UIComponentBuilder.hpp" />
@@ -254,6 +265,7 @@
     <ClInclude Include="..\include\GOUIColorPicker.h" />
     <ClInclude Include="..\include\GOUIToolbar.hpp" />
     <ClInclude Include="..\include\GOToolbarButton.hpp" />
+    <ClInclude Include="..\include\GOToolbarDropdown.hpp" />
     <ClInclude Include="..\include\GOToolbarBuilder.hpp" />
     <ClInclude Include="..\include\GOUISwitch.h" />
     <ClInclude Include="..\include\GOUIDatePicker.h" />
@@ -278,6 +290,7 @@
     <ClInclude Include="..\include\GOUITextArea.h" />
     <ClInclude Include="..\include\UIItemsHelpers.h" />
     <ClInclude Include="..\include\UITicksHelpers.h" />
+    <ClInclude Include="..\include\GOValueFormat.hpp" />
     <ClInclude Include="..\include\GOUnitsProperty.hpp" />
     <ClInclude Include="..\include\GOVectorFourDoubleProperty.hpp" />
     <ClInclude Include="..\include\GOVectorProperty.hpp" />
@@ -377,6 +390,8 @@
     <ClCompile Include="..\cpp\GOMenuBarProperty.cpp" />
     <ClCompile Include="..\cpp\GOContextMenu.cpp" />
     <ClCompile Include="..\cpp\GOMenu.cpp" />
+    <ClCompile Include="..\cpp\GODefaultContextMenu.cpp" />
+    <ClCompile Include="..\cpp\GODefaultFigureMenus.cpp" />
     <ClCompile Include="..\cpp\GOMenuBuilder.cpp" />
     <ClCompile Include="..\cpp\GOPatch.cpp" />
     <ClCompile Include="..\cpp\GOPolarAxes.cpp" />
@@ -384,6 +399,8 @@
     <ClCompile Include="..\cpp\GORectangle.cpp" />
     <ClCompile Include="..\cpp\GOUIAxes.cpp" />
     <ClCompile Include="..\cpp\GOConstantLine.cpp" />
+    <ClCompile Include="..\cpp\GOConstantRegion.cpp" />
+    <ClCompile Include="..\cpp\GOPolarRegion.cpp" />
     <ClCompile Include="..\cpp\GOBrushData.cpp" />
     <ClCompile Include="..\cpp\GODataTip.cpp" />
     <ClCompile Include="..\cpp\DataTipModel.cpp" />
@@ -486,6 +503,7 @@
     <ClCompile Include="..\cpp\GOUIColorPicker.cpp" />
     <ClCompile Include="..\cpp\GOUIToolbar.cpp" />
     <ClCompile Include="..\cpp\GOToolbarButton.cpp" />
+    <ClCompile Include="..\cpp\GOToolbarDropdown.cpp" />
     <ClCompile Include="..\cpp\GOToolbarBuilder.cpp" />
     <ClCompile Include="..\cpp\GOUISwitch.cpp" />
     <ClCompile Include="..\cpp\GOUIDatePicker.cpp" />
@@ -509,6 +527,7 @@
     <ClCompile Include="..\cpp\GOUITextArea.cpp" />
     <ClCompile Include="..\cpp\UIItemsHelpers.cpp" />
     <ClCompile Include="..\cpp\UITicksHelpers.cpp" />
+    <ClCompile Include="..\cpp\GOValueFormat.cpp" />
     <ClCompile Include="..\cpp\GOUIControl.cpp" />
     <ClCompile Include="..\cpp\GOUIControlEvents.cpp" />
     <ClCompile Include="..\cpp\GOUIControlHelpers.cpp" />
@@ -535,9 +554,11 @@
     <ClCompile Include="..\cpp\GraphicsObjectFactory.cpp" />
     <ClCompile Include="..\cpp\IsValidGraphicsProperty.cpp" />
     <ClCompile Include="..\cpp\LayoutHelpers.cpp" />
+    <ClCompile Include="..\cpp\StandaloneChartHelpers.cpp" />
     <ClCompile Include="..\cpp\MinMaxHelpers.cpp" />
     <ClCompile Include="..\cpp\RefreshFigure.cpp" />
     <ClCompile Include="..\cpp\TexToUnicode.cpp" />
+    <ClCompile Include="..\cpp\GOUIHtmlLayout.cpp" />
     <ClCompile Include="..\cpp\LatexMathLayout.cpp" />
     <ClCompile Include="..\cpp\UIComponentBuilder.cpp" />
     <ClCompile Include="..\cpp\UIParentRules.cpp" />
@@ -619,6 +640,7 @@
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <ClCompile>
+      <OpenMPSupport>true</OpenMPSupport>
       <PrecompiledHeader>
       </PrecompiledHeader>
       <WarningLevel>Level3</WarningLevel>
@@ -645,6 +667,7 @@
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">
     <ClCompile>
+      <OpenMPSupport>true</OpenMPSupport>
       <PrecompiledHeader>
       </PrecompiledHeader>
       <WarningLevel>Level3</WarningLevel>
@@ -671,6 +694,7 @@
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <ClCompile>
+      <OpenMPSupport>true</OpenMPSupport>
       <DebugInformationFormat>None</DebugInformationFormat>
       <WarningLevel>Level3</WarningLevel>
       <PrecompiledHeader>
@@ -702,6 +726,7 @@
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">
     <ClCompile>
+      <OpenMPSupport>true</OpenMPSupport>
       <DebugInformationFormat>None</DebugInformationFormat>
       <WarningLevel>Level3</WarningLevel>
       <PrecompiledHeader>

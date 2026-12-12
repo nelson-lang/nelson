@@ -12,12 +12,14 @@
     <syntax_item>h = trisurf(...)</syntax_item>
   </syntax>
   <description>
-    <p><b>trisurf</b> trace une surface triangulaire 3-D depuis une matrice de connectivité ou un objet de triangulation.</p>
+    <p><b>trisurf</b> trace une surface triangulaire 3-D depuis une matrice de connectivite ou un objet de triangulation.</p>
+    <p>La surface est un patch avec une valeur de couleur par sommet, <b>z</b> par defaut ou <b>c</b> si elle est donnee, convertie par la palette. Chaque face prend la couleur de son premier sommet (<b>FaceColor</b> 'flat') ; 'interp' melange les couleurs des sommets.</p>
+    <p>Sauf si l'axes est maintenu, la vue passe en 3-D et la grille est affichee.</p>
   </description>
   <examples>
     <example_item>
       <example_item_type>nelson</example_item_type>
-      <example_item_description>Tracer les facettes de l'enveloppe convexe de points 3-D aléatoires.</example_item_description>
+      <example_item_description>Tracer les facettes de l'enveloppe convexe de points 3-D aleatoires.</example_item_description>
       <example_item_data runnable="gui"><![CDATA[rng(0);
 P = randn(30, 3);
 T = convhulln(P);

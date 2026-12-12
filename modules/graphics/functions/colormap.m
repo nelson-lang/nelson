@@ -10,7 +10,12 @@
 function varargout = colormap(varargin)
   narginchk(0, 2);
   nargoutchk(0, 1);
-  [handled, chartOutput] = chartConvenience('colormap', varargin);
+  args = varargin;
+  if ~isempty(args) && (ischar(args{end}) || isStringScalar(args{end}))
+    % a colormap name is resolved here for an axes, a figure and a chart alike
+    args{end} = resolveColormapValue(args{end});
+  end
+  [handled, chartOutput] = chartConvenience('colormap', args);
   if handled
     if nargout > 0
       varargout{1} = chartOutput;
@@ -21,11 +26,11 @@ function varargout = colormap(varargin)
     m = colorMapNoRhs();
   else
     if nargin == 1
-      m = colorMapOneRhs(varargin{1});
+      m = colorMapOneRhs(args{1});
     else
       % nargin == 2
-      go = varargin{1};
-      map = varargin{2};
+      go = args{1};
+      map = args{2};
       m = colorMapTwoRhs(go, map);
     end
   end

@@ -58,6 +58,7 @@
     <p>When Y is a matrix, <b>bar</b> creates grouped bars by default. Use <b>'stacked'</b> to stack columns in each group.</p>
     <p>When X is a categorical array, the bars are placed in category order (as returned by <b>categories</b>), Y is reordered to match, and the category names are used as tick labels.</p>
     <p>See <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.bar.properties">bar properties</link> for the complete property list.</p>
+    <p>The <b>Children</b> property of a bar object is always empty: it can only be set to an empty value, such as <b>[]</b>, <b>{}</b> or <b>gobjects(0)</b>.</p>
   </description>
   <used_function />
   <bibliography />

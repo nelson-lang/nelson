@@ -245,14 +245,57 @@ describe('displayListToSvg: uicontrols', () => {
     expect(svg).not.toContain('<rect x="10"');
   });
 
-  it('switch: knob slides with the state', () => {
+  it('switch: the thumb fills the track and slides with the state', () => {
     const off = displayListToSvg([], 200, 200, [control({ style: 'switch', value: 0 })]);
     const on = displayListToSvg([], 200, 200, [control({ style: 'switch', value: 1 })]);
-    // Dark track either way; the white thumb slides from x+7 (off) to x+w-7 (on).
-    expect(off).toContain('fill="rgb(112,112,112)"');
-    expect(off).toContain('cx="17"');
-    expect(on).toContain('cx="103"');
-    expect(off).not.toEqual(on);
+    // the upright face (30 thick, 100 long) is turned around the centre (60, 35)
+    expect(off).toContain('transform="rotate(90 60 35)"');
+    expect(off).toContain('rx="15" fill="rgb(136,136,136)"');
+    // the thumb: 2 pixels inside the track, at the Off end (bottom, turned to the left)
+    expect(off).toContain('cx="60" cy="70" r="13"');
+    expect(on).toContain('cx="60" cy="0" r="13"');
+    // Off 7 pixels on the left, On 6 pixels on the right, upright
+    expect(off).toMatch(/<text x="3" [^>]*text-anchor="end"[^>]*>Off<\/text>/);
+    expect(off).toMatch(/<text x="116" [^>]*text-anchor="start"[^>]*>On<\/text>/);
+  });
+
+  it('switch: a toggle draws a ring and a lever leaning to the state', () => {
+    const face = (value: number): string =>
+      displayListToSvg([], 200, 200, [
+        control({
+          style: 'switch',
+          value,
+          w: 40,
+          h: 90,
+          data: { kind: 'toggle', vertical: true },
+        }),
+      ]);
+    const off = face(0);
+    // the ring at the pivot, the centre of the switch
+    expect(off).toMatch(/cx="30" cy="65" r="13\.6/);
+    expect(off.match(/<path /g)).toHaveLength(2);
+    expect(off).not.toEqual(face(1));
+    // On above, Off below
+    expect(off).toMatch(/<text x="30" y="10" [^>]*>On<\/text>/);
+  });
+
+  it('switch: a rocker presses the half of its state', () => {
+    const face = (value: number): string =>
+      displayListToSvg([], 200, 200, [
+        control({
+          style: 'switch',
+          value,
+          w: 40,
+          h: 90,
+          data: { kind: 'rocker', vertical: true },
+        }),
+      ]);
+    expect(face(0)).toContain('fill="rgb(166,166,166)"');
+    expect(face(0)).not.toContain('fill="rgb(191,191,191)"');
+    expect(face(1)).toContain('fill="rgb(191,191,191)"');
+    // the line between the halves
+    expect(face(0)).toContain('<line x1="10" y1="69" x2="50" y2="69"');
+    expect(face(1)).toContain('<line x1="10" y1="63" x2="50" y2="63"');
   });
 
   it('gauge: draws scale ticks, numeric labels and a red needle', () => {
@@ -291,7 +334,7 @@ describe('displayListToSvg: uicontrols', () => {
     const svg = displayListToSvg([], 200, 200, [
       control({ style: 'knob', x: 50, y: 50, w: 70, h: 70, min: 0, max: 6, value: 1 }),
     ]);
-    expect(svg).toContain('r="29"');
+    expect(svg).toContain('r="34"');
     expect(svg).toContain('rgb(196,38,46)');
     expect(svg).toContain('<line');
   });
@@ -479,6 +522,32 @@ describe('displayListToSvg: uicontrols', () => {
     ]);
     expect(radio).not.toContain('>$p$<');
     expect(radio).toContain('<polygon');
+  });
+
+  it('a run with its own color is drawn in it, the others in the text color', () => {
+    const run = {
+      x: 0,
+      y: 0,
+      size: 15,
+      family: 'sans-serif',
+      italic: false,
+      centered: false,
+    };
+    const math = {
+      width: 60,
+      ascent: 14,
+      descent: 4,
+      runs: [
+        { ...run, t: 'Bold', bold: true },
+        { ...run, t: 'red', x: 30, bold: false, color: '#ff0000' },
+      ],
+      rules: [],
+    };
+    const svg = displayListToSvg([], 200, 200, [
+      control({ style: 'text', text: '<b>Bold</b>', foreground: '#212121', data: { math } }),
+    ]);
+    expect(svg).toMatch(/font-weight="bold" text-anchor="start" fill="#212121">Bold<\/text>/);
+    expect(svg).toMatch(/text-anchor="start" fill="#ff0000">red<\/text>/);
   });
 
   it('labels carry the font name, weight and angle of the control', () => {

@@ -19,6 +19,7 @@
 #include "GOScalarDoubleProperty.hpp"
 #include "GOStringOnOffProperty.hpp"
 #include "GOStringProperty.hpp"
+#include "GOVariableProperty.hpp"
 #include "GOStringVectorProperty.hpp"
 #include "GOUnitsProperty.hpp"
 #include "GOVectorFourDoubleProperty.hpp"
@@ -35,7 +36,7 @@ GOParallelPlot::GOParallelPlot() : GOGroup()
 {
     registerProperty(new GOSourceTableProperty, GO_SOURCE_TABLE_PROPERTY_NAME_STR);
     registerProperty(new GOArrayOfProperty, GO_COORDINATE_VARIABLES_PROPERTY_NAME_STR);
-    registerProperty(new GOStringProperty, GO_GROUP_VARIABLE_PROPERTY_NAME_STR);
+    registerProperty(new GOVariableProperty, GO_GROUP_VARIABLE_PROPERTY_NAME_STR);
     registerProperty(new GOArrayOfProperty, GO_DATA_PROPERTY_NAME_STR);
     registerProperty(new GOArrayOfProperty, GO_GROUP_DATA_PROPERTY_NAME_STR);
     registerProperty(new GOArrayOfProperty, GO_COORDINATE_DATA_PROPERTY_NAME_STR);
@@ -169,8 +170,34 @@ GOParallelPlot::updateState()
 void
 GOParallelPlot::syncCoordinateTickLabels()
 {
+    // new columns of a numeric matrix, without labels of their own, are labeled by their
+    // indices
+    if (hasChanged(GO_COORDINATE_DATA_PROPERTY_NAME_STR)
+        && !hasChanged(GO_COORDINATE_TICK_LABELS_PROPERTY_NAME_STR) && !hasSourceTableColumns()) {
+        ArrayOf columns = findArrayOfProperty(GO_COORDINATE_DATA_PROPERTY_NAME_STR);
+        wstringVector indices;
+        if (columns.isNumeric() && !columns.isComplex() && !columns.isSparse()) {
+            columns.promoteType(NLS_DOUBLE);
+            const auto* values = static_cast<const double*>(columns.dataPointer());
+            for (indexType k = 0; k < columns.elementCount(); ++k) {
+                indices.push_back(std::to_wstring(static_cast<long long>(values[k])));
+            }
+        }
+        if (!indices.empty()) {
+            findProperty(GO_COORDINATE_TICK_LABELS_PROPERTY_NAME_STR)
+                ->set(ArrayOf::characterArrayFromRows(indices));
+        }
+        clearChanged(std::vector<std::wstring> {
+            GO_COORDINATE_DATA_PROPERTY_NAME_STR, GO_COORDINATE_TICK_LABELS_PROPERTY_NAME_STR });
+        return;
+    }
+    // the columns and labels given are consumed here, so that new columns set later are told
+    // apart from labels given with them
+    const bool labelsChanged = hasChanged(GO_COORDINATE_TICK_LABELS_PROPERTY_NAME_STR);
+    clearChanged(std::vector<std::wstring> {
+        GO_COORDINATE_DATA_PROPERTY_NAME_STR, GO_COORDINATE_TICK_LABELS_PROPERTY_NAME_STR });
     // labels given as a cell or as strings are kept as a column of text
-    if (!hasChanged(GO_COORDINATE_TICK_LABELS_PROPERTY_NAME_STR)) {
+    if (!labelsChanged) {
         return;
     }
     GOGenericProperty* labels = findProperty(GO_COORDINATE_TICK_LABELS_PROPERTY_NAME_STR);
@@ -182,6 +209,15 @@ GOParallelPlot::syncCoordinateTickLabels()
         return;
     }
     labels->set(ArrayOf::cellArrayFromArrayOfCharacterColumnVectors(value.asWideStringVector()));
+    clearChanged(GO_COORDINATE_TICK_LABELS_PROPERTY_NAME_STR);
+}
+//=============================================================================
+bool
+GOParallelPlot::hasSourceTableColumns()
+{
+    // a chart of a numeric matrix holds an empty table
+    ArrayOf source = findProperty(GO_SOURCE_TABLE_PROPERTY_NAME_STR)->get();
+    return (source.isTable() || source.isTimetable()) && source.tableWidth() > 0;
 }
 //=============================================================================
 void

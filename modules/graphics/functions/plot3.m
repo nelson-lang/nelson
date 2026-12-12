@@ -81,6 +81,10 @@ function q = completeProperties(cs, ms, ps, p)
   if isempty(ps)
     ps = 'none';
   end
+  % a line specification without a marker draws none
+  if isempty(ms)
+    ms = 'none';
+  end
   if (strcmp(cs, ''))
     q = {'Marker', ms, 'LineStyle', ps, p{:}};
   else
@@ -130,11 +134,15 @@ function hl = plotVector(go, x, y, z, lineProperties)
   else
     ax = go;
   end
-  lineStyle = getLineStyleAndUpdateIndex(ax);
+  [lineStyle, marker] = getLineStyleAndUpdateIndex(ax);
   color = getColorAndUpdateIndex(ax);
   if (~any(strcmp(lineProperties, 'LineStyle')))
+    if ~any(strcmp(lineProperties, 'Marker'))
+      lineProperties = [lineProperties, {'Marker', marker}];
+    end
     lineProperties = [lineProperties, {'LineStyle', lineStyle}];
   end
-  hl = __line__('Parent', go, 'XData', x, 'YData', y, 'ZData', z, 'Color', color, 'Visible', 'off', lineProperties{:});
+  hl = nelson.graphics.internal.line('Parent', go, 'XData', x, 'YData', y, 'ZData', z, 'Color', color, 'Visible', ...
+    'off', lineProperties{:});
 end
 %=============================================================================

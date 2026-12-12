@@ -21,14 +21,14 @@ function varargout = fplot3(varargin)
   [moreLineProperties, args] = parseLineSpec(args);
   lineProperties = [lineProperties, moreLineProperties];
   validateObjectProperties(args);
-  [x, y, z] = sampleParametricFunctions(functions, range, meshDensity);
+  [x, y, z] = fplot3Sample(functions, range, meshDensity);
   [ax, target] = prepareTarget(parent);
   lineProperties = applyDefaultFunctionLineColor(ax, lineProperties, args);
   rangeProperties = {};
   if rangeSet
     rangeProperties = {'TRange', range};
   end
-  h = __parameterizedfunctionline__('Parent', target, ...
+  h = nelson.graphics.internal.parameterizedfunctionline('Parent', target, ...
     'XFunction', functions{1}, 'YFunction', functions{2}, 'ZFunction', functions{3}, ...
     'DisplayName', graphicsFunctionDisplayName(functions), ...
     rangeProperties{:}, 'MeshDensity', meshDensity, ...
@@ -176,52 +176,6 @@ function tf = isFplot3PropertyName(value)
   end
   names = {'MeshDensity', 'TRange', 'TRangeMode', 'XFunction', 'YFunction', 'ZFunction'};
   tf = any(strcmpi(name, names));
-end
-%=============================================================================
-function [x, y, z] = sampleParametricFunctions(functions, range, meshDensity)
-  numberOfPoints = parameterizedLinePointCount(range, meshDensity);
-  t = linspace(range(1), range(2), numberOfPoints);
-  x = evaluateFunction(functions{1}, t);
-  y = evaluateFunction(functions{2}, t);
-  z = evaluateFunction(functions{3}, t);
-  x = x(:)';
-  y = y(:)';
-  z = z(:)';
-  if numel(x) ~= numel(y) || numel(x) ~= numel(z)
-    error('Nelson:fplot:invalidFunctionValues', 'Function values must have the same number of elements.');
-  end
-end
-%=============================================================================
-function numberOfPoints = parameterizedLinePointCount(range, meshDensity)
-  if abs(diff(range)) <= 1
-    numberOfPoints = max(2, 2 * meshDensity - 1);
-  else
-    numberOfPoints = max(2, 14 * meshDensity + 7);
-  end
-end
-%=============================================================================
-function values = evaluateFunction(fun, x)
-  try
-    values = fun(x);
-  catch
-    values = scalarEvaluate(fun, x);
-  end
-  if isscalar(values)
-    values = values + zeros(size(x));
-  end
-  if ~isnumeric(values) || ~isreal(values)
-    error('Nelson:graphics:invalidFunctionOutput', 'Function must return real numeric values.');
-  end
-  if numel(values) ~= numel(x)
-    values = scalarEvaluate(fun, x);
-  end
-end
-%=============================================================================
-function values = scalarEvaluate(fun, x)
-  values = zeros(size(x));
-  for k = 1:numel(x)
-    values(k) = fun(x(k));
-  end
 end
 %=============================================================================
 function [ax, target] = prepareTarget(parent)

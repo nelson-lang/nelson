@@ -59,6 +59,6 @@ function names = reference_donutchart_properties()
     'WedgeDisplayNames'; 'DataMode'; 'FontSizeMode'; 'LabelsMode'; 'LabelStyleMode';
     'NamesMode'; 'Parent'; 'Visible'; 'HandleVisibility'; 'Units'; 'OuterPosition';
     'InnerPosition'; 'Position'; 'PositionConstraint'; 'Layout'; 'SourceTable';
-    'InnerRadius'; 'CenterLabel'; 'CenterLabelFontSize'; 'CenterLabelFontSizeMode'; 'Type'};
+    'InnerRadius'; 'CenterLabel'; 'CenterLabelFontSize'; 'CenterLabelFontSizeMode'};
 end
 %=============================================================================

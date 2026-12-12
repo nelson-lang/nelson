@@ -58,6 +58,7 @@
     <p>Les matrices X et Y fournissent les coordonnées, tandis que Z contient les valeurs de hauteur pour générer le tracé de contours.</p>
     <p>Voir <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.contour.properties">proprietes de contour</link> pour la liste complète des propriétés.</p>
     <p>Les axes gardent des limites ajustées aux données : <b>XLimitMethod</b>, <b>YLimitMethod</b> et <b>ZLimitMethod</b> valent <b>tight</b>, et les limites couvrent la grille des données, pas seulement les lignes tracées.</p>
+    <p>Des niveaux donnes (en argument ou avec <b>LevelList</b>) passent <b>LevelListMode</b> a 'manual', et un <b>LevelStep</b> donne passe <b>LevelStepMode</b> a 'manual'. Remettre un mode a 'auto', ensuite ou dans le meme appel, recalcule les niveaux a partir des donnees.</p>
   </description>
   <used_function />
   <bibliography />

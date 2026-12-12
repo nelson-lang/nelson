@@ -57,6 +57,10 @@ static void
 paintFaceOutlines(RenderInterface& gc, const FaceList& outlines, const PatchRenderOptions& options);
 static bool
 remapIndexedFaceColors(GraphicsObject* patch, FaceList& faces);
+static bool
+patchAlphaFromData(GraphicsObject* patch);
+static std::vector<double>
+patchMappedAlpha(GraphicsObject* patch);
 //=============================================================================
 static std::vector<point>
 patchAutoVertexNormals(const double* pVertOrder, indexType nFaces, indexType maxVertsPerFace,
@@ -220,16 +224,24 @@ GOPatch::splitInterpFaces()
 std::vector<double>
 GOPatch::currentColorMapping()
 {
-    // Only indexed colors depend on the axes colormap, CLim and color scale.
-    ArrayOf faceVertexCData(findArrayOfProperty(GO_FACE_VERTEX_C_DATA_PROPERTY_NAME_STR));
-    if (faceVertexCData.isEmpty() || faceVertexCData.columns() != 1) {
-        return {};
-    }
     GOAxis* axis = getParentAxis();
     if (!axis) {
         return {};
     }
-    std::vector<double> mapping(axis->findVectorDoubleProperty(GO_C_LIM_PROPERTY_NAME_STR));
+    // alpha taken from the data depends on the axes ALim and alphamap
+    std::vector<double> mapping;
+    if (patchAlphaFromData(this)) {
+        mapping = axis->findVectorDoubleProperty(GO_A_LIM_PROPERTY_NAME_STR);
+        std::vector<double> amap(axis->findVectorDoubleProperty(GO_ALPHA_MAP_PROPERTY_NAME_STR));
+        mapping.insert(mapping.end(), amap.begin(), amap.end());
+    }
+    // Only indexed colors depend on the axes colormap, CLim and color scale.
+    ArrayOf faceVertexCData(findArrayOfProperty(GO_FACE_VERTEX_C_DATA_PROPERTY_NAME_STR));
+    if (faceVertexCData.isEmpty() || faceVertexCData.columns() != 1) {
+        return mapping;
+    }
+    std::vector<double> clim(axis->findVectorDoubleProperty(GO_C_LIM_PROPERTY_NAME_STR));
+    mapping.insert(mapping.end(), clim.begin(), clim.end());
     mapping.push_back(AxisColorScaleIsLog(axis) ? 1. : 0.);
     std::vector<double> cmap(axis->findVectorDoubleProperty(GO_COLOR_MAP_PROPERTY_NAME_STR));
     if (cmap.empty()) {
@@ -354,8 +366,20 @@ GOPatch::getLimits()
 
     limits.push_back(CLimMin);
     limits.push_back(CLimMax);
-    limits.push_back(1.);
-    limits.push_back(1.);
+    // scaled alpha data reaches the axes ALim
+    ArrayOf alphaData;
+    if (haveProperty(GO_FACE_VERTEX_ALPHA_DATA_PROPERTY_NAME_STR)) {
+        alphaData = findArrayOfProperty(GO_FACE_VERTEX_ALPHA_DATA_PROPERTY_NAME_STR);
+    }
+    if (alphaData.isNumeric() && !alphaData.isEmpty()
+        && stringCheck(GO_ALPHA_DATA_MAPPING_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_SCALED_STR)) {
+        alphaData.promoteType(NLS_DOUBLE);
+        limits.push_back(ArrayOfMin(alphaData));
+        limits.push_back(ArrayOfMax(alphaData));
+    } else {
+        limits.push_back(1.);
+        limits.push_back(1.);
+    }
     limitsDirty = false;
     return limits;
 }
@@ -704,6 +728,13 @@ GOPatch::buildPolygons(FaceList& faces)
         = static_cast<GOEdgeAlphaProperty*>(findProperty(GO_EDGE_ALPHA_PROPERTY_NAME_STR));
     double faceAlphaLevel = fa->scalar();
     double edgeAlphaLevel = ea->scalar();
+    // 'flat' and 'interp' alpha read FaceVertexAlphaData: one value, one per face or one per
+    // vertex; 'flat' keeps one value per face (that of its first vertex)
+    const std::vector<double> alphaValues = patchMappedAlpha(this);
+    const bool faceAlphaVaries = !alphaValues.empty() && !fa->isEqual(GO_PROPERTY_VALUE_SCALAR_STR);
+    const bool edgeAlphaVaries = !alphaValues.empty() && !ea->isEqual(GO_PROPERTY_VALUE_SCALAR_STR);
+    const bool faceAlphaInterp = fa->isEqual(GO_PROPERTY_VALUE_INTERP_STR);
+    const bool edgeAlphaInterp = ea->isEqual(GO_PROPERTY_VALUE_INTERP_STR);
 
     indexType nbColumnsFaceVertexCdata = faceVertexCdata.columns();
     indexType nbRowsFaceVertexCdata = faceVertexCdata.rows();
@@ -798,10 +829,33 @@ GOPatch::buildPolygons(FaceList& faces)
         : std::vector<point>();
     const PatchColorMapper mapper(this);
     faces.reserve(nFaces);
+    auto alphaAt
+        = [&](indexType faceIndex, indexType vertexIndex, indexType firstVertex, bool interp) {
+              const indexType count = static_cast<indexType>(alphaValues.size());
+              if (count == 1) {
+                  return alphaValues[0];
+              }
+              if (count == nFaces && (count != nVertices || !interp)) {
+                  return alphaValues[faceIndex];
+              }
+              const indexType row = interp ? vertexIndex : firstVertex;
+              return (row >= 0 && row < count) ? alphaValues[row] : 1.;
+          };
     for (indexType j = 0; j < nFaces; j++) {
         Face face;
         face.FaceColorMode = FaceColorMode;
         face.EdgeColorMode = EdgeColorMode;
+        const double firstOrder = *(pVertOrder + j);
+        const indexType firstVertex
+            = std::isnan(firstOrder) ? 0 : static_cast<indexType>(firstOrder) - 1;
+        // a solid color takes the alpha of the face ('flat') or is drawn vertex by vertex
+        // ('interp')
+        if (faceAlphaVaries && FaceColorMode == ColorMode::ColorSpec && faceAlphaInterp) {
+            face.FaceColorMode = ColorMode::Interp;
+        }
+        if (edgeAlphaVaries && EdgeColorMode == ColorMode::ColorSpec && edgeAlphaInterp) {
+            face.EdgeColorMode = ColorMode::Interp;
+        }
         face.vertices.reserve(maxVertsPerFace);
         if (needNormals) {
             face.normals.reserve(maxVertsPerFace);
@@ -810,14 +864,22 @@ GOPatch::buildPolygons(FaceList& faces)
         if (pVertexNormals || smoothLighting) {
             faceVertexIndices.reserve(maxVertsPerFace);
         }
-        if (FaceColorMode == ColorMode::ColorSpec) {
+        if (face.FaceColorMode == ColorMode::ColorSpec) {
             face.FaceColor = faceColorSpec;
-        } else if (FaceColorMode == ColorMode::Flat || FaceColorMode == ColorMode::Interp) {
+            if (faceAlphaVaries) {
+                face.FaceColor.a = alphaAt(j, firstVertex, firstVertex, false);
+            }
+        } else if (face.FaceColorMode == ColorMode::Flat
+            || face.FaceColorMode == ColorMode::Interp) {
             face.vertexcolors.reserve(maxVertsPerFace);
         }
-        if (EdgeColorMode == ColorMode::ColorSpec) {
+        if (face.EdgeColorMode == ColorMode::ColorSpec) {
             face.EdgeColor = edgeColorSpec;
-        } else if (EdgeColorMode == ColorMode::Flat || EdgeColorMode == ColorMode::Interp) {
+            if (edgeAlphaVaries) {
+                face.EdgeColor.a = alphaAt(j, firstVertex, firstVertex, false);
+            }
+        } else if (face.EdgeColorMode == ColorMode::Flat
+            || face.EdgeColorMode == ColorMode::Interp) {
             face.edgecolors.reserve(maxVertsPerFace);
         }
         for (int k = 0; k < maxVertsPerFace; k++) {
@@ -847,8 +909,12 @@ GOPatch::buildPolygons(FaceList& faces)
                     faceVertexIndices.push_back(vertIndex);
                 }
 
-                double A = faceAlphaLevel;
-                if (face.FaceColorMode == ColorMode::Flat) {
+                double A = faceAlphaVaries ? alphaAt(j, vertIndex, firstVertex, faceAlphaInterp)
+                                           : faceAlphaLevel;
+                if (FaceColorMode == ColorMode::ColorSpec && face.FaceColorMode != FaceColorMode) {
+                    face.vertexcolors.push_back(
+                        RGBAColorData(faceColorSpec.r, faceColorSpec.g, faceColorSpec.b, A));
+                } else if (face.FaceColorMode == ColorMode::Flat) {
                     indexType firstVertIndex = (nbRowsFaceVertexCdata != 1)
                         ? (indexType)(*(pVertOrder + j + k * nFaces) - 1)
                         : 0;
@@ -859,8 +925,12 @@ GOPatch::buildPolygons(FaceList& faces)
                     face.vertexcolors.push_back(patchVertexColor(mapper, pVertColor, vertIndex, A,
                         nbRowsFaceVertexCdata, nbColumnsFaceVertexCdata));
                 }
-                A = edgeAlphaLevel;
-                if (face.EdgeColorMode == ColorMode::Flat) {
+                A = edgeAlphaVaries ? alphaAt(j, vertIndex, firstVertex, edgeAlphaInterp)
+                                    : edgeAlphaLevel;
+                if (EdgeColorMode == ColorMode::ColorSpec && face.EdgeColorMode != EdgeColorMode) {
+                    face.edgecolors.push_back(
+                        RGBAColorData(edgeColorSpec.r, edgeColorSpec.g, edgeColorSpec.b, A));
+                } else if (face.EdgeColorMode == ColorMode::Flat) {
                     indexType firstVertIndex = (nbRowsFaceVertexCdata != 1)
                         ? (indexType)(*(pVertOrder + j + k * nFaces) - 1)
                         : 0;
@@ -1263,6 +1333,13 @@ remapIndexedFaceColors(GraphicsObject* patch, FaceList& faces)
     const double* pValues = static_cast<const double*>(faceVertexCData.dataPointer());
     const double* pOrder = static_cast<const double*>(facesData.dataPointer());
     const PatchColorMapper mapper(patch);
+    // a solid color drawn vertex by vertex (for its alpha) keeps its color
+    const bool faceMapped
+        = patch->stringCheck(GO_FACE_COLOR_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_FLAT_STR)
+        || patch->stringCheck(GO_FACE_COLOR_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_INTERP_STR);
+    const bool edgeMapped
+        = patch->stringCheck(GO_EDGE_COLOR_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_FLAT_STR)
+        || patch->stringCheck(GO_EDGE_COLOR_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_INTERP_STR);
     std::vector<indexType> vertexIndices;
     for (indexType j = 0; j < nFaces; ++j) {
         Face& face = faces[j];
@@ -1298,12 +1375,77 @@ remapIndexedFaceColors(GraphicsObject* patch, FaceList& faces)
             }
             return true;
         };
-        if (!remap(face.FaceColorMode, face.vertexcolors)
-            || !remap(face.EdgeColorMode, face.edgecolors)) {
+        if ((faceMapped && !remap(face.FaceColorMode, face.vertexcolors))
+            || (edgeMapped && !remap(face.EdgeColorMode, face.edgecolors))) {
             return false;
         }
     }
     return true;
+}
+//=============================================================================
+static bool
+patchAlphaFromData(GraphicsObject* patch)
+{
+    GOFaceAlphaProperty* fa
+        = static_cast<GOFaceAlphaProperty*>(patch->findProperty(GO_FACE_ALPHA_PROPERTY_NAME_STR));
+    GOEdgeAlphaProperty* ea
+        = static_cast<GOEdgeAlphaProperty*>(patch->findProperty(GO_EDGE_ALPHA_PROPERTY_NAME_STR));
+    return !fa->isEqual(GO_PROPERTY_VALUE_SCALAR_STR) || !ea->isEqual(GO_PROPERTY_VALUE_SCALAR_STR);
+}
+//=============================================================================
+// FaceVertexAlphaData as opacities: taken as they are ('none'), as alphamap indices
+// ('direct') or through the axes ALim onto the alphamap ('scaled'). Empty when no alpha
+// is read from the data.
+static std::vector<double>
+patchMappedAlpha(GraphicsObject* patch)
+{
+    if (!patchAlphaFromData(patch)
+        || !patch->haveProperty(GO_FACE_VERTEX_ALPHA_DATA_PROPERTY_NAME_STR)) {
+        return {};
+    }
+    ArrayOf alphaData(patch->findArrayOfProperty(GO_FACE_VERTEX_ALPHA_DATA_PROPERTY_NAME_STR));
+    if (!alphaData.isNumeric() || alphaData.isEmpty()) {
+        return {};
+    }
+    alphaData.promoteType(NLS_DOUBLE);
+    const double* values = static_cast<const double*>(alphaData.dataPointer());
+    const indexType count = alphaData.elementCount();
+    std::vector<double> amap;
+    std::vector<double> alim = { 0., 1. };
+    GOAxis* axis = patch->getParentAxis();
+    if (axis) {
+        amap = axis->findVectorDoubleProperty(GO_ALPHA_MAP_PROPERTY_NAME_STR);
+        alim = axis->findVectorDoubleProperty(GO_A_LIM_PROPERTY_NAME_STR);
+    }
+    if (alim.size() < 2) {
+        alim = { 0., 1. };
+    }
+    const double low = std::min(alim[0], alim[1]);
+    const double high = std::max(alim[0], alim[1]);
+    const bool none
+        = patch->stringCheck(GO_ALPHA_DATA_MAPPING_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_NONE_STR);
+    const bool direct
+        = patch->stringCheck(GO_ALPHA_DATA_MAPPING_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_DIRECT_STR);
+    const indexType mapLength = static_cast<indexType>(amap.size());
+    std::vector<double> alpha(count, 1.);
+    for (indexType k = 0; k < count; ++k) {
+        const double value = values[k];
+        if (std::isnan(value)) {
+            alpha[k] = 0.;
+        } else if (none || mapLength == 0) {
+            alpha[k] = std::clamp(value, 0., 1.);
+        } else if (direct) {
+            indexType index = static_cast<indexType>(value) - 1;
+            alpha[k] = amap[std::clamp<indexType>(index, 0, mapLength - 1)];
+        } else if (high > low) {
+            indexType index
+                = static_cast<indexType>((value - low) / (high - low) * (mapLength - 1));
+            alpha[k] = amap[std::clamp<indexType>(index, 0, mapLength - 1)];
+        } else {
+            alpha[k] = amap[0];
+        }
+    }
+    return alpha;
 }
 } // namespace Nelson
 //=============================================================================

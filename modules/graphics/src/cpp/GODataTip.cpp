@@ -31,6 +31,7 @@
 #include "GOCommonProperties.hpp"
 #include "GOFontSpecHelpers.hpp"
 #include "TexToUnicode.hpp"
+#include "GODefaultContextMenu.hpp"
 //=============================================================================
 namespace Nelson {
 //=============================================================================
@@ -160,6 +161,9 @@ GODataTip::constructProperties()
     registerStandardContainerProperties(this);
 
     registerCommonProperties(this);
+    unregisterProperty(GO_CONTEXT_MENU_PROPERTY_NAME_STR);
+    registerProperty(new GODefaultContextMenuProperty(this, GO_PROPERTY_VALUE_DATATIP_STR),
+        GO_CONTEXT_MENU_PROPERTY_NAME_STR);
     sortProperties();
 }
 //=============================================================================
@@ -226,10 +230,11 @@ wstringVector
 GODataTip::getVisibleFieldnames()
 {
     wstringVector names = GraphicsObject::getVisibleFieldnames();
-    DataTipPoints points;
     GraphicsObject* owner = series();
-    const bool polar = owner != nullptr && !owner->isType(GO_PROPERTY_VALUE_IMAGE_STR)
-        && dataTipPoints(owner, points) && points.polar;
+    DataTipPoints* points = (owner != nullptr && !owner->isType(GO_PROPERTY_VALUE_IMAGE_STR))
+        ? sharedDataTipPoints(owner)
+        : nullptr;
+    const bool polar = points != nullptr && points->polar;
     const std::vector<std::wstring> hidden = polar
         ? std::vector<std::wstring> { GO_X_PROPERTY_NAME_STR, GO_Y_PROPERTY_NAME_STR }
         : std::vector<std::wstring> { GO_THETA_PROPERTY_NAME_STR, GO_R_PROPERTY_NAME_STR };
@@ -382,10 +387,11 @@ GODataTip::locate(GraphicsObject* owner, Location& where)
         applyUpdateFcnText(where.rows);
         return true;
     }
-    DataTipPoints points;
-    if (!dataTipPoints(owner, points)) {
+    DataTipPoints* shared = sharedDataTipPoints(owner);
+    if (shared == nullptr) {
         return false;
     }
+    DataTipPoints& points = *shared;
     const size_t at = clampedIndex(points.xs.size());
     const bool snapped
         = stringCheck(GO_SNAP_TO_DATA_VERTEX_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR);
@@ -408,18 +414,41 @@ GODataTip::locate(GraphicsObject* owner, Location& where)
         where.radius = radius;
     }
     // the rows read the values at the tip, between two points when it lies between them;
-    // the points are a copy of their own
-    if (at < points.xs.size()) {
+    // the shared points get them for that time only
+    const bool hasX = at < points.xs.size();
+    const bool hasY = at < points.ys.size();
+    const bool hasZ = at < points.zs.size();
+    const double savedX = hasX ? points.xs[at] : 0.;
+    const double savedY = hasY ? points.ys[at] : 0.;
+    const double savedZ = hasZ ? points.zs[at] : 0.;
+    auto restore = [&]() {
+        if (hasX) {
+            points.xs[at] = savedX;
+        }
+        if (hasY) {
+            points.ys[at] = savedY;
+        }
+        if (hasZ) {
+            points.zs[at] = savedZ;
+        }
+    };
+    if (hasX) {
         points.xs[at] = where.x;
     }
-    if (at < points.ys.size()) {
+    if (hasY) {
         points.ys[at] = where.y;
     }
-    if (at < points.zs.size()) {
+    if (hasZ) {
         points.zs[at] = where.z;
     }
     bool customRows = false;
-    where.rows = dataTipRowTexts(owner, at, points.xs, points.ys, points.zs, customRows);
+    try {
+        where.rows = dataTipRowTexts(owner, at, points.xs, points.ys, points.zs, customRows);
+    } catch (...) {
+        restore();
+        throw;
+    }
+    restore();
     applyUpdateFcnText(where.rows);
     return true;
 }
@@ -477,23 +506,18 @@ GODataTip::moveTo(double x, double y, double z, bool useZ)
         setScalarDoubleDefault(GO_INTERPOLATION_FACTOR_PROPERTY_NAME_STR, 0.);
         return;
     }
-    DataTipPoints points;
-    if (!dataTipPoints(owner, points)) {
+    const DataTipPoints* shared = sharedDataTipPoints(owner);
+    if (shared == nullptr) {
         return;
     }
+    const DataTipPoints& points = *shared;
     const bool withZ = useZ && points.threeD;
     const double target[3] = { scaled(0, x), scaled(1, y), withZ ? scaled(2, z) : 0. };
-    // in place: a large series needs no second array
-    const size_t count = points.xs.size();
-    for (size_t i = 0; i < count; ++i) {
-        points.xs[i] = scaled(0, points.xs[i]);
-        points.ys[i] = scaled(1, points.ys[i]);
-        if (withZ) {
-            points.zs[i] = scaled(2, points.zs[i]);
-        }
-    }
+    // scaled on the fly: a large series needs no second array
+    const size_t count = std::min(points.xs.size(), points.ys.size());
     auto placedAt = [&](size_t i) -> std::array<double, 3> {
-        return { points.xs[i], points.ys[i], withZ ? points.zs[i] : 0. };
+        return { scaled(0, points.xs[i]), scaled(1, points.ys[i]),
+            withZ && i < points.zs.size() ? scaled(2, points.zs[i]) : 0. };
     };
     auto distance2 = [&](const std::array<double, 3>& p) {
         double sum = 0.;
@@ -745,6 +769,9 @@ GODataTip::layoutBox(RenderInterface& gc, BoxLayout& layout)
             location = north
                 ? (east ? GO_PROPERTY_VALUE_NORTHEAST_STR : GO_PROPERTY_VALUE_NORTHWEST_STR)
                 : (east ? GO_PROPERTY_VALUE_SOUTHEAST_STR : GO_PROPERTY_VALUE_SOUTHWEST_STR);
+            // Location reads the side chosen, and stays automatic
+            static_cast<GOStringProperty*>(findProperty(GO_LOCATION_PROPERTY_NAME_STR))
+                ->data(location);
         }
     }
     const bool east = location == GO_PROPERTY_VALUE_NORTHEAST_STR
@@ -816,7 +843,10 @@ GODataTip::layoutWindowPanel(RenderInterface& gc, GOFigure* figure, BoxLayout& l
     GOAxis* axis = owner ? owner->getParentAxis() : nullptr;
     Location where;
     if (isModeTip() && axis != nullptr && locate(owner, where)) {
-        rows = where.rows;
+        // the panel writes each row as plain text, its label and value joined by a colon
+        for (const DataTipRowText& row : where.rows) {
+            rows.emplace_back(row.second.empty() ? row.first : row.first + L": " + row.second, L"");
+        }
         std::wstring type = owner->getType();
         if (!type.empty()) {
             type[0] = std::towupper(type[0]);

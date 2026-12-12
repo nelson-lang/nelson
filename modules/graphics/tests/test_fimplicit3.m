@@ -54,6 +54,38 @@ close(f);
 asserts.checkerror('fimplicit3(1);', getString(message('Nelson:graphics:functionHandleExpected', 'Value')));
 asserts.checkerror('fimplicit3(@(x, y, z) x, [1 1]);', getString(message('Nelson:graphics:rangeNotIncreasing')));
 %=============================================================================
+% without an interval the box closes on the surface: the vertex box on the MeshDensity grid,
+% 10 % wider, extended to the grid points when narrower than 30 % of the default box
+step = 10 / 34;
+f = figure('Visible', 'off');
+h = fimplicit3(@(x, y, z) x.^2 + y.^2 + z.^2 - 1);
+asserts.isapprox(h.XRange, [-4 4] * step, 1e-12);
+asserts.isapprox(h.ZRange, [-4 4] * step, 1e-12);
+asserts.isequal(h.XRangeMode, 'auto');
+ax = gca();
+asserts.isapprox(ax.XLim, [-4 4] * step, 1e-12);
+asserts.isequal(ax.XLimMode, 'auto');
+h = fimplicit3(@(x, y, z) (x - 2).^2 + y.^2 + (z + 1).^2 - 1);
+asserts.isapprox(h.XRange, [3 11] * step, 1e-12);
+asserts.isapprox(h.ZRange, [-8 1] * step, 1e-12);
+% wider than 30 %: 1.1 times the vertex extent, the crossing at x = 2 found between 6 and 7 steps
+h = fimplicit3(@(x, y, z) x.^2 + y.^2 + z.^2 - 4);
+a = 6 * step;
+b = 7 * step;
+extent = a + (b - a) * (4 - a ^ 2) / (b ^ 2 - a ^ 2);
+asserts.isapprox(h.XRange, 1.1 * [-extent extent], 1e-10);
+% the default box when the surface reaches it, [0 1] without a surface
+h = fimplicit3(@(x, y, z) x + y + z);
+asserts.isequal(h.XRange, [-5 5]);
+h = fimplicit3(@(x, y, z) x.^2 + y.^2 + z.^2 - 100);
+asserts.isequal([h.XRange, h.YRange, h.ZRange], [0 1 0 1 0 1]);
+% a given interval stays, the axes close on the surface
+h = fimplicit3(@(x, y, z) x.^2 + y.^2 + z.^2 - 1, [-3 3 -4 4 -2 2]);
+asserts.isequal([h.XRange, h.YRange, h.ZRange], [-3 3 -4 4 -2 2]);
+asserts.isequal(h.XRangeMode, 'manual');
+asserts.istrue(abs(gca().XLim(2) - 1.0961) < 1e-3);
+close(f);
+%=============================================================================
 function v = scalar_sphere(x, y, z)
   if numel(x) ~= 1 || numel(y) ~= 1 || numel(z) ~= 1
     error('scalar only');

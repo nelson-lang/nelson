@@ -40,7 +40,7 @@
       <tr>
         <td><b>ContextMenu</b></td>
         <td>attache le menu utilisé par les actions de clic contextuel.</td>
-        <td>Type: graphics object handle scalar. Valeurs prises en charge: [] ou handle uicontextmenu.</td>
+        <td>Type: graphics object handle scalar. Valeurs prises en charge: [] ou handle uicontextmenu. Par defaut : un menu partage par les bulles de donnees d'une figure, enfant de la figure (Tag <b>DataCursorModeContextMenu</b>, HandleVisibility off) : Edit Content and Style..., Selection Style, Delete Current Data Tip, Delete All Data Tips, Export Cursor Data to Workspace... et Update Function.</td>
       </tr>
       <tr>
         <td><b>CreateFcn</b></td>

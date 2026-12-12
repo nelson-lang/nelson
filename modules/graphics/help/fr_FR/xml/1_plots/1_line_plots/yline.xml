@@ -57,6 +57,8 @@
     <p>Lorsque <b>yvalue</b> est un vecteur, une ligne horizontale est créée pour
     chaque valeur.</p>
     <p>La ligne est dessinee avec sa transparence <b>Alpha</b> (0.7 par defaut).</p>
+    <p>Le libelle est place dans les axes : <b>LabelHorizontalAlignment</b> le met a gauche, au centre ou a droite de la ligne ('right' par defaut), <b>LabelVerticalAlignment</b> au-dessus, sur ou au-dessous de celle-ci ('top' par defaut). Le texte reste horizontal. Un libelle pose sur la ligne ('middle') interrompt la ligne autour de lui.</p>
+    <p>Tant que <b>LabelColorMode</b> vaut 'auto', <b>LabelColor</b> suit <b>Color</b> ; donner <b>LabelColor</b> (ou <b>Color</b>) passe son mode a 'manual'.</p>
   </description>
   <used_function />
   <bibliography />

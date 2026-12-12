@@ -18,6 +18,9 @@
 #include "GOScalarDoubleProperty.hpp"
 #include "GOStringOnOffProperty.hpp"
 #include "GOStringProperty.hpp"
+#include "GORestrictedStringProperty.hpp"
+#include "Error.hpp"
+#include "ErrorID.hpp"
 #include "GOUnitsProperty.hpp"
 #include "GOVectorFourDoubleProperty.hpp"
 #include "GOVectorProperty.hpp"
@@ -30,6 +33,94 @@
 #include <cmath>
 //=============================================================================
 namespace Nelson {
+//=============================================================================
+namespace {
+    //=========================================================================
+    // MarkerStyle and LineStyle: one style per group, reported as a string array.
+    // The first style is the one of a chart without groups.
+    class StyleListProperty : public GOStringProperty
+    {
+        wstringVector _values;
+        bool _lineStyle;
+
+    public:
+        explicit StyleListProperty(bool lineStyle) : _lineStyle(lineStyle) { }
+        ArrayOf
+        get() override
+        {
+            return ArrayOf::stringArray(_values, Dimensions(1, _values.size()));
+        }
+        void
+        set(ArrayOf value) override
+        {
+            if (!value.isCharacterArray() && !value.isStringArray()
+                && !value.isCellArrayOfCharacterVectors()) {
+                Error(L"Nelson:graphics:textValueExpected", L"Text value expected.");
+            }
+            wstringVector values = value.isCharacterArray() ? wstringVector { value.asWideString() }
+                                                            : value.asWideStringVector(false);
+            if (values.empty()) {
+                Error(L"Nelson:graphics:textValueExpected", L"Text value expected.");
+            }
+            if (_lineStyle) {
+                // each style is checked as a line style
+                GOLineStyleProperty check;
+                for (auto& style : values) {
+                    check.set(ArrayOf::characterArray(style));
+                    style = check.data();
+                }
+            }
+            GOGenericProperty::set(value);
+            _values = values;
+            _data = _values[0];
+        }
+        std::wstring
+        toWideString() override
+        {
+            return _data;
+        }
+    };
+    //=========================================================================
+    // BinWidths: a 2-by-1 vector, or 2-by-n with one column per group; a scalar
+    // gives the same width to both histograms.
+    class BinWidthsProperty : public GOArrayOfProperty
+    {
+    public:
+        void
+        set(ArrayOf value) override
+        {
+            if (!value.isNumeric() || value.isComplex() || value.isEmpty() || value.isSparse()) {
+                binWidthsError();
+            }
+            ArrayOf widths(value);
+            widths.promoteType(NLS_DOUBLE);
+            std::vector<double> data = widths.asDoubleVector();
+            for (double width : data) {
+                if (!std::isfinite(width) || width <= 0) {
+                    binWidthsError();
+                }
+            }
+            Dimensions dims = widths.dimensions();
+            if (data.size() == 1) {
+                double* both = static_cast<double*>(ArrayOf::allocateArrayOf(NLS_DOUBLE, 2));
+                both[0] = both[1] = data[0];
+                widths = ArrayOf(NLS_DOUBLE, Dimensions(2, 1), both);
+            } else if (!dims.is2D() || dims.rows() != 2) {
+                binWidthsError();
+            }
+            GOArrayOfProperty::set(widths);
+        }
+
+    private:
+        static void
+        binWidthsError()
+        {
+            Error(L"Nelson:scatterhistogram:invalidBinWidthsShape",
+                L"BinWidths expected as a positive scalar, a 2-by-1 vector or a 2-by-n matrix.");
+        }
+    };
+    //=========================================================================
+} // namespace
 //=============================================================================
 static GraphicsObject*
 graphicsChild(int64 handle)
@@ -115,7 +206,7 @@ syncScatterChild(GraphicsObject* scatter, GOScatterHistogram* chart)
             ArrayOf::characterArray(GO_PROPERTY_VALUE_NONE_STR));
     }
     setPropertyIfPresent(scatter, GO_MARKER_PROPERTY_NAME_STR,
-        chart->findProperty(GO_MARKER_STYLE_PROPERTY_NAME_STR)->get());
+        ArrayOf::characterArray(chart->findStringProperty(GO_MARKER_STYLE_PROPERTY_NAME_STR)));
     setPropertyIfPresent(scatter, GO_SIZE_DATA_PROPERTY_NAME_STR,
         chart->findProperty(GO_MARKER_SIZE_PROPERTY_NAME_STR)->get());
     ArrayOf alpha = chart->findProperty(GO_MARKER_ALPHA_PROPERTY_NAME_STR)->get();
@@ -168,7 +259,7 @@ syncHistogramChild(GraphicsObject* histogram, GOScatterHistogram* chart, bool yH
         setPropertyIfPresent(histogram, GO_EDGE_COLOR_PROPERTY_NAME_STR, color);
     }
     setPropertyIfPresent(histogram, GO_LINE_STYLE_PROPERTY_NAME_STR,
-        chart->findProperty(GO_LINE_STYLE_PROPERTY_NAME_STR)->get());
+        ArrayOf::characterArray(chart->findStringProperty(GO_LINE_STYLE_PROPERTY_NAME_STR)));
     setPropertyIfPresent(histogram, GO_LINE_WIDTH_PROPERTY_NAME_STR,
         chart->findProperty(GO_LINE_WIDTH_PROPERTY_NAME_STR)->get());
     histogram->updateState();
@@ -198,17 +289,22 @@ GOScatterHistogram::GOScatterHistogram() : GOGroup()
     registerProperty(new GOScalarProperty, GO_FONT_SIZE_PROPERTY_NAME_STR);
     registerProperty(new GOStringProperty, GO_FONT_NAME_PROPERTY_NAME_STR);
     registerProperty(new GOArrayOfProperty, GO_NUM_BINS_PROPERTY_NAME_STR);
-    registerProperty(new GOVectorProperty, GO_BIN_WIDTHS_PROPERTY_NAME_STR);
+    registerProperty(new BinWidthsProperty, GO_BIN_WIDTHS_PROPERTY_NAME_STR);
     registerProperty(new GOStringProperty, GO_SCATTER_PLOT_LOCATION_PROPERTY_NAME_STR);
     registerProperty(new GOStringProperty, GO_X_HISTOGRAM_DIRECTION_PROPERTY_NAME_STR);
     registerProperty(new GOStringProperty, GO_Y_HISTOGRAM_DIRECTION_PROPERTY_NAME_STR);
     registerProperty(new GOStringProperty, GO_HISTOGRAM_DISPLAY_STYLE_PROPERTY_NAME_STR);
-    registerProperty(new GOOnOffProperty, GO_LEGEND_VISIBLE_PROPERTY_NAME_STR);
-    registerProperty(new GOLineStyleProperty, GO_LINE_STYLE_PROPERTY_NAME_STR);
+    // LegendVisible and MarkerFilled report a plain 'on'/'off' char
+    registerProperty(new GORestrictedStringProperty(std::vector<std::wstring> {
+                         GO_PROPERTY_VALUE_OFF_STR, GO_PROPERTY_VALUE_ON_STR }),
+        GO_LEGEND_VISIBLE_PROPERTY_NAME_STR);
+    registerProperty(new StyleListProperty(true), GO_LINE_STYLE_PROPERTY_NAME_STR);
     registerProperty(new GOScalarProperty, GO_LINE_WIDTH_PROPERTY_NAME_STR);
-    registerProperty(new GOStringProperty, GO_MARKER_STYLE_PROPERTY_NAME_STR);
+    registerProperty(new StyleListProperty(false), GO_MARKER_STYLE_PROPERTY_NAME_STR);
     registerProperty(new GOScalarProperty, GO_MARKER_SIZE_PROPERTY_NAME_STR);
-    registerProperty(new GOOnOffProperty, GO_MARKER_FILLED_PROPERTY_NAME_STR);
+    registerProperty(new GORestrictedStringProperty(std::vector<std::wstring> {
+                         GO_PROPERTY_VALUE_OFF_STR, GO_PROPERTY_VALUE_ON_STR }),
+        GO_MARKER_FILLED_PROPERTY_NAME_STR);
     registerProperty(new GOScalarProperty(0, 1), GO_MARKER_ALPHA_PROPERTY_NAME_STR);
     registerProperty(new GOScalarProperty(0, 1), GO_SCATTER_PLOT_PROPORTION_PROPERTY_NAME_STR);
     registerProperty(new GOStringProperty, GO_TITLE_PROPERTY_NAME_STR);
@@ -222,12 +318,24 @@ GOScatterHistogram::GOScatterHistogram() : GOGroup()
     registerProperty(new GOStringProperty, GO_POSITION_CONSTRAINT_PROPERTY_NAME_STR);
     registerProperty(new GOLayoutOptionsProperty, GO_LAYOUT_PROPERTY_NAME_STR);
     sortProperties();
+    // get lists neither the interaction nor the identification properties of a chart
+    for (const wchar_t* name :
+        { GO_ANNOTATION_PROPERTY_NAME_STR, GO_BEING_DELETED_PROPERTY_NAME_STR,
+            GO_BUSY_ACTION_PROPERTY_NAME_STR, GO_BUTTON_DOWN_FCN_PROPERTY_NAME_STR,
+            GO_CHILDREN_PROPERTY_NAME_STR, GO_CONTEXT_MENU_PROPERTY_NAME_STR,
+            GO_CREATE_FCN_PROPERTY_NAME_STR, GO_DELETE_FCN_PROPERTY_NAME_STR,
+            GO_DISPLAY_NAME_PROPERTY_NAME_STR, GO_HIT_TEST_PROPERTY_NAME_STR,
+            GO_INTERRUPTIBLE_PROPERTY_NAME_STR, GO_PICKABLE_PARTS_PROPERTY_NAME_STR,
+            GO_SELECTED_PROPERTY_NAME_STR, GO_SELECTION_HIGHLIGHT_PROPERTY_NAME_STR,
+            GO_TAG_PROPERTY_NAME_STR, GO_TYPE_PROPERTY_NAME_STR, GO_USER_DATA_PROPERTY_NAME_STR }) {
+        setPropertyVisible(name, false);
+    }
 
     setStringDefault(GO_TYPE_PROPERTY_NAME_STR, getType());
     findProperty(GO_SOURCE_TABLE_PROPERTY_NAME_STR)->set(ArrayOf::empty());
-    findProperty(GO_X_VARIABLE_PROPERTY_NAME_STR)->set(ArrayOf::empty());
-    findProperty(GO_Y_VARIABLE_PROPERTY_NAME_STR)->set(ArrayOf::empty());
-    findProperty(GO_GROUP_VARIABLE_PROPERTY_NAME_STR)->set(ArrayOf::empty());
+    findProperty(GO_X_VARIABLE_PROPERTY_NAME_STR)->set(ArrayOf::characterArray(std::wstring()));
+    findProperty(GO_Y_VARIABLE_PROPERTY_NAME_STR)->set(ArrayOf::characterArray(std::wstring()));
+    findProperty(GO_GROUP_VARIABLE_PROPERTY_NAME_STR)->set(ArrayOf::characterArray(std::wstring()));
     findProperty(GO_X_DATA_PROPERTY_NAME_STR)->set(ArrayOf::empty());
     findProperty(GO_Y_DATA_PROPERTY_NAME_STR)->set(ArrayOf::empty());
     findProperty(GO_GROUP_DATA_PROPERTY_NAME_STR)->set(ArrayOf::empty());
@@ -235,17 +343,17 @@ GOScatterHistogram::GOScatterHistogram() : GOGroup()
     setTwoVectorDefault(GO_X_LIMITS_PROPERTY_NAME_STR, 0, 1);
     setTwoVectorDefault(GO_Y_LIMITS_PROPERTY_NAME_STR, 0, 1);
     setScalarDoubleDefault(GO_FONT_SIZE_PROPERTY_NAME_STR, 10);
-    setStringDefault(GO_FONT_NAME_PROPERTY_NAME_STR, L"");
+    setStringDefault(GO_FONT_NAME_PROPERTY_NAME_STR, L"Helvetica");
     findProperty(GO_NUM_BINS_PROPERTY_NAME_STR)->set(twoElementColumnVector(10, 10));
-    setTwoVectorDefault(GO_BIN_WIDTHS_PROPERTY_NAME_STR, 1, 1);
+    findProperty(GO_BIN_WIDTHS_PROPERTY_NAME_STR)->set(twoElementColumnVector(1, 1));
     setStringDefault(GO_SCATTER_PLOT_LOCATION_PROPERTY_NAME_STR, L"SouthWest");
     setStringDefault(GO_X_HISTOGRAM_DIRECTION_PROPERTY_NAME_STR, L"up");
     setStringDefault(GO_Y_HISTOGRAM_DIRECTION_PROPERTY_NAME_STR, L"left");
     setStringDefault(GO_HISTOGRAM_DISPLAY_STYLE_PROPERTY_NAME_STR, L"stairs");
     setRestrictedStringDefault(GO_LEGEND_VISIBLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR);
-    setRestrictedStringDefault(GO_LINE_STYLE_PROPERTY_NAME_STR, L"none");
+    findProperty(GO_LINE_STYLE_PROPERTY_NAME_STR)->set(ArrayOf::characterArray(L"-"));
     setScalarDoubleDefault(GO_LINE_WIDTH_PROPERTY_NAME_STR, 0.5);
-    setStringDefault(GO_MARKER_STYLE_PROPERTY_NAME_STR, L"o");
+    findProperty(GO_MARKER_STYLE_PROPERTY_NAME_STR)->set(ArrayOf::characterArray(L"o"));
     setScalarDoubleDefault(GO_MARKER_SIZE_PROPERTY_NAME_STR, 36);
     setRestrictedStringDefault(GO_MARKER_FILLED_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR);
     setScalarDoubleDefault(GO_MARKER_ALPHA_PROPERTY_NAME_STR, 1);

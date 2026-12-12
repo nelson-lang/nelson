@@ -1736,7 +1736,14 @@ export class MockEngine {
       res.is3d = true;
       res.view = this.figureViews.get(handle) ?? [-37.5, 30];
       // Single axes filling the figure; enough for the app to target it by handle.
-      res.rotatableAxes = [{ handle: handle * 1000 + 1, rect: [0, 0, 1, 1], view: res.view }];
+      res.rotatableAxes = [
+        { handle: handle * 1000 + 1, rect: [0, 0, 1, 1], view: res.view, is3d: true },
+      ];
+    } else {
+      // plot and bar: one 2D axes filling the figure, as the engine reports every axes
+      res.rotatableAxes = [
+        { handle: handle * 1000 + 1, rect: [0, 0, 1, 1], view: [0, 90], is3d: false },
+      ];
     }
     // a real transport serializes: hand out copies so the panel sees new objects
     if (f.controls) {

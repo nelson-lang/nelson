@@ -13,6 +13,7 @@
 #include "GOSurfaceScale.hpp"
 #include "GODataTip.hpp"
 #include "GOToolbarButton.hpp"
+#include "GOToolbarDropdown.hpp"
 #include "GOUIComponent.h"
 #include "GOUIImage.h"
 #include "WebFigureBinary.hpp"
@@ -125,11 +126,33 @@ namespace {
         if (children == nullptr) {
             return list;
         }
+        // a click on a button whose mode the window runs still reaches SelectionChangedFcn
+        GOGenericProperty* selection
+            = toolbar->findProperty(GO_SELECTION_CHANGED_FCN_PROPERTY_NAME_STR, false);
+        const bool selectionCallback = selection != nullptr && !selection->get().isEmpty();
         for (int64 handle : children->data()) {
-            auto* button = dynamic_cast<GOToolbarButton*>(findGraphicsObject(handle, false));
-            if (button != nullptr
-                && button->stringCheck(GO_VISIBLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR)) {
-                list.push_back(toolbarButtonJson(button));
+            GraphicsObject* child = findGraphicsObject(handle, false);
+            if (child == nullptr
+                || !child->stringCheck(GO_VISIBLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR)) {
+                continue;
+            }
+            // the export dropdown: the window shows its own export menu
+            if (dynamic_cast<GOToolbarDropdown*>(child) != nullptr) {
+                nlohmann::json entry = { { "handle", handle }, { "kind", "push" },
+                    { "tooltip", "Export" }, { "builtin", "export" }, { "iconName", "export" } };
+                if (selectionCallback) {
+                    entry["selection"] = true;
+                }
+                list.push_back(entry);
+                continue;
+            }
+            auto* button = dynamic_cast<GOToolbarButton*>(child);
+            if (button != nullptr) {
+                nlohmann::json entry = toolbarButtonJson(button);
+                if (selectionCallback && entry.contains("builtin")) {
+                    entry["selection"] = true;
+                }
+                list.push_back(entry);
             }
         }
         return list;
@@ -364,6 +387,24 @@ namespace {
                         { box[0] / width, 1.0 - (box[1] + box[3]) / height, box[2] / width,
                             box[3] / height } },
                     { "view", { azimuth, elevation } } };
+                // linkaxes and linkprop: the axes a pan or zoom of this one moves too
+                const LinkedLimits linked = linkedLimitsOf(findGraphicsObjectHandle(axis));
+                if (!linked.empty()) {
+                    nlohmann::json list = nlohmann::json::array();
+                    for (const auto& [handle, dimensions] : linked) {
+                        list.push_back({ { "handle", handle },
+                            { "dimensions", wstring_to_utf8(dimensions) } });
+                    }
+                    entry["linked"] = list;
+                }
+                // The outline the rotation mode turns while RotateStyle is 'box'.
+                if (entry["is3d"].get<bool>()) {
+                    const std::vector<double> aspect = axis->findVectorDoubleProperty(
+                        GO_PLOT_BOX_ASPECT_RATIO_PROPERTY_NAME_STR);
+                    if (aspect.size() == 3) {
+                        entry["boxAspect"] = aspect;
+                    }
+                }
                 // Off via disableDefaultInteractivity or ax.Interactions = []: no modeless
                 // drag-pan/rotate or wheel zoom.
                 const nlohmann::json toolbar = axesToolbarJson(axis);
@@ -377,10 +418,16 @@ namespace {
                 for (const auto& [option, key] :
                     { std::pair<const char*, const char*> { "PanSupported", "pan" },
                         { "ZoomSupported", "zoom" }, { "RotateSupported", "rotate" },
-                        { "DatatipsSupported", "datatips" } }) {
+                        { "DatatipsSupported", "datatips" }, { "BrushSupported", "brush" } }) {
                     if (!axisInteractionSupported(axis, option)) {
                         entry[key] = false;
                     }
+                }
+                // a polar axes only shows data tips: no pan, zoom or rotation
+                if (axis->isPolarAxes()) {
+                    entry["pan"] = false;
+                    entry["zoom"] = false;
+                    entry["rotate"] = false;
                 }
                 // RotateIndicator 'azimuthelevation': the view is shown while rotating.
                 const ArrayOf indicator = axesInteractionOption(axis, "RotateIndicator");
@@ -579,6 +626,9 @@ appendWebFigureAxesMetadata(GOFigure* figure, int width, int height, nlohmann::j
         { "panMotion", wstring_to_utf8(mode.panMotion) }, { "revision", mode.revision } };
     if (mode.hooked()) {
         result["interactionMode"]["hooks"] = true;
+    }
+    if (mode.rotateStyle == L"box") {
+        result["interactionMode"]["rotateStyle"] = "box";
     }
 }
 //=============================================================================

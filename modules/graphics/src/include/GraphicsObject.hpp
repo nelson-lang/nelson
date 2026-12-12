@@ -109,6 +109,9 @@ public:
     // Takes a property a base class registered away from a derived type that has none.
     void
     unregisterProperty(const std::wstring& name);
+    // Shows a registered property in get, or hides it; it stays readable and writable.
+    void
+    setPropertyVisible(const std::wstring& name, bool visible);
     void
     sortProperties();
     GOGenericProperty*

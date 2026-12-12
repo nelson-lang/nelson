@@ -9,6 +9,7 @@
 //=============================================================================
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import type { SelectionFrame } from '../rpc/types';
+import { figureHistoryGroup } from './figureHistory';
 //=============================================================================
 // Plot edit mode: a click selects the object under the pointer, a box drawn over
 // the figure selects the objects inside it; with Shift, the objects taken change
@@ -38,7 +39,17 @@ export type EditRequest =
       from: [number, number, number, number];
       size: [number, number];
     }
-  | { action: 'edit'; item: 'nudge'; dx: number; dy: number; size: [number, number] };
+  | { action: 'edit'; item: 'nudge'; dx: number; dy: number; size: [number, number] }
+  | { action: 'edit'; item: 'grab'; x: number; y: number; size: [number, number] }
+  | {
+      action: 'edit';
+      item: 'drag';
+      press: [number, number];
+      release: [number, number];
+      size: [number, number];
+      historyGroup: string;
+      done?: boolean;
+    };
 //=============================================================================
 // Below this drag size (px) a gesture is a click.
 const MIN_BOX = 4;
@@ -89,6 +100,55 @@ export function editOpenRequest(
   return { action: 'edit', item: 'open', x, y: size.height - y };
 }
 //=============================================================================
+// A chart of a 2-D axes the engine took under a press: each step of the drag moves it
+// from where it was at the press, one request at a time, the latest step kept while one
+// runs; the last step selects it and makes the whole drag one undo step.
+export interface ChartDrag {
+  move: (release: [number, number]) => void;
+  finish: (release: [number, number]) => Promise<void>;
+}
+export function createChartDrag(
+  press: [number, number],
+  size: [number, number],
+  action: (request: EditRequest) => Promise<unknown>
+): ChartDrag {
+  const historyGroup = figureHistoryGroup();
+  let running: Promise<unknown> | null = null;
+  let waiting: [number, number] | null = null;
+  const send = (release: [number, number], done: boolean) =>
+    action({
+      action: 'edit',
+      item: 'drag',
+      press,
+      release,
+      size,
+      historyGroup,
+      ...(done ? { done } : {}),
+    });
+  const pump = () => {
+    if (running || !waiting) return;
+    const release = waiting;
+    waiting = null;
+    running = send(release, false)
+      .catch(() => undefined)
+      .finally(() => {
+        running = null;
+        pump();
+      });
+  };
+  return {
+    move: (release) => {
+      waiting = release;
+      pump();
+    },
+    finish: async (release) => {
+      waiting = null;
+      if (running) await running;
+      await send(release, true);
+    },
+  };
+}
+//=============================================================================
 interface EditOptions {
   width: number;
   height: number;
@@ -115,6 +175,32 @@ export function startFigureEditSelect(event: ReactMouseEvent, options: EditOptio
   };
   const from = frac(event.clientX, event.clientY);
   let to = from;
+  const pixels = (point: Point): [number, number] => [
+    point.fx * options.width,
+    (1 - point.fy) * options.height,
+  ];
+  const size: [number, number] = [options.width, options.height];
+  // a press on a chart drags it live; elsewhere the box selects
+  let chart: ChartDrag | null = null;
+  let released = false;
+  const dragged = () =>
+    Math.abs(to.fx - from.fx) * options.width >= MIN_BOX ||
+    Math.abs(to.fy - from.fy) * options.height >= MIN_BOX;
+  const grabbed: Promise<ChartDrag | null> = extend
+    ? Promise.resolve(null)
+    : options
+        .action({ action: 'edit', item: 'grab', x: pixels(from)[0], y: pixels(from)[1], size })
+        .then((result) => {
+          const handle = (result as { chart?: number | null } | undefined)?.chart;
+          if (typeof handle !== 'number') return null;
+          const taken = createChartDrag(pixels(from), size, options.action);
+          if (released) return taken;
+          chart = taken;
+          band.remove();
+          if (dragged()) chart.move(pixels(to));
+          return chart;
+        })
+        .catch(() => null);
   const band = document.createElement('div');
   band.className = 'figure-panel__editband';
   const draw = () => {
@@ -125,6 +211,10 @@ export function startFigureEditSelect(event: ReactMouseEvent, options: EditOptio
   };
   const move = (next: MouseEvent) => {
     to = frac(next.clientX, next.clientY);
+    if (chart) {
+      if (dragged()) chart.move(pixels(to));
+      return;
+    }
     if (!band.parentElement) overlay.appendChild(band);
     draw();
   };
@@ -137,8 +227,16 @@ export function startFigureEditSelect(event: ReactMouseEvent, options: EditOptio
   };
   const up = (next: MouseEvent) => {
     to = frac(next.clientX, next.clientY);
+    released = true;
     detach();
-    void options.action(editGestureRequest(from, to, options.width, options.height, extend));
+    const request = editGestureRequest(from, to, options.width, options.height, extend);
+    // a click selects at once, in order with a double click; a drag waits to know
+    // whether it took a chart
+    if (request.item !== 'box') {
+      void options.action(request);
+      return;
+    }
+    void grabbed.then((taken) => (taken ? taken.finish(pixels(to)) : options.action(request)));
   };
   window.addEventListener('mousemove', move);
   window.addEventListener('mouseup', up);

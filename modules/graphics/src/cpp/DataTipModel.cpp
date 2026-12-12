@@ -33,6 +33,9 @@ namespace Nelson {
 static std::vector<double>
 numericData(GraphicsObject* object, const std::wstring& name);
 //=============================================================================
+static bool
+pointsFromVectorsOnly(GraphicsObject* series);
+//=============================================================================
 static std::string
 groupThousands(const std::string& digits);
 //=============================================================================
@@ -232,6 +235,50 @@ dataTipTemplateOf(GraphicsObject* series)
     return (templateProperty && !templateProperty->data().empty())
         ? findGraphicsObject(templateProperty->data()[0], false)
         : nullptr;
+}
+//=============================================================================
+// the last series read; a large one is copied once, not at each step of a data tip
+static GraphicsObject* cachedSeries = nullptr;
+static uint64_t cachedRevision = 0;
+static bool cacheValid = false;
+static DataTipPoints cached;
+//=============================================================================
+void
+forgetSharedDataTipPoints(GraphicsObject* series)
+{
+    if (series == cachedSeries) {
+        cacheValid = false;
+        cachedSeries = nullptr;
+        cached = DataTipPoints();
+    }
+}
+//=============================================================================
+DataTipPoints*
+sharedDataTipPoints(GraphicsObject* series)
+{
+    static DataTipPoints scratch;
+    if (series == nullptr) {
+        return nullptr;
+    }
+    const bool cacheable = pointsFromVectorsOnly(series);
+    if (cacheable && cacheValid && series == cachedSeries
+        && cachedRevision == vectorPropertyRevision()) {
+        return &cached;
+    }
+    DataTipPoints points;
+    if (!dataTipPoints(series, points)) {
+        cacheValid = false;
+        return nullptr;
+    }
+    if (!cacheable || points.polar) {
+        scratch = std::move(points);
+        return &scratch;
+    }
+    cached = std::move(points);
+    cachedSeries = series;
+    cachedRevision = vectorPropertyRevision();
+    cacheValid = true;
+    return &cached;
 }
 //=============================================================================
 std::vector<DataTipRowText>
@@ -714,6 +761,26 @@ imageDataTipRowTexts(GraphicsObject* image, size_t index, double x, double y)
         rows.push_back({ L"[R,G,B]", bracketedValues(rgb) });
     }
     return rows;
+}
+//=============================================================================
+// Points read from vector properties alone (lines, scatter, stem...): their revision tells
+// when they change. Images and histograms are read again each time.
+bool
+pointsFromVectorsOnly(GraphicsObject* series)
+{
+    // polar points also depend on the axes: they are never kept (see points.polar)
+    if (series->isType(GO_PROPERTY_VALUE_IMAGE_STR)
+        || series->isType(GO_PROPERTY_VALUE_HISTOGRAM_STR)) {
+        return false;
+    }
+    for (const wchar_t* name :
+        { GO_X_DATA_PROPERTY_NAME_STR, GO_Y_DATA_PROPERTY_NAME_STR, GO_Z_DATA_PROPERTY_NAME_STR }) {
+        GOGenericProperty* property = series->findProperty(name, false);
+        if (property != nullptr && dynamic_cast<GOVectorProperty*>(property) == nullptr) {
+            return false;
+        }
+    }
+    return true;
 }
 //=============================================================================
 } // namespace Nelson

@@ -351,7 +351,7 @@ export class WasmDesktopBackend implements LocalRpcBackend {
     // generation, ...) are not seen by this page's own file operations.
     this.removeFilesChangedListener =
       client.onFilesChanged?.(() => emitLocalPush('fs.changed', { path: WORKSPACE })) ?? null;
-    // Live assistant events (__ai_notify__) from the engine Worker: re-emit them as the
+    // Live assistant events (nelson.ai.internal.notify) from the engine Worker: re-emit them as the
     // 'tool.event' push the pane already consumes, matching the native desktop path.
     this.removeToolEventListener =
       client.onToolEvent?.((tool, channel, payload) =>
@@ -589,7 +589,7 @@ export class WasmDesktopBackend implements LocalRpcBackend {
             throw new Error('Export is available when execution has finished.');
           if (request.action === 'state') return { queued: true };
           this.client.queueCommand(
-            `__web_figure_deferred_action__(${handle}, ${this.nelsonText(
+            `nelson.graphics.internal.webFigureDeferredAction(${handle}, ${this.nelsonText(
               JSON.stringify(request)
             )});`
           );
@@ -770,7 +770,7 @@ export class WasmDesktopBackend implements LocalRpcBackend {
   // Browser counterpart of the native desktop assistant.* RPCs (WebGuiRpc),
   // re-expressed on the worker-client eval interface. The same nelson.ai.*
   // functions back both surfaces; streamed answers reach the pane once the engine
-  // pushes __ai_notify__ events onto the wasm tool-event channel.
+  // pushes nelson.ai.internal.notify events onto the wasm tool-event channel.
   private async assistantModels(): Promise<{ models: string[] }> {
     if (this.isInterpreterBusy()) return { models: [] };
     const text = await this.captureEngineText('disp(strjoin(nelson.ai.models(), char(10)));');
@@ -838,7 +838,9 @@ export class WasmDesktopBackend implements LocalRpcBackend {
         `'MaxFrameBufferSize', ${size('maxFrameBufferSize')})`
       : '[]';
     this.runAssistantMutation(
-      `__web_renderer_info__(struct('GraphicsRenderer', ${text('graphicsRenderer')}, ` +
+      `nelson.graphics.internal.webRendererInfo(struct('GraphicsRenderer', ${text(
+        'graphicsRenderer'
+      )}, ` +
         `'Vendor', ${text('vendor')}, 'Version', ${text('version')}, ` +
         `'RendererDevice', ${text('rendererDevice')}, 'Details', ${details}));`
     );
@@ -1070,7 +1072,8 @@ export class WasmDesktopBackend implements LocalRpcBackend {
     for (const handle of handles) {
       this.notebookFigures.delete(handle);
       try {
-        if (this.isInterpreterBusy()) this.client.queueCommand(`__web_figure_close__(${handle});`);
+        if (this.isInterpreterBusy())
+          this.client.queueCommand(`nelson.graphics.internal.webFigureClose(${handle});`);
         else await this.client.closeFigure(handle);
       } catch {
         // Closing an already closed figure is idempotent for Notebook cleanup.
@@ -2241,7 +2244,9 @@ export class WasmDesktopBackend implements LocalRpcBackend {
     this.flushPendingFigureFrame(handle);
     if (!this.figures.has(handle)) throw new Error(`figure ${handle} is not available`);
     if (this.isInterpreterBusy()) {
-      this.client.queueCommand(`__web_figure_close__(${this.figureHandle(handle)});`);
+      this.client.queueCommand(
+        `nelson.graphics.internal.webFigureClose(${this.figureHandle(handle)});`
+      );
       this.figures.delete(handle);
       emitLocalPush('figure.closed', { handle });
       return { ok: true, handle };
@@ -2276,7 +2281,9 @@ export class WasmDesktopBackend implements LocalRpcBackend {
     const height = this.finiteNumber(params.height, 'height');
     if (width <= 0 || height <= 0) throw new Error('Invalid WebAssembly figure size');
     if (this.isInterpreterBusy()) {
-      this.client.queueCommand(`__web_figure_size__(${handle}, ${width}, ${height});`);
+      this.client.queueCommand(
+        `nelson.graphics.internal.webFigureSize(${handle}, ${width}, ${height});`
+      );
       const updated = { ...this.getFigure(handle), width, height };
       this.figures.set(handle, updated);
       return updated;
@@ -2291,7 +2298,9 @@ export class WasmDesktopBackend implements LocalRpcBackend {
     const dxFrac = this.finiteNumber(params.dxFrac, 'horizontal pan');
     const dyFrac = this.finiteNumber(params.dyFrac, 'vertical pan');
     if (this.isInterpreterBusy()) {
-      this.client.queueCommand(`__web_figure_pan__(${handle}, ${dxFrac}, ${dyFrac});`);
+      this.client.queueCommand(
+        `nelson.graphics.internal.webFigurePan(${handle}, ${dxFrac}, ${dyFrac});`
+      );
       return this.getFigure(handle);
     }
     const result = await this.client.panFigure(handle, dxFrac, dyFrac);
@@ -2325,7 +2334,9 @@ export class WasmDesktopBackend implements LocalRpcBackend {
     if (this.isInterpreterBusy()) {
       const logical = (value: boolean) => (value ? 'true' : 'false');
       this.client.queueCommand(
-        `__web_figure_key_event__(${payload.handle}, ${logical(payload.pressed)}, ` +
+        `nelson.graphics.internal.webFigureKeyEvent(${payload.handle}, ${logical(
+          payload.pressed
+        )}, ` +
           `${this.nelsonText(payload.character)}, ${this.nelsonText(payload.key)}, ` +
           `${logical(payload.shift)}, ${logical(payload.control)}, ${logical(payload.alt)}, ` +
           `${logical(payload.meta)});`
@@ -2371,8 +2382,9 @@ export class WasmDesktopBackend implements LocalRpcBackend {
             `'HorizontalScrollCount', ${payload.horizontalScrollCount})`
           : this.nelsonText(selectionType);
       this.client.queueCommand(
-        `__figure_mouse_event__(${payload.handle}, ${this.nelsonText(action)}, ` +
-          `[${payload.x} ${payload.y}], 'web', ${gesture});`
+        `nelson.graphics.internal.figureMouseEvent(${payload.handle}, ${this.nelsonText(
+          action
+        )}, ` + `[${payload.x} ${payload.y}], 'web', ${gesture});`
       );
       return { ok: true, motion: true, figures: [] };
     }
@@ -2427,7 +2439,9 @@ export class WasmDesktopBackend implements LocalRpcBackend {
         throw new Error('Invalid WebAssembly UI control action');
       }
       this.client.queueCommand(
-        `__web_uicontrol_action__(${handle}, ${value}, ${this.nelsonText(text)});`
+        `nelson.graphics.internal.webUicontrolAction(${handle}, ${value}, ${this.nelsonText(
+          text
+        )});`
       );
       return { ok: true, figures: [] };
     }

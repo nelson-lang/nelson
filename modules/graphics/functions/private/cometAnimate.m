@@ -104,9 +104,13 @@ function addCometPoints(object, x, y, z, index)
 end
 %=============================================================================
 function colors = cometColors(ax)
+  % the three colors move the cycle on, but no comet object holds a series index
   colors = zeros(3, 3);
   for k = 1:3
     colors(k, :) = getColorAndUpdateIndex(ax);
+  end
+  if isgraphics(ax, 'axes')
+    nelson.graphics.internal.seriesCycle(ax, ax.ColorOrderIndex);
   end
 end
 %=============================================================================

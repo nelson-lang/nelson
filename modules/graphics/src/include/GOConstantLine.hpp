@@ -21,11 +21,6 @@ namespace Nelson {
 class NLSGRAPHICS_IMPEXP GOConstantLine : public GraphicsObject
 {
     //=============================================================================
-private:
-    void
-    paintLabel(RenderInterface& gc, bool vertical, double mappedX, double mappedY,
-        const std::vector<double>& xLimits, const std::vector<double>& yLimits);
-    //=============================================================================
 public:
     GOConstantLine();
     //=============================================================================
@@ -45,6 +40,9 @@ public:
     //=============================================================================
     void
     setupDefaults();
+    //=============================================================================
+    void
+    updateState() override;
     //=============================================================================
     void
     paintMe(RenderInterface& gc) override;

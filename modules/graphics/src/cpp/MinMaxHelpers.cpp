@@ -15,102 +15,45 @@
 //=============================================================================
 namespace Nelson {
 //=============================================================================
+// The smallest and largest finite values of v (0 when there are none).
+static double
+finiteMin(const double* v, indexType len);
+//=============================================================================
+static double
+finiteMax(const double* v, indexType len);
+//=============================================================================
 double
 findVectorMin(const std::vector<double>& v)
 {
-    double min = 0;
-    bool first = true;
-#if WITH_OPENMP
-#pragma omp parallel for reduction(min : min) if (v.size() > OMP_DEFAULT_THRESHOLD)
-#endif
-    for (ompIndexType i = 0; i < (ompIndexType)v.size(); i++) {
-        if (std::isfinite(v[i])) {
-            if (first) {
-                first = false;
-                min = v[i];
-            } else if (v[i] < min) {
-                min = v[i];
-            }
-        }
-    }
-    return min;
+    return finiteMin(v.data(), (indexType)v.size());
 }
 //=============================================================================
 double
 findVectorMax(const std::vector<double>& v)
 {
-    double max = 0;
-    bool first = true;
-#if WITH_OPENMP
-#pragma omp parallel for reduction(max : max) if (v.size() > OMP_DEFAULT_THRESHOLD)
-#endif
-    for (ompIndexType i = 0; i < (ompIndexType)v.size(); i++) {
-        if (std::isfinite(v[i])) {
-            if (first) {
-                first = false;
-                max = v[i];
-            } else if (v[i] > max) {
-                max = v[i];
-            }
-        }
-    }
-    return max;
+    return finiteMax(v.data(), (indexType)v.size());
 }
 //=============================================================================
 double
 ArrayOfMin(const ArrayOf& a)
 {
-    ArrayOf _a(a);
     if (a.isEmpty()) {
         return 0;
     }
+    ArrayOf _a(a);
     _a.promoteType(NLS_DOUBLE);
-    const double* v = (const double*)_a.dataPointer();
-    indexType len = a.elementCount();
-    double min = 0;
-    bool first = true;
-#if WITH_OPENMP
-#pragma omp parallel for reduction(min : min) if (len > OMP_DEFAULT_THRESHOLD)
-#endif
-    for (indexType i = 0; i < len; i++) {
-        if (std::isfinite(v[i])) {
-            if (first) {
-                first = false;
-                min = v[i];
-            } else if (v[i] < min) {
-                min = v[i];
-            }
-        }
-    }
-    return min;
+    return finiteMin((const double*)_a.dataPointer(), (indexType)_a.elementCount());
 }
 //=============================================================================
 double
 ArrayOfMax(const ArrayOf& a)
 {
-    ArrayOf _a(a);
-    if (_a.isEmpty()) {
+    if (a.isEmpty()) {
         return 0;
     }
+    ArrayOf _a(a);
     _a.promoteType(NLS_DOUBLE);
-    const double* v = (const double*)_a.dataPointer();
-    indexType len = _a.elementCount();
-    double max = 0;
-    bool first = true;
-#if WITH_OPENMP
-#pragma omp parallel for reduction(max : max) if (len > OMP_DEFAULT_THRESHOLD)
-#endif
-    for (ompIndexType i = 0; i < (ompIndexType)len; i++) {
-        if (std::isfinite(v[i])) {
-            if (first) {
-                first = false;
-                max = v[i];
-            } else if (v[i] > max) {
-                max = v[i];
-            }
-        }
-    }
-    return max;
+    return finiteMax((const double*)_a.dataPointer(), (indexType)_a.elementCount());
 }
 //=============================================================================
 void
@@ -148,12 +91,57 @@ void
 appendPointsExtent(std::vector<double>& limits, const std::vector<double>& xs,
     const std::vector<double>& ys, const std::vector<double>& zs)
 {
-    PointsExtent extent;
-    size_t n = std::min(xs.size(), ys.size());
+    // one pass without calls: a point counts when its three coordinates are finite (v - v == 0)
+    const double inf = std::numeric_limits<double>::infinity();
+    double lo[3] = { inf, inf, inf };
+    double hi[3] = { -inf, -inf, -inf };
+    const size_t n = std::min(xs.size(), ys.size());
+    const size_t withZ = std::min(n, zs.size());
+    bool any = false;
     for (size_t i = 0; i < n; i++) {
-        extent.add(xs[i], ys[i], i < zs.size() ? zs[i] : 0.0);
+        const double x = xs[i];
+        const double y = ys[i];
+        const double z = i < withZ ? zs[i] : 0.0;
+        if ((x - x) == 0 && (y - y) == 0 && (z - z) == 0) {
+            lo[0] = x < lo[0] ? x : lo[0];
+            hi[0] = x > hi[0] ? x : hi[0];
+            lo[1] = y < lo[1] ? y : lo[1];
+            hi[1] = y > hi[1] ? y : hi[1];
+            lo[2] = z < lo[2] ? z : lo[2];
+            hi[2] = z > hi[2] ? z : hi[2];
+            any = true;
+        }
     }
-    extent.appendTo(limits);
+    for (int k = 0; k < 3; k++) {
+        limits.push_back(any ? lo[k] : inf);
+        limits.push_back(any ? hi[k] : -inf);
+    }
+}
+//=============================================================================
+double
+finiteMin(const double* v, indexType len)
+{
+    // a serial pass: memory bound, and threads woken here would spin during the drawing
+    // NaN fails both comparisons and +inf never goes below the start value
+    const double inf = std::numeric_limits<double>::infinity();
+    double min = inf;
+    for (indexType i = 0; i < len; i++) {
+        const double value = v[i];
+        min = (value < min && value > -inf) ? value : min;
+    }
+    return std::isfinite(min) ? min : 0.;
+}
+//=============================================================================
+double
+finiteMax(const double* v, indexType len)
+{
+    const double inf = std::numeric_limits<double>::infinity();
+    double max = -inf;
+    for (indexType i = 0; i < len; i++) {
+        const double value = v[i];
+        max = (value > max && value < inf) ? value : max;
+    }
+    return std::isfinite(max) ? max : 0.;
 }
 //=============================================================================
 } // namespace Nelson

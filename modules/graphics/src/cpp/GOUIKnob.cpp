@@ -11,6 +11,7 @@
 #include <cmath>
 #include "GOUIKnob.h"
 #include "UIItemsHelpers.h"
+#include "GOPositionHelpers.hpp"
 #include "UITicksHelpers.h"
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
@@ -56,6 +57,8 @@ GOUIKnob::updateState()
     if (!discreteStyle && uiTicksSyncModes(this)) {
         uiTicksUpdateAuto(this, false);
     }
+    // a knob stays round
+    fitPositionToShape(this, 1., false);
     GOUIComponent::updateState();
 }
 //=============================================================================

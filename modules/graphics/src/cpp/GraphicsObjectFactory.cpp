@@ -23,6 +23,8 @@
 #include "GOColorBar.hpp"
 #include "GOCompassPlot.hpp"
 #include "GOConstantLine.hpp"
+#include "GOConstantRegion.hpp"
+#include "GOPolarRegion.hpp"
 #include "GODataTip.hpp"
 #include "GOContextMenu.hpp"
 #include "GOContour.hpp"
@@ -182,7 +184,10 @@ canCreateGraphicsObjectForType(
         || isType(type, GO_PROPERTY_VALUE_HGTRANSFORM_STR)
         || isType(type, GO_PROPERTY_VALUE_TILED_LAYOUT_STR)
         || isType(type, GO_PROPERTY_VALUE_STACKED_LINE_CHART_STR)
-        || isType(type, GO_PROPERTY_VALUE_CONSTANTLINE_STR) || isAnnotationType(type)
+        || isType(type, GO_PROPERTY_VALUE_STACKED_LINE_CHART_SAVED_STR)
+        || isType(type, GO_PROPERTY_VALUE_CONSTANTLINE_STR)
+        || isType(type, GO_PROPERTY_VALUE_CONSTANTREGION_STR)
+        || isType(type, GO_PROPERTY_VALUE_POLARREGION_STR) || isAnnotationType(type)
         || isAnnotationLineType(type, parent)) {
         return true;
     }
@@ -343,11 +348,18 @@ newGraphicsObjectForType(
     if (isType(type, GO_PROPERTY_VALUE_TILED_LAYOUT_STR)) {
         return new GOTiledChartLayout;
     }
-    if (isType(type, GO_PROPERTY_VALUE_STACKED_LINE_CHART_STR)) {
+    if (isType(type, GO_PROPERTY_VALUE_STACKED_LINE_CHART_STR)
+        || isType(type, GO_PROPERTY_VALUE_STACKED_LINE_CHART_SAVED_STR)) {
         return new GOStackedLineChart;
     }
     if (isType(type, GO_PROPERTY_VALUE_CONSTANTLINE_STR)) {
         return new GOConstantLine;
+    }
+    if (isType(type, GO_PROPERTY_VALUE_CONSTANTREGION_STR)) {
+        return new GOConstantRegion;
+    }
+    if (isType(type, GO_PROPERTY_VALUE_POLARREGION_STR)) {
+        return new GOPolarRegion;
     }
     if (isType(type, GO_PROPERTY_VALUE_DATATIP_STR)) {
         return new GODataTip;

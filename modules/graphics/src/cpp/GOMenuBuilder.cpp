@@ -114,7 +114,7 @@ menuPosition(go_handle handle)
     return object->findScalarDoubleProperty(GO_POSITION_PROPERTY_NAME_STR);
 }
 //=============================================================================
-static void
+void
 sortMenuChildren(GraphicsObject* parent)
 {
     GOGObjectsProperty* children = childrenProperty(parent);
@@ -122,8 +122,15 @@ sortMenuChildren(GraphicsObject* parent)
         return;
     }
     std::vector<int64> values = children->data();
-    std::stable_sort(values.begin(), values.end(),
-        [](int64 a, int64 b) { return menuPosition(a) > menuPosition(b); });
+    // the highest Position is reported first; a figure reports its children in the reverse
+    // of their stored order
+    if (stacksChildren(parent)) {
+        std::stable_sort(values.begin(), values.end(),
+            [](int64 a, int64 b) { return menuPosition(a) < menuPosition(b); });
+    } else {
+        std::stable_sort(values.begin(), values.end(),
+            [](int64 a, int64 b) { return menuPosition(a) > menuPosition(b); });
+    }
     children->data(values);
 }
 //=============================================================================

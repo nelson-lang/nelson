@@ -66,6 +66,7 @@
     <p>See <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.stem.properties">nelson.graphics.stem.properties</link> for supported stem object properties.</p>
     <p>Setting a property of the stem (color, line style, markers, BaseValue, data) draws its stems and markers again.</p>
     <p>Datetime, duration or categorical coordinates put the matching axis in datetime, duration or categorical mode; the data of the object along that axis then read back as datetime, duration or categorical values.</p>
+    <p>The <b>Children</b> property of a stem object is always empty: it can only be set to an empty value, such as <b>[]</b>, <b>{}</b> or <b>gobjects(0)</b>.</p>
   </description>
   <used_function />
   <bibliography />

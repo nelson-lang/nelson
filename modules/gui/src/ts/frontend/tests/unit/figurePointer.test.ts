@@ -10,9 +10,10 @@
 import { expect, it } from 'vitest';
 import { figurePointerCursor, ROTATE_CURSOR } from '../../src/panels/figurePointer';
 //=============================================================================
-function svgOf(cursor: string): string {
-  const match = /^url\("data:image\/svg\+xml,([^"]*)"\)/.exec(cursor);
-  return match ? decodeURIComponent(match[1]) : '';
+// the drawing at 1x, or at 2x for the second image of the set
+function svgOf(cursor: string, image = 0): string {
+  const urls = [...cursor.matchAll(/url\("data:image\/svg\+xml,([^"]*)"\)/g)];
+  return urls[image] ? decodeURIComponent(urls[image][1]) : '';
 }
 //=============================================================================
 it('gives the arrow no cursor of its own', () => {
@@ -32,7 +33,7 @@ it('maps the named pointers to the cursors of the browser', () => {
   expect(figurePointerCursor('crosshair')).toBe('crosshair');
   // a ring and an open cross are drawn, centred on the point
   expect(figurePointerCursor('circle')).toMatch(/\) 8 8, crosshair$/);
-  expect(svgOf(figurePointerCursor('circle')!)).toContain('<circle');
+  expect(svgOf(figurePointerCursor('circle')!)).toContain('a6 6 0 1 0');
   expect(figurePointerCursor('cross')).toMatch(/\) 8 8, crosshair$/);
   expect(ROTATE_CURSOR).toMatch(/\) 10 10, grab$/);
 });
@@ -62,5 +63,13 @@ it('draws a custom shape with its hot spot', () => {
   expect(figurePointerCursor({ name: 'custom', size: 16, data: '12', hotSpot: [1, 1] })).toBe(
     undefined
   );
+});
+//=============================================================================
+it('draws shapes twice as dense for high density screens', () => {
+  const cursor = figurePointerCursor('circle')!;
+  expect(cursor).toMatch(/^-webkit-image-set\(url\(.*\) 1x, url\(.*\) 2x\) 8 8, crosshair$/);
+  expect(svgOf(cursor, 0)).toContain('width="16" height="16" viewBox="0 0 16 16"');
+  expect(svgOf(cursor, 1)).toContain('width="32" height="32" viewBox="0 0 16 16"');
+  expect(svgOf(ROTATE_CURSOR, 1)).toContain('width="40" height="40" viewBox="0 0 20 20"');
 });
 //=============================================================================

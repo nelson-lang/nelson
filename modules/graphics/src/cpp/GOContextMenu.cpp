@@ -49,6 +49,7 @@ GOContextMenu::constructProperties()
     registerBaseProperties(this);
     registerProperty(new GOStringProperty, GO_TAG_PROPERTY_NAME_STR);
     registerProperty(new GOOnOffProperty, GO_CLIPPING_PROPERTY_NAME_STR);
+    registerProperty(new GOOnOffProperty, GO_VISIBLE_PROPERTY_NAME_STR, true, false);
     sortProperties();
 }
 //=============================================================================
@@ -58,6 +59,7 @@ GOContextMenu::setupDefaults()
     setStringDefault(GO_TYPE_PROPERTY_NAME_STR, getType());
     setStringDefault(GO_TAG_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_EMPTY_STR);
     setRestrictedStringDefault(GO_HANDLE_VISIBILITY_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR);
+    setRestrictedStringDefault(GO_VISIBLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR);
     setRestrictedStringDefault(GO_BUSY_ACTION_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_QUEUE_STR);
     setRestrictedStringDefault(GO_BEING_DELETED_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR);
     setRestrictedStringDefault(GO_INTERRUPTIBLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR);

@@ -53,8 +53,8 @@ transposeComplexTemplate(const Dimensions& dimsA, T* ptrA, T* ptrRes)
 bool
 transposeVectorWithoutCopy(const ArrayOf& A, bool conjugate, ArrayOf& res)
 {
-    const bool plainStorage
-        = A.dataClass() <= NLS_CHAR || A.isCell() || A.isStringArray() || A.isStruct();
+    const bool plainStorage = A.dataClass() <= NLS_CHAR || A.isCell() || A.isStringArray()
+        || A.isStruct() || A.isGraphicsObject();
     if (!plainStorage || A.isSparse() || A.isClassType() || (conjugate && A.isComplex())
         || !A.is2D() || (A.rows() != 1 && A.columns() != 1)) {
         return false;
@@ -71,7 +71,8 @@ Transpose(const ArrayOf& A, bool& needToOverload)
     needToOverload = false;
     NelsonType classA = A.dataClass();
     if ((classA > NLS_CHAR)
-        && !(A.isCell() || A.isStruct() || A.isStringArray() || A.isClassType() || A.isHandle())) {
+        && !(A.isCell() || A.isStruct() || A.isStringArray() || A.isClassType() || A.isHandle()
+            || A.isGraphicsObject())) {
         needToOverload = true;
         return {};
     }
@@ -203,6 +204,13 @@ Transpose(const ArrayOf& A, bool& needToOverload)
             }
         }
         return Res;
+    } break;
+    case NLS_GO_HANDLE: {
+        // the copy keeps the class name of the graphics objects
+        Res = A;
+        Res.ensureSingleOwner();
+        transposeRealTemplate<nelson_handle>(
+            dimsA, (nelson_handle*)A.dataPointer(), (nelson_handle*)Res.dataPointer());
     } break;
     case NLS_FUNCTION_HANDLE:
     case NLS_HANDLE:

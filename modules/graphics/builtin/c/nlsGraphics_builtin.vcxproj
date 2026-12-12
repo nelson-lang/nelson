@@ -95,7 +95,7 @@
       <Optimization>Disabled</Optimization>
       <PreprocessorDefinitions>QT_NO_DEPRECATED_WARNINGS;WIN32;_DEBUG;_WINDOWS;_USRDLL;NLSGRAPHICS_BUILTIN_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <SDLCheck>true</SDLCheck>
-      <AdditionalIncludeDirectories>$(SolutionDir)modules/graphics/builtin/include;$(SolutionDir)modules/graphics/builtin/cpp;$(SolutionDir)modules/nelson_manager/src/include;$(SolutionDir)modules/engine/src/include;$(SolutionDir)modules/graphics/src/include;$(SolutionDir)modules/interpreter/src/include;$(SolutionDir)modules/types/src/include;$(SolutionDir)modules/characters_encoding/src/include;$(SolutionDir)modules/display_format/src/include;$(SolutionDir)modules/stream_manager/src/include;$(SolutionDir)modules/commons/src/include;$(SolutionDir)modules/overload/src/include;$(SolutionDir)modules/i18n/src/include;$(SolutionDir)modules/error_manager/src/include;</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)modules/graphics/builtin/include;$(SolutionDir)modules/font_metrics/src/include;$(SolutionDir)modules/graphics/builtin/cpp;$(SolutionDir)modules/nelson_manager/src/include;$(SolutionDir)modules/engine/src/include;$(SolutionDir)modules/graphics/src/include;$(SolutionDir)modules/interpreter/src/include;$(SolutionDir)modules/types/src/include;$(SolutionDir)modules/characters_encoding/src/include;$(SolutionDir)modules/display_format/src/include;$(SolutionDir)modules/stream_manager/src/include;$(SolutionDir)modules/commons/src/include;$(SolutionDir)modules/overload/src/include;$(SolutionDir)modules/i18n/src/include;$(SolutionDir)modules/error_manager/src/include;</AdditionalIncludeDirectories>
       <OpenMPSupport>true</OpenMPSupport>
       <DisableSpecificWarnings>4190</DisableSpecificWarnings>
       <LanguageStandard>stdcpp17</LanguageStandard>
@@ -117,7 +117,7 @@
       <Optimization>Disabled</Optimization>
       <PreprocessorDefinitions>QT_NO_DEPRECATED_WARNINGS;WIN32;_DEBUG;_WINDOWS;_USRDLL;NLSGRAPHICS_BUILTIN_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <SDLCheck>true</SDLCheck>
-      <AdditionalIncludeDirectories>$(SolutionDir)modules/graphics/builtin/include;$(SolutionDir)modules/graphics/builtin/cpp;$(SolutionDir)modules/nelson_manager/src/include;$(SolutionDir)modules/engine/src/include;$(SolutionDir)modules/graphics/src/include;$(SolutionDir)modules/interpreter/src/include;$(SolutionDir)modules/types/src/include;$(SolutionDir)modules/characters_encoding/src/include;$(SolutionDir)modules/display_format/src/include;$(SolutionDir)modules/stream_manager/src/include;$(SolutionDir)modules/commons/src/include;$(SolutionDir)modules/overload/src/include;$(SolutionDir)modules/i18n/src/include;$(SolutionDir)modules/error_manager/src/include;</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)modules/graphics/builtin/include;$(SolutionDir)modules/font_metrics/src/include;$(SolutionDir)modules/graphics/builtin/cpp;$(SolutionDir)modules/nelson_manager/src/include;$(SolutionDir)modules/engine/src/include;$(SolutionDir)modules/graphics/src/include;$(SolutionDir)modules/interpreter/src/include;$(SolutionDir)modules/types/src/include;$(SolutionDir)modules/characters_encoding/src/include;$(SolutionDir)modules/display_format/src/include;$(SolutionDir)modules/stream_manager/src/include;$(SolutionDir)modules/commons/src/include;$(SolutionDir)modules/overload/src/include;$(SolutionDir)modules/i18n/src/include;$(SolutionDir)modules/error_manager/src/include;</AdditionalIncludeDirectories>
       <OpenMPSupport>true</OpenMPSupport>
       <DisableSpecificWarnings>4190</DisableSpecificWarnings>
       <LanguageStandard>stdcpp17</LanguageStandard>
@@ -142,7 +142,7 @@
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <PreprocessorDefinitions>QT_NO_DEPRECATED_WARNINGS;WIN32;NDEBUG;_WINDOWS;_USRDLL;NLSGRAPHICS_BUILTIN_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <SDLCheck>true</SDLCheck>
-      <AdditionalIncludeDirectories>$(SolutionDir)modules/graphics/builtin/include;$(SolutionDir)modules/graphics/builtin/cpp;$(SolutionDir)modules/nelson_manager/src/include;$(SolutionDir)modules/engine/src/include;$(SolutionDir)modules/graphics/src/include;$(SolutionDir)modules/interpreter/src/include;$(SolutionDir)modules/types/src/include;$(SolutionDir)modules/characters_encoding/src/include;$(SolutionDir)modules/display_format/src/include;$(SolutionDir)modules/stream_manager/src/include;$(SolutionDir)modules/commons/src/include;$(SolutionDir)modules/overload/src/include;$(SolutionDir)modules/i18n/src/include;$(SolutionDir)modules/error_manager/src/include;</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)modules/graphics/builtin/include;$(SolutionDir)modules/font_metrics/src/include;$(SolutionDir)modules/graphics/builtin/cpp;$(SolutionDir)modules/nelson_manager/src/include;$(SolutionDir)modules/engine/src/include;$(SolutionDir)modules/graphics/src/include;$(SolutionDir)modules/interpreter/src/include;$(SolutionDir)modules/types/src/include;$(SolutionDir)modules/characters_encoding/src/include;$(SolutionDir)modules/display_format/src/include;$(SolutionDir)modules/stream_manager/src/include;$(SolutionDir)modules/commons/src/include;$(SolutionDir)modules/overload/src/include;$(SolutionDir)modules/i18n/src/include;$(SolutionDir)modules/error_manager/src/include;</AdditionalIncludeDirectories>
       <OpenMPSupport>true</OpenMPSupport>
       <DisableSpecificWarnings>4190</DisableSpecificWarnings>
       <LanguageStandard>stdcpp17</LanguageStandard>
@@ -169,7 +169,7 @@
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <PreprocessorDefinitions>QT_NO_DEPRECATED_WARNINGS;WIN32;NDEBUG;_WINDOWS;_USRDLL;NLSGRAPHICS_BUILTIN_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <SDLCheck>true</SDLCheck>
-      <AdditionalIncludeDirectories>$(SolutionDir)modules/graphics/builtin/include;$(SolutionDir)modules/graphics/builtin/cpp;$(SolutionDir)modules/nelson_manager/src/include;$(SolutionDir)modules/engine/src/include;$(SolutionDir)modules/graphics/src/include;$(SolutionDir)modules/interpreter/src/include;$(SolutionDir)modules/types/src/include;$(SolutionDir)modules/characters_encoding/src/include;$(SolutionDir)modules/display_format/src/include;$(SolutionDir)modules/stream_manager/src/include;$(SolutionDir)modules/commons/src/include;$(SolutionDir)modules/overload/src/include;$(SolutionDir)modules/i18n/src/include;$(SolutionDir)modules/error_manager/src/include;</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)modules/graphics/builtin/include;$(SolutionDir)modules/font_metrics/src/include;$(SolutionDir)modules/graphics/builtin/cpp;$(SolutionDir)modules/nelson_manager/src/include;$(SolutionDir)modules/engine/src/include;$(SolutionDir)modules/graphics/src/include;$(SolutionDir)modules/interpreter/src/include;$(SolutionDir)modules/types/src/include;$(SolutionDir)modules/characters_encoding/src/include;$(SolutionDir)modules/display_format/src/include;$(SolutionDir)modules/stream_manager/src/include;$(SolutionDir)modules/commons/src/include;$(SolutionDir)modules/overload/src/include;$(SolutionDir)modules/i18n/src/include;$(SolutionDir)modules/error_manager/src/include;</AdditionalIncludeDirectories>
       <OpenMPSupport>true</OpenMPSupport>
       <DisableSpecificWarnings>4190</DisableSpecificWarnings>
       <LanguageStandard>stdcpp17</LanguageStandard>
@@ -186,53 +186,55 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="..\cpp\__animatedline__Builtin.cpp" />
+    <ClCompile Include="..\cpp\animatedlineBuiltin.cpp" />
     <ClCompile Include="..\cpp\AnimatedLinePointBuiltins.cpp" />
-    <ClCompile Include="..\cpp\__area__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__bar__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__axis_categorical__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__binscatter__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__boxchart__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__errorbar__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__fcontour__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__heatmapchart__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__histogram__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__histogram2__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__parallelplot__Builtin.cpp" />
+    <ClCompile Include="..\cpp\areaBuiltin.cpp" />
+    <ClCompile Include="..\cpp\barBuiltin.cpp" />
+    <ClCompile Include="..\cpp\axis_categoricalBuiltin.cpp" />
+    <ClCompile Include="..\cpp\binscatterBuiltin.cpp" />
+    <ClCompile Include="..\cpp\boxchartBuiltin.cpp" />
+    <ClCompile Include="..\cpp\errorbarBuiltin.cpp" />
+    <ClCompile Include="..\cpp\fcontourBuiltin.cpp" />
+    <ClCompile Include="..\cpp\heatmapchartBuiltin.cpp" />
+    <ClCompile Include="..\cpp\histogramBuiltin.cpp" />
+    <ClCompile Include="..\cpp\histogram2Builtin.cpp" />
+    <ClCompile Include="..\cpp\parallelplotBuiltin.cpp" />
     <ClCompile Include="..\cpp\PieChartBuiltins.cpp" />
-    <ClCompile Include="..\cpp\__quiver__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__scatterhistogram__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__stem__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__streamslice2d__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__subplottext__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__raincloudplot__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__violinplot__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__wordcloudchart__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__web_display_list__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__web_figure_scene__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__web_figure_frame__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__web_graphics_handle__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__web_uicontrol_action__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__web_figure_close__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__web_figure_pick__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__web_context_menu__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__text_arrow_box__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__axtoolbarbtn__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__web_figure_key_event__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__web_figure_pan__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__web_figure_size__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__web_flush_callbacks__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__web_figure_reference__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__web_figure_snapshot__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__web_raster_png__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__figure_mouse_event__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__uicomponent_event__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__uitable_style_configurations__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__figure_native_geometry__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__web_renderer_info__Builtin.cpp" />
+    <ClCompile Include="..\cpp\quiverBuiltin.cpp" />
+    <ClCompile Include="..\cpp\scatterhistogramBuiltin.cpp" />
+    <ClCompile Include="..\cpp\stemBuiltin.cpp" />
+    <ClCompile Include="..\cpp\streamslice2dBuiltin.cpp" />
+    <ClCompile Include="..\cpp\subplottextBuiltin.cpp" />
+    <ClCompile Include="..\cpp\raincloudplotBuiltin.cpp" />
+    <ClCompile Include="..\cpp\violinplotBuiltin.cpp" />
+    <ClCompile Include="..\cpp\wordcloudchartBuiltin.cpp" />
+    <ClCompile Include="..\cpp\web_display_listBuiltin.cpp" />
+    <ClCompile Include="..\cpp\web_figure_sceneBuiltin.cpp" />
+    <ClCompile Include="..\cpp\web_figure_frameBuiltin.cpp" />
+    <ClCompile Include="..\cpp\web_graphics_handleBuiltin.cpp" />
+    <ClCompile Include="..\cpp\inspector_modelBuiltin.cpp" />
+    <ClCompile Include="..\cpp\web_uicontrol_actionBuiltin.cpp" />
+    <ClCompile Include="..\cpp\web_figure_closeBuiltin.cpp" />
+    <ClCompile Include="..\cpp\web_figure_pickBuiltin.cpp" />
+    <ClCompile Include="..\cpp\web_context_menuBuiltin.cpp" />
+    <ClCompile Include="..\cpp\text_arrow_boxBuiltin.cpp" />
+    <ClCompile Include="..\cpp\axtoolbarbtnBuiltin.cpp" />
+    <ClCompile Include="..\cpp\newAxesToolbarBuiltin.cpp" />
+    <ClCompile Include="..\cpp\web_figure_key_eventBuiltin.cpp" />
+    <ClCompile Include="..\cpp\web_figure_panBuiltin.cpp" />
+    <ClCompile Include="..\cpp\web_figure_sizeBuiltin.cpp" />
+    <ClCompile Include="..\cpp\web_flush_callbacksBuiltin.cpp" />
+    <ClCompile Include="..\cpp\web_figure_referenceBuiltin.cpp" />
+    <ClCompile Include="..\cpp\web_figure_snapshotBuiltin.cpp" />
+    <ClCompile Include="..\cpp\web_raster_pngBuiltin.cpp" />
+    <ClCompile Include="..\cpp\figure_mouse_eventBuiltin.cpp" />
+    <ClCompile Include="..\cpp\uicomponent_eventBuiltin.cpp" />
+    <ClCompile Include="..\cpp\uitable_style_configurationsBuiltin.cpp" />
+    <ClCompile Include="..\cpp\figure_native_geometryBuiltin.cpp" />
+    <ClCompile Include="..\cpp\web_renderer_infoBuiltin.cpp" />
     <ClCompile Include="..\cpp\rendererinfoBuiltin.cpp" />
-    <ClCompile Include="..\cpp\__native_screen_info__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__uicontrol_key_event__Builtin.cpp" />
+    <ClCompile Include="..\cpp\native_screen_infoBuiltin.cpp" />
+    <ClCompile Include="..\cpp\uicontrol_key_eventBuiltin.cpp" />
     <ClCompile Include="..\cpp\allchildBuiltin.cpp" />
     <ClCompile Include="..\cpp\axesBuiltin.cpp" />
     <ClCompile Include="..\cpp\closeBuiltin.cpp" />
@@ -242,9 +244,9 @@
     <ClCompile Include="..\cpp\drawnowBuiltin.cpp" />
     <ClCompile Include="..\cpp\openfigBuiltin.cpp" />
     <ClCompile Include="..\cpp\savefigBuiltin.cpp" />
-    <ClCompile Include="..\cpp\__graphics_payload__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__graphics_from_payload__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__getframe__Builtin.cpp" />
+    <ClCompile Include="..\cpp\graphics_payloadBuiltin.cpp" />
+    <ClCompile Include="..\cpp\graphics_from_payloadBuiltin.cpp" />
+    <ClCompile Include="..\cpp\getframeBuiltin.cpp" />
     <ClCompile Include="..\cpp\GOConstructorHelpers.cpp" />
     <ClCompile Include="..\cpp\dllMain.cpp" />
     <ClCompile Include="..\cpp\figureBuiltin.cpp" />
@@ -274,9 +276,10 @@
     <ClCompile Include="..\cpp\grootBuiltin.cpp" />
     <ClCompile Include="..\cpp\is2DBuiltin.cpp" />
     <ClCompile Include="..\cpp\isgraphicsBuiltin.cpp" />
+    <ClCompile Include="..\cpp\listFontsBuiltin.cpp" />
     <ClCompile Include="..\cpp\getpixelpositionBuiltin.cpp" />
-    <ClCompile Include="..\cpp\__size_changed_deferred__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__chart_relayout__Builtin.cpp" />
+    <ClCompile Include="..\cpp\size_changed_deferredBuiltin.cpp" />
+    <ClCompile Include="..\cpp\chart_relayoutBuiltin.cpp" />
     <ClCompile Include="..\cpp\isValidGraphicsPropertyBuiltin.cpp" />
     <ClCompile Include="..\cpp\canonicalGraphicsPropertyBuiltin.cpp" />
     <ClCompile Include="..\cpp\legendBuiltin.cpp" />
@@ -290,44 +293,46 @@
     <ClCompile Include="..\cpp\waitforBuiltin.cpp" />
     <ClCompile Include="..\cpp\GraphicsWaitEvents.cpp" />
     <ClCompile Include="..\cpp\GraphicsLinks.cpp" />
-    <ClCompile Include="..\cpp\__graphics_link__Builtin.cpp" />
+    <ClCompile Include="..\cpp\graphics_linkBuiltin.cpp" />
     <ClCompile Include="..\cpp\waitforbuttonpressBuiltin.cpp" />
     <ClCompile Include="..\cpp\FigureRectangleTracking.cpp" />
     <ClCompile Include="..\cpp\rbboxBuiltin.cpp" />
     <ClCompile Include="..\cpp\dragrectBuiltin.cpp" />
-    <ClCompile Include="..\cpp\__annotation__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__compassplot__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__contour__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__contourc__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__hggroup__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__hgtransform__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__isosurface__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__image__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__line__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__stair__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__functionline__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__parameterizedfunctionline__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__parameterizedfunctionsurface__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__stackedplot__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__stackedplot_render__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__default_interactivity__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__series_cycle__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__scrollable_extent__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__patch__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__rectangle__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__constantline__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__datatip__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__data_to_figure_pixels__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__bubblechart__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__bubblecloud__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__scatter__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__surf__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__fsurf__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__fimplicit__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__fimplicit3__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__fimplicit3_mesh__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__light__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__text__Builtin.cpp" />
+    <ClCompile Include="..\cpp\annotationBuiltin.cpp" />
+    <ClCompile Include="..\cpp\compassplotBuiltin.cpp" />
+    <ClCompile Include="..\cpp\contourBuiltin.cpp" />
+    <ClCompile Include="..\cpp\contourcBuiltin.cpp" />
+    <ClCompile Include="..\cpp\hggroupBuiltin.cpp" />
+    <ClCompile Include="..\cpp\hgtransformBuiltin.cpp" />
+    <ClCompile Include="..\cpp\isosurfaceBuiltin.cpp" />
+    <ClCompile Include="..\cpp\imageBuiltin.cpp" />
+    <ClCompile Include="..\cpp\lineBuiltin.cpp" />
+    <ClCompile Include="..\cpp\stairBuiltin.cpp" />
+    <ClCompile Include="..\cpp\functionlineBuiltin.cpp" />
+    <ClCompile Include="..\cpp\parameterizedfunctionlineBuiltin.cpp" />
+    <ClCompile Include="..\cpp\parameterizedfunctionsurfaceBuiltin.cpp" />
+    <ClCompile Include="..\cpp\stackedplotBuiltin.cpp" />
+    <ClCompile Include="..\cpp\stackedplot_renderBuiltin.cpp" />
+    <ClCompile Include="..\cpp\default_interactivityBuiltin.cpp" />
+    <ClCompile Include="..\cpp\series_cycleBuiltin.cpp" />
+    <ClCompile Include="..\cpp\scrollable_extentBuiltin.cpp" />
+    <ClCompile Include="..\cpp\patchBuiltin.cpp" />
+    <ClCompile Include="..\cpp\rectangleBuiltin.cpp" />
+    <ClCompile Include="..\cpp\constantlineBuiltin.cpp" />
+    <ClCompile Include="..\cpp\constantRegionBuiltin.cpp" />
+    <ClCompile Include="..\cpp\polarRegionBuiltin.cpp" />
+    <ClCompile Include="..\cpp\datatipBuiltin.cpp" />
+    <ClCompile Include="..\cpp\data_to_figure_pixelsBuiltin.cpp" />
+    <ClCompile Include="..\cpp\bubblechartBuiltin.cpp" />
+    <ClCompile Include="..\cpp\bubblecloudBuiltin.cpp" />
+    <ClCompile Include="..\cpp\scatterBuiltin.cpp" />
+    <ClCompile Include="..\cpp\surfBuiltin.cpp" />
+    <ClCompile Include="..\cpp\fsurfBuiltin.cpp" />
+    <ClCompile Include="..\cpp\fimplicitBuiltin.cpp" />
+    <ClCompile Include="..\cpp\fimplicit3Builtin.cpp" />
+    <ClCompile Include="..\cpp\fimplicit3_meshBuiltin.cpp" />
+    <ClCompile Include="..\cpp\lightBuiltin.cpp" />
+    <ClCompile Include="..\cpp\textBuiltin.cpp" />
     <ClCompile Include="..\cpp\uibuttonBuiltin.cpp" />
     <ClCompile Include="..\cpp\uicheckboxBuiltin.cpp" />
     <ClCompile Include="..\cpp\collapseBuiltin.cpp" />
@@ -374,13 +379,16 @@
     <ClCompile Include="..\cpp\msgboxBuiltin.cpp" />
     <ClCompile Include="..\cpp\warndlgBuiltin.cpp" />
     <ClCompile Include="..\cpp\waitbarBuiltin.cpp" />
-    <ClCompile Include="..\cpp\__view__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__interaction_mode__Builtin.cpp" />
-    <ClCompile Include="..\cpp\__figure_pointer_state__Builtin.cpp" />
+    <ClCompile Include="..\cpp\viewBuiltin.cpp" />
+    <ClCompile Include="..\cpp\interaction_modeBuiltin.cpp" />
+    <ClCompile Include="..\cpp\figure_pointer_stateBuiltin.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\characters_encoding\src\c\nlsCharacters_encoding.vcxproj">
       <Project>{a75dc538-eefa-4873-888b-a034a7ee72c5}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\..\font_metrics\src\c\nlsFontMetrics.vcxproj">
+      <Project>{c63a45e1-9e38-4b67-bd2e-7a4e8f1d2c90}</Project>
     </ProjectReference>
     <ProjectReference Include="..\..\..\commons\src\c\nlsCommons.vcxproj">
       <Project>{867f2f84-cc27-4bd8-b44b-5ef4f69c6e15}</Project>
@@ -412,28 +420,28 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\cpp\GOConstructorHelpers.hpp" />
-    <ClInclude Include="..\include\__animatedline__Builtin.hpp" />
+    <ClInclude Include="..\include\animatedlineBuiltin.hpp" />
     <ClInclude Include="..\include\addpointsBuiltin.hpp" />
     <ClInclude Include="..\include\allchildBuiltin.hpp" />
-    <ClInclude Include="..\include\__area__Builtin.hpp" />
+    <ClInclude Include="..\include\areaBuiltin.hpp" />
     <ClInclude Include="..\include\axesBuiltin.hpp" />
-    <ClInclude Include="..\include\__bar__Builtin.hpp" />
-    <ClInclude Include="..\include\__axis_categorical__Builtin.hpp" />
-    <ClInclude Include="..\include\__binscatter__Builtin.hpp" />
-    <ClInclude Include="..\include\__boxchart__Builtin.hpp" />
+    <ClInclude Include="..\include\barBuiltin.hpp" />
+    <ClInclude Include="..\include\axis_categoricalBuiltin.hpp" />
+    <ClInclude Include="..\include\binscatterBuiltin.hpp" />
+    <ClInclude Include="..\include\boxchartBuiltin.hpp" />
     <ClInclude Include="..\include\closeBuiltin.hpp" />
     <ClInclude Include="..\include\bubblelegendBuiltin.hpp" />
     <ClInclude Include="..\include\colorbarBuiltin.hpp" />
     <ClInclude Include="..\include\copyobjBuiltin.hpp" />
     <ClInclude Include="..\include\clearpointsBuiltin.hpp" />
-    <ClInclude Include="..\include\__donutchart__Builtin.hpp" />
+    <ClInclude Include="..\include\donutchartBuiltin.hpp" />
     <ClInclude Include="..\include\drawnowBuiltin.hpp" />
-    <ClInclude Include="..\include\__errorbar__Builtin.hpp" />
-    <ClInclude Include="..\include\__fcontour__Builtin.hpp" />
+    <ClInclude Include="..\include\errorbarBuiltin.hpp" />
+    <ClInclude Include="..\include\fcontourBuiltin.hpp" />
     <ClInclude Include="..\include\openfigBuiltin.hpp" />
     <ClInclude Include="..\include\savefigBuiltin.hpp" />
-    <ClInclude Include="..\include\__graphics_payload__Builtin.hpp" />
-    <ClInclude Include="..\include\__graphics_from_payload__Builtin.hpp" />
+    <ClInclude Include="..\include\graphics_payloadBuiltin.hpp" />
+    <ClInclude Include="..\include\graphics_from_payloadBuiltin.hpp" />
     <ClInclude Include="..\include\figureBuiltin.hpp" />
     <ClInclude Include="..\include\findallBuiltin.hpp" />
     <ClInclude Include="..\include\findfigsBuiltin.hpp" />
@@ -446,10 +454,10 @@
     <ClInclude Include="..\include\hittestBuiltin.hpp" />
     <ClInclude Include="..\include\getpointsBuiltin.hpp" />
     <ClInclude Include="..\include\gobjectsBuiltin.hpp" />
-    <ClInclude Include="..\include\__getframe__Builtin.hpp" />
-    <ClInclude Include="..\include\__heatmapchart__Builtin.hpp" />
-    <ClInclude Include="..\include\__histogram__Builtin.hpp" />
-    <ClInclude Include="..\include\__histogram2__Builtin.hpp" />
+    <ClInclude Include="..\include\getframeBuiltin.hpp" />
+    <ClInclude Include="..\include\heatmapchartBuiltin.hpp" />
+    <ClInclude Include="..\include\histogramBuiltin.hpp" />
+    <ClInclude Include="..\include\histogram2Builtin.hpp" />
     <ClInclude Include="..\include\graphics_object_deleteBuiltin.hpp" />
     <ClInclude Include="..\include\graphics_object_displayBuiltin.hpp" />
     <ClInclude Include="..\include\graphics_object_eqBuiltin.hpp" />
@@ -464,9 +472,10 @@
     <ClInclude Include="..\include\grootBuiltin.hpp" />
     <ClInclude Include="..\include\is2DBuiltin.hpp" />
     <ClInclude Include="..\include\isgraphicsBuiltin.hpp" />
+    <ClInclude Include="..\include\listFontsBuiltin.hpp" />
     <ClInclude Include="..\include\getpixelpositionBuiltin.hpp" />
-    <ClInclude Include="..\include\__size_changed_deferred__Builtin.hpp" />
-    <ClInclude Include="..\include\__chart_relayout__Builtin.hpp" />
+    <ClInclude Include="..\include\size_changed_deferredBuiltin.hpp" />
+    <ClInclude Include="..\include\chart_relayoutBuiltin.hpp" />
     <ClInclude Include="..\include\isValidGraphicsPropertyBuiltin.hpp" />
     <ClInclude Include="..\include\canonicalGraphicsPropertyBuiltin.hpp" />
     <ClInclude Include="..\include\legendBuiltin.hpp" />
@@ -480,31 +489,31 @@
     <ClInclude Include="..\include\waitforBuiltin.hpp" />
     <ClInclude Include="..\include\GraphicsWaitEvents.hpp" />
     <ClInclude Include="..\include\GraphicsLinks.hpp" />
-    <ClInclude Include="..\include\__graphics_link__Builtin.hpp" />
+    <ClInclude Include="..\include\graphics_linkBuiltin.hpp" />
     <ClInclude Include="..\include\waitforbuttonpressBuiltin.hpp" />
     <ClInclude Include="..\include\FigureRectangleTracking.hpp" />
     <ClInclude Include="..\include\rbboxBuiltin.hpp" />
     <ClInclude Include="..\include\dragrectBuiltin.hpp" />
-    <ClInclude Include="..\include\__annotation__Builtin.hpp" />
-    <ClInclude Include="..\include\__compassplot__Builtin.hpp" />
-    <ClInclude Include="..\include\__contour__Builtin.hpp" />
-    <ClInclude Include="..\include\__contourc__Builtin.hpp" />
-    <ClInclude Include="..\include\__hggroup__Builtin.hpp" />
-    <ClInclude Include="..\include\__hgtransform__Builtin.hpp" />
-    <ClInclude Include="..\include\__isosurface__Builtin.hpp" />
-    <ClInclude Include="..\include\__image__Builtin.hpp" />
-    <ClInclude Include="..\include\__line__Builtin.hpp" />
-    <ClInclude Include="..\include\__stair__Builtin.hpp" />
-    <ClInclude Include="..\include\__functionline__Builtin.hpp" />
-    <ClInclude Include="..\include\__parameterizedfunctionline__Builtin.hpp" />
-    <ClInclude Include="..\include\__parameterizedfunctionsurface__Builtin.hpp" />
-    <ClInclude Include="..\include\__parallelplot__Builtin.hpp" />
-    <ClInclude Include="..\include\__piechart__Builtin.hpp" />
-    <ClInclude Include="..\include\__quiver__Builtin.hpp" />
-    <ClInclude Include="..\include\__scatterhistogram__Builtin.hpp" />
-    <ClInclude Include="..\include\__stem__Builtin.hpp" />
-    <ClInclude Include="..\include\__streamslice2d__Builtin.hpp" />
-    <ClInclude Include="..\include\__subplottext__Builtin.hpp" />
+    <ClInclude Include="..\include\annotationBuiltin.hpp" />
+    <ClInclude Include="..\include\compassplotBuiltin.hpp" />
+    <ClInclude Include="..\include\contourBuiltin.hpp" />
+    <ClInclude Include="..\include\contourcBuiltin.hpp" />
+    <ClInclude Include="..\include\hggroupBuiltin.hpp" />
+    <ClInclude Include="..\include\hgtransformBuiltin.hpp" />
+    <ClInclude Include="..\include\isosurfaceBuiltin.hpp" />
+    <ClInclude Include="..\include\imageBuiltin.hpp" />
+    <ClInclude Include="..\include\lineBuiltin.hpp" />
+    <ClInclude Include="..\include\stairBuiltin.hpp" />
+    <ClInclude Include="..\include\functionlineBuiltin.hpp" />
+    <ClInclude Include="..\include\parameterizedfunctionlineBuiltin.hpp" />
+    <ClInclude Include="..\include\parameterizedfunctionsurfaceBuiltin.hpp" />
+    <ClInclude Include="..\include\parallelplotBuiltin.hpp" />
+    <ClInclude Include="..\include\piechartBuiltin.hpp" />
+    <ClInclude Include="..\include\quiverBuiltin.hpp" />
+    <ClInclude Include="..\include\scatterhistogramBuiltin.hpp" />
+    <ClInclude Include="..\include\stemBuiltin.hpp" />
+    <ClInclude Include="..\include\streamslice2dBuiltin.hpp" />
+    <ClInclude Include="..\include\subplottextBuiltin.hpp" />
     <ClInclude Include="..\include\uicontextmenuBuiltin.hpp" />
     <ClInclude Include="..\include\uimenuBuiltin.hpp" />
     <ClInclude Include="..\include\GORulerTypedValues.hpp" />
@@ -514,27 +523,29 @@
     <ClInclude Include="..\include\uitoolbarBuiltin.hpp" />
     <ClInclude Include="..\include\uipushtoolBuiltin.hpp" />
     <ClInclude Include="..\include\uitoggletoolBuiltin.hpp" />
-    <ClInclude Include="..\include\__stackedplot__Builtin.hpp" />
-    <ClInclude Include="..\include\__stackedplot_render__Builtin.hpp" />
+    <ClInclude Include="..\include\stackedplotBuiltin.hpp" />
+    <ClInclude Include="..\include\stackedplot_renderBuiltin.hpp" />
     <ClInclude Include="..\include\nlsGraphics_builtin_exports.h" />
-    <ClInclude Include="..\include\__default_interactivity__Builtin.hpp" />
-    <ClInclude Include="..\include\__series_cycle__Builtin.hpp" />
-    <ClInclude Include="..\include\__scrollable_extent__Builtin.hpp" />
-    <ClInclude Include="..\include\__patch__Builtin.hpp" />
-    <ClInclude Include="..\include\__rectangle__Builtin.hpp" />
-    <ClInclude Include="..\include\__constantline__Builtin.hpp" />
-    <ClInclude Include="..\include\__datatip__Builtin.hpp" />
-    <ClInclude Include="..\include\__data_to_figure_pixels__Builtin.hpp" />
-    <ClInclude Include="..\include\__bubblechart__Builtin.hpp" />
-    <ClInclude Include="..\include\__bubblecloud__Builtin.hpp" />
-    <ClInclude Include="..\include\__scatter__Builtin.hpp" />
-    <ClInclude Include="..\include\__surf__Builtin.hpp" />
-    <ClInclude Include="..\include\__fsurf__Builtin.hpp" />
-    <ClInclude Include="..\include\__fimplicit__Builtin.hpp" />
-    <ClInclude Include="..\include\__fimplicit3__Builtin.hpp" />
-    <ClInclude Include="..\include\__fimplicit3_mesh__Builtin.hpp" />
-    <ClInclude Include="..\include\__light__Builtin.hpp" />
-    <ClInclude Include="..\include\__text__Builtin.hpp" />
+    <ClInclude Include="..\include\default_interactivityBuiltin.hpp" />
+    <ClInclude Include="..\include\series_cycleBuiltin.hpp" />
+    <ClInclude Include="..\include\scrollable_extentBuiltin.hpp" />
+    <ClInclude Include="..\include\patchBuiltin.hpp" />
+    <ClInclude Include="..\include\rectangleBuiltin.hpp" />
+    <ClInclude Include="..\include\constantlineBuiltin.hpp" />
+    <ClInclude Include="..\include\constantRegionBuiltin.hpp" />
+    <ClInclude Include="..\include\polarRegionBuiltin.hpp" />
+    <ClInclude Include="..\include\datatipBuiltin.hpp" />
+    <ClInclude Include="..\include\data_to_figure_pixelsBuiltin.hpp" />
+    <ClInclude Include="..\include\bubblechartBuiltin.hpp" />
+    <ClInclude Include="..\include\bubblecloudBuiltin.hpp" />
+    <ClInclude Include="..\include\scatterBuiltin.hpp" />
+    <ClInclude Include="..\include\surfBuiltin.hpp" />
+    <ClInclude Include="..\include\fsurfBuiltin.hpp" />
+    <ClInclude Include="..\include\fimplicitBuiltin.hpp" />
+    <ClInclude Include="..\include\fimplicit3Builtin.hpp" />
+    <ClInclude Include="..\include\fimplicit3_meshBuiltin.hpp" />
+    <ClInclude Include="..\include\lightBuiltin.hpp" />
+    <ClInclude Include="..\include\textBuiltin.hpp" />
     <ClInclude Include="..\include\uibuttonBuiltin.hpp" />
     <ClInclude Include="..\include\uicheckboxBuiltin.hpp" />
     <ClInclude Include="..\include\collapseBuiltin.hpp" />
@@ -572,28 +583,30 @@
     <ClInclude Include="..\include\msgboxBuiltin.hpp" />
     <ClInclude Include="..\include\warndlgBuiltin.hpp" />
     <ClInclude Include="..\include\waitbarBuiltin.hpp" />
-    <ClInclude Include="..\include\__view__Builtin.hpp" />
-    <ClInclude Include="..\include\__raincloudplot__Builtin.hpp" />
-    <ClInclude Include="..\include\__violinplot__Builtin.hpp" />
-    <ClInclude Include="..\include\__wordcloudchart__Builtin.hpp" />
-    <ClInclude Include="..\include\__web_display_list__Builtin.hpp" />
-    <ClInclude Include="..\include\__web_figure_frame__Builtin.hpp" />
-    <ClInclude Include="..\include\__web_graphics_handle__Builtin.hpp" />
-    <ClInclude Include="..\include\__web_uicontrol_action__Builtin.hpp" />
-    <ClInclude Include="..\include\__web_figure_pick__Builtin.hpp" />
-    <ClInclude Include="..\include\__web_context_menu__Builtin.hpp" />
-    <ClInclude Include="..\include\__text_arrow_box__Builtin.hpp" />
-    <ClInclude Include="..\include\__axtoolbarbtn__Builtin.hpp" />
-    <ClInclude Include="..\include\__figure_mouse_event__Builtin.hpp" />
-    <ClInclude Include="..\include\__uicomponent_event__Builtin.hpp" />
-    <ClInclude Include="..\include\__uitable_style_configurations__Builtin.hpp" />
-    <ClInclude Include="..\include\__figure_native_geometry__Builtin.hpp" />
-    <ClInclude Include="..\include\__web_renderer_info__Builtin.hpp" />
+    <ClInclude Include="..\include\viewBuiltin.hpp" />
+    <ClInclude Include="..\include\raincloudplotBuiltin.hpp" />
+    <ClInclude Include="..\include\violinplotBuiltin.hpp" />
+    <ClInclude Include="..\include\wordcloudchartBuiltin.hpp" />
+    <ClInclude Include="..\include\web_display_listBuiltin.hpp" />
+    <ClInclude Include="..\include\web_figure_frameBuiltin.hpp" />
+    <ClInclude Include="..\include\web_graphics_handleBuiltin.hpp" />
+    <ClInclude Include="..\include\inspector_modelBuiltin.hpp" />
+    <ClInclude Include="..\include\web_uicontrol_actionBuiltin.hpp" />
+    <ClInclude Include="..\include\web_figure_pickBuiltin.hpp" />
+    <ClInclude Include="..\include\web_context_menuBuiltin.hpp" />
+    <ClInclude Include="..\include\text_arrow_boxBuiltin.hpp" />
+    <ClInclude Include="..\include\axtoolbarbtnBuiltin.hpp" />
+    <ClInclude Include="..\include\newAxesToolbarBuiltin.hpp" />
+    <ClInclude Include="..\include\figure_mouse_eventBuiltin.hpp" />
+    <ClInclude Include="..\include\uicomponent_eventBuiltin.hpp" />
+    <ClInclude Include="..\include\uitable_style_configurationsBuiltin.hpp" />
+    <ClInclude Include="..\include\figure_native_geometryBuiltin.hpp" />
+    <ClInclude Include="..\include\web_renderer_infoBuiltin.hpp" />
     <ClInclude Include="..\include\rendererinfoBuiltin.hpp" />
-    <ClInclude Include="..\include\__native_screen_info__Builtin.hpp" />
-    <ClInclude Include="..\include\__uicontrol_key_event__Builtin.hpp" />
-    <ClInclude Include="..\include\__interaction_mode__Builtin.hpp" />
-    <ClInclude Include="..\include\__figure_pointer_state__Builtin.hpp" />
+    <ClInclude Include="..\include\native_screen_infoBuiltin.hpp" />
+    <ClInclude Include="..\include\uicontrol_key_eventBuiltin.hpp" />
+    <ClInclude Include="..\include\interaction_modeBuiltin.hpp" />
+    <ClInclude Include="..\include\figure_pointer_stateBuiltin.hpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\etc\finish.m" />

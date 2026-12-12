@@ -115,6 +115,8 @@ public:
     notifyLimitsChanged(const std::vector<double>& oldLimits, const std::vector<double>& newLimits);
     //=============================================================================
 private:
+    void
+    showKindProperties();
     int64 m_axisHandle { -1 };
     int m_side { 1 };
     int m_axisKind { RULER_AXIS_Y };

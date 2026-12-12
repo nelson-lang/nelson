@@ -23,7 +23,7 @@ classdef LinkDataObject < handle
     %=========================================================================
     function value = get.Enable(obj)
       value = 'off';
-      if linkDataEnabled(obj.Figure)
+      if nelson.graphics.internal.linkDataEnabled(obj.Figure)
         value = 'on';
       end
     end

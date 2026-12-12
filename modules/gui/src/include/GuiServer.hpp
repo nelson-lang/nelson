@@ -179,7 +179,7 @@ public:
     // Cache the figure's on-screen drawing area as the frontend just measured it
     // ([left bottom width height], logical pixels, bottom-up from the primary
     // screen). The engine figure host is headless in web mode, so this is how
-    // __figure_native_geometry__ reads the real native window.
+    // nelson.graphics.internal.figureNativeGeometry reads the real native window.
     void
     setFigureNativeGeometry(long long handle, double x, double y, double width, double height);
     // Report the last cached drawing-area geometry for a figure. Returns false
@@ -352,6 +352,9 @@ private:
     // Tear down a window already taken off screen by discardFigureWindow.
     void
     destroyRetiredWindow(size_t win);
+    // Tear down the kept window of the last closed figure once its grace ends.
+    void
+    releaseWarmWindowIfDue();
     // Safety net: show the figure windows still hidden after a timeout.
     void
     revealFigureWindowsDue();
@@ -457,7 +460,8 @@ private:
     std::map<long long, std::string> m_figureTitles;
     // Last drawing-area geometry each figure's frontend measured on screen
     // ([left bottom width height], logical pixels, bottom-up from the primary
-    // screen), read back by __figure_native_geometry__ (guarded by m_figureWindowsMutex).
+    // screen), read back by nelson.graphics.internal.figureNativeGeometry (guarded by
+    // m_figureWindowsMutex).
     std::map<long long, std::array<double, 4>> m_figureNativeGeometry;
     // Figure Position (x, y bottom-up logical) recorded at window open, consumed
     // by nudgeFigureWindowToRequested once the frontend reports where it landed
@@ -483,6 +487,11 @@ private:
     std::atomic<bool> m_mainWindowHidden { false };
     std::chrono::steady_clock::time_point m_mainWindowHiddenAt;
     std::deque<size_t> m_windowTeardowns;
+    // Retired window of the last closed figure, kept hidden for a while so the
+    // next figure finds the WebView browser processes running (guarded by
+    // m_figureWindowsMutex, still in m_retiredWindows).
+    size_t m_warmWindow = 0;
+    std::chrono::steady_clock::time_point m_warmWindowSince;
     std::mutex m_mainTaskMutex;
     std::deque<std::function<void()>> m_mainTasks;
     // Window creations and destructions (guarded by m_mainTaskMutex).

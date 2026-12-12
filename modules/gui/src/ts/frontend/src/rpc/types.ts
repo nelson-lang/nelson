@@ -536,6 +536,8 @@ export interface UIControl {
     // uigauge / uiknob / uislider scale, aligned on the Qt widgets.
     shape?: 'circular' | 'linear' | 'semicircular' | 'ninetydegree' | string;
     vertical?: boolean;
+    // uiswitch face: 'slider', 'toggle' or 'rocker'
+    kind?: string;
     discrete?: boolean;
     major?: number[];
     minor?: number[];
@@ -567,6 +569,9 @@ export interface UIControl {
     // Placeholder of uieditfield, uispinner, uidropdown, uidatepicker and uitextarea:
     // the hint shown while the field is empty
     placeholder?: string;
+    // uispinner and numeric uieditfield: the full Value, put in the box while it is edited
+    // (text holds Value as ValueDisplayFormat prints it)
+    editText?: string;
   };
 }
 //=============================================================================
@@ -585,6 +590,8 @@ export interface UIMathLayout {
     bold: boolean;
     italic: boolean;
     centered: boolean;
+    // its own color (TeX \color, the font and span tags of an 'html' text), else the text color
+    color?: string;
   }[];
   rules: number[][];
 }
@@ -817,6 +824,8 @@ export interface FigureDisplayListResult {
   hasScrollWheelCallback?: boolean;
   // MenuBar 'figure' with menus of the user: the default menus of the window come first
   defaultMenus?: boolean;
+  // the uimenu objects of the default menus, as the engine holds them
+  defaultMenuTree?: MenuNode[];
   // Pointer of the figure when it is not the arrow: its name, or a custom shape
   pointer?: import('../panels/figurePointer').FigurePointer;
   // a function waits for the mouse of the figure (ginput, rbbox, waitforbuttonpress)
@@ -846,6 +855,8 @@ export interface FigureInteractionMode {
   // The mode object has a ButtonDownFilter, ActionPreCallback or ActionPostCallback:
   // the page reports the start and the end of each gesture ('modestart', 'modeend').
   hooks?: boolean;
+  // RotateStyle of the rotation mode, absent for 'orbit'.
+  rotateStyle?: 'box';
 }
 //=============================================================================
 // What a scrollable container shows: its ScrollableViewportLocation (lower-left
@@ -880,6 +891,8 @@ export interface AxesToolbarEntry {
   tooltip: string;
   value?: boolean;
   builtin?: string;
+  // the toolbar has a SelectionChangedFcn: a click on a builtin button still reaches it
+  selection?: boolean;
   iconName?: string;
   iconUrl?: string;
   icon?: { width: number; height: number; rgba: string };
@@ -891,6 +904,11 @@ export interface RotatableAxes {
   view: [number, number];
   // The axes is not seen top-down or carries 3D data.
   is3d?: boolean;
+  // The axes linkaxes or linkprop ties to this one, with the limits they share
+  // ('x', 'y', 'z' letters): a pan or zoom of this axes moves them in the page too.
+  linked?: { handle: number; dimensions: string }[];
+  // PlotBoxAspectRatio of a 3-D axes: the outline turned by RotateStyle 'box'.
+  boxAspect?: [number, number, number];
   // The axes toolbar: false when ax.Toolbar is empty or hidden, 'default' (or absent)
   // for the toolbar an axes starts with, otherwise its buttons from left to right.
   toolbar?: false | 'default' | AxesToolbarEntry[];
@@ -901,6 +919,7 @@ export interface RotatableAxes {
   zoom?: boolean;
   rotate?: boolean;
   datatips?: boolean;
+  brush?: boolean;
   // Set to false when the zoom, pan or rotation mode of the figure is not allowed in
   // this axes (setAllowAxesZoom and the like); the motion of the mode narrows
   // navigation.dimensions.
@@ -967,6 +986,8 @@ export interface MenuNode {
   checked?: boolean;
   disabled?: boolean;
   hasCallback?: boolean;
+  // the Tag of an item of the default figure menus
+  tag?: string;
   // the key that, with Ctrl (Cmd on macOS), runs the item
   accelerator?: string;
   children?: MenuNode[];

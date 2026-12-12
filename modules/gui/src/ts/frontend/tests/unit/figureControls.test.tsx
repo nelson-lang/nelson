@@ -91,8 +91,13 @@ describe('FigureControls modern dials', () => {
     const { host } = renderControls([
       control({ style: 'switch', w: 46, h: 22, items: ['Hidden', 'Visible'] }),
     ]);
-    expect(host.querySelector('button')?.style.width).toBe('46px');
-    expect(host.querySelector('span')?.style.right).toBe('calc(100% + 4px)');
+    const face = host.querySelector('svg[role="button"]') as SVGElement | null;
+    expect(face?.getAttribute('viewBox')).toBe('0 0 46 22');
+    expect(face?.style.overflow).toBe('visible');
+    const labels = Array.from(host.querySelectorAll('svg text'));
+    expect(labels.map((label) => label.textContent)).toEqual(['Hidden', 'Visible']);
+    expect(labels[0].getAttribute('x')).toBe('-7');
+    expect(labels[1].getAttribute('x')).toBe('52');
   });
 
   it('renders vertical rocker switches with the shared SVG geometry', () => {
@@ -141,7 +146,7 @@ describe('FigureControls modern dials', () => {
     const { host } = renderControls([control({ style: 'knob', w: 70, h: 70 })]);
     const svg = host.querySelector('svg')!;
     expect(svg.style.overflow).toBe('visible');
-    expect(svg.querySelector('circle')?.getAttribute('r')).toBe('29');
+    expect(svg.querySelector('circle')?.getAttribute('r')).toBe('34');
   });
 });
 //=============================================================================
@@ -920,6 +925,69 @@ describe('focus and editing as the engine allows', () => {
     expect(fields[0].readOnly).toBe(true);
     expect(fields[1].readOnly).toBe(true);
     expect(fields[2].readOnly).toBe(false);
+  });
+});
+//=============================================================================
+describe('FigureControls numeric fields', () => {
+  function typeIn(field: HTMLInputElement, value: string) {
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+    act(() => {
+      setter.call(field, value);
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  }
+  const spinner = () =>
+    control({ style: 'spinner', text: '3.14', data: { editText: '3.141592653589793' } });
+  it('shows the ValueDisplayFormat text out of focus and the full value in focus', () => {
+    const { host } = renderControls([spinner()]);
+    const field = host.querySelector('input[type="number"]') as HTMLInputElement;
+    expect(host.querySelector('span[aria-hidden]')?.textContent).toBe('3.14');
+    act(() => field.focus());
+    expect(field.value).toBe('3.141592653589793');
+    expect(host.querySelector('span[aria-hidden]')).toBeNull();
+  });
+  it('sends nothing when the entry is left unchanged', () => {
+    const { host, onAction } = renderControls([spinner()]);
+    const field = host.querySelector('input[type="number"]') as HTMLInputElement;
+    act(() => field.focus());
+    act(() => field.blur());
+    expect(onAction).not.toHaveBeenCalled();
+    expect(host.querySelector('span[aria-hidden]')?.textContent).toBe('3.14');
+  });
+  it('gives a spinner a number box and a numeric edit field a text box without steppers', () => {
+    const { host } = renderControls([
+      spinner(),
+      control({
+        handle: 9,
+        style: 'numeric',
+        text: '1234.6',
+        min: 0,
+        max: 10000,
+        data: { editText: '1234.5678' },
+      }),
+    ]);
+    const spin = host.querySelector('input[data-control-handle="1"]') as HTMLInputElement;
+    const numeric = host.querySelector('input[data-control-handle="9"]') as HTMLInputElement;
+    expect(spin.type).toBe('number');
+    expect(numeric.type).toBe('text');
+    expect(numeric.inputMode).toBe('decimal');
+    expect(numeric.hasAttribute('min')).toBe(false);
+    expect(numeric.hasAttribute('max')).toBe(false);
+    expect(host.querySelectorAll('span[aria-hidden]')[1]?.textContent).toBe('1234.6');
+    act(() => numeric.focus());
+    expect(numeric.value).toBe('1234.5678');
+  });
+  it('sends a new entry once, on Enter, and not again when the focus leaves', () => {
+    const { host, onAction } = renderControls([spinner()]);
+    const field = host.querySelector('input[type="number"]') as HTMLInputElement;
+    act(() => field.focus());
+    typeIn(field, '2.5');
+    act(() => {
+      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
+    act(() => field.blur());
+    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(onAction.mock.calls[0][2]).toBe('2.5');
   });
 });
 //=============================================================================

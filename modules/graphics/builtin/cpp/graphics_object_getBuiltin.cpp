@@ -14,6 +14,7 @@
 #include "i18n.hpp"
 #include "GraphicsObject.hpp"
 #include "GOAxis.hpp"
+#include "GOFigure.hpp"
 #include "GOImplicitFunctionLine.hpp"
 #include "GOText.hpp"
 #include "GODataTip.hpp"
@@ -24,6 +25,7 @@
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
 #include "GORoot.hpp"
+#include "GORuler.hpp"
 #include "GOHeldDefaultProperties.hpp"
 #include "GOStringOnOffProperty.hpp"
 #include "GORulerTypedValues.hpp"
@@ -39,6 +41,12 @@
 #include <vector>
 //=============================================================================
 using namespace Nelson;
+//=============================================================================
+static void
+settleAxesStateFor(GraphicsObject* fp);
+//=============================================================================
+static bool
+isAxesTextHandleProperty(const std::wstring& name);
 //=============================================================================
 // A pure on/off property reports a nelson.lang.OnOffSwitchState enumeration instead of a
 // plain 'on'/'off' char. The instance comes from evaluating the class member accessor,
@@ -399,15 +407,33 @@ propertyValueForUser(
     return onOffPropertyValue(eval, property, value);
 }
 //=============================================================================
-// Properties stored as plain values: reading them never needs the deferred axes state.
+// Properties stored as plain values or handles: reading them never needs the deferred
+// axes state (a read on the text or the ruler itself settles it).
 static bool
 isAxesStateIndependentProperty(const std::wstring& name)
 {
+    if (isAxesTextHandleProperty(name)) {
+        return true;
+    }
     return name == GO_COLOR_ORDER_PROPERTY_NAME_STR
         || name == GO_COLOR_ORDER_INDEX_PROPERTY_NAME_STR
         || name == GO_LINE_STYLE_ORDER_PROPERTY_NAME_STR
         || name == GO_LINE_STYLE_ORDER_INDEX_PROPERTY_NAME_STR
-        || name == GO_USER_DATA_PROPERTY_NAME_STR || name == GO_TAG_PROPERTY_NAME_STR;
+        || name == GO_USER_DATA_PROPERTY_NAME_STR || name == GO_TAG_PROPERTY_NAME_STR
+        || name == GO_NEXT_PLOT_PROPERTY_NAME_STR || name == GO_NEXT_SERIES_INDEX_PROPERTY_NAME_STR
+        || name == GO_TYPE_PROPERTY_NAME_STR || name == GO_PARENT_PROPERTY_NAME_STR
+        || name == GO_HANDLE_VISIBILITY_PROPERTY_NAME_STR || name == GO_VISIBLE_PROPERTY_NAME_STR
+        || name == GO_BUSY_ACTION_PROPERTY_NAME_STR || name == GO_INTERRUPTIBLE_PROPERTY_NAME_STR
+        || name == GO_HIT_TEST_PROPERTY_NAME_STR || name == GO_PICKABLE_PARTS_PROPERTY_NAME_STR
+        || name == GO_SELECTED_PROPERTY_NAME_STR || name == GO_SELECTION_HIGHLIGHT_PROPERTY_NAME_STR
+        || name == GO_CLIPPING_PROPERTY_NAME_STR || name == GO_BUTTON_DOWN_FCN_PROPERTY_NAME_STR
+        || name == GO_CREATE_FCN_PROPERTY_NAME_STR || name == GO_DELETE_FCN_PROPERTY_NAME_STR
+        || name == GO_BOX_PROPERTY_NAME_STR || name == GO_LAYER_PROPERTY_NAME_STR
+        || name == GO_X_AXIS_SCALE_KIND_PROPERTY_NAME_STR
+        || name == GO_Y_AXIS_SCALE_KIND_PROPERTY_NAME_STR
+        || name == GO_Z_AXIS_SCALE_KIND_PROPERTY_NAME_STR || name == GO_X_AXIS_PROPERTY_NAME_STR
+        || name == GO_Y_AXIS_PROPERTY_NAME_STR || name == GO_Z_AXIS_PROPERTY_NAME_STR
+        || name == GO_YY_AXIS_PROPERTY_NAME_STR || name == GO_Y_AXIS_LOCATION_PROPERTY_NAME_STR;
 }
 //=============================================================================
 // A title or a label read from its axes exists for the user from then on, a font read
@@ -446,7 +472,12 @@ handlePropertyValue(Evaluator* eval, nelson_handle handle, const std::wstring& r
     if (GOAxis* axis = dynamic_cast<GOAxis*>(fp)) {
         if (!isAxesStateIndependentProperty(requestedPropname)) {
             axis->updateStateIfDirty();
+        } else if (isAxesTextHandleProperty(requestedPropname) && axis->isStateDirty()) {
+            // a title or a label deleted since the last update is made again first
+            axis->ensureTextSubObjects();
         }
+    } else {
+        settleAxesStateFor(fp);
     }
     if (handle == HANDLE_ROOT_OBJECT) {
         GORoot* root = static_cast<GORoot*>(fp);
@@ -493,6 +524,8 @@ Nelson::GraphicsGateway::graphics_object_getBuiltin(
         // before any property is read back.
         if (GOAxis* axis = dynamic_cast<GOAxis*>(fp)) {
             axis->updateStateIfDirty();
+        } else {
+            settleAxesStateFor(fp);
         }
         wstringVector fieldnames = fp->getVisibleFieldnames();
         ArrayOfVector values;
@@ -536,5 +569,45 @@ Nelson::GraphicsGateway::graphics_object_getBuiltin(
     }
     retval << ArrayOf(NLS_CELL_ARRAY, Dimensions(count, nbNames), elements);
     return retval;
+}
+//=============================================================================
+//=============================================================================
+// A ruler, a label or a child reads the state its axes computes: an axes edit only flags
+// the axes, so its state is settled first.
+static void
+settleAxesStateFor(GraphicsObject* fp)
+{
+    if (fp == nullptr) {
+        return;
+    }
+    GOAxis* axis = nullptr;
+    if (GORuler* ruler = dynamic_cast<GORuler*>(fp)) {
+        axis = dynamic_cast<GOAxis*>(findGraphicsObject(ruler->getAxisHandle(), false));
+    } else {
+        axis = fp->getParentAxis();
+    }
+    if (axis != nullptr) {
+        axis->updateStateIfDirty();
+        return;
+    }
+    // a legend or a colorbar follows the axes of its figure; the figure, the root and the
+    // ui components and containers hold nothing computed from the axes
+    if (dynamic_cast<GOFigure*>(fp) != nullptr || fp->isType(GO_PROPERTY_VALUE_ROOT_STR)
+        || fp->getType().rfind(L"ui", 0) == 0) {
+        return;
+    }
+    GOFigure* figure = fp->getParentFigure();
+    if (figure != nullptr) {
+        figure->settleDirtyAxes();
+    }
+}
+//=============================================================================
+// The title and the labels of an axes, which the axes makes again when one is deleted.
+static bool
+isAxesTextHandleProperty(const std::wstring& name)
+{
+    return name == GO_TITLE_PROPERTY_NAME_STR || name == GO_SUBTITLE_PROPERTY_NAME_STR
+        || name == GO_X_LABEL_PROPERTY_NAME_STR || name == GO_Y_LABEL_PROPERTY_NAME_STR
+        || name == GO_Z_LABEL_PROPERTY_NAME_STR;
 }
 //=============================================================================

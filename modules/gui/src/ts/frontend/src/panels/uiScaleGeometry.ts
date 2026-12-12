@@ -18,7 +18,6 @@ export const DISCRETE_POINTER = 'rgb(200,30,30)';
 export const FRAME_COLOR = 'rgb(70,70,70)';
 export const TICK_COLOR = 'rgb(40,40,40)';
 export const TRACK_COLOR = 'rgb(160,160,160)';
-export const SWITCH_TRACK = 'rgb(112,112,112)';
 export function dialPoint(cx: number, cy: number, r: number, angleDeg: number): [number, number] {
   const a = (angleDeg * Math.PI) / 180;
   return [cx + Math.cos(a) * r, cy - Math.sin(a) * r];

@@ -298,8 +298,58 @@ function relayDecorations(
   return out;
 }
 //=============================================================================
-// The painted frame seen from `view`, or null when it does not describe that axes.
+// The painted frame seen from `view`, or null when it does not describe that axes. New
+// limits move the axes linkaxes or linkprop ties to it as well, in the dimensions they
+// share, as the engine will.
 export function viewFigureLocally(
+  painted: FigureDisplayListResult,
+  view: FigureLocalView
+): FigureDisplayListResult | null {
+  const shown = viewOneAxesLocally(painted, view);
+  const limits = view.camera?.limits;
+  const linked = painted.rotatableAxes?.find((axes) => axes.handle === view.axesHandle)?.linked;
+  const source = cameraOf(painted, view.axesHandle)?.camera;
+  if (!shown || !limits || !linked?.length || !source) return shown;
+  let frame = shown;
+  for (const link of linked) {
+    const target = cameraOf(frame, link.handle)?.camera;
+    const moved = target ? linkedAxesLimits(source, target, limits, link.dimensions) : null;
+    if (!target || !moved) continue;
+    frame =
+      viewOneAxesLocally(frame, {
+        axesHandle: link.handle,
+        azimuth: target.view[0],
+        elevation: target.view[1],
+        camera: { limits: moved },
+      }) ?? frame;
+  }
+  return frame;
+}
+//=============================================================================
+// The limits of a linked axes once `source` takes `limits`: the shared dimensions follow
+// when both rulers have the same scale; null when nothing changes.
+export function linkedAxesLimits(
+  source: FigureAxesCamera,
+  target: FigureAxesCamera,
+  limits: number[],
+  dimensions: string
+): number[] | null {
+  const moved = target.limits.slice();
+  let changed = false;
+  for (let k = 0; k < 3; k++) {
+    if (!dimensions.includes('xyz'[k])) continue;
+    if (!!source.logScale?.[k] !== !!target.logScale?.[k]) continue;
+    for (const j of [2 * k, 2 * k + 1]) {
+      if (Number.isFinite(limits[j]) && limits[j] !== moved[j]) {
+        moved[j] = limits[j];
+        changed = true;
+      }
+    }
+  }
+  return changed ? moved : null;
+}
+//=============================================================================
+function viewOneAxesLocally(
   painted: FigureDisplayListResult,
   view: FigureLocalView
 ): FigureDisplayListResult | null {

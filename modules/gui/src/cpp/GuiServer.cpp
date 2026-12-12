@@ -113,6 +113,9 @@ static constexpr std::chrono::milliseconds MAIN_REVEAL_DELAY(400);
 // Time one pump spends creating or destroying windows before it goes back to
 // the windows already open.
 static constexpr std::chrono::milliseconds WINDOW_LIFETIME_TASK_BUDGET(10);
+// How long the window of the last closed figure stays alive, hidden, to keep
+// the WebView browser processes for the next figure (figures-only desktop).
+static constexpr std::chrono::milliseconds WARM_WINDOW_GRACE(10000);
 //=============================================================================
 // webui_set_size sizes the whole window, but a figure Position is its client
 // area. Grow the window by its chrome so the client area matches, consistent
@@ -362,7 +365,7 @@ GuiServer::start(const std::wstring& rootFolder, const WebUiLaunchOptions& optio
             }
         },
         this);
-    // __figure_native_geometry__ (engine, interpreter thread) reads the real
+    // nelson.graphics.internal.figureNativeGeometry (engine, interpreter thread) reads the real
     // native window the desktop owns. The value is the frontend's own
     // on-screen measurement, cached per figure, so one code path serves Windows,
     // Linux and macOS without per-OS window queries.
@@ -1335,8 +1338,11 @@ GuiServer::drainMainThreadTasks()
         }
     }
     // Last, with nothing else waiting, the windows already taken off screen.
+    releaseWarmWindowIfDue();
     while (std::chrono::steady_clock::now() - start < WINDOW_LIFETIME_TASK_BUDGET) {
         size_t win = 0;
+        size_t replacedWarmWindow = 0;
+        bool keepWarm = false;
         {
             std::lock_guard<std::mutex> lock(m_figureWindowsMutex);
             if (m_windowTeardowns.empty()) {
@@ -1344,9 +1350,41 @@ GuiServer::drainMainThreadTasks()
             }
             win = m_windowTeardowns.front();
             m_windowTeardowns.pop_front();
+            // Destroying the last WebView ends its browser processes, and the
+            // next figure pays their start again (300 to 600 ms): close a figure,
+            // run a script, open another. The last window waits, hidden.
+            keepWarm = m_launchOptions.figuresOnly && m_figureWindows.empty()
+                && m_windowTeardowns.empty();
+            if (keepWarm) {
+                replacedWarmWindow = m_warmWindow;
+                m_warmWindow = win;
+                m_warmWindowSince = std::chrono::steady_clock::now();
+            }
+        }
+        if (keepWarm) {
+            if (replacedWarmWindow != 0) {
+                destroyRetiredWindow(replacedWarmWindow);
+            }
+            continue;
         }
         destroyRetiredWindow(win);
     }
+}
+//=============================================================================
+void
+GuiServer::releaseWarmWindowIfDue()
+{
+    size_t win = 0;
+    {
+        std::lock_guard<std::mutex> lock(m_figureWindowsMutex);
+        if (m_warmWindow == 0
+            || std::chrono::steady_clock::now() - m_warmWindowSince < WARM_WINDOW_GRACE) {
+            return;
+        }
+        win = m_warmWindow;
+        m_warmWindow = 0;
+    }
+    destroyRetiredWindow(win);
 }
 //=============================================================================
 void
@@ -1884,6 +1922,10 @@ GuiServer::closeAllFigureWindows()
         snapshot.swap(m_figureWindows);
         m_windowFigure.clear();
         retired.swap(m_windowTeardowns);
+        if (m_warmWindow != 0) {
+            retired.push_back(m_warmWindow);
+            m_warmWindow = 0;
+        }
     }
     for (const auto& kv : snapshot) {
         webui_close(kv.second);

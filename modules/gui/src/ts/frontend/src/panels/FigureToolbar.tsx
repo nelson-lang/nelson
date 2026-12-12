@@ -9,7 +9,7 @@
 //=============================================================================
 import { FigureInsertGallery } from './FigureInsertGallery';
 import type { AnnotationItem, InsertState } from './insertGalleryModel';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { DesktopIcon } from '../components/DesktopIcon';
 import { t, tf } from '../i18n';
 import { toolbarDenseSteps, useToolbarDensity } from './figureToolbarDensity';
@@ -75,6 +75,19 @@ export function FigureToolbar(props: Props) {
       document.removeEventListener('mousedown', outside);
       document.removeEventListener('keydown', escape);
     };
+  }, [menu]);
+  // An open menu ends above the bottom of the figure panel and of the window, and scrolls
+  // inside when it holds more; a small figure window then keeps every item in reach.
+  useLayoutEffect(() => {
+    const header = root.current;
+    if (!menu || !header) return;
+    const fit = () => {
+      const open = header.querySelector<HTMLElement>('.figure-workspace-menu');
+      if (open) header.style.setProperty('--figure-menu-room', `${figureMenuRoom(open)}px`);
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
   }, [menu]);
   return (
     <div className="figure-workspace-header" ref={root} data-dense={toolbarDenseSteps(density)}>
@@ -441,5 +454,24 @@ function FigureExportMenu({
       </button>
     </div>
   );
+}
+//=============================================================================
+// Height an open menu can take: from its top to the bottom of the figure panel or of the
+// window, whichever comes first, less a margin; never so little that nothing shows. It is
+// a max-height, so the padding and border of a content-box menu come off it.
+function figureMenuRoom(menu: HTMLElement): number {
+  const panel = menu.closest('.figure-panel');
+  const bottom = Math.min(
+    window.innerHeight,
+    panel ? panel.getBoundingClientRect().bottom : window.innerHeight
+  );
+  const style = getComputedStyle(menu);
+  const frame =
+    style.boxSizing === 'border-box'
+      ? 0
+      : [style.paddingTop, style.paddingBottom, style.borderTopWidth, style.borderBottomWidth]
+          .map((value) => parseFloat(value) || 0)
+          .reduce((sum, value) => sum + value, 0);
+  return Math.max(80, Math.floor(bottom - menu.getBoundingClientRect().top - 8 - frame));
 }
 //=============================================================================

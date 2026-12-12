@@ -37,7 +37,7 @@ assert_isfalse(isequal(imgOff, imgOn));
 R = imgOn(:, :, 1);
 G = imgOn(:, :, 2);
 B = imgOn(:, :, 3);
-track = (R > 90) & (R < 135) & (G > 90) & (G < 135) & (B > 90) & (B < 135);
+track = (R > 90) & (R < 145) & (G > 90) & (G < 145) & (B > 90) & (B < 145);
 assert_istrue(sum(track(:)) > 20);
 rmfile(pngOff);
 rmfile(pngOn);

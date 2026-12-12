@@ -31,6 +31,7 @@
 #include "NelSon_engine_mode.h"
 #include "DynamicLibrary.hpp"
 #include "RuntimeDispatch.hpp"
+#include "GODefaultFigureMenus.hpp"
 //=============================================================================
 namespace Nelson {
 //=============================================================================
@@ -231,6 +232,7 @@ createNewFigure(bool show, bool deferLifecycleNotify)
     // Position that groot defaults just applied so a headless layout uses it.
     if (GOFigure* fig = hFigures[figNum]->hostFigure(); fig != nullptr) {
         fig->adoptPositionAsRenderingSize();
+        syncDefaultFigureMenus(fig);
     }
     if (show && !useWebGraphics() && !hFigures[figNum]->isHeadlessHost()) {
         saveFocus();

@@ -12,11 +12,11 @@ function varargout = parallelplot(varargin)
   nargoutchk(0, 1);
   args = convertStringToCharArgs(varargin);
   [parent, args] = parseParent(args);
-  [data, labels, sourceTable, coordinateVariables, args] = parseParallelData(args);
+  [data, columns, labels, sourceTable, coordinateVariables, args] = parseParallelData(args);
   opts = parseParallelOptions(args, labels, sourceTable);
   ax = createParallelAxes(parent);
-  chartArgs = parallelPlotProperties(data, sourceTable, coordinateVariables, opts);
-  group = __parallelplot__('Parent', ax, chartArgs{:});
+  chartArgs = parallelPlotProperties(data, columns, sourceTable, coordinateVariables, opts);
+  group = nelson.graphics.internal.parallelplot('Parent', ax, chartArgs{:});
   parallelplotDraw(group, ~isempty(opts.Color), ax);
   if nargout == 1
     varargout{1} = group;
@@ -34,13 +34,14 @@ function [parent, args] = parseParent(args)
   end
 end
 %=============================================================================
-function [data, labels, sourceTable, coordinateVariables, args] = parseParallelData(args)
+function [data, columns, labels, sourceTable, coordinateVariables, args] = parseParallelData(args)
   if isempty(args)
     error('Nelson:graphics:dataExpected', 'Data expected.');
   end
   source = args{1};
   args = args(2:end);
   labels = {};
+  columns = [];
   sourceTable = [];
   coordinateVariables = {};
   if istable(source) || istimetable(source)
@@ -60,15 +61,24 @@ function [data, labels, sourceTable, coordinateVariables, args] = parseParallelD
     end
   elseif isnumeric(source) || islogical(source)
     data = double(source);
-    [data, labels, args] = extractCoordinateData(data, args);
-    if isempty(labels)
-      labels = defaultLabels(1:size(data, 2));
-    end
+    % the data is kept whole; CoordinateData holds the indices of the columns drawn
+    [columns, labels, args] = extractCoordinateData(data, args);
   else
     error('Nelson:parallelplot:numericMatrixOrExpected', 'Numeric matrix or table expected.');
   end
   if ~ismatrix(data) || isempty(data)
     error('Nelson:parallelplot:invalidData', 'Data must be a nonempty matrix.');
+  end
+  [columns, labels] = defaultColumns(data, columns, labels, sourceTable);
+end
+%=============================================================================
+function [columns, labels] = defaultColumns(data, columns, labels, sourceTable)
+  % left out, every column is drawn; the columns of a matrix are labeled by their indices
+  if isempty(columns)
+    columns = 1:size(data, 2);
+  end
+  if isempty(labels) && isempty(sourceTable)
+    labels = defaultLabels(columns);
   end
 end
 %=============================================================================
@@ -145,10 +155,10 @@ function ax = createParallelAxes(parent)
   end
 end
 %=============================================================================
-function args = parallelPlotProperties(data, sourceTable, coordinateVariables, opts)
+function args = parallelPlotProperties(data, columns, sourceTable, coordinateVariables, opts)
   args = {'Data', data, ...
     'GroupData', opts.GroupData, ...
-    'CoordinateData', data, ...
+    'CoordinateData', columns, ...
     'Color', plotColor(opts), ...
     'CoordinateTickLabels', opts.CoordinateTickLabels, ...
     'DataNormalization', opts.DataNormalization, ...
@@ -223,7 +233,8 @@ function [variables, args] = extractCoordinateVariables(args, variables)
   args(index:index + 1) = [];
 end
 %=============================================================================
-function [data, labels, args] = extractCoordinateData(data, args)
+function [columns, labels, args] = extractCoordinateData(data, args)
+  columns = [];
   labels = {};
   index = findPropertyIndex(args, 'CoordinateData');
   if index == 0
@@ -233,8 +244,10 @@ function [data, labels, args] = extractCoordinateData(data, args)
   if ~isnumeric(columns) && ~islogical(columns)
     error('Nelson:parallelplot:invalidCoordinateData', '%s must be a numeric vector.', 'CoordinateData');
   end
-  columns = columns(:)';
-  data = data(:, columns);
+  columns = double(columns(:)');
+  if any(columns < 1 | columns > size(data, 2) | columns ~= fix(columns))
+    error('Nelson:graphics:invalidCoordinateData', 'Value must be a vector of column indices of the data.');
+  end
   labels = defaultLabels(columns);
   args(index:index + 1) = [];
 end

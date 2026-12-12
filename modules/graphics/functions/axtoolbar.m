@@ -15,12 +15,9 @@ function varargout = axtoolbar(varargin)
   % [tb, btns] = axtoolbar(...)
   nargoutchk(0, 2);
   [target, buttons, args] = parseInputs(varargin);
-  tb = target.Toolbar;
-  if isempty(tb)
-    error('Nelson:graphics:noAxesToolbar', 'The target has no toolbar. Use reset to restore it.');
-  end
-  % the toolbar now holds the chosen buttons only, the newest first as Children lists them
-  delete(get(tb, 'Children'));
+  % a new toolbar replaces the one of the target, which is deleted
+  tb = nelson.graphics.internal.newAxesToolbar(target);
+  % it holds the chosen buttons only, the newest first as Children lists them
   set(tb, 'DefaultToolbar', 'off');
   btns = gobjects(numel(buttons), min(numel(buttons), 1));
   for k = 1:numel(buttons)
@@ -83,8 +80,23 @@ function btn = builtinButton(tb, name)
   tooltips = struct('export', 'Export', 'brush', 'Brush data', 'datacursor', 'Data tips', ...
     'rotate', 'Rotate 3D', 'pan', 'Pan', 'zoomin', 'Zoom in', 'zoomout', 'Zoom out', ...
     'restoreview', 'Restore view');
-  isState = ~any(strcmp(name, {'export', 'restoreview'}));
-  btn = __axtoolbarbtn__(tb, isState);
+  if strcmp(name, 'export')
+    btn = exportDropdown(tb);
+    return
+  end
+  isState = ~strcmp(name, 'restoreview');
+  btn = nelson.graphics.internal.axtoolbarbtn(tb, isState);
   set(btn, 'Icon', name, 'Tag', name, 'Tooltip', tooltips.(name), 'ToolbarAction', name);
+end
+%=============================================================================
+function dd = exportDropdown(tb)
+  % the export dropdown: save as, copy as image, copy as vector graphic
+  dd = nelson.graphics.internal.axtoolbarbtn(tb, 'dropdown');
+  set(dd, 'Icon', 'export', 'Tag', 'export');
+  items = {'copyvector', 'Copy as vector graphic'; 'copyimage', 'Copy as image'; 'saveas', 'Save as'};
+  for k = 1:size(items, 1)
+    btn = nelson.graphics.internal.axtoolbarbtn(dd, false);
+    set(btn, 'Icon', items{k, 1}, 'Tag', items{k, 1}, 'Tooltip', items{k, 2}, 'ToolbarAction', items{k, 1});
+  end
 end
 %=============================================================================

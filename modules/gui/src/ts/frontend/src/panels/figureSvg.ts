@@ -23,8 +23,8 @@ import {
   DISCRETE_POINTER,
   TICK_COLOR,
   TRACK_COLOR,
-  SWITCH_TRACK,
 } from './uiScaleGeometry';
+import { switchFaceSvg, type SwitchKind } from './switchFace';
 import {
   decodeMarkerBatch,
   decodePointPairs,
@@ -350,7 +350,8 @@ function mathLayoutSvg(m: UIMathLayout, left: number, baseline: number, color: s
         }" ` +
         `font-family="${r.family}"${r.bold ? ' font-weight="bold"' : ''}` +
         `${r.italic ? ' font-style="italic"' : ''} ` +
-        `text-anchor="${r.centered ? 'middle' : 'start'}" fill="${color}">${escapeXml(r.t)}</text>`
+        `text-anchor="${r.centered ? 'middle' : 'start'}" fill="${escapeXml(r.color ?? color)}">` +
+        `${escapeXml(r.t)}</text>`
     )
     .join('');
   const shapes = m.rules
@@ -391,6 +392,14 @@ export function controlToSvg(control: UIControl): string {
           txt
         )}</text>`
       : '';
+  // The value of a numeric field in its text area from `left` to `right`, placed by
+  // HorizontalAlignment (right when unset).
+  const fieldValue = (left: number, right: number): string => {
+    const align = c.hAlign || 'right';
+    const tx = align === 'left' ? left + 6 : align === 'center' ? (left + right) / 2 : right - 6;
+    const anchor = align === 'left' ? 'start' : align === 'center' ? 'middle' : 'end';
+    return label(tx, anchor, c.text);
+  };
 
   switch (c.style) {
     case 'pushbutton':
@@ -456,16 +465,14 @@ export function controlToSvg(control: UIControl): string {
       );
     }
     case 'spinner': {
-      // A numeric field with its value and an up/down stepper column, like the
-      // Qt widget: value right-aligned against the steppers.
+      // uispinner: its value placed by HorizontalAlignment, left of an up/down stepper column
       const stepperW = Math.min(18, w * 0.3);
       const sx = x + w - stepperW;
       const midY = y + h / 2;
       const acx = sx + stepperW / 2;
       return (
         `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#ffffff" stroke="#8f8f8f"/>` +
-        `<text x="${sx - 6}" y="${cy}" ${font} text-anchor="end" ` +
-        `dominant-baseline="central" fill="${fg}">${escapeXml(c.text)}</text>` +
+        fieldValue(x, sx) +
         `<line x1="${sx}" y1="${y + 2}" x2="${sx}" y2="${y + h - 2}" stroke="rgb(200,200,200)"/>` +
         `<line x1="${sx}" y1="${midY}" x2="${x + w}" y2="${midY}" stroke="rgb(200,200,200)"/>` +
         `<polygon points="${acx - 4},${y + h * 0.33} ${acx + 4},${y + h * 0.33} ${acx},${
@@ -474,6 +481,13 @@ export function controlToSvg(control: UIControl): string {
         `<polygon points="${acx - 4},${y + h * 0.67} ${acx + 4},${y + h * 0.67} ${acx},${
           y + h * 0.81
         }" fill="rgb(110,110,110)"/>`
+      );
+    }
+    case 'numeric': {
+      // numeric uieditfield: its value placed by HorizontalAlignment, no steppers
+      return (
+        `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#ffffff" stroke="#8f8f8f"/>` +
+        fieldValue(x, x + w)
       );
     }
     case 'edit':
@@ -735,34 +749,37 @@ export function controlToSvg(control: UIControl): string {
         return out.join('');
       }
       // The authored Position describes the face; ticks paint into a 38px margin.
-      const outerR = Math.min(w, h) / 2 + 38 - 24;
-      const faceR = outerR - 20;
+      // the face fills the authored position, less a pixel; below 60 pixels the tick ring
+      // tightens with the size
+      const ring = Math.min(1, Math.min(w, h) / 60);
+      const outerR = Math.min(w, h) / 2 + 14 * ring;
+      const faceR = Math.min(w, h) / 2 - 1;
       if (faceR <= 0) return '';
       const minors = minor.length ? minor : autoTicks(c.min, c.max, 40);
       for (const t of minors) {
         if (!withinLimits(t, c.min, c.max)) continue;
         const ang = 225 - frac(t) * 270;
         const [ox, oy] = dialPoint(cx, cy, outerR, ang);
-        const [ix, iy] = dialPoint(cx, cy, outerR - 7, ang);
+        const [ix, iy] = dialPoint(cx, cy, outerR - 7 * ring, ang);
         out.push(line(ox, oy, ix, iy, fg, 1));
       }
       major.forEach((t, k) => {
         if (!withinLimits(t, c.min, c.max)) return;
         const ang = 225 - frac(t) * 270;
         const [ox, oy] = dialPoint(cx, cy, outerR, ang);
-        const [ix, iy] = dialPoint(cx, cy, outerR - 12, ang);
+        const [ix, iy] = dialPoint(cx, cy, outerR - 12 * ring, ang);
         out.push(line(ox, oy, ix, iy, fg, 2));
         if (k < labels.length) {
-          const [lx, ly] = dialPoint(cx, cy, outerR + 9, ang);
+          const [lx, ly] = dialPoint(cx, cy, outerR + 9 * ring, ang);
           out.push(centered(lx, ly, labels[k]));
         }
       });
       out.push(
-        `<circle cx="${cx}" cy="${cy}" r="${faceR}" fill="rgb(202,202,202)" stroke="rgb(90,90,90)"/>`
+        `<circle cx="${cx}" cy="${cy}" r="${faceR}" fill="rgb(191,191,191)" stroke="rgb(133,133,133)"/>`
       );
-      const innerR = faceR * 0.65;
+      const innerR = faceR * 0.62;
       out.push(
-        `<circle cx="${cx}" cy="${cy}" r="${innerR}" fill="rgb(238,238,238)" stroke="rgb(90,90,90)"/>`
+        `<circle cx="${cx}" cy="${cy}" r="${innerR}" fill="rgb(230,230,230)" stroke="rgb(133,133,133)"/>`
       );
       const ang = 225 - frac(c.value) * 270;
       const [tx, ty] = dialPoint(cx, cy, faceR + 5, ang);
@@ -957,33 +974,21 @@ export function controlToSvg(control: UIControl): string {
         `<circle cx="${cx}" cy="${cy}" r="${Math.max(0, Math.min(w, h) / 2 - 1)}" ` +
         `fill="${c.background || '#00ff00'}" stroke="#787878"/>`
       );
-    case 'switch': {
-      const on = c.value >= 1;
-      const vertical = c.data?.vertical ?? false;
-      const offLabel = c.items?.[0] ?? 'Off';
-      const onLabel = c.items?.[1] ?? 'On';
-      const thumb = (tx: number, ty: number): string =>
-        `<circle cx="${tx}" cy="${ty}" r="9" fill="#ffffff" stroke="rgb(150,150,150)"/>`;
-      const label = (lx: number, ly: number, anchor: string, txt: string): string =>
-        `<text x="${lx}" y="${ly}" font-size="${fs}" font-family="sans-serif" ` +
-        `text-anchor="${anchor}" fill="rgb(33,33,33)">${escapeXml(txt)}</text>`;
-      if (vertical) {
-        const tx = x + w / 2;
-        return (
-          `<rect x="${tx - 7}" y="${y}" width="14" height="${h}" rx="7" fill="${SWITCH_TRACK}"/>` +
-          thumb(tx, on ? y + 7 : y + h - 7) +
-          label(tx, y - 4, 'middle', onLabel) +
-          label(tx, y + h + 4 + fs * 0.7, 'middle', offLabel)
-        );
-      }
-      const cyt = y + h / 2;
-      return (
-        `<rect x="${x}" y="${cyt - 7}" width="${w}" height="14" rx="7" fill="${SWITCH_TRACK}"/>` +
-        thumb(on ? x + w - 7 : x + 7, cyt) +
-        label(x - 4, cyt + fs * 0.35, 'end', offLabel) +
-        label(x + w + 4, cyt + fs * 0.35, 'start', onLabel)
-      );
-    }
+    case 'switch':
+      return switchFaceSvg({
+        kind: (c.data?.kind as SwitchKind | undefined) ?? 'slider',
+        on: c.value >= 1,
+        vertical: c.data?.vertical ?? false,
+        x,
+        y,
+        w,
+        h,
+        fontSize: fs,
+        font,
+        color: c.foreground || 'rgb(33,33,33)',
+        offLabel: c.items?.[0] ?? 'Off',
+        onLabel: c.items?.[1] ?? 'On',
+      });
     case 'frame':
       // A decorative filled, bordered rectangle (its BackgroundColor fill).
       return (

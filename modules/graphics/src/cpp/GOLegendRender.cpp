@@ -9,6 +9,7 @@
 //=============================================================================
 #include <algorithm>
 #include <cmath>
+#include "GOColorProperty.hpp"
 #include "GOLegend.hpp"
 #include "GOFontSpecHelpers.hpp"
 #include "GOAutoFlatColorProperty.hpp"
@@ -79,6 +80,10 @@ objectColor(GraphicsObject* object, const std::wstring& name, const std::vector<
                 return value;
             }
         } else {
+            GOColorProperty* color = dynamic_cast<GOColorProperty*>(property);
+            if (color && color->isNone()) {
+                return { -1, -1, -1 };
+            }
             std::vector<double> value = object->findVectorDoubleProperty(name);
             if (value.size() >= 3 && value[0] >= 0 && value[1] >= 0 && value[2] >= 0) {
                 return value;
@@ -143,7 +148,9 @@ usesFilledLegendIcon(GraphicsObject* object)
     const std::wstring type = object->getType();
     return type == GO_PROPERTY_VALUE_BAR_STR || type == GO_PROPERTY_VALUE_PATCH_STR
         || type == GO_PROPERTY_VALUE_HISTOGRAM_STR || type == GO_PROPERTY_VALUE_AREA_STR
-        || type == GO_PROPERTY_VALUE_RAIN_CLOUD_PLOT_STR;
+        || type == GO_PROPERTY_VALUE_RAIN_CLOUD_PLOT_STR
+        || type == GO_PROPERTY_VALUE_CONSTANTREGION_STR
+        || type == GO_PROPERTY_VALUE_POLARREGION_STR;
 }
 //=============================================================================
 // errorbar: a capped vertical bar at the middle; quiver: an arrow head at the end
@@ -276,6 +283,14 @@ GOLegend::drawEntries(RenderInterface& gc, const std::vector<double>& pos, const
                 = objectColor(plotObject, GO_EDGE_COLOR_PROPERTY_NAME_STR, textColor);
             double halfHeight = std::max(3.0, rowHeight * 0.35);
             double x2 = baseX + iconWidth;
+            // the icon of a band is as transparent as the band
+            if ((plotObject->getType() == GO_PROPERTY_VALUE_CONSTANTREGION_STR
+                    || plotObject->getType() == GO_PROPERTY_VALUE_POLARREGION_STR)
+                && isDrawableColor(faceColor)) {
+                faceColor.resize(3);
+                faceColor.push_back(std::clamp(
+                    plotObject->findScalarDoubleProperty(GO_FACE_ALPHA_PROPERTY_NAME_STR), 0., 1.));
+            }
             if (isDrawableColor(faceColor)) {
                 gc.color(faceColor);
                 gc.rectFill(baseX, baseY - halfHeight, x2, baseY + halfHeight);
@@ -345,7 +360,7 @@ GOLegend::paintMe(RenderInterface& gc)
         mark.width = 2.0;
         mark.sides = false;
         mark.handle = findGraphicsObjectHandle(this);
-        figure->selectionMarks().push_back(mark);
+        figure->addSelectionMark(mark, gc);
     }
     gc.releaseDirectDraw();
 }

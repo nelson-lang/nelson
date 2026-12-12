@@ -8,7 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { onPush, rpc } from '../rpc/client';
+import { emitLocalPushValue, onPush, rpc } from '../rpc/client';
 import { isEngineBusy, onEngineReady } from '../desktop/engineSession';
 import { withFigureSlot } from '../desktop/figureQueue';
 import { figureStateArrays } from '../rpc/figureTypes';
@@ -83,8 +83,10 @@ export function useFigureInspector(
     setError('');
     setActiveActions(0);
     let timer: ReturnType<typeof setTimeout> | undefined;
+    // one refresh once the figure is quiet: a pan or a zoom pushes a frame at every step
     const schedule = () => {
-      if (timer !== undefined || !observing.current || isEngineBusy()) return;
+      if (!observing.current || isEngineBusy()) return;
+      if (timer !== undefined) clearTimeout(timer);
       timer = setTimeout(() => {
         timer = undefined;
         void refresh();
@@ -149,6 +151,14 @@ export function useFigureInspector(
           if (result && ticket === generation.current) {
             accept(result);
             answer = result;
+            // an edit answered with the model of its object: the inspector shows it at once
+            if (result.model && result.tree) {
+              emitLocalPushValue('figure.inspect', {
+                handle,
+                model: result.model,
+                tree: result.tree,
+              });
+            }
           }
         } catch (err) {
           if (ticket === generation.current) {

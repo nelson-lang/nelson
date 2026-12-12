@@ -25,6 +25,7 @@
 #include "GOStringAutoManualProperty.hpp"
 #include "GOStringOnOffProperty.hpp"
 #include "GOStringProperty.hpp"
+#include "GOVariableProperty.hpp"
 #include "GOSymbolProperty.hpp"
 #include "RenderHelpers.hpp"
 #include "Error.hpp"
@@ -423,8 +424,8 @@ namespace {
         go->registerProperty(new GOArrayOfProperty, GO_Y_DATA_PROPERTY_NAME_STR);
         go->registerProperty(new GOAutoManualProperty, GO_X_DATA_MODE_PROPERTY_NAME_STR);
         go->registerProperty(new GOAutoManualProperty, GO_Y_DATA_MODE_PROPERTY_NAME_STR);
-        go->registerProperty(new GOStringProperty, GO_X_VARIABLE_PROPERTY_NAME_STR);
-        go->registerProperty(new GOStringProperty, GO_Y_VARIABLE_PROPERTY_NAME_STR);
+        go->registerProperty(new GOVariableProperty, GO_X_VARIABLE_PROPERTY_NAME_STR);
+        go->registerProperty(new GOVariableProperty, GO_Y_VARIABLE_PROPERTY_NAME_STR);
         go->registerProperty(new GOSourceTableProperty, GO_SOURCE_TABLE_PROPERTY_NAME_STR);
         go->registerProperty(new GOScalarProperty, GO_DENSITY_WIDTH_PROPERTY_NAME_STR);
         go->registerProperty(

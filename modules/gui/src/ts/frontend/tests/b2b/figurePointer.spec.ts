@@ -30,7 +30,7 @@ test('figure pointer and mode cursors', async ({ page }) => {
   await showTab(page, 'Figure 1');
   await expect
     .poll(() => canvas.evaluate((el) => getComputedStyle(el).cursor), { timeout: 20_000 })
-    .toMatch(/^url\("data:image\/svg\+xml,.*"\) 7 7, default$/);
+    .toMatch(/image-set\(url\("data:image\/svg\+xml,.*\) 2(x|dppx)\) 7 7, default$/);
   await runLine(page, "f.Pointer = 'arrow'; drawnow();");
   await showTab(page, 'Figure 1');
   await expect(canvas).toHaveCSS('cursor', 'auto', { timeout: 20_000 });

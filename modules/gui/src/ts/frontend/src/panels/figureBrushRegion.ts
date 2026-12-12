@@ -40,7 +40,9 @@ export type BrushRequest =
       pressX: number;
       pressY: number;
     }
-  | { action: 'brush'; mode: 'clear' | 'remove' | 'removeunbrushed' | 'nan' | 'export' };
+  | { action: 'brush'; mode: 'clear' | 'remove' | 'removeunbrushed' | 'nan' | 'export' }
+  // the brushed points as text for the clipboard
+  | { action: 'brushcopy' };
 //=============================================================================
 // Below this drag size (px) a brush gesture is a click on a point.
 const MIN_BOX = 4;
@@ -117,6 +119,8 @@ export function startFigureBrushRegion(event: ReactMouseEvent, options: BrushOpt
   const rect0 = overlay.getBoundingClientRect();
   if (rect0.width <= 0 || rect0.height <= 0) return;
   const picked = pickRotatableAxes(options.dl.rotatableAxes, rect0, event.clientX, event.clientY);
+  // BrushSupported 'off': the brush does nothing on that axes
+  if (picked?.brush === false) return;
   const axesHandle = picked?.handle ?? options.axesHandle;
   const axesRect: [number, number, number, number] = picked?.rect ?? [0, 0, 1, 1];
   if (axesHandle) options.selectAxes(axesHandle);
@@ -180,7 +184,7 @@ export function startFigureBrushRegion(event: ReactMouseEvent, options: BrushOpt
   options.cancelDrag.current = detach;
 }
 //=============================================================================
-const BRUSH_MENU_MODES = ['remove', 'removeunbrushed', 'nan', 'clear', 'export'] as const;
+const BRUSH_MENU_MODES = ['remove', 'removeunbrushed', 'nan', 'clear', 'export', 'copy'] as const;
 // The menu of the brush tool, one entry per edit of the brushed data.
 export function brushMenuItems(label: (key: string) => string): MenuNode[] {
   const texts = [
@@ -189,12 +193,26 @@ export function brushMenuItems(label: (key: string) => string): MenuNode[] {
     'Replace with NaNs',
     'Clear all brushing',
     'Create Variable',
+    'Copy to clipboard',
   ];
   return BRUSH_MENU_MODES.map((_, k) => ({ handle: k + 1, text: label(texts[k]) }));
 }
 // The engine request of an entry of that menu.
 export function brushMenuRequest(item: number): BrushRequest | null {
   const mode = BRUSH_MENU_MODES[item - 1];
+  if (mode === 'copy') return { action: 'brushcopy' };
   return mode ? { action: 'brush', mode } : null;
+}
+//=============================================================================
+// The text the engine answered a copy of the brushed points with: written to the
+// clipboard, which keeps what it held when nothing is brushed.
+export function copyBrushedText(
+  result: unknown,
+  clipboard: Pick<Clipboard, 'writeText'> | undefined
+) {
+  const text = (result as { clipboard?: unknown } | undefined)?.clipboard;
+  if (typeof text !== 'string' || text === '' || !clipboard) return false;
+  void clipboard.writeText(text).catch(() => undefined);
+  return true;
 }
 //=============================================================================

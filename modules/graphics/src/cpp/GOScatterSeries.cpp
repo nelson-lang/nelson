@@ -39,6 +39,7 @@
 #include <random>
 #else
 #include "SimdTwisterDraws.hpp"
+#include "GOVariableProperty.hpp"
 #endif
 #include <utility>
 //=============================================================================
@@ -511,14 +512,14 @@ GOScatterSeries::constructProperties()
     registerProperty(new GOStringProperty, GO_THETA_JITTER_PROPERTY_NAME_STR);
     registerProperty(new GOStringProperty, GO_THETA_JITTER_DIRECTION_PROPERTY_NAME_STR);
     registerProperty(new GOScalarProperty, GO_THETA_JITTER_WIDTH_PROPERTY_NAME_STR);
-    registerProperty(new GOStringProperty, GO_THETA_VARIABLE_PROPERTY_NAME_STR);
+    registerProperty(new GOVariableProperty, GO_THETA_VARIABLE_PROPERTY_NAME_STR);
     registerProperty(new GOVectorProperty, GO_R_DATA_PROPERTY_NAME_STR);
     registerProperty(new GOAutoManualProperty, GO_R_DATA_MODE_PROPERTY_NAME_STR);
     registerProperty(new GOStringProperty, GO_R_DATA_SOURCE_PROPERTY_NAME_STR);
     registerProperty(new GOStringProperty, GO_R_JITTER_PROPERTY_NAME_STR);
     registerProperty(new GOStringProperty, GO_R_JITTER_DIRECTION_PROPERTY_NAME_STR);
     registerProperty(new GOScalarProperty, GO_R_JITTER_WIDTH_PROPERTY_NAME_STR);
-    registerProperty(new GOStringProperty, GO_R_VARIABLE_PROPERTY_NAME_STR);
+    registerProperty(new GOVariableProperty, GO_R_VARIABLE_PROPERTY_NAME_STR);
     registerProperty(new GOAutoManualProperty, GO_X_DATA_MODE_PROPERTY_NAME_STR);
     registerProperty(new GOVectorProperty, GO_X_DATA_PROPERTY_NAME_STR);
     registerProperty(new GOVectorProperty, GO_Y_DATA_PROPERTY_NAME_STR);
@@ -611,7 +612,8 @@ GOScatterSeries::updateState()
     }
 
     if (hasChanged(GO_X_DATA_PROPERTY_NAME_STR) || hasChanged(GO_Y_DATA_PROPERTY_NAME_STR)
-        || hasChanged(GO_Z_DATA_PROPERTY_NAME_STR) || jitterPropertiesChanged(this)) {
+        || hasChanged(GO_Z_DATA_PROPERTY_NAME_STR) || jitterPropertiesChanged(this)
+        || hasChanged(GO_ALPHA_DATA_PROPERTY_NAME_STR)) {
         limitsDirty = true;
     }
     // X is handled by the auto-index generation below.
@@ -853,8 +855,16 @@ GOScatterSeries::getLimits()
     mappedCDataRange(cdata, xs.size(), cmin, cmax);
     limits.push_back(cmin);
     limits.push_back(cmax);
-    limits.push_back(0);
-    limits.push_back(0);
+    // the axes keeps this range for ALim only while a marker alpha is 'flat'
+    std::vector<double> alphaData(findVectorDoubleProperty(GO_ALPHA_DATA_PROPERTY_NAME_STR));
+    if (!alphaData.empty()) {
+        const auto range = std::minmax_element(alphaData.begin(), alphaData.end());
+        limits.push_back(*range.first);
+        limits.push_back(*range.second);
+    } else {
+        limits.push_back(0);
+        limits.push_back(0);
+    }
     limitsDirty = false;
     return limits;
 }

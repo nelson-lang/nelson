@@ -54,6 +54,7 @@ createGraphicsLink(
     link.names = names;
     link.axesLink = axesLink;
     setLinkedPropertiesNotifier(&propagateGraphicsLinks);
+    setLinkedLimitsQuery(&linkedAxesLimits);
     const int64 id = nextLinkId++;
     links[id] = link;
     return id;
@@ -168,6 +169,45 @@ propagateGraphicsLinks(int64 handle, const std::vector<std::wstring>& names)
             copyLinkedValues(link, handle, linked);
         }
     }
+}
+//=============================================================================
+std::vector<std::pair<int64, std::wstring>>
+linkedAxesLimits(int64 handle)
+{
+    std::vector<std::pair<int64, std::wstring>> result;
+    for (const auto& entry : links) {
+        const GraphicsLink& link = entry.second;
+        if (!link.enabled || !contains(link.targets, handle)) {
+            continue;
+        }
+        std::wstring dimensions;
+        for (const auto& [name, letter] : { std::pair<const wchar_t*, wchar_t> { L"XLim", L'x' },
+                 { L"YLim", L'y' }, { L"ZLim", L'z' } }) {
+            if (std::find(link.names.begin(), link.names.end(), name) != link.names.end()) {
+                dimensions.push_back(letter);
+            }
+        }
+        if (dimensions.empty()) {
+            continue;
+        }
+        for (int64 target : link.targets) {
+            if (target == handle || !isLiveHandle(target)) {
+                continue;
+            }
+            auto found = std::find_if(result.begin(), result.end(),
+                [target](const auto& item) { return item.first == target; });
+            if (found == result.end()) {
+                result.emplace_back(target, dimensions);
+            } else {
+                for (wchar_t letter : dimensions) {
+                    if (found->second.find(letter) == std::wstring::npos) {
+                        found->second.push_back(letter);
+                    }
+                }
+            }
+        }
+    }
+    return result;
 }
 //=============================================================================
 static void

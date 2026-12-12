@@ -41,6 +41,7 @@ test('menu bar: default menus, a menu of the user and its accelerator', async ({
     'View',
     'Insert',
     'Tools',
+    'Help',
     'Run',
   ]);
   await bar.getByText('Run', { exact: true }).click();
@@ -63,3 +64,41 @@ test('menu bar: default menus, a menu of the user and its accelerator', async ({
   await runLine(page, "close('all');");
 });
 //=============================================================================
+test('menu bar: the default menus are uimenu objects of the figure', async ({ page }) => {
+  test.setTimeout(300_000);
+  await page.goto('/');
+  await runLine(
+    page,
+    [
+      "close('all'); f = figure(); plot(1:10); uimenu(f, 'Label', 'Run');",
+      "v = findall(f, 'Tag', 'figMenuView'); v.Text = 'Display';",
+      "set(findall(f, 'Tag', 'figMenuInsert'), 'Visible', 'off');",
+    ].join(' ')
+  );
+  await showTab(page, 'Figure 1');
+  const bar = page.locator('.figure-menubar');
+  await expect(bar).toBeVisible({ timeout: 30_000 });
+  // the Text the user gave shows, a menu made invisible goes away
+  await expect(bar.locator(':scope > div > div:first-child')).toHaveText([
+    'File',
+    'Edit',
+    'Display',
+    'Tools',
+    'Help',
+    'Run',
+  ]);
+  // an item the engine runs: View > Figure toolbar hides the toolbar
+  await bar.getByText('Display', { exact: true }).click();
+  await bar.locator('.figure-menu-item', { hasText: /^Figure toolbar/ }).click();
+  await expectEngine(page, 'strcmp(f.ToolBar, "none")');
+  // a MenuSelectedFcn given to a default item runs instead of the window's action
+  await runLine(
+    page,
+    "set(findall(f, 'Tag', 'figMenuPan'), 'MenuSelectedFcn', @(s, e) set(f, 'UserData', 7));"
+  );
+  await showTab(page, 'Figure 1');
+  await bar.getByText('Tools', { exact: true }).click();
+  await bar.locator('.figure-menu-item', { hasText: /^Pan/ }).click();
+  await expectEngine(page, 'isequal(f.UserData, 7) && strcmp(pan(f).Enable, "off")');
+  await runLine(page, "close('all');");
+});

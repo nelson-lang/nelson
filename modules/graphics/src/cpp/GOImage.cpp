@@ -227,7 +227,8 @@ GOImage::updateState()
         updateImage = updateImage || ax->hasChanged(GO_C_LIM_PROPERTY_NAME_STR)
             || ax->hasChanged(GO_COLOR_SCALE_PROPERTY_NAME_STR)
             || ax->hasChanged(GO_COLOR_MAP_PROPERTY_NAME_STR)
-            || ax->hasChanged(GO_A_LIM_PROPERTY_NAME_STR);
+            || ax->hasChanged(GO_A_LIM_PROPERTY_NAME_STR)
+            || ax->hasChanged(GO_ALPHA_MAP_PROPERTY_NAME_STR);
     }
     if (fig) {
         updateImage = updateImage || fig->hasChanged(GO_COLOR_MAP_PROPERTY_NAME_STR)
@@ -357,7 +358,7 @@ GOImage::prepareSmoothRGBA(int width, int height)
     const size_t stride = static_cast<size_t>(imgWidth) * 4;
     unsigned char* dst = smoothRgba.data();
     OMP_PARALLEL_FOR_LOOP(height)
-    for (indexType r = 0; r < static_cast<indexType>(height); ++r) {
+    for (ompIndexType r = 0; r < (ompIndexType)(height); ++r) {
         const int ra = row0[r];
         const int rb = std::min(ra + 1, imgHeight - 1);
         const double wr = rowWeight[r];
@@ -394,8 +395,9 @@ GOImage::getAlphaMap(indexType rows, indexType cols)
     if (!fig || !ap) {
         return std::vector<double>(rows * cols, 1.0);
     }
+    // the axes holds the alphamap in use; its figure passes its own to it
     std::vector<double> amap(
-        ((GraphicsObject*)fig)->findVectorDoubleProperty(GO_ALPHA_MAP_PROPERTY_NAME_STR));
+        ((GraphicsObject*)ap)->findVectorDoubleProperty(GO_ALPHA_MAP_PROPERTY_NAME_STR));
     indexType amaplen((indexType)amap.size());
     std::vector<double> alim(
         ((GraphicsObject*)ap)->findVectorDoubleProperty(GO_A_LIM_PROPERTY_NAME_STR));
@@ -421,13 +423,13 @@ GOImage::getAlphaMap(indexType rows, indexType cols)
     if (stringCheck(GO_ALPHA_DATA_MAPPING_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_NONE_STR)) {
         alphaout.resize(rows * cols);
         OMP_PARALLEL_FOR_LOOP(rows * cols)
-        for (indexType i = 0; i < rows * cols; i++) {
+        for (ompIndexType i = 0; i < (ompIndexType)(rows * cols); i++) {
             alphaout[i] = std::min(1.0, std::max(0.0, alphain[i * increment]));
         }
     } else if (stringCheck(GO_ALPHA_DATA_MAPPING_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_DIRECT_STR)) {
         alphaout.resize(rows * cols);
         OMP_PARALLEL_FOR_LOOP(rows * cols)
-        for (indexType i = 0; i < rows * cols; i++) {
+        for (ompIndexType i = 0; i < (ompIndexType)(rows * cols); i++) {
             indexType ndx = (indexType)alphain[i * increment] - 1;
             ndx = std::min<indexType>(amaplen - 1, std::max<indexType>(0, ndx));
             alphaout[i] = amap[ndx];
@@ -436,13 +438,13 @@ GOImage::getAlphaMap(indexType rows, indexType cols)
         alphaout.resize(rows * cols);
         if (!(alim_max > alim_min)) {
             OMP_PARALLEL_FOR_LOOP(rows * cols)
-            for (indexType i = 0; i < rows * cols; i++) {
+            for (ompIndexType i = 0; i < (ompIndexType)(rows * cols); i++) {
                 alphaout[i] = amap[0];
             }
             return alphaout;
         }
         OMP_PARALLEL_FOR_LOOP(rows * cols)
-        for (indexType i = 0; i < rows * cols; i++) {
+        for (ompIndexType i = 0; i < (ompIndexType)(rows * cols); i++) {
             indexType ndx = (indexType)alphain[i * increment] - 1;
             ndx = (indexType)((alphain[i * increment] - alim_min) / (alim_max - alim_min)
                 * (amaplen - 1));
@@ -480,7 +482,7 @@ GOImage::prepareMappedRGBA(const double* dp, indexType rows, indexType cols,
     const size_t cmaplen = cmap.size() / 3;
     if (!dp || cmaplen < 1 || clim.size() < 2) {
         OMP_PARALLEL_FOR_LOOP(elementCount)
-        for (indexType idx = 0; idx < elementCount; idx++) {
+        for (ompIndexType idx = 0; idx < (ompIndexType)(elementCount); idx++) {
             indexType row = idx % rows;
             indexType col = idx / rows;
             unsigned char* px = rgba + (static_cast<size_t>(row) * cols + col) * 4;
@@ -495,7 +497,7 @@ GOImage::prepareMappedRGBA(const double* dp, indexType rows, indexType cols,
     const double clim_max = std::max(clim[0], clim[1]);
     if (std::fabs(clim_min - clim_max) < std::numeric_limits<double>::epsilon()) {
         OMP_PARALLEL_FOR_LOOP(elementCount)
-        for (indexType idx = 0; idx < elementCount; idx++) {
+        for (ompIndexType idx = 0; idx < (ompIndexType)(elementCount); idx++) {
             indexType row = idx % rows;
             indexType col = idx / rows;
             unsigned char* px = rgba + (static_cast<size_t>(row) * cols + col) * 4;
@@ -508,7 +510,7 @@ GOImage::prepareMappedRGBA(const double* dp, indexType rows, indexType cols,
     }
     if (stringCheck(GO_C_DATA_MAPPING_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_DIRECT_STR)) {
         OMP_PARALLEL_FOR_LOOP(elementCount)
-        for (indexType idx = 0; idx < elementCount; idx++) {
+        for (ompIndexType idx = 0; idx < (ompIndexType)(elementCount); idx++) {
             const double colorIndex = floatData ? dp[idx] - 1.0 : dp[idx];
             const size_t ndx = clampedColorIndex(colorIndex, cmaplen - 1);
             indexType row = idx % rows;
@@ -526,7 +528,7 @@ GOImage::prepareMappedRGBA(const double* dp, indexType rows, indexType cols,
         const double logMax = ColorScaleValue(clim_max, true);
         const bool usable = std::isfinite(logMin) && logMax > logMin;
         OMP_PARALLEL_FOR_LOOP(elementCount)
-        for (indexType idx = 0; idx < elementCount; idx++) {
+        for (ompIndexType idx = 0; idx < (ompIndexType)(elementCount); idx++) {
             const double scaled = usable
                 ? (ColorScaleValue(dp[idx], true) - logMin) / (logMax - logMin)
                 : (dp[idx] - clim_min) / (clim_max - clim_min);
@@ -541,7 +543,7 @@ GOImage::prepareMappedRGBA(const double* dp, indexType rows, indexType cols,
         }
     } else {
         OMP_PARALLEL_FOR_LOOP(elementCount)
-        for (indexType idx = 0; idx < elementCount; idx++) {
+        for (ompIndexType idx = 0; idx < (ompIndexType)(elementCount); idx++) {
             const double scaled = (dp[idx] - clim_min) / (clim_max - clim_min);
             const size_t ndx = clampedColorIndex(scaled * cmaplen, cmaplen - 1);
             indexType row = idx % rows;
@@ -565,27 +567,33 @@ GOImage::prepareTrueColorRGBA(const double* dp, indexType rows, indexType cols,
     imgRgba.resize(static_cast<size_t>(elementCount) * 4);
     unsigned char* rgba = imgRgba.data();
     if (alpha == nullptr) {
-        OMP_PARALLEL_FOR_LOOP(rows)
-        for (indexType row = 0; row < rows; row++) {
-            unsigned char* px = rgba + static_cast<size_t>(row) * cols * 4;
-            const double* r = dp + row;
-            const double* g = r + elementCount;
-            const double* b = g + elementCount;
-            for (indexType col = 0; col < cols; col++) {
-                px[0] = isIntegerData ? byteFromScaled(*r) : byteFromUnit(*r);
-                px[1] = isIntegerData ? byteFromScaled(*g) : byteFromUnit(*g);
-                px[2] = isIntegerData ? byteFromScaled(*b) : byteFromUnit(*b);
-                px[3] = 255;
-                px += 4;
-                r += rows;
-                g += rows;
-                b += rows;
+        // column-major planes to row-major RGBA, by tiles so that reads and writes stay in cache
+        const indexType tile = 64;
+        const ompIndexType rowTiles = (ompIndexType)((rows + tile - 1) / tile);
+        OMP_PARALLEL_FOR_LOOP(elementCount)
+        for (ompIndexType rowTile = 0; rowTile < rowTiles; rowTile++) {
+            const indexType row0 = (indexType)rowTile * tile;
+            const indexType row1 = std::min(rows, row0 + tile);
+            for (indexType col0 = 0; col0 < cols; col0 += tile) {
+                const indexType col1 = std::min(cols, col0 + tile);
+                for (indexType col = col0; col < col1; col++) {
+                    const double* r = dp + col * rows;
+                    const double* g = r + elementCount;
+                    const double* b = g + elementCount;
+                    for (indexType row = row0; row < row1; row++) {
+                        unsigned char* px = rgba + (static_cast<size_t>(row) * cols + col) * 4;
+                        px[0] = isIntegerData ? byteFromScaled(r[row]) : byteFromUnit(r[row]);
+                        px[1] = isIntegerData ? byteFromScaled(g[row]) : byteFromUnit(g[row]);
+                        px[2] = isIntegerData ? byteFromScaled(b[row]) : byteFromUnit(b[row]);
+                        px[3] = 255;
+                    }
+                }
             }
         }
         return;
     }
     OMP_PARALLEL_FOR_LOOP(elementCount)
-    for (indexType idx = 0; idx < elementCount; idx++) {
+    for (ompIndexType idx = 0; idx < (ompIndexType)(elementCount); idx++) {
         indexType i = idx % rows;
         indexType j = idx / rows;
 
@@ -616,7 +624,7 @@ GOImage::prepareTrueColorRGBA8(
     unsigned char* rgba = imgRgba.data();
     if (alpha == nullptr) {
         OMP_PARALLEL_FOR_LOOP(rows)
-        for (indexType row = 0; row < rows; row++) {
+        for (ompIndexType row = 0; row < (ompIndexType)(rows); row++) {
             unsigned char* px = rgba + static_cast<size_t>(row) * cols * 4;
             const unsigned char* r = dp + row;
             const unsigned char* g = r + elementCount;
@@ -635,7 +643,7 @@ GOImage::prepareTrueColorRGBA8(
         return;
     }
     OMP_PARALLEL_FOR_LOOP(elementCount)
-    for (indexType idx = 0; idx < elementCount; idx++) {
+    for (ompIndexType idx = 0; idx < (ompIndexType)(elementCount); idx++) {
         const indexType row = idx % rows;
         const indexType col = idx / rows;
         unsigned char* px = rgba + (static_cast<size_t>(row) * cols + col) * 4;
@@ -691,7 +699,7 @@ setImageCoordinates(GOGenericProperty* property, const std::vector<double>& coor
     hp->data(coordinates);
 }
 //=============================================================================
-// Image AlphaData is an array, surface AlphaData (GOSurface derives from GOImage) a vector.
+// AlphaData of an image or a surface (GOSurface derives from GOImage), as a flat list.
 static std::vector<double>
 imageAlphaValues(GraphicsObject* image)
 {

@@ -32,6 +32,7 @@
 #include "GOStringAutoManualProperty.hpp"
 #include "GOStringOnOffProperty.hpp"
 #include "GOStringProperty.hpp"
+#include "GOVariableProperty.hpp"
 #include "GOVectorProperty.hpp"
 #include "MinMaxHelpers.hpp"
 #include "RenderHelpers.hpp"
@@ -337,14 +338,14 @@ GOBubbleChart::GOBubbleChart()
     registerProperty(new GOStringProperty, GO_THETA_JITTER_PROPERTY_NAME_STR);
     registerProperty(new GOStringProperty, GO_THETA_JITTER_DIRECTION_PROPERTY_NAME_STR);
     registerProperty(new GOScalarProperty, GO_THETA_JITTER_WIDTH_PROPERTY_NAME_STR);
-    registerProperty(new GOStringProperty, GO_THETA_VARIABLE_PROPERTY_NAME_STR);
+    registerProperty(new GOVariableProperty, GO_THETA_VARIABLE_PROPERTY_NAME_STR);
     registerProperty(new GOVectorProperty, GO_R_DATA_PROPERTY_NAME_STR);
     registerProperty(new GOAutoManualProperty, GO_R_DATA_MODE_PROPERTY_NAME_STR);
     registerProperty(new GOStringProperty, GO_R_DATA_SOURCE_PROPERTY_NAME_STR);
     registerProperty(new GOStringProperty, GO_R_JITTER_PROPERTY_NAME_STR);
     registerProperty(new GOStringProperty, GO_R_JITTER_DIRECTION_PROPERTY_NAME_STR);
     registerProperty(new GOScalarProperty, GO_R_JITTER_WIDTH_PROPERTY_NAME_STR);
-    registerProperty(new GOStringProperty, GO_R_VARIABLE_PROPERTY_NAME_STR);
+    registerProperty(new GOVariableProperty, GO_R_VARIABLE_PROPERTY_NAME_STR);
     registerProperty(new GOAutoManualProperty, GO_X_DATA_MODE_PROPERTY_NAME_STR);
     registerProperty(new GOVectorProperty, GO_X_DATA_PROPERTY_NAME_STR);
     registerProperty(new GOVectorProperty, GO_Y_DATA_PROPERTY_NAME_STR);

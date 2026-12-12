@@ -12,6 +12,7 @@
 #include <cmath>
 #include <sstream>
 #include <tuple>
+#include "GOTextLinesProperty.hpp"
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
 #include "GOText.hpp"
@@ -56,57 +57,6 @@
 namespace Nelson {
 //=============================================================================
 namespace {
-    //=============================================================================
-    class GOTextStringProperty : public GOStringProperty
-    {
-    private:
-        std::vector<std::wstring> _lines;
-
-        std::wstring
-        joinedLines() const
-        {
-            std::wstringstream stream;
-            for (size_t k = 0; k < _lines.size(); ++k) {
-                if (k != 0) {
-                    stream << L"\n";
-                }
-                stream << _lines[k];
-            }
-            return stream.str();
-        }
-
-    public:
-        ArrayOf
-        get() override
-        {
-            if (_lines.size() <= 1) {
-                return ArrayOf::characterArray(_data);
-            }
-            Dimensions dims(_lines.size(), 1);
-            ArrayOf* elements = (ArrayOf*)ArrayOf::allocateArrayOf(NLS_CELL_ARRAY, _lines.size());
-            ArrayOf result = ArrayOf(NLS_CELL_ARRAY, dims, elements);
-            for (indexType k = 0; k < dims.elementCount(); k++) {
-                elements[k] = ArrayOf::characterArray(_lines[k]);
-            }
-            return result;
-        }
-
-        void
-        set(ArrayOf arg) override
-        {
-            _lines.clear();
-            uniformizeStringVector(arg, _lines);
-            _data = joinedLines();
-            GOGenericProperty::set(arg);
-        }
-
-        void
-        data(const std::wstring& m) override
-        {
-            _lines = { m };
-            GOStringProperty::data(m);
-        }
-    };
     //=============================================================================
     static const std::vector<std::wstring>&
     fontStatePropertyNames()
@@ -1197,7 +1147,7 @@ GOText::constructProperties()
     registerBaseProperties(this);
     registerStandardContainerProperties(this);
     registerProperty(new GOFourVectorProperty, GO_BOUNDING_BOX_PROPERTY_NAME_STR);
-    registerProperty(new GOTextStringProperty, GO_STRING_PROPERTY_NAME_STR);
+    registerProperty(new GOTextLinesProperty, GO_STRING_PROPERTY_NAME_STR);
     registerProperty(new GOTextExtentProperty(this), GO_EXTENT_PROPERTY_NAME_STR, false);
     registerProperty(new GOAlignHorizProperty, GO_HORIZONTAL_ALIGNMENT_PROPERTY_NAME_STR);
     registerProperty(
@@ -1468,6 +1418,14 @@ GOText::updateState()
     } bubbleLegendTitleNotifier { this,
         hasChanged(GO_STRING_PROPERTY_NAME_STR) || hasChanged(GO_FONT_SIZE_PROPERTY_NAME_STR)
             || hasChanged(GO_FONT_WEIGHT_PROPERTY_NAME_STR) };
+    // a figure title given back its automatic size takes it from the figure at once
+    if (isType(GO_PROPERTY_VALUE_SUBPLOT_TEXT_STR)
+        && hasChanged(GO_FONT_SIZE_MODE_PROPERTY_NAME_STR)
+        && !hasChanged(GO_FONT_SIZE_PROPERTY_NAME_STR)
+        && isAuto(GO_FONT_SIZE_MODE_PROPERTY_NAME_STR) && !subplotTextParentIsTiledLayout(this)) {
+        static_cast<GOScalarProperty*>(findProperty(GO_FONT_SIZE_PROPERTY_NAME_STR))
+            ->data(subplotTextAutoFontSize(getParentFigure()));
+    }
     convertPositionOnUnitsChange();
     bool wasStateInitialized = stateInitialized;
     // A user change to Rotation / HorizontalAlignment / VerticalAlignment flips

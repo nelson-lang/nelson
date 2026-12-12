@@ -103,6 +103,17 @@ skipLimitedDraw()
 }
 //=============================================================================
 void
+settleDirtyAxesOfFigures()
+{
+    for (int64 f : getFigureGraphicsObjects()) {
+        GOFigureHost* window = getFigure(f);
+        if (window != nullptr && window->hostFigure() != nullptr) {
+            window->hostFigure()->settleDirtyAxes();
+        }
+    }
+}
+//=============================================================================
+void
 drawNow(DrawNowMode mode)
 {
     if (mode == DrawNowMode::LimitRate && skipLimitedDraw()) {
@@ -126,6 +137,7 @@ drawNow(DrawNowMode mode)
         }
         GOOnOffProperty* drawLaterProperty = static_cast<GOOnOffProperty*>(
             goFigure->findProperty(GO_DRAW_LATER_PROPERTY_NAME_STR));
+        goFigure->settleDirtyAxes();
         updateSubplotTextAutoFontSize(goFigure);
         settleLabelFonts(goFigure);
         std::wstring value = drawLaterProperty->data();

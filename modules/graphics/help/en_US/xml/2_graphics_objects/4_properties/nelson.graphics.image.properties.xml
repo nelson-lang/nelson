@@ -100,7 +100,7 @@
       <tr>
         <td><b>MaxRenderedResolution</b></td>
         <td>kept for compatibility; it has no effect: the data is drawn at full resolution.</td>
-        <td>Type: integer scalar or numeric vector. Supported values: finite integer value, finite numeric value, or vector required by the property.</td>
+        <td>Type: 'none' or positive integer. Supported values: 'none' (default) or a number of pixels of 1 or more; a fraction is dropped (2.5 gives 2).</td>
       </tr>
       <tr>
         <td><b>Parent</b></td>

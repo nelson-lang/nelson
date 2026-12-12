@@ -25,6 +25,7 @@
 #include "GOStringAutoManualProperty.hpp"
 #include "GOStringOnOffProperty.hpp"
 #include "GOStringProperty.hpp"
+#include "GOVariableProperty.hpp"
 #include "GOSymbolProperty.hpp"
 #include "RenderHelpers.hpp"
 #include "Error.hpp"
@@ -829,8 +830,8 @@ GOBoxChart::GOBoxChart()
     addProperty(this, new GOArrayOfProperty, GO_Y_DATA_PROPERTY_NAME_STR);
     addProperty(this, new GOAutoManualProperty, GO_X_DATA_MODE_PROPERTY_NAME_STR);
     addProperty(this, new GOAutoManualProperty, GO_Y_DATA_MODE_PROPERTY_NAME_STR);
-    addProperty(this, new GOStringProperty, GO_X_VARIABLE_PROPERTY_NAME_STR);
-    addProperty(this, new GOStringProperty, GO_Y_VARIABLE_PROPERTY_NAME_STR);
+    addProperty(this, new GOVariableProperty, GO_X_VARIABLE_PROPERTY_NAME_STR);
+    addProperty(this, new GOVariableProperty, GO_Y_VARIABLE_PROPERTY_NAME_STR);
     addProperty(this, new GOSourceTableProperty, GO_SOURCE_TABLE_PROPERTY_NAME_STR);
     addProperty(this, new GOScalarProperty, GO_BOX_WIDTH_PROPERTY_NAME_STR);
     addProperty(this, new GOAutoFlatColorProperty, GO_BOX_FACE_COLOR_PROPERTY_NAME_STR);

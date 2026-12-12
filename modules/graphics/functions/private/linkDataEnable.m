@@ -11,7 +11,7 @@ function linkDataEnable(f, enabled)
   % Links (or unlinks) the charts of a figure to the base workspace: the data
   % sources of the charts without any are inferred, then a timer redraws the charts
   % whose variables changed.
-  if enabled == linkDataEnabled(f)
+  if enabled == nelson.graphics.internal.linkDataEnabled(f)
     return;
   end
   if ~enabled

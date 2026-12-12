@@ -42,6 +42,7 @@
   <description>
     <p>
       <b>pie(X)</b> generates a pie chart based on the data in the array variable <b>X</b>.</p>
+    <p>Each label stands at 1.1 times the radius, in the middle of its slice, and leans away from the pie: its HorizontalAlignment and VerticalAlignment follow the octant of its angle ('left' and 'middle' on the right, 'center' and 'bottom' at the top, 'right' and 'middle' on the left, 'center' and 'top' at the bottom, and the corner values between).</p>
     <p>In cases where the sum of the elements in<b>X</b> is less than or equal to 1, the values in<b>X</b> directly represent the proportional areas of the pie slices.</p>
     <p>If the sum of <b>X</b> is less than 1, the pie chart displays only a partial pie.</p>
     <p>Alternatively, if the sum of <b>X</b> exceeds 1, the function normalizes the values by dividing each element by the sum of <b>X</b>.</p>

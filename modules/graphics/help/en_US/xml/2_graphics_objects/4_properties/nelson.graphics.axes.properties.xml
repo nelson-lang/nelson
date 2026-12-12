@@ -599,7 +599,7 @@
       </tr>
       <tr>
         <td><b>XTickLabel</b></td>
-        <td>updates rendered output on the next graphics refresh.</td>
+        <td>updates rendered output on the next graphics refresh. Automatic numeric labels use four decimals at least, one more than the span of the ticks needs, and fifteen significant digits at most: a value written exactly by those decimals drops its trailing zeros (0.25, 1.000001), any other keeps them (pi gives 3.1416). When the widest label is wider than the room between two ticks of a horizontal ruler, the ticks keep their count and only the first label and then one every k ticks are shown, k the fewest steps that label fits in.</td>
         <td>Type: text scalar, string array, or cell array of text. Supported values: empty text or labels matching the related ticks, categories, variables, lines, or displayed values.</td>
       </tr>
       <tr>

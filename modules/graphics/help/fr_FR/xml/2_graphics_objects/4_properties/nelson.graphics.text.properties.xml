@@ -200,7 +200,7 @@
       <tr>
         <td><b>String</b></td>
         <td>met à jour le contenu texte affiché.</td>
-        <td>Type: valeur texte. Valeurs prises en charge: vecteur ligne de caractères, chaîne scalaire, tableau de chaînes ou tableau de cellules de vecteurs ligne de caractères.</td>
+        <td>Type: valeur texte. Valeurs prises en charge: vecteur ligne de caractères, matrice de caracteres (une ligne par rangee, relue telle quelle), chaîne scalaire, tableau de chaînes ou tableau de cellules de vecteurs ligne de caractères (relu en cell colonne), ou nombres: un nombre donne son texte ('3.25'), un vecteur une ligne par element (relu en matrice de caracteres), une matrice numerique aucun texte.</td>
       </tr>
       <tr>
         <td><b>Tag</b></td>

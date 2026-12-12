@@ -276,6 +276,32 @@ test('writes and reads a WAV file with the portable audio backend', async ({ pag
   );
 });
 //=============================================================================
+test('writes and reads AVI video files in the virtual file system', async ({ page }) => {
+  await openRuntime(page);
+  await run(
+    page,
+    "videoWasmFile = [tempname(), '.avi']; " +
+      'videoWasmFrames = uint8(repmat(reshape(0:9, 1, 1, 1, 10) * 25, 24, 32, 3)); ' +
+      "videoWasmWriter = VideoWriter(videoWasmFile, 'Uncompressed AVI'); " +
+      'open(videoWasmWriter); writeVideo(videoWasmWriter, videoWasmFrames); close(videoWasmWriter); ' +
+      'videoWasmReader = VideoReader(videoWasmFile); ' +
+      'asserts.isequal(videoWasmReader.NumFrames, 10); ' +
+      'asserts.isequal(read(videoWasmReader), videoWasmFrames); ' +
+      'clear videoWasmReader; ' +
+      "videoWasmWriter = VideoWriter(videoWasmFile, 'Motion JPEG AVI'); " +
+      'open(videoWasmWriter); writeVideo(videoWasmWriter, videoWasmFrames); close(videoWasmWriter); ' +
+      'videoWasmReader = VideoReader(videoWasmFile); ' +
+      'asserts.isequal(size(read(videoWasmReader)), [24 32 3 10]); ' +
+      'clear videoWasmReader; rmfile(videoWasmFile); ' +
+      "asserts.isequal({VideoReader.getFileFormats().Extension}, {'avi'}); " +
+      "disp('wasm video ok');"
+  );
+  await expect(page.getByRole('region', { name: 'Command Window transcript' })).toContainText(
+    'wasm video ok',
+    { timeout: 60_000 }
+  );
+});
+//=============================================================================
 test('plays sound through the browser Web Audio bridge', async ({ page }) => {
   await page.addInitScript(() => {
     class FakeAudioContext {
@@ -1367,7 +1393,7 @@ test('runs the portable NFlow simulation from the desktop prompt', async ({ page
     duration: 0.2,
     variables: {},
   });
-  await run(page, `disp(__nflow_simulate__('${diagram}'));`);
+  await run(page, `disp(nelson.nflow.internal.simulate('${diagram}'));`);
   await expect(page.getByRole('region', { name: 'Command Window transcript' })).toContainText(
     '"status":"done"',
     { timeout: 60_000 }

@@ -65,15 +65,14 @@ function varargout = newplot(varargin)
   elseif (strcmp(axNextPlot, 'replace'))
     % 'replace' deletes the children and resets every property of the axes but its
     % Position and its Units.
+    % reset deletes the title, the labels and the secondary labels too
     cla(ax);
     reset(ax);
-    __series_cycle__(ax, 1);
-    resetAxesTextObjects(ax);
+    nelson.graphics.internal.seriesCycle(ax, 1);
   elseif (strcmp(axNextPlot, 'replaceall'))
     cla(ax);
     reset(ax);
-    __series_cycle__(ax, 1);
-    resetAxesTextObjects(ax);
+    nelson.graphics.internal.seriesCycle(ax, 1);
   end
   if (nargin() == 1)
     h = ax;

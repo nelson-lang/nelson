@@ -156,6 +156,11 @@ public:
     void
     blankChartPanelEdgeLabels(const std::vector<double>& ticks, double low, double high,
         double pixelsPerUnit, std::vector<std::wstring>& labels);
+    // Numeric labels wider than the room between their evenly spaced ticks along a
+    // horizontal ruler: one label in k is kept, on the multiples of k steps.
+    void
+    blankCrowdedTickLabels(const std::vector<double>& ticks, double low, double high,
+        double pixelLength, std::vector<std::wstring>& labels);
     // Power of ten written beside the tick labels of a ruler; 0 for none.
     int
     rulerTickExponent(int axisKind);
@@ -266,6 +271,10 @@ public:
     void
     syncTitleTextLayout();
     //=============================================================================
+    // Places the labels of the RAxis and ThetaAxis of a polar axes (its XLabel and YLabel).
+    void
+    syncPolarRulerLabelLayout();
+    //=============================================================================
     // Hides the polar title/subtitle with the axes and shows them back with it.
     void
     syncPolarTitleVisibility();
@@ -279,6 +288,10 @@ public:
     void
     reMap(const std::vector<double>&, const std::vector<double>&, const std::vector<double>&,
         std::vector<double>&, std::vector<double>&, std::vector<double>&);
+    // count points from xs, ys and zs (zs may be nullptr: z = 0)
+    void
+    reMap(const double* xs, const double* ys, const double* zs, size_t count,
+        std::vector<double>& ax, std::vector<double>& ay, std::vector<double>& az);
     //=============================================================================
     bool
     is2D();
@@ -357,6 +370,10 @@ public:
     //=============================================================================
     void
     restoreToolbar(int64 axisHandle);
+    //=============================================================================
+    // a new toolbar in place of the current one, which is deleted (axtoolbar)
+    int64
+    replaceToolbar(int64 axisHandle);
     //=============================================================================
     bool
     isDualYAxis();

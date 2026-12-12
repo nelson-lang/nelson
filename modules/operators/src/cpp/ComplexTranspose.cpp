@@ -58,7 +58,8 @@ ComplexTranspose(const ArrayOf& A, bool& needToOverload)
     needToOverload = false;
     NelsonType classA = A.dataClass();
     if ((classA > NLS_CHAR)
-        && !(A.isCell() || A.isStruct() || A.isStringArray() || A.isClassType())) {
+        && !(A.isCell() || A.isStruct() || A.isStringArray() || A.isClassType() || A.isHandle()
+            || A.isGraphicsObject())) {
         needToOverload = true;
         return {};
     }
@@ -220,7 +221,15 @@ ComplexTranspose(const ArrayOf& A, bool& needToOverload)
         }
         return Res;
     } break;
+    case NLS_GO_HANDLE: {
+        // the copy keeps the class name of the graphics objects
+        Res = A;
+        Res.ensureSingleOwner();
+        complexTransposeRealTemplate<nelson_handle>(
+            dimsA, (nelson_handle*)A.dataPointer(), (nelson_handle*)Res.dataPointer());
+    } break;
     case NLS_FUNCTION_HANDLE:
+    case NLS_HANDLE:
     case NLS_STRUCT_ARRAY:
     case NLS_STRING_ARRAY:
     case NLS_CELL_ARRAY: {

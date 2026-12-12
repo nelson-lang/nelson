@@ -10,12 +10,12 @@
 #pragma once
 //=============================================================================
 #include "nlsGraphics_exports.h"
-#include "GOAxis.hpp"
+#include "GraphicsObject.hpp"
 //=============================================================================
 namespace Nelson {
 //=============================================================================
 NLSGRAPHICS_IMPEXP void
-setLayoutOptions(GOAxis* ax, int64 axHandle, int tileNum, int spanRows, int spanCols,
+setLayoutOptions(GraphicsObject* ax, int64 axHandle, int tileNum, int spanRows, int spanCols,
     const std::wstring& edgeTile);
 //=============================================================================
 } // namespace Nelson

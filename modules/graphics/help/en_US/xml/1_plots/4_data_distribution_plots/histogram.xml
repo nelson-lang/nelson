@@ -66,6 +66,7 @@
     <p>When <b>D</b> is a datetime or duration array, the bins span whole time units along a datetime or duration ruler: Scott's rule gives the number of bins, the unit is the largest of years, days, hours, minutes and seconds that Scott's bin width reaches (the unit of a one-unit duration format such as 'h' or 'm'), the bin width is the whole number of units just past the data range divided by the number of bins for dates and the whole number covering it for durations, and the bins are centered on the data. A number of bins keeps whole units; <b>BinEdges</b> and <b>BinLimits</b> take datetime or duration values, and <b>BinWidth</b> a duration. The data, edges, limits and width read back as datetime or duration values. With a categorical array, the ruler is a categorical ruler whose limits are the outer bin edges, and the data read back as categorical values.</p>
     <p>With automatic axes limits, the bin ruler spans the bin edges with a margin of 5 % of their range on each side, and the value ruler starts at 0 and ends on a tick (a highest bar of 41 gives 0 to 45).</p>
     <p>See <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.histogram.properties">histogram properties</link> for the complete property list.</p>
+    <p>The <b>Children</b> property of a histogram object is always empty: it can only be set to an empty value, such as <b>[]</b>, <b>{}</b> or <b>gobjects(0)</b>.</p>
   </description>
   <examples>
     <example_item>

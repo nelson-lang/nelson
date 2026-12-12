@@ -44,7 +44,10 @@ async function pagePoint(stage: Stage, x: number, y: number): Promise<[number, n
 //=============================================================================
 // The page point of a data point of the axes ax.
 async function dataPoint(page: Page, stage: Stage, x: number, y: number) {
-  await runLine(page, `[b2bX, b2bY] = __data_to_figure_pixels__(ax, ${x}, ${y});`);
+  await runLine(
+    page,
+    `[b2bX, b2bY] = nelson.graphics.internal.dataToFigurePixels(ax, ${x}, ${y});`
+  );
   const [px, py] = await engineValue(page, '[b2bX b2bY]');
   await showTab(page, 'Figure 1');
   return pagePoint(stage, px, py);
@@ -135,12 +138,37 @@ test('plot edit: click, Shift, box, delete and the Edit Plot button', async ({ p
 //=============================================================================
 test('plot edit: drag a line, undo, double click for properties', async ({ page }) => {
   test.setTimeout(300_000);
+  // the steps of a chart drag the page sends while the button is held
+  const steps: string[] = [];
+  page.on('websocket', (socket) => {
+    socket.on('framesent', (event) => {
+      const payload = event.payload;
+      const text = typeof payload === 'string' ? payload : payload.toString('latin1');
+      if (text.includes('\\"item\\":\\"drag\\"') || text.includes('"item":"drag"'))
+        steps.push(text);
+    });
+  });
   await page.goto('/');
   await runLine(page, TWO_LINES);
   await runLine(page, 'plotedit(f, "on");');
   const stage = await showFigure(page, '.figure-panel__edit');
-  // a drag from a line moves it by as much in data units and selects it
-  await drag(page, await dataPoint(page, stage, 3, 3), await dataPoint(page, stage, 4, 1));
+  // a drag from a line moves it live by as much in data units, then selects it
+  const from = await dataPoint(page, stage, 3, 3);
+  const to = await dataPoint(page, stage, 4, 1);
+  await page.mouse.move(from[0], from[1]);
+  await page.mouse.down();
+  for (let step = 1; step <= 10; step++) {
+    await page.mouse.move(
+      from[0] + ((to[0] - from[0]) * step) / 10,
+      from[1] + ((to[1] - from[1]) * step) / 10
+    );
+    await page.waitForTimeout(30);
+  }
+  await expect.poll(() => steps.length).toBeGreaterThan(0);
+  // no dashed box over a chart taken
+  await expect(page.locator('.figure-panel__editband')).toHaveCount(0);
+  await page.mouse.up();
+  await expect.poll(() => steps.some((text) => text.includes('done'))).toBe(true);
   await expectEngine(
     page,
     'max(abs(h1.XData - [3 5])) < 0.05 && max(abs(h1.YData - [0 2])) < 0.05'
@@ -227,6 +255,92 @@ test('context menus: the editing menu and the ContextMenu of a line', async ({ p
   await page.mouse.click(onLine[0], onLine[1], { button: 'right' });
   await menu.filter({ hasText: 'Line item' }).click();
   await expectEngine(page, 'exist("lineItemRun", "var") == 1');
+  await runLine(page, "close('all');");
+});
+//=============================================================================
+test('default menus: the ContextMenu of a legend and of a colorbar', async ({ page }) => {
+  test.setTimeout(300_000);
+  await page.goto('/');
+  await runLine(page, TWO_LINES);
+  await runLine(page, 'lg = legend(ax, "a", "b"); cb = colorbar(ax); drawnow();');
+  const stage = await showFigure(page, '[data-figure-stage]');
+  // the middle of an object, from its normalized position in the figure
+  const center = async (name: string) => {
+    await runLine(page, `${name}.Units = "normalized"; b2bP = ${name}.Position;`);
+    const [x, y, w, h] = await engineValue(page, 'b2bP');
+    await showTab(page, 'Figure 1');
+    return pagePoint(stage, (x + w / 2) * stage.width, (y + h / 2) * stage.height);
+  };
+  const menu = page.locator('.figure-menu-item');
+  // a right click on the legend opens its default menu, the current values marked
+  const onLegend = await center('lg');
+  await page.mouse.click(onLegend[0], onLegend[1], { button: 'right' });
+  await expect(menu.filter({ hasText: /^Edit Title/ })).toBeVisible();
+  await menu
+    .filter({ hasText: /^Location/ })
+    .first()
+    .hover();
+  await page.locator('.figure-submenu').getByText('Southwest', { exact: true }).click();
+  await expectEngine(page, 'strcmp(lg.Location, "southwest")');
+  const moved = await center('lg');
+  await page.mouse.click(moved[0], moved[1], { button: 'right' });
+  await menu
+    .filter({ hasText: /^Line Width/ })
+    .first()
+    .hover();
+  await page.locator('.figure-submenu').getByText('2.0', { exact: true }).click();
+  await expectEngine(page, 'lg.LineWidth == 2');
+  await expectEngine(
+    page,
+    'strcmp(findall(lg.ContextMenu, "Tag", "scribe:legend:location:southwest").Checked, "on")'
+  );
+  // the colorbar menu sets its location
+  const onColorbar = await center('cb');
+  await page.mouse.click(onColorbar[0], onColorbar[1], { button: 'right' });
+  await menu
+    .filter({ hasText: /^Location/ })
+    .first()
+    .hover();
+  await page.locator('.figure-submenu').getByText('South Outside', { exact: true }).click();
+  await expectEngine(page, 'strcmp(cb.Location, "southoutside")');
+  await runLine(page, "close('all');");
+});
+//=============================================================================
+test('default menus: the ContextMenu of a data tip', async ({ page }) => {
+  test.setTimeout(300_000);
+  await page.goto('/');
+  await runLine(
+    page,
+    [
+      "close('all'); f = figure(); ax = axes(f, 'Units', 'normalized');",
+      'p = plot(ax, 1:10, 1:10); xlim(ax, [1 10]); ylim(ax, [1 10]);',
+      'd1 = datatip(p, 5, 5); d2 = datatip(p, 8, 8); drawnow();',
+    ].join(' ')
+  );
+  const stage = await showFigure(page, '[data-figure-stage]');
+  const [x, y, w, h] = await engineValue(page, 'ax.Position');
+  await showTab(page, 'Figure 1');
+  // the point (5, 5) of the first tip
+  const onTip = await pagePoint(
+    stage,
+    (x + (w * 4) / 9) * stage.width,
+    (y + (h * 4) / 9) * stage.height
+  );
+  const menu = page.locator('.figure-menu-item');
+  await page.mouse.click(onTip[0], onTip[1], { button: 'right' });
+  await expect(menu.filter({ hasText: /^Export Cursor Data to Workspace/ })).toBeVisible();
+  await expect(menu.filter({ hasText: /^Edit Content and Style/ })).toBeVisible();
+  // the selection style, marked with the current one
+  await menu
+    .filter({ hasText: /^Selection Style/ })
+    .first()
+    .hover();
+  await page.locator('.figure-submenu').getByText('Mouse Position', { exact: true }).click();
+  await expectEngine(page, 'strcmp(datacursormode(f).SnapToDataVertex, "off")');
+  // delete the tip the menu was opened on
+  await page.mouse.click(onTip[0], onTip[1], { button: 'right' });
+  await menu.filter({ hasText: /^Delete Current Data Tip/ }).click();
+  await expectEngine(page, '~isvalid(d1) && isvalid(d2)');
   await runLine(page, "close('all');");
 });
 //=============================================================================
@@ -344,8 +458,9 @@ test('insert gallery: draw a text arrow, type its text, then edit it from its me
   await runLine(page, "close('all');");
 });
 //=============================================================================
-test('brushing: Shift toggles, a box in 3-D, Create Variable', async ({ page }) => {
+test('brushing: Shift toggles, a box in 3-D, Create Variable', async ({ page, context }) => {
   test.setTimeout(300_000);
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/');
   await runLine(
     page,
@@ -368,6 +483,14 @@ test('brushing: Shift toggles, a box in 3-D, Create Variable', async ({ page }) 
   await page.mouse.click(point[0], point[1], { button: 'right' });
   await page.getByText('Create Variable', { exact: true }).click();
   await expectEngine(page, "isequal(brushedData, [[1 2 3 6 7]', [1 2 3 6 7]'])");
+  // and copies them as text, a row per point (Windows reads the lines back with CRLF)
+  await page.mouse.click(point[0], point[1], { button: 'right' });
+  await page.getByText('Copy to clipboard', { exact: true }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(async () => (await navigator.clipboard.readText()).replace(/\r\n/g, '\n'))
+    )
+    .toBe('1\t1\n2\t2\n3\t3\n6\t6\n7\t7');
 
   // a box in a 3-D view brushes the points drawn inside it
   await runLine(
@@ -375,7 +498,10 @@ test('brushing: Shift toggles, a box in 3-D, Create Variable', async ({ page }) 
     "clf(f); ax = axes(f); h = line(ax, 1:10, 1:10, 1:10, 'LineStyle', 'none', 'Marker', 'o'); view(ax, 3); brush(f, 'on');"
   );
   const stage3d = await showFigure(page, '.figure-panel__brush');
-  await runLine(page, '[b2bX, b2bY] = __data_to_figure_pixels__(ax, [1 4], [1 4], [1 4]);');
+  await runLine(
+    page,
+    '[b2bX, b2bY] = nelson.graphics.internal.dataToFigurePixels(ax, [1 4], [1 4], [1 4]);'
+  );
   const [x1, x4, y1, y4] = await engineValue(page, '[b2bX b2bY]');
   await showTab(page, 'Figure 1');
   await drag(

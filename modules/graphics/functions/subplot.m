@@ -143,9 +143,7 @@ function [children, found, cellAx] = clearOverlappingCells(fig, position, reuseA
     if (~isempty(reuseAx) && isequal(children(i), reuseAx))
       continue;
     end
-    % a hosted chart occupies the place of the axes that draws it
-    if (~(isgraphics(children(i), 'axes') || isgraphics(children(i), 'polaraxes') ...
-        || isgraphics(children(i), 'heatmap') || isgraphics(children(i), 'parallelplot')))
+    if (~occupiesCell(children(i)))
       continue;
     end
     currentPosition = children(i).Position;
@@ -155,7 +153,7 @@ function [children, found, cellAx] = clearOverlappingCells(fig, position, reuseA
       currentPosition = cell(3:6);
     end
     if (isempty(reuseAx) && all(abs(currentPosition - position) < 1e-12))
-      axes(children(i));
+      selectCellObject(fig, children(i));
       found = true;
       cellAx = children(i);
     elseif (intersectionBetweenRectangles(currentPosition, position))
@@ -164,6 +162,24 @@ function [children, found, cellAx] = clearOverlappingCells(fig, position, reuseA
   end
   children(childrenToDelete) = [];
   fig.Children = children;
+end
+%=============================================================================
+function tf = occupiesCell(child)
+  % axes, and charts that stand in their place (hosted or standalone)
+  types = {'axes', 'polaraxes', 'heatmap', 'parallelplot', 'piechart', 'donutchart'};
+  tf = false;
+  for k = 1:numel(types)
+    tf = tf || isgraphics(child, types{k});
+  end
+end
+%=============================================================================
+function selectCellObject(fig, child)
+  % a standalone chart is not an axes: it becomes the current axes without axes()
+  if (isgraphics(child, 'piechart') || isgraphics(child, 'donutchart'))
+    fig.CurrentAxes = child;
+  else
+    axes(child);
+  end
 end
 %=============================================================================
 function tf = isSubplotAxesHandle(value)

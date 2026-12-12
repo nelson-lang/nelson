@@ -29,7 +29,7 @@ h = scatterhistogram(sx, sy);
 asserts.isequal(h.XHistogramDirection, 'up');
 asserts.isequal(h.YHistogramDirection, 'left');
 asserts.isequal(h.NumBins, [4; 5]);
-asserts.isequal(h.BinWidths, [1 1]);
+asserts.isequal(h.BinWidths, [1; 1]);
 asserts.isequal(h.XLimits, [-1.6 1.9]);
 asserts.isequal(h.YLimits, [-1.5 2.1]);
 state = h.UserData;

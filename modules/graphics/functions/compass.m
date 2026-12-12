@@ -30,7 +30,7 @@ function varargout = compass(varargin)
   end
   if ~holdState
     hold(ax, 'on');
-    drawCompassGrid(ax, maxr);
+    legacyPolarGrid(ax, maxr);
   end
   h = plot(ax, real(a), imag(a), lineSpec, propertiesList{:});
   if ~holdState
@@ -102,76 +102,6 @@ function [lineSpec, colorSpec, markerSpec, propertiesList] = parseCompassLineSpe
     error('Nelson:graphics:nameValueArgumentsExpected', 'Name-value arguments expected.');
   end
   propertiesList = args;
-end
-%=============================================================================
-function drawCompassGrid(ax, dataMaxRadius)
-  gridColor = [0.85 0.85 0.85];
-  % Let the axes auto-scale a spanning segment to pick the radial tick step,
-  % then reproduce the reference's radial grid layout from it.
-  probe = line(ax, 'XData', [-dataMaxRadius dataMaxRadius NaN 0 0], ...
-    'YData', [0 0 NaN -dataMaxRadius dataMaxRadius], ...
-    'Color', gridColor, 'HandleVisibility', 'off');
-  yLimits = get(ax, 'YLim');
-  yTicks = get(ax, 'YTick');
-  delete(probe);
-  radiusMin = 0;
-  radiusMax = yLimits(2);
-  radiusTicks = max(yTicks);
-  if radiusTicks > 5
-    if rem(radiusTicks, 2) == 0
-      radiusTicks = radiusTicks / 2;
-    elseif rem(radiusTicks, 3) == 0
-      radiusTicks = radiusTicks / 3;
-    end
-  end
-  if ~isfinite(radiusTicks) || radiusTicks <= 0
-    radiusTicks = 1;
-  end
-  if ~isfinite(radiusMax) || radiusMax <= 0
-    radiusMax = dataMaxRadius;
-  end
-  % Unit circle, with the four axis-crossing points forced exactly onto the axes.
-  th = 0:pi / 50:2 * pi;
-  xUnit = cos(th);
-  yUnit = sin(th);
-  crossings = 1:(numel(th) - 1) / 4:numel(th);
-  xUnit(crossings(2:2:4)) = 0;
-  yUnit(crossings(1:2:5)) = 0;
-  radiusStep = (radiusMax - radiusMin) / radiusTicks;
-  for radius = (radiusMin + radiusStep):radiusStep:radiusMax
-    line(ax, 'XData', xUnit * radius, 'YData', yUnit * radius, ...
-      'LineStyle', '-', 'Color', gridColor, 'LineWidth', 1, 'HandleVisibility', 'off');
-    text(ax, 0, radius + radiusStep / 20, ['  ' num2str(radius)], ...
-      'VerticalAlignment', 'bottom', 'HandleVisibility', 'off');
-  end
-  % Radial spokes every 30 degrees, drawn as full diameters.
-  spokeAngles = (1:6) * 2 * pi / 12;
-  cosAngles = cos(spokeAngles);
-  sinAngles = sin(spokeAngles);
-  for k = 1:numel(spokeAngles)
-    line(ax, 'XData', [-cosAngles(k) cosAngles(k)] * radiusMax, ...
-      'YData', [-sinAngles(k) sinAngles(k)] * radiusMax, ...
-      'LineStyle', '-', 'Color', gridColor, 'LineWidth', 1, 'HandleVisibility', 'off');
-  end
-  % Degree annotations around the outer rim.
-  labelRadius = 1.1 * radiusMax;
-  for k = 1:numel(spokeAngles)
-    text(ax, labelRadius * cosAngles(k), labelRadius * sinAngles(k), int2str(k * 30), ...
-      'HorizontalAlignment', 'center', 'HandleVisibility', 'off');
-    if k == numel(spokeAngles)
-      oppositeLabel = int2str(0);
-    else
-      oppositeLabel = int2str(180 + k * 30);
-    end
-    text(ax, -labelRadius * cosAngles(k), -labelRadius * sinAngles(k), oppositeLabel, ...
-      'HorizontalAlignment', 'center', 'HandleVisibility', 'off');
-  end
-  view(ax, 2);
-  axis(ax, radiusMax * [-1 1 -1.15 1.15]);
-  xTicks = ceil(-radiusMax):floor(radiusMax);
-  if ~isempty(xTicks)
-    ax.XTick = xTicks;
-  end
 end
 %=============================================================================
 function tf = hasPropertyName(propertiesList, name)

@@ -10,6 +10,7 @@
     <syntax_item>print(fig, filename)</syntax_item>
     <syntax_item>print(fig, filename, formatoption)</syntax_item>
     <syntax_item>print(fig, filename, formatoption, resolution)</syntax_item>
+    <syntax_item>print(fig, '-clipboard', clipboardformat)</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -28,6 +29,10 @@
       <param_name>resolution</param_name>
       <param_description>Character vector or string scalar: a <b>-r</b> resolution option in pixels per inch (for example <b>'-r300'</b>): 96 gives one pixel per figure pixel, <b>'-r0'</b> the resolution of the screen.</param_description>
     </param_input_item>
+    <param_input_item>
+      <param_name>clipboardformat</param_name>
+      <param_description>Character vector or string scalar: <b>'-dbitmap'</b>, <b>'-dmeta'</b> or <b>'-dpdf'</b>.</param_description>
+    </param_input_item>
   </param_input>
   <description>
     <p><b>print</b> exports a figure to an image or document file. It is a thin wrapper over <b>saveas</b>: the <b>-d</b> device option selects the output format and the figure is drawn by the same code as on screen.</p>
@@ -38,12 +43,18 @@
       <tr><td>-dpng</td><td>Portable Network Graphics</td><td>.png</td></tr>
       <tr><td>-djpeg, -djpg</td><td>JPEG</td><td>.jpg</td></tr>
       <tr><td>-dtiff, -dtiffn, -dtif</td><td>TIFF</td><td>.tif</td></tr>
-      <tr><td>-dbmp</td><td>Bitmap</td><td>.bmp</td></tr>
+      <tr><td>-dbmp, -dbitmap</td><td>Bitmap</td><td>.bmp</td></tr>
       <tr><td>-dgif</td><td>Graphics Interchange Format</td><td>.gif</td></tr>
       <tr><td>-dwebp</td><td>WebP</td><td>.webp</td></tr>
       <tr><td>-dsvg</td><td>Scalable Vector Graphics</td><td>.svg</td></tr>
       <tr><td>-dpdf</td><td>Portable Document Format</td><td>.pdf</td></tr>
+      <tr><td>-deps</td><td>Encapsulated PostScript level 3, black and white</td><td>.eps</td></tr>
+      <tr><td>-depsc</td><td>Encapsulated PostScript level 3, color</td><td>.eps</td></tr>
+      <tr><td>-dmeta</td><td>Enhanced metafile (Windows only)</td><td>.emf</td></tr>
     </table>
+    <p>An EPS file is cut to what the figure draws, a figure pixel being 0.75 point: its bounding box is the plot, its labels and its title. With <b>-deps</b>, lines and texts are black and filled areas are gray levels; with <b>-depsc</b> the colors are kept. The texts use the standard PostScript fonts (Helvetica, Times, Courier and Symbol). An EMF file holds the whole figure as lines, polygons and texts of the graphics device interface of Windows.</p>
+    <p>A PDF file carries the fonts its texts use, cut down to the characters drawn: the page looks the same on a machine without these fonts and its texts can be copied.</p>
+    <p><b>print(fig, '-clipboard', clipboardformat)</b> copies the picture of the figure to the clipboard, as <b>copygraphics</b>. <b>clipboardformat</b> is <b>'-dbitmap'</b>, <b>'-dmeta'</b> or <b>'-dpdf'</b>; no file name is given.</p>
     <p><b>Background:</b> as with <b>saveas</b>, while the figure <b>InvertHardcopy</b> property is <b>'on'</b> (the default), the exported background is white whatever the on-screen figure <b>Color</b>.</p>
     <p>The marks of the window (selection handles, the rectangles of <b>rbbox</b> and <b>dragrect</b>, the bands of the zoom and brush modes) are not part of the figure: <b>print</b>, <b>saveas</b>, <b>exportgraphics</b> and <b>copygraphics</b> leave them out.</p>
   </description>
@@ -60,6 +71,7 @@ title('Quadratic data');
 print(f, [tempname(), '.png'], '-dpng');
 print(f, [tempname(), '.pdf'], '-dpdf');
 print(f, [tempname(), '.svg'], '-dsvg', '-r150');
+print(f, [tempname(), '.eps'], '-depsc');
 close(f);
 ]]></example_item_data>
     </example_item>

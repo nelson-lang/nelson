@@ -15,6 +15,7 @@
   </syntax>
   <description>
     <p><b>fimplicit3</b> samples <b>fun(x,y,z)</b> on a regular grid and displays an approximated zero-level surface as an <b>implicitfunctionsurface</b> graphics object.</p>
+    <p>Without an interval, the plotted box closes on the surface found in [-5 5] on each axis: the box of its vertices on the <b>MeshDensity</b> grid, 10 % wider about its center and kept inside [-5 5]. A box narrower than 30 % of [-5 5] extends to the enclosing grid points. <b>XRange</b>, <b>YRange</b> and <b>ZRange</b> give that box (in 'auto' mode), [0 1] when no surface is found. With an interval, the ranges keep it and the axes limits close on the surface by the same rule.</p>
     <p>See <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.implicitfunctionsurface.properties">implicitfunctionsurface properties</link> for the complete property list.</p>
   </description>
   <examples>

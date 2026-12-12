@@ -8,8 +8,12 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #define _USE_MATH_DEFINES
+#define FMT_HEADER_ONLY
+#include <fmt/format.h>
+#include <fmt/xchar.h>
 #include <cstring>
 #include "GOContour.hpp"
+#include "GOValueFormat.hpp"
 #include "ContourGenerator.hpp"
 #include "GOStringOnOffProperty.hpp"
 #include "GOArrayOfProperty.hpp"
@@ -35,6 +39,7 @@
 #include "GOCommonProperties.hpp"
 #include "NelsonConfiguration.hpp"
 #include "FunctionDef.hpp"
+#include "AnonymousMacroFunctionDef.hpp"
 #include "characters_encoding.hpp"
 #include <algorithm>
 #include <cstddef>
@@ -224,8 +229,12 @@ GOContour::setupDefaults()
     setRestrictedStringDefault(GO_LINE_STYLE_PROPERTY_NAME_STR, L"-");
     setScalarDoubleDefault(GO_LINE_WIDTH_PROPERTY_NAME_STR, 0.5);
     setRestrictedStringDefault(GO_FLOATING_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR);
+    // labels read as string(level) by default
+    function_handle labelFormat;
+    labelFormat.anonymousHandle
+        = reinterpret_cast<nelson_handle*>(new AnonymousMacroFunctionDef("string"));
     static_cast<GOArrayOfProperty*>(findProperty(GO_LABEL_FORMAT_PROPERTY_NAME_STR))
-        ->data(ArrayOf::characterArray(L"%g"));
+        ->data(ArrayOf::functionHandle(labelFormat));
     setStringDefault(GO_TYPE_PROPERTY_NAME_STR, getType());
     setRestrictedStringDefault(GO_VISIBLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR);
     setRestrictedStringDefault(GO_X_DATA_MODE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_AUTO_STR);
@@ -235,6 +244,9 @@ GOContour::setupDefaults()
     initializeCommonProperties(this);
     // the default label color does not show the labels
     clearChanged(GO_LABEL_COLOR_PROPERTY_NAME_STR);
+    // only modes given by the user hold against a level list or step given with them
+    clearChanged(GO_LEVEL_LIST_MODE_PROPERTY_NAME_STR);
+    clearChanged(GO_LEVEL_STEP_MODE_PROPERTY_NAME_STR);
 }
 //=============================================================================
 void
@@ -242,24 +254,37 @@ GOContour::updateState()
 {
     // The paired properties are kept in step as they are written, so there is
     // nothing to reconcile here.
-    if (hasChanged(GO_LEVEL_LIST_PROPERTY_NAME_STR)) {
+    // LevelList and LevelStep given turn their mode to manual once, so that a later mode
+    // 'auto' computes the levels again
+    if (hasChanged(GO_LEVEL_LIST_PROPERTY_NAME_STR)
+        && !hasChanged(GO_LEVEL_LIST_MODE_PROPERTY_NAME_STR)) {
         toManual(GO_LEVEL_LIST_MODE_PROPERTY_NAME_STR);
     }
+    clearChanged(GO_LEVEL_LIST_PROPERTY_NAME_STR);
+    clearChanged(GO_LEVEL_LIST_MODE_PROPERTY_NAME_STR);
     if (hasChanged(GO_X_DATA_PROPERTY_NAME_STR)) {
         toManual(GO_X_DATA_MODE_PROPERTY_NAME_STR);
     }
     if (hasChanged(GO_Y_DATA_PROPERTY_NAME_STR)) {
         toManual(GO_Y_DATA_MODE_PROPERTY_NAME_STR);
     }
-    if (hasChanged(GO_LEVEL_STEP_PROPERTY_NAME_STR)) {
+    if (hasChanged(GO_LEVEL_STEP_PROPERTY_NAME_STR)
+        && !hasChanged(GO_LEVEL_STEP_MODE_PROPERTY_NAME_STR)) {
         toManual(GO_LEVEL_STEP_MODE_PROPERTY_NAME_STR);
     }
+    clearChanged(GO_LEVEL_STEP_PROPERTY_NAME_STR);
+    clearChanged(GO_LEVEL_STEP_MODE_PROPERTY_NAME_STR);
     if (hasChanged(GO_TEXT_LIST_PROPERTY_NAME_STR)) {
         toManual(GO_TEXT_LIST_MODE_PROPERTY_NAME_STR);
     }
-    if (hasChanged(GO_TEXT_STEP_PROPERTY_NAME_STR)) {
+    // a TextStep given turns the mode to manual, unless a mode is given with it; both
+    // are read once, so that a later TextStepMode 'auto' holds
+    if (hasChanged(GO_TEXT_STEP_PROPERTY_NAME_STR)
+        && !hasChanged(GO_TEXT_STEP_MODE_PROPERTY_NAME_STR)) {
         toManual(GO_TEXT_STEP_MODE_PROPERTY_NAME_STR);
     }
+    clearChanged(GO_TEXT_STEP_PROPERTY_NAME_STR);
+    clearChanged(GO_TEXT_STEP_MODE_PROPERTY_NAME_STR);
     // setting a label color shows the labels
     if (hasChanged(GO_LABEL_COLOR_PROPERTY_NAME_STR)) {
         setRestrictedStringDefault(GO_SHOW_TEXT_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR);
@@ -424,6 +449,13 @@ GOContour::updateState()
         GOVectorProperty* tp = (GOVectorProperty*)findProperty(GO_TEXT_LIST_PROPERTY_NAME_STR);
         tp->data(textLevels);
         tp->clearModified();
+    }
+    // an automatic TextStep follows LevelStep
+    if (!stringCheck(GO_TEXT_STEP_MODE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_MANUAL_STR)) {
+        GOScalarProperty* sp
+            = static_cast<GOScalarProperty*>(findProperty(GO_TEXT_STEP_PROPERTY_NAME_STR));
+        sp->data(findScalarDoubleProperty(GO_LEVEL_STEP_PROPERTY_NAME_STR));
+        sp->clearModified();
     }
 
     // getLimits() calls updateState() on every layout pass. While the arrays are the
@@ -802,11 +834,7 @@ namespace {
     std::wstring
     formatContourLabel(GraphicsObject* fp, double level)
     {
-        auto defaultLabel = [](double value) {
-            char buffer[64];
-            std::snprintf(buffer, sizeof(buffer), "%g", value);
-            return utf8_to_wstring(buffer);
-        };
+        auto defaultLabel = [](double value) { return fmt::format(L"{:g}", value); };
         ArrayOf labelFormat(fp->findArrayOfProperty(GO_LABEL_FORMAT_PROPERTY_NAME_STR));
         if (labelFormat.isFunctionHandle()) {
             try {
@@ -830,15 +858,12 @@ namespace {
             || (labelFormat.isStringArray() && labelFormat.isScalar())) {
             std::wstring wideFormat = labelFormat.asWideString();
             if (wideFormat.empty() || wideFormat == L"@string") {
-                wideFormat = L"%g";
+                return defaultLabel(level);
             }
-            if (wideFormat.find(L'%') != std::wstring::npos) {
-                std::string fmtString = wstring_to_utf8(wideFormat);
-                char buffer[256];
-                int count = std::snprintf(buffer, sizeof(buffer), fmtString.c_str(), level);
-                if (count > 0) {
-                    return utf8_to_wstring(buffer);
-                }
+            std::wstring text;
+            if (wideFormat.find(L'%') != std::wstring::npos
+                && formatValueWithUserFormat(wideFormat, level, text) && !text.empty()) {
+                return text;
             }
             return wideFormat;
         }

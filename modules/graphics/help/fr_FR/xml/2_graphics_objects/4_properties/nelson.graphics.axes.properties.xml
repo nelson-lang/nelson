@@ -599,7 +599,7 @@
       </tr>
       <tr>
         <td><b>XTickLabel</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>met à jour le rendu au prochain rafraîchissement graphique. Les etiquettes numeriques automatiques ont au moins quatre decimales, une de plus que l'etendue des graduations n'en demande, et au plus quinze chiffres significatifs : une valeur ecrite exactement par ces decimales perd ses zeros de fin (0.25, 1.000001), toute autre les garde (pi donne 3.1416). Quand l'etiquette la plus large depasse l'espace entre deux graduations d'une regle horizontale, les graduations gardent leur nombre et seules la premiere etiquette puis une toutes les k graduations restent affichees, k etant le plus petit nombre de pas qui la contient.</td>
         <td>Type: text scalar, string array, or cell array of text. Valeurs prises en charge: texte vide ou étiquettes correspondant aux graduations, catégories, variables, lignes ou valeurs affichées.</td>
       </tr>
       <tr>

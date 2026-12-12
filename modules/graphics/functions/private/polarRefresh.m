@@ -124,8 +124,8 @@ function handles = validDataHandles(handles, ax)
   keep = false(size(handles));
   for k = 1:numel(handles)
     keep(k) = (isgraphics(handles(k), 'line') || isgraphics(handles(k), 'functionline') ...
-      || isgraphics(handles(k), 'compassplot') || isgraphics(handles(k), 'bubblechart')) ...
-      && isequal(handles(k).Parent, ax);
+      || isgraphics(handles(k), 'compassplot') || isgraphics(handles(k), 'bubblechart') ...
+      || isgraphics(handles(k), 'polarregion')) && isequal(handles(k).Parent, ax);
   end
   handles = handles(keep);
   handles = handles(:);
@@ -138,21 +138,22 @@ function state = updateAutoRadiusLimits(state)
   maxRadius = 0;
   for k = 1:numel(state.DataHandles)
     h = state.DataHandles(k);
-    if isprop(h, 'AffectAutoLimits') && strcmp(h.AffectAutoLimits, 'off')
-      continue
-    end
-    if isgraphics(h, 'line') || isgraphics(h, 'functionline') || isgraphics(h, 'compassplot') ...
-        || isgraphics(h, 'bubblechart')
-      r = h.RData;
-      if ~isempty(r)
-        r = abs(r(isfinite(r)));
-        if ~isempty(r)
-          maxRadius = max(maxRadius, max(r(:)));
-        end
-      end
+    if ~isprop(h, 'AffectAutoLimits') || ~strcmp(h.AffectAutoLimits, 'off')
+      maxRadius = max([maxRadius, dataRadii(h)]);
     end
   end
   state.RLim = polarNiceRLimit(maxRadius);
+end
+%=============================================================================
+function r = dataRadii(h)
+  % the finite radii of a plot, or the finite radius bounds of a region
+  if isgraphics(h, 'polarregion')
+    r = h.RadiusSpan;
+  else
+    r = h.RData;
+  end
+  r = abs(r(isfinite(r)));
+  r = r(:)';
 end
 %=============================================================================
 function vis = polarGridVisibleValue(state)
@@ -322,7 +323,7 @@ function handle = drawGridLine(ax, x, y, color, gridVisible, lineStyle)
   if isfield(lineStyle, 'AlignVertexCenters')
     align = lineStyle.AlignVertexCenters;
   end
-  handle = __line__('Parent', ax, 'XData', x, 'YData', y, ...
+  handle = nelson.graphics.internal.line('Parent', ax, 'XData', x, 'YData', y, ...
     'Color', color, 'LineStyle', lineStyle.LineStyle, 'LineWidth', lineStyle.LineWidth, ...
     'AlignVertexCenters', align, 'Clipping', 'off', 'HandleVisibility', 'off', 'HitTest', 'off', ...
     'Tag', '__nelson_polar_grid__', 'Visible', gridVisible);
@@ -343,7 +344,7 @@ function handles = drawRLabels(ax, state, maxRadius, color, gridVisible, font, r
     x = rho * cos(angle);
     y = rho * sin(angle);
     count = count + 1;
-    handles(count, 1) = __text__('Parent', ax, 'Visible', gridVisible, ...
+    handles(count, 1) = nelson.graphics.internal.text('Parent', ax, 'Visible', gridVisible, ...
       'Position', [x y 0], 'String', labels{k}, 'Color', color, ...
       'FontAngle', font.FontAngle, 'FontWeight', font.FontWeight, 'Rotation', rotation, ...
       'HorizontalAlignment', 'center', 'VerticalAlignment', 'middle', ...
@@ -370,7 +371,7 @@ function handles = drawThetaLabels(ax, state, maxRadius, color, gridVisible, fon
     end
     th = polarApplyConvention(state, thetaValueToRadians(value, state.ThetaAxisUnits));
     count = count + 1;
-    handles(count, 1) = __text__('Parent', ax, 'Visible', gridVisible, ...
+    handles(count, 1) = nelson.graphics.internal.text('Parent', ax, 'Visible', gridVisible, ...
       'Position', [radius * cos(th) radius * sin(th) 0], ...
       'String', labels{k}, 'Color', color, ...
       'FontAngle', font.FontAngle, 'FontWeight', font.FontWeight, ...

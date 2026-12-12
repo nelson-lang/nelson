@@ -63,7 +63,7 @@ GOUIPanel::constructProperties()
     setPropertyWritable(GO_INNER_POSITION_PROPERTY_NAME_STR, false);
     setPropertyWritable(GO_OUTER_POSITION_PROPERTY_NAME_STR, true);
     if (buttonGroupStyle) {
-        registerProperty(new GOGObjectsProperty, GO_BUTTONS_PROPERTY_NAME_STR, false);
+        registerProperty(new GOGObjectsOrEmptyProperty, GO_BUTTONS_PROPERTY_NAME_STR, false);
         registerProperty(new GOGObjectsProperty, GO_SELECTED_OBJECT_PROPERTY_NAME_STR);
         registerProperty(new GOCallbackProperty, GO_SELECTION_CHANGED_FCN_PROPERTY_NAME_STR);
     }

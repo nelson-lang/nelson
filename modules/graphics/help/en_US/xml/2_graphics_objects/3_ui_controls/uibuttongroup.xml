@@ -26,7 +26,9 @@
     </param_output_item>
   </param_output>
   <description>
-    <p><b>bg = uibuttongroup</b> creates a button group container used to manage exclusive selection of radio buttons and toggle buttons. Main properties: <b>Title</b>, <b>TitlePosition</b> ('lefttop' (default), 'centertop', 'righttop', 'leftbottom', 'centerbottom', 'rightbottom'; with a bottom value the title is still drawn at the top left, while InnerPosition counts the title band at the bottom edge), <b>SelectedObject</b>, <b>Buttons</b> (read-only), <b>SelectionChangedFcn</b> (event data with <b>OldValue</b> and <b>NewValue</b>), plus panel-style border and font properties.</p>
+    <p><b>bg = uibuttongroup</b> creates a button group container used to manage exclusive selection of radio buttons and toggle buttons. Main properties: <b>Title</b>, <b>TitlePosition</b> ('lefttop' (default), 'centertop', 'righttop', 'leftbottom', 'centerbottom', 'rightbottom'; with a bottom value the title is still drawn at the top left, while InnerPosition counts the title band at the bottom edge), <b>SelectedObject</b>, <b>Buttons</b> (read-only, [] when the group holds no button), <b>SelectionChangedFcn</b> (event data with <b>OldValue</b> and <b>NewValue</b>), plus panel-style border and font properties.</p>
+    <p><b>Title</b> takes a text, a character matrix, a cell or string array, or numbers, as the <b>Title</b> of <b>uipanel</b>.</p>
+    <p><b>BorderColor</b> and <b>HighlightColor</b> are white in a figure and grey ([125 125 125]/255) in a uifigure; <b>ShadowColor</b> ([0.7 0.7 0.7] by default) is kept for older scripts and does not change the drawing.</p>
   </description>
   <used_function />
   <bibliography />

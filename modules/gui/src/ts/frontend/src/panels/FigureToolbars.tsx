@@ -8,7 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 import type { ToolNode, ToolbarNode } from '../rpc/types';
-import { DesktopIcon } from '../components/DesktopIcon';
+import { DesktopIcon, isDesktopIconName } from '../components/DesktopIcon';
 import { AXES_TOOLBAR_ICONS, isAxesToolbarButton } from './axesToolbarModel';
 import { buttonIconUrl } from './buttonIcon';
 //=============================================================================
@@ -21,7 +21,12 @@ function ToolButton({
   tool: ToolNode;
   onSelect: (handle: number) => void;
 }): JSX.Element {
-  const named = isAxesToolbarButton(tool.iconName) ? AXES_TOOLBAR_ICONS[tool.iconName] : null;
+  // the icons of the axes and camera toolbars are drawn by the page, sharp at any scale
+  const named = isAxesToolbarButton(tool.iconName)
+    ? AXES_TOOLBAR_ICONS[tool.iconName]
+    : tool.iconName?.startsWith('camera-') && isDesktopIconName(tool.iconName)
+    ? tool.iconName
+    : null;
   const url = named ? null : tool.iconUrl || buttonIconUrl(tool.icon);
   return (
     <button

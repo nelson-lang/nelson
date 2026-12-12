@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { projectToPixels, solveAxesProjection } from '../../src/panels/axesCamera';
-import { viewFigureLocally } from '../../src/panels/figureLocalView';
+import { linkedAxesLimits, viewFigureLocally } from '../../src/panels/figureLocalView';
 import type {
   DrawPrimitive,
   FigureAxesCamera,
@@ -175,6 +175,40 @@ describe('viewFigureLocally', () => {
     // The camera of the turned axes now describes the frame as shown.
     expect(shown.axesCameras?.[0].view).toEqual([10, 20]);
     expect(base.axesCameras?.[0].view).toEqual(painted.camera.view);
+  });
+
+  it('moves the axes linked to the panned one in the limits they share', () => {
+    const limits = painted.camera.limits.slice();
+    const span = limits[1] - limits[0];
+    limits[0] += span / 4;
+    limits[1] += span / 4;
+    const unlinked = viewFigureLocally(frame(), {
+      axesHandle: 1,
+      azimuth: painted.view[0],
+      elevation: painted.view[1],
+      camera: { limits },
+    }) as FigureDisplayListResult;
+    const base = frame();
+    base.rotatableAxes![0].linked = [{ handle: 2, dimensions: 'x' }];
+    const shown = viewFigureLocally(base, {
+      axesHandle: 1,
+      azimuth: painted.view[0],
+      elevation: painted.view[1],
+      camera: { limits },
+    }) as FigureDisplayListResult;
+    expect(unlinked.surfaceGrids?.[1].model).toEqual(painted.gridModel);
+    // the linked axes takes the same x limits: its surface moves as the first one
+    expect(shown.surfaceGrids?.[1].model).not.toEqual(painted.gridModel);
+    expect(shown.surfaceGrids?.[1].model).toEqual(shown.surfaceGrids?.[0].model);
+  });
+
+  it('copies only the shared dimensions with the same scale', () => {
+    const source = { ...painted.camera, limits: [0, 1, 0, 1, 0, 1] };
+    const target = { ...painted.camera, limits: [5, 6, 7, 8, 9, 10] };
+    expect(linkedAxesLimits(source, target, [2, 3, 4, 5, 6, 7], 'xz')).toEqual([2, 3, 7, 8, 6, 7]);
+    expect(linkedAxesLimits(source, target, [5, 6, 4, 5, 6, 7], 'x')).toBeNull();
+    const logX = { ...target, logScale: [true, false, false] };
+    expect(linkedAxesLimits(source, logX, [2, 3, 4, 5, 6, 7], 'x')).toBeNull();
   });
 
   it('carries the curves, markers and texts of a 3-D axes to the new view', () => {

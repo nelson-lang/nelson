@@ -49,8 +49,8 @@
       </tr>
       <tr>
         <td><b>CoordinateData</b></td>
-        <td>stocke les données numériques de coordonnées affichées.</td>
-        <td>Type: matrice numérique. Valeurs prises en charge: [] ou matrice numérique finie.</td>
+        <td>indices des colonnes de Data tracees comme coordonnees, dans l'ordre donne. Omis, toutes les colonnes sont tracees. Donne pour une matrice numerique, les libelles des coordonnees deviennent les indices.</td>
+        <td>Type: vecteur numerique. Valeurs prises en charge: entiers positifs au plus egaux au nombre de colonnes de Data.</td>
       </tr>
       <tr>
         <td><b>CoordinateLabel</b></td>

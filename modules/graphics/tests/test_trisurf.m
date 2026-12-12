@@ -19,15 +19,11 @@ asserts.isequal(size(h), [1 1]);
 asserts.isequal(h.FaceColor, 'flat');
 asserts.isequal(size(h.Faces), size(T));
 asserts.isequal(size(h.Vertices), [numel(x), 3]);
-asserts.isequal(size(h.FaceVertexCData), [size(T, 1), 3]);
-differentColorFound = false;
-for k = 2:size(h.FaceVertexCData, 1)
-  if ~isequal(h.FaceVertexCData(k, :), h.FaceVertexCData(1, :))
-    differentColorFound = true;
-    break
-  end
-end
-asserts.istrue(differentColorFound);
+% one value per vertex, mapped through the colormap
+asserts.isequal(h.FaceVertexCData, z(:));
+asserts.isequal(h.CDataMapping, 'scaled');
+asserts.isapprox(h.EdgeColor, [33 33 33] / 255, 1e-12);
+asserts.isequal(gca().CLim, [min(z(:)), max(z(:))]);
 %=============================================================================
 h = trisurf(T, x, y, z, 'FaceAlpha', 0.4);
 asserts.istrue(isgraphics(h, 'patch'));
@@ -52,9 +48,9 @@ asserts.isequal(h.EdgeColor, [0 0 0]);
 asserts.isequal(h.FaceLighting, 'gouraud');
 asserts.isequal(h.EdgeLighting, 'gouraud');
 %=============================================================================
-h = trisurf(T, x, y, z, z);
+h = trisurf(T, x, y, z, 2 * z);
 asserts.istrue(isgraphics(h, 'patch'));
-asserts.isequal(size(h.FaceVertexCData), [size(T, 1), 3]);
+asserts.isequal(h.FaceVertexCData, 2 * z(:));
 %=============================================================================
 TO = triangulation(T, x(:), y(:), z(:));
 h = trisurf(TO);

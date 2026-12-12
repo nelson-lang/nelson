@@ -11,8 +11,8 @@
 % <--WEB GUI REQUIRED--> run with: nelson-webview --file runtests_web.m
 %=============================================================================
 % The requested font must follow through the Qt-free exporters: a Times bold
-% title maps to serif/bold in SVG and to the Times-Bold base-14 face in PDF,
-% while default text stays sans-serif/Helvetica.
+% title maps to serif/bold in SVG and to an embedded bold face in PDF, while
+% default text stays sans-serif with a face of its own.
 out = tempname();
 if ~isfolder(out)
   mkdir(out);
@@ -32,9 +32,15 @@ assert_istrue(~isempty(strfind(txt, 'font-family="sans-serif"')));
 %=============================================================================
 p = [out, '/fonts.pdf'];
 saveas(f, p);
-txt = fileread(p);
-assert_istrue(~isempty(strfind(txt, '/Times-Bold')));
-assert_istrue(~isempty(strfind(txt, '/Helvetica')));
+fid = fopen(p, 'rb');
+txt = fread(fid, Inf, 'uint8=>char')';
+fclose(fid);
+txt(txt == char(0)) = char(1);
+faces = regexp(txt, '/FontName /[A-Z]{6}\+([A-Za-z0-9-]+)', 'tokens');
+faces = cellfun(@(c) c{1}, faces, 'UniformOutput', false);
+assert_istrue(numel(unique(faces)) >= 2);
+assert_istrue(any(contains(faces, 'Bold')));
+assert_istrue(isempty(strfind(txt, '/Helvetica')));
 % PDF numbers must never use scientific notation (invalid PDF; a rotated
 % ylabel used to vanish because cos(90deg) serialized as 6e-17)
 assert_istrue(isempty(strfind(txt, 'e-17')));

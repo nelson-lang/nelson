@@ -24,10 +24,14 @@ classdef PanObject < handle
     Enable
     Motion
   end
+  properties (Dependent, Hidden)
+    % older name of ContextMenu
+    UIContextMenu
+  end
   methods (Static)
     function obj = forFigure(fig)
       % the mode object of a figure, created the first time it is asked for
-      obj = figureModeObject(fig, 'PanObject', @PanObject);
+      obj = nelson.graphics.internal.figureModeObject(fig, 'PanObject', @PanObject);
     end
   end
   methods
@@ -37,12 +41,24 @@ classdef PanObject < handle
       end
     end
     %=========================================================================
+    function set.ContextMenu(obj, value)
+      obj.ContextMenu = modeContextMenuValue(value);
+    end
+    %=========================================================================
+    function value = get.UIContextMenu(obj)
+      value = obj.ContextMenu;
+    end
+    %=========================================================================
+    function set.UIContextMenu(obj, value)
+      obj.ContextMenu = value;
+    end
+    %=========================================================================
     function value = get.Enable(obj)
       value = interactionModeEnable(obj.FigureHandle, 'pan');
     end
     %=========================================================================
     function set.Enable(obj, value)
-      __interaction_mode__(obj.FigureHandle, 'pan', char(interactionOptionsOnOff(value, 'Enable')));
+      nelson.graphics.internal.interactionMode(obj.FigureHandle, 'pan', char(interactionOptionsOnOff(value, 'Enable')));
     end
     %=========================================================================
     function set.UseLegacyExplorationModes(obj, value)
@@ -50,7 +66,7 @@ classdef PanObject < handle
     end
     %=========================================================================
     function value = get.Motion(obj)
-      modes = __interaction_mode__(obj.FigureHandle);
+      modes = nelson.graphics.internal.interactionMode(obj.FigureHandle);
       value = modes.PanMotion;
     end
     %=========================================================================
@@ -59,7 +75,7 @@ classdef PanObject < handle
           ~any(strcmp(char(value), {'horizontal', 'vertical', 'both'}))
         error('Nelson:graphics:invalidModeMotion', 'Motion must be ''horizontal'', ''vertical'' or ''both''.');
       end
-      __interaction_mode__(obj.FigureHandle, 'PanMotion', char(value));
+      nelson.graphics.internal.interactionMode(obj.FigureHandle, 'PanMotion', char(value));
     end
     %=========================================================================
     function setAxes3DPanAndZoomStyle(obj, ax, style)

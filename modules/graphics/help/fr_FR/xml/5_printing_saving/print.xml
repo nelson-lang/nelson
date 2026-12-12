@@ -10,6 +10,7 @@
     <syntax_item>print(fig, filename)</syntax_item>
     <syntax_item>print(fig, filename, formatoption)</syntax_item>
     <syntax_item>print(fig, filename, formatoption, resolution)</syntax_item>
+    <syntax_item>print(fig, '-clipboard', clipboardformat)</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -28,6 +29,10 @@
       <param_name>resolution</param_name>
       <param_description>Vecteur de caractères ou chaîne scalaire : une option de résolution <b>-r</b> en pixels par pouce (par exemple <b>'-r300'</b>) : 96 donne un pixel par pixel de figure, <b>'-r0'</b> la résolution de l'écran.</param_description>
     </param_input_item>
+    <param_input_item>
+      <param_name>clipboardformat</param_name>
+      <param_description>Vecteur de caracteres ou chaine scalaire : <b>'-dbitmap'</b>, <b>'-dmeta'</b> ou <b>'-dpdf'</b>.</param_description>
+    </param_input_item>
   </param_input>
   <description>
     <p><b>print</b> exporte une figure vers un fichier image ou document. C'est une enveloppe légère autour de <b>saveas</b> : l'option de périphérique <b>-d</b> sélectionne le format de sortie et la figure est exportée via le moteur de rendu partage bureau, web et sans affichage.</p>
@@ -38,12 +43,18 @@
       <tr><td>-dpng</td><td>Portable Network Graphics</td><td>.png</td></tr>
       <tr><td>-djpeg, -djpg</td><td>JPEG</td><td>.jpg</td></tr>
       <tr><td>-dtiff, -dtiffn, -dtif</td><td>TIFF</td><td>.tif</td></tr>
-      <tr><td>-dbmp</td><td>Bitmap</td><td>.bmp</td></tr>
+      <tr><td>-dbmp, -dbitmap</td><td>Bitmap</td><td>.bmp</td></tr>
       <tr><td>-dgif</td><td>Graphics Interchange Format</td><td>.gif</td></tr>
       <tr><td>-dwebp</td><td>WebP</td><td>.webp</td></tr>
       <tr><td>-dsvg</td><td>Scalable Vector Graphics</td><td>.svg</td></tr>
       <tr><td>-dpdf</td><td>Portable Document Format</td><td>.pdf</td></tr>
+      <tr><td>-deps</td><td>Encapsulated PostScript niveau 3, noir et blanc</td><td>.eps</td></tr>
+      <tr><td>-depsc</td><td>Encapsulated PostScript niveau 3, couleur</td><td>.eps</td></tr>
+      <tr><td>-dmeta</td><td>Metafichier ameliore (Windows seulement)</td><td>.emf</td></tr>
     </table>
+    <p>Un fichier EPS est coupe a ce que la figure dessine, un pixel de la figure valant 0.75 point : sa boite englobante est le trace, ses libelles et son titre. Avec <b>-deps</b>, les lignes et les textes sont noirs et les surfaces remplies en niveaux de gris ; avec <b>-depsc</b> les couleurs sont gardees. Les textes utilisent les polices PostScript standard (Helvetica, Times, Courier et Symbol). Un fichier EMF contient toute la figure sous forme de lignes, de polygones et de textes de l'interface graphique de Windows.</p>
+    <p>Un fichier PDF contient les polices de ses textes, reduites aux caracteres dessines : la page reste la meme sur une machine sans ces polices et ses textes peuvent etre copies.</p>
+    <p><b>print(fig, '-clipboard', clipboardformat)</b> copie l'image de la figure dans le presse-papiers, comme <b>copygraphics</b>. <b>clipboardformat</b> vaut <b>'-dbitmap'</b>, <b>'-dmeta'</b> ou <b>'-dpdf'</b> ; aucun nom de fichier n'est donne.</p>
     <p><b>Arrière-plan :</b> comme pour <b>saveas</b>, tant que la propriété <b>InvertHardcopy</b> de la figure vaut <b>'on'</b> (valeur par défaut), l'arrière-plan exporte est blanc quelle que soit la couleur <b>Color</b> de la figure à l'écran.</p>
     <p>Les marques de la fenetre (poignees de selection, rectangles de <b>rbbox</b> et <b>dragrect</b>, bandes des modes zoom et brossage) ne font pas partie de la figure : <b>print</b>, <b>saveas</b>, <b>exportgraphics</b> et <b>copygraphics</b> les omettent.</p>
   </description>
@@ -60,6 +71,7 @@ title('Donnees quadratiques');
 print(f, [tempname(), '.png'], '-dpng');
 print(f, [tempname(), '.pdf'], '-dpdf');
 print(f, [tempname(), '.svg'], '-dsvg', '-r150');
+print(f, [tempname(), '.eps'], '-depsc');
 close(f);
 ]]></example_item_data>
     </example_item>

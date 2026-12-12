@@ -33,6 +33,7 @@
   <description>
     <p><b>light</b> creates a light object in axes. Visible light objects affect surface and patch objects in the same axes when their lighting properties are enabled.</p>
     <p>See <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.light.properties">light properties</link> for the complete property list.</p>
+    <p>The <b>Children</b> property of a light object is always empty: it can only be set to an empty value, such as <b>[]</b>, <b>{}</b> or <b>gobjects(0)</b>.</p>
   </description>
   <examples>
     <example_item>

@@ -304,6 +304,8 @@ dispatchFigureMouseEvent(GOFigure* fig, const std::wstring& action, double x, do
     if (fig == nullptr) {
         return false;
     }
+    // the point under the pointer is read through the axes as they are now
+    fig->settleDirtyAxes();
     GOFigurePointerState& pointer = fig->pointerState();
     // entering and leaving only change the internal state: no callback, CurrentPoint kept
     if (action == L"enter" || action == L"leave") {
@@ -387,6 +389,7 @@ dispatchFigureScrollEvent(
     if (fig == nullptr) {
         return false;
     }
+    fig->settleDirtyAxes();
     recordPointerPosition(fig, x, y);
     fig->pointerState().wheelVertical = verticalCount;
     fig->pointerState().wheelHorizontal = horizontalCount;

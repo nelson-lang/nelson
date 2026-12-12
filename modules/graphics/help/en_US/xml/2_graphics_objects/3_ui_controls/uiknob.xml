@@ -28,6 +28,8 @@
   <description>
     <p><b>kb = uiknob</b> creates a continuous knob (<b>Value</b>/<b>Limits</b>/ticks/<b>ValueChangingFcn</b>); <b>uiknob(parent, 'discrete')</b> creates a discrete knob using <b>Items</b>/<b>ItemsData</b>/<b>ValueIndex</b>.</p>
     <p>While the user turns the knob, <b>ValueChangingFcn</b> runs with the value under the pointer in the <b>Value</b> field of its event data, <b>Value</b> of the knob being unchanged; on release, <b>Value</b> takes the new value and <b>ValueChangedFcn</b> runs.</p>
+    <p>A knob stays round: a <b>Position</b> or <b>InnerPosition</b> in pixels takes the largest square in the given size. The read-only <b>OuterPosition</b> also holds the ticks and tick labels: <b>Position</b> grown by 26 pixels on the left, 19 below, 28 on the right and 24 above (27 on the left and 40 on the right, 18 above, for a discrete knob).</p>
+    <p>With automatic <b>MajorTicks</b>, the ticks labelled around the knob follow its size: every 20 up to about 50 pixels, every 10 up to about 100 pixels and every 5 at 150 pixels for limits 0 to 100. The face fills <b>Position</b>; the tick ring sits outside it.</p>
   </description>
   <used_function />
   <bibliography />

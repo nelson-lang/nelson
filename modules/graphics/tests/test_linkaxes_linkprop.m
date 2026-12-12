@@ -19,7 +19,49 @@ function test_linkaxes_linkprop()
   checkLinkprop(f);
   checkLinkpropTargets(f);
   checkPageNavigation(f);
+  checkPageLinkedList(f);
   close(f);
+end
+%=============================================================================
+function checkPageLinkedList(f)
+  % the display list names the axes a pan or a zoom of an axes moves in the page
+  clf(f);
+  a1 = subplot(1, 3, 1, 'Parent', f);
+  a2 = subplot(1, 3, 2, 'Parent', f);
+  a3 = subplot(1, 3, 3, 'Parent', f);
+  h = @(ax) nelson.graphics.internal.webGraphicsHandle(ax, 'number');
+  assert_isfalse(isfield(linkedEntry(f, h(a1)), 'linked'));
+  linkaxes([a1 a2], 'x');
+  hlink = linkprop([a1 a3], {'YLim', 'XLim', 'Color'});
+  entry = linkedEntry(f, h(a1));
+  assert_isequal(numel(entry.linked), 2);
+  assert_isequal(entry.linked(1).handle, h(a2));
+  assert_isequal(entry.linked(1).dimensions, 'x');
+  assert_isequal(entry.linked(2).handle, h(a3));
+  assert_isequal(entry.linked(2).dimensions, 'xy');
+  entry = linkedEntry(f, h(a2));
+  assert_isequal(entry.linked.handle, h(a1));
+  % a disabled link moves nothing
+  hlink.Enabled = 'off';
+  entry = linkedEntry(f, h(a3));
+  assert_isfalse(isfield(entry, 'linked'));
+  linkaxes([a1 a2], 'off');
+  entry = linkedEntry(f, h(a1));
+  assert_isfalse(isfield(entry, 'linked'));
+end
+%=============================================================================
+function entry = linkedEntry(f, handle)
+  list = jsondecode(nelson.graphics.internal.webDisplayList(f));
+  axesList = list.rotatableAxes;
+  if ~iscell(axesList)
+    axesList = num2cell(axesList);
+  end
+  entry = [];
+  for k = 1:numel(axesList)
+    if axesList{k}.handle == handle
+      entry = axesList{k};
+    end
+  end
 end
 %=============================================================================
 function checkLinkaxes(f)
@@ -186,13 +228,14 @@ function checkPageNavigation(f)
   b2 = subplot(1, 2, 2, 'Parent', f);
   surf(b2, peaks(5));
   hlink = linkprop([b1 b2], 'View');
-  __web_display_list__(f, b1, 40, 25, false);
+  nelson.graphics.internal.webDisplayList(f, b1, 40, 25, false);
   assert_isapprox(b2.View, [40 25], 1e-10);
   assert_isequal(hlink.Enabled, 'on');
 end
 %=============================================================================
 function act(f, ax, request)
-  request.axesHandle = __web_graphics_handle__(ax, 'number');
-  __web_figure_action__(__web_graphics_handle__(f, 'number'), jsonencode(request));
+  request.axesHandle = nelson.graphics.internal.webGraphicsHandle(ax, 'number');
+  nelson.graphics.internal.webFigureAction(nelson.graphics.internal.webGraphicsHandle(f, 'number'), ...
+    jsonencode(request));
 end
 %=============================================================================

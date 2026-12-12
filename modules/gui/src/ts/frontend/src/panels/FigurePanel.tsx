@@ -17,7 +17,12 @@ import { useFigureInspector } from './useFigureInspector';
 import { useInspectorModel } from './useInspectorModel';
 import { useFigureNavigation } from './useFigureNavigation';
 import { startFigureZoomRegion } from './figureZoomRegion';
-import { brushMenuItems, brushMenuRequest, startFigureBrushRegion } from './figureBrushRegion';
+import {
+  brushMenuItems,
+  brushMenuRequest,
+  copyBrushedText,
+  startFigureBrushRegion,
+} from './figureBrushRegion';
 import {
   figurePixelOf,
   frameGripCursor,
@@ -698,8 +703,16 @@ export function FigurePanel({
     refreshProperties: inspector.refresh,
     localHost,
   });
-  const { tool, setTool, startDrag, startPan, beginModeless, cancelDrag, rotationReadout } =
-    navigation;
+  const {
+    tool,
+    setTool,
+    startDrag,
+    startPan,
+    beginModeless,
+    cancelDrag,
+    rotationReadout,
+    rotationBox,
+  } = navigation;
   const interaction = useFigureInteractionController({
     handle,
     mode: tool !== 'inspect',
@@ -1191,26 +1204,30 @@ export function FigurePanel({
 
   // MenuBar 'figure': File, Edit, View, Insert and Tools before the menus of the user
   const defaultMenus = dl?.defaultMenus
-    ? figureDefaultMenus({
-        saveAs: () => void saveAs(),
-        exportPng: () => void figureExport.exportFigure('png', 1, false),
-        print: printFigure,
-        close: () => void rpc('figure.close', { handle }).catch(() => undefined),
-        undo: () => void figureAction({ action: 'undo' }),
-        redo: () => void figureAction({ action: 'redo' }),
-        canUndo: !!inspector.state?.canUndo,
-        canRedo: !!inspector.state?.canRedo,
-        copyFigure: () => void figureExport.copyFigure(),
-        properties: () => changePreference('properties', true),
-        detailsVisible,
-        toggleDetails: () => changePreference('details', !detailsVisible),
-        insert: (item) => void insertGallery.insert(item),
-        annotate: insertGallery.annotate,
-        tool,
-        zoomOut: dl.interactionMode?.direction === 'out',
-        setTool,
-        action: (request) => void figureAction(request),
-      })
+    ? figureDefaultMenus(
+        {
+          saveAs: () => void saveAs(),
+          exportPng: () => void figureExport.exportFigure('png', 1, false),
+          print: printFigure,
+          close: () => void rpc('figure.close', { handle }).catch(() => undefined),
+          undo: () => void figureAction({ action: 'undo' }),
+          redo: () => void figureAction({ action: 'redo' }),
+          canUndo: !!inspector.state?.canUndo,
+          canRedo: !!inspector.state?.canRedo,
+          copyFigure: () => void figureExport.copyFigure(),
+          properties: () => changePreference('properties', true),
+          detailsVisible,
+          toggleDetails: () => changePreference('details', !detailsVisible),
+          insert: (item) => void insertGallery.insert(item),
+          annotate: insertGallery.annotate,
+          tool,
+          zoomOut: dl.interactionMode?.direction === 'out',
+          setTool,
+          action: (request) => void figureAction(request),
+          figureToolbar: !dl.toolbarHidden,
+        },
+        dl.defaultMenuTree
+      )
     : null;
 
   return (
@@ -1325,7 +1342,26 @@ export function FigurePanel({
             );
             if (tip) {
               e.preventDefault();
-              setTipCtx({ tip: tip.handle, x: e.clientX, y: e.clientY });
+              const { clientX, clientY } = e;
+              // the ContextMenu of the tip, the menu the data tips share; the short menu
+              // of the page while the engine runs a script
+              if (isEngineBusy()) {
+                setTipCtx({ tip: tip.handle, x: clientX, y: clientY });
+                return;
+              }
+              void figureAction({ action: 'objectmenu', objectHandle: tip.handle }).then(
+                (result) => {
+                  const target = objectMenuTarget(result);
+                  if (!target || target.items.length === 0) {
+                    setTipCtx({ tip: tip.handle, x: clientX, y: clientY });
+                    return;
+                  }
+                  if (target.menuHandle !== undefined) {
+                    contextMenuOpen(target.menuHandle, target.objectHandle);
+                  }
+                  setFigCtx({ items: target.items, x: clientX, y: clientY });
+                }
+              );
               return;
             }
             const mode = dl.interactionMode?.mode;
@@ -1535,6 +1571,15 @@ export function FigurePanel({
                       .then(() => refreshRef.current())
                       .catch(() => undefined);
                   }}
+                  buttonSelect={(button) => {
+                    void withFigureSlot(() =>
+                      rpc('uicontrol.action', {
+                        handle: button,
+                        value: 1,
+                        text: '{"selection":true}',
+                      })
+                    ).catch(() => undefined);
+                  }}
                   figureHeight={dl.height}
                   exportFigure={(format) => figureExport.exportFigure(format, 1, false)}
                   saveAs={() => {
@@ -1589,6 +1634,18 @@ export function FigurePanel({
                   width={dl.width}
                   height={dl.height}
                 />
+              )}
+              {rotationBox && (
+                <svg
+                  className="figure-rotate-box"
+                  width={dl.width}
+                  height={dl.height}
+                  viewBox={`0 0 ${dl.width} ${dl.height}`}
+                >
+                  {rotationBox.map(([x1, y1, x2, y2], index) => (
+                    <line key={index} x1={x1} y1={y1} x2={x2} y2={y2} />
+                  ))}
+                </svg>
               )}
               {rotationReadout && (
                 <div className="figure-rotate-readout" role="status">
@@ -1747,9 +1804,7 @@ export function FigurePanel({
               const axesHandle = axesOfTreeNode(inspectorModel?.tree ?? null, objectHandle);
               if (axesHandle) inspector.setAxesHandle(axesHandle);
             }}
-            action={(request) => {
-              void figureAction(request);
-            }}
+            action={(request) => figureAction(request)}
           />
         )}
       </div>
@@ -1849,7 +1904,10 @@ export function FigurePanel({
           y={brushCtx.y}
           onSelect={(item) => {
             const request = brushMenuRequest(item);
-            if (request) void figureAction(request);
+            if (!request) return;
+            void figureAction(request).then((result) =>
+              copyBrushedText(result, navigator.clipboard)
+            );
           }}
           onClose={() => setBrushCtx(null)}
         />

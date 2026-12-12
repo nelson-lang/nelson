@@ -89,7 +89,7 @@
     <p
     >Around each pan gesture in the figure window, <b>ActionPreCallback</b> runs at the press and <b>ActionPostCallback</b> at the release, as <b>callback(fig, event)</b> where <b>event.Axes</b> is the axes. A <b>ButtonDownFilter</b> runs first as <b>tf = filter(obj, [])</b>, <b>obj</b> being the object under the press: when it returns true, the mode leaves the press to that object, whose <b>ButtonDownFcn</b> runs, and the gesture does nothing. A cell array gives extra arguments after the first two.</p>
     <p
-    >A right click in pan mode opens the <b>ContextMenu</b> of the mode object when one is set, else the menu of the mode: Restore view and the Pan Options that set <b>Motion</b>.</p>
+    >A right click in pan mode opens the <b>ContextMenu</b> of the mode object when one is set, else the menu of the mode: Restore view and the Pan Options that set <b>Motion</b>. <b>ContextMenu</b> is a context menu or []; <b>UIContextMenu</b> is a hidden older name for it.</p>
     <p>On a touch screen, one finger drags like the mouse: it pans in pan mode. A pen does the same, its barrel button being the right button. Two fingers pinch to zoom.</p>
   </description>
   <used_function />

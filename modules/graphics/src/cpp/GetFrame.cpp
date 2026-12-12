@@ -8,7 +8,6 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #include "nlsBuildConfig.h"
-#include "omp_for_loop.hpp"
 #include "GetFrame.hpp"
 #include "GOFigureHost.hpp"
 #include "GOFigure.hpp"
@@ -92,15 +91,26 @@ rgbaToArrayOf(const std::vector<unsigned char>& rgba, int width, int height)
     uint8* ptrA = (uint8*)ArrayOf::allocateArrayOf(NLS_UINT8, dimsA.elementCount());
     ArrayOf A = ArrayOf(NLS_UINT8, dimsA, ptrA);
 
-    int nbElements = height * width;
-    OMP_PARALLEL_FOR_LOOP(nbElements)
-    for (int index = 0; index < nbElements; index++) {
-        int row = index % height;
-        int col = index / height;
-        const unsigned char* px = rgba.data() + ((size_t)row * width + col) * 4;
-        ptrA[index] = px[0];
-        ptrA[index + height * width] = px[1];
-        ptrA[index + 2 * height * width] = px[2];
+    // row-major RGBA to column-major planes, by tiles so that reads and writes stay in cache;
+    // one thread: idle OpenMP threads would keep spinning while the next frame is drawn
+    const size_t plane = (size_t)height * width;
+    const int tile = 64;
+    const int rowTiles = (height + tile - 1) / tile;
+    for (int rowTile = 0; rowTile < rowTiles; rowTile++) {
+        const int row0 = rowTile * tile;
+        const int row1 = std::min(height, row0 + tile);
+        for (int col0 = 0; col0 < width; col0 += tile) {
+            const int col1 = std::min(width, col0 + tile);
+            for (int col = col0; col < col1; col++) {
+                uint8* out = ptrA + (size_t)col * height;
+                for (int row = row0; row < row1; row++) {
+                    const unsigned char* px = rgba.data() + ((size_t)row * width + col) * 4;
+                    out[row] = px[0];
+                    out[row + plane] = px[1];
+                    out[row + 2 * plane] = px[2];
+                }
+            }
+        }
     }
     return A;
 }

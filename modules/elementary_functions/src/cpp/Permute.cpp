@@ -30,7 +30,7 @@ Permute(
     ArrayOf res;
     bool isSupportedTypes = (arrayIn.dataClass() <= NLS_CHAR) && !arrayIn.isSparse()
         || arrayIn.isStringArray() || arrayIn.isCell() || (arrayIn.isStruct())
-        || arrayIn.isClassType() || arrayIn.isHandle();
+        || arrayIn.isClassType() || arrayIn.isHandle() || arrayIn.isGraphicsObject();
     if (!isSupportedTypes) {
         needToOverload = true;
         return arrayIn;
@@ -115,6 +115,9 @@ Permute(
         if (arrayIn.dataClass() == NLS_CLASSDEF_ARRAY) {
             res.setClassdefLayout(arrayIn.classdefLayout());
         }
+    }
+    if (arrayIn.isGraphicsObject()) {
+        res.setGraphicsObjectClassName(arrayIn.graphicsObjectClassName());
     }
 
     // The output is written in linear order. A block is a full sweep of output

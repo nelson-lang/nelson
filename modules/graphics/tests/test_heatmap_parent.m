@@ -33,7 +33,7 @@ g = figure('Visible', 'off');
 h = heatmap(f, magic(4));
 asserts.isequal(h.Parent, f);
 asserts.isequal(gcf(), g);
-asserts.isequal(numel(allchild(g)), 0);
+asserts.isequal(numel(findobj(g)), 1);
 close(f);
 close(g);
 %=============================================================================
@@ -231,7 +231,7 @@ subplot(1, 2, 1);
 asserts.isequal(childTypes(f), {'axes'});
 h = heatmap(f, magic(4));
 clf(f);
-asserts.isequal(numel(allchild(f)), 0);
+asserts.isequal(numel(findobj(f)), 1);
 close(f);
 %=============================================================================
 % line and hggroup given a Parent do not create an axes in the current figure
@@ -242,7 +242,7 @@ l = line('Parent', ax, 'XData', [0 1], 'YData', [0 1]);
 grp = hggroup('Parent', ax);
 asserts.isequal(ancestor(l, 'axes'), ax);
 asserts.isequal(ancestor(grp, 'axes'), ax);
-asserts.isequal(numel(allchild(g)), 0);
+asserts.isequal(numel(findobj(g)), 1);
 close(f);
 close(g);
 %=============================================================================

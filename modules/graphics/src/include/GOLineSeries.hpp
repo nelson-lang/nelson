@@ -11,6 +11,7 @@
 //=============================================================================
 #include "nlsGraphics_exports.h"
 #include "GraphicsObject.hpp"
+#include <cstdint>
 #include <string>
 //=============================================================================
 namespace Nelson {
@@ -47,6 +48,8 @@ public:
 private:
     std::vector<double> limits;
     mutable bool limitsDirty = true;
+    // vector data revision seen by the last update: the data flags stay set after a change
+    uint64_t seenDataRevision = 0;
     // MarkerIndices lists every point until it is set.
     bool markerIndicesManual = false;
     std::wstring _type;
@@ -56,6 +59,14 @@ private:
 // drawn; false (xs and ys unchanged) for a line without them.
 NLSGRAPHICS_IMPEXP bool
 buildPolarLineData(GraphicsObject* go, std::vector<double>& xs, std::vector<double>& ys);
+//=============================================================================
+// Angle convention of the parent polar axes: plot angle = zeroOffset + dirSign * theta.
+void
+polarAngleConvention(GraphicsObject* go, double& zeroOffset, double& dirSign);
+//=============================================================================
+// RDir of the parent polar axes: 'reverse' draws r as rSpanSum - r.
+void
+polarRadialConvention(GraphicsObject* go, bool& reverse, double& rSpanSum);
 //=============================================================================
 } // namespace Nelson
 //=============================================================================

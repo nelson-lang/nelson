@@ -11,7 +11,7 @@
     <param_input_item>
       <param_name>ax</param_name>
       <param_description
-      >un objet graphique scalaire : un axes.</param_description>
+      >un objet graphique scalaire : un axes, des axes polaires ou un uiaxes ; un graphique est refuse.</param_description>
     </param_input_item>
   </param_input>
   <description>

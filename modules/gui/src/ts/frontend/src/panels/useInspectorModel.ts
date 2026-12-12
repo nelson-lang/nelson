@@ -34,6 +34,8 @@ export function useInspectorModel(
   // with whatever is selected by then, instead of piling identical requests.
   const inFlight = useRef(new Set<number>());
   const refetch = useRef(false);
+  // models brought by edits: a refresh asked before one of them has nothing to add
+  const editModels = useRef(0);
 
   const fetchModel = useCallback(async (): Promise<void> => {
     if (!observing.current || isEngineBusy() || !alive.current) return;
@@ -72,13 +74,28 @@ export function useInspectorModel(
   useEffect(() => {
     alive.current = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    // one fetch once the figure is quiet, none when an edit already brought the model
     const schedule = () => {
-      if (timer !== undefined || !observing.current || isEngineBusy()) return;
+      if (!observing.current || isEngineBusy()) return;
+      if (timer !== undefined) clearTimeout(timer);
+      const seen = editModels.current;
       timer = setTimeout(() => {
         timer = undefined;
-        void fetchModel();
+        if (editModels.current === seen) void fetchModel();
       }, 200);
     };
+    const offInspect = onPush('figure.inspect', (p) => {
+      const pushed = p as {
+        handle?: number;
+        model?: InspectorPayload['model'];
+        tree?: InspectorTreeNode;
+      };
+      if (pushed.handle !== handle || !pushed.model || !pushed.tree) return;
+      const target = selection.current || 0;
+      if (target !== 0 && pushed.model.handle !== target) return;
+      editModels.current++;
+      setPayload({ model: pushed.model, tree: pushed.tree });
+    });
     const offReady = onEngineReady(() => void fetchModel());
     const offUpdated = onPush('figure.updated', (p) => {
       if ((p as { handle?: number }).handle === handle) schedule();
@@ -91,6 +108,7 @@ export function useInspectorModel(
       offReady();
       offUpdated();
       offFrame();
+      offInspect();
       if (timer !== undefined) clearTimeout(timer);
     };
   }, [handle, fetchModel]);

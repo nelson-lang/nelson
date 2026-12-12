@@ -255,6 +255,7 @@ it('provides color, line, marker and numeric editors and keyboard resizing', () 
   });
   expect(action).toHaveBeenLastCalledWith({
     action: 'properties',
+    inspect: true,
     objectHandle: 10,
     properties: { LineStyle: '--' },
   });
@@ -269,6 +270,7 @@ it('provides color, line, marker and numeric editors and keyboard resizing', () 
   });
   expect(action).toHaveBeenLastCalledWith({
     action: 'properties',
+    inspect: true,
     objectHandle: 10,
     properties: { Color: [0, 1, 0] },
   });

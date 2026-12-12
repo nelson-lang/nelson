@@ -9,6 +9,7 @@
 //=============================================================================
 #pragma once
 //=============================================================================
+#include <cstdint>
 #include <vector>
 #include "ArrayOf.hpp"
 #include "GOGenericProperty.hpp"
@@ -50,6 +51,11 @@ public:
     std::wstring
     toWideString() override;
 };
+//=============================================================================
+// Grows each time the values of any vector property may change: a cache built from
+// vector data is valid while it keeps its value.
+NLSGRAPHICS_IMPEXP uint64_t
+vectorPropertyRevision();
 //=============================================================================
 } // namespace Nelson
 //=============================================================================

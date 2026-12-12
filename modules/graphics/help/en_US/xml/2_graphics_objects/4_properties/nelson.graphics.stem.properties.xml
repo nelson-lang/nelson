@@ -209,7 +209,7 @@
       </tr>
       <tr>
         <td><b>XDataSource</b></td>
-        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
+        <td>names the workspace expression of the data: refreshdata, and linkdata while it is on, evaluate it and set the data.</td>
         <td>Type: text scalar or character row vector. Supported values: any text value or ''.</td>
       </tr>
       <tr>
@@ -229,7 +229,7 @@
       </tr>
       <tr>
         <td><b>YDataSource</b></td>
-        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
+        <td>names the workspace expression of the data: refreshdata, and linkdata while it is on, evaluate it and set the data.</td>
         <td>Type: text scalar or character row vector. Supported values: any text value or ''.</td>
       </tr>
       <tr>
@@ -249,7 +249,7 @@
       </tr>
       <tr>
         <td><b>ZDataSource</b></td>
-        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
+        <td>names the workspace expression of the data: refreshdata, and linkdata while it is on, evaluate it and set the data.</td>
         <td>Type: text scalar or character row vector. Supported values: any text value or ''.</td>
       </tr>
       <tr>

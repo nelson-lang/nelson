@@ -103,11 +103,9 @@ function setChartGrid(h, args)
 end
 %=============================================================================
 function map = chartColormap(h, args)
+  % colormap resolves a colormap name before it comes here
   if ~isempty(args)
     map = args{1};
-    if ischar(map)
-      map = feval(map);
-    end
     h.Colormap = map;
   end
   map = h.Colormap;

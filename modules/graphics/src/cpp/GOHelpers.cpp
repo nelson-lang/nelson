@@ -7,12 +7,15 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+#define FMT_HEADER_ONLY
 #include <atomic>
 #include <cmath>
 #include <limits>
 #include <algorithm>
 #include <cwctype>
 #include <unordered_set>
+#include <fmt/format.h>
+#include <fmt/xchar.h>
 #include "GOHelpers.hpp"
 #include "Error.hpp"
 #include "ErrorID.hpp"
@@ -31,11 +34,16 @@
 #include "GOStringOnOffProperty.hpp"
 #include "GOAxis.hpp"
 #include "GOUIContainer.h"
+#include "GOUIControl.h"
 #include "GOFontUnitsProperty.hpp"
 #include "GOUITree.h"
 #include "GOUITreeNode.h"
+#include "GODefaultContextMenu.hpp"
 //=============================================================================
 namespace Nelson {
+//=============================================================================
+static wstringVector
+numbersAsText(const ArrayOf& value);
 //=============================================================================
 static GOList<GraphicsObject*> objectset;
 // Figures made by uifigure or by a ui component without parent.
@@ -216,7 +224,10 @@ clearParentInternalObjectReference(GraphicsObject* object, int64 handle)
     for (const auto& propertyName :
         { GO_TITLE_PROPERTY_NAME_STR, GO_SUBTITLE_PROPERTY_NAME_STR, GO_X_LABEL_PROPERTY_NAME_STR,
             GO_Y_LABEL_PROPERTY_NAME_STR, GO_Z_LABEL_PROPERTY_NAME_STR, GO_LABEL_PROPERTY_NAME_STR,
-            GO_LAYOUT_PROPERTY_NAME_STR }) {
+            GO_LAYOUT_PROPERTY_NAME_STR, GO_X_SECONDARY_LABEL_INTERNAL_PROPERTY_NAME_STR,
+            GO_Y_SECONDARY_LABEL_INTERNAL_PROPERTY_NAME_STR,
+            GO_Y_SECONDARY_LABEL_SECONDARY_INTERNAL_PROPERTY_NAME_STR,
+            GO_Z_SECONDARY_LABEL_INTERNAL_PROPERTY_NAME_STR }) {
         GOGObjectsProperty* property
             = dynamic_cast<GOGObjectsProperty*>(parentObject->findProperty(propertyName, false));
         if (property && !property->data().empty() && property->data()[0] == handle) {
@@ -289,6 +300,8 @@ uniformizeStringVector(const ArrayOf& arg, wstringVector& asWideStringVector, bo
         asWideStringVector = characterMatrixRows(arg);
     } else if (arg.isStringArray() || arg.isCellArrayOfCharacterVectors()) {
         asWideStringVector = arg.asWideStringVector();
+    } else if (arg.isNumeric() && !arg.isEmpty() && !arg.isSparse()) {
+        asWideStringVector = numbersAsText(arg);
     } else if (arg.isEmpty()) {
         // Accept any empty value (e.g. []) as an empty string: xlabel([]) / set(h,'String',[])
         // clears the text. A restricted string-vector property still rejects "" afterwards if not
@@ -383,6 +396,20 @@ notifyLinkedPropertiesSet(int64 handle, const std::vector<std::wstring>& names)
     if (linkedPropertiesNotifier != nullptr) {
         linkedPropertiesNotifier(handle, names);
     }
+}
+//=============================================================================
+static LinkedLimitsQuery linkedLimitsQuery = nullptr;
+//=============================================================================
+void
+setLinkedLimitsQuery(LinkedLimitsQuery query)
+{
+    linkedLimitsQuery = query;
+}
+//=============================================================================
+LinkedLimits
+linkedLimitsOf(int64 handle)
+{
+    return linkedLimitsQuery != nullptr ? linkedLimitsQuery(handle) : LinkedLimits();
 }
 //=============================================================================
 ArrayOf
@@ -640,6 +667,13 @@ deleteGraphicsObject(int64 handle, bool repaintParentFigure, bool removeRefInPar
         goCallback->executeNow(gp, L"EventData", L"ObjectBeingDestroyed");
     }
 
+    // the default menu of a legend or a colorbar has no parent: it goes with them
+    auto* defaultMenu = dynamic_cast<GODefaultContextMenuProperty*>(
+        gp->findProperty(GO_CONTEXT_MENU_PROPERTY_NAME_STR, false));
+    if (defaultMenu && defaultMenu->ownedMenu() >= 0) {
+        deleteGraphicsObject(defaultMenu->ownedMenu(), false, false);
+    }
+
     GOGObjectsProperty* hp = (GOGObjectsProperty*)gp->findProperty(GO_CHILDREN_PROPERTY_NAME_STR);
     if (hp) {
         std::vector<int64> children(hp->data());
@@ -868,6 +902,8 @@ isLegendableChild(GraphicsObject* object)
         GO_PROPERTY_VALUE_ERRORBAR_STR,
         GO_PROPERTY_VALUE_QUIVER_STR,
         GO_PROPERTY_VALUE_STEM_STR,
+        GO_PROPERTY_VALUE_CONSTANTREGION_STR,
+        GO_PROPERTY_VALUE_POLARREGION_STR,
         // function plots (fplot, fplot3, fimplicit, fcontour, fsurf, fimplicit3)
         GO_PROPERTY_VALUE_FUNCTION_LINE_STR,
         GO_PROPERTY_VALUE_PARAMETERIZED_FUNCTION_LINE_STR,
@@ -1241,6 +1277,56 @@ nextGeometryToken()
 {
     static std::atomic<uint64_t> next { 1 };
     return next.fetch_add(1, std::memory_order_relaxed);
+}
+//=============================================================================
+void
+raiseAxesAmongChildren(GraphicsObject* parent, int64 axesHandle)
+{
+    if (!parent) {
+        return;
+    }
+    GOGObjectsProperty* cp
+        = (GOGObjectsProperty*)parent->findProperty(GO_CHILDREN_PROPERTY_NAME_STR, false);
+    if (!cp) {
+        return;
+    }
+    auto isUiComponent = [](int64 handle) {
+        GraphicsObject* object = findGraphicsObject(handle, false);
+        return dynamic_cast<GOUIComponent*>(object) != nullptr
+            || dynamic_cast<GOUIControl*>(object) != nullptr;
+    };
+    std::vector<int64> children(cp->data());
+    children.erase(std::remove(children.begin(), children.end(), axesHandle), children.end());
+    // stored bottom-to-top
+    size_t position = children.size();
+    while (position > 0 && isUiComponent(children[position - 1])) {
+        position--;
+    }
+    children.insert(children.begin() + position, axesHandle);
+    cp->data(children);
+}
+//=============================================================================
+// one line per element, the real part written as %g
+static wstringVector
+numbersAsText(const ArrayOf& value)
+{
+    ArrayOf numbers(value);
+    numbers.promoteType(NLS_DCOMPLEX);
+    const double* parts = static_cast<const double*>(numbers.dataPointer());
+    wstringVector lines;
+    const indexType count = numbers.elementCount();
+    lines.reserve(static_cast<size_t>(count));
+    for (indexType k = 0; k < count; ++k) {
+        const double real = parts[2 * k];
+        if (std::isnan(real)) {
+            lines.push_back(L"NaN");
+        } else if (std::isinf(real)) {
+            lines.push_back(real > 0 ? L"Inf" : L"-Inf");
+        } else {
+            lines.push_back(fmt::format(L"{:g}", real));
+        }
+    }
+    return lines;
 }
 //=============================================================================
 } // namespace Nelson

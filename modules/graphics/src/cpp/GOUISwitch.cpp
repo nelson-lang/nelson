@@ -16,6 +16,7 @@
 #include "GOScalarDoubleProperty.hpp"
 #include "GOStringVectorProperty.hpp"
 #include "UIItemsHelpers.h"
+#include "GOPositionHelpers.hpp"
 #include "Error.hpp"
 #include "ErrorID.hpp"
 #include "i18n.hpp"
@@ -63,6 +64,15 @@ GOUISwitch::updateState()
             GO_VALUE_PROPERTY_NAME_STR })) {
         synchronizeValueWithItems();
     }
+    // a switch keeps its 45 x 20 shape, turned with its orientation
+    const bool vertical
+        = stringCheck(GO_ORIENTATION_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_VERTICAL_STR);
+    std::vector<double> position = findVectorDoubleProperty(GO_POSITION_PROPERTY_NAME_STR);
+    const bool turned = hasChanged(GO_ORIENTATION_PROPERTY_NAME_STR)
+        && !hasChanged(GO_POSITION_PROPERTY_NAME_STR)
+        && !hasChanged(GO_INNER_POSITION_PROPERTY_NAME_STR) && position.size() == 4
+        && (vertical ? position[2] > position[3] : position[3] > position[2]);
+    fitPositionToShape(this, vertical ? 20. / 45. : 45. / 20., turned);
     GOUIComponent::updateState();
 }
 //=============================================================================

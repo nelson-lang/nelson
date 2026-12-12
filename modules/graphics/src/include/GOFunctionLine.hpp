@@ -37,5 +37,9 @@ NLSGRAPHICS_IMPEXP bool
 sampleFunctionLineData(const ArrayOfVector& functions, const std::vector<double>& range,
     double meshDensity, ArrayOf& xData, ArrayOf& yData);
 //=============================================================================
+// The curve of fplot lies in the plane z = 0: its ZData is zeros, one per XData value.
+NLSGRAPHICS_IMPEXP void
+setFunctionLineZeroZData(GraphicsObject* object);
+//=============================================================================
 } // namespace Nelson
 //=============================================================================
