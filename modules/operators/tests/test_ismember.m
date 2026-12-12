@@ -111,3 +111,16 @@ asserts.isequal(tf, [true; true]);
 asserts.isequal(tf, [false; true]);
 asserts.isequal(loc, [0; 1]);
 %=============================================================================
+% text inputs: results have the size of the first input
+[tf, loc] = ismember({'a'; 'b'; 'q'}, {'x'; 'a'; 'b'});
+asserts.isequal(tf, [true; true; false]);
+asserts.isequal(loc, [2; 3; 0]);
+[tf, loc] = ismember({'a', 'q'; 'b', 'x'}, {'x', 'a', 'b'});
+asserts.isequal(tf, [true false; true true]);
+asserts.isequal(loc, [2 0; 3 1]);
+[tf, loc] = ismember(["a"; "z"], {'z', 'a'});
+asserts.isequal(tf, [true; true]);
+asserts.isequal(loc, [2; 1]);
+[tf, loc] = ismember('a', {'x'; 'a'});
+asserts.isequal([tf, loc], [1 2]);
+%=============================================================================

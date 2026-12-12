@@ -86,6 +86,11 @@ isMemberCharacterArray(const ArrayOf& A, const ArrayOf& B, ArrayOf* locationsOut
     if (stringsA.size() == 0) {
         dimsRes.setDimensionLength(0, 0);
     }
+    // one result per element of a cell or string array: same size as A
+    if ((A.isCellArrayOfCharacterVectors() || A.isStringArray())
+        && A.dimensions().elementCount() == (indexType)stringsA.size()) {
+        dimsRes = A.dimensions();
+    }
     logical* elements = (logical*)ArrayOf::allocateArrayOf(NLS_LOGICAL, stringsA.size());
     res = ArrayOf(NLS_LOGICAL, dimsRes, elements);
     memset(elements, false, sizeof(logical) * stringsA.size());
