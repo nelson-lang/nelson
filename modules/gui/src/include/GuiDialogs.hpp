@@ -24,8 +24,6 @@ NLSGUI_IMPEXP ArrayOf
 InputDialog(const ArrayOfVector& argIn);
 NLSGUI_IMPEXP ArrayOfVector
 ListDialog(const ArrayOfVector& argIn);
-NLSGUI_IMPEXP ArrayOfVector
-UiGetFile(const ArrayOfVector& argIn, bool saveMode);
 NLSGUI_IMPEXP ArrayOf
 UiSetColor(const ArrayOfVector& argIn);
 NLSGUI_IMPEXP ArrayOf

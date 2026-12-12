@@ -7,12 +7,20 @@
 % SPDX-License-Identifier: LGPL-3.0-or-later
 % LICENCE_BLOCK_END
 %=============================================================================
-% <--GUI MODE-->
+% <--CLI MODE-->
 %=============================================================================
-skip_testsuite(isempty(which('uiputfile')), _('webview module not loaded.'));
+% Without a desktop or browser front end nothing is chosen: the result is 0.
+asserts.isequal(nargin('uigetdir'), -1);
+asserts.isequal(nargout('uigetdir'), 1);
 %=============================================================================
-asserts.isequal(nargin('uiputfile'), -1);
-asserts.isequal(nargout('uiputfile'), 3);
+asserts.checkerror('[a, b] = uigetdir()', _('Too many output arguments.'));
+asserts.checkerror('uigetdir(''.'', ''title'', 3)', _('Too many input arguments.'));
+typeError = _('Wrong type for argument #%d: %s expected.');
+asserts.checkerror('uigetdir(1)', sprintf(typeError, 1, 'string'));
+asserts.checkerror('uigetdir(''.'', 1)', sprintf(typeError, 2, 'string'));
 %=============================================================================
-asserts.checkerror('[a, b, c, d] = uiputfile()', _('Too many output arguments.'));
+asserts.isequal(uigetdir(), 0);
+asserts.isequal(uigetdir(tempdir()), 0);
+asserts.isequal(uigetdir(tempdir(), 'Select a folder'), 0);
+asserts.isequal(uigetdir("", ""), 0);
 %=============================================================================

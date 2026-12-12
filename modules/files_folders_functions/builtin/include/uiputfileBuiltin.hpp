@@ -9,16 +9,11 @@
 //=============================================================================
 #pragma once
 //=============================================================================
-#include <string>
-#include "nlsGui_exports.h"
+#include "ArrayOf.hpp"
 //=============================================================================
-namespace Nelson {
-//=============================================================================
-// Returns true when the selection was cancelled (pathSelected is then unchanged),
-// false when a directory was chosen. Served through the dialog provider.
-NLSGUI_IMPEXP bool
-UiGetDirectory(
-    const std::wstring& pathOrigin, const std::wstring& title, std::wstring& pathSelected);
+namespace Nelson::FilesFoldersGateway {
+ArrayOfVector
+uiputfileBuiltin(int nLhs, const ArrayOfVector& argIn);
 //=============================================================================
 } // namespace Nelson
 //=============================================================================

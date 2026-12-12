@@ -34,6 +34,7 @@ target_include_directories(${module_library_name}
     ${CMAKE_CURRENT_SOURCE_DIR}/../string/src/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../i18n/src/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../time/src/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/../nelson_manager/src/include
 )
 
 target_link_libraries(${module_library_name}
@@ -43,6 +44,7 @@ target_link_libraries(${module_library_name}
     nlsError_manager
     nlsI18n
     nlsInterpreter
+    nlsNelson_manager
     nlsTime
     nlsTypes
 )

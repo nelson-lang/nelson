@@ -36,6 +36,7 @@
 #include "HistoryManager.hpp"
 #include "SystemCommand.hpp"
 #include "GuiDialogProvider.hpp"
+#include "GuiDialogJson.hpp"
 #include "DebugStack.hpp"
 #include "DebuggerJson.hpp"
 #include "i18n.hpp"
@@ -877,66 +878,9 @@ GuiRpc::serveDialog(const GuiDialogRequest& request, GuiDialogResponse& response
         std::lock_guard<std::mutex> lock(m_dialogMutex);
         id = ++m_dialogSeq;
     }
-    nlohmann::json payload;
-    payload["id"] = id;
-    payload["kind"] = toUtf8(request.kind);
-    payload["title"] = toUtf8(request.title);
-    payload["message"] = toUtf8(request.message);
-    payload["icon"] = toUtf8(request.icon);
-    payload["defaultButton"] = toUtf8(request.defaultButton);
-    nlohmann::json fields = nlohmann::json::array();
-    for (const GuiDialogField& field : request.fields) {
-        fields.push_back({ { "prompt", toUtf8(field.prompt) }, { "value", toUtf8(field.value) },
-            { "lines", field.lines } });
-    }
-    payload["fields"] = fields;
-    nlohmann::json buttons = nlohmann::json::array();
-    for (const std::wstring& button : request.buttons) {
-        buttons.push_back(toUtf8(button));
-    }
-    payload["buttons"] = buttons;
-    nlohmann::json buttonValues = nlohmann::json::array();
-    for (const std::wstring& buttonValue : request.buttonValues) {
-        buttonValues.push_back(toUtf8(buttonValue));
-    }
-    payload["buttonValues"] = buttonValues;
-    nlohmann::json extraButtons = nlohmann::json::array();
-    for (const std::wstring& extraButton : request.extraButtons) {
-        extraButtons.push_back(toUtf8(extraButton));
-    }
-    payload["extraButtons"] = extraButtons;
-    payload["checkboxVisible"] = request.checkboxVisible;
-    payload["checkboxText"] = toUtf8(request.checkboxText);
-    payload["checkboxState"] = request.checkboxState;
-    payload["helpString"] = toUtf8(request.helpString);
-    // kind == "list"
-    nlohmann::json items = nlohmann::json::array();
-    for (const std::wstring& item : request.items) {
-        items.push_back(toUtf8(item));
-    }
-    payload["items"] = items;
-    payload["multiSelect"] = request.multiSelect;
-    nlohmann::json initial = nlohmann::json::array();
-    for (int idx : request.initialSelection) {
-        initial.push_back(idx);
-    }
-    payload["initialSelection"] = initial;
-    // kind == "file"
-    payload["fileMode"] = toUtf8(resolvedRequest.fileMode);
-    nlohmann::json filters = nlohmann::json::array();
-    for (const std::wstring& f : resolvedRequest.fileFilters) {
-        filters.push_back(toUtf8(f));
-    }
-    payload["fileFilters"] = filters;
-    payload["defaultPath"] = toUtf8(resolvedRequest.defaultPath);
-    payload["suggestedName"] = toUtf8(resolvedRequest.suggestedName);
-    payload["historyKey"] = toUtf8(resolvedRequest.historyKey);
-    // kind == "font"
-    payload["fontFamily"] = toUtf8(request.fontFamily);
-    payload["fontSize"] = request.fontSize;
-    payload["fontBold"] = request.fontBold;
-    payload["fontItalic"] = request.fontItalic;
-    m_server->pushJson("dialog.show", payload);
+    // the file fields carry the resolved directory
+    m_server->pushJson(
+        "dialog.show", nlohmann::json::parse(guiDialogRequestToJson(resolvedRequest, id)));
 
     nlohmann::json reply;
     {
@@ -945,25 +889,7 @@ GuiRpc::serveDialog(const GuiDialogRequest& request, GuiDialogResponse& response
         reply = m_dialogReplies[id];
         m_dialogReplies.erase(id);
     }
-    response.ok = reply.value("ok", false);
-    response.button = utf8_to_wstring(reply.value("button", std::string()));
-    response.checkboxChecked = reply.value("checkboxChecked", false);
-    response.helpRequested = reply.value("help", false);
-    response.values.clear();
-    if (reply.contains("values") && reply["values"].is_array()) {
-        for (const auto& value : reply["values"]) {
-            response.values.push_back(utf8_to_wstring(value.get<std::string>()));
-        }
-    }
-    response.selectedIndices.clear();
-    if (reply.contains("selectedIndices") && reply["selectedIndices"].is_array()) {
-        for (const auto& idx : reply["selectedIndices"]) {
-            if (idx.is_number()) {
-                response.selectedIndices.push_back(idx.get<int>());
-            }
-        }
-    }
-    response.path = utf8_to_wstring(reply.value("path", std::string()));
+    guiDialogResponseFromJson(reply.dump(), response);
     if (request.kind == L"file" && response.ok && !response.path.empty()) {
         rememberDialogDirectory(resolvedRequest.historyKey, request.fileMode, response.path);
     }

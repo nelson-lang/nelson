@@ -27,6 +27,9 @@
 #include "userdirBuiltin.hpp"
 #include "fullpathBuiltin.hpp"
 #include "fullfileBuiltin.hpp"
+#include "uigetdirBuiltin.hpp"
+#include "uigetfileBuiltin.hpp"
+#include "uiputfileBuiltin.hpp"
 //=============================================================================
 using namespace Nelson;
 //=============================================================================
@@ -54,6 +57,9 @@ static const nlsGateway gateway[] = {
     { "tempdir", (ptrBuiltin)Nelson::FilesFoldersGateway::tempdirBuiltin, 1, 0 },
     { "userdir", (ptrBuiltin)Nelson::FilesFoldersGateway::userdirBuiltin, 1, 0 },
     { "fullfile", (ptrBuiltin)Nelson::FilesFoldersGateway::fullfileBuiltin, 1, -1 },
+    { "uigetdir", (ptrBuiltin)Nelson::FilesFoldersGateway::uigetdirBuiltin, 1, -1 },
+    { "uigetfile", (ptrBuiltin)Nelson::FilesFoldersGateway::uigetfileBuiltin, 3, -1 },
+    { "uiputfile", (ptrBuiltin)Nelson::FilesFoldersGateway::uiputfileBuiltin, 3, -1 },
 };
 //=============================================================================
 NLS_GATEWAY_FUNC(gateway)

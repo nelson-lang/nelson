@@ -47,6 +47,9 @@
     <ClInclude Include="..\include\GuiDialogProvider.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\GuiDialogJson.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\HtmlToPdfProvider.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -54,6 +57,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\cpp\DialogDirectoriesStore.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\AssistantSink.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
@@ -76,6 +82,9 @@
     <ClCompile Include="..\cpp\GuiDialogProvider.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\cpp\GuiDialogJson.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="..\cpp\HtmlToPdfProvider.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -86,6 +95,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\cpp\dllMain.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\cpp\AssistantSink.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

@@ -9,6 +9,7 @@
 //=============================================================================
 #include "PortableEngine.hpp"
 #include "PortableEngineC.h"
+#include <algorithm>
 #include <array>
 #include <clocale>
 #include <cstdlib>
@@ -23,6 +24,8 @@
 #include "EvaluateCommand.hpp"
 #include "DebuggerJson.hpp"
 #include "Evaluator.hpp"
+#include "GuiDialogJson.hpp"
+#include "GuiDialogProvider.hpp"
 #include "Interface.hpp"
 #include "MainEvaluator.hpp"
 #include "MaxOpenedFiles.hpp"
@@ -56,6 +59,31 @@ EM_JS(void, nelson_wasm_read_line_copy, (char* output, int length), {
     stringToUTF8(text, output, length);
     delete Module['__nelsonInputText'];
 });
+//=============================================================================
+// The page answers a dialog.show payload with its dialog.reply payload, or with "" when it
+// shows no dialogs. Module is passed so the host can reach the live file system.
+EM_ASYNC_JS(int, nelson_wasm_dialog_prepare, (const char* request), {
+    const callback = Module['onNelsonDialog'];
+    let reply = "";
+    if (typeof callback == 'function') {
+        try {
+            const value = await callback(UTF8ToString(request), Module);
+            reply = value == null ? "" : String(value);
+        } catch (error) {
+            reply = "";
+        }
+    }
+    Module['__nelsonDialogReply'] = reply;
+    return lengthBytesUTF8(reply) + 1;
+});
+//=============================================================================
+EM_JS(void, nelson_wasm_dialog_copy, (char* output, int length), {
+    stringToUTF8(Module['__nelsonDialogReply'] || "", output, length);
+    delete Module['__nelsonDialogReply'];
+});
+//=============================================================================
+EM_JS(int, nelson_wasm_has_dialog_host, (),
+    { return typeof Module['onNelsonDialog'] == 'function' ? 1 : 0; });
 #endif
 #else
 #define NELSON_WASM_EXPORT
@@ -277,6 +305,26 @@ public:
 //=============================================================================
 static std::recursive_mutex engineOwnerMutex;
 static PortableEngine* engineOwner = nullptr;
+//=============================================================================
+#if defined(__EMSCRIPTEN__) && defined(NELSON_WASM_JSPI)
+// Blocking dialogs the browser desktop draws; the others (progress, panels) stay unserved.
+static bool
+serveBrowserDialog(const GuiDialogRequest& request, GuiDialogResponse& response)
+{
+    static const std::wstring kinds[]
+        = { L"file", L"input", L"message", L"question", L"preference", L"list", L"color", L"font" };
+    if (std::find(std::begin(kinds), std::end(kinds), request.kind) == std::end(kinds)) {
+        return false;
+    }
+    static long long dialogId = 0;
+    const std::string payload = guiDialogRequestToJson(request, ++dialogId);
+    const int length = nelson_wasm_dialog_prepare(payload.c_str());
+    std::string reply(static_cast<size_t>(length), '\0');
+    nelson_wasm_dialog_copy(reply.data(), length);
+    reply.resize(static_cast<size_t>(length - 1));
+    return !reply.empty() && guiDialogResponseFromJson(reply, response);
+}
+#endif
 //=============================================================================
 static void
 applyResourceOverrides(const PortableResources& resources)
@@ -540,6 +588,11 @@ PortableEngine::start(const PortableConfiguration& configuration)
         return false;
     }
     impl->evaluator->isReadyToUse = true;
+#if defined(__EMSCRIPTEN__) && defined(NELSON_WASM_JSPI)
+    if (nelson_wasm_has_dialog_host()) {
+        setGuiDialogProvider(serveBrowserDialog);
+    }
+#endif
     engineOwner = this;
     return true;
 }
@@ -692,6 +745,9 @@ PortableEngine::stop()
     WebDesktopBridge::getInstance()->setWebFigureFrameHook(nullptr, nullptr);
     WebDesktopBridge::getInstance()->setWebFigureFrameAttachmentHook(nullptr, nullptr);
     WebDesktopBridge::getInstance()->setWebEventPumpHook(nullptr, nullptr);
+#if defined(__EMSCRIPTEN__) && defined(NELSON_WASM_JSPI)
+    setGuiDialogProvider(nullptr);
+#endif
     impl->interface.reset();
     impl->evaluator = nullptr;
     impl->gatewaysRegistered = false;

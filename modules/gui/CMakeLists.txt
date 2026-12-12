@@ -33,6 +33,7 @@ target_include_directories(${module_library_name}
     ${CMAKE_CURRENT_SOURCE_DIR}/../core/src/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../debugger/src/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../error_manager/src/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/../files_folders_functions/src/include # UiGetFile
     ${CMAKE_CURRENT_SOURCE_DIR}/../i18n/src/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../stream_manager/src/include # Interface.hpp
     ${CMAKE_CURRENT_SOURCE_DIR}/../text_completion/src/include # computeCompletion
@@ -55,6 +56,7 @@ target_link_libraries(${module_library_name}
     nlsDebugger
     nlsI18n
     nlsError_manager
+    nlsFiles_folders_functions # UiGetFile
     nlsStream_manager
     nlsText_completion
     nlsNelson_manager # NelsonConfiguration (interrupt flag)

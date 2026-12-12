@@ -1,9 +1,9 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
-  <language>en_US</language>
+  <language>fr_FR</language>
   <keyword>uigetdir</keyword>
-  <short_description>Opens a directory selection dialog box.</short_description>
+  <short_description>Ouvre une boîte de dialogue de sélection de dossier.</short_description>
   <syntax>
     <syntax_item>path = uigetdir</syntax_item>
     <syntax_item>path = uigetdir(startPath)</syntax_item>
@@ -23,14 +23,15 @@
   </param_output>
   <description>
     <p>uigetdir lets the user choose a directory.</p>
-    <p>In the desktop shown in its own windows, the chooser is the one of the system (Windows, macOS, Linux) and starts in the folder of the last choice; in a web browser, the desktop draws its own.</p>
+    <p>Dans le bureau affiche dans ses propres fenetres, la boite de dialogue est celle du systeme (Windows, macOS, Linux) et s&apos;ouvre dans le dossier du dernier choix ; dans un navigateur web, le bureau dessine la sienne.</p>
+    <p>Dans la version WebAssembly de Nelson (Nelson execute dans le navigateur web), les dossiers sont ceux du systeme de fichiers virtuel du navigateur, affiches dans le panneau Fichiers.</p>
   </description>
   <used_function />
   <bibliography />
   <examples>
     <example_item>
       <example_item_type>nelson</example_item_type>
-      <example_item_description>Preview a folder selection dialog layout.</example_item_description>
+      <example_item_description>Aperçu d une boîte de sélection de dossier.</example_item_description>
       <example_item_data><![CDATA[f = dialog('Name', 'Select a folder', 'WindowStyle', 'normal', 'Position', [100 100 420 250]);
 uicontrol(f, 'Style', 'edit', 'String', pwd(), 'Position', [28 186 350 24]);
 uicontrol(f, 'Style', 'listbox', 'String', {'src', 'temp', 'exports'}, 'Value', 2, 'Position', [28 70 350 105]);
@@ -51,16 +52,16 @@ if ~isequal(path, 0), disp(path); end]]></example_item_data>
   </examples>
   <see_also>
     <see_also_item>
-      <link linkend="${gui}uigetfile">uigetfile</link>
+      <link linkend="${files_folders_functions}uigetfile">uigetfile</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${gui}uiputfile">uiputfile</link>
+      <link linkend="${files_folders_functions}uiputfile">uiputfile</link>
     </see_also_item>
   </see_also>
   <history>
     <history_item>
       <history_version>2.0.0</history_version>
-      <history_description>Updated dialog API help.</history_description>
+      <history_description>version aide API dialogue mise à jour.</history_description>
     </history_item>
   </history>
   <authors>

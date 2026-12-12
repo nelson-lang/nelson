@@ -7,9 +7,6 @@
     <ClCompile Include="..\cpp\listdlgBuiltin.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="..\cpp\uialertBuiltin.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="..\cpp\uiconfirmBuiltin.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClCompile Include="..\cpp\uigetfileBuiltin.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClCompile Include="..\cpp\uiputfileBuiltin.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClCompile Include="..\cpp\uigetdirBuiltin.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="..\cpp\uisetcolorBuiltin.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="..\cpp\uisetfontBuiltin.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="..\cpp\uiopenBuiltin.cpp"><Filter>Source Files</Filter></ClCompile>
@@ -40,9 +37,6 @@
     <ClInclude Include="..\include\listdlgBuiltin.hpp"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="..\include\uialertBuiltin.hpp"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="..\include\uiconfirmBuiltin.hpp"><Filter>Header Files</Filter></ClInclude>
-    <ClInclude Include="..\include\uigetfileBuiltin.hpp"><Filter>Header Files</Filter></ClInclude>
-    <ClInclude Include="..\include\uiputfileBuiltin.hpp"><Filter>Header Files</Filter></ClInclude>
-    <ClInclude Include="..\include\uigetdirBuiltin.hpp"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="..\include\uisetcolorBuiltin.hpp"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="..\include\uisetfontBuiltin.hpp"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="..\include\uiopenBuiltin.hpp"><Filter>Header Files</Filter></ClInclude>

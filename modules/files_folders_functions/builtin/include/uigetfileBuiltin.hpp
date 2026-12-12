@@ -10,10 +10,10 @@
 #pragma once
 //=============================================================================
 #include "ArrayOf.hpp"
-#include "nlsGui_builtin_exports.h"
 //=============================================================================
-namespace Nelson::WebviewGateway {
-NLSGUI_BUILTIN_IMPEXP ArrayOfVector
-uigetdirBuiltin(int nLhs, const ArrayOfVector& argIn);
-} // namespace Nelson::WebviewGateway
+namespace Nelson::FilesFoldersGateway {
+ArrayOfVector
+uigetfileBuiltin(int nLhs, const ArrayOfVector& argIn);
+//=============================================================================
+} // namespace Nelson
 //=============================================================================

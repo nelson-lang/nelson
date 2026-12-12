@@ -280,6 +280,7 @@ export class WasmDesktopBackend implements LocalRpcBackend {
   private debuggerPaused = false;
   private lastBreakpointsRevision = -1;
   private removeInputListener: (() => void) | null;
+  private removeDialogListener: (() => void) | null;
   private removeIdleOutputListener: (() => void) | null;
   private removeFilesChangedListener: (() => void) | null = null;
   private removeToolEventListener: (() => void) | null = null;
@@ -345,6 +346,11 @@ export class WasmDesktopBackend implements LocalRpcBackend {
     this.removeInputListener = client.onInputRequest((request) => {
       emitLocalPush('term.inputRequest', request);
     });
+    // uigetfile and the other blocking dialogs: DialogHost shows them and replies 'dialog.reply'
+    this.removeDialogListener =
+      client.onDialogRequest?.((dialog) =>
+        emitLocalPush('dialog.show', { ...dialog.request, id: dialog.id })
+      ) ?? null;
     this.removeIdleOutputListener =
       client.onIdleOutput?.((output) => writeTerminalOutput(output, true)) ?? null;
     // Files written by another page of the shared engine (NFlow save, code
@@ -382,6 +388,8 @@ export class WasmDesktopBackend implements LocalRpcBackend {
     this.removeDebuggerListener = null;
     this.removeInputListener?.();
     this.removeInputListener = null;
+    this.removeDialogListener?.();
+    this.removeDialogListener = null;
     this.removeIdleOutputListener?.();
     this.removeIdleOutputListener = null;
     this.cancelPendingFigureFlush();
@@ -441,6 +449,9 @@ export class WasmDesktopBackend implements LocalRpcBackend {
         return this.evaluate(String(params.line ?? ''));
       case 'term.inputResponse':
         return this.client.respondInput(Number(params.id), String(params.value ?? ''));
+      case 'dialog.reply':
+        if (!this.client.respondDialog) throw new Error('dialogs are not supported by this engine');
+        return this.client.respondDialog(Number(params.id), params);
       case 'term.interrupt':
         return this.interrupt(params.busy === true);
       case 'term.resize':

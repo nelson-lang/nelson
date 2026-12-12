@@ -1,9 +1,9 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
-  <language>fr_FR</language>
+  <language>en_US</language>
   <keyword>uigetfile</keyword>
-  <short_description>Ouvre une boîte de dialogue de sélection de fichier.</short_description>
+  <short_description>Opens a file selection dialog box.</short_description>
   <syntax>
     <syntax_item>[file, path, index] = uigetfile</syntax_item>
     <syntax_item>[file, path, index] = uigetfile(filter)</syntax_item>
@@ -24,14 +24,15 @@
   </param_output>
   <description>
     <p>uigetfile lets the user choose an existing file.</p>
-    <p>Dans le bureau affiche dans ses propres fenetres, la boite de dialogue est celle du systeme (Windows, macOS, Linux) et s&apos;ouvre dans le dossier du dernier choix ; dans un navigateur web, le bureau dessine la sienne.</p>
+    <p>In the desktop shown in its own windows, the chooser is the one of the system (Windows, macOS, Linux) and starts in the folder of the last choice; in a web browser, the desktop draws its own.</p>
+    <p>In the WebAssembly version of Nelson (Nelson running inside the web browser), the files are those of the virtual file system of the browser, shown in the Files panel. The From computer... button copies a file of your computer into the folder shown and returns its new name and folder. When the filter gives several groups, a list in the dialog selects the type of file shown.</p>
   </description>
   <used_function />
   <bibliography />
   <examples>
     <example_item>
       <example_item_type>nelson</example_item_type>
-      <example_item_description>Aperçu d une boîte d ouverture de fichier.</example_item_description>
+      <example_item_description>Preview a file open dialog layout.</example_item_description>
       <example_item_data><![CDATA[f = dialog('Name', 'Select a script', 'WindowStyle', 'normal', 'Position', [100 100 420 250]);
 uicontrol(f, 'Style', 'edit', 'String', pwd(), 'Position', [28 186 350 24]);
 uicontrol(f, 'Style', 'listbox', 'String', {'analysis.m', 'startup.m', 'results.nh5'}, 'Value', 1, 'Position', [28 70 350 105]);
@@ -53,10 +54,10 @@ if ~isequal(file, 0), disp({file, path, index}); end]]></example_item_data>
   </examples>
   <see_also>
     <see_also_item>
-      <link linkend="${gui}uiputfile">uiputfile</link>
+      <link linkend="${files_folders_functions}uiputfile">uiputfile</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${gui}uigetdir">uigetdir</link>
+      <link linkend="${files_folders_functions}uigetdir">uigetdir</link>
     </see_also_item>
     <see_also_item>
       <link linkend="${gui}uiopen">uiopen</link>
@@ -65,7 +66,7 @@ if ~isequal(file, 0), disp({file, path, index}); end]]></example_item_data>
   <history>
     <history_item>
       <history_version>2.0.0</history_version>
-      <history_description>version aide API dialogue mise à jour.</history_description>
+      <history_description>Updated dialog API help.</history_description>
     </history_item>
   </history>
   <authors>

@@ -204,6 +204,7 @@
     <ClInclude Include="..\include\RecentDirectories.hpp" />
     <ClInclude Include="..\include\DialogDirectories.hpp" />
     <ClInclude Include="..\include\GuiDialogProvider.hpp" />
+    <ClInclude Include="..\include\GuiDialogJson.hpp" />
     <ClInclude Include="..\include\HtmlToPdfProvider.hpp" />
     <ClInclude Include="..\include\nlsNelson_manager_exports.h" />
     <ClInclude Include="..\cpp\RecentDirectoriesStore.hpp" />
@@ -218,6 +219,7 @@
     <ClCompile Include="..\cpp\DialogDirectories.cpp" />
     <ClCompile Include="..\cpp\DialogDirectoriesStore.cpp" />
     <ClCompile Include="..\cpp\GuiDialogProvider.cpp" />
+    <ClCompile Include="..\cpp\GuiDialogJson.cpp" />
     <ClCompile Include="..\cpp\HtmlToPdfProvider.cpp" />
     <ClCompile Include="..\cpp\RecentDirectoriesStore.cpp" />
     <ClCompile Include="..\cpp\dllMain.cpp" />

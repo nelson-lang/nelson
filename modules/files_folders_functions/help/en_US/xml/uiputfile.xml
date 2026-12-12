@@ -1,9 +1,9 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <xmldoc>
   <copyright>SAME AS NELSON SOFTWARE</copyright>
-  <language>fr_FR</language>
+  <language>en_US</language>
   <keyword>uiputfile</keyword>
-  <short_description>Ouvre une boîte de dialogue d'enregistrement de fichier.</short_description>
+  <short_description>Opens a file save dialog box.</short_description>
   <syntax>
     <syntax_item>[file, path, index] = uiputfile</syntax_item>
     <syntax_item>[file, path, index] = uiputfile(filter)</syntax_item>
@@ -24,14 +24,15 @@
   </param_output>
   <description>
     <p>uiputfile lets the user choose a destination file.</p>
-    <p>Dans le bureau affiche dans ses propres fenetres, la boite de dialogue est celle du systeme (Windows, macOS, Linux) et s&apos;ouvre dans le dossier du dernier choix ; dans un navigateur web, le bureau dessine la sienne.</p>
+    <p>In the desktop shown in its own windows, the chooser is the one of the system (Windows, macOS, Linux) and starts in the folder of the last choice; in a web browser, the desktop draws its own.</p>
+    <p>In the WebAssembly version of Nelson (Nelson running inside the web browser), the chosen path is in the virtual file system of the browser: the file the script writes there appears in the Files panel, which can download it to your computer.</p>
   </description>
   <used_function />
   <bibliography />
   <examples>
     <example_item>
       <example_item_type>nelson</example_item_type>
-      <example_item_description>Aperçu d une boîte d enregistrement de fichier.</example_item_description>
+      <example_item_description>Preview a file save dialog layout.</example_item_description>
       <example_item_data><![CDATA[f = dialog('Name', 'Save data as', 'WindowStyle', 'normal', 'Position', [100 100 420 250]);
 uicontrol(f, 'Style', 'text', 'String', 'File name:', 'Position', [28 184 100 22]);
 uicontrol(f, 'Style', 'edit', 'String', 'results.nh5', 'Position', [120 186 258 24]);
@@ -53,7 +54,7 @@ if ~isequal(file, 0), disp([path file]); end]]></example_item_data>
   </examples>
   <see_also>
     <see_also_item>
-      <link linkend="${gui}uigetfile">uigetfile</link>
+      <link linkend="${files_folders_functions}uigetfile">uigetfile</link>
     </see_also_item>
     <see_also_item>
       <link linkend="${gui}uisave">uisave</link>
@@ -62,7 +63,7 @@ if ~isequal(file, 0), disp([path file]); end]]></example_item_data>
   <history>
     <history_item>
       <history_version>2.0.0</history_version>
-      <history_description>version aide API dialogue mise à jour.</history_description>
+      <history_description>Updated dialog API help.</history_description>
     </history_item>
   </history>
   <authors>

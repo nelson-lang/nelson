@@ -13,6 +13,8 @@ import { FilePickerDialog, type FilePickerMode } from '@nelson/dialogs';
 import { DesktopIcon, type DesktopIconName } from './DesktopIcon';
 import { ColorFields, FontFields } from './DialogFields';
 import { t } from '../i18n';
+import { isWasmRuntime } from '../desktop/platform';
+import { uploadLocalFiles } from '../desktop/localFiles';
 //=============================================================================
 // Serves the native GUI dialogs (inputdlg, uialert, uiconfirm, questdlg,
 // listdlg) that the engine would otherwise draw with Qt. The nlsGui backend
@@ -56,6 +58,12 @@ type DialogRequest = {
   fontItalic?: boolean;
 };
 //=============================================================================
+// The browser build reaches no local disk: a file of the user's computer is copied into the
+// folder of the dialog first.
+async function importLocalFile(file: File, directory: string): Promise<string> {
+  const [uploaded] = await uploadLocalFiles([file], directory);
+  return uploaded.path;
+}
 //=============================================================================
 export function DialogHost(): JSX.Element | null {
   const [dialog, setDialog] = useState<DialogRequest | null>(null);
@@ -167,6 +175,7 @@ export function DialogHost(): JSX.Element | null {
           filters={dialog.fileFilters}
           listDir={(path) => rpc('fs.list', { path })}
           translate={t}
+          importFile={isWasmRuntime() ? importLocalFile : undefined}
           onSubmit={(path) => reply({ ok: true, path })}
           onCancel={cancel}
         />

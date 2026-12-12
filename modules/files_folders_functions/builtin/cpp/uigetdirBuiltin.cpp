@@ -7,13 +7,19 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-#pragma once
+#include "uigetdirBuiltin.hpp"
+#include "FileDialogs.hpp"
+#include "InputOutputArgumentsCheckers.hpp"
 //=============================================================================
-#include "ArrayOf.hpp"
-#include "nlsGui_builtin_exports.h"
+using namespace Nelson;
 //=============================================================================
-namespace Nelson::WebviewGateway {
-NLSGUI_BUILTIN_IMPEXP ArrayOfVector
-uigetfileBuiltin(int nLhs, const ArrayOfVector& argIn);
-} // namespace Nelson::WebviewGateway
+ArrayOfVector
+Nelson::FilesFoldersGateway::uigetdirBuiltin(int nLhs, const ArrayOfVector& argIn)
+{
+    nargoutcheck(nLhs, 0, 1);
+    nargincheck(argIn, 0, 2);
+    ArrayOfVector retval;
+    retval << UiGetDirectory(argIn);
+    return retval;
+}
 //=============================================================================

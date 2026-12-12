@@ -47,7 +47,7 @@ uicontrol(f, 'Style', 'pushbutton', 'String', 'Cancel', 'Position', [304 28 70 2
       <link linkend="${gui}uisave">uisave</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${gui}uigetfile">uigetfile</link>
+      <link linkend="${files_folders_functions}uigetfile">uigetfile</link>
     </see_also_item>
   </see_also>
   <history>

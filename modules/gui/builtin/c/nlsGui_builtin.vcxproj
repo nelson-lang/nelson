@@ -213,9 +213,6 @@
     <ClCompile Include="..\cpp\listdlgBuiltin.cpp" />
     <ClCompile Include="..\cpp\uialertBuiltin.cpp" />
     <ClCompile Include="..\cpp\uiconfirmBuiltin.cpp" />
-    <ClCompile Include="..\cpp\uigetfileBuiltin.cpp" />
-    <ClCompile Include="..\cpp\uiputfileBuiltin.cpp" />
-    <ClCompile Include="..\cpp\uigetdirBuiltin.cpp" />
     <ClCompile Include="..\cpp\uisetcolorBuiltin.cpp" />
     <ClCompile Include="..\cpp\uisetfontBuiltin.cpp" />
     <ClCompile Include="..\cpp\uiopenBuiltin.cpp" />
@@ -239,9 +236,6 @@
     <ClInclude Include="..\include\listdlgBuiltin.hpp" />
     <ClInclude Include="..\include\uialertBuiltin.hpp" />
     <ClInclude Include="..\include\uiconfirmBuiltin.hpp" />
-    <ClInclude Include="..\include\uigetfileBuiltin.hpp" />
-    <ClInclude Include="..\include\uiputfileBuiltin.hpp" />
-    <ClInclude Include="..\include\uigetdirBuiltin.hpp" />
     <ClInclude Include="..\include\uisetcolorBuiltin.hpp" />
     <ClInclude Include="..\include\uisetfontBuiltin.hpp" />
     <ClInclude Include="..\include\uiopenBuiltin.hpp" />

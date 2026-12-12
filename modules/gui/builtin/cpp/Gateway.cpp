@@ -28,11 +28,8 @@
 #include "terminalBuiltin.hpp"
 #include "uialertBuiltin.hpp"
 #include "uiconfirmBuiltin.hpp"
-#include "uigetdirBuiltin.hpp"
-#include "uigetfileBuiltin.hpp"
 #include "uihtml_spikeBuiltin.hpp"
 #include "uiopenBuiltin.hpp"
-#include "uiputfileBuiltin.hpp"
 #include "uisaveBuiltin.hpp"
 #include "uisetcolorBuiltin.hpp"
 #include "uisetfontBuiltin.hpp"
@@ -59,9 +56,6 @@ static const nlsGateway gateway[] = {
     { "listdlg", (ptrBuiltin)Nelson::WebviewGateway::listdlgBuiltin, 2, -1 },
     { "uialert", (ptrBuiltin)Nelson::WebviewGateway::uialertBuiltin, 0, -4 },
     { "uiconfirm", (ptrBuiltin)Nelson::WebviewGateway::uiconfirmBuiltin, 1, -4 },
-    { "uigetdir", (ptrBuiltin)Nelson::WebviewGateway::uigetdirBuiltin, 1, -1 },
-    { "uigetfile", (ptrBuiltin)Nelson::WebviewGateway::uigetfileBuiltin, 3, -1 },
-    { "uiputfile", (ptrBuiltin)Nelson::WebviewGateway::uiputfileBuiltin, 3, -1 },
     { "uisetcolor", (ptrBuiltin)Nelson::WebviewGateway::uisetcolorBuiltin, 1, -1 },
     { "uisetfont", (ptrBuiltin)Nelson::WebviewGateway::uisetfontBuiltin, 1, -1 },
     { "uiopen", (ptrBuiltin)Nelson::WebviewGateway::uiopenBuiltin, 0, 2,

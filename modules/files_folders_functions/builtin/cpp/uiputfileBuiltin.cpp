@@ -7,23 +7,21 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-#include "uigetfileBuiltin.hpp"
-#include "GuiDialogs.hpp"
+#include "uiputfileBuiltin.hpp"
+#include "FileDialogs.hpp"
 #include "InputOutputArgumentsCheckers.hpp"
 //=============================================================================
-namespace Nelson::WebviewGateway {
+using namespace Nelson;
 //=============================================================================
 ArrayOfVector
-uigetfileBuiltin(int nLhs, const ArrayOfVector& argIn)
+Nelson::FilesFoldersGateway::uiputfileBuiltin(int nLhs, const ArrayOfVector& argIn)
 {
     nargoutcheck(nLhs, 0, 3);
     nargincheck(argIn, 0);
-    ArrayOfVector retval = UiGetFile(argIn, false);
+    ArrayOfVector retval = UiGetFile(argIn, true);
     while ((int)retval.size() < nLhs) {
         retval << ArrayOf::empty();
     }
     return retval;
 }
-//=============================================================================
-} // namespace Nelson::WebviewGateway
 //=============================================================================

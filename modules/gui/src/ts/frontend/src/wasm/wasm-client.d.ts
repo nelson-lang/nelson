@@ -227,6 +227,8 @@ declare module '@nelson/wasm-client' {
     reset(): Promise<{ reset: true }>;
     interrupt(): Promise<{ capabilities: string[] }>;
     respondInput(inputId: number, value: string): Promise<{ ok: true }>;
+    /** Answers a dialog request with the dialog.reply payload, or null when none is shown. */
+    respondDialog?(dialogId: number, reply: Record<string, unknown> | null): Promise<{ ok: true }>;
     onFigure(handler: (frame: NelsonFigureFrame) => void): () => void;
     onAudioAction(
       handler: (action: NonNullable<NelsonEvaluationResult['uiActions']>[number]) => void
@@ -245,6 +247,10 @@ declare module '@nelson/wasm-client' {
     ): () => void;
     onProgress(handler: (progress: NelsonLoadingProgress) => void): () => void;
     onInputRequest(handler: (request: { id: number; prompt: string }) => void): () => void;
+    /** A blocking dialog (uigetfile, ...): `request` is the dialog.show payload. */
+    onDialogRequest?(
+      handler: (dialog: { id: number; request: Record<string, unknown> }) => void
+    ): () => void;
     /** dedicated: own Worker; owner: own Worker shared with other pages; client: relayed. */
     readonly role: 'dedicated' | 'owner' | 'client';
     /** Other pages currently served by this page's engine (owner only). */

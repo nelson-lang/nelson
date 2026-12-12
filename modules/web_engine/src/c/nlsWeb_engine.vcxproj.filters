@@ -26,16 +26,9 @@
     </ResourceCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="..\cpp\ExamplesBridge.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="..\cpp\ExamplesCatalog.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="..\cpp\ExamplesCatalogHost.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="..\cpp\WebToolsHost.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClCompile Include="..\cpp\UiHtmlBootstrap.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="..\cpp\UiHtmlHost.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="..\cpp\HtmlToPdfWebview.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -45,31 +38,7 @@
     <ClCompile Include="..\cpp\RenderHtmlHelpers.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\WebViewer.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="..\cpp\WebUiHelpers.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="..\cpp\GuiDialogsHelpers.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="..\cpp\QuestionBox.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="..\cpp\GuiDialogsInput.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="..\cpp\GuiDialogsApp.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="..\cpp\GuiDialogsFile.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="..\cpp\UiGetDirectory.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="..\cpp\GuiDialogsEvaluator.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\cpp\dllMain.cpp">
@@ -84,25 +53,15 @@
     <ClCompile Include="..\webui\src\webview\win32_wv2.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\cpp\WebViewCacheSweep.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="..\include\ExamplesBridge.hpp"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="..\include\ExamplesCatalog.hpp"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="..\include\ExamplesCatalogHost.hpp"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="..\include\WebToolsHost.hpp"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="..\include\nlsWeb_engine_exports.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="..\include\GuiDialogs.hpp">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="..\include\GuiDialogsHelpers.hpp">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="..\include\QuestionBox.hpp">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="..\include\UiGetDirectory.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\webui\src\webview\win32_wv2.hpp">
@@ -114,12 +73,6 @@
     <ClInclude Include="..\webui\src\webview\EventToken.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\UiHtmlBootstrap.hpp">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="..\include\UiHtmlHost.hpp">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="..\include\HtmlToPdfWebview.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -127,9 +80,6 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\include\RenderHtmlHelpers.hpp">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="..\include\WebViewer.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\include\WebUiConfigScope.hpp">
@@ -145,6 +95,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\webui\src\civetweb\civetweb.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\WebViewCacheSweep.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

@@ -12,6 +12,7 @@
 // depends on the other. Consumed as source through the `@nelson/dialogs` alias.
 export {
   FilePickerDialog,
+  parseFileFilters,
   default as FilePickerDialogDefault,
 } from './FilePickerDialog';
 //=============================================================================
@@ -20,5 +21,6 @@ export type {
   FilePickerFsEntry,
   FilePickerListResult,
   FilePickerDialogProps,
+  FilePickerFilter,
 } from './FilePickerDialog';
 //=============================================================================

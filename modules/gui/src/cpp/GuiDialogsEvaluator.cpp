@@ -9,6 +9,7 @@
 //=============================================================================
 #include "GuiDialogs.hpp"
 #include "GuiDialogsHelpers.hpp"
+#include "FileDialogs.hpp"
 #include "BuiltInFunctionDefManager.hpp"
 #include "PathFunctionIndexerManager.hpp"
 #include "Error.hpp"

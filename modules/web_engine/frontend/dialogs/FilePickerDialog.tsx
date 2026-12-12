@@ -33,8 +33,10 @@ export interface FilePickerDialogProps {
   defaultPath?: string;
   /** Initial file name for `save` mode. */
   suggestedName?: string;
-  /** Accepted extensions (e.g. ['.nflow']); empty or ['*'] shows every file. */
+  /** Extensions (['.nflow']), patterns (['*.m']) or groups ('Data (*.csv);;All Files (*)'). */
   filters?: string[];
+  /** Copies a local file into `directory` and resolves to its new path (open mode button). */
+  importFile?: (file: File, directory: string) => Promise<string>;
   /** Lists a directory. The host wires this to its own filesystem RPC. */
   listDir: (path: string) => Promise<FilePickerListResult>;
   /** Called with the chosen absolute path (never called on cancel). */
@@ -154,6 +156,9 @@ const S = {
     opacity: 0.5,
     cursor: "not-allowed",
   } as React.CSSProperties,
+  error: {
+    color: "#b91c1c",
+  } as React.CSSProperties,
 };
 //=============================================================================
 function stripTrailingSep(dir: string): string {
@@ -175,6 +180,49 @@ function parentPath(dir: string): string {
   return cut || stripped;
 }
 //=============================================================================
+export interface FilePickerFilter {
+  label: string;
+  /** Lower-case name endings (".csv"); null accepts every file. */
+  suffixes: string[] | null;
+}
+//=============================================================================
+// One entry per filter group: 'Data (*.csv;*.txt)', '*.m', '.nflow' or ['*.m', '*.txt'].
+export function parseFileFilters(filters?: string[]): FilePickerFilter[] {
+  const groups = (filters ?? [])
+    .flatMap((entry) => String(entry).split(";;"))
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0);
+  // a plain list of extensions or patterns is one group
+  if (groups.length > 1 && groups.every((group) => !/[()]/.test(group))) {
+    const patterns = groups.flatMap((group) => group.split(/[;,\s]+/));
+    return [toFilter(groups.join(", "), patterns)];
+  }
+  return groups.map((group) => {
+    const inner = /\(([^()]*)\)\s*$/.exec(group);
+    return toFilter(group, (inner ? inner[1] : group).split(/[;,\s]+/));
+  });
+}
+//=============================================================================
+function toFilter(label: string, patterns: string[]): FilePickerFilter {
+  const suffixes: string[] = [];
+  for (const raw of patterns) {
+    const pattern = raw.trim().toLowerCase();
+    if (!pattern) continue;
+    if (pattern === "*" || pattern === "*.*") return { label, suffixes: null };
+    suffixes.push(pattern.replace(/^\*/, ""));
+  }
+  return { label, suffixes: suffixes.length > 0 ? suffixes : null };
+}
+//=============================================================================
+function fileMatches(
+  name: string,
+  filter: FilePickerFilter | undefined
+): boolean {
+  if (!filter || !filter.suffixes) return true;
+  const lower = name.toLowerCase();
+  return filter.suffixes.some((suffix) => lower.endsWith(suffix));
+}
+//=============================================================================
 export function FilePickerDialog(props: FilePickerDialogProps): JSX.Element {
   const {
     mode,
@@ -185,25 +233,31 @@ export function FilePickerDialog(props: FilePickerDialogProps): JSX.Element {
     listDir,
     onSubmit,
     onCancel,
+    importFile,
   } = props;
   const t = (key: string): string => props.translate?.(key) || key;
   const [cwd, setCwd] = useState(defaultPath || ".");
   const [entries, setEntries] = useState<FilePickerFsEntry[]>([]);
   const [selected, setSelected] = useState("");
   const [saveName, setSaveName] = useState(suggestedName || "");
+  const [filterIndex, setFilterIndex] = useState(0);
+  const [importError, setImportError] = useState("");
   const cardRef = useRef<HTMLDivElement | null>(null);
+  const importRef = useRef<HTMLInputElement | null>(null);
+  const filterGroups = parseFileFilters(filters);
+  const activeFilter = filterGroups[filterIndex];
+  const acceptTypes = (activeFilter?.suffixes ?? [])
+    .filter((suffix) => suffix.startsWith("."))
+    .join(",");
 
-  const matchesFilter = (name: string): boolean => {
-    if (
-      !filters ||
-      filters.length === 0 ||
-      filters.includes("*") ||
-      filters.includes("*.*")
-    ) {
-      return true;
-    }
-    const lower = name.toLowerCase();
-    return filters.some((f) => lower.endsWith(f.toLowerCase()));
+  const importLocalFile = (file: File | undefined): void => {
+    if (!file || !importFile) return;
+    setImportError("");
+    void importFile(file, cwd)
+      .then((path) => onSubmit(path))
+      .catch((error: unknown) =>
+        setImportError(error instanceof Error ? error.message : String(error))
+      );
   };
 
   const browse = (path: string): void => {
@@ -256,7 +310,7 @@ export function FilePickerDialog(props: FilePickerDialogProps): JSX.Element {
   const visible = entries.filter((entry) => {
     if (entry.isDir) return true;
     if (mode === "dir") return false;
-    return matchesFilter(entry.name);
+    return fileMatches(entry.name, activeFilter);
   });
 
   const submitLabel =
@@ -326,8 +380,49 @@ export function FilePickerDialog(props: FilePickerDialogProps): JSX.Element {
               onChange={(e) => setSaveName(e.target.value)}
             />
           ) : null}
+          {mode !== "dir" && filterGroups.length > 1 ? (
+            <select
+              style={S.nameInput}
+              aria-label={t("File type")}
+              value={filterIndex}
+              onChange={(e) => {
+                setFilterIndex(Number(e.target.value));
+                setSelected("");
+              }}
+            >
+              {filterGroups.map((group, index) => (
+                <option key={index} value={index}>
+                  {group.label}
+                </option>
+              ))}
+            </select>
+          ) : null}
+          {importError ? (
+            <div role="alert" style={S.error}>
+              {importError}
+            </div>
+          ) : null}
         </div>
         <div style={S.buttons}>
+          {mode === "open" && importFile ? (
+            <>
+              <input
+                ref={importRef}
+                type="file"
+                accept={acceptTypes || undefined}
+                style={{ display: "none" }}
+                data-testid="file-picker-import-input"
+                onChange={(e) => importLocalFile(e.target.files?.[0])}
+              />
+              <button
+                type="button"
+                style={{ ...S.btn, marginRight: "auto" }}
+                onClick={() => importRef.current?.click()}
+              >
+                {t("From computer...")}
+              </button>
+            </>
+          ) : null}
           <button type="button" style={S.btn} onClick={onCancel}>
             {t("Cancel")}
           </button>

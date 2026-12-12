@@ -68,6 +68,11 @@ export default defineConfig({
       react: reactAlias,
     },
   },
+  // automatic JSX runtime (tsconfig "react-jsx") also for the shared components outside this tree
+  esbuild: {
+    jsx: 'automatic',
+    jsxImportSource: 'react',
+  },
   test: {
     environment: 'jsdom',
     execArgv: ['--no-experimental-webstorage'],

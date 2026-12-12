@@ -198,6 +198,9 @@
     <ClCompile Include="..\cpp\fullpathBuiltin.cpp" />
     <ClCompile Include="..\cpp\pathsepBuiltin.cpp" />
     <ClCompile Include="..\cpp\pwdBuiltin.cpp" />
+    <ClCompile Include="..\cpp\uigetfileBuiltin.cpp" />
+    <ClCompile Include="..\cpp\uiputfileBuiltin.cpp" />
+    <ClCompile Include="..\cpp\uigetdirBuiltin.cpp" />
     <ClCompile Include="..\cpp\relativepathBuiltin.cpp" />
     <ClCompile Include="..\cpp\rmdirBuiltin.cpp" />
     <ClCompile Include="..\cpp\rmfileBuiltin.cpp" />
@@ -253,6 +256,9 @@
     <ClInclude Include="..\include\nlsFiles_folders_functions_builtin_exports.h" />
     <ClInclude Include="..\include\pathsepBuiltin.hpp" />
     <ClInclude Include="..\include\pwdBuiltin.hpp" />
+    <ClInclude Include="..\include\uigetfileBuiltin.hpp" />
+    <ClInclude Include="..\include\uiputfileBuiltin.hpp" />
+    <ClInclude Include="..\include\uigetdirBuiltin.hpp" />
     <ClInclude Include="..\include\relativepathBuiltin.hpp" />
     <ClInclude Include="..\include\rmdirBuiltin.hpp" />
     <ClInclude Include="..\include\rmfileBuiltin.hpp" />
