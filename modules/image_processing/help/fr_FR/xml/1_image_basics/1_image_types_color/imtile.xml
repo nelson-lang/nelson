@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>imtile</keyword>
+  <short_description>Assemble des images en une seule image en mosaique.</short_description>
+  <syntax>
+    <syntax_item>out = imtile(I)</syntax_item>
+    <syntax_item>out = imtile(images)</syntax_item>
+    <syntax_item>out = imtile(filenames)</syntax_item>
+    <syntax_item>out = imtile(X, map)</syntax_item>
+    <syntax_item>out = imtile(..., Name, Value)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>I</param_name>
+      <param_description>tableau M x N x 1 x K ou M x N x 3 x K de K images ; un tableau M x N x K donne K images en niveaux de gris.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>images</param_name>
+      <param_description>tableau de cellules d&apos;images en niveaux de gris ou RVB.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>filenames</param_name>
+      <param_description>tableau de cellules, tableau de chaines ou tableau de caracteres de noms de fichiers image.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>X, map</param_name>
+      <param_description>images indexees et leur palette.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>GridSize</param_name>
+      <param_description>[lignes, colonnes] de la grille ; NaN calcule un nombre a partir de l&apos;autre. Une grille plus petite que le nombre d&apos;images garde les premieres.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Frames</param_name>
+      <param_description>indices ou masque logique des images a utiliser.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>ThumbnailSize</param_name>
+      <param_description>[hauteur, largeur] d&apos;une case ; par defaut la taille de la premiere image, [] donne la meme chose.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>ThumbnailInterpolation</param_name>
+      <param_description>methode passee a imresize : &apos;bicubic&apos; (par defaut), &apos;bilinear&apos;, &apos;nearest&apos;.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>BorderSize</param_name>
+      <param_description>pixels autour de chaque case : une valeur ou [lignes, colonnes] ; 0 par defaut.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>BackgroundColor</param_name>
+      <param_description>couleur des bords et des cases vides : nom ou triplet RVB ; noir par defaut.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>out</param_name>
+      <param_description>image en mosaique, de la classe de la premiere image ; des images logiques donnent du double.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>imtile</b> place les images ligne par ligne dans une grille. Sans GridSize, la grille a ceil(sqrt(K * hauteur / largeur)) colonnes, hauteur et largeur etant celles d&apos;une case, pour que le resultat soit proche d&apos;un carre, et autant de lignes que necessaire.</p>
+    <p>Une image d&apos;une autre taille est redimensionnee avec <b>imresize</b> a la plus grande taille de meme forme qui tient dans la case, arrondie vers le haut, et centree dans la case.</p>
+    <p>Quand une image est RVB, ou quand le fond n&apos;est pas noir, toutes les images deviennent RVB. Les images d&apos;une autre classe sont converties dans la classe de la premiere.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[frames = cell(1, 6);
+for k = 1:6
+  [X, Y] = meshgrid(linspace(-1, 1, 64));
+  frames{k} = uint8(255 * (0.5 + 0.5 * cos(k * 3 * hypot(X, Y))));
+end
+out = imtile(frames, 'BorderSize', 2, 'BackgroundColor', [0.2 0.4 0.8]);
+f = figure();
+imshow(out);
+]]></example_item_data>
+      <example_item_img src="../../../../images/imtile_1.svg" align="middle" generate="true" />
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[A = uint8(magic(4));
+out = imtile({A, A', 255 - A}, 'GridSize', [1 3])
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${image_processing}imresize">imresize</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${image_processing}ind2rgb">ind2rgb</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}4_images/imshow">imshow</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>
