@@ -24,6 +24,7 @@
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
 #include "GOAxis.hpp"
+#include "GOVariableProperty.hpp"
 #include "GOList.hpp"
 #include "GOFigure.hpp"
 #include "GOHelpers.hpp"
@@ -754,6 +755,12 @@ GraphicsObject::setTwoVectorDefault(const std::wstring& name, double x, double y
 void
 GraphicsObject::setStringDefault(const std::wstring& name, const std::wstring& value)
 {
+    // a table variable keeps a string as given: its default is the text itself
+    GOVariableProperty* variable = dynamic_cast<GOVariableProperty*>(findProperty(name));
+    if (variable != nullptr) {
+        variable->data(value);
+        return;
+    }
     findProperty(name)->set(ArrayOf::stringArray(value));
 }
 //=============================================================================

@@ -15,7 +15,8 @@ namespace Nelson {
 //=============================================================================
 // A table variable named by a chart (XVariable, SizeVariable...): a name reads back as
 // text, any other value (index, cell, string array, logical) as given, and an empty text
-// as []. The checks against the source table are made by the property rules.
+// that clears a variable as []. An empty text given to a property that names no variable
+// keeps its default ''. The checks against the source table are made by the property rules.
 class GOVariableProperty : public GOStringProperty
 {
     ArrayOf _given;
@@ -32,6 +33,9 @@ public:
     set(ArrayOf value) override
     {
         GOGenericProperty::set(value);
+        if (value.isCharacterArray() && value.isEmpty() && !_held && _data.empty()) {
+            return;
+        }
         _held = false;
         if (value.isCharacterArray() && value.isRowVector() && !value.isEmpty()) {
             _data = value.asWideString();
@@ -40,14 +44,14 @@ public:
         _held = true;
         _data.clear();
         if (value.isCharacterArray() && value.isEmpty()) {
-            _given = ArrayOf::emptyConstructor(0, 0);
+            _given = ArrayOf::empty(0, 0);
             return;
         }
         _given = value;
         if (value.isStringArray() && value.isScalar()) {
             _data = value.asWideString();
         } else if (value.isCell() && value.isScalar()) {
-            ArrayOf* cells = (ArrayOf*)value.getDataPointer();
+            ArrayOf* cells = (ArrayOf*)value.dataPointer();
             if (cells[0].isRowVectorCharacterArray()) {
                 _data = cells[0].asWideString();
             }
