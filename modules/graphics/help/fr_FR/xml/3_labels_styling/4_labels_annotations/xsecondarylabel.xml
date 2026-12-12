@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>xsecondarylabel</keyword>
+  <short_description>Libelle secondaire de la regle x.</short_description>
+  <syntax>
+    <syntax_item>xsecondarylabel(label)</syntax_item>
+    <syntax_item>xsecondarylabel(&apos;auto&apos;)</syntax_item>
+    <syntax_item>xsecondarylabel(&apos;Visible&apos;, &apos;off&apos;)</syntax_item>
+    <syntax_item>xsecondarylabel(&apos;Visible&apos;, &apos;on&apos;)</syntax_item>
+    <syntax_item>xsecondarylabel(label, &apos;Visible&apos;, v)</syntax_item>
+    <syntax_item>xsecondarylabel(ax, ...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>label</param_name>
+      <param_description>vecteur de caracteres, chaine scalaire, tableau de chaines, tableau de cellules de vecteurs de caracteres ou nombre.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>v</param_name>
+      <param_description>&apos;on&apos; ou &apos;off&apos;, ou une valeur logique.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>ax</param_name>
+      <param_description>objet axes ou tableau d&apos;objets axes (par defaut : axes courants).</param_description>
+    </param_input_item>
+  </param_input>
+  <description>
+    <p><b>xsecondarylabel(label)</b> ecrit <b>label</b> apres l&apos;extremite droite de la regle x, sous ses etiquettes (au-dessus quand la regle est en haut) des axes courants. Il remplace ce que les axes y ecrivent d&apos;eux-memes : l&apos;exposant commun des etiquettes, l&apos;unite d&apos;une regle de durees ou la date d&apos;une regle de dates.</p>
+    <p>Le libelle est l&apos;objet texte <b>SecondaryLabel</b> de la regle (<b>ax.XAxis.SecondaryLabel</b>) : son handle est cache, ses proprietes se reglent directement. Avec deux axes y, c&apos;est le libelle du cote actif qui est regle.</p>
+    <p>Donner un libelle l&apos;affiche. <b>xsecondarylabel('auto')</b> le vide et rend l&apos;extremite de la regle aux axes. <b>xsecondarylabel('Visible', 'off')</b> masque l&apos;extremite de la regle, exposant automatique compris ; <b>'on'</b> la rend visible.</p>
+    <p>Un nouveau trace (<b>NextPlot</b> 'replace') et <b>cla reset</b> vident le libelle ; <b>cla</b> le garde.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+plot(1:10, (1:10) .^ 2);
+xsecondarylabel('mm');
+ysecondarylabel('mm^2');
+]]></example_item_data>
+      <example_item_img src="../../../../images/xsecondarylabel_1.svg" align="middle" generate="true" />
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/4_labels_annotations/ysecondarylabel">ysecondarylabel</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/4_labels_annotations/zsecondarylabel">zsecondarylabel</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/4_labels_annotations/xlabel">xlabel</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>
