@@ -53,6 +53,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - HDF5: `h5info` returns the groups, datasets and attributes of an HDF5 file, and `h5disp` prints them, without loading the data.
 
+#### Web
+
+- WebAssembly build: `uigetfile`, `uiputfile` and `uigetdir` open a dialog on the virtual file system of the browser; `uigetfile` can also copy a file of the computer into it.
+
 ### Changed
 
 - `nmm` loads installed packages after the packages they depend on, and `nmm graph` returns the dependency `digraph` when the `graph_algorithms` module is there.
@@ -73,20 +77,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `String` of a text, `Title` of a panel and `Label` of `xline` and `yline` read back a character matrix as given, a vector of numbers as a character matrix with one line per element, and a numeric matrix as no text.
 - `ColumnWidth` of a `uitable` accepts `'auto'`, `'fit'`, a whole weight such as `'2x'`, or a cell row of these and of widths in pixels; other values are errors.
 - `MaxRenderedResolution` of an image accepts `'none'` or a whole number of pixels.
-- Table variable properties such as `ZVariable` or `SizeVariable` keep the value given: a name, an index, a cell or a string array (an empty text reads back as `[]`). On a chart made from arrays, `XVariable`, `YVariable` and `ZVariable` are refused when the data of that axis were given (`XDataMode` `'manual'`).
+- Table variable properties such as `ZVariable` or `SizeVariable` keep the value given: a name, an index, a cell or a string array; setting a value equal to the current one changes nothing. On a chart made from arrays, `XVariable`, `YVariable` and `ZVariable` are refused when the data of that axis were given (`XDataMode` `'manual'`).
 - Images and surfaces compute their colors on several threads: updating a 2000 by 2000 `imagesc` takes 4 times less time.
 - Setting `XData` or `YData` of a line with millions of points and reading its limits copy the data fewer times: 3 times faster.
 - Data tips on a line with a million points are placed and moved without copying its data: 3 times faster.
 - Panning and zooming a line with a million points and sorted `XData` no longer reads every point at each frame: about 70 frames per second.
+- Creating a graphics object allocates less: a surface is created and deleted in about 290 µs instead of 450 µs, and its color image is computed at its first drawing only.
+- Drawing a figure in a disconnected Windows session (`getframe`, `print`, `exportgraphics`) fails at once with its own error instead of waiting for the page; `test_run` reports such a test as skipped.
+- After `axis equal` or `daspect`, zooming back out stops at the limits the data has with an automatic aspect ratio (`[0 10 0 10]` for `plot(0:10, 0:10)`), instead of the widened limits shown first.
+- `'padded'` limits add 7 % of the data extent once: they no longer grew a second time when the axes were drawn again.
+- With both the data and the plot box aspect ratios fixed, an axis whose data starts or ends at zero keeps 0 as its limit and its tick, instead of a rounding error such as -4.4e-16.
+- A duration ruler with a one-unit format (`h`, `min`, ...) takes at most ten steps across its limits: 48 hours tick every 10 hours, not every 5.
+- `heatmap` accepts `Units`, `Position`, `OuterPosition`, `InnerPosition` and `PositionConstraint` as name-value arguments; they failed with an error about the image.
+- A ruler too short for four ticks (an axes about 65 pixels high or less, the z ruler of a view from or near the top) takes the automatic limits of the reference: two ticks at least, and three places at most for the ticks and the ends left off them. A view near the top takes them with or without a data aspect ratio.
+- 'latex' interpreter: Latin italic letters side by side are set as a word, without an italic correction between them (`$HHH$`, `$ff$` were up to 50 pixels too wide at 40 points), and a control space `\ ` is about half an em wide.
+- `uipanel` and `uibuttongroup`: the title band is drawn at the reference height (about 1.23 times the font size, taller than the band `InnerPosition` counts); in a figure it hides the top of the children, in a uifigure the children are drawn over it.
+- `piechart` and `donutchart`: with `FontSizeMode` 'auto' the font shrinks with the chart as the font of an axes does (10 down to 8 points), and fractional sizes are drawn as such.
+- Polar axes: a theta label stands a fifth of the font size out of the disc, plus up to 2 points between 8 and 10 points (5.3 pixels at 10 points instead of 6.5), and `TightInset` counts the same box; the title bottom stands 1.1 pixels plus 0.22 pixels per point above the highest label, or above the disc without labels.
+- Polar axes: the outer circle is `ThetaColor` at `GridAlpha` laid over the ring on the limit, darker than the rings, instead of a ring of grid color.
+- A polar axes given to `subplot` takes the automatic font of its grid cell (8.5 points in a 2-by-3 grid).
+- The colorbar of a log color scale, and that of a `heatmap` with `ColorScaling` 'log', draw minor ticks at 2 to 9 times each power of ten.
+- `polarplot`, `polarscatter`, `polarhistogram`, `polarbubblechart` and `compassplot` without `hold on` reset every property of the polar axes but its place, even before any data, and `reset` on a polar axes resets `ThetaColor`, `ThetaDir`, `ThetaZeroLocation`, `RAxisLocation` and the other polar properties.
+- Text is drawn on the nearest screen pixel of its anchor, and a `'baseline'` or `'cap'` text keeps its baseline on the anchor at every font size: texts no longer sit 1 px left and 1 to 2 px low.
+- The plot box of a 2-D axes is drawn with its edges between screen pixels on a scaled display: a box or origin line no wider than a screen pixel fills the pixel inside each edge, a wider one is centred on the edge, and data at the axis limits lands on the edge (the box was up to 0.9 screen pixel too narrow on each side at 125 %). Positions and other values read back are unchanged.
+- An installed font such as Georgia, Verdana, Calibri or Segoe UI is measured and drawn with its own face, no longer with Arial or Times. A font name that no installed font has draws text with the serif face; a ui control keeps the default sans face.
+- A line made by `line` and a surface made by `surface` have no data source, table variable nor `DataTipTemplate`, unlike those made by `plot` and `surf`. `SelectionHighlight` of a figure, `ShadowColor` of a panel and `FontSizeMode` of a bubble legend are hidden properties: `get` no longer lists them.
 
 ### Fixed
 
+- Annotation arrow heads take `HeadLength` and `HeadWidth` in points, the vback heads are three quarters as wide with their own notch depths, and the 'fourstar', 'rose', 'astroid', 'hypocycloid' and 'deltoid' heads draw their own shapes (an eight-sided star, a four-leaf rose, an astroid, a three-cusp curve).
+- `getframe` captures a figure holding only annotations at the device scale, as one with an axes.
+- Lines and surfaces made by `line`, `surface`, `pcolor`, `bar3`, `bar3h` and `ribbon` have no `BrushData`, and `findobj` and `findall` with `-property` skip the properties these objects lack.
+- `pie` draws each slice in even steps of at most 3.6 degrees, with its first point at the cosine of a quarter turn, and the label of an exploded slice moves with it.
+- `polaraxes` kept its automatic limits, ticks, tick labels and colors when values for them were given at its creation (`polaraxes('RTickLabel', {})`, `polaraxes('ThetaColor', 'r')`).
 - `duration + datetime` returns a `datetime`, like `datetime + duration`.
 - `ismember` with a cell array of character vectors or a string array returns `TF` and `LOC` of the size of `A`, not as a row.
 - A `uigridlayout` placed in a cell of another `uigridlayout` fills that cell.
 - Exploded `piechart` wedges and the color squares of its legend were drawn mirrored vertically.
 - `bubblecloud` with `EdgeColor` `'flat'` draws each edge in the color of its group, whatever `FaceColor` is.
 - Closing a web figure while it was processing a message could crash Nelson: the client id and the cookies of the connection are now read before the connection can be reused.
+- Closing the desktop window while code runs (an animated demo, a timer, `input`) stops that code and quits: the figures close and no `nelson-gui` process is left.
 
 ### Removed
 
