@@ -353,12 +353,18 @@ classdef categorical
       elseif isnumeric(value)
         flat = double(value(:));
         missing = ismissing(flat);
-        keys = cell(length(flat), 1);
-        names = cell(length(flat), 1);
-        for k = 1:length(flat)
-          names{k} = categorical.numberName(flat(k));
-          keys{k} = ['number:', names{k}];
+        % name each distinct value once, then spread the names
+        [distinct, ~, which] = unique(flat);
+        distinctNames = cell(length(distinct), 1);
+        for k = 1:length(distinct)
+          distinctNames{k} = categorical.numberName(distinct(k));
         end
+        names = reshape(distinctNames(which), [], 1);
+        negativeZero = (flat == 0) & (1 ./ flat < 0);
+        if any(negativeZero)
+          names(negativeZero) = {categorical.numberName(-0)};
+        end
+        keys = strcat('number:', names);
       elseif islogical(value)
         flat = logical(value(:));
         missing = false(length(flat), 1);
@@ -469,6 +475,13 @@ classdef categorical
 
     function codes = codesFromExplicitValues(keys, missing, valueKeys, valueToCategory)
       codes = zeros(length(keys), 1);
+      if length(unique(valueKeys)) == length(valueKeys)
+        % distinct value keys: one ismember call maps every key
+        [found, idx] = ismember(keys(:), valueKeys(:));
+        found = found(:) & ~missing(:);
+        codes(found) = valueToCategory(idx(found));
+        return
+      end
       for k = 1:length(keys)
         if ~missing(k)
           idx = find(strcmp(valueKeys, keys{k}), 1);
