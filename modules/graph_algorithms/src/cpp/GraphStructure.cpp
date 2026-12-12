@@ -249,7 +249,7 @@ allPaths(const Graph& graph, index_t source, index_t target, index_t maxCount, i
     if (source == target) {
         if (minLength == 0) {
             result.nodes.push_back({ source });
-            result.edges.push_back({ });
+            result.edges.push_back({});
         }
         return result;
     }

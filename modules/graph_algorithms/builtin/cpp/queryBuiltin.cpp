@@ -21,11 +21,12 @@ using namespace Nelson::GraphAlgorithms;
 // Queries on the internal graph core. Graph given as (n, s, t, directed), 1-based.
 //   ids = nelson.graph_algorithms.internal.query('successors', n, s, t, directed, node)
 //   ids = nelson.graph_algorithms.internal.query('predecessors', n, s, t, directed, node)
-//   ids = nelson.graph_algorithms.internal.query('neighbors', n, s, t, directed, node)   % union, sorted
-//   idx = nelson.graph_algorithms.internal.query('findedge', n, s, t, directed, u, v)     % first edge, 0 if none
-//   [idx, k] = nelson.graph_algorithms.internal.query('findedges', n, s, t, directed, u, v) % all edges, pair index
-//   tf = nelson.graph_algorithms.internal.query('ismultigraph', n, s, t, directed)
-//   [outdeg, indeg] = nelson.graph_algorithms.internal.query('degree', n, s, t, directed)
+//   ids = nelson.graph_algorithms.internal.query('neighbors', n, s, t, directed, node)   % union,
+//   sorted idx = nelson.graph_algorithms.internal.query('findedge', n, s, t, directed, u, v)     %
+//   first edge, 0 if none [idx, k] = nelson.graph_algorithms.internal.query('findedges', n, s, t,
+//   directed, u, v) % all edges, pair index tf =
+//   nelson.graph_algorithms.internal.query('ismultigraph', n, s, t, directed) [outdeg, indeg] =
+//   nelson.graph_algorithms.internal.query('degree', n, s, t, directed)
 //=============================================================================
 ArrayOfVector
 Nelson::GraphAlgorithmsGateway::queryBuiltin(int nLhs, const ArrayOfVector& argIn)

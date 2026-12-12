@@ -60,7 +60,7 @@ public:
      * standard order (see sortEdges).
      */
     Graph(index_t nbNodes, const std::vector<index_t>& source, const std::vector<index_t>& target,
-        bool directed, const std::vector<std::uint64_t>& ids = { });
+        bool directed, const std::vector<std::uint64_t>& ids = {});
 
     index_t
     numNodes() const

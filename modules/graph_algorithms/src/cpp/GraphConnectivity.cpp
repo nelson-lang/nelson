@@ -278,7 +278,7 @@ namespace {
         const index_t k = cr.count;
         cr.words = (k + 63) / 64;
         cr.reach.assign(k * cr.words, 0);
-        cr.successors.assign(k, { });
+        cr.successors.assign(k, {});
         std::vector<bool> cyclic(k, false);
         std::vector<index_t> sizes(k, 0);
         for (index_t v = 0; v < graph.numNodes(); ++v) {

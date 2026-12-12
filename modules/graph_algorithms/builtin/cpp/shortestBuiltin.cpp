@@ -18,8 +18,8 @@
 using namespace Nelson;
 using namespace Nelson::GraphAlgorithms;
 //=============================================================================
-// [D, P, E] = nelson.graph_algorithms.internal.shortest(n, s, t, directed, weights, method, sources, reverse)
-// Row k holds the single-source result of sources(k): D distances (Inf when
+// [D, P, E] = nelson.graph_algorithms.internal.shortest(n, s, t, directed, weights, method,
+// sources, reverse) Row k holds the single-source result of sources(k): D distances (Inf when
 // unreachable), P previous node (next node when reverse), E edge to it; 0 when
 // none. method: 'unweighted', 'positive', 'mixed' or 'acyclic'.
 //=============================================================================

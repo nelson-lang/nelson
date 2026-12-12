@@ -18,9 +18,9 @@
 using namespace Nelson;
 using namespace Nelson::GraphAlgorithms;
 //=============================================================================
-// [edges, pred] = nelson.graph_algorithms.internal.minspantree(n, s, t, weights, root, prim, forest)
-// edges: ascending 1-based edge indices of the tree; pred: 1-by-n parents,
-// 0 for roots, NaN for nodes outside the tree.
+// [edges, pred] = nelson.graph_algorithms.internal.minspantree(n, s, t, weights, root, prim,
+// forest) edges: ascending 1-based edge indices of the tree; pred: 1-by-n parents, 0 for roots, NaN
+// for nodes outside the tree.
 //=============================================================================
 ArrayOfVector
 Nelson::GraphAlgorithmsGateway::minspantreeBuiltin(int nLhs, const ArrayOfVector& argIn)

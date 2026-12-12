@@ -244,7 +244,7 @@ Hierarchy::Hierarchy(const std::vector<index_t>& parent) : parents(parent)
 {
     const index_t n = parents.size();
     depths.assign(n, invalidIndex);
-    childLists.assign(n, { });
+    childLists.assign(n, {});
     for (index_t v = 0; v < n; ++v) {
         if (parents[v] != invalidIndex) {
             if (parents[v] >= n) {

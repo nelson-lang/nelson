@@ -859,7 +859,7 @@ GOGraphPlot::paintMe(RenderInterface& gc)
                     faceFlat.insert(faceFlat.end(), { c[0], c[1], c[2], 1. });
                 }
             }
-            if (!DrawSymbolBatch(gc, symbol, gu, gv, sizes, edgeFlat, faceFlat, 0.5, { })) {
+            if (!DrawSymbolBatch(gc, symbol, gu, gv, sizes, edgeFlat, faceFlat, 0.5, {})) {
                 for (size_t q = 0; q < gu.size(); ++q) {
                     std::vector<double> ec(edgeFlat.begin() + 4 * q, edgeFlat.begin() + 4 * q + 3);
                     std::vector<double> fc = filled ? std::vector<double>(faceFlat.begin() + 4 * q,
@@ -888,7 +888,7 @@ GOGraphPlot::paintMe(RenderInterface& gc)
                 FontSpec font = graphFont(this, fontName, valueAt(fontSizes, k, 8),
                     choiceAt(weights, k, L"normal"), choiceAt(angles, k, L"normal"));
                 gc.putText(u[k] + offset, v[k] + offset, text,
-                    colorAt(labelColor, { }, k, colorMap, clim), RenderInterface::Min,
+                    colorAt(labelColor, {}, k, colorMap, clim), RenderInterface::Min,
                     RenderInterface::Min, font, 0);
             }
         }
@@ -936,7 +936,7 @@ GOGraphPlot::paintMe(RenderInterface& gc)
                 }
                 FontSpec font = graphFont(this, fontName, valueAt(fontSizes, e, 8),
                     choiceAt(weights, e, L"normal"), choiceAt(angles, e, L"normal"));
-                gc.putText(lx, ly, text, colorAt(labelColor, { }, e, colorMap, clim),
+                gc.putText(lx, ly, text, colorAt(labelColor, {}, e, colorMap, clim),
                     RenderInterface::Mean, RenderInterface::Mean, font, 0);
             }
         }
