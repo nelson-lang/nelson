@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>rose</keyword>
+  <short_description>Angle histogram.</short_description>
+  <syntax>
+    <syntax_item>rose(theta)</syntax_item>
+    <syntax_item>rose(theta, n)</syntax_item>
+    <syntax_item>rose(theta, centers)</syntax_item>
+    <syntax_item>rose(ax, ...)</syntax_item>
+    <syntax_item>h = rose(...)</syntax_item>
+    <syntax_item>[t, r] = rose(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>theta</param_name>
+      <param_description>vector of angles in radians.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>n</param_name>
+      <param_description>number of equal sectors from 0 (20 by default).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>centers</param_name>
+      <param_description>angles of the centres of the sectors.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>ax</param_name>
+      <param_description>axes.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>h</param_name>
+      <param_description>line object drawn by polar.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>t, r</param_name>
+      <param_description>outline of the sectors in polar coordinates, without drawing: four points per sector.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>rose</b> counts the angles, taken modulo 2*pi, in each sector and draws the sectors with <b>polar</b>, the radius of a sector being its count.</p>
+    <p>With centers, a sector runs from the middle between two sorted centres to the next middle. For polar axes, use <b>polarhistogram</b>.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+theta = mod((1:500) .^ 1.3, 2 * pi);
+rose(theta, 12);
+]]></example_item_data>
+      <example_item_img src="../../../../images/rose_1.svg" align="middle" generate="true" />
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}1_plots/2_polar_plots/polar">polar</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}1_plots/2_polar_plots/polarhistogram">polarhistogram</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

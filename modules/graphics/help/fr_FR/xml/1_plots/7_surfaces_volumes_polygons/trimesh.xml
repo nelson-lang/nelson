@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>trimesh</keyword>
+  <short_description>Trace d&apos;un maillage triangulaire.</short_description>
+  <syntax>
+    <syntax_item>trimesh(T, x, y, z)</syntax_item>
+    <syntax_item>trimesh(T, x, y, z, c)</syntax_item>
+    <syntax_item>trimesh(T, x, y)</syntax_item>
+    <syntax_item>trimesh(TR)</syntax_item>
+    <syntax_item>trimesh(..., Name, Value)</syntax_item>
+    <syntax_item>h = trimesh(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>T</param_name>
+      <param_description>matrice m x 3 d&apos;indices de points, un triangle par ligne.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>x, y, z</param_name>
+      <param_description>coordonnees des points.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>c</param_name>
+      <param_description>donnees de couleur, une valeur par point. Par defaut : z.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>TR</param_name>
+      <param_description>triangulation dans l&apos;espace.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Name, Value</param_name>
+      <param_description>proprietes du patch, ou des lignes sans z.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>h</param_name>
+      <param_description>objet patch, ou objets ligne sans z.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>trimesh</b> trace les aretes des triangles sous la forme d&apos;un patch dont les faces prennent la couleur de l&apos;axes et dont les aretes sont colorees par c a travers la carte de couleurs.</p>
+    <p>Sans z, chaque triangle est trace comme une ligne fermee dans le plan. Sauf si l&apos;axes est maintenu, la vue passe en 3-D et la grille est affichee.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[[x, y] = meshgrid(1:15, 1:15);
+T = delaunay(x(:), y(:));
+z = peaks(15);
+f = figure();
+trimesh(T, x(:), y(:), z(:));
+]]></example_item_data>
+      <example_item_img src="../../../../images/trimesh_1.svg" align="middle" generate="true" />
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}1_plots/7_surfaces_volumes_polygons/trisurf">trisurf</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}1_plots/7_surfaces_volumes_polygons/tetramesh">tetramesh</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}1_plots/7_surfaces_volumes_polygons/triplot">triplot</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

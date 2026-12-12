@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>pie3</keyword>
+  <short_description>Diagramme circulaire 3-D.</short_description>
+  <syntax>
+    <syntax_item>pie3(X)</syntax_item>
+    <syntax_item>pie3(X, explode)</syntax_item>
+    <syntax_item>pie3(X, labels)</syntax_item>
+    <syntax_item>pie3(X, explode, labels)</syntax_item>
+    <syntax_item>pie3(ax, ...)</syntax_item>
+    <syntax_item>h = pie3(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>X</param_name>
+      <param_description>valeurs positives ou nulles, une par part.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>explode</param_name>
+      <param_description>tableau numerique ou logique de la taille de X : une valeur non nulle ecarte la part de 0.1.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>labels</param_name>
+      <param_description>tableau de cellules de textes ou tableau de chaines, un texte par part.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>ax</param_name>
+      <param_description>axes.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>h</param_name>
+      <param_description>objets graphiques : pour chaque part un patch du dessous, une surface de cote, un patch du dessus et un texte.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>pie3</b> dessine chaque valeur comme une part d&apos;un cylindre de rayon 1 et de hauteur 0.35, a partir de 90 degres dans le sens trigonometrique. Si la somme des valeurs depasse 1, elles sont normalisees ; sinon chaque valeur est la fraction du disque, dont une partie reste vide. Les valeurs negatives sont ignorees avec un avertissement.</p>
+    <p>Une part est coloriee par son indice a travers la carte de couleurs. Son etiquette, par defaut le pourcentage, est placee au rayon 1.25 ; dans la vue par defaut, les etiquettes devant la paroi descendent a la base.</p>
+    <p>Sauf si l&apos;axes est maintenu, la vue est 3-D, les unites sont egales, les limites valent [-1.2 1.2] en x et y et [0 0.35] en z, et l&apos;axes est cache.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+pie3([2 4 3 5], [0 1 0 0], {'North', 'South', 'East', 'West'});
+]]></example_item_data>
+      <example_item_img src="../../../../images/pie3_1.svg" align="middle" generate="true" />
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}1_plots/6_discrete_data_plots/pie">pie</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

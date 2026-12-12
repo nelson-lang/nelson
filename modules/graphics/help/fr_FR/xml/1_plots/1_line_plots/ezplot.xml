@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>ezplot</keyword>
+  <short_description>Trace rapidement une expression ou une fonction.</short_description>
+  <syntax>
+    <syntax_item>ezplot(f)</syntax_item>
+    <syntax_item>ezplot(f, [xmin, xmax])</syntax_item>
+    <syntax_item>ezplot(f2)</syntax_item>
+    <syntax_item>ezplot(f2, [xmin, xmax, ymin, ymax])</syntax_item>
+    <syntax_item>ezplot(fx, fy)</syntax_item>
+    <syntax_item>ezplot(fx, fy, [tmin, tmax])</syntax_item>
+    <syntax_item>ezplot(ax, ...)</syntax_item>
+    <syntax_item>h = ezplot(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>f</param_name>
+      <param_description>expression texte d&apos;une variable, comme &apos;sin(x)&apos;, ou handle de fonction a un argument.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>f2</param_name>
+      <param_description>expression texte de deux variables ou handle de fonction a deux arguments : la courbe f2(x, y) = 0 est tracee.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>fx, fy</param_name>
+      <param_description>expressions ou handles de fonction de t : la courbe (fx(t), fy(t)) est tracee.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>[xmin, xmax]</param_name>
+      <param_description>domaine de x, [-2*pi, 2*pi] par defaut.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>[xmin, xmax, ymin, ymax]</param_name>
+      <param_description>domaine de x et y pour f2 ; deux valeurs donnent le meme intervalle aux deux.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>[tmin, tmax]</param_name>
+      <param_description>domaine de t, [0, 2*pi] par defaut.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>ax</param_name>
+      <param_description>objet axes.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>h</param_name>
+      <param_description>objet ligne, ou objet contour pour f2(x, y) = 0.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>ezplot</b> evalue la fonction sur une grille fixe et la trace. Le titre est l&apos;expression sous forme TeX, telle que la donne <b>texlabel</b>.</p>
+    <p>Pour y = f(x), 434 points couvrent le domaine, reduit a la partie ou la fonction est reelle. Les limites en y contiennent les valeurs plus une marge ; les valeurs qui partent vers un pole sont laissees de cote et la courbe y est coupee.</p>
+    <p>Pour f2(x, y) = 0, le niveau zero est calcule sur une grille de 251 x 251. Pour x = fx(t), y = fy(t), 300 valeurs de t sont utilisees et les axes ont des unites egales.</p>
+    <p>Une expression texte est evaluee element par element : <b>ezplot</b> remplace ^, * et / par leurs formes element par element. <b>fplot</b> et <b>fimplicit</b> sont les fonctions conseillees pour du code nouveau.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+ezplot('sin(x) * exp(-x / 4)', [0, 4 * pi]);
+]]></example_item_data>
+      <example_item_img src="../../../../images/ezplot_1.svg" align="middle" generate="true" />
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+ezplot('x^2 + y^2 - 4', [-3, 3]);
+]]></example_item_data>
+      <example_item_img src="../../../../images/ezplot_2.svg" align="middle" generate="true" />
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+ezplot(@(t) t .* cos(t), @(t) t .* sin(t), [0, 4 * pi]);
+]]></example_item_data>
+      <example_item_img src="../../../../images/ezplot_3.svg" align="middle" generate="true" />
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}1_plots/1_line_plots/fplot">fplot</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}1_plots/7_surfaces_volumes_polygons/fimplicit">fimplicit</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/4_labels_annotations/texlabel">texlabel</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>
