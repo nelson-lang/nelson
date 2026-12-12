@@ -41,6 +41,10 @@ public:
     // nothing when a widget backend drives the layout instead.
     void
     performLayout();
+
+    // true when the parent is itself a grid layout
+    bool
+    isNestedInGrid();
     //=============================================================================
     // headless (desktop): no widget binding is ever created, but the layout
     // must still run to write the children's cell Positions.
