@@ -112,7 +112,10 @@ for call = {'nc_relay(gca, label);', 'nc_relay(subplot(2, 1, 1), label);', 'nc_r
   plan = jsondecode(nelson.compiler.internal.plan('link', entry));
   asserts.istrue(plan.complete);
   asserts.isfalse(plan.dynamicFallback);
+  % subplot itself relays property names (from argument 4): keep nc_relay
   relays = find_edges(plan, 'kind', 'relay');
+  relays = relays(cellfun(@(edge) strcmp(edge.name, 'nc_relay'), relays));
+  asserts.isequal(numel(relays), 1);
   asserts.isequal(relays{1}.positions(:)', [2, 2, 3]);
 end
 write_lines(entry, {'function nc_relay_entry(h, label)', 'nc_relay(h, label);', 'end'});
