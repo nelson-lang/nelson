@@ -26,6 +26,11 @@ add_executable(nflow_model_document_tests
   "${NFLOW_ENGINE_DIR}/src/cpp/RouterNudge.cpp"
 )
 
+# The graph core (graph_algorithms module) is compiled in: NFlow orders blocks
+# with it.
+file(GLOB NFLOW_GRAPH_CORE_SOURCES "${REPO_MODULES_DIR}/graph_algorithms/src/cpp/Graph*.cpp")
+target_sources(nflow_model_document_tests PRIVATE ${NFLOW_GRAPH_CORE_SOURCES})
+
 target_include_directories(nflow_model_document_tests
   PRIVATE
     "${NFLOW_BLOCKS_DIR}/tests/cpp/third_party/doctest"
@@ -34,10 +39,12 @@ target_include_directories(nflow_model_document_tests
     "${NFLOW_BLOCKS_DIR}/src/include"
     "${REPO_MODULES_DIR}/commons/src/include"
     "${REPO_MODULES_DIR}/commons/src/fmt/include"
+    "${REPO_MODULES_DIR}/graph_algorithms/src/include"
 )
 
 target_compile_definitions(nflow_model_document_tests
   PRIVATE
+    NLSGRAPH_ALGORITHMS_EXPORTS
     NLSNFLOW_ENGINE_STATIC
     NLSNFLOW_BLOCKS_STATIC
     "NFLOW_LIBRARIES_DIR=\"${NFLOW_BLOCKS_DIR}/libraries\""

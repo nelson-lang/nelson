@@ -17,6 +17,7 @@
 #include "DashboardTypes.hpp"
 #include "SimEngineStrings.hpp"
 #include "JsonStringEscape.hpp"
+#include "GraphAlgorithmsCore.hpp"
 #include <cstdio>
 //=============================================================================
 namespace Nelson {
@@ -161,6 +162,17 @@ namespace NFlow {
         }
     }
     //=============================================================================
+    // Successor lists in the graph core's index type (same order).
+    static std::vector<std::vector<GraphAlgorithms::index_t>>
+    toCoreLists(const std::vector<std::vector<int>>& lists)
+    {
+        std::vector<std::vector<GraphAlgorithms::index_t>> out(lists.size());
+        for (size_t i = 0; i < lists.size(); ++i) {
+            out[i].assign(lists[i].begin(), lists[i].end());
+        }
+        return out;
+    }
+    //=============================================================================
     std::vector<int>
     topoSortAlgebraic(const std::vector<int>& algIndices, const std::vector<Block>& blocks,
         const std::vector<std::vector<int>>& inputIds, const std::vector<int>& outputBase)
@@ -270,27 +282,17 @@ namespace NFlow {
             }
         }
 
-        std::vector<int> queue;
-        for (int i = 0; i < (int)algIndices.size(); ++i) {
-            if (indegree[i] == 0) {
-                queue.push_back(i);
-            }
-        }
-
-        std::vector<int> ordered;
-        int readPos = 0;
-        while (readPos < (int)queue.size()) {
-            int pos = queue[readPos++];
-            ordered.push_back(algIndices[pos]);
-            for (int next : outEdges[pos]) {
-                if (--indegree[next] == 0) {
-                    queue.push_back(next);
-                }
-            }
-        }
-
-        if ((int)ordered.size() != (int)algIndices.size()) {
+        // Kahn in insertion order (graph core): sources in block order, then each
+        // block once its last producer is placed, consumers in wiring order.
+        const std::vector<GraphAlgorithms::index_t> sorted
+            = GraphAlgorithms::kahnOrder(toCoreLists(outEdges));
+        if (sorted.size() != algIndices.size()) {
             return std::vector<int>(algIndices.begin(), algIndices.end());
+        }
+        std::vector<int> ordered;
+        ordered.reserve(sorted.size());
+        for (GraphAlgorithms::index_t pos : sorted) {
+            ordered.push_back(algIndices[pos]);
         }
         return ordered;
     }
@@ -410,61 +412,17 @@ namespace NFlow {
             }
         }
 
-        // Iterative Tarjan (explicit call stack: no recursion depth limit).
-        std::vector<int> index(N, -1), low(N, 0);
-        std::vector<char> onStack(N, 0);
-        std::vector<int> tstack;
-        int idxCounter = 0;
+        // Tarjan (graph core): roots in block order, consumers in wiring order;
+        // components come sinks-first, the root of each one last.
         std::vector<AlgebraicComponent> revComps; // reverse-topological order
-
-        struct Frame
-        {
-            int v;
-            int childIdx;
-        };
-        std::vector<Frame> call;
-        for (int start = 0; start < N; ++start) {
-            if (index[start] != -1) {
-                continue;
+        for (const auto& members : GraphAlgorithms::tarjanComponents(toCoreLists(adj))) {
+            AlgebraicComponent comp;
+            comp.blocks.reserve(members.size());
+            for (GraphAlgorithms::index_t w : members) {
+                comp.blocks.push_back(algIndices[w]);
             }
-            call.push_back({ start, 0 });
-            while (!call.empty()) {
-                Frame& f = call.back();
-                const int v = f.v;
-                if (f.childIdx == 0) {
-                    index[v] = low[v] = idxCounter++;
-                    tstack.push_back(v);
-                    onStack[v] = 1;
-                }
-                if (f.childIdx < (int)adj[v].size()) {
-                    const int w = adj[v][f.childIdx];
-                    ++f.childIdx;
-                    if (index[w] == -1) {
-                        call.push_back({ w, 0 }); // "recurse" into w
-                    } else if (onStack[w] && index[w] < low[v]) {
-                        low[v] = index[w];
-                    }
-                } else {
-                    if (low[v] == index[v]) {
-                        AlgebraicComponent comp;
-                        while (true) {
-                            int w = tstack.back();
-                            tstack.pop_back();
-                            onStack[w] = 0;
-                            comp.blocks.push_back(algIndices[w]);
-                            if (w == v) {
-                                break;
-                            }
-                        }
-                        comp.cyclic = comp.blocks.size() > 1 || selfLoop[v] != 0;
-                        revComps.push_back(std::move(comp));
-                    }
-                    call.pop_back();
-                    if (!call.empty() && low[v] < low[call.back().v]) {
-                        low[call.back().v] = low[v]; // propagate up (post-return)
-                    }
-                }
-            }
+            comp.cyclic = comp.blocks.size() > 1 || selfLoop[members.back()] != 0;
+            revComps.push_back(std::move(comp));
         }
         // Tarjan emits SCCs sinks-first; reverse to evaluate dependencies first.
         result.assign(revComps.rbegin(), revComps.rend());
@@ -517,7 +475,7 @@ namespace NFlow {
     defaultDimsRule(const std::vector<PortSig>& inSigs, const std::vector<int>& connected,
         PortSig& shape, int& conflictA, int& conflictB)
     {
-        shape = PortSig {};
+        shape = PortSig { };
         int shapePort = -1;
         for (size_t p = 0; p < inSigs.size(); ++p) {
             if (p < connected.size() && connected[p] < 0) {
@@ -557,7 +515,7 @@ namespace NFlow {
             out.portBase[i] = totalPorts;
             totalPorts += std::max(0, blocks[i].outputs);
         }
-        out.sigs.assign(totalPorts, PortSig {});
+        out.sigs.assign(totalPorts, PortSig { });
         std::vector<BlockId> portOwner(totalPorts, INVALID_ID);
         for (int i = 0; i < nBlocks; ++i) {
             for (int p = 0; p < std::max(0, blocks[i].outputs); ++p) {
@@ -593,7 +551,7 @@ namespace NFlow {
 
         auto gatherIn = [&](int i, std::vector<PortSig>& in) {
             const auto& row = out.inputSigs[i];
-            in.assign(row.size(), PortSig {});
+            in.assign(row.size(), PortSig { });
             for (size_t p = 0; p < row.size(); ++p) {
                 if (row[p] >= 0) {
                     in[p] = out.sigs[row[p]];
@@ -1102,7 +1060,7 @@ namespace NFlow {
                 out += ",\"connected\":[";
                 const auto& ins = (b.nid >= 0 && b.nid < (int)inputIds.size())
                     ? inputIds[b.nid]
-                    : std::vector<int> {};
+                    : std::vector<int> { };
                 // One flag per series; a vector port of width w contributes w
                 // series sharing the port's connected flag.
                 int n = (int)st.scopeSeries.size();
@@ -1263,7 +1221,7 @@ namespace NFlow {
                 out += ",\"connected\":[";
                 const auto& insXY = (b.nid >= 0 && b.nid < (int)inputIds.size())
                     ? inputIds[b.nid]
-                    : std::vector<int> {};
+                    : std::vector<int> { };
                 for (int i = 0; i < 2; ++i) {
                     if (i > 0) {
                         out += ",";
@@ -1307,7 +1265,7 @@ namespace NFlow {
                 out += ",\"connected\":[";
                 const auto& insXYZ = (b.nid >= 0 && b.nid < (int)inputIds.size())
                     ? inputIds[b.nid]
-                    : std::vector<int> {};
+                    : std::vector<int> { };
                 for (int i = 0; i < 3; ++i) {
                     if (i > 0) {
                         out += ",";
@@ -1526,7 +1484,7 @@ namespace NFlow {
                 out += ",\"connected\":[";
                 const auto& ins = (b.nid >= 0 && b.nid < (int)inputIds.size())
                     ? inputIds[b.nid]
-                    : std::vector<int> {};
+                    : std::vector<int> { };
                 int n = (int)st.scopeSeries.size();
                 int s = 0;
                 for (int i = 0; s < n; ++i) {
@@ -1561,7 +1519,7 @@ namespace NFlow {
                 out += ",\"connected\":[";
                 const auto& ins = (b.nid >= 0 && b.nid < (int)inputIds.size())
                     ? inputIds[b.nid]
-                    : std::vector<int> {};
+                    : std::vector<int> { };
                 const int nPorts = xyz ? 3 : 2;
                 for (int i = 0; i < nPorts; ++i) {
                     if (i > 0) {

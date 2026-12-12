@@ -40,6 +40,7 @@
 #include "BlockRegistry.hpp"
 #include "FieldNames.hpp"
 #include "continuous_blocks.hpp"
+#include "GraphAlgorithmsCore.hpp"
 #include <array>
 #include <cmath>
 #include <functional>
@@ -354,38 +355,29 @@ namespace NFlow {
                 }
             }
 
-            // Pass 2: merge gear-connected nodes. Root = lowest node index in the
-            // group; ratioToRoot[node] = pos_node / pos_root. A gear edge
-            // pos_a = ratio * pos_b relates the two ratios, found by repeated
-            // relaxation (groups are tiny).
-            auto findRoot = [&](int n) {
-                while (L.rootOf[static_cast<size_t>(n)] != n) {
-                    n = L.rootOf[static_cast<size_t>(n)];
+            // Pass 2: merge gear-connected nodes (graph core union-find). Root =
+            // lowest node index in the group; ratioToRoot[node] = pos_node /
+            // pos_root. A gear edge pos_a = ratio * pos_b relates the two
+            // ratios, found by repeated relaxation (groups are tiny).
+            {
+                GraphAlgorithms::DisjointSets groups(static_cast<GraphAlgorithms::index_t>(N));
+                for (const auto& e : gearEdges) {
+                    groups.unite(static_cast<GraphAlgorithms::index_t>(e[0]),
+                        static_cast<GraphAlgorithms::index_t>(e[1]));
                 }
-                return n;
-            };
-            for (const auto& e : gearEdges) {
-                const int a = static_cast<int>(e[0]);
-                const int b = static_cast<int>(e[1]);
-                const int ra = findRoot(a);
-                const int rb = findRoot(b);
-                if (ra == rb) {
-                    continue; // already merged (redundant gear); skip
-                }
-                // Merge the higher-index root under the lower-index one so the
-                // root stays the minimum node index; recompute ratios by a BFS
-                // relaxation over gear edges afterwards.
-                if (ra < rb) {
-                    L.rootOf[static_cast<size_t>(rb)] = ra;
-                } else {
-                    L.rootOf[static_cast<size_t>(ra)] = rb;
+                // Nodes are visited in increasing index: the first one met in a
+                // group is its lowest index.
+                std::vector<int> lowest(static_cast<size_t>(N), -1);
+                for (int n = 0; n < N; ++n) {
+                    int& root = lowest[groups.find(static_cast<GraphAlgorithms::index_t>(n))];
+                    if (root < 0) {
+                        root = n;
+                    }
+                    L.rootOf[static_cast<size_t>(n)] = root;
                 }
             }
-            // Path-compress and compute ratioToRoot by relaxing gear edges until
-            // stable (each edge sets one endpoint's ratio from the other).
-            for (int n = 0; n < N; ++n) {
-                L.rootOf[static_cast<size_t>(n)] = findRoot(n);
-            }
+            // Compute ratioToRoot by relaxing gear edges until stable (each edge
+            // sets one endpoint's ratio from the other).
             L.ratioToRoot.assign(static_cast<size_t>(N), 0.0);
             for (int n = 0; n < N; ++n) {
                 if (L.rootOf[static_cast<size_t>(n)] == n) {

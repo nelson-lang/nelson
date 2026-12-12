@@ -18,6 +18,7 @@
 #include "NFlowFormatMigration.hpp"
 #include "NFlowSolverNames.hpp"
 #include "NFlowSolverConfig.hpp"
+#include "GraphAlgorithmsCore.hpp"
 #include <algorithm>
 #include <cmath>
 #include <functional>
@@ -2001,7 +2002,7 @@ sgLayoutComponent(int localN, const std::vector<double>& nodeW, const std::vecto
             }
         }
     }
-    std::vector<std::vector<int>> forward(localN), fpred(localN);
+    std::vector<std::vector<Nelson::GraphAlgorithms::index_t>> forward(localN);
     for (int u = 0; u < localN; ++u) {
         for (int v : out[u]) {
             if (reversed[u].count(v)) {
@@ -2011,36 +2012,11 @@ sgLayoutComponent(int localN, const std::vector<double>& nodeW, const std::vecto
             }
         }
     }
-    for (int u = 0; u < localN; ++u) {
-        for (int v : forward[u]) {
-            fpred[v].push_back(u);
-        }
-    }
-    // Stage 2: longest-path layering (topological relaxation).
+    // Stage 2: longest-path layering (topological relaxation), over the
+    // graph core's insertion-order sort of the forward edges.
     std::vector<int> layer(localN, 0);
-    std::vector<int> indeg(localN);
-    for (int i = 0; i < localN; ++i) {
-        indeg[i] = static_cast<int>(fpred[i].size());
-    }
-    std::vector<int> queue;
-    for (int i = 0; i < localN; ++i) {
-        if (indeg[i] == 0) {
-            queue.push_back(i);
-        }
-    }
-    std::sort(queue.begin(), queue.end());
-    std::vector<int> topo;
-    for (size_t qi = 0; qi < queue.size(); ++qi) {
-        const int u = queue[qi];
-        topo.push_back(u);
-        for (int v : forward[u]) {
-            if (--indeg[v] == 0) {
-                queue.push_back(v);
-            }
-        }
-    }
-    for (int u : topo) {
-        for (int v : forward[u]) {
+    for (Nelson::GraphAlgorithms::index_t u : Nelson::GraphAlgorithms::kahnOrder(forward)) {
+        for (Nelson::GraphAlgorithms::index_t v : forward[u]) {
             if (layer[u] + 1 > layer[v]) {
                 layer[v] = layer[u] + 1;
             }

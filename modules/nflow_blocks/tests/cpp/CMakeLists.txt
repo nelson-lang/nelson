@@ -228,6 +228,11 @@ add_executable(nflow_block_handlers_tests
   "${NFLOW_BLOCKS_DIR}/src/cpp/DashboardHandlers.cpp"
 )
 
+# The graph core (graph_algorithms module) is compiled in: NFlow orders blocks
+# with it.
+file(GLOB NFLOW_GRAPH_CORE_SOURCES "${REPO_MODULES_DIR}/graph_algorithms/src/cpp/Graph*.cpp")
+target_sources(nflow_block_handlers_tests PRIVATE ${NFLOW_GRAPH_CORE_SOURCES})
+
 target_include_directories(nflow_block_handlers_tests
   PRIVATE
     "${CMAKE_CURRENT_LIST_DIR}"
@@ -236,10 +241,12 @@ target_include_directories(nflow_block_handlers_tests
     "${NFLOW_BLOCKS_DIR}/src/cpp"
     "${REPO_MODULES_DIR}/commons/src/include"
     "${REPO_MODULES_DIR}/commons/src/fmt/include"
+    "${REPO_MODULES_DIR}/graph_algorithms/src/include"
 )
 
 target_compile_definitions(nflow_block_handlers_tests
   PRIVATE
+    NLSGRAPH_ALGORITHMS_EXPORTS
     NLSCOMMONS_EXPORTS
     NLSNFLOW_BLOCKS_STATIC
 )
