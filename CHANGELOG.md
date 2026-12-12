@@ -5,6 +5,60 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.1.0 - (UNRELEASED)
+
+### Added
+
+#### Graphics and user interfaces
+
+- Interactive figures: zoom, pan, rotate (with `RotateStyle` `'box'`), data tips, brushing and plot editing from the figure toolbar, the axes toolbar, the default menus, context menus, keyboard shortcuts and touch, with a live preview while dragging.
+- Data tips: `datatip`, `datacursormode` and `dataTipTextRow`, with templates, `UpdateFcn`, `DisplayStyle`, `SnapToDataVertex`, pinned and draggable tips.
+- Brushing and linking: `brush` (`BrushData`, 3-D data, removal, copy and export of brushed data), `linkdata`, `refreshdata`, `linkaxes` and `linkprop`.
+- Axes interactions: `axtoolbarbtn`, `addToolbarExplorationButtons`, `removeToolbarExplorationButtons`, `enableLegacyExplorationModes`, `panInteraction`, `zoomInteraction`, `regionZoomInteraction`, `rotateInteraction`, `rulerPanInteraction`, `dataTipInteraction`, `editInteraction` and `scroll`.
+- `plotedit`: select, move, resize, copy, cut, paste and delete (with undo) axes, annotations and texts; `hittest`.
+- Waiting for the user: `uiwait`, `uiresume`, `ginput`, `rbbox`, `dragrect`, `gtext` and `menu`.
+- `uitoolbar`, `uipushtool`, `uitoggletool`, `cameratoolbar`, `uiimage`, `uihyperlink` and `uicolorpicker`; `Pointer` shapes drawn as high-resolution cursors on every platform; `ValueChangingFcn` of sliders and knobs.
+- Plots: `pie3`, `plotyy`, `polar`, `rose`, `ezplot`, `trimesh`, `tetramesh`, `xregion`, `yregion`, `polarregion`, `thetaregion`, `radiusregion`, `xsecondarylabel`, `ysecondarylabel` and `zsecondarylabel`.
+- Figure and axes tools: `alpha`, `alphamap`, `alim`, `fontsize`, `fontname`, `listfonts`, `movegui`, `align`, `uistack`, `orient`, `closereq`, `hidden`, `textwrap`, `texlabel`, `xscale`, `yscale`, `zscale`, `orderedcolors`, `linestyleorder`, `hex2rgb`, `rgb2hex`, `viewmtx`, `ruler2num`, `num2ruler`, `guidata`, `guihandles` and `ishghandle`.
+- LaTeX math in texts, tick labels, legends and colorbars (fractions, delimiters, spacing), and TeX markup with fixed-width fonts.
+- `exportgraphics` (PNG, JPEG, TIFF, GIF with `Append`, PDF, SVG, EPS and EMF), `hgsave` and `hgload`; `print` writes EPS (`-deps`, `-depsc`), EMF (`-dmeta`) and to the clipboard (`-clipboard`); PDF exports embed their fonts.
+- `VideoWriter` and `VideoReader`: AVI (Motion JPEG, uncompressed, grayscale and indexed) and MPEG-4 H.264 (Media Foundation on Windows, OpenH264 on Linux and macOS when it is installed).
+- `imtile`, `divergence` and `clipboard`.
+- `openfig` opens `.fig` files stored as MAT-files (level 5) by other programs: figures, axes, lines, surfaces, patches, texts, images, bars and legends.
+
+### Changed
+
+- The desktop, figures, editor and dialogs run in a webview window: Qt is no longer used.
+- Internal built-ins and helper functions formerly named `__name__` are now in `nelson.<module>.internal` packages, for example `nelson.graphics.internal.quiver.
+- Code run by `eval`, `evalin` and callbacks compiles about 10 times faster when it calls package functions such as `nelson.math.internal.flip`: their namespace is no longer looked up on disk.
+- Figures are drawn by one renderer, on screen and in exports, with per-pixel translucency.
+- `'characters'` units of the root, figures, axes and UI components use a 5.6 by 15 point cell (112/15 by 20 pixels).
+- `piechart`, `donutchart` and `bubblecloud` take the place of the current axes (its subplot cell or its tile), accept a UI container or a tiled layout as parent, and refuse a held axes.
+- `xline` and `yline` place their label beside the line, or on it with a gap in the line, from `LabelHorizontalAlignment` and `LabelVerticalAlignment`; `LabelColor` follows `Color` until it is set.
+- `FaceAlpha` and `EdgeAlpha` of `patch` set to `'flat'` or `'interp'` read `FaceVertexAlphaData` through `AlphaDataMapping`, `ALim` and the alphamap.
+- A `heatmap` with `ColorScaling` `'log'` labels its colorbar with powers of ten.
+- Sliders and knobs of UI figures choose as many ticks as their labels leave room for.
+- `contour` levels: `LevelListMode` or `LevelStepMode` set to `'auto'`, afterwards or with the levels, computes the levels again.
+- `findobj` and `findall` list objects level by level, over all the handles given: each object comes before the children of the objects listed before it.
+- `String` of a text, `Title` of a panel and `Label` of `xline` and `yline` read back a character matrix as given, a vector of numbers as a character matrix with one line per element, and a numeric matrix as no text.
+- `ColumnWidth` of a `uitable` accepts `'auto'`, `'fit'`, a whole weight such as `'2x'`, or a cell row of these and of widths in pixels; other values are errors.
+- `MaxRenderedResolution` of an image accepts `'none'` or a whole number of pixels.
+- Table variable properties such as `ZVariable` or `SizeVariable` keep the value given: a name, an index, a cell or a string array (an empty text reads back as `[]`). On a chart made from arrays, `XVariable`, `YVariable` and `ZVariable` are refused when the data of that axis were given (`XDataMode` `'manual'`).
+- Images and surfaces compute their colors on several threads: updating a 2000 by 2000 `imagesc` takes 4 times less time.
+- Setting `XData` or `YData` of a line with millions of points and reading its limits copy the data fewer times: 3 times faster.
+- Data tips on a line with a million points are placed and moved without copying its data: 3 times faster.
+- Panning and zooming a line with a million points and sorted `XData` no longer reads every point at each frame: about 70 frames per second.
+
+### Fixed
+
+- `duration + datetime` returns a `datetime`, like `datetime + duration`.
+- Exploded `piechart` wedges and the color squares of its legend were drawn mirrored vertically.
+- `bubblecloud` with `EdgeColor` `'flat'` draws each edge in the color of its group, whatever `FaceColor` is.
+
+### Removed
+
+- The undocumented `__asserts_name__` aliases of the `asserts.*` functions.
+
 ## 2.0.0 - (UNRELEASED)
 
 Nelson 2.0 is a major release. Existing scripts run faster, larger projects can use packages and classes, and Nelson runs in a web browser. This release also includes NFlow, a block diagram editor for modeling and simulation.
