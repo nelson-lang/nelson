@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>uistack</keyword>
+  <short_description>Change l&apos;ordre des enfants d&apos;un objet graphique.</short_description>
+  <syntax>
+    <syntax_item>uistack(h)</syntax_item>
+    <syntax_item>uistack(h, location)</syntax_item>
+    <syntax_item>uistack(h, location, n)</syntax_item>
+    <syntax_item>C = uistack(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>h</param_name>
+      <param_description>objets graphiques de meme parent.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>location</param_name>
+      <param_description>&apos;up&apos; (par defaut), &apos;down&apos;, &apos;top&apos; ou &apos;bottom&apos;.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>n</param_name>
+      <param_description>nombre de positions pour &apos;up&apos; et &apos;down&apos;. Par defaut : 1.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>C</param_name>
+      <param_description>enfants du parent, caches compris, dans leur nouvel ordre.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>uistack</b> deplace des objets dans la liste Children de leur parent : le premier enfant est dessine au-dessus. 'top' et 'bottom' gardent l&apos;ordre des objets donnes ; 'up' et 'down' deplacent chaque objet au-dessus ou au-dessous du suivant, n fois, et s&apos;arretent en bout de liste.</p>
+    <p>Les enfants dont la poignee est cachee gardent leur place et peuvent aussi etre deplaces.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+ax = axes(f);
+hold(ax, 'on');
+r = rectangle(ax, 'Position', [0 0 2 2], 'FaceColor', 'r');
+b = rectangle(ax, 'Position', [1 1 2 2], 'FaceColor', 'b');
+uistack(r, 'top');
+axis(ax, 'equal');
+]]></example_item_data>
+      <example_item_img src="../../../../images/uistack_1.svg" align="middle" generate="true" />
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/1_object_management/allchild">allchild</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/1_object_management/findobj">findobj</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>gtext</keyword>
+  <short_description>Add text to a figure with the mouse.</short_description>
+  <syntax>
+    <syntax_item>gtext(str)</syntax_item>
+    <syntax_item>gtext(str, Name, Value)</syntax_item>
+    <syntax_item>t = gtext(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>str</param_name>
+      <param_description>character vector, character array, cell array of character vectors or string array.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Name, Value</param_name>
+      <param_description>text properties, such as Color, FontSize, FontName, FontWeight, HorizontalAlignment or Interpreter.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>t</param_name>
+      <param_description>column vector of the text objects created.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>gtext</b> waits for a click in the current figure, as <b>ginput</b> does, and places the text at the point clicked, in the data units of the axes clicked. The pointer is a cross while it waits.</p>
+    <p>Each element of a cell or string array, and each row of a character array, is placed by its own click, in order. Closing the figure ends the wait with an error.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="false"
+      ><![CDATA[f = figure();
+plot(1:10, (1:10) .^ 2);
+h = gtext({'start', 'end'}, 'Color', 'r', 'FontSize', 12);
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/ginput">ginput</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/4_labels_annotations/text">text</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

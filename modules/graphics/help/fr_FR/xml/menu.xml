@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>menu</keyword>
+  <short_description>Boite de dialogue a choix multiple.</short_description>
+  <syntax>
+    <syntax_item>choice = menu(message, options)</syntax_item>
+    <syntax_item>choice = menu(message, opt1, ..., optn)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>message</param_name>
+      <param_description>vecteur de caracteres ou chaine scalaire : texte affiche au-dessus des boutons.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>options</param_name>
+      <param_description>tableau de cellules de vecteurs de caracteres ou tableau de chaines : un bouton par element.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>opt1, ..., optn</param_name>
+      <param_description>vecteurs de caracteres ou chaines scalaires : un bouton par argument.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>choice</param_name>
+      <param_description>indice du bouton presse, 0 quand la boite de dialogue est fermee.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>menu</b> ouvre une boite de dialogue nommee MENU, avec <b>message</b> en haut et un bouton par option en dessous, la premiere option en premier, et attend qu&apos;un bouton soit presse ou que la boite soit fermee.</p>
+    <p>Les boutons ont la largeur de l&apos;option la plus large, le message au moins 120 pixels. La boite s&apos;ouvre pres du coin superieur gauche de l&apos;ecran.</p>
+    <p>Sans option, aucune boite ne s&apos;ouvre : <b>menu</b> affiche une ligne et renvoie 0.</p>
+    <p><b>menu</b> est garde pour le code ancien ; le code nouveau construit sa propre boite avec <b>dialog</b>, <b>uicontrol</b> et <b>uiwait</b>.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="false"
+      ><![CDATA[choice = menu('Choose a color', 'Red', 'Green', 'Blue');
+if choice > 0
+  colors = {'r', 'g', 'b'};
+  plot(1:10, 'Color', colors{choice});
+end
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}dialog">dialog</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/3_ui_controls/uicontrol">uicontrol</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/uiwait">uiwait</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}msgbox">msgbox</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

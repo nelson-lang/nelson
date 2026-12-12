@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>textwrap</keyword>
+  <short_description>Wrap text for a user interface control.</short_description>
+  <syntax>
+    <syntax_item>outstring = textwrap(h, instring)</syntax_item>
+    <syntax_item>outstring = textwrap(instring, columns)</syntax_item>
+    <syntax_item>outstring = textwrap(h, instring, columns)</syntax_item>
+    <syntax_item>[outstring, position] = textwrap(h, ...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>h</param_name>
+      <param_description>uicontrol whose width and font give the wrap.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>instring</param_name>
+      <param_description>cell array of character vectors or string array: each element is a paragraph; a line break inside starts a new one.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>columns</param_name>
+      <param_description>number of characters per line.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>outstring</param_name>
+      <param_description>column cell array of the lines.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>position</param_name>
+      <param_description>position of the control in its units, with the width used for the wrap and the height of the lines.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>With <b>columns</b>, a line ends after the last space that fits in it and keeps that space; a word longer than a line is cut. The next line starts at the next word.</p>
+    <p>With a control and no <b>columns</b>, words are added to a line while it fits the width of the control, less a small inner margin, measured with the font of the control; the lines have no trailing space.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure('Position', [100 100 300 200]);
+u = uicontrol(f, 'Style', 'text', 'Position', [20 40 120 120], 'HorizontalAlignment', 'left');
+s = {'Wrapped text fills the control line after line, as wide as it allows.'};
+[lines, position] = textwrap(u, s);
+set(u, 'String', lines, 'Position', position);
+]]></example_item_data>
+      <example_item_img src="../../../../images/textwrap_1.svg" align="middle" generate="true" />
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[lines = textwrap({'The quick brown fox jumps over the lazy dog'}, 12)
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/3_ui_controls/uicontrol">uicontrol</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

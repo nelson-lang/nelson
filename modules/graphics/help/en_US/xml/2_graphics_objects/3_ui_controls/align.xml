@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>align</keyword>
+  <short_description>Align user interface controls and axes.</short_description>
+  <syntax>
+    <syntax_item>align(h, horizontal, vertical)</syntax_item>
+    <syntax_item>align(h, &apos;Fixed&apos;, distance, vertical)</syntax_item>
+    <syntax_item>align(h, horizontal, &apos;Fixed&apos;, distance)</syntax_item>
+    <syntax_item>positions = align(h, ...)</syntax_item>
+    <syntax_item>positions = align(positions, ...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>h</param_name>
+      <param_description>vector of graphics objects with a Position property: uicontrol, axes, uipanel, ...</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>horizontal</param_name>
+      <param_description>&apos;Left&apos;, &apos;Center&apos;, &apos;Right&apos;, &apos;Distribute&apos;, &apos;Fixed&apos; or &apos;None&apos;.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>vertical</param_name>
+      <param_description>&apos;Top&apos;, &apos;Middle&apos;, &apos;Bottom&apos;, &apos;Distribute&apos;, &apos;Fixed&apos; or &apos;None&apos;.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>distance</param_name>
+      <param_description>space between the objects, in points, after &apos;Fixed&apos;.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>positions</param_name>
+      <param_description>n-by-4 matrix of positions [left bottom width height].</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>positions</param_name>
+      <param_description>n-by-4 matrix of the aligned positions, in pixels for objects.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>align</b> moves the objects so that their left edges, centers or right edges line up, and the same for the top edges, middles or bottom edges. The objects are lined up on the outermost one: the leftmost left edge, the topmost top edge, the middle of the whole group.</p>
+    <p>&apos;Distribute&apos; keeps the first and last objects and spreads the others so that the gaps between them are equal. &apos;Fixed&apos; keeps the first object and puts each next one at the given distance, in points, from the previous one. &apos;None&apos; leaves that direction unchanged.</p>
+    <p>With an output argument, the objects do not move: <b>align</b> returns the positions they would take. Given a matrix of positions, <b>align</b> returns the aligned matrix. The objects keep their Units.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure('Position', [100 100 360 260]);
+b1 = uicontrol(f, 'String', 'Open', 'Position', [30 40 80 25]);
+b2 = uicontrol(f, 'String', 'Save as', 'Position', [140 110 100 30]);
+b3 = uicontrol(f, 'String', 'Close', 'Position', [70 190 60 25]);
+align([b1, b2, b3], 'Left', 'Distribute');
+]]></example_item_data>
+      <example_item_img src="../../../../images/align_1.svg" align="middle" generate="true" />
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[P = [20 30 60 20; 100 80 40 30; 50 150 80 25];
+positions = align(P, 'Center', 'Middle')
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/3_ui_controls/uicontrol">uicontrol</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/3_ui_controls/textwrap">textwrap</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>gtext</keyword>
+  <short_description>Ajoute du texte a une figure avec la souris.</short_description>
+  <syntax>
+    <syntax_item>gtext(str)</syntax_item>
+    <syntax_item>gtext(str, Name, Value)</syntax_item>
+    <syntax_item>t = gtext(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>str</param_name>
+      <param_description>vecteur de caracteres, tableau de caracteres, tableau de cellules de vecteurs de caracteres ou tableau de chaines.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Name, Value</param_name>
+      <param_description>proprietes de texte, comme Color, FontSize, FontName, FontWeight, HorizontalAlignment ou Interpreter.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>t</param_name>
+      <param_description>vecteur colonne des objets texte crees.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>gtext</b> attend un clic dans la figure courante, comme <b>ginput</b>, et place le texte au point clique, dans les unites de donnees des axes cliques. Le pointeur est une croix pendant l&apos;attente.</p>
+    <p>Chaque element d&apos;un tableau de cellules ou de chaines, et chaque ligne d&apos;un tableau de caracteres, est place par son propre clic, dans l&apos;ordre. Fermer la figure termine l&apos;attente par une erreur.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="false"
+      ><![CDATA[f = figure();
+plot(1:10, (1:10) .^ 2);
+h = gtext({'start', 'end'}, 'Color', 'r', 'FontSize', 12);
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/3_interactions_camera_lighting/ginput">ginput</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/4_labels_annotations/text">text</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

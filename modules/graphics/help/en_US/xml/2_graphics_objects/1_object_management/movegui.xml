@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>movegui</keyword>
+  <short_description>Move a figure to a place on the screen.</short_description>
+  <syntax>
+    <syntax_item>movegui(obj, position)</syntax_item>
+    <syntax_item>movegui(position)</syntax_item>
+    <syntax_item>movegui(obj)</syntax_item>
+    <syntax_item>movegui()</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>obj</param_name>
+      <param_description>a figure, or an object inside one. Default: the current figure.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>position</param_name>
+      <param_description>&apos;north&apos;, &apos;south&apos;, &apos;east&apos;, &apos;west&apos;, &apos;northeast&apos;, &apos;northwest&apos;, &apos;southeast&apos;, &apos;southwest&apos;, &apos;center&apos; or &apos;onscreen&apos; (default), or a [x y] offset in pixels.</param_description>
+    </param_input_item>
+  </param_input>
+  <description>
+    <p><b>movegui</b> places the window of the figure, its title bar, menu bar and toolbar included, 8 pixels from the edges of the screen.</p>
+    <p>A positive offset is measured from the left or bottom edge, a negative one from the right or top edge.</p>
+    <p>'onscreen' moves a window that goes past the screen, keeping it 46 pixels from the edges, and shrinks a window larger than the screen. The units of the figure are kept.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure('Visible', 'off', 'Position', [100 100 560 420]);
+movegui(f, 'northeast');
+f.Position
+movegui(f, [20 -40]);
+f.Position
+close(f);
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/1_object_management/figure">figure</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

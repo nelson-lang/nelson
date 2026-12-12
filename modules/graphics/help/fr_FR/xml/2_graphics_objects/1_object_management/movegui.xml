@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>movegui</keyword>
+  <short_description>Deplace une figure a un endroit de l&apos;ecran.</short_description>
+  <syntax>
+    <syntax_item>movegui(obj, position)</syntax_item>
+    <syntax_item>movegui(position)</syntax_item>
+    <syntax_item>movegui(obj)</syntax_item>
+    <syntax_item>movegui()</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>obj</param_name>
+      <param_description>une figure, ou un objet qu&apos;elle contient. Par defaut : la figure courante.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>position</param_name>
+      <param_description>&apos;north&apos;, &apos;south&apos;, &apos;east&apos;, &apos;west&apos;, &apos;northeast&apos;, &apos;northwest&apos;, &apos;southeast&apos;, &apos;southwest&apos;, &apos;center&apos; ou &apos;onscreen&apos; (par defaut), ou un decalage [x y] en pixels.</param_description>
+    </param_input_item>
+  </param_input>
+  <description>
+    <p><b>movegui</b> place la fenetre de la figure, barre de titre, barre de menus et barre d&apos;outils comprises, a 8 pixels des bords de l&apos;ecran.</p>
+    <p>Un decalage positif est mesure depuis le bord gauche ou bas, un decalage negatif depuis le bord droit ou haut.</p>
+    <p>'onscreen' deplace une fenetre qui depasse de l&apos;ecran en la gardant a 46 pixels des bords, et reduit une fenetre plus grande que l&apos;ecran. Les unites de la figure sont conservees.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure('Visible', 'off', 'Position', [100 100 560 420]);
+movegui(f, 'northeast');
+f.Position
+movegui(f, [20 -40]);
+f.Position
+close(f);
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}2_graphics_objects/1_object_management/figure">figure</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>
