@@ -69,6 +69,12 @@ rasterPixelRgba(const RasterImage& image, size_t index, uint8_t rgba[4])
 std::vector<uint8_t>
 expandedRasterPixels(const RasterImage& image, int channels)
 {
+    // already in the requested layout
+    if ((image.format == RasterPixelFormat::RGB8 && channels == 3)
+        || (image.format == RasterPixelFormat::Gray8 && channels == 1)
+        || (image.format == RasterPixelFormat::RGBA8 && channels == 4)) {
+        return image.pixels;
+    }
     const size_t count = static_cast<size_t>(image.width) * image.height;
     std::vector<uint8_t> output(count * static_cast<size_t>(channels));
     for (size_t i = 0; i < count; ++i) {

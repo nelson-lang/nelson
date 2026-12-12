@@ -84,6 +84,17 @@ namespace FontMetrics {
     NLSFONTMETRICS_IMPEXP bool
     fontHasGlyph(char32_t ch, const std::wstring& family, bool bold, bool italic);
     //=============================================================================
+    // The bytes of the font file that draws the family/style and where its face starts in
+    // them (a collection holds several faces): what a document embeds. The bytes stay valid
+    // for the whole session. False when no font file gives the face.
+    NLSFONTMETRICS_IMPEXP bool
+    fontFaceFile(const std::wstring& family, bool bold, bool italic,
+        const std::vector<unsigned char>*& bytes, int& faceOffset);
+    //=============================================================================
+    // Glyph of ch in that face, 0 when the face lacks it.
+    NLSFONTMETRICS_IMPEXP int
+    fontGlyphIndex(char32_t ch, const std::wstring& family, bool bold, bool italic);
+    //=============================================================================
     // 8-bit alpha bitmap of one glyph at the given pixel size, with its offsets
     // relative to the baseline pen position (stb_truetype conventions).
     struct GlyphBitmap
@@ -118,6 +129,11 @@ namespace FontMetrics {
     NLSFONTMETRICS_IMPEXP bool
     glyphOutline(char32_t ch, const std::wstring& family, bool bold, bool italic,
         std::vector<GlyphOutlineStep>& outline, double& advance);
+    //=============================================================================
+    // Family names of the TrueType and OpenType files in the font folders of the
+    // system and of the user, sorted and unique; read once.
+    NLSFONTMETRICS_IMPEXP const std::vector<std::wstring>&
+    installedFontFamilies();
     //=============================================================================
 } // namespace FontMetrics
 //=============================================================================

@@ -37,6 +37,10 @@
     embedded as an image: in an SVG file the ticks, labels, titles and legends around it stay
     vector, and a PDF page that holds such an axes is one image. A figure that shows controls
     is one image in both formats. A flat figure without controls needs no display.</p>
+    <p><b>Fonts in a PDF file:</b> the file carries the fonts its texts are drawn with, cut down
+    to the characters used, so the page looks the same on a machine without these fonts and its
+    texts can be searched and copied. A character a font lacks is drawn as the outline of its
+    glyph. A font whose licence keeps it out of documents is replaced by a standard PDF font.</p>
     <p><b>Background:</b> while the figure <b>InvertHardcopy</b> property is <b>'on'</b> (the
     default), the exported background is white whatever the on-screen figure <b>Color</b>
     (light gray by default). Set <b>InvertHardcopy</b> to <b>'off'</b> to export the on-screen
@@ -46,7 +50,11 @@
       <tr><th>Option</th><th>Format</th><th>Extension</th></tr>
       <tr><td>svg</td><td>Scalable Vector Graphics</td><td>.svg</td></tr>
       <tr><td>pdf</td><td>Portable Document Format, full-page color</td><td>.pdf</td></tr>
+      <tr><td>eps</td><td>Encapsulated PostScript level 3, black and white, cut to what is drawn</td><td>.eps</td></tr>
+      <tr><td>epsc</td><td>Encapsulated PostScript level 3, color, cut to what is drawn</td><td>.eps</td></tr>
+      <tr><td>meta</td><td>Enhanced metafile of the whole figure (Windows only)</td><td>.emf</td></tr>
     </table>
+    <p>A file name ending in <b>.eps</b> is black and white (lines and texts black, filled areas in gray levels); <b>'epsc'</b> keeps the colors. A file name ending in <b>.emf</b> is an enhanced metafile.</p>
     <p><b>Raster formats</b> are encoded through the same registry as <b>imwrite</b>:</p>
     <table style="width:100%">
       <tr><th>Canonical option</th><th>Aliases</th><th>Extension</th></tr>

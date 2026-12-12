@@ -10,10 +10,12 @@
 % <--ADV-CLI MODE-->
 %=============================================================================
 % A 'latex' title exported as SVG and PDF stays vector: its glyphs are serif
-% texts, its fraction bar and radical filled shapes. In a PDF, the Greek
-% letters and the math symbols are drawn with the Symbol font, and a centered
-% or right aligned text is moved back by its width. A character neither font
-% has is the outline of its glyph, filled, and the text goes on after it.
+% texts, its fraction bar and radical filled shapes. In a PDF, the texts are
+% drawn with the embedded faces of the figure, Greek letters and math symbols
+% included, and a centered or right aligned text is moved back by its width.
+% A character the face lacks is the outline of its glyph, filled, and the text
+% goes on after it.
+addpath([modulepath('graphics_io'), '/tests/helpers']);
 %=============================================================================
 out = [tempdir(), 'saveas_latex_vector'];
 if ~isfolder(out)
@@ -35,36 +37,47 @@ asserts.istrue(contains(svg, 'font-family="serif" font-style="italic" text-ancho
 asserts.istrue(numel(strfind(svg, '<polygon')) > 2);
 %=============================================================================
 pdf = fileread(pdfFile);
-asserts.istrue(contains(pdf, '/BaseFont /Symbol >>'));
-asserts.istrue(contains(pdf, '/BaseFont /Times-Italic'));
-% alpha, less or equal, infinity, beta, arrow, Omega
-symbols = {'(a) Tj', '(\243) Tj', '(\245) Tj', '(b) Tj', '(\256) Tj', '(W) Tj'};
+asserts.istrue(contains(pdf, '/Subtype /CIDFontType2'));
+asserts.istrue(contains(pdf, '/FontFile2'));
+asserts.isfalse(contains(pdf, '/Subtype /Type1'));
+texts = pdf_page_texts(pdfFile);
+shown = [texts.text];
+% p, q, alpha, less or equal, infinity in the title, beta and Omega in the label
+symbols = {'p', 'q', char(945), char(8804), char(8734), char(946), char(937)};
 for k = 1:numel(symbols)
-  asserts.istrue(contains(pdf, symbols{k}));
+  asserts.istrue(contains(shown, symbols{k}));
 end
-asserts.isfalse(contains(pdf, '(?) Tj'));
 % the tick label 5 is centered under its tick, as in the SVG
 svgX = regexp(svg, '<text x="([0-9.]+)" y="[0-9.]+"[^>]*text-anchor="middle">5</text>', 'tokens', 'once');
-pdfX = regexp(pdf, '([0-9.-]+) ([0-9.-]+) Tm\n/F[0-9]+ [0-9.]+ Tf \(5\) Tj', 'tokens', 'once');
 asserts.isequal(numel(svgX), 1);
-asserts.isequal(numel(pdfX), 2);
-shift = str2double(svgX{1}) - str2double(pdfX{1});
+five = texts(strcmp({texts.text}, '5'));
+asserts.isequal(numel(five), 2);
+% the tick label of the x axis is the lower one
+[~, lowest] = min([five.y]);
+five = five(lowest);
+shift = str2double(svgX{1}) - five.x;
 asserts.istrue(shift > 3 && shift < 12);
 %=============================================================================
 f = figure('Visible', 'off', 'Position', [100 100 560 420], 'Color', [1 1 1]);
-axes(f);
+% no tick labels, the only texts are those of the formula
+ax = axes(f);
+axis(ax, 'off');
 text(0.1, 0.5, '$\hbar + \ell \mapsto x + \mathcal{A}$', 'Interpreter', 'latex', 'FontSize', 20);
 pdfFile = [out, '/outline.pdf'];
 saveas(f, pdfFile);
 close(f);
 pdf = fileread(pdfFile);
-asserts.isfalse(contains(pdf, '(?) Tj'));
+texts = pdf_page_texts(pdfFile);
+% h-bar, script l and the script A, past the basic plane, are texts of the faces
+scriptA = native2unicode(uint8([240 157 146 156]), 'UTF-8');
+asserts.isequal({texts.text}, {char(8463), '+', char(8467), 'x', '+', scriptA});
+% the maps-to arrow no face has is the outline of its glyph
 outlines = regexp(pdf, 'q [0-9.e-]+ [0-9.e-]+ [0-9.e-]+ [0-9.e-]+ ([0-9.e-]+) [0-9.e-]+ cm\n', 'tokens');
-% the script A, past the basic plane, is an outline too
-asserts.isequal(numel(outlines), 4);
-asserts.istrue(numel(strfind(pdf, 'f Q')) >= 4);
-% the plus and the x are texts placed after the outlines before them
-plusX = regexp(pdf, '([0-9.-]+) [0-9.-]+ Tm\n/F[0-9]+ [0-9.]+ Tf \(\+\) Tj', 'tokens', 'once');
-asserts.istrue(str2double(plusX{1}) > str2double(outlines{1}{1}));
-asserts.istrue(str2double(outlines{2}{1}) > str2double(plusX{1}));
+asserts.isequal(numel(outlines), 1);
+asserts.istrue(contains(pdf, 'f Q'));
+% each text and the outline are placed after what comes before them
+x = [texts.x];
+asserts.istrue(all(diff(x) > 0));
+arrow = str2double(outlines{1}{1});
+asserts.istrue(arrow > x(3) && arrow < x(4));
 %=============================================================================

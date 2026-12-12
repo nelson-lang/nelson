@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>hgsave</keyword>
+  <short_description>Enregistre des objets graphiques dans un fichier FIG.</short_description>
+  <syntax>
+    <syntax_item>hgsave(filename)</syntax_item>
+    <syntax_item>hgsave(h, filename)</syntax_item>
+    <syntax_item>hgsave(h, filename, option)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>h</param_name>
+      <param_description>Objets graphiques a enregistrer : des figures, ou d'autres objets comme des axes. Figures et autres objets ne se melangent pas. Par defaut : la figure courante.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>filename</param_name>
+      <param_description>Vecteur de caracteres ou chaine scalaire. Sans extension, .fig est ajoute.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>option</param_name>
+      <param_description><b>'all'</b>, <b>'-v6'</b>, <b>'-v7'</b> ou <b>'-v7.3'</b>, acceptees pour la compatibilite ; le format du fichier est le meme.</param_description>
+    </param_input_item>
+  </param_input>
+  <description>
+    <p><b>hgsave</b> enregistre des objets graphiques dans un fichier FIG que <b>hgload</b> relit. Les figures sont enregistrees comme le fait <b>savefig</b>.</p>
+    <p>Les objets autres que des figures, comme des axes, sont enregistres sans leur figure ; <b>hgload</b> les rend dans une nouvelle figure.</p>
+    <p><b>hgsave</b> avertit qu'elle sera supprimee dans une version future (identifiant <b>Nelson:hgsave:deprecated</b>) : utilisez <b>savefig</b> pour les figures.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Enregistrer des axes seuls et les relire.</example_item_description>
+      <example_item_data runnable="adv-cli"><![CDATA[
+f = figure('Visible', 'off');
+plot(1:5);
+ax = f.CurrentAxes;
+figfile = [tempname(), '_axes.fig'];
+warning('off', 'Nelson:hgsave:deprecated');
+hgsave(ax, figfile);
+warning('on', 'Nelson:hgsave:deprecated');
+close(f);
+h = hgload(figfile);
+disp(h.Type)
+close(h.Parent);
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <used_function />
+  <bibliography />
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}5_printing_saving/hgload">hgload</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}5_printing_saving/savefig">savefig</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}5_printing_saving/openfig">openfig</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

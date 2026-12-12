@@ -192,6 +192,39 @@ RenderWeb::keepClipInEnclosingFrame(WebDrawPrimitive& clip, bool entireFrame) co
     clip.h = std::max(0.0, bottom - top);
 }
 //=============================================================================
+bool
+RenderWeb::regionInFrame(double& x, double& y, double visible[4]) const
+{
+    if (m_regions.empty()) {
+        return false;
+    }
+    x = 0;
+    y = 0;
+    visible[0] = 0;
+    visible[1] = 0;
+    visible[2] = m_regions.front().width;
+    visible[3] = m_regions.front().height;
+    for (size_t k = 0; k < m_regions.size(); k++) {
+        x += m_regions[k].offsetX;
+        y += m_regions[k].offsetBottom;
+        if (!m_regions[k].clipped) {
+            continue;
+        }
+        // a region keeps the size of the frame around it; its own is the next one's
+        const double width = k + 1 < m_regions.size() ? m_regions[k + 1].width : m_width;
+        const double height = k + 1 < m_regions.size() ? m_regions[k + 1].height : m_height;
+        const double left = std::max(visible[0], x);
+        const double bottom = std::max(visible[1], y);
+        const double right = std::min(visible[0] + visible[2], x + width);
+        const double top = std::min(visible[1] + visible[3], y + height);
+        visible[0] = left;
+        visible[1] = bottom;
+        visible[2] = std::max(0.0, right - left);
+        visible[3] = std::max(0.0, top - bottom);
+    }
+    return true;
+}
+//=============================================================================
 void
 RenderWeb::popRegion()
 {

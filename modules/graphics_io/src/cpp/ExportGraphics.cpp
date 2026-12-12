@@ -55,8 +55,41 @@ namespace {
             { L"ppm", PPM_EXPORT },
             { L"pnm", PNM_EXPORT },
             { L"pcx", PCX_EXPORT },
+            { L"eps", EPS_EXPORT },
+            { L"epsc", EPS_EXPORT },
+            { L"emf", EMF_EXPORT },
+            { L"meta", EMF_EXPORT },
         };
         return formats;
+    }
+    //=============================================================================
+    // A vector file of a display list in internal pixels, exportScale of them per figure
+    // pixel.
+    bool
+    writeVectorPage(const std::vector<WebDrawPrimitive>& primitives, int pageWidth, int pageHeight,
+        const std::wstring& filename, IMAGE_FORMAT format, double exportScale,
+        const ExportGraphicsRegion& region)
+    {
+        switch (format) {
+        case PDF_EXPORT:
+            return webPrimitivesToPdfFile(primitives, pageWidth, pageHeight, filename);
+        case EPS_EXPORT: {
+            EpsColorMode colorMode = EpsColorMode::Rgb;
+            if (region.colorMode == L"gray") {
+                colorMode = EpsColorMode::Gray;
+            } else if (region.colorMode == L"bw") {
+                colorMode = EpsColorMode::BlackAndWhite;
+            }
+            return webPrimitivesToEpsFile(
+                primitives, pageWidth, pageHeight, filename, exportScale, colorMode);
+        }
+        case EMF_EXPORT:
+            return webPrimitivesToEmfFile(primitives, pageWidth, pageHeight, filename, exportScale);
+        default:
+            // Inverse of exportScale: internal pixels back to the logical size.
+            return webPrimitivesToSvgFile(
+                primitives, pageWidth, pageHeight, filename, 1.0 / exportScale);
+        }
     }
     //=============================================================================
     // Axis lines and ticks of a flat axes painted before its GPU data (Layer 'bottom'):
@@ -194,6 +227,128 @@ namespace {
         return count;
     }
     //=============================================================================
+    // A box of pixels: left, top, width, height.
+    struct PixelBox
+    {
+        int x = 0;
+        int y = 0;
+        int width = 0;
+        int height = 0;
+    };
+    //=============================================================================
+    // What part of a picture of the figure is kept: the searched area, cut to the pixels
+    // that differ from the background when tight, grown by the padding. It may reach past
+    // the picture: the background fills it.
+    PixelBox
+    exportCrop(const std::vector<unsigned char>& rgba, int width, int height,
+        const ExportGraphicsRegion& region, double scale, const unsigned char background[3])
+    {
+        PixelBox area { 0, 0, width, height };
+        if (region.width > 0 && region.height > 0) {
+            const int left = std::max(0, static_cast<int>(std::floor(region.x * scale + 1e-9)));
+            const int top = std::max(0, static_cast<int>(std::floor(region.y * scale + 1e-9)));
+            const int right = std::min(
+                width, static_cast<int>(std::ceil((region.x + region.width) * scale - 1e-9)));
+            const int bottom = std::min(
+                height, static_cast<int>(std::ceil((region.y + region.height) * scale - 1e-9)));
+            if (right > left && bottom > top) {
+                area = { left, top, right - left, bottom - top };
+            }
+        }
+        PixelBox box = area;
+        if (region.tight && rgba.size() >= static_cast<size_t>(width) * height * 4) {
+            int left = area.x + area.width;
+            int right = area.x - 1;
+            int top = area.y + area.height;
+            int bottom = area.y - 1;
+            for (int row = area.y; row < area.y + area.height; ++row) {
+                const unsigned char* line = rgba.data() + static_cast<size_t>(row) * width * 4;
+                for (int column = area.x; column < area.x + area.width; ++column) {
+                    const unsigned char* pixel = line + static_cast<size_t>(column) * 4;
+                    if (pixel[0] != background[0] || pixel[1] != background[1]
+                        || pixel[2] != background[2]) {
+                        left = std::min(left, column);
+                        right = std::max(right, column);
+                        top = std::min(top, row);
+                        bottom = std::max(bottom, row);
+                    }
+                }
+            }
+            if (right >= left) {
+                box = { left, top, right - left + 1, bottom - top + 1 };
+            }
+        }
+        // the padding is in pixels of the written picture, whatever the resolution
+        const int padding = static_cast<int>(std::round(region.padding));
+        box.x -= padding;
+        box.y -= padding;
+        box.width += 2 * padding;
+        box.height += 2 * padding;
+        return box;
+    }
+    //=============================================================================
+    bool
+    isWholePicture(const PixelBox& box, int width, int height)
+    {
+        return box.x == 0 && box.y == 0 && box.width == width && box.height == height;
+    }
+    //=============================================================================
+    // The pixels of a box of a picture; the background fills what lies outside it.
+    std::vector<unsigned char>
+    cropPixels(const std::vector<unsigned char>& rgba, int width, int height, const PixelBox& box,
+        const unsigned char background[3])
+    {
+        std::vector<unsigned char> out(static_cast<size_t>(box.width) * box.height * 4);
+        for (int row = 0; row < box.height; ++row) {
+            const int sourceRow = box.y + row;
+            for (int column = 0; column < box.width; ++column) {
+                const int sourceColumn = box.x + column;
+                unsigned char* target
+                    = out.data() + (static_cast<size_t>(row) * box.width + column) * 4;
+                if (sourceRow >= 0 && sourceRow < height && sourceColumn >= 0
+                    && sourceColumn < width) {
+                    const unsigned char* source
+                        = rgba.data() + (static_cast<size_t>(sourceRow) * width + sourceColumn) * 4;
+                    std::copy(source, source + 4, target);
+                } else {
+                    target[0] = background[0];
+                    target[1] = background[1];
+                    target[2] = background[2];
+                    target[3] = 255;
+                }
+            }
+        }
+        return out;
+    }
+    //=============================================================================
+    // Moves primitives drawn in surface pixels by (dx, dy).
+    void
+    translatePrimitives(std::vector<WebDrawPrimitive>& primitives, double dx, double dy)
+    {
+        for (WebDrawPrimitive& primitive : primitives) {
+            primitive.x += dx;
+            primitive.y += dy;
+            primitive.x1 += dx;
+            primitive.y1 += dy;
+            primitive.x2 += dx;
+            primitive.y2 += dy;
+            primitive.anchorX += dx;
+            primitive.anchorY += dy;
+            for (std::pair<double, double>& point : primitive.points) {
+                point.first += dx;
+                point.second += dy;
+            }
+            for (size_t k = 0; k + 1 < primitive.pointCenters.size(); k += 2) {
+                primitive.pointCenters[k] += static_cast<float>(dx);
+                primitive.pointCenters[k + 1] += static_cast<float>(dy);
+            }
+            for (size_t k = 0; k + 3 < primitive.rectXYWH.size(); k += 4) {
+                primitive.rectXYWH[k] += static_cast<float>(dx);
+                primitive.rectXYWH[k + 1] += static_cast<float>(dy);
+            }
+        }
+    }
+    //=============================================================================
     // Above this many filled faces (dense contour) a vector <polygon> per face bloats
     // the SVG, so the figure is exported as one picture when a page can draw it.
     constexpr size_t maxVectorFilledPolygons = 2000;
@@ -265,6 +420,10 @@ getExportImageFormatAsString(IMAGE_FORMAT format)
         return L"pnm";
     case PCX_EXPORT:
         return L"pcx";
+    case EPS_EXPORT:
+        return L"eps";
+    case EMF_EXPORT:
+        return L"emf";
     default:
         return {};
     }
@@ -295,6 +454,13 @@ static const double maxExportPixels = 1e8;
 bool
 ExportGraphicsAtScale(
     GOFigureHost* host, const std::wstring& filename, IMAGE_FORMAT format, double exportScale)
+{
+    return ExportGraphicsRegionAtScale(host, filename, format, exportScale, {});
+}
+//=============================================================================
+bool
+ExportGraphicsRegionAtScale(GOFigureHost* host, const std::wstring& filename, IMAGE_FORMAT format,
+    double exportScale, const ExportGraphicsRegion& region)
 {
     GOFigure* figure = host ? host->hostFigure() : nullptr;
     if (!figure) {
@@ -328,11 +494,23 @@ ExportGraphicsAtScale(
         = figure->stringCheck(GO_INVERT_HARDCOPY_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR);
     const bool figureColorIsUserSet = figure->hasChanged(GO_COLOR_PROPERTY_NAME_STR);
     std::vector<double> previousColor;
-    const bool overrideBackground = invertHardcopy && figureColor && !figureColorIsUserSet;
+    // A background given to the export replaces the figure color in any case.
+    const bool givenBackground = region.background.size() == 3;
+    const bool overrideBackground
+        = figureColor && (givenBackground || (invertHardcopy && !figureColorIsUserSet));
     if (overrideBackground) {
         previousColor = figureColor->data();
-        figureColor->data({ 1.0, 1.0, 1.0 });
+        figureColor->data(
+            givenBackground ? region.background : std::vector<double> { 1.0, 1.0, 1.0 });
     }
+    unsigned char background[3] = { 255, 255, 255 };
+    if (figureColor && figureColor->data().size() == 3) {
+        for (int k = 0; k < 3; ++k) {
+            background[k] = static_cast<unsigned char>(
+                std::round(std::clamp(figureColor->data()[k], 0.0, 1.0) * 255.0));
+        }
+    }
+    const bool cropped = region.width > 0 || region.tight || region.padding != 0;
     // Restores what the paint pass changed.
     auto restoreFigure = [&]() {
         if (overrideBackground) {
@@ -340,7 +518,9 @@ ExportGraphicsAtScale(
         }
         figure->setRenderingSize(previousWidth, previousHeight, previousScale);
     };
-    if (format != SVG_EXPORT && format != PDF_EXPORT) {
+    const bool vectorFormat = format == SVG_EXPORT || format == PDF_EXPORT || format == EPS_EXPORT
+        || format == EMF_EXPORT;
+    if (!vectorFormat) {
         // A raster format is the picture the export page draws.
         const std::wstring rasterFormat = getExportImageFormatAsString(format);
         if (rasterFormat.empty()) {
@@ -354,7 +534,36 @@ ExportGraphicsAtScale(
         if (!pageDrawn) {
             figurePictureUnavailable();
         }
+        if (cropped) {
+            const PixelBox box
+                = exportCrop(pagePixels, width, height, region, exportScale, background);
+            if (!isWholePicture(box, width, height) && box.width > 0 && box.height > 0) {
+                return rasterFileFromRgba(cropPixels(pagePixels, width, height, box, background),
+                    box.width, box.height, filename, rasterFormat);
+            }
+        }
         return rasterFileFromRgba(pagePixels, width, height, filename, rasterFormat);
+    }
+    // The part kept, found on a picture at the layout size.
+    PixelBox kept { 0, 0, layoutWidth, layoutHeight };
+    if (cropped) {
+        std::vector<unsigned char> layoutPixels;
+        if (region.tight
+            && !captureWebFigure(
+                host, layoutWidth, layoutHeight, 1.0, layoutWidth, layoutHeight, layoutPixels)) {
+            restoreFigure();
+            figurePictureUnavailable();
+        }
+        kept = exportCrop(layoutPixels, layoutWidth, layoutHeight, region, 1.0, background);
+    }
+    const double pageScale = region.figurePage ? 1.0 : exportScale;
+    const int pageWidth = static_cast<int>(std::ceil(kept.width * pageScale - 1e-9));
+    const int pageHeight = static_cast<int>(std::ceil(kept.height * pageScale - 1e-9));
+    const double shiftX = -kept.x * pageScale;
+    const double shiftY = -kept.y * pageScale;
+    if (pageWidth <= 0 || pageHeight <= 0) {
+        restoreFigure();
+        return false;
     }
     // A vector format records the figure. What the GPU draws and the controls have no
     // vector form: the export page draws their picture.
@@ -366,11 +575,13 @@ ExportGraphicsAtScale(
     // A figure that shows controls is one picture, and so is a PDF page with a scene.
     // A flat figure without controls stays vector.
     const bool controlsShown = isUiFigure(figure) || !recorder.controls().empty();
-    const bool pictureRequired = gpuScene || controlsShown;
+    const bool pictureRequired = gpuScene || controlsShown || region.picture;
     // A flat figure with too many filled faces is one picture when a page can draw it.
     const bool denseFigure = !pictureRequired && format == SVG_EXPORT
         && filledPolygonCount(recorder.primitives()) > maxVectorFilledPolygons;
-    const bool onePicture = controlsShown || denseFigure || format == PDF_EXPORT;
+    // a page format holds the picture of the whole figure, not the scene alone
+    const bool pageFormat = format == PDF_EXPORT || format == EPS_EXPORT || format == EMF_EXPORT;
+    const bool onePicture = controlsShown || denseFigure || region.picture || pageFormat;
     std::string picture;
     const bool pictureDrawn = (pictureRequired || denseFigure)
         && captureWebFigurePng(
@@ -381,29 +592,27 @@ ExportGraphicsAtScale(
         image.kind = "image";
         image.x = 0;
         image.y = 0;
-        image.w = width;
-        image.h = height;
+        image.w = width * pageScale / exportScale;
+        image.h = height * pageScale / exportScale;
         image.image = "data:image/png;base64," + picture;
+        std::vector<WebDrawPrimitive> page = (pageFormat || onePicture)
+            ? std::vector<WebDrawPrimitive> { image }
+            : primitivesAroundScene(recorder, pageScale, image);
+        translatePrimitives(page, shiftX, shiftY);
         return atomicVectorExport(filename, [&](const std::wstring& temporary) {
-            if (format == PDF_EXPORT) {
-                return webPrimitivesToPdfFile({ image }, width, height, temporary);
-            }
-            return webPrimitivesToSvgFile(onePicture
-                    ? std::vector<WebDrawPrimitive> { image }
-                    : primitivesAroundScene(recorder, exportScale, image),
-                width, height, temporary, 1.0 / exportScale);
+            return writeVectorPage(
+                page, pageWidth, pageHeight, temporary, format, pageScale, region);
         });
     }
     if (pictureRequired) {
         figurePictureUnavailable();
     }
-    const std::vector<WebDrawPrimitive> primitives
-        = scalePrimitivesToSurface(recorder.primitives(), exportScale);
+    std::vector<WebDrawPrimitive> primitives
+        = scalePrimitivesToSurface(recorder.primitives(), pageScale);
+    translatePrimitives(primitives, shiftX, shiftY);
     return atomicVectorExport(filename, [&](const std::wstring& temporary) {
-        // Inverse of exportScale: internal pixels back to the logical size.
-        return format == PDF_EXPORT
-            ? webPrimitivesToPdfFile(primitives, width, height, temporary)
-            : webPrimitivesToSvgFile(primitives, width, height, temporary, 1.0 / exportScale);
+        return writeVectorPage(
+            primitives, pageWidth, pageHeight, temporary, format, pageScale, region);
     });
 }
 //=============================================================================

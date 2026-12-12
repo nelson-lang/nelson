@@ -45,6 +45,8 @@ decodeTiff(const std::wstring& filename, RasterImage& image, std::string& error)
     TIFFGetFieldDefaulted(tiff, TIFFTAG_BITSPERSAMPLE, &bits);
     TIFFGetFieldDefaulted(tiff, TIFFTAG_SAMPLESPERPIXEL, &samples);
     TIFFGetFieldDefaulted(tiff, TIFFTAG_SAMPLEFORMAT, &sampleFormat);
+    uint16_t photometric = PHOTOMETRIC_MINISBLACK;
+    TIFFGetFieldDefaulted(tiff, TIFFTAG_PHOTOMETRIC, &photometric);
     uint16_t extraCount = 0;
     uint16_t* extraTypes = nullptr;
     const bool hasExplicitAlpha
@@ -54,9 +56,12 @@ decodeTiff(const std::wstring& filename, RasterImage& image, std::string& error)
            });
     image.width = static_cast<int>(width);
     image.height = static_cast<int>(height);
-    if (bits == 16 && samples == 1 && sampleFormat == SAMPLEFORMAT_UINT) {
-        image.format = RasterPixelFormat::Gray16;
-        image.pixels.resize(static_cast<size_t>(width) * height * 2);
+    // gray levels stay one channel
+    if ((bits == 16 || bits == 8) && samples == 1 && sampleFormat == SAMPLEFORMAT_UINT
+        && photometric == PHOTOMETRIC_MINISBLACK) {
+        const size_t bytes = bits / 8;
+        image.format = bits == 16 ? RasterPixelFormat::Gray16 : RasterPixelFormat::Gray8;
+        image.pixels.resize(static_cast<size_t>(width) * height * bytes);
         const tmsize_t scanlineSize = TIFFScanlineSize(tiff);
         std::vector<uint8_t> row(static_cast<size_t>(scanlineSize));
         for (uint32_t y = 0; y < height; ++y) {
@@ -65,8 +70,8 @@ decodeTiff(const std::wstring& filename, RasterImage& image, std::string& error)
                 error = "cannot decode TIFF scanline";
                 return false;
             }
-            std::copy_n(row.data(), static_cast<size_t>(width) * 2,
-                image.pixels.data() + static_cast<size_t>(y) * width * 2);
+            std::copy_n(row.data(), static_cast<size_t>(width) * bytes,
+                image.pixels.data() + static_cast<size_t>(y) * width * bytes);
         }
     } else {
         std::vector<uint32_t> rgba(static_cast<size_t>(width) * height);
@@ -103,6 +108,7 @@ encodeTiff(const std::wstring& filename, const RasterImage& image, std::string& 
         return false;
     }
     const bool gray16 = image.format == RasterPixelFormat::Gray16;
+    const bool gray8 = image.format == RasterPixelFormat::Gray8;
     const bool alpha = image.format == RasterPixelFormat::RGBA8
         || (image.format == RasterPixelFormat::Indexed8
             && std::any_of(image.palette.begin() + std::min<size_t>(3, image.palette.size()),
@@ -111,14 +117,15 @@ encodeTiff(const std::wstring& filename, const RasterImage& image, std::string& 
                     ++index;
                     return result;
                 }));
-    const uint16_t samples = gray16 ? 1 : (alpha ? 4 : 3);
+    const uint16_t samples = (gray16 || gray8) ? 1 : (alpha ? 4 : 3);
     TIFFSetField(tiff, TIFFTAG_IMAGEWIDTH, image.width);
     TIFFSetField(tiff, TIFFTAG_IMAGELENGTH, image.height);
     TIFFSetField(tiff, TIFFTAG_SAMPLESPERPIXEL, samples);
     TIFFSetField(tiff, TIFFTAG_BITSPERSAMPLE, gray16 ? 16 : 8);
     TIFFSetField(tiff, TIFFTAG_ORIENTATION, ORIENTATION_TOPLEFT);
     TIFFSetField(tiff, TIFFTAG_PLANARCONFIG, PLANARCONFIG_CONTIG);
-    TIFFSetField(tiff, TIFFTAG_PHOTOMETRIC, gray16 ? PHOTOMETRIC_MINISBLACK : PHOTOMETRIC_RGB);
+    TIFFSetField(
+        tiff, TIFFTAG_PHOTOMETRIC, (gray16 || gray8) ? PHOTOMETRIC_MINISBLACK : PHOTOMETRIC_RGB);
     TIFFSetField(tiff, TIFFTAG_COMPRESSION, COMPRESSION_LZW);
     auto comment = image.metadata.find("Comment");
     if (comment != image.metadata.end()) {
@@ -134,9 +141,10 @@ encodeTiff(const std::wstring& filename, const RasterImage& image, std::string& 
     }
     std::vector<uint8_t> row(static_cast<size_t>(image.width) * samples * (gray16 ? 2 : 1));
     for (int y = 0; y < image.height; ++y) {
-        if (gray16) {
-            std::copy_n(image.pixels.data() + static_cast<size_t>(y) * image.width * 2,
-                static_cast<size_t>(image.width) * 2, row.data());
+        if (gray16 || gray8) {
+            const size_t bytes = gray16 ? 2 : 1;
+            std::copy_n(image.pixels.data() + static_cast<size_t>(y) * image.width * bytes,
+                static_cast<size_t>(image.width) * bytes, row.data());
         } else {
             for (int x = 0; x < image.width; ++x) {
                 uint8_t rgba[4] = {};

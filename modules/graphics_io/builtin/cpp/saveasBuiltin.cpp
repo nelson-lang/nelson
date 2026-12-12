@@ -122,7 +122,16 @@ GraphicsIoGateway::saveasBuiltin(Evaluator* eval, int nLhs, const ArrayOfVector&
         filename = filename + L"." + getExportImageFormatAsString(formatForced);
         p = filename;
     }
-    bool saved = ExportGraphics(f, filename, formatForced);
+    bool saved = false;
+    if (formatForced == EPS_EXPORT) {
+        // an EPS file is cut to what is drawn; 'eps' is black and white, 'epsc' in color
+        ExportGraphicsRegion region;
+        region.tight = true;
+        region.colorMode = formatToken == L"epsc" ? L"rgb" : L"bw";
+        saved = ExportGraphicsRegionAtScale(f, filename, formatForced, 150.0 / 96.0, region);
+    } else {
+        saved = ExportGraphics(f, filename, formatForced);
+    }
     if (!saved) {
         Error(L"Nelson:saveas:saveFailed", L"Impossible to save image.");
     }
@@ -132,22 +141,76 @@ GraphicsIoGateway::saveasBuiltin(Evaluator* eval, int nLhs, const ArrayOfVector&
     return retval;
 }
 //=============================================================================
+// nelson.graphics.internal.webExportGraphics(fig, filename, scale [, format [, name, value, ...]]):
+// the names are Region ([x y width height] in layout pixels from the top-left corner), Tight,
+// Padding (layout pixels), Background ([r g b]), Picture, ColorMode of an EPS file ('rgb',
+// 'gray' or 'bw') and FigurePage (the page of a vector file in figure pixels, the scale being
+// the resolution of its picture).
 ArrayOfVector
 GraphicsIoGateway::webExportGraphicsBuiltin(int nLhs, const ArrayOfVector& argIn)
 {
-    nargincheck(argIn, 3, 4);
+    nargincheck(argIn, 3);
     nargoutcheck(nLhs, 0, 0);
+    if (argIn.size() > 4 && (argIn.size() - 4) % 2 != 0) {
+        Error(L"Nelson:graphics:wrongNumberOfInputs", L"Wrong number of input arguments.");
+    }
     const auto handle = argIn[0].asGraphicsObjectScalar();
     auto* figure = findGOWindows(handle);
     const auto filename = argIn[1].asWideString();
     const FileSystemWrapper::Path path(filename);
-    // The format is the fourth argument when given, else the extension of the path.
-    const auto format = getExportImageFormatFromString(
-        argIn.size() == 4 ? argIn[3].asWideString() : path.extension().wstring());
+    // The format is the fourth argument when given and not empty, else the extension.
+    std::wstring formatName = path.extension().wstring();
+    if (argIn.size() >= 4 && !argIn[3].isEmpty()) {
+        formatName = argIn[3].asWideString();
+    }
+    const auto format = getExportImageFormatFromString(formatName);
     if (!figure || !path.parent_path().is_directory() || format == ERROR_EXPORT) {
         Error(L"Nelson:graphics:invalidExport", L"Valid figure and export format expected.");
     }
-    if (!ExportGraphicsAtScale(figure, filename, format, argIn[2].asDoubleScalar())) {
+    ExportGraphicsRegion region;
+    for (size_t k = 4; k + 1 < argIn.size(); k += 2) {
+        const std::wstring name = argIn[k].asWideString();
+        const ArrayOf& value = argIn[k + 1];
+        if (name == L"Region") {
+            std::vector<double> box;
+            ArrayOf asDouble(value);
+            asDouble.promoteType(NLS_DOUBLE);
+            if (asDouble.elementCount() != 4) {
+                Error(L"Nelson:graphics:invalidExport", L"Region must be [x y width height].");
+            }
+            const double* values = static_cast<const double*>(asDouble.dataPointer());
+            region.x = values[0];
+            region.y = values[1];
+            region.width = values[2];
+            region.height = values[3];
+        } else if (name == L"Tight") {
+            region.tight = value.asLogicalScalar();
+        } else if (name == L"Padding") {
+            region.padding = value.asDoubleScalar();
+        } else if (name == L"Background") {
+            ArrayOf asDouble(value);
+            asDouble.promoteType(NLS_DOUBLE);
+            if (asDouble.elementCount() != 3) {
+                Error(L"Nelson:graphics:invalidExport", L"Background must be [r g b].");
+            }
+            const double* values = static_cast<const double*>(asDouble.dataPointer());
+            region.background.assign(values, values + 3);
+        } else if (name == L"Picture") {
+            region.picture = value.asLogicalScalar();
+        } else if (name == L"FigurePage") {
+            region.figurePage = value.asLogicalScalar();
+        } else if (name == L"ColorMode") {
+            region.colorMode = value.asWideString();
+            if (region.colorMode != L"rgb" && region.colorMode != L"gray"
+                && region.colorMode != L"bw") {
+                Error(
+                    L"Nelson:graphics:invalidExport", L"ColorMode must be 'rgb', 'gray' or 'bw'.");
+            }
+        } else {
+            Error(L"Nelson:graphics:invalidExport", L"Unknown export option: %s", name);
+        }
+    }
+    if (!ExportGraphicsRegionAtScale(figure, filename, format, argIn[2].asDoubleScalar(), region)) {
         Error(L"Nelson:graphics:exportFailed", L"Cannot export figure.");
     }
     return {};

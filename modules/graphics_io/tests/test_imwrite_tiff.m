@@ -21,3 +21,11 @@ images_path = [modulepath('graphics', 'tests'), '/images/'];
 imwrite(img, map, [path_dest, 'image-tiff.tiff'], 'tiff');
 asserts.istrue(isfile([path_dest, 'image-tiff.tiff']));
 %=============================================================================
+% gray levels stay one channel, 8 and 16 bits
+gray = uint8(magic(8));
+imwrite(gray, [path_dest, 'gray8.tif']);
+asserts.isequal(imread([path_dest, 'gray8.tif']), gray);
+gray16 = uint16(magic(8) * 1000);
+imwrite(gray16, [path_dest, 'gray16.tif']);
+asserts.isequal(imread([path_dest, 'gray16.tif']), gray16);
+%=============================================================================

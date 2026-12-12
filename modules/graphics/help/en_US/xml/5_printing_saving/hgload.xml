@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>hgload</keyword>
+  <short_description>Load graphics objects from a FIG file.</short_description>
+  <syntax>
+    <syntax_item>h = hgload(filename)</syntax_item>
+    <syntax_item>[h, oldValues] = hgload(filename, properties)</syntax_item>
+    <syntax_item>h = hgload(filename, properties, 'all')</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>filename</param_name>
+      <param_description>Character vector or string scalar. Without an extension, .fig is appended.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>properties</param_name>
+      <param_description>Scalar structure: each field is a property set on every object loaded.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>'all'</param_name>
+      <param_description>Accepted for compatibility.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>h</param_name>
+      <param_description>Graphics objects loaded: the figures of the file, or the objects saved alone by hgsave.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>oldValues</param_name>
+      <param_description>Cell array with one structure per object, holding the values replaced by properties.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>hgload</b> reads a FIG file written by <b>hgsave</b> or <b>savefig</b>. Each figure keeps the visibility it was saved with.</p>
+    <p>Objects saved by <b>hgsave</b> without their figure are placed in a new figure.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Load a figure and rename it.</example_item_description>
+      <example_item_data runnable="adv-cli"><![CDATA[
+f = figure('Visible', 'off', 'Name', 'saved');
+plot(1:5);
+figfile = [tempname(), '_named.fig'];
+savefig(f, figfile);
+close(f);
+[h, old] = hgload(figfile, struct('Name', 'loaded'));
+disp(h.Name)
+disp(old{1}.Name)
+close(h);
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <used_function />
+  <bibliography />
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}5_printing_saving/hgsave">hgsave</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}5_printing_saving/openfig">openfig</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}5_printing_saving/savefig">savefig</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

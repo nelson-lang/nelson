@@ -10,6 +10,7 @@
 #pragma once
 //=============================================================================
 #include <string>
+#include <vector>
 #include "nlsGraphics_io_exports.h"
 #include "GOFigureHost.hpp"
 //=============================================================================
@@ -33,6 +34,7 @@ enum IMAGE_FORMAT
     PPM_EXPORT,
     PNM_EXPORT,
     PCX_EXPORT,
+    EMF_EXPORT,
     ERROR_EXPORT
 };
 //=============================================================================
@@ -55,6 +57,33 @@ ExportGraphics(GOFigureHost* f, const std::wstring& filename, IMAGE_FORMAT expor
 NLSGRAPHICS_IO_IMPEXP bool
 ExportGraphicsAtScale(
     GOFigureHost* f, const std::wstring& filename, IMAGE_FORMAT exportFormat, double exportScale);
+//=============================================================================
+// Part of a figure to export, in layout pixels from its top-left corner.
+struct ExportGraphicsRegion
+{
+    // Searched area; a width of zero keeps the whole figure.
+    double x = 0;
+    double y = 0;
+    double width = 0;
+    double height = 0;
+    // Cuts to what is drawn in the area, then adds the padding around it, in pixels of the
+    // written picture.
+    bool tight = false;
+    double padding = 0;
+    // Painted instead of the figure color; empty keeps it.
+    std::vector<double> background;
+    // A vector format holds one picture of the figure.
+    bool picture = false;
+    // Colors of an EPS file: 'rgb', 'gray' or 'bw' (black lines and texts, gray fills).
+    std::wstring colorMode = L"rgb";
+    // The page of a vector format measures the figure in its own pixels whatever the scale:
+    // the scale is then the resolution of the picture it holds.
+    bool figurePage = false;
+};
+//=============================================================================
+NLSGRAPHICS_IO_IMPEXP bool
+ExportGraphicsRegionAtScale(GOFigureHost* f, const std::wstring& filename,
+    IMAGE_FORMAT exportFormat, double exportScale, const ExportGraphicsRegion& region);
 //=============================================================================
 NLSGRAPHICS_IO_IMPEXP bool
 ExportGraphicsGUI(GOFigureHost* f);
