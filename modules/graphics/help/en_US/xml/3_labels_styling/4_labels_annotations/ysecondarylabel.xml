@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>ysecondarylabel</keyword>
+  <short_description>Secondary label of the y ruler.</short_description>
+  <syntax>
+    <syntax_item>ysecondarylabel(label)</syntax_item>
+    <syntax_item>ysecondarylabel(&apos;auto&apos;)</syntax_item>
+    <syntax_item>ysecondarylabel(&apos;Visible&apos;, &apos;off&apos;)</syntax_item>
+    <syntax_item>ysecondarylabel(&apos;Visible&apos;, &apos;on&apos;)</syntax_item>
+    <syntax_item>ysecondarylabel(label, &apos;Visible&apos;, v)</syntax_item>
+    <syntax_item>ysecondarylabel(ax, ...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>label</param_name>
+      <param_description>character vector, string scalar, string array, cell array of character vectors or number.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>v</param_name>
+      <param_description>&apos;on&apos; or &apos;off&apos;, or a logical value.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>ax</param_name>
+      <param_description>axes object or array of axes objects (default: current axes).</param_description>
+    </param_input_item>
+  </param_input>
+  <description>
+    <p><b>ysecondarylabel(label)</b> writes <b>label</b> above the top of the y ruler of the current axes. It takes the place of what the axes writes there by itself: the common exponent of the tick labels, the unit of a duration ruler or the date of a datetime ruler.</p>
+    <p>The label is the text object <b>SecondaryLabel</b> of the ruler (<b>ax.YAxis.SecondaryLabel</b>): its handle is hidden, its properties can be set directly. With two y-axes, the label of the active side is set.</p>
+    <p>Giving a label shows it. <b>ysecondarylabel('auto')</b> empties it and gives the end of the ruler back to the axes. <b>ysecondarylabel('Visible', 'off')</b> hides the end of the ruler, the automatic exponent too; <b>'on'</b> shows it again.</p>
+    <p>A new plot (<b>NextPlot</b> 'replace') and <b>cla reset</b> empty the label; <b>cla</b> keeps it.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+ax = axes(f);
+plot(ax, 1:10, (1:10) * 1e4);
+% the label takes the place of the common exponent
+ysecondarylabel(ax, 'x 10^4 N');
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/4_labels_annotations/xsecondarylabel">xsecondarylabel</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/4_labels_annotations/zsecondarylabel">zsecondarylabel</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/4_labels_annotations/ylabel">ylabel</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>
