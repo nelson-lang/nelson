@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>VideoWriter</keyword>
+  <short_description>Write video files.</short_description>
+  <syntax>
+    <syntax_item>v = VideoWriter(filename)</syntax_item>
+    <syntax_item>v = VideoWriter(filename, profile)</syntax_item>
+    <syntax_item>open(v)</syntax_item>
+    <syntax_item>writeVideo(v, frame)</syntax_item>
+    <syntax_item>writeVideo(v, frames)</syntax_item>
+    <syntax_item>close(v)</syntax_item>
+    <syntax_item>profiles = VideoWriter.getProfiles()</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>filename</param_name>
+      <param_description>character vector or string scalar: name of the video file. Without the extension of the profile, it is added.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>profile</param_name>
+      <param_description>character vector or string scalar: 'Motion JPEG AVI' (default), 'Uncompressed AVI', 'Grayscale AVI', 'Indexed AVI', 'MPEG-4', 'Motion JPEG 2000' or 'Archival'. Case is ignored.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>frame</param_name>
+      <param_description>structure with fields cdata and colormap, as getframe returns it, or an image: H-by-W-by-3 for RGB, H-by-W for gray levels or colormap indices.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>frames</param_name>
+      <param_description>H-by-W-by-C-by-F array of F frames, or a structure array of frames.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>v</param_name>
+      <param_description>VideoWriter object.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>profiles</param_name>
+      <param_description>structure array: name, description, file extensions and default properties of each profile.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>VideoWriter</b> creates an object that writes the frames of a video file one after the other.</p>
+    <p><b>open(v)</b> creates the file. <b>writeVideo(v, frame)</b> adds frames to it, and <b>close(v)</b> writes the headers and indexes the file needs. Deleting the object also closes the file. Settings such as <b>FrameRate</b> or <b>Quality</b> must be set before <b>open</b>.</p>
+    <p>The first frame sets the size of the video: the next frames must have the same width and height.</p>
+    <p>Frames of class uint8 hold values from 0 to 255. Frames of class single or double hold values from 0 to 1, or colormap indices from 1 for an Indexed AVI file. An H-by-W frame given to an RGB profile is a gray image, or indices into the colormap of its structure.</p>
+    <p>Profiles:</p>
+    <table style="width:100%">
+      <tr><th>Profile</th><th>File</th><th>Compression</th><th>Frames</th><th>Windows</th><th>Linux, macOS</th><th>WebAssembly</th></tr>
+      <tr><td>Motion JPEG AVI</td><td>.avi</td><td>JPEG image per frame, Quality from 0 to 100</td><td>RGB</td><td>yes</td><td>yes</td><td>yes</td></tr>
+      <tr><td>Uncompressed AVI</td><td>.avi</td><td>none, 24-bit RGB</td><td>RGB</td><td>yes</td><td>yes</td><td>yes</td></tr>
+      <tr><td>Grayscale AVI</td><td>.avi</td><td>none, 8-bit gray levels</td><td>H-by-W</td><td>yes</td><td>yes</td><td>yes</td></tr>
+      <tr><td>Indexed AVI</td><td>.avi</td><td>none, 8-bit indices into Colormap</td><td>H-by-W</td><td>yes</td><td>yes</td><td>yes</td></tr>
+      <tr><td>MPEG-4</td><td>.mp4, .m4v</td><td>H.264, Quality from 0 to 100</td><td>RGB</td><td>yes (Media Foundation)</td><td>with libopenh264 2.x</td><td>no</td></tr>
+      <tr><td>Motion JPEG 2000</td><td>.mj2</td><td>JPEG 2000</td><td>-</td><td>no</td><td>no</td><td>no</td></tr>
+      <tr><td>Archival</td><td>.mj2</td><td>lossless JPEG 2000</td><td>-</td><td>no</td><td>no</td><td>no</td></tr>
+    </table>
+    <p>Opening a profile that is not available raises an error.</p>
+    <p>AVI files larger than 1 GB are split into OpenDML segments that other players read.</p>
+    <p>MPEG-4 files use the H.264 codec of the system: Media Foundation on Windows, the libopenh264 library (version 2 or later) on Linux and macOS. The environment variable NELSON_VIDEO_OPENH264 can give the path of that library. Frames are at least 33 pixels wide and high and at most 4096x2304 pixels in all, at most 172 frames per second. A frame of odd width or height gets a black column or row, with a warning. The bit rate grows with <b>Quality</b>.</p>
+    <p>Properties:</p>
+    <ul>
+      <li><b>FrameRate</b>: frames per second, 30 by default.</li>
+      <li><b>Quality</b>: Motion JPEG AVI and MPEG-4, from 0 to 100, 75 by default.</li>
+      <li><b>Colormap</b>: Indexed AVI, P-by-3 colormap of at most 256 colors. Without it, the colormap of the first frame structure is used.</li>
+      <li><b>CompressionRatio</b>, <b>LosslessCompression</b>, <b>MJ2BitDepth</b>: Motion JPEG 2000 and Archival.</li>
+      <li><b>Duration</b>, <b>FrameCount</b>, <b>Width</b>, <b>Height</b> (read only): the frames written so far.</li>
+      <li><b>Filename</b>, <b>Path</b>, <b>FileFormat</b>, <b>ColorChannels</b>, <b>VideoBitsPerPixel</b>, <b>VideoFormat</b>, <b>VideoCompressionMethod</b> (read only).</li>
+    </ul>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Write frames computed as arrays, then read them back.</example_item_description>
+      <example_item_data runnable="adv-cli"><![CDATA[filename = fullfile(tempdir(), 'ramp.avi');
+v = VideoWriter(filename, 'Uncompressed AVI');
+v.FrameRate = 10;
+open(v);
+[x, y] = meshgrid(linspace(0, 1, 160), linspace(0, 1, 120));
+for k = 1:10
+  writeVideo(v, cat(3, x, y, ones(size(x)) * k / 10));
+end
+close(v);
+v
+r = VideoReader(filename);
+frames = read(r);
+size(frames)
+clear r
+delete(filename);]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>An animation: getframe in a loop.</example_item_description>
+      <example_item_data runnable="adv-cli"><![CDATA[f = figure('Visible', 'off');
+ax = axes(f);
+filename = fullfile(tempdir(), 'wave.avi');
+v = VideoWriter(filename);
+open(v);
+x = linspace(0, 2 * pi, 200);
+for k = 1:20
+  plot(ax, x, sin(x + k / 3));
+  writeVideo(v, getframe(f));
+end
+close(v);
+close(f);
+r = VideoReader(filename)
+clear r
+delete(filename);]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>An MPEG-4 file, where the system has an H.264 codec.</example_item_description>
+      <example_item_data runnable="false"><![CDATA[filename = fullfile(tempdir(), 'circle.mp4');
+v = VideoWriter(filename, 'MPEG-4');
+v.Quality = 90;
+open(v);
+[x, y] = meshgrid(1:320, 1:240);
+for k = 1:60
+  inside = (x - 160 - 100 * cos(k / 10)) .^ 2 + (y - 120) .^ 2 < 900;
+  writeVideo(v, uint8(255 * cat(3, inside, ~inside, inside)));
+end
+close(v);
+r = VideoReader(filename)]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>The profiles.</example_item_description>
+      <example_item_data runnable="adv-cli"><![CDATA[VideoWriter.getProfiles()]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics_io}VideoReader">VideoReader</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}getframe">getframe</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics_io}imwrite">imwrite</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

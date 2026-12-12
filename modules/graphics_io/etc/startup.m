@@ -8,5 +8,5 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 addgateway(modulepath('graphics_io', 'builtin'), 'graphics_io');
-%addpath(modulepath('graphics_io', 'functions'), '-frozen');
+addpath(modulepath('graphics_io', 'functions'), '-frozen');
 %=============================================================================

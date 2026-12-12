@@ -193,6 +193,14 @@
     <ClCompile Include="..\cpp\imreadBuiltin.cpp" />
     <ClCompile Include="..\cpp\imwriteBuiltin.cpp" />
     <ClCompile Include="..\cpp\saveasBuiltin.cpp" />
+    <ClCompile Include="..\cpp\videoWriterOpenBuiltin.cpp" />
+    <ClCompile Include="..\cpp\videoWriterWriteBuiltin.cpp" />
+    <ClCompile Include="..\cpp\videoWriterCloseBuiltin.cpp" />
+    <ClCompile Include="..\cpp\videoReaderOpenBuiltin.cpp" />
+    <ClCompile Include="..\cpp\videoReaderReadBuiltin.cpp" />
+    <ClCompile Include="..\cpp\videoReaderCloseBuiltin.cpp" />
+    <ClCompile Include="..\cpp\videoBuiltinHelpers.cpp" />
+    <ClCompile Include="..\cpp\videoCodecAvailableBuiltin.cpp" />
   </ItemGroup>
   <ItemGroup>
     <Text Include="..\..\CMakeLists.txt" />
@@ -204,6 +212,14 @@
     <ClInclude Include="..\include\imwriteBuiltin.hpp" />
     <ClInclude Include="..\include\nlsGraphics_io_builtin_exports.h" />
     <ClInclude Include="..\include\saveasBuiltin.hpp" />
+    <ClInclude Include="..\include\videoWriterOpenBuiltin.hpp" />
+    <ClInclude Include="..\include\videoWriterWriteBuiltin.hpp" />
+    <ClInclude Include="..\include\videoWriterCloseBuiltin.hpp" />
+    <ClInclude Include="..\include\videoReaderOpenBuiltin.hpp" />
+    <ClInclude Include="..\include\videoReaderReadBuiltin.hpp" />
+    <ClInclude Include="..\include\videoReaderCloseBuiltin.hpp" />
+    <ClInclude Include="..\include\videoBuiltinHelpers.hpp" />
+    <ClInclude Include="..\include\videoCodecAvailableBuiltin.hpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\etc\finish.m" />

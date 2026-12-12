@@ -38,6 +38,14 @@
     <ClInclude Include="..\include\RasterCodec.hpp" />
     <ClInclude Include="..\include\RasterImage.hpp" />
     <ClInclude Include="..\include\nlsGraphics_io_exports.h" />
+    <ClInclude Include="..\include\AviVideo.hpp" />
+    <ClInclude Include="..\include\VideoFileSessions.hpp" />
+    <ClInclude Include="..\include\VideoFramePixels.hpp" />
+    <ClInclude Include="..\include\VideoFile.hpp" />
+    <ClInclude Include="..\include\Mp4Container.hpp" />
+    <ClInclude Include="..\include\Mp4Video.hpp" />
+    <ClInclude Include="..\cpp\Mp4VideoBackend.hpp" />
+    <ClInclude Include="..\include\VideoYuv.hpp" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\cpp\dllMain.cpp" />
@@ -57,6 +65,16 @@
     <ClCompile Include="..\cpp\RasterCodecTiff.cpp" />
     <ClCompile Include="..\cpp\RasterCodecWebp.cpp" />
     <ClCompile Include="..\cpp\RasterImage.cpp" />
+    <ClCompile Include="..\cpp\AviVideoWriter.cpp" />
+    <ClCompile Include="..\cpp\AviVideoReader.cpp" />
+    <ClCompile Include="..\cpp\VideoFileSessions.cpp" />
+    <ClCompile Include="..\cpp\VideoFramePixels.cpp" />
+    <ClCompile Include="..\cpp\Mp4Container.cpp" />
+    <ClCompile Include="..\cpp\Mp4Video.cpp" />
+    <ClCompile Include="..\cpp\Mp4VideoMediaFoundation.cpp" />
+    <ClCompile Include="..\cpp\VideoYuv.cpp" />
+    <ClCompile Include="..\cpp\VideoFile.cpp" />
+    <ClCompile Include="..\cpp\Mp4VideoOpenH264.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\characters_encoding\src\c\nlsCharacters_encoding.vcxproj">

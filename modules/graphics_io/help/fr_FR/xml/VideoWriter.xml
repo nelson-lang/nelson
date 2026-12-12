@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>VideoWriter</keyword>
+  <short_description>Ecrire des fichiers video.</short_description>
+  <syntax>
+    <syntax_item>v = VideoWriter(filename)</syntax_item>
+    <syntax_item>v = VideoWriter(filename, profile)</syntax_item>
+    <syntax_item>open(v)</syntax_item>
+    <syntax_item>writeVideo(v, frame)</syntax_item>
+    <syntax_item>writeVideo(v, frames)</syntax_item>
+    <syntax_item>close(v)</syntax_item>
+    <syntax_item>profiles = VideoWriter.getProfiles()</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>filename</param_name>
+      <param_description>vecteur de caracteres ou chaine scalaire : nom du fichier video. Sans l'extension du profil, elle est ajoutee.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>profile</param_name>
+      <param_description>vecteur de caracteres ou chaine scalaire : 'Motion JPEG AVI' (par defaut), 'Uncompressed AVI', 'Grayscale AVI', 'Indexed AVI', 'MPEG-4', 'Motion JPEG 2000' ou 'Archival'. La casse est ignoree.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>frame</param_name>
+      <param_description>structure de champs cdata et colormap, telle que getframe la renvoie, ou une image : H x W x 3 en RVB, H x W pour des niveaux de gris ou des indices de colormap.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>frames</param_name>
+      <param_description>tableau H x W x C x F de F images, ou tableau de structures d'images.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>v</param_name>
+      <param_description>objet VideoWriter.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>profiles</param_name>
+      <param_description>tableau de structures : nom, description, extensions de fichier et proprietes par defaut de chaque profil.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>VideoWriter</b> cree un objet qui ecrit les images d'un fichier video les unes apres les autres.</p>
+    <p><b>open(v)</b> cree le fichier. <b>writeVideo(v, frame)</b> lui ajoute des images, et <b>close(v)</b> ecrit les en-tetes et les index dont le fichier a besoin. Supprimer l'objet ferme aussi le fichier. Les reglages comme <b>FrameRate</b> ou <b>Quality</b> se fixent avant <b>open</b>.</p>
+    <p>La premiere image fixe la taille de la video : les images suivantes doivent avoir la meme largeur et la meme hauteur.</p>
+    <p>Les images de classe uint8 vont de 0 a 255. Les images de classe single ou double vont de 0 a 1, ou sont des indices de colormap a partir de 1 pour un fichier Indexed AVI. Une image H x W donnee a un profil RVB est une image en niveaux de gris, ou des indices dans la colormap de sa structure.</p>
+    <p>Profils :</p>
+    <table style="width:100%">
+      <tr><th>Profil</th><th>Fichier</th><th>Compression</th><th>Images</th><th>Windows</th><th>Linux, macOS</th><th>WebAssembly</th></tr>
+      <tr><td>Motion JPEG AVI</td><td>.avi</td><td>une image JPEG par trame, Quality de 0 a 100</td><td>RVB</td><td>oui</td><td>oui</td><td>oui</td></tr>
+      <tr><td>Uncompressed AVI</td><td>.avi</td><td>aucune, RVB 24 bits</td><td>RVB</td><td>oui</td><td>oui</td><td>oui</td></tr>
+      <tr><td>Grayscale AVI</td><td>.avi</td><td>aucune, niveaux de gris 8 bits</td><td>H x W</td><td>oui</td><td>oui</td><td>oui</td></tr>
+      <tr><td>Indexed AVI</td><td>.avi</td><td>aucune, indices 8 bits dans Colormap</td><td>H x W</td><td>oui</td><td>oui</td><td>oui</td></tr>
+      <tr><td>MPEG-4</td><td>.mp4, .m4v</td><td>H.264, Quality de 0 a 100</td><td>RVB</td><td>oui (Media Foundation)</td><td>avec libopenh264 2.x</td><td>non</td></tr>
+      <tr><td>Motion JPEG 2000</td><td>.mj2</td><td>JPEG 2000</td><td>-</td><td>non</td><td>non</td><td>non</td></tr>
+      <tr><td>Archival</td><td>.mj2</td><td>JPEG 2000 sans perte</td><td>-</td><td>non</td><td>non</td><td>non</td></tr>
+    </table>
+    <p>Ouvrir un profil indisponible provoque une erreur.</p>
+    <p>Les fichiers AVI de plus de 1 Go sont decoupes en segments OpenDML, que les autres lecteurs lisent.</p>
+    <p>Les fichiers MPEG-4 utilisent le codec H.264 du systeme : Media Foundation sous Windows, la bibliotheque libopenh264 (version 2 ou plus) sous Linux et macOS. La variable d'environnement NELSON_VIDEO_OPENH264 peut donner le chemin de cette bibliotheque. Les images font au moins 33 pixels de large et de haut et au plus 4096x2304 pixels en tout, a 172 images par seconde au plus. Une image de largeur ou de hauteur impaire recoit une colonne ou une ligne noire, avec un avertissement. Le debit augmente avec <b>Quality</b>.</p>
+    <p>Proprietes :</p>
+    <ul>
+      <li><b>FrameRate</b> : images par seconde, 30 par defaut.</li>
+      <li><b>Quality</b> : Motion JPEG AVI et MPEG-4, de 0 a 100, 75 par defaut.</li>
+      <li><b>Colormap</b> : Indexed AVI, colormap P x 3 d'au plus 256 couleurs. Sans elle, la colormap de la premiere structure d'image sert.</li>
+      <li><b>CompressionRatio</b>, <b>LosslessCompression</b>, <b>MJ2BitDepth</b> : Motion JPEG 2000 et Archival.</li>
+      <li><b>Duration</b>, <b>FrameCount</b>, <b>Width</b>, <b>Height</b> (lecture seule) : les images deja ecrites.</li>
+      <li><b>Filename</b>, <b>Path</b>, <b>FileFormat</b>, <b>ColorChannels</b>, <b>VideoBitsPerPixel</b>, <b>VideoFormat</b>, <b>VideoCompressionMethod</b> (lecture seule).</li>
+    </ul>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Ecrire des images calculees comme tableaux, puis les relire.</example_item_description>
+      <example_item_data runnable="adv-cli"><![CDATA[filename = fullfile(tempdir(), 'ramp.avi');
+v = VideoWriter(filename, 'Uncompressed AVI');
+v.FrameRate = 10;
+open(v);
+[x, y] = meshgrid(linspace(0, 1, 160), linspace(0, 1, 120));
+for k = 1:10
+  writeVideo(v, cat(3, x, y, ones(size(x)) * k / 10));
+end
+close(v);
+v
+r = VideoReader(filename);
+frames = read(r);
+size(frames)
+clear r
+delete(filename);]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Une animation : getframe dans une boucle.</example_item_description>
+      <example_item_data runnable="adv-cli"><![CDATA[f = figure('Visible', 'off');
+ax = axes(f);
+filename = fullfile(tempdir(), 'wave.avi');
+v = VideoWriter(filename);
+open(v);
+x = linspace(0, 2 * pi, 200);
+for k = 1:20
+  plot(ax, x, sin(x + k / 3));
+  writeVideo(v, getframe(f));
+end
+close(v);
+close(f);
+r = VideoReader(filename)
+clear r
+delete(filename);]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Un fichier MPEG-4, si le systeme a un codec H.264.</example_item_description>
+      <example_item_data runnable="false"><![CDATA[filename = fullfile(tempdir(), 'circle.mp4');
+v = VideoWriter(filename, 'MPEG-4');
+v.Quality = 90;
+open(v);
+[x, y] = meshgrid(1:320, 1:240);
+for k = 1:60
+  inside = (x - 160 - 100 * cos(k / 10)) .^ 2 + (y - 120) .^ 2 < 900;
+  writeVideo(v, uint8(255 * cat(3, inside, ~inside, inside)));
+end
+close(v);
+r = VideoReader(filename)]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Les profils.</example_item_description>
+      <example_item_data runnable="adv-cli"><![CDATA[VideoWriter.getProfiles()]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics_io}VideoReader">VideoReader</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}getframe">getframe</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics_io}imwrite">imwrite</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

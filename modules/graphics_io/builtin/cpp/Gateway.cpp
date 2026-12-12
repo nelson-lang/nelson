@@ -14,14 +14,21 @@
 #include "imreadBuiltin.hpp"
 #include "imwriteBuiltin.hpp"
 #include "imformatsBuiltin.hpp"
+#include "videoWriterOpenBuiltin.hpp"
+#include "videoWriterWriteBuiltin.hpp"
+#include "videoWriterCloseBuiltin.hpp"
+#include "videoReaderOpenBuiltin.hpp"
+#include "videoReaderReadBuiltin.hpp"
+#include "videoReaderCloseBuiltin.hpp"
+#include "videoCodecAvailableBuiltin.hpp"
 //=============================================================================
 using namespace Nelson;
 //=============================================================================
 const std::wstring gatewayName = L"graphics_io";
 //=============================================================================
 static const nlsGateway gateway[] = {
-    { "__web_export_graphics__", (ptrBuiltin)Nelson::GraphicsIoGateway::webExportGraphicsBuiltin, 0,
-        3, CPP_BUILTIN },
+    { "nelson.graphics.internal.webExportGraphics",
+        (ptrBuiltin)Nelson::GraphicsIoGateway::webExportGraphicsBuiltin, 0, -1, CPP_BUILTIN },
     { "saveas", (ptrBuiltin)Nelson::GraphicsIoGateway::saveasBuiltin, 0, 2,
         CPP_BUILTIN_WITH_EVALUATOR },
     { "copygraphics", (ptrBuiltin)Nelson::GraphicsIoGateway::copygraphicsBuiltin, 0, 1,
@@ -30,6 +37,20 @@ static const nlsGateway gateway[] = {
     { "imwrite", (ptrBuiltin)Nelson::GraphicsIoGateway::imwriteBuiltin, 0, -2, CPP_BUILTIN },
     { "imformats", (ptrBuiltin)Nelson::GraphicsIoGateway::imformatsBuiltin, -1, -1,
         CPP_BUILTIN_WITH_EVALUATOR },
+    { "nelson.graphics.internal.videoWriterOpen",
+        (ptrBuiltin)Nelson::GraphicsIoGateway::videoWriterOpenBuiltin, 1, -1, CPP_BUILTIN },
+    { "nelson.graphics.internal.videoWriterWrite",
+        (ptrBuiltin)Nelson::GraphicsIoGateway::videoWriterWriteBuiltin, 0, 3, CPP_BUILTIN },
+    { "nelson.graphics.internal.videoWriterClose",
+        (ptrBuiltin)Nelson::GraphicsIoGateway::videoWriterCloseBuiltin, 0, 1, CPP_BUILTIN },
+    { "nelson.graphics.internal.videoReaderOpen",
+        (ptrBuiltin)Nelson::GraphicsIoGateway::videoReaderOpenBuiltin, 1, 1, CPP_BUILTIN },
+    { "nelson.graphics.internal.videoReaderRead",
+        (ptrBuiltin)Nelson::GraphicsIoGateway::videoReaderReadBuiltin, 1, 3, CPP_BUILTIN },
+    { "nelson.graphics.internal.videoReaderClose",
+        (ptrBuiltin)Nelson::GraphicsIoGateway::videoReaderCloseBuiltin, 0, 1, CPP_BUILTIN },
+    { "nelson.graphics.internal.videoCodecAvailable",
+        (ptrBuiltin)Nelson::GraphicsIoGateway::videoCodecAvailableBuiltin, 1, 1, CPP_BUILTIN },
 };
 //=============================================================================
 static bool
