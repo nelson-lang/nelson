@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>thetaregion</keyword>
+  <short_description>Secteur angulaire rempli d&apos;axes polaires.</short_description>
+  <syntax>
+    <syntax_item>thetaregion(t1, t2)</syntax_item>
+    <syntax_item>thetaregion(spans)</syntax_item>
+    <syntax_item>thetaregion(pax, ...)</syntax_item>
+    <syntax_item>thetaregion(..., Name, Value)</syntax_item>
+    <syntax_item>r = thetaregion(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>t1, t2</param_name>
+      <param_description>angles en radians : scalaires, ou vecteurs de meme longueur (un scalaire est partage par toutes les regions).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>spans</param_name>
+      <param_description>matrice 2 x n ou n x 2 d&apos;angles : une region par colonne (par ligne en n x 2).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>pax</param_name>
+      <param_description>axes polaires (par defaut : axes courants ; une figure sans axes recoit de nouveaux axes polaires).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Name, Value</param_name>
+      <param_description>proprietes de la region : FaceColor, FaceAlpha, EdgeColor, LineStyle, LineWidth, Layer, DisplayName, Visible, ...</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>r</param_name>
+      <param_description>objets PolarRegion, un par region.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>thetaregion</b> colore le secteur entre deux angles, du centre jusqu&apos;a la limite exterieure des axes polaires. Ses bords, si EdgeColor est donne, sont les deux lignes radiales.</p>
+    <p>Une region est un objet PolarRegion, de type polarregion, avec les angles (en radians, quel que soit ThetaAxisUnits) dans <b>ThetaSpan</b> et les rayons dans <b>RadiusSpan</b> ; une borne infinie atteint les limites des axes. Par defaut elle est grise (FaceColor [125 125 125]/255) avec FaceAlpha 0.3, sans bord, et dessinee sous les donnees et la grille (Layer 'bottom').</p>
+    <p>Les bornes finies de rayon elargissent les limites radiales automatiques (RLim) ; les angles ne changent jamais ThetaLim. Ajouter une region ne vide pas les axes, quel que soit <b>hold</b>. Les regions apparaissent dans la legende.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+theta = linspace(0, 2 * pi, 200);
+polarplot(theta, 1 + 0.5 * sin(3 * theta));
+thetaregion(pi / 6, pi / 3);
+thetaregion(pi, 1.25 * pi, 'FaceColor', [0.85 0.33 0.1], 'EdgeColor', 'k');
+]]></example_item_data>
+      <example_item_img src="../../../../images/thetaregion_1.svg" align="middle" generate="true" />
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}1_plots/2_polar_plots/radiusregion">radiusregion</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}1_plots/2_polar_plots/polarregion">polarregion</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}1_plots/2_polar_plots/polaraxes">polaraxes</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}1_plots/1_line_plots/xregion">xregion</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>
