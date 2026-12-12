@@ -93,6 +93,7 @@ Source: {#RootPath}modules\modules.m; DestDir: {app}\modules\; AfterInstall: Aft
 #include "parallel/module.iss"
 #include "signal_processing/module.iss"
 #include "geometry/module.iss"
+#include "graph_algorithms/module.iss"
 #include "control_system/module.iss"
 #include "python_engine/module.iss"
 #include "parquet/module.iss"

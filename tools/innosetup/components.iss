@@ -42,6 +42,7 @@ Name: {#COMPONENT_CPU_OPTIMIZATION}; Description:{cm:CPU_OPTIMIZATION_FOR_NELSON
 #define COMPONENT_RANDOM 'grp_math\RANDOM'
 #define COMPONENT_OPTIMIZATION 'grp_math\OPTIMIZATION'
 #define COMPONENT_GEOMETRY 'grp_math\GEOMETRY'
+#define COMPONENT_GRAPH_ALGORITHMS 'grp_math\GRAPH_ALGORITHMS'
 Name: grp_math; Description:{cm:CATEGORY_MATH}; Types: full custom;
 Name: {#COMPONENT_SLICOT}; Description:{cm:SLICOT_MODULE}; Types: full custom;
 Name: {#COMPONENT_FFTW}; Description:{cm:FFTW_MODULE}; Types: full custom;
@@ -57,6 +58,7 @@ Name: {#COMPONENT_POLYNOMIAL_FUNCTIONS}; Description:{cm:POLYNOMIAL_FUNCTIONS_MO
 Name: {#COMPONENT_RANDOM}; Description:{cm:RANDOM_MODULE}; Types: full custom;
 Name: {#COMPONENT_OPTIMIZATION}; Description:{cm:OPTIMIZATION_MODULE}; Types: full custom;
 Name: {#COMPONENT_GEOMETRY}; Description:{cm:GEOMETRY_MODULE}; Types: full custom;
+Name: {#COMPONENT_GRAPH_ALGORITHMS}; Description:{cm:GRAPH_ALGORITHMS_MODULE}; Types: full custom;
 ;==============================================================================
 ; Parallel and distributed computing
 ;==============================================================================
