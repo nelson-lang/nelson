@@ -36,7 +36,7 @@ dynamicCases = {
 };
 for k = 1:numel(dynamicCases)
   write_lines(entry, {'function nc_callback_entry(h, callback, property)', dynamicCases{k}, 'end'});
-  plan = jsondecode(__nelsonc_plan__('link', entry));
+  plan = jsondecode(nelson.compiler.internal.plan('link', entry));
   asserts.istrue(plan.complete);
   asserts.istrue(plan.dynamicFallback);
   asserts.istrue(any(endsWith(string({plan.files.source}), '/nc_text_callback.m')));
@@ -52,7 +52,7 @@ staticCases = {
 };
 for k = 1:numel(staticCases)
   write_lines(entry, {'function nc_callback_entry(h)', staticCases{k}, 'end'});
-  plan = jsondecode(__nelsonc_plan__('link', entry));
+  plan = jsondecode(nelson.compiler.internal.plan('link', entry));
   asserts.istrue(plan.complete);
   asserts.isfalse(plan.dynamicFallback);
   asserts.istrue(any(endsWith(string({plan.files.source}), '/nc_text_callback.m')));
@@ -73,15 +73,39 @@ clearCases = {
 };
 for k = 1:numel(clearCases)
   write_lines(entry, {'function nc_callback_entry(h)', clearCases{k}, 'end'});
-  plan = jsondecode(__nelsonc_plan__('link', entry));
+  plan = jsondecode(nelson.compiler.internal.plan('link', entry));
   asserts.istrue(plan.complete);
   asserts.isfalse(plan.dynamicFallback);
   asserts.isequal(numel(plan.files), 1);
 end
+% A local cell of non-callback names, and a local function parameter that every
+% call of the file sets to such a name, cannot name a callback property.
+setNamed = {'end', 'function set_named(h, name, value)', 'set(h, name, value);', 'end'};
+write_lines(entry, [{'function nc_callback_entry(h, value)', ...
+  'names = {''XLimMode'', ''YLimMode''; ''ZLimMode'', ''CLimMode''};', ...
+  'for k = 1:numel(names)', 'name = names{k};', 'set(h, name, ''auto'');', 'end', ...
+  'set(h, names{1}, value);', ...
+  'set_named(h, ''Title'', value);', 'set_named(h, ''XLabel'', value);'}, setNamed]);
+plan = jsondecode(nelson.compiler.internal.plan('link', entry));
+asserts.istrue(plan.complete);
+asserts.isfalse(plan.dynamicFallback);
+localCases = {
+  {'set_named(h, ''Title'', value);', 'set_named(h, ''ButtonDownFcn'', value);'}
+  {'set_named(h, ''Title'', value);', 'f = @set_named;'}
+  {'set_named(h, property, value);'}
+  {'names = {''XLimMode'', ''ButtonDownFcn''};', 'set(h, names{1}, value);'}
+  {'names = {''XLimMode''};', 'names{2} = ''ButtonDownFcn'';', 'set(h, names{2}, value);'}
+};
+for k = 1:numel(localCases)
+  write_lines(entry, [{'function nc_callback_entry(h, value, property)'}, localCases{k}, setNamed]);
+  plan = jsondecode(nelson.compiler.internal.plan('link', entry));
+  asserts.istrue(plan.complete);
+  asserts.istrue(plan.dynamicFallback);
+end
 write_lines(entry, {'function value = nc_callback_entry()', ...
   'value = uicontrol(''Callback'', ''plain data'');', 'end', ...
   'function value = uicontrol(varargin)', 'value = 1;', 'end'});
-plan = jsondecode(__nelsonc_plan__('link', entry));
+plan = jsondecode(nelson.compiler.internal.plan('link', entry));
 asserts.istrue(plan.complete);
 asserts.isfalse(plan.dynamicFallback);
 asserts.isfalse(plan.requiresGraphics);

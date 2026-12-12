@@ -3,6 +3,7 @@
   <ItemGroup><Filter Include="Source Files" /><Filter Include="Header Files" /></ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\cpp\ApplicationDependencies.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\cpp\ApplicationRelays.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="..\cpp\ApplicationExecutable.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="..\cpp\ApplicationPublication.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="..\cpp\ApplicationArchiveBuilder.cpp"><Filter>Source Files</Filter></ClCompile>
@@ -24,6 +25,7 @@
     <ClInclude Include="..\cpp\ApplicationDistribution.hpp"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="..\include\ApplicationDistributionPlan.hpp"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="..\cpp\ApplicationDependencies.hpp"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\cpp\ApplicationRelays.hpp"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="..\cpp\ApplicationInputs.hpp"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="..\include\ApplicationLinkPlan.hpp"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="..\include\nlsCompiler_exports.h"><Filter>Header Files</Filter></ClInclude>

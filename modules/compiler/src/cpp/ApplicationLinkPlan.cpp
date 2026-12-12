@@ -183,6 +183,14 @@ namespace {
         void
         analyze()
         {
+            do {
+                drain();
+            } while (checkRelays());
+        }
+
+        void
+        drain()
+        {
             while (!pending.empty()) {
                 auto path = pending.front();
                 pending.pop_front();
@@ -210,6 +218,16 @@ namespace {
                 }
                 for (const auto& method : dependencies.methods) {
                     methods[method].insert(path.generic_u8string());
+                }
+                if (*std::min_element(dependencies.relay.begin(), dependencies.relay.end())
+                    != Application::NO_POSITION) {
+                    relays[path.generic_u8string()] = dependencies.relay;
+                }
+                if (!dependencies.statementCalls.empty()) {
+                    statementCalls[path.generic_u8string()] = dependencies.statementCalls;
+                }
+                if (!dependencies.runtimeCalls.empty()) {
+                    runtimeCalls[path.generic_u8string()] = dependencies.runtimeCalls;
                 }
                 for (const auto& reference : dependencies.references) {
                     resolveChecked(path, reference);
@@ -386,6 +404,137 @@ namespace {
             }
         }
 
+        // Property names a relay function passes to set come from its own
+        // arguments. Each of its callers must pass safe values at those
+        // positions; otherwise any callback may be set, as without the relay.
+        // Returns whether more files were retained.
+        bool
+        checkRelays()
+        {
+            if (document["dynamicFallback"].get<bool>()) {
+                return false;
+            }
+            // A script runs in the workspace of its caller: the variables the
+            // set calls were judged from may then hold anything.
+            for (const auto& [caller, names] : statementCalls) {
+                for (const auto& name : names) {
+                    if (callsScript(fs::u8path(caller), name)) {
+                        const auto before = pending.size();
+                        fallback(fs::u8path(caller), { name, "script-statement", 0 });
+                        return pending.size() != before;
+                    }
+                }
+            }
+            // The type tests and numeric functions they were judged with must
+            // not be the application's own.
+            for (const auto& [caller, names] : runtimeCalls) {
+                for (const auto& name : names) {
+                    if (shadowsRuntime(fs::u8path(caller), name)) {
+                        const auto before = pending.size();
+                        fallback(fs::u8path(caller), { name, "shadowed-runtime-function", 0 });
+                        return pending.size() != before;
+                    }
+                }
+            }
+            for (const auto& [target, relay] : relays) {
+                const auto& file = files.at(target);
+                const auto reason = file["reason"].get<std::string>();
+                std::string unsafeCaller;
+                Application::Reference unsafeReference;
+                if (reason == "entry" || reason == "explicit") {
+                    // the application, or code built apart, calls it unseen
+                    unsafeCaller = target;
+                    unsafeReference = { fs::u8path(target).stem().u8string(), "relay", 0 };
+                }
+                const auto found = callers.find(target);
+                if (unsafeCaller.empty() && found != callers.end()) {
+                    for (const auto& [caller, reference] : found->second) {
+                        if (!safeRelayCall(caller, reference, relay)) {
+                            unsafeCaller = caller.generic_u8string();
+                            unsafeReference = reference;
+                            break;
+                        }
+                    }
+                }
+                if (!unsafeCaller.empty()) {
+                    const auto before = pending.size();
+                    fallback(fs::u8path(unsafeCaller), unsafeReference);
+                    auto& edge = document["edges"].back();
+                    edge["relay"] = target;
+                    return pending.size() != before;
+                }
+            }
+            for (const auto& [target, relay] : relays) {
+                Json positions = Json::array();
+                for (const auto position : relay) {
+                    positions.push_back(
+                        position == Application::NO_POSITION ? Json(nullptr) : Json(position));
+                }
+                document["edges"].push_back({ { "from", target }, { "to", target },
+                    { "name", fs::u8path(target).stem().u8string() }, { "kind", "relay" },
+                    { "positions", positions } });
+            }
+            return false;
+        }
+
+        // A builtin, or a function file of a module.
+        bool
+        runtimeFunction(const fs::path& caller, const std::string& name)
+        {
+            const auto source = resolveCallable(caller, name);
+            if (source.empty()) {
+                return builtins.count(name) != 0;
+            }
+            const auto path = fs::canonical(source);
+            return !within(path, applicationRoot) && !owningModule(path, modulesRoot).empty();
+        }
+
+        // A file found before the function of the runtime; a name found
+        // nowhere stops the call with an error.
+        bool
+        shadowsRuntime(const fs::path& caller, const std::string& name)
+        {
+            return !resolveCallable(caller, name).empty() && !runtimeFunction(caller, name);
+        }
+
+        bool
+        callsScript(const fs::path& caller, const std::string& name)
+        {
+            const auto resolved = resolveCallable(caller, name);
+            if (resolved.empty()
+                || (resolved.extension() != ".m" && resolved.extension() != ".nbc")) {
+                return false;
+            }
+            const auto path = fs::canonical(resolved);
+            // an excluded file is not part of the application
+            if (files.count(path.generic_u8string()) == 0) {
+                return false;
+            }
+            return sourceAnalysis(path).dependencies.script;
+        }
+
+        bool
+        safeRelayCall(const fs::path& caller, const Application::Reference& reference,
+            const Application::RelayPositions& relay)
+        {
+            if (reference.kind == "identifier") {
+                // a call without arguments
+                return true;
+            }
+            if (reference.kind != "call" || !reference.site) {
+                return false;
+            }
+            const auto& site = *reference.site;
+            auto first = site.first;
+            // gca, axes, ... of the runtime, not of the application
+            if (first == Application::GRAPHICS_FIRST_ARGUMENT
+                && !runtimeFunction(caller, site.firstSource)) {
+                first = Application::ANY_FIRST_ARGUMENT;
+            }
+            const auto from = relay[first];
+            return from == Application::NO_POSITION || site.unsafe < from;
+        }
+
         void
         finishMethodReferences()
         {
@@ -395,15 +544,56 @@ namespace {
                 if (!edge.value("unresolved", false)) {
                     continue;
                 }
-                const auto found = methods.find(edge["name"].get<std::string>());
+                const auto name = edge["name"].get<std::string>();
+                const auto found = methods.find(name);
                 if (edge["kind"] == "call" && found != methods.end()) {
                     edge.erase("unresolved");
                     edge["kind"] = "method-dispatch";
                     edge["candidates"] = found->second;
+                    continue;
+                }
+                // Only an instance dispatches to a method of an @ folder. None
+                // of these classes is retained, so no instance can exist.
+                const auto classes
+                    = edge["kind"] == "call" ? unreachableClasses(name) : std::set<std::string>();
+                if (!classes.empty()) {
+                    edge.erase("unresolved");
+                    edge["kind"] = "unreachable-method";
+                    edge["classes"] = classes;
                 } else {
                     document["diagnostics"].push_back(edge);
                 }
             }
+        }
+
+        std::set<std::string>
+        unreachableClasses(const std::string& method)
+        {
+            if (!overloadsIndexed) {
+                overloadsIndexed = true;
+                // the path index names a method file of an @ folder @class/method
+                for (const auto& entry :
+                    PathFunctionIndexerManager::getInstance()->getMacrosList(false)) {
+                    const auto name = wstring_to_utf8(entry);
+                    const auto slash = name.find('/');
+                    if (name.size() > 1 && name[0] == '@' && slash != std::string::npos) {
+                        overloads[name.substr(slash + 1)].insert(name.substr(1, slash - 1));
+                    }
+                }
+            }
+            const auto found = overloads.find(method);
+            if (found == overloads.end()) {
+                return {};
+            }
+            // A builtin type (@double, @cell, ...) has instances without any
+            // constructor file: its methods stay unresolved dependencies.
+            for (const auto& name : found->second) {
+                std::wstring constructor;
+                if (!PathFunctionIndexerManager::getInstance()->find(name, constructor)) {
+                    return {};
+                }
+            }
+            return found->second;
         }
 
         void
@@ -491,7 +681,12 @@ namespace {
                     return path;
                 }
             }
-            return functionPath(caller.parent_path() / "private", name);
+            path = functionPath(caller.parent_path() / "private", name);
+            if (path.empty() && caller.parent_path().filename() == "private") {
+                // a private function also sees the other functions of its own folder
+                path = functionPath(caller.parent_path(), name);
+            }
+            return path;
         }
 
         fs::path
@@ -629,6 +824,9 @@ namespace {
                         && !nativeFile(resolved);
                 }
             }
+            if (!resolved.empty() && !resource) {
+                callers[fs::canonical(resolved).generic_u8string()].emplace_back(caller, reference);
+            }
             Json edge { { "from", caller.generic_u8string() }, { "name", name },
                 { "kind", reference.kind }, { "line", reference.line } };
             const auto builtin = builtins.find(name);
@@ -706,8 +904,15 @@ namespace {
         std::map<std::string, Json> files;
         std::map<std::string, bool> modules;
         std::map<std::string, std::set<std::string>> methods;
+        std::map<std::string, std::set<std::string>> overloads;
+        bool overloadsIndexed = false;
         std::deque<fs::path> pending;
         bool fallbackExpanded = false;
+        // relay functions, and every call that reaches a function file
+        std::map<std::string, Application::RelayPositions> relays;
+        std::map<std::string, std::set<std::string>> statementCalls;
+        std::map<std::string, std::set<std::string>> runtimeCalls;
+        std::map<std::string, std::vector<std::pair<fs::path, Application::Reference>>> callers;
     };
     //=============================================================================
 } // namespace
