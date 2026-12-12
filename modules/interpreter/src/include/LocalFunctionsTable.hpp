@@ -11,6 +11,7 @@
 //=============================================================================
 #include <utility>
 #include <string>
+#include <unordered_map>
 #include <vector>
 #include "FunctionDef.hpp"
 #include "GenericTable.hpp"
@@ -34,6 +35,27 @@ public:
     remove(const std::string& key);
     std::vector<std::pair<std::string, FunctionDefPtr>>
     getAll();
+};
+//=============================================================================
+// The local functions of one file by name, in file order. Built once per file
+// and shared by the scopes of every call of its functions, which then no longer
+// register each local function on entry.
+class NLSINTERPRETER_IMPEXP FileLocalFunctions
+{
+private:
+    std::vector<std::pair<std::string, FunctionDefPtr>> ordered;
+    std::unordered_map<std::string, size_t> positions;
+
+public:
+    // A later function of the same name replaces the earlier one.
+    void
+    add(const std::string& key, FunctionDefPtr val);
+    bool
+    find(const std::string& key, FunctionDefPtr& dest) const;
+    const std::vector<std::pair<std::string, FunctionDefPtr>>&
+    getAll() const;
+    bool
+    empty() const;
 };
 //=============================================================================
 } // namespace Nelson

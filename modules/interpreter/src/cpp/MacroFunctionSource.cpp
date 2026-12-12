@@ -152,6 +152,10 @@ void
 MacroFunctionDef::resetCodeStorage()
 {
     invalidateBytecode();
+    // the local function chain is about to be parsed again
+    fileLocalFunctionsPublished.store(false, std::memory_order_release);
+    fileLocalFunctions = nullptr;
+    ownedFileLocalFunctions.reset();
     if (code != nullptr) {
         for (auto ptr : this->ptrAstCodeAsVector) {
             delete ptr;

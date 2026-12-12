@@ -153,6 +153,11 @@ public:
     const std::string&
     getCompleteName();
     //=============================================================================
+    // The functions after the head of this file, by name, built once on the
+    // head. nullptr when the file has none.
+    const FileLocalFunctions*
+    getFileLocalFunctions();
+    //=============================================================================
 private:
     struct LocalFunctionBinding
     {
@@ -181,6 +186,8 @@ private:
     ArrayOfVector
     evaluateMScript(Evaluator* eval, const ArrayOfVector& inputs, int nargout);
 
+    // Scripts only: they run in their caller's scope, so the local functions
+    // they register must give way to the ones they shadowed when they return.
     std::vector<LocalFunctionBinding>
     insertLocalFunctions(Context* context);
 
@@ -224,6 +231,11 @@ private:
     // pool workers share a definition: its lazy bytecode and name are built once, then only read
     std::atomic<bool> bytecodePublished { false };
     std::atomic<bool> completeNamePublished { false };
+    // built on the head only; every definition of the file keeps a pointer to
+    // it, the walk to the head being as long as the file (see getFileLocalFunctions)
+    std::unique_ptr<FileLocalFunctions> ownedFileLocalFunctions;
+    const FileLocalFunctions* fileLocalFunctions = nullptr;
+    std::atomic<bool> fileLocalFunctionsPublished { false };
 };
 //=============================================================================
 // Transient-owner keep-alive registry.

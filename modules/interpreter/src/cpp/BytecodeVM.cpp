@@ -2672,7 +2672,8 @@ namespace bcvm_detail {
                 // walk's scope. Treating them as needing the caller context synced every caller
                 // local on each construction, which made creating N objects in a container O(n^2).
                 // Same rule as BuiltInFunctionDefManager.
-                if (calleeName.rfind("__classdef_", 0) == 0 || calleeName == "__containers_map__") {
+                if (calleeName.rfind("__classdef_", 0) == 0
+                    || calleeName == "nelson.lang.internal.containersMap") {
                     continue;
                 }
                 // The name does not resolve from here (the usual case for a private callee, whose
@@ -4687,6 +4688,12 @@ namespace bcvm_detail {
         auto ensureContextScopeForCall = [&](bool syncRequired, bool refreshRequired) {
             if ((syncRequired || refreshRequired) && !frame.hasContextScope) {
                 context->pushScope(chunk.functionName, chunk.sourcePath);
+                if (chunk.selfFunction != nullptr
+                    && chunk.selfFunction->type() == NLS_MACRO_FUNCTION) {
+                    context->getCurrentScope()->setFileLocalFunctions(
+                        static_cast<MacroFunctionDef*>(chunk.selfFunction)
+                            ->getFileLocalFunctions());
+                }
                 frame.hasContextScope = true;
                 frame.lazyScopePushed = true;
             }
@@ -7886,10 +7893,13 @@ namespace bcvm_detail {
                         // function that returns an object. Classdef statics were already resolved
                         // above with their access rules. The lookup uses the path indexer only:
                         // classdef statics live in FunctionsInMemory, so an access-denied static
-                        // must stay unreachable. It also covers a package that was not on the path
-                        // when this call site was compiled.
+                        // must stay unreachable. It also covers a package or a dotted builtin that
+                        // was not loaded when this call site was compiled.
                         std::string resolvedImportedClass;
-                        if (PathFunctionIndexerManager::getInstance()->functionFileExists(spec)) {
+                        FunctionDefPtr dottedBuiltin = nullptr;
+                        if (BuiltInFunctionDefManager::getInstance()->find(spec, dottedBuiltin)
+                            || PathFunctionIndexerManager::getInstance()->functionFileExists(
+                                spec)) {
                             functionName = spec;
                         } else if (context->resolveImportedClassName(spec, resolvedImportedClass)) {
                             // The whole spec may name a package-qualified class reachable through

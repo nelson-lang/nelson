@@ -69,19 +69,46 @@ Scope::removeMacroFunctionLocally(const std::string& funcName)
     currentLocalFunctions.remove(funcName);
 }
 //=============================================================================
+void
+Scope::setFileLocalFunctions(const FileLocalFunctions* index)
+{
+    fileLocalFunctions = (index != nullptr && !index->empty()) ? index : nullptr;
+}
+//=============================================================================
 bool
 Scope::lookupFunction(const std::string& funcName, FunctionDefPtr& val)
 {
     if (funcName[0] == OVERLOAD_SYMBOL_CHAR) {
         return false;
     }
-    return currentLocalFunctions.find(funcName, val);
+    if (currentLocalFunctions.find(funcName, val)) {
+        return true;
+    }
+    return fileLocalFunctions != nullptr && fileLocalFunctions->find(funcName, val);
 }
 //=============================================================================
 std::vector<std::pair<std::string, FunctionDefPtr>>
 Scope::getLocalFunctionsList()
 {
-    return currentLocalFunctions.getAll();
+    std::vector<std::pair<std::string, FunctionDefPtr>> registered = currentLocalFunctions.getAll();
+    if (fileLocalFunctions == nullptr) {
+        return registered;
+    }
+    // file order first, as when every local function was registered on entry;
+    // a registered one (a script run from here) replaces its file namesake
+    std::vector<std::pair<std::string, FunctionDefPtr>> functions = fileLocalFunctions->getAll();
+    for (const auto& entry : registered) {
+        auto it = std::find_if(functions.begin(), functions.end(),
+            [&entry](const std::pair<std::string, FunctionDefPtr>& item) {
+                return item.first == entry.first;
+            });
+        if (it != functions.end()) {
+            it->second = entry.second;
+        } else {
+            functions.push_back(entry);
+        }
+    }
+    return functions;
 }
 //=============================================================================
 ArrayOf*
