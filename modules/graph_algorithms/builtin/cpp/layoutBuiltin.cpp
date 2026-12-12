@@ -21,7 +21,8 @@ using namespace Nelson;
 using namespace Nelson::GraphAlgorithms;
 //=============================================================================
 // Node layouts of the internal graph core.
-//   [x, y, z, edgeCoords, method] = nelson.graph_algorithms.internal.layout(method, n, s, t, directed, name, value, ...)
+//   [x, y, z, edgeCoords, method] = nelson.graph_algorithms.internal.layout(method, n, s, t,
+//   directed, name, value, ...)
 // method: 'auto', 'circle', 'force', 'force3', 'layered', 'subspace', 'subspace3'.
 // Options (already validated by the .m callers, node indices 1-based):
 //   'Center', 'Iterations', 'WeightEffect', 'Weights', 'UseGravity',
@@ -33,7 +34,7 @@ static std::vector<double>
 doubleVector(const ArrayOf& value)
 {
     if (value.isEmpty()) {
-        return { };
+        return {};
     }
     return value.asDoubleVector();
 }

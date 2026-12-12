@@ -489,7 +489,7 @@ parseList(const json& value, const VarMap& vars)
         }
         return result;
     }
-    return { };
+    return {};
 }
 //=============================================================================
 // Codegen feedthrough (latch eligibility)
@@ -841,7 +841,7 @@ tfRK4(const std::vector<double>& A_last, const std::vector<double>& state, doubl
 {
     const int n = (int)state.size();
     if (n == 0) {
-        return { };
+        return {};
     }
 
     auto derivative = [&](const std::vector<double>& x) -> std::vector<double> {
@@ -1566,7 +1566,7 @@ buildBusStructPlan(const json& diagram)
             if (m.sig.busTypeId >= 0) {
                 sm.isBus = true;
                 const BusType* nt = reg.get(m.sig.busTypeId);
-                sm.busName = sanitizeId(nt ? nt->name : std::string { });
+                sm.busName = sanitizeId(nt ? nt->name : std::string {});
                 sm.width = reg.packedWidth(m.sig.busTypeId);
             } else {
                 sm.typeName = leafTypeName(m.sig);

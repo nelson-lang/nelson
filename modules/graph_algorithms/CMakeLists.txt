@@ -18,7 +18,9 @@ nelson_module_sources_from_glob(
 )
 
 add_library(${module_library_name} ${GRAPH_ALGORITHMS_SRC})
-target_compile_definitions(${module_library_name} PRIVATE NLSGRAPH_ALGORITHMS_EXPORTS)
+target_compile_definitions(${module_library_name}
+  PRIVATE NLSGRAPH_ALGORITHMS_EXPORTS
+)
 
 target_include_directories(${module_library_name}
   PUBLIC

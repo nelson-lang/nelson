@@ -28,7 +28,9 @@ add_executable(nflow_model_document_tests
 
 # The graph core (graph_algorithms module) is compiled in: NFlow orders blocks
 # with it.
-file(GLOB NFLOW_GRAPH_CORE_SOURCES "${REPO_MODULES_DIR}/graph_algorithms/src/cpp/Graph*.cpp")
+file(GLOB NFLOW_GRAPH_CORE_SOURCES
+  "${REPO_MODULES_DIR}/graph_algorithms/src/cpp/Graph*.cpp"
+)
 target_sources(nflow_model_document_tests PRIVATE ${NFLOW_GRAPH_CORE_SOURCES})
 
 target_include_directories(nflow_model_document_tests

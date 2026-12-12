@@ -40,7 +40,7 @@ namespace {
         r.order.clear();
         if (withPaths) {
             r.sigma.assign(n, 0.0);
-            r.preds.assign(n, { });
+            r.preds.assign(n, {});
             r.sigma[source] = 1;
         }
         r.distance[source] = 0;

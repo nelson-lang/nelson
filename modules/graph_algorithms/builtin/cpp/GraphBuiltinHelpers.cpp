@@ -68,7 +68,7 @@ std::vector<double>
 toWeights(const ArrayOf& value, GraphAlgorithms::index_t nbEdges)
 {
     if (value.isEmpty()) {
-        return { };
+        return {};
     }
     if (!(value.isNumeric() && value.isReal() && !value.isSparse())
         || value.elementCount() != nbEdges) {

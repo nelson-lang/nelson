@@ -19,9 +19,10 @@
 using namespace Nelson;
 using namespace Nelson::GraphAlgorithms;
 //=============================================================================
-// [event, node, from, to, edge] = nelson.graph_algorithms.internal.search(n, s, t, directed, start, depthFirst, mask,
-// restart) One row per recorded event; event codes 0..5 (startnode, discovernode, finishnode,
-// edgetonew, edgetodiscovered, edgetofinished); 1-based indices, NaN where not applicable.
+// [event, node, from, to, edge] = nelson.graph_algorithms.internal.search(n, s, t, directed, start,
+// depthFirst, mask, restart) One row per recorded event; event codes 0..5 (startnode, discovernode,
+// finishnode, edgetonew, edgetodiscovered, edgetofinished); 1-based indices, NaN where not
+// applicable.
 //=============================================================================
 ArrayOfVector
 Nelson::GraphAlgorithmsGateway::searchBuiltin(int nLhs, const ArrayOfVector& argIn)
