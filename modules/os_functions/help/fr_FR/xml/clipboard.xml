@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>clipboard</keyword>
+  <short_description>Copie et colle du texte avec le presse-papiers du systeme.</short_description>
+  <syntax>
+    <syntax_item>clipboard(&apos;copy&apos;, data)</syntax_item>
+    <syntax_item>str = clipboard(&apos;paste&apos;)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>data</param_name>
+      <param_description>tableau numerique ou logique, vecteur de caracteres ou chaine scalaire.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>str</param_name>
+      <param_description>vecteur de caracteres : le texte du presse-papiers, vide quand il ne contient pas de texte.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>clipboard('copy', data)</b> place <b>data</b> dans le presse-papiers du systeme sous forme de texte. Les tableaux numeriques et logiques sont ecrits comme les ecrit <b>mat2str</b>, une chaine scalaire par ses caracteres. Un texte vide laisse le presse-papiers inchange.</p>
+    <p><b>str = clipboard('paste')</b> renvoie le texte du presse-papiers sous forme de vecteur de caracteres.</p>
+    <p>Sous Windows et macOS, le presse-papiers du systeme est utilise directement. Sous Linux, <b>wl-copy</b> et <b>wl-paste</b> (Wayland), <b>xclip</b> ou <b>xsel</b> doivent etre installes ; sans aucun d&apos;eux, <b>clipboard</b> leve une erreur.</p>
+    <p>Pour copier une figure, utiliser <b>copygraphics</b>.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="false"
+      ><![CDATA[clipboard('copy', [1 2; 3 4]);
+str = clipboard('paste')
+clipboard('copy', "hello");
+str = clipboard('paste')
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${string}mat2str">mat2str</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics_io}copygraphics">copygraphics</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

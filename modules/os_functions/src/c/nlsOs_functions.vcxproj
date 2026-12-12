@@ -184,6 +184,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="..\cpp\AddPathToEnvironmentVariable.cpp" />
+    <ClCompile Include="..\cpp\ClipboardText.cpp" />
     <ClCompile Include="..\cpp\CreateGUID.cpp" />
     <ClCompile Include="..\cpp\GetHostname.cpp" />
     <ClCompile Include="..\cpp\GetUsername.cpp" />
@@ -209,6 +210,7 @@
     <ClInclude Include="..\..\src\include\SystemCommand.hpp" />
     <ClInclude Include="..\cpp\SystemCommandTask.hpp" />
     <ClInclude Include="..\include\AddPathToEnvironmentVariable.hpp" />
+    <ClInclude Include="..\include\ClipboardText.hpp" />
     <ClInclude Include="..\include\CreateGUID.hpp" />
     <ClInclude Include="..\include\GetHostname.hpp" />
     <ClInclude Include="..\include\GetUsername.hpp" />
