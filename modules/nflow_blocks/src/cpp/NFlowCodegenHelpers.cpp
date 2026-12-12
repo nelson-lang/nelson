@@ -18,6 +18,7 @@
 #include "SimEngineTypes.hpp"
 #include "SimEngineBusTypes.hpp"
 #include "BlockRegistry.hpp"
+#include "GraphAlgorithmsCore.hpp"
 #include <algorithm>
 #include <cctype>
 #include <charconv>
@@ -488,7 +489,7 @@ parseList(const json& value, const VarMap& vars)
         }
         return result;
     }
-    return {};
+    return { };
 }
 //=============================================================================
 // Codegen feedthrough (latch eligibility)
@@ -548,55 +549,69 @@ buildExecutionOrder(const std::vector<json>& blocks, const std::vector<json>& co
     const std::vector<json>& extraEdges, const std::set<std::string>& latchedIds,
     std::vector<std::string>* unresolvedCycleIds)
 {
+    using Nelson::GraphAlgorithms::index_t;
+    // One graph node per distinct id (first occurrence); `ids` keeps every
+    // occurrence, so a repeated id is queued and listed once per occurrence.
     std::vector<std::string> ids;
     ids.reserve(blocks.size());
+    std::unordered_map<std::string, index_t> nodeOf;
+    std::vector<std::string> names;
     for (const auto& b : blocks) {
         ids.push_back(jstr(b, nflow::kId));
-    }
-
-    std::unordered_map<std::string, int> indeg;
-    std::unordered_map<std::string, std::vector<std::string>> adj;
-    for (const auto& id : ids) {
-        indeg[id] = 0;
-        adj[id] = {};
-    }
-
-    auto addEdge = [&](const json& conn) {
-        std::string from = jstr(conn, nflow::kFrom);
-        std::string to = jstr(conn, nflow::kTo);
-        if (adj.find(from) == adj.end() || adj.find(to) == adj.end()) {
-            return;
+        if (nodeOf.emplace(ids.back(), names.size()).second) {
+            names.push_back(ids.back());
         }
-        adj[from].push_back(to);
-        indeg[to]++;
+    }
+    const size_t n = names.size();
+
+    // Edges in wiring order (connections, then extra edges), repeats kept.
+    // `dropLatched` drops the edges leaving a latched block.
+    auto successors = [&](bool dropLatched, const std::vector<bool>& keep) {
+        std::vector<std::vector<index_t>> lists(n);
+        auto addEdge = [&](const json& conn) {
+            auto from = nodeOf.find(jstr(conn, nflow::kFrom));
+            auto to = nodeOf.find(jstr(conn, nflow::kTo));
+            if (from == nodeOf.end() || to == nodeOf.end() || !keep[from->second]
+                || !keep[to->second] || (dropLatched && latchedIds.count(from->first) > 0)) {
+                return;
+            }
+            lists[from->second].push_back(to->second);
+        };
+        for (const auto& c : connections) {
+            addEdge(c);
+        }
+        for (const auto& c : extraEdges) {
+            addEdge(c);
+        }
+        return lists;
     };
-    for (const auto& c : connections) {
-        addEdge(c);
-    }
-    for (const auto& c : extraEdges) {
-        addEdge(c);
-    }
-
-    std::queue<std::string> q;
-    for (const auto& id : ids) {
-        if (indeg[id] == 0) {
-            q.push(id);
-        }
-    }
+    // Queue start: every occurrence, in diagram order, of a kept block with no
+    // kept predecessor.
+    auto seedsOf
+        = [&](const std::vector<std::vector<index_t>>& lists, const std::vector<bool>& keep) {
+              std::vector<index_t> indegree(n, 0);
+              for (const auto& list : lists) {
+                  for (index_t w : list) {
+                      ++indegree[w];
+                  }
+              }
+              std::vector<index_t> seeds;
+              for (const auto& id : ids) {
+                  const index_t v = nodeOf[id];
+                  if (keep[v] && indegree[v] == 0) {
+                      seeds.push_back(v);
+                  }
+              }
+              return seeds;
+          };
 
     std::vector<std::string> order;
-    std::set<std::string> visited;
-    while (!q.empty()) {
-        std::string id = q.front();
-        q.pop();
-        order.push_back(id);
-        visited.insert(id);
-        for (const auto& to : adj[id]) {
-            indeg[to]--;
-            if (indeg[to] == 0) {
-                q.push(to);
-            }
-        }
+    std::vector<bool> visited(n, false);
+    std::vector<bool> all(n, true);
+    auto lists = successors(false, all);
+    for (index_t v : Nelson::GraphAlgorithms::kahnOrder(lists, seedsOf(lists, all))) {
+        order.push_back(names[v]);
+        visited[v] = true;
     }
 
     // Remaining nodes form one or more cycles. Re-sort the remainder with the
@@ -605,48 +620,15 @@ buildExecutionOrder(const std::vector<json>& blocks, const std::vector<json>& co
     // block itself then lands after its input chain, so its fused
     // output-then-update emission reads fresh inputs. Consumers ordered before
     // a latched block read its pre-loaded output (see the generators).
-    if (visited.size() < ids.size() && !latchedIds.empty()) {
-        std::unordered_map<std::string, int> indeg2;
-        std::unordered_map<std::string, std::vector<std::string>> adj2;
-        for (const auto& id : ids) {
-            if (visited.find(id) == visited.end()) {
-                indeg2[id] = 0;
-                adj2[id] = {};
-            }
+    if (std::find(visited.begin(), visited.end(), false) != visited.end() && !latchedIds.empty()) {
+        std::vector<bool> remaining(n);
+        for (size_t v = 0; v < n; ++v) {
+            remaining[v] = !visited[v];
         }
-        auto addEdge2 = [&](const json& conn) {
-            std::string from = jstr(conn, nflow::kFrom);
-            std::string to = jstr(conn, nflow::kTo);
-            if (adj2.find(from) == adj2.end() || adj2.find(to) == adj2.end()
-                || latchedIds.count(from) > 0) {
-                return;
-            }
-            adj2[from].push_back(to);
-            indeg2[to]++;
-        };
-        for (const auto& c : connections) {
-            addEdge2(c);
-        }
-        for (const auto& c : extraEdges) {
-            addEdge2(c);
-        }
-        std::queue<std::string> q2;
-        for (const auto& id : ids) {
-            if (indeg2.find(id) != indeg2.end() && indeg2[id] == 0) {
-                q2.push(id);
-            }
-        }
-        while (!q2.empty()) {
-            std::string id = q2.front();
-            q2.pop();
-            order.push_back(id);
-            visited.insert(id);
-            for (const auto& to : adj2[id]) {
-                indeg2[to]--;
-                if (indeg2[to] == 0) {
-                    q2.push(to);
-                }
-            }
+        auto lists2 = successors(true, remaining);
+        for (index_t v : Nelson::GraphAlgorithms::kahnOrder(lists2, seedsOf(lists2, remaining))) {
+            order.push_back(names[v]);
+            visited[v] = true;
         }
     }
 
@@ -654,7 +636,7 @@ buildExecutionOrder(const std::vector<json>& blocks, const std::vector<json>& co
     // callers can reject rather than ship straight-line code for a loop the
     // simulator iterates to a fixed point (SimEngineAlgebraic).
     for (const auto& id : ids) {
-        if (visited.find(id) == visited.end()) {
+        if (!visited[nodeOf[id]]) {
             if (unresolvedCycleIds != nullptr) {
                 unresolvedCycleIds->push_back(id);
             }
@@ -859,7 +841,7 @@ tfRK4(const std::vector<double>& A_last, const std::vector<double>& state, doubl
 {
     const int n = (int)state.size();
     if (n == 0) {
-        return {};
+        return { };
     }
 
     auto derivative = [&](const std::vector<double>& x) -> std::vector<double> {
@@ -1584,7 +1566,7 @@ buildBusStructPlan(const json& diagram)
             if (m.sig.busTypeId >= 0) {
                 sm.isBus = true;
                 const BusType* nt = reg.get(m.sig.busTypeId);
-                sm.busName = sanitizeId(nt ? nt->name : std::string {});
+                sm.busName = sanitizeId(nt ? nt->name : std::string { });
                 sm.width = reg.packedWidth(m.sig.busTypeId);
             } else {
                 sm.typeName = leafTypeName(m.sig);

@@ -37,7 +37,7 @@ target_include_directories(${module_library_name}
   PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../commons/src/include
 )
 
-target_link_libraries(${module_library_name} PRIVATE nlsCommons)
+target_link_libraries(${module_library_name} PRIVATE nlsCommons nlsGraph_algorithms)
 # ==============================================================================
 # Public SDK headers shipped so external native block plugins can be built
 # against an installed Nelson (see the cumprod example and dlgetnflowincludes).
