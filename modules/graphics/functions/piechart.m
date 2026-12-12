@@ -11,7 +11,18 @@ function varargout = piechart(varargin)
   nargoutchk(0, 1);
   narginchk(1, 1000);
   args = parseChartArguments(varargin, 'piechart');
-  h = __piechart__(args{:});
+  [args, replaced, placement] = standaloneChartPlace(args, 'a piechart');
+  h = nelson.graphics.internal.piechart(args{:});
+  if ~isempty(replaced)
+    delete(replaced);
+  end
+  if ~isempty(placement)
+    set(h, placement{:});
+  end
+  fig = ancestor(h, 'figure');
+  if isscalar(fig) && isgraphics(fig)
+    fig.CurrentAxes = h;
+  end
   if nargout > 0
     varargout{1} = h;
   else
@@ -22,7 +33,7 @@ end
 function args = parseChartArguments(inputArguments, chartName)
   inputArguments = convertStringToCharArgs(inputArguments);
   args = {};
-  if isscalar(inputArguments{1}) && isgraphics(inputArguments{1}, 'figure')
+  if isscalar(inputArguments{1}) && isParentContainer(inputArguments{1})
     args = {'Parent', inputArguments{1}};
     inputArguments(1) = [];
   end
@@ -80,5 +91,11 @@ function names = chartPropertyNames()
     'LabelsMode', 'LabelStyleMode', 'NamesMode', 'Visible', 'HandleVisibility', ...
     'Units', 'OuterPosition', 'InnerPosition', 'Position', 'PositionConstraint', ...
     'Layout', 'SourceTable'};
+end
+%=============================================================================
+function tf = isParentContainer(value)
+  % a figure, a ui container or a tiled layout given before the data
+  tf = isgraphics(value, 'figure') || isgraphics(value, 'uipanel') || isgraphics(value, 'uitab') ...
+    || isgraphics(value, 'uibuttongroup') || isgraphics(value, 'tiledlayout');
 end
 %=============================================================================
