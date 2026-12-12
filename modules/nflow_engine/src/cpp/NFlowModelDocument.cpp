@@ -7,6 +7,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+#define FMT_HEADER_ONLY
+#include <fmt/format.h>
 #include "NFlowModelDocument.hpp"
 #include "NFlowBlockCatalog.hpp"
 #include "BlockTypeRenames.hpp"
@@ -17,7 +19,6 @@
 #include "NFlowSolverNames.hpp"
 #include "NFlowSolverConfig.hpp"
 #include <algorithm>
-#include <cstdio>
 #include <cmath>
 #include <functional>
 #include <unordered_map>
@@ -1058,9 +1059,7 @@ NFlowModelDocument::getModelParam(
             // OutputTimes: "[0 0.5 1]", as set_param accepts it.
             std::string text = "[";
             for (double v : Nelson::NFlow::solverConfigTimes(m_diagram, jsonKey)) {
-                char buf[40];
-                std::snprintf(buf, sizeof(buf), "%.17g", v);
-                text += (text.size() > 1 ? " " : "") + std::string(buf);
+                text += (text.size() > 1 ? " " : "") + fmt::format("{:.17g}", v);
             }
             outValue = text + "]";
             return true;

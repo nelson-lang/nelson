@@ -7,6 +7,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+#define FMT_HEADER_ONLY
+#include <fmt/format.h>
 #include "SimEngineStructural.hpp"
 #include "NFlowCodegenPipeline.hpp"
 #include "NFlowBusSignalNames.hpp"
@@ -25,7 +27,6 @@
 #include "ExprEngine.hpp"
 #include <cmath>
 #include <functional>
-#include <cstdio>
 #include <set>
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
@@ -619,16 +620,13 @@ runCodegenPipeline(const CodegenPipelineRequest& request, const CodegenPipelineH
                 const double ratio = ts / baseDt;
                 const double rounded = std::floor(ratio + 0.5);
                 if (std::isfinite(ts) && std::abs(ratio - rounded) > 1e-6 * rounded) {
-                    char tsBuf[32];
-                    char dtBuf[32];
-                    std::snprintf(tsBuf, sizeof(tsBuf), "%g", ts);
-                    std::snprintf(dtBuf, sizeof(dtBuf), "%g", baseDt);
                     CodegenDiagnostic d = makeError("multirateNonInteger");
                     d.blockId = bid;
                     d.blockType = bt;
-                    d.message = std::string("block '") + bid + "' SampleTime " + tsBuf
-                        + " is not an integer multiple of the base step " + dtBuf
-                        + " (multi-rate requires integer sub-rates).";
+                    d.message = fmt::format("block '{}' SampleTime {:g} is not an integer multiple "
+                                            "of the base step {:g} (multi-rate requires integer "
+                                            "sub-rates).",
+                        bid, ts, baseDt);
                     return fail(std::move(d));
                 }
                 Nelson::NFlow::BlockCodegenTemplate tpl;

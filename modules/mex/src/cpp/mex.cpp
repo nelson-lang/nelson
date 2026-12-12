@@ -7,8 +7,10 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+#include <cstdarg>
+#include <cstdio>
+#include <string>
 #include <vector>
-#include <cstring>
 #include "mex.h"
 #include "NelsonPrint.hpp"
 #include "characters_encoding.hpp"
@@ -18,37 +20,22 @@
 //=============================================================================
 static std::string currentMexFunctionName;
 //=============================================================================
+static std::string
+formatMexMessage(const char* format, va_list args);
+//=============================================================================
 int
 mexPrintf(const char* format, ...)
 {
     if (format == nullptr) {
         return 0;
     }
-    std::vector<char> buff;
-    size_t len = strlen(format);
-    size_t size = 1024;
-    if (len >= 1024) {
-        size = len * 2;
-    }
-    buff.resize(size);
     va_list ap;
     va_start(ap, format);
-    while (true) {
-#ifdef _MSC_VER
-        int ret = _vsnprintf_s(buff.data(), size, _TRUNCATE, format, ap);
-#else
-        int ret = vsnprintf(buff.data(), size, format, ap);
-#endif
-        if (ret != -1) {
-            break;
-        }
-        size *= 2;
-        buff.resize(size);
-    }
+    std::string text = formatMexMessage(format, ap);
     va_end(ap);
-    std::wstring wstr = Nelson::utf8_to_wstring(buff.data());
+    std::wstring wstr = Nelson::utf8_to_wstring(text);
     NelsonPrint(wstr.c_str());
-    return (int)buff.size();
+    return (int)text.size();
 }
 //=============================================================================
 void
@@ -60,30 +47,11 @@ mexErrMsgTxt(const char* error_msg)
 void
 mexErrMsgIdAndTxt(const char* identifier, const char* err_msg, ...)
 {
-    std::vector<char> buff;
-    size_t len = strlen(err_msg);
-    size_t size = 1024;
-    if (len >= 1024) {
-        size = len * 2;
-    }
-    buff.resize(size);
     va_list ap;
     va_start(ap, err_msg);
-    while (true) {
-#ifdef _MSC_VER
-        int ret = _vsnprintf_s(buff.data(), size, _TRUNCATE, err_msg, ap);
-#else
-        int ret = vsnprintf(buff.data(), size, err_msg, ap);
-#endif
-        if (ret != -1) {
-            break;
-        }
-        size *= 2;
-        buff.resize(size);
-    }
+    std::string text = formatMexMessage(err_msg, ap);
     va_end(ap);
-    std::string msg = buff.data();
-    Nelson::RaiseError(msg, identifier);
+    Nelson::RaiseError(text, identifier);
 }
 //=============================================================================
 void
@@ -95,28 +63,29 @@ mexWarnMsgTxt(const char* warn_msg)
 void
 mexWarnMsgIdAndTxt(const char* warningid, const char* warningmsg, ...)
 {
-    std::vector<char> buff;
-    size_t len = strlen(warningmsg);
-    size_t size = 1024;
-    if (len >= 1024) {
-        size = len * 2;
-    }
-    buff.resize(size);
     va_list ap;
     va_start(ap, warningmsg);
-    while (true) {
-#ifdef _MSC_VER
-        int ret = _vsnprintf_s(buff.data(), size, _TRUNCATE, warningmsg, ap);
-#else
-        int ret = vsnprintf(buff.data(), size, warningmsg, ap);
-#endif
-        if (ret != -1) {
-            break;
-        }
-        size *= 2;
-        buff.resize(size);
-    }
+    std::string text = formatMexMessage(warningmsg, ap);
     va_end(ap);
-    Nelson::RaiseWarning(warningid, buff.data());
+    Nelson::RaiseWarning(warningid, text);
+}
+//=============================================================================
+static std::string
+formatMexMessage(const char* format, va_list args)
+{
+    if (format == nullptr) {
+        return {};
+    }
+    // The size is measured on a copy: a va_list cannot be read twice.
+    va_list measure;
+    va_copy(measure, args);
+    const int length = vsnprintf(nullptr, 0, format, measure);
+    va_end(measure);
+    if (length <= 0) {
+        return {};
+    }
+    std::vector<char> buffer(static_cast<size_t>(length) + 1);
+    vsnprintf(buffer.data(), buffer.size(), format, args);
+    return std::string(buffer.data(), static_cast<size_t>(length));
 }
 //=============================================================================

@@ -13,8 +13,10 @@
 #endif
 #endif
 //=============================================================================
+#define FMT_HEADER_ONLY
+#include <fmt/format.h>
 #include <cstdint>
-#include <cstdio>
+#include <cstdlib>
 #include <string>
 #ifdef _MSC_VER
 #include <windows.h>
@@ -304,9 +306,7 @@ ipcChannelEndpointDirectory()
 static std::string
 endpointName(int pid)
 {
-    char buffer[64];
-    std::snprintf(buffer, sizeof(buffer), "\\\\.\\pipe\\nelson_ipc_%d", pid);
-    return std::string(buffer);
+    return fmt::format("\\\\.\\pipe\\nelson_ipc_{}", pid);
 }
 //=============================================================================
 static bool
@@ -350,9 +350,7 @@ endpointDirectory()
     if (runtimeDir != nullptr && runtimeDir[0] != '\0') {
         directory = std::string(runtimeDir) + "/nelson";
     } else {
-        char buffer[64];
-        std::snprintf(buffer, sizeof(buffer), "/tmp/nelson-%d", (int)geteuid());
-        directory = buffer;
+        directory = fmt::format("/tmp/nelson-{}", (int)geteuid());
     }
     mkdir(directory.c_str(), 0700);
     return directory;

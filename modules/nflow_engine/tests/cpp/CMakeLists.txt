@@ -33,6 +33,7 @@ target_include_directories(nflow_model_document_tests
     "${NFLOW_ENGINE_DIR}/src/cpp"
     "${NFLOW_BLOCKS_DIR}/src/include"
     "${REPO_MODULES_DIR}/commons/src/include"
+    "${REPO_MODULES_DIR}/commons/src/fmt/include"
 )
 
 target_compile_definitions(nflow_model_document_tests
@@ -95,6 +96,8 @@ target_include_directories(nflow_fmu_export_tests
   PRIVATE
     "${NFLOW_BLOCKS_DIR}/tests/cpp/third_party/doctest"
     "${NFLOW_ENGINE_DIR}/src/include"
+    "${REPO_MODULES_DIR}/commons/src/include"
+    "${REPO_MODULES_DIR}/commons/src/fmt/include"
 )
 
 target_compile_definitions(nflow_fmu_export_tests

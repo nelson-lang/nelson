@@ -7,9 +7,10 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+#define FMT_HEADER_ONLY
+#include <fmt/format.h>
 #include <algorithm>
 #include <cctype>
-#include <cstdio>
 #include <map>
 #include <mutex>
 #include <set>
@@ -124,14 +125,11 @@ struct GpuFusionEmission
     {
         GpuValue* value = input.value.get();
         bool pending = value->isPending();
-        char address[32];
-        std::snprintf(address, sizeof(address), "%p", (void*)value);
-        std::string key = address;
+        std::string key = fmt::format("{}", fmt::ptr(value));
         if (!pending) {
             key += ":" + dimsKey(input.dims);
             if (input.view != nullptr) {
-                std::snprintf(address, sizeof(address), "%p", (const void*)input.view.get());
-                key += ":v" + std::string(address);
+                key += ":v" + fmt::format("{}", fmt::ptr(input.view.get()));
             }
         }
         auto found = names.find(key);

@@ -7,6 +7,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+#define FMT_HEADER_ONLY
+#include <fmt/format.h>
 #include "NFlowBuiltinHelpers.hpp"
 #include "NFlowModelRegistry.hpp"
 #include "NFlowBlockCatalog.hpp"
@@ -18,7 +20,6 @@
 #include <algorithm>
 #include <cctype>
 #include <mutex>
-#include <cstdio>
 #include <iterator>
 #include <vector>
 //=============================================================================
@@ -131,9 +132,7 @@ paramValueToString(const ArrayOf& v)
         if (d == static_cast<long long>(d)) {
             return std::to_string(static_cast<long long>(d));
         }
-        char buffer[64];
-        std::snprintf(buffer, sizeof(buffer), "%.15g", d);
-        return std::string(buffer);
+        return fmt::format("{:.15g}", d);
     }
     Error("Nelson:nflow_engine:invalidParameterType", "Unsupported parameter value type.");
     return "";

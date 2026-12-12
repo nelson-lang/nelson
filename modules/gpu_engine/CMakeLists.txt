@@ -63,6 +63,7 @@ target_include_directories(${module_library_builtin_name}
   PRIVATE
     ${DAWN_INCLUDE_DIRS}
     ${CMAKE_CURRENT_SOURCE_DIR}/src/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/../commons/src/fmt/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../interpreter/src/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../types/src/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../stream_manager/src/include

@@ -7,8 +7,9 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+#define FMT_HEADER_ONLY
+#include <fmt/format.h>
 #include <cmath>
-#include <cstdio>
 #include <unordered_map>
 #include <vector>
 #include "GpuExprCompiler.hpp"
@@ -167,13 +168,9 @@ namespace {
         static std::string
         formatLiteral(double value)
         {
-            char buffer[64];
-            std::snprintf(buffer, sizeof(buffer), "%.9g", value);
-            std::string s(buffer);
+            std::string s = fmt::format("{:.9g}", value);
             // WGSL needs a float literal: ensure a decimal point or exponent.
-            if (s.find('.') == std::string::npos && s.find('e') == std::string::npos
-                && s.find('E') == std::string::npos && s.find("inf") == std::string::npos
-                && s.find("nan") == std::string::npos) {
+            if (std::isfinite(value) && s.find_first_of(".eE") == std::string::npos) {
                 s += ".0";
             }
             return "f32(" + s + ")";

@@ -7,6 +7,9 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+#define FMT_HEADER_ONLY
+#include <fmt/format.h>
+#include <fast_float/fast_float.h>
 #include "NFlowCodegenHelpers.hpp"
 #include "NFlowCodegenPolynomial.hpp"
 #include "NFlowBlockDescriptor.hpp"
@@ -385,18 +388,16 @@ numToStr(double v)
     if (std::isnan(v)) {
         return "0.0";
     }
-    // Shortest round-trip representation
-    char buf[64];
+    // Shortest round-trip representation, written and read back without the C locale
     for (int p = 1; p <= 17; ++p) {
-        std::snprintf(buf, sizeof(buf), "%.*g", p, v);
-        char* end = nullptr;
-        double rt = std::strtod(buf, &end);
-        if (rt == v) {
-            return buf;
+        std::string text = fmt::format("{:.{}g}", v, p);
+        double rt = 0.0;
+        auto answer = fast_float::from_chars(text.data(), text.data() + text.size(), rt);
+        if (answer.ec == std::errc() && rt == v) {
+            return text;
         }
     }
-    std::snprintf(buf, sizeof(buf), "%.17g", v);
-    return buf;
+    return fmt::format("{:.17g}", v);
 }
 //=============================================================================
 std::string

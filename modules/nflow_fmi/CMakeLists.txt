@@ -50,6 +50,7 @@ target_include_directories(${module_library_name}
     ${CMAKE_CURRENT_SOURCE_DIR}/src/fmi4c/3rdparty
     ${CMAKE_CURRENT_SOURCE_DIR}/../file_archiver/src/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../types/src/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/../commons/src/include
 )
 if(NOT NELSON_WASM_BUILD)
   target_compile_definitions(${module_library_name}

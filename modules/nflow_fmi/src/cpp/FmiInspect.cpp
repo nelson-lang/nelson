@@ -11,9 +11,9 @@
 #include "FmiPackage.hpp"
 #include "FmiInstance.hpp"
 #include "Unzip.hpp"
+#include "JsonStringEscape.hpp"
 #include <atomic>
 #include <chrono>
-#include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -108,44 +108,9 @@ namespace NFlow {
         }
         //=============================================================================
         static std::string
-        jsonEscape(const std::string& s)
-        {
-            std::string out;
-            out.reserve(s.size() + 8);
-            for (char c : s) {
-                switch (c) {
-                case '"':
-                    out += "\\\"";
-                    break;
-                case '\\':
-                    out += "\\\\";
-                    break;
-                case '\n':
-                    out += "\\n";
-                    break;
-                case '\r':
-                    out += "\\r";
-                    break;
-                case '\t':
-                    out += "\\t";
-                    break;
-                default:
-                    if (static_cast<unsigned char>(c) < 0x20) {
-                        char buf[8];
-                        std::snprintf(buf, sizeof(buf), "\\u%04x", c);
-                        out += buf;
-                    } else {
-                        out += c;
-                    }
-                }
-            }
-            return out;
-        }
-        //=============================================================================
-        static std::string
         errorJson(const std::string& message)
         {
-            return "{\"success\":false,\"error\":\"" + jsonEscape(message) + "\"}";
+            return "{\"success\":false,\"error\":\"" + escapeJsonString(message) + "\"}";
         }
         //=============================================================================
         static std::string
@@ -262,8 +227,8 @@ namespace NFlow {
             const FmiModelInfo& mi = pkg->info();
             std::ostringstream os;
             os << "{\"success\":true";
-            os << ",\"modelIdentifier\":\"" << jsonEscape(mi.modelIdentifier) << "\"";
-            os << ",\"fmiVersion\":\"" << jsonEscape(mi.fmiVersion) << "\"";
+            os << ",\"modelIdentifier\":\"" << escapeJsonString(mi.modelIdentifier) << "\"";
+            os << ",\"fmiVersion\":\"" << escapeJsonString(mi.fmiVersion) << "\"";
             os << ",\"coSimulation\":" << (mi.supportsCoSimulation ? "true" : "false");
             os << ",\"modelExchange\":" << (mi.supportsModelExchange ? "true" : "false");
             os << ",\"scheduledExecution\":" << (mi.supportsScheduledExecution ? "true" : "false");
@@ -273,11 +238,11 @@ namespace NFlow {
                 if (i) {
                     os << ",";
                 }
-                os << "{\"name\":\"" << jsonEscape(v.name) << "\"";
+                os << "{\"name\":\"" << escapeJsonString(v.name) << "\"";
                 os << ",\"valueReference\":" << v.valueReference;
                 os << ",\"causality\":\"" << causalityToString(v.causality) << "\"";
                 os << ",\"dataType\":\"" << dataTypeToString(v.dataType) << "\"";
-                os << ",\"description\":\"" << jsonEscape(v.description) << "\"";
+                os << ",\"description\":\"" << escapeJsonString(v.description) << "\"";
                 if (v.arraySize > 1) {
                     os << ",\"arraySize\":" << v.arraySize;
                 }
@@ -361,7 +326,7 @@ namespace NFlow {
             }
             const std::string icon = iconDataUri(std::filesystem::u8path(unzippedDir));
             if (!icon.empty()) {
-                os << ",\"icon\":\"" << jsonEscape(icon) << "\"";
+                os << ",\"icon\":\"" << escapeJsonString(icon) << "\"";
             }
             os << "}";
 

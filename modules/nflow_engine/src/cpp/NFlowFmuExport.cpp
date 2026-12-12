@@ -7,11 +7,12 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+#define FMT_HEADER_ONLY
+#include <fmt/format.h>
+#include <fast_float/fast_float.h>
 #include "NFlowFmuExport.hpp"
 #include "NFlowVersion.hpp"
 #include <cmath>
-#include <cstdio>
-#include <cstdlib>
 #include <sstream>
 //=============================================================================
 namespace Nelson {
@@ -55,19 +56,18 @@ namespace NFlow {
     static std::string
     fmtDouble(double v)
     {
-        char buf[64];
         if (std::isfinite(v) && v == std::floor(v) && std::fabs(v) < 1e15) {
-            std::snprintf(buf, sizeof(buf), "%.0f", v);
-            return std::string(buf);
+            return fmt::format("{:.0f}", v);
         }
         for (int prec = 1; prec < 17; ++prec) {
-            std::snprintf(buf, sizeof(buf), "%.*g", prec, v);
-            if (std::strtod(buf, nullptr) == v) {
-                return std::string(buf);
+            std::string text = fmt::format("{:.{}g}", v, prec);
+            double back = 0.0;
+            auto answer = fast_float::from_chars(text.data(), text.data() + text.size(), back);
+            if (answer.ec == std::errc() && back == v) {
+                return text;
             }
         }
-        std::snprintf(buf, sizeof(buf), "%.17g", v);
-        return std::string(buf);
+        return fmt::format("{:.17g}", v);
     }
     //=============================================================================
     static std::string

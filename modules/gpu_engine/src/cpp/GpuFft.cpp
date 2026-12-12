@@ -7,9 +7,10 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+#define FMT_HEADER_ONLY
+#include <fmt/format.h>
 #include <algorithm>
 #include <cmath>
-#include <cstdio>
 #include <cstring>
 #include "GpuFft.hpp"
 #include "GpuElementwiseMath.hpp"
@@ -310,10 +311,8 @@ radixPipeline(uint32_t radix)
     std::string roots;
     for (uint32_t r = 0; r < radix; ++r) {
         double angle = 2.0 * 3.14159265358979323846 * (double)r / (double)radix;
-        char text[96];
-        snprintf(text, sizeof(text), "%svec2<f32>(%.9g, %.9g)", r == 0 ? "" : ", ", std::cos(angle),
-            -std::sin(angle));
-        roots += text;
+        roots += fmt::format(
+            "{}vec2<f32>({:.9g}, {:.9g})", r == 0 ? "" : ", ", std::cos(angle), -std::sin(angle));
     }
     std::string odd = STOCKHAMODD_WGSL;
     for (const char* token : { "@ROOTS@", "@R@" }) {

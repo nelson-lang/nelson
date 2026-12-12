@@ -7,11 +7,12 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+#define FMT_HEADER_ONLY
+#include <fmt/format.h>
 #include <algorithm>
 #include <cctype>
 #include <charconv>
 #include <cmath>
-#include <cstdio>
 #include <cstdlib>
 #include <cwctype>
 #include <chrono>
@@ -458,9 +459,7 @@ hexToRgb(const std::string& hex)
     std::string out = "[";
     for (int k = 1; k <= 3; ++k) {
         const double c = std::strtol(m[k].str().c_str(), nullptr, 16) / 255.0;
-        char buffer[32];
-        std::snprintf(buffer, sizeof(buffer), "%.3f", c);
-        out += (k > 1 ? " " : "") + std::string(buffer);
+        out += (k > 1 ? " " : "") + fmt::format("{:.3f}", c);
     }
     return out + "]";
 }

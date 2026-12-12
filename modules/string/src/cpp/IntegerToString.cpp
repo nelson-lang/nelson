@@ -7,9 +7,10 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+#define FMT_HEADER_ONLY
+#include <fmt/format.h>
+#include <fmt/xchar.h>
 #include <cmath>
-#include <cstdio>
-#include <cstring>
 #include "IntegerToString.hpp"
 #include "RealPart.hpp"
 #include "i18n.hpp"
@@ -36,9 +37,7 @@ toString(const ArrayOf& A)
                 str = std::to_wstring(static_cast<int64>(rounded));
             } else {
                 // beyond the 64-bit range: every digit of the double
-                char buffer[512];
-                snprintf(buffer, sizeof(buffer), "%.0f", rounded);
-                str = std::wstring(buffer, buffer + strlen(buffer));
+                str = fmt::format(L"{:.0f}", rounded);
             }
         }
         result.push_back(str);

@@ -13,6 +13,7 @@
 #include "XmlDocMergeSummary.hpp"
 #include "XmlHelpers.hpp"
 #include "characters_encoding.hpp"
+#include "JsonStringEscape.hpp"
 #include "i18n.hpp"
 #include <cctype>
 #include <ctime>
@@ -485,47 +486,17 @@ normalizeTextForJson(const std::string& input)
 }
 //=============================================================================
 static std::string
-escapeJsonString(const std::string& input)
+escapeSummaryJsonString(const std::string& input)
 {
-    std::string normalizedText = normalizeTextForJson(input);
-
+    // The summary also writes '/' as "\/", which the shared escaper leaves as is.
+    const std::string escaped = escapeJsonString(normalizeTextForJson(input));
     std::string output;
-    output.reserve(normalizedText.length() * 2);
-
-    for (char c : normalizedText) {
-        switch (c) {
-        case '\"':
-            output += "\\\"";
-            break;
-        case '\\':
-            output += "\\\\";
-            break;
-        case '/':
+    output.reserve(escaped.length() + 8);
+    for (char c : escaped) {
+        if (c == '/') {
             output += "\\/";
-            break;
-        case '\b':
-            output += "\\b";
-            break;
-        case '\f':
-            output += "\\f";
-            break;
-        case '\n':
-            output += "\\n";
-            break;
-        case '\r':
-            output += "\\r";
-            break;
-        case '\t':
-            output += "\\t";
-            break;
-        default:
-            if (static_cast<unsigned char>(c) < 32) {
-                char buf[8];
-                snprintf(buf, sizeof(buf), "\\u%04x", static_cast<unsigned char>(c));
-                output += buf;
-            } else {
-                output += c;
-            }
+        } else {
+            output += c;
         }
     }
     return output;
@@ -561,8 +532,9 @@ WriteSectionJsonEntries(std::ofstream& outFile, const SectionInfo& section, bool
         }
         firstEntry = false;
 
-        std::string escapedSectionName = escapeJsonString(removeTags(section.name));
-        std::string escapedChapterDesc = escapeJsonString(removeTags(section.chapterDescription));
+        std::string escapedSectionName = escapeSummaryJsonString(removeTags(section.name));
+        std::string escapedChapterDesc
+            = escapeSummaryJsonString(removeTags(section.chapterDescription));
 
         outFile << "  {\n"
                 << "    \"title\": \"" << escapedSectionName << "\",\n"
@@ -581,8 +553,8 @@ WriteSectionJsonEntries(std::ofstream& outFile, const SectionInfo& section, bool
         }
         firstEntry = false;
         std::string fullLink = "./" + section.moduleName + "/" + keyword.link;
-        std::string escapedName = escapeJsonString(keyword.name);
-        std::string escapedDesc = escapeJsonString(keyword.description);
+        std::string escapedName = escapeSummaryJsonString(keyword.name);
+        std::string escapedDesc = escapeSummaryJsonString(keyword.description);
 
         outFile << "  {\n"
                 << "    \"title\": \"" << escapedName << "\",\n"
@@ -637,8 +609,9 @@ WriteSectionJsEntries(std::ofstream& outFile, const SectionInfo& section, bool& 
         }
         firstEntry = false;
 
-        std::string escapedSectionName = escapeJsonString(removeTags(section.name));
-        std::string escapedChapterDesc = escapeJsonString(removeTags(section.chapterDescription));
+        std::string escapedSectionName = escapeSummaryJsonString(removeTags(section.name));
+        std::string escapedChapterDesc
+            = escapeSummaryJsonString(removeTags(section.chapterDescription));
 
         outFile << "  {\n"
                 << "    \"title\": \"" << escapedSectionName << "\",\n"
@@ -657,8 +630,8 @@ WriteSectionJsEntries(std::ofstream& outFile, const SectionInfo& section, bool& 
         }
         firstEntry = false;
         std::string fullLink = "./" + section.moduleName + "/" + keyword.link;
-        std::string escapedName = escapeJsonString(keyword.name);
-        std::string escapedDesc = escapeJsonString(keyword.description);
+        std::string escapedName = escapeSummaryJsonString(keyword.name);
+        std::string escapedDesc = escapeSummaryJsonString(keyword.description);
 
         outFile << "  {\n"
                 << "    \"title\": \"" << escapedName << "\",\n"

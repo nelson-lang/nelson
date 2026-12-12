@@ -28,6 +28,7 @@ target_include_directories(${module_library_name}
     ${OpenMP_CXX_INCLUDE_DIRS}
     ${CMAKE_CURRENT_SOURCE_DIR}/../types/src/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../commons/src/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/../commons/src/fmt/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../integer/src/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../error_manager/src/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../stream_manager/src/include

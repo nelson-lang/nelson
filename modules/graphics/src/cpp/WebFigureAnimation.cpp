@@ -7,6 +7,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+#define FMT_HEADER_ONLY
+#include <fmt/format.h>
 #include "WebFigureAnimation.hpp"
 #include "WebFigureRenderMutex.hpp"
 #include "RenderWeb.hpp"
@@ -17,10 +19,9 @@
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
 #include <array>
-#include <charconv>
 #include <chrono>
-#include <cstdio>
 #include <cstring>
+#include <iterator>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -94,17 +95,7 @@ singleAxisForFastView(GOFigure* fig)
 static void
 appendFloat(std::string& out, float value)
 {
-    char buffer[32];
-    auto [ptr, ec]
-        = std::to_chars(buffer, buffer + sizeof(buffer), value, std::chars_format::general, 9);
-    if (ec == std::errc()) {
-        out.append(buffer, ptr);
-        return;
-    }
-    const int count = std::snprintf(buffer, sizeof(buffer), "%.9g", static_cast<double>(value));
-    if (count > 0) {
-        out.append(buffer, static_cast<size_t>(count));
-    }
+    fmt::format_to(std::back_inserter(out), "{:.9g}", value);
 }
 //=============================================================================
 template <typename T, size_t N>
