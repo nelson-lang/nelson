@@ -184,6 +184,7 @@
     <ClInclude Include="..\include\GOImplicitFunctionSurface.hpp" />
     <ClInclude Include="..\include\GOGObjectsProperty.hpp" />
     <ClInclude Include="..\include\GOHeatmapChart.hpp" />
+    <ClInclude Include="..\include\GOGraphPlot.hpp" />
     <ClInclude Include="..\include\GOHelpers.hpp" />
     <ClInclude Include="..\include\GOHistogram.hpp" />
     <ClInclude Include="..\include\GOHistogramBinning.hpp" />
@@ -430,6 +431,7 @@
     <ClCompile Include="..\cpp\GOImplicitFunctionSurface.cpp" />
     <ClCompile Include="..\cpp\GOGObjectsProperty.cpp" />
     <ClCompile Include="..\cpp\GOHeatmapChart.cpp" />
+    <ClCompile Include="..\cpp\GOGraphPlot.cpp" />
     <ClCompile Include="..\cpp\GOHelpers.cpp" />
     <ClCompile Include="..\cpp\GOHistogram.cpp" />
     <ClCompile Include="..\cpp\GOHistogramBinning.cpp" />

@@ -45,6 +45,9 @@
     <ClCompile Include="..\cpp\heatmapchartBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\cpp\graphplotBuiltin.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="..\cpp\histogramBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -686,6 +689,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\include\heatmapchartBuiltin.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\graphplotBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\include\histogramBuiltin.hpp">

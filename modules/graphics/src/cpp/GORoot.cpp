@@ -85,6 +85,7 @@ rootDefaultTargets()
         { L"Image", GO_PROPERTY_VALUE_IMAGE_STR },
         { L"Patch", GO_PROPERTY_VALUE_PATCH_STR },
         { L"Scatter", GO_PROPERTY_VALUE_SCATTER_STR },
+        { L"Graphplot", GO_PROPERTY_VALUE_GRAPHPLOT_STR },
         { L"Surface", GO_PROPERTY_VALUE_SURFACE_STR },
         { L"Uicontrol", GO_PROPERTY_VALUE_UICONTROL_STR },
         { L"Hggroup", GO_PROPERTY_VALUE_HGGROUP_STR },
