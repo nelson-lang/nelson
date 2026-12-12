@@ -16,6 +16,14 @@ function varargout = plot(varargin)
     inputArguments(1) = [];
     nbInputArguments = nbInputArguments - 1;
   end
+  % plot(ax, G, ...): a graph or digraph object draws itself
+  if ~isempty(go) && (nbInputArguments >= 1) && (isa(inputArguments{1}, 'graph') || isa(inputArguments{1}, 'digraph'))
+    h = plot(inputArguments{1}, go, inputArguments{2:end});
+    if nargout > 0
+      varargout{1} = h;
+    end
+    return
+  end
 
   propertyIndex = 0;
   if (nbInputArguments > 2)

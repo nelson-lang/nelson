@@ -57,6 +57,7 @@
 #include "compassplotBuiltin.hpp"
 #include "viewBuiltin.hpp"
 #include "heatmapchartBuiltin.hpp"
+#include "graphplotBuiltin.hpp"
 #include "parallelplotBuiltin.hpp"
 #include "scatterhistogramBuiltin.hpp"
 #include "hggroupBuiltin.hpp"
@@ -263,6 +264,8 @@ static const nlsGateway gateway[] = {
     { "nelson.graphics.internal.heatmapchart",
         (ptrBuiltin)Nelson::GraphicsGateway::heatmapchartBuiltin, -1, 1, CPP_BUILTIN,
         NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.graphplot", (ptrBuiltin)Nelson::GraphicsGateway::graphplotBuiltin,
+        -1, 1, CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
     { "nelson.graphics.internal.parallelplot",
         (ptrBuiltin)Nelson::GraphicsGateway::parallelplotBuiltin, -1, 1, CPP_BUILTIN,
         NLS_OVERLOAD_AUTO_OFF },

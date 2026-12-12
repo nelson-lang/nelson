@@ -903,6 +903,8 @@ initializeByType(GraphicsObject* go, const std::wstring& type)
         initializeDataSourceProperties(go);
     } else if (type == GO_PROPERTY_VALUE_HGGROUP_STR || type == GO_PROPERTY_VALUE_HGTRANSFORM_STR) {
         initializeInteractionProperties(go, false);
+    } else if (type == GO_PROPERTY_VALUE_GRAPHPLOT_STR) {
+        initializeInteractionProperties(go, true);
     } else if (type == GO_PROPERTY_VALUE_UICONTROL_STR) {
         // Stored zero-based like Position (read back as 20 20 60 20 in pixels).
         setFour(go, GO_INNER_POSITION_PROPERTY_NAME_STR, 19, 19, 60, 20);
@@ -991,6 +993,8 @@ registerCommonProperties(GraphicsObject* go)
         registerContourProperties(go);
     } else if (type == GO_PROPERTY_VALUE_HGGROUP_STR || type == GO_PROPERTY_VALUE_HGTRANSFORM_STR) {
         registerInteractionProperties(go, false);
+    } else if (type == GO_PROPERTY_VALUE_GRAPHPLOT_STR) {
+        registerInteractionProperties(go, true);
     } else if (type == GO_PROPERTY_VALUE_UICONTROL_STR) {
         registerUIControlProperties(go);
     } else if (type == GO_PROPERTY_VALUE_TILED_LAYOUT_STR) {

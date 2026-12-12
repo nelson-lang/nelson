@@ -196,6 +196,7 @@
     <ClCompile Include="..\cpp\errorbarBuiltin.cpp" />
     <ClCompile Include="..\cpp\fcontourBuiltin.cpp" />
     <ClCompile Include="..\cpp\heatmapchartBuiltin.cpp" />
+    <ClCompile Include="..\cpp\graphplotBuiltin.cpp" />
     <ClCompile Include="..\cpp\histogramBuiltin.cpp" />
     <ClCompile Include="..\cpp\histogram2Builtin.cpp" />
     <ClCompile Include="..\cpp\parallelplotBuiltin.cpp" />
@@ -456,6 +457,7 @@
     <ClInclude Include="..\include\gobjectsBuiltin.hpp" />
     <ClInclude Include="..\include\getframeBuiltin.hpp" />
     <ClInclude Include="..\include\heatmapchartBuiltin.hpp" />
+    <ClInclude Include="..\include\graphplotBuiltin.hpp" />
     <ClInclude Include="..\include\histogramBuiltin.hpp" />
     <ClInclude Include="..\include\histogram2Builtin.hpp" />
     <ClInclude Include="..\include\graphics_object_deleteBuiltin.hpp" />

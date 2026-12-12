@@ -37,6 +37,7 @@
 #include "GOGroup.hpp"
 #include "GOTransform.hpp"
 #include "GOHeatmapChart.hpp"
+#include "GOGraphPlot.hpp"
 #include "GOHistogram.hpp"
 #include "GOHistogram2.hpp"
 #include "GOImage.hpp"
@@ -168,6 +169,7 @@ canCreateGraphicsObjectForType(
         || isType(type, GO_PROPERTY_VALUE_PIE_CHART_STR)
         || isType(type, GO_PROPERTY_VALUE_DONUT_CHART_STR)
         || isType(type, GO_PROPERTY_VALUE_SCATTER_STR)
+        || isType(type, GO_PROPERTY_VALUE_GRAPHPLOT_STR)
         || isType(type, GO_PROPERTY_VALUE_BUBBLE_CHART_STR)
         || isType(type, GO_PROPERTY_VALUE_BUBBLE_CLOUD_STR)
         || isType(type, GO_PROPERTY_VALUE_BUBBLE_LEGEND_STR)
@@ -293,6 +295,9 @@ newGraphicsObjectForType(
     }
     if (isType(type, GO_PROPERTY_VALUE_HEATMAP_STR)) {
         return new GOHeatmapChart;
+    }
+    if (isType(type, GO_PROPERTY_VALUE_GRAPHPLOT_STR)) {
+        return new GOGraphPlot;
     }
     if (isType(type, GO_PROPERTY_VALUE_PARALLEL_PLOT_STR)) {
         return new GOParallelPlot;

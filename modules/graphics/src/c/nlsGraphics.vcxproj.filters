@@ -317,6 +317,9 @@
     <ClInclude Include="..\include\GOHeatmapChart.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\GOGraphPlot.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\GOHelpers.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -1034,6 +1037,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\cpp\GOHeatmapChart.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\cpp\GOGraphPlot.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\cpp\GOHelpers.cpp">
