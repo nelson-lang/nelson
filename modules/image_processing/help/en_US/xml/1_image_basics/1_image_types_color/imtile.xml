@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>imtile</keyword>
+  <short_description>Combine image frames into one tiled image.</short_description>
+  <syntax>
+    <syntax_item>out = imtile(I)</syntax_item>
+    <syntax_item>out = imtile(images)</syntax_item>
+    <syntax_item>out = imtile(filenames)</syntax_item>
+    <syntax_item>out = imtile(X, map)</syntax_item>
+    <syntax_item>out = imtile(..., Name, Value)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>I</param_name>
+      <param_description>M-by-N-by-1-by-K or M-by-N-by-3-by-K array of K frames; an M-by-N-by-K array gives K gray frames.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>images</param_name>
+      <param_description>cell array of gray or RGB images.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>filenames</param_name>
+      <param_description>cell array, string array or character array of image file names.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>X, map</param_name>
+      <param_description>indexed images and their colormap.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>GridSize</param_name>
+      <param_description>[rows, columns] of the grid; NaN computes one count from the other. A grid smaller than the count keeps the first frames.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Frames</param_name>
+      <param_description>indices or logical mask of the frames to use.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>ThumbnailSize</param_name>
+      <param_description>[height, width] of a cell; the size of the first frame by default, [] gives the same.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>ThumbnailInterpolation</param_name>
+      <param_description>method given to imresize: &apos;bicubic&apos; (default), &apos;bilinear&apos;, &apos;nearest&apos;.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>BorderSize</param_name>
+      <param_description>pixels around each cell: one value or [rows, columns]; 0 by default.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>BackgroundColor</param_name>
+      <param_description>color of the borders and empty cells: name or RGB triplet; black by default.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>out</param_name>
+      <param_description>tiled image, of the class of the first frame; logical frames give double.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>imtile</b> places the frames row by row in a grid. Without GridSize, the grid has ceil(sqrt(K * height / width)) columns, height and width being those of a cell, so that the result is near square, and as many rows as needed.</p>
+    <p>A frame of another size is resized with <b>imresize</b> to the largest size with its shape that fits the cell, rounded up, and centered in the cell.</p>
+    <p>When one frame is RGB, or when the background is not black, all frames become RGB. Frames of another class are converted to the class of the first one.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[frames = cell(1, 6);
+for k = 1:6
+  [X, Y] = meshgrid(linspace(-1, 1, 64));
+  frames{k} = uint8(255 * (0.5 + 0.5 * cos(k * 3 * hypot(X, Y))));
+end
+out = imtile(frames, 'BorderSize', 2, 'BackgroundColor', [0.2 0.4 0.8]);
+f = figure();
+imshow(out);
+]]></example_item_data>
+      <example_item_img src="../../../../images/imtile_1.svg" align="middle" generate="true" />
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[A = uint8(magic(4));
+out = imtile({A, A', 255 - A}, 'GridSize', [1 3])
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${image_processing}imresize">imresize</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${image_processing}ind2rgb">ind2rgb</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}4_images/imshow">imshow</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>
