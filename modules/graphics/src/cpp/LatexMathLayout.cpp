@@ -656,8 +656,9 @@ namespace {
             mu = false;
             amount = 2.0;
         } else if (name == L" ") {
+            // a control space is about half an em wide, twice a space of the font
             mu = false;
-            amount = -1.0; // a space of the font
+            amount = 0.51;
         } else {
             return false;
         }
@@ -1504,6 +1505,26 @@ namespace {
             line.height = std::max(line.height, part.height);
             line.depth = std::max(line.depth, part.depth);
             line.isCharacter = false;
+        }
+        //=============================================================================
+        // How far the ink of a glyph reaches left of its origin, in pixels.
+        static double
+        leftOverhang(const Glyph& glyph)
+        {
+            size_t next = 0;
+            if (glyph.text.empty()) {
+                return 0.0;
+            }
+            const char32_t ch = FontMetrics::nextCodepoint(glyph.text, next);
+            double x0 = 0.0;
+            double y0 = 0.0;
+            double x1 = 0.0;
+            double y1 = 0.0;
+            if (!FontMetrics::glyphInkBox(
+                    ch, glyph.family, glyph.bold, glyph.italic, x0, y0, x1, y1)) {
+                return 0.0;
+            }
+            return std::max(0.0, -x0 * glyph.size);
         }
         //=============================================================================
         Box
@@ -2686,9 +2707,34 @@ namespace {
             if (previous == Atom::Bin && previousIndex >= 0) {
                 atoms[previousIndex] = Atom::Ord;
             }
+            // the parts first: a run of italic letters is set as a word
+            const size_t count = list->children.size();
+            std::vector<Box> parts(count);
+            std::vector<bool> italicLetter(count, false);
+            std::vector<bool> latinLetter(count, false);
+            Style partStyle = style;
+            for (size_t k = 0; k < count; ++k) {
+                const NodePtr& child = list->children[k];
+                if (child->kind == NodeKind::StyleSwitch) {
+                    partStyle = child->style;
+                    continue;
+                }
+                if (child->kind == NodeKind::Space) {
+                    continue;
+                }
+                parts[k] = typesetAtom(child, partStyle, cramped);
+                italicLetter[k] = child->kind == NodeKind::Symbol && !child->largeOperator
+                    && parts[k].isCharacter && parts[k].glyphs.size() == 1
+                    && parts[k].glyphs[0].italic;
+                const std::wstring& text
+                    = italicLetter[k] ? parts[k].glyphs[0].text : std::wstring();
+                latinLetter[k] = text.size() == 1
+                    && ((text[0] >= L'a' && text[0] <= L'z')
+                        || (text[0] >= L'A' && text[0] <= L'Z'));
+            }
             Box line;
             Atom last = Atom::None;
-            for (size_t k = 0; k < list->children.size(); ++k) {
+            for (size_t k = 0; k < count; ++k) {
                 const NodePtr& child = list->children[k];
                 if (child->kind == NodeKind::StyleSwitch) {
                     style = child->style;
@@ -2711,15 +2757,22 @@ namespace {
                     continue;
                 }
                 const bool script = style == Style::Script || style == Style::ScriptScript;
-                const double gap = atomSpacing(last, atoms[k], script) * e / 18.0;
-                Box part = typesetAtom(child, style, cramped);
-                // an italic letter keeps its italic correction when nothing is attached to it
+                double gap = atomSpacing(last, atoms[k], script) * e / 18.0;
+                Box part = parts[k];
+                const bool runBefore = k > 0 && latinLetter[k] && italicLetter[k - 1];
+                const bool runAfter = k + 1 < count && latinLetter[k] && italicLetter[k + 1];
+                // an italic letter keeps its italic correction when nothing is attached to it,
+                // but a Latin letter next to another italic letter is set as a word, without it
                 if (child->kind == NodeKind::Symbol && !child->largeOperator
-                    && part.italicCorrection > 0.0) {
+                    && part.italicCorrection > 0.0 && !runBefore && !runAfter) {
                     part.width += part.italicCorrection;
                 }
+                // the word keeps room for the ink of its first letter left of its origin
+                if (runAfter && !(k > 0 && italicLetter[k - 1])) {
+                    gap += leftOverhang(part.glyphs[0]);
+                }
                 appendBox(line, part, gap);
-                if (list->children.size() == 1) {
+                if (count == 1) {
                     line.italicCorrection = part.italicCorrection;
                     line.isCharacter = part.isCharacter;
                 }

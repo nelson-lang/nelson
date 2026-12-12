@@ -53,6 +53,7 @@
 #include "ClassName.hpp"
 #include "GOPrivateFunctions.hpp"
 #include "GraphicsLinks.hpp"
+#include "GOReferenceSurfaceMask.hpp"
 //=============================================================================
 namespace Nelson::GraphicsGateway {
 //=============================================================================
@@ -296,6 +297,26 @@ graphics_object_setBuiltin(int nLhs, const ArrayOfVector& argIn)
         bool childrenSet = false;
         bool currentAxesSet = false;
         std::vector<std::wstring> gridModesForcedAuto;
+        // a property that a line or a surface made by line() or surface() does not have
+        // stops the call before any value is applied
+        for (size_t k = ptr; isPrimitiveGraphicsObject(fp) && k + 1 < pairs.size(); k += 2) {
+            if (!pairs[k].isRowVectorCharacterArray() && !pairs[k].isScalarStringArray()) {
+                continue;
+            }
+            std::wstring name = canonicalObjectPropertyName(fp, pairs[k].asWideString());
+            if (isPrimitiveMissingProperty(fp, name)) {
+                RaiseError(formatI18nMessage(
+                               Nelson::resolveMessageTemplate(L"Nelson:graphics:gotErrorProperty",
+                                   L"Got error for property: %s"),
+                               name)
+                        + L"\n"
+                        + formatI18nMessage(
+                            Nelson::resolveMessageTemplate(L"Nelson:graphics:unrecognizedProperty",
+                                L"Unrecognized property: %s"),
+                            name),
+                    L"Nelson:graphics:propertyError");
+            }
+        }
         while (ptr + 1 < pairs.size()) {
             std::wstring propname = pairs[ptr].asWideString();
             if (fp->isType(GO_PROPERTY_VALUE_ROOT_STR)
@@ -1259,6 +1280,9 @@ themeNameFromValue(const ArrayOf& value)
 static void
 checkPropertyAppliesToObject(GraphicsObject* fp, const std::wstring& propname)
 {
+    if (isPrimitiveMissingProperty(fp, propname)) {
+        Error(L"Nelson:graphics:unrecognizedProperty", L"Unrecognized property: %s", propname);
+    }
     GOAxis* axis = dynamic_cast<GOAxis*>(fp);
     if (axis && GOAxis::isPolarAxesOnlyProperty(propname) && !axis->isPolarAxes()) {
         Error(L"Nelson:graphics:unrecognizedProperty", L"Unrecognized property: %s", propname);

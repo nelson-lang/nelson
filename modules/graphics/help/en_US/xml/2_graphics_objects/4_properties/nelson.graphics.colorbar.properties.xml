@@ -233,6 +233,7 @@
     <p><b>XLim</b>, <b>YLim</b>, <b>XLimMode</b>, <b>YLimMode</b>, <b>XTick</b>, <b>YTick</b>, <b>XTickMode</b>, <b>YTickMode</b>, <b>XTickLabel</b>, <b>YTickLabel</b>, <b>XTickLabelMode</b>, <b>YTickLabelMode</b>, <b>XDir</b>, <b>YDir</b>, <b>XColor</b>, <b>YColor</b>, <b>EdgeColor</b>, <b>XLabel</b> and <b>YLabel</b> stand for <b>Limits</b>, <b>LimitsMode</b>, <b>Ticks</b>, <b>TicksMode</b>, <b>TickLabels</b>, <b>TickLabelsMode</b>, <b>Direction</b>, <b>Color</b> and <b>Label</b>.</p>
     <p><b>Orientation</b> is 'horizontal' for a north or south <b>Location</b> and 'vertical' otherwise. <b>XAxisLocation</b> and <b>YAxisLocation</b> give the side of the ruler: the outer side of <b>Location</b>, the other side when <b>AxisLocation</b> is 'in'. A side given moves the ruler until <b>Location</b> or <b>AxisLocation</b> changes, and sets <b>AxisLocation</b> to 'in' while it is automatic.</p>
     <p><b>Colormap</b> is the colormap of the axes until a colormap is given to the colorbar itself. The bar shows one flat band per colormap entry.</p>
+    <p>The colorbar of a log color scale (ColorScale 'log' on its axes) draws minor ticks at 2 to 9 times each power of ten, half as long as the major ticks and without labels; a linear colorbar draws none.</p>
     <p>Other hidden properties keep their values: <b>CDataMapping</b>, <b>ColorMode</b>, <b>DirectionMode</b>, <b>Editing</b> and <b>PositionMode</b>.</p>
   </description>
   <used_function />

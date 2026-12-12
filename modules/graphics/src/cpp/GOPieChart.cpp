@@ -28,10 +28,14 @@
 #include "GOVariableProperty.hpp"
 #include "GOUnitsProperty.hpp"
 #include "GOVectorFourDoubleProperty.hpp"
+#include "GOVectorTwoDoubleProperty.hpp"
 #include "GraphicsObject.hpp"
 #include "RenderInterface.hpp"
 #include "TexToUnicode.hpp"
 #include "GOPositionHelpers.hpp"
+#include "GOAxis.hpp"
+#include "GOUIComponentUnits.hpp"
+#include "UnitsConversionHelpers.hpp"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -49,6 +53,12 @@ static const wchar_t* DIRECTION_DICT[3]
     = { GO_PROPERTY_VALUE_CLOCKWISE_STR, GO_PROPERTY_VALUE_COUNTERCLOCKWISE_STR, 0 };
 static const wchar_t* DISPLAY_ORDER_DICT[4]
     = { GO_PROPERTY_VALUE_DATA_STR, L"ascend", L"descend", 0 };
+static double
+autoChartFontSize(GraphicsObject* chart, bool outerDriven);
+//=============================================================================
+// Font size of the chart before it shrinks with its size.
+static constexpr double PIE_CHART_FACTORY_FONT_SIZE = 10.0;
+//=============================================================================
 static const wchar_t* POSITION_CONSTRAINT_DICT[3]
     = { GO_PROPERTY_VALUE_OUTERPOSITION_STR, GO_PROPERTY_VALUE_INNERPOSITION_STR, 0 };
 //=============================================================================
@@ -228,6 +238,9 @@ GOPieChart::constructProperties()
     registerProperty(new GORectanglePositionProperty, GO_OUTER_POSITION_PROPERTY_NAME_STR);
     registerProperty(new GORectanglePositionProperty, GO_INNER_POSITION_PROPERTY_NAME_STR);
     registerProperty(new GORectanglePositionProperty, GO_POSITION_PROPERTY_NAME_STR);
+    // hidden [rows columns] of the tiled layout grid the chart is a tile of
+    registerProperty(
+        new GOTwoVectorProperty, GO_SUBPLOT_GRID_INTERNAL_PROPERTY_NAME_STR, true, false);
     registerProperty(new GORestrictedStringProperty(POSITION_CONSTRAINT_DICT),
         GO_POSITION_CONSTRAINT_PROPERTY_NAME_STR);
     registerProperty(new GOLayoutOptionsProperty, GO_LAYOUT_PROPERTY_NAME_STR);
@@ -277,6 +290,7 @@ GOPieChart::setupDefaults()
     setRestrictedStringDefault(GO_HANDLE_VISIBILITY_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR);
     setRestrictedStringDefault(GO_UNITS_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_NORMALIZED_STR);
     setFourVectorDefault(GO_OUTER_POSITION_PROPERTY_NAME_STR, 0, 0, 1, 1);
+    setTwoVectorDefault(GO_SUBPLOT_GRID_INTERNAL_PROPERTY_NAME_STR, 0, 0);
     setFourVectorDefault(GO_INNER_POSITION_PROPERTY_NAME_STR, 0.13, 0.11, 0.775, 0.815);
     setFourVectorDefault(GO_POSITION_PROPERTY_NAME_STR, 0.13, 0.11, 0.775, 0.815);
     setStringDefault(GO_POSITION_CONSTRAINT_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OUTERPOSITION_STR);
@@ -348,6 +362,13 @@ GOPieChart::updateModes()
     }
     if (hasChanged(GO_FONT_SIZE_PROPERTY_NAME_STR)) {
         toManual(GO_FONT_SIZE_MODE_PROPERTY_NAME_STR);
+    }
+    // the font shrinks with the chart, as the font of an axes does
+    if (findStringProperty(GO_FONT_SIZE_MODE_PROPERTY_NAME_STR) == GO_PROPERTY_VALUE_AUTO_STR) {
+        const double autoPoints = autoChartFontSize(this, outerDriven);
+        if (autoPoints > 0) {
+            setScalarDoubleDefault(GO_FONT_SIZE_PROPERTY_NAME_STR, autoPoints);
+        }
     }
     if (haveProperty(GO_CENTER_LABEL_FONT_SIZE_PROPERTY_NAME_STR)
         && hasChanged(GO_CENTER_LABEL_FONT_SIZE_PROPERTY_NAME_STR)) {
@@ -482,8 +503,7 @@ GOPieChart::updateState()
     updateDerivedProperties();
     m_font = FontSpec {};
     m_font.family = findStringProperty(GO_FONT_NAME_PROPERTY_NAME_STR);
-    m_font.pointSizeF = static_cast<double>(
-        static_cast<int>(findScalarDoubleProperty(GO_FONT_SIZE_PROPERTY_NAME_STR)));
+    m_font.pointSizeF = findScalarDoubleProperty(GO_FONT_SIZE_PROPERTY_NAME_STR);
     m_font.antialias = true;
     clearAllChanged();
 }
@@ -689,5 +709,38 @@ GODonutChart::paintCenterLabel(
         RenderInterface::Mean, RenderInterface::Mean, centerFont, 0);
 }
 //=============================================================================
+//=============================================================================
+// A tile counts as the default plot box of its grid cell, an outer-driven chart as the
+// one of its outer box, any other its Position, in pixels.
+double
+autoChartFontSize(GraphicsObject* chart, bool outerDriven)
+{
+    double parentWidth = 0;
+    double parentHeight = 0;
+    if (!graphicsParentSizeInPixels(chart, chart->getParentFigure(), parentWidth, parentHeight)
+        || parentWidth <= 0 || parentHeight <= 0) {
+        return 0.0;
+    }
+    const std::vector<double> grid
+        = chart->findVectorDoubleProperty(GO_SUBPLOT_GRID_INTERNAL_PROPERTY_NAME_STR);
+    if (grid.size() == 2 && grid[0] >= 1 && grid[1] >= 1) {
+        return GOAxis::autoFontSizeForOuterBox(
+            PIE_CHART_FACTORY_FONT_SIZE, parentWidth / grid[1], parentHeight / grid[0]);
+    }
+    const std::vector<double> box = chart->findVectorDoubleProperty(
+        outerDriven ? GO_OUTER_POSITION_PROPERTY_NAME_STR : GO_POSITION_PROPERTY_NAME_STR);
+    if (box.size() != 4) {
+        return 0.0;
+    }
+    const std::pair<double, double> size
+        = convertToPixels(chart->findStringProperty(GO_UNITS_PROPERTY_NAME_STR), box[2], box[3],
+            parentWidth, parentHeight);
+    if (!std::isfinite(size.first) || !std::isfinite(size.second)) {
+        return 0.0;
+    }
+    return outerDriven
+        ? GOAxis::autoFontSizeForOuterBox(PIE_CHART_FACTORY_FONT_SIZE, size.first, size.second)
+        : GOAxis::autoFontSizeForPlotBox(PIE_CHART_FACTORY_FONT_SIZE, size.first, size.second);
+}
 } // namespace Nelson
 //=============================================================================

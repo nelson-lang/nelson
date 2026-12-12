@@ -87,7 +87,7 @@ uicontrolExtent(GOUIControl* control)
     std::vector<double> position = control->findVectorDoubleProperty(GO_POSITION_PROPERTY_NAME_STR);
     double controlHeight = position.size() == 4 ? position[3] : 20;
     FontSpec font = makeGOFontSpec(
-        resolveRootFontName(control->findStringProperty(GO_FONT_NAME_PROPERTY_NAME_STR)), true,
+        resolveUIFontName(control->findStringProperty(GO_FONT_NAME_PROPERTY_NAME_STR)), true,
         control->fontSizeInPixels(controlHeight),
         control->findStringProperty(GO_FONT_ANGLE_PROPERTY_NAME_STR),
         control->findStringProperty(GO_FONT_WEIGHT_PROPERTY_NAME_STR));
@@ -140,7 +140,7 @@ GOUIControl::constructProperties()
     registerProperty(new GOCallbackProperty, GO_KEY_RELEASE_FCN_PROPERTY_NAME_STR);
     registerProperty(new GOCallbackProperty, GO_BUTTON_DOWN_FCN_PROPERTY_NAME_STR);
     registerBaseProperties(this);
-    registerProperty(new GOGObjectsProperty, GO_CHILDREN_PROPERTY_NAME_STR);
+    registerProperty(new GOLeafChildrenProperty, GO_CHILDREN_PROPERTY_NAME_STR);
     registerProperty(new GOGObjectsProperty, GO_PARENT_PROPERTY_NAME_STR);
     registerProperty(new GOPixelOriginPositionProperty(this), GO_POSITION_PROPERTY_NAME_STR);
     auto* stringProperty = new GOUIControlStringProperty(this);

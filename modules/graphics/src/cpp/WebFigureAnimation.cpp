@@ -18,6 +18,7 @@
 #include "GOHelpers.hpp"
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
+#include "GraphicsEnvironment.hpp"
 #include <array>
 #include <chrono>
 #include <cstring>
@@ -113,19 +114,6 @@ appendArray(std::string& out, const std::array<T, N>& values)
 }
 //=============================================================================
 static void
-appendIntArray(std::string& out, const std::array<int, 4>& values)
-{
-    out += '[';
-    for (size_t k = 0; k < values.size(); ++k) {
-        if (k != 0) {
-            out += ',';
-        }
-        out += std::to_string(values[k]);
-    }
-    out += ']';
-}
-//=============================================================================
-static void
 appendMatrixOnlyMeshJson(std::string& out, size_t meshIndex, const CachedAnimationMesh& cached,
     const WebGlMesh& transform)
 {
@@ -140,7 +128,7 @@ appendMatrixOnlyMeshJson(std::string& out, size_t meshIndex, const CachedAnimati
     out += ",\"projection\":";
     appendArray(out, transform.projection);
     out += ",\"viewport\":";
-    appendIntArray(out, transform.viewport);
+    appendArray(out, transform.viewport);
     out += '}';
 }
 //=============================================================================
@@ -202,6 +190,7 @@ tryRenderWebFigureViewOnlyFrame(int64_t handle, GOFigure* fig, int width, int he
     }
 
     RenderWeb renderer(0, 0, width, height);
+    renderer.setScreenPixelRatio(GraphicsEnvironment::frameCaptureDeviceRatio());
     axis->setupProjectionOnly(renderer);
     WebGlMesh transform;
     renderer.currentWebGlTransform(transform);

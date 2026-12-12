@@ -574,7 +574,7 @@
       </tr>
       <tr>
         <td><b>XLimitMethod</b></td>
-        <td>sélectionne le calcul automatique des limites de l&apos;axe x.</td>
+        <td>sélectionne le calcul automatique des limites de l&apos;axe x. Avec 'tickaligned', une regle trop courte pour quatre graduations garde deux graduations au moins et trois places au plus pour ses graduations et les extremites restees hors graduation ; une extremite va a sa graduation quand cela elargit les donnees d&apos;un quart de leur etendue au plus (des axes de 40 pixels de haut donnent [0 5] pour les donnees [0.5 5] et gardent [4 13]). Il en va de meme pour YLimitMethod et ZLimitMethod.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'tickaligned', 'tight', 'padded'.</td>
       </tr>
       <tr>

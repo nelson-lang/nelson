@@ -224,7 +224,7 @@
       </tr>
       <tr>
         <td><b>GridAlpha</b></td>
-        <td>transparence des cercles et des rayons : leur couleur est melangee au disque blanc avec ce poids (0.15 par defaut).</td>
+        <td>transparence des cercles et des rayons : leur couleur est melangee au disque blanc avec ce poids (0.15 par defaut). Le cercle exterieur est ThetaColor avec ce poids pose sur le cercle de la grille qui tombe sur la limite, ou sur le disque s'il n'y en a pas : il parait donc plus fonce que les cercles.</td>
         <td>Type: numeric scalar or numeric array. Valeurs prises en charge: valeurs dans [0,1]; les tableaux doivent correspondre aux données rendues associées.</td>
       </tr>
       <tr>
@@ -544,7 +544,7 @@
       </tr>
       <tr>
         <td><b>TightInset</b></td>
-        <td>place [left bottom right top] que prennent les etiquettes theta au-dela de la boite Position, le titre et le sous-titre empiles au-dessus de l'etiquette du haut. Une boite placee par les axes garde de chaque cote la plus grande de sa marge par defaut et de cette place : de grandes etiquettes, ou une fraction 'latex', rapprochent les bords du disque.</td>
+        <td>place [left bottom right top] que prennent les etiquettes theta au-dela de la boite Position, le titre et le sous-titre empiles au-dessus de l'etiquette du haut. La boite d'une etiquette theta est a un cinquieme de la taille de police du disque, plus 1 point par point de police au-dela de 8 points, jusqu'a 2 points (2.1 pixels a 8 points, 5.3 a 10, 9.1 a 24). Le bas du titre est a 1.1 pixel plus 0.22 pixel par point de police au-dessus de la plus haute boite d'etiquette, ou du disque sans etiquettes. Une boite placee par les axes garde de chaque cote la plus grande de sa marge par defaut et de cette place : de grandes etiquettes, ou une fraction 'latex', rapprochent les bords du disque.</td>
         <td>Type: vecteur numérique fini. Valeurs prises en charge: vecteur fini de taille documentée, par exemple [left bottom width height], [x y z], [azimuth élévation] ou [minor major].</td>
       </tr>
       <tr>
@@ -744,7 +744,7 @@
       </tr>
       <tr>
         <td><b>ThetaColor</b></td>
-        <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
+        <td>couleur des etiquettes theta, des rayons tant que GridColorMode vaut 'auto', et du cercle exterieur, dessine avec GridAlpha.</td>
         <td>Type: color value. Valeurs prises en charge: 'red'/'r', 'green'/'g', 'blue'/'b', 'cyan'/'c', 'magenta'/'m', 'yellow'/'y', 'black'/'k', 'white'/'w', triplet RGB [r g b] avec valeurs dans [0,1], ou couleur hexadécimale '#RRGGBB'/'#RGB'.</td>
       </tr>
       <tr>

@@ -467,8 +467,9 @@ function response = web_figure_insert_query(f, ax, action, request)
 end
 %=============================================================================
 function tf = web_figure_takes_data_tips(target)
-  % an image takes data tips with fixed rows, without a template
-  tf = isprop(target, 'DataTipTemplate') || strcmp(get(target, 'Type'), 'image');
+  % an image, and a line or a surface made by line() or surface(), take data tips with
+  % fixed rows, without a template
+  tf = isprop(target, 'DataTipTemplate') || any(strcmp(get(target, 'Type'), {'image', 'line', 'surface'}));
 end
 %=============================================================================
 function web_figure_pin_datatip(target, point)

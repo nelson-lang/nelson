@@ -217,6 +217,7 @@ GOLineSeries::constructProperties()
     registerProperty(new GOVariableProperty, GO_X_VARIABLE_PROPERTY_NAME_STR);
     registerProperty(new GOVariableProperty, GO_Y_VARIABLE_PROPERTY_NAME_STR);
     registerProperty(new GOVariableProperty, GO_Z_VARIABLE_PROPERTY_NAME_STR);
+    registerProperty(new GOOnOffProperty, GO_PRIMITIVE_PROPERTY_NAME_STR, true, false);
     registerProperty(new GOVectorProperty, GO_THETA_DATA_PROPERTY_NAME_STR);
     registerProperty(new GOAutoManualProperty, GO_THETA_DATA_MODE_PROPERTY_NAME_STR);
     registerProperty(new GOVectorProperty, GO_R_DATA_PROPERTY_NAME_STR);
@@ -229,6 +230,7 @@ void
 GOLineSeries::setupDefaults()
 {
     setRestrictedStringDefault(GO_BEING_DELETED_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR);
+    setRestrictedStringDefault(GO_PRIMITIVE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR);
     setThreeVectorDefault(GO_COLOR_PROPERTY_NAME_STR, 0, 0.4470, 0.7410);
     setRestrictedStringDefault(GO_LINE_STYLE_PROPERTY_NAME_STR, L"-");
     setScalarDoubleDefault(GO_LINE_WIDTH_PROPERTY_NAME_STR, 0.5);

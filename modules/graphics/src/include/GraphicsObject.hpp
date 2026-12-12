@@ -26,8 +26,6 @@ class GOFigure;
 class NLSGRAPHICS_IMPEXP GraphicsObject
 {
 private:
-    std::unordered_map<std::wstring, bool> m_properties_writable;
-    std::unordered_map<std::wstring, bool> m_properties_visible;
     std::unordered_map<std::wstring, GOGenericProperty*> m_properties;
     wstringVector m_property_names_order;
     wstringVector m_visible_property_names_order;

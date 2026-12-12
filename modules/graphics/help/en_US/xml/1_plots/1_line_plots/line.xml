@@ -44,6 +44,7 @@
     <p>
       <b>line(x, y, z)</b> creates a line in three-dimensional coordinates.</p>
     <p>See <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.line.properties">line properties</link> for the complete property list.</p><p />
+    <p>A line made by <b>line</b> is a primitive line: it has no data source (<b>XDataSource</b>, <b>YDataSource</b>, <b>ZDataSource</b>), no table variable (<b>SourceTable</b>, <b>XVariable</b>, <b>YVariable</b>, <b>ZVariable</b>) and no <b>DataTipTemplate</b>; its data tips show fixed rows. A line made by <b>plot</b> or <b>plot3</b> has them.</p>
     <p>
       <b>BeingDeleted</b> Flag indicating that the object is being deleted.</p>
   </description>
@@ -130,6 +131,10 @@ view(3)]]></example_item_data>
     <history_item>
       <history_version>--</history_version>
       <history_description>Polar line properties added.</history_description>
+    </history_item>
+    <history_item>
+      <history_version>--</history_version>
+      <history_description>A line made by line has no data source, table variable nor data tip template.</history_description>
     </history_item>
   </history>
   <authors>

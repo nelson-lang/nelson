@@ -152,5 +152,15 @@ GOGObjectsOrEmptyProperty::get()
     return _data.empty() ? ArrayOf::empty() : GOGObjectsProperty::get();
 }
 //=============================================================================
+ArrayOf
+GOLeafChildrenProperty::get()
+{
+    if (!_data.empty()) {
+        return GOGObjectsProperty::get();
+    }
+    Dimensions dims(0, 0);
+    return ArrayOf::emptyHandle(std::string(), dims);
+}
+//=============================================================================
 } // namespace Nelson
 //=============================================================================

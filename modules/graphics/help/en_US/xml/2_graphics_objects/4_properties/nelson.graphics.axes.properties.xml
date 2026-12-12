@@ -574,7 +574,7 @@
       </tr>
       <tr>
         <td><b>XLimitMethod</b></td>
-        <td>selects how automatic x-axis limits are chosen.</td>
+        <td>selects how automatic x-axis limits are chosen. With 'tickaligned', a ruler too short for four ticks keeps two ticks at least and three places at most for its ticks and the ends left off them; an end goes to its tick when that pads the data by a quarter of their span at most (an axes 40 pixels high gives [0 5] for data [0.5 5] and keeps [4 13]). The same holds for YLimitMethod and ZLimitMethod.</td>
         <td>Type: text scalar or character row vector. Supported values: 'tickaligned', 'tight', 'padded'.</td>
       </tr>
       <tr>

@@ -1848,6 +1848,7 @@
   "Nelson:graphics:figureCreationFailed": "Impossible de créer la figure.",
   "Nelson:graphics:figureDisplayRequired": "Impossible de dessiner la figure : cette session n'a pas d'affichage.",
   "Nelson:graphics:figurePageUnavailable": "Impossible de dessiner la figure : sa page n'a pas répondu à temps.",
+  "Nelson:graphics:figureSessionDisconnected": "Impossible de dessiner la figure : la session Windows est déconnectée.",
   "Nelson:graphics:figureParentRoot": "Le parent d'une figure doit être la racine.",
   "Nelson:graphics:filenameIsEmpty": "Le nom de fichier est vide.",
   "Nelson:graphics:floatingPointExpected": "La valeur doit être un tableau réel en virgule flottante.",

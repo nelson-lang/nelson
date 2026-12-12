@@ -11,6 +11,8 @@
 #include <utility>
 #include <vector>
 #include "GOReferenceSurfaceMask.hpp"
+#include "GOBrushData.hpp"
+#include "GraphicsObject.hpp"
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
 #include "StringHelpers.hpp"
@@ -218,9 +220,21 @@ referenceSurfaceHiddenProperties(const std::wstring& type)
             = { GO_UNITS_PROPERTY_NAME_STR, GO_ENABLE_PROPERTY_NAME_STR };
         return &hidden;
     }
-    if (type == GO_PROPERTY_VALUE_UIBUTTONGROUP_STR || type == GO_PROPERTY_VALUE_UIPANEL_STR
-        || type == GO_PROPERTY_VALUE_UITABLE_STR) {
+    if (type == GO_PROPERTY_VALUE_UIBUTTONGROUP_STR || type == GO_PROPERTY_VALUE_UIPANEL_STR) {
+        static const wstringVector hidden
+            = { GO_FONT_COLOR_PROPERTY_NAME_STR, GO_SHADOW_COLOR_PROPERTY_NAME_STR };
+        return &hidden;
+    }
+    if (type == GO_PROPERTY_VALUE_UITABLE_STR) {
         static const wstringVector hidden = { GO_FONT_COLOR_PROPERTY_NAME_STR };
+        return &hidden;
+    }
+    if (type == GO_PROPERTY_VALUE_FIGURE_STR) {
+        static const wstringVector hidden = { GO_SELECTION_HIGHLIGHT_PROPERTY_NAME_STR };
+        return &hidden;
+    }
+    if (type == GO_PROPERTY_VALUE_BUBBLE_LEGEND_STR) {
+        static const wstringVector hidden = { GO_FONT_SIZE_MODE_PROPERTY_NAME_STR };
         return &hidden;
     }
     if (type == GO_PROPERTY_VALUE_UITAB_STR) {
@@ -246,13 +260,49 @@ isInternalHiddenProperty(const std::wstring& name)
         GO_DRAW_LATER_PROPERTY_NAME_STR, GO_FORMAT_PROPERTY_NAME_STR,
         GO_LEGEND_ROOM_PROPERTY_NAME_STR, GO_FORMAT_SPACING_PROPERTY_NAME_STR,
         GO_PEER_INDEX_PROPERTY_NAME_STR, GO_POLAR_AXES_PROPERTY_NAME_STR,
-        GO_SCROLLABLE_VIEWPORT_LOCATION_MODE_PROPERTY_NAME_STR,
+        GO_PRIMITIVE_PROPERTY_NAME_STR, GO_SCROLLABLE_VIEWPORT_LOCATION_MODE_PROPERTY_NAME_STR,
         GO_X_AXIS_DATETIME_FORMAT_PROPERTY_NAME_STR, GO_Y_AXIS_DATETIME_FORMAT_PROPERTY_NAME_STR,
         GO_Z_AXIS_DATETIME_FORMAT_PROPERTY_NAME_STR, GO_X_AXIS_DURATION_UNIT_PROPERTY_NAME_STR,
         GO_X_AXIS_SCALE_KIND_PROPERTY_NAME_STR, GO_Y_AXIS_DURATION_UNIT_PROPERTY_NAME_STR,
         GO_Y_AXIS_SCALE_KIND_PROPERTY_NAME_STR, GO_YY_AXIS_PROPERTY_NAME_STR,
         GO_Z_AXIS_DURATION_UNIT_PROPERTY_NAME_STR, GO_Z_AXIS_SCALE_KIND_PROPERTY_NAME_STR };
     return std::any_of(internal.begin(), internal.end(),
+        [&name](const std::wstring& element) { return StringHelpers::iequals(element, name); });
+}
+//=============================================================================
+bool
+isPrimitiveGraphicsObject(GraphicsObject* go)
+{
+    return go != nullptr && go->haveProperty(GO_PRIMITIVE_PROPERTY_NAME_STR)
+        && go->stringCheck(GO_PRIMITIVE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR);
+}
+//=============================================================================
+bool
+isPrimitiveMissingProperty(GraphicsObject* go, const std::wstring& name)
+{
+    if (!isPrimitiveGraphicsObject(go)) {
+        return false;
+    }
+    // nor can they be brushed
+    static const wstringVector lineMissing
+        = { GO_BRUSH_DATA_PROPERTY_NAME_STR, GO_BRUSH_COLOR_PROPERTY_NAME_STR,
+              GO_DATA_TIP_TEMPLATE_PROPERTY_NAME_STR, GO_SOURCE_TABLE_PROPERTY_NAME_STR,
+              GO_X_DATA_SOURCE_PROPERTY_NAME_STR, GO_Y_DATA_SOURCE_PROPERTY_NAME_STR,
+              GO_Z_DATA_SOURCE_PROPERTY_NAME_STR, GO_X_VARIABLE_PROPERTY_NAME_STR,
+              GO_Y_VARIABLE_PROPERTY_NAME_STR, GO_Z_VARIABLE_PROPERTY_NAME_STR };
+    static const wstringVector surfaceMissing = { GO_BRUSH_DATA_PROPERTY_NAME_STR,
+        GO_BRUSH_COLOR_PROPERTY_NAME_STR, GO_C_DATA_SOURCE_PROPERTY_NAME_STR,
+        GO_DATA_TIP_TEMPLATE_PROPERTY_NAME_STR, GO_X_DATA_SOURCE_PROPERTY_NAME_STR,
+        GO_Y_DATA_SOURCE_PROPERTY_NAME_STR, GO_Z_DATA_SOURCE_PROPERTY_NAME_STR };
+    const wstringVector* missing = nullptr;
+    if (go->isType(GO_PROPERTY_VALUE_LINE_STR)) {
+        missing = &lineMissing;
+    } else if (go->isType(GO_PROPERTY_VALUE_SURFACE_STR)) {
+        missing = &surfaceMissing;
+    } else {
+        return false;
+    }
+    return std::any_of(missing->begin(), missing->end(),
         [&name](const std::wstring& element) { return StringHelpers::iequals(element, name); });
 }
 //=============================================================================
@@ -279,7 +329,10 @@ isReferenceHiddenProperty(const std::wstring& type, const std::wstring& name)
         { GO_PROPERTY_VALUE_LEGEND_STR,
             { GO_FONT_SIZE_MODE_PROPERTY_NAME_STR, GO_ITEM_TOKEN_SIZE_PROPERTY_NAME_STR } },
         { GO_PROPERTY_VALUE_COLORBAR_STR, { GO_FONT_SIZE_MODE_PROPERTY_NAME_STR } },
-        { GO_PROPERTY_VALUE_UIBUTTONGROUP_STR, { GO_SELECTED_PROPERTY_NAME_STR } },
+        { GO_PROPERTY_VALUE_UIBUTTONGROUP_STR,
+            { GO_SELECTED_PROPERTY_NAME_STR, GO_SHADOW_COLOR_PROPERTY_NAME_STR } },
+        { GO_PROPERTY_VALUE_UIPANEL_STR, { GO_SHADOW_COLOR_PROPERTY_NAME_STR } },
+        { GO_PROPERTY_VALUE_BUBBLE_LEGEND_STR, { GO_FONT_SIZE_MODE_PROPERTY_NAME_STR } },
         { GO_PROPERTY_VALUE_CONTOUR_STR,
             { GO_FILL_PROPERTY_NAME_STR, GO_LINE_COLOR_PROPERTY_NAME_STR } },
         { GO_PROPERTY_VALUE_BUBBLE_CHART_STR,

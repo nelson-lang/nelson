@@ -35,6 +35,7 @@
 #include "ClassdefParser.hpp"
 #include "FunctionDef.hpp"
 #include "Context.hpp"
+#include "GOReferenceSurfaceMask.hpp"
 #include <algorithm>
 #include <cmath>
 #include <utility>
@@ -206,6 +207,9 @@ isTiledLayoutSubplotTextFontSizeMode(GraphicsObject* fp, const std::wstring& pro
 static void
 checkPropertyAppliesToObject(GraphicsObject* fp, const std::wstring& propname)
 {
+    if (isPrimitiveMissingProperty(fp, propname)) {
+        Error(L"Nelson:graphics:unrecognizedProperty", L"Unrecognized property: %s", propname);
+    }
     GOAxis* axis = dynamic_cast<GOAxis*>(fp);
     if (axis && GOAxis::isPolarAxesOnlyProperty(propname) && !axis->isPolarAxes()) {
         Error(L"Nelson:graphics:unrecognizedProperty", L"Unrecognized property: %s", propname);

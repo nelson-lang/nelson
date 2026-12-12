@@ -40,6 +40,19 @@ tb = uitable(uf);
 assert_isequal(size(tb.ColumnFormat), [0 0]);
 assert_istrue(iscell(tb.ColumnFormat));
 %=============================================================================
+% a uicontrol and a uitable hold no object: Children is an empty handle array
+c = uicontrol(f);
+assert_isequal(class(c.Children), 'handle');
+assert_isequal(size(c.Children), [0 0]);
+assert_istrue(isempty(get(c, 'Children')));
+tf = uitable(f);
+assert_isequal(class(tf.Children), 'handle');
+assert_isequal(size(tf.Children), [0 0]);
+p = uipanel(f);
+assert_isequal(class(p.Children), 'nelson.graphics.GraphicsPlaceholder');
+assert_istrue(any(allchild(f) == c));
+assert_istrue(any(findall(f) == tf));
+%=============================================================================
 delete(uf);
 close all
 %=============================================================================

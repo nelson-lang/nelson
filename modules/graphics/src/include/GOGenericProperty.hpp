@@ -21,9 +21,33 @@ class NLSGRAPHICS_IMPEXP GOGenericProperty
     //=============================================================================
 private:
     bool modified;
+    // set() and get(h) access of the object that holds the property
+    bool writableInObject = true;
+    bool visibleInObject = true;
     //=============================================================================
 public:
     GOGenericProperty() { modified = false; }
+    //=============================================================================
+    bool
+    isWritableInObject() const
+    {
+        return writableInObject;
+    }
+    void
+    setWritableInObject(bool writable)
+    {
+        writableInObject = writable;
+    }
+    bool
+    isVisibleInObject() const
+    {
+        return visibleInObject;
+    }
+    void
+    setVisibleInObject(bool visible)
+    {
+        visibleInObject = visible;
+    }
     //=============================================================================
     virtual ~GOGenericProperty() = default;
     //=============================================================================

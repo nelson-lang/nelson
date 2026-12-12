@@ -34,7 +34,15 @@ namespace FontMetrics {
     static void
     readFontFamilies(const std::filesystem::path& file, std::vector<std::wstring>& families);
     static std::wstring
-    familyName(const std::vector<unsigned char>& table);
+    familyName(const std::vector<unsigned char>& table, uint32_t nameId = 1);
+    struct FaceName
+    {
+        std::wstring family;
+        std::wstring style;
+        int index = 0;
+    };
+    static void
+    readFaceNames(const std::filesystem::path& file, std::vector<FaceName>& faces);
     //=============================================================================
     // Widths come from real platform TTF files when found, else from the core-font
     // advance tables (AFM units per 1000 em, ASCII 32..126): sans (Helvetica),
@@ -84,17 +92,18 @@ namespace FontMetrics {
         double descent = 0.25;
 
         static const TtfFont*
-        load(const std::string& path)
+        load(const std::string& path, int faceIndex = 0)
         {
             static std::mutex mutex;
             static std::map<std::string, TtfFont> cache;
             std::lock_guard<std::mutex> lock(mutex);
-            auto found = cache.find(path);
+            const std::string key = path + "#" + std::to_string(faceIndex);
+            auto found = cache.find(key);
             if (found != cache.end()) {
                 return found->second.loaded ? &found->second : nullptr;
             }
-            TtfFont& font = cache[path];
-            font.parse(path);
+            TtfFont& font = cache[key];
+            font.parse(path, faceIndex);
             return font.loaded ? &font : nullptr;
         }
 
@@ -151,7 +160,7 @@ namespace FontMetrics {
         mutable std::unordered_map<uint32_t, double> m_advances; // em fractions
 
         void
-        parse(const std::string& path)
+        parse(const std::string& path, int faceIndex)
         {
             std::ifstream in(path, std::ios::binary);
             if (!in.is_open()) {
@@ -161,7 +170,7 @@ namespace FontMetrics {
             if (m_data.empty()) {
                 return;
             }
-            const int offset = stbtt_GetFontOffsetForIndex(m_data.data(), 0);
+            const int offset = stbtt_GetFontOffsetForIndex(m_data.data(), faceIndex);
             if (offset < 0 || !stbtt_InitFont(&m_info, m_data.data(), offset)) {
                 return;
             }
@@ -310,6 +319,10 @@ namespace FontMetrics {
         if (has(L"segoe ui symbol") || has(L"cambria math")) {
             return GenericFamily::Symbol;
         }
+        // the reference has no face for this generic name and draws it with the serif one
+        if (family == L"monospaced") {
+            return GenericFamily::Serif;
+        }
         // "sans-serif" contains "serif": check sans (and mono) before serif.
         if (has(L"sans")) {
             return GenericFamily::Sans;
@@ -320,10 +333,127 @@ namespace FontMetrics {
         if (has(L"mono") || has(L"consol") || has(L"fixedwidth")) {
             return GenericFamily::Mono;
         }
-        if (has(L"times") || has(L"serif") || has(L"georgia") || has(L"roman")) {
+        if (has(L"times") || has(L"serif") || has(L"roman")) {
             return GenericFamily::Serif;
         }
-        return GenericFamily::Sans;
+        if (has(L"helvetica") || has(L"arial")) {
+            return GenericFamily::Sans;
+        }
+        // the reference draws a name it does not know with its serif face
+        return GenericFamily::Serif;
+    }
+    //=============================================================================
+    // Names the generic faces stand for: they never look at the installed fonts.
+    static bool
+    isStandardFamilyName(const std::wstring& lower)
+    {
+        static const std::vector<std::wstring> names
+            = { L"helvetica", L"arial", L"times", L"times new roman", L"courier", L"courier new",
+                  L"consolas", L"serif", L"sans-serif", L"sansserif", L"monospace", L"monospaced",
+                  L"fixedwidth", L"segoe ui symbol", L"cambria math" };
+        return std::find(names.begin(), names.end(), lower) != names.end();
+    }
+    //=============================================================================
+    // The first name of a list such as "Georgia, serif".
+    static std::wstring
+    firstFamily(const std::wstring& family)
+    {
+        const size_t comma = family.find(L',');
+        return comma == std::wstring::npos ? family : family.substr(0, comma);
+    }
+    //=============================================================================
+    static std::wstring
+    lowerName(const std::wstring& name)
+    {
+        std::wstring lower = name;
+        for (auto& c : lower) {
+            c = towlower(c);
+        }
+        while (!lower.empty() && iswspace(lower.back())) {
+            lower.pop_back();
+        }
+        while (!lower.empty() && iswspace(lower.front())) {
+            lower.erase(lower.begin());
+        }
+        return lower;
+    }
+    //=============================================================================
+    // The installed face of a family by its name, read once from the font folders: style 0
+    // regular, 1 bold, 2 italic, 3 bold italic. A missing style falls back to the regular one.
+    static const TtfFont*
+    installedFace(const std::wstring& lower, bool bold, bool italic)
+    {
+        using FaceFiles = std::map<std::wstring, std::pair<std::string, int>>;
+        static FaceFiles faces;
+        static std::once_flag once;
+        std::call_once(once, [] {
+            for (const std::filesystem::path& folder : fontFolders()) {
+                std::error_code ec;
+                std::filesystem::recursive_directory_iterator it(
+                    folder, std::filesystem::directory_options::skip_permission_denied, ec);
+                for (; !ec && it != std::filesystem::recursive_directory_iterator();
+                    it.increment(ec)) {
+                    const std::wstring extension = lowerName(it->path().extension().wstring());
+                    if (extension != L".ttf" && extension != L".otf" && extension != L".ttc") {
+                        continue;
+                    }
+                    std::vector<FaceName> names;
+                    readFaceNames(it->path(), names);
+                    for (const FaceName& face : names) {
+                        const std::wstring style = lowerName(face.style);
+                        int kind = -1;
+                        if (style == L"regular" || style == L"normal" || style == L"roman") {
+                            kind = 0;
+                        } else if (style == L"bold") {
+                            kind = 1;
+                        } else if (style == L"italic" || style == L"oblique") {
+                            kind = 2;
+                        } else if (style == L"bold italic" || style == L"bold oblique") {
+                            kind = 3;
+                        }
+                        if (kind >= 0) {
+                            const std::wstring key
+                                = lowerName(face.family) + L"|" + std::to_wstring(kind);
+                            faces.emplace(key, std::make_pair(it->path().string(), face.index));
+                        }
+                    }
+                }
+            }
+        });
+        const int wanted = (bold ? 1 : 0) + (italic ? 2 : 0);
+        for (int kind : { wanted, 0 }) {
+            auto found = faces.find(lower + L"|" + std::to_wstring(kind));
+            if (found != faces.end()) {
+                const TtfFont* font = TtfFont::load(found->second.first, found->second.second);
+                if (font != nullptr) {
+                    return font;
+                }
+            }
+        }
+        return nullptr;
+    }
+    //=============================================================================
+    // The face that draws a family: an installed face of that name when it is not one the
+    // generic faces stand for, else the generic face the name resolves to.
+    static const TtfFont*
+    familyFace(const std::wstring& family, bool bold, bool italic)
+    {
+        const std::wstring lower = lowerName(firstFamily(family));
+        if (!lower.empty() && !isStandardFamilyName(lower)) {
+            const TtfFont* installed = installedFace(lower, bold, italic);
+            if (installed != nullptr) {
+                return installed;
+            }
+        }
+        return loadPlatformFont(resolveFamily(family), bold, italic);
+    }
+    //=============================================================================
+    static bool
+    isInstalledFamily(const std::wstring& family)
+    {
+        const std::wstring lower = lowerName(firstFamily(family));
+        return !lower.empty() && !isStandardFamilyName(lower)
+            && installedFace(lower, false, false) != nullptr;
     }
     //=============================================================================
     // Fallback faces for codepoints the active family cannot draw. CJK-capable
@@ -587,6 +717,18 @@ namespace FontMetrics {
     std::string
     genericFamily(const std::wstring& family)
     {
+        if (isInstalledFamily(family)) {
+            // the installed face itself, with its kind after it
+            std::string name;
+            for (wchar_t c : firstFamily(family)) {
+                if (c < 0x80 && c != L'"' && c != L'\\' && c != L';') {
+                    name += static_cast<char>(c);
+                }
+            }
+            const char* kind
+                = resolveFamily(family) == GenericFamily::Sans ? "sans-serif" : "serif";
+            return name + ", " + kind;
+        }
         switch (resolveFamily(family)) {
         case GenericFamily::Serif:
             return "serif";
@@ -602,6 +744,26 @@ namespace FontMetrics {
         }
     }
     //=============================================================================
+    bool
+    isKnownFamily(const std::wstring& family)
+    {
+        const std::wstring lower = lowerName(firstFamily(family));
+        if (lower.empty()) {
+            return false;
+        }
+        if (isStandardFamilyName(lower) || installedFace(lower, false, false) != nullptr) {
+            return true;
+        }
+        static const std::vector<std::wstring> keywords = { L"sans", L"courier", L"mono", L"consol",
+            L"fixedwidth", L"times", L"serif", L"roman", L"helvetica", L"arial" };
+        for (const std::wstring& keyword : keywords) {
+            if (lower.find(keyword) != std::wstring::npos) {
+                return true;
+            }
+        }
+        return false;
+    }
+    //=============================================================================
     double
     textWidthPixels(const std::wstring& text, const std::wstring& family, double pixelSize,
         bool bold, bool italic)
@@ -615,7 +777,7 @@ namespace FontMetrics {
             return widest;
         }
         const GenericFamily generic = resolveFamily(family);
-        const TtfFont* font = loadPlatformFont(generic, bold, italic);
+        const TtfFont* font = familyFace(family, bold, italic);
         double advances = 0.0;
         for (size_t i = 0; i < text.size();) {
             advances += charEmAdvance(font, generic, nextCodepoint(text, i));
@@ -641,7 +803,7 @@ namespace FontMetrics {
         const GenericFamily generic = resolveFamily(family);
         double ascent;
         double descentBand;
-        const TtfFont* font = loadPlatformFont(generic, bold, italic);
+        const TtfFont* font = familyFace(family, bold, italic);
         if (font != nullptr) {
             // hhea ascent covers accents; the ink cap band Qt reports is tighter.
             ascent = std::min(font->ascent, 0.9);
@@ -664,7 +826,7 @@ namespace FontMetrics {
     lineHeightPixels(const std::wstring& family, double pixelSize, bool bold, bool italic)
     {
         const GenericFamily generic = resolveFamily(family);
-        const TtfFont* font = loadPlatformFont(generic, bold, italic);
+        const TtfFont* font = familyFace(family, bold, italic);
         double ascent;
         double descent;
         if (font != nullptr) {
@@ -680,7 +842,7 @@ namespace FontMetrics {
     ascentPixels(const std::wstring& family, double pixelSize, bool bold, bool italic)
     {
         const GenericFamily generic = resolveFamily(family);
-        const TtfFont* font = loadPlatformFont(generic, bold, italic);
+        const TtfFont* font = familyFace(family, bold, italic);
         double ascent;
         double descent;
         if (font != nullptr) {
@@ -695,7 +857,7 @@ namespace FontMetrics {
     descentPixels(const std::wstring& family, double pixelSize, bool bold, bool italic)
     {
         const GenericFamily generic = resolveFamily(family);
-        const TtfFont* font = loadPlatformFont(generic, bold, italic);
+        const TtfFont* font = familyFace(family, bold, italic);
         if (font != nullptr) {
             return pixelSize * font->descent;
         }
@@ -710,7 +872,7 @@ namespace FontMetrics {
         char32_t ch, const std::wstring& family, double pixelSize, bool bold, bool italic)
     {
         const GenericFamily generic = resolveFamily(family);
-        const TtfFont* font = loadPlatformFont(generic, bold, italic);
+        const TtfFont* font = familyFace(family, bold, italic);
         return charEmAdvance(font, generic, ch) * pixelSize;
     }
     //=============================================================================
@@ -719,7 +881,7 @@ namespace FontMetrics {
         double& y0, double& x1, double& y1)
     {
         x0 = y0 = x1 = y1 = 0.0;
-        const TtfFont* font = loadPlatformFont(resolveFamily(family), bold, italic);
+        const TtfFont* font = familyFace(family, bold, italic);
         if (font == nullptr) {
             return false;
         }
@@ -746,7 +908,7 @@ namespace FontMetrics {
     bool
     fontHasGlyph(char32_t ch, const std::wstring& family, bool bold, bool italic)
     {
-        const TtfFont* font = loadPlatformFont(resolveFamily(family), bold, italic);
+        const TtfFont* font = familyFace(family, bold, italic);
         return font != nullptr && font->hasGlyph(ch);
     }
     //=============================================================================
@@ -754,7 +916,7 @@ namespace FontMetrics {
     fontFaceFile(const std::wstring& family, bool bold, bool italic,
         const std::vector<unsigned char>*& bytes, int& faceOffset)
     {
-        const TtfFont* font = loadPlatformFont(resolveFamily(family), bold, italic);
+        const TtfFont* font = familyFace(family, bold, italic);
         if (font == nullptr) {
             return false;
         }
@@ -766,21 +928,21 @@ namespace FontMetrics {
     int
     fontGlyphIndex(char32_t ch, const std::wstring& family, bool bold, bool italic)
     {
-        const TtfFont* font = loadPlatformFont(resolveFamily(family), bold, italic);
+        const TtfFont* font = familyFace(family, bold, italic);
         return font == nullptr ? 0 : stbtt_FindGlyphIndex(font->fontInfo(), static_cast<int>(ch));
     }
     //=============================================================================
     bool
     hasRealFont(const std::wstring& family, bool bold, bool italic)
     {
-        return loadPlatformFont(resolveFamily(family), bold, italic) != nullptr;
+        return familyFace(family, bold, italic) != nullptr;
     }
     //=============================================================================
     bool
     glyphBitmap(wchar_t ch, const std::wstring& family, double pixelSize, bool bold, bool italic,
         GlyphBitmap& out)
     {
-        const TtfFont* font = loadPlatformFont(resolveFamily(family), bold, italic);
+        const TtfFont* font = familyFace(family, bold, italic);
         if (font == nullptr) {
             return false;
         }
@@ -828,7 +990,7 @@ namespace FontMetrics {
     {
         outline.clear();
         advance = 0.0;
-        const TtfFont* font = loadPlatformFont(resolveFamily(family), bold, italic);
+        const TtfFont* font = familyFace(family, bold, italic);
         if (font == nullptr || !font->hasGlyph(ch)) {
             font = fallbackGlyphFont(ch);
         }
@@ -963,6 +1125,19 @@ namespace FontMetrics {
     void
     readFontFamilies(const std::filesystem::path& file, std::vector<std::wstring>& families)
     {
+        std::vector<FaceName> faces;
+        readFaceNames(file, faces);
+        for (const FaceName& face : faces) {
+            if (!face.family.empty() && face.family[0] != L'.' && face.family[0] != L'@') {
+                families.push_back(face.family);
+            }
+        }
+    }
+    //=============================================================================
+    // Family (name 1) and style (name 2) of every face of a font file or collection.
+    void
+    readFaceNames(const std::filesystem::path& file, std::vector<FaceName>& faces)
+    {
         std::ifstream in(file, std::ios::binary);
         auto readAt = [&in](uint32_t offset, size_t count, std::vector<unsigned char>& out) {
             out.assign(count, 0);
@@ -993,7 +1168,8 @@ namespace FontMetrics {
                 offsets.push_back(be32(list, k * 4));
             }
         }
-        for (uint32_t offset : offsets) {
+        for (size_t faceIndex = 0; faceIndex < offsets.size(); ++faceIndex) {
+            const uint32_t offset = offsets[faceIndex];
             std::vector<unsigned char> directory;
             if (!readAt(offset, 12, directory)) {
                 continue;
@@ -1011,20 +1187,21 @@ namespace FontMetrics {
                 std::vector<unsigned char> table;
                 const uint32_t length = std::min<uint32_t>(be32(directory, entry + 12), 1 << 20);
                 if (readAt(be32(directory, entry + 8), length, table)) {
-                    std::wstring name = familyName(table);
-                    if (!name.empty() && name[0] != L'.' && name[0] != L'@') {
-                        families.push_back(name);
-                    }
+                    FaceName face;
+                    face.family = familyName(table, 1);
+                    face.style = familyName(table, 2);
+                    face.index = static_cast<int>(faceIndex);
+                    faces.push_back(face);
                 }
                 break;
             }
         }
     }
     //=============================================================================
-    // Name 1 in English from the Windows records (UTF-16, big endian), else from the
-    // Macintosh ones (one byte per character).
+    // A name (1 the family, 2 the style) in English from the Windows records (UTF-16, big endian),
+    // else from the Macintosh ones (one byte per character).
     std::wstring
-    familyName(const std::vector<unsigned char>& table)
+    familyName(const std::vector<unsigned char>& table, uint32_t wantedId)
     {
         auto be16
             = [&table](size_t i) { return static_cast<uint32_t>((table[i] << 8) | table[i + 1]); };
@@ -1041,7 +1218,7 @@ namespace FontMetrics {
             const uint32_t nameId = be16(record + 6);
             const size_t length = be16(record + 8);
             const size_t start = storage + be16(record + 10);
-            if (nameId != 1 || start + length > table.size()) {
+            if (nameId != wantedId || start + length > table.size()) {
                 continue;
             }
             if (platform == 3 && language == 0x409) {

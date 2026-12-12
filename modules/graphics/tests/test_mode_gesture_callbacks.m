@@ -18,7 +18,7 @@ function test_mode_gesture_callbacks()
   f = figure('Visible', 'off', 'Position', [100 100 400 300]);
   ax = axes(f, 'Units', 'pixels', 'Position', [51 51 300 200], 'XLim', [0 10], 'YLim', [0 10]);
   hold(ax, 'on');
-  h = line(ax, [0 10], [5 5], 'LineWidth', 3, 'ButtonDownFcn', @(src, evt) trace('line press'));
+  h = plot(ax, [0 10], [5 5], 'LineWidth', 3, 'ButtonDownFcn', @(src, evt) trace('line press'));
   z = zoom(f);
   zoom(f, 'on');
   % no hooks: the page reports nothing

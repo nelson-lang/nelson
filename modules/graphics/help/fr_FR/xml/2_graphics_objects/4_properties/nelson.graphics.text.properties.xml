@@ -95,7 +95,7 @@
       <tr>
         <td><b>FontName</b></td>
         <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
-        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: nom de police système ou 'FixedWidth'. 'FixedWidth' dessine avec la police a chasse fixe du systeme (Consolas sous Windows), ou avec la police que nomme FixedWidthFontName de la racine quand elle est changee ; 'Courier' dessine avec Courier New ; les polices bitmap 'Fixedsys' et 'Terminal' dessinent avec la police par defaut.</td>
+        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: nom de police système ou 'FixedWidth'. 'FixedWidth' dessine avec la police a chasse fixe du systeme (Consolas sous Windows), ou avec la police que nomme FixedWidthFontName de la racine quand elle est changee ; 'Courier' dessine avec Courier New ; une police installee dessine avec sa propre police (Georgia, Verdana, ...) ; un nom qu'aucune police installee ne porte, comme les polices bitmap 'Fixedsys' et 'Terminal', dessine avec la police a empattements (Times New Roman sous Windows), alors qu'un controle d'interface le dessine avec la police sans empattements par defaut.</td>
       </tr>
       <tr>
         <td><b>FontSize</b></td>

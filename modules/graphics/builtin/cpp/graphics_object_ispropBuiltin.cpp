@@ -48,7 +48,7 @@ hasProperty(int64 handle, const std::wstring& propname)
     if (isTiledLayoutSubplotTextFontSizeMode(fp, propname)) {
         return true;
     }
-    if (fp->findProperty(propname, false) == nullptr) {
+    if (fp->findProperty(propname, false) == nullptr || isPrimitiveMissingProperty(fp, propname)) {
         return false;
     }
     // the text of a layout title has its listed properties only, as get reads them

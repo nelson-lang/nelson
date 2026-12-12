@@ -75,7 +75,8 @@ function checkCopy()
   h.BrushData = uint8([0 1 1 0 0 0 0 0 0 0]);
   assert_isequal(brushCopy(f), sprintf('2\t20\n3\t30'));
   % 15 significant digits; a z column for a 3-D line
-  h2 = line(h.Parent, [pi 2 3], [1e-5 0 -2.5e-12], [0.5 0.25 1]);
+  hold(h.Parent, 'on');
+  h2 = plot3(h.Parent, [pi 2 3], [1e-5 0 -2.5e-12], [0.5 0.25 1]);
   h2.BrushData = uint8([1 1 0]);
   set(f, 'CurrentObject', h2);
   assert_isequal(brushCopy(f), sprintf('3.14159265358979\t1e-05\t0.5\n2\t0\t0.25'));
@@ -176,7 +177,8 @@ end
 function [f, h] = brushFigure()
   f = figure('Visible', 'off', 'Position', [100 100 400 300]);
   ax = axes('Parent', f);
-  h = line('Parent', ax, 'XData', 1:10, 'YData', (1:10) * 10, 'Marker', 'o');
+  hold(ax, 'on');
+  h = plot(ax, 1:10, (1:10) * 10, 'Marker', 'o');
   set(ax, 'XLim', [0 10], 'YLim', [0 100]);
   drawnow();
 end

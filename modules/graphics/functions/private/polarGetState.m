@@ -16,11 +16,28 @@ function state = polarGetState(ax, syncProperties)
   end
   state = ax.UserData;
   if ~(isstruct(state) && isfield(state, 'PolarAxes') && state.PolarAxes)
-    state = polarDefaultState();
+    % a new polar axes keeps the values given at its creation
+    state = givenPolarValues(ax, polarDefaultState());
     polarSetState(ax, state);
   end
   if syncProperties
     state = polarStateFromProperties(ax, state);
+  end
+end
+%=============================================================================
+function state = givenPolarValues(ax, defaults)
+  % the properties given to the axes, with the default limits, ticks and labels in 'auto' mode
+  state = polarStateFromProperties(ax, defaults);
+  if ~isprop(ax, 'RLim')
+    return
+  end
+  names = {'RLim', 'RTick', 'RTickLabel', 'ThetaLim', 'ThetaTick', 'ThetaTickLabel'};
+  for k = 1:numel(names)
+    modeName = [names{k}, 'Mode'];
+    if ~strcmp(char(ax.(modeName)), 'manual')
+      state.(names{k}) = defaults.(names{k});
+      state.(modeName) = defaults.(modeName);
+    end
   end
 end
 %=============================================================================

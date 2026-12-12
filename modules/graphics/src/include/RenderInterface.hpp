@@ -452,6 +452,12 @@ public:
     virtual void
     viewport(double x0, double y0, double width, double height)
         = 0;
+    // Screen pixels per figure pixel of the display drawn to; 1 when measuring.
+    virtual double
+    screenPixelRatio() const
+    {
+        return 1.0;
+    }
 
     // Restrict the renderer to a sub-rectangle of its surface, in pixels of the
     // current frame with a bottom-left origin. width()/height() then report the

@@ -35,6 +35,7 @@
 #include "GOToolbarDropdown.hpp"
 #include "GOAxesToolbar.hpp"
 #include "GOHelpers.hpp"
+#include "GraphicsEnvironment.hpp"
 #include "GOFigureMouseEvents.hpp"
 #include "GOUIWebChildren.hpp"
 #include "GOPropertyNames.hpp"
@@ -1023,6 +1024,7 @@ extern "C"
         // Images travel as raw pixels: the page reads them without decoding a PNG.
         const bool encodeImagePngPayloads = false;
         Nelson::RenderWeb renderer(0, 0, rw, rh, encodeImagePngPayloads);
+        renderer.setScreenPixelRatio(Nelson::GraphicsEnvironment::frameCaptureDeviceRatio());
         // A full (non-animation) display list is fetched statelessly by
         // figure.getDisplayList: the client that receives it may never have seen
         // the earlier frame that first defined a raw image token (fresh page load,

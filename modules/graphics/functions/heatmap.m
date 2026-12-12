@@ -299,7 +299,7 @@ function [opts, imageArgs] = parseHeatmapOptions(opts, args)
       case 'colorlimits'
         opts.ColorLimits = validateColorLimits(value);
         opts.ColorLimitsMode = 'manual';
-      case {'colorscaling', 'xdisplaydata', 'ydisplaydata', 'xlimits', 'ylimits'}
+      case {'colorscaling', 'xdisplaydata', 'ydisplaydata', 'xlimits', 'ylimits', 'units', 'position', 'outerposition', 'innerposition', 'positionconstraint'}
         % applied to the built chart, which validates them against its data
         opts.PostSet = [opts.PostSet, {args{k}, value}];
       case 'colormap'

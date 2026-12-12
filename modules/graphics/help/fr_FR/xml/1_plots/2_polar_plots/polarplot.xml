@@ -51,6 +51,7 @@
     <p>Les objets ligne retournés conservent les échantillons polaires dans leurs propriétés <b>ThetaData</b> et <b>RData</b>. Les données cartésiennes <b>XData</b> et <b>YData</b> sont gérées par le rendu polaire.</p>
     <p>Les fonctions de limites et de graduations angulaires utilisent les degrés : <b>thetalim</b>, <b>thetaticks</b> et <b>thetaticklabels</b>.</p>
     <p>Quand aucun axes polaire n&apos;est courant, <b>polarplot</b> en crée un. Si un axes classique est fourni, il est initialisé comme axes polaire.</p>
+    <p>Tant que le <b>NextPlot</b> de l&apos;axes polaire vaut 'replace' (sans <b>hold on</b>), <b>polarplot</b> remet toutes les proprietes de l&apos;axes a leur valeur par defaut sauf sa place (Units, Position), meme s&apos;il ne contient encore aucune donnee : regler FontSize, ThetaDir ou les couleurs apres le trace. Il en va de meme pour polarscatter, polarhistogram, polarbubblechart et compassplot.</p>
   </description>
   <used_function />
   <bibliography />

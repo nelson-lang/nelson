@@ -22,13 +22,13 @@ function zoomByFactor(ax, factor, motion)
     return;
   end
   nelson.graphics.internal.webFigureReferenceView(ax, 'capture');
-  reference = nelson.graphics.internal.webFigureReference(ax, false);
+  [reference, zoomOutLimits] = nelson.graphics.internal.webFigureReference(ax, false);
   dimensions = zoomDimensions(ax, motion);
   % all the limits are read before any is set: with a fixed aspect ratio, setting
   % one already moves the automatic others
   [names, current, values] = zoomedLimits(ax, dimensions, factor);
   if factor < 1
-    [values, changed] = boundZoomOut(ax, reference, dimensions, current, values);
+    [values, changed] = boundZoomOut(ax, reference, zoomOutLimits, dimensions, current, values);
     if ~changed
       return;
     end
@@ -69,7 +69,7 @@ function [names, current, values] = zoomedLimits(ax, dimensions, factor)
   end
 end
 %=============================================================================
-function [values, changed] = boundZoomOut(ax, reference, dimensions, current, values)
+function [values, changed] = boundZoomOut(ax, reference, zoomOutLimits, dimensions, current, values)
   % At the view of the first zoom, an automatic limit already shows the data: the zoom
   % out does nothing. A view inside that first view and the data zooms out up to them,
   % each end on its own; a view out of them zooms out freely.
@@ -77,7 +77,7 @@ function [values, changed] = boundZoomOut(ax, reference, dimensions, current, va
   if ~changed
     return;
   end
-  bounds = zoomOutBounds(ax, reference, dimensions);
+  bounds = zoomOutBounds(ax, zoomOutLimits, dimensions);
   for k = 1:numel(dimensions)
     if (current{k}(1) < bounds{k}(1)) || (current{k}(2) > bounds{k}(2))
       return;
@@ -103,13 +103,14 @@ function tf = atAutomaticReference(ax, reference, dimensions, current)
   end
 end
 %=============================================================================
-function bounds = zoomOutBounds(ax, reference, dimensions)
-  % the view of the first zoom, widened to the data
+function bounds = zoomOutBounds(ax, zoomOutLimits, dimensions)
+  % the view of the first zoom, without a fixed data aspect ratio, widened to the data
   dataLimits = get(ax, 'DataLimits');
   bounds = cell(1, numel(dimensions));
   for k = 1:numel(dimensions)
-    bounds{k} = reference.([dimensions(k), 'Lim']);
-    data = dataLimits(2 * (double(dimensions(k)) - double('X')) + (1:2));
+    index = 2 * (double(dimensions(k)) - double('X')) + (1:2);
+    bounds{k} = zoomOutLimits(index);
+    data = dataLimits(index);
     if all(isfinite(data)) && (data(2) >= data(1))
       bounds{k} = [min(bounds{k}(1), data(1)), max(bounds{k}(2), data(2))];
     end

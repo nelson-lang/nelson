@@ -79,7 +79,7 @@
       </tr>
       <tr>
         <td><b>FontSize</b></td>
-        <td>recomputes geometry, limits, or layout.</td>
+        <td>Font size of the labels, in points. With <b>FontSizeMode</b> 'auto' it shrinks with the chart, as the font of an axes does: 10 for a plot box of 300 pixels or more, down to 8 at 106 pixels, to the nearest half point. The box is the default plot box of the outer box (0.775 of its width, 0.815 of its height), of the grid cell in a tiled layout, or <b>Position</b> when it was given.</td>
         <td>Type: finite numeric scalar. Supported values: finite scalar value.</td>
       </tr>
       <tr>

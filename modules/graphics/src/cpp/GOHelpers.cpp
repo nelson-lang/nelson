@@ -779,7 +779,7 @@ highlightsSelection(GraphicsObject* object)
 //=============================================================================
 // GOPolarAxes derives from GOAxis; a tiled layout can hold other tiled layouts. A chart
 // that draws its own axes (stackedplot, piechart, donutchart, scatterhistogram,
-// bubblecloud) counts as an axes.
+// bubblecloud) counts as an axes, and so does an annotation, even hidden (reference).
 static bool
 holdsAxes(GraphicsObject* parent, int depth)
 {
@@ -802,6 +802,16 @@ holdsAxes(GraphicsObject* parent, int depth)
                 || child->isType(GO_PROPERTY_VALUE_DONUT_CHART_STR)
                 || child->isType(GO_PROPERTY_VALUE_SCATTER_HISTOGRAM_STR)
                 || child->isType(GO_PROPERTY_VALUE_BUBBLE_CLOUD_STR))) {
+            return true;
+        }
+        if (child
+            && (child->isType(GO_PROPERTY_VALUE_LINE_SHAPE_STR)
+                || child->isType(GO_PROPERTY_VALUE_ARROW_SHAPE_STR)
+                || child->isType(GO_PROPERTY_VALUE_DOUBLEARROW_SHAPE_STR)
+                || child->isType(GO_PROPERTY_VALUE_TEXTARROW_SHAPE_STR)
+                || child->isType(GO_PROPERTY_VALUE_RECTANGLE_SHAPE_STR)
+                || child->isType(GO_PROPERTY_VALUE_ELLIPSE_SHAPE_STR)
+                || child->isType(GO_PROPERTY_VALUE_TEXTBOX_SHAPE_STR))) {
             return true;
         }
         if (child && child->isType(GO_PROPERTY_VALUE_TILED_LAYOUT_STR)

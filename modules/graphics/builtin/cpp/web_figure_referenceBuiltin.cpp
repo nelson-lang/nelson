@@ -19,7 +19,7 @@ ArrayOfVector
 web_figure_referenceBuiltin(int nLhs, const ArrayOfVector& argIn)
 {
     nargincheck(argIn, 2, 2);
-    nargoutcheck(nLhs, 0, 1);
+    nargoutcheck(nLhs, 0, 2);
     if (!argIn[0].isGraphicsObject() || !argIn[0].isScalar()) {
         Error(L"Nelson:graphics:expectedAxes", L"Axes graphic object expected.");
     }
@@ -30,6 +30,9 @@ web_figure_referenceBuiltin(int nLhs, const ArrayOfVector& argIn)
     }
     ArrayOfVector result;
     result << axis->navigationReferenceView(argIn[1].asLogicalScalar());
+    if (nLhs > 1) {
+        result << ArrayOf::doubleRowVector(axis->navigationZoomOutLimits());
+    }
     return result;
 }
 //=============================================================================

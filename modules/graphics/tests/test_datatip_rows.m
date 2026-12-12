@@ -30,7 +30,7 @@ function test_datatip_rows()
   f = figure('Visible', 'off', 'Position', [100 100 400 300]);
   ax = axes('Parent', f, 'Position', [0.1 40 / 300 0.8 200 / 300]);
   set(ax, 'XLim', [0 10], 'YLim', [0 100]);
-  h = line('Parent', ax, 'XData', [0 5 10], 'YData', [0 50 100]);
+  h = plot(ax, [0 5 10], [0 50 100]);
   rows = h.DataTipTemplate.DataTipRows;
   assert_isequal(size(rows), [2 1]);
   assert_isequal({rows.Label}, {'X', 'Y'});

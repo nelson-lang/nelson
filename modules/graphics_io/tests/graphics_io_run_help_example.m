@@ -17,6 +17,10 @@ function graphics_io_run_help_example(code, filename, index)
   try
     evalc(code);
   catch exception
+    if strcmp(exception.identifier, 'Nelson:graphics:figureSessionDisconnected')
+      % a disconnected Windows session cannot draw: the test is skipped
+      rethrow(exception);
+    end
     error(_('Help example failed in "%s" at example %d: %s'), ...
           filename, index, exception.message);
   end

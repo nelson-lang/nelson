@@ -57,6 +57,19 @@ public:
     // Pixel height above the children: the title band or the top border.
     double
     topInset();
+    //=============================================================================
+    // Height of the title band as drawn, taller than the one the layout counts.
+    double
+    drawnTopInset();
+    //=============================================================================
+    // Pixels at the top of the content hidden under the drawn title band.
+    double
+    hiddenContentTop();
+    //=============================================================================
+    // True when the panel belongs to a figure made by uifigure.
+    bool
+    inUiFigure();
+    //=============================================================================
     bool
     titleAtBottom();
     //=============================================================================

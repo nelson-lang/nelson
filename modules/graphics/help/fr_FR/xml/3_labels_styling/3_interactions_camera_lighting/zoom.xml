@@ -109,7 +109,7 @@
       <b>zoom(factor)</b> ou <b
       >zoom(ax, factor)</b> met a l&apos;echelle les limites des axes autour de leur centre, autour du centre logarithmique sur un axe logarithmique ; dans une vue 3-D les limites z suivent aussi. Les limites deviennent manuelles. La <b
       >Motion</b> du mode zoom s&apos;applique, meme mode desactive, et un axes polaire reste inchange. Un facteur qui n&apos;est pas un nombre positif fini donne un avertissement et aucun zoom.</p>
-    <p>Un zoom arriere s&apos;en tient a la vue du premier zoom. Depuis cette vue, un axes dont une limite est automatique montre deja ses donnees et reste inchange. Une vue comprise dans cette premiere vue et les donnees ne recule pas au-dela, chaque extremite pour son compte ; une vue qui en sort recule librement.</p>
+    <p>Un zoom arriere s&apos;en tient a la vue du premier zoom. Depuis cette vue, un axes dont une limite est automatique montre deja ses donnees et reste inchange. Une vue comprise dans cette premiere vue et les donnees ne recule pas au-dela, chaque extremite pour son compte ; une vue qui en sort recule librement. Avec un rapport de donnees fixe (<b>axis equal</b>, <b>daspect</b>), cette premiere vue est prise avec un rapport automatique : le zoom arriere s&apos;arrete aux limites des donnees sans l&apos;elargissement que le rapport ajoute.</p>
     <p>
       <b>z = zoom(fig)</b> ou <b>z = zoom(ax)</b> renvoie l&apos;objet mode zoom de la figure cible sans modifier l&apos;état de zoom courant. Utilisez <b
       >z.setAxes3DPanAndZoomStyle(ax, &apos;camera&apos;)</b> ou <b

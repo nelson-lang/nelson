@@ -31,8 +31,9 @@ pa.LineWidth = 2;
 assert_istrue(hasGridLine(pa, [1 0.5 0.5], '--', 2));
 assert_isapprox(pa.RAxis.LineWidth, 2, 1e-12);
 assert_isapprox(pa.ThetaAxis.LineWidth, 2, 1e-12);
-% the rim stays solid, ThetaAxis.LineWidth wide
-assert_istrue(hasGridLine(pa, [1 0.5 0.5], '-', 2));
+% the rim stays solid, ThetaAxis.LineWidth wide, ThetaColor at GridAlpha over the disc: no
+% ring lies on RLim [0 12]
+assert_istrue(hasGridLine(pa, 0.5 * pa.ThetaColor + 0.5, '-', 2));
 close(f);
 %=============================================================================
 % RColor / ThetaColor color rings and spokes while GridColorMode is auto.

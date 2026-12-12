@@ -31,6 +31,7 @@
 #include "FontMetrics.hpp"
 #include "ErrorID.hpp"
 #include "characters_encoding.hpp"
+#include "GOGObjectsProperty.hpp"
 //=============================================================================
 namespace Nelson {
 //=============================================================================
@@ -699,6 +700,8 @@ void
 GOUITable::constructProperties()
 {
     registerUIComponentCommonProperties(true, false, true);
+    // a table holds no object: its empty Children read as an empty handle array
+    registerProperty(new GOLeafChildrenProperty, GO_CHILDREN_PROPERTY_NAME_STR);
     // OuterPosition equals Position and moves the table when set.
     setPropertyWritable(GO_OUTER_POSITION_PROPERTY_NAME_STR, true);
     // Enable reports as a plain 'on'/'off'/'inactive' char here, not an OnOffSwitchState
@@ -1377,7 +1380,7 @@ GOUITable::computeLayout(double tableWidth, double tableHeight)
     if (!(layout.fontPixels > 0)) {
         layout.fontPixels = 32.0 / 3.0;
     }
-    layout.fontName = resolveRootFontName(findStringProperty(GO_FONT_NAME_PROPERTY_NAME_STR));
+    layout.fontName = resolveUIFontName(findStringProperty(GO_FONT_NAME_PROPERTY_NAME_STR));
     layout.bold = stringCheck(GO_FONT_WEIGHT_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_BOLD_STR);
     layout.italic = !stringCheck(GO_FONT_ANGLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_NORMAL_STR);
     layout.textColor = findVectorDoubleProperty(GO_FOREGROUND_COLOR_PROPERTY_NAME_STR);

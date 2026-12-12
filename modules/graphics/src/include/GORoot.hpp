@@ -99,6 +99,10 @@ getGraphicsRootObject();
 //=============================================================================
 NLSGRAPHICS_IMPEXP std::wstring
 resolveRootFontName(const std::wstring& fontName);
+// Same for a ui control: a name nothing draws falls back to the default sans face, where a
+// text object falls back to the serif one.
+NLSGRAPHICS_IMPEXP std::wstring
+resolveUIFontName(const std::wstring& fontName);
 //=============================================================================
 // FontName of a graphics object as a CSS family list (family, then generic family).
 NLSGRAPHICS_IMPEXP std::string

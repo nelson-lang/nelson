@@ -20,6 +20,7 @@
 #include "GOHelpers.hpp"
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
+#include "GOReferenceSurfaceMask.hpp"
 #include "GORoot.hpp"
 #include "GraphicsObject.hpp"
 #include "StringHelpers.hpp"
@@ -529,9 +530,11 @@ evaluateNode(GraphicsObject* fp, const std::shared_ptr<FindObjNode>& node)
         }
         return propertyValueEquals(propertyName, hp->get(), node->value);
     }
-    case NodeKind::HasProperty:
-        return fp->findProperty(resolvePropertyName(fp, node->propertyName, false), false)
-            != nullptr;
+    case NodeKind::HasProperty: {
+        // a line or a surface made by line() or surface() lacks some properties
+        const std::wstring name = resolvePropertyName(fp, node->propertyName, false);
+        return fp->findProperty(name, false) != nullptr && !isPrimitiveMissingProperty(fp, name);
+    }
     case NodeKind::Regexp: {
         std::wstring propertyName = resolvePropertyName(fp, node->propertyName, false);
         GOGenericProperty* hp = fp->findProperty(propertyName, false);

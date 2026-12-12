@@ -36,6 +36,15 @@ referenceSurfaceHiddenProperties(const std::wstring& type);
 NLSGRAPHICS_IMPEXP bool
 isInternalHiddenProperty(const std::wstring& name);
 //=============================================================================
+class GraphicsObject;
+// True for a property that a line or a surface made by line() or surface() does not have
+// (data sources, table variables, DataTipTemplate): the charts of plot and surf have it.
+NLSGRAPHICS_IMPEXP bool
+isPrimitiveMissingProperty(GraphicsObject* go, const std::wstring& name);
+// True for a line or a surface made by line() or surface().
+NLSGRAPHICS_IMPEXP bool
+isPrimitiveGraphicsObject(GraphicsObject* go);
+//=============================================================================
 // True for a property of this object type that the reference keeps hidden, while
 // Nelson leaves it out of the type's visible list: isprop sees it.
 NLSGRAPHICS_IMPEXP bool

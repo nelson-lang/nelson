@@ -416,7 +416,6 @@
     <Text Include="..\..\CMakeLists.txt" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="..\cpp\GOConstructorHelpers.hpp" />
     <ClInclude Include="..\include\animatedlineBuiltin.hpp" />
     <ClInclude Include="..\include\addpointsBuiltin.hpp" />
     <ClInclude Include="..\include\allchildBuiltin.hpp" />

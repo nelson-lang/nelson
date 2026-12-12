@@ -21,6 +21,13 @@ x = position(1) - 1;
 y = position(2) - 1;
 w = position(3);
 h = position(4);
+% the edges fall between screen pixels
+ratio = f.DevicePixelRatio;
+screenEdge = @(v) floor(v * ratio + 0.5 + 1e-9) / ratio;
+w = screenEdge(x + w) - screenEdge(x);
+h = screenEdge(y + h) - screenEdge(y);
+x = screenEdge(x);
+y = screenEdge(y);
 expected = [x, H - (y + h), w, h];
 frame = jsondecode(nelson.graphics.internal.webDisplayList(f, false));
 clips = [];
@@ -42,7 +49,7 @@ for k = 1:numel(frame.primitives)
     lines = lines + 1;
   end
 end
-assert_istrue(any(all(clips == expected, 2)));
+assert_istrue(any(all(abs(clips - expected) < 1e-4, 2)));
 assert_isequal(lines, 4);
 nearEdge = @(v, a, b) all(min(abs(v - a), abs(v - b)) <= 0.5 + 1e-6);
 assert_istrue(nearEdge(edgesX, expected(1), expected(1) + w));

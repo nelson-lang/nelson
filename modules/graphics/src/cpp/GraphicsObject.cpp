@@ -17,6 +17,7 @@
 #include "nlsBuildConfig.h"
 #include "GraphicsObject.hpp"
 #include "DataTipModel.hpp"
+#include "GOVariableProperty.hpp"
 #include "GOChartDecorators.hpp"
 #include "GOScalarDoubleProperty.hpp"
 #include "GOReferenceSurfaceMask.hpp"
@@ -204,37 +205,38 @@ GraphicsObject::~GraphicsObject()
 bool
 GraphicsObject::isWritable(const std::wstring& name)
 {
-    auto found = m_properties_writable.find(name);
-    if (found == m_properties_writable.end()) {
+    auto found = m_properties.find(name);
+    if (found == m_properties.end()) {
         std::wstring canonicalName = canonicalGraphicsPropertyName(name, m_property_names_order);
-        found = m_properties_writable.find(canonicalName);
-        if (found == m_properties_writable.end()) {
+        found = m_properties.find(canonicalName);
+        if (found == m_properties.end()) {
             return false;
         }
     }
-    return found->second;
+    return found->second->isWritableInObject();
 }
 //=============================================================================
 void
 GraphicsObject::setPropertyWritable(const std::wstring& name, bool writable)
 {
-    if (m_properties_writable.count(name) != 0) {
-        m_properties_writable[name] = writable;
+    auto found = m_properties.find(name);
+    if (found != m_properties.end()) {
+        found->second->setWritableInObject(writable);
     }
 }
 //=============================================================================
 bool
 GraphicsObject::isVisible(const std::wstring& name)
 {
-    auto found = m_properties_visible.find(name);
-    if (found == m_properties_visible.end()) {
+    auto found = m_properties.find(name);
+    if (found == m_properties.end()) {
         std::wstring canonicalName = canonicalGraphicsPropertyName(name, m_property_names_order);
-        found = m_properties_visible.find(canonicalName);
-        if (found == m_properties_visible.end()) {
+        found = m_properties.find(canonicalName);
+        if (found == m_properties.end()) {
             return false;
         }
     }
-    return found->second;
+    return found->second->isVisibleInObject();
 }
 //=============================================================================
 GOGenericProperty*
@@ -497,6 +499,12 @@ void
 GraphicsObject::registerProperty(
     GOGenericProperty* hp, const std::wstring& name, bool iwritable, bool visible)
 {
+    if (m_properties.empty()) {
+        // an object registers a few hundred properties: one allocation of the tables
+        m_properties.reserve(256);
+        m_property_names_order.reserve(256);
+        m_visible_property_names_order.reserve(256);
+    }
     std::unordered_map<std::wstring, GOGenericProperty*>::const_iterator got
         = m_properties.find(name);
 
@@ -510,19 +518,24 @@ GraphicsObject::registerProperty(
         if (visible) {
             m_visible_property_names_order.push_back(name);
         }
-        m_properties_writable[name] = iwritable;
-        m_properties_visible[name] = visible;
+        hp->setWritableInObject(iwritable);
+        hp->setVisibleInObject(visible);
     } else {
+        // a property registered again keeps the access of the first registration
+        const bool wasWritable = got->second->isWritableInObject();
+        const bool wasVisible = got->second->isVisibleInObject();
         if (got->second != hp) {
             delete got->second;
         }
+        hp->setWritableInObject(wasWritable);
+        hp->setVisibleInObject(wasVisible);
         // a hidden name added for the reference becomes visible when the type lists it
         auto extra
             = std::find(m_reference_hidden_names.begin(), m_reference_hidden_names.end(), name);
         if (extra != m_reference_hidden_names.end()) {
             m_reference_hidden_names.erase(extra);
-            if (visible && !m_properties_visible[name]) {
-                m_properties_visible[name] = true;
+            if (visible && !hp->isVisibleInObject()) {
+                hp->setVisibleInObject(true);
                 m_visible_property_names_order.push_back(name);
             }
         }
@@ -545,8 +558,6 @@ GraphicsObject::unregisterProperty(const std::wstring& name)
         delete found->second;
         m_properties.erase(found);
     }
-    m_properties_writable.erase(name);
-    m_properties_visible.erase(name);
     for (wstringVector* names : { &m_property_names_order, &m_visible_property_names_order }) {
         names->erase(std::remove(names->begin(), names->end(), name), names->end());
     }
@@ -555,14 +566,15 @@ GraphicsObject::unregisterProperty(const std::wstring& name)
 void
 GraphicsObject::setPropertyVisible(const std::wstring& name, bool visible)
 {
-    auto found = m_properties_visible.find(name);
-    if (found == m_properties_visible.end() || found->second == visible) {
+    auto found = m_properties.find(name);
+    if (found == m_properties.end() || found->second->isVisibleInObject() == visible) {
         return;
     }
-    found->second = visible;
+    found->second->setVisibleInObject(visible);
     m_visible_property_names_order.clear();
     for (const auto& propertyName : m_property_names_order) {
-        if (m_properties_visible[propertyName]) {
+        auto property = m_properties.find(propertyName);
+        if (property != m_properties.end() && property->second->isVisibleInObject()) {
             m_visible_property_names_order.push_back(propertyName);
         }
     }
@@ -606,6 +618,19 @@ GraphicsObject::fieldnames()
 void
 GraphicsObject::applyReferenceSurfaceMask(wstringVector& visibleNames)
 {
+    // a line or a surface made by line() or surface() has fewer properties, and the line
+    // keeps its data modes hidden
+    const bool primitiveLine
+        = isType(GO_PROPERTY_VALUE_LINE_STR) && isPrimitiveGraphicsObject(this);
+    visibleNames.erase(std::remove_if(visibleNames.begin(), visibleNames.end(),
+                           [this, primitiveLine](const std::wstring& name) {
+                               return isPrimitiveMissingProperty(this, name)
+                                   || (primitiveLine
+                                       && (name == GO_X_DATA_MODE_PROPERTY_NAME_STR
+                                           || name == GO_Y_DATA_MODE_PROPERTY_NAME_STR
+                                           || name == GO_Z_DATA_MODE_PROPERTY_NAME_STR));
+                           }),
+        visibleNames.end());
     const wstringVector* hidden = referenceSurfaceHiddenProperties(getType());
     if (!hidden) {
         return;
@@ -755,13 +780,13 @@ GraphicsObject::setTwoVectorDefault(const std::wstring& name, double x, double y
 void
 GraphicsObject::setStringDefault(const std::wstring& name, const std::wstring& value)
 {
-    // a table variable keeps a string as given: its default is the text itself
-    GOVariableProperty* variable = dynamic_cast<GOVariableProperty*>(findProperty(name));
-    if (variable != nullptr) {
+    GOGenericProperty* property = findProperty(name);
+    // a table variable keeps a string as given: its default is text
+    if (auto* variable = dynamic_cast<GOVariableProperty*>(property)) {
         variable->data(value);
         return;
     }
-    findProperty(name)->set(ArrayOf::stringArray(value));
+    property->set(ArrayOf::stringArray(value));
 }
 //=============================================================================
 void

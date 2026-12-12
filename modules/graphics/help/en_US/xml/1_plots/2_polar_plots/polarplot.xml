@@ -51,6 +51,7 @@
     <p>The returned line objects keep polar samples in their <b>ThetaData</b> and <b>RData</b> properties. Cartesian <b>XData</b> and <b>YData</b> are managed by the polar renderer.</p>
     <p>Axis limit and tick helper functions use degrees for angular values: <b>thetalim</b>, <b>thetaticks</b>, and <b>thetaticklabels</b>.</p>
     <p>When no polar axes is current, <b>polarplot</b> creates one. If a regular axes is supplied, it is initialized as a polar axes.</p>
+    <p>While the <b>NextPlot</b> of the polar axes is 'replace' (no <b>hold on</b>), <b>polarplot</b> resets every property of the axes but its place (Units, Position), even when it holds no data yet: set FontSize, ThetaDir or colors after the plot. The same holds for polarscatter, polarhistogram, polarbubblechart and compassplot.</p>
   </description>
   <used_function />
   <bibliography />

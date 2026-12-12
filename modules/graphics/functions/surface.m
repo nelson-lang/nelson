@@ -15,9 +15,12 @@ function varargout = surface(varargin)
   % surface(ax, ...)
   nargoutchk(0, 1);
   [h, hasData] = surfaceCreate(varargin{:});
+  % a surface made here has no data sources nor data tip template
   if hasData
     % the low-level surface fills its data once: it does not follow ZData
-    set(h, 'XDataMode', 'manual', 'YDataMode', 'manual', 'CDataMode', 'manual');
+    set(h, 'Primitive', 'on', 'XDataMode', 'manual', 'YDataMode', 'manual', 'CDataMode', 'manual');
+  else
+    set(h, 'Primitive', 'on');
   end
   if nargout > 0
     varargout{1} = h;

@@ -72,8 +72,8 @@ struct TickSpacing
     // their font.
     bool byProjectedLength = false;
     // A depth ruler of a box of a given data aspect ratio, too short for four ticks, takes the
-    // limits of a view from the top.
-    bool roundStepWhenShort = false;
+    // limits of a short 2D ruler, as a view from the top does.
+    bool shortRulerWhenShort = false;
 };
 //=============================================================================
 // Expected automatic ticks for one axis, computed from the final
@@ -116,12 +116,13 @@ void
 perspectiveReferenceRulers(double azimuthDeg, double elevationDeg, double widthPx, double heightPx,
     double distance, double lengthPx[3], double angleDeg[3]);
 //=============================================================================
-// Depth limits of a view from the top: each end goes to a multiple of the largest round step
-// (1, 2 or 5 times a power of ten) the data span holds, when that pads the data by less than a
-// quarter of their span; else it stays on the data, as both ends do for data either side of
-// zero.
-void
-roundStepLimits(double dataMin, double dataMax, double& lo, double& hi);
+// Limits of a ruler too short for four ticks, and of the depth ruler of a view from the top:
+// for a round step, each end stays on the data or goes to its tick when that pads the data by a
+// quarter of their span at most; two ticks at least, and three places at most for the ticks and
+// the ends left off them. More ends on a tick first, then the least padding. Returns false for
+// an empty or infinite span.
+bool
+shortRulerLimits(double dataMin, double dataMax, double& lo, double& hi);
 //=============================================================================
 // Automatic tick-aligned limits of a linear ruler: each end goes to the next tick of the
 // least padding step that fits, when that pads by a quarter of the span at most.

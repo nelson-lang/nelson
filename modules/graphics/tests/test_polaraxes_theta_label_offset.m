@@ -52,6 +52,31 @@ assertAlignment(pax, ['270', deg], 'right', 'middle');
 assert_istrue(all(abs(labelGapPixels(pax) - expectedGap(10)) < 1e-6));
 close(f);
 %=============================================================================
+% Below 10 points the gap loses up to 2 points (reference).
+for fontSize = [5 8 8.5 9 9.5 24]
+  [f, pax] = newPolarAxes(260, fontSize);
+  assert_istrue(all(abs(labelGapPixels(pax) - expectedGap(fontSize)) < 1e-6));
+  close(f);
+end
+assert_istrue(abs(expectedGap(8) - 2.1333) < 1e-4);
+assert_istrue(abs(expectedGap(9) - 3.7333) < 1e-4);
+assert_istrue(abs(expectedGap(10) - 5.3333) < 1e-4);
+assert_istrue(abs(expectedGap(24) - 9.0667) < 1e-4);
+%=============================================================================
+% TightInset: gap plus the label box, as the reference reports it (pixels).
+refInsets = [8 12.5333 24.5333; 10 18.1333 33.3333; 14 24.8 45.6; 16 27.7333 51.7333];
+for k = 1:size(refInsets, 1)
+  f = figure('Visible', 'off', 'Position', [100 100 420 600]);
+  pax = polaraxes(f, 'FontSize', refInsets(k, 1), 'RTickLabel', {});
+  pax.ThetaTick = [0 90 180 270];
+  paint(f);
+  pax.Units = 'pixels';
+  inset = pax.TightInset;
+  assert_istrue(abs(inset(3) - refInsets(k, 2)) < 1);
+  assert_istrue(abs(inset(1) - refInsets(k, 3)) < 1);
+  close(f);
+end
+%=============================================================================
 % Wedges keep the same gap.
 for lim = {[0 90], [0 180]}
   [f, pax] = newPolarAxes(260, 10);
@@ -61,19 +86,23 @@ for lim = {[0 90], [0 180]}
   close(f);
 end
 %=============================================================================
-% The title bottom sits about 22.7 px above the circle top (reference), 2.2 px without labels.
+% The title bottom sits 1.1 px plus 0.22 px per point above the highest label box, or above
+% the circle without labels (reference: 23.83 px at 10 points, 43.1 px at 20 points).
 [f, pax] = newPolarAxes(260, 10);
 t = title(pax, 'T');
 paint(f);
-assert_istrue(abs(titleGapPixels(pax, t) - 22.73) < 1.5);
+assert_istrue(abs(titleGapPixels(pax, t) - 23.83) < 1);
 pax.ThetaTickLabel = {};
 paint(f);
-assert_istrue(abs(titleGapPixels(pax, t) - 2.2) < 1e-6);
+assert_istrue(abs(titleGapPixels(pax, t) - 3.3) < 1e-6);
 close(f);
 [f, pax] = newPolarAxes(110, 20);
 t = title(pax, 'T');
 paint(f);
-assert_istrue(abs(titleGapPixels(pax, t) - 42.0) < 1.5);
+assert_istrue(abs(titleGapPixels(pax, t) - 43.1) < 1);
+pax.ThetaTickLabel = {};
+paint(f);
+assert_istrue(abs(titleGapPixels(pax, t) - 5.5) < 1e-6);
 close(f);
 %=============================================================================
 function [f, pax] = newPolarAxes(side, fontSize)
@@ -90,7 +119,7 @@ function paint(f)
 end
 %=============================================================================
 function gap = expectedGap(fontSize)
-  gap = 3.3 + 0.24 * fontSize * 96 / 72;
+  gap = (0.2 * fontSize + min(2, max(0, fontSize - 8))) * 96 / 72;
 end
 %=============================================================================
 function scale = pixelsPerUnit(pax)

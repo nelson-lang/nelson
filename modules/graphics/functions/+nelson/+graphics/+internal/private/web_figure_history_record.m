@@ -79,8 +79,13 @@ function state = tipsState(f)
 end
 %=============================================================================
 function state = brushState(f)
-  % each brushable chart: its marks and the data a brushing edit changes
-  charts = findall(f, '-property', 'BrushData');
+  % each brushable chart: its marks and the data a brushing edit changes; lines and
+  % surfaces made by line() and surface() are not brushed but a drag moves them
+  primitives = [findall(f, 'Type', 'line'); findall(f, 'Type', 'surface')];
+  if ~isempty(primitives)
+    primitives = primitives(~isprop(primitives, 'BrushData'));
+  end
+  charts = [findall(f, '-property', 'BrushData'); primitives];
   charts = charts(isgraphics(charts));
   names = {'XData', 'YData', 'ZData', 'CData', 'SizeData', 'BrushData'};
   state = cell(1, numel(charts));

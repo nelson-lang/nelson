@@ -145,7 +145,8 @@ function h = surfaceFourRhs(go, inputArguments, propertiesList)
 end
 %=============================================================================
 function validateZData(Z)
-  if ~ismatrix(Z) || isvector(Z) || isscalar(Z) || any(size(Z) < 2)
+  % a matrix with at least 2 rows and 2 columns
+  if ndims(Z) ~= 2 || any(size(Z) < 2)
     error('Nelson:surface:invalidZArgument', 'Z argument must be a matrix.');
   end
 end

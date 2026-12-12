@@ -1429,7 +1429,8 @@ WinAnsiEncoding 96 /grave put
         if (family.empty() || family == "sans-serif") {
             return L"Arial";
         }
-        return utf8_to_wstring(family);
+        // an installed face comes first in its list: "Georgia, serif"
+        return utf8_to_wstring(family.substr(0, family.find(',')));
     }
     //=============================================================================
     // A text anchored on its baseline at its point, turned counterclockwise by its rotation.

@@ -95,7 +95,7 @@
       <tr>
         <td><b>FontName</b></td>
         <td>updates rendered output on the next graphics refresh.</td>
-        <td>Type: text scalar or character row vector. Supported values: a system font name or 'FixedWidth'. 'FixedWidth' draws with the monospace face of the system (Consolas on Windows), or with the font FixedWidthFontName of the root names when it is changed; 'Courier' draws with Courier New; the bitmap fonts 'Fixedsys' and 'Terminal' draw with the default face.</td>
+        <td>Type: text scalar or character row vector. Supported values: a system font name or 'FixedWidth'. 'FixedWidth' draws with the monospace face of the system (Consolas on Windows), or with the font FixedWidthFontName of the root names when it is changed; 'Courier' draws with Courier New; an installed font draws with its own face (Georgia, Verdana, ...); a name no installed font has, such as the bitmap fonts 'Fixedsys' and 'Terminal', draws with the serif face (Times New Roman on Windows), while a ui control draws it with the default sans face.</td>
       </tr>
       <tr>
         <td><b>FontSize</b></td>

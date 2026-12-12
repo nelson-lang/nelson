@@ -46,6 +46,11 @@ namespace FontMetrics {
     NLSFONTMETRICS_IMPEXP std::string
     genericFamily(const std::wstring& family);
     //=============================================================================
+    // True for a family installed on the system or one a generic face stands for
+    // (Helvetica, Times, Courier, serif, ...); false for a name nothing draws.
+    NLSFONTMETRICS_IMPEXP bool
+    isKnownFamily(const std::wstring& family);
+    //=============================================================================
     NLSFONTMETRICS_IMPEXP double
     textWidthPixels(const std::wstring& text, const std::wstring& family, double pixelSize,
         bool bold, bool italic);

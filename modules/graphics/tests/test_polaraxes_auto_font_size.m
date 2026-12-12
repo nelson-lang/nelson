@@ -72,3 +72,16 @@ assert_isequal(pax.FontSize, 12);
 assert_isequal(char(pax.FontSizeMode), 'manual');
 close(f);
 %=============================================================================
+% a polaraxes given to subplot takes the font of its grid cell, as an axes does
+f = figure('Visible', 'off', 'Position', [100 100 560 420]);
+grids = [1 2 9; 2 2 9; 2 3 8.5; 3 3 8.5; 2 4 8];
+for k = 1:size(grids, 1)
+  clf(f);
+  for cell = 1:grids(k, 1) * grids(k, 2)
+    pax = subplot(grids(k, 1), grids(k, 2), cell, polaraxes(f));
+  end
+  drawnow();
+  assert_isequal(pax.FontSize, grids(k, 3));
+end
+close(f);
+%=============================================================================

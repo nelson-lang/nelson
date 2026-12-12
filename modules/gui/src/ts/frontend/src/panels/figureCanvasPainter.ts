@@ -173,6 +173,23 @@ export function traceDashedPolyline(
   }
 }
 //=============================================================================
+/**
+ * A text is drawn from its anchor moved to the nearest device pixel, a half pixel going
+ * right and up, as the reference draws it: glyphs then land on the same pixels.
+ */
+export function devicePixelTextAnchor(
+  ctx: Pick<CanvasRenderingContext2D, 'getTransform'>,
+  x: number,
+  y: number
+): [number, number] {
+  if (typeof ctx.getTransform !== 'function') return [x, y];
+  const m = ctx.getTransform();
+  if (m.b !== 0 || m.c !== 0 || !(m.a > 0) || !(m.d > 0)) return [x, y];
+  const deviceX = Math.round(m.a * x + m.e);
+  const deviceY = Math.ceil(m.d * y + m.f - 0.5);
+  return [(deviceX - m.e) / m.a, (deviceY - m.f) / m.d];
+}
+
 export function paintFigure2D(
   ctx: FigureCanvas2DContext,
   primitives: DrawPrimitive[],
@@ -303,14 +320,17 @@ export function paintFigure2D(
         // The backend anchors text the way Qt does (alignment and descent are
         // already applied), so draw on the alphabetic baseline from (x, y).
         ctx.textBaseline = 'alphabetic';
-        if (p.rotation) {
-          ctx.save();
-          ctx.translate(p.x, p.y);
-          ctx.rotate((-p.rotation * Math.PI) / 180);
-          ctx.fillText(p.text, 0, 0);
-          ctx.restore();
-        } else {
-          ctx.fillText(p.text, p.x, p.y);
+        {
+          const [tx, ty] = devicePixelTextAnchor(ctx, p.x, p.y);
+          if (p.rotation) {
+            ctx.save();
+            ctx.translate(tx, ty);
+            ctx.rotate((-p.rotation * Math.PI) / 180);
+            ctx.fillText(p.text, 0, 0);
+            ctx.restore();
+          } else {
+            ctx.fillText(p.text, tx, ty);
+          }
         }
         break;
       case 'points': {

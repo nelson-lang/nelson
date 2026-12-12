@@ -24,6 +24,7 @@
 #include "GOGObjectsProperty.hpp"
 #include "GOCallbackProperty.hpp"
 #include "GOHeldDefaultProperties.hpp"
+#include "GOReferenceSurfaceMask.hpp"
 //=============================================================================
 namespace Nelson::GraphicsGateway {
 //=============================================================================
@@ -146,6 +147,10 @@ processProperties(GraphicsObject* fp, ArrayOfVector& t, bool& isAutoParent, bool
                 }
                 if (!fp->isWritable(propname) && fp->haveProperty(propname)) {
                     Error(L"Nelson:graphics:readOnlyProperty", L"Property is read-only: %s",
+                        propname);
+                }
+                if (isPrimitiveMissingProperty(fp, propname)) {
+                    Error(L"Nelson:graphics:unrecognizedProperty", L"Unrecognized property: %s",
                         propname);
                 }
                 fp->findProperty(propname)->set(propvalue);

@@ -22,7 +22,9 @@ function test_axes_datatips_placement()
   % bottom-left corner of the figure
   ax = axes('Parent', f, 'Position', [0.1 40 / 300 0.8 200 / 300]);
   set(ax, 'XLim', [0 10], 'YLim', [0 100]);
-  h = line('Parent', ax, 'XData', [0 10], 'YData', [0 100]);
+  % a line of plot: it has a data tip template
+  h = plot(ax, [0 10], [0 100]);
+  set(ax, 'XLim', [0 10], 'YLim', [0 100]);
   drawnow();
   nelson.graphics.internal.webDisplayList(f);
   % the pointer on the line at x = 3: the vertex method takes the first vertex

@@ -13,6 +13,7 @@
 #include <limits>
 #include <sstream>
 #include "GOAnnotation.hpp"
+#include "RenderHelpers.hpp"
 #include "GOCommonProperties.hpp"
 #include "GOFontSpecHelpers.hpp"
 #include "GOAlignHorizProperty.hpp"
@@ -403,8 +404,9 @@ namespace {
         double uy = dy / len;
         double nx = -uy;
         double ny = ux;
-        headLength = safePositive(headLength, 10.0);
-        headWidth = safePositive(headWidth, 10.0);
+        // HeadLength and HeadWidth are in points
+        headLength = pointsToPixels(safePositive(headLength, 10.0));
+        headWidth = pointsToPixels(safePositive(headWidth, 10.0));
         double baseX = tipX - ux * headLength;
         double baseY = tipY - uy * headLength;
         if (style == GO_PROPERTY_VALUE_NONE_STR) {
@@ -429,24 +431,40 @@ namespace {
                     pointAt(centerX, centerY, 0, headWidth / 2.0),
                     pointAt(centerX, centerY, -headLength / 2.0, 0),
                     pointAt(centerX, centerY, 0, -headWidth / 2.0) };
+            } else if (style == L"fourstar") {
+                // eight straight sides; the inner corners near the tip stand further out
+                // (measured on the reference, from the back: along the head, across its
+                // half width)
+                static const double star[8][2]
+                    = { { 1.0, 0.0 }, { 0.646, 0.46 }, { 0.5, 1.0 }, { 0.32, 0.32 }, { 0.0, 0.0 },
+                          { 0.32, -0.32 }, { 0.5, -1.0 }, { 0.646, -0.46 } };
+                for (const auto& corner : star) {
+                    points.push_back(pointAt(centerX, centerY, (corner[0] - 0.5) * headLength,
+                        corner[1] * headWidth / 2.0));
+                }
             } else {
-                int segments = (style == L"fourstar") ? 8 : 40;
+                // the curves of the reference: a four-leaf rose on the axes, an astroid, and
+                // for hypocycloid and deltoid a three-cusp deltoid pointing forward, three
+                // quarters of the head long
+                constexpr int segments = 96;
                 for (int k = 0; k < segments; ++k) {
                     double theta
                         = 2.0 * M_PI * static_cast<double>(k) / static_cast<double>(segments);
-                    double radius = 1.0;
-                    if (style == L"fourstar") {
-                        radius = (k % 2 == 0) ? 1.0 : 0.38;
-                    } else if (style == L"rose") {
-                        radius = 0.35 + 0.65 * std::abs(std::sin(2.0 * theta));
-                    } else if (style == L"hypocycloid" || style == L"astroid") {
-                        radius = std::pow(std::max(0.05, std::abs(std::cos(2.0 * theta))), 0.35);
-                    } else if (style == L"deltoid") {
-                        radius = 0.70 + 0.30 * std::cos(3.0 * theta);
+                    double along = std::cos(theta) / 2.0;
+                    double across = std::sin(theta) / 2.0;
+                    if (style == L"rose") {
+                        double radius = std::abs(std::cos(2.0 * theta));
+                        along *= radius;
+                        across *= radius;
+                    } else if (style == L"astroid") {
+                        along = std::pow(std::cos(theta), 3) / 2.0;
+                        across = std::pow(std::sin(theta), 3) / 2.0;
+                    } else if (style == L"hypocycloid" || style == L"deltoid") {
+                        along = (2.0 * std::cos(theta) + std::cos(2.0 * theta)) / 6.0;
+                        across = (2.0 * std::sin(theta) - std::sin(2.0 * theta)) / 6.0;
                     }
                     points.push_back(
-                        pointAt(centerX, centerY, std::cos(theta) * headLength * radius / 2.0,
-                            std::sin(theta) * headWidth * radius / 2.0));
+                        pointAt(centerX, centerY, along * headLength, across * headWidth));
                 }
             }
             drawPolygon(gc, points, color, color, lineWidth, L"-");
@@ -469,13 +487,18 @@ namespace {
             return;
         }
 
+        // back notch (vback apex, cback control point) and the narrower vback wings,
+        // measured on the reference
         double notch = 0.0;
         if (style == L"vback1" || style == L"cback1") {
-            notch = headLength * 0.20;
+            notch = headLength * 0.14;
         } else if (style == L"vback2" || style == L"cback2") {
-            notch = headLength * 0.35;
+            notch = headLength * 0.33;
         } else if (style == L"vback3" || style == L"cback3") {
-            notch = headLength * 0.50;
+            notch = headLength * 0.78;
+        }
+        if (style == L"vback1" || style == L"vback2" || style == L"vback3") {
+            headWidth *= 0.75;
         }
         std::vector<std::vector<double>> points { { tipX, tipY },
             { baseX + nx * headWidth / 2.0, baseY + ny * headWidth / 2.0 } };

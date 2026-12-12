@@ -251,6 +251,11 @@ function applyLogColorbarTicks(cb, limits)
   cb.Ticks = exponents * log(10);
   cb.TickLabels = arrayfun(@(e) sprintf('10^{%d}', e), exponents, 'UniformOutput', false);
   cb.TickLabelInterpreter = 'tex';
+  % minor ticks at 2 to 9 times each power of ten, as on a log ruler
+  decades = floor(limits(1) / log(10)):ceil(limits(2) / log(10));
+  minor = log((2:9)' * 10 .^ decades);
+  minor = minor(minor >= limits(1) & minor <= limits(2));
+  set(cb, 'MinorTickValues_Hidden', sort(minor(:))');
 end
 %=============================================================================
 function applyTextLabels(ax, opts)

@@ -178,9 +178,11 @@ function [handles, gridLines, gridLabels, parts] = drawPolarGrid(ax, state, maxR
   parts = struct();
   parts.RGrid = drawRadialGridLines(ax, state, theta, rLineColor, rLineVisible, major);
   parts.ThetaGrid = drawThetaGridLines(ax, state, maxRadius, thetaLineColor, thetaLineVisible, major);
-  % The outer circle is the theta axis line: solid, ThetaAxis.LineWidth wide.
+  % The outer circle is the theta axis line: solid, ThetaAxis.LineWidth wide, ThetaColor at
+  % GridAlpha over the ring of the grid that may lie on the limit.
   rim = struct('LineStyle', '-', 'LineWidth', style.Theta.LineWidth);
-  parts.Rim = drawRim(ax, state, theta, maxRadius, thetaLineColor, gridVisible, rim);
+  rimColor = polarRimColor(state, thetaColor, style.GridAlpha, rLineColor, rLineVisible);
+  parts.Rim = drawRim(ax, state, theta, maxRadius, rimColor, gridVisible, rim);
   % Theta ticks run inward from the rim, TickLength(1) of the diameter long, in the
   % color of the theta grid lines; the radial axis carries none.
   tickLength = polarTickLength(state, maxRadius);
@@ -244,7 +246,9 @@ function done = restyleGrid(ax, state)
   minorStyle = guardedValue(ax, 'MinorGridLineStyle', ':');
   set(parts.RGrid, 'Color', rLine, 'LineStyle', gridStyle);
   set(parts.ThetaGrid, 'Color', thetaLine, 'LineStyle', gridStyle);
-  set([parts.Rim; parts.ThetaTicks], 'Color', thetaLine);
+  set(parts.Rim, 'Color', polarRimColor(state, thetaColor, gridAlpha, rLine, ...
+    polarComponentVisible(polarGridVisibleValue(state), state, 'RGrid')));
+  set(parts.ThetaTicks, 'Color', thetaLine);
   set(parts.RMinorGrid, 'Color', rMinor, 'LineStyle', minorStyle);
   set(parts.ThetaMinorGrid, 'Color', thetaMinor, 'LineStyle', minorStyle);
   set(parts.ThetaMinorTicks, 'Color', thetaMinor);
@@ -255,6 +259,27 @@ function color = polarGridColor(state, name)
   color = [33 33 33] / 255;
   if isfield(state, name) && numel(state.(name)) == 3
     color = state.(name)(:)';
+  end
+end
+%=============================================================================
+function color = polarRimColor(state, thetaColor, alpha, ringColor, ringVisible)
+  % ThetaColor at this opacity over the ring on the outer limit, or over the disc
+  under = [1 1 1];
+  if strcmp(ringVisible, 'on') && polarRingOnLimit(state)
+    under = ringColor;
+  end
+  color = min(max(thetaColor * alpha + under * (1 - alpha), 0), 1);
+end
+%=============================================================================
+function tf = polarRingOnLimit(state)
+  tf = false;
+  for k = 1:numel(state.RTick)
+    r = state.RTick(k);
+    if r >= state.RLim(1) && abs(polarRadialValue(state, r) - state.RLim(2)) ...
+        <= 1e-12 * max(1, abs(state.RLim(2)))
+      tf = true;
+      return
+    end
   end
 end
 %=============================================================================
@@ -280,7 +305,7 @@ function handle = drawRadialGridLines(ax, state, theta, color, gridVisible, line
   angle = polarApplyConvention(state, theta);
   for k = 1:numel(state.RTick)
     r = state.RTick(k);
-    % the ring on the outer limit is the rim
+    % the ring on the outer limit is drawn by the rim, which takes its color
     if r < state.RLim(1) || r > state.RLim(2) || abs(polarRadialValue(state, r) - state.RLim(2)) ...
         <= 1e-12 * max(1, abs(state.RLim(2)))
       continue

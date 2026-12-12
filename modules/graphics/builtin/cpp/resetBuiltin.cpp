@@ -82,8 +82,10 @@ resetObject(GraphicsObject* object)
 
     const bool isAxes = object->isType(GO_PROPERTY_VALUE_AXES_STR);
     bool keepPolarAxis = isAxes && isPolarAxis(object);
-    std::unique_ptr<GraphicsObject> defaults(
-        newGraphicsObjectForType(object->getType(), nullptr, true));
+    // a polar axes reports the 'axes' type: its defaults come from its own class
+    std::unique_ptr<GraphicsObject> defaults(keepPolarAxis
+            ? newGraphicsObjectForSource(object)
+            : newGraphicsObjectForType(object->getType(), nullptr, true));
     if (!defaults) {
         Error(L"Nelson:graphics:unsupportedType", L"Unsupported graphics object type.");
     }

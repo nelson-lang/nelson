@@ -37,6 +37,11 @@ fontSizeInPixels(GOUIPanel* panel);
 //=============================================================================
 // The title is inset from the side by the border plus this margin.
 static constexpr double TITLE_SIDE_PADDING = 4.0;
+// The drawn title band is about 1.23 font pixels high, plus two pixels; six in a uifigure.
+static constexpr double DRAWN_TITLE_BAND_SCALE = 1.234;
+static constexpr double DRAWN_TITLE_BAND_OFFSET = 1.884;
+static constexpr double UIFIGURE_TITLE_BAND_SCALE = 1.219;
+static constexpr double UIFIGURE_TITLE_BAND_OFFSET = 6.25;
 //=============================================================================
 GOUIPanel::GOUIPanel(bool isButtonGroup) : buttonGroupStyle(isButtonGroup)
 {
@@ -88,7 +93,7 @@ GOUIPanel::paintChrome(RenderInterface& gc)
     const double height = gc.height();
     const std::wstring title = findStringProperty(GO_TITLE_PROPERTY_NAME_STR);
     const double borderWidth = panelBorderWidth();
-    const double top = topInset();
+    const double top = drawnTopInset();
     gc.setupDirectDraw();
     gc.setLineStyle(L"-");
     if (!title.empty()) {
@@ -166,6 +171,37 @@ double
 GOUIPanel::topInset()
 {
     return std::max(titleBandHeight(), panelBorderWidth());
+}
+//=============================================================================
+double
+GOUIPanel::drawnTopInset()
+{
+    if (findStringProperty(GO_TITLE_PROPERTY_NAME_STR).empty()) {
+        return panelBorderWidth();
+    }
+    const double size = fontSizeInPixels(this);
+    const double band = inUiFigure()
+        ? std::round(UIFIGURE_TITLE_BAND_SCALE * size + UIFIGURE_TITLE_BAND_OFFSET)
+        : std::round(DRAWN_TITLE_BAND_SCALE * size + DRAWN_TITLE_BAND_OFFSET);
+    return std::max(band, panelBorderWidth());
+}
+//=============================================================================
+double
+GOUIPanel::hiddenContentTop()
+{
+    // a blank pixel is left below the line that closes the band; in a uifigure the
+    // children are drawn over the band
+    if (findStringProperty(GO_TITLE_PROPERTY_NAME_STR).empty() || inUiFigure()) {
+        return 0.0;
+    }
+    return std::max(0.0, drawnTopInset() + 1.0 - topInset());
+}
+//=============================================================================
+bool
+GOUIPanel::inUiFigure()
+{
+    GOFigure* figure = getParentFigure();
+    return figure != nullptr && isUiFigure(figure);
 }
 //=============================================================================
 // With TitlePosition 'leftbottom', 'centerbottom' or 'rightbottom' InnerPosition counts the

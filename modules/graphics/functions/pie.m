@@ -12,17 +12,17 @@ function varargout = pie(varargin)
   [ax, X, labels, explode, normalize] = checkPieInputArguments(varargin);
 
   p = [];
-  refinement = 100;
+  % cumulative fractions of the full turn
   if (normalize)
-    xphi = cumsum(X / sum(X) * 360);
+    turns = cumsum(X / sum(X));
   else
-    xphi = cumsum(X * 360);
+    turns = cumsum(X);
   end
 
   lengthX = length(X);
   setAxisCLim(ax, lengthX);
   for i = 1:lengthX
-    p = [p, drawSliceOfPie(ax, xphi, i, refinement, explode, labels)];
+    p = [p, drawSliceOfPie(ax, turns, i, explode, labels)];
   end
   setAxisProperties(ax);
   setVisibility(p);
@@ -56,9 +56,16 @@ function [horizontal, vertical] = determineAlignment(xt, yt)
   vertical = verticals{octant};
 end
 %=============================================================================
-function [XP, YP] = calculatePatchCoordinates(xoff, yoff, xn)
-  XP = xoff + [0, -sind(xn), 0];
-  YP = yoff + [0, cosd(xn), 0];
+function [XP, YP] = calculatePatchCoordinates(xoff, yoff, theta)
+  % the center, then the arc: the center takes the sign of the arc ends, as in the reference
+  radius = [0, ones(1, numel(theta)), 0];
+  angles = [theta(1), theta, theta(end)];
+  XP = radius .* cos(angles);
+  YP = radius .* sin(angles);
+  if (xoff ~= 0 || yoff ~= 0)
+    XP = XP + xoff;
+    YP = YP + yoff;
+  end
 end
 %=============================================================================
 function setAxisProperties(ax)
@@ -103,40 +110,41 @@ function validateSizes(X, labels, explode)
   end
 end
 %=============================================================================
-function [xn, xn2] = getXn(xphi, i, refinement)
+function [theta, middle] = sliceAngles(turns, i)
+  % counterclockwise from the top, in even steps of at most 3.6 degrees
   if (i == 1)
-    xn = 0:360 / refinement:xphi(i);
+    first = 0;
   else
-    xn = xphi(i - 1):360 / refinement:xphi(i);
+    first = turns(i - 1);
   end
-
-  if (xn(end) ~= xphi(i))
-    xn = [xn, xphi(i)];
-  end
-  xn2 = (xn(1) + xn(end)) / 2;
+  last = turns(i);
+  steps = max(1, ceil(360 * (last - first) / 3.6));
+  theta = linspace(pi / 2 + 2 * pi * first, pi / 2 + 2 * pi * last, steps + 1);
+  middle = (theta(1) + theta(end)) / 2;
 end
 %=============================================================================
-function [xoff, yoff] = calculateOffset(explode, xn, xn2, i)
+function [xoff, yoff] = calculateOffset(explode, middle, i)
   if (explode(i))
-    xoff = -0.1 * sind(xn2);
-    yoff = 0.1 * cosd(xn2);
+    xoff = 0.1 * cos(middle);
+    yoff = 0.1 * sin(middle);
   else
     xoff = 0;
     yoff = 0;
   end
 end
 %=============================================================================
-function [xt, yt] = calculateTextPosition(xn2)
-  xt = -1.1 * sind(xn2);
-  yt = 1.1 * cosd(xn2);
+function [xt, yt] = calculateTextPosition(xoff, yoff, middle)
+  % the label moves with an exploded slice
+  xt = xoff + 1.1 * cos(middle);
+  yt = yoff + 1.1 * sin(middle);
 end
 %=============================================================================
-function p = drawSliceOfPie(ax, xphi, i, refinement, explode, labels)
-  [xn, xn2] = getXn(xphi, i, refinement);
-  [xoff, yoff] = calculateOffset(explode, xn, xn2, i);
-  [xt, yt] = calculateTextPosition(xn2);
+function p = drawSliceOfPie(ax, turns, i, explode, labels)
+  [theta, middle] = sliceAngles(turns, i);
+  [xoff, yoff] = calculateOffset(explode, middle, i);
+  [xt, yt] = calculateTextPosition(xoff, yoff, middle);
   [horizontal, vertical] = determineAlignment(xt, yt);
-  [XP, YP] = calculatePatchCoordinates(xoff, yoff, xn);
+  [XP, YP] = calculatePatchCoordinates(xoff, yoff, theta);
   defaultColor = graphicsDefaultEdgeColor();
   p = [patch(ax, XP, YP, i, 'EdgeColor', defaultColor, 'Visible', 'off'), ...
     text(xt, yt, labels{i}, 'Parent', ax, 'Color', defaultColor, ...

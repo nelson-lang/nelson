@@ -42,7 +42,7 @@ function varargout = subplot(varargin)
       ax.Position = placeUnderFigureTitle(fig, ax, [m, n, position]);
     end
   end
-  if (isscalar(p) && isgraphics(ax, 'axes') && isSameGrid(children, ax, [m, n]))
+  if (isscalar(p) && isGridCellAxes(ax) && isSameGrid(children, ax, [m, n]))
     % auto FontSize of a grid cell follows the grid size
     ax.SubplotGrid_Hidden = [m, n];
   end
@@ -198,7 +198,7 @@ function tf = isSameGrid(children, ax, grid)
   tf = true;
   for i = 1:length(children)
     child = children(i);
-    if isgraphics(child, 'axes') && ~isequal(child, ax)
+    if isGridCellAxes(child) && ~isequal(child, ax)
       other = child.SubplotGrid_Hidden;
       if numel(other) == 2 && all(other >= 1) && any(other ~= grid)
         tf = false;
@@ -206,6 +206,11 @@ function tf = isSameGrid(children, ax, grid)
       end
     end
   end
+end
+%=============================================================================
+function tf = isGridCellAxes(h)
+  % axes and polaraxes size their auto FontSize from the subplot grid
+  tf = isgraphics(h, 'axes') || isgraphics(h, 'polaraxes');
 end
 %=============================================================================
 function position = subplotPosition(m, n, row, col)

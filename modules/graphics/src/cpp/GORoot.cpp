@@ -36,6 +36,7 @@
 #include "ErrorID.hpp"
 #include "i18n.hpp"
 #include "GOHeldDefaultProperties.hpp"
+#include "FontMetrics.hpp"
 //=============================================================================
 namespace Nelson {
 //=============================================================================
@@ -895,9 +896,9 @@ std::wstring
 resolveRootFontName(const std::wstring& fontName)
 {
     // Windows bitmap-only fonts look jagged when scaled: draw a scalable family instead, as
-    // the reference does (Fixedsys and Terminal fall back to the default face)
-    static const wchar_t* sansBitmapFonts[]
-        = { L"Helvetica", L"MS Sans Serif", L"System", L"Small Fonts", L"Fixedsys", L"Terminal" };
+    // the reference does. System, Small Fonts, Fixedsys and Terminal are names no face draws:
+    // a text falls back to the serif face, a ui control to the sans one.
+    static const wchar_t* sansBitmapFonts[] = { L"Helvetica", L"MS Sans Serif" };
     for (const wchar_t* name : sansBitmapFonts) {
         if (StringHelpers::iequals(fontName, name)) {
             return helveticaSubstituteFontName();
@@ -917,6 +918,16 @@ resolveRootFontName(const std::wstring& fontName)
         return StringHelpers::iequals(fixedWidth, L"Courier New") ? L"Consolas" : fixedWidth;
     }
     return fontName;
+}
+//=============================================================================
+std::wstring
+resolveUIFontName(const std::wstring& fontName)
+{
+    const std::wstring family = resolveRootFontName(fontName);
+    if (family.empty() || FontMetrics::isKnownFamily(family)) {
+        return family;
+    }
+    return helveticaSubstituteFontName();
 }
 //=============================================================================
 } // namespace Nelson

@@ -7,9 +7,8 @@
 % SPDX-License-Identifier: LGPL-3.0-or-later
 % LICENCE_BLOCK_END
 %=============================================================================
-% <--INTERACTIVE TEST-->
-% <--WEB GUI REQUIRED-->
-% run with: nelson-webview --file runtests_web.m
+% <--ADV-CLI MODE-->
+% hidden figures only: runs in adv-cli, and in the desktop with runtests_web.m
 %=============================================================================
 f = figure('Visible', 'off', 'Units', 'pixels', 'Position', [100 120 420 310]);
 assert_vec_close(f.Position, f.InnerPosition, 1e-9);

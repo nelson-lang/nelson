@@ -13,7 +13,8 @@
 % axes, and what the figure had brushed, as they are.
 f = figure('Visible', 'off', 'Position', [100 100 400 300]);
 ax = axes(f, 'Position', [0.1 40 / 300 0.8 200 / 300], 'XLim', [0 10], 'YLim', [0 100]);
-h = line(ax, 1:10, (1:10) .^ 2);
+hold(ax, 'on');
+h = plot(ax, 1:10, (1:10) .^ 2);
 drawnow();
 handle = nelson.graphics.internal.webGraphicsHandle(f, 'number');
 axesHandle = nelson.graphics.internal.webGraphicsHandle(ax, 'number');

@@ -31,7 +31,7 @@ parts = pax.UserData.GridParts;
 assert_isequal(pax.UserData.GridHandles, before);
 assert_isapprox(parts.RGrid.Color, [1 0.5 0.5], 1e-12);
 assert_isapprox(parts.ThetaGrid.Color, [1 0.5 0.5], 1e-12);
-assert_isapprox(parts.Rim.Color, [1 0.5 0.5], 1e-12);
+assert_isapprox(parts.Rim.Color, 0.5 * pax.ThetaColor + 0.5 * [1 0.5 0.5], 1e-12);
 assert_isequal(parts.RGrid.LineStyle, ':');
 assert_isequal(parts.Rim.LineStyle, '-');
 assert_isapprox(parts.RMinorGrid.Color, [0.7 0.7 1], 1e-12);

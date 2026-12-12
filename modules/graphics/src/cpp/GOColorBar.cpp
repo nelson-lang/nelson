@@ -65,6 +65,9 @@ putInterpretedText(RenderInterface& gc, double x, double y, const std::wstring& 
     TEXT_INTERPRETER_FORMAT format, const std::vector<double>& color,
     RenderInterface::AlignmentFlag xalign, RenderInterface::AlignmentFlag yalign,
     const FontSpec& font, double rotation);
+static std::vector<double>
+colorBarMinorTicks(
+    const std::vector<double>& limits, bool logScale, const std::vector<double>& given);
 //=============================================================================
 static const std::vector<std::wstring> COLORBAR_LOCATION_DICT
     = { GO_PROPERTY_VALUE_EASTOUTSIDE_STR, GO_PROPERTY_VALUE_WESTOUTSIDE_STR,
@@ -233,6 +236,9 @@ GOColorBar::constructProperties()
     registerProperty(new GOAutoManualProperty, GO_TICK_LABELS_MODE_PROPERTY_NAME_STR);
     registerProperty(new GOScalarProperty, GO_TICK_LENGTH_PROPERTY_NAME_STR);
     registerProperty(new GOVectorProperty(true), GO_TICKS_PROPERTY_NAME_STR);
+    // minor tick values a chart gives its colorbar (a heatmap with log color scaling)
+    registerProperty(
+        new GOVectorProperty(true), GO_MINOR_TICK_VALUES_INTERNAL_PROPERTY_NAME_STR, true, false);
     registerProperty(new GOAutoManualProperty, GO_TICKS_MODE_PROPERTY_NAME_STR);
     registerProperty(new GOUnitsProperty, GO_UNITS_PROPERTY_NAME_STR);
     registerProperty(new GOGObjectsProperty, GO_CHILDREN_PROPERTY_NAME_STR, false);
@@ -813,6 +819,38 @@ GOColorBar::drawFrameAndTicks(RenderInterface& gc, const std::vector<double>& po
                 topSide ? RenderInterface::Min : RenderInterface::Max, m_font, 0);
         }
     }
+    // minor ticks: half as long, without labels
+    if (tickDirection == GO_PROPERTY_VALUE_NONE_STR) {
+        return;
+    }
+    const double minorLen = tickLen / 2.0;
+    const bool firstSide
+        = isVertical() ? rulerSide(loc, out) == L"left" : rulerSide(loc, out) == L"top";
+    for (double value : colorBarMinorTicks(limits, logScale,
+             findVectorDoubleProperty(GO_MINOR_TICK_VALUES_INTERNAL_PROPERTY_NAME_STR))) {
+        double t = logScale ? (std::log10(value) - std::log10(limits[0]))
+                / (std::log10(limits[1]) - std::log10(limits[0]))
+                            : (value - limits[0]) / (limits[1] - limits[0]);
+        if (!std::isfinite(t) || t < -1e-12 || t > 1 + 1e-12) {
+            continue;
+        }
+        t = std::max(0.0, std::min(1.0, reverse ? 1.0 - t : t));
+        // first side: left of a vertical bar, top of a horizontal one
+        const double edge = isVertical() ? (firstSide ? pos[0] : pos[0] + pos[2])
+                                         : (firstSide ? pos[1] + pos[3] : pos[1]);
+        const double sign = isVertical() ? (firstSide ? 1.0 : -1.0) : (firstSide ? -1.0 : 1.0);
+        const double inward = edge + sign * minorLen;
+        const double outward = edge - sign * minorLen;
+        const double from = tickDirection == GO_PROPERTY_VALUE_OUT_STR ? edge : inward;
+        const double to = tickDirection == GO_PROPERTY_VALUE_IN_STR ? edge : outward;
+        if (isVertical()) {
+            const double y = pos[1] + t * pos[3];
+            gc.line(from, y, to, y);
+        } else {
+            const double x = pos[0] + t * pos[2];
+            gc.line(x, from, x, to);
+        }
+    }
 }
 //=============================================================================
 void
@@ -1005,5 +1043,31 @@ putInterpretedText(RenderInterface& gc, double x, double y, const std::wstring& 
         color, xalign, yalign, font, rotation);
 }
 //=============================================================================
+//=============================================================================
+// Minor ticks of a colorbar: those a chart gave it, else 2 to 9 times each power of ten on a log
+// ruler (the reference turns them on there); a linear colorbar has none.
+static std::vector<double>
+colorBarMinorTicks(
+    const std::vector<double>& limits, bool logScale, const std::vector<double>& given)
+{
+    if (!given.empty()) {
+        return given;
+    }
+    std::vector<double> values;
+    if (!logScale || limits.size() < 2 || !(limits[0] > 0) || !(limits[1] > limits[0])) {
+        return values;
+    }
+    const int first = static_cast<int>(std::floor(std::log10(limits[0])));
+    const int last = static_cast<int>(std::ceil(std::log10(limits[1])));
+    for (int e = first; e <= last && values.size() < 2000; ++e) {
+        for (int k = 2; k <= 9; ++k) {
+            const double value = k * std::pow(10.0, e);
+            if (value >= limits[0] && value <= limits[1]) {
+                values.push_back(value);
+            }
+        }
+    }
+    return values;
+}
 } // namespace Nelson
 //=============================================================================

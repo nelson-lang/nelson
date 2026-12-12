@@ -411,7 +411,7 @@ static const nlsGateway gateway[] = {
         (ptrBuiltin)Nelson::GraphicsGateway::web_figure_panBuiltin, 1, 3, CPP_BUILTIN,
         NLS_OVERLOAD_AUTO_OFF },
     { "nelson.graphics.internal.webFigureReference",
-        (ptrBuiltin)Nelson::GraphicsGateway::web_figure_referenceBuiltin, 1, 2, CPP_BUILTIN,
+        (ptrBuiltin)Nelson::GraphicsGateway::web_figure_referenceBuiltin, 2, 2, CPP_BUILTIN,
         NLS_OVERLOAD_AUTO_OFF },
     { "nelson.graphics.internal.sizeChangedDeferred",
         (ptrBuiltin)Nelson::GraphicsGateway::size_changed_deferredBuiltin, 0, 0, CPP_BUILTIN },

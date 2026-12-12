@@ -66,6 +66,11 @@ private:
     double m_lastClimLo { 0.0 };
     double m_lastClimHi { 0.0 };
     bool m_lastClimValid { false };
+    // The color texture is rasterized at the first paint after a change, not at
+    // creation: a surface never drawn does not pay for it.
+    bool m_imageDirty { false };
+    void
+    ensureImage();
     // Revisions of the grid arrays, bumped when the matching data changes (0 = not set yet).
     uint64_t m_xRevision { 0 };
     uint64_t m_yRevision { 0 };

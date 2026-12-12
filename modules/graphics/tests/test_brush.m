@@ -56,6 +56,18 @@ clf(f);
 assert_isfalse(isprop(fsurf(@(x, y) x + y), 'BrushData'));
 clf(f);
 assert_isfalse(isprop(image(magic(3)), 'BrushData'));
+% lines and surfaces made by line(), surface() and the plots built on them are not brushed
+clf(f);
+ax = axes(f);
+hold(ax, 'on');
+assert_isfalse(isprop(line(ax, [0 1], [0 1]), 'BrushData'));
+assert_isfalse(isprop(surface(ax, peaks(3)), 'BrushData'));
+assert_isfalse(isprop(pcolor(ax, peaks(3)), 'BrushData'));
+assert_isfalse(any(isprop(bar3(ax, magic(3)), 'BrushData')));
+assert_isfalse(any(isprop(ribbon(ax, peaks(3)), 'BrushData')));
+assert_istrue(isprop(plot(ax, 1:3), 'BrushData'));
+assert_istrue(isprop(mesh(ax, peaks(3)), 'BrushData'));
+assert_isequal(numel(findall(ax, '-property', 'BrushData')), 2);
 clf(f);
 assert_isfalse(isprop(histogram(1:3), 'BrushData'));
 close(f);
@@ -68,7 +80,8 @@ pixelAt = @(img, row, column) squeeze(img(round((row - 0.5) * size(img, 2) / 560
 % brushed point alone
 f = figure('Visible', 'off', 'Position', [100 100 560 420]);
 ax = axes(f, 'Position', [0 0 1 1], 'XLim', [0 10], 'YLim', [0 10], 'Visible', 'off');
-h = line(ax, 1:9, 5 * ones(1, 9), 'Color', [0 0 1]);
+hold(ax, 'on');
+h = plot(ax, 1:9, 5 * ones(1, 9), 'Color', [0 0 1]);
 set(f, 'Color', [1 1 1]);
 img = getframe(f).cdata;
 assert_isequal(pixelAt(img, 208, 224), uint8([255 255 255]));
@@ -177,7 +190,8 @@ close(f);
 % brushing from the figure window: a box, Shift adding, a click
 f = figure('Visible', 'off', 'Position', [100 100 400 300]);
 ax = axes(f, 'Position', [0.1 40 / 300 0.8 200 / 300], 'XLim', [0 10], 'YLim', [0 100]);
-h = line(ax, 1:10, (1:10) .^ 2);
+hold(ax, 'on');
+h = plot(ax, 1:10, (1:10) .^ 2);
 hold(ax, 'on');
 s = scatter(ax, 1:10, 50 * ones(1, 10));
 drawnow();
@@ -224,7 +238,8 @@ close(f);
 % the menu of the brushed data: remove, remove unbrushed, replace with NaN
 f = figure('Visible', 'off');
 ax = axes(f);
-h = line(ax, 1:5, [10 20 30 40 50]);
+hold(ax, 'on');
+h = plot(ax, 1:5, [10 20 30 40 50]);
 handle = nelson.graphics.internal.webGraphicsHandle(f, 'number');
 h.BrushData = uint8([0 1 1 0 0]);
 nelson.graphics.internal.webFigureAction(handle, jsonencode(struct('action', 'brush', 'mode', 'remove')));

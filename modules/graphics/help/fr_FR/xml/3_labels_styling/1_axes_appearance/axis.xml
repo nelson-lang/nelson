@@ -78,12 +78,16 @@
     va le long du plus petit cote des axes, et l'autre cote suit la forme des axes. Chaque
     limite est ensuite ajustee aux donnees dans cette boite ; les limites z cachees d'une
     courbe suivent cette echelle sans la fixer. Les limites en profondeur d'une surface
-    viennent du plus grand pas rond (1, 2 ou 5 fois une puissance de dix) que contient
-    l'etendue des donnees : chaque extremite va a un multiple de ce pas quand cela elargit les
-    donnees de moins d'un quart de leur etendue, et les deux restent sur des donnees de part et
-    d'autre de zero ([4 9] donne [4 10], [1.2 3.7] donne [1.2 4], [-6.4 3] reste). Une vue 3-D
-    proche du dessus, dont la regle z est trop courte pour quatre graduations, prend les memes
-    limites en profondeur.</p>
+    sont celles d'une regle 2-D trop courte pour quatre graduations : pour un pas rond (1, 2 ou
+    5 fois une puissance de dix), chaque extremite reste sur les donnees ou va a sa graduation
+    quand cela elargit les donnees d'un quart de leur etendue au plus. Les graduations et les
+    extremites restees hors graduation occupent trois places au plus, avec deux graduations au
+    moins, et avec un pas de 1 ou 2 une extremite basse restee hors graduation reste au-dessus
+    du demi-pas qui precede la premiere graduation. Les limites qui ont le plus d'extremites
+    sur une graduation passent d'abord, puis le moins d'elargissement ([4 9] donne [4 10],
+    [4 13] reste, [0.5 5] donne [0 5], [-4.9 4.99] donne [-5 5]). Une vue 3-D proche du
+    dessus, dont la regle z est trop courte pour quatre graduations, prend les memes limites
+    en profondeur, avec ou sans rapport d'aspect des donnees.</p>
   </description>
   <used_function />
   <bibliography />

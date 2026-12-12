@@ -79,7 +79,7 @@
       </tr>
       <tr>
         <td><b>FontSize</b></td>
-        <td>recalcule la géométrie, les limites ou la disposition.</td>
+        <td>Taille de police des etiquettes, en points. Avec <b>FontSizeMode</b> 'auto', elle diminue avec le graphique, comme la police d'un axes : 10 pour une boite de trace de 300 pixels ou plus, jusqu'a 8 a 106 pixels, au demi-point le plus proche. La boite est la boite de trace par defaut de la boite exterieure (0,775 de sa largeur, 0,815 de sa hauteur), de la case de grille dans un tiledlayout, ou <b>Position</b> quand elle a ete donnee.</td>
         <td>Type: scalaire numérique fini. Valeurs prises en charge: valeur scalaire finie.</td>
       </tr>
       <tr>

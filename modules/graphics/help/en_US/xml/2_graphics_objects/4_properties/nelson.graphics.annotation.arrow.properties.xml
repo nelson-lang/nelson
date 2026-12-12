@@ -65,7 +65,7 @@
       <tr>
         <td><b>HeadStyle</b></td>
         <td>changes the annotation arrow head shape.</td>
-        <td>Type: text keyword. Supported values: 'plain', 'ellipse', 'vback1', 'vback2', 'vback3', 'cback1', 'cback2', 'cback3', 'fourstar', 'rectangle', 'diamond', 'rose', 'hypocycloid', 'astroid', 'deltoid', or 'none'.</td>
+        <td>Type: text keyword. Supported values: 'plain', 'ellipse', 'vback1', 'vback2', 'vback3', 'cback1', 'cback2', 'cback3', 'fourstar', 'rectangle', 'diamond', 'rose', 'hypocycloid', 'astroid', 'deltoid', or 'none'. The vback heads are three quarters of HeadWidth wide, with a back notch at 14, 33 and 78 percent of HeadLength; the cback heads curve their back as deep; 'fourstar' is an eight-sided star, 'rose' a four-leaf rose, 'astroid' an astroid, 'hypocycloid' and 'deltoid' a three-cusp curve three quarters of HeadLength long.</td>
       </tr>
       <tr>
         <td><b>HeadWidth</b></td>

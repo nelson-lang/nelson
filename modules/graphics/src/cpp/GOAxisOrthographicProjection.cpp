@@ -104,6 +104,16 @@ GOAxis::finishProjectionViewport(RenderInterface& gc, const std::vector<double>&
         position[0] = wholePixel(axisPosition[0]);
         position[1] = wholePixel(axisPosition[1]);
     }
+    // the edges fall on whole pixels, between screen pixels for a 2D box
+    const double ratio = renderedAs2D() ? gc.screenPixelRatio() : 1.0;
+    if (position.size() >= 4) {
+        const double x1 = screenPixelEdge(position[0] + position[2], ratio);
+        const double y1 = screenPixelEdge(position[1] + position[3], ratio);
+        position[0] = screenPixelEdge(position[0], ratio);
+        position[1] = screenPixelEdge(position[1], ratio);
+        position[2] = x1 - position[0];
+        position[3] = y1 - position[1];
+    }
     auto install = [&]() {
         if (perspective) {
             gc.projectPerspective(left, right, bottom, top, nearDist, farDist);
@@ -153,7 +163,10 @@ GOAxis::finishProjectionViewport(RenderInterface& gc, const std::vector<double>&
         remapProjectionRange(left, right, x0, position[2], vx0, vx1 - vx0);
         remapProjectionRange(bottom, top, y0, position[3], vy0, vy1 - vy0);
         install();
-        gc.viewport(vx0, vy0, vx1 - vx0, vy1 - vy0);
+        const double viewLeft = screenPixelEdge(vx0, ratio);
+        const double viewBottom = screenPixelEdge(vy0, ratio);
+        gc.viewport(viewLeft, viewBottom, screenPixelEdge(vx1, ratio) - viewLeft,
+            screenPixelEdge(vy1, ratio) - viewBottom);
     }
     if (stringCheck(GO_CLIPPING_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR)) {
         gc.clipToEntireFrame();

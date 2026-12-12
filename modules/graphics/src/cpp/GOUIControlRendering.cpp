@@ -248,7 +248,7 @@ webFontFamily(GraphicsObject* object)
 std::string
 webFontFamily(const std::wstring& fontName)
 {
-    std::wstring family = resolveRootFontName(fontName);
+    std::wstring family = resolveUIFontName(fontName);
     family.erase(std::remove_if(family.begin(), family.end(),
                      [](wchar_t c) { return c == L'"' || c == L'\\' || c == L';'; }),
         family.end());

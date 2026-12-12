@@ -464,7 +464,7 @@ test('brushing: Shift toggles, a box in 3-D, Create Variable', async ({ page, co
   await page.goto('/');
   await runLine(
     page,
-    "close('all'); clear brushedData; f = figure(); ax = axes(f, 'XLim', [0 11], 'YLim', [0 11]); h = line(ax, 1:10, 1:10, 'LineStyle', 'none', 'Marker', 'o'); brush(f, 'on');"
+    "close('all'); clear brushedData; f = figure(); ax = axes(f, 'XLim', [0 11], 'YLim', [0 11]); hold(ax, 'on'); h = plot(ax, 1:10, 1:10, 'LineStyle', 'none', 'Marker', 'o'); brush(f, 'on');"
   );
   const stage = await showFigure(page, '.figure-panel__brush');
   // a box over the first five points brushes them
@@ -495,7 +495,7 @@ test('brushing: Shift toggles, a box in 3-D, Create Variable', async ({ page, co
   // a box in a 3-D view brushes the points drawn inside it
   await runLine(
     page,
-    "clf(f); ax = axes(f); h = line(ax, 1:10, 1:10, 1:10, 'LineStyle', 'none', 'Marker', 'o'); view(ax, 3); brush(f, 'on');"
+    "clf(f); ax = axes(f); h = plot3(ax, 1:10, 1:10, 1:10, 'LineStyle', 'none', 'Marker', 'o'); view(ax, 3); brush(f, 'on');"
   );
   const stage3d = await showFigure(page, '.figure-panel__brush');
   await runLine(

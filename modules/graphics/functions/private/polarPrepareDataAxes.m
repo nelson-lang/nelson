@@ -16,7 +16,9 @@ function ax = polarPrepareDataAxes(ax)
   if strcmp(nextPlot, 'add')
     return
   end
-  if isempty(state.DataHandles) && numel(allchild(ax)) == numel(state.GridHandles)
+  % 'replace' resets the axes even without data, as for a cartesian plot
+  if strcmp(nextPlot, 'replacechildren') && isempty(state.DataHandles) ...
+      && numel(allchild(ax)) == numel(state.GridHandles)
     return
   end
   newplot(ax);

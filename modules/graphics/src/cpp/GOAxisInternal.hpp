@@ -111,6 +111,13 @@ wholePixel(double value)
     // a half pixel left by rounding errors (33 + 0.815 * 300) rounds up, as 0.925 * 300 does
     return std::floor(value + 0.5 + 1e-9);
 }
+// Edge between two screen pixels nearest to 'value', in figure pixels, with 'ratio' screen
+// pixels per figure pixel.
+inline double
+screenPixelEdge(double value, double ratio)
+{
+    return wholePixel(value * ratio) / ratio;
+}
 // Length of a side of a box that starts at 'start', between the whole pixels of its ends.
 inline double
 wholePixelLength(double start, double length)
@@ -134,8 +141,19 @@ inline constexpr double AUTO_FONT_MIN_SCALE = 0.8;
 inline constexpr double AXES_FACTORY_FONT_SIZE = 10.0;
 inline constexpr double DEFAULT_PLOT_BOX_WIDTH = 0.775;
 inline constexpr double DEFAULT_PLOT_BOX_HEIGHT = 0.815;
-inline constexpr double POLAR_THETA_LABEL_GAP_BASE = 3.3;
-inline constexpr double POLAR_THETA_LABEL_GAP_EM = 0.24;
+// Room past the disc, in pixels and font sizes, that the ThetaAxis label and the title band
+// count for the theta labels (fitted on the reference).
+inline constexpr double POLAR_THETA_LABEL_ROOM_BASE = 3.3;
+inline constexpr double POLAR_THETA_LABEL_ROOM_EM = 0.24;
+// Gap between the box of the highest theta label and the bottom of the title: pixels, plus
+// pixels per point of the font size of the axes.
+inline constexpr double POLAR_TITLE_LABEL_GAP_BASE = 1.1;
+inline constexpr double POLAR_TITLE_LABEL_GAP_PER_POINT = 0.22;
+// Gap from the disc to a theta label box: this fraction of the font size, plus the points of
+// font size past POLAR_THETA_LABEL_GAP_FROM, up to POLAR_THETA_LABEL_GAP_MAX_POINTS.
+inline constexpr double POLAR_THETA_LABEL_GAP_FONT = 0.2;
+inline constexpr double POLAR_THETA_LABEL_GAP_FROM = 8.0;
+inline constexpr double POLAR_THETA_LABEL_GAP_MAX_POINTS = 2.0;
 // A theta label is centred on its direction within this angle of the vertical axis, and
 // middled within this angle of the horizontal one (degrees).
 inline constexpr double POLAR_LABEL_CENTRE_DEGREES = 11.25;

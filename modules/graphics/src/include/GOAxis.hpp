@@ -37,6 +37,9 @@ public:
     // Saved per object, so recycled graphics handles cannot inherit an old view.
     ArrayOf
     navigationReferenceView(bool replace = false);
+    // The limits of that view without a fixed data aspect ratio: the zoom out stops there.
+    std::vector<double>
+    navigationZoomOutLimits();
     //=============================================================================
     ~GOAxis() override;
     //=============================================================================
@@ -139,6 +142,9 @@ public:
     // Automatic font size, from baseFontSize, of an axes laid in an outer box of that size.
     static double
     autoFontSizeForOuterBox(double baseFontSize, double outerWidth, double outerHeight);
+    // Automatic font size, from baseFontSize, of a plot box of that size, in pixels.
+    static double
+    autoFontSizeForPlotBox(double baseFontSize, double boxWidth, double boxHeight);
     // TightInset of a 3D view, from the boxes of its tick labels, labels and title. With
     // atLayoutBox, a plot box that follows its decorations is measured where it starts, at
     // the default margins: the room is taken in one pass.
@@ -453,6 +459,11 @@ private:
     setSeriesCycleIndices(double colorIndex, double styleIndex);
     //=============================================================================
     ArrayOf m_navigationReferenceView;
+    std::vector<double> m_navigationZoomOutLimits;
+    bool m_quietLimitsChanged = false;
+    //=============================================================================
+    std::vector<double>
+    limitsWithoutFixedAspect();
     //=============================================================================
     void
     ensureYAxisRulers();

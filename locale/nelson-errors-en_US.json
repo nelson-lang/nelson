@@ -1846,6 +1846,7 @@
   "Nelson:graphics:figureCreationFailed": "Impossible to create figure.",
   "Nelson:graphics:figureDisplayRequired": "Cannot draw the figure: this session has no display.",
   "Nelson:graphics:figurePageUnavailable": "Cannot draw the figure: its page did not answer in time.",
+  "Nelson:graphics:figureSessionDisconnected": "Cannot draw the figure: the Windows session is disconnected.",
   "Nelson:graphics:figureParentRoot": "The parent of a figure must be the root.",
   "Nelson:graphics:filenameIsEmpty": "Filename is empty.",
   "Nelson:graphics:floatingPointExpected": "Value must be a real floating-point array.",

@@ -65,7 +65,7 @@
       <tr>
         <td><b>Head1Style</b></td>
         <td>change la forme de la première tête de flèche d'annotation.</td>
-        <td>Type: mot-clé texte. Valeurs prises en charge: 'plain', 'ellipse', 'vback1', 'vback2', 'vback3', 'cback1', 'cback2', 'cback3', 'fourstar', 'rectangle', 'diamond', 'rose', 'hypocycloid', 'astroid', 'deltoid' ou 'none'.</td>
+        <td>Type: mot-clé texte. Valeurs prises en charge: 'plain', 'ellipse', 'vback1', 'vback2', 'vback3', 'cback1', 'cback2', 'cback3', 'fourstar', 'rectangle', 'diamond', 'rose', 'hypocycloid', 'astroid', 'deltoid' ou 'none'. Les tetes vback ont trois quarts de HeadWidth de large, avec une encoche arriere a 14, 33 et 78 pour cent de HeadLength ; les tetes cback courbent leur arriere aussi profondement ; 'fourstar' est une etoile a huit cotes, 'rose' une rose a quatre petales, 'astroid' une astroide, 'hypocycloid' et 'deltoid' une courbe a trois pointes longue de trois quarts de HeadLength.</td>
       </tr>
       <tr>
         <td><b>Head1Width</b></td>
@@ -80,7 +80,7 @@
       <tr>
         <td><b>Head2Style</b></td>
         <td>change la forme de la seconde tête de flèche d'annotation.</td>
-        <td>Type: mot-clé texte. Valeurs prises en charge: 'plain', 'ellipse', 'vback1', 'vback2', 'vback3', 'cback1', 'cback2', 'cback3', 'fourstar', 'rectangle', 'diamond', 'rose', 'hypocycloid', 'astroid', 'deltoid' ou 'none'.</td>
+        <td>Type: mot-clé texte. Valeurs prises en charge: 'plain', 'ellipse', 'vback1', 'vback2', 'vback3', 'cback1', 'cback2', 'cback3', 'fourstar', 'rectangle', 'diamond', 'rose', 'hypocycloid', 'astroid', 'deltoid' ou 'none'. Les tetes vback ont trois quarts de HeadWidth de large, avec une encoche arriere a 14, 33 et 78 pour cent de HeadLength ; les tetes cback courbent leur arriere aussi profondement ; 'fourstar' est une etoile a huit cotes, 'rose' une rose a quatre petales, 'astroid' une astroide, 'hypocycloid' et 'deltoid' une courbe a trois pointes longue de trois quarts de HeadLength.</td>
       </tr>
       <tr>
         <td><b>Head2Width</b></td>

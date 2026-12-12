@@ -106,7 +106,7 @@ struct WebGlMesh
     size_t lineIndicesLength = 0;
     std::array<double, 16> model {};
     std::array<double, 16> projection {};
-    std::array<int, 4> viewport {};
+    std::array<double, 4> viewport {};
     std::array<float, 4> lineColor { 0, 0, 0, 1 };
     double lineWidth = 1.0;
     bool drawFaces = false;
@@ -193,7 +193,7 @@ struct WebAxesCamera
     double offsetTop = 0.0;
     std::array<double, 16> model {};
     std::array<double, 16> projection {};
-    std::array<int, 4> viewport {};
+    std::array<double, 4> viewport {};
     // Size of the frame the axes was drawn in, and where that frame sits on the surface.
     double frameWidth = 0.0;
     double frameHeight = 0.0;
@@ -212,7 +212,7 @@ struct WebSurfaceGrid
     int cols = 0;
     std::array<double, 16> model {};
     std::array<double, 16> projection {};
-    std::array<int, 4> viewport {};
+    std::array<double, 4> viewport {};
     std::array<double, 3> origin {};
     WebSurfaceChannel x;
     WebSurfaceChannel y;
@@ -278,7 +278,7 @@ struct WebAxes3d
     long long handle = 0;
     std::array<double, 16> model {};
     std::array<double, 16> projection {};
-    std::array<int, 4> viewport {};
+    std::array<double, 4> viewport {};
     std::array<double, 3> boxCentre {};
     std::vector<double> boxSegments; // flat xyz pairs (6 per segment)
     std::string boxColor;
@@ -469,7 +469,7 @@ public:
     copyWebGlProjection(std::array<double, 16>& projection) const;
     // The viewport GPU geometry draws in: the axes box, or the frame when it may overflow.
     void
-    copyWebGlViewport(std::array<int, 4>& viewport) const;
+    copyWebGlViewport(std::array<double, 4>& viewport) const;
     // Records one mesh; the primitives that follow then know it was drawn before them.
     void
     addWebGlMesh(WebGlMesh&& mesh);
@@ -559,6 +559,11 @@ public:
         double left, double right, double bottom, double top, double znear, double zfar) override;
     void
     viewport(double x0, double y0, double width, double height) override;
+    double
+    screenPixelRatio() const override;
+    // Screen pixels per figure pixel of the display the scene is drawn for.
+    void
+    setScreenPixelRatio(double ratio);
     void
     clipToEntireFrame() override;
     void
@@ -695,10 +700,10 @@ public:
 private:
     double model[16];
     double proj[16];
-    int viewp[4];
+    double viewp[4];
     double save_model[16];
     double save_proj[16];
-    int save_viewp[4];
+    double save_viewp[4];
     // Tag of the paint this renderer was made in, given back when it goes.
     WebPrimitiveTag m_enclosingTag;
     double m_x1, m_y1, m_width, m_height;
@@ -827,6 +832,7 @@ private:
     bool m_decimateLines = false;
     // Axes with Clipping off: GPU geometry is given the whole frame to draw in.
     bool m_frameOverflow = false;
+    double m_screenPixelRatio = 1.0;
     bool m_flatPatchPolygons = false;
 };
 //=============================================================================

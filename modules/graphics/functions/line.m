@@ -55,7 +55,8 @@ function varargout = line(varargin)
   yDateFormat = '';
   if isempty(inputArguments) || ischar(inputArguments{1})
     seriesArgs = outsideSeriesArgs(inputArguments, colorAxes);
-    handle = nelson.graphics.internal.line('Parent', ax, seriesArgs{:}, inputArguments{:});
+    handle = nelson.graphics.internal.line('Parent', ax, 'Primitive', 'on', seriesArgs{:}, ...
+      inputArguments{:});
   elseif (numel(inputArguments) == 2)
     [x, xIsDate, xDurationFormat, xDateFormat] = datetimeToSerial(inputArguments{1});
     [y, yIsDate, yDurationFormat, yDateFormat] = datetimeToSerial(inputArguments{2});
@@ -107,10 +108,11 @@ function handle = createLineColumns(ax, colorAxes, needsColor, x, y, z, extraArg
     colorArgs = nextColorArgs(colorAxes, needsColor);
     if has3D
       zk = lineColumn(z, k);
-      handle(k) = nelson.graphics.internal.line('Parent', ax, 'XData', xk, 'YData', yk, 'ZData', zk, ...
+      handle(k) = nelson.graphics.internal.line('Parent', ax, 'Primitive', 'on', ...
+        'XData', xk, 'YData', yk, 'ZData', zk, ...
         colorArgs{:}, extraArgs{:});
     else
-      handle(k) = nelson.graphics.internal.line('Parent', ax, 'XData', xk, 'YData', yk, ...
+      handle(k) = nelson.graphics.internal.line('Parent', ax, 'Primitive', 'on', 'XData', xk, 'YData', yk, ...
         colorArgs{:}, extraArgs{:});
     end
   end

@@ -395,6 +395,7 @@ GOSurface::constructProperties()
     registerBrushDataProperty(this);
     // kept as given: a matrix stays a matrix
     registerProperty(new GOArrayOfProperty, GO_ALPHA_DATA_PROPERTY_NAME_STR);
+    registerProperty(new GOOnOffProperty, GO_PRIMITIVE_PROPERTY_NAME_STR, true, false);
     registerProperty(new GOMappingModeProperty, GO_ALPHA_DATA_MAPPING_PROPERTY_NAME_STR);
     registerProperty(new GOScalarProperty, GO_AMBIENT_STRENGTH_PROPERTY_NAME_STR);
     registerProperty(new GOBackFaceLightingProperty, GO_BACK_FACE_LIGHTING_PROPERTY_NAME_STR);
@@ -432,6 +433,7 @@ void
 GOSurface::setupDefaults()
 {
     setRestrictedStringDefault(GO_BEING_DELETED_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR);
+    setRestrictedStringDefault(GO_PRIMITIVE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR);
     static_cast<GOArrayOfProperty*>(findProperty(GO_ALPHA_DATA_PROPERTY_NAME_STR))
         ->data(ArrayOf::doubleScalar(1.0));
     setRestrictedStringDefault(
@@ -1068,8 +1070,8 @@ GOSurface::updateState()
         clearChanged(GO_C_DATA_MODE_PROPERTY_NAME_STR);
     }
     if (updateImage) {
-        updateCAlphadata();
-        // Remember the CLim the texture was rasterized with, to detect a later
+        m_imageDirty = true;
+        // Remember the CLim the texture is rasterized with, to detect a later
         // sibling-driven CLim change.
         if (ax) {
             std::vector<double> usedClim(ax->findVectorDoubleProperty(GO_C_LIM_PROPERTY_NAME_STR));
@@ -1116,6 +1118,7 @@ GOSurface::paintMe(RenderInterface& gc)
     if (stringCheck(GO_VISIBLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR)) {
         return;
     }
+    ensureImage();
     // On a reversed or log axis the cached coordinates depend on the axis limits too.
     const uint64_t mapSignature = surfaceCoordinateMapSignature(getParentAxis());
     if (mapSignature != m_coordinateMapSignature) {
@@ -1201,6 +1204,15 @@ GOSurface::paintMe(RenderInterface& gc)
         lineWidth, lineStyle, surfaceLightingMode(this, GO_FACE_LIGHTING_PROPERTY_NAME_STR),
         surfaceLightingMode(this, GO_EDGE_LIGHTING_PROPERTY_NAME_STR), m_geometryToken);
     paintMarkers(gc);
+}
+//=============================================================================
+void
+GOSurface::ensureImage()
+{
+    if (m_imageDirty) {
+        m_imageDirty = false;
+        updateCAlphadata();
+    }
 }
 //=============================================================================
 void

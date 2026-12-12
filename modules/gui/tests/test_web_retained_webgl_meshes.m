@@ -7,8 +7,8 @@
 % SPDX-License-Identifier: LGPL-3.0-or-later
 % LICENCE_BLOCK_END
 %=============================================================================
-% <--INTERACTIVE TEST-->
-% <--WEB GUI REQUIRED--> run with: nelson-webview --file runtests_web.m
+% <--ADV-CLI MODE-->
+% hidden figures only: runs in adv-cli, and in the desktop with runtests_web.m
 %=============================================================================
 % Large wireframe scenes use retained WebGL geometry: the page draws the frame from it.
 teapot_directory = [modulepath('graphics', 'root'), '/examples/utah-teapot/'];

@@ -48,5 +48,14 @@ public:
     get() override;
 };
 //=============================================================================
+// Children of an object that holds none (uicontrol, uitable): reads an empty
+// handle array.
+class NLSGRAPHICS_IMPEXP GOLeafChildrenProperty : public GOGObjectsProperty
+{
+public:
+    ArrayOf
+    get() override;
+};
+//=============================================================================
 } // namespace Nelson
 //=============================================================================

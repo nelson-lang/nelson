@@ -18,6 +18,7 @@
 #include "GOUIComponentUnits.hpp"
 #include "GOUIComponentWebGeometry.hpp"
 #include "GOUIContainer.h"
+#include "GOUIPanel.h"
 #include "GOUIControl.h"
 #include "GOUITab.h"
 #include "GOUITabGroup.h"
@@ -92,6 +93,13 @@ uiDescribeChildrenForWeb(
     if (childProperty == nullptr) {
         return;
     }
+    // the drawn title band of a panel hides the top of its children
+    auto* panel = dynamic_cast<GOUIPanel*>(container);
+    const bool underBand = panel != nullptr && panel->hiddenContentTop() > 0;
+    if (underBand) {
+        renderer.pushControlClip({ position[0], position[1], position[2],
+            std::max(0.0, position[3] - panel->drawnTopInset() - 1.0) });
+    }
     ScrollView view;
     const bool scrolling = uiScrollView(container, position[2], position[3], view);
     if (scrolling) {
@@ -123,6 +131,9 @@ uiDescribeChildrenForWeb(
     if (scrolling) {
         renderer.popControlClip();
         addScrollbars(container, renderer, position, view);
+    }
+    if (underBand) {
+        renderer.popControlClip();
     }
 }
 //=============================================================================

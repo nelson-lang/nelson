@@ -65,6 +65,8 @@ close(f);
 % Too many filled markers for a vector file: the whole figure becomes a raster.
 f = figure('Visible', 'off', 'Position', [100 100 420 315], 'Color', [1 1 1]);
 scatter(rand(1, 3000), rand(1, 3000), 10, 'filled');
+% a session that cannot draw the picture skips the test here
+getframe(f);
 drawnow();
 svgFile = [out, '/raster.svg'];
 saveas(f, svgFile);

@@ -11,6 +11,7 @@
 #include <limits>
 #include "GOTextLinesProperty.hpp"
 #include "GOUIContainer.h"
+#include "GOUIPanel.h"
 #include "SizeChangedDispatcher.hpp"
 #include "GOVectorTwoDoubleProperty.hpp"
 #include "GOStringAutoManualProperty.hpp"
@@ -94,6 +95,11 @@ GOUIContainer::paintContainer(RenderInterface& gc)
     paintChrome(gc);
     std::vector<double> content = contentRect(gc);
     if (content.size() == 4 && gc.pushRegion(content[0], content[1], content[2], content[3])) {
+        // the drawn title band hides the top of the content
+        auto* panel = dynamic_cast<GOUIPanel*>(this);
+        const double hidden = panel != nullptr ? panel->hiddenContentTop() : 0.0;
+        const bool underBand = hidden > 0 && hidden < content[3]
+            && gc.pushRegion(0, 0, content[2], content[3] - hidden);
         // a scrolled container moves its axes with its ui children, cut by its bars
         std::vector<double> visible;
         double shiftX = 0;
@@ -108,6 +114,9 @@ GOUIContainer::paintContainer(RenderInterface& gc)
             gc.popRegion();
         }
         if (scrolled) {
+            gc.popRegion();
+        }
+        if (underBand) {
             gc.popRegion();
         }
         gc.popRegion();

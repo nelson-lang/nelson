@@ -9,6 +9,7 @@
 //=============================================================================
 #include "RenderWeb.hpp"
 #include <algorithm>
+#include <cmath>
 //=============================================================================
 namespace Nelson {
 //=============================================================================
@@ -119,10 +120,10 @@ RenderWeb::RenderWeb(double x1, double y1, double width, double height, bool enc
     // made during a paint, to measure, gives the tag of that paint back when it goes.
     m_enclosingTag = currentWebPrimitiveTag();
     currentWebPrimitiveTag() = WebPrimitiveTag {};
-    viewp[0] = static_cast<int>(x1);
-    viewp[1] = static_cast<int>(y1);
-    viewp[2] = static_cast<int>(width);
-    viewp[3] = static_cast<int>(height);
+    viewp[0] = std::trunc(x1);
+    viewp[1] = std::trunc(y1);
+    viewp[2] = std::trunc(width);
+    viewp[3] = std::trunc(height);
 }
 //=============================================================================
 RenderWeb::~RenderWeb() { currentWebPrimitiveTag() = m_enclosingTag; }
@@ -274,11 +275,11 @@ RenderWeb::copyWebGlProjection(std::array<double, 16>& projection) const
 }
 //=============================================================================
 void
-RenderWeb::copyWebGlViewport(std::array<int, 4>& viewport) const
+RenderWeb::copyWebGlViewport(std::array<double, 4>& viewport) const
 {
     if (m_frameOverflow && !m_axes3dCapture && m_width > 0 && m_height > 0) {
-        viewport = { static_cast<int>(m_x1), static_cast<int>(m_y1), static_cast<int>(m_width),
-            static_cast<int>(m_height) };
+        viewport
+            = { std::trunc(m_x1), std::trunc(m_y1), std::trunc(m_width), std::trunc(m_height) };
         return;
     }
     std::copy(viewp, viewp + 4, viewport.begin());

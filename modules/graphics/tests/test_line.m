@@ -36,10 +36,13 @@ REF = {'BeingDeleted';
   'UserData';
   'Visible';
   'XData';
-  'XDataMode';
   'YData';
   'ZData'};
 asserts.istrue(all(ismember(REF, P)));
+% a line made by line() keeps its data mode hidden and has no data source
+asserts.isfalse(any(strcmp(P, 'XDataMode')));
+asserts.isequal(R.XDataMode, 'manual');
+asserts.isfalse(isprop(R, 'XDataSource'));
 close all;
 %=============================================================================
 % matrix X and Y data draw one line object per column

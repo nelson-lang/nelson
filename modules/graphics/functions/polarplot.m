@@ -93,7 +93,8 @@ function ax = preparePolarAxes(ax)
   end
   nextPlot = ax.NextPlot;
   state = polarGetState(ax, false);
-  if ~strcmp(nextPlot, 'add') && isempty(state.DataHandles) ...
+  % 'replace' resets the axes even without data, as for a cartesian plot
+  if strcmp(nextPlot, 'replacechildren') && isempty(state.DataHandles) ...
       && numel(allchild(ax)) == numel(state.GridHandles)
     return
   end

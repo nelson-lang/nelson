@@ -767,6 +767,8 @@ static double
 polarPixelsPerDataUnit(GOAxis* axis, const std::vector<double>& limits);
 static double
 polarPointsToPixels(double points);
+static double
+polarThetaLabelGapPixels(double fontPoints);
 static void
 polarTickLabelExtents(GOAxis* axis, const FontSpec& font, double radius, double& rWidest,
     double& thetaWidest, double& height);
@@ -788,6 +790,9 @@ static void
 layoutPolarGridLabels(GOAxis* axis);
 static std::vector<double>
 polarThetaLabelInsetPixels(GOAxis* axis, const FontSpec& font);
+static void
+polarLabelSize(const std::wstring& label, TEXT_INTERPRETER_FORMAT format, const FontSpec& font,
+    double& width, double& height);
 //=============================================================================
 static void
 copyRulerProperty(GOGenericProperty* sp, GOGenericProperty* dp);
@@ -1289,7 +1294,7 @@ GOAxis::syncPolarRulerLabelLayout()
     double height = 0.;
     polarTickLabelExtents(this, m_font, radius, rWidest, thetaWidest, height);
     const double rim = radius * scale;
-    const double thetaGap = POLAR_THETA_LABEL_GAP_BASE + POLAR_THETA_LABEL_GAP_EM * fontPixels;
+    const double thetaGap = POLAR_THETA_LABEL_ROOM_BASE + POLAR_THETA_LABEL_ROOM_EM * fontPixels;
     const double across
         = rWidest + POLAR_R_LABEL_ACROSS_BASE + POLAR_R_LABEL_ACROSS_EM * fontPixels;
     const double along = height + POLAR_R_LABEL_ALONG_BASE + POLAR_R_LABEL_ALONG_EM * fontPixels;
@@ -1691,24 +1696,31 @@ snapNearZeroExtent(double& lo, double& hi)
 }
 //=============================================================================
 static double
-pixelCenter(double value)
+pixelCenter(double value, double ratio)
 {
-    return std::floor(value) + 0.5;
+    return (std::floor(value * ratio) + 0.5) / ratio;
 }
 //=============================================================================
 static double
-innerPixelCenter(double value)
+innerPixelCenter(double value, double ratio)
 {
-    return std::ceil(value - 1e-6) - 0.5;
+    return (std::ceil(value * ratio - 1e-6) - 0.5) / ratio;
+}
+//=============================================================================
+// A line no wider than a screen pixel goes on pixel centres; a wider one on the exact edges.
+static bool
+screenHairline(double widthPoints, double ratio)
+{
+    return widthPoints * 96. / 72. * ratio <= 1.0 + 1e-9;
 }
 //=============================================================================
 static void
-snapLineToPixelCenters(double& x1, double& y1, double& x2, double& y2)
+snapLineToPixelCenters(double& x1, double& y1, double& x2, double& y2, double ratio)
 {
-    x1 = pixelCenter(x1);
-    y1 = pixelCenter(y1);
-    x2 = pixelCenter(x2);
-    y2 = pixelCenter(y2);
+    x1 = pixelCenter(x1, ratio);
+    y1 = pixelCenter(y1, ratio);
+    x2 = pixelCenter(x2, ratio);
+    y2 = pixelCenter(y2, ratio);
 }
 //=============================================================================
 static void
@@ -2096,6 +2108,7 @@ draw2DTickSet(RenderInterface& gc, bool xAxis, const std::vector<double>& ticks,
         return;
     }
     double length = std::max(1.0, ticlen + (ticdir < 0 ? 1.0 : 0.0));
+    const double screen = gc.screenPixelRatio();
     // with TickDir 'both' a tick also reaches inside the box by the same length
     const double inner = ticBoth ? length : 0.0;
     std::vector<double> segments;
@@ -2106,9 +2119,9 @@ draw2DTickSet(RenderInterface& gc, bool xAxis, const std::vector<double>& ticks,
             continue;
         }
         if (xAxis) {
-            double x = pixelCenter(left + ratio * (right - left));
-            double yBottom = pixelCenter(bottom + ticdir * length);
-            double yTop = pixelCenter(top - ticdir * length);
+            double x = pixelCenter(left + ratio * (right - left), screen);
+            double yBottom = pixelCenter(bottom + ticdir * length, screen);
+            double yTop = pixelCenter(top - ticdir * length, screen);
             if (drawLowEdge) {
                 appendSegment2D(segments, x, bottom - ticdir * inner, x, yBottom);
             }
@@ -2116,9 +2129,9 @@ draw2DTickSet(RenderInterface& gc, bool xAxis, const std::vector<double>& ticks,
                 appendSegment2D(segments, x, top + ticdir * inner, x, yTop);
             }
         } else {
-            double y = pixelCenter(bottom + ratio * (top - bottom));
-            double xLeft = pixelCenter(left + ticdir * length);
-            double xRight = pixelCenter(right - ticdir * length);
+            double y = pixelCenter(bottom + ratio * (top - bottom), screen);
+            double xLeft = pixelCenter(left + ticdir * length, screen);
+            double xRight = pixelCenter(right - ticdir * length, screen);
             if (drawLowEdge) {
                 appendSegment2D(segments, left - ticdir * inner, y, xLeft, y);
             }
@@ -2151,10 +2164,11 @@ projected2DPlotBox(RenderInterface& gc, const std::vector<double>& limits, doubl
         return;
     }
     // the far edges stay inside the box: a box filling the figure keeps its last pixel line
-    left = pixelCenter(*xMinMax.first);
-    right = innerPixelCenter(*xMinMax.second);
-    bottom = pixelCenter(*yMinMax.first);
-    top = innerPixelCenter(*yMinMax.second);
+    const double ratio = gc.screenPixelRatio();
+    left = pixelCenter(*xMinMax.first, ratio);
+    right = innerPixelCenter(*xMinMax.second, ratio);
+    bottom = pixelCenter(*yMinMax.first, ratio);
+    top = innerPixelCenter(*yMinMax.second, ratio);
 }
 //=============================================================================
 static std::wstring
@@ -3303,7 +3317,10 @@ GOAxis::recalculateTicks()
             || objectTreeContainsType(this, GO_PROPERTY_VALUE_STAIR_STR));
     bool preserveNoDataAutoLimits = axes2D && !axisHasLimitChildren(this);
     bool preserveSurfaceZAutoLimits = false;
+    // only a fixed data aspect ratio widens tight or padded limits past the data: limits a
+    // padded pass already widened are not padded again
     bool aspectExpandedAutoLimits = axes2D && hasFiniteDataLimits
+        && !isAuto(GO_DATA_ASPECT_RATIO_MODE_PROPERTY_NAME_STR)
         && (limits[0] < dataLimits[0] || limits[1] > dataLimits[1] || limits[2] < dataLimits[2]
             || limits[3] > dataLimits[3]);
     std::vector<double> preservedChildLimits;
@@ -4002,8 +4019,8 @@ GOAxis::recalculateTicks()
         if (referenceLimits3D && !zLogScale && zLimitMethod == GO_PROPERTY_VALUE_TICKALIGNED_STR
             && stringCheck(GO_Z_AXIS_SCALE_KIND_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_NUMERIC_STR)) {
             TickSpacing depthSpacing = tickSpacing;
-            depthSpacing.roundStepWhenShort = !isAuto(GO_DATA_ASPECT_RATIO_MODE_PROPERTY_NAME_STR)
-                && isAuto(GO_PLOT_BOX_ASPECT_RATIO_MODE_PROPERTY_NAME_STR);
+            depthSpacing.shortRulerWhenShort
+                = isAuto(GO_PLOT_BOX_ASPECT_RATIO_MODE_PROPERTY_NAME_STR);
             computeReferenceAlignedLimits(dataLimits[4], dataLimits[5], projectedLength[2],
                 projectedLength[2], projectedAngle[2], depthSpacing, zStart, zStop,
                 zReferenceTicks);
@@ -4014,7 +4031,7 @@ GOAxis::recalculateTicks()
             && isAuto(GO_PLOT_BOX_ASPECT_RATIO_MODE_PROPERTY_NAME_STR)
             && zLimitMethod == GO_PROPERTY_VALUE_TICKALIGNED_STR
             && stringCheck(GO_Z_AXIS_SCALE_KIND_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_NUMERIC_STR)) {
-            roundStepLimits(dataLimits[4], dataLimits[5], zStart, zStop);
+            shortRulerLimits(dataLimits[4], dataLimits[5], zStart, zStop);
             zReferenceTicks.clear();
         }
         if (preserveQuiverAutoLimits) {
@@ -5060,7 +5077,9 @@ GOAxis::drawAxisLines(RenderInterface& gc)
         double bottom;
         double right;
         double top;
-        projected2DPlotBox(gc, limits, left, bottom, right, top);
+        const bool hairline = screenHairline(
+            findScalarDoubleProperty(GO_LINE_WIDTH_PROPERTY_NAME_STR), gc.screenPixelRatio());
+        projected2DPlotBox(gc, limits, left, bottom, right, top, hairline);
         bool drawBox
             = (static_cast<GOOnOffProperty*>(findProperty(GO_BOX_PROPERTY_NAME_STR)))->asBool();
         bool xAxisAtBottom = (static_cast<GOTopBottomProperty*>(
@@ -5077,6 +5096,10 @@ GOAxis::drawAxisLines(RenderInterface& gc)
         double originY = 0.;
         gc.toPixels(originCrossing(limits[0], limits[1]), originCrossing(limits[2], limits[3]),
             limits[4], originX, originY);
+        if (hairline) {
+            originX = pixelCenter(originX, gc.screenPixelRatio());
+            originY = pixelCenter(originY, gc.screenPixelRatio());
+        }
         if (xshown) {
             gc.color(xc->data());
             gc.setupDirectDraw();
@@ -7080,8 +7103,10 @@ GOAxis::copyAxesStateToRuler(GORuler* ruler, int axisKind, int side)
             reference->data(ArrayOf::doubleScalar(std::floor(lim[0])));
         }
     }
-    ruler->notifyLimitsChanged(
-        oldLimits, ruler->findVectorDoubleProperty(GO_LIMITS_PROPERTY_NAME_STR));
+    if (!m_quietLimitsChanged) {
+        ruler->notifyLimitsChanged(
+            oldLimits, ruler->findVectorDoubleProperty(GO_LIMITS_PROPERTY_NAME_STR));
+    }
 }
 //=============================================================================
 void
@@ -7843,8 +7868,9 @@ GOAxis::applyCustomTickLabelFormat(const std::wstring& formatPropertyName,
     }
 }
 //=============================================================================
-// Duration rulers take the finest step giving at most ten ticks (nine with clock fields) whose
-// labels do not overlap (horizontal ruler) or keep two lines apart (vertical one). Clock fields
+// Duration rulers take the finest step giving at most ten ticks (nine with clock fields), at
+// most ten steps across the limits for a one-unit format, whose labels do not overlap
+// (horizontal ruler) or keep two lines apart (vertical one). Clock fields
 // step by 1, 2, 5, 15 or 30 seconds, 1, 5, 10, 15 or 30 minutes, 1, 3, 5 or 12 hours, then 1, 2
 // or 5 times a power of ten days; a one-unit format by 1, 2 or 5 times a power of ten of its unit.
 bool
@@ -7892,7 +7918,9 @@ GOAxis::durationTicks(
     for (double step : steps) {
         const double first = std::ceil(low / step - 1e-9);
         const double count = std::floor(high / step + 1e-9) - first + 1;
-        if (count > static_cast<double>(maxTicks)) {
+        // a one-unit format allows at most ten steps across the limits, whatever the ticks
+        if (count > static_cast<double>(maxTicks)
+            || (!clock && (high - low) / step > DURATION_MAX_TICKS + 1e-9)) {
             continue;
         }
         std::vector<double> candidate;
@@ -8529,7 +8557,9 @@ GOAxis::drawTickLabels(RenderInterface& gc, const std::vector<double>& color,
                 double bottom;
                 double right;
                 double top;
-                projected2DPlotBox(gc, limits, left, bottom, right, top);
+                projected2DPlotBox(gc, limits, left, bottom, right, top,
+                    screenHairline(findScalarDoubleProperty(GO_LINE_WIDTH_PROPERTY_NAME_STR),
+                        gc.screenPixelRatio()));
                 bool xAxis = isXAxisTickSet(unitx, unity, unitz);
                 bool drawBox
                     = (static_cast<GOOnOffProperty*>(findProperty(GO_BOX_PROPERTY_NAME_STR)))
@@ -8561,6 +8591,12 @@ GOAxis::drawTickLabels(RenderInterface& gc, const std::vector<double>& color,
                         double originY = 0.;
                         gc.toPixels(originCrossing(limits[0], limits[1]),
                             originCrossing(limits[2], limits[3]), limits[4], originX, originY);
+                        if (screenHairline(
+                                findScalarDoubleProperty(GO_LINE_WIDTH_PROPERTY_NAME_STR),
+                                gc.screenPixelRatio())) {
+                            originX = pixelCenter(originX, gc.screenPixelRatio());
+                            originY = pixelCenter(originY, gc.screenPixelRatio());
+                        }
                         if (xAxis) {
                             bottom = originY;
                         } else {
@@ -8628,7 +8664,7 @@ GOAxis::drawTickLabels(RenderInterface& gc, const std::vector<double>& color,
                     y1 -= dely * ticlen * ticdir * 0.6;
                 }
                 if (is2D()) {
-                    snapLineToPixelCenters(x1, y1, x2, y2);
+                    snapLineToPixelCenters(x1, y1, x2, y2, gc.screenPixelRatio());
                 }
                 if (!ticksHandledIn2D && ticlen > 0) {
                     appendSegment2D(tickSegments, x1, y1, x2, y2);
@@ -8663,7 +8699,7 @@ GOAxis::drawTickLabels(RenderInterface& gc, const std::vector<double>& color,
                 x2 = delx * ticlen * ticdir + x1;
                 y2 = dely * ticlen * ticdir + y1;
                 if (is2D()) {
-                    snapLineToPixelCenters(x1, y1, x2, y2);
+                    snapLineToPixelCenters(x1, y1, x2, y2, gc.screenPixelRatio());
                 }
                 if (!ticksHandledIn2D && ticlen > 0) {
                     appendSegment2D(tickSegments, ticBoth ? 2 * x1 - x2 : x1,
@@ -8706,7 +8742,7 @@ GOAxis::drawTickLabels(RenderInterface& gc, const std::vector<double>& color,
                     gc.toPixels(t * unitx + px2, t * unity + py2, t * unitz + pz2, x1, y1);
                     x2 = -delx * ticlen * ticdir + x1;
                     y2 = -dely * ticlen * ticdir + y1;
-                    snapLineToPixelCenters(x1, y1, x2, y2);
+                    snapLineToPixelCenters(x1, y1, x2, y2, gc.screenPixelRatio());
                     if (!ticksHandledIn2D && ticlen > 0) {
                         appendSegment2D(tickSegments, ticBoth ? 2 * x1 - x2 : x1,
                             ticBoth ? 2 * y1 - y2 : y1, x2, y2);
@@ -8998,7 +9034,10 @@ GOAxis::drawAxisLabels(RenderInterface& gc)
     gc.project(0, 1, 0, 1, -1, 1);
     std::vector<double> outerpos(
         getPropertyVectorAsPixels(gc, GO_OUTER_POSITION_PROPERTY_NAME_STR));
-    gc.viewport(outerpos[0], outerpos[1], outerpos[2], outerpos[3]);
+    const double outerLeft = std::round(outerpos[0]);
+    const double outerBottom = std::round(outerpos[1]);
+    gc.viewport(outerLeft, outerBottom, std::round(outerpos[0] + outerpos[2]) - outerLeft,
+        std::round(outerpos[1] + outerpos[3]) - outerBottom);
     // Axis decorations are positioned relative to the projected outer box. In
     // 3-D a camera rotation can legitimately move a title a few pixels above
     // that box; keep the data clip for plotted children, but let decorations
@@ -11486,7 +11525,18 @@ polarPointsToPixels(double points)
     return points * 96.0 / 72.0;
 }
 //=============================================================================
-// Data Y of a polar title bottom: 2 px above the highest theta label (measured on the reference).
+// Gap from the disc to the box of a theta label: a fifth of the font size, plus up to 2 points
+// as the font grows from 8 to 10 points (measured on the reference).
+static double
+polarThetaLabelGapPixels(double fontPoints)
+{
+    const double extra = std::min(
+        POLAR_THETA_LABEL_GAP_MAX_POINTS, std::max(0., fontPoints - POLAR_THETA_LABEL_GAP_FROM));
+    return polarPointsToPixels(POLAR_THETA_LABEL_GAP_FONT * fontPoints + extra);
+}
+//=============================================================================
+// Data Y of a polar title bottom: 1.1 px plus 0.22 px per point of the font size of the axes
+// above the box of the highest theta label (measured on the reference).
 static double
 polarTitleDataYPosition(GOAxis* axis, const std::vector<double>& limits, bool aboveSubtitle)
 {
@@ -11497,6 +11547,9 @@ polarTitleDataYPosition(GOAxis* axis, const std::vector<double>& limits, bool ab
     }
     double topPixels = 0.0;
     double radius = polarDiscRadius(axis, limits);
+    const TEXT_INTERPRETER_FORMAT format = static_cast<GOTextInterpreterProperty*>(
+        axis->findProperty(GO_TICK_LABEL_INTERPRETER_PROPERTY_NAME_STR))
+                                               ->getAsEnum();
     auto* children = static_cast<GOGObjectsProperty*>(
         axis->findProperty(GO_CHILDREN_PROPERTY_NAME_STR, false));
     if (children) {
@@ -11508,12 +11561,19 @@ polarTitleDataYPosition(GOAxis* axis, const std::vector<double>& limits, bool ab
             }
             std::vector<double> position
                 = child->findVectorDoubleProperty(GO_POSITION_PROPERTY_NAME_STR);
-            double fontPixels = polarPointsToPixels(fontSizeInPoints(child));
-            if (position.size() < 2 || !std::isfinite(position[1]) || !std::isfinite(fontPixels)) {
+            const double fontPoints = fontSizeInPoints(child);
+            if (position.size() < 2 || !std::isfinite(position[1]) || !std::isfinite(fontPoints)) {
                 continue;
             }
-            // A label line is about 1.1 em high above its vertical anchor.
-            double lineAbove = 1.1 * fontPixels;
+            // the label is only read: its box is measured from its string and font
+            const FontSpec font
+                = makeGOFontSpec(child->findStringProperty(GO_FONT_NAME_PROPERTY_NAME_STR), false,
+                    fontPoints, child->findStringProperty(GO_FONT_ANGLE_PROPERTY_NAME_STR),
+                    child->findStringProperty(GO_FONT_WEIGHT_PROPERTY_NAME_STR));
+            double width = 0.;
+            double lineAbove = 0.;
+            polarLabelSize(child->findStringProperty(GO_STRING_PROPERTY_NAME_STR), format, font,
+                width, lineAbove);
             if (child->stringCheck(
                     GO_VERTICAL_ALIGNMENT_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_MIDDLE_STR)) {
                 lineAbove *= 0.5;
@@ -11525,7 +11585,9 @@ polarTitleDataYPosition(GOAxis* axis, const std::vector<double>& limits, bool ab
             topPixels = std::max(topPixels, top);
         }
     }
-    double offsetPixels = topPixels + 2.2;
+    const double axisPoints = fontSizeInPoints(axis);
+    double offsetPixels = topPixels + POLAR_TITLE_LABEL_GAP_BASE
+        + POLAR_TITLE_LABEL_GAP_PER_POINT * (std::isfinite(axisPoints) ? axisPoints : 0.);
     if (aboveSubtitle) {
         GOText* subtitle = axisTextObject(axis, GO_SUBTITLE_PROPERTY_NAME_STR);
         double fontSize
@@ -11606,9 +11668,7 @@ layoutPolarGridLabels(GOAxis* axis)
     std::wstring fontName = axis->findStringProperty(GO_FONT_NAME_PROPERTY_NAME_STR);
     const std::wstring interpreter
         = axis->findStringProperty(GO_TICK_LABEL_INTERPRETER_PROPERTY_NAME_STR);
-    double fontPixels = polarPointsToPixels(fontSize);
-    // Gap from the disc to the label anchor, measured on the reference.
-    double gapPixels = POLAR_THETA_LABEL_GAP_BASE + POLAR_THETA_LABEL_GAP_EM * fontPixels;
+    double gapPixels = polarThetaLabelGapPixels(fontSize);
     // Labels near the vertical axis are centred, those near the horizontal one middled.
     const double centreLimit = std::sin(POLAR_LABEL_CENTRE_DEGREES * M_PI / 180.);
     const double middleLimit = std::sin(POLAR_LABEL_MIDDLE_DEGREES * M_PI / 180.) + 1e-9;
@@ -11708,12 +11768,11 @@ polarThetaLabelInsetPixels(GOAxis* axis, const FontSpec& font)
     std::vector<double> limits = { xLimits[0], xLimits[1], yLimits[0], yLimits[1] };
     const double radius = polarDiscRadius(axis, limits);
     const double scale = polarPixelsPerDataUnit(axis, limits);
-    const double fontPixels = polarPointsToPixels(fontSizeInPoints(axis));
-    if (!(radius > 0.) || !(scale > 0.) || !std::isfinite(fontPixels)) {
+    const double gap = polarThetaLabelGapPixels(fontSizeInPoints(axis));
+    if (!(radius > 0.) || !(scale > 0.) || !std::isfinite(gap)) {
         return inset;
     }
-    const double reach
-        = radius * scale + POLAR_THETA_LABEL_GAP_BASE + POLAR_THETA_LABEL_GAP_EM * fontPixels;
+    const double reach = radius * scale + gap;
     const double centreX = box[0] + box[2] / 2. - (limits[0] + limits[1]) / 2. * scale;
     const double centreY = box[1] + box[3] / 2. - (limits[2] + limits[3]) / 2. * scale;
     const double centreLimit = std::sin(POLAR_LABEL_CENTRE_DEGREES * M_PI / 180.);
@@ -11786,7 +11845,7 @@ polarTitleTopMargin(GOAxis* axis, double boxWidth, double boxHeight)
         fontPixels = 0.;
     }
     double labelPixels
-        = POLAR_THETA_LABEL_GAP_BASE + POLAR_THETA_LABEL_GAP_EM * fontPixels + 1.14 * fontPixels;
+        = POLAR_THETA_LABEL_ROOM_BASE + POLAR_THETA_LABEL_ROOM_EM * fontPixels + 1.14 * fontPixels;
     // A disc limited by the box width leaves free room above it.
     double slack = std::max(0., (boxHeight - std::min(boxWidth, boxHeight)) * 0.5);
     return std::max(0., labelPixels + 0.55 + stack - slack);
@@ -11949,6 +12008,12 @@ GOAxis::autoFontSizeForOuterBox(double baseFontSize, double outerWidth, double o
 {
     return autoFontSizeForBox(
         baseFontSize, DEFAULT_PLOT_BOX_WIDTH * outerWidth, DEFAULT_PLOT_BOX_HEIGHT * outerHeight);
+}
+//=============================================================================
+double
+GOAxis::autoFontSizeForPlotBox(double baseFontSize, double boxWidth, double boxHeight)
+{
+    return autoFontSizeForBox(baseFontSize, boxWidth, boxHeight);
 }
 //=============================================================================
 static void

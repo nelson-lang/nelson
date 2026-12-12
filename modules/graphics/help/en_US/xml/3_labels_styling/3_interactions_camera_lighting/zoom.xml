@@ -109,7 +109,7 @@
       <b>zoom(factor)</b> or <b
       >zoom(ax, factor)</b> scales the limits of the axes about their centre, about the logarithmic centre on a logarithmic axis; in a 3-D view the z limits are scaled too. The limits become manual. It follows the <b
       >Motion</b> of the zoom mode, works when the mode is off, and leaves a polar axes as it is. A factor that is not a positive finite number gives a warning and no zoom.</p>
-    <p>A zoom out keeps to the view of the first zoom. From that view, an axes with an automatic limit already shows its data and is left as it is. A view that lies within that first view and the data zooms out no further than them, each end on its own; a view out of them zooms out freely.</p>
+    <p>A zoom out keeps to the view of the first zoom. From that view, an axes with an automatic limit already shows its data and is left as it is. A view that lies within that first view and the data zooms out no further than them, each end on its own; a view out of them zooms out freely. With a fixed data aspect ratio (<b>axis equal</b>, <b>daspect</b>), that first view is taken with an automatic ratio: the zoom out stops at the limits the data has without the widening the ratio adds.</p>
     <p>
       <b>z = zoom(fig)</b> or <b>z = zoom(ax)</b> returns the zoom mode object for the target figure without changing the current zoom state. Use <b
       >z.setAxes3DPanAndZoomStyle(ax, &apos;camera&apos;)</b> or <b

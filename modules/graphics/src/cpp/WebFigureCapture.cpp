@@ -16,11 +16,20 @@
 #include "Error.hpp"
 #include "ErrorID.hpp"
 #include <string>
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#define WIN32_LEAN_AND_MEAN
+#include <Windows.h>
+#endif
 //=============================================================================
 namespace Nelson {
 //=============================================================================
 static void
 appendFrameBytes(void* ctx, const char* data, int length);
+static bool
+windowsSessionDisconnected();
 //=============================================================================
 bool
 captureWebFigure(GOFigureHost* host, int layoutWidth, int layoutHeight, double pixelRatio,
@@ -43,6 +52,10 @@ captureWebFigurePng(GOFigureHost* host, int layoutWidth, int layoutHeight, doubl
     GOFigure* fig = host != nullptr ? host->hostFigure() : nullptr;
     if (fig == nullptr || !bridge->hasWebFigureCaptureHook() || layoutWidth <= 0
         || layoutHeight <= 0 || outputWidth <= 0 || outputHeight <= 0) {
+        return false;
+    }
+    // a disconnected Windows session does not draw pages: no need to wait for one
+    if (windowsSessionDisconnected()) {
         return false;
     }
     // The frame is laid out at the logical size, whatever the window shows now.
@@ -82,6 +95,10 @@ void
 figurePictureUnavailable()
 {
     if (figurePictureSource() == FigurePictureSource::Page) {
+        if (windowsSessionDisconnected()) {
+            Error(L"Nelson:graphics:figureSessionDisconnected",
+                L"Cannot draw the figure: the Windows session is disconnected.");
+        }
         Error(L"Nelson:graphics:figurePageUnavailable",
             L"Cannot draw the figure: its page did not answer in time.");
     }
@@ -95,6 +112,40 @@ appendFrameBytes(void* ctx, const char* data, int length)
     if (ctx != nullptr && data != nullptr && length > 0) {
         static_cast<std::string*>(ctx)->append(data, static_cast<size_t>(length));
     }
+}
+//=============================================================================
+// The connection state of the current session, read through wtsapi32 loaded on demand.
+static bool
+windowsSessionDisconnected()
+{
+#ifdef _WIN32
+    using QuerySessionInformation = BOOL(WINAPI*)(HANDLE, DWORD, int, LPWSTR*, DWORD*);
+    using FreeMemory = void(WINAPI*)(PVOID);
+    static HMODULE wtsapi = LoadLibraryW(L"wtsapi32.dll");
+    if (wtsapi == nullptr) {
+        return false;
+    }
+    static auto query = reinterpret_cast<QuerySessionInformation>(
+        GetProcAddress(wtsapi, "WTSQuerySessionInformationW"));
+    static auto release = reinterpret_cast<FreeMemory>(GetProcAddress(wtsapi, "WTSFreeMemory"));
+    if (query == nullptr || release == nullptr) {
+        return false;
+    }
+    // current server, current session, WTSConnectState
+    const DWORD currentSession = static_cast<DWORD>(-1);
+    const int connectStateClass = 8;
+    const int disconnectedState = 4;
+    LPWSTR buffer = nullptr;
+    DWORD bytes = 0;
+    if (!query(nullptr, currentSession, connectStateClass, &buffer, &bytes) || buffer == nullptr) {
+        return false;
+    }
+    const int state = bytes >= sizeof(int) ? *reinterpret_cast<const int*>(buffer) : 0;
+    release(buffer);
+    return state == disconnectedState;
+#else
+    return false;
+#endif
 }
 //=============================================================================
 } // namespace Nelson

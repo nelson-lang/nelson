@@ -853,6 +853,14 @@ rerange(double& amin, double& amax, double arange)
     double amean = (amin + amax) / 2.0;
     amin = amean - arange / 2.0;
     amax = amean + arange / 2.0;
+    // a limit the centring leaves a few rounding errors off zero is zero
+    const double noise = 4.0 * std::numeric_limits<double>::epsilon() * std::fabs(arange);
+    if (std::fabs(amin) <= noise) {
+        amin = 0.0;
+    }
+    if (std::fabs(amax) <= noise) {
+        amax = 0.0;
+    }
 }
 //=============================================================================
 // Automatic tick generation.
@@ -1283,37 +1291,84 @@ perspectiveReferenceRulers(double azimuthDeg, double elevationDeg, double widthP
     }
 }
 //=============================================================================
-void
-roundStepLimits(double dataMin, double dataMax, double& lo, double& hi)
+bool
+shortRulerLimits(double dataMin, double dataMax, double& lo, double& hi)
 {
     lo = dataMin;
     hi = dataMax;
     const double span = dataMax - dataMin;
-    if (!std::isfinite(span) || !(span > 0) || (dataMin < 0.0 && dataMax > 0.0)) {
-        return;
+    if (!std::isfinite(dataMin) || !std::isfinite(dataMax) || !(span > 0)) {
+        return false;
     }
-    const double decade = std::pow(10.0, std::floor(std::log10(span)));
-    double step = decade;
-    for (double factor : { 5.0, 2.0 }) {
-        if (factor * decade <= span * (1.0 + 1e-9)) {
-            step = factor * decade;
-            break;
+    const double mostPadding = REF_LIMIT_MAX_PADDING * span * (1.0 + 1e-9);
+    bool found = false;
+    int bestOnTicks = 0;
+    double bestPadding = 0.0;
+    const int kStart = static_cast<int>(std::floor(std::log10(span))) - 3;
+    static const double mantissas[3] = { 1.0, 2.0, 5.0 };
+    for (int kk = kStart; kk < kStart + 8; ++kk) {
+        for (double m : mantissas) {
+            const double s = m * std::pow(10.0, kk);
+            const double q0 = dataMin / s;
+            const double q1 = dataMax / s;
+            if (std::fabs(q0) > 4e15 || std::fabs(q1) > 4e15
+                || stepUnderResolution(dataMin, dataMax, s)) {
+                continue;
+            }
+            const double tol0 = REF_DATA_ON_TICK_TOL * std::fabs(q0);
+            const double tol1 = REF_DATA_ON_TICK_TOL * std::fabs(q1);
+            const long long down = static_cast<long long>(std::floor(q0 + tol0));
+            const long long up = static_cast<long long>(std::ceil(q1 - tol1));
+            const bool loOnTick = static_cast<long long>(std::ceil(q0 - tol0)) == down;
+            const bool hiOnTick = static_cast<long long>(std::floor(q1 + tol1)) == up;
+            for (int pushes = 0; pushes < 4; ++pushes) {
+                const bool pushLo = pushes == 0 || pushes == 1;
+                const bool pushHi = pushes == 0 || pushes == 2;
+                if ((pushLo && loOnTick) || (pushHi && hiOnTick)) {
+                    continue;
+                }
+                const double padLo = pushLo ? dataMin - static_cast<double>(down) * s : 0.0;
+                const double padHi = pushHi ? static_cast<double>(up) * s - dataMax : 0.0;
+                if (padLo > mostPadding || padHi > mostPadding) {
+                    continue;
+                }
+                const bool loOff = !pushLo && !loOnTick;
+                const bool hiOff = !pushHi && !hiOnTick;
+                const long long first = loOff ? static_cast<long long>(std::ceil(q0 - tol0)) : down;
+                const long long last = hiOff ? static_cast<long long>(std::floor(q1 + tol1)) : up;
+                const long long n = last - first + 1;
+                // two ticks at least, and three places at most for the ticks and the ends
+                // left off them
+                if (n < 2 || n + (loOff ? 1 : 0) + (hiOff ? 1 : 0) > 3) {
+                    continue;
+                }
+                // a step of 1 or 2 has a round half: a lower end on or under the half tick
+                // below the first tick would show it
+                if (loOff && m != 5.0
+                    && static_cast<double>(first) * s - dataMin >= 0.5 * s * (1.0 - 1e-9)) {
+                    continue;
+                }
+                const int onTicks = (loOff ? 0 : 1) + (hiOff ? 0 : 1);
+                const double padding = padLo + padHi;
+                if (found
+                    && (onTicks < bestOnTicks
+                        || (onTicks == bestOnTicks && padding >= bestPadding - 1e-12 * span))) {
+                    continue;
+                }
+                found = true;
+                bestOnTicks = onTicks;
+                bestPadding = padding;
+                lo = pushLo ? static_cast<double>(down) * s : dataMin;
+                hi = pushHi ? static_cast<double>(up) * s : dataMax;
+            }
         }
     }
-    const double mostPadding = REF_LIMIT_MAX_PADDING * span * (1.0 - 1e-9);
-    const double lower = std::floor(dataMin / step + 1e-9) * step;
-    const double upper = std::ceil(dataMax / step - 1e-9) * step;
-    if (dataMin - lower < mostPadding) {
-        lo = lower;
-    }
-    if (upper - dataMax < mostPadding) {
-        hi = upper;
-    }
+    return true;
 }
 //=============================================================================
-bool
-computeReferenceAlignedLimits(double dataMin, double dataMax, double axisLengthPx,
-    double shownLengthPx, double labelAngleDeg, const TickSpacing& spacing, double& lo, double& hi,
+static bool
+alignedLimitsForLength(double dataMin, double dataMax, double axisLengthPx, double shownLengthPx,
+    double labelAngleDeg, const TickSpacing& spacing, double& lo, double& hi,
     std::vector<double>& ticks)
 {
     ticks.clear();
@@ -1322,22 +1377,6 @@ computeReferenceAlignedLimits(double dataMin, double dataMax, double axisLengthP
         return false;
     }
     auto fits = [&](long long n) { return refTicksFit(axisLengthPx, labelAngleDeg, n, spacing); };
-    if (spacing.roundStepWhenShort && !fits(4)) {
-        // the ticks of the usual limits, when they are those of a view from the top
-        TickSpacing usual = spacing;
-        usual.roundStepWhenShort = false;
-        const bool chosen = computeReferenceAlignedLimits(
-            dataMin, dataMax, axisLengthPx, shownLengthPx, labelAngleDeg, usual, lo, hi, ticks);
-        double topLo = dataMin;
-        double topHi = dataMax;
-        roundStepLimits(dataMin, dataMax, topLo, topHi);
-        if (!chosen || topLo != lo || topHi != hi) {
-            lo = topLo;
-            hi = topHi;
-            ticks.clear();
-        }
-        return true;
-    }
     // Under the length that shows four ticks, a step of 2 gives two ticks, or three with
     // both ends of the data on a tick.
     const bool shortRuler = !fits(4);
@@ -1519,6 +1558,32 @@ computeReferenceAlignedLimits(double dataMin, double dataMax, double axisLengthP
         }
     }
     return false;
+}
+//=============================================================================
+bool
+computeReferenceAlignedLimits(double dataMin, double dataMax, double axisLengthPx,
+    double shownLengthPx, double labelAngleDeg, const TickSpacing& spacing, double& lo, double& hi,
+    std::vector<double>& ticks)
+{
+    const bool chosen = alignedLimitsForLength(
+        dataMin, dataMax, axisLengthPx, shownLengthPx, labelAngleDeg, spacing, lo, hi, ticks);
+    // A 2D ruler too short for four ticks, or the depth ruler that takes the limits of a view
+    // from the top, has the limits of a short ruler; its ticks follow them when they move.
+    const bool shortRule = !spacing.byProjectedLength || spacing.shortRulerWhenShort;
+    if (!shortRule || !(axisLengthPx > 0) || refTicksFit(axisLengthPx, labelAngleDeg, 4, spacing)) {
+        return chosen;
+    }
+    double shortLo = dataMin;
+    double shortHi = dataMax;
+    if (!shortRulerLimits(dataMin, dataMax, shortLo, shortHi)) {
+        return chosen;
+    }
+    if (!chosen || shortLo != lo || shortHi != hi) {
+        lo = shortLo;
+        hi = shortHi;
+        ticks.clear();
+    }
+    return true;
 }
 //=============================================================================
 // Decade labels need one and a half times the room of the labels of a linear ruler.

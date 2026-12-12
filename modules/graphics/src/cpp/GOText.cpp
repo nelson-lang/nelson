@@ -295,7 +295,8 @@ static void
 convertLabelFontSizeFromAxesUnits(GOText* text, bool stateInitialized);
 //=============================================================================
 static double
-baselineAnchorDrop(GraphicsObject* text, const FontSpec& font, bool markup);
+baselineAnchorDrop(
+    GraphicsObject* text, const FontSpec& font, bool markup, bool exactDescent = false);
 //=============================================================================
 std::wstring
 GOText::getType()
@@ -1255,20 +1256,21 @@ GOText::paintMe(RenderInterface& gc)
     if (!anchorPixels(gc, pixelX, pixelY, &exactX, &exactY)) {
         return;
     }
-    // a ruler label of a 3D view is drawn at its exact anchor, as its axes measured it
-    const bool exactAnchor = axis && !axis->is2D() && axisLabelText(this);
-    double x = exactAnchor ? exactX : pixelX;
-    double y = exactAnchor ? exactY : pixelY;
+    // the text is drawn from its exact anchor: the client puts it on the nearest device pixel
+    double x = exactX;
+    double y = exactY;
     gc.setupDirectDraw();
     FontSpec paintFont = textPaintFont(fnt, isAxisTitle);
     double margin = pointsToPixels(findScalarDoubleProperty(GO_MARGIN_PROPERTY_NAME_STR));
     RenderInterface::AlignmentFlag xalign, yalign;
     textAlignmentFlags(this, xalign, yalign, texScript);
     {
-        const double drop = baselineAnchorDrop(this, paintFont, texScript);
+        // the renderer lifts the text by its exact descent: the same descent puts the
+        // baseline on the anchor, whatever the size
+        const double drop = baselineAnchorDrop(this, paintFont, texScript, true);
         const double angle = findScalarDoubleProperty(GO_ROTATION_PROPERTY_NAME_STR) * M_PI / 180.0;
-        x += static_cast<int>(std::lround(drop * std::sin(angle)));
-        y -= static_cast<int>(std::lround(drop * std::cos(angle)));
+        x += drop * std::sin(angle);
+        y -= drop * std::cos(angle);
     }
     int textwidth;
     int textheight;
@@ -1681,9 +1683,10 @@ convertLabelFontSizeFromAxesUnits(GOText* text, bool stateInitialized)
 //=============================================================================
 // The text box is anchored by its bottom for the 'baseline' and 'cap' alignments: how far
 // down the anchor goes, in pixels, to put the baseline or the top of the capitals on it. A
-// marked-up text has its bottom on the anchor for 'baseline', its top for 'cap'.
+// marked-up text has its bottom on the anchor for 'baseline', its top for 'cap'. The
+// layout takes the descent in whole pixels, the drawing its exact value.
 static double
-baselineAnchorDrop(GraphicsObject* text, const FontSpec& font, bool markup)
+baselineAnchorDrop(GraphicsObject* text, const FontSpec& font, bool markup, bool exactDescent)
 {
     if (markup) {
         return 0.;
@@ -1691,13 +1694,16 @@ baselineAnchorDrop(GraphicsObject* text, const FontSpec& font, bool markup)
     // capital height of the sans-serif faces, in em
     static const double CAP_HEIGHT_EM = 0.716;
     const std::wstring vertical = text->findStringProperty(GO_VERTICAL_ALIGNMENT_PROPERTY_NAME_STR);
-    if (vertical == GO_PROPERTY_VALUE_BASELINE_STR) {
-        return goFontDescent(font);
+    if (vertical != GO_PROPERTY_VALUE_BASELINE_STR && vertical != GO_PROPERTY_VALUE_CAP_STR) {
+        return 0.;
     }
+    const double descent = exactDescent
+        ? FontMetrics::descentPixels(font.family, fontSpecPixelSize(font), font.bold, font.italic)
+        : static_cast<double>(goFontDescent(font));
     if (vertical == GO_PROPERTY_VALUE_CAP_STR) {
-        return goFontDescent(font) + std::round(CAP_HEIGHT_EM * fontSpecPixelSize(font));
+        return descent + std::round(CAP_HEIGHT_EM * fontSpecPixelSize(font));
     }
-    return 0.;
+    return descent;
 }
 //=============================================================================
 static void

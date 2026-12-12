@@ -42,7 +42,8 @@ e = textExtent(ax, '{\fontname{Courier}abcdefghij}', '');
 asserts.istrue(abs(e(3) - 167.406) < 0.5);
 e = textExtent(ax, '{\fontname{Consolas}abcdefghij}', '');
 asserts.istrue(abs(e(3) - 153.828) < 0.5);
+% a bitmap font no face draws: the text falls back to the serif face
 e = textExtent(ax, 'abcdefghij', 'Fixedsys');
-asserts.isequal(e, textExtent(ax, 'abcdefghij', 'Helvetica'));
+asserts.isequal(e, textExtent(ax, 'abcdefghij', 'Times New Roman'));
 close(f);
 %=============================================================================
