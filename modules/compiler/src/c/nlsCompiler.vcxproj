@@ -175,6 +175,7 @@
     <ClCompile Include="..\cpp\ApplicationIcon.cpp" />
     <ClCompile Include="..\cpp\ApplicationInstaller.cpp" />
     <ClCompile Include="..\cpp\ApplicationDependencies.cpp" />
+    <ClCompile Include="..\cpp\ApplicationRelays.cpp" />
     <ClCompile Include="..\cpp\ApplicationDirectives.cpp" />
     <ClCompile Include="..\cpp\ApplicationInputs.cpp" />
     <ClCompile Include="..\cpp\ApplicationInputPaths.cpp" />
@@ -195,6 +196,7 @@
     <ClInclude Include="..\include\nlsCompiler_exports.h" />
     <ClInclude Include="..\cpp\ApplicationDistribution.hpp" />
     <ClInclude Include="..\cpp\ApplicationDependencies.hpp" />
+    <ClInclude Include="..\cpp\ApplicationRelays.hpp" />
     <ClInclude Include="..\cpp\ApplicationInputs.hpp" />
   </ItemGroup>
   <ItemGroup>
