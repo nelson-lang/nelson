@@ -35,16 +35,19 @@
 //=============================================================================
 namespace Nelson {
 //=============================================================================
+// boundFunction and fileAnchor are single captured definitions, either may be
+// nullptr; fileAnchor stands for every local function of its file.
 static void
 pinCapturedLocalFunctionOwners(const AnonymousMacroFunctionDef* handle, FunctionDef* boundFunction,
+    FunctionDef* fileAnchor,
     const std::vector<std::pair<std::string, FunctionDefPtr>>& localFunctions);
 static void
 releaseCapturedLocalFunctionOwners(const AnonymousMacroFunctionDef* handle);
 static void
-retainCapturedDefinitions(FunctionDef* boundFunction,
+retainCapturedDefinitions(FunctionDef* boundFunction, FunctionDef* fileAnchor,
     const std::vector<std::pair<std::string, FunctionDefPtr>>& localFunctions);
 static void
-releaseCapturedDefinitions(FunctionDef* boundFunction,
+releaseCapturedDefinitions(FunctionDef* boundFunction, FunctionDef* fileAnchor,
     const std::vector<std::pair<std::string, FunctionDefPtr>>& localFunctions);
 //=============================================================================
 namespace {
@@ -125,8 +128,8 @@ AnonymousMacroFunctionDef::AnonymousMacroFunctionDef(const std::string& function
     this->boundFunction = boundFunction;
     this->variableNames = variableNames;
     this->variables = variables;
-    pinCapturedLocalFunctionOwners(this, this->boundFunction, this->localFunctions);
-    retainCapturedDefinitions(this->boundFunction, this->localFunctions);
+    pinCapturedLocalFunctionOwners(this, this->boundFunction, nullptr, this->localFunctions);
+    retainCapturedDefinitions(this->boundFunction, nullptr, this->localFunctions);
 }
 //=============================================================================
 AnonymousMacroFunctionDef::AnonymousMacroFunctionDef(const std::string& anonymousContent,
@@ -139,7 +142,8 @@ AnonymousMacroFunctionDef::AnonymousMacroFunctionDef(const std::string& anonymou
 AnonymousMacroFunctionDef::AnonymousMacroFunctionDef(const std::string& anonymousContent,
     const stringVector& arguments, const stringVector& variableNames,
     const std::vector<ArrayOf>& variables, const std::wstring& sourceFilename,
-    const std::vector<std::pair<std::string, FunctionDefPtr>>& localFunctions)
+    const std::vector<std::pair<std::string, FunctionDefPtr>>& localFunctions,
+    const FileLocalFunctions* fileLocalFunctions)
     : FunctionDef(false)
 {
     this->code = nullptr;
@@ -149,6 +153,13 @@ AnonymousMacroFunctionDef::AnonymousMacroFunctionDef(const std::string& anonymou
     this->arguments = arguments;
     this->sourceFilename = sourceFilename;
     this->localFunctions = localFunctions;
+    if (fileLocalFunctions != nullptr && !fileLocalFunctions->empty()) {
+        FunctionDef* anchor = fileLocalFunctions->getAll().front().second;
+        if (anchor != nullptr && anchor->type() == NLS_MACRO_FUNCTION) {
+            this->fileLocalFunctions = fileLocalFunctions;
+            this->fileLocalFunctionsAnchor = static_cast<MacroFunctionDef*>(anchor);
+        }
+    }
 
     std::unordered_set<std::string> filteredNames(arguments.begin(), arguments.end());
     filteredNames.insert("varargout");
@@ -167,18 +178,23 @@ AnonymousMacroFunctionDef::AnonymousMacroFunctionDef(const std::string& anonymou
 
     this->variableNames = std::move(filteredVariableNames);
     this->variables = std::move(filteredVariables);
-    pinCapturedLocalFunctionOwners(this, this->boundFunction, this->localFunctions);
-    retainCapturedDefinitions(this->boundFunction, this->localFunctions);
+    pinCapturedLocalFunctionOwners(
+        this, this->boundFunction, this->fileLocalFunctionsAnchor, this->localFunctions);
+    retainCapturedDefinitions(
+        this->boundFunction, this->fileLocalFunctionsAnchor, this->localFunctions);
 }
 //=============================================================================
 AnonymousMacroFunctionDef::~AnonymousMacroFunctionDef()
 {
-    // An owner pin and a retain are taken only for boundFunction and the
-    // localFunctions entries. Testing them here keeps both registries out of
-    // the destructor of an ordinary anonymous handle.
-    const bool mayHavePinnedOwners
-        = this->boundFunction != nullptr || !this->localFunctions.empty();
+    // An owner pin and a retain are taken only for boundFunction, the file
+    // anchor and the localFunctions entries. Testing them here keeps both
+    // registries out of the destructor of an ordinary anonymous handle.
+    const bool mayHavePinnedOwners = this->boundFunction != nullptr
+        || this->fileLocalFunctionsAnchor != nullptr || !this->localFunctions.empty();
     FunctionDef* capturedBoundFunction = this->boundFunction;
+    FunctionDef* capturedFileAnchor = this->fileLocalFunctionsAnchor;
+    this->fileLocalFunctions = nullptr;
+    this->fileLocalFunctionsAnchor = nullptr;
     bytecodeChunk.reset();
     AbstractSyntaxTree::deleteReferences(this->ptrAstCodeAsVector);
     this->ptrAstCodeAsVector.clear();
@@ -192,7 +208,7 @@ AnonymousMacroFunctionDef::~AnonymousMacroFunctionDef()
     this->variableNames.clear();
     this->variables.clear();
     if (mayHavePinnedOwners) {
-        releaseCapturedDefinitions(capturedBoundFunction, this->localFunctions);
+        releaseCapturedDefinitions(capturedBoundFunction, capturedFileAnchor, this->localFunctions);
         this->localFunctions.clear();
         releaseCapturedLocalFunctionOwners(this);
     }
@@ -470,6 +486,9 @@ AnonymousMacroFunctionDef::evaluateFunction(
     }
 
     eval->callstack.pushDebug("", this->getName());
+    // the new scope reads the defining file's local functions from its index;
+    // only the ones registered in the defining scope are registered again
+    context->getCurrentScope()->setFileLocalFunctions(fileLocalFunctions);
     for (const auto& localFunction : localFunctions) {
         if (localFunction.second != nullptr) {
             context->insertMacroFunctionLocally(localFunction.second);
@@ -770,6 +789,7 @@ capturedOwnersActiveCount()
 //=============================================================================
 static void
 pinCapturedLocalFunctionOwners(const AnonymousMacroFunctionDef* handle, FunctionDef* boundFunction,
+    FunctionDef* fileAnchor,
     const std::vector<std::pair<std::string, FunctionDefPtr>>& localFunctions)
 {
     std::vector<std::shared_ptr<MacroFunctionDef>> owners;
@@ -793,6 +813,7 @@ pinCapturedLocalFunctionOwners(const AnonymousMacroFunctionDef* handle, Function
         owners.push_back(std::move(owner));
     };
     pinOwnerOf(boundFunction);
+    pinOwnerOf(fileAnchor);
     for (const auto& localFunction : localFunctions) {
         pinOwnerOf(localFunction.second);
     }
@@ -832,14 +853,18 @@ releaseCapturedLocalFunctionOwners(const AnonymousMacroFunctionDef* handle)
 //
 // Retaining is unconditional, so releasing mirrors it with no bookkeeping. A
 // definition owned by a transient script is freed through that owner's shared
-// reference, and its retain expires unused. boundFunction and localFunctions
-// are set by different constructors, so a definition is retained once.
+// reference, and its retain expires unused. Retains are counted, so a definition
+// captured twice is released twice. The file anchor stands for every local
+// function of its file: one retained definition keeps the whole file alive.
 static void
-retainCapturedDefinitions(FunctionDef* boundFunction,
+retainCapturedDefinitions(FunctionDef* boundFunction, FunctionDef* fileAnchor,
     const std::vector<std::pair<std::string, FunctionDefPtr>>& localFunctions)
 {
     if (boundFunction != nullptr && boundFunction->type() == NLS_MACRO_FUNCTION) {
         retainMacroFunctionDef(static_cast<MacroFunctionDef*>(boundFunction));
+    }
+    if (fileAnchor != nullptr && fileAnchor->type() == NLS_MACRO_FUNCTION) {
+        retainMacroFunctionDef(static_cast<MacroFunctionDef*>(fileAnchor));
     }
     for (const auto& localFunction : localFunctions) {
         FunctionDef* captured = localFunction.second;
@@ -850,11 +875,14 @@ retainCapturedDefinitions(FunctionDef* boundFunction,
 }
 //=============================================================================
 static void
-releaseCapturedDefinitions(FunctionDef* boundFunction,
+releaseCapturedDefinitions(FunctionDef* boundFunction, FunctionDef* fileAnchor,
     const std::vector<std::pair<std::string, FunctionDefPtr>>& localFunctions)
 {
     if (boundFunction != nullptr && boundFunction->type() == NLS_MACRO_FUNCTION) {
         releaseMacroFunctionDef(static_cast<MacroFunctionDef*>(boundFunction));
+    }
+    if (fileAnchor != nullptr && fileAnchor->type() == NLS_MACRO_FUNCTION) {
+        releaseMacroFunctionDef(static_cast<MacroFunctionDef*>(fileAnchor));
     }
     for (const auto& localFunction : localFunctions) {
         FunctionDef* captured = localFunction.second;

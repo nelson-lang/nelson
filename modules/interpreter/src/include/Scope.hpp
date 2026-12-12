@@ -80,12 +80,20 @@ public:
     // definition and outlives the call.
     void
     setFileLocalFunctions(const FileLocalFunctions* index);
+    const FileLocalFunctions*
+    getFileLocalFunctions() const;
 
     // Returns true and sets val when the function is defined.
     bool
     lookupFunction(const std::string& funcName, FunctionDefPtr& val);
+    // Only the functions registered with insertMacroFunctionLocally.
+    bool
+    lookupRegisteredFunction(const std::string& funcName, FunctionDefPtr& val);
+    // Registered functions and file local functions.
     std::vector<std::pair<std::string, FunctionDefPtr>>
     getLocalFunctionsList();
+    std::vector<std::pair<std::string, FunctionDefPtr>>
+    getRegisteredLocalFunctionsList();
     // Returns true and sets val when the variable is defined.
     bool
     lookupVariable(const std::string& varName, ArrayOf& val);

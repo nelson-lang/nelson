@@ -123,11 +123,15 @@ makeAnonymousHandle(Evaluator* eval, VMCallFrame& frame, const std::string& cont
     // workspace, which is then captured whole.
     const std::unordered_set<std::string> referenced = anonymousReferencedNames(content, arguments);
     Scope* scope = eval->getContext()->getCurrentScope();
+    // The local functions of the file are captured as its shared index, so
+    // creating the handle does not depend on how many there are.
     std::vector<std::pair<std::string, FunctionDefPtr>> localFunctions;
+    const FileLocalFunctions* fileLocalFunctions = nullptr;
     if (scope != nullptr) {
-        localFunctions = scope->getLocalFunctionsList();
+        localFunctions = scope->getRegisteredLocalFunctionsList();
+        fileLocalFunctions = scope->getFileLocalFunctions();
     }
-    const bool captureAll = anonymousReferencesNestedFunction(referenced, localFunctions);
+    const bool captureAll = anonymousReferencesNestedFunction(referenced, scope);
 
     auto addCapture = [&](const std::string& name, const ArrayOf& value) {
         if (name.empty() || (!captureAll && referenced.find(name) == referenced.end())
@@ -167,13 +171,14 @@ makeAnonymousHandle(Evaluator* eval, VMCallFrame& frame, const std::string& cont
             sourceFilename = scope->getFilename();
         } else {
             localFunctions.clear();
+            fileLocalFunctions = nullptr;
         }
     }
 
     AnonymousMacroFunctionDef* functionDef = nullptr;
     try {
-        functionDef = new AnonymousMacroFunctionDef(
-            content, arguments, variableNames, variables, sourceFilename, localFunctions);
+        functionDef = new AnonymousMacroFunctionDef(content, arguments, variableNames, variables,
+            sourceFilename, localFunctions, fileLocalFunctions);
     } catch (std::bad_alloc&) {
         functionDef = nullptr;
     } catch (const NelsonException&) {

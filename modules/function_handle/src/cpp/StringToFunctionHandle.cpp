@@ -35,8 +35,8 @@ getVariablesFromCurrentScope(Evaluator* eval,
     std::vector<ArrayOf>& variables);
 static std::wstring
 getFilenameFromCurrentScope(Evaluator* eval);
-static std::vector<std::pair<std::string, FunctionDefPtr>>
-getLocalFunctionsFromCurrentScope(Evaluator* eval);
+static Scope*
+getCurrentScope(Evaluator* eval);
 static void
 createFunctionHandleNamed(
     Evaluator* eval, const std::string& name, function_handle& functionHandle);
@@ -247,10 +247,16 @@ createFunctionHandleAnonymous(const std::string& content, const stringVector& ar
     stringVector variableNames;
     std::vector<ArrayOf> variables;
     const std::unordered_set<std::string> referenced = anonymousReferencedNames(content, arguments);
-    std::vector<std::pair<std::string, FunctionDefPtr>> localFunctions
-        = getLocalFunctionsFromCurrentScope(eval);
+    Scope* scope = getCurrentScope(eval);
+    // the local functions of the file are captured as its shared index
+    std::vector<std::pair<std::string, FunctionDefPtr>> localFunctions;
+    const FileLocalFunctions* fileLocalFunctions = nullptr;
+    if (scope != nullptr) {
+        localFunctions = scope->getRegisteredLocalFunctionsList();
+        fileLocalFunctions = scope->getFileLocalFunctions();
+    }
     // a body calling a nested function needs the whole parent workspace
-    const bool captureAll = anonymousReferencesNestedFunction(referenced, localFunctions);
+    const bool captureAll = anonymousReferencesNestedFunction(referenced, scope);
     getVariablesFromCurrentScope(
         eval, captureAll ? nullptr : &referenced, variableNames, variables);
     std::wstring sourceFilename;
@@ -258,12 +264,13 @@ createFunctionHandleAnonymous(const std::string& content, const stringVector& ar
         sourceFilename = getFilenameFromCurrentScope(eval);
     } else {
         localFunctions.clear();
+        fileLocalFunctions = nullptr;
     }
 
     AnonymousMacroFunctionDef* cp = nullptr;
     try {
-        cp = new AnonymousMacroFunctionDef(
-            content, arguments, variableNames, variables, sourceFilename, localFunctions);
+        cp = new AnonymousMacroFunctionDef(content, arguments, variableNames, variables,
+            sourceFilename, localFunctions, fileLocalFunctions);
     } catch (std::bad_alloc&) {
         cp = nullptr;
     } catch (NelsonException&) {
@@ -286,13 +293,13 @@ getFilenameFromCurrentScope(Evaluator* eval)
     return eval->getContext()->getCurrentScope()->getFilename();
 }
 //=============================================================================
-std::vector<std::pair<std::string, FunctionDefPtr>>
-getLocalFunctionsFromCurrentScope(Evaluator* eval)
+Scope*
+getCurrentScope(Evaluator* eval)
 {
-    if (!eval || !eval->getContext() || !eval->getContext()->getCurrentScope()) {
-        return {};
+    if (!eval || !eval->getContext()) {
+        return nullptr;
     }
-    return eval->getContext()->getCurrentScope()->getLocalFunctionsList();
+    return eval->getContext()->getCurrentScope();
 }
 //=============================================================================
 } // namespace Nelson

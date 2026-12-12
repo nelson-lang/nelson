@@ -704,7 +704,10 @@ MacroFunctionDef::insertLocalFunctions(Context* context)
         LocalFunctionBinding binding;
         binding.name = cp->getName();
         FunctionDefPtr previousFunction = nullptr;
-        if (currentScope != nullptr && currentScope->lookupFunction(binding.name, previousFunction)
+        // a local function of the caller's file is not registered: removing the
+        // script's one is enough to find it again in the file index
+        if (currentScope != nullptr
+            && currentScope->lookupRegisteredFunction(binding.name, previousFunction)
             && canRestorePreviousFunction) {
             binding.previousFunction = previousFunction;
             binding.restorePreviousFunction = true;

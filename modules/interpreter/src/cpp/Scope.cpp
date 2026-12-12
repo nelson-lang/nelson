@@ -75,6 +75,24 @@ Scope::setFileLocalFunctions(const FileLocalFunctions* index)
     fileLocalFunctions = (index != nullptr && !index->empty()) ? index : nullptr;
 }
 //=============================================================================
+const FileLocalFunctions*
+Scope::getFileLocalFunctions() const
+{
+    return fileLocalFunctions;
+}
+//=============================================================================
+bool
+Scope::lookupRegisteredFunction(const std::string& funcName, FunctionDefPtr& val)
+{
+    return currentLocalFunctions.find(funcName, val);
+}
+//=============================================================================
+std::vector<std::pair<std::string, FunctionDefPtr>>
+Scope::getRegisteredLocalFunctionsList()
+{
+    return currentLocalFunctions.getAll();
+}
+//=============================================================================
 bool
 Scope::lookupFunction(const std::string& funcName, FunctionDefPtr& val)
 {

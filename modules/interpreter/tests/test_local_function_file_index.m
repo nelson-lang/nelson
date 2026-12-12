@@ -21,6 +21,7 @@ fprintf(fid, '  r = {};\n');
 fprintf(fid, '  r{end + 1} = lfidx_helper();\n');
 fprintf(fid, '  lfidx_script;\n');
 fprintf(fid, '  r{end + 1} = fromScript;\n');
+fprintf(fid, '  r{end + 1} = handleFromScript(''?'');\n');
 fprintf(fid, '  r{end + 1} = lfidx_helper();\n');
 fprintf(fid, '  r{end + 1} = lfidx_fact(5);\n');
 fprintf(fid, '  h = @lfidx_helper;\n');
@@ -46,6 +47,7 @@ fclose(fid);
 %=============================================================================
 fid = fopen([dir_test, 'lfidx_script.m'], 'wt');
 fprintf(fid, 'fromScript = lfidx_helper();\n');
+fprintf(fid, 'handleFromScript = @(x) [lfidx_helper(), x];\n');
 fprintf(fid, 'function r = lfidx_helper()\n');
 fprintf(fid, '  r = ''script'';\n');
 fprintf(fid, 'end\n');
@@ -56,11 +58,42 @@ cleanup = onCleanup(@() rmpath(dir_test));
 r = lfidx_main();
 assert_isequal(r{1}, 'main');
 assert_isequal(r{2}, 'script');
-assert_isequal(r{3}, 'main');
-assert_isequal(r{4}, 120);
-assert_isequal(r{5}, 'main');
-assert_isequal(r{6}, 'main!');
-assert_isequal(r{7}, {'lfidx_apply'; 'lfidx_fact'; 'lfidx_helper'});
+% a handle created in the script keeps the script's local function
+assert_isequal(r{3}, 'script?');
+assert_isequal(r{4}, 'main');
+assert_isequal(r{5}, 120);
+assert_isequal(r{6}, 'main');
+assert_isequal(r{7}, 'main!');
+assert_isequal(r{8}, {'lfidx_apply'; 'lfidx_fact'; 'lfidx_helper'});
+%=============================================================================
+% Anonymous handles keep the local functions of their file once it has returned,
+% after clear functions and after the file has left the path.
+dir_maker = [tempname(), '/'];
+mkdir(dir_maker);
+fid = fopen([dir_maker, 'lfidx_maker.m'], 'wt');
+fprintf(fid, 'function [h1, h2] = lfidx_maker(k)\n');
+fprintf(fid, '  h1 = @(x) [lfidx_inner(), x, k];\n');
+fprintf(fid, '  h2 = str2func(''@(x) [lfidx_inner(), x]'');\n');
+fprintf(fid, 'end\n');
+fprintf(fid, 'function r = lfidx_other()\n');
+fprintf(fid, '  r = ''other'';\n');
+fprintf(fid, 'end\n');
+fprintf(fid, 'function r = lfidx_inner()\n');
+fprintf(fid, '  r = ''inner'';\n');
+fprintf(fid, 'end\n');
+fclose(fid);
+addpath(dir_maker);
+[h1, h2] = lfidx_maker('!');
+assert_isequal(h1('-'), 'inner-!');
+assert_isequal(h2('-'), 'inner-');
+clear functions
+assert_isequal(h1('+'), 'inner+!');
+assert_isequal(h2('+'), 'inner+');
+rmpath(dir_maker);
+clear functions
+assert_isequal(h1('*'), 'inner*!');
+assert_isequal(h2('*'), 'inner*');
+clear h1 h2
 %=============================================================================
 % a local function is not visible outside its file
 assert_istrue(isempty(which('lfidx_helper')));

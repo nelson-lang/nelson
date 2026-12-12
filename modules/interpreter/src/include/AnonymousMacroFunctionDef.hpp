@@ -22,6 +22,8 @@ namespace Nelson {
 //=============================================================================
 class BytecodeChunk;
 class AnonymousMacroFunctionDef;
+class FileLocalFunctions;
+class MacroFunctionDef;
 //=============================================================================
 /**
  * Anonymous functions are a means of quickly defining small functions dynamically.
@@ -45,7 +47,8 @@ public:
     AnonymousMacroFunctionDef(const std::string& anonymousContent, const stringVector& arguments,
         const stringVector& variableNames, const std::vector<ArrayOf>& variables,
         const std::wstring& sourceFilename,
-        const std::vector<std::pair<std::string, FunctionDefPtr>>& localFunctions);
+        const std::vector<std::pair<std::string, FunctionDefPtr>>& localFunctions,
+        const FileLocalFunctions* fileLocalFunctions = nullptr);
     //=============================================================================
     ~AnonymousMacroFunctionDef() override;
     //=============================================================================
@@ -176,11 +179,17 @@ private:
     std::wstring sourceFilename;
     stringVector variableNames;
     std::vector<ArrayOf> variables;
+    // functions registered in the defining scope (a script run there); the
+    // local functions of its file are fileLocalFunctions
     std::vector<std::pair<std::string, FunctionDefPtr>> localFunctions;
     std::recursive_mutex functionMutex;
     std::string
     convertToStandardFunction(int nLhs = 1);
     int previousLhs = -1;
+    // Index of the defining file, owned by its first definition. Retaining one
+    // definition of a file keeps the whole file, so the index, alive.
+    const FileLocalFunctions* fileLocalFunctions = nullptr;
+    MacroFunctionDef* fileLocalFunctionsAnchor = nullptr;
 };
 //=============================================================================
 } // namespace Nelson

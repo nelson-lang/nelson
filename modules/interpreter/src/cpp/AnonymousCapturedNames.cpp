@@ -11,6 +11,7 @@
 #include <cctype>
 #include "AnonymousCapturedNames.hpp"
 #include "MacroFunctionDef.hpp"
+#include "Scope.hpp"
 //=============================================================================
 namespace Nelson {
 //=============================================================================
@@ -70,13 +71,16 @@ anonymousContentMayNeedFunctionScope(
 }
 //=============================================================================
 bool
-anonymousReferencesNestedFunction(const std::unordered_set<std::string>& referencedNames,
-    const std::vector<std::pair<std::string, FunctionDefPtr>>& localFunctions)
+anonymousReferencesNestedFunction(
+    const std::unordered_set<std::string>& referencedNames, Scope* scope)
 {
-    for (const auto& localFunction : localFunctions) {
-        FunctionDef* functionDef = localFunction.second;
-        if (functionDef == nullptr || functionDef->type() != NLS_MACRO_FUNCTION
-            || referencedNames.find(localFunction.first) == referencedNames.end()) {
+    if (scope == nullptr) {
+        return false;
+    }
+    for (const std::string& name : referencedNames) {
+        FunctionDefPtr functionDef = nullptr;
+        if (!scope->lookupFunction(name, functionDef) || functionDef == nullptr
+            || functionDef->type() != NLS_MACRO_FUNCTION) {
             continue;
         }
         if (static_cast<MacroFunctionDef*>(functionDef)->nestedFunction) {

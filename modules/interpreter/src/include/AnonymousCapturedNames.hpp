@@ -19,6 +19,8 @@
 //=============================================================================
 namespace Nelson {
 //=============================================================================
+class Scope;
+//=============================================================================
 /**
  * Names the body of an anonymous function may read from the workspace it is
  * created in: every identifier of content (quoted text excluded) that is not
@@ -45,10 +47,11 @@ anonymousContentMayNeedFunctionScope(
  * True when the body refers to a nested function of the defining scope. A
  * nested function reads the workspace of its parent, so a handle calling one
  * must capture that workspace whole, not only the names of its own body.
+ * Each name is looked up in the scope, whatever its count of local functions.
  */
 NLSINTERPRETER_IMPEXP bool
-anonymousReferencesNestedFunction(const std::unordered_set<std::string>& referencedNames,
-    const std::vector<std::pair<std::string, FunctionDefPtr>>& localFunctions);
+anonymousReferencesNestedFunction(
+    const std::unordered_set<std::string>& referencedNames, Scope* scope);
 //=============================================================================
 } // namespace Nelson
 //=============================================================================
