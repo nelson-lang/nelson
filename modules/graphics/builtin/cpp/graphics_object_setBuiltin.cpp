@@ -1168,6 +1168,11 @@ stringPropertyAlreadySet(GOGenericProperty* hp, const ArrayOf& value)
     if (!property || (!value.isRowVectorCharacterArray() && !value.isScalarStringArray())) {
         return false;
     }
+    // a table variable keeps a value as given (index, logical, cell, string): its text is
+    // then empty, and only a value read back as that text is already set
+    if (!property->get().isRowVectorCharacterArray()) {
+        return false;
+    }
     return property->data() == value.asWideString();
 }
 //=============================================================================
