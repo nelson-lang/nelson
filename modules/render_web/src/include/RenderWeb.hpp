@@ -534,6 +534,8 @@ public:
     pushOffsetRegion(double x, double y, double width, double height) override;
     void
     popRegion() override;
+    bool
+    regionInFrame(double& x, double& y, double visible[4]) const override;
 
     void
     toPixels(double x, double y, double z, int& a, int& b) override;
@@ -854,6 +856,23 @@ webPrimitivesToSvgFile(const std::vector<WebDrawPrimitive>& primitives, int widt
 NLSRENDERWEB_IMPEXP bool
 webPrimitivesToPdfFile(const std::vector<WebDrawPrimitive>& primitives, int width, int height,
     const std::wstring& filename);
+// Colors of an EPS file: as drawn, gray levels, or black lines and texts on gray fills.
+enum class EpsColorMode
+{
+    Rgb,
+    Gray,
+    BlackAndWhite
+};
+// Encapsulated PostScript (level 3) of a display list; displayScale is the number of internal
+// pixels per figure pixel, a figure pixel being 0.75 point.
+NLSRENDERWEB_IMPEXP bool
+webPrimitivesToEpsFile(const std::vector<WebDrawPrimitive>& primitives, int width, int height,
+    const std::wstring& filename, double displayScale, EpsColorMode colorMode);
+// Enhanced metafile of a display list, drawn with the graphics device interface of Windows;
+// false on the other systems.
+NLSRENDERWEB_IMPEXP bool
+webPrimitivesToEmfFile(const std::vector<WebDrawPrimitive>& primitives, int width, int height,
+    const std::wstring& filename, double displayScale);
 //=============================================================================
 } // namespace Nelson
 //=============================================================================

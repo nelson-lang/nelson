@@ -39,6 +39,11 @@
     étiquettes, titres et légendes qui l'entourent restent vectoriels ; une page PDF qui contient
     un tel axe est une seule image. Une figure qui affiche des contrôles est une seule image dans
     les deux formats. Une figure plate sans contrôle n'a pas besoin d'affichage.</p>
+    <p><b>Polices d'un fichier PDF :</b> le fichier contient les polices de ses textes, reduites
+    aux caracteres utilises : la page reste la meme sur une machine sans ces polices, et ses
+    textes peuvent etre cherches et copies. Un caractere absent d'une police est dessine par le
+    contour de son glyphe. Une police dont la licence interdit l'incorporation est remplacee par
+    une police PDF standard.</p>
     <p><b>Fond :</b> tant que la propriété <b>InvertHardcopy</b> de la figure vaut <b>'on'</b>
     (valeur par défaut), le fond exporté est blanc quelle que soit la couleur <b>Color</b> affichée
     (gris clair par défaut). Passer <b>InvertHardcopy</b> à <b>'off'</b> pour exporter la couleur
@@ -48,7 +53,11 @@
       <tr><th>Option</th><th>Format</th><th>Extension</th></tr>
       <tr><td>svg</td><td>Scalable Vector Graphics</td><td>.svg</td></tr>
       <tr><td>pdf</td><td>Portable Document Format, page entière en couleur</td><td>.pdf</td></tr>
+      <tr><td>eps</td><td>Encapsulated PostScript niveau 3, noir et blanc, coupe a ce qui est dessine</td><td>.eps</td></tr>
+      <tr><td>epsc</td><td>Encapsulated PostScript niveau 3, couleur, coupe a ce qui est dessine</td><td>.eps</td></tr>
+      <tr><td>meta</td><td>Metafichier ameliore de toute la figure (Windows seulement)</td><td>.emf</td></tr>
     </table>
+    <p>Un nom de fichier termine par <b>.eps</b> donne du noir et blanc (lignes et textes noirs, surfaces remplies en niveaux de gris) ; <b>'epsc'</b> garde les couleurs. Un nom de fichier termine par <b>.emf</b> donne un metafichier ameliore.</p>
     <p>Les <b>formats raster</b> sont encodés par le même registre que <b>imwrite</b> :</p>
     <table style="width:100%">
       <tr><th>Option canonique</th><th>Alias</th><th>Extension</th></tr>

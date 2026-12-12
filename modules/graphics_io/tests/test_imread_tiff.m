@@ -16,7 +16,8 @@ images_path = [modulepath('graphics', 'tests'), '/images/'];
 %=============================================================================
 f = figure();
 [img, map, alpha] = imread([images_path, 'f14.tiff']);
-asserts.isequal(size(img), [480 640 3]);
+% gray levels: one channel
+asserts.isequal(size(img), [480 640]);
 asserts.isequal(size(alpha), [0, 0]);
 imshow(img, map);
 %=============================================================================

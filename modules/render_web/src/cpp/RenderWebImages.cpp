@@ -1022,19 +1022,31 @@ RenderWeb::drawPatch(const FaceList& faces, const PatchRenderOptions& options)
                         0.5 * (ca.b + cb.b), 0.5 * (ca.a + cb.a));
                 };
                 const size_t count = pts.size();
+                // an interpolated edge goes from one vertex color to the next in pieces
+                const int pieces = interpEdge ? 8 : 1;
                 for (size_t i = 0; i < count; ++i) {
                     const size_t j = (i + 1) % count;
-                    const RGBAColorData c = segmentColor(ptVertexIndex[i], ptVertexIndex[j]);
-                    WebDrawPrimitive seg;
-                    seg.kind = "line";
-                    seg.x1 = pts[i].first;
-                    seg.y1 = pts[i].second;
-                    seg.x2 = pts[j].first;
-                    seg.y2 = pts[j].second;
-                    seg.color = colorString({ c.r, c.g, c.b, c.a });
-                    seg.width = options.lineWidth;
-                    seg.depth = depth;
-                    (m_inDirect ? m_prims : m_pending3d).push_back(std::move(seg));
+                    const RGBAColorData& ca = edgeVertexColors[ptVertexIndex[i]];
+                    const RGBAColorData& cb = edgeVertexColors[ptVertexIndex[j]];
+                    for (int piece = 0; piece < pieces; ++piece) {
+                        const double t0 = static_cast<double>(piece) / pieces;
+                        const double t1 = static_cast<double>(piece + 1) / pieces;
+                        const double tm = (t0 + t1) / 2.;
+                        const RGBAColorData c = interpEdge
+                            ? RGBAColorData(ca.r + tm * (cb.r - ca.r), ca.g + tm * (cb.g - ca.g),
+                                  ca.b + tm * (cb.b - ca.b), ca.a + tm * (cb.a - ca.a))
+                            : segmentColor(ptVertexIndex[i], ptVertexIndex[j]);
+                        WebDrawPrimitive seg;
+                        seg.kind = "line";
+                        seg.x1 = pts[i].first + t0 * (pts[j].first - pts[i].first);
+                        seg.y1 = pts[i].second + t0 * (pts[j].second - pts[i].second);
+                        seg.x2 = pts[i].first + t1 * (pts[j].first - pts[i].first);
+                        seg.y2 = pts[i].second + t1 * (pts[j].second - pts[i].second);
+                        seg.color = colorString({ c.r, c.g, c.b, c.a });
+                        seg.width = options.lineWidth;
+                        seg.depth = depth;
+                        (m_inDirect ? m_prims : m_pending3d).push_back(std::move(seg));
+                    }
                 }
             } else if (wantEdge && !wantFill) {
                 WebDrawPrimitive p;

@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>orient</keyword>
+  <short_description>Paper orientation of a figure.</short_description>
+  <syntax>
+    <syntax_item>orient(orientation)</syntax_item>
+    <syntax_item>orient(fig, orientation)</syntax_item>
+    <syntax_item>o = orient()</syntax_item>
+    <syntax_item>o = orient(fig)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>orientation</param_name>
+      <param_description>&apos;portrait&apos;, &apos;landscape&apos; or &apos;tall&apos;.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>fig</param_name>
+      <param_description>figure. Default: the current figure.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>o</param_name>
+      <param_description>&apos;portrait&apos;, &apos;landscape&apos; or &apos;tall&apos;.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>orient</b> sets the PaperOrientation of a figure, which turns the page. 'tall' is a portrait page filled up to a quarter of an inch from its edges: PaperPositionMode becomes manual.</p>
+    <p>With a manual PaperPositionMode, 'landscape' fills the page up to its margins and 'portrait' places an 8 by 6 inches picture. The query returns 'tall' when the page is filled that way.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure('Visible', 'off', 'PaperUnits', 'inches', 'PaperType', 'usletter');
+orient(f, 'landscape');
+f.PaperSize
+orient(f, 'tall');
+f.PaperPosition
+orient(f)
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}5_printing_saving/print">print</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}5_printing_saving/exportgraphics">exportgraphics</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

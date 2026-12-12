@@ -35,6 +35,16 @@ svgInfo = assert_valid_svg(svgFile, [420 315], {'polyline', 'text'});
 asserts.istrue(contains(svgInfo.text, titleText));
 asserts.istrue(isfile(pdfFile));
 asserts.istrue(file_size(pdfFile) > 1024);
+% the title is drawn with the embedded face, accents and euro sign included
+fid = fopen(pdfFile, 'rb');
+pdfContent = fread(fid, Inf, 'uint8=>char')';
+fclose(fid);
+pdfContent(pdfContent == char(0)) = char(1);
+asserts.istrue(contains(pdfContent, '/FontFile2'));
+texts = pdf_page_texts(pdfFile);
+asserts.istrue(any(strcmp({texts.text}, titleText)));
+% each cross-reference entry gives its offset on ten digits
+asserts.isfalse(isempty(regexp(pdfContent, '\d{10} 00000 n \n', 'once')));
 %=============================================================================
 function assert_title_band_has_text(img)
   gray = mean(double(img(:, :, 1:3)), 3);

@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cwctype>
+#include <filesystem>
 #include <fstream>
 #include <map>
 #include <mutex>
@@ -28,6 +29,12 @@ namespace FontMetrics {
     //=============================================================================
     static std::vector<std::wstring>
     splitTextLines(const std::wstring& text);
+    static std::vector<std::filesystem::path>
+    fontFolders();
+    static void
+    readFontFamilies(const std::filesystem::path& file, std::vector<std::wstring>& families);
+    static std::wstring
+    familyName(const std::vector<unsigned char>& table);
     //=============================================================================
     // Widths come from real platform TTF files when found, else from the core-font
     // advance tables (AFM units per 1000 em, ASCII 32..126): sans (Helvetica),
@@ -95,6 +102,12 @@ namespace FontMetrics {
         fontInfo() const
         {
             return &m_info;
+        }
+
+        const std::vector<unsigned char>&
+        bytes() const
+        {
+            return m_data;
         }
 
         // Glyph index 0 is .notdef, which stb_truetype would rasterize as a "tofu" box.
@@ -738,6 +751,26 @@ namespace FontMetrics {
     }
     //=============================================================================
     bool
+    fontFaceFile(const std::wstring& family, bool bold, bool italic,
+        const std::vector<unsigned char>*& bytes, int& faceOffset)
+    {
+        const TtfFont* font = loadPlatformFont(resolveFamily(family), bold, italic);
+        if (font == nullptr) {
+            return false;
+        }
+        bytes = &font->bytes();
+        faceOffset = font->fontInfo()->fontstart;
+        return true;
+    }
+    //=============================================================================
+    int
+    fontGlyphIndex(char32_t ch, const std::wstring& family, bool bold, bool italic)
+    {
+        const TtfFont* font = loadPlatformFont(resolveFamily(family), bold, italic);
+        return font == nullptr ? 0 : stbtt_FindGlyphIndex(font->fontInfo(), static_cast<int>(ch));
+    }
+    //=============================================================================
+    bool
     hasRealFont(const std::wstring& family, bool bold, bool italic)
     {
         return loadPlatformFont(resolveFamily(family), bold, italic) != nullptr;
@@ -851,6 +884,191 @@ namespace FontMetrics {
             start = stop + 1;
         }
         return lines;
+    }
+    //=============================================================================
+    const std::vector<std::wstring>&
+    installedFontFamilies()
+    {
+        static std::vector<std::wstring> families;
+        static std::once_flag once;
+        std::call_once(once, [] {
+            for (const std::filesystem::path& folder : fontFolders()) {
+                std::error_code ec;
+                std::filesystem::recursive_directory_iterator it(
+                    folder, std::filesystem::directory_options::skip_permission_denied, ec);
+                for (; !ec && it != std::filesystem::recursive_directory_iterator();
+                    it.increment(ec)) {
+                    std::wstring extension = it->path().extension().wstring();
+                    for (auto& c : extension) {
+                        c = towlower(c);
+                    }
+                    if (extension == L".ttf" || extension == L".otf" || extension == L".ttc") {
+                        readFontFamilies(it->path(), families);
+                    }
+                }
+            }
+            std::sort(families.begin(), families.end());
+            families.erase(std::unique(families.begin(), families.end()), families.end());
+        });
+        return families;
+    }
+    //=============================================================================
+    static std::string
+    environmentValue(const char* name)
+    {
+#ifdef _MSC_VER
+        char* value = nullptr;
+        size_t len = 0;
+        std::string result;
+        if (_dupenv_s(&value, &len, name) == 0 && value != nullptr) {
+            result = value;
+            free(value);
+        }
+        return result;
+#else
+        const char* value = std::getenv(name);
+        return value != nullptr ? std::string(value) : std::string();
+#endif
+    }
+    //=============================================================================
+    std::vector<std::filesystem::path>
+    fontFolders()
+    {
+        std::vector<std::filesystem::path> folders;
+#ifdef _WIN32
+        folders.emplace_back(windowsFontsDir());
+        const std::string local = environmentValue("LOCALAPPDATA");
+        if (!local.empty()) {
+            folders.push_back(std::filesystem::path(local) / "Microsoft" / "Windows" / "Fonts");
+        }
+#else
+        const std::string home = environmentValue("HOME");
+#if defined(__APPLE__)
+        folders = { "/System/Library/Fonts", "/Library/Fonts" };
+        if (!home.empty()) {
+            folders.push_back(std::filesystem::path(home) / "Library" / "Fonts");
+        }
+#else
+        folders = { "/usr/share/fonts", "/usr/local/share/fonts" };
+        if (!home.empty()) {
+            folders.push_back(std::filesystem::path(home) / ".fonts");
+            folders.push_back(std::filesystem::path(home) / ".local" / "share" / "fonts");
+        }
+#endif
+#endif
+        return folders;
+    }
+    //=============================================================================
+    // Only the table directory and the name table are read, not the whole file.
+    void
+    readFontFamilies(const std::filesystem::path& file, std::vector<std::wstring>& families)
+    {
+        std::ifstream in(file, std::ios::binary);
+        auto readAt = [&in](uint32_t offset, size_t count, std::vector<unsigned char>& out) {
+            out.assign(count, 0);
+            in.clear();
+            in.seekg(offset);
+            in.read(reinterpret_cast<char*>(out.data()), static_cast<std::streamsize>(count));
+            return static_cast<size_t>(in.gcount()) == count;
+        };
+        auto be16 = [](const std::vector<unsigned char>& d, size_t i) {
+            return static_cast<uint32_t>((d[i] << 8) | d[i + 1]);
+        };
+        auto be32 = [&be16](const std::vector<unsigned char>& d, size_t i) {
+            return (be16(d, i) << 16) | be16(d, i + 2);
+        };
+        std::vector<unsigned char> header;
+        if (!in || !readAt(0, 12, header)) {
+            return;
+        }
+        std::vector<uint32_t> offsets = { 0 };
+        if (header[0] == 't' && header[1] == 't' && header[2] == 'c' && header[3] == 'f') {
+            const uint32_t count = std::min<uint32_t>(be32(header, 8), 64);
+            std::vector<unsigned char> list;
+            if (!readAt(12, count * 4, list)) {
+                return;
+            }
+            offsets.clear();
+            for (uint32_t k = 0; k < count; ++k) {
+                offsets.push_back(be32(list, k * 4));
+            }
+        }
+        for (uint32_t offset : offsets) {
+            std::vector<unsigned char> directory;
+            if (!readAt(offset, 12, directory)) {
+                continue;
+            }
+            const uint32_t tableCount = std::min<uint32_t>(be16(directory, 4), 512);
+            if (!readAt(offset + 12, tableCount * 16, directory)) {
+                continue;
+            }
+            for (uint32_t k = 0; k < tableCount; ++k) {
+                const size_t entry = k * 16;
+                if (directory[entry] != 'n' || directory[entry + 1] != 'a'
+                    || directory[entry + 2] != 'm' || directory[entry + 3] != 'e') {
+                    continue;
+                }
+                std::vector<unsigned char> table;
+                const uint32_t length = std::min<uint32_t>(be32(directory, entry + 12), 1 << 20);
+                if (readAt(be32(directory, entry + 8), length, table)) {
+                    std::wstring name = familyName(table);
+                    if (!name.empty() && name[0] != L'.' && name[0] != L'@') {
+                        families.push_back(name);
+                    }
+                }
+                break;
+            }
+        }
+    }
+    //=============================================================================
+    // Name 1 in English from the Windows records (UTF-16, big endian), else from the
+    // Macintosh ones (one byte per character).
+    std::wstring
+    familyName(const std::vector<unsigned char>& table)
+    {
+        auto be16
+            = [&table](size_t i) { return static_cast<uint32_t>((table[i] << 8) | table[i + 1]); };
+        if (table.size() < 6) {
+            return {};
+        }
+        const size_t count = be16(2);
+        const size_t storage = be16(4);
+        std::wstring macName;
+        for (size_t k = 0; k < count && 6 + k * 12 + 12 <= table.size(); ++k) {
+            const size_t record = 6 + k * 12;
+            const uint32_t platform = be16(record);
+            const uint32_t language = be16(record + 4);
+            const uint32_t nameId = be16(record + 6);
+            const size_t length = be16(record + 8);
+            const size_t start = storage + be16(record + 10);
+            if (nameId != 1 || start + length > table.size()) {
+                continue;
+            }
+            if (platform == 3 && language == 0x409) {
+                std::wstring name;
+                for (size_t i = 0; i + 1 < length; i += 2) {
+                    char32_t unit = be16(start + i);
+                    if (unit >= 0xD800 && unit <= 0xDBFF && i + 3 < length) {
+                        const char32_t low = be16(start + i + 2);
+                        unit = 0x10000 + ((unit - 0xD800) << 10) + (low - 0xDC00);
+                        i += 2;
+                    }
+                    if (sizeof(wchar_t) == 2 && unit > 0xFFFF) {
+                        name += static_cast<wchar_t>(0xD800 + ((unit - 0x10000) >> 10));
+                        name += static_cast<wchar_t>(0xDC00 + ((unit - 0x10000) & 0x3FF));
+                    } else {
+                        name += static_cast<wchar_t>(unit);
+                    }
+                }
+                return name;
+            }
+            if (platform == 1 && language == 0 && macName.empty()) {
+                for (size_t i = 0; i < length; ++i) {
+                    macName += static_cast<wchar_t>(table[start + i]);
+                }
+            }
+        }
+        return macName;
     }
     //=============================================================================
 } // namespace FontMetrics

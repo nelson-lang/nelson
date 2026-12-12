@@ -8,19 +8,30 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #define _USE_MATH_DEFINES
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 #include "RenderWeb.hpp"
 #include "RenderWebMarkerGeometry.hpp"
+#include "RenderWebTrueTypeSubset.hpp"
 #include "characters_encoding.hpp"
 #include "FontMetrics.hpp"
 #include <algorithm>
+#include <array>
 #include <cmath>
-#include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
 #include <map>
+#include <set>
 #include <sstream>
 #include <vector>
+#define FMT_HEADER_ONLY
+#include <fmt/format.h>
 #define STBI_ONLY_PNG
 #define STB_IMAGE_STATIC
 #define STB_IMAGE_IMPLEMENTATION
@@ -320,6 +331,19 @@ namespace {
         std::vector<unsigned char> zrgb;
     };
     //=============================================================================
+    // A font face embedded in a PDF file, and the glyphs its texts use.
+    struct PdfFace
+    {
+        std::wstring family;
+        bool bold = false;
+        bool italic = false;
+        const std::vector<unsigned char>* bytes = nullptr;
+        int offset = 0;
+        std::set<int> glyphs;
+        // the character each glyph draws, for copying the text out of the file
+        std::map<int, char32_t> characters;
+    };
+    //=============================================================================
     struct PdfScene
     {
         explicit PdfScene(double pageHeight) : height(pageHeight)
@@ -330,6 +354,11 @@ namespace {
         std::ostringstream content;
         std::vector<PdfImage> images;
         std::vector<std::string> fonts;
+        // images drawn in gray levels
+        bool grayImages = false;
+        // texts drawn with the faces of the figure, embedded, instead of the standard fonts
+        bool embedFonts = false;
+        std::vector<PdfFace> faces;
     };
     //=============================================================================
     std::string
@@ -435,10 +464,8 @@ namespace {
             output += '\\';
             output += static_cast<char>(code);
         } else if (code >= 128) {
-            // octal escape keeps the content stream plain ASCII
-            char escaped[5];
-            std::snprintf(escaped, sizeof(escaped), "\\%03o", code);
-            output += escaped;
+            // octal escape keeps the content stream plain ASCII; a code is one byte
+            output += fmt::format("\\{:03o}", static_cast<unsigned int>(code) & 0xFFu);
         } else {
             output += static_cast<char>(code);
         }
@@ -668,6 +695,14 @@ namespace {
         if (!pixels) {
             return;
         }
+        if (scene.grayImages) {
+            for (size_t index = 0; index < static_cast<size_t>(width) * height; ++index) {
+                unsigned char* rgb = pixels + index * 3;
+                const auto level = static_cast<unsigned char>(
+                    std::lround(0.2989 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]));
+                rgb[0] = rgb[1] = rgb[2] = level;
+            }
+        }
         int compressedSize = 0;
         unsigned char* compressed
             = stbi_zlib_compress(pixels, width * height * 3, &compressedSize, 8);
@@ -748,6 +783,67 @@ namespace {
         return pieces;
     }
     //=============================================================================
+    // Number of the embedded face of a family and style, 0 when no font file can be embedded.
+    size_t
+    pdfFaceIndex(PdfScene& scene, const std::wstring& family, bool bold, bool italic)
+    {
+        for (size_t index = 0; index < scene.faces.size(); ++index) {
+            const PdfFace& face = scene.faces[index];
+            if (face.family == family && face.bold == bold && face.italic == italic) {
+                return face.bytes ? index + 1 : 0;
+            }
+        }
+        PdfFace face;
+        face.family = family;
+        face.bold = bold;
+        face.italic = italic;
+        const std::vector<unsigned char>* bytes = nullptr;
+        int offset = 0;
+        TrueTypeSubset probe;
+        if (FontMetrics::fontFaceFile(family, bold, italic, bytes, offset)
+            && subsetTrueType(*bytes, offset, {}, probe)) {
+            face.bytes = bytes;
+            face.offset = offset;
+        }
+        scene.faces.push_back(face);
+        return face.bytes ? scene.faces.size() : 0;
+    }
+    //=============================================================================
+    // Pieces of a text for an embedded face: what the face draws, and each character it lacks.
+    std::vector<PdfTextPiece>
+    pdfFaceTextPieces(const std::wstring& text, const std::wstring& family, bool bold, bool italic)
+    {
+        std::vector<PdfTextPiece> pieces;
+        for (size_t i = 0; i < text.size();) {
+            const size_t start = i;
+            const char32_t character = FontMetrics::nextCodepoint(text, i);
+            const std::wstring piece = text.substr(start, i - start);
+            const bool missing = FontMetrics::fontGlyphIndex(character, family, bold, italic) == 0;
+            if (missing || pieces.empty() || pieces.back().missing) {
+                pieces.push_back({ piece, missing });
+            } else {
+                pieces.back().text += piece;
+            }
+        }
+        return pieces;
+    }
+    //=============================================================================
+    // The glyph numbers of a text in an embedded face, as a hexadecimal string.
+    std::string
+    pdfFaceGlyphs(PdfFace& face, const std::wstring& text)
+    {
+        std::string hex = "<";
+        for (size_t i = 0; i < text.size();) {
+            const char32_t character = FontMetrics::nextCodepoint(text, i);
+            const int glyph
+                = FontMetrics::fontGlyphIndex(character, face.family, face.bold, face.italic);
+            face.glyphs.insert(glyph);
+            face.characters.emplace(glyph, character);
+            hex += fmt::format("{:04X}", glyph & 0xFFFF);
+        }
+        return hex + ">";
+    }
+    //=============================================================================
     void
     appendPdfText(PdfScene& scene, const WebDrawPrimitive& primitive)
     {
@@ -767,9 +863,14 @@ namespace {
                 text, family, primitive.size, primitive.fontBold, primitive.fontItalic);
             shift = primitive.align == "center" ? -width / 2. : -width;
         }
-        // a character the standard fonts lack is the outline of its glyph, the text
-        // around it goes on after its advance
-        const std::vector<PdfTextPiece> pieces = pdfTextPieces(text);
+        // a character the font lacks is the outline of its glyph, the text around it goes on
+        // after its advance; with no font file to embed, the standard fonts draw the text
+        const size_t face = scene.embedFonts
+            ? pdfFaceIndex(scene, family, primitive.fontBold, primitive.fontItalic)
+            : 0;
+        const std::vector<PdfTextPiece> pieces = face != 0
+            ? pdfFaceTextPieces(text, family, primitive.fontBold, primitive.fontItalic)
+            : pdfTextPieces(text);
         double pen = 0.;
         for (const PdfTextPiece& piece : pieces) {
             const double x = primitive.x + (shift + pen) * c;
@@ -784,6 +885,15 @@ namespace {
                     pen += advance * primitive.size;
                     continue;
                 }
+            }
+            if (face != 0) {
+                scene.content << "BT\n"
+                              << c << " " << s << " " << -s << " " << c << " " << x << " " << y
+                              << " Tm\n/E" << face << " " << primitive.size << " Tf "
+                              << pdfFaceGlyphs(scene.faces[face - 1], piece.text) << " Tj\nET\n";
+                pen += FontMetrics::textWidthPixels(
+                    piece.text, family, primitive.size, primitive.fontBold, primitive.fontItalic);
+                continue;
             }
             const std::vector<PdfTextRun> runs = pdfTextRuns(wstring_to_utf8(piece.text));
             // the Symbol font has no italic: an italic Greek letter is slanted
@@ -810,9 +920,12 @@ namespace {
     }
     //=============================================================================
     PdfScene
-    buildPdfScene(const std::vector<WebDrawPrimitive>& primitives, int height)
+    buildPdfScene(const std::vector<WebDrawPrimitive>& primitives, int height,
+        bool grayImages = false, bool embedFonts = false)
     {
         PdfScene scene(height);
+        scene.grayImages = grayImages;
+        scene.embedFonts = embedFonts;
         for (const WebDrawPrimitive& primitive : primitives) {
             if (appendPdfPath(scene, primitive)) {
                 continue;
@@ -826,6 +939,97 @@ namespace {
             }
         }
         return scene;
+    }
+    //=============================================================================
+    // The map from the glyph numbers of a face to the characters they draw, in UTF-16.
+    std::string
+    pdfToUnicode(const PdfFace& face)
+    {
+        std::string cmap = "/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n"
+                           "/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> "
+                           "def\n/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n"
+                           "1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n";
+        std::vector<std::pair<int, char32_t>> entries(
+            face.characters.begin(), face.characters.end());
+        // at most a hundred entries per block
+        for (size_t start = 0; start < entries.size(); start += 100) {
+            const size_t end = std::min(entries.size(), start + 100);
+            cmap += fmt::format("{} beginbfchar\n", end - start);
+            for (size_t k = start; k < end; ++k) {
+                const char32_t character = entries[k].second;
+                std::string utf16;
+                if (character > 0xFFFF) {
+                    const char32_t value = character - 0x10000;
+                    utf16 = fmt::format(
+                        "{:04X}{:04X}", 0xD800 + (value >> 10), 0xDC00 + (value & 0x3FF));
+                } else {
+                    utf16 = fmt::format("{:04X}", static_cast<unsigned int>(character));
+                }
+                cmap += fmt::format("<{:04X}> <{}>\n", entries[k].first & 0xFFFF, utf16);
+            }
+            cmap += "endbfchar\n";
+        }
+        return cmap + "endcmap\nCMapName currentdict /CMap defineresource pop\nend\nend\n";
+    }
+    //=============================================================================
+    // A face as the reference embeds it: a composite font of glyph numbers over a TrueType
+    // font cut down to the glyphs used, with the characters they draw.
+    template <typename BeginObject>
+    void
+    appendPdfFace(std::ostringstream& pdf, const PdfFace& face, size_t first, size_t rank,
+        BeginObject& beginObject)
+    {
+        TrueTypeSubset subset;
+        subsetTrueType(*face.bytes, face.offset, face.glyphs, subset);
+        const double scale = 1000. / subset.unitsPerEm;
+        // a subset is named after six capital letters
+        std::string tag = "NLSAAA";
+        tag[5] = static_cast<char>('A' + rank % 26);
+        tag[4] = static_cast<char>('A' + (rank / 26) % 26);
+        const std::string name = tag + "+"
+            + (subset.postScriptName.empty() ? std::string("NelsonFont") : subset.postScriptName);
+        beginObject(first);
+        pdf << "<< /Type /Font /Subtype /Type0 /BaseFont /" << name
+            << " /Encoding /Identity-H /DescendantFonts [" << first + 1 << " 0 R] /ToUnicode "
+            << first + 4 << " 0 R >>\nendobj\n";
+        beginObject(first + 1);
+        pdf << "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /" << name
+            << " /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>"
+            << " /FontDescriptor " << first + 2 << " 0 R /CIDToGIDMap /Identity /W [";
+        for (const auto& [glyph, advance] : subset.advances) {
+            pdf << glyph << " [" << std::lround(advance * scale) << "] ";
+        }
+        pdf << "] >>\nendobj\n";
+        beginObject(first + 2);
+        const int flags = 4 | (subset.fixedPitch ? 1 : 0) | (subset.italicAngle != 0. ? 64 : 0);
+        pdf << "<< /Type /FontDescriptor /FontName /" << name << " /Flags " << flags
+            << " /FontBBox [" << std::lround(subset.box[0] * scale) << " "
+            << std::lround(subset.box[1] * scale) << " " << std::lround(subset.box[2] * scale)
+            << " " << std::lround(subset.box[3] * scale) << "] /ItalicAngle " << subset.italicAngle
+            << " /Ascent " << std::lround(subset.ascent * scale) << " /Descent "
+            << std::lround(subset.descent * scale) << " /CapHeight "
+            << std::lround(subset.capHeight * scale) << " /StemV 80 /FontFile2 " << first + 3
+            << " 0 R >>\nendobj\n";
+        int compressedSize = 0;
+        unsigned char* compressed = stbi_zlib_compress(
+            subset.file.data(), static_cast<int>(subset.file.size()), &compressedSize, 8);
+        beginObject(first + 3);
+        if (compressed) {
+            pdf << "<< /Length " << compressedSize << " /Length1 " << subset.file.size()
+                << " /Filter /FlateDecode >>\nstream\n";
+            pdf.write(reinterpret_cast<const char*>(compressed), compressedSize);
+            STBIW_FREE(compressed);
+        } else {
+            pdf << "<< /Length " << subset.file.size() << " /Length1 " << subset.file.size()
+                << " >>\nstream\n";
+            pdf.write(reinterpret_cast<const char*>(subset.file.data()),
+                static_cast<std::streamsize>(subset.file.size()));
+        }
+        pdf << "\nendstream\nendobj\n";
+        const std::string toUnicode = pdfToUnicode(face);
+        beginObject(first + 4);
+        pdf << "<< /Length " << toUnicode.size() << " >>\nstream\n"
+            << toUnicode << "endstream\nendobj\n";
     }
     //=============================================================================
     std::string
@@ -846,13 +1050,24 @@ namespace {
         pdf << "<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n";
         const size_t firstFont = 5;
         const size_t firstImage = firstFont + scene.fonts.size();
+        // five objects per embedded face, for the faces some text uses
+        const size_t firstFace = firstImage + scene.images.size();
+        std::vector<size_t> usedFaces;
+        for (size_t index = 0; index < scene.faces.size(); ++index) {
+            if (scene.faces[index].bytes && !scene.faces[index].glyphs.empty()) {
+                usedFaces.push_back(index);
+            }
+        }
         beginObject(3);
         pdf << "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " << width * 0.75 << " "
             << height * 0.75 << "] /Contents 4 0 R /Resources <<";
-        if (!scene.fonts.empty()) {
+        if (!scene.fonts.empty() || !usedFaces.empty()) {
             pdf << " /Font <<";
             for (size_t index = 0; index < scene.fonts.size(); ++index) {
                 pdf << " /F" << index + 1 << " " << firstFont + index << " 0 R";
+            }
+            for (size_t k = 0; k < usedFaces.size(); ++k) {
+                pdf << " /E" << usedFaces[k] + 1 << " " << firstFace + 5 * k << " 0 R";
             }
             pdf << " >>";
         }
@@ -885,16 +1100,13 @@ namespace {
                 static_cast<std::streamsize>(image.zrgb.size()));
             pdf << "\nendstream\nendobj\n";
         }
+        for (size_t k = 0; k < usedFaces.size(); ++k) {
+            appendPdfFace(pdf, scene.faces[usedFaces[k]], firstFace + 5 * k, k, beginObject);
+        }
         const size_t xref = static_cast<size_t>(pdf.tellp());
         pdf << "xref\n0 " << offsets.size() + 1 << "\n0000000000 65535 f \n";
         for (size_t offset : offsets) {
-            char line[32];
-#ifdef _MSC_VER
-            sprintf_s(line, sizeof(line), "%010zu 00000 n \n", offset);
-#else
-            snprintf(line, sizeof(line), "%010zu 00000 n \n", offset);
-#endif
-            pdf << line;
+            pdf << fmt::format("{:010} 00000 n \n", offset);
         }
         pdf << "trailer\n<< /Size " << offsets.size() + 1 << " /Root 1 0 R >>\nstartxref\n"
             << xref << "\n%%EOF\n";
@@ -910,7 +1122,7 @@ webPrimitivesToPdfFile(const std::vector<WebDrawPrimitive>& primitives, int widt
     if (width <= 0 || height <= 0) {
         return false;
     }
-    PdfScene scene = buildPdfScene(primitives, height);
+    PdfScene scene = buildPdfScene(primitives, height, false, true);
     const std::string bytes = assemblePdf(scene, width, height);
     std::ofstream output(std::filesystem::path(filename), std::ios::binary | std::ios::trunc);
     if (!output) {
@@ -918,6 +1130,450 @@ webPrimitivesToPdfFile(const std::vector<WebDrawPrimitive>& primitives, int widt
     }
     output.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
     return output.good();
+}
+//=============================================================================
+namespace {
+    //=============================================================================
+    // PostScript procedures named after the operators of the PDF content stream, so the
+    // content of a PDF page reads as the body of the EPS file. ColorMode 0 keeps the
+    // colors, 1 turns them to gray levels, 2 draws lines and texts in black.
+    const char* const epsProcedures
+        = R"PS(/lum { 0.11 mul exch 0.59 mul add exch 0.3 mul add } bind def
+/FillColor [0 0 0] def
+/StrokeColor [0 0 0] def
+/TextMatrix [1 0 0 1 0 0] def
+/TextX 0 def
+/TextSize 10 def
+/paint { aload pop ColorMode 0 eq { setrgbcolor } { lum setgray } ifelse } bind def
+/ink { ColorMode 2 eq { aload pop lum 0.999 gt { 1 } { 0 } ifelse setgray } { paint } ifelse } bind def
+/rg { 3 array astore /FillColor exch def } bind def
+/RG { 3 array astore /StrokeColor exch def } bind def
+/w { setlinewidth } bind def
+/d { setdash } bind def
+/m { moveto } bind def
+/l { lineto } bind def
+/c { curveto } bind def
+/h { closepath } bind def
+/re { 4 2 roll moveto 1 index 0 rlineto 0 exch rlineto neg 0 rlineto closepath } bind def
+/f { FillColor paint fill } bind def
+/f* { FillColor paint eofill } bind def
+/S { StrokeColor ink stroke } bind def
+/B { gsave FillColor paint fill grestore S } bind def
+/B* { gsave FillColor paint eofill grestore S } bind def
+/q { gsave } bind def
+/Q { grestore } bind def
+/cm { 6 array astore concat } bind def
+/BT { /TextX 0 def } bind def
+/ET { } bind def
+/Tm { 6 array astore /TextMatrix exch def /TextX 0 def } bind def
+/Tf { /TextSize exch def /TextFont exch def } bind def
+/Tj { gsave TextMatrix concat TextX 0 moveto TextFont load exec TextSize scalefont setfont
+  FillColor ink show currentpoint pop /TextX exch def grestore } bind def
+/WinAnsiEncoding ISOLatin1Encoding 256 array copy def
+WinAnsiEncoding 39 /quotesingle put
+WinAnsiEncoding 96 /grave put
+[ 128 /Euro 129 /.notdef 130 /quotesinglbase 131 /florin 132 /quotedblbase 133 /ellipsis
+  134 /dagger 135 /daggerdbl 136 /circumflex 137 /perthousand 138 /Scaron 139 /guilsinglleft
+  140 /OE 141 /.notdef 142 /Zcaron 143 /.notdef 144 /.notdef 145 /quoteleft 146 /quoteright
+  147 /quotedblleft 148 /quotedblright 149 /bullet 150 /endash 151 /emdash 152 /tilde
+  153 /trademark 154 /scaron 155 /guilsinglright 156 /oe 157 /.notdef 158 /zcaron
+  159 /Ydieresis ] aload length 2 idiv { WinAnsiEncoding 3 1 roll put } repeat
+/reencode { findfont dup length dict begin { 1 index /FID ne { def } { pop pop } ifelse } forall
+  /Encoding WinAnsiEncoding def currentdict end definefont pop } bind def
+)PS";
+    //=============================================================================
+    // An image of the content, drawn from its compressed rows written in hexadecimal after
+    // the procedure that reads them; the procedure reads up to the end mark, so what follows
+    // is content again.
+    void
+    appendEpsImage(std::string& output, const PdfImage& image)
+    {
+        output += fmt::format(
+            "{{ /ImageData currentfile /ASCIIHexDecode filter def /DeviceRGB setcolorspace\n"
+            "<< /ImageType 1 /Width {0} /Height {1} /BitsPerComponent 8 /Decode [0 1 0 1 0 1]\n"
+            "/ImageMatrix [{0} 0 0 -{1} 0 {1}] /DataSource ImageData /FlateDecode filter >> "
+            "image\nImageData flushfile }} exec\n",
+            image.width, image.height);
+        static const char digits[] = "0123456789abcdef";
+        for (size_t index = 0; index < image.zrgb.size(); ++index) {
+            output += digits[image.zrgb[index] >> 4];
+            output += digits[image.zrgb[index] & 0x0F];
+            if (index % 64 == 63) {
+                output += '\n';
+            }
+        }
+        output += ">\n";
+    }
+    //=============================================================================
+    // The content of a PDF page with each image drawn in place.
+    std::string
+    epsBody(const std::string& content, const std::vector<PdfImage>& images)
+    {
+        std::string body;
+        body.reserve(content.size());
+        size_t start = 0;
+        while (start < content.size()) {
+            const size_t found = content.find("/Im", start);
+            const size_t end
+                = found == std::string::npos ? std::string::npos : content.find(" Do", found);
+            if (end == std::string::npos) {
+                body.append(content, start, std::string::npos);
+                break;
+            }
+            body.append(content, start, found - start);
+            const size_t index = static_cast<size_t>(
+                std::strtoul(content.substr(found + 3, end - found - 3).c_str(), nullptr, 10));
+            if (index >= 1 && index <= images.size()) {
+                body += '\n';
+                appendEpsImage(body, images[index - 1]);
+            }
+            start = end + 3;
+        }
+        return body;
+    }
+    //=============================================================================
+#ifdef _WIN32
+    COLORREF
+    gdiColor(const RasterColor& color) { return RGB(color.r, color.g, color.b); }
+    //=============================================================================
+    // Logical units of the metafile per internal pixel: sixteen, for strokes and texts
+    // placed between whole pixels.
+    constexpr double EMF_UNITS = 16.;
+    //=============================================================================
+    int
+    emfUnits(double value)
+    {
+        return static_cast<int>(std::lround(value * EMF_UNITS));
+    }
+    //=============================================================================
+    POINT
+    emfPoint(double x, double y) { return { emfUnits(x), emfUnits(y) }; }
+    //=============================================================================
+    // A pen of the width and dash pattern of a primitive, butt ends and mitered joins.
+    HPEN
+    emfPen(const RasterColor& color, double width, const std::vector<double>& dash)
+    {
+        LOGBRUSH brush { BS_SOLID, gdiColor(color), 0 };
+        std::vector<DWORD> pattern;
+        for (double distance : dash) {
+            pattern.push_back(static_cast<DWORD>(std::max(1, emfUnits(distance))));
+        }
+        const DWORD style = PS_GEOMETRIC | (pattern.empty() ? PS_SOLID : PS_USERSTYLE)
+            | PS_ENDCAP_FLAT | PS_JOIN_MITER;
+        return ExtCreatePen(style, static_cast<DWORD>(std::max(1, emfUnits(width))), &brush,
+            static_cast<DWORD>(pattern.size()), pattern.empty() ? nullptr : pattern.data());
+    }
+    //=============================================================================
+    // Selects a pen and a brush (null objects for none), draws, then frees them.
+    template <typename Draw>
+    void
+    emfWith(HDC dc, HPEN pen, HBRUSH brush, Draw draw)
+    {
+        HGDIOBJ oldPen = SelectObject(dc, pen ? pen : GetStockObject(NULL_PEN));
+        HGDIOBJ oldBrush = SelectObject(dc, brush ? brush : GetStockObject(NULL_BRUSH));
+        draw();
+        SelectObject(dc, oldPen);
+        SelectObject(dc, oldBrush);
+        if (pen) {
+            DeleteObject(pen);
+        }
+        if (brush) {
+            DeleteObject(brush);
+        }
+    }
+    //=============================================================================
+    void
+    emfPolyline(HDC dc, const std::vector<std::pair<double, double>>& points, bool closed, HPEN pen,
+        HBRUSH brush)
+    {
+        std::vector<POINT> vertices;
+        for (const auto& point : points) {
+            vertices.push_back(emfPoint(point.first, point.second));
+        }
+        emfWith(dc, pen, brush, [&]() {
+            if (closed) {
+                Polygon(dc, vertices.data(), static_cast<int>(vertices.size()));
+            } else {
+                Polyline(dc, vertices.data(), static_cast<int>(vertices.size()));
+            }
+        });
+    }
+    //=============================================================================
+    void
+    emfRectangle(HDC dc, double x, double y, double w, double h, HPEN pen, HBRUSH brush)
+    {
+        emfWith(dc, pen, brush, [&]() {
+            // without a pen the right and bottom edges are left out: one unit more
+            const int extra = pen ? 0 : 1;
+            Rectangle(
+                dc, emfUnits(x), emfUnits(y), emfUnits(x + w) + extra, emfUnits(y + h) + extra);
+        });
+    }
+    //=============================================================================
+    void
+    emfPath(HDC dc, const WebDrawPrimitive& p)
+    {
+        if (p.kind == "rect") {
+            emfRectangle(dc, p.x, p.y, p.w, p.h, nullptr,
+                CreateSolidBrush(gdiColor(parseCssColor(p.color))));
+        } else if (p.kind == "rects") {
+            const bool hasFill = !p.color.empty();
+            const bool hasStroke = !p.stroke.empty();
+            for (size_t i = 0; i + 3 < p.rectXYWH.size() && (hasFill || hasStroke); i += 4) {
+                emfRectangle(dc, p.rectXYWH[i], p.rectXYWH[i + 1], p.rectXYWH[i + 2],
+                    p.rectXYWH[i + 3],
+                    hasStroke ? emfPen(parseCssColor(p.stroke), std::max(0.25, p.width), p.dash)
+                              : nullptr,
+                    hasFill ? CreateSolidBrush(gdiColor(parseCssColor(p.color))) : nullptr);
+            }
+        } else if (p.kind == "polygon" && p.points.size() >= 3) {
+            emfPolyline(dc, p.points, true,
+                p.stroke.empty() ? nullptr
+                                 : emfPen(parseCssColor(p.stroke), std::max(0.25, p.width), {}),
+                CreateSolidBrush(gdiColor(parseCssColor(p.color))));
+        } else if (p.kind == "line") {
+            emfPolyline(dc, { { p.x1, p.y1 }, { p.x2, p.y2 } }, false,
+                emfPen(parseCssColor(p.color), std::max(0.25, p.width), p.dash), nullptr);
+        } else if (p.kind == "segments") {
+            for (size_t index = 0; index + 1 < p.points.size(); index += 2) {
+                emfPolyline(dc, { p.points[index], p.points[index + 1] }, false,
+                    emfPen(parseCssColor(p.color), std::max(0.25, p.width), p.dash), nullptr);
+            }
+        } else if (p.kind == "polyline" && p.points.size() >= 2) {
+            emfPolyline(dc, p.points, false,
+                emfPen(parseCssColor(p.color), std::max(0.25, p.width), p.dash), nullptr);
+        }
+    }
+    //=============================================================================
+    void
+    emfMarkers(HDC dc, const WebDrawPrimitive& p)
+    {
+        const size_t pointCount = p.pointRadii.size();
+        const bool hasFace = p.pointColors.size() == pointCount * 4;
+        const bool hasEdge = p.pointEdgeColors.size() == pointCount * 4;
+        const double edgeWidth = std::max(0.25, p.pointEdgeWidth);
+        std::vector<std::pair<double, double>> poly;
+        std::vector<std::array<double, 4>> segs;
+        for (size_t i = 0; i < pointCount && (hasFace || hasEdge); ++i) {
+            const double cx = p.pointCenters[i * 2];
+            const double cy = p.pointCenters[i * 2 + 1];
+            const double r = p.pointRadii[i];
+            const MarkerGeom geom = markerShapeGeometry(p.pointShape, cx, cy, r, poly, segs);
+            if (geom == MarkerGeom::Strokes) {
+                const RasterColor color
+                    = batchRasterColor(hasEdge ? p.pointEdgeColors : p.pointColors, i);
+                for (const auto& s : segs) {
+                    emfPolyline(dc, { { s[0], s[1] }, { s[2], s[3] } }, false,
+                        emfPen(color, edgeWidth, {}), nullptr);
+                }
+                continue;
+            }
+            HPEN pen
+                = hasEdge ? emfPen(batchRasterColor(p.pointEdgeColors, i), edgeWidth, {}) : nullptr;
+            HBRUSH brush = hasFace ? CreateSolidBrush(gdiColor(batchRasterColor(p.pointColors, i)))
+                                   : nullptr;
+            if (geom == MarkerGeom::Disc) {
+                emfWith(dc, pen, brush, [&]() {
+                    Ellipse(
+                        dc, emfUnits(cx - r), emfUnits(cy - r), emfUnits(cx + r), emfUnits(cy + r));
+                });
+            } else {
+                emfPolyline(dc, poly, true, pen, brush);
+            }
+        }
+    }
+    //=============================================================================
+    void
+    emfImage(HDC dc, const WebDrawPrimitive& p)
+    {
+        const size_t position = p.image.find("base64,");
+        if (position == std::string::npos) {
+            return;
+        }
+        const std::vector<unsigned char> bytes = base64Decode(p.image.substr(position + 7));
+        int width = 0;
+        int height = 0;
+        int channels = 0;
+        unsigned char* pixels = bytes.empty()
+            ? nullptr
+            : stbi_load_from_memory(
+                  bytes.data(), static_cast<int>(bytes.size()), &width, &height, &channels, 4);
+        if (!pixels) {
+            return;
+        }
+        // rows from the top, blue green red
+        for (size_t index = 0; index < static_cast<size_t>(width) * height; ++index) {
+            std::swap(pixels[index * 4], pixels[index * 4 + 2]);
+        }
+        BITMAPINFO info {};
+        info.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+        info.bmiHeader.biWidth = width;
+        info.bmiHeader.biHeight = -height;
+        info.bmiHeader.biPlanes = 1;
+        info.bmiHeader.biBitCount = 32;
+        info.bmiHeader.biCompression = BI_RGB;
+        StretchDIBits(dc, emfUnits(p.x), emfUnits(p.y), emfUnits(p.w), emfUnits(p.h), 0, 0, width,
+            height, pixels, &info, DIB_RGB_COLORS, SRCCOPY);
+        stbi_image_free(pixels);
+    }
+    //=============================================================================
+    std::wstring
+    emfFaceName(const std::string& family)
+    {
+        if (family == "serif") {
+            return L"Times New Roman";
+        }
+        if (family == "monospace") {
+            return L"Courier New";
+        }
+        if (family.empty() || family == "sans-serif") {
+            return L"Arial";
+        }
+        return utf8_to_wstring(family);
+    }
+    //=============================================================================
+    // A text anchored on its baseline at its point, turned counterclockwise by its rotation.
+    void
+    emfText(HDC dc, const WebDrawPrimitive& p)
+    {
+        if (p.text.empty()) {
+            return;
+        }
+        const std::wstring text = utf8_to_wstring(p.text);
+        const int angle = static_cast<int>(std::lround(p.rotation * 10.));
+        HFONT font = CreateFontW(-emfUnits(p.size), 0, angle, angle,
+            p.fontBold ? FW_BOLD : FW_NORMAL, p.fontItalic ? TRUE : FALSE, FALSE, FALSE,
+            DEFAULT_CHARSET, OUT_TT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, DEFAULT_PITCH,
+            emfFaceName(p.fontFamily).c_str());
+        HGDIOBJ oldFont = SelectObject(dc, font);
+        SetTextColor(dc, gdiColor(parseCssColor(p.color)));
+        UINT align = TA_BASELINE | TA_NOUPDATECP;
+        align |= p.align == "center" ? TA_CENTER : (p.align == "right" ? TA_RIGHT : TA_LEFT);
+        SetTextAlign(dc, align);
+        ExtTextOutW(dc, emfUnits(p.x), emfUnits(p.y), 0, nullptr, text.c_str(),
+            static_cast<UINT>(text.size()), nullptr);
+        SelectObject(dc, oldFont);
+        DeleteObject(font);
+    }
+#endif
+    //=============================================================================
+} // namespace
+//=============================================================================
+NLSRENDERWEB_IMPEXP bool
+webPrimitivesToEpsFile(const std::vector<WebDrawPrimitive>& primitives, int width, int height,
+    const std::wstring& filename, double displayScale, EpsColorMode colorMode)
+{
+    if (width <= 0 || height <= 0 || !(displayScale > 0)) {
+        return false;
+    }
+    PdfScene scene = buildPdfScene(primitives, height, colorMode != EpsColorMode::Rgb);
+    std::string content = scene.content.str();
+    // the scale of the PDF page is set below, from the figure pixels
+    const size_t firstLine = content.find('\n');
+    content.erase(0, firstLine == std::string::npos ? content.size() : firstLine + 1);
+    const double scale = 0.75 / displayScale;
+    const double pageWidth = width * scale;
+    const double pageHeight = height * scale;
+    const int boxWidth = static_cast<int>(std::ceil(pageWidth - 1e-6));
+    const int boxHeight = static_cast<int>(std::ceil(pageHeight - 1e-6));
+    std::string eps = "%!PS-Adobe-3.0 EPSF-3.0\n%%Creator: Nelson\n";
+    eps += fmt::format("%%BoundingBox: 0 0 {} {}\n%%HiResBoundingBox: 0 0 {:.4f} {:.4f}\n",
+        boxWidth, boxHeight, pageWidth, pageHeight);
+    eps += "%%LanguageLevel: 3\n%%Pages: 1\n";
+    if (!scene.fonts.empty()) {
+        eps += "%%DocumentNeededResources:";
+        for (const std::string& font : scene.fonts) {
+            eps += " font " + font;
+        }
+        eps += "\n";
+    }
+    eps += "%%EndComments\n%%BeginProlog\n/NelsonDict 96 dict def\nNelsonDict begin\n";
+    eps += fmt::format("/ColorMode {} def\n", static_cast<int>(colorMode));
+    eps += epsProcedures;
+    for (size_t index = 0; index < scene.fonts.size(); ++index) {
+        const std::string& font = scene.fonts[index];
+        if (font == "Symbol") {
+            eps += fmt::format("/F{} {{ /Symbol findfont }} bind def\n", index + 1);
+        } else {
+            eps += fmt::format("/Nelson-{0} /{0} reencode\n/F{1} {{ /Nelson-{0} findfont }} bind "
+                               "def\n",
+                font, index + 1);
+        }
+    }
+    eps += "end\n%%EndProlog\n";
+    eps += fmt::format("%%Page: 1 1\n%%PageBoundingBox: 0 0 {} {}\n", boxWidth, boxHeight);
+    eps += fmt::format("NelsonDict begin\ngsave\nnewpath 0 0 moveto {0:.4f} 0 lineto {0:.4f} "
+                       "{1:.4f} lineto 0 {1:.4f} lineto closepath clip newpath\n",
+        pageWidth, pageHeight);
+    eps += fmt::format("{0:.6f} 0 0 {0:.6f} 0 0 cm\n", scale);
+    eps += epsBody(content, scene.images);
+    eps += "grestore\nend\nshowpage\n%%Trailer\n%%EOF\n";
+    std::ofstream output(std::filesystem::path(filename), std::ios::binary | std::ios::trunc);
+    if (!output) {
+        return false;
+    }
+    output.write(eps.data(), static_cast<std::streamsize>(eps.size()));
+    return output.good();
+}
+//=============================================================================
+NLSRENDERWEB_IMPEXP bool
+webPrimitivesToEmfFile(const std::vector<WebDrawPrimitive>& primitives, int width, int height,
+    const std::wstring& filename, double displayScale)
+{
+#ifdef _WIN32
+    if (width <= 0 || height <= 0 || !(displayScale > 0)) {
+        return false;
+    }
+    // the frame, in hundredths of millimeters, is the figure at 96 pixels per inch; its
+    // right and bottom edges are the last pixels
+    const double hundredthsPerPixel = 2540. / 96.;
+    RECT frame { 0, 0,
+        static_cast<LONG>(std::lround((width / displayScale - 1.) * hundredthsPerPixel)),
+        static_cast<LONG>(std::lround((height / displayScale - 1.) * hundredthsPerPixel)) };
+    HDC reference = GetDC(nullptr);
+    HDC dc = CreateEnhMetaFileW(reference, filename.c_str(), &frame, L"Nelson\0Figure\0\0");
+    if (!dc) {
+        ReleaseDC(nullptr, reference);
+        return false;
+    }
+    // the logical units fill the frame on the reference device
+    const double devicePerHundredthX
+        = GetDeviceCaps(reference, HORZRES) / (100. * GetDeviceCaps(reference, HORZSIZE));
+    const double devicePerHundredthY
+        = GetDeviceCaps(reference, VERTRES) / (100. * GetDeviceCaps(reference, VERTSIZE));
+    ReleaseDC(nullptr, reference);
+    SetGraphicsMode(dc, GM_ADVANCED);
+    SetMapMode(dc, MM_ANISOTROPIC);
+    SetWindowExtEx(dc, emfUnits(width), emfUnits(height), nullptr);
+    SetViewportExtEx(dc,
+        static_cast<int>(
+            std::lround(width / displayScale * hundredthsPerPixel * devicePerHundredthX)),
+        static_cast<int>(
+            std::lround(height / displayScale * hundredthsPerPixel * devicePerHundredthY)),
+        nullptr);
+    SetBkMode(dc, TRANSPARENT);
+    SetPolyFillMode(dc, ALTERNATE);
+    SetMiterLimit(dc, 10.f, nullptr);
+    for (const WebDrawPrimitive& primitive : primitives) {
+        if (primitive.kind == "image") {
+            emfImage(dc, primitive);
+        } else if (primitive.kind == "text") {
+            emfText(dc, primitive);
+        } else if (primitive.kind == "points") {
+            emfMarkers(dc, primitive);
+        } else {
+            emfPath(dc, primitive);
+        }
+    }
+    HENHMETAFILE metafile = CloseEnhMetaFile(dc);
+    if (!metafile) {
+        return false;
+    }
+    DeleteEnhMetaFile(metafile);
+    return true;
+#else
+    return false;
+#endif
 }
 //=============================================================================
 // Every control is recorded in logical pixels: pixel-unit ones from the figure

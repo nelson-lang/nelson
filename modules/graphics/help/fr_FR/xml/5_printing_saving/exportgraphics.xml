@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>exportgraphics</keyword>
+  <short_description>Enregistre le contenu d&apos;une figure, d&apos;un axes, d&apos;un graphique ou d&apos;un conteneur dans un fichier.</short_description>
+  <syntax>
+    <syntax_item>exportgraphics(obj, filename)</syntax_item>
+    <syntax_item>exportgraphics(obj, filename, Name, Value)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>obj</param_name>
+      <param_description>figure, axes, axes polaires, graphique, tiledlayout ou panneau.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>filename</param_name>
+      <param_description>nom de fichier avec son extension : .png, .jpg, .jpeg, .tif, .tiff, .gif, .pdf, .svg, .eps ou .emf (Windows seulement).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>'Resolution'</param_name>
+      <param_description>points par pouce d&apos;une image : un nombre positif. Par defaut : 150 ; 96 donne un pixel par pixel de la figure.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>'ContentType'</param_name>
+      <param_description>'auto' (par defaut : vectoriel pour PDF, SVG, EPS et EMF, une image sinon), 'image' (une image dans un fichier vectoriel) ou 'vector'.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>'BackgroundColor'</param_name>
+      <param_description>'current' (par defaut : la couleur de la figure), 'none' (la meme chose pour une image) ou une couleur : nom, triplet RGB ou code hexadecimal.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>'Colorspace'</param_name>
+      <param_description>'rgb' (par defaut), 'gray' (image passee en niveaux de gris) ou 'cmyk'.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>'Padding'</param_name>
+      <param_description>'tight' (par defaut : deux pixels autour de ce qui est dessine), 'figure' (toute la figure) ou un nombre de pixels autour de ce qui est dessine.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>'Append'</param_name>
+      <param_description>true ajoute une image a un GIF anime (0.08 s entre deux images). Seuls les fichiers GIF et PDF l&apos;acceptent.</param_description>
+    </param_input_item>
+  </param_input>
+  <description>
+    <p><b>exportgraphics</b> enregistre ce que montre un objet : le fichier est coupe a ce qui est dessine dans l&apos;objet, libelles et titre compris, avec une petite marge. L&apos;objet reste tel quel a l&apos;ecran.</p>
+    <p>Un fichier PDF ou SVG garde les traits et les textes sous forme vectorielle, sauf si la figure contient des controles ou une scene 3-D : il contient alors une image de la figure.</p>
+    <p>Un fichier EPS est de l'Encapsulated PostScript niveau 3, un pixel de la figure valant 0.75 point ; avec <b>'Colorspace'</b> a <b>'gray'</b>, ses couleurs et ses images sont en niveaux de gris. Un fichier EMF (Windows seulement) est un metafichier ameliore dessine avec l'interface graphique de Windows.</p>
+    <p>Un fichier PDF contient les polices de ses textes, reduites aux caracteres dessines : il reste le meme sur une machine sans ces polices.</p>
+    <p>On ne peut pas ajouter de pages a un fichier PDF existant.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure('Visible', 'off');
+ax = axes(f);
+plot(ax, 1:10);
+title(ax, 'Exported axes');
+filename = [tempdir(), 'exportgraphics_example.png'];
+exportgraphics(ax, filename, 'Resolution', 96);
+im = imread(filename);
+size(im)
+close(f);
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}5_printing_saving/print">print</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}5_printing_saving/exportapp">exportapp</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics_io}saveas">saveas</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

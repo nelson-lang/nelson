@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>hgload</keyword>
+  <short_description>Charge des objets graphiques depuis un fichier FIG.</short_description>
+  <syntax>
+    <syntax_item>h = hgload(filename)</syntax_item>
+    <syntax_item>[h, oldValues] = hgload(filename, properties)</syntax_item>
+    <syntax_item>h = hgload(filename, properties, 'all')</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>filename</param_name>
+      <param_description>Vecteur de caracteres ou chaine scalaire. Sans extension, .fig est ajoute.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>properties</param_name>
+      <param_description>Structure scalaire : chaque champ est une propriete fixee sur chaque objet charge.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>'all'</param_name>
+      <param_description>Accepte pour la compatibilite.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>h</param_name>
+      <param_description>Objets graphiques charges : les figures du fichier, ou les objets enregistres seuls par hgsave.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>oldValues</param_name>
+      <param_description>Tableau de cellules avec une structure par objet, qui garde les valeurs remplacees par properties.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>hgload</b> lit un fichier FIG ecrit par <b>hgsave</b> ou <b>savefig</b>. Chaque figure garde la visibilite avec laquelle elle a ete enregistree.</p>
+    <p>Les objets enregistres par <b>hgsave</b> sans leur figure sont places dans une nouvelle figure.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Charger une figure et la renommer.</example_item_description>
+      <example_item_data runnable="adv-cli"><![CDATA[
+f = figure('Visible', 'off', 'Name', 'saved');
+plot(1:5);
+figfile = [tempname(), '_named.fig'];
+savefig(f, figfile);
+close(f);
+[h, old] = hgload(figfile, struct('Name', 'loaded'));
+disp(h.Name)
+disp(old{1}.Name)
+close(h);
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <used_function />
+  <bibliography />
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}5_printing_saving/hgsave">hgsave</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}5_printing_saving/openfig">openfig</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}5_printing_saving/savefig">savefig</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

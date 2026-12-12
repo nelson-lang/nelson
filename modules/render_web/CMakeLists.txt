@@ -32,6 +32,7 @@ target_include_directories(${module_library_name}
     ${CMAKE_CURRENT_SOURCE_DIR}/../graphics/src/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../types/src/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../characters_encoding/src/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/../commons/src/fmt/include
 )
 # ==============================================================================
 target_link_libraries(${module_library_name}
@@ -39,6 +40,7 @@ target_link_libraries(${module_library_name}
     nlsCharacters_encoding
     nlsFontMetrics
     ${CMAKE_DL_LIBS}
+    $<$<PLATFORM_ID:Windows>:gdi32>
 )
 # ==============================================================================
 set_target_properties(${module_library_name}

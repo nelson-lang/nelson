@@ -95,7 +95,7 @@
       <Optimization>Disabled</Optimization>
       <PreprocessorDefinitions>WIN32;_DEBUG;_WINDOWS;_USRDLL;NLSRENDERWEB_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <SDLCheck>true</SDLCheck>
-      <AdditionalIncludeDirectories>$(SolutionDir)modules/render_web/src/include;$(SolutionDir)modules/font_metrics/src/include;$(SolutionDir)modules/graphics/src/include;$(SolutionDir)modules/types/src/include;$(SolutionDir)modules/characters_encoding/src/include;</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)modules/render_web/src/include;$(SolutionDir)modules/font_metrics/src/include;$(SolutionDir)modules/graphics/src/include;$(SolutionDir)modules/types/src/include;$(SolutionDir)modules/characters_encoding/src/include;$(SolutionDir)modules/commons/src/fmt/include;</AdditionalIncludeDirectories>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <ConformanceMode>true</ConformanceMode>
@@ -115,7 +115,7 @@
       <Optimization>Disabled</Optimization>
       <PreprocessorDefinitions>WIN32;_DEBUG;_WINDOWS;_USRDLL;NLSRENDERWEB_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <SDLCheck>true</SDLCheck>
-      <AdditionalIncludeDirectories>$(SolutionDir)modules/render_web/src/include;$(SolutionDir)modules/font_metrics/src/include;$(SolutionDir)modules/graphics/src/include;$(SolutionDir)modules/types/src/include;$(SolutionDir)modules/characters_encoding/src/include;</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)modules/render_web/src/include;$(SolutionDir)modules/font_metrics/src/include;$(SolutionDir)modules/graphics/src/include;$(SolutionDir)modules/types/src/include;$(SolutionDir)modules/characters_encoding/src/include;$(SolutionDir)modules/commons/src/fmt/include;</AdditionalIncludeDirectories>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <ConformanceMode>true</ConformanceMode>
@@ -138,7 +138,7 @@
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;_USRDLL;NLSRENDERWEB_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <SDLCheck>true</SDLCheck>
-      <AdditionalIncludeDirectories>$(SolutionDir)modules/render_web/src/include;$(SolutionDir)modules/font_metrics/src/include;$(SolutionDir)modules/graphics/src/include;$(SolutionDir)modules/types/src/include;$(SolutionDir)modules/characters_encoding/src/include;</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)modules/render_web/src/include;$(SolutionDir)modules/font_metrics/src/include;$(SolutionDir)modules/graphics/src/include;$(SolutionDir)modules/types/src/include;$(SolutionDir)modules/characters_encoding/src/include;$(SolutionDir)modules/commons/src/fmt/include;</AdditionalIncludeDirectories>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <ConformanceMode>true</ConformanceMode>
@@ -164,7 +164,7 @@
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;_USRDLL;NLSRENDERWEB_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <SDLCheck>true</SDLCheck>
-      <AdditionalIncludeDirectories>$(SolutionDir)modules/render_web/src/include;$(SolutionDir)modules/font_metrics/src/include;$(SolutionDir)modules/graphics/src/include;$(SolutionDir)modules/types/src/include;$(SolutionDir)modules/characters_encoding/src/include;</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)modules/render_web/src/include;$(SolutionDir)modules/font_metrics/src/include;$(SolutionDir)modules/graphics/src/include;$(SolutionDir)modules/types/src/include;$(SolutionDir)modules/characters_encoding/src/include;$(SolutionDir)modules/commons/src/fmt/include;</AdditionalIncludeDirectories>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <ConformanceMode>true</ConformanceMode>
@@ -201,11 +201,13 @@
     <ClCompile Include="..\cpp\RenderWebRawImageCache.cpp" />
     <ClCompile Include="..\cpp\RenderWebMarkerGeometry.cpp" />
     <ClCompile Include="..\cpp\RenderWebSurfaceGrid.cpp" />
+    <ClCompile Include="..\cpp\RenderWebTrueTypeSubset.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\include\RenderWeb.hpp" />
     <ClInclude Include="..\cpp\RenderWebInternal.hpp" />
     <ClInclude Include="..\cpp\RenderWebMarkerGeometry.hpp" />
+    <ClInclude Include="..\cpp\RenderWebTrueTypeSubset.hpp" />
     <ClInclude Include="..\include\nlsRenderWeb_exports.h" />
     <ClInclude Include="..\include\stb_image.h" />
     <ClInclude Include="..\include\stb_image_write.h" />
