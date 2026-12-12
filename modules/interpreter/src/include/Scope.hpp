@@ -75,6 +75,11 @@ public:
     insertMacroFunctionLocally(FunctionDefPtr a);
     void
     removeMacroFunctionLocally(const std::string& funcName);
+    // Local functions of the file this scope runs, looked up after the ones
+    // registered with insertMacroFunctionLocally. The index is owned by the file
+    // definition and outlives the call.
+    void
+    setFileLocalFunctions(const FileLocalFunctions* index);
 
     // Returns true and sets val when the function is defined.
     bool
@@ -192,6 +197,7 @@ private:
     // Declared last: other modules access the members above through inline
     // accessors, their offsets must not move.
     ArrayOfVector cleanupTasks;
+    const FileLocalFunctions* fileLocalFunctions = nullptr;
 };
 //=============================================================================
 } // namespace Nelson

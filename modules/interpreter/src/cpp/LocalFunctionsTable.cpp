@@ -55,5 +55,40 @@ LocalFunctionsTable::getAll()
     return functions;
 }
 //=============================================================================
+void
+FileLocalFunctions::add(const std::string& key, FunctionDefPtr val)
+{
+    auto it = positions.find(key);
+    if (it != positions.end()) {
+        ordered[it->second].second = val;
+        return;
+    }
+    positions.emplace(key, ordered.size());
+    ordered.emplace_back(key, val);
+}
+//=============================================================================
+bool
+FileLocalFunctions::find(const std::string& key, FunctionDefPtr& dest) const
+{
+    auto it = positions.find(key);
+    if (it == positions.end()) {
+        return false;
+    }
+    dest = ordered[it->second].second;
+    return true;
+}
+//=============================================================================
+const std::vector<std::pair<std::string, FunctionDefPtr>>&
+FileLocalFunctions::getAll() const
+{
+    return ordered;
+}
+//=============================================================================
+bool
+FileLocalFunctions::empty() const
+{
+    return ordered.empty();
+}
+//=============================================================================
 } // namespace Nelson
 //=============================================================================

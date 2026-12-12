@@ -134,19 +134,6 @@ namespace {
 ArrayOfVector
 MacroFunctionDef::evaluateMFunction(Evaluator* eval, const ArrayOfVector& inputs, int nargout)
 {
-    struct RecursionGuard
-    {
-        int& depth;
-        explicit RecursionGuard(int& d) : depth(d) { ++depth; }
-        ~RecursionGuard() { --depth; }
-        RecursionGuard(const RecursionGuard&) = delete;
-        RecursionGuard&
-        operator=(const RecursionGuard&)
-            = delete;
-    };
-    static thread_local int recursionDepth = 0;
-    RecursionGuard rg(recursionDepth);
-
     // A local sub/nested function is private to its file and is never a dispatch
     // target: it runs its own body even when called with a class argument that
     // has a same-named method.
@@ -275,7 +262,9 @@ MacroFunctionDef::evaluateMFunction(Evaluator* eval, const ArrayOfVector& inputs
         }
     }
     context->pushScope(this->getName(), this->getFilename());
-    std::vector<LocalFunctionBinding> localFunctionBindings;
+    // the scope is new: it reads the file's local functions from the shared
+    // index instead of registering each one on every call
+    context->getCurrentScope()->setFileLocalFunctions(getFileLocalFunctions());
 
     const std::string& filenameUtf8 = this->getFilenameUtf8();
     eval->callstack.pushDebug(filenameUtf8, getCompleteName());
@@ -283,7 +272,6 @@ MacroFunctionDef::evaluateMFunction(Evaluator* eval, const ArrayOfVector& inputs
     bool scopeActive = true;
     const auto releaseScope = [&]() {
         if (scopeActive) {
-            restoreLocalFunctions(context, localFunctionBindings);
             context->popScope();
             scopeActive = false;
             eval->callstack.popDebug();
@@ -293,12 +281,6 @@ MacroFunctionDef::evaluateMFunction(Evaluator* eval, const ArrayOfVector& inputs
     const bool profileThisCall = Profiler::getInstance()->isOn()
         && isOutermostCallOf(eval, filenameUtf8, getCompleteName());
     try {
-        // Only insert local functions on first entry (they don't change during recursion).
-        if (recursionDepth == 1) {
-            localFunctionBindings = insertLocalFunctions(context);
-        } else if (this->nextFunction != nullptr || this->prevFunction != nullptr) {
-            localFunctionBindings = insertLocalFunctions(context);
-        }
         if (callerScope != nullptr) {
             for (const auto& name : callerVariableNames) {
                 if (nestedLocalParameterNames.count(name) != 0) {
@@ -674,6 +656,36 @@ MacroFunctionDef::computeCompleteName()
         return completeName;
     }
     return this->getName();
+}
+//=============================================================================
+const FileLocalFunctions*
+MacroFunctionDef::getFileLocalFunctions()
+{
+    if (fileLocalFunctionsPublished.load(std::memory_order_acquire)) {
+        return fileLocalFunctions;
+    }
+    std::lock_guard<std::recursive_mutex> lock(lazyStateMutex());
+    if (!fileLocalFunctionsPublished.load(std::memory_order_relaxed)) {
+        MacroFunctionDef* head = this;
+        while (head->prevFunction != nullptr) {
+            head = head->prevFunction;
+        }
+        if (!head->fileLocalFunctionsPublished.load(std::memory_order_relaxed)) {
+            // same set and precedence as when they were registered one by one
+            auto index = std::make_unique<FileLocalFunctions>();
+            for (MacroFunctionDef* cp = head->nextFunction; cp != nullptr; cp = cp->nextFunction) {
+                index->add(cp->getName(), cp);
+            }
+            if (!index->empty()) {
+                head->ownedFileLocalFunctions = std::move(index);
+                head->fileLocalFunctions = head->ownedFileLocalFunctions.get();
+            }
+            head->fileLocalFunctionsPublished.store(true, std::memory_order_release);
+        }
+        fileLocalFunctions = head->fileLocalFunctions;
+        fileLocalFunctionsPublished.store(true, std::memory_order_release);
+    }
+    return fileLocalFunctions;
 }
 //=============================================================================
 std::vector<MacroFunctionDef::LocalFunctionBinding>

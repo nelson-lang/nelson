@@ -28,6 +28,7 @@
 #include "FunctionsInMemory.hpp"
 #include "BuiltInFunctionDefManager.hpp"
 #include "FileSystemWrapper.hpp"
+#include "OverloadName.hpp"
 //=============================================================================
 namespace Nelson {
 //=============================================================================
@@ -89,6 +90,12 @@ packageClassProbeMisses();
 //=============================================================================
 static int&
 packageClassProbeDepth();
+//=============================================================================
+static bool
+isPackageFunctionFile(const FileFunction* ff);
+//=============================================================================
+static bool
+isBuiltinNamespace(const std::string& name);
 //=============================================================================
 PathFunctionIndexerManager* PathFunctionIndexerManager::m_pInstance = nullptr;
 //=============================================================================
@@ -557,6 +564,10 @@ PathFunctionIndexerManager::findPackageClassFile(
     if (BuiltInFunctionDefManager::getInstance()->find(functionName, builtinFunction)) {
         return false;
     }
+    // nelson.math.internal holds builtins: a namespace, not a class file to look for.
+    if (isBuiltinNamespace(functionName)) {
+        return false;
+    }
     const bool rememberMiss = packageClassProbeDepth() > 0;
     std::unordered_set<std::string>*& misses = packageClassProbeMisses();
     if (rememberMiss && misses != nullptr && misses->count(functionName) != 0) {
@@ -892,6 +903,11 @@ PathFunctionIndexerManager::processFile(FileFunction* ff, const std::string& fun
             }
             ptr = processMacroFile(ff->getFilename(), ff->getWithWatcher(), ff->isOverload());
             auto* macro = dynamic_cast<MacroFunctionDef*>(ptr);
+            // A package function is called by its qualified name: its file name is
+            // not a method name, so pkg.f(obj) never dispatches to @Class/f.
+            if (macro != nullptr && isPackageFunctionFile(ff)) {
+                macro->overloadAutoMode = NLS_OVERLOAD_AUTO_OFF;
+            }
             std::string ownerClassName = overloadOwnerClassName(functionName);
             if (ownerClassName.empty() && ff != nullptr) {
                 // Registered under its plain name inside an @Class directory:
@@ -1190,6 +1206,53 @@ packageClassProbeDepth()
 {
     static thread_local int depth = 0;
     return depth;
+}
+//=============================================================================
+static bool
+isPackageFunctionFile(const FileFunction* ff)
+{
+    // Indexed under pkg.f straight from its +pkg folder: a private folder of the
+    // package and an old-style class folder (+pkg/@Cls/Cls.m) keep their dispatch.
+    const std::wstring& name = ff->getName();
+    if (ff->isOverload() || name.empty() || name[0] == OVERLOAD_SYMBOL_CHAR
+        || name.find(L'.') == std::wstring::npos) {
+        return false;
+    }
+    const std::wstring& filename = ff->getFilename();
+    const size_t fileSlash = filename.find_last_of(L"/\\");
+    if (fileSlash == std::wstring::npos || fileSlash == 0) {
+        return false;
+    }
+    const size_t folderSlash = filename.find_last_of(L"/\\", fileSlash - 1);
+    const size_t folderStart = folderSlash == std::wstring::npos ? 0 : folderSlash + 1;
+    return folderStart < fileSlash && filename[folderStart] == L'+';
+}
+//=============================================================================
+static bool
+isBuiltinNamespace(const std::string& name)
+{
+    // Dotted prefixes of the builtin names, rebuilt when a gateway is loaded or removed.
+    static std::mutex prefixesMutex;
+    static std::unordered_set<std::string> prefixes;
+    static uint64_t prefixesGeneration = UINT64_MAX;
+    BuiltInFunctionDefManager* manager = BuiltInFunctionDefManager::getInstance();
+    std::lock_guard<std::mutex> lock(prefixesMutex);
+    const uint64_t generation = manager->generation();
+    if (generation != prefixesGeneration) {
+        prefixes.clear();
+        for (const std::string& builtinName : manager->getNameList()) {
+            size_t dot = builtinName.find('.');
+            if (dot == std::string::npos) {
+                continue;
+            }
+            for (dot = builtinName.find('.', dot + 1); dot != std::string::npos;
+                dot = builtinName.find('.', dot + 1)) {
+                prefixes.insert(builtinName.substr(0, dot));
+            }
+        }
+        prefixesGeneration = generation;
+    }
+    return prefixes.count(name) != 0;
 }
 //=============================================================================
 } // namespace Nelson

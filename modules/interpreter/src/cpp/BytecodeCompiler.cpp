@@ -2673,6 +2673,8 @@ namespace {
             // RHS. The target count is known only at runtime, so the RHS is expanded to that many
             // values (see the branch below).
             bool commaListToCommaListTarget = indexedCommaListSource && singleCommaListTarget;
+            std::string dottedCallName;
+            AbstractSyntaxTreePtr dottedCallSub = nullptr;
             // Runtime output-count spec for a multi-subscript brace target such as `[c{1:2,1}]`:
             // load the base, evaluate each subscript (so `end` and `:` resolve against it), then
             // multiply the element counts with LOAD_CONTENT_TARGET_COUNT. Leaves the spec on the
@@ -2754,6 +2756,23 @@ namespace {
                 for (uint16_t k = 0; k < nout; ++k) {
                     push();
                 }
+            } else if (singleCommaListTarget
+                && isDynamicOutputDottedCall(callee, dottedCallName, dottedCallSub)) {
+                // pkg.f(args) feeding a comma-list target asks for the run-time
+                // output count, as a plain function name does.
+                uint16_t nargs = 0;
+                for (AbstractSyntaxTreePtr arg = dottedCallSub->down; arg != nullptr;
+                    arg = arg->right) {
+                    compileCallArgument(arg);
+                    ++nargs;
+                }
+                emitCommaListTargetCountSpec();
+                emit(OpCode::CALL_NAMED_DYNAMIC, 0, nameIndex(dottedCallName), nargs, 0);
+                pop(static_cast<uint16_t>(nargs + 1));
+                for (uint16_t k = 0; k < DYNAMIC_OUTPUT_STACK_RESERVE; ++k) {
+                    push();
+                }
+                dynamicCommaListAssign = true;
             } else if (callee->down != nullptr && callee->down->opNum != OP_PARENS) {
                 compileNamedCallOrIndex(callee, nout);
                 for (uint16_t k = 1; k < nout; ++k) {
@@ -4015,7 +4034,7 @@ namespace {
                 // static empty-array constructor for builtin types:
                 //   TypeName.empty            -> 0x0 empty array of that class
                 //   TypeName.empty(sz, ...)   -> requested-size empty array
-                // Lowered to the `__empty__` helper with the class name as the
+                // Lowered to the `nelson.lang.internal.empty` helper with the class name as the
                 // first argument. Only the bare and simple parenthesized forms
                 // are intercepted; anything with a trailing chain falls through.
                 if (memberName == "empty" && isBuiltinEmptyTypeName(ident->text)) {
@@ -4037,7 +4056,8 @@ namespace {
                             }
                         }
                         emit(OpCode::CALL_NAMED, outputOptional ? INST_FLAG_PRINT : 0,
-                            nameIndex("__empty__"), nargs, static_cast<uint16_t>(nout));
+                            nameIndex("nelson.lang.internal.empty"), nargs,
+                            static_cast<uint16_t>(nout));
                         pop(nargs);
                         if (nout > 0) {
                             push();
@@ -4294,6 +4314,22 @@ namespace {
             }
             std::wstring filename;
             return PathFunctionIndexerManager::getInstance()->find(dottedName, filename);
+        }
+
+        // pkg.f(args) with no trailing index, naming a function known when compiled and a
+        // head that is not a variable of this scope.
+        bool
+        isDynamicOutputDottedCall(
+            AbstractSyntaxTreePtr ident, std::string& dottedName, AbstractSyntaxTreePtr& callSub)
+        {
+            auto slot = slots_.resolve(ident->text);
+            if ((slot.has_value() && (slot->kind == SlotKind::Global || slot->everAssigned))
+                || isDeclaredGlobalName(ident->text) || isDeclaredPersistentName(ident->text)) {
+                return false;
+            }
+            return collectDottedCall(ident, dottedName, callSub) && callSub->right == nullptr
+                && isKnownDottedFunction(dottedName) && !containsAllIndex(callSub->down)
+                && !containsEndKeywordThisLevel(callSub->down);
         }
 
         static bool
