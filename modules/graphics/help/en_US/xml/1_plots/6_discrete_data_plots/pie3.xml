@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>pie3</keyword>
+  <short_description>3-D pie chart.</short_description>
+  <syntax>
+    <syntax_item>pie3(X)</syntax_item>
+    <syntax_item>pie3(X, explode)</syntax_item>
+    <syntax_item>pie3(X, labels)</syntax_item>
+    <syntax_item>pie3(X, explode, labels)</syntax_item>
+    <syntax_item>pie3(ax, ...)</syntax_item>
+    <syntax_item>h = pie3(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>X</param_name>
+      <param_description>nonnegative values, one per slice.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>explode</param_name>
+      <param_description>numeric or logical array of the size of X: nonzero moves the slice out by 0.1.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>labels</param_name>
+      <param_description>cell array of character vectors or string array, one text per slice.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>ax</param_name>
+      <param_description>axes.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>h</param_name>
+      <param_description>graphics objects: for each slice a bottom patch, a side surface, a top patch and a text.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>pie3</b> draws each value as a slice of a cylinder of radius 1 and height 0.35, starting at 90 degrees and turning counterclockwise. When the values sum to more than 1 they are normalized; otherwise each value is the fraction of the pie and part of it stays empty. Negative values are left out with a warning.</p>
+    <p>A slice is colored by its index through the colormap. Its label, by default the percentage, is placed at a radius of 1.25; in the default view the labels in front of the side wall go down to the base.</p>
+    <p>Unless the axes is held, the view is 3-D, data units are equal, limits are [-1.2 1.2] in x and y and [0 0.35] in z, and the axes is hidden.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+pie3([2 4 3 5], [0 1 0 0], {'North', 'South', 'East', 'West'});
+]]></example_item_data>
+      <example_item_img src="../../../../images/pie3_1.svg" align="middle" generate="true" />
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}1_plots/6_discrete_data_plots/pie">pie</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

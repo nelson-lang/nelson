@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>plotyy</keyword>
+  <short_description>Trace avec deux axes y.</short_description>
+  <syntax>
+    <syntax_item>plotyy(x1, y1, x2, y2)</syntax_item>
+    <syntax_item>plotyy(x1, y1, x2, y2, fun)</syntax_item>
+    <syntax_item>plotyy(x1, y1, x2, y2, fun1, fun2)</syntax_item>
+    <syntax_item>plotyy(ax, ...)</syntax_item>
+    <syntax_item>[ax, h1, h2] = plotyy(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>x1, y1</param_name>
+      <param_description>donnees tracees sur l&apos;axe y de gauche.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>x2, y2</param_name>
+      <param_description>donnees tracees sur l&apos;axe y de droite.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>fun, fun1, fun2</param_name>
+      <param_description>fonction de trace, par son nom ou un handle de fonction appele avec (x, y) : plot (par defaut), semilogx, semilogy, loglog, stem, bar, ... fun sert des deux cotes.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>ax</param_name>
+      <param_description>axes utilise pour le cote gauche.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>ax</param_name>
+      <param_description>les deux axes : gauche, puis droite.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>h1, h2</param_name>
+      <param_description>objets graphiques rendus par les fonctions de trace.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>plotyy</b> trace y1 en fonction de x1 dans un premier axes dont l&apos;axe y est a gauche, puis y2 en fonction de x2 dans un second axes pose dessus, transparent, avec son axe y a droite. L&apos;axes de droite ne recoit pas les clics, et se deplace et se redimensionne avec celui de gauche.</p>
+    <p>Les series de droite suivent celles de gauche dans l&apos;ordre des couleurs. Quand un cote ne porte qu&apos;une serie, son axe y prend la couleur de cette serie.</p>
+    <p>Les deux axes partagent l&apos;etendue x des deux jeux de donnees. En echelle lineaire, les limites et graduations y des deux axes sont choisies sur des pas ronds, pas plus fins que leurs pas automatiques, avec le meme nombre d&apos;intervalles, pour que les lignes de grille des deux cotes se rejoignent ; l&apos;etendue la moins perdue l&apos;emporte, puis environ cinq intervalles.</p>
+    <p>L&apos;axes de gauche devient l&apos;axes courant ; celui de droite reste au-dessus pour que ses donnees restent visibles.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+x = 0:0.1:10;
+y1 = 200 * exp(-0.05 * x) .* sin(x);
+y2 = 0.8 * exp(-0.5 * x) .* sin(10 * x);
+[ax, h1, h2] = plotyy(x, y1, x, y2);
+]]></example_item_data>
+      <example_item_img src="../../../../images/plotyy_1.svg" align="middle" generate="true" />
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+x = 1:12;
+[ax, h1, h2] = plotyy(x, 20 + 5 * sin(x / 2), x, 100 * 1.4 .^ x, 'bar', 'semilogy');
+]]></example_item_data>
+      <example_item_img src="../../../../images/plotyy_2.svg" align="middle" generate="true" />
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}1_plots/1_line_plots/plot">plot</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}3_labels_styling/1_axes_appearance/yyaxis">yyaxis</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

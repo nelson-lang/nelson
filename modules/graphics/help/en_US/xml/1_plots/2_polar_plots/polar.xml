@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>polar</keyword>
+  <short_description>Plot in polar coordinates over a polar grid in cartesian axes.</short_description>
+  <syntax>
+    <syntax_item>polar(theta, rho)</syntax_item>
+    <syntax_item>polar(theta, rho, LineSpec)</syntax_item>
+    <syntax_item>polar(rho)</syntax_item>
+    <syntax_item>polar(ax, ...)</syntax_item>
+    <syntax_item>h = polar(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>theta</param_name>
+      <param_description>angles in radians, of the size of rho.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>rho</param_name>
+      <param_description>radii; matrices give a line per column.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>LineSpec</param_name>
+      <param_description>line style, marker and color.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>ax</param_name>
+      <param_description>axes.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>h</param_name>
+      <param_description>line objects.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>polar</b> draws rho .* cos(theta) against rho .* sin(theta) in cartesian axes. Unless the axes is held, it first draws a polar grid: a disc, rings labelled with their radius from the ticks of the largest radius, spokes every 30 degrees with their angle; the axes is then hidden, with equal data units, limits [-r r] in x and 1.15 [-r r] in y.</p>
+    <p>With one input, theta is the index of each radius. For polar axes, use <b>polarplot</b>.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+t = linspace(0, 2 * pi, 100);
+polar(t, 2 + sin(3 * t), 'r');
+]]></example_item_data>
+      <example_item_img src="../../../../images/polar_1.svg" align="middle" generate="true" />
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics}1_plots/2_polar_plots/polarplot">polarplot</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}1_plots/2_polar_plots/rose">rose</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics}1_plots/5_vector_fields/compass">compass</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>
